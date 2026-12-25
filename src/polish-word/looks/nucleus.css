@@ -7,21 +7,12 @@
 /* ---------------------------------------------------------------- the night */
 [data-puzzle-play]:has([data-look="nucleus"]) > .screen-background,
 [data-look-sky="nucleus"] {
+  --stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='792'%3E%3Cg fill='%23d9cfe6'%3E%3Ccircle cx='320' cy='7.5' r='0.75' opacity='0.43'/%3E%3Ccircle cx='231' cy='14.5' r='0.75' opacity='0.28'/%3E%3Ccircle cx='141' cy='21' r='0.85' opacity='0.37'/%3E%3Ccircle cx='51.5' cy='27' r='0.75' opacity='0.34'/%3E%3Ccircle cx='351.5' cy='34' r='0.75' opacity='0.40'/%3E%3Ccircle cx='261' cy='41.5' r='0.75' opacity='0.38'/%3E%3Ccircle cx='82' cy='55' r='0.85' opacity='0.45'/%3E%3Ccircle cx='13' cy='62.5' r='0.75' opacity='0.39'/%3E%3Ccircle cx='292.5' cy='68' r='0.75' opacity='0.29'/%3E%3Ccircle cx='313.5' cy='69.5' r='0.75' opacity='0.59'/%3E%3Ccircle cx='202' cy='75' r='0.85' opacity='0.28'/%3E%3Ccircle cx='223.5' cy='76.5' r='0.75' opacity='0.59'/%3E%3Ccircle cx='113' cy='82.5' r='0.75' opacity='0.37'/%3E%3Ccircle cx='133' cy='83.5' r='0.75' opacity='0.33'/%3E%3Ccircle cx='44' cy='90' r='0.85' opacity='0.23'/%3E%3Ccircle cx='344.5' cy='96' r='0.75' opacity='0.29'/%3E%3Ccircle cx='254.5' cy='103' r='0.75' opacity='0.45'/%3E%3Ccircle cx='74' cy='117.5' r='0.75' opacity='0.42'/%3E%3Ccircle cx='15' cy='151.5' r='0.75' opacity='0.31'/%3E%3Ccircle cx='36.5' cy='152' r='0.75' opacity='0.49'/%3E%3Ccircle cx='336.5' cy='159.5' r='1.35' opacity='0.72'/%3E%3Ccircle cx='8.5' cy='214.5' r='1.35' opacity='0.72'/%3E%3Ccircle cx='0' cy='275' r='0.85' opacity='0.19'/%3E%3Ccircle cx='186.5' cy='303.5' r='1.35' opacity='0.13'/%3E%3Ccircle cx='193.5' cy='304.5' r='1.35' opacity='0.17'/%3E%3Ccircle cx='200.5' cy='304.5' r='0.75' opacity='0.10'/%3E%3Ccircle cx='185.5' cy='305.5' r='1.35' opacity='0.22'/%3E%3Ccircle cx='203' cy='305.5' r='1.35' opacity='0.20'/%3E%3Ccircle cx='181.5' cy='306.5' r='0.75' opacity='0.13'/%3E%3Ccircle cx='207' cy='306.5' r='0.75' opacity='0.15'/%3E%3Ccircle cx='176.5' cy='308.5' r='0.75' opacity='0.13'/%3E%3Ccircle cx='224.5' cy='312.5' r='0.75' opacity='0.11'/%3E%3Ccircle cx='232.5' cy='324' r='1.35' opacity='0.16'/%3E%3Ccircle cx='237' cy='332' r='0.85' opacity='0.17'/%3E%3Ccircle cx='237' cy='335' r='0.85' opacity='0.11'/%3E%3Ccircle cx='383.5' cy='338' r='0.75' opacity='0.35'/%3E%3Ccircle cx='148.5' cy='338.5' r='0.75' opacity='0.11'/%3E%3Ccircle cx='150' cy='340' r='0.75' opacity='0.18'/%3E%3Ccircle cx='147.5' cy='341' r='0.75' opacity='0.13'/%3E%3Ccircle cx='240.5' cy='341.5' r='1.35' opacity='0.13'/%3E%3Ccircle cx='149.5' cy='344.5' r='0.75' opacity='0.15'/%3E%3Ccircle cx='149.5' cy='350.5' r='0.75' opacity='0.17'/%3E%3Ccircle cx='149' cy='357.5' r='0.75' opacity='0.21'/%3E%3Ccircle cx='239.5' cy='359' r='0.75' opacity='0.11'/%3E%3Ccircle cx='146.5' cy='360.5' r='0.75' opacity='0.10'/%3E%3Ccircle cx='152' cy='367.5' r='0.75' opacity='0.17'/%3E%3Ccircle cx='235.5' cy='366.5' r='0.75' opacity='0.11'/%3E%3Ccircle cx='237.5' cy='367.5' r='0.75' opacity='0.17'/%3E%3Ccircle cx='232.5' cy='372.5' r='0.75' opacity='0.11'/%3E%3Ccircle cx='234.5' cy='373.5' r='0.75' opacity='0.14'/%3E%3Ccircle cx='230' cy='375' r='0.85' opacity='0.12'/%3E%3Ccircle cx='233.5' cy='375.5' r='0.75' opacity='0.13'/%3E%3Ccircle cx='228' cy='377.5' r='0.75' opacity='0.13'/%3E%3Ccircle cx='235.5' cy='378.5' r='0.75' opacity='0.15'/%3E%3Ccircle cx='233.5' cy='381.5' r='0.75' opacity='0.13'/%3E%3Ccircle cx='161.5' cy='385.5' r='0.75' opacity='0.11'/%3E%3Ccircle cx='229.5' cy='385.5' r='0.75' opacity='0.10'/%3E%3Ccircle cx='163.5' cy='387.5' r='0.75' opacity='0.10'/%3E%3Ccircle cx='221' cy='387' r='0.85' opacity='0.15'/%3E%3Ccircle cx='218.5' cy='389.5' r='0.75' opacity='0.14'/%3E%3Ccircle cx='177.5' cy='392' r='1.35' opacity='0.23'/%3E%3Ccircle cx='214.5' cy='391.5' r='0.75' opacity='0.10'/%3E%3Ccircle cx='212.5' cy='392.5' r='0.75' opacity='0.15'/%3E%3Ccircle cx='210.5' cy='393.5' r='0.75' opacity='0.16'/%3E%3Ccircle cx='174.5' cy='394.5' r='0.75' opacity='0.11'/%3E%3Ccircle cx='187' cy='395' r='1.35' opacity='0.17'/%3E%3Ccircle cx='203' cy='395' r='0.85' opacity='0.11'/%3E%3Ccircle cx='207.5' cy='394.5' r='0.75' opacity='0.11'/%3E%3Ccircle cx='176.5' cy='395' r='1.35' opacity='0.13'/%3E%3Ccircle cx='196.5' cy='396' r='1.35' opacity='0.18'/%3E%3Ccircle cx='100.5' cy='397' r='0.75' opacity='0.10'/%3E%3Ccircle cx='184.5' cy='398.5' r='0.75' opacity='0.10'/%3E%3Ccircle cx='19.5' cy='516.5' r='0.75' opacity='0.59'/%3E%3Ccircle cx='40' cy='517' r='0.85' opacity='0.43'/%3E%3Ccircle cx='340.5' cy='524' r='0.75' opacity='0.33'/%3E%3Ccircle cx='71' cy='544.5' r='0.75' opacity='0.31'/%3E%3Ccircle cx='12' cy='578' r='0.85' opacity='0.42'/%3E%3Ccircle cx='312.5' cy='585.5' r='0.75' opacity='0.65'/%3E%3Ccircle cx='132' cy='599.5' r='0.75' opacity='0.35'/%3E%3Ccircle cx='153.5' cy='599' r='0.75' opacity='0.32'/%3E%3Ccircle cx='43' cy='606' r='0.85' opacity='0.25'/%3E%3Ccircle cx='63' cy='606' r='0.85' opacity='0.51'/%3E%3Ccircle cx='343.5' cy='612' r='0.75' opacity='0.33'/%3E%3Ccircle cx='274' cy='620.5' r='0.75' opacity='0.41'/%3E%3Ccircle cx='184.5' cy='627' r='0.75' opacity='0.49'/%3E%3Ccircle cx='94.5' cy='634' r='0.75' opacity='0.44'/%3E%3Ccircle cx='4.5' cy='640' r='0.75' opacity='0.35'/%3E%3Ccircle cx='304' cy='647' r='0.85' opacity='0.35'/%3E%3Ccircle cx='35.5' cy='668' r='0.75' opacity='0.53'/%3E%3Ccircle cx='335' cy='675' r='0.85' opacity='0.39'/%3E%3Ccircle cx='66.5' cy='695.5' r='0.75' opacity='0.65'/%3E%3Ccircle cx='86' cy='696.5' r='1.35' opacity='0.78'/%3E%3Ccircle cx='366' cy='702.5' r='0.75' opacity='0.65'/%3E%3Ccircle cx='387' cy='703' r='0.85' opacity='0.37'/%3E%3Ccircle cx='297.5' cy='710.5' r='1.35' opacity='0.78'/%3E%3Ccircle cx='207' cy='716' r='0.85' opacity='0.54'/%3E%3Ccircle cx='118.5' cy='723.5' r='1.35' opacity='0.79'/%3E%3Ccircle cx='28' cy='730.5' r='0.75' opacity='0.43'/%3E%3Ccircle cx='238.5' cy='749.5' r='0.75' opacity='0.10'/%3E%3Ccircle cx='148.5' cy='750.5' r='1.35' opacity='0.69'/%3E%3Ccircle cx='108' cy='753' r='0.75' opacity='0.23'/%3E%3Ccircle cx='181.5' cy='753' r='1.35' opacity='0.29'/%3E%3Ccircle cx='185.5' cy='753.5' r='0.75' opacity='0.11'/%3E%3Ccircle cx='190.5' cy='753.5' r='0.75' opacity='0.20'/%3E%3Ccircle cx='306.5' cy='753.5' r='0.75' opacity='0.10'/%3E%3Ccircle cx='93.5' cy='754.5' r='0.75' opacity='0.17'/%3E%3Ccircle cx='99' cy='754' r='0.75' opacity='0.31'/%3E%3Ccircle cx='103' cy='754.5' r='0.75' opacity='0.37'/%3E%3Ccircle cx='68.5' cy='757.5' r='0.75' opacity='0.23'/%3E%3Ccircle cx='358.5' cy='764.5' r='1.35' opacity='0.79'/%3E%3Ccircle cx='379' cy='765' r='0.85' opacity='0.42'/%3E%3Ccircle cx='179.5' cy='778' r='1.35' opacity='0.43'/%3E%3Ccircle cx='200.5' cy='778.5' r='0.75' opacity='0.15'/%3E%3Ccircle cx='89' cy='785' r='0.85' opacity='0.37'/%3E%3Ccircle cx='110.5' cy='785' r='0.75' opacity='0.61'/%3E%3C/g%3E%3Cpath fill='%23f3dfae' opacity='.8' d='M378.4 62q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM371.4 124q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM188.4 155q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM363.4 186q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM171.4 306q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM207.4 307q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM189.4 343q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM224.4 381q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM166.4 392q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM382.4 427q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM374.4 489q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM367.4 551q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM359.4 613q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM65.4 753q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6zM281.4 753q3-.6 3.6-3.6q.6 3 3.6 3.6q-3 .6-3.6 3.6q-.6-3-3.6-3.6z'/%3E%3C/svg%3E");
   background:
-    radial-gradient(1.4px 1.4px at 98% 13.3%, #f0dcb0, transparent 100%),
-    radial-gradient(1.2px 1.2px at 96% 21%, #f0dcb0, transparent 100%),
-    radial-gradient(1.4px 1.4px at 94% 28.5%, #f0dcb0, transparent 100%),
-    radial-gradient(1.3px 1.3px at 97% 64%, #f0dcb0, transparent 100%),
-    radial-gradient(1.4px 1.4px at 93% 78.8%, #f0dcb0, transparent 100%),
-    radial-gradient(1px 1px at 14% 21%, #b7a9d6, transparent 100%),
-    radial-gradient(1px 1px at 33% 15%, #b7a9d6, transparent 100%),
-    radial-gradient(1px 1px at 2% 31.500%, #b7a9d6, transparent 100%),
-    radial-gradient(1.2px 1.2px at 30% 92%, #d8cdf0, transparent 100%),
-    radial-gradient(1px 1px at 76% 90%, #b7a9d6, transparent 100%),
-    radial-gradient(1px 1px at 62% 83%, #b7a9d6, transparent 100%),
-    radial-gradient(1px 1px at 8% 84%, #b7a9d6, transparent 100%),
-    radial-gradient(100% 34% at 38% 3%, #41385e, transparent 100%),
-    linear-gradient(180deg, #3a3155 0%, #322a4e 30%, #282142 62%, #1b1536 100%);
+    var(--stars) 50% 52px / 390px 792px,
+    var(--wk-grain),
+    radial-gradient(100% 34% at 30% 4%, #443a62, transparent 100%),
+    linear-gradient(180deg, #392f55 0%, #33294f 30%, #251f42 62%, #1c1739 84%, #171232 100%);
 }
 [data-puzzle-play]:has([data-look="nucleus"]) > .screen-background::before,
 [data-puzzle-play]:has([data-look="nucleus"]) > .screen-background > .screen-drift { display: none; }
@@ -56,16 +47,27 @@
 
 /* ---------------------------------------------------------------- the orbit */
 .nu-orbit { position: absolute; inset: 0; }
-.nu-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 7px color-mix(in srgb, #0a0618 55%, transparent)); }
+.nu-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 7px color-mix(in srgb, #0a0618 45%, transparent)); }
+/* The dial stands a hair taller than the discs' orbit, as signed. */
+.nu-dial { transform: scaleY(1.007); transform-origin: 50% 50%; }
 .nu-rings * { vector-effect: non-scaling-stroke; fill: none; }
-.nu-rings .nu-band { fill: #1c2946; }
-.nu-rings .nu-floor { fill: #211a40; stroke: #a08cc2; stroke-width: 1; }
-.nu-rim { stroke: #eac07e; stroke-width: 2.6; }
+.nu-rings .nu-band { fill: #11224a; }
+.nu-rings .nu-band-in { fill: #1d2e4b; stroke: #8d7bae; stroke-width: 1; }
+.nu-rings .nu-floor { fill: #211a40; stroke: #a08cc2; stroke-width: 1.1; }
+.nu-edge { stroke: #1a1436; stroke-width: 4; opacity: 0.7; }
+.nu-rim { stroke: #eec481; stroke-width: 2.7; }
 .nu-ticks { stroke: #c0b394; stroke-width: 1; }
-.nu-line { stroke: #8d7bae; stroke-width: 1; }
+.nu-line { stroke: #8d74a8; stroke-width: 1.1; }
+.nu-groove { stroke: #2c2550; stroke-width: 1.4; }
 .nu-gold { stroke: #e8bb78; stroke-width: 1.3; }
+.nu-shine { stroke: #e9e6f6; stroke-width: 1.8; stroke-linecap: round; opacity: 0.85; }
+.nu-shine[data-soft] { stroke: #b9b0d4; stroke-width: 1.1; opacity: 0.5; }
+
+/* A disc: the button is the place that takes the tap; its ledge and its face are drawn in it, a pixel or two over the edge. */
 :is(#wk, .nu-disc).nu-disc {
-  --rim: #d3ab6b;
+  --face: radial-gradient(circle at 44% 40%, #f5ebd4, #f3ead1 62%, #efe5cb);
+  --ledge: linear-gradient(100deg, #dcb06a 12%, #c39d5e 46%, #7d5d2c 78%, #8a6a38);
+  --low: #a38a5c;
   position: absolute;
   display: block;
   width: var(--disc);
@@ -76,25 +78,31 @@
   padding: 0 !important;
   border: 0 !important;
   border-radius: 50% !important;
-  background: radial-gradient(circle at 42% 34%, #f8f0dc, #f3e9d0 70%, #eee2c6) !important;
-  box-shadow: 0 0 0 0.8px var(--rim), 0 4px 0 -0.5px #a9844a, 0 6px 6px color-mix(in srgb, #0a0618 60%, transparent) !important;
-  color: #14202c !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: #111d2b !important;
   opacity: 1;
   -webkit-tap-highlight-color: transparent;
 }
-/* The four-pixel ledge hangs under the disc: lift it so the disc and its ledge stand on its place. */
 .nu-disc { translate: 0 -2px; }
-:is(#wk, .nu-disc).nu-disc[data-on] { box-shadow: 0 0 0 1px #d3ab6b, 0 0 0 2.6px #7fe1f6, 0 0 11px 2px color-mix(in srgb, #58cff5 50%, transparent), 0 4px 0 0.5px #8a8a6c !important; }
-:is(#wk, .nu-disc).nu-disc[data-centre] { width: calc(92 / 372 * 100cqw); height: calc(92 / 372 * 100cqw); margin: calc(-46 / 372 * 100cqw) 0 0 calc(-46 / 372 * 100cqw); background: radial-gradient(circle at 40% 30%, #fbc266, #f5b64a 62%, #eda837) !important; box-shadow: inset 0 0 0 1.5px #ffd48a, 0 0 0 1px #274450, 0 5px 0 0 #1b3440, 0 9px 9px color-mix(in srgb, #0a0618 65%, transparent) !important; }
-:is(#wk, .nu-disc).nu-disc[data-dark]:not([data-on]) { background: linear-gradient(150deg, #5c5470, #3f3759 70%) !important; box-shadow: inset 0 0 0 1px #6f6786, 0 0 0 1.6px #1d3a44, 0 4px 0 0 #142730, 0 6px 6px color-mix(in srgb, #0a0618 55%, transparent) !important; color: #a297b6 !important; }
-.nu-disc .wordsmith-ring-letter { position: absolute; top: 36.5%; left: 50%; font-family: var(--jz-font); font-size: calc(var(--disc) * 0.4); font-weight: 800; font-stretch: 112%; line-height: 1; transform-origin: 50% 50%; translate: -50% -50%; }
-.nu-disc[data-centre] .wordsmith-ring-letter { top: 42%; font-size: calc(41 / 372 * 100cqw); }
-.nu-ever { position: absolute; left: 50%; bottom: 14%; font-size: calc(20 / 372 * 100cqw); font-weight: 400; line-height: 1; translate: -50% 0; }
-.nu-beads { position: absolute; left: 50%; bottom: 20%; display: flex; gap: calc(var(--disc) * 0.024); translate: -50% 0; }
-.nu-beads i { width: calc(var(--disc) * 0.216); height: calc(var(--disc) * 0.216); border-radius: 50%; background: radial-gradient(circle at 36% 30%, #d9bdff 0 9%, transparent 15%), radial-gradient(circle at 45% 40%, #9a53fb, #7d33e2); box-shadow: 0 0 0 0.8px #3a1f6e; }
-.nu-beads [data-bead="going"] { background: radial-gradient(circle at 36% 30%, #eefcff 0 9%, transparent 15%), radial-gradient(circle at 45% 40%, #6fe0ff, #45c6f0); box-shadow: 0 0 0 0.8px #1f6c8a; }
-.nu-beads [data-bead="gone"] { background: #221e30; box-shadow: 0 0 0 0.8px #c9bfa8; }
-.nu-disc[data-dark] .nu-beads i { background: #2c2541; box-shadow: 0 0 0 1px #a89cc0; }
+.nu-disc::before { content: ""; position: absolute; inset: 0.6% -0.2% 0 0.4%; border-radius: 50%; background: var(--ledge); box-shadow: 0 0 0 0.6px color-mix(in srgb, #4a3716 60%, transparent), 0 3px 5px color-mix(in srgb, #0a0618 60%, transparent); transform: translateY(1.8%); }
+.nu-cap { position: absolute; inset: 1% 3.2% 4.4% 1.8%; overflow: hidden; border-radius: 50%; background: var(--face); box-shadow: inset -2.2px -2.6px 2.6px -0.8px var(--low), inset 1px 1.6px 1.4px -0.4px color-mix(in srgb, white 65%, transparent), 0.6px 0.8px 1px color-mix(in srgb, #4a3716 70%, transparent); }
+.nu-disc[data-on]:not([data-centre])::after { content: ""; position: absolute; inset: 0.4%; border-radius: 50%; box-shadow: inset 0 0 0 2.7px #6bdcff, 0 0 0 0.8px #5d7f86, 0 0 10px 3px color-mix(in srgb, #45b8f0 48%, transparent); transform: translateY(1.2%); }
+.nu-disc[data-on]:not([data-centre]) .nu-cap { inset: 2.6% 3.4% 5.4%; }
+:is(#wk, .nu-disc).nu-disc[data-centre] { --face: linear-gradient(160deg, #f7b94f, #f5b548 45%, #f3b13e); --ledge: linear-gradient(140deg, #6e8b98 6%, #35525f 24%, #1b333e 55%, #0b1620 92%); --low: #a87708; width: calc(92 / 372 * 100cqw); height: calc(92 / 372 * 100cqw); margin: calc(-46 / 372 * 100cqw) 0 0 calc(-46 / 372 * 100cqw); }
+.nu-disc[data-centre]::before { inset: -2.8% -3% -2.6% -3%; box-shadow: 0 3px 5px color-mix(in srgb, #0a0618 75%, transparent); transform: translateY(2.2%); }
+.nu-disc[data-centre] .nu-cap { inset: 0.6% 0.8% 0.8% 0.6%; box-shadow: inset -3px -3.4px 3.2px -0.8px var(--low), inset 3.6px 4.2px 2.4px -3px color-mix(in srgb, #fff0cc 75%, transparent); }
+:is(#wk, .nu-disc).nu-disc[data-dark]:not([data-on]) { --face: linear-gradient(150deg, #554b70, #494064 55%, #3f3659); --ledge: linear-gradient(140deg, #54798a 4%, #234450 26%, #16313d 60%, #0b1a24 94%); --low: #2c2147; color: #a99bb8 !important; }
+.nu-disc[data-dark]:not([data-on]) .nu-cap { inset: 2.4% 3.4% 5% 2.6%; box-shadow: inset -2.6px -3px 3px -0.8px var(--low), inset 3.6px 4px 2.2px -2.6px color-mix(in srgb, #d8d0ea 75%, transparent); }
+.nu-disc > :not(.nu-cap, .nu-shade) { z-index: 1; }
+.nu-disc .wordsmith-ring-letter { position: absolute; top: 39.4%; left: 50%; font-family: var(--jz-font); font-size: calc(3.6cqw + var(--disc) * 0.23); font-weight: 800; line-height: 1; transform-origin: 50% 50%; translate: -50% -50%; }
+.nu-disc[data-centre] .wordsmith-ring-letter { top: 43.5%; font-size: calc(41 / 372 * 100cqw); }
+.nu-ever { position: absolute; left: 50%; top: 72%; width: calc(18 / 372 * 100cqw); height: calc(10 / 372 * 100cqw); overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.7; translate: -50% 0; }
+.nu-beads { position: absolute; left: 50%; bottom: 17.6%; display: flex; gap: 0.94cqw; translate: -50% 0; }
+.nu-beads i { width: 4.95cqw; height: 4.95cqw; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #c39cff 0 9%, transparent 15%), #8a42f8; box-shadow: 0 0 0 0.8px #2f1c5c, 0 0 0 1.4px color-mix(in srgb, #fffaf0 80%, transparent); }
+.nu-beads [data-bead="going"] { background: radial-gradient(circle at 42% 38%, #c4f2ff 0 9%, transparent 15%), #6bdcff; box-shadow: 0 0 0 0.8px #23495c, 0 0 0 1.4px color-mix(in srgb, #fffaf0 80%, transparent); }
+.nu-beads [data-bead="gone"] { background: #272439; box-shadow: inset 0 0 0 0.9px #211e33, inset 0 0 0 1.7px #514e60, 0 0 0 0.8px #1c1930, 0 0 0 1.4px color-mix(in srgb, #fffaf0 80%, transparent); }
+.nu-disc[data-dark] .nu-beads i { background: #272439; box-shadow: 0 0 0 0.8px #1c1930, 0 0 0 1.7px #cfc4da; }
 
 /* ---------------------------------------------------------------- the word and the buttons */
 .nu-word { position: relative; display: flex; width: 247px; height: 46px; flex: none; margin-top: calc(5.1cqh + 5px); padding: 0 27px; align-items: center; justify-content: space-between; border-radius: 23px; background: #150f25; box-shadow: inset 0 0 0 1px #0e091b, 0 1px 0 #463e60; color: #fbf8f2; }
@@ -108,76 +116,90 @@
 :is(#wk, .nu-actions) .wk-btn.wk-btn:nth-child(2) { width: 89px; }
 
 /* ---------------------------------------------------------------- the finish */
-.nu-rays { position: absolute; z-index: 0; left: 50%; top: calc(50% - 40px); width: 800px; height: 1000px; translate: -50% -50%; overflow: visible; pointer-events: none; mask-image: linear-gradient(180deg, black calc(50% + 50cqh - 72px), transparent calc(50% + 50cqh - 58px)); --ray: #ffd894; opacity: 0.2; animation: nu-rays 3700ms var(--fin) ease-in-out both; }
-.nu-rays path { fill: none; stroke: var(--ray); stroke-width: 1.2; opacity: 0.55; }
-.nu-rays path[data-broad] { stroke-width: 4; stroke-linecap: round; opacity: 0.5; }
-.nu[data-fin="loss"] .nu-rays { --ray: #8b62e6; opacity: 0.26; animation-duration: 3400ms; }
-@container (min-width: 460px) { .nu-rays { mask-image: radial-gradient(closest-side, black 70%, transparent); } }
-@keyframes nu-rays { 0% { opacity: 0; scale: 0.72; } 42%, 58% { opacity: 0.85; scale: 1.06; } }
+.nu-rays { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; --ray: #d9b48c; opacity: 0.32; animation: nu-rays 3700ms var(--fin) ease-in-out both; }
+.nu-rays path { fill: none; stroke: var(--ray); stroke-width: 1; opacity: 0.55; vector-effect: non-scaling-stroke; }
+.nu-rays path[data-broad] { stroke-width: 4; stroke-linecap: round; opacity: 0.52; }
+.nu[data-fin="loss"] .nu-rays { --ray: #7d55dc; opacity: 0.44; animation-duration: 3400ms; }
+@keyframes nu-rays { 0% { opacity: 0; } 42%, 58% { opacity: 1; } }
 .nu[data-fin] { clip-path: inset(-8px -20px -20px); }
-/* Light above and below the orbit. */
-.nu[data-fin]::before { content: ""; position: absolute; z-index: 0; left: 50%; top: -6%; width: 520px; height: 106%; translate: -50% 0; background: radial-gradient(190px 140px at 50% 14%, color-mix(in srgb, var(--lit) 62%, transparent), transparent), radial-gradient(200px 150px at 50% 80%, color-mix(in srgb, var(--lit) 48%, transparent), transparent); --lit: #ffd894; opacity: 0.42; animation: nu-light 3700ms var(--fin) ease-in-out both; pointer-events: none; }
-.nu[data-fin="loss"]::before { --lit: #8b5cf0; }
+/* The light off the orbit's top and foot: a wide bloom that comes and goes, and a small one that stays. */
+.nu-glow { --lit: #ffdf9a; position: absolute; inset: -150px; pointer-events: none; background: radial-gradient(circle 60px at 50% 158px, color-mix(in srgb, var(--lit) 62%, transparent), color-mix(in srgb, var(--lit) 24%, transparent) 55%, transparent), radial-gradient(circle 62px at 50% calc(100% - 158px), color-mix(in srgb, var(--lit) 46%, transparent), color-mix(in srgb, var(--lit) 20%, transparent) 55%, transparent); }
+.nu-glow::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle 180px at 50% 150px, color-mix(in srgb, var(--lit) 58%, transparent), color-mix(in srgb, var(--lit) 20%, transparent) 50%, transparent), radial-gradient(circle 190px at 50% calc(100% - 158px), color-mix(in srgb, var(--lit) 46%, transparent), color-mix(in srgb, var(--lit) 17%, transparent) 50%, transparent), radial-gradient(circle 96px at 50% 46%, color-mix(in srgb, var(--lit) 34%, transparent), transparent); opacity: 0; animation: nu-light 3700ms var(--fin) ease-in-out both; }
+.nu[data-fin="loss"] .nu-glow { --lit: #7f58d2; }
 @keyframes nu-light { 0% { opacity: 0; } 42%, 58% { opacity: 1; } }
-.nu-star { position: absolute; left: 50%; top: 0; pointer-events: none; }
-.nu-star::before { content: ""; position: absolute; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #fff0c0 72%, transparent), transparent); translate: -50% -50%; opacity: 0.45; animation: nu-light 3700ms var(--fin) ease-in-out both; }
-.nu[data-fin="loss"] .nu-star::before { background: radial-gradient(closest-side, color-mix(in srgb, #9fe4ff 72%, transparent), transparent); }
-.nu-star[data-low] { top: calc(50% - 46 / 372 * 100cqw - 4px); }
-.nu-star[data-low]::before { width: 90px; height: 90px; }
-.nu-star .wk-spark { width: 72px; height: 28px; animation: nu-flare 3700ms var(--fin) ease-in-out both; }
-@keyframes nu-flare { 0%, 10% { opacity: 0; scale: 0.2; } 42%, 58% { opacity: 1; scale: 1.7; } }
+.nu-star { position: absolute; left: 50%; top: 5px; pointer-events: none; }
+.nu-star::before { content: ""; position: absolute; width: 84px; height: 84px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #fff6cf 80%, transparent), color-mix(in srgb, #fff0c0 30%, transparent) 45%, transparent); translate: -50% -50%; opacity: 0.8; animation: nu-spot 3700ms var(--fin) ease-in-out both; }
+@keyframes nu-spot { 0%, 10% { opacity: 0; scale: 0.4; } 42%, 58% { opacity: 1; scale: 1.25; } }
+.nu[data-fin="loss"] .nu-star::before { background: radial-gradient(closest-side, color-mix(in srgb, #cfeaff 85%, transparent), color-mix(in srgb, #9cc4ff 34%, transparent) 45%, transparent); }
+.nu-star[data-low] { top: calc(50% - 47 / 372 * 100cqw - 3px); }
+.nu-star[data-low]::before { width: 66px; height: 66px; mask-image: linear-gradient(black 50%, transparent 74%); }
+.nu-star .wk-spark { width: 44px; height: 25px; color: #fffdf0; animation: nu-flare 3700ms var(--fin) ease-in-out both; }
+.nu-star[data-low] .wk-spark { width: 52px; height: 24px; }
+@keyframes nu-flare { 0%, 10% { opacity: 0; scale: 0.2; } 42%, 58% { opacity: 1; scale: 1.9 1.5; } }
 
-.nu[data-fin="win"] :is(#wk, .nu-disc).nu-disc:not([data-centre]) { background: radial-gradient(circle at 42% 34%, #f8dd96, #f0d086 70%, #e8c474) !important; box-shadow: 0 0 0 1px #ffe6a6, 0 4px 0 -0.5px #a97a2c, 0 0 14px 3px color-mix(in srgb, #ffcf6a 55%, transparent) !important; color: #14202c !important; animation: nu-gild 700ms calc(var(--fin) + 260ms + var(--k) * 70ms) ease-out backwards; }
+.nu[data-fin="win"] :is(#wk, .nu-disc).nu-disc:not([data-centre]) { --face: linear-gradient(175deg, #f6dc94, #f0d28b 45%, #edd087); --ledge: linear-gradient(100deg, #c4913a 12%, #b18532 46%, #6e500f 78%, #7a5a18); --low: #8a6a2c; color: #111d2b !important; animation: nu-gild 700ms calc(var(--fin) + 260ms + var(--k) * 70ms) ease-out backwards; }
+.nu[data-fin="win"] .nu-disc:not([data-centre])::before { box-shadow: 0 0 9px 3.5px color-mix(in srgb, #ffd98a 58%, transparent); }
 @keyframes nu-gild { from { filter: saturate(0.35) brightness(1.12); } }
-.nu[data-fin="win"] .nu-disc[data-dark] .nu-beads i { background: #221e30; box-shadow: 0 0 0 0.8px #c9bfa8; }
-.nu[data-fin="win"] :is(#wk, .nu-disc).nu-disc[data-centre] { box-shadow: inset 0 0 0 1.5px #ffe3a3, 0 0 0 1px #274450, 0 5px 0 0 #1b3440, 0 0 30px 9px color-mix(in srgb, #ffd06a 62%, transparent) !important; }
-.nu-link { stroke: #ffe3a0; stroke-width: 1.8; stroke-dasharray: 420 420; animation: nu-link 3000ms calc(var(--fin) + 220ms + var(--k) * 120ms) ease-in-out both; }
-@keyframes nu-link { 0% { stroke-dashoffset: 420; stroke-width: 5; } 16%, 55% { stroke-dashoffset: 0; stroke-width: 5; } 100% { stroke-dashoffset: 0; stroke-width: 1.8; } }
+.nu[data-fin] .nu-beads i { background: radial-gradient(circle at 42% 38%, #c9a4ff 0 9%, transparent 15%), #9652fb; }
+.nu[data-fin] .nu-beads [data-bead="gone"] { background: #17152a; box-shadow: 0 0 0 0.6px #17152a, 0 0 0 1.2px color-mix(in srgb, #fff3d6 62%, transparent); }
+.nu[data-fin="loss"] .nu-disc[data-dark] .nu-beads [data-bead="gone"] { background: #17152a; box-shadow: 0 0 0 0.6px #17152a, 0 0 0 1.6px #d8cfe4; }
+.nu-links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.nu-links path { fill: none; stroke: #fdeab2; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 420 420; vector-effect: non-scaling-stroke; animation: nu-link 3000ms calc(var(--fin) + 220ms + var(--k) * 120ms) ease-in-out both; }
+.nu-links path[data-halo] { stroke: #ffd98a; stroke-width: 10; opacity: 0.1; animation-name: nu-halo; }
+@keyframes nu-link { 0% { stroke-dashoffset: 420; stroke-width: 5; } 16%, 55% { stroke-dashoffset: 0; stroke-width: 5; } }
+@keyframes nu-halo { 0% { opacity: 0; } 16%, 55% { opacity: 0.17; } }
+.nu[data-fin="win"] .nu-disc[data-centre] .nu-cap { animation: nu-heat 3700ms var(--fin) ease-in-out both; }
+@keyframes nu-heat { 42%, 58% { filter: brightness(1.08); } }
 .nu-burst { position: absolute; left: 50%; top: 50%; }
-.nu-burst i { position: absolute; left: -0.8px; top: 0; width: 1.6px; height: calc(74 / 372 * 100cqw); background: linear-gradient(180deg, transparent 62%, #ffe3a0 64%); transform-origin: 50% 0; opacity: 0.75; animation: nu-light 3700ms var(--fin) ease-in-out both; }
-.nu-stars.nu-stars { justify-content: center; gap: 13px; background: none; box-shadow: none; }
+.nu-burst i { position: absolute; left: -1px; top: 0; width: 2px; height: calc(81 / 372 * 100cqw); border-radius: 1px; background: linear-gradient(180deg, transparent 59%, #f0d38f 59%); transform-origin: 50% 0; animation: nu-burst 3700ms var(--fin) ease-out both; }
+@keyframes nu-burst { 0%, 12% { opacity: 0; scale: 1 0.6; } 30% { opacity: 1; scale: 1; } }
+.nu-stars.nu-stars { justify-content: center; gap: 10px; background: none; box-shadow: none; }
 .nu-stars > span { position: relative; width: 17px; height: 17px; animation: nu-pip 420ms calc(var(--fin) + 700ms + var(--k) * 130ms) ease-out both; }
-.nu-stars .wk-spark { left: 50%; top: 50%; width: 17px; height: 17px; color: #ffe0a0; }
-.nu-stars .wk-spark:nth-child(2) { rotate: 90deg; }
-.nu-stars .wk-spark:nth-child(3) { rotate: 45deg; scale: 0.72; }
-.nu-stars .wk-spark:nth-child(4) { rotate: 135deg; scale: 0.72; }
+.nu-stars .wk-spark { left: 50%; top: 50%; width: 19.5px; height: 19.5px; color: #ffe3a6; }
 @keyframes nu-pip { from { opacity: 0; scale: 0.2; } }
-.nu[data-fin="loss"] .nu-stars .wk-spark { width: 5px; height: 5px; color: #bfaee0; opacity: 0.6; }
-.nu[data-fin="win"]:not([data-boxed]) .nu-actions :is(#wk, .wk-btn).wk-btn { opacity: 1 !important; }
+.nu[data-fin="loss"] .nu-stars .wk-spark { width: 5px; height: 5px; color: #cfc3e6; opacity: 0.75; }
+.nu[data-fin] .nu-actions :is(#wk, .wk-btn).wk-btn { opacity: 1 !important; }
+/* Out of use under a loss, and under the box: the buttons and the strip they stand on go dark together. */
+.nu-actions { position: relative; }
+:is(.nu[data-fin="loss"], .nu[data-boxed]) .nu-actions::before { content: ""; position: absolute; top: -7px; left: -100vw; right: -100vw; height: 140px; background: color-mix(in srgb, #0c0d26 58%, transparent); animation: nu-pip 900ms var(--fin) ease-out both; }
+:is(.nu[data-fin="loss"], .nu[data-boxed]) .nu-actions :is(#wk, .wk-btn).wk-btn { filter: brightness(0.64) hue-rotate(-5deg); animation: nu-off 900ms var(--fin) ease-out both; }
+@keyframes nu-off { from { filter: brightness(1); } }
 
 /* Loss: the centre slips into eclipse and shadow rings spread from the spent letters. */
-.nu[data-fin="loss"] :is(#wk, .nu-disc).nu-disc[data-centre] { background: radial-gradient(circle at 41% 47%, #5f4d99 0, #3f316d 38%, #33265c 58%, #4d3a80 65%, #f2ae3f 68%, #f7bd5c) !important; color: #fbf8ff !important; animation: nu-eclipse 1300ms calc(var(--fin) + 250ms) ease-in-out backwards; }
-@keyframes nu-eclipse { from { background: radial-gradient(circle at -60% 47%, #3a2c66 0 58%, #4d3a80 64%, #f2ae3f 67%, #f7bd5c); filter: brightness(1.05); } }
-.nu[data-fin="loss"] .nu-disc[data-dark]::before { content: ""; position: absolute; z-index: -1; inset: -21%; border-radius: 50%; background: radial-gradient(closest-side, transparent 78.5%, #9d83d2 79.5% 81%, transparent 82% 87%, #9d83d2 88% 89.500%, transparent 90.5% 96%, #9d83d2 97% 98.5%, transparent); mask-image: conic-gradient(from 215deg, transparent, black 24deg 170deg, transparent 205deg); opacity: 0.42; animation: nu-shade 3400ms var(--fin) ease-in-out both; }
-@keyframes nu-shade { 0% { opacity: 0; scale: 0.7; } 42%, 58% { opacity: 1; scale: 1.06; } }
-.nu[data-fin="loss"] .nu-actions .wk-btn { opacity: 0.55; animation: nu-off 900ms var(--fin) ease-out both; }
-@keyframes nu-off { from { opacity: 1; } }
+.nu[data-fin="loss"] :is(#wk, .nu-disc).nu-disc[data-centre] { --face: linear-gradient(160deg, #f4b245, #efa62f); --low: #cf8f22; color: #fbf4ea !important; }
+.nu[data-fin="loss"] .nu-disc[data-centre] .nu-cap::before { content: ""; position: absolute; inset: -1%; border-radius: 50%; background: radial-gradient(circle at 54% 52%, #6b58a0, #4d4078 24%, #352c4e 46%); box-shadow: 0 0 2px 0.5px #6a4a3a; translate: -6% -3.4%; animation: nu-eclipse 1300ms calc(var(--fin) + 250ms) ease-in-out backwards, nu-corona 3400ms var(--fin) ease-in-out both; }
+@keyframes nu-eclipse { from { translate: -104% -30%; } }
+@keyframes nu-corona { 42%, 58% { filter: brightness(1.32); } }
+.nu-shade { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: translateY(1%); }
+.nu-shade path { fill: none; stroke: #4a3d7e; stroke-width: 2.1; animation: nu-shade 3400ms var(--fin) ease-in-out both; transform-origin: 0 0; }
+@keyframes nu-shade { 0% { opacity: 0; scale: 0.78; } 42%, 58% { opacity: 1; stroke: #9a82dc; scale: 1; } }
 
 /* ---------------------------------------------------------------- the performance box: "Specimen slide" */
-.nu-slide { position: relative; width: 298px; height: 313px; font-family: var(--jz-font); color: #fff0c4; }
+/* Six pixels under the middle, as signed. */
+.nu-slide { position: relative; top: 6px; width: 298px; height: 313px; font-family: var(--jz-font); color: #fff0c4; }
 .nu-slide-panel { position: absolute; left: 0; top: 76px; width: 298px; height: 237px; filter: drop-shadow(0 7px 9px color-mix(in srgb, #0a0618 60%, transparent)); animation: nu-slide 460ms 560ms cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes nu-slide { from { opacity: 0; transform: translateY(-46px) scaleY(0.62); } }
 .nu-slide-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .nu-slide-ticks { fill: none; stroke: #9d82cf; stroke-width: 1.3; }
-.nu-slide-rows { position: absolute; left: 43px; right: 44px; top: 62px; display: flex; height: 74px; flex-direction: column; justify-content: space-around; }
+.nu-slide-rows { position: absolute; left: 43px; right: 44px; top: 61px; display: flex; height: 74px; flex-direction: column; justify-content: space-around; }
 .nu-slide-rows > p { display: flex; height: 22px; margin: 0; align-items: center; color: #fbf7ff; font-size: 15px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .nu-slide-rows i { width: 15px; height: 15px; flex: none; margin: 0 11px 0 2px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, white 0 15%, #b586ea 24%, #a474dc); box-shadow: 0 0 0 2.6px #170b2f; }
 .nu-slide-rows b { margin-left: auto; color: #fff0b8; font-size: 16px; font-weight: 850; font-variant-numeric: tabular-nums; }
-.nu-slide-rows::after { content: ""; position: absolute; left: -12px; right: -11px; bottom: -2px; border-top: 1.6px dashed #6a3f97; }
+.nu-slide-rows::after { content: ""; position: absolute; left: -12px; right: -11px; bottom: -1px; border-top: 2px dashed #6a3f97; }
 .nu-slide-line { position: absolute; left: 24px; right: 24px; top: 141px; margin: 0; color: #dcb8ff; text-align: center; font-size: 15px; font-weight: 800; line-height: 21px; white-space: nowrap; }
 :is(#wk, .nu-slide-go).nu-slide-go { --pb-top: #ffeda6; --pb-foot: #f9c456; --pb-lip: #a8611c; position: absolute; left: 73px; top: 176px; width: 152px; height: 45px !important; font-size: 16.5px; }
 .nu-lens { position: absolute; left: 0; right: 0; top: 0; height: 128px; animation: nu-lens 620ms cubic-bezier(.3, .7, .2, 1) both; }
-@keyframes nu-lens { 0% { opacity: 0; transform: translateY(72px) scale(0.6); } 45%, 62% { opacity: 1; transform: translateY(76px) scale(1.18); } }
-.nu-lens-glass { position: absolute; left: 85px; top: 0; width: 128px; height: 128px; border-radius: 50%; background: linear-gradient(145deg, #b493f0 0%, #6a3fc0 24%, #2a145e 47%, #1b0d43 62%, #4a259a 88%, #8a62e0); box-shadow: inset 0 0 0 4.5px #c98a3e, inset 0 0 0 1px #ffe3a0, 0 4px 8px color-mix(in srgb, #0a0618 65%, transparent); }
-.nu-lens-glass::before { content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 4.5px; background: conic-gradient(#ffe9b0, #c17f33 70deg, #7e4216 125deg, #ffe3a0 180deg, #d08a38 240deg, #8a4b1a 290deg, #ffe9b0); mask: linear-gradient(black, black) content-box exclude, linear-gradient(black, black); }
+@keyframes nu-lens { 0% { opacity: 0; transform: translateY(62px) scale(0.72); } 45%, 62% { opacity: 1; transform: translateY(101px) scale(1.21); } }
+.nu-lens-glass { position: absolute; left: 85px; top: 0; width: 128px; height: 128px; border-radius: 50%; background: linear-gradient(150deg, #a58be8 4%, #7950cc 20%, #45268a 34%, #1d1046 49%, #190d3d 62%, #4a2b92 78%, #8a5fdc 94%); box-shadow: inset 0 0 0 4.2px #c98a3e, 0 4px 8px color-mix(in srgb, #0a0618 65%, transparent); }
+.nu-lens-glass::before { content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 4.2px; background: conic-gradient(#fff0b4, #d49a45 32deg, #a9641f 78deg, #b87a34 110deg, #ecc56a 148deg, #fff0b4 184deg, #e5b255 216deg, #8a4b1a 268deg, #d9a14a 320deg, #fff0b4); mask: linear-gradient(black, black) content-box exclude, linear-gradient(black, black); }
 .nu-lens-glass svg { position: absolute; inset: 0; }
-.nu-lens-glass circle { fill: none; stroke: #c9b2ee; stroke-width: 0.8; }
+.nu-lens-glass circle { fill: none; stroke: #d5b8ff; stroke-width: 0.85; }
 .nu-lens-glass path { fill: none; stroke: #f3e6c8; stroke-width: 1; }
-.nu-lens-glass ellipse { fill: color-mix(in srgb, white 32%, transparent); }
+.nu-lens-glass ellipse { fill: color-mix(in srgb, #d9c8f6 34%, transparent); }
 .nu-lens strong { position: absolute; left: 85px; width: 128px; top: 0; text-align: center; font-size: 47px; font-weight: 900; font-stretch: 104%; line-height: 128px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 3px #1b0d43; }
 .nu-lens strong[data-pending] { padding: 45px 16px; font-size: 16px; line-height: 19px; }
-.nu-lens > .wk-spark { left: 196px; top: 22px; width: 18px; height: 18px; }
-.nu-lens-bar { position: absolute; top: 52px; display: flex; width: 74px; height: 24px; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; background: linear-gradient(180deg, #7e3f14, #ffd79a 34%, #d08a3e 58%, #7b3c12); }
+.nu-lens > .wk-spark { left: 196px; top: 21.5px; width: 18px; height: 29px; filter: drop-shadow(0 0 3px color-mix(in srgb, #ffeeb8 70%, transparent)); }
+.nu-lens-bar { position: absolute; top: 52px; display: flex; width: 74px; height: 24px; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; background: linear-gradient(180deg, #8a4a18, #ffe2a4 30%, #e0a555 48%, #a9661f 66%, #743a12); }
 .nu-lens-bar[data-side="left"] { left: 8px; }
 .nu-lens-bar[data-side="right"] { right: 8px; }
 .nu-lens-bar i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, white 0 13%, #b67cf5 26%, #9c5fe6); box-shadow: 0 0 0 1.4px #2a124d; }

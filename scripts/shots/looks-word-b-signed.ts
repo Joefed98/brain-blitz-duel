@@ -191,7 +191,9 @@ function nucleus(): Panel[] {
   const deal = (level: string, letters: string, target: number): PuzzleData => ({ type: "wordsmith", letters: [...letters], words: [], wordCount: 20, source: "", wordsmithRev: 8, target, usesPar: 10, timeLimitMs: 100_000, fullByMs: 50_000, ...(level === "normal" ? {} : { level }) }) as unknown as PuzzleData;
   const spent = (words: string[]) => ({ wordsmithFound: [...words].reverse().map((word) => ({ word, points: 1 })) });
   const tap = (letters: string, word: string) => async (page: Page) => {
-    for (const ch of word) await page.locator(`[data-wordsmith-tile="${[...letters].indexOf(ch)}"]`).first().click();
+    await page.locator("[data-wordsmith-tile]").first().waitFor();
+    // All in the one second a loss has left: a click at a time is too slow for it.
+    for (const ch of word) await page.evaluate((k) => document.querySelector<HTMLElement>(`[data-wordsmith-tile="${k}"]`)?.click(), [...letters].indexOf(ch));
     await page.waitForTimeout(150);
   };
   const play = (puzzle: PuzzleData, words: string[]): LookRound => ({ type: "wordsmith", view: "play", puzzle, state: spent(words), msLeft: 66_000, limitMs: 100_000 });

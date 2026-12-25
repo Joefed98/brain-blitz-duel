@@ -4,7 +4,7 @@
  * above and the word with its worth below. Older stamps keep their own look (WordsmithPuzzle.tsx). Display only: every
  * tap, check, charge and score is WordsmithPuzzle.tsx's, as before.
  */
-import { useState, type RefObject } from "react";
+import { useLayoutEffect, useState, type RefObject } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { WORDSMITH_CENTRE_INDEX } from "@/lib/duel/types";
@@ -18,14 +18,23 @@ const at = (k: number, n: number, r: number): [number, number] => {
   const a = -Math.PI / 2 + (k * Math.PI * 2) / n;
   return [50 + Math.cos(a) * r, 50 + Math.sin(a) * r];
 };
+/** The dial's ticks, every fifth one running on over the inner band. */
 const TICKS = Array.from({ length: 120 }, (_, k) => {
-  const [x1, y1] = at(k, 120, 49.3);
-  const [x2, y2] = at(k, 120, k % 10 === 0 ? 46 : 47.4);
+  const [x1, y1] = at(k, 120, 49.4);
+  const [x2, y2] = at(k, 120, k % 5 === 0 ? 47.1 : 48.5);
   return `M${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }).join("");
+const arc = (r: number, from: number, to: number, middle = 0) => {
+  const p = (deg: number) => `${(middle + Math.cos((deg * Math.PI) / 180) * r).toFixed(2)} ${(middle + Math.sin((deg * Math.PI) / 180) * r).toFixed(2)}`;
+  return `M${p(from)}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${p(to)}`;
+};
+/** The rings a spent letter's shadow throws: they run from its lower left round to its upper right. */
+const SHADE = [54.5, 62.5, 70].map((r) => arc(r, 145, 310)).join("");
+/** Half a disc and the middle one, percent of the orbit's width: where a link leaves the one and meets the other. */
+const LINK_EDGE = 12.8;
 
 /** The orbit of discs, for play, the intro's example and the reveal. */
-export function NucleusOrbit({ letters, order, selected = [], charges, spends = false, disabled = true, onTap, links = [], fin }: {
+export function NucleusOrbit({ letters, order, selected = [], charges, spends = false, disabled = true, onTap, links = [], tall = 1.34, fin }: {
   letters: readonly string[];
   order?: readonly number[];
   selected?: readonly number[];
@@ -37,6 +46,8 @@ export function NucleusOrbit({ letters, order, selected = [], charges, spends = 
   onTap?: (index: number) => void;
   /** The winning word's discs: their charges run into the centre. */
   links?: readonly number[];
+  /** The orbit's height for its width, which the links need to leave each disc square to the ring. */
+  tall?: number;
   fin?: LookFinish | null;
 }) {
   const outer = (order ?? letters.map((_, i) => i)).filter((i) => i !== WORDSMITH_CENTRE_INDEX);
@@ -45,17 +56,33 @@ export function NucleusOrbit({ letters, order, selected = [], charges, spends = 
   return (
     <div className="nu-orbit" style={{ ["--disc" as string]: `${size.toFixed(2)}cqw` }}>
       <svg className="nu-rings" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <ellipse className="nu-band" cx="50" cy="50" rx="49.7" ry="49.7" />
-        <path className="nu-ticks" d={TICKS} />
-        <ellipse className="nu-floor" cx="50" cy="50" rx="46.4" ry="46.4" />
-        <ellipse className="nu-line" cx="50" cy="50" rx="35.2" ry="35.2" />
-        <ellipse className="nu-gold" cx="50" cy="50" rx="16.4" ry="16.5" />
-        <ellipse className="nu-rim" cx="50" cy="50" rx="49.7" ry="49.7" />
-        {links.map((i, k) => {
-          const [x, y] = at(outer.indexOf(i), n, ORBIT);
-          return <line key={i} className="nu-link" x1={x} y1={y} x2="50" y2="50" style={{ ["--k" as string]: k }} />;
-        })}
+        <g className="nu-dial">
+          <ellipse className="nu-band" cx="50" cy="50" rx="49.7" ry="49.7" />
+          <ellipse className="nu-band-in" cx="50" cy="50" rx="48.4" ry="48.4" />
+          <ellipse className="nu-floor" cx="50" cy="50" rx="46.4" ry="46.4" />
+          <ellipse className="nu-edge" cx="50" cy="50" rx="45.9" ry="45.9" />
+          <path className="nu-ticks" d={TICKS} />
+          <path className="nu-shine" d={arc(48.4, 206, 236, 50)} />
+          <path className="nu-shine" data-soft="" d={arc(47.2, 22, 52, 50) + arc(45.7, 26, 50, 50)} />
+          <ellipse className="nu-groove" cx="50" cy="50" rx="36.8" ry="36.8" />
+          <path className="nu-shine" data-soft="" d={arc(37, 28, 54, 50)} />
+          <ellipse className="nu-line" cx="50" cy="50" rx="35.2" ry="35.2" />
+          <ellipse className="nu-gold" cx="50" cy="50" rx="16.5" ry="16.6" />
+          <ellipse className="nu-rim" cx="50" cy="50" rx="49.7" ry="49.7" />
+        </g>
       </svg>
+      {fin ? <div className="nu-glow" aria-hidden="true" /> : null}
+      {links.length ? (
+        <svg className="nu-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {links.map((i, k) => {
+            const slot = outer.indexOf(i);
+            const [x, y] = at(slot, n, ORBIT);
+            const [dx, dy] = at(slot, n, LINK_EDGE);
+            const d = `M${(x + 50 - dx).toFixed(2)} ${(y + (50 - dy) / tall).toFixed(2)}L${dx.toFixed(2)} ${(50 + (dy - 50) / tall).toFixed(2)}`;
+            return <g key={i} style={{ ["--k" as string]: k }}><path d={d} data-halo="" /><path d={d} /></g>;
+          })}
+        </svg>
+      ) : null}
       {fin?.kind === "win" ? <div className="nu-burst" aria-hidden="true">{Array.from({ length: 12 }, (_, k) => <i key={k} style={{ rotate: `${k * 30}deg` }} />)}</div> : null}
       {letters.map((letter, index) => {
         const centre = index === WORDSMITH_CENTRE_INDEX;
@@ -78,8 +105,10 @@ export function NucleusOrbit({ letters, order, selected = [], charges, spends = 
             className="nu-disc letter-shuffle-tile"
             style={{ left: `${x}%`, top: `${y}%`, ["--k" as string]: Math.max(0, outer.indexOf(index)) }}
           >
+            {fin?.kind === "loss" && dark ? <svg className="nu-shade" viewBox="-50 -50 100 100" aria-hidden="true"><path d={SHADE} /></svg> : null}
+            <span className="nu-cap" aria-hidden="true" />
             <span className="wordsmith-ring-letter">{letter}</span>
-            {centre ? <span className="nu-ever" aria-hidden="true">∞</span> : left !== null ? (
+            {centre ? <svg className="nu-ever" viewBox="0 0 36 20" aria-hidden="true"><path d="M18 10C14.5 4.5 11.5 2.2 8.4 2.2C4.8 2.2 2 5.6 2 10S4.8 17.8 8.4 17.8C11.5 17.8 14.5 15.5 18 10S24.5 2.2 27.6 2.2C31.2 2.2 34 5.6 34 10S31.2 17.8 27.6 17.8C24.5 17.8 21.5 15.5 18 10Z" /></svg> : left !== null ? (
               <span className="nu-beads" aria-hidden="true" data-ws-pips={left}>
                 {[0, 1, 2].map((p) => <i key={p} data-bead={p < left ? (on && spends && p === left - 1 ? "going" : "on") : "gone"} />)}
               </span>
@@ -91,13 +120,37 @@ export function NucleusOrbit({ letters, order, selected = [], charges, spends = 
   );
 }
 
-/** Streaks out from behind the orbit: every fifth one broad, their lengths and starts in a fixed pattern. */
-const RAYS = Array.from({ length: 80 }, (_, k) => {
-  const a = (k / 80) * Math.PI * 2 + ((k * 7) % 5) * 0.006;
-  const from = 175 + ((k * 37) % 60);
-  const to = from + 120 + ((k * 53) % 260);
-  return { broad: k % 6 === 2, d: `M${(Math.cos(a) * from).toFixed(0)} ${(Math.sin(a) * from * 1.2).toFixed(0)}L${(Math.cos(a) * to).toFixed(0)} ${(Math.sin(a) * to * 1.2).toFixed(0)}` };
+/** Streaks off the orbit's edge, each leaning a third of a turn past straight out; every sixth is broad. */
+const LEAN = 31.6;
+const RAYS = Array.from({ length: 72 }, (_, k) => {
+  const broad = k % 6 === 0;
+  const a = ((k * 5) * Math.PI) / 180, b = a + (LEAN * Math.PI) / 180;
+  const out = broad ? 0 : (k * 37) % 17;
+  const [x, y] = [50 + Math.sin(a) * 51.9 + Math.sin(b) * out, 50 - Math.cos(a) * 51.9 - Math.cos(b) * out];
+  return { broad, d: `M${x.toFixed(1)} ${y.toFixed(1)}L${(x + Math.sin(b) * 110).toFixed(1)} ${(y - Math.cos(b) * 110).toFixed(1)}` };
 });
+
+/** What the finish's light needs of the laid-out board: the orbit's shape, and how far under it the buttons start. */
+function useOrbitShape(ring: RefObject<HTMLDivElement | null>, on: boolean) {
+  const [shape, setShape] = useState({ tall: 1.34, under: 120 });
+  useLayoutEffect(() => {
+    if (!on) return;
+    const measure = () => {
+      const orbit = ring.current?.getBoundingClientRect();
+      const buttons = ring.current?.closest(".nu")?.querySelector(".nu-actions")?.getBoundingClientRect();
+      if (orbit?.width && buttons) setShape({ tall: orbit.height / orbit.width, under: Math.max(0, buttons.top - 7 - orbit.bottom) });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [ring, on]);
+  return shape;
+}
+
+/** An eight-pointed star. */
+const Star8 = () => (
+  <svg className="wk-spark" viewBox="-50 -50 100 100" aria-hidden="true"><path fill="currentColor" d="M0 -50L5.5 -13.3L21 -21L13.3 -5.5L50 0L13.3 5.5L21 21L5.5 13.3L0 50L-5.5 13.3L-21 21L-13.3 5.5L-50 0L-13.3 -5.5L-21 -21L-5.5 -13.3Z" /></svg>
+);
 
 export interface NucleusLookProps {
   ring: RefObject<HTMLDivElement | null>;
@@ -135,15 +188,11 @@ export function NucleusLook(p: NucleusLookProps) {
   const [open, setOpen] = useState(false);
   const left = Math.max(0, p.target - p.value);
   const off = p.locked || Boolean(fin);
+  const shape = useOrbitShape(p.ring, Boolean(fin));
   return (
     <div data-polish="wordsmith" data-look="nucleus" className="nu-root">
       <NoInstructions />
       <div className="nu" data-fin={fin?.kind} data-boxed={fin?.boxed ? "" : undefined} data-fin-still={fin?.still ? "" : undefined} style={fin?.style}>
-        {fin ? (
-          <svg className="nu-rays" viewBox="-400 -500 800 1000" aria-hidden="true">
-            {RAYS.map((ray, k) => <path key={k} d={ray.d} data-broad={ray.broad ? "" : undefined} />)}
-          </svg>
-        ) : null}
         {/* The target left to reach, with the one refill as a bead beside it; a tap lists the words banked so far. */}
         <div className="nu-top">
           <button type="button" className="nu-count" data-ws-target={left} aria-label={`${left} of ${p.target} points still to reach. ${p.refilled ? "Refill used" : "Refill still to come"}. Words banked`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -162,13 +211,18 @@ export function NucleusLook(p: NucleusLookProps) {
         </div>
         <div data-game-arena="word" data-word-first="" className="nu-arena">
           <div ref={p.ring} className="nu-place">
-            <NucleusOrbit letters={p.letters} order={p.order} selected={fin ? [] : p.selected} charges={p.charges} spends={!p.price?.free} disabled={off || p.busy} onTap={p.onTap} links={fin?.kind === "win" ? p.lastTiles : []} fin={fin} />
+            {fin ? (
+              <svg className="nu-rays" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ clipPath: `inset(-400px -400px ${-shape.under.toFixed(0)}px)` }}>
+                {RAYS.map((ray, k) => <path key={k} d={ray.d} data-broad={ray.broad ? "" : undefined} />)}
+              </svg>
+            ) : null}
+            <NucleusOrbit letters={p.letters} order={p.order} selected={fin ? [] : p.selected} charges={p.charges} spends={!p.price?.free} disabled={off || p.busy} onTap={p.onTap} links={fin?.kind === "win" ? p.lastTiles : []} tall={shape.tall} fin={fin} />
             {fin ? <div className="nu-star" aria-hidden="true"><Flare /></div> : null}
             {fin?.kind === "win" ? <div className="nu-star" data-low="" aria-hidden="true"><Flare /></div> : null}
           </div>
         </div>
         {fin ? (
-          <div className="nu-word nu-stars" aria-hidden="true">{[0, 1, 2, 3, 4].map((k) => <span key={k} style={{ ["--k" as string]: k }}><Spark /><Spark /><Spark /><Spark /></span>)}</div>
+          <div className="nu-word nu-stars" aria-hidden="true">{[0, 1, 2, 3, 4].map((k) => <span key={k} style={{ ["--k" as string]: k }}><Star8 /></span>)}</div>
         ) : (
           <div key={p.shake} ref={p.wordBox} data-game-controls="input" aria-live="polite" aria-label="Current word" className={`nu-word ${p.message ? "animate-shake" : ""}`} data-message={p.message ? "" : undefined}>
             {p.message ? <span data-ws-message="">{p.message}</span> : <span style={{ ["--n" as string]: p.word.length }}>{p.word}</span>}
@@ -191,9 +245,9 @@ export function NucleusLook(p: NucleusLookProps) {
 
 /* ------------------------------------------------------------------------------------------ the performance box */
 
-const DIAL = Array.from({ length: 60 }, (_, k) => {
-  const [x1, y1] = at(k, 60, 43.6);
-  const [x2, y2] = at(k, 60, k % 5 === 0 ? 38.2 : 41.2);
+const DIAL = Array.from({ length: 36 }, (_, k) => {
+  const [x1, y1] = at(k, 36, k % 3 === 0 ? 43 : 42.6);
+  const [x2, y2] = at(k, 36, k % 3 === 0 ? 37.4 : 40.2);
   return `M${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }).join("");
 
@@ -224,7 +278,7 @@ export function SpecimenSlide() {
             </linearGradient>
           </defs>
           <path d="M10 3H288L295 10V227L288 234H10L3 227V10Z" fill="#5a3ea0" transform="translate(0 3)" />
-          <path d="M10 2.5H288L295.5 10V226L288 233.5H10L2.5 226V10Z" fill="#23153f" stroke="url(#nu-slide-edge)" strokeWidth="5" />
+          <path d="M10 2.5H288L295.5 10V226L288 233.5H10L2.5 226V10Z" fill="#281a4a" stroke="url(#nu-slide-edge)" strokeWidth="5" />
           <path d="M34 28.500H264L279 43.500V153.500L264 168.500H34L19 153.500V43.500Z" fill="url(#nu-slide-glass)" stroke="#a888d8" strokeWidth="1.2" />
           <path className="nu-slide-ticks" d={Array.from({ length: 16 }, (_, k) => `M7 ${34 + k * 9}h${k % 5 === 0 ? 10 : 5}M291 ${34 + k * 9}h${k % 5 === 0 ? -10 : -5}`).join("")} />
         </svg>
@@ -240,7 +294,7 @@ export function SpecimenSlide() {
         {(["left", "right"] as const).map((side) => (
           <span key={side} className="nu-lens-bar" data-side={side} aria-hidden="true">{[0, 1, 2].map((k) => <i key={k} data-spent={won && (side === "left" ? k === 0 : k === 2) ? "" : undefined} />)}</span>
         ))}
-        <span className="nu-lens-glass" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43.6" /><path d={DIAL} /><ellipse cx="33" cy="20" rx="20" ry="5.6" transform="rotate(-27 33 20)" /></svg></span>
+        <span className="nu-lens-glass" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43.6" /><path d={DIAL} /><ellipse cx="35.9" cy="23.5" rx="20.5" ry="5.6" transform="rotate(-28 35.9 23.5)" /></svg></span>
         <strong data-pending={box.score.pending ? "" : undefined}>{box.score.text}</strong>
         <Spark />
       </div>
