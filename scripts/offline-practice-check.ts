@@ -17,7 +17,7 @@
  *    - a round the server fails on is left, and the ones after it still go; it goes too once the server is well;
  *    - two tabs sending at once store each round once.
  *
- *   bun scripts/offline-practice-check.ts [--part=k/n] [--out=<a build made with the switch on>] [--games=a,b] [--shots=<dir>]
+ *   bun scripts/offline-practice-check.ts [--part=k/n] [--out=<a build made with the switch on>] [--games=a,b] [--shots=<dir>] [--trace]
  */
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync } from "node:fs";
@@ -139,13 +139,16 @@ async function play(ph: Phone, game: PuzzleType, seed: number): Promise<Shown> {
       const at = el?.innerText.match(/\d+/)?.[0];
       return at === undefined ? null : Number(at);
     });
-  let score = end ? await drawn() : null;
-  await until(async () => {
-    const before = score;
-    await page.waitForTimeout(500);
-    score = end ? await drawn() : null;
-    return score === before;
-  }, 8_000, 0);
+  // A count-up may wait a moment before it starts: read until the number has rested on the kept result (or 8 s are up).
+  const kept = end ? (await runsOf(page)).filter((r) => r.type === game).at(-1)?.phone?.score : undefined;
+  const seen: (number | null)[] = [];
+  const rested = async () => {
+    seen.push(end ? await drawn() : null);
+    return seen.length > 3 && seen.slice(-4).every((n) => n === kept);
+  };
+  await until(rested, 8_000, 250);
+  const score = seen.at(-1) ?? null;
+  if (argv.includes("--trace")) console.log(`  ${game}: kept ${kept}, drawn ${seen.join(" ")}`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${game}.png` });
   return { started, end, score };
 }
