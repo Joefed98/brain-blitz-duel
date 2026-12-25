@@ -521,6 +521,16 @@ It is the solo game's race walked a step at a time. `live-sprint-check` holds th
 hurdles on 768 logs. So a runner's log is an ordinary Hundred Metres answer: the app grades and stores it as one, and
 today's reveal, replay and race placing work on it. The solo game's file isn't changed and no old round is touched.
 
+**First across the line wins the round, even on a lower score** (Joe, 25 December 2026). Each stored result carries the finish time
+as the race's placing fact (`src/lib/duel/placeRule.ts`), as an ordinary room's Hundred Metres does. So the reveal, the TV and a
+Placings room all go by the line. A Total score room still adds up the scores. Good runners all score 200, so without it most
+races would be a draw. Two details:
+
+- **The dip counts.** The time is the agreed one, with up to half a second off for a dip at the line. So a runner who dips well can
+  beat one whose feet crossed just before.
+- **If nobody gets home**, the round goes by score, which is the distance to about 77 cm. Two runners closer than that draw, though
+  the TV shows one ahead.
+
 ### What it costs, measured
 
 Sixteen scripted runners and a TV, one 21-second match, in Cloudflare's own runtime on this machine (`live-crowd-worker-check`):

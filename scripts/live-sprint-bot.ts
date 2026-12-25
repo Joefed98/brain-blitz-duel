@@ -13,9 +13,10 @@ export class SprintBot implements CrowdBot<RaceState> {
   private side: SprintInputKind = "L";
   private jumped = -1;
   private dipped = false;
+  private steps = 0;
   private readonly below: (n: number) => number;
-  /** `gap`: ms between steps; `wobble`: how far off a step may be, ms; `aim`: how far from the middle a jump may be, mm. */
-  constructor(seed: number, private readonly o: { gap: number; wobble: number; aim: number }) {
+  /** `gap`: ms between steps; `wobble`: how far off a step may be, ms; `aim`: how far from the middle a jump may be, mm; `trip`: the same foot twice on the third step. */
+  constructor(seed: number, private readonly o: { gap: number; wobble: number; aim: number; trip?: boolean }) {
     this.below = simRandom(seed);
   }
   private off(most: number): number {
@@ -44,7 +45,7 @@ export class SprintBot implements CrowdBot<RaceState> {
       this.press("D", now);
     } else if (ms >= this.next && ms >= me.air) {
       this.press(this.side, now);
-      this.side = this.side === "L" ? "R" : "L";
+      if (++this.steps !== 2 || !this.o.trip) this.side = this.side === "L" ? "R" : "L";
       this.next = Math.max(ms, this.next) + this.o.gap + this.off(this.o.wobble);
     }
   }

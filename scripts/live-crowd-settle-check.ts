@@ -7,13 +7,16 @@
  *  2. The call: a race run by four scripted players is stored once, one row each, graded as ordinary Hundred Metres answers;
  *     the room moves on; a second call changes nothing; a void match stores nothing.
  *  3. Refused: unsigned, stale, malformed, altered, or for another deal, room or round. A failing database is tried again.
- *  4. A phone can't answer such a round itself.
+ *  4. First across the line wins the round, on a lower score or a level one, and the totals stay the scores'.
+ *  5. A phone can't answer such a round itself.
  *
  * Without PostgreSQL's programs this prints a NOTE locally and fails on CI.
  *
  *   bun scripts/live-crowd-settle-check.ts
  */
-import type { PuzzleData, RoundResultRow } from "../src/lib/duel/types";
+import { roundTopSlots } from "../src/lib/duel/roundRank";
+import { standings } from "../src/lib/duel/scoring";
+import type { DuelPlayerRow, PuzzleData, RoundResultRow } from "../src/lib/duel/types";
 import type { SprintPuzzleData } from "../src/lib/duel/sprint";
 import { generateSprintLive } from "../src/lib/duel/sprint.server";
 import { decodeCrowdRecord, encodeCrowdRecord, type AnyCrowdGame } from "../src/lib/live/crowd/game";
@@ -27,7 +30,7 @@ import { LIVE_SIGNATURE_HEADER, signBody } from "../src/lib/live/match/sign";
 import { MemoryCrowd, playCrowd, type SimCrowd } from "./live-crowd-sim";
 import { checker, same } from "./live-field-prove";
 import { SIM_SECRET } from "./live-field-sim";
-import { sprintField } from "./live-sprint-bot";
+import { SprintBot, sprintField } from "./live-sprint-bot";
 import { ANON_KEY, callServerFn, installServerFnPlugin, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, userToken, type LocalDb } from "./server-fn-harness";
 
 const check = checker("live-crowd-settle-check");
@@ -175,7 +178,26 @@ async function inRooms(db: LocalDb): Promise<void> {
   const empty = await room(1);
   check((await post(crowdSettleBody({ ...mine, room: empty, done: { record: null, result: null } }, now))) === "200 void: nobody came to play against" && rows(empty, 1).length === 0 && phase(empty) === "1 reveal", "void: nothing is stored and the room moves on");
 
-  /* 4. Phones */
+  /* 4. Who wins: a quick runner who trips at the start against slower clean ones; then four who all score 200. */
+  const winners = async (bots: SprintBot[]) => {
+    const ran = await playCrowd<RaceState>({ ...m, bots, arrive: [0, 40, 80, 120] });
+    const id = await room(1);
+    await post(crowdSettleBody({ ...ran.row, room: id, gi: 0, round: 1 }, Date.now()));
+    const stored = rows(id, 1);
+    const players = JSON.parse(q(`SELECT json_agg(p ORDER BY p.player_slot) FROM public.duel_players p WHERE duel_id = '${id}'`)) as DuelPlayerRow[];
+    const [total, placed] = [standings(players, stored, 1), standings(players, stored, 1, undefined, undefined, "placings")];
+    const { places } = ran.row.done!.result!;
+    const scores = stored.map((r) => r.score);
+    return { first: places.indexOf(1) + 1, places: places.slice(0, 4), scores, top: roundTopSlots(total), leads: total.filter((r) => r.position === 1).map((r) => r.slot), totals: total.every((r) => r.total === scores[r.slot - 1]), byPlace: [1, 2, 3, 4].map((slot) => placed.find((r) => r.slot === slot)!.position) };
+  };
+  const slow = (seed: number, gap: number) => new SprintBot(seed, { gap, wobble: 4, aim: 60 });
+  const tripped = await winners([slow(1, 186), new SprintBot(2, { gap: 145, wobble: 4, aim: 60, trip: true }), slow(3, 191), slow(4, 196)]);
+  check(tripped.first === 2 && tripped.scores[1]! < Math.max(...tripped.scores) && same(tripped.top, [2]), `winner: first across the line wins the round on a lower score (places ${tripped.places.join(", ")}; scores ${tripped.scores.join(", ")})`);
+  check(same(tripped.byPlace, tripped.places) && tripped.totals && !tripped.leads.includes(2), "winner: Placings rooms go by that order, and Total score rooms still add up the scores");
+  const level = await winners(sprintField(4, 4));
+  check(new Set(level.scores).size === 1 && same(level.top, [level.first]) && same(level.byPlace, level.places), `winner: level on ${level.scores[0]}, the line still decides (places ${level.places.join(", ")})`);
+
+  /* 5. Phones */
   const answer = (id: string) => callServerFn(duel.submitAnswerFn, { roomId: id, roundNumber: 1, answer: kept[0]!.answer!, msRemaining: 0 }, userToken(users[0]!));
   const together = await room(1);
   check((await answer(together)).ok === false && rows(together, 1).length === 0, "phones: an answer to a round run together is refused");

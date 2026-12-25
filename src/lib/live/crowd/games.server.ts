@@ -1,5 +1,6 @@
 /** The main app's side of each game in games.ts: what the ticket carries of the dealt puzzle, and what a seat's play is worth. */
 import { gradeAnswer } from "@/lib/duel/gradeAnswer.server";
+import { placeFactFor } from "@/lib/duel/placeFact.server";
 import type { Graded } from "@/lib/duel/resultShape";
 import { isSprintPuzzle } from "@/lib/duel/sprint";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -21,7 +22,13 @@ const SPRINT: CrowdAppGame = {
   // The race has no chance in it, so the seed only has to be the same for everybody.
   deal: (puzzle) => (isSprintPuzzle(puzzle) && puzzle.sprintRev === 2 ? { seed: 0, deal: sprintDeal(puzzle) } : null),
   // The replay of the log says when they finished, so there is no time left to pass on.
-  grade: (puzzle, { record }, seat) => gradeAnswer(ownPuzzle(puzzle), sprintAnswer(record.logs[seat]!), 0),
+  // First across the line wins the round, even on a lower score (Joe, 25 Dec 2026): the finish time is stored as the race's
+  // placing fact, which every screen places the round by (lib/duel/placeRule.ts). Scores and totals don't change.
+  grade: (puzzle, { record }, seat) => {
+    const [own, answer] = [ownPuzzle(puzzle), sprintAnswer(record.logs[seat]!)];
+    const g = gradeAnswer(own, answer, 0);
+    return { ...g, extra: { ...g.extra, placeFact: placeFactFor(own, answer, g) } };
+  },
 };
 
 const GAMES: readonly CrowdAppGame[] = [SPRINT];
