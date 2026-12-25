@@ -26,17 +26,36 @@ export function chromaMix(hex: string, amount: number): string {
 }
 
 /** The marbles' and rings' paints for these colours, once per picture (`id` names them). */
-export function ChromaPaints({ id, colours }: { id: string; colours: readonly FlowColour[] }) {
+export function ChromaPaints({ id, colours, glow = false }: { id: string; colours: readonly FlowColour[]; glow?: boolean }) {
   return (
     <defs>
       {[...new Set(colours)].map((c) => (
-        <radialGradient key={c} id={`${id}-${c}`} cx="0.36" cy="0.3" r="0.78">
-          <stop offset="0" stopColor={chromaMix(CHROMA_HEX[c], 0.12)} />
-          <stop offset="0.5" stopColor={chromaMix(CHROMA_HEX[c], -0.06)} />
-          <stop offset="0.86" stopColor={chromaMix(CHROMA_HEX[c], -0.52)} />
-          <stop offset="1" stopColor={chromaMix(CHROMA_HEX[c], -0.4)} />
+        <radialGradient key={c} id={`${id}-${c}`} cx="0.34" cy="0.3" r="0.76">
+          <stop offset="0" stopColor={chromaMix(CHROMA_HEX[c], 0.1)} />
+          <stop offset="0.42" stopColor={chromaMix(CHROMA_HEX[c], -0.03)} />
+          <stop offset="0.66" stopColor={chromaMix(CHROMA_HEX[c], -0.24)} />
+          <stop offset="0.86" stopColor={chromaMix(CHROMA_HEX[c], -0.5)} />
+          <stop offset="0.96" stopColor={chromaMix(CHROMA_HEX[c], -0.4)} />
+          <stop offset="1" stopColor={chromaMix(CHROMA_HEX[c], -0.12)} />
         </radialGradient>
       ))}
+      {glow
+        ? [...new Set(colours)].map((c) => (
+            <radialGradient key={c} id={`${id}-${c}-glow`}>
+              <stop offset="0.5" stopColor={CHROMA_HEX[c]} stopOpacity="0.38" />
+              <stop offset="1" stopColor={CHROMA_HEX[c]} stopOpacity="0" />
+            </radialGradient>
+          ))
+        : null}
+      <radialGradient id={`${id}-shine`}>
+        <stop offset="0" stopColor="#fff" />
+        <stop offset="0.6" stopColor="#fff" stopOpacity="0.96" />
+        <stop offset="1" stopColor="#fff" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`${id}-well`}>
+        <stop offset="0.8" stopColor="#0c0f30" stopOpacity="0.9" />
+        <stop offset="1" stopColor="#0c0f30" stopOpacity="0" />
+      </radialGradient>
     </defs>
   );
 }
@@ -46,10 +65,12 @@ export function Marble({ id, colour, x, y, r }: { id: string; colour: FlowColour
   const hex = CHROMA_HEX[colour];
   return (
     <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(r / 20).toFixed(4)})`}>
-      <circle r="20" fill={`url(#${id}-${colour})`} stroke={chromaMix(hex, -0.15)} strokeWidth="0.9" />
-      <path d="M-15-5C-14-14-6-18 0-17.500-3-16-2-11-7-8.500S-13-8-15-5Z" fill="#fff" opacity="0.92" />
-      <circle cx="1.300" cy="-13.300" r="1.300" fill="#fff" opacity="0.85" />
-      <path d="M-2.500 16.500C5 17 12.500 13 15.500 7.500 15 13.500 7 19.500-2.500 16.500Z" fill={chromaMix(hex, 0.72)} opacity="0.85" />
+      <circle r="20" fill={`url(#${id}-${colour})`} stroke={chromaMix(hex, -0.12)} strokeWidth="0.7" />
+      <path d="M-15.500-3.500C-15-8-12-11.500-7-13.500L0-15.500-3-12.500C-6-8-10-7-13.500-6Z" fill="#fff" opacity="0.72" />
+      <ellipse cx="-8.300" cy="-9.700" rx="6.400" ry="4" transform="rotate(-32 -8.300 -9.700)" fill={`url(#${id}-shine)`} />
+      <ellipse cx="0.800" cy="-13" rx="1.900" ry="1.400" fill={`url(#${id}-shine)`} opacity="0.9" />
+      <path d="M-4.500 16.200C3 17.800 11.500 14.800 15.800 6.500 14.200 14.500 5 20.300-4.500 16.200Z" fill={chromaMix(hex, 0.55)} opacity="0.9" />
+      <path d="M2 16.600C7 16.200 11.500 13 14.200 8.800" stroke={chromaMix(hex, 0.88)} strokeWidth="1.300" strokeLinecap="round" fill="none" opacity="0.85" />
     </g>
   );
 }
@@ -82,14 +103,18 @@ export function tubePath(points: readonly Pt[], bend: number): string {
   return d;
 }
 
-/** The glass tube's strokes, bottom to top: its shadow, dark rim, body, and the light along its upper left. */
+/** The glass tube's strokes, bottom to top: its shadow, its round side darkening to the rim in fine steps, and the light along its upper left. */
 export function tubeStrokes(hex: string, w: number): { stroke: string; width: number; opacity?: number; dx?: number; dy?: number }[] {
   return [
-    { stroke: "#0b0f33", width: w * 1.12, opacity: 0.55, dy: w * 0.13 },
-    { stroke: chromaMix(hex, -0.62), width: w * 1.05 },
-    { stroke: chromaMix(hex, -0.16), width: w * 0.94 },
-    { stroke: hex, width: w * 0.66 },
-    { stroke: chromaMix(hex, 0.55), width: w * 0.13, opacity: 0.85, dx: -w * 0.17, dy: -w * 0.2 },
-    { stroke: chromaMix(hex, 0.7), width: Math.max(0.7, w * 0.035), opacity: 0.5, dx: w * 0.17, dy: w * 0.27 },
+    { stroke: "#0b0f33", width: w * 1.16, opacity: 0.22, dy: w * 0.16 },
+    { stroke: "#0b0f33", width: w * 1.08, opacity: 0.38, dy: w * 0.09 },
+    { stroke: chromaMix(hex, -0.6), width: w * 1.02 },
+    { stroke: chromaMix(hex, -0.36), width: w * 0.95 },
+    { stroke: chromaMix(hex, -0.18), width: w * 0.88 },
+    { stroke: chromaMix(hex, -0.07), width: w * 0.8 },
+    { stroke: hex, width: w * 0.68 },
+    { stroke: chromaMix(hex, 0.3), width: w * 0.17, opacity: 0.5, dx: -w * 0.18, dy: -w * 0.2 },
+    { stroke: chromaMix(hex, 0.6), width: w * 0.09, opacity: 0.9, dx: -w * 0.18, dy: -w * 0.2 },
+    { stroke: chromaMix(hex, 0.6), width: Math.max(0.6, w * 0.03), opacity: 0.45, dx: w * 0.22, dy: w * 0.3 },
   ];
 }

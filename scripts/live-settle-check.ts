@@ -4,8 +4,8 @@
  *
  *  1. The match decides the round: its winner places first in rooms and in ranked, whatever the points
  *     say; and every round without a live match ranks exactly as it did.
- *  2. Tickets: both players get the same terms from what is stored; a decider, a ranked room, the last round and
- *     a match that must have a winner say so.
+ *  2. Tickets: both players get the same terms from what is stored; a decider, a ranked room, the last round (shown
+ *     in a party room) and a match that must have a winner say so.
  *  3. The call: a match played by two scripted players is stored once, as one record both rows share, that replays from the
  *     stored puzzle; the room moves on; a second call changes nothing; a void match stores nothing.
  *  4. Refused: unsigned, stale, malformed, altered or for another deal, room or round; a failing database is tried again.
@@ -27,7 +27,7 @@ import { dealtLive, liveDecider, liveFieldOf, liveGraded, liveScores, type LiveF
 import { settleBody, type FieldSettlement } from "../src/lib/live/field/settle";
 import { rallyLiveGame } from "../src/lib/live/games/rally/game";
 import { LIVE_SIGNATURE_HEADER, signBody } from "../src/lib/live/match/sign";
-import { verifyLiveTicket } from "../src/lib/live/match/ticket";
+import { signLiveTicket, verifyLiveTicket } from "../src/lib/live/match/ticket";
 import { matchOutcome } from "../src/lib/rated/matchmaking";
 import { checker, same } from "./live-field-prove";
 import { MemoryRow, playSim, SIM_SECRET, simRandom } from "./live-field-sim";
@@ -279,8 +279,8 @@ async function inRooms(db: LocalDb): Promise<void> {
        INSERT INTO public.duel_secrets (duel_id, puzzles_private) VALUES ('${made.roomId}', ${json(halves.map((h) => h.priv))}) ON CONFLICT (duel_id) DO UPDATE SET puzzles_private = EXCLUDED.puzzles_private`);
     return made.roomId as string;
   }
-  const open = async (id: string, user: string, round: number, ranked = false) => {
-    const out = await liveTicketFor(client, user, id, round, { secret: SIM_SECRET, ranked, now: Date.now() });
+  const open = async (id: string, user: string, round: number, ranked = false, tournament = false) => {
+    const out = await liveTicketFor(client, user, id, round, { secret: SIM_SECRET, ranked, tournament, now: Date.now() });
     if (!out.ok) return out.message;
     const read = await verifyLiveTicket(out.ticket, SIM_SECRET, Date.now());
     return read.ok ? { token: out.ticket, ...read.ticket } : read.reason;
@@ -344,6 +344,28 @@ async function inRooms(db: LocalDb): Promise<void> {
     put(2, [15_000, 11_000]);
     const each = [await decider("placings"), await decider("total")];
     check(same([one, each], [["false", "true"], ["true", "true"]]), `tickets: a round won on time counts towards a decider in a position points room (${JSON.stringify([one, each])})`);
+  }
+
+  {
+    // A party room shows its last round unless its host turned that off (Joe, 25 Dec 2026); a ranked or tournament one never does.
+    const party = await room(3);
+    const watch = async (tokens: readonly string[], ranked = false, tournament = false): Promise<string> => {
+      q(`UPDATE public.duels SET selected_categories = selected_categories || '${JSON.stringify(tokens)}'::jsonb WHERE id = '${party}'`);
+      const [t, u] = [await open(party, ALI, 3, ranked, tournament), await open(party, BO, 3, ranked, tournament)];
+      if (typeof t === "string" || typeof u === "string") return `no ticket: ${JSON.stringify([t, u])}`;
+      const table = new FieldHost({ secret: SIM_SECRET, store: new MemoryRow() });
+      const at = fieldMatchName(party, 0, 3);
+      const both = [await table.admit(t.token, at, Date.now()), await table.admit(u.token, at, Date.now())];
+      if (!both.every((a) => a.ok)) return "the two tickets differ";
+      const { token: _token, ...terms } = t;
+      const looks = await table.admit(await signLiveTicket({ ...terms, role: "watch" }, SIM_SECRET), at, Date.now());
+      return looks.ok ? "shown" : looks.why;
+    };
+    const hidden = "the last round isn't shown";
+    check((await watch([])) === hidden, "last round: hidden in an ordinary room");
+    check((await watch(["party:room"])) === "shown", `last round: shown in a party room, both players in one match (${await watch([])})`);
+    check((await watch([], true)) === hidden && (await watch([], false, true)) === hidden, "last round: hidden in a ranked or tournament room, whatever its settings say");
+    check((await watch(["party:dark"])) === hidden, "last round: hidden in a party room whose host turned it off");
   }
 
   /* A match that must have a winner: every round of a ranked or knockout one, whatever the score; never a friendly room's. */

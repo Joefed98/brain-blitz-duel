@@ -12,6 +12,11 @@ export function memoryDb(
 ) {
   const writes: { table: string; values: Row; matched: number }[] = [];
   const client = {
+    // No database functions here: every call answers as a database without that function does.
+    rpc: async (name: string) => ({
+      data: null,
+      error: { code: "PGRST202", message: `Could not find the function public.${name} in the schema cache` },
+    }),
     from(table: string) {
       return {
         select() {

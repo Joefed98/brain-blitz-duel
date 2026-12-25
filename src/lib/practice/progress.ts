@@ -29,10 +29,14 @@ export interface PracticeProgressView {
   noteSeen: boolean;
   /** The fresh start's moment (ISO), or null on a database without it. */
   freshStartAt: string | null;
+  /** Stored runs still to be counted (absent: none), so the figures above may yet rise. */
+  pending?: number;
 }
 
-/** What one graded practice run did to progress (the grade's `progress`; null when it couldn't be counted yet). */
+/** What one graded practice run did to progress (the grade's `progress`; null when nothing was stored for a player). */
 export interface PracticeRunProgress {
+  /** The run is stored but not counted yet (the count failed): the server counts it when progress is next read. */
+  pending?: boolean;
   counted: boolean;
   level: PracticeLevel;
   /** The best on this game and level after the run, and before it (null on the first counted run). */

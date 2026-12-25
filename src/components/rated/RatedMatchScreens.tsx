@@ -46,7 +46,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 
 import { stakesText } from "./RatedMatchHeader";
 import { DivisionBarView, GameRow, JoulesLine, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
-import { TierMoment } from "./TierMoment";
+import { RankStep, TierMoment } from "./TierMoment";
 
 /** A player's card as the rated screens draw it: their look, title and, once placed, tier and rating in the pill. */
 export function RatedCard({ player, label }: { player: RatedPlayer; label?: string }) {
@@ -143,9 +143,9 @@ export function VsScreen({ match, nowMs }: { match: RatedMatch; nowMs: number })
   void nowMs;
   const record = headToHeadLine(match.headToHead, match.them.username);
   return (
-    <div className="rt-screen rt-vs" data-rated-screen="vs" data-source={match.source.kind}>
+    <div className="rt-screen rt-vs" data-rated-screen="vs" data-source={match.source.kind} style={{ ...vsTint(match.them, "--vs-them"), ...vsTint(match.me, "--vs-me") }}>
       <div className="rt-vs-top">
-        <MatchChips items={[pickLabel(match.pick), bestOfLabel(match.bestOf)].concat(match.placement ? [`Placement ${match.placement} of ${PLACEMENT_MATCHES}`] : [])} />
+        <span className="rt-vs-kind">Rated match</span>
         {recorded ? (
           <span className="rt-recorded" data-vs-tag="recorded">
             {recorded}
@@ -155,34 +155,39 @@ export function VsScreen({ match, nowMs }: { match: RatedMatch; nowMs: number })
             <LiveTag />
           </span>
         )}
+        <div className="rt-vs-title">
+          <h1>Match found</h1>
+          <p data-match-facts>{[pickLabel(match.pick), bestOfLabel(match.bestOf)].concat(match.placement ? [`Placement ${match.placement} of ${PLACEMENT_MATCHES}`] : []).join(", ")}</p>
+        </div>
       </div>
       <VsSide
         player={match.them}
         side="them"
-        under={
-          record ? (
-            <p className="rt-vs-record" data-head-to-head data-one-line>
-              {record}
-            </p>
-          ) : null
-        }
       />
       <div className="rt-vs-rail" aria-hidden="true">
         <span className="rt-vs-line" />
-        <span className="rt-vs-mark jz-cut-sm" data-one-line>
+        <span className="rt-vs-mark" data-one-line>
           VS
         </span>
         <span className="rt-vs-line" />
       </div>
       <VsSide player={match.me} side="me" under={<StakesChips stakes={match.stakes} />} />
+      <div className="rt-vs-foot">
+        {record ? (
+          <p className="rt-vs-record" data-head-to-head data-one-line>
+            {record}
+          </p>
+        ) : null}
+        <p className="rt-vs-next">Round 1 is up next</p>
+      </div>
     </div>
   );
 }
 
-/** Each half is lit in its player's colour (their avatar's colour; the player wheel, tokens --jz-player-N). */
-function vsTint(player: RatedPlayer): Record<string, string> {
+/** Each half of the page is lit in its player's colour (their avatar's colour; the player wheel, tokens --jz-player-N). */
+function vsTint(player: RatedPlayer, name: "--vs-them" | "--vs-me"): Record<string, string> {
   const colour = player.look.avatar?.colour;
-  return { ["--vs-tint" as string]: typeof colour === "number" && colour >= 0 && colour < 32 ? `var(--jz-player-${colour})` : "var(--jz-surface-3)" };
+  return { [name]: typeof colour === "number" && colour >= 0 && colour < 32 ? `var(--jz-player-${colour})` : "var(--jz-surface-3)" };
 }
 
 /**
@@ -201,14 +206,17 @@ function StakesChips({ stakes }: { stakes: RatedMatch["stakes"] }) {
 
 function VsSide({ player, side, under }: { player: RatedPlayer; side: "me" | "them"; under?: ReactNode }) {
   return (
-    <div className={`rt-vs-side rt-vs-${side}`} data-vs-side={side} style={vsTint(player)}>
+    <div className={`rt-vs-side rt-vs-${side}`} data-vs-side={side}>
+      <div className="rt-vs-label">
+        <span className="rt-vs-who">{side === "me" ? "You" : "Opponent"}</span>
+        <span className="rt-vs-emblem">
+          {player.rank ? <RankEmblem rank={player.rank} size={28} /> : <UnplacedEmblem />}
+          <span className="rt-vs-tier" data-one-line>{player.deleted ? "" : player.guest ? "Guest" : player.rank ? player.rank.label : "Placement"}</span>
+        </span>
+      </div>
       <div className="rt-vs-card">
         <RatedCard player={player} label={side === "me" ? "Your card" : `${player.username}’s card`} />
       </div>
-      <span className="rt-vs-emblem">
-        {player.rank ? <RankEmblem rank={player.rank} size={48} /> : <UnplacedEmblem />}
-        <span className="rt-vs-tier" data-one-line>{player.deleted ? "" : player.guest ? "Guest" : player.rank ? player.rank.label : "Placement"}</span>
-      </span>
       {under ? <div className="rt-vs-under">{under}</div> : null}
     </div>
   );
@@ -255,14 +263,30 @@ export function MatchResult({
   const graceLine = !placing && result.rating ? lastGraceLine(result.rating.after) : null;
   const moveSound = useRef(false);
   useEffect(() => {
-    if (moveSound.current || !move) return;
+    if (moveSound.current || !move) return undefined;
     moveSound.current = true;
-    if (move.kind === "divisionUp") soundCue("rated.divisionUp");
-    else if (move.kind === "demoted") soundCue("rated.demote");
+    // It lands half a second in (scenes/rank.tsx).
+    if (move.kind === "divisionUp") {
+      const id = window.setTimeout(() => soundCue("rated.divisionUp"), 500);
+      return () => window.clearTimeout(id);
+    }
+    if (move.kind === "demoted") soundCue("rated.demote");
+    return undefined;
   }, [move]);
 
   return (
     <div className="rt-screen rt-result" data-rated-screen={placing ? "placement-result" : "result"} data-outcome={result.outcome}>
+      {/* The signed small steps (24 Dec 2026), at the top of the page. A tier down: where you are and how far back it is,
+          with what you keep under it; no loss colour and never "demoted". */}
+      {move && result.rating && (move.kind === "divisionUp" || move.kind === "demoted") ? (
+        <RankStep move={move} rank={result.rating.after}>
+          {move.kind === "demoted" ? (
+            <p className="rt-kind-body" data-tier-move="demoted">
+              {demotionLines(move, result.rating.after.rating).keep}
+            </p>
+          ) : null}
+        </RankStep>
+      ) : null}
       <header className="rt-result-head jz-stripes">
         <MatchChips items={[pickLabel(match.pick), bestOfLabel(match.bestOf), `v ${them}`]} />
         <h1 className="jz-display rt-result-title">
@@ -347,8 +371,6 @@ export function MatchResult({
         </Panel>
       ) : null}
 
-      {move?.kind === "demoted" && result.rating ? <KindDemotion rank={result.rating.after} lines={demotionLines(move, result.rating.after.rating)} /> : null}
-
       {result.frozen ? (
         <p className="rt-frozen" data-frozen={result.frozen}>
           {FROZEN_LINES[result.frozen]}
@@ -427,26 +449,8 @@ export function MatchResult({
           </Button>
         ) : null}
       </div>
-      {result.rating ? <TierMoment matchId={match.id} move={move} rank={result.rating.after} /> : null}
+      {result.rating ? <TierMoment matchId={match.id} move={move} rank={result.rating.after} player={match.me} again={!!result.tierHeld} /> : null}
     </div>
-  );
-}
-
-/**
- * The kind demotion (Stage 7 PR 3): no red and never "demoted". Where you are, how close the way back is, and that your
- * season peak stays; the tier's own emblem beside it.
- */
-function KindDemotion({ rank, lines }: { rank: NonNullable<RatedResult["rating"]>["after"]; lines: { title: string; body: string } }) {
-  return (
-    <Panel pad className="rt-kind" data-tier-move="demoted">
-      <RankEmblem rank={rank} size={44} />
-      <span className="rt-kind-text">
-        <span className="rt-kind-title" data-one-line>
-          {lines.title}
-        </span>
-        <span className="rt-kind-body">{lines.body}</span>
-      </span>
-    </Panel>
   );
 }
 

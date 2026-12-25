@@ -1,0 +1,43 @@
+/* Practice's waits (24 Dec 2026): "Making a puzzle" with its way out, and the line over a finished board while its score comes. */
+.pr-making {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+/* Under the loading mark, out of the flow, so the mark never moves when it appears. */
+.pr-making-out {
+  position: absolute;
+  inset: calc(50% + 32px) 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-16);
+}
+.pr-making-note {
+  margin: 0;
+  white-space: normal;
+  text-align: center;
+}
+.pr-making-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+}
+.pr-scoring {
+  position: absolute;
+  inset: auto 0 calc(env(safe-area-inset-bottom) + 24px);
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.pr-scoring > .jz-load-line {
+  margin: 0;
+  padding: 8px 16px 8px 8px;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  color: var(--jz-text);
+}

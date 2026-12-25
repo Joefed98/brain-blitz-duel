@@ -22,12 +22,14 @@
  */
 import { recordEvents } from "@/lib/data/events.server";
 import type { Db } from "@/lib/data/db.server";
+import { dbError, isMissingRelation, orThrow } from "@/lib/duel/dbError";
 import {
   cancelEventRpc,
   enterRpc,
   finishRpc,
   flagRpc,
   readEntries,
+  markEventPaid,
   readEvent,
   readResults,
   setEventStatus,
@@ -101,6 +103,8 @@ import { tournamentPlatform } from "./platform.server";
 export const MATCH_DEADLINE_MS = 25 * 60_000;
 /** The tick lock's length (a tick that dies releases it after this). */
 const TICK_LOCK_MS = 30_000;
+/** A match claimed this long ago with no room was left by a tick that died: well past the tick's own lock. */
+const ORPHAN_MATCH_MS = 2 * TICK_LOCK_MS;
 
 const iso = (ms: number) => new Date(ms).toISOString();
 const msOf = (s: string | null | undefined) => (s ? Date.parse(s) : Number.NaN);
@@ -132,17 +136,17 @@ export async function advanceBigEvent(client: Db, row: TournamentEventRow, nowMs
     if (nowMs < msOf(row.starts_at)) return;
     await startBigEvent(client, row, nowMs);
   }
-  const { data: rounds } = await readRounds(client, row.id);
+  const rounds = orThrow(await readRounds(client, row.id), "event rounds");
   if (!rounds) return;
-  const fresh = (await readEvent(client, row.id)).data ?? row;
+  const fresh = orThrow(await readEvent(client, row.id), "event") ?? row;
   if (fresh.status === "finished" && rounds.awarded_at) return;
-  const { data: locked } = await lockRounds(client, row.id, TICK_LOCK_MS);
+  const locked = orThrow(await lockRounds(client, row.id, TICK_LOCK_MS), "event lock");
   if (!locked) return;
   try {
     let event = fresh;
     for (let step = 0; step < 16 && event.status === "live"; step++) {
       const moved = await advanceRounds(client, event, nowMs);
-      event = (await readEvent(client, row.id)).data ?? event;
+      event = orThrow(await readEvent(client, row.id), "event") ?? event;
       if (!moved) break;
     }
     if (event.status === "finished") await awardExtras(client, event, nowMs);
@@ -153,16 +157,24 @@ export async function advanceBigEvent(client: Db, row: TournamentEventRow, nowMs
 
 /** The start: too few calls the event off (W4b refunds every entry); else the field and round 1. */
 async function startBigEvent(client: Db, row: TournamentEventRow, nowMs: number): Promise<void> {
-  if ((await readRounds(client, row.id)).data) return;
+  // A start cut short after its rounds were stored: only the event's own status is left to write.
+  if (orThrow(await readRounds(client, row.id), "event rounds")) {
+    orThrow(await setEventStatus(client, row.id, ["scheduled"], "live"), "event start");
+    return;
+  }
   const kind = row.kind as BigKind;
   let players: string[];
-  if (kind === "category_cup") {
-    const { data: entries } = await readEntries(client, row.id);
+  // A start cut short after its field was seeded plays with that field.
+  const seeded = orThrow(await readSeeds(client, row.id), "event seeds");
+  if (seeded.length) players = seeded.map((s) => s.user_id);
+  else if (kind === "category_cup") {
+    // Read or refused, never empty: an event is only called off for too few when its entries say so.
+    const entries = orThrow(await readEntries(client, row.id), "event entries");
     const entered = entries
       .filter((e) => e.refunded_at === null)
       .sort((a, b) => msOf(a.entered_at) - msOf(b.entered_at) || (a.user_id < b.user_id ? -1 : 1));
     if (entered.length < CUP_MIN_ENTRANTS) {
-      await cancelEventRpc(client, row.id, "too_few");
+      orThrow(await cancelEventRpc(client, row.id, "too_few"), "event call off");
       return;
     }
     players = entered.map((e) => e.user_id);
@@ -171,49 +183,53 @@ async function startBigEvent(client: Db, row: TournamentEventRow, nowMs: number)
     const month = row.id.split(":")[1] ?? "";
     const top = await tournamentPlatform().scoreAttackTop(client, month, CHAMPIONSHIP_QUALIFIERS * 2);
     const { roomRefusal } = await import("@/lib/safety/moderation.server");
-    const { accountNameOf } = await import("@/lib/names/playerName.server");
+    const { accountNameRead } = await import("@/lib/names/playerName.server");
     players = [];
     for (const userId of top) {
       if (players.length >= CHAMPIONSHIP_QUALIFIERS) break;
       if (players.includes(userId)) continue;
-      if ((await accountNameOf(client, userId)) === null) continue;
+      if ((await accountNameRead(client, userId)) === null) continue;
       if (await roomRefusal(client, userId)) continue;
       players.push(userId);
     }
     if (players.length < CHAMPIONSHIP_MIN_QUALIFIERS) {
       // Not held this month: nobody was entered or paid, so W4b's cancel refunds nothing.
-      await cancelEventRpc(client, row.id, CHAMPIONSHIP_NOT_HELD);
+      orThrow(await cancelEventRpc(client, row.id, CHAMPIONSHIP_NOT_HELD), "event call off");
       return;
     }
     // Qualifiers are entered by the server, free (W4b's entry: the count, the reminder, the results' account).
-    for (const userId of players) await enterRpc(client, { eventId: row.id, userId, entry: "free", coins: 0 });
+    for (const userId of players) orThrow(await enterRpc(client, { eventId: row.id, userId, entry: "free", coins: 0 }), "event qualifier");
   }
-  await insertSeeds(client, players.map((user_id, i) => ({ event_id: row.id, user_id, seed: i + 1 })));
+  if (!seeded.length) orThrow(await insertSeeds(client, players.map((user_id, i) => ({ event_id: row.id, user_id, seed: i + 1 }))), "event seeds");
   const size = kind === "championship" ? bracketSize(players.length) : null;
-  await insertRounds(client, {
-    event_id: row.id,
-    rounds_total: kind === "category_cup" ? swissRoundsFor(players.length) : bracketRounds(size!),
-    current_round: 0,
-    round_starts_at: iso(nowMs),
-    bracket_size: size,
-    field: players.length,
-    started_at: iso(nowMs),
-  });
-  await setEventStatus(client, row.id, ["scheduled"], "live");
+  orThrow(
+    await insertRounds(client, {
+      event_id: row.id,
+      rounds_total: kind === "category_cup" ? swissRoundsFor(players.length) : bracketRounds(size!),
+      current_round: 0,
+      round_starts_at: iso(nowMs),
+      bracket_size: size,
+      field: players.length,
+      started_at: iso(nowMs),
+    }),
+    "event rounds",
+  );
+  orThrow(await setEventStatus(client, row.id, ["scheduled"], "live"), "event start");
 }
 
 const choiceOf = (event: TournamentEventRow): RatedChoice => (event.kind === "championship" ? "mixed" : (event.pick as RatedChoice));
 
 /** One step on: the next round, the rooms due, settling. True when something moved (so the tick looks again). */
 async function advanceRounds(client: Db, event: TournamentEventRow, nowMs: number): Promise<boolean> {
-  const { data: rounds } = await readRounds(client, event.id);
+  // Read or refused, never empty: a round paired from no seeds, or no earlier matches, would stand for good.
+  const rounds = orThrow(await readRounds(client, event.id), "event rounds");
   if (!rounds) return false;
-  const { data: seeds } = await readSeeds(client, event.id);
-  const { data: matches } = await readMatches(client, event.id);
+  const seeds = orThrow(await readSeeds(client, event.id), "event seeds");
+  const matches = orThrow(await readMatches(client, event.id), "event matches");
 
   if (rounds.current_round === 0) {
     await createRound(client, event, rounds, 1, seeds, matches, nowMs);
-    await updateRounds(client, event.id, { current_round: 1, round_starts_at: iso(nowMs) });
+    orThrow(await updateRounds(client, event.id, { current_round: 1, round_starts_at: iso(nowMs) }), "event round");
     return true;
   }
   const round = rounds.current_round;
@@ -221,11 +237,14 @@ async function advanceRounds(client: Db, event: TournamentEventRow, nowMs: numbe
   let moved = false;
   if (nowMs >= msOf(rounds.round_starts_at)) {
     for (const m of current) {
-      if (m.status !== "pending" || !m.player_a || !m.player_b) continue;
-      if (!(await claimMatchStatus(client, m.id, "pending", { status: "playing", room_made_at: iso(nowMs) })).data) continue;
+      if (!m.player_a || !m.player_b) continue;
+      // A match claimed for a room that never came (the tick died, or the room's id couldn't be stored) is claimed again.
+      const orphaned = m.status === "playing" && !m.duel_id && nowMs - (msOf(m.room_made_at) || 0) >= ORPHAN_MATCH_MS;
+      if (m.status !== "pending" && !orphaned) continue;
+      if (!orThrow(await claimMatchStatus(client, m.id, m.status, { status: "playing", room_made_at: iso(nowMs) }), "event match claim")) continue;
       try {
         const room = await (roomMaker ?? defaultMakeRoom)(client, { players: [m.player_a, m.player_b], choice: choiceOf(event) }, nowMs);
-        await updateMatch(client, m.id, { duel_id: room.id });
+        orThrow(await updateMatch(client, m.id, { duel_id: room.id }), "event match room");
       } catch (err) {
         await updateMatch(client, m.id, { status: "pending", room_made_at: null });
         console.error("[tournaments] room", m.id, err instanceof Error ? err.message : err);
@@ -234,10 +253,10 @@ async function advanceRounds(client: Db, event: TournamentEventRow, nowMs: numbe
     }
   }
   for (const m of current) {
-    if (m.status !== "playing" || !m.duel_id) continue;
+    if ((m.status !== "playing" && m.status !== "settling") || !m.duel_id) continue;
     if (await settleTournamentMatch(client, event, m, nowMs)) moved = true;
   }
-  const after = (await readMatches(client, event.id)).data;
+  const after = orThrow(await readMatches(client, event.id), "event matches");
   const now = after.filter((m) => m.round === round);
   if (!now.length || now.some((m) => m.status !== "settled")) return moved;
   if (round >= rounds.rounds_total) {
@@ -246,7 +265,7 @@ async function advanceRounds(client: Db, event: TournamentEventRow, nowMs: numbe
   }
   await createRound(client, event, rounds, round + 1, seeds, after, nowMs);
   const allWalkovers = now.every((m) => m.walkover);
-  await updateRounds(client, event.id, { current_round: round + 1, round_starts_at: iso(allWalkovers ? nowMs : nowMs + ROUND_BREAK_MS) });
+  orThrow(await updateRounds(client, event.id, { current_round: round + 1, round_starts_at: iso(allWalkovers ? nowMs : nowMs + ROUND_BREAK_MS) }), "event round");
   return true;
 }
 
@@ -296,28 +315,26 @@ async function createRound(
   if (event.kind === "category_cup") {
     const pairs = pairSwissRound(swissPlayersOf(seeds), swissMatchesOf(matches));
     // Every row carries every column (one insert of many rows names the same columns for each).
-    await insertMatches(
-      client,
-      pairs.map((p, slot) => {
-        const bye = p.b === null;
-        return {
-          event_id: event.id,
-          stage: "swiss",
-          round,
-          slot,
-          player_a: p.a,
-          player_b: p.b,
-          status: bye ? "settled" : "pending",
-          winner: bye ? p.a : null,
-          walkover: bye,
-          games_a: bye ? 0 : null,
-          games_b: bye ? 0 : null,
-          total_a: bye ? 0 : null,
-          total_b: bye ? 0 : null,
-          settled_at: bye ? settledAt : null,
-        };
-      }),
-    );
+    const rows = pairs.map((p, slot) => {
+      const bye = p.b === null;
+      return {
+        event_id: event.id,
+        stage: "swiss",
+        round,
+        slot,
+        player_a: p.a,
+        player_b: p.b,
+        status: bye ? "settled" : "pending",
+        winner: bye ? p.a : null,
+        walkover: bye,
+        games_a: bye ? 0 : null,
+        games_b: bye ? 0 : null,
+        total_a: bye ? 0 : null,
+        total_b: bye ? 0 : null,
+        settled_at: bye ? settledAt : null,
+      };
+    });
+    orThrow(await insertMatches(client, rows), "event pairings");
     recordEvents({ event: "swiss_round_paired", props: { round, players: seeds.length } });
     return;
   }
@@ -336,27 +353,25 @@ async function createRound(
       if (third) ko.push(third);
     }
   }
-  await insertMatches(
-    client,
-    ko.map((k) => {
-      const walk = isWalkover(k);
-      const w = walk ? walkoverWinner(k) : null;
-      return {
-        event_id: event.id,
-        stage: k.stage,
-        round,
-        slot: k.slot,
-        seed_a: k.seedA,
-        seed_b: k.seedB,
-        player_a: k.seedA ? (userOfSeed.get(k.seedA) ?? null) : null,
-        player_b: k.seedB ? (userOfSeed.get(k.seedB) ?? null) : null,
-        status: walk ? "settled" : "pending",
-        walkover: walk,
-        winner: walk && w ? (userOfSeed.get(w) ?? null) : null,
-        settled_at: walk ? settledAt : null,
-      };
-    }),
-  );
+  const rows = ko.map((k) => {
+    const walk = isWalkover(k);
+    const w = walk ? walkoverWinner(k) : null;
+    return {
+      event_id: event.id,
+      stage: k.stage,
+      round,
+      slot: k.slot,
+      seed_a: k.seedA,
+      seed_b: k.seedB,
+      player_a: k.seedA ? (userOfSeed.get(k.seedA) ?? null) : null,
+      player_b: k.seedB ? (userOfSeed.get(k.seedB) ?? null) : null,
+      status: walk ? "settled" : "pending",
+      walkover: walk,
+      winner: walk && w ? (userOfSeed.get(w) ?? null) : null,
+      settled_at: walk ? settledAt : null,
+    };
+  });
+  orThrow(await insertMatches(client, rows), "event pairings");
 }
 
 /** The games of a match room, side a = slot 1, side b = slot 2 (a game with no answer scores 0). */
@@ -385,19 +400,22 @@ export function matchFlagsOf(
   return out;
 }
 
-/** Settles one match from its room once (true when it did). */
+/**
+ * Settles one match from its room once (true when it did). Everything is read and worked out first, then the match
+ * moves from "playing" to "settled" in one guarded write: a failure leaves it playing for the next tick. ("settling",
+ * which an earlier build stored in between and a failed write could leave behind, is settled the same way.)
+ */
 async function settleTournamentMatch(client: Db, event: TournamentEventRow, m: TournamentMatchRow, nowMs: number): Promise<boolean> {
-  const { data: room } = await readRoom(client, m.duel_id!);
+  const room = orThrow(await readRoom(client, m.duel_id!), "event match room");
   const done = !!room && (room.status === "finished" || !!room.disbanded_at);
   const late = nowMs >= msOf(m.room_made_at) + MATCH_DEADLINE_MS;
   if (room && !done && !late) return false;
-  if (!(await claimMatchStatus(client, m.id, "playing", { status: "settling" })).data) return false;
   try {
     let games: GameScores[] = [];
     let flags: FlagLogRow[] = [];
     if (room) {
-      const { data: results } = await readRoomResults(client, room.id);
-      const { data: priv } = await readPrivatePuzzles(client, room.id);
+      const results = orThrow(await readRoomResults(client, room.id), "event match results");
+      const priv = orThrow(await readPrivatePuzzles(client, room.id), "event match puzzles");
       const pubs = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
       const puzzles = pubs.map((p, i) => mergePuzzle(p, priv?.[i]));
       games = gamesOf(puzzles, results ?? []);
@@ -412,16 +430,19 @@ async function settleTournamentMatch(client: Db, event: TournamentEventRow, m: T
     else winner = playedWinner({ seedA: m.seed_a, seedB: m.seed_b }, outcome.winner) === m.seed_a ? m.player_a : m.player_b;
     // Each flag for Joe's review, once, through W4b's tournament_flag (moderation.tournament_flags).
     for (const f of flags)
-      await flagRpc(client, {
-        eventId: event.id,
-        playerId: f.player_id,
-        source: event.kind === "category_cup" ? "cup_match" : "championship_match",
-        sourceId: m.id,
-        gameIdx: f.game_idx,
-        game: f.game ?? "",
-        reason: f.reason,
-      });
-    await claimMatchStatus(client, m.id, "settling", {
+      orThrow(
+        await flagRpc(client, {
+          eventId: event.id,
+          playerId: f.player_id,
+          source: event.kind === "category_cup" ? "cup_match" : "championship_match",
+          sourceId: m.id,
+          gameIdx: f.game_idx,
+          game: f.game ?? "",
+          reason: f.reason,
+        }),
+        "event match flag",
+      );
+    const { data: settled, error } = await claimMatchStatus(client, m.id, m.status, {
       status: "settled",
       winner,
       flagged_a: flaggedA,
@@ -432,10 +453,11 @@ async function settleTournamentMatch(client: Db, event: TournamentEventRow, m: T
       total_b: flaggedB ? 0 : outcome.totalB,
       settled_at: iso(nowMs),
     });
+    if (error) throw dbError(error, "event match settle");
+    if (!settled) return false;
     if (event.kind === "championship") recordEvents({ event: "knockout_match_played", roomId: room?.id ?? null, props: { round: m.round } });
     return true;
   } catch (err) {
-    await claimMatchStatus(client, m.id, "settling", { status: "playing" });
     console.error("[tournaments] settle", m.id, err instanceof Error ? err.message : err);
     return false;
   }
@@ -484,10 +506,13 @@ async function finishBigEvent(
   nowMs: number,
 ): Promise<void> {
   const places = placesOf(event.kind as BigKind, rounds, seeds, matches);
-  const { data: finished } = await finishRpc(
-    client,
-    event.id,
-    places.map((p) => ({ user_id: p.userId, place: p.place, points: p.points, total: p.total, tie_ms: null })),
+  const finished = orThrow(
+    await finishRpc(
+      client,
+      event.id,
+      places.map((p) => ({ user_id: p.userId, place: p.place, points: p.points, total: p.total, tie_ms: null })),
+    ),
+    "event finish",
   );
   if (finished) for (const p of places) recordEvents({ event: "tournament_finished", playerId: p.userId, props: { kind: event.kind, place: p.place } });
   const { payEvent } = await import("./tournaments.server");
@@ -497,15 +522,15 @@ async function finishBigEvent(
 /** The finish's own awards, once each and logged: the winner's badge, the frame and the hall of fame, and Joules. */
 async function awardExtras(client: Db, event: TournamentEventRow, nowMs: number): Promise<void> {
   const kind = event.kind as BigKind;
-  const { data: results } = await readResults(client, event.id);
-  const { data: logged } = await readAwards(client, event.id);
+  const results = orThrow(await readResults(client, event.id), "event results");
+  const logged = orThrow(await readAwards(client, event.id), "event awards");
   const paid = new Set(logged.map((a) => `${a.user_id}:${a.kind}`));
   const { awardBadge } = await import("@/lib/badges/badges.server");
   const economy = await import("@/lib/economy/economy.server");
   const once = async (userId: string, what: "badge" | "frame" | "hall_of_fame" | "joules", place: number, amount: number | null, pay: () => Promise<void>) => {
     if (paid.has(`${userId}:${what}`)) return;
     await pay();
-    await insertAward(client, { event_id: event.id, user_id: userId, kind: what, place, amount });
+    orThrow(await insertAward(client, { event_id: event.id, user_id: userId, kind: what, place, amount }), "event award");
   };
   try {
     for (const r of results) {
@@ -522,7 +547,7 @@ async function awardExtras(client: Db, event: TournamentEventRow, nowMs: number)
             if (s !== "granted" && s !== "owned" && s !== "withdrawn" && s !== "no_account") throw new Error(`frame ${s}`);
           });
           await once(r.user_id, "hall_of_fame", 1, null, async () => {
-            await insertHallOfFame(client, { month: event.id.split(":")[1]!, event_id: event.id, user_id: r.user_id });
+            orThrow(await insertHallOfFame(client, { month: event.id.split(":")[1]!, event_id: event.id, user_id: r.user_id }), "hall of fame");
           });
         }
       }
@@ -530,7 +555,8 @@ async function awardExtras(client: Db, event: TournamentEventRow, nowMs: number)
         await tournamentPlatform().awardJoules(client, { userId: r.user_id, eventId: event.id, atMs: nowMs });
       });
     }
-    await updateRounds(client, event.id, { awarded_at: iso(nowMs) });
+    orThrow(await updateRounds(client, event.id, { awarded_at: iso(nowMs) }), "event awarded");
+    orThrow(await markEventPaid(client, event.id), "tournament paid");
   } catch (err) {
     console.error("[tournaments] awards", event.id, err instanceof Error ? err.message : err);
   }
@@ -613,10 +639,10 @@ export async function bigEventView(client: Db, eventId: string, userId: string, 
   const parsed = parseBigEventId(eventId);
   if (!parsed) return null;
   const kind = parsed.kind;
-  const { data: rounds } = await readRounds(client, eventId);
+  const rounds = orThrow(await readRounds(client, eventId), "event rounds");
   if (!rounds) return null;
-  const { data: seeds } = await readSeeds(client, eventId);
-  const { data: matches } = await readMatches(client, eventId);
+  const seeds = orThrow(await readSeeds(client, eventId), "event seeds");
+  const matches = orThrow(await readMatches(client, eventId), "event matches");
   const plates = await listPlates(client, userId, seeds.map((s) => s.user_id), nowMs);
   const plateOf = (id: string | null): PlateView | null => (id ? (plates.get(id) ?? HIDDEN_PLATE) : null);
   const nameOf = (id: string | null) => {
@@ -661,7 +687,7 @@ export async function bigEventView(client: Db, eventId: string, userId: string, 
     const opp = mine.player_a === userId ? mine.player_b : mine.player_a;
     // The direct opponent in the viewer's own match: shown, as in the match room.
     const oppPlate = opp ? await directPlate(client, opp, nowMs) : null;
-    const code = mine.duel_id ? ((await readRoom(client, mine.duel_id)).data?.room_code ?? null) : null;
+    const code = mine.duel_id ? (orThrow(await readRoom(client, mine.duel_id), "event match room")?.room_code ?? null) : null;
     myMatch = {
       roundLabel:
         kind === "championship"
@@ -711,7 +737,7 @@ export interface HallOfFameEntry {
 
 /** Every Championship winner, newest month first. */
 export async function hallOfFame(client: Db, nowMs = Date.now(), viewerId = ""): Promise<HallOfFameEntry[]> {
-  const { data } = await readHallOfFame(client);
+  const data = orThrow(await readHallOfFame(client), "hall of fame");
   const plates = await listPlates(client, viewerId, data.map((r) => r.user_id), nowMs);
   return data.map((r) => {
     const plate = plates.get(r.user_id) ?? HIDDEN_PLATE;
@@ -721,10 +747,8 @@ export async function hallOfFame(client: Db, nowMs = Date.now(), viewerId = ""):
 
 /** Whether a room is a Category Cup or Championship match (W4b's isTournamentRoom asks this too). */
 export async function isBigEventRoom(client: Db, roomId: string): Promise<boolean> {
-  try {
-    const { data } = await readMatchByRoom(client, roomId);
-    return !!data;
-  } catch {
-    return false; // a database without the tables: no such rooms
-  }
+  const { data, error } = await readMatchByRoom(client, roomId);
+  // A database without the tables has no such rooms; any other failure is never "an ordinary room".
+  if (error && !isMissingRelation(error)) throw dbError(error, "event room");
+  return !!data;
 }

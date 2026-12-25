@@ -12,6 +12,9 @@ every end in the running app, Easy and Expert. Most visible first.
    white dots. Neither is in the picture; both were in the game and its how-to-play page names the mark.
 4. **Inner corners** of a patch are plain square turns; the picture shows a one-pixel notch there (its tiles overlap).
 
+Closed in the polish pass (25 December 2026): the paint buttons' round steel rim with its lit lower left and one line under
+the paint; the loss's glass drops, which fill their rings; their soft halos; brighter ebbing ripples.
+
 ## Decided while building
 
 - **Count**: "6 / 25   Par 19", bold white, no pill (round 9).

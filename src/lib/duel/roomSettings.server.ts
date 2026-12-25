@@ -16,7 +16,7 @@ import {
 } from "./roomSettings";
 import { roomFormatsOn } from "./roomFormats/format";
 import { isScoringMode, type ScoringMode } from "./scoringMode";
-import { dbError } from "./dbError";
+import { dbError, orThrow } from "./dbError";
 import type { Db } from "@/lib/data/db.server";
 import { readRoomForSettings, writeRoomSettings } from "@/lib/data/rooms.server";
 import { DEALING_MESSAGE, dealClaimFresh } from "./dealClaim";
@@ -61,7 +61,7 @@ export async function changeRoomSettings(
   if (writeError) throw dbError(writeError, "roomSettings");
   if (!written) {
     // A claim taken since the read holds the room; otherwise it has started.
-    const { data: now } = await readRoomForSettings(client, roomId);
+    const now = orThrow(await readRoomForSettings(client, roomId), "roomSettings");
     return { ok: false, message: now?.status === "waiting" && !now.disbanded_at ? DEALING_MESSAGE : "This game’s already started." };
   }
   console.log(

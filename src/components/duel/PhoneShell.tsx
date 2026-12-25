@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 
@@ -113,6 +114,11 @@ interface PhoneShellProps {
    * 0.25, standings 0.3. A game screen's reveal takes the backdrop's depth on its own (no prop).
    */
   backdrop?: number;
+  /**
+   * A results screen (24 Dec 2026): the one shared slate gradient and sheen (.jz-results-bg, src/design/backdrop.css)
+   * behind the whole page, in place of the backdrop. Standings, head to head, the match finish and the leaderboards.
+   */
+  results?: boolean;
   /**
    * The computer layout (31 Oct 2026): a tab page's right column (PageAside), drawn beside the page
    * from 700 px wide (lib/layoutMode.ts); never on a phone.
@@ -264,10 +270,11 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
     <span data-frame-context data-fit={contextLength > 20 ? "short" : undefined} className="game-frame-context">
       <span aria-hidden="true" className="game-frame-dot" />
       {level && type && (levelsOf(type).length > 1 || level !== "normal") ? <LevelMark level={level} title={LEVEL_LABEL[level]} className="game-frame-level" /> : null}
-      <span className="game-frame-context-text">
+      {/* Never cut (the computer's side panel said "Arcade, Pra…"): it shrinks to 10 px, then takes two lines. */}
+      <FitText className="game-frame-context-text">
         {category ? <span className="game-frame-cat">{CATEGORY_NAMES[category]}, </span> : null}
         {label}
-      </span>
+      </FitText>
       {progress ? <span data-frame-pips className="game-frame-pips">{progress}</span> : null}
     </span>
   );
@@ -526,21 +533,25 @@ function useStandaloneShortfall(active: boolean) {
  * live round is held hidden (data-geometry-hold: the game column invisible, its entrance fade
  * paused) from before its first paint until the geometry is known: the safe-area insets have
  * arrived (a home-screen app always has one) and the layout viewport, 100dvh and the insets
- * have read the same for three frames in a row, at most 400 ms. On a settled launch that is
+ * have read the same for three frames in a row, at most 400 ms from the round's first frame. On a settled launch that is
  * three frames under the fade's transparent start. Safari and every other browser never hold.
  * first-paint-check's standalone pass proves it.
  */
 const HOLD_STABLE_FRAMES = 3;
 const HOLD_MAX_MS = 400;
 
-function geometryReading(): { key: string; insets: boolean } {
+/** The element the geometry is read from: one for the whole hold, as adding and removing one every frame restyles the page each time. */
+function geometryProbe(): HTMLElement {
   const probe = document.createElement("div");
   probe.style.cssText = "position:fixed;left:0;top:0;width:1px;height:100dvh;box-sizing:content-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);visibility:hidden;pointer-events:none";
   document.body.appendChild(probe);
+  return probe;
+}
+
+function geometryReading(probe: HTMLElement): { key: string; insets: boolean } {
   const cs = getComputedStyle(probe);
   const insets = [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map((v) => parseFloat(v) || 0);
   const dvh = parseFloat(cs.height) || 0;
-  probe.remove();
   // The puzzle frame placing its board (components/frame/PuzzleFrame.tsx): unsettled until its placement is confirmed.
   const region = document.querySelector("[data-game-region]");
   const placing = region ? `:${region.hasAttribute("data-frame-pending") ? "placing" : (region.getAttribute("data-frame-placed") ?? "")}` : "";
@@ -552,11 +563,14 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
     const el = ref.current;
     if (!active || !el || (navigator as Navigator & { standalone?: boolean }).standalone !== true) return;
     el.dataset["geometryHold"] = "";
-    const started = performance.now();
-    let last = geometryReading().key;
+    // Counted from the round's first frame, not from here: on a slow phone that frame alone could use the time up.
+    let started: number | null = null;
+    const probe = geometryProbe();
+    let last = geometryReading(probe).key;
     let stable = 0;
     let frame = requestAnimationFrame(function check() {
-      const reading = geometryReading();
+      started ??= performance.now();
+      const reading = geometryReading(probe);
       if (reading.key === last) stable++;
       else {
         last = reading.key;
@@ -564,19 +578,21 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
       }
       if ((reading.insets && stable >= HOLD_STABLE_FRAMES) || performance.now() - started >= HOLD_MAX_MS) {
         delete el.dataset["geometryHold"];
+        probe.remove();
         return;
       }
       frame = requestAnimationFrame(check);
     });
     return () => {
       cancelAnimationFrame(frame);
+      probe.remove();
       delete el.dataset["geometryHold"];
     };
   }, [active]);
 }
 
 /** Mobile-first column, centred on larger screens, with a little depth behind. */
-export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, tabs, skin, backdrop, aside, railTab }: PhoneShellProps) {
+export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, tabs, skin, backdrop, results = false, aside, railTab }: PhoneShellProps) {
   useRootSelectionLock(gameScreen && !still);
   // Page transitions (15 Nov 2026, the effects pass): a tab page, or a page pushed from one, fades in (opacity only, so
   // nothing moves); with the celebrations on and full effects only (useMomentEnter).
@@ -714,6 +730,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       data-particle-shape={theme?.particleShape ?? "disc"}
       data-tab-screen={tabs && !gameScreen ? tabs : undefined}
       data-skin={gameScreen ? undefined : (skin ?? tabs)}
+      data-results-screen={results && !gameScreen ? "" : undefined}
       data-layout={wider ? layout : undefined}
       data-nav-rail={railHere && !desktop ? "" : undefined}
       data-desktop-mode={presentation.mode ?? undefined}
@@ -744,11 +761,11 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       }
     >
       {railHere ? <AppRail current={tabPage ? tabs : (railTab && !gameScreen ? railTab : undefined)} compact={!tabPage && !(railTab && !gameScreen)} /> : null}
-      <div aria-hidden="true" className="screen-background">
+      <div aria-hidden="true" className={results && !gameScreen ? "screen-background jz-results-bg" : "screen-background"}>
         <div className="screen-drift" />
         {/* The stage backdrop (stage 4 PR 4.1): the spotlight between rounds, depth alone on a reveal's own gradient; inside the
             screen background, so its black home-bar strip (::after) stays on top. */}
-        {backdrop !== undefined && !gameScreen ? <StageBackdrop mode="spotlight" warmth={backdrop} /> : reveal && gameScreen ? <StageBackdrop mode="depth" /> : null}
+        {backdrop !== undefined && !gameScreen && !results ? <StageBackdrop mode="spotlight" warmth={backdrop} /> : reveal && gameScreen ? <StageBackdrop mode="depth" /> : null}
       </div>
       {/* Desktop arcade play (31 Oct 2026): the game's scenery fades out at the edges of the centre (one static layer over it). */}
       {/* The Cabinet carries the scenery behind both panels instead (no fade). */}

@@ -16,7 +16,9 @@ export const liveTicketFn = createServerFn({ method: "POST" })
     if (!LIVE_FIELD_ENABLED || secret.length < 32) return { ok: false, message: "Live games are off." };
     const { adminDb } = await import("@/lib/data/db.server");
     const { isRatedRoom } = await import("@/lib/rated/rated.server");
+    const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
     const { liveTicketFor } = await import("./ticket.server");
     const client = await adminDb();
-    return liveTicketFor(client, context.userId, data.roomId, data.round, { secret, ranked: await isRatedRoom(client, data.roomId), now: Date.now() });
+    const [ranked, tournament] = await Promise.all([isRatedRoom(client, data.roomId), isTournamentRoom(client, data.roomId)]);
+    return liveTicketFor(client, context.userId, data.roomId, data.round, { secret, ranked, tournament, now: Date.now() });
   });

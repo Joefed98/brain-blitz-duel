@@ -664,3 +664,51 @@
   Phones may no longer call `public_profiles`, `economy_public_cards` or `badge_public_cards`, nor read `friendships`,
   `friend_requests` or `player_blocks`. Migration `20261117600000_public_ids_beyond_rooms.sql`. public-ids-check's "beyond
   rooms" section and seat-key-check section 7 prove it.
+- **Server reliability** (24 Dec 2026; no grading, scoring, rating or timing change when nothing fails): fixes for the
+  audit's findings 1 to 6 (`server-and-data.md` on `codex/full-audit-dec24`), all one fault: supabase-js answers
+  `{ data, error }` and never throws, and the server read a failure as "nothing there". The rule now: a failed read or
+  write that decides something goes through `orThrow` (`src/lib/duel/dbError.ts`), so the phone gets an error it retries
+  and nothing stored changes. **Rated**: unread results never settle as zeros; settling takes a 30 s lease
+  (`20261224100000_rated_settle_lease.sql`), so a server that stops halfway is taken over, and the per-player results the
+  first try worked out are what the second one uses. **Async rooms**: an answer is acknowledged only once it is stored, a finished attempt missing
+  from the board is put back by the next look at it, and a room whose private half was never written is
+  dealt again from its own seed (`20261224100100_async_room_repair.sql`). Most games draw fresh content for the same seed, so
+  both halves are replaced, only while nobody has started a round in it (nobody has seen one); otherwise it is refused, never
+  guessed. A round always sends the stored room's puzzle, whatever copy the caller held. **Rooms**: Play again stores a tie-break or forfeit winner in the restart's own transaction
+  (`20261224100200_play_again_with_winner.sql`), and a finished tournament whose prizes failed is paid by the next pass over it
+  (`20261224100300_tournament_paid.sql`). Left open on purpose, since a failure costs a preference and not a result: the host's
+  recent orders, banks and remembered scoring, automatic colours, and the ready marks. reliability-rated-check,
+  reliability-async-check and reliability-rooms-check (~10 s each, PostgreSQL; faults from `scripts/fixtures/dbFaults.ts`).
+- **Rooms and lobby redraw** (24 Dec 2026, Joe's picks of the PR 845 mockups; presentation only: no room, seat, host,
+  settings, reconnect, scoring or server change): Rooms (Join a room first, Create a room second, the final Captain on a
+  stage of sixteen seats), the lobby (the seat ring with the code inside up to 10 players, the code-first header and
+  16-part strip from 11), Match found lit in both players' colours, the finished player's roll call, a Connection lost
+  panel 1 s after the phone goes offline in a room (Try again asks for the room again; the round clock keeps running), and
+  the TV on the slate. `docs/design/rooms-lobby/README.md`; screens `scripts/screens/rooms-lobby.ts`.
+- **The room moments' lengths, `moments:1`** (24 Dec 2026; no deal, grading, scoring or rating change). The signed moments
+  (`docs/design/mockups-dec-2026/room-moments/`) need new phase lengths. They live in one file, `src/lib/duel/momentTimings.ts`,
+  read by the server, the phones and the TV, and apply only to a room stamped as it starts: a token in
+  `selected_categories` (no migration), `moments:1`, `moments:1:again` (played again and nobody has joined since) or
+  `moments:1:match` (rated and tournament rooms). **A room without the token, every one started before, keeps 6 s, 3 s, its
+  reveal and 10 s to the millisecond, for as long as it lives.** Stamped: Prepare to Duel starts 1.6 s after the start claim
+  (0.6 s again) or 0.3 s (83 ms) after a slower deal, and lasts 6 s (2.5 s again); titles 3 s, then 1.2 s, then 4 s for the
+  final; "Round over" adds 1.1 s to the reveal phase in round 1 and the final and 0.6 s between; a lead change adds 2 s to the
+  standings phase, then 0.9 s from the second one; the hidden scores keep 3.5 s; a rated 1v1's Prepare to Duel starts 2.5 s
+  after the match is made (1.8 s for a rematch), and `intro_at` moves with it. No new phase: each beat is timed from its
+  phase's own `phase_started_at`, which can now be up to 2.5 s ahead. room-moment-timings-check (PostgreSQL, ~6 s).
+- **The signed room and match moments** (24 Dec 2026; `docs/design/mockups-dec-2026/room-moments/`; screens only, on
+  `moments:1` rooms). Room starting, Prepare to Duel, Round title, Final round (the Captain), "Round over", the lead change,
+  "Scores are in", a rated match found and the rank moments: `src/components/moments/stage/`. A scene is a pure function of
+  time (`scenes/`, `tick`), drawn at `serverNow() - startedAt` by `MomentStage`, so every phone shows the same frame, a late
+  phone joins in the middle and nothing keeps a timer of its own. One WebGL light and one front canvas on `arenaFrame`; a
+  phone without WebGL gets the still backdrop. Reduce Motion shows the held states as stills; Battery saver rests the lights.
+  Rooms without the stamp keep the old screens, whose code stays. **Cards as pictures** (`cardPictures.ts`): in a room of three
+  or more, live cards took Prepare to Duel past 50 ms on 27 frames with 16 players on a CPU slowed six times (the light left out, which a container draws in software), so each
+  card is painted once in the lobby (`paintCard`, and `paintStep` beside it) and the moment only moves pictures; the line-up is
+  lit a row at a time, and the slam's ring and flash are layers. A card whose picture isn't ready is drawn live. The Captain is
+  one sheet of frames (`public/captain/final.webp`, built by `scripts/captain-final-sheet.ts` from
+  `docs/design/room-moments/`), fetched in the standings before the final; without it the final plays without him. Rated: the
+  match-found moment runs on the match's own `opens` time and the forge reads the tier held before the match
+  (`tierHeld`: the short form when that tier was reached earlier in the season). 22 new cue slots, `url: null`
+  (`docs/sound-cues/room.md`). Tools: `scripts/moment-stage/` (`compare.ts` beside the signed scenes frame by frame, `pace.ts`
+  for the frame rate, `film.ts` for before / signed / built clips), `scripts/shots/room-moments-shots.ts`.

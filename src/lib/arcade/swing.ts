@@ -1137,7 +1137,7 @@ const dragonGameV3 = { ...swingGame, init: initDragonsV3 };
 const chaseGameV4 = { ...swingGame, init: initV4 };
 export function swingGameFor(rev?: number, level?: unknown): typeof swingGame {
   // (swingRev 21, the race through the jungle: swingRace.ts.)
-  if (isSwingRace(rev)) return swingRaceGameFor(level) as typeof swingGame;
+  if (isSwingRace(rev)) return swingRaceGameFor(level, rev) as typeof swingGame;
   // (swingRev 19, the ladder: the puzzle's stored level, Normal when absent.)
   if (rev === 20) {
     const game = swingLadderGame(swingLadderLevel(level));

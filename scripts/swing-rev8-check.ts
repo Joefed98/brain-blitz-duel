@@ -50,6 +50,7 @@ import {
   type SwingState,
 } from "../src/lib/arcade/swing";
 import { swingDragonLabelScale, SWING_DRAGON_LABEL_PX } from "../src/lib/arcade/swing.renderer";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { generateSwing } from "../src/lib/duel/arcade.server";
 import { setDealPin } from "../src/lib/duel/dealEra";
 import { decodeSwingRun, encodeSwingRun, replaySwingRun } from "../src/lib/duel/swing";
@@ -119,6 +120,9 @@ section("New rounds are swingRev 8 on rev 7's curve");
   // Taller worlds batch 3 (16 Oct 2026) moved rooms on to swingRev 9 (rev 8 in a taller cavern); arcade-tuning-g3-check covers it.
   // Grappler's 200 expansion (26 Oct 2026) moved rooms on to swingRev 13 (swing-x200-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero; swing-overhaul-check).
+  // swingRev 20 (the lit platform runs) and 21 (the race, 22 Dec 2026) are later deals: this line reads the deal before them.
+  setDealPin("swingPreRace", true);
+  setDealPin("swingPreLight", true);
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
   // swingRev 20 (the lit platform runs) and 21 (the race, 22 Dec 2026) are later deals: this line reads the deal before them.
   setDealPin("swingPreRace", true);

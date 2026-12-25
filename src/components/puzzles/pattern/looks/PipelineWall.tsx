@@ -10,16 +10,16 @@ function Pipes({ paths, width, flanges }: { paths: readonly string[]; width: rea
     <>
       {paths.map((d, i) => (
         <g key={d} fill="none">
-          <path d={d} stroke="#0c3a5a" strokeOpacity=".42" strokeWidth={width[i]! + 3} transform="translate(-5 6)" />
-          <path d={d} stroke="#3a718c" strokeWidth={width[i]} />
+          <path d={d} stroke="#0f3f5f" strokeOpacity=".36" strokeWidth={width[i]! + 3} transform="translate(-5 6)" />
+          <path d={d} stroke="#36708b" strokeWidth={width[i]} />
           <path d={d} stroke="#2c617d" strokeWidth={width[i]! * 0.36} transform={`translate(${width[i]! * -0.3} ${width[i]! * 0.3})`} />
-          <path d={d} stroke="#63a0b6" strokeOpacity=".5" strokeWidth={Math.max(2.5, width[i]! * 0.12)} transform={`translate(${width[i]! * 0.17} ${width[i]! * -0.17})`} />
+          <path d={d} stroke="#6aa9bd" strokeOpacity=".24" strokeWidth={Math.max(2.5, width[i]! * 0.12)} transform={`translate(${width[i]! * 0.17} ${width[i]! * -0.17})`} />
         </g>
       ))}
       {flanges.map(([x, y, w]) => (
         <g key={`${x},${y}`}>
-          <rect x={x - w / 2} y={y - 5} width={w} height="10" rx="3" fill="#376f8a" stroke="#245a77" />
-          <path d={`M${x - w / 2 + 3} ${y - 2.5}h${w - 6}`} stroke="#6aa6bb" strokeOpacity=".5" strokeWidth="1.5" />
+          <rect x={x - w / 2} y={y - 5} width={w} height="10" rx="3" fill="#346d88" stroke="#275e7a" strokeOpacity=".8" />
+          <path d={`M${x - w / 2 + 3} ${y - 2.5}h${w - 6}`} stroke="#6aa6bb" strokeOpacity=".22" strokeWidth="1.5" />
         </g>
       ))}
     </>

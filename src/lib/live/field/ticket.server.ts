@@ -17,7 +17,7 @@ import { roomScoringMode } from "@/lib/duel/scoringMode";
 import { mergePuzzle } from "@/lib/duel/secrets";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { liveDark } from "../finalRound";
+import { lookingOnDark } from "../lastRound";
 import { signLiveTicket } from "../match/ticket";
 import { fieldGameFor, type FieldGameLookup } from "./games";
 import { liveDecider, liveFieldOf } from "./round";
@@ -44,7 +44,8 @@ function leadOf(rows: readonly RoundResultRow[], [a, b]: readonly number[], roun
   return lead;
 }
 
-export async function liveTicketFor(client: Db, userId: string, roomId: string, round: number, { secret, ranked, now, games = fieldGameFor }: { secret: string; ranked: boolean; now: number; games?: FieldGameLookup }): Promise<LiveTicketAnswer> {
+/** `ranked`: a rated match. `tournament`: any tournament's room (tournaments.server.ts isTournamentRoom), Arena duels included. */
+export async function liveTicketFor(client: Db, userId: string, roomId: string, round: number, { secret, ranked, tournament, now, games = fieldGameFor }: { secret: string; ranked: boolean; tournament: boolean; now: number; games?: FieldGameLookup }): Promise<LiveTicketAnswer> {
   const no = (message: string): LiveTicketAnswer => ({ ok: false, message });
   const [{ data: room, error }, { data: players }, { data: results }, { data: secrets }] = await Promise.all([
     readRoom(client, roomId), readPlayers(client, roomId), readRoomResults(client, roomId), readPrivatePuzzles(client, roomId),
@@ -73,7 +74,7 @@ export async function liveTicketFor(client: Db, userId: string, roomId: string, 
     {
       room: room.id, gi: gameIndexOf(room), round, seat: slots.indexOf(me.player_slot) + 1, role: "player",
       type: stamp.id, rev: stamp.rev, seed: (puzzle as unknown as { seed: number }).seed, level: puzzleLevel(puzzle),
-      t0: start, dark: liveDark(round, roundCount), quiet: 1000, exp: Math.max(now, start) + puzzleDurationMs(puzzle),
+      t0: start, dark: lookingOnDark(room, round, roundCount, ranked || tournament), quiet: 1000, exp: Math.max(now, start) + puzzleDurationMs(puzzle),
       field: { decider: liveDecider(round, roundCount, lead), ranked, slots, ...(mustWin ? { mustWin } : {}) },
     },
     secret,

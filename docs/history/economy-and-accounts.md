@@ -407,3 +407,13 @@
   results). Redrawn stills: `bun scripts/art-still.ts <item.html>`. The six whole-catalogue checks (economy, shop,
   pass, badges, seasons, tournament events) make every item live in their own test database first (Joe's approval);
   cosmetics-withdrawn-check (~10 s, PostgreSQL) proves the withdrawn rules.
+- **Server reliability** (24 Dec 2026; no price, reward or star rule change): the audit's findings 7 to 10. **Rewards still
+  owed** (`20261224100400_owed_rewards.sql`, `src/lib/economy/owedRewards.server.ts`): a match's or tournament's Joules or
+  season note that can't be credited is kept in `owed_rewards` under its own key and paid, once, before the pass or the seasons are next
+  shown (and by the standings job). **Practice**: a run is stored first and counted second; a count that fails is asked again,
+  the reveal says "Still saving this run", and every read of the progress counts what was left over (10 s to 30 days old,
+  never an example or a flagged run). **Shop**: a purchase that went through is answered as made even when the catalogue read
+  after it fails; a lost answer is asked again under the same request id, and a repeated bundle request answers `duplicate`, not
+  "already owned". **Pass**: `pass_claim_reward` (`20261224100500_pass_claim_together.sql`) pays a reward and records its claim
+  in one transaction; a claim left half made by an earlier build is recorded without paying again. reliability-economy-check
+  (~15 s, PostgreSQL); the Joules part is in reliability-rated-check.

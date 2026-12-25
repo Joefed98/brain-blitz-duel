@@ -1,6 +1,6 @@
 /**
- * Gold Rush's stage and intro example for goldrushRev 2 and 3 (docs/arcade-standard/goldrush.md), plain until the look is
- * built; the round's own revision picks the rules. The controls (kind 10, one event a tick, the sim's own input format):
+ * Gold Rush's stage and intro example for goldrushRev 2 and 3 (docs/arcade-standard/goldrush.md); the round's own revision
+ * picks the rules and the look (3: the signed December 2026 mine, lib/arcade/goldrushDeep.renderer.ts; 2: its plain one). The controls (kind 10, one event a tick, the sim's own input format):
  *  - a flick anywhere on the mine (lib/arcade/goldrushSwipe.ts): one tile that way, or the queued turn during a move; the
  *    finger kept down keeps digging until it lifts (0) or the digger is blocked;
  *  - TNT, bottom right, a dot a charge: one tap places one charge at the vehicle's tile (5);
@@ -20,6 +20,10 @@ import {
   goldrush2Checkpoint, GR2_CHECKPOINT_INTERVAL, GR2_DOWN, GR2_INPUT, GR2_LEFT, GR2_RECOVER, GR2_RECOVER_OFF, GR2_RELEASE, GR2_RIGHT, GR2_TNT, GR2_UP, GOLDRUSH2_LEVELS, GOLDRUSH3_LEVELS, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT,
   type Goldrush2State,
 } from "@/lib/arcade/goldrush2";
+import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
+import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
+import { drawGoldrushDeep, goldrushDeepScene } from "@/lib/arcade/goldrushDeep.renderer";
+import { dotArt, HOME_KEY, homeKey, TNT_KEY, tntKey } from "@/lib/arcade/goldrushArt.renderer";
 import { goldrush2ArtGame, GOLDRUSH2_WORLD_H, GOLDRUSH2_WORLD_W } from "@/lib/arcade/goldrush2.renderer";
 import { GoldrushSwipe, goldrushHoldBlocked, useGoldrushPad } from "@/lib/arcade/goldrushSwipe";
 import { goldrushSounds } from "@/lib/fx/gameSounds";
@@ -27,7 +31,7 @@ import { encodeGoldrush2Run } from "@/lib/duel/goldrush2";
 import type { GoldrushPuzzleData } from "@/lib/duel/types";
 import type { PuzzleStageProps } from "./types";
 
-/** How long the end card shows in the world before the reveal (ms). */
+/** How long goldrushRev 2's end card shows in the world before the reveal (ms). */
 const END_HOLD_MS = 2400;
 
 const send = (a: number): PointerPayload => ({ k: GR2_INPUT, a, b: 0, c: 0 });
@@ -198,7 +202,7 @@ function PadBand({ live, push, heldRef }: ControlsProps) {
  * Flicks and the round buttons, on the arena slot itself: the mine and the ground beside and below it out to the screen's
  * edges, never the header. The slot listens (nothing is laid over the mine) and holds the buttons at its bottom corners.
  */
-function SwipeControls({ swipe, locked, ...controls }: ControlsProps & { swipe: GoldrushSwipe; locked: boolean; start: number }) {
+function SwipeControls({ swipe, locked, ...controls }: ControlsProps & { swipe: GoldrushSwipe; locked: boolean; start: number; deep: boolean }) {
   const mark = useRef<HTMLSpanElement | null>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const now = useRef({ locked, push: controls.push });
@@ -247,17 +251,41 @@ function SwipeControls({ swipe, locked, ...controls }: ControlsProps & { swipe: 
   );
 }
 
+/** One of the mine's own pixel pictures, `size` CSS px across. */
+function Pixels({ make, size }: { make: () => HTMLCanvasElement | null; size: number }) {
+  const node = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const c = node.current;
+    const art = make();
+    const x = c?.getContext("2d");
+    if (!c || !art || !x) return;
+    c.width = art.width;
+    c.height = art.height;
+    x.drawImage(art, 0, 0);
+  }, [make]);
+  return <canvas ref={node} aria-hidden="true" style={{ display: "block", width: size, height: size, imageRendering: "pixelated", pointerEvents: "none" }} />;
+}
+const LIT_DOT = () => dotArt(true) as HTMLCanvasElement | null;
+const USED_DOT = () => dotArt(false) as HTMLCanvasElement | null;
+const TNT_ART = () => tntKey() as HTMLCanvasElement | null;
+const HOME_ART = () => homeKey() as HTMLCanvasElement | null;
+/** The signed keys' own size: the mine's art pixel on a 390 px screen. */
+const ART_PX = 390 / 198;
+/** The signed places (goldrushRev 3): how far in from the slot's right and foot the TNT key stands. */
+const DEEP_TNT = { right: 13, bottom: 12 };
+
 const TNT_R = 30;
 const DOT_R = 3.5;
 
 /** TNT at the bottom right with a dot a charge (hollow: used), Recover small at the bottom left; both over the mine. */
-function RoundButtons({ live, push, heldRef, start }: ControlsProps & { start: number }) {
+function RoundButtons({ live, push, heldRef, start, deep }: ControlsProps & { start: number; deep: boolean }) {
   const view = useBandView(live, heldRef);
   const recoverHold = useRecoverHold(push);
   const dots = Math.max(start, view.tnt);
   // Along the button's lower edge, 16 px apart, closer once there are many.
   const step = Math.min(0.42, 3 / Math.max(1, dots - 1));
-  const round = { position: "absolute", borderRadius: "50%", display: "grid", placeItems: "center", padding: 0, touchAction: "none", border: "2px solid var(--jz-line)", color: "var(--jz-text)", fontWeight: 800 } as const;
+  const round = { position: "absolute", borderRadius: "50%", display: "grid", placeItems: "center", padding: 0, touchAction: "none", border: "2px solid var(--jz-line)", color: "var(--jz-text)", fontWeight: 800, ...(deep ? { border: 0, background: "transparent" } : null) } as const;
+  const place = deep ? DEEP_TNT : { right: 20, bottom: 13 };
   return (
     <div data-goldrush-round="" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 0, zIndex: 2, opacity: view.out ? 0.6 : 1 }}>
       <button
@@ -265,11 +293,11 @@ function RoundButtons({ live, push, heldRef, start }: ControlsProps & { start: n
         data-goldrush-tool="recover"
         aria-label="Hold for two seconds to go back to the depot without the load"
         {...recoverHold}
-        style={{ ...round, left: 12, bottom: 4, width: 44, height: 44, background: view.recovering ? "var(--jz-raised)" : "var(--jz-surface)" }}
+        style={deep ? { ...round, left: 13, bottom: 7, width: 44, height: 44, filter: view.recovering ? "brightness(1.35)" : undefined } : { ...round, left: 12, bottom: 4, width: 44, height: 44, background: view.recovering ? "var(--jz-raised)" : "var(--jz-surface)" }}
       >
-        <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden="true">
+        {deep ? <Pixels make={HOME_ART} size={HOME_KEY * ART_PX} /> : <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 12l7-7 7 7M12 20v-9M8 15l4-4 4 4" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        </svg>}
       </button>
       <button
         type="button"
@@ -280,17 +308,37 @@ function RoundButtons({ live, push, heldRef, start }: ControlsProps & { start: n
           push(send(GR2_TNT));
         }}
         onContextMenu={(e) => e.preventDefault()}
-        style={{ ...round, right: 20, bottom: 13, width: TNT_R * 2, height: TNT_R * 2, fontSize: 17, background: "var(--jz-surface)" }}
+        style={{ ...round, ...place, width: TNT_R * 2, height: TNT_R * 2, fontSize: 17, ...(deep ? null : { background: "var(--jz-surface)" }) }}
       >
-        <span style={{ opacity: view.tnt ? 1 : 0.5 }}>TNT</span>
+        {deep ? (
+          <span style={{ opacity: view.tnt ? 1 : 0.5, filter: view.tnt ? "drop-shadow(0 0 9px rgba(255,106,58,0.55))" : undefined }}>
+            <Pixels make={TNT_ART} size={TNT_KEY * ART_PX} />
+          </span>
+        ) : (
+          <span style={{ opacity: view.tnt ? 1 : 0.5 }}>TNT</span>
+        )}
       </button>
-      <svg aria-hidden="true" data-goldrush-dots={view.tnt} width={96} height={96} viewBox="-48 -48 96 96" style={{ position: "absolute", right: 20 + TNT_R - 48, bottom: 13 + TNT_R - 48, pointerEvents: "none", overflow: "visible" }}>
+      {deep ? (
+        <div aria-hidden="true" data-goldrush-dots={view.tnt} style={{ position: "absolute", right: place.right + TNT_R, bottom: place.bottom + TNT_R, width: 0, height: 0, pointerEvents: "none" }}>
+          {Array.from({ length: dots }, (_, i) => {
+            const q = Math.PI / 2 + ((dots - 1) / 2 - i) * step;
+            const on = i < view.tnt;
+            return (
+              <span key={i} style={{ position: "absolute", left: Math.cos(q) * (TNT_R + 8) - 3 * ART_PX, top: Math.sin(q) * (TNT_R + 8) - 3 * ART_PX, filter: on ? "drop-shadow(0 0 4px rgba(255,176,46,0.8))" : undefined }}>
+                <Pixels make={on ? LIT_DOT : USED_DOT} size={6 * ART_PX} />
+              </span>
+            );
+          })}
+        </div>
+      ) : (
+      <svg aria-hidden="true" data-goldrush-dots={view.tnt} width={96} height={96} viewBox="-48 -48 96 96" style={{ position: "absolute", right: place.right + TNT_R - 48, bottom: place.bottom + TNT_R - 48, pointerEvents: "none", overflow: "visible" }}>
         {Array.from({ length: dots }, (_, i) => {
           const q = Math.PI / 2 + ((dots - 1) / 2 - i) * step;
           const on = i < view.tnt;
           return <circle key={i} cx={Math.cos(q) * (TNT_R + 8)} cy={Math.sin(q) * (TNT_R + 8)} r={DOT_R} fill={on ? "var(--jz-text)" : "var(--jz-surface)"} stroke="var(--jz-text)" strokeWidth={1.5} />;
         })}
       </svg>
+      )}
     </div>
   );
 }
@@ -314,15 +362,17 @@ export function Goldrush2Stage({ data, stage }: { data: GoldrushPuzzleData; stag
   const pad = useGoldrushPad();
   const swipe = useRef(new GoldrushSwipe()).current;
   const keysHeld = useRef<string[]>([]);
+  const deep = rev === GOLDRUSH_REV_DEEP;
+  const foot = useMemo(() => retroFoot<Goldrush2State>(drawGoldrushDeep), []);
   const game = useMemo((): ArcadeGame<Goldrush2State, ArcadeInputEvent | null> => {
     const g = goldrush2ArtGame(level, rev);
     return {
       ...g,
-      draw: withArcadeFx(GOLDRUSH_FX as unknown as ArcadeFxSpec<Goldrush2State>, g.draw),
+      draw: deep ? foot.draw : withArcadeFx(GOLDRUSH_FX as unknown as ArcadeFxSpec<Goldrush2State>, g.draw),
       init: (seed) => (live.current = g.init(seed)),
       step: (s, input) => (live.current = g.step(s, input)),
     };
-  }, [level, rev]);
+  }, [level, rev, deep, foot]);
 
   const startTnt = (rev === GOLDRUSH_REV_DEEP ? GOLDRUSH3_LEVELS : GOLDRUSH2_LEVELS)[level ?? "normal"].tnt;
 
@@ -332,10 +382,15 @@ export function Goldrush2Stage({ data, stage }: { data: GoldrushPuzzleData; stag
       label="Gold Rush: flick to dig for gems, blast rock with TNT, and drive back to the depot to bank them"
       background={GOLDRUSH_BG}
       fitWorld
+      fillSlot={deep}
       renderAtCanvasSize
-      scene={goldrushScene}
+      scene={(ctx, view) => {
+        if (!deep) return goldrushScene(ctx, view);
+        goldrushDeepScene(ctx, view);
+        foot.attach(ctx, view);
+      }}
       sounds={goldrushSounds}
-      endHoldMs={(state: Goldrush2State) => (state.ended ? END_HOLD_MS : 0)}
+      endHoldMs={(state: Goldrush2State) => (!state.ended ? 0 : deep ? retroFinishHoldMs("goldrush") : END_HOLD_MS)}
       seed={data.seed}
       enabled
       locked={locked}
@@ -348,7 +403,7 @@ export function Goldrush2Stage({ data, stage }: { data: GoldrushPuzzleData; stag
       inputKind={GR2_INPUT}
       discrete
       pointer={() => null}
-      overlay={pad ? undefined : (push) => <SwipeControls swipe={swipe} locked={Boolean(locked)} live={live} push={push} heldRef={held} start={startTnt} />}
+      overlay={pad ? undefined : (push) => <SwipeControls swipe={swipe} locked={Boolean(locked)} live={live} push={push} heldRef={held} start={startTnt} deep={deep} />}
       discreteTick={(state) => {
         // A held flick ends where the digger is blocked; going on takes a new one.
         const dir = swipe.held();

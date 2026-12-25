@@ -6,24 +6,64 @@
 import { readGemUnlocks } from "@/lib/data/economy.server";
 import type { Db } from "@/lib/data/db.server";
 import {
+  countPracticePlay,
   readFreshStartAt,
   readPracticeProgress,
   readRefreshNoteDue,
+  readUncountedPlays,
   type PracticeRecordOutcome,
 } from "@/lib/data/practiceProgress.server";
+import { isMissingRelation, orThrow } from "@/lib/duel/dbError";
 
 import type { PracticeProgressView, PracticeRunProgress } from "./progress";
 import { levelOf, starCounts, STAR_LEVELS, type PracticeLevel } from "./progressRules";
 
-/** A player's whole progress, read from the server's rows. */
-export async function progressFor(client: Db, userId: string): Promise<PracticeProgressView> {
-  const [rows, gems, seen, start] = await Promise.all([
+/** A run still being graded isn't left over: its own count comes within this. */
+const LEFT_OVER_AFTER_MS = 10_000;
+/** How far back a play that was never counted is looked for, and the most counted in one read. */
+const LEFT_OVER_WITHIN_MS = 30 * 86_400_000;
+const LEFT_OVER_LIMIT = 50;
+
+/**
+ * Counts the player's stored plays whose count failed when they were graded (server reliability, 24 Dec 2026): the
+ * play's own row, still uncounted, is the job, and practice_record_play counts it once whoever asks. Answers how many
+ * are still to be counted.
+ */
+async function countLeftOver(client: Db, userId: string, freshStartAt: string | null, nowMs: number): Promise<number> {
+  if (!freshStartAt) return 0;
+  const left = await readUncountedPlays(client, {
+    userId,
+    fromIso: new Date(Math.max(Date.parse(freshStartAt), nowMs - LEFT_OVER_WITHIN_MS)).toISOString(),
+    toIso: new Date(nowMs - LEFT_OVER_AFTER_MS).toISOString(),
+    limit: LEFT_OVER_LIMIT,
+  });
+  let still = 0;
+  for (const playId of orThrow(left, "uncounted plays")) {
+    const counted = await countPracticePlay(client, playId);
+    if (counted.error || !counted.data) {
+      console.warn(`[practice] play ${playId} still to be counted: ${counted.error?.message ?? "no answer"}`);
+      still++;
+      continue;
+    }
+    void recordProgressEvents(counted.data, userId);
+    if (counted.data.star_earned || (counted.data.gems_unlocked?.length ?? 0) > 0)
+      void import("@/lib/badges/badges.server").then((b) => b.evaluateBadges(client, userId)).catch(() => {});
+  }
+  return still;
+}
+
+/** A player's whole progress, read from the server's rows (any run whose count failed is counted first). */
+export async function progressFor(client: Db, userId: string, nowMs: number = Date.now()): Promise<PracticeProgressView> {
+  const start = await readFreshStartAt(client);
+  // Unread is never shown as "nothing yet" (a database behind its migrations has none of either).
+  if (start.error && !isMissingRelation(start.error)) throw new Error("Couldn’t load your practice progress.");
+  const pending = await countLeftOver(client, userId, start.data, nowMs);
+  const [rows, gems, seen] = await Promise.all([
     readPracticeProgress(client, userId),
     readGemUnlocks(client, userId),
     readRefreshNoteDue(client, userId),
-    readFreshStartAt(client),
   ]);
-  if (rows.error) throw new Error("Couldn’t load your practice progress.");
+  if (rows.error || (gems.error && !isMissingRelation(gems.error))) throw new Error("Couldn’t load your practice progress.");
   const games: PracticeProgressView["games"] = {};
   let stars = 0;
   for (const r of rows.data) {
@@ -40,8 +80,23 @@ export async function progressFor(client: Db, userId: string): Promise<PracticeP
     // Nothing to show unless the note is due (a player from before the fresh start who hasn't seen it).
     noteSeen: seen.error ? true : !seen.data,
     freshStartAt: start.data,
+    ...(pending ? { pending } : {}),
   };
 }
+
+/** What the phone is told about a run that is stored and not counted yet: nothing earned or beaten until it is. */
+export const PENDING_RUN = (level: PracticeLevel): PracticeRunProgress => ({
+  pending: true,
+  counted: false,
+  level,
+  best: null,
+  previousBest: null,
+  improved: false,
+  star: false,
+  starEarned: false,
+  starTotal: 0,
+  gemsUnlocked: [],
+});
 
 /** What the phone is told about one counted run. */
 export function runProgressOf(outcome: PracticeRecordOutcome): PracticeRunProgress {

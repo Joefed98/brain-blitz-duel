@@ -9,6 +9,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { withSeededRandom } from "../src/lib/duel/random";
 import { puzzleDef, puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { planTimelapse, TIMELAPSE } from "../src/lib/replay/timelapse";
@@ -77,7 +78,8 @@ export function runTimelapseChecks(): {
   const error = console.error;
   for (const type of Object.keys(TIMELAPSE)) {
     checks++;
-    const puzzle = generatePuzzle(type as PuzzleType) as PuzzleData;
+    // A fixed seed a game (24 Dec 2026): on a random board Heave's looped walk could move no crate and end where it began.
+    const puzzle = withSeededRandom(1000 + checks, () => generatePuzzle(type as PuzzleType)) as PuzzleData;
     const plan = planTimelapse(puzzle, answerFor(type, puzzle), true);
     if (!plan) {
       failures.push(`${type}: no time-lapse plan for a stored move list`);

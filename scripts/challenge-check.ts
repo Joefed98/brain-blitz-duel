@@ -487,7 +487,7 @@ async function playInChallenge(puzzle: PuzzleData, answer: string, claimedMs: nu
     const ms = Math.min(claimed, Math.max(0, limit - lastLogMs(answer)));
     const prep = puzzlePrepMs(puzzle);
     if (ms > 0) {
-      const practice = await quiet(() => gradeAnswer(puzzle, answer, ms));
+      const practice = await quiet(() => gradeAnswer(puzzle, answer, ms, undefined, ms)); // with the server's receipt time, as Practice grades it
       const row = await quiet(() => playInChallenge(puzzle, answer, ms, prep + (limit - ms) + 80));
       compared++;
       if (shape(row) !== shape(practice)) differs.push(`${label} in time`);

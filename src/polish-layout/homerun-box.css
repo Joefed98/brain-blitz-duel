@@ -1,7 +1,8 @@
 /* Home Run's out-of-town board (src/puzzles/homerunBox.tsx): the round's performance box, drawn as the signed picture (332 units across). */
 .hr-board {
-  --u: min(1px, calc(82.7vw / 332));
+  --u: min(1px, calc(85vw / 332));
   position: relative;
+  top: 9px;
   width: calc(var(--u) * 332);
   height: calc(var(--u) * 337);
   font-family: var(--jz-font);
@@ -50,7 +51,7 @@
 }
 .hr-board-parts b {
   color: #fdd173; /* design-lint-ignore: game art (the ballpark's board) */
-  font-size: calc(var(--u) * 25.5);
+  font-size: calc(var(--u) * 27);
   font-stretch: 70%;
   font-weight: 700;
   line-height: 1.12;
@@ -59,7 +60,7 @@
 .hr-board-parts span {
   max-width: calc(var(--u) * 80);
   color: #fff; /* design-lint-ignore: game art (the ballpark's board) */
-  font-size: max(12px, calc(var(--u) * 13.5));
+  font-size: max(12px, calc(var(--u) * 14));
   font-weight: 800;
   line-height: 1.05;
   text-align: center;
@@ -76,7 +77,7 @@
   background: #0a231d; /* design-lint-ignore: game art (the ballpark's board) */
   box-shadow: 0 2px 3px rgb(2 10 8 / 0.55); /* design-lint-ignore: game art (the ballpark's board) */
   color: #fff1c4; /* design-lint-ignore: game art (the ballpark's board) */
-  font-size: max(12px, calc(var(--u) * 15.5));
+  font-size: max(12px, calc(var(--u) * 16));
   font-weight: 800;
   line-height: 1.1;
   text-align: center;

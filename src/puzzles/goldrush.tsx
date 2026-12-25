@@ -36,7 +36,7 @@ import {
   type GoldrushState,
 } from "@/lib/arcade/goldrush";
 import { drawGoldrush, GOLDRUSH_BG, GOLDRUSH_PROP_ICON, GOLDRUSH_TNT_SPRITE, GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushPlayGame, goldrushScene } from "@/lib/arcade/goldrush.renderer";
-import { GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT } from "@/lib/arcade/goldrush2";
+import { GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT, goldrush2Score } from "@/lib/arcade/goldrush2";
 import { goldrushSounds } from "@/lib/fx/gameSounds";
 import { goldrushDealOf, GOLDRUSH_TIME_MS, encodeGoldrushRun, replayGoldrushRun, type GoldrushResult } from "@/lib/duel/goldrush";
 import { replayGoldrush2Run, replayGoldrush3Run, type Goldrush2Result } from "@/lib/duel/goldrush2";
@@ -44,6 +44,10 @@ import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { GoldrushPuzzleData } from "@/lib/duel/types";
 import { Goldrush2IntroExample, Goldrush2Stage } from "./goldrush2";
+import type { Goldrush2State } from "@/lib/arcade/goldrush2";
+import { GOLDRUSH_FINISH_MS } from "@/lib/arcade/goldrushDeep.renderer";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
+import { GoldrushBox } from "./goldrushBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 export const GOLDRUSH_NAME = "Gold Rush";
@@ -445,6 +449,19 @@ export const goldrushPuzzleParts = {
 
 export { GoldrushStage, GoldrushReveal, Goldrush2IntroExample };
 
+/** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): 150 or more banked wins. Display only; older deals keep their own end. */
+export const goldrushRoundEnd = arcadeRoundEnd<Goldrush2State>({
+  outcome: (s) => (s.rev === GOLDRUSH_REV_DEEP ? scoreOutcome(goldrush2Score(s)) : null),
+  finishMs: { win: GOLDRUSH_FINISH_MS, loss: GOLDRUSH_FINISH_MS },
+  marquee: true,
+  // The signed result lines, where the load stored as still aboard bears them out; else the reveal's own line.
+  line: ({ extra, score }) =>
+    typeof extra["aboard"] !== "number" ? null
+    : score >= 150 ? (extra["aboard"] === 0 ? "Last haul banked" : null)
+    : extra["aboard"] > 0 ? "Cargo lost at zero" : null,
+  Box: GoldrushBox,
+});
+
 /** The seed is dealt on the server from the level's proved list; every run is replayed there for scoring. */
 export const goldrushPuzzle: PuzzleDefinition = {
   key: "goldrush",
@@ -452,4 +469,5 @@ export const goldrushPuzzle: PuzzleDefinition = {
   ...goldrushPuzzleParts,
   name: gameDisplayName("goldrush"),
   generate: () => ({ type: "goldrush", seed: 1, goldrushRev: 3 }) satisfies GoldrushPuzzleData,
+  roundEnd: goldrushRoundEnd,
 };

@@ -73,6 +73,8 @@ export interface PaintOptions {
   blank?: boolean;
   /** Force a size; by default the box decides (cardForBox). */
   size?: "full" | "mini";
+  /** The full card laid out at this DOM width, whatever the box (a live card drawn at 240 and scaled to its place). */
+  ref?: number;
 }
 
 /* ---------------------------------------------------------------- tokens */
@@ -496,7 +498,7 @@ export async function paintCard(ctx: CanvasRenderingContext2D, player: CardPlaye
   } catch {
     /* no font loading API */
   }
-  return fit.size === "full" ? paintFull(ctx, player, card, !!opts.blank) : paintMini(ctx, player, card, !!opts.blank);
+  return fit.size === "full" ? paintFull(ctx, player, card, !!opts.blank, opts.ref) : paintMini(ctx, player, card, !!opts.blank);
 }
 
 function lookOf(player: CardPlayer) {
@@ -573,8 +575,8 @@ const toCanvas = (card: PaintBox, k: number, b: PaintBox): PaintBox => ({ x: car
 
 /* ---------------------------------------------------------------- the full card */
 
-async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card: PaintBox, blank: boolean): Promise<PaintedCard> {
-  const W = refSize("full", card.w);
+async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card: PaintBox, blank: boolean, ref?: number): Promise<PaintedCard> {
+  const W = ref ?? refSize("full", card.w);
   const k = card.w / W;
   const u = W / FULL_W;
   const H = FULL_H * u;
@@ -1013,4 +1015,53 @@ function fitsTwo(ctx: CanvasRenderingContext2D, f: Fit, weight: number, family: 
   if (f.lines.length > 2) return false;
   ctx.font = `${weight} ${f.font}px ${family}`;
   return f.lines.every((l) => ctx.measureText(l).width <= room - 1 + 0.5);
+}
+
+/* ---------------------------------------------------------------- the step card */
+
+/**
+ * The step card (PlayerCards' StepCard, `w` × `h` DOM px, edged in `edge`) on a canvas already scaled to its pixels
+ * (`k` a DOM px): the room moments' line-up of up to 16, each a picture (24 Dec 2026). card.css's own sizes.
+ */
+export async function paintStep(ctx: CanvasRenderingContext2D, player: CardPlayer, w: number, h: number, edge: string, k: number): Promise<void> {
+  try {
+    await document.fonts.ready;
+  } catch {
+    /* no font loading API */
+  }
+  const { known, card, founder, tone } = lookOf(player);
+  const ink = { ...inkFor(tone), acc: edge };
+  const name = player.kind === "hidden" ? "Hidden player" : player.name;
+  const fit = fitName(ctx, name, 700, ink.font, 14, w - 10, { min: 10, twoLines: true, twoLineMin: 10, maxHeight: 26 });
+  const lineH = fit.font * (fit.lines.length > 1 ? 1.05 : 1.15);
+  const nameH = Math.max(21, lineH * fit.lines.length + 3), winH = h - 3 - nameH;
+  ctx.save();
+  ctx.scale(k, k);
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, [8, 8, 4, 4]);
+  ctx.clip();
+  ctx.fillStyle = ink.base;
+  ctx.fillRect(0, 0, w, h);
+  if (card) {
+    // `slice`: the crop fills the window, whatever its shape.
+    const crop = cropFor(known.cardArt, 120, 84), s = Math.max(w / crop.w, winH / crop.h), vw = w / s, vh = winH / s;
+    const markup = fill(CARD_ARTS[known.cardArt] ?? CARD_ARTS[DEFAULT_CARD_ART]!, `pca${svgSerial}-`, founder);
+    const img = await svgImage(markup, `${(crop.x + (crop.w - vw) / 2).toFixed(3)} ${(crop.y + (crop.h - vh) / 2).toFixed(3)} ${vw.toFixed(3)} ${vh.toFixed(3)}`, w * k, winH * k);
+    if (img) ctx.drawImage(img, 0, 3, w, winH);
+  }
+  const d = Math.min(h - 34, 56);
+  await paintAvatar(ctx, player, (w - d) / 2, 3 + (winH - d) / 2, d, 2, ink, k);
+  ctx.fillStyle = edge;
+  ctx.beginPath();
+  // The border's own shape: 3 px along the top, thinning round the corners.
+  ctx.roundRect(0, 0, w, h, [8, 8, 4, 4]);
+  ctx.roundRect(0, 3, w, h - 3, [{ x: 8, y: 5 }, { x: 8, y: 5 }, 4, 4]);
+  ctx.fill("evenodd");
+  ctx.fillStyle = ink.ink;
+  ctx.font = `700 ${fit.font}px ${ink.font}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const top = 3 + winH + 1 + (nameH - 3 - lineH * fit.lines.length) / 2;
+  fit.lines.forEach((l, i) => ctx.fillText(l, w / 2, top + lineH * i + lineH / 2));
+  ctx.restore();
 }

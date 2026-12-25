@@ -84,10 +84,15 @@
   stroke-linecap: round;
   pointer-events: none;
 }
+.ll-halo {
+  stroke: #1f7a66; /* design-lint-ignore: game art (the wire's light on the panel) */
+  stroke-opacity: 0.26;
+  stroke-width: 14.5;
+}
 .ll-soft {
   stroke: #3fb49a; /* design-lint-ignore: game art (the wire's soft edge) */
-  stroke-opacity: 0.34;
-  stroke-width: 11.5;
+  stroke-opacity: 0.4;
+  stroke-width: 10.4;
 }
 .ll-board .fences-line {
   stroke: #55e2c1; /* design-lint-ignore: game art (the wire) */
@@ -180,6 +185,10 @@
   fill-opacity: 0.32;
   transform: translate(11px, 9px);
 }
+.ll-ground-lip {
+  fill: #dba33c; /* design-lint-ignore: game art (the risen ground's lit lip) */
+  fill-opacity: 0.4;
+}
 @keyframes ll-side {
   from { opacity: 0; transform: translate(0, 0); }
 }
@@ -191,8 +200,10 @@
   fill: none;
   stroke-linejoin: round;
 }
-.ll-gold-glow { stroke: #ffd766; stroke-opacity: 0.16; stroke-width: 19; stroke-dasharray: 1 1; } /* design-lint-ignore: game art (the lit wire) */
-.ll-gold { stroke: #ffe07a; stroke-width: 5; stroke-dasharray: 1 1; } /* design-lint-ignore: game art (the lit wire) */
+.ll-gold-glow { stroke: #ffd766; stroke-opacity: 0.1; stroke-width: 19; stroke-dasharray: 1 1; } /* design-lint-ignore: game art (the lit wire) */
+.ll-gold-near { stroke-width: 13.6; stroke-opacity: 0.13; }
+.ll-gold-edge { stroke-width: 8.6; stroke-opacity: 0.5; }
+.ll-gold { stroke: #ffdf78; stroke-width: 4.5; stroke-dasharray: 1 1; } /* design-lint-ignore: game art (the lit wire) */
 .ll-gold-wide { stroke: #ffd766; stroke-width: 7.6; opacity: 0; } /* design-lint-ignore: game art (the lit wire at its peak) */
 .ll-gold-core { stroke: #fffbd8; stroke-width: 1.9; stroke-dasharray: 1 1; } /* design-lint-ignore: game art (the lit wire) */
 .ll-head { stroke: #fff; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 0.045 1.955; opacity: 0; } /* design-lint-ignore: game art (the light that races) */
@@ -209,6 +220,7 @@
   96% { opacity: 0.95; }
   to { stroke-dashoffset: -0.98; opacity: 0; }
 }
+.ll-warm-peg { fill: #d3a24a; fill-opacity: 0.36; } /* design-lint-ignore: game art (a peg on the lit ground) */
 .ll-gold-peg { fill: #f4fffb; stroke: #ffdc74; stroke-width: 2; } /* design-lint-ignore: game art (a lit peg) */
 .ll-board .fences-clue[data-in] {
   --a: ll-clue;
@@ -221,9 +233,9 @@
 }
 
 .ll-flare-glow { fill: url(#ll-flare); transform: scale(0.52); }
-.ll-flare-ring { fill: none; stroke: #ffdf7e; stroke-width: 2; } /* design-lint-ignore: game art (a flare) */
-.ll-flare-core { fill: #fffbd9; } /* design-lint-ignore: game art (a flare) */
-.ll-flare-star { fill: #fffef0; transform: scale(0.42); } /* design-lint-ignore: game art (a flare) */
+.ll-flare-ring { fill: none; stroke: #ffdf7e; stroke-width: 1.7; vector-effect: non-scaling-stroke; } /* design-lint-ignore: game art (a flare) */
+.ll-flare-core { fill: #e0fbe4; } /* design-lint-ignore: game art (a flare) */
+.ll-flare-star { fill: #fffed6; transform: scale(0.42); } /* design-lint-ignore: game art (a flare) */
 @keyframes ll-flare-glow {
   from { opacity: 0; transform: scale(0.2); }
   14%, 45% { opacity: 1; transform: scale(1); }
@@ -238,13 +250,16 @@
 }
 .ll-pulse {
   stroke: #59f0cd; /* design-lint-ignore: game art (the pulse in the wire) */
-  stroke-width: 17;
   stroke-linecap: round;
   opacity: 0;
 }
+.ll-pulse line { stroke-opacity: 0.13; }
 @keyframes ll-pulse {
-  30%, 55% { opacity: 0.42; }
+  30%, 55% { opacity: 1; }
 }
+/* What the pulse leaves: a cream core in the wire, and white pegs in mint rings. */
+.ll-spent { stroke: #fffed3; stroke-width: 1.9; } /* design-lint-ignore: game art (the spent wire) */
+.ll-spent-peg { fill: #f6fffb; stroke: #59f0cd; stroke-width: 2.2; } /* design-lint-ignore: game art (the spent wire) */
 .ll-short { fill: none; stroke: #ffdf7e; stroke-width: 1.8; stroke-opacity: 0.85; } /* design-lint-ignore: game art (a number still unmet) */
 
 @media (prefers-reduced-motion: reduce) {
@@ -293,8 +308,11 @@
 .ll-sign-wire .ll-sign-link { stroke-width: 1.8; }
 .ll-sign-tag { fill: #101526; stroke: #ffdf7e; stroke-width: 1.6; } /* design-lint-ignore: game art (a tag) */
 .ll-sign-equal { fill: none; stroke: #ffdf7e; stroke-width: 1.7; } /* design-lint-ignore: game art (a tag) */
-.ll-sign-screw { fill: #c98420; stroke: #5c3a08; stroke-width: 1.2; } /* design-lint-ignore: game art (a brass screw) */
-.ll-sign-slot { fill: none; stroke: #4a2e06; stroke-width: 1.5; } /* design-lint-ignore: game art (a brass screw) */
+.ll-sign-soft { fill-opacity: 0.55; filter: blur(3px); }
+.ll-sign-drop { transform: translate(2px, 6px); }
+.ll-sign-seat { fill: #3a2d22; } /* design-lint-ignore: game art (a brass screw) */
+.ll-sign-screw { fill: #ffdd72; } /* design-lint-ignore: game art (a brass screw) */
+.ll-sign-slot { fill: none; stroke: #4a2e06; stroke-width: 1.3; } /* design-lint-ignore: game art (a brass screw) */
 .ll-sign-label { color: #b4e6f3; font-size: 15.5px; font-weight: 700; line-height: 1; white-space: nowrap; } /* design-lint-ignore: game art (words on the enamel) */
 .ll-sign-score { color: var(--tone); font-size: 57px; font-weight: 800; line-height: 1; letter-spacing: -0.5px; white-space: nowrap; }
 .ll-sign-wait { font-size: 20px; letter-spacing: 0; }
@@ -314,6 +332,6 @@
   color: #101a2c; /* design-lint-ignore: game art (words on the button) */
   font-size: 18.7px;
   font-weight: 700;
-  background: linear-gradient(105deg, var(--tone-lit), var(--tone) 72%);
+  background: linear-gradient(105deg, #e6fffb 2%, var(--tone-lit) 34%, var(--tone) 74%); /* design-lint-ignore: game art (the button's sheen) */
   clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
 }

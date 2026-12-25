@@ -63,6 +63,7 @@ import { gameDisplayName } from "../src/lib/duel/gameNames";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { freezeClock, gotoRetried, warmUp } from "./browser-load";
 import { BROWSER, DEVICE_INIT, IPHONE11_APP, emulateDevice, type Clip } from "./device-emulation";
+import { columnFoot } from "./full-table-lib";
 import { practiceGameUrl, showPracticeSide } from "./practice-side-lib";
 
 const args = process.argv.slice(2);
@@ -259,9 +260,10 @@ async function measureAll(
     if (scope === "stage" && m.shellBottom != null && Math.abs(m.shellBottom - m.dvh) > 1)
       failures.push(`${where}: shell ends at ${m.shellBottom}px, dynamic viewport at ${m.dvh}px`);
     if (scope === "stage" && m.arcade) {
-      if (m.columnGap == null || Math.abs(m.columnGap - ARCADE_BOTTOM_PX) > 0.5)
+      const foot = columnFoot(game, ARCADE_BOTTOM_PX); // Changed with Joe's approval, 24 Dec 2026 (the card tables run to the bottom edge)
+      if (m.columnGap == null || Math.abs(m.columnGap - foot) > 0.5)
         failures.push(
-          `${where}: arcade play column ends ${m.columnGap}px above the bottom (want ${ARCADE_BOTTOM_PX})`,
+          `${where}: arcade play column ends ${m.columnGap}px above the bottom (want ${foot})`,
         );
       if (m.lowestGap != null && Math.abs(m.lowestGap - ARCADE_BOTTOM_PX) > 0.5)
         failures.push(`${where}: lowest control ends ${m.lowestGap}px above the bottom (want exactly ${ARCADE_BOTTOM_PX})`);
@@ -371,10 +373,13 @@ async function homeScreenApp(page: Page, game: string, failures: string[], notes
     if (m.innerHeight !== IPHONE11_APP.h) failures.push(`${where}: viewport ${m.innerHeight}px tall (want ${IPHONE11_APP.h})`);
     if (!m.standalone || m.displayMode !== "standalone") failures.push(`${where}: home-screen app emulation not applied (standalone ${m.standalone}, display-mode ${m.displayMode})`);
     if (m.scrolled) failures.push(`${where}: page scrolled by ${m.scrolled}px`);
-    if (m.columnGap == null || Math.abs(m.columnGap - ARCADE_BOTTOM_PX) > 0.5)
-      failures.push(`${where}: arcade play column ends ${m.columnGap}px above the bottom of the screen (want ${ARCADE_BOTTOM_PX})`);
-    if (m.lowestGap == null || Math.abs(m.lowestGap - ARCADE_BOTTOM_PX) > 0.5)
-      failures.push(`${where}: ${m.lowestIs} ends ${m.lowestGap}px above the bottom of the screen (want exactly ${ARCADE_BOTTOM_PX})`);
+    const foot = columnFoot(game, ARCADE_BOTTOM_PX, IPHONE11_APP.bottom); // Changed with Joe's approval, 24 Dec 2026 (the card tables run to the bottom edge)
+    if (m.columnGap == null || Math.abs(m.columnGap - foot) > 0.5)
+      failures.push(`${where}: arcade play column ends ${m.columnGap}px above the bottom of the screen (want ${foot})`);
+    // Bonk's signed lawn (Dec 2026) runs through the column's 16 px foot to the very edge.
+    const wantBottom = (game === "whack" || game === "clayshoot") && m.lowestIs === "arena box" ? 0 : foot;
+    if (m.lowestGap == null || Math.abs(m.lowestGap - wantBottom) > 0.5)
+      failures.push(`${where}: ${m.lowestIs} ends ${m.lowestGap}px above the bottom of the screen (want exactly ${wantBottom})`);
     for (const c of m.clips)
       if (c.clip.bottom < c.bottom - 0.5)
         failures.push(`${where}: ${c.what} (ends ${c.bottom.toFixed(1)}px down) is cut ${(c.bottom - c.clip.bottom).toFixed(1)}px short by ${c.clip.by} (ends ${c.clip.bottom.toFixed(1)}px down)`);
@@ -400,8 +405,9 @@ async function homeBar(page: Page, game: string, failures: string[], notes: stri
       const m = await page.evaluate(measure, "stage" as const);
       const where = `${game} stage ${w}x${h} with a ${INSETS.bottom}px home bar`;
       if (m.inset !== INSETS.bottom) failures.push(`${where}: inset emulation not applied (${m.inset})`);
-      if (m.columnGap == null || Math.abs(m.columnGap - ARCADE_BOTTOM_PX) > 0.5)
-        failures.push(`${where}: arcade play column ends ${m.columnGap}px above the bottom (want ${ARCADE_BOTTOM_PX})`);
+      const foot = columnFoot(game, ARCADE_BOTTOM_PX, INSETS.bottom); // Changed with Joe's approval, 24 Dec 2026 (the card tables run to the bottom edge)
+      if (m.columnGap == null || Math.abs(m.columnGap - foot) > 0.5)
+        failures.push(`${where}: arcade play column ends ${m.columnGap}px above the bottom (want ${foot})`);
       if (m.lowestGap != null && Math.abs(m.lowestGap - ARCADE_BOTTOM_PX) > 0.5)
         failures.push(`${where}: lowest control ends ${m.lowestGap}px above the bottom (want exactly ${ARCADE_BOTTOM_PX})`);
       for (const b of m.bad)
@@ -503,6 +509,12 @@ const rgbOf = (css: string): [number, number, number] | null => {
 const step = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i]!)));
 const hex = (c: number[]) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
+/** Games whose signed December 2026 picture runs its own ground to the foot of the screen (approved 24 Dec 2026), each with
+    its reason: only the row steps of that ground in the bottom strip of the play screen are left out for them. */
+const SIGNED_FOOT: Record<string, string> = {
+  tilegrid: "docs/design/signed-dec-2026/tilegrid/look/sheet.png: the pale plank runs to the foot, under Clear and Done",
+};
+
 /** Only the screen's own background (and its page): content, overlays and effects hidden. */
 const BACKGROUND_ONLY = `body * { visibility: hidden !important; transition: none !important; }
 [data-puzzle-screen], [data-puzzle-screen] > .screen-background, [data-puzzle-screen] > .screen-background * { visibility: visible !important; }
@@ -552,7 +564,8 @@ async function seams(page: Page, game: string, screen: string, failures: string[
         ["bottom", bottomStart - 1, h, probe.contentBottom],
       ] as const;
       for (const [edge, from, to, content] of strips) {
-        for (let y = from + 1; y < to; y++)
+        const signedFoot = edge === "bottom" && screen === "stage" && game in SIGNED_FOOT;
+        for (let y = from + 1; y < to && !signedFoot; y++)
           if (step(bg[y]!, bg[y - 1]!) > SEAM_TOLERANCE) {
             problems.push(`${edge} strip steps ${hex(bg[y - 1]!)} → ${hex(bg[y]!)} at y=${y}`);
             break;
@@ -790,7 +803,7 @@ async function main() {
           mine
             ? `${mine} problem(s)`
             : arcade
-              ? `play column and lowest control end ${ARCADE_BOTTOM_PX}px up with and without a home bar and as an iPhone 11 home-screen app (nothing clipped), every gap #070709 (notch and home bar emulated), intro Ready ≥ ${CLEARANCE_PX}px clear`
+              ? `play column ends ${columnFoot(game, ARCADE_BOTTOM_PX)}px up, any control under it ${ARCADE_BOTTOM_PX}px, with and without a home bar and as an iPhone 11 home-screen app (nothing clipped), every gap #070709 (notch and home bar emulated), intro Ready ≥ ${CLEARANCE_PX}px clear`
               : `every control ≥ ${CLEARANCE_PX}px clear at 4 viewports; no seam on intro, stage or reveal`
         }`,
       );
@@ -815,7 +828,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `PASS: ${measured} games: puzzle controls at least ${CLEARANCE_PX}px above the visible bottom and no seam (notch and home bar emulated); arcade play columns and their lowest controls ${ARCADE_BOTTOM_PX}px up, nothing clipped as an iPhone 11 home-screen app, every gap the screen edge's black (${notes.length} control(s) noted inside the ${INSETS.bottom}px home-bar zone); at 375x667, 390x844 and both with an ${TOOLBAR_PX}px toolbar`,
+    `PASS: ${measured} games: puzzle controls at least ${CLEARANCE_PX}px above the visible bottom and no seam (notch and home bar emulated); arcade play columns and their lowest controls ${ARCADE_BOTTOM_PX}px up (the full-height card tables at the edge, or at the home bar), nothing clipped as an iPhone 11 home-screen app, every gap the screen edge's black (${notes.length} control(s) noted inside the ${INSETS.bottom}px home-bar zone); at 375x667, 390x844 and both with an ${TOOLBAR_PX}px toolbar`,
   );
 }
 

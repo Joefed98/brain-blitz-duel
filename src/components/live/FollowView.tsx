@@ -127,10 +127,10 @@ export function FollowView({
         </button>
         <RoomMiniCard slot={seat} name={name} look={looks.get(seat)} size={32} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span data-follow-name className="live-follow-name">
+          <FitText data-follow-name="" className="live-follow-name">
             Watching {name}
-          </span>
-          <span className="live-follow-sub">{context}</span>
+          </FitText>
+          <FitText className="live-follow-sub">{context}</FitText>
         </span>
         <LiveTag />
       </header>
@@ -143,7 +143,7 @@ export function FollowView({
         ) : hidden ? (
           <div data-follow-hidden className="live-follow-hold">
             <p className="live-follow-msg">The last 20 % is hidden</p>
-            <p className="live-follow-sub">The reveal shows how it ends.</p>
+            <FitText as="p" className="live-follow-sub">The reveal shows how it ends.</FitText>
           </div>
         ) : !heard ? (
           <p data-follow-waiting className="live-follow-msg live-follow-wait">

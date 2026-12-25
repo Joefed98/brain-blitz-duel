@@ -20,9 +20,11 @@ import { inputAt, recordInput, rngStep, rngValue, type ArcadeInputEvent } from "
 import {
   TD2_CRASH_TICKS, TD2_FALL, TD2_LEAN, TD2_SIDE, TD2_TANK, TD_CHECKPOINT_INTERVAL, TD_COL_PX, TD_COLS, TD_FP, TD_HOLD_TICKS, TD_INPUT, TD_INPUT_RANGES, TD_MAX_Q,
   TD_RUN_TICKS, TD_SLIDER_LEVEL, TD_SPAWN_Y, TD_TURN, TD_WORLD_H, TD_WORLD_W, TOUCHDOWN2_LEVELS, touchdownCellBox, touchdownCheckpoint, touchdownChecksum,
-  touchdownCraftGrid, touchdownGameFor, touchdownGrade, touchdownGroundTop, touchdownInit, touchdownPad, touchdownPadSpan, touchdownScore, touchdownStep, type TouchdownState,
+  touchdownCentreBands, touchdownCraftGrid, touchdownGameFor, touchdownGrade, touchdownGroundTop, touchdownInit, touchdownPad, touchdownPadSpan, touchdownScore, touchdownStep, type TouchdownState,
 } from "../src/lib/arcade/touchdown";
 import { touchdownPadArt } from "../src/lib/arcade/touchdown.renderer";
+import { AMBER, DIAL_ZONES, GREEN, padZone, PX, RED, type DialKind } from "../src/lib/arcade/touchdownArt.renderer";
+import { touchdownDials, touchdownGroundCut, touchdownMoonView } from "../src/lib/arcade/touchdownMoon.renderer";
 import { decodeTouchdownRun, encodeTouchdownRun, replayTouchdownRun, touchdownDealOf } from "../src/lib/duel/touchdown";
 import { generateTouchdown } from "../src/lib/duel/touchdown.server";
 import { TOUCHDOWN2_DEALS, touchdown2DealSeed } from "../src/lib/duel/touchdownDealV2.server";
@@ -223,6 +225,49 @@ for (const level of ["hard", "expert"] as const) {
       ok(Math.abs(d.l - p.padL) <= 2 && Math.abs(d.r - p.padR) <= 2 && Math.abs(d.top - p.padY) <= 2, `${level} pad ${k + 1}: the drawn pad sits within 2 px of the pad`);
     }
   }
+}
+
+/* 6. The signed December 2026 look (touchdownMoon.renderer.ts): what it draws against what the sim collides. */
+for (const size of [{ width: 390, height: 776, foot: 16 }, { width: 375, height: 599, foot: 16 }, { width: 1024, height: 700, foot: 16 }]) {
+  const v = touchdownMoonView(size, false);
+  let off = 0;
+  let deck = 0;
+  let zones = 0;
+  for (const level of LEVELS) {
+    for (const seed of TOUCHDOWN2_DEALS[level].slice(0, 6)) {
+      for (let k = 0; k < 5; k++) {
+        const p = touchdownPad(seed, level, k, 2);
+        const cut = touchdownGroundCut(p, v);
+        cut.top.forEach((row, i) => {
+          // Both edges of the art's column: at a step it may stand over either of the two ground columns it touches.
+          const [a, b] = [i * PX, (i + 1) * PX].map((x) => touchdownGroundTop(p, Math.floor((x - v.x0) / TD_COL_PX)));
+          off = Math.max(off, Math.min(Math.abs(row * PX - v.off - a!), Math.abs(row * PX - v.off - b!)));
+        });
+        deck = Math.max(deck, Math.abs(cut.padL * PX - v.x0 - p.padL), Math.abs(cut.padR * PX - v.x0 - p.padR), Math.abs(cut.padTop * PX - v.off - p.padY));
+        const w = p.padR - p.padL;
+        const b = touchdownCentreBands(w);
+        for (let x = 0.5; x < w / 2; x += 1) if (padZone(w, x / w) !== (x < b.gold ? 2 : x < b.green ? 1 : 0)) zones += 1;
+      }
+    }
+  }
+  ok(off <= 2 && deck <= 2 && zones === 0, `${size.width}×${size.height}: the signed look's ground (${off.toFixed(2)} px), deck (${deck.toFixed(2)} px) and landing zones (${zones} off) are the sim's`);
+}
+{
+  // A needle is in the green exactly while a landing that fast would still be good, and in the red once it would crash.
+  const colour = (kind: DialKind, at: number) => DIAL_ZONES[kind].find(([a, b]) => at >= a && at <= b)![2];
+  let wrong = 0;
+  for (let t = 0; t <= 24; t += 0.5) {
+    const want = (lim: readonly [number, number, number]) => (t < lim[1] ? GREEN : t > lim[1] && t < lim[2] ? AMBER : t > lim[2] ? RED : null);
+    const dials = touchdownDials({ vx: Math.round((t * 4096) / 30), vy: Math.round((t * 4096) / 30), ang: 0 });
+    const back = touchdownDials({ vx: -Math.round((t * 4096) / 30), vy: 0, ang: 0 });
+    for (const [got, w] of [[colour("down", dials.down), want(TD2_FALL)], [colour("side", dials.side), want(TD2_SIDE)], [colour("side", back.side), want(TD2_SIDE)]] as const) if (w && got !== w) wrong += 1;
+  }
+  for (let q = -120; q <= 120; q++) {
+    const a = Math.abs(q);
+    const w = a < TD2_LEAN[1] ? GREEN : a > TD2_LEAN[1] && a < TD2_LEAN[2] ? AMBER : a > TD2_LEAN[2] ? RED : null;
+    if (w && colour("tilt", touchdownDials({ vx: 0, vy: 0, ang: q }).tilt) !== w) wrong += 1;
+  }
+  ok(wrong === 0, `the three dials turn colour at the landing's own limits (${wrong} readings off)`);
 }
 
 if (failures.length) {

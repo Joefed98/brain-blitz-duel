@@ -4,16 +4,16 @@
  * the words it will be tried on, and confirms. The server replays every move; only its reply is ever drawn.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Delete } from "lucide-react";
 
 import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/FoundWordMoment";
 import { useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { KeypadAction, LetterKeypad, type KeyTone } from "@/components/puzzles/LetterKeypad";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
-import { useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import { effectCue, wordFx } from "@/components/puzzles/wordFx";
-import { Button } from "@/components/ui/button";
+import { PlayActions, WordButton } from "@/components/frame/Placement";
+import { WordScene } from "@/components/puzzles/wordScene/WordScene";
+import { useSceneEnd } from "@/components/puzzles/wordScene/sceneEnd";
 import { useStageState } from "@/lib/duel/stageState";
 import type { SoView } from "@/lib/duel/strikeout";
 import type { StrikeoutPuzzleData } from "@/lib/duel/types";
@@ -22,11 +22,8 @@ import { completeFx, fx } from "@/lib/fx";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { prefersReducedMotion } from "@/lib/motion";
 
-import { Row, Strikes, type TileLook } from "./strikeout";
+import { setStrikeoutLamps, StrikePips, StrikeoutFinish, StrikeoutRow, strikeoutPlace } from "./strikeoutLook";
 import type { PuzzleStageProps } from "./types";
-
-/** The longest word's tiles set every row's tile width. */
-const MAX_TILES = 8;
 
 export function StrikeoutPlayStage({ data, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }: PuzzleStageProps & { data: StrikeoutPuzzleData }) {
   const key = stateKey ?? "strikeout";
@@ -86,7 +83,7 @@ export function StrikeoutPlayStage({ data, locked, onSubmit, onDraftAnswer, chec
       puzzleReject(strikeRef.current, false);
       fx.onWrong();
       flash(next.last === "wrong" ? "Wrong word: strike" : decodeStrikes(sentMoves)[next.count - 1]?.kind === "share" ? "In none of them: strike" : "Not in the word: strike");
-      wordFx("drop", strikeRef.current?.children[next.strikes - 1], "strikeout.strike", { silent: true });
+      wordFx("drop", strikeRef.current?.querySelectorAll("i")[rules.maxStrikes - next.strikes], "strikeout.strike", { silent: true });
     } else if (finished >= 0) {
       setAccepted((a) => ({ word: next.rows[finished] ?? "", points: 30, serial: (a?.serial ?? 0) + 1 }));
       fx.onCorrect();
@@ -135,19 +132,10 @@ export function StrikeoutPlayStage({ data, locked, onSubmit, onDraftAnswer, chec
   const strikes = view?.strikes ?? 0;
   const left = Math.max(0, rules.maxStrikes - strikes);
   const vowelsLeft = vowels[at] ?? 0;
-  const figureShown = useFrameFigure({
-    layout: "row",
-    value: solved,
-    of: rows.length,
-    unit: "words",
-    side: [{ kind: "big", pips: { on: vowelsLeft, of: rules.maxVowels }, value: left, unit: "strikes left", ...(left <= 2 ? { tone: "warn" as const } : left <= 4 ? { tone: "caution" as const } : {}) }],
-  });
-  const rowTiles = (w: number) => Array.from(rowEl(w)?.querySelectorAll("[data-so-tile]") ?? []);
-  useWordBoardFinish({
-    win: () => rows.map((_, w) => rowTiles(w)),
-    loss: () => rows.flatMap((r, w) => (r.includes("_") ? [rowTiles(w)] : [])),
-  });
-
+  // The December 2026 look draws its own count, straight on the ground.
+  useFrameFigure(null);
+  const scene = useSceneEnd("strikeout");
+  useEffect(() => setStrikeoutLamps(solved, rows.length), [solved, rows.length]);
   const done = locked || submitted.current || !!view?.done || !!view?.over;
   const row = rows[at] ?? "";
   // Actions the server has not answered yet still count as tried, so a key is never sent twice.
@@ -212,99 +200,94 @@ export function StrikeoutPlayStage({ data, locked, onSubmit, onDraftAnswer, chec
   };
 
   return (
-    <div
-      ref={root}
-      data-stage-column="1"
-      data-word-polish="strikeout"
-      data-strikeout-rev={data.strikeoutRev}
-      data-so-figure-row={figureShown ? "" : undefined}
-      data-so-exhausted={view?.over && !view.done ? "" : undefined}
-      className="flex min-h-0 flex-1 flex-col items-center gap-1 py-1"
-      style={{ ...NO_SCROLL_STYLE, touchAction: "manipulation" }}
+    <WordScene
+      game="strikeout"
+      rootRef={root}
+      attrs={{ "data-strikeout-rev": String(data.strikeoutRev), "data-so-sharing": sharing !== null && !scene.end ? "" : undefined, ...scene.attrs }}
+      style={{ ...NO_SCROLL_STYLE, touchAction: "manipulation", ...scene.style }}
     >
-      {figureShown ? null : (
-        <div className="flex w-full shrink-0 flex-col items-center gap-1">
-          <Strikes used={strikes} max={rules.maxStrikes} markerRef={strikeRef} art />
-          <p className="text-xs font-semibold text-muted-foreground">Vowel guesses left on this word: {vowelsLeft}</p>
-        </div>
-      )}
-      <div data-game-arena="strikeout" className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
-        <div
-          ref={board}
-          data-so-stack=""
-          className="flex h-full w-full flex-col items-center justify-center"
-          style={{
-            ["--so-stack-tile" as string]: `min(37px, calc((100cqw - ${16 + (MAX_TILES - 1) * 6}px) / ${MAX_TILES}))`,
-            ["--so-stack-h" as string]: "min(60px, calc((100cqh - 24px - 4 * 4.5cqh) / 5.22))",
-          }}
-        >
-          {rows.map((r, w) => {
-            const open = r.includes("_");
-            const here = !done && open && sharing === null && w === at;
-            const lit = target.includes(w);
-            let k = 0;
-            const letters = [...r].map((ch) => (ch === "_" ? (here && isSolving ? (typed[k++] ?? "") : "") : ch));
-            k = 0;
-            const looks = [...r].map((ch, i): TileLook => {
-              if (!open) return "solved";
-              if (ch === "_") return here && isSolving && typed[k++] ? "typed" : "hidden";
-              return givens[w]?.[i] !== "_" ? "given" : "shown";
-            });
-            return (
-              <div key={w} data-so-row={w} data-so-row-state={!open ? "solved" : here ? "current" : "ahead"} data-so-share-target={lit ? "" : undefined} aria-current={here ? "true" : undefined}>
-                <Row letters={letters} looks={looks} selected={here || lit} rowIndex={w} tile="var(--so-stack-tile)" tileH="var(--so-stack-h)" fontScale={0.58} onTap={done || !open || sharing !== null ? undefined : () => pick(w)} art />
+      {({ w: sceneW, h: sceneH }) => {
+        const place = strikeoutPlace(sceneW, sceneH, rows.length, Math.max(...rows.map((r) => r.length)));
+        return (
+          <>
+            <StrikePips pips={strikeRef} left={left} max={rules.maxStrikes} />
+            <div
+              ref={board}
+              data-game-arena="strikeout"
+              data-so-stack=""
+              className="absolute inset-0"
+              style={{ height: place.buttons, ["--so-letter" as string]: `${place.letter}px`, ["--so-tile-h" as string]: `${place.tileH}px` }}
+            >
+              {rows.map((r, w) => {
+                const open = r.includes("_");
+                const here = !done && open && sharing === null && w === at;
+                let k = 0;
+                const typedAt = new Set<number>();
+                const letters = [...r].map((ch, i) => {
+                  if (ch !== "_") return ch;
+                  const t = here && isSolving ? (typed[k++] ?? "") : "";
+                  if (t) typedAt.add(i);
+                  return t;
+                });
+                return (
+                  <StrikeoutRow
+                    key={w}
+                    w={w}
+                    place={place}
+                    maxVowels={rules.maxVowels}
+                    ended={scene.end}
+                    onTap={done || !open || sharing !== null ? undefined : () => pick(w)}
+                    row={{ letters, state: open ? "open" : "solved", here: !done && open && w === at, lit: here || target.includes(w), typed: typedAt, vowels: vowels[w] ?? 0 }}
+                  />
+                );
+              })}
+            </div>
+            <div className="so-actions" style={{ top: place.buttons }}>
+              <PlayActions>
+              {sharing ? (
+                <WordButton tone="steel" data-so-share-cancel="" disabled={done} onClick={() => setSharing(null)}>Cancel</WordButton>
+              ) : null}
+              <WordButton
+                tone={sharing === "" ? "steel" : "honey"}
+                data-so-share=""
+                data-face={sharing === "" ? undefined : "cream"}
+                disabled={done || sharesLeft < 1}
+                aria-pressed={sharing !== null}
+                aria-label={sharing ? `Share ${sharing} with ${target.length} ${target.length === 1 ? "word" : "words"}` : undefined}
+                onClick={share}
+              >
+                {sharing ? `Share ${sharing}` : sharing === "" ? "Cancel" : sharesLeft < 1 ? "Shared" : "Share a letter"}
+              </WordButton>
+              </PlayActions>
+              {note ? <span role="status" className="so-note">{note}</span> : null}
+              <div className="pointer-events-none absolute inset-x-0" style={{ top: -30 }}>
+                <FoundWordMoment value={accepted} />
               </div>
-            );
-          })}
-        </div>
-      </div>
-      <div data-game-controls="status" className="relative flex h-11 w-full shrink-0 items-center justify-between gap-2 px-2" aria-live="polite">
-        <span className={`min-w-0 text-sm font-semibold ${note ? "text-destructive" : "text-muted-foreground"}`}>
-          {note ??
-            (sharing === ""
-              ? "Pick a consonant to try on every open word"
-              : sharing
-                ? target.length === 1
-                  ? "Tried on 1 word, lit above"
-                  : `Tried on ${target.length} words, lit above`
-                : isSolving
-                  ? `Type the missing letters, ${typed.length} of ${holes}`
-                  : pending.length
-                    ? "Checking"
-                    : "")}
-        </span>
-        <span className="flex shrink-0 gap-2">
-          {sharing ? (
-            <Button type="button" data-so-share-cancel="" variant="secondary" className="h-11 px-3" disabled={done} onClick={() => setSharing(null)}>
-              Cancel
-            </Button>
-          ) : null}
-          <Button type="button" data-so-share="" variant={sharing ? "default" : "secondary"} className="h-11 flex-col gap-0 px-3" disabled={done || sharesLeft < 1} aria-pressed={sharing !== null} onClick={share}>
-            <span className="font-bold">{sharing ? `Share ${sharing}` : sharing === "" ? "Cancel" : "Share a letter"}</span>
-            <span className="text-xs">{sharesLeft < 1 ? "Used" : sharing === "" ? "Keep it" : sharing ? "Miss: 1 strike" : `${sharesLeft} left`}</span>
-          </Button>
-        </span>
-        <div className="pointer-events-none absolute inset-0">
-          <FoundWordMoment value={accepted} />
-        </div>
-      </div>
-      <LetterKeypad
-        keyCue="strikeout.key"
-        onLetter={press}
-        tone={tone}
-        disabled={keyOff}
-        locked={done}
-        left={
-          <KeypadAction keyCue="strikeout.key" label="Delete" disabled={!isSolving} onPress={() => (typed.length === 0 ? setSolving(false) : setTyped((t) => t.slice(0, -1)))}>
-            <Delete className="h-5 w-5" />
-          </KeypadAction>
-        }
-        right={
-          <KeypadAction keyCue="strikeout.key" label="Solve" emphasis disabled={done || holes === 0 || (isSolving && typed.length !== holes)} onPress={solve}>
-            Solve
-          </KeypadAction>
-        }
-      />
-    </div>
+            </div>
+            {scene.end ? <StrikeoutFinish end={scene.end} rows={rows.map((r) => r.length)} place={place} /> : null}
+            <div className="absolute inset-x-0" style={{ top: place.keys, ["--so-key-gap" as string]: `${place.keyGap}px` }}>
+              <LetterKeypad
+                keyCue="strikeout.key"
+                onLetter={press}
+                tone={tone}
+                disabled={keyOff}
+                locked={done}
+                keyHeight={place.keyH}
+                left={
+                  <KeypadAction keyCue="strikeout.key" label="Delete" keyHeight={place.keyH} disabled={!isSolving} onPress={() => (typed.length === 0 ? setSolving(false) : setTyped((t) => t.slice(0, -1)))}>
+                    <svg aria-hidden="true" width="30" height="22" viewBox="0 0 30 22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 1.5H28.5V20.5H8.5L1.5 11ZM13 11h9" /></svg>
+                  </KeypadAction>
+                }
+                right={
+                  <KeypadAction keyCue="strikeout.key" label="Solve" emphasis keyHeight={place.keyH} disabled={done || holes === 0 || (isSolving && typed.length !== holes)} onPress={solve}>
+                    Solve
+                  </KeypadAction>
+                }
+              />
+            </div>
+          </>
+        );
+      }}
+    </WordScene>
   );
 }
