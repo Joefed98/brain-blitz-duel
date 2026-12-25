@@ -1,5 +1,5 @@
 /**
- * Watching live, round 3: A and C put together. D "Live tabs" is C's big game under a score bar that is also A's second screen. E "Opens up"
+ * Watching live, round 3: A and C put together. D "Live tabs" is C's big game under two plain named tabs (Codex's bar, Joe's pick) and A's momentum bar. E "Opens up"
  * starts as A's broadcast and one tap clears everything away to C's full screen.
  */
 import type { CSSProperties, ReactNode } from "react";
@@ -20,17 +20,17 @@ const vars = (k: string, t: number) => v({ "--a": PC[A]!, "--b": PC[B]!, "--m": 
 const up = (id: string, k: string, t: number) => (num(id, k, t) > num(id === A ? B : A, k, t) ? "" : undefined);
 
 function TabsRanked({ kind: k, on = A, t = 3000, sw, to }: W3) {
-  const s = small(), me = sw && t >= sw + 170 ? to! : on, H = s ? 563 : 716, th = s ? 54 : 76;
+  const s = small(), me = sw && t >= sw + 170 ? to! : on, H = s ? 563 : 716;
   return <div className="w2 tb3" style={vars(k, t)}><header className="tb-h"><Bk />{[A, B].map((id) => { const w = id === me; return <div key={id} style={v({ "--c": PC[id]! })} data-on={w ? "" : undefined} data-up={up(id, k, t)}>
-      {w ? <span className="tb-d"><Disc id={id} s={s ? 34 : 44} /></span> : <span className="tb-m" style={{ height: th, width: Math.round(th * (390 / 716)) }}>{k === "puzzle" ? <Rec id={fl(id)} ms={t} style={{ objectFit: "cover" }} /> : <Rec id={`${REC[id]}-716`} ms={t} style={{ objectFit: "cover" }} />}</span>}
-      <span className="tb-n"><Name id={id} /><strong>{val(id, k, t)}</strong></span></div>; })}</header>
-    <div className="tb-l"><FitText as="b">{ahead(k, t)}</FitText><span>Game 2 of 3</span><em>{clock(65 - t / 1000)}</em></div><i className="f-b"><u /></i>
+      <Name id={id} /><p><strong>{val(id, k, t)}</strong><span>{w ? "Watching" : "Switch"}</span></p></div>; })}</header>
+    <div className="tb-l"><b>LIVE</b><FitText as="span">{`${k === "puzzle" ? "Chroma Lines" : "Breaker"}, game 2 of 3`}</FitText><em>{clock(65 - t / 1000)}</em></div><i className="f-b"><u /></i>
     <div className="f-a" style={{ height: H }}><Panes t={t} sw={sw} on={on} to={to} back={to === A} draw={(id) => <Game id={id} k={k} t={t} h={716} H={H} />} /></div><div className="f-d">{[A, B].map((id) => <i key={id} data-on={id === me ? "" : undefined} />)}</div><Swipe t={t} sw={sw} /></div>;
 }
+const TabRoom = ({ t, me }: { t: number; me: string }) => { const rows = table(t), i = rows.findIndex((r) => r.id === me); return <header className="tb-r" style={v({ "--c": PC[me]! })}><Bk /><div><Name id={me} /><strong>{rows[i]!.s}</strong></div><div><span>Watching</span><FitText as="small">{`${["1st", "2nd", "3rd"][i] ?? `${i + 1}th`}, ${gap(rows, i)}`}</FitText></div></header>; };
 const RoomBar = ({ t, me }: { t: number; me: string }) => { const rows = table(t), i = rows.findIndex((r) => r.id === me); return <header className="f-r" style={v({ "--c": PC[me]! })}><Bk /><i>{i + 1}</i><Disc id={me} s={34} /><div><Name id={me} /><FitText as="small">{gap(rows, i)}</FitText></div><strong>{rows[i]!.s}</strong></header>; };
 function TabsRoom({ on = "sol", t = 3000, sw, to }: W3) {
   const s = small(), me = sw && t >= sw + 170 ? to! : on, rows = table(t);
-  return <div className="w2 rm tr3"><RoomBar t={t} me={me} /><div className="f-a" style={{ height: s ? 563 : 716 }}><Panes t={t} sw={sw} on={on} to={to} back draw={(id) => <Rec id={`${REC[id]}-716`} ms={t} />} /></div><Chips rows={rows} on={me} /><Tap t={t} sw={sw} x={`${8 + (rows.findIndex((r) => r.id === to) + 0.5) * ((innerWidth - 16) / 8)}px`} y={innerHeight - 40} /></div>;
+  return <div className="w2 rm tr3"><TabRoom t={t} me={me} /><div className="f-a" style={{ height: s ? 563 : 716 }}><Panes t={t} sw={sw} on={on} to={to} back draw={(id) => <Rec id={`${REC[id]}-716`} ms={t} />} /></div><Chips rows={rows} on={me} /><Tap t={t} sw={sw} x={`${8 + (rows.findIndex((r) => r.id === to) + 0.5) * ((innerWidth - 16) / 8)}px`} y={innerHeight - 40} /></div>;
 }
 /** E: q runs from the broadcast (0) to the bare game (1). */
 const openAt = (t: number, op?: number, full?: boolean) => (full ? 1 : op && t >= op ? io(seg(t, op, op + 360)) : 0);

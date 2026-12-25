@@ -1,0 +1,376 @@
+diff --git a/src/components/feed/FeedBits.tsx b/src/components/feed/FeedBits.tsx
+index d81a6e26f..202c48ad2 100644
+--- a/src/components/feed/FeedBits.tsx
++++ b/src/components/feed/FeedBits.tsx
+@@ -30,12 +30,12 @@ export function FeedFace({ who, size }: { who: FeedWho | null; size: number }) {
+   );
+ }
+ 
++/** The name, then the thing on its own line. */
+ export function FeedLine({ words }: { words: FeedWords }) {
+   return (
+     <>
+-      {words.name ? <b className="fd-name">{words.name}</b> : null}
+-      {words.name ? " " : null}
+-      {words.text.map((p, i) => (p.b ? <b key={i}>{p.t}</b> : <span key={i}>{p.t}</span>))}
++      <b className="fd-name">{words.name}</b>
++      <span className="fd-thing">{words.line}</span>
+     </>
+   );
+ }
+diff --git a/src/components/feed/FeedRows.tsx b/src/components/feed/FeedRows.tsx
+index f456e249c..c19853f02 100644
+--- a/src/components/feed/FeedRows.tsx
++++ b/src/components/feed/FeedRows.tsx
+@@ -5,46 +5,39 @@
+ import { useRouter } from "@tanstack/react-router";
+ import { useState, type ReactNode } from "react";
+ 
+-import { GameIcon } from "@/components/app/GameIcon";
+ import { MoreLink } from "@/components/app/MoreLink";
+ import { openFromHome } from "@/components/home/HomeSections";
+ import { Icon, LiveTag, SectionHeader } from "@/design/components";
+ import { badgeRender } from "@/design/art/rewardArt";
+-import type { PuzzleType } from "@/lib/duel/types";
+-import { FEED_PANEL, feedSentence, feedWho, feedWords, type Feed, type FeedRow } from "@/lib/feed/feed";
++import { FEED_PANEL, feedSentence, feedWho, feedWords, type Feed, type FeedRow, type FeedWords } from "@/lib/feed/feed";
+ import { gamePageLink } from "@/lib/nav/gamePage";
+ 
+ import { FeedFace, FeedLine, gameName, openFeed, TierEmblem } from "./FeedBits";
+ import { FeedSheet } from "./FeedSheet";
+ 
+-/** What stands at the row's right: a game, a figure, an emblem, a badge, or the way in. */
+-function Right({ row }: { row: FeedRow }): ReactNode {
+-  switch (row.kind) {
+-    case "challenge":
+-      return row.game ? <GameIcon type={row.game as PuzzleType} size={40} /> : <Icon name="chevron-right" size={20} />;
+-    case "king":
+-    case "mine":
+-      return <GameIcon type={row.game as PuzzleType} size={40} />;
+-    case "live":
+-      return <LiveTag />;
+-    case "tier":
+-    case "passed":
+-      return <TierEmblem tier={row.tier} size={40} />;
+-    case "near":
+-      return row.tier ? <TierEmblem tier={row.tier} size={40} /> : <Icon name="chevron-right" size={20} />;
+-    case "best":
+-      return <b className="fd-fig">{row.score}</b>;
+-    case "daily":
+-      return <b className="fd-fig">{row.total.toLocaleString("en-GB")}</b>;
+-    case "result":
+-      return row.score ? <b className="fd-fig">{row.score}</b> : <Icon name="chevron-right" size={20} />;
+-    case "event":
+-      return <span className="fd-go">{row.entered || row.live ? "Open" : "Enter"}</span>;
+-    case "badge": {
+-      const src = badgeRender(row.badge);
+-      return src ? <img className="fd-badge" src={src} alt="" draggable={false} /> : null;
+-    }
+-  }
++/** What stands at the row's right: the figure, an emblem, a badge or the way in, with when under it. */
++function Right({ row, words }: { row: FeedRow; words: FeedWords }): ReactNode {
++  const src = row.kind === "badge" ? badgeRender(row.badge) : null;
++  const top =
++    row.kind === "live" ? (
++      <LiveTag />
++    ) : row.kind === "event" ? (
++      <span className="fd-go">{row.entered || row.live ? "Open" : "Enter"}</span>
++    ) : (row.kind === "tier" || row.kind === "passed" || row.kind === "near") && row.tier ? (
++      <TierEmblem tier={row.tier} size={32} />
++    ) : src ? (
++      <img className="fd-badge" src={src} alt="" draggable={false} />
++    ) : words.figure ? (
++      <b className="fd-fig">{words.figure}</b>
++    ) : words.when ? null : (
++      <Icon name="chevron-right" size={20} />
++    );
++  return (
++    <>
++      {top}
++      {words.when ? <span className="fd-when">{words.when}</span> : null}
++    </>
++  );
+ }
+ 
+ /** Where a row goes at once; null opens its sheet. */
+@@ -92,12 +85,9 @@ export function FeedList({ rows, now, before }: { rows: readonly FeedRow[]; now:
+                   <span className="fd-line" data-wrap-ok>
+                     <FeedLine words={words} />
+                   </span>
+-                  <span className="fd-sub" data-wrap-ok>
+-                    {words.sub}
+-                  </span>
+                 </span>
+                 <span className="fd-right">
+-                  <Right row={row} />
++                  <Right row={row} words={words} />
+                 </span>
+               </button>
+             </li>
+diff --git a/src/components/feed/FeedSheet.tsx b/src/components/feed/FeedSheet.tsx
+index 477365124..52e8ce7dc 100644
+--- a/src/components/feed/FeedSheet.tsx
++++ b/src/components/feed/FeedSheet.tsx
+@@ -9,7 +9,7 @@ import { GameIcon } from "@/components/app/GameIcon";
+ import { openFromHome } from "@/components/home/HomeSections";
+ import { Button, Sheet } from "@/design/components";
+ import type { PuzzleType } from "@/lib/duel/types";
+-import { feedWho, feedWords, type FeedRow } from "@/lib/feed/feed";
++import { agoWords, feedWho, feedWords, type FeedRow } from "@/lib/feed/feed";
+ import { gamePageLink } from "@/lib/nav/gamePage";
+ import { unlockAudio } from "@/lib/sound";
+ 
+@@ -23,7 +23,6 @@ export function FeedSheet({ row, now, onClose }: { row: FeedRow; now: number; on
+   const who = feedWho(row);
+   if (!who) return null;
+   const words = feedWords(row, now, gameName);
+-  const said = words.text.map((p) => p.t).join("");
+   const game = "game" in row && row.game ? (row.game as PuzzleType) : null;
+   const score = row.kind === "challenge" || row.kind === "king" || row.kind === "best" ? row.score : null;
+   const friend = who.friend;
+@@ -51,7 +50,7 @@ export function FeedSheet({ row, now, onClose }: { row: FeedRow; now: number; on
+     row.kind === "challenge"
+       ? row.one
+         ? `Same board, same clock. ${who.name} scored`
+-        : words.sub
++        : `${row.rounds} ${row.rounds === 1 ? "round" : "rounds"}, your turn`
+       : row.kind === "king"
+         ? "This week’s hill. To beat"
+         : row.kind === "best"
+@@ -64,7 +63,7 @@ export function FeedSheet({ row, now, onClose }: { row: FeedRow; now: number; on
+               ? "Joulz Rating"
+               : null;
+   return (
+-    <Sheet onClose={onClose} title={`${who.name} ${said}`} className="fd-sheet" data={{ "data-feed-sheet": row.kind, "data-k": row.kind }} header={<></>}>
++    <Sheet onClose={onClose} title={`${who.name}. ${words.line}`} className="fd-sheet" data={{ "data-feed-sheet": row.kind, "data-k": row.kind }} header={<></>}>
+       <div className="fd-sheet-body">
+         <div className="fd-sheet-who">
+           <FeedFace who={who} size={56} />
+@@ -73,7 +72,7 @@ export function FeedSheet({ row, now, onClose }: { row: FeedRow; now: number; on
+               {who.name}
+             </FitText>
+             <p className="fd-sheet-when" data-wrap-ok>
+-              {sheetLine(row, said, now, words.sub)}
++              {row.timed && row.kind !== "live" ? `${words.line}, ${lower(agoWords(row.at, now))}` : words.line}
+             </p>
+           </div>
+         </div>
+@@ -107,10 +106,4 @@ export function FeedSheet({ row, now, onClose }: { row: FeedRow; now: number; on
+   );
+ }
+ 
+-/** "Challenged you 2 min ago", "Is King of the Hill at Meteor". */
+-function sheetLine(row: FeedRow, said: string, now: number, sub: string): string {
+-  const base = row.kind === "challenge" ? "Challenged you" : said.charAt(0).toUpperCase() + said.slice(1);
+-  if (row.kind === "live" || !row.timed) return base;
+-  const when = sub.split(". ")[0]!;
+-  return `${base} ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
+-}
++const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+diff --git a/src/lib/feed/feed.ts b/src/lib/feed/feed.ts
+index ac0f4ddc8..7102da983 100644
+--- a/src/lib/feed/feed.ts
++++ b/src/lib/feed/feed.ts
+@@ -114,84 +114,66 @@ const countryName = (code: string): string => {
+   }
+ };
+ 
++/** A row's words, the thing first (Joe, 25 Dec 2026): the name, what it is in as few words as say it, a figure, and when. */
+ export interface FeedWords {
+-  /** The player's name (bold), or null for a row about no one. */
+-  name: string | null;
+-  /** The rest of the line; `b` is bold. */
+-  text: { t: string; b?: true }[];
+-  sub: string;
++  /** Whose row it is ("You" for the player), or a tournament's title. */
++  name: string;
++  /** "Gemstone challenge", "Surge III promotion", "Ranked win over Priya_P". */
++  line: string;
++  /** The one figure that goes with it, at the right: the score to beat, a best, "2–1". */
++  figure: string | null;
++  /** "2 min", under the figure; null where the time may not be told. */
++  when: string | null;
+ }
+ 
+-const LIVE_SUB = "Playing now";
++/** "2 min ago" without its "ago", for the row. */
++const short = (ago: string): string => ago.replace(/ ago$/, "");
+ 
+-/** A row's two lines. `gameName` names a game from its id (gameNames.ts through puzzleName). */
++/** A row's words. `gameName` names a game from its id (gameNames.ts through puzzleName). */
+ export function feedWords(row: FeedRow, nowMs: number, gameName: (type: string) => string): FeedWords {
+   const who = feedWho(row);
+-  const me = !!who?.me;
+-  const name = who ? (me ? "You" : who.name) : null;
+-  const when = row.timed ? agoWords(row.at, nowMs) : null;
+-  const sub = (rest: string | null) => [when, rest].filter(Boolean).join(". ");
++  const name = who ? (who.me ? "You" : who.name) : "";
++  const when = row.timed && row.kind !== "live" ? short(agoWords(row.at, nowMs)) : null;
++  const say = (line: string, figure: string | number | null = null, at: string | null = when): FeedWords => ({ name, line, figure: typeof figure === "number" ? n(figure) : figure, when: at });
+   switch (row.kind) {
+     case "challenge":
+-      return row.one && row.game && row.score !== null
+-        ? { name, text: [{ t: "challenged you at " }, { t: gameName(row.game), b: true }], sub: sub(`Beat ${n(row.score)}`) }
+-        : { name, text: [{ t: "challenged you" }], sub: sub(`${row.rounds} ${row.rounds === 1 ? "round" : "rounds"}, your turn`) };
++      return row.one && row.game && row.score !== null ? say(`${gameName(row.game)} challenge`, row.score) : say(`${row.rounds}-round challenge`);
+     case "live":
+-      return { name, text: [{ t: "is in a game" }], sub: LIVE_SUB };
++      return say("In a game");
+     case "passed":
+-      return { name, text: [{ t: "passed you" }], sub: sub(`${n(row.ahead)} ahead, on ${n(row.rating)}`) };
++      return say(`Passed you, ${n(row.ahead)} ahead`);
+     case "tier":
+-      return { name, text: [{ t: row.placed ? (me ? "were placed in " : "was placed in ") : "reached " }, { t: row.label, b: true }], sub: sub(`Now ${n(row.rating)}`) };
+-    case "result": {
+-      const text = row.players > 2 ? [{ t: `won a ranked match of ${row.players}` }] : row.foeMe ? [{ t: "beat you" }] : row.foe ? [{ t: `beat ${row.foe}` }] : [{ t: "won a ranked match" }];
+-      return { name, text, sub: sub(row.score ? `Ranked, ${row.score}` : row.players > 2 || (!row.foe && !row.foeMe) ? null : "Ranked") };
+-    }
++      return say(`${row.label} ${row.placed ? "placement" : "promotion"}`);
++    case "result":
++      return say(row.players > 2 ? `Ranked win, ${row.players} players` : row.foeMe ? "Ranked win over you" : row.foe ? `Ranked win over ${row.foe}` : "Ranked win", row.score);
+     case "best":
+-      return {
+-        name,
+-        text: [{ t: row.again ? "set a new best at " : "is on the hill at " }, { t: gameName(row.game), b: true }],
+-        sub: sub(row.mine !== null ? `${n(row.score)}, you have ${n(row.mine)}` : `${n(row.score)} on this week’s hill`),
+-      };
++      return say(`${gameName(row.game)} ${row.again ? "best" : "hill score"}`, row.score);
+     case "king":
+-      return {
+-        name,
+-        text: [{ t: me ? "are King of the Hill at " : "is King of the Hill at " }, { t: gameName(row.game), b: true }],
+-        sub: sub(me ? `${n(row.score)} on this week’s hill` : row.mine !== null ? `${n(row.score)} to beat, you have ${n(row.mine)}` : `${n(row.score)} to beat this week`),
+-      };
++      return say(`${gameName(row.game)} King of the Hill`, row.score);
+     case "daily":
+-      return {
+-        name,
+-        text: [{ t: "won yesterday’s " }, { t: row.daily === "arcade" ? "Daily Arcade" : "Daily Puzzle", b: true }],
+-        sub: row.shared > 1 ? "A shared first place" : "First place",
+-      };
++      return say(`Daily ${row.daily === "arcade" ? "Arcade" : "Puzzle"} ${row.shared > 1 ? "joint win" : "win"}`, row.total, "Yesterday");
+     case "near":
+-      return {
+-        name,
+-        text: [{ t: "is " }, { t: `${n(row.ahead)} ahead of you` }],
+-        sub: `${row.next ? "Next above you on" : "Above you on"} the ${row.country ? countryName(row.country) : "Global"} board`,
+-      };
++      return say(`${row.country ? countryName(row.country) : "Global"} board, ${n(row.ahead)} ahead`);
+     case "event": {
+-      const terms = `${row.entry}, ${row.pick}`;
+-      const time = row.live ? (ukTime(row.endsAt) === "12:00 am" ? "Ends at midnight" : `Ends ${ukTime(row.endsAt)}`) : startsLine(row, nowMs);
+-      return row.entered
+-        ? { name: "You", text: [{ t: "are in " }, { t: row.title, b: true }], sub: `${time}. ${row.pick}` }
+-        : { name: null, text: [{ t: row.title, b: true }, { t: row.live ? " is on now" : " is open for entries" }], sub: `${time}. ${terms}` };
++      const ends = ukTime(row.endsAt) === "12:00 am" ? "midnight" : ukTime(row.endsAt);
++      const time = row.live ? `On now until ${ends}` : startsLine(row, nowMs);
++      return { ...say(row.entered ? `You’re in. ${time}` : `${time}, ${row.entry === "Free" ? "free" : row.entry}`), name: row.title };
+     }
+     case "badge":
+-      return { name, text: [{ t: "earned " }, { t: row.name, b: true }], sub: sub(row.rule.replace(/\.$/, "")) };
++      return say(`${row.name} badge`);
+     case "mine":
+-      return { name, text: [{ t: "set your best at " }, { t: gameName(row.game), b: true }], sub: sub(`${n(row.score)} on ${row.level}`) };
++      return say(`${gameName(row.game)} best on ${row.level}`, row.score);
+   }
+ }
+ 
+-/** "Starts 8:00 pm", "Starts tomorrow, 1:00 pm", or "Starts at midnight" for an all-day event. */
++/** "Starts 8:00 pm", "Starts tomorrow 1:00 pm", or "Starts at midnight" for an all-day event. */
+ function startsLine(row: { startsAt: number; allDay: boolean }, nowMs: number): string {
+   if (row.allDay) return "Starts at midnight";
+-  return `Starts ${ukDayKey(row.startsAt) === ukDayKey(nowMs) ? "" : "tomorrow, "}${ukTime(row.startsAt)}`;
++  return `Starts ${ukDayKey(row.startsAt) === ukDayKey(nowMs) ? "" : "tomorrow "}${ukTime(row.startsAt)}`;
+ }
+ 
+-/** The line as one sentence, for a screen reader. */
+-export const feedSentence = (w: FeedWords): string => `${w.name ? `${w.name} ` : ""}${w.text.map((p) => p.t).join("")}. ${w.sub}`;
++/** The row as one sentence, for a screen reader. */
++export const feedSentence = (w: FeedWords): string => `${w.name}. ${w.line}${w.figure ? `, ${w.figure}` : ""}${w.when ? `. ${w.when}` : ""}`;
+ 
+ /** The page's last line. */
+ export function feedEnd(rows: readonly FeedRow[], nowMs: number): string {
+diff --git a/src/polish-layout/feed.css b/src/polish-layout/feed.css
+index 155bd48ed..bfb065a7c 100644
+--- a/src/polish-layout/feed.css
++++ b/src/polish-layout/feed.css
+@@ -64,28 +64,45 @@
+ .fd-wire-line b {
+   font-weight: 800;
+ }
+-.fd-sub {
++.fd-name,
++.fd-thing {
+   display: block;
+-  margin-top: 1px;
++}
++.fd-name {
++  font-size: 16px;
++  line-height: 21px;
++}
++.fd-thing {
++  font-size: 14px;
++  font-weight: 600;
++  line-height: 19px;
++}
++.fd-when {
+   color: var(--jz-text-2);
+   font: var(--jz-type-caption);
+-  line-height: 17px;
++  font-size: 13px;
++  line-height: 16px;
++  white-space: nowrap;
+ }
+ .fd-right {
+   display: grid;
+   min-width: 40px;
+   justify-self: end;
+-  place-items: center;
++  justify-items: end;
+ }
+ .fd-fig {
++  line-height: 24px;
+   font-size: 22px;
+   font-stretch: var(--jz-width-title);
+   font-variant-numeric: tabular-nums;
+   font-weight: 900;
+ }
++.fd-right > :is(.fd-badge, .fd-emblem):not(:last-child) {
++  margin-block: -3px;
++}
+ .fd-badge {
+-  width: 40px;
+-  height: 40px;
++  width: 32px;
++  height: 32px;
+   object-fit: contain;
+ }
+ .fd-emblem {
+@@ -152,6 +169,10 @@
+   font-weight: 700;
+   white-space: nowrap;
+ }
++.fd-wire .fd-name {
++  font-size: 15px;
++  line-height: 18px;
++}
+ .fd-row:focus-visible,
+ .fd-wire:focus-visible,
+ .fd-chip:focus-visible,
+diff --git a/src/routes/happening.tsx b/src/routes/happening.tsx
+index 162252821..1e42eb844 100644
+--- a/src/routes/happening.tsx
++++ b/src/routes/happening.tsx
+@@ -94,10 +94,8 @@ function AddFriendRow({ onClick }: { onClick: () => void }) {
+       </span>
+       <span className="fd-text">
+         <span className="fd-line">
+-          <b>Add a friend</b>
+-        </span>
+-        <span className="fd-sub" data-wrap-ok>
+-          Their results, bests and challenges land here
++          <b className="fd-name">Add a friend</b>
++          <span className="fd-thing">Results and challenges land here</span>
+         </span>
+       </span>
+       <span className="fd-right">

@@ -2,6 +2,19 @@
 
 Pictures only. Nothing in the app or its checks changed, and this branch is never merged. Open `index.html` for the gallery (it needs `img/` and `clips/` beside it).
 
+## Final sheets
+
+| Screen | Final | Pictures |
+|---|---|---|
+| Watching live | View D with Codex's plainer named tabs, and the cyan and red momentum bar | `wD-*`, `clips/wD-*` |
+| Daily share card | A, the score alone and centred, plus a small "40 per square" | `dA-*` |
+| The wire | A, every line rewritten with the thing first: "Gemstone challenge" | `fW-*`; the table is in `wire-lines.md` |
+| Event line | The ticker, standing still | `kS-*`, `clips/kS-*` |
+
+**For the event feed build:** `wire-lines.md` lists every line before and after, and `source/wire.patch` applies to `claude/gameplay-batch-dec22` at `5f6ec7444`. With it applied, three lines of `scripts/event-feed-check.tsx` fail because they pin the old words; changing them needs Joe's yes.
+
+**The ticker covers nothing that's played**, on Breaker and on Chroma Lines (the game with the "Pairs" counter). `source/prove.ts` opens the app's own live round in a room of 16, puts the 30 px strip between the header and the game, freezes the game and compares 96 pictures at each size with and without the lines. Ticker at 52 to 82 px, game from 82 px, 0 pixels changed outside the ticker. First brick at 125 px and first row of dots at 132 px on a 375 screen. The pictures are `fP-*`. Other games aren't proved.
+
 ## Round 4
 
 Passed: spectator view D, the full-page radar B with the time, Daily card A (now with the score alone, centred) and the lines by game, all rewritten as name, verb, thing.
@@ -10,7 +23,7 @@ Passed: spectator view D, the full-page radar B with the time, Daily card A (now
 |---|---|---|
 | Event line as a ticker in A's slot | 1, standing still: steps left only when a line lands; 2, drifting: slides left all the time. Each in a room of 4 and of 16, beside A as it was | **1**: every line whole and still, and it moves only when there's news |
 
-Names start with `kS` (standing still), `kD` (drifting), `kB` (A as it was); `clips/kT-*` shows all three together. Pictures turned down in rounds 2 and 3 are in this branch's history. The sources added are `line4.tsx` and `round4.css`.
+Joe picked standing still (`kS`). Everything turned down in rounds 2 to 4 is in this branch's history. The sources added are `line4.tsx` and `round4.css`.
 
 ## Round 3
 
@@ -52,7 +65,7 @@ Assumptions about data that doesn't exist yet are under each screen in the galle
 - `clips/4<direction>-found.mp4` (found at 5.6 s) and `-long-wait.mp4` (0:27 to 0:34), 390×844.
 - Round 2 names start with `w` (watching), `s` (searching), `e` (event line), `d` (Daily) or `c` (career box), then the direction.
 - Round 3 names start with `wD`, `wE` (spectator), `kF` (feed) and `kA` (the slot at the same moments). The radars, rating boxes and header line turned down in round 2 are in this branch's history.
-- `source/`: `feed.tsx`, `watch.tsx`, `career.tsx`, `search.tsx` (the pages), `kit.tsx` (the cast), `mock.css`, `jobs.ts` (every picture), `shots.ts`, `film.ts`, `gallery.ts`. Round 2 adds `watch2.tsx`, `radar2.tsx`, `line.tsx`, `daily.tsx`, `round2.css`, `film2.ts`; round 3 adds `watch3.tsx`, `line3.tsx`, `round3.css` and `lines.json`. The game footage is `runs.json` (runs by the app's own practice bots on one deal), `play.tsx` and `footage.ts` to film them, `rec.tsx` to play them back. The filmed frames aren't kept here.
+- `source/`: `feed.tsx`, `watch.tsx`, `career.tsx`, `search.tsx` (the pages), `kit.tsx` (the cast), `mock.css`, `jobs.ts` (every picture), `shots.ts`, `film.ts`, `gallery.ts`. Round 2 adds `watch2.tsx`, `radar2.tsx`, `line.tsx`, `daily.tsx`, `round2.css`, `film2.ts`; round 3 adds `watch3.tsx`, `line3.tsx`, `round3.css` and `lines.json`. The game footage is `runs.json` (runs by the app's own practice bots on one deal), `play.tsx` and `footage.ts` to film them, `rec.tsx` to play them back. The filmed frames aren't kept here. The final sheets add `wire.ts`, `wire.json`, `wire.patch` and `prove.ts`.
 
 ## Drawing them again
 

@@ -56,11 +56,14 @@ function drift(all: L[], t: number, W: number): P[] {
 }
 const PLACE = { 4: (t: number) => (t < 900 ? "1st" : "2nd"), 16: (t: number) => (t < 300 ? "1st" : t < 3300 ? "2nd" : t < 4900 ? "3rd" : "1st") };
 const rest = (o: T4, t: number, ev: E[]): [string, string] => { if (o.game === "puzzle") { const d = ev.filter((e) => e.at <= t).length; return [d ? `${d} of ${o.n - 1} done` : "Nobody’s finished yet", ""]; } const p = PLACE[o.n](t); return [`${p} of ${o.n}`, p === "1st" ? `4 ahead of ${name(o.n === 4 ? "sol" : "omar")}` : `5 behind ${name(o.n === 4 || t < 3300 ? "sol" : "omar")}`]; };
+/** Your place shows only in room no line is using: not the one leaving, nor where the row will rest once it has stepped. */
 function Ticker({ o, t, ev }: { o: T4; t: number; ev: E[] }) {
-  const W = innerWidth, all = lines(ev), at = (o.how === "step" ? step : drift)(all, t, W), left = Math.min(W, ...at.filter((p) => p.o > 0.5).map((p) => p.x)), soft = o.how === "step" ? 3 : 14, [a, b] = rest(o, t, ev), wa = a.length * 7.2 + 14, wb = b.length * 6.7 + 12;
+  const W = innerWidth, all = lines(ev), at = (o.how === "step" ? step : drift)(all, t, W), last = all.filter((l) => l.at <= t).at(-1), more = o.how === "step" && last ? Math.max(0, wide(last) * (1 - come(last, t))) : 0, left = Math.min(W, ...at.map((p) => p.x - more)), soft = o.how === "step" ? 3 : 14, [a, b] = rest(o, t, ev), wa = a.length * 7.2 + 14, wb = b.length * 6.7 + 12;
   return <div className="tk"><div className="tk-q"><b style={{ opacity: Math.max(0, Math.min(1, (left - wa) / soft)) }}>{a}</b>{b ? <span style={{ opacity: Math.max(0, Math.min(1, (left - wa - wb) / soft)) }}>{b}</span> : null}</div>
     {at.map((p) => <div key={p.i} className="tk-l" data-you={p.l.k === "you" ? "" : undefined} data-first={p.i === Math.min(...at.map((q) => q.i)) && p.x > 12 ? "" : undefined} style={{ ...v({ "--c": PC[p.l.ids[0]!]! }), left: p.x, width: p.w, opacity: o.how === "drift" ? p.o * Math.max(0, Math.min(1, (p.x + p.w) / 90)) : p.o }}><Seg l={p.l} /></div>)}</div>;
 }
+/** The ticker alone, for the real game screens (prove.ts). */
+export const TickerOnly = (o: T4): ReactNode => <Ticker o={o} t={o.t ?? 5500} ev={EV[`${o.game}-${o.n}`]!} />;
 /** A as it was in round 3: one line at a time in 15 px, the one that matters most first, with its old words. */
 interface G { at: number; end: number; k: K; ids: [string, number][] }
 const RANK: K[] = ["you", "out", "lead", "life", "mile", "done"];
