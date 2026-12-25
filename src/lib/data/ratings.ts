@@ -213,6 +213,11 @@ export interface RatedPlayerChange {
   joulz: { before: number | null; after: number | null };
   placement: PlacementStatus & { justFinished: boolean };
   tier: { before: TierView | null; after: TierView | null };
+  /**
+   * The tier after this match had already been held earlier this season (the season's own peak, read before this match is
+   * noted in it): its promotion plays short. Left out when it isn't a promotion or the peak couldn't be read.
+   */
+  heldBefore?: boolean;
   /** "win" | "loss" | "draw" for a 1v1; the place for 4 and 8 players ("win" for first). */
   result: "win" | "loss" | "draw";
   place: number | null;

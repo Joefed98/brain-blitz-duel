@@ -8,10 +8,10 @@
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 
-import { BASTION_BREACH, BASTION_GUN, BASTION_KIT } from "./bastionField.data";
+import { BASTION_BREACH, BASTION_ENDS, BASTION_GUN, BASTION_KIT } from "./bastionField.data";
 
 type Ctx = CanvasRenderingContext2D;
-export type FieldSheet = "field" | "wide" | "kit" | "gun" | "breach";
+export type FieldSheet = "field" | "wide" | "kit" | "gun" | "breach" | "ends";
 
 const images = new Map<FieldSheet, HTMLImageElement | null>();
 let version = 0;
@@ -80,30 +80,41 @@ export interface FieldCast {
   /** The field's own transform (the frame's shake), once drawn. */
   field: DOMMatrix | null;
   pieces: CastPiece[];
-  gun: { x: number; y: number; off: number; ux: number; uy: number; recoil: number } | null;
+  gun: { x: number; y: number; k: number; off: number; ux: number; uy: number; recoil: number } | null;
+  /** The wave its left shield's lamps show, once its shields are drawn. */
+  wave: number | null;
   /** The wall blown in: how far the heavy tank is through it. */
   breach: number | null;
 }
+/** Where the gun stands: its breech dial (world px), and its size against its pictures. */
+export interface GunStand {
+  readonly x: number;
+  readonly y: number;
+  readonly k: number;
+}
 let cast: FieldCast | null = null;
+let stand: GunStand | null = null;
 let castSide = 0;
 /** The way the next tank faces (paintValleyTank and the finish say it before its pieces). */
 export const facing = (side: number, dir: number): void => void (castSide = dir < 0 ? -side : side);
 export const fieldCast = (): FieldCast | null => cast;
 /**
  * Draws a frame with the models left out: each is listed for the 3D canvas underneath, and its place on this canvas is
- * cleared, so smoke behind a tank stays behind it.
+ * cleared, so smoke behind a tank stays behind it. `at`: where that canvas has room for the gun to stand.
  */
-export function castField(ctx: Ctx, draw: () => void): FieldCast {
-  const list: FieldCast = { base: ctx.getTransform().inverse(), field: null, pieces: [], gun: null, breach: null };
+export function castField(ctx: Ctx, draw: () => void, at: GunStand | null = null): FieldCast {
+  const list: FieldCast = { base: ctx.getTransform().inverse(), field: null, pieces: [], gun: null, wave: null, breach: null };
   cast = list;
+  stand = at;
   try {
     draw();
   } finally {
     cast = null;
+    stand = null;
   }
   return list;
 }
-const MODEL = /^([htdw]\d|left|right$)/;
+const MODEL = /^([htdw]\d|left$|right$|shell$)/;
 /** Lists a piece; true when nothing more is to be drawn for it. */
 function listed(ctx: Ctx, list: FieldCast, name: string, x: number, y: number, w: number, h: number, flip: boolean, sheet: CanvasImageSource | null, from: number): boolean {
   const last = list.pieces[list.pieces.length - 1];
@@ -183,6 +194,24 @@ export function rustKit(): CanvasImageSource | null {
 }
 
 /* ------------------------------------------------------------------ fire */
+
+/** A finish's own piece by its middle, turned; `size` is its longer side. A `low` one may lie past the world's foot, so the
+ *  3D canvas (which runs on to the screen's) draws it. */
+export function endPiece(ctx: Ctx, name: string, x: number, y: number, size: number, turn: number, flip = false, low = false): void {
+  const p = BASTION_ENDS[name], img = fieldImage("ends");
+  if (!p || !img || size <= 0) return;
+  const k = size / Math.max(p[2], p[3]), w = p[2] * k, h = p[3] * k;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  if (flip) ctx.scale(-1, 1);
+  if (cast && low) {
+    cast.pieces.push({ name, m: cast.base.multiply(ctx.getTransform()).translate(-w / 2, -h / 2), w, h, side: 0, alpha: 1, flash: 0, burnt: 1 });
+    ctx.globalCompositeOperation = "destination-out";
+  }
+  ctx.drawImage(img, p[0], p[1], p[2], p[3], -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
 
 /** Soft light (none on a low-end phone). */
 export function glow(ctx: Ctx, x: number, y: number, r: number, rgb: string, a: number): void {
@@ -291,27 +320,33 @@ export function debris(ctx: Ctx, x: number, y: number, u: number, o: { names: re
 /** The breech dial, and the gun's size against its pictures. */
 export const FIELD_GUN = { x: 200, y: 670, k: 0.92 } as const;
 
+const gunStand = (): GunStand => stand ?? FIELD_GUN;
 /** Where the muzzle swings to for a point aimed at. */
 export function fieldMuzzle(tx: number, ty: number): { x: number; y: number; ux: number; uy: number; off: number } {
   const first = BASTION_GUN[0]!;
   const last = BASTION_GUN[BASTION_GUN.length - 1]!;
   const up = 133;
-  const off = Math.max(first[6]!, Math.min(last[6]!, ((tx - FIELD_GUN.x) * up) / Math.max(150, FIELD_GUN.y - ty)));
+  const g = gunStand();
+  const off = Math.max(first[6]!, Math.min(last[6]!, ((tx - g.x) * up) / Math.max(150, g.y - ty)));
   const len = Math.hypot(off, up);
-  return { x: FIELD_GUN.x + off * FIELD_GUN.k, y: FIELD_GUN.y - up * FIELD_GUN.k, ux: off / len, uy: -up / len, off };
+  return { x: g.x + off * g.k, y: g.y - up * g.k, ux: off / len, uy: -up / len, off };
 }
 /** The gun, laid on a point: the nearest of its nine pictures leaned the rest of the way, so the muzzle never jumps. */
 export function paintFieldGun(ctx: Ctx, tx: number, ty: number, recoil: number): boolean {
   const img = fieldImage("gun");
   if (!img) return false;
   const m = fieldMuzzle(tx, ty);
+  if (cast) {
+    // The model's own, and its breech's ring with it: only the barrel's place is cleared here.
+    cast.gun = { ...gunStand(), off: m.off, ux: m.ux, uy: m.uy, recoil };
+  }
   let best = BASTION_GUN[0]!;
   for (const g of BASTION_GUN) if (Math.abs(g[6]! - m.off) < Math.abs(best[6]! - m.off)) best = g;
   ctx.save();
-  ctx.translate(FIELD_GUN.x - m.ux * recoil, FIELD_GUN.y - m.uy * recoil);
-  ctx.scale(FIELD_GUN.k * (1 + recoil * 0.002), FIELD_GUN.k * (1 + recoil * 0.002));
+  const at = gunStand();
+  ctx.translate(at.x - m.ux * recoil, at.y - m.uy * recoil);
+  ctx.scale(at.k * (1 + recoil * 0.002), at.k * (1 + recoil * 0.002));
   if (cast) {
-    cast.gun = { x: FIELD_GUN.x, y: FIELD_GUN.y, off: m.off, ux: m.ux, uy: m.uy, recoil };
     ctx.globalCompositeOperation = "destination-out";
   }
   ctx.save();
@@ -320,7 +355,7 @@ export function paintFieldGun(ctx: Ctx, tx: number, ty: number, recoil: number):
   ctx.restore();
   ctx.globalCompositeOperation = "source-over";
   // The breech's blue ring.
-  for (const [w, c] of [[4.6, "#05080C"], [2.6, "#2A333D"], [1.1, "rgba(143,163,180,0.75)"]] as const) {
+  if (!cast) for (const [w, c] of [[4.6, "#05080C"], [2.6, "#2A333D"], [1.1, "rgba(143,163,180,0.75)"]] as const) {
     ctx.strokeStyle = c;
     ctx.lineWidth = w;
     ctx.beginPath();
@@ -347,19 +382,27 @@ export function paintFieldFlash(ctx: Ctx, m: { x: number; y: number; ux: number;
 export function paintFieldShields(ctx: Ctx): boolean {
   const kit = fieldImage("kit");
   if (!kit) return false;
+  const g = gunStand();
   for (const name of ["left", "right"] as const) {
     const p = BASTION_KIT[name]!;
-    kitPiece(ctx, name, FIELD_GUN.x + p[4]! * FIELD_GUN.k, FIELD_GUN.y + p[5]! * FIELD_GUN.k, (p[2]! / 2) * FIELD_GUN.k, (p[3]! / 2) * FIELD_GUN.k);
+    kitPiece(ctx, name, g.x + p[4]! * g.k, g.y + p[5]! * g.k, (p[2]! / 2) * g.k, (p[3]! / 2) * g.k);
   }
   return true;
 }
 /** Shell `i` of the rack, standing in its cup (`lift`: px out of it). */
 export function paintFieldShell(ctx: Ctx, i: number, lift = 0): void {
   const p = BASTION_KIT["shell"]!;
-  kitPiece(ctx, "shell", FIELD_GUN.x + (p[4]! + i * 16.1) * FIELD_GUN.k, FIELD_GUN.y + (p[5]! + i * 0.5) * FIELD_GUN.k - lift, (p[2]! / 2) * FIELD_GUN.k, (p[3]! / 2) * FIELD_GUN.k);
+  const g = gunStand();
+  kitPiece(ctx, "shell", g.x + (p[4]! + i * 16.1) * g.k, g.y + (p[5]! + i * 0.5) * g.k - lift, (p[2]! / 2) * g.k, (p[3]! / 2) * g.k);
+}
+/** Leaves the left shield's lamps to the 3D view (they stand past this canvas's foot there). True when it did. */
+export function castLamps(wave: number): boolean {
+  if (cast) cast.wave = wave;
+  return cast !== null;
 }
 /** The gun's bed at its foot: it runs on into the scenery, so the swinging gun never meets a seam. */
 export function paintFieldTread(ctx: Ctx, bottom: number): void {
+  if (cast) return; // the model runs on past the world's foot
   const [x0, x1, y] = [153, 247, 712];
   const g = ctx.createLinearGradient(x0, 0, x1, 0);
   g.addColorStop(0, "#23281D");
@@ -405,7 +448,7 @@ export function paintFieldBreach(ctx: Ctx, push: number): boolean {
   if (cast) ctx.restore();
   return true;
 }
-const SHEETS = ["field", "kit", "gun", "breach"] as const;
+const SHEETS = ["field", "kit", "gun", "breach", "ends"] as const;
 /** Starts every sheet loading, so the first frames have them. */
 export function preloadFieldArt(): void {
   for (const s of SHEETS) fieldImage(s);

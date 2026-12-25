@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import type { QueensPuzzleData } from "../../../src/lib/duel/queens";
 import { queensSolutions } from "../../../src/lib/duel/queens.server";
-import { dealt, tap } from "./_logicB";
+import { dealt, ending, tap } from "./_logicB";
 import type { Recipes } from "./recipe";
 
 const CELL = (cell: number) => `[data-queens-board] [data-cell="${cell}"]`;
@@ -18,6 +18,6 @@ async function crown(page: Page, left: (n: number) => number, crosses = 0) {
 export default {
   easy: { level: "easy", play: ({ page }) => crown(page, (n) => n - 2, 7) },
   expert: { level: "expert", play: ({ page }) => crown(page, (n) => Math.ceil(n / 2), 16) },
-  win: { level: "easy", play: ({ page }) => crown(page, () => 0) },
-  "loss-clock": { level: "easy", play: ({ page }) => crown(page, () => 1) },
+  win: { level: "easy", play: ending((page) => crown(page, () => 0)) },
+  "loss-clock": { level: "easy", play: ending((page) => crown(page, () => 1)) },
 } satisfies Recipes;

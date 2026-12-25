@@ -904,5 +904,5 @@ export const flowPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: CHROMA_FINISH_MS, outcome: clockOutcome, Box: ChromaBox, line: chromaLine }),
+  roundEnd: puzzleRoundEnd({ finishMs: CHROMA_FINISH_MS, outcome: clockOutcome, Box: ChromaBox, line: chromaLine, boxParts: ["Finish", "Speed", "Clean"] }),
 };

@@ -52,3 +52,12 @@ The background fades to the app's black behind the notch and the home bar, as ev
 Nothing here needs painted art. The signed full-height map stays (Joe, 24 December), provided every control clears the bottom
 of the screen by the existing amount: `bottom-clearance-check` measures Undo, Clear and Finish 16 px up at 375x667 and 390x844,
 with and without a browser toolbar.
+
+## The polish pass (25 December 2026)
+
+Before and after beside the signed picture: `docs/design/build-sheets-dec-2026/roundtrip/polish-before-after.jpg`.
+
+1. ~~The buttons were more orange than drawn, with a bright ledge.~~ Closed: the face, its light, its edge and its ledge are
+   measured from the picture.
+2. ~~"Finish", waiting, was pink.~~ Closed: the picture's pale blue-grey.
+3. The map, towns, legs, signs, river, both finishes and the box were compared again and needed no change.
