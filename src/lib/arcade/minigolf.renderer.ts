@@ -2589,7 +2589,8 @@ export function drawMinigolfRevealHole(ctx: CanvasRenderingContext2D, hole: MgHo
     ctx.setLineDash([]);
   });
   // The ends on top, numbered in play order.
-  const r = 7.5 / Math.max(0.7, k) + 3;
+  // Their numbers are 10 px or more however small the map is drawn.
+  const r = Math.max(7.5 / Math.max(0.7, k) + 3, 8.4 / k);
   strokes.forEach((st, i) => {
     const { x, y } = st.end;
     if (st.holed) {
@@ -2608,7 +2609,7 @@ export function drawMinigolfRevealHole(ctx: CanvasRenderingContext2D, hole: MgHo
     ctx.lineWidth = 1.4;
     ctx.stroke();
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = `800 ${Math.round(r * 1.25)}px Archivo, system-ui, sans-serif`;
+    ctx.font = `800 ${Math.ceil(r * 1.25)}px Archivo, system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(String(i + 1), x, y + 0.5);
