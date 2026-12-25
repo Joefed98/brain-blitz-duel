@@ -81,3 +81,11 @@ The lamps make a match feel continuous. Saving the Captain’s full entrance for
 **Pick — Claude overall. Borrow the explicit four-point margin from 01. Keep the full cards for the walk-on and resist a second Captain entrance.**
 
 Reference frames are enlarged from the signed timing strips in PR 926. These are independent moments, not consecutive score updates.
+
+## [13   Desktop play](13.png)
+
+A’s observatory belongs to Nucleus and C’s brass uprights make the board feel physical. This is premium work. The risk is reading 459 as a live puzzle score. “After round 3” is much smaller than the total, and the short names disguise the pressure on a row.
+
+**Pick — Claude. Preserve play data on the left and match data on the right. Use 01’s second line for identity and make the completed round explicit. Moving both kinds of score together in 02 slows comparison.**
+
+Alternatives use a six-player example on the original gallery board. Board size and input positions are unchanged.
