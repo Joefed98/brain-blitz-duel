@@ -965,7 +965,8 @@
     gap: var(--jz-space-12);
   }
   /*
-   * The card (stage 12 T1, the v5 frame): the art fills the rounded square; a soft dark fade at the bottom carries the
+   * The card (stage 12 T1, the v5 frame): the art fills the rounded square; a light shade behind the foot only (25 Dec 2026: the picture keeps
+   * its colour down to the stars; TILE_SHADES holds the least each picture needs) carries the
    * stars and, under them, the name (Archivo wdth 125 / 800, capitals, about 9 % of the tile, inset about 8.5 %) with
    * the motif small to its right. The art is always dark, so the fade, name and motif never follow the theme. Sizes are
    * shares of the tile (the card is a size container), so a 104 px tile and a 160 px one read alike.
@@ -989,9 +990,14 @@
     right: 0;
     bottom: 0;
     left: 0;
-    height: 60%;
+    height: 34%;
     background: var(--jz-tile-fade);
+    opacity: var(--tile-shade, 0.62);
     pointer-events: none;
+  }
+  /* A name on two lines lifts the stars, and the shade with them. */
+  .jz-tile[data-size="card"]:has(.jz-tile-name[data-lines="2"]) > .jz-tile-fade {
+    height: 43%;
   }
   .jz-tile-card-foot {
     position: absolute;

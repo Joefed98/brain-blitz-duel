@@ -112,6 +112,7 @@ try {
     // Reduced motion pins every renderer clock at 0 (retroClock and friends), so a scene is the same picture every build.
     await page.emulateMedia({ reducedMotion: "reduce" });
     if (VARIANT) await page.evaluate((v) => ((globalThis as { __TILE_V5_VARIANT__?: string }).__TILE_V5_VARIANT__ = v), VARIANT);
+    if (POSTER) await page.evaluate(() => ((globalThis as { __TILE_POSTER__?: boolean }).__TILE_POSTER__ = true));
     const types = await page.evaluate(async (wanted) => {
       const mod = await import(/* @vite-ignore */ "/scripts/shots/tile-scenes/harness.tsx");
       return (mod as { mountScenes: (t: string[]) => Promise<string[]> }).mountScenes(wanted);
@@ -175,6 +176,7 @@ ${lines.join("\n")}
 }
 // The data file lists every image on disk (a partial run keeps the others), and the v5 tiles' spots (the small crop's centre).
 const { isV5, spotShare } = await import("./tile-scenes/v5");
+const { shadeOf } = await import("./tile-scenes/shade");
 const hashes = (dir: string) =>
   readdirSync(dir)
     .filter((f) => f.endsWith(".webp"))
@@ -184,6 +186,11 @@ const hashes = (dir: string) =>
       return `  ${f.replace(/\.webp$/, "")}: "${hash}",`;
     });
 const entries = hashes(OUT_DIR);
+const shades: string[] = [];
+for (const f of readdirSync(OUT_DIR).sort()) {
+  const type = f.replace(/\.webp$/, "");
+  if (isV5(type)) shades.push(`  ${type}: ${await shadeOf(type)},`);
+}
 const spots = readdirSync(OUT_DIR)
   .filter((f) => f.endsWith(".webp") && isV5(f.replace(/\.webp$/, "")))
   .sort()
@@ -207,6 +214,14 @@ ${entries.join("\n")}
 /** The active games' larger tile (public/tiles-416/<type>.webp, 416 px), never kept offline, and its content hash. */
 export const TILE_SCENES_LARGE: Partial<Record<PuzzleType, string>> = {
 ${hashes(LARGE_DIR).join("\n")}
+};
+
+/**
+ * How dark the shade behind a tile's stars and name must be (0 to 1): the least that keeps them readable on that picture
+ * (scripts/shots/tile-scenes/shade.ts measures it), so a dark picture keeps nearly all its colour.
+ */
+export const TILE_SHADES: Partial<Record<PuzzleType, number>> = {
+${shades.join("\n")}
 };
 
 /**

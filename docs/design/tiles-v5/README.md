@@ -36,14 +36,20 @@ sharpen: `reduced` in `tile-scenes.ts`); and the tile file was 208 px wide, whic
 `public/tiles` (208 px, at most 16 KB) and `public/tiles-416` (416 px, at most 40 KB). GameIcon offers both (`tileSizes`,
 a srcset) and the browser takes the larger where the screen is sharp enough. Only the 208 px one is in the offline download;
 with no signal, or one slower than 2.5 s, the service worker gives it in the larger one's place (`largeTile`).
-The last needs a bigger file, which `tile-scenes-check` does not allow.
 
 To remake one: `bun scripts/shots/tile-photos.ts <type>`, look at `photos/<type>.webp`, then
 `bun scripts/shots/tile-scenes.ts <type>` and `TILE_POSTER=1 bun scripts/shots/tile-scenes.ts <type>`. Puzzles are dealt afresh each
-time, so take a few and keep the best. The rules for a square: the whole idea of the game sits in the top 60 % (the name's dark band
-covers the rest), nothing readable under the stars or the name, no header, clock, move count or button, nothing important cut
+time, so take a few and keep the best. The rules for a square: the whole idea of the game sits above the stars (72 % down, 63 % under a
+name on two lines: `clearFrom`), the game's own colour runs to the foot, nothing readable under the stars or the name, no header, clock, move count or button, nothing important cut
 at an edge. The rest of this page is the light rig, which the games without a photograph still use whole; a photograph
-gets only a slight lift and the fade into the band (a deeper fade, `deep`, where letters, numbers or cards run on below).
+gets only a slight lift on a tile, and the fade (`PHOTO_FADE`) on a poster.
+
+**Colour down to the name (25 Dec 2026, Joe: no dark band).** The tile carries no fade of its own. The card lays a shade behind
+the stars, name and motif only (`--jz-tile-fade`, the foot's 34 %, 43 % under a two-line name), as strong as that one picture needs:
+`shade.ts` measures each finished tile and `TILE_SHADES` keeps the answer (at least 0.36; the name 5:1 on the brightest spot behind it,
+the motif and a gold star 3:1). Letters and numbers of the page that would stand below `clearFrom` are left out of the photograph
+(`blankFoot`; the real piece stays, blank); a game drawn on a canvas is staged clear of it. A 3D scene is shot on a taller screen, or
+its view `raise`d, so that its ground runs on; an empty dark table has its own colour turned up (`glow`).
 
 ## The art: one light rig
 
@@ -82,8 +88,8 @@ art alone, 1.3×, its top row 2 px from the tile's top.
 
 - **GameIcon** (`data-tile="v5"`, `polish-layout/theme.css`): no coloured border, the fine light edge (a 1 px inner
   line, a lighter top edge). Below 100 px the art alone, 1.3× about its spot.
-- **GameTile's card** (`src/design/components/GameTile.tsx`, `components.css`): the dark band, a gradient over the
-  bottom 60 % (`--jz-tile-fade`) the picture fades into, the stars just
+- **GameTile's card** (`src/design/components/GameTile.tsx`, `components.css`): the picture in full
+  colour, a light shade behind the foot (`--jz-tile-fade` at the tile's own `TILE_SHADES`), the stars just
   above the name, the name bottom left in Archivo wdth 125 / 800 capitals at about 9 % of the tile, and the game's
   motif small just after the last word, in the family's bright colour (the art is dark in either theme).
 - **Long names** (Joe: never clipped, never "...", never under 10 px; if it won't fit, two lines): one line at full

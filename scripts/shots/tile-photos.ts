@@ -33,7 +33,7 @@ import { DRIVERS } from "./drivers";
 import { exampleFor } from "./examples";
 import { tickOnScreen, untilTick } from "./round-ends/liveDeal";
 import type { Recipes } from "./round-ends/recipe";
-import { PHOTO_SPECS, type PhotoSpec } from "./tile-scenes/photoSpecs";
+import { PHOTO_SPECS, clearFrom, type PhotoSpec } from "./tile-scenes/photoSpecs";
 import { PHOTO_PLAYS } from "./tilePhotoPlays";
 import { STAGE_KIT } from "./tileStage";
 
@@ -103,6 +103,11 @@ const sharp = (browser: Browser, spec: PhotoSpec): Browser =>
       return async (options: Parameters<Browser["newContext"]>[0]) => {
         const context = await b.newContext({ ...options, deviceScaleFactor: opt("dpr") ? Number(opt("dpr")) : ratioOf(spec) });
         if (spec.patch) await patched(context, spec.patch);
+        if (spec.raise) {
+          const camera = "camera.projectionMatrix.fromArray(cam.proj);";
+          const up = `{ const e = camera.projectionMatrix.elements; for (const i of [1, 5, 9, 13]) e[i] += ${2 * spec.raise} * e[i + 2]; }`;
+          await patched(context, { "src/lib/three/host.ts": [[camera, `${camera} ${up}`]] });
+        }
         await context.route("**/src/lib/battery.ts*", async (route) => {
           const reply = await route.fetch();
           const body = await reply.text();
@@ -155,6 +160,31 @@ async function hold(page: Page, at?: number, live?: number): Promise<void> {
   );
   if (soft.some((r) => r < 1.9))
     console.log(`  soft canvas: ${soft.map((r) => r.toFixed(1)).join(", ")}`);
+}
+
+/**
+ * Page code: the letters and numbers that would stand behind the tile's stars and name are left off their pieces, which
+ * stay (a blank tile, an empty cell). Text drawn on a canvas is out of its reach: such a game is staged clear.
+ */
+function blankFoot([x, y, side, from]: readonly [number, number, number, number]) {
+  const line = y + side * from;
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  // The desktop side panels and their button: a wide cut may reach them.
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>(".arena-game, [data-arena-panels]"))) el.style.setProperty("visibility", "hidden", "important");
+  // The keyboard's own marks on a desktop screen (KeyHints.tsx).
+  const keys = document.createElement("style");
+  keys.textContent = "kbd, [data-key-hints] { visibility: hidden !important }";
+  document.head.append(keys);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    const el = node.parentElement;
+    if (!el || !node.textContent?.trim()) continue;
+    range.selectNodeContents(node);
+    const box = range.getBoundingClientRect();
+    if (box.bottom <= line || box.top > y + side || box.right < x || box.left > x + side) continue;
+    if (el instanceof SVGElement) el.style.setProperty("visibility", "hidden", "important");
+    else for (const [k, v] of [["color", "transparent"], ["-webkit-text-fill-color", "transparent"], ["text-shadow", "none"]] as const) el.style.setProperty(k, v, "important");
+  }
 }
 
 async function take(
@@ -214,6 +244,7 @@ async function take(
       }, spec.hideText);
     if (spec.stage)
       await run.page.evaluate(`{ const { all, hide, hideText, put, css, lift } = window.__stage; ${spec.stage} }`);
+    if (!looking) await run.page.evaluate(blankFoot, [...spec.cut, clearFrom(type)] as const);
     await run.page.waitForTimeout(spec.stage ? 600 : 100);
     if (!looking) writeFileSync(join(RAW, `${type}.png`), await run.page.screenshot());
     else
@@ -240,14 +271,23 @@ async function cut(type: PuzzleType, spec: PhotoSpec): Promise<void> {
     (img.width / k) * (SIDE / side),
     (img.height / k) * (SIDE / side),
   );
-  // A square that runs past the screen's foot (flippers, a paddle) ends softly, in the dark band.
-  const foot = (img.height / k - y) * (SIDE / side);
-  if (foot < SIDE) {
-    const fade = c.createLinearGradient(0, foot - SIDE * 0.14, 0, foot);
-    fade.addColorStop(0, "rgba(6,8,15,0)");
-    fade.addColorStop(1, "rgba(6,8,15,1)");
-    c.fillStyle = fade;
-    c.fillRect(0, foot - SIDE * 0.14, SIDE, SIDE * 0.14 + 1);
+  if (spec.glow) {
+    const table = spec.glow === "table";
+    const light = createCanvas(SIDE, SIDE);
+    const l = light.getContext("2d");
+    l.filter = table ? "brightness(1.9) saturate(1.25)" : `blur(${Math.round(SIDE * 0.09)}px) saturate(1.3)`;
+    if (table) l.drawImage(canvas, 0, 0);
+    else l.drawImage(canvas, 0, 0, SIDE, SIDE * 0.62, -SIDE * 0.2, SIDE * 0.42, SIDE * 1.4, SIDE * 0.9);
+    l.filter = "none";
+    l.globalCompositeOperation = "destination-in";
+    const rise = l.createLinearGradient(0, SIDE * 0.55, 0, SIDE * 0.82);
+    rise.addColorStop(0, "rgba(0,0,0,0)");
+    rise.addColorStop(1, `rgba(0,0,0,${table ? 1 : 0.7})`);
+    l.fillStyle = rise;
+    l.fillRect(0, 0, SIDE, SIDE);
+    c.globalCompositeOperation = table ? "source-over" : "screen";
+    c.drawImage(light, 0, 0);
+    c.globalCompositeOperation = "source-over";
   }
   let webp: Buffer | null = null;
   for (const q of QUALITIES) {

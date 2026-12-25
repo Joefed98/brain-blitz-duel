@@ -29,7 +29,7 @@ export const CAT_GLOW: Record<string, string> = {
   logic: "radial-gradient(70% 60% at 50% 40%, #3FF0D2 0%, #12B89C 34%, #076A5C 68%, #022E29 100%)",
 };
 
-/** Under a tile cut from the real game (real.tsx): its category's deep colour, which only the dark band shows. */
+/** Under a poster cut from the real game (real.tsx): its category's deep colour, which only the poster's dark band shows. */
 export const PHOTO_FIELD: Record<string, string> = {
   word: "#08173F",
   number: "#032B18",
@@ -40,10 +40,8 @@ export const PHOTO_FIELD: Record<string, string> = {
   arcade: "#06080F",
 };
 
-/** The photograph's fade: whole past the art's area, then soft into the band. */
+/** The poster's fade: whole past the art's area, then soft into the band. The tile has none (25 Dec 2026, Joe): its colour runs to the foot. */
 export const PHOTO_FADE = "linear-gradient(180deg, #000 0, #000 70px, rgba(0,0,0,.6) 86px, rgba(0,0,0,.2) 104px)";
-/** The same for a photograph whose letters, numbers or cards run on below the hero (`deep`): gone by the stars. */
-export const PHOTO_FADE_DEEP = "linear-gradient(180deg, #000 0, #000 58px, rgba(0,0,0,.3) 70px, rgba(0,0,0,.05) 80px)";
 
 /** The v5 tiles: every active game (T1 the puzzles, T2 the arcade games). */
 export function isV5(type: string): boolean {
@@ -101,6 +99,11 @@ export interface Lift {
  */
 export function tileVariant(): "" | "raw" {
   return ((globalThis as { __TILE_V5_VARIANT__?: string }).__TILE_V5_VARIANT__ ?? "") as "" | "raw";
+}
+
+/** Whether the harness draws the game pages' posters (TILE_POSTER=1). */
+export function drawingPosters(): boolean {
+  return Boolean((globalThis as { __TILE_POSTER__?: boolean }).__TILE_POSTER__);
 }
 
 const DEFAULT: Lift = { top: 0, bottom: 104, grade: "saturate(1.2) contrast(1.08)" };

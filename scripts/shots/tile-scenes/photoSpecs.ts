@@ -2,9 +2,10 @@
  * How each game's tile is staged and photographed (24 and 25 Dec 2026; scripts/shots/tile-photos.ts takes it). A tile is
  * a poster of the game, not a crop of the screen: the real game, its real renderer and pieces, but at the moment, on the
  * screen shape (`size`), from the camera (`patch`) and with the pieces set out (`stage`) that show how it is played.
- * `cut` is a square of that screen, in CSS px: [left, top, side]. The tile shows the whole square; its bottom 40 % runs
- * into the dark band that carries the stars and the name, so the picture sits in the top 60 % and nothing that must be
- * read sits lower. Never the header, a count or a control.
+ * `cut` is a square of that screen, in CSS px: [left, top, side]. The tile shows the whole square in full colour (25 Dec
+ * 2026, Joe: no dark band), with only a light shade behind the stars and the name, so the square must be filled to its foot
+ * and nothing readable may sit below `clearFrom`: the photograph blanks the letters and numbers there by itself (the real
+ * piece stays), and a game drawn on a canvas is staged clear. Never the header, a count or a control.
  */
 import type { PuzzleType } from "@/lib/duel/types";
 
@@ -28,15 +29,27 @@ export interface PhotoSpec {
   until?: string;
   /** Changes to the page's own modules, for this photograph only: how a 3D camera is moved. File: [from, to] pairs. */
   patch?: Record<string, [from: string, to: string][]>;
+  /** A 3D game's view raised by this share of its height: the hero stands above the name, and more of the ground shows below. */
+  raise?: number;
+  /**
+   * For a picture whose foot is an empty dark table, so that the game's colour runs down to the name. "table": the table's
+   * own colour turned up below the pieces. "light": the picture's upper half, blurred right out, laid over its foot.
+   */
+  glow?: "table" | "light";
   /** The wait after the last input. */
   settleMs?: number;
   /** Plays at this canvas ratio all through: for a stage that cannot redraw itself whole on a new one. */
   live?: number;
-  /** Letters, numbers or cards run on below the hero: a deeper fade, so none shows behind the stars and the name. */
-  deep?: true;
   /** The grade (a CSS filter); PHOTO_GRADE when left out. */
   grade?: string;
 }
+
+/** The games whose name takes two lines on the Games tab of a phone, so that their stars stand higher. */
+const TWO_LINES = new Set<string>([
+  "balance", "balltrack", "bomb", "bridges", "chain", "chargebank", "circuit", "codebreaker", "commonground", "cups", "curling", "flood", "flow", "inkbridge", "landing", "mahjong", "minigolf", "nightshift", "numpyramid", "reactor", "ricochet", "roundtrip", "rummy", "safe", "spotdiff", "sprint", "tents", "truecolours", "wordthief",
+]);
+/** Where a tile's stars begin, as a share of its height: nothing readable of the game's own shows from here down. */
+export const clearFrom = (type: string): number => (TWO_LINES.has(type) ? 0.63 : 0.72);
 
 /** A small lift for a small picture: the photograph is the game's own colours. */
 export const PHOTO_GRADE = "saturate(1.12) contrast(1.05) brightness(1.06)";
@@ -45,32 +58,34 @@ export const PHOTO_GRADE = "saturate(1.12) contrast(1.05) brightness(1.06)";
 const WIDE: [number, number] = [1200, 800];
 /** A short, wide phone: an arcade game draws its whole scene in the tile's own shape (the header is the top 52 px). */
 const SHORT: [number, number] = [640, 520];
+/** The same a little taller, for a scene whose ground must run on under the name. */
+const TALL: [number, number] = [640, 700];
 
 export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   // Word
-  wordsmith: { size: [390, 620], deep: true, cut: [5, 108, 375] },
+  wordsmith: { size: [390, 620], cut: [5, 108, 375] },
   tilegrid: {
     size: WIDE,
     stage: `put(".il-board", 148, 8, 660); css(".il-rack", { "z-index": "20" }); put(".il-rack", 198, 378, 560); hide(".il-actions");`,
     cut: [98, 0, 760],
   },
-  wordslide: { deep: true, cut: [2, 360, 345] },
-  wordhunt: { shot: "expert", size: WIDE, deep: true, cut: [325, 174, 456] },
-  wordsearch: { size: WIDE, hide: ".lk-title", deep: true, cut: [168, 66, 620] },
-  letterwheel: { size: WIDE, hideText: "Shuffle.*", stage: `put(".rb-board", 112, 58, 380); put(".rb-wheel", 506, 76, 340);`, cut: [98, 0, 760] },
+  wordslide: { hideText: "(Undo|Reset|Check)[^]*", cut: [2, 360, 345] },
+  wordhunt: { shot: "expert", size: WIDE, cut: [325, 174, 456] },
+  wordsearch: { size: WIDE, hide: ".lk-title", cut: [168, 66, 620] },
+  letterwheel: { size: WIDE, hideText: "Shuffle.*", stage: `put(".rb-board", 112, 58, 380); put(".rb-wheel", 506, 76, 340);`, cut: [98, 0, 760], glow: "table" },
   strikeout: {
     size: WIDE,
     stage: `hide(".so-pips, .so-actions, .play-count"); const rows = all(".so-row"), keys = all("button").filter((b) => /^[A-Z]$/.test(b.innerText.trim()));
       hide(rows.slice(3)); hide(all("button").filter((b) => !/^[QWERTYUIOP]$/.test(b.innerText.trim())));
       rows.slice(0, 3).forEach((row, i) => put(row, 158, 18 + i * 122, 640));
       put(keys.filter((b) => "QWERTYUIOP".includes(b.innerText.trim())), 158, 392, 640);`,
-    cut: [98, 0, 760],
+    cut: [98, 0, 760], glow: "table",
   },
   swapword: { size: WIDE, cut: [220, 205, 520] },
   wordthief: {
     shot: "loss-clock",
     size: WIDE,
-    stage: `hide(".th-count, .th-rail, .th-build, .th-actions"); const letter = all("[data-thief-tile^=pool]"); put(".th-bank", 150, 14, 640); css(".th-tray, .th-pool", { position: "relative", "z-index": "30" }); put(letter, 378, 232, 132);`,
+    stage: `hide(".th-count, .th-rail, .th-build, .th-actions"); const letter = all("[data-thief-tile^=pool]"); put(".th-bank", 150, 14, 640); css(".th-tray, .th-pool", { position: "relative", "z-index": "30" }); put(letter, 378, 208, 132);`,
     cut: [113, 0, 555],
   },
   // Number
@@ -78,36 +93,36 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     size: WIDE,
     // One scale and its rack: the second scale and the meter between them run in under the name.
     stage: `hide(all("main *, section *, #root *, body *").filter((e) => e.getBoundingClientRect().top > 462 && !e.closest(".bal-rack")));`,
-    cut: [215, 78, 520],
+    cut: [180, 78, 590],
   },
   target: {
     shot: "expert",
     size: WIDE,
-    stage: `hide(".nex-word, .nex-sign"); put(".nex-plate", 188, 14, 580); all(".nex-key").forEach((key, i) => put(key, 128 + i * 118, 300, 112));
-      hideText("Par.*"); put(".nex-line", 188, 226, 480); all(".nex-made").forEach((made, i) => put(made, 610 + i * 80, 218, 74));`,
-    cut: [98, 0, 760],
+    stage: `hide(".nex-word, .nex-sign"); put(".nex-plate", 148, 14, 660); all(".nex-key").forEach((key, i) => put(key, 112 + i * 123, 376, 118));
+      hideText("Par.*"); put(".nex-line", 148, 270, 560); all(".nex-made").forEach((made, i) => put(made, 622 + i * 94, 262, 88));`,
+    cut: [98, 0, 760], glow: "table",
   },
-  numpyramid: { deep: true, cut: [25, 56, 340] },
-  checkout: { deep: true, cut: [0, 262, 390] },
+  numpyramid: { cut: [25, 56, 340] },
+  checkout: { cut: [0, 262, 390] },
   numline: {
     size: WIDE,
     hideText: "Place[^]*",
     stage: `hide(".nbp-head > *:not(strong):not(span)"); all("[data-numline-placed]").forEach((pin) => pin.getBoundingClientRect().top > 430 && hide(pin));`,
     cut: [158, 0, 640],
   },
-  kakuro: { deep: true, cut: [8, 205, 300] },
+  kakuro: { cut: [8, 205, 300] },
   // Speed
-  numhunt: { size: WIDE, deep: true, cut: [368, 172, 440] },
+  numhunt: { size: WIDE, cut: [368, 172, 440] },
   chain: { cut: [5, 170, 266] },
   whack: { shot: "win", at: 2900, size: SHORT, cut: [0, 118, 278] },
-  tendrop: { shot: "expert", size: WIDE, hideText: "Clear", deep: true, cut: [155, 130, 645] },
-  clayshoot: { shot: "win", at: 1100, size: SHORT, wide: true, cut: [40, 113, 438] },
+  tendrop: { shot: "expert", size: WIDE, hideText: "Clear", cut: [155, 130, 645] },
+  clayshoot: { shot: "win", at: 1100, size: TALL, wide: true, cut: [40, 160, 460] },
   snap: {
     size: WIDE,
     until: `(() => { const c = [...document.querySelectorAll("[data-snap-card]")].map((card) => card.textContent.trim()); return c.length > 1 && c[0] && c[0] === c[1]; })()`,
     settleMs: 420,
     stage: `hide(".snl-strip, .snl-edge"); put(".snl-banner", 228, 20, 500); put("[data-snap-card=prev]", 142, 122, 330); put("[data-snap-card=cur]", 484, 122, 330);`,
-    cut: [98, 0, 760],
+    cut: [98, 0, 760], glow: "light",
   },
   sprint: { cut: [0, 455, 310] },
   truecolours: {
@@ -121,8 +136,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   spotdiff: {
     size: WIDE,
     stage: `const [a, b] = all("[data-dt-paint-panel]"); hide(".dt-top, .dt-foot, [data-dt-paint-controls]");
-      put(a, 98, 18, 372, [0.02, 0, 0.56, 1]); put(b, 486, 18, 372, [0.02, 0, 0.56, 1]);`,
-    cut: [78, 0, 800],
+      put(a, 98, 16, 374, [0.02, 0, 0.48, 1]); put(b, 484, 16, 374, [0.02, 0, 0.48, 1]);`,
+    cut: [78, 0, 800], glow: "light",
   },
   maze: { cut: [65, 450, 225] },
   bomb: { size: WIDE, hide: ".bomb-phrase", cut: [190, 112, 576] },
@@ -132,7 +147,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     stage: `const discs = all(".ground-disc"), cards = all("[data-card]"); hide(".ground-pair > svg > g:not([data-card])"); hide("[data-game-stage] p, [data-game-stage] output");
       css(".ground-pair > svg", { position: "relative", "z-index": "6" });
       put([discs[0], cards[0]], 106, 24, 366); put([discs[1], cards[1]], 484, 66, 366);`,
-    cut: [98, 0, 760],
+    cut: [98, 0, 760], glow: "table",
   },
   cups: { size: WIDE, settleMs: 200, cut: [130, 130, 600] },
   landing: { cut: [0, 436, 390] },
@@ -163,70 +178,75 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   trio: { cut: [0, 90, 390] },
   blueprint: {
     shot: "expert",
-    size: WIDE,
+    size: [1200, 900],
     hide: ".play-actions",
     hideText: "(Turn the platform|Undo|. Remove|Remove|Check)[^]*",
-    stage: `hide("[data-blu-readout], .blu-line, [data-blu-card=Side]"); css(".blu-board svg", { overflow: "visible" }); put("[data-blu-card=Front]", 256, 392, 164);`,
-    cut: [248, 386, 460],
+    stage: `hide("[data-blu-readout], .blu-line, [data-blu-card=Side]"); css(".blu-board svg", { overflow: "visible" }); put("[data-blu-card=Front]", 244, 384, 156);`,
+    cut: [228, 374, 500],
   },
   untangle: { shot: "expert", cut: [50, 130, 290] },
   // Logic
-  sudoku: { deep: true, cut: [9, 218, 248] },
-  tower: { shot: "expert", size: [1000, 470], hide: ".play-count, .look-actions", cut: [260, 74, 480] },
+  sudoku: { cut: [9, 218, 248] },
+  tower: { shot: "expert", size: [1000, 600], hide: ".play-count, .look-actions", stage: `css(".tw-fill", { translate: "0 -100px" });`, cut: [226, 58, 545] },
   tubes: { cut: [0, 95, 390] },
   safe: {
     size: WIDE,
     hide: ".sf-say, .lb-count, .lb-foot",
     stage: `css(".sf-card", { width: "330px", height: "420px" }); css(".sf-vault", { width: "400px", height: "420px" });
       put(".sf-card", 116, 24, 330); put(".sf-vault", 458, 108, 390);`,
-    cut: [98, 0, 760],
+    cut: [98, 0, 760], glow: "table",
   },
   nonogram: { shot: "expert", size: WIDE, hide: ".lb-count, .lb-foot", cut: [176, 26, 660] },
   flood: { cut: [5, 278, 385] },
-  minesweeper: { shot: "expert", size: WIDE, deep: true, cut: [480, 90, 390] },
-  tents: { size: WIDE, hideText: "(Undo|Reset)[^]*", cut: [94, 86, 790] },
-  shikaku: { shot: "expert", size: WIDE, deep: true, cut: [206, 30, 540] },
-  lightup: { deep: true, cut: [168, 305, 207] },
+  minesweeper: { shot: "expert", size: WIDE, cut: [480, 138, 390] },
+  tents: { size: [1200, 900], hideText: "(Undo|Reset)[^]*", cut: [94, 86, 790] },
+  shikaku: { shot: "expert", size: WIDE, cut: [206, 30, 540] },
+  lightup: { stage: `hide(all("[data-bracket] svg").filter((el) => el.getBoundingClientRect().bottom > 450));`, cut: [168, 305, 207] },
   balltrack: { size: [1200, 700], hide: ".play-count", hideText: "(Undo|Reset|Go)[^]*", cut: [210, 14, 540] },
-  trail: { size: WIDE, hideText: "(Undo|Reset)[^]*", deep: true, cut: [78, 68, 790] },
-  fences: { size: WIDE, deep: true, cut: [164, 96, 640] },
-  fillomino: { deep: true, cut: [5, 213, 260] },
-  bridges: { shot: "expert", size: WIDE, hideText: "(Undo|Reset)[^]*", deep: true, cut: [130, 34, 695] },
+  trail: { size: [1200, 900], hideText: "(Undo|Reset)[^]*", cut: [78, 68, 790] },
+  fences: { size: WIDE, hideText: "(Undo|Reset)[^]*", cut: [164, 96, 640] },
+  fillomino: { cut: [5, 213, 260] },
+  bridges: { shot: "expert", size: WIDE, hideText: "(Undo|Reset)[^]*", cut: [130, 34, 695] },
   queens: { shot: "expert", size: WIDE, cut: [148, 52, 664] },
-  roundtrip: { cut: [15, 415, 370] },
+  roundtrip: {
+    shot: "tile",
+    // A road sign or a town's number that would stand behind the name goes whole, not as a blank sign.
+    stage: `for (const t of all("svg text")) { const plate = t.previousElementSibling; if (plate && /^(rect|circle)$/.test(plate.tagName) && t.getBoundingClientRect().bottom > 330) hide([t, plate]); }`,
+    cut: [8, 91, 374],
+  },
   codebreaker: { size: WIDE, cut: [214, 40, 528] },
   // Retro
-  hover: { shot: "win", at: 2700, size: SHORT, wide: true, cut: [176, 104, 325] },
+  hover: { shot: "win", at: 2700, size: SHORT, wide: true, cut: [178, 136, 250] },
   breaker: { cut: [50, 120, 230] },
   pinball: {
     shot: "win",
     at: 2000,
-    size: [720, 520],
-    wide: 640,
-    cut: [44, 56, 650],
+    size: [640, 860],
+    wide: true,
+    cut: [0, 56, 640],
     // The spare balls (a count) are left out of the picture.
     patch: { "src/lib/arcade/pinballSigned.renderer.ts": [["hudInWorld() && i < left;", "i < 0;"]] },
   },
   blockfall: { shot: "win", at: 2000, cut: [5, 520, 300] },
   touchdown: { shot: "win", at: 1600, cut: [18, 472, 240] },
-  rally: { shot: "win", at: 1000, size: SHORT, cut: [72, 52, 540] },
-  beat: { shot: "win", at: 1960, size: [640, 610], deep: true, cut: [0, 52, 640] },
+  rally: { shot: "win", at: 850, size: TALL, cut: [50, 52, 540] },
+  beat: { shot: "win", at: 1900, size: [640, 610], cut: [85, 52, 470] },
   snake: { shot: "win", at: 1400, cut: [128, 470, 250] },
   cross: { shot: "win", at: 500, cut: [0, 122, 270] },
   wavefront: { shot: "win", at: 1000, cut: [0, 120, 390] },
-  burst: { shot: "tile-expert", live: 3, hide: "[data-game-controls]", grade: "brightness(1.2) saturate(1.1)", cut: [0, 548, 390] },
+  burst: { shot: "tile-expert", live: 3, hide: "[data-game-controls]", grade: "brightness(1.2) saturate(1.1)", cut: [0, 467, 390] },
   goldrush: { shot: "win", at: 700, cut: [85, 355, 240] },
   // Action
-  swerve: { cut: [65, 530, 265] },
+  swerve: { cut: [65, 496, 265] },
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
-  vertigo: { shot: "win", at: 420, size: SHORT, wide: true, cut: [0, 98, 562] },
+  vertigo: { shot: "win", at: 420, size: TALL, wide: true, cut: [40, 140, 560] },
   reactor: {
     shot: "win",
     at: 2000,
     stage: `const panel = "[data-game-stage] canvas"; const dark = document.createElement("div");
       Object.assign(dark.style, { position: "fixed", inset: "0", background: "#0a1018", zIndex: "40" }); document.body.append(dark);
       lift(panel, [10, 256, 380, 612], 6, 8, 252, 6); lift(panel, [188, 92, 338, 230], 258, 8, 130, 60); lift(panel, [28, 120, 128, 220], 274, 144, 98, 49);`,
-    cut: [0, 0, 390],
+    cut: [0, 0, 390], glow: "light",
   },
   ricochet: { shot: "win", at: 3200, cut: [55, 365, 205] },
   bastion: {
@@ -235,8 +255,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     grade: "brightness(1.3) contrast(1.12) saturate(1.45)",
     cut: [72, 262, 126],
   },
-  flip: { shot: "win", at: 300, size: SHORT, wide: true, cut: [60, 52, 560] },
-  orbit: { shot: "win", at: 1500, size: SHORT, cut: [130, 160, 400] },
+  flip: { shot: "win", at: 300, size: TALL, wide: true, raise: 0.2, cut: [60, 60, 550] },
+  orbit: { shot: "win", at: 1500, size: TALL, wide: true, cut: [100, 150, 470] },
   swing: { shot: "win", at: 900, cut: [15, 335, 205] },
   nightshift: { shot: "win", at: 400, cut: [150, 500, 240] },
   storm: { shot: "win", at: 592, cut: [0, 110, 390] },
@@ -248,62 +268,75 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     stage: `const machine = "[data-game-stage] canvas"; css("[data-game-stage]", { position: "relative" }); const dark = document.createElement("div");
       Object.assign(dark.style, { position: "fixed", inset: "0", background: "#070b14", zIndex: "40" }); document.body.append(dark);
       lift(machine, [30, 250, 360, 578], 6, 8, 246, 123); lift(machine, [10, 638, 192, 820], 258, 8, 122, 61); lift(machine, [238, 670, 360, 788], 260, 138, 118, 12);`,
-    cut: [0, 0, 390],
+    cut: [0, 0, 390], glow: "light",
   },
-  divide: { shot: "win", at: 362, cut: [0, 498, 390] },
+  divide: { shot: "win", at: 362, cut: [0, 440, 390] },
   // Sports
   bintoss: { shot: "win", at: 600, size: SHORT, cut: [203, 177, 203] },
-  bullseye: { shot: "win", at: 600, size: SHORT, cut: [0, 52, 640] },
-  homerun: { size: SHORT, cut: [120, 146, 440] },
-  minigolf: { shot: "win", at: 650, size: SHORT, cut: [120, 160, 390] },
-  pool: { size: SHORT, deep: true, cut: [170, 68, 440] },
-  curling: { shot: "win", at: 1500, size: SHORT, cut: [130, 150, 380] },
-  alleyroll: { shot: "win", at: 140, size: SHORT, cut: [130, 60, 380] },
+  bullseye: { shot: "win", at: 600, size: TALL, cut: [70, 120, 560] },
+  homerun: { size: TALL, cut: [90, 190, 510] },
+  minigolf: { shot: "win", at: 650, size: TALL, cut: [100, 58, 540] },
+  pool: { size: TALL, cut: [96, 60, 540] },
+  curling: { shot: "win", at: 1500, size: TALL, cut: [120, 200, 400] },
+  alleyroll: { shot: "win", at: 140, size: TALL, cut: [125, 56, 390] },
   puckrush: {
     shot: "win",
-    at: 520,
-    size: SHORT,
+    at: 900,
+    size: TALL,
     wide: true,
     patch: {
       // The camera down from over the table to behind the mallet: goal, keeper, puck and mallet in one look.
-      "src/lib/arcade/puckrushView.ts": [["const c = prCamSpec(width, height, view);", "const c = { loc: [0, -3, 1.5], at: [0, -0.25, 0], lens: 44 };"]],
+      "src/lib/arcade/puckrushView.ts": [["const c = prCamSpec(width, height, view);", "const c = { loc: [0, -2.6, 1.4], at: [0, -0.45, 0], lens: 46 };"]],
     },
-    cut: [0, 72, 640],
+    cut: [40, 95, 600],
   },
   // Strategy
   matchup: { cut: [8, 176, 212] },
-  outpost: { shot: "win", at: 2000, size: SHORT, cut: [112, 94, 400], deep: true },
+  outpost: { shot: "win", at: 2000, size: TALL, cut: [112, 94, 400] },
   bubble: { cut: [0, 80, 215] },
   inkbridge: { shot: "win", at: 2000, size: SHORT, cut: [191, 183, 256] },
   tilt: { cut: [60, 215, 270] },
   circuit: { shot: "win", at: 2000, cut: [36, 72, 326] },
   // Cards
-  mahjong: { size: [640, 700], deep: true, cut: [0, 60, 580] },
-  freecell: { size: WIDE, deep: true, cut: [415, 8, 406] },
+  mahjong: {
+    size: [640, 1000],
+    // The whole layout, drawn in above the name: the buttons under it stay out.
+    stage: `const table = "[data-game-stage] canvas"; const layout = lift(table, [0, 158, 640, 885], 96, 62, 448); hide(table);
+      css(layout, { "mask-image": "linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent)" });`,
+    cut: [0, 56, 640],
+    glow: "table",
+  },
+  freecell: { size: WIDE, shot: "win", at: 1180, cut: [318, 6, 604], glow: "table" },
   tripeaks: {
     shot: "win",
     at: 120,
     size: WIDE,
-    stage: `const table = "[data-game-stage] canvas.puzzle-board"; lift(table, [430, 52, 812, 478], 375, 12, 340); lift(table, [434, 606, 528, 752], 728, 30, 112, 6);
-      lift(table, [545, 606, 640, 752], 728, 214, 112, 6); hide(table);`,
-    cut: [362, 0, 500],
+    stage: `const table = "[data-game-stage] canvas.puzzle-board"; lift(table, [430, 52, 812, 478], 392, 10, 308); lift(table, [434, 606, 528, 752], 722, 24, 100, 6);
+      lift(table, [545, 606, 640, 752], 722, 190, 100, 6); hide(table);`,
+    cut: [362, 0, 500], glow: "table",
   },
-  fivehands: { size: WIDE, cut: [348, 24, 540] },
+  fivehands: {
+    size: WIDE,
+    // The five rows alone: the hand under them would stand behind the name.
+    stage: `const table = "[data-game-stage] canvas"; lift(table, [424, 24, 814, 558], 424, 8, 392, 6); hide(table);`,
+    cut: [235, 0, 770], glow: "table",
+  },
   rummy: {
     size: WIDE,
     stage: `const table = "[data-game-stage] canvas.puzzle-board"; lift(table, [434, 306, 804, 460], 376, 26, 330, 8); lift(table, [527, 56, 640, 214], 722, 26, 98, 5);
       lift(table, [476, 548, 762, 704], 440, 190, 330, 8); lift(table, [655, 56, 768, 214], 786, 38, 98, 5); hide(table);`,
-    cut: [362, 0, 530],
+    cut: [327, 0, 600], glow: "table",
   },
   // The 3D sports (Sports C).
-  freekick: { shot: "win", at: 440, size: SHORT, wide: true, hide: "[data-game-controls]", cut: [0, 56, 640] },
-  racing: { shot: "win", at: 900, size: SHORT, wide: true, cut: [65, 118, 505] },
+  freekick: { shot: "win", at: 440, size: TALL, wide: true, hide: "[data-game-controls]", cut: [20, 200, 500] },
+  racing: { shot: "win", at: 900, size: TALL, wide: true, raise: 0.22, cut: [20, 62, 540] },
   downhill: {
     shot: "win",
     at: 140,
-    size: SHORT,
+    size: TALL,
     wide: true,
-    cut: [40, 100, 480],
+    raise: 0.1,
+    cut: [80, 110, 520],
     // The camera comes down behind the skier's shoulder: from the play camera he is a dot on the slope.
     patch: {
       "src/lib/three/games/downhill3dLayout.ts": [
@@ -314,5 +347,5 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
       ],
     },
   },
-  slipstream: { shot: "win", at: 400, size: SHORT, wide: true, cut: [70, 70, 560] },
+  slipstream: { shot: "win", at: 400, size: TALL, wide: true, raise: 0.25, cut: [70, 60, 565] },
 };

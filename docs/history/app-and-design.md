@@ -765,6 +765,9 @@
   above the name (`tileStage.ts`, `photoSpecs.ts`), Sports C's four games included, and sharp at the source; how and why in the README.
   **Two tile sizes (25 Dec 2026, Joe):** a 416 px tile beside the 208 px one, for sharp screens with a signal
   (`public/tiles-416`, GameIcon `tileSizes`). The offline download still holds only the 208 px ones, so it did not grow.
+  **Colour down to the name (25 Dec 2026, Joe):** no dark band. The picture keeps its colour to the foot, with only as much shade
+  behind the stars and name as that tile needs (`TILE_SHADES`, measured by `scripts/shots/tile-scenes/shade.ts`), and nothing readable of
+  the game's under them. All 108 were photographed again; posters keep their fade.
 - **The framed desktop game screen (24 Dec 2026, branch `claude/desktop-frame-build-dec24`)**: on a computer, during a live round, the
   game's own world fills the window, a frame holds the board at 96 % of the height and two framed boards carry the figures and the
   standings (one board in a squarer window), to Joe's signed pictures (PR 916, `docs/design/mockups-dec-2026/desktop/`, rounds 2 and 3).

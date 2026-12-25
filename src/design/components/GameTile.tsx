@@ -1,7 +1,7 @@
-import { Fragment, cloneElement, isValidElement, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Fragment, cloneElement, isValidElement, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
-import { GameIcon } from "@/components/app/GameIcon";
+import { GameIcon, tileShade } from "@/components/app/GameIcon";
 import type { PuzzleType } from "@/lib/duel/types";
 
 import { GameMotif } from "./GameMotif";
@@ -489,7 +489,7 @@ function nameText(node: ReactNode): string {
  * `charge` (0–1, a thin gold bar under it). With `onClick` it is a button named exactly the game's name.
  *
  * `size="card"` (stage 12 T1, the approved v5 frame): the art filling a rounded square with the fine light edge, a
- * soft dark fade at the bottom, the mastery stars (`stars`) just above the name, and the name bottom left in Archivo
+ * light shade just behind the foot, the mastery stars (`stars`) just above the name, and the name bottom left in Archivo
  * at its widest and heaviest, in capitals, fitted to its row (TileName: it shrinks, then takes two lines, and is never
  * cut), with the game's motif small just to its right in the family's bright colour. The frame is live markup, never
  * baked into the art.
@@ -525,10 +525,11 @@ export function GameTile({
   className?: string;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "name">) {
   if (size === "card") {
+    const shade = tileShade(type);
     const card = (
       <>
         <GameIcon type={type} size={iconSize ?? 160} tileStyle={tileStyle ?? null} />
-        <span aria-hidden="true" className="jz-tile-fade" />
+        <span aria-hidden="true" className="jz-tile-fade" style={shade === undefined ? undefined : ({ "--tile-shade": shade } as CSSProperties)} />
         <CardFoot type={type}>
           {stars ? <Stars levels={stars} current={starLevel} /> : null}
           {name !== undefined ? (
