@@ -44,8 +44,8 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    Battery saver show the settled look.
    **The opening's named exception** (25 Dec 2026, Joe): the launch images and the opening's first moment lie on black running
    down to navy (`--jz-icon-navy-mid`, `--jz-icon-navy`), which fades to `--jz-bg` as the bolt charges. The bolt there and in the
-   loading mark is the app icon's own, glow and all (`src/design/bolt-art.css`, drawn by `scripts/brand-icons.ts`), gold from
-   the first frame, never grey or empty. The icon's ground is `linear-gradient(160deg, --jz-icon-ground-1, --jz-icon-ground-2)`.
+   loading mark is the app icon's own (`src/design/bolt-art.css`, drawn by `scripts/brand-icons.ts`), never grey or empty: in the
+   opening it starts as the same bolt unlit, a dark gold, and the icon's full bright gold and glow rise through it. The icon's ground is `linear-gradient(160deg, --jz-icon-ground-1, --jz-icon-ground-2)`.
    The `--jz-icon-*` tokens are for the icon and the opening only.
    **The slate on the room screens** (24 Dec 2026, Joe): Rooms, the lobby, Match found, finished early and the TV stand
    on the results screens' slate and soft sheen (`.jz-results-bg`; ask for it with `PhoneShell results`, never copy it).

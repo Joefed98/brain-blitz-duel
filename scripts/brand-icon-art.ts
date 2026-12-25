@@ -230,6 +230,9 @@ const BOLT_BOX = {
   h: BOLT_PICTURE.h * PX,
 };
 
+/** The bolt before the opening's charge: the same metal in a low amber light, so it is dark gold at the tip as at the foot. */
+const UNLIT: RGB = [0.56, 0.42, 0.24];
+
 /** A picture with transparency, the bolt's box of it `w` × `h` px. */
 function webp(n: number, px: Uint8ClampedArray, w: number, h: number, quality: number): Buffer {
   const whole = createCanvas(n, n);
@@ -248,23 +251,28 @@ function webp(n: number, px: Uint8ClampedArray, w: number, h: number, quality: n
 /**
  * The icon's own bolt cut out as two WebP layers that each fill the bolt's box and its room: the bolt, `w` × `h` px, and under it its
  * amber halo, a third of that (it is all soft light). Laid on a ground they are what relight() puts on it.
+ * `unlit` is the bolt alone with its light off, at two thirds of the size.
  */
 export async function drawBolt(
   colours: IconColours,
   w: number,
   h: number,
-): Promise<{ bolt: Buffer; halo: Buffer }> {
+): Promise<{ bolt: Buffer; halo: Buffer; unlit: Buffer }> {
   const light = lightOf(colours);
   const master = await read(`${SOURCE}/master-1024.png`);
   const { n, d } = master;
   const { a } = boltMask(master);
   const metal = relight(master, light, true).d;
-  const px = new Uint8ClampedArray(n * n * 4);
-  for (let i = 0; i < n * n; i++) {
-    for (let c = 0; c < 3; c++) px[i * 4 + c] = metal[i * 3 + c]!;
-    px[i * 4 + 3] = a[i]! * 255;
-  }
-  const bolt = webp(n, px, w, h, 72);
+  const layer = (light: RGB) => {
+    const px = new Uint8ClampedArray(n * n * 4);
+    for (let i = 0; i < n * n; i++) {
+      for (let c = 0; c < 3; c++) px[i * 4 + c] = metal[i * 3 + c]! * light[c]!;
+      px[i * 4 + 3] = a[i]! * 255;
+    }
+    return px;
+  };
+  const bolt = webp(n, layer([1, 1, 1]), w, h, 72);
+  const unlit = webp(n, layer(UNLIT), Math.round(w / 1.5), Math.round(h / 1.5), 60);
 
   // The halo, premultiplied, averaged over what lies outside the bolt only, then carried on under it so its edge stays lit.
   const [hw, hh] = [Math.round(w / 3), Math.round(h / 3)];
@@ -321,7 +329,7 @@ export async function drawBolt(
     out.data[i * 4 + 3] = alpha;
   }
   ctx.putImageData(out, 0, 0);
-  return { bolt, halo: canvas.toBuffer("image/webp", 70) };
+  return { bolt, unlit, halo: canvas.toBuffer("image/webp", 70) };
 }
 
 /** Every exported size by its file name in docs/design/app-icon/E; `app` ones are copied to public/ (APP_ICONS). */

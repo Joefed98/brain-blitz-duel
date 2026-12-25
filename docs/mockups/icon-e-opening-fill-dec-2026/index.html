@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Joulz opening: the bolt fills again</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#262F45;--ink:#EEF2FF;--ink2:#B5C6DD;--gold:#E2C07A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:36px 20px 56px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;font-weight:800;font-stretch:112%;margin:0 0 12px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;font-weight:800;font-stretch:108%;margin:44px 0 8px}
+h3{font-size:17px;margin:22px 0 8px}
+p{max-width:68ch;margin:0 0 14px;color:var(--ink2)}
+.wall{border-radius:20px;padding:24px;margin:0 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.wall.light{background:linear-gradient(155deg,#F7E7DC,#DCE6F5 55%,#BFD4EE);color:#16203A}
+.wall.dark{background:linear-gradient(155deg,#1B1430,#10131F 55%,#05070C);color:#EEF2FF}
+.wall b{display:block;margin:0 0 10px}
+.wall img{display:block;border-radius:22.5%}
+.big{width:100%;max-width:512px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;margin-top:20px}
+.row span,.strip figcaption{font-size:13px;line-height:18px}
+.row span{display:block;margin-top:4px}
+.row img.zoom{border-radius:0;image-rendering:pixelated}
+figure{margin:0}
+.strip{overflow-x:auto;display:flex;gap:10px;padding-bottom:12px}
+.strip figure{flex:none}.strip img{display:block;border-radius:10px}.strip figcaption{color:var(--ink2);margin-top:4px}
+.tag{font-weight:700;margin:14px 0 6px}.tag.new{color:var(--gold)}
+.pair{display:flex;flex-wrap:wrap;gap:16px}.pair img{display:block;border-radius:12px;max-width:100%}
+.clips{display:flex;flex-wrap:wrap;gap:20px}.clips figure{width:min(300px,100%)}
+.clips video{display:block;width:100%;aspect-ratio:390/844;border-radius:16px;background:#000}
+.clips figcaption{margin-top:8px;color:var(--ink2)}.clips figcaption b{display:block;color:var(--ink)}
+.bar{display:flex;gap:10px;margin:0 0 16px}
+button{min-height:44px;padding:0 18px;border:2px solid var(--gold);border-radius:12px;background:none;color:var(--ink);font:700 16px Archivo,system-ui,sans-serif;cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);color:#16203A}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+</head>
+<body><main>
+<h1>The bolt fills again, in its own gold</h1>
+<p>The icon’s bolt is there from the first frame in a dark, unlit gold. Its full bright gold rises through it during the opening, and it ends as the icon’s bolt.</p>
+<h2>Clips</h2>
+<div class="bar"><button aria-pressed="true" data-s="">Real speed</button><button aria-pressed="false" data-s="-slow">4 times slower</button></div>
+<div class="clips" id="clips"></div>
+<h2>Frame by frame</h2>
+<div id="film"></div>
+<script>
+{
+const C=[["old","Before","Grey bolt that filled"],["new","Now","Dark gold, filling with the icon’s gold"],["new-reduced","Now, Reduce Motion on","Fills in four still steps"]];
+const show=x=>{document.getElementById("clips").innerHTML=C.map(([f,t,d])=>`<figure><video src="${f}${x}.mp4" autoplay muted loop playsinline controls aria-label="${t}"></video><figcaption><b>${t}</b>${d}</figcaption></figure>`).join("");document.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.s===x)))};
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>show(b.dataset.s));show("");
+const F=[["0","Start"],["170","170 ms"],["340","340 ms"],["510","510 ms"],["680","Charged"],["leave-60","Leaving, 60 ms"],["leave-130","130 ms"],["home","Home"]];
+const V=[["first","Before: the grey bolt that filled",""],["last","Last round: gold throughout, no fill",""],["now","Now","new"]];
+document.getElementById("film").innerHTML=[["375x667","375 × 667"],["390x844","390 × 844"],["390x844-reduced","390 × 844, Reduce Motion on"]].map(([s,n])=>`<h3>${n}</h3>`+V.map(([t,l,c])=>`<div class="tag ${c}">${l}</div><div class="strip" tabindex="0" aria-label="${l}, ${n}">${F.map(([f,k])=>`<figure><img src="film/${t}-${s}-${f}.webp" width="140" alt="${l}, ${k}"><figcaption>${k}</figcaption></figure>`).join("")}</div>`).join("")).join("");
+}
+</script>
+</main></body></html>

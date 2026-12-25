@@ -575,8 +575,8 @@
 }
 
 /* ------------------------------------------------------------------ the launch screen */
-/* The opening (the front door, signed by Joe, Dec 2026; LaunchSplash.tsx): the icon's gold bolt stands in a dial
-   while a cyan arc runs round it and a bright line climbs it, shakes harder as it charges, sparks off its tips, then shrinks into the avatar as Home
+/* The opening (the front door, signed by Joe, Dec 2026; LaunchSplash.tsx): the icon's own bolt stands unlit, a dark
+   gold, in a dial; its full bright gold rises through it from the foot while a cyan arc runs round it, shakes harder as it charges, sparks off its tips, then shrinks into the avatar as Home
    fades up. Everything that runs while the app is starting is a transform or an opacity on its own layer, so the
    browser can move it while the main thread is busy. The charge is --launch-charge long from the first paint; the page
    leaves at SPLASH_MIN_MS at the earliest, over SPLASH_FADE_MS (200 ms). */
@@ -704,23 +704,71 @@
   height: 224px;
   animation: jz-launch-shake var(--launch-charge) linear both;
 }
+/* Two windows with one edge between them, the level of the charge: under it the lit bolt, over it the unlit one.
+   Each slides while the picture in it stays put, so where the level has passed there is only the icon's own bolt. The bright
+   line on the level is cut to the bolt's outline. The glow comes up behind in a window of its own, whose top edge is soft. */
 .jz-launch-bolt-art,
 .jz-launch-bolt-cut,
-.jz-launch-bolt-fill {
+.jz-launch-bolt-line,
+.jz-launch-bolt-fill,
+.jz-launch-bolt-step,
+.jz-launch-bolt-unlit {
   position: absolute;
   inset: 0;
 }
+.jz-launch-bolt-fill,
+.jz-launch-bolt-step,
+.jz-launch-bolt-unlit,
+.jz-launch-bolt-glow {
+  overflow: hidden;
+}
+/* Starts below the picture and ends with its soft edge above it, so the glow is none at first and whole at the end. */
+.jz-launch-bolt-glow {
+  position: absolute;
+  inset: 0 0 -36px;
+  -webkit-mask-image: linear-gradient(transparent, black 36px);
+  mask-image: linear-gradient(transparent, black 36px);
+}
+.jz-launch-bolt-glow > .jz-launch-bolt-art {
+  bottom: 36px;
+}
 .jz-launch-bolt-art {
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
+  background: var(--jz-bolt) 0 0 / 100% 100% no-repeat;
 }
-/* The bolt's own box inside the picture, and its outline. */
+/* Before its charge: the same metal with its light off, and no glow. */
+.jz-launch-bolt-art[data-unlit] {
+  background-image: var(--jz-bolt-unlit);
+}
+.jz-launch-bolt-art[data-glow] {
+  background-image: var(--jz-bolt-glow);
+}
 .jz-launch-bolt-cut {
-  inset: 15px calc(50% - var(--launch-bolt-h) * 26 / 34 / 2);
-  clip-path: polygon(76.15% 1.47%, 27.69% 53.24%, 51.15% 53.24%, 32.31% 98.53%, 80% 44.41%, 58.46% 44.41%);
+  clip-path: polygon(72.55% 7.97%, 30.76% 52.81%, 50.99% 52.81%, 34.74% 92.03%, 75.88% 45.16%, 57.30% 45.16%);
 }
-.jz-launch-bolt-fill {
-  animation: jz-launch-rise var(--launch-charge) cubic-bezier(0.4, 0.1, 0.7, 0.95) both;
+.jz-launch-bolt :is(.jz-launch-bolt-line, .jz-launch-bolt-fill, .jz-launch-bolt-step, .jz-launch-bolt-unlit, .jz-launch-bolt-glow, .jz-launch-bolt-art) {
+  animation: var(--launch-charge) cubic-bezier(0.4, 0.1, 0.7, 0.95) both;
+}
+.jz-launch-bolt :is(.jz-launch-bolt-line, .jz-launch-bolt-fill, .jz-launch-bolt-step) {
+  animation-name: jz-launch-rise;
+}
+.jz-launch-bolt :is(.jz-launch-bolt-fill, .jz-launch-bolt-step) > .jz-launch-bolt-art {
+  animation-name: jz-launch-sink;
+}
+.jz-launch-bolt .jz-launch-bolt-unlit {
+  animation-name: jz-launch-lift;
+}
+.jz-launch-bolt .jz-launch-bolt-unlit > .jz-launch-bolt-art {
+  animation-name: jz-launch-drop;
+}
+.jz-launch-bolt .jz-launch-bolt-glow {
+  animation-name: jz-launch-glow;
+}
+.jz-launch-bolt .jz-launch-bolt-glow > .jz-launch-bolt-art {
+  animation-name: jz-launch-unglow;
+}
+/* Reduce motion's own copy of the lit window. */
+.jz-launch-bolt-step {
+  display: none;
 }
 .jz-launch-level {
   position: absolute;
@@ -731,7 +779,7 @@
   background: var(--jz-white);
   animation: jz-launch-level-out 120ms var(--launch-charge) linear both;
 }
-/* The sparks: the tip's as the line reaches it, the rest at the release; on a slow start they come again while it waits. */
+/* The sparks: the tip's as the gold reaches it, the rest at the release; on a slow start they come again while it waits. */
 .jz-launch-sparks {
   overflow: visible;
   opacity: 0;
@@ -810,12 +858,53 @@
     transform: rotate(360deg);
   }
 }
+/* The level: from the bolt's foot, 209 px down the 224 px picture, to its top. */
 @keyframes jz-launch-rise {
   from {
-    transform: translateY(100%);
+    transform: translateY(209px);
   }
   to {
     transform: translateY(0);
+  }
+}
+@keyframes jz-launch-sink {
+  from {
+    transform: translateY(-209px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes jz-launch-lift {
+  from {
+    transform: translateY(-15px);
+  }
+  to {
+    transform: translateY(-224px);
+  }
+}
+@keyframes jz-launch-drop {
+  from {
+    transform: translateY(15px);
+  }
+  to {
+    transform: translateY(224px);
+  }
+}
+@keyframes jz-launch-glow {
+  from {
+    transform: translateY(224px);
+  }
+  to {
+    transform: translateY(-36px);
+  }
+}
+@keyframes jz-launch-unglow {
+  from {
+    transform: translateY(-224px);
+  }
+  to {
+    transform: translateY(36px);
   }
 }
 @keyframes jz-launch-level-out {
@@ -884,7 +973,7 @@
     opacity: 0;
   }
 }
-/* Reduce motion (opening-calm): the bolt stands still while the arc arrives in four steps, no shake, no line, no sparks;
+/* Reduce motion (opening-calm): the bolt stands still while the gold and the arc arrive in four steps, no shake, no line, no sparks;
    a 120 ms cross-fade to Home. Steps, not movement, so they keep their time (!important, and .jz-nav.jz-launch to outrank the app-wide
    reduced-motion cut in styles.css). */
 @media (prefers-reduced-motion: reduce) {
@@ -893,14 +982,23 @@
     animation: none;
   }
   .jz-launch-bolt,
-  .jz-launch-bolt-fill,
+  .jz-launch-bolt .jz-launch-bolt-fill,
+  .jz-launch-bolt .jz-launch-bolt-line,
   .jz-launch-level,
   .jz-launch-sparks {
     animation: none;
   }
   .jz-launch-sparks,
+  .jz-launch-bolt-cut,
   .jz-launch-bolt-fill {
     display: none;
+  }
+  .jz-launch-bolt-step {
+    display: block;
+  }
+  .jz-nav.jz-launch :is(.jz-launch-bolt-step, .jz-launch-bolt-step > .jz-launch-bolt-art, .jz-launch-bolt-unlit, .jz-launch-bolt-unlit > .jz-launch-bolt-art, .jz-launch-bolt-glow, .jz-launch-bolt-glow > .jz-launch-bolt-art) {
+    animation-duration: var(--launch-charge) !important;
+    animation-timing-function: steps(4, end) !important;
   }
   /* A fade, not a movement: the navy settles over the same time. */
   .jz-nav.jz-launch .jz-launch-navy {

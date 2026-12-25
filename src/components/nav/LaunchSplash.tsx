@@ -16,16 +16,16 @@ import { LOGO_SOUND_AT_MS, playBrandLogo } from "@/lib/sound/brand";
 
 /**
  * The opening (phase 2 step 1, 14 Nov 2026; P1, 21 Nov 2026; the front door signed by Joe, Dec 2026; the icon's navy, 25 Dec 2026):
- * on the launch image's own navy, which settles into the app's black as the bolt charges, the icon's own gold bolt (src/design/bolt-art.css), whole from the first frame, stands in a dial while a cyan
- * arc runs round it and a bright line climbs it, shakes harder as it charges, sparks off its tips, then shrinks into the player's avatar as Home fades up in place. Under Reduce motion it
- * stands still while the arc turns in four steps, and cross-fades. The signed clip is the picture; its 1.3 s is not: the opening plays
+ * on the launch image's own navy, which settles into the app's black as the bolt charges, the icon's own gold bolt (src/design/bolt-art.css), there but unlit from the first frame, fills with its full
+ * bright gold from the foot inside a dial while a cyan arc runs round it, shakes harder as it charges, sparks off its tips, then shrinks into the player's avatar as Home fades up in place. Under Reduce motion it
+ * stands still, fills in four steps and cross-fades. The signed clip is the picture; its 1.3 s is not: the opening plays
  * over the load the app already has and gives way at exactly the moment the earlier launch screen did (SPLASH_MIN_MS from
  * the page's start or when the app has started, whichever is later, then SPLASH_FADE_MS), so it never makes Home later.
  * Over Home it holds until Home's Play has a game behind it (24 Dec 2026; at most SPLASH_READY_WAIT_MS more).
  *
  * It is drawn with the server-rendered page and moved by the browser alone (CSS, transforms and opacity: nav.css), so it
  * runs smoothly while the app's code is still starting. The app only ends it: a charge that is still short of full then
- * is hurried so the arc is always closed before it leaves; on a slow start the bolt waits, sparking. It lets taps
+ * is hurried so the bolt is always full before it leaves; on a slow start the full bolt waits, sparking. It lets taps
  * through from the moment it starts leaving. The charge's sound (`shared.celebrate.logoCharge`) plays only where sound is
  * already unlocked (a re-open); a cold open is silent, since phones block sound before the first tap.
  *
@@ -55,7 +55,7 @@ function automated(): boolean {
 /** The charge's own animations still running (none in a browser without the API, nor under Reduce motion's steps once done). */
 function chargeAnimations(root: HTMLElement | null): Animation[] {
   try {
-    return (root?.getAnimations?.({ subtree: true }) ?? []).filter((a) => /^jz-launch-(sweep|unsweep|rise|settle)/.test((a as CSSAnimation).animationName ?? ""));
+    return (root?.getAnimations?.({ subtree: true }) ?? []).filter((a) => /^jz-launch-(sweep|unsweep|rise|sink|lift|drop|glow|unglow|settle)/.test((a as CSSAnimation).animationName ?? ""));
   } catch {
     return [];
   }
@@ -176,10 +176,22 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
             </span>
           </div>
           <div className="jz-launch-bolt" data-logo-charge="">
-            <span className="jz-launch-bolt-art" data-launch-bolt="gold" />
-            {/* The charge on it: a bright line that climbs from the foot, cut to the bolt's outline. */}
+            {/* Over the level, the bolt still unlit; under it, the icon's own bright gold, its glow behind (nav.css). */}
+            <span className="jz-launch-bolt-glow">
+              <span className="jz-launch-bolt-art" data-glow="" />
+            </span>
+            <span className="jz-launch-bolt-unlit">
+              <span className="jz-launch-bolt-art" data-unlit="" data-launch-bolt="unlit" />
+            </span>
+            <span className="jz-launch-bolt-fill">
+              <span className="jz-launch-bolt-art" data-launch-bolt="gold" />
+            </span>
+            {/* Reduce motion: the same gold, in four still steps. */}
+            <span className="jz-launch-bolt-step">
+              <span className="jz-launch-bolt-art" />
+            </span>
             <span className="jz-launch-bolt-cut">
-              <span className="jz-launch-bolt-fill">
+              <span className="jz-launch-bolt-line">
                 <i className="jz-launch-level" />
               </span>
             </span>

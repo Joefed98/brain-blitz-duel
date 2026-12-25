@@ -737,6 +737,10 @@
   frame; the grey bolt that filled is gone. In the opening the bright line still climbs it and the arc still marks the charge;
   the loading mark keeps its turning arc. The launch images' metal is smoothed a little to stay under the 60 KB limit.
   Before and after: `docs/mockups/icon-e-blue-dec-2026/index.html`.
+  *The fill is back (same day, Joe):* in the opening the bolt starts unlit, the same render in a low amber light (`UNLIT`,
+  `scripts/brand-icon-art.ts`), and the icon's bright gold rises through it as before, its glow coming up behind; it ends as the
+  icon's bolt. The launch images show it unlit, so they still match the first frame. Under Reduce motion it fills in four steps.
+  Timing, arc and loading mark unchanged. Clips and frames: `docs/mockups/icon-e-opening-fill-dec-2026/index.html`.
 
 - **Practice's flow and an honest GO (24 Dec 2026, Joe's brief on the audit's findings 1-5, 7, 10-13).** Display and flow only; no
   room phase, clock, deal, score, stamp or stored data changed.

@@ -14,7 +14,7 @@
  *   Chromium from src/components/brand/logoGeometry.ts.
  * - The icon's bolt, cut out (src/design/bolt-art.css): the one the opening and the loading mark draw. In the stylesheet, so
  *   it is there at the page's first paint.
- * - The iPhone launch screens (APP_SPLASHES): the opening's first frame, that bolt in its dial on the opening's navy
+ * - The iPhone launch screens (APP_SPLASHES): the opening's first frame, that bolt still unlit in its dial on the opening's navy
  *   (src/components/brand/boltDial.ts), so the app's own first paint lies exactly over it (LaunchSplash.tsx).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -118,15 +118,19 @@ const LAUNCH_GROUND: [number, string][] = [
 const BOLT_CSS = "src/design/bolt-art.css";
 const { w: BOLT_W, h: BOLT_H } = BOLT_PICTURE;
 const layers = await drawBolt(ICON, BOLT_W * 3, BOLT_H * 3);
-const boltUrls = [layers.bolt, layers.halo].map((layer) => `data:image/webp;base64,${layer.toString("base64")}`);
+const boltUrls = [layers.bolt, layers.halo, layers.unlit].map((layer) => `data:image/webp;base64,${layer.toString("base64")}`);
 const boltCss = `/* Drawn by scripts/brand-icons.ts: the app icon's own bolt with its glow, for the opening and the loading mark. Don't edit. */
-.jz-launch-bolt-art,
+.jz-launch-bolt,
 .jz-load-bolt {
-  background-image: ${boltUrls.map((url) => `url("${url}")`).join(", ")};
+  --jz-bolt: url("${boltUrls[0]}");
+  --jz-bolt-glow: url("${boltUrls[1]}");
+}
+.jz-launch-bolt {
+  --jz-bolt-unlit: url("${boltUrls[2]}");
 }
 `;
 
-/** A launch screen, w × h device px: the opening's first frame (the icon's bolt in its dial, 300 CSS px, centred). */
+/** A launch screen, w × h device px: the opening's first frame (the icon's bolt, unlit, in its dial, 300 CSS px, centred). */
 function splashSvg(w: number, h: number, dpr: number): string {
   const c = DIAL / 2;
   // On a whole CSS pixel, as nav.css puts the page's own dial.
@@ -142,7 +146,7 @@ function splashSvg(w: number, h: number, dpr: number): string {
     <path d="${DIAL_MINOR}" stroke="${line}" stroke-width="${DIAL_MINOR_W}"/>
     <path d="${DIAL_MAJOR}" stroke="${token("--jz-text-3")}" stroke-width="${DIAL_MAJOR_W}"/>
     <circle cx="${c}" cy="1" r="3" fill="${token("--jz-white")}" stroke="${cyan}" stroke-width="2"/>
-    ${[...boltUrls].reverse().map((url) => `<image href="${url}" x="${c - BOLT_W / 2}" y="${c - BOLT_H / 2}" width="${BOLT_W}" height="${BOLT_H}" preserveAspectRatio="none"/>`).join("")}
+    <image href="${boltUrls[2]}" x="${c - BOLT_W / 2}" y="${c - BOLT_H / 2}" width="${BOLT_W}" height="${BOLT_H}" preserveAspectRatio="none"/>
   </g>
 </svg>`;
 }

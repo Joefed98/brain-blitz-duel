@@ -302,8 +302,7 @@
     left: 21.08%;
     width: 54.24%;
     height: 70.63%;
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
+    background: var(--jz-bolt) 0 0 / 100% 100% no-repeat, var(--jz-bolt-glow) 0 0 / 100% 100% no-repeat;
   }
   .jz-load-line {
     display: flex;
