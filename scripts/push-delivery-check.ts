@@ -1,6 +1,6 @@
 /**
- * push-delivery-check (stars and notifications audit, 24 Dec 2026; docs/audit-dec24/stars-notifications.md findings 2
- * and 3): what happens to a notification that could not be sent, and who must not be sent one. The real notify code and
+ * push-delivery-check (stars and notifications audit, 24 Dec 2026; docs/audit-dec24/stars-notifications.md findings 2,
+ * 3 and 8): what happens to a notification that could not be sent, and who must not be sent one. The real notify code and
  * tournament tick on a local PostgreSQL with every migration applied; the push service is a stand-in, so nothing leaves
  * the machine (real phones are Joe's test).
  *
@@ -8,11 +8,13 @@
  * - a notification no device was sent uses up neither the day's cap nor its once-only key: the Daily reminder's next
  *   run sends it, once; one that reached a device keeps its place;
  * - a tournament reminder that failed is tried again until the event starts, and never after;
- * - a banned player is sent nothing, whatever the kind, until the ban ends.
+ * - a banned player is sent nothing, whatever the kind, until the ban ends;
+ * - a tap with Joulz open reaches the link even where the worker can't move the window (finding 8).
  *
  *   bun scripts/push-delivery-check.ts
  */
 import { createECDH, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 import { runReliability, uid } from "./fixtures/reliabilityHarness";
 
@@ -141,6 +143,46 @@ await runReliability("push-delivery-check", "a push that failed can still be sen
     q(`SELECT moderation.ban('Ann_Push', 7)`);
     q(`UPDATE moderation.player_state SET banned_until = now() - interval '1 minute' WHERE user_id = '${ANN}'`);
     check((await push.notifyFriendRequest(client, ANN, "Ben_Push", at(NOON))) === "sent", "a ban that has run out: sent again");
+  });
+
+  await section("a tap with Joulz open, where the worker can't move the window", async () => {
+    const worker = new Map<string, (e: unknown) => void>();
+    const page = new Set<(e: { data: unknown }) => void>();
+    const went: string[] = [];
+    const opened: string[] = [];
+    const g = globalThis as unknown as Record<string, unknown>;
+    const had = { window: g["window"], navigator: Object.getOwnPropertyDescriptor(globalThis, "navigator") };
+    const location = { origin: "https://joulz.test", href: "https://joulz.test/practice", assign: (u: string) => void went.push(u) };
+    g["window"] = { location };
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: { serviceWorker: { addEventListener: (_: string, f: (e: { data: unknown }) => void) => page.add(f), removeEventListener: (_: string, f: (e: { data: unknown }) => void) => page.delete(f) } },
+    });
+    try {
+      const { listenForNotificationOpen } = await import("../src/lib/push/pushClient");
+      const stop = listenForNotificationOpen();
+      const tell = (data: unknown) => page.forEach((f) => f({ data }));
+      const self = {
+        addEventListener: (k: string, f: (e: unknown) => void) => void worker.set(k, f),
+        location: { origin: "https://joulz.test" },
+        clients: { matchAll: async () => [{ url: "https://joulz.test/practice", focus: async () => {}, postMessage: tell }], openWindow: async (u: string) => void opened.push(u) },
+      };
+      new Function("self", readFileSync("src/lib/push/sw.push.js", "utf8"))(self);
+      const wait: Promise<unknown>[] = [];
+      worker.get("notificationclick")!({ notification: { close() {}, data: { link: "/duel/AB2C?notif=room_invite" } }, waitUntil: (p: Promise<unknown>) => wait.push(p) });
+      await Promise.all(wait);
+      check(went.join() === "https://joulz.test/duel/AB2C?notif=room_invite" && opened.length === 0, `the open page goes to the link (${went.join()})`);
+      tell({ type: "NOTIFICATION_OPEN", link: "https://evil.example/x" });
+      tell({ type: "VERSION", link: "/daily" });
+      tell(null);
+      check(went.length === 1, "a link off the site, or another message, moves nothing");
+      stop();
+      tell({ type: "NOTIFICATION_OPEN", link: "/daily" });
+      check(went.length === 1, "and nothing after the page lets go");
+    } finally {
+      g["window"] = had.window;
+      if (had.navigator) Object.defineProperty(globalThis, "navigator", had.navigator);
+    }
   });
 
   web.setPushFetchForChecks(null);

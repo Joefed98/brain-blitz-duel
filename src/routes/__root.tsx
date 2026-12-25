@@ -228,12 +228,20 @@ function RootComponent() {
   // subscription kept fresh and a tap that opened the app recorded.
   useEffect(() => {
     if (!pushPublicKey()) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
     void (async () => {
-      const { syncPushOnOpen } = await import("../lib/push/pushClient");
+      const { listenForNotificationOpen, syncPushOnOpen } = await import("../lib/push/pushClient");
+      if (gone) return;
+      stop = listenForNotificationOpen();
       const { refreshAccount } = await import("../lib/account/accountApi");
       const account = await refreshAccount();
       await syncPushOnOpen(account.kind === "account" ? account.playerNumber : null);
     })().catch(() => {});
+    return () => {
+      gone = true;
+      stop?.();
+    };
   }, []);
 
   // Celebrations' shared overlay (lib/fx/celebrations.ts), only while FX_CELEBRATIONS is on.
