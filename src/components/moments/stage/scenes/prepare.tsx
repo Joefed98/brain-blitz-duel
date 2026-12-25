@@ -1,12 +1,12 @@
 /**
- * Prepare to Duel: the walk-on (signed A, 24 Dec 2026). Every player steps out of the dark into their own light. Two
+ * Prepare to Duel: the walk-on (signed A, 24 Dec 2026, on the hall of round 2, 25 Dec). Every player steps out of the dark into their own light. Two
  * players walk on from each side with their full cards and VS lands between them; three or more take the light one at a
- * time (in pairs from nine), then stand together in the line-up.
+ * time (in pairs from nine), then stand together in the line-up. No card stands in the dark, and each fades out with its light.
  */
 import { type Env, type Light, type Scene, type Tick, HUE, clamp, dark, hit, inn, io, mix, out, out5, seg, strike } from "../engine";
 import { makePicture } from "../cardPictures";
-import { P, Rank, Stood, T, inWords, sweepOf, type MomentSeat } from "../pieces";
-import { lineUp } from "./shared";
+import { MOST, P, Rank, Stood, T, inWords, sweepOf, type MomentSeat } from "../pieces";
+import { Lamps, MARKS, cardLight, lampX, lampY, lineUp, onStage } from "./shared";
 
 export interface PrepareData {
   /** The small line at the top: "Room K7M2", "Rated duel". */
@@ -77,6 +77,7 @@ function render(e: Env, d: PrepareData) {
   const n = d.seats.length, two = n === 2, R = lineUp(e, n, e.H * FLOOR), big = two ? pairW(e) : soloW(e, n);
   return (
     <>
+      <Lamps W={e.W} count={d.rounds} />
       {two
         ? null
         : d.seats.map((s, i) => (
@@ -110,6 +111,12 @@ function render(e: Env, d: PrepareData) {
   );
 }
 
+/** The round's marks over them, not lit yet, and the room's code at the foot. */
+function around(put: Tick["put"], e: Env, rounds: number, marks: number, code: number) {
+  for (let i = 0; i < rounds; i++) put(`lamp${i}`, { x: lampX(e.W, i, rounds), y: lampY(e, MARKS), sk: -18, o: 0.24 * marks });
+  put("room", { x: e.W / 2, y: e.H * 0.955, o: code * 0.9 });
+}
+
 const GROUP_LAMPS = [HUE.cyan, HUE.lamp, HUE.lamp, HUE.cyan];
 
 /** Three or more players. `short`: everyone already stands in the line-up, in the dark. */
@@ -129,7 +136,8 @@ function group(e: Env, d: PrepareData, { t, put }: Tick, short: boolean): Light 
     i: (0.55 + 0.6 * hit(t, all, 700)) * (1 - gone),
     c: HUE.cyan,
   };
-  put("room", { x: W / 2, y: Math.max(H * 0.055 + 6, e.top + 10), o: (short ? 1 : seg(t, 100, 500)) * (1 - seg(t, off, off + 300)) * 0.9 });
+  const here = short ? 1 : seg(t, 100, 500);
+  around(put, e, d.rounds, here * (1 - seg(t, end - 700, end - 400)), here * (1 - seg(t, off, off + 300)));
   const tk = seg(t, all, all + 260);
   put("title", {
     x: W / 2,
@@ -156,17 +164,17 @@ function group(e: Env, d: PrepareData, { t, put }: Tick, short: boolean): Light 
       ry: dir * -34 * (1 - into),
       s: mix(1, R.w / big, k),
       o: seen,
-      br: 0.35 + 0.75 * into + 0.5 * hit(t, a + 30, 260),
+      br: cardLight(0.35 + 0.75 * into + 0.5 * hit(t, a + 30, 260), 1.45),
     });
     if (seen > 0) put(`s${i}`, sweepOf(big, seg(t, a + 20, a + 380)));
     const stand = seg(k, 0.5, 1), dimmed = t < all ? (short ? 0.12 : 0.42) : (short ? 0.12 : 0.42) + (short ? 0.98 : 0.68) * strike(t, all) + 0.4 * jolt;
-    const rowOff = off + spot.row * 130, on = dimmed * (1 - seg(t, rowOff, rowOff + 150));
+    const rowOff = off + spot.row * 130, on = cardLight(dimmed, 1.4, 0.86), stay = 1 - seg(t, rowOff, rowOff + 180);
     // On its own while it waits; with its row from the moment the line-up lights (RowLights).
-    put(`r${i}`, { x: spot.x, y: spot.y, o: stand, br: t < all ? on : 1, under: on });
+    put(`r${i}`, { x: spot.x, y: spot.y, o: stand * stay, br: t < all ? on : 1, under: on });
     if (i === n - 1 || R.at(i + 1).row !== spot.row) {
       const x = (R.at(i - (i % 4)).x + spot.x) / 2, lights = t >= all;
-      put(`dk${spot.row}`, { x, y: spot.y, o: lights ? clamp(1 - on) : 0 });
-      put(`lt${spot.row}`, { x, y: spot.y, o: lights ? clamp((on - 1) / 1.5) : 0 });
+      put(`dk${spot.row}`, { x, y: spot.y, o: lights ? clamp(1 - on) * stay : 0 });
+      put(`lt${spot.row}`, { x, y: spot.y, o: lights ? clamp((on - 1) / (MOST.card - 1)) * stay : 0 });
     }
     const up = into * (1 - k);
     lit = Math.max(lit, up);
@@ -183,7 +191,7 @@ function group(e: Env, d: PrepareData, { t, put }: Tick, short: boolean): Light 
     put("ring", { x: W / 2, y: fy + 12, s: (30 + out(seg(t, all, all + 620)) * W * 0.8) / ringR(W), o: hit(t, all, 620) });
     put("flash", { x: W / 2, y: H / 2, o: 0.4 * hit(t, all, 140) });
   }
-  return l;
+  return onStage(l, { up: 1.62, soft: 0.55 });
 }
 
 /** Two players: they walk on from each side, then VS. */
@@ -201,7 +209,7 @@ function pair(e: Env, d: PrepareData, { t, put, fx }: Tick): Light {
     c: d.seats[0]!.c,
     c2: d.seats[1]!.c,
   };
-  put("room", { x: W / 2, y: Math.max(H * 0.055 + 6, e.top + 10), o: seg(t, 100, 500) * (1 - seg(t, 5200, 5500)) * 0.9 });
+  around(put, e, d.rounds, seg(t, 100, 500) * (1 - seg(t, 5300, 5600)), seg(t, 100, 500) * (1 - seg(t, 5200, 5500)));
   const tk = seg(t, all, all + 260);
   put("title", { x: W / 2, y: Math.max(H * 0.155, e.top + 44), o: tk * (1 - seg(t, 5300, 5600)), s: mix(1.35, 1, out5(tk)), track: mix(0.1, -0.005, out(seg(t, all, all + 500))) });
   put("sub", { x: W / 2, y: fy + (H - fy) * 0.62, o: seg(t, slam + 250, slam + 550) * (1 - seg(t, 5200, 5450)) });
@@ -211,7 +219,7 @@ function pair(e: Env, d: PrepareData, { t, put, fx }: Tick): Light {
     const walk = out(seg(t, i ? 620 : 120, i ? 1220 : 620)), on = strike(t, lamp) * (t > off ? 1 - seg(t, off, off + 70) : 1);
     const x = W / 2 + side * (mix(W * 0.62, cw / 2 + 5, walk) - push * 2 + jolt * 9);
     const float = Math.sin(t / 900 + i * 2) * 1.6 * seg(t, 3200, 3800);
-    put(`c${i}`, { x, y: fy + 14 - h / 2 + float, z: mix(-260, push * 20, walk), ry: -side * mix(-46, 9, walk), o: walk > 0 ? 1 : 0, br: 0.05 + 0.98 * on + 0.55 * hit(t, lamp + 130, 380) + jolt * 0.35 });
+    put(`c${i}`, { x, y: fy + 14 - h / 2 + float, z: mix(-260, push * 20, walk), ry: -side * mix(-46, 9, walk), o: walk > 0 ? 1 - seg(t, off, off + 200) : 0, br: t < lamp ? 0.62 : cardLight(0.05 + 0.98 * on + 0.55 * hit(t, lamp + 130, 380) + jolt * 0.35, 1.5) });
     put(`s${i}`, sweepOf(cw, seg(t, lamp + 160, lamp + 760)));
     const sway = Math.sin(t / 1300 + i * 3) * 10 * seg(t, 2700, 3600);
     l.beams.push(
@@ -233,7 +241,7 @@ function pair(e: Env, d: PrepareData, { t, put, fx }: Tick): Light {
     const live = t - slam;
     if (live < 460) for (const s of [1, 2]) fx.arc(W / 2, vy - 34, W / 2 + (s === 1 ? -1 : 1) * 26, fy - h * 1.02, { t, seed: s, i: 1 - live / 460, w: 1.5 });
   }
-  return l;
+  return onStage(l, { up: 1.62, soft: 0.55 });
 }
 
 export const preparePair: Scene<PrepareData> = {

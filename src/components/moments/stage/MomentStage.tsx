@@ -11,6 +11,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { StageBackdrop } from "@/design/components/StageBackdrop";
+import { LIFT } from "@/design/identity/card";
 import { arenaFrame, cancelArenaFrame, canvasRatio, useBatterySaver } from "@/lib/battery";
 import { serverNow } from "@/lib/duel/clock";
 import { arcadeReducedLevel } from "@/lib/fx/lowEnd";
@@ -24,8 +25,6 @@ export const stageClock: { now: () => number } = { now: serverNow };
 
 /** The moment's own column on a tablet or a computer. */
 export const STAGE_MAX_W = 480;
-/** The light is soft: drawn at half the screen's own pixels it looks the same and costs a quarter. */
-const RIG_SCALE = 0.5;
 export const REDUCED_FADE_MS = 120;
 export const REST_FADE_MS = 200;
 
@@ -61,7 +60,8 @@ interface Layer {
 interface Piece {
   el: HTMLElement;
   dk: HTMLElement[];
-  lt: HTMLElement[];
+  /** `most`: how bright its bright layer makes it at full strength (stage.css's grey for it). */
+  lt: { el: HTMLElement; most: number }[];
   rf: { el: HTMLElement; o: number }[];
   last: Record<string, string>;
 }
@@ -70,7 +70,7 @@ function makeLayer(root: HTMLElement, env: Env, ox: number, off: boolean | "stil
   for (const el of root.querySelectorAll<HTMLElement>("[data-k]")) pieces.set(el.dataset["k"]!, { el, dk: [], lt: [], rf: [], last: {} });
   const owner = (el: HTMLElement) => pieces.get(el.closest<HTMLElement>("[data-k]")?.dataset["k"] ?? "");
   for (const el of root.querySelectorAll<HTMLElement>("[data-dk]")) owner(el)?.dk.push(el);
-  for (const el of root.querySelectorAll<HTMLElement>("[data-lt]")) owner(el)?.lt.push(el);
+  for (const el of root.querySelectorAll<HTMLElement>("[data-lt]")) owner(el)?.lt.push({ el, most: Number(el.dataset["lt"]) });
   for (const el of root.querySelectorAll<HTMLElement>("[data-rf]")) owner(el)?.rf.push({ el, o: Number(el.dataset["rf"]) });
   const set = (p: Piece, el: HTMLElement, name: "opacity" | "visibility" | "transform" | "clipPath" | "letterSpacing", value: string, key: string = name) => {
     if (p.last[key] === value) return;
@@ -96,9 +96,9 @@ function makeLayer(root: HTMLElement, env: Env, ox: number, off: boolean | "stil
       // Lit below 1: a black layer over the piece. Above 1: a grey one that dodges the card's own colours up (stage.css),
       // which is what a brightness filter does without filtering the whole card again every frame.
       const dk = String(Math.round(clamp(1 - o.br) * 250) / 250);
-      const lt = String(Math.round(clamp((o.br - 1) / 1.5) * 250) / 250);
       p.dk.forEach((el, i) => set(p, el, "opacity", dk, `dk${i}`));
-      p.lt.forEach((el, i) => set(p, el, "opacity", lt, `lt${i}`));
+      const br = o.br;
+      p.lt.forEach(({ el, most }, i) => set(p, el, "opacity", String(Math.round(clamp((br - 1) / (most - 1)) * 250) / 250), `lt${i}`));
     }
     const under = o.under ?? o.br;
     if (under !== undefined) p.rf.forEach((r, i) => set(p, r.el, "opacity", String(Math.round(r.o * clamp(under) * 250) / 250), `rf${i}`));
@@ -123,6 +123,20 @@ function makeLayer(root: HTMLElement, env: Env, ox: number, off: boolean | "stil
 }
 
 const NO_FX_PUT = () => undefined;
+
+/** The curve that lifts a live card's art under the stage's light (`.mstage-lit`, stage.css): the dark parts most. */
+const CardLift = () => (
+  <svg className="mstage-defs">
+    <filter id="mstage-lift" colorInterpolationFilters="sRGB">
+      <feComponentTransfer>
+        <feFuncR type="gamma" amplitude={LIFT.amplitude} exponent={LIFT.exponent} />
+        <feFuncG type="gamma" amplitude={LIFT.amplitude} exponent={LIFT.exponent} />
+        <feFuncB type="gamma" amplitude={LIFT.amplitude} exponent={LIFT.exponent} />
+      </feComponentTransfer>
+      <feColorMatrix type="saturate" values={String(LIFT.saturate)} />
+    </filter>
+  </svg>
+);
 
 export function MomentStage<D>({
   scene,
@@ -207,9 +221,9 @@ export function MomentStage<D>({
     const holds = holdsOf(s, short);
     const layers = [...box.querySelectorAll<HTMLElement>(".mstage-layer")].map((el) => makeLayer(el, env, ox, reduced ? "still" : saver, slow));
     const first = layers[0]!;
-    let rig = flat || s.plain ? null : takeRig();
-    if (rig && !reduced) host.replaceChildren(rig.canvas);
-    const screen = { W: env.W, H: env.H, ox, scale: RIG_SCALE };
+    let rig = flat ? null : takeRig();
+    if (rig && !reduced) host.append(rig.canvas);
+    const screen = { W: env.W, H: env.H, ox, scale: canvasRatio() };
     let cover: Cover | undefined;
     const noteCover = (c: Cover) => (cover = c);
     /** The live screen behind: through a round hole in the dark, or the whole moment fading off it. */
@@ -278,7 +292,6 @@ export function MomentStage<D>({
       else {
         const f = full(t);
         const l = sceneAt(first, f, held);
-        if (s.plain) return t;
         if (rests) {
           const c = cover as Cover | undefined;
           const i = stateAt(holds, t);
@@ -317,7 +330,8 @@ export function MomentStage<D>({
 
   const layer = (key: number) => (
     <div key={key} className="mstage-layer">
-      {reduced ? scene.plain ? <div className="mstage-black" /> : <canvas className="mstage-light" /> : null}
+      {reduced && scene.dark ? <div className="mstage-black" /> : null}
+      {reduced ? <canvas className="mstage-light" /> : null}
       <div className="mstage-pieces" style={{ left: ox, width: W }}>
         {scene.render(env, data)}
       </div>
@@ -340,13 +354,14 @@ export function MomentStage<D>({
     >
       <div aria-hidden="true">
         <i ref={notch} className="mstage-notch" />
+        <CardLift />
         {flat && !overlay && !inline ? (
           <>
             <StageBackdrop mode="depth" />
             <div ref={shade} className="mstage-black" />
           </>
         ) : null}
-        <div ref={rigHost} className="mstage-rig">{scene.plain ? <div className="mstage-black" /> : null}</div>
+        <div ref={rigHost} className="mstage-rig">{scene.dark ? <div className="mstage-black" /> : null}</div>
         {layer(0)}
         {reduced ? layer(1) : null}
       </div>

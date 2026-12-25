@@ -27,7 +27,8 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    only:** the faint drifting lines (`Current`, section 7) go on those same metal surfaces and nowhere else, never on
    a panel, a button face, text or a game world. **The one named exception: `LiveWord`** (section 5; stage 4, 30 Nov
    2026, Joe): its arrival runs a band of light clipped to the letters, then soft pulses, and rests in a flat colour.
-   No other text in app chrome may carry a gradient.
+   No other text in app chrome may carry a gradient but one more, signed by Joe on 25 Dec 2026: **the round title's giant
+   number** (`.mstage-num`, the room moments' round 2), white into its category's colour at the foot. Nothing else.
    **The tab pages are lit (Joe, 24 Dec 2026):** Home, Games, Compete, Shop, You and the lobby sit on the slate page and
    their cards, pills and switches carry a gradient, a light top edge and a drop shadow (section 8, "The slate page").
    Every other screen keeps the rule above.
@@ -408,6 +409,12 @@ is there whole from the first frame, never part of an entrance**. New screens us
 
 Keep the existing signature solve burst and room moments (Prepare to Duel, round titles, winner reveal). They are
 the only places motion gets theatrical. No bounce easing on app chrome. Reduced motion: hard rule 8.
+
+**The room moments' stage (signed round 2, 25 Dec 2026):** one hall for every room and match moment, sharp slats and a slate floor,
+the light at the screen's own sharpness. Player cards on it are lit so their art reads (`.mstage-lit` in
+`src/components/moments/stage/stage.css`, `LIFT` in `src/design/identity/card/paintCard.ts`, the `--jz-lit-*` tokens). That
+look is for those moments only: the same card elsewhere keeps its own. A card there is never left standing in the dark, and
+Captain Joulz makes his full entrance in the final only.
 
 ### Bolt motifs (28 Nov 2026)
 

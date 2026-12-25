@@ -470,6 +470,15 @@
   --jz-card-acc-neutral: #B5C6DD;
   --jz-card-acc-neutral-soft: rgba(181, 198, 221, 0.35);
   --jz-card-star-off: #5A6688;
+  /* The same card under the room moments' stage light (25 Dec 2026, signed round 2; stage.css and paintCard's `lit`):
+     its quiet ink, its name and the strip it stands on, a plain card's base from the top down, the shade behind its words, the lamp above. */
+  --jz-lit-ink: #E3EBFA;
+  --jz-lit-name: #FFFFFF;
+  --jz-lit-strip: #101B3B;
+  --jz-lit-base: #1B2A55;
+  --jz-lit-base-low: #131E42;
+  --jz-lit-scrim: #090F26;
+  --jz-lit-lamp: rgba(255, 255, 255, 0.3);
 }
 
 /*

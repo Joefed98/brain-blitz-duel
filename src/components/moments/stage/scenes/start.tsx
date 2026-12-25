@@ -1,5 +1,5 @@
 /**
- * Room starting: the house lights go down (signed A, 24 Dec 2026). The lobby darkens from the bottom up; the players' own
+ * Room starting: the house lights go down (signed A, 24 Dec 2026, on the hall of round 2, 25 Dec). The lobby darkens from the bottom up; the players' own
  * cards are the last things lit, lift out of the list and sink into the floor line while the rounds are dealt. The lobby
  * itself stays on the page underneath; copies of its cards do the moving.
  */
@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef } from "react";
 
 import { type Env, type Scene, HUE, dark, hit, io, mix, out, seg } from "../engine";
 import { P, T, inWords } from "../pieces";
+import { onStage } from "./shared";
 
 export interface StartRow {
   x: number;
@@ -74,7 +75,8 @@ export const startScene: Scene<StartData> = {
         x: mix(r.x + r.w / 2, tx, k),
         y: mix(r.y + r.h / 2, fy - 8, k),
         s: mix(1, 0.2, k),
-        br: 1 + 0.35 * hit(t, 180, 400) - 0.4 * k,
+        // Bright all the way down.
+        br: Math.max(1.3, 1 + 0.35 * hit(t, 180, 400) - 0.4 * k),
         o: t <= 40 ? 0 : 1 - seg(t, a + 420, a + 600),
       });
       if (i < 20)
@@ -99,6 +101,6 @@ export const startScene: Scene<StartData> = {
     put("pip", { x: W / 2, y: H * 0.4 + 30, o });
     const full = Math.floor(seg(t, 720, 1300) * (d.rounds + 0.2));
     for (let i = 0; i < d.rounds; i++) put(`pip${i}`, { sk: -18, o: i < full ? 1 : 0.2 });
-    return l;
+    return onStage(l, { up: 2.4, soft: 0.6 });
   },
 };

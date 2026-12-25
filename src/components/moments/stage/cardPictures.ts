@@ -2,6 +2,7 @@
  * Players' cards as pictures (BUILD-NOTES 6): a live card is some eighty elements, and sixteen of them walking on with
  * their reflections is more than a slow phone can lay out in a frame. In a room of three or more each card is painted
  * once, in the lobby, one at a time while the phone has nothing else to do; the moments then only move the pictures.
+ * They are painted as the stage lights them (`lit`), so the lift costs nothing while they move.
  * A card whose picture isn't ready when its moment opens is drawn live, as it always was.
  */
 import { paintCard, paintStep, type CardPlayer } from "@/design/identity/card";
@@ -21,7 +22,7 @@ export type PictureKind = keyof typeof UNDER;
 
 const pictures = new Map<string, CardPicture | null>();
 const kept: HTMLImageElement[] = [];
-const keyOf = (seat: MomentSeat, kind: PictureKind, w: number, h: number) => JSON.stringify([kind, Math.round(w * 10), Math.round(h * 10), kind === "step" ? seat.c : "", seat.card]);
+const keyOf = (seat: MomentSeat, kind: PictureKind, w: number, h: number) => JSON.stringify([kind, Math.round(w * 10), Math.round(h * 10), kind === "step" || seat.card.kind !== "card" ? seat.c : "", seat.card]);
 
 /** The picture of this card at this size, if it is ready. */
 export const pictureOf = (seat: MomentSeat, kind: PictureKind, w: number, h: number): CardPicture | null => (pictures.size ? (pictures.get(keyOf(seat, kind, w, h)) ?? null) : null);
@@ -54,7 +55,7 @@ export async function makePicture(seat: MomentSeat, kind: PictureKind, w: number
       // paintCard has no full card under 240 px wide: on a low-density screen it is laid out at 240 and drawn smaller.
       const up = Math.max(1, 241 / c.width);
       ctx.scale(1 / up, 1 / up);
-      await paintCard(ctx, seat.card, { x: 0, y: 0, w: c.width * up, h: c.height * up }, { size: "full", ref: 240 });
+      await paintCard(ctx, seat.card, { x: 0, y: 0, w: c.width * up, h: c.height * up }, { size: "full", ref: 240, lit: seat.c });
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
     else await paintStep(ctx, seat.card, w, h, seat.c, c.width / w);

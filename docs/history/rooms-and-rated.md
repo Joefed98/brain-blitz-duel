@@ -753,3 +753,14 @@
   (`tierHeld`: the short form when that tier was reached earlier in the season). 22 new cue slots, `url: null`
   (`docs/sound-cues/room.md`). Tools: `scripts/moment-stage/` (`compare.ts` beside the signed scenes frame by frame, `pace.ts`
   for the frame rate, `film.ts` for before / signed / built clips), `scripts/shots/room-moments-shots.ts`.
+- **The room and match moments, round 2** (25 Dec 2026, Joe's signed second look; presentation only: every length, cue, stamp
+  and rule is as it was). One hall for them all: sharp slats and a slate floor drawn at the screen's own sharpness. The wall
+  doesn't move, so it is drawn once into a kept picture; the beams and glows are drawn at half size and laid over it
+  (`src/components/moments/stage/engine.ts`: HALL, SOFT, STAGE). Cards stand lit (`LIFT`, `.mstage-lit`, `--jz-lit-*`): the lift is
+  a still filter on a live card and is painted into the group's pictures (`paintCard`'s `lit`), so nothing filters while it
+  moves. The round title is the number alone, white into its category's colour (DESIGN.md hard rule 5's named exception). A lead
+  change shows the margin, the rounds played, and keeps the old leader's card and score lit. "Round over" is said on the hall.
+  The Captain's entrance is still the final's alone. `docs/design/room-moments/README.md` has the sheets, the clips and every
+  difference.
+  theme-check judges the number as text painted through its background, by the pixels drawn for it, at the same 4.5:1
+  (`paintedName` took only `.pcard`; it takes `.pcard, .mstage-num`).
