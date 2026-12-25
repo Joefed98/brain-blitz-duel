@@ -203,9 +203,9 @@ setHillFunctionsForChecks({
   check(/hillRun\.current && hillRule\(type\) === "best" \? load\(type, true, HILL_LEVEL, true\) : load\(type, true\)/.test(practice), "Play again plays the hill again only on arcade hills");
   const revealBlock = practice.slice(practice.indexOf('if (stage === "reveal" && graded)'), practice.indexOf("const clockActive = clockStart"));
   // Changed 24 Dec 2026 (Joe's standing rule): Five Hands' "same deal" button (fiveHandsRev 5, 22 Dec 2026) names the hill run
-  // only to stay off it, so that one condition is allowed too; the reveal's part ends where the live round's clock line starts
+  // only to stay off it, so that one condition is allowed too (with #932's "no offline result still waiting" in it, 25 Dec 2026); the reveal's part ends where the live round's clock line starts
   // (before: at "const StageComponent", which practice.tsx no longer has).
-  check(revealBlock.length > 100 && !/[Hh]ill/.test(revealBlock.replace('hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true)', "").replace("SAME_DEAL_TYPES.has(type) && !hillRun.current", "")), "nothing hill-related on the reveal but Play again and the same-deal button staying off a hill run");
+  check(revealBlock.length > 100 && !/[Hh]ill/.test(revealBlock.replace('hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true)', "").replace("SAME_DEAL_TYPES.has(type) && waitingRun === null && !hillRun.current", "")), "nothing hill-related on the reveal but Play again and the same-deal button staying off a hill run");
   // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
   const gamePage = fs.readFileSync("src/components/games/GamePage.tsx", "utf8");
   check(gamePage.indexOf("{hill}") > gamePage.indexOf("data-game-page-challenges className") && gamePage.indexOf("{hill}") > gamePage.indexOf("data-game-page-play="), "the hill sits at the bottom of the game's page, after Play and the challenges");
