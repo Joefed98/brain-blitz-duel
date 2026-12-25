@@ -107,7 +107,7 @@ the page fitted it again, on every frame: a quarter of the screen jumps for as l
 ### 6. Iron Wall: the win finish keeps moving
 
 The finish is told Reduce Motion is on but its valley still plays: smoke, fire and the wreck change up to 17% of the screen between
-frames. `src/lib/arcade/bastionValley.renderer.ts`. Every other finish stands still on their end picture. (Gemstone and
+frames. `src/lib/arcade/bastionValley.renderer.ts`. Every other finish stands still on its end picture. (Gemstone and
 Curl Champ also change between frames, but only because the last in-game word, "CHARGED" or "ON THE BUTTON!", fades out.)
 
 ![Two frames of the finish two seconds apart](accessibility/03-iron-wall-finish.jpg)
