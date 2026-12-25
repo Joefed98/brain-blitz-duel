@@ -31,7 +31,7 @@ with the settings off (all three were read with Reduce Motion and with Battery s
 | # | Finding | Where | Now |
 | --- | --- | --- | --- |
 | 1 | The win crashes to the error page | Charge & Bank, 375x667 | fixed |
-| 2 | Large areas flash up to six times a second | Fission win and loss, both Pinball losses | fixed for everyone |
+| 2 | Large areas flash up to six times a second | Fission's win and loss, Pinball's losses, Spacewalk's loss in the gap | fixed for everyone |
 | 3 | Continue can't be pressed | Hover's box | fixed |
 | 4 | Text is fitted at the wrong size under Reduce Motion | the whole app | fixed |
 | 5 | The results page jumps up and down for ever | Bomb Defusal, 375x667 | fixed |
@@ -67,7 +67,8 @@ three a second over more than about 148x148 px together: 9% of the smaller phone
 
 **Fixed for everyone (Joe, 25 December).** Fewer rings, further apart; nothing else in the finishes changes, and each ends on the
 picture it ended on. The batch redrew several of these finishes on the same day, so the figures and pictures below are the redrawn ones,
-without and with the fix. Every way each game can end was measured, which found one more over the limit: Pinball's loss by draining. The
+without and with the fix. Every way each game can end was measured, which found two more over the limit: Pinball's loss by draining and
+Spacewalk's by falling in the gap. The
 limit is 218 squares of 10x10 px flashing more than three times in one second.
 
 | Finish, settings off, 390x844 | Without the fix | Now | What changed |
@@ -76,6 +77,7 @@ limit is 218 squares of 10x10 px flashing more than three times in one second.
 | Fission loss, out of time | 907 | 65 | every second ring, and every second hoop on the beam |
 | Pinball loss, out of time | 39 | 39 | was 644; the batch's new drawing already spaces its rings |
 | Pinball loss, drained | 377 | 57 | every third ring |
+| Spacewalk loss, fell in the gap | 345 | 9 | every second ring |
 | Slider win | 243 | 125 | the gap between two letters on a spinning reel is pale green, not clear, so the reel stops blinking |
 | The Divide win | 264 | 9 | the bolts change shape every 0.17 s, not every 0.05 s |
 
@@ -84,6 +86,7 @@ were read before the redraw, 148 or less. In the pictures the two runs start a f
 
 ![Fission's win](accessibility/32-fission-win.jpg)
 ![Fission's loss](accessibility/33-fission-loss.jpg)
+![Spacewalk, fell in the gap](accessibility/34-spacewalk-gap.jpg)
 ![Pinball drained](accessibility/35-pinball-drain.jpg)
 ![Slider's win](accessibility/36-slider-win.jpg)
 ![The Divide's win](accessibility/37-divide-win.jpg)
