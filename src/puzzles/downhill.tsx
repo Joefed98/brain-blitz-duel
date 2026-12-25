@@ -30,6 +30,7 @@ import { downhillSounds } from "@/lib/fx/gameSounds";
 import { DH_HUD_H, DH_HUD_W } from "@/lib/arcade/downhillHud.renderer";
 import { DOWNHILL_BG, DOWNHILL_WORLD_H, DOWNHILL_WORLD_W, downhillAmbient, downhillDayScene, downhillPlayGame, downhillScene } from "@/lib/arcade/downhill.renderer";
 import { useDownhillTilt, type TiltStatus } from "@/lib/arcade/downhillTilt";
+import { playCornerOf } from "@/lib/deskFrame/playCorner";
 import { downhillDealOf, DOWNHILL3_TIME_MS, DOWNHILL_TIME_MS, encodeDownhillRun, replayDownhillRun, type DownhillResult } from "@/lib/duel/downhill";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -74,13 +75,13 @@ function TiltButton({ status, onTap, icon = false }: { status: TiltStatus; onTap
   useEffect(() => {
     const host = ref.current?.parentElement;
     if (!host || typeof ResizeObserver === "undefined") return;
-    const area = icon ? ref.current?.closest<HTMLElement>("[data-arcade-play]") : null;
+    const corner = icon && ref.current ? playCornerOf(ref.current, host) : null;
     const measure = () => {
       // The icon stands in the play area's own corner, past the world's box when that is narrower.
-      if (area && ref.current) {
-        const a = area.getBoundingClientRect(), b = host.getBoundingClientRect();
-        ref.current.style.right = `${Math.round(b.right - a.right)}px`;
-        ref.current.style.top = `${Math.round(a.top - b.top)}px`;
+      if (corner && ref.current) {
+        const past = corner.measure();
+        ref.current.style.right = `${Math.round(-past.right)}px`;
+        ref.current.style.top = `${Math.round(-past.top)}px`;
         return;
       }
       const w = host.clientWidth;
@@ -90,7 +91,7 @@ function TiltButton({ status, onTap, icon = false }: { status: TiltStatus; onTap
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(host);
-    if (area) ro.observe(area);
+    if (corner) ro.observe(corner.area);
     return () => ro.disconnect();
   }, [icon]);
   if (status === "unsupported") return null;
