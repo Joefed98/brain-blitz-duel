@@ -58,7 +58,7 @@ function places(items: readonly TrueColoursItem[]): { x: number; y: number; size
 /* ------------------------------------------------------------------ pieces */
 
 /** Fixed specks of dust on the tray (no rng at draw time). */
-const DUST = Array.from({ length: 58 }, (_, i) => [(i * 97.3) % 372, (i * 211.7 + (i % 7) * 31) % 770, 0.7 + ((i * 13) % 7) / 10] as const);
+const DUST = Array.from({ length: 96 }, (_, i) => [(i * 97.3) % 372, (i * 211.7 + (i % 7) * 31) % 770, 0.42 + ((i * 13) % 7) / 16] as const);
 
 function Defs({ id }: { id: string }) {
   return (
@@ -117,12 +117,21 @@ function Defs({ id }: { id: string }) {
         <stop offset="0.5" stopColor="#76507a" />
         <stop offset="1" stopColor="#33264f" />
       </radialGradient>
+      <radialGradient id={`${id}bloom`}>
+        <stop offset="0" stopColor="#e8c4dc" stopOpacity="0.5" />
+        <stop offset="0.5" stopColor="#b48cb4" stopOpacity="0.22" />
+        <stop offset="1" stopColor="#8a6a9a" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`${id}pool`}>
+        <stop offset="0" stopColor="#6f8cc0" stopOpacity="0.5" />
+        <stop offset="1" stopColor="#4a6296" stopOpacity="0" />
+      </radialGradient>
       <linearGradient id={`${id}cone`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#ffe6c8" stopOpacity="0.42" />
         <stop offset="1" stopColor="#ffe6c8" stopOpacity="0.2" />
       </linearGradient>
       <linearGradient id={`${id}beam`} x1="0" y1="1" x2="0" y2="0">
-        <stop offset="0" stopColor="#93a8d8" stopOpacity="0.8" />
+        <stop offset="0" stopColor="#a5aac6" stopOpacity="0.7" />
         <stop offset="0.45" stopColor="#6f89c4" stopOpacity="0.4" />
         <stop offset="1" stopColor="#4f68a8" stopOpacity="0" />
       </linearGradient>
@@ -160,16 +169,16 @@ function Marks({ id, v, marks, wave = null, held = 0 }: { id: string; v: TcView;
           </g>
         );
       })}
-      {at !== null && at > -1 && at < 20.5 ? <Flare id={id} x={v.X(mix(markX(Math.floor(clamp(at, 0, 19))), markX(Math.min(19, Math.floor(clamp(at, 0, 19)) + 1)), clamp(at, 0, 19) % 1) + 6.6)} y={y + 2} r={40 * v.s} wide={58 * v.sx} /> : null}
+      {at !== null && at > -1 && at < 20.5 ? <Flare id={id} x={v.X(mix(markX(Math.floor(clamp(at, 0, 19))), markX(Math.min(19, Math.floor(clamp(at, 0, 19)) + 1)), clamp(at, 0, 19) % 1) + 6.6)} y={y + 2} r={32 * v.s} wide={58 * v.sx} /> : null}
       {held > 0 ? [4, 9, 14, 19].map((i) => (marks[i] ? <Flare key={i} id={id} x={v.X(markX(i) + 4)} y={y} r={13 * v.s} wide={15 * v.sx} o={held} /> : null)) : null}
     </g>
   );
 }
 
-function Flare({ id, x, y, r, wide, o = 1 }: { id: string; x: number; y: number; r: number; wide: number; o?: number }) {
+function Flare({ id, x, y, r, wide, o = 1, light = "spark" }: { id: string; x: number; y: number; r: number; wide: number; o?: number; light?: "spark" | "bloom" }) {
   return (
     <g opacity={o}>
-      <circle cx={x} cy={y} r={r} fill={tcPaint(id, "spark")} />
+      <circle cx={x} cy={y} r={r} fill={tcPaint(id, light)} />
       <rect x={x - wide} y={y - 0.7} width={wide * 2} height="1.4" fill={tcPaint(id, "streak")} />
     </g>
   );
@@ -182,10 +191,10 @@ function Card({ id, items, back = false, line = null }: { id: string; items: rea
   return (
     <g>
       {[-3.3, -2.6, -2, -1.3, -0.7].map((a) => (
-        <rect key={a} x={-w / 2} y={-h / 2} width={w} height={h} rx="25" transform={`rotate(${a})`} fill={tcPaint(id, "pages")} stroke="#fff3c4" strokeOpacity="0.3" strokeWidth="0.9" />
+        <rect key={a} x={-w / 2} y={-h / 2} width={w} height={h} rx="25" transform={`rotate(${a})`} fill={tcPaint(id, "pages")} stroke="#8f6664" strokeOpacity="0.62" strokeWidth="1" />
       ))}
       <rect x={-w / 2 + 1.5} y={-h / 2 + 1.5} width={w - 3} height={h - 3} rx="24" fill={tcPaint(id, "slate")} stroke={tcPaint(id, "gold")} strokeWidth="3" />
-      <rect x={-w / 2 + 11.5} y={-h / 2 + 12} width={w - 23} height={h - 24} rx="15" fill="none" stroke={line === "right" ? "#5ff0b9" : line === "wrong" ? "#ff5a6c" : "#a5895f"} strokeWidth={line ? 3 : 1.5} />
+      <rect x={-w / 2 + 11.5} y={-h / 2 + 11.5} width={w - 23} height={h - 24} rx="15" fill="none" stroke={line === "right" ? "#5ff0b9" : line === "wrong" ? "#ff5a6c" : "#a5895f"} strokeWidth={line ? 3 : 1.5} />
       {back ? (
         <g strokeLinejoin="round">
           <path d="M0 -86 62 0 0 86 -62 0Z" fill="none" stroke={tcPaint(id, "gold")} strokeWidth="4" />
@@ -320,8 +329,11 @@ const LOCK: readonly [number, number, number][] = [
 
 /** Half way through, the ten large ones fly round the card here: x, y and turn, each to the lock of twice its number. */
 const PEAK: readonly [number, number, number][] = [
-  [79, 170, 22], [186, 118, 8], [296, 156, 27], [330, 264, 42], [326, 396, -20], [306, 514, 24], [202, 562, 24], [94, 532, -28], [64, 422, -10], [60, 296, -12],
+  [186, 118, 8], [296, 156, 27], [330, 264, 42], [326, 396, -20], [306, 514, 24], [202, 562, 24], [94, 532, -28], [64, 422, -10], [60, 296, -12], [79, 170, 22],
 ];
+
+/** The faint rays behind the card while they fly (radians). */
+const RAYS = [-0.32, 0.5, 1.35, 2.5, 3.3, 4.6];
 
 /** One of the twenty at `p`: ten fly out large round the card, then draw in to their locks as the other ten follow. */
 function flight(i: number, p: number) {
@@ -372,7 +384,10 @@ function Win({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number }
       </clipPath>
       <g clipPath={tcPaint(id, "in")} opacity={haze}>
         <rect x={v.X(8)} y={v.Y(54)} width={374 * v.sx} height={571 * v.sy} fill={tcPaint(id, "haze")} />
-        {flights.map((f, i) => (end.marks[i] ? <circle key={i} cx={v.X(f.x)} cy={v.Y(f.y)} r={f.size * 1.32 * v.s} fill={tcPaint(id, `g${end.answers[i]}`)} opacity={f.show} /> : null))}
+        {RAYS.map((a, i) => (
+          <path key={a} d={`M${v.X(195)} ${v.Y(337)}L${v.X(195 + 520 * Math.cos(a))} ${v.Y(337 + 520 * Math.sin(a))}L${v.X(195 + 520 * Math.cos(a + 0.4))} ${v.Y(337 + 520 * Math.sin(a + 0.4))}Z`} fill={TC_GLOW[i]} opacity={0.1 * (1 - settle)} />
+        ))}
+        {flights.map((f, i) => (end.marks[i] ? <circle key={i} cx={v.X(f.x)} cy={v.Y(f.y)} r={f.size * mix(1.5, 1.24, settle) * v.s} fill={tcPaint(id, `g${end.answers[i]}`)} opacity={f.show} /> : null))}
         {flights.map((f, i) => {
           if (f.trail <= 0.01 || !end.marks[i]) return null;
           const [x0, y0] = [195 + (f.x - 195) * 0.42, 337 + (f.y - 337) * 0.42];
@@ -388,11 +403,12 @@ function Win({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number }
         })}
       </g>
       <CardAt id={id} v={v} items={end.card} turn={turn} kx={kx} ky={ky} />
-      <path d={`M${ax - 4} ${ay}L${ax + 4} ${ay}L${ax + 30 * v.s} ${foot}L${ax - 58 * v.s} ${foot}Z`} fill={tcPaint(id, "cone")} opacity={haze} />
-      <Flare id={id} x={ax} y={ay} r={24 * v.s} wide={26 * v.s} o={lens * 0.85} />
-      <Flare id={id} x={bx} y={by} r={20 * v.s} wide={24 * v.s} o={lens * 0.7} />
+      <circle cx={ax} cy={ay} r={92 * v.s} fill={tcPaint(id, "bloom")} opacity={0.55 * haze} />
+      <path d={`M${ax - 4} ${ay}L${ax + 4} ${ay}L${ax + mix(16, 36, settle) * v.s} ${foot}L${ax - mix(54, 56, settle) * v.s} ${foot}Z`} fill={tcPaint(id, "cone")} opacity={haze} />
+      <Flare id={id} x={ax} y={ay} r={24 * v.s} wide={26 * v.s} o={lens} light="bloom" />
+      <Flare id={id} x={bx} y={by} r={20 * v.s} wide={24 * v.s} o={lens * 0.9} light="bloom" />
       <filter id={`${id}soft`} x="-5%" y="-5%" width="110%" height="110%">
-        <feGaussianBlur stdDeviation={0.65 * v.s} />
+        <feGaussianBlur stdDeviation={0.85 * v.s} />
       </filter>
       {/* The large ones are a touch soft while they fly. */}
       <g filter={p < 0.62 && !arcadeReducedEffects() ? tcPaint(id, "soft") : undefined}>
@@ -417,7 +433,7 @@ function Loss({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number 
   const discs = tcDiscs(v, end.n);
   const [x, y] = discs.at[end.answer] ?? discs.at[0]!;
   const top = v.Y(338);
-  const [l, r] = [Math.max(v.X(20), x - 178 * v.sx), Math.min(v.X(372), x + 62 * v.sx)];
+  const [l, r] = [Math.max(v.X(20), x - 178 * v.sx), Math.min(v.X(372), x + 57 * v.sx)];
   const beam = dark * mix(1, 0.52, settle);
   return (
     <>
@@ -425,10 +441,11 @@ function Loss({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number 
       <rect x={v.X(0) - v.w} y={v.Y(59)} width={v.w * 3} height={557 * v.sy} fill="#070914" opacity={dark * mix(0.52, 0.38, settle)} />
       <Marks id={id} v={v} marks={end.marks} held={0} />
       {end.marks.map((m, i) => (m ? <rect key={i} x={v.X(markX(i)) - 3} y={v.Y(20.3) - 3} width={13.3 * v.sx + 6} height={25.3 * v.sy + 6} rx="7" fill="#ffc552" opacity={0.24 * dark * (1 - settle)} /> : null))}
+      <circle cx={(l + r) / 2} cy={v.Y(434)} r={122 * v.s} fill={tcPaint(id, "pool")} opacity={beam * 0.62} />
       <Bar v={v} share={0} />
-      <circle cx={x} cy={y} r={72 * v.s} fill={tcPaint(id, "spark")} opacity={beam * 0.62} />
+      <circle cx={x} cy={y} r={80 * v.s} fill={tcPaint(id, "spark")} opacity={beam * 0.6} />
       <Discs id={id} v={v} n={end.n} />
-      <path d={`M${x - 11 * v.s} ${y - discs.r * 0.9}L${l} ${top}H${r}L${x + 9 * v.s} ${y - discs.r * 0.9}Z`} fill={tcPaint(id, "beam")} opacity={beam} />
+      <path d={`M${x - 11 * v.s} ${y - discs.r * 0.9}L${l} ${top}H${r}L${x + 6 * v.s} ${y - discs.r * 0.9}Z`} fill={tcPaint(id, "beam")} opacity={beam} />
       <circle cx={x} cy={y} r={discs.r} fill="#ffe9b0" opacity={beam * 0.34} />
     </>
   );
@@ -475,7 +492,7 @@ export function TcBox() {
   const box = usePerformanceBox();
   const rows = boxRows(box, TC_PARTS, ["wrong", "Wrong grabs"]);
   const n = Math.max(1, rows.length);
-  const tall = (115 - 3 * (n - 1)) / n;
+  const tall = (112.5 - 3 * (n - 1)) / n;
   // The glass's left edge at a height, in the box's own pixels; the right one mirrors it.
   const edge = (y: number) => 75.5 - (y - 90.5) * 0.401;
   return (
@@ -507,17 +524,17 @@ export function TcBox() {
         <g className="tcl-glass">
           <path d={`M75.5 88H266.5L341 278H1Z`} fill="#181d50" stroke="#ffd873" strokeWidth="2.4" />
           {rows.map((row, i) => {
-            const y = 95.5 + i * (tall + 3);
+            const y = 98 + i * (tall + 3);
             return <path key={row.key} d={`M${edge(y) + 1.5} ${y}H${342 - edge(y) - 1.5}L${342 - edge(y + tall) - 1.5} ${y + tall}H${edge(y + tall) + 1.5}Z`} fill={tcPaint(id, `b${i % 4}`)} />;
           })}
           <path d="M84 92H124L83 270H17Z" fill="#fff" fillOpacity="0.12" />
-          <circle cx="146" cy="96" r="40" fill={tcPaint(id, "bulb")} />
+          <circle cx="150" cy="94" r="42" fill={tcPaint(id, "bulb")} />
         </g>
         <g className="tcl-shade">
           <path d="M106 0H235.5L273 85H68.5Z" fill="#ffdc82" />
           <path d="M107.5 2H234L271 85H70.5Z" fill="#171a38" />
           <path d="M108.5 4H233L268 85H73.5Z" fill={tcPaint(id, "shade")} />
-          <ellipse cx="146" cy="82" rx="42" ry="28" fill={tcPaint(id, "bulb")} opacity="0.55" />
+          <ellipse cx="150" cy="82" rx="42" ry="28" fill={tcPaint(id, "bulb")} opacity="0.55" />
           <path d="M111 12 85.5 75" stroke="#fff89a" strokeWidth="4.2" strokeLinecap="round" />
           <rect x="67" y="82" width="207" height="10" rx="5" fill="#ffeda0" />
           <rect x="115" y="87.5" width="64" height="3" rx="1.5" fill="#fff" opacity="0.5" />
@@ -526,8 +543,9 @@ export function TcBox() {
       <strong data-words={/^\d*$/.test(box.score.text) ? undefined : ""}>{box.score.text}</strong>
       <ul data-count={n}>
         {rows.map((row, i) => {
-          const y = 95.5 + i * (tall + 3);
-          const pad = edge(y + tall / 2) + 19 - i;
+          const y = 98 + i * (tall + 3);
+          const mid = y + tall / 2;
+          const pad = edge(mid) + 19 + (mid - 116) * 0.1 + (n === 2 ? 4 + 5 * i : 0);
           return (
             <li key={row.key} style={{ top: y, height: tall, paddingInline: pad, "--i": i } as CSSProperties}>
               <small>{row.name}</small>

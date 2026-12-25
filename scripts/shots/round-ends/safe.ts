@@ -2,7 +2,7 @@ import type { Page } from "playwright";
 import { slipClue, slipText, type SafeSlip } from "../../../src/lib/duel/logicDec22/safeRules";
 import { safeShapeOf, safeSolutions } from "../../../src/lib/duel/safe";
 import type { SafePuzzleData } from "../../../src/lib/duel/types";
-import { dealt } from "./_logicB";
+import { dealt, ending } from "./_logicB";
 import type { Recipes } from "./recipe";
 
 /** Opens sealed clues until the card leaves one code (or `most` of them), and reads the clues off the card. */
@@ -40,17 +40,17 @@ export default {
   expert: { level: "expert", play: ({ page }) => mid(page) },
   win: {
     level: "easy",
-    play: async ({ page }) => {
+    play: ending(async (page) => {
       const { code } = await openClues(page);
       await turn(page, code);
       await page.locator("[data-lb-controls] button").last().click();
-    },
+    }),
   },
   "loss-clock": {
     level: "easy",
-    play: async ({ page }) => {
+    play: ending(async (page) => {
       const { code } = await openClues(page);
       await turn(page, code.slice(0, -1));
-    },
+    }),
   },
 } satisfies Recipes;

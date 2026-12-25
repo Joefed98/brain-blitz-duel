@@ -12,6 +12,7 @@ import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import {
   boom,
+  castLamps,
   debris,
   facing,
   fieldArtVersion,
@@ -435,7 +436,7 @@ function paintHealth(ctx: Ctx, state: ValleyState): void {
   for (let i = 0; i < 5; i++) {
     const x = livesSlot(i).x - w / 2;
     const left = Math.max(0, Math.min(1, (state.health - i * 20) / 20));
-    ctx.fillStyle = hurt > 0 && left < 1 ? `rgba(255,120,80,${0.25 + 0.6 * hurt})` : "#262A24";
+    ctx.fillStyle = hurt > 0 && left < 1 ? `rgba(255,120,80,${0.25 + 0.6 * hurt})` : "#3B4036";
     ctx.beginPath();
     ctx.roundRect(x, y0, w, h, 2.5);
     ctx.fill();
@@ -452,7 +453,7 @@ function paintHealth(ctx: Ctx, state: ValleyState): void {
   ctx.restore();
 }
 /** The five waves' lamps on the left shield: the one on now alight, those past bronze. */
-function paintLamps(ctx: Ctx, wave: number): void {
+export function paintLamps(ctx: Ctx, wave: number): void {
   ctx.save();
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -671,7 +672,7 @@ function paintGun(ctx: Ctx, state: ValleyState, aim: { x: number; y: number }, r
   if (!still && shot < 48) smoke(ctx, m.x, m.y, shot, { r: 11, rise: 44, every: thin ? 6 : 3, life: 34, alpha: 0.5, dark: false, until: 12 });
   paintFieldShields(ctx);
   paintRack(ctx, state, still);
-  paintLamps(ctx, valleyWave(state));
+  if (!castLamps(valleyWave(state))) paintLamps(ctx, valleyWave(state));
   if (!paintFieldGun(ctx, aim.x, aim.y, recoil)) paintPlainGun(ctx, muzzle);
   paintFieldTread(ctx, H);
 }

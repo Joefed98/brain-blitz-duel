@@ -10,8 +10,8 @@ import type { LookFinish } from "./useLookFinish";
 
 /** The signed finishes: light runs along every thread (3.9 s); a low light crosses the knots that held (3.6 s). */
 export const UNTANGLE_FINISH_MS = { win: 3900, loss: 3600 };
-const BEAD = 17.4;
-const STEEL = 19.5;
+const BEAD = 18.1;
+const STEEL = 20;
 const TAU = Math.PI * 2;
 
 export interface SilkProps {
@@ -40,9 +40,9 @@ function glow(g: Ctx, x: number, y: number, r: number, rgb: string, a: number): 
 }
 
 const GLASS: Record<"violet" | "mint" | "pale", readonly [string, string, string, string]> = {
-  violet: ["#dcb0ff", "#b96ff6", "#9449dc", "#55278d"],
-  mint: ["#c9fff0", "#74dcc4", "#3fae98", "#1d5f56"],
-  pale: ["#f6e8ff", "#d9b0fb", "#b07fe4", "#6b479b"],
+  violet: ["#cf95ff", "#b067ee", "#a75fe6", "#3a2050"],
+  mint: ["#b4fbe6", "#5fdcbf", "#4cc6aa", "#1d4a48"],
+  pale: ["#f4e4ff", "#d3a8fa", "#c394f2", "#5f4a78"],
 };
 function paintBead(g: Ctx, look: Look): void {
   if (look === "steel" || look === "steelLit" || look === "steelPale") {
@@ -74,41 +74,36 @@ function paintBead(g: Ctx, look: Look): void {
     g.stroke();
     return;
   }
-  const [light, body, deep, edge] = GLASS[look], r = BEAD - 1.7;
+  const [light, body, deep, edge] = GLASS[look], r = BEAD - 2.1;
   circle(g, 0, 0, BEAD);
   g.fillStyle = "#0b1020";
   g.fill();
   const rim = g.createLinearGradient(-12, -12, 12, 12);
-  rim.addColorStop(0, "#efe6fa");
-  rim.addColorStop(0.55, "#a9a2b8");
-  rim.addColorStop(1, "#d8d6de");
-  circle(g, 0, 0, BEAD - 0.8);
+  rim.addColorStop(0, "#f3dcff");
+  rim.addColorStop(0.5, "#a995bb");
+  rim.addColorStop(0.8, "#c9bccb");
+  rim.addColorStop(1, "#a89dae");
+  circle(g, 0, 0, BEAD - 1.1);
   g.fillStyle = rim;
   g.fill();
   g.save();
   circle(g, 0, 0, r);
   g.clip();
-  const ball = g.createRadialGradient(-5, -6, 1, -1, -1, r * 1.12);
+  // The glass turns away into its own shade, and the metal cup takes over round its lower right.
+  const ball = g.createRadialGradient(-9.5, -11, 0, -9.5, -11, 34);
   ball.addColorStop(0, light);
-  ball.addColorStop(0.34, body);
-  ball.addColorStop(0.74, deep);
-  ball.addColorStop(1, edge);
+  ball.addColorStop(0.2, body);
+  ball.addColorStop(0.5, deep);
+  ball.addColorStop(0.69, edge);
+  ball.addColorStop(0.78, "#51445c");
+  ball.addColorStop(0.9, "#7b6d80");
+  ball.addColorStop(1, "#8d8190");
   g.fillStyle = ball;
   g.fillRect(-r, -r, r * 2, r * 2);
-  // The metal cup showing round its lower right.
-  g.beginPath();
-  g.arc(0, 0, r + 2, 0, TAU);
-  g.arc(-4.4, -5.4, r + 1.4, 0, TAU, true);
-  const cup = g.createLinearGradient(-4, 14, 14, -2);
-  cup.addColorStop(0, "rgba(176,166,182,.95)");
-  cup.addColorStop(0.5, "rgba(116,98,122,.9)");
-  cup.addColorStop(1, "rgba(150,132,168,.5)");
-  g.fillStyle = cup;
-  g.fill("evenodd");
   g.restore();
   g.lineCap = "round";
-  g.strokeStyle = "rgba(255,255,255,.72)";
-  g.lineWidth = 2;
+  g.strokeStyle = "rgba(255,255,255,.66)";
+  g.lineWidth = 2.3;
   g.beginPath();
   g.arc(0, 0, r - 2, -1.2, -0.25);
   g.stroke();
@@ -116,11 +111,12 @@ function paintBead(g: Ctx, look: Look): void {
   g.beginPath();
   g.arc(0, 0, r - 1.2, 1.25, 1.75);
   g.stroke();
-  glow(g, -5.6, -7, 7, "255,255,255", 1);
+  glow(g, -7, -7.6, 9.5, "255,255,255", 0.75);
+  glow(g, -7, -7.6, 4.6, "255,255,255", 1);
 }
 
 const INKS = {
-  clear: ["#d5c3f4", "#efe6ff"],
+  clear: ["#cbb2f0", "#f0e7ff"],
   crossed: ["#ff4b5e", "#ff929a"],
   lit: ["#58efc2", "#c4ffec"],
   bright: ["#cdb4fb", "#f4ecff"],
@@ -199,19 +195,18 @@ class SilkPainter implements LookPainter<SilkProps> {
       b.lineWidth = 1.4;
       b.strokeStyle = rim;
       b.stroke();
-      // The same edge again, only where the light catches its lower left corner.
+      // The panel's own thickness under it: lit from the left corner, falling into the dark.
+      const foot = b.createLinearGradient(0, 0, bw * 0.62, 0);
+      foot.addColorStop(0, "rgba(176,172,176,.95)");
+      foot.addColorStop(0.35, "rgba(122,118,128,.9)");
+      foot.addColorStop(1, "rgba(6,3,14,.95)");
+      b.beginPath();
+      b.roundRect(0.4, 0.4, bw - 0.8, bh - 0.8, 19);
+      b.roundRect(0.4, -4, bw - 0.8, bh + 0.8, 20);
       b.save();
-      b.beginPath();
-      b.rect(0, bh - 24, bw, 24);
-      b.clip();
-      const foot = b.createLinearGradient(0, 0, bw * 0.75, 0);
-      foot.addColorStop(0, "rgba(190,184,190,.85)");
-      foot.addColorStop(1, "rgba(120,110,130,0)");
-      b.strokeStyle = foot;
-      b.lineWidth = 1.8;
-      b.beginPath();
-      b.roundRect(1, 1, bw - 2, bh - 2, 19);
-      b.stroke();
+      b.clip("evenodd");
+      b.fillStyle = foot;
+      b.fillRect(0, bh * 0.5, bw, bh * 0.5);
       b.restore();
     }
     g.drawImage(this.bed, 0, 0, bw, bh);
@@ -276,7 +271,7 @@ class SilkPainter implements LookPainter<SilkProps> {
     const lifted = scene.drag?.k ?? -1;
     scene.edges.forEach(([a, b], i) => {
       const up = a === lifted || b === lifted;
-      run(i, 1.2, up ? 5 : 2.6);
+      run(i, 1.1, up ? 5 : 2);
       g.strokeStyle = `rgba(8,3,18,${up ? 0.4 : 0.68})`;
       g.lineWidth = 4.4;
       g.stroke();
@@ -287,9 +282,11 @@ class SilkPainter implements LookPainter<SilkProps> {
       const red = crossed.has(i), [body, core] = win && turn > 0.5 ? INKS.lit : red ? INKS.crossed : loss ? INKS.bright : INKS.clear;
       if (win && light > 0) {
         run(i);
-        g.strokeStyle = `rgba(74,240,190,${0.2 * light})`;
-        g.lineWidth = 11;
-        g.stroke();
+        for (const [w, a] of [[15, 0.09], [10, 0.13], [6.5, 0.2]] as const) {
+          g.strokeStyle = `rgba(74,240,190,${a * light})`;
+          g.lineWidth = w;
+          g.stroke();
+        }
       }
       run(i);
       g.strokeStyle = body;
@@ -354,11 +351,11 @@ class SilkPainter implements LookPainter<SilkProps> {
 
   /** The low light across the panel: green sweeping over a win, violet from the left on a loss. */
   private paintBeam(g: Ctx, bw: number, bh: number, a: number, win: boolean): void {
-    const f = g.createLinearGradient(0, bh * 0.42, bw, bh * 0.42 + bw * 0.286), rgb = win ? "78,190,164" : "170,122,226";
+    const f = g.createLinearGradient(0, bh * 0.42, bw, bh * 0.42 + bw * 0.286), rgb = win ? "76,182,146" : "170,122,226";
     if (win) {
-      f.addColorStop(0, `rgba(${rgb},${0.34 * a})`);
-      f.addColorStop(0.3, `rgba(${rgb},${0.52 * a})`);
-      f.addColorStop(0.62, `rgba(${rgb},${0.36 * a})`);
+      f.addColorStop(0, `rgba(${rgb},${0.4 * a})`);
+      f.addColorStop(0.3, `rgba(${rgb},${0.6 * a})`);
+      f.addColorStop(0.62, `rgba(${rgb},${0.42 * a})`);
       f.addColorStop(0.9, `rgba(${rgb},0)`);
     } else {
       f.addColorStop(0, `rgba(${rgb},${0.68 * a})`);
@@ -371,16 +368,16 @@ class SilkPainter implements LookPainter<SilkProps> {
 
   /** One light along every thread, setting out from the last bead's side. */
   private paintRunners(g: Ctx, ms: number, home: number): void {
-    const t = easeInOut(between(ms, 350, 2300));
+    const u = between(ms, 250, 2600), t = u * 0.6 + easeInOut(u) * 0.4;
     if (t <= 0 || t >= 1) return;
     const { px } = this.seen, a = Math.min(1, t * 8, (1 - t) * 8), from = px[home];
     const far = (p: P2) => (from ? Math.hypot(p[0] - from[0], p[1] - from[1]) : p[1]);
     g.save();
-    g.globalCompositeOperation = "lighter";
+    g.globalCompositeOperation = "screen";
     for (const [i, j] of this.props.scene.edges) {
       let p = px[i!]!, q = px[j!]!;
       if (far(q) < far(p)) [p, q] = [q, p];
-      glow(g, p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, 27, "110,255,208", 0.85 * a);
+      glow(g, p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, 30, "98,240,190", 0.78 * a);
     }
     g.restore();
   }

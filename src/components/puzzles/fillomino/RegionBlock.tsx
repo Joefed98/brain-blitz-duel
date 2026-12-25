@@ -43,9 +43,9 @@ export function RegionBlock() {
         <svg width="178" height="94" viewBox="0 0 178 94" aria-hidden="true">
           <defs>
             <linearGradient id="rgn-mint" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#a5f8e6" />{/* design-lint-ignore: game art (the mint region) */}
-              <stop offset="0.45" stopColor="#74dcca" />{/* design-lint-ignore: game art (the mint region) */}
-              <stop offset="1" stopColor="#58c4b2" />{/* design-lint-ignore: game art (the mint region) */}
+              <stop offset="0" stopColor="#b2f9ed" />{/* design-lint-ignore: game art (the mint region) */}
+              <stop offset="0.45" stopColor="#73dac9" />{/* design-lint-ignore: game art (the mint region) */}
+              <stop offset="1" stopColor="#4ab6ad" />{/* design-lint-ignore: game art (the mint region) */}
             </linearGradient>
           </defs>
           <path d="M0 45H44V4H178V94H0Z" className="rgn-score-foot" />

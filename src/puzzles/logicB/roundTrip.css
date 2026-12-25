@@ -5,11 +5,11 @@
 [data-lb="roundtrip"] {
   --lb-btn-w: 99px;
   --lb-btn-gap: 11px;
-  --lb-btn-face: linear-gradient(180deg, #a5684b, #9a5638 36%, #8f4c30 62%, #8c4a2f); /* design-lint-ignore: game art */
-  --lb-btn-light: #c79a80; /* design-lint-ignore: game art */
-  --lb-btn-dark: #6d3520; /* design-lint-ignore: game art */
-  --lb-btn-edge: rgb(36 14 10 / 0.75); /* design-lint-ignore: game art */
-  --lb-btn-ledge: #5f2f1f; /* design-lint-ignore: game art */
+  --lb-btn-face: linear-gradient(180deg, #a5715e, #975f48 22%, #90533b 38%, #8b4d33 50%, #8c4f36 64%, #894e37 78%, #7e4733); /* design-lint-ignore: game art */
+  --lb-btn-light: #bb9f94; /* design-lint-ignore: game art */
+  --lb-btn-dark: #643826; /* design-lint-ignore: game art */
+  --lb-btn-edge: rgb(34 26 32 / 0.8); /* design-lint-ignore: game art */
+  --lb-btn-ledge: #53322a; /* design-lint-ignore: game art */
   --lb-btn-ink: white;
 }
 [data-lb="roundtrip"] .lb-btn[data-on] {
@@ -20,7 +20,7 @@
   --lb-btn-ink: #14182a; /* design-lint-ignore: game art */
 }
 /* Finish waits, its word faded, until the loop is closed. */
-[data-lb="roundtrip"] .lb-btn:last-child:disabled { --lb-btn-ink: #d9b7ab; } /* design-lint-ignore: game art */
+[data-lb="roundtrip"] .lb-btn:last-child:disabled { --lb-btn-ink: #cbd9ec; } /* design-lint-ignore: game art */
 [data-lb="roundtrip"] .lb-count > span + span { margin-left: 12px; }
 .rt-live { width: calc(100% - 12px); height: calc(100% - 9px); margin: 1px auto 0; }
 .rt-map {

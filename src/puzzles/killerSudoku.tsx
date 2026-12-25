@@ -83,15 +83,17 @@ export function cageOutline(cells: readonly number[], dx = 6.4, dy = 6.4): strin
 /** How long the wave of gold takes to reach the last cage; each cage's own spring runs about 1.1 s. */
 const WIN_SPREAD_MS = 2300;
 
-/** When the win reaches each cage (ms): nearest first from the cage of the last digit placed, evenly one after another. */
+/** When the win reaches each cage (ms), evenly one after another: the cage of the last digit placed, then the cages whose sums
+    stand on its row, then row by row outwards, the nearest first (the signed frames' own order). */
 export function killerCageTimes(cages: readonly KillerCage[], from: number | null): number[] {
-  const mid = (cage: KillerCage) => {
-    const n = cage.cells.length;
-    return [cage.cells.reduce((t, c) => t + Math.floor(c / SUDOKU_COLS), 0) / n, cage.cells.reduce((t, c) => t + (c % SUDOKU_COLS), 0) / n] as const;
-  };
   const first = Math.max(0, cages.findIndex((cage) => from !== null && cage.cells.includes(from)));
-  const [y, x] = cages[first] ? mid(cages[first]) : [0, 0];
-  const order = cages.map((cage, k) => ({ k, far: k === first ? -1 : Math.hypot(mid(cage)[0] - y, mid(cage)[1] - x), at: cageAnchor(cage) }));
+  const start = from ?? (cages[first] ? cageAnchor(cages[first]) : 0);
+  const order = cages.map((cage, k) => {
+    const at = cageAnchor(cage);
+    const rows = Math.abs(Math.floor(at / SUDOKU_COLS) - Math.floor(start / SUDOKU_COLS));
+    const cols = Math.abs((at % SUDOKU_COLS) - (start % SUDOKU_COLS));
+    return { k, far: k === first ? -1 : rows * SUDOKU_COLS + cols, at };
+  });
   order.sort((a, b) => a.far - b.far || a.at - b.at);
   const out = new Array<number>(cages.length).fill(0);
   order.forEach(({ k }, i) => (out[k] = Math.round((i / Math.max(1, cages.length - 1)) * WIN_SPREAD_MS)));
@@ -456,7 +458,7 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
       end={end}
       count={
         <>
-          <span aria-hidden="true">{cageNow >= 0 ? `Cage ${cageState?.total ?? 0} / ${cageSum}` : `Filled ${filled} / ${SUDOKU_CELLS}`}</span>
+          <span aria-hidden="true">{cageNow >= 0 ? `Cage\u2002${cageState?.total ?? 0} / ${cageSum}` : `Filled\u2002${filled} / ${SUDOKU_CELLS}`}</span>
           <span className="sr-only" data-hud-pill="cage" aria-live="polite" data-broken={showMistakes && cageState?.broken ? "" : undefined}>
             {cageNow >= 0 && !end ? `This cage ${cageState?.total ?? 0} of ${cageSum}, ${cageLeft} ${cageLeft === 1 ? "square" : "squares"} left` : null}
           </span>

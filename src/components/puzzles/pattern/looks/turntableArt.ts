@@ -165,6 +165,13 @@ export const rgba = (hex: string, a: number): string => {
   const n = parseInt(hex.slice(1), 16);
   return `rgb(${n >> 16} ${(n >> 8) & 255} ${n & 255} / ${a})`;
 };
+/** Light turned round a wheel's middle, as on lathed metal: `stops` go once round, from `a`. */
+const lathe = (ctx: Ctx, stops: readonly (readonly [number, string])[], a: number) => {
+  const g = ctx.createConicGradient(a, 0, 0);
+  for (const [at, col] of stops) g.addColorStop(at, col);
+  return g;
+};
+const LATHED = [[0, "#e9b04c"], [0.05, "#d08a30"], [0.13, "#a5611f"], [0.2, "#c78231"], [0.27, "#f2c873"], [0.33, "#fff0be"], [0.38, "#e6ac49"], [0.5, "#dc9a3b"], [0.6, "#f0b852"], [0.7, "#ffdd8d"], [0.78, "#f3c565"], [0.85, "#fff2c6"], [0.9, "#e2a744"], [1, "#e9b04c"]] as const;
 const disc = (ctx: Ctx, r: number) => {
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, TAU);
@@ -184,9 +191,16 @@ function teethPath(ctx: Ctx, g: Wheel, s: number, turn: number, grow = 0): void 
 /** The wheel's shadow on the deck. */
 export function drawWheelShadow(ctx: Ctx, g: Wheel, s: number, turn: number): void {
   ctx.save();
-  ctx.translate(g.x + s * 0.05, g.y + s * 0.075);
+  ctx.translate(g.x + s * 0.022, g.y + s * 0.04);
+  ctx.shadowColor = "rgb(20 6 3 / 0.7)";
+  ctx.shadowBlur = s * 0.1;
+  // The gap behind the teeth is dark all round; each tooth then throws its own edge.
+  disc(ctx, (g.R + 0.045) * s);
+  ctx.fillStyle = "rgb(34 14 8 / 0.92)";
+  ctx.fill();
+  ctx.shadowBlur = 0;
   teethPath(ctx, g, s, turn, s * 0.012);
-  ctx.fillStyle = "rgb(24 9 5 / 0.72)";
+  ctx.fillStyle = "rgb(24 9 5 / 0.8)";
   ctx.fill();
   ctx.restore();
 }
@@ -209,35 +223,37 @@ export function drawWheel(ctx: Ctx, g: Wheel, s: number, look: WheelLook): void 
   ctx.save();
   ctx.translate(g.x, g.y);
   ctx.lineJoin = "round";
-  // Teeth: lit brass on the top left, brown where they turn away.
+  // Teeth: lit brass on the top left, brown where they turn away, each with a dark outline and its own lit edge.
   teethPath(ctx, g, s, -g.phase + look.turn);
-  ctx.fillStyle = lin(ctx, R, [[0, "#ffd98a"], [0.24, "#f3b44e"], [0.55, "#d8903a"], [0.8, "#b06a25"], [1, "#8d4d18"]]);
-  ctx.fill();
-  ctx.strokeStyle = lin(ctx, R, [[0, "#fff0c2"], [0.4, "#f5c979"], [0.7, "#a5662a"], [1, "#6a3812"]]);
-  ctx.lineWidth = Math.max(1, s * 0.013);
+  ctx.strokeStyle = "#3a1a0a";
+  ctx.lineWidth = Math.max(1.4, s * 0.034);
   ctx.stroke();
-  // Each tooth's own shaded foot.
+  ctx.fillStyle = lathe(ctx, [[0, "#c98434"], [0.08, "#ecb050"], [0.16, "#a4601f"], [0.25, "#cf8c36"], [0.35, "#a8641f"], [0.46, "#d99a3d"], [0.54, "#c27f2f"], [0.6, "#f0ba55"], [0.72, "#f8cc72"], [0.84, "#e6ab49"], [0.92, "#f6cf7e"], [1, "#c98434"]], 0);
+  ctx.fill();
+  ctx.strokeStyle = lin(ctx, R, [[0, "#fff4cf"], [0.34, "#fbdc9b"], [0.52, "#cf8d3c"], [0.75, "#a9682a"], [1, "#8a4d1b"]]);
+  ctx.lineWidth = Math.max(0.8, s * 0.012);
+  ctx.stroke();
   ctx.save();
   ctx.clip();
-  teethPath(ctx, g, s, -g.phase + look.turn, -s * 0.03);
-  ctx.strokeStyle = "rgb(110 56 14 / 0.4)";
-  ctx.lineWidth = s * 0.016;
+  teethPath(ctx, g, s, -g.phase + look.turn, -s * 0.024);
+  ctx.strokeStyle = "rgb(120 62 16 / 0.5)";
+  ctx.lineWidth = Math.max(0.6, s * 0.01);
   ctx.stroke();
   ctx.restore();
   const rim = R - s * 0.075 * (big ? 1 : 0.9), face = big ? R * 0.72 : R * 0.68;
   disc(ctx, rim + s * 0.02);
-  ctx.fillStyle = lin(ctx, R, [[0, "#c68b36"], [0.5, "#a96a24"], [1, "#77421a"]]);
+  ctx.fillStyle = lathe(ctx, LATHED, 0);
   ctx.fill();
   // The rim: brass bands of light.
   disc(ctx, rim);
-  ctx.fillStyle = lin(ctx, rim, [[0, "#e2a94a"], [0.12, "#ffe9ad"], [0.27, "#d6993c"], [0.45, "#edc377"], [0.6, "#bd7c2c"], [0.76, "#96571f"], [0.9, "#c98f45"], [1, "#6e3d16"]], Math.PI / 3);
+  ctx.fillStyle = lin(ctx, rim, [[0, "#e2a94a"], [0.12, "#ffe9ad"], [0.27, "#e0a749"], [0.45, "#f3cd84"], [0.6, "#c98836"], [0.76, "#a5611f"], [0.9, "#dba552"], [1, "#8a4d18"]], Math.PI / 3);
   ctx.fill();
   disc(ctx, (rim + face) / 2 + s * 0.012 * m);
-  ctx.strokeStyle = "rgb(120 68 20 / 0.55)";
-  ctx.lineWidth = s * 0.014 * m;
+  ctx.strokeStyle = "rgb(110 60 18 / 0.7)";
+  ctx.lineWidth = s * 0.012 * m;
   ctx.stroke();
   disc(ctx, face + s * 0.035 * m);
-  ctx.strokeStyle = lin(ctx, face, [[0, "#8a5520"], [0.5, "#ffeec0"], [1, "#fff6da"]], Math.PI / 3);
+  ctx.strokeStyle = lin(ctx, face, [[0, "#fff6da"], [0.35, "#f6d083"], [0.6, "#a5642a"], [1, "#e9b765"]], Math.PI / 3);
   ctx.lineWidth = s * 0.026 * m;
   ctx.stroke();
   disc(ctx, face + s * 0.018 * m);
@@ -257,7 +273,7 @@ export function drawWheel(ctx: Ctx, g: Wheel, s: number, look: WheelLook): void 
   ctx.fillStyle = glow;
   ctx.fillRect(-face, -face, face * 2, face * 2);
   if (look.lit > 0) {
-    ctx.fillStyle = rgba(colour, 0.36 * look.lit);
+    ctx.fillStyle = rgba(colour, 0.2 * look.lit);
     ctx.fillRect(-face, -face, face * 2, face * 2);
   }
   // Spokes turn with the wheel; one stands under the jewel.
@@ -266,17 +282,27 @@ export function drawWheel(ctx: Ctx, g: Wheel, s: number, look: WheelLook): void 
   for (let k = 0; k < spokes; k++) {
     ctx.rotate(TAU / spokes);
     ctx.fillStyle = "#1a0b06";
-    ctx.fillRect(0, -s * 0.03 * m, face, s * 0.06 * m);
-    ctx.fillStyle = "rgb(196 140 60 / 0.75)";
-    ctx.fillRect(face * 0.5, -Math.max(0.5, s * 0.006), face * 0.46, Math.max(1, s * 0.012));
+    ctx.fillRect(0, -s * 0.045 * m, face, s * 0.09 * m);
+    ctx.fillStyle = "rgb(204 158 84 / 0.8)";
+    ctx.fillRect(face * 0.5, -Math.max(0.4, s * 0.005), face * 0.43, Math.max(0.8, s * 0.01));
+  }
+  if (look.lit > 0) {
+    // Its light stands over the spokes too.
+    ctx.fillStyle = rgba(colour, 0.28 * look.lit);
+    ctx.fillRect(-face, -face, face * 2, face * 2);
   }
   ctx.restore();
   ctx.save();
   disc(ctx, face);
   ctx.clip();
-  disc(ctx, face + s * 0.03);
-  ctx.strokeStyle = "rgb(0 0 0 / 0.55)";
-  ctx.lineWidth = s * 0.09 * m;
+  // The wall the face sits in: a dark ring all round it, blackest where they meet.
+  disc(ctx, face);
+  ctx.strokeStyle = "#231009";
+  ctx.lineWidth = s * 0.085 * m;
+  ctx.stroke();
+  disc(ctx, face - s * 0.046 * m);
+  ctx.strokeStyle = "rgb(0 0 0 / 0.7)";
+  ctx.lineWidth = s * 0.014 * m;
   ctx.stroke();
   if (look.blur > 0) {
     // Speed: arcs of its colour trailing the jewel.
@@ -304,15 +330,18 @@ export function drawWheel(ctx: Ctx, g: Wheel, s: number, look: WheelLook): void 
   }
   // The hub.
   const hub = look.locked ? R * 0.37 : R * (big ? 0.375 : 0.4);
-  disc(ctx, hub + s * 0.018);
+  disc(ctx, hub + s * 0.03 * m);
+  ctx.fillStyle = lin(ctx, hub, [[0, "#fff3cc"], [0.4, "#efc06a"], [0.7, "#a5642a"], [1, "#c9873a"]]);
+  ctx.fill();
+  disc(ctx, hub + s * 0.012 * m);
   ctx.fillStyle = "#1d0c06";
   ctx.fill();
-  disc(ctx, hub);
-  ctx.fillStyle = lin(ctx, hub, [[0, "#ffe6a8"], [0.2, "#eab04c"], [0.42, "#b87528"], [0.56, "#ffe0a0"], [0.72, "#c07c2c"], [1, "#8b4c17"]]);
+  disc(ctx, hub - s * 0.016 * m);
+  ctx.fillStyle = lathe(ctx, [[0, "#c47c2a"], [0.07, "#9a5418"], [0.16, "#b96f26"], [0.28, "#de9636"], [0.35, "#ffe3a2"], [0.4, "#cf8830"], [0.47, "#a45c1b"], [0.55, "#e2a240"], [0.66, "#f4c063"], [0.76, "#e8a742"], [0.84, "#ffeab2"], [0.89, "#d89033"], [1, "#c47c2a"]], 0);
   ctx.fill();
   if (look.locked) {
-    disc(ctx, hub * 0.98);
-    ctx.fillStyle = lin(ctx, hub, [[0, "#b27b2e"], [0.4, "#d9ab5c"], [0.6, "#a06c2c"], [1, "#7c4b1c"]], Math.PI / 3);
+    disc(ctx, hub - s * 0.012);
+    ctx.fillStyle = lin(ctx, hub, [[0, "#c08834"], [0.3, "#a56c28"], [0.44, "#e9c078"], [0.56, "#b67c33"], [0.8, "#8b5520"], [1, "#a8702f"]], Math.PI / 3.4);
     ctx.fill();
     const k = hub * 0.33;
     ctx.fillStyle = "#101a2b";
@@ -332,9 +361,9 @@ export function drawWheel(ctx: Ctx, g: Wheel, s: number, look: WheelLook): void 
     ctx.fillStyle = "#d7a34c";
     ctx.fill();
   } else {
-    for (const q of [0.8, 0.62]) {
+    for (const q of [0.94, 0.7]) {
       disc(ctx, hub * q);
-      ctx.strokeStyle = "rgb(118 62 16 / 0.7)";
+      ctx.strokeStyle = "rgb(96 48 10 / 0.8)";
       ctx.lineWidth = Math.max(0.7, s * 0.009);
       ctx.stroke();
     }
@@ -342,13 +371,18 @@ export function drawWheel(ctx: Ctx, g: Wheel, s: number, look: WheelLook): void 
     ctx.fillStyle = "#3a1a08";
     ctx.fill();
     disc(ctx, hub * 0.46);
-    ctx.fillStyle = big ? lin(ctx, hub * 0.46, [[0, "#8a98a6"], [0.3, "#e4ebf0"], [0.48, "#8d9aa7"], [0.52, "#3f4c5a"], [0.78, "#a4b0bc"], [1, "#4a5764"]], Math.PI / 3.4) : "#0e1b30";
+    ctx.fillStyle = big ? lin(ctx, hub * 0.46, [[0, "#eef3f7"], [0.2, "#c3ccd6"], [0.42, "#7d8997"], [0.52, "#394654"], [0.6, "#5b6876"], [0.78, "#b9c4cf"], [1, "#8d99a6"]], Math.PI / 3.4) : "#0e1b30";
     ctx.fill();
   }
   if (look.quiet > 0) {
     disc(ctx, rim + s * 0.02);
-    ctx.fillStyle = `rgb(44 26 10 / ${0.42 * look.quiet})`;
+    // Shade that keeps the brass brown rather than greying it.
+    ctx.save();
+    ctx.globalAlpha *= look.quiet;
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = "#9c7a5c";
     ctx.fill();
+    ctx.restore();
   }
   if (look.warm > 0) {
     disc(ctx, rim);
@@ -360,9 +394,9 @@ export function drawWheel(ctx: Ctx, g: Wheel, s: number, look: WheelLook): void 
     ctx.save();
     ctx.shadowColor = gold ? "#ffe45a" : "#7fe6ff";
     ctx.shadowBlur = s * (gold ? 0.16 : 0.07);
-    disc(ctx, (rim + face) / 2 + s * (big ? 0.035 : 0.02));
+    disc(ctx, rim - s * (gold ? 0.03 : 0.03));
     ctx.strokeStyle = gold ? "#fff07e" : "#93e8fb";
-    ctx.lineWidth = s * (gold ? (big ? 0.05 : 0.046) : 0.026);
+    ctx.lineWidth = s * (gold ? (big ? 0.042 : 0.04) : 0.024);
     ctx.stroke();
     if (gold) ctx.stroke();
     ctx.restore();
@@ -375,25 +409,25 @@ export const jewelAt = (g: Wheel, s: number, turn: number): readonly [number, nu
   return [g.x + Math.cos(a) * d, g.y + Math.sin(a) * d];
 };
 export function drawJewel(ctx: Ctx, g: Wheel, s: number, turn: number, dim = 0): void {
-  const [x, y] = jewelAt(g, s, turn), r = s * (g.kind === "B" ? 0.178 : 0.115), colour = JEWELS[g.i % JEWELS.length]!;
+  const [x, y] = jewelAt(g, s, turn), r = s * (g.kind === "B" ? 0.187 : 0.118), colour = JEWELS[g.i % JEWELS.length]!;
   ctx.save();
   ctx.translate(x, y);
   ctx.save();
   ctx.shadowColor = "rgb(0 0 0 / 0.6)";
   ctx.shadowBlur = r * 0.35;
   ctx.shadowOffsetY = r * 0.16;
-  disc(ctx, r * 1.13);
-  ctx.fillStyle = "#3a1a0a";
+  disc(ctx, r * 1.17);
+  ctx.fillStyle = "#2a1008";
   ctx.fill();
   ctx.restore();
-  disc(ctx, r * 1.07);
-  ctx.strokeStyle = lin(ctx, r, [[0, "#f3c27a"], [0.5, "#8a4a1c"], [1, "#d9924a"]]);
-  ctx.lineWidth = r * 0.09;
+  disc(ctx, r * 1.08);
+  ctx.strokeStyle = lin(ctx, r, [[0, "#c98a4a"], [0.4, "#6e3514"], [0.75, "#8a4a1e"], [1, "#5a290f"]]);
+  ctx.lineWidth = r * 0.12;
   ctx.stroke();
   disc(ctx, r);
   ctx.fillStyle = colour;
   ctx.fill();
-  ctx.fillStyle = lin(ctx, r, [[0, "rgb(255 255 255 / 0.25)"], [0.5, "rgb(255 255 255 / 0)"], [0.72, "rgb(30 24 34 / 0.5)"], [1, "rgb(22 18 26 / 0.78)"]], Math.PI / 2.6);
+  ctx.fillStyle = lin(ctx, r, [[0, "rgb(255 255 255 / 0.32)"], [0.46, "rgb(255 255 255 / 0)"], [0.56, "rgb(30 24 30 / 0.12)"], [0.68, "rgb(40 36 42 / 0.6)"], [0.84, "rgb(66 62 68 / 0.8)"], [1, "rgb(92 90 94 / 0.82)"]], Math.PI / 2.6);
   ctx.fill();
   const hi = ctx.createRadialGradient(-r * 0.36, -r * 0.4, 0, -r * 0.36, -r * 0.4, r * 0.62);
   hi.addColorStop(0, "rgb(255 255 255 / 0.98)");
@@ -401,6 +435,10 @@ export function drawJewel(ctx: Ctx, g: Wheel, s: number, turn: number, dim = 0):
   hi.addColorStop(1, "rgb(255 255 255 / 0)");
   ctx.fillStyle = hi;
   ctx.fill();
+  disc(ctx, r * 0.985);
+  ctx.strokeStyle = "rgb(16 22 44 / 0.7)";
+  ctx.lineWidth = r * 0.05;
+  ctx.stroke();
   ctx.lineCap = "round";
   ctx.lineWidth = r * 0.09;
   ctx.strokeStyle = "rgb(255 255 255 / 0.6)";
@@ -419,7 +457,7 @@ export function drawJewel(ctx: Ctx, g: Wheel, s: number, turn: number, dim = 0):
 }
 /** A mark: a gold-framed arrowhead pointing in at its wheel. */
 export function drawMark(ctx: Ctx, g: Wheel, s: number, glow = 0): void {
-  const d = (g.R + MARK_OUT - 0.02) * s, k = s * (g.kind === "B" ? 0.2 : 0.165), colour = JEWELS[g.i % JEWELS.length]!;
+  const d = (g.R + MARK_OUT - 0.02) * s, k = s * (g.kind === "B" ? 0.225 : 0.18), colour = JEWELS[g.i % JEWELS.length]!;
   ctx.save();
   ctx.translate(g.x + Math.cos(g.mark) * d, g.y - Math.sin(g.mark) * d);
   ctx.rotate(-g.mark);
@@ -454,12 +492,12 @@ export function drawMark(ctx: Ctx, g: Wheel, s: number, glow = 0): void {
   ctx.fillStyle = metal;
   ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(-0.42 * k, 0);
-  ctx.lineTo(0.5 * k, -0.6 * k);
-  ctx.lineTo(0.5 * k, 0.6 * k);
+  ctx.moveTo(-0.5 * k, 0);
+  ctx.lineTo(0.5 * k, -0.62 * k);
+  ctx.lineTo(0.5 * k, 0.62 * k);
   ctx.closePath();
   ctx.strokeStyle = "#241009";
-  ctx.lineWidth = k * 0.2;
+  ctx.lineWidth = k * 0.16;
   ctx.stroke();
   ctx.fillStyle = colour;
   ctx.fill();
@@ -496,7 +534,7 @@ export function drawTag(ctx: Ctx, L: TurntableLayout, t: TurntableLayout["tags"]
 }
 /** Which way a touched wheel turns: a white arrow round its hub, on the side away from the jewel. */
 export function drawArrow(ctx: Ctx, g: Wheel, s: number, dir: 1 | -1, jewel: number): void {
-  const r = g.R * s * 0.55, mid = jewel + Math.PI, half = 0.72, a0 = mid - dir * half, a1 = mid + dir * half, w = Math.max(1.6, g.R * s * 0.03);
+  const r = g.R * s * 0.535, mid = jewel + Math.PI, half = 0.66, a0 = mid - dir * half, a1 = mid + dir * half, w = Math.max(1.8, g.R * s * 0.032);
   ctx.save();
   ctx.translate(g.x, g.y);
   ctx.shadowColor = "rgb(0 0 0 / 0.6)";
@@ -507,7 +545,7 @@ export function drawArrow(ctx: Ctx, g: Wheel, s: number, dir: 1 | -1, jewel: num
   ctx.beginPath();
   ctx.arc(0, 0, r, a0, a1, dir < 0);
   ctx.stroke();
-  const x = Math.cos(a1) * r, y = Math.sin(a1) * r, t = a1 + (dir * Math.PI) / 2, h = w * 3.1;
+  const x = Math.cos(a1) * r, y = Math.sin(a1) * r, t = a1 + (dir * Math.PI) / 2, h = w * 2.1;
   ctx.beginPath();
   ctx.moveTo(x + Math.cos(t) * h, y + Math.sin(t) * h);
   ctx.lineTo(x + Math.cos(t + 2.2) * h * 0.9, y + Math.sin(t + 2.2) * h * 0.9);

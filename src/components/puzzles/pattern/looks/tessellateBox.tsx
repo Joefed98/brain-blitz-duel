@@ -15,19 +15,19 @@ export function TessellateBox() {
   return (
     <div className="tess-box" data-still={still ? "" : undefined} data-parts={parts.length}>
       <i className="tess-box-brass" /><i className="tess-box-brass" /><i className="tess-box-brass" /><i className="tess-box-brass" />
-      <span className="tess-box-side" aria-hidden="true">{LEFT.map((c) => <i key={c} style={{ background: c }} />)}</span>
+      <span className="tess-box-side" aria-hidden="true">{LEFT.map((c) => <i key={c} style={{ backgroundColor: c }} />)}</span>
       <div className="tess-box-rows">
         <p className="tess-box-score" data-words={score.shown === null ? "" : undefined}>{score.text}</p>
         {parts.map((part, i) => (
           <div key={part.name} className="tess-box-row" style={{ "--i": i } as React.CSSProperties}>
-            <span style={{ fontSize: boxTextSize(part.name, 14.5, 17) }}>{part.name}</span>
-            <b><BoxFigure part={part} /></b>
+            <span className="box-fill" style={{ fontSize: boxTextSize(part.name, 15.5, 16) }}>{part.name}</span>
+            <b className="box-fill"><BoxFigure part={part} /></b>
           </div>
         ))}
-        <p className="tess-box-line" style={{ fontSize: boxTextSize(line, 14, 28) }}>{line}</p>
+        <p className="tess-box-line box-fill--line" style={{ fontSize: boxTextSize(line, 15, 27) }}>{line}</p>
         <button type="button" onClick={button.onPress}>{button.label}</button>
       </div>
-      <span className="tess-box-side" aria-hidden="true">{RIGHT.map((c) => <i key={c} style={{ background: c }} />)}</span>
+      <span className="tess-box-side" aria-hidden="true">{RIGHT.map((c) => <i key={c} style={{ backgroundColor: c }} />)}</span>
     </div>
   );
 }

@@ -3,6 +3,7 @@
  * page and its second tap lands where Rooms' own Join is, with no transition between. It is not a try: no "Room codes are
  * 4 characters", no shake. A deliberate tap on Rooms' Join with no code after the guard has passed still says so, and
  * a tap with a code in the box is never held back. The real app in headless Chromium, 375x667 and 390x844.
+ * Changed with Joe's approval, 24 Dec 2026 (rooms and lobby redraw): Rooms' button reads "Join a room".
  *
  *   bun scripts/home-join-double-tap-check.ts
  */
@@ -39,7 +40,7 @@ try {
             if (!document.querySelector("#code")) return;
             watch.disconnect();
             setTimeout(() => {
-              const buttons = [...document.querySelectorAll("button")].filter((b) => b.textContent?.trim() === "Join");
+              const buttons = [...document.querySelectorAll("button")].filter((b) => b.textContent?.trim() === "Join a room");
               buttons[buttons.length - 1]?.click();
               w.__secondTap = true;
             }, 150);
@@ -56,7 +57,7 @@ try {
         check(await page.evaluate(() => !document.querySelector(".animate-shake")), `${label}: the second tap shook the code row`);
         // A deliberate tap later with nothing typed still says so.
         await page.waitForTimeout(600);
-        const join = page.locator("button", { hasText: /^Join$/ }).last();
+        const join = page.locator("button", { hasText: /^Join a room$/ }).last();
         await join.click();
         await page.waitForTimeout(300);
         check((await page.evaluate(() => document.body.innerText)).includes(ERROR), `${label}: a deliberate Join with no code, after the page has settled, still says "${ERROR}"`);
@@ -69,7 +70,7 @@ try {
       const { context, page } = await app.open("/rooms", viewport, "#code");
       try {
         await page.fill("#code", "AB");
-        await page.locator("button", { hasText: /^Join$/ }).last().click();
+        await page.locator("button", { hasText: /^Join a room$/ }).last().click();
         await page.waitForTimeout(300);
         check((await page.evaluate(() => document.body.innerText)).includes(ERROR), `${label}: a short code typed in the box is answered at once ("${ERROR}")`);
       } finally {
