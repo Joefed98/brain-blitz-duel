@@ -20,7 +20,7 @@ import { CHROMIUM, harnessPage, startHarnessServer } from "../player-card-lib";
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const OUT = arg("out") ?? "screenshots/cosmetics-items";
 const TAG = arg("tag") ?? "before";
-const ONLY = arg("only")?.split(",") ?? ["arts", "frames", "names", "avatars", "contrast"];
+const ONLY = arg("only")?.split(",") ?? ["arts", "frames", "names", "avatars", "steps", "contrast"];
 mkdirSync(OUT, { recursive: true });
 
 type Look = { cardArt: string; frame: string; nameColour: string | null; avatar: Record<string, unknown> };
@@ -86,6 +86,26 @@ for (const [name, list] of Object.entries(SHEETS)) {
   }
 }
 
+// The podium step cards: every frame at the sizes the podium and the winner reveal draw (height, avatar, column width).
+if (ONLY.includes("steps")) {
+  const sizes = [[118, 52, 122], [98, 52, 122], [96, 56, 117], [78, 48, 117], [72, 38, 111]] as const;
+  const page = await draw(
+    <main>
+      {Object.keys(FRAMES).map((id) => (
+        <div key={id} data-step-row="">
+          <span>{id}</span>
+          {sizes.map(([h, av, w]) => <div key={h} data-av={av} style={{ width: w }}><StepCard player={player({ ...LOOK, cardArt: "card-art.neon-skyline", frame: id, nameColour: "name-colour.gold-leaf" })} height={h} edge="#5AD7FF" /></div>)}
+          <MiniPlayerCard player={player({ ...LOOK, cardArt: "card-art.neon-skyline", frame: id })} height={72} />
+        </div>
+      ))}
+    </main>,
+    `[data-step-row]{display:grid;grid-template-columns:130px repeat(5,130px) 200px;gap:8px;align-items:end;padding:6px;font:12px var(--jz-font);color:#fff}${[38, 48, 52, 56].map((a) => `[data-av="${a}"] .jzcard-step{--step-av:${a}px!important}`).join("")}`,
+    1100,
+  );
+  await page.screenshot({ path: join(OUT, `steps-${TAG}.png`), fullPage: true });
+  await page.close();
+}
+
 if (ONLY.includes("contrast")) {
   // The way name-colour-measure reads it: the letters' darkest paint (5th percentile) against the brightest of what is
   // drawn right round them (95th percentile, 1 to 3 device px out, the name's own edge and glow included).
@@ -97,6 +117,7 @@ if (ONLY.includes("contrast")) {
       <main style={{ padding: 8 }}>
         {arts.map((art) => <div key={art} data-on={art} style={{ width: 280, marginBottom: 6 }}><PlayerBand player={player({ ...LOOK, cardArt: art, nameColour: id })} /></div>)}
         {[["results row", "#111a33"], ["your results row", "#1d2a55"]].map(([on, bg]) => <div key={on} data-on={on} style={{ width: 280, background: bg, padding: 6 }}><PlayerChip signature player={player({ ...LOOK, nameColour: id })} /></div>)}
+        <div data-on="podium card" style={{ width: 120 }}><StepCard player={player({ ...LOOK, cardArt: "card-art.frost", frame: "frame.gold", nameColour: id })} height={96} edge="#5AD7FF" /></div>
       </main>
     );
     const shots: Buffer[] = [];

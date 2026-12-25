@@ -137,7 +137,8 @@ export function FitName({
       observer?.disconnect();
       if (frame) win.cancelAnimationFrame(frame);
     };
-  }, [text, min, twoLines, twoLineMin, maxHeight, roomOf]);
+    // A look that arrives after the card (its name colour, a heavier weight) is measured again.
+  }, [text, min, twoLines, twoLineMin, maxHeight, roomOf, className, style?.fontWeight]);
   return (
     <span ref={ref} className={`jzcard-fit${className ? ` ${className}` : ""}`} data-breaks={breaks === "natural" ? "natural" : undefined} style={style} {...rest}>
       {shown}
