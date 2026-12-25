@@ -353,6 +353,7 @@ This was a browser on a server. Only a real phone can show:
 - Real weak signal: lifts, trains, moving from Wi-Fi to mobile.
 - How fast the 3D games start, and whether they run on a weaker phone. This server draws 3D without a graphics chip.
 - How a phone's own "storage full" behaves. Here the browser was told a limit.
+- How long a phone takes to mark its own round, and whether the browser keeps unsent rounds when it was asked to.
 
 ## What was fixed
 
@@ -389,6 +390,38 @@ A player on today's live version gets the update fixes from the release after th
 1. **3D games offline.** A 3D game that has never been opened with a signal now plays offline in its flat view. (It did before too, because of finding 1.) Once opened with a signal it is in 3D offline as well. Fetching all the models ahead would add 8.7 MB and break the 64 MB limit.
 2. **Room to grow is 1 MB.** The next batch of art will go over 64 MB. About 9 MB of what is fetched ahead is music for single games. Keeping it only once played, as most games' music already is, would free that, at the cost of silence offline in those games until they have been played once with a signal.
 3. **The menu and intro music** are 2.7 MB of the 8.8 MB a new player downloads.
+
+## Checks, by name
+
+All run on the server, on this branch with the batch branch (b04046f21) merged in.
+
+**Pass, new here, ten times each:** `offline-practice-check` (all 8 parts, on a build with the switch on), `offline-phone-grade-check`, `offline-art-check`, `offline-start-check`.
+
+**Pass:** `app-update-check`, `offline-delta-check`, `practice-bests-check`, `practice-progress-check`, `practice-goals-check`, `practice-challenge-fit-check`, `practice-seal-check`, `practice-receipt-check`, `practice-switch-check`, `practice-flow-check`, `progress-cache-check`, `beat-hold-check`, `round-end-check`, `transitions-check`, `battery-check`, `room-go-check`, `moments-countdown-check`, `haptics-check`, `signature-beat-check`, `play-tab-shift-check`, `profile-pages-check`, `rated-screens-check`, `solver-progress-check`, `classic-clock-check`, `instant-replay-check`, `score-bug-check`, `shared-box-check`, `reveal-palette-check`, `cosmetics-screens-check`, `cosmetic-redraws-check`, `moments-group3-check`, `home-music-check`, `sound-controls-check`, `sound-manifest-check`, `sound-moments-check`, `voice-lines-check`, `finished-pings-check`, `wordthief-check`, `brain-profile-check`, `brand-assets-check`, `brand-icons-check`, `brand-copy-check`, `push-notifications-check`, `push-testers-check`, `three-sports-check`, `three-tilt-check`, `three-switch-check` (on the production build), `sports-looks-3d-check`, `pattern-redesign-gravity-check`, `no-side-effect-imports-check`, `ci-shards-check`, `design-lint-check`, `build-marker-check`, `vite-guard-check`, `server-task-check`, `server-ascii-check`, `security-fixes-check`, `security-trials-check`, `net-request-check`, `game-catalogue-check`, `game-guide-check`, `tsc`.
+
+**Fail because of this branch, one line each, both listed below:** `offline-media-refresh-check`, `room-practice-grade-check`.
+
+**Fail, and fail the same way on the batch branch without this work:**
+
+| Check | What fails |
+|---|---|
+| `offline-check` | It never presses Continue. With the lines below in a scratch copy, all 75 pass |
+| `journeys-fixes-check` | One line about the offline page |
+| `practice-challenges-check` | Two: `sudoku.speed` and `target.countdown` |
+| `hills-ui-check` | One: "nothing hill-related on the reveal but Play again" |
+| `moments-decisions-check` | One: N176, in `AsyncRun.tsx` |
+| `room-practice-parity-check` | One: it looks for `<GameLayout` |
+| `cards-offline-stamps-check` | One: expects stamp 7, finds 8 |
+| `identity-screens-check` | Two: the star total and the 10 gems |
+| `stage-state-reload-check` | 40 |
+| `first-paint-check` | Two: Flash "did not run" |
+
+**Pass some runs and not others:**
+
+- `countdown-preview-check`. Swerve or Vertigo sometimes has no board behind the 3-2-1: 3 of 8 full runs here and one cut short, none of 11 on the batch branch. The picture gives up after 6 s, and this server, which draws 3D without a graphics chip, needs 4 to 6 s for those two. Run alone, ten times each, the two branches take the same time (Swerve 4.6 and 4.7 s, Vertigo 4.4 and 4.4 s), so this work does not look like the cause, but the difference in full runs is not explained. One other line, the same screen after GO, failed once on each branch. Worth a look in the full suite on a machine with a graphics chip.
+- `server-functions-check`. The one-game challenge lines failed in 3 of 8 runs on each branch, and nothing it reads was changed.
+
+**Not run:** `app-shell-check` (it needs the live database) and the full suite.
 
 ## Check lines that need changing (left as they are)
 
