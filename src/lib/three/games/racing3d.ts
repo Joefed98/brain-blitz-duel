@@ -146,7 +146,7 @@ import {
   type Ribbon,
   WHEEL_STEER_MAX,
 } from "./racing3dLayout";
-import { isRacingStripes, stripedCar } from "./skins3d";
+import { isMoltenGold, isNeonPaint, isRacingStripes, moltenCar, neonCar, stripedCar } from "./skins3d";
 import type { Owned } from "./sportsLiveKit";
 
 /** The stamps with the 3D look: racingRev 5 and racingRev 6 (every level). */
@@ -1558,14 +1558,14 @@ export class RacingView implements ThreeView<RacingState> {
 
   /** The player's own car paint (skins3d.ts): the same car, so the same bounds; rivals' ghosts keep theirs. */
   setLook(look: GameLook): void {
-    const skin = isRacingStripes(look.skin) ? look.skin : null;
+    const skin = isRacingStripes(look.skin) || isMoltenGold(look.skin) || isNeonPaint(look.skin) ? look.skin : null;
     if (skin === this.worn) return;
     this.worn = skin;
     this.scene.remove(this.car.root);
     disposeGroup(this.car.root, this.kit);
     for (const o of this.wornParts.splice(0)) o.dispose();
     this.car = buildCar();
-    if (skin) stripedCar(this.car.body, this.car.paint as MeshPhysicalMaterial, this.car.trim as MeshPhysicalMaterial, this.wornParts, this.host.software);
+    if (skin) (isMoltenGold(skin) ? moltenCar : isNeonPaint(skin) ? neonCar : stripedCar)(this.car.body, this.car.paint as MeshPhysicalMaterial, this.car.trim as MeshPhysicalMaterial, this.wornParts, this.host.software);
     if (this.host.software) liteMaterials(this.car.root);
     this.scene.add(this.car.root);
   }
