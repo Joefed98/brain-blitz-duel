@@ -426,6 +426,9 @@ async function sendsGoWrong(site: Site, browser: Browser): Promise<void> {
   await ph.offline(false);
   ok(await until(async () => plays(site, user).some((p) => p.g === "snap"), 40_000), "a round the server fails on doesn't hold back the next one");
   ok((await runsOf(page)).find((r) => r.type === "commonground")?.status === "queued", "the failed round is still queued");
+  // The signal is cut again only once the phone has heard: cut between the server's store and its answer, the round goes
+  // again and is stored twice (the plan's decision 2, docs/audit-dec24/offline-install.md, which needs a new column).
+  ok(await until(async () => (await runsOf(page)).find((r) => r.type === "snap")?.status === "confirmed", 20_000), "and the phone hears the next one was stored");
   await ctx.unroute("**/_serverFn/**", sick);
 
   // No room even to note that a round was answered: it still isn't sent twice.
