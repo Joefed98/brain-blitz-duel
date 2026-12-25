@@ -599,7 +599,7 @@ function DuelScreen() {
   const scoringMode = roomScoringMode(duel, !!ratedMatchId);
   // Stage 8 PR 3: the winner reveal's length, from the stored results exactly as the server works it out.
   const winnerMs = useMemo(
-    () => (duel ? winnerRevealMsFor(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode) : WINNER_REVEAL_MS),
+    () => (duel ? winnerRevealMsFor(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode, roomTieRounds(duel.puzzles_public)) : WINNER_REVEAL_MS),
     [duel?.round_count, roomPlayers, results, scoringMode], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Everyone's colour and icon, the same on every phone (every row, left players included).
@@ -1316,7 +1316,7 @@ function DuelScreen() {
             ? (() => {
                 // A two-player room's rival may already have left: both still count, as the rounds were placed.
                 const seats = absent.length === 1 && !roomPlayers.includes(absent[0]!) ? [...roomPlayers, absent[0]!] : roomPlayers;
-                const of = (slot: number) => placingFor(results, seats, slot, scoredThrough);
+                const of = (slot: number) => placingFor(results, seats, slot, scoredThrough, tieRounds);
                 return { mine: of(mySlot), absent: absent.length === 1 ? of(absent[0]!.player_slot) : null };
               })()
             : undefined
@@ -1587,6 +1587,7 @@ function DuelScreen() {
               awards={podiumAwards(roomPlayers, results, awardRoundsFor(duel), tieRounds, scoringMode, knockoutMap)}
               mySlot={mySlot}
               results={results}
+              tieRounds={tieRounds}
               roundOrder={duel.round_order}
               isHost={canPlayAgain}
               busy={rematchBusy}
@@ -1634,8 +1635,8 @@ function DuelScreen() {
             myTotal={totalScore(results, mySlot)}
             opponentTotal={totalScore(results, opponentSlot)}
             breakdown={roundBreakdown(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS)}
-            placings={scoringMode === "placings" && !forfeit ? duelPlacings(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS) : null}
-            lastPlaces={scoringMode === "placings" && !forfeit ? duelRoundPlaces(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS) : null}
+            placings={scoringMode === "placings" && !forfeit ? duelPlacings(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS, tieRounds) : null}
+            lastPlaces={scoringMode === "placings" && !forfeit ? duelRoundPlaces(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS, tieRounds) : null}
             roundOrder={duel.round_order}
             busy={rematchBusy}
             isHost={canPlayAgain}

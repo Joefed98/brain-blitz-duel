@@ -270,7 +270,7 @@ export function buildTvView(
     category: titled ? puzzleInfo(titled).category : null,
     phaseStartedAtMs: msOf(room.phase_started_at),
     phaseDueAtMs: tvPhaseDueAtMs(room, pubs[round - 1], () =>
-      winnerRevealMsFor([...players].filter((p) => p.status !== "left"), [...results], roundCount, mode),
+      winnerRevealMsFor([...players].filter((p) => p.status !== "left"), [...results], roundCount, mode, roomTieRounds(pubs)),
     ),
     timeLimitMs: puzzle && playing ? puzzleTimeLimitMs(puzzle) : null,
     serverNowMs: nowMs,
