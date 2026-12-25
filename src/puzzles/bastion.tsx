@@ -384,6 +384,8 @@ function ValleyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
       background="transparent"
       // The signed look in 3D (bastionValley3d.ts) where the 3D engine draws; today's 2D painter otherwise.
       view3d="bastion"
+      // Its canvas runs on to the screen's foot, where the gun stands.
+      view3dFill
       fitWorld
       scene={valleyScene}
       sceneKey={valleySceneKey}
