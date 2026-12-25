@@ -1,0 +1,307 @@
+/*
+ * The event feed (Joe, 25 Dec 2026, direction A "the wire"; docs/event-feed.md): Home's one line, Compete's panel, the
+ * page's list and a row's sheet. Tokens only. A kind of event has one colour (--fd-c), read left to right: a wash behind
+ * the face that is gone by the middle of the row.
+ */
+:is(.fd-row, .fd-wire, .fd-sheet)[data-k] {
+  --fd-c: var(--jz-cyan);
+}
+:is(.fd-row, .fd-wire, .fd-sheet)[data-k="challenge"] {
+  --fd-c: var(--jz-timer-4);
+}
+:is(.fd-row, .fd-wire, .fd-sheet)[data-k="live"],
+:is(.fd-row, .fd-wire, .fd-sheet)[data-k="best"] {
+  --fd-c: var(--jz-loss);
+}
+:is(.fd-row, .fd-wire, .fd-sheet)[data-k="event"],
+:is(.fd-row, .fd-wire, .fd-sheet)[data-k="daily"] {
+  --fd-c: var(--jz-player-4);
+}
+:is(.fd-row, .fd-wire, .fd-sheet)[data-k="king"] {
+  --fd-c: var(--jz-gold);
+}
+:is(.fd-row, .fd-wire, .fd-sheet)[data-k="result"],
+:is(.fd-row, .fd-wire, .fd-sheet)[data-k="badge"],
+:is(.fd-row, .fd-wire, .fd-sheet)[data-k="mine"] {
+  --fd-c: var(--jz-win);
+}
+
+/* ------------------------------------------------------------------ a row */
+.fd-rows {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fd-rows > li + li {
+  border-top: 1px solid var(--jz-lit-line);
+}
+.fd-row {
+  display: grid;
+  width: 100%;
+  min-height: 66px;
+  align-items: center;
+  padding: 10px var(--jz-space-12);
+  gap: var(--jz-space-12);
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fd-c, transparent) 26%, transparent), transparent 46%);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  text-align: left;
+}
+.fd-text {
+  display: block;
+  min-width: 0;
+}
+.fd-line {
+  display: block;
+  font-size: var(--jz-size-label);
+  font-weight: 600;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+}
+.fd-line b,
+.fd-wire-line b {
+  font-weight: 800;
+}
+.fd-sub {
+  display: block;
+  margin-top: 1px;
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+  line-height: 17px;
+}
+.fd-right {
+  display: grid;
+  min-width: 40px;
+  justify-self: end;
+  place-items: center;
+}
+.fd-fig {
+  font-size: 22px;
+  font-stretch: var(--jz-width-title);
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}
+.fd-badge {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.fd-emblem {
+  object-fit: contain;
+}
+.fd-go {
+  padding: 6px var(--jz-space-12);
+  border-radius: var(--jz-round);
+  background: color-mix(in srgb, var(--fd-c) 55%, var(--jz-lit-1));
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 20px;
+}
+/* The trophy (a tournament) or the add-a-friend mark, where a player's disc would be. */
+.fd-round {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--jz-cyan) 10%, var(--jz-lit-1));
+  box-shadow: inset 0 0 0 1px var(--jz-lit-line);
+  place-items: center;
+}
+.fd-round img {
+  width: 65%;
+  height: 65%;
+  object-fit: contain;
+}
+
+/* ------------------------------------------------------------------ Home's line */
+.fd-wire {
+  display: grid;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  padding: 9px 10px;
+  border-radius: 14px;
+  gap: 10px;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  background: linear-gradient(96deg, color-mix(in srgb, var(--fd-c, var(--jz-lit-2)) 42%, var(--jz-lit-1)), var(--jz-lit-1) 60%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fd-c, var(--jz-lit-line)) 45%, var(--jz-lit-line)),
+    inset 0 1px 0 var(--jz-lit-edge);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  text-align: left;
+}
+.fd-wire .fd-round {
+  width: 34px;
+  height: 34px;
+}
+.fd-wire-line {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.fd-more {
+  display: inline-flex;
+  align-items: center;
+  color: var(--jz-cyan);
+  font-size: var(--jz-size-caption);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.fd-row:focus-visible,
+.fd-wire:focus-visible,
+.fd-chip:focus-visible,
+.fd-pill:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: -3px;
+}
+
+/* Compete's short "All" is still a 44 px target. */
+[data-feed-panel] .jz-more-link {
+  min-width: 44px;
+  justify-content: flex-end;
+}
+
+/* ------------------------------------------------------------------ the page */
+/* The tab pages' margins (slate.css): the page opens from two of them. */
+.pad-safe:has(> .fd-page) {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-left: max(1rem, env(safe-area-inset-left));
+}
+.fd-page {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--jz-space-40);
+  gap: var(--jz-space-12);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+}
+.fd-page .fd-title {
+  font-stretch: var(--jz-width-title);
+}
+.fd-chips {
+  display: flex;
+  gap: var(--jz-space-8);
+}
+.fd-chip {
+  position: relative;
+  min-height: 36px;
+  /* 13 px at 390; a narrower phone takes it from the chips, so the row ends with the panel. */
+  padding: 0 clamp(6px, calc(10vw - 26px), 13px);
+  border-radius: var(--jz-round);
+  background: var(--jz-lit-1);
+  box-shadow: inset 0 0 0 1px var(--jz-lit-line);
+  color: var(--jz-text);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* A 44 px target round the 36 px chip. */
+.fd-chip::after {
+  position: absolute;
+  inset: -4px 0;
+  content: "";
+}
+.fd-chip[aria-pressed="true"],
+.fd-pill {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-level-normal) 50%, var(--jz-navy)), color-mix(in srgb, var(--jz-level-normal) 34%, var(--jz-navy)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-level-normal) 70%, var(--jz-navy));
+  color: var(--jz-art-sheen);
+}
+.fd-end {
+  margin: 0;
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ a row's sheet */
+.fd-sheet {
+  background:
+    radial-gradient(120% 60% at 30% 0%, color-mix(in srgb, var(--fd-c) 34%, transparent), transparent 80%),
+    linear-gradient(180deg, var(--jz-lit-1), var(--jz-lit-2));
+}
+.fd-sheet .jz-sheet-grab {
+  width: 44px;
+  height: 5px;
+  background: var(--jz-text-3);
+}
+.fd-sheet-body {
+  padding: 18px var(--jz-space-16) var(--jz-space-20);
+  font-family: var(--jz-font);
+}
+.fd-sheet-who,
+.fd-sheet-game {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fd-sheet-who > div,
+.fd-sheet-game > div {
+  min-width: 0;
+  flex: 1;
+}
+.fd-sheet-name {
+  margin: 0;
+  color: var(--jz-text);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 28px;
+}
+.fd-sheet-when,
+.fd-sheet-game p {
+  margin: 0;
+  color: var(--jz-text-2);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 19px;
+}
+.fd-sheet-game {
+  margin-top: 18px;
+  gap: var(--jz-space-16);
+}
+.fd-sheet-game h3 {
+  margin: 0;
+  color: var(--jz-text);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 24px;
+}
+.fd-huge {
+  display: block;
+  color: var(--jz-text);
+  font-size: 46px;
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 48px;
+}
+.fd-sheet-body > .jz-btn {
+  margin-top: 18px;
+}
+/* The tab pages' gold metal (slate.css) on the sheet's one gold button. */
+.fd-sheet .jz-btn[data-variant="gold"]:not(:active)::before {
+  background:
+    var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat,
+    var(--jz-gold-ledge);
+}
+.fd-sheet-more {
+  display: grid;
+  margin-top: 14px;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+}
+.fd-sheet-more[data-one] {
+  grid-template-columns: 1fr;
+}
+.fd-pill {
+  height: 46px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 800;
+}

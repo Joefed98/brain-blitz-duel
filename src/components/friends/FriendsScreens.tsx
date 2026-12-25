@@ -752,6 +752,13 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
         </Button>
       ) : null}
 
+      {/* Their career (25 Dec 2026): the rating and strengths anyone may see; none across a block. */}
+      {relation === "blocked" ? null : (
+        <Button variant="secondary" size={52} block onClick={() => void navigate({ to: "/career" as never, search: (relation === "self" ? {} : { player: card.id }) as never })} data-friend-career>
+          Career
+        </Button>
+      )}
+
       {relation === "friends" && h2h ? <HeadToHeadPanel name={name} h2h={h2h} /> : null}
 
       {options ? (
