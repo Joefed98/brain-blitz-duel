@@ -200,8 +200,6 @@
   filter: brightness(calc(1 - var(--dusk, 0) * 0.42)) saturate(calc(1 - var(--dusk, 0) * 0.2));
 }
 /* The phone's Increase Contrast: the words read at 4.5:1 or better. */
-@media (prefers-contrast: more) {
-  .bomb-look .bomb-phrase .bph-words {
-    opacity: 1;
-  }
+:root[data-contrast="more"] .bomb-look .bomb-phrase .bph-words {
+  opacity: 1;
 }

@@ -1,6 +1,6 @@
 /**
  * The shapes a colour carries for eyes that can't tell it from its neighbour: Chroma Lines' dots have drawn them since
- * 22 Nov 2026, and every other game draws them only with the phone's Increase Contrast (`prefersMoreContrast`, 24 Dec 2026,
+ * 22 Nov 2026, and every other game draws them only with Increase contrast (Settings, Appearance, or the phone's own; `prefersMoreContrast`, 24 Dec 2026,
  * docs/audit-dec24/accessibility.md). Paths on a 20 x 20 box, white over a dark edge. In an <svg> use `ColourMark`.
  */
 export const COLOUR_MARK_PATH = {

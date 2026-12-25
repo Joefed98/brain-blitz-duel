@@ -726,12 +726,10 @@
   --la-box-up: -8.5%;
 }
 /* The phone's Increase Contrast: the words on it read at 4.5:1 or better. */
-@media (prefers-contrast: more) {
-  .fld-pool:is([data-pool="0"], [data-pool="1"], [data-pool="5"]) svg {
-    filter: brightness(0.66);
-  }
-  .flood-reveal-swatch > span {
-    color: #0b0e1e; /* design-lint-ignore: game art */
-    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; /* design-lint-ignore: game art */
-  }
+:root[data-contrast="more"] .fld-pool:is([data-pool="0"], [data-pool="1"], [data-pool="5"]) svg {
+  filter: brightness(0.66);
+}
+:root[data-contrast="more"] .flood-reveal-swatch > span {
+  color: #0b0e1e; /* design-lint-ignore: game art */
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; /* design-lint-ignore: game art */
 }

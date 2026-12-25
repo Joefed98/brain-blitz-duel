@@ -1,7 +1,7 @@
 import { COLOUR_MARK_PATH } from "@/lib/colourMark";
 
 /**
- * A colour's own mark for a player who asked their phone for more contrast (24 Dec 2026, docs/audit-dec24/accessibility.md):
+ * A colour's own mark for a player who turned on Increase contrast (24 Dec 2026, docs/audit-dec24/accessibility.md):
  * the shapes Chroma Lines' dots have carried since 22 Nov 2026, drawn white over a dark edge. Each caller draws it only while
  * `useMoreContrast()` is true, so nothing changes with that setting off.
  */

@@ -295,8 +295,6 @@
 .mob[data-still],
 .mob[data-still] * { animation: none; transition: none; }
 /* The phone's Increase Contrast: the words on it read at 4.5:1 or better. */
-@media (prefers-contrast: more) {
-  .mob-slab {
-    background: #114655; /* design-lint-ignore: game art */
-  }
+:root[data-contrast="more"] .mob-slab {
+  background: #114655; /* design-lint-ignore: game art */
 }

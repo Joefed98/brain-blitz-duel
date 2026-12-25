@@ -113,11 +113,9 @@
 .nkb[data-still] :is(.nkb-total, li, p, button) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .nkb :is(.nkb-total, li, p, button), .nkk-cell .nkk-tile { animation: none !important; } }
 /* The phone's Increase Contrast: the words on it read at 4.5:1 or better. */
-@media (prefers-contrast: more) {
-  .nkk-board .nkk-sum[data-state="lit"],
-  .nkk-board[data-finish="win"] .nkk-sum {
-    color: #ffffff; /* design-lint-ignore: game art */
-    text-decoration: underline;
-    text-shadow: 0 0 3px #06281a, 0 0 3px #06281a; /* design-lint-ignore: game art */
-  }
+:root[data-contrast="more"] .nkk-board .nkk-sum[data-state="lit"],
+:root[data-contrast="more"] .nkk-board[data-finish="win"] .nkk-sum {
+  color: #ffffff; /* design-lint-ignore: game art */
+  text-decoration: underline;
+  text-shadow: 0 0 3px #06281a, 0 0 3px #06281a; /* design-lint-ignore: game art */
 }

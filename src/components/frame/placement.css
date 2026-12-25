@@ -227,8 +227,6 @@
   --pb-ink: #ffffff; /* design-lint-ignore: game art */
 }
 /* The phone's Increase Contrast: the white words keep a dark edge, so they read on a bright finish too. */
-@media (prefers-contrast: more) {
-  .play-count {
-    text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 4px #000, 0 0 6px #000; /* design-lint-ignore: game art (an edge under the signed white count) */
-  }
+:root[data-contrast="more"] .play-count {
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 4px #000, 0 0 6px #000; /* design-lint-ignore: game art (an edge under the signed white count) */
 }
