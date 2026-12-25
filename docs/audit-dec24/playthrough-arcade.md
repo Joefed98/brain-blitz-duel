@@ -4,7 +4,7 @@ Every arcade game in the catalogue (48), played in the real app in Chromium at 3
 
 This looks for faults only, not for differences from the mockups. It proves nothing about a real phone: Joe does that testing.
 
-**Result: 37 faults in 24 games. All but one are fixed on this branch;** Pinball's box is left, because it needs a check line changed (below). In 780 of 780 runs the sim's score, the server's stored score, the performance box (where the game has one) and the answer reveal all show the same number.
+**Result: 37 faults in 24 games. All are fixed on this branch.** In 780 of 780 runs the sim's score, the server's stored score, the performance box (where the game has one) and the answer reveal all show the same number.
 
 ## The faults, most serious first
 
@@ -19,7 +19,7 @@ This looks for faults only, not for differences from the mockups. It proves noth
 | 7 | Rally | The same kind of crash (a target ring's radius below 0) with the phone on its side: the play area goes black. Not seen upright. | ![Rally](playthrough-arcade/fault-rally-side.jpg) | ![Rally](playthrough-arcade/after-rally-side.jpg) |
 | 8 | Spacewalk | The box leaves out the stored part "First deck" (25), so a best run's parts read 175 of 200. | ![Spacewalk](playthrough-arcade/fault-cross.jpg) | ![Spacewalk](playthrough-arcade/after-cross.jpg) |
 | 9 | The Divide | The box leaves out the stored part "Speed" (15), so the parts do not reach the score. | ![The Divide](playthrough-arcade/fault-divide.jpg) | ![The Divide](playthrough-arcade/after-divide.jpg) |
-| 10 | Pinball | The box shows 4 of the 8 stored parts, 120 points of a possible 200, so its parts do not sum to the score. Needs a check line changed (below). | ![Pinball](playthrough-arcade/fault-pinball-box.jpg) | left (below) |
+| 10 | Pinball | The box shows 4 of the 8 stored parts, 120 points of a possible 200, so its parts do not sum to the score. | ![Pinball](playthrough-arcade/fault-pinball-box.jpg) | ![Pinball](playthrough-arcade/after-pinball-box.jpg) |
 | 11 | Cue Ball | The result line says "Seven down, then the black" on Easy, where the rack needs five. | ![Cue Ball](playthrough-arcade/fault-pool-line.jpg) | ![Cue Ball](playthrough-arcade/after-pool-line.jpg) |
 | 12 | Crazy Golf | Holes finished under par vanish from the reveal's scorecard, and the hole picture is cut at the foot with its result line below the fold. | ![Crazy Golf](playthrough-arcade/fault-minigolf.jpg) | ![Crazy Golf](playthrough-arcade/after-minigolf.jpg) |
 | 13 | Pinball | The reveal's legend spills out of its row and hides the run's timeline. | ![Pinball](playthrough-arcade/fault-pinball.jpg) | ![Pinball](playthrough-arcade/after-pinball.jpg) |
@@ -50,16 +50,18 @@ This looks for faults only, not for differences from the mockups. It proves noth
 
 "Fixed" means the same runs were captured again after the change and the fault is gone. Severity order: blocks the player, then wrong or missing facts, then broken words, then small text.
 
-## Left as they are, with the evidence
+## Pinball's box: eight stored parts on four bumpers
 
-**Pinball's box, 4 of 8 stored parts.** The server stores eight parts (General table 40, Letters 25, Drop targets 20, Skill shots 15, Called ramps 30, Combinations 30, Multiball 15, Jackpots 25). The signed box has four places and shows General table, Letters, Called ramps and Jackpots: 120 of 200 at best. A strong run reads 40 + 25 + 30 + 25 beside 200. The other four are in the reveal's breakdown sheet. `docs/build-dec-2026/differences/pinball.md` item 12 already records it. Naming all eight needs these lines changed, so nothing was done:
+The server stores eight parts and the box has four bumpers. Joe, 25 December 2026: no eight-line box; four lines, each the sum of related stored parts. The pairs are the signed picture's own:
 
-| File | Before | After |
+| Bumper | Stored parts added up | At best |
 | --- | --- | --- |
-| `src/components/roundEnd/boxValues.ts:43` | `export const BOX_PARTS_MAX = 5;` | `export const BOX_PARTS_MAX = 8;` |
-| `scripts/round-end-check.tsx:899` | `ok(BOX_PARTS_PLAIN === 4 && BOX_PARTS_MAX === 5, "four parts unless a game names five");` | `ok(BOX_PARTS_PLAIN === 4 && BOX_PARTS_MAX === 8, "four parts unless a game names more, eight at most");` |
+| Table + skill | General table 40, Skill shots 15 | 55 |
+| Letters + drops | Letters 25, Drop targets 20 | 45 |
+| Ramps + combos | Called ramps 30, Combinations 30 | 60 |
+| Multi + jackpots | Multiball 15, Jackpots 25 | 40 |
 
-It also needs a signed picture with eight places, which is Joe's to choose.
+60 of the dealt proof runs (15 a level), each stopped at nine points, were graded by the server: in 537 of 540 the four add up to the stored score exactly. The other 3 are the standard's minimum: a played run that earned nothing stores 1, with every part 0. No check line and no limit was changed; the reveal's breakdown still lists all eight.
 
 ## Every game
 
@@ -77,7 +79,7 @@ Scores are the server's, strong / weak / early. Two scores with a slash mean two
 | Tempo | 12 in 2D | 200, 90, 1 | 200, 97, 1 | Pass | [![Tempo](playthrough-arcade/beat.jpg)](playthrough-arcade/beat.jpg) |
 | Meteor | 12 in 2D | 200, 109, 1 | 200, 144, 1 | Pass | [![Meteor](playthrough-arcade/snake.jpg)](playthrough-arcade/snake.jpg) |
 | Spacewalk | 12 in 2D | 200, 102, 5 | 200, 78, 1 | **Fixed.** The box leaves out the stored part "First deck" (25), so a best run's parts read 175 of 200. | [![Spacewalk](playthrough-arcade/cross.jpg)](playthrough-arcade/cross.jpg), [fault](playthrough-arcade/fault-cross.jpg) |
-| Pinball | 12 in 2D | 200, 169, 1 | 200, 130, 21 | **Fault, left.** The box shows 4 of the 8 stored parts, 120 points of a possible 200, so its parts do not sum to the score. Needs a check line changed (below).<br>**Fixed.** The reveal's legend spills out of its row and hides the run's timeline. | [![Pinball](playthrough-arcade/pinball.jpg)](playthrough-arcade/pinball.jpg), [fault](playthrough-arcade/fault-pinball-box.jpg), [fault](playthrough-arcade/fault-pinball.jpg) |
+| Pinball | 12 in 2D | 200, 169, 1 | 200, 130, 21 | **Fixed.** The box shows 4 of the 8 stored parts, 120 points of a possible 200, so its parts do not sum to the score.<br>**Fixed.** The reveal's legend spills out of its row and hides the run's timeline. | [![Pinball](playthrough-arcade/pinball.jpg)](playthrough-arcade/pinball.jpg), [fault](playthrough-arcade/fault-pinball-box.jpg), [fault](playthrough-arcade/fault-pinball.jpg) |
 | Blockzone | 12 in 2D | 200, 93, 1 | 200, 89, 1 | Pass | [![Blockzone](playthrough-arcade/blockfall.jpg)](playthrough-arcade/blockfall.jpg) |
 | Gold Rush | 12 in 2D | 200, 1, 1 | 200, 1, 1 | Pass | [![Gold Rush](playthrough-arcade/goldrush.jpg)](playthrough-arcade/goldrush.jpg) |
 | Touchdown | 12 in 2D | 200, 64, 32 | 200, 64, 1 | Pass | [![Touchdown](playthrough-arcade/touchdown.jpg)](playthrough-arcade/touchdown.jpg) |
@@ -159,9 +161,29 @@ Scores are the server's, strong / weak / early. Two scores with a slash mean two
 | Wavefront | `arena 375.0x615.0 is not the 390:800 world aspect` |
 | Spacewalk | `arena 375.0x615.0 is not the 390:727 world aspect` |
 
-Adding the six to `EDGE_SCENES` in `scripts/full-table-lib.ts` (the list Swish, Ringer and Flightpath are on) was tried on a scratch copy and is **not enough**: they then fail on the home bar and lowest-control lines instead. So there is no ready before and after to offer; it needs Joe to say which bottom rule these six follow. No line was changed.
+Adding the six to `EDGE_SCENES` in `scripts/full-table-lib.ts` (the list Swish, Ringer and Flightpath are on) was tried on a scratch copy and is **not enough**: they then fail on the home bar and lowest-control lines instead. Joe, 25 December 2026: left as it is, for the looks check repair session. The evidence is in `docs/build-dec-2026/differences/bottom-edge-six.md`. No line was changed.
 
 **After the last merge.** The batch brought a new practice intro and countdown (its pull request 909) on 25 December. Every game was then played again on the merged code: a strong Easy run at 375x667 in 2D (48 of 48 stored 200) and a weak Easy run at 390x844 in 3D (17 of 17 agree in the sim, the stored score, the box and the reveal). The 780-run table above is from before that merge.
+
+## For the desktop sessions: the card games turned sideways
+
+Joe, 25 December 2026: written down here, not fixed. The installed app locks itself upright (`public/manifest.webmanifest`, `"orientation": "portrait"`). A phone's browser tab does not, and a phone never gets the desktop layout (it has no fine pointer), so it keeps the phone's table in a short wide space. At 844x390 the table is 844x338, and at 667x375 it is 667x323.
+
+![The five card games at 844x390](playthrough-arcade/cards-sideways.jpg)
+
+| Game | At 844x390 |
+| --- | --- |
+| Summit | The peaks run off the top, and the stock and waste lie over their lower rows. |
+| Free Cell | The cells and homes are off the top, the columns run off the bottom, and the buttons lie over the cards. |
+| Rummy Rush | Only the hand shows, cut at the top. No stock, discard or button is on screen. |
+| Five Hands | The cards in hand cover the grid, and most of the grid is off the screen. |
+| Mahjong Solitaire | Everything is on screen, but the tiles are squashed to slivers whose faces cannot be read. |
+
+**Why.** The table's unit is its width over 390, so at 844 wide everything is drawn 2.16 times its upright size, in a space only 156 units tall. The upright tables need about 600.
+
+**What was fixed here.** Only the crash in Five Hands. `card-table-foot-check` now proves its cards can be drawn on tables 120 to 225 units tall, not that the game can be played there.
+
+**The other 43 games** took a strong Easy run at 844x390 without a crash (Rally after its fix) and stored 200. Their look at that size was not judged.
 
 ## Checks that fail, and fail the same way without this branch
 
@@ -190,7 +212,6 @@ Each was run on the untouched batch too, with the same result. None was changed.
 - **The clock ring reads 0 after a win in the four older-ending games**, with time still left. `src/lib/arcade/clock.ts` says so on purpose ("The timer shows 0 but says no Time's up"); the games with a round end hold the time instead.
 - **Slipstream in the 2D fallback**: the finish's gold or blue tint covers the world's box only, so a strip about 25 px wide at each side (375) and at the foot (390) stays untinted. In 3D there is no seam.
 - **Slipstream's 3D reveal** is seen from straight above, where the infield's JOULZ reads upside down. That is the signed camera.
-- **A phone held on its side.** The installed app locks itself upright, but a browser tab does not. Sideways, the five card games are cut off or squashed and cannot be played (Summit, Free Cell, Rummy Rush, Five Hands and Mahjong Solitaire at 844x390). Only the crash in Five Hands was fixed here; what these games should show sideways is Joe's decision.
 
 ## How it was done
 
