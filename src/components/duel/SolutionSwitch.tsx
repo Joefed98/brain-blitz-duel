@@ -92,9 +92,7 @@ function SwitchRow({
 }) {
   const [view, setView] = useState<View>("solution");
   const [found, setFound] = useState(false);
-  // A reveal that opens with its board already here draws this switch first: React fills the board's ref only after this
-  // effect has run, so it looks once more, still before paint (25 Dec 2026: both boards stayed side by side).
-  const [again, setAgain] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
   const held = useRef(pending);
   if (pending) held.current = true;
   const on = SOLUTION_SWITCH_TYPES.has(type);
@@ -104,13 +102,16 @@ function SwitchRow({
   // Before paint, and again in the same microtask as the board's own DOM lands (a MutationObserver, not a frame later),
   // so the board is never drawn with both columns first.
   useIsoLayoutEffect(() => {
-    const node = root.current;
-    if (!on || pending) return;
-    if (!node) return setAgain(true);
+    // A reveal that opens with its board already here runs this before React has filled the board's own ref: the row stands
+    // straight inside the board, so its parent is the board (25 Dec 2026: both boards stayed side by side).
+    const node = root.current ?? row.current?.parentElement;
+    if (!on || !node || pending) return;
     const apply = () => {
       const pair = findPair(node);
       setFound(!!pair);
       if (!pair) return;
+      // Shown now, not on the next render: the reveal's own fit measures straight after this and must count the row.
+      if (row.current) row.current.hidden = false;
       for (const label of pair.labels) label.style.display = "none";
       const show = view === "solution" ? pair.solution : pair.yours;
       const hide = view === "solution" ? pair.yours : pair.solution;
@@ -130,13 +131,13 @@ function SwitchRow({
     const watch = new MutationObserver(apply);
     watch.observe(node, { childList: true, subtree: true });
     return () => watch.disconnect();
-  }, [on, root, view, pending, again]);
+  }, [on, root, view, pending]);
   if (!on) return null;
   // The held row: the switch's exact box (.solution-switch-space, reveal-screen.css), drawn while the board loads and
   // until its pair is found, and kept if a board that loaded late has none.
   if (pending || (held.current && !found)) return <div aria-hidden="true" data-solution-switch-space="" className="solution-switch-space" />;
   return (
-    <div data-solution-switch={view} role="tablist" aria-label="Board shown" className="solution-switch" hidden={!found}>
+    <div ref={row} data-solution-switch={view} role="tablist" aria-label="Board shown" className="solution-switch" hidden={!found}>
       {(["solution", "yours"] as const).map((v) => (
         <button
           key={v}
