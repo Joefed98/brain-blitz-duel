@@ -177,7 +177,7 @@ You approved 17 recorded sizes on two conditions.
 | `pipes 390x844` | `"w": 371.57, "h": 371.57` | `"w": 329, "h": 329` |
 | `pipes 390x844 low` | `"w": 371.57, "h": 371.57` | `"w": 329, "h": 329` |
 
-The check was run 10 times on these five games, on the final tree. Each run drew the same sizes, none of the 13 changed lines failed, and only Pipeline did. The whole check still **fails**, on Pipeline and on other games whose failures are on the batch too.
+The check was run 10 times on these five games, on the final tree. Each run drew the same sizes, none of the 13 changed lines failed, and only Pipeline did. The whole check was then run 10 times as well: the same 86 lines every time, none on the 13. It still **fails**, on Pipeline and on other games whose failures are on the batch too.
 
 **Two recorded values follow from Forage’s new stamp, changed with your yes of 25 December**
 
