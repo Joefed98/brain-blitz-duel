@@ -162,7 +162,7 @@ export function GamePage({
               {name}
             </FitText>
           </div>
-          <GameMotif type={type} size={28} data-game-page-motif="" className="gm-poster-motif" />
+          <GameMotif type={type} size={40} data-game-page-motif="" className="gm-poster-motif" />
         </div>
       </header>
       <div className="gm-poster-body">

@@ -116,8 +116,7 @@
   background: var(--jz-tile-star-off);
 }
 .gm-poster-motif {
-  width: 40px !important;
-  height: 40px !important;
+  flex: none;
 }
 .gm-poster-copy {
   display: flex;
