@@ -1279,7 +1279,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         <span>{tcAgreed(puzzle) ? `${r.right} of ${TC_CARDS} right (${TC_AGREED_GOAL} to finish)` : `Best streak ${r.bestStreak}${x3 ? ` · ×3 on ${x3} card${x3 === 1 ? "" : "s"}` : ""}`}</span>
         <span className="tc-reveal-slip">{tcAgreed(puzzle) ? `${wrong} wrong, ${r.strikes - wrong} too slow` : slips.length ? `${slips.length === 1 ? "Slip on card" : "Slips on cards"} ${slips.join(", ")}` : "No slips"}</span>
       </p>
-      <TrueColoursRevealGrid puzzle={puzzle} replay={r} w={340} h={420} uid="tcr" />
+      <TrueColoursRevealGrid puzzle={puzzle} replay={r} w={318} h={398} uid="tcr" />
     </div>
   );
 }
