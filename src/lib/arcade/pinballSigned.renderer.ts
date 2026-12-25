@@ -724,8 +724,9 @@ function drainFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): voi
   }
   c.save();
   c.globalCompositeOperation = "lighter";
-  // The shock climbs the table in flat rings, closing as it nears the top.
-  if (!end.still) for (let i = 0; i < 8; i++) {
+  // The shock climbs the table in flat rings, closing as it nears the top; 375 ms apart, so no spot lights more than
+  // three times a second (the photosensitive limit; Joe, 25 Dec 2026).
+  if (!end.still) for (let i = 0; i < 8; i += 3) {
     const k = from(t, 960 + i * 125, 2660 + i * 125);
     if (k <= 0 || k >= 1) continue;
     const up = 1 - (1 - k) ** 1.7;

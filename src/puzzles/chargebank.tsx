@@ -159,9 +159,14 @@ function RunCanvas({ timeline }: { timeline: ChargebankTimeline }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [fit, setFit] = useState(0);
+  /** Passes this fit has given height back in: one that has not settled in a few goes straight to the least height. */
+  const passes = useRef(0);
+  /** The column's size the picture was last fitted to. */
+  const fitted = useRef("");
   useLayoutEffect(() => {
     const node = box.current;
     if (!node) return;
+    passes.current = 0;
     const w = Math.max(240, Math.round(node.clientWidth || 340));
     setSize({ w, h: Math.round(w * 1.05) });
   }, [fit, timeline]);
@@ -169,18 +174,16 @@ function RunCanvas({ timeline }: { timeline: ChargebankTimeline }) {
     if (!size) return;
     const scroller = scrollerOf(box.current);
     if (!scroller) return;
+    fitted.current = `${scroller.clientWidth}x${scroller.clientHeight}`;
     const over = revealOverflow(scroller);
-    if (over > 0 && size.h > CB_RUN_MIN_H) setSize({ ...size, h: Math.max(CB_RUN_MIN_H, size.h - over - 1) });
+    if (over > 0 && size.h > CB_RUN_MIN_H) setSize({ ...size, h: ++passes.current > 8 ? CB_RUN_MIN_H : Math.max(CB_RUN_MIN_H, size.h - over - 1) });
   }, [size]);
   useEffect(() => {
     const scroller = scrollerOf(box.current);
     if (!scroller || typeof ResizeObserver === "undefined") return;
-    let last = `${scroller.clientWidth}x${scroller.clientHeight}`;
+    // Against the size it was fitted to: the column can settle between that fit and this observer's start.
     const watch = new ResizeObserver(() => {
-      const now = `${scroller.clientWidth}x${scroller.clientHeight}`;
-      if (now === last) return;
-      last = now;
-      setFit((n) => n + 1);
+      if (`${scroller.clientWidth}x${scroller.clientHeight}` !== fitted.current) setFit((n) => n + 1);
     });
     watch.observe(scroller);
     return () => watch.disconnect();

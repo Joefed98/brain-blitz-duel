@@ -94,7 +94,7 @@ function Mark({ side }: { side: number }) {
     c.setTransform(node.width / 46, 0, 0, node.height / 46, 0, 0);
     drawNextMark(c, side === 0 ? 1 : -1, node.width / 46);
   }, [side]);
-  return <canvas ref={canvas} data-clay-mark={side === 0 ? "left" : "right"} />;
+  return <canvas ref={canvas} aria-hidden="true" data-clay-mark={side === 0 ? "left" : "right"} />;
 }
 
 /** The next launch, at the edge each clay comes from (never its path or its time). */

@@ -1565,7 +1565,7 @@ function drawWorld(ctx: Ctx2D, state: RacingState, L: Layers, B: Bounds = WORLD_
     ctx.fillRect(W / 2 - carW * 0.62, by - carW * 0.62, carW * 1.24, carW * 1.24);
   }
   // Rain light blinking on the grass.
-  if (!rendered && state.off && Math.floor(state.tick / 8) % 2 === 0) {
+  if (!rendered && state.off && (skinReducedMotion() || Math.floor(state.tick / 8) % 2 === 0)) {
     ctx.fillStyle = "rgba(255,80,80,0.9)";
     const h = carW * 0.6;
     ctx.fillRect(W / 2 - carW * 0.025, RACING_CAR_Y - h * 0.34 + bounce, carW * 0.05, h * 0.06);

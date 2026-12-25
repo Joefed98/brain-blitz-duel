@@ -18,17 +18,17 @@
  * and changes only what Placings pays for it:
  *
  * - Points once given never change. The points table is the one for the players the game was dealt to (`placeSeats`,
- *   stored with the stamp), and a round is placed among everyone who answered it, whoever has left since. So a player
+ *   stored with the stamp), and a round is placed among everyone who scored in it, whoever has left since. So a player
  *   leaving moves nobody's points: they simply earn nothing more.
- * - No answer, no place and no points. That is a player with no stored answer, or one whose phone sent an empty one at
- *   the buzzer (`PlaceFact.none`). A round nobody answered pays nobody.
+ * - A round score of 0 earns no points and takes no place, whether the player played, sent an empty answer or sent none.
+ *   A round nobody scored in pays nobody.
  *
  * A `placeRev: 1` room keeps the old way exactly (place-seats-check).
  */
 import type { PuzzleData } from "./types";
 
 export const PLACE_REV = 1;
-/** Points once given stay given, and no answer earns none. */
+/** Points once given stay given, and a round score of 0 earns none. */
 export const PLACE_REV_SEATS = 2;
 
 /** Stamps a new room's puzzle with the placing rule. */
@@ -64,8 +64,6 @@ export interface PlaceFact {
    * Survival: the ticks survived, so more is better.
    */
   at: number | null;
-  /** `placeRev: 2` only: the phone sent an empty answer, which counts as none. */
-  none?: true;
 }
 
 /** The fact stored with a grade (`extra.placeFact`), or undefined for every row graded without the stamp. */
@@ -74,7 +72,7 @@ export function placeFactOf(extra: unknown): PlaceFact | undefined {
   if (!fact || typeof fact !== "object") return undefined;
   const by = fact.by;
   if (by !== "race" && by !== "survival" && by !== "score") return undefined;
-  return { by, at: typeof fact.at === "number" && Number.isFinite(fact.at) ? fact.at : null, ...((fact as { none?: unknown }).none === true ? { none: true as const } : {}) };
+  return { by, at: typeof fact.at === "number" && Number.isFinite(fact.at) ? fact.at : null };
 }
 
 export interface PlaceRow {

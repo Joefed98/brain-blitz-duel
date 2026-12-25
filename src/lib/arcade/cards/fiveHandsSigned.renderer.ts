@@ -727,7 +727,8 @@ function ribbons(
     ctx.fill();
     ctx.restore();
     ctx.fillStyle = "#14202E";
-    ctx.font = `800 17px ${CARD_FONT}`;
+    // 18: the table narrows on a short phone, and the names stay 10 px or more.
+    ctx.font = `800 18px ${CARD_FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(hand.name, SIGNED_W / 2, y + hgt / 2 + 1);

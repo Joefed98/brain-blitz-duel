@@ -880,9 +880,10 @@ function gapNeon(c: Ctx, v: Scene, e: SignedEnd): void {
   const mid = (p.deckTop[1] + p.deck + p.deckTop[0]) / 2;
   const f = thrown(p, true, v.x, v.y, t);
   const squash = Math.min(1, p.belt / 68);
-  // Wells of light open past the decks, then fall in on themselves one behind another, evenly apart.
+  // Wells of light open past the decks, then fall in on themselves one behind another, evenly apart; 370 ms apart, so no spot
+  // lights more than three times a second (the photosensitive limit; Joe, 25 Dec 2026).
   const open = ease(from(t, 160, 620));
-  for (let i = 0; i < 6 && open > 0; i++) {
+  for (let i = 1; i < 6 && open > 0; i += 2) {
     const free = 20 + 28 * i - 0.15 * (t - 1300);
     const r = Math.min(190 - (5 - i) * 7, free) * open;
     if (r <= 3) continue;

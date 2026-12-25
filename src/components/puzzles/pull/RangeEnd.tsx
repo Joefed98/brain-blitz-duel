@@ -50,5 +50,5 @@ export function RangeEnd({ from }: { from: () => { x: number; y: number; w: numb
       cancelArenaFrame(loop, frame);
     };
   }, []);
-  return <canvas ref={canvas} className="pull-end" />;
+  return <canvas ref={canvas} className="pull-end" aria-hidden="true" />;
 }
