@@ -555,6 +555,23 @@
     transform-origin: 50% 0;
   }
   /* The goal is on the side board (as in the arena), so its hidden line gives its height back to the board. */
+  /* The Pattern looks (looks/looks.css) and the Logic looks (looks-logic-c.css) both name their button row `.look-actions`, and once both
+     are loaded each takes the other's rules: Pattern's row sat over the board's bottom squares, Logic's Undo shrank to 44 px. */
+  [data-layout="desktop"][data-desk-frame] .look-actions:not(.look-stage > *) {
+    position: relative;
+    inset: auto;
+    height: auto;
+  }
+  [data-layout="desktop"][data-desk-frame] .look-stage > .look-actions .play-button.look-btn {
+    width: var(--look-btn-w, 108px);
+    height: 100%;
+  }
+  /* Interlock's wooden board style (interlock-look.css `.il-board`) also catches Island Link's drawing once both are loaded. */
+  [data-layout="desktop"][data-desk-frame] svg.il-board {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
   [data-layout="desktop"][data-desk-frame] .game-goal-line {
     display: none;
   }

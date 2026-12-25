@@ -684,11 +684,11 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       leftMount: arenaLeft ? arenaLeftNode : null,
       setLeftMount: setArenaLeftNode,
       roomPanel: Boolean(panel),
-      hudBand: arena && arcadePlay && !turnedPlay ? hudBandFor(gameType) : undefined,
+      hudBand: arena && arcadePlay && !turnedPlay && !framed?.spec.whole ? hudBandFor(gameType) : undefined,
       cardColumn: landscapeCards,
       desk: deskMounts,
     }),
-    [arena, arenaMountNode, arenaLeft, arenaLeftNode, panel, arcadePlay, gameType, turnedPlay, landscapeCards, deskMounts],
+    [arena, arenaMountNode, arenaLeft, arenaLeftNode, panel, arcadePlay, gameType, turnedPlay, framed?.spec.whole, landscapeCards, deskMounts],
   );
   /** Every game's live round (Polish 2): GameLayout's frame header replaces the app's top bar. */
   const framePlay = Boolean(gameScreen && play);

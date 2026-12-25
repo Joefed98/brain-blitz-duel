@@ -40,6 +40,7 @@ import { sportsSprite, sportsSpritesVersion } from "./sportsSprites";
 import { CURL_CAM_AIM, CURL_CAM_AIM_V5, CURL_CAM_HOUSE, CURL_RAIL_Z, curlGround, curlPose, curlShot, type CurlPose, type CurlShot } from "./curlingView";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 import { curlHallFixed, curlHallFrame, drawCurlPower, drawCurlScreen, paintCurlHall, paintCurlHallFrame, type CurlHallCam, type CurlHallFrame, type CurlHallPaint } from "./curlingHall.renderer";
+import { noteHud } from "./hudPlacement";
 import {
   BACK_FAR,
   BACK_NEAR,
@@ -1794,6 +1795,8 @@ function drawCurlingHall(ctx: CanvasRenderingContext2D, s: CurlingState, aim: Cu
 export function drawCurlHallHud(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null, frame: Pick<CurlHallFrame, "end" | "endMs">): void {
   drawCurlScreen(ctx, s, aim, frame.end, frame.endMs);
   const aiming = s.phase === CURL_AIM;
+  // For the framed desktop screen's side board.
+  noteHud({ label: "Stone", value: `${Math.max(1, Math.min(CURLING_STONES, s.thrown + (aiming || s.phase === CURL_SLIDE ? 1 : 0)))} / ${CURLING_STONES}`, desk: true });
   if (aim?.keyWeight != null && !s.over && (aiming || s.phase === CURL_SLIDE)) drawCurlPower(ctx, aim.keyWeight, aiming ? (aim.zone ?? null) : null);
 }
 

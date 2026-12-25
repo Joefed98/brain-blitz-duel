@@ -36,6 +36,35 @@ function progressPart(text: string): DeskStat | null {
   return named ? { label: named[1]!, value: spaced(named[2]!) } : null;
 }
 
+const FIGURE = String.raw`\+?\d[\d,.]*(?: ?(?:\/|of) ?\d+)?(?: (?:km|m|s))?`;
+const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/**
+ * A board's own counts ("0 moves", "Par 12", "Round 2 of 12, 0 right") as figures. `names` are for the bare ones ("0 / 16", "0 km"), in
+ * order; a bare figure with no name and a line of plain words are left out, and a figure said twice is shown once.
+ */
+export function countStats(texts: readonly string[], names: readonly string[] = []): DeskStat[] {
+  const out: DeskStat[] = [];
+  const bare = [...names];
+  for (const part of texts.flatMap((t) => t.split(/, | · /))) {
+    const text = part.trim();
+    const value = (v: string) => spaced(v.replace(/ of /, " / "));
+    let stat: DeskStat | null = null;
+    if (new RegExp(`^${FIGURE}$`).test(text)) {
+      const label = bare.shift();
+      if (label) stat = { label, value: value(text) };
+    } else {
+      const named = new RegExp(`^([a-z][a-z ]*?) (${FIGURE})$`, "i").exec(text);
+      const counted = named ? null : new RegExp(`^(${FIGURE}) ([a-z][a-z ]*)$`, "i").exec(text);
+      if (named) stat = { label: cap(named[1]!), value: value(named[2]!) };
+      else if (counted) stat = { label: cap(counted[2]!), value: value(counted[1]!) };
+    }
+    // (A longer line is words, not a figure's name: "a finish allows 2".)
+    if (stat && stat.label.split(" ").length <= 2 && !out.some((s) => s.label === stat.label)) out.push(stat);
+  }
+  return out;
+}
+
 /**
  * The game's key list (desktopKeys.ts) as key caps and a line. "← →" is two caps, "I / O" two keys; where a line gives another way to
  * do the same thing ("Click / Space", "S / ↓") the first is drawn, the rest are in the game menu. A held key says so in its words;

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { FitText } from "@/components/app/FitText";
@@ -14,6 +14,7 @@ import { useFinalRoundActive } from "@/components/moments/lastRoundSignal";
 import { BoardKeys } from "@/components/puzzles/KeyCursor";
 import { Button, Icon } from "@/design/components";
 import { LevelMark } from "@/design/components/LevelMark";
+import { readCounts, statsOfCounts } from "@/lib/deskFrame/counts";
 import { deskFrameOf, deskKitUrl, deskWorldUrl, type DeskFrameSpec, type DeskKitPart } from "@/lib/deskFrame/frames";
 import { DESK_GROOVE, DESK_KIT, type DeskGeometry } from "@/lib/deskFrame/geometry";
 import { gapLine, hudStats, keyLines, progressStats, rivalOf, standingsShown, statOf, stillPlayingLine, type DeskStat } from "@/lib/deskFrame/text";
@@ -298,13 +299,16 @@ function FullscreenTool() {
 /** The game's own figures: what its HUD draws on a phone, large. Each number is on the screen once. */
 function DeskStats({ type }: { type: PuzzleType | undefined }) {
   const hud = useLiveHud(true, true);
-  const { progress, pills } = useBoardStatus();
+  const read = useCallback((layout: ParentNode) => readCounts(layout, type), [type]);
+  const { progress, pills, counts } = useBoardStatus(true, read);
   const stats: DeskStat[] = [
     ...hud.filter((i) => i.main),
     ...hud.filter((i) => !i.main),
   ].flatMap((i) => hudStats(i.label, i.value));
   if (progress) stats.push(...(deskFrameOf(type)?.figures?.(progress) ?? progressStats(progress)));
   for (const p of pills) stats.push(statOf(p.label, p.value));
+  // What the board prints for itself, where nothing above says it already.
+  for (const c of statsOfCounts(counts, type)) if (!stats.some((s) => s.label === c.label || (s.value === c.value && s.value.includes("/")))) stats.push(c);
   const big = stats.length <= 2;
   const [list, setList] = useState<HTMLElement | null>(null);
   // One or two figures alone on the board are as large as fits (76u down to 32u); a longer value steps them down, a shorter one leaves them.

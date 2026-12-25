@@ -26,6 +26,8 @@ export interface DeskFrameSpec {
   keys?: readonly (readonly [readonly string[], string])[];
   /** A puzzle's progress line ("0 of 17 points") as the signed picture's figures; left out, text.ts reads the line itself. */
   figures?: (progress: string) => readonly DeskStat[];
+  /** The whole world is drawn, without the HUD band the plain arena cuts from it (lib/gameFrame/hudBands.ts), as the signed picture shows. */
+  whole?: true;
 }
 
 /** The numbers in a progress line, in order. */
@@ -91,12 +93,18 @@ const KEYS: Partial<Record<PuzzleType, DeskFrameSpec["keys"]>> = {
   sprint: [[["←", "→"], "Left, right"], [["Space"], "Jump"], [["↓"], "Dip"]],
 };
 
+/** Puzzles whose board prints the signed figures itself (counts.ts): their goal line's progress is left out, as it is on a phone. */
+const OWN_COUNTS: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["balance", "rings"]);
+
+/** Mahjong's top row of tiles reaches into the band its HUD is cut by. */
+const WHOLE: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["mahjong"]);
+
 /**
  * Every other game, by the shape its board is drawn at (width / height): an arcade world's own, as measured on the plain arena (less
  * the band its HUD is cut by, plus the row of buttons under it), or a puzzle's stage.
  */
 const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
-  [390 / 792, "freecell tripeaks fivehands rummy alleyroll swerve bullseye bintoss"],
+  [390 / 792, "freecell tripeaks mahjong fivehands rummy alleyroll swerve bullseye bintoss"],
   [390 / 790, "blockfall"],
   [390 / 780, "storm"],
   [390 / 735, "skyline"],
@@ -118,7 +126,6 @@ const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [390 / 800, "wavefront"],
   [390 / 776, "pinball"],
   // Less the band their HUD is cut by.
-  [390 / 753, "mahjong"],
   [390 / 691, "matchup"],
   [440 / 808, "tilt"],
   // With the row of buttons under the world, or a board that fills its column.
@@ -154,7 +161,7 @@ export function deskFrameOf(type: PuzzleType | undefined): DeskFrameSpec | null 
     const family = deskFamilyOf(type);
     // A game with no art yet: its family's frame in the app's slate, its family's world in slate.
     const art = DRESSED.has(type) ? { kit: type, world: type } : { kit: `family-${family}`, world: `plain-${family}` };
-    familySpecs.set(type, (spec = { ...art, ratio, ...(KEYS[type] ? { keys: KEYS[type] } : null) }));
+    familySpecs.set(type, (spec = { ...art, ratio, ...(KEYS[type] ? { keys: KEYS[type] } : null), ...(OWN_COUNTS.has(type) ? { figures: () => [] } : null), ...(WHOLE.has(type) ? { whole: true as const } : null) }));
   }
   return spec;
 }

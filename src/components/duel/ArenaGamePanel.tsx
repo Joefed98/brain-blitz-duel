@@ -409,9 +409,9 @@ export function HudRows({ items }: { items: readonly LiveHudItem[] }) {
   );
 }
 
-/** The goal line's progress and the board's own status pills, read as a move changes them. */
-export function useBoardStatus(withPills = true): { progress: string | null; pills: Pill[] } {
-  const [state, setState] = useState<{ progress: string | null; pills: Pill[] }>({ progress: null, pills: [] });
+/** The goal line's progress and the board's own status pills, read as a move changes them; `counts` (a stable function) reads more off the board. */
+export function useBoardStatus(withPills = true, counts?: (layout: ParentNode) => string[]): { progress: string | null; pills: Pill[]; counts: string[] } {
+  const [state, setState] = useState<{ progress: string | null; pills: Pill[]; counts: string[] }>({ progress: null, pills: [], counts: [] });
   useEffect(() => {
     const layout = document.querySelector("[data-round-layout]");
     if (!layout) return;
@@ -425,7 +425,8 @@ export function useBoardStatus(withPills = true): { progress: string | null; pil
         value: el.querySelector(".hud-pill-value")?.textContent?.trim() ?? "",
         tone: el.getAttribute("data-tone"),
       }));
-      setState((prev) => (JSON.stringify(prev) === JSON.stringify({ progress, pills }) ? prev : { progress, pills }));
+      const next = { progress, pills, counts: counts?.(layout) ?? [] };
+      setState((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     };
     read();
     // A change a move makes: one read a frame at most, never a loop of its own.
@@ -437,7 +438,7 @@ export function useBoardStatus(withPills = true): { progress: string | null; pil
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [withPills]);
+  }, [withPills, counts]);
   return state;
 }
 
