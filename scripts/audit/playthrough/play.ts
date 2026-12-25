@@ -243,7 +243,8 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
     s = await read();
     mark("end");
     rec.threeAtEnd = s.three;
-    for (let i = 0; i < 300 && !s.over && !s.moment; i++) {
+    // A Curl Champ run left half way throws fewer stones, so its clock has further to go: up to 40 s more of play.
+    for (let i = 0; i < (game === "curling" ? 2400 : 300) && !s.over && !s.moment; i++) {
       await run(17);
       s = await read();
     }
@@ -364,7 +365,8 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
   }
   rec.marks = marks;
   rec.took = Math.round((performance.now() - began) / 100) / 10;
-  if (rec.reveal && !rec.errors.some((e: string) => /^(tool|page error)/.test(e))) kept = page;
+  // Only with --keep: Play again's 3-2-1 can start the round before a slow page has its input log in (it did from 24 Dec 2026).
+  if (process.argv.includes("--keep") && rec.reveal && !rec.errors.some((e: string) => /^(tool|page error)/.test(e))) kept = page;
   else await page.close().catch(() => {});
   appendFileSync(`${dir}/runs.jsonl`, `${JSON.stringify(rec)}\n`);
   const bad = rec.errors.length ? ` !! ${rec.errors.slice(0, 2).join(" / ")}` : "";
