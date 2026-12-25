@@ -58,7 +58,7 @@ The signed Downhill screen, with nothing on it changed. The Captain is you. Stat
 ## Worth knowing
 
 - **Names still need a search.** Static is the riskiest, because a well-known comic already has an electric hero called Static. Null is a spare.
-- **Looks to have checked, too.** A man with his head on fire and a magnet in violet are both old ideas in comics. These two are drawn well away from the famous ones, but have your adviser look before selling them.
+- **Looks to have checked, too.** A head on fire and a magnet in violet are both old ideas in comics. These two are drawn well away from the famous ones, but have your adviser look before selling them.
 - **Hats.** Crown, Blades and Furnace have something on their heads already. If someone puts a hat on, the crown, plume or flames would come off.
 - **Pictures, not a build.** The flames, the see-through cloak and the mirrored metal would need simpler versions to run live on a TV.
 - **The shop doesn’t sell characters, hats or trails yet.**

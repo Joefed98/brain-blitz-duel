@@ -32,6 +32,7 @@ export const NOTES = [
   "<b>Names still need a search.</b> Static is the riskiest, because a well-known comic already has an electric hero called Static. Null is a spare.",
   "<b>Looks to have checked, too.</b> A head on fire and a magnet in violet are both old ideas in comics. These two are drawn well away from the famous ones, but have your adviser look before selling them.",
   "<b>Hats.</b> Crown, Blades and Furnace have something on their heads already. If someone puts a hat on, the crown, plume or flames would come off.",
+  "<b>Peach players wear copper.</b> Peach plates looked like bare skin from a distance, so that one colour is painted deeper on the armour. The ring and score tile stay peach.",
   "<b>Pictures, not a build.</b> The flames, the see-through cloak and the mirrored metal would need simpler versions to run live on a TV.",
   "<b>The shop doesn’t sell characters, hats or trails yet.</b>",
   "<b>Everything is modelled in Blender.</b> No picture was generated.",
