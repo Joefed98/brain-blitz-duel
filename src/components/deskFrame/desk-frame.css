@@ -244,6 +244,9 @@
   grid-template-columns: repeat(3, minmax(0, auto));
   gap: calc(8 * var(--u)) calc(14 * var(--u));
 }
+:is(.desk-stats[data-many], .desk-face[data-tight] .desk-stats) dt {
+  font-stretch: 84%;
+}
 .desk-stats[data-many] dd {
   font-size: calc(24 * var(--u));
 }
@@ -304,6 +307,10 @@
   font-size: max(var(--fl), calc(19 * var(--u)));
   font-weight: 650;
   line-height: 1.12;
+}
+/* A sentence takes the whole line, under its keys. */
+.desk-keys small[data-long] {
+  flex-basis: 100%;
 }
 .desk-keys em {
   color: var(--jz-text-2);

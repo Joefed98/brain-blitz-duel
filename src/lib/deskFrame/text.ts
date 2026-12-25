@@ -7,7 +7,7 @@ export interface DeskStat {
   value: string;
 }
 
-const sentence = (s: string) => (s && s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s);
+const sentence = (s: string) => (s && s === s.toUpperCase() && s !== "TNT" ? s.charAt(0) + s.slice(1).toLowerCase() : s);
 const spaced = (v: string) => v.replace(/(\d)\/(\d)/g, "$1 / $2");
 
 /** A value as the side board shows it: its label in sentence case, "7/35" as "7 / 35". */

@@ -219,7 +219,11 @@ and fetch nothing.
 
 **Rules.**
 - The game's own tree never moves in the page, so turning the screen on or off never remounts a game. The column is only given a box; an
-  arcade world is still the largest even scale that fits it, and a puzzle lays itself out in it as in any column.
+  arcade world is still the largest even scale that fits it, and a puzzle lays itself out in it as in any column. A family puzzle's
+  board widens up to 0.85 of its height, the column it has beside the plain side panel, where the window has the room.
+- An arcade game's own sky or field, which fills the area round its column on the plain arena, is painted inside the board's box.
+- A figure noted for these side boards alone is marked `desk` (`noteHud`, `hudPlacement.ts`); every other panel leaves it out
+  (`panelHud`, `liveHud.ts`), so tablets and the plain arena list what they always did.
 - The frame never moves, never uses the game's own pieces, and stands off the board by its grooves: the timer's on the left, and on the
   right the race (arcade; the race strip's feed and its rules: you alone in the final round, still while Overcharge runs) or who has
   finished (puzzles).
@@ -228,6 +232,7 @@ and fetch nothing.
 - Text on them is at least 18 px, 20 px in a window 900 px tall or less; a name that doesn't fit shrinks or takes two lines, never "…".
 - The pictures are still: no filter, blend, blur or animation. They are fetched while the game's intro is up, for that game only, and are
   left out of the offline download (`src/lib/offline/assets.ts`).
+- Apex keeps the plain arena: its world is held to 340×634 on a computer for its 60 frames a second (`desktopModes.ts`).
 - A game with no kit of its own takes its family's: Study (Word, Number, Pattern, Logic), Cabinet (Retro, Action, Speed, Attention) or
   Club (Sports, Cards & Board, Strategy).
 
@@ -260,6 +265,8 @@ signed pictures don't show, put your stars, your best, the goal and the next cha
   replay or grader reading the presentation, real gestures on Cue Ball (rotate), Apex (tall) and Free Cell
   (wide; Cue Ball's shot pulled on its upright power control) reaching the stage as the same world points and payloads at both desktop sizes, and the same payloads
   ending in the same sim state, score and checksum.
+- On the framed game screen, desktop-layout-check and desktop-geometry-check judge the board, its frame, the side boards, the grooves and
+  the timer against `deskGeometry`; the plain arena keeps its own lines, and a phone or tablet fails on any part of the frame.
 - **arcade-play-check --desktop** (`arcade-play-desktop-check`, halves on `play24`/`play25`): every arcade game
   at 1440×900 and 1920×1080 in its desktop mode, live, error-free, crisp, at 60 fps.
 - **racing-render-check** (fast shard): Apex's grass saving draws exactly the same pixels, world and beyond, on 1,080

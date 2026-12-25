@@ -263,7 +263,7 @@ function DeskKeys({ type, scheme }: { type: PuzzleType; scheme: ReturnType<typeo
       {drawn.map(([keys, action]) => (
         <li key={`${keys.join()}${action}`}>
           <span>{keys.map((k, i) => (k === "to" || k === "or" ? <em key={i}>{k}</em> : <kbd key={i}>{k}</kbd>))}</span>
-          <small>{action}</small>
+          <small data-long={action.length > 24 ? "" : undefined}>{action}</small>
         </li>
       ))}
     </ul>

@@ -714,3 +714,10 @@
   `show.css`. The finish for three or more has no lines under 2nd and 3rd and no three statistics. Presentation only:
   no score, rank, tie-break, timing, stamp or stored value changed. Shots: `scripts/shots/results-final-shots.ts` and
   `results-final-reveal-shots.ts`; page screens `scripts/screens/results-final.ts`.
+
+- **The framed desktop game screen (24 Dec 2026, branch `claude/desktop-frame-build-dec24`)**: on a computer, during a live round, the
+  game's own world fills the window, a frame holds the board at 96 % of the height and two framed boards carry the figures and the
+  standings, to Joe's signed pictures (PR 916, `docs/design/mockups-dec-2026/desktop/round-2/`). On for every live game but Apex: six
+  with their own kit and world (Nucleus, Polypotions, Meteor, Cue Ball, Moon Climb, Crazy Golf), the rest with their family's (Study,
+  Cabinet, Club). How it works and its rules: `docs/desktop-layout.md` "The framed game screen". Presentation only: no sim, input,
+  score or stamp changed; phones, tablets and every page as they were.
