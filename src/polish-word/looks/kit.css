@@ -5,8 +5,19 @@
 /* The shared Word button (components/frame/placement.css) in its own paint. Here its lip stays inside the 44 px, as the signed
    buttons are measured, and they stand 44 px high where the app gives a puzzle's bottom buttons 52 (styles.css). */
 :is(#wk, .wk-btn).wk-btn { height: 44px; min-height: 44px; }
-.wk-btn.wk-btn { padding-block: 0 3px; box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, var(--pb-top)), inset 0 -3px 0 var(--pb-lip), 0 2px 4px color-mix(in srgb, black 30%, transparent); white-space: nowrap; }
-.wk-btn.wk-btn:active:not(:disabled) { box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, var(--pb-top)), inset 0 -1px 0 var(--pb-lip); }
+.wk-btn.wk-btn {
+  padding-block: 0 3px;
+  background: linear-gradient(172deg, var(--pb-top) 8%, var(--pb-foot) 88%);
+  /* The lip rounds up the lower corners into a fine dark edge, and a soft light lies along the top. */
+  box-shadow:
+    inset 0 -2.5px 0.5px var(--pb-lip),
+    inset 0 -1.5px 2.5px color-mix(in srgb, var(--pb-lip) 70%, transparent),
+    inset 0 1.8px 1.2px -0.4px color-mix(in srgb, white 55%, var(--pb-top)),
+    0 2px 4px color-mix(in srgb, black 30%, transparent);
+  white-space: nowrap;
+}
+.wk-btn.wk-btn[data-tone="lilac"] { --pb-ink: #1f1440; }
+.wk-btn.wk-btn:active:not(:disabled) { box-shadow: inset 0 -1px 0.5px var(--pb-lip), inset 0 1.8px 1.2px -0.4px color-mix(in srgb, white 55%, var(--pb-top)); }
 .wk-btn.wk-btn:disabled { opacity: 0.45; }
 
 .wk-spark { position: absolute; overflow: visible; pointer-events: none; color: #fffbe6; translate: -50% -50%; }

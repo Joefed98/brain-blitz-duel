@@ -22,3 +22,5 @@ the real Easy and Expert.
 - `play.webp`: signed beside built, Easy and Expert, both sizes.  `levels.webp`: all four levels.
 - `bands.webp`: the loss with the answers on the phone (Practice and the Daily): signed peak and settled, then the four levels.
 - `finish.webp`: signed frames beside each finish and box, at the signed moments.  `reveal.webp`: the reveal and the intro still.
+- `signed-state/`: every signed panel beside the same board, words and moment on the real play screen, and the difference between
+  the two (black is a match), after the polish pass of 25 December (`bun scripts/shots/looks-word-b-signed.ts wordsearch`).
