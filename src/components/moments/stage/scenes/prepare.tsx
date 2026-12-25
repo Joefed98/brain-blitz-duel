@@ -44,7 +44,7 @@ function Slam({ e }: { e: Env }) {
           <ellipse rx={r} ry={ry} strokeWidth={2} />
         </svg>
       </P>
-      <P k="flash" w={Math.max(e.W, 1400)} h={e.H} style={{ background: "#DFF6FF" }} />
+      <P k="flash" w={Math.max(e.W, 1400)} h={e.H} style={{ background: HUE.flash }} />
     </>
   );
 }
@@ -97,7 +97,7 @@ function render(e: Env, d: PrepareData) {
         Prepare to Duel
       </T>
       <T k="sub" size={16} weight={700} stretch={105} tone="quiet">
-        {d.best ? `Best of ${inWords(d.rounds).toLowerCase()}. One winner.` : two ? `${inWords(d.rounds)} rounds. One winner.` : `${inWords(d.rounds)} rounds. ${n} players. One winner.`}
+        {d.best ? `Best of ${inWords(d.rounds).toLowerCase()}. One winner.` : `${inWords(d.rounds)} ${d.rounds === 1 ? "round" : "rounds"}. ${two ? "" : `${n} players. `}One winner.`}
       </T>
       {two ? (
         <T k="vs" size={92}>

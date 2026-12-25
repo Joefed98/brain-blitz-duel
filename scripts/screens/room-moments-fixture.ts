@@ -45,7 +45,7 @@ export interface MomentShot {
 const turned = (last: number) => (slot: number, round: number) => (round === last ? (slot === 2 ? 196 : 90 - slot) : slot === 1 ? 180 : 150 - slot * 4);
 
 export const MOMENT_SHOTS: MomentShot[] = [
-  { id: "start", phase: "starting", at: -900, players: 8 },
+  { id: "start", phase: "starting", at: -500, players: 8 },
   { id: "prepare, 2 players", phase: "starting", at: 3_600, players: 2 },
   { id: "prepare, 8 players", phase: "starting", at: 4_200, players: 8 },
   { id: "prepare, 16 players", phase: "starting", at: 4_200, players: 16 },
@@ -54,7 +54,7 @@ export const MOMENT_SHOTS: MomentShot[] = [
   { id: "round title, short", phase: "round_title", at: 800, players: 4, rounds: 2 },
   { id: "final round", phase: "round_title", at: 3_200, players: 2, rounds: 3, final: true, from: { phase: "standings", round: 2, ms: 2_500 } },
   { id: "final round, 8 players", phase: "round_title", at: 3_200, players: 8, rounds: 3, final: true, from: { phase: "standings", round: 2, ms: 2_500 } },
-  { id: "game to result", phase: "reveal", at: 330, players: 4, from: { phase: "puzzle", ms: 1_200 }, walks: true },
+  { id: "game to result", phase: "reveal", at: 520, players: 4, from: { phase: "puzzle", ms: 1_200 }, walks: true },
   { id: "game to result, opening", phase: "reveal", at: 860, players: 4, from: { phase: "puzzle", ms: 1_200 }, walks: true },
   { id: "lead change", phase: "standings", at: 1_500, players: 4, rounds: 2, scores: turned(2), from: { phase: "result", ms: 300 } },
   { id: "scores sealed", phase: "result", at: 1_900, players: 8, rounds: 3, final: true, from: { phase: "reveal", ms: 300 } },
@@ -82,6 +82,7 @@ export async function standAt(page: Page, at: number, phase: string, round?: num
 export const momentScreen = (shot: MomentShot, theme: "dark" | "light", sizes?: ThemeScreen["sizes"]): ThemeScreen => ({
   name: `room moments ${theme}: ${shot.id}`,
   mode: "room",
+  plain: true,
   room: room("in_progress", shot.from?.phase ?? shot.phase, {
     players: shot.players ?? 2,
     rounds: shot.rounds ?? 1,
@@ -99,6 +100,14 @@ export const momentScreen = (shot: MomentShot, theme: "dark" | "light", sizes?: 
     await standAt(page, shot.walks ? 0 : shot.at, shot.phase, shot.rounds ?? 1);
     await page.locator("[data-moment]").first().waitFor({ timeout: 20_000 });
     if (shot.walks) await page.evaluate((ms) => void ((window as unknown as { __stand: number }).__stand += ms), shot.at);
+    // The stage is game art (data-skin-off), which both checks pass over: read here as a skinned screen, so its words are judged.
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll(".mstage")) {
+        el.removeAttribute("data-skin-off");
+        el.setAttribute("data-skin", "room");
+        el.classList.add("game-screen");
+      }
+    });
   },
   waitMs: 1_200,
 });

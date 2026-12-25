@@ -40,6 +40,7 @@ export interface Light {
 /** The light's own colours (canvas art, matched to the signed clips; a player's or category's colour is passed in). */
 export const HUE = {
   cyan: "#22E4FF",
+  flash: "#DFF6FF",
   lamp: "#DCEBFF",
   lampWarm: "#E6F1FF",
   lampWhite: "#F2F8FF",
@@ -402,7 +403,7 @@ export function frontCanvas(
         c.stroke();
       }
     },
-    flash(i, col = "#DFF6FF") {
+    flash(i, col = HUE.flash) {
       if (off || i <= 0.002) return;
       drawn = true;
       c.globalAlpha = clamp(i);

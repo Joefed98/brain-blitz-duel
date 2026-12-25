@@ -690,3 +690,19 @@
   standings phase, then 0.9 s from the second one; the hidden scores keep 3.5 s; a rated 1v1's Prepare to Duel starts 2.5 s
   after the match is made (1.8 s for a rematch), and `intro_at` moves with it. No new phase: each beat is timed from its
   phase's own `phase_started_at`, which can now be up to 2.5 s ahead. room-moment-timings-check (PostgreSQL, ~6 s).
+- **The signed room and match moments** (24 Dec 2026; `docs/design/mockups-dec-2026/room-moments/`; screens only, on
+  `moments:1` rooms). Room starting, Prepare to Duel, Round title, Final round (the Captain), "Round over", the lead change,
+  "Scores are in", a rated match found and the rank moments: `src/components/moments/stage/`. A scene is a pure function of
+  time (`scenes/`, `tick`), drawn at `serverNow() - startedAt` by `MomentStage`, so every phone shows the same frame, a late
+  phone joins in the middle and nothing keeps a timer of its own. One WebGL light and one front canvas on `arenaFrame`; a
+  phone without WebGL gets the still backdrop. Reduce Motion shows the held states as stills; Battery saver rests the lights.
+  Rooms without the stamp keep the old screens, whose code stays. **Cards as pictures** (`cardPictures.ts`): in a room of three
+  or more, live cards took Prepare to Duel past 50 ms on 27 frames with 16 players on a CPU slowed six times (the light left out, which a container draws in software), so each
+  card is painted once in the lobby (`paintCard`, and `paintStep` beside it) and the moment only moves pictures; the line-up is
+  lit a row at a time, and the slam's ring and flash are layers. A card whose picture isn't ready is drawn live. The Captain is
+  one sheet of frames (`public/captain/final.webp`, built by `scripts/captain-final-sheet.ts` from
+  `docs/design/room-moments/`), fetched in the standings before the final; without it the final plays without him. Rated: the
+  match-found moment runs on the match's own `opens` time and the forge reads the tier held before the match
+  (`tierHeld`: the short form when that tier was reached earlier in the season). 22 new cue slots, `url: null`
+  (`docs/sound-cues/room.md`). Tools: `scripts/moment-stage/` (`compare.ts` beside the signed scenes frame by frame, `pace.ts`
+  for the frame rate, `film.ts` for before / signed / built clips), `scripts/shots/room-moments-shots.ts`.

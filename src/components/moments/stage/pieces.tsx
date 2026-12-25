@@ -24,9 +24,9 @@ export interface MomentSeat {
 }
 
 /** A piece: absolutely placed by its centre, moved only by `put(k)`. `lit`: it can be lit and unlit (its corner radius). */
-export function P({ k, w, h, lit, children, style, className }: { k: string; w?: number; h?: number; lit?: number | true; children?: ReactNode; style?: CSSProperties; className?: string }) {
+export function P({ k, w, h, lit, line, children, style, className }: { k: string; line?: boolean; w?: number; h?: number; lit?: number | true; children?: ReactNode; style?: CSSProperties; className?: string }) {
   return (
-    <div data-k={k} className={className ? `mstage-p ${className}` : "mstage-p"} style={{ left: w ? -w / 2 : 0, top: h ? -h / 2 : 0, width: w, height: h, opacity: 0, ...style }}>
+    <div data-k={k} data-one-line={line ? "" : undefined} className={className ? `mstage-p ${className}` : "mstage-p"} style={{ left: w ? -w / 2 : 0, top: h ? -h / 2 : 0, width: w, height: h, opacity: 0, ...style }}>
       {children}
       {lit === undefined ? null : <Lit radius={lit === true ? 0 : lit} />}
     </div>
@@ -45,7 +45,7 @@ export function Lit({ radius }: { radius: number }) {
 /** Text centred on its point. `tone`: the quieter of the two inks. */
 export function T({ k, size, children, tone = "main", weight = 900, stretch = 125, w = 380, lh = 1, style }: { k: string; size: number; children?: ReactNode; tone?: "main" | "quiet"; weight?: number; stretch?: number; w?: number; lh?: number; style?: CSSProperties }) {
   return (
-    <P k={k} w={w} className={tone === "main" ? "mstage-t" : "mstage-t mstage-quiet"} style={{ fontSize: size, fontWeight: weight, fontStretch: `${stretch}%`, lineHeight: lh, top: (-size * lh) / 2, ...style }}>
+    <P k={k} w={w} line className={tone === "main" ? "mstage-t" : "mstage-t mstage-quiet"} style={{ fontSize: size, fontWeight: weight, fontStretch: `${stretch}%`, lineHeight: lh, top: (-size * lh) / 2, ...style }}>
       {children}
     </P>
   );
