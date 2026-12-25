@@ -8,6 +8,9 @@
  *   sealed one, and keeps the round. Reconnected, the server marks the round and stores its own score: the same one.
  *   Every request is read: none carries the phone's result.
  *
+ *   Then every game's best recorded or kit-played round goes the same way (marked with no signal by the built app's own
+ *   code, queued, sent, compared), so no game is proved on zeros alone.
+ *
  *   The last two parts prove, on a phone each:
  *    - the best and star show offline on the game's page, and are not laid over another player's;
  *    - both hold once the sign-in has run out with no signal to renew it;
@@ -20,17 +23,24 @@
  *   bun scripts/offline-practice-check.ts [--part=k/n] [--out=<a build made with the switch on>] [--games=a,b] [--shots=<dir>] [--trace]
  */
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 
 import { OFFLINE_SCORED_TYPES, OPEN_DEAL_TYPES } from "../src/config/offlineScoresConfig";
-import type { PuzzleType } from "../src/lib/duel/types";
+import { gradeAnswer } from "../src/lib/duel/generate.server";
+import { practiceTrustedMs } from "../src/lib/duel/practiceReceipt";
+import { sealDeal } from "../src/lib/duel/practiceSeal.server";
+import { stampSignature } from "../src/lib/duel/practiceStamps";
+import { splitPuzzle } from "../src/lib/duel/secrets";
+import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import type { QueuedRun } from "../src/lib/offline/queue";
 import { STAR_SCORE } from "../src/lib/practice/progressRules";
+import { goodRounds } from "./offline-good-rounds";
 import { CHROMIUM, fumble, phone, setWarp, startSite, stored, until, type Phone, type Site } from "./offline-rounds-lib";
+import { SERVICE_KEY } from "./server-fn-harness";
 import { partOf } from "./theme-screens";
 
 const argv = process.argv.slice(2);
@@ -79,7 +89,7 @@ function build(): { out: string; done: () => void } {
 const userId = (n: number) => `00000000-0000-4000-8000-0000000002${String(n).padStart(2, "0")}`;
 const runsOf = (page: Page) => stored<QueuedRun>(page, "runs");
 const plays = (site: Site, user: string) =>
-  JSON.parse(site.db.psql(`select coalesce(json_agg(json_build_object('g', game_id, 's', score) order by id), '[]') from public.practice_plays where user_id = '${user}'`).out) as { g: string; s: number }[];
+  JSON.parse(site.db.psql(`select coalesce(json_agg(json_build_object('id', id, 'g', game_id, 's', score) order by id), '[]') from public.practice_plays where user_id = '${user}'`).out) as { id: number; g: string; s: number }[];
 
 /** Opens Practice with a connection until the wanted games' deals and the app's own files are on the phone. */
 async function fill(ph: Phone, need: readonly PuzzleType[]): Promise<boolean> {
@@ -168,6 +178,71 @@ function readRequests(ctx: BrowserContext): { bodies: number; leaks: string[] } 
   return seen;
 }
 
+/**
+ * Untidy taps often score nothing, so every game also gets a properly played round: its best recorded or kit-played one,
+ * sealed as the server seals a deal, marked with no signal by the built app's own code and put in the phone's queue.
+ */
+async function wellPlayed(site: Site, ph: Phone, out: string): Promise<void> {
+  const file = readdirSync(join(out, "public/assets")).find((f) => /^phoneGrade-.*\.js$/.test(f));
+  if (!file) return ok(false, "the build holds the phone's marking");
+  process.env["SUPABASE_SERVICE_ROLE_KEY"] = SERVICE_KEY;
+  delete process.env["PRACTICE_SEAL_KEY"];
+  const best = new Map<PuzzleType, { puzzle: PuzzleData; sealed: string; answer: string; msRemaining: number; score: number }>();
+  for (const type of games) {
+    for (const r of await goodRounds(type)) {
+      const { score } = gradeAnswer(structuredClone(r.puzzle), r.answer, practiceTrustedMs(r.puzzle, r.left, undefined).ms, undefined, undefined);
+      if (score <= (best.get(type)?.score ?? 0)) continue;
+      const { pub, priv } = splitPuzzle(structuredClone(r.puzzle));
+      best.set(type, { puzzle: pub, sealed: await sealDeal(pub, priv), answer: r.answer, msRemaining: r.left, score });
+    }
+    ok(best.has(type), `${type}: has a round that scores`);
+  }
+  await ph.page.goto(`${ph.origin}/practice`, { waitUntil: "commit" });
+  const before = Math.max(0, ...plays(site, userId(10)).map((p) => p.id));
+  await ph.offline(true);
+  for (const [type, round] of best) {
+    const marked = await ph.page.evaluate(
+      async ([url, r]) => {
+        const { phoneGrade } = (await import(url)) as { phoneGrade: (p: unknown, a: string, ms: number) => Promise<{ result: { score: number } } | null> };
+        return (await phoneGrade(r.puzzle, r.answer, r.msRemaining))?.result ?? null;
+      },
+      [`/assets/${file}`, round] as const,
+    );
+    ok(marked && marked.score > 0, `${type}: a well-played round scores on the phone (${marked?.score})`);
+    await putRun(ph.page, { id: `good-${type}`, type, stamp: stampSignature(round.puzzle), packSeed: null, puzzle: round.puzzle, sealed: round.sealed, answer: round.answer, msRemaining: round.msRemaining, playedAt: Date.now(), provisional: null, status: "queued", attempts: 0, player: userId(10), phone: marked });
+  }
+  await ph.offline(false);
+  ok(await allSent(ph.page, 120_000), "every well-played round is sent");
+  const stored = plays(site, userId(10)).filter((p) => p.id > before);
+  const runs = await runsOf(ph.page);
+  for (const type of best.keys()) {
+    const run = runs.find((r) => r.id === `good-${type}`);
+    const mine = stored.filter((p) => p.g === type);
+    ok(mine.length === 1 && run?.status === "confirmed" && mine[0]!.s === run.phone?.score, `${type}: well played, the server stored ${mine.map((p) => p.s).join(",") || "nothing"}, the phone made it ${run?.phone?.score} (${run?.status} ${run?.reason ?? ""})`);
+    if (argv.includes("--trace")) console.log(`  ${type}: well played ${mine[0]?.s}`);
+  }
+}
+
+/** Puts a run in the phone's queue. */
+async function putRun(page: Page, run: Record<string, unknown>): Promise<void> {
+  await page.evaluate(
+    (value) =>
+      new Promise<void>((done, fail) => {
+        const open = indexedDB.open("joulz-offline");
+        open.onerror = () => fail(open.error);
+        open.onsuccess = () => {
+          const q = open.result.transaction("runs", "readwrite").objectStore("runs").put(value);
+          q.onerror = () => fail(q.error);
+          q.onsuccess = () => {
+            open.result.close();
+            done();
+          };
+        };
+      }),
+    run,
+  );
+}
+
 /** One phone, its games shared between a few tabs (each plays its own): the app's files are fetched once. */
 async function everyGame(site: Site, browser: Browser): Promise<void> {
   const user = userId(10);
@@ -208,7 +283,8 @@ async function everyGame(site: Site, browser: Browser): Promise<void> {
     const mine = stored.filter((p) => p.g === run.type);
     ok(run.status === "confirmed" && run.score === run.phone?.score && mine.length === 1 && mine[0]!.s === run.phone?.score, `${run.type}: the server stored ${mine.map((p) => p.s).join(",") || "nothing"}, the phone showed ${run.phone?.score} (${run.status} ${run.reason ?? ""})`);
   }
-  ok(sent.bodies >= kept.length && sent.leaks.length === 0, `${sent.bodies} rounds sent, none with the phone's result (${[...new Set(sent.leaks)].join(", ")})`);
+  await wellPlayed(site, ph, built.out);
+  ok(sent.bodies >= kept.length * 2 && sent.leaks.length === 0, `${sent.bodies} rounds sent, none with the phone's result (${[...new Set(sent.leaks)].join(", ")})`);
   await ph.ctx.close();
 }
 
