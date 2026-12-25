@@ -119,6 +119,11 @@ const EFFECTS: Record<string, string> = {
   // jz-surge-tint).
   "jz-spark-burst": "bolt motif spark: eight strokes burst out and fade (a short fade, jz-spark-calm, under reduced motion)",
   "jz-surge": "bolt motif surge: the full-screen gold flash fades to nothing (a soft gold tint, jz-surge-tint, under reduced motion)",
+  // Changed with Joe's approval, 25 Dec 2026: four effects from the Word polish (#943) and the app icon's launch (#954).
+  "rb-mint": "Roundabout's win: the mint face a square was, gone once the square has turned gold",
+  "rb-beam": "Roundabout's win: a word's light running through its squares",
+  "th-edge-light": "Word Thief's shutters: the cold light on each closing edge",
+  "jz-launch-settle": "the launch screen's navy, fading to the app's own ground (at full length under reduced motion)",
 };
 
 /* ------------------------------------------------------------------ parsing */
