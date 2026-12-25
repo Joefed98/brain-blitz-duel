@@ -272,5 +272,5 @@ if (check) {
     console.log(`FAIL: ${problems.join("; ")} (run bun scripts/brand-icons.ts)`);
     process.exit(1);
   }
-  console.log(`PASS: ${APP_ICONS.length} app icons are the signed C3 files; the burst logo and ${APP_SPLASHES.length} launch screens match the bolt, the dial and the tokens.`);
+  console.log(`PASS: ${APP_ICONS.length} app icons are the signed E files; the burst logo and ${APP_SPLASHES.length} launch screens match the bolt, the dial and the tokens.`);
 }
