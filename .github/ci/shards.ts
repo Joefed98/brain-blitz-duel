@@ -170,7 +170,8 @@ export const SHARDS: Record<string, string[]> = {
   // and one beside offline-check.
   // goal-line-check (22 Nov 2026: every puzzle's goal line on its live round at 375×667 and 390×844, never cut short;
   // ~5.5 min whole with its dev server) in thirds, all here (~2 min each locally, well under the 300 s per-check limit).
-  play17: ["share-check.ts", "number-demos-check.ts@1/2", "goal-line-check.ts@1/3", "goal-line-check.ts@2/3", "goal-line-check.ts@3/3", "countdown-frames-check.ts@9/12"],
+  // signed-finish-check (25 Dec 2026: five games' own signed finishes, won and lost for real, ~5 min whole) in halves, here and on play19.
+  play17: ["share-check.ts", "number-demos-check.ts@1/2", "goal-line-check.ts@1/3", "goal-line-check.ts@2/3", "goal-line-check.ts@3/3", "countdown-frames-check.ts@9/12", "signed-finish-check.ts@1/2"],
   // Prompt D (23 Oct 2026): demo-intro-check (every active game's intro from its first frame to its demo playing,
   // with and without a demo, as an iPhone 11 home-screen app; ~8 s a game) and replay-board-check (46 puzzle replays on
   // the room's results screen, ~2 min). demo-intro-check in sixths since 8 Nov 2026: its thirds took 197–300 s on CI
@@ -179,7 +180,7 @@ export const SHARDS: Record<string, string[]> = {
   // room-e2e-check (14 Nov 2026, Security C1a, ~3 min with its dev server): two phones on the real app get each round's
   // puzzle only from its intro; here beside demo-intro's four sixths (286 s on the 13 Nov Full suite).
   play18: ["demo-intro-check.ts@1/6", "demo-intro-check.ts@2/6", "demo-intro-check.ts@3/6", "demo-intro-check.ts@4/6", "room-e2e-check.ts", "countdown-frames-check.ts@10/12"],
-  play19: ["demo-intro-check.ts@5/6", "replay-board-check.ts", "arcade-device-bottom-check.ts@4/8", "countdown-frames-check.ts@11/12"],
+  play19: ["demo-intro-check.ts@5/6", "replay-board-check.ts", "arcade-device-bottom-check.ts@4/8", "countdown-frames-check.ts@11/12", "signed-finish-check.ts@2/2"],
   // Offline practice (31 Oct 2026): offline-check builds the app for production, installs the service worker, fills
   // every practice pack, plays three games offline, uploads the queue and swaps in a new build's worker (~5 min).
   // arcade-device-bottom-check's fifth layout part (@5/8, 2 Nov 2026) rides here, the lightest play job (~3.5 min).

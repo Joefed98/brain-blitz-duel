@@ -29,6 +29,7 @@ import { splitPuzzle } from "../src/lib/duel/secrets";
 import { FIGURE_GAP, FIGURE_SLOT_H, planCentre } from "../src/lib/frame/puzzleFrame";
 import { probeFrame as probe } from "./puzzle-frame-lib";
 import { startSafeAreaServer } from "./safe-area-server";
+import { SIGNED_FINISH } from "./signed-finish";
 import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen } from "./theme-screens";
 
 const failures: string[] = [];
@@ -77,6 +78,9 @@ const SIGNED_LAYOUT: Record<string, string> = {
   swapword: "docs/design/signed-dec-2026/swapword/look/sheet.png: the tiles run from the count to the foot, with no tray to centre",
   wordhunt: "docs/design/signed-dec-2026/wordhunt/look/sheet.png: the tiles hang from the target's line, with the plaque under them",
 };
+/** Games whose signed picture stands the board above the middle: by how much less room it has above than below (px). It is
+    held to that, not to the middle. Tents and Trees' field "stands at the signed height" (docs/build-dec-2026/differences/tents.md). */
+const SIGNED_RISE: Readonly<Record<string, number>> = { tents: 13 };
 const SIZES: [number, number][] = [
   [375, 667],
   [390, 844],
@@ -212,7 +216,7 @@ try {
           continue;
         }
         const above = s.groupTop - s.topLimit;
-        const below = s.bottomLimit - s.groupBottom;
+        const below = s.bottomLimit - s.groupBottom - (SIGNED_RISE[game] ?? 0);
         const fills = s.groupBottom - s.groupTop >= s.bottomLimit - s.topLimit - CENTRE_SLACK;
         if (!(game in SIGNED_LAYOUT) && !(game in NO_TRAY) && !fills && Math.abs(above - below) > CENTRE_SLACK)
           failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
@@ -240,6 +244,11 @@ try {
       continue;
     }
     // The finishes, on the last size drawn.
+    // A game that draws its own signed finish is won and lost for real in signed-finish-check instead (25 Dec 2026).
+    if (game in SIGNED_FINISH) {
+      await context.close();
+      continue;
+    }
     try {
       const fx = async (kind: "win" | "loss", wait: number) => {
         const ms = await page.evaluate(([k, t]) => {
