@@ -70,7 +70,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // with main d9ceebcf0 (6 Dec 2026: up to 2,957 draws took parts to 41–42; 80 parts give about 37 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 80 → 96 parts on the full-suite batch of 6 Dec
   // 2026 (3,546 draws took every part to 44–45; 96 parts give about 37 a part), jobs unchanged.
-  "no-wrap-check.tsx": { parts: 96, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 96 → 108 parts on the tab pages' merge with the
+  // rooms and lobby build (25 Dec 2026: 3,875 draws took parts to 41; 108 parts give about 36 a part), jobs unchanged.
+  "no-wrap-check.tsx": { parts: 108, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */
