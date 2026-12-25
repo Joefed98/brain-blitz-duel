@@ -7,7 +7,7 @@ sculpt.CACHE = os.environ.get("SCULPT_CACHE", sculpt.CACHE)
 WHO = {"people": ("people", "person", 1.04), "beasts": ("beasts", "beast", .93), "machines": ("machines", "machine", .93)}
 # who does what: the poses asked for, seen in play
 SWAP = {"ring/tv-4": {"jo": ("hit", "scream"), "priya": ("fan", "roar")}, "ring/tv-16": {"rowan": ("hit", "shock"), "ali": ("hit", "scream"), "dev": ("fan", "roar"), "marcus": ("fan", "roar"), "bilal": ("fan", "shout"), "freya": ("cheer", "happy"), "oskar": ("flail", "scream")},
-        "balance/tv-4": {"nkechi": ("flail", "scream")}, "balance/tv-16": {"hana": ("run", "happy"), "freya": ("hit", "shock"), "bart": ("cheer", "happy")}}
+        "balance/tv-4": {"nkechi": ("flail", "scream"), "jo": ("brace", "roar")}, "balance/tv-16": {"hana": ("run", "happy"), "freya": ("hit", "shock"), "bart": ("cheer", "happy")}}
 YAW = {("ring/tv-4", "jo"): -.75, ("balance/tv-16", "marcus"): .9, ("ring/tv-4", "nkechi"): 1.05, ("ring/tv-16", "ali"): -.9, ("ring/tv-16", "rowan"): -.8}
 sculpt.POSES["fan"] = sculpt.P_((-.06, 0, .93), (0, 10, 0), (0, 14, 0), (0, -6, 0), sculpt.H(.62, .30, .10, (-.3, .9, -.4)), sculpt.H(.62, .30, .10, (-.3, .9, -.4)), sculpt.F(.05, .26, 0, (.9, .4, 0)), sculpt.F(-.05, .26, 0, (.9, .4, 0)))
 def player(kind, frame, many):
