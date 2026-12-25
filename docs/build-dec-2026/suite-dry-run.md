@@ -12,7 +12,7 @@ It moved again to `dd40e106` when parts a and b had finished (26 files: check li
 
 It moved a third time, to `70772f0c`, after part e (689 files: the looks and polish merges up to #903). Part f was restarted on it. 321 entries of parts a to e read a changed file and are re-run at the end; until then their results, failures included, are from the older head. No part a to e gained or lost an entry.
 
-It moved again to `31d546b6` (130 files: checks following the signed looks); the run switched after part g. It moved once more, to `b04046f2` (56 files: the Practice and countdown flow, #909); the run switches after play20. Entries of parts a to g that read a changed file are re-run at the end, and so is everything that failed in a browser part. Browser checks that passed before a change are **not** re-run.
+It moved again to `31d546b6` (130 files: checks following the signed looks); the run switched after part g. It moved once more, to `b04046f2` (56 files: the Practice and countdown flow, #909); the run switches after play20. Entries of parts a to g that read a changed file are re-run at the end, and so is everything that failed in a browser part. Browser checks that passed before a change are **not** re-run. #909 also added six entries to parts already run (practice-flow and room-go in play15 and play20); they run with the re-runs.
 
 ## How it was run
 
