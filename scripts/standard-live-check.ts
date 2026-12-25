@@ -68,6 +68,24 @@ import { playFromCatalogue } from "./practice-side-lib";
 import { pressBoxContinue, waitThroughBox } from "./round-end-lib";
 
 const args = process.argv.slice(2);
+/**
+ * In thirds since 25 Dec 2026 (~7.5 min whole against run-checks' 300 s limit: Pipeline and Maze wait out their real clocks).
+ * Each part builds and serves the app, then plays its share of the practice rounds, dealt out longest first (SECONDS), so
+ * together the parts play every one; the room rounds and the stored arcade runs are graded once, in the last part.
+ */
+const PART = args.find((a) => a.startsWith("--part="))?.slice(7).split("/").map(Number);
+if (PART && !(PART[0]! >= 1 && PART[0]! <= PART[1]!)) throw new Error("standard-live-check: --part=k/n with k from 1 to n");
+const SECONDS: Partial<Record<PuzzleType, number>> = { pipes: 130, maze: 72, flood: 47, tower: 23 };
+function share(list: PuzzleType[]): PuzzleType[] {
+  if (!PART) return list;
+  const parts = Array.from({ length: PART[1]! }, (_, i) => ({ games: [] as PuzzleType[], seconds: i === PART[1]! - 1 ? 40 : 0 }));
+  for (const game of [...list].sort((a, b) => (SECONDS[b] ?? 13) - (SECONDS[a] ?? 13))) {
+    const lightest = parts.reduce((a, b) => (b.seconds < a.seconds ? b : a));
+    lightest.games.push(game);
+    lightest.seconds += SECONDS[game] ?? 13;
+  }
+  return parts[PART[0]! - 1]!.games;
+}
 const ALL = args.includes("--all");
 /** `--shots=<dir>`: a screenshot of any round that fails. */
 const SHOTS = args.find((a) => a.startsWith("--shots="))?.slice(8);
@@ -82,11 +100,11 @@ for (const old of ["equation", "codeword", "symscan"] as const)
   if (isPlayable(old)) throw new Error(`${old} unexpectedly selectable`);
 const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordslide", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
 const named = args.filter((a) => !a.startsWith("--")) as PuzzleType[];
-const games: PuzzleType[] = named.length
+const games: PuzzleType[] = share(named.length
   ? named
   : ALL
     ? (Object.keys(STANDARD_STAMPS) as PuzzleType[]).filter((t) => !SIM_SCORED.has(t) && isPlayable(t)) // Changed with Joe's approval, 13 Nov 2026: live games only
-    : DEFAULT_GAMES;
+    : DEFAULT_GAMES);
 
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p) => p && existsSync(p));
 /** The build's own output folder (gitignored); the Nitro node-server preset writes here. */
@@ -504,7 +522,7 @@ try {
 }
 let roomCount = 0;
 try {
-  roomCount = await roomRounds();
+  if (!PART || PART[0] === PART[1]) roomCount = await roomRounds();
 } catch (e) {
   failures.push(`room rounds: ${(e as Error).message.split("\n")[0]}`);
 }

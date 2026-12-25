@@ -126,8 +126,9 @@ export const SHARDS: Record<string, string[]> = {
   play7: ["bottom-clearance-check.ts@2/8", "arcade-device-bottom-check.ts@6/8", "arcade-room-practice-check.ts@2/3"],
   play8: ["bottom-clearance-check.ts@3/8", "arcade-device-bottom-check.ts@7/8", "arcade-room-practice-check.ts@3/3"],
   // standard-live-check (29 Oct 2026: a production build of the app, then real practice rounds of nine standard puzzles
-  // in Chromium, ~4 min) needs Chromium, so it rides on one of the lightest play jobs.
-  play9: ["bottom-clearance-check.ts@4/8", "arcade-device-bottom-check.ts@8/8", "standard-live-check.ts"],
+  // in Chromium, ~4 min) needs Chromium, so it rides on one of the lightest play jobs. In thirds since 25 Dec 2026: ~7.5 min
+  // whole now, past the 300 s limit per check.
+  play9: ["bottom-clearance-check.ts@4/8", "arcade-device-bottom-check.ts@8/8", "standard-live-check.ts@1/3", "standard-live-check.ts@2/3", "standard-live-check.ts@3/3"],
   // countdown-preview-check (24 Dec 2026: the board behind the 3-2-1 on every live game, ~2.5 min a half with its dev server).
   play10: ["bottom-clearance-check.ts@5/8", "arcade-device-bottom-check.ts@3/8", "countdown-preview-check.ts@1/2"],
   // arcade-fill-check (17 Oct 2026, the screen fill-ins: every active arcade game at 390x844 and as an iPhone 11
@@ -185,7 +186,7 @@ export const SHARDS: Record<string, string[]> = {
   play21: ["help-scroll-check.tsx", "battery-check.ts", "practice-switch-check.ts", "strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4"],
   // The computer layout (31 Oct 2026, docs/desktop-layout.md): desktop-layout-check in thirds (part 1 also the tab
   // pages, rooms of 16, phones and a touch screen at three desktop sizes; each part a third of the active games'
-  // desktop modes at 1440x900, ~3-4 min each with its dev server), desktop-fairness-check (~2 min), and
+  // desktop modes at 1440x900, ~3-4 min each with its dev server), desktop-fairness-check (~2 min a half since 25 Dec 2026), and
   // arcade-play-check's desktop pass in halves (arcade-play-desktop-check: every arcade game at 1440x900 and
   // 1920x1080, ~6 min each).
   // arena-world-check (15 Nov 2026, the arena's fairness rule: every arcade play screen on a phone, a sideways tablet
@@ -193,7 +194,7 @@ export const SHARDS: Record<string, string[]> = {
   // names-fit-check (Stage 7, 4 Dec 2026; Joe's rule, no name ever cut with "…"): every Stage 7 screen at 375×667 and
   // 390×844, dark and light (~10 min whole), in sixths (~100 s a part, well under run-checks' 300 s on a 2-core runner):
   // one beside each of these four, two more on play22 and play23.
-  play22: ["desktop-layout-check.ts@1/3", "desktop-fairness-check.ts", "arena-world-check.ts@1/8", "arena-world-check.ts@5/8", "names-fit-check.ts@1/6", "names-fit-check.ts@5/6"],
+  play22: ["desktop-layout-check.ts@1/3", "desktop-fairness-check.ts@1/2", "desktop-fairness-check.ts@2/2", "arena-world-check.ts@1/8", "arena-world-check.ts@5/8", "names-fit-check.ts@1/6", "names-fit-check.ts@5/6"],
   play23: ["desktop-layout-check.ts@2/3", "desktop-layout-check.ts@3/3", "arena-world-check.ts@2/8", "arena-world-check.ts@6/8", "names-fit-check.ts@2/6", "names-fit-check.ts@6/6"],
   play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/8", "arena-world-check.ts@7/8", "card-art-fit-check.tsx@1/2", "names-fit-check.ts@3/6"],
   play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/8", "arena-world-check.ts@8/8", "card-art-fit-check.tsx@2/2", "names-fit-check.ts@4/6"],

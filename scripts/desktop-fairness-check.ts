@@ -23,7 +23,7 @@
  *  4. Identical sim results: the payloads recorded under the desktop presentation, fed to the game's sim on
  *     the same ticks as the phone's, end in the same state, score and checksum (the game's own engine).
  *
- *   bun scripts/desktop-fairness-check.ts [--verbose]
+ *   bun scripts/desktop-fairness-check.ts [--part=k/2] [--verbose]   (part 1 plays Cue Ball, part 2 Apex and Free Cell)
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -50,6 +50,9 @@ const POOL_DEAL = splitPuzzle(withSeededRandom(41, () => generatePuzzle("pool"))
 const CARD_DEAL = splitPuzzle(withSeededRandom(41, () => generatePuzzle("freecell"))).pub as { seed: number; freecellRev: number; level?: string | null };
 
 const VERBOSE = process.argv.includes("--verbose");
+/** In halves since 25 Dec 2026 (252-301 s whole against run-checks' 300 s limit): the pure sections 1 and 2 run in both. */
+const PART = process.argv.find((a) => a.startsWith("--part="))?.slice(7).split("/").map(Number);
+if (PART && (PART[1] !== 2 || (PART[0] !== 1 && PART[0] !== 2))) throw new Error("desktop-fairness-check runs whole or as --part=1/2 or 2/2");
 const failures: string[] = [];
 const fail = (m: string) => failures.push(m);
 let proofs = 0;
@@ -168,11 +171,12 @@ if (!CHROMIUM) {
   console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
   process.exit(1);
 }
-const GAMES = [
-  { type: "pool", mode: "rotate" },
-  { type: "racing", mode: "tall" },
-  { type: "freecell", mode: "wide" },
+const ALL_GAMES = [
+  { type: "pool", name: "Cue Ball (rotate)", mode: "rotate", part: 1 },
+  { type: "racing", name: "Apex (tall)", mode: "tall", part: 2 },
+  { type: "freecell", name: "Free Cell (wide)", mode: "wide", part: 2 },
 ] as const;
+const GAMES = ALL_GAMES.filter((g) => !PART || g.part === PART[0]);
 const PHONES = VIEWPORTS.filter((v) => !v.desktop);
 const DESKTOPS: ThemeViewport[] = [
   { name: "1440x900", w: 1440, h: 900, desktop: true },
@@ -450,6 +454,13 @@ try {
     if (!runs[0]?.payloads.length) fail(`${game.type}: the gestures queued no input payload to compare`);
   }
   /* 3b. Cue Ball's 3D round on a desktop: upright, not turned */
+  if (GAMES.some((g) => g.type === "pool")) await poolIn3d();
+} finally {
+  await browser.close();
+  await server.close();
+}
+
+async function poolIn3d(): Promise<void> {
   const { context, page } = await openThemeScreen(browser, server.origin, roomRound("pool", true), DESKTOPS[0]!);
   try {
     await page.locator("[data-arcade-play] [data-game-arena]").first().waitFor({ timeout: 30_000 });
@@ -461,9 +472,6 @@ try {
   } finally {
     await context.close();
   }
-} finally {
-  await browser.close();
-  await server.close();
 }
 
 /* ------------------------------------------------------------------ 4. identical sim results */
@@ -520,5 +528,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS: desktop fairness: ${proofs} proofs. A turned arena maps every point back exactly; keys and swipes on a turned world move it the way they move on screen; ${scanned} sim, replay and grader files never see the presentation; Cue Ball (rotate), Apex (tall) and Free Cell (wide) receive the scripted world points and the same payloads at 1440x900 and 1920x1080 and on every phone drawing them at 1 px a unit or more; the same payloads give the same sim state, score and checksum.`,
+  `PASS: desktop fairness: ${proofs} proofs. A turned arena maps every point back exactly; keys and swipes on a turned world move it the way they move on screen; ${scanned} sim, replay and grader files never see the presentation; ${GAMES.map((g) => g.name).join(", ")} receive${GAMES.length === 1 ? "s" : ""} the scripted world points and the same payloads at 1440x900 and 1920x1080 and on every phone drawing them at 1 px a unit or more; the same payloads give the same sim state, score and checksum.`,
 );
