@@ -531,8 +531,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
 
   const mySlot = me?.player_slot ?? 0;
   // The other player in a two-player room, even after they left.
-  const seats = standingsSeats(players, mySlot);
-  const rivalSeat = opponent ?? (seats.length === 2 ? (seats.find((p) => p.player_slot !== mySlot) ?? null) : null);
+  const tableSeats = standingsSeats(players, mySlot);
+  const rivalSeat = opponent ?? (tableSeats.length === 2 ? (tableSeats.find((p) => p.player_slot !== mySlot) ?? null) : null);
   const opponentSlot = rivalSeat?.player_slot ?? (mySlot === 1 ? 2 : 1);
   // The friendly best of 3 (stage 8 PR 10, series.ts): stored on the room; one being played names its game.
   const storedSeries = readSeries(duel?.series);
@@ -721,7 +721,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followLooksKey]);
   const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle", stateKey);
-  const table = standings(seats, results, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
+  const table = standings(tableSeats, results, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
     const line = phase === "result" && puzzle ? nearMiss(puzzle.type, resultFor(results, row.slot, round)?.extra) : null;
     return line ? { ...row, summary: `${row.summary}, ${line}` } : row;
   });
