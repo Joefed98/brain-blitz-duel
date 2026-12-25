@@ -23,14 +23,14 @@ const table = `<div class="scroll"><table style="margin-top:20px"><tr><th>Game</
 fs.writeFileSync(`${home}/index.html`, `<!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Joulz party games, round 3</title><link rel="stylesheet" href="source/page.css"></head><body>
 <nav aria-label="Sections"><div><a href="#cast">The players</a>${G.map((g) => `<a href="#${g.id}">${g.name}</a>`).join("")}<a href="#notes">Notes</a></div></nav><main>
-<header><h1>Eight party games, the finished look</h1><p>The same eight games as round 2, now drawn to the level of the signed Sports, Action and Retro looks. December 2026. Mockups only: nothing here is built. <a href="../round-2/index.html">Round 2</a> has the rules, and <a href="../index.html">round 1</a> has the long list.</p><p><b>Joe passed these eight looks, but not their characters.</b> <a href="../characters/index.html">Three new directions for the characters</a> are ready for a pick.</p>${table}<p><a href="sheets/all-eight.jpg">All eight on one sheet</a></p></header>
+<header><h1>Eight party games, the finished look</h1><p>The same eight games as round 2, now drawn to the level of the signed Sports, Action and Retro looks. December 2026. Mockups only: nothing here is built. <a href="../round-2/index.html">Round 2</a> has the rules, and <a href="../index.html">round 1</a> has the long list.</p><p><b>Joe passed these eight looks, but not their characters.</b> <a href="../cast/index.html">The Joulz cast</a> is the new set of characters.</p>${table}<p><a href="sheets/all-eight.jpg">All eight on one sheet</a></p></header>
 <section id="cast"><h2>The players</h2><p class="lead">Everyone is somebody now, not a letter on a blob.</p><div class="wide">${fig("cast/lineup", "All sixteen", "Lu and Marcus are guests, so they wear a plain hat with their letter")}</div><div style="margin-top:20px">${list(FIND)}</div></section>
 ${G.map(game).join("\n")}
 <section class="game" id="notes"><h2>Worth knowing</h2><div style="margin-top:16px">${list(NOTES)}</div></section></main></body></html>\n`);
 const md = (s) => s.replace(/<\/?b>/g, "**").replace(/<[^>]+>/g, "");
 fs.writeFileSync(`${home}/README.md`, `# Party games, round 3: the finish
 
-Mockups only: no app code. The same eight games as [round 2](../round-2/README.md), drawn to the level of the signed looks. Joe passed all eight looks, but not their characters: [three new directions](../characters/README.md) are ready for a pick. Open \`index.html\`, or [the sheet of all eight](sheets/all-eight.jpg).
+Mockups only: no app code. The same eight games as [round 2](../round-2/README.md), drawn to the level of the signed looks. Joe passed all eight looks, but not their characters: [the Joulz cast](../cast/README.md) is the new set. Open \`index.html\`, or [the sheet of all eight](sheets/all-eight.jpg).
 
 | Game | Style | Where | Why that style |
 |---|---|---|---|

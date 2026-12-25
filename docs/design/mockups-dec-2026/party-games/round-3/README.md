@@ -1,6 +1,6 @@
 # Party games, round 3: the finish
 
-Mockups only: no app code. The same eight games as [round 2](../round-2/README.md), drawn to the level of the signed looks. Joe passed all eight looks, but not their characters: [three new directions](../characters/README.md) are ready for a pick. Open `index.html`, or [the sheet of all eight](sheets/all-eight.jpg).
+Mockups only: no app code. The same eight games as [round 2](../round-2/README.md), drawn to the level of the signed looks. Joe passed all eight looks, but not their characters: [the Joulz cast](../cast/README.md) is the new set. Open `index.html`, or [the sheet of all eight](sheets/all-eight.jpg).
 
 | Game | Style | Where | Why that style |
 |---|---|---|---|
