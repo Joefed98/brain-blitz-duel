@@ -733,6 +733,10 @@
     height: max(16px, env(safe-area-inset-bottom, 0px));
     background: rgb(42 24 24 / 0.62);
   }
+  /* The home-bar strip's black stays over it. */
+  .look-wall-full:has(> .tt-deck)::after {
+    z-index: 2;
+  }
 }
 .tt-reveal {
   position: relative;
