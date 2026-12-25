@@ -183,7 +183,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   roundtrip: { cut: [15, 415, 370] },
   codebreaker: { size: WIDE, cut: [214, 40, 528] },
   // Retro
-  hover: { shot: "win", at: 2000, size: SHORT, wide: true, cut: [110, 262, 300] },
+  hover: { shot: "win", at: 2700, size: SHORT, wide: true, cut: [176, 104, 325] },
   breaker: { cut: [50, 120, 230] },
   pinball: {
     shot: "win",
@@ -285,6 +285,21 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   // The 3D sports (Sports C).
   freekick: { shot: "win", at: 440, size: SHORT, wide: true, hide: "[data-game-controls]", cut: [0, 56, 640] },
   racing: { shot: "win", at: 900, size: SHORT, wide: true, cut: [65, 118, 505] },
-  downhill: { shot: "win", at: 140, size: SHORT, wide: true, cut: [130, 58, 450] },
+  downhill: {
+    shot: "win",
+    at: 140,
+    size: SHORT,
+    wide: true,
+    cut: [40, 100, 480],
+    // The camera comes down behind the skier's shoulder: from the play camera he is a dot on the slope.
+    patch: {
+      "src/lib/three/games/downhill3dLayout.ts": [
+        [
+          "return dh3dPlayPose3(x, s, h, ease, hill);",
+          "return { eye: dh3dP(x - 1.4, s - 4.6, 2.6, hill), target: dh3dP(x + 1, s + 14, 0.6, hill), up: [0, 1, 0], fovY: 50, near: 0.3, far: DH3D_CAM.far };",
+        ],
+      ],
+    },
+  },
   slipstream: { shot: "win", at: 400, size: SHORT, wide: true, cut: [70, 70, 560] },
 };
