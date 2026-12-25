@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Reveal strip proof</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="kit.css" />
+    <style>
+      html,
+      body {
+        overflow: visible;
+      }
+      #sheet {
+        display: inline-flex;
+        gap: 32px;
+        padding: 24px;
+        background: #06080f;
+      }
+      .col h2 {
+        font-weight: 800;
+        font-size: 20px;
+        line-height: 26px;
+        margin-bottom: 12px;
+      }
+      .case {
+        position: relative;
+        margin-bottom: 14px;
+      }
+      .case .strip {
+        position: relative;
+      }
+      .note {
+        font-weight: 600;
+        font-size: 13px;
+        line-height: 18px;
+        color: #b5c6dd;
+        margin-top: 4px;
+      }
+      .note b {
+        color: #eef2ff;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/node_modules/three/build/three.module.js",
+          "three/addons/": "/node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="sheet"></div>
+    <script type="module">
+      import { stripHtml } from "./kit.js";
+      await document.fonts.load("800 44px Archivo");
+      await document.fonts.load("italic 800 17px Archivo");
+      const cases = [
+        [188, { line: "8 of 9 scored" }],
+        [199, { line: "At par, first Go" }],
+        [172, { line: "12 arrows, 109 points" }],
+        [77, { outcome: "Out of lives", line: "18 floors, 3 lives lost" }],
+        [200, { line: "60 s, no crashes" }],
+      ];
+      const sheet = document.getElementById("sheet");
+      const results = [];
+      for (const [w, h] of [
+        [375, 62],
+        [390, 76],
+      ]) {
+        const col = document.createElement("div");
+        col.className = "col";
+        col.innerHTML = `<h2>${w} px strip (${h} px tall)</h2>`;
+        sheet.appendChild(col);
+        for (const [score, rv] of cases) {
+          const c = document.createElement("div");
+          c.className = "case";
+          c.style.width = `${w}px`;
+          c.innerHTML = stripHtml(score, rv, h);
+          col.appendChild(c);
+          const strip = c.querySelector(".strip");
+          const bd = c.querySelector(".bd");
+          const b = c.querySelector(".lab b");
+          const rg = document.createRange();
+          rg.selectNodeContents(b.firstChild);
+          const tr = rg.getBoundingClientRect();
+          const br = bd.getBoundingClientRect();
+          const sr = strip.getBoundingClientRect();
+          const cs = getComputedStyle(bd);
+          const r = {
+            w,
+            score,
+            word: b.textContent,
+            wordPx: +getComputedStyle(b).fontSize.replace("px", ""),
+            gap: Math.round((br.left - tr.right) * 10) / 10,
+            bdFont: cs.fontSize,
+            bdPad: cs.paddingLeft,
+            bdW: Math.round(br.width),
+            bdH: Math.round(br.height),
+            insideStrip:
+              sr.top <= c.querySelector(".lab").getBoundingClientRect().top &&
+              [...strip.children].every((k) => k.getBoundingClientRect().bottom <= sr.bottom + 0.5),
+          };
+          results.push(r);
+          const n = document.createElement("div");
+          n.className = "note";
+          n.innerHTML = `“${r.word}” ${r.wordPx} px ends <b>${r.gap} px</b> before Breakdown (${r.bdFont}, ${r.bdPad} padding, ${r.bdW} × ${r.bdH})`;
+          c.appendChild(n);
+        }
+      }
+      window.__results = results;
+      window.__ready = true;
+    </script>
+  </body>
+</html>

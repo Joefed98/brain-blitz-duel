@@ -1,0 +1,47 @@
+[
+ {
+  "game": "homerun",
+  "check": "frame-size",
+  "ok": true
+ },
+ {
+  "game": "homerun",
+  "check": "text-10px-floor",
+  "ok": true
+ },
+ {
+  "game": "homerun",
+  "check": "no-ellipsis",
+  "ok": true
+ },
+ {
+  "game": "homerun",
+  "check": "no-cut-text",
+  "ok": true
+ },
+ {
+  "game": "homerun",
+  "check": "targets-44px",
+  "ok": true
+ },
+ {
+  "game": "homerun",
+  "check": "world-fills-between-header-and-controls",
+  "ok": true
+ },
+ {
+  "game": "homerun",
+  "check": "world-drawn",
+  "ok": true
+ },
+ {
+  "game": "homerun",
+  "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "homerun",
+  "check": "clip-8s-390x844",
+  "ok": true
+ }
+]

@@ -1,0 +1,47 @@
+[
+ {
+  "game": "rings",
+  "check": "frame-size",
+  "ok": true
+ },
+ {
+  "game": "rings",
+  "check": "text-10px-floor",
+  "ok": true
+ },
+ {
+  "game": "rings",
+  "check": "no-ellipsis",
+  "ok": true
+ },
+ {
+  "game": "rings",
+  "check": "no-cut-text",
+  "ok": true
+ },
+ {
+  "game": "rings",
+  "check": "targets-44px",
+  "ok": true
+ },
+ {
+  "game": "rings",
+  "check": "world-fills-between-header-and-controls",
+  "ok": true
+ },
+ {
+  "game": "rings",
+  "check": "world-drawn",
+  "ok": true
+ },
+ {
+  "game": "rings",
+  "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "rings",
+  "check": "clip-8s-390x844",
+  "ok": true
+ }
+]

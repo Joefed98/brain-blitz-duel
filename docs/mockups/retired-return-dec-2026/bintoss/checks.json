@@ -1,0 +1,47 @@
+[
+ {
+  "game": "bintoss",
+  "check": "frame-size",
+  "ok": true
+ },
+ {
+  "game": "bintoss",
+  "check": "text-10px-floor",
+  "ok": true
+ },
+ {
+  "game": "bintoss",
+  "check": "no-ellipsis",
+  "ok": true
+ },
+ {
+  "game": "bintoss",
+  "check": "no-cut-text",
+  "ok": true
+ },
+ {
+  "game": "bintoss",
+  "check": "targets-44px",
+  "ok": true
+ },
+ {
+  "game": "bintoss",
+  "check": "world-fills-between-header-and-controls",
+  "ok": true
+ },
+ {
+  "game": "bintoss",
+  "check": "world-drawn",
+  "ok": true
+ },
+ {
+  "game": "bintoss",
+  "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "bintoss",
+  "check": "clip-8s-390x844",
+  "ok": true
+ }
+]

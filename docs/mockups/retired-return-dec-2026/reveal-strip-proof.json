@@ -1,0 +1,125 @@
+{
+ "ok": true,
+ "results": [
+  {
+   "w": 375,
+   "score": 188,
+   "word": "Supercharged",
+   "wordPx": 17,
+   "gap": 8.2,
+   "bdFont": "15px",
+   "bdPad": "12px",
+   "bdW": 119,
+   "bdH": 44,
+   "insideStrip": true
+  },
+  {
+   "w": 375,
+   "score": 199,
+   "word": "Overload",
+   "wordPx": 17,
+   "gap": 51.4,
+   "bdFont": "15px",
+   "bdPad": "12px",
+   "bdW": 119,
+   "bdH": 44,
+   "insideStrip": true
+  },
+  {
+   "w": 375,
+   "score": 172,
+   "word": "Charged",
+   "wordPx": 17,
+   "gap": 56.4,
+   "bdFont": "15px",
+   "bdPad": "12px",
+   "bdW": 119,
+   "bdH": 44,
+   "insideStrip": true
+  },
+  {
+   "w": 375,
+   "score": 77,
+   "word": "Out of lives",
+   "wordPx": 17,
+   "gap": 68.2,
+   "bdFont": "15px",
+   "bdPad": "12px",
+   "bdW": 119,
+   "bdH": 44,
+   "insideStrip": true
+  },
+  {
+   "w": 375,
+   "score": 200,
+   "word": "Lightning",
+   "wordPx": 17,
+   "gap": 7.8,
+   "bdFont": "15px",
+   "bdPad": "12px",
+   "bdW": 119,
+   "bdH": 44,
+   "insideStrip": true
+  },
+  {
+   "w": 390,
+   "score": 188,
+   "word": "Supercharged",
+   "wordPx": 17,
+   "gap": 23.2,
+   "bdFont": "15px",
+   "bdPad": "12px",
+   "bdW": 119,
+   "bdH": 44,
+   "insideStrip": true
+  },
+  {
+   "w": 390,
+   "score": 199,
+   "word": "Overload",
+   "wordPx": 17,
+   "gap": 66.4,
+   "bdFont": "15px",
+   "bdPad": "12px",
+   "bdW": 119,
+   "bdH": 44,
+   "insideStrip": true
+  },
+  {
+   "w": 390,
+   "score": 172,
+   "word": "Charged",
+   "wordPx": 17,
+   "gap": 71.4,
+   "bdFont": "15px",
+   "bdPad": "12px",
+   "bdW": 119,
+   "bdH": 44,
+   "insideStrip": true
+  },
+  {
+   "w": 390,
+   "score": 77,
+   "word": "Out of lives",
+   "wordPx": 17,
+   "gap": 83.2,
+   "bdFont": "15px",
+   "bdPad": "12px",
+   "bdW": 119,
+   "bdH": 44,
+   "insideStrip": true
+  },
+  {
+   "w": 390,
+   "score": 200,
+   "word": "Lightning",
+   "wordPx": 17,
+   "gap": 22.8,
+   "bdFont": "15px",
+   "bdPad": "12px",
+   "bdW": 119,
+   "bdH": 44,
+   "insideStrip": true
+  }
+ ]
+}

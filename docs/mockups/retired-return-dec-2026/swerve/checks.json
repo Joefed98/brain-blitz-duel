@@ -1,0 +1,47 @@
+[
+ {
+  "game": "swerve",
+  "check": "frame-size",
+  "ok": true
+ },
+ {
+  "game": "swerve",
+  "check": "text-10px-floor",
+  "ok": true
+ },
+ {
+  "game": "swerve",
+  "check": "no-ellipsis",
+  "ok": true
+ },
+ {
+  "game": "swerve",
+  "check": "no-cut-text",
+  "ok": true
+ },
+ {
+  "game": "swerve",
+  "check": "targets-44px",
+  "ok": true
+ },
+ {
+  "game": "swerve",
+  "check": "world-fills-between-header-and-controls",
+  "ok": true
+ },
+ {
+  "game": "swerve",
+  "check": "world-drawn",
+  "ok": true
+ },
+ {
+  "game": "swerve",
+  "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "swerve",
+  "check": "clip-8s-390x844",
+  "ok": true
+ }
+]
