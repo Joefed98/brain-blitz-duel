@@ -36,8 +36,8 @@
 /* The six Pattern looks' signed buttons are flat: a thin edge and a soft shadow, no dark lip. */
 :is([data-bp-look="dec24"], [data-blu-look], [data-chroma-look], [data-topsy-look], [data-skid-look], [data-light-look]) { --look-lip: transparent; }
 
-/* The signed overview's strip for the count is 42px (the shared one is 36), the board 6px lower with it. */
-[data-play-count-room]:has([data-bp-look="dec24"], [data-blu-look], [data-chroma-look], [data-topsy-look], [data-skid-look], [data-light-look]) .play-count { min-height: 42px; }
+/* The signed overview's strip for the count is 42px (the shared one is 36), the board 6px lower with it; its words 11px apart. */
+[data-play-count-room]:has([data-bp-look="dec24"], [data-blu-look], [data-chroma-look], [data-topsy-look], [data-skid-look], [data-light-look]) .play-count { min-height: 42px; column-gap: 11px; }
 [data-play-count-room]:has([data-bp-look="dec24"], [data-blu-look], [data-chroma-look], [data-topsy-look], [data-skid-look], [data-light-look]) [data-game-stage] { padding-top: 42px; }
 
 /* A finish: every moving part takes its delay from the root's clock, so any moment of it can be drawn. */

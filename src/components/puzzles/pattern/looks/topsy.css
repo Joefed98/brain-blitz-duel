@@ -1,5 +1,5 @@
 /* Topsy-Turvy's December 2026 look (docs/build-dec-2026/, signed). Imported by topsyLook.tsx alone. Display only. */
-[data-puzzle-play]:has([data-topsy-look]) > .screen-background { background: linear-gradient(180deg, #60305f 0, #8f4470 23%, #74375f 58%, #5b2d5c 82%, #482551 100%); }
+[data-puzzle-play]:has([data-topsy-look]) > .screen-background { background: linear-gradient(180deg, #5b3470 0, #61366c 7%, #8d4472 25%, #7a3a62 56%, #5d2e5c 82%, #4b2853 100%); }
 [data-game-region]:has([data-topsy-look]) .game-tray.game-tray { opacity: 0; }
 .topsy-look {
   --look-top: #96446a;
@@ -15,7 +15,8 @@
 .topsy-place { position: absolute; isolation: isolate; inset: 0 -12px; display: flex; flex-direction: column; align-items: center; padding: 5px 0 0; }
 .topsy-place > * { flex: 0 0 auto; }
 .topsy-place::before, .topsy-place::after, .topsy-place > .topsy-gap { content: ""; flex: 1 1 0; }
-.topsy-place::before { flex-grow: 0.15; }
+.topsy-place::before { flex-grow: 0.15; max-height: 5px; }
+.topsy-dial + .topsy-gap { max-height: 28px; }
 .topsy-place > .topsy-gap { flex-grow: 0.7; }
 .topsy-place::after { flex-grow: 1.1; }
 .topsy-turn { display: block; }
@@ -34,26 +35,25 @@
 .topsy-cup svg { display: block; overflow: visible; }
 
 .look-actions.topsy-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
-[data-puzzle-surface] .look-actions.topsy-actions .look-btn svg { width: 36px !important; height: 36px !important; }
-[data-puzzle-surface] .look-actions.topsy-actions .look-btn[data-puzzle-icon="reset"] svg { width: 33px !important; height: 33px !important; }
+[data-puzzle-surface] .look-actions.topsy-actions .look-btn svg { width: 31px !important; height: 31px !important; }
 
 /* Boards cleared so far, beside the count. */
-.topsy-dots { display: inline-flex; gap: 4px; align-self: center; }
-.topsy-dots i { width: 9px; height: 9px; border-radius: 50%; background: #3c1430; box-shadow: inset 0 0 0 1.500px #eac77a; }
-.topsy-dots i[data-on] { background: #ffcf4f; }
+.topsy-dots { display: inline-flex; gap: 4.500px; align-self: center; margin-left: 23px; }
+.topsy-dots i { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: #3c1430; box-shadow: inset 0 0 0 1.500px #eac77a; }
+.topsy-dots i[data-on] { background: #ffcf4f; box-shadow: none; }
 
 /* ------------------------------------------------------------------ the win: marbles hop home in a chain, the dial turns once and locks in gold */
 .topsy-air { position: absolute; inset: -36px 0 -84px; z-index: -1; pointer-events: none; }
-.topsy-air[data-ending="win"] { background: radial-gradient(ellipse 90% 60% at 50% 42%, rgba(255, 214, 190, 0.2), rgba(255, 196, 214, 0.1)); animation: topsy-in 1500ms ease-out; --fx-at: 1500ms; }
+.topsy-air[data-ending="win"] { background: radial-gradient(ellipse 90% 60% at 50% 42%, rgba(255, 220, 196, 0.24), rgba(255, 196, 206, 0.16)); animation: topsy-in 1500ms ease-out; --fx-at: 1500ms; }
 .topsy-air[data-ending="loss"] { background: linear-gradient(180deg, rgba(38, 20, 58, 0.86), rgba(48, 22, 58, 0.62) 50%, rgba(34, 22, 56, 0.86)); animation: topsy-in 1950ms ease-in-out; --fx-at: 350ms; }
 .topsy-arrow-spin { transform: rotate(360deg); animation: topsy-spin 2400ms cubic-bezier(0.45, 0, 0.3, 1); --fx-at: 200ms; }
 .topsy-dial-arcs { opacity: 0; animation: topsy-arcs 2400ms cubic-bezier(0.45, 0, 0.3, 1); --fx-at: 200ms; }
-.topsy-dial-gold { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 1px #ffe794, 0 0 14px 6px rgba(255, 209, 84, 0.75); animation: topsy-in 700ms ease-out; --fx-at: 2100ms; }
+.topsy-dial-gold { position: absolute; inset: 0; z-index: 1; border: 4.500px solid #ffe08a; border-radius: 50%; box-shadow: 0 0 0 1px #fff3bd, inset 0 0 0 1px #fff3bd, 0 0 15px 5px rgba(255, 209, 84, 0.72); animation: topsy-in 700ms ease-out; --fx-at: 2100ms; }
 .topsy-dial[data-ending="win"] svg { filter: none; }
 .topsy-dial[data-ending="loss"] svg { opacity: 0.78; filter: brightness(0.78) saturate(0.75); animation: topsy-dull 1950ms ease-in-out both; animation-delay: calc(350ms - var(--seek, 0ms)); animation-play-state: var(--look-play, running); }
 .topsy-cup[data-fx] { animation-delay: calc(var(--fx-at, 0ms) - var(--seek, 0ms)); animation-play-state: var(--look-play, running); animation-fill-mode: both; }
 .topsy-cups [data-fx] [data-fx], .topsy-cups [data-fx], .topsy-dial [data-fx], .topsy-air[data-fx] { animation-delay: calc(var(--fx-at, 0ms) - var(--seek, 0ms)); animation-play-state: var(--look-play, running); animation-fill-mode: both; }
-.topsy-cups[data-ending="win"] .topsy-cup[data-home] { box-shadow: 0 0 0 1.500px #ffe89c, 0 0 14px 6px color-mix(in srgb, var(--ball) 72%, #fff3c0); filter: brightness(1.12); animation-name: topsy-cup-lit; animation-duration: 900ms; }
+.topsy-cups[data-ending="win"] .topsy-cup[data-home] { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ball) 60%, #fff3c0), 0 0 13px 5px color-mix(in srgb, var(--ball) 48%, #ffe9a8); filter: brightness(1.14) saturate(0.92); animation-name: topsy-cup-lit; animation-duration: 900ms; }
 [data-ending="win"] .topsy-cup-marble { animation: topsy-hop 640ms cubic-bezier(0.35, 0, 0.6, 1); }
 .topsy-cup-ring { position: absolute; inset: 0; border: 2.500px solid #fffbe8; border-radius: 50%; box-shadow: 0 0 10px 2px var(--ball), inset 0 0 8px var(--ball); opacity: 0; }
 [data-ending="win"] .topsy-cup-ring { animation: topsy-ring 620ms ease-out; margin: 0; animation-delay: calc(var(--fx-at) + 640ms - var(--seek, 0ms)) !important; }

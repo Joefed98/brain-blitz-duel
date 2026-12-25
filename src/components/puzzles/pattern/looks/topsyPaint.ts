@@ -15,7 +15,7 @@ const HALF = TOPSY_SIZE / 2;
 const RIM = 0.43;
 const RIM_UP = 0.46;
 const RIM_DOWN = -0.72;
-const STONE_UP = 1;
+const STONE_UP = 1.18;
 const WALL_UP = 0.8;
 /** The camera leans 14 degrees back from straight down, far away. */
 const SIN = Math.sin(0.24);
@@ -75,11 +75,23 @@ function grain(ctx: CanvasRenderingContext2D, kind: "stone" | "wood" | "slate", 
       g.ellipse(next() * n, next() * n, r * long, r, 0, 0, 7);
       g.fill();
     };
+    // Sandstone's soft mottle and slate's fine tooth: every pixel its own shade, never a spot.
+    const tooth = (size: number, dark: number, light: number) => {
+      for (let y = 0; y < n; y += size)
+        for (let x = 0; x < n; x += size) {
+          const v = next() - 0.5;
+          g.fillStyle = v < 0 ? `rgba(66,40,28,${(-v * 2 * dark).toFixed(3)})` : `rgba(255,244,224,${(v * 2 * light).toFixed(3)})`;
+          g.fillRect(x, y, size, size);
+        }
+    };
     if (kind === "stone") {
-      for (let i = 0; i < 420; i++) dot(2.2 + next() * 2.6, 0.13, 0.14);
-      for (let i = 0; i < 2600; i++) dot(0.7 + next() * 0.8, 0.26, 0.3);
-    } else if (kind === "wood") for (let i = 0; i < 260; i++) dot(0.8 + next(), 0.2, 0.07, 12);
-    else for (let i = 0; i < 2600; i++) dot(0.6 + next() * 0.5, 0.2, 0.13);
+      tooth(4, 0.1, 0.12);
+      tooth(2, 0.12, 0.12);
+    } else if (kind === "wood") for (let i = 0; i < 180; i++) dot(0.8 + next(), 0.1, 0.04, 12);
+    else {
+      tooth(2, 0.11, 0.05);
+      tooth(1, 0.12, 0.06);
+    }
     made = ctx.createPattern(c, "repeat");
     // Half a css pixel a grain, so it stays fine on a sharp screen.
     made?.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, 0, 0]));
@@ -98,6 +110,8 @@ export interface TopsyScene {
   barLit: number;
   /** Each marble: where it is (squares from the middle), how high, and how brightly it glows. */
   balls: readonly { x: number; y: number; z: number; glow: number; home: boolean }[];
+  /** The win: a switch that has been used lights again. */
+  lit?: boolean;
   /** The lights going down, 0 to 1. */
   dusk: number;
   /** Marbles not home at the buzzer, and in the reveal: their cups and they are ringed. */
@@ -172,7 +186,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
   ctx.restore();
   const floor = quad(-HALF, -HALF, HALF, HALF, 0);
   const slate = ctx.createLinearGradient(g.cx - HALF * cell, g.cy - 2 * cell, g.cx + HALF * cell, g.cy + 2 * cell);
-  ([[0, "#77646c"], [0.14, "#604a57"], [0.36, "#4d3143"], [1, "#3d2137"]] as const).forEach(([k, c]) => slate.addColorStop(k, dim(c, 0.5)));
+  ([[0, "#7d6870"], [0.16, "#664d59"], [0.42, "#543444"], [1, "#401f35"]] as const).forEach(([k, c]) => slate.addColorStop(k, dim(c, 0.5)));
   fill(floor, slate);
   speckle(floor, "slate");
   ctx.save();
@@ -215,8 +229,8 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
   };
   ctx.save();
   const AWAY = 4000;
-  ctx.shadowColor = "rgba(20, 2, 24, 0.6)";
-  ctx.shadowBlur = cell * 0.3 * ratio;
+  ctx.shadowColor = "rgba(28, 2, 24, 0.68)";
+  ctx.shadowBlur = cell * 0.34 * ratio;
   ctx.shadowOffsetX = AWAY * ratio;
   ctx.fillStyle = "#000";
   ctx.translate(-AWAY, 0);
@@ -272,12 +286,18 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
     ctx.fill();
     ctx.beginPath();
     ctx.ellipse(px, py + r * 0.08, r * 0.52, r * 0.5, 0, 0, 7);
-    ctx.fillStyle = mix(ink, "#120414", 0.12);
+    const dish = ctx.createRadialGradient(px + r * 0.14, py + r * 0.26, r * 0.04, px, py + r * 0.08, r * 0.56);
+    dish.addColorStop(0, mix(ink, "#ffffff", 0.5));
+    dish.addColorStop(0.35, mix(ink, "#ffffff", 0.1));
+    dish.addColorStop(1, mix(ink, "#120414", 0.16));
+    ctx.fillStyle = dish;
     ctx.fill();
+    // The light on the near lip.
     ctx.beginPath();
-    ctx.ellipse(px - r * 0.12, py + r * 0.24, r * 0.2, r * 0.09, -0.3, 0, 7);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
-    ctx.fill();
+    ctx.ellipse(px, py - cell * 0.012, r * 0.86, r * 0.83, 0, Math.PI * 0.2, Math.PI * 0.8);
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = mix(ink, "#ffffff", 0.45);
+    ctx.stroke();
     if (lost) ring(px, py, r * 1.12);
   });
   ctx.restore(); // the floor's clip
@@ -291,19 +311,26 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
   }
 
   // ---------------------------------------------------------------- what stands up, furthest first
-  const wood = { top: dim("#6b0f33", 0.5), side: dim("#8e1a45", 0.5), foot: dim("#3a0a20", 0.5) };
-  const gold = dim("#d9973c", 0.55), pale = dim("#f2d288", 0.5);
+  const wood = { top: dim("#650a2c", 0.5), side: dim("#8e1a45", 0.5), foot: dim("#3a0a20", 0.5) };
+  // The lamp in the lacquer: strongest half way down the left rim, wherever the tray has turned.
+  const sheen = ctx.createRadialGradient(g.cx - HALF * cell, g.cy - cell * 0.6, cell * 0.3, g.cx - HALF * cell, g.cy - cell * 0.6, cell * 6.4);
+  ([[0, 0.62], [0.35, 0.4], [1, 0]] as const).forEach(([k, o]) => sheen.addColorStop(k, `rgba(255, 158, 168, ${o * (1 - s.dusk * 0.8)})`));
+  const gold = dim("#dfa545", 0.55), pale = dim("#f2d288", 0.5);
   const rimBar = (side: number) => () => {
     const t = (side * Math.PI) / 2, r = HALF + RIM / 2, long = side % 2 === 0 ? TOPSY_SIZE + 2 * RIM : TOPSY_SIZE;
     // Side 0 is the tray's foot as dealt, then clockwise.
     const x = -Math.sin(t) * r, y = Math.cos(t) * r;
     const top = box(x, y, long, RIM, near(x, y) > 0.01 ? RIM_DOWN : 0, RIM_UP, wood, t, 0.8);
     speckle(top, "wood");
+    fill(top, sheen);
     const c = Math.cos(t), n = Math.sin(t), u = long / 2 - 0.05, v = RIM / 2 - 0.05;
     const line = ([[-u, -v], [u, -v], [u, v], [-u, v]] as const).map(([p, q]) => at(x + p * c - q * n, y + p * n + q * c, RIM_UP));
     path(ctx, line);
     ctx.lineJoin = "miter";
-    ctx.lineWidth = 1.3;
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = "rgba(40, 2, 14, 0.5)";
+    ctx.stroke();
+    ctx.lineWidth = 1.4;
     ctx.strokeStyle = gold;
     ctx.stroke();
     // The light along the rim's inner edge.
@@ -333,7 +360,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
       ctx.stroke();
     };
     ctx.save();
-    ctx.globalAlpha = spent ? 0.62 : 1;
+    ctx.globalAlpha = spent && !s.lit ? 0.62 : 1;
     for (const e of [-1.45, 1.45]) mark([[e, 0], [e, 0.001]], pale, 0.17);
     // Clockwise, the foot of the tray goes left.
     const d = -spin.dir;
@@ -350,22 +377,36 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
     things.push({ near: y > 0.6 ? 50 + y : -50 + y, draw: rimBar(side) });
   }
   s.board.spins?.forEach((_, k) => things.push({ near: near(0, HALF) > 0.6 ? 90 : -20, draw: plate(k) }));
-  const stone = { top: dim("#cdbaa4", 0.46), side: dim("#a89380", 0.5), foot: dim("#7f6b60", 0.54) };
+  const stone = { top: dim("#d2bca3", 0.46), side: dim("#b0967b", 0.5), foot: dim("#6f5644", 0.54) };
   for (const [x, y] of stones) {
     things.push({
       near: near(x, y),
       draw: () => {
-        const top = box(x, y, 0.87, 0.87, 0.02, STONE_UP, stone, 0, 2.4);
-        // Speckled all over, and a light edge along the top.
-        const c = at(x, y, STONE_UP), foot = at(x, y, 0), r = cell * 0.47;
-        speckle(a === 0 ? [[c[0] - r, c[1] - r * 0.96], [c[0] + r, c[1] - r * 0.96], [c[0] + r, foot[1] + r * 0.9], [c[0] - r, foot[1] + r * 0.9]] : top, "stone");
+        // Worn corners: the block is cut smaller and its outline drawn round.
+        const worn = Math.max(2.4, cell * 0.17);
+        const top = box(x, y, 0.94 - worn / cell, 0.94 - worn / cell, 0.02 + worn / cell / 2, STONE_UP, stone, 0, worn);
+        // Lit from the upper left, mottled all over, and its top edges softly worn.
+        const mid = at(x, y, STONE_UP), day = ctx.createLinearGradient(mid[0] - cell * 0.45, mid[1] - cell * 0.45, mid[0] + cell * 0.45, mid[1] + cell * 0.45);
+        const much = Math.max(0, 0.34 - (mid[0] - g.cx + g.w / 2) / g.w * 0.34) * (1 - s.dusk);
+        day.addColorStop(0, mix(stone.top, "#ffeed4", 0.16 + much));
+        day.addColorStop(0.7, mix(stone.top, "#ffeed4", much * 0.6));
+        day.addColorStop(1, mix(stone.top, "#4e301e", 0.14));
+        fill(top, day, worn);
         const edge = [...top].sort((p, q) => p[1] - q[1]);
-        ctx.beginPath();
-        ctx.moveTo(...edge[0]!);
-        ctx.lineTo(...edge[1]!);
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = dim("#e9dac5", 0.6);
-        ctx.stroke();
+        const sunk = at(x, y, 0)[1] - mid[1], out = worn * 0.42;
+        const grown = top.map(([p, q]): Pt => [p + Math.sign(p - mid[0]) * out, q + Math.sign(q - mid[1]) * out]);
+        const front = [...grown].sort((p, q) => q[1] - p[1]).slice(0, 2) as [Pt, Pt];
+        speckle(grown, "stone");
+        speckle([front[0], front[1], [front[1][0], front[1][1] + sunk], [front[0][0], front[0][1] + sunk]], "stone");
+        for (const [p, q, ink] of [[edge[0]!, edge[1]!, "rgba(255, 246, 228, 0.3)"], [edge[2]!, edge[3]!, "rgba(74, 46, 28, 0.1)"]] as const) {
+          ctx.beginPath();
+          ctx.moveTo(...p);
+          ctx.lineTo(...q);
+          ctx.lineCap = "round";
+          ctx.lineWidth = worn * 0.6;
+          ctx.strokeStyle = ink;
+          ctx.stroke();
+        }
       },
     });
   }
@@ -448,22 +489,20 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
         ctx.fillStyle = face;
         ctx.fill();
         // The room's lamps in the glass: a soft window, a dot beside it, and a low streak.
-        ctx.fillStyle = `rgba(255, 255, 255, ${0.88 - s.dusk * 0.3})`;
-        ctx.beginPath();
-        ctx.ellipse(px - r * 0.27, py - r * 0.26, r * 0.13, r * 0.1, -0.6, 0, 7);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(px + r * 0.05, py - r * 0.5, r * 0.07, r * 0.045, 0.3, 0, 7);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(px + r * 0.3, py + r * 0.2, r * 0.16, r * 0.045, 0.62, 0, 7);
-        ctx.fill();
+        for (const [grow, ink] of [[1.5, 0.18], [1.15, 0.3], [0.8, 0.75]] as const) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${ink * (1 - s.dusk * 0.35)})`;
+          for (const [u, v, rx, ry, turn] of [[-0.12, -0.48, 0.14, 0.1, -0.35], [0.4, -0.46, 0.05, 0.04, 0], [0.5, -0.12, 0.13, 0.055, 0.6], [0.26, 0.36, 0.15, 0.075, -0.15]] as const) {
+            ctx.beginPath();
+            ctx.ellipse(px + r * u, py + r * v, r * rx * grow, r * ry * grow, turn, 0, 7);
+            ctx.fill();
+          }
+        }
         // Home: the cup's rim holds it, a bright line under it.
         if (ball.home) {
           ctx.beginPath();
           ctx.arc(px, py, r * 1.0, Math.PI * 0.14, Math.PI * 0.86);
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = mix(TOPSY_HUES[i]!, "#fff4c8", 0.62);
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = mix(hue, "#fff4c8", 0.55);
           ctx.stroke();
         } else if (s.missed) ring(px, py, r * 1.06);
       },
