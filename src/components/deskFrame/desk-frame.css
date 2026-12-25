@@ -54,6 +54,10 @@
   z-index: 2;
   pointer-events: none;
 }
+/* (As the bar's fill: its scale is the only thing that moves smoothly.) */
+.game-timer-groove-fill.is-smooth {
+  transition: transform 100ms linear;
+}
 .desk-groove .game-timer[data-timer-look="groove"] {
   position: absolute;
   inset: 0;
