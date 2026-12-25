@@ -18,6 +18,7 @@
  * button looks at the same scene from above the tee. The canvas fills the play area to the screen's foot (the stage's
  * view3dFill); the pointer keeps the world box's own px.
  */
+import { noteMinigolfHud } from "@/lib/arcade/minigolf.renderer";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -117,7 +118,8 @@ import {
 import { CAPTAIN_3D_URL } from "@/lib/three/captain3d.data";
 import { loadProps } from "@/lib/three/loader";
 import { SweepCaptain } from "./minigolf3dCaptain";
-import { SkinnedBall } from "./skins3d";
+import { WornBall } from "./skins3dWorn";
+import { hasBallSkin3d, SkinnedBall } from "./skins3d";
 import { MG3D_BALL_R, MG3D_FENCE_T, MG3D_M, MG3D_PIN_H, mg3dBallLift, mg3dMixPose, mg3dPlanPose, mg3dPoint, mg3dPose, mg3dStand, mg3dSweepPose, mg3dUnits, mg3dViewDir, mg3dWalls } from "./minigolf3dLayout";
 
 const M = MG3D_M;
@@ -945,6 +947,7 @@ class MinigolfView implements ThreeView<MinigolfState> {
   private readonly holes = new Map<string, HoleParts>();
   private shown = "";
   private readonly ball: Mesh;
+  private readonly worn: WornBall;
   private readonly skin: SkinnedBall;
   private readonly ballShade: Mesh;
   private readonly spot: Mesh;
@@ -1027,6 +1030,7 @@ class MinigolfView implements ThreeView<MinigolfState> {
     this.pile = soft ? null : new Pile(20000, this.owned);
     if (this.pile) scene.add(this.pile.mesh);
     if (soft) liteMaterials(scene);
+    this.worn = new WornBall(this.ball, MG3D_BALL_R, soft);
     this.captain = new SweepCaptain(soft);
     scene.add(this.captain.group);
   }
@@ -1287,15 +1291,27 @@ class MinigolfView implements ThreeView<MinigolfState> {
     return out;
   }
 
-  /** Nothing is written over the picture: the signs and the map button are the stage's own. */
-  overlay(): void {}
+  /** Nothing is written over the picture (the signs and the map button are the stage's own); the side board has the hole and the stroke. */
+  overlay(_ctx: CanvasRenderingContext2D, s: MinigolfState): void {
+    noteMinigolfHud(s, true);
+  }
 
-  /** The player's own ball (skins3d.ts): the same place, size and turn as the default's. */
+  /**
+   * The player's own ball, one of two sets: the shop art build's (skins3d.ts) and the audit's (skins3dWorn.ts). The other
+   * set's comes off first, so the default underneath is always put back as it was. The same place, size and turn.
+   */
   setLook(look: GameLook): void {
-    this.skin.wear(look.skin);
+    if (hasBallSkin3d(look.skin)) {
+      this.worn.wear(null);
+      this.skin.wear(look.skin);
+    } else {
+      this.skin.wear(null);
+      this.worn.wear(look.skin);
+    }
   }
 
   dispose(): void {
+    this.worn.dispose();
     this.skin.dispose();
     this.captain.dispose();
     for (const q of this.holes.values()) for (const o of q.owned) o.dispose();

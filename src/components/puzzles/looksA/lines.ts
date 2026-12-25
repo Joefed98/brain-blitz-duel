@@ -42,7 +42,7 @@ export function fencesLine(run: StoredRun): string | null {
   return oneShort(run) ? "One edge still open" : null;
 }
 
-export const fillominoLine = (run: StoredRun): string | null => (run.correct ? "Every region complete" : oneShort(run) ? "One cell left blank" : null);
+export const fillominoLine = (run: StoredRun): string | null => (run.correct ? "Every region complete" : oneShort(run) ? "One square left blank" : null);
 
 export function floodLine(run: StoredRun): string | null {
   const moves = num(run, "moves");

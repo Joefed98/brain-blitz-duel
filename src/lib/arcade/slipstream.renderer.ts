@@ -15,11 +15,13 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
-import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
+import { onlyBelowShows, type ArenaAmbient, type ArenaSceneView } from "./arenaScene.renderer";
 import { reducedMotion } from "./art.renderer";
 import { polyPath, project, projectPoly, type ChaseCam, type Projected, type V3 } from "./chaseCam";
-import { rivalAt, slipstreamGameFor, slipstreamPlace, SS_DIST, SS_EXIT_1, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "./slipstream";
+import { rivalAt, slipstreamGameFor, slipstreamPlace, SLIPSTREAM_REV_2, SS_DIST, SS_EXIT_1, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "./slipstream";
+import { drawSlipstreamDay, slipstreamDayScene } from "./slipstream2.renderer";
 import { drawSlipstreamHud, slipstreamOpenAttack, SS_HUD_H, SS_HUD_W } from "./slipstreamHud.renderer";
+import { holdsWorld, opaque, showWorld } from "./onePicture.renderer";
 import { bankAt, lineAt, slipstreamCam, slipstreamRideE, SV_BAND, SV_LAP, SV_TRACK_E, trackE, trackPoint } from "./slipstreamView";
 
 export const SLIPSTREAM_WORLD_W = 390;
@@ -80,6 +82,8 @@ interface Bounds {
   y0: number;
   x1: number;
   y1: number;
+  /** Where the sky starts, while only the strip under the world is painted (y0 is the strip's own top then). */
+  sky?: number;
 }
 
 /** Whether any of a polygon's points could show inside the bounds (a cheap reject). */
@@ -157,7 +161,7 @@ function strip(cam: ChaseCam, s0: number, s1: number, e0: number, e1: number, up
 /** The hall, the infield and the track, far to near (the riders and drafts go on top). */
 function drawHall(ctx: CanvasRenderingContext2D, cam: ChaseCam, b: Bounds, tick: number): void {
   // The roof and the far wall: a dark vault with rows of lamps (flat: it never moves against the stands enough to read).
-  const sky = ctx.createLinearGradient(0, b.y0, 0, cam.cy + 40);
+  const sky = ctx.createLinearGradient(0, b.sky ?? b.y0, 0, cam.cy + 40);
   sky.addColorStop(0, "#05070E");
   sky.addColorStop(1, "#141B30");
   ctx.fillStyle = sky;
@@ -542,13 +546,26 @@ function drawFinish(ctx: CanvasRenderingContext2D, s: SlipstreamState, t: number
   }
 }
 
+/** Whether a race has the signed look (slipstreamRev 2, the daylight hall); the first stamp keeps the one it was played in. */
+const dayLook = (s: Readonly<SlipstreamState>): boolean => s.rev >= SLIPSTREAM_REV_2;
+/** The signed look's whole picture: the play screen when it runs past the box, else the box. */
+const dayBounds = (): Bounds => {
+  const r = slipstreamBeyondRect();
+  return r ? { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom } : { x0: 0, y0: 0, x1: W, y1: H };
+};
+
 /** The whole frame (the world's box). */
-export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize): void {
+export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize, whole: Bounds = { x0: 0, y0: 0, x1: W, y1: H }): void {
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
+  if (dayLook(s)) {
+    drawSlipstreamDay(ctx, s, whole, { x0: 0, y0: 0, x1: W, y1: H });
+    ctx.restore();
+    return;
+  }
   drawView(ctx, s, { x0: 0, y0: 0, x1: W, y1: H });
   const t = finishSeconds(s);
   drawFinish(ctx, s, t);
@@ -566,9 +583,19 @@ export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState
 
 /** The play screen's frame: the world, then the view carried on past its edges (slipstreamAmbient). */
 export function drawSlipstreamPlay(ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize): void {
-  drawSlipstream(ctx, s, size);
+  if (dayLook(s) && holdsWorld(beyond, ctx, W, H, size)) {
+    // The signed look is drawn once, behind, and the box shows it.
+    onePicture = true;
+    repaintBeyond(s);
+    onePicture = false;
+    showWorld(beyond, ctx, W, H, size);
+    return;
+  }
+  opaque(ctx);
+  drawSlipstream(ctx, s, size, dayBounds());
   repaintBeyond(s);
 }
+let onePicture = false;
 
 /** The sim game with this art (what the stills, reveals and intro draw). */
 export function slipstreamArtGame(level?: Level | null, rev?: number): ArcadeGame<SlipstreamState, ArcadeInputEvent | null> {
@@ -599,20 +626,51 @@ export function slipstreamScene(ctx: CanvasRenderingContext2D, view: ArenaSceneV
 let beyond: { ctx: CanvasRenderingContext2D; m: DOMMatrix; view: ArenaSceneView; clipTop: number } | null = null;
 let beyondState: SlipstreamState | null = null;
 let lastBeyond: SlipstreamState | null = null;
+/**
+ * What the last 3D frame showed past the world (half size), the world rect it covers and the layer it was made for: laid
+ * again when the layer is cleared (a new size), as the 3D canvas can only be read in the task that drew it.
+ */
+let beyondCopy: { canvas: HTMLCanvasElement; on: unknown; x: number; y: number; w: number; h: number } | null = null;
 
 const SEAM = 4;
 
 function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: SlipstreamState): void {
+  if (dayLook(s)) {
+    // The signed look draws each margin by itself, skipping what lies outside it.
+    const whole = dayBounds();
+    if (onePicture) {
+      drawSlipstreamDay(ctx, s, whole);
+      return;
+    }
+    for (const m of [{ x0: view.left, y0: view.top, x1: SEAM, y1: view.bottom }, { x0: W - SEAM, y0: view.top, x1: view.right, y1: view.bottom }, { x0: view.left, y0: H - SEAM, x1: view.right, y1: view.bottom }]) {
+      if ((m.x1 === SEAM && view.left >= SEAM) || m.x1 <= m.x0 || m.y1 <= m.y0) continue;
+      if (m.x1 - m.x0 <= SEAM || m.y1 - m.y0 <= SEAM) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(m.x0, m.y0, m.x1 - m.x0, m.y1 - m.y0);
+      ctx.clip();
+      drawSlipstreamDay(ctx, s, whole, m);
+      ctx.restore();
+    }
+    return;
+  }
   ctx.save();
   ctx.beginPath();
   // Only round the world (its own canvas covers the rest), overlapping it by SEAM units: the world's canvas is resampled
   // to the screen, so its edge pixels are part see-through and must have the same view under them, not a stale frame.
-  if (view.left < SEAM) ctx.rect(view.left, view.top, SEAM - view.left, view.bottom - view.top);
-  if (view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
+  const below = onlyBelowShows(view, W);
+  if (!below && view.left < SEAM) ctx.rect(view.left, view.top, SEAM - view.left, view.bottom - view.top);
+  if (!below && view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
   if (view.bottom > H - SEAM) ctx.rect(view.left, H - SEAM, view.right - view.left, view.bottom - H + SEAM);
   ctx.clip();
-  drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
+  // The strip's own bounds: drawHall leaves out every stretch of the hall that never reaches it.
+  drawView(ctx, s, { x0: view.left, y0: below ? H - SEAM : view.top, x1: view.right, y1: view.bottom, sky: view.top });
   ctx.restore();
+}
+
+/** The signed look's first paint and its reduced-motion ground (slipstreamScene is the first stamp's). */
+export function slipstreamDayGround(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+  slipstreamDayScene(ctx, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
 }
 
 /**
@@ -622,16 +680,26 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Sli
  */
 export const slipstreamAmbient: ArenaAmbient = {
   region: "all",
+  kept: () => (beyondState ? beyondState.ended === 0 : beyondCopy !== null),
   draw(ctx, view) {
     beyond = { ctx, m: ctx.getTransform(), view, clipTop: Math.max(view.top, view.boxTop ?? 0) };
     lastBeyond = null;
-    if (beyondState) paintBeyond(ctx, view, beyondState);
-    else slipstreamScene(ctx, view);
+    if (beyondState) {
+      // The slot has just wiped its canvas: the whole picture again, in one pass.
+      onePicture = dayLook(beyondState);
+      paintBeyond(ctx, view, beyondState);
+      onePicture = false;
+      return;
+    }
+    if (beyondCopy && beyondCopy.on !== ctx.canvas) beyondCopy = null;
+    slipstreamScene(ctx, view);
+    if (beyondCopy) ctx.drawImage(beyondCopy.canvas, beyondCopy.x, beyondCopy.y, beyondCopy.w, beyondCopy.h);
   },
 };
 
 function repaintBeyond(s: SlipstreamState): void {
   beyondState = s;
+  beyondCopy = null;
   const b = beyond;
   if (!b) return;
   const canvas = b.ctx.canvas as HTMLCanvasElement;
@@ -640,14 +708,25 @@ function repaintBeyond(s: SlipstreamState): void {
     beyondState = null;
     return;
   }
-  if (s === lastBeyond) return;
+  if (s === lastBeyond && !(s.ended && dayLook(s))) return;
   lastBeyond = s;
   const ctx = b.ctx;
   ctx.save();
   ctx.setTransform(b.m);
   ctx.beginPath();
-  ctx.rect(b.view.left, b.clipTop, b.view.right - b.view.left, b.view.bottom - b.clipTop);
-  ctx.clip();
+  if (dayLook(s)) {
+    // On whole pixels: a clip a hair off them makes every shape in the picture dearer to draw.
+    const x = Math.round(b.view.left * b.m.a + b.m.e), y = Math.round(b.clipTop * b.m.d + b.m.f);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // Wiped first, so the browser need not carry the last frame over before it is painted out.
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.rect(x, y, Math.round(b.view.right * b.m.a + b.m.e) - x, Math.round(b.view.bottom * b.m.d + b.m.f) - y);
+    ctx.clip();
+    ctx.setTransform(b.m);
+  } else {
+    ctx.rect(b.view.left, b.clipTop, b.view.right - b.view.left, b.view.bottom - b.clipTop);
+    ctx.clip();
+  }
   paintBeyond(ctx, b.view, s);
   ctx.restore();
 }
@@ -656,6 +735,8 @@ function repaintBeyond(s: SlipstreamState): void {
 
 /** The race's line for the reveal: where you rode (m raced, m up the banking) and what you were doing, and each pass. */
 export interface SlipstreamRaceLine {
+  /** The signed look's daylight colours (slipstreamRev 2). */
+  day?: boolean;
   line: readonly { s: number; e: number; kind: 0 | 1 | 2 }[];
   passes: readonly { s: number; e: number }[];
 }
@@ -666,7 +747,8 @@ export interface SlipstreamRaceLine {
  * at each pass, and the finish line. The 3D view paints the same from above (slipstream3d.ts paintSlipstreamReveal).
  */
 export function paintSlipstreamRevealFlat(ctx: CanvasRenderingContext2D, race: SlipstreamRaceLine, w: number, h: number): void {
-  ctx.fillStyle = "#07070A";
+  const day = race.day === true;
+  ctx.fillStyle = day ? "#33426e" : "#07070A"; // design-lint-ignore: game art (the stands)
   ctx.fillRect(0, 0, w, h);
   // The oval stands upright (its straights run up the picture), fitted with a margin.
   const spanX = 2 * (24 + SV_TRACK_E + 4);
@@ -688,6 +770,17 @@ export function paintSlipstreamRevealFlat(ctx: CanvasRenderingContext2D, race: S
     ctx.fillStyle = fill;
     ctx.fill("evenodd");
   };
+  if (day) {
+    // The crowd round it, the navy boards, the grey infield.
+    for (let r = 0; r < 5; r++) for (let i = 0; i < 170; i++) {
+      const l = lineAt((i + (r % 2) / 2) * (SV_LAP / 170));
+      const q = at({ x: l.x + Math.sin(l.h) * (8.6 + r * 1.5), y: 0, z: l.z - Math.cos(l.h) * (8.6 + r * 1.5) });
+      ctx.fillStyle = ["#1b3f9c", "#eef1f7", "#c23342", "#e0a93a", "#27a0b6", "#7fb2ea"][(i * 7 + r * 11 + ((i * i) % 5)) % 6]!; // design-lint-ignore: game art (the crowd)
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, k * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   // The infield, the blue band, the boards, the fence.
   ctx.beginPath();
   for (let i = 0; i <= 250; i++) {
@@ -696,12 +789,13 @@ export function paintSlipstreamRevealFlat(ctx: CanvasRenderingContext2D, race: S
     else ctx.lineTo(q.x, q.y);
   }
   ctx.closePath();
-  ctx.fillStyle = "#26304A";
+  ctx.fillStyle = day ? "#94a2b8" : "#26304A"; // design-lint-ignore: game art (the infield)
   ctx.fill();
-  band(-SV_BAND, 0, BAND);
-  band(0, SV_TRACK_E, WOOD_A);
+  band(-SV_BAND, 0, day ? "#2a72d2" : BAND); // design-lint-ignore: game art (the band)
+  band(0, SV_TRACK_E, day ? "#e1ad74" : WOOD_A); // design-lint-ignore: game art (pine)
   band(0.82, 0.9, RED);
-  band(SV_TRACK_E, SV_TRACK_E + 0.4, GOLD);
+  if (day) band(2.36, 2.44, "#1f5fd6"); // design-lint-ignore: game art (the stayers' line)
+  band(SV_TRACK_E, SV_TRACK_E + (day ? 0.9 : 0.4), day ? "#14265e" : GOLD); // design-lint-ignore: game art (the boards)
   // The finish line.
   const f0 = at(trackPoint(0, 0));
   const f1 = at(trackPoint(0, SV_TRACK_E));
@@ -712,9 +806,21 @@ export function paintSlipstreamRevealFlat(ctx: CanvasRenderingContext2D, race: S
   ctx.lineTo(f1.x, f1.y);
   ctx.stroke();
   // Your line, by what you were doing.
-  const colours = ["rgba(245,245,247,0.75)", CYAN, GOLD];
+  const colours = [day ? "#FFFFFF" : "rgba(245,245,247,0.75)", CYAN, GOLD]; // design-lint-ignore: game art (your line)
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  if (day) {
+    // An edge under it, so white and gold read on the pine.
+    ctx.strokeStyle = "rgba(16,22,48,.8)"; // design-lint-ignore: game art (your line's edge)
+    ctx.lineWidth = Math.max(2.5, k * 1.1) + 2.5;
+    ctx.beginPath();
+    race.line.forEach((q, i) => {
+      const p = at(trackPoint(q.s, q.e));
+      if (i) ctx.lineTo(p.x, p.y);
+      else ctx.moveTo(p.x, p.y);
+    });
+    ctx.stroke();
+  }
   ctx.lineWidth = Math.max(2.5, k * 1.1);
   for (let i = 1; i < race.line.length; i++) {
     const a = race.line[i - 1]!;
@@ -759,6 +865,7 @@ export function repaintBeyondFrom(src: HTMLCanvasElement, drawn: { left: number;
   const canvas = b.ctx.canvas as HTMLCanvasElement;
   if (!canvas.isConnected) {
     beyond = null;
+    beyondCopy = null;
     return;
   }
   lastBeyond = null;
@@ -769,7 +876,6 @@ export function repaintBeyondFrom(src: HTMLCanvasElement, drawn: { left: number;
   ctx.beginPath();
   ctx.rect(v.left, b.clipTop, v.right - v.left, v.bottom - b.clipTop);
   ctx.clip();
-  slipstreamScene(ctx, v);
   const kx = src.width / (drawn.right - drawn.left);
   const ky = src.height / (drawn.bottom - drawn.top);
   // (sx, sy) in world units, mapped into the canvas that covers `drawn`.
@@ -780,8 +886,21 @@ export function repaintBeyondFrom(src: HTMLCanvasElement, drawn: { left: number;
   if (whole) {
     ctx.drawImage(src, drawn.left, drawn.top, drawn.right - drawn.left, drawn.bottom - drawn.top);
     ctx.restore();
+    // On a phone held upright only the strip under the world is kept: the world covers the rest.
+    const y = onlyBelowShows(v, W) ? H - SEAM : drawn.top;
+    const h = drawn.bottom - y;
+    const cw = Math.max(1, Math.round(src.width / 2));
+    const ch = Math.max(1, Math.round((h * ky) / 2));
+    const kept = beyondCopy?.canvas ?? document.createElement("canvas");
+    if (kept.width !== cw || kept.height !== ch) {
+      kept.width = cw;
+      kept.height = ch;
+    }
+    kept.getContext("2d")?.drawImage(src, 0, (y - drawn.top) * ky, src.width, h * ky, 0, 0, cw, ch);
+    beyondCopy = { canvas: kept, on: canvas, x: drawn.left, y, w: drawn.right - drawn.left, h };
     return;
   }
+  slipstreamScene(ctx, v);
   const down = Math.min(H, v.bottom - H);
   if (down > 0) band(0, H - 2, W, 2, 0, H, W, down);
   const up = Math.min(H, -v.top);

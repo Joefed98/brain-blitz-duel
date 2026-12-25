@@ -9,7 +9,7 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { inputAt, MAX_CATCH_UP_TICKS, recordInput, TICK_MS, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
   btCheckpoint,
@@ -82,7 +82,7 @@ function IntroExample() {
   return (
     <div className="bt-example" data-bt-example="">
       <BallTrackBoard board={btlBoard("easy")} layout={EXAMPLE_LAYOUT} pose={EXAMPLE_POSE} ids="bt-example" />
-      <p className="bt-example-caption">Tap a paddle to set its start, then press Go. Each paddle flips after every marble.</p>
+      <p className="bt-example-caption">Tap a paddle to set its start, then press Go. Each paddle flips when a marble passes it.</p>
     </div>
   );
 }
@@ -183,7 +183,7 @@ function ArcadeStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     let plaqueHold = 0;
     const loop = (time: number) => {
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
       if (!game.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;

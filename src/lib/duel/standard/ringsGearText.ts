@@ -13,13 +13,13 @@ export const RINGS_GEAR_GOAL = "Turn the rings until every jewel meets its mark.
 
 export const RINGS_GEAR_HOW: [PuzzleInstructionLine, PuzzleInstructionLine, ...PuzzleInstructionLine[]] = [
   { action: "Tap a ring,", detail: "then turn it with the two arrows beside it." },
-  { action: "Only the rings it touches", detail: "(dashed) turn, the other way." },
-  { action: "A small pinion", detail: "turns twice as far." },
+  { action: "Only the rings it touches", detail: "(lit blue) turn, the other way." },
+  { action: "A small ring marked ×2", detail: "turns twice as far." },
   { action: "Solved", detail: "when every jewel is on the mark of its colour.", helpOnly: true },
   { action: "Par", detail: "is the fewest turns that line it up; the figure counts your turns against it. Undo and Reset are free, and a turn undone isn’t counted.", helpOnly: true },
   { action: "Rings further along", detail: "slip on their clutches and stay put.", helpOnly: true },
-  { action: "Computer:", detail: "1 to 6 pick a ring, ← → turn it, Z undoes.", helpOnly: true },
-  { action: "Levels:", detail: "Easy is 3 big rings in a zigzag, par 3, with a hint on the picked ring; Normal 4 rings with one pinion, par 4; Hard 5 rings, branched, with two pinions, par 6; Expert 6 rings, two pinions and a locked ring only its neighbours move, par 8.", helpOnly: true },
+  { action: "Computer:", detail: "1 to 6 pick a ring, ← → turn it, Z undoes, R resets.", helpOnly: true },
+  { action: "Levels:", detail: "Easy is 3 big rings, par 3, and the white arrows hint which way to turn; Normal 4 rings with one small one, par 4; Hard 5 rings with two small ones, par 6; Expert 6 rings, two small ones and a locked ring only its neighbour moves, par 8.", helpOnly: true },
 ];
 
 /** The "?" help SCORE text: one line a part (scoreList.ts). */

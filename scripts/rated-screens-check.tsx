@@ -79,7 +79,7 @@ const { RatedHome } = await import("../src/components/rated/RatedHome");
 const { Searching, VsScreen, MatchResult, PlacementReveal } = await import("../src/components/rated/RatedMatchScreens");
 const { RatedFrameScore } = await import("../src/components/rated/RatedFrameScore");
 const { TierLadder } = await import("../src/components/rated/TierLadder");
-const { ProfileCard, ProfileRatings } = await import("../src/components/identity/ProfileCard");
+const { ProfileCard, ProfileRatings, ProfileStrongest } = await import("../src/components/identity/ProfileCard");
 const { PlayerCard } = await import("../src/design/identity");
 
 type RatedStatus = import("../src/lib/rated/backend").RatedStatus;
@@ -634,7 +634,7 @@ const resultEl = (r: RatedResult, extra: Record<string, unknown> = {}) =>
 // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Profile redesign, phase 2 step 3: Profile's
 // Ratings moved out of ProfileCard into its own section, ProfileRatings): Profile's top is the card and the Ratings.
 const profileUi = () =>
-  React.createElement("div", null, React.createElement(ProfileCard, { guestName: "Player", guestColour: 0 }), React.createElement(ProfileRatings));
+  React.createElement("div", null, React.createElement(ProfileCard, { guestName: "Player", guestColour: 0 }), React.createElement(ProfileRatings), React.createElement(ProfileStrongest));
 {
   status = placedStatus();
   await signIn(5);
@@ -1081,11 +1081,14 @@ const profileUi = () =>
   window.localStorage.removeItem("duelz-tier-moment:v1");
   cues.length = 0;
   let root = await render(resultEl(moved("m-up-1", 1490, 1512)));
-  await settle(40);
+  await settle(1_500); // the forge bursts at 1.33 s (signed 24 Dec 2026)
   const moment = $("[data-tier-moment='promoted']");
-  check(!!moment && moment.getAttribute("role") === "dialog" && text("[data-moment-tier]") === "Surge", `promotion: the full screen, "Surge" (${text("[data-moment-tier]")})`);
-  check(text(".rt-moment-sub") === "Surge III, Joulz Rating 1,512" && text(".rt-moment-next") === tiers.divisionBar(rankAt(1512)).next, `promotion: the division and rating, then the next step (${text(".rt-moment-sub")} | ${text(".rt-moment-next")})`);
-  check(!!moment?.querySelector("[data-jz='stage-backdrop']") && !moment?.querySelector("canvas"), "promotion: StageBackdrop behind, no sparks");
+  check(!!moment && moment.getAttribute("role") === "dialog" && text("[data-moment='forge'] [data-k='tier']") === "Surge", `promotion: the full screen, "Surge" (${text("[data-moment='forge'] [data-k='tier']")})`);
+  const underForge = text("[data-rated-screen='result']");
+  check(text("[data-moment='forge'] [data-k='sub']") === "Surge III, Joulz Rating 1,512" && underForge.includes(tiers.divisionBar(rankAt(1512)).next), `promotion: the division and rating, the next step on the result under it (${text("[data-moment='forge'] [data-k='sub']")} | ${underForge})`);
+  // The signed forge (24 Dec 2026) has its own stage and its sparks: both emblems on it, behind Continue.
+  const forged = [...(moment?.querySelectorAll("[data-k='old'] img, [data-k='new'] img") ?? [])].map((i) => i.getAttribute("src") ?? "");
+  check(forged.some((s) => s.includes("/volt.webp")) && forged.some((s) => s.includes("/surge.webp")), `promotion: the forge, the old emblem and the new (${forged.join()})`);
   check(cues.includes("rated.promote"), `promotion: its sound slot (${cues.join()})`);
   await click($("[data-tier-moment-continue]"));
   check(!$("[data-tier-moment]") && text("[data-tier-move='promoted']") === "Up from Volt I", "promotion: Continue closes onto the result, which says 'Up from Volt I'");
@@ -1104,6 +1107,7 @@ const profileUi = () =>
   root = await render(resultEl(moved("m-div", 1395, 1402)));
   await settle(40);
   check(!$("[data-tier-moment]") && text("[data-tier-move='divisionUp']") === "Up from Volt II", "division up: the quiet line, no full screen");
+  await settle(560); // it lands at half a second
   check(cues.includes("rated.divisionUp"), "division up: its sound slot");
   root.unmount();
 
@@ -1111,8 +1115,9 @@ const profileUi = () =>
   cues.length = 0;
   root = await render(resultEl(moved("m-down", 1505, 1488, "lost")));
   await settle(40);
-  const kind = $(".rt-kind[data-tier-move='demoted']");
-  check(!!kind && text(".rt-kind-title") === "You’re in Volt I" && text(".rt-kind-body") === "12 points from Surge again. Your season peak stays on your profile.", `demotion: the kind words (${text(".rt-kind")})`);
+  const kind = $("[data-rank-step='down']");
+  const kindBack = text("[data-moment='rank-down'] [data-k='su']"), kindKeep = text(".rt-kind-body[data-tier-move='demoted']");
+  check(!!kind && text("[data-moment='rank-down'] [data-k='ti']") === "You’re in Volt I" && `${kindBack}. ${kindKeep}` === "12 points from Surge again. Your season peak stays on your profile.", `demotion: the kind words (${text("[data-rank-step='down']")})`);
   check(!/demot/i.test(document.body.textContent ?? "") && !kind?.querySelector("[data-change], [data-verdict='lost']") && !$("[data-tier-moment]"), "demotion: never 'demoted', no loss colour in the line, no full screen");
   check(cues.includes("rated.demote"), "demotion: its sound slot");
   root.unmount();

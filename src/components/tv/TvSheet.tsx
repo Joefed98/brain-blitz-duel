@@ -39,7 +39,7 @@ export function TvSheet({ roomId, onClose }: { roomId: string; onClose: () => vo
           {code ? tvCodeShown(code) : "–"}
         </p>
         {failed ? <p className="tv-sheet-note">Couldn’t make a code just now. Try again in a moment.</p> : null}
-        <p className="tv-sheet-note">The TV shows the room code, who has finished, each round’s scores once they’re out and the standings. It never shows anyone’s answers.</p>
+        <p className="tv-sheet-note">The TV shows the room code, who has finished, live scores in arcade rounds, then each round’s scores, the winner’s replay and the standings. It never shows answers while a round is being played.</p>
       </div>
     </Sheet>
   );

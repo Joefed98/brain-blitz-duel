@@ -1,3 +1,5 @@
+import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { SpeedFoot } from "@/polish-speed/SpeedFoot";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -8,7 +10,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters, devDiagnosticsOn } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState, type Ref } from "react";
 
 import {
@@ -375,8 +377,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as TenDropState;
+        events.current = [];
+        submitted.current = false;
+      }
       if (!tenDropGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
         let ticks = Math.floor(accumulator / TICK_MS);
@@ -386,6 +395,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           const queued = pending.current.shift() ?? null;
           const applied = queued ? { ...queued, t: state.current.tick + 1 } : null;
           recordInput(events.current, applied, tenDropGame.inputRanges);
+          { const audit = auditEventAt(state.current.tick + 1); if (audit) recordInput(events.current, audit, tenDropGame.inputRanges); }
           state.current = tenDropGame.step(state.current, inputAt(events.current, state.current.tick + 1));
           if (state.current.tick % TD_CHECKPOINT_INTERVAL === 0) {
             checkpoints.current.push(tenDropCheckpoint(state.current));
@@ -698,8 +708,8 @@ export const tenDropPuzzle: PuzzleDefinition = {
       typeof targets !== "number" || typeof cleared !== "number"
         ? null
         : correct
-          ? `All ${targets} targets matched`
-          : `${cleared} of ${targets} targets banked`,
+          ? `All ${targets} targets hit`
+          : `${cleared} of ${targets} targets hit`,
     finishMs: { win: 3_800, loss: 3_400 },
     Box: TenDropBox,
     // The signed wells.

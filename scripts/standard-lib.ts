@@ -7,6 +7,7 @@ import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { standardTimesParts } from "../src/lib/duel/standard/stamps";
 import { TimelineRecorder } from "../src/lib/duel/standard/timeline";
+import { forageTimesTarget } from "../src/lib/duel/wordPlay/stamps";
 import type { Graded } from "../src/lib/duel/grade";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { LEVELS, SKILLS, hashText, makeRng, type Level, type Step } from "./puzzle-fairness/kit";
@@ -44,7 +45,7 @@ export function asPhoneSends(puzzle: PuzzleData, steps: readonly Step[]): Step[]
 export function sentAnswer(puzzle: PuzzleData, drafts: readonly { answer: string; atMs: number }[]): string {
   const last = drafts[drafts.length - 1];
   if (!last) return "";
-  if (!standardTimesParts(puzzle)) return last.answer;
+  if (!standardTimesParts(puzzle) && !forageTimesTarget(puzzle)) return last.answer;
   const rec = new TimelineRecorder();
   for (const d of drafts) rec.note(d.answer, d.atMs);
   return rec.attach(last.answer);

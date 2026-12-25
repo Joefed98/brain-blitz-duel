@@ -133,7 +133,7 @@ export function nearMissInfo(
       // clayRev 4's empty shots and their cost show only in their own reveal rows (storedCostRows).
       return remaining("hits", number("total"), "clay", "hit");
     case "bullseye":
-      return extra["finished"] === true ? null : remaining("arrows", 10, "dart", "throw");
+      return extra["finished"] === true ? null : (number("bullRev") ?? 0) >= 10 ? remaining("arrows", 10, "arrow", "shoot") : remaining("arrows", 10, "dart", "throw");
     case "breaker": {
       // brkRev 11+ (the standard): every brick the wall dealt, gold included.
       const all = number("bricksAll"),

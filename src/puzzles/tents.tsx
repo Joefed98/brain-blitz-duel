@@ -139,7 +139,9 @@ function Ways({ walk, size, height, kind }: { walk: CampWalk; size: number; heig
       {kind === "win" ? (
         <>
           {runs("camp-way camp-way-wide")}
+          {runs("camp-way camp-way-mist")}
           {runs("camp-way camp-way-glow")}
+          {runs("camp-way camp-way-warm")}
           {runs("camp-way camp-way-rim")}
           {runs("camp-way camp-way-core")}
           {walk.runs.map((run, i) => (
@@ -270,6 +272,7 @@ export function Board({
           className="camp-plaque"
           data-sign={`c${c}`}
           data-sign-col=""
+          data-none={count === 0 ? "" : undefined}
           data-hidden={count < 0 ? "" : undefined}
           data-met={dimDone && count >= 0 && cols[c] === count ? "" : undefined}
         >
@@ -282,6 +285,7 @@ export function Board({
           className="camp-plaque"
           data-sign={`r${r}`}
           data-sign-row=""
+          data-none={rowCounts[r] === 0 ? "" : undefined}
           data-hidden={(rowCounts[r] ?? -1) < 0 ? "" : undefined}
           data-met={dimDone && (rowCounts[r] ?? -1) >= 0 && rows[r] === rowCounts[r] ? "" : undefined}
         >
@@ -352,23 +356,24 @@ function CampEdge({ side, kind }: { side: "n" | "e" | "s" | "w"; kind: "gate" | 
     <span role="img" aria-label="Gate" data-camp-edge="gate" data-side={side} className="camp-gate">
       <i className="camp-burst" />
       <svg viewBox="0 0 48 34" aria-hidden="true">
+        <path className="camp-post" d="M.7 8H7.6V33.500H.7ZM40.400 8H47.300V33.500H40.400Z" />
+        <path className="camp-grit" d="M2.200 12.500V14M5.800 14.500V16.500M3.200 17.500V20M6.200 20.500V22M2.400 23V25M5 25.500V27M42.200 13V15M45.600 11.500V13M44 16.500V19M46 20V22.500M42 21.500V23M44.200 24.500V26.500" />
+        <path className="camp-post-foot" d="M.7 29H7.600V33.500H.7ZM40.400 29H47.300V33.500H40.400Z" />
         <g className="camp-leaf" data-leaf="l">
-          <path className="camp-rail" d="M5 11 24 13M5 23.5 24 25.5" />
-          <path className="camp-brace" d="M5 23 24 13" />
+          <path className="camp-rail" d="M3 11 24 13M3 23.5 24 25.5" />
+          <path className="camp-brace" d="M3 23 24 13" />
         </g>
         <g className="camp-leaf" data-leaf="r">
-          <path className="camp-rail" d="M43 11 24 13M43 23.5 24 25.5" />
-          <path className="camp-brace" d="M43 23 24 13" />
+          <path className="camp-rail" d="M45 11 24 13M45 23.5 24 25.5" />
+          <path className="camp-brace" d="M45 23 24 13" />
         </g>
         <g className="camp-open">
           <path className="camp-rail" strokeWidth="3.4" d="M6 11-6 24M42 11 54 24" />
           <path className="camp-brace" d="M-6 24 6 19M54 24 42 19" />
         </g>
-        <path className="camp-post" d="M.5 9H8V31H.5ZM40 9H47.500V31H40Z" />
-        <path className="camp-post-foot" d="M.5 26H8V31H.5ZM40 26H47.500V31H40Z" />
-        <circle className="camp-knob" cx="4.3" cy="5.5" r="4.2" />
-        <circle className="camp-knob" cx="43.7" cy="5.5" r="4.2" />
-        <path className="camp-knob-lit" d="M2.6 4.200a1.9 1.9 0 1 0 .1 0ZM42 4.200a1.9 1.9 0 1 0 .1 0Z" />
+        <circle className="camp-knob" cx="4.1" cy="5.6" r="3.9" />
+        <circle className="camp-knob" cx="43.9" cy="5.6" r="3.9" />
+        <path className="camp-knob-lit" d="M3.300 2.800a1.700 1.700 0 1 0 .1 0ZM43.100 2.800a1.700 1.700 0 1 0 .1 0Z" />
       </svg>
     </span>
   );
@@ -647,7 +652,8 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
         rowCounts={puzzle.rowCounts}
         colCounts={puzzle.colCounts}
         marks={marks}
-        countSize={20}
+        // A tall board is drawn smaller to fit: its signs start larger, so they are never under 10 px.
+        countSize={height > 10 ? 25 : 20}
         wrongTents={compare ? wrong : undefined}
         missedTents={compare ? missed : undefined}
         lit={myCorrect}

@@ -89,6 +89,7 @@ import { cameraMatrices, mul, project, type CameraMatrices, type Mat4 } from "..
 import type { ThreeView } from "../view";
 import { CURL3D_STONE_R, CURL3D_TEE } from "./curling3dLayout";
 import { CURLING_3D_URL } from "./curling3d.data";
+import { wornStone, wornStoneReady } from "./skins3dWorn";
 import { glacierStone, isGlacier } from "./skins3d";
 import { Glows, glowTexture, rng, shafts, type Owned } from "./sportsLiveKit";
 
@@ -472,9 +473,9 @@ const STONES = 20;
 export class CurlArena implements ThreeView<CurlingState> {
   private readonly owned: Owned = [];
   private readonly ice: Ice;
-  /** The Glacier stones (skins3d.ts), built when a player first has them on. */
-  private glacier: { body: InstancedMesh; cap: InstancedMesh } | null = null;
-  private icy = false;
+  /** The player's own stones (skins3dWorn.ts; Glacier's are skins3d.ts), built when they first have them on. */
+  private readonly wornStones = new Map<string, { body: InstancedMesh; cap: InstancedMesh }>();
+  private wearing: string | null = null;
   private stone!: { geometry: BufferGeometry; body: BufferGeometry; cap: BufferGeometry; mats: Material[] };
   private readonly crowd: Crowd;
   private readonly glows: Glows;
@@ -825,18 +826,21 @@ export class CurlArena implements ThreeView<CurlingState> {
     const gold = new Color("#ffb21c"); // design-lint-ignore: 3D game art (the handles)
     const crimson = new Color("#e8182c"); // design-lint-ignore: 3D game art (the handles)
     let n = 0;
-    // The stones drawn as they were dealt, and the player's own in ice when they have it on.
-    const ice = this.icy ? this.glacier : null;
+    // The stones as they were dealt, and the player's own in their skin when they have one on.
+    const own = this.wearing ? this.wornStones.get(this.wearing) : undefined;
     let plainN = 0;
-    let icyN = 0;
+    let ownN = 0;
     const put = (x: number, y: number, mine: boolean, turn: number) => {
       if (n >= STONES) return;
       const p = at(mx(x), mz(y));
-      const [body, cap] = ice && mine ? [ice.body, ice.cap] : [this.body, this.cap];
-      const i = ice && mine ? icyN++ : plainN++;
+      const skinned = own && mine ? own : null;
+      const body = skinned ? skinned.body : this.body;
+      const cap = skinned ? skinned.cap : this.cap;
+      const i = skinned ? ownN++ : plainN++;
       body.setMatrixAt(i, M.compose(p, Q.setFromAxisAngle(UP, Math.PI - turn), S));
       cap.setMatrixAt(i, M);
-      cap.setColorAt(i, mine ? gold : crimson);
+      // Glacier's handle takes the side's colour as the game's own does; the other sets' handles are their skin's.
+      if (!skinned || isGlacier(this.wearing)) cap.setColorAt(i, mine ? gold : crimson);
       this.shades.setMatrixAt(n, M.compose(p.setY(0.001), Q.identity(), new Vector3(CURL3D_STONE_R * 4.4, 1, CURL3D_STONE_R * 4.4)));
       n++;
     };
@@ -849,12 +853,12 @@ export class CurlArena implements ThreeView<CurlingState> {
     let m = n;
     if (soft && hero && shot === "throw") this.shades.setMatrixAt(m++, M.compose(at(mx(hero.x) - 0.25, mz(hero.y) - (held ? 0.9 : -0.5), 0.0012), Q.identity(), new Vector3(1.7, 1, 1.5)));
     this.body.count = this.cap.count = plainN;
-    if (this.glacier) {
-      const { body, cap } = this.glacier;
-      body.count = cap.count = icyN;
-      body.visible = cap.visible = icyN > 0;
-      body.instanceMatrix.needsUpdate = cap.instanceMatrix.needsUpdate = true;
-      if (cap.instanceColor) cap.instanceColor.needsUpdate = true;
+    for (const q of this.wornStones.values()) {
+      const n = q === own ? ownN : 0;
+      q.body.count = q.cap.count = n;
+      q.body.visible = q.cap.visible = n > 0;
+      q.body.instanceMatrix.needsUpdate = q.cap.instanceMatrix.needsUpdate = true;
+      if (q.cap.instanceColor) q.cap.instanceColor.needsUpdate = true;
     }
     this.shades.count = m;
     this.body.instanceMatrix.needsUpdate = this.cap.instanceMatrix.needsUpdate = this.shades.instanceMatrix.needsUpdate = true;
@@ -1007,26 +1011,29 @@ export class CurlArena implements ThreeView<CurlingState> {
     CURL_PRESENT.overlay?.(ctx, state as CurlingState, size);
   }
 
-  /** The player's own stones (skins3d.ts): the same stone to the vertex, in ice; the other side's stay granite. */
+  /** The player's own stones: the same stone to the vertex; the other side's keep theirs. */
   setLook(look: GameLook): void {
-    this.icy = isGlacier(look.skin);
-    if (!this.icy || this.glacier) return;
+    const icy = isGlacier(look.skin);
+    this.wearing = icy || wornStoneReady(look.skin) ? look.skin : null;
+    if (!this.wearing || this.wornStones.has(this.wearing)) return;
     const { body, cap, mats } = this.stone;
-    const made = glacierStone(body, mats, this.owned);
     const soft = this.host.software;
-    const ice = new InstancedMesh(made.geometry, made.body, STONES);
-    const handle = new InstancedMesh(cap, mats.map(() => made.handle), STONES);
-    for (const q of [ice, handle]) {
+    let set: { body: InstancedMesh; cap: InstancedMesh };
+    if (icy) {
+      const made = glacierStone(body, mats, this.owned);
+      set = { body: new InstancedMesh(made.geometry, made.body, STONES), cap: new InstancedMesh(cap, mats.map(() => made.handle), STONES) };
+    } else {
+      const made = wornStone(this.wearing, body, cap, mats, soft, this.owned);
+      set = { body: new InstancedMesh(made.geometry, made.body, STONES), cap: new InstancedMesh(made.cap, mats.map(() => made.handle), STONES) };
+    }
+    for (const q of [set.body, set.cap]) {
       q.castShadow = q.receiveShadow = !soft;
       q.frustumCulled = false;
       this.host.scene.add(q);
       this.owned.push(q);
+      if (icy && soft) liteMaterials(q);
     }
-    if (soft) {
-      liteMaterials(ice);
-      liteMaterials(handle);
-    }
-    this.glacier = { body: ice, cap: handle };
+    this.wornStones.set(this.wearing, set);
   }
 
   dispose(): void {

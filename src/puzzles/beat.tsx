@@ -5,6 +5,7 @@ import { ArtStill } from "@/components/puzzles/ArtStill";
 import { beatWorldH, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
 import { BEAT_REV_SONG, SONG_TRACKS, SONG_GOLD, songLead, songTrackOf } from "@/lib/arcade/beatSong";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { useArenaThreeView } from "@/components/puzzles/useArenaThreeView";
 import { threeConditionsHold } from "@/lib/three/gate";
@@ -19,7 +20,7 @@ import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming"
 import { beatLaneAt, beatLaneAtOf } from "@/components/puzzles/tapMapping";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useGameKeys } from "@/lib/desktop";
 
@@ -106,7 +107,7 @@ function IntroExample() {
       worldH={beatWorldH(game.init(0))}
       ticks={300}
       input={null}
-      caption="Tap a lane as its note reaches the line. When two cards show, tap blue for Standard or gold for Advanced."
+      caption="Tap a lane as its note reaches the line. When two panels show, tap left for Standard or right for Advanced."
     />
   );
 }
@@ -216,8 +217,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as BeatState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!beatGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;

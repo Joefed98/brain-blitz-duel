@@ -119,7 +119,7 @@ if (mode === "capture") {
     g.font = "bold 34px sans-serif";
     g.fillText(SHINE[id]!, PAD, 50);
     g.font = "bold 18px sans-serif";
-    ["Concept (the target picture)", "Now (PR 955)", "Shine pass"].forEach((t, i) => {
+    ["Concept (the target picture)", skin ? "Now (the batch today)" : "Now (PR 955)", "Shine pass"].forEach((t, i) => {
       g.fillStyle = i === 2 ? "#ffcc62" : "#97def6";
       g.fillText(t, PAD + i * (COL + GAP), 90);
     });
@@ -143,7 +143,7 @@ if (mode === "capture") {
   }
 } else if (mode === "contrast") {
   // The name's own ground on each item, the letters hidden, every light layer sampled through its loop: the lowest
-  // contrast of the white name against the 99th percentile of the brightness behind it.
+  // contrast of the white name against the 99th percentile of the brightness under its letters.
   const server = startHarnessServer();
   const browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
   const page = await (await browser.newContext({ viewport: { width: 375, height: 200 }, deviceScaleFactor: 2 })).newPage();
@@ -155,7 +155,26 @@ if (mode === "capture") {
     server.setPage(harnessPage(`<style>${COSMETICS_MOTION_CSS}</style><div style="width:343px;padding:16px">${html}</div>`));
     await page.goto(server.url, { waitUntil: "networkidle" });
     const box = (await page.locator(".pcard-name").first().boundingBox())!;
-    await page.addStyleTag({ content: ".pcard-name{color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent!important;filter:none!important}" });
+    // Only what lies under the letters themselves counts: the pixels that change when the name is hidden.
+    const still = () => page.evaluate((ms) => {
+      for (const a of document.getAnimations()) {
+        a.pause();
+        a.currentTime = ms;
+      }
+    }, 6000);
+    const pixels = async () => {
+      const img = await loadImage(await page.screenshot({ clip: box }));
+      const g = createCanvas(img.width, img.height).getContext("2d");
+      g.drawImage(img, 0, 0);
+      return g.getImageData(0, 0, img.width, img.height).data;
+    };
+    await still();
+    const shown = await pixels();
+    await page.addStyleTag({ content: ".pcard-name{color:transparent!important;-webkit-text-fill-color:transparent!important}" });
+    const bare = await pixels();
+    const under: number[] = [];
+    for (let i = 0; i < bare.length; i += 4) if (Math.abs(shown[i]! - bare[i]!) + Math.abs(shown[i + 1]! - bare[i + 1]!) + Math.abs(shown[i + 2]! - bare[i + 2]!) > 60) under.push(i);
+    if (under.length < 2000) throw new Error(`${id}: the name's letters weren't found (${under.length} px)`);
     let worst = 99;
     for (let t = 6000; t < 12000; t += 400) {
       await page.evaluate((ms) => {
@@ -164,13 +183,9 @@ if (mode === "capture") {
           a.currentTime = ms;
         }
       }, t);
-      const img = await loadImage(await page.screenshot({ clip: box }));
-      const c = createCanvas(img.width, img.height);
-      const g = c.getContext("2d");
-      g.drawImage(img, 0, 0);
-      const d = g.getImageData(0, 0, img.width, img.height).data;
+      const d = await pixels();
       const lum: number[] = [];
-      for (let i = 0; i < d.length; i += 4) lum.push(0.2126 * lin(d[i]!) + 0.7152 * lin(d[i + 1]!) + 0.0722 * lin(d[i + 2]!));
+      for (const i of under) lum.push(0.2126 * lin(d[i]!) + 0.7152 * lin(d[i + 1]!) + 0.0722 * lin(d[i + 2]!));
       lum.sort((a, b) => a - b);
       worst = Math.min(worst, 1.05 / (lum[Math.floor(lum.length * 0.99)]! + 0.05));
     }

@@ -111,7 +111,7 @@ import {
   pool3dUnits,
   type PoolFrame,
 } from "./pool3dLayout";
-import { isPixelPool, PIXEL_COLOURS, pixelBallGeometry } from "./skins3d";
+import { galaxyBallMap, galaxyGlow, galaxySky, isGalaxySet, isNeonBallSet, isNeonEight, isPixelPool, neonBallMap, neonGlow, neonHue, neonSpill, PIXEL_COLOURS, pixelBallGeometry, spillDot } from "./skins3d";
 
 const M = POOL3D_M;
 const RD = POOL3D_DRAW_R;
@@ -725,7 +725,8 @@ interface BallMesh {
   mesh: Mesh;
   shadow: Mesh;
   shown: number;
-  pixel: boolean;
+  /** The skins3d.ts set it was made in. */
+  set3d: "pixel" | "galaxy" | "neon" | "neon8" | null;
   last: { x: number; y: number } | null;
   /** How it lies at rest: poolRev 9's turns (poolTurn.ts) go on top of it. */
   base: Quaternion;
@@ -848,7 +849,7 @@ class PoolView implements ThreeView<PoolState> {
   }
 
   /** Pixel Pool (skins3d.ts): the whole set in cubes, each inside its ball's own sphere. */
-  private pixel = false;
+  private set3d: BallMesh["set3d"] = null;
   private readonly pixelGeos = new Map<number, BufferGeometry>();
   private pixelGeo(n: number): BufferGeometry {
     let g = this.pixelGeos.get(n);
@@ -860,18 +861,48 @@ class PoolView implements ThreeView<PoolState> {
     return g;
   }
 
+  /** The neon balls (skins3d.ts), each with the light it throws on the cloth. */
+  private readonly neonTex = new Map<string, Texture>();
+  private spill: Texture | null = null;
+  private neonMap(n: number, hue: string): Texture {
+    let t = this.neonTex.get(`${n}${hue}`);
+    if (!t) {
+      t = neonBallMap(n, hue);
+      this.neonTex.set(`${n}${hue}`, t);
+      this.owned.push(t);
+    }
+    return t;
+  }
+
+  /** The Galaxy set (skins3d.ts): one sky, a piece of it on each ball. */
+  private sky: HTMLCanvasElement | null = null;
+  private readonly galaxyTex = new Map<number, Texture>();
+  private galaxyMap(n: number): Texture {
+    let t = this.galaxyTex.get(n);
+    if (!t) {
+      this.sky ??= galaxySky();
+      t = galaxyBallMap(n, this.sky);
+      this.galaxyTex.set(n, t);
+      this.owned.push(t);
+    }
+    return t;
+  }
+
   /** The player's own set (display only): the same balls in the same places at the same size. */
   setLook(look: GameLook): void {
-    this.pixel = isPixelPool(look.skin);
+    this.set3d = isPixelPool(look.skin) ? "pixel" : isGalaxySet(look.skin) ? "galaxy" : isNeonBallSet(look.skin) ? "neon" : isNeonEight(look.skin) ? "neon8" : null;
   }
 
   /** The ball mesh for a sim id (made on first use), its face the shown number for the player's set. */
   private ball(id: number, set: number): BallMesh {
     const shown = poolShownId(id, set);
     let b = this.balls.get(id);
-    const pixel = this.pixel;
-    if (b && b.shown === shown && b.pixel === pixel) return b;
-    let tex = this.ballTex.get(shown);
+    // Neon 8-ball dresses the black alone.
+    const set3d = this.set3d === "neon8" && shown !== 8 ? null : this.set3d;
+    const hue = set3d === "neon" || set3d === "neon8" ? neonHue(shown, set3d === "neon8") : null;
+    const pixel = set3d === "pixel";
+    if (b && b.shown === shown && b.set3d === set3d) return b;
+    let tex = hue ? this.neonMap(shown, hue) : set3d === "galaxy" ? this.galaxyMap(shown) : this.ballTex.get(shown);
     if (!tex && !pixel) {
       tex = ballTex(shown);
       this.ballTex.set(shown, tex);
@@ -890,7 +921,13 @@ class PoolView implements ThreeView<PoolState> {
     shadow.renderOrder = 1;
     this.host.scene.add(mesh, shadow);
     if (this.host.software) liteMaterials(mesh);
-    b = { mesh, shadow, shown, pixel, last: null, base: mesh.quaternion.clone() };
+    if (hue) {
+      neonGlow(mesh.material as Material, hue);
+      this.spill ??= spillDot(this.owned);
+      shadow.add(neonSpill(hue, RD, this.spill, this.owned));
+    }
+    if (set3d === "galaxy") galaxyGlow(mesh.material as Material, shown);
+    b = { mesh, shadow, shown, set3d, last: null, base: mesh.quaternion.clone() };
     this.balls.set(id, b);
     return b;
   }

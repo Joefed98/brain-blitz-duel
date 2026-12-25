@@ -9,6 +9,7 @@
  * Display only: nothing here reads a clock or writes a sim. Memory is per canvas (a replay, a reveal and the live
  * stage each keep their own), keyed by the drawn tick.
  */
+import { cutSince } from "./demoFeed";
 import { gameFxVariant, type GameFxKind } from "@/lib/fx/kit";
 import { BUB_COLS, BUB_R, bubCellY, bubDangerLine, type BubState } from "./bubble";
 
@@ -34,7 +35,7 @@ export function fxMemory<T extends { tick: number }>(ctx: CanvasRenderingContext
   let map = memories.get(owner);
   if (!map) memories.set(owner, (map = new Map()));
   let m = map.get(key) as T | undefined;
-  if (!m || tick < m.tick) {
+  if (!m || cutSince(m) || tick < m.tick) {
     m = init();
     map.set(key, m);
   }

@@ -2046,8 +2046,9 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
     c.stroke();
     c.restore();
   });
-  // Labels already placed (loop numbers and gains), so a "Close!" is set beside them, not over them.
+  // Places taken (beacons, then loop numbers and gains), so a "Close!" is set beside them, not over them.
   const taken: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  for (const cell of s.plan.beacons) taken.push({ x0: cellCx(L, cell) - 8, y0: cellCy(L, cell) - 8, x1: cellCx(L, cell) + 8, y1: cellCy(L, cell) + 8 });
   const free = (b: { x0: number; y0: number; x1: number; y1: number }) =>
     b.x0 >= L.f && b.x1 <= L.w - L.f && b.y0 >= L.f && b.y1 <= L.h - L.f && !taken.some((t) => b.x0 < t.x1 && b.x1 > t.x0 && b.y0 < t.y1 && b.y1 > t.y0);
   s.loops.forEach((lp, i) => {
@@ -2074,11 +2075,14 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
     taken.push({ x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r });
     if (big) {
       const gain = `+${share(lp.n, L.g)}%`;
-      haloText(c, gain, cx, cy + r + 10, 13, PALE, 1, 800);
       const gw = gain.length * 8;
-      taken.push({ x0: cx - gw / 2, y0: cy + r + 2, x1: cx + gw / 2, y1: cy + r + 18 });
+      const box = { x0: cx - gw / 2, y0: cy + r + 2, x1: cx + gw / 2, y1: cy + r + 18 };
+      if (!free(box)) return;
+      haloText(c, gain, cx, cy + r + 10, 13, PALE, 1, 800);
+      taken.push(box);
     }
   });
+  let said = false;
   for (const m of d.nearMarks) {
     const [x, y] = markAt(L, m);
     const r = Math.max(L.cw, L.ch) * 1.3;
@@ -2100,7 +2104,13 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
       { x0: x - tw / 2, y0: y - r - 20, x1: x + tw / 2, y1: y - r - 4 },
       { x0: x - tw / 2, y0: y + r + 4, x1: x + tw / 2, y1: y + r + 20 },
     ];
-    const spot = spots.find(free) ?? spots.find((b) => b.x0 >= L.f && b.x1 <= L.w - L.f) ?? spots[0]!;
+    // None clear: the ring stands alone, as another near miss has already said the word (the first always says it).
+    const spot = spots.find(free) ?? (said ? null : (spots.find((b) => b.x0 >= L.f && b.x1 <= L.w - L.f) ?? spots[0]!));
+    if (!spot) {
+      c.restore();
+      continue;
+    }
+    said = true;
     taken.push(spot);
     c.textAlign = "left";
     c.textBaseline = "middle";

@@ -48,9 +48,14 @@ import { FK8_W, fk8Camera, fk8PxPerMetre, fk8View } from "@/lib/arcade/freekickV
 import type { GameLook } from "@/lib/arcade/skins/look";
 import { createHost, type ThreeHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
+import { loadProps } from "../loader";
 import type { ThreeView, ThreeViewModule } from "../view";
+import { FREEKICK_3D_URL } from "./freekick3d.data";
+import { Freekick10View } from "./freekick10View";
+import { loadFaces } from "./footballers";
 import { FK3D_GLOVE_X, FK3D_GLOVE_Y, FK3D_KEEPER_Z, fk3dLayout, type Fk3dFigure } from "./freekick3dLayout";
-import { SkinnedBall } from "./skins3d";
+import { WornBall } from "./skins3dWorn";
+import { hasBallSkin3d, SkinnedBall } from "./skins3d";
 import { basePose, canvasTex, glowSprite, kit, makeFigure, rng, runPose, setFigure, std, wallPose, type Figure, type Joints } from "./sports3dKit";
 
 const POST = FK8_GOAL_HALF_W / 1000;
@@ -245,6 +250,7 @@ class FreekickView implements ThreeView<Fk8State> {
   private readonly heroNo: Mesh;
   private readonly ball: Mesh;
   private readonly ballGlow: Sprite;
+  private readonly worn: WornBall;
   private readonly skin: SkinnedBall;
   private readonly hoop: Group;
   private readonly hoopRim: Mesh;
@@ -503,6 +509,7 @@ class FreekickView implements ThreeView<Fk8State> {
     W.add(this.flag);
 
     if (host.software) liteMaterials(scene);
+    this.worn = new WornBall(this.ball, 1, host.software);
   }
 
   draw(s: Readonly<Fk8State>, size: CanvasSize, ratio: number, nowMs: number): void {
@@ -688,12 +695,22 @@ class FreekickView implements ThreeView<Fk8State> {
     }
   }
 
-  /** The player's own football (skins3d.ts): the same place, size and turn as the default's. */
+  /**
+   * The player's own ball, one of two sets: the shop art build's (skins3d.ts) and the audit's (skins3dWorn.ts). The other
+   * set's comes off first, so the default underneath is always put back as it was. The same place, size and turn.
+   */
   setLook(look: GameLook): void {
-    this.skin.wear(look.skin);
+    if (hasBallSkin3d(look.skin)) {
+      this.worn.wear(null);
+      this.skin.wear(look.skin);
+    } else {
+      this.skin.wear(null);
+      this.worn.wear(look.skin);
+    }
   }
 
   dispose(): void {
+    this.worn.dispose();
     this.skin.dispose();
     this.disposeLights();
     for (const t of this.textures) t.dispose();
@@ -703,12 +720,15 @@ class FreekickView implements ThreeView<Fk8State> {
 
 export const threeView: ThreeViewModule<Fk8State> = {
   supports: (s) => (s.freekickRev ?? 0) >= 8,
-  preload: () => Promise.resolve(),
-  async create(canvas, _state, onLost) {
+  preload: () => Promise.all([loadProps(FREEKICK_3D_URL), loadFaces()]).then(() => undefined),
+  async create(canvas, state, onLost) {
+    // freekickRev 10's signed night stadium; revisions 8 and 9 keep the view they were played in.
+    const ten = (state.freekickRev ?? 0) >= FREEKICK_REV_10;
+    const [props, faces] = ten ? await Promise.all([loadProps(FREEKICK_3D_URL), loadFaces()]) : [null, []];
     const host = createHost(canvas, onLost);
     if (!host) return null;
     try {
-      return new FreekickView(host);
+      return props ? new Freekick10View(host, props, faces) : new FreekickView(host);
     } catch (e) {
       host.dispose();
       throw e;

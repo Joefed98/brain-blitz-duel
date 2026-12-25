@@ -4,6 +4,7 @@ import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { useLiveGhostPublisher } from "@/lib/live/useLiveGhostPublisher";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { arcadeFeedback } from "@/lib/fx/arcade";
@@ -19,7 +20,7 @@ import { ArtStill } from "@/components/puzzles/ArtStill";
 import { crossLine } from "@/lib/duel/crossLine";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState, useMemo } from "react";
 
 import {
@@ -162,8 +163,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     let endHold = RETRO_PAYOFF_MS;
     const loop = (time: number) => {
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as CrossState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!crossGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
@@ -336,7 +344,7 @@ export const crossPuzzle: PuzzleDefinition = {
     outcome: (s) => (s.cargo ? crossOutcome(s) : null),
     finishMs: CROSS_FINISH_MS,
     Box: CrossBox,
-    boxParts: ["Second deck with cargo", "Deliveries", "Damage-free deliveries", "Completion speed"],
+    boxParts: ["First deck", "Second deck with cargo", "Deliveries", "Damage-free deliveries", "Completion speed"],
     marquee: true,
     line: crossBoxLine(CROSS_CARGO_RUN_TICKS / TICKS_PER_SECOND),
   }),

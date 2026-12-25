@@ -725,6 +725,236 @@ export function pixelBallGeometry(n: number, colour: string, radius: number): Bu
 /** The set's colours: the table's own hues, brighter, as an old screen would show them. */
 export const PIXEL_COLOURS: Readonly<Record<number, string>> = { 0: "#FFFDF2", 1: "#FFC400", 2: "#1F6BFF", 3: "#F0263A", 4: "#8A3DF0", 5: "#FF7A10", 6: "#12A84C", 7: "#A8182A", 8: "#262B40" };
 
+/* ------------------------------------------------------------------------------------------ Cue Ball: Galaxy */
+
+export const isGalaxySet = (id: string | null): boolean => id === "game-skin.cue-ball.galaxy-set";
+
+const GW = 512;
+const GH = 256;
+
+/** The nebula round a whole ball: folded cloud from deep violet to hot pink, pools of blue, stars from dust to bright. */
+export function galaxySky(): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = GW;
+  c.height = GH;
+  const g = c.getContext("2d");
+  if (!g) return c;
+  const [warp, big, mid, fine, blue] = [tileNoise(11, 6, 4), tileNoise(12, 7, 5), tileNoise(13, 16, 10), tileNoise(14, 38, 22), tileNoise(15, 5, 4)];
+  const [deep, violet, pink, white, azure] = [rgb("#14022E"), rgb("#7A189E"), rgb("#FF45BE"), rgb("#FFE3F6"), rgb("#2F6BFF")];
+  const im = g.createImageData(GW, GH);
+  for (let y = 0; y < GH; y++)
+    for (let x = 0; x < GW; x++) {
+      const [u, v] = [(x + 0.5) / GW, (y + 0.5) / GH];
+      const w = warp(u, v) - 0.5;
+      const [a, b] = [u + w * 0.16, clamp01(v + w * 0.3)];
+      // Folds: bright where the noise crosses its middle, as gas is where it is pressed together.
+      const fold = 1 - Math.abs(mid(a, b) * 2 - 1);
+      const d = big(a, b) * 0.62 + fold * 0.26 + fine(a, b) * 0.2;
+      let p = mix(deep, violet, smooth(0.26, 0.56, d));
+      p = mix(p, azure, smooth(0.52, 0.8, blue(a, b)) * 0.75 * smooth(0.3, 0.6, d));
+      p = mix(p, pink, smooth(0.52, 0.76, d));
+      p = mix(p, white, smooth(0.74, 0.96, d) * 0.8);
+      for (let k = 0; k < 3; k++) im.data[(y * GW + x) * 4 + k] = p[k]!;
+      im.data[(y * GW + x) * 4 + 3] = 255;
+    }
+  g.putImageData(im, 0, 0);
+  const r = rng(77);
+  for (let i = 0; i < 150; i++) {
+    // Evenly over the sphere, and as round on it as they are on the page's middle.
+    const y = (1 - Math.acos(1 - 2 * (0.04 + r() * 0.92)) / Math.PI) * GH;
+    const x = r() * GW;
+    const s = r() < 0.12 ? 1.5 + r() * 1.1 : 0.45 + r() * 0.6;
+    const wide = 1 / Math.max(0.3, Math.sin((y / GH) * Math.PI));
+    if (s > 1.4) {
+      const halo = g.createRadialGradient(x, y, 0, x, y, s * 4);
+      halo.addColorStop(0, "rgba(255,226,250,0.75)");
+      halo.addColorStop(1, "rgba(255,160,230,0)");
+      g.fillStyle = halo;
+      g.fillRect(x - s * 4, y - s * 4, s * 8, s * 8);
+    }
+    g.fillStyle = "#FFFFFF";
+    g.beginPath();
+    g.ellipse(x, y, s * wide, s, 0, 0, TAU);
+    g.fill();
+  }
+  return c;
+}
+
+/**
+ * One ball of the Galaxy set on the game's own ball layout (the number on both sides): every ball its own piece of the
+ * same sky, the stripes' white band, the black a night sky with its number in gold, the cue ball a pale moon.
+ */
+export function galaxyBallMap(n: number, sky: HTMLCanvasElement): Texture {
+  const c = document.createElement("canvas");
+  c.width = GW;
+  c.height = GH;
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 4;
+  const g = c.getContext("2d");
+  if (!g) return t;
+  const from = (n * 149) % GW;
+  for (const x of [-from, GW - from]) g.drawImage(sky, x, 0);
+  if (n === 0) {
+    g.fillStyle = "rgba(236,232,255,0.86)";
+    g.fillRect(0, 0, GW, GH);
+    // Its marks, as the default's: its turn shows whichever way it lies.
+    g.fillStyle = "#8B6BE0";
+    for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+      g.beginPath();
+      g.arc(u * GW, GH / 2, 8, 0, TAU);
+      g.fill();
+    }
+    return t;
+  }
+  if (n === 8) {
+    g.globalCompositeOperation = "multiply";
+    g.fillStyle = "#4A4468";
+    g.fillRect(0, 0, GW, GH);
+    g.globalCompositeOperation = "source-over";
+  }
+  const stripe = n > 8;
+  if (stripe) {
+    g.fillStyle = "#FBF7FF";
+    g.fillRect(0, GH * 0.32, GW, GH * 0.36);
+  }
+  g.font = "900 54px Archivo, system-ui, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  for (const u of [0.25, 0.75]) {
+    if (!stripe) {
+      const [x, y] = [u * GW, GH / 2];
+      let disc: string | CanvasGradient = "#FFFFFF";
+      if (n === 8) {
+        const gold = g.createLinearGradient(x - 34, y - 46, x + 34, y + 46);
+        for (const [o, k] of [[0, "#FFF6CC"], [0.45, "#F2C14E"], [1, "#C98A1C"]] as const) gold.addColorStop(o, k);
+        disc = gold;
+      }
+      g.fillStyle = disc;
+      g.beginPath();
+      g.ellipse(x, y, 36, 47, 0, 0, TAU);
+      g.fill();
+    }
+    g.fillStyle = "#06080F";
+    g.fillText(String(n), u * GW, GH / 2 + 3);
+  }
+  return t;
+}
+
+/** A ball's own light and its lit edge, drawn on the ball's surface; both go down with a ball left at a loss. */
+function selfLit(mat: Material, key: string, own: number, white: number, edge: Color, halo: number): void {
+  const uniforms = { uEdge: { value: edge }, uOwn: { value: own }, uWhite: { value: white }, uHalo: { value: halo } };
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uEdge;\nuniform float uOwn;\nuniform float uWhite;\nuniform float uHalo;")
+      .replace(
+        "#include <emissivemap_fragment>",
+        "#include <emissivemap_fragment>\nfloat rimIn = 1.0 - abs(dot(normalize(vViewPosition), normal));\ntotalEmissiveRadiance += diffuseColor.rgb * uOwn * (1.0 - uWhite * smoothstep(0.55, 0.9, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)))) + uEdge * diffuse * (smoothstep(0.62, 0.8, rimIn) + uHalo * pow(rimIn, 3.0));",
+      );
+  };
+  mat.customProgramCacheKey = () => key;
+}
+
+/** Galaxy: the sky's own light, and the black's gold edge. */
+export const galaxyGlow = (mat: Material, n: number): void => selfLit(mat, "ballLit", n === 0 ? 0.12 : n === 8 ? 0.4 : 0.55, 0.75, n === 8 ? new Color("#F2B02E").multiplyScalar(1.3) : new Color(0), 0);
+/** Neon: the tubes' own light, and a lit edge with its glow running inwards. */
+export const neonGlow = (mat: Material, hue: string): void => selfLit(mat, "ballLit", 1.5, 0, new Color(hue).multiplyScalar(1.5), 0.55);
+
+/* ------------------------------------------------------------------------------------------ Cue Ball: Neon */
+
+export const isNeonBallSet = (id: string | null): boolean => id === "game-skin.cue-ball.neon-ball-set";
+/** Neon 8-ball dresses the black alone; the rest stay the player's default balls. */
+export const isNeonEight = (id: string | null): boolean => id === "game-skin.cue-ball.neon-8-ball";
+
+/** The skin's own colours (pool.skins.ts POOL_NEON; the cue ball's cyan), strong enough to be their own light. */
+const NEON_HUES: Readonly<Record<number, string>> = { 0: "#22E4FF", 1: "#FFE93A", 2: "#3D74FF", 3: "#FF2E50", 4: "#A05CFF", 5: "#FFB52E", 6: "#2BFF92", 7: "#FF6A2B", 8: "#FF3DCB" };
+export const neonHue = (n: number, eight: boolean): string => (eight ? "#22E4FF" : NEON_HUES[n > 8 ? n - 8 : n]!);
+
+/** One neon ball on the game's own ball layout: black glass, its number a lit tube in a ring; a stripe's band is lit. */
+export function neonBallMap(n: number, hue: string): Texture {
+  const c = document.createElement("canvas");
+  c.width = GW;
+  c.height = GH;
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 4;
+  const g = c.getContext("2d");
+  if (!g) return t;
+  g.fillStyle = "#07051A";
+  g.fillRect(0, 0, GW, GH);
+  const pale = `rgb(${mix(rgb(hue), [255, 255, 255], 0.72).map(Math.round).join(",")})`;
+  /** A glass tube: its glow, its colour, its white-hot middle. */
+  const tube = (path: () => void, w: number) => {
+    g.lineJoin = g.lineCap = "round";
+    for (const [k, blur, width] of [[hue, 26, w * 1.5], [hue, 12, w], [pale, 0, w * 0.42]] as const) {
+      g.shadowColor = hue;
+      g.shadowBlur = blur;
+      g.strokeStyle = k;
+      g.lineWidth = width;
+      path();
+    }
+    g.shadowBlur = 0;
+  };
+  const line = (y: number) => () => {
+    g.beginPath();
+    g.moveTo(-40, y);
+    g.lineTo(GW + 40, y);
+    g.stroke();
+  };
+  if (n === 0) {
+    for (const u of [0, 0.25, 0.5, 0.75, 1]) tube(() => {
+      g.beginPath();
+      g.arc(u * GW, GH / 2, 13, 0, TAU);
+      g.stroke();
+    }, 6);
+    return t;
+  }
+  g.font = "900 62px Archivo, system-ui, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  if (n > 8) {
+    const [a, b] = [GH * 0.31, GH * 0.69];
+    g.fillStyle = hue;
+    g.fillRect(0, a, GW, b - a);
+    tube(line(a), 9);
+    tube(line(b), 9);
+    g.fillStyle = "#07051A";
+    for (const u of [0.25, 0.75]) g.fillText(String(n), u * GW, GH / 2 + 4);
+    return t;
+  }
+  for (const u of [0.25, 0.75]) {
+    tube(() => {
+      g.beginPath();
+      g.ellipse(u * GW, GH / 2, 42, 54, 0, 0, TAU);
+      g.stroke();
+    }, 7);
+    g.shadowColor = hue;
+    for (const blur of [22, 9]) {
+      g.shadowBlur = blur;
+      g.fillStyle = hue;
+      g.fillText(String(n), u * GW, GH / 2 + 4);
+    }
+    g.shadowBlur = 0;
+    g.fillStyle = pale;
+    g.font = "900 59px Archivo, system-ui, sans-serif";
+    g.fillText(String(n), u * GW, GH / 2 + 4);
+    g.font = "900 62px Archivo, system-ui, sans-serif";
+  }
+  return t;
+}
+
+/** The light a neon ball throws on the cloth round it (light only; its shadow's child, so it goes where that goes). */
+export function neonSpill(hue: string, r: number, dot: Texture, owned: Owned): Mesh {
+  const mat = new MeshBasicMaterial({ map: dot, color: hue, blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.36, toneMapped: false });
+  const geo = new PlaneGeometry(r * 5.4, r * 5.4);
+  owned.push(mat, geo);
+  const m = new Mesh(geo, mat);
+  m.renderOrder = 2;
+  return m;
+}
+export const spillDot = (owned: Owned): Texture => softDot(owned);
+
 /* ------------------------------------------------------------------------------------------ Curl Champ: Glacier */
 
 export const isGlacier = (id: string | null): boolean => id === "game-skin.curl-champ.glacier";
@@ -912,13 +1142,13 @@ function band(pts: readonly (readonly [number, number, number, number])[], thick
  * side and a violet one behind, so its curves carry crisp highlights and burn at the edges whatever the track's sky is
  * doing. Reflections on the car's own paint only; the world keeps its light.
  */
-function paintStudio(owned: Owned): Texture {
+export function paintStudio(owned: Owned): Texture {
   const [w, h] = [128, 64];
   const data = new Uint16Array(w * h * 4);
   // Each lamp: its middle (turns round the car, height from -1 to 1), half sizes, colour and gain.
   const lamps: readonly (readonly [number, number, number, number, RGB, number])[] = [
-    [0.16, 0.66, 0.13, 0.055, [0.75, 0.9, 1], 12],
-    [0.66, 0.66, 0.13, 0.055, [0.75, 0.9, 1], 12],
+    [0.16, 0.84, 0.13, 0.03, [0.75, 0.9, 1], 12],
+    [0.66, 0.84, 0.13, 0.03, [0.75, 0.9, 1], 12],
     [0.42, 0.34, 0.05, 0.16, [0.6, 0.82, 1], 6],
     [0.0, 0.1, 0.12, 0.05, [0.1, 0.62, 1], 5],
     [0.5, 0.1, 0.12, 0.05, [0.1, 0.62, 1], 5],
@@ -1046,10 +1276,136 @@ export function stripedCar(body: Group, wheels: readonly Group[], paint: MeshPhy
     const tube = lay(new BoxGeometry(0.03, 0.035, 1.9), under);
     tube.position.set(s * 0.975, 0.13, -0.35);
   }
-  const glow = new MeshBasicMaterial({ map: softDot(owned), color: 0x109cff, blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 1, toneMapped: false });
-  owned.push(glow);
-  const pool = lay(new PlaneGeometry(3.7, 6.8), glow);
+  carGlow(body, 0x109cff, 1, owned, 3.7, 6.8);
+}
+
+/** The pool of light under a dressed car: it fades out before the tyres' edges, or, wider, as soft light on the road. */
+export function carGlow(body: Group, colour: number, opacity: number, owned: Owned, w = 2.42, l = 5.6, y = 0.035): void {
+  const glow = new MeshBasicMaterial({ map: softDot(owned), color: colour, blending: AdditiveBlending, transparent: true, depthWrite: false, opacity, toneMapped: false });
+  const geo = new PlaneGeometry(w, l);
+  owned.push(glow, geo);
+  const pool = new Mesh(geo, glow);
   pool.rotation.x = -Math.PI / 2;
-  pool.position.set(0, 0.035, 0.2);
-  pool.renderOrder = 1;
+  pool.position.set(0, y, 0.2);
+  pool.renderOrder = y > 0.035 ? 5 : 1;
+  body.add(pool);
+}
+
+/* ------------------------------------------------------------------------------------------ Apex: Molten Gold */
+
+export const isMoltenGold = (id: string | null): boolean => id === "game-skin.apex.molten-gold";
+
+/** Liquid metal in a part's own space: slow folds of deep and pale gold, and the brightest folds give their own light. */
+const MOLTEN = `
+varying vec3 vMolten;
+float mHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float mNoise(vec3 x) {
+  vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(mHash(i), mHash(i + vec3(1,0,0)), f.x), mix(mHash(i + vec3(0,1,0)), mHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(mHash(i + vec3(0,0,1)), mHash(i + vec3(1,0,1)), f.x), mix(mHash(i + vec3(0,1,1)), mHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+float moltenFold(vec3 p) {
+  vec3 q = p + 0.55 * vec3(mNoise(p * 1.7), mNoise(p * 1.7 + 9.0), mNoise(p * 1.7 + 21.0));
+  return 1.0 - abs(mNoise(q * 2.1) * 2.0 - 1.0);
+}`;
+
+/** Molten Gold on Apex's own car: poured metal with bright veins running through it, pale gold trim, a warm pool of light. */
+export function moltenCar(body: Group, paint: MeshPhysicalMaterial, trim: MeshPhysicalMaterial, owned: Owned, soft: boolean): void {
+  paint.color.setHex(0xffc21a);
+  paint.metalness = 0.72;
+  paint.roughness = 0.2;
+  paint.envMapIntensity = 1.15;
+  trim.color.setHex(0xfff0b4);
+  trim.emissive.setHex(0xffd977);
+  trim.emissiveIntensity = 0.28;
+  trim.metalness = 0.85;
+  if (soft) return;
+  paint.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vMolten;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvMolten = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\n${MOLTEN}`)
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat fold = moltenFold(vMolten);\ndiffuseColor.rgb *= mix(vec3(0.80, 0.44, 0.07), vec3(1.0, 1.04, 1.1), smoothstep(0.25, 0.8, fold));")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.21, 0.135, 0.0) + vec3(1.0, 0.70, 0.16) * 0.95 * smoothstep(0.86, 0.985, fold);");
+  };
+  paint.customProgramCacheKey = () => "moltenCar";
+  carGlow(body, 0xffb020, 0.75, owned);
+  // The glints of its approved picture, on the nose, the pods and the wing.
+  const star = new SpriteMaterial({ map: starTex(owned), color: 0xfff2c0, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false });
+  owned.push(star);
+  for (const [x, y, z, s] of [[-0.12, 0.52, 2.5, 0.5], [0.78, 0.6, 0.3, 0.42], [-0.8, 0.6, -0.4, 0.5], [0.12, 1.12, -0.9, 0.4]] as const) {
+    const q = new Sprite(star);
+    q.position.set(x, y, z);
+    q.scale.setScalar(s);
+    body.add(q);
+  }
+}
+
+/* ------------------------------------------------------------------------------------------ Apex: Neon paint */
+
+export const isNeonPaint = (id: string | null): boolean => id === "game-skin.apex.neon-paint";
+
+/** Neon paint on Apex's own car: black lacquer, its edges drawn in pink tube light, a cyan stripe over its middle. */
+export function neonCar(body: Group, paint: MeshPhysicalMaterial, trim: MeshPhysicalMaterial, owned: Owned, soft: boolean): void {
+  paint.color.setHex(0x0a0724);
+  paint.emissive.setHex(0x12062e);
+  paint.emissiveIntensity = 0.7;
+  paint.metalness = 0;
+  paint.roughness = 0.3;
+  paint.envMapIntensity = 0.16;
+  paint.specularIntensity = 0.35;
+  paint.clearcoat = 0.3;
+  trim.color.setHex(0x0d0a2a);
+  trim.metalness = 0;
+  trim.envMapIntensity = 0.16;
+  trim.specularIntensity = 0.35;
+  trim.clearcoat = 0.3;
+  const pink = new MeshBasicMaterial({ color: 0xff35c4, toneMapped: false });
+  const cyan = new MeshBasicMaterial({ color: 0x2fe8ff, toneMapped: false, side: 2 });
+  owned.push(pink, cyan);
+  const lay = (geo: BufferGeometry, mat: Material) => {
+    owned.push(geo);
+    const m = new Mesh(geo, mat);
+    body.add(m);
+    return m;
+  };
+  type P = readonly [number, number, number];
+  /** A thin tube of light between two points, set into the panel's own edge. */
+  const rod = (a: P, b: P, mat: Material = pink, r = 0.024) => {
+    const [p, q] = [new Vector3(...a), new Vector3(...b)];
+    const m = lay(new BoxGeometry(r * 2, r * 2, p.distanceTo(q)), mat);
+    m.position.copy(p).add(q).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), q.sub(p).normalize());
+  };
+  for (const s of [-1, 1]) {
+    rod([s * 0.38, 0.42, 1.3], [s * 0.15, 0.39, 3.04]);
+    rod([s * 0.935, 0.515, 0.42], [s * 0.935, 0.515, -1.12]);
+    rod([s * 0.505, 0.515, 0.5], [s * 0.935, 0.515, 0.42]);
+    rod([s * 0.485, 0.7, 1.38], [s * 0.485, 0.7, -1.18]);
+    rod([s * 0.21, 0.98, -0.12], [s * 0.21, 1.09, -1.48]);
+    rod([s * 1.0, 0.41, 2.66], [s * 1.0, 0.41, 3.24]);
+    rod([s * 1.0, 0.12, 3.24], [s * 1.0, 0.41, 3.24]);
+    rod([s * 0.78, 1.245, -1.59], [s * 0.78, 1.245, -2.31]);
+    rod([s * 0.78, 0.61, -1.58], [s * 0.78, 1.245, -1.58]);
+    rod([s * 0.78, 0.61, -2.32], [s * 0.78, 1.245, -2.32]);
+    rod([s * 0.96, 0.14, 0.62], [s * 0.96, 0.14, -1.28], cyan, 0.018);
+  }
+  rod([-0.485, 0.7, 1.385], [0.485, 0.7, 1.385]);
+  rod([-0.95, 0.225, 3.0], [0.95, 0.225, 3.0]);
+  // The stripe: the nose, the cockpit's lip, the engine cover's ridge and the rear wing.
+  const stripe = (pts: [number, number, number][]) => lay(band(pts.map(([z, y, h]) => [z, y, -h, h])), cyan);
+  stripe([[3.02, 0.468, 0.045], [2.4, 0.512, 0.065], [1.7, 0.562, 0.085], [1.4, 0.584, 0.09]]);
+  stripe([[1.36, 0.716, 0.09], [1.0, 0.72, 0.09]]);
+  stripe([[-0.1, 1.036, 0.08], [-0.8, 1.09, 0.08], [-1.48, 1.142, 0.08]]);
+  rod([-0.74, 1.262, -1.76], [0.74, 1.262, -1.76], cyan, 0.02);
+  if (!soft) {
+    const edge = new Color(0xff35c4);
+    paint.onBeforeCompile = (shader) => {
+      shader.uniforms["uEdge"] = { value: edge };
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform vec3 uEdge;")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uEdge * 0.8 * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);");
+    };
+    paint.customProgramCacheKey = () => "neonCar";
+  }
+  carGlow(body, 0xff35c4, 0.95, owned);
 }

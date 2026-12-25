@@ -1,12 +1,13 @@
 import { aimVector, directionOf, useGameKeys } from "@/lib/desktop";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { flightpathColour, flightpathInk } from "@/lib/arcade/flightpathPalette.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -55,7 +56,7 @@ import { SceneFoot } from "@/components/puzzles/SceneFoot";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { FlightpathBox } from "@/components/puzzles/boxes/FlightpathBox";
-import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { arcadeRoundEnd, WIN_SCORE } from "@/lib/roundEnd/types";
 import { puzzleLevel } from "@/lib/levels/levels";
 import {
   BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, FP_AIM_MAX, FP_ARROWS, FP_CHECKPOINT_INTERVAL, FP_DRAW, FP_DRAW_MAX, FP_INPUT_HOLD, FP_INPUT_RELEASE, FP_MIN_SHOT, FP_PER_END, FP_READY,
@@ -317,8 +318,15 @@ function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
 
     const loop = (time: number) => {
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as BullseyeState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!bullseyeGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
@@ -609,7 +617,8 @@ export const bullseyePuzzle: PuzzleDefinition = {
   roundEnd: arcadeRoundEnd<FpState>({
     outcome: (s) => (fpSignedLook(s) ? fpOutcome(s) : null),
     finishMs: FP_FINISH_MS,
-    line: (run) => fpResultLine(run.extra),
+    // A win on the clock (150 or more) is no loss: it keeps the reveal's own line.
+    line: (run) => (run.score >= WIN_SCORE && run.extra["finished"] === false ? null : fpResultLine(run.extra)),
     Box: FlightpathBox,
   }),
 };

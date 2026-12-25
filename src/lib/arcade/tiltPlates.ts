@@ -330,7 +330,7 @@ export const TILT_V15_STD: StdSpec = {
   rev: 15,
   parts: [
     { key: "core", label: "Mazes", max: TILT_V15_CORE, how: "an equal share for each maze with every marble home, and part of one for how near home the marbles got in the maze you were on" },
-    { key: "par", label: "Par times", max: TILT_V15_PAR, how: "an equal share for each maze finished within its par time" },
+    { key: "par", label: "Par times", max: TILT_V15_PAR, how: "an equal share for each maze finished before its own time runs out" },
   ],
 };
 

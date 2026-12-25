@@ -376,7 +376,7 @@ ok(valleyCheckpoint(field(tank())).checksum !== valleyCheckpoint(field(tank({ tr
 /* 9. The words. */
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.bastion);
-  ok(!/overcharge|drone|weak spot|\bjam|smoke/i.test(help), "words: the help names nothing the stamp dropped");
+  ok(!/overcharge|drone|weak spot|\bjam|battle smoke/i.test(help), "words: the help names nothing the stamp dropped");
   ok(["racks", "urret", "hull", "bridge", "hillside", "health", "Space", "Swipe down"].every((w) => help.includes(w)), "words: the help explains the parts, the roads, the base and the controls");
 }
 

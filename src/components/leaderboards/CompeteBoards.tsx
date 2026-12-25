@@ -1,15 +1,16 @@
 /**
  * Compete's leaderboards (P3, 22 Nov 2026; plan section 2.1, mockup compete-mixed-phone): lower down the page, the
  * boards as four tabs, Rating · Puzzles · Arcade · Daily 100, each the board's top three and your own row pinned under
- * them when you aren't among them (the server's `me`), then a quiet link to the whole board. The Daily top 100 is one
+ * them when you aren't among them (the server's `me`), See all beside the heading to the whole board. The Daily top 100 is one
  * of the tabs and nothing more. Everything is the server's answer (leaderboardsApi): nothing here ranks anyone.
  */
 import { useRatedPlayOpen } from "@/lib/rated/ratedApi";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
-import { Button, Panel, Segmented, SectionHeader, Skeleton } from "@/design/components";
+import { Panel, Segmented, SectionHeader, Skeleton } from "@/design/components";
 import type { BoardRow, MainBoard } from "@/lib/leaderboards/boards";
+import { MoreLink } from "@/components/app/MoreLink";
 import { leaderboardsApi } from "@/lib/leaderboards/leaderboardsApi";
 
 import { BoardList, CardSheet, useOpenCard } from "./BoardList";
@@ -56,7 +57,7 @@ export function CompeteBoards() {
     void leaderboardsApi.rating({ board: tab, scope: "global", period: "season" }).then((a) => {
       if (n !== ask.current) return;
       if (!a.ok) return setLoaded({ failed: a.message });
-      setLoaded({ rows: a.page.rows, me: a.page.me, note: a.page.rows.length ? null : ratedOpen ? "The board fills as rated matches are played." : "Rated play isn’t open yet." });
+      setLoaded({ rows: a.page.rows, me: a.page.me, note: a.page.rows.length ? null : ratedOpen ? "The board fills as ranked matches are played." : "Ranked play isn’t open yet." });
     });
   }, [tab, ratedOpen]);
 
@@ -69,7 +70,17 @@ export function CompeteBoards() {
   const label = TABS.find((t) => t.value === tab)!.label;
   return (
     <section aria-label="Leaderboards" className="cp-section" data-compete-boards={tab}>
-      <SectionHeader title="Leaderboards" />
+      {/* A rating board with rated play closed has nothing to open (journeys B11). */}
+      <SectionHeader
+        title="Leaderboards"
+        right={
+          tab === "daily" || ratedOpen ? (
+            <MoreLink label={tab === "daily" ? "See the Daily top 100" : `See the ${label} board`} onClick={openWhole} data-compete-board-open={tab}>
+              See all
+            </MoreLink>
+          ) : null
+        }
+      />
       <Segmented
         label="Board"
         radio
@@ -114,12 +125,6 @@ export function CompeteBoards() {
           </>
         )}
       </Panel>
-      {/* A rating board with rated play closed has nothing to open (journeys B11). */}
-      {tab === "daily" || ratedOpen ? (
-        <Button variant="quiet" size={48} block onClick={openWhole} data-compete-board-open={tab}>
-          {tab === "daily" ? "See the Daily top 100" : `See the ${label} board`}
-        </Button>
-      ) : null}
       <CardSheet row={openCard} onClose={closeCard} />
     </section>
   );

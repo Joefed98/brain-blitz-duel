@@ -3,7 +3,7 @@ import { useGameKeys, horizontalOf } from "@/lib/desktop";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -69,7 +69,7 @@ function IntroExample() {
       draw={(ctx, size) => {
         drawSwerve4(ctx, { ...svInit(3, "normal", SWERVE_REV_LATEST), tick: 150, acted: 1 }, size, view);
       }}
-      caption="Drag to steer, hold Fire to break teal rocks, fly close to rocks to charge the Lance, then tap Lance."
+      caption="Drag to steer, hold the red button to break teal rocks, fly close to rocks to charge the Lance, then tap the blue button."
     />
   );
 }
@@ -319,7 +319,7 @@ function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
 
       if (!swerveGame.isOver(state.current) && !lockedRef.current) {

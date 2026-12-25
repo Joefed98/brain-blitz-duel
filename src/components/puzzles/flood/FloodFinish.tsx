@@ -65,6 +65,17 @@ export function FloodLoss({ w, h, cols, grid, held }: { w: number; h: number; co
     <div className="fld-finish" aria-hidden="true">
       <span className="fld-glow fld-ebb la-fin" style={{ ...fin("la-in", 1_900, 900), left: w * 0.8, top: h * 0.7, width: w * 0.8, height: h * 0.42 }} />
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+        <defs>
+          <radialGradient id="fld-halo">
+            <stop offset="0" stopColor="#fff" stopOpacity="0.4" />{/* design-lint-ignore: game art (a ringed drop) */}
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />{/* design-lint-ignore: game art (a ringed drop) */}
+          </radialGradient>
+          <radialGradient id="fld-glass" cx="0.4" cy="0.36" r="0.7">
+            <stop offset="0" stopColor="#fff" stopOpacity="0.42" />{/* design-lint-ignore: game art (a drop of clear glass) */}
+            <stop offset="0.6" stopColor="#fff" stopOpacity="0.16" />{/* design-lint-ignore: game art (a drop of clear glass) */}
+            <stop offset="1" stopColor="#fff" stopOpacity="0.02" />{/* design-lint-ignore: game art (a drop of clear glass) */}
+          </radialGradient>
+        </defs>
         {dry.map((p) => {
           // The drop stands on the patch's first square, top row first.
           const c = Math.min(...p.cells);
@@ -73,11 +84,12 @@ export function FloodLoss({ w, h, cols, grid, held }: { w: number; h: number; co
           const late = 120 + ((x + y) / (w + h)) * 500;
           return (
             <g key={c}>
-              <circle className="fld-halo la-fin" cx={x} cy={y} r={r * 3.4} style={{ ...fin("fld-flash", late + 500, 1_900, "linear"), opacity: 0 }} />
+              <circle className="fld-halo la-fin" cx={x} cy={y} r={r * 4} style={{ ...fin("fld-flash", late + 500, 1_900, "linear"), opacity: 0 }} />
               <g className="fld-bead la-fin" style={fin("fld-bead", late, 360)}>
-                <circle cx={x} cy={y + 0.8} r={r + 0.6} className="fld-bead-seat" />
-                <circle cx={x} cy={y} r={r} fill={paintOf(p.colour).mid} />
-                <circle cx={x - r * 0.3} cy={y - r * 0.32} r={r * 0.42} className="fld-bead-lit" />
+                <circle cx={x + 0.3} cy={y + 1.1} r={r * 1.52} className="fld-bead-seat" />
+                <circle cx={x} cy={y} r={r * 1.46} fill={paintOf(p.colour).mid} />
+                <circle cx={x} cy={y} r={r * 1.46} className="fld-bead-glass" />
+                <circle cx={x - r * 0.5} cy={y - r * 0.5} r={r * 0.5} className="fld-bead-lit" />
               </g>
               <circle className="fld-bead-ring la-fin" cx={x} cy={y} r={r * 1.55} style={fin("fld-bead-ring", late + 500, 1_700)} />
             </g>

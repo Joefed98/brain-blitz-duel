@@ -12,12 +12,14 @@ import { spaced } from "@/lib/duel/wordPlay/lookout";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import "@/polish-word/looks/lookout.css";
-import { Flare, LookButton, NoInstructions, partLabel, Spark, storedFigure, type LookFinish } from "./kit";
+import { Glint, LookButton, NoInstructions, partLabel, Spark, storedFigure, type LookFinish } from "./kit";
 
 type Path = readonly number[];
 
 /** The found words' colours, in the order they are found: top, middle and foot of each capsule. */
 const ROUTES = ["magenta", "blue", "violet", "teal"] as const;
+/** The signed boards' order, colour by colour: no two neighbours alike in ten words, and violet the most seen. */
+const ORDER = ["magenta", "blue", "violet", "teal", "violet", "blue", "teal", "magenta", "violet", "blue"] as const;
 const STOPS: Record<(typeof ROUTES)[number], readonly [string, string, string]> = {
   magenta: ["#a63d80", "#9e3177", "#942e74"],
   blue: ["#2866b0", "#1b5bab", "#1955a2"],
@@ -25,7 +27,7 @@ const STOPS: Record<(typeof ROUTES)[number], readonly [string, string, string]> 
   teal: ["#1a6e84", "#0a647a", "#085d74"],
 };
 /** Half a capsule's thickness, in cells. */
-const R = 0.4;
+const R = 0.44;
 
 /** A run's two ends in cell widths; `k` is how tall a cell stands for its width (1 on Easy and in the reveal). */
 const ends = (path: Path, cols: number, k: number) => {
@@ -34,19 +36,26 @@ const ends = (path: Path, cols: number, k: number) => {
   return { x1: (a % cols) + 0.5, y1: (Math.floor(a / cols) + 0.5) * k, x2: (b % cols) + 0.5, y2: (Math.floor(b / cols) + 0.5) * k };
 };
 
+/** Each found word's colour: the signed order, but two words that meet end to end never share one (they would read as one). */
+function routeTones(found: readonly Path[]): (typeof ROUTES)[number][] {
+  const tones: (typeof ROUTES)[number][] = [];
+  for (const [i, path] of found.entries()) {
+    const tips = [path[0], path.at(-1)];
+    const near = new Set(tones.filter((_, j) => tips.includes(found[j]![0]) || tips.includes(found[j]!.at(-1))));
+    const own = ORDER[i % ORDER.length]!;
+    tones.push(near.has(own) ? (ROUTES.find((tone) => !near.has(tone)) ?? own) : own);
+  }
+  return tones;
+}
+
 /** A capsule round a run of cells as a path, `r` cells round its line. */
 function capsulePath(path: Path, cols: number, k: number, r = R): string {
   const { x1, y1, x2, y2 } = ends(path, cols, k);
   const len = Math.hypot(x2 - x1, y2 - y1) || 1;
   const f = (v: number) => Number(v.toFixed(3));
-  // The caps reach a little past the letter, as the signed capsules do.
-  const ux = (x2 - x1) / len;
-  const uy = (y2 - y1) / len;
-  const nx = -uy * r;
-  const ny = ux * r;
-  const e = 0.03;
-  const [ax, ay, bx, by] = [x1 - ux * e, y1 - uy * e, x2 + ux * e, y2 + uy * e];
-  return `M${f(ax + nx)} ${f(ay + ny)}L${f(bx + nx)} ${f(by + ny)}A${r} ${r} 0 0 0 ${f(bx - nx)} ${f(by - ny)}L${f(ax - nx)} ${f(ay - ny)}A${r} ${r} 0 0 0 ${f(ax + nx)} ${f(ay + ny)}Z`;
+  const nx = (-(y2 - y1) / len) * r;
+  const ny = ((x2 - x1) / len) * r;
+  return `M${f(x1 + nx)} ${f(y1 + ny)}L${f(x2 + nx)} ${f(y2 + ny)}A${r} ${r} 0 0 0 ${f(x2 - nx)} ${f(y2 - ny)}L${f(x1 - nx)} ${f(y1 - ny)}A${r} ${r} 0 0 0 ${f(x1 + nx)} ${f(y1 + ny)}Z`;
 }
 
 const slanted = (path: Path, cols: number) => {
@@ -90,6 +99,7 @@ export function LookoutBoard({ grid, size, rows, found, live, bad, missed = [], 
   }, [rows, size]);
   const used = new Set(found.flat());
   const missedCells = new Set(missed.flat());
+  const tones = routeTones(found);
   // The slanted capsules lie under the straight ones.
   const order = found.map((path, i) => ({ path, i })).sort((a, b) => Number(slanted(b.path, size)) - Number(slanted(a.path, size)));
   return (
@@ -99,9 +109,9 @@ export function LookoutBoard({ grid, size, rows, found, live, bad, missed = [], 
         <defs>
           {ROUTES.map((name) => (
             <linearGradient key={name} id={`lk-${name}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={STOPS[name][0]} />
-              <stop offset="0.5" stopColor={STOPS[name][1]} />
-              <stop offset="1" stopColor={STOPS[name][2]} />
+              {STOPS[name].map((colour, s) => (
+                <stop key={s} offset={s / 2} style={{ ["--c" as string]: colour }} />
+              ))}
             </linearGradient>
           ))}
         </defs>
@@ -109,7 +119,7 @@ export function LookoutBoard({ grid, size, rows, found, live, bad, missed = [], 
           <path key={`m${i}`} data-ws-missed-line="" className="lk-missed" d={capsulePath(path, size, k)} />
         ))}
         {order.map(({ path, i }) => (
-          <path key={path.join(".")} data-ws-line={i} className="lk-route" fill={`url(#lk-${ROUTES[i % ROUTES.length]})`} d={capsulePath(path, size, k)} />
+          <path key={path.join(".")} data-ws-line={i} className="lk-route" fill={`url(#lk-${tones[i]})`} d={capsulePath(path, size, k)} />
         ))}
         {live?.length ? <path className="lk-live" d={capsulePath(live, size, k)} /> : null}
         {bad?.length ? <path className="lk-bad" d={capsulePath(bad, size, k)} /> : null}
@@ -127,15 +137,15 @@ export function LookoutBoard({ grid, size, rows, found, live, bad, missed = [], 
 }
 
 /**
- * The message's rows: about even, a row ending at a gap the player has set whenever one stands near, so the letters keep
- * their places as gaps come and go.
+ * The message's rows: about even, a row ending at a gap the player has set whenever one stands near (the last of them, as
+ * the signed lines break: "THE LAST TRAIN / LEAVES AT / MIDNIGHT"), so the letters keep their places as gaps come and go.
  */
 export function messageRows(count: number, gaps: readonly number[]): [number, number][] {
   const n = count <= 13 ? 1 : count <= 25 ? 2 : 3;
   const cuts: number[] = [0];
   for (let r = 1; r < n; r++) {
     const even = Math.round((count * r) / n);
-    const near = gaps.filter((g) => g > cuts[r - 1]! + 2 && Math.abs(g - even) <= 3).sort((a, b) => Math.abs(a - even) - Math.abs(b - even))[0];
+    const near = gaps.filter((g) => g > cuts[r - 1]! + 2 && Math.abs(g - even) <= 3).sort((a, b) => b - a)[0];
     cuts.push(near ?? even);
   }
   cuts.push(count);
@@ -148,7 +158,7 @@ function Message({ letters, gaps, onGap, cursor, disabled, lit, ended }: { ended
   // Every row the same pitch: the widest one sets it.
   const units = Math.max(...rows.map(([from, to]) => to - from + gaps.filter((g) => g > from && g < to).length));
   return (
-    <div className="lk-message" data-rows={rows.length} style={{ ["--units" as string]: units + 0.6 }}>
+    <div className="lk-message" data-rows={rows.length} style={{ ["--units" as string]: units + 1, ["--lines" as string]: rows.length }}>
       {rows.map(([from, to], r) => (
         <div key={r} className="lk-line" style={{ ["--row" as string]: r }}>
           {[...letters.slice(from, to)].map((ch, k) => {
@@ -168,7 +178,7 @@ function Message({ letters, gaps, onGap, cursor, disabled, lit, ended }: { ended
           })}
           {lit ? (
             <span className="lk-underline" aria-hidden="true">
-              <Spark className="lk-reader" />
+              <Glint className="lk-reader" />
             </span>
           ) : null}
         </div>
@@ -178,28 +188,30 @@ function Message({ letters, gaps, onGap, cursor, disabled, lit, ended }: { ended
   );
 }
 
-/** The aurora's ribbon: lines laid from its upper edge to its lower one. */
-const WAVES = Array.from({ length: 19 }, (_, i) => {
-  const t = i / 18;
-  const m = (a: number, b: number) => Math.round(a + (b - a) * t);
-  return `M-6 ${m(150, 236)}C70 ${m(150, 214)} 150 ${m(m(18, 130), 130)} ${m(268, 192)} ${m(8, 122)}C330 ${m(8, 122)} 366 ${m(80, 200)} 400 ${m(108, 246)}`;
+/**
+ * The aurora: broad strokes of light laid side by side from its upper edge to its lower one. They overlap where it narrows,
+ * which is its bright waist, and part where it opens, as signed.
+ */
+const STRANDS = Array.from({ length: 13 }, (_, i) => {
+  const t = i / 12;
+  const m = (a: number, b: number) => Math.round((a + (b - a) * t) * 10) / 10;
+  return `M-8 ${m(139, 211)}C${m(100, 70)} ${m(139, 170)} ${m(160, 120)} ${m(5, 101)} ${m(275, 195)} ${m(5, 101)}C${m(330, 270)} ${m(5, 101)} ${m(368, 320)} ${m(45, 153)} 400 ${m(66, 218)}`;
 });
-const RIBBON = "M-6 150C70 150 150 18 268 8C330 8 366 80 400 108L400 246C366 200 330 122 192 122C150 130 70 214 -6 236Z";
 
 function Sky({ fin, at }: { fin: LookFinish; at: { x: number; y: number } | null }) {
   return (
     <>
-    <div className="lk-sky" aria-hidden="true" data-kind={fin.kind}>
-      <svg viewBox="0 0 390 250" preserveAspectRatio="none">
-        <path className="lk-ribbon" d={RIBBON} />
-        {WAVES.map((d, i) => (
-          <path key={i} className="lk-wave" d={d} />
-        ))}
-      </svg>
-    </div>
+      {at ? <span className="lk-glow" aria-hidden="true" data-kind={fin.kind} data-side={at.x < 50 ? "left" : "right"} style={{ top: `${fin.kind === "win" ? at.y : Math.max(20, at.y - 20)}%` }} /> : null}
+      <div className="lk-sky" aria-hidden="true" data-kind={fin.kind}>
+        <svg viewBox="0 0 390 218" preserveAspectRatio="none">
+          {STRANDS.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
+        </svg>
+      </div>
       {at ? (
         <span className="lk-flare" aria-hidden="true" data-kind={fin.kind} style={{ left: `${at.x}%`, top: `${at.y}%` }}>
-          <Flare />
+          <Glint />
         </span>
       ) : null}
     </>
@@ -261,8 +273,8 @@ export function LookoutLook(p: LookoutLookProps) {
   const last = p.found.at(-1);
   const flare = (() => {
     if (!fin || !last) return null;
-    // Win: where the last route ends. Loss: where it starts. In percent of the board.
-    const cell = fin.kind === "win" ? last.at(-1)! : last[0]!;
+    // Where the last route ends, in percent of the board.
+    const cell = last.at(-1)!;
     return { x: (((cell % size) + 0.5) / size) * 100, y: ((Math.floor(cell / size) + 0.5) / rows) * 100 };
   })();
   const guide = p.lengths ? p.lengths.join(" · ") : p.words ? `${p.words} words` : null;
@@ -289,6 +301,15 @@ export function LookoutLook(p: LookoutLookProps) {
                     <Sky fin={fin} at={flare} />
                     {fin.kind === "win" ? (
                       <svg className="lk-lights" viewBox={`0 0 ${size} ${rows * k}`} preserveAspectRatio="none" aria-hidden="true">
+                        <radialGradient id="lk-warm">
+                          <stop offset="0" stopColor="#ffd2a5" stopOpacity="0.115" />
+                          <stop offset="0.5" stopColor="#ffd2a5" stopOpacity="0.1" />
+                          <stop offset="1" stopColor="#ffd2a5" stopOpacity="0" />
+                        </radialGradient>
+                        {p.found.map((path, i) => {
+                          const e = ends(path, size, k);
+                          return <circle key={`w${i}`} cx={(e.x1 + e.x2) / 2} cy={(e.y1 + e.y2) / 2} r={size * 0.24} fill="url(#lk-warm)" style={{ ["--i" as string]: i }} />;
+                        })}
                         {p.found.map((path, i) => {
                           const e = ends(path, size, k);
                           return <line key={i} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} pathLength={1} style={{ ["--i" as string]: i }} />;
@@ -307,7 +328,7 @@ export function LookoutLook(p: LookoutLookProps) {
                 {chip.length}
               </span>
             ))}
-            {fin?.kind === "win" ? <div className="lk-lines" aria-hidden="true">{p.chips.map((_, i) => <i key={i} style={{ ["--i" as string]: i }}><Spark /></i>)}</div> : null}
+            {fin?.kind === "win" ? <div className="lk-lines" aria-hidden="true">{p.chips.map((_, i) => <i key={i} style={{ ["--i" as string]: i }}><Glint /></i>)}</div> : null}
           </div>
         ) : (
           <p className="sr-only" role="status">{`${p.found.length} of ${p.total} found`}</p>
@@ -335,19 +356,24 @@ export function LookoutLook(p: LookoutLookProps) {
 const CHART: readonly (readonly [number, number, string])[] = [
   [82, 18, "pink"], [209, 2, "violet"], [305, 48, "cyan"], [316, 226, "violet"], [254, 297, "pink"], [82, 310, "violet"], [10, 250, "cyan"], [10, 56, "violet"],
 ];
+/** The light of each corner's star. */
+const GLOW = ["violet", "pink", "violet", "cyan", "violet", "pink", "cyan", "cyan"];
 /** The order the lines are drawn in: from the top left, both ways round to the foot. */
 const DRAWN = [2, 4, 6, 7, 9, 10, 8, 1];
+
+/** The dust of small stars inside the chart. */
+const DUST = "M249 260h0M249 282h0M115 116h0M280 265h0M246 177h0M90 68h0M293 43h0M48 40h0M115 145h0M33 259h0M137 172h0M273 24h0M61 256h0M160 230h0M300 64h0M53 77h0M18 131h0M258 214h0M221 236h0M55 123h0M156 194h0M62 181h0M227 82h0M86 148h0M69 27h0M267 112h0M304 118h0M232 218h0M77 224h0M233 130h0M18 160h0M39 96h0M150 26h0M186 173h0M25 210h0M177 138h0M145 119h0M58 237h0M280 152h0M140 222h0M269 172h0M53 159h0M289 89h0M65 207h0M89 39h0M192 202h0M212 28h0M60 287h0M206 176h0M91 125h0M185 229h0M154 143h0M261 153h0M109 27h0M195 298h0M99 223h0M299 279h0M176 296h0";
 
 /** The signed chart's words for the stored parts. */
 const COUNTS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const LABELS = { Finish: "All words", Progress: "Words found", Message: "Hidden message" };
 
-/** The signed result line, from the stored counts ("6 routes · Message read", "4 of 6 routes traced"). */
+/** The signed result line, from the stored counts ("6 words · Message read", "4 of 6 words found"). */
 export function routeLine(run: StoredRun): string | null {
   const found = storedFigure(run, "found"), total = storedFigure(run, "total");
   if (!(total > 0) || !(found >= 0)) return null;
-  if (!run.correct) return `${found} of ${total} routes traced`;
-  return run.extra["spaced"] === true ? `${total} routes · Message read` : `${total} routes traced`;
+  if (!run.correct) return `${found} of ${total} words found`;
+  return run.extra["spaced"] === true ? `${total} words · Message read` : `${total} words found`;
 }
 
 /** "Route chart": the search paths run on into a constellation that draws a chart round the score. */
@@ -361,9 +387,8 @@ export function RouteChart() {
       <div className="lk-chart-sky" aria-hidden="true" />
       <svg className="lk-chart-lines" viewBox="0 0 320 320" aria-hidden="true">
         <g className="lk-chart-orbits">
-          <circle cx="196" cy="196" r="186" />
-          <circle cx="200" cy="200" r="170" />
-          <circle cx="206" cy="206" r="196" />
+          <path d="M11 104Q58 28 164 15T300 62M14 131Q58 46 164 30T306 118M20 168Q60 72 164 49M36 200Q66 96 172 68M312 187Q296 262 222 295M303 214Q286 268 236 291" />
+          <path data-dust="" d={DUST} />
         </g>
         {CHART.map(([x, y, tone], i) => {
           const [x2, y2] = CHART[(i + 1) % CHART.length]!;
@@ -377,9 +402,9 @@ export function RouteChart() {
         <path className="lk-chart-small" d="M37 57L45 79L90 49" />
         <path className="lk-chart-small" d="M230 49L275 79L283 57" />
       </svg>
-      {CHART.map(([x, y, tone], i) => (
-        <span key={i} className="lk-chart-node" data-tone={tone} style={{ left: `${x / 3.2}%`, top: `${y / 3.2}%`, ["--d" as string]: DRAWN[i] }}>
-          <Flare />
+      {CHART.map(([x, y], i) => (
+        <span key={i} className="lk-chart-node" data-tone={GLOW[i]} style={{ left: `${x / 3.2}%`, top: `${y / 3.2}%`, ["--d" as string]: DRAWN[i] }}>
+          <Glint />
         </span>
       ))}
       {[[37, 57], [45, 79], [90, 49], [230, 49], [275, 79], [283, 57]].map(([x, y], i) => (

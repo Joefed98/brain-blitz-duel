@@ -25,6 +25,7 @@ import { resetCosmetics } from "@/lib/cosmetics/cosmeticsStore";
 import { recordIdentityEvent } from "@/lib/identity/identityEvents";
 import { useShopOn } from "@/lib/identity/shopSwitch";
 import { saveCardBadges, saveTitle, useMyBadges } from "@/lib/badges/badgesApi";
+import { useShownBadges } from "@/components/badges/shownBadges";
 import { BADGE_BY_SLUG, CARD_BADGE_SLOTS, PASS_TITLE_DEFS, SEASON_TITLE_DEFS, TITLES, badgeArtUrl, badgeHowLine, titleName, titlesUnlocked } from "@/lib/badges/catalogue";
 
 /**
@@ -569,6 +570,8 @@ function GameLooks({
   );
 }
 
+const NO_BADGES: readonly { slug: string }[] = [];
+
 /** Customise's third tab (C2; mockup docs/art/wave-2/screens/customise-3-badges-and-title.png). */
 function BadgesAndTitle({
   mine,
@@ -585,6 +588,7 @@ function BadgesAndTitle({
   onCard: (next: string[]) => void;
   onTitle: (next: string) => void;
 }) {
+  const shown = new Set(useShownBadges(mine?.earned ?? NO_BADGES).map((b) => b.slug));
   if (!live || !mine) {
     return <EmptyState layout="card" tone="cool" title="Badges are loading" body="Your badges and titles show here." data-badges-soon="" />;
   }
@@ -596,6 +600,8 @@ function BadgesAndTitle({
   // The season titles (wave 4 W4d): listed once granted at a season's end, and equippable.
   const seasonTitles = SEASON_TITLE_DEFS.filter((t) => mine.seasonTitles?.includes(t.id));
   for (const t of seasonTitles) unlocked.add(t.id);
+  // A locked title is listed only while its badge can be earned (Joe, 25 Dec 2026).
+  const titles = TITLES.filter((t) => t.kind === "starter" || (t.kind === "badge" && (unlocked.has(t.id) || shown.has(t.badge ?? ""))));
   const toggle = (slug: string) => {
     if (card.includes(slug)) onCard(card.filter((s) => s !== slug));
     else if (card.length < CARD_BADGE_SLOTS) onCard([...card, slug]);
@@ -641,7 +647,7 @@ function BadgesAndTitle({
       <section className="cz-section" aria-label="Title" data-title-slot>
         <span className="cz-label">Title, shown under your name</span>
         <div role="radiogroup" aria-label="Title" className="bd-titles">
-          {[...TITLES.filter((t) => t.kind === "starter" || t.kind === "badge"), ...passTitles, ...seasonTitles].map((t) => {
+          {[...titles, ...passTitles, ...seasonTitles].map((t) => {
             const open = unlocked.has(t.id);
             const badge = t.badge ? BADGE_BY_SLUG.get(t.badge) : undefined;
             const how = t.kind === "starter" ? "Everyone starts here" : t.kind === "pass" ? "Season 1 pass" : t.kind === "season" ? "Season 1 peak tier" : open ? `${badge?.name ?? ""} badge` : badge ? `${badge.name} badge: ${badgeHowLine(badge)}` : "";

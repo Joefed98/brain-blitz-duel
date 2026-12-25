@@ -11,5 +11,7 @@ Made by `bun scripts/shots/signed-compare.ts lightup`. Every difference, however
 | [look-easy.jpg](look-easy.jpg) | Play screen section of [the list](../../../build-dec-2026/differences/lightup.md) | the same |
 | [look-expert.jpg](look-expert.jpg) | Play screen section of [the list](../../../build-dec-2026/differences/lightup.md) | the same |
 
-Every end here was played for real (`scripts/shots/round-ends/lightup.ts`) on dealt Easy boards, so the boards are not the pictures' own. The box is
-taken 0.9 s after it is ready, so its button has faded in.
+[polish-before-after.jpg](polish-before-after.jpg): the polish pass of 25 December 2026, before and after beside the signed picture.
+
+Every end here was played for real (`scripts/shots/round-ends/lightup.ts`) on dealt Easy boards, so the boards are not the pictures' own. The finish
+and the box are taken with their CSS on the page's own clock, so each is settled.

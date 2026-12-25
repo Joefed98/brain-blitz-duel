@@ -357,7 +357,7 @@ export function MiniCard({ look, size = 48, label }: { look: CardLook; size?: nu
     [art, frame, prefix, n],
   );
   const avatar = look.avatar ?? DEFAULT_AVATAR;
-  const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`) }), [avatar.id, avatar.colour, avatar.gem, prefix]);
+  const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`, "inside") }), [avatarKey(avatar), prefix]); // eslint-disable-line react-hooks/exhaustive-deps
   const box = useMemo(() => ({ width: `${size}px`, height: `${size}px` }), [size]);
   const artRef = useRef<SVGSVGElement>(null);
   useArtRest(artRef);
@@ -422,7 +422,7 @@ export function CardStrip({
     [known.cardArt, known.frame, prefix, founder],
   );
   const avatar = look.avatar ?? DEFAULT_AVATAR;
-  const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`) }), [avatar.id, avatar.colour, avatar.gem, prefix]);
+  const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`, "inside") }), [avatarKey(avatar), prefix]); // eslint-disable-line react-hooks/exhaustive-deps
   const nameStyle = known.nameColour ? NAME_COLOURS[known.nameColour]! : null;
   const rowRef = useRef<HTMLSpanElement>(null);
   const fitKey = `${name}|${tier ?? ""}|${badges.slice(0, 3).join(" ")}`;

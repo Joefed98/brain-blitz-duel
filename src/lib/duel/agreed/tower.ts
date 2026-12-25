@@ -80,7 +80,7 @@ export function towerAgreedInstructions(): PuzzleInstructions {
     ],
     score: puzzleScoreList({
       finish: "move every ring to the gold post",
-      speed: { max: TOWER_AGREED.speed, fullByS: TOWER_AGREED.fullByS.normal },
+      speed: { max: TOWER_AGREED.speed, fullByS: TOWER_AGREED.fullByS.normal, note: `Hard ${TOWER_AGREED.fullByS.hard} s, Expert ${TOWER_AGREED.fullByS.expert} s` },
       bonuses: [{ label: "Moves", how: "finish in par, less for each move over, 0 at twice par", max: TOWER_AGREED.moves }],
       unfinished: "how many of the moves needed at the start are no longer needed",
       total: 200,

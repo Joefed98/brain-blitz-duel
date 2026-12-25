@@ -9,7 +9,8 @@ picture here was modelled, lit and rendered in Blender, or, for a game skin, bui
 `sheet-1.webp` to `sheet-5.webp`: each item in four columns, today, the concept, the first build and this pass, the last
 two as the app draws them at rest (all their lights on, as Reduce Motion and Battery saver show them).
 `sheet-fallback.webp`: the items that still fall clearly short of their concept after the second pass, both pictures side
-by side. The list, and what happens to them, is in `../fallback/README.md`.
+by side. Joe has decided on them: "For the final Blender pass" below.
+`sheet-skins-3d.webp`: the five skins from the cosmetics audit, beside their approved 2D pictures.
 
 ## The second pass
 
@@ -23,6 +24,57 @@ Joe asked for one more pass to reach the level of the concepts. Every scene was 
 - **In the app:** the shade behind the name now clears by three quarters of the way across, so the subject is seen at
   full strength, and lights that ran in turns now stay lit while a swell passes through them (the `wave` motion).
 - **Game skins:** changed in the game's own 3D view (`src/lib/three/games/skins3d.ts`), then photographed again.
+
+## For the final Blender pass
+
+Joe's decision, 25 December 2026: the three fallback frames stay as they are in the app today, and the concept pictures
+are not used (a sample name and avatar are baked into them, so they can't be worn). What a last pass has to put right:
+
+| Item | In the app now | What falls short |
+| --- | --- | --- |
+| Season 1 Surge (`frame.s1-surge`) | Today's frame | The foam reads as a row of beads, not broken water. The water is paler and flatter than the concept's deep, wet blue: it needs thickness, darker troughs and light coming through the crests. |
+| Championship (`frame.championship`) | Today's frame; its switch is off | The cup is small and plain. The ribbon is flat: no folds, no cloth. The red has no depth, so the frame reads as one tone. |
+| Firebird (`frame.firebird`) | Built, offered nowhere | The bird holds up. The corners are plain beside the concept's curling plumes, and the feathers lack its fine gold edges. |
+
+The closest calls among the items that are done, worth another look in the same pass:
+
+| Item | What is still behind its concept |
+| --- | --- |
+| Diamond (`frame.diamond`) | The centre stone is smaller than the concept's. A deeper crest takes a line of text from the player (`DEPTH`), so the gain has to come from cut and light, not size. |
+| Charge (`card-art.tier.charge`) | Simpler than the concept's stone temple: one generator, little masonry or far detail. |
+| Racing Stripes (`game-skin.apex.racing-stripes`) | The plainest skin. The game's car is an open-wheeler, not the concept's road car, and the track's dusk light tints the blue. It is the game's own drawing, so its work is in `src/lib/three/games/skins3d.ts`, not in Blender. |
+
+## The five looks from the cosmetics audit
+
+`docs/audit-dec24/cosmetics.md` (PR 927, branch `claude/cosmetics-in-looks-dec24`) put five skins into the 3D views that
+had no 3D picture to copy, and asked for them to be looked at here. Seen close up all five were flat, so all five are
+built again in `skins3d.ts` and photographed from the game for the shop. `sheet-skins-3d.webp` shows the approved 2D
+picture, PR 927's version and this one.
+
+| Skin | What was flat | Now |
+| --- | --- | --- |
+| Galaxy | A plain purple ball with dots | A folded nebula in pink, violet and blue with stars; the black is a night sky with a gold number and edge |
+| Neon 8-ball | A dull teal number | The number and its ring are lit tubes, and the ball throws light on the cloth |
+| Neon ball set | Pastel edges, dull numbers | Each ball in its own strong colour; a stripe's band is lit from edge to edge |
+| Molten Gold | One orange-yellow | Poured metal with bright veins, pale trim, glints and a warm pool of light |
+| Neon paint | Brown and maroon in the dusk | Black lacquer, every edge a pink tube, a cyan stripe down the middle |
+
+Same balls and car, same size and place; no sim reads any of it. On a phone without a full 3D tier the balls keep their
+painted maps and the cars their colours and tubes, without the glow worked out on the surface.
+
+**When PR 927 and this branch meet:** both pass the player's look to the 3D views. For these five ids keep this branch's
+drawing: `wornPoolKind`, `wornPoolTexture`, `wornPoolRim` and `wearCarPaint` in PR 927's `skins3dWorn.ts` drop out. Its
+other skins stay.
+
+Each picture grew because it is now a photograph of the game: the five shop pictures 11 to 44 KB in total, the five
+look pictures 16 to 69 KB.
+
+## The Neon Bolt
+
+The pin was drawn above the avatar's circle, and a ringed avatar is cut to its circle, so only its tip showed. It now has
+two seats (`avatarMarkup`'s `seat`): above the head on the large player card, as before, and inside the circle, low on the
+right and clear of the face, on every smaller drawing (the new player cards, the mini cards, chips, discs, strips, the
+home tile and the shared card picture).
 
 ## Where each thing is
 

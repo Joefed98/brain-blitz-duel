@@ -12,6 +12,7 @@
  *  6. the look: hint and hide rules exist, the hint is a corner badge that does not resize its button, GameLayout wires both;
  *  7. Lightbender has no Undo (laserRev 5): no key list, hint or button for it, and Z and Backspace change nothing on the mounted stage (R still
  *     resets, so the keys are live there; an older round, which has the button, still undoes).
+ *  8. Island Link and Loopline: Z takes back one move and R clears the board on the mounted stage, and their Undo and Reset buttons are hinted so.
  *
  *   bun scripts/desktop-buttons-check.tsx
  */
@@ -95,7 +96,7 @@ function backed(type: string, key: string): boolean {
 const SAMPLE_TEXT: Record<string, string[]> = {
   curling: ["↻ In", "↺ Out", "Throw"], homerun: ["Contact", "Power"], inkbridge: ["UNDO", "RESET", "RELEASE", "Drop again"],
   mahjong: ["↶ Undo · free", "⤺ Reset · free"], minigolf: ["Putt", "Chip"], orbit: ["SET CHECKPOINT"], pool: ["Spin: centre"],
-  bomb: ["Defuse", "Reset"], countup: ["7", "⌫", "Enter"], spotdiff: ["Next picture"], symscan: ["Submit"], fillomino: ["5", "Eraser"],
+  bridges: ["Undo", "Reset"], fences: ["Undo", "Reset"], bomb: ["Defuse", "Reset"], countup: ["7", "⌫", "Enter"], spotdiff: ["Next picture"], symscan: ["Submit"], fillomino: ["5", "Eraser"],
   minesweeper: ["Reveal", "⚑ Flag"], safe: ["Try"], sudoku: ["4", "Pencil", "Clear"], tower: ["Undo", "Reset"], trail: ["Undo", "Reset"],
   tubes: ["Undo", "Reset"], checkout: ["Undo", "Throw"], equation: ["+", "−", "×", "÷", "Next"], kakuro: ["8", "Pencil", "Clear"],
   measure: ["Fill", "Empty", "Reset"], numline: ["Place"], blockparty: ["Undo", "Reset"], laser: ["Fire", "Reset"], unblock: ["Undo", "Reset"],
@@ -115,7 +116,9 @@ check(hintFor("flood", "Magenta", "colours", 2) === "3" && hintFor("flood", "Blu
 check(hintFor("sudoku", "4", "numbers", 3) === null && hintFor("kakuro", "7", "numbers", 6) === null && hintFor("countup", "Enter", "input", 0) === null && hintFor("countup", "⌫", "input", 0) === null && hintFor("equation", "+", "operators", 0) === null && hintFor("wordsmith", "Enter", "actions", 2) === null, "no badge where the key is the button's own label (digits, operators, Enter, ⌫), Joe 30 Nov 2026");
 check(hintFor("sudoku", "Pencil", "numbers", 6) === "P" && hintFor("sudoku", "Clear", "numbers", 7) === "⌫" && hintFor("kakuro", "Pencil", "numbers", 5) === "P", "Pencil and Clear are hinted P and ⌫: a badge beside the label, never instead of it");
 check(hintFor("codeword", "Q", "keypad", 0) === null && hintFor("strikeout", "Q", "keypad", 0) === null, "letter keypads get no hint (the key is the letter)");
-check(hintFor("bridges", "Undo", "actions", 0) === null && hintFor("fences", "Reset", "actions", 1) === null, "buttons with no key get no hint (Island Link, Loopline)");
+// Joe's approval, 25 Dec 2026: both games' keys work (part 8 presses them), so their buttons say so.
+for (const type of ["bridges", "fences"]) check(hintFor(type, "Undo", "actions", 0) === "Z" && hintFor(type, "Reset", "actions", 1) === "R", `${type}: Undo and Reset are hinted Z and R`);
+check(hintFor("shikaku", "Undo", "actions", 0) === null && hintFor("shikaku", "Reset", "actions", 1) === null, "buttons with no key get no hint (Shikaku)");
 
 // 5. On a real DOM.
 const win = new Window();
@@ -238,6 +241,67 @@ check(hintFor("laser", "Undo", "actions", 1) === null, "laser: Undo gets no key 
   check(reset.before.mirrors === "/" && reset.after.mirrors === "", `laser: R still resets, so the keys are live (${JSON.stringify(reset)})`);
   const old = await play(4, ["z"]);
   check(old.rev === 4 && old.undoButton && old.before.mirrors === "/" && old.after.mirrors === "", `laser: an older round keeps its Undo (${JSON.stringify(old)})`);
+
+  // 8. Island Link and Loopline: Z and R really work, on the real stages.
+  const { bridgesPuzzle } = await import("../src/puzzles/bridges");
+  const { fencesPuzzle } = await import("../src/puzzles/fences");
+  const { bridgePairs } = await import("../src/lib/duel/bridges");
+  type Point = [number, number];
+  /** Makes two moves by pointer, then presses `key` (none: nothing pressed). The board is read from the answer it sends. */
+  const keyed = async (type: "bridges" | "fences", key: string | null) => {
+    const puzzle = roomDeal(type, "normal", 7);
+    const host = doc.createElement("div");
+    doc.body.appendChild(host);
+    const root = createRoot(host as unknown as Element);
+    let board = "";
+    const Stage = (type === "bridges" ? bridgesPuzzle : fencesPuzzle).Stage;
+    await act(async () => {
+      root.render(React.createElement(Stage, { puzzle, locked: false, onSubmit: () => {}, onDraftAnswer: (a: string) => (board = a), stateKey: `keys-${type}-${key}`, phaseStartedAt: Date.now() } as never));
+    });
+    // The gestures to try: a drag between two islands, or a tap on the grid.
+    const gestures: [Point, Point][] = [];
+    if (puzzle.type === "bridges") {
+      const at = (cell: number): Point => [((cell % puzzle.size) + 0.5) * (SIDE / puzzle.size), (Math.floor(cell / puzzle.size) + 0.5) * (SIDE / puzzle.size)];
+      for (const p of bridgePairs(puzzle.islands, puzzle.size)) gestures.push([at(puzzle.islands[p.a]!.cell), at(puzzle.islands[p.b]!.cell)]);
+    } else for (const y of [80, 200, 320]) for (const x of [80, 200, 320]) gestures.push([[x, y], [x, y]]);
+    const svg = [...host.querySelectorAll("svg")].find((s) => s.querySelector(type === "bridges" ? "[data-island]" : "[data-clue]"));
+    const send = async (name: string, [clientX, clientY]: Point) =>
+      act(async () => {
+        svg?.dispatchEvent(new win.PointerEvent(name, { bubbles: true, cancelable: true, clientX, clientY }));
+      });
+    const empty = board;
+    const seen: string[] = [];
+    for (const [from, to] of gestures) {
+      if (seen.length === 2) break;
+      const was = board;
+      await send("pointerdown", from);
+      if (from !== to && (from[0] !== to[0] || from[1] !== to[1])) await send("pointermove", to);
+      await send("pointerup", to);
+      if (board !== was) seen.push(board);
+    }
+    const n = applyKeyHints(host as unknown as ParentNode, type);
+    const hinted = [...host.querySelectorAll("[data-key-hint]")].map((b) => `${b.textContent?.trim()}=${b.getAttribute("data-key-hint")}`).join(" ");
+    if (key !== null)
+      await act(async () => {
+        const press = new win.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+        Object.defineProperty(press, "isTrusted", { value: true });
+        win.dispatchEvent(press);
+      });
+    const after = board;
+    await act(async () => root.unmount());
+    host.remove();
+    return { n, hinted, empty, one: seen[0], two: seen[1], after };
+  };
+  for (const type of ["bridges", "fences"] as const) {
+    const still = await keyed(type, null);
+    check(still.two !== undefined && still.one !== still.empty && still.two !== still.one && still.after === still.two, `${type}: the check's own two moves are on the board (${JSON.stringify(still)})`);
+    check(still.n === 2 && still.hinted === "Undo=Z Reset=R", `${type}: the stage's own Undo and Reset carry the hints Z and R (${still.hinted})`);
+    const z = await keyed(type, "z");
+    check(z.one !== undefined && z.two !== z.one && z.after === z.one, `${type}: Z takes back the last move and only that (${JSON.stringify(z)})`);
+    const r = await keyed(type, "r");
+    const blank = (b: string | undefined) => b !== undefined && !/[1-9]/.test(b);
+    check(!blank(r.two) && blank(r.after), `${type}: R clears the board (${JSON.stringify(r)})`);
+  }
 }
 
 if (failures.length) {

@@ -311,7 +311,7 @@ class Painter {
     wash.fillRect(0, 0, w, h);
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.28;
+    ctx.globalAlpha = 0.15;
     ctx.drawImage(this.wash, 0, 0, w * 2, h * 2);
     ctx.restore();
   }
@@ -555,7 +555,7 @@ export function PipelineBoard(props: PipelineBoardProps) {
             data-pipe-index={cell}
             data-wrong={wrong?.has(cell) ? "true" : undefined}
             data-untouched={untouched?.has(cell) ? "true" : undefined}
-            aria-label={cell === source ? "The source: opens the valve" : `Pipe tile ${cell + 1}`}
+            aria-label={cell === source ? "The red valve: lets the water in" : `Pipe tile ${cell + 1}`}
             onClick={
               onTurn &&
               ((e: ReactMouseEvent<HTMLButtonElement>) => {

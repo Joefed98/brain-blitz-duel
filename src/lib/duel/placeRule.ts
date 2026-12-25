@@ -13,18 +13,43 @@
  * The time compared is the server's own fact, worked out when the answer is graded (placeFact.server.ts) and stored with
  * the grade as `extra.placeFact`. Only a stamped puzzle's grade carries one, and a round none of whose rows carry one is
  * placed by the code that always placed it: that is what keeps every older room reading exactly as it did.
+ *
+ * `placeRev: 2` (rooms started from 25 Dec 2026; Joe, 25 Dec 2026; a rated match stays on 1) orders a round the same way
+ * and changes only what Placings pays for it:
+ *
+ * - Points once given never change. The points table is the one for the players the game was dealt to (`placeSeats`,
+ *   stored with the stamp), and a round is placed among everyone who answered it, whoever has left since. So a player
+ *   leaving moves nobody's points: they simply earn nothing more.
+ * - No answer, no place and no points. That is a player with no stored answer, or one whose phone sent an empty one at
+ *   the buzzer (`PlaceFact.none`). A round nobody answered pays nobody.
+ *
+ * A `placeRev: 1` room keeps the old way exactly (place-seats-check).
  */
 import type { PuzzleData } from "./types";
 
 export const PLACE_REV = 1;
+/** Points once given stay given, and no answer earns none. */
+export const PLACE_REV_SEATS = 2;
 
 /** Stamps a new room's puzzle with the placing rule. */
 export function stampPlaceRev<T extends PuzzleData>(puzzle: T): T {
   return { ...puzzle, placeRev: PLACE_REV };
 }
 
+/** Stamps a new room's puzzle with the placing rule and the number of players the game is dealt to. */
+export function stampPlaceSeats<T extends PuzzleData>(puzzle: T, seats: number): T {
+  return { ...puzzle, placeRev: PLACE_REV_SEATS, placeSeats: seats };
+}
+
 export function puzzleUsesPlaceRev(puzzle: unknown): boolean {
-  return (puzzle as { placeRev?: unknown } | null | undefined)?.placeRev === PLACE_REV;
+  const rev = (puzzle as { placeRev?: unknown } | null | undefined)?.placeRev;
+  return rev === PLACE_REV || rev === PLACE_REV_SEATS;
+}
+
+/** The players a `placeRev: 2` game was dealt to, or undefined for every older puzzle. */
+export function placeSeatsOf(puzzle: unknown): number | undefined {
+  const row = puzzle as { placeRev?: unknown; placeSeats?: unknown } | null | undefined;
+  return row?.placeRev === PLACE_REV_SEATS && typeof row.placeSeats === "number" && row.placeSeats > 0 ? row.placeSeats : undefined;
 }
 
 /** A room dealt with the rule (all of its rounds are stamped; a phone holds only the rounds released so far). */
@@ -39,6 +64,8 @@ export interface PlaceFact {
    * Survival: the ticks survived, so more is better.
    */
   at: number | null;
+  /** `placeRev: 2` only: the phone sent an empty answer, which counts as none. */
+  none?: true;
 }
 
 /** The fact stored with a grade (`extra.placeFact`), or undefined for every row graded without the stamp. */
@@ -47,7 +74,7 @@ export function placeFactOf(extra: unknown): PlaceFact | undefined {
   if (!fact || typeof fact !== "object") return undefined;
   const by = fact.by;
   if (by !== "race" && by !== "survival" && by !== "score") return undefined;
-  return { by, at: typeof fact.at === "number" && Number.isFinite(fact.at) ? fact.at : null };
+  return { by, at: typeof fact.at === "number" && Number.isFinite(fact.at) ? fact.at : null, ...((fact as { none?: unknown }).none === true ? { none: true as const } : {}) };
 }
 
 export interface PlaceRow {

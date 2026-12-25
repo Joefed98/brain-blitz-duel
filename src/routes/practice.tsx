@@ -17,8 +17,12 @@ import {
   TimerBar,
 } from "@/components/practice/practiceRound";
 import { Button, Icon, LoadingLine } from "@/design/components";
+import { FirstRunStart, MakingPuzzle } from "@/components/practice/MakingPuzzle";
+import { useIntroClock } from "@/components/practice/introClock";
+import { threeViewWanted } from "@/lib/three/gate";
+import { whenStarted } from "@/components/moments/startGate";
 import { CatalogueHeaderTools, GamesCatalogue, tileDescriptionId } from "@/components/games/GamesCatalogue";
-import { readGamesView, rememberGamesView, type GamesView } from "@/components/games/gamesView";
+import type { GamesView } from "@/components/games/gamesView";
 import { FIRST_GAME, FIRST_GAME_COACH } from "@/lib/firstOpen";
 import { GamePage } from "@/components/games/GamePage";
 import { TrackRow } from "@/components/games/TrackRow";
@@ -55,6 +59,7 @@ import {
   puzzleTimeLimitMs,
   puzzleRunMs,
   isPlayable,
+  usesArcadeClock,
 } from "@/lib/duel/catalogue";
 import { clearStageState } from "@/lib/duel/stageState";
 import { useRoundEndSequence } from "@/components/roundEnd/useRoundEndSequence";
@@ -95,6 +100,7 @@ import {
 } from "@/lib/practice/useProgress";
 import { ChallengeMoments } from "@/components/app/PracticeChallenges";
 import { queueChallengeMoments, useServerChallenges } from "@/lib/challenges/challengesClient";
+import { notePracticeSent } from "@/lib/pass/practiceSent";
 import { APP_NAME } from "@/lib/brand";
 import { boardWinHoldUntil, finishHoldUntil, noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
@@ -115,13 +121,16 @@ import { takePackDeal } from "@/lib/offline/packs";
 import { SAME_DEAL_TYPES } from "@/lib/duel/practiceSameDeal";
 import { playLevel, setGameLevel, useLevelChoice } from "@/lib/levels/levelChoice";
 import { LEVEL_LABEL, NORMAL, storedLevelKey, levelOfPuzzle, puzzleLevel, type Level } from "@/lib/levels/levels";
-import { flushQueue, queueRun } from "@/lib/offline/queue";
+import { flushQueue, provisionalScore, queueRun } from "@/lib/offline/queue";
 import { swapScreen } from "@/components/transitions/screenSwap";
 import { HillPanel } from "@/components/leaderboards/Hills";
 import { HILL_LEVEL, hasHill, hillRule, type HillRunOutcome } from "@/lib/leaderboards/hills";
 
 /** How long a live deal may take before practice falls back to a saved pack deal (a weak signal underground). */
 const LIVE_DEAL_TIMEOUT_MS = 10_000;
+/** A finished board says its score is being checked after this long, and after SLOW_GRADE_MS gives way to the result screen. */
+const SCORING_AFTER_MS = 500;
+const SLOW_GRADE_MS = 4_000;
 
 function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -160,18 +169,18 @@ export const Route = createFileRoute("/practice")({
       { title: `${APP_NAME} practice — try any game` },
       {
         name: "description",
-        content: `Practise any ${APP_NAME} game and keep personal best scores on this device. Room scores are unaffected.`,
+        content: `Practise any ${APP_NAME} game, earn stars and beat your best. Room scores are unaffected.`,
       },
       { property: "og:title", content: `${APP_NAME} practice — try any game` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       {
         property: "og:description",
-        content: `Practise ${APP_NAME} games with personal best scores saved only on this device.`,
+        content: `Practise any ${APP_NAME} game, earn stars and beat your best.`,
       },
       {
         name: "twitter:description",
-        content: `Practise ${APP_NAME} games with personal best scores saved only on this device.`,
+        content: `Practise any ${APP_NAME} game, earn stars and beat your best.`,
       },
       { name: "robots", content: "noindex" },
     ],
@@ -273,16 +282,13 @@ function practiceVerdict(graded: Graded) {
   };
 }
 
+const stateKeyOf = (run: number) => `practice-${run}`;
+
 function PracticeScreen() {
   const [stage, setStage] = useState<Stage>("list");
-  // The catalogue's Shelves · All switch (P2, 22 Nov 2026): remembered on the device, read after the first paint so
-  // the server's render and the phone's agree. The level is chosen on each game's page (levelChoice.ts).
+  // The catalogue's view (24 Dec 2026): the front, All or one list, kept here so Back from a game's page returns to it.
+  // The level is chosen on each game's page (levelChoice.ts).
   const [gamesView, setGamesView] = useState<GamesView>("shelves");
-  useEffect(() => setGamesView(readGamesView()), []);
-  const chooseGamesView = useCallback((next: GamesView) => {
-    rememberGamesView(next);
-    setGamesView(next);
-  }, []);
   const levelChoice = useLevelChoice();
   // Tempo's track in Practice (beatRev 16): null shuffles.
   const [track, setTrack] = useState<SongKey | null>(null);
@@ -372,6 +378,8 @@ function PracticeScreen() {
   const [graded, setGraded] = useState<Graded | null>(null);
   const [deviceBest, setDeviceBest] = useState<number | null>(null);
   const [newBest, setNewBest] = useState(false);
+  /** The best the reveal names: null on the game's first counted run, undefined while this run's count isn't known. */
+  const [revealBest, setRevealBest] = useState<number | null | undefined>(undefined);
   // Practice progress (wave 2 C1a): the account's stars and bests, from the server.
   const progressView = usePracticeProgress();
   // The one-time refresh note: shown once on the list, then remembered on the server.
@@ -399,16 +407,23 @@ function PracticeScreen() {
   const startToken = useRef<Promise<string | null> | null>(null);
   /** The same token, kept until the next round (Word Thief's checks after the answer is in, for the loss on the board). */
   const roundStart = useRef<Promise<string | null> | null>(null);
+  /** Starts the round's clock, on the first frame it can be played (the effect below; startGate.ts). */
+  const startClock = useRef<(() => void) | null>(null);
   const beginRound = useCallback(() => {
-    // Live deals only: a pack run is queued and graded later on the phone's own clock.
-    startToken.current =
-      packSeed.current === null && sealed
-        ? practiceStartFn({ data: { sealed } }).then(
-            (r) => r?.start ?? null,
-            () => null,
-          )
-        : null;
-    roundStart.current = startToken.current;
+    startToken.current = null;
+    roundStart.current = null;
+    startClock.current = () => {
+      // Live deals only: a pack run is queued and graded later on the phone's own clock.
+      startToken.current =
+        packSeed.current === null && sealed
+          ? practiceStartFn({ data: { sealed } }).then(
+              (r) => r?.start ?? null,
+              () => null,
+            )
+          : null;
+      roundStart.current = startToken.current;
+      setStartedAt(Date.now());
+    };
     setStartedAt(Date.now());
     setStage("puzzle");
   }, [sealed]);
@@ -420,8 +435,19 @@ function PracticeScreen() {
   const [noticeRetry, setNoticeRetry] = useState<(() => void) | null>(null);
   const online = useOnline();
   const offlineStore = useOfflinePractice();
+  const savedCounts = useRef(offlineStore.counts);
+  savedCounts.current = offlineStore.counts;
+  const savedLoaded = useRef(false);
+  savedLoaded.current = offlineStore.loaded;
   const grading = useRef(false);
   const introCancelled = useRef(false);
+  /** Every load's own number (24 Dec 2026): a deal, chunk or grade that comes back to another one changes nothing on screen. */
+  const loadId = useRef(0);
+  /** The load on screen again, for "Try again" on a slow one. */
+  const reload = useRef<(() => void) | null>(null);
+  /** A finished round's answer is with the server: "scoring" on the board first, then "waiting", the result screen without its score. */
+  const [checking, setChecking] = useState<{ key: string; step: "sent" | "scoring" | "waiting"; provisional: number | null } | null>(null);
+  const waiting = useRef(false);
   const draftAnswer = useRef("");
   /** The run whose round ended early (submitted); its music stops at once. */
   const [endedKey, setEndedKey] = useState("");
@@ -432,9 +458,19 @@ function PracticeScreen() {
   useEffect(() => {
     if (stage === "list") void preloadGameData("wordfall");
   }, [stage]);
-  const now = useTicker(stage === "intro" || stage === "puzzle" || stage === "reveal");
+  const ticked = useTicker(stage === "puzzle" || stage === "reveal");
+  const intro = useIntroClock(stage === "intro" && !firstRun.current, useArcadeScreenTickMs(100), type !== null && threeViewWanted(type));
+  // The intro runs on its own clock (introClock.ts), so its numbers are never skipped.
+  const now = stage === "intro" ? startedAt + intro.elapsed : ticked;
+  useEffect(() => {
+    if (stage !== "puzzle") return;
+    return whenStarted(() => {
+      startClock.current?.();
+      startClock.current = null;
+    });
+  }, [stage, run]);
   const { key: demoKey, status: demoStatus } = useDemoKey();
-  const stateKey = `practice-${run}`;
+  const stateKey = stateKeyOf(run);
   // Dev only: "Intro examples" loads each game's fixed intro example and records touches.
   const [exampleMode, setExampleMode] = useState(false);
   const exampleRun = useRef(false);
@@ -460,6 +496,8 @@ function PracticeScreen() {
     setRecording(rec ? rec.finish() : null);
   }, []);
 
+  const beginIntro = intro.begin;
+
   useEffect(() => setHelpOpen(false), [stage, type]);
   useEffect(() => {
     releaseRoomMusic();
@@ -482,8 +520,28 @@ function PracticeScreen() {
      */
     async (next: PuzzleType, quick = false, levelOverride?: Level, hill = false, again?: { puzzle: PuzzleData; sealed: string }) => {
       unlockAudio();
+      const id = ++loadId.current;
+      const stale = () => id !== loadId.current;
+      reload.current = () => void load(next, quick, levelOverride, hill, again);
+      if (next !== FIRST_GAME.type) firstRun.current = false;
+      // The level this player plays the game at (levelChoice.ts; Normal where the game lacks it; the intro example
+      // is always Normal).
+      const level = hill ? HILL_LEVEL : exampleMode ? NORMAL : (levelOverride ?? playLevel(next));
+      const hillDeal = hill && !exampleMode;
+      const unavailable = () => unavailableNotice(next, { hill: hillDeal, again: again !== undefined, level, saved: savedCounts.current });
+      // Known before anything is asked for: with no connection this deal can't be made, so no loading screen opens.
+      const packable = level === NORMAL && !hillDeal && !again && !ONLINE_ONLY_TYPES.has(next);
+      if (!isOnline() && !exampleMode && (!packable || (savedLoaded.current && (savedCounts.current[next] ?? 0) === 0))) {
+        setNoticeRetry(null);
+        setNotice(unavailable());
+        setType(null);
+        setStage("list");
+        return;
+      }
       introCancelled.current = false;
       grading.current = false;
+      waiting.current = false;
+      setChecking(null);
       draftAnswer.current = "";
       setRun((count) => {
         clearStageState(`practice-${count}`);
@@ -491,13 +549,12 @@ function PracticeScreen() {
       });
       setType(next);
       if (!exampleMode) notePracticePlayed(next);
-      // The level this player plays the game at (levelChoice.ts; Normal where the game lacks it; the intro example
-      // is always Normal).
-      const level = hill ? HILL_LEVEL : exampleMode ? NORMAL : (levelOverride ?? playLevel(next));
-      hillRun.current = hill && !exampleMode;
+      hillRun.current = hillDeal;
       setDeviceBest(bestOf(practiceProgressNow(), next, storedLevelKey(level)));
       setNewBest(false);
+      setRevealBest(undefined);
       setEarnedStar(null);
+      setStillSaving(false);
       setGraded(null);
       setRevealAt(null);
       setPuzzle(null);
@@ -528,7 +585,7 @@ function PracticeScreen() {
       if (isOnline() || exampleMode) {
         live = (again
           ? practiceSameDealFn({ data: again })
-          : practiceGenerateFn({ data: { type: next, example: exampleMode, ...(hillRun.current ? { hill: true } : level !== NORMAL ? { level } : {}), ...(next === "beat" && trackRef.current && !exampleMode ? { track: trackRef.current } : {}) } })
+          : practiceGenerateFn({ data: { type: next, example: exampleMode, ...(hillDeal ? { hill: true } : level !== NORMAL ? { level } : {}), ...(next === "beat" && trackRef.current && !exampleMode ? { track: trackRef.current } : {}) } })
         ).then(
           (m) => m as Made,
           () => {
@@ -542,15 +599,26 @@ function PracticeScreen() {
           slow = true;
         }
       }
+      if (stale()) return;
       // Saved packs hold Normal deals only, so another level needs a connection (and a hill deal always does).
-      if (!made && !exampleMode && level === NORMAL && !hillRun.current && !again) {
+      let pack: number | null = null;
+      if (!made && !exampleMode && level === NORMAL && !hillDeal && !again) {
         const deal = await takePackDeal(next);
         if (deal) {
           made = { puzzle: deal.puzzle, sealed: deal.sealed };
-          packSeed.current = deal.id;
+          pack = deal.id;
         }
       }
+      // Still coming: waited for, with Back and Try again on the loading screen (MakingPuzzle.tsx).
       if (!made && slow && live) made = await live;
+      if (stale()) return;
+      const ready = made ? await Promise.all([code, screens]) : null;
+      if (stale()) return;
+      // The round's screens didn't come: as a deal that didn't.
+      if (ready && !ready[1]) {
+        made = null;
+        liveFailed = true;
+      }
       if (!made) {
         const name = PUZZLE_REGISTRY[next].name;
         const failedOnline = liveFailed && isOnline();
@@ -558,15 +626,7 @@ function PracticeScreen() {
         setNotice(
           failedOnline
             ? `Couldn’t get a ${name} game. Check your signal, then try again.`
-            : ONLINE_ONLY_TYPES.has(next)
-            ? `${name} is online only.`
-            : hillRun.current
-              ? `${name}’s hill needs a connection.`
-              : again
-              ? "Playing the same deal again needs a connection."
-              : level !== NORMAL
-              ? `${name} on ${LEVEL_LABEL[level]} needs a connection. Normal games are saved for offline play.`
-              : `No ${name} games are saved for offline play yet.`,
+            : unavailable(),
         );
         setType(null);
         setStage("list");
@@ -575,14 +635,16 @@ function PracticeScreen() {
       // Back while the deal was coming ended this round already (journeys B14).
       if (introCancelled.current) return;
       setPuzzle(made.puzzle as PuzzleData);
+      packSeed.current = pack;
       // The account's best on the level this puzzle was dealt on (Classic until wave 3.5).
       setDeviceBest(bestOf(practiceProgressNow(), next, levelOf((made.puzzle as { level?: unknown }).level)));
       setSealed(made.sealed);
-      await Promise.all([code, screens]);
-      setStartedAt(quick ? Date.now() - (INTRO_MS - INTRO_COUNTDOWN_MS) : Date.now());
+      setStartedAt(Date.now());
+      // This screen stays, as a picture, until the intro has been drawn under it; then its clock starts (introClock.ts).
+      if (!firstRun.current) beginIntro(quick);
       setStage("intro");
     },
-    [exampleMode],
+    [exampleMode, beginIntro],
   );
 
   // A Warm up tile (?game=): start that game once, then drop the parameter so Back and a reload show the list.
@@ -609,7 +671,12 @@ function PracticeScreen() {
   }, [search.game, search.quick, search.first, load, navigate]);
 
   const cancelIntro = useCallback(() => {
+    loadId.current++;
     introCancelled.current = true;
+    firstRun.current = false;
+    waiting.current = false;
+    setChecking(null);
+    setOfflineRunId(null);
     grading.current = true;
     draftAnswer.current = "";
     clearStageState(stateKey);
@@ -624,12 +691,16 @@ function PracticeScreen() {
   }, [stateKey]);
 
   // Back during a round (journeys B14): the address drops from the game's page to the catalogue, so the round that was
-  // being played ends with it, instead of carrying on under the Games list. A round in its reveal is over already.
+  // being played ends with it, instead of carrying on under the Games list. A finished round's result leaves with its address
+  // too (24 Dec 2026; a run waiting for the server stays queued), as does any round when Back lands on another game's page.
   const lastPage = useRef(search.page);
   useEffect(() => {
     const before = lastPage.current;
     lastPage.current = search.page;
     if (before && !search.page && (stage === "loading" || stage === "intro" || stage === "puzzle")) {
+      stopWarning10();
+      cancelIntro();
+    } else if (before && search.page !== before && stage !== "list") {
       stopWarning10();
       cancelIntro();
     }
@@ -650,6 +721,9 @@ function PracticeScreen() {
     async (answer: string, meta?: SubmitMeta) => {
       if (!puzzle || grading.current) return;
       grading.current = true;
+      // This round's own load: its answer may come back after the player has gone on to something else.
+      const mine = loadId.current;
+      const here = () => mine === loadId.current;
       noteSignatureSubmit(puzzle.type);
       noteRoundEnded(puzzle.type, { answer, by: "submit" });
       setEndedKey(stateKey);
@@ -685,16 +759,20 @@ function PracticeScreen() {
           arcade: isArcadeScreenType(puzzle.type),
         });
         clearStageState(stateKey);
+        void flushQueue();
+        if (!here()) return;
+        setChecking(null);
         setOfflineRunId(run.id);
         // A game with its own finish plays it first; the screen follows (roundEnd below).
         if (!roundEndArmed(puzzle.type)) setStage("offline");
-        void flushQueue();
       };
       if (!wasExample && (packSeed.current !== null || !isOnline())) {
         await queueThisRun();
         return;
       }
       let result: Awaited<ReturnType<typeof practiceGradeFn>>;
+      notePracticeSent();
+      setChecking({ key: stateKey, step: "sent", provisional: isArcadeScreenType(puzzle.type) ? provisionalScore(answer) : null });
       // The start token, if it has come (never waited on for long: the grade bounds the claim without it too).
       const start = startToken.current ? await withTimeout(startToken.current, 1_500).catch(() => null) : null;
       startToken.current = null;
@@ -716,7 +794,14 @@ function PracticeScreen() {
           },
         });
       } catch (error) {
-        if (wasExample) throw error;
+        if (wasExample) {
+          // Never queued: the round goes, and says why.
+          console.warn("practice: the grade failed", error);
+          if (!here()) return;
+          cancelIntro();
+          setNotice("Couldn’t check that game. Check your signal, then try again.");
+          return;
+        }
         await queueThisRun();
         return;
       }
@@ -727,7 +812,10 @@ function PracticeScreen() {
       } catch {
         extra = null;
       }
-      setGraded({ ...(rest as Graded), extra });
+      if (here()) {
+        setChecking(null);
+        setGraded({ ...(rest as Graded), extra });
+      }
       // King of the Hill (Joe, 4 Dec 2026): what a hill run did is said on the game's page after Back, never on the
       // reveal, so nothing there can make the board smaller.
       const hill = (rest as Graded).hill;
@@ -736,17 +824,30 @@ function PracticeScreen() {
         // Stars and bests are the server's (the grade's own `progress`, counted on the account); intro examples never count.
         const record = practiceRunRecord(result.progress, deviceBest);
         applyPracticeRun(puzzle.type, result.progress);
-        setDeviceBest(record.best);
-        setNewBest(record.improved);
+        if (here()) {
+          setDeviceBest(record.best);
+          setNewBest(record.improved);
+          setRevealBest(result.progress?.counted ? (result.progress.previousBest === null ? null : result.progress.best) : undefined);
+        }
         // The device's challenge record (the list reads the server's progress, which wins wherever it has a row).
         recordPracticeGoals(puzzle.type, result.score, extra, record.best, undefined, result.classicClock);
-        setEarnedStar(runStarLine(result.progress));
-        setStillSaving(result.progress?.pending === true);
+        if (here()) {
+          setEarnedStar(runStarLine(result.progress));
+          setStillSaving(result.progress?.pending === true);
+        }
         // The challenges the server completed on this run: their moment waits for the list (never over the reveal).
         queueChallengeMoments((result as { challenges?: unknown }).challenges);
         // This device's first finished round starts its offline packs (lib/offline/packGrowth.ts), not the app's
         // opening: the top-up runs once the player is back on the list (a round on screen holds it).
         if (notePracticeRoundFinished()) firstPacks.current = true;
+      }
+      if (!here()) return;
+      // The result screen was already up, waiting for this.
+      if (waiting.current) {
+        waiting.current = false;
+        setStartedAt(Date.now());
+        setStage("reveal");
+        return;
       }
       // A game with its own finish: that, its performance box, then the reveal (roundEnd below).
       if (roundEndArmed(puzzle.type)) return;
@@ -762,8 +863,19 @@ function PracticeScreen() {
       setStartedAt(Date.now());
       setStage("reveal");
     },
-    [puzzle, sealed, clockDeadline, timeLimitMs, stopRecording, stateKey, deviceBest],
+    [puzzle, sealed, clockDeadline, timeLimitMs, stopRecording, stateKey, deviceBest, cancelIntro],
   );
+
+  // A score that takes a while (24 Dec 2026): the finished board says so at once, then gives way to the result screen, which
+  // has Back and Play again. The server's score still lands there, or on the player's record if they have gone.
+  const checkingStep = checking?.step ?? null;
+  const checkingKey = checking?.key ?? null;
+  useEffect(() => {
+    if (checkingKey === null || checkingStep === "waiting") return;
+    const [ms, step] = checkingStep === "sent" ? ([SCORING_AFTER_MS, "scoring"] as const) : ([SLOW_GRADE_MS - SCORING_AFTER_MS, "waiting"] as const);
+    const timer = window.setTimeout(() => setChecking((c) => (c ? { ...c, step } : c)), ms);
+    return () => window.clearTimeout(timer);
+  }, [checkingKey, checkingStep]);
 
   const showReveal = useCallback(() => {
     setRevealAt(null);
@@ -776,8 +888,9 @@ function PracticeScreen() {
       const score = (queuedRun?.status === "confirmed" ? queuedRun.score : queuedRun?.provisional) ?? null;
       return { correct: false, score: null, msRemaining: 0, answer: "", extra: null, offline: { status: queuedRun?.status ?? "queued", score } };
     }
+    if (!graded && checking?.step === "waiting") return { correct: false, score: null, msRemaining: 0, answer: "", extra: null, offline: { status: "queued", score: checking.provisional } };
     return graded ? { correct: graded.isCorrect, score: graded.score, msRemaining: graded.msRemaining, answer: graded.answer, extra: graded.extra ?? null, correctCount: graded.correctCount, errors: graded.errors, reactionAvgMs: graded.reactionAvgMs } : null;
-  }, [offlineRunId, queuedRun, graded]);
+  }, [offlineRunId, queuedRun, graded, checking]);
   const roundEnd = useRoundEndSequence({
     key: stage === "puzzle" ? stateKey : null,
     puzzle,
@@ -791,7 +904,18 @@ function PracticeScreen() {
     if (!roundEnd.finished || stage !== "puzzle") return;
     if (offlineRunId) setStage("offline");
     else if (graded) showReveal();
-  }, [roundEnd.finished, stage, offlineRunId, graded, showReveal]);
+    else if (checkingStep === "waiting") {
+      waiting.current = true;
+      setStage("offline");
+    }
+  }, [roundEnd.finished, stage, offlineRunId, graded, showReveal, checkingStep]);
+  // A game with no finish of its own goes straight to the result screen.
+  const finishing = roundEnd.holding || roundEnd.finished;
+  useEffect(() => {
+    if (stage !== "puzzle" || checkingStep !== "waiting" || finishing) return;
+    waiting.current = true;
+    setStage("offline");
+  }, [stage, checkingStep, finishing]);
   const holding = stage === "puzzle" && (revealAt !== null || roundEnd.holding);
   useEffect(() => {
     if (!holding || revealAt === null) return;
@@ -808,7 +932,7 @@ function PracticeScreen() {
   // Round music: the one owner is this practice round state (useRoundMusic).
   // It starts as the 3-2-1 begins (or at the game, when Ready skipped it) and
   // stops only at time up, an early end, the reveal, Back or leaving practice.
-  const countdownBegun = stage === "intro" && now - startedAt >= INTRO_MS - INTRO_COUNTDOWN_MS;
+  const countdownBegun = stage === "intro" && !intro.held && now - startedAt >= INTRO_MS - INTRO_COUNTDOWN_MS;
   const musicRemaining =
     stage === "puzzle"
       ? roundMusicRemaining(msRemaining, runMs, clockStart, now, arcadeMsRemaining)
@@ -835,9 +959,9 @@ function PracticeScreen() {
   // The intro runs for exactly as long as it does in a room.
   useEffect(() => {
     if (stage !== "intro" || introCancelled.current) return;
-    if (now - startedAt < INTRO_MS) return;
+    if (intro.held || now - startedAt < INTRO_MS) return;
     beginRound();
-  }, [stage, now, startedAt, beginRound]);
+  }, [stage, now, startedAt, beginRound, intro.held]);
 
   // Out of time: grade an empty answer, exactly as a room does.
   useEffect(() => {
@@ -921,7 +1045,7 @@ function PracticeScreen() {
           onQuery={setQuery}
           searchOpen={searchOpen}
           view={gamesView}
-          onView={chooseGamesView}
+          onView={setGamesView}
           hidden={heldBack}
           tileStyle={myTileStyle}
           onOpen={openPage}
@@ -1001,25 +1125,19 @@ function PracticeScreen() {
     return (
       <RoundSuspense>
         <PhoneShell skin="room">
-          <OfflineRunResult runId={offlineRunId} type={type} onPlayAgain={() => void load(type, true)} onBack={() => setStage("list")} />
+          <OfflineRunResult runId={offlineRunId} type={type} checking={offlineRunId === null ? checking : null} onPlayAgain={() => void load(type, true)} onBack={() => setStage("list")} />
         </PhoneShell>
       </RoundSuspense>
     );
   }
 
   if (stage === "loading" || !puzzle || !type) {
-    return (
-      <PhoneShell>
-        <div className="flex flex-1 items-center justify-center">
-          <LoadingLine label="Making a puzzle" />
-        </div>
-      </PhoneShell>
-    );
+    return <MakingPuzzle key={stateKey} onBack={cancelIntro} onRetry={() => reload.current?.()} />;
   }
 
   if (stage === "intro" && firstRun.current) {
     // The first game: the board at once (FirstRunStart begins the round on its first effect).
-    return <FirstRunStart onStart={beginRound} />;
+    return <FirstRunStart arena={usesArcadeClock(type)} onStart={beginRound} />;
   }
 
   if (stage === "intro") {
@@ -1034,11 +1152,12 @@ function PracticeScreen() {
             now={now}
             outcomes={[]}
             practice
+            held={intro.held}
             deviceBest={deviceBest}
             onBack={cancelIntro}
             puzzle={puzzle}
             onReady={() => {
-              if (introCancelled.current) return;
+              if (introCancelled.current || intro.held) return;
               playLock();
               beginRound();
             }}
@@ -1080,6 +1199,7 @@ function PracticeScreen() {
             myScore={graded.score}
             myExtra={graded.extra ?? null}
             personalBest={newBest}
+            practiceBest={revealBest}
             starLine={earnedStar}
             stillSaving={stillSaving}
             startedAt={startedAt}
@@ -1159,6 +1279,11 @@ function PracticeScreen() {
                 </p>
               ) : null}
               {roundEnd.layer}
+              {checking?.step === "scoring" && !holding ? (
+                <div role="status" data-practice-scoring="" className="pr-scoring">
+                  <LoadingLine label="Checking your score" size={24} />
+                </div>
+              ) : null}
             </>
           }
         >
@@ -1171,7 +1296,8 @@ function PracticeScreen() {
             phaseStartedAt={startedAt}
             roundNow={Date.now}
             now={now}
-            locked={roundEnded && puzzleDef(puzzle.type).category === "word"}
+            // As in a room: a line or a piece still in hand at the buzzer never changes the board the finish plays over.
+            locked={roundEnded && !isArcadeScreenType(puzzle.type)}
             onSubmit={(answer, meta) => void grade(answer, meta)}
             onDraftAnswer={(answer) => {
               draftAnswer.current = answer;
@@ -1195,21 +1321,15 @@ function PracticeScreen() {
   );
 }
 
-/** The first game's start: begins the round once, as soon as the deal is in (no intro, no countdown). */
-function FirstRunStart({ onStart }: { onStart: () => void }) {
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    onStart();
-  }, [onStart]);
-  return (
-    <PhoneShell>
-      <div className="flex flex-1 items-center justify-center">
-        <LoadingLine label="Making a puzzle" />
-      </div>
-    </PhoneShell>
-  );
+/** Why a game can't be dealt with no connection, and one that can be played now, if any is saved. */
+function unavailableNotice(type: PuzzleType, o: { hill: boolean; again: boolean; level: Level; saved: Partial<Record<PuzzleType, number>> }): string {
+  const name = PUZZLE_REGISTRY[type].name;
+  if (ONLINE_ONLY_TYPES.has(type)) return `${name} is online only.`;
+  if (o.hill) return `${name}’s hill needs a connection.`;
+  if (o.again) return "Playing the same deal again needs a connection.";
+  if (o.level !== NORMAL) return `${name} on ${LEVEL_LABEL[o.level]} needs a connection. Normal games are saved for offline play.`;
+  const other = (Object.keys(o.saved) as PuzzleType[]).find((t) => t !== type && isPlayable(t) && (o.saved[t] ?? 0) > 0);
+  return `No ${name} games are saved for offline play yet.${other ? ` ${PUZZLE_REGISTRY[other].name} is saved and ready to play.` : ""}`;
 }
 
 /** The round's screens (practiceRound.tsx) are loaded beside the deal; until they are, the "Making a puzzle" line. */
@@ -1219,13 +1339,7 @@ const FIRST_FILL_DELAY_MS = 8000;
 function RoundSuspense({ children }: { children: ReactNode }) {
   return (
     <Suspense
-      fallback={
-        <PhoneShell>
-          <div className="flex flex-1 items-center justify-center">
-            <LoadingLine label="Making a puzzle" />
-          </div>
-        </PhoneShell>
-      }
+      fallback={<MakingPuzzle />}
     >
       {children}
     </Suspense>

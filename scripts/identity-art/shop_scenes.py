@@ -906,7 +906,7 @@ SCENES = {
 # The shine pass (25 Dec 2026): developed by shop_shine.develop, with a layer's glints (card x, y, size, colour, core).
 SHINE = {
     "card-art.tier.charge": {
-        "look": dict(ev=0.0, bloom=0.30, start=0.95, sat=1.12, clarity=0.4, pop=0.4),
+        "look": dict(ev=0.0, bloom=0.30, start=0.95, sat=1.12, clarity=0.4, pop=0.4, quiet=[(76, 30, 252, 49, 9, 0.45)]),
         "glints": {"core": [(231, 28, 7, "#90FFC8", 0.6)]},
     },
 }

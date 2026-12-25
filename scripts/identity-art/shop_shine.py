@@ -162,10 +162,16 @@ def snap(lum, x, y, r):
     return x0 + i, y0 + j
 
 
-def develop(raw, ev=0.0, bloom=0.5, start=0.8, sat=1.2, deep=1.0, clip=None, clarity=0.35, pop=0.35, spread=(0.007, 0.03, 0.085), weight=(0.45, 0.35, 0.2), glints=(), to_px=None, reach=4.0, black=0.0):
+HAZE = 0.085  # the most light a frame lets into its clear centre, as opacity
+
+
+def develop(raw, ev=0.0, bloom=0.5, start=0.8, sat=1.2, deep=1.0, clip=None, clarity=0.35, pop=0.35, spread=(0.007, 0.03, 0.085), weight=(0.45, 0.35, 0.2), glints=(), to_px=None, reach=4.0, black=0.0, quiet=(), window=None):
     """K.develop taken further. Light past `start` spreads in its own hue; `clarity` deepens tone against its own
     surroundings (form, not noise); `pop` is an S-curve; and each of `glints` (card x, y, size, colour[, strength]) is
-    set on the nearest real highlight."""
+    set on the nearest real highlight. `quiet` (card x0, y0, x1, y1, soft, keep) shades the strip a player's name crosses
+    on a full picture, every layer alike, so the name reads and the light above and below it keeps its strength. `window` (top, right, bottom, left, in card
+    units) is a frame's clear centre: light spills into it only as a faint haze (card-frame-windows.ts counts anything
+    stronger as part of the frame, and takes its room from the name)."""
     from PIL import Image
     from scipy.ndimage import gaussian_filter
 
@@ -174,6 +180,11 @@ def develop(raw, ev=0.0, bloom=0.5, start=0.8, sat=1.2, deep=1.0, clip=None, cla
     h, w = rgb.shape[:2]
     a = np.clip(raw[..., 3:], 0, 1) if clear else np.ones((h, w, 1), np.float32)
     peak = rgb.max(-1, keepdims=True)
+    if window is not None:
+        # The shadow a frame casts on the card, held to a soft edge before any light tints it (shop_frames.soft_shadow
+        # judges a finished picture, where the glow has already hidden which pixels are shadow).
+        cast = np.clip((0.05 - peak / np.maximum(a, 1e-3)) / 0.035, 0, 1)
+        a = a + cast * (np.interp(a, [0, 0.2, 0.72, 0.97], [0, 0.09, 0.12, 0.97]).astype(np.float32) - a)
     if clarity:
         # Local contrast on a log scale, within the piece's own outline.
         L = np.log2(np.maximum(peak[..., 0] / np.maximum(a[..., 0], 1e-3), 1e-3) + 0.02)
@@ -205,11 +216,25 @@ def develop(raw, ev=0.0, bloom=0.5, start=0.8, sat=1.2, deep=1.0, clip=None, cla
         return np.clip(v, 0, 1) ** deep
 
     if not clear:
-        return K.grade(Image.fromarray((tone(rgb + halo) * 255 + 0.5).astype(np.uint8), "RGB"), sat, black)
+        out = np.asarray(K.grade(Image.fromarray((tone(rgb + halo) * 255 + 0.5).astype(np.uint8), "RGB"), sat, black)).astype(np.float32)
+        yy, xx = np.mgrid[0:h, 0:w]
+        for x0, y0, x1, y1, soft, keep in quiet:
+            (ax, ay), (bx, by), sp = to_px(x0, y0, w, h), to_px(x1, y1, w, h), to_px(soft, 0, w, h)[0]
+            far = np.hypot(np.maximum(np.maximum(ax - xx, xx - bx), 0), np.maximum(np.maximum(ay - yy, yy - by), 0))
+            t = np.clip(1 - far / sp, 0, 1)
+            out *= (1 - (1 - keep) * t * t * (3 - 2 * t))[..., None]
+        return Image.fromarray((out + 0.5).astype(np.uint8), "RGB")
     body = tone((rgb + halo * a) / np.maximum(a, 1e-4))
     air = film(halo) * (1 - a)
     if clip is not None:
         air *= clip(h, w)[..., None]
+    if window is not None:
+        top, right, bottom, left = window
+        (ax, ay), (bx, by) = to_px(left, top, w, h), to_px(300 - right, 112 - bottom, w, h)
+        yy, xx = np.mgrid[0:h, 0:w]
+        deep_in = np.clip(np.minimum(np.minimum(xx - ax, bx - xx), np.minimum(yy - ay, by - yy)) / (1.5 * h / 132.0) + 1, 0, 1)[..., None]
+        most = np.maximum(air.max(-1, keepdims=True), 1e-5)
+        air *= 1 - deep_in + deep_in * HAZE * (1 - np.exp(-most / HAZE)) / most
     alpha = a + air.max(-1, keepdims=True)
     col = (body * a + air) / np.maximum(alpha, 1e-4)
     out = np.concatenate([np.clip(col, 0, 1), np.clip(alpha, 0, 1)], -1)

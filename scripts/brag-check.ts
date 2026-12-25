@@ -39,8 +39,8 @@ const rules: [number, string, Parameters<typeof bragLine>[0]][] = [
   [1, "Beat Sam by 2", { beat: { name: "Sam", by: 2 }, newBest: { game: "Breaker", score: 188 } }],
   [1, "Beat Sam by 40", { beat: { name: "Sam", by: 40, challenger: true } }],
   [2, "New best on Breaker: 188", { beat: { name: "Sam", by: 40 }, newBest: { game: "Breaker", score: 188 }, game: { game: "Breaker", score: 194 } }],
-  [3, "Tier 4 on Breaker", { game: { game: "Breaker", score: 200 }, weekly: { rank: 12 } }],
-  [3, "Tier 3 on Gemstone", { game: { game: "Gemstone", score: 194 } }],
+  [3, "Lightning on Breaker", { game: { game: "Breaker", score: 200 }, weekly: { rank: 12 } }],
+  [3, "Overload on Gemstone", { game: { game: "Gemstone", score: 194 } }],
   [4, "Top 500 this week", { game: { game: "Breaker", score: 189 }, weekly: { rank: 412 } }],
   [4, "Top 10 % this week", { weekly: { rank: 900, topPercent: 8 } }],
   [5, "Beat Priya by 78", { podium: { place: 2, next: { name: "Priya", by: 78 } }, daily: { streak: 12 } }],
@@ -60,7 +60,7 @@ check(bragLine({ podium: { place: 1, next: null }, fallback: "700 in Room ABCD" 
 /* ------------------------------------------------------------ 2. the six cards */
 const P = { name: "Mo", colour: "#8A65F0", sub: "Rookie" };
 const CARDS: Record<ShareCard["kind"], ShareCard> = {
-  challenge: { kind: "challenge", brag: "Tier 3 on Gemstone", player: P, gameName: "Gemstone", games: ["matchup"], score: 194, detail: "out of 200", foot: "Tap to play · joulz.uk/challenge" },
+  challenge: { kind: "challenge", brag: "Overload on Gemstone", player: P, gameName: "Gemstone", games: ["matchup"], score: 194, detail: "out of 200", foot: "Tap to play · joulz.uk/challenge" },
   room: {
     kind: "room",
     brag: "Beat Priya by 78",

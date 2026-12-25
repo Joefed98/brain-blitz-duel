@@ -88,6 +88,27 @@ function beams(board: LightUpBoard, bulbs: readonly number[]): Map<number, Map<B
   return out;
 }
 
+interface BeamPart {
+  dir: BeamDir | "row" | "col";
+  red: boolean;
+  end: string | undefined;
+}
+
+/**
+ * A square's beams as drawn: two halves in line are one piece ("row", "col"), so no seam shows at its middle. `end`: the
+ * sides where the beam stops at this square's own edge.
+ */
+function beamParts(beam: ReturnType<typeof beams>, cell: number, size: number): BeamPart[] {
+  const at = beam.get(cell);
+  if (!at) return [];
+  const step: Record<BeamDir, number> = { up: -size, down: size, left: -1, right: 1 };
+  const stops = (dir: BeamDir) => ((dir === "left" && cell % size === 0) || (dir === "right" && cell % size === size - 1) || !beam.get(cell + step[dir])?.has(BEAM_BACK[dir]) ? [dir] : []);
+  return ([["row", "left", "right"], ["col", "up", "down"]] as const).flatMap(([line, a, b]): BeamPart[] => {
+    if (at.has(a) && at.has(b) && at.get(a) === at.get(b)) return [{ dir: line, red: at.get(a)!, end: [...stops(a), ...stops(b)].join(" ") || undefined }];
+    return [a, b].filter((dir) => at.has(dir)).map((dir) => ({ dir, red: at.get(dir)!, end: stops(dir)[0] }));
+  });
+}
+
 /**
  * Whether a numbered wall shows its ✓ (Logic review, 15 Nov 2026; display only). A wall with exactly its bulbs ticks as
  * before, except a 0: it has its bulbs from the start, so it ticks only once every open square beside it is lit or
@@ -195,8 +216,8 @@ export function Board({
           >
             <i className="lu-face" aria-hidden="true" />
             {reach >= 0 && <span key={spread?.key} aria-hidden="true" className="lu-light-in" style={{ animationDelay: `${reach * 40}ms` }} />}
-            {[...(beam.get(cell) ?? [])].map(([dir, red]) => (
-              <span key={dir} className="lu-beam" data-dir={dir} data-red={red ? "" : undefined} aria-hidden="true" />
+            {beamParts(beam, cell, size).map(({ dir, red, end }) => (
+              <span key={dir} className="lu-beam" data-dir={dir} data-end={end} data-red={red ? "" : undefined} aria-hidden="true" />
             ))}
             {bracketSet.has(cell) ? <Bracket facing={mark >= CORNER_MARK ? mark - CORNER_MARK : null} bad={Boolean(bad)} /> : null}
             {isLamp(mark) ? (
@@ -232,7 +253,7 @@ export function LightUpExample() {
   after[5] = 1;
   after[11] = 1;
   return (
-    <div className="flex w-full flex-col items-center gap-1">
+    <div className="flex w-full flex-col items-center gap-1 py-2">
       <div className="flex items-end justify-center gap-3">
         <div className="flex flex-col items-center gap-1" style={{ width: 112 }}>
           <span className="text-xs uppercase tracking-widest text-muted-foreground">Before</span>
@@ -244,7 +265,7 @@ export function LightUpExample() {
           <div className="lu-box w-full"><Board board={EXAMPLE} marks={after} small /></div>
         </div>
       </div>
-      <p className="text-center text-xs text-muted-foreground">Two bulbs light every square; the 1 has one bulb beside it.</p>
+      <p className="text-center text-xs text-muted-foreground">Two lamps light every square; the 1 has one lamp beside it.</p>
     </div>
   );
 }

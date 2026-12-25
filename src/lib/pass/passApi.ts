@@ -157,12 +157,23 @@ export async function markLevelSeen(level: number): Promise<void> {
   }
 }
 
-/** The Joules this account earned from `sinceMs` on (null: no pass, or not asked). */
-export async function joulesSince(sinceMs: number, playerNumber: number | null): Promise<number | null> {
+/** Taken off a device time moved to the server's clock (ms): a clock sample's error is up to half its round trip. */
+const CLOCK_SLACK_MS = 1_000;
+
+/** The Joules this account earned from `sinceMs` on (null: no pass, or not asked). `deviceClock`:
+ *  `sinceMs` is this device's time, moved to the server's before it is sent. */
+export async function joulesSince(sinceMs: number, playerNumber: number | null, deviceClock = false): Promise<number | null> {
   if (typeof window === "undefined" || automationBlocked() || !cachedPass(playerNumber)) return null;
   try {
+    let from = sinceMs;
+    if (deviceClock) {
+      // The server compares it with its own times, and a phone's clock can be minutes out (the slack: the measure's error).
+      const { clockOffsetMs, initServerClock } = await import("@/lib/duel/clock");
+      await initServerClock();
+      from += clockOffsetMs() - CLOCK_SLACK_MS;
+    }
     const { passJoulesSinceFn } = await import("./pass.functions");
-    const out = (await passJoulesSinceFn({ data: { sinceMs } })) as { joules: number } | null;
+    const out = (await passJoulesSinceFn({ data: { sinceMs: from } })) as { joules: number } | null;
     return out ? out.joules : null;
   } catch {
     return null;

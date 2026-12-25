@@ -21,7 +21,7 @@ export const LightGem = memo(function LightGem({ id, lit, from, r }: { id: strin
   const c = lit ? LIT : DARK, fill = `url(#${id}-${lit ? "lit" : "dark"})`;
   return (
     <>
-      {lit ? <circle className="light-halo" r={r * 1.55} fill={`url(#${id}-cyan)`} /> : <ellipse cy={r * 0.2} rx={r * 0.95} ry={r * 0.9} fill="#020a14" opacity="0.45" />}
+      {lit ? <circle className="light-halo" r={r * 1.55} fill={`url(#${id}-cyan)`} /> : <g>{[[1.08, 0.16], [0.98, 0.24], [0.88, 0.3]].map(([k, see]) => <ellipse key={k} cy={r * 0.16} rx={r * k!} ry={r * k! * 0.95} fill="#020a14" opacity={see} />)}</g>}
       {from ? (
         <g transform={`rotate(${TURN[from]})`} strokeLinejoin="round">
           <polygon points={poly(r, [[-0.66, -0.9], [0.66, -0.9], [1.02, -0.16], [0, 1.02], [-1.02, -0.16]])} fill={c.edge} stroke={c.edge} strokeWidth={r * 0.1} />
@@ -55,13 +55,15 @@ const STEEL = ["#8f9bba", "#55617f", "#3d4766", "#59658a", "#8b97b8", "#c3ccdf",
 export const LightBomb = memo(function LightBomb({ id, hit, r }: { id: string; hit: boolean; r: number }) {
   return (
     <g transform={`translate(0 ${(r * 0.1).toFixed(1)})`} strokeLinejoin="round">
-      <ellipse cy={r * 0.16} rx={r * 0.92} ry={r * 0.86} fill="#020a14" opacity="0.5" />
+      {[[1.02, 0.18], [0.92, 0.26], [0.84, 0.34]].map(([k, see]) => <ellipse key={k} cy={r * 0.16} rx={r * k!} ry={r * k! * 0.95} fill="#020a14" opacity={see} />)}
       {hit ? <circle r={r * 2.1} fill={`url(#${id}-ember)`} /> : null}
       <path d={`M${r * 0.34} ${-r * 0.72}Q${r * 0.42} ${-r * 0.98} ${r * 0.62} ${-r * 1.02}`} stroke="#c9803a" strokeWidth={r * 0.17} strokeLinecap="round" fill="none" />
       <polygon points={poly(r, OUTER)} transform="scale(.88)" fill="#59658a" stroke="#232a40" strokeWidth={r * 0.06} />
       {OUTER.map((p, i) => <polygon key={i} transform="scale(.88)" points={poly(r, [p, OUTER[(i + 1) % 8]!, TABLE[(i + 1) % 8]!, TABLE[i]!])} fill={STEEL[i]} />)}
       <polygon points={poly(r * 0.88, TABLE)} fill={hit ? `url(#${id}-hot)` : `url(#${id}-pit)`} />
-      <path d={`M${r * 0.2} ${r * 0.62}L${r * 0.6} ${r * 0.24}M${r * 0.36} ${r * 0.64}L${r * 0.62} ${r * 0.4}`} stroke="#ff8a4a" strokeWidth={r * 0.07} strokeLinecap="round" />
+      {hit ? null : <polygon points={poly(r * 0.88, [[-0.42, -0.3], [-0.12, -0.5], [0.24, -0.5], [-0.46, 0.08]])} fill="#8d9ab8" opacity="0.5" />}
+      <polygon points={poly(r * 0.88, TABLE)} stroke="#1a2036" strokeWidth={r * 0.05} />
+      <path d={`M${r * 0.2} ${r * 0.62}L${r * 0.6} ${r * 0.24}M${r * 0.36} ${r * 0.64}L${r * 0.62} ${r * 0.4}`} stroke="#ff7a34" strokeWidth={r * 0.075} strokeLinecap="round" />
       <circle cx={r * 0.7} cy={-r * 1.04} r={r * 0.44} fill={`url(#${id}-ember)`} />
       <circle cx={r * 0.7} cy={-r * 1.04} r={r * 0.21} fill="#ff6a2c" />
       <circle cx={r * 0.7} cy={-r * 1.04} r={r * 0.12} fill="#ffeeb0" />
@@ -75,10 +77,10 @@ export const LightMirror = memo(function LightMirror({ kind, r, faint = false }:
   const line = (dx: number, dy: number) => `M${(-k + dx).toFixed(1)} ${(-y + dy).toFixed(1)}L${(k + dx).toFixed(1)} ${(y + dy).toFixed(1)}`;
   return (
     <g strokeLinecap="round" opacity={faint ? 0.55 : undefined}>
-      <path d={line(1.5, 2.5)} stroke="#010812" strokeOpacity="0.6" strokeWidth={r * 0.34} />
-      <path d={line(0, 0)} stroke="#77839f" strokeWidth={r * 0.32} />
-      <path d={line(-0.4, -0.7)} stroke="#c9d1e2" strokeWidth={r * 0.23} />
-      <path d={line(-0.6, -1.1)} stroke="#fff" strokeWidth={r * 0.12} />
+      {[[0.62, 0.16], [0.48, 0.24], [0.36, 0.36]].map(([wide, see]) => <path key={wide} d={line(0.4, 2.6)} stroke="#010812" strokeOpacity={see} strokeWidth={r * wide!} />)}
+      <path d={line(0, 0)} stroke="#5d6781" strokeWidth={r * 0.32} />
+      <path d={line(-0.2, -0.4)} stroke="#c3cadb" strokeWidth={r * 0.26} />
+      <path d={line(-0.5, -1)} stroke="#fff" strokeWidth={r * 0.13} />
     </g>
   );
 });
@@ -124,7 +126,7 @@ export const LightLamp = memo(function LightLamp({ id, dir, r }: { id: string; d
 
 /** One square's bricks, three courses, lit from above. */
 export function LightBrick({ id, cw, ch }: { id: string; cw: number; ch: number }) {
-  const g = 1.3, a = ch * 0.315, b = ch * 0.35, half = (cw - g) / 2, side = cw * 0.23;
+  const g = 1.6, a = ch * 0.315, b = ch * 0.35, half = (cw - g) / 2, side = cw * 0.23;
   const rows: [number, number, number[], string, string][] = [
     [0, a - g, [half, half], "a", "#8feaff"],
     [a, b - g, [side, cw - 2 * side - 2 * g, side], "b", "#7ad0f5"],
@@ -139,7 +141,7 @@ export function LightBrick({ id, cw, ch }: { id: string; cw: number; ch: number 
           x += w + g;
           return (
             <g key={`${y}${i}`}>
-              <rect x={at} y={y} width={w} height={h} rx={y === 0 || tone === "c" ? 2.4 : 1} fill={`url(#${id}-${tone})`} />
+              <rect x={at} y={y} width={w} height={h} rx={1.2} fill={`url(#${id}-${tone})`} />
               <rect x={at + 0.8} y={y + 0.4} width={w - 1.6} height={Math.max(1.2, ch * 0.028)} rx="0.7" fill={top} />
             </g>
           );
@@ -150,19 +152,19 @@ export function LightBrick({ id, cw, ch }: { id: string; cw: number; ch: number 
 }
 
 const STOPS: [string, string, [number, string, number?][]][] = [
-  ["a", "v", [[0, "#7ac6f6"], [1, "#62aede"]]],
+  ["a", "v", [[0, "#78c4f6"], [1, "#5ea9da"]]],
   ["b", "v", [[0, "#62a5d1"], [1, "#4f8cb4"]]],
-  ["c", "v", [[0, "#4d84a8"], [1, "#325468"]]],
+  ["c", "v", [[0, "#4b82a6"], [0.45, "#416f8b"], [1, "#2f5164", 0.82]]],
   ["lit", "v", [[0, LIT.table[0]], [1, LIT.table[1]]]],
   ["dark", "v", [[0, DARK.table[0]], [1, DARK.table[1]]]],
   ["gold", "v", [[0, "#ffcf62"], [0.55, "#f0a432"], [1, "#b56a14"]]],
   ["ruby", "v", [[0, "#ff8436"], [1, "#d93a10"]]],
   ["pit", "d", [[0, "#343a58"], [0.6, "#191627"], [1, "#4b1c1c"]]],
   ["hot", "d", [[0, "#ffe39a"], [0.5, "#ff6a2c"], [1, "#a01a0a"]]],
-  ["cyan", "r", [[0, "#35e4ff", 0.6], [0.55, "#1cc8ee", 0.32], [1, "#1cc8ee", 0]]],
+  ["cyan", "r", [[0, "#35e4ff", 0.62], [0.58, "#1fd0f0", 0.42], [0.78, "#1cc8ee", 0.14], [1, "#1cc8ee", 0]]],
   ["violet", "r", [[0, "#c55cff", 0.75], [0.6, "#a030ff", 0.3], [1, "#a030ff", 0]]],
   ["ember", "r", [[0, "#ffb060", 0.9], [0.45, "#ff5a1e", 0.4], [1, "#ff4a14", 0]]],
-  ["white", "r", [[0, "#ffffff", 1], [0.3, "#f4e6ff", 0.8], [1, "#cda6ff", 0]]],
+  ["white", "r", [[0, "#ffffff", 1], [0.18, "#fdf4ff", 0.9], [0.42, "#ecd9ff", 0.5], [0.7, "#d9b8ff", 0.16], [1, "#cda6ff", 0]]],
 ];
 
 /** The gradients the board's pieces share. */

@@ -18,16 +18,20 @@ import { FxCountUp, FxNewBest } from "@/components/fx/GameFx";
 export function OfflineRunResult({
   runId,
   type,
+  checking = null,
   onPlayAgain,
   onBack,
 }: {
   runId: string | null;
+  /** A live run whose score is still on its way (Practice, 24 Dec 2026): the phone is online and nothing is queued. */
+  checking?: { provisional: number | null } | null;
   type: PuzzleType;
   onPlayAgain: () => void;
   onBack: () => void;
 }) {
   const run = useQueuedRun(runId);
   const status = run?.status ?? "queued";
+  const provisional = checking ? checking.provisional : (run?.provisional ?? null);
   return (
     <div data-offline-result={status} className="flex w-full flex-1 flex-col items-center justify-center gap-5 py-6 text-center">
       <GameIcon type={type} size={72} />
@@ -35,7 +39,9 @@ export function OfflineRunResult({
       {status === "confirmed" ? (
         <div className="flex flex-col items-center gap-2">
           <FxCountUp data-offline-score value={run?.score ?? 0} className="of-result-score" />
-          <span className="jz-meta-line">{run?.improved ? "Confirmed, new best" : "Confirmed"}</span>
+          <span className="jz-meta-line">
+            {["Confirmed", run?.improved ? "new best" : null, run?.starEarned ? "star earned" : null].filter(Boolean).join(", ")}
+          </span>
           {run?.improved ? <FxNewBest /> : null}
         </div>
       ) : status === "rejected" ? (
@@ -47,16 +53,16 @@ export function OfflineRunResult({
         </div>
       ) : (
         <div className="flex flex-col items-center gap-2">
-          <span data-offline-score data-pending={run?.provisional == null || undefined} className="of-result-score inline-flex items-center gap-2">
+          <span data-offline-score data-pending={provisional === null || undefined} className="of-result-score inline-flex items-center gap-2">
             <PendingClock className="of-clock-lg" px={24} />
-            {run?.provisional != null ? run.provisional : "Score pending"}
+            {provisional !== null ? provisional : "Score pending"}
           </span>
           <span data-offline-note className="jz-meta-line flex max-w-[300px] flex-col items-center gap-0.5 whitespace-normal" /* design-lint-ignore: the note's measure */>
-            {run?.provisional != null ? <span>Provisional score</span> : null}
-            <span>
+            {provisional !== null ? <span>Provisional score</span> : null}
+            {checking ? <span data-score-checking="">Still checking your score. It will count even if you leave.</span> : <span>
               <Icon name="offline" size={18} className="mr-1 inline" style={{ width: 14, height: 14, verticalAlign: -2 }} />
               Confirmed when you’re back online
-            </span>
+            </span>}
           </span>
         </div>
       )}

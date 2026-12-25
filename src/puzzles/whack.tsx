@@ -1,4 +1,5 @@
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
@@ -19,7 +20,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -278,8 +279,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as WhackState;
+        events.current = [];
+        submitted.current = false;
+      }
       if (!whackGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
         let ticks = Math.floor(accumulator / TICK_MS);
@@ -580,7 +588,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   // The Speed overhaul (Joe, 15 Nov 2026; display only): the field as a map, each burrow its right hits (gold) and
   // its mistakes (a red badge), then the figures that explain the score.
   const s = result.state;
-  const burrows = Math.max(16, whackHolesOf(s));
+  const burrows = whackHolesOf(s), across = whackColsOf(s);
   const hitsAt = Array.from({ length: burrows }, () => 0);
   const wrongAt = Array.from({ length: burrows }, () => 0);
   for (let i = 0; i < s.status.length; i++) {
@@ -593,7 +601,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div className="flex w-full flex-col items-center gap-3">
       <RevealPanel title="Your field" testId="whack">
-        <div data-whack-reveal-map="" className="sr-burrows" aria-label="Hits by burrow">
+        <div data-whack-reveal-map="" className="sr-burrows" style={{ ["--sr-cols" as string]: across }} aria-label="Hits by burrow">
           {hitsAt.map((n, hole) => (
             <span key={hole} className="sr-burrow" data-hits={n} data-wrong={wrongAt[hole] ? `${wrongAt[hole]}` : undefined}>
               {n}
@@ -637,7 +645,13 @@ export const whackPuzzle: PuzzleDefinition = {
     finishMs: { win: 3_600, loss: 3_500 },
     Box: BonkBox,
     boxParts: ["Hits", "Quick hits"],
-    line: ({ extra: { hits, totalTargets } }) =>
-      typeof hits !== "number" || typeof totalTargets !== "number" ? null : hits >= totalTargets ? "Every matching hat hit" : `${hits} of ${totalTargets} matching hats hit`,
+    line: ({ extra: { hits, totalTargets, reveal } }) => {
+      if (typeof hits !== "number" || typeof totalTargets !== "number") return null;
+      // What the mistakes took is stored as one line ("−30 wrong · −5 hedgehogs"): the two hats alone would not add up to the score.
+      const costs = ((reveal as { lines?: string[] } | undefined)?.lines ?? []).filter((l) => /^−\d+ [a-z]/.test(l)).flatMap((l) => l.split(" · "));
+      // Two kinds or more fill the line by themselves; only stored figures may stand here, so they are never added up.
+      if (costs.length) return costs.length > 1 ? costs.map((c) => c.replace(" ", "\u00a0")).join(", ") : `${hits} of ${totalTargets} hit, ${costs[0]}`;
+      return hits >= totalTargets ? "Every matching hat hit" : `${hits} of ${totalTargets} matching hats hit`;
+    },
   }),
 };

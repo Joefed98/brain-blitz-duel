@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -10,7 +11,7 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { reactorSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { inputAt, recordInput, MAX_CATCH_UP_TICKS, TICK_MS, type ArcadeInputEvent, type CanvasSize } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import {
   RC_CHECKPOINT_INTERVAL,
@@ -75,7 +76,7 @@ function IntroExample({ level }: { level?: Level | null }) {
       width={RC_WORLD_W}
       height={RC_WORLD_H}
       shownW={210}
-      caption="Hold a key to move its system. Keep every gauge and machine in its green band, and tap each alarm's steps in order."
+      caption="Hold a key to move its system. Keep every gauge in its range, and tap each alarm's steps in order."
       draw={(ctx, size) => {
         let s = game.init(7);
         while (s.tick < 560 && !game.isOver(s)) s = game.step(s, rcWitnessInput(s));
@@ -169,8 +170,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as RcState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!game.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;

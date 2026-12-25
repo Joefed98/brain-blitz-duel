@@ -687,6 +687,13 @@
   stands in its middle (`celebrationCanvas` heroShow). Checked on Top Bins, Home Run, Turntable and Ball Tracker at
   375×667 and 390×844: every lane overlaps no word.
 
+- **The tab pages from the platform Final (24 Dec 2026, Joe).** Home, Games, Compete, Shop, You and the lobby with the host alone
+  take the platform Final's layouts, with colour and depth: the results screens' slate background (`.jz-results-bg`), lit
+  cards and pills, the Shop's items drawn large from the app's own art with a finite sweep of light (`shop-shine.css`,
+  `useShopLights.ts`). The Games page's Shelves · All switch became a front (this week's game, Close to a star, Not tried yet,
+  a pill a category and a mood) with All and each mood one tap in; You's profiles, matches and medals open from rows.
+  Presentation only. Sheets and differences: `docs/design/tabs-final-build/README.md`.
+
 - **App screens: the icon, the opening, the loading mark, the round intro and the 3-2-1 (24 Dec 2026, signed by Joe).**
   View only; no room phase, clock, deal, score or stored data changed.
   *Icon*: C3, the glowing gold slim bolt on black (`docs/design/app-icon/C3`, copied by `scripts/brand-icons.ts`, new
@@ -703,9 +710,43 @@
   the real play screen is drawn once unseen and locked, copied to a still picture and taken down again, on phones with full
   effects only; Matchmaker is held out (`countdownPreviewHeld.ts`). `countdown-preview-check` plays every live game and
   proves no input, submit, draft or sim tick lands before GO, and that a round is the same with and without the picture.
+  *The flash before the 3*: a quick start in practice drew the whole intro, its game picture included, for up to a tick, because
+  the screen's clock stands still while a deal loads. The practice and countdown flow (`introClock.ts`, `startGate.ts`) fixes it.
+  `countdown-frames-check` looks at every frame up to GO, for every way in and every live game at both sizes: never more than
+  10 % of the board.
   Sheets and what is left: `docs/build-dec-2026/differences/app-screens.md`; `scripts/shots/app-screens-shots.ts` and
   `loading-mark-shots.ts` take the frames.
 
+- **The icon is E, and the opening starts on its navy (25 Dec 2026, picked by Joe).** View only.
+  *Icon*: the signed C3 render relit (`scripts/brand-icon-art.ts`): pale-to-deep gold with a lit left edge, on black running
+  down to navy. The colours are the `--jz-icon-*` tokens; `bun scripts/brand-icons.ts` draws every size into
+  `docs/design/app-icon/E` and copies them to `public/app-icon-e-*` and `favicon-e-*` (new addresses, as for C3). Against the
+  picked mockup the foot's gold is lifted and the navy deeper, so the foot reads at 29 and 16 px (contrast 5.1 to 7.5 and
+  4.2 to 7.2); at 32 px and under the tail is lifted a little more. C3's files stay as the source. The solve burst's logo is unchanged.
+  *Opening*: the iPhone launch images and the first paint lie on the same navy (`.jz-launch-navy`), which holds for a quarter of
+  the charge and fades to `--jz-bg` by its end, before Home shows. Timing is unchanged (1.11 s to Home). If the opening has to
+  leave with no time left, the navy goes on fading with the ground, never cut. The dial now stands on a whole pixel in both, so
+  it no longer shifts by half a pixel on screens of odd width or height. The launch images keep 112 colours, under the 60 KB limit.
+  Before and after, filmstrips: `docs/mockups/icon-e-build-dec-2026/index.html`.
+
+- **Practice's flow and an honest GO (24 Dec 2026, Joe's brief on the audit's findings 1-5, 7, 10-13).** Display and flow only; no
+  room phase, clock, deal, score, stamp or stored data changed.
+  *GO* comes on the round's first drawn frame that takes taps, in rooms and Practice, never on a timer
+  (`src/components/moments/startGate.ts`): the 3-2-1's last picture stays over the play screen until then
+  (`screenHold.ts`, at most 1.5 s, and it takes every tap), then the word, the strike, the haptic and Practice's own clock start
+  together. An arcade run's first frame counts no time (`arcadeDelta`, `src/lib/arcade/clock.ts`).
+  *The count* is shown whole or without its numbers: Practice's runs on its own clock (`components/practice/introClock.ts`), which waits
+  for the screen under the loader and adds at most 250 ms a tick; a room phone that joins it late sees the bolt and "Get ready".
+  *A room* whose step was missed reads the room again 300 ms after the leader's own request, 1 s after GO for the others (was 3 s).
+  *Practice*: every load has its own number and a stale answer changes nothing; "Making a puzzle" offers Back and Try again after 4 s;
+  a slow score says so after 0.5 s and gives way to the result screen after 4 s; Back leaves a finished game; "First go" only
+  when the server says so; the offline banner promises Practice only with a game saved.
+  *Growing nodes* (finding 13) came from the measuring script's element handles, not the app: with none held, ten rounds stay flat.
+  *3D games*: a quick start keeps the loading picture until the board behind the count is drawn (at most 2.5 s), and in Practice the
+  run's first frame, with GO on it, is the 3D world's (`startCanWait`, at most 1.4 s of waiting). Never in a room: its clock is
+  running and has 3 s to spare after the run, so there GO comes on the 2D stand-in and the 3D world follows.
+  *An installed app's* board is hidden until the phone's geometry settles (PhoneShell): GO waits for that too.
+  Checks: `practice-flow-check`, `room-go-check`; frames `scripts/shots/round-flow-frames.ts`.
 - **Results and leaderboards to the signed mockups (24 Dec 2026, branch `claude/results-build-dec24`)**: standings, head
   to head, the winner reveal, the match finish and the leaderboards rebuilt to `docs/design/room-finish/final` (PR 846)
   with Joe's changes of 24 Dec. One slate background (`.jz-results-bg`, `PhoneShell results`) behind the whole page. The
@@ -714,3 +755,17 @@
   `show.css`. The finish for three or more has no lines under 2nd and 3rd and no three statistics. Presentation only:
   no score, rank, tie-break, timing, stamp or stored value changed. Shots: `scripts/shots/results-final-shots.ts` and
   `results-final-reveal-shots.ts`; page screens `scripts/screens/results-final.ts`.
+
+- **The framed desktop game screen (24 Dec 2026, branch `claude/desktop-frame-build-dec24`)**: on a computer, during a live round, the
+  game's own world fills the window, a frame holds the board at 96 % of the height and two framed boards carry the figures and the
+  standings (one board in a squarer window), to Joe's signed pictures (PR 916, `docs/design/mockups-dec-2026/desktop/`, rounds 2 and 3).
+  On for every live game: six with a frame and world of their own (Nucleus, Polypotions, Meteor, Cue Ball, Moon Climb, Crazy Golf), 18 in
+  their category's frame in their own colours, the rest in their category's undressed one (eleven families). How it works and its rules: `docs/desktop-layout.md` "The framed game screen". Presentation only: no sim, input,
+  score or stamp changed; phones, tablets and every page as they were.
+
+- **Page motion (24 Dec 2026, Joe; replaces "no animation on every page swap" of 29 Nov).** Pages, plain dialogs and lists
+  arrive by one kit, `src/design/motion/`: `fade` between tabs, `forward` into a page, `back` out of it, `rise` for the
+  report and confirm dialogs, `settle` for lists and the results
+  screens, whose Continue and Play again are whole on the first frame. Named on the arriving column from the app's history, so no page was
+  edited; off with Reduce Motion and Battery saver. Sheets and the tile's flight keep 280 ms (agreed). Check
+  `page-motion-check`; clips `screenshots/page-motion-dec24/`; report and what each screen adopts `docs/page-motion/README.md`.

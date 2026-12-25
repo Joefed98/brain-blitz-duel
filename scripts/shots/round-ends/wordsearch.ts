@@ -9,7 +9,7 @@ const found = (p: FullPuzzle, n: number) => {
   return { wsSelections: words.map((w) => w.cells), wsFound: words };
 };
 
-async function drag({ page, wait }: DriverCtx, cells: number[]) {
+export async function drag({ page, wait }: DriverCtx, cells: number[]) {
   const all = page.locator('[data-look="lookout"] [data-ws-cell]');
   const at = async (i: number) => (await all.nth(i).boundingBox())!;
   const [a, b] = [await at(cells[0]!), await at(cells.at(-1)!)];

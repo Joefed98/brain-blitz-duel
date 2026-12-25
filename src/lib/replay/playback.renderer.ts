@@ -16,6 +16,8 @@ import { drawHoverRace } from "@/lib/arcade/hoverRace.renderer";
 import { skylineArtGame } from "@/lib/arcade/skyline.renderer";
 import { binTossArtGame } from "@/lib/arcade/binTossArt.renderer";
 import { drawBullseye } from "@/lib/arcade/bullseye.renderer";
+import { FP_MARK, fpLevelOf, type FpState } from "@/lib/arcade/flight10";
+import { drawFlight, fpNewView } from "@/lib/arcade/flight10.renderer";
 import { matchupArtGame } from "@/lib/arcade/matchup.renderer";
 import { breakerArtGameFor } from "@/lib/arcade/breaker.renderer";
 import { pinballArtGameForAny } from "@/lib/arcade/pinball4.renderer";
@@ -114,7 +116,11 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   hover: (p) => (rev(p, "hoverRev") === HOVER_REV_RACE ? drawHoverRace : hoverArtGame.draw) as Draw,
   skyline: () => skylineArtGame.draw as Draw,
   bintoss: () => binTossArtGame.draw as Draw,
-  bullseye: () => drawBullseye as Draw,
+  // bullRev 10 on is another game (flight10.ts): its own live picture, on a view of its own (24 Dec 2026: it drew nothing here).
+  bullseye: (p) => {
+    const view = fpNewView(fpLevelOf(levelOfPuzzle(p)));
+    return (ctx, state, size) => ((state as FpState).fp === FP_MARK ? drawFlight(ctx, state, size, view) : drawBullseye(ctx, state, size));
+  },
   matchup: () => matchupArtGame.draw as Draw,
   breaker: (p) => breakerArtGameFor(rev(p, "brkRev")).draw as Draw,
   pinball: (p) => pinballArtGameForAny(rev(p, "pinRev")).draw as Draw,

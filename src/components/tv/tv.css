@@ -66,6 +66,13 @@
     flex: none;
     zoom: 2;
   }
+  .tv-lost {
+    flex: none;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--jz-red);
+  }
   .tv-title {
     font-size: 60px;
     font-weight: 850;
@@ -581,12 +588,18 @@
     background: var(--jz-bg-raised);
   }
   .tv-intro-still-in {
-    display: flex;
-    width: 380px;
-    max-height: 400px;
-    align-items: center;
-    justify-content: center;
-    zoom: 2;
+    width: 716px;
+  }
+  /* A still's own caption is written for a phone held in the hand, and the goal and how to play stand beside it. */
+  .tv-intro-still-in p {
+    display: none;
+  }
+  .tv-intro-picture {
+    display: grid;
+    place-items: center;
+  }
+  .tv-intro-picture > * {
+    grid-area: 1 / 1;
   }
   .tv-intro-text {
     display: flex;
@@ -754,6 +767,21 @@
 .tv-replay-panel :is([data-replay-skip], [data-replay-watch]) {
   padding: 4px 14px;
 }
+/* Nobody at a TV can press a button (24 Dec 2026), and "No replay for this game yet" says nothing under a final board. */
+.tv-replay-panel :is([data-replay-skip], [data-replay-watch], [data-replay-unavailable]) {
+  display: none;
+}
+/* A run that can't be replayed draws nothing: no panel at all, rather than an empty one. */
+.tv-replay:has(> .tv-replay-panel:empty) {
+  display: none;
+}
+.tv-replay-panel [data-moment-card] {
+  zoom: 2.6;
+}
+.tv-replay-panel [data-timelapse-counter] {
+  font-size: 28px;
+  line-height: 36px;
+}
 .tv-replay-panel [data-replay-caption] {
   font-size: 30px;
   line-height: 1.2;
@@ -796,5 +824,20 @@
 
 /* The intro's still keeps to its picture: its caption says what the steps beside it do, and ran off the panel's foot. */
 .tv-intro-still-in p.text-center.text-xs {
+  display: none;
+}
+
+/* The intro's demo fills the box TvIntroPicture gave it (a phone's intro caps its height), without its own phone-sized
+   "Demo" tag. Outside the layer, as styles.css's .intro-demo is. */
+.tv-intro-demo .intro-demo {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.tv-intro-demo .intro-demo > span {
+  display: none;
+}
+/* A puzzle with no saved replay: no panel, rather than a heading over nothing. */
+.tv-replay:has([data-replay-panel] > header:only-child) {
   display: none;
 }

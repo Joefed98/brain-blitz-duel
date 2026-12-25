@@ -31,8 +31,6 @@ const UP = new Vector3(0, 1, 0);
  *  no more, so the craft's thin plates keep apart. A rock's neighbours are rocks. */
 const FAR = 16000;
 const FRONT = 400;
-/** How much of the stage's foot fades into the page, as the 2D layer's does. */
-const FOOT = 26;
 const deep = (p: Readonly<SunPiece>): number => (p.is === "world" ? p.r * 2.4 : p.is === "rock" ? 2 : p.is === "craft" ? p.px * 1.6 : 1);
 
 /* ---------------------------------------------------------------- worlds */
@@ -204,8 +202,8 @@ class Craft {
     this.line.material.uniforms["b"]!.value = p.px * 0.14;
     this.line.material.uniforms["a"]!.value = p.alpha;
     for (const q of this.mesh.material) {
-      // At play size it is lit up a little, as its picture is on the 2D canvas, so it reads against the dark.
-      if (q instanceof MeshStandardMaterial) q.envMapIntensity = p.px < 40 ? 2.5 : 1;
+      // It is lit up, as its picture is on the 2D canvas, so its bare metal reads against the dark and the sun.
+      if (q instanceof MeshStandardMaterial) q.envMapIntensity = p.px < 40 ? 2.5 : 1.6;
       q.transparent = p.alpha < 1;
       q.opacity = p.alpha;
     }
@@ -221,7 +219,7 @@ class Craft {
 
 /* ---------------------------------------------------------------- lights */
 
-const MOST_LIGHTS = 220;
+const MOST_LIGHTS = 320;
 /** Light added on, in the painter's own falloffs (orbitArt.renderer.ts glowOf; orbitFinish.renderer.ts for the win's front). */
 function lights(): InstancedMesh<PlaneGeometry, ShaderMaterial> {
   const g = new PlaneGeometry(2, 2);
@@ -234,6 +232,7 @@ function lights(): InstancedMesh<PlaneGeometry, ShaderMaterial> {
 void main(){ float r=length(vQ), a; if(r>1.) discard;
   if(vS<.5) a=r<.16?mix(1.,.66,r/.16):r<.36?mix(.66,.3,(r-.16)/.2):r<.62?mix(.3,.09,(r-.36)/.26):mix(.09,0.,(r-.62)/.38);
   else if(vS<1.5) a=1.;
+  else if(vS>2.5){ float t=clamp((1.-r)/.5,0.,1.); a=t*t*(3.-2.*t); }
   else { float t=clamp((r-.375)/.625,0.,1.); a=t<.72?t/.72:1.-(t-.72)/.28; }
   gl_FragColor=vT*a; }`,
   }), MOST_LIGHTS);
@@ -266,8 +265,8 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
   private readonly env: Texture | null;
   private readonly sky: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly sun: Mesh<PlaneGeometry, MeshBasicMaterial>;
-  /** The sun's light on the sky round it, added as the 2D canvas adds it. */
-  private readonly halo = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneFactor }));
+  /** The sun's light on the sky round it, laid on as the 2D canvas lays it (screen). */
+  private readonly halo = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcColorFactor }));
   private readonly lights = lights();
   /** The sky again over the stage's foot, clear to solid. */
   private readonly foot = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ transparent: true, vertexColors: true, depthTest: false, depthWrite: false, toneMapped: false }));
@@ -338,7 +337,7 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
         if (lit >= MOST_LIGHTS) continue;
         const [r, g, b] = p.rgb.split(",").map((v) => (Number(v) / 255) * p.a);
         tint.setXYZW(lit, r!, g!, b!, p.shape === "shade" ? p.a : 0);
-        shape.setX(lit, p.shape === "round" ? 1 : p.shape === "front" ? 2 : 0);
+        shape.setX(lit, p.shape === "round" ? 1 : p.shape === "front" ? 2 : p.shape === "flare" ? 3 : 0);
         this.lights.setMatrixAt(lit++, m.makeScale(p.rx, p.ry, 1).setPosition(p.x, -p.y, z));
       } else {
         let c = this.crafts.find((q) => !q.used);
@@ -387,7 +386,7 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
 
   /** The 2D layer and the models under it are one frame, so they are drawn together. */
   overlay(ctx: CanvasRenderingContext2D, state: Readonly<OrbitRaceState>, size: CanvasSize): void {
-    const list = castOrbitSun(ctx, state as OrbitRaceState, size), { k, left, cut } = list.fit;
+    const list = castOrbitSun(ctx, state as OrbitRaceState, size), { k, left, cut } = list.fit, { foot } = list;
     this.stage(list);
     // Picture px, y down, to the canvas: the painter's own fit.
     const id = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] as unknown as Parameters<ThreeHost["setCamera"]>[0]["view"];
@@ -405,11 +404,11 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
     this.sky.scale.set(w, h, 1);
     // The page's own sky carries on under the stage, so the worlds go into it softly.
     const low = cut + size.height / k, uv = this.foot.geometry.getAttribute("uv") as BufferAttribute, up = (y: number) => 1 - (y + 60) / h;
-    for (let i = 0; i < 4; i++) uv.setY(i, up(i < 2 ? low - FOOT : low));
+    for (let i = 0; i < 4; i++) uv.setY(i, up(i < 2 ? low - foot : low));
     uv.needsUpdate = true;
     this.foot.material.map = own;
-    this.foot.position.set(ox + w / 2, FOOT / 2 - low, 0);
-    this.foot.scale.set(w, FOOT, 1);
+    this.foot.position.set(ox + w / 2, foot / 2 - low, 0);
+    this.foot.scale.set(w, foot, 1);
     this.host.render(size.width, size.height, this.ratio);
   }
 

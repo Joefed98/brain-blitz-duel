@@ -311,6 +311,12 @@ const BATCH_1: Spec[] = [
     good: { puzzle: PUZZLE, sealed: "x", log: { actions: [] }, dev: false, key: "k" },
     fields: { puzzle: "object", sealed: "text", log: "object", dev: "bool", key: "text" },
   },
+  {
+    file: PR,
+    name: "saveStagedDemoFn",
+    good: { puzzle: PUZZLE, sealed: "x", log: { clips: [] }, dev: false, key: "k" },
+    fields: { puzzle: "object", sealed: "text", log: "object", dev: "bool", key: "text" },
+  },
   /* batch 1: share, replays, room cards and looks */
   {
     file: "src/lib/duel/share.functions.ts",

@@ -55,7 +55,7 @@ function TouchdownIntroExample() {
       seed={5}
       ticks={150}
       input={introInput}
-      caption="Turn with the left thumb, burn with THRUST. Land slow, level and on the centre mark, five pads in order."
+      caption="Turn with the left thumb, hold the flame to burn. Land slow, level and on the centre mark, five pads in order."
     />
   );
 }
@@ -451,7 +451,7 @@ function TouchdownStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStage
   return (
     <ArcadeCanvasStage
       diagKey="touchdown"
-      label={`${TOUCHDOWN_NAME}: ${moon ? "turn with the two keys" : "lean with the slider"}, hold THRUST to burn; land each pad slow, level and central`}
+      label={`${TOUCHDOWN_NAME}: ${moon ? "turn with the two keys" : "lean with the slider"}, hold ${moon ? "the flame" : "THRUST"} to burn; land each pad slow, level and central`}
       background={TOUCHDOWN_BG}
       fitWorld
       portraitFill={!moon}
@@ -529,7 +529,7 @@ export const touchdownPuzzleParts = {
     goal: "Land on every lunar pad in order with fuel to spare.",
     how: [
       { action: "Turn", detail: "with the left thumb, either way. The craft keeps its lean until you turn it back." },
-      { action: "THRUST", detail: "with the right thumb: hold to burn along the craft's nose." },
+      { action: "Hold the flame", detail: "with the right thumb: it pushes the way the craft’s nose points." },
       { action: "Land", detail: "slow, level and central, with both feet on the pad. Too fast or too tilted is a crash." },
       { action: "One tank", detail: "lasts all five pads. Each pad but the last puts some back." },
     ],

@@ -8,13 +8,14 @@ import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
 import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { SnakeBox } from "./snakeBox";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState, useMemo } from "react";
 
 import {
@@ -73,7 +74,7 @@ function IntroExample() {
       worldH={snakeWorldHForRev(SNAKE_REV_LOOPS)}
       ticks={140}
       input={null}
-      caption="Swipe to turn. Cross your bright tail to circle stars; the red tail and rocks crash you."
+      caption="Swipe to turn. Cross your bright tail to circle stars; the dark tail and rocks crash you."
     />
   );
 }
@@ -184,8 +185,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as SnakeState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!snakeGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;

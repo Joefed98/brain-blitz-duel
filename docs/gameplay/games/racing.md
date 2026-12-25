@@ -2,7 +2,7 @@
 
 | Type id | Category in the record | Stamps dealt on `main` at 591e720f |
 |---|---|---|
-| `racing` | Arcade · Sports | `puzzleScoreRev=3` `racingRev=5` `speedPar=1` |
+| `racing` | Arcade · Sports | `puzzleScoreRev=3` `racingRev=6` `speedPar=1` |
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 

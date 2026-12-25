@@ -29,6 +29,17 @@ Struck, each seen to match on the new sheets:
 - ~~Play, boards along the track~~: they pass at the speed that puts them where all three pictures have them.
 - ~~Camera~~: Joe, 24 December: keep the signed one (about 5.8 m of track ahead).
 
+Struck in the polish pass (25 December), each seen on a new sheet beside the picture:
+
+- ~~Play, stands~~: the crowd is dimmer and sits back in the haze, the roof line and the masts are fainter, and there are fewer stars
+- ~~Play, floodlights~~: a wider, softer glow and paler beams
+- ~~Play, hurdle~~: it stood 4 px to the left of its place; its steel has the picture's darker line and shade
+- ~~Play, track~~: a redder light round him that falls off sooner
+- ~~Play, boards~~: at 52 m they stood 26 px to the right, with a sliver of orange showing
+- ~~Win, beams~~: narrower at the half way, and the right one closes in as it settles
+- ~~Loss, track and pool~~: the near lanes keep their colour, and the pool of light is wider and brighter
+- ~~Box, flip board~~: the frame's edges, the hinges, the axle, the shadow and the tiles' split line
+
 Built differently on purpose (the build note or an app rule beats the picture):
 
 - No on-screen buttons and no instructions. The two halves of the play area take the thumbs, as the pads did, with the

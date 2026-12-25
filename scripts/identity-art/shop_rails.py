@@ -798,6 +798,7 @@ LOOK = {"frame.diamond": {"deep": 1.35, "sat": 1.15}, "frame.championship": {"de
 # The shine pass (25 Dec 2026): how these are finished (shop_shine.develop), and the glints each light carries.
 SHINE = {
     "frame.diamond": {
+        "window": (12, 11, 11, 11),
         "ev": -1.5, "bloom": 0.4, "start": 0.7, "sat": 1.25, "deep": 1.15, "clarity": 0.3, "pop": 0.45,
         "glints": {
             "c": [(150, -3, 15, "#8CE8FF"), (128, 1, 6, "#CFF2FF", 0.7), (150, 106, 7, "#8CE8FF", 0.7)],
@@ -806,14 +807,17 @@ SHINE = {
         },
     },
     "frame.championship": {
+        "window": (10.5, 10.5, 10.5, 10.5),
         "ev": -0.8, "bloom": 0.42, "start": 0.75, "sat": 1.08, "deep": 1.08, "clarity": 0.3, "pop": 0.45,
         "glints": {"ruby": [(139, -4, 5, "#FFE0A0", 0.6), (78, 107, 7, "#FFC0A0"), (222, 107, 7, "#FFC0A0"), (92, 3, 6, "#FFC0A0"), (208, 3, 6, "#FFC0A0")]},
     },
     "frame.firebird": {
+        "window": (9, 15.5, 9, 14.5),
         "ev": -0.45, "bloom": 0.55, "start": 0.6, "sat": 1.1, "deep": 1.15, "clarity": 0.32, "pop": 0.45,
         "glints": {"wings": [(152, -2, 5, "#FFD890", 0.6), (150, 107, 7, "#FFD890", 0.7)], "a": [(20, 8, 6, "#FFD890", 0.6), (280, 8, 6, "#FFD890", 0.6)]},
     },
     "frame.s1-surge": {
+        "window": (10.5, 14.5, 10.5, 14.5),
         "ev": -0.9, "bloom": 0.45, "start": 0.7, "sat": 1.25, "deep": 1.12, "clarity": 0.32, "pop": 0.45,
         "glints": {"water": [(164, -5, 5, "#A0F0FF", 0.8), (90, 107, 7, "#60C0FF"), (210, 107, 7, "#60C0FF")]},
     },

@@ -10,7 +10,7 @@
  * Every cell is drawn on `divideLayout`, so what is seen is what collides. Display only: read from the state and the round
  * end's moment, with every flicker a hash of the tick. Never imported by the sim or the server replay.
  */
-import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import { WIN_SCORE } from "@/lib/roundEnd/types";
@@ -24,10 +24,12 @@ import {
 import { divideCellRect, divideToScreen, divideLayout, type DivideLayout } from "./divide.renderer";
 import type { CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
+import { noteHud } from "./hudPlacement";
 import {
-  additive, boltMark, boltPath, clamp, clamp01, drawSprite, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, pulse as hump, radial, rgba, ringPath, rrect, shards, span,
-  strokeLight, TAU, trace, type Ctx, type Point, type Rgb,
+  additive, boltMark, boltPath, clamp, clamp01, drawSprite, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, needles, pulse as hump, radial, rgba, ringPath, rrect, shards, span,
+  screenScale, softLight, strokeLight, TAU, trace, type Ctx, type Point, type Rgb,
 } from "./joulzArt.renderer";
+import { boltsIn, keepIn, newBolts, stamp } from "./joulzKept.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
 
 export const DIVIDE_FINISH_WIN_MS = 3600;
@@ -37,7 +39,8 @@ const CYAN: Rgb = [34, 226, 245];
 const GOLD: Rgb = [255, 196, 84];
 const RED: Rgb = [255, 34, 74];
 const NIGHT = "#04060C";
-const EDGE = "#38E8F6";
+const NIGHT_RGB: Rgb = [4, 6, 12];
+const EDGE = "#26FAFF";
 const EDGE_GOLD = "#FFEBB4";
 /** A new claim fills from the cell the loop closed on (display only: the land is yours at once). */
 const FILL_TICKS = 28;
@@ -57,9 +60,11 @@ function paintNight(c: Ctx, w: number, h: number): void {
   c.fillStyle = NIGHT;
   c.fillRect(0, 0, w, h);
 }
-/** How far the bottom rail's light falls away on each side of the field's foot, CSS px. */
+/** The screen below the field's foot, CSS px. */
 const FOOT_GLOW = 16;
-/** The play screen round the field (static): night, with the bottom rail's light running on under the field's foot. */
+/** The colour the rail's light has fallen to where the field ends and the screen below it begins. */
+const FOOT_UNDER = "rgb(8,38,50)";
+/** The play screen round the field (static): night, with the last of the bottom rail's light running on under the field. */
 const night = worldContinuedScene("divide2-night:496x832", (c) => paintNight(c, 496, 832));
 export function divide2Scene(ctx: Ctx, view: ArenaSceneView): void {
   night(ctx, view);
@@ -69,16 +74,15 @@ export function divide2Scene(ctx: Ctx, view: ArenaSceneView): void {
   const y = view.bottom - reach;
   if (view.right - view.left > view.worldW * 1.02 || y < view.worldH * 0.6) return;
   ctx.save();
-  ctx.fillStyle = linear(ctx, 0, y, 0, y + reach, [[0, "rgb(66,226,240)"], [0.12, "rgb(62,214,229)"], [0.45, "rgb(26,118,134)"], [0.8, "rgb(8,38,50)"], [1, "rgb(5,20,29)"]]);
+  ctx.fillStyle = linear(ctx, 0, y, 0, y + reach, [[0, FOOT_UNDER], [0.5, "rgb(7,28,38)"], [1, "rgb(6,20,29)"]]);
   ctx.fillRect(view.left, y, view.right - view.left, view.bottom - y);
   ctx.restore();
 }
 
 function paintField(c: Ctx, L: DivideLayout): void {
-  paintNight(c, L.w, L.h);
-  c.fillStyle = radial(c, L.w / 2, L.h * 0.45, 10, Math.max(L.w, L.h) * 0.6, [[0, "rgba(16,26,40,0.55)"], [1, "rgba(6,10,18,0)"]]);
+  c.fillStyle = "#060B13";
   c.fillRect(0, 0, L.w, L.h);
-  c.strokeStyle = "rgba(48,80,120,0.2)";
+  c.strokeStyle = "rgba(30,72,100,0.2)";
   c.lineWidth = 1;
   c.beginPath();
   for (let i = 0; i <= L.g.cols - 2; i++) {
@@ -94,53 +98,79 @@ function paintField(c: Ctx, L: DivideLayout): void {
 
 /** The whole field tiled, blue or gold; the land shows it through its own cells. */
 function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
-  c.fillStyle = gold ? "#80592A" : "#072230";
+  c.fillStyle = gold ? "#6F5832" : "#0B2D3A";
   c.fillRect(0, 0, L.w, L.h);
   for (let r = 0; r < L.g.rows; r++)
     for (let col = 0; col < L.g.cols; col++) {
       const b = divideCellRect(L, r * L.g.cols + col);
-      const x = b.x + 0.55;
-      const y = b.y + 0.55;
-      const w = b.w - 1.1;
-      const h = b.h - 1.1;
+      const x = b.x + 0.4;
+      const y = b.y + 0.4;
+      const w = b.w - 1.5;
+      const h = b.h - 1.5;
       if (w <= 0 || h <= 0) continue;
       const v = hash(col, r) * 0.1;
       c.globalAlpha = 0.9 + v;
+      // Lit from its upper left, falling away to the lower right.
       c.fillStyle = gold
-        ? linear(c, x, y, x, y + h, [[0, "#E2A450"], [0.5, "#D29042"], [1, "#BE7C34"]])
-        : linear(c, x, y, x, y + h, [[0, "#1F7391"], [0.5, "#165D7B"], [1, "#0F4964"]]);
+        ? linear(c, x, y, x + w * 0.4, y + h, [[0, "#EFB25B"], [0.5, "#DEA04C"], [1, "#C2873C"]])
+        : linear(c, x, y, x + w * 0.7, y + h, [[0, "#186786"], [0.5, "#135571"], [1, "#0F4056"]]);
       c.fillRect(x, y, w, h);
       c.globalAlpha = 1;
-      c.fillStyle = gold ? "rgba(255,226,158,0.7)" : "rgba(110,190,214,0.4)";
+      c.fillStyle = gold ? "rgba(255,226,158,0.7)" : "rgba(112,206,240,0.55)";
       c.fillRect(x, y, w, 1);
-      c.fillStyle = gold ? "rgba(255,222,150,0.4)" : "rgba(90,170,196,0.24)";
+      if (!gold) {
+        c.fillStyle = "rgba(60,150,186,0.22)";
+        c.fillRect(x, y + 1, w, 1);
+      }
+      c.fillStyle = gold ? "rgba(255,222,150,0.4)" : "rgba(80,170,200,0.2)";
       c.fillRect(x, y, 1, h);
-      c.fillStyle = gold ? "rgba(84,50,14,0.42)" : "rgba(2,14,22,0.45)";
+      c.fillStyle = gold ? "rgba(84,50,14,0.42)" : "rgba(4,20,28,0.36)";
       c.fillRect(x, y + h - 1.4, w, 1.4);
       c.fillRect(x + w - 1.2, y, 1.2, h);
     }
   // Slow light over the slab, so a big claim is not one flat sheet.
-  c.fillStyle = linear(c, 0, 0, L.w, L.h, gold ? [[0, "rgba(255,210,120,0.16)"], [0.45, "rgba(60,34,6,0.2)"], [0.7, "rgba(255,206,120,0.14)"], [1, "rgba(80,48,10,0.16)"]] : [[0, "rgba(60,190,220,0.1)"], [0.55, "rgba(0,12,20,0.5)"], [1, "rgba(20,110,140,0.08)"]]);
+  c.fillStyle = linear(c, 0, 0, L.w, L.h, gold ? [[0, "rgba(255,214,130,0.14)"], [0.3, "rgba(255,206,120,0.06)"], [0.6, "rgba(46,32,12,0.36)"], [0.8, "rgba(255,206,120,0.06)"], [1, "rgba(255,206,120,0.12)"]] : [[0, "rgba(60,190,220,0.08)"], [0.5, "rgba(0,12,20,0.16)"], [1, "rgba(30,130,164,0.12)"]]);
   c.fillRect(0, 0, L.w, L.h);
+}
+
+/** Where the bottom rail's line runs: on the rail's inner side, clear of the screen's own edge so no line rules it off. */
+function footY(L: DivideLayout): number {
+  const rail = (L.g.edge / DIVIDE_CELL) * L.ch;
+  return L.h - (L.w < 300 ? rail : Math.max(rail, 8)) - 1;
 }
 
 /** The rail's light: it spills in from all four sides, over the field and the land alike. */
 function paintRailLight(c: Ctx, L: DivideLayout): void {
-  const reach = clamp(L.w * 0.115, 30, 48);
-  const stops = [[0, "rgba(64,240,254,0.86)"], [0.05, "rgba(54,220,238,0.66)"], [0.17, "rgba(46,206,226,0.42)"], [0.4, "rgba(34,170,194,0.2)"], [0.72, "rgba(28,140,166,0.06)"], [1, "rgba(24,120,150,0)"]] as const;
+  const reach = clamp(L.w * 0.128, 30, 54);
+  const at = (a: number) => `rgba(42,216,240,${a})`;
+  const stops = [[0, at(0.76)], [0.07, at(0.68)], [0.11, at(0.58)], [0.18, at(0.45)], [0.3, at(0.32)], [0.4, at(0.245)], [0.52, at(0.17)], [0.64, at(0.11)], [0.8, at(0.045)], [1, at(0)]] as const;
+  const foot = footY(L);
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, L.w, foot);
+  c.clip();
   c.fillStyle = linear(c, 0, 0, reach, 0, stops);
   c.fillRect(0, 0, reach, L.h);
   c.fillStyle = linear(c, L.w, 0, L.w - reach, 0, stops);
   c.fillRect(L.w - reach, 0, reach, L.h);
-  c.fillStyle = linear(c, 0, 0, 0, reach * 0.8, stops);
-  c.fillRect(0, 0, L.w, reach * 0.8);
-  paintFootLight(c, L);
+  c.fillStyle = linear(c, 0, 0, 0, reach * 0.94, stops);
+  c.fillRect(0, 0, L.w, reach * 0.94);
+  c.fillStyle = linear(c, 0, foot, 0, foot - reach * 0.86, stops);
+  c.fillRect(0, foot - reach * 0.86, L.w, reach * 0.86);
+  c.restore();
 }
-/** The foot of the rail is one soft tube of light, half of it on the screen below (divide2Scene). */
-function paintFootLight(c: Ctx, L: DivideLayout): void {
-  const reach = clamp(L.w * 0.115, 30, 48);
-  c.fillStyle = linear(c, 0, L.h, 0, L.h - reach * 0.8, [[0, "rgba(66,230,244,0.92)"], [0.08, "rgba(62,218,234,0.86)"], [0.3, "rgba(46,190,210,0.42)"], [0.55, "rgba(34,160,184,0.14)"], [1, "rgba(24,120,150,0)"]]);
-  c.fillRect(0, L.h - reach * 0.8, L.w, reach * 0.8);
+/** The rail itself: one thin bright line round the field, its light falling away below its foot. */
+function paintRail(c: Ctx, L: DivideLayout, gold = false): void {
+  const foot = footY(L);
+  c.fillStyle = linear(c, 0, foot, 0, L.h, [[0, "rgb(19,112,128)"], [0.26, "rgb(16,68,82)"], [0.55, "rgb(10,44,56)"], [1, FOOT_UNDER]]);
+  c.fillRect(0, foot, L.w, L.h - foot);
+  rrect(c, 1.3, 1.3, L.w - 2.6, foot - 1.3, 5);
+  c.lineJoin = "round";
+  for (const [w, col] of (gold ? [[5.4, "rgba(255,214,140,0.3)"], [2.6, "#F6E7C2"], [1.1, "#FFFFFF"]] : [[5.4, "rgba(30,220,250,0.26)"], [2.6, "#1ADCFF"], [1.1, "#B9FBFF"]]) as [number, string][]) {
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.stroke();
+  }
 }
 
 /* ============================== Land ============================== */
@@ -203,18 +233,72 @@ function edgePath(c: Ctx, L: DivideLayout, on: Has): void {
 }
 
 /** The path on the canvas as a crisp line with light that falls off softly either side. */
-function softLine(c: Ctx, rgb: Rgb, core: string, width: number, reach: number, low: boolean): void {
-  c.lineCap = "butt";
-  c.lineJoin = "miter";
-  const steps = low ? 2 : 6;
-  for (let i = steps; i >= 1; i--) {
-    c.strokeStyle = rgba(rgb, low ? 0.16 : 0.075);
-    c.lineWidth = width + 2 * reach * (i / steps) ** 1.5;
-    c.stroke();
+function softLine(c: Ctx, rgb: Rgb, core: string, width: number, reach: number, a: number, low: boolean): void {
+  softLight(c, rgb, core, width, reach, a, low ? 4 : 11);
+}
+
+/** The board as it stands: the field, your land on it, the land's bright edge and the rail round it all. */
+function paintBoard(c: Ctx, L: DivideLayout, ground: Has, low: boolean, over = false): void {
+  drawSprite(c, `divide2-field:${L.key}`, 0, 0, L.w, L.h, (g) => paintField(g, L));
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, L.w, footY(L));
+  c.clip();
+  c.save();
+  cellsPath(c, L, ground);
+  c.clip();
+  drawSprite(c, `divide2-tiles:${L.key}`, 0, 0, L.w, L.h, (g) => paintTiles(g, L, false));
+  if (over) {
+    // The run is over: the slab's own light sinks, so the finish is what shines.
+    c.fillStyle = linear(c, 0, 0, L.w, L.h, [[0, "rgba(1,9,15,0.14)"], [0.3, "rgba(1,9,15,0.3)"], [0.55, "rgba(1,9,15,0.52)"], [0.8, "rgba(1,9,15,0.36)"], [1, "rgba(1,9,15,0.24)"]]);
+    c.fillRect(0, 0, L.w, L.h);
   }
-  c.strokeStyle = core;
-  c.lineWidth = width;
-  c.stroke();
+  c.restore();
+  edgePath(c, L, ground);
+  softLine(c, [44, 226, 244], EDGE, 2, 17, 0.24, low);
+  c.restore();
+  c.save();
+  if (over) c.globalAlpha *= 0.42;
+  drawSprite(c, `divide2-light:${L.key}`, 0, 0, L.w, L.h, (g) => paintRailLight(g, L), 1);
+  c.restore();
+  paintRail(c, L);
+}
+/** The same board won: its land gold, light running wide over it from its outline and the walls. */
+function paintWonBoard(c: Ctx, L: DivideLayout, ground: Has, low: boolean): void {
+  drawSprite(c, `divide2-field:${L.key}`, 0, 0, L.w, L.h, (g) => paintField(g, L));
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, L.w, footY(L));
+  c.clip();
+  c.save();
+  cellsPath(c, L, ground);
+  c.clip();
+  drawSprite(c, `divide2-gold:${L.key}`, 0, 0, L.w, L.h, (g) => paintTiles(g, L, true));
+  c.restore();
+  edgePath(c, L, ground);
+  softLine(c, [255, 226, 158], "#FFFAEA", 2.2, 13, 0.72, low);
+  if (!low) {
+    c.save();
+    cellsPath(c, L, ground);
+    c.clip();
+    additive(c, true);
+    edgePath(c, L, ground);
+    c.rect(0, 0, L.w, L.h);
+    for (let i = 14; i >= 1; i--) {
+      c.strokeStyle = "rgba(255,206,132,0.026)";
+      c.lineWidth = 58 * (i / 14) ** 1.4;
+      c.stroke();
+    }
+    additive(c, false);
+    c.restore();
+  }
+  c.restore();
+  // A won board is gold to its walls: the rail keeps its line and lets most of its light go.
+  c.save();
+  c.globalAlpha *= 0.18;
+  drawSprite(c, `divide2-light:${L.key}`, 0, 0, L.w, L.h, (g) => paintRailLight(g, L), 1);
+  c.restore();
+  paintRail(c, L, true);
 }
 
 /** The land's skyline: from the left wall to the right, the top of the ground that stands on the foot of the field. */
@@ -242,23 +326,24 @@ function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t:
     hot *= 1 - won;
     // On the won board's gold the coin stands in its own pale light.
     if (won > 0) {
-      c.fillStyle = radial(c, x, y, 0, r * 2.1, [[0, `rgba(255,247,190,${won.toFixed(3)})`], [0.5, `rgba(255,238,140,${(0.95 * won).toFixed(3)})`], [0.7, `rgba(255,226,120,${(0.5 * won).toFixed(3)})`], [1, "rgba(255,214,110,0)"]]);
+      c.fillStyle = radial(c, x, y, 0, r * 2.1, [[0, `rgba(255,252,220,${won.toFixed(3)})`], [0.54, `rgba(255,253,186,${won.toFixed(3)})`], [0.66, `rgba(255,238,112,${(0.9 * won).toFixed(3)})`], [0.82, `rgba(255,216,84,${(0.42 * won).toFixed(3)})`], [1, "rgba(255,214,110,0)"]]);
       c.fillRect(x - r * 2.1, y - r * 2.1, r * 4.2, r * 4.2);
     }
-    glow(c, x, y, r * (2 + hot), GOLD, (0.62 + 0.38 * hot) * (1 - won));
-    drawSprite(c, `divide2-coin:${r.toFixed(1)}`, x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4, (g) => {
+    glow(c, x, y, r * (3.3 + 0.4 * hot), [255, 190, 90], (0.62 + 0.38 * hot) * (1 - won));
+    glow(c, x, y, r * 1.8, GOLD, (0.5 + 0.5 * hot) * (1 - won));
+    drawSprite(c, `divide2-coin:${r.toFixed(1)}:${won > 0.5}`, x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4, (g) => {
       const m = r + 2;
-      g.fillStyle = linear(g, m, m - r, m, m + r, [[0, "#FFE2A0"], [0.35, "#F6C06A"], [1, "#E29C48"]]);
+      g.fillStyle = linear(g, m, m - r, m, m + r, won > 0.5 ? [[0, "#FFE29A"], [0.5, "#FFD48A"], [1, "#FFC474"]] : [[0, "#FFCB80"], [0.5, "#FEC784"], [1, "#F9B46E"]]);
       g.beginPath();
       g.arc(m, m, r, 0, TAU);
       g.fill();
-      g.strokeStyle = "#FFEDB8";
-      g.lineWidth = 1.8;
+      g.strokeStyle = won > 0.5 ? "#FFFBC4" : "#FFEFA4";
+      g.lineWidth = 2.2;
       g.beginPath();
       g.arc(m, m, r - 0.9, 0, TAU);
       g.stroke();
-      boltMark(g, m, m, r * 1.24);
-      g.fillStyle = "#FFF9EC";
+      boltMark(g, m, m, r * 1.42);
+      g.fillStyle = won > 0.5 ? "#FFFFFF" : "#FFF9EC";
       g.fill();
     });
     if (hot > 0) {
@@ -271,15 +356,15 @@ function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t:
     return;
   }
   const beat = 0.5 + 0.5 * Math.sin(t / 26 + x);
-  glow(c, x, y, r * 2.8, GOLD, 0.34 + 0.12 * beat);
+  glow(c, x, y, r * 4, [255, 196, 96], 0.24 + 0.08 * beat);
   drawSprite(c, `divide2-lamp:${r.toFixed(1)}`, x - r * 1.7, y - r * 1.7, r * 3.4, r * 3.4, (g) => {
     const m = r * 1.7;
-    g.fillStyle = radial(g, m, m, 1, r, [[0, "#6E5426"], [0.7, "#4A3614"], [1, "#2E210C"]]);
+    g.fillStyle = radial(g, m, m, 1, r, [[0, "#A8955A"], [0.6, "#8C784A"], [1, "#7E6636"]]);
     g.beginPath();
     g.arc(m, m, r, 0, TAU);
     g.fill();
-    g.strokeStyle = "#D49A45";
-    g.lineWidth = 2;
+    g.strokeStyle = "#F5C672";
+    g.lineWidth = 2.2;
     g.beginPath();
     g.arc(m, m, r - 1, 0, TAU);
     g.stroke();
@@ -288,42 +373,44 @@ function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t:
     g.beginPath();
     g.arc(m, m, r - 2.6, 0, TAU);
     g.stroke();
-    g.strokeStyle = "rgba(216,166,84,0.62)";
-    g.lineWidth = 0.9;
+    g.strokeStyle = "rgba(222,184,112,0.72)";
+    g.lineWidth = 1;
     g.beginPath();
     g.arc(m, m, r * 1.56, 0, TAU);
     g.stroke();
-    boltMark(g, m, m, r * 1.24);
-    g.fillStyle = "#FFE79A";
+    boltMark(g, m, m, r * 1.42);
+    g.fillStyle = "#FFFBAA";
     g.fill();
   });
 }
 
 /** A live spark: its core is the size it cuts at, its legs only light. */
-function plasma(c: Ctx, L: DivideLayout, x: number, y: number, beat: number, seed: number, a: number, swell: number): void {
-  const r = (DIVIDE_SPARK_R / DIVIDE_CELL) * Math.min(L.cw, L.ch) * 0.92;
-  glow(c, x, y, r * 8, RED, 0.75 * a);
-  glow(c, x, y, r * 4.6, RED, 0.95 * a);
-  const was = c.globalAlpha;
-  c.globalAlpha = was * a;
-  c.lineJoin = "round";
-  c.lineCap = "round";
-  for (let i = 0; i < 9; i++) {
-    const ang = (i / 9) * TAU + seed + (hash(beat, i + seed * 9) - 0.5) * 0.4;
-    const far = r * (2.5 + 1.1 * hash(beat, i + 20)) * swell;
-    trace(c, boltPath(x + Math.cos(ang) * r * 0.8, y + Math.sin(ang) * r * 0.8, x + Math.cos(ang) * far, y + Math.sin(ang) * far, far * 0.3, beat * 31 + i, r * 0.8));
-    c.strokeStyle = rgba(RED, 0.55);
-    c.lineWidth = 3.4;
-    c.stroke();
-    c.strokeStyle = "#FFD0DC";
-    c.lineWidth = 1.5;
-    c.stroke();
-  }
-  c.fillStyle = "#FFFFFF";
-  c.beginPath();
-  c.arc(x, y, r, 0, TAU);
-  c.fill();
-  c.globalAlpha = was;
+function plasma(c: Ctx, L: DivideLayout, x: number, y: number, beat: number, seed: number, a: number, swell: number, unit: number): void {
+  const r = (DIVIDE_SPARK_R / DIVIDE_CELL) * Math.min(L.cw, L.ch) * 0.78;
+  glow(c, x, y, 52, RED, 0.8 * a);
+  glow(c, x, y, 32, [255, 40, 84], 0.95 * a);
+  const half = 27;
+  c.save();
+  c.translate(x, y);
+  boltsIn(c, { x: -half, y: -half, w: half * 2, h: half * 2 }, `divide2-plasma${seed}`, `${beat}:${swell}:${r.toFixed(1)}`, a, unit, (g) => {
+    g.lineJoin = "round";
+    g.lineCap = "round";
+    const n = 9;
+    for (const [w, col] of [[3.6, rgba(RED, 0.5)], [2.1, "#FF4C76"], [1.1, "#FFEAF0"]] as const)
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * TAU + seed + (hash(beat, i + seed * 9) - 0.5) * 0.5;
+        const far = r * (2.7 + 1.5 * hash(beat, i + 20)) * swell;
+        trace(g, boltPath(Math.cos(ang) * r * 0.8, Math.sin(ang) * r * 0.8, Math.cos(ang) * far, Math.sin(ang) * far, far * 0.34, beat * 31 + i, r * 0.7));
+        g.strokeStyle = col;
+        g.lineWidth = w;
+        g.stroke();
+      }
+    g.fillStyle = "#FFFFFF";
+    g.beginPath();
+    g.arc(0, 0, r, 0, TAU);
+    g.fill();
+  });
+  c.restore();
 }
 
 /** Where a live spark is about to go: its own path for the next while, thin and fading. */
@@ -336,7 +423,7 @@ function heading(c: Ctx, L: DivideLayout, h: DivideHazard, tick: number, a: numb
   c.lineCap = "butt";
   c.lineJoin = "round";
   for (let i = 1; i < pts.length; i++) {
-    c.strokeStyle = rgba([255, 60, 82], a * (0.9 - (i / pts.length) * 0.62));
+    c.strokeStyle = rgba([255, 62, 88], a * (1 - (i / pts.length) * 0.5));
     c.lineWidth = 1.5;
     c.beginPath();
     c.moveTo(...pts[i - 1]!);
@@ -369,30 +456,47 @@ function wirePts(L: DivideLayout, anchor: number, trail: readonly number[], end:
   return corners(pts);
 }
 
+/** Light pooled where a wire starts or turns: solid at its heart, soft outside it. */
+function joint(c: Ctx, x: number, y: number, r: number, rgb: Rgb, a: number): void {
+  c.fillStyle = radial(c, x, y, 0, r, [[0, rgba(rgb, a)], [0.2, rgba(rgb, a)], [0.3, rgba(rgb, 0.78 * a)], [0.45, rgba(rgb, 0.46 * a)], [0.65, rgba(rgb, 0.2 * a)], [0.85, rgba(rgb, 0.05 * a)], [1, rgba(rgb, 0)]]);
+  c.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
 /** The open wire: cyan, or white-gold and restless once the trip is deep. */
 function wire(c: Ctx, pts: readonly Point[], hot: number, beat: number, a: number): void {
   if (pts.length < 2 || a <= 0) return;
   const was = c.globalAlpha;
   c.globalAlpha = was * a;
   if (hot < 1) {
+    pts.slice(0, -1).forEach(([x, y]) => joint(c, x, y, 38, [46, 246, 255], 1 - hot));
     trace(c, pts);
-    strokeLight(c, CYAN, "#E9FFFF", 3, 1 - hot, 7);
-    pts.slice(0, -1).forEach(([x, y]) => {
-      glow(c, x, y, 34, CYAN, 0.8 * (1 - hot));
-      glow(c, x, y, 21, CYAN, 1 - hot);
-    });
+    softLight(c, CYAN, "rgba(52,228,252,0.95)", 4.4, 8, 0.45 * (1 - hot), 7);
+    c.lineCap = "butt";
+    c.strokeStyle = "#FFFFFF";
+    c.lineWidth = 1.7;
+    c.stroke();
   }
   if (hot > 0) {
-    for (let i = 1; i < pts.length; i++) {
-      const [ax, ay] = pts[i - 1]!;
-      const [bx, by] = pts[i]!;
-      trace(c, boltPath(ax, ay, bx, by, 2.6, beat * 17 + i, 9));
-      strokeLight(c, GOLD, "#FFF8E2", 3, hot, 7);
-    }
-    pts.slice(0, -1).forEach(([x, y]) => {
-      glow(c, x, y, 17, GOLD, 0.8 * hot);
-      glow(c, x, y, 8, [255, 255, 240], hot);
-    });
+    c.globalAlpha = was * a * hot;
+    pts.slice(0, -1).forEach(([x, y]) => joint(c, x, y, 30, [255, 222, 176], 0.85));
+    // Two live strands over one another, so the wire thickens and thins along its length.
+    const strand = (reach: number, seed: number) => {
+      c.beginPath();
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1]!;
+        const [bx, by] = pts[i]!;
+        boltPath(ax, ay, bx, by, reach, beat * 17 + i + seed, 6).forEach(([px, py], j) => (j ? c.lineTo(px, py) : c.moveTo(px, py)));
+      }
+    };
+    strand(2.4, 0);
+    softLight(c, [255, 196, 96], "#FFE9B4", 4.8, 8, 0.5, 7);
+    c.strokeStyle = "#FFF8E2";
+    c.lineWidth = 3.2;
+    c.stroke();
+    strand(4.4, 50);
+    c.lineWidth = 1.3;
+    c.stroke();
+    pts.slice(0, -1).forEach(([x, y]) => glow(c, x, y, 10, [255, 255, 236], 1));
   }
   c.globalAlpha = was;
 }
@@ -401,10 +505,10 @@ function wire(c: Ctx, pts: readonly Point[], hot: number, beat: number, a: numbe
 function marker(c: Ctx, x: number, y: number, t: number, a: number, size = 1): void {
   if (a <= 0) return;
   const beat = 0.5 + 0.5 * Math.sin(t / 9);
-  glow(c, x, y, 62 * size, [255, 206, 74], (0.5 + 0.1 * beat) * a);
-  glow(c, x, y, 38 * size, [255, 196, 50], a);
-  glow(c, x, y, 28 * size, [255, 210, 74], a);
-  glow(c, x, y, 17 * size, [255, 228, 130], a);
+  glow(c, x, y, 56 * size, [255, 212, 96], (0.5 + 0.1 * beat) * a);
+  glow(c, x, y, 34 * size, [255, 204, 82], 0.85 * a);
+  glow(c, x, y, 24 * size, [255, 216, 100], a);
+  glow(c, x, y, 15 * size, [255, 240, 176], a);
   flare(c, x, y, 25 * size, 25 * size, 1.5 * size, "#FFFBEA", a);
   const was = c.globalAlpha;
   c.globalAlpha = was * a;
@@ -423,28 +527,23 @@ function chainRing(c: Ctx, L: DivideLayout, s: DivideState, x: number, y: number
   const r = 28;
   const late = left < 0.25 && Math.floor(t / 8) % 2 === 0;
   c.lineCap = "butt";
-  c.lineWidth = 3;
-  c.strokeStyle = "rgba(120,146,150,0.72)";
+  c.lineWidth = 2.6;
+  c.strokeStyle = "rgba(112,132,134,0.8)";
   c.beginPath();
   c.arc(x, y, r, 0, TAU);
   c.stroke();
   c.beginPath();
   c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * left);
-  c.strokeStyle = rgba(GOLD, 0.3);
-  c.lineWidth = 7;
-  c.stroke();
-  c.strokeStyle = late ? "#FFFFFF" : "#FFEDB4";
-  c.lineWidth = 3;
-  c.stroke();
+  softLight(c, GOLD, late ? "#FFFFFF" : "#FFEFC0", 2.6, 4, 0.4, 5);
   const right = x + r + 22 < L.w - 6;
-  c.font = `800 15px ${JZ_FONT}`;
+  c.font = `800 14px ${JZ_FONT}`;
   c.textAlign = right ? "left" : "right";
   c.textBaseline = "middle";
   const tx = right ? x + r + 1 : x - r - 1;
   const ty = Math.max(14, y - r - 6);
   c.lineJoin = "round";
-  c.strokeStyle = "rgba(4,6,12,0.8)";
-  c.lineWidth = 3;
+  c.strokeStyle = "rgba(4,8,14,0.55)";
+  c.lineWidth = 2.4;
   const words = `×${Math.min(DIVIDE_CHAIN_CAP, s.chain + 1)}`;
   c.strokeText(words, tx, ty);
   c.fillStyle = "#FFE3A0";
@@ -453,33 +552,24 @@ function chainRing(c: Ctx, L: DivideLayout, s: DivideState, x: number, y: number
 
 /* ============================== The readouts ============================== */
 
-function plate(c: Ctx, x: number, y: number, w: number, h: number): void {
-  rrect(c, x, y, w, h, h / 2);
-  c.fillStyle = "rgba(7,16,26,0.92)";
-  c.fill();
-  c.strokeStyle = "#4A6E86";
-  c.lineWidth = 1.2;
-  c.stroke();
-}
-
-/** Three lives, top left; the land against its target, top centre. */
+/** Three lives, top left; the land against its target, top centre, bold white on the board itself. */
 function readouts(c: Ctx, L: DivideLayout, s: DivideState, cutAge: number): void {
   const y = 7;
   const h = 26;
-  // A small picture of the board (the intro) keeps both plates whole and apart.
+  // A small picture of the board (the intro) keeps both whole and apart.
   const fit = Math.min(1, L.w / 300);
   const w0 = L.w / fit;
   c.save();
   c.scale(fit, fit);
   const shown = livesOnCanvas(s.lives);
-  if (shown) plate(c, 5, y, 17 * DIVIDE_LIVES + 13, h);
   for (let i = 0; shown && i < DIVIDE_LIVES; i++) {
     const { x } = livesSlot(i, { size: 16, gap: 1 });
     if (i < s.lives) {
-      glow(c, x, y + h / 2, 9, CYAN, 0.9);
-      c.fillStyle = "#C9FBFF";
+      glow(c, x, y + h / 2, 13, NIGHT_RGB, 0.9);
+      glow(c, x, y + h / 2, 11, CYAN, 1);
+      c.fillStyle = "#D6FCFF";
       c.beginPath();
-      c.arc(x, y + h / 2, 3.6, 0, TAU);
+      c.arc(x, y + h / 2, 4, 0, TAU);
       c.fill();
       continue;
     }
@@ -493,23 +583,29 @@ function readouts(c: Ctx, L: DivideLayout, s: DivideState, cutAge: number): void
   }
   const now = `${dividePct(s.land, L.g.field)}%`;
   const goal = `/ ${s.lv.target}%`;
+  // For the framed desktop screen's side board.
+  noteHud({ label: "Land", value: `${now} ${goal}`, desk: true });
   const big = `900 18px ${JZ_FONT}`;
   const small = `800 14px ${JZ_FONT}`;
   c.font = big;
   const a = c.measureText(now).width;
   c.font = small;
   const b = c.measureText(goal).width;
-  const w = a + b + 5 + 26;
-  const x = w0 / 2 - w / 2;
-  plate(c, x, y, w, h);
+  const x = w0 / 2 - (a + b + 5) / 2;
   c.textAlign = "left";
   c.textBaseline = "middle";
-  c.font = big;
-  c.fillStyle = "#FFFFFF";
-  c.fillText(now, x + 13, y + h / 2 + 1);
-  c.font = small;
-  c.fillStyle = "#F0CB82";
-  c.fillText(goal, x + 13 + a + 5, y + h / 2 + 1.5);
+  // Its own soft shadow keeps it plain over land, gold and lightning.
+  c.lineJoin = "round";
+  for (const [font, words, at, dy] of [[big, now, x, 1], [small, goal, x + a + 5, 1.5]] as const) {
+    c.font = font;
+    for (const [w, k] of [[7, 0.16], [4.5, 0.3], [2.4, 0.5]] as const) {
+      c.strokeStyle = `rgba(3,8,14,${k})`;
+      c.lineWidth = w;
+      c.strokeText(words, at, y + h / 2 + dy);
+    }
+    c.fillStyle = "#FFFFFF";
+    c.fillText(words, at, y + h / 2 + dy);
+  }
   c.restore();
 }
 
@@ -572,30 +668,55 @@ function spike(c: Ctx, x: number, y: number, across: number, down: number, core:
   c.globalAlpha = was;
 }
 
+/** How far the win's gold has run over the board, 0 to 1. */
+const winWave = (k: number) => span(k, 0.05, 0.4) ** 1.3;
+/** When it reaches a place this share of the way to the farthest corner. */
+const winArrives = (share: number) => 0.05 + 0.35 * clamp01(share) ** (1 / 1.3);
+
+/** A bolt of sharp corners between two points: it wanders `sway` px in the middle and turns every `step` px. */
+function jagged(ax: number, ay: number, bx: number, by: number, sway: number, step: number, seed: number): Point[] {
+  const len = Math.hypot(bx - ax, by - ay) || 1;
+  const n = Math.max(2, Math.round(len / step));
+  const lean = (hash(seed, 1) - 0.5) * 2 * sway;
+  const out: Point[] = [[ax, ay]];
+  for (let i = 1; i < n; i++) {
+    const at = i / n;
+    const off = lean * Math.sin(at * Math.PI * 2) + (hash(seed, i + 2) - 0.5) * 21;
+    out.push([lerp(ax, bx, at) - ((by - ay) / len) * off, lerp(ay, by, at) + ((bx - ax) / len) * off]);
+  }
+  out.push([bx, by]);
+  return out;
+}
+
 /** The win: gold runs out from your spark, each beacon you hold erupts, one bolt joins them and the board settles gold. */
 function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: number, y: number, low: boolean): void {
   const beat = Math.floor(k * 90);
   const held = s.plan.beacons.map((cell, i) => ({ at: cellAt(L, cell), held: Boolean((s.bmask >> i) & 1) })).filter((b) => b.held).map((b) => b.at).sort((a, b) => b[1] - a[1]);
+  // Each beacon erupts as the gold gets to it.
+  const far = Math.hypot(Math.max(x, L.w - x), Math.max(y, L.h - y)) + 30;
+  const starts = held.map(([bx, by]) => Math.max(0.09, winArrives(Math.hypot(bx - x, by - y) / far) + 0.01));
   additive(c, true);
   held.forEach(([bx, by], i) => {
-    const from = 0.08 + i * 0.09;
-    const a = hump(k, from, from + 0.05, from + 0.36, from + 0.5);
+    const from = starts[i]!;
+    const a = hump(k, from, from + 0.06, Math.max(from + 0.2, 0.5), 0.7);
     if (a <= 0) return;
     const up = Math.min(by - 6, L.h * 0.62);
     const wide = 26;
-    c.fillStyle = linear(c, 0, by, 0, by - up, [[0, `rgba(255,226,140,${(0.5 * a).toFixed(3)})`], [1, "rgba(255,210,110,0)"]]);
+    // The tall bolts are gone before one bolt joins the coins; the coin's own burst outlasts them.
+    const tall = a * (1 - span(k, 0.5, 0.58));
+    c.fillStyle = linear(c, 0, by, 0, by - up, [[0, `rgba(255,226,140,${(0.5 * tall).toFixed(3)})`], [1, "rgba(255,210,110,0)"]]);
     c.fillRect(bx - 11, by - up, 22, up);
     c.save();
     c.translate(bx, by);
     c.scale(1, Math.max(2, Math.min(4.6, up / 64)));
-    glow(c, 0, 0, 50, [255, 206, 104], 0.6 * a);
+    glow(c, 0, 0, 50, [255, 206, 104], 0.6 * tall);
     c.restore();
-    for (let j = 0; j < (low ? 1 : 3); j++) {
+    for (let j = 0; j < (low ? 1 : 3) && tall > 0; j++) {
       const side = j - 1;
-      const climb = easeOut(span(k, from, from + 0.1));
+      const climb = easeOut(span(k, from, from + 0.07));
       const path = boltPath(bx + side * 5, by, bx + side * wide * 1.5, by - up * (0.7 + 0.3 * hash(i, j)), 34, beat * 7 + i * 5 + j, 9);
       trace(c, path, 0, climb);
-      strokeLight(c, GOLD, "#FFFBE6", j === 1 ? 3 : 1.9, a, 5);
+      strokeLight(c, GOLD, "#FFFBE6", j === 1 ? 3 : 1.9, tall, 5);
       if (low) continue;
       // Fine branches off each bolt.
       c.beginPath();
@@ -606,24 +727,24 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
         c.lineTo(px + way * (9 + 8 * hash(n, beat)), py - 8);
         c.lineTo(px + way * (22 + 16 * hash(n, beat + 1)), py - 1 - 14 * hash(n, beat + 2));
       }
-      c.strokeStyle = `rgba(255,236,170,${(0.7 * a).toFixed(3)})`;
+      c.strokeStyle = `rgba(255,236,170,${(0.7 * tall).toFixed(3)})`;
       c.lineWidth = 0.9;
       c.stroke();
     }
-    glow(c, bx, by, 92, GOLD, a);
-    glow(c, bx, by, 44, [255, 238, 150], a);
-    trace(c, ringPath(bx, by, 26 + 34 * easeOut(span(k, from, from + 0.4)), 3.4, beat + i * 11));
-    strokeLight(c, GOLD, "#FFF4C8", 1.3, a, 3);
+    glow(c, bx, by, 80, GOLD, 0.55 * a);
+    glow(c, bx, by, 40, [255, 238, 150], 0.7 * a);
+    trace(c, ringPath(bx, by, 26 + 34 * easeOut(span(k, from, from + 0.4)) - 24 * span(k, 0.46, 0.62), 3.4, beat + i * 11));
+    strokeLight(c, GOLD, "#FFF4C8", 1, a, 2);
   });
   // Streaks of light rise with the gold.
-  const rise = span(k, 0.06, 0.62);
+  const rise = span(k, 0.03, 0.5);
   if (!low && rise > 0 && rise < 1) {
-    c.strokeStyle = `rgba(255,248,222,${(0.85 * Math.min(1, rise * 8) * (1 - rise)).toFixed(3)})`;
+    c.strokeStyle = `rgba(255,248,222,${(0.85 * Math.min(1, rise * 8) * Math.min(1, (1 - rise) * 3)).toFixed(3)})`;
     c.lineWidth = 1.5;
     c.beginPath();
     for (let i = 0; i < 22; i++) {
       const px = ((i + 0.3 + 0.5 * hash(i, 5)) / 22) * L.w;
-      const py = y - easeOut(rise) * (L.h * 0.75) - 26 + 60 * hash(i, 6);
+      const py = y - winWave(k) * far * 0.98 - 34 + 46 * hash(i, 6);
       if (py < 4) continue;
       c.moveTo(px, py);
       c.lineTo(px, py + 12 + 16 * hash(i, 7));
@@ -631,103 +752,151 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
     c.stroke();
   }
   // The bolt that joins them, foot to top.
-  const link = hump(k, 0.44, 0.5, 0.62, 0.74);
+  const link = hump(k, 0.5, 0.57, 0.66, 0.76);
   if (link > 0)
     for (let i = 1; i < held.length; i++) {
       const [ax, ay] = held[i - 1]!;
       const [bx, by] = held[i]!;
-      trace(c, boltPath(ax, ay, bx, by, 38, beat * 3 + i, 8));
-      strokeLight(c, GOLD, "#FFFDF0", 5.4, link, 13);
+      trace(c, jagged(ax, ay, bx, by, 13, 17, beat * 3 + i));
+      strokeLight(c, GOLD, "#FFFDF0", 4.4, link, 11);
+      if (low) continue;
+      trace(c, jagged(ax, ay, bx, by, 26, 15, beat * 3 + i + 40));
+      strokeLight(c, GOLD, "#FFF4B8", 1.3, 0.8 * link, 3);
     }
   additive(c, false);
-  held.forEach(([bx, by], i) => shards(c, bx, by, low ? 8 : 20, 110, span(k, 0.1 + i * 0.09, 0.52 + i * 0.09), 40 + i, ["#FFF6D0", "#FFD46E", "#FFFFFF"], 0.8));
-  const star = hump(k, 0.03, 0.08, 0.5, 0.72);
+  // The coin stays clear in the middle of it, but for the white heat of the full strike.
+  const white = hump(k, 0.14, 0.36, 0.44, 0.66);
+  held.forEach(([bx, by], i) => {
+    const a = hump(k, starts[i]!, starts[i]! + 0.06, 0.62, 0.74);
+    if (a <= 0) return;
+    c.save();
+    c.globalAlpha *= a;
+    beacon(c, L, bx, by, true, 0, 0, 1);
+    c.restore();
+    if (white <= 0) return;
+    additive(c, true);
+    glow(c, bx, by, 40, [255, 246, 176], 0.9 * white * a);
+    glow(c, bx, by, 26, [255, 255, 236], white * a);
+    glow(c, bx, by, 18, [255, 255, 255], 0.8 * white * a);
+    additive(c, false);
+  });
+  held.forEach(([bx, by], i) => needles(c, bx, by, low ? 8 : 26, 120, span(k, starts[i]!, starts[i]! + 0.44), 40 + i, ["#FFF6D0", "#FFE07E", "#FFFFFF"], 10));
+  marker(c, x, y, 0, 1);
+  const star = Math.max(hump(k, 0, 0.05, 0.3, 0.37), hump(k, 0.5, 0.56, 0.68, 0.76));
   if (star > 0) {
-    glow(c, x, y, 40, [255, 246, 206], star);
-    spike(c, x, y, 62 * star, 52 * star, "#FFFFFF", star);
+    glow(c, x, y, 62, [255, 240, 180], star);
+    spike(c, x, y, 62 * star, 56 * star, "#FFFFFF", star);
+    flare(c, x, y, 30 * star, 54 * star, 11, "#FFFFFF", star);
+    flare(c, x, y, 21 * star, 28 * star, 13, "#FFFFFF", star);
+    flare(c, x, y, 80 * star, 8, 4, "#FFFFFF", 0.8 * star);
+    for (const r of [34, 26, 20]) glow(c, x, y, r, [255, 255, 255], star);
   }
-  shards(c, x, y, low ? 8 : 18, 130, span(k, 0.04, 0.42), 77, ["#FFF6D0", "#FFD46E"], 0.8);
+  needles(c, x, y, low ? 12 : 60, 170, span(k, 0.002, 0.34), 77, ["#FFFDF0", "#FFE9A4", "#FFFFFF"], 30);
 }
 
 /** The board's last light on a loss: the ground you kept lights along its edge, and the beacons you hold answer. */
 function drawKept(c: Ctx, L: DivideLayout, s: DivideState, k: number, line: readonly Point[], low: boolean): void {
-  const run = easeInOut(span(k, 0.48, 0.72));
+  const run = easeOut(span(k, 0.5, 0.6));
   if (run <= 0) return;
   const lit = 0.75 + 0.25 * hump(k, 0.6, 0.72, 0.76, 0.96);
   if (line.length > 1) {
     trace(c, line, 0, run / 2);
-    strokeLight(c, CYAN, "#8DF5FF", 3, lit, 10);
+    softLight(c, [40, 236, 255], "#5CF4FF", 3.4, 10, 1.1 * lit, low ? 4 : 9);
     trace(c, line, 1 - run / 2, 1);
-    strokeLight(c, CYAN, "#8DF5FF", 3, lit, 10);
+    softLight(c, [40, 236, 255], "#5CF4FF", 3.4, 10, 1.1 * lit, low ? 4 : 9);
     const n = line.length - 1;
-    const star = hump(k, 0.48, 0.55, 0.7, 0.8);
-    for (const at of [line[Math.floor((n * run) / 2)]!, line[Math.ceil(n * (1 - run / 2))]!]) {
+    const star = hump(k, 0.5, 0.56, 0.68, 0.78);
+    for (const at of [line[0]!, line[n]!]) {
       glow(c, at[0], at[1], 40, CYAN, star);
-      spike(c, at[0], at[1], 46 * star, 34 * star, "#8FF6FF", star);
+      spike(c, at[0], at[1], 52 * star, 38 * star, "#6FF4FF", star);
+      glow(c, at[0], at[1], 12, [255, 255, 255], star);
     }
   }
   const beat = Math.floor(k * 70);
   s.plan.beacons.forEach((cell, i) => {
     if (!((s.bmask >> i) & 1)) return;
-    const a = hump(k, 0.54, 0.6, 0.72, 0.84);
+    const a = hump(k, 0.5, 0.58, 0.7, 0.79);
     if (a <= 0) return;
     const [x, y] = cellAt(L, cell);
     glow(c, x, y, 52, GOLD, 0.6 * a);
-    trace(c, ringPath(x, y, 41, low ? 1.5 : 2.6, beat + i * 9));
-    strokeLight(c, GOLD, "#FFF6D6", 1.6, a, 3.5);
+    trace(c, ringPath(x, y, lerp(26, 42, easeOut(span(k, 0.5, 0.62))), low ? 1.5 : 2.6, beat + i * 9));
+    softLight(c, GOLD, "#FFF9DC", 1.6, 5, 0.6 * a, 4);
   });
+}
+
+/** The wire you had open burns white and runs back along itself, your spark at its end: to its anchor, or to where it was hit. */
+function drawWireBack(c: Ctx, pts: readonly Point[], k: number, cut: boolean): void {
+  const back = easeInOut(span(k, 0.14, 0.34));
+  const a = 1 - span(k, 0.3, 0.36);
+  if (a <= 0 || pts.length < 2) return;
+  const all: Point[] = [];
+  for (let i = 1; i < pts.length; i++) for (let j = i > 1 ? 1 : 0; j <= 8; j++) all.push([lerp(pts[i - 1]![0], pts[i]![0], j / 8), lerp(pts[i - 1]![1], pts[i]![1], j / 8)]);
+  const was = c.globalAlpha;
+  c.globalAlpha = was * a;
+  const warm = span(k, 0, 0.08);
+  trace(c, all, 0, Math.max(0.02, 1 - back));
+  softLight(c, [lerp(40, 255, warm), lerp(226, 214, warm), lerp(245, 140, warm)], "#FFFDEE", 3.4, 9, 0.7, 7);
+  const [x, y] = all[Math.round((all.length - 1) * (1 - back))]!;
+  glow(c, x, y, 30, GOLD, 0.9);
+  glow(c, x, y, 14, [255, 252, 226], 1);
+  flare(c, x, y, cut ? 28 : 26, 24, 4.5, "#FFFBE6", 1);
+  c.globalAlpha = was;
 }
 
 /** Cut: the hit goes up in a star, two rounds of red lightning run out over the board and a fork climbs from the spark. */
 function drawCutEnd(c: Ctx, x: number, y: number, k: number, low: boolean): void {
   const beat = Math.floor(k * 90);
-  glow(c, x, y, 120, RED, 0.8 * hump(k, 0, 0.05, 0.3, 0.5));
-  shards(c, x, y, low ? 20 : 54, 190, span(k, 0.01, 0.48), 9, ["#FF4C78", "#FF8FB4", "#FFFFFF"], 1.1, 34);
+  glow(c, x, y, 120, RED, 0.8 * hump(k, 0.01, 0.07, 0.34, 0.56));
+  needles(c, x, y, low ? 24 : 96, 210, span(k, 0.02, 0.58), 9, ["#FF4C86", "#FF74A8", "#FF9CC4"], 60);
   for (let i = 0; i < 2; i++) {
-    const run = span(k, 0.08 + i * 0.07, 0.5 + i * 0.05);
-    const a = Math.min(1, run * 8) * (1 - run);
+    const run = span(k, 0.11 + i * 0.09, 0.6 + i * 0.03);
+    const a = Math.min(1, run * 8) * Math.min(1, (1 - run) * 2.2);
     if (a <= 0) continue;
-    trace(c, ringPath(x, y, 24 + easeOut(run) * 130, 5, beat + i * 31, 0, TAU, 6));
-    strokeLight(c, RED, "#FF7E9E", 1.15, a * 1.2, 2.2);
+    trace(c, ringPath(x, y, 24 + easeOut(run) * 134, 5, Math.floor(beat / 2) + i * 31, 0, TAU, 6));
+    softLight(c, RED, "#FF7E9E", 1.3, 5, 0.6 * a, 4);
   }
-  const fork = hump(k, 0.16, 0.2, 0.34, 0.46);
+  const fork = hump(k, 0.29, 0.35, 0.5, 0.6);
   if (fork > 0)
     for (const side of [-1, 1]) {
       const mx = x + side * 66;
       trace(c, [...boltPath(x, y, mx, y - 84, 26, beat * 3 + side, 9), ...boltPath(mx, y - 84, x + side * 128, y - 170, 22, beat * 5 + side, 9)]);
-      strokeLight(c, RED, "#FFE2EA", 2, fork, 4);
+      softLight(c, RED, "#FFE2EA", 2, 8, 0.8 * fork, 6);
     }
-  const star = hump(k, 0, 0.04, 0.17, 0.27);
+  const star = hump(k, 0, 0.06, 0.24, 0.36);
   if (star > 0) {
     additive(c, true);
-    flare(c, x, y, 18, 66 * star, 14, "#FF8FBE", star);
+    flare(c, x, y, 20, 70 * star, 13, "#FF6FB4", star);
+    flare(c, x, y, 74 * star, 5, 5, "#FF6FA6", star);
+    glow(c, x, y, 34, [255, 120, 180], star);
     additive(c, false);
-    spike(c, x, y, 64 * star, 60 * star, "#FFE6F2", star);
+    flare(c, x, y, 9, 46 * star, 7, "#FFFFFF", star);
+    glow(c, x, y, 15, [255, 255, 255], star);
   }
 }
 
 /** The clock: a red bolt sweeps the open ground from the right wall to the left and takes the wire with it. */
 function drawTimeEnd(c: Ctx, x0: number, x1: number, y: number, at: Point, wired: boolean, k: number, low: boolean): void {
   const beat = Math.floor(k * 90);
-  const run = easeInOut(span(k, 0.04, 0.44));
-  const a = hump(k, 0.02, 0.06, 0.42, 0.52);
+  const run = easeInOut(span(k, 0.02, 0.62));
+  const a = hump(k, 0.02, 0.06, 0.5, 0.6);
   const head = lerp(x1, x0, run);
   if (a > 0) {
     trace(c, boltPath(x1, y, x0, y, 9, beat, 9));
-    strokeLight(c, RED, "#FFD3DE", 1.8, a, 5);
+    softLight(c, RED, "#FFCAD6", 1.8, 8, 0.8 * a, 7);
     if (!low)
       for (let i = 0; i < 6; i++) {
         const px = lerp(x0, x1, hash(beat, i));
         trace(c, boltPath(px, y, px + 14 * (hash(beat, i + 9) - 0.5) + 8, y + (hash(beat, i + 20) - 0.5) * 34, 7, beat + i, 6));
-        strokeLight(c, RED, "#FF9DB6", 1, a * 0.8, 3);
+        softLight(c, RED, "#FF8FA8", 1, 3, 0.5 * a, 3);
       }
     glow(c, head, y, 60, RED, a);
     additive(c, true);
-    flare(c, head, y, 11, 42 * a, 13, "#FF7FB4", a);
+    flare(c, head, y, 14, 44 * a, 11, "#FF6FB0", a);
     additive(c, false);
-    spike(c, head, y, 44 * a, 38 * a, "#FFDCEC", a);
+    flare(c, head, y, 7, 26 * a, 6, "#FFFFFF", a);
+    glow(c, head, y, 14, [255, 255, 255], a);
   }
-  if (wired) shards(c, at[0], at[1], low ? 14 : 34, 120, span(k, 0.06, 0.6), 21, ["#4BE9F8", "#BDFBFF", "#19B7CF"], 0.9, 90);
+  if (wired) needles(c, at[0], at[1], low ? 14 : 56, 140, span(k, 0.03, 0.62), 21, ["#4BE9F8", "#BDFBFF", "#19C7DF"], 110);
 }
 
 /* ============================== The frame ============================== */
@@ -737,7 +906,7 @@ function openRun(L: DivideLayout, on: Has, y: number): { x0: number; x1: number;
   const { cols, rows } = L.g;
   const row = clamp(Math.floor((y - L.ty) / L.ch) + 1, 1, rows - 2);
   for (let d = 0; d < rows; d++)
-    for (const r of [row - d, row + d]) {
+    for (const r of [row - 1 - d, row - 1 + d]) {
       if (r < 1 || r > rows - 2) continue;
       let a = -1;
       let b = -1;
@@ -749,7 +918,7 @@ function openRun(L: DivideLayout, on: Has, y: number): { x0: number; x1: number;
       if (a < 0) continue;
       const p = divideCellRect(L, r * cols + a);
       const q = divideCellRect(L, r * cols + b);
-      return { x0: p.x, x1: q.x + q.w, y: p.y + p.h / 2 };
+      return { x0: p.x, x1: q.x + q.w, y: p.y + p.h };
     }
   return { x0: 0, x1: L.w, y };
 }
@@ -759,6 +928,8 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
   const c = ctx;
   const L = divideLayout(size, s.rev);
   const low = arcadeReducedEffects();
+  const unit = screenScale(c) * (typeof window === "undefined" ? 1 : arcadeCanvasRatio());
+  newBolts();
   const reveal = Boolean(opts.reveal);
   const ending = s.ended && !reveal ? divide2End(s) : null;
   const still = reducedMotion();
@@ -810,33 +981,31 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
   c.rect(0, 0, L.w, L.h);
   c.save();
   c.clip();
-  drawSprite(c, `divide2-field:${L.key}`, 0, 0, L.w, L.h, (g) => paintField(g, L));
-
-  // Red light under the live sparks, on the open ground.
   const hazards = s.plan.hazards;
   const at = (h: DivideHazard, tick: number): Point => {
     const p = divideHazardAt(h, tick);
     return divideToScreen(L, p.x, p.y);
   };
-  if (!low && !reveal) for (const h of hazards) if (divideHazardLive(h, t)) glow(c, ...at(h, t), 74, RED, 0.22);
 
-  // The land: its tiles, then its line.
-  c.save();
-  cellsPath(c, L, ground);
-  c.clip();
-  drawSprite(c, `divide2-tiles:${L.key}`, 0, 0, L.w, L.h, (g) => paintTiles(g, L, false));
-  c.restore();
-  const wave = ending === "win" ? easeInOut(span(k, 0.04, 0.34)) : 0;
+  // The board only changes when land does, so it is one kept picture between claims; a claim still filling is drawn as it runs.
+  const wave = ending === "win" ? winWave(k) : 0;
+  const whole = { x: 0, y: 0, w: L.w, h: L.h };
+  let sum = 0;
+  for (let i = 0; i < s.owned.length; i++) if (s.owned[i]) sum = (Math.imul(sum, 31) + i) | 0;
+  const held = `${L.key}:${sum}:${low}`;
+  if (waiting && fill < 1) paintBoard(c, L, ground, low);
+  else if (wave < 1 && !(ending && k >= 0.07)) keepIn(c, whole, reveal ? "divide2-reveal" : "divide2-board", held, 1, unit, (g) => paintBoard(g, L, ground, low));
+  const sunk = ending && wave < 1 ? span(k, 0, 0.07) : 0;
+  if (sunk > 0) keepIn(c, whole, "divide2-over", held, sunk, unit, (g) => paintBoard(g, L, ground, low, true));
   if (wave > 0) {
-    const far = Math.hypot(Math.max(x, L.w - x), Math.max(y, L.h - y)) + 30;
-    const r = wave * far;
+    const r = wave * (Math.hypot(Math.max(x, L.w - x), Math.max(y, L.h - y)) + 30);
     c.save();
-    c.beginPath();
-    c.arc(x, y, r, 0, TAU);
-    c.clip();
-    cellsPath(c, L, ground);
-    c.clip();
-    drawSprite(c, `divide2-gold:${L.key}`, 0, 0, L.w, L.h, (g) => paintTiles(g, L, true));
+    if (wave < 1) {
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.clip();
+    }
+    keepIn(c, whole, "divide2-won", held, 1, unit, (g) => paintWonBoard(g, L, ground, low));
     c.restore();
     if (wave < 1) {
       c.save();
@@ -844,7 +1013,7 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
       c.clip();
       c.beginPath();
       c.arc(x, y, r, 0, TAU);
-      strokeLight(c, GOLD, "rgba(255,240,196,0.75)", 5, 0.8, 14);
+      softLight(c, [255, 206, 110], "rgba(255,226,160,0.22)", 2, 26, 0.9, low ? 4 : 10);
       c.restore();
     }
   }
@@ -856,52 +1025,6 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
       c.fillStyle = `rgba(188,250,255,${(0.62 * a).toFixed(3)})`;
       c.fillRect(b.x, b.y, b.w, b.h);
     }
-  if (wave < 1) {
-    edgePath(c, L, ground);
-    softLine(c, CYAN, EDGE, 1.7, 13, low);
-  }
-  if (wave > 0) {
-    c.save();
-    c.beginPath();
-    c.arc(x, y, wave * (Math.hypot(L.w, L.h) + 30), 0, TAU);
-    c.clip();
-    edgePath(c, L, ground);
-    softLine(c, GOLD, EDGE_GOLD, 1.9, 5, low);
-    // On the land the light runs wide, from its outline and from the walls.
-    if (!low) {
-      cellsPath(c, L, ground);
-      c.clip();
-      additive(c, true);
-      edgePath(c, L, ground);
-      c.rect(0, 0, L.w, L.h);
-      for (let i = 9; i >= 1; i--) {
-        c.strokeStyle = "rgba(255,186,112,0.052)";
-        c.lineWidth = 58 * (i / 9) ** 1.4;
-        c.stroke();
-      }
-      additive(c, false);
-    }
-    c.restore();
-  }
-  // A won board is gold to its walls: the rail keeps its line and lets most of its light go.
-  c.save();
-  c.globalAlpha *= 1 - 0.82 * wave;
-  drawSprite(c, `divide2-light:${L.key}`, 0, 0, L.w, L.h, (g) => paintRailLight(g, L), 1);
-  c.restore();
-  if (wave > 0) {
-    c.save();
-    c.globalAlpha *= 0.82 * wave;
-    drawSprite(c, `divide2-foot:${L.key}`, 0, 0, L.w, L.h, (g) => paintFootLight(g, L), 1);
-    c.restore();
-  }
-  c.beginPath();
-  c.moveTo(1.2, L.h);
-  c.lineTo(1.2, 5);
-  c.quadraticCurveTo(1.2, 1.2, 5, 1.2);
-  c.lineTo(L.w - 5, 1.2);
-  c.quadraticCurveTo(L.w - 1.2, 1.2, L.w - 1.2, 5);
-  c.lineTo(L.w - 1.2, L.h);
-  strokeLight(c, CYAN, "#7DF6FF", 1.8, 1, 3);
   c.restore();
 
   // Beacons.
@@ -930,13 +1053,13 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
       const left = h.from - t;
       if (h.k !== DIVIDE_PATROL || left > 180 || ending) return;
       const p = at(h, h.from);
-      plasma(c, L, ...p, beat, i, 0.25 + 0.5 * (1 - left / 180) * (Math.floor(t / 8) % 2 ? 1 : 0.6), 0.7);
+      plasma(c, L, ...p, beat, i, 0.25 + 0.5 * (1 - left / 180) * (Math.floor(t / 8) % 2 ? 1 : 0.6), 0.7, unit);
       return;
     }
     if (!ending) heading(c, L, h, t, 1);
     const p = at(h, t);
     const hit = ending === "cut" && s.cut !== null && Math.hypot(p[0] - (s.cut.x / DIVIDE_CELL) * L.cw, p[1] - (s.cut.y / DIVIDE_CELL) * L.ch) < 3;
-    plasma(c, L, p[0], p[1], ending ? Math.floor(k * 40) : beat, i, 1, 1);
+    plasma(c, L, p[0], p[1], ending ? Math.floor(k * 40) : beat, i, 1, 1, unit);
     if (hit) {
       const red = easeOut(span(k, 0.3, 0.5));
       glow(c, p[0], p[1], 44, RED, red);
@@ -965,23 +1088,17 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
     marker(c, x, y, t, 1);
   } else if (ending === "win") {
     drawWinLight(c, L, s, k, x, y, low);
-    marker(c, x, y, 0, 1);
   } else {
     const line = skyline(L, on);
     if (ending === "cut" && s.cut) {
       const cx = (s.cut.x / DIVIDE_CELL) * L.cw;
       const cy = (s.cut.y / DIVIDE_CELL) * L.ch;
-      const pts = wirePts(L, s.cut.anchor, s.cut.trail, null);
-      const a = 1 - easeOut(span(k, 0.12, 0.3));
-      wire(c, pts, 1, Math.floor(k * 60), a);
-      const end = pts[pts.length - 1]!;
-      flare(c, end[0], end[1], 26 * a, 28 * a, 5, "#FFF9E4", a);
+      drawWireBack(c, wirePts(L, s.cut.anchor, s.cut.trail, null), k, true);
       drawKept(c, L, s, k, line, low);
       drawCutEnd(c, cx, cy, k, low);
     } else {
-      const a = 1 - easeOut(span(k, 0.12, 0.3));
-      if (wired) wire(c, wirePts(L, s.anchor, s.trail, [x, y]), 1, Math.floor(k * 60), a);
-      marker(c, x, y, 0, wired ? a : 1 - span(k, 0.5, 0.7) * 0.4, 0.9);
+      if (wired) drawWireBack(c, wirePts(L, s.anchor, s.trail, [x, y]), k, false);
+      else marker(c, x, y, 0, 1 - span(k, 0.5, 0.7) * 0.4, 0.9);
       const run = openRun(L, on, y);
       drawKept(c, L, s, k, line, low);
       drawTimeEnd(c, run.x0, run.x1, run.y, [x, y], wired, k, low);

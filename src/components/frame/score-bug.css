@@ -155,8 +155,13 @@
   font-size: 14px;
   line-height: 16px;
 }
+/* The panel has the room (24 Dec 2026): a long rival's name takes a second line, never cut with "…". */
 .game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-context {
-  max-width: 200px;
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 17px;
   line-height: 22px;
 }

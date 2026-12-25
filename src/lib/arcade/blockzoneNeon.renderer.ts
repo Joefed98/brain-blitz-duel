@@ -655,7 +655,7 @@ export function drawBlockzoneNeon(ctx: Ctx, state: BfState, size: FootSize): voi
   else paintWell(ctx, L);
   const clock = endClock("blockfall", !!state.ended, BLOCKZONE_FINISH_MS / 1000);
   if (!size.strip || !L.top) trays(ctx, state, L);
-  sidePanel(size, () => [["LINES", state.lines, "main"], ["Speed", `${bfLevelFor(state.tick, state.rev) + 1}/${bfGravityFor(state.rev).length}`]]);
+  sidePanel(size, () => [["ROWS", state.lines, "main"], ["Speed", `${bfLevelFor(state.tick, state.rev) + 1}/${bfGravityFor(state.rev).length}`]]);
   if (!clock) play(ctx, state, L, from);
   else if (clock.won) winFinish(ctx, state, L, clock, from);
   else if (clock.cause === "entry") entryFinish(ctx, state, L, clock, from);

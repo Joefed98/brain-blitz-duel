@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { Segmented } from "@/design/components/Segmented";
@@ -10,6 +10,7 @@ import { fk10Pack, FK10_DIR_MAX, FK10_SPEED_MAX, FK10_SPEED_MIN } from "@/lib/ar
 import { FK8_AIM, FK8_INPUT_FLICK, FK8_INPUT_MODE, FK8_INPUT_RUN, FK8_INPUT_SHOT, FK8_OVER, FREEKICK_REV_10, freekickGameV8, type Fk8State } from "@/lib/arcade/freekickV8";
 import { FK10_TOUCH, FK8_H, FK8_W, fk10Direction, fk10Read, fk8BallPx, fk8StrokeShot, fk8View } from "@/lib/arcade/freekickV8.view";
 import { FK8_ART, drawFreekickV8, fk10Touch, fk8Stroke } from "@/lib/arcade/freekickV8.renderer";
+import { loadFreekickFlat } from "@/lib/arcade/freekick10Flat.renderer";
 import { encodeFreekickRun } from "@/lib/duel/freekick";
 import type { FreekickPuzzleData } from "@/lib/duel/types";
 import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
@@ -17,6 +18,7 @@ import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/Arc
 import { freekickSounds } from "@/lib/fx/freekickSounds";
 import { useGameLookRef } from "@/lib/skins/equipped";
 
+import { FreekickPlates } from "./freekickPlates";
 import type { PuzzleStageProps } from "./types";
 
 /** How long the last kick's finish word and edge stay up before the run is handed in (display only). */
@@ -25,13 +27,6 @@ const FK8_END_HOLD_MS = 2400;
 const HINT = {
   direct: "Draw from the ball: bend it to curl, longer is harder",
   pass: "Square it, then draw the strike as he meets the ring",
-  over: "Round over",
-} as const;
-
-/** freekickRev 10 (natural controls, 23 Dec 2026): flick through the ball. */
-const HINT_10 = {
-  direct: "Flick through the ball: low lifts it, a curve bends it",
-  pass: "Flick through the ball as the ring closes on him",
   over: "Round over",
 } as const;
 
@@ -46,7 +41,7 @@ type Mode = "direct" | "pass";
 export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: FreekickPuzzleData | null = puzzle.type === "freekick" ? puzzle : null;
   const latest = useRef<Fk8State | null>(null);
-  // The player's own equipped football, drawn by the 3D view (display only, src/lib/skins/equipped.ts).
+  // The player's own equipped football, drawn by both views (display only, src/lib/skins/equipped.ts).
   const [, lookRef] = useGameLookRef("freekick");
   const [mode, setMode] = useState<Mode>("direct");
   const [over, setOver] = useState(false);
@@ -55,7 +50,10 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
   const sent = useRef<string>("");
   const kickSeen = useRef<number>(-1);
   const ten = (data?.freekickRev ?? 0) >= FREEKICK_REV_10;
-  const hint = ten ? HINT_10 : HINT;
+  // The flat view's pictures, ahead of the first kick.
+  useEffect(() => {
+    if (ten) loadFreekickFlat();
+  }, [ten]);
   const meter = useRef(new FlickMeter()).current;
   const finger = useRef<{ pts: { x: number; y: number }[] } | null>(null);
   const drawing = useRef<{ x: number; y: number }[] | null>(null);
@@ -70,10 +68,10 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
           overSeen.current = true;
           setTimeout(() => setOver(true), 0);
         }
-        drawingLive(() => drawFreekickV8(ctx, s, size, typeof performance === "undefined" ? 0 : performance.now()));
+        drawingLive(() => drawFreekickV8(ctx, s, size, typeof performance === "undefined" ? 0 : performance.now(), lookRef.current));
       },
     };
-  }, [data?.level, data?.freekickRev]);
+  }, [data?.level, data?.freekickRev, lookRef]);
 
   const pick = (next: Mode) => {
     want.current = next;
@@ -226,7 +224,9 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
         const shot: PointerPayload = { k: draft.k, a: draft.a, b: draft.b, c: draft.c, d: draft.d };
         return shot;
       }}
-      footer={() => (
+      // freekickRev 10 (signed look, December 2026): the pitch fills the slot and the two plates stand on it.
+      overlay={ten ? <FreekickPlates mode={mode} onPick={(v) => !over && pick(v)} /> : undefined}
+      footer={ten ? undefined : () => (
         // design.md "Controls (phone)": a two-way switch (44 px targets) and one line of hint under it.
         <div data-game-controls="shot" className="flex w-full shrink-0 flex-col items-center gap-1.5 px-3 pt-2 pb-1">
           <Segmented
@@ -243,7 +243,7 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
             className="w-full max-w-[22rem]"
           />
           <p data-fk8-hint="" className="text-center text-xs text-muted-foreground">
-            {over ? hint.over : hint[mode]}
+            {over ? HINT.over : HINT[mode]}
           </p>
         </div>
       )}

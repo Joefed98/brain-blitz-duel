@@ -10,6 +10,7 @@ import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.rendere
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { brkWorldH, brkWorldW } from "@/lib/arcade/breaker";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
@@ -18,7 +19,7 @@ import { breakerArtGameFor, breakerScene } from "@/lib/arcade/breaker.renderer";
 import { breakerSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -72,7 +73,7 @@ function IntroExample() {
       worldH={brkWorldH(start)}
       ticks={215}
       input={null}
-      caption="Clear the wall. Each special brick shows the power it drops; the dots are the hits a brick has left."
+      caption="Clear the wall. Each special brick shows the power it drops; a brick cracks more with each hit."
     />
   );
 }
@@ -181,8 +182,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as BrkState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!game.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;

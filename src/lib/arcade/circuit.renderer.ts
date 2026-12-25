@@ -1405,21 +1405,22 @@ export function paintCircuitRun(ctx: CanvasRenderingContext2D, run: CtRunPicture
     c.restore();
   }
   // Each source, numbered in order, on the board's edge.
+  // The number is 10 px or more at the picture's narrowest (220 px, where a unit is 0.57 px).
   run.sources.forEach((src, i) => {
     const sx = ox + (src.x + 0.5) * cell + (CT_DX[src.side]! * cell) / 2;
     const sy = oy + (src.y + 0.5) * cell + (CT_DY[src.side]! * cell) / 2;
     c.save();
     c.fillStyle = "#0A0B10";
     c.beginPath();
-    c.arc(sx, sy, 11, 0, TAU);
+    c.arc(sx, sy, 13.5, 0, TAU);
     c.fill();
     glow(c, GOLD, 12);
     c.fillStyle = GOLD;
     c.beginPath();
-    c.arc(sx, sy, 8.5, 0, TAU);
+    c.arc(sx, sy, 11, 0, TAU);
     c.fill();
     c.restore();
-    text(c, String(i + 1), sx, sy + 0.5, 12, { colour: "#1A1405", weight: 900 });
+    text(c, String(i + 1), sx, sy + 0.5, 17.7, { colour: "#1A1405", weight: 900 });
   });
   // The wire still live at the end sparks where its tiles join, as in play.
   const end = F.tick;

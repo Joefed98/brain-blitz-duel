@@ -603,6 +603,8 @@ async function fullPass(browser: Browser): Promise<void> {
   await page.reload();
   await page.locator(PRACTICE_SCREEN).waitFor({ timeout: 30_000 });
   check(await page.locator("[data-offline-banner]").isVisible(), `${tag}: offline banner on Practice`);
+  // Its words wait for the phone's saved games to be counted (24 Dec 2026, useAnySaved.ts); the line below is unchanged.
+  await page.locator("[data-offline-banner][data-known]").waitFor({ timeout: 10_000 }).catch(() => undefined);
   check((await page.locator("[data-offline-banner]").innerText()).includes("You’re offline. Practice still works."), "banner text");
   await showPracticeSide(page, "wordsmith");
   check((await page.locator('[data-practice-game="wordsmith"] [data-online-only]').count()) === 1, "Nucleus marked online only");
@@ -648,6 +650,7 @@ async function fullPass(browser: Browser): Promise<void> {
   check(runs.length === 5 && runs.every((r) => r.status === "queued"), "five runs queued offline", `${runs.length}`);
   check(runs.every((r) => r.answer.length > 0 && r.sealed && r.packSeed !== null && r.playedAt > 0), "each queued run holds its game, stamp, pack seed, input log and time played");
   check((await page.locator("[data-offline-runs] [data-run-status='queued']").count()) === 5, "Played offline lists the five runs as pending");
+  await showPracticeSide(page, "snake");
   check((await page.locator('[data-card-best][data-pending], [data-none][data-pending]').count()) > 0 || (await page.locator("[data-pending] [data-pending-clock]").count()) > 0, "pending clock on a game's best");
   // Practice progress (wave 2 C1a): a queued, unsynced run never shows as the best, and nothing is counted yet.
   check((await page.locator('[data-practice-game="snake"] [data-card-best]').count()) === 0, "a queued, unsynced run never shows as the best");

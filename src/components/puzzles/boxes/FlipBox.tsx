@@ -63,6 +63,14 @@ const SEAMS = EDGES.map((e, i) => ({ glow: seam(e, 4.6, i * 400 + 7), white: sea
 const CRACKS = "M84 64L94 74L96 86L92 98L86 110M92 98L106 104L112 112M241 4L247 20L263 30L259 40M153 38L160 34L176 36M170 122L172 132L190 134M280 100L288 108M55 103L54 118L37 133L38 144M54 118L71 135L69 142M70 199L80 211L92 215M304 126L302 142L293 152M228 128L224 142L212 152M60 234L82 240L83 256M92 226L94 238M264 252L264 260L259 270M144 326L150 318L162 316M92 262L104 268";
 const FACETS = [[[80, 57], [96, 88], [83, 108]], [[241, 4], [263, 32], [300, 50], [308, 53]], [[146, 25], [182, 36], [160, 40]], [[305, 123], [331, 190], [306, 166]], [[60, 232], [83, 240], [93, 291]], [[140, 334], [190, 314], [240, 324]], [[45, 219], [22, 178], [48, 200]]] as const;
 
+/** The stone's grain: one small tile, drawn once. */
+const GRAIN = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.86  0 0 0 0 0.66  0 0 0 0 0.74  0 0.9 0 0 -0.36"/></filter><rect width="192" height="192" filter="url(#n)"/></svg>')}`;
+/** Sparks off the melt, risen with the slabs: where each ends up, how far it came, its size. */
+const EMBERS = Array.from({ length: 26 }, (_, i) => {
+  const a = hash(i * 7 + 3) * Math.PI * 2;
+  return { x: W / 2 + Math.cos(a) * (150 + 46 * hash(i * 11)), y: H / 2 - 10 + Math.sin(a) * (150 + 40 * hash(i * 13)), from: 30 + 70 * hash(i * 17), r: 1 + 1.7 * hash(i * 19), lean: 60 * hash(i * 23) - 30, hot: hash(i * 29) > 0.5 };
+});
+
 export function FlipBox() {
   const box = usePerformanceBox();
   const [up, setUp] = useState(box.still);
@@ -73,7 +81,7 @@ export function FlipBox() {
   const won = box.outcome.result === "win";
   const gates = box.parts[0];
   const all = !!gates && gates.value !== null && gates.value === gates.max;
-  const words = box.score.pending ? box.line : won ? (all ? "All gates cleared" : "Through the cave") : "Clipped the spikes";
+  const words = box.score.pending ? box.line : won ? (all ? "All gates cleared" : "Through the cave") : "The cave won this one";
   // Four points a clean gate (flipCave.ts), so the stored part says how many there were.
   const count = gates?.value != null && gates.value % CV.clean === 0 ? gates.value / CV.clean : null;
   const cleared = count === null ? "Clean gates" : count === 1 ? "1 clean gate" : `${count} clean gates`;
@@ -93,15 +101,26 @@ export function FlipBox() {
               <stop offset="0" stopColor="#FFE27A" />
               <stop offset="1" stopColor="#F2BE48" />
             </linearGradient>
+            <linearGradient id="flip-box-melt" gradientUnits="userSpaceOnUse" x1="126" y1="235" x2="291" y2="105">
+              <stop offset="0" stopColor="#FFE2A8" />
+              <stop offset="0.25" stopColor="#FFB070" />
+              <stop offset="0.5" stopColor="#F08A5A" />
+              <stop offset="0.75" stopColor="#FF7A34" />
+              <stop offset="1" stopColor="#E0461A" />
+            </linearGradient>
+            <pattern id="flip-box-grain" width="96" height="96" patternUnits="userSpaceOnUse">
+              <image href={GRAIN} width="96" height="96" />
+            </pattern>
           </defs>
           {/* The melt showing between them. */}
-          <path d="M145 136L154 161L164 187L126 211L188 227L270 234L186 221L160 169L228 126L251 141L257 148L291 113L231 124L205 125L155 157Z" fill="#FF5A1C" />
+          <path d="M145 136L154 161L164 187L126 211L188 227L270 234L186 221L160 169L228 126L251 141L257 148L291 113L231 124L205 125L155 157Z" fill="url(#flip-box-melt)" />
           {[TOP, LEFT, RIGHT, FOOT].map((p, i) => (
             <path key={i} d={line(p)} fill="url(#flip-box-stone)" stroke="#FF5A1C" strokeWidth="4" strokeLinejoin="round" />
           ))}
           {FACETS.map((p, i) => (
             <path key={i} d={line(p)} fill={i % 2 ? "rgba(255,120,80,0.2)" : "rgba(255,150,130,0.13)"} />
           ))}
+          <path d={[TOP, LEFT, RIGHT, FOOT].map((p) => line(p)).join("")} fill="url(#flip-box-grain)" opacity="0.5" />
           <path d={CRACKS} fill="none" stroke="#FF8A3A" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" />
           {[TOP, LEFT, RIGHT, FOOT].map((p, i) => (
             <path key={i} d={line(p)} fill="none" stroke="#FFC27A" strokeWidth="1.2" strokeLinejoin="round" />
@@ -114,6 +133,12 @@ export function FlipBox() {
           ))}
           <path d={line(PLATE)} fill="url(#flip-box-plate)" />
           <path d="M106 277L167 267L250 274L166 281Z" fill="rgba(255,248,200,0.4)" />
+          {EMBERS.map((e, i) => (
+            <rect
+              key={i} x={-e.r / 2} y={-e.r} width={e.r} height={e.r * 2.2} rx={e.r / 2} fill={e.hot ? "#FFE2A0" : "#FF9A3A"}
+              style={{ transform: `translate(${e.x.toFixed(1)}px, ${(e.y + (up ? 0 : e.from)).toFixed(1)}px) rotate(${e.lean.toFixed(0)}deg)`, opacity: up ? 0.95 : 0, transition: box.still ? "none" : "transform 1600ms cubic-bezier(0.2, 0.7, 0.3, 1), opacity 500ms ease-out 300ms" }}
+            />
+          ))}
         </svg>
         <strong
           data-box-score=""

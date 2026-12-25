@@ -157,7 +157,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           noteMinigolfHud(s);
           withUprightSprites(turned ? UPRIGHT_ON_TURNED : 0, () =>
             withUprightText(ctx, turned ? UPRIGHT_ON_TURNED : 0, () =>
-              drawMinigolfV5(ctx, s, performance.now(), () => deck(ctx, { worldW: MINIGOLF_W, worldH: MINIGOLF_VIEW_H, left: 0, top: 0, right: MINIGOLF_W, bottom: MINIGOLF_VIEW_H, scale: 1 }), MINIGOLF_VIEW_H),
+              drawMinigolfV5(ctx, s, performance.now(), () => deck(ctx, { worldW: MINIGOLF_W, worldH: MINIGOLF_VIEW_H, left: 0, top: 0, right: MINIGOLF_W, bottom: MINIGOLF_VIEW_H, scale: 1 }), MINIGOLF_VIEW_H, lookRef.current),
             ),
           );
         },

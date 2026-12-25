@@ -10,7 +10,7 @@
  */
 import { APP_BUILD_ID } from "@/lib/appVersion";
 import { splitClientCounters } from "@/lib/arcade/diagnosticsWire";
-import { practiceRunRecord, type PracticeRunProgress } from "@/lib/practice/progress";
+import { practiceRunRecord, runStarLine, type PracticeRunProgress } from "@/lib/practice/progress";
 import { applyPracticeRun } from "@/lib/practice/useProgress";
 import { recordPracticeGoals } from "@/lib/duel/practiceGoals";
 import { queueChallengeMoments } from "@/lib/challenges/challengesClient";
@@ -46,6 +46,8 @@ export interface QueuedRun {
   isCorrect?: boolean;
   /** This run beat the device's practice best when confirmed. */
   improved?: boolean;
+  /** This run earned its game's star on its level when the server counted it. */
+  starEarned?: boolean;
   resolvedAt?: number;
   reason?: string;
 }
@@ -174,7 +176,7 @@ export function flushQueue(deps: FlushDeps = { ensureSession: defaultSession, gr
           // Practice challenges (wave 2 C1b): the ones the server completed on this synced run, for the list's moment.
           queueChallengeMoments((result as { challenges?: unknown }).challenges);
           await update<QueuedRun>("runs", run.id, (r) =>
-            r ? { ...r, status: "confirmed", score, isCorrect: result.isCorrect === true, improved: best.improved, resolvedAt: Date.now() } : r,
+            r ? { ...r, status: "confirmed", score, isCorrect: result.isCorrect === true, improved: best.improved, starEarned: runStarLine(result.progress) !== null, resolvedAt: Date.now() } : r,
           );
         }
         emitOfflineChange();

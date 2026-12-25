@@ -1,4 +1,6 @@
 /** Colour Flood's glossy paint buttons (signed December 2026): a round steel seat, the paint, and the white ring on the one in use. */
+import { useId } from "react";
+
 import { paintOf } from "./paints";
 
 export interface FloodPotProps {
@@ -11,6 +13,7 @@ export interface FloodPotProps {
 }
 
 export function FloodPot({ colour, label, state, pressed, ownKey, onTap }: FloodPotProps) {
+  const rim = `fldr${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <button
       type="button"
@@ -27,11 +30,21 @@ export function FloodPot({ colour, label, state, pressed, ownKey, onTap }: Flood
       className="fld-pot fw-pot"
     >
       <svg viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id={rim} x1="0.35" y1="0" x2="0.5" y2="1">
+            <stop offset="0" stopColor="#3c5061" />{/* design-lint-ignore: game art (the steel rim) */}
+            <stop offset="0.2" stopColor="#c4dae3" />{/* design-lint-ignore: game art (the steel rim) */}
+            <stop offset="0.36" stopColor="#e6f3f7" />{/* design-lint-ignore: game art (the steel rim) */}
+            <stop offset="0.52" stopColor="#8aa2af" />{/* design-lint-ignore: game art (the steel rim) */}
+            <stop offset="0.7" stopColor="#4d6777" />{/* design-lint-ignore: game art (the steel rim) */}
+            <stop offset="0.88" stopColor="#a5bec8" />{/* design-lint-ignore: game art (the steel rim) */}
+            <stop offset="1" stopColor="#c9dae0" />{/* design-lint-ignore: game art (the steel rim) */}
+          </linearGradient>
+        </defs>
         <circle className="fld-pot-ring" cx="24" cy="24" r="22.6" />
-        <circle className="fld-pot-under" cx="24" cy="25.2" r="19.4" />
-        <path className="fld-pot-rim fld-pot-rim-lit" d="M10.4 39A19.4 19.4 0 0 0 31 43.3" />
-        <ellipse className="fld-pot-seat" cx="24" cy="23" rx="20.6" ry="19" />
-        <path className="fld-pot-lip" d="M6.2 28A18.6 16 0 0 0 41.8 28" />
+        <circle className="fld-pot-seat" cx="24" cy="24.9" r="20.3" stroke={`url(#${rim})`} />
+        <path className="fld-pot-lit" d="M9.6 39.2A20.3 20.3 0 0 0 26 45.1" />
+        <path className="fld-pot-lip" d="M4.6 21A19.4 16.7 0 1 0 43.4 21" />
         <ellipse cx="24" cy="23" rx="18.6" ry="15.7" fill={paintOf(colour).mid} />
         <path className="fld-pot-edge" d="M29.5 37.3A17.6 14.7 0 0 0 40.8 26" />
         <ellipse className="fld-pot-shine" cx="18" cy="13" rx="5.6" ry="1.8" />

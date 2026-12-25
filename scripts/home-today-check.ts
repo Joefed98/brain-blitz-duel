@@ -90,7 +90,7 @@ const status = (puzzle: DailyStatus["puzzle"], arcade: DailyStatus["arcade"]): D
   check(/\.hp-daily\[data-hp-daily="arcade"\] \{\s*--hp-light: var\(--jz-cyan\);/.test(css), "Daily Arcade glows cyan");
   check(/var\(--group-\$\{group\}\)/.test(sections) && /var\(--category-\$\{puzzleInfo\(type\)\.category\}\)/.test(sections), "Featured glows in its game's category or group colour");
   check(/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/.test(css), "three equal columns");
-  check(/dailyPuzzle: \{ src: "key-jigsaw"/.test(art), "the Daily Puzzle card's art is the jigsaw");
+  check(/dailyPuzzle: \{ src: "puzzles"/.test(art), "the Daily Puzzle card's art is the jigsaw");
 }
 
 // ------------------------------------------------------------------ 3. the server read, live

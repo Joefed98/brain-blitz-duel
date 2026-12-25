@@ -1,4 +1,5 @@
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
+import { FitText } from "@/components/app/FitText";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { MOON9_LOSS_MS, MOON9_WIN_MS, moon9FinishMs, moon9Outcome } from "@/lib/arcade/ricochet9End.renderer";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
@@ -9,7 +10,7 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordTap, tapAt } from "@/lib/arcade/engine";
 import { auditTapAt } from "@/lib/arcade/auditInput";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
@@ -177,7 +178,7 @@ function RicoV1Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
 
       if (!ricoGame.isOver(state.current) && !lockedRef.current) {
@@ -428,7 +429,7 @@ const MOON_PICTURE_H = 360;
 function MoonStat({ value, label, name }: { value: string; label: string; name: string }) {
   return (
     <div data-moon-stat={name} className="flex min-w-0 flex-1 flex-col items-center">
-      <span className="text-3xl font-extrabold leading-none tabular-nums text-foreground">{value}</span>
+      <FitText className="w-full text-center text-3xl font-extrabold leading-none tabular-nums text-foreground">{value}</FitText>
       <span className="mt-1 whitespace-nowrap text-sm font-semibold text-muted-foreground">{label}</span>
     </div>
   );
@@ -485,7 +486,7 @@ export function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
   if (!summary) return null;
   return (
     <div data-moon-run-picture="" className="flex w-full shrink-0 flex-col items-center gap-3">
-      <div className="flex w-full items-start justify-center gap-1">
+      <div className="flex w-full items-start justify-center gap-2">
         <MoonStat name="height" value={`${summary.metres} m`} label="Height" />
         {summary.finishTick !== undefined ? (
           <>

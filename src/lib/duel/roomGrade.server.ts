@@ -11,6 +11,7 @@
  * scored 0 or close to it where practice gave the same play its points. An answer received in the
  * reveal phase arrived after the clock: 0 ms left. No game's scoring changes.
  */
+import { gradeUnderLogRule, puzzleUsesLogRev } from "./brokenLog";
 import { gradeAnswer } from "./gradeAnswer.server";
 import { placeFactFor } from "./placeFact.server";
 import { puzzleUsesPlaceRev } from "./placeRule";
@@ -47,9 +48,12 @@ export function gradeRound(
   // The player's own measurement stands unless it is impossible for the clock.
   const { ms, clamped } = trustedClaim(puzzle, msRemaining, received, rule);
   // msLeft: the time left the grade used (display and pings only: buzzer.ts).
-  const grade = gradeAnswer(puzzle, answer, ms, extra, received);
-  // Rooms dealt with the placing rule (placeRule.ts) store the time that places the round; the score never changes.
-  const graded = puzzleUsesPlaceRev(puzzle) ? { ...grade, extra: { ...(grade.extra ?? {}), placeFact: placeFactFor(puzzle, answer, grade) } } : grade;
+  const replayed = gradeAnswer(puzzle, answer, ms, extra, received);
+  // A rated match dealt with the broken-log rule (brokenLog.ts): a log the server's replay flagged scores 0.
+  const grade = puzzleUsesLogRev(puzzle) ? gradeUnderLogRule(answer, replayed) : replayed;
+  // Rooms dealt with the placing rule (placeRule.ts) store the time that places the round; the score never changes. A run
+  // the log rule scored 0 has no time: it is placed as a player with no answer is.
+  const graded = puzzleUsesPlaceRev(puzzle) && grade === replayed ? { ...grade, extra: { ...(grade.extra ?? {}), placeFact: placeFactFor(puzzle, answer, grade) } } : grade;
   return { graded, clamped, serverMs: received ?? limitMs, msLeft: ms };
 }
 

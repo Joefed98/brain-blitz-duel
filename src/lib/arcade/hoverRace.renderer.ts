@@ -127,7 +127,11 @@ function space(ctx: Ctx, W: number, H: number, flown: number, u: number): void {
     paintSpace(c, w, h);
     if (slow) dots(c, w, h, far);
   });
-  if (sky) ctx.drawImage(sky, 0, 0, W, H);
+  // Stretched to the canvas's own px once and kept, not every frame (the frame rate pass, 24 Dec 2026): a plain copy.
+  const big = sky && ratio > 1 && Math.abs(W * ratio - Math.round(W * ratio)) < 1e-6 && Math.abs(H * ratio - Math.round(H * ratio)) < 1e-6
+    ? sheet(`hover-sky-big:${Math.round(W)}x${Math.round(H)}:${slow}`, W, H, ratio, (c, w, h) => c.drawImage(sky, 0, 0, w, h))
+    : sky;
+  if (big) ctx.drawImage(big, 0, 0, W, H);
   else {
     ctx.fillStyle = "#050618";
     ctx.fillRect(0, 0, W, H);

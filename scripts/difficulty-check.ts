@@ -330,7 +330,7 @@ check(!intro.gameOnScreen() && intro.claimLevelIntro(Symbol("catalogue later")),
 (globalThis as { document?: unknown }).document = realDocument;
 for (const sel of ["[data-game-stage]", "[data-arcade-play]", "[data-puzzle-play]", "[data-reveal-screen]"])
   check(intro.GAME_ON_SCREEN.split(", ").includes(sel), `a game on screen includes ${sel}`);
-check(/Rated matches and the Daily are always Normal\./.test(intro.LEVEL_INTRO_TEXT) && /Easy, Normal, Hard or Expert/.test(intro.LEVEL_INTRO_TEXT), "it names the four levels and says rated matches and the Daily are always Normal");
+check(/Ranked matches and the Daily are always Normal\./.test(intro.LEVEL_INTRO_TEXT) && /Easy, Normal, Hard or Expert/.test(intro.LEVEL_INTRO_TEXT), "it names the four levels and says rated matches and the Daily are always Normal");
 check(intro.LEVEL_INTRO_TEXT.length <= 140, `it is short (${intro.LEVEL_INTRO_TEXT.length} characters)`);
 // Changed with Joe's approval, 22 Nov 2026 (P2: the catalogue's level switch is gone; a game's level is chosen on its page): was the three files with
 // GamesCatalogue.tsx first and "(… of 3)".

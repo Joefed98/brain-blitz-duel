@@ -48,9 +48,9 @@ export function RatedMatchHeader({
   games: number;
   myWins: number;
   theirWins: number;
-  /** "Rated · Mixed · Best of 3". */
+  /** "Ranked · Mixed · Best of 3". */
   line?: string;
-  /** The server's stakes: "Rated · Win +8 · Lose −8" in the line's place (none in placement). */
+  /** The server's stakes: "Ranked · Win +8 · Lose −8" in the line's place (none in placement). */
   stakes?: RatedStakes | null;
 }) {
   return (
@@ -69,7 +69,7 @@ export function RatedMatchHeader({
       </div>
       {stakes ? (
         <p className="rt-mh-line" data-one-line data-mh-line="stakes">
-          Rated · <StakesText stakes={stakes} />
+          Ranked · <StakesText stakes={stakes} />
         </p>
       ) : line ? (
         <p className="rt-mh-line" data-one-line data-mh-line>
@@ -107,19 +107,19 @@ function StakesText({ stakes }: { stakes: RatedStakes }) {
   );
 }
 
-/** The stakes on their own line (VS): "Rated · Win +8 · Lose −8", or nothing without stakes. */
+/** The stakes on their own line (VS): "Ranked · Win +8 · Lose −8", or nothing without stakes. */
 export function StakesLine({ stakes }: { stakes: RatedStakes | null | undefined }) {
   if (!stakes) return null;
   return (
-    <p className="rt-mh-line rt-stakes" data-one-line data-stakes-line aria-label={`Rated. ${stakesText(stakes)}`}>
-      Rated · <StakesText stakes={stakes} />
+    <p className="rt-mh-line rt-stakes" data-one-line data-stakes-line aria-label={`Ranked. ${stakesText(stakes)}`}>
+      Ranked · <StakesText stakes={stakes} />
     </p>
   );
 }
 
-/** "Rated · Mixed · Best of 3". */
+/** "Ranked · Mixed · Best of 3". */
 export function matchLine(match: Pick<RatedMatch, "pick" | "bestOf">): string {
-  return `Rated · ${pickLabel(match.pick)} · ${bestOfLabel(match.bestOf)}`;
+  return `Ranked · ${pickLabel(match.pick)} · ${bestOfLabel(match.bestOf)}`;
 }
 
 /** The room route's header for a rated 1v1 between games: W3b's match for the two players, the room's own outcomes. */

@@ -245,13 +245,14 @@ li[data-side="right"] .pool-board-rings {
     animation: pool-board-open 0.42s ease-out both;
   }
 }
-/* The rail under the table runs on to the foot of a phone's screen, under the home bar (poolCueStage.tsx). */
+/* The rail under the table runs on to the foot of a phone's screen (poolCueStage.tsx): only the 16 px strip the row itself
+   stops above, whatever the home bar's inset, so it never covers the tray. */
 @media (max-width: 640px) {
   [data-arcade-play] [data-pool-foot]::after {
     content: "";
     position: fixed;
     inset: auto 0 0;
-    height: calc(env(safe-area-inset-bottom, 0px) + 16px);
+    height: 16px;
     background: #2a1914; /* design-lint-ignore: game art (the table's rail) */
     pointer-events: none;
   }

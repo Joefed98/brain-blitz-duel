@@ -500,7 +500,7 @@ def finish(item, raw, layer=None):
     else:
         look = dict(look)
         glints = look.pop("glints", {}).get(layer, ())
-        img = Z.develop(raw, **{"clip": clip, "glints": glints, "to_px": Z.frame_px, **look})
+        return Z.develop(raw, **{"clip": clip, "glints": glints, "to_px": Z.frame_px, **look}).convert("RGBA")
     return soft_shadow(img.convert("RGBA"))
 
 
@@ -546,7 +546,7 @@ PUBLIC_Q = {
     "frame.firebird.b": (35, 70),
     "frame.firebird.wings": (35, 70),
     "frame.gold": (66, 80),
-    "frame.s1-surge": (48, 74),
+    "frame.s1-surge": (66, 70),
     "frame.silver": (44, 80),
 }
 
