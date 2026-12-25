@@ -514,6 +514,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldH={POOL_H}
         game={game}
         view3d={v6 ? "pool" : undefined}
+        look3d={lookRef}
         overlayBelowWorld={v6}
         wholeSlot={v9}
         {...(v9 ? { secondPointer: rig.second, cancelPointer: rig.cancel, discreteTick: rig.tick, overlay: rig.overlay } : {})}

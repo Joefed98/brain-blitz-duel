@@ -292,6 +292,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       view3d={data?.racingRev === RACING_REV_5 || data?.racingRev === RACING_REV_6 ? "racing" : undefined}
       view3dFill
       overlayBelowWorld={v6}
+      look3d={lookRef}
       pointer={(kind, x, y) => {
         if (scheme !== "stick") return null;
         if (kind === "down") {

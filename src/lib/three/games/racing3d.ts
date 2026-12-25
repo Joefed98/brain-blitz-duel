@@ -91,6 +91,7 @@ import {
 import { nearestRacingGhosts, racingGhostsNow } from "@/lib/arcade/racing.renderer";
 import { drawRacing3dHud, type HudBox, type Racing3dHud } from "@/lib/arcade/racing3dHud.renderer";
 import { setRacingSteerLive } from "@/lib/arcade/racingSteer";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
 import { loadProps } from "../loader";
@@ -146,6 +147,7 @@ import {
   type Ribbon,
   WHEEL_STEER_MAX,
 } from "./racing3dLayout";
+import { wearCarPaint } from "./skins3dWorn";
 
 import { Racing6View } from "./racing6View";
 import { RACING_CAR_URL } from "./racingCar3d.data";
@@ -483,6 +485,8 @@ interface Car {
   lamp: Mesh;
   bloom: Sprite;
   rain: PointLight;
+  paint: Material;
+  trim: Material;
 }
 
 function buildCar(paint = 0xc8102e, accent = 0xe2c07a, ghost = false): Car {
@@ -559,7 +563,7 @@ function buildCar(paint = 0xc8102e, accent = 0xe2c07a, ghost = false): Car {
     wheels.push(wg);
   }
   for (const z of [1.55, -1.35]) for (const s of [-1, 1]) add(new BoxGeometry(0.75, 0.04, 0.06), carbon, s * 0.55, 0.38, z);
-  return { root, body, wheels, lamp, bloom, rain };
+  return { root, body, wheels, lamp, bloom, rain, paint: paintM, trim: gold };
 }
 
 /** Places a car at (s, x) with its drawn yaw: the width fitted (carFit) so its extremes are the sim's ±CAR_HALF. */
@@ -1103,6 +1107,8 @@ export class RacingView implements ThreeView<RacingState> {
   private smokeDue = 0;
   private trap: Mesh | null = null;
   private readonly car: Car;
+  /** The player's paint on the car (skins3dWorn.ts), and what takes it off. */
+  private worn: { skin: string | null; off: (() => void) | null } = { skin: null, off: null };
   private readonly ghosts: Car[] = [];
   private readonly smoke: Smoke;
   private readonly dust: Smoke;
@@ -1552,7 +1558,15 @@ export class RacingView implements ThreeView<RacingState> {
     return this.hud;
   }
 
+  /** The player's own car paint (skins3dWorn.ts): the same car, so the same bounds; the ghosts keep theirs. */
+  setLook(look: GameLook): void {
+    if (look.skin === this.worn.skin) return;
+    this.worn.off?.();
+    this.worn = { skin: look.skin, off: wearCarPaint(this.car.root, this.car.paint, this.car.trim, look.skin) };
+  }
+
   dispose(): void {
+    this.worn.off?.();
     for (const [, g] of this.chunks) disposeGroup(g, this.kit);
     this.chunks.clear();
     for (const g of this.far) disposeGroup(g, this.kit);

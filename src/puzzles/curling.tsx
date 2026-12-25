@@ -488,6 +488,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldH={worldH}
         game={game}
         view3d={v5 ? "curling" : undefined}
+        look3d={lookRef}
         view3dFill={v7}
         sounds={curlingSounds}
         endHoldMs={curlEndHoldMs}

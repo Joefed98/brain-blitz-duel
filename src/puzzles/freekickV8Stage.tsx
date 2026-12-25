@@ -16,6 +16,7 @@ import type { FreekickPuzzleData } from "@/lib/duel/types";
 import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { freekickSounds } from "@/lib/fx/freekickSounds";
+import { useGameLookRef } from "@/lib/skins/equipped";
 
 import { FreekickPlates } from "./freekickPlates";
 import type { PuzzleStageProps } from "./types";
@@ -40,6 +41,8 @@ type Mode = "direct" | "pass";
 export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: FreekickPuzzleData | null = puzzle.type === "freekick" ? puzzle : null;
   const latest = useRef<Fk8State | null>(null);
+  // The player's own equipped football, drawn by both views (display only, src/lib/skins/equipped.ts).
+  const [, lookRef] = useGameLookRef("freekick");
   const [mode, setMode] = useState<Mode>("direct");
   const [over, setOver] = useState(false);
   const overSeen = useRef(false);
@@ -65,10 +68,10 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
           overSeen.current = true;
           setTimeout(() => setOver(true), 0);
         }
-        drawingLive(() => drawFreekickV8(ctx, s, size, typeof performance === "undefined" ? 0 : performance.now()));
+        drawingLive(() => drawFreekickV8(ctx, s, size, typeof performance === "undefined" ? 0 : performance.now(), lookRef.current));
       },
     };
-  }, [data?.level, data?.freekickRev]);
+  }, [data?.level, data?.freekickRev, lookRef]);
 
   const pick = (next: Mode) => {
     want.current = next;
@@ -88,6 +91,7 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
       renderAtCanvasSize
       // The signed gallery's 3D stadium (src/lib/three/games/freekick3d.ts) behind the 3D switch; the 2D renderer is the fallback.
       view3d="freekick"
+      look3d={lookRef}
       scene={(ctx, view, s) => freekickScene(ctx, view, s as unknown as FreekickState)}
       sceneKey={(s) => freekickSceneKey(s as unknown as FreekickState)}
       seed={data?.seed ?? 1}

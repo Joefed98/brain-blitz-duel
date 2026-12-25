@@ -10,6 +10,7 @@ import { KitArt } from "@/components/shop/KitArt";
 import { claimReward, testPremium, usePass } from "@/lib/pass/passApi";
 import { playCueSlot } from "@/lib/sound";
 import type { PassCell, PassView, PassWeekly } from "@/lib/pass/types";
+import { showsInLine } from "@/lib/shop/types";
 
 import { JoulesBolt } from "./JoulesBolt";
 
@@ -213,6 +214,11 @@ function RewardCell({ cell, busy, name, onClaim }: { cell: PassCell | null; busy
           ) : null}
           <span className="pass-cell-detail">{cell.detail}</span>
         </FitText>
+        {showsInLine(cell.itemKind) ? (
+          <FitText className="pass-cell-meta" data-shop-shows-in="">
+            {showsInLine(cell.itemKind)}
+          </FitText>
+        ) : null}
       </span>
       {cell.state === "claimed" ? (
         <span className="pass-cell-mark" aria-label="Claimed">

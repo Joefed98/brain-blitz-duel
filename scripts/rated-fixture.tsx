@@ -63,11 +63,13 @@ export type RatedScreenKey =
 
 const rankAt = (r: number): RankView => ({ ...tierFor(r, null), rating: r });
 const LOOK = { cardArt: "card-art.joulz-navy", frame: "frame.plain", nameColour: null, avatar: { id: "captain-joulz", colour: 4, gem: null } };
+/** The cosmetics audit (24 Dec 2026): dressed looks for the two players (window.__harnessRatedLooks); the plain look when unset. */
+const DRESSED = (globalThis as unknown as { __harnessRatedLooks?: { me: RatedPlayer["look"]; them: RatedPlayer["look"] } }).__harnessRatedLooks;
 const ME: RatedPlayer = {
   userId: "u-5",
   username: "TheInventor_2026",
   playerNumber: 42,
-  look: LOOK,
+  look: DRESSED?.me ?? LOOK,
   title: "Founding Player",
   badges: ["founding-player"],
   rank: rankAt(1278),
@@ -78,7 +80,7 @@ const SAM: RatedPlayer = {
   userId: "u-7",
   username: "Sam_Speedrunner1",
   playerNumber: 7,
-  look: { ...LOOK, avatar: { id: "captain-joulz", colour: 1, gem: null } },
+  look: DRESSED?.them ?? { ...LOOK, avatar: { id: "captain-joulz", colour: 1, gem: null } },
   title: "Arena Champion",
   badges: [],
   rank: rankAt(1296),

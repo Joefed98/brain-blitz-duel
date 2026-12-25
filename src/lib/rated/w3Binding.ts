@@ -20,6 +20,7 @@ import { DEFAULT_LOOK } from "@/design/identity";
 import type { PlacementResult as W3aPlacementResult, PlayerRatings, PoolView, RatedPlayerChange, TierLadderRung } from "@/lib/data/ratings";
 import { RATED_CATEGORIES } from "@/lib/data/ratings";
 import type { Loadout } from "@/lib/identity/backend";
+import { withAvatarItems } from "@/lib/identity/cardLook";
 
 import type {
   BestOf,
@@ -63,7 +64,7 @@ export function lookOf(loadout: Loadout | null | undefined, colour: number | nul
     cardArt: loadout?.slots["card-art"] ?? DEFAULT_LOOK.cardArt,
     frame: loadout?.slots["frame"] ?? DEFAULT_LOOK.frame,
     nameColour: loadout?.slots["name-colour"] ?? null,
-    avatar: loadout?.avatar ?? (colour !== null ? { id: "captain-joulz", colour, gem: null } : null),
+    avatar: withAvatarItems(loadout?.avatar ?? (colour !== null ? { id: "captain-joulz", colour, gem: null } : null), loadout?.slots),
   };
 }
 

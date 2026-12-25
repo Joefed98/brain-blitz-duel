@@ -349,6 +349,9 @@ the approved poses exist, so a screen whose mockup shows another pose uses the c
   the podium's lower rows) draw `PlayerBand`, and `PlayerChip` in a room of 11 or more; a tap opens the `FullCard` in a sheet, the
   podium and the two-player final draw `MiniPlayerCard` (1st at 96 px, the rest at 56 px), and chat, awards, pings,
   the reveal and the lineup draw `PlayerDisc`.
+- **On the podium's and winner's step cards** (`StepCard`; Joe, 25 Dec 2026) the player's frame and name colour show too,
+  at the signed sizes: the frame is cut from its own picture (card.css), the avatar gives way before a name is cut, and
+  a player on the plain frame keeps the plain card.
 - **Tier pills** read "Tier 1"–"Tier 7" while the tier names are under review.
 - **The blank card** (`blank`) is stage 8's neutral card. `landing` lands the name and avatar with a settle; reduced
   motion and Battery saver use one crossfade instead.

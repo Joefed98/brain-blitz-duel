@@ -80,6 +80,7 @@ import { V3_SAIL_W } from "@/lib/arcade/minigolfHolesV3";
 import { MG_PRESENT, MG_PRESENT_TIP, MG5_FOOT_CSS, MG5_SIGN_CSS, mg5Finish, mg5Hole, mg5Preview, mg5Sweep, mg5Track } from "@/lib/arcade/minigolfV5.renderer";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { cameraMatrices, project, type CameraMatrices, type CameraPose, type Vec3 } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
 import {
@@ -117,6 +118,7 @@ import {
 import { CAPTAIN_3D_URL } from "@/lib/three/captain3d.data";
 import { loadProps } from "@/lib/three/loader";
 import { SweepCaptain } from "./minigolf3dCaptain";
+import { WornBall } from "./skins3dWorn";
 import { MG3D_BALL_R, MG3D_FENCE_T, MG3D_M, MG3D_PIN_H, mg3dBallLift, mg3dMixPose, mg3dPlanPose, mg3dPoint, mg3dPose, mg3dStand, mg3dSweepPose, mg3dUnits, mg3dViewDir, mg3dWalls } from "./minigolf3dLayout";
 
 const M = MG3D_M;
@@ -944,6 +946,7 @@ class MinigolfView implements ThreeView<MinigolfState> {
   private readonly holes = new Map<string, HoleParts>();
   private shown = "";
   private readonly ball: Mesh;
+  private readonly worn: WornBall;
   private readonly ballShade: Mesh;
   private readonly spot: Mesh;
   private readonly spotGain = { value: 0 };
@@ -1024,6 +1027,7 @@ class MinigolfView implements ThreeView<MinigolfState> {
     this.pile = soft ? null : new Pile(20000, this.owned);
     if (this.pile) scene.add(this.pile.mesh);
     if (soft) liteMaterials(scene);
+    this.worn = new WornBall(this.ball, MG3D_BALL_R, soft);
     this.captain = new SweepCaptain(soft);
     scene.add(this.captain.group);
   }
@@ -1288,7 +1292,13 @@ class MinigolfView implements ThreeView<MinigolfState> {
     noteMinigolfHud(s, true);
   }
 
+  /** The player's own ball (skins3dWorn.ts): the same place and size as the default's. */
+  setLook(look: GameLook): void {
+    this.worn.wear(look.skin);
+  }
+
   dispose(): void {
+    this.worn.dispose();
     this.captain.dispose();
     for (const q of this.holes.values()) for (const o of q.owned) o.dispose();
     for (const o of this.owned) o.dispose();

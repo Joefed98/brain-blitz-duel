@@ -45,6 +45,7 @@ import { fk10Hero, fk10KeeperJoints } from "@/lib/arcade/freekickV10.pose";
 import { FREEKICK_REV_10, FK8_AIM, FK8_GOAL_H, FK8_GOAL_HALF_W, FK8_KICKS, FK8_OVER, FK8_SETTLE, fk8KickOf, fk8Settings, type Fk8State } from "@/lib/arcade/freekickV8";
 import { drawFreekickV8, fk8Layer } from "@/lib/arcade/freekickV8.renderer";
 import { FK8_W, fk8Camera, fk8PxPerMetre, fk8View } from "@/lib/arcade/freekickV8.view";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { createHost, type ThreeHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import { loadProps } from "../loader";
@@ -53,6 +54,7 @@ import { FREEKICK_3D_URL } from "./freekick3d.data";
 import { Freekick10View } from "./freekick10View";
 import { loadFaces } from "./footballers";
 import { FK3D_GLOVE_X, FK3D_GLOVE_Y, FK3D_KEEPER_Z, fk3dLayout, type Fk3dFigure } from "./freekick3dLayout";
+import { WornBall } from "./skins3dWorn";
 import { basePose, canvasTex, glowSprite, kit, makeFigure, rng, runPose, setFigure, std, wallPose, type Figure, type Joints } from "./sports3dKit";
 
 const POST = FK8_GOAL_HALF_W / 1000;
@@ -247,6 +249,7 @@ class FreekickView implements ThreeView<Fk8State> {
   private readonly heroNo: Mesh;
   private readonly ball: Mesh;
   private readonly ballGlow: Sprite;
+  private readonly worn: WornBall;
   private readonly hoop: Group;
   private readonly hoopRim: Mesh;
   private readonly hoopStuds: Mesh[] = [];
@@ -503,6 +506,7 @@ class FreekickView implements ThreeView<Fk8State> {
     W.add(this.flag);
 
     if (host.software) liteMaterials(scene);
+    this.worn = new WornBall(this.ball, 1, host.software);
   }
 
   draw(s: Readonly<Fk8State>, size: CanvasSize, ratio: number, nowMs: number): void {
@@ -687,7 +691,13 @@ class FreekickView implements ThreeView<Fk8State> {
     }
   }
 
+  /** The player's own football (skins3dWorn.ts): the same place, size and turn as the default's. */
+  setLook(look: GameLook): void {
+    this.worn.wear(look.skin);
+  }
+
   dispose(): void {
+    this.worn.dispose();
     this.disposeLights();
     for (const t of this.textures) t.dispose();
     this.host.dispose();
