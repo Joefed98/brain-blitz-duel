@@ -1,0 +1,125 @@
+/*
+ * "No clock" on a puzzle's page, and the light its press sets off (Joe's signed sheets r2-nc-1 and r2-nc-2, 25 Dec 2026;
+ * docs/build-dec-2026/no-clock/README.md). The round's own pale look is components/practice/noClock/no-clock.css.
+ */
+
+/* ------------------------------------------------------------------ the two buttons */
+.nc-duo {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 14px 10px;
+  align-items: start;
+}
+.nc-silver {
+  height: 54px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--jz-lights-silver);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  color: var(--jz-lights-on-silver);
+  font: 800 16px/20px var(--jz-font);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.nc-silver:is(:active, [data-pressed]) {
+  background: var(--jz-lights-silver-down);
+  transform: translateY(2px);
+}
+/* The clip cuts an outline off: the ring is drawn inside the button. */
+.nc-silver:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--jz-lights-ink);
+}
+.nc-duo-note {
+  color: var(--jz-text-2);
+  font: 600 14px/20px var(--jz-font);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ the light: a pale copy of the page, let in from the button */
+.nc-spread {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+}
+.nc-spread-page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--jz-lights-base);
+  -webkit-mask-image: radial-gradient(circle at var(--nc-x) var(--nc-y), black var(--nc-r), transparent calc(var(--nc-r) + 90px));
+  mask-image: radial-gradient(circle at var(--nc-x) var(--nc-y), black var(--nc-r), transparent calc(var(--nc-r) + 90px));
+}
+.nc-spread-ring {
+  position: absolute;
+  top: var(--nc-y);
+  left: var(--nc-x);
+  width: calc((var(--nc-r) + 46px) * 2);
+  height: calc((var(--nc-r) + 46px) * 2);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 72%, var(--jz-lights-glow) 90%, transparent);
+  transform: translate(-50%, -50%);
+}
+/* Fully up: no mask, and the ring has left the screen. */
+.nc-spread[data-full] .nc-spread-page {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.nc-spread[data-full] .nc-spread-ring {
+  display: none;
+}
+
+/* The page with the lights on: the poster keeps its art, everything under it is pale. */
+.nc-spread-page :is(.gm-poster-body, .gm-poster-play, .hl-panel) {
+  --jz-text: var(--jz-lights-ink);
+  --jz-text-2: var(--jz-lights-ink-2);
+  --jz-text-3: var(--jz-lights-ink-3);
+  --jz-surface: var(--jz-lights-panel);
+  --jz-line: var(--jz-lights-line);
+}
+.nc-spread-page > *,
+.nc-spread-page .bg-background,
+.nc-spread-page .gm-poster-page {
+  background: var(--jz-lights-base);
+}
+.nc-spread-page .screen-background,
+.nc-spread-page .gm-poster-play::before {
+  display: none;
+}
+.nc-spread-page .gm-poster-body {
+  background: var(--jz-lights-page);
+}
+.nc-spread-page .gm-poster-play {
+  background: var(--jz-lights-base);
+}
+.nc-spread-page .gm-poster-stats,
+.nc-spread-page .gm-poster-stats > * {
+  background: var(--jz-lights-panel);
+  box-shadow: none;
+}
+.nc-spread-page :is(.gm-poster-stat-label, .gm-poster-stat-value, .gm-poster-pip, .gm-poster-pip *) {
+  color: var(--jz-lights-ink);
+}
+.nc-spread-page .jz-btn[data-variant="secondary"] {
+  border-color: transparent;
+  background: var(--jz-lights-panel);
+  box-shadow: 0 4px 0 var(--jz-lights-line);
+  color: var(--jz-lights-ink);
+}
+.nc-spread-page .hl-panel {
+  border-color: transparent;
+  background: var(--jz-lights-panel);
+  color: var(--jz-lights-ink);
+}
+.nc-spread-page .gm-poster-pip {
+  background: var(--jz-lights-pip);
+  box-shadow: inset 0 0 0 1px var(--jz-lights-line);
+}
+.nc-spread-page .gm-poster-pip[aria-checked="true"] {
+  background: var(--jz-lights-white);
+  box-shadow: inset 0 0 0 2.5px var(--jz-lights-ink);
+}
+.nc-spread-page .gm-poster-pip-result {
+  opacity: 0.25;
+}

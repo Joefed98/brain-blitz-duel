@@ -15,6 +15,7 @@
  * crossing is the finish. One drag is one move; Undo takes the last move back and Reset all of them (both free).
  */
 
+import { roomFor, timeDigits } from "./longRound";
 import { untangleLevelOf, type UntangleLevel } from "./untangleLevels";
 
 export const UNTANGLE_REV = 1;
@@ -237,17 +238,17 @@ export function decodeUntangleLog(answer: string, latestMs: number): { events: U
   const note = (why: string) => {
     diag.first ??= why;
   };
-  const re = /^(?:(\d{1,2})>(\d{1,4})\.(\d{1,4})|([ur]))@(\d{1,7})$/;
+  const re = /^(?:(\d{1,2})>(\d{1,4})\.(\d{1,4})|([ur]))@(\d{1,8})$/;
   let last = 0;
   for (const raw of body.split(",")) {
     diag.received++;
-    if (events.length >= UNTANGLE_MAX_EVENTS) {
+    if (events.length >= roomFor(UNTANGLE_MAX_EVENTS)) {
       diag.dropped++;
       note("too many moves");
       continue;
     }
     const m = re.exec(raw);
-    if (!m) {
+    if (!m || m[5]!.length > timeDigits()) {
       diag.dropped++;
       note(`unreadable move "${raw.slice(0, 14)}"`);
       continue;

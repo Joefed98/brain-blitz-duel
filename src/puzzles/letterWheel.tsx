@@ -1,3 +1,4 @@
+import { roomFor } from "@/lib/duel/longRound";
 import { useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -489,7 +490,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       }, 350);
       return;
     }
-    if (word.length >= 3 && checkWord && usesLog && log.length < LW_MAX_TRACES) setLog((l) => [...l, word]);
+    if (word.length >= 3 && checkWord && usesLog && log.length < roomFor(LW_MAX_TRACES)) setLog((l) => [...l, word]);
     if (word.length < 3 || !checkWord) {
       if (word.length > 0 && word.length < 3) {
         setShake(true);

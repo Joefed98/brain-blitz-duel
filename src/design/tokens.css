@@ -370,6 +370,36 @@
   --jz-tile-motif-shadow: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6));
   --jz-tile-star-off: rgb(238 242 255 / 0.32);
 
+  /* ------------------------------------------------ the lights up: practice with no clock (Joe, 25 Dec 2026) */
+  /* The pale look of a no-clock round and of the press that opens it (DESIGN.md section 2, the no-clock named exception;
+     docs/build-dec-2026/no-clock/README.md). Only there: a scored round never uses one of these. The same in both themes. */
+  --jz-lights-ink: #101A38;
+  --jz-lights-ink-2: #26355F;
+  --jz-lights-ink-3: #3A4A76;
+  --jz-lights-disc: #17224A;
+  --jz-lights-bar: linear-gradient(180deg, #EAF0FC, #C6D2EB);
+  --jz-lights-sheet: linear-gradient(180deg, #F1F5FE, #C6D2EB);
+  --jz-lights-page: linear-gradient(180deg, #EEF3FD, #D5DFF3);
+  --jz-lights-base: #DCE5F6;
+  --jz-lights-frame: #D3DDF1;
+  --jz-lights-panel: #CBD6EE;
+  --jz-lights-pip: #C9D5EE;
+  --jz-lights-line: #A3B3D6;
+  --jz-lights-line-2: #9FB0D4;
+  --jz-lights-white: #FFFFFF;
+  --jz-lights-up: #FFFFFF, rgb(243 247 255 / 0.96) 45%, rgb(226 234 250 / 0.88) 100%;
+  --jz-lights-glow: rgb(255 255 255 / 0.4);
+  --jz-lights-silver: linear-gradient(180deg, #DCE6FA, #A9B9DC);
+  --jz-lights-silver-down: linear-gradient(180deg, #FFFFFF, #E3EBFB);
+  --jz-lights-on-silver: #0D1428;
+  --jz-lights-act: linear-gradient(180deg, #2D3D6C, #1B2750);
+  --jz-lights-act-lo: #BFCCE8;
+  --jz-lights-on-act-lo: #142044;
+  --jz-lights-sheet-shadow: 0 -14px 40px rgb(5 7 14 / 0.45);
+  --jz-lights-word: #26345A;
+  --jz-lights-word-ink: #C7D3EE;
+  --jz-lights-words: #14203A;
+
   /* ------------------------------------------------ category accents (moved from styles.css, unchanged) */
   --category-word: #4D8CFF;
   --category-number: #3DDC84;

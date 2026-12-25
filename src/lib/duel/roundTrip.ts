@@ -19,6 +19,7 @@
  * Scoring, the puzzle standard: a closed loop is 150 + length (25, full at the best loop's length, 0 at 10 % over) +
  * speed (25, full by 30 s, 0 at the buzzer). Not closed: up to 120 by the share of legs drawn (legs ÷ towns).
  */
+import { roomFor } from "./longRound";
 import { saltSeed, seededRng } from "./seededRng";
 import { STANDARD_MAX, speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./standard/shape";
 
@@ -396,7 +397,7 @@ export function decodeRoundTrip(answer: string, latestMs = Infinity, withFinish 
     const at = item.indexOf("@");
     const head = at < 0 ? "" : item.slice(0, at);
     const tail = at < 0 ? "" : item.slice(at + 1);
-    if (index >= ROUND_TRIP_EVENT_MAX || !INT.test(tail) || !(head === "u" || head === "x" || (withFinish && head === "f") || INT.test(head))) {
+    if (index >= roomFor(ROUND_TRIP_EVENT_MAX) || !INT.test(tail) || !(head === "u" || head === "x" || (withFinish && head === "f") || INT.test(head))) {
       diag.dropped++;
       return;
     }

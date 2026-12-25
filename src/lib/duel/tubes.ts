@@ -4,6 +4,7 @@
  * client-reported "solved" is never trusted.
  */
 
+import { roomFor } from "./longRound";
 import { TUBE_CAPACITY, TUBES_COLOURS, TUBES_COUNT } from "./types";
 
 /** One tube per entry, bottom ball first, holding colour indices. */
@@ -126,7 +127,7 @@ export function decodeTubeMoves(raw: string, count: number = TUBES_COUNT): TubeM
         ),
     )
     .map(([from, to]) => ({ from: from!, to: to! }))
-    .slice(0, TUBE_MOVE_MAX);
+    .slice(0, roomFor(TUBE_MOVE_MAX));
 }
 
 /** Replays a pour list, skipping anything illegal — the one source of truth. */
@@ -173,7 +174,7 @@ export const TUBE_LOG_MAX = 300;
 export function decodeTubeLog(raw: string, count: number = TUBES_COUNT): TubeToken[] {
   const out: TubeToken[] = [];
   for (const part of String(raw ?? "").split(",")) {
-    if (out.length >= TUBE_LOG_MAX) break;
+    if (out.length >= roomFor(TUBE_LOG_MAX)) break;
     const token = part.trim();
     if (token === "u") out.push("undo");
     else if (token === "r") out.push("reset");

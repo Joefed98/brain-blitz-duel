@@ -222,6 +222,41 @@ function PracticeJoules() {
 }
 
 /** Dev-only (?dev=1): what the server did with this arcade run. */
+/**
+ * A no-clock round's answer (practice/noClock, 25 Dec 2026): the game's own answer board, fitted as the reveal fits it, with
+ * none of the reveal's score, words, sounds or beats. The solution first; the player's own board is on the same switch.
+ */
+export function NoClockReveal({ puzzle, myAnswer, myCorrect, myExtra }: { puzzle: PuzzleData; myAnswer: string; myCorrect: boolean; myExtra: Record<string, unknown> | null }) {
+  const board = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const tray = useRef<HTMLDivElement>(null);
+  const gameViews = useGameViewsHost();
+  useRevealLabels(board);
+  useRevealFit(board, card, tray);
+  useRevealMore(board);
+  return (
+    <div data-skin="room" data-answer-reveal="" className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left">
+      <RevealScreen
+        kind="puzzle"
+        header={null}
+        score={null}
+        stage={
+          <div ref={board} data-skin-off="" className="answer-reveal-content relative isolate flex w-full min-h-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto text-base">
+            <div ref={tray} aria-hidden="true" data-reveal-tray="" className="reveal-tray" />
+            <SolutionSwitch type={puzzle.type} root={board} onChange={() => undefined} off={gameViews.groups.length > 0} />
+            <div ref={card} data-reveal-card="" className="reveal-card">
+              <RevealGameViewsProvider value={gameViews.host}>
+                <GameReveal puzzle={puzzle} myAnswer={myAnswer} myCorrect={myCorrect} myReactionAvgMs={null} timeLimitMs={puzzleTimeLimitMs(puzzle)} myExtra={myExtra} validRows={Array.isArray(myExtra?.["validRows"]) ? (myExtra["validRows"] as number[]) : undefined} />
+              </RevealGameViewsProvider>
+            </div>
+          </div>
+        }
+        viewControl={gameViews.groups.length ? { groups: gameViews.groups, onChange: gameViews.setView } : null}
+      />
+    </div>
+  );
+}
+
 function DevDiagnostics({ extra }: { extra: Record<string, unknown> | null }) {
   const [on, setOn] = useState(false);
   useEffect(() => setOn(devDiagnosticsOn()), []);

@@ -4,6 +4,7 @@
  * sends). Nothing here knows how a starting spread is chosen.
  */
 
+import { roomFor } from "./longRound";
 import { TOWER_PEGS } from "./types";
 
 /** Each peg holds disc sizes from bottom to top; a peg is always descending. */
@@ -66,7 +67,7 @@ export function decodeTowerMoves(raw: string): TowerMove[] {
         move.to >= 0 &&
         move.to < TOWER_PEGS,
     )
-    .slice(0, TOWER_MOVE_MAX);
+    .slice(0, roomFor(TOWER_MOVE_MAX));
 }
 
 export interface TowerReplay {

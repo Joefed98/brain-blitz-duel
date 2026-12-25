@@ -1,4 +1,5 @@
 /** Forage `wordHuntRev 7` and 8: the deal and the grade, server only (rules in forage.ts). */
+import { roomFor } from "../longRound";
 import type { Level } from "@/lib/levels/levels";
 import type { Graded } from "../resultShape";
 import type { WordHuntPuzzleData } from "../types";
@@ -41,7 +42,7 @@ export function dealForagePlay(level: Level, seed: number | undefined): WordHunt
 export function forageWords(p: WordHuntPuzzleData, answer: string): { word: string; path: number[] }[] {
   const out: { word: string; path: number[] }[] = [];
   const seen: string[] = [];
-  for (const entry of answer.slice(0, WORDHUNT_ANSWER_CAP).split(",").reverse()) {
+  for (const entry of answer.slice(0, roomFor(WORDHUNT_ANSWER_CAP)).split(",").reverse()) {
     const path = (entry.split(":")[1] ?? "").split("-").map((c) => Number.parseInt(c, 10)).filter(Number.isFinite);
     const verdict = checkWordHuntPath(p.grid, path, seen, wordHuntMinLength(p));
     if (!verdict.valid) continue;

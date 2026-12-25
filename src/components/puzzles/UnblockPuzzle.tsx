@@ -1,5 +1,5 @@
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useGameKeys } from "@/lib/desktop";
 
 import {
@@ -15,7 +15,7 @@ import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { PlayActions, PlayCount } from "@/components/frame/Placement";
 import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
 import { useStill } from "@/components/puzzles/pattern/looks/TrioTable";
-import { useLookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
+import { useLookFinish, type LookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
 import { UnblockGates, UnblockMark } from "@/components/puzzles/pattern/unblockGates";
 import { CostLabel } from "@/components/puzzles/CostLabel";
 import { usesPatternDec22 } from "@/lib/duel/patternDec22";
@@ -28,6 +28,7 @@ import type { BoardFinishContext } from "@/lib/frame/puzzleFrame";
 import { lightPatternBoard } from "./pattern/boardLight";
 import { applyMove, clampSlide, decodeMoves, encodeMoves, gateHome, isSolved, occupancy, position, vehicleCells, type UnblockMove } from "@/lib/duel/unblock";
 import { litLotSize } from "@/components/puzzles/pattern/unblockLit";
+import { useNoClockAnswer } from "@/lib/duel/noClockAnswer";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
 import {
   UNBLOCK_COLS,
@@ -266,6 +267,11 @@ export function UnblockBoard({
   );
 }
 
+/** The answer driven on the lot: a move each step, the whole of it within a few seconds, then the gates' lights. */
+const ANSWER_STEP_MS = 260;
+const ANSWER_MOST_MS = 5_000;
+const ANSWER_HOME_MS = 1_400;
+
 interface UnblockPuzzleProps {
   puzzle: UnblockPuzzleData;
   phaseStartedAt: number;
@@ -350,7 +356,36 @@ export function UnblockPuzzle({
     return position(vehicle) + delta;
   }, [N, lot.rows]);
 
-  const ending = useLookFinish("unblock", !free);
+  const finished = useLookFinish("unblock", !free);
+  // The answer, once asked for (a no-clock round only): the cars drive it from the dealt lot, then stand at their gates.
+  const answer = useNoClockAnswer("unblock");
+  const [homeAt, setHomeAt] = useState<number | null>(null);
+  const answerEnd = useMemo<LookFinish | null>(
+    () => (homeAt === null ? null : { kind: "win", progress: (at) => (reduced ? 1 : Math.min(1, Math.max(0, (at - homeAt) / ANSWER_HOME_MS))) }),
+    [homeAt, reduced],
+  );
+  useEffect(() => {
+    if (!answer) return;
+    const played = decodeMoves(answer.solution ?? "");
+    let board: UnblockVehicle[] = puzzle.vehicles.map((v) => ({ ...v }));
+    const boards = [board];
+    for (const move of played) {
+      const next = applyMove(board, move, lot);
+      if (!next) break;
+      boards.push((board = next));
+    }
+    let timer = 0;
+    const show = (n: number) => {
+      setVehicles(boards[n]!);
+      setHistory(boards.slice(0, n));
+      setMoves(played.slice(0, n));
+      if (n < boards.length - 1) timer = window.setTimeout(() => show(n + 1), Math.min(ANSWER_STEP_MS, ANSWER_MOST_MS / boards.length));
+      else setHomeAt(performance.now());
+    };
+    show(reduced ? boards.length - 1 : 0);
+    return () => window.clearTimeout(timer);
+  }, [answer]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ending = answer ? answerEnd : finished;
   const drag = useDragSnap<number>({
     disabled: locked || escaping || ending !== null,
     onAbandon: () => setGhost(null),
@@ -508,7 +543,7 @@ export function UnblockPuzzle({
           </PlayCount>
         }
         actions={
-          ending ? null : (
+          ending || answer ? null : (
             <PlayActions>
               <CornerButton icon="undo" label="Undo" data-unblock-dock="undo" disabled={locked || history.length === 0} onClick={undo} />
               <CornerButton icon="reset" label="Reset" data-unblock-dock="reset" disabled={locked || moves.length === 0} onClick={reset} />

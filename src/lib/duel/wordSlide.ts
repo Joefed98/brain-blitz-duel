@@ -5,6 +5,7 @@
  * swaps two tiles of the last unlocked row.
  */
 
+import { roomFor } from "./longRound";
 import type { ParBonusCurve } from "./parBonus";
 
 export const WS_SIZE = 5;
@@ -133,7 +134,7 @@ export function decodeSlideTokens(raw: string, size: number = WS_SIZE): string[]
   if (typeof raw !== "string" || !raw) return [];
   return raw
     .split(",")
-    .slice(0, 600)
+    .slice(0, roomFor(600))
     .filter((t) => parseToken(t, size) !== null);
 }
 

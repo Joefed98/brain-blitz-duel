@@ -16,6 +16,10 @@ import {
   SaveDemoButton,
   TimerBar,
 } from "@/components/practice/practiceRound";
+import { spreadLights } from "@/components/practice/noClock/lights";
+import { dealNoClock, type NoClockPress } from "@/components/practice/noClock/deal";
+import { NO_CLOCK_LIMIT_MS, offersNoClock } from "@/lib/duel/noClock";
+import { prefersReducedMotion } from "@/lib/motion";
 import { Button, Icon, LoadingLine } from "@/design/components";
 import { FirstRunStart, MakingPuzzle } from "@/components/practice/MakingPuzzle";
 import { useIntroClock } from "@/components/practice/introClock";
@@ -106,7 +110,7 @@ import { APP_NAME } from "@/lib/brand";
 import { boardWinHoldUntil, finishHoldUntil, noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
-import { notePracticePlayed } from "@/lib/duel/practiceRecent";
+import { notePracticeOpened, notePracticePlayed } from "@/lib/duel/practiceRecent";
 import { inputTypeField } from "@/lib/inputType";
 import { PageAside } from "@/components/app/PageAside";
 
@@ -190,7 +194,7 @@ export const Route = createFileRoute("/practice")({
   component: PracticeScreen,
 });
 
-type Stage = "list" | "loading" | "intro" | "puzzle" | "reveal" | "offline";
+type Stage = "list" | "loading" | "intro" | "puzzle" | "reveal" | "offline" | "noclock";
 
 interface Graded {
   puzzle: PuzzleData;
@@ -297,6 +301,10 @@ const loadTwice = <T,>(ask: () => Promise<T>): Promise<T | null> =>
   ask()
     .catch(() => new Promise<void>((go) => setTimeout(go, CODE_AGAIN_MS)).then(ask))
     .catch(() => null);
+
+/** A no-clock round's screen, on its own (components/practice/noClock): a page asks for it once it has settled. */
+type NoClockScreen = typeof import("@/components/practice/noClock/NoClockRound").default;
+const loadNoClockRound = (): Promise<NoClockScreen> => import("@/components/practice/noClock/NoClockRound").then((m) => m.default);
 
 function PracticeScreen() {
   const [stage, setStage] = useState<Stage>("list");
@@ -667,6 +675,44 @@ function PracticeScreen() {
     [exampleMode, beginIntro],
   );
 
+  /**
+   * "No clock" on a puzzle's page (Joe's signed sheets, 25 Dec 2026; docs/build-dec-2026/no-clock/README.md): the lights come
+   * up from the button while the deal and the round's own screen load, then that screen takes over (NoClockRound.tsx). It
+   * shares nothing with a timed round but this route's Back, music and update gate, and none of the recording below.
+   */
+  const [noClock, setNoClock] = useState<NoClockPress | null>(null);
+  const [noClockMusic, setNoClockMusic] = useState<string | null>(null);
+  const NoClockRound = useRef<NoClockScreen | null>(null);
+  const openNoClock = useCallback(async (next: PuzzleType, button: HTMLElement) => {
+    unlockAudio();
+    const name = PUZZLE_REGISTRY[next].name;
+    setNoticeRetry(null);
+    if (!isOnline()) return setNotice(`${name} with no clock needs a connection.`);
+    setNotice(null);
+    const id = ++loadId.current;
+    const level = playLevel(next);
+    const deal = dealNoClock(next, level);
+    const lights = prefersReducedMotion() ? null : spreadLights(button);
+    const [screen] = await Promise.all([loadTwice(loadNoClockRound), lights?.up]);
+    if (!screen || id !== loadId.current) {
+      lights?.release();
+      if (id !== loadId.current) return;
+      setNotice(`Couldn’t get a ${name} game. Check your signal, then try again.`);
+      // The page is where the app may move to a new version, whose files these would be (as a timed deal's own notice).
+      void appUpdater()?.check({ force: true });
+      return;
+    }
+    NoClockRound.current = screen;
+    notePracticeOpened(next);
+    setNoClock({ id, type: next, level, deal, release: () => lights?.release() });
+    setStage("noclock");
+  }, []);
+  const leaveNoClock = useCallback(() => {
+    loadId.current++;
+    setNoClock(null);
+    setStage("list");
+  }, []);
+
   // A Warm up tile (?game=): start that game once, then drop the parameter so Back and a reload show the list.
   const openedFromSearch = useRef(false);
   useEffect(() => {
@@ -708,6 +754,7 @@ function PracticeScreen() {
     setRevealAt(null);
     setStartedAt(0);
     setHelpOpen(false);
+    setNoClock(null);
     setStage("list");
   }, [stateKey]);
 
@@ -718,7 +765,7 @@ function PracticeScreen() {
   useEffect(() => {
     const before = lastPage.current;
     lastPage.current = search.page;
-    if (before && !search.page && (stage === "loading" || stage === "intro" || stage === "puzzle")) {
+    if (before && !search.page && (stage === "loading" || stage === "intro" || stage === "puzzle" || stage === "noclock")) {
       stopWarning10();
       cancelIntro();
     } else if (before && search.page !== before && stage !== "list") {
@@ -1011,6 +1058,10 @@ function PracticeScreen() {
   const roundEnded = endedKey === stateKey;
   useRoundMusic(
     {
+      // A no-clock round's music plays on, with no build-up: its clock has a day on it.
+      ...(noClock
+        ? { key: noClockMusic ?? stateKey, track: roundMusicFor(noClock.type, puzzleDef(noClock.type).category), on: noClockMusic !== null, remainingMs: NO_CLOCK_LIMIT_MS, reason: "practice-back" }
+        : {
       key: stateKey,
       track: type ? roundMusicFor(type, puzzleDef(type).category) : null,
       on: countdownBegun || (stage === "puzzle" && !roundEnded && (musicRemaining ?? 1) > 0),
@@ -1023,6 +1074,7 @@ function PracticeScreen() {
           : stage === "reveal"
             ? "reveal"
             : "practice-back",
+          }),
     },
     "left-practice",
   );
@@ -1088,6 +1140,7 @@ function PracticeScreen() {
                 level={levelChoice.games[pageType] ?? levelChoice.catalogue}
                 onLevel={(next) => setGameLevel(pageType, next)}
                 onPlay={() => void load(pageType, true)}
+                onNoClock={offersNoClock(pageType) ? (button) => void openNoClock(pageType, button) : undefined}
                 options={pageType === "beat" ? <TrackRow track={track} onTrack={setTrack} /> : null}
                 hill={hasHill(pageType) ? (
                     <HillPanel
@@ -1189,6 +1242,22 @@ function PracticeScreen() {
           }
         />
       </PhoneShell>
+    );
+  }
+
+  if (stage === "noclock" && noClock && NoClockRound.current) {
+    const Round = NoClockRound.current;
+    return (
+      <Round
+        key={noClock.id}
+        press={noClock}
+        onLeave={leaveNoClock}
+        onMusic={setNoClockMusic}
+        onTimed={() => {
+          setNoClock(null);
+          void load(noClock.type, true, noClock.level);
+        }}
+      />
     );
   }
 

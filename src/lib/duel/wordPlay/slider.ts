@@ -14,6 +14,7 @@
  * 3 of row 2, "X" resets. The server replays it with its dictionary (every lock and swap checked); the phone, which only
  * offers legal ones, replays it without.
  */
+import { roomFor } from "../longRound";
 import type { Level } from "@/lib/levels/levels";
 import { markedRowWord, shiftToken, type SlideShift } from "../wordSlide";
 import { playScoreHelp } from "./score";
@@ -55,7 +56,7 @@ export function parseSliderAction(token: string, size: number): SliderAction | n
 /** The actions of a stored answer (at most 600, unknown ones dropped). */
 export function decodeSliderActions(raw: string, size: number): string[] {
   if (typeof raw !== "string" || !raw) return [];
-  return raw.split(",").slice(0, 600).filter((t) => parseSliderAction(t, size) !== null);
+  return raw.split(",").slice(0, roomFor(600)).filter((t) => parseSliderAction(t, size) !== null);
 }
 
 export const sliderSwapToken = (row: number, a: number, b: number) => `S${row}${Math.min(a, b)}${Math.max(a, b)}`;

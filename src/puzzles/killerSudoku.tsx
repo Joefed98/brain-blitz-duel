@@ -20,6 +20,7 @@ import {
   type KillerPuzzle,
 } from "@/lib/duel/killerSudoku";
 import { directionOf, useGameKeys } from "@/lib/desktop";
+import { useNoClockAnswer } from "@/lib/duel/noClockAnswer";
 import { gameFx } from "@/lib/fx/kit";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 
@@ -34,7 +35,8 @@ const DIGITS = [1, 2, 3, 4, 5, 6];
 /** How long Check shows Expert's clashes. */
 const CHECK_SHOW_MS = 2_000;
 
-export type KillerTone = "given" | "entry" | "wrong" | "missed";
+/** `answer`: a digit the player hadn’t got, in the answer shown on the board of a no-clock round. */
+export type KillerTone = "given" | "entry" | "wrong" | "missed" | "answer";
 
 /** The win (3.7 s): one cage triggers the next, its digits spring up gold and press back into the glowing page. */
 export const KILLER_WIN_MS = 3700;
@@ -183,7 +185,7 @@ export function KillerBoard({
                 data-end-wrong={endWrong ? "" : undefined}
                 className="killer-cell relative flex min-h-0 min-w-0 items-center justify-center rounded-md"
                 style={win ? ({ "--k-at": `${times[own[cell] ?? 0] ?? 0}ms`, "--k-lean": `${((cell * 7) % 5) * 6 - 12}deg` } as CSSProperties) : undefined}
-                aria-label={`Row ${row + 1} column ${col + 1}, ${value ? value : marks.length ? `notes ${marks.join(" ")}` : "empty"}${tone === "given" ? ", given" : tone === "wrong" || endWrong ? ", wrong" : tone === "missed" ? ", missed" : ""}${clash ? ", clashes" : ""}, cage ${cages[own[cell] ?? 0]?.sum ?? ""}`}
+                aria-label={`Row ${row + 1} column ${col + 1}, ${value ? value : marks.length ? `notes ${marks.join(" ")}` : "empty"}${tone === "given" ? ", given" : tone === "wrong" || endWrong ? ", wrong" : tone === "missed" ? ", missed" : tone === "answer" ? ", the answer" : ""}${clash ? ", clashes" : ""}, cage ${cages[own[cell] ?? 0]?.sum ?? ""}`}
               >
                 {value ? (
                   <span key={value} className={`killer-digit ${tone === "given" ? "killer-given" : ""} ${placed === cell ? "killer-pop" : ""}`}>
@@ -448,6 +450,29 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
   const cageState = cageNow >= 0 ? states[cageNow] : undefined;
   const cageSum = cageNow >= 0 ? cages[cageNow]!.sum : 0;
   const cageLeft = cageNow >= 0 ? cages[cageNow]!.cells.length - (cageState?.filled ?? 0) : 0;
+
+  // The answer, once asked for (a no-clock round only): the player's own right digits stay, the rest is grey.
+  const answered = useNoClockAnswer("sudoku")?.solution;
+  if (answered)
+    return (
+      <LookStage
+        game="sudoku"
+        className={square ? "killer-square" : ""}
+        easy={square ? { cols: SUDOKU_COLS, rows: SUDOKU_COLS, maxCell: 62, around: [6, 6] } : undefined}
+        end={null}
+        count={<span>{`Filled\u2002${filled} / ${SUDOKU_CELLS}`}</span>}
+        attrs={{ "data-killer": "" }}
+        pad={<div aria-hidden="true" className="killer-pad" />}
+        actions={<LookActions dock="sudoku" data-game-controls="actions">{null}</LookActions>}
+      >
+        <KillerBoard
+          values={answered}
+          tones={answered.map((value, cell) => (givens[cell] ? "given" : entries[cell] === value ? "entry" : "answer"))}
+          cages={cages}
+          tall={!square}
+        />
+      </LookStage>
+    );
 
   return (
     <LookStage

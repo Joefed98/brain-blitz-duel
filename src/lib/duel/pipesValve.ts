@@ -8,6 +8,7 @@
  * every pipe is wet shuts and drains the same way. Water moves before a turn made at the same millisecond.
  * The source is the valve: it is dealt as it lies in the solution and never turns.
  */
+import { roomFor, timeDigits } from "./longRound";
 import { pipesDims, rotateMask, tileOpenings, PIPE_BITS, PIPE_E, PIPE_N, PIPE_S, PIPE_W } from "./logic";
 import type { PipesPuzzleData, PipeTile } from "./types";
 
@@ -162,7 +163,7 @@ export function sealedPipes(sides: readonly number[], source: number, cols: numb
    milliseconds in base 36, then "!" opens the valve, "*" resets, "+" or "-" and the tile in base 36 turns it. */
 export function encodePipesLog(sides: readonly number[], events: readonly PipesEvent[]): string {
   let last = 0;
-  const log = events.slice(0, PIPES_EVENT_CAP).map((e) => {
+  const log = events.slice(0, roomFor(PIPES_EVENT_CAP)).map((e) => {
     const gap = Math.max(0, Math.round(e.t) - last);
     last += gap;
     return `${gap.toString(36)}${e.k === "open" ? "!" : e.k === "reset" ? "*" : `${e.dir === 1 ? "+" : "-"}${e.cell.toString(36)}`}`;
@@ -176,15 +177,16 @@ export function decodePipesLog(raw: string, cells: number): PipesEvent[] {
   const out: PipesEvent[] = [];
   let t = 0;
   for (const part of String(raw).slice(at + 1).split(",")) {
-    const m = /^([0-9a-z]{1,5})(?:([!*])|([+-])([0-9a-z]{1,2}))$/.exec(part);
-    if (!m) continue;
+    const m = /^([0-9a-z]{1,6})(?:([!*])|([+-])([0-9a-z]{1,2}))$/.exec(part);
+    // A gap has five base-36 digits (16 h 47 min) as ever; six in a no-clock round.
+    if (!m || m[1]!.length > timeDigits() - 2) continue;
     t += parseInt(m[1]!, 36);
     if (m[2]) out.push({ t, k: m[2] === "!" ? "open" : "reset" });
     else {
       const cell = parseInt(m[4]!, 36);
       if (cell < cells) out.push({ t, k: "turn", cell, dir: m[3] === "+" ? 1 : -1 });
     }
-    if (out.length >= PIPES_EVENT_CAP) break;
+    if (out.length >= roomFor(PIPES_EVENT_CAP)) break;
   }
   return out;
 }

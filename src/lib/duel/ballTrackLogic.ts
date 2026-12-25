@@ -12,6 +12,7 @@
  *
  * Every arcade round (btRev 1 to 10, the marble run, src/lib/arcade/ballTrack.ts) replays and scores as before.
  */
+import { roomFor, timeDigits } from "./longRound";
 import type { Level } from "@/lib/levels/levels";
 
 /** The stamp: Ball Tracker as a Logic puzzle. Every btRev below it is the arcade marble run. */
@@ -239,9 +240,9 @@ export function encodeBtl(actions: readonly BtlAction[]): string {
 export function decodeBtl(raw: string, switches: number): BtlAction[] {
   const out: BtlAction[] = [];
   for (const tok of (raw ?? "").split(",")) {
-    if (out.length >= BTL_MAX_ACTIONS) break;
-    const m = /^([tgur])(\d{0,2})\.(\d{1,7})$/.exec(tok.trim());
-    if (!m) continue;
+    if (out.length >= roomFor(BTL_MAX_ACTIONS)) break;
+    const m = /^([tgur])(\d{0,2})\.(\d{1,8})$/.exec(tok.trim());
+    if (!m || m[3]!.length > timeDigits()) continue;
     const t = Number(m[3]);
     if (m[1] === "t") {
       const i = Number(m[2]);

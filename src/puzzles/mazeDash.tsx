@@ -1,3 +1,4 @@
+import { roomFor } from "@/lib/duel/longRound";
 import { mazeLine } from "@/components/puzzles/attention/signedLines";
 import { shownPar, usesParMoves } from "@/lib/duel/parMoves";
 import { HudPills } from "@/components/puzzles/HudPills";
@@ -550,7 +551,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
     const ahead = [...planned.current];
     const head = headNow();
     const tip = ahead[ahead.length - 1] ?? head;
-    if (cell === tip || trailRef.current.length + ahead.length > LAB_TRAIL_MAX) return;
+    if (cell === tip || trailRef.current.length + ahead.length > roomFor(LAB_TRAIL_MAX)) return;
     // An arrow held keeps one step in hand, so letting go stops the ball at once.
     if (!dragging.current && ahead.length > 1) return;
     for (const target of mazeStraightFill(tip, cell, cols) ?? [cell]) {
@@ -596,7 +597,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
       const times = [...timesRef.current];
       for (const target of steps) {
         const last = lastOf(mazeTrailRoute(next));
-        if (target === last || next.length > LAB_TRAIL_MAX) break;
+        if (target === last || next.length > roomFor(LAB_TRAIL_MAX)) break;
         if (!mazeOpen(cells, last, target, cols)) {
           bump();
           break;
@@ -626,7 +627,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
         let next = current;
         for (const target of steps) {
           const last = lastOf(mazeTrailRoute(next));
-          if (target === last || next.length > LAB_TRAIL_MAX) break;
+          if (target === last || next.length > roomFor(LAB_TRAIL_MAX)) break;
           if (!mazeOpen(cells, last, target, cols)) {
             bump();
             break;

@@ -1,0 +1,317 @@
+/*
+ * A practice round with no clock (Joe's signed sheets r2-nc-3 to r2-nc-11, 25 Dec 2026; docs/build-dec-2026/no-clock/README.md).
+ * The header, the frame round the board, the sheets and the buttons are pale from the first frame to the last; the board
+ * keeps its own colours. The colours are the --jz-lights-* tokens, used here and on the press that opens the round only.
+ */
+
+/* ------------------------------------------------------------------ the shell */
+/* The pale header starts straight under the notch strip and the pale frame runs to the screen's foot. */
+[data-no-clock-play] {
+  --nc-top: calc(env(safe-area-inset-top, 0px) + 52px);
+  --nc-foot-pad: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+[data-no-clock-play] > [data-shell-column="game"] {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+/* A tablet or computer: the phone's column in the middle, as tall boards need, with the same pale light either side. */
+@media (min-width: 600px) {
+  [data-no-clock-play] > .screen-background.screen-background {
+    left: 50%;
+    right: auto;
+    width: max(430px, 60dvh);
+    margin-left: calc(max(430px, 60dvh) / -2);
+    box-shadow: 0 0 0 100vmax var(--jz-lights-base);
+  }
+  [data-no-clock-play] > [data-shell-column="game"] {
+    max-width: max(430px, 60dvh);
+    margin-inline: auto;
+  }
+}
+.nc-frame {
+  position: absolute;
+  inset: var(--nc-top) 0 0;
+  z-index: 20;
+  border: solid var(--jz-lights-frame);
+  border-width: 5px 5px max(5px, env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ the header */
+.nc-head {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  height: 52px;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin-inline: -4px;
+  padding: 0 4px 0 9px;
+  background: var(--jz-lights-bar);
+  color: var(--jz-lights-ink);
+  font-family: var(--jz-font);
+}
+.nc-head-motif {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--jz-lights-disc);
+}
+.nc-head-words {
+  min-width: 0;
+  flex: 1;
+}
+.nc-head-name {
+  color: var(--jz-lights-ink);
+  font: 700 19px/21px var(--jz-font);
+}
+.nc-head-line {
+  color: var(--jz-lights-ink-3);
+  font: 600 13px/15px var(--jz-font);
+}
+.nc-show {
+  height: 44px;
+  flex: none;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--jz-lights-white);
+  box-shadow: inset 0 0 0 1px var(--jz-lights-line-2);
+  color: var(--jz-lights-ink);
+  font: 700 14px/18px var(--jz-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nc-show:active {
+  background: var(--jz-lights-panel);
+}
+.nc-head [data-game-menu-button] {
+  position: relative;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  color: var(--jz-lights-ink);
+}
+/* Its finger area is the button itself: Show answer stands right beside it. */
+.nc-head [data-game-menu-button]::before {
+  inset: 0;
+}
+.nc-head :focus-visible,
+.nc-end :focus-visible,
+.nc-foot :focus-visible {
+  outline: 3px solid var(--jz-lights-ink);
+  outline-offset: -3px;
+}
+:is(.nc-end, .nc-foot):focus {
+  outline: none;
+}
+
+/* ------------------------------------------------------------------ the lights full up */
+.nc-lights {
+  position: absolute;
+  inset: var(--nc-top) 0 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 20px 60px;
+  background: var(--jz-lights-page);
+  color: var(--jz-lights-ink);
+  font-family: var(--jz-font);
+  text-align: center;
+  transition: opacity 400ms ease-in;
+}
+/* The board is under it now and shows through at the far edges, brightest where the silver button was. */
+.nc-lights:not([data-no-clock-lights="lights"]) {
+  background: radial-gradient(circle at 77% 87%, var(--jz-lights-up));
+}
+.nc-lights[data-no-clock-lights="out"] {
+  opacity: 0;
+  pointer-events: none;
+}
+.nc-lights-title {
+  font-size: 34px;
+  font-stretch: 115%;
+  font-weight: 900;
+  line-height: 1.05;
+}
+.nc-lights-line {
+  margin-top: 12px;
+  color: var(--jz-lights-ink-2);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+/* ------------------------------------------------------------------ the foot sheet, and its buttons */
+.nc-foot {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 40;
+  display: flex;
+  min-height: 122px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 16px var(--nc-foot-pad);
+  background: var(--jz-lights-bar);
+  color: var(--jz-lights-ink);
+  font-family: var(--jz-font);
+}
+.nc-foot-title {
+  font: 700 17px/20px var(--jz-font);
+  text-align: center;
+}
+.nc-two {
+  display: flex;
+  gap: 10px;
+}
+.nc-two > * {
+  width: 0;
+  min-width: 0;
+  flex: 1 1 0;
+}
+.nc-ink {
+  height: 52px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--jz-lights-act);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  color: var(--jz-lights-white);
+  font: 800 16px/20px var(--jz-font);
+  cursor: pointer;
+}
+.nc-ink[data-quiet] {
+  background: var(--jz-lights-act-lo);
+  color: var(--jz-lights-on-act-lo);
+}
+.nc-ink:active {
+  transform: translateY(2px);
+}
+.nc-ink:not([data-quiet]):focus-visible {
+  outline-color: var(--jz-lights-white);
+}
+
+/* ------------------------------------------------------------------ the end */
+.nc-end {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 40;
+  display: grid;
+  gap: 16px;
+  padding: 24px 16px var(--nc-foot-pad);
+  background: var(--jz-lights-sheet);
+  box-shadow: var(--jz-lights-sheet-shadow);
+  color: var(--jz-lights-ink);
+  font-family: var(--jz-font);
+  animation: nc-rise 260ms ease-out 1 backwards;
+}
+@keyframes nc-rise {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nc-end {
+    animation: none;
+  }
+}
+.nc-end-title {
+  font-size: 27px;
+  font-stretch: 115%;
+  font-weight: 900;
+  line-height: 1.05;
+  text-align: center;
+  text-wrap: balance;
+}
+.nc-facts {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+}
+.nc-facts > div {
+  padding: 0 10px;
+  text-align: center;
+}
+.nc-facts > div + div {
+  border-left: 1px solid var(--jz-lights-line);
+}
+.nc-facts dt {
+  color: var(--jz-lights-ink-3);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.nc-facts dd {
+  margin: 2px 0 0;
+  font-size: 23px;
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 28px;
+}
+.nc-end-note {
+  color: var(--jz-lights-ink-2);
+  font: 600 15px/20px var(--jz-font);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ the answer over the play area */
+.nc-words,
+.nc-answer {
+  position: absolute;
+  inset: calc(var(--nc-top) + 5px) 5px calc(106px + var(--nc-foot-pad));
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.nc-words {
+  padding: 9px;
+  background: var(--jz-lights-words);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+}
+.nc-words-title {
+  font-size: 24px;
+  font-stretch: 115%;
+  font-weight: 800;
+  line-height: 28px;
+  text-align: center;
+}
+.nc-words-list {
+  display: grid;
+  min-height: 0;
+  flex: 1 0 auto;
+  grid-auto-rows: minmax(28px, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nc-words-list > li {
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--jz-lights-word);
+  color: var(--jz-lights-word-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.nc-answer > .jz-load-line {
+  margin: auto;
+}
+.nc-answer {
+  background: linear-gradient(180deg, var(--reveal-top), var(--reveal-mid) 55%, var(--reveal-bottom));
+  padding-block: 8px;
+}
