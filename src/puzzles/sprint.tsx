@@ -95,9 +95,12 @@ export function SprintTrack({ puzzle, posMm, airborne, stumbling, steps, hurdles
       {marks.map((m) => (
         <g key={m}>
           <line className="sprint-mark" x1={x(m)} x2={x(m)} y1={GROUND_Y} y2={VIEW_H} />
-          <text className="sprint-mark-text" x={x(m) + 3} y={VIEW_H - 6}>
-            {m / 1000} m
-          </text>
+          {/* A mark at the edge keeps its line and drops its words, which the frame would cut. */}
+          {x(m) < VIEW_W - 34 ? (
+            <text className="sprint-mark-text" x={x(m) + 3} y={VIEW_H - 6}>
+              {m / 1000} m
+            </text>
+          ) : null}
         </g>
       ))}
       {inView(SPRINT_DISTANCE_MM) ? <rect className="sprint-finish" x={x(SPRINT_DISTANCE_MM) - 3} y={GROUND_Y - 70} width="6" height={70 + VIEW_H - GROUND_Y} /> : null}
@@ -544,10 +547,8 @@ function SprintRaceStrip({ f, hurdles, height }: { f: ReturnType<typeof sprintRe
 
 function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
   const puzzle = sprintDealOf(stored);
-  const [tall, setTall] = useState(true);
-  useEffect(() => {
-    if (typeof window !== "undefined") setTall(window.innerHeight > 700);
-  }, []);
+  // Known on the first draw: the reveal fits its boards to it, and a strip that changed height after was drawn over its key.
+  const tall = typeof window === "undefined" || window.innerHeight > 700;
   if (!puzzle) return null;
   const f = sprintRevealFigures(puzzle, myAnswer, myExtra);
   const laps = f.splits.map((s, i) => (s === null ? null : s - (i > 0 ? (f.splits[i - 1] ?? 0) : 0)));

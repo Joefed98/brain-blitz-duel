@@ -102,7 +102,8 @@
 @keyframes tess-gold { 0% { opacity: 0; } 8% { opacity: 1; } 68% { opacity: 1; } 86% { opacity: 0; } 100% { opacity: 0; } }
 
 .tess-gems { display: grid; place-items: center; }
-.tess-gem-row { grid-area: 1 / 1; display: flex; gap: 11px; padding-bottom: 4px; }
+/* Expert’s eleven gems close up to stay on the screen. */
+.tess-gem-row { grid-area: 1 / 1; display: flex; justify-content: center; width: 100%; gap: min(var(--gem-gap, 11px), calc((100% - 27px * var(--gems, 1)) / var(--gems, 1))); padding-bottom: 4px; }
 /* A cut gem: gold lip and rim, its colour, one bar of light; its glow stands still behind it and its trail falls below. */
 .tess-gem { position: relative; width: 27px; height: 29px; animation: tess-gem 2600ms ease-in-out; }
 .tess-gem-glow {
@@ -142,7 +143,7 @@
 @keyframes tess-trail { 0%, 6%, 46%, 84%, 100% { opacity: 0; transform: scaleY(0.3); } 24% { opacity: 1; transform: none; } 66% { opacity: 0.7; transform: scaleY(0.8); } }
 .tess-dashes { position: absolute; bottom: -42px; display: flex; gap: 5px; animation: tess-seams 500ms ease-out; }
 .tess-dashes span { width: 27px; height: 6px; clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 50%, calc(100% - 3px) 100%, 3px 100%, 0 50%); }
-@media (max-width: 379px) { .tess-gem-row { gap: 10px; } .tess-dashes span { width: 24px; } }
+@media (max-width: 379px) { .tess-gem-row { --gem-gap: 10px; } .tess-dashes span { width: 24px; } }
 
 .tess-loss { z-index: 3; overflow: hidden; border-radius: 4px; }
 .tess-dark {

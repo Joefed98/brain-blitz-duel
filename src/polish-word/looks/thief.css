@@ -217,6 +217,8 @@
 
 /* ---------------------------------------------------------------- the reveal and the intro example */
 .th-plate { display: flex; width: 100%; max-width: 330px; padding: 10px; flex-direction: column; border-radius: 14px; container-type: inline-size; }
+/* The intro's still hugs its content, and a size container has none of its own: the plate names its width. */
+.thief-example .th-plate { width: 300px; }
 .th-plate .th-bank { flex: none; }
 .th-plate .th-row { height: 44px; flex: none; }
 .th-plate .th-tile.th-tile { font-size: 20px; margin-bottom: 4px; }

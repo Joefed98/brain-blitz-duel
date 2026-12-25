@@ -178,7 +178,10 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
   if (!live || !definition || !shown) return IDLE;
   const holding = state.phase !== "done" && (state.phase !== "play" || !input.playing);
   const left = clock.current?.key === key ? clock.current.ms : null;
-  const clockOut = roundEndFacts(key).ended?.by === "clock" || (left ?? 0) <= (state.outcome?.result === "loss" ? BUZZER_SEND_MS : CLOCK_OUT_MS);
+  const outcome = state.outcome;
+  // A puzzle's stage sends its board a moment before the buzzer: a loss to the clock shows 0, never the "1" it was sent at.
+  const ranOut = outcome?.result === "loss" && outcome.cause === "clock" && (left ?? 0) < 1000;
+  const clockOut = roundEndFacts(key).ended?.by === "clock" || ranOut || (left ?? 0) <= (outcome?.result === "loss" ? BUZZER_SEND_MS : CLOCK_OUT_MS);
   return {
     holding,
     clockMs: !holding || left === null ? null : clockOut ? 0 : left,

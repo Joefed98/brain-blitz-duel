@@ -63,7 +63,7 @@ import {
   type MazeGate,
 } from "@/lib/duel/mazeGates";
 import { mazeKeyTour } from "@/lib/duel/mazeKeys";
-import { mazeFastest, mazePlay } from "@/lib/duel/attentionPlay/labyrinth";
+import { mazeFastest, mazePlay, mazeStepsLeft } from "@/lib/duel/attentionPlay/labyrinth";
 import { serverNow } from "@/lib/duel/clock";
 import { directionOf, useGameKeys } from "@/lib/desktop";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
@@ -795,6 +795,14 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const verdict = verifyMazePath(puzzle.cells, puzzle.start, puzzle.exit, route, mine, cols);
   const allKeys = !keys.length || mazeKeysTaken(walk ?? mine, keys).length === keys.length;
   if (verdict.solved && allKeys) return { text: "Reached the exit" };
+  if (mazePlay(puzzle)) {
+    // The server's own measure (what is left to walk, keys and gates included), so the line, the reveal's How far and
+    // the score agree: a walk past every key to the shut exit was "99% of the way" beside 0 for progress.
+    const played = mazeKeysWalk(puzzle.cells, puzzle.start, puzzle.exit, trail, cols, keys);
+    const whole = mazeStepsLeft(puzzle, puzzle.start, new Set());
+    const left = mazeStepsLeft(puzzle, played.at(-1) ?? puzzle.start, new Set(mazeKeysTaken(played, keys).map((i) => keys[i]!)));
+    return { text: `${Math.floor(100 * Math.max(0, (whole - left) / whole))}% of the way` };
+  }
   return { text: `${verdict.walked <= 1 ? 0 : Math.min(99, Math.round(verdict.progress * 100))}% of the way` };
 }
 

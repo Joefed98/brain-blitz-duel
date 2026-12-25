@@ -7,7 +7,7 @@ import type { Recipes } from "./recipe";
 import { isWord, wordsFrom } from "../../../src/lib/duel/dictionary.server";
 
 /** Taps words out, best first by `order`, until the target is met, `most` words are in, or no word can be paid for. */
-async function play({ page, wait }: DriverCtx, order: (a: string, b: string) => number, most = 60) {
+export async function play({ page, wait }: DriverCtx, order: (a: string, b: string) => number, most = 60) {
   const discs = page.locator('[data-look="nucleus"] [data-wordsmith-tile]');
   const read = () =>
     discs.evaluateAll((all) =>

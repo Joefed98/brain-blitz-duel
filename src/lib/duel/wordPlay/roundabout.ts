@@ -104,7 +104,7 @@ export const ROUNDABOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
     { action: "Other real words", detail: "and words you already have cost nothing but time.", helpOnly: true },
     { action: "A word that isn’t real", detail: `costs ${ROUNDABOUT_PLAY_MISS} accuracy points each time you enter one.`, helpOnly: true },
     { action: "Lift off the wheel or ×", detail: "to drop a trace. That costs nothing.", helpOnly: true },
-    { action: "Or tap letters", detail: "then Submit.", helpOnly: true },
+    { action: "Or tap letters", detail: "then the word in the middle of the wheel.", helpOnly: true },
     { action: "A slot with every letter showing", detail: "counts as filled.", helpOnly: true },
     { action: "Shuffle", detail: "rearranges the wheel without changing the crossword.", helpOnly: true },
     {

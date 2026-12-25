@@ -10,7 +10,7 @@ import type { Recipes } from "./recipe";
 const BOARD = "[data-game-stage] [data-chroma-board]";
 
 /** The board's own lines, a stroke each, all but the last `left`; `part` draws one more half way and stops. */
-async function draw(page: Page, level: "easy" | "expert", left: (n: number) => number, part = false) {
+export async function draw(page: Page, level: "easy" | "expert", left: (n: number) => number, part = false) {
   const deal = await dealt<FlowPuzzleData>(page, BOARD);
   const boards: Partial<FlowPuzzleData>[] = level === "easy" ? FLOW_EASY_BANK : FLOW_LANE_BANK[level].map(readLaneBoard);
   const { solution } = banked(boards, deal, ["pairs", "walls"]);

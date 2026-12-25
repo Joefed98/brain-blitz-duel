@@ -7,7 +7,7 @@ import type { Recipes } from "./recipe";
 const BOARD = "[data-game-stage] [data-blu-board]";
 
 /** The fewest-cube stack the public views allow, dropped a tap a cube from the back, all but the last `left` cubes; `check` presses Check. */
-async function build(page: Page, left: number, check: boolean) {
+export async function build(page: Page, left: number, check: boolean) {
   const deal = await dealt<BlueprintPuzzleData>(page, BOARD);
   const goal = blueprintFewest(deal.front, deal.side, deal.top, deal.n)!.stack;
   const box = (await page.locator(BOARD).boundingBox())!;

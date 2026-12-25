@@ -235,9 +235,11 @@ export function CaseReveal({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Its own width, not the drawn one: the reveal scales this case to fit, and a width read off the scaled box would
+    // change the case, which would be fitted again, for ever.
     const read = () =>
       setWidth((w) => {
-        const next = Math.max(260, Math.min(420, Math.floor(el.getBoundingClientRect().width)));
+        const next = Math.max(260, Math.min(420, el.clientWidth));
         return Math.abs(next - w) < 1 ? w : next;
       });
     read();

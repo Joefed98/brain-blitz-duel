@@ -111,6 +111,9 @@ export function RoundaboutBoard({ cols, rows, slots, letters, missed, picked, si
   );
 }
 
+/** A crossword wider than it is tall stands on its side (across words run down): on the board and on the answer alike. */
+export const standsUp = (cols: number, rows: number) => cols - rows > 1;
+
 const spoke = (deg: number, from: number, to: number) => {
   const a = (deg * Math.PI) / 180;
   return `M${(50 + from * Math.cos(a)).toFixed(2)} ${(50 + from * Math.sin(a)).toFixed(2)}L${(50 + to * Math.cos(a)).toFixed(2)} ${(50 + to * Math.sin(a)).toFixed(2)}`;
@@ -314,7 +317,7 @@ export function RoundaboutLook(p: RoundaboutLookProps) {
       <NoInstructions />
       <div className="rb" data-fin={fin?.kind} data-fin-still={fin?.still ? "" : undefined} data-boxed={fin?.boxed ? "" : undefined} style={fin?.style}>
         <div data-game-arena="board" data-word-first="" className="rb-arena">
-          <RoundaboutBoard cols={p.cols} rows={p.rows} slots={p.slots} letters={p.letters} square={p.square} sideways={p.cols - p.rows > 1} picked={fin ? undefined : p.picked} onCell={p.onCell} gold={fin?.kind === "win"} dusk={fin?.kind === "loss"} light={fin?.kind === "win" && !fin.still ? <Beams slots={p.slots} cols={p.cols} /> : null} />
+          <RoundaboutBoard cols={p.cols} rows={p.rows} slots={p.slots} letters={p.letters} square={p.square} sideways={standsUp(p.cols, p.rows)} picked={fin ? undefined : p.picked} onCell={p.onCell} gold={fin?.kind === "win"} dusk={fin?.kind === "loss"} light={fin?.kind === "win" && !fin.still ? <Beams slots={p.slots} cols={p.cols} /> : null} />
         </div>
         <p className="sr-only" role="status">{`${p.filled} of ${p.slots.length} words in`}</p>
         <div data-game-controls="wheel" className="rb-row">

@@ -175,7 +175,7 @@ function IntroExample() {
     </div>
   );
   return (
-    <div className="flex flex-col items-center gap-2" data-sw-intro-swap="">
+    <div className="flex flex-col items-center gap-2 px-3 py-3" data-sw-intro-swap="">
       {row("NEMOL", [1, 2, 2, 2, 1], [0, 4])}
       <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
         <ArrowLeftRight className="h-4 w-4 shrink-0" /> Swap N and L: both turn gold

@@ -452,7 +452,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
               { action: "Wrong taps", detail: "cost accuracy points; play carries on." },
               { action: "Just after a shuffle", detail: "the board takes no taps for a third of a second, so a number that moved under your thumb never counts.", helpOnly: true },
             ]),
-        { action: "The edge ring", detail: "empties as the next shuffle approaches.", helpOnly: true },
+        { action: "The dial at the top", detail: "empties as the next shuffle approaches.", helpOnly: true },
         { action: "Levels:", detail: "Easy 16 numbers from 1 to 16 that never move; Hard 32 numbers in 42 seconds, moving every 10 seconds; Expert 40 numbers from highest to lowest in 55 seconds, moving every 8 seconds.", helpOnly: true },
       ],
       // The scoring standard (tapRev 6): standard/attentionTexts.ts.
@@ -2374,7 +2374,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           how: [
             { action: "Tap a clay", detail: "to shoot exactly there." },
             { action: "Two shells:", detail: `swipe down on the gun to reload (${CLAY_RELOAD_TICKS / 60} s), from empty or with one left.` },
-            { action: "Read the sign", detail: "beside the shells: how many clays come next, and from which sides. Keep two shells for a pair." },
+            { action: "Watch the two houses:", detail: "the clays waiting there come next, from those sides. Keep two shells for a pair." },
             { action: "Don’t shoot", detail: "the 15 white birds." },
             { action: "Singles and pairs", detail: "come mixed: 11 clays alone and 7 pairs. Shoot a pair in either order.", helpOnly: true },
             { action: "Should you reload?", detail: "Another clay can follow a single at once, too soon to reload. When a pair is next, reload straight away.", helpOnly: true },
@@ -2395,7 +2395,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tap a gopher", detail: "in the banner’s hat colour." },
         speedPreAgreedPinned()
           ? { action: "The rule flips", detail: "3–5 times: watch the banner." }
-          : { action: "The colour changes", detail: "3–5 times: the next one is counted down above the banner." },
+          : { action: "The colour changes", detail: "3–5 times: the next one is counted down on the banner." },
         { action: "Never tap", detail: "a hedgehog." },
         { action: "Gophers pop up briefly", detail: "– the window shrinks as the run goes on.", helpOnly: true },
         { action: "Hedgehogs cost 5;", detail: "a wrong-colour hat or an empty burrow costs 3.", helpOnly: true },
@@ -2743,7 +2743,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: "Fill the drain with clean water: 100 + time bonus (the full bonus if you finish with at least half the time left), +20 within the planned digs. Otherwise points for clean water drained.",
     },
     trail: {
-      goal: "Draw one path from 1 to 36 through every square.",
+      goal: "Draw one path from 1 to the last number, through every square.",
       how: [
         { action: "Tap next to the path’s end", detail: "to add a number." },
         { action: "Diagonals count;", detail: "dragging works too." },
@@ -3195,7 +3195,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   strikeout: { goal: "Work out five long words before your strikes run out.", how: "Tap a word, then a letter." },
   tendrop: { how: "Tap falling tiles to change the total." },
   numpyramid: { goal: "Each cell is the sum of the two below.", how: "Drag a tile into a cell." },
-  trail: { goal: "One path from 1 to 36 through every square.", how: "Tap next to the path’s end." },
+  trail: { goal: "One path from 1 to the last number, through every square.", how: "Tap next to the path’s end." },
   fences: { how: "Tap an edge to draw a line." },
   queens: { goal: "One crown in every row, column and region.", how: "Tap twice for a crown; crowns never touch." },
   commonground: { goal: "Tap the one picture on both cards.", how: "A wrong tap locks the cards." },

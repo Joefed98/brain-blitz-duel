@@ -289,7 +289,7 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
   tendrop: {
     easy: "Easy: 8 targets up to 60, plus and minus tiles only, falling slowly.",
     hard: "Hard: 10 targets from 40 up to 250, falling faster, with lots of ×2 tiles.",
-    expert: "Expert: 8 targets from 150 up to 400, every operator, falling faster.",
+    expert: "Expert: 8 targets climbing to 400, every operator, falling faster.",
   },
   // Snap (snapRev 2, 22 Dec 2026): its settings are snapLevels.ts's.
   snap: {
@@ -385,15 +385,15 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     expert: { how: { "Wait for gold;": { detail: "it comes 9 times and stays for 0.6 seconds." }, "Only a full gold screen": { detail: "counts: 6 to 8 traps come before each." } } },
   },
   numhunt: {
-    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The edge ring": null, "Just after a shuffle": null } },
-    hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The edge ring": { detail: "empties over 10 seconds." } } },
+    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The dial at the top": null, "Just after a shuffle": null } },
+    hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The dial at the top": { detail: "empties over 10 seconds." } } },
     expert: {
       goal: "Highest to Lowest: tap all 40 numbers in 55 s, largest first.",
       frameGoal: "Tap the numbers highest to lowest",
       how: {
         "Find the smallest": { action: "Find the largest" },
         "All the numbers": { detail: "move every 8 seconds." },
-        "The edge ring": { detail: "empties over 8 seconds." },
+        "The dial at the top": { detail: "empties over 8 seconds." },
       },
     },
   },
@@ -430,9 +430,9 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     },
   },
   whack: {
-    easy: { how: { "The rule flips": { detail: "twice: watch the banner." }, "The colour changes": { detail: "twice: the next one is counted down above the banner." }, "A gopher can stay up": null } },
-    hard: { how: { "The rule flips": { detail: "5–7 times: watch the banner." }, "The colour changes": { detail: "5–7 times: the next one is counted down above the banner." } } },
-    expert: { how: { "The rule flips": { detail: "7–9 times: watch the banner." }, "The colour changes": { detail: "7–9 times: the next one is counted down above the banner." } } },
+    easy: { how: { "The rule flips": { detail: "twice: watch the banner." }, "The colour changes": { detail: "twice: the next one is counted down on the banner." }, "A gopher can stay up": null } },
+    hard: { how: { "The rule flips": { detail: "5–7 times: watch the banner." }, "The colour changes": { detail: "5–7 times: the next one is counted down on the banner." } } },
+    expert: { how: { "The rule flips": { detail: "7–9 times: watch the banner." }, "The colour changes": { detail: "7–9 times: the next one is counted down on the banner." } } },
   },
   tendrop: {
     easy: { how: { "×2, ÷2 and −N": { action: "−N", detail: "takes away from the total." }, "×2, ÷2, ÷3 and −N": { action: "−N", detail: "takes away from the total." }, "A ÷ that doesn’t divide exactly": null } },

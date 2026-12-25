@@ -10,6 +10,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import type { PuzzleType } from "@/lib/duel/types";
 import { standardTimesParts } from "@/lib/duel/standard/stamps";
 import { TimelineRecorder } from "@/lib/duel/standard/timeline";
+import { forageTimesTarget } from "@/lib/duel/wordPlay/stamps";
 import { correctOr, playMoment } from "@/lib/fx/moments/group4Play";
 
 import { PendingWordList, PendingWords, sentFrom, sentWord, settledAs } from "./PendingWords";
@@ -77,8 +78,9 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
     const lastDraft = useRef("");
     // Joe's decision of 6 Dec 2026 (N140): the round's very first move sounds a special sound on top of the ordinary tick.
     const firstMove = useRef(false);
-    // The scoring standard's timeline: each draft with its round-clock time, appended to what is handed on.
-    const timed = !arcade && standardTimesParts(props.puzzle);
+    // The scoring standard's timeline: each draft with its round-clock time, appended to what is handed on. Forage sends
+    // it too from wordHuntRev 8, so its Speed counts from the target.
+    const timed = !arcade && (standardTimesParts(props.puzzle) || forageTimesTarget(props.puzzle));
     const timeline = useCallback(
       (answer: string): string => {
         if (!timed) return answer;

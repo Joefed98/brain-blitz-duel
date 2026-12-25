@@ -731,7 +731,7 @@ function IntroExample() {
           stage={EXAMPLE_STAGE}
           example
           darts={shown}
-          size={150}
+          size={180}
           fresh={step >= 1 && step <= 2 ? step - 1 : -1}
           lit={left === 0 ? "stage" : null}
         />

@@ -353,6 +353,7 @@ export function UnblockPuzzle({
   const ending = useLookFinish("unblock", !free);
   const drag = useDragSnap<number>({
     disabled: locked || escaping || ending !== null,
+    onAbandon: () => setGhost(null),
     onMove: (info) => {
       const vehicle = vehicles.find((v) => v.id === info.item);
       if (!vehicle) return;

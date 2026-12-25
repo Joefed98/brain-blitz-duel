@@ -843,7 +843,7 @@ export function BalanceBox() {
           <li key={part.name}>
             <span className="blb-bell"><svg viewBox="0 0 48 56" aria-hidden="true">
               <circle cx="24" cy="32" r="21.8" fill={`url(#${id}-bell)`} stroke="#7a5a1c" strokeWidth="2" /><path d="M8.4 21.6A18.8 18.8 0 0 1 39.6 21.6" fill="none" stroke="#fff0b4" strokeOpacity="0.55" strokeWidth="1.2" />
-            </svg><b data-words={part.text.length > 3 ? "" : undefined}>{part.text}</b></span>
+            </svg><b data-words={part.text.length > 11 ? "long" : part.text.length > 3 ? "" : undefined}>{part.text}</b></span>
             <em>{part.name}</em>
           </li>
         ))}

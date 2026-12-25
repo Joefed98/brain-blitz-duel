@@ -517,6 +517,11 @@ export function BlockPartyPuzzle({
 
   const drag = useDragSnap<DragItem>({
     disabled: locked,
+    onAbandon: (item) => {
+      setGhost(null);
+      if (lifted.current !== null) releaseGameFx(liftOf(item));
+      lifted.current = null;
+    },
     onMove: (info) => {
       // The first real movement picks the piece up (a held turn shows at once: the drag uses the turned shape).
       if (lifted.current === null && Math.abs(info.dx) + Math.abs(info.dy) >= 8) {

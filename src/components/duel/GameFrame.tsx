@@ -55,7 +55,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   codeword: "Each number is one letter",
   swapword: "Swap tiles until every word reads",
   numpyramid: "Each cell sums the two below",
-  trail: "Join 1 to 36 through every square",
+  trail: "Join the numbers through every square",
   gravity: "Roll every ball into its hole",
   tiles: "Swap tiles to rebuild the gradient",
   tilegrid: "Build a mini crossword",
