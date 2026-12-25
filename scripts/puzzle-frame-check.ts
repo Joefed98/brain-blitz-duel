@@ -12,7 +12,7 @@
  *    - the slot, where it shows, is at the same place and size in every game: the play space's top, 12 px in, 72 px tall,
  *      and covers nothing the stage draws;
  *    - a game whose signed picture has no centred board sits where that picture puts it, its controls 16 px or more above
- *      the bottom (SIGNED_PLACE);
+ *      the bottom (signed-places.ts);
  *    - no figure in the slot shows anywhere else on screen (the same figure never twice);
  *    - the screen's colour 70 px above the bottom (just above the home-bar strip) is the category's, not near-black;
  *    - (390×844) the frame's default win and loss play on the board's own box, end lit (never hidden), and under
@@ -23,13 +23,15 @@
  *   bun scripts/puzzle-frame-check.ts [game ids…]
  */
 import { existsSync } from "node:fs";
-import type { Browser } from "playwright";
+import type { Browser, Page } from "playwright";
 
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { FIGURE_GAP, FIGURE_SLOT_H, planCentre } from "../src/lib/frame/puzzleFrame";
 import { probeFrame as probe } from "./puzzle-frame-lib";
+import mazeEnds from "./shots/round-ends/maze";
+import { SIGNED_PLACE, signedPlace } from "./signed-places";
 import { startSafeAreaServer } from "./safe-area-server";
 import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen } from "./theme-screens";
 
@@ -67,65 +69,14 @@ const failures: string[] = [];
 // ------------------------------------------------------------------ 2. the live frame
 /** One or more of each category, grid, keypad, pad, drag and no-controls boards. */
 const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "swapword", "wordhunt", "maze", "flow", "nonogram", "unblock", "numhunt"];
-/** Games whose signed picture has no board tray and no centred board: only the centring, and the frame's own finish that
-    is drawn on the tray, are left out for them. */
-const NO_TRAY: Record<string, string> = {
-  unblock: "docs/design/signed-dec-2026/unblock/look/sheet.png: the car park itself fills the play space, with no tray round it",
+/** Games whose signed December 2026 picture does not centre the board under a tray: each is held to its own picture in the
+    centring line's place (signed-places.ts). */
+const PLACED = ["wordslide", "swapword", "wordhunt", "unblock", "maze"];
+/** The two with no tray for the frame's own finish to be drawn on: their own win is played for real and checked instead. */
+const OWN_FINISH: Record<string, (page: Page, puzzle: never) => Promise<void>> = {
+  unblock: async (page, puzzle) => (await import("./shots/round-ends/_patternB")).gridlock(page, puzzle),
+  maze: async (page, puzzle) => mazeEnds.win.play!({ page, puzzle, wait: (ms) => page.waitForTimeout(ms) }),
 };
-/**
- * Games whose signed December 2026 picture does not centre the board under a tray. Each is held to its own picture in the
- * centring line's place (Joe's adviser, 24 Dec 2026: never a bare skip): where the board sits, and every control 16 px or
- * more above the bottom. Figures in CSS px, read off docs/design/signed-dec-2026/<id>/look/ (claude/signed-pack-dec24), for
- * this check's own deal (seed 41).
- */
-interface SignedPlace {
-  why: string;
-  /** The board's own element. */
-  board: string;
-  /** Its left, top, width and height by screen height. */
-  at: Record<number, [number, number, number, number]>;
-  /** How far off each edge may be (px). */
-  slack: number;
-  /** What a finger presses or drags. */
-  controls: string;
-}
-const SIGNED_PLACE: Record<string, SignedPlace> = {
-  wordslide: {
-    why: "the drum runs from the count to Reset",
-    board: "[data-drum]",
-    at: { 667: [3, 122, 329, 471], 844: [2, 144, 344, 604] },
-    slack: 1,
-    controls: "button, [data-cell]",
-  },
-  swapword: {
-    why: "the tiles run from the count to the foot",
-    board: "[data-sw-board]",
-    at: { 667: [8, 118, 359, 534], 844: [8, 145, 374, 675] },
-    slack: 1,
-    // The tiles as drawn: the last row's touch cell runs 3 px further, 15 px above the bottom at 375×667, as in the picture.
-    controls: "button, [data-cap]",
-  },
-  wordhunt: {
-    why: "the tiles hang from the target's line, with the plaque under them",
-    board: "[data-wordhunt-board]",
-    at: { 667: [5, 101.5, 365, 462], 844: [5, 132, 380, 564] },
-    slack: 1,
-    controls: "button, [data-cell]",
-  },
-  // Labyrinth's garden fills the screen under the header and is dragged on: it has no tray and no buttons. Its board is the
-  // sand bed on its wooden edge, 8 px round the grid. The picture's bed ends at the very foot; the built one 3 px above it.
-  maze: {
-    why: "a full-screen garden",
-    board: "[data-maze-board]",
-    at: { 667: [3, 52, 369, 615], 844: [3, 52, 384, 792] },
-    slack: 3,
-    controls: "button",
-  },
-};
-/** Labyrinth's wooden edge round its grid (labyrinthGarden.ts EDGE). */
-const GARDEN_EDGE = 8;
-/** The least clear space under a control (px), as on every play screen. */
-const CONTROL_FOOT = 16;
 const SIZES: [number, number][] = [
   [375, 667],
   [390, 844],
@@ -146,7 +97,7 @@ if (!CHROMIUM) {
 }
 
 /** The mean brightness (0–255) of a part of the page. */
-async function meanLight(page: import("playwright").Page, clip: { x: number; y: number; width: number; height: number }): Promise<number> {
+async function meanLight(page: Page, clip: { x: number; y: number; width: number; height: number }): Promise<number> {
   const { createCanvas, loadImage } = await import("@napi-rs/canvas");
   const img = await loadImage(await page.screenshot({ clip }));
   const c = createCanvas(img.width, img.height);
@@ -160,7 +111,7 @@ async function meanLight(page: import("playwright").Page, clip: { x: number; y: 
 
 type Shot = { width: number; height: number; data: Uint8ClampedArray };
 /** The whole screen's pixels (one a CSS px). */
-async function screen(page: import("playwright").Page): Promise<Shot> {
+async function screen(page: Page): Promise<Shot> {
   const { createCanvas, loadImage } = await import("@napi-rs/canvas");
   const img = await loadImage(await page.screenshot({ scale: "css" }));
   const g = createCanvas(img.width, img.height).getContext("2d");
@@ -186,39 +137,31 @@ function edgeLight(shot: Shot, box: { x: number; y: number; w: number; h: number
   return n ? sum / n : 0;
 }
 
-/** What is wrong with a signed look's place: its board off its picture's figures, or a control under CONTROL_FOOT from the bottom. */
-async function signedPlace(page: import("playwright").Page, game: string, signed: SignedPlace, h: number, dealt: { cells?: unknown[]; cols?: number }): Promise<string[]> {
+/** How much a game's own win must move its board (mean change a channel, 0–255) in its first second; a still board reads 0. */
+const OWN_MOVE = 1;
+/** The longest its performance box may take to arrive after the win (ms): the finish (at most 4 s) and the box's own entry. */
+const OWN_BOX_MS = 6000;
+/** A game's own win, solved for real: it moves on the play screen, the frame's finish stays off it, then the box arrives. */
+async function ownFinish(page: Page, game: string): Promise<string[]> {
   const wrong: string[] = [];
-  const seen = await page.evaluate(([board, controls]) => {
-    const box = (el: Element) => {
-      const r = el.getBoundingClientRect();
-      return { left: r.left, top: r.top, width: r.width, height: r.height, foot: r.bottom, name: (el.textContent ?? "").trim().slice(0, 12) || el.className.toString().slice(0, 24) };
-    };
-    const b = document.querySelector(`[data-game-stage] ${board}`);
-    const all = [...document.querySelectorAll(`[data-game-stage] :is(${controls})`)].map(box).filter((c) => c.width > 0 && c.height > 0);
-    return { board: b ? box(b) : null, controls: all };
-  }, [signed.board, signed.controls] as const);
-  if (!seen.board) return [`no board (${signed.board})`];
-  const b = seen.board;
-  const edge = game === "maze" ? GARDEN_EDGE : 0;
-  const want = signed.at[h]!;
-  const at = [b.left - edge, b.top - edge, b.width + 2 * edge, b.height + 2 * edge];
-  // Each edge by itself, so a board both moved and resized is never let through.
-  const edges = ([l, t, w, tall]: number[]) => [l!, t!, l! + w!, t! + tall!];
-  if (edges(at).some((v, i) => Math.abs(v - edges(want)[i]!) > signed.slack))
-    wrong.push(`the board is at ${at.map((v) => v.toFixed(1)).join(", ")} (left, top, width, height), not its signed ${want.join(", ")} (${signed.why})`);
-  if (game === "maze") {
-    // No buttons, as signed; the lowest thing a finger must reach is the flag's cell, in the last row.
-    if (seen.controls.length) wrong.push(`${seen.controls.length} button(s) on the garden, which has none in its picture`);
-    const rows = (dealt.cells?.length ?? 0) / (dealt.cols ?? 0);
-    if (!(rows > 1)) wrong.push("the dealt garden has no rows to read the flag's cell from");
-    else if (h - (b.foot - b.height / rows / 2) < CONTROL_FOOT) wrong.push(`the flag's cell is centred ${(h - (b.foot - b.height / rows / 2)).toFixed(1)} px above the bottom (at least ${CONTROL_FOOT})`);
-  } else if (!seen.controls.length) wrong.push(`no controls found (${signed.controls})`);
-  for (const c of seen.controls) if (h - c.foot < CONTROL_FOOT) wrong.push(`${c.name} ends ${(h - c.foot).toFixed(1)} px above the bottom (at least ${CONTROL_FOOT})`);
+  await OWN_FINISH[game]!(page, withSeededRandom(41, () => generatePuzzle(game as never)) as never);
+  const first = await screen(page);
+  await page.waitForTimeout(1000);
+  const then = await screen(page);
+  const on = await page.evaluate((board) => ({ board: Boolean(document.querySelector(`[data-game-stage] ${board}`)), shared: Boolean(document.querySelector("[data-board-finish-fx]")), box: Boolean(document.querySelector("[data-round-end-box]")) }), SIGNED_PLACE[game]!.board);
+  let moved = 0;
+  for (let i = 0; i < then.data.length; i++) moved += Math.abs(then.data[i]! - first.data[i]!);
+  moved /= then.data.length;
+  if (!on.board) wrong.push("its win left the play screen");
+  if (on.box) wrong.push("the box covered its win within a second");
+  if (on.shared) wrong.push("the frame's own finish is drawn over the game's");
+  if (moved < OWN_MOVE) wrong.push(`its own win moves the board only ${moved.toFixed(2)} (want ${OWN_MOVE}+)`);
+  const came = await page.locator("[data-round-end-box]").waitFor({ state: "attached", timeout: OWN_BOX_MS }).then(() => true, () => false);
+  if (!came) wrong.push(`no performance box ${OWN_BOX_MS / 1000} s after its win`);
   return wrong;
 }
 
-async function colourAt(page: import("playwright").Page, x: number, y: number): Promise<[number, number, number]> {
+async function colourAt(page: Page, x: number, y: number): Promise<[number, number, number]> {
   const { createCanvas, loadImage } = await import("@napi-rs/canvas");
   const png = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
   const img = await loadImage(png);
@@ -288,9 +231,8 @@ try {
         const above = s.groupTop - s.topLimit;
         const below = s.bottomLimit - s.groupBottom;
         const fills = s.groupBottom - s.groupTop >= s.bottomLimit - s.topLimit - CENTRE_SLACK;
-        const signed = SIGNED_PLACE[game];
-        if (signed) failures.push(...(await signedPlace(page, game, signed, h, pub as { cells?: unknown[]; cols?: number })).map((f) => `${where}: ${f}`));
-        else if (!(game in NO_TRAY) && !fills && Math.abs(above - below) > CENTRE_SLACK)
+        if (PLACED.includes(game)) failures.push(...(await signedPlace(page, game, w, h, pub as { cells?: unknown[]; cols?: number })).map((f) => `${where}: ${f}`));
+        else if (!fills && Math.abs(above - below) > CENTRE_SLACK)
           failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
         if (s.slot) {
           // Its top: the play space's, or the foot of a row the stage lays over its column's top.
@@ -311,8 +253,13 @@ try {
         failures.push(`${where}: harness: ${String((e as Error).message ?? e).split("\n")[0]}`);
       }
     }
-    // Labyrinth's garden has no tray for the frame's own finish either: it plays its own on the garden.
-    if (game in NO_TRAY || game === "maze") {
+    if (game in OWN_FINISH) {
+      try {
+        failures.push(...(await ownFinish(page, game)).map((f) => `${game}: ${f}`));
+        finishes++;
+      } catch (e) {
+        failures.push(`${game}: own finish: ${String((e as Error).message ?? e).split("\n")[0]}`);
+      }
       await context.close();
       continue;
     }
@@ -396,6 +343,6 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS: puzzle-frame-check: planCentre on 400 spaces; ${games.length} games × ${SIZES.length} sizes (${draws} draws, ${slots.size} with the figure slot): the board centred (or at its signed place), the slot in one place and size, no figure twice, the category's colour to the foot; the default win and loss on the board, with reduced motion (${finishes} games).`,
+  `PASS: puzzle-frame-check: planCentre on 400 spaces; ${games.length} games × ${SIZES.length} sizes (${draws} draws, ${slots.size} with the figure slot): the board centred (or at its signed place), the slot in one place and size, no figure twice, the category's colour to the foot; the default win and loss on the board, with reduced motion, and Gridlock's and Labyrinth's own win (${finishes} games).`,
 );
 process.exit(0);
