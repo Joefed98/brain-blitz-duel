@@ -30,22 +30,25 @@ played.
 | # | Finding | Where | Now |
 | --- | --- | --- | --- |
 | 1 | The win crashes to the error page | Charge & Bank, 375x667 | fixed |
-| 2 | Continue can't be pressed | Hover's box | fixed |
-| 3 | Text is fitted at the wrong size under Reduce Motion | the whole app | fixed |
-| 4 | The results page jumps up and down for ever | Bomb Defusal, 375x667 | fixed |
-| 5 | Finish keeps moving under Reduce Motion | Iron Wall win | fixed |
-| 6 | Shakes and blinks in play under Reduce Motion | 8 games | fixed |
-| 7 | The score counts up for a second under Reduce Motion | every arcade results page | fixed |
-| 8 | 30 finish and box pieces end hidden under Reduce Motion | 17 stylesheets | fixed |
-| 9 | Smooth scrolling under Reduce Motion | tab bar, rail, shop, tournaments, lobby | fixed |
-| 10 | Pieces told apart by colour alone | 9 games, and Downhill's map | fixed with Increase Contrast on; default is Joe's |
-| 11 | Text under 4.5:1 | 13 games | fixed with Increase Contrast on; default is Joe's |
-| 12 | Buttons under 44x44 | 9 games, 2 screens | fixed where the look doesn't change |
-| 13 | No label for a screen reader | Pull!, Downhill, Slipstream | fixed |
-| 14 | A part's points squashed into one letter a line | The Divide results | Joe |
-| 15 | Text under 10 px | 5 games' results | Joe |
-| 16 | The end of the results sits below the fold with no hint | 4 games' results | Joe |
-| 17 | Flashes faster than three a second with the settings off | Turntable, launch screen, several arcade games | settings-off pass |
+| 2 | A third to nearly half the screen flashes six times a second | Fission win, settings off and Battery saver | Battery saver fixed; settings off is Joe's, first |
+| 3 | Continue can't be pressed | Hover's box | fixed |
+| 4 | Text is fitted at the wrong size under Reduce Motion | the whole app | fixed |
+| 5 | The results page jumps up and down for ever | Bomb Defusal, 375x667 | fixed |
+| 6 | Finish keeps moving under Reduce Motion | Iron Wall win | fixed |
+| 7 | Shakes and blinks in play under Reduce Motion | 8 games | fixed |
+| 8 | The score counts up for a second under Reduce Motion | every arcade results page | fixed |
+| 9 | 30 finish and box pieces end hidden under Reduce Motion | 17 stylesheets | fixed |
+| 10 | Smooth scrolling under Reduce Motion | tab bar, rail, shop, tournaments, lobby | fixed |
+| 11 | Pieces told apart by colour alone | 9 games, and Downhill's map | fixed with Increase Contrast on; default is Joe's |
+| 12 | Text under 4.5:1 | 13 games | fixed with Increase Contrast on; default is Joe's |
+| 13 | Buttons under 44x44 | 9 games, 2 screens | fixed where the look doesn't change |
+| 14 | No label for a screen reader | Pull!, Downhill, Slipstream | fixed |
+| 15 | A part's points squashed into one letter a line | The Divide results | Joe |
+| 16 | Text under 10 px | 5 games' results | Joe |
+| 17 | The end of the results sits below the fold with no hint | 4 games' results | Joe |
+| 18 | Words written over each other | Snap and Blueprint results, any text size | Joe |
+| 19 | Points hidden under the map when text is larger | The Divide results | fixed |
+| 20 | Smaller flashes over three a second | Turntable, Fission's loss, The Divide, others | below the limit; no change |
 
 ### 1. Charge & Bank: winning crashes at 375x667
 
@@ -54,14 +57,26 @@ on us" in place of the box and results. It happens with every setting, so it is 
 
 ![The error page next to the same win at 390x844](accessibility/01-charge-bank-crash.jpg)
 
-### 2. Hover: Continue can't be pressed
+### 2. Fission: the win flashes
+
+Thirteen rings of light leave the middle 96 ms apart, so every spot they cross goes light and dark six times a second. Measured at
+375x667 that is 46% of the screen with the settings off and 32% with Battery saver on. The safety rule (WCAG 2.3.1) is no more than
+three a second over more than about 9% of it. Under Reduce Motion the finish is a still picture, so nobody with that on sees it.
+
+With Battery saver on it now sends every fourth ring: 3% of the screen, the same end picture. With the settings off nothing is
+changed, because that is the signed look, but **I recommend Joe takes the same change for everyone**: in
+`src/lib/arcade/burstChamber.renderer.ts`, `const every = batterySaverOn() ? 4 : 1;` becomes `const every = 4;`.
+
+![Fission's win, frames an eighth of a second apart](accessibility/26-fission-flash.jpg)
+
+### 3. Hover: Continue can't be pressed
 
 The box's glass dome is drawn over the whole box and takes the tap, so Continue does nothing. Every setting.
 `src/puzzles/hoverBox.tsx`.
 
 ![Hover's box](accessibility/25-hover-continue.jpg)
 
-### 3. Text fitted at the wrong size under Reduce Motion
+### 4. Text fitted at the wrong size under Reduce Motion
 
 The app's rule that ends every animation at once also gives every element a 0.01 ms transition. A size just set then still reads as the
 old size until the next frame, so everything that measures its own text got it wrong: names cut or running into the chart, words
@@ -71,7 +86,7 @@ it was this, and it doesn't happen with the settings off.
 
 ![Before and after, on two results pages](accessibility/21-text-fit.jpg)
 
-### 4. Bomb Defusal: the results page never settles
+### 5. Bomb Defusal: the results page never settles
 
 At 375x667 the results page shrinks a tall picture to fit. The bomb then measured its own shrunken width, redrew at another size, and
 the page fitted it again, on every frame: a quarter of the screen jumps for as long as it is open. Every setting.
@@ -79,7 +94,7 @@ the page fitted it again, on every frame: a quarter of the screen jumps for as l
 
 ![Three frames of the same results page](accessibility/22-bomb-results-jump.jpg)
 
-### 5. Iron Wall: the win finish keeps moving
+### 6. Iron Wall: the win finish keeps moving
 
 The finish is told Reduce Motion is on but its valley still plays: smoke, fire and the wreck change up to 17% of the screen between
 frames. `src/lib/arcade/bastionValley.renderer.ts`. The other finishes read so far stand still on their end picture. (Gemstone and
@@ -87,7 +102,7 @@ Curl Champ also change between frames, but only because the last in-game word, "
 
 ![Two frames of the finish two seconds apart](accessibility/03-iron-wall-finish.jpg)
 
-### 6. Shakes and blinks in play
+### 7. Shakes and blinks in play
 
 Found by reading every renderer for timed offsets and on-off drawing that never asks about Reduce Motion:
 
@@ -100,14 +115,14 @@ motion.
 
 ![The games, in play](accessibility/04-shakes-and-blinks.jpg)
 
-### 7. Results: the score counts up
+### 8. Results: the score counts up
 
 The box shows its full score at once, as it should. The results page after it then counts the same score up from 0 for about a
 second in every arcade game. `src/components/duel/ArcadeReveal.tsx`, `useCountUp`.
 
 ![Orbit's results on the first frame and settled](accessibility/02-results-count-up.jpg)
 
-### 8. Finish and box pieces that end hidden
+### 9. Finish and box pieces that end hidden
 
 `reduced-motion-end-check` fails with 30 lines. Reduce Motion cuts every animation to its last frame, and these pieces' last frame is
 invisible. All 30 are things that leave (sparks, beams, a lid, a falling link), so the end picture is complete without them; the
@@ -119,14 +134,14 @@ Files: `looks/skid.css`, `blueprint.css`, `light.css`; `polish-speed/speed-redes
 `polish-word/looks/roundabout.css`, `thief.css`, `interlock-look.css`, `swapword-look.css`, `word-scene.css`, `slider-look.css`,
 `strikeout-look.css`, `forage-look.css`; `puzzles/doubleTakeBox.css`; `polish-layout/minigolf-box.css`, `pool-box.css`.
 
-### 9. Smooth scrolling
+### 10. Smooth scrolling
 
 Five places scroll with `behavior: "smooth"` whatever the setting: `AppTabBar`, `AppRail`, `ShopFront`, `TournamentHub`,
 `RoomLobby`. Found in the code; the picture is the shop.
 
 ![The shop](accessibility/16-smooth-scroll.jpg)
 
-### 10. Colour alone
+### 11. Colour alone
 
 Each picture is as drawn, as a red-green colour-blind player sees it, and in grey.
 
@@ -156,7 +171,7 @@ The shapes, with Increase Contrast on:
 
 Checked and fine, because shape or a mark says the same: Coral Pop, Gemstone, Spacewalk, Tessellate, Roofbound, Crowns.
 
-### 11. Contrast under 4.5:1
+### 12. Contrast under 4.5:1
 
 Measured against the pixels behind the letters. Large text counts the same: DESIGN.md asks 4.5:1 for all of it.
 
@@ -183,7 +198,7 @@ Measured against the pixels behind the letters. Large text counts the same: DESI
 Checkout's ring numbers read well by eye (white on the black ring), so its figure needs a second look before any change. Outlined
 display words ("Lightning") and numbers filled with a gradient (Gold Rush, Home Run, Spacewalk) read as 1.0 by the tool and are not findings.
 
-### 12. Buttons under 44x44
+### 13. Buttons under 44x44
 
 | Control | Size | Fix without changing the look |
 | --- | --- | --- |
@@ -201,39 +216,55 @@ display words ("Lightning") and numbers filled with a gradient (Gold Rush, Home 
 
 ![Small buttons](accessibility/18-small-buttons.jpg)
 
-### 13. No label for a screen reader
+### 14. No label for a screen reader
 
 The canvas behind Pull!'s finish and box, and the course maps on Downhill's and Slipstream's results, are neither named nor hidden.
 Every button the tool met has a name.
 
 ![Downhill's results map](accessibility/19-unlabelled.jpg)
 
-### 14. The Divide's results
+### 15. The Divide's results
 
 "Deep capture chains" leaves no room for "20/20", which falls into one character a line (390) or off the edge (375). Settings on or
 off. The box already calls this part "Deep chains", which fits. `src/puzzles/divide.tsx`.
 
 ![The Divide's parts](accessibility/14-divide-row.jpg)
 
-### 15. Text under 10 px
+### 16. Text under 10 px
 
 Results pictures at 375: The Divide's map (6 px), Bomb Defusal's little bomb (6 to 10 px), Charge & Bank's chart (7.6 px), Curl Champ's
 stone numbers (8.6 px), Codebreaker's "Code" and "Free" (8.9 px). At 390 The Divide and Bomb Defusal stay under 10.
 
 ![Small text on five results pages](accessibility/17-small-text.jpg)
 
-### 16. Results that run below the fold
+### 17. Results that run below the fold
 
 The last line sits under the buttons with nothing to say the page scrolls: Five Hands ("185 + 30 = 200"), Free Cell ("Cards home"),
 Mahjong ("Pairs taken"), Crazy Golf (the map's key).
 
 ![Four results pages](accessibility/15-cut-results.jpg)
 
-### 17. Flashing with the settings off
+### 18. Words over words
 
-The code holds loops faster than three a second in Turntable's solved lights, the launch screen's sparks and several arcade games. Size
-matters as well as speed: small lights are safe where a whole screen isn't. The settings-off pass measures how much of the screen
-changes and fills this in.
+Snap's "Mistakes by rule" writes its three long labels ("Number: 7 missed, 6 wrong") on one line each, across each other. Blueprint's
+"1 · 1 missed" runs out of its tile. Any text size. Letting the labels take two lines would fix both, in `speed-reveal.css`
+(`.sr-number-label` and `.sr-number-value`: `white-space: nowrap`).
+
+![Snap and Blueprint](accessibility/27-labels-collide.jpg)
+
+### 19. The Divide with larger text
+
+The map lay over the parts and their points fell off the edge. The parts now take one column, only when the player's own text size is
+larger. Most sizes in the app are fixed in pixels, so the browser's text setting changes little else: nothing more is cut in any game or
+screen than at the normal size.
+
+![The Divide](accessibility/28-divide-larger-text.jpg)
+
+### 20. Smaller flashes
+
+Measured the same way with Battery saver on, share of the screen flashing more than three times in a second, at its worst: Turntable's
+win 6%, Fission's loss 5%, Breaker's loss 4%, The Divide's win 3%, Spacewalk's win 3%; every other finish 2% or less. All are under the
+limit of about 9%, and all stand still under Reduce Motion.
 
 ![Turntable solved](accessibility/20-flash-turntable.jpg)
 
@@ -245,8 +276,9 @@ changes and fills this in.
 
 ## For Joe to decide
 
-1. **Colour marks and stronger contrast for everyone?** The looks are signed off, so both are drawn only when the phone asks for more
+1. **Fission's win for everyone (2).** It is over the safe limit for players with photosensitive epilepsy who haven't set Reduce Motion.
+2. **Colour marks and stronger contrast for everyone?** The looks are signed off, so both are drawn only when the phone asks for more
    contrast (iOS: Increase Contrast). iOS's own "Differentiate Without Colour" can't be read by a web page. I recommend marks always on
    in Codebreaker, Chroma Lines, Topsy-Turvy, Landing Lights and Polypotions, as a colour-blind player can't play those without them.
-2. The Divide's label (14), small results text (15) and the fold (16) change how things look.
-3. The controls in 12 marked "no" need a layout change.
+3. The Divide's label (15), Snap's and Blueprint's labels (18), small results text (16) and the fold (17) change how things look.
+4. The controls in 13 marked "no" need a layout change.
