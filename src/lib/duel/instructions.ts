@@ -2395,7 +2395,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tap a gopher", detail: "in the banner’s hat colour." },
         speedPreAgreedPinned()
           ? { action: "The rule flips", detail: "3–5 times: watch the banner." }
-          : { action: "The colour changes", detail: "3–5 times: the banner counts down to the next one." },
+          : { action: "The colour changes", detail: "3–5 times: the next one is counted down on the banner." },
         { action: "Never tap", detail: "a hedgehog." },
         { action: "Gophers pop up briefly", detail: "– the window shrinks as the run goes on.", helpOnly: true },
         { action: "Hedgehogs cost 5;", detail: "a wrong-colour hat or an empty burrow costs 3.", helpOnly: true },

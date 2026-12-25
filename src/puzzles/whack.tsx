@@ -639,9 +639,10 @@ export const whackPuzzle: PuzzleDefinition = {
     boxParts: ["Hits", "Quick hits"],
     line: ({ extra: { hits, totalTargets, reveal } }) => {
       if (typeof hits !== "number" || typeof totalTargets !== "number") return null;
-      // What a mistake took is stored as its own line ("−5 hedgehogs"): the two hats alone would not add up to the score.
-      const costs = ((reveal as { lines?: string[] } | undefined)?.lines ?? []).filter((l) => /^−\d+ [a-z]+$/.test(l));
-      if (costs.length) return `${hits} of ${totalTargets} hit, ${costs.join(", ")}`;
+      // What the mistakes took is stored as one line ("−30 wrong · −5 hedgehogs"): the two hats alone would not add up to the score.
+      const costs = ((reveal as { lines?: string[] } | undefined)?.lines ?? []).filter((l) => /^−\d+ [a-z]/.test(l)).flatMap((l) => l.split(" · "));
+      // Two kinds or more fill the line by themselves; only stored figures may stand here, so they are never added up.
+      if (costs.length) return costs.length > 1 ? costs.map((c) => c.replace(" ", "\u00a0")).join(", ") : `${hits} of ${totalTargets} hit, ${costs[0]}`;
       return hits >= totalTargets ? "Every matching hat hit" : `${hits} of ${totalTargets} matching hats hit`;
     },
   }),

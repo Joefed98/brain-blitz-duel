@@ -99,7 +99,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   wordfall: {"goal":"Make words to clear the falling letters.","how":["Tap touching tiles to spell a word.","Tap the last again or Enter; 3+ letters.","Don’t let a column overflow."]},
   tendrop: {"goal":"Make the running total hit each target.","how":["Tap falling tiles to apply them to the total.","×2, ÷2 and −N change the total.","Overshoot and the total drops to 0."]},
   clayshoot: {"goal":"Shoot all 25 clays without hitting a bird.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Watch the two houses: the clays waiting there come next, from those sides. Keep two shells for a pair."]},
-  whack: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The colour changes 3–5 times: the banner counts down to the next one.","Never tap a hedgehog."]},
+  whack: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The colour changes 3–5 times: the next one is counted down on the banner.","Never tap a hedgehog."]},
   wavefront: {"goal":"Break the formations and defeat the mothership.","how":["Drag to move; you fire on your own.","Hold a second, then lift: a heavy blast, and shots beside you turn back.","Shoot the leaders first. They shield, armour or speed up their ships."]},
   bastion: {"goal":"Hold the wall against five waves of tanks.","how":["Drag anywhere to aim; the crosshair floats above your thumb. Lift to fire.","Break what matters: tracks to stop a tank, turret to silence it, hull to destroy it.","Five shells. Swipe down to reload early; tap in the green to halve the wait."]},
   rooftop: {"goal":"Survive the rooftops as long as you can.","how":["Swipe left or right to change lane, up to jump, down to slide.","It keeps getting faster."]},
@@ -172,9 +172,9 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
     expert: {"goal":"Shoot all 36 clays without hitting a bird.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Watch the two houses: the clays waiting there come next, from those sides. Keep two shells for a pair."]},
   },
   whack: {
-    easy: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The colour changes twice: the banner counts down to the next one.","Never tap a hedgehog."]},
-    hard: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The colour changes 5–7 times: the banner counts down to the next one.","Never tap a hedgehog."]},
-    expert: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The colour changes 7–9 times: the banner counts down to the next one.","Never tap a hedgehog."]},
+    easy: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The colour changes twice: the next one is counted down on the banner.","Never tap a hedgehog."]},
+    hard: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The colour changes 5–7 times: the next one is counted down on the banner.","Never tap a hedgehog."]},
+    expert: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The colour changes 7–9 times: the next one is counted down on the banner.","Never tap a hedgehog."]},
   },
   snap: {
     easy: {"goal":"Tap when the new card matches the one before.","how":["First match the number, then the colour.","Cards come faster and faster. A new rule gets a short pause first.","Only tap a match: after a change, pairs that fit the old rule turn up to catch you out."]},
