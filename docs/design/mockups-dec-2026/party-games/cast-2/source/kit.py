@@ -32,8 +32,18 @@ class Zones:
         if arms: q = z.on("uf"); d[q] = (np.abs(np.abs(z.az()[q]) - 95) - wide) * RAD * .05
         if body: q = z.torso; d[q] = (np.abs(np.degrees(np.arctan2(np.abs(z.c[q][..., 1]) * .75, z.c[q][..., 0])) - 82) - wide * .9) * RAD * .13
         return d
+def mouth(P, w, ax, r):
+    """The hollow inside a cuff: r wide at w, and narrowing up the arm."""
+    t = (P - w) @ ax; return np.linalg.norm(np.cross(P - w, ax), axis=-1) - r - .9 * np.minimum(t, 0)
 class Suit(Make):
     """Make, with marks: numbers worked out at every corner of a part, that its material reads (a, b: distance to a panel's edge; h: heat or height, 0 to 1)."""
+    def bracer(m, s, *a, **k):
+        """A gauntlet with a hollow mouth: a flat end is a mirror, and catches the lamp as a white disc."""
+        J = m.J; e, w = J["el" + s], J["wr" + s]; ax = norm(w - e); L = np.linalg.norm(w - e); base = k.get("field") or (lambda P: lower(P, J, s)); th = k.get("thick", .013); t1 = k.get("t1", .90); put = m.put
+        cup = lambda P: base(P) - (th - .007) + .9 * np.maximum(t1 * L - (P - e) @ ax, 0)
+        m.put = lambda n, f, *q: put(n, lambda P: smax(f(P), -cup(P), .002), *q)
+        try: return super().bracer(s, *a, **k)
+        finally: del m.put
     def __init__(m, B, pose, fine): super().__init__(B, pose, fine); m.marks = {}
     def mark(m, part, **k): m.marks.setdefault(part, {}).update(k)
     def blade(m, name, c, R, pts, half, step=.0036, k=.003, thin=.35, ridge=0):
