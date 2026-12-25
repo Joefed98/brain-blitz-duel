@@ -46,7 +46,7 @@ played.
 | 15 | A part's points squashed into one letter a line | The Divide results | Joe |
 | 16 | Text under 10 px | 5 games' results | Joe |
 | 17 | The end of the results sits below the fold with no hint | 4 games' results | Joe |
-| 18 | Words written over each other | Snap and Blueprint results, any text size | Joe |
+| 18 | Words written over each other | Snap, Blueprint and Hundred Metres results, any text size | Joe |
 | 19 | Points hidden under the map when text is larger | The Divide results | fixed |
 | 20 | Smaller flashes over three a second | Turntable, Fission's loss, The Divide, others | below the limit; no change |
 
@@ -252,6 +252,11 @@ Snap's "Mistakes by rule" writes its three long labels ("Number: 7 missed, 6 wro
 
 ![Snap and Blueprint](accessibility/27-labels-collide.jpg)
 
+Hundred Metres at 375x667: the race picture is shrunk over its own colour key, so "off the beat" and "stumble / knock" can't be read,
+with a third of the panel empty below. At 390x844 it is right.
+
+![Hundred Metres at the two sizes](accessibility/29-hundred-metres-key.jpg)
+
 ### 19. The Divide with larger text
 
 The map lay over the parts and their points fell off the edge. The parts now take one column, only when the player's own text size is
@@ -280,5 +285,5 @@ limit of about 9%, and all stand still under Reduce Motion.
 2. **Colour marks and stronger contrast for everyone?** The looks are signed off, so both are drawn only when the phone asks for more
    contrast (iOS: Increase Contrast). iOS's own "Differentiate Without Colour" can't be read by a web page. I recommend marks always on
    in Codebreaker, Chroma Lines, Topsy-Turvy, Landing Lights and Polypotions, as a colour-blind player can't play those without them.
-3. The Divide's label (15), Snap's and Blueprint's labels (18), small results text (16) and the fold (17) change how things look.
+3. The Divide's label (15), Snap's, Blueprint's and Hundred Metres' labels (18), small results text (16) and the fold (17) change how things look.
 4. The controls in 13 marked "no" need a layout change.
