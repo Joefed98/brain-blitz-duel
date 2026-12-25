@@ -14,7 +14,8 @@ import { shopS10Fixture } from "./shop-s10-fixture";
 
 const SLOTS = { "card-art": "card-art.galaxy", frame: "frame.gold" };
 
-async function openSheet(page: Page, selector: string) {
+async function openSheet(page: Page, selector: string, all = false) {
+  if (all) await page.locator("[data-shop-browse]").click();
   await page.locator(selector).first().click();
   await page.locator("[data-jz='sheet'], [role='dialog']").first().waitFor({ timeout: 10_000 });
   await page.waitForTimeout(600);
@@ -30,11 +31,11 @@ export default (): ThemeScreen[] => {
   return [
     { ...base, name: "shop s10: the front, the set, Today and every shelf", globals: shop(), sizes: NAV_SIZES },
     { ...base, name: "shop s10 light: the front, the set, Today and every shelf", globals: shop(true), sizes: NAV_SIZES },
-    { ...base, name: "shop s10: try-on, a frame on your own card", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='frame.diamond']") },
-    { ...base, name: "shop s10 light: try-on, a frame on your own card", globals: shop(true), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='frame.diamond']") },
-    { ...base, name: "shop s10: try-on, a game skin shown large", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='game-skin.apex.molten-gold']") },
+    { ...base, name: "shop s10: try-on, a frame on your own card", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='frame.diamond']", true) },
+    { ...base, name: "shop s10 light: try-on, a frame on your own card", globals: shop(true), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='frame.diamond']", true) },
+    { ...base, name: "shop s10: try-on, a game skin shown large", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='game-skin.apex.molten-gold']", true) },
     { ...base, name: "shop s10: the set on your own card, every item", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-bundle-buy]") },
-    { ...base, name: "shop s10: a themed set from another week", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-set='hologram']") },
+    { ...base, name: "shop s10: a themed set from another week", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-set='hologram']", true) },
     {
       ...base,
       name: "shop s10: some owned, too few coins",

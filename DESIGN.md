@@ -28,6 +28,9 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    a panel, a button face, text or a game world. **The one named exception: `LiveWord`** (section 5; stage 4, 30 Nov
    2026, Joe): its arrival runs a band of light clipped to the letters, then soft pulses, and rests in a flat colour.
    No other text in app chrome may carry a gradient.
+   **The tab pages are lit (Joe, 24 Dec 2026):** Home, Games, Compete, Shop, You and the lobby sit on the slate page and
+   their cards, pills and switches carry a gradient, a light top edge and a drop shadow (section 8, "The slate page").
+   Every other screen keeps the rule above.
    **The second named exception: the reveal arc's glow** (answer reveal redesign, 4 Dec 2026, Joe): the arc round
    the score on the answer reveal may glow in its own colour (`--jz-arc-1`…`--jz-arc-5`, by the score reached; the
    strongest on gold, which always means a star), over a thin dark edge (`--jz-arc-edge`). Only that arc; nothing else
@@ -443,6 +446,23 @@ Electricity is Joulz's motion language. Four motifs and one texture, in `src/des
 - **Room screens:** no tab bar; footer with chat button and the gold action, on `--jz-bg-raised`.
 - **Lists:** your row is pinned and outlined in gold; long lists show top rows, your row, then "See all".
 - **Desktop:** the existing rail and right column; same tokens and components.
+
+### The slate page (Joe, 24 Dec 2026)
+
+The platform Final's layouts with colour and depth: `src/design/slate.css`, on the tokens `--jz-slate-*` and `--jz-lit-*`.
+
+- **`.jz-results-bg`** is the background: the one slate gradient and soft sheen the results screens use too
+  (`src/design/backdrop.css`, `--jz-results-*`). PhoneShell puts it on the tab pages and, with its `slate` prop, on the
+  lobby; never copy it.
+- **`.jz-lit`** is a box: a gradient face, a light top edge, a hairline and a drop shadow; `data-lit` (or `--lit`) lights
+  one corner in the box's own colour. On a tab page every `Panel`, `Segmented` and `Chip` is lit already.
+- **A section's way onward** is `MoreLink`: a cyan word or count and a chevron, 44 px tall.
+- **The fronts are short.** Games, Shop and You open on a front; their longer lists open in the same page with a way back
+  ("Back to Games", "Back to Shop", "Back to You"), and the tab always opens on the front.
+- **The Shop is the richest screen.** An item is drawn as itself, edge to edge (`scripts/shop-previews.ts` renders each
+  from the app's own art), tinted by its rarity, with a sweep of light and a slow glow (`shop-shine.css`). The motion is
+  finite: two passes each time an item scrolls into view, then nothing, so an idle Shop draws nothing (battery-check);
+  none under Reduce Motion or Battery saver.
 
 ### Tab pages (stage 10, Dec 2026)
 

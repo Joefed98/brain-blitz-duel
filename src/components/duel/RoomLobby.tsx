@@ -47,6 +47,8 @@ interface RoomLobbyProps {
   /** True once the room row has the scoring column: the summary names it and the sheet offers it. */
   scoringChoice?: boolean;
 
+  /** The invite moment: the host still alone, so the settings are one row and the waiting line a row of its own. */
+  inviting?: boolean;
   players: DuelPlayerRow[];
   hostUserId: string | null;
   meUserId: string | null;
@@ -217,6 +219,7 @@ function lobbySettings(stored: unknown): RoomSettings {
 
 /** The waiting room for two to sixteen players. */
 export function RoomLobby({
+  inviting = false,
   players,
   storedSettings,
   onSettingsChange,
@@ -329,8 +332,24 @@ export function RoomLobby({
   const removingPlayer = removing === null ? null : players.find((p) => p.player_slot === removing) ?? null;
 
   return (
-    <div className="rl-lobby" data-lobby={compact ? "compact" : "rows"}>
+    <div className={inviting ? "flex w-full flex-1 flex-col gap-5 text-left" : "rl-lobby"} data-inviting={inviting ? "" : undefined} data-lobby={compact ? "compact" : "rows"}>
       {/* Under the room code: the room's settings in one line for everyone; the host's opens Room settings. */}
+      {inviting && canEditSettings ? (
+        <button type="button" className="jz-lit rs-invite-row press" data-room-settings disabled={dealing} onClick={() => setSettingsOpen(true)}>
+          <span className="cp-row-icon">
+            <Icon name="filter" size={20} />
+          </span>
+          <span className="cp-row-text">
+            <span className="cp-row-title">Room settings</span>
+            <span className="cp-row-sub" data-room-summary data-wrap-ok="">
+              {[settingsFacts(settings)[1], settingsFacts(settings)[0], levelFact(settings), formatFact(settings.format), scoringChoice && scoringShown === "placings" ? scoringLabel(scoringShown) : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </span>
+          <Icon name="chevron-right" size={20} />
+        </button>
+      ) : (
       <section aria-label="Room settings" className="rl-settings">
         <div className="rl-settings-row" data-long={!compact && settingsLine.length > 28 ? "" : undefined}>
           <div className="rl-settings-text">
@@ -357,6 +376,7 @@ export function RoomLobby({
           )}
         </div>
       </section>
+      )}
 
       <section aria-label="Players" className="rl-players">
         {/* "Players" with "n of 16", then the strip of sixteen (the charge meter with celebrations on). */}
@@ -482,7 +502,17 @@ export function RoomLobby({
             {lookError}
           </p>
         ) : null}
-        {isHost && !canStart ? (
+        {inviting ? (
+          <div className="jz-lit rs-invite-row" data-lobby-waiting role="status">
+            <span className="cp-row-icon">
+              <Icon name="friends" size={20} />
+            </span>
+            <span className="cp-row-text">
+              <span className="cp-row-title">Waiting for friends</span>
+              <span className="cp-row-sub">{playersNeeded === 1 ? "One more player to start" : `${playersNeeded} more players to start`}</span>
+            </span>
+          </div>
+        ) : isHost && !canStart ? (
           <p className="rs-sub">Send the link to friends. Start when everyone’s in.</p>
         ) : null}
       </section>
@@ -539,7 +569,7 @@ export function RoomLobby({
       {/* The room footer: the chat button, then Start game (gold) or the waiting line. Disband and Leave
           are in the header's "⋯" menu. */}
       <RoomFooter className="mt-auto">
-        {isHost ? (
+        {inviting ? null : isHost ? (
           canStart || starting || dealing ? (
             <Button
               variant="gold"

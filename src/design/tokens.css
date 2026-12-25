@@ -54,6 +54,18 @@
   /* The scrim behind sheets and dialogs. */
   --jz-scrim: rgb(3 4 8 / 0.72);
 
+  /* ------------------------------------------------ the slate page and its lit cards (Joe, 24 Dec 2026) */
+  /* The page behind is the results' slate (--jz-results-*, .jz-results-bg). Here: a feature card's streak of light, the
+     quiet text on the slate, and the panels' face (top and bottom), light edge and drop shadow. */
+  --jz-slate-sheen: rgb(196 214 255 / 0.07);
+  --jz-slate-text-3: #B0BCDA; /* the quiet text on the slate: 4.5:1 at its lightest */
+  --jz-lit-1: #22305A;
+  --jz-lit-2: #121B38;
+  --jz-lit-line: #344674;
+  --jz-lit-edge: rgb(214 226 255 / 0.2);
+  --jz-lit-drop: rgb(2 4 12 / 0.45);
+  --jz-lit-glow: 34%; /* how much of a card's own colour lights its corner */
+
   /* ------------------------------------------------ accents (section 2) */
   --jz-gold: #E2C07A;
   --jz-gold-metal: linear-gradient(165deg, #FBEDC4 0%, #E6C67E 34%, #D2AC5E 68%, #EED79C 100%);
@@ -477,6 +489,14 @@
   /* The reward art follows the light panels, as it did when it read --jz-surface (21 Nov 2026). */
   --jz-art-surface: #FFFFFF;
   --jz-art-surface-2: #E4E7F0;
+  --jz-slate-sheen: rgb(255 255 255 / 0.55);
+  --jz-slate-text-3: #535B78;
+  --jz-lit-1: #FFFFFF;
+  --jz-lit-2: #F3F6FC;
+  --jz-lit-line: #D0D8E8;
+  --jz-lit-edge: rgb(255 255 255 / 0.9);
+  --jz-lit-drop: rgb(24 36 72 / 0.14);
+  --jz-lit-glow: 16%;
   --jz-line: #DCE0EA;
   --jz-ledge-2: #BFC6D6;
   --jz-text: #0B1020;

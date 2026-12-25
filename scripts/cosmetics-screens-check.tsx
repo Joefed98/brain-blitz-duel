@@ -330,6 +330,21 @@ view.root.unmount();
     const want = catalogueGames().filter((t) => !held.includes(t)); // Changed with Joe's approval, 22 Nov 2026
     // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, All's Puzzles | Arcade switch): All shows one side at a time, so its tiles are gathered on both sides (Puzzles, then Arcade). Was tiles() on the one page.
     let onPage = tiles(); // Changed with Joe's approval, 4 Dec 2026
+    // The front (24 Dec 2026, the platform Final) lists every game by mood, behind each mood's pill.
+    if (shown === "shelves") {
+      onPage = [];
+      const read = new Set<string>(); // a mood with games on both sides is read once
+      for (const side of ["puzzles", "arcade"]) {
+        await act(async () => void $(`[data-games-side-option="${side}"]`)?.click());
+        for (const id of $$("[data-games-shelf]").map((el) => el.getAttribute("data-games-shelf") ?? "")) {
+          if (read.has(id)) continue;
+          read.add(id);
+          await act(async () => void $(`[data-games-shelf="${id}"]`)?.click());
+          onPage.push(...tiles());
+          await act(async () => void $("[data-games-back]")?.click());
+        }
+      }
+    }
     if (shown === "all") { // Changed with Joe's approval, 4 Dec 2026
       await act(async () => void $('[data-games-side-option="puzzles"]')?.click()); // Changed with Joe's approval, 4 Dec 2026
       const puzzles = tiles(); // Changed with Joe's approval, 4 Dec 2026

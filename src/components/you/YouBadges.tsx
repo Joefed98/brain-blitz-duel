@@ -6,7 +6,8 @@
  */
 import { useRouter } from "@tanstack/react-router";
 
-import { Icon, SectionHeader } from "@/design/components";
+import { MoreLink } from "@/components/app/MoreLink";
+import { SectionHeader } from "@/design/components";
 import { useMyBadges } from "@/lib/badges/badgesApi";
 import { BADGE_BY_SLUG, badgeArtUrl } from "@/lib/badges/catalogue";
 import type { EarnedBadge } from "@/lib/badges/types";
@@ -38,10 +39,9 @@ export function YouBadgesView({
       <SectionHeader
         title="Badges"
         right={
-          <button type="button" className="pf-see press" onClick={onOpen} data-you-badges-open aria-label={`Badges, ${count}. See all`}>
+          <MoreLink onClick={onOpen} label={`Badges, ${count}. See all`} data-you-badges-open="">
             {count}
-            <Icon name="chevron-right" size={18} />
-          </button>
+          </MoreLink>
         }
       />
       <ul className="yu-badge-grid jz-panel">

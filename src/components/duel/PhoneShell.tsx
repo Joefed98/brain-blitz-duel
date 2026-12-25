@@ -82,6 +82,8 @@ interface PhoneShellProps {
   gameHeader?: ReactNode;
   /** A small control on the right of the top bar (a guest's Leave between rounds, the room's ⋯ menu). */
   topAction?: ReactNode;
+  /** The tab pages' slate background on a page that isn’t a tab (the invite moment: the host alone). */
+  slate?: boolean;
   /** A tab page's title, drawn in its header beside the avatar (the components step, 14 Nov 2026). */
   title?: string;
   /**
@@ -620,7 +622,7 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
 }
 
 /** Mobile-first column, centred on larger screens, with a little depth behind. */
-export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, tabs, skin, backdrop, results = false, aside, railTab }: PhoneShellProps) {
+export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, tabs, skin, slate = false, backdrop, results = false, aside, railTab }: PhoneShellProps) {
   useRootSelectionLock(gameScreen && !still);
   // Page transitions (15 Nov 2026, the effects pass): a tab page, or a page pushed from one, fades in (opacity only, so
   // nothing moves); with the celebrations on and full effects only (useMomentEnter).
@@ -803,7 +805,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
         </Suspense>
       ) : null}
       {railHere && !framed ? <AppRail current={tabPage ? tabs : (railTab && !gameScreen ? railTab : undefined)} compact={!tabPage && !(railTab && !gameScreen)} /> : null}
-      <div aria-hidden="true" className={results && !gameScreen ? "screen-background jz-results-bg" : "screen-background"}>
+      <div aria-hidden="true" className={tabPage || slate ? "screen-background jz-results-bg jz-slate" : results && !gameScreen ? "screen-background jz-results-bg" : "screen-background"}>
         <div className="screen-drift" />
         {/* The stage backdrop (stage 4 PR 4.1): the spotlight between rounds, depth alone on a reveal's own gradient; inside the
             screen background, so its black home-bar strip (::after) stays on top. */}

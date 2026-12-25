@@ -133,6 +133,8 @@
  *    in figures `markup` does not take out, so a recording of it would not repeat.
  *    Changed with Joe's approval, 24 Dec 2026 (rooms and lobby redraw): only "lobby3" re-recorded with --record-off (the seat
  *    ring round the room code, the new header and roster); every other entry byte-identical.
+ *    Changed with Joe's approval, 25 Dec 2026 (the tab pages from the platform Final): only "home" re-recorded with
+ *    --record-off; every other entry byte-identical ("lobby3" was approved too and already matched, from the lobby build).
  */
 import { MAX_PLAYERS } from "../src/lib/duel/types";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

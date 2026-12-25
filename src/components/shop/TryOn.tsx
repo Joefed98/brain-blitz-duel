@@ -112,7 +112,7 @@ export function TryOnSheet({
           <TryOnCard items={[item]} />
         </>
       ) : (
-        <span className="shop-tryon-art" data-skin-off="" data-shop-tryon-art={item.id}>
+        <span className="shop-tryon-art shop-lit-art" data-rarity={item.rarity} data-shine="" data-skin-off="" data-shop-tryon-art={item.id}>
           <ShopArt id={item.id} />
         </span>
       )}

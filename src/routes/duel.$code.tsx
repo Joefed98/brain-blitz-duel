@@ -226,7 +226,8 @@ import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { roomUpdateGate, useUpdateGate } from "@/lib/appUpdate";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { SkeletonPage } from "@/design/components";
+import { Button, Icon, SkeletonPage } from "@/design/components";
+import { Captain } from "@/design/art/Captain";
 import { PodiumCelebrations, type CelebrationEntry } from "@/components/duel/PodiumCelebrations";
 import { useCosmetics } from "@/lib/cosmetics/cosmeticsStore";
 import { useRoomCards } from "@/lib/identity/useRoomCards";
@@ -329,7 +330,7 @@ function HomeButton({ label = "Back to home" }: { label?: string }) {
 }
 
 /** Lobby controls: Copy and Share both hand over the room link plus the code. */
-function LobbyActions({ roomCode, compact }: { roomCode: string; compact: boolean }) {
+function useInvite(roomCode: string) {
   const [copied, setCopied] = useState(false);
   const { link, text } = roomInvite(roomCode, APP_URL);
 
@@ -355,7 +356,37 @@ function LobbyActions({ roomCode, compact }: { roomCode: string; compact: boolea
       /* dismissed */
     }
   };
+  return { copied, copy, share };
+}
 
+/**
+ * The invite moment (the platform Final, 24 Dec 2026): a room just made, its host alone. The code large on the galaxy,
+ * the Captain, and the one gold action, Share invite (nothing can start yet), with Copy link beside it.
+ */
+function InviteCard({ roomCode }: { roomCode: string }) {
+  const { copied, copy, share } = useInvite(roomCode);
+  return (
+    <section aria-label="Invite friends" className="rs-invite" data-lobby-invite data-skin-off="">
+      <Captain pose="win" size={118} className="rs-invite-captain" />
+      <p className="rs-invite-kicker">Room code</p>
+      <p className="rs-code rs-invite-code animate-pop-in">{roomCode}</p>
+      <p className="rs-invite-line" role="status">
+        {copied ? "Link copied" : "Share the link or code"}
+      </p>
+      <div className="rs-invite-actions">
+        <Button variant="gold" onClick={() => void share()} data-invite-share>
+          Share invite <Icon name="share" size={20} />
+        </Button>
+        <button type="button" className="rs-invite-copy press" aria-label="Copy link" onClick={() => void copy()} data-invite-copy>
+          <Icon name={copied ? "check" : "link"} size={22} />
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function LobbyActions({ roomCode, compact }: { roomCode: string; compact: boolean }) {
+  const { copied, copy, share } = useInvite(roomCode);
   return <LobbyShareButtons copied={copied} onCopy={() => void copy()} onShare={() => void share()} compact={compact} />;
 }
 
@@ -1615,14 +1646,31 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
         ? [{ label: "Disband room", danger: true, onSelect: () => setConfirmDisband(true) }]
         : [{ label: "Leave room", danger: true, onSelect: () => setConfirmLeave(true) }]),
     ];
+    // The invite moment: the host is still alone, so the room is all about its code (InviteCard).
+    const inviting = isHost && roomPlayers.length === 1;
     return (
       <>
       {withPanel(
-      <PhoneShell skin="room" results>
+      <PhoneShell skin="room" results
+        slate={inviting}
+        gameHeader={inviting ? <h1 className="rs-room-title">Your room</h1> : undefined}
+        topAction={
+          inviting ? (
+            <>
+              <button type="button" className="rs-leave press" onClick={() => setConfirmDisband(true)} data-invite-leave>
+                <Icon name="close" size={18} /> Leave
+              </button>
+              <RoomMenu items={lobbyMenu} />
+            </>
+          ) : undefined
+        }
+      >
         <RoomChatSlot.Provider value={chatButton}>
-        <div className="rl-page">
+        <div className={inviting ? "flex flex-1 flex-col gap-5 pt-1 text-left" : "rl-page"}>
           {/* The seat ring round the room code (24 Dec 2026); a big room has its code and Share in the header instead. */}
-          {isCompactRoom(roomPlayers.length) ? (
+          {inviting ? (
+            <InviteCard roomCode={duel.room_code} />
+          ) : isCompactRoom(roomPlayers.length) ? (
             <LobbyHead code={duel.room_code} share={<LobbyActions roomCode={duel.room_code} compact />} menu={<RoomMenu items={lobbyMenu} />} />
           ) : (
             <>
@@ -1633,6 +1681,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
           )}
 
           <RoomLobby
+            inviting={inviting}
             players={roomPlayers}
             hostUserId={hostKey(duel)}
             meUserId={myKey}

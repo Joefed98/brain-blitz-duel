@@ -25,9 +25,9 @@ export function moodsProgressFixture(): PracticeProgressView {
 }
 
 const toAll = (side: "puzzles" | "arcade") => async (page: Page) => {
-  await page.locator("[data-games-view-option='all']").click();
   await page.locator(`[data-games-side-option='${side}']`).click();
   await page.locator(`[data-games-side='${side}']`).waitFor({ timeout: 10_000 });
+  await page.locator("[data-games-all]").click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(300);
 };
@@ -43,6 +43,7 @@ export default (): ThemeScreen[] => {
         mode: "practice",
         globals: { ...data, ...light },
         go: async (page: Page) => {
+          await page.locator("[data-games-side-option='arcade']").click();
           await page.locator("[data-games-shelf='reflex']").scrollIntoViewIfNeeded({ timeout: 10_000 });
           await page.waitForTimeout(300);
         },

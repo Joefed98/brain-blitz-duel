@@ -37,30 +37,9 @@
   flex-direction: column;
   gap: var(--jz-space-12);
 }
-/* The Pass's section heads (PassScreen) still use these. */
-.shop-section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--jz-space-12);
-}
-.shop-section-title {
-  margin: 0;
-  color: var(--jz-text);
-  font-size: var(--jz-size-heading);
-  line-height: var(--jz-line-heading);
-  font-weight: var(--jz-weight-bold);
-}
-.shop-section-rule {
-  display: none;
-}
-.shop-coins-anchor {
-  scroll-margin-top: var(--jz-space-16);
-}
 
 /* Doubled classes: beat the page skin's uppercase heading rule ([data-skin] :is(h1, h2, h3)); sentence case. */
-.shop-hero-title.shop-hero-title,
-.shop-tile-name.shop-tile-name {
+.shop-hero-title.shop-hero-title {
   font-family: var(--jz-font);
   letter-spacing: 0;
   text-transform: none;
@@ -148,35 +127,11 @@
   width: 92%;
 }
 
-/* ------------------------------------------------------------------ Today: item tiles */
+/* ------------------------------------------------------------------ Today: item tiles (their look: shop-shine.css) */
 .shop-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--jz-space-12);
-}
-.shop-tile {
-  position: relative;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--jz-space-4);
-  padding: var(--jz-space-12);
-  border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
-}
-.shop-tile-art {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  margin-bottom: var(--jz-space-8);
-  border-radius: var(--jz-radius-sm);
-  background: var(--jz-bg);
-  aspect-ratio: 4 / 3;
-}
-.shop-tile-art .shop-art {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
 }
 .shop-art {
   display: block;
@@ -186,22 +141,6 @@
 .shop-art-empty {
   aspect-ratio: 4 / 3;
   background: var(--jz-surface-2);
-}
-.shop-tile-name {
-  margin: 0;
-  color: var(--jz-text);
-  font-size: var(--jz-size-body);
-  line-height: var(--jz-line-body);
-  font-weight: var(--jz-weight-bold);
-  text-align: center;
-}
-.shop-tile-meta {
-  margin: 0 0 var(--jz-space-8);
-  color: var(--jz-text-3);
-  font-size: var(--jz-size-caption);
-  line-height: var(--jz-line-caption);
-  font-weight: var(--jz-weight-medium);
-  text-align: center;
 }
 .shop-rarity-word {
   color: var(--jz-rarity-epic);
@@ -213,40 +152,12 @@
 .shop-rarity-word[data-rarity="legendary"] {
   color: var(--jz-rarity-legendary);
 }
-.shop-tile > .shop-price,
-.shop-tile > .shop-owned,
-.shop-tile > .shop-short {
-  margin-top: auto;
-}
 .shop-price {
   gap: var(--jz-space-8);
   font-variant-numeric: tabular-nums;
 }
 .shop-hero .shop-price {
   min-width: 132px;
-}
-.shop-short {
-  display: flex;
-  min-height: 48px;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--jz-space-8);
-}
-.shop-heart {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--jz-white);
-  cursor: pointer;
 }
 .shop-heart-icon {
   fill: none;
@@ -286,17 +197,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.shop-pack {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--jz-space-8);
-  padding: var(--jz-space-16) var(--jz-space-12) var(--jz-space-12);
-  border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
-  text-align: center;
 }
 .shop-pack-art {
   display: flex;
@@ -358,7 +258,7 @@
   margin-bottom: var(--jz-space-8);
   border-radius: var(--jz-radius-md);
   background: var(--jz-bg);
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 8 / 5;
 }
 .shop-confirm-art .shop-art {
   width: 100%;
@@ -661,41 +561,4 @@
 }
 .shop-hero-art[data-count="1"] .shop-art:nth-child(1) {
   width: 100%;
-}
-/* An item: the still fills the card's top half, edge to edge; the name in its rarity's colour. */
-.shop-tile {
-  padding: 0 0 var(--jz-space-12);
-  overflow: hidden;
-}
-.shop-tile-art {
-  margin: 0 0 var(--jz-space-8);
-  border-radius: 0;
-  aspect-ratio: 1 / 1;
-}
-.shop-tile-art .shop-art {
-  object-fit: cover;
-}
-.shop-tile > :not(.shop-tile-art) {
-  margin-left: var(--jz-space-12);
-  margin-right: var(--jz-space-12);
-}
-.shop-tile-name {
-  font-size: var(--jz-size-heading);
-  line-height: var(--jz-line-heading);
-  color: var(--jz-rarity-epic);
-}
-.shop-tile-name[data-rarity="elite"] {
-  color: var(--jz-rarity-elite);
-}
-.shop-tile-name[data-rarity="legendary"] {
-  color: var(--jz-rarity-legendary);
-}
-.shop-tile-meta {
-  font-size: var(--jz-size-label);
-  line-height: var(--jz-line-label);
-}
-.shop-tile-meta .shop-rarity-word,
-.shop-tile-kind {
-  color: var(--jz-text-2);
-  font-weight: var(--jz-weight-medium);
 }
