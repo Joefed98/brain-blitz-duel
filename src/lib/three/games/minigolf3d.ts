@@ -1285,7 +1285,7 @@ class MinigolfView implements ThreeView<MinigolfState> {
 
   /** Nothing is written over the picture (the signs and the map button are the stage's own); the side board has the hole and the stroke. */
   overlay(_ctx: CanvasRenderingContext2D, s: MinigolfState): void {
-    noteMinigolfHud(s);
+    noteMinigolfHud(s, true);
   }
 
   dispose(): void {

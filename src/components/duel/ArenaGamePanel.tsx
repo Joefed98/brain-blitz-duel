@@ -17,7 +17,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { SCHEME_LABEL, SCHEME_NOTE, schemesFor, setSchemeFor, useControlScheme, type ControlScheme } from "@/lib/gameControls";
 
 import { BoardKeys } from "@/components/puzzles/KeyCursor";
-import { readLiveHud, subscribeLiveHud, type LiveHudItem } from "@/lib/rated/liveHud";
+import { panelHud, readLiveHud, subscribeLiveHud, type LiveHudItem } from "@/lib/rated/liveHud";
 import { useArenaPanelsHidden } from "@/lib/gameFrame/screenMode";
 import { ScorePlaceContext } from "@/components/frame/ScoreBug";
 import { ARENA_HUD_IN_PANEL } from "@/lib/gameFrame/arena";
@@ -379,9 +379,10 @@ const NO_HUD: readonly LiveHudItem[] = [];
  * what the stage's last draw noted (src/lib/rated/liveHud.ts), only while the HUD is drawn in the panel instead of the
  * world (ARENA_HUD_IN_PANEL), so each value shows once.
  */
-export function useLiveHud(on: boolean): readonly LiveHudItem[] {
+/** `desk`: the framed screen's side board, which also lists the figures noted for it alone. */
+export function useLiveHud(on: boolean, desk = false): readonly LiveHudItem[] {
   const items = useSyncExternalStore(subscribeLiveHud, readLiveHud, () => NO_HUD);
-  return on && ARENA_HUD_IN_PANEL ? items : NO_HUD;
+  return on && ARENA_HUD_IN_PANEL ? (desk ? items : panelHud(items)) : NO_HUD;
 }
 
 /** The HUD's values as rows: label left, value right; a Retro readout (one string, no label) on its own; `main` first and big. */

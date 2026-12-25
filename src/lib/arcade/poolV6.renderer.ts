@@ -539,8 +539,8 @@ export function drawPoolHudV6(ctx: CanvasRenderingContext2D, s: PoolState, nowMs
     pill(ctx, POOL_W - 10, 8, String(shot), { small: "SHOT", align: "right", size: 15 });
   }
   // The computer's side board (hudPlacement.ts's value channel): the tray's count and the fouls, in numbers.
-  noteHud({ label: "Potted", value: String(s.spotsDown) });
-  noteHud({ label: "Fouls", value: String(s.fouls) });
+  noteHud({ label: "Potted", value: String(s.spotsDown), desk: true });
+  noteHud({ label: "Fouls", value: String(s.fouls), desk: true });
   const still = reducedMotion();
   if (!s.over) {
     // The foul chip under the top row.

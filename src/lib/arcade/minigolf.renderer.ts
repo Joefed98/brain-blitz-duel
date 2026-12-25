@@ -1765,15 +1765,15 @@ export function drawMinigolfFinish(ctx: CanvasRenderingContext2D, s: MinigolfSta
   ctx.restore();
 }
 
-/** The HUD chips' values for the arena's panel (hudPlacement.ts), as the chips read: the hole and par, the stroke. */
-export function noteMinigolfHud(s: MinigolfState): void {
+/** The HUD chips' values for the arena's panel (hudPlacement.ts), as the chips read: the hole and par, the stroke. `desk`: for the framed side board alone. */
+export function noteMinigolfHud(s: MinigolfState, desk = false): void {
   const hole = Math.min(s.hole, MINIGOLF_HOLES - 1);
   const holedNow = s.holed[s.hole] === 1 && (s.phase === MG_PAUSE || s.phase === MG_DONE);
   const par = s.pars[hole]!;
   const strokes = holedNow ? s.taken[s.hole]! : s.strokes;
   const limit = mgStrokeLimit(s.rev, par, s.level);
-  noteHud({ label: "Hole", value: `${hole + 1} of ${MINIGOLF_HOLES} · Par ${par}` });
-  noteHud({ label: "Stroke", value: `${Math.min(strokes + (s.phase === MG_AIM ? 1 : 0), limit)} of ${limit}`, gold: strokes >= limit - 1 });
+  noteHud({ label: "Hole", value: `${hole + 1} of ${MINIGOLF_HOLES} · Par ${par}`, desk });
+  noteHud({ label: "Stroke", value: `${Math.min(strokes + (s.phase === MG_AIM ? 1 : 0), limit)} of ${limit}`, gold: strokes >= limit - 1, desk });
 }
 
 /** How far in from the view's sides golfRev 3's fade reaches (px), and its darkness at the very edge. */

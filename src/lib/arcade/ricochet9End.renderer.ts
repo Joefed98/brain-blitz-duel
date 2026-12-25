@@ -41,8 +41,8 @@ export const moon9FinishMs = (s: Readonly<MoonRaceState>): number => {
 /** ricoRev 9, whole: play, then the finish from the frame the run ends on. `live`: on a screen with a clock (the stage). */
 export function drawMoon9(c: Ctx, s: MoonRaceState, size: CanvasSize, live: boolean): void {
   // The computer's side board (hudPlacement.ts's value channel); nothing is written over the climb.
-  noteHud({ label: "Climbed", value: `${ninjaMetres(s)} m` });
-  noteHud({ label: "Moon", value: `${moonFullM(s)} m` });
+  noteHud({ label: "Climbed", value: `${ninjaMetres(s)} m`, desk: true });
+  noteHud({ label: "Moon", value: `${moonFullM(s)} m`, desk: true });
   if (!s.ended) return mcPlay(c, s, size);
   const outcome = moon9Outcome(s);
   const ms = moon9FinishMs(s);

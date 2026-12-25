@@ -14,7 +14,7 @@ import {
   useFullscreen,
 } from "@/lib/gameFrame/screenMode";
 import { gameKey, KEYS_QUERY } from "@/lib/desktop";
-import { readLiveHud, subscribeLiveHud, type LiveHudItem } from "@/lib/rated/liveHud";
+import { panelHud, readLiveHud, subscribeLiveHud, type LiveHudItem } from "@/lib/rated/liveHud";
 
 import { HudRows } from "./ArenaGamePanel";
 
@@ -25,7 +25,7 @@ const NO_HUD: readonly LiveHudItem[] = [];
  * world (its text would lie on its side), so the values the stage notes (liveHud.ts) show here, under the corner tools.
  */
 function FocusHud() {
-  const items = useSyncExternalStore(subscribeLiveHud, readLiveHud, () => NO_HUD);
+  const items = panelHud(useSyncExternalStore(subscribeLiveHud, readLiveHud, () => NO_HUD));
   if (!items.length) return null;
   return (
     <div data-arena-focus-hud className="arena-tools-hud">

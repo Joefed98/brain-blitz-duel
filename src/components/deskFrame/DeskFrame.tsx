@@ -231,7 +231,7 @@ function FullscreenTool() {
 
 /** The game's own figures: what its HUD draws on a phone, large. Each number is on the screen once. */
 function DeskStats({ type }: { type: PuzzleType | undefined }) {
-  const hud = useLiveHud(true);
+  const hud = useLiveHud(true, true);
   const { progress, pills } = useBoardStatus();
   const stats: DeskStat[] = [
     ...hud.filter((i) => i.main),
