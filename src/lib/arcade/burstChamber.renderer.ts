@@ -8,7 +8,6 @@
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
-import { batterySaverOn } from "@/lib/battery";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { BURST_PLAYER_H, BURST_SHORT_LEN, burstCeilingOf, burstRadius, type BurstBall, type BurstState } from "./burst";
 import { FUSION_WAVES } from "./burstFusion";
@@ -421,10 +420,9 @@ function winNeon(c: Ctx, e: SignedEnd, v: Scene): void {
     c.globalAlpha = 1;
   }
 
-  // Shells of light run outward from the core: green, then gold. Battery saver: every fourth, so no spot lights more than
-  // three times a second.
-  const every = batterySaverOn() ? 4 : 1;
-  for (let i = 0; i < 13; i += every) {
+  // Shells of light run outward from the core: green, then gold; 384 ms apart, so no spot lights more than three times a
+  // second (the photosensitive limit; Joe, 25 Dec 2026).
+  for (let i = 0; i < 13; i += 4) {
     const age = from(t, 440 + i * 96, 440 + i * 96 + 1330);
     if (age <= 0 || age >= 1) continue;
     const r = ease(age * 0.8) * 1.34;
@@ -601,12 +599,12 @@ function clockNeon(c: Ctx, e: SignedEnd, v: Scene, left: boolean): void {
   const t = e.ms;
   const { h, x, top, ax, ay } = v;
   const scale = Math.min(1, h / 792);
-  // The rings close in on the atom that is left.
-  for (let i = 0; i < 8; i++) {
+  // The rings close in on the atom that is left (every other one: no spot lights more than three times a second).
+  for (let i = 0; i < 8; i += 2) {
     const age = from(t, 100 + i * 50, 1150 + i * 170);
     if (age <= 0 || age >= 1) continue;
     const r = (1 - age ** 1.25) * (150 + i * 34) * 1.05 + 6;
-    neonOval(c, i % 2 ? VIOLET : "#4FE8F0", Math.min(1, age * 5) * (1 - from(age, 0.93, 1)), 2, ax + (W / 2 - ax) * Math.min(1, r / 260), ay, r, r * 1.62 * scale + 2);
+    neonOval(c, i % 4 ? VIOLET : "#4FE8F0", Math.min(1, age * 5) * (1 - from(age, 0.93, 1)), 2, ax + (W / 2 - ax) * Math.min(1, r / 260), ay, r, r * 1.62 * scale + 2);
   }
   // The last beam loses its reach and sinks into the cannon, its hoops with it.
   const sink = ease(from(t, 1050, 2350));
