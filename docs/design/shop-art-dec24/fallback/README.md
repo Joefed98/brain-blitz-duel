@@ -1,13 +1,16 @@
 # The fallback list (25 December 2026)
 
+> **Decided by Joe, 25 December 2026: none of these pictures will be used.** They have a sample name and avatar baked in,
+> so they can't be worn. The three frames stay as they are in the app today. What a last pass has to put right is in
+> `../build/README.md`, "For the final Blender pass". This folder is kept only as the record.
+
 > **The pictures here named `*.AI-GENERATED.webp` were made by an image generator.** They are the art director's concept
-> pictures, cropped and sized. Nothing in the app, the shop or the builders reads this folder. None may ship until Joe
-> has said yes to that item **and** his adviser is comfortable with selling generated art.
+> pictures, cropped and sized. Nothing in the app, the shop or the builders reads this folder.
 
 Items whose build still falls short of its concept after the second pass. Both pictures side by side:
 `../build/sheet-fallback.webp`. The list itself is `FALLBACK` in `scripts/shop-art-notes.ts`.
 
-| Item | Why | In the app until Joe decides |
+| Item | Why | In the app |
 | --- | --- | --- |
 | Season 1 Surge (`frame.s1-surge`) | Its foam reads as beads; the water is paler and flatter than the concept's | Today's frame |
 | Championship (`frame.championship`) | A small, plain cup, a flat ribbon, and red without depth | Today's frame (its switch was off already) |
@@ -23,10 +26,9 @@ There are no game skins here: a skin must be the game's own drawing.
   at 960 × 396 on a clear ground, without the name and avatar, which doesn't exist.
 - `built/`: this pass's own Season 1 Surge and Championship stills, and Season 1 Surge's masters, kept so it can be switched on or taken further.
 
-## What each answer means
+## Taking a build further
 
-- **Use the build:** Season 1 Surge gets its line back in `SHOP_FRAMES` (`scripts/cosmetic-redraws/v3/shop-dec24.ts`) and
-  leaves `HELD` (`scripts/identity-art/shop_frames.py`), then `shop_frames.py --publish`. Firebird needs nothing.
-  Championship: turn its switch on in `src/config/cosmeticRedraws.ts`.
-- **Use the concept:** a clean picture first (above), then the adviser's yes, then a session to wire it in as a still.
-- **Neither:** another pass on the build, or today's look stays.
+- **Season 1 Surge:** it gets its line back in `SHOP_FRAMES` (`scripts/cosmetic-redraws/v3/shop-dec24.ts`) and leaves
+  `HELD` (`scripts/identity-art/shop_frames.py`), then `shop_frames.py --publish`.
+- **Championship:** its switch in `src/config/cosmeticRedraws.ts`.
+- **Firebird:** nothing to switch; it is drawn, and offered nowhere.
