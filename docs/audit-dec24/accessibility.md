@@ -78,6 +78,11 @@ In these tables the limit is 218 squares of 10x10 px flashing more than three ti
 | Slider win | 311 | 107 | the gap between two letters on a spinning reel is pale green, not clear, so the reel stops blinking |
 | The Divide win | 263 | 11 | the bolts change shape every 0.17 s, not every 0.05 s |
 
+Every other finish is under the limit. The highest now are Spacewalk's win (157), Fission's win (146 on a second run) and Wavefront's
+win (145). At 375x667 the nine finishes nearest the limit read 148 or less. Iron Wall, Orbit, Vertigo and Roofbound got new finishes
+on the batch while this was being done; they were measured afterwards (111 at most), and under Reduce Motion each is still and shows
+its end.
+
 ![Fission's win](accessibility/32-fission-win.jpg)
 ![Fission's loss](accessibility/33-fission-loss.jpg)
 ![Pinball out of time](accessibility/34-pinball-clock.jpg)
