@@ -55,6 +55,7 @@ import { isFinalRound } from "@/components/moments/lastRoundSignal";
 import { CountdownCharge } from "@/components/moments/CountdownCharge";
 import { CountdownPreview } from "@/components/moments/CountdownPreview";
 import { useGoRelease } from "@/components/moments/useGoRelease";
+import { armStart, onGo } from "@/components/moments/startGate";
 import "@/components/moments/introHero.css";
 import { haptic } from "@/lib/haptics";
 import { useReducedMotion } from "@/lib/motion";
@@ -70,8 +71,10 @@ const mgDeal = (seed: number) => void import("@/lib/arcade/cards/muggins").then(
 const pyDeal = (seed: number) => void import("@/lib/arcade/cards/pyramid").then((m) => m.pyDeal(seed)).catch(() => undefined);
 const preloadGameArt = (type: string) => import("@/lib/arcade/gameArt.renderer").then((m) => m.preloadGameArt(type)).catch(() => undefined);
 
-/** The intro ending this close to GO (ms) still gets its GO strike as the round takes over. */
-const GO_STRIKE_GRACE_MS = 600;
+/** A phone that first draws the 3-2-1 with less than this left has missed part of it: it shows no numbers (24 Dec 2026). */
+const WHOLE_COUNT_MS = 2_400;
+/** The round is this late after the count (a room's step still on its way): the screen says it is connecting. */
+const CONNECTING_AFTER_MS = 900;
 
 /**
  * The demo box (IntroStage) is never squeezed below this height (px) while a smaller
@@ -111,6 +114,11 @@ interface RoundIntroProps {
   autoStart?: boolean;
   /** A control in the header before the sound button (a room guest's or the daily's "⋯" menu). */
   topAction?: ReactNode;
+  /**
+   * Practice: this intro is being drawn under the loading screen's still (screenHold.ts). Its 3-2-1 has not begun, so no
+   * number, tick or strike yet; `now` stands still until it is let go.
+   */
+  held?: boolean;
 }
 
 export function RoundIntro({
@@ -130,12 +138,16 @@ export function RoundIntro({
   puzzle = null,
   autoStart = true,
   topAction,
+  held = false,
 }: RoundIntroProps) {
   // In a room, the footer's chat button (RoomChatSlot), beside the countdown and Ready.
   const chatButton = useContext(RoomChatSlot);
   const elapsed = Math.max(0, now - startedAt);
   const remaining = Math.max(0, INTRO_MS - elapsed);
-  const counting = remaining <= INTRO_COUNTDOWN_MS;
+  /** The countdown's own layout is up. */
+  const atCount = remaining <= INTRO_COUNTDOWN_MS;
+  /** The count the player sees and hears. */
+  const counting = atCount && !held;
   const secondsLeft = Math.max(1, Math.ceil(remaining / 1000));
   const autoSeconds = Math.max(0, Math.ceil((remaining - INTRO_COUNTDOWN_MS) / 1000));
   const savedPuzzleDemo = usePuzzleDemo(type);
@@ -193,24 +205,21 @@ export function RoundIntro({
     if (others > 0) soundCue("room.ready");
   }, [readyCount, ready, counting]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Haptics: a firmer one on GO, at the countdown's end (the intro may hand over a moment early, so
-  // an unmount just before GO still gives it, as the GO strike below does).
-  useEffect(() => {
-    if (!counting) return;
-    const delay = Math.max(0, INTRO_MS - Math.max(0, now - startedAt));
-    const at = Date.now() + delay;
-    let fired = false;
-    const fire = () => {
-      if (fired) return;
-      fired = true;
-      haptic("go");
-    };
-    const timer = window.setTimeout(fire, delay);
-    return () => {
-      window.clearTimeout(timer);
-      if (!fired && at - Date.now() < GO_STRIKE_GRACE_MS) fire();
-    };
-  }, [counting, startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The start gate (components/moments/startGate.ts, 24 Dec 2026): this screen's last picture stays over the play screen
+  // until that has drawn its first frame, and everything GO does happens on that frame, never on a timer here.
+  const root = useRef<HTMLDivElement | null>(null);
+  const leaving = useRef({ type, counting, practice });
+  leaving.current = { type, counting, practice };
+  useLayoutEffect(
+    () => () => {
+      const last = leaving.current;
+      // This element is still on the page here (a layout effect's clean-up runs before its removal).
+      if (root.current) armStart(root.current, { arena: usesArcadeClock(last.type), counted: last.counting, ownClock: last.practice });
+    },
+    [],
+  );
+  // Haptics: a firmer one on GO.
+  useEffect(() => (counting ? onGo(() => haptic("go")) : undefined), [counting]);
 
   const celebrate = useCelebrationsOn();
   // The countdown's lightning (15 Nov 2026, Joe: it varies every time): a smaller strike behind 3, 2 and 1, each a new
@@ -223,29 +232,18 @@ export function RoundIntro({
   // The room's last round (rooms and the Daily; never practice): its intro and GO are bigger (lane B, PR 4).
   const final = !practice && isFinalRound(round, totalRounds);
 
-  // Celebrations (src/lib/fx/celebrations.ts): GO (the countdown's end) gets one lightning strike
-  // and its one sound (Joe's pick for GO, 5 Dec 2026; the final round's GO has a pick of its own, N059). The round's own
-  // start is untouched: the intro hands over on time and the strike plays over the first moment of play.
+  // Celebrations (src/lib/fx/celebrations.ts): GO gets one lightning strike and its one sound (Joe's pick for GO, 5 Dec 2026;
+  // the final round's GO has a pick of its own, N059), over the first moment of play.
   useEffect(() => {
     if (!counting || !celebrate) return;
-    const delay = Math.max(0, INTRO_MS - Math.max(0, now - startedAt));
-    const at = Date.now() + delay;
-    let fired = false;
-    const fire = () => {
-      if (fired) return;
-      fired = true;
+    return onGo(() => {
       if (final) goStrike("final");
       else goStrike();
-    };
-    const timer = window.setTimeout(fire, delay);
-    return () => {
-      window.clearTimeout(timer);
-      if (at - Date.now() < GO_STRIKE_GRACE_MS) fire();
-    };
-  }, [counting, startedAt, celebrate]); // eslint-disable-line react-hooks/exhaustive-deps
+    });
+  }, [counting, celebrate, final]);
 
   // The 3-2-1's bolt, rings and GO! (src/components/moments; lane B, 29 Nov 2026): display only, on the same switch as the
-  // room moments' richer layer. GO! is released on the same clock as the strike above and outlives this screen.
+  // room moments' richer layer. GO! is released with the strike above and outlives this screen.
   const rich = useRichMoments();
   useGoRelease(counting, startedAt, rich, final);
 
@@ -321,7 +319,7 @@ export function RoundIntro({
 
   // Intro bed: restarts on each intro, never during the 3-2-1 (late arrivals skip it).
   useEffect(() => {
-    if (counting) return;
+    if (atCount) return;
     stopMusic(0);
     startMusic("intro_loop", { fadeMs: 0 });
     return () => stopMusicIf("intro_loop", 0);
@@ -330,6 +328,17 @@ export function RoundIntro({
   useEffect(() => {
     if (counting) stopMusicIf("intro_loop", 300);
   }, [counting]);
+
+  // 3, 2 and 1 in full or not at all: a phone that came late, or was stuck through a number, counts with the bolt alone.
+  const count = useRef<{ at: number; last: number; whole: boolean } | null>(null);
+  if (!counting) count.current = null;
+  else if (count.current?.at !== startedAt) count.current = { at: startedAt, last: secondsLeft, whole: remaining >= WHOLE_COUNT_MS };
+  else {
+    if (count.current.last - secondsLeft > 1) count.current.whole = false;
+    count.current.last = secondsLeft;
+  }
+  const whole = count.current?.whole ?? true;
+  const connecting = counting && elapsed - INTRO_MS >= CONNECTING_AFTER_MS;
 
   // Round music is owned by the room/practice round state, never by this screen.
 
@@ -358,12 +367,13 @@ export function RoundIntro({
     const ro = new ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [compact, counting, type]);
+  }, [compact, atCount, type]);
 
   return (
     // The intro's accent (31 Oct 2026): a puzzle's category colour, an arcade game's group colour (arcadeGroups.ts),
     // as its tile border and the room settings chip; gold stays for Ready.
     <div
+      ref={root}
       data-compact={compact}
       data-intro-accent={introAccent(type)}
       className="round-intro flex min-h-0 flex-1 flex-col gap-2 overflow-hidden animate-round-in"
@@ -371,7 +381,7 @@ export function RoundIntro({
       {/* The game frame's 60 px header (Polish batch R): back (practice), the name over the category dot and
           "{Category}, Practice / Round n of N", the best (practice), the room's "⋯" menu and the game menu (⋮). */}
       {/* The round's opening board at a tenth of its strength behind the 3-2-1 (a still picture; CountdownPreview.tsx). */}
-      {rich && puzzle ? <CountdownPreview key={`${round}-${type}`} puzzle={puzzle} round={round} shown={counting} /> : null}
+      {rich && puzzle ? <CountdownPreview key={`${round}-${type}`} puzzle={puzzle} round={round} shown={atCount} /> : null}
       <div data-intro-header className="intro-header" style={NO_SELECT}>
         {practice && onBack ? (
           <button type="button" onClick={onBack} aria-label="Back" className="intro-back press">
@@ -414,9 +424,15 @@ export function RoundIntro({
             <GameMenu type={type} />
           </div>
         </div>
-        {counting ? (
-          <div className="flex flex-1 items-center justify-center" aria-live="polite">
+        {atCount ? (
+          <div className="intro-count relative flex flex-1 items-center justify-center" data-held={held || undefined} data-part={!whole || undefined} aria-live="polite">
             <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
+            {connecting || !whole ? (
+              <p className="intro-count-note" data-intro-count-note="">
+                {connecting ? "Connecting" : "Get ready"}
+                {connecting ? <Dots /> : null}
+              </p>
+            ) : null}
           </div>
         ) : (
           <>
@@ -479,7 +495,7 @@ export function RoundIntro({
           <div className="intro-footer sticky bottom-0 z-10 flex shrink-0 flex-col items-stretch gap-1.5 pt-1">
             <div className="intro-footer-row flex items-center gap-2">
               {chatButton}
-              {!counting && onReady && autoStart ? (
+              {!atCount && onReady && autoStart ? (
                 <AutoStartRing seconds={autoSeconds} total={Math.round((INTRO_MS - INTRO_COUNTDOWN_MS) / 1000)} />
               ) : null}
               <JzButton

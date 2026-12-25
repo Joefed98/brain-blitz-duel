@@ -11,7 +11,7 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { reactorSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { inputAt, recordInput, MAX_CATCH_UP_TICKS, TICK_MS, type ArcadeInputEvent, type CanvasSize } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import {
   RC_CHECKPOINT_INTERVAL,
@@ -170,7 +170,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
       // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
       const cut = demoCut();
