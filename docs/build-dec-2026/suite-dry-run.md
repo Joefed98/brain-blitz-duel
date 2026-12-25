@@ -1,8 +1,8 @@
 # Full suite dry run, 24 December 2026
 
-Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20; `b04046f2`: play21, play22, play23, play24, play25, play-theme-1. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
+Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20; `b04046f2`: play21, play22, play23, play24, play25, play-theme-1, play-theme-2, play-theme-3. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 31 of 48 parts finished. So far 1064 check entries: 879 pass, 170 fail, 15 timeout.**
+**Progress: 33 of 48 parts finished. So far 1086 check entries: 879 pass, 192 fail, 15 timeout.**
 
 ## The head moved
 
@@ -215,6 +215,28 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | play-theme-1 | theme-check.tsx@25/80 | fail | 276 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
 | play-theme-1 | theme-check.tsx@33/80 | fail | 308 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
 | play-theme-1 | theme-check.tsx@41/80 | fail | 277 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-1 | theme-check.tsx@49/80 | fail | 309 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-1 | theme-check.tsx@57/80 | fail | 301 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-1 | theme-check.tsx@65/80 | fail | 302 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-1 | theme-check.tsx@73/80 | fail | 328 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-2 | theme-check.tsx@2/80 | fail | 345 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-2 | theme-check.tsx@10/80 | fail | 294 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-2 | theme-check.tsx@18/80 | fail | 317 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-2 | theme-check.tsx@26/80 | fail | 317 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-2 | theme-check.tsx@34/80 | fail | 319 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-2 | theme-check.tsx@42/80 | fail | 299 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-2 | theme-check.tsx@50/80 | fail | 302 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-2 | theme-check.tsx@58/80 | fail | 302 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-2 | theme-check.tsx@66/80 | fail | 319 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-2 | theme-check.tsx@74/80 | fail | 338 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-3 | theme-check.tsx@3/80 | fail | 344 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-3 | theme-check.tsx@11/80 | fail | 324 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-3 | theme-check.tsx@19/80 | fail | 306 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-3 | theme-check.tsx@27/80 | fail | 285 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-3 | theme-check.tsx@35/80 | fail | 304 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-3 | theme-check.tsx@43/80 | fail | 297 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-3 | theme-check.tsx@51/80 | fail | 295 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-3 | theme-check.tsx@59/80 | fail | 295 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
 
 ## Ten slowest checks
 
@@ -1446,7 +1468,7 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | card-art-fit-check.tsx@2/2 | pass | 216.0 s |
 | names-fit-check.ts@4/6 | pass | 131.8 s |
 
-### play-theme-1 (running, 6 entries, 31.0 min)
+### play-theme-1 (finished, 10 entries, 51.7 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
@@ -1456,10 +1478,38 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | theme-check.tsx@25/80 | fail | 275.8 s |
 | theme-check.tsx@33/80 | fail | 307.6 s |
 | theme-check.tsx@41/80 | fail | 277.2 s |
+| theme-check.tsx@49/80 | fail | 309.1 s |
+| theme-check.tsx@57/80 | fail | 300.8 s |
+| theme-check.tsx@65/80 | fail | 301.7 s |
+| theme-check.tsx@73/80 | fail | 328.0 s |
 
-### play-theme-2 (not started)
+### play-theme-2 (finished, 10 entries, 52.5 min)
 
-### play-theme-3 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@2/80 | fail | 344.8 s |
+| theme-check.tsx@10/80 | fail | 293.7 s |
+| theme-check.tsx@18/80 | fail | 316.8 s |
+| theme-check.tsx@26/80 | fail | 317.4 s |
+| theme-check.tsx@34/80 | fail | 319.3 s |
+| theme-check.tsx@42/80 | fail | 299.4 s |
+| theme-check.tsx@50/80 | fail | 301.9 s |
+| theme-check.tsx@58/80 | fail | 301.8 s |
+| theme-check.tsx@66/80 | fail | 319.4 s |
+| theme-check.tsx@74/80 | fail | 338.3 s |
+
+### play-theme-3 (running, 8 entries, 40.8 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@3/80 | fail | 343.9 s |
+| theme-check.tsx@11/80 | fail | 323.6 s |
+| theme-check.tsx@19/80 | fail | 306.3 s |
+| theme-check.tsx@27/80 | fail | 284.7 s |
+| theme-check.tsx@35/80 | fail | 304.4 s |
+| theme-check.tsx@43/80 | fail | 297.2 s |
+| theme-check.tsx@51/80 | fail | 294.9 s |
+| theme-check.tsx@59/80 | fail | 295.4 s |
 
 ### play-theme-4 (not started)
 
