@@ -39,6 +39,9 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    winner's card once (a sweep), stand behind the trophy (rays) and settle as a glow, and the winner's card lands with
    one cyan burst. These lights only watch the show: they start on its beats and change no timing. Reduce Motion and
    Battery saver show the settled look.
+   **The opening's named exception** (25 Dec 2026, Joe's icon E): the launch images and the opening's first moment lie on the
+   app icon's black-to-navy gradient (`--jz-icon-navy-mid`, `--jz-icon-navy`), which fades to `--jz-bg` as the bolt charges,
+   and its bolt takes the icon's gold (`--jz-icon-gold-1`, `-3`, `-5`). The `--jz-icon-*` tokens are for the icon and the opening only.
 6. **Sentence case.** Capitals only for the JOULZ wordmark, room codes and the LIVE tag, set with
    `text-transform: uppercase` (not typed in capitals) so screen readers read words, not letters.
 7. **Curly apostrophes and quotes** in every string players read: ’ “ ”.

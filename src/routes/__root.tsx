@@ -113,7 +113,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         crossOrigin: "anonymous" as const,
       })),
       // No Google Fonts (speed fix F16): Retro's Press Start 2P is self-hosted with the game art's fonts (gameArtFonts.css).
-      // The app's icons: C3, the glowing gold bolt on black (scripts/brand-icons.ts).
+      // The app's icons: E, the glowing gold bolt on black and navy (scripts/brand-icons.ts).
       ...APP_ICONS.filter((icon) => icon.use === "favicon").map((icon) => ({
         rel: "icon",
         href: icon.href,

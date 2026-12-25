@@ -567,15 +567,28 @@
   display: grid;
   place-items: center;
 }
-/* The page behind, on a layer of its own: Home fades up from under it. */
-.jz-launch-stage::before {
-  content: "";
+/* The page behind, on a layer of its own: Home fades up from under it. Over the app's black lies the icon's navy (the
+   launch image's ground, scripts/brand-icons.ts), held for a moment and then settling away by the time the bolt is full. */
+.jz-launch-ground,
+.jz-launch-navy {
   position: absolute;
   inset: 0;
+}
+.jz-launch-ground {
   background: var(--jz-bg);
 }
+.jz-launch-navy {
+  background: linear-gradient(180deg, var(--jz-bg), var(--jz-icon-navy-mid) 35%, var(--jz-icon-navy));
+  animation: jz-launch-settle var(--launch-charge) ease-in-out both;
+}
+/* In the middle, on a whole pixel: a moving layer is snapped to one, and the launch image (scripts/brand-icons.ts) rounds the
+   same way, so the dial doesn't shift by half a pixel between them on a screen of odd width or height. */
 .jz-launch-dial {
-  position: relative;
+  position: absolute;
+  top: calc(50% - 150px);
+  top: round(up, calc(50% - 150px), 1px);
+  left: calc(50% - 150px);
+  left: round(up, calc(50% - 150px), 1px);
   width: 300px;
   height: 300px;
 }
@@ -686,13 +699,13 @@
   fill: url("#jz-launch-metal");
 }
 .jz-launch-metal-1 {
-  stop-color: var(--jz-metal-gold-4);
+  stop-color: var(--jz-icon-gold-1);
 }
 .jz-launch-metal-2 {
-  stop-color: var(--jz-metal-gold-2);
+  stop-color: var(--jz-icon-gold-3);
 }
 .jz-launch-metal-3 {
-  stop-color: var(--jz-metal-gold-3);
+  stop-color: var(--jz-icon-gold-5);
 }
 .jz-launch-bolt-shine {
   fill: none;
@@ -745,7 +758,7 @@
 .jz-launch[data-leaving] {
   pointer-events: none;
 }
-.jz-launch[data-leaving] .jz-launch-stage::before {
+.jz-launch[data-leaving] .jz-launch-ground {
   opacity: 0;
   transition: opacity 140ms 60ms ease-out;
 }
@@ -768,6 +781,15 @@
 /* Gone once it has faded. */
 .jz-launch[data-done] {
   display: none;
+}
+@keyframes jz-launch-settle {
+  0%,
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @keyframes jz-launch-sweep {
   from {
@@ -902,6 +924,10 @@
   .jz-launch-bolt-fill {
     display: none;
   }
+  /* A fade, not a movement: the navy settles over the same time. */
+  .jz-nav.jz-launch .jz-launch-navy {
+    animation-duration: var(--launch-charge) !important;
+  }
   .jz-nav.jz-launch :is(.jz-launch-sweep, .jz-launch-unsweep) {
     animation-duration: calc(var(--launch-charge) / 2) !important;
     animation-timing-function: steps(2, end) !important;
@@ -955,7 +981,7 @@
     animation-delay: var(--launch-charge) !important;
   }
   .jz-nav.jz-launch[data-leaving] .jz-launch-dial,
-  .jz-nav.jz-launch[data-leaving] .jz-launch-stage::before {
+  .jz-nav.jz-launch[data-leaving] .jz-launch-ground {
     transition: opacity 120ms linear !important;
   }
   .jz-nav.jz-launch[data-to-avatar][data-leaving] .jz-launch-dial {

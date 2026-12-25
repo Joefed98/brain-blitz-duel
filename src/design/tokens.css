@@ -66,6 +66,15 @@
   /* Navy: the second control colour beside the champagne gold (the game overhauls, 15 Nov 2026). */
   --jz-navy: #142454;
   --jz-navy-edge: #2F4A94;
+  /* The app icon (E, picked by Joe, 25 Dec 2026): the bolt's gold from tip to foot, and the navy its black runs down to
+     (--jz-bg, -mid at 35 %, then -navy). The icon, the iPhone launch images and the opening's first moment only. */
+  --jz-icon-gold-1: #FFF9E6;
+  --jz-icon-gold-2: #FBE3A6;
+  --jz-icon-gold-3: #EFC66E;
+  --jz-icon-gold-4: #DFA94A;
+  --jz-icon-gold-5: #CF9438;
+  --jz-icon-navy-mid: #060916;
+  --jz-icon-navy: #0E1A42;
   --jz-silver: #C9D3EA;
   --jz-bronze: #D9A066;
   /* The Word redesign's drawn materials (14 Dec 2026, Joe's Word gallery): Slider's cryptex drums (a dark cylinder held
