@@ -31,6 +31,7 @@ export function measureDom() {
   const name = (el: Element) => (el.getAttribute("class") || Object.keys((el as HTMLElement).dataset ?? {})[0] || el.tagName).slice(0, 60);
   const small: Record<string, unknown>[] = [];
   const cut: Record<string, unknown>[] = [];
+  const words: { text: string; el: Element; b: DOMRect }[] = [];
   for (const el of document.querySelectorAll("body *")) {
     if (el.closest("script,style,noscript,.sr-only")) continue;
     const own = [...el.childNodes].filter((n) => n.nodeType === 3 && (n.textContent ?? "").trim());
@@ -49,6 +50,7 @@ export function measureDom() {
     const r = document.createRange();
     r.selectNodeContents(el);
     const t = r.getBoundingClientRect();
+    words.push({ text, el, b: t });
     if (s.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1) cut.push({ text, el: name(el), by: el.scrollWidth - el.clientWidth, how: "ellipsis" });
     for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
       const c = getComputedStyle(n);
@@ -66,6 +68,19 @@ export function measureDom() {
     }
     if (t.right > innerWidth + 2 || t.left < -2) cut.push({ text, el: name(el), by: Math.round(Math.max(t.right - innerWidth, -t.left)), how: "off the side" });
   }
+  // Words lying over other words in the same layer (a box over a board is not one).
+  const over: Record<string, unknown>[] = [];
+  const top = (w: (typeof words)[number]) => {
+    const hit = document.elementFromPoint(w.b.left + w.b.width / 2, w.b.top + w.b.height / 2);
+    return !!hit && (hit.contains(w.el) || w.el.contains(hit) || !!hit.parentElement?.contains(w.el));
+  };
+  for (let i = 0; i < words.length; i++)
+    for (let k = i + 1; k < words.length; k++) {
+      const [a, b] = [words[i]!, words[k]!];
+      const x = Math.min(a.b.right, b.b.right) - Math.max(a.b.left, b.b.left);
+      const y = Math.min(a.b.bottom, b.b.bottom) - Math.max(a.b.top, b.b.top);
+      if (x > 4 && y > Math.min(a.b.height, b.b.height) * 0.6 && !a.el.contains(b.el) && a.text !== b.text && top(a) && top(b)) over.push({ text: `${a.text} | ${b.text}`, el: name(a.el), by: Math.round(x) });
+    }
   const targets: Record<string, unknown>[] = [];
   const unnamed: string[] = [];
   for (const el of document.querySelectorAll<HTMLElement>("button, a[href], input, select, summary, [role=button], [role=tab], [role=switch], [role=checkbox]")) {
@@ -94,7 +109,7 @@ export function measureDom() {
   const canvasText = Object.entries((window as unknown as { __a11y?: { canvasText: Record<string, number> } }).__a11y?.canvasText ?? {}).filter(([, px]) => px < 9.95);
   const kept = (window as unknown as { __a11y?: { canvasText: Record<string, number> } }).__a11y;
   if (kept) kept.canvasText = {};
-  return { small, cut, targets, unnamed, canvases, canvasText };
+  return { small, cut, over, targets, unnamed, canvases, canvasText };
 }
 /** Contrast of on-screen DOM text against its own painted background: the text's boxes, and the page with the text hidden. */
 export async function contrast(page: Page): Promise<{ text: string; el: string; ratio: number; px: number }[]> {
