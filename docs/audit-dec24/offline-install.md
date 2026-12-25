@@ -392,7 +392,7 @@ A player on today's live version gets the update fixes from the release after th
 
 ## Check lines that need changing (left as they are)
 
-1. `scripts/offline-check.ts`, three places. A finished round now shows a Continue button that the check never presses. It failed the same way before this work.
+1. `scripts/offline-check.ts`, five places. A finished round now shows a Continue button that the check never presses. It failed the same way before this work.
    - Line 434, before:
      ```
      await page.locator("[data-offline-result]").waitFor({ timeout: timeoutMs });
@@ -412,7 +412,7 @@ A player on today's live version gets the update fixes from the release after th
      await page.getByRole("button", { name: "Continue", exact: true }).click({ timeout: 120_000 });
      await page.locator("[data-practice-reveal-actions]").waitFor({ timeout: 30_000 });
      ```
-   - Line 765, before:
+   - Line 767, before:
      ```
      await page.getByRole("button", { name: "Back", exact: true }).first().waitFor({ timeout: 90_000 });
      ```
@@ -420,6 +420,10 @@ A player on today's live version gets the update fixes from the release after th
      ```
      await page.getByRole("button", { name: "Continue", exact: true }).click({ timeout: 90_000 });
      await page.getByRole("button", { name: "Back", exact: true }).first().waitFor({ timeout: 10_000 });
+     ```
+   - Lines 616 and 622 read the score as soon as the result opens. The saved round takes a moment to be read, so "Score pending" shows for under a quarter of a second and the check sometimes catches it. This happens on the batch branch too. Both lines stay as they are, with this new line before each:
+     ```
+     await page.locator("[data-offline-score]:not([data-pending])").waitFor({ timeout: 10_000 }).catch(() => undefined);
      ```
 2. `scripts/offline-media-refresh-check.ts`, the list of what waits until it is used. This one fails because of fix 3. Before:
    ```
