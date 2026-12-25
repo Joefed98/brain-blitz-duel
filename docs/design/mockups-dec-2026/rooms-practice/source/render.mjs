@@ -2,7 +2,7 @@
 // no "…", no text cut or outside its box or the screen, no text under 13 px (28 px on the TV), no target under 44 px.
 import { chromium } from "playwright"; import fs from "fs"; import { spawnSync } from "child_process"; import { frames } from "./kit.mjs";
 const [out, want, base = "http://localhost:8770"] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
-for (const m of ["rooms", "tv", "untimed", "welcome", "r2tv", "r2clock", "r2welcome"]) if (fs.existsSync(new URL(`./${m}.mjs`, import.meta.url))) await import(`./${m}.mjs`);
+for (const m of ["rooms", "tv", "untimed", "welcome", "r2tv", "r2clock", "r2welcome", "r3welcome"]) if (fs.existsSync(new URL(`./${m}.mjs`, import.meta.url))) await import(`./${m}.mjs`);
 const css = fs.readdirSync(new URL(".", import.meta.url)).filter((f) => f.endsWith(".css")).map((f) => `<link rel=stylesheet href=/src/${f}>`).join("");
 const todo = frames.filter((f) => !want || want.split(",").some((x) => `${f.id}-${f.w}`.startsWith(x) || f.id.startsWith(x)));
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" }); let bad = 0;
