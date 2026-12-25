@@ -4,7 +4,8 @@
  *
  *   1. The switch is off by default, and its games are exactly offline games, each once.
  *   2. The phone's marking code (phoneGradePlugin.ts, the bundle the app ships) takes in only the marking rules it lists;
- *      every other server-only file (word lists, answer banks, board banks, the database) is a stand-in that throws.
+ *      every other server-only file (word lists, answer banks, board banks, the database) is a stand-in that throws, and
+ *      so is every solver of a puzzle the phone doesn't mark (SOLVERS).
  *   3. For every game: recorded runs on today's stamps, or fresh deals played by the repo's own player kits (whole and
  *      half played, and nothing at all), marked by the phone on the public deal alone and by the server on the whole
  *      deal: the same score, verdict, answer, time and breakdown. At least one of each game's rounds scores.
@@ -24,7 +25,7 @@ import { practiceTrustedMs } from "../src/lib/duel/practiceReceipt";
 import { sealedKeysOf, splitPuzzle } from "../src/lib/duel/secrets";
 import { ONLINE_ONLY_TYPES } from "../src/lib/offline/offlineStatus";
 import { gradeOnPhone, type Marking } from "../src/lib/offline/phoneGrade";
-import { RULES, phoneGradeBundle } from "../src/lib/offline/phoneGradePlugin";
+import { RULES, SOLVERS, phoneGradeBundle } from "../src/lib/offline/phoneGradePlugin";
 import { queuedPayload, type QueuedRun } from "../src/lib/offline/queue";
 import { goodRounds } from "./offline-good-rounds";
 import { SKILLS, makeRng } from "./puzzle-fairness/kit";
@@ -48,6 +49,11 @@ ok(bundle.included.every((f) => RULES.includes(f)), `only the listed rules are i
 ok(bundle.left.length > 0 && bundle.left.every((f) => !RULES.includes(f)), "every other server-only file is a stand-in");
 ok(["dictionary", "ballTrack", "queens"].every((n) => bundle.left.includes(`lib/duel/${n}.server.ts`)), "the dictionary and the board banks are left out");
 ok(!/supabase|SERVICE_ROLE|process\.env/.test(bundle.code), "no database or server settings in it");
+for (const name of new Set(Object.values(SOLVERS).flat())) {
+  const bodies = [...bundle.code.matchAll(new RegExp(`function ${name}(?:\\$\\d+)?\\([^)]*\\) \\{\\n\\s*(.*)`, "g"))].map((m) => m[1]!);
+  ok(bodies.every((b) => b.startsWith(`throw new Error("not on the phone: ${name}")`)), `${name}, which works a puzzle out, is not on the phone`);
+  ok(!new RegExp(`import \\{[^}]*\\b${name}\\b`).test(bundle.code), `nor brought in from the app's files (${name})`);
+}
 const dir = mkdtempSync(join(tmpdir(), "phone-grade-"));
 const file = join(dir, "phoneGrade.mjs");
 writeFileSync(file, bundle.code);

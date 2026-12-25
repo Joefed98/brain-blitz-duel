@@ -389,7 +389,21 @@ Also fixed: after an update, the oldest saved version's page could open with no 
 
 A player on today's live version gets the update fixes from the release after this one: the page they have open is still the old code.
 
+## Joe's answers, 25 Dec 2026
+
+1. **Music.** What is fetched ahead today stays fetched ahead. The room comes from re-saving the tracks that are at 192 kbps at 128, at the same loudness. There are four: Home and Practice, the round intro, the results music and Tempo. It frees 1.8 MB. Nothing is committed until Joe has listened.
+2. **The phone's scores go on** once storage is under 64 MB with them on. Measured on this build with the new music: **62.3 MB**; with the 62 small effects as well, **63.0 MB**; with the four games' flat pictures as well, **64.5 MB**, which is over.
+3. **Check lines:** all four yes, and made. The marking line came with a condition, now asserted in `room-practice-grade-check` and played out in `offline-practice-check`: the server marks every offline round again from its moves, its score is the one stored and shown, and a best or star that was wrong is put right.
+4. **Flat pictures of Apex, Top Bins, Slipstream and Downhill:** fetched ahead once there is room. 0.5 MB short today.
+5. **Unsent rounds go only while the player who played them is signed in.** Built, and in `offline-practice-check` (two players on one phone).
+6. **The phone never works a puzzle out.** The 23 keep "Score pending". The marking code did hold searches for how far a board is from solved for five of them (Gridlock, Heave, Skid, Topsy-Turvy, Labyrinth), used only for part credit; they are now taken out of the phone's copy, and `offline-phone-grade-check` proves it. The app itself already works out Skid's and Labyrinth's best route for their answer screens (`iceSlide.tsx`, `mazeDash.tsx`), as it did before this work.
+
+"Needs your decision": 3, 5 and 6 wait until after the deploy; 4 stays as it is.
+
 ## For Joe to decide
+
+(As asked on 25 Dec; the answers are above.)
+
 
 1. **3D games offline.** A 3D game that has never been opened with a signal now plays offline in its flat view. (It did before too, because of finding 1.) Once opened with a signal it is in 3D offline as well. Fetching all the models ahead would add 8.7 MB and break the 64 MB limit.
 2. **Room to grow is 0.4 MB, and turning the phone's scores on goes over it.** The 25 Dec batch already went over once, and the next one will too. About 9 MB of what is fetched ahead is music for single games. Keeping it only once played, as most games' music already is, would free that, at the cost of silence offline in those games until they have been played once with a signal.
@@ -440,7 +454,7 @@ All run on the server, on this branch with the batch branch merged in: at b04046
 
 **Not run:** `app-shell-check` (it needs the live database) and the full suite.
 
-## Check lines that need changing (left as they are)
+## Check lines that needed changing (made, with Joe's yes of 25 Dec)
 
 1. `scripts/offline-check.ts`, five places. A finished round now shows a Continue button that the check never presses. It failed the same way before this work.
    - Line 434, before:
