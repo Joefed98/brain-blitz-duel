@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `cc1efa80`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 4 of 53 parts finished. So far 248 check entries: 217 pass, 31 fail, 0 timeout.**
+**Progress: 6 of 53 parts finished. So far 673 check entries: 592 pass, 79 fail, 2 timeout.**
 
 ## This pass
 
@@ -59,21 +59,71 @@ The head has since moved to `9b81fe99` (placings, accessibility, intro demos; 19
 | e | final-hold-check.ts | fail | 6 s | FAIL the computer's room panel keeps the standings after the round before until the winner reveal | Source-text check: the route still holds the final round (finalHeld, line 1517) but the expression after it was reworded, so the check's pattern no longer matches. Looks like a stale check line; behaviour not tested by hand. | no |
 | e | hills-ui-check.tsx | fail | 2 s | FAIL nothing hill-related on the reveal but Play again | The reveal shows something hill-related besides Play again; possibly the new looks or a real fault. Not confirmed. | no |
 | e | identity-everywhere-check.tsx | fail | 6 s | FAIL a tap opens the full card (FullCard) in the shared sheet | Tapping a player no longer opens the full card as the check expects (3 of 98). Possibly a real fault from the looks merges; worth a look. | no |
+| e | pattern-logic-oct14-check.ts | fail | 2 s | FAIL new bombs are not version 3 | Likely stale stamp: new bombs are no longer version 3. | still failing there |
+| e | pattern-overhaul-iceslide-check.ts | fail | 8 s | FAIL seed 11: slideRev 5 deals a different board from slideRev 4 | slideRev 5 deals a different board from slideRev 4 for 3 seeds; a later generator change or a real identity break. Not confirmed; worth a look. | no |
+| e | plus-check.ts | fail | 6 s | FAIL none of them reaches Plus's perks, the archive or the cosmetics: src/design/identity/cosmetics.ts, src/design/identity/cosmeticsArt.data.ts, src/lib/cosmetics/cosmetics.server.ts | Import boundary: a scoring, grading or timing file now reaches the cosmetics files (design/identity/cosmetics*, cosmetics.server.ts). Possibly a real fault; the import chain was not traced. | no |
+| e | practice-challenges-check.ts | fail | 6 s | FAIL sudoku.speed: 2 s later it isn't (40) | Sudoku and Target speed parts do not match the check (clock change likely); 2 of 2753. Not confirmed. | still failing there |
+| e | presentation-geometry-check.tsx | fail | 1 s | AssertionError: Expected values to be strictly equal: | A strictEqual on layout geometry at line 143; likely a looks change. Not confirmed. | no |
+| e | round-engine-parity-check.ts | fail | 39 s | FAIL deals: room\|3\|3 deals differently | Deals differ from the frozen copy at git da93f5d; expected if this batch re-stamps games, but not confirmed. | still failing there |
+| e | security-trials-check.ts | fail | 4 s | FAIL the stage sends the timing once a run, from its first tick | Source-text check: the arcade stage still sends arcade_run_timed, but the guard around it was reworded. Looks like a stale check line; not tested by hand. | no |
+| e | standard-pattern-check.ts | fail | 12 s | FAIL push: new deals carry pushRev 3 (got 4) | Likely stale stamp: Push deals carry pushRev 4, check expects 3. | no |
+| e | deal-identity-check.ts@4/4 | fail | 70 s | FAIL rooms: 16 whole rooms identical to main (16 differ) | Whole rooms differ from origin/main; likely this batch's new stamps. Not confirmed. | listed there as fixed |
+| e | arcade-room-schedule-check.ts@3/3 | fail | 0 s | error: rooms deal flipRev 16, not 13 | Likely stale stamp: rooms deal flipRev 16; scripts/x200/flip.ts expects 13. | no |
+| f | arcade-tuning-a-check.ts | fail | 9 s | FAIL: 3 of 1407 Tuning A checks | 3 of 1402; only the summary read. Probably newer arcade stamps. Not confirmed. | no |
+| f | arcade-tuning-c-check.ts | fail | 45 s | FAIL: 3 of 1865 checks failed: | 3 of 1865; only the summary read. Probably newer arcade stamps. Not confirmed. | no |
+| f | codeword-check.ts | fail | 31 s | FAIL: 1 of 6686 Cryptogrid checks | 1 of 6686; only the summary read. Not confirmed. | no |
+| f | pattern-overhaul-push-levels-check.ts | fail | 218 s | FAIL normal: pushRev 4 | Likely stale stamp: Push deals pushRev 4, so the live and Normal deals differ from the ones pinned. | no |
+| f | skyline-overhaul-check.ts | fail | 23 s | FAIL: 1 of 1895 High Rise overhaul checks | 1 of 1895; only the summary read. Not confirmed. | listed there as fixed |
+| f | sound-on-demand-check.ts | fail | 59 s | FAIL the intro's Ready waits for the game's sounds | The intro Ready button should wait for the game sounds (1 of 1414). Could be a real fault from the looks merges. Not confirmed. | no |
+| f | wordhunt-levels-check.ts | fail | 2 s | AssertionError: hard 6101: a 6 × 6 board | Hard seed 6101 does not deal the 6 x 6 board the check expects. Not confirmed. | no |
+| f | attention-redesign-ladder-check.ts@1/3 | fail | 258 s | FAIL maze: the elite reaches 200 on expert (0) no less often than on hard (0) | not read yet | no |
+| g | arcade-review-fixes-check.ts | fail | 5 s | FAIL arcade-review-fixes-check: 1 failed, 97 passed | Hover HUD should name the gold stars it counts; likely the looks changed the HUD. Not confirmed. | still failing there |
+| g | arcade-tuning-g1-check.ts | fail | 2 s | FAIL arcade-tuning-g1: 1 of 2098 checks failed | Likely stale stamp: Breaker demo stamps the check names are older than the dealt one. Not confirmed. | no |
+| g | arcade-tuning-g2-check.ts | fail | 4 s | FAIL arcade-tuning-g2: 6 of 187892 checks failed | Likely stale stamp: rooms deal a newer beatRev (and stage sizes follow it). | no |
+| g | attention-box-lines-check.ts | fail | 2 s | FAIL landing: the grade stores landed: "undefined", not "number" | The grade no longer stores landed or pts for the landing case. Cause not traced: a grading change the check predates, or a real fault. | no |
+| g | attention-overhaul-check.ts | fail | 2 s | FAIL Double Take deals spotRev 5, not 4 | Likely stale stamp: Double Take deals spotRev 5 and Matchmaker pairRev 5, not 4. The "art that is not WebP" lines may be a separate looks change. | still failing there |
+| g | attention-rework-check.ts | fail | 2 s | FAIL spotdiff: an overhaul demo is rejected | A Spot the Difference overhaul demo is rejected; likely spotRev 5. Not confirmed. | no |
+| g | burst-small-check.ts | fail | 7 s | FAIL burst-small-check: 25 of 418 checks failed | Likely stale stamp: rooms deal burstRev 15 (Overcharge); check expects 14 or earlier. | no |
+| g | cards-board-check.ts | fail | 3 s | FAIL cards-board-check: 40 of 17898 checks failed | Cards stamps have moved (40 of 17898); only the summary read. Not confirmed. | no |
+| g | cards-board-overhaul-check.ts | fail | 1 s | FAIL the dealt stamps (freecellRev 6, tripeaksRev 4, pyramidRev 4, fiveHandsRev 4, mahjongRev 2) | Likely stale stamp: dealt Cards stamps differ from the list in the check. | no |
+| g | cards-nov7-check.ts | fail | 4 s | FAIL cards-nov7-check: 3 of 39 checks failed | 3 of 39; likely the same Cards stamps. Not confirmed. | no |
+| g | ci-shards-check.ts | fail | 3 s | FAIL theme-check.tsx: every part at most 40 draws (today 40–41 of 3234). Over: part 1/80 41, part 2/80 41, part 3/80 41, part 4/80 41, part 5/80 41, part 6/80 41, part 7/80 41, part 8/80 41, part 9/80 41, part 10/80 41,  [more] | theme-check parts take 40 to 41 draws, over the cap of 40. Fixed on a newer head (d90efbf28, theme-check in 88 parts). | no |
+| g | cross-ladder-check.ts | fail | 45 s | FAIL LIVE_BANDS names crossRev 15, Normal's crossRev 13 play with Overcharge | Likely stale stamp: LIVE_BANDS line for crossRev. | no |
+| g | d3-attention-ladder-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 0 other process(es) that carried its token) | Killed at the 300 s limit; likely slowness here. Not confirmed. | no |
+| g | d6-cards-levels-check.ts | fail | 20 s | FAIL freecell easy 0: freecellRev 6, an index into the level's D6 bank | Likely stale stamp: Free Cell deals freecellRev 6 with a bank index. | no |
+| g | d6-strategy-levels-check.ts | fail | 84 s | FAIL inkbridge easy 0: inkRev 16, level easy | Likely stale stamp: Ink Bridge deals inkRev 16. | no |
+| g | depth-wordhunt-check.ts | fail | 4 s | FAIL the help states the long words, the gold tile and the 200 maximum | Wordhunt help and intro score lines no longer name the gold tile and 200 as expected; wording changed or a real omission. Not confirmed. | no |
+| g | desktop-buttons-check.tsx | fail | 2 s | FAIL desktop-buttons-check: 1 failed, 278 passed | 1 of 259; only the summary read. Not confirmed. | still failing there |
+| g | economy-neutral-check.ts | fail | 0 s | FAIL no scoring, grading, replay, matchmaking or timing code imports an economy module: src/lib/duel/roomScoring.server.ts → src/lib/rated/rated.server.ts → src/lib/rated/ratingsAdapter.server.ts → src/lib/rated/rewards. [more] | Scoring code now imports economy and pass modules: roomScoring.server.ts -> rated.server.ts -> ratingsAdapter.server.ts -> rewards. Looks like a real rule break, not a stale check; worth reading first. | no |
+| g | expansion-e2-check.ts | fail | 2 s | ✗ rooms deal beatRev 14 (beatRev 13's play with Overcharge; beatRev 12 and 11 before the ladder and the Retro overhaul, beatRev 10 before the scoring standard, beatRev 9 before the phone notes) | Likely stale stamp: rooms deal beatRev 14 and burstRev 14/15. | no |
+| g | game-page-poster-check.tsx | fail | 4 s | FAIL every active game has its poster render (104 of 108); the others show their tile | 104 of 108 active games have a poster render; four show their tile. Missing art, likely from the looks or new games. Not confirmed. | still failing there |
+| g | home-music-check.ts | fail | 5 s | FAIL the room lobby asks for lobby_loop | Source-text check: the room route still asks for lobby_loop (lines 1063 and 1067) but the condition before it changed. Looks like a stale check line; the sound was not heard. | no |
+| g | hover-ladder-check.ts | fail | 25 s | FAIL LIVE_BANDS names hoverRev 13 (hoverRev 12's play with Overcharge) and its core line | Likely stale stamp: Hover is dealt on a newer hoverRev than 13. | no |
+| g | hud-channel-check.ts | fail | 2 s | AssertionError: breaker: its HUD notes a main count ([]) | Breaker HUD notes no main count; likely the signed look removed its drawn text. Not confirmed. | still failing there |
+| g | identity-screens-check.tsx | fail | 7 s | FAIL the 10 gems show locked, each with the stars it needs (Unlocks at 10 stars \| Unlocks at 20 stars \| Unlocks at 30 stars \| Unlocks at 50 stars \| Unlocks at 75 stars \| Unlocks at 100 stars \| Unlocks at 125 stars  [more] | The check expects a star total of 249 and set gem thresholds; likely the total moved with new games. Not confirmed. | no |
+| g | journeys-fixes-check.tsx | fail | 2 s | FAIL the offline page reloads when the signal returns | The offline page does not reload when the signal returns. Could be a real fault. Not confirmed. | no |
+| g | killer-sudoku-stage-check.tsx | fail | 2 s | FAIL easy: the frame's win mark plays the board's own finish | The win mark does not play the board's own finish on any level; likely the looks changed the finish. Could be real. Not confirmed. | no |
+| g | logic-overhaul-1-check.tsx | fail | 3 s | FAIL Mosaic: a drag from an empty square fills the run (0 of 4) | requestAnimationFrame is not defined in the test harness: newer component code uses it. Likely the check needs a stub; the Mosaic and Box Six failures follow. | no |
+| g | minefield-logic-check.ts | fail | 2 s | FAIL practice stamps name minesRev 3 (minesHoldRev=1 minesRev=9 puzzleScoreRev=3 speedPar=1) | Likely stale stamp: practice stamps name a newer minesRev and tenRev. | no |
+| g | moments-decisions-check.ts | fail | 2 s | FAIL N176: src/components/async/AsyncRun.tsx has runOver={runMs !== null && arcadeEndedEarly(runMs)} | AsyncRun.tsx no longer has the exact source line the check looks for. | no |
+| g | mp3-gapless-check.ts | fail | 4 s | mp3-gapless-check: FAIL (1 failures, 3800 passed) | 1 of 3801; only the summary read. Not confirmed. | no |
+| g | number-depth-check.ts | fail | 4 s | FAIL number-depth-check: 1 of 15003 checks failed | 1 of 15003; only the summary read. Not confirmed. | still failing there |
+| g | outpost-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 0 other process(es) that carried its token) | Killed at the 300 s limit; likely slowness here. Not confirmed. | no |
 
 ## Ten slowest checks
 
 | Check | Part | Result | Time |
 | --- | --- | --- | --- |
+| outpost-check.ts | g | timeout | 300 s |
+| d3-attention-ladder-check.ts | g | timeout | 300 s |
 | arcade-standard-check.ts@2/2 | c | pass | 292 s |
+| arcade-self-replay-check.ts@4/4 | e | pass | 278 s |
+| voice-cues-check.ts | e | pass | 265 s |
 | arcade-self-replay-check.ts@2/4 | b | pass | 259 s |
+| attention-redesign-ladder-check.ts@1/3 | f | fail | 258 s |
 | arcade-self-replay-check.ts@3/4 | d | pass | 253 s |
 | arcade-self-replay-check.ts@1/4 | a | pass | 240 s |
 | arcade-fx-check.ts@2/3 | b | pass | 224 s |
-| logic-levels-check.ts@2/4 | c | pass | 183 s |
-| deal-identity-check.ts@1/4 | b | pass | 149 s |
-| pool-levels-check.ts | b | pass | 147 s |
-| orbit-camera-check.ts | c | pass | 138 s |
-| orbit-levels-check.ts | c | pass | 134 s |
 
 ## Every check by name
 
@@ -314,7 +364,7 @@ The head has since moved to `9b81fe99` (placings, accessibility, intro demos; 19
 | number-levels-ladder-check.ts@1/3 | pass | 63.3 s |
 | daily-tournaments-play-check.ts@2/4 | pass | 23.0 s |
 
-### e (running, 31 entries, 5.6 min)
+### e (finished, 116 entries, 33.9 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
@@ -349,10 +399,441 @@ The head has since moved to `9b81fe99` (placings, accessibility, intro demos; 19
 | identity-everywhere-check.tsx | fail | 6.3 s |
 | ink-line-check.ts | pass | 0.1 s |
 | ink-rev3-fix-check.ts | pass | 5.8 s |
+| ink-x200-check.ts | pass | 68.4 s |
+| leaderboards-around-check.ts | pass | 6.1 s |
+| leaderboards-around-ui-check.tsx | pass | 6.2 s |
+| leaderboards-check.ts | pass | 39.8 s |
+| leaderboards-daily-around-check.ts | pass | 13.0 s |
+| leaderboards-daily-around-ui-check.tsx | pass | 6.6 s |
+| leaderboards-ui-check.tsx | pass | 2.8 s |
+| live-channel-check.ts | pass | 12.5 s |
+| live-reactions-check.tsx | pass | 5.3 s |
+| migrations-check.ts | pass | 11.2 s |
+| moderation-check.ts | pass | 11.0 s |
+| moderation-ui-check.tsx | pass | 1.8 s |
+| moon-blockzone-check.ts | pass | 24.5 s |
+| network-key-check.ts | pass | 2.9 s |
+| number-batch-check.ts | pass | 11.5 s |
+| ops-watch-check.ts | pass | 2.9 s |
+| orbit-expand-check.ts | pass | 25.7 s |
+| orbit-outside-belt-check.ts | pass | 24.5 s |
+| partial-credit-check.ts | pass | 22.3 s |
+| pass-check.ts | pass | 11.3 s |
+| pattern-demos-check.ts | pass | 5.8 s |
+| pattern-logic-oct14-check.ts | fail | 2.0 s |
+| pattern-overhaul-gravity-check.ts | pass | 9.3 s |
+| pattern-overhaul-iceslide-check.ts | fail | 7.8 s |
+| plus-check.ts | fail | 6.1 s |
+| practice-challenges-check.ts | fail | 5.8 s |
+| practice-progress-check.ts | pass | 6.1 s |
+| presentation-geometry-check.tsx | fail | 0.5 s |
+| progress-cache-check.ts | pass | 0.2 s |
+| public-ids-check.ts | pass | 6.1 s |
+| push-notifications-check.ts | pass | 4.8 s |
+| push-testers-check.tsx | pass | 3.7 s |
+| puzzle-batch-nov-check.ts | pass | 26.2 s |
+| rated-matchmaking-check.ts | pass | 0.2 s |
+| rated-multi-server-check.ts | pass | 7.6 s |
+| rated-server-check.ts | pass | 13.7 s |
+| rated-week-change-check.ts | pass | 3.5 s |
+| rated-win-count-check.ts | pass | 3.5 s |
+| ratings-check.ts | pass | 13.7 s |
+| reliability-async-check.ts | pass | 10.5 s |
+| reliability-economy-check.ts | pass | 8.3 s |
+| reliability-rated-check.ts | pass | 8.8 s |
+| reliability-rooms-check.ts | pass | 9.3 s |
+| replay-flow-check.tsx | pass | 2.8 s |
+| reveal-score-check.tsx | pass | 31.5 s |
+| rival-line-check.tsx | pass | 4.0 s |
+| room-figures-check.ts | pass | 26.1 s |
+| room-start-check.ts | pass | 5.2 s |
+| room-veto-check.ts | pass | 8.8 s |
+| round-engine-parity-check.ts | fail | 38.6 s |
+| round-release-check.ts | pass | 6.9 s |
+| security-rooms-check.ts | pass | 8.9 s |
+| security-trials-check.ts | fail | 3.6 s |
+| server-functions-check.ts | pass | 10.8 s |
+| server-input-check.ts | pass | 7.0 s |
+| skins-db-check.ts | pass | 6.3 s |
+| speed-oct14-check.ts | pass | 9.6 s |
+| standard-pattern-check.ts | fail | 12.1 s |
+| tendrop-check.ts | pass | 1.8 s |
+| tilt-expand-check.ts | pass | 20.5 s |
+| tournament-events-check.ts | pass | 4.0 s |
+| tournament-events-server-check.ts | pass | 17.1 s |
+| tournament-plates-check.tsx | pass | 4.6 s |
+| tournaments-check.ts | pass | 22.4 s |
+| tournaments-screens-check.tsx | pass | 1.0 s |
+| trail-check.ts | pass | 10.3 s |
+| tv-check.tsx | pass | 6.5 s |
+| voice-cues-check.ts | pass | 265.3 s |
+| voice-lines-check.ts | pass | 16.1 s |
+| word-polish-check.ts | pass | 0.4 s |
+| wordfall-check.ts | pass | 5.8 s |
+| arcade-self-replay-check.ts@4/4 | pass | 278.0 s |
+| sports-gameplay-check.ts@3/3 | pass | 5.9 s |
+| sports-controls-check.ts@1/4 | pass | 84.3 s |
+| sports-controls-check.ts@2/4 | pass | 26.7 s |
+| sports-controls-check.ts@3/4 | pass | 22.6 s |
+| sports-controls-check.ts@4/4 | pass | 3.7 s |
+| deal-identity-check.ts@4/4 | fail | 70.5 s |
+| arcade-room-schedule-check.ts@3/3 | fail | 0.3 s |
+| puzzle-bank-check.ts@4/4 | pass | 58.7 s |
+| orbit-fuel-check.ts@2/3 | pass | 7.0 s |
+| freekick-check.ts@2/4 | pass | 4.7 s |
+| cards-check.ts@2/8 | pass | 1.5 s |
+| number-levels-ladder-check.ts@3/3 | pass | 81.2 s |
+| daily-tournaments-play-check.ts@3/4 | pass | 21.1 s |
 
-### f (not started)
+### f (finished, 46 entries, 31.9 min)
 
-### g (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| analytics-events-check.ts | pass | 10.7 s |
+| arcade-batch4-check.ts | pass | 21.7 s |
+| arcade-phone-notes-check.ts | pass | 36.6 s |
+| arcade-tuning-a-check.ts | fail | 8.9 s |
+| arcade-tuning-c-check.ts | fail | 45.5 s |
+| bintoss-standard-check.ts | pass | 42.1 s |
+| bubble-standard-check.ts | pass | 10.5 s |
+| chain-time-check.ts | pass | 1.8 s |
+| challenge-check.ts | pass | 42.4 s |
+| codeword-check.ts | fail | 30.6 s |
+| cross-x200-check.ts | pass | 42.7 s |
+| fillomino-check.ts | pass | 45.3 s |
+| flip-overhaul-check.ts | pass | 76.0 s |
+| flip-x200-check.ts | pass | 35.8 s |
+| matchup-check.ts | pass | 6.9 s |
+| net-request-check.ts | pass | 13.9 s |
+| new-types-check.ts | pass | 7.7 s |
+| nonogram-pair-flood-check.ts | pass | 18.4 s |
+| number-levels-balance-target-check.ts | pass | 45.7 s |
+| orbit-legacy-replay-check.ts | pass | 43.6 s |
+| pattern-overhaul-push-levels-check.ts | fail | 217.9 s |
+| pinball-check.ts | pass | 9.7 s |
+| pool-check.ts | pass | 16.4 s |
+| pool-overhaul-check.ts | pass | 113.2 s |
+| ranking-identity-check.ts | pass | 17.0 s |
+| rings5-check.ts | pass | 1.3 s |
+| room-rounds-check.ts | pass | 1.4 s |
+| skyline-overhaul-check.ts | fail | 23.5 s |
+| slice-kitchen-check.ts | pass | 2.8 s |
+| snake-renderer-check.ts | pass | 1.1 s |
+| snip-check.ts | pass | 108.9 s |
+| sound-controls-check.tsx | pass | 0.9 s |
+| sound-on-demand-check.ts | fail | 58.8 s |
+| tie-break-check.ts | pass | 4.3 s |
+| tilt-rev11-check.ts | pass | 37.6 s |
+| wordhunt-levels-check.ts | fail | 2.1 s |
+| wordsearch-levels-check.ts | pass | 10.7 s |
+| attention-redesign-ladder-check.ts@1/3 | fail | 258.0 s |
+| attention-redesign-ladder-check.ts@2/3 | pass | 6.0 s |
+| attention-redesign-ladder-check.ts@3/3 | pass | 12.0 s |
+| logic-levels-check.ts@3/4 | pass | 42.6 s |
+| logic-dec22-check.ts@3/4 | pass | 42.9 s |
+| arcade-standard-check.ts@1/2 | pass | 155.2 s |
+| arcade-fx-check.ts@1/3 | pass | 165.5 s |
+| cards-check.ts@6/8 | pass | 1.7 s |
+| daily-tournaments-play-check.ts@4/4 | pass | 17.2 s |
+
+### g (running, 294 entries, 57.3 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| action-controls-check.ts | pass | 17.4 s |
+| action-gameplay-legacy-check.ts | pass | 7.4 s |
+| action-hero-check.ts | pass | 32.6 s |
+| action-redesign-check.ts | pass | 78.1 s |
+| alleyroll-check.ts | pass | 0.6 s |
+| apex-overhaul-check.ts | pass | 6.2 s |
+| app-moments-check.tsx | pass | 1.1 s |
+| arcade-chart-check.ts | pass | 0.0 s |
+| arcade-check.ts | pass | 1.9 s |
+| arcade-drag-check.ts | pass | 5.1 s |
+| arcade-four-check.ts | pass | 9.0 s |
+| arcade-help-bands-check.ts | pass | 1.6 s |
+| arcade-oct4-check.ts | pass | 1.1 s |
+| arcade-review-fixes-check.ts | fail | 5.4 s |
+| arcade-score-bands-check.ts | pass | 2.5 s |
+| arcade-tuning-g1-check.ts | fail | 2.3 s |
+| arcade-tuning-g2-check.ts | fail | 3.7 s |
+| art-check.tsx | pass | 1.5 s |
+| ascend-agreed-check.ts | pass | 3.5 s |
+| attention-box-lines-check.ts | fail | 2.2 s |
+| attention-demos-check.ts | pass | 2.1 s |
+| attention-overhaul-check.ts | fail | 2.3 s |
+| attention-play-check.ts | pass | 55.0 s |
+| attention-redesign-check.ts | pass | 15.4 s |
+| attention-rework-check.ts | fail | 1.7 s |
+| badges-screens-check.tsx | pass | 2.7 s |
+| balltrack-agreed-check.ts | pass | 1.8 s |
+| balltrack-check.ts | pass | 2.0 s |
+| balltrack-logic-check.ts | pass | 4.9 s |
+| bastion-big-check.ts | pass | 7.6 s |
+| bastion-ladder-check.ts | pass | 27.2 s |
+| bastion-overhaul-check.ts | pass | 6.2 s |
+| bastion-valley-check.ts | pass | 3.8 s |
+| beat-ladder-check.ts | pass | 5.4 s |
+| beat-standard-check.ts | pass | 2.0 s |
+| beat16-check.ts | pass | 17.7 s |
+| beta-recording-check.ts | pass | 7.2 s |
+| bintoss-small-bucket-check.ts | pass | 16.6 s |
+| blockfall-check.ts | pass | 2.9 s |
+| blockfall-ladder-check.ts | pass | 13.8 s |
+| blockzone-soft-check.ts | pass | 0.0 s |
+| blockzone6-check.ts | pass | 14.7 s |
+| blueprint-check.ts | pass | 3.2 s |
+| blueprint-checked-check.ts | pass | 2.2 s |
+| brag-check.ts | pass | 0.1 s |
+| brand-assets-check.ts | pass | 0.0 s |
+| brand-sounds-check.tsx | pass | 3.0 s |
+| breaker-ladder-check.ts | pass | 5.9 s |
+| breaker-overcharge-check.ts | pass | 2.7 s |
+| breaker-standard-check.ts | pass | 3.1 s |
+| breaker16-check.ts | pass | 31.3 s |
+| bridges-check.ts | pass | 3.3 s |
+| build-marker-check.ts | pass | 0.0 s |
+| bullseye-standard-check.ts | pass | 5.7 s |
+| burst-ladder-check.ts | pass | 11.7 s |
+| burst-small-check.ts | fail | 7.0 s |
+| burst18-check.ts | pass | 4.2 s |
+| captain-joulz-check.ts | pass | 0.3 s |
+| captain-rig-check.ts | pass | 0.3 s |
+| card-table-foot-check.ts | pass | 0.4 s |
+| cards-board-check.ts | fail | 3.4 s |
+| cards-board-overhaul-check.ts | fail | 0.8 s |
+| cards-board-stamps-check.ts | pass | 3.7 s |
+| cards-demos-check.ts | pass | 1.8 s |
+| cards-drag-check.ts | pass | 0.1 s |
+| cards-nov7-check.ts | fail | 4.4 s |
+| cards-solitaire-check.ts | pass | 4.3 s |
+| chain-agreed-check.ts | pass | 3.3 s |
+| chargebank-check.ts | pass | 0.8 s |
+| chargebank2-check.ts | pass | 7.1 s |
+| chroma-lanes-check.ts | pass | 5.8 s |
+| ci-shards-check.ts | fail | 3.2 s |
+| circuit-check.ts | pass | 12.9 s |
+| circuit2-check.ts | pass | 14.8 s |
+| classic-clock-check.ts | pass | 2.2 s |
+| clayshoot-agreed-check.ts | pass | 32.1 s |
+| clayshoot-body-check.ts | pass | 21.3 s |
+| clock-display-check.ts | pass | 3.8 s |
+| clock-round-check.ts | pass | 1.7 s |
+| codebreaker-agreed-check.ts | pass | 6.4 s |
+| codebreaker-check.ts | pass | 38.9 s |
+| codeword-levels-proof-check.ts | pass | 18.8 s |
+| comebacks-legacy-check.ts | pass | 0.5 s |
+| comebacks2-legacy-check.ts | pass | 5.0 s |
+| commentary-caption-check.tsx | pass | 0.7 s |
+| commentary-check.tsx | pass | 0.2 s |
+| common-ground-check.ts | pass | 0.6 s |
+| compete-strip-check.tsx | pass | 0.2 s |
+| coral-roots-check.ts | pass | 2.1 s |
+| cosmetic-redraws-check.ts | pass | 0.4 s |
+| cosmetics-screens-check.tsx | pass | 3.3 s |
+| crazy-golf-demos-check.ts | pass | 1.7 s |
+| crazy-golf-v3-check.ts | pass | 6.4 s |
+| crazy-golf-v5-check.ts | pass | 9.1 s |
+| cross-ladder-check.ts | fail | 45.4 s |
+| cross17-check.ts | pass | 23.9 s |
+| cross18-check.ts | pass | 6.3 s |
+| cups-check.ts | pass | 2.4 s |
+| cups-server-check.ts | pass | 3.2 s |
+| curling-check.ts | pass | 2.9 s |
+| curling-levels-check.ts | pass | 2.5 s |
+| curling-v5-check.ts | pass | 8.2 s |
+| customise-looks-check.tsx | pass | 2.2 s |
+| d3-attention-ladder-check.ts | timeout | 300.0 s |
+| d3-speed-ladder-check.ts | pass | 51.5 s |
+| d5-remodels-legacy-check.ts | pass | 2.3 s |
+| d6-cards-levels-check.ts | fail | 20.2 s |
+| d6-legacy-check.ts | pass | 38.8 s |
+| d6-normal-stamps-check.ts | pass | 21.3 s |
+| d6-sports-levels-check.ts | pass | 147.1 s |
+| d6-strategy-levels-check.ts | fail | 83.9 s |
+| daily-colour-check.ts | pass | 4.3 s |
+| depth-ascend-check.ts | pass | 1.9 s |
+| depth-bangon-check.ts | pass | 4.8 s |
+| depth-bonk-check.ts | pass | 4.2 s |
+| depth-chain-check.ts | pass | 1.9 s |
+| depth-codeword-check.ts | pass | 1.7 s |
+| depth-d6-check.ts | pass | 5.6 s |
+| depth-doubletake-check.ts | pass | 1.9 s |
+| depth-eagleeye-check.ts | pass | 1.9 s |
+| depth-flash-check.ts | pass | 2.0 s |
+| depth-labyrinth-check.ts | pass | 5.0 s |
+| depth-letterwheel-check.ts | pass | 3.7 s |
+| depth-matchmaker-check.ts | pass | 2.1 s |
+| depth-mixedsignals-check.ts | pass | 2.5 s |
+| depth-pull-check.ts | pass | 5.6 s |
+| depth-strikeout-check.ts | pass | 2.1 s |
+| depth-tally-check.ts | pass | 1.9 s |
+| depth-tilegrid-check.ts | pass | 2.1 s |
+| depth-wordhunt-check.ts | fail | 3.6 s |
+| depth-wordslide-check.ts | pass | 3.1 s |
+| depth-wordsmith-check.ts | pass | 2.6 s |
+| design-lint-check.ts | pass | 2.4 s |
+| desktop-buttons-check.tsx | fail | 2.0 s |
+| divide-check.ts | pass | 6.7 s |
+| divide2-check.ts | pass | 10.8 s |
+| downhill-check.ts | pass | 133.7 s |
+| downhill-looks-check.ts | pass | 10.9 s |
+| e4-expansion-check.ts | pass | 2.8 s |
+| e6-check.ts | pass | 7.5 s |
+| economy-neutral-check.ts | fail | 0.4 s |
+| expansion-e2-check.ts | fail | 2.3 s |
+| expansion-e3-check.ts | pass | 2.2 s |
+| expansion-e5-check.ts | pass | 3.5 s |
+| expansion-e9-check.ts | pass | 3.5 s |
+| feel-callout-levels-check.tsx | pass | 1.7 s |
+| feel-check.ts | pass | 0.5 s |
+| feel-combo-check.tsx | pass | 1.1 s |
+| feel-edge-check.tsx | pass | 4.9 s |
+| feel-final-check.tsx | pass | 2.3 s |
+| feel-haptics-check.tsx | pass | 7.7 s |
+| feel-pitch-check.ts | pass | 0.3 s |
+| feel-surge-check.tsx | pass | 30.0 s |
+| final-round-check.tsx | pass | 0.9 s |
+| finished-pings-check.ts | pass | 0.2 s |
+| first-impressions-check.tsx | pass | 0.4 s |
+| fission-carry-check.ts | pass | 5.6 s |
+| fivehands-draft-check.ts | pass | 15.0 s |
+| flight10-check.ts | pass | 1.3 s |
+| flip-cave-check.ts | pass | 2.2 s |
+| flip-ladder-check.ts | pass | 25.3 s |
+| flood-cycle-check.ts | pass | 9.5 s |
+| flood-wide-check.ts | pass | 65.9 s |
+| follow-check.tsx | pass | 184.9 s |
+| forage-clock-check.tsx | pass | 13.9 s |
+| forage-play-check.ts | pass | 14.9 s |
+| forage-verdict-check.ts | pass | 1.8 s |
+| foul-line-check.ts | pass | 0.0 s |
+| frame-timer-check.tsx | pass | 0.2 s |
+| freecell-costs-check.ts | pass | 2.4 s |
+| freekick-looks-check.ts | pass | 8.7 s |
+| freekick-v8-check.ts | pass | 59.6 s |
+| full-suite-local-check.ts | pass | 3.9 s |
+| fx-check.tsx | pass | 0.2 s |
+| game-catalogue-check.ts | pass | 1.9 s |
+| game-code-split-check.ts | pass | 2.8 s |
+| game-controls-check.ts | pass | 0.9 s |
+| game-guide-check.ts | pass | 0.3 s |
+| game-identity-check.ts | pass | 0.3 s |
+| game-motifs-check.tsx | pass | 0.3 s |
+| game-page-poster-check.tsx | fail | 3.6 s |
+| games-moods-check.tsx | pass | 2.8 s |
+| gemstone-overcharge-check.ts | pass | 7.1 s |
+| gemstone-queue-check.ts | pass | 2.2 s |
+| gemstone-rev10-check.ts | pass | 4.9 s |
+| gemstone-rev12-check.ts | pass | 7.3 s |
+| gemstone-standard-check.ts | pass | 5.6 s |
+| ghosts-check.ts | pass | 2.5 s |
+| goldrush-check.ts | pass | 11.4 s |
+| goldrush-swipe-check.ts | pass | 18.9 s |
+| goldrush2-check.ts | pass | 13.0 s |
+| goldrush3-check.ts | pass | 19.5 s |
+| gravity-maze-check.ts | pass | 14.8 s |
+| header-line-check.tsx | pass | 0.1 s |
+| header-overcharge-check.tsx | pass | 0.3 s |
+| highrise-overcharge-check.ts | pass | 2.0 s |
+| home-art-check.ts | pass | 0.5 s |
+| home-hero-check.tsx | pass | 1.4 s |
+| home-music-check.ts | fail | 4.8 s |
+| home-run-top-bins-demos-check.ts | pass | 1.5 s |
+| home-today-check.ts | pass | 2.8 s |
+| homerun-check.ts | pass | 2.5 s |
+| homerun-innings-check.ts | pass | 5.1 s |
+| homerun-v7-check.ts | pass | 6.9 s |
+| homerun-v8-check.ts | pass | 6.5 s |
+| homerun-v9-check.ts | pass | 6.2 s |
+| hover-ladder-check.ts | fail | 25.0 s |
+| hoverRace-check.ts | pass | 32.6 s |
+| hud-bands-check.ts | pass | 63.7 s |
+| hud-channel-check.ts | fail | 2.2 s |
+| icons-check.tsx | pass | 0.3 s |
+| identity-screens-check.tsx | fail | 7.4 s |
+| ink-flex-check.ts | pass | 5.7 s |
+| ink-live-check.ts | pass | 18.7 s |
+| ink-rainbow-check.ts | pass | 13.0 s |
+| instant-replay-check.tsx | pass | 0.3 s |
+| interlock-play-check.ts | pass | 7.8 s |
+| iron-wall-3d-check.ts | pass | 0.9 s |
+| iron-wall-view-check.ts | pass | 0.1 s |
+| joules-line-check.tsx | pass | 0.3 s |
+| journeys-fixes-check.tsx | fail | 2.0 s |
+| jumbled-clock-check.ts | pass | 2.3 s |
+| kakuro-check.ts | pass | 4.4 s |
+| killer-sudoku-check.ts | pass | 12.6 s |
+| killer-sudoku-stage-check.tsx | fail | 2.5 s |
+| landing-200-check.ts | pass | 27.4 s |
+| landing-check.ts | pass | 0.5 s |
+| letterwheel-levels-check.ts | pass | 3.1 s |
+| level-clocks-check.ts | pass | 19.6 s |
+| lightbender-glass-check.ts | pass | 17.2 s |
+| link-preview-check.ts | pass | 0.0 s |
+| live-feed-check.ts | pass | 0.9 s |
+| live-score-publisher-check.tsx | pass | 5.9 s |
+| live-standings-check.tsx | pass | 1.8 s |
+| logic-agreed-b-legacy-check.ts | pass | 10.3 s |
+| logic-art-check.ts | pass | 1.2 s |
+| logic-current-check.ts | pass | 5.7 s |
+| logic-deadline-check.tsx | pass | 3.6 s |
+| logic-demos-check.ts | pass | 1.8 s |
+| logic-overhaul-1-check.tsx | fail | 3.0 s |
+| logic-overhaul-2-check.ts | pass | 2.9 s |
+| logic-review-fixes-check.ts | pass | 2.0 s |
+| logic2-demos-check.ts | pass | 1.7 s |
+| lookout-play-check.ts | pass | 3.6 s |
+| loopline-agreed-check.ts | pass | 29.8 s |
+| mahjong-bridges-check.ts | pass | 3.0 s |
+| make-py-picked-check.ts | pass | 0.0 s |
+| meteor-loops-check.ts | pass | 6.1 s |
+| meteor-loops-deal-check.ts | pass | 3.3 s |
+| minefield-logic-check.ts | fail | 1.5 s |
+| minigolf-check.ts | pass | 0.9 s |
+| minigolf-v6-check.ts | pass | 4.2 s |
+| minigolf-v7-check.ts | pass | 5.2 s |
+| moments-countdown-check.tsx | pass | 0.7 s |
+| moments-decisions-check.ts | fail | 1.7 s |
+| moments-final-check.tsx | pass | 0.2 s |
+| moments-group1-check.ts | pass | 0.3 s |
+| moments-group2-check.ts | pass | 0.1 s |
+| moments-group3-check.ts | pass | 0.8 s |
+| moments-group4-check.ts | pass | 0.1 s |
+| moon-gestures-check.ts | pass | 8.4 s |
+| moon-race-check.ts | pass | 29.5 s |
+| mp3-gapless-check.ts | fail | 4.2 s |
+| name-filter-check.ts | pass | 0.5 s |
+| new-games-200-check.ts | pass | 7.2 s |
+| nightshift-check.ts | pass | 6.6 s |
+| nightshift-heist-check.ts | pass | 33.2 s |
+| no-overcharge-check.ts | pass | 6.4 s |
+| no-run-check.ts | pass | 16.5 s |
+| no-side-effect-imports-check.ts | pass | 0.1 s |
+| nucleus-play-check.ts | pass | 41.4 s |
+| number-ballpark-bulls-check.ts | pass | 1.7 s |
+| number-completion-check.ts | pass | 3.4 s |
+| number-depth-check.ts | fail | 3.7 s |
+| number-levels-equation-pyramid-check.ts | pass | 10.7 s |
+| number-overhaul-balance-target-check.ts | pass | 1.9 s |
+| number-overhaul-equation-pyramid-check.ts | pass | 1.9 s |
+| number-overhaul-measure-numline-check.ts | pass | 4.1 s |
+| number-pyramid-partial-check.ts | pass | 2.4 s |
+| number-redesign-check.ts | pass | 3.9 s |
+| number-word-review-fixes-check.ts | pass | 2.2 s |
+| offline-delta-check.ts | pass | 0.1 s |
+| offline-media-refresh-check.ts | pass | 0.2 s |
+| orbit-chase-check.ts | pass | 4.6 s |
+| orbit-craft-check.ts | pass | 2.1 s |
+| orbit-crash-check.ts | pass | 14.6 s |
+| orbit-ladder-check.ts | pass | 53.0 s |
+| orbit-lost-check.ts | pass | 19.5 s |
+| orbit-race-check.ts | pass | 7.2 s |
+| orbit-rev3-replay-check.ts | pass | 76.9 s |
+| outpost-check.ts | timeout | 300.0 s |
+| outpost-crossing-check.ts | pass | 34.6 s |
+| overcharge-check.tsx | pass | 6.1 s |
+| overcharge-o1-check.ts | pass | 12.5 s |
 
 ### play1 (not started)
 
