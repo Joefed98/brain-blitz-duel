@@ -46,6 +46,10 @@
   dominant-baseline: central;
   font-variant-numeric: tabular-nums;
 }
+/* The results' board may be shrunk to fit (--reveal-z, AnswerReveal's fit): its row names stay 10 px. */
+[data-cb-reveal] .cbx-num[font-size="12"] {
+  font-size: max(12px, calc(10.4px / var(--reveal-z, 1)));
+}
 .cbx-peg {
   display: block;
   overflow: visible;
@@ -413,11 +417,9 @@
   --la-box-up: -7.5%;
 }
 /* The phone's Increase Contrast: the words read at 4.5:1 or better. */
-@media (prefers-contrast: more) {
-  .cbx-num[fill="#fff"] {
-    paint-order: stroke;
-    stroke: #0a1c2c; /* design-lint-ignore: game art */
-    stroke-width: 4px;
-    stroke-linejoin: round;
-  }
+:root[data-contrast="more"] .cbx-num[fill="#fff"] {
+  paint-order: stroke;
+  stroke: #0a1c2c; /* design-lint-ignore: game art */
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
