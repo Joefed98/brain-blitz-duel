@@ -19,7 +19,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -278,7 +278,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
       if (!whackGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
