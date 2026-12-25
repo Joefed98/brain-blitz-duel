@@ -88,7 +88,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   skyline: "9b1b9a9204",
   slipstream: "8b543c667c",
   snake: "ae6bffdebc",
-  snap: "65068edd88",
+  snap: "44b727af9a",
   spotdiff: "e4f1b04ea8",
   sprint: "63dcf151ca",
   storm: "398f75cfc3",

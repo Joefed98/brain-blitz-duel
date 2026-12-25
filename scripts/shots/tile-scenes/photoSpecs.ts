@@ -101,7 +101,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     size: WIDE,
     until: `(() => { const c = [...document.querySelectorAll("[data-snap-card]")].map((card) => card.textContent.trim()); return c.length > 1 && c[0] && c[0] === c[1]; })()`,
     settleMs: 420,
-    stage: `hide(".snl-strip"); put(".snl-banner", 228, 20, 500); put("[data-snap-card=prev]", 142, 122, 330); put("[data-snap-card=cur]", 484, 122, 330);`,
+    stage: `hide(".snl-strip, .snl-edge"); put(".snl-banner", 228, 20, 500); put("[data-snap-card=prev]", 142, 122, 330); put("[data-snap-card=cur]", 484, 122, 330);`,
     cut: [98, 0, 760],
   },
   sprint: { cut: [0, 455, 310] },

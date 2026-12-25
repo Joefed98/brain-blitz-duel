@@ -98,7 +98,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   slice: "dc5fa5556d",
   slipstream: "27d6e8d5fa",
   snake: "077039d8d7",
-  snap: "4320954932",
+  snap: "c31607d14c",
   snip: "f1c76f9426",
   spotdiff: "419ea6eabe",
   sprint: "0b59eca7f0",
