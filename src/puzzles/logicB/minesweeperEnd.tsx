@@ -36,16 +36,15 @@ function glint(ctx: Ctx, r: { x: number; y: number; w: number; h: number }, ring
   const cy = r.y + r.h / 2;
   const u = Math.min(r.w, r.h * 1.12);
   if (ring > 0) {
-    ctx.strokeStyle = `rgb(244 200 92 / ${ring})`;
+    ctx.strokeStyle = `rgb(250 214 106 / ${ring})`;
     ctx.lineWidth = u * 0.036;
     ctx.beginPath();
     ctx.arc(cx, cy, u * size, 0, Math.PI * 2);
-    ctx.fillStyle = `rgb(255 236 214 / ${0.24 * ring})`;
-    ctx.fill();
     ctx.stroke();
   }
   if (star > 0) {
-    glow(ctx, cx - u * 0.17, cy - u * 0.13, u * 0.26, "255 244 190", star * 0.7);
+    // The light falls across the cloth from the star and is gone before its far edge, so the flag stays red.
+    glow(ctx, cx - u * 0.17, cy - u * 0.13, u * 0.44, "255 232 180", star * 0.75);
     sparkle(ctx, cx - u * 0.17, cy - u * 0.13, u * 0.21, star);
   }
 }
@@ -80,14 +79,6 @@ export function minesFinish(state: () => MinesState | null, geo: () => MinesView
     const last = middle(s.lastOpen >= 0 ? s.lastOpen : 0, v);
     const pulse = easeOut(span(ms, 80, 420)) * (1 - easeInOut(span(ms, 1_500, 2_050)));
     glow(ctx, last.x, last.y, w * 1.05, "64 214 190", 0.62 * pulse);
-    for (let i = 0; i < 3; i++) {
-      const r = w * (0.5 + 1.12 * easeOut(span(ms, 80 + i * 150, 1_050 + i * 260)) * i);
-      ctx.strokeStyle = `rgb(120 232 218 / ${0.85 * pulse * easeOut(span(ms, 80 + i * 150, 420 + i * 150))})`;
-      ctx.lineWidth = w * 0.036;
-      ctx.beginPath();
-      ctx.arc(last.x, last.y, r, 0, Math.PI * 2);
-      ctx.stroke();
-    }
     // The radar: its rings from the field's left edge, then the beam round once, its last quarter over the top right.
     const base = middle(Math.floor(v.rows * 0.64) * v.cols, v);
     const rings = easeInOut(span(ms, 1_350, 2_050));
@@ -139,10 +130,23 @@ export function minesFinish(state: () => MinesState | null, geo: () => MinesView
       const angle = Math.atan2(r.y + r.h / 2 - base.y, r.x + r.w / 2 - base.x);
       const behind = (((lead - angle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       const passed = beamOn * Math.max(0, 1 - behind / 0.9) * (1 - easeInOut(span(ms, 3_100, 3_600)));
-      ctx.fillStyle = `rgb(255 255 255 / ${Math.min(0.5, 0.16 * Math.max(shown * (1 - gone), lift) + 0.3 * passed)})`;
-      ctx.fillRect(r.x + r.w * 0.05, r.y + r.w * 0.05, r.w * 0.9, r.h - r.w * 0.1);
+      if (passed > 0) {
+        ctx.fillStyle = `rgb(255 255 255 / ${0.26 * passed})`;
+        ctx.fillRect(r.x + r.w * 0.05, r.y + r.w * 0.05, r.w * 0.9, r.h - r.w * 0.1);
+      }
+      // Found: the flags keep a soft light of their own as the radar comes up.
+      glow(ctx, r.x + r.w / 2, r.y + r.h / 2, r.w * 0.42, "255 236 232", 0.4 * lift);
       glint(ctx, r, Math.max(shown * (1 - gone), passed * 0.9), Math.max(shown * (1 - gone), passed));
     });
+    // The pulse's rings run out over everything beside it.
+    for (let i = 0; i < 3; i++) {
+      const r = w * (0.49 + 0.74 * easeOut(span(ms, 80 + i * 150, 1_050 + i * 260)) * i);
+      ctx.strokeStyle = `rgb(120 232 218 / ${0.85 * pulse * easeOut(span(ms, 80 + i * 150, 420 + i * 150))})`;
+      ctx.lineWidth = w * 0.036;
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   };
 

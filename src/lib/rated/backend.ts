@@ -146,6 +146,8 @@ export interface RatedMatch {
   stakes?: RatedStakes | null;
   /** Against a recorded run: its result in each game whose result is out, in order. */
   recordedGames?: readonly RecordedGameResult[];
+  /** When the room's Prepare to Duel starts (server time), for "Opponent found" before it, and whether this is a rematch. */
+  opens?: { atMs: number; rematch: boolean } | null;
 }
 
 /** The server's stakes (stakes.server.ts): the change for a win (0 or more) and for a loss (0 or less). */
@@ -225,6 +227,8 @@ export interface RatedResult {
    * null in placement, when nothing moved or the tier and division are unchanged.
    */
   tierMove?: TierMove | null;
+  /** The new tier had already been held this season: the promotion plays its short form. */
+  tierHeld?: boolean;
 }
 
 export type Refused = { ok: false; message: string };

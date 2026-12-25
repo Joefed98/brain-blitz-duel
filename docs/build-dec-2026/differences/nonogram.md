@@ -41,3 +41,12 @@ The background fades to the app's black behind the notch and the home bar, as ev
 2. The line is the answer screen's ("Solved in 2.1 s", "12 of 13 squares right"): the lines matched are not stored.
 3. In Practice the header's timer reads a red 0 through the finish, on a win too; the picture keeps the green ring. That is
    the shared Practice screen (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : ...}`), not this game.
+
+## The polish pass (25 December 2026)
+
+Before and after beside the signed picture: `docs/design/build-sheets-dec-2026/nonogram/polish-before-after.jpg`.
+
+1. ~~The laid tiles' corners were too round, their top light too long and their foot too thin.~~ Closed on the board and in
+   both finishes.
+2. ~~"Lines 3 / 10" was set a little tight.~~ Closed.
+3. ~~The box's words came in after the score had begun to count.~~ Closed: the frame locks and the words are up by 0.4 s.

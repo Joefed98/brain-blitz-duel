@@ -174,7 +174,7 @@ export function Grid({ size, givens, path, cell, gap = 3, marks, ghosts, endCell
               <span className="trb-stone" data-end={isEnd && !end ? "" : undefined}>
                 <b>{g}</b>
                 {end === "win" && lit ? (
-                  <svg aria-hidden="true" className="trb-spark" viewBox="0 0 20 20">
+                  <svg aria-hidden="true" className="trb-spark" viewBox="0 0 20 20" preserveAspectRatio="none">
                     <path d={STAR} />
                   </svg>
                 ) : null}

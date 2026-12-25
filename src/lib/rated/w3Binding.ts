@@ -252,6 +252,7 @@ export async function bindW3(): Promise<RatedBackend> {
       // Phase 2 step 3 (Joe, 14 Nov 2026): the server's stakes for this match; none in placement.
       stakes: mine?.placement ? null : await rated.ratedStakesFn({ data: { matchId: view.matchId } }).catch(() => null),
       ...(view.kind === "recorded" && view.recorded ? { recordedGames: view.recorded.results } : {}),
+      opens: view.startsAtMs === null || view.startsAtMs === undefined ? null : { atMs: view.startsAtMs, rematch: view.rematchOf !== null },
     };
   }
 
@@ -415,6 +416,7 @@ export async function bindW3(): Promise<RatedBackend> {
         ending,
         // Stage 7 PR 3: the tier moment, from W3a's tier before and after (only once placed and a rating moved).
         tierMove: rating && change ? tierMove(change.tier.before, change.tier.after) : null,
+        ...(change?.heldBefore ? { tierHeld: true } : {}),
       } satisfies RatedResult;
     },
 

@@ -24,9 +24,9 @@ const SINK_MS = 150;
 const UP = 0.46;
 const IN_CUP = 0.36;
 
-/** The win: each marble hops in its cup in turn, `HOP_EVERY` apart. */
+/** The win: the marbles hop in their cups along the row, the second row just behind the first, so two or three are up at once. */
 const HOP_FROM = 320;
-const HOP_EVERY = 190;
+const hopAt = (i: number) => (i % 4) * 230 + Math.floor(i / 4) * 150;
 const HOP_MS = 640;
 /** The loss: the room goes down, and each empty cup rings once. */
 const DUSK = [350, 2300] as const;
@@ -131,7 +131,7 @@ export function TopsyTray({ board, state, width, clock = null, missed = false }:
           if (k < 1) busy = true;
         }
         if (won) {
-          const from = HOP_FROM + i * HOP_EVERY, hop = part(t, from, from + HOP_MS), land = part(t, from + HOP_MS, from + HOP_MS + 520);
+          const from = HOP_FROM + hopAt(i), hop = part(t, from, from + HOP_MS), land = part(t, from + HOP_MS, from + HOP_MS + 520);
           z += 1.5 * Math.sin(Math.PI * hop) * (hop < 1 ? 1 : 0);
           down = hop <= 0 || hop >= 1;
           glow = Math.max(glow * (1 - part(t, 0, 200)), part(t, from, from + 200) * (0.7 + 0.6 * (1 - land)) - 0.25 * part(t, 3000, 3700));
@@ -148,7 +148,7 @@ export function TopsyTray({ board, state, width, clock = null, missed = false }:
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, c.width, c.height);
       ctx.setTransform(ratio * back, 0, 0, ratio * back, (g.w * ratio * (1 - back)) / 2, (g.h * ratio * (1 - back)) / 2);
-      paintTopsy(ctx, g, { board, angle, bar, barLit: waits ? (calm ? 0.6 : 0.5 + 0.5 * Math.sin(now / 160)) : 0, balls, dusk: lost ? smooth(part(t, ...DUSK)) : 0, missed }, ratio);
+      paintTopsy(ctx, g, { board, angle, bar, barLit: waits ? (calm ? 0.6 : 0.5 + 0.5 * Math.sin(now / 160)) : 0, balls, dusk: lost ? smooth(part(t, ...DUSK)) : 0, missed, lit: won }, ratio);
       for (const f of flashes) {
         const [px, py] = topsyPoint(g, f.x, f.y, f.z, angle);
         ctx.globalAlpha = Math.max(0, f.a);
@@ -246,25 +246,28 @@ export function TopsyCups({ state, size, gap, rows, clock }: { state: TopsyState
       {state.balls.map((cell, i) => {
         const full = cell === TOPSY_HOME, hue = TOPSY_HUES[i]!;
         return (
-          <span key={i} data-topsy-ring={i} data-home={full ? "" : undefined} data-fx={clock ? "" : undefined} className="topsy-cup" style={{ "--ball": hue, "--fx-at": won ? `${HOP_FROM + 60 + i * HOP_EVERY}ms` : "350ms", width: size, height: size } as CSSProperties}>
+          <span key={i} data-topsy-ring={i} data-home={full ? "" : undefined} data-fx={clock ? "" : undefined} className="topsy-cup" style={{ "--ball": hue, "--fx-at": won ? `${HOP_FROM + 60 + hopAt(i)}ms` : "350ms", width: size, height: size } as CSSProperties}>
             <svg viewBox="0 0 48 48" width={size} height={size}>
               <defs>
                 <linearGradient id={`${id}r${i}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffe9a6" /><stop offset="0.35" stopColor="#c58a3e" /><stop offset="0.6" stopColor="#ffdf8e" /><stop offset="1" stopColor="#a8622c" /></linearGradient>
-                <linearGradient id={`${id}w${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2c1840" /><stop offset="1" stopColor={hue} stopOpacity="0.9" /></linearGradient>
-                <radialGradient id={`${id}m${i}`} cx="0.36" cy="0.28" r="0.8"><stop offset="0" stopColor="#fff" stopOpacity="0.6" /><stop offset="0.28" stopColor="#fff" stopOpacity="0" /><stop offset="0.6" stopColor="#1c0a26" stopOpacity="0" /><stop offset="1" stopColor="#1c0a26" stopOpacity="0.5" /></radialGradient>
+                <linearGradient id={`${id}w${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2c1840" /><stop offset="0.55" stopColor="#6d5a78" /><stop offset="1" stopColor={hue} /></linearGradient>
+                <linearGradient id={`${id}d${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={hue} stopOpacity="0.42" /><stop offset="1" stopColor={hue} /></linearGradient>
+                <linearGradient id={`${id}l${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#fff" stopOpacity="0.36" /></linearGradient>
+                <radialGradient id={`${id}m${i}`} cx="0.3" cy="0.22" r="0.92"><stop offset="0" stopColor="#fff" stopOpacity="0.9" /><stop offset="0.14" stopColor="#fff" stopOpacity="0.5" /><stop offset="0.36" stopColor="#fff" stopOpacity="0" /><stop offset="0.5" stopColor="#3a2a22" stopOpacity="0" /><stop offset="0.74" stopColor="#3a2a22" stopOpacity="0.34" /><stop offset="0.9" stopColor="#6f5f68" stopOpacity="0.62" /><stop offset="1" stopColor="#8d7f88" stopOpacity="0.62" /></radialGradient>
               </defs>
               <circle cx="24" cy="24" r="22.800" fill="#4a1636" stroke={`url(#${id}r${i})`} strokeWidth="1.700" />
               <circle cx="24" cy="24" r="18" fill={`url(#${id}w${i})`} stroke={hue} strokeWidth="4" />
-              <circle cx="24" cy="26" r="13" fill={hue} opacity="0.42" />
-              <path d="M12 34.500A17 17 0 0 0 36 34.500" fill="none" stroke="#fff" strokeOpacity="0.7" strokeWidth="1.500" strokeLinecap="round" />
+              <circle cx="24" cy="26.500" r="13" fill={`url(#${id}d${i})`} />
+              <circle cx="24" cy="26.500" r="13" fill={`url(#${id}l${i})`} />
+              <path d="M12 34.500A17 17 0 0 0 36 34.500" fill="none" stroke="#fff" strokeOpacity="0.8" strokeWidth="1.700" strokeLinecap="round" />
               {full ? (
                 <>
                   <circle cx="24" cy="24" r="21.600" fill="none" stroke={`url(#${id}r${i})`} strokeWidth="4" />
                   <g data-fx={won ? "" : undefined} className="topsy-cup-marble">
                     <circle cx="24" cy="24" r="19.200" fill={hue} stroke="#4a1f3c" strokeWidth="1" />
                     <circle cx="24" cy="24" r="19" fill={`url(#${id}m${i})`} />
-                    <circle cx="17" cy="15" r="3" fill="#fff" />
-                    <circle cx="22.500" cy="12.300" r="1.300" fill="#fff" />
+                    <circle cx="17" cy="15" r="2.900" fill="#fff" />
+                    <circle cx="22" cy="12" r="1.300" fill="#fff" />
                     <path d="M29 39.500A16.500 16.500 0 0 0 39.300 30" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="1.600" strokeLinecap="round" />
                   </g>
                 </>
@@ -294,8 +297,8 @@ export function topsyLayout(w: number, h: number, marbles: number): TopsyLayout 
   const across = Math.ceil(marbles / rows);
   const cup = Math.min(47, Math.floor((Math.min(w, 520) - 16) / across - 5));
   const cups = rows * cup + (rows - 1) * 13;
-  const tray = Math.max(120, Math.min(w, 560, (h - cups - 84 - 27) / topsyTall(400)));
-  const dial = Math.max(64, Math.min(119, h - tray * topsyTall(400) - cups - 26));
+  const tray = Math.max(120, Math.min(w, 560, (h - cups - 79 - 24) / topsyTall(400)));
+  const dial = Math.max(64, Math.min(119, h - tray * topsyTall(400) - cups - 23));
   const gap = Math.min(18, (Math.min(w, 520) - 16 - across * cup) / Math.max(1, across - 1));
   return { tray: Math.floor(tray), dial: Math.floor(dial), cup, gap: Math.floor(gap), rows };
 }

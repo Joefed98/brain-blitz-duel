@@ -152,15 +152,18 @@ export function upFromLine(move: TierMove): string {
  * are the gap from this rating to the floor of the tier left (its III division); none for the Top 500, whose place is a
  * standing, not a floor.
  */
-export function demotionLines(move: TierMove, rating: number): { title: string; body: string } {
+export function demotionLines(move: TierMove, rating: number): { title: string; body: string; back: string; keep: string } {
   const title = `You’re in ${move.after.label}`;
   const keep = "Your season peak stays on your profile.";
-  if (move.before.tier === "top500") return { title, body: `Climb back into the Top 500. ${keep}` };
+  if (move.before.tier === "top500") return { title, body: `Climb back into the Top 500. ${keep}`, back: "Climb back into the Top 500", keep };
   const floor = TIER_DEFS.find((d) => d.tier === move.before.tier)?.at[0];
   const back = floor !== undefined ? Math.max(1, floor - Math.round(rating)) : null;
+  const away = back !== null ? `${ratingText(back)} ${back === 1 ? "point" : "points"} from ${tierWord(move.before.tier)} again` : "";
   return {
     title,
-    body: back !== null ? `${ratingText(back)} ${back === 1 ? "point" : "points"} from ${tierWord(move.before.tier)} again. ${keep}` : keep,
+    back: away,
+    keep,
+    body: away ? `${away}. ${keep}` : keep,
   };
 }
 

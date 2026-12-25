@@ -8,9 +8,12 @@ every end in the running app, Easy and Expert. Most visible first.
    picture: it is our drawing in the board's own colours.
 2. **Pair tags.** Easy's "=" and Expert's "≠" are as drawn. Normal and Hard deal two and three pairs, so their tags carry
    the game's letters (A, B, C) in the same gold ring, or nobody could tell which edge matches which.
-3. **Finish, win: the settled wire** keeps a thin mint edge all round; the picture has it on some sides only.
-4. **Finish, win: the raised ground.** The picture has a brighter strip, about 14 px, down its left side; ours is even.
-5. **Fence sign, arriving**: the two wires sag about 4 px less than the picture's.
+3. **Finish, win: the settled wire** has the same yellow-green edge on every side; the picture's is greener on some.
+
+Closed in the polish pass (25 December 2026): the settled gold wire's thin mint edge, now a soft yellow-green glow; the lit
+strip down the raised ground's left side and the warm pegs on it; the loss's cream wire core, white pegs in mint rings and wide soft pulse; the
+flares' thin ring and star; the pegs' white glint and the wire's glow on the panel; the sign's shaded posts, brass straps
+and small screws, enamel sheen, shadow and the button's pale end; the sag of the arriving wires.
 
 ## Decided while building
 

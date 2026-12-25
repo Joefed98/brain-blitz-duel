@@ -2,7 +2,7 @@
  * The Retro looks' pixel stage (the signed December 2026 looks: Tempo, Fission, Spacewalk, Rally, Wavefront, Pinball):
  * everything that plays is drawn on a 2 px pixel grid, with smooth light laid over it. A game paints its frame with
  * ordinary canvas calls in its own units; here that frame is held in a small buffer, one pixel a grid square, copied up
- * with hard edges, and its bright parts are laid back over it as a soft glow. Display only, never read by a sim.
+ * with hard edges, and its bright parts are laid back over it as a soft glow, close and wide. Display only, never read by a sim.
  *
  * The grid is a whole number of device pixels, so squares are even and never shimmer. Where there is no offscreen canvas
  * (Node checks, SSR) or the context has no transform, the frame is painted straight onto the canvas.
@@ -39,8 +39,8 @@ interface Surface {
 interface Surfaces {
   size: string;
   frame: Surface | null;
-  half: Surface | null;
-  glow: Surface | null;
+  /** The light's own small pictures: half the grid's size, a quarter, an eighth, a sixteenth. */
+  light: (Surface | null)[];
   still: Map<string, Surface | null>;
 }
 const kept = new WeakMap<object, Map<string, Surfaces>>();
@@ -57,17 +57,41 @@ function surfaces(ctx: Ctx, key: string, grid: PixelGrid): Surfaces {
   const size = `${grid.cols}x${grid.rows}x${grid.g}`;
   let s = games.get(key);
   if (!s || s.size !== size) {
-    const quarter = (n: number) => Math.max(1, Math.ceil(n / 2));
+    const part = (n: number, by: number) => Math.max(1, Math.ceil(n / by));
     s = {
       size,
       frame: surface(grid.cols, grid.rows),
-      half: surface(quarter(grid.cols), quarter(grid.rows)),
-      glow: surface(quarter(quarter(grid.cols)), quarter(quarter(grid.rows))),
+      light: [2, 4, 8, 16].map((by) => surface(part(grid.cols, by), part(grid.rows, by))),
       still: new Map(),
     };
     games.set(key, s);
   }
   return s;
+}
+
+/** How much of each size of light is in the bloom: the close halo, then wider and wider. */
+const LIGHT_MIX = [0.62, 0.62, 0.5] as const;
+
+/**
+ * The bright parts of a frame as soft light: the picture times itself, made smaller three times over and added back up
+ * step by step, so every bright thing has a close halo and a wide one. All of it happens in the small pictures; the
+ * caller lays one over the frame.
+ */
+function bloom(frame: Surface, light: readonly (Surface | null)[]): ArtCanvas | null {
+  const [half] = light;
+  if (!half || light.some((l) => !l)) return null;
+  const lay = (from: Surface, to: Surface, how: GlobalCompositeOperation, alpha: number) => {
+    to.c.setTransform(1, 0, 0, 1, 0, 0);
+    to.c.globalCompositeOperation = how;
+    to.c.globalAlpha = alpha;
+    to.c.imageSmoothingEnabled = true;
+    to.c.drawImage(from.canvas as CanvasImageSource, 0, 0, to.canvas.width, to.canvas.height);
+  };
+  lay(frame, half, "copy", 1);
+  lay(frame, half, "multiply", 1);
+  for (let i = 1; i < light.length; i++) lay(light[i - 1]!, light[i]!, "copy", 1);
+  for (let i = light.length - 1; i > 0; i--) lay(light[i]!, light[i - 1]!, "lighter", LIGHT_MIX[i - 1]!);
+  return half.canvas;
 }
 
 export interface PixelPass {
@@ -130,24 +154,13 @@ export function pixelStage(ctx: Ctx, key: string, w: number, h: number, glow: nu
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(canvas as CanvasImageSource, 0, 0, grid.cols * grid.g, grid.rows * grid.g);
-  if (glow > 0 && s.half && s.glow && !arcadeReducedEffects()) {
-    const shrink = (from: Surface, to: Surface) => {
-      to.c.setTransform(1, 0, 0, 1, 0, 0);
-      to.c.globalCompositeOperation = "copy";
-      to.c.globalAlpha = 1;
-      to.c.imageSmoothingEnabled = true;
-      to.c.drawImage(from.canvas as CanvasImageSource, 0, 0, to.canvas.width, to.canvas.height);
-    };
-    shrink(s.frame, s.half);
-    // The bright parts alone: the picture times itself.
-    s.half.c.globalCompositeOperation = "multiply";
-    s.half.c.drawImage(canvas as CanvasImageSource, 0, 0, s.half.canvas.width, s.half.canvas.height);
-    shrink(s.half, s.glow);
+  const lit = glow > 0 && !arcadeReducedEffects() ? bloom(s.frame, s.light) : null;
+  if (lit) {
     ctx.imageSmoothingEnabled = true;
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha *= glow * 0.5;
-    ctx.drawImage(s.half.canvas as CanvasImageSource, 0, 0, grid.cols * grid.g, grid.rows * grid.g);
-    ctx.drawImage(s.glow.canvas as CanvasImageSource, 0, 0, grid.cols * grid.g, grid.rows * grid.g);
+    // Screened, not added: what is already bright keeps its colour instead of burning out.
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha *= Math.min(1, glow);
+    ctx.drawImage(lit as CanvasImageSource, 0, 0, grid.cols * grid.g, grid.rows * grid.g);
   }
   ctx.restore();
   ctx.imageSmoothingEnabled = smooth;

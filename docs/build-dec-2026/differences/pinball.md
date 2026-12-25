@@ -11,11 +11,19 @@ Sheets: `docs/design/build-sheets-dec-2026/pinball/` (made by `bun scripts/shots
 7. **Called ramp's lamp.** Green while that ramp is called, with a bar for a combination's time; the picture has both triangles gold.
 8. **Balls in play.** As many as the run has, one outside multiball; the picture has three. Locked balls wait beside LOCK.
 9. **Sizes.** Flippers 50 to 62 px by level against 66. On a clock loss they stay as they were held.
-10. **Win.** The search-lights are a little pinker than cream and the J O U L Z letters dimmer. The build starts on the flash at the target: a run can end on any goal; the picture first flies a ball through the jackpot for about 300 ms.
-11. **Losses.** The pink line follows the guides out to the walls; the picture's leaves the drain steeper and crosses the flippers. The rings close at the upper bumpers, so about 55 px higher or lower with the table.
+10. **Win.** The build starts on the flash at the target: a run can end on any goal; the picture first flies a ball through the jackpot for about 300 ms.
+11. **Losses.** The pink line runs along the guides under the flippers; the older table in the clip has it a little steeper. The rings close at the upper bumpers, so about 55 px higher or lower with the table.
 12. **Box, bumpers.** One stored part each: GENERAL TABLE, LETTERS, CALLED RAMPS, JACKPOTS (40, 25, 30, 25 at most). The picture adds pairs together (TABLE + SKILL and so on). The server stores eight parts and the box holds four, so they do not add up to the score. The three lines are the signed ones.
 13. **Level pictures.** The tool sets the level sheets beside an older clock picture (a clock face, red side glow), not `look/pinball-*.png`; they were compared with the latter by hand.
 14. **At 375.** The table is squashed in height, as the game already did; bumpers stay round.
 15. **Timer after time ran out.** The 0 is red in a dimmed ring; the picture has it white in a bright red ring. Shared header, both sizes. On every other end the ring holds the time left, as signed.
 16. **Behind the box.** The build dims the whole board evenly; the picture leaves the board above RUN BANKED at full strength. Shared stage.
 17. **Box figures' font.** The app's one font in place of the picture's monospaced one.
+
+## Closed in the 24 Dec 2026 polish pass
+
+- Ramps: shaded glass, bright at the sides and falling away to a dark hollow, in place of flat black.
+- Balls are dark polished chrome with a bright spot; bumpers sit in the signed warm glow.
+- Win: the letters stay lit to the end, the bumpers and the lock burst gold with cyan and pink rings until 2.65 s, and the gold line reaches the arch at about 2 s.
+- Ball lost: the blast opens from 0.45 s, eight rings climb and close one after another, and the pink line meets at the top of the arch at about 2.3 s.
+- Time out: the pink bar comes down at the clip's pace with the rails behind it, and the ellipses close in turn.

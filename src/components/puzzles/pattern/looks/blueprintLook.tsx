@@ -116,7 +116,7 @@ type CubeLook = "blue" | "picked" | "gold" | "amber";
 const CUBE: Record<CubeLook, { top: [string, string]; lit: [string, string, string]; shade: [string, string, string]; edge: string }> = {
   blue: { top: ["#c4f5ff", "#4fcbf8"], lit: ["#93e9fb", "#47b6ee", "#1553a5"], shade: ["#1457a8", "#1a8ad6", "#0c2d6b"], edge: "#ffffff" }, // design-lint-ignore: game art (a glass-blue cube)
   picked: { top: ["#ffee9e", "#ffc02a"], lit: ["#ffe596", "#fba92d", "#d8600d"], shade: ["#f08a0c", "#ff9d10", "#8c3602"], edge: "#fff3c4" }, // design-lint-ignore: game art (the picked column)
-  gold: { top: ["#fff6a0", "#ffd24a"], lit: ["#ffe06a", "#e2ab35", "#a4651a"], shade: ["#c98518", "#e09c22", "#744708"], edge: "#fff8c8" }, // design-lint-ignore: game art (the win's gold)
+  gold: { top: ["#fffbb0", "#ffdd58"], lit: ["#ffe866", "#efbb38", "#a26a18"], shade: ["#a9700f", "#e2a51d", "#694409"], edge: "#fffbd6" }, // design-lint-ignore: game art (the win's gold)
   amber: { top: ["#ffe3a6", "#ffb84a"], lit: ["#ffd48a", "#f0a040", "#b0641c"], shade: ["#b8701c", "#dc9030", "#7a430c"], edge: "#fff0cf" }, // design-lint-ignore: game art (a spare cube)
 };
 
@@ -171,6 +171,11 @@ export function paintBlueBuild(ctx: CanvasRenderingContext2D, X: BlueLayout, pic
         path(ctx, [drop(p, from), drop(q, from), drop(q, deep), drop(p, deep)]);
         ctx.fillStyle = color;
         ctx.fill();
+        // The side away from the light is in its own shade.
+        if ((p[0] + q[0]) / 2 > X.cx + 1) {
+          ctx.fillStyle = "rgba(18, 7, 4, 0.36)";
+          ctx.fill();
+        }
       });
     }
     const front = corners.reduce((a, b) => (b[1] > a[1] ? b : a)), at = corners.indexOf(front);
@@ -264,8 +269,8 @@ export function paintBlueBuild(ctx: CanvasRenderingContext2D, X: BlueLayout, pic
       ctx.fillStyle = ramp(ctx, F1, [R0[0], R0[1] + X.up * 0.1], look.shade);
       ctx.fill();
       // The dark joint at the cube's foot, and the edge between its sides.
-      ctx.strokeStyle = "rgba(4, 16, 48, 0.55)";
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "rgba(4, 16, 48, 0.62)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(...drop(L0, -1));
       ctx.lineTo(...drop(F0, -1));
@@ -277,7 +282,7 @@ export function paintBlueBuild(ctx: CanvasRenderingContext2D, X: BlueLayout, pic
       ctx.fillStyle = ramp(ctx, B1, F1, look.top);
       ctx.fill();
       ctx.strokeStyle = look.edge;
-      ctx.lineWidth = z === H - 1 ? 1.8 : 1.4;
+      ctx.lineWidth = z === H - 1 ? 1.8 : 1.9;
       ctx.beginPath();
       ctx.moveTo(...L1);
       ctx.lineTo(...F1);
@@ -343,14 +348,14 @@ const lampAt = (X: BlueLayout, i: number): Pt => [blueCardX(X, i) + X.cardW - 26
 function Bulb({ x, y, lit }: { x: number; y: number; lit: boolean }) {
   return (
     <g data-blu-lamp={lit ? "lit" : "free"}>
-      {lit ? <circle cx={x} cy={y} r={11} fill={INK.bulb} opacity={0.24} /> : null}
+      {lit ? <circle cx={x} cy={y - 0.5} r={13} fill="url(#blue-bulb)" /> : null}
       {lit ? <circle cx={x} cy={y - 0.5} r={6} fill={INK.bulb} stroke={INK.white} strokeWidth={1.4} /> : <path d={`M${x - 3} ${y + 4.4}c0-2-2.6-2.6-2.6-5.4a5.6 5.6 0 0 1 11.2 0c0 2.800-2.600 3.400-2.600 5.400Z`} fill="none" stroke={INK.title} strokeWidth={1.5} />}
       <path d={`M${x - 3} ${y + 7.4}h6M${x - 1.8} ${y + 10}h3.6`} stroke={lit ? INK.live : INK.title} strokeWidth={1.6} strokeLinecap="round" />
     </g>
   );
 }
 
-function BluePanel({ X, i, view, deal, mine, cells, lamp, out = false }: { X: BlueLayout; i: number; view: BlueprintView; deal: BlueDeal; mine: readonly number[] | null; cells: Cells; lamp: "lit" | "free" | null; out?: boolean }) {
+function BluePanel({ X, i, view, deal, mine, cells, lamp, out = false, lost = false }: { X: BlueLayout; i: number; view: BlueprintView; deal: BlueDeal; mine: readonly number[] | null; cells: Cells; lamp: "lit" | "free" | null; out?: boolean; lost?: boolean }) {
   const lit = cells === "live";
   const x = blueCardX(X, i), head = X.cardH < 160 ? 33 : 36;
   const goal = blueprintViewGrid(view, { front: deal.front, side: deal.side, top: deal.top }, deal.n, deal.hm);
@@ -359,6 +364,7 @@ function BluePanel({ X, i, view, deal, mine, cells, lamp, out = false }: { X: Bl
   const cw = gw / deal.n, ch = gh / goal.length;
   const squares: ReactElement[] = [];
   const golds: ReactElement[] = [];
+  const missing: Pt[] = [];
   goal.forEach((row, r) =>
     row.forEach((want, c) => {
       const on = Boolean(got?.[r]?.[c]);
@@ -366,6 +372,7 @@ function BluePanel({ X, i, view, deal, mine, cells, lamp, out = false }: { X: Bl
       const key = `${r}-${c}`;
       if (!want && !on) squares.push(<rect key={key} {...at} fill={INK.empty} stroke={INK.emptyRim} strokeWidth={1} />);
       else if (want && !on) {
+        missing.push([at.x + at.width / 2, at.y + at.height / 2]);
         squares.push(
           <g key={key} data-blu-cell="want">
             <rect {...at} fill={INK.want} stroke={INK.wantRim} strokeWidth={1.2} />
@@ -384,6 +391,8 @@ function BluePanel({ X, i, view, deal, mine, cells, lamp, out = false }: { X: Bl
     }),
   );
   const [bx, by] = lampAt(X, i);
+  /** The time-up finish leaves a warm glow where the shadow was never cast. */
+  const missed = lost && missing.length ? (missing.reduce((a, p) => [a[0] + p[0] / missing.length, a[1] + p[1] / missing.length], [0, 0]) as Pt) : null;
   return (
     <g data-blu-card={BLUEPRINT_VIEW_NAMES[view]} data-blu-cells={cells}>
       <rect x={x} y={X.cardY + 1.5} width={X.cardW} height={X.cardH} rx={8} fill="none" stroke={INK.wantRim} strokeOpacity={0.3} strokeWidth={1.5} />
@@ -396,7 +405,17 @@ function BluePanel({ X, i, view, deal, mine, cells, lamp, out = false }: { X: Bl
       </text>
       {lamp ? <g data-fx="" className={out ? "blue-bulb-out" : undefined}><Bulb x={bx} y={by} lit={lamp === "lit"} /></g> : null}
       {out && lamp ? <g data-fx="" className="blue-bulb-dead"><Bulb x={bx} y={by} lit={false} /></g> : null}
+      {out && lit ? (
+        <g data-fx="" className="blue-bulb-dead">
+          <rect x={x + 1} y={X.cardY} width={X.cardW - 2} height={X.cardH} rx={8} fill={INK.panel} stroke={INK.rim} strokeWidth={2} />
+          <text x={x + X.cardW * 0.4} y={X.cardY + 21} textAnchor="middle" fontSize={15} fontWeight={700} fill={INK.title}>
+            {BLUEPRINT_VIEW_NAMES[view]}
+          </text>
+          <Bulb x={bx} y={by} lit={false} />
+        </g>
+      ) : null}
       {squares}
+      {missed ? <circle data-fx="" className="blue-miss" cx={missed[0]} cy={missed[1]} r={Math.min(ch * 1.3, Math.max(cw, ch)) * 0.95} fill="url(#blue-miss)" /> : null}
       <g data-fx="" className="blue-gold-cells">{golds}</g>
     </g>
   );
@@ -529,9 +548,13 @@ export function BlueBoard({ X, deal, heights, atCheck, stale, lamp, lamps, picke
       {clock ? <span data-fx="" className="blue-dusk" /> : null}
       {won ? <canvas ref={goldCanvas} aria-hidden="true" data-fx="" className="blue-canvas blue-gold" /> : null}
       <svg className="blue-over" width={X.w} height={X.h} viewBox={`0 0 ${X.w} ${X.h}`} aria-hidden="true">
+        <defs>
+          <radialGradient id="blue-bulb"><stop offset="0.35" stopColor={INK.bulb} stopOpacity="0.6" /><stop offset="1" stopColor={INK.bulb} stopOpacity="0" /></radialGradient>
+          <radialGradient id="blue-miss"><stop offset="0" stopColor="#ffb37a" stopOpacity="0.36" /><stop offset="1" stopColor="#ffb37a" stopOpacity="0" /></radialGradient>{/* design-lint-ignore: game art (the shadow never cast) */}
+        </defs>
         {views.map((v, i) => {
           const live = deal.live || (lamp === v && clock?.outcome.result !== "loss");
-          return <BluePanel key={v} X={X} i={i} view={v} deal={deal} mine={live || clock ? (clock?.outcome.result === "loss" && !deal.live ? atCheck : heights) : atCheck} cells={live ? "live" : stale && !clock ? "stale" : atCheck ? "checked" : "goal"} lamp={deal.live || lamp === v || (won && lamps) ? "lit" : lamps ? "free" : null} out={clock?.outcome.result === "loss" && v !== (lamp ?? 0)} />;
+          return <BluePanel key={v} X={X} i={i} view={v} deal={deal} mine={live || clock ? (clock?.outcome.result === "loss" && !deal.live ? atCheck : heights) : atCheck} cells={live ? "live" : stale && !clock ? "stale" : atCheck ? "checked" : "goal"} lamp={deal.live || lamp === v || (won && lamps) ? "lit" : lamps ? "free" : null} out={clock?.outcome.result === "loss" && v !== (lamp ?? 0)} lost={clock?.outcome.result === "loss"} />;
         })}
       </svg>
       {clock ? <BlueBeams X={X} clock={clock} views={views} heights={heights} turn={turn} keep={lamp ?? 0} /> : null}
@@ -554,7 +577,8 @@ function size(c: HTMLCanvasElement, X: BlueLayout, ratio: number): void {
 function BlueBeams({ X, clock, views, heights, turn, keep }: { X: BlueLayout; clock: FinishClock; views: readonly BlueprintView[]; heights: readonly number[]; turn: number; keep: number }) {
   const win = clock.outcome.result === "win";
   const tops = useMemo(() => {
-    const all = heights.map((H, c) => ({ H, at: bluePoint(X, turn, Math.floor(c / X.n) + 0.5, (c % X.n) + 0.5, H) })).filter((s) => s.H > 0);
+    // Only a top the viewer can see: light on a hidden one would lie across the cube in front.
+    const all = heights.map((H, c) => ({ H, c, at: bluePoint(X, turn, Math.floor(c / X.n) + 0.5, (c % X.n) + 0.5, H) })).filter((s) => s.H > 0 && bluePick(X, turn, heights, s.at[0], s.at[1]) === s.c);
     const spots = all.length ? all.map((s) => s.at) : [[X.cx, X.cy] as Pt];
     // Left lamp to the leftmost stack, right lamp to the rightmost, the middle one to the tallest.
     const byX = [...spots].sort((a, b) => a[0] - b[0]);
@@ -563,14 +587,15 @@ function BlueBeams({ X, clock, views, heights, turn, keep }: { X: BlueLayout; cl
     const high = [...between].sort((a, b) => a[1] - b[1])[0]!;
     return views.length === 3 ? [left, high, right] : [left, right];
   }, [X, heights, turn, views.length]);
-  const color = win ? "#ffe9a0" : "#8ff6f4"; // design-lint-ignore: game art (the finish's lamplight)
+  const color = win ? "#fff0b8" : "#8ff6f4"; // design-lint-ignore: game art (the finish's lamplight)
   return (
     <svg className="look-finish blue-beams" style={clock.style} width={X.w} height={X.h} viewBox={`0 0 ${X.w} ${X.h}`} aria-hidden="true">
       <defs>
         <linearGradient id="blue-beam" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={color} stopOpacity="0.95" />
-          <stop offset="0.35" stopColor={color} stopOpacity="0.5" />
-          <stop offset="1" stopColor={color} stopOpacity="0.3" />
+          <stop offset="0" stopColor="#ffffff" stopOpacity="1" />
+          <stop offset="0.14" stopColor={color} stopOpacity="0.85" />
+          <stop offset="0.45" stopColor={color} stopOpacity="0.52" />
+          <stop offset="1" stopColor={color} stopOpacity="0.34" />
         </linearGradient>
         <radialGradient id="blue-lamp">
           <stop offset="0" stopColor="#fff" />
@@ -578,23 +603,23 @@ function BlueBeams({ X, clock, views, heights, turn, keep }: { X: BlueLayout; cl
           <stop offset="1" stopColor={color} stopOpacity="0" />
         </radialGradient>
         <filter id="blue-soft" x="-60%" y="-10%" width="220%" height="120%">
-          <feGaussianBlur stdDeviation="6" />
+          <feGaussianBlur stdDeviation="4.500" />
         </filter>
       </defs>
       {views.map((v, i) => {
         const [lx, ly] = lampAt(X, i), [tx, ty] = tops[i]!;
         const stays = win || v === keep;
-        const wide = Math.min(48, X.e * 0.62);
+        const wide = Math.min(32, X.e * 0.44);
         return (
-          <g key={v} style={{ "--fx-at": `${250 + i * 260}ms` } as React.CSSProperties}>
+          <g key={v} style={{ "--fx-at": `${80 + i * 220}ms` } as React.CSSProperties}>
             <g data-fx="" className={stays ? "blue-beam" : "blue-beam blue-beam--out"}>
               <path d={`M${lx - 4} ${ly}H${lx + 4}L${tx + wide} ${ty}H${tx - wide}Z`} fill="url(#blue-beam)" filter="url(#blue-soft)" />
-              <ellipse cx={tx} cy={ty} rx={wide * 1.05} ry={wide * X.s} fill={color} opacity="0.35" filter="url(#blue-soft)" />
+              <ellipse cx={tx} cy={ty} rx={wide} ry={wide * X.s} fill={win ? "#fffbe0" : color} opacity="0.55" filter="url(#blue-soft)" />
             </g>
             <path data-fx="" className="blue-line" d={`M${blueCardX(X, i) + X.cardW / 2} ${X.cardY + X.cardH}L${tx} ${ty}`} stroke={color} strokeWidth="1.2" />
             <g data-fx="" className={stays ? "blue-flare" : "blue-flare blue-flare--out"}>
               <circle cx={lx} cy={ly} r="21" fill="url(#blue-lamp)" />
-              <path d={`M${lx - 21} ${ly}L${lx} ${ly - 1.4}L${lx + 21} ${ly}L${lx} ${ly + 1.4}Z`} fill="#fff" />
+              <path d={`M${lx - 22} ${ly}L${lx} ${ly - 1.5}L${lx + 22} ${ly}L${lx} ${ly + 1.5}ZM${lx} ${ly - 12}L${lx + 1.3} ${ly}L${lx} ${ly + 12}L${lx - 1.3} ${ly}Z`} fill="#fff" />
             </g>
           </g>
         );

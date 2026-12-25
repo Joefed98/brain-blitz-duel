@@ -107,6 +107,8 @@ interface AnswerRevealProps {
   myMsRemaining?: number;
   /** The score the server stored for this player and round; null until it lands. */
   myScore: number | null;
+  /** Up in the dark under "Round over" (components/moments/stage): the reveal waits on its first frame, without a sound or a score. */
+  held?: boolean | undefined;
   /** The stored result detail; arcade runs carry dev diagnostics under `diag`. */
   myExtra?: Record<string, unknown> | null;
   /** False until the round's answers have arrived from the server. */
@@ -118,6 +120,8 @@ interface AnswerRevealProps {
    * the reveal shows the "New best!" moment (NewBestMoment).
    */
   personalBest?: boolean;
+  /** Practice only: the best to name; null on the game's first counted run ("First go"), undefined when it isn't known. */
+  practiceBest?: number | null | undefined;
   /** Practice goals: the star this run earned ("Silver star earned"), shown with the new-best moment. */
   starLine?: string | null;
   /** Practice: the run is stored and not yet counted towards stars and bests (progress.pending). */
@@ -939,11 +943,13 @@ function LiveAnswerReveal({
   myCorrect,
   myReactionAvgMs,
   myMsRemaining,
-  myScore,
+  myScore: storedScore,
+  held = false,
   myExtra,
   answersReady,
   players,
   personalBest,
+  practiceBest,
   starLine = null,
   stillSaving = false,
   heroRun: heroRunAllowed = true,
@@ -957,6 +963,7 @@ function LiveAnswerReveal({
   onPlayLevel,
   challenge,
 }: AnswerRevealProps) {
+  const myScore = held ? null : storedScore;
   const enter = useMomentEnter("fade");
   const revealLength = revealMs ?? puzzleRevealMs(puzzle);
   const practiceActions = practice && (onPlayAgain || onBack);
@@ -1128,13 +1135,12 @@ function LiveAnswerReveal({
   /** The hero's reserved strip (above the score), shown only when this score earns a hero moment. */
   const heroSpot = celebrate && heroRunAllowed && heroRunEarned(myScore);
   // Practice: the account's best for the game on its level (the server's; read once the score has landed and been counted).
-  const [best, setBest] = useState<number | null>(null);
-  useEffect(() => {
-    if (!practice || myScore === null) return;
-    const level = levelOf((puzzle as { level?: unknown }).level);
-    const id = window.setTimeout(() => setBest(bestOf(practiceProgressNow(), puzzle.type, level)), 0);
-    return () => window.clearTimeout(id);
-  }, [practice, myScore, puzzle]);
+  // Practice says so itself; undefined (nothing known yet) shows no line, never "First go" to a player who has played.
+  const best = useMemo(() => {
+    if (!practice || myScore === null || practiceBest !== undefined) return practiceBest;
+    const progress = practiceProgressNow();
+    return progress ? bestOf(progress, puzzle.type, levelOf((puzzle as { level?: unknown }).level)) : undefined;
+  }, [practice, myScore, practiceBest, puzzle]);
   useEffect(() => {
     if (!celebrate || !heroRunAllowed || !heroRunEarned(myScore)) return;
     const moment = heroMomentFor(myScore);
@@ -1201,7 +1207,7 @@ function LiveAnswerReveal({
   // right shows one milestone (new best, a star, a first go, else the best), read from the same reads as before.
   const engineStrip = PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type) && myScore !== null && Boolean(myExtra?.["reveal"]);
   const milestone =
-    practice && myScore !== null
+    practice && myScore !== null && (best !== undefined || personalBest || starLine)
       ? personalBest
         ? "New best"
         : starLine
@@ -1265,7 +1271,7 @@ function LiveAnswerReveal({
       <RevealPayoff type={puzzle.type} level={(puzzle as { level?: unknown }).level} personalBest={Boolean(personalBest)} starLine={starLine} stillSaving={stillSaving} />
     ) : null;
   return (
-    <div ref={revealRoot} data-skin="room" data-answer-reveal {...enter} data-hero-earned={heroSpot ? "" : undefined} data-beat={beat === "off" ? undefined : beat} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left animate-phase-in">
+    <div ref={revealRoot} data-skin="room" data-reveal-held={held ? "" : undefined} data-answer-reveal {...enter} data-hero-earned={heroSpot ? "" : undefined} data-beat={beat === "off" ? undefined : beat} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left animate-phase-in">
       {/* Practice's new best (arcade too); rooms keep ArcadeReveal's room-best record. */}
       {practice && (personalBest || starLine) && myScore !== null ? <NewBestMoment starLine={starLine} /> : null}
       {arcadeRevealOf(puzzle) ? (
