@@ -41,13 +41,13 @@ played.
 | 10 | Smooth scrolling under Reduce Motion | tab bar, rail, shop, tournaments, lobby | fixed |
 | 11 | Pieces told apart by colour alone | 9 games, and Downhill's map | fixed with Increase Contrast on; default is Joe's |
 | 12 | Text under 4.5:1 | 13 games | fixed with Increase Contrast on; default is Joe's |
-| 13 | Buttons under 44x44 | 9 games, 2 screens | fixed where the look doesn't change |
+| 13 | Buttons under 44x44 | 11 games, 2 screens | fixed where the look doesn't change |
 | 14 | No label for a screen reader | Pull!, Downhill, Slipstream | fixed |
 | 15 | A part's points squashed into one letter a line | The Divide results | Joe |
 | 16 | Text under 10 px | 5 games' results | Joe |
 | 17 | The end of the results sits below the fold with no hint | 4 games' results | Joe |
 | 18 | Words written over each other | Snap, Blueprint and Hundred Metres results, any text size | Joe |
-| 19 | Points hidden under the map when text is larger | The Divide results | fixed |
+| 19 | Words cut or hidden when text is larger | The Divide, Breaker and challenge results, daily board | fixed; challenge results at normal size are Joe's |
 | 20 | Smaller flashes over three a second | Slider and The Divide just over the limit; Turntable and others under it | Slider and The Divide: Joe |
 
 ### 1. Charge & Bank: winning crashes at 375x667
@@ -217,6 +217,8 @@ display words ("Lightning") and numbers filled with a gradient (Gold Rush, Home 
 | Fission box: Continue | 146x38 | yes |
 | Regions at 375: number keys | 38x52 | no: eight in a row |
 | Checkout results: Yours / Solution | 86x40 | yes |
+| True Colours box: Continue | 200x38 | yes |
+| Hundred Metres box: Continue | 238x42 | yes |
 | Topsy-Turvy, Blueprint, Chroma Lines, Loopline, Iron Wall boxes: Continue | 40 to 43 tall | where nothing is beside it |
 | Circuit Duel at 375: the overdrive strip | 367x40 | no: the board is above, the edge below |
 | Bomb Defusal at 375: clue cards | 182x43 | no: they touch each other |
@@ -266,13 +268,19 @@ with a third of the panel empty below. At 390x844 it is right.
 
 ![Hundred Metres at the two sizes](accessibility/29-hundred-metres-key.jpg)
 
-### 19. The Divide with larger text
+### 19. Cut or hidden with larger text
 
-The map lay over the parts and their points fell off the edge. The parts now take one column, only when the player's own text size is
-larger. Most sizes in the app are fixed in pixels, so the browser's text setting changes little else: nothing more is cut in any game or
-screen than at the normal size.
+In The Divide the map lay over the parts and their points fell off the edge. The parts now take one column. Three more lines ended in
+"…" and now take two lines: each round's line on a challenge's results, "Bricks broken" in Breaker's results, and "Hidden player" on the
+daily board. All four change only when the player's own text size is larger. Most sizes in the app are fixed in pixels, so the browser's
+text setting changes little else: nothing more was cut in the games and screens read.
+
+The challenge's round line is cut at the normal size too ("Hits 0 / 58, Wrong 0, …"), against the rule that no text is ever cut. Two
+lines there would change the look, so it is Joe's.
 
 ![The Divide](accessibility/28-divide-larger-text.jpg)
+
+![A challenge's results](accessibility/31-larger-text-cuts.jpg)
 
 ### 20. Smaller flashes
 
@@ -309,5 +317,6 @@ flickering lightning) read just over the limit; both are the signed look, so the
 2. **Colour marks and stronger contrast for everyone?** The looks are signed off, so both are drawn only when the phone asks for more
    contrast (iOS: Increase Contrast). iOS's own "Differentiate Without Colour" can't be read by a web page. I recommend marks always on
    in Codebreaker, Chroma Lines, Topsy-Turvy, Landing Lights and Polypotions, as a colour-blind player can't play those without them.
-3. The Divide's label (15), Snap's, Blueprint's and Hundred Metres' labels (18), small results text (16) and the fold (17) change how things look.
+3. The Divide's label (15), Snap's, Blueprint's and Hundred Metres' labels (18), the challenge's
+   cut line (19), small results text (16) and the fold (17) change how things look.
 4. The controls in 13 marked "no" need a layout change.
