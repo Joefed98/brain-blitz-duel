@@ -3,8 +3,10 @@
    only the tone colours are Speed's own. */
 .sr-numbers.reveal-facts { width: 100%; margin: 0; }
 .sr-number.reveal-fact { align-items: center; text-align: center; }
-.sr-number-label { white-space: nowrap; }
-.sr-number-value { margin: 0; white-space: nowrap; }
+/* The value and its label shrink to fit their tile (FitText): never over the next one. */
+.sr-number-label, .sr-number-value { width: 100%; min-width: 0; white-space: nowrap; }
+.sr-number-value { margin: 0; }
+.sr-number > :is(.sr-number-value, .sr-number-label) > .jz-fit { display: block; width: 100%; }
 .sr-number[data-tone="gold"] .reveal-fact-value { color: var(--primary); }
 .sr-number[data-tone="good"] .reveal-fact-value { color: #7ee2a8; }
 .sr-number[data-tone="warn"] .reveal-fact-value { color: #ff8f7e; }
@@ -45,6 +47,12 @@
 .sr-bar[data-tone="miss"] .sr-bar-fill { background: #e0503c; }
 .sr-bar[data-tone="miss"] .sr-bar-text { color: #ff8f7e; }
 .sr-bar-index { font-size: 12px; color: var(--reveal-text-2, rgba(255, 255, 255, 0.7)); }
+/* More bars than a phone's row holds (Snap's 21 matches): two rows, so the first and last are never cut. */
+@media (width < 480px) {
+  .sr-bars[data-many] { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 8px 3px; }
+  .sr-bars[data-many] .sr-bar-text { font-size: 10px; }
+  .sr-bars[data-many] .sr-bar-track { height: 56px; }
+}
 
 /* Bonk's burrows map: the 4 × 4 field, each burrow its hits (gold) and mistakes (red). */
 /* The picture takes the stage's width (the template's stage is an inline-size container; G6), up to a phone's. */
