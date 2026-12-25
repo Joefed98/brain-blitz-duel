@@ -515,7 +515,7 @@ function tubeLight(c: Ctx, cab: SignedCabinet, k: number, inks: readonly [string
 function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void {
   const { table, view: { y, radius } } = cab;
   const t = end.ms, still = end.still;
-  const calm = 1 - from(t, 2350, 3000);
+  const calm = 1 - from(t, 2650, 3150);
   const low = arcadeReducedEffects();
   c.save();
   c.globalCompositeOperation = "lighter";
@@ -573,11 +573,16 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
         c.fill();
         c.globalAlpha = 1;
       }
+    }
+    if (calm > 0.02) pool(c, x, v, radius * (3.4 + 0.8 * calm), `rgba(255,132,170,${(0.56 * calm * on).toFixed(2)})`);
+    pool(c, x, v, radius * (2 + 1.1 * calm), `rgba(255,214,96,${(0.78 * on).toFixed(2)})`);
+    if (calm > 0.02 && !still) {
+      c.globalCompositeOperation = "source-over";
       for (const [j, ink] of ([GOLD, CYAN, PINK] as const).entries()) {
-        // Two strokes a ring: the pools under them are their wide light.
+        // Two strokes a ring, laid over the light so each keeps its colour.
         c.strokeStyle = ink;
-        for (const [w, a] of [[7, 0.3], [3, 0.95]] as const) {
-          c.globalAlpha = on * calm * (1 - beat * 0.6) * a;
+        for (const [w, a] of [[8, 0.36], [3, 1]] as const) {
+          c.globalAlpha = on * calm * (1 - beat * 0.3) * a;
           c.lineWidth = w;
           c.beginPath();
           c.arc(x, v, radius * (1.15 + beat * 1.6 + j * 0.5), 0, TAU);
@@ -585,9 +590,8 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
         }
       }
       c.globalAlpha = 1;
+      c.globalCompositeOperation = "lighter";
     }
-    if (calm > 0.02) pool(c, x, v, radius * (3.4 + 0.8 * calm), `rgba(255,132,170,${(0.56 * calm * on).toFixed(2)})`);
-    pool(c, x, v, radius * (2.1 + 1.6 * calm), `rgba(255,226,150,${(0.85 * on).toFixed(2)})`);
     plain(c, () => {
       c.globalAlpha = on;
       c.fillStyle = "#FFF6D8";
@@ -617,15 +621,14 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
     // The lock and the lowest bumper keep a white star and a warm bloom once the rest has settled.
     if ((n === 0 || n === 3) && calm < 0.98) {
       const settle = on * (1 - calm);
-      pool(c, x, v, radius * 4.4, `rgba(255,${n ? "190,110" : "150,205"},${(0.55 * settle).toFixed(2)})`);
-      pool(c, x, v, radius * 1.7, `rgba(255,236,180,${(0.55 * settle).toFixed(2)})`);
+      pool(c, x, v, radius * 3.8, `rgba(255,${n ? "190,90" : "150,190"},${(0.45 * settle).toFixed(2)})`);
       star(c, x, v, radius * (n ? 3.6 : 3.4), "#FFF1E0", settle);
     }
   }
   // The last jackpot: a flash at its target, then a gold line down to the slingshots and round to the arch's top.
   const hit = from(t, 0, 120) * (1 - 0.55 * from(t, 500, 1300));
   pool(c, 190, jy, 92, `rgba(255,200,235,${(0.95 * hit).toFixed(2)})`);
-  star(c, 190, jy, 46 + 26 * calm, "#FFD9F2", hit);
+  star(c, 190, jy, 40 + 8 * calm, "#FFD9F2", hit);
   const sweep = from(t, 520, 1980) ** 0.8;
   const slingTop = (i: 0 | 1): Pt => { const [x, v] = cab.slings[i]?.[0] ?? [i ? 314 : 48, table.guideTop - 100]; return [x, y(v)]; };
   for (const i of [0, 1] as const) {
@@ -639,14 +642,16 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
   // Bars of light sweep the table while it bursts.
   if (!still) for (const i of [0, 1]) {
     const k = ((t + i * 610) % 1220) / 1220;
-    const v = h * (0.92 - 0.86 * k), a = calm * from(t, 150, 400) * Math.sin(Math.PI * k);
+    const v = h * (0.92 - 0.86 * k), a = calm * from(t, 150, 400) * Math.min(1, 1.9 * Math.sin(Math.PI * k));
     const g = c.createLinearGradient(20, 0, 352, 0);
     g.addColorStop(0, "rgba(255,214,120,0)");
     g.addColorStop(0.5, "rgba(255,226,170,1)");
     g.addColorStop(1, "rgba(255,214,120,0)");
     c.globalAlpha = a;
     c.fillStyle = g;
-    c.fillRect(20, v, 332, 3);
+    c.fillRect(20, v, 332, 3.4);
+    c.globalAlpha = a * 0.22;
+    c.fillRect(20, v - 9, 332, 21);
     c.globalAlpha = 1;
   }
   c.restore();
