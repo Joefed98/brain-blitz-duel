@@ -194,7 +194,7 @@ def bodyparts(sp, pose, st):
     def strap(P): q = loc(P); y = q[..., 1]; z = q[..., 2]; band = np.abs(np.abs(y) - .140 - .22 * np.clip(z, -.3, .15)) - .030; return smax(smax(trunk(P, J, .018), band, .006), -((P - w) @ mid) - .03, .01)
     o["strap"] = mesh(strap, *BB(["chs", "wst", "nck"], .36), step=st)
     for s in "LR":
-        k, e = J["wr" + s], J["el" + s]; u = nrm(k - e); o["wrap" + s] = mesh(lambda P: smax(arm(P, J, s, .016) - .0045 * np.sin(((P - k) @ u + .10 * ((P - k) @ nrm(np.cross(u, A(.3, .2, 1))))) * 190), np.maximum((P - k) @ u - .015, -((P - k) @ u + .135)), .01), k - .30, k + .22, step=st * .9)
+        k, e = J["wr" + s], J["el" + s]; u = nrm(k - e); o["wrap" + s] = mesh(lambda P: smax(arm(P, J, s, .016) - .0045 * np.sin(((P - k) @ u + .10 * ((P - k) @ nrm(np.cross(u, A(.3, .2, 1))))) * 190), np.maximum.reduce([(P - k) @ u - .015, -((P - k) @ u + .135), np.linalg.norm((P - k) - ((P - k) @ u)[..., None] * u, axis=-1) - .125]), .01), k - .30, k + .22, step=st * .9)
     if sp in ("croc", "wolf", "lion"): lo, hi = BB(["pel"], .95); o["tail"] = mesh(lambda P: tailf(P, J, sp), lo, hi, step=st)
     if sp == "ram":
         r = np.random.default_rng(6); C_ = []
