@@ -13,12 +13,12 @@ behind the letters), tap sizes, labels and clipped text. Every picture used belo
 
 | Pass | State |
 | --- | --- |
-| Every playable game (108), Reduce Motion | done, both sizes |
-| Every screen (630), Reduce Motion | running |
+| Every playable game (108), Reduce Motion | done, both sizes, then again at 375x667 on the fixed and merged build: nothing keeps moving |
+| Every screen (630), Reduce Motion | done, both sizes, on the fixed build: nothing keeps moving |
 | Colour alone, from the same pictures | done, the same 108 games |
-| Larger text, games and screens | next |
-| Battery saver, games and screens | next |
-| Settings off, for flashes over three a second | last |
+| Larger text, games and screens | done at 375x667 |
+| Battery saver, games and screens | done, both sizes. It isn't meant to still the finishes; only loading marks and the "searching" ring loop |
+| Settings off, for flashes over three a second | done at 390x844 |
 
 **Limits.** This is a browser, not a phone: VoiceOver, TalkBack, the real iOS and Android text-size settings and thumbs are Joe's
 to test. Larger text means the browser's own default size raised by a third. Apex, Downhill, Freekick and Slipstream have no
@@ -48,7 +48,7 @@ played.
 | 17 | The end of the results sits below the fold with no hint | 4 games' results | Joe |
 | 18 | Words written over each other | Snap, Blueprint and Hundred Metres results, any text size | Joe |
 | 19 | Points hidden under the map when text is larger | The Divide results | fixed |
-| 20 | Smaller flashes over three a second | Slider, The Divide, Turntable, others | at or below the limit; no change |
+| 20 | Smaller flashes over three a second | Slider and The Divide just over the limit; Turntable and others under it | Slider and The Divide: Joe |
 
 ### 1. Charge & Bank: winning crashes at 375x667
 
@@ -61,7 +61,7 @@ on us" in place of the box and results. It happens with every setting, so it is 
 
 Thirteen rings of light leave the middle 96 ms apart, so every spot they cross goes light and dark six times a second. Measured at
 390x844 that is 46% of the screen with the settings off and 32% with Battery saver on. The safety rule (WCAG 2.3.1) is no more than
-three a second over more than about 9% of it. Under Reduce Motion the finish is a still picture, so nobody with that on sees it.
+three a second over more than about 148x148 px together: 9% of the smaller phone's screen, 7% of the larger one's. Under Reduce Motion the finish is a still picture, so nobody with that on sees it.
 
 With Battery saver on it now sends every fourth ring: 3% of the screen, the same end picture. With the settings off nothing is
 changed, because that is the signed look, but **I recommend Joe takes the same change for everyone**: in
@@ -280,17 +280,18 @@ The share of the screen flashing more than three times in its worst second:
 
 | Finish | Settings off | Battery saver |
 | --- | --- | --- |
-| Slider win | 9% | still running |
+| Slider win | 9% | 10% |
 | The Divide win | 9% | 3% |
 | Turntable win | 5% | 6% |
 | Fission loss | see 2 | 5% |
 | Spacewalk win | 5% | 3% |
-| Wavefront win | 5% | still running |
+| Wavefront win | 5% | 4% |
+| Touchdown loss | 2% | 4% |
 | Rally loss | 4% | under 1% |
 | Breaker loss | under 1% | 4% |
 
-Every other finish is 3% or less. Slider and The Divide are at the limit, so worth the same care if they are touched again. All stand
-still under Reduce Motion.
+Every other finish is 3% or less. **Slider's win** (its letter reels spinning past) and, with the settings off, **The Divide's win** (its
+flickering lightning) read just over the limit; both are the signed look, so they are Joe's too. All stand still under Reduce Motion.
 
 ![Turntable solved](accessibility/20-flash-turntable.jpg)
 
@@ -303,7 +304,8 @@ still under Reduce Motion.
 ## For Joe to decide
 
 1. **Fewer rings for everyone in Fission's win and Pinball's loss (2).** Both read over the safe limit for players with photosensitive
-   epilepsy who haven't set Reduce Motion. One line each, given above. Fission's loss would need its own small redesign.
+   epilepsy who haven't set Reduce Motion. One line each, given above. Fission's loss, Slider's reels and The Divide's
+   lightning would each need a small redesign.
 2. **Colour marks and stronger contrast for everyone?** The looks are signed off, so both are drawn only when the phone asks for more
    contrast (iOS: Increase Contrast). iOS's own "Differentiate Without Colour" can't be read by a web page. I recommend marks always on
    in Codebreaker, Chroma Lines, Topsy-Turvy, Landing Lights and Polypotions, as a colour-blind player can't play those without them.
