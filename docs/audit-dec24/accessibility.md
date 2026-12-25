@@ -21,9 +21,9 @@ behind the letters), tap sizes, labels and clipped text. Every picture used belo
 | Settings off, for flashes over three a second | done at 390x844 |
 
 **Limits.** This is a browser, not a phone: VoiceOver, TalkBack, the real iOS and Android text-size settings and thumbs are Joe's
-to test. Larger text means the browser's own default size raised by a third. Apex, Downhill, Freekick and Slipstream have no
+to test. Larger text means the browser's own default size raised by a third. Apex, Downhill, Top Bins and Slipstream have no
 December finish or box, so only their play and results were read. Pull!'s driver can't solve it, so its win was asked for, not
-played. Not read, because the tool ran out of time: Home Run's loss with larger text, and the losses of Alley Roll, Curl Champ and Home Run
+played. Not read, because the tool ran out of time: Home Run's loss with larger text, and the losses of Ringer, Curl Champ and Home Run
 with the settings off (all three were read with Reduce Motion and with Battery saver).
 
 ## Findings, most serious first
@@ -107,7 +107,7 @@ the page fitted it again, on every frame: a quarter of the screen jumps for as l
 ### 6. Iron Wall: the win finish keeps moving
 
 The finish is told Reduce Motion is on but its valley still plays: smoke, fire and the wreck change up to 17% of the screen between
-frames. `src/lib/arcade/bastionValley.renderer.ts`. The other finishes read so far stand still on their end picture. (Gemstone and
+frames. `src/lib/arcade/bastionValley.renderer.ts`. Every other finish stands still on their end picture. (Gemstone and
 Curl Champ also change between frames, but only because the last in-game word, "CHARGED" or "ON THE BUTTON!", fades out.)
 
 ![Two frames of the finish two seconds apart](accessibility/03-iron-wall-finish.jpg)
@@ -252,7 +252,7 @@ stone numbers (8.6 px), Codebreaker's "Code" and "Free" (8.9 px). At 390 The Div
 ### 17. Results that run below the fold
 
 The last line sits under the buttons with nothing to say the page scrolls: Five Hands ("185 + 30 = 200"), Free Cell ("Cards home"),
-Mahjong ("Pairs taken"), Crazy Golf (the map's key).
+Mahjong Solitaire ("Pairs taken"), Crazy Golf (the map's key).
 
 ![Four results pages](accessibility/15-cut-results.jpg)
 
@@ -306,7 +306,7 @@ flickering lightning) read just over the limit; both are the signed look, so the
 
 ## Seen on the way, not accessibility
 
-- The results under the strip are empty in Night Shift, Alley Roll, Bin Toss, Bullseye, Gold Rush, Swerve and
+- The results under the strip are empty in Night Shift, Ringer, Swish, Flightpath, Gold Rush, Swerve and
   Touchdown in this harness. It may be the
   harness's practice answer, not the app; worth one look on a phone.
 
