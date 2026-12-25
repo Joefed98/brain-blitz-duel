@@ -1,11 +1,14 @@
 /**
  * The app icon's art (E, picked by Joe, 25 Dec 2026): the signed C3 render (docs/design/app-icon/C3) relit for
  * scripts/brand-icons.ts. The bolt's outline, walls and amber halo are C3's own pixels; only colour and light change: the
- * gold runs from pale at the tip to deep at the foot with a lit left edge, and the black runs down to navy.
+ * gold runs from pale at the tip to deep at the foot with a lit left edge, and the black gives way to the deep blue gradient
+ * of Codex's option 01 (Joe, 25 Dec 2026). The same bolt, cut out, is the one the opening and the loading mark draw.
  */
 import { readFileSync } from "node:fs";
 
 import { createCanvas, loadImage } from "@napi-rs/canvas";
+
+import { DIAL_BOLT_H } from "../src/components/brand/boltDial";
 
 const SOURCE = "docs/design/app-icon/C3";
 
@@ -30,14 +33,16 @@ const ramp = (stops: [number, RGB][], t: number): RGB => {
 
 /** The colours the icon is lit with: tokens.css's own (scripts/brand-icons.ts reads them). */
 export type IconColours = {
-  /** The ground from top to foot, with where the middle colour sits: --jz-bg, --jz-icon-navy-mid, --jz-icon-navy. */
-  ground: [number, string][];
+  /** The ground, a CSS linear-gradient: --jz-icon-ground-1 to -2 at ICON_GROUND_ANGLE. */
+  ground: { angle: number; from: string; to: string };
+  /** The black C3 was rendered on, which the ground replaces: --jz-bg. */
+  black: string;
   /** The bolt's face from tip to foot: --jz-icon-gold-1 to -5. */
   gold: [number, string][];
   /** The lit left edge: --jz-metal-gold-1. */
   lit: string;
 };
-type Light = { black: RGB; ground: [number, RGB][]; gold: [number, RGB][]; lit: RGB };
+type Light = { black: RGB; ground: (x: number, y: number) => RGB; gold: [number, RGB][]; lit: RGB };
 
 /** The signed C3 face from tip to foot, as sampled: what the new gold is measured against. */
 const SIGNED: [number, RGB][] = [
@@ -108,7 +113,8 @@ function boltMask({ n, d }: Pic): { a: Float32Array; box: [number, number, numbe
   return { a, box };
 }
 
-function relight(pic: Pic, light: Light): Pic {
+/** The picture in the new light; `metal`: the bolt's own colours alone, with no ground or halo. */
+function relight(pic: Pic, light: Light, metal = false): Pic {
   const { n, d } = pic;
   const { a, box } = boltMask(pic);
   const out = new Float32Array(d.length);
@@ -117,7 +123,7 @@ function relight(pic: Pic, light: Light): Pic {
     for (let x = 0; x < n; x++) {
       const i = y * n + x;
       const m = a[i]!;
-      const g = ramp(light.ground, (y + 0.5) / n);
+      const g = light.ground((x + 0.5) / n, (y + 0.5) / n);
       const halo = clamp((d[i * 3]! - light.black[0]) / 200);
       const t = clamp((y - box[1]) / (box[3] - box[1]));
       const was = ramp(SIGNED, t),
@@ -139,7 +145,7 @@ function relight(pic: Pic, light: Light): Pic {
         bolt += (light.lit[c]! - bolt) * lit;
         // Outside the bolt: the new ground, giving way to the signed amber halo so the two never mix to brown.
         const around = p + (g[c]! - light.black[c]!) * (1 - halo) ** 2;
-        out[i * 3 + c] = around * (1 - m) + bolt * m;
+        out[i * 3 + c] = metal ? bolt : around * (1 - m) + bolt * m;
       }
     }
   return { n, d: out };
@@ -193,15 +199,134 @@ function liftTail(pic: Pic, signed: Pic, light: Light): Pic {
 }
 const TAIL = { from: 0.45, lift: 0.7, metal: [13, 38] } as const;
 
-/** Every exported size by its file name in docs/design/app-icon/E; `app` ones are copied to public/ (APP_ICONS). */
-export async function drawIcon(colours: IconColours): Promise<Map<string, Buffer>> {
-  const stops = (list: [number, string][]) => list.map(([p, c]): [number, RGB] => [p, hex(c)]);
-  const light: Light = {
-    black: hex(colours.ground[0]![1]),
-    ground: stops(colours.ground),
-    gold: stops(colours.gold),
+/** A CSS linear-gradient over a square, at x, y from 0 to 1. */
+function groundAt({ angle, from, to }: IconColours["ground"]): Light["ground"] {
+  const [a, b] = [hex(from), hex(to)];
+  const [sin, cos] = [Math.sin((angle * Math.PI) / 180), Math.cos((angle * Math.PI) / 180)];
+  const length = Math.abs(sin) + Math.abs(cos);
+  return (x, y) => mix(a, b, clamp(0.5 + ((x - 0.5) * sin - (y - 0.5) * cos) / length));
+}
+function lightOf(colours: IconColours): Light {
+  return {
+    black: hex(colours.black),
+    ground: groundAt(colours.ground),
+    gold: colours.gold.map(([p, c]): [number, RGB] => [p, hex(c)]),
     lit: hex(colours.lit),
   };
+}
+
+/** The bolt's 26 × 34 box (logoGeometry.ts) in the 1024 master, so the cut-out lies where the vector bolt's outline is. */
+const BOLT = { x: 154.6, y: 75.2, w: 665.8, h: 870.6 };
+/**
+ * The picture's box in the opening, CSS px: the bolt's own box and room for its halo, whole and even so that it stands on
+ * whole pixels in the dial, in the launch image as on the page (nav.css .jz-launch-bolt).
+ */
+export const BOLT_PICTURE = { w: 172, h: 224 };
+const PX = BOLT.h / DIAL_BOLT_H;
+const BOLT_BOX = {
+  x: BOLT.x + BOLT.w / 2 - (BOLT_PICTURE.w * PX) / 2,
+  y: BOLT.y + BOLT.h / 2 - (BOLT_PICTURE.h * PX) / 2,
+  w: BOLT_PICTURE.w * PX,
+  h: BOLT_PICTURE.h * PX,
+};
+
+/** A picture with transparency, the bolt's box of it `w` × `h` px. */
+function webp(n: number, px: Uint8ClampedArray, w: number, h: number, quality: number): Buffer {
+  const whole = createCanvas(n, n);
+  const from = whole.getContext("2d");
+  const image = from.createImageData(n, n);
+  image.data.set(px);
+  from.putImageData(image, 0, 0);
+  const canvas = createCanvas(w, h);
+  const to = canvas.getContext("2d");
+  to.imageSmoothingEnabled = true;
+  to.imageSmoothingQuality = "high";
+  to.drawImage(whole, BOLT_BOX.x, BOLT_BOX.y, BOLT_BOX.w, BOLT_BOX.h, 0, 0, w, h);
+  return canvas.toBuffer("image/webp", quality);
+}
+
+/**
+ * The icon's own bolt cut out as two WebP layers that each fill the bolt's box and its room: the bolt, `w` × `h` px, and under it its
+ * amber halo, a third of that (it is all soft light). Laid on a ground they are what relight() puts on it.
+ */
+export async function drawBolt(
+  colours: IconColours,
+  w: number,
+  h: number,
+): Promise<{ bolt: Buffer; halo: Buffer }> {
+  const light = lightOf(colours);
+  const master = await read(`${SOURCE}/master-1024.png`);
+  const { n, d } = master;
+  const { a } = boltMask(master);
+  const metal = relight(master, light, true).d;
+  const px = new Uint8ClampedArray(n * n * 4);
+  for (let i = 0; i < n * n; i++) {
+    for (let c = 0; c < 3; c++) px[i * 4 + c] = metal[i * 3 + c]!;
+    px[i * 4 + 3] = a[i]! * 255;
+  }
+  const bolt = webp(n, px, w, h, 72);
+
+  // The halo, premultiplied, averaged over what lies outside the bolt only, then carried on under it so its edge stays lit.
+  const [hw, hh] = [Math.round(w / 3), Math.round(h / 3)];
+  const cells = new Float32Array(hw * hh * 4);
+  let known = new Uint8Array(hw * hh);
+  for (let y = 0; y < hh; y++)
+    for (let x = 0; x < hw; x++) {
+      const sum = [0, 0, 0, 0];
+      let weight = 0;
+      const [x0, x1] = [x, x + 1].map((v) => Math.round(BOLT_BOX.x + (v * BOLT_BOX.w) / hw)) as [
+        number,
+        number,
+      ];
+      const [y0, y1] = [y, y + 1].map((v) => Math.round(BOLT_BOX.y + (v * BOLT_BOX.h) / hh)) as [
+        number,
+        number,
+      ];
+      for (let q = y0; q < y1; q++)
+        for (let p = x0; p < x1; p++) {
+          const i = q * n + p;
+          if (a[i]! > 0) continue;
+          const through = (1 - clamp((d[i * 3]! - light.black[0]) / 200)) ** 2;
+          for (let c = 0; c < 3; c++)
+            sum[c]! += Math.max(0, d[i * 3 + c]! - light.black[c]! * through);
+          sum[3]! += (1 - through) * 255;
+          weight++;
+        }
+      if (weight < 4) continue;
+      known[y * hw + x] = 1;
+      for (let c = 0; c < 4; c++) cells[(y * hw + x) * 4 + c] = sum[c]! / weight;
+    }
+  while (known.includes(0)) {
+    const next = Uint8Array.from(known);
+    for (let i = 0; i < hw * hh; i++) {
+      if (known[i]) continue;
+      const x = i % hw;
+      const near = [x ? i - 1 : -1, x < hw - 1 ? i + 1 : -1, i - hw, i + hw].filter(
+        (j) => j >= 0 && j < hw * hh && known[j],
+      );
+      if (!near.length) continue;
+      next[i] = 1;
+      for (let c = 0; c < 4; c++)
+        cells[i * 4 + c] = near.reduce((total, j) => total + cells[j * 4 + c]!, 0) / near.length;
+    }
+    known = next;
+  }
+  const canvas = createCanvas(hw, hh);
+  const ctx = canvas.getContext("2d");
+  const out = ctx.createImageData(hw, hh);
+  for (let i = 0; i < hw * hh; i++) {
+    const alpha = cells[i * 4 + 3]!;
+    for (let c = 0; c < 3; c++)
+      out.data[i * 4 + c] = alpha > 0 ? (cells[i * 4 + c]! * 255) / alpha : 0;
+    out.data[i * 4 + 3] = alpha;
+  }
+  ctx.putImageData(out, 0, 0);
+  return { bolt, halo: canvas.toBuffer("image/webp", 70) };
+}
+
+/** Every exported size by its file name in docs/design/app-icon/E; `app` ones are copied to public/ (APP_ICONS). */
+export async function drawIcon(colours: IconColours): Promise<Map<string, Buffer>> {
+  const light = lightOf(colours);
   const master = await read(`${SOURCE}/master-1024.png`);
   const maskable = await read(`${SOURCE}/maskable-1024.png`);
   const [big, bigMaskable] = [relight(master, light), relight(maskable, light)];

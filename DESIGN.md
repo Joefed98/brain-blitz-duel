@@ -42,9 +42,11 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    winner's card once (a sweep), stand behind the trophy (rays) and settle as a glow, and the winner's card lands with
    one cyan burst. These lights only watch the show: they start on its beats and change no timing. Reduce Motion and
    Battery saver show the settled look.
-   **The opening's named exception** (25 Dec 2026, Joe's icon E): the launch images and the opening's first moment lie on the
-   app icon's black-to-navy gradient (`--jz-icon-navy-mid`, `--jz-icon-navy`), which fades to `--jz-bg` as the bolt charges,
-   and its bolt takes the icon's gold (`--jz-icon-gold-1`, `-3`, `-5`). The `--jz-icon-*` tokens are for the icon and the opening only.
+   **The opening's named exception** (25 Dec 2026, Joe): the launch images and the opening's first moment lie on black running
+   down to navy (`--jz-icon-navy-mid`, `--jz-icon-navy`), which fades to `--jz-bg` as the bolt charges. The bolt there and in the
+   loading mark is the app icon's own, glow and all (`src/design/bolt-art.css`, drawn by `scripts/brand-icons.ts`), gold from
+   the first frame, never grey or empty. The icon's ground is `linear-gradient(160deg, --jz-icon-ground-1, --jz-icon-ground-2)`.
+   The `--jz-icon-*` tokens are for the icon and the opening only.
    **The slate on the room screens** (24 Dec 2026, Joe): Rooms, the lobby, Match found, finished early and the TV stand
    on the results screens' slate and soft sheen (`.jz-results-bg`; ask for it with `PhoneShell results`, never copy it).
    Match found also lights each half of the page in its player's colour, meeting in cyan. Nothing else there glows.
@@ -263,7 +265,7 @@ component gallery, `/dev-design` (development builds only).
 | Component | Variants | Replaces |
 |---|---|---|
 | `Button` / `ButtonLink` | `gold` (since the components step, 14 Nov 2026: the flat champagne face `--jz-button-gold-face` on a solid 4 px `--jz-gold-ledge`, inside the cut-lg; `small` takes cut-sm; the metal is for medals and emblems only), `secondary` (`--jz-surface-2` on a 4 px `--jz-ledge-2`, 12 px radius), `quiet` (text only), `icon` (a 44 × 44 bare icon; `raised` the guide's surface-2 square on its ledge); `size` is the height (60 / 48 / 36 the guide's, 44–58 kept for today's screens), `block` fills the width, `loading` disables it with a spinner | `.th-btn-*`, `.ap-btn-*`, `.rs-btn*` (deleted), shadcn `Button` in app chrome |
-| `LoadingMark` / `LoadingLine` | the one loading mark (Dec 2026): the slim bolt filling with a cyan arc turning round it, 32 px (24 in a status line, 20 in a button), 800 ms a turn; still, half full, under Reduce motion. `LoadingLine` adds the words. Every wait for the app uses it, `Button`'s `loading` too. Waits for **other players** keep the three stepping dots (`Dots`) | the per-screen spinners and "Loading…" words (24 Dec 2026) |
+| `LoadingMark` / `LoadingLine` | the one loading mark (Dec 2026): the app icon's own gold bolt, always whole, with a cyan arc turning round it, 32 px (24 in a status line, 20 in a button), 800 ms a turn; still under Reduce motion. `LoadingLine` adds the words. Every wait for the app uses it, `Button`'s `loading` too. Waits for **other players** keep the three stepping dots (`Dots`) | the per-screen spinners and "Loading…" words (24 Dec 2026) |
 | `Panel` / `Row` | panel (16 px corners, elevation 0; `pad`, `striped`, `tone="cyan"`), row with divider, 62 px, pressed surface 3 (`as="button"` / `"a"` is interactive; `leading`, `title`, `sub`) | `.th-card` (its uses are Panels since the components step; the class stays as a tint marker, flat), `.ap-panel` / `.ap-row` (now `.jz-panel` / `.jz-row`), `ui/card` |
 | `ModeButton` | the guide's mode button: secondary, 64 px plus its ledge, art 44, label, a quiet detail and a chevron | (new, 14 Nov 2026) |
 | `StatTile` | the rating or stat tile: art, value (Title role, tabular), caption label | (new, 14 Nov 2026) |

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Joulz icon E on blue</title>
+<meta name="claude:search" content="Review page for an app icon: the same gold lightning bolt moved from a black-to-navy ground to a deep blue gradient. Old and new at 512, 180, 60 and 29 px on light and dark wallpapers, the opening animation before and after at two phone sizes, and the loading mark before and after.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#262F45;--ink:#EEF2FF;--ink2:#B5C6DD;--gold:#E2C07A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:36px 20px 56px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;font-weight:800;font-stretch:112%;margin:0 0 12px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;font-weight:800;font-stretch:108%;margin:44px 0 8px}
+h3{font-size:17px;margin:22px 0 8px}
+p{max-width:68ch;margin:0 0 14px;color:var(--ink2)}
+.wall{border-radius:20px;padding:24px;margin:0 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.wall.light{background:linear-gradient(155deg,#F7E7DC,#DCE6F5 55%,#BFD4EE);color:#16203A}
+.wall.dark{background:linear-gradient(155deg,#1B1430,#10131F 55%,#05070C);color:#EEF2FF}
+.wall b{display:block;margin:0 0 10px}
+.wall img{display:block;border-radius:22.5%}
+.big{width:100%;max-width:512px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;margin-top:20px}
+.row span,.strip figcaption{font-size:13px;line-height:18px}
+.row span{display:block;margin-top:4px}
+.row img.zoom{border-radius:0;image-rendering:pixelated}
+figure{margin:0}
+.strip{overflow-x:auto;display:flex;gap:10px;padding-bottom:12px}
+.strip figure{flex:none}.strip img{display:block;border-radius:10px}.strip figcaption{color:var(--ink2);margin-top:4px}
+.tag{font-weight:700;margin:14px 0 6px}.tag.new{color:var(--gold)}
+.pair{display:flex;flex-wrap:wrap;gap:16px}.pair img{display:block;border-radius:12px;max-width:100%}
+</style>
+</head>
+<body><main>
+<h1>The same gold bolt, on Codex’s blue</h1>
+<p>The icon’s background is now the gradient from Codex’s option 01, matched to its picture. Every pixel of the bolt is the same as before.</p>
+<div id="walls"></div>
+<h2>The opening, before and after</h2>
+<p>Only the bolt has changed. It is the icon’s own, gold from the first frame. The dial, the navy and the timing are as they were. The bright line still climbs the bolt as it charges.</p>
+<div id="film"></div>
+<h2>The loading mark</h2>
+<p>The small mark shown while something loads had a grey bolt that filled. It now shows the icon’s bolt, and the cyan arc still turns. Shown at 3 times its real size.</p>
+<div class="pair" id="load"></div>
+<script>
+{
+const T=[["old","Old"],["new","New"]];
+document.getElementById("walls").innerHTML=[["light","Light wallpaper"],["dark","Dark wallpaper"]].map(([w,n])=>`<h3>${n}</h3><div class="wall ${w}">${T.map(([d,l])=>`<div><b>${l}</b><img class="big" src="${d}/512.png" alt="${l} icon, 512 px"><div class="row">${[180,60,29].map(z=>`<div><img src="${d}/${z}.png" width="${z}" height="${z}" alt="${l} icon, ${z} px"><span>${z}</span></div>`).join("")}<div><img class="zoom" src="${d}/29.png" width="116" height="116" alt=""><span>29 enlarged</span></div></div></div>`).join("")}</div>`).join("");
+const F=[["0","Start"],["170","170 ms"],["340","340 ms"],["510","510 ms"],["680","Charged"],["leave-60","Leaving, 60 ms"],["leave-130","130 ms"],["home","Home"]];
+document.getElementById("film").innerHTML=["375x667","390x844"].map(s=>`<h3>${s.replace("x"," × ")}</h3>`+[["before","Before",""],["after","After","new"]].map(([t,l,c])=>`<div class="tag ${c}">${l}</div><div class="strip" tabindex="0" aria-label="${l}, ${s}">${F.map(([f,n])=>`<figure><img src="film/${t}-${s}-${f}.webp" width="140" alt=""><figcaption>${n}</figcaption></figure>`).join("")}</div>`).join("")).join("");
+document.getElementById("load").innerHTML=[["before","Before",""],["after","After","new"]].map(([t,l,c])=>`<div><div class="tag ${c}">${l}</div><img src="load/${t}.png" width="570" alt="Loading mark, ${l.toLowerCase()}"></div>`).join("");
+}
+</script>
+</main></body></html>

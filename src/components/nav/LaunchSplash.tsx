@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
-  BOLT_FACE_SHIFT,
   DIAL,
   DIAL_INNER_R,
   DIAL_MAJOR,
@@ -12,22 +11,21 @@ import {
   DIAL_RING_W,
   DIAL_SPARKS,
 } from "@/components/brand/boltDial";
-import { LOGO_BOX, LOGO_PATHS } from "@/components/brand/logoGeometry";
 import { logoChargeSound, noteLogoCharged } from "@/lib/fx/celebrations";
 import { LOGO_SOUND_AT_MS, playBrandLogo } from "@/lib/sound/brand";
 
 /**
  * The opening (phase 2 step 1, 14 Nov 2026; P1, 21 Nov 2026; the front door signed by Joe, Dec 2026; the icon's navy, 25 Dec 2026):
- * on the launch image's own navy, which settles into the app's black as the bolt charges, the slim bolt fills from its foot inside a dial while a cyan arc runs round it, shakes harder as it
- * charges, sparks off its tips, then shrinks into the player's avatar as Home fades up in place. Under Reduce motion it
- * stands still, fills in four steps and cross-fades. The signed clip is the picture; its 1.3 s is not: the opening plays
+ * on the launch image's own navy, which settles into the app's black as the bolt charges, the icon's own gold bolt (src/design/bolt-art.css), whole from the first frame, stands in a dial while a cyan
+ * arc runs round it and a bright line climbs it, shakes harder as it charges, sparks off its tips, then shrinks into the player's avatar as Home fades up in place. Under Reduce motion it
+ * stands still while the arc turns in four steps, and cross-fades. The signed clip is the picture; its 1.3 s is not: the opening plays
  * over the load the app already has and gives way at exactly the moment the earlier launch screen did (SPLASH_MIN_MS from
  * the page's start or when the app has started, whichever is later, then SPLASH_FADE_MS), so it never makes Home later.
  * Over Home it holds until Home's Play has a game behind it (24 Dec 2026; at most SPLASH_READY_WAIT_MS more).
  *
  * It is drawn with the server-rendered page and moved by the browser alone (CSS, transforms and opacity: nav.css), so it
  * runs smoothly while the app's code is still starting. The app only ends it: a charge that is still short of full then
- * is hurried so the bolt is always full before it leaves; on a slow start the full bolt waits, sparking. It lets taps
+ * is hurried so the arc is always closed before it leaves; on a slow start the bolt waits, sparking. It lets taps
  * through from the moment it starts leaving. The charge's sound (`shared.celebrate.logoCharge`) plays only where sound is
  * already unlocked (a re-open); a cold open is silent, since phones block sound before the first tap.
  *
@@ -57,7 +55,7 @@ function automated(): boolean {
 /** The charge's own animations still running (none in a browser without the API, nor under Reduce motion's steps once done). */
 function chargeAnimations(root: HTMLElement | null): Animation[] {
   try {
-    return (root?.getAnimations?.({ subtree: true }) ?? []).filter((a) => /^jz-launch-(sweep|unsweep|rise|sink|step|settle)/.test((a as CSSAnimation).animationName ?? ""));
+    return (root?.getAnimations?.({ subtree: true }) ?? []).filter((a) => /^jz-launch-(sweep|unsweep|rise|settle)/.test((a as CSSAnimation).animationName ?? ""));
   } catch {
     return [];
   }
@@ -97,26 +95,6 @@ function DialFace({ lit = false }: { lit?: boolean }) {
       {lit ? null : <circle className="jz-launch-ring" cx={DIAL / 2} cy={DIAL / 2} r={DIAL_INNER_R} strokeWidth={1} />}
       <path className="jz-launch-minor" d={DIAL_MINOR} strokeWidth={DIAL_MINOR_W} />
       <path className="jz-launch-major" d={DIAL_MAJOR} strokeWidth={DIAL_MAJOR_W} />
-    </svg>
-  );
-}
-
-/** One bolt, face over edge: `gold`, or the empty slate one under it (always drawn, so it carries the gold's gradient). */
-function Bolt({ gold = false }: { gold?: boolean }) {
-  return (
-    <svg className="jz-launch-bolt-art" data-gold={gold ? "" : undefined} viewBox={`0 0 ${LOGO_BOX.w} ${LOGO_BOX.h}`} focusable="false" data-launch-bolt={gold ? "gold" : "empty"}>
-      {gold ? null : (
-        <defs>
-          <linearGradient id="jz-launch-metal" x1="0.7" y1="0" x2="0.3" y2="1">
-            <stop offset="0" className="jz-launch-metal-1" />
-            <stop offset="0.5" className="jz-launch-metal-2" />
-            <stop offset="1" className="jz-launch-metal-3" />
-          </linearGradient>
-        </defs>
-      )}
-      <path d={LOGO_PATHS.bolt} className="jz-launch-bolt-edge" />
-      <path d={LOGO_PATHS.bolt} transform={`translate(${BOLT_FACE_SHIFT.join(" ")})`} className="jz-launch-bolt-face" />
-      {gold ? <path d="M20 14.9 8 32.8" className="jz-launch-bolt-shine" /> : null}
     </svg>
   );
 }
@@ -198,20 +176,13 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
             </span>
           </div>
           <div className="jz-launch-bolt" data-logo-charge="">
-            <Bolt />
-            {/* The gold, rising from the foot: a window that lifts while its bolt stays put, a bright line at its top. */}
-            <span className="jz-launch-bolt-fill">
-              <span className="jz-launch-bolt-held">
-                <Bolt gold />
+            <span className="jz-launch-bolt-art" data-launch-bolt="gold" />
+            {/* The charge on it: a bright line that climbs from the foot, cut to the bolt's outline. */}
+            <span className="jz-launch-bolt-cut">
+              <span className="jz-launch-bolt-fill">
+                <i className="jz-launch-level" />
               </span>
-              <i className="jz-launch-level" />
             </span>
-            {/* Reduce motion: the same gold bolt in four still steps. */}
-            {[1, 2, 3, 4].map((step) => (
-              <span key={step} className="jz-launch-step" data-step={step}>
-                <Bolt gold />
-              </span>
-            ))}
           </div>
           {([0, 1] as const).map((when) => (
             <svg key={when} className="jz-launch-sparks" data-when={when} viewBox={`0 0 ${DIAL} ${DIAL}`} focusable="false">

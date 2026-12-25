@@ -264,7 +264,7 @@
     color: var(--jz-text-3);
   }
 
-  /* ------------------------------------------------------------------ LoadingMark: the bolt filling, a cyan arc round it
+  /* ------------------------------------------------------------------ LoadingMark: the icon's gold bolt, a cyan arc turning round it
      (LoadingMark.tsx; signed Dec 2026). The disc and its colours are the dark set in both themes (data-skin-off). */
   .jz-load {
     --load: 32px;
@@ -280,8 +280,7 @@
   }
   .jz-load[data-size="24"] { --load: 24px; }
   .jz-load[data-size="20"] { --load: 20px; }
-  .jz-load-art,
-  .jz-load-bolt {
+  .jz-load-art {
     position: absolute;
     inset: 0;
     display: block;
@@ -290,23 +289,21 @@
     fill: none;
   }
   .jz-load-track { stroke: var(--jz-line); stroke-width: 2.2; }
-  .jz-load-empty { fill: var(--jz-text-3); }
   .jz-load-arc {
     stroke: var(--jz-cyan);
     stroke-width: 2.2;
     stroke-linecap: round;
     animation: jz-spin 800ms linear infinite;
   }
-  /* The bolt's outline in the disc (LoadingMark.tsx BOLT_AT), cutting a gold sheet that rises behind it. */
+  /* The icon's own bolt (design/bolt-art.css), 19 of the disc's 32 px tall, its middle on the disc's, with room for its glow. */
   .jz-load-bolt {
-    clip-path: polygon(60.43% 20.31%, 37.77% 51.98%, 48.74% 51.98%, 39.93% 79.69%, 62.23% 46.58%, 52.16% 46.58%);
-  }
-  .jz-load-bolt > i {
     position: absolute;
-    inset: 20.3% 0;
-    background: var(--jz-gold);
-    transform-origin: 50% 100%;
-    animation: jz-load-fill 800ms linear infinite;
+    top: 14.68%;
+    left: 21.08%;
+    width: 54.24%;
+    height: 70.63%;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
   }
   .jz-load-line {
     display: flex;
@@ -1224,15 +1221,6 @@
   }
 }
 
-/* The bolt filling once a turn; at rest (and in Reduce motion's steps) it is never empty. */
-@keyframes jz-load-fill {
-  from {
-    transform: scaleY(0.08);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
 @keyframes jz-spin {
   to {
     transform: rotate(1turn);
@@ -1260,12 +1248,9 @@
   .jz-switch > span {
     transition: none;
   }
-  /* The loading mark: the arc holds still and the bolt fills in four steps (steps, not movement: they keep their time). */
+  /* The loading mark: the arc holds still round the bolt. */
   .jz-load-arc {
     animation: none;
-  }
-  .jz-load .jz-load-bolt > i {
-    animation: jz-load-fill 1600ms steps(4, jump-both) infinite !important;
   }
   /* The toast fades in over 120 ms, no movement. */
   .jz-toast {

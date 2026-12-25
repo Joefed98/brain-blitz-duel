@@ -12,7 +12,9 @@
  *   zone) and the browser tab's favicons (32 and 16). All full squares: the phone rounds or crops them.
  * - The solve burst's logo (APP_LOGO_URL, 512): the bolt in the ring-gold metal on --jz-bg, drawn by the pre-installed
  *   Chromium from src/components/brand/logoGeometry.ts.
- * - The iPhone launch screens (APP_SPLASHES): the opening's first frame, the empty bolt in its dial on the icon's navy
+ * - The icon's bolt, cut out (src/design/bolt-art.css): the one the opening and the loading mark draw. In the stylesheet, so
+ *   it is there at the page's first paint.
+ * - The iPhone launch screens (APP_SPLASHES): the opening's first frame, that bolt in its dial on the opening's navy
  *   (src/components/brand/boltDial.ts), so the app's own first paint lies exactly over it (LaunchSplash.tsx).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -31,10 +33,7 @@ import {
   RING_GOLD,
 } from "../src/components/brand/logoGeometry";
 import {
-  BOLT_FACE_SHIFT,
   DIAL,
-  DIAL_BOLT_H,
-  DIAL_BOLT_W,
   DIAL_INNER_R,
   DIAL_MAJOR,
   DIAL_MAJOR_W,
@@ -44,7 +43,7 @@ import {
   DIAL_RING_W,
 } from "../src/components/brand/boltDial";
 import { APP_ICONS, APP_LOGO_URL, APP_SPLASHES } from "../src/lib/brand";
-import { drawIcon } from "./brand-icon-art";
+import { BOLT_PICTURE, drawBolt, drawIcon, type IconColours } from "./brand-icon-art";
 
 const ICON_ART = "docs/design/app-icon/E";
 
@@ -101,24 +100,41 @@ const token = (name: string): string => {
   return value;
 };
 
-/** The icon's ground from top to foot, as nav.css draws it under the opening (.jz-launch-navy). */
-const ICON_GROUND: [number, string][] = [
+/** The icon's colours. Its ground is the gradient of Codex's option 01 (Joe, 25 Dec 2026): linear-gradient(160deg, -1, -2). */
+const ICON: IconColours = {
+  ground: { angle: 160, from: token("--jz-icon-ground-1"), to: token("--jz-icon-ground-2") },
+  black: BRAND_INK,
+  gold: [0, 0.3, 0.52, 0.76, 1].map((at, i): [number, string] => [at, token(`--jz-icon-gold-${i + 1}`)]),
+  lit: token("--jz-metal-gold-1"),
+};
+/** The launch screens' ground from top to foot, as nav.css draws it under the opening (.jz-launch-navy). */
+const LAUNCH_GROUND: [number, string][] = [
   [0, BRAND_INK],
   [0.35, token("--jz-icon-navy-mid")],
   [1, token("--jz-icon-navy")],
 ];
-const ICON_GOLD = [0, 0.3, 0.52, 0.76, 1].map((at, i): [number, string] => [at, token(`--jz-icon-gold-${i + 1}`)]);
 
-/** A launch screen, w × h device px: the opening's first frame (the empty bolt in its dial, 300 CSS px, centred). */
+/** The icon's bolt at three times the size the opening shows it (the sharpest phone's). */
+const BOLT_CSS = "src/design/bolt-art.css";
+const { w: BOLT_W, h: BOLT_H } = BOLT_PICTURE;
+const layers = await drawBolt(ICON, BOLT_W * 3, BOLT_H * 3);
+const boltUrls = [layers.bolt, layers.halo].map((layer) => `data:image/webp;base64,${layer.toString("base64")}`);
+const boltCss = `/* Drawn by scripts/brand-icons.ts: the app icon's own bolt with its glow, for the opening and the loading mark. Don't edit. */
+.jz-launch-bolt-art,
+.jz-load-bolt {
+  background-image: ${boltUrls.map((url) => `url("${url}")`).join(", ")};
+}
+`;
+
+/** A launch screen, w × h device px: the opening's first frame (the icon's bolt in its dial, 300 CSS px, centred). */
 function splashSvg(w: number, h: number, dpr: number): string {
   const c = DIAL / 2;
   // On a whole CSS pixel, as nav.css puts the page's own dial.
   const edge = (device: number) => Math.ceil((device / dpr - DIAL) / 2) * dpr;
-  const slate = (share: number) => `color-mix(in srgb, ${token("--jz-text-3")} ${share}%, ${BRAND_INK})`;
   const line = token("--jz-line");
   const cyan = token("--jz-cyan");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-  <defs><clipPath id="bolt"><path d="${LOGO_PATHS.bolt}"/></clipPath><linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">${ICON_GROUND.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
+  <defs><linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">${LAUNCH_GROUND.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
   <rect width="${w}" height="${h}" fill="url(#ground)"/>
   <g transform="translate(${edge(w)} ${edge(h)}) scale(${dpr})" fill="none">
     <circle cx="${c}" cy="${c}" r="${DIAL_RING_R}" stroke="${line}" stroke-width="${DIAL_RING_W}"/>
@@ -126,10 +142,7 @@ function splashSvg(w: number, h: number, dpr: number): string {
     <path d="${DIAL_MINOR}" stroke="${line}" stroke-width="${DIAL_MINOR_W}"/>
     <path d="${DIAL_MAJOR}" stroke="${token("--jz-text-3")}" stroke-width="${DIAL_MAJOR_W}"/>
     <circle cx="${c}" cy="1" r="3" fill="${token("--jz-white")}" stroke="${cyan}" stroke-width="2"/>
-    <g transform="translate(${c - DIAL_BOLT_W / 2} ${c - DIAL_BOLT_H / 2}) scale(${DIAL_BOLT_H / 34})">
-      <path d="${LOGO_PATHS.bolt}" style="fill:${slate(20)}"/>
-      <g clip-path="url(#bolt)"><path d="${LOGO_PATHS.bolt}" transform="translate(${BOLT_FACE_SHIFT.join(" ")})" style="fill:${slate(32)}"/></g>
-    </g>
+    ${[...boltUrls].reverse().map((url) => `<image href="${url}" x="${c - BOLT_W / 2}" y="${c - BOLT_H / 2}" width="${BOLT_W}" height="${BOLT_H}" preserveAspectRatio="none"/>`).join("")}
   </g>
 </svg>`;
 }
@@ -151,9 +164,11 @@ const problems: string[] = [];
 
 if (!check) {
   mkdirSync(ICON_ART, { recursive: true });
-  const art = await drawIcon({ ground: ICON_GROUND, gold: ICON_GOLD, lit: token("--jz-metal-gold-1") });
+  const art = await drawIcon(ICON);
   for (const [file, png] of art) writeFileSync(`${ICON_ART}/${file}`, png);
-}
+  writeFileSync(BOLT_CSS, boltCss);
+  console.log(`${BOLT_CSS} (the icon's bolt, ${(boltCss.length / 1024).toFixed(1)} KB)`);
+} else if (!existsSync(BOLT_CSS) || readFileSync(BOLT_CSS, "utf8") !== boltCss) problems.push(`${BOLT_CSS} is not the icon's bolt`);
 
 for (const icon of APP_ICONS) {
   const art = readFileSync(`${ICON_ART}/${icon.art}`);
@@ -166,8 +181,47 @@ for (const icon of APP_ICONS) {
   }
 }
 
-/** Enough for every step of the navy to land within a level or two, and few enough to keep each file under 60 KB. */
-const SPLASH_COLOURS = 112;
+/** Enough for every step of the navy to land within a level or two, with room for the bolt, and few enough to keep each file under 60 KB. */
+const SPLASH_COLOURS = 152;
+
+/** Takes the browser's dithering off the ground, a level or two either way: most of a file, and nothing to see. */
+function flatGround(data: Uint8ClampedArray, w: number, h: number): void {
+  const stops = LAUNCH_GROUND.map(([at, c]) => [at, ...[1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))]);
+  for (let y = 0; y < h; y++) {
+    const at = (y + 0.5) / h;
+    const k = Math.max(1, stops.findIndex((s) => at <= s[0]!));
+    const [a, b] = [stops[k - 1]!, stops[k]!];
+    const row = [1, 2, 3].map((c) => Math.round(a[c]! + ((b[c]! - a[c]!) * (at - a[0]!)) / (b[0]! - a[0]!)));
+    for (let i = y * w * 4; i < (y + 1) * w * 4; i += 4)
+      if ([0, 1, 2].every((c) => Math.abs(data[i + c]! - row[c]!) <= 2)) for (let c = 0; c < 3; c++) data[i + c] = row[c]!;
+  }
+}
+
+/**
+ * Evens out the metal's fine grain in a launch screen: it would take the colours and the bytes
+ * the soft glow needs. Each pixel takes the average of its neighbours that are nearly its own colour, so every edge stays.
+ */
+function smoothGrain(data: Uint8ClampedArray, w: number, h: number): void {
+  const was = Uint8ClampedArray.from(data);
+  const [reach, near] = [4, 45];
+  for (let y = reach; y < h - reach; y++) {
+    for (let x = reach; x < w - reach; x++) {
+      const i = (y * w + x) * 4;
+      const [r, g, b] = [was[i]!, was[i + 1]!, was[i + 2]!];
+      if (r < b) continue; // the ground, the dial and its ticks: all cooler than the bolt and its glow
+      const sum = [0, 0, 0];
+      let n = 0;
+      for (let q = -reach; q <= reach; q++)
+        for (let p = -reach; p <= reach; p++) {
+          const j = i + (q * w + p) * 4;
+          if (Math.abs(was[j]! - r) + Math.abs(was[j + 1]! - g) + Math.abs(was[j + 2]! - b) > near) continue;
+          for (let c = 0; c < 3; c++) sum[c]! += was[j + c]!;
+          n++;
+        }
+      for (let c = 0; c < 3; c++) data[i + c] = sum[c]! / n;
+    }
+  }
+}
 
 /** A launch screen as a palette PNG (the navy's rows, a few flat colours and their edges), so each file stays small. */
 async function palettePng(png: Buffer): Promise<Buffer> {
@@ -176,6 +230,8 @@ async function palettePng(png: Buffer): Promise<Buffer> {
   const ctx = createCanvas(w, h).getContext("2d");
   ctx.drawImage(image, 0, 0);
   const { data } = ctx.getImageData(0, 0, w, h);
+  flatGround(data, w, h);
+  smoothGrain(data, w, h);
   const counts = new Map<number, number>();
   for (let i = 0; i < data.length; i += 4) {
     const c = (data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!;
