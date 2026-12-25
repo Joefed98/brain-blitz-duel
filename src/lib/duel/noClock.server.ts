@@ -12,6 +12,7 @@
  */
 import { withLongRound } from "./longRound";
 import { gearDealOf, gearSolution, gearTrain } from "./ringsGear";
+import { BLOCKED_WORDS } from "./profanity.server";
 import { gradeAnswer } from "./gradeAnswer.server";
 import { NO_CLOCK_LIMIT_MS, noClockTime, type NoClockFact, type NoClockResult } from "./noClock";
 import type { Graded, SubmitExtra } from "./grade";
@@ -36,12 +37,15 @@ export function gradeNoClock(puzzle: PuzzleData, answer: string, extra?: SubmitE
   return withLongRound(true, () => gradeAnswer(puzzle, answer, 1, extra));
 }
 
+/** Words Nucleus takes but its full answer list leaves out: the ones the room chat masks. Dealing and grading never read this. */
+const UNSHOWN = new Set(BLOCKED_WORDS);
+
 export function noClockResult(puzzle: PuzzleData, answer: string, tookMs: number, extra?: SubmitExtra): NoClockResult {
   const graded = gradeNoClock(puzzle, answer, extra);
   const own = ownFact(puzzle, graded);
   const kept = [...Object.entries(graded.extra ?? {}).filter(([key]) => !SCORING_KEYS.has(key)), ...turntableTurns(puzzle)];
   return {
-    puzzle,
+    puzzle: puzzle.type === "wordsmith" && puzzle.words ? { ...puzzle, words: puzzle.words.filter((w) => !UNSHOWN.has(w.word.toLowerCase())) } : puzzle,
     solved: graded.isCorrect,
     tookMs,
     facts: [{ label: "You took", value: noClockTime(tookMs) }, ...(own ? [own] : [])],

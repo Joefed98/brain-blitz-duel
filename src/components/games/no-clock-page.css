@@ -10,6 +10,10 @@
   gap: 14px 10px;
   align-items: start;
 }
+/* The taller bar covers whatever scrolls under it before the buttons begin, so no words show half behind them (375 × 667). */
+.gm-poster-play:has(.nc-duo) {
+  background: linear-gradient(180deg, transparent, var(--jz-bg) var(--jz-space-4));
+}
 .nc-silver {
   height: 54px;
   padding: 0 14px;
@@ -70,14 +74,7 @@
   display: none;
 }
 
-/* The page with the lights on: the poster keeps its art, everything under it is pale. */
-.nc-spread-page :is(.gm-poster-body, .gm-poster-play, .hl-panel) {
-  --jz-text: var(--jz-lights-ink);
-  --jz-text-2: var(--jz-lights-ink-2);
-  --jz-text-3: var(--jz-lights-ink-3);
-  --jz-surface: var(--jz-lights-panel);
-  --jz-line: var(--jz-lights-line);
-}
+/* The page with the lights on: the poster keeps its art, everything under it is pale (the colours: tokens.css, "the lights up"). */
 .nc-spread-page > *,
 .nc-spread-page .bg-background,
 .nc-spread-page .gm-poster-page {
@@ -90,8 +87,8 @@
 .nc-spread-page .gm-poster-body {
   background: var(--jz-lights-page);
 }
-.nc-spread-page .gm-poster-play {
-  background: var(--jz-lights-base);
+.nc-spread-page .gm-poster-play.gm-poster-play {
+  background: linear-gradient(180deg, transparent, var(--jz-lights-base) var(--jz-space-4));
 }
 .nc-spread-page .gm-poster-stats,
 .nc-spread-page .gm-poster-stats > * {

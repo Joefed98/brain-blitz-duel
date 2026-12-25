@@ -111,7 +111,9 @@ export async function openDeal(sealed: unknown, puzzle: unknown): Promise<Opened
   } catch {
     return null;
   }
-  const { __example: example, __pack: pack, __hill: hill, __pub: digest, __dealtAt: at, __classicClockRev: clock, [NO_CLOCK_MARK]: noClock, ...priv } = raw;
+  const { __example: example, __pack: pack, __hill: hill, __pub: digest, __dealtAt: at, __classicClockRev: clock, ...priv } = raw;
+  const noClock = isNoClockDeal(raw);
+  delete priv[NO_CLOCK_MARK];
   let pub = publicHalf(puzzle);
   // Early rev 7 packs sealed the line in the public digest. Only accept that exact
   // authenticated shape for those packs. New deals keep it in the sealed half.
@@ -121,7 +123,7 @@ export async function openDeal(sealed: unknown, puzzle: unknown): Promise<Opened
   if (!pub || priv["type"] !== pub.type) return null;
   if (typeof digest !== "string" || digest !== (await pubDigest(pub))) return null;
   const dealtAt = typeof at === "number" && Number.isFinite(at) ? at : undefined;
-  return { priv, pub, example, pack, hill, dealtAt, ...(clock === 1 ? { classicClockRev: 1 as const } : {}), ...(noClock !== undefined ? { noClock: true as const } : {}) };
+  return { priv, pub, example, pack, hill, dealtAt, ...(clock === 1 ? { classicClockRev: 1 as const } : {}), ...(noClock ? { noClock: true as const } : {}) };
 }
 
 /** A short digest naming one sealed deal, so a start token can't be carried over to another (practiceReceipt.ts). */

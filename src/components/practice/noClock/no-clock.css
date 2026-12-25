@@ -167,6 +167,11 @@
   font: 700 17px/20px var(--jz-font);
   text-align: center;
 }
+/* The waiting mark, under its line. */
+.nc-foot [data-loading-line] {
+  gap: 0;
+  justify-content: center;
+}
 .nc-two {
   display: flex;
   gap: 10px;
@@ -314,4 +319,16 @@
 .nc-answer {
   background: linear-gradient(180deg, var(--reveal-top), var(--reveal-mid) 55%, var(--reveal-bottom));
   padding-block: 8px;
+}
+/* The lights already stand where this screen comes in, so it must not fade up from the dark page under it. */
+[data-no-clock-play] .animate-round-in {
+  animation: none;
+}
+/* The round-start spark is drawn over everything: not over the lights. */
+[data-no-clock-play]:has([data-no-clock-lights]) .fx-layer {
+  visibility: hidden;
+}
+/* The game's menu over a no-clock round: the same sheet in the pale colours (tokens.css, "the lights up"). */
+.nc-menu.nc-menu {
+  background: var(--jz-lights-sheet);
 }

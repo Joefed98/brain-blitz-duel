@@ -1,6 +1,7 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
+import { useAnswerAsked } from "@/lib/duel/noClockAnswer";
 import { KakuroBox, KakuroDusk, KakuroKey, kakuroLayout, KakuroLookBoard, KakuroSparks, KakuroTool } from "@/components/puzzles/number/kakuroLook";
 import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
@@ -611,7 +612,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
 }
 
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleRevealProps) {
-  const [side, setSide] = useState<RevealSide>("yours");
+  const [side, setSide] = useState<RevealSide>(useAnswerAsked() ? "solution" : "yours");
   if (puzzle.type !== "kakuro") return null;
   const mine = decodeKakuro(myAnswer ?? "", puzzle);
   const hasSolution = !!puzzle.solution && puzzle.solution.length === puzzle.size * puzzle.size;

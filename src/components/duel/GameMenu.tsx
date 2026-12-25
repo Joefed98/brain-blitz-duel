@@ -61,7 +61,7 @@ export const GameMenu = memo(function GameMenu({ type, onHelp, onLeave }: { type
           skin="room"
           onClose={() => setOpen(false)}
           data={{ "data-game-menu-sheet": "" }}
-          className="gap-3"
+          className={onLeave ? "gap-3 nc-menu" : "gap-3"}
           style={{ paddingBottom: "max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px))" }}
         >
           <div className="px-4">

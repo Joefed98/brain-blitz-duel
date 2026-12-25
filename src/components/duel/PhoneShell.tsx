@@ -247,7 +247,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       {/* The puzzle frame (the game redesign's foundation, 14 Dec 2026; components/frame/PuzzleFrame.tsx): the one big
           figure's slot above the board, the board centred under it, the finish on the board. Phones and tablets; a
           computer's arena has the side panel instead. */}
-      <PuzzleFrameHost on={Boolean(frame && !arcade && type) && (layoutMode !== "desktop" || ownHeader !== undefined) && !arenaMount.arena} type={type}>
+      <PuzzleFrameHost on={Boolean(frame && !arcade && type) && (ownHeader !== undefined || (layoutMode !== "desktop" && !arenaMount.arena))} type={type}>
       <div data-game-stage className={`game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col ${locked ? `pointer-events-none transition-opacity duration-200${held || finishing ? "" : " opacity-30"}` : ""}`} data-board-held={locked && (held || finishing) ? "" : undefined}>
         <ControlSchemeContext.Provider value={scheme}>
           <GameKeysOff.Provider value={scheme === "mouse" || scheme === "drag"}>

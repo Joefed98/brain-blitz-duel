@@ -765,7 +765,7 @@ function PracticeScreen() {
   useEffect(() => {
     const before = lastPage.current;
     lastPage.current = search.page;
-    if (before && !search.page && (stage === "loading" || stage === "intro" || stage === "puzzle" || stage === "noclock")) {
+    if (before && !search.page && (stage === "loading" || stage === "intro" || stage === "puzzle")) {
       stopWarning10();
       cancelIntro();
     } else if (before && search.page !== before && stage !== "list") {

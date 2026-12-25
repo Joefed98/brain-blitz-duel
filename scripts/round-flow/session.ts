@@ -24,6 +24,8 @@ export interface PhoneOptions {
   installed?: boolean;
   /** The picture behind the 3-2-1, off under automation unless asked for. */
   preview?: boolean;
+  /** Device pixels to one CSS pixel: 1, or 2 for pictures a person will look at. */
+  scale?: number;
 }
 export interface Phone {
   context: BrowserContext;
@@ -34,7 +36,7 @@ export interface Phone {
 }
 
 export async function openPhone(browser: Browser, url: string, o: PhoneOptions): Promise<Phone> {
-  const context = await browser.newContext({ viewport: { width: o.width, height: o.height }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: o.reducedMotion ? "reduce" : "no-preference" });
+  const context = await browser.newContext({ viewport: { width: o.width, height: o.height }, deviceScaleFactor: o.scale ?? 1, hasTouch: true, isMobile: true, reducedMotion: o.reducedMotion ? "reduce" : "no-preference" });
   await context.addInitScript(installFrameTrace);
   await context.addInitScript(
     (s) => {

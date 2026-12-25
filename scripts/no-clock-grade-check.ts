@@ -18,7 +18,9 @@ import { dealOne, gradeAnswer } from "../src/lib/duel/generate.server";
 import { inLongRound, timeDigits } from "../src/lib/duel/longRound";
 import { NO_CLOCK_LIMIT_MS, NO_CLOCK_TYPES, noClockTime, offersNoClock } from "../src/lib/duel/noClock";
 import { gradeNoClock, noClockResult, withNoClockLimit } from "../src/lib/duel/noClock.server";
+import { BLOCKED_WORDS } from "../src/lib/duel/profanity.server";
 import { withSeededRandom } from "../src/lib/duel/random";
+import { gearDealOf, gearPar, gearSolved, gearTrain, gearTurn } from "../src/lib/duel/ringsGear";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
@@ -92,7 +94,28 @@ for (const type of ["balltrack", "rings", "blueprint", "untangle", "codebreaker"
 }
 ok(!inLongRound() && timeDigits() === 7, "nothing is left switched on after a no-clock grade");
 
-/* 5. The time. */
+/* 5. Two answers the server words for itself: Turntable's shortest turns, and Nucleus's list without the words chat masks. */
+let masked = 0;
+for (const level of LEVELS) {
+  const rings = withNoClockLimit(deal("rings", level, 7));
+  const turns = (JSON.parse(noClockResult(rings, "", 1_000).extraJson ?? "{}") as { answerTurns?: string }).answerTurns ?? "";
+  const ring = gearDealOf(rings)!;
+  const train = gearTrain(ring.level);
+  const steps = turns.split(",");
+  const end = steps.reduce((pos, t) => gearTurn(train, pos, Number(t.slice(1)), t[0] === "l" ? -1 : 1), [...ring.start]);
+  ok(gearSolved(end) && steps.length === gearPar(train, ring.start), `rings ${level}: the turns shown (${turns}) take every jewel home, in the fewest`);
+  ok(!JSON.stringify(rings).includes("answerTurns"), `rings ${level}: and the deal holds none of them`);
+  for (let seed = 1; seed <= 10; seed++) {
+    const nucleus = withNoClockLimit(deal("wordsmith", level, seed)) as Extract<PuzzleData, { type: "wordsmith" }>;
+    const shown = (noClockResult(nucleus, "", 1_000).puzzle as typeof nucleus).words ?? [];
+    const cut = (nucleus.words ?? []).filter((w) => !shown.some((x) => x.word === w.word)).map((w) => w.word.toLowerCase());
+    masked += cut.length;
+    ok(shown.length > 0 && cut.every((w) => BLOCKED_WORDS.includes(w)) && !shown.some((w) => BLOCKED_WORDS.includes(w.word.toLowerCase())), `wordsmith ${level} ${seed}: the list is every word but the masked ones (${cut.join(", ")})`);
+  }
+}
+ok(masked > 0, "at least one of those Nucleus deals held a masked word, so the list is seen to drop it");
+
+/* 6. The time. */
 for (const [ms, want] of [[0, "0:00"], [465_000, "7:45"], [3_599_000, "59:59"], [3_900_000, "1 h 5 min"], [23 * HOUR, "23 h 0 min"]] as const) ok(noClockTime(ms) === want, `${ms} ms reads ${want} (${noClockTime(ms)})`);
 
 console.log(`no-clock-grade-check: ${passes} passed, ${failures.length} failed${late.length ? `; not proved: ${[...new Set(late.map((t) => t.split(" ")[0]))].join(", ")}` : ""}`);

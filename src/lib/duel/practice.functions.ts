@@ -741,7 +741,8 @@ export const practiceNoClockDealFn = createServerFn({ method: "POST" })
     const { withNoClockLimit } = await import("./noClock.server");
     const { NO_CLOCK_MARK } = await sealing();
     const pub = withNoClockLimit(dealt.pub);
-    return { puzzle: pub, sealed: await sealDeal(pub, dealt.priv, { [NO_CLOCK_MARK]: 1, __dealtAt: Date.now() }) };
+    const dealtAt = Date.now();
+    return { puzzle: pub, sealed: await sealDeal(pub, dealt.priv, { [NO_CLOCK_MARK]: 1, __dealtAt: dealtAt }) };
   });
 
 /** The board is up: the server's time, sealed for this deal (only ever used for "You took"). Records nothing. */
