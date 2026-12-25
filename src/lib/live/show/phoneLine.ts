@@ -4,7 +4,7 @@
  */
 import { setRoomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import type { openShowLine, ShowLineDeps } from "./client";
-import type { ShowMoment } from "./protocol";
+import { SHOW_FAR_MAX, type ShowMoment } from "./protocol";
 
 /** A phone's live score goes no more often than this, and is said again after a while so that it doesn't go stale on the TV. */
 const LIVE_MS = 1_000;
@@ -13,6 +13,8 @@ export interface PhoneShow {
   moved(room: RoomSeen): void;
   live(score: number, risk: number | null): void;
   moment(mo: ShowMoment): void;
+  /** How far through a puzzle, 0 to 1. */
+  far(share: number): void;
   react(receipt: string): void;
   stop(): void;
 }
@@ -27,26 +29,36 @@ export interface RoomSeen {
 
 type Line = ReturnType<typeof openShowLine>;
 
-/** `onTv`: whether a TV is showing the room now; null while the line is down and nobody knows. */
+/**
+ * The room's sounds (Joe, 25 Dec 2026: never doubled). A line only ever gives them to the TV: once a TV has said it is here, its
+ * own word on its sound holds. "No TV", or a line that is lost, proves nothing, since a TV that lost its own line goes on by
+ * asking the app and is still playing. Then the room's heartbeat says whether to take them back (api.ts), as without a line.
+ *
+ * `onTv`: whether a TV is showing the room now; null while the line is down and nobody knows.
+ */
 export function startPhoneShow(open: (deps: Pick<ShowLineDeps, "ticket" | "onMessage" | "onHealth">) => Line, ticket: ShowLineDeps["ticket"], onTv: (tv: { on: boolean; sound: boolean } | null) => void, now: () => number = Date.now): PhoneShow {
   let seen: RoomSeen | null = null;
   let tv = false;
   let last: { sc: number; rk: number | null; at: number } | null = null;
+  let far: number | null = null;
+  const say = (): void => {
+    if (tv && far !== null) line.send({ v: 1, m: "far", pr: far });
+  };
   const line = open({
     ticket,
     onMessage: (msg) => {
       if (msg.m !== "tv") return;
       const came = msg.on && !tv;
       tv = msg.on;
-      setRoomSoundsOnTv(msg.on && msg.sound);
+      if (msg.on) setRoomSoundsOnTv(msg.sound);
       onTv({ on: msg.on, sound: msg.sound });
       // What the room looks like now, for a TV that has just come.
       if (came && seen) line.send({ v: 1, m: "moved", at: seen.at, r: seen.r, f: seen.f });
+      if (came) say();
     },
     onHealth: (healthy) => {
       if (healthy) return;
       tv = false;
-      setRoomSoundsOnTv(false);
       onTv(null);
     },
   });
@@ -60,7 +72,7 @@ export function startPhoneShow(open: (deps: Pick<ShowLineDeps, "ticket" | "onMes
       seen = next;
       const same = before?.at === next.at && before.r === next.r && before.f === next.f;
       if (same && before.who === next.who) return;
-      if (!same) last = null;
+      if (!same) last = far = null;
       if (tv) line.send({ v: 1, m: "moved", at: next.at, r: next.r, f: next.f, ...(same ? { who: true } : {}) });
     },
     live(sc, rk) {
@@ -69,6 +81,13 @@ export function startPhoneShow(open: (deps: Pick<ShowLineDeps, "ticket" | "onMes
       score();
     },
     moment: (mo) => score(mo),
+    far(share) {
+      const next = Math.round(Math.min(1, Math.max(0, share)) * SHOW_FAR_MAX);
+      // Said as it changes: a step at a time, and nobody takes many in a second.
+      if (!Number.isFinite(next) || far === next) return;
+      far = next;
+      say();
+    },
     react: (ok) => tv && line.send({ v: 1, m: "react", ok }),
     stop() {
       line.stop();

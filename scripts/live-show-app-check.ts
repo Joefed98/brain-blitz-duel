@@ -5,7 +5,8 @@
  *  1. Tickets: a TV's for a code in use, a player's for their own room; nobody else's. Off, the phones and the TV are told so.
  *  2. The ask: signed, it is answered with exactly the view the TV gets by asking today, and whether anything live may go with
  *     it: never in a dark last round, a rated room or outside play. Refused: unsigned, old, another room's code.
- *  3. Switched off, a heartbeat and a reaction say nothing new.
+ *  3. Switched off, a heartbeat and a reaction say nothing new. A pack's emote has a receipt too; and how long a TV on the
+ *     channel keeps the room's sounds from a phone that has no line.
  *  4. Party rooms: refused while off; on, the last round is shown unless the host turned that off; never carried to a new room.
  *  5. The database: public.room_topic_allowed answers as it did before for every other room, player and topic, and opens a
  *     party room's last round unless its host turned that off, never in a rated room.
@@ -19,11 +20,13 @@ import type { PuzzleData } from "../src/lib/duel/types";
 import { generateSprintLive } from "../src/lib/duel/sprint.server";
 import { setCheckOverride } from "../src/lib/checkOverride";
 import type { AnyCrowdGame } from "../src/lib/live/crowd/game";
-import { verifyCrowdTicket } from "../src/lib/live/crowd/protocol";
+import { openToken, verifyCrowdTicket } from "../src/lib/live/crowd/protocol";
 import { dealtCrowd } from "../src/lib/live/crowd/round";
 import { sprintLiveGame } from "../src/lib/live/games/sprint/race";
 import { LIVE_SIGNATURE_HEADER, signBody } from "../src/lib/live/match/sign";
-import { verifyShowTicket } from "../src/lib/live/show/host";
+import { SHOW_ASK_IDLE_MS, verifyShowTicket } from "../src/lib/live/show/host";
+import { emoteOf } from "../src/design/identity/cosmetics";
+import { TV_ATTACHED_PUSHED_MS } from "../src/lib/tv/tvShow";
 import type { ShowAnswer } from "../src/lib/live/show/protocol";
 import { checker, same } from "./live-field-prove";
 import { SIM_SECRET } from "./live-field-sim";
@@ -59,7 +62,7 @@ async function inRooms(db: LocalDb): Promise<void> {
   const duel = await import("../src/lib/duel/duel.functions");
   const { sendReactionFn } = await import("../src/lib/duel/chat.functions");
   const { tvCodeFn } = await import("../src/lib/tv/tv.functions");
-  const { tvViewFor } = await import("../src/lib/tv/tv.server");
+  const { tvAttachedFor, tvViewFor } = await import("../src/lib/tv/tv.server");
   const { showTicketFn, tvShowTicketFn } = await import("../src/lib/live/show/show.functions");
   const { handleShowAsk, phoneShowTicket, showReceipt, showWanted, tvShowTicket } = await import("../src/lib/live/show/app.server");
   const { rememberedSettings } = await import("../src/lib/duel/roomSettings.server");
@@ -151,6 +154,12 @@ async function inRooms(db: LocalDb): Promise<void> {
   const reacted = (await callServerFn(sendReactionFn, { roomId: first.id, emoji: "🔥" }, userToken(one))) as object;
   check(!("show" in reacted), `off: nor does a reaction (${JSON.stringify(reacted)})`);
   check(typeof (await showReceipt(first.id, 1, "🔥", now, SIM_SECRET)).show === "string" && same(await showReceipt(first.id, 1, "🔥", now, ""), {}), "an emoji's receipt can be signed, and without the secret there is none");
+  const emote = (await openToken((await showReceipt(first.id, 1, "reaction.retro-arcade#0", now, SIM_SECRET)).show!, SIM_SECRET)) as { code?: string } | null;
+  check(emote?.code === "reaction.retro-arcade#0" && emoteOf(emote.code) !== null, "a pack's emote travels by its own name, which the TV can draw");
+  q(`UPDATE public.room_tv_codes SET sound_on = true, last_seen_at = now() - interval '30 seconds' WHERE code = '${first.code}'`);
+  const attached = (after: number, pushed: boolean) => tvAttachedFor(client, first.id, Date.now() + after, pushed);
+  check((await attached(0, true)) && !(await attached(0, false)) && !(await attached(15_000, true)), "a TV on the channel asks every 30 s: a phone without a line leaves it the room's sounds between two, and has them back soon after it is gone");
+  check(TV_ATTACHED_PUSHED_MS >= SHOW_ASK_IDLE_MS + 5_000, "with time to spare");
 
   /* 4. Party rooms */
   const made = await callServerFn(duel.createRoomFn, { displayName: "One" }, userToken(one));

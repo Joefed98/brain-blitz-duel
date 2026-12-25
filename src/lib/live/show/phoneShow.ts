@@ -45,14 +45,16 @@ export function leaveShow(): void {
   seen = null;
 }
 
-/** The line's own word on the TV's sound is quicker than the heartbeat's, which is only used while there is no line. */
-export const showKnowsTv = (): boolean => tv !== null;
+/** The line's own word on the TV's sound is quicker than the heartbeat's, which is only used while the line knows of no TV. */
+export const showKnowsTv = (): boolean => tv?.on === true;
 export const showMoved = (next: RoomSeen): void => {
   seen = next;
   show?.moved(next);
 };
 export const showLive = (score: number, risk: number | null): void => show?.live(score, risk);
 export const showMoment = (mo: ShowMoment): void => show?.moment(mo);
+/** How far through a puzzle, 0 to 1 (the goal line's own progress, GameFrame.tsx). */
+export const showFar = (share: number): void => show?.far(share);
 export const showReaction = (receipt: string | undefined): void => {
   if (receipt) show?.react(receipt);
 };

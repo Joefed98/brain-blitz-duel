@@ -314,7 +314,7 @@ export class LiveShow extends DurableObject<Env> {
     const now = Date.now();
     // A TV pings every ten seconds. One that has gone quiet is gone, whatever its socket says.
     for (const ws of this.sockets((s) => s.role === "tv")) if (now - this.heardAt(ws) >= SILENT_MS) await this.gone(ws, 4408, "gone quiet");
-    await this.deliver([]);
+    await this.deliver(this.host?.held(now) ?? []);
   }
 
   /** The last ping Cloudflare answered, or when it connected. */

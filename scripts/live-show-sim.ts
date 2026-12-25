@@ -240,7 +240,7 @@ export class SimShow {
     this.alarm = this.clock.setTimeout(() => {
       this.alarm = null;
       for (const p of this.open()) if (p.screen?.role === "tv" && this.clock.at - p.at >= SILENT_MS) this.close(p, 4408);
-      this.deliver([]);
+      this.deliver(this.host.held(this.clock.at));
     }, Math.max(10, Math.min(next, quiet) - this.clock.at));
   }
 }

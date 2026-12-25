@@ -5,10 +5,12 @@
  *  1. Switched off, as it is, the page opens no connection and asks every two seconds.
  *  2. On, it says its ticket, shows what it is told and stops asking. Live scores are drawn from it.
  *  3. The line drops: it asks again at once, and stops again when the line is back.
- *  4. A closed room takes it back to the code screen with the usual words.
+ *  4. Sound on: a moment told again, told late, corrected, or heard both ways is sounded once.
+ *  5. A closed room takes it back to the code screen with the usual words.
  *
  *   bun scripts/live-show-tv-check.ts
  */
+import { statSync } from "node:fs";
 import { chromium, type Page, type WebSocketRoute } from "playwright";
 import { TV_POLL_MS, tvRefusalLine } from "../src/lib/tv/tv";
 import { buildTvView } from "../src/lib/tv/tv.server";
@@ -33,9 +35,29 @@ const playing = { status: "in_progress", current_round: 1, phase: "puzzle" };
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-live-show-tv", buildId: "live-show-tv" });
 const browser = await chromium.launch({ executablePath: chromiumPath() });
 const asks = (page: Page) => page.evaluate(() => (window as unknown as { __harnessTvAsks?: number }).__harnessTvAsks ?? 0);
+/** Every sound file started, by its size, and every named cue, as the page plays them. */
+const LISTEN = `(() => {
+  const heard = (window.__heard = { files: [], cues: [] });
+  const size = new WeakMap();
+  const decode = BaseAudioContext.prototype.decodeAudioData;
+  BaseAudioContext.prototype.decodeAudioData = function (data, ...rest) {
+    const n = data.byteLength;
+    return decode.call(this, data, ...rest).then((buffer) => (size.set(buffer, n), buffer));
+  };
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    heard.files.push(size.get(this.buffer) ?? 0);
+    return start.apply(this, args);
+  };
+  window.addEventListener("duelz-sound", (e) => heard.cues.push(e.detail.cue));
+})()`;
+const heard = (page: Page) => page.evaluate(() => (window as unknown as { __heard: { files: number[]; cues: string[] } }).__heard);
+const TIMES_UP = statSync("public/sounds/voice.timesUp.mp3").size;
+
 async function open(on: boolean) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   await context.addInitScript(DEVICE_INIT);
+  await context.addInitScript(LISTEN);
   const page = await context.newPage();
   const sockets: { ws: WebSocketRoute; url: string; said: string[] }[] = [];
   await page.routeWebSocket(/\/live\/show\/ws/, (ws) => {
@@ -102,7 +124,46 @@ try {
   await page.waitForTimeout(2 * TV_POLL_MS);
   check((await asks(page)) === again, "and it stops asking again");
 
-  /* 4. The end */
+  /* 4. Sounds */
+  const button = page.locator("[data-tv-sound] button").first();
+  await button.click();
+  check(await until(() => sockets.at(-1)!.said.some((m) => m === JSON.stringify({ v: 1, m: "sound", on: true })), 2_000), "Sound on is said on the line");
+  await page.waitForTimeout(1_500);
+  const title = (started: number, now = started) => ({ ...view({ ...playing, current_round: 2, phase: "round_title", phase_started_at: iso(started) }), serverNowMs: now });
+  const began = Date.now();
+  const cues = async (name: string) => (await heard(page)).cues.filter((c) => c === name).length;
+  say({ m: "view", crowd: null, view: title(began) });
+  await page.waitForTimeout(400);
+  say({ m: "view", crowd: null, view: title(began + 60, began + 400) });
+  await page.waitForTimeout(400);
+  check((await cues("room.round.2")) === 1, `a round's title whose start is corrected sounds once (${await cues("room.round.2")})`);
+  const play = Date.now();
+  const puzzle2 = { ...view({ ...playing, current_round: 2, phase_started_at: iso(play) }), serverNowMs: play };
+  const reveal = (now: number, shift = 0) => ({ ...view({ ...playing, current_round: 2, phase: "reveal", phase_started_at: iso(play + 1_000 + shift) }), serverNowMs: now });
+  const ups = async () => (await heard(page)).files.filter((n) => n === TIMES_UP).length;
+  say({ m: "view", crowd: null, view: puzzle2 });
+  await page.waitForTimeout(1_000);
+  say({ m: "view", crowd: null, view: reveal(play + 1_000) });
+  await page.waitForTimeout(500);
+  check((await ups()) === 1, `time's up is called (${await ups()})`);
+  // Told again; an old view, late, and the moment again; the start put right; then the line drops and the app says it too.
+  say({ m: "view", crowd: null, view: reveal(play + 1_500) });
+  say({ m: "view", crowd: null, view: puzzle2 });
+  await page.waitForTimeout(200);
+  check(await phase(page, "reveal", 50), "a view that arrives late doesn't take the screen back");
+  say({ m: "view", crowd: null, view: { ...puzzle2, serverNowMs: play + 1_700 } });
+  await page.waitForTimeout(150);
+  say({ m: "view", crowd: null, view: reveal(play + 1_900, 150) });
+  await page.waitForTimeout(300);
+  await page.evaluate((v) => void Object.assign(window, { __harnessTv: v }), reveal(play + 2_400, 200) as never);
+  await sockets.at(-1)!.ws.close({ code: 1006 }).catch(() => undefined);
+  const lines = sockets.length;
+  await until(() => sockets.length > lines && sockets.at(-1)!.said.length >= 1, 4_000);
+  say({ m: "view", crowd: null, view: reveal(play + 2_500, 250) });
+  await page.waitForTimeout(700);
+  check((await ups()) === 1, `and only once, though it was told seven times over, by both ways (${await ups()})`);
+
+  /* 5. The end */
   say({ m: "end", reason: "ended" });
   check(await page.waitForFunction((line) => document.querySelector("[data-tv-refusal]")?.textContent?.trim() === line, tvRefusalLine("ended"), { timeout: 3_000 }).then(() => true, () => false), "a closed room takes it back to the code, with the usual words");
   await close();

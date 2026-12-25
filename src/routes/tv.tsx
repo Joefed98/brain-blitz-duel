@@ -11,6 +11,7 @@ import type { openShowLine } from "@/lib/live/show/client";
 import { showFeedHealth, takeShowMessage } from "@/lib/live/show/tvFeed";
 import { loadSoundGroup, unlockAudio } from "@/lib/sound";
 import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_DUE_POLL_MS, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, tvNextPollMs, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
+import { tvViewIsOlder } from "@/lib/tv/tvOnce";
 import { createTvSession } from "@/lib/tv/tvSession";
 
 import "@/components/tv/tv.css";
@@ -75,10 +76,14 @@ function TvPage() {
     let next = TV_POLL_MS;
     let followedFor = "";
     setFails(0);
+    let shown: TvView | null = null;
     // One answer, from a poll or from the show channel. False: the code opens nothing, so nobody asks again.
     const take = (answer: TvAnswer): boolean => {
       setFails(0);
       if (answer.ok) {
+        // Told twice, or late: what is on the screen stands (tvOnce.ts).
+        if (tvViewIsOlder(shown, answer)) return true;
+        shown = answer;
         shownFor.current = code;
         setView(answer);
         offsetRef.current = answer.serverNowMs - Date.now();

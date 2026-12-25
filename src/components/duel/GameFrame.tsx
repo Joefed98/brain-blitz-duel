@@ -4,6 +4,7 @@ import { ScoreBug } from "@/components/frame/ScoreBug";
 import { boardBox } from "@/lib/boardBox";
 import { puzzleGoal } from "@/lib/duel/catalogue";
 import type { PuzzleCategory, PuzzleType } from "@/lib/duel/types";
+import { showFar } from "@/lib/live/show/phoneShow";
 
 /**
  * The game frame (Polish 2, 24 Oct 2026, display only; DESIGN.md "Game screens"): one
@@ -417,6 +418,11 @@ export function GoalLine({ type, children }: { type: PuzzleType; children: React
   // a fit that ran on every render rewrote the attribute ten times a second on an idle screen (battery-check, Box Six:
   // 10 drawn frames a second against 1.5). A resize is still caught by the ResizeObserver below.
   const progressText = progress ? progress.text : null;
+  // The room's TV, when there is one on the show channel: how far along, as a share and no more (live/show/phoneShow.ts).
+  const far = progress && progress.total > 0 ? progress.done / progress.total : null;
+  useEffect(() => {
+    if (far !== null) showFar(far);
+  }, [far]);
   useIsoLayoutEffect(() => {
     if (row.current) fitGoal(row.current);
   }, [type, goal, goalText, progressText]);

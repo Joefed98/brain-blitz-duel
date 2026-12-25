@@ -33,10 +33,11 @@ import { roomTieRounds } from "@/lib/duel/tieBreak";
 import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { finalRoundHeld, replayRoundClosed } from "@/lib/replay/access";
 import { TV_CODE_LENGTH, TV_CODE_TTL_MS, type TvAnswer, type TvCards, type TvView } from "./tv";
-import { tvSeenDue, tvSounding } from "./tvShow";
+import { TV_ATTACHED_MS, TV_ATTACHED_PUSHED_MS, tvSeenDue, tvSounding } from "./tvShow";
 import { photoFinishRows, cleanSweepSlot } from "@/lib/fx/roomVoices";
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
 import { lookingOnDark } from "@/lib/live/lastRound";
 import { liveScoreMax } from "@/lib/live/packet";
 import { liveTopic } from "@/lib/live/topics";
@@ -55,9 +56,9 @@ function newCode(): string {
 const live = (room: Pick<DuelRow, "disbanded_at">) => !room.disbanded_at;
 
 /** Whether the room has a TV attached with its sound on (the heartbeat's `tv`): the phones then leave the room's sounds to it. */
-export async function tvAttachedFor(client: Db, roomId: string, nowMs: number): Promise<boolean> {
+export async function tvAttachedFor(client: Db, roomId: string, nowMs: number, pushed = SHOW_CHANNEL_ENABLED): Promise<boolean> {
   const { data, error } = await readTvCodeForRoom(client, roomId);
-  return !error && tvSounding(data, nowMs);
+  return !error && tvSounding(data, nowMs, pushed ? TV_ATTACHED_PUSHED_MS : TV_ATTACHED_MS);
 }
 
 /** The room's TV code for a seated player (made once; the same code again after). Null when refused. */

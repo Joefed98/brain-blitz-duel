@@ -531,6 +531,35 @@ races would be a draw. Two details:
 - **If nobody gets home**, the round goes by score, which is the distance to about 77 cm. Two runners closer than that draw, though
   the TV shows one ahead.
 
+### Proposed, not built: scores that agree with the line
+
+Joe, 25 December 2026: nobody who finished behind may end the round with more points than someone ahead of them. Today they can.
+In 200 scripted races of eight mixed runners, 142 had at least one such pair, by 6 points at most, and in 7 the winner had fewer
+points than someone behind. Among eight good runners it never happened in 200 races: three in four of them scored 200.
+The cause is the 20 points for clearing hurdles and running clean, which someone slower can hold on to.
+
+| | A. Faults cost time | **B. The line hands out the scores (recommended)** |
+|---|---|---|
+| How | The points come from the finish time alone. A knock or a stumble costs time, not points | Everybody is scored as now. Then the scores are given out in finishing order: the highest to first, the next to second, and so on |
+| Example, in finishing order | Whatever the times say | 200 200 200 197 197 197 195 197 becomes 200 200 200 197 197 197 **197 195** |
+| Agrees with what people saw | Only if the time lost is lost on the track, as now. Seconds added afterwards would put the first across the line behind | Always |
+| Changes | The 20 points go, so live and solo score the same run differently, and every level's speed line needs setting again | Nobody's points by more than 6 in those races. Three runners in ten by any at all |
+| Against it | Good runners still nearly all score 200 | A clean run can get a point or two less than it earned because somebody faster was untidy |
+| Same as the other live games | No | Yes: a two-seat match already gives the winner the higher of the two scores (`liveScores`) |
+
+How B treats the rest:
+
+- **A knock still costs time on the track**, as now: the runner slows. That is what people see.
+- **A shared place shares a score**: the higher one.
+- **Runners who don't get home** come after everybody who did, by distance, as now. Their scores (130 at most) are always below a
+  finisher's (150 at least), so nothing moves between the two.
+- **The dip** counts in the finish time, so it can change the order. If Joe wants feet alone to decide, the dip should then be worth
+  points, not time.
+- **Each runner's own score stays in the record**, and the reveal can say "197, for third" where the two differ.
+- It is worked out once, on the server, when the match is stored. Solo and ordinary rounds don't change.
+
+The trial start, late entry and drop-out times stay until Joe has played it.
+
 ### What it costs, measured
 
 Sixteen scripted runners and a TV, one 21-second match, in Cloudflare's own runtime on this machine (`live-crowd-worker-check`):
@@ -576,6 +605,7 @@ last one, and sends it on when it has changed.
 | **The phase, places, scores, who has finished** | Each phone says "the room moved" when it sees it move or its own answer is in. The object also knows when the phase is due | Asks the app once, however many phones say it, and sends the TV the new view |
 | **Live scores** | Each phone, at the rate it already sends to the race strip | Sends the TV the newest of each, twice a second at most, only while the app's view says live scores may be shown |
 | **A room's match on one field** | The match object beside it | Points, places and finishes, once a second and at each finish |
+| **How far through a puzzle** | Each phone, as its goal line moves | Joins them together, twice a second at most, and never loses the last. Only where the app says a TV may look on, and never in a game with live scores |
 | **Moments** (a combo, a finish) | With the scores | Sends them on at once, under the same rule |
 | **Reactions** | The phone, after the app has let the reaction through | Checks the code against the ones in that phone's ticket, one a second a player, never from a player the host has muted; sends it on at once |
 
@@ -585,6 +615,30 @@ places in the app write to a room. A phone's word is only ever a reason to look,
 TV that way. It can fake its own live score, as it can on the race strip today; stored scores never come from here.
 
 **Phones connect only while a TV is attached.** The room's heartbeat tells them. A room without a TV costs nothing.
+
+**What the TV may show from it** (Joe, 25 December 2026):
+
+- **A live score is what the phones report. A result never is.** Scores on a reveal, a result or a podium come from the app's view,
+  which reads the stored ones, and the round's live scores are dropped as each player finishes.
+- **A puzzle shows progress and no number.** The channel carries a share of the way, which the feed gives as `far`, 0 to 1. Draw a bar.
+- **Reactions from players who have finished arrive while the others play**, and so do a pack's emotes (`emoteOf` draws the code).
+  Those are marked `small`: keep them small, and never over the game. Somebody still playing can't send one.
+
+### Sounds are never doubled
+
+Joe, 25 December 2026: each sound once, keyed by its event, however many times the TV is told.
+
+- **On the TV**, every sound for something that happened goes through one record (`src/lib/tv/tvOnce.ts`), under the round and the
+  event. The channel, a poll, a view told twice, a line that came back or a start time put right can't sound it again. A new game in
+  the same room starts afresh. A view older than the one on the screen is ignored, so the show never steps back. The channel's
+  moments and reactions carry an id: play their sounds through the same record. `live-show-tv-check` tells a real TV page the same
+  moment seven times over, by both ways, and counts one sound.
+- **Between the TV and the phones**, a phone gives its room sounds to the TV as soon as the channel says the TV has sound. It never
+  takes them back because a line dropped, since the TV may still be playing. It takes them back when the TV says its sound is off,
+  or when the room's heartbeat says no TV has been seen for 40 seconds. So **a TV that is switched off leaves the room without
+  those sounds for up to about 40 seconds**: silence was chosen over a doubled sound. Each phone's own game sounds go on.
+- **One gap is left**: at the tap that turns the TV's sound on, a phone can be a moment behind (under a second on the channel, up to its next
+  heartbeat without it), and a sound in that moment could play on both.
 
 **What never goes on it**: answers; a picture of a live puzzle, or live points in one; anything live in a dark last round, or in a
 rated or tournament room. The object drops what the app's view doesn't allow, whoever sends it.
@@ -629,7 +683,7 @@ A browser in a television is often years old, short of memory, and slow. So:
 2. It tries again after 1, 2, 4 and then every 8 seconds. From the first moment it also asks every 2 seconds as it does today, so the
    picture goes on. If the channel never works on that TV or network, it is today's TV.
 3. When it is back it gets the whole view first. There is nothing to catch up on. It joins the show where the show is.
-4. The object tells the phones at once: "no TV". They take their sounds back until it says "TV" again. What else they should show
+4. The object tells the phones at once: "no TV". They stay quiet until the heartbeat says so too (above). What else they should show
    while there is none is for the party screens; `readRoomTv` (`show/phoneShow.ts`) tells them. When the TV goes silent without
    closing, the object finds out after 25 seconds.
 5. If the app stops answering the object, it lets the TV go after three tries, and the TV asks for itself.
@@ -643,11 +697,11 @@ A browser in a television is often years old, short of memory, and slow. So:
 | The rules | `src/lib/live/show/host.ts` |
 | The object | `LiveShow` in `workers/live/src/rooms.ts`, at `/live/show/ws` |
 | The app's answer, tickets and receipts | `show/app.server.ts`, at `/api/live/show` |
-| The TV | `src/routes/tv.tsx`, and `show/tvFeed.ts`: scores, race, moments and reactions for the TV's screens to draw |
+| The TV | `src/routes/tv.tsx`, and `show/tvFeed.ts`: scores, progress, race, moments and reactions for the TV's screens to draw |
 | The phones | `show/phoneLine.ts` and `show/phoneShow.ts` |
 
-The TV draws the phase and the live scores from it today. **Moments, reactions and the race arrive and are kept, but nothing
-draws them yet**: that is the TV show's own work.
+The TV draws the phase and the live scores from it today. **Moments, reactions, puzzle progress and the race arrive and are kept, but
+nothing draws them yet**: that is the TV show's own work.
 
 ## 14. The Worker's size
 

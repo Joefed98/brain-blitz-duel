@@ -18,6 +18,7 @@ import { closeFinish, scenePlan } from "@/lib/fx/showTimings";
 import { miniWidthFor } from "@/design/identity/card/rules";
 import { useReducedMotion } from "@/lib/motion";
 import type { TvCards, TvView } from "@/lib/tv/tv";
+import { createTvSounds, MomentSoundsContext } from "@/lib/tv/tvOnce";
 import { TV_MOMENT_FADE_MS, tvMomentKey, tvMomentOf, type TvMoment } from "@/lib/tv/tvShow";
 import {
   TV_COL_GAP,
@@ -99,7 +100,10 @@ export function TvScreen({
   const key = tvMomentKey(view, moment);
   const now = clock ?? (() => nowMs);
   const winnerPlan = scenePlan(Math.max(2, view.players.length), closeFinish(view.standings.slice(0, 2).map((s) => s.total), view.placings));
-  useTvSound(view, moment, soundOn, now, { winnerName: winnerPlan.winnerName });
+  const [sounds] = useState(createTvSounds);
+  // Before any effect plays, so that a sound is always named for the round on the screen.
+  sounds.follow(view);
+  useTvSound(view, moment, soundOn, now, { winnerName: winnerPlan.winnerName }, sounds);
   const player = (slot: number, name: string): CardPlayer => {
     const seat = cards[String(slot)];
     const look = looks.get(slot);
@@ -112,6 +116,7 @@ export function TvScreen({
   const { scores: liveScores, risks: liveRisks } = useTvLive(view);
   const draw = (v: TvView, m: TvMoment) => ({ view: v, moment: m, nowMs, now, player, looks, loadReplay, liveScores, liveRisks });
   return (
+    <MomentSoundsContext.Provider value={sounds.once}>
     <div data-tv-screen={view.phase} data-tv-many={view.players.length > 10 || undefined} data-tv-show={moment} className="game-screen tv-screen">
       {layers.map((l) => (
         <Layer key={l.key} leaving={l.leaving} className="tv-layer-full">
@@ -137,6 +142,7 @@ export function TvScreen({
         })}
       </div>
     </div>
+    </MomentSoundsContext.Provider>
   );
 }
 

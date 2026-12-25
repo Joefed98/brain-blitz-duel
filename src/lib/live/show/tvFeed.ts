@@ -5,11 +5,13 @@
  */
 import type { TvAnswer } from "@/lib/tv/tv";
 import { STALE_MS } from "../budget";
-import type { ShowMoment, ShowRace, ShowServerMessage } from "./protocol";
+import { SHOW_FAR_MAX, type ShowMoment, type ShowRace, type ShowServerMessage } from "./protocol";
 
 export interface ShowNews {
-  /** Counts up, so that the same thing twice is two things. */
-  n: number;
+  /** The event's own name: the same one told twice is one thing, and its sound is played under it (tvOnce.ts). */
+  id: string;
+  /** It came while the room was playing: drawn small, and never over a game. */
+  small: boolean;
   slot: number;
   what: { moment: ShowMoment } | { reaction: string };
 }
@@ -19,6 +21,8 @@ export interface ShowFeed {
   on: boolean;
   scores: Record<number, number>;
   risks: Record<number, number>;
+  /** In a puzzle, how far each player still playing is, 0 to 1: a bar, never a number. */
+  far: Record<number, number>;
   /** The room's match on one field, and the TV's ticket to watch it. */
   race: ShowRace | null;
   crowd: string | null;
@@ -26,11 +30,14 @@ export interface ShowFeed {
   news: readonly ShowNews[];
 }
 
-export const EMPTY_FEED: ShowFeed = { on: false, scores: {}, risks: {}, race: null, crowd: null, news: [] };
+export const EMPTY_FEED: ShowFeed = { on: false, scores: {}, risks: {}, far: {}, race: null, crowd: null, news: [] };
 const NEWS_KEPT = 12;
+/** How many events back one told again is still known. */
+const TOLD_KEPT = 64;
 
 let feed: ShowFeed = EMPTY_FEED;
-let count = 0;
+let told: readonly string[] = [];
+let seen: { round: number; playing: boolean } = { round: 0, playing: false };
 const heard = new Map<number, number>();
 const listeners = new Set<() => void>();
 const set = (next: ShowFeed): void => {
@@ -53,14 +60,20 @@ const only = (all: Record<number, number>, keep: (slot: number) => boolean): Rec
 
 /** Takes one message. Returns the view (or the refusal) for the page to show, when it was one. */
 export function takeShowMessage(msg: ShowServerMessage, now: number): TvAnswer | null {
-  const news = (slot: number, what: ShowNews["what"]) => set({ ...feed, news: [...feed.news, { n: ++count, slot, what }].slice(-NEWS_KEPT) });
+  const news = (id: string, slot: number, what: ShowNews["what"]) => {
+    if (told.includes(id)) return;
+    told = [...told, id].slice(-TOLD_KEPT);
+    set({ ...feed, news: [...feed.news, { id, small: seen.playing, slot, what }].slice(-NEWS_KEPT) });
+  };
   switch (msg.m) {
     case "view": {
       const { view, crowd } = msg;
       // A player who has finished keeps their score to themselves until the results, as on the phones.
       const playing = new Set(view.live ? view.players.filter((p) => !p.finished).map((p) => p.slot) : []);
       const keep = (slot: number) => playing.has(slot);
-      set({ ...feed, crowd, scores: only(feed.scores, keep), risks: only(feed.risks, keep), race: feed.race?.round === view.round ? feed.race : null });
+      const puzzling = view.phase === "puzzle" && view.round === seen.round ? new Set(view.players.filter((p) => !p.finished).map((p) => p.slot)) : new Set<number>();
+      seen = { round: view.round, playing: view.phase === "puzzle" };
+      set({ ...feed, crowd, far: only(feed.far, (slot) => puzzling.has(slot)), scores: only(feed.scores, keep), risks: only(feed.risks, keep), race: feed.race?.round === view.round ? feed.race : null });
       return view;
     }
     case "end":
@@ -76,16 +89,19 @@ export function takeShowMessage(msg: ShowServerMessage, now: number): TvAnswer |
       set({ ...feed, scores: only({ ...feed.scores, ...Object.fromEntries(msg.s.map(([slot, sc]) => [slot, sc])) }, fresh), risks: only(risks, fresh) });
       return null;
     }
+    case "far":
+      set({ ...feed, far: { ...feed.far, ...Object.fromEntries(msg.s.map(([slot, pr]) => [slot, pr / SHOW_FAR_MAX])) } });
+      return null;
     case "race": {
       const { v: _v, m: _m, ...race } = msg;
       set({ ...feed, race });
       return null;
     }
     case "moment":
-      news(msg.slot, { moment: msg.mo });
+      news(msg.id, msg.slot, { moment: msg.mo });
       return null;
     case "react":
-      news(msg.slot, { reaction: msg.code });
+      news(msg.id, msg.slot, { reaction: msg.code });
       return null;
     case "tv":
       return null;

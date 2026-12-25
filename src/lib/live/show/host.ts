@@ -4,11 +4,11 @@
  * last view allows it. No Cloudflare code, no timers and nothing stored: whatever it forgets, it asks for again.
  *
  * The caller sends what the methods return, asks the app while `wants(now)` says so (one ask at a time) and gives the answer
- * to `answered`, and wakes it at `nextWake`.
+ * to `answered`, wakes it at `nextWake` and sends what it had `held`.
  */
 import { openToken } from "../crowd/protocol";
 import type { TV_DUE_FOLLOW_MS, TV_DUE_POLL_MS } from "@/lib/tv/tv";
-import type { SHOW_ENDED, SHOW_PING, SHOW_PONG, SHOW_REFUSED, SHOW_SILENT_MS, ShowAnswer, ShowClientMessage, ShowMoment, ShowRace, ShowServerMessage } from "./protocol";
+import type { SHOW_ENDED, SHOW_FAR_MAX, SHOW_PING, SHOW_PONG, SHOW_REFUSED, SHOW_SILENT_MS, ShowAnswer, ShowClientMessage, ShowMoment, ShowRace, ShowServerMessage } from "./protocol";
 
 /**
  * The screens' own values (protocol.ts), said again so that the Worker takes nothing from the app's side. Their types are the
@@ -17,6 +17,7 @@ import type { SHOW_ENDED, SHOW_PING, SHOW_PONG, SHOW_REFUSED, SHOW_SILENT_MS, Sh
 export const PING: typeof SHOW_PING = "p";
 export const PONG: typeof SHOW_PONG = "q";
 export const SILENT_MS: typeof SHOW_SILENT_MS = 25_000;
+const FAR_MAX: typeof SHOW_FAR_MAX = 1_000;
 export const REFUSED: typeof SHOW_REFUSED = 4401;
 export const ENDED: typeof SHOW_ENDED = 4410;
 
@@ -100,6 +101,8 @@ export function readShowClient(raw: unknown): ShowClientMessage | null {
     case "live":
       if (!whole(b["sc"], 0, 1_000_000) || (b["rk"] !== undefined && !whole(b["rk"], 0, 1_000_000)) || (b["mo"] !== undefined && b["mo"] !== "m3" && b["mo"] !== "m4")) return null;
       return { v: 1, m: "live", sc: b["sc"], ...(b["rk"] !== undefined ? { rk: b["rk"] as number } : {}), ...(b["mo"] ? { mo: b["mo"] as ShowMoment } : {}) };
+    case "far":
+      return whole(b["pr"], 0, FAR_MAX) ? { v: 1, m: "far", pr: b["pr"] } : null;
     case "react":
       return typeof b["ok"] === "string" ? { v: 1, m: "react", ok: b["ok"] } : null;
     default:
@@ -120,6 +123,8 @@ export class ShowHost {
   private due: number | null = null;
   private followed = false;
   private readonly scores = new Map<number, [number, number?]>();
+  /** How far through the puzzle, by player: apart from the scores, since a round has one or the other. */
+  private readonly far = new Map<number, number>();
   private liveAt = -Infinity;
   private readonly momentAt = new Map<number, number>();
   private readonly reactAt = new Map<number, number>();
@@ -207,18 +212,36 @@ export class ShowHost {
     }
     if (!view || !player || !this.tvs().length) return [];
     if (msg.m === "react") return this.react(msg.ok, s.slot, now);
+    if (msg.m === "far") return this.progress(msg.pr, s.slot, now);
     if (msg.m !== "live" || !this.last!.lit || !view.live || player.finished || msg.sc > view.live.scoreMax) return [];
     this.scores.set(s.slot, msg.rk === undefined ? [msg.sc] : [msg.sc, Math.min(msg.rk, view.live.scoreMax)]);
     const out: ShowOut[] = [];
     if (msg.mo && now - (this.momentAt.get(s.slot) ?? -Infinity) >= MOMENT_GAP_MS) {
       this.momentAt.set(s.slot, now);
-      out.push({ to: "tvs", msg: { v: 1, m: "moment", slot: s.slot, mo: msg.mo } });
+      out.push({ to: "tvs", msg: { v: 1, m: "moment", id: `m${s.slot}:${now}`, slot: s.slot, mo: msg.mo } });
     }
     if (now - this.liveAt < SHOW_LIVE_MS) return out;
     this.liveAt = now;
     const scores = [...this.scores].map(([slot, [sc, rk]]): [number, number, number?] => (rk === undefined ? [slot, sc] : [slot, sc, rk]));
     this.scores.clear();
     return [...out, { to: "tvs", msg: { v: 1, m: "live", s: scores } }];
+  }
+
+  /** A round with no live scores, that may be looked on at: a puzzle. The TV is told how far each is, never what they have. */
+  private progress(pr: number, slot: number, now: number): ShowOut[] {
+    const view = this.view()!;
+    if (!this.last!.lit || view.phase !== "puzzle" || view.live || view.players.find((p) => p.slot === slot)?.finished) return [];
+    this.far.set(slot, pr);
+    return this.held(now);
+  }
+
+  /** What was held back so as not to say too much at once. Nobody says how far they are twice, so it can't wait for the next. */
+  held(now: number): ShowOut[] {
+    if (!this.far.size || now - this.liveAt < SHOW_LIVE_MS) return [];
+    this.liveAt = now;
+    const s = [...this.far];
+    this.far.clear();
+    return [{ to: "tvs", msg: { v: 1, m: "far", s } }];
   }
 
   /** The app has already checked the reaction: its code, the player's mute, whether they may react now. This checks the receipt. */
@@ -228,7 +251,7 @@ export class ShowHost {
     // Each receipt is good once: a later one must be newer.
     if (!good || r.at! - (this.reactAt.get(slot) ?? -Infinity) < REACT_GAP_MS) return [];
     this.reactAt.set(slot, r.at!);
-    return [{ to: "tvs", msg: { v: 1, m: "react", slot, code: r.code! } }];
+    return [{ to: "tvs", msg: { v: 1, m: "react", id: `r${slot}:${r.at}`, slot, code: r.code! } }];
   }
 
   /** How the room's match stands, from the match object. Kept off the TV unless the view says this very round may be watched. */
@@ -279,6 +302,7 @@ export class ShowHost {
     if (!before || before.phaseStartedAtMs !== view.phaseStartedAtMs || before.phase !== view.phase || before.round !== view.round) {
       this.followed = false;
       this.scores.clear();
+      this.far.clear();
     }
     this.due = view.phaseDueAtMs === null ? null : now + view.phaseDueAtMs - view.serverNowMs;
     this.last = answer;
@@ -295,6 +319,7 @@ export class ShowHost {
   }
 
   nextWake(): number | null {
-    return this.askAt();
+    const ask = this.askAt();
+    return this.far.size ? Math.min(ask ?? Infinity, this.liveAt + SHOW_LIVE_MS) : ask;
   }
 }

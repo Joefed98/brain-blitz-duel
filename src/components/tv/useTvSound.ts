@@ -30,6 +30,7 @@ import {
 } from "@/lib/sound";
 import { useFinalRoundSound } from "@/lib/sound/useFinalRoundSound";
 import type { TvView } from "@/lib/tv/tv";
+import type { TvSounds } from "@/lib/tv/tvOnce";
 import { TV_BEDS, type TvMoment } from "@/lib/tv/tvShow";
 
 /** A moment's sound plays only if the TV is there for it (a TV opened late, or reloaded, never replays one). */
@@ -54,8 +55,9 @@ export interface TvWinnerBeats {
  * screens use), the winner reveal's drumroll and crash, the tier sting for the round's top score, and the closing lines.
  * The room moments' named cues (room.prepare, room.round.N, room.finalRound) are played by the moment components
  * themselves (ShowPrepare, RoomMomentFx), as on the phones. Nothing plays until the TV's Sound on unlocks audio.
+ * `sounds`: every sound but the beds plays once for the thing it announces, however often the TV is told of it (tvOnce.ts).
  */
-export function useTvSound(view: TvView, moment: TvMoment, on: boolean, now: () => number, winner: TvWinnerBeats): void {
+export function useTvSound(view: TvView, moment: TvMoment, on: boolean, now: () => number, winner: TvWinnerBeats, sounds: TvSounds): void {
   const playing = view.status === "in_progress";
   const final = playing && view.roundCount > 0 && view.round >= view.roundCount;
   const started = view.phaseStartedAtMs;
@@ -95,37 +97,37 @@ export function useTvSound(view: TvView, moment: TvMoment, on: boolean, now: () 
   useEffect(() => {
     if (!on || started === null) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
-    const at = (ms: number, fn: () => void, lateMs = LATE_MS) => {
+    const at = (event: string, ms: number, fn: () => void, lateMs = LATE_MS) => {
       const due = started + ms - now();
       if (due < -lateMs) return;
-      timers.push(setTimeout(fn, Math.max(0, due)));
+      timers.push(setTimeout(() => sounds.once(`${moment}:${event}`, fn), Math.max(0, due)));
     };
     if (moment === "prepare")
-      at(DUEL_START_VOICE_MS, () => now() - started < DUEL_START_MS && playVoice("prepareToDuel"), TV_VOICE_LATE_MS);
+      at("voice", DUEL_START_VOICE_MS, () => now() - started < DUEL_START_MS && playVoice("prepareToDuel"), TV_VOICE_LATE_MS);
     if (moment === "title") {
       const voice: VoiceId | null = final ? "finalRound" : view.round >= 1 && view.round <= 11 ? (`round${view.round}` as VoiceId) : null;
-      if (voice) at(ROUND_TITLE_VOICE_MS, () => playVoice(voice), Math.max(ROUND_TITLE_VOICE_CUTOFF_MS, TV_TITLE_VOICE_LATE_MS) - ROUND_TITLE_VOICE_MS);
+      if (voice) at("voice", ROUND_TITLE_VOICE_MS, () => playVoice(voice), Math.max(ROUND_TITLE_VOICE_CUTOFF_MS, TV_TITLE_VOICE_LATE_MS) - ROUND_TITLE_VOICE_MS);
     }
-    if (moment === "reveal") at(0, () => playVoice("voice.timesUp"), TV_VOICE_LATE_MS);
+    if (moment === "reveal") at("timesUp", 0, () => playVoice("voice.timesUp"), TV_VOICE_LATE_MS);
     if (moment === "round" && view.roundScores?.length) {
-      at(0, () => playCueSlot("shared.roundResults"));
+      at("results", 0, () => playCueSlot("shared.roundResults"));
       // The round's top score: its tier sting (shared.tier.*) as the scores finish counting up.
       const tier = topTier(view.roundScores[0]!.score);
-      if (tier) at(1_400, () => playCueSlot(`shared.tier.${tier.word.toLowerCase()}`), 2_000);
+      if (tier) at("tier", 1_400, () => playCueSlot(`shared.tier.${tier.word.toLowerCase()}`), 2_000);
     }
     if (moment === "standings") {
       const first = view.standings.find((s) => s.position === 1)?.slot ?? null;
       const before = view.previousStandings.find((s) => s.position === 1)?.slot ?? null;
-      if (first !== null && before !== null && first !== before && leader.current !== first) at(600, () => queueVoice("voice.newLeader"), 2_000);
+      if (first !== null && before !== null && first !== before && leader.current !== first) at("newLeader", 600, () => queueVoice("voice.newLeader"), 2_000);
       leader.current = first;
     }
     if (moment === "winner") {
       sawWinner.current = true;
-      at(WINNER_VOICE_MS, () => playVoice("winnerIs"));
-      at(WINNER_ROLL_MS, () => playSound("winner_drumroll"));
+      at("voice", WINNER_VOICE_MS, () => playVoice("winnerIs"));
+      at("roll", WINNER_ROLL_MS, () => playSound("winner_drumroll"));
       const cut = Math.min(WINNER_ROLL_END_MS, winner.winnerName);
       timers.push(setTimeout(() => stopSound("winner_drumroll"), Math.max(0, started + cut - now())));
-      at(winner.winnerName, () => {
+      at("crash", winner.winnerName, () => {
         playSound("winner_crash");
         celebrationSound("victory");
       });
@@ -137,12 +139,14 @@ export function useTvSound(view: TvView, moment: TvMoment, on: boolean, now: () 
   useEffect(() => {
     if (!on || moment !== "podium" || !sawWinner.current) return;
     sawWinner.current = false;
-    playSound("podium_fanfare");
-    const end = view.ending;
-    if (end?.sharedFirst) queueVoice("voice.draw", 400);
-    else if (end?.photoFinish) queueVoice("voice.photoFinish", 400);
-    else if (end?.cleanSweep) queueVoice("voice.cleanSweep", 400);
-    else queueVoice("gg", 400);
+    sounds.once("podium", () => {
+      playSound("podium_fanfare");
+      const end = view.ending;
+      if (end?.sharedFirst) queueVoice("voice.draw", 400);
+      else if (end?.photoFinish) queueVoice("voice.photoFinish", 400);
+      else if (end?.cleanSweep) queueVoice("voice.cleanSweep", 400);
+      else queueVoice("gg", 400);
+    });
   }, [on, moment]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 

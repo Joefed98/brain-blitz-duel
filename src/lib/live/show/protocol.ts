@@ -17,6 +17,9 @@ export const SHOW_RETRY_MS: readonly number[] = [1_000, 2_000, 4_000, 8_000];
 export const SHOW_REFUSED = 4401;
 export const SHOW_ENDED = 4410;
 
+/** The whole way through a puzzle. */
+export const SHOW_FAR_MAX = 1_000;
+
 /** A combo's milestone, as the race strip's packet names it (../packet.ts). */
 export type ShowMoment = "m3" | "m4";
 
@@ -29,6 +32,8 @@ export type ShowClientMessage =
   /** The room moved, as this phone sees it: `<status>:<phase>`, the round, and whether its own answer is in; `who`: only the players changed. */
   | { v: 1; m: "moved"; at: string; r: number; f: boolean; who?: true }
   | { v: 1; m: "live"; sc: number; rk?: number; mo?: ShowMoment }
+  /** How far through a puzzle, 0 to SHOW_FAR_MAX: a puzzle has no live score. */
+  | { v: 1; m: "far"; pr: number }
   /** The app's own receipt for a reaction it has let through (`sendReactionFn`). */
   | { v: 1; m: "react"; ok: string };
 
@@ -47,9 +52,13 @@ export type ShowServerMessage =
   | { v: 1; m: "view"; view: TvView; crowd: string | null }
   /** The newest live score of each player who has a new one: slot, score, points at risk. */
   | { v: 1; m: "live"; s: [number, number, number?][] }
-  | { v: 1; m: "moment"; slot: number; mo: ShowMoment }
+  /** The same of how far through a puzzle: slot, 0 to SHOW_FAR_MAX. Drawn as progress, never as a number. */
+  | { v: 1; m: "far"; s: [number, number][] }
+  /** `id` names the event itself, so a TV that is told twice shows and sounds it once. */
+  | { v: 1; m: "moment"; id: string; slot: number; mo: ShowMoment }
   | ({ v: 1; m: "race" } & ShowRace)
-  | { v: 1; m: "react"; slot: number; code: string }
+  /** `code`: an emoji, or an emote of a pack its sender has equipped. */
+  | { v: 1; m: "react"; id: string; slot: number; code: string }
   /** The code no longer opens this room. */
   | { v: 1; m: "end"; reason: "code" | "ended" | "busy" }
   /* To a phone: whether a TV is showing the room, and has its sound on. */

@@ -8,7 +8,9 @@
  *     forged, old, borrowed or repeated reaction, another round's race.
  *  4. A TV that drops, goes quiet, or whose server restarts or sleeps, comes back to the whole view, and the phones know.
  *  5. The app not answering lets the TV go; a closed code ends it; a bad ticket is asked for again, a "not here" is not.
- *  6. A tampered phone can't make the app be asked more than once a second, nor can a room with no TV make it be asked at all.
+ *  6. The room's sounds: the TV plays each once however often it is told, and the phones never take theirs back on a line's word.
+ *  7. A puzzle's progress: how far each is, the last word always, and none of it where nothing live may be shown.
+ *  8. A tampered phone can't make the app be asked more than once a second, nor can a room with no TV make it be asked at all.
  *
  *   bun scripts/live-show-check.ts
  */
@@ -16,6 +18,8 @@ import { verifyShowTicket, readShowClient, SHOW_ASK_FAILS } from "../src/lib/liv
 import { openShowLine } from "../src/lib/live/show/client";
 import { readShowMessage, SHOW_RETRY_MS, SHOW_SILENT_MS, type ShowServerMessage } from "../src/lib/live/show/protocol";
 import { EMPTY_FEED, readShowFeed, showFeedHealth, takeShowMessage } from "../src/lib/live/show/tvFeed";
+import { createTvSounds, tvViewIsOlder } from "../src/lib/tv/tvOnce";
+import { roomSoundsOnTv, setRoomSoundsOnTv } from "../src/lib/tv/tvSoundGate";
 import { checker, same } from "./live-field-prove";
 import { SIM_ROOM, SIM_SECRET } from "./live-field-sim";
 import { receiptToken, showToken, SimClock, simShow, T0 } from "./live-show-sim";
@@ -208,9 +212,23 @@ async function midRound(tvOver: Parameters<Awaited<ReturnType<typeof simShow>>["
   check(same([readShowFeed().scores, readShowFeed().risks], [{ 1: 44 }, {}]), "one not heard from for a while goes, as does a risk that has passed");
   takeShowMessage(view({ players: [{ slot: 1, finished: true }, { slot: 2, finished: false }] }), 4_100);
   check(same(readShowFeed().scores, {}), "a finished player's score goes until the results");
-  takeShowMessage({ v: 1, m: "react", slot: 1, code: "🔥" }, 4_200);
-  takeShowMessage({ v: 1, m: "moment", slot: 2, mo: "m3" }, 4_300);
-  check(same(readShowFeed().news.map((x) => x.what), [{ reaction: "🔥" }, { moment: "m3" }]), "news is kept in order");
+  takeShowMessage({ v: 1, m: "react", id: "r1:1", slot: 1, code: "🔥" }, 4_200);
+  takeShowMessage({ v: 1, m: "moment", id: "m2:1", slot: 2, mo: "m3" }, 4_300);
+  takeShowMessage({ v: 1, m: "react", id: "r1:1", slot: 1, code: "🔥" }, 4_400);
+  check(same(readShowFeed().news.map((x) => x.what), [{ reaction: "🔥" }, { moment: "m3" }]), "news is kept in order, and what is told twice is one thing");
+  const puzzle = { phase: "puzzle", live: null };
+  takeShowMessage(view(puzzle), 4_500);
+  takeShowMessage({ v: 1, m: "react", id: "r2:9", slot: 2, code: "reaction.any#0" }, 4_600);
+  takeShowMessage(view({ phase: "result", live: null }), 4_700);
+  takeShowMessage({ v: 1, m: "react", id: "r2:10", slot: 2, code: "🔥" }, 4_800);
+  check(same(readShowFeed().news.map((x) => x.small), [false, false, true, false]), "a reaction that comes while others play is marked to be kept small and off the game");
+  takeShowMessage(view(puzzle), 4_900);
+  takeShowMessage({ v: 1, m: "far", s: [[1, 250], [2, 500]] }, 4_950);
+  check(same(readShowFeed().far, { 1: 0.25, 2: 0.5 }) && same(readShowFeed().scores, {}), "a puzzle's progress is a share of the way, and no score");
+  takeShowMessage(view({ ...puzzle, players: [{ slot: 1, finished: true }, { slot: 2, finished: false }] }), 4_960);
+  check(same(readShowFeed().far, { 2: 0.5 }), "a finished player's goes");
+  takeShowMessage(view({ ...puzzle, round: 3 }), 4_970);
+  check(same(readShowFeed().far, {}), "and the next round starts with none");
   check(same(takeShowMessage({ v: 1, m: "end", reason: "ended" }, 5_000), { ok: false, reason: "ended" }), "an end is told as the page's own refusal");
   showFeedHealth(false);
   check(readShowFeed() === EMPTY_FEED, "and all of it goes when the line does");
@@ -304,7 +322,94 @@ async function midRound(tvOver: Parameters<Awaited<ReturnType<typeof simShow>>["
   line.stop();
 }
 
-/* 6. Asks */
+/* 6. Sounds, never doubled */
+{
+  const sounds = createTvSounds();
+  const played: string[] = [];
+  const play = (event: string) => sounds.once(event, () => played.push(event));
+  const at = (round: number, status: "in_progress" | "finished" | "waiting" = "in_progress", roomCode = "ZK4P") => sounds.follow({ roomCode, status, round });
+  at(1);
+  for (let i = 0; i < 5; i++) play("reveal:timesUp");
+  at(1);
+  play("reveal:timesUp");
+  check(same(played, ["reveal:timesUp"]), "a sound told of six times is played once");
+  at(2);
+  check(play("reveal:timesUp") && !play("reveal:timesUp"), "the next round's is its own");
+  at(2, "finished");
+  play("podium");
+  at(2, "finished");
+  check(!play("podium"), "the finish, told again, isn't sounded again");
+  at(0, "waiting");
+  at(1);
+  check(play("reveal:timesUp"), "a new game in the same room sounds afresh");
+  at(1, "finished");
+  at(1);
+  check(play("reveal:timesUp"), "even one of a single round whose lobby the TV never saw");
+  check(tvViewIsOlder({ serverNowMs: 500 }, { serverNowMs: 499 }) && !tvViewIsOlder({ serverNowMs: 500 }, { serverNowMs: 500 }) && !tvViewIsOlder(null, { serverNowMs: 1 }), "a view older than the one on the screen is known for what it is");
+}
+{
+  setRoomSoundsOnTv(false);
+  let on = false;
+  const s = await midRound({ sound: () => on });
+  const { clock, show, tv, phones } = s;
+  check(!roomSoundsOnTv(), "a TV with its sound off leaves the phones theirs");
+  tv.line.send({ v: 1, m: "sound", on: (on = true) });
+  await clock.run(300);
+  check(roomSoundsOnTv(), "its sound on takes them at once");
+  tv.wires.at(-1)!.pipe.tell.close(1006);
+  tv.wires.at(-1)!.close();
+  await clock.run(300);
+  check(phones[0]!.told.at(-1)?.on === false && roomSoundsOnTv(), "its line drops: it is still playing, by asking, so the phones stay quiet until the heartbeat says otherwise");
+  await clock.run(3_000);
+  show.restart(3_000);
+  await clock.run(300);
+  check(phones[0]!.told.at(-1) === null && roomSoundsOnTv(), "nor does a phone take them back because its own line dropped");
+  await clock.run(12_000);
+  check(phones[0]!.told.at(-1)?.sound === true && roomSoundsOnTv(), "nor as the lines come back in whatever order");
+  tv.line.send({ v: 1, m: "sound", on: (on = false) });
+  await clock.run(300);
+  check(!roomSoundsOnTv(), "only the TV's own word gives them back");
+}
+
+/* 7. A puzzle's progress */
+{
+  const s = await midRound();
+  const { clock, room, phones, tv } = s;
+  const [one, two, three] = phones as [(typeof phones)[0], (typeof phones)[0], (typeof phones)[0]];
+  const far = () => of(tv.got, "far").flatMap((f) => f.msg.s);
+  one.show.far(0.2);
+  await clock.run(1_000);
+  check(far().length === 0, "a game with live scores has no progress beside them");
+  room.live = false;
+  one.show.moved({ at: "in_progress:puzzle", r: 2, f: false, who: "again" });
+  await clock.run(2_000);
+  one.show.far(0.3);
+  await clock.run(100);
+  one.show.far(0.4);
+  two.show.far(0.5);
+  await clock.run(100);
+  one.show.far(0.45);
+  two.show.far(0.5);
+  await clock.run(2_000);
+  const last = Object.fromEntries(far());
+  check(last[1] === 450 && last[2] === 500 && of(tv.got, "far").length === 2, `a puzzle's does arrive, joined together, and the last word is never lost (${JSON.stringify(far())})`);
+  room.finished.add(3);
+  s.seen();
+  await clock.run(1_500);
+  three.show.far(0.9);
+  await clock.run(1_500);
+  check(!far().some(([slot]) => slot === 3), "a finished player's isn't shown");
+  room.lit = false;
+  one.show.moved({ at: "in_progress:puzzle", r: 2, f: false, who: "dark" });
+  await clock.run(2_000);
+  const n = far().length;
+  one.show.far(0.8);
+  await clock.run(1_500);
+  check(far().length === n, "nor is anything in a dark round");
+  check(['{"v":1,"m":"far","pr":1001}', '{"v":1,"m":"far","pr":-1}', '{"v":1,"m":"far","pr":0.5}', '{"v":1,"m":"far"}'].every((raw) => readShowClient(raw) === null), "progress past the end, or half a step, isn't read");
+}
+
+/* 8. Asks */
 {
   const s = await midRound();
   const { clock, show, phones } = s;
