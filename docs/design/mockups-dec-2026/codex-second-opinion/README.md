@@ -53,3 +53,9 @@ Reserve the four-character room code for joining. On loss say “Party paused”
 The illustrated cards actually teach the choices. Spotlighting one real move, waiting for Go and asking for a name after 197 is premium sequencing. “Save” is the one weak word. A newcomer might think the score depends on registering.
 
 **Pick — Claude. Keep the big art and the real board. Borrow “Keep this name” from 01. The extra three-number exercise in 02 costs another transition.**
+
+## [09   Practice without a clock](09.png)
+
+The silver button becoming the whole pale frame is the strongest transition here. It makes the missing countdown feel deliberate. The board stays familiar. The dark foot on the choice page loses the small “No score” line and “Play Normal” only names difficulty.
+
+**Pick — 02 for entry. Reading scored versus unscored down one column makes the trade clear. Keep Claude’s light spreading from silver and its persistent “No clock, no score” header.**
