@@ -1,0 +1,105 @@
+/* Tilt's performance box (tiltBox.tsx): the gold plate's layout and its one move, a tip as the table tips. Every animation ends as drawn. */
+.tilt-box {
+  width: clamp(300px, 47.2vh, min(337px, 90vw));
+  aspect-ratio: 334 / 226;
+  margin-inline: auto;
+  /* The layer stops 16 px short of the screen's foot; the signed plate is centred on the whole play area. */
+  translate: 0 8px;
+  font-family: Archivo, sans-serif;
+  perspective: 900px;
+}
+.tilt-box__plate {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+  animation: tilt-box-tip 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+.tilt-box__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 9px 8px rgb(12 6 20 / 0.55));
+}
+.tilt-box__name,
+.tilt-box__line {
+  fill: #3a1a08;
+  font-size: 13.4px;
+  font-weight: 800;
+  font-stretch: 101%;
+}
+.tilt-box__part {
+  fill: #3a1a08;
+  font-size: 25px;
+  font-weight: 850;
+  font-stretch: 112%;
+}
+.tilt-box__wait {
+  fill: #3a1a08;
+  font-size: 17px;
+  font-weight: 800;
+}
+.tilt-box__button {
+  position: absolute;
+  left: 20.6%;
+  top: 79.2%;
+  width: 51.8%;
+  height: 14.8%;
+  padding: 0;
+  border: 1.6px solid #8a4c1c;
+  border-radius: 999px;
+  background: #27120a;
+  color: #ffe9a0;
+  font-family: Archivo, sans-serif;
+  font-size: max(12px, 4.9cqi);
+  font-weight: 800;
+  font-stretch: 103%;
+  cursor: pointer;
+}
+.tilt-box__button > span {
+  position: absolute;
+  left: 17.6%;
+  top: 0;
+  bottom: 0;
+  width: 64%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #a7602a;
+  border-radius: 999px;
+  background: #52240f;
+}
+.tilt-box__button > svg {
+  position: absolute;
+  right: 7%;
+  top: 32%;
+  width: 9.6%;
+  height: 36%;
+}
+/* Past 44 px of touch in every direction. */
+.tilt-box__button::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+.tilt-box__button:active > span { translate: 4px 0; }
+.tilt-box__button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+/* The plate comes up out of the table, tips to one side as it does, and settles level. */
+@keyframes tilt-box-tip {
+  0% { opacity: 0; transform: translateY(10%) scale(0.86) rotateX(28deg) rotateY(-16deg); }
+  45% { opacity: 1; transform: translateY(-1%) scale(1.02) rotateX(-7deg) rotateY(7deg); }
+  100% { opacity: 1; transform: none; }
+}
+.tilt-box[data-still] .tilt-box__plate {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tilt-box__plate {
+    animation: none;
+  }
+}

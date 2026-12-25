@@ -19,13 +19,13 @@ import { inputRange, rngBelow, rngStep, type ArcadeGame, type ArcadeInputEvent }
 import { stdLine, stdPart, stdScore, stdSpeedInt, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve } from "./scoreBands";
 import {
-  katanaTouches, moonLedgeX, moonSkyAt, MOON_REV_RACE, ninjaBoxD2, ninjaGameFor, ninjaSurface, shurikenTouches,
-  MODE_CLING, MODE_FLIGHT, MODE_RIDE, MODE_STUN, MOON_SKY_R, NINJA_BODY, NINJA_FALL_TICKS, NINJA_INPUT_TAP, NINJA_PX_PER_M, NINJA_RUN_TICKS,
+  katanaTouches, moonLedgeX, moonSkyAt, MOON_REV_HERO, MOON_REV_RACE, ninjaBodyFor, ninjaBoxD2, ninjaGameFor, ninjaSurface, shurikenTouches,
+  MODE_CLING, MODE_FLIGHT, MODE_RIDE, MODE_STUN, MOON_HERO_BODY, MOON_SKY_R, NINJA_BODY, NINJA_FALL_TICKS, NINJA_INPUT_TAP, NINJA_PX_PER_M, NINJA_RUN_TICKS,
   NINJA_WORLD_W, SURF_ICE, SURF_MOSS, SURF_STONE,
   type MoonLedge, type MoonLevel, type MoonRaceFields, type MoonSky, type MoonState, type NinjaBody, type NinjaKatana, type NinjaPatch, type NinjaShuriken,
 } from "./ricochetNinja";
 
-export { MOON_REV_RACE };
+export { MOON_REV_HERO, MOON_REV_RACE };
 export type MoonRaceLevel = "easy" | "normal" | "hard" | "expert";
 export const MOON_RACE_LEVELS_LIST = ["easy", "normal", "hard", "expert"] as const;
 export const isMoonRace = (rev: number | null | undefined): boolean => (rev ?? 0) >= MOON_REV_RACE;
@@ -108,16 +108,17 @@ const below = (r: Rng, n: number): number => {
   r.s = b.state;
   return b.value;
 };
-const START = NINJA_BODY.start >> 8;
-/** px a leap wall to wall climbs from a crouch of `c` (no double jump). */
+/** px a leap wall to wall climbs from a crouch of `c` (no double jump); the same for either body. */
 export function moonRaceRise(c: number): number {
-  const { vy, ticks } = launchOf(c, NINJA_BODY.gap);
+  const { vy, ticks } = launchOf(c, NINJA_BODY.gap, NINJA_BODY);
   return (ticks * vy - (MR.gravity * ticks * (ticks + 1)) / 2) >> 8;
 }
 
 /** The tower: its stretches in seeded order from the floor to the summit, then the blades and shurikens between. */
-export function moonRaceTower(seed: number, level: MoonRaceLevel): MoonState["tower"] {
+export function moonRaceTower(seed: number, level: MoonRaceLevel, rev: number = MOON_REV_RACE): MoonState["tower"] {
   const cfg = MOON_RACE_LEVELS[level];
+  const body = ninjaBodyFor(rev);
+  const START = body.start >> 8;
   const r: Rng = { s: rngStep((seed ^ cfg.salt) >>> 0) };
   const patches: NinjaPatch[] = [];
   const ledges: MoonLedge[] = [];
@@ -172,7 +173,9 @@ export function moonRaceTower(seed: number, level: MoonRaceLevel): MoonState["to
     if (below(r, 1000) < 620) wall = 1 - wall;
   }
   const shurikens: NinjaShuriken[] = [];
-  for (let lane = START + 620; lane < top - 300; lane += 420)
+  // A wider body fills more of a shuriken's way across: they stand as much further apart, so as many are in his way on a climb.
+  const stretch = 420 + 18 * (body.hw - NINJA_BODY.hw);
+  for (let lane = START + 620; lane < top - 300; lane += stretch)
     for (const chance of cfg.shuriken) {
       if (below(r, 1000) >= chance) continue;
       const y0 = lane + below(r, 300);
@@ -194,17 +197,17 @@ export function moonRaceTower(seed: number, level: MoonRaceLevel): MoonState["to
 export type MoonRaceState = MoonState & { race: MoonRaceFields };
 
 const TOWERS = new Map<string, MoonState["tower"]>();
-export function moonRaceInit(seed: number, level: MoonRaceLevel): MoonRaceState {
-  const key = `${seed}:${level}`;
+export function moonRaceInit(seed: number, level: MoonRaceLevel, rev: number = MOON_REV_RACE): MoonRaceState {
+  const key = `${seed}:${level}:${rev}`;
   let tower = TOWERS.get(key);
   if (!tower) {
-    tower = moonRaceTower(seed, level);
+    tower = moonRaceTower(seed, level, rev);
     if (TOWERS.size > 8) TOWERS.clear();
     TOWERS.set(key, tower);
   }
-  const b = NINJA_BODY;
+  const b = ninjaBodyFor(rev);
   return {
-    tick: 0, rev: MOON_REV_RACE, std: 1, tower, wall: 0, mode: MODE_CLING, x: b.clingX[0], y: b.start, vy: 0,
+    tick: 0, rev, std: 1, tower, wall: 0, mode: MODE_CLING, x: b.clingX[0], y: b.start, vy: 0,
     prog: 0, fromX: b.clingX[0], hang: 0, dj: 0, stun: 0, knockTo: b.start, safe: 0, best: b.start,
     gotCoins: [], gotLanterns: [], gotScrolls: [], coins: 0, lanterns: 0, scrolls: 0, hits: 0, leaps: 0, djs: 0, acted: 0, ended: 0,
     hitTick: -999, pickTick: -999, landTick: -999,
@@ -218,14 +221,16 @@ export function moonRaceInit(seed: number, level: MoonRaceLevel): MoonRaceState 
 export const moonRaceCfg = (s: Pick<MoonState, "lvl">): MoonRaceCfg => MOON_RACE_LEVELS[s.lvl ?? "normal"];
 
 /** A leap's upward speed and sideways ticks from a crouch over `dist` px. */
-function launchOf(crouch: number, dist: number): { vy: number; ticks: number } {
+function launchOf(crouch: number, dist: number, b: NinjaBody): { vy: number; ticks: number } {
   const full = MR.quickTicks + Math.trunc(((MR.fullTicks - MR.quickTicks) * crouch) / MR.full);
-  return { vy: MR.quickVy + Math.trunc(((MR.fullVy - MR.quickVy) * crouch) / MR.full), ticks: Math.max(8, Math.trunc((full * Math.abs(dist) + (NINJA_BODY.gap >> 1)) / NINJA_BODY.gap)) };
+  return { vy: MR.quickVy + Math.trunc(((MR.fullVy - MR.quickVy) * crouch) / MR.full), ticks: Math.max(8, Math.trunc((full * Math.abs(dist) + (b.gap >> 1)) / b.gap)) };
 }
 
 /** The body by crouch: the head comes down by up to MR.duck px, the feet stay (the box's centre is `lower` px down). */
-const BODIES: readonly { body: NinjaBody; lower: number }[] = Array.from({ length: MR.duck / 2 + 1 }, (_, i) => ({ body: { ...NINJA_BODY, hh: NINJA_BODY.hh - i }, lower: i }));
-export function moonRaceBody(s: Pick<MoonState, "mode"> & { race?: MoonRaceFields }): { body: NinjaBody; lower: number } {
+const crouched = (b: NinjaBody): readonly { body: NinjaBody; lower: number }[] => Array.from({ length: MR.duck / 2 + 1 }, (_, i) => ({ body: { ...b, hh: b.hh - i }, lower: i }));
+const RACE_BODIES = crouched(NINJA_BODY), HERO_BODIES = crouched(MOON_HERO_BODY);
+export function moonRaceBody(s: Pick<MoonState, "mode"> & { rev?: number; race?: MoonRaceFields }): { body: NinjaBody; lower: number } {
+  const BODIES = (s.rev ?? 0) >= MOON_REV_HERO ? HERO_BODIES : RACE_BODIES;
   return BODIES[s.mode === MODE_CLING && s.race ? Math.trunc((s.race.crouch * (BODIES.length - 1)) / MR.full) : 0]!;
 }
 
@@ -235,8 +240,9 @@ export function moonRaceSurface(s: Pick<MoonState, "ledge" | "tower" | "wall" | 
 }
 
 function takeOff(s: MoonRaceState, toWall: number, crouch: number): void {
-  const toX = NINJA_BODY.clingX[toWall]!;
-  const l = launchOf(crouch, toX - s.x);
+  const b = ninjaBodyFor(s.rev);
+  const toX = b.clingX[toWall]!;
+  const l = launchOf(crouch, toX - s.x, b);
   s.mode = MODE_FLIGHT;
   s.fromX = s.x;
   s.wall = toWall;
@@ -273,7 +279,7 @@ function taps(s: MoonRaceState, input: ArcadeInputEvent | null): boolean {
 }
 
 function fly(s: MoonRaceState): void {
-  const b = NINJA_BODY;
+  const b = ninjaBodyFor(s.rev);
   s.vy -= MR.gravity;
   s.y = Math.max(b.start, s.y + s.vy);
   if (s.hang > 0) s.hang -= 1;
@@ -329,7 +335,7 @@ function cling(s: MoonRaceState): void {
   }
   const rest = s.ledge >= 0;
   const before = s.y;
-  if (!rest) s.y = Math.max(NINJA_BODY.start, s.y - MR.slide[surf]!);
+  if (!rest) s.y = Math.max(ninjaBodyFor(s.rev).start, s.y - MR.slide[surf]!);
   s.slid += before - s.y;
   // (A crouch deeper than this surface allows, brought down from another, is kept.)
   const crouch = Math.max(s.race.crouch, Math.min(MR.most[surf]!, s.race.crouch + (rest ? MR.ledgeCrouch : MR.crouch[surf]!)));
@@ -398,14 +404,14 @@ export function moonRaceStep(state: MoonRaceState, input: ArcadeInputEvent | nul
   else if (s.mode !== MODE_STUN && s.mode !== MODE_RIDE && hazard(s)) {
     s.wall = s.x * 2 < NINJA_WORLD_W ? 0 : 1;
     s.mode = MODE_STUN;
-    s.x = NINJA_BODY.clingX[s.wall]!;
+    s.x = ninjaBodyFor(s.rev).clingX[s.wall]!;
     s.vy = 0;
     s.hang = 0;
     s.dj = 0;
     s.ledge = -1;
     s.stun = MR.stun;
     s.safe = MR.stun + MR.safe;
-    s.knockTo = Math.max(NINJA_BODY.start, s.y - moonRaceCfg(s).knock * 256);
+    s.knockTo = Math.max(ninjaBodyFor(s.rev).start, s.y - moonRaceCfg(s).knock * 256);
     s.hits += 1;
     s.hitTick = s.tick;
     s.race = { ...s.race, crouch: 0 };
@@ -424,15 +430,18 @@ export const MOON_RACE_STD_SPEC: StdSpec = {
     { key: "pace", label: "Speed", max: MR.speed, how: "for a finish, more the sooner you reach the summit" },
   ],
 };
+/** ricoRev 10: the same parts under its own stamp. */
+export const MOON_HERO_STD_SPEC: StdSpec = { ...MOON_RACE_STD_SPEC, rev: MOON_REV_HERO };
 /** The race's core for the live bands: none of the tower to all of it. */
 export const MOON_RACE_CURVE = bandCurve([0, 1], [0, MR.finish]);
 
-export const moonRaceClimbedPx = (s: Pick<MoonState, "best">): number => Math.max(0, (s.best - NINJA_BODY.start) >> 8);
-export const moonRaceMetres = (s: Pick<MoonState, "best">): number => Math.trunc(moonRaceClimbedPx(s) / NINJA_PX_PER_M);
+type Climbed = Pick<MoonState, "best"> & { rev?: number };
+export const moonRaceClimbedPx = (s: Climbed): number => Math.max(0, (s.best - ninjaBodyFor(s.rev ?? MOON_REV_RACE).start) >> 8);
+export const moonRaceMetres = (s: Climbed): number => Math.trunc(moonRaceClimbedPx(s) / NINJA_PX_PER_M);
 export const moonRaceSummitM = (s: Pick<MoonState, "lvl">): number => Math.trunc(moonRaceCfg(s).summit / NINJA_PX_PER_M);
 export const moonRaceWon = (s: Pick<MoonState, "ended">): boolean => s.ended === 2;
 /** The share of the tower climbed, in `of` parts (the race strip's progress). */
-export const moonRaceShare = (s: Pick<MoonState, "best" | "lvl">, of: number): number => Math.trunc((of * moonRaceClimbedPx(s)) / moonRaceCfg(s).summit);
+export const moonRaceShare = (s: Climbed & Pick<MoonState, "lvl">, of: number): number => Math.trunc((of * moonRaceClimbedPx(s)) / moonRaceCfg(s).summit);
 
 const secs = (t: number) => (Math.trunc((t * 10) / 60) / 10).toFixed(1);
 export function moonRaceStdParts(s: MoonRaceState): StdPart[] {
@@ -447,10 +456,10 @@ export const moonRaceScore = (s: MoonRaceState): number => stdScore(moonRaceStdP
 
 /* ------------------------------------------------------------------- game */
 
-function game(level: MoonRaceLevel): ArcadeGame<MoonRaceState, ArcadeInputEvent | null> {
+function game(level: MoonRaceLevel, rev: number = MOON_REV_RACE): ArcadeGame<MoonRaceState, ArcadeInputEvent | null> {
   return {
     key: "ricochet",
-    init: (seed) => moonRaceInit(seed, level),
+    init: (seed) => moonRaceInit(seed, level, rev),
     step: moonRaceStep,
     isOver: (s) => s.ended > 0,
     score: moonRaceScore,
@@ -461,5 +470,7 @@ function game(level: MoonRaceLevel): ArcadeGame<MoonRaceState, ArcadeInputEvent 
 }
 export const moonRaceGames: Readonly<Record<MoonRaceLevel, ArcadeGame<MoonRaceState, ArcadeInputEvent | null>>> = { easy: game("easy"), normal: game("normal"), hard: game("hard"), expert: game("expert") };
 /** Every ninja climb's game by stamp: the race, or the older stamps' (ninjaGameFor). */
-export const moonAnyGameFor = (rev: number | null | undefined, level?: unknown) => (isMoonRace(rev) ? (moonRaceGameFor(level) as unknown as ReturnType<typeof ninjaGameFor>) : ninjaGameFor(rev, level));
-export const moonRaceGameFor = (level: unknown): ArcadeGame<MoonRaceState, ArcadeInputEvent | null> => moonRaceGames[moonRaceLevelOf(level)];
+export const moonAnyGameFor = (rev: number | null | undefined, level?: unknown) => (isMoonRace(rev) ? (moonRaceGameFor(level, rev) as unknown as ReturnType<typeof ninjaGameFor>) : ninjaGameFor(rev, level));
+/** ricoRev 10's (the bigger Captain). */
+export const moonHeroGames: typeof moonRaceGames = { easy: game("easy", MOON_REV_HERO), normal: game("normal", MOON_REV_HERO), hard: game("hard", MOON_REV_HERO), expert: game("expert", MOON_REV_HERO) };
+export const moonRaceGameFor = (level: unknown, rev: number | null | undefined = MOON_REV_RACE): ArcadeGame<MoonRaceState, ArcadeInputEvent | null> => ((rev ?? 0) < MOON_REV_HERO ? moonRaceGames : moonHeroGames)[moonRaceLevelOf(level)];

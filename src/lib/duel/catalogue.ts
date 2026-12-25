@@ -110,6 +110,9 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   // Ball Tracker came back on 18 Dec 2026 (comebacks build 2) as a Logic puzzle (btRev 11); its arcade rounds (btRev
   // ≤ 10) replay and grade as before.
   "pyramid",
+  // Joe's decision (22 Dec 2026, docs/gameplay/games/reaction.md; made 24 Dec): Flash is out of all new play now Hundred Metres
+  // and True Colours are in. Its stored rounds replay and grade as before.
+  "reaction",
 ]);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
@@ -256,15 +259,15 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   numline: 90_000,
   gravity: 120_000,
   spotdiff: 60_000,
-  countup: 60_000,
   // Matchmaker's play (pairPlay, 22 Dec 2026) deals Normal on a 96 s clock.
   pairmatch: 96_000,
-  // Eagle Eye's scanRev 5 (the Attention overhaul, 15 Nov 2026) deals every level on a 60 s clock.
-  symscan: 60_000,
   // Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026) deals every level on a 120 s clock.
   sudoku: 120_000,
   // Spacewalk's crossRev 18 (the cargo run, 22 Dec 2026) deals every level on a 90 s run.
   cross: 93_000,
+  // Flightpath's live deal is a 60 s run and Ball Tracker's a 60 s round (24 Dec 2026, clock-display-check).
+  bullseye: 63_000,
+  balltrack: 60_000,
   // Downhill's downhillRev 3 (the long mountain, 23 Dec 2026) deals every level on a 120 s run.
   downhill: DOWNHILL3_TIME_MS,
 };

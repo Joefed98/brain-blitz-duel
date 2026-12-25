@@ -111,11 +111,11 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // planets on orbitRev 15's play, courses and parts; orbit-overhaul-check section 9).
   // orbitRev 17 (22 Nov 2026, D5): the lost flight on orbitRev 16's courses and parts. Changed with Joe's approval, 23 Nov 2026 (routine consequence of
   // D5's orbitRev 17).
-  { type: "orbit", field: "orbitRev", rev: 20, batch: "C" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19)
+  { type: "orbit", field: "orbitRev", rev: 21, batch: "C" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19)
   { type: "balltrack", field: "btRev", rev: 10, batch: "C" }, // Changed with Joe's approval, 27 Nov 2026 (D6): btRev 9, btRev 8's play and deal on Normal's own figures; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): btRev 10
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the live stamp is 18.
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the live stamp is 19 (the ladder).
-  { type: "swing", field: "swingRev", rev: 21, batch: "D" }, // swingRev 21 (22 Dec 2026): the race through the jungle; swingRev 19 (23 Nov 2026): the ladder; swingRev 18 (15 Nov 2026): rev 17 on a 14 px body; swingRev 17 (3 Nov 2026): sliding hooks and the clean-swing streak; course 110 + pars 40 + gates 10 + streak 40
+  { type: "swing", field: "swingRev", rev: 22, batch: "D" }, // swingRev 21 (22 Dec 2026): the race through the jungle; swingRev 19 (23 Nov 2026): the ladder; swingRev 18 (15 Nov 2026): rev 17 on a 14 px body; swingRev 17 (3 Nov 2026): sliding hooks and the clean-swing streak; course 110 + pars 40 + gates 10 + streak 40
   // Cards & Board (30 Oct 2026): born on the standard (their first revision).
   // Changed with Joe's approval, 13 Nov 2026: Minefield deals minesRev 2 (a Logic game with 20 mines).
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Hard): the live stamp is minesRev 3.
@@ -209,7 +209,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // ricoRev 4 (15 Nov 2026, the bigger ninja; rev 3's parts). Changed with Joe's approval, 15 Nov 2026 (routine
   // consequence of the Action overhaul).
   // ricoRev 5 (22 Nov 2026, D5): the 30 × 60 ninja. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5).
-  { type: "ricochet", field: "ricoRev", rev: 9, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  { type: "ricochet", field: "ricoRev", rev: 10, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   // The Storm (Joulz, 18 Dec 2026): born on the standard at stormRev 1 (pre-approved: follows from adding the game).
   // stormRev 2 (22 Dec 2026, the agreed gameplay changes: survival 140, no close-call points).
   { type: "storm", field: "stormRev", rev: 2, batch: "Joulz" },

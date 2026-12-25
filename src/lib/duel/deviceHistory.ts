@@ -15,7 +15,7 @@ import { roomScoringMode } from "./scoringMode";
 import { useEffect } from "react";
 
 import { forfeitOutcome } from "./roomFlow";
-import { standings, totalScore } from "./scoring";
+import { placingPointsThrough, standings, totalScore } from "./scoring";
 import { roomTieRounds } from "./tieBreak";
 import { TOTAL_ROUNDS, type DuelPlayerRow, type DuelRow, type RoundResultRow } from "./types";
 
@@ -29,7 +29,10 @@ export interface RoomRecord {
   players: number;
   /** Final place (1 = won, ties share), or null when this device had left or forfeited. */
   place: number | null;
+  /** The total score. */
   points: number;
+  /** Position points rooms (scoringMode.ts, recorded from 24 Dec 2026): the placing points, shown in the total's place. */
+  placing?: number;
 }
 
 const HISTORY_KEY = "duelz-room-history:v1";
@@ -54,7 +57,8 @@ function valid(value: unknown): value is RoomRecord {
     Number.isFinite(r.at) &&
     Number.isFinite(r.players) &&
     Number.isFinite(r.points) &&
-    (r.place === null || Number.isFinite(r.place))
+    (r.place === null || Number.isFinite(r.place)) &&
+    (r.placing === undefined || Number.isFinite(r.placing))
   );
 }
 
@@ -101,22 +105,32 @@ export function roomStats(history: readonly RoomRecord[]): RoomStats {
   };
 }
 
+/** One player's placing points through a round, among the players still in the room (and themselves, if they left). */
+export function placingFor(results: RoundResultRow[], inRoom: readonly DuelPlayerRow[], slot: number, throughRound: number): number {
+  const slots = [...new Set([...inRoom.map((p) => p.player_slot), slot])].map((s) => ({ slot: s }));
+  return placingPointsThrough(results, slots, throughRound).get(slot) ?? 0;
+}
+
 /** The place and points this device's player finished a game with (as the final screen shows). */
 export function gameRecord(
   duel: DuelRow,
   players: readonly DuelPlayerRow[],
   results: RoundResultRow[],
   me: DuelPlayerRow,
+  /** The room plays a rated match: always Total score (scoringMode.ts). */
+  rated = false,
 ): RoomRecord {
+  const mode = roomScoringMode(duel, rated);
+  const rounds = duel.round_count ?? TOTAL_ROUNDS;
   const inRoom = players.filter((p) => p.status !== "left");
   const forfeit = forfeitOutcome(duel, players);
   const table = standings(
     [...players],
     results,
-    duel.round_count ?? TOTAL_ROUNDS,
+    rounds,
     undefined,
     roomTieRounds(duel.puzzles_public),
-    roomScoringMode(duel),
+    mode,
     // Knockout rooms (stage 9 PR 4): places from the shared ranking with each player's round out.
     roomKnockout(duel),
   );
@@ -134,6 +148,7 @@ export function gameRecord(
     players: Math.max(inRoom.length, forfeit ? 1 : 0),
     place,
     points: totalScore(results, me.player_slot),
+    ...(mode === "placings" ? { placing: placingFor(results, inRoom, me.player_slot, rounds) } : {}),
   };
 }
 
@@ -172,14 +187,16 @@ export function useDeviceRoomRecord(state: {
   players: DuelPlayerRow[];
   results: RoundResultRow[];
   me: DuelPlayerRow | null;
+  /** The room plays a rated match (always Total score). */
+  rated?: boolean;
 }): void {
-  const { duel, players, results, me } = state;
+  const { duel, players, results, me, rated = false } = state;
   const member = !!duel && !!me && me.status !== "left";
   useEffect(() => {
     if (member && duel) rememberLastRoom(duel.room_code);
   }, [member, duel?.room_code]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!duel || !me || duel.status !== "finished" || duel.disbanded_at) return;
-    recordRoomGame(gameRecord(duel, players, results, me));
-  }, [duel, players, results, me]);
+    recordRoomGame(gameRecord(duel, players, results, me, rated));
+  }, [duel, players, results, me, rated]);
 }

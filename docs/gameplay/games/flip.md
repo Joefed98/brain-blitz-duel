@@ -41,7 +41,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · Tap to flip to the opposite face. Swipe left or right to move to the adjacent face in that direction. On desktop use Space to flip and the left and right arrows for adjacent faces.
+**Agreed** · Tap to flip to the opposite face. Swipe left or right to move to the adjacent face in that direction. No buttons or instructions are drawn; the intro demo teaches the controls. On desktop use Space, Up or W to flip and the left and right arrows for adjacent faces.
 
 ## Levels
 

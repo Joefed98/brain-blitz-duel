@@ -113,7 +113,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         crossOrigin: "anonymous" as const,
       })),
       // No Google Fonts (speed fix F16): Retro's Press Start 2P is self-hosted with the game art's fonts (gameArtFonts.css).
-      // The app's icons (Prompt R; F4): the black logo mark on the ring-gold metal (scripts/brand-icons.ts).
+      // The app's icons: C3, the glowing gold bolt on black (scripts/brand-icons.ts).
       ...APP_ICONS.filter((icon) => icon.use === "favicon").map((icon) => ({
         rel: "icon",
         href: icon.href,
@@ -121,7 +121,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         sizes: `${icon.size}x${icon.size}`,
       })),
       { rel: "apple-touch-icon", href: APP_ICONS.find((icon) => icon.use === "apple-touch-icon")!.href, sizes: "180x180" },
-      // The home-screen app's launch screens (F4): the gold bolt on --jz-bg, one per iPhone screen.
+      // The home-screen app's launch screens (F4): the opening's first frame, one per iPhone screen.
       ...APP_SPLASHES.map((splash) => ({ rel: "apple-touch-startup-image", href: splash.href, media: splash.media })),
       { rel: "manifest", href: "/manifest.webmanifest" },
       // The canonical address: this page's path on APP_URL (src/config/appUrl.ts), never a query

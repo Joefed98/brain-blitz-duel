@@ -52,9 +52,11 @@ import { roomSeed } from "./arcade-skill-bands/games";
 import { LEVELS_ACTION_LEGACY, type LegacyFixture } from "./levels-action-legacy-record";
 import { skylineOracle } from "./skyline-oracle";
 import { pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 
 // The rounds before the planned pairs (skylineRev 15, 22 Dec 2026; skyline-pairs-check): this check's stamps, as dealt then.
 pinSkylinePrePairs(true);
+setDealPin("skylinePreGold", true); // skylineRev 14 (gold blocks without Overcharge): skylineRev 13 is the deal before it
 
 let failures = 0;
 let passes = 0;

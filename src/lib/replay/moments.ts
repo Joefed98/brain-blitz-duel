@@ -19,6 +19,7 @@ import { ARCADE_FX_SPECS, ENGINE_FX_SPECS, ORBIT3_FX } from "@/lib/arcade/arcade
 import type { PuzzleData } from "@/lib/duel/types";
 import { ORBIT_REV3 } from "@/lib/arcade/orbit";
 import { tdTargetsOf } from "@/lib/arcade/tenDrop";
+import { LL_RUN_TICKS } from "@/lib/arcade/landing";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type MomentCategory = "success" | "finish" | "near-miss" | "save";
@@ -174,6 +175,17 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // The Storm (22 Dec 2026): STORM_FX declares no success events; two own counters.
   own("storm", "dodge", 20, "A last-moment dodge", "near-miss"),
   own("storm", "outlasted", 90, "Outlasted the storm", "finish"),
+  // Follow and the highlights for eight more (24 Dec 2026): these four declare no success events, so their own counters.
+  own("chargebank", "last-light-bank", 35, "Banked on the last warning light", "near-miss"),
+  own("chargebank", "target-banked", 90, "The whole target banked", "finish"),
+  own("circuit", "wire-streak", 35, "Ten more fresh tiles without a burn-out"),
+  own("circuit", "no-burn-out", 85, "The buzzer without a burn-out", "finish"),
+  own("divide", "beacon-claimed", 40, "A gold beacon claimed"),
+  own("divide", "line-near", 20, "A spark past the open line", "near-miss"),
+  own("divide", "land-target", 85, "The land target reached", "finish"),
+  own("landing", "low-fuel-down", 40, "A low-fuel plane landed"),
+  own("landing", "five-down", 15, "Five more planes landed"),
+  own("landing", "shift-over", 90, "Every plane kept apart to the end", "finish"),
   // Ricochet (ricoRev 2, the ninja wall-climb, 1 Nov 2026; Moon Climb, ricoRev 3: a Flow step and a sky lantern ridden)
   fx("ricochet", 0, "pop", "coin-taken", 5, "Coin taken or Flow step"),
   fx("ricochet", 1, "combo", "lantern-taken", 30, "Lantern taken or ridden"),
@@ -495,6 +507,28 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
       return [
         { row: row("dodge"), count: (s) => s.closes, label: () => "DODGED!" },
         { row: row("outlasted"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "OUTLASTED!" },
+      ];
+    case "chargebank":
+      return [
+        { row: row("last-light-bank"), count: (s) => s.clutches, label: () => "CLUTCH!" },
+        { row: row("target-banked"), count: (s) => (s.target > 0 && s.banked >= s.target ? 1 : 0), label: () => "TARGET BANKED!" },
+      ];
+    case "circuit":
+      return [
+        { row: row("wire-streak"), count: (s) => s.best, every: 10, label: (_s, n) => `${n} IN A ROW` },
+        { row: row("no-burn-out"), count: (s) => (s.ended === 1 && s.acted === 1 && s.burns === 0 ? 1 : 0), label: () => "STILL LIVE!" },
+      ];
+    case "divide":
+      return [
+        { row: row("beacon-claimed"), count: (s) => s.beacons, label: () => "BEACON!" },
+        { row: row("line-near"), count: (s) => s.nears, label: () => "CLOSE!" },
+        { row: row("land-target"), count: (s) => (s.targetTick > 0 ? 1 : 0), label: () => "LAND CLAIMED!" },
+      ];
+    case "landing":
+      return [
+        { row: row("low-fuel-down"), count: (s) => s.landings.filter((l: { fuel: number }) => l.fuel).length, label: () => "LOW FUEL, DOWN!" },
+        { row: row("five-down"), count: (s) => s.landings.length, every: 5, label: (_s, n) => `${n} DOWN` },
+        { row: row("shift-over"), count: (s) => (s.acted === 1 && s.crash === null && s.tick >= LL_RUN_TICKS ? 1 : 0), label: () => "ALL CLEAR!" },
       ];
     default:
       return [];

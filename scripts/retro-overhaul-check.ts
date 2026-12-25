@@ -755,7 +755,8 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
         }
       }
     }
-    ok(draws > 0, `${type}: its renderer draws text (${draws} draws seen)`);
+    // Changed with Joe's approval, 24 Dec 2026 (the signed looks): Breaker, Meteor and Blockzone draw no text on the board either.
+    ok(["burst", "cross", "rally", "breaker", "snake", "blockfall"].includes(type) ? draws === 0 : draws > 0, `${type}: its renderer draws text, or none where the signed look has none (${draws} draws seen)`);
     ok(small.size === 0, `${type}: no text below ${RETRO_SCREEN_MIN_PX} px on a 390 × 844 phone (smallest ${smallest.toFixed(1)} px)${small.size ? `: ${[...small].slice(0, 6).join(", ")}` : ""}`);
   }
 }

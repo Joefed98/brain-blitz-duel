@@ -32,12 +32,11 @@ export type { ChallengeCond, ChallengeGoal, ChallengeLevel, PracticeChallenge } 
 export { LIVE_CHALLENGE_LEVELS } from "./practiceChallenges.data";
 
 /**
- * Games held out of the challenge pool (21 Dec 2026, Joe): Ball Tracker, Three Cups, Free Kick and Rings came back or changed
- * in the Dec 2026 batch and have no recorded real graded runs yet (their play kits are on the Codex list), so
- * practice-challenges-check can't prove their challenges read fields real runs carry. They return to the pool, and their
- * stored completions with them, once a kit records runs for them; nothing stored is touched.
+ * Games held out of the challenge pool: ones with no recorded real graded runs, so practice-challenges-check can't prove
+ * their challenges read fields real runs carry. Empty since 24 Dec 2026 (Joe): Ball Tracker, Three Cups, Top Bins and
+ * Turntable, held on 21 Dec, have play kits (scripts/challenge-kits.ts) and are back, their stored completions with them.
  */
-export const CHALLENGE_POOL_HELD: readonly string[] = ["balltrack", "cups", "freekick", "rings"];
+export const CHALLENGE_POOL_HELD: readonly string[] = [];
 
 export const PRACTICE_CHALLENGES: readonly PracticeChallenge[] = CATALOGUE.filter((c) => !CHALLENGE_POOL_HELD.includes(c.type));
 

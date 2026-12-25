@@ -7,6 +7,8 @@
  *
  * Places only: the round's score out of 200, the totals and a Total score room's winner never read this.
  */
+import { placeAhead, placeRound, type PlaceFact } from "./placeRule";
+
 interface RankedRow {
   score: number;
   extra?: unknown;
@@ -30,10 +32,42 @@ export function survivalAhead(a: { survived?: number | undefined; score: number 
   return (a.survived ?? 0) - (b.survived ?? 0) || a.score - b.score;
 }
 
-/** The round's winner, or everyone level at the top: best score, or best survival then score. Nobody on 0 wins one. */
-export function roundTopSlots(rows: readonly { slot: number; roundScore: number; roundSurvived?: number | undefined }[]): number[] {
-  const ranked = rows.map((row) => ({ slot: row.slot, survived: row.roundSurvived, score: row.roundScore }));
-  const survival = survivalRound(ranked);
-  const ahead = (a: (typeof ranked)[number], b: (typeof ranked)[number]) => (survival ? survivalAhead(a, b) : a.score - b.score);
+/** A round row as it is ranked: its score, its survival (The Storm) and its placing fact (placeRule.ts, newer rooms). */
+export interface RankKey {
+  score: number;
+  survived?: number | undefined;
+  place?: PlaceFact | undefined;
+}
+
+/**
+ * How a round compares two of its rows (above 0: `a` is ahead): the placing rule where any row carries its fact
+ * (placeRule.ts), else survival for The Storm, else the score alone. An older room's rows carry no fact.
+ */
+export function roundAhead(rows: readonly RankKey[]): (a: RankKey, b: RankKey) => number {
+  if (placeRound(rows)) return placeAhead;
+  return survivalRound(rows) ? survivalAhead : (a, b) => a.score - b.score;
+}
+
+/** The round's winner, or everyone level at the top. Nobody on 0 wins one. */
+export function roundTopSlots(rows: readonly RoundRow[]): number[] {
+  const ranked = rows.map(rankKeyOf);
+  const ahead = roundAhead(ranked);
   return ranked.filter((row) => row.score > 0 && ranked.every((other) => ahead(other, row) <= 0)).map((row) => row.slot);
+}
+
+/** A standings row's round (scoring.ts Standing). */
+export interface RoundRow {
+  slot: number;
+  roundScore: number;
+  roundSurvived?: number | undefined;
+  roundFact?: PlaceFact | undefined;
+}
+
+export const rankKeyOf = (row: RoundRow): RankKey & { slot: number } => ({ slot: row.slot, score: row.roundScore, survived: row.roundSurvived, place: row.roundFact });
+
+/** True when something other than the score separates two rows of the round: a margin in points would mislead. */
+export function placedOffScore(rows: readonly RoundRow[]): boolean {
+  const ranked = rows.map(rankKeyOf);
+  if (!placeRound(ranked)) return survivalRound(ranked);
+  return ranked.some((a) => ranked.some((b) => placeAhead(a, b) > 0 && a.score <= b.score));
 }

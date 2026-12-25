@@ -10,7 +10,10 @@
  * scenery (a marble is home once it leaves the maze through its exit).
  */
 import { TILT_B_CUP, tiltCellCentre, type Maze, type TiltState } from "@/lib/arcade/tilt";
+import { edgeSegment, halfOf, wallEdges } from "@/lib/arcade/tiltEdges";
 import { TILT_PLATE } from "@/lib/arcade/tiltPlates";
+
+export { halfOf };
 
 const FP = 256;
 const DX = [1, 0, -1, 0];
@@ -91,33 +94,6 @@ export function mazeOf(state: Readonly<TiltState>): Maze {
   return state.list[Math.min(state.level, state.list.length - 1)]!;
 }
 
-/** The maze's half-width (px): maze-frame FP → disc frame is v / FP − half. */
-export function halfOf(m: Maze): number {
-  return (m.n * (m.cs / FP)) / 2;
-}
-
-function openNeighbour(m: Maze, c: number, d: number): number {
-  const i = (c % m.n) + DX[d]!;
-  const j = Math.trunc(c / m.n) + DY[d]!;
-  if (i < 0 || j < 0 || i >= m.n || j >= m.n) return -1;
-  const nc = j * m.n + i;
-  if (!m.inside[nc]) return -1;
-  const wall = d === 0 ? m.wallR[c] : d === 1 ? m.wallD[c] : d === 2 ? m.wallR[nc] : m.wallD[nc];
-  return wall ? -1 : nc;
-}
-
-/** One cell edge as a segment in the disc frame. */
-function edgeSegment(m: Maze, c: number, d: number): [number, number, number, number] {
-  const cs = m.cs / FP;
-  const o = halfOf(m);
-  const x = (c % m.n) * cs - o;
-  const y = Math.trunc(c / m.n) * cs - o;
-  if (d === 0) return [x + cs, y, x + cs, y + cs];
-  if (d === 1) return [x, y + cs, x + cs, y + cs];
-  if (d === 2) return [x, y, x, y + cs];
-  return [x, y, x + cs, y];
-}
-
 /** A bar along a segment: `w` wide, `h` tall, its round caps (the 2D strips' line caps) as w / 2 past each end. */
 function bar(prop: Piece["prop"], seg: readonly number[], w: number, h: number, tag?: string): Piece {
   const [x0, y0, x1, y1] = seg as [number, number, number, number];
@@ -135,21 +111,7 @@ function bar(prop: Piece["prop"], seg: readonly number[], w: number, h: number, 
 
 /** The walls, exactly the edges the 2D renderer strokes (tiltArt.renderer.ts `walls`): each shared edge once. */
 export function wallPieces(m: Maze, w: number = TILT3D.wallW): Piece[] {
-  const out: Piece[] = [];
-  for (let c = 0; c < m.n * m.n; c++) {
-    if (!m.inside[c]) continue;
-    for (let d = 0; d < 4; d++) {
-      if (c === m.exit && d === m.exitDir) continue;
-      if (c === m.exit2 && d === m.exitDir2) continue;
-      if (openNeighbour(m, c, d) >= 0) continue;
-      const i = (c % m.n) + DX[d]!;
-      const j = Math.trunc(c / m.n) + DY[d]!;
-      const nIn = i >= 0 && j >= 0 && i < m.n && j < m.n && m.inside[j * m.n + i] === 1;
-      if (nIn && d >= 2) continue;
-      out.push(bar("wall", edgeSegment(m, c, d), w, TILT3D.wallH));
-    }
-  }
-  return out;
+  return wallEdges(m).map((seg) => bar("wall", seg, w, TILT3D.wallH));
 }
 
 export function icePieces(m: Maze): Piece[] {

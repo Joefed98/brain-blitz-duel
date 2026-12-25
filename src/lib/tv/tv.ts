@@ -108,6 +108,8 @@ export interface TvView {
   /** Standings through `standingsThrough` (0: none yet). */
   standings: TvStanding[];
   standingsThrough: number;
+  /** A position points room: the standings' totals are placing points (absent on a Total score room). */
+  placings?: true;
   /** The current round's scores, only once everyone may read them (the final round: from the winner reveal). */
   roundScores: TvRoundScore[] | null;
   /** The final round's results are held (its results screen, before the winner reveal). */

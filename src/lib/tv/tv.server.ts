@@ -17,22 +17,25 @@ import { puzzleInfo, puzzleName, puzzlePauseMs, puzzleTimeLimitMs, roomRevealMs 
 import { roomPuzzleCloseMs } from "@/lib/duel/roomClose";
 import { elapsedMs, roundResultOrder } from "@/lib/duel/resultPresentation";
 import { roundClockMs } from "@/lib/duel/buzzer";
+import { placeFactOf } from "@/lib/duel/placeRule";
 import { survivalRank } from "@/lib/duel/roundRank";
 import { roundPlaces, tieMarks } from "@/lib/duel/tieDisplay";
 import type { Standing } from "@/lib/duel/scoring";
 import { FINAL_SCORES_IN_MS, goneAtEnd } from "@/lib/duel/roomFlow";
+import { dbError, isMissingRelation, orThrow } from "@/lib/duel/dbError";
 import { withPresence } from "@/lib/duel/presence.server";
 import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
 import { INTRO_MS, NEXT_ROUND_AUTO_MS, STANDINGS_MS } from "@/lib/duel/types";
 import { winnerRevealMsFor } from "@/lib/duel/winnerScene";
 import { standings } from "@/lib/duel/scoring";
-import { roomScoringMode } from "@/lib/duel/scoringMode";
+import { scoringModeFor } from "@/lib/duel/roomScoring.server";
+import { roomScoringMode, type ScoringMode } from "@/lib/duel/scoringMode";
 import { roomTieRounds } from "@/lib/duel/tieBreak";
 import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { finalRoundHeld, replayRoundClosed } from "@/lib/replay/access";
 import { TV_CODE_LENGTH, TV_CODE_TTL_MS, type TvAnswer, type TvCards, type TvView } from "./tv";
 import { tvSeenDue, tvSounding } from "./tvShow";
-import { isPhotoFinish, cleanSweepSlot } from "@/lib/fx/roomVoices";
+import { photoFinishRows, cleanSweepSlot } from "@/lib/fx/roomVoices";
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { liveScoreMax } from "@/lib/live/packet";
@@ -59,12 +62,12 @@ export async function tvAttachedFor(client: Db, roomId: string, nowMs: number): 
 
 /** The room's TV code for a seated player (made once; the same code again after). Null when refused. */
 export async function tvCodeFor(client: Db, roomId: string, userId: string, nowMs: number): Promise<{ code: string } | null> {
-  const { data: room } = await readRoom(client, roomId);
+  const room = orThrow(await readRoom(client, roomId), "tv room");
   if (!room || !live(room)) return null;
-  const { data: players } = await readPlayers(client, roomId);
+  const players = orThrow(await readPlayers(client, roomId), "tv players");
   const me = (players ?? []).find((p) => p.user_id === userId);
   if (!me || me.status === "left") return null;
-  const { data: existing } = await readTvCodeForRoom(client, roomId);
+  const existing = orThrow(await readTvCodeForRoom(client, roomId), "tv code");
   if (existing) {
     const made = msOf(existing.created_at);
     if (made !== null && nowMs - made < TV_CODE_TTL_MS) return { code: existing.code };
@@ -81,25 +84,35 @@ export async function tvCodeFor(client: Db, roomId: string, userId: string, nowM
 }
 
 /**
+ * The stored row of a code, null when there is none (or no TV table yet). A failed read throws: the TV counts it as a
+ * dropped poll and asks again, where "no such code" or "that room has closed" would send it back to its entry screen.
+ */
+async function storedCode(client: Db, code: string) {
+  const { data, error } = await readTvCode(client, code);
+  if (error && !isMissingRelation(error)) throw dbError(error, "tv code");
+  return error ? null : data;
+}
+
+/**
  * The TV's view of the room a code opens, or a refusal. Each poll is noted with the TV's sound (at most every
  * TV_SEEN_EVERY_MS), which is how the room's phones learn a TV is attached (tvAttachedFor).
  */
 export async function tvViewFor(client: Db, code: string, nowMs: number, sound = false, watcher?: string): Promise<TvAnswer> {
-  const { data: row } = await readTvCode(client, code);
+  const row = await storedCode(client, code);
   if (!row) return { ok: false, reason: "code" };
   const made = msOf(row.created_at);
   if (made === null || nowMs - made >= TV_CODE_TTL_MS) return { ok: false, reason: "ended" };
-  const { data: room } = await readRoom(client, row.duel_id);
+  const room = orThrow(await readRoom(client, row.duel_id), "tv room");
   if (!room || !live(room)) return { ok: false, reason: "ended" };
   if (tvSeenDue(row, sound, nowMs, watcher)) await noteTvSeen(client, code, sound, new Date(nowMs).toISOString(), watcher).catch(() => undefined);
-  const { data: playerRows } = await readPlayers(client, room.id);
+  const playerRows = orThrow(await readPlayers(client, room.id), "tv players");
   const inRoom = (playerRows ?? []).filter((p) => p.status !== "left");
   // The final screens mark players who have gone (F10): only then is the heartbeat read.
   const players = room.status === "finished" || room.phase === "winner_reveal" ? await withPresence(client, room.id, inRoom) : inRoom;
-  const { data: resultRows } = await readRoomResults(client, room.id);
+  const resultRows = orThrow(await readRoomResults(client, room.id), "tv results");
   // A rated or tournament room keeps its rivals' live scores off the TV (its hidden finish); asked only when it matters.
   const match = tvLiveRound(room) !== null && (await isMatchRoom(client, room.id));
-  return buildTvView(room, players, resultRows ?? [], nowMs, match);
+  return buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room));
 }
 
 async function isMatchRoom(client: Db, roomId: string): Promise<boolean> {
@@ -148,7 +161,7 @@ export function tvRoundScores(
   const clock = roundClockMs(puzzle);
   const times = new Map(rows.map((r) => [r.player_slot, elapsedMs(r, limit, clock, puzzle?.type)]));
   const ordered = roundResultOrder(
-    rows.map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r) }) as unknown as Standing),
+    rows.map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r), roundFact: placeFactOf(r.extra) }) as unknown as Standing),
     times,
   );
   const marks = tieMarks(roundPlaces(ordered, times));
@@ -211,6 +224,8 @@ export function buildTvView(
   nowMs: number,
   /** A rated or tournament room: no live scores on the TV. */
   match = false,
+  /** The scoring the room is read with (roomScoring.server.ts: a rated room is always Total score). */
+  mode: ScoringMode = roomScoringMode(room),
 ): TvView {
   const status = room.status as TvView["status"];
   const playing = status === "in_progress";
@@ -226,7 +241,7 @@ export function buildTvView(
   let through = 0;
   for (let r = 1; r <= Math.max(round, 0); r++) if (replayRoundClosed(room, r)) through = r;
   const tableThrough = (n: number) =>
-    n >= 1 ? standings([...players], results.filter((r) => r.round_number <= n), n, new Map(), roomTieRounds(pubs), roomScoringMode(room)) : [];
+    n >= 1 ? standings([...players], results.filter((r) => r.round_number <= n), n, new Map(), roomTieRounds(pubs), mode) : [];
   const table = tableThrough(through);
   // The table before the last open round, for the TV's count-up and slide (the show, 5 Dec 2026).
   const before = tableThrough(through - 1);
@@ -246,7 +261,7 @@ export function buildTvView(
     category: titled ? puzzleInfo(titled).category : null,
     phaseStartedAtMs: msOf(room.phase_started_at),
     phaseDueAtMs: tvPhaseDueAtMs(room, pubs[round - 1], () =>
-      winnerRevealMsFor([...players].filter((p) => p.status !== "left"), [...results], roundCount, roomScoringMode(room)),
+      winnerRevealMsFor([...players].filter((p) => p.status !== "left"), [...results], roundCount, mode),
     ),
     timeLimitMs: puzzle && playing ? puzzleTimeLimitMs(puzzle) : null,
     serverNowMs: nowMs,
@@ -267,11 +282,12 @@ export function buildTvView(
       return p && goneAtEnd(p, nowMs) ? { ...row, left: true } : row;
     }),
     standingsThrough: through,
+    ...(mode === "placings" ? { placings: true as const } : {}),
     previousStandings: before.map((s) => ({ slot: s.slot, total: s.points ?? s.total, position: s.position })),
     picks: picksLine(readRoomSettings(room.selected_categories).settings.picks),
     ending: finalOpen
       ? {
-          photoFinish: isPhotoFinish(table.map((s) => s.points ?? s.total)),
+          photoFinish: photoFinishRows(table),
           cleanSweep: cleanSweepSlot(results.filter((r) => r.round_number <= through), roundCount) !== null,
           sharedFirst: table.filter((s) => s.position === 1).length > 1,
         }
@@ -290,13 +306,13 @@ export function buildTvView(
  * drawn on their colour and initial. Never an account or public id. Empty for a refused code or a failed read.
  */
 export async function tvCardsFor(client: Db, code: string, nowMs: number): Promise<TvCards> {
-  const { data: row } = await readTvCode(client, code);
+  const row = await storedCode(client, code);
   if (!row) return {};
   const made = msOf(row.created_at);
   if (made === null || nowMs - made >= TV_CODE_TTL_MS) return {};
-  const { data: room } = await readRoom(client, row.duel_id);
+  const room = orThrow(await readRoom(client, row.duel_id), "tv room");
   if (!room || !live(room)) return {};
-  const { data: playerRows } = await readPlayers(client, room.id);
+  const playerRows = orThrow(await readPlayers(client, room.id), "tv players");
   const seated = (playerRows ?? []).filter((p) => p.status !== "left" && p.user_id);
   const reader = seated.find((p) => p.user_id === row.created_by) ?? seated[0];
   if (!reader?.user_id) return {};
@@ -314,11 +330,11 @@ export async function tvCardsFor(client: Db, code: string, nowMs: number): Promi
 
 /** The room a code opens, or null (a wrong, old or closed code). */
 async function roomOfCode(client: Db, code: string, nowMs: number): Promise<DuelRow | null> {
-  const { data: row } = await readTvCode(client, code);
+  const row = await storedCode(client, code);
   if (!row) return null;
   const made = msOf(row.created_at);
   if (made === null || nowMs - made >= TV_CODE_TTL_MS) return null;
-  const { data: room } = await readRoom(client, row.duel_id);
+  const room = orThrow(await readRoom(client, row.duel_id), "tv room");
   return room && live(room) ? room : null;
 }
 

@@ -90,10 +90,11 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   measure: { mode: "keep", hints: [{ match: /^fill$/i, key: "F" }, { match: /^empty$/i, key: "E" }, R] },
   numline: { mode: "keep", hints: [ENTER(/^place$/i)] },
   blockparty: { mode: "keep", hints: [Z, R] },
-  laser: { mode: "keep", hints: [{ match: /^fire$/i, key: "Space" }, Z, R] },
+  laser: { mode: "keep", hints: [{ match: /^fire$/i, key: "Space" }, R] },
   // Snap (Dec 2026): the one TAP pad; Space taps (DESKTOP_KEYS, Enter too).
   snap: { mode: "keep", hints: [{ match: /^tap\b/i, key: "Space" }] },
   unblock: { mode: "keep", hints: [Z, R] },
+  untangle: { mode: "keep", hints: [Z, R] },
   codeword: { mode: "keep", hints: [], note: "the keypad's keys are the letters themselves" },
   letterwheel: { mode: "keep", hints: [ENTER(/^submit$/i), { match: /^clear/i, key: "Esc" }, { match: /^shuffle/i, key: "Space" }] },
   strikeout: { mode: "keep", hints: [BACK(/^delete$/i), ENTER(/^solve$/i)], note: "the keypad's keys are the letters themselves" },
@@ -104,6 +105,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   wordsmith: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },
   // Word Thief (Dec 2026): as Nucleus, Clear / Done / Enter.
   wordthief: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },
+  codebreaker: { mode: "keep", hints: [BACK(/^lift$/i), ENTER(/^check$/i)], note: "1–8 pick a colour on the tray, which is not a pad: no hint" },
 };
 
 export function desktopButtonsOf(type: string | undefined): DesktopButtons | null {

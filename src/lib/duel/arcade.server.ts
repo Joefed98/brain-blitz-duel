@@ -2,8 +2,9 @@ import { retroDeal } from "./retroDeals.server";
 import { checkOverride } from "@/lib/checkOverride";
 import { dealPinned, setDealPin, type DealPin } from "./dealEra";
 import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
-import { MOON_REV_RACE, moonRaceLevelOf } from "@/lib/arcade/moonRace";
+import { MOON_REV_HERO, MOON_REV_RACE, moonRaceLevelOf } from "@/lib/arcade/moonRace";
 import { moonDealSeedV9 } from "./moonDealV9.server";
+import { moonDealSeedV10 } from "./moonDealV10.server";
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import { bastionDealSeedV8 } from "./bastionDealV8.server";
@@ -82,7 +83,7 @@ import { WHACK_REV_DEPTH, WHACK_REV_NOTES } from "@/lib/arcade/whack";
 import { dealtNotesRev } from "./phoneNotes";
 import { WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_KEEP, WAV_REV_BIG, WAV_REV_WIDE, WAV_REV_OVERCHARGE, WAV_REV_RETRO } from "@/lib/arcade/wavefront";
 import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RALLY_REV_LADDER, RALLY_REV_OVERCHARGE, RALLY_REV_PLACE } from "@/lib/arcade/rally";
-import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE } from "@/lib/arcade/orbit";
+import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
 import { rallyRedesignDealSeed } from "./rallyRedesignDeals.server";
 import { BEAT_REV_SONG } from "@/lib/arcade/beatSong";
@@ -91,8 +92,10 @@ import { BEAT_REV_TARGET, BEAT_REV_FLOOR, BEAT_REV_STD, BEAT_REV_LANES, BEAT_REV
 import { beatDealSeedV13 } from "./beatDealV13.server";
 import { orbitRaceLevelOf } from "@/lib/arcade/orbitRace";
 import { orbitRaceCourseForSeed } from "./orbitRaceBank.server";
-import { SWING_REV_RACE, swingRaceLevelOf } from "@/lib/arcade/swingRace";
+import { orbitCraftCourseForSeed } from "./orbitCraftBank.server";
+import { SWING_REV_HERO, SWING_REV_RACE, swingRaceLevelOf } from "@/lib/arcade/swingRace";
 import { swingDealSeedV21 } from "./swingDealV21.server";
+import { swingDealSeedV22 } from "./swingDealV22.server";
 import { orbitFuelCourseForSeed, orbitLadderCourseForSeed, orbitXpCourseForSeed, orbitHolesForBankSeed, orbitRev3BankEntryForSeed, orbitRev3PlanetsForSeed, encodeRev3Planets } from "./orbitRev3Course.server";
 import { proveSwingSeed } from "./swingProof.server";
 import { SWING_V9_BANK } from "./swingBankV9.server";
@@ -530,14 +533,22 @@ export function generateDual(): DualPuzzleData {
 /** Revision 8 validates a live gesture route at the resolved difficulty before dealing. */
 export function generateRicochet(level?: Level): RicoPuzzleData {
   // ricoRev 9 (22 Dec 2026, docs/gameplay/games/ricochet.md): the race to the summit, from its own proved deal (moonDealV9.server.ts).
+  // ricoRev 10 (24 Dec 2026): the same race with a wider body, from its own proved deal (moonDealV10.server.ts).
   if (!dealPinned("ricoPreRace") && !["ricoPreBig", "ricoPreMid", "ricoPreOvercharge", "ricoPreVines", "ricoPreGestures"].some((p) => dealPinned(p as DealPin)))
-    return { type: "ricochet", seed: moonDealSeedV9(moonRaceLevelOf(level), arcadeSeed()), ricoRev: MOON_REV_RACE };
+    return dealPinned("ricoPreHero")
+      ? { type: "ricochet", seed: moonDealSeedV9(moonRaceLevelOf(level), arcadeSeed()), ricoRev: MOON_REV_RACE }
+      : { type: "ricochet", seed: moonDealSeedV10(moonRaceLevelOf(level), arcadeSeed()), ricoRev: MOON_REV_HERO };
   const seed = arcadeSeed();
   const ricoRev = dealPinned("ricoPreBig") ? MOON_REV : dealPinned("ricoPreMid") ? MOON_BIG_REV : dealPinned("ricoPreOvercharge") ? MOON_MID_REV : dealPinned("ricoPreVines") ? MOON_OC_REV : dealPinned("ricoPreGestures") ? 7 : MOON_GESTURE_REV;
   // Verify the resolved difficulty before the room receives its seed. Only
   // the seed and stamp travel to the client, never the proof log.
   if (ricoRev === MOON_GESTURE_REV) moonDeal(seed, ricoRev, moonLevelOf(ricoRev, level));
   return { type: "ricochet", seed, ricoRev };
+}
+
+/** Checks written for ricoRev 9: deal Moon Climb as before the bigger Captain (returns the previous setting). */
+export function pinRicoPreHero(on: boolean): boolean {
+  return setDealPin("ricoPreHero", on);
 }
 
 /** Checks written for ricoRev 8 and before: deal Moon Climb as before the race (returns the previous setting). */
@@ -1039,6 +1050,11 @@ export function generateBurst(level?: Level): BurstPuzzleData {
   return { type: "burst", seed: burstDealSeedV14(arcadeSeed(), level), burstRev: dealPinned("burstPreOvercharge") ? BURST_REV_SMALL : BURST_REV_OVERCHARGE };
 }
 
+/** Checks written for orbitRev 20: deal Orbit as before the bigger craft (returns the previous setting). */
+export function pinOrbitPreCraft(on: boolean): boolean {
+  return setDealPin("orbitPreCraft", on);
+}
+
 /** Checks written for orbitRev 19 and before: deal Orbit as before the race to the sun (returns the previous setting). */
 export function pinOrbitPreRace(on: boolean): boolean {
   return setDealPin("orbitPreRace", on);
@@ -1106,8 +1122,10 @@ export function generateOrbit(level?: Level): OrbitPuzzleData {
   // orbitRev 20 (22 Dec 2026, docs/gameplay/games/orbit.md): the race to the sun, from its own proved courses (orbitRaceBank.server.ts).
   if (!(["orbitPreRace", "orbitPreChase", "orbitPreOvercharge", "orbitPreLost", "orbitPreBig", "orbitPreGrace", "orbitPreFuel"] as const).some((p) => dealPinned(p))) {
     const seed = arcadeSeed();
-    const course = orbitRaceCourseForSeed(seed, orbitRaceLevelOf(level));
-    return { type: "orbit", seed, orbitRev: ORBIT_REV_RACE, planets: course.p, holes: course.h, extras: course.x };
+    // orbitRev 21 (24 Dec 2026): the same course with the bigger craft (orbitCraftBank.server.ts); orbitPreCraft: orbitRev 20.
+    const craft = !dealPinned("orbitPreCraft");
+    const course = (craft ? orbitCraftCourseForSeed : orbitRaceCourseForSeed)(seed, orbitRaceLevelOf(level));
+    return { type: "orbit", seed, orbitRev: craft ? ORBIT_REV_CRAFT : ORBIT_REV_RACE, planets: course.p, holes: course.h, extras: course.x };
   }
   const seed = arcadeSeed();
   // Levels (docs/arcade-standard/orbit.md "Levels"): Easy, Hard and Expert deal orbitRev 16 on a course from the
@@ -1213,6 +1231,11 @@ export function pinSwingPreLadder(on: boolean): boolean {
   return setDealPin("swingPreLadder", on);
 }
 
+/** Checks written for swingRev 21: deal Grappler as before the bigger Captain (returns the previous setting). */
+export function pinSwingPreHero(on: boolean): boolean {
+  return setDealPin("swingPreHero", on);
+}
+
 /** Checks written for swingRev 20 and before: deal Grappler as before the race through the jungle (returns the previous setting). */
 export function pinSwingPreRace(on: boolean): boolean {
   return setDealPin("swingPreRace", on);
@@ -1221,7 +1244,10 @@ export function pinSwingPreRace(on: boolean): boolean {
 export function generateSwing(level?: Level): SwingPuzzleData {
   // swingRev 21 (22 Dec 2026, docs/gameplay/games/swing.md): the race through the jungle, from its own proved deal (swingDealV21.server.ts).
   if (!(["swingPreRace", "swingPreAssault", "swingPreRework", "swingPreDark", "swingPreSlide", "swingPreBig", "swingPreLadder", "swingPreLight"] as const).some((p) => dealPinned(p)))
-    return { type: "swing", seed: swingDealSeedV21(swingRaceLevelOf(level), arcadeSeed()), swingRev: SWING_REV_RACE };
+    // swingRev 22 (24 Dec 2026): the same race with a bigger body, on the same courses proved again (swingDealV22.server.ts).
+    return dealPinned("swingPreHero")
+      ? { type: "swing", seed: swingDealSeedV21(swingRaceLevelOf(level), arcadeSeed()), swingRev: SWING_REV_RACE }
+      : { type: "swing", seed: swingDealSeedV22(swingRaceLevelOf(level), arcadeSeed()), swingRev: SWING_REV_HERO };
   const roomSeed = arcadeSeed();
   // swingRev 19 (the ladder, D5 23 Nov 2026): every level, Normal included, from the level's own proved deal
   // (swingLadderDeal.server.ts: courses on which the proof player held to Joe's human limits scores exactly 200 through

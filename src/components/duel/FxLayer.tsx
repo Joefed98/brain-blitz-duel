@@ -22,6 +22,8 @@ export function FxLayer({ theme }: { theme?: GameTheme | undefined }) {
     const add = (event: FxEvent) => {
       // No untargeted feedback boxes floating above every game's board.
       if (event.primitive === "glow" || event.primitive === "shake") return;
+      // A play area with the small callout (ComboCharge.tsx) has no room for a second floating figure.
+      if (event.primitive === "scorePop" && document.querySelector("[data-small-callout]")) return;
       const host = layer.current;
       if (!host || nodes.size >= FX_PARTICLE_LIMIT) return;
       const reduced = prefersReducedMotion();

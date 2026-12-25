@@ -32,34 +32,36 @@ function asRoom(row: Tables<"duels">): DuelRow {
  * supabase/migrations/20261117500100_round_puzzle_release.sql), so every server reader gets the full list from there;
  * a room started before that, a waiting room and a finished one read as stored.
  */
-async function withHeldPuzzles(client: Db, room: DuelRow): Promise<DuelRow> {
-  if (room.status === "waiting" || (Array.isArray(room.puzzles_public) && room.puzzles_public.length > 0)) return room;
+async function withHeldPuzzles(client: Db, room: DuelRow): Promise<Result<DuelRow | null>> {
+  if (room.status === "waiting" || (Array.isArray(room.puzzles_public) && room.puzzles_public.length > 0)) return { data: room, error: null };
   const held = await readHeldPublicPuzzles(client, [room.id]);
-  const list = held.get(room.id);
-  return list ? { ...room, puzzles_public: list as unknown as DuelRow["puzzles_public"] } : room;
+  // A room whose held halves couldn't be read isn't a room with no puzzles: the whole read failed.
+  if (held.error) return { data: null, error: held.error };
+  const list = held.data.get(room.id);
+  return { data: list ? { ...room, puzzles_public: list as unknown as DuelRow["puzzles_public"] } : room, error: null };
 }
 
 /** The held public halves of these rooms (a room with none held is missing from the map). */
-export async function readHeldPublicPuzzles(client: Db, roomIds: string[]): Promise<Map<string, Json[]>> {
+export async function readHeldPublicPuzzles(client: Db, roomIds: string[]): Promise<Result<Map<string, Json[]>>> {
   const out = new Map<string, Json[]>();
-  if (!roomIds.length) return out;
-  const { data } = await client.from("duel_secrets").select("duel_id, puzzles_public").in("duel_id", roomIds);
+  if (!roomIds.length) return { data: out, error: null };
+  const { data, error } = await client.from("duel_secrets").select("duel_id, puzzles_public").in("duel_id", roomIds);
   for (const row of data ?? []) {
     if (Array.isArray(row.puzzles_public) && row.puzzles_public.length > 0) out.set(row.duel_id, row.puzzles_public);
   }
-  return out;
+  return { data: out, error };
 }
 
 /** The whole room by id. */
 export async function readRoom(client: Db, roomId: string): Promise<Result<DuelRow | null>> {
   const { data, error } = await client.from("duels").select("*").eq("id", roomId).maybeSingle();
-  return { data: data ? await withHeldPuzzles(client, asRoom(data)) : null, error };
+  return data ? withHeldPuzzles(client, asRoom(data)) : { data: null, error };
 }
 
 /** The whole room by its code. */
 export async function readRoomByCode(client: Db, code: string): Promise<Result<DuelRow | null>> {
   const { data, error } = await client.from("duels").select("*").eq("room_code", code).maybeSingle();
-  return { data: data ? await withHeldPuzzles(client, asRoom(data)) : null, error };
+  return data ? withHeldPuzzles(client, asRoom(data)) : { data: null, error };
 }
 
 /** What a room link may tell a visitor: whether it can be joined. */
@@ -132,7 +134,7 @@ export async function readHostRecentPuzzles(
   // same banked boards it always did.
   const empty = data.filter((r) => !Array.isArray(r.puzzles_public) || r.puzzles_public.length === 0).map((r) => r.id);
   const held = await readHeldPublicPuzzles(client, empty);
-  return { data: data.map((r) => ({ puzzles_public: held.get(r.id) ?? r.puzzles_public })), error };
+  return { data: data.map((r) => ({ puzzles_public: held.data.get(r.id) ?? r.puzzles_public })), error: held.error };
 }
 
 /** The host's last room's stored settings. */
@@ -143,21 +145,6 @@ export async function readHostLastCategories(
   const { data, error } = await client
     .from("duels")
     .select("selected_categories")
-    .eq("host_user_id", hostUserId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return { data, error };
-}
-
-/** The host's last room's scoring (the column is missing before its migration: the error says so). */
-export async function readHostLastScoring(
-  client: Db,
-  hostUserId: string,
-): Promise<Result<{ scoring_mode: string } | null>> {
-  const { data, error } = await client
-    .from("duels")
-    .select("scoring_mode")
     .eq("host_user_id", hostUserId)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -517,6 +504,15 @@ export async function restartRoom(
     p_room_id: roomId,
     p_host_id: hostUserId,
   });
+  return { data, error };
+}
+
+/**
+ * restartRoom with the game's history entry corrected in the same transaction (migration 20261224100200): `entry` is
+ * the winner, score and forfeit marks the server worked out, laid over the entry the reset appends.
+ */
+export async function restartRoomAs(client: Db, roomId: string, hostUserId: string, entry: Json): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("play_again_with_winner", { p_room_id: roomId, p_host_id: hostUserId, p_entry: entry });
   return { data, error };
 }
 

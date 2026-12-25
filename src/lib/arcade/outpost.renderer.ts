@@ -15,7 +15,7 @@ import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPla
 import { reducedMotion } from "./art.renderer";
 import {
   OP_ARMOURED, OP_BARRAGE_R, OP_CHAIN_HITS, OP_CHAIN_REACH, OP_COOLDOWN, OP_FLYER, OP_FREEZE_REACH, OP_HEARTS, OP_LEVELS, OP_MORTAR_FLIGHT, OP_ORB_KEYS,
-  OP_PATH_NAMES, OP_RANGE, OP_SHIELDED, OP_TOWER_NAMES, OP_U, OP_UPGRADE_WAVE, opCanSend, opDealOf, opFrozen, opHeld, opMap, opMapKeyAt, opMapOf,
+  OP_PATH_NAMES, OP_RANGE, OP_SHIELDED, OP_TOWER_NAMES, OP_U, OP_UPGRADE_WAVE, OUTPOST_REV_CROSSING, opCanSend, opDealOf, opFrozen, opHeld, opMap, opMapKeyAt, opMapOf,
   opOrbXY, opStep, outpostGameFor, type OpDeal, type OpLevel, type OpState, type OpMapKey,
 } from "./outpost";
 import { OP_X, opCrossingCooldown } from "./outpostCrossing";
@@ -25,6 +25,7 @@ import {
 } from "./outpostScene";
 import { coreModel, coreTip, newModel, OP_TOWER_COL, portalModel, towerModel, towerTip, type OpModel } from "./outpostModel";
 import { opSpecialWords, opTopSpecials, type OpSummary } from "./outpostSummary";
+import { drawValley, drawValleyStill, newValleyMemory, valleyReach, valleyTapCentres, VALLEY_TOWER, type ValleyMemory } from "./outpostValley.renderer";
 
 /* ================================ Look ================================ */
 
@@ -56,6 +57,8 @@ export interface OpView {
   paths: boolean;
   /** A tower being held (the hold ring): its socket and when the press began (ms). */
   hold: { pad: number; at: number } | null;
+  /** outpostRev 2: what the valley's drawing remembers between frames. */
+  valley: ValleyMemory;
   /** Mortar shells seen in flight last frame and the bursts they left (display memory). */
   shells: number[];
   bursts: { x: number; y: number; r: number; t: number; sky: boolean }[];
@@ -63,7 +66,7 @@ export interface OpView {
 }
 
 export function opNewView(): OpView {
-  return { size: { width: 359, height: 471 }, sel: -1, paths: false, hold: null, shells: [], bursts: [], tick: -1 };
+  return { size: { width: 359, height: 471 }, sel: -1, paths: false, hold: null, valley: newValleyMemory(), shells: [], bursts: [], tick: -1 };
 }
 
 let liveView: OpView | null = null;
@@ -132,6 +135,7 @@ function projFor(level: OpMapKey, W: number, H: number, kind: OpKind): Proj {
 
 /** Each socket's tap circle centre (px): on its plate when empty, on its crystal (1.35 m up) once built. */
 export function opTapCentres(s: Pick<OpState, "seed" | "lv" | "rev" | "tw" | "ended">, size: CanvasSize): [number, number][] {
+  if (s.rev === OUTPOST_REV_CROSSING) return valleyTapCentres(s, size);
   const level = opMapKeyAt(s);
   const P = projFor(level, size.width, size.height, opKindOf(s));
   return opMap(level).pads.map((q, i) => {
@@ -1414,6 +1418,8 @@ function opCoreAt(s: OpState, w: number, h: number): { x: number; y: number } {
 /** The whole picture in 2D (the fallback, the reveal, replays), with the success layer. */
 export function drawOutpost(ctx: CanvasRenderingContext2D, s: OpState, size: CanvasSize, view: OpView | null): void {
   if (view) view.size = { width: size.width, height: size.height };
+  // The December 2026 look (outpostValley.renderer.ts); outpostRev 1 keeps the violet field below.
+  if (s.rev === OUTPOST_REV_CROSSING) return drawValley(ctx, s, size, view ? { mem: view.valley, sel: view.sel, hold: view.hold } : null);
   arcadeFx(ctx, OUTPOST_FX, s, () => {
     drawOpWorld(ctx, s, size, view);
     drawOpFlashes(ctx, s, size, view);
@@ -1473,7 +1479,8 @@ export function drawOutpostSummary(ctx: CanvasRenderingContext2D, w: number, h: 
   const s = sum.state;
   const level = opMapKeyAt(s);
   const size = { width: w, height: h };
-  drawOpWorld(ctx, s, size, null, "reveal");
+  const valley = s.rev === OUTPOST_REV_CROSSING ? drawValleyStill(ctx, s, size) : null;
+  if (!valley) drawOpWorld(ctx, s, size, null, "reveal");
   const P = projFor(level, w, h, "reveal");
   const mp = opMap(level);
   const top = opTopSpecials(sum);
@@ -1489,14 +1496,15 @@ export function drawOutpostSummary(ctx: CanvasRenderingContext2D, w: number, h: 
           : m(OP_RANGE[2]);
     ctx.save();
     ctx.setLineDash([6, 5]);
-    groundRing(ctx, P, m(q[0]), m(q[1]), reach, lead.tower === 1 ? "rgba(94,230,255,0.85)" : "rgba(255,210,122,0.85)", 1.6);
+    if (valley) valleyReach(ctx, s, size, lead.pad, reach, lead.tower === 1 ? "rgba(160,244,255,0.95)" : "rgba(255,226,130,0.95)");
+    else groundRing(ctx, P, m(q[0]), m(q[1]), reach, lead.tower === 1 ? "rgba(94,230,255,0.85)" : "rgba(255,210,122,0.85)", 1.6);
     ctx.restore();
   }
   // Labels: one over each of the two towers, kept inside the picture and off each other.
   const boxes: { x: number; y: number; w: number }[] = [];
   top.forEach((p) => {
     const q = mp.pads[p.pad]!;
-    const c = P.p([m(q[0]), m(q[1]), 1.1]);
+    const c = valley ? [valley.pads[p.pad]![0], valley.pads[p.pad]![1] - 58 * valley.k] as const : P.p([m(q[0]), m(q[1]), 1.1]);
     const text = opSpecialWords(p);
     ctx.font = `800 12px ${FONT}`;
     const tw = Math.min(w - 16, ctx.measureText(text).width + 22);
@@ -1504,9 +1512,9 @@ export function drawOutpostSummary(ctx: CanvasRenderingContext2D, w: number, h: 
     const y = Math.max(8, Math.min(h - 30, c[1]));
     for (const b of boxes) if (Math.abs(b.y - y) < 24 && x < b.x + b.w && x + tw > b.x) x = b.x + b.w + 6 > w - 8 - tw ? Math.max(8, b.x - tw - 6) : b.x + b.w + 6;
     boxes.push({ x, y, w: tw });
-    const col = p.tower === 1 ? "#5EE6FF" : p.tower === 0 ? "#FFC83A" : "#FF7A3D";
+    const col = valley ? VALLEY_TOWER[p.tower]! : p.tower === 1 ? "#5EE6FF" : p.tower === 0 ? "#FFC83A" : "#FF7A3D";
     rr(ctx, x, y, tw, 22, 11);
-    ctx.fillStyle = "rgba(10,8,32,0.9)";
+    ctx.fillStyle = valley ? "rgba(24,34,26,0.93)" : "rgba(10,8,32,0.9)";
     ctx.fill();
     ctx.strokeStyle = col;
     ctx.lineWidth = 1.5;
@@ -1516,6 +1524,8 @@ export function drawOutpostSummary(ctx: CanvasRenderingContext2D, w: number, h: 
     ctx.textBaseline = "middle";
     ctx.fillText(text, x + tw / 2, y + 11.5, tw - 12);
   });
+  // The valley's base wears its own hearts; the header line over the picture says how many are left.
+  if (valley) return;
   // Hearts over the core, and their count.
   const tip = P.p(coreTip(m(mp.core[0]), m(mp.core[1])));
   for (let k = 0; k < OP_HEARTS; k++) heart(ctx, tip[0] - 27 + k * 18, tip[1] - 12, 15, k < s.hearts ? "#FF4D6D" : "rgba(60,50,90,0.9)");

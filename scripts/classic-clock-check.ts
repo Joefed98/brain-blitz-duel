@@ -22,7 +22,7 @@ const { practiceGradeFn, practiceGradeQueuedFn } = await import("../src/lib/duel
 let cases = 0;
 for (const [type, id, deadline, max, old] of [
   ["target", "target.countdown", 30000, 30, false],
-  ["sudoku", "sudoku.speed", 45000, 40, false],
+  ["sudoku", "sudoku.speed", 45000, 30, false],
   ["target", "target.countdown", 30000, 35, true],
 ] as const) {
   const challenge = challengeById(id)!;
@@ -57,7 +57,9 @@ for (const [type, id, deadline, max, old] of [
         assert.equal(result.classicClock.rev, 1);
         if (answer === solve) {
           assert.equal(result.classicClock.elapsedMs, elapsed);
-          assert.equal(extra.parts.speed, max);
+          // Exact's speed falls the moment its goal's time passes; Box Six's stays full for longer, so its goal reads the clock.
+          const late = type === "target" && !old && elapsed > deadline;
+          assert(late ? extra.parts.speed < max : extra.parts.speed === max);
         }
         const evaluation = evaluateChallenge(challenge, { ...result, extra });
         assert.equal(evaluation.met, expected, JSON.stringify({ type, old, seed, elapsed, queued, evaluation, extra }));

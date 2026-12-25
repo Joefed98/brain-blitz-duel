@@ -1,0 +1,80 @@
+/* Double Take's December 2026 look (doubleTakePaintedStage.tsx): two pictures edge to edge on dusk plum. */
+.dt-stage {
+  background: linear-gradient(180deg, #381a37, #221930 28px);
+}
+.dt-look {
+  position: relative;
+  margin-inline: auto;
+}
+.dt-look .dt-paint-panel {
+  border-radius: 0;
+  box-shadow: none;
+}
+.dt-paint-over {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.dt-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-inline: 16px 14px;
+}
+.dt-top > .looks-count {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+/* A dot a miss allowed; the newest used one wears a ring. */
+.dt-misses {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 800;
+}
+.dt-misses b {
+  color: #ff7d8a;
+  font-size: 13px;
+  line-height: 1;
+}
+.dt-misses i {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #927c9d;
+}
+.dt-misses i[data-on] {
+  background: #ff4d60;
+}
+.dt-misses i[data-last]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid #ffd9dc;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe9ea 0 1.8px, #ff4d60 2.4px);
+  box-shadow: 0 0 9px 3px rgb(255 50 84 / 0.6);
+}
+/* The bottom button's strip, on the stage's own plum. */
+.dt-foot {
+  padding-top: 8px;
+}
+/* The signed 44 px at every size (a tall phone's dock would grow it into the strip's clear foot). */
+[data-puzzle-play] .dt-stage .dt-foot .play-button.play-button {
+  min-height: 44px;
+}
+.dt-bonus {
+  margin-left: 14px;
+  color: var(--jz-white);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dt-bonus[data-dt-hidden="found"] {
+  color: #ffd873;
+}

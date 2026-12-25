@@ -107,7 +107,8 @@ function compareLoud(label: string, puzzle: PuzzleData, answer: string, claimed:
   const ms = Math.min(claimed, Math.max(0, puzzleTimeLimitMs(puzzle) - lastLogMs(answer)));
   let practice: string;
   try {
-    practice = view(gradeAnswer(puzzle, answer, ms, extra));
+    // Three Cups is also graded on the receipt time, which Practice passes too (practice.functions.ts).
+    practice = view(gradeAnswer(puzzle, answer, ms, extra, puzzle.type === "cups" ? ms : undefined));
   } catch (error) {
     failures.push(`${label}: practice grading threw (${(error as Error).message})`);
     return;
@@ -235,7 +236,7 @@ src(/drafts\.push\(latest\.current\.stateKey, answer\);/.test(route), "drafts ca
 src(/drafts\.prune\(stateKey\);/.test(route) && !/clearStageState\(stateKey\)/.test(route), "a restored draft for this round survives the round's reset");
 // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knockout also leaves out knocked-out players).
 src(/r\.round_number === round && roomPlayers\.some\(\(p\) => p\.player_slot === r\.player_slot && p\.status === "active" && !isKnockedOut\(knockout, p\.player_slot\)\)/.test(route), "the phone counts active players' answers only");
-src((server.match(/await activeAnsweredCount\(client,/g) ?? []).length === 2, "both server functions count active players' answers only");
+src((server.match(/await activeAnsweredCount\(client,/g) ?? []).length === 1 && /const waitingOn = activePlayers\(players, room\.format_state\);/.test(server) && /const answered = waitingOn\.filter\(\(p\) => slots\.has\(p\.player_slot\)\)\.length;/.test(server), "both server functions count active players' answers only");
 src(!/submissionCount/.test(server), "no server count of every answer row is left");
 src(/const \{ gradeRoomAnswer \} = await import\("\.\/roomGrade\.server"\);/.test(server) && !/gradeAnswer\(puzzle, data\.answer/.test(server), "submitAnswerFn grades through gradeRoomAnswer");
 // Stored rounds are never regraded: the only graders are a new room answer (submitAnswerFn, which

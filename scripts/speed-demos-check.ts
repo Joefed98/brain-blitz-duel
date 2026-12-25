@@ -8,7 +8,7 @@
  *   3. Each run scores exactly what the server's replay says: gradeAnswer's stored score equals the fixture's figure and
  *      the run's own claimed score, and the replay flags nothing (no desync, no bad input).
  *   4. Each run shows play inside the intro's window (taps before length_ticks) and fits the save's size limit.
- *   5. The demo rules (introDemo.functions.ts) play only demos on the dealt stamps (whackRev 8, tenRev 9, clayRev 14), so
+ *   5. The demo rules (introDemo.functions.ts) play only demos on the dealt stamps (whackRev 8, tenRev 9, clayRev 15), so
  *      older demos stop where the stamp changed.
  *   6. The fixture rebuilds byte for byte from the bots (scripts/speed-demos-record.ts), so it follows the stamps.
  *
@@ -22,7 +22,7 @@ import { DEMO_LENGTH_TICKS, DEMO_MAX_CHARS, DEMO_START_TICK, runSeed } from "../
 import { decodeInputEvents } from "../src/lib/arcade/engine";
 import { WHACK_REV_AGREED } from "../src/lib/arcade/whack";
 import { TEN_DROP_STREAM_REV } from "../src/lib/arcade/tenDrop";
-import { CLAY_REV_AGREED } from "../src/lib/arcade/clayShoot";
+import { CLAY_REV_BODY } from "../src/lib/arcade/clayShoot";
 import { SPEED_DEMO_FIXTURE, SPEED_DEMO_GAMES, demoPuzzle, recordSpeedDemos, speedDemoText, type SpeedDemoFixture } from "./speed-demos-record";
 import type { PuzzleData } from "../src/lib/duel/types";
 
@@ -42,7 +42,7 @@ const section = (name: string) => console.log(`\n${name}`);
 const text = readFileSync(SPEED_DEMO_FIXTURE, "utf8");
 const fixture = JSON.parse(text) as SpeedDemoFixture;
 const COLUMNS = ["game_type", "seed", "puzzle", "input_log", "start_tick", "length_ticks"].sort().join(",");
-const STAMP: Record<string, [string, number]> = { whack: ["whackRev", WHACK_REV_AGREED], tendrop: ["tenRev", TEN_DROP_STREAM_REV], clayshoot: ["clayRev", CLAY_REV_AGREED] };
+const STAMP: Record<string, [string, number]> = { whack: ["whackRev", WHACK_REV_AGREED], tendrop: ["tenRev", TEN_DROP_STREAM_REV], clayshoot: ["clayRev", CLAY_REV_BODY] };
 const withoutSeed = (p: unknown) => {
   // Tenfall's stages are drawn per deal since tenRev 9 (section 2 compares the example's exactly), so only their count is a stamp.
   const { seed: _seed, tenStages, ...rest } = p as Record<string, unknown>;
@@ -96,8 +96,8 @@ section("5. The demo rules play only the dealt stamps");
   // 22 Dec 2026: the demos were re-recorded on the stamps rooms deal (Joe, 22 Dec 2026), and each rule names only that stamp.
   ok(/p\.type === "whack" && p\.whackRev !== WHACK_REV_AGREED\) return null/.test(src), "Bonk's demo plays only on whackRev 8");
   ok(/p\.type === "tendrop" && p\.tenRev !== TEN_DROP_STREAM_REV\) return null/.test(src), "Tenfall's demo plays only on tenRev 9 (older demos stop)");
-  ok(/p\.type === "clayshoot" && p\.clayRev !== CLAY_REV_AGREED\) return null/.test(src), "Pull!'s demo plays only on clayRev 14 (older demos stop)");
-  ok(WHACK_REV_AGREED === 8 && TEN_DROP_STREAM_REV === 9 && CLAY_REV_AGREED === 14, "the rules' stamps are 8, 9 and 14");
+  ok(/p\.type === "clayshoot" && p\.clayRev !== CLAY_REV_BODY\) return null/.test(src), "Pull!'s demo plays only on clayRev 15 (older demos stop)");
+  ok(WHACK_REV_AGREED === 8 && TEN_DROP_STREAM_REV === 9 && CLAY_REV_BODY === 15, "the rules' stamps are 8, 9 and 15");
   for (const row of fixture.rows) {
     const [field, rev] = STAMP[row.game_type]!;
     ok((generatePuzzle(row.game_type as PuzzleData["type"], {}) as unknown as Record<string, unknown>)[field] === rev, `${row.game_type}: rooms deal the stamp the rule plays`);
@@ -111,4 +111,4 @@ if (failures.length) {
   console.log(`\nFAIL speed-demos: ${failures.length} of ${checks} checks failed`);
   process.exit(1);
 }
-console.log(`\nspeed-demos: ${checks} checks passed — Bonk, Tenfall and Pull! demos on whackRev 8, tenRev 9 and clayRev 14, each scoring exactly the server's replay`);
+console.log(`\nspeed-demos: ${checks} checks passed — Bonk, Tenfall and Pull! demos on whackRev 8, tenRev 9 and clayRev 15, each scoring exactly the server's replay`);

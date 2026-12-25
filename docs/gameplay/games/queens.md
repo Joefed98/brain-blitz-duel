@@ -24,11 +24,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Change
 
-**Agreed** · Show the quota beside the board before play. On Expert two crowns may share a row if separated. Adjacent crowns remain illegal. Treat a correct exclusion as a note, never a scored action.
+**Agreed** · Show the quota in a line above the buttons from the start and throughout play. On Expert two crowns may share a row if separated. Adjacent crowns remain illegal. Treat a correct exclusion as a note, never a scored action.
 
 ## Add
 
-**Agreed** · Show counts per selected row, column and region and an optional high-contrast boundary pattern. A narrow region can eliminate two columns before the first crown. Rivals see placed crowns only.
+**Agreed** · Once a square is tapped, the quota line shows the counts for its row, column and region. The Pattern button switches on a high-contrast boundary pattern. A narrow region can eliminate two columns before the first crown. Rivals see placed crowns only.
 
 ## Controls
 
