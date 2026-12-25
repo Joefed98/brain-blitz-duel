@@ -33,7 +33,7 @@ the slowest twentieth), in ms. Headless Chromium draws in software and two games
 | Grappler (`swing`) | Shows Course % and Falls (signed: Run, Rings). | 144 KB | 23.1 → 20.6 | 53.9 → 49.9 |
 | The Reactor (`reactor`) | None beyond the general ones. | 172 KB | 52.6 → 41.8 | 105.4 → 75.2 |
 | Curl Champ (`curling`) | None beyond the general ones. | 150 KB | 209 → 93.7 | 265.9 → 132.1 |
-| Mahjong Solitaire (`mahjong`) | Also shows Bridges. | 121 KB | 20.4 → 20.4 | 51.1 → 51.1 |
+| Mahjong Solitaire (`mahjong`) | Also shows Bridges. At 1440x900 the Reset key line is left out for room (the button is on the board). | 121 KB | 20.4 → 20.4 | 51.1 → 51.1 |
 | Summit (`tripeaks`) | Shows Cleared 0/28, Drawn and Stock par (signed: Cleared, Run). | 124 KB | 61.5 → 61.1 | 92.8 → 119 |
 | Outpost (`outpost`) | Wave reads 0/8. | 115 KB | 20.3 → 19.2 | 45.6 → 42 |
 | Coral Pop (`bubble`) | Shows Bubbles and Treasure (signed: Shots, Popped). | 157 KB | 22.9 → 19.2 | 54.4 → 43.5 |
