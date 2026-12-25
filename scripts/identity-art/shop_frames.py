@@ -6,7 +6,7 @@ arts' is, but a frame's layer is written with alpha (its light, straight over wh
 
     <bpy venv>/bin/python scripts/identity-art/shop_frames.py [frame id …] [--samples=N] [--out=dir] [--check]
 
-Masters: docs/art/blender/frames/<id>[.<layer>].webp; published: public/cosmetics/redrawn/frame5.<id>[.<layer>].webp.
+Masters: docs/art/blender/frames/<id>[.<layer>].webp; published: public/cosmetics/redrawn/frame{5,6}.<id>[.<layer>].webp.
 """
 import io
 import math
@@ -29,7 +29,10 @@ from shop_kit import bolt_outline, bsdf, hexc, lamp, meshw, prism, wire  # noqa:
 
 MASTERS, PUBLISHED = FB.MASTERS, FB.PUBLISHED
 SAMPLES = 32
-MORE = {"frame.gold": 48}  # what its master was made with
+POLISH_SAMPLES = {
+    "frame.s1-surge": 12, "frame.diamond": 12, "frame.firebird": 12, "frame.championship": 8,
+    "frame.gold": 6, "frame.bronze": 6, "frame.silver": 6,
+}
 W, H = 300.0, 112.0
 
 
@@ -215,11 +218,11 @@ def gold(layer=None):
     strips(14000)
     jewel("#FFF2DC", "#7A4A2C", "#080402", face=0.42)
     g = rich("#D89A3A", 0.13)
-    leafg = rich("#E0A444", 0.27)
+    leafg = rich("#FFBF55", 0.19)
     black = studio.enamel("#050507", 0.03, "gold.black")
     rail([(-4.6, 0.2, 0), (-4.4, 1.8, 0), (-3.8, 2.9, 0), (-3.0, 2.9, 0), (-2.4, 1.9, 1), (-2.2, 1.6, 1), (2.2, 1.6, 0), (2.4, 1.9, 0), (3.0, 3.1, 0), (3.8, 3.1, 0), (4.4, 1.8, 0), (4.6, 0.2, 0)], [g, black], 5.4)
     for sx, sy in FOUR:
-        for horizontal, length, n, sz in ((True, 50, 5, 23.0), (False, 32, 3, 21.0)):
+        for horizontal, length, n, sz in ((True, 54, 7, 24.5), (False, 32, 4, 22.0)):
             stem = []
             for k in range(n):
                 t = k / max(n - 1, 1)
@@ -231,7 +234,7 @@ def gold(layer=None):
                 L = sz * (1 - 0.40 * t)
                 outer = 1 if horizontal else -1
                 for s, a, kL in ((outer, 34 - 8 * t, 1.0), (-outer, 40 - 10 * t, 0.86)):
-                    leaf(x, y, turn(sx, sy, base + s * a), L * kL, L * kL * 0.40, leafg, z=2.6 + 0.35 * (n - k) + (0.4 if s == outer else 0), lift=2.4, bend=-0.16 * s * sx * sy, cup=1.2, name="laurel")
+                    leaf(x, y, turn(sx, sy, base + s * a), L * kL, L * kL * 0.49, leafg, z=2.6 + 0.35 * (n - k) + (0.4 if s == outer else 0), lift=2.4, bend=-0.16 * s * sx * sy, cup=1.2, name="laurel")
                 if k == n - 1:
                     leaf(x, y, turn(sx, sy, base), L * 1.05, L * 0.42, leafg, z=3.0, lift=1.0, cup=1.2)
             wire(stem, 0.75, g)
@@ -248,8 +251,10 @@ def gold(layer=None):
         F.disc(cx, cy, r, 4.2, g, z=1.4, bevel=1.1, vertices=72)
         F.disc(cx, cy, r * 0.8, 1.2, black, z=4.8, bevel=0.2, vertices=72)
         F.ring(cx, cy, r * 0.84, r * 0.07, g, 6.0)
+        for a in np.linspace(0, math.tau, 24, endpoint=False):
+            K.ball(P(cx + r*0.92*math.cos(a), cy + r*0.92*math.sin(a), 5.55), r*0.045, leafg, seg=10)
         if up > 0:
-            prism(bolt_outline(0.20), 5.8, 8.2, rich("#FFC850", 0.34), 0.45, loc=P(cx, cy), name="bolt")
+            prism(bolt_outline(0.23), 5.8, 8.2, rich("#FFC850", 0.34), 0.45, loc=P(cx, cy), name="bolt")
         else:
             prism([(0, 4.4), (2.9, 0), (0, -4.4), (-2.9, 0)], 5.8, 7.6, g, 0.6, loc=P(cx, cy), name="lozenge")
 
@@ -360,7 +365,7 @@ def tuck(pts, corner, top, foot):
 ON_RAIL = ("splinter", "trace")  # pieces that lie on a rail and stay there with it
 # How deep the middle crests may hang into the card, top and foot. A match's card drops its title, then the player's
 # number, when a frame leaves too little height (rules.ts miniLayers): 28 units between the two costs it nothing.
-DEPTH = {"frame.obsidian": (14.2, 10.8), "frame.neon-circuit": (14.6, 10.0), "frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (25, None)}
+DEPTH = {"frame.gold": (21, 12), "frame.silver": (19, 12), "frame.diamond": (23, 10.8), "frame.obsidian": (14.2, 10.8), "frame.neon-circuit": (14.6, 10.0), "frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (27, None)}
 BESIDE = ("frame.gold", "frame.obsidian", "frame.diamond")  # whose glow keeps clear of the name (`beside`)
 DOWN = {"frame.obsidian": 30.5}  # how far down the side a corner may stand proud of the rail
 CORNER = {"frame.neon-circuit": 4.5}  # the furthest a frame's corners come in (13 where it isn't said)
@@ -495,20 +500,51 @@ def light(base, lit):
     return Image.fromarray((np.concatenate([rgb, k], -1) * 255 + 0.5).astype(np.uint8), "RGBA")
 
 
-# Built, but on the fallback list: the app keeps today's frame, and these masters stand beside the list, unpublished.
-HELD = {"frame.s1-surge": ROOT / "docs/design/shop-art-dec24/fallback/built/masters"}
+def master_path(key):
+    # The original Season 1 frame still has a separate builder and master.
+    return MASTERS / (key.replace("frame.s1-surge", "frame6.s1-surge") + ".webp")
 
 
 def published_name(item, layer=None):
-    return f"frame5.{item.removeprefix('frame.')}{'.' + layer if layer else ''}.webp"
+    version = 6 if item in POLISH_SAMPLES else 5
+    return f"frame{version}.{item.removeprefix('frame.')}{'.' + layer if layer else ''}.webp"
+
+
+# Encoder settings for fine detail on each rail and its separate light passes.
+MASTER_Q = {
+    "frame.championship.ruby": 46,
+    "frame.diamond.c": 46,
+    "frame.firebird.a": 46,
+    "frame.firebird.b": 46,
+    "frame.firebird.wings": 46,
+    "frame.silver": 46,
+}
+PUBLIC_Q = {
+    "frame.championship.ruby": (17, 70),
+    "frame.diamond.c": (17, 70),
+    "frame.firebird": (77, 80),
+    "frame.firebird.a": (35, 70),
+    "frame.firebird.b": (35, 70),
+    "frame.firebird.wings": (35, 70),
+    "frame.gold": (66, 80),
+    "frame.s1-surge": (44, 80),
+    "frame.silver": (44, 80),
+}
 
 
 def publish(item, layer, img):
     """What the app loads. Nearly all of a frame's weight is its edge (alpha), which needs no more care than its
     colour; light alone is soft and needs less of both."""
-    q, aq = (88, 80) if layer is None else (70, 70)
+    key = f"{item}.{layer}" if layer else item
+    q, aq = PUBLIC_Q.get(key, (88, 80) if layer is None else (70, 70))
+    # Soft illumination alone can travel at a quarter of the linear resolution.
+    mist = key == "frame.s1-surge.water"
+    if mist:
+        from PIL import Image
+        img = img.resize((240, 99), Image.Resampling.LANCZOS)
+        q, aq = 45, 55
     b = io.BytesIO()
-    img.save(b, "WEBP", quality=q, alpha_quality=aq, method=6)
+    img.save(b, "WEBP", quality=q, alpha_quality=aq, method=4 if mist else 6)
     (PUBLISHED / published_name(item, layer)).write_bytes(b.getvalue())
     print(f"{item}{'.' + layer if layer else ''}: {len(b.getvalue()) / 1024:.1f} KB", flush=True)
 
@@ -532,26 +568,30 @@ def main():
     if "--publish" in sys.argv:
         for item in args or list(FRAMES):
             for layer in [None, *FRAMES[item][1]]:
-                if item not in HELD:
-                    publish(item, layer, Image.open(MASTERS / f"{item}{'.' + layer if layer else ''}.webp").convert("RGBA"))
+                key = f"{item}.{layer}" if layer else item
+                publish(item, layer, Image.open(master_path(key)).convert("RGBA"))
         return
     for item in args or list(FRAMES):
-        samples = asked or MORE.get(item, SAMPLES)
+        samples = asked or POLISH_SAMPLES.get(item, SAMPLES)
         base = render(item, samples, None, scale)
         for layer, img in [(None, base)] + [(ly, light(base, render(item, samples, ly, scale))) for ly in FRAMES[item][1]]:
             key = f"{item}.{layer}" if layer else item
+            if key == "frame.bronze.vents":
+                # Only the cut openings should glow. Suppress faint bounce on the plates.
+                pixels = np.asarray(img)
+                img = Image.fromarray(np.where(pixels[..., 3:] >= 45, pixels, 0).astype(np.uint8))
             if outdir:
                 img.save(Path(outdir) / f"{key}.png")
                 continue
-            mpath = HELD.get(item, MASTERS) / f"{key}.webp"
+            img.info["webp_quality"] = MASTER_Q.get(key, 92)
+            mpath = master_path(key)
             if check:
                 ok, why = render_all.same(Image.open(io.BytesIO(FB.webp(img, 92))), Image.open(mpath))
                 print(f"{key}: {'ok' if ok else 'DIFFERS'} ({why})", flush=True)
                 failed += [] if ok else [key]
                 continue
             mpath.write_bytes(FB.webp(img, 92))
-            if item not in HELD:
-                publish(item, layer, img)
+            publish(item, layer, img)
     if check:
         print("shop_frames --check: " + ("FAIL " + ", ".join(failed) if failed else "every frame renders as its master"))
         sys.exit(1 if failed else 0)

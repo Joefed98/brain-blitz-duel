@@ -46,8 +46,7 @@ export const SHOP_FRAMES: Record<string, { key: string; layers: Showpiece["motio
   // Current runs round the rail.
   "frame.neon-circuit": { key: "fnc", layers: { core: "breathe", a: "wave", b: "wave", c: "wave" }, period: 2.6 },
   "frame.championship": { key: "fch", layers: { ruby: "breathe" }, period: 4.2 },
-  // (Season 1 Surge was rebuilt too, but falls short of its concept: today's frame stays in the app until Joe decides,
-  //  docs/design/shop-art-dec24/fallback.)
+  "frame.s1-surge": { key: "fsu", layers: { water: "breathe" }, period: 4 },
   // New (D): flame runs along the feathers; the wings glow and settle.
   "frame.firebird": { key: "ffb", layers: { a: "twinkle", b: "twinkle", wings: "breathe" }, period: 2.6 },
 };
@@ -55,6 +54,13 @@ export const SHOP_FRAMES: Record<string, { key: string; layers: Showpiece["motio
 /** The name colours built again (nc5). */
 export const SHOP_NAMES: readonly string[] = ["name-colour.chrome", "name-colour.sapphire", "name-colour.amethyst", "name-colour.neon-red", "name-colour.electric-orange"];
 
-export const shopArtPiece = (id: string): string | null => (SHOP_CARD_ARTS[id] ? `card-art5.${short(id)}` : null);
-export const shopFramePiece = (id: string): string | null => (SHOP_FRAMES[id] ? `frame5.${short(id)}` : null);
-export const shopNamePiece = (id: string): string | null => (SHOP_NAMES.includes(id) ? `nc5.${short(id)}` : null);
+// Only changed files need a new URL on phones.
+const polished = new Set([
+  "frame.s1-surge", "frame.championship", "frame.firebird", "frame.diamond", "frame.bronze", "frame.silver", "frame.gold",
+  "card-art.tier.charge", "card-art.emerald", "card-art.neon-pulse",
+  "name-colour.chrome", "name-colour.sapphire", "name-colour.amethyst",
+]);
+const version = (id: string) => polished.has(id) ? 6 : 5;
+export const shopArtPiece = (id: string): string | null => (SHOP_CARD_ARTS[id] ? `card-art${version(id)}.${short(id)}` : null);
+export const shopFramePiece = (id: string): string | null => (SHOP_FRAMES[id] ? `frame${version(id)}.${short(id)}` : null);
+export const shopNamePiece = (id: string): string | null => (SHOP_NAMES.includes(id) ? `nc${version(id)}.${short(id)}` : null);

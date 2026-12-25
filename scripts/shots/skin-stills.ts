@@ -40,7 +40,7 @@ const SHOTS: Readonly<Record<string, Shot>> = {
   "game-skin.cue-ball.galaxy-set": { game: "pool", eye: [-0.5, 2.3, 7.2], aim: [0.05, 0.15, -0.5], fov: 27, turn: [-22, -10, 0] },
   "game-skin.cue-ball.neon-8-ball": { game: "pool", eye: [-0.5, 2.3, 7.2], aim: [0.05, 0.15, -0.5], fov: 27, turn: [-22, -10, 0] },
   "game-skin.cue-ball.neon-ball-set": { game: "pool", eye: [-0.5, 2.3, 7.2], aim: [0.05, 0.15, -0.5], fov: 27, turn: [-22, -10, 0] },
-  "game-skin.apex.racing-stripes": { game: "racing", eye: [-3.9, 1.8, -5.8], aim: [-0.1, 0.42, -0.6], fov: 30 },
+  "game-skin.apex.racing-stripes": { game: "racing", eye: [-3.9, 2.35, -5.8], aim: [-0.1, 0.42, -0.6], fov: 34 },
   "game-skin.apex.molten-gold": { game: "racing", eye: [-3.9, 1.8, -5.8], aim: [-0.1, 0.42, -0.6], fov: 30 },
   "game-skin.apex.neon-paint": { game: "racing", eye: [-3.9, 1.8, -5.8], aim: [-0.1, 0.42, -0.6], fov: 30 },
   "game-skin.curl-champ.glacier": { game: "curling", eye: [4.1, 1.7, 2.3], aim: [0, 0.46, 0], fov: 25 },

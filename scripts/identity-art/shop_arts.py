@@ -218,10 +218,10 @@ def cut_bar(seed=3, n=9):
     lobes("#202020", [((-0.35, -1.0, 0.9), 5.0, "#FFFFFF", 1.5), ((0.7, -1.0, -0.2), 10.0, "#FFFFFF", 0.5)])
     _bar_cam()
     rng = np.random.default_rng(seed)
-    m, _, _ = bsdf("stone", "#B8B8B8", metallic=1.0, rough=0.22)
+    m, _, _ = bsdf("stone", "#B8B8B8", metallic=1.0, rough=0.29)
     xs = np.linspace(-2.9, 2.9, n + 1)
     xs[1:-1] += rng.uniform(-0.12, 0.12, n - 1)
-    lean = 0.34
+    lean = 0.21
     v, f = [], []
     rows = ((0.78, 0.0), (0.30, 0.34), (-0.34, 0.42), (-0.80, 0.0))  # height on the bar, depth towards the viewer
     for i in range(n):
@@ -249,14 +249,14 @@ def rod_bar():
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Generated"], sep.inputs[0])
     k = mth(nt, "MULTIPLY_ADD", sep.outputs[2], 0.5, 0.5)
-    nt.links.new(ramp(nt, [(0.0, "#7C8EB4"), (0.22, "#8A9CC2"), (0.40, "#C4D2EC"), (0.47, "#FFFFFF"), (0.49, "#4A5C84"), (0.56, "#5E7098"), (0.80, "#A8BADC"), (0.95, "#F4F8FF"), (1.0, "#FFFFFF")], k), nt.nodes["Background"].inputs["Color"])
+    nt.links.new(ramp(nt, [(0.0, "#7C8EB4"), (0.22, "#8A9CC2"), (0.40, "#C4D2EC"), (0.43, "#FFFFFF"), (0.48, "#253C65"), (0.53, "#4C6699"), (0.80, "#A8BADC"), (0.95, "#F4F8FF"), (1.0, "#FFFFFF")], k), nt.nodes["Background"].inputs["Color"])
     _bar_cam()
     m, mnt, p = bsdf("chrome", "#F4F8FF", metallic=1.0, rough=0.05)
     bump(mnt, p, noise(mnt, None, 0.7, 1.0), 0.05, 0.2)
     z = np.linspace(-math.pi / 2, math.pi / 2, 60)
     xs = np.linspace(-3, 3, 40)
     X, A = np.meshgrid(xs, z)
-    grid_mesh("rod", X, -np.cos(A) * 0.5, np.sin(A) * 0.72, m)
+    grid_mesh("rod", X, -np.cos(A) * 0.68, np.sin(A) * 0.73, m)
 
 
 def tube_bar():
@@ -275,9 +275,9 @@ def tube_bar():
 
 # Each bar's own light mapped through the material's colours (card_arts.gem_grade): the darkest is what 4.5:1 allows.
 NAMES = {
-    "name-colour.sapphire": (lambda: cut_bar(3, 6), [(0.0, "#2F86FF"), (0.12, "#3C94FF"), (0.3, "#74C0FF"), (0.55, "#BCE6FF"), (1.0, "#FFFFFF")]),
-    "name-colour.amethyst": (lambda: cut_bar(8, 6), [(0.0, "#A45CFF"), (0.12, "#B26CFF"), (0.35, "#D298FF"), (0.6, "#F0CCFF"), (1.0, "#FFFFFF")]),
-    "name-colour.chrome": (rod_bar, [(0.0, "#8CA6D8"), (0.3, "#A6BCE6"), (0.6, "#D0DEF6"), (0.85, "#F4F8FF"), (1.0, "#FFFFFF")]),
+    "name-colour.sapphire": (lambda: cut_bar(3, 4), [(0.0, "#3395FF"), (0.12, "#3C94FF"), (0.3, "#74C0FF"), (0.55, "#BCE6FF"), (1.0, "#FFFFFF")]),
+    "name-colour.amethyst": (lambda: cut_bar(8, 5), [(0.0, "#AE67FF"), (0.12, "#B26CFF"), (0.35, "#DCACFF"), (0.6, "#F0CCFF"), (1.0, "#FFFFFF")]),
+    "name-colour.chrome": (rod_bar, [(0.0, "#93ADD9"), (0.3, "#A6BCE6"), (0.53, "#E6F4FF"), (0.85, "#F4F8FF"), (1.0, "#FFFFFF")]),
     "name-colour.neon-red": (tube_bar, [(0.0, "#FF3440"), (0.4, "#FF4E52"), (0.75, "#FF8478"), (1.0, "#FFE0D6")]),
     "name-colour.electric-orange": (tube_bar, [(0.0, "#FF7200"), (0.45, "#FF8C0A"), (0.75, "#FFB02A"), (0.92, "#FFE062"), (1.0, "#FFF8A8")]),
 }
@@ -290,6 +290,11 @@ LOOK = {}  # how each scene is developed (K.develop), where it isn't the usual w
 SAMPLES = 48
 # The masters made first took more: the same count renders the same picture, to the pixel.
 MORE = {k: 64 for k in ("card-art.grid", "card-art.circuit", "card-art.dots", "card-art.static", "name-colour.chrome", "name-colour.sapphire", "name-colour.amethyst", "name-colour.neon-red", "name-colour.electric-orange")}
+POLISH = {
+    "name-colour.chrome": 12, "name-colour.sapphire": 12, "name-colour.amethyst": 12,
+    "card-art.tier.charge": 6, "card-art.emerald": 6, "card-art.neon-pulse": 6,
+}
+MORE.update(POLISH)
 ARTS = {
     "card-art.grid": (grid, ["web", "a", "b", "c"]),
     "card-art.circuit": (circuit, ["core", "a", "b", "c"]),

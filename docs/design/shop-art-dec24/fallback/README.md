@@ -4,6 +4,8 @@
 > so they can't be worn. The three frames stay as they are in the app today. What a last pass has to put right is in
 > `../build/README.md`, "For the final Blender pass". This folder is kept only as the record.
 
+> This records the December build. See the [25 December polish](../polish/README.md) for the current frames, file names and comparison sheets.
+
 > **The pictures here named `*.AI-GENERATED.webp` were made by an image generator.** They are the art director's concept
 > pictures, cropped and sized. Nothing in the app, the shop or the builders reads this folder.
 

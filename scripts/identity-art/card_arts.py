@@ -1534,10 +1534,11 @@ def published_name(item, layer=None):
     showpieces()
     import shop_arts
 
+    version = 6 if item in shop_arts.POLISH else 5
     if item in shop_arts.NAMES:
-        return f"nc5.{item.removeprefix('name-colour.')}.webp"
+        return f"nc{version}.{item.removeprefix('name-colour.')}.webp"
     if item in shop_arts.ARTS:
-        return f"card-art5.{item.removeprefix('card-art.')}{'.' + layer if layer else ''}.webp"
+        return f"card-art{version}.{item.removeprefix('card-art.')}{'.' + layer if layer else ''}.webp"
     if item in NAME_BARS:
         return f"nc4.{item.removeprefix('name-colour.')}.webp"
     return f"card-art4.{item.removeprefix('card-art.')}{'.' + layer if layer else ''}.webp"
@@ -1545,8 +1546,20 @@ def published_name(item, layer=None):
 
 def webp(img, quality):
     b = io.BytesIO()
-    img.save(b, "WEBP", quality=quality, method=6)
+    img.save(b, "WEBP", quality=img.info.get("webp_quality", quality), method=6)
     return b.getvalue()
+
+
+MASTER_Q = {
+    "card-art.neon-pulse.b": 96,
+    "name-colour.chrome": 86,
+    "name-colour.sapphire": 96,
+}
+PUBLIC_Q = {
+    "card-art.neon-pulse.b": 93,
+    "name-colour.amethyst": 93,
+    "name-colour.sapphire": 93,
+}
 
 
 def shop_samples(item):
@@ -1584,6 +1597,7 @@ def main():
                 im.save(Path(out) / f"{key}.png")
                 print(f"{key} → {out}")
                 continue
+            im.info["webp_quality"] = MASTER_Q.get(key, 92)
             master = (NAME_MASTERS if item in NAME_BARS else MASTERS) / f"{key}.webp"
             if check:
                 from render_all import same
@@ -1597,7 +1611,8 @@ def main():
             if item in UNPUBLISHED:
                 print(f"{key}: master only")
                 continue
-            q = 86
+            im.info.pop("webp_quality", None)
+            q = PUBLIC_Q.get(key, 86)
             while len(data := webp(im, q)) > 78 * 1024:  # the limit is 80 KB a piece (cosmetic-redraws-check)
                 q -= 4
             (PUBLISHED / published_name(item, layer)).write_bytes(data)
