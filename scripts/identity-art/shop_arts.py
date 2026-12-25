@@ -44,7 +44,7 @@ def grid(layer=None):
     arc = np.concatenate([[0], np.cumsum(np.hypot(np.diff(s), np.diff(well(s))))])
     n_rings = 26
     radii = np.interp(np.linspace(0, 1, n_rings) ** 1.12 * arc[-1], arc, s)
-    bands = [(1.0, "#28FFD8", 1.9), (2.3, "#00E0C0", 1.35), (3.2, "#0090E8", 1.5), (4.6, "#6A1CFF", 1.7), (99, "#E8109C", 1.15)]
+    bands = [(1.0, "#28FFD8", 1.9), (2.3, "#00E0C0", 1.35), (3.2, "#0090E8", 1.5), (4.6, "#6A1CFF", 1.7), (99, "#B414E8", 0.62)]
     on = layer == "web"
     mats = [lamp(f"tube{i}", c, k, glow=0.35) if on else off(f"tube{i}", c) for i, (_, c, k) in enumerate(bands)]
     hot = [lamp(f"hot{i}", c, k * 1.8, glow=0.9) for i, (_, c, k) in enumerate(bands)]
@@ -152,23 +152,23 @@ def circuit(layer=None):
                 ring.append(tw(cx - math.copysign(0.22, cx) + 0.22 * math.cos(math.radians(a)), cy - math.copysign(0.22, cy) + 0.22 * math.sin(math.radians(a)), z))
         wire(ring, r, rim, closed=True)
     core = layer == "core"
-    win, wnt, wp = bsdf("window", "#023A1C" if core else "#021A0C", rough=0.035, coat=1.0, emit="#0CFF6A", emit_k=0.0, spec=0.6)
+    win, wnt, wp = bsdf("window", "#023A1C" if core else "#021A0C", rough=0.035, coat=1.0, emit="#04E05C", emit_k=0.0, spec=0.6)
     if core:  # lit from under its middle
         ps, sp = pos_sep(wnt)
         d = mth(wnt, "SQRT", mth(wnt, "ADD", mth(wnt, "POWER", sp.outputs[0], 2.0), mth(wnt, "POWER", sp.outputs[1], 2.0)))
-        k = mth(wnt, "MULTIPLY", mth(wnt, "POWER", mth(wnt, "MAXIMUM", mth(wnt, "SUBTRACT", 1.0, mth(wnt, "DIVIDE", d, 2.4)), 0.0), 2.0), 0.85)
+        k = mth(wnt, "MULTIPLY", mth(wnt, "POWER", mth(wnt, "MAXIMUM", mth(wnt, "SUBTRACT", 1.0, mth(wnt, "DIVIDE", d, 2.1)), 0.0), 2.4), 0.5)
         wnt.links.new(k, wp.inputs["Emission Strength"])
         studio._glow(win, "#0CFF6A", 0.18)
     box(tw(0, 0, 0.66), (2.66, 2.66, 0.1), win, 0.04, (0, 0, rot))
-    bolt = bsdf("bolt", "#F0F000", rough=0.10, coat=1.0, emit="#D2F400", emit_k=0.85)[0] if core else bsdf("bolt.off", "#7A9410", rough=0.10, coat=1.0)[0]
+    bolt = bsdf("bolt", "#C8F000", rough=0.10, coat=1.0, emit="#B8FF00", emit_k=0.8)[0] if core else bsdf("bolt.off", "#7A9410", rough=0.10, coat=1.0)[0]
     prism(bolt_outline(0.0285), 0.70, 0.96, bolt, 0.05, rot=(0, 0, rot + 0.10))
     # The bolt's own edge, polished: a bright line round its top, so it stands off the window.
-    edge = lamp("bolt.edge", "#FFFFA0", 2.2, glow=0.2) if core else rim
+    edge = lamp("bolt.edge", "#F0FF90", 2.2, glow=0.2) if core else rim
     c_, s_ = math.cos(rot + 0.10), math.sin(rot + 0.10)
     wire([(x * c_ - y * s_, x * s_ + y * c_, 0.965) for x, y in bolt_outline(0.0285)], 0.022, edge, closed=True)
     # Legs and tracks.
     n, pitch = 13, 0.245
-    cols = ("#A8F000", "#48E810", "#10D858")
+    cols = ("#7CFF10", "#30F020", "#10E868")
     lit = {"a": 0, "b": 1, "c": 2}.get(layer)
     dark, _, _ = bsdf("track.off", "#0E4A2A", 0.8, 0.3, coat=1.0)
     trk = [lamp(f"track{i}", c, (3.6, 3.3, 2.8)[i], glow=(1.1, 1.0, 0.8)[i]) if lit == i else dark for i, c in enumerate(cols)]
@@ -275,11 +275,11 @@ def tube_bar():
 
 # Each bar's own light mapped through the material's colours (card_arts.gem_grade): the darkest is what 4.5:1 allows.
 NAMES = {
-    "name-colour.sapphire": (lambda: cut_bar(3, 4), [(0.0, "#3395FF"), (0.12, "#3C94FF"), (0.3, "#74C0FF"), (0.55, "#BCE6FF"), (1.0, "#FFFFFF")]),
-    "name-colour.amethyst": (lambda: cut_bar(8, 5), [(0.0, "#AE67FF"), (0.12, "#B26CFF"), (0.35, "#DCACFF"), (0.6, "#F0CCFF"), (1.0, "#FFFFFF")]),
-    "name-colour.chrome": (rod_bar, [(0.0, "#93ADD9"), (0.3, "#A6BCE6"), (0.53, "#E6F4FF"), (0.85, "#F4F8FF"), (1.0, "#FFFFFF")]),
-    "name-colour.neon-red": (tube_bar, [(0.0, "#FF3440"), (0.4, "#FF4E52"), (0.75, "#FF8478"), (1.0, "#FFE0D6")]),
-    "name-colour.electric-orange": (tube_bar, [(0.0, "#FF7200"), (0.45, "#FF8C0A"), (0.75, "#FFB02A"), (0.92, "#FFE062"), (1.0, "#FFF8A8")]),
+    "name-colour.sapphire": (lambda: cut_bar(3, 4), [(0.0, "#2488FF"), (0.22, "#2F93FF"), (0.45, "#46B8FF"), (0.72, "#8CE4FF"), (0.9, "#E2FAFF"), (1.0, "#FFFFFF")]),
+    "name-colour.amethyst": (lambda: cut_bar(8, 5), [(0.0, "#B070FF"), (0.2, "#B878FF"), (0.45, "#D08CFF"), (0.72, "#EEA8FF"), (0.9, "#FFE6FF"), (1.0, "#FFFFFF")]),
+    "name-colour.chrome": (rod_bar, [(0.0, "#6E8CC6"), (0.25, "#8CA8DE"), (0.5, "#CFE0FA"), (0.75, "#F6FAFF"), (1.0, "#FFFFFF")]),
+    "name-colour.neon-red": (tube_bar, [(0.0, "#FF4A50"), (0.5, "#FF5256"), (0.76, "#FF7A6C"), (0.9, "#FFC2B2"), (1.0, "#FFFAF4")]),
+    "name-colour.electric-orange": (tube_bar, [(0.0, "#FF6A00"), (0.5, "#FF8200"), (0.76, "#FFAE1C"), (0.9, "#FFE468"), (1.0, "#FFFFE6")]),
 }
 
 
@@ -289,10 +289,11 @@ LOOK = {}  # how each scene is developed (K.develop), where it isn't the usual w
 
 SAMPLES = 48
 # The masters made first took more: the same count renders the same picture, to the pixel.
-MORE = {k: 64 for k in ("card-art.grid", "card-art.circuit", "card-art.dots", "card-art.static", "name-colour.chrome", "name-colour.sapphire", "name-colour.amethyst", "name-colour.neon-red", "name-colour.electric-orange")}
+MORE = {}
 POLISH = {
-    "name-colour.chrome": 12, "name-colour.sapphire": 12, "name-colour.amethyst": 12,
-    "card-art.tier.charge": 6, "card-art.emerald": 6, "card-art.neon-pulse": 6,
+    # The shine pass (25 Dec 2026).
+    **{k: 12 for k in NAMES},
+    **{f"card-art.{k}": 12 for k in ("tier.charge", "tier.surge", "emerald", "neon-pulse", "grid", "circuit", "dots", "static", "event-horizon", "frost", "lava", "neon-city", "maple-dusk")},
 }
 MORE.update(POLISH)
 ARTS = {
@@ -307,3 +308,24 @@ ARTS.update(shop_scenes.SCENES)
 LOOK.update(shop_scenes.LOOK)
 ARTS.update(shop_places.PLACES)
 LOOK.update(shop_places.LOOK)
+SHINE = {**shop_scenes.SHINE}  # the arts of the shine pass (25 Dec 2026), and how each is finished
+
+
+# How much of its light each scene keeps in the strip the player's name crosses (4.5:1 for a fifteen-letter name at the
+# scene's brightest moment: scripts/shots/shop-shine.ts contrast). Charge's is in its own look.
+QUIET = {
+    "card-art.grid": 0.49, "card-art.circuit": (0.7, 0.68, 0.3), "card-art.dots": 0.83, "card-art.tier.surge": (0.32, 0.54, 0.84), "card-art.emerald": (0.6, 0.84, 0.5),
+    "card-art.lava": (0.95, 0.67, 0.3), "card-art.frost": (0.5, 0.68, 0.94), "card-art.static": 0.85, "card-art.neon-pulse": 0.62,
+}
+STRIP = (76, 30, 252, 49, 9)  # card units: x0, y0, x1, y1, how far it fades
+
+
+def finish(item, raw, layer=None):
+    """A scene's raw light as its picture: through shop_shine's finish for the arts of the shine pass."""
+    if item not in SHINE:
+        return K.develop(raw, **LOOK.get(item, {}))
+    import shop_shine as Z
+
+    s = SHINE[item]
+    look = {"quiet": [(*STRIP, QUIET[item])], **s["look"]} if item in QUIET else s["look"]
+    return Z.develop(raw, glints=s.get("glints", {}).get(layer, ()), to_px=Z.art_px, **look)

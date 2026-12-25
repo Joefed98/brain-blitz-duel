@@ -348,7 +348,7 @@ export async function bindW3(): Promise<RatedBackend> {
         const [myScore, theirScore] = [mine.scores[i] ?? 0, theirScores[i] ?? 0];
         const winner = g.winner === "draw" ? "draw" : g.winner === mySide ? "me" : "them";
         const byScore = myScore === theirScore ? "draw" : myScore > theirScore ? "me" : "them";
-        return { type: g.type, myScore, theirScore, ...(winner === byScore ? {} : { winner }) } satisfies RatedGame;
+        return { type: g.type, myScore, theirScore, ...(winner === byScore ? {} : { winner }), ...(mine.timesMs?.[i] ? { myTimeMs: mine.timesMs[i] } : {}) } satisfies RatedGame;
       });
       const myGames = s.games.filter((g) => g.winner === mySide).length;
       const theirGames = s.games.filter((g) => g.winner !== mySide && g.winner !== "draw").length;
@@ -404,6 +404,7 @@ export async function bindW3(): Promise<RatedBackend> {
         rating,
         frozen: s.ratings && !s.ratings.ok ? "not_rated" : frozenLineOf(change),
         placementResults: placing ? placementSoFar : null,
+        ...(placing && change ? { placementOf: change.placement.of } : {}),
         reveal,
         joules: change && change.joules > 0 ? { amount: change.joules, passLevel: null } : null,
         // C1a's stars are earned by Practice runs only: a rated game earns none, so there is never one to show here.

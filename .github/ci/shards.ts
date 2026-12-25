@@ -51,7 +51,7 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // with main d9ceebcf0 (6 Dec 2026: up to 2,365 draws took every part to 40–43; 64 parts give about 37 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 64 → 80 parts on the full-suite batch of 6 Dec
   // 2026 (2,842 draws took every part to 44–45; 80 parts give about 36 a part), jobs unchanged.
-  "theme-check.tsx": { parts: 88, jobs: 8, prefix: "play-theme", ceiling: 40 },
+  "theme-check.tsx": { parts: 96, jobs: 8, prefix: "play-theme", ceiling: 40 },
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts on the Number overhaul's
   // reveal screens (1,442 draws, about 34 a part).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts (the Word overhaul's level
@@ -71,8 +71,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 80 → 96 parts on the full-suite batch of 6 Dec
   // 2026 (3,546 draws took every part to 44–45; 96 parts give about 37 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 96 → 108 parts for the signed room moments
-  // (24 Dec 2026: 3,851 draws took parts to 41; 108 parts give about 36 a part), jobs unchanged.
-  "no-wrap-check.tsx": { parts: 108, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // (24 Dec 2026: 3,851 draws took parts to 41; 108 parts give about 36 a part), jobs unchanged. 126 parts from 25 Dec 2026
+  // (the event feed, the career page and the match report: 4,456 draws took parts to 42; 126 give about 35).
+  "no-wrap-check.tsx": { parts: 126, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */

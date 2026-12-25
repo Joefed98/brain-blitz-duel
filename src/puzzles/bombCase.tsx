@@ -647,7 +647,7 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
         ctx.fill();
       });
     ctx.fillStyle = "#B5C6DD";
-    ctx.font = "800 12px Archivo";
+    ctx.font = p.numbers ? "800 20px Archivo" : "800 12px Archivo";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     ctx.fillText(String(i + 1), tl - 22, y);
@@ -835,7 +835,7 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
     wires.forEach(wire);
     p.buttons.filter((b) => keys.includes(b.label)).forEach(key);
   }
-  // the reveal's playback: the right order numbered on the bomb
+  // the reveal's playback: the right order numbered on the bomb (large: the results shrink the case to as little as half)
   (p.numbers ?? []).forEach((a, k) => {
     let nx: number;
     let ny: number;
@@ -852,11 +852,11 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
     ctx.shadowColor = "rgba(226,192,122,0.9)";
     ctx.shadowBlur = 12;
     ctx.beginPath();
-    ctx.arc(nx, ny, 11, 0, 7);
+    ctx.arc(nx, ny, 15.5, 0, 7);
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.fillStyle = "#04060C";
-    ctx.font = "800 13px Archivo";
+    ctx.font = "800 20px Archivo";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(String(k + 1), nx, ny + 0.5);

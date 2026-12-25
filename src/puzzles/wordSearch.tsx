@@ -21,9 +21,9 @@ import { LookoutBoard, LookoutLook, RouteChart, routeLine } from "./looks/lookou
 /** Stage 2 effects: a found word's chime, pitched by its length (4 letters to 9+). */
 const FOUND_CUES = ["wordsearch.found4", "wordsearch.found5", "wordsearch.found6", "wordsearch.found7", "wordsearch.found8", "wordsearch.found9"] as const;
 
-/** Inks a loop in: its stroke drawn along its length (an SVG path's own dash; display only). */
+/** Inks a loop in: its stroke drawn along its length (an SVG path's own dash; display only; Reduce Motion: there at once). */
 function inkLoop(path: Element | null | undefined, delay = 0): void {
-  if (!(path instanceof SVGPathElement) || typeof path.getTotalLength !== "function") return;
+  if (!(path instanceof SVGPathElement) || typeof path.getTotalLength !== "function" || prefersReducedMotion()) return;
   const length = path.getTotalLength();
   path.animate([{ strokeDasharray: `${length}`, strokeDashoffset: `${length}` }, { strokeDasharray: `${length}`, strokeDashoffset: "0" }], { duration: 360, delay, easing: "ease-out" });
 }

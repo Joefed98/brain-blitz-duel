@@ -6,7 +6,9 @@
  */
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 
+import { ColourMark } from "@/components/puzzles/ColourMark";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { COLOUR_MARK_PATH } from "@/lib/colourMark";
 import {
   SNAP_RULE_COLOUR,
   SNAP_RULE_NUMBER,
@@ -17,6 +19,7 @@ import {
   type SnapPuzzleData,
   type SnapRule,
 } from "@/lib/duel/snap";
+import { useMoreContrast } from "@/lib/motion";
 import type { RoundEndMoment } from "@/lib/roundEnd/moment";
 import { boxRows, type PartWords } from "./speedBoxParts";
 import "@/polish-speed/snap-look.css";
@@ -31,6 +34,8 @@ const RULE_ORDER: readonly SnapRule[] = [SNAP_RULE_NUMBER, SNAP_RULE_COLOUR, SNA
 
 /** The four stored colours, told apart by colour alone: red, green, blue and yellow. */
 export const SNAP_CARD_NAMES = ["red", "green", "blue", "yellow"] as const;
+/** The phone's Increase Contrast: each colour's own shape in the card's corner. */
+const SNAP_MARKS = [COLOUR_MARK_PATH.RED, COLOUR_MARK_PATH.GREEN, COLOUR_MARK_PATH.BLUE, COLOUR_MARK_PATH.YELLOW] as const;
 /** Each card's face from its lit corner to its dark one. */
 const FACES = [
   ["#ff7462", "#d2203a", "#a80d2b", "#74061f", "#3f0416"],
@@ -84,6 +89,7 @@ const SHADE = [[13, 0.06], [9.5, 0.09], [6, 0.12], [2.5, 0.16], [-1, 0.2]] as co
 
 /** One card, centred on its own origin, at the picture's full size (221 x 313). No marks: the colour tells it. */
 function CardFace({ id, card, lift = 0, aside = 0, thin = false }: { id: string; card: SnapCard; /** The number and its ring this far above the middle (the box covers a card's foot), and this far to its side. */ lift?: number; aside?: number; /** The finish's cards show less of their edge. */ thin?: boolean }) {
+  const marks = useMoreContrast();
   const rect = (grow: number, x = 0, y = 0, r = 20) => ({ x: -W / 2 - grow + x, y: -H / 2 - grow + y, width: W + grow * 2, height: H + grow * 2, rx: r + grow });
   return (
     <g aria-label={`${card.r}, ${SNAP_CARD_NAMES[card.c] ?? ""}`} role="img">
@@ -113,6 +119,7 @@ function CardFace({ id, card, lift = 0, aside = 0, thin = false }: { id: string;
         <text className="snl-rank" x="2.2" y="47.2" fill="#300411" fillOpacity="0.62">{card.r}</text>
         <text className="snl-rank" y="43.8" fill="#fff">{card.r}</text>
       </g>
+      {marks ? <ColourMark of={SNAP_MARKS[card.c]!} x={-W / 2 + 40} y={-H / 2 + 40} size={40} /> : null}
     </g>
   );
 }

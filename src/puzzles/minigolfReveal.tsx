@@ -11,6 +11,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useFitPicture } from "@/components/duel/fitPicture";
 import { FxCountUp } from "@/components/fx/GameFx";
 import { drawMinigolfRevealHole } from "@/lib/arcade/minigolf.renderer";
 import { gameFx } from "@/lib/fx/kit";
@@ -62,6 +63,8 @@ export function MinigolfReveal({ puzzle, answer }: { puzzle: MinigolfPuzzleData;
   }, [trace]);
   const hole = s.course[sel]!;
   const aspect = (hole.box.w + 12) / (hole.box.h + 12);
+  // The hole's line and the key numbers under the map stay on screen: a tall hole narrows until they do.
+  useFitPicture(canvas, aspect, sel, 0.5);
 
   useEffect(() => {
     const c = canvas.current;

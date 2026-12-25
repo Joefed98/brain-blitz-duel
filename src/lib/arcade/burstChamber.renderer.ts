@@ -525,8 +525,9 @@ function winNeon(pen: Pen, e: SignedEnd, v: Scene): void {
     c.globalAlpha = 1;
   }
 
-  // Shells of light run outward from the core at one speed, evenly apart: green, then gold.
-  for (let i = 0; i < 14; i++) {
+  // Shells of light run outward from the core at one speed, evenly apart: green, then gold; 400 ms
+  // apart, so no spot lights more than three times a second (the photosensitive limit; Joe, 25 Dec 2026).
+  for (let i = 0; i < 14; i += 4) {
     const age = from(t, 430 + i * 100, 430 + i * 100 + 1220);
     if (age <= 0 || age >= 1) continue;
     const r = 0.1 + age * 1.3;
@@ -693,14 +694,15 @@ function clockNeon(pen: Pen, e: SignedEnd, v: Scene, left: boolean): void {
   const t = e.ms;
   const { h, x, top, ax, ay } = v;
   const scale = Math.min(1, h / 792);
-  // The rings close in on the atom that is left, one behind another, and go out as they reach it.
+  // The rings close in on the atom that is left, one behind another, and go out as they reach it (every
+  // other one: no spot lights more than three times a second).
   const near = from(t, 200, 620);
-  for (let i = 0; i < 7 && near > 0; i++) {
+  for (let i = 0; i < 7 && near > 0; i += 2) {
     const free = 54 + 30 * i + 0.152 * (1300 - t);
     const r = Math.min(190 + i * 4, free);
     const alpha = near * from(r, 9, 22) * (free > 196 ? (i > 5 ? 0.25 : 0.6) : 1);
     if (alpha <= 0) continue;
-    neonOval(pen, i % 2 ? "#4AE4F2" : "#A98CF0", alpha, 2.2, ax + (W / 2 - ax) * Math.min(1, r / 200), ay, r, r * (1.05 + 0.5 * Math.min(1, r / 140)) * scale);
+    neonOval(pen, i % 4 ? "#4AE4F2" : "#A98CF0", alpha, 2.2, ax + (W / 2 - ax) * Math.min(1, r / 200), ay, r, r * (1.05 + 0.5 * Math.min(1, r / 140)) * scale);
   }
   // The last beam loses its reach and sinks into the cannon. Its hoops open round it, run down it, and end on the muzzle.
   const reach = Math.min(top - 24, ay + 16);
@@ -723,7 +725,8 @@ function clockNeon(pen: Pen, e: SignedEnd, v: Scene, left: boolean): void {
   const grow = ease(from(t, 320, 1150));
   const wide = 34 + 82 * grow;
   const last = 1 - from(t, 2750, 3000);
-  for (let i = 0; i < 10; i++) {
+  // Every other hoop, for the same limit: they cross the closing rings.
+  for (let i = 1; i < 10; i += 2) {
     const u = Math.max(0, Math.min(1, i * 0.125 - 0.12 + 0.000235 * (t - 500)));
     const y = Math.max(reach + (top - 1 - reach) * u * u * (3 - 2 * u), head);
     // One that has reached the muzzle, or been caught by the sinking beam, joins the one already there.

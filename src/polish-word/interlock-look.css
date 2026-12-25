@@ -181,3 +181,9 @@
 .il-domino p { position: absolute; inset: 194.5px 12px auto; display: grid; min-height: 20px; place-items: center; margin: 0; color: #0c5c55; font-size: 15.6px; font-weight: 700; line-height: 1.15; animation: scene-in 240ms 620ms ease-out both; }
 .il-domino button { position: absolute; left: 75px; top: 230px; width: 153px; height: 42px; border: 1.5px solid #ffefb0; border-radius: 9px; background: linear-gradient(180deg, #ffeaa0, #fbc759); box-shadow: 0 4px 0 #a55d1a, 0 7px 8px rgb(90 40 8 / 0.45); color: #102033; font-size: 17px; font-weight: 800; animation: scene-in 240ms 700ms ease-out both; }
 .il-domino[data-still], .il-domino[data-still] * { animation: none !important; }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .il-lift[data-t],
+  .il-domino-six { animation: none; }
+}

@@ -78,10 +78,12 @@ function phone() {
 }
 {
   const hook = readFileSync(new URL("../src/lib/duel/useDuel.ts", import.meta.url), "utf8");
+  // Changed with Joe's approval, 25 Dec 2026: the one `setDuel(` call is the read's. A pushed row takes its ticket, then goes to
+  // roomHandover.ts, which shows it (`show: setDuel`) at once or, from the reveal to its results, only if the room hasn't moved on.
   const puts = hook.split("\n").filter((line) => /\bsetDuel\(/.test(line));
-  check(puts.length === 2, `useDuel puts the room up in two places (${puts.length})`);
+  check(puts.length === 1, `useDuel calls setDuel in one place, the read (${puts.length})`);
   check(puts.some((l) => /if \(newest\(\)\) setDuel\(found\);/.test(l)), "useDuel: the read goes through the order");
-  check(puts.some((l) => /roomOrder\.current\.begin\(\)\(\)\) setDuel\(row\);/.test(l)), "useDuel: the pushed row takes a ticket");
+  check(/roomOrder\.current\.begin\(\)\(\)\) handover\.next\(row\);/.test(hook), "useDuel: the pushed row takes a ticket");
   check(/const newest = roomOrder\.current\.begin\(\);\s*const found = await fetchDuelByCode/.test(hook), "useDuel: the ticket is taken before the read sets out");
 }
 

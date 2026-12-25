@@ -430,7 +430,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: SnakeState, key: Canvas
       const p = point(cell);
       // The segments shrink, fade and darken from the head to the tip (no line between them).
       const level = Math.max(0, Math.min(COMET_LEVELS - 1, Math.round(((i - 1) / Math.max(1, state.body.length - 2)) * (COMET_LEVELS - 1))));
-      ctx.globalAlpha = progress!==null ? state.dead ? 1-progress : i===0 ? 1 : Math.max(0,1-2*progress) : stunned ? (Math.floor(state.tick / 8) % 2 === 0 ? 0.35 : 1) : 1;
+      ctx.globalAlpha = progress!==null ? state.dead ? 1-progress : i===0 ? 1 : Math.max(0,1-2*progress) : stunned ? (motion ? (Math.floor(state.tick / 8) % 2 === 0 ? 0.35 : 1) : 0.6) : 1;
       if (i === 0) glow(ctx, COMET_HEAD.halo, p.x, p.y, 18, 18, state.dead ? 0.3 : 0.65);
       blit(ctx, stamp(i === 0 ? "head" : "bead", i === 0 ? 0 : level, state.dir, i === 0 ? 0 : tail), p.x, p.y);
     }

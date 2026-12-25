@@ -76,11 +76,13 @@
 @import "./polish-layout/rated-pages.css";
 @import "./polish-layout/profile.css";
 @import "./polish-layout/you.css";
+@import "./polish-layout/career.css";
 @import "./polish-layout/games.css";
 @import "./polish-layout/games-poster.css";
 @import "./polish-layout/tournaments-pages.css";
 @import "./polish-layout/compete.css";
 @import "./polish-layout/home-play.css";
+@import "./polish-layout/feed.css";
 @import "./polish-layout/settings.css";
 /* The slate page behind the tabs and its lit cards (24 Dec 2026): after every tab page's own styles. */
 @import "./design/slate.css";
@@ -1451,6 +1453,22 @@ html,
 
 @utility animate-shake {
   animation: shake 320ms ease-in-out both;
+}
+
+/*
+ * The rule below gives every element a transition 0.01 ms long, and an element that names no property of its own transitions
+ * all of them. A new font size then read as the old one until the next frame, so everything that measures text to fit it
+ * (FitText, the answer reveal's lanes, the frames) misjudged it under Reduce Motion: words broken or left too wide, and the
+ * results strip refitting itself on every frame. Only elements with a transition of their own keep one.
+ */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-property: none;
+    }
+  }
 }
 
 /*

@@ -171,8 +171,3 @@ These are about single games. Joe has not answered them yet.
 | Cards & Board | Summit | [tripeaks.md](tripeaks.md) | App text: 2 lines to change. Rules page: right. Demo: 4 stages, 19 s, new recording. |
 | Cards & Board | Five Hands | [fivehands.md](fivehands.md) | App text: 3 lines to change. Rules page: 2 lines. Demo: 4 stages, 18 s, new recording. |
 | Cards & Board | Rummy Rush | [rummy.md](rummy.md) | App text: 2 lines to change. Rules page: right. Demo: 5 stages, 20 s, new recording. |
-
-## Text that waits for a new look
-
-`after-looks.patch` holds the plan's lines that describe a look not merged yet (Free Kick, Racing, Slipstream, Downhill). Put a game's lines in when its look merges, then run `bun scripts/game-guide.ts`
-and `bun scripts/game-catalogue.ts`, and take those lines out of the patch.

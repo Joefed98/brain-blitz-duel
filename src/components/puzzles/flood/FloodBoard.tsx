@@ -5,6 +5,8 @@
  */
 import { memo, useId, useMemo, type ReactNode } from "react";
 
+import { ColourMark } from "@/components/puzzles/ColourMark";
+import { useMoreContrast } from "@/lib/motion";
 import { FLOOD_PAINTS } from "./paints";
 import { floodPatches, floodPlan, floodStones } from "./floodPatches";
 
@@ -28,6 +30,7 @@ export interface FloodArtProps {
 
 /** The drawing alone, at w x h px. */
 export const FloodArt = memo(function FloodArt({ grid, cols, w, h, owner, fresh, freshKey = 0, corners, contact, small }: FloodArtProps) {
+  const marked = useMoreContrast();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const rows = Math.max(1, Math.round(grid.length / cols));
   const plan = useMemo(() => floodPlan(cols, rows, w, h), [cols, rows, w, h]);
@@ -122,6 +125,12 @@ export const FloodArt = memo(function FloodArt({ grid, cols, w, h, owner, fresh,
           ))}
         </g>
       ) : null}
+      {marked
+        ? patches.flatMap((p) =>
+            // One mark a square, so a patch reads the same however it is cut; the lettered corners keep their letters.
+            p.cells.flatMap((i) => (corners === "letters" && (i === 0 || i === grid.length - 1) ? [] : [<ColourMark key={`m${i}`} of={p.colour % FLOOD_PAINTS.length} x={((i % cols) + 0.5) * px} y={(Math.floor(i / cols) + 0.5) * py} size={Math.min(tw, th) * 0.5} />])),
+          )
+        : null}
       {corners ? corner("a", tw / 2, th / 2, "A") : null}
       {corners && corners !== "first" ? corner("b", w - tw / 2, h - th / 2, "B") : null}
       {contact?.map((i) => (

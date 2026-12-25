@@ -28,6 +28,7 @@ import { SaveProgressOffer } from "@/components/account/SaveProgress";
 import { Onboarding } from "@/components/duel/Onboarding";
 import { useDailyRecord, useMyBadges } from "@/lib/badges/badgesApi";
 import { useWaitingRequests } from "@/lib/friends/friendsApi";
+import { winRate } from "@/lib/rated/career";
 import { useRatedWins } from "@/lib/profile/ratedWins";
 import { useLayoutMode } from "@/lib/layoutMode";
 import { TrophyCabinet, TrophyShelf } from "@/components/tournaments/TournamentHub";
@@ -153,6 +154,7 @@ function ProfileScreen() {
   const cardColumn = <ProfileCard guestName={shownName} guestColour={loaded ? look.colour : null} onCustomise={openCustomise} />;
 
   const records: { key: string; icon: IconName; label: string; sub?: string; open: () => void }[] = [
+    ...(showRatedWins ? [{ key: "career", icon: "leaderboard" as const, label: "Career", sub: "Rating, matches and rivals", open: () => push("/career") }] : []),
     { key: "profiles", icon: "brain", label: "Brain and game profiles", sub: "Compare your strengths", open: () => show("profiles") },
     ...(showRatedWins && rated
       ? [{ key: "rated", icon: "tournaments" as const, label: "Rated wins", sub: `${rated.wins} of ${rated.played} matches`, open: () => goToTab(router, "profile", "tournaments") }]
@@ -219,7 +221,7 @@ function ProfileScreen() {
                 <div className="pf-gauges yu-figures jz-panel" data-profile-gauges data-gauges={showRatedWins ? 3 : 2}>
                   {showRatedWins ? (
                     <Gauge
-                      figure={!rated ? "–" : rated.played ? `${Math.round((rated.wins / rated.played) * 100)}%` : "0"}
+                      figure={!rated ? "–" : rated.played ? winRate(rated.wins, rated.played) : "0"}
                       label="Ranked wins"
                       ariaLabel={rated ? `Ranked wins: ${rated.wins} of ${rated.played}` : "Ranked wins"}
                       data={{ "data-gauge": "rated-wins", "data-rated-wins": rated ? `${rated.wins}/${rated.played}` : undefined }}

@@ -111,7 +111,7 @@ import {
   pool3dUnits,
   type PoolFrame,
 } from "./pool3dLayout";
-import { galaxyBallMap, galaxyGlow, galaxySky, isGalaxySet, isNeonBallSet, isNeonEight, isPixelPool, neonBallMap, neonGlow, neonHue, neonSpill, PIXEL_COLOURS, pixelBallGeometry, spillDot } from "./skins3d";
+import { galaxyBallMap, galaxyGlow, galaxySky, gleam, isGalaxySet, isNeonBallSet, isNeonEight, isPixelPool, neonBallMap, neonGlow, neonHue, neonSpill, PIXEL_COLOURS, pixelBallGeometry, spillDot } from "./skins3d";
 
 const M = POOL3D_M;
 const RD = POOL3D_DRAW_R;
@@ -912,7 +912,7 @@ class PoolView implements ThreeView<PoolState> {
       this.host.scene.remove(b.mesh, b.shadow);
       (b.mesh.material as Material).dispose();
     }
-    const mat = new MeshPhysicalMaterial(pixel ? { vertexColors: true, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0 } : { map: tex ?? null, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0 });
+    const mat = new MeshPhysicalMaterial(pixel ? { vertexColors: true, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02, metalness: 0, envMapIntensity: 1.7 } : { map: tex ?? null, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0 });
     const mesh = new Mesh(pixel ? this.pixelGeo(shown) : this.ballGeo, mat);
     mesh.castShadow = !this.host.software;
     mesh.quaternion.copy(baseTurn(shown));
@@ -926,6 +926,7 @@ class PoolView implements ThreeView<PoolState> {
       this.spill ??= spillDot(this.owned);
       shadow.add(neonSpill(hue, RD, this.spill, this.owned));
     }
+    if (pixel && !this.host.software) gleam(mat, "pixel", "#6F9CFF", 0.17);
     if (set3d === "galaxy") galaxyGlow(mesh.material as Material, shown);
     b = { mesh, shadow, shown, set3d, last: null, base: mesh.quaternion.clone() };
     this.balls.set(id, b);

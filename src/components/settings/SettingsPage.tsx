@@ -5,7 +5,7 @@
  *
  *   Account        an account's username, email, country, leaderboards, sign out and delete (AccountSection, the
  *                  same rules as /account); a guest's one "Sign in or create an account" row
- *   Appearance     Dark (default), Light, Match my device (lib/appearance.ts)
+ *   Appearance     Dark (default), Light, Match my device (lib/appearance.ts); the panel timer; Increase contrast (lib/motion.ts)
  *   Sound          the effects and music switches and their volumes (lib/sound.ts, VolumeSliders)
  *   Game controls  direction controls (GridDrag's own key), haptics (lib/haptics.ts), battery saver (lib/battery.ts)
  *   Notifications  NotificationSettings (renders nothing where notifications are off for this player)
@@ -33,6 +33,7 @@ import { setArrowControl, useArrowControl } from "@/lib/arrowControl";
 import { GAME_TIMERS, GAME_TIMER_LABEL } from "@/config/gameFrameConfig";
 import { setGameTimer, useGameTimer } from "@/lib/gameFrame/headerStyle";
 import { setBatterySaver, useBatterySaver } from "@/lib/battery";
+import { setMoreContrast, useMoreContrast, usePhoneMoreContrast } from "@/lib/motion";
 import { setGoldrushPad, useGoldrushPad } from "@/lib/arcade/goldrushSwipe";
 import { useDesktop } from "@/lib/desktop";
 import { setPreferredScheme, usePreferredScheme } from "@/lib/gameControls";
@@ -86,6 +87,8 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
   const appearance = useAppearance();
   const gameTimer = useGameTimer();
   const saver = useBatterySaver();
+  const contrast = useMoreContrast();
+  const phoneContrast = usePhoneMoreContrast();
   const haptics = useHapticsOn();
   const hapticsSupported = useHapticsSupported();
   const server = useServerBuild();
@@ -138,6 +141,18 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
               On a computer or a sideways tablet. Phone games show a ring round the game’s icon, with the last ten seconds in red.
             </p>
           </div>
+          {/* Increase contrast (25 Dec 2026; off by default, lib/motion.ts): marks on coloured pieces, stronger faint words. Held
+              on while the phone's own setting is on. */}
+          <Panel>
+            <SwitchRow
+              label="Increase contrast"
+              note={phoneContrast ? "On in your phone’s own settings." : "Shapes on coloured pieces, stronger words."}
+              on={contrast}
+              onChange={setMoreContrast}
+              data="contrast"
+              disabled={phoneContrast}
+            />
+          </Panel>
         </Group>
 
         {/* The two sound switches, then a volume slider for each (the same settings as each game's menu). */}
