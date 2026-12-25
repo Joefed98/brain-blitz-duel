@@ -78,7 +78,7 @@ const even = (p: { pelvis: V3; hips: number; chest: number; head: number; half: 
 };
 
 /** `soldier.py`'s start, its hands brought in to the sim's disc (its elbows stay inside it), its cape lifted by the wind. */
-const STAND = even({ pelvis: [0, 0.84, -0.16], hips: 30, chest: 44, head: 6, half: 0.14, hand: [0.27, 1.0, 0.36], tip: [0.33, 0.05, -0.5], f: [-0.3, 0, 1], elbow: [0.5, -0.2, -0.9], cape: cape([[0, 1.16, -0.42], [0.01, 1.12, -0.76], [0.02, 1.18, -1.1]], 0.4, 1.4, [1, 0, 0]) });
+const STAND = even({ pelvis: [0, 0.84, -0.16], hips: 30, chest: 44, head: 6, half: 0.14, hand: [0.27, 1.0, 0.36], tip: [0.33, 0.05, -0.5], f: [-0.3, 0, 1], elbow: [0.44, -0.2, -0.9], cape: cape([[0, 1.16, -0.42], [0.01, 1.12, -0.76], [0.02, 1.18, -1.1]], 0.4, 1.4, [1, 0, 0]) });
 const TUCK = even({ pelvis: [0, 0.63, -0.2], hips: 46, chest: 70, head: 12, half: 0.16, hand: [0.12, 0.66, 0.66], tip: [0.36, 0.56, -0.74], f: [-0.5, 0.3, 0.8], elbow: [0.5, -0.8, -0.4], cape: cape([[0, 1, -0.3], [0.02, 0.98, -0.66], [0.03, 1.02, -1.06]], 0.6, 2, [1, 0, 0]) });
 /** The pole push: planted ahead, then driven back past his hips. */
 const PLANT = even({ pelvis: [0, 0.88, -0.12], hips: 22, chest: 36, head: 4, half: 0.14, hand: [0.27, 1.22, 0.62], tip: [0.33, 0.02, 0.36], f: [-0.3, 0, 1], elbow: [0.5, -0.3, -0.7], cape: cape([[0, 1.14, -0.46], [0, 0.86, -0.74], [0.01, 0.62, -1.0]], 0.2, 0.8, [1, 0, 0]) });

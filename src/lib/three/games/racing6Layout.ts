@@ -140,7 +140,7 @@ export interface End6 {
 export const RACING6_OVER_M = 3.3;
 export function end6Pose(end: Pick<RacingState, "s" | "x" | "v">, win: boolean, t: number): End6 {
   const v0 = speedMs(end.v);
-  if (win) return { s: end.s + (RACING6_OVER_M * (1 - Math.exp(-t / 0.5))) / S_M, x: end.x, speed: v0 };
+  if (win) return { s: end.s + (RACING6_OVER_M * (1 - Math.exp(-t / 0.3))) / S_M, x: end.x, speed: v0 };
   const stop = Math.max(1.4, Math.min(2.3, v0 / 14)), u = Math.min(t, stop), dec = v0 / stop;
   return { s: end.s + (v0 * u - 0.5 * dec * u * u) / S_M, x: end.x, speed: Math.max(0, v0 - dec * t) };
 }
@@ -151,11 +151,13 @@ export function end6Pose(end: Pick<RacingState, "s" | "x" | "v">, win: boolean, 
  * sweeps past. On the left as signed, on the right where the left has no road for it.
  */
 export function end6Rival(end: Pick<RacingState, "x">, how: "win" | "clock" | "overtaken", t: number, road: number): { gap: number; x: number } {
-  const side = end.x * LAT_M - RIVAL6_BESIDE >= -road * LAT_M + 0.6 ? -1 : 1, x = end.x + (side * RIVAL6_BESIDE) / LAT_M;
-  const gap = how === "win" ? -1.2 - 0.9 * easeIn(t, 0, 2.2) : how === "clock" ? 2.2 + 4.2 * easeIn(t, 0, 1.3) : -1.8 + 12.8 * easeIn(t, 0, 2.4);
+  const beside = how === "win" ? 1.6 : RIVAL6_BESIDE, side = end.x * LAT_M - beside >= -road * LAT_M + 0.6 ? -1 : 1, x = end.x + (side * beside) / LAT_M;
+  const gap = how === "win" ? -3.0 - 0.3 * easeIn(t, 0, 2.2) : how === "clock" ? 1.2 + 1.7 * easeIn(t, 0, 1.0) : -1.8 + 6.4 * easeIn(t, 0, 2.0);
   return { gap, x };
 }
-const RIVAL6_BESIDE = 2.5;
+const RIVAL6_BESIDE = 1.95;
+/** The signed finishes draw the blue car smaller than the player's; only there, where nothing can be hit. */
+export const RIVAL6_SIZE = { win: 0.55, clock: 0.74, overtaken: 0.74 } as const;
 
 export const RACING6_CAR_HALF_LAT = RACING_CAR_HALF;
 /** How deep the chequered line is painted, in both views (m): two rows of RACING6_SQUARES, from the sim's line on. */

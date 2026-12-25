@@ -39,6 +39,8 @@ export const MTN_TRUSS = { past: 14, tall: 10.4, board: 1.6 } as const;
 export const MTN_LINE = { half: 0.21, n: 90 } as const;
 /** How high up the two flag poles the flat view's gold light stands at the win (m). */
 export const MTN_GOLD = 3;
+/** The win's two striped flags: metres to each side of him, tall, and the lean that stands them upright in a picture taken from above. */
+export const MTN_MARK = { x: 1.72, tall: 2.8, lean: 0.2 } as const;
 
 /** How paint pales with each gate after the next one (0 = the next gate, full colour). */
 export const MTN_PALE = [0, 0.3, 0.46, 0.58, 0.66] as const;

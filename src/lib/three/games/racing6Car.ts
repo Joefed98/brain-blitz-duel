@@ -145,11 +145,12 @@ export class Car6 {
     this.root.add(shade);
   }
 
-  /** Stands the car at a point of the road: nose `heading`, width `k` (the fit), wheels, lean and dive in radians. */
-  place(at: V3, heading: number, k: number, o: { steer: number; roll?: number; pitch?: number; dist: number; brake: number }): void {
+  /** Stands the car at a point of the road: nose `heading`, width `k` (the fit), `size` of it all (the finishes' blue car), wheels, lean and dive in radians. */
+  place(at: V3, heading: number, k: number, o: { steer: number; roll?: number; pitch?: number; dist: number; brake: number; size?: number }): void {
     this.root.position.set(...at);
     this.root.rotation.y = Math.PI - heading;
-    this.root.scale.set(k, CAR6_SCALE, CAR6_SCALE);
+    const z = o.size ?? 1;
+    this.root.scale.set(k * z, CAR6_SCALE * z, CAR6_SCALE * z);
     this.body.rotation.z = -(o.roll ?? 0);
     this.body.rotation.x = o.pitch ?? 0;
     for (const f of this.fronts) {

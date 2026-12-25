@@ -7,6 +7,7 @@ import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, M
 import { captain3D, type Captain3D } from "../captain3d";
 import type { PropSet } from "../loader";
 import { rigRot, type V3 } from "./athleteRig";
+import { smooth } from "./nightKit";
 import { CAP_M, SKI_POSES, mixSki, type SkiPose } from "./sportsCaptainPose";
 
 const GOLD = "#f0ac1c", WHITE = "#e6ecf6", DARK = "#14171c"; // design-lint-ignore: 3D game art (his skis and poles)
@@ -46,7 +47,8 @@ export function skierPose(p: SkierPose): SkiPose {
   const push = Math.min(1, p.plant + p.drive);
   if (push > 0) q = mixSki(q, mixSki(SKI_POSES.plant, SKI_POSES.drive, p.drive / (p.plant + p.drive)), push);
   q = mixSki(q, SKI_POSES.rest, p.rest);
-  const k = Math.min(1, Math.abs(p.lean)) ** 0.75 * (1 - 0.3 * p.tuck);
+  // A turn is a whole turn: he is right over on his edges, cape flung, from under half the lean on, as signed.
+  const k = smooth(0, 0.4, Math.abs(p.lean)) * (1 - 0.3 * p.tuck);
   return mixSki(q, p.lean > 0 ? SKI_POSES.right : SKI_POSES.left, k);
 }
 

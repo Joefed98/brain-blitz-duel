@@ -82,15 +82,16 @@ export const FK10_KEEP_KNEES: Pose = {
   handL: [0.2, 0.4, 0.2], handR: [-0.2, 0.4, 0.2], elbowL: [1, 0.2, -0.4], elbowR: [-1, 0.2, -0.4],
   palmL: [[-0.2, -0.2, 1], [0, -1, -0.1]], palmR: [[0.2, -0.2, 1], [0, -1, -0.1]],
 };
-/** Up on a knee, the ball gathered to the chest, a fist out. */
-export const FK10_KEEP_CLAIM: Pose = {
-  pelvis: [0, 0.62, 0], hips: [0, 6, 0], chest: [8, 8, 0], head: [0, -8, 0],
-  footL: [0.18, 0.085, 0.34], footR: [-0.16, 0.12, -0.4], footrotL: [8, 0, 0], footrotR: [-4, 70, 0], kneeL: [0.2, 0.4, 1], kneeR: [-0.3, -0.6, 0.8],
-  handL: [0.15, 0.99, 0.33], handR: [-0.42, 1.72, 0.28], elbowL: [1, -0.5, -0.3], elbowR: [-1, -0.4, 0.2],
-  palmL: [[-0.8, 0.15, 0.35], [-0.3, 0.2, -1]], palmR: [[0, 1, 0.1], [0.4, 0, 1]],
-};
-/** Where the gathered ball sits in that pose. */
-export const FK10_CLAIM_BALL: V3 = [0.03, 1.02, 0.42];
+/** Where a gathered ball sits before him as he lies (m from under his middle; x the way his head lies). */
+export const FK10_LYING_BALL: V3 = [0.78, 0.16, 0.36];
+/** Down on his side with the ball held in both hands, his head to +x (`way` 1) or −x, his middle over (x, z). */
+export function fk10KeepLying(way: number, x: number, z: number): Pose {
+  const p: Pose = {
+    ...KEEP_LAND, handL: [0.86, 0.09, 0.22], handR: [0.68, 0.2, 0.24], elbowL: [0.4, -0.2, -1], elbowR: [-0.5, 1, 0.1],
+    palmL: [[0.2, 0.1, 1], [-0.5, 0.8, 0.1]], palmR: [[0.4, 0.1, 1], [0.6, -0.8, 0.1]],
+  };
+  return movePose(way > 0 ? p : mirrorPose(p), [x, 0, z]);
+}
 
 const lowHands = (i: number): Pose => {
   const sp = 0.15 + 0.012 * i, lean = 3.6 + i, look = [6, -4, 3, -8, 0][i % 5]!, d = 0.004 * i;

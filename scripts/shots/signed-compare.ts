@@ -93,11 +93,21 @@ function wanted(shot: string): RegExp[] {
   return cause === "clock" ? [/loss[-_]?(clock|time)/i, /(clock|time)/i, /loss(?![-_][a-z])/i, /loss/i] : [new RegExp(cause, "i")];
 }
 
+/** Games whose look was signed again after the full set: the later picture that shows each level's moment. */
+const LATER_LOOK: Record<string, Record<string, RegExp>> = {
+  freekick: { easy: /-mid/, expert: /-mid/ },
+  racing: { easy: /park/, expert: /ridge/ },
+  downhill: { easy: /turn1/, expert: /turn2/ },
+  slipstream: { easy: /mid/, expert: /mid/ },
+};
+
 /** The signed picture of a shot at a size, else the sheets that hold it. */
 function signedFor(id: string, folder: "look" | "finish" | "box", shot: string, size: string): { file: string; sheet: boolean }[] {
   const all = images(join(PACK, id, folder)).filter((f) => !/before|current|beside/i.test(f));
   const plain = folder === "look" ? all.filter((f) => !/win|loss|finish/i.test(f.split("/").pop()!)) : all;
   const sized = plain.filter((f) => sizeOf(f) === size);
+  const later = folder === "look" ? LATER_LOOK[id]?.[shot] : undefined, newest = later && sized.find((f) => !f.includes("full-set") && later.test(f));
+  if (newest) return [{ file: newest, sheet: false }];
   for (const word of wanted(shot)) {
     const hit = sized.filter((f) => word.test(f.split("/").pop()!));
     // The last version of a picture that was drawn again ("loss-375x667-v3").

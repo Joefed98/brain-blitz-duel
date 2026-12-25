@@ -4,7 +4,7 @@
  * all on the run's own camera. Nothing is written over the run: the split stands on its timing arch. The first two
  * stamps keep the view they were played in (downhill3d.ts).
  */
-import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, PlaneGeometry, RingGeometry, type Sprite, type SpriteMaterial } from "three";
+import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, PlaneGeometry, RingGeometry, type Sprite, type SpriteMaterial } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { downhillBeat, downhillGatePassed, DH_BEAT, DH_LEAN_MAX, type DownhillState } from "@/lib/arcade/downhill";
 import { downhillEnd, DOWNHILL3_FINISH_MS, mtnEndPlace, shadeRound } from "@/lib/arcade/downhill3End";
@@ -17,7 +17,7 @@ import type { ThreeView } from "../view";
 import type { V3 } from "./athleteRig";
 import { dh3dHeading, dh3dMps, dh3dPlayPose, dh3dRing, dh3dS, dh3dWidths, dh3dX, easeK, type DownhillCamEase } from "./downhill3dLayout";
 import { SkiCaptain } from "./downhillCaptain";
-import { MTN_GOLD, mtnFill, mtnHill } from "./downhillMtnLayout";
+import { MTN_GOLD, MTN_MARK, mtnFill, mtnHill } from "./downhillMtnLayout";
 import { MountainWorld } from "./downhillMtnWorld";
 import { aimSun, freeTextures, glow, lerp, Puffs, smooth } from "./nightKit";
 
@@ -48,7 +48,7 @@ class Tracks {
     for (let i = 0; i < TRACK; i++) {
       const a = way[Math.min(i, way.length - 1)] ?? [0, 0, 0], b = way[Math.min(i + 1, way.length - 1)] ?? a, f = i < way.length ? smooth(1, 0.55, i / TRACK) * smooth(0, 3, i) : 0;
       [-1, 1].forEach((e, k) => {
-        const gap = lerp(0.16, 0.3, a[2]), slip = Math.abs(a[0] - b[0]) / Math.max(0.05, Math.abs(a[1] - b[1])), w = 0.035 + Math.min(0.07, slip * 0.09), x = a[0] + e * gap, s = a[1];
+        const gap = lerp(0.16, 0.3, a[2]), slip = Math.abs(a[0] - b[0]) / Math.max(0.05, Math.abs(a[1] - b[1])), w = 0.045 + Math.min(0.07, slip * 0.09), x = a[0] + e * gap, s = a[1];
         [[-w * 0.6, 1], [w * 0.6, 1], [w * 0.6, 0], [w * 1.2, 0]].forEach(([q, dark], j) => {
           const o = (i * 8 + k * 4 + j) * 3, u = (i * 8 + k * 4 + j) * 4;
           this.p.set([x + q!, hill.y(s) + 0.02, -s], o);
@@ -69,6 +69,8 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
   private readonly tracks = new Tracks();
   private readonly billow: Puffs;
   private readonly grains: Puffs;
+  /** Round flakes: the finishes' thrown snow. */
+  private readonly flakes: Puffs;
   private readonly flash: Sprite;
   /** The win's gold light: one from each side of the line and one on the snow round him. Laid over, not added: the snow is near white. */
   private readonly gold = [0, 1, 2].map(() => {
@@ -77,6 +79,8 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     g.visible = false;
     return g;
   });
+  /** The win's two striped flags, springing up beside him as he crosses, a star of gold light at each one's head and its beam on the snow. */
+  private readonly marks: { flag: Group; star: Sprite; ray: Mesh<BufferGeometry, MeshBasicMaterial> }[] = [];
   private readonly penalty = new Group();
   /** The push beat, as marks in the snow: one ring round his boots, one closing on it. */
   private readonly beat = [0.9, 0.9].map((r) => new Mesh(new RingGeometry(r - 0.07, r, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: GROOVE, transparent: true, opacity: 0.5, depthWrite: false })));
@@ -97,12 +101,30 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     const px = () => host.renderer?.domElement.height || 800;
     this.billow = new Puffs("#ffffff", px, { op: 0.9, snow: true }); // design-lint-ignore: 3D game art (thrown snow)
     this.grains = new Puffs("#ffffff", px, { hard: true }); // design-lint-ignore: 3D game art (thrown snow)
+    this.flakes = new Puffs("#ffffff", px, { hard: true, round: true }); // design-lint-ignore: 3D game art (thrown snow)
     this.flash = glow("#ffe6a0", 1, 0); // design-lint-ignore: 3D game art (the arch lighting up)
     const soft = host.software, pole = new Mesh(new PlaneGeometry(0.07, 2.1).translate(0, 1.05, 0), new MeshStandardMaterial({ color: RED, side: DoubleSide }));
     const cloth = new Mesh(new PlaneGeometry(0.95, 0.72).translate(-0.48, 1.74, 0), new MeshStandardMaterial({ color: RED, side: DoubleSide, emissive: RED, emissiveIntensity: soft ? 0.4 : 0.2 }));
+    const red = new MeshStandardMaterial({ color: RED, roughness: 0.4 }), staff = new CylinderGeometry(0.05, 0.05, 2.8, 10).translate(0, 1.4, 0);
+    for (const e of [-1, 1]) {
+      const flag = new Group(), banner = new Mesh(new PlaneGeometry(0.62, 0.62).translate(e * 0.33, 2.46, 0), this.world.stripe ?? red), stick = new Mesh(staff, red);
+      stick.castShadow = banner.castShadow = true;
+      flag.add(stick, banner);
+      const star = glow("#ffd36a", 1, 0), g = new BufferGeometry(); // design-lint-ignore: 3D game art (the win's light)
+      star.material.blending = NormalBlending;
+      g.setAttribute("position", new BufferAttribute(new Float32Array([0, 2.78, 0.03, -e * 1.9, 0.05, 0.5, -e * 0.1, 0.05, 0.5]), 3));
+      g.setAttribute("color", new BufferAttribute(new Float32Array([1, 0.86, 0.5, 0.75, 1, 0.93, 0.7, 0.05, 1, 0.93, 0.7, 0.05]), 4));
+      const ray = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide }));
+      star.position.set(0, 2.78, 0.08);
+      ray.renderOrder = 7;
+      flag.add(star, ray);
+      flag.visible = false;
+      this.marks.push({ flag, star, ray });
+      s.add(flag);
+    }
     this.penalty.add(pole, cloth);
     this.penalty.visible = false;
-    s.add(this.cap, this.tracks.mesh, this.billow.points, this.grains.points, this.flash, ...this.gold, this.penalty, ...this.beat);
+    s.add(this.cap, this.tracks.mesh, this.billow.points, this.grains.points, this.flakes.points, this.flash, ...this.gold, this.penalty, ...this.beat);
     if (host.renderer) host.renderer.toneMappingExposure = 1.02;
     // The loss's shade lies on the view's own canvas, over the whole play area.
     this.over2d = canvas && typeof document !== "undefined" ? document.createElement("canvas") : null;
@@ -135,6 +157,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
       this.endAt = null;
       this.billow.clear();
       this.grains.clear();
+      this.flakes.clear();
       this.ease.tuck = state.tuck;
       this.ease.push = 0;
     }
@@ -209,12 +232,23 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
       g.scale.set(e ? 4.4 : 9, e ? 6.6 : 3.4, 1);
       g.material.opacity = lit * (e ? 0.85 : 0.26);
     });
+    this.marks.forEach(({ flag, star, ray }, i) => {
+      flag.visible = over && win;
+      if (!flag.visible) return;
+      const up = smooth(0, 0.22, t), e = i ? 1 : -1, twinkle = lit * (0.85 + 0.15 * Math.sin(t * 17 + i * 2));
+      flag.position.set(x + e * MTN_MARK.x, hill.y(this.finishS) - 3 * (1 - up), -this.finishS);
+      flag.rotation.z = e * MTN_MARK.lean;
+      star.visible = ray.visible = lit > 0.004;
+      star.scale.set(1.5, 1.5, 1);
+      star.material.opacity = twinkle;
+      ray.material.opacity = lit * 0.9;
+    });
     const flag = over && !win && cause === "penalty";
     this.penalty.visible = flag;
     if (flag) {
-      const p = smooth(0.1, 0.5, t), q = s + 0.2, X = x - 1.5;
+      const p = smooth(0.1, 0.5, t), q = s + 0.2, X = x - 1.35;
       this.penalty.position.set(X, hill.y(q) - 2.2 * (1 - p), -q);
-      this.penalty.rotation.z = 0.16 * Math.exp(-Math.max(0, t - 0.4) * 3) * Math.sin(t * 15);
+      this.penalty.rotation.z = -0.14 + 0.16 * Math.exp(-Math.max(0, t - 0.4) * 3) * Math.sin(t * 15);
     }
     const foot = project(cam, [x, hill.y(s) + 0.9, -s]);
     if (import.meta.env?.DEV && typeof window !== "undefined" && (window as unknown as { __DUELZ_3D_SKIP__?: boolean }).__DUELZ_3D_SKIP__) return;
@@ -263,29 +297,29 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     const back = c.v * 0.22;
     if (!c.over && hard > 0.12 && quick > 0.1) {
       const at: V3 = [c.x + side * 0.35, y, z + 0.35], k = hard * quick;
-      this.billow.emit(at, [side * 2.6 * k, 0.5, back - c.v * 0.55], 70 * k, dt, now, { big: 0.42 + 0.5 * k, life: 0.55, spread: 0.45 });
-      this.grains.emit(at, [side * 3.4 * k, 1.5 * k, back - c.v * 0.5], 210 * k, dt, now, { big: 0.07, life: 0.6, spread: 0.7 });
+      this.billow.emit(at, [side * 2.6 * k, 0.5, back - c.v * 0.55], 70 * k, dt, now, { big: 0.5 + 0.5 * k, life: 0.6, spread: 0.5 });
+      this.grains.emit(at, [side * 3.4 * k, 1.5 * k, back - c.v * 0.5], 260 * k, dt, now, { big: 0.085, life: 0.65, spread: 0.8 });
     }
     if (!c.over && (this.ease.tuck > 0.5 || c.pushAge < 0.3) && quick > 0.3) for (const e of [-1, 1]) this.grains.emit([c.x + e * 0.18, y, z + 0.8], [e * 0.6, 0.7, -c.v * 0.7], 34, dt, now, { big: 0.045, life: 0.5, spread: 0.25 });
     // The win's fountains: two walls of snow off the line, one each side of him, up for a second and a half.
     if (c.over && c.win && c.t < 1.7) {
       const k = smooth(0, 0.25, c.t) * (1 - smooth(1.1, 1.7, c.t)), f = this.finishS + 0.8;
       for (const e of [-1, 1]) {
-        const at: V3 = [c.x + e * 1.9, this.hill.y(f) + 0.05, -f];
-        this.grains.emit(at, [e * 0.7, 5.6, 0.2], 420 * k, dt, now, { big: 0.1, life: 1.2, spread: 1.9 });
-        this.billow.emit(at, [e * 0.6, 2.2, 0.2], 46 * k, dt, now, { big: 0.8, life: 1.1, spread: 1.7 });
+        const at: V3 = [c.x + e * 1.75, this.hill.y(f) + 0.05, -f];
+        this.flakes.emit(at, [e * 0.35, 5.2, 0.2], 150 * k, dt, now, { big: 0.13, life: 1.15, spread: 1.7 });
       }
     }
     if (c.over && c.t < 0.85) {
       const k = 1 - c.t / 0.85;
       for (const e of [-1, 1]) {
         const at: V3 = [c.x + e * (c.win ? 1.1 : 0.6), y, z - 0.2 * slope];
-        this.billow.emit(at, [e * 2.6, 1.7, 0.4], (c.win ? 90 : 46) * k, dt, now, { big: c.win ? 1.05 : 0.7, life: 1.2, spread: 1 });
-        this.grains.emit(at, [e * 2.8, 3.8, 0.6], (c.win ? 190 : 90) * k, dt, now, { big: 0.075, life: 1.1, spread: 1.2 });
+        this.billow.emit(at, [e * 1.6, 0.9, 0.4], 26 * k, dt, now, { big: 0.6, life: 0.8, spread: 1 });
+        this.flakes.emit(at, [e * 1.7, 3.4, 0.6], (c.win ? 90 : 60) * k, dt, now, { big: 0.1, life: 1.1, spread: 1.4 });
       }
     }
     this.billow.update(now, dt);
     this.grains.update(now, dt);
+    this.flakes.update(now, dt);
   }
 
   /** The stage's own 2D canvas stays clear: nothing is written over the run. */

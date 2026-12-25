@@ -48,7 +48,7 @@ const bolt = (g: CanvasRenderingContext2D, x: number, y: number, h: number, colo
 const cordTex = () =>
   paint(512, 1024, (x, y) => {
     const u = (x / 512) * 13 + (N(y / 32, Math.floor((x / 512) * 13) * 3.1) - 0.5) * 0.08, t = u - Math.floor(u), ridge = t < 0.17 ? -0.13 : t < 0.32 ? 0.055 : t < 0.72 ? 0.02 : -0.02;
-    const g = N(x * 0.8, y * 0.8) - 0.5, chip = N(x / 4 + 40, y / 4) > 0.86 ? 0.045 : 0, nick = N(x / 8 + 9, y / 3) > 0.9 ? -0.05 : 0, pass = x < 7 ? -0.1 : x < 13 ? 0.05 : 0, k = 0.935 + ridge + g * 0.07 + chip + nick + pass;
+    const g = N(x * 0.8, y * 0.8) - 0.5, chip = N(x / 4 + 40, y / 4) > 0.86 ? 0.045 : 0, nick = N(x / 8 + 9, y / 3) > 0.9 ? -0.05 : 0, pass = x < 9 ? -0.2 : x < 17 ? 0.07 : 0, k = 0.935 + ridge + g * 0.07 + chip + nick + pass;
     return [236 * k, 244 * k, 255 * Math.min(1, k * 1.03)];
   }, { repeat: [1, 1] });
 const softTex = () =>
@@ -90,7 +90,7 @@ const plankAt = (k: number, x: number, y: number): number[] => {
 const cliffTex = () =>
   paint(512, 512, (x, y) => {
     const q = y + x * 0.35, a = fbm(N, x / 20, q / 8, 5), b = fbm(N, x / 5 + 50, q / 2.2 + 50, 3), t = a * 0.66 + b * 0.34, r = smooth(0.49, 0.515, t), v = 0.86 + (b - 0.45) * 0.9;
-    return [lerp(255, 142 * v, r * 0.5), lerp(255, 158 * v, r * 0.5), lerp(255, 196 * v, r * 0.5)];
+    return [lerp(255, 142 * v, r * 0.66), lerp(255, 158 * v, r * 0.66), lerp(255, 196 * v, r * 0.66)];
   }, { repeat: [1, 1] });
 const sky = () =>
   paint(512, 256, (x, y) => {
@@ -316,6 +316,8 @@ export class MountainWorld {
   readonly sun: DirectionalLight;
   readonly gates: MtnGate[] = [];
   /** The timing arches' boards. */
+  /** The finish's striped cloth (the win's own two flags wear it too). */
+  stripe: Material | null = null;
   readonly splits: { s: number; board: Mesh; text: CanvasTexture | null; said: string }[] = [];
   /** The nets, as drawn. */
   private readonly netting: Mesh[] = [];
@@ -407,7 +409,8 @@ export class MountainWorld {
   ground2(x: number, s: number): number {
     const d = Math.abs(x) - this.wide.fence - 1.5;
     const plain = 1 - smooth(this.F + 60, this.F + 170, s) * 0.92;
-    return this.hill.y(s) + (d > 0 ? plain * (Math.min(d, 60) * 0.15 + (fbm(N, x / 9 + 60, s / 9 + 40, 3) - 0.44) * Math.min(3, d * 0.5)) : 0);
+    // Past the village the ground falls away, so the peaks stand straight behind it.
+    return this.hill.y(s) - Math.max(0, s - this.F - 150) * 0.55 + (d > 0 ? plain * (Math.min(d, 60) * 0.15 + (fbm(N, x / 9 + 60, s / 9 + 40, 3) - 0.44) * Math.min(3, d * 0.5)) : 0);
   }
   private keep(from: number, to: number, ...what: Object3D[]): void {
     for (const o of what) this.host.scene.add(o);
@@ -439,7 +442,7 @@ export class MountainWorld {
       x.receiveShadow = true;
       this.host.scene.add(x);
     };
-    for (let a = -40; a < F + 420; a += CHUNK * 2) {
+    for (let a = -40; a < F + 200; a += CHUNK * 2) {
       const b = a + CHUNK * 2;
       sheet(a, b, 2.5, across, cord, 2.6, 5.2);
       sheet(a, b, 5, [...out].reverse().map((x) => -x), soft, 9, 9);
@@ -525,7 +528,7 @@ export class MountainWorld {
     }
     const truss = new Mesh(merge(gs), this.std({ color: WHITE, roughness: 0.4 }));
     const text = this.dom ? canvasTex(640, 128, () => undefined) : null, face = this.std({ color: NAVY, roughness: 0.35 }), board = new Mesh(new BoxGeometry(1, 2, 0.3), face);
-    board.position.set(0, y + h + 0.6, z + 0.4);
+    board.position.set(0, y + h + 1.1, z + 0.4);
     const show = new Mesh(new PlaneGeometry(1, 1.8), new MeshBasicMaterial({ map: text, transparent: true, fog: false }));
     show.position.set(0, 0, 0.17);
     const ledge = new Mesh(new BoxGeometry(1.01, 0.13, 0.44), this.snow());
@@ -547,7 +550,7 @@ export class MountainWorld {
     const key = words ? `${words.time} ${words.gap}` : "";
     if (a.said === key) return;
     a.said = key;
-    a.board.scale.x = words ? 9.6 : 2.3;
+    a.board.scale.set(words ? 13.4 : 2.9, words ? 1.4 : 1.25, 1);
     const g = (a.text?.image as HTMLCanvasElement | undefined)?.getContext("2d");
     if (!a.text || !g) return;
     g.clearRect(0, 0, 640, 128);
@@ -593,7 +596,7 @@ export class MountainWorld {
         g.fillStyle = (i + j) % 2 ? WHITE : RED;
         g.fillRect(i * 32, j * 32, 32, 32);
       }
-    }) : null, cloth = this.std({ map: check, side: DoubleSide, roughness: 0.7 });
+    }) : null, cloth = (this.stripe = this.std({ map: check, side: DoubleSide, roughness: 0.7 }));
     const bits: Object3D[] = [line, under];
     for (const e of [-1, 1]) {
       const m = new Mesh(new CylinderGeometry(0.07, 0.07, 3.4, 10).translate(0, 1.6, 0), red), f = new Mesh(new PlaneGeometry(0.9, 1, 8, 1).translate(-0.45 * e, 0, 0), cloth);
@@ -681,9 +684,9 @@ export class MountainWorld {
     const R = rng(17), W = this.wide.fence, steeples = this.steeples(F), homes: { x: number; s: number; yaw: number; k: number; y: number }[] = [], shape = chalet(), end = F + MTN_ARCH;
     const put = (x: number, s: number, yaw: number) => !steeples.some((c) => Math.abs(c.x - x) < 11 && s > c.s - 9 && s < c.s + 26) && homes.push({ x, s, yaw: (yaw * Math.PI) / 180, k: homes.length % 3, y: this.ground2(x, s) - 0.5 });
     // Down the course: a hamlet a side at a time, spruces between them.
-    for (const e of [-1, 1]) for (let s = e < 0 ? 26 : 40; s < F - 30; s += 23 + R() * 9) {
-      if (R() < 0.24) {
-        s += 26;
+    for (const e of [-1, 1]) for (let s = e < 0 ? 26 : 40; s < F - 30; s += 18 + R() * 7) {
+      if (R() < 0.14) {
+        s += 18;
         continue;
       }
       put(e * (W + 9.5 + R() * 2.5), s, -e * (36 + R() * 12));
@@ -714,13 +717,14 @@ export class MountainWorld {
     }
     // Spruces.
     const kinds = [2, 7, 12].map((k) => ({ full: spruce(k, 9, 13), low: spruce(k, 5, 8) })), leaf = this.std({ vertexColors: true, roughness: 0.85, side: DoubleSide, envMapIntensity: 0.6 }), tint = new Color();
-    for (let a = -30; a < end + 360; a += CHUNK) {
+    for (let a = -30; a < end + 130; a += CHUNK) {
       const T: { x: number; s: number; h: number }[] = [];
       for (let i = 0; i < 300 && T.length < 46; i++) {
         const s = a + R() * CHUNK, e = R() < 0.5 ? -1 : 1, x = s > end + 60 ? e * R() * 110 : e * (W + 4.5 + Math.pow(R(), 1.5) * 90);
         if (s > F - 10 && s < end + 60 && Math.abs(x) < W + 22 + Math.max(0, s - F) * 0.2) continue;
         if (homes.some((h) => Math.hypot(h.x - x, h.s - s) < 8.4) || steeples.some((c) => Math.abs(c.x - x) < 11 && s > c.s - 9 && s < c.s + 26)) continue;
-        T.push({ x, s, h: 6 + R() * 7.5 });
+        // Its boughs never reach over the net.
+        T.push({ x, s, h: Math.min(6 + R() * 7.5, (Math.abs(x) - W) * 2.9) });
       }
       kinds.forEach(({ full, low }, k) => {
         const list = T.filter((_, i) => i % 3 === k);

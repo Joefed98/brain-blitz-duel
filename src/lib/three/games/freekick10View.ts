@@ -12,7 +12,7 @@ import {
   type Material, type ShaderMaterial, type Sprite, type Texture,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { fk10Trace } from "@/lib/arcade/freekickV10.pose";
+import { FK10_HERO_SIZE, fk10Trace } from "@/lib/arcade/freekickV10.pose";
 import { fk10BallPlace, fk8End } from "@/lib/arcade/freekickV8.end";
 import {
   FK8_AIM, FK8_FLIGHT, FK8_GOAL_H, FK8_GOAL_HALF_W, FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_NONE, FK8_OUT_SAVED, FK8_OVER, FK8_SETTLE, FK8_WALL_H, fk8KickOf, fk8Settings, fk8StrikePoint, type Fk8State,
@@ -24,7 +24,7 @@ import { liteMaterials } from "../lighting";
 import type { PropSet } from "../loader";
 import type { ThreeView } from "../view";
 import { mixPose, type V3 } from "./athleteRig";
-import { FK10_MAN_H, FK10_ARMS, FK10_CLAIM_BALL, FK10_HEADS, FK10_KEEP_CLAIM, fk10HeroPlaced, fk10KeeperPose, fk10WallPose, runPose } from "./freekick10Pose";
+import { FK10_MAN_H, FK10_ARMS, FK10_HEADS, FK10_LYING_BALL, fk10KeepLying, fk10HeroPlaced, fk10KeeperPose, fk10WallPose, runPose } from "./freekick10Pose";
 import { fk3dLayout } from "./freekick3dLayout";
 import { Footballer, KEEP, NAVY, RED } from "./footballers";
 import {
@@ -37,15 +37,18 @@ const GH = FK8_GOAL_H / 1000;
 const HW = GW / 2 + 0.06;
 const POST_R = 0.06;
 const FOG = "#16244a"; // design-lint-ignore: 3D game art (night haze)
+const UP = new Vector3(0, 1, 0);
+/** A finish's beats are timed in the signed clips' seconds. */
+const FINISH_S = 3.3;
 const ease = (t: number): number => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 /* ---------------------------------------------------------------- the pitch */
 
-const STRIPE = 5.5;
-function pitch(root: Group, blades: number): Group {
-  const n = noise2(3), W = 512, H = 768, X = 44, Z = 60;
+const STRIPE = 5.5, FAR = -14, DEEP = 66;
+function pitch(root: Group, blades: number): { turf: Group; grass: Mesh } {
+  const n = noise2(3), W = 512, H = 768, X = 44;
   const t = paint(W, H, (px, py) => {
-    const x = (px / W - 0.5) * X, z = (py / H) * Z - 8;
+    const x = (px / W - 0.5) * X, z = (py / H) * DEEP + FAR;
     const st = Math.floor((z + 100) / STRIPE) % 2, e = Math.abs((((z + 100) / STRIPE) % 1) - 0.5) * 2;
     const band = lerp(st ? 1 : 0, 0.5, smooth(0.94, 1, e));
     const f = fbm(n, x * 2.2, z * 2.2, 3) - 0.44, g = n(px * 0.9, py * 0.9) - 0.5, w = fbm(n, x * 0.35 + 40, z * 0.35, 2) - 0.38;
@@ -53,7 +56,7 @@ function pitch(root: Group, blades: number): Group {
     return [lerp(34, 58, band) * k + w * 14, lerp(88, 122, band) * k, lerp(30, 40, band) * k];
   });
   t.anisotropy = 8;
-  const g = mesh(new PlaneGeometry(X, Z), new MeshStandardMaterial({ map: t, roughness: 0.92, envMapIntensity: 0.35 }), [0, 0, Z / 2 - 8], false, true);
+  const g = mesh(new PlaneGeometry(X, DEEP), new MeshStandardMaterial({ map: t, roughness: 0.92, envMapIntensity: 0.35 }), [0, 0, DEEP / 2 + FAR], false, true);
   g.rotation.x = -Math.PI / 2;
   const far = mesh(new PlaneGeometry(200, 120), mat("#1c5a2a", 0.95), [0, -0.02, 20]); // design-lint-ignore: 3D game art (grass)
   far.rotation.x = -Math.PI / 2;
@@ -90,22 +93,22 @@ function pitch(root: Group, blades: number): Group {
   root.add(turf);
   if (blades) {
     const R = rng(9), bg = new BufferGeometry();
-    bg.setAttribute("position", new Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.15, 1, 0.35, 0.5, 0, 0, -0.5, 0, 0, 0.15, 1, 0.35], 3));
-    bg.setAttribute("normal", new Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    bg.setAttribute("position", new Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.15, 1, 0.35], 3));
+    bg.setAttribute("normal", new Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
     const im = new InstancedMesh(bg, new MeshStandardMaterial({ color: "#ffffff", roughness: 0.85, envMapIntensity: 0.4 }), blades); // design-lint-ignore: 3D game art (grass)
     const M = new Matrix4(), Q = new Quaternion(), E = new Euler(), C = new Color();
     for (let i = 0; i < blades; i++) {
-      const r = Math.sqrt(R()) * 3.4, a = R() * 6.283;
-      E.set(0, R() * 6.283, 0);
-      const h = (0.014 + R() * 0.016) * (1 - 0.6 * smooth(2, 3.4, r));
-      im.setMatrixAt(i, M.compose(new Vector3(Math.cos(a) * r * 0.8, 0, 0.8 + Math.sin(a) * r), Q.setFromEuler(E), new Vector3(0.009, h, 0.02)));
-      im.setColorAt(i, C.setRGB(0.045 + R() * 0.05, 0.15 + R() * 0.12, 0.016 + R() * 0.016));
+      const r = Math.sqrt(R()) * 4.4, a = R() * 6.283;
+      E.set(0, (R() - 0.5) * 2.7, 0); // one face each, turned to the camera's side
+      const h = (0.013 + R() * 0.015) * (1 - 0.6 * smooth(2.6, 4.4, r));
+      im.setMatrixAt(i, M.compose(new Vector3(Math.cos(a) * r * 0.8, 0, 0.8 + Math.sin(a) * r), Q.setFromEuler(E), new Vector3(0.007, h, 0.02)));
+      im.setColorAt(i, C.setRGB(0.04 + R() * 0.045, 0.12 + R() * 0.1, 0.016 + R() * 0.016));
     }
     im.frustumCulled = false;
     im.receiveShadow = true;
     turf.add(im);
   }
-  return turf;
+  return { turf, grass: g };
 }
 
 /* ---------------------------------------------------------------- the goal */
@@ -251,8 +254,9 @@ class Stadium {
   readonly people: Crowd;
   readonly flags: Flag[] = [];
   readonly beams: Mesh<CylinderGeometry, ShaderMaterial>[] = [];
+  readonly flares: Sprite[] = [];
   /** The masts' own glows and shafts, for the finish: each with its opacity as built. */
-  readonly bright: { bank: number; set: (k: number) => void }[] = [];
+  readonly bright: { bank: number; set: (k: number, rows?: number) => void }[] = [];
   readonly edge: MeshBasicMaterial;
   constructor(root: Group, atlas: Atlas, lite: boolean) {
     root.add(this.roof);
@@ -278,7 +282,7 @@ class Stadium {
     steps.count = si;
     steps.frustumCulled = false;
     root.add(steps);
-    this.people = crowd(atlas, fans, { eye: [0, 3, 34], seed: 8, fog: { color: FOG, near: 42, far: 107, max: 0.55 }, mix: [0.12, 0.46, 0.14, 0.28] });
+    this.people = crowd(atlas, fans, { eye: [0, 3, 34], seed: 8, fog: { color: FOG, near: 42, far: 107, max: 0.55 }, mix: [0.16, 0.42, 0.18, 0.24] });
     root.add(this.people);
     const led = canvasTex(1024, 64, (g, w, h) => {
       const q = g.createLinearGradient(0, 0, 0, h);
@@ -286,18 +290,6 @@ class Stadium {
       q.addColorStop(1, "#142a6e"); // design-lint-ignore: 3D game art (LED board)
       g.fillStyle = q;
       g.fillRect(0, 0, w, h);
-      g.font = "italic 800 46px Archivo, system-ui, sans-serif";
-      g.textBaseline = "middle";
-      g.textAlign = "center";
-      for (let i = 0; i < 4; i++) {
-        g.fillStyle = "#EEF2FF"; // design-lint-ignore: 3D game art (LED board)
-        g.fillText("JOULZ", 128 + i * 256, h / 2 + 3);
-        g.fillStyle = "#22E4FF"; // design-lint-ignore: 3D game art (LED board)
-        g.beginPath();
-        const x = 256 * i + 6;
-        for (const [a, b] of [[13, 10], [-5, 35], [6, 35], [-1, 55], [18, 28], [7, 28]] as const) g.lineTo(x + a, b);
-        g.fill();
-      }
       g.fillStyle = "rgba(0,0,0,.28)";
       for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1.4);
     });
@@ -356,16 +348,24 @@ class Stadium {
           const a = m.uniforms["a"], op = a.value as number;
           this.bright.push({ bank, set: (k) => (a.value = op * k) });
         } else if ((o as InstancedMesh).isInstancedMesh) {
-          const c = m.color!.clone();
-          this.bright.push({ bank, set: (k) => m.color!.copy(c).multiplyScalar(Math.max(0.05, Math.min(1.3, k))) });
+          const c = m.color!.clone(), im = o as InstancedMesh, all = im.count;
+          // Out of time a mast goes out row by row from the top; its lamps run from the bottom row up.
+          this.bright.push({ bank, set: (k, rows = 1) => (m.color!.copy(c).multiplyScalar(Math.max(0.05, Math.min(1.3, k))), (im.count = all === 24 ? 6 * Math.ceil(4 * rows - 0.01) : all), (im.visible = im.count > 0)) });
         }
       });
     });
-    for (const [x, tx, tz] of [[-9, 5, -4], [-4.2, -7, 6], [4.2, 7, 6], [9, -5, -4]] as const) {
-      const b = beam([x, 1.3, LIP_Z - 1], [tx, -9, tz], 0.22, 1.9, "#bcd6ff", 0); // design-lint-ignore: 3D game art (stage lights)
-      b.visible = false;
-      T.add(b);
+    // A mast's own beam each, down across the ground, and the flare at its head: the finish's light.
+    for (const sd of [-1, 1]) {
+      const b = beam([sd * 5.1, 2.6, -23], [-sd * 6, -15, -19], 0.55, 3, "#dbe7ff", 0); // design-lint-ignore: 3D game art (stage lights)
+      const f = glow("#e6eeff", 9, 0, [sd * 5, 2.6, -22.6], false); // design-lint-ignore: 3D game art (stage lights)
+      b.visible = f.visible = false;
+      b.renderOrder = f.renderOrder = 6;
+      b.material.depthTest = false;
+      // Thinning out only near its end, as signed: it is still seen on the grass.
+      b.material.fragmentShader = b.material.fragmentShader.replace("pow(1.-u.y,1.5)", "(1.-u.y)*(.55+.45*u.y)*1.3");
+      T.add(b, f);
       this.beams.push(b);
+      this.flares.push(f);
     }
     // Flags held up in the crowd.
     const cloth = (a: string, b: string): MeshStandardMaterial =>
@@ -385,8 +385,8 @@ class Stadium {
     const FL = [cloth("#1b3f9c", "#e9edf6"), cloth("#e9edf6", "#1b3f9c"), cloth("#152a66", "#e3b04b")]; // design-lint-ignore: 3D game art (flags)
     for (let i = 0; i < 20; i++) {
       const r = 0.5 + ((i * 7) % 10) * 0.42, q = plan(-19 + i * 2 + R() * 1.4, 1.2 + r * tread), y = y0 + r * rise + 1.7;
-      const g = new PlaneGeometry(1.2, 0.74, 12, 2);
-      const f = mesh(g, FL[[0, 2, 1, 2, 0][i % 5]!]!, [q[0] + 0.7, y + 0.4, q[2]]);
+      const g = new PlaneGeometry(1.35, 0.85, 12, 2);
+      const f = mesh(g, FL[[0, 2, 1, 2, 0][i % 5]!]!, [q[0] + 0.78, y + 0.4, q[2]]);
       f.rotation.set(0, (R() - 0.5) * 0.8, (R() - 0.5) * 0.4);
       f.renderOrder = 3;
       root.add(f, rod([q[0], y - 1.2, q[2]], [q[0], y + 0.95, q[2]], 0.02, steel, 5));
@@ -436,6 +436,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
   private readonly stadium: Stadium;
   private readonly goal: Goal;
   private readonly turf: Group;
+  private readonly grass: Mesh;
   private readonly key: DirectionalLight;
   private readonly fill: DirectionalLight;
   private readonly rim: DirectionalLight;
@@ -450,6 +451,11 @@ export class Freekick10View implements ThreeView<Fk8State> {
   private readonly ring: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly spot: Mesh<CylinderGeometry, ShaderMaterial>;
   private readonly pool: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  /** Gold on the net's cords where the winning ball went in, and the camera flashes in the stand. */
+  private readonly cords = new Group();
+  private readonly pops: Sprite[] = [];
+  private readonly aim = new Vector3();
+  private readonly warm = new Color("#c9b48c"); // design-lint-ignore: 3D game art (lamps turned down)
   private readonly rain: LineSegments;
   private readonly flag = new Group();
   private readonly flagCloth: Mesh;
@@ -472,7 +478,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
     this.fill = sun(scene, "#e8f0ff", 1.5, [15, 22, 9], [0, 0, 12]); // design-lint-ignore: 3D game art (lights)
     this.rim = sun(scene, "#a9c8ff", 1.9, [3, 16, -22], [0, 0, 0]); // design-lint-ignore: 3D game art (lights)
     scene.add(dome(nightSky()));
-    this.turf = pitch(W, software ? 0 : 7000);
+    ({ turf: this.turf, grass: this.grass } = pitch(W, software ? 0 : 14000));
     this.goal = new Goal(W, shadows);
     this.atlas = crowdAtlas(renderer, props, [{ shirt: "#1b3f9c" }, { shirt: "#22418f" }, { shirt: "#e9edf6" }, { shirt: "#152a66" }, { shirt: "#d8a63c" }, { shirt: "#2f6bd8" }, { shirt: "#c23342" }, { shirt: "#39415a" }], { power: 2.6, amb: 1.3, from: [1, 5, 5] }); // design-lint-ignore: 3D game art (crowd)
     this.stadium = new Stadium(W, this.atlas, software);
@@ -496,10 +502,34 @@ export class Freekick10View implements ThreeView<Fk8State> {
     this.ring.renderOrder = 2;
     W.add(this.ring);
     this.spot = beam([0, 16, 0], [0, 0, 0], 0.3, 1.1, "#8fe0ff", 0); // design-lint-ignore: 3D game art (the last spotlight)
-    this.pool = new Mesh(new PlaneGeometry(13, 9), new MeshBasicMaterial({ map: this.stadium.lamps[0]!.bloom.material.map, color: "#a8e8ff", blending: AdditiveBlending, transparent: true, depthWrite: false, fog: false })); // design-lint-ignore: 3D game art (the last spotlight)
+    this.pool = new Mesh(new PlaneGeometry(17, 13), new MeshBasicMaterial({ map: this.stadium.lamps[0]!.bloom.material.map, color: "#58b45c", blending: AdditiveBlending, transparent: true, depthWrite: false, fog: false })); // design-lint-ignore: 3D game art (the last spotlight)
     this.pool.rotation.x = -Math.PI / 2;
     this.pool.renderOrder = 2;
     W.add(this.spot, this.pool);
+    const thread = canvasTex(64, 4, (q) => {
+      const r = q.createLinearGradient(0, 0, 64, 0);
+      r.addColorStop(0, "rgba(255,255,255,1)");
+      r.addColorStop(1, "rgba(255,255,255,0)");
+      q.fillStyle = r;
+      q.fillRect(0, 0, 64, 4);
+    });
+    this.cords.add(glow("#ffcf7a", 2.6, 0)); // design-lint-ignore: 3D game art (the net's gold)
+    for (let i = 0; i < 6; i++) {
+      const c = new Mesh(new PlaneGeometry(1, 0.036).translate(0.5, 0, 0), new MeshBasicMaterial({ map: thread, color: "#ffd68a", blending: AdditiveBlending, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide, fog: false })); // design-lint-ignore: 3D game art (the net's gold)
+      c.position.set(0.1, 0.22 - i * 0.13, 0.05);
+      c.scale.x = 2.1 - 0.16 * Math.abs(i - 2);
+      c.rotation.z = 0.05 - i * 0.075;
+      c.renderOrder = 5;
+      this.cords.add(c);
+    }
+    this.cords.visible = false;
+    W.add(this.cords);
+    for (let i = 0; i < 9; i++) {
+      const q = glow("#ffffff", 1.9, 0, [((i * 37) % 17) - 8, 2.6 + ((i * 13) % 7) * 0.45, -9.2 - ((i * 13) % 7) * 0.7]); // design-lint-ignore: 3D game art (camera flashes)
+      q.renderOrder = 6;
+      this.pops.push(q);
+      W.add(q);
+    }
 
     const rr = rng(23), rp: number[] = [];
     for (let i = 0; i < 700; i++) {
@@ -528,6 +558,9 @@ export class Freekick10View implements ThreeView<Fk8State> {
     if (key === this.kickKey) return;
     this.kickKey = key;
     this.turf.position.set(x, 0, z);
+    // The mowing is laid to the kick: the ball in a dark band that ends a stride and a half ahead of it, as signed.
+    const edge = z - 2.6, off = (((edge + 100) / STRIPE) % 2) * STRIPE;
+    this.grass.position.z = DEEP / 2 + FAR + (off > STRIPE ? off - 2 * STRIPE : off);
     const mid: V3 = [x / 2, 0, z / 2];
     aimSun(this.key, mid);
     aimSun(this.fill, mid);
@@ -578,9 +611,10 @@ export class Freekick10View implements ThreeView<Fk8State> {
     const hold = end && !end.win && end.cause === "save" && out === FK8_OUT_SAVED ? ease((end.p - 0.18) / 0.3) : 0;
     let claim: V3 | null = null;
     if (hold > 0) {
-      const at: V3 = [kp.pelvis[0], 0, 0.55];
-      kp = mixPose(kp, shift(FK10_KEEP_CLAIM, at), hold);
-      claim = [at[0] + FK10_CLAIM_BALL[0], FK10_CLAIM_BALL[1], at[2] + FK10_CLAIM_BALL[2]];
+      // Down on the grass with it held in front of him.
+      const lean = kp.hips?.[2] ?? 0, way = (Math.abs(lean) > 20 ? lean : kp.pelvis[0]) < 0 ? -1 : 1, x = kp.pelvis[0], z = 0.45;
+      kp = mixPose(kp, fk10KeepLying(way, x, z), hold);
+      claim = [x + way * FK10_LYING_BALL[0], FK10_LYING_BALL[1], z + FK10_LYING_BALL[2]];
     }
     this.keeper.pose(kp);
     this.keeper.put(0, 0, 0, 0);
@@ -603,8 +637,8 @@ export class Freekick10View implements ThreeView<Fk8State> {
     let hp = h.pose;
     if (end) hp = mixPose(hp, end.win ? FK10_ARMS : FK10_HEADS, ease(end.p * 5));
     this.hero.pose(hp);
-    this.hero.put(h.x, end?.win && !end.still ? 0.1 * Math.abs(Math.sin(sec * 7)) * win : 0, h.z, h.yaw);
-    this.patch(1, h.x, h.z, 1.05, 0.95, 0.7);
+    this.hero.put(h.x, end?.win && !end.still ? 0.1 * Math.abs(Math.sin(sec * 7)) * win : 0, h.z, h.yaw, FK10_HERO_SIZE);
+    this.patch(1, h.x, h.z, 0.95, 0.85, 0.7);
 
     /* The wall, up as the sim lifts it. */
     this.wall.forEach((f, i) => {
@@ -662,6 +696,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
       const kd = 1 - 0.62 * dim;
       l.lens.color.set(goal ? (gold ? "#ffb52e" : "#ffffff") : o > FK8_OUT_NONE ? "#26314f" : "#16203f"); // design-lint-ignore: 3D game art (lamps)
       if (goal) l.lens.color.multiplyScalar((gold ? 1.25 : 1.5) * kd);
+      if (goal && dim) l.lens.color.lerp(this.warm, 0.6 * dim);
       l.ring.color.set(next ? "#ffffff" : goal ? (gold ? "#ffb52e" : "#ffffff") : o > FK8_OUT_NONE ? "#1d2746" : "#5a6c9c"); // design-lint-ignore: 3D game art (lamps)
       if (goal || dim) l.ring.color.multiplyScalar(goal ? (gold ? 1.25 : 1.5) * kd : kd);
       l.bloom.visible = goal;
@@ -670,28 +705,56 @@ export class Freekick10View implements ThreeView<Fk8State> {
       l.bloom.scale.setScalar(1.7 * pop * (1 + 0.25 * win));
     });
 
-    /* The light on it all: brighter for a win, the banks going out for a loss. */
-    const pulse = end?.win && !end.still ? 0.12 * Math.sin(sec * 5) * (1 - end.p) : 0;
-    const power = 1 + 0.9 * win * (1 - 0.45 * ease((end?.p ?? 0) * 1.6 - 0.5)) + pulse - (dark ? 0.95 : 0.72) * dim;
-    // Out of time, the banks go out one after the other.
-    for (const b of this.stadium.bright) b.set(dark && !end.still ? 1 - 0.95 * ease((end.p * 1.5 - 0.17 * b.bank) * 6) : power);
-    this.key.intensity = 2.5 * (1 + 0.22 * win - (dark ? 0.86 : 0.55) * dim);
-    this.fill.intensity = 1.5 * (1 + 0.22 * win - (dark ? 0.86 : 0.55) * dim);
+    /* The light on it all, on the signed clips' own beats: a win's flash climbs, crosses the ground and settles; a loss's
+       floods fall away; out of time, the masts go out row by row and one light is left on the ball. */
+    const t = end ? end.p * FINISH_S : 0;
+    const flash = end?.win ? ease(t / 0.75) * (1 - 0.62 * ease((t - 1.05) / 1.1)) : 0;
+    const power = 1 + 1.1 * flash - 0.72 * dim;
+    for (const b of this.stadium.bright) {
+      if (!dark) b.set(power);
+      else {
+        const left = 1 - clamp((t - 0.45 - 0.75 * (b.bank >> 1)) / 0.7);
+        b.set(0.04 + 0.96 * left, left);
+      }
+    }
+    const fall = dark ? 0.8 : 0.58;
+    this.key.intensity = 2.5 * (1 + 0.25 * flash - fall * dim);
+    this.fill.intensity = 1.5 * (1 + 0.25 * flash - fall * dim);
     this.rim.intensity = 1.9 * (1 - 0.5 * dim);
-    this.host.scene.environmentIntensity = 0.62 * (1 + 0.15 * win - 0.5 * dim);
+    this.host.scene.environmentIntensity = 0.62 * (1 + 0.15 * flash - 0.5 * dim);
     this.stadium.edge.color.set("#35cfff").multiplyScalar(1.25 * (1 - 0.55 * dim)); // design-lint-ignore: 3D game art (roof lights)
     this.stadium.beams.forEach((b, i) => {
-      b.visible = win > 0.01;
-      b.material.uniforms["a"]!.value = 0.5 * win * (1 - 0.35 * (end?.p ?? 0));
-      b.rotation.z += 0;
-      b.rotation.y = 0.12 * Math.sin(sec * 1.3 + i * 1.7);
+      const sd = i ? 1 : -1, off = dark ? ease(t / 0.4) * (1 - clamp((t - 0.45 - 0.75 * i) / 0.7)) : 0, a = dark ? 0.3 * off : 0.42 * flash;
+      b.visible = this.stadium.flares[i]!.visible = a > 0.01;
+      if (!b.visible) return;
+      b.material.uniforms["a"]!.value = a;
+      b.material.uniforms["c"]!.value.set(dark ? "#4fc4c8" : "#dbe7ff"); // design-lint-ignore: 3D game art (stage lights)
+      // Crossed at the flash's height, swinging back out as it settles.
+      const to = this.aim.set(-sd * lerp(7, 1.5, ease((t - 0.7) / 1.6)), -15, -19).sub(b.position).normalize();
+      b.quaternion.setFromUnitVectors(UP, to);
+      this.stadium.flares[i]!.material.opacity = dark ? 0 : 0.45 * flash;
     });
-    this.spot.visible = this.pool.visible = !!dark && dim > 0.01;
-    if (this.spot.visible) {
+    /* The net's gold where the last one went in, and cameras going off in the stand. */
+    const gold = g && end?.win && !end.still ? ease(t / 0.3) * (1 - ease((t - 1.2) / 0.9)) : 0;
+    this.cords.visible = gold > 0.01;
+    if (gold > 0.01) {
+      this.cords.position.set(bx, Math.max(0.5, g!.y), -0.9);
+      this.cords.scale.x = bx > 0 ? -1 : 1;
+      this.cords.children.forEach((c, i) => (((c as Mesh).material as MeshBasicMaterial).opacity = Math.min(1, gold * (i ? 1 : 0.9))));
+    }
+    this.pops.forEach((q, i) => {
+      const w = (t * 1.7 + i * 0.37) % 1, on = end?.win && !end.still && t < 2.4 ? Math.max(0, 1 - Math.abs(w - 0.12) / 0.12) : 0;
+      q.visible = on > 0.02;
+      q.material.opacity = on;
+    });
+    const cone = dark ? ease((t - 0.7) / 0.5) * (1 - ease((t - 1.7) / 0.5)) : 0;
+    this.spot.visible = cone > 0.01;
+    this.pool.visible = !!dark && dim > 0.01;
+    if (this.pool.visible) {
       this.spot.position.set(bx, 16, bz);
-      this.pool.position.set(bx, 0.02, bz);
-      this.pool.material.opacity = 0.5 * dim;
-      this.spot.material.uniforms["a"]!.value = 1.5 * dim;
+      this.pool.position.set(bx, 0.02, bz - 0.6);
+      this.pool.material.opacity = 0.62 * dim;
+      this.spot.material.uniforms["a"]!.value = 0.9 * cone;
     }
     const cu = this.stadium.people.material.uniforms;
     cu["up"]!.value = Math.max(win, scored && !end ? beat * (1 - clamp((s.tick - s.phaseTick - 50) / 25)) : 0);
@@ -745,10 +808,4 @@ export class Freekick10View implements ThreeView<Fk8State> {
     for (const f of [...this.wall, this.defender, this.keeper, this.hero]) f.dispose();
     this.host.dispose();
   }
-}
-
-/** A pose carried bodily to a place. */
-function shift(p: typeof FK10_ARMS, d: V3): typeof FK10_ARMS {
-  const a = (v: V3): V3 => [v[0] + d[0], v[1] + d[1], v[2] + d[2]];
-  return { ...p, pelvis: a(p.pelvis), footL: a(p.footL), footR: a(p.footR), handL: a(p.handL), handR: a(p.handR) };
 }
