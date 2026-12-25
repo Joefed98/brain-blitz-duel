@@ -14,13 +14,15 @@ export interface SoundCueDetail {
   /** The performance box's count-up only: start this far into the file, this long from now (ms), so it ends on time. */
   fromMs?: number;
   inMs?: number;
+  /** A finish that is on screen now: while its sound plays, it is the game's only one (lib/roundEnd/finishSounds.ts). */
+  onScreen?: boolean;
 }
 
 /** Dispatches one named cue. Safe on the server (no window) and in checks. */
 export function soundCue(
   cue: string,
   rate?: number,
-  at?: Pick<SoundCueDetail, "fromMs" | "inMs">,
+  at?: Omit<SoundCueDetail, "cue" | "rate">,
 ): void {
   if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
   if (typeof CustomEvent === "undefined") return;

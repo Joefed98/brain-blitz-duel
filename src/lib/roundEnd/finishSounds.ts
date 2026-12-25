@@ -19,7 +19,7 @@ export function cancelSting(): void {
  */
 export function announceFinish(cue: string, ms: number, still: boolean): void {
   cancelSting();
-  soundCue(cue);
+  soundCue(cue, undefined, { onScreen: true });
   const id = cue.replace(".finish.", ".sting.");
   const entry = (SOUND_MANIFEST as Record<string, SoundEntry | undefined>)[id];
   if (still || !entry?.url) return;
@@ -27,6 +27,6 @@ export function announceFinish(cue: string, ms: number, still: boolean): void {
   if (after + entry.ms > ms) return;
   sting = setTimeout(() => {
     sting = null;
-    soundCue(id);
+    soundCue(id, undefined, { onScreen: true });
   }, after);
 }

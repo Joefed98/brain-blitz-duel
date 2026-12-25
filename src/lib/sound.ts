@@ -845,7 +845,7 @@ export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false, b
 /* The round end's one voice (docs/sound-cues/round-end.md): the finish, its category's sting, then the performance box's
    sounds, which follow each other a few tenths of a second apart. Each one takes over from the last (a short fade, never a
    click, never two at once), and all of them stop when the screen moves on (stopFinishSound, stopBoxSound). */
-type BoxPlay = Pick<SoundCueDetail, "fromMs" | "inMs">;
+type BoxPlay = Pick<SoundCueDetail, "fromMs" | "inMs" | "onScreen">;
 const FINISH_CUE = /^([a-z0-9]+)\.(finish|sting)\.(win|loss)$/;
 const BOX_CUE = /^(shared\.box\.|[a-z0-9]+\.(box$|(finish|sting)\.(win|loss)$))/;
 /** How long the last box sound takes to make way for the next, ms. */
@@ -856,12 +856,12 @@ function playBoxCue(cue: string, at: BoxPlay): void {
   if (!slotReady(cue)) return;
   const ms = playSound(cue as SoundId, 1, SOUND_MANIFEST[cue as SoundId].rate ?? 1, true, at);
   const finish = FINISH_CUE.exec(cue);
-  if (!finish || ms <= 0) return;
+  if (!finish || !at.onScreen || ms <= 0) return;
   finishHold = { game: finish[1]!, until: momentClock() + ms };
   if (finish[2] === "finish") quietForFinish();
 }
 
-/* One sound a finish: while a game's own finish sound (or its sting) plays, the game's other effects and the shared solve
+/* One sound a finish: while the sound of a finish on screen (or its sting) plays, the game's other effects and the shared solve
    sounds are left out, and a long one already playing (a board-clear chime, a win fanfare from the last move) gives way.
    A short one, the last move's own knock, is let finish. A game with no finish file keeps every sound it had. */
 const FINISH_LETS_RUN_MS = 500;
