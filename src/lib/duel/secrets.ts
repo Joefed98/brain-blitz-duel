@@ -214,7 +214,8 @@ export function splitPuzzle(puzzle: PuzzleData): SplitPuzzle {
   if (typeof full["level"] === "string") priv["level"] = full["level"];
 
   for (const [key, value] of Object.entries(full)) {
-    if (secrets.includes(key)) priv[key] = value;
+    // How a round sent with no run is graded (noRun.ts) is the server's alone: it is no part of the game's own version.
+    if (secrets.includes(key) || key === "noRunZero") priv[key] = value;
     else pub[key] = value;
   }
 

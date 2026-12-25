@@ -7,8 +7,8 @@ nothing here was tried on a phone.
 
 **In short.** The Daily, challenges and all four tournament kinds can be played from start to final standings. Everyone
 gets the same deal, the score shown is the stored one, no retired game is dealt, and rewards are given once. Eight things
-went wrong around that and are fixed on this branch; a ninth needs Joe's decision. No rule, score or stamp changed, no
-stored round or result is rewritten, and there is no migration.
+went wrong around that and are fixed on this branch. A ninth was a scoring rule, changed here for new rounds only once
+Joe decided it. No stored round or result is rewritten, and there is no migration.
 
 | # | Finding | Who meets it | State |
 |---|---|---|---|
@@ -20,7 +20,7 @@ stored round or result is rewritten, and there is no migration.
 | F6 | In a challenge made from a room, a race goes to the wrong player | Challenges from a room that hold a race | Fixed |
 | F7 | A challenge holding a game retired since leaves its players with no result | Part-played challenges on deploy day | Fixed |
 | F8 | After midnight cuts a Daily short, the unplayed games say "Loading" for ever | Anyone playing over midnight | Fixed |
-| F9 | An arcade round sent with no run puts the player under review | Rare on a real phone | **Joe's decision** |
+| F9 | An arcade round sent with no run puts the player under review | Rare on a real phone | Fixed (Joe, 25 Dec) |
 | F10 | Smaller points | | See below |
 
 **The Weekend Cup isn't built.** It is only a plan (`docs/stage9-rooms-tournaments/README.md`), so there was nothing to
@@ -163,21 +163,28 @@ puts the new day's date on yesterday's result.
 
 ![Integer Pyramid was never played, and never loads](daily-tournaments/f8-run-across-midnight.jpg)
 
-### F9. A run that was never sent counts as a broken run (Joe's decision)
+### F9. A run that was never sent counts as a broken run
 
 If an arcade round ends and the phone has sent nothing of it, the server replays an empty log, finds it doesn't match and
 flags it. In a tournament a flagged player is "under review": no place, no prize, no Joules, and a duel goes to the
 opponent. 47 games do this. Six Sports games don't, because Joe made an empty run a plain 0 for them on 15 November.
 
 A phone sends its run so far twice a second, so this takes a phone that froze or closed in the first half second of a
-game. It is rare, and it is a scoring rule, so nothing was changed.
+game. It is rare, and it is a scoring rule, so it waited for Joe.
 
 - **Reproduce:** send an empty answer to any round of a Strategy Day.
 - **Also:** the player's own result on that round can't be sent as a friend challenge ("That result can't be turned into
   a challenge."). It is why `server-functions-check` fails now and then: it sends empty runs in rooms dealt at random, so
   it fails whenever the round it shares is one of these 47 games (2 of 12 runs on the untouched batch).
-- **The decision:** should an empty run be a plain 0, with no flag, in every arcade game? The rated audit's F7 is the
-  other side of it: a losing player can use the flag to escape a loss.
+- **Fixed (Joe, 25 December 2026):** in every game on the arcade engine a round sent with no run is a plain 0, as in the
+  six Sports games since 15 November. It isn't under review, isn't a win or a finish, and can never score. That last part
+  needed its own rule: with nobody playing, 8 games win and 6 finish by themselves, and two retired ones even score.
+  Downhill rolls over the line on its own, so an empty round would have placed above a player who fell short.
+- **New rounds only:** the rule is a stamp dealt with the round (`noRunZero`, `src/lib/duel/noRun.ts`). Rounds dealt
+  before it are graded as they were, and nothing stored is regraded. Practice bests and recorded runs carry on.
+- **Still caught:** a claim, an end tick, a checkpoint or an input makes it a run, judged exactly as before.
+- **Proof:** `no-run-check` (every game, every level), and `daily-tournaments-play-check` plays a whole Score Attack day
+  where two players send nothing and keep their places on 0, and a third claims points with no run and is under review.
 
 ![A player who sent nothing](daily-tournaments/f9-under-review.jpg)
 
@@ -205,6 +212,10 @@ Run on this branch, by name. The full suite was not run. No check line, limit or
 **New:** `daily-tournaments-play-check` (4 parts), each part 10 of 10. Part 2 first failed 4 runs in 10 on a line of its own
 that couldn't read a drawn duel; that was put right, and it then passed 10 of 10.
 
+**New with F9:** `no-run-check` (66 games at 4 levels, about 15 s), 10 of 10. `daily-tournaments-play-check` part 2 has a
+new section for it, and is 10 of 10 again; parts 1, 3 and 4 pass. `server-functions-check`, which failed now and then
+because of F9, is 10 of 10.
+
 **Pass:** tournaments-check, tournament-events-check, tournament-events-server-check, tournaments-screens-check,
 tournament-plates-check, tournament-art-check, daily-check, daily-colour-check, challenge-check,
 practice-challenge-fit-check, leaderboards-daily-around-check, leaderboards-daily-around-ui-check,
@@ -228,4 +239,10 @@ Score Attack and Arena screens (101 draws).
 | economy-neutral-check | 4 lines |
 | practice-challenges-check | 2 lines (`sudoku.speed`, `target.countdown`); seen before any change here |
 | safe-area-screens-check | the goal line's place in the room header (Box Six, Don't Break the Chain) |
-| server-functions-check | now and then only; F9 is the cause |
+
+F9 reaches every arcade game's grade, so the arcade, rated, room and Practice checks that read the grader were run too
+(named in PR #939). These fail, with the same lines on the untouched batch: round-engine-parity-check, deal-identity-check
+(part 4, "16 whole rooms"), wavefront-expand-check, wavefront-phone-check, wavefront-wide-check, reveal-views-check,
+room-practice-parity-check, scoring-rev3-check, overcharge-o3-check, overcharge-o4-check, presentation-geometry-check,
+expansion-e2-check, hover-ladder-check, ink-v11-check, burst-small-check, cards-board-overhaul-check, cards-check and
+cross-rev11-check.

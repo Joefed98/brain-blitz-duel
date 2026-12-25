@@ -69,6 +69,7 @@ import { dealtDepthRev } from "./wordDepth";
 import { stampTileGridRev } from "./tileGrid";
 import { STRIKEOUT_REV4, STRIKEOUT_REV5, STRIKEOUT_REV_TOPUP } from "./strikeout";
 import { generateBlockParty } from "./blockParty.server";
+import { stampNoRun } from "./noRun";
 import { newRoomSeed, pickRoundOrder, type RoundSelectionOptions } from "./selection";
 import { drawBankedPuzzle, isBankedType } from "./puzzleBank.server";
 import { puzzleDef } from "./registry";
@@ -355,7 +356,7 @@ function dealLive(type: PuzzleType, requested: GenerateContext): PuzzleData {
   // Levels (phase 2 step 4): the level the game is played at; Normal deals exactly as before levels (no field).
   const level = resolveLevel(type, requested.level);
   const context: GenerateContext = level === NORMAL ? withoutLevel(requested) : { ...requested, level };
-  return stampLevel(dealAtLevel(type, context), level);
+  return stampNoRun(stampLevel(dealAtLevel(type, context), level));
 }
 
 function withoutLevel(context: GenerateContext): GenerateContext {

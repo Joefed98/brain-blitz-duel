@@ -516,6 +516,49 @@ await section("score-attack: entry to final standings", async () => {
   check(paidJoules[4] === paidJoules[0], `finishing pays Eli what it paid Ada (${paidJoules})`);
 });
 
+// Joe, 25 Dec 2026 (noRun.ts): an arcade round sent with no run is a plain 0, never under review; a false claim still is.
+await section("score-attack: an arcade round with no run in it", async () => {
+  const { scheduledEvent } = await import("../src/lib/tournaments/rules");
+  const { pickTypes } = await import("../src/lib/duel/roomSettings");
+  const { usesArcadeClock } = await import("../src/lib/duel/catalogue");
+  const day = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2027, 0, 10 + i)).toISOString().slice(0, 10)).find((d) => {
+    const pick = scheduledEvent(`score_attack:${d}`)?.pick;
+    return pick && pickTypes(pick).every(usesArcadeClock);
+  })!;
+  const id = `score_attack:${day}`;
+  const { opensAt, closesAt } = ukDayWindow(day);
+  const [gil, hal, ivy] = ["Gil_G", "Hal_H", "Ivy_I"].map((n) => player(n, { coins: 200 })) as [Player, Player, Player];
+  at(opensAt + 2 * HOUR);
+  let roomId = "", rounds = 0;
+  for (const p of [gil, hal, ivy]) {
+    await p.call(cupFns.tournamentEnterFn, { eventId: id, entry: "coins" });
+    const start = await p.call(cupFns.scoreAttackStartFn, { eventId: id });
+    roomId = start.roomId as string;
+    rounds = (json(`SELECT round_order FROM async_rooms WHERE id = '${roomId}'`) as string[]).length;
+    for (let r = 1; r <= rounds; r++) {
+      await p.call(asyncFns.asyncRoundStartFn, { roomId, roundNumber: r });
+      const puzzle = await whole(roomId, r);
+      skip(20 * S);
+      // Gil's phone sent nothing, Hal's a draft from before the first tick, Ivy's claims points it has no run for.
+      const answer = p === gil ? "" : `${(puzzle as unknown as Any)["seed"]}|${p === ivy ? 200 : 0}||0|`;
+      const sent = await p.call(asyncFns.asyncSubmitFn, { roomId, roundNumber: r, answer, msRemaining: 30 * S });
+      check(sent.ok === true && sent.score === 0, `${p.name} round ${r} (${puzzle.type}): 0 (${sent.score})`);
+      skip(20 * S);
+    }
+  }
+  const flags = (p: Player) => num(`SELECT count(*) FROM async_results x JOIN async_attempts a ON a.id = x.attempt_id WHERE a.room_id = '${roomId}' AND a.user_id = '${p.id}' AND x.extra->>'flagged' = 'true'`);
+  check(flags(gil) === 0 && flags(hal) === 0, `no run sent: nothing is flagged (${flags(gil)}, ${flags(hal)})`);
+  check(flags(ivy) === rounds, `a claim with no run is flagged every time (${flags(ivy)} of ${rounds})`);
+  const { runTournamentTick } = await import("../src/lib/tournaments/tournaments.server");
+  const { adminDb } = await import("../src/lib/data/db.server");
+  at(closesAt + MIN);
+  await runTournamentTick(await adminDb(), Date.now());
+  const place = (p: Player) => num(`SELECT coalesce(max(place), 0) FROM tournament_results WHERE event_id = '${id}' AND user_id = '${p.id}'`);
+  check(place(gil) > 0 && place(hal) > 0 && place(ivy) === 0, `both keep their places on 0, the claim has none (${[gil, hal, ivy].map(place)})`);
+  const review = async (p: Player) => (await p.call(cupFns.tournamentEventFn, { eventId: id }))?.underReview;
+  check((await review(gil)) === false && (await review(hal)) === false && (await review(ivy)) === true, "only the claim is under review");
+});
+
 /* ================================================================== the Arena */
 
 const tick = async () => {
