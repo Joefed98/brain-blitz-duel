@@ -13,7 +13,8 @@ import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
 import { DOWNHILL3_TIME_MS, FIVEHANDS_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
-import { gameTheme, type GameTheme } from "@/lib/fx/theme";
+// A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
+import { gameTheme, type GameTheme } from "../fx/theme";
 
 /** One game's line as generated from its definition (catalogue.data.ts). */
 export interface CatalogueEntry {

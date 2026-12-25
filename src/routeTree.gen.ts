@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as BadgesRouteImport } from './routes/badges'
 import { Route as CardRouteImport } from './routes/card'
+import { Route as CareerRouteImport } from './routes/career'
 import { Route as ChallengeRouteImport } from './routes/challenge'
 import { Route as ChallengesRouteImport } from './routes/challenges'
 import { Route as CustomiseRouteImport } from './routes/customise'
@@ -22,7 +23,9 @@ import { Route as DailyBoardRouteImport } from './routes/daily-board'
 import { Route as DevCrashRouteImport } from './routes/dev-crash'
 import { Route as DevDesignRouteImport } from './routes/dev-design'
 import { Route as FriendsRouteImport } from './routes/friends'
+import { Route as HappeningRouteImport } from './routes/happening'
 import { Route as LeaderboardsRouteImport } from './routes/leaderboards'
+import { Route as MatchReportRouteImport } from './routes/match-report'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as PracticeRouteImport } from './routes/practice'
@@ -59,6 +62,11 @@ const BadgesRoute = BadgesRouteImport.update({
 const CardRoute = CardRouteImport.update({
   id: '/card',
   path: '/card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerRoute = CareerRouteImport.update({
+  id: '/career',
+  path: '/career',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChallengeRoute = ChallengeRouteImport.update({
@@ -106,9 +114,19 @@ const FriendsRoute = FriendsRouteImport.update({
   path: '/friends',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HappeningRoute = HappeningRouteImport.update({
+  id: '/happening',
+  path: '/happening',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LeaderboardsRoute = LeaderboardsRouteImport.update({
   id: '/leaderboards',
   path: '/leaderboards',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MatchReportRoute = MatchReportRouteImport.update({
+  id: '/match-report',
+  path: '/match-report',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MoreRoute = MoreRouteImport.update({
@@ -202,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/badges': typeof BadgesRoute
   '/card': typeof CardRoute
+  '/career': typeof CareerRoute
   '/challenge': typeof ChallengeRoute
   '/challenges': typeof ChallengesRoute
   '/customise': typeof CustomiseRoute
@@ -211,7 +230,9 @@ export interface FileRoutesByFullPath {
   '/dev-crash': typeof DevCrashRoute
   '/dev-design': typeof DevDesignRoute
   '/friends': typeof FriendsRoute
+  '/happening': typeof HappeningRoute
   '/leaderboards': typeof LeaderboardsRoute
+  '/match-report': typeof MatchReportRoute
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
   '/practice': typeof PracticeRoute
@@ -235,6 +256,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/badges': typeof BadgesRoute
   '/card': typeof CardRoute
+  '/career': typeof CareerRoute
   '/challenge': typeof ChallengeRoute
   '/challenges': typeof ChallengesRoute
   '/customise': typeof CustomiseRoute
@@ -244,7 +266,9 @@ export interface FileRoutesByTo {
   '/dev-crash': typeof DevCrashRoute
   '/dev-design': typeof DevDesignRoute
   '/friends': typeof FriendsRoute
+  '/happening': typeof HappeningRoute
   '/leaderboards': typeof LeaderboardsRoute
+  '/match-report': typeof MatchReportRoute
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
   '/practice': typeof PracticeRoute
@@ -269,6 +293,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/badges': typeof BadgesRoute
   '/card': typeof CardRoute
+  '/career': typeof CareerRoute
   '/challenge': typeof ChallengeRoute
   '/challenges': typeof ChallengesRoute
   '/customise': typeof CustomiseRoute
@@ -278,7 +303,9 @@ export interface FileRoutesById {
   '/dev-crash': typeof DevCrashRoute
   '/dev-design': typeof DevDesignRoute
   '/friends': typeof FriendsRoute
+  '/happening': typeof HappeningRoute
   '/leaderboards': typeof LeaderboardsRoute
+  '/match-report': typeof MatchReportRoute
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
   '/practice': typeof PracticeRoute
@@ -304,6 +331,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/badges'
     | '/card'
+    | '/career'
     | '/challenge'
     | '/challenges'
     | '/customise'
@@ -313,7 +341,9 @@ export interface FileRouteTypes {
     | '/dev-crash'
     | '/dev-design'
     | '/friends'
+    | '/happening'
     | '/leaderboards'
+    | '/match-report'
     | '/more'
     | '/play'
     | '/practice'
@@ -337,6 +367,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/badges'
     | '/card'
+    | '/career'
     | '/challenge'
     | '/challenges'
     | '/customise'
@@ -346,7 +377,9 @@ export interface FileRouteTypes {
     | '/dev-crash'
     | '/dev-design'
     | '/friends'
+    | '/happening'
     | '/leaderboards'
+    | '/match-report'
     | '/more'
     | '/play'
     | '/practice'
@@ -370,6 +403,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/badges'
     | '/card'
+    | '/career'
     | '/challenge'
     | '/challenges'
     | '/customise'
@@ -379,7 +413,9 @@ export interface FileRouteTypes {
     | '/dev-crash'
     | '/dev-design'
     | '/friends'
+    | '/happening'
     | '/leaderboards'
+    | '/match-report'
     | '/more'
     | '/play'
     | '/practice'
@@ -404,6 +440,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   BadgesRoute: typeof BadgesRoute
   CardRoute: typeof CardRoute
+  CareerRoute: typeof CareerRoute
   ChallengeRoute: typeof ChallengeRoute
   ChallengesRoute: typeof ChallengesRoute
   CustomiseRoute: typeof CustomiseRoute
@@ -413,7 +450,9 @@ export interface RootRouteChildren {
   DevCrashRoute: typeof DevCrashRoute
   DevDesignRoute: typeof DevDesignRoute
   FriendsRoute: typeof FriendsRoute
+  HappeningRoute: typeof HappeningRoute
   LeaderboardsRoute: typeof LeaderboardsRoute
+  MatchReportRoute: typeof MatchReportRoute
   MoreRoute: typeof MoreRoute
   PlayRoute: typeof PlayRoute
   PracticeRoute: typeof PracticeRoute
@@ -461,6 +500,13 @@ declare module '@tanstack/react-router' {
       path: '/card'
       fullPath: '/card'
       preLoaderRoute: typeof CardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career': {
+      id: '/career'
+      path: '/career'
+      fullPath: '/career'
+      preLoaderRoute: typeof CareerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/challenge': {
@@ -526,11 +572,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FriendsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/happening': {
+      id: '/happening'
+      path: '/happening'
+      fullPath: '/happening'
+      preLoaderRoute: typeof HappeningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/leaderboards': {
       id: '/leaderboards'
       path: '/leaderboards'
       fullPath: '/leaderboards'
       preLoaderRoute: typeof LeaderboardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/match-report': {
+      id: '/match-report'
+      path: '/match-report'
+      fullPath: '/match-report'
+      preLoaderRoute: typeof MatchReportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/more': {
@@ -660,6 +720,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   BadgesRoute: BadgesRoute,
   CardRoute: CardRoute,
+  CareerRoute: CareerRoute,
   ChallengeRoute: ChallengeRoute,
   ChallengesRoute: ChallengesRoute,
   CustomiseRoute: CustomiseRoute,
@@ -669,7 +730,9 @@ const rootRouteChildren: RootRouteChildren = {
   DevCrashRoute: DevCrashRoute,
   DevDesignRoute: DevDesignRoute,
   FriendsRoute: FriendsRoute,
+  HappeningRoute: HappeningRoute,
   LeaderboardsRoute: LeaderboardsRoute,
+  MatchReportRoute: MatchReportRoute,
   MoreRoute: MoreRoute,
   PlayRoute: PlayRoute,
   PracticeRoute: PracticeRoute,

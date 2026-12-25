@@ -769,3 +769,7 @@
   screens, whose Continue and Play again are whole on the first frame. Named on the arriving column from the app's history, so no page was
   edited; off with Reduce Motion and Battery saver. Sheets and the tile's flight keep 280 ms (agreed). Check
   `page-motion-check`; clips `screenshots/page-motion-dec24/`; report and what each screen adopts `docs/page-motion/README.md`.
+- **The event feed** (25 Dec 2026, `docs/event-feed.md`): Home's one live line, Compete's "Happening now" and `/happening`
+  (`src/lib/feed/`, `src/components/feed/`, `src/polish-layout/feed.css`, `public.event_feed`), after the signed "wire"
+  mockup. Asked for once after the first paint, never polled; off with one row of `public.app_switches`, no deploy.
+  event-feed-check; screens `scripts/screens/event-feed.ts`. No stamps; no stored round or result changes.

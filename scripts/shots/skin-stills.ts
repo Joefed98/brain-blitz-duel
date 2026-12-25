@@ -3,22 +3,25 @@
  * game's own 3D view (src/lib/three/games/, the same model, paint, light and world a player sees), the camera is brought
  * down to it, and the frame is saved. Nothing is drawn for the shop alone, so what is sold is what is played.
  *
- *   bun scripts/shots/skin-stills.ts --url=<dev server> [ids…] [--out=docs/design/shop-art-dec24/stills] [--play]
+ *   bun scripts/shots/skin-stills.ts --url=<dev server> [ids…] [--out=docs/design/shop-art-dec24/stills] [--play[=WxH]]
  *
- * --play saves the game's own camera instead (what a player sees at the start), 390 x 700, to <id>.play.webp.
+ * --play saves the game's own camera instead (what a player sees at the start), 390 x 700 or the size given, to <id>.play.webp.
+ * --clip=<n> saves n frames of the item moving instead, to <out>/<id>/<nnn>.png.
  * Then `bun scripts/shop-previews.ts` and `bun scripts/look-previews.ts` cut the shop's files from the stills.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { createCanvas, loadImage, type Canvas, type Image } from "@napi-rs/canvas";
 import { chromium } from "playwright";
 import { CHROMIUM } from "../player-card-lib";
 
 const flag = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const URL_ = (flag("url") ?? "http://127.0.0.1:5191").replace(/\/$/, "");
 const OUT = flag("out") ?? "docs/design/shop-art-dec24/stills";
-const PLAY = process.argv.includes("--play");
+const PLAY = process.argv.includes("--play") || !!flag("play");
+const CLIP = Number(flag("clip") ?? 0);
+const SIZE = (flag("play") ?? "390x700").split("x").map(Number) as [number, number];
 
 /** Each still: where the camera stands from the piece (in its radii: right, up, back), the lens and the size. */
 interface Shot {
@@ -40,11 +43,57 @@ const SHOTS: Readonly<Record<string, Shot>> = {
   "game-skin.cue-ball.galaxy-set": { game: "pool", eye: [-0.5, 2.3, 7.2], aim: [0.05, 0.15, -0.5], fov: 27, turn: [-22, -10, 0] },
   "game-skin.cue-ball.neon-8-ball": { game: "pool", eye: [-0.5, 2.3, 7.2], aim: [0.05, 0.15, -0.5], fov: 27, turn: [-22, -10, 0] },
   "game-skin.cue-ball.neon-ball-set": { game: "pool", eye: [-0.5, 2.3, 7.2], aim: [0.05, 0.15, -0.5], fov: 27, turn: [-22, -10, 0] },
-  "game-skin.apex.racing-stripes": { game: "racing", eye: [-3.9, 2.35, -5.8], aim: [-0.1, 0.42, -0.6], fov: 34 },
+  "game-skin.apex.racing-stripes": { game: "racing", eye: [-3.5, 4.1, -5.5], aim: [-0.12, 0.3, -0.72], fov: 34 },
   "game-skin.apex.molten-gold": { game: "racing", eye: [-3.9, 1.8, -5.8], aim: [-0.1, 0.42, -0.6], fov: 30 },
   "game-skin.apex.neon-paint": { game: "racing", eye: [-3.9, 1.8, -5.8], aim: [-0.1, 0.42, -0.6], fov: 30 },
   "game-skin.curl-champ.glacier": { game: "curling", eye: [4.1, 1.7, 2.3], aim: [0, 0.46, 0], fov: 25 },
 };
+
+/**
+ * How the shop's picture is lit (25 Dec 2026, the shine pass). The item is the game's own render, untouched. It is drawn
+ * twice more with the world hidden, over black and over white, which gives its light and its exact outline; the world's
+ * own picture is then taken down behind it, as a photographer flags the lamps off a background, and the hottest light in
+ * the frame spreads a little.
+ */
+function light(world: Image, black: Image, white: Image, w: number, h: number): Canvas {
+  const at = (img: Image) => {
+    const c = createCanvas(w, h);
+    const g = c.getContext("2d");
+    g.imageSmoothingQuality = "high";
+    g.drawImage(img, 0, 0, w, h);
+    return g.getImageData(0, 0, w, h);
+  };
+  const [bg, on, off] = [at(world), at(black), at(white)];
+  const out = createCanvas(w, h);
+  const g = out.getContext("2d");
+  const im = g.createImageData(w, h);
+  const [soft, hot] = [createCanvas(w, h), createCanvas(w >> 2, h >> 2)];
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0; x < w; x++, i += 4) {
+      // What still shows of the ground through the item.
+      const see = Math.max(0, Math.min(1, (off.data[i]! - on.data[i]! + off.data[i + 1]! - on.data[i + 1]! + off.data[i + 2]! - on.data[i + 2]!) / 765));
+      const d = Math.hypot((x / w - 0.5) / 0.62, (y / h - 0.55) / 0.62);
+      const keep = 0.44 * Math.max(0.25, 1 - 0.62 * d * d);
+      // A cool lamp on the ground behind it, so a dark item keeps its edge.
+      const back = Math.exp(-2.6 * d * d);
+      for (const [j, tint, lamp] of [[0, 0.72, 14], [1, 0.8, 30], [2, 1.12, 74]] as const) im.data[i + j] = Math.min(255, on.data[i + j]! + (bg.data[i + j]! * keep * tint + lamp * back) * see);
+      im.data[i + 3] = 255;
+    }
+  g.putImageData(im, 0, 0);
+  for (let i = 0; i < im.data.length; i += 4) {
+    const s = Math.max(0, Math.max(im.data[i]!, im.data[i + 1]!, im.data[i + 2]!) - 205) / 50;
+    for (let j = 0; j < 3; j++) im.data[i + j] = im.data[i + j]! * s;
+  }
+  soft.getContext("2d").putImageData(im, 0, 0);
+  hot.getContext("2d").drawImage(soft, 0, 0, hot.width, hot.height);
+  g.globalCompositeOperation = "screen";
+  for (const [blur, a] of [[9, 0.45], [34, 0.5]] as const) {
+    g.filter = `blur(${blur}px)`;
+    g.globalAlpha = a;
+    g.drawImage(hot, 0, 0, w, h);
+  }
+  return out;
+}
 
 const ids = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const want = ids.length ? ids : Object.keys(SHOTS);
@@ -61,12 +110,12 @@ for (const id of want) {
   const shot = SHOTS[id];
   if (!shot) throw new Error(`no still for ${id}`);
   const t0 = Date.now();
-  const png = await page.evaluate(
-    async ({ id, shot, play }) => {
+  const pngs = await page.evaluate(
+    async ({ id, shot, play, size, clip }) => {
       const load = (p: string) => import(/* @vite-ignore */ p);
       const canvas = document.createElement("canvas");
       document.body.replaceChildren(canvas);
-      const [W, H] = [390, 700];
+      const [W, H] = size;
       canvas.style.cssText = `width:${W}px;height:${H}px`;
       const mods = { minigolf: "minigolf3d", freekick: "freekick3d", pool: "pool3d", racing: "racing3d", curling: "curling3d" } as const;
       // The game's own opening state, dealt as a normal round.
@@ -84,7 +133,8 @@ for (const id of want) {
         state = m.poolGameFor(9, 0, "normal").init(5);
       } else if (shot.game === "racing") {
         const m = await load("/src/lib/arcade/racing.ts");
-        state = m.racingGameFor(m.RACING_REV_6 ?? 6, "normal").init(3);
+        // Out on the open track, past the chequered line (a copy of the state, for the picture only).
+        state = { ...m.racingGameFor(m.RACING_REV_6 ?? 6, "normal").init(3), s: 4096 * 9 };
       } else {
         const m = await load("/src/lib/arcade/curling.ts");
         const s = m.curlingGameFor(m.CURL_REV_7 ?? 7, "normal").init(3);
@@ -123,7 +173,7 @@ for (const id of want) {
       await new Promise((r) => setTimeout(r, 600));
       if (play) {
         draw();
-        return frame();
+        return [frame()];
       }
       // The close camera: the next render is asked for with our own matrices in place of the game's.
       const [cw, ch] = [720, 548];
@@ -131,9 +181,12 @@ for (const id of want) {
       const real = host.render.bind(host);
       const set = host.setCamera.bind(host);
       // Where the piece is, and its radius: a ball the view keeps, the black among the pool balls, the car, a stone.
-      const w = v as unknown as Record<string, never> & { car: { root: { position: P } }; balls: Map<number, { mesh: { position: P } }>; glacier: { body: { instanceMatrix: { array: number[] } } } };
+      const w = v as unknown as Record<string, never> & { car: { root: { position: P } }; balls: Map<number, { mesh: { position: P } }>; wornStones: Map<string, { body: { instanceMatrix: { array: number[] } }; cap: unknown }> };
       type P = { x: number; y: number; z: number };
-      const m16 = shot.game === "curling" ? w.glacier.body.instanceMatrix.array : [];
+      // The arena builds the player's own stones when they are first worn; the first of them stands on the ice after a draw.
+      const own = () => [...w.wornStones.values()][0]!;
+      if (shot.game === "curling") draw();
+      const m16 = shot.game === "curling" ? own().body.instanceMatrix.array : [];
       const piece: { position: P; radius: number } =
         shot.game === "racing"
           ? { position: w.car.root.position, radius: 1 }
@@ -150,7 +203,7 @@ for (const id of want) {
       };
       let hidden = false;
       host.setCamera = () => set(proj.cameraMatrices(pose(), cw, ch));
-      host.render = () => {
+      const ready = () => {
         const turned = shot.game === "pool" ? (w.balls.get(8)!.mesh as unknown as NonNullable<typeof v.ball>) : v.ball;
         if (shot.turn && turned) turned.rotation.set((shot.turn[1] * Math.PI) / 180, (shot.turn[0] * Math.PI) / 180, (shot.turn[2] * Math.PI) / 180);
         // The aim's own helpers are not the item.
@@ -180,21 +233,93 @@ for (const id of want) {
             worn.follow(q, r, null, 0, now + 5000 - i * 8);
           }
         }
+      };
+      host.render = () => {
+        ready();
         real(cw, ch, 2);
       };
       draw();
       draw();
-      return frame();
+      const shots = [frame()];
+      // The item by itself, over black and over white: every mesh that is not part of it is hidden; the lamps stay lit.
+      type Node = { isMesh?: boolean; isSprite?: boolean; isPoints?: boolean; isLine?: boolean; visible: boolean; children: Node[]; parent: Node | null };
+      const scene = host.scene as unknown as Node & { background: unknown; fog: unknown };
+      const worn = (v as unknown as { skin?: { on?: { skin: { light: Node } } } }).skin?.on?.skin.light;
+      const mine: unknown[] =
+        shot.game === "racing" ? [w.car.root] : shot.game === "pool" ? [...w.balls.values()].flatMap((q) => [q.mesh, (q as unknown as { shadow: unknown }).shadow]) : shot.game === "curling" ? [own().body, own().cap] : [v.ball, worn];
+      const keep = new Set<Node>();
+      const all = (o: Node) => (keep.add(o), o.children.forEach(all));
+      for (const o of mine) if (o) all(o as Node);
+      const seen: Node[] = [];
+      const walk = (o: Node) => {
+        if (keep.has(o)) return;
+        // An invisible parent would hide the item: a mesh that holds it is left alone.
+        if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && !o.children.length && o.visible) {
+          o.visible = false;
+          seen.push(o);
+        }
+        o.children.forEach(walk);
+      };
+      const lit = host.scene.background;
+      const fog = host.scene.fog;
+      const alone = (k: number) => {
+        host.render = () => {
+          ready();
+          walk(scene);
+          scene.background = null;
+          scene.fog = null;
+          (host.renderer as { setClearColor: (c: number, a: number) => void }).setClearColor(k ? 0xffffff : 0, 1);
+          real(cw, ch, 2);
+        };
+        draw();
+        shots.push(frame());
+      };
+      if (!clip) {
+        alone(0);
+        alone(1);
+        return shots;
+      }
+      // Moving: a turn of the ball over the clip and the light's own time, three pictures a frame as for the still.
+      const from = [...(shot.turn ?? [0, 0, 0])] as [number, number, number];
+      shots.length = 0;
+      for (let f = 0; f < clip; f++) {
+        shot.turn = [from[0] + (f * 72) / clip, from[1], from[2]];
+        now += 44;
+        for (const o of seen.splice(0)) o.visible = true;
+        host.scene.background = lit;
+        host.scene.fog = fog;
+        host.render = () => {
+          ready();
+          real(cw, ch, 2);
+        };
+        draw();
+        shots.push(frame());
+        alone(0);
+        alone(1);
+      }
+      return shots;
     },
-    { id, shot, play: PLAY },
+    { id, shot, play: PLAY, size: SIZE, clip: CLIP },
   );
+  if (CLIP) {
+    mkdirSync(join(OUT, id), { recursive: true });
+    for (let f = 0; f * 3 < pngs.length; f++) {
+      const [a, b, d] = await Promise.all(pngs.slice(f * 3, f * 3 + 3).map((p) => loadImage(Buffer.from(p.split(",")[1]!, "base64"))));
+      writeFileSync(join(OUT, id, `${String(f).padStart(3, "0")}.png`), await light(a!, b!, d!, a!.width / 2, a!.height / 2).encode("png"));
+    }
+    console.log(`${join(OUT, id)}/ (${pngs.length / 3} frames, ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+    continue;
+  }
   const file = join(OUT, `${id}${PLAY ? ".play" : ""}.webp`);
   // Drawn at twice the still's size, then shrunk: clean edges.
-  const img = await loadImage(Buffer.from(png.split(",")[1]!, "base64"));
-  const c = createCanvas(img.width / 2, img.height / 2);
-  const g = c.getContext("2d");
-  g.imageSmoothingQuality = "high";
-  g.drawImage(img, 0, 0, c.width, c.height);
+  const [img, black, white] = await Promise.all(pngs.map((p) => loadImage(Buffer.from(p.split(",")[1]!, "base64"))));
+  let c = createCanvas(img!.width / 2, img!.height / 2);
+  if (black && white) c = light(img!, black, white, c.width, c.height);
+  else {
+    const g = c.getContext("2d");
+    g.imageSmoothingQuality = "high";
+    g.drawImage(img!, 0, 0, c.width, c.height);
+  }
   writeFileSync(file, await c.encode("webp", 92));
   console.log(`${file} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 }

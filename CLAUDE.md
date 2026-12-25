@@ -100,7 +100,7 @@ TanStack Start (React 19, file routes in `src/routes/`, server functions via `cr
 - Arcade: sims and art `src/lib/arcade/`, per-game pages and scoring `docs/arcade-standard/` (start at its README), 3D engine `docs/three-engine.md` and `src/lib/three/`, bands `docs/arcade-score-bands-oct-2026.md`; history `docs/history/arcade.md`.
 - Rooms and rated: room flow `src/lib/duel/`, round engine `src/lib/round/` (`docs/round-engine/plan.md`), rated `src/lib/rated/` (`docs/rated/README.md`), tournaments `docs/tournaments/README.md`, leaderboards `docs/leaderboards.md`; history `docs/history/rooms-and-rated.md`.
 - Economy and accounts: `src/lib/economy/`, `src/lib/account/` (`docs/economy/README.md`, `docs/accounts/README.md`, `docs/friends.md`, `docs/moderation.md`); history `docs/history/economy-and-accounts.md`.
-- App and screens: `src/components/`, `src/routes/`, `src/polish-*/` styles; history `docs/history/app-and-design.md`.
+- App and screens: `src/components/`, `src/routes/`, `src/polish-*/` styles, the event feed `docs/event-feed.md`; history `docs/history/app-and-design.md`.
 - Sound: `src/lib/sound.ts`, `src/lib/fx/` (`docs/sound-cues/README.md`); history `docs/history/sound.md`.
 - Loading, offline, data, analytics: `docs/offline-practice.md`, `docs/analytics.md`, `docs/supabase-move/`; history `docs/history/speed-and-offline.md`.
 - Checks, CI, screenshots: `scripts/`, `.github/ci/`; history `docs/history/checks-and-ci.md`. Index of the history files: `docs/history/README.md`.

@@ -518,9 +518,9 @@ async function roomPlayHeader(): Promise<{ rows: string[]; geometry: Record<stri
           const a = await page.evaluate(() => {
             const panel = document.querySelector("[data-arena-game]");
             const cut = (el: Element | null) => (el ? (el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 1 : false);
-            // Changed 25 Dec 2026 (Joe's standing rule): on the signed framed screen (DeskFrame.tsx) the clock is the groove in the frame's
-            // upright and the name and round are on its side board; the same three things are held there. Before: only the panel's own places.
-            const framed = Boolean(document.querySelector("[data-desk-frame]"));
+            // Changed under Joe's rule of 24 Dec 2026 (the signed framed game screen, #951): a game in the frame has its name and round on
+            // the frame's board and its timer in the frame's groove; a game still on the plain arena keeps them in the side panel.
+            const framed = panel?.hasAttribute("data-desk-figures") ?? false;
             const name = panel?.querySelector<HTMLElement>(framed ? ".desk-name" : "[data-frame-name]") ?? null;
             const ctx = panel?.querySelector<HTMLElement>(framed ? ".desk-sub" : ".game-frame-context-text") ?? null;
             const lines = name ? Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight || "20")) : 0;

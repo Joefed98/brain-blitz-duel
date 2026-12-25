@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { transformWithOxc } from "vite";
 
+import { OFFLINE_SCORES_ON } from "./src/config/offlineScoresConfig";
+import { phoneGradePlugin } from "./src/lib/offline/phoneGradePlugin";
 import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
 import { asciiServerOutput } from "./src/lib/build/asciiServerOutput";
 import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
@@ -235,9 +237,13 @@ export default defineConfig({
     },
   },
   vite: {
-    define: { __DUELZ_BUILD_ID__: JSON.stringify(buildId()) },
+    define: {
+      __DUELZ_BUILD_ID__: JSON.stringify(buildId()),
+      // A check's build turns the phone's own offline scores on (src/config/offlineScoresConfig.ts); a real one never sets it.
+      __JOULZ_OFFLINE_SCORES__: JSON.stringify(process.env["JOULZ_OFFLINE_SCORES"] === "1"),
+    },
   },
   // Offline practice (31 Oct 2026): /sw.js, filled in with this build's id and files (src/lib/offline/swPlugin.ts).
   // One game loads without every other game's code (Dec 2026): the shared per-game files, split in the phone build only.
-  plugins: [splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId())],
+  plugins: [splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId()), phoneGradePlugin(OFFLINE_SCORES_ON || process.env["JOULZ_OFFLINE_SCORES"] === "1")],
 });

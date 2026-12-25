@@ -42,6 +42,8 @@ const NEW: Readonly<Record<string, readonly [string, number, number, number, num
   "frame.firebird": ["Firebird", 847, 597, 692, 258],
   "card-back.twin-currents": ["Twin Currents", 1060, 983, 265, 260],
 };
+/** Every item with a concept picture and its name, new items last. */
+export const CONCEPT_ITEMS: readonly (readonly [string, string])[] = [...UPGRADES, ...Object.entries(NEW).map(([id, [n]]) => [id, n] as const)];
 /** What is on each sheet: the first eight, one or two of each kind, then every ten. */
 export const SHEETS: readonly (readonly string[])[] = [
   ["card-art.grid", "card-art.circuit", "frame.gold", "frame.obsidian", "name-colour.sapphire", "game-skin.crazy-golf.watermelon", "game-skin.top-bins.retro-leather", "avatar-finish.carbon"],

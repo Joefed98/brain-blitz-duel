@@ -273,8 +273,8 @@ def carbon(name):
     shade = f("ADD", f("MULTIPLY", h, pick(1.0, 0.42)), f("MULTIPLY", pick(f("SINE", f("MULTIPLY", x, 44.0)), f("SINE", f("MULTIPLY", y, 44.0))), 0.07))
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     el = ramp.color_ramp.elements
-    el[0].position, el[0].color = 0.05, ia.hexc("#020308")
-    el[1].position, el[1].color = 1.0, ia.hexc("#46506A")
+    el[0].position, el[0].color = 0.22, ia.hexc("#010205")
+    el[1].position, el[1].color = 1.0, ia.hexc("#5A6684")
     nt.links.new(shade, ramp.inputs[0])
     nt.links.new(ramp.outputs[0], p.inputs["Base Color"])
     bm = nt.nodes.new("ShaderNodeBump")
@@ -282,15 +282,15 @@ def carbon(name):
     bm.inputs["Distance"].default_value = 0.6 * ia.S
     nt.links.new(h, bm.inputs["Height"])
     nt.links.new(bm.outputs["Normal"], p.inputs["Normal"])
-    p.inputs["Metallic"].default_value = 0.6
-    p.inputs["Roughness"].default_value = 0.30
+    p.inputs["Metallic"].default_value = 0.75
+    p.inputs["Roughness"].default_value = 0.24
     p.inputs["Coat Weight"].default_value = 1.0
     p.inputs["Coat Roughness"].default_value = 0.02
     # The visor's cyan caught along every edge that turns away: the body stands out of its dark disc.
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = 0.5
     p.inputs["Emission Color"].default_value = ia.hexc("#12C8FF")
-    nt.links.new(f("MULTIPLY", f("POWER", lw.outputs["Facing"], 3.2), 1.5), p.inputs["Emission Strength"])
+    nt.links.new(f("MULTIPLY", f("POWER", lw.outputs["Facing"], 3.6), 2.6), p.inputs["Emission Strength"])
     return m
 
 
@@ -311,7 +311,7 @@ def light_trail(name, colour, a0, tilt, turn, r=45.0, sweep=300.0, width=2.5, z0
         pts.append((X, Y, z0 + (z1 - z0) * front))
         radii.append(max(0.04, t ** 1.4))
     out = []
-    for k, (w, m) in enumerate(((1.0, ia.glow(f"{name}.c", colour, 1.8)), (0.36, emit(f"{name}.h", "#FFFFFF", 1.4)))):
+    for k, (w, m) in enumerate(((1.0, ia.glow(f"{name}.c", colour, 2.0)), (0.24, emit(f"{name}.h", "#FFFFFF", 1.4)))):
         cu = bpy.data.curves.new(name, "CURVE")
         cu.dimensions = "3D"
         cu.bevel_depth = width * w * ia.S
@@ -785,7 +785,7 @@ def apply_variant(b, v, gems):
         silver = ia.metal("carbon.silver", ("#FFFFFF", "#DCE4F0", "#8E9AB0", "#F2F6FF"), "polished")
         b.extras += main_outline_tubes(b, 1.7 * ia.S, silver, lift=0.006, field_top=False)
         b.extras.append(ia.tube("carbon.rim", ia.circle(47.6, 50, 50), ia.Frame(50, 50), 0.10, 1.5 * ia.S, silver))
-        hot = ia.glow("carbon.cyan", "#1FE6FF", 5.0, glass="#0BA8C8")
+        hot = ia.glow("carbon.cyan", "#16E2FF", 5.0, glass="#0BA8C8")
         for ob in b.rest:
             if ob.data and ob.data.materials and ob.data.materials[0] and ob.data.materials[0].name.startswith("cyan"):
                 set_mat([ob], hot)
@@ -872,17 +872,43 @@ def gem_post(png, figure_png, main_png, gem_id, stops, k, px):
     out.save(png)
 
 
+def carbon_light(png, px):
+    """Carbon's light after the render (the shine pass, 25 Dec 2026): the disc goes down to black so the figure stands
+    out, the visor and the hot edges spill their cyan, and the brightest metal blooms a little."""
+    from PIL import ImageChops, ImageFilter
+
+    im = Image.open(png).convert("RGBA")
+    a = np.asarray(im.convert("RGB"), np.float32) / 255
+    a = np.clip(a * 1.16 - 0.075, 0, 1) ** 1.12  # deeper blacks, the highlights as they were
+    rgb = Image.fromarray((np.clip(a * 1.06, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
+    cyan = np.clip((np.minimum(a[..., 1], a[..., 2]) - a[..., 0]) * 1.6 - 0.35, 0, 1)
+    hot = np.clip((a.min(-1) - 0.8) * 5, 0, 1)
+    lit = np.stack([cyan * 0.03 + hot * 0.8, cyan * 0.82 + hot * 0.9, cyan + hot], -1)
+    light = Image.fromarray((np.clip(lit, 0, 1) * 255).astype(np.uint8), "RGB")
+    for blur, k in ((0.014, 0.6), (0.05, 1.25)):
+        rgb = ImageChops.screen(rgb, light.filter(ImageFilter.GaussianBlur(px * blur)).point(lambda v, k=k: min(255, int(v * k))))
+    rgb.putalpha(im.getchannel("A"))
+    rgb.save(png)
+
+
 def neon_halo(folder, px):
     """Neon Glow's halo, after its three layers are rendered: the body's mask blurred into a soft glow outside the body,
     added to the base as white light and to the mask (so the app tints it in the player's colour, as the body)."""
-    from PIL import ImageChops, ImageFilter
+    from PIL import ImageChops, ImageEnhance, ImageFilter
 
     base = Image.open(folder / "neon-base.png").convert("RGBA")
     mask = Image.open(folder / "neon-mask.png").convert("L")
     figure = Image.open(folder / "figure-mask.png").convert("L")
     glow = mask.filter(ImageFilter.GaussianBlur(px * 0.05))
     halo = ImageChops.multiply(glow, ImageChops.invert(figure)).point(lambda v: min(255, int(v * 2.3)))
-    rgb = ImageChops.add(base.convert("RGB"), Image.merge("RGB", (halo, halo, halo)))
+    # The disc behind the figure goes down (the shine pass, 25 Dec 2026), so the light has a dark ground to burn on; the
+    # trails keep all of theirs.
+    trail = Image.open(folder / "trail-light.png").convert("RGB")
+    r, g, b = trail.split()
+    burning = ImageChops.lighter(ImageChops.lighter(r, g), b).filter(ImageFilter.GaussianBlur(px * 0.003)).point(lambda v: min(255, v * 2))
+    ground = ImageChops.lighter(figure.point(lambda v: 102 + v * 3 // 5), burning)
+    body = ImageChops.multiply(base.convert("RGB"), Image.merge("RGB", (ground,) * 3))
+    rgb = ImageChops.add(body, Image.merge("RGB", (halo, halo, halo)))
     alpha = ImageChops.lighter(base.getchannel("A"), halo)
     out = rgb.copy()
     out.putalpha(alpha)
@@ -890,9 +916,9 @@ def neon_halo(folder, px):
     ImageChops.lighter(mask, halo).convert("RGBA").save(folder / "neon-mask.png")
     (folder / "figure-mask.png").unlink()
     # The trails' own glow, in their colours: screened with the gloss, so it falls on the figure and the disc alike.
-    trail = Image.open(folder / "trail-light.png").convert("RGB")
     gloss = Image.open(folder / "neon-gloss.png").convert("RGBA")
-    soft = ImageChops.add(trail.filter(ImageFilter.GaussianBlur(px * 0.012)).point(lambda v: int(v * 0.8)), trail.filter(ImageFilter.GaussianBlur(px * 0.04)).point(lambda v: min(255, int(v * 1.7))))
+    trail = ImageEnhance.Color(trail).enhance(1.7)
+    soft = ImageChops.add(trail.filter(ImageFilter.GaussianBlur(px * 0.012)).point(lambda v: int(v * 0.8)), trail.filter(ImageFilter.GaussianBlur(px * 0.045)).point(lambda v: min(255, int(v * 2.3))))
     lit = ImageChops.screen(gloss.convert("RGB"), soft)
     lit.putalpha(ImageChops.lighter(gloss.getchannel("A"), soft.convert("L")))
     lit.save(folder / "neon-gloss.png")
@@ -1263,6 +1289,8 @@ def main():
             ia.render(tmp)
             Image.open(tmp).resize((px, px), Image.LANCZOS).save(out / rec["id"] / f"{v}.png")
             tmp.unlink()
+            if v == "carbon":
+                carbon_light(out / rec["id"] / "carbon.png", px)
             if v.startswith("gem-"):
                 fig = out / rec["id"] / "figure-mask.gem.png"
                 main = out / rec["id"] / "main-mask.gem.png"

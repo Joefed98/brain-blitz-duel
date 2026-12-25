@@ -51,7 +51,7 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // with main d9ceebcf0 (6 Dec 2026: up to 2,365 draws took every part to 40–43; 64 parts give about 37 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 64 → 80 parts on the full-suite batch of 6 Dec
   // 2026 (2,842 draws took every part to 44–45; 80 parts give about 36 a part), jobs unchanged.
-  "theme-check.tsx": { parts: 88, jobs: 8, prefix: "play-theme", ceiling: 40 },
+  "theme-check.tsx": { parts: 96, jobs: 8, prefix: "play-theme", ceiling: 40 },
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts on the Number overhaul's
   // reveal screens (1,442 draws, about 34 a part).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts (the Word overhaul's level
@@ -71,8 +71,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 80 → 96 parts on the full-suite batch of 6 Dec
   // 2026 (3,546 draws took every part to 44–45; 96 parts give about 37 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 96 → 108 parts for the signed room moments
-  // (24 Dec 2026: 3,851 draws took parts to 41; 108 parts give about 36 a part), jobs unchanged.
-  "no-wrap-check.tsx": { parts: 108, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // (24 Dec 2026: 3,851 draws took parts to 41; 108 parts give about 36 a part), jobs unchanged. 126 parts from 25 Dec 2026
+  // (the event feed, the career page and the match report: 4,456 draws took parts to 42; 126 give about 35).
+  "no-wrap-check.tsx": { parts: 126, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */
@@ -235,6 +236,10 @@ export const SHARDS: Record<string, string[]> = {
   play23: ["desktop-layout-check.ts@2/3", "desktop-layout-check.ts@3/3", "arena-world-check.ts@2/8", "arena-world-check.ts@6/8", "names-fit-check.ts@2/6", "names-fit-check.ts@6/6"],
   play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/8", "arena-world-check.ts@7/8", "card-art-fit-check.tsx@1/2", "names-fit-check.ts@3/6", "countdown-frames-check.ts@12/12"],
   play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/8", "arena-world-check.ts@8/8", "card-art-fit-check.tsx@2/2", "names-fit-check.ts@4/6"],
+  // offline-practice-check (24 Dec 2026): every game with the phone's own offline score, played with the network cut and
+  // then compared with the server's stored one, on a production build of its own (~2 min build and ~2-3 min a part).
+  play30: ["offline-practice-check.ts@1/8", "offline-practice-check.ts@2/8", "offline-practice-check.ts@3/8", "offline-practice-check.ts@4/8"],
+  play31: ["offline-practice-check.ts@5/8", "offline-practice-check.ts@6/8", "offline-practice-check.ts@7/8", "offline-practice-check.ts@8/8"],
   // theme-check and no-wrap-check: their own jobs, worked out from PAGE_CHECK_SPLITS (above). Never list their parts by hand.
   ...pageCheckJobs(),
   // Non-browser checks. puzzle-bank-check's every-entry verification and

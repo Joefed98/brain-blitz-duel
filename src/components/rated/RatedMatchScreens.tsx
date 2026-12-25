@@ -237,10 +237,13 @@ export function MatchResult({
   onChallenge,
   onReveal,
   onHome,
+  onReport,
 }: {
   result: RatedResult;
   nowMs: number;
   onNext: () => void;
+  /** The match report (25 Dec 2026; docs/rated/career.md). */
+  onReport?: () => void;
   /** Home (P3, 22 Nov 2026; plan section 3.6: the rated result gains a way home). */
   onHome?: () => void;
   /** After the 5th placement match: on to the reveal (mockup 13). */
@@ -447,10 +450,19 @@ export function MatchResult({
             <ChallengeButton them={them} total={result.games.reduce((t, g) => t + g.myScore, 0)} rounds={result.games.length} make={onChallenge} />
           </div>
         ) : null}
-        {!placing ? (
-          <Button variant="quiet" size={44} block onClick={onTiers} data-open-tiers>
-            See the tiers
-          </Button>
+        {onReport || !placing ? (
+          <div className="rt-action-row">
+            {onReport ? (
+              <Button variant="quiet" size={44} block onClick={onReport} data-open-report>
+                Match report
+              </Button>
+            ) : null}
+            {!placing ? (
+              <Button variant="quiet" size={44} block onClick={onTiers} data-open-tiers>
+                See the tiers
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </div>
       {result.rating ? <TierMoment matchId={match.id} move={move} rank={result.rating.after} player={match.me} again={!!result.tierHeld} /> : null}

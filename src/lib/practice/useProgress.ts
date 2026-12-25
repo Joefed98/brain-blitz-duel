@@ -8,26 +8,38 @@
  */
 import { useEffect, useState } from "react";
 
+import { OFFLINE_SCORES_ON } from "@/config/offlineScoresConfig";
 import { useAccount } from "@/lib/account/accountApi";
 
 import { clearDeviceProgressOnce } from "./deviceFreshStart";
 import { readShownProgress, saveShownProgress } from "./progressCache";
-import { EMPTY_PROGRESS, withRun, type PracticeProgressView, type PracticeRunProgress } from "./progress";
+import { onProvisionalRuns, provisionalRuns, setProvisionalRuns } from "./provisionalRuns";
+import { EMPTY_PROGRESS, withProvisional, withRun, type PracticeProgressView, type PracticeRunProgress } from "./progress";
 
+/** The server's own answer; `shown` is that with this phone's unsent offline rounds laid over it. */
 let current: PracticeProgressView | null = null;
+let shown: PracticeProgressView | null = null;
 let currentFor: string | null = null;
 let loading: Promise<void> | null = null;
 const listeners = new Set<(v: PracticeProgressView | null) => void>();
 
 function publish(next: PracticeProgressView | null): void {
   current = next;
-  for (const fn of listeners) fn(next);
+  shown = withProvisional(current, provisionalRuns());
+  for (const fn of listeners) fn(shown);
 }
+onProvisionalRuns(() => publish(current));
 
 /** The signed-in session's auth id (read from the device's own session, so it answers offline too), or null. */
-async function sessionUserId(): Promise<string | null> {
+export async function sessionUserId(): Promise<string | null> {
   try {
     const { supabase } = await import("@/integrations/supabase/client");
+    // The saved sign-in first. With no signal and a token over an hour old, getSession tries the network for up to 30 s
+    // and then answers nobody, though this phone's player hasn't changed.
+    const key = (supabase.auth as unknown as { storageKey?: string }).storageKey;
+    const saved = key ? window.localStorage.getItem(key) : null;
+    const id = saved ? (JSON.parse(saved) as { user?: { id?: unknown } }).user?.id : null;
+    if (typeof id === "string") return id;
     const { data } = await supabase.auth.getSession();
     return data.session?.user?.id ?? null;
   } catch {
@@ -47,11 +59,19 @@ export async function seedFromCopy(): Promise<void> {
   const id = await sessionUserId();
   const copy = readShownProgress(id);
   if (copy && !current) publish(copy);
+  await readWaitingRuns();
+}
+
+/** This player's offline rounds still waiting for the server, laid over what the server says (offline/queue.ts). */
+async function readWaitingRuns(): Promise<void> {
+  if (!OFFLINE_SCORES_ON) return;
+  const { showWaitingRuns } = await import("@/lib/offline/queue");
+  await showWaitingRuns().catch(() => {});
 }
 
 /** The progress now (null until the server has answered). */
 export function practiceProgressNow(): PracticeProgressView | null {
-  return current;
+  return shown;
 }
 
 /** Reads the player's progress from the server (a failure keeps what was shown). */
@@ -108,11 +128,11 @@ export function notePracticeRefreshSeen(): void {
 export function usePracticeProgress(): PracticeProgressView | null {
   const account = useAccount();
   const player = account.kind === "unknown" ? null : (account as { userId?: string | null }).userId ?? "guest";
-  const [view, setView] = useState<PracticeProgressView | null>(current);
+  const [view, setView] = useState<PracticeProgressView | null>(shown);
   useEffect(() => {
     clearDeviceProgressOnce();
     listeners.add(setView);
-    setView(current);
+    setView(shown);
     if (!current) void seedFromCopy();
     return () => {
       listeners.delete(setView);
@@ -121,7 +141,12 @@ export function usePracticeProgress(): PracticeProgressView | null {
   useEffect(() => {
     if (player === null) return;
     if (player !== currentFor) {
-      if (currentFor !== null) publish(null);
+      if (currentFor !== null) {
+        // Another player: neither the last one's progress nor their waiting offline rounds.
+        setProvisionalRuns([]);
+        publish(null);
+      }
+      void readWaitingRuns();
       void refreshPracticeProgress(player);
     } else if (!current && !loading) void refreshPracticeProgress(player);
   }, [player]);
@@ -131,6 +156,7 @@ export function usePracticeProgress(): PracticeProgressView | null {
 /** Checks only: forget the copy. */
 export function resetPracticeProgressForChecks(): void {
   current = null;
+  shown = null;
   currentFor = null;
   loading = null;
 }
