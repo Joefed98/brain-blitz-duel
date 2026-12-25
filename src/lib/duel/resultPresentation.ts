@@ -153,7 +153,7 @@ export function shownRound(row: Pick<Standing, "roundScore" | "points" | "roundP
   return row.points !== undefined ? (row.roundPoints ?? 0) : row.roundScore;
 }
 
-/** The round column: "+142", or "2nd +7" under Placings ("+0" alone for no answer, which has no place). */
+/** The round column: "+142", or "2nd +7" under Placings ("+0" alone for a score of 0 that takes no place). */
 export function shownGain(row: Pick<Standing, "roundScore" | "points" | "roundPoints" | "roundPlace">): string {
   if (row.points === undefined) return `+${row.roundScore}`;
   return row.roundPlace === undefined ? `+${row.roundPoints ?? 0}` : `${ordinal(row.roundPlace)} +${row.roundPoints ?? 0}`;
