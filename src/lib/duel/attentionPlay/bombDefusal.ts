@@ -285,14 +285,17 @@ export function bombPlayHelp(level: Level, total: number, levelsLine: boolean) {
   return {
     goal: `Defuse the bomb in ${STEP_WORDS[row.steps] ?? row.steps} steps.`,
     how: [
-      { action: "Read every clue:", detail: "together they allow one order." },
+      { action: "Read the cards,", detail: "then cut in the right order." },
       { action: "Some cuts change the panel:", detail: "a card shows what moves. Think ahead to the steps that need it." },
       row.checks
         ? { action: "Each step is checked", detail: "as you make it. Tap Defuse when all are done." }
-        : { action: "Tap Defuse", detail: "to test your steps. Reset puts the panel back for free." },
+        : { action: "Tap Defuse", detail: "to test your steps. The round arrow puts the panel back for free." },
       { action: "A failed attempt", detail: `shows the first clue it broke and puts the panel back. It costs ${BOMB_PLAY_STD.perFail} points and ${secs(BOMB_RESTORE_MS)}; the clock keeps running.` },
+      { action: "Tap a card", detail: "to light the wires, buttons or switch it means.", helpOnly: true },
+      { action: "The cards", detail: "allow one order between them.", helpOnly: true },
       { action: "Wires", detail: "are numbered from the top. A wire keeps its number if its colour changes.", helpOnly: true },
-      { action: "Before", detail: "means any earlier step. “The very next step” means nothing in between.", helpOnly: true },
+      { action: "Before", detail: "means any earlier step. “Straight after” means nothing in between.", helpOnly: true },
+      { action: "On a computer,", detail: "1 to 7 cut the wires, A and B press the buttons, Enter is Defuse and R puts the panel back.", helpOnly: true },
       ...(levelsLine
         ? [{ action: "Levels:", detail: `Easy ${l.easy.wires} wires, ${l.easy.steps} steps, ${secs(l.easy.timeLimitMs)}; Hard moves the switch twice, ${secs(l.hard.timeLimitMs)}; on Expert a cut turns another wire a new colour and each step is checked as you make it, ${secs(l.expert.timeLimitMs)}.`, helpOnly: true }]
         : []),

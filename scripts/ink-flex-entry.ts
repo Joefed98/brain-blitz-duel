@@ -34,7 +34,7 @@ export const inkFlexEntry: StdEntry = {
   },
   played: () => [0, 1].map((n) => ({ label: `seed ${roomSeed(n)}: one stroke point, never released`, score: replayed(roomSeed(n), [{ t: 30, k: INK_INPUT_STROKE, a: 100, b: 100, c: 1, d: 0 }]), want: 1 })),
   idle: () => [0, 1].map((n) => ({ label: `seed ${roomSeed(n)}: no input`, score: replayed(roomSeed(n), []) })),
-  help: { terms: ["40 s", "12", "ink par"] },
+  help: { terms: ["40 s", "12", "ink target"] },
   extra: (ok) => {
     const game = inkFlexGame();
     const s = game.init(roomSeed(0)) as InkState;

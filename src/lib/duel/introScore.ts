@@ -108,7 +108,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     blueprint: BLUEPRINT_INTRO_SCORE,
     // Untangle (Dec 2026): standard/untangleRules.ts.
     untangle: UNTANGLE_INTRO_SCORE,
-    tendrop: "Hit all ten targets; bonuses for speed and few tiles. Up to {max}.",
+    tendrop: "Hit every target; bonuses for speed and few tiles. Up to {max}.",
 
     // Attention
     // Depth to 200 (tapRev 5): depth/speedTexts.ts.

@@ -97,6 +97,7 @@ import { liteMaterials } from "../lighting";
 import { loadProps } from "../loader";
 import { project } from "../projection";
 import { ease as rigEase, rigMemory, type RigMemory } from "../rig";
+import { cutSince } from "@/lib/arcade/demoFeed";
 import type { ThreeView, ThreeViewModule } from "../view";
 import {
   CHUNK,
@@ -1118,7 +1119,7 @@ export class RacingView implements ThreeView<RacingState> {
   private readonly sun: DirectionalLight;
   private readonly gantry: Gantry;
   private readonly hud2d: HTMLCanvasElement | null;
-  private readonly mem: RigMemory = rigMemory();
+  private mem: RigMemory = rigMemory();
   private readonly sectors: SectorMemo = { cross: [], lastSector: 0, chipAt: -1e9, chip: -1 };
   private readonly opts: { easy: boolean; aids: number; alt: AltLane | null };
   private endAt: number | null = null;
@@ -1331,6 +1332,11 @@ export class RacingView implements ThreeView<RacingState> {
     const dt = this.lastNow === null ? 16 : Math.max(0, Math.min(100, nowMs - this.lastNow));
     this.lastNow = nowMs;
     const tNow = nowMs / 1000;
+    // The staged intro demo's cut: the camera and the sector times start afresh from the moment it cuts to.
+    if (cutSince(this.mem)) {
+      this.mem = rigMemory();
+      Object.assign(this.sectors, { cross: [], lastSector: state.sector, chip: -1 });
+    }
     this.observeSectors(state, nowMs);
     const over = racingIsOver(state);
     if (over && this.endAt === null) this.endAt = nowMs;

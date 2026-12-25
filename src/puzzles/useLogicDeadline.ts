@@ -16,7 +16,7 @@ export function useLogicDeadline<T extends number[]>(
   const revised = puzzle.type === "flood" ? puzzle.floodDeadlineRev === 1
     : puzzle.type === "nonogram" && puzzle.nonogramDeadlineRev === 1;
   const end = revised ? phaseStartedAt + puzzlePrepMs(puzzle) + puzzleTimeLimitMs(puzzle) : Infinity;
-  const local = stateKey?.startsWith("practice-") || stateKey?.startsWith("intro-demo-");
+  const local = stateKey?.startsWith("practice-") || (stateKey?.startsWith("intro-demo-") && !stateKey.startsWith("intro-demo-staged-"));
   const latest = useRef(value);
   const sent = useRef<T | undefined>(undefined);
   useEffect(() => {

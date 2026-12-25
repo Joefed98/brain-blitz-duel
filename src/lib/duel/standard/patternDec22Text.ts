@@ -3,19 +3,28 @@
  * SCORE text and the round intro's SCORE line (at most 90 characters), from the numbers the graders use. Shared, pure.
  */
 import { PUSH_PLATE_FULL_BY_S } from "@/lib/levels/pattern/push.levels";
+import { gameLevelSettings } from "@/lib/levels/gameLevels";
+import { LEVEL_LABEL, type Level } from "@/lib/levels/levels";
+import type { PuzzleType } from "../types";
 import { puzzleScoreList } from "../scoreList";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S } from "../parMoves";
 import { TOPSY_SWITCH_LEVELS } from "@/lib/levels/pattern/gravity.levels";
 import { PIPES_VALVE_LEVELS } from "@/lib/levels/pattern/pipes.levels";
 import { BLOCK_JOIN_STD, FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, LASER_REV4_FULL_BY_S, PATTERN_STD, PIPES_VALVE_STD, PUSH_PLATE_STD, PUSH_STD } from "./patternRules";
+import { settingsFullByS } from "./plLevelSpeed";
 import { flowLevelTimes, laserLevelTimes } from "./patternText";
 
 const total = "{max}" as unknown as number;
 
+/** The levels' own full-speed times, from the levels registry: "Hard 28 s, Expert 38 s". */
+function speedNote(type: PuzzleType, levels: readonly Exclude<Level, "normal">[]): string {
+  return levels.map((level) => `${LEVEL_LABEL[level]} ${settingsFullByS(gameLevelSettings(type, level))} s`).join(", ");
+}
+
 export const PATTERN_DEC22_HELP = {
   unblock: puzzleScoreList({
     finish: "every marked car at its gate at the same time",
-    speed: { max: PATTERN_STD.unblock.speed, fullByS: PATTERN_STD.unblock.fullByS },
+    speed: { max: PATTERN_STD.unblock.speed, fullByS: PATTERN_STD.unblock.fullByS, note: speedNote("unblock", ["hard", "expert"]) },
     bonuses: [{ label: "Moves", how: "the fewest slides (par, shown) for all of it, less for each one over, nothing at twice that", max: PATTERN_STD.unblock.par! }],
     unfinished: "how many fewer slides the lot needs than at the start; a car at its gate earns nothing by itself",
     total,
@@ -37,8 +46,8 @@ export const PATTERN_DEC22_HELP = {
   gravity: puzzleScoreList({
     finish: "clear every board",
     speed: { max: PAR_MOVES_STD.speed, fullByS: TOPSY_SWITCH_LEVELS.normal.fullByS, note: `Easy ${TOPSY_SWITCH_LEVELS.easy.fullByS} s, Hard ${TOPSY_SWITCH_LEVELS.hard.fullByS} s, Expert ${TOPSY_SWITCH_LEVELS.expert.fullByS} s` },
-    bonuses: [{ label: "Tilts", how: "clear every board in the fewest tilts (par, shown), less for each one over, nothing at one and a half times that; the balls' own rolls after a tray turn aren't counted", max: PAR_MOVES_STD.par }],
-    unfinished: "the share of the balls home, more for doing it early; wasted tilts take it down",
+    bonuses: [{ label: "Tilts", how: "clear every board in the fewest tilts (par, shown), less for each one over, nothing at one and a half times that; the marbles’ own rolls after a tray turn aren’t counted", max: PAR_MOVES_STD.par }],
+    unfinished: "the share of the marbles home, more for doing it early; wasted tilts take it down",
     total,
   }),
   pipes: puzzleScoreList({
@@ -57,14 +66,14 @@ export const PATTERN_DEC22_HELP = {
   }),
   blockparty: puzzleScoreList({
     finish: "cover every free square with every stud in its socket",
-    speed: { max: BLOCK_JOIN_STD.speed, fullByS: PATTERN_STD.blockparty.fullByS, note: "on Normal; every level has its own time" },
+    speed: { max: BLOCK_JOIN_STD.speed, fullByS: PATTERN_STD.blockparty.fullByS, note: speedNote("blockparty", ["hard", "expert"]) },
     bonuses: [{ label: "Clean fit", how: `${BLOCK_JOIN_STD.perClash} less for each drop that makes a clash; lifting a piece, hovering and a drop that is refused are free`, max: BLOCK_JOIN_STD.clean }],
     unfinished: `${BLOCK_JOIN_STD.covered} for the share of the squares covered and ${BLOCK_JOIN_STD.joins} for the share of the joins made; clashing pieces count for nothing`,
     total,
   }),
   iceslide: puzzleScoreList({
     finish: "reach the exit",
-    speed: { max: PAR_MOVES_STD.speed, fullByS: PAR_STRICT_FULL_BY_S.iceslide },
+    speed: { max: PAR_MOVES_STD.speed, fullByS: PAR_STRICT_FULL_BY_S.iceslide, note: speedNote("iceslide", ["easy", "hard", "expert"]) },
     bonuses: [{ label: "Slides", how: "reach it in the fewest slides (par, shown), less for each one over, nothing at twice that", max: PAR_MOVES_STD.par }],
     unfinished: "how many fewer slides the exit needs than at the start, counting the ice you broke",
     total,

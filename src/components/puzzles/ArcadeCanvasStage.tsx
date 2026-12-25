@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { demoCut, demoFeedOn } from "@/lib/arcade/demoFeed";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import {
   inputAt,
@@ -461,7 +462,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     };
     document.addEventListener("visibilitychange", onVisibility);
     const sendTiming = () => {
-      if (timed || runStartedAt === null) return;
+      if (timed || runStartedAt === null || demoFeedOn()) return;
       timed = true;
       const now = performance.now();
       if (hiddenSince !== null) hiddenMs += now - hiddenSince;
@@ -518,6 +519,16 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       }
       const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as S;
+        events.current = [];
+        queue.current = [];
+        wanted.current = null;
+        sent.current = "";
+        submitted.current = false;
+      }
       const waiting = warming || runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
       if (!game.isOver(state.current) && !propsRef.current.locked && !waiting) {
         if (runStartedAt === null) runStartedAt = time;

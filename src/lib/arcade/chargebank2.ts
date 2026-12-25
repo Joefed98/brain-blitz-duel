@@ -44,7 +44,7 @@ export const CHARGEBANK_STD_SPEC_V2: StdSpec = {
   field: "bankRev",
   rev: BANK_REV_PULSE,
   parts: [
-    { key: "core", label: "Energy secured", max: 200, of: CB2_TARGET_TYPICAL, item: "point", how: `all of it at the run’s own target, shown on the vault (about ${cbNum(CB2_TARGET_TYPICAL)} on Normal); nothing without a deposit` },
+    { key: "core", label: "Energy secured", max: 200, of: CB2_TARGET_TYPICAL, item: "point", how: "all of it at the run’s own target, when the bar on the vault is full; nothing without a deposit" },
   ],
 };
 

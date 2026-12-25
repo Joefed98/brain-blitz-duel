@@ -246,7 +246,7 @@ ok(replaySkylineRun(1, encodeSkylineRun({ seed: 1, claimedScore: 0, inputs: [], 
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.skyline);
   ok(!/overcharge|gold|streak|rescue/i.test(help), "words: the help names nothing the stamp dropped");
-  ok(help.includes("steel") && help.includes(`${SKY15.floors} floors`) && help.includes("NEXT"), "words: the help explains the steel, the preview and the last floor");
+  ok(help.includes("steel") && help.includes(`${SKY15.floors} floors`) && help.includes("Next floors"), "words: the help explains the steel, the preview and the last floor");
 }
 
 for (const f of failures) console.log(`FAIL ${f}`);

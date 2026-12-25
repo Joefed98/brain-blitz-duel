@@ -117,7 +117,7 @@ function IntroExample() {
   return (
     <div className="rg-example" data-rg-example="">
       <RingsGearPlate train={GEAR_EXAMPLE_TRAIN} layout={GEAR_EXAMPLE_LAYOUT} pose={GEAR_EXAMPLE_POSE} artHidden={false} tags={[]} ids="rg-example" />
-      <p className="rg-example-caption">Tap a ring, then turn it. Only the rings it touches (dashed) turn, the other way.</p>
+      <p className="rg-example-caption">Tap a ring, then turn it. Only the rings it touches (lit blue) turn, the other way.</p>
     </div>
   );
 }

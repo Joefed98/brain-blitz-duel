@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -171,6 +172,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       frame = arenaFrame(loop);
       const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as RcState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!game.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;

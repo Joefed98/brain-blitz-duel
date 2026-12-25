@@ -43,6 +43,7 @@ import { PuzzleInstructions } from "./PuzzleInstructions";
 import { hasIntroDemo, IntroDemo, introDemoAspect, useArcadeIntroDemo } from "./IntroDemo";
 import { PuzzleIntroDemo, usePuzzleDemo } from "./PuzzleDemo";
 import { IntroStage } from "./IntroStage";
+import { StagedDemo, stagedAspect, useStagedDemo } from "./StagedDemo";
 import { useDesktop } from "@/lib/desktop";
 import { useLandscapeChosen } from "@/lib/gameFrame/landscape";
 import { screenKeys } from "@/lib/desktopKeys";
@@ -162,6 +163,9 @@ export function RoundIntro({
   // A level other than Normal (the Cards & Board levels): the saved demo shows Normal's game, so the still shows instead.
   const atLevel = puzzle ? levelOfPuzzle(puzzle) !== null : false;
   const arcadeDemo = hasIntroDemo(type) && savedArcadeDemo !== "pending" && !atLevel ? savedArcadeDemo : null;
+  // The staged demo (24 Dec 2026), where one is saved, in place of both: Normal's, as they are.
+  const savedStagedDemo = useStagedDemo(type);
+  const stagedDemo = atLevel || countsDown ? null : savedStagedDemo;
   const reducedMotion = useReducedMotion();
   // Vertigo on a phone (Joe, 22 Dec 2026): tilt or drag, asked once under the demo, and "straight" set by the Ready tap.
   const steer = useVertigoIntro(type === "vertigo", startedAt);
@@ -459,12 +463,15 @@ export function RoundIntro({
                   <IntroStage
                     key={type}
                     still={<GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
-                    aspect={arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h) : null}
+                    captioned={stagedDemo !== null && !reducedMotion}
+                    aspect={stagedDemo ? stagedAspect(stagedDemo.log) : arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h) : null}
                     // Reduce Motion (7 Nov 2026, accessibility audit #11): a demo loops until Ready with no pause, so
                     // it isn't played; the game's still holds the same box (IntroStage sizes it by the text alone).
                     demo={
                       reducedMotion
                         ? null
+                        : stagedDemo
+                        ? (onDemoReady, onCaption) => <StagedDemo demo={stagedDemo} onReady={onDemoReady} onCaption={onCaption} />
                         : arcadeDemo
                         ? (onDemoReady) => <IntroDemo type={type} demo={arcadeDemo} onReady={onDemoReady} />
                         : puzzleDemo

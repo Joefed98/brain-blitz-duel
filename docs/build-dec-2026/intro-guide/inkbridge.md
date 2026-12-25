@@ -33,10 +33,10 @@ Strategy · 120 s clock · Easy, Normal, Hard, Expert · written for `inkRev` 19
 
 1. Out of date: how line 1. The button is a gold coin with an arrow, with no word on it.
    - Old: "Draw a line, then tap RELEASE to drop."
-   - New: "Draw a line, then tap the gold button to drop the coin."
+   - New: "Draw a line, then tap the gold button to drop."
 2. Out of date: the top of the screen shows a bar with a gold notch, and no figures.
    - Old: "Ink par: the top of the screen shows the ink this level has taken and its par (“Ink 18 · par 54”). Pot the coin using no more ink than the par for the level’s full ink points; a little over still pays some, twice the par nothing. Undo and Reset give the ink back."
-   - New: "Ink target: the rainbow bar at the top is the ink you have left. Pot the coin with the bar still at or above its gold notch for the level’s full ink points; a little under still pays some. The two round arrows give the ink back."
+   - New: "Ink target: the rainbow bar at the top is the ink you have left. Pot the coin with the bar still at or above its gold notch for the level’s full ink points; a little under still pays some. The two curved arrows give the ink back."
 3. Out of date: levels where you draw as the coin falls. Same button, and no word on the screen says live.
    - Old: "Live levels: draw one short line, RELEASE, then keep drawing as the coin falls. Faded ink turns solid when you lift your finger; you can’t draw near the coin."
    - New: "On the last few levels: draw one short line, drop the coin, then keep drawing as it falls. Faded ink turns solid when you lift your finger; you can’t draw near the coin."

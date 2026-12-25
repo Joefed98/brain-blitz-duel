@@ -1,3 +1,5 @@
+import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { SpeedFoot } from "@/polish-speed/SpeedFoot";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -377,6 +379,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       frame = arenaFrame(loop);
       const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as TenDropState;
+        events.current = [];
+        submitted.current = false;
+      }
       if (!tenDropGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
         let ticks = Math.floor(accumulator / TICK_MS);
@@ -386,6 +395,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           const queued = pending.current.shift() ?? null;
           const applied = queued ? { ...queued, t: state.current.tick + 1 } : null;
           recordInput(events.current, applied, tenDropGame.inputRanges);
+          { const audit = auditEventAt(state.current.tick + 1); if (audit) recordInput(events.current, audit, tenDropGame.inputRanges); }
           state.current = tenDropGame.step(state.current, inputAt(events.current, state.current.tick + 1));
           if (state.current.tick % TD_CHECKPOINT_INTERVAL === 0) {
             checkpoints.current.push(tenDropCheckpoint(state.current));

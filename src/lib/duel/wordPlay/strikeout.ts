@@ -217,13 +217,13 @@ export const STRIKEOUT_PLAY_INTRO = "Solve all five words; bonuses for speed and
 
 /** The "?" help and the round intro (strikeoutRev 10). */
 export const STRIKEOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
-  goal: `Work out five long words before you run out of strikes (${N.strikes} on Normal).`,
+  goal: "Work out five long words before your strikes run out.",
   how: [
     { action: "Tap a word, then a letter", detail: "to show every copy in that word. Switch words whenever you like." },
-    { action: "Share", detail: "tries one consonant on every unfinished word, once a round." },
+    { action: "Share a letter", detail: "tries one consonant on every unfinished word, once a round." },
     { action: "Solve", detail: "to name the whole word. A wrong letter or word is a strike." },
-    { action: "Sharing:", detail: "tap Share, pick a consonant and the words it will be tried on light up; then confirm. A hit in any word is a hit; a miss in all of them is one strike.", helpOnly: true },
-    { action: "Vowels are A E I O U.", detail: `Each word allows ${N.vowels} vowel guesses on Normal, right or wrong. A shared guess never uses one, and Solve stays open with none left.`, helpOnly: true },
+    { action: "Sharing:", detail: "tap Share a letter and pick a consonant. The words it will be tried on light up; tap the button again to confirm, or Cancel. A hit in any word is a hit; a miss in all of them is one strike.", helpOnly: true },
+    { action: "Vowels are A E I O U.", detail: "The dots beside a word are its vowel guesses left, spent right or wrong. A shared guess never uses one, and Solve stays open with none left.", helpOnly: true },
     { action: "Letters already tried", detail: "on a word, or showing in it, are switched off.", helpOnly: true },
     { action: "Solve:", detail: "type the missing letters, then Solve. It must be a real word (others are refused for free).", helpOnly: true },
     { action: "Strikes", detail: "are shared by all five words. The last one ends the round.", helpOnly: true },
@@ -235,7 +235,7 @@ export const STRIKEOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   ],
   score: playScoreHelp({
     finish: "solve all five words",
-    fullByMs: N.fullByMs,
+    levels: STRIKEOUT_PLAY,
     skill: { label: "Accuracy", how: `all of it, less ${STRIKEOUT_PLAY_MISS} for each wrong letter, wrong word or shared miss` },
     unfinished: "words solved, plus the share of hidden letters shown in the others",
   }),

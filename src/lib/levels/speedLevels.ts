@@ -347,17 +347,19 @@ interface HowLine {
  * A Speed level's goal and how-to lines: Normal's (the game's instructions) with the lines a level changes rewritten in
  * the same words (counts, order, flips, birds…). Normal, and every other game, gets `base` back unchanged.
  */
-export function speedLevelInstructions<T extends { goal: string; how: readonly HowLine[] }>(type: string, level: string, base: T): T {
+export function speedLevelInstructions<T extends { goal: string; how: readonly HowLine[]; score?: string }>(type: string, level: string, base: T): T {
   if (level !== "easy" && level !== "hard" && level !== "expert") return base;
   const edit = SPEED_LEVEL_EDITS[type]?.[level];
   if (!edit) return base;
+  // The score text names Normal's own count and time: the level's go in their place.
+  const score = (edit.score ?? []).reduce((text, [normal, own]) => text?.replace(normal, own), base.score);
   const how: HowLine[] = [];
   for (const line of base.how) {
     const swap = edit.how?.[line.action];
     if (swap === null) continue;
     how.push(swap ? { ...line, ...swap } : line);
   }
-  return { ...base, goal: edit.goal ?? base.goal, how };
+  return { ...base, goal: edit.goal ?? base.goal, how, ...(score === undefined ? {} : { score }) };
 }
 
 /** A Speed level's goal for the game screen's goal line (null: the game's own). */
@@ -366,7 +368,7 @@ export function speedLevelGoal(type: string, level: string): string | null {
   return SPEED_LEVEL_EDITS[type]?.[level]?.frameGoal ?? null;
 }
 
-type LevelEdit = { goal?: string; frameGoal?: string; how?: Record<string, Partial<HowLine> | null> };
+type LevelEdit = { goal?: string; frameGoal?: string; score?: readonly (readonly [string, string])[]; how?: Record<string, Partial<HowLine> | null> };
 
 /** Keyed by Normal's how-line action; null drops the line (a rule the level doesn't have). */
 const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert", LevelEdit>>> = {
@@ -377,7 +379,7 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
   },
   // Hundred Metres: Easy runs five hurdles (Normal's goal says "the hurdles", so only the goal line changes).
   sprint: {
-    easy: { goal: "Run 100 metres over five hurdles as fast as you can." },
+    easy: { goal: "Run 100 metres over five hurdles, fast.", how: { "Tap the left and right halves of the screen": { action: "Tap left, right, left, right.", detail: "A steady beat beats mashing." } } },
   },
   reaction: {
     easy: { how: { "Wait for gold;": { detail: "it comes 5 times." }, "Only a full gold screen": { detail: "counts: the other colours are traps." } } },
@@ -385,62 +387,71 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     expert: { how: { "Wait for gold;": { detail: "it comes 9 times and stays for 0.6 seconds." }, "Only a full gold screen": { detail: "counts: 6 to 8 traps come before each." } } },
   },
   numhunt: {
-    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The dial at the top": null, "Just after a shuffle": null } },
-    hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The dial at the top": { detail: "empties over 10 seconds." } } },
+    easy: {
+      goal: "Tap all 16 numbers from lowest to highest.",
+      score: [["all 24 numbers", "all 16 numbers"], ["within 40 s", `within ${ASCEND_LEVELS.easy.fullByS} s`]],
+      how: { "All the numbers": null, "The dial at the top": null, "Just after a shuffle": null },
+    },
+    hard: {
+      goal: "Tap all 32 numbers from lowest to highest in 42 s.",
+      score: [["all 24 numbers", "all 32 numbers"], ["within 40 s", `within ${ASCEND_LEVELS.hard.fullByS} s`]],
+      how: { "All the numbers": { detail: "move every 10 seconds." } },
+    },
     expert: {
       goal: "Highest to Lowest: tap all 40 numbers in 55 s, largest first.",
       frameGoal: "Tap the numbers highest to lowest",
+      score: [["all 24 numbers", "all 40 numbers"], ["within 40 s", `within ${ASCEND_LEVELS.expert.fullByS} s`]],
       how: {
-        "Find the smallest": { action: "Find the largest" },
+        "Tap the lowest number": { action: "Tap the highest number" },
         "All the numbers": { detail: "move every 8 seconds." },
-        "The dial at the top": { detail: "empties over 8 seconds." },
       },
     },
   },
   chain: {
     easy: {
-      goal: "Tap 24 charms, following the cycle.",
+      goal: "Tap 24 charms in the order shown at the top.",
+      score: [["all 40 links", "all 24 links"], ["within 33 s", `within ${CHAIN_LEVELS.easy.fullByS} s`]],
       how: {
         "Tap the five charms": { action: "Tap the four charms" },
-        "After link 20,": null,
+        "When the arrow turns round,": null,
         "Reverse:": null,
         "Keep momentum": { detail: "– 6 s for links 1–8, 5.5 s for 9–16, 5 s for 17–24. The first tap is untimed." },
         "Every 5 links": { action: "Every 4 links", detail: "the board reshuffles with four new charms." },
       },
     },
     hard: {
-      goal: "Tap 48 charms, following the cycle.",
+      goal: "Tap 48 charms in the order shown at the top.",
+      score: [["all 40 links", "all 48 links"], ["within 33 s", `within ${CHAIN_LEVELS.hard.fullByS} s`]],
       how: {
         "Tap the five charms": { action: "Tap the six charms" },
-        "After link 20,": { action: "On links 19–24 and 37–42,", detail: "go backwards." },
-        "Keep momentum": { detail: "– 2.5 s for links 1–16, 2 s for 17–32, 1.6 s for 33–48. The first tap is untimed." },
+                "Keep momentum": { detail: "– 2.5 s for links 1–16, 2 s for 17–32, 1.6 s for 33–48. The first tap is untimed." },
         "Every 5 links": { action: "Every 6 links", detail: "the board reshuffles with six new charms." },
-        "Reverse:": { detail: "a banner warns before each reversed board; it runs last to first." },
+        "Reverse:": { detail: "the arrow at the top pulses before each turn, then points back. That row runs last to first." },
       },
     },
     expert: {
-      goal: "Tap 56 charms, following the cycle.",
+      goal: "Tap 56 charms in the order shown at the top.",
+      score: [["all 40 links", "all 56 links"], ["within 33 s", `within ${CHAIN_LEVELS.expert.fullByS} s`]],
       how: {
         "Tap the five charms": { action: "Tap the seven charms" },
-        "After link 20,": { action: "On links 15–21, 29–35 and 43–49,", detail: "go backwards." },
-        "Keep momentum": { detail: "– 2 s for links 1–19, 1.6 s for 20–38, 1.4 s for 39–56. The first tap is untimed." },
+                "Keep momentum": { detail: "– 2 s for links 1–19, 1.6 s for 20–38, 1.4 s for 39–56. The first tap is untimed." },
         "Every 5 links": { action: "Every 7 links", detail: "the board reshuffles with seven new charms." },
-        "Reverse:": { detail: "a banner warns before each reversed board; it runs last to first." },
+        "Reverse:": { detail: "the arrow at the top pulses before each turn, then points back. That row runs last to first." },
       },
     },
   },
   whack: {
-    easy: { how: { "The rule flips": { detail: "twice: watch the banner." }, "The colour changes": { detail: "twice: the next one is counted down on the banner." }, "A gopher can stay up": null } },
-    hard: { how: { "The rule flips": { detail: "5–7 times: watch the banner." }, "The colour changes": { detail: "5–7 times: the next one is counted down on the banner." } } },
-    expert: { how: { "The rule flips": { detail: "7–9 times: watch the banner." }, "The colour changes": { detail: "7–9 times: the next one is counted down on the banner." } } },
+    easy: { how: { "Tap a gopher": { action: "Tap gophers", detail: "in the Now hat." }, "The rule flips": { detail: "twice: watch the banner." }, "The hat changes": { detail: "twice: Next shows the hat to come and the seconds left." }, "A gopher can stay up": null } },
+    hard: { how: { "Tap a gopher": { action: "Tap gophers", detail: "in the Now hat." }, "The rule flips": { detail: "5–7 times: watch the banner." }, "The hat changes": { detail: "5 to 7 times: Next shows the hat to come and the seconds left." } } },
+    expert: { how: { "Tap a gopher": { action: "Tap gophers", detail: "in the Now hat." }, "The rule flips": { detail: "7–9 times: watch the banner." }, "The hat changes": { detail: "7 to 9 times: Next shows the hat to come and the seconds left." } } },
   },
   tendrop: {
-    easy: { how: { "×2, ÷2 and −N": { action: "−N", detail: "takes away from the total." }, "×2, ÷2, ÷3 and −N": { action: "−N", detail: "takes away from the total." }, "A ÷ that doesn’t divide exactly": null } },
-    expert: { how: { "×2, ÷2 and −N": { action: "×2, ÷2, ÷3 and −N" } } },
+    easy: { goal: "Hit all eight targets exactly.", how: { "×2, ÷2 and −N": { action: "−N", detail: "takes away from the total." }, "×2, ÷2, ÷3 and −N": { action: "−N", detail: "takes away from the total." }, "A ÷ that doesn’t divide exactly": null } },
+    expert: { goal: "Hit all eight targets exactly.", how: { "×2, ÷2 and −N": { action: "×2, ÷2, ÷3 and −N" } } },
   },
   clayshoot: {
-    easy: { goal: "Shoot all 20 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 6 white birds." }, "Singles and pairs": { detail: "come mixed: 14 clays alone and 3 gentle pairs." } } },
-    hard: { goal: "Shoot all 30 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 24 white birds." }, "Singles and pairs": { action: "Every clay", detail: "flies in a crossing pair, one high and one low." }, "Read the sign": { detail: "beside the shells: the sides the next pair comes from. Reload in time to have both shells." }, "Later on, two fly at once": { action: "From the first pull, two fly at once" } } },
-    expert: { goal: "Shoot all 36 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 32 white birds." }, "Singles and pairs": { action: "Pairs and triples", detail: "come mixed: 9 pairs and 6 triples. A triple’s third clay comes late enough to reload first." }, "Read the sign": { detail: "beside the shells: how many clays come next, and from which sides." }, "Later on, two fly at once": { action: "From the first pull, three fly at once" } } },
+    easy: { goal: "Shoot all 20 clays. Miss the birds.", how: { "Don’t shoot": { detail: "the 6 white birds." }, "Singles and pairs": { detail: "come mixed: 14 clays alone and 3 gentle pairs." } } },
+    hard: { goal: "Shoot all 30 clays. Miss the birds.", how: { "Don’t shoot": { detail: "the 24 white birds." }, "Singles and pairs": { action: "Every clay", detail: "flies in a crossing pair, one high and one low." }, "Marks at the sides": { detail: "show where the next pair comes from. Reload in time to have both shells." }, "Later on, two fly at once": { action: "From the first pull, two fly at once" } } },
+    expert: { goal: "Shoot all 36 clays. Miss the birds.", how: { "Don’t shoot": { detail: "the 32 white birds." }, "Singles and pairs": { action: "Pairs and triples", detail: "come mixed: 9 pairs and 6 triples. A triple’s third clay comes late enough to reload first." }, "Marks at the sides": { detail: "show the next clays: one mark for each." }, "Later on, two fly at once": { action: "From the first pull, three fly at once" } } },
   },
 };

@@ -113,13 +113,13 @@ export const LOOKOUT_PLAY_INTRO = "Find every word; bonuses for speed and for sp
 
 /** The "?" help and the round intro (wordSearchRev 8). */
 export const LOOKOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
-  goal: `Find the hidden theme words (${N.words} on Normal), then read the message their unused letters spell.`,
+  goal: "Find every hidden word, then read the leftover message.",
   how: [
     { action: "Drag in a straight line", detail: "through a word, from either end." },
     { action: "Find every word", detail: "to finish. The letters no word used then light up." },
     { action: "Tap the gaps", detail: "between those letters to space the message, then Check." },
     { action: "Words run", detail: "any way, backwards too, and may share letters (Easy: across and down only).", helpOnly: true },
-    { action: "Each chip shows", detail: "a word’s letter count until you find it; the found word turns gold on the grid.", helpOnly: true },
+    { action: "Each chip shows", detail: "a word’s letter count and lights up when you find it. The found word gets a coloured band on the grid.", helpOnly: true },
     { action: "Adding and removing spaces", detail: `is free. A wrong Check costs ${LOOKOUT_PLAY_MISS} of the message’s ${PLAY_SCORE.skill} points; try again while there is time.`, helpOnly: true },
     { action: "Done", detail: "banks your search at once, without the message.", helpOnly: true },
     {
@@ -130,7 +130,7 @@ export const LOOKOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   ],
   score: playScoreHelp({
     finish: "find every listed word",
-    fullByMs: N.fullByMs,
+    levels: LOOKOUT_PLAY,
     what: "find the last word",
     skill: { label: "Message", how: `space it right, less ${LOOKOUT_PLAY_MISS} for each wrong Check` },
     unfinished: "the share of listed words found",

@@ -1,3 +1,4 @@
+import { cutSince } from "./demoFeed";
 import * as G from "./galleryTable.renderer";
 import {light,unlight,portrait,pool as halo} from "./gallery.renderer";
 import { chips, finishProgress, bank } from "./retroRound.renderer";
@@ -1148,7 +1149,7 @@ export function pinJoulzBorderOn(age: number): boolean {
 function drawJoulz(c: Ctx, s: Pin4State, key: object): void {
   const sets = s.laneSets ?? 0;
   let m = joulzMemory.get(key);
-  if (!m || s.tick < m.tick || sets < m.sets) {
+  if (!m || cutSince(m) || s.tick < m.tick || sets < m.sets) {
     m = { sets, tick: s.tick, at: -Infinity };
     joulzMemory.set(key, m);
   }

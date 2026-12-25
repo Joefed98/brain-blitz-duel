@@ -64,12 +64,12 @@ export const FORAGE_PLAY_INTRO = "Reach the target with words; bonuses for speed
 
 /** The "?" help and the round intro (wordHuntRev 7). */
 export const FORAGE_PLAY_INSTRUCTIONS: PuzzleInstructions = {
-  goal: "Reach the target with word values, then light as many tiles as you can.",
+  goal: "Reach the target, then light the tiles.",
   how: [
-    { action: "Drag or tap", detail: `through touching letters. Words are ${N.minLength}+ letters; plurals count.` },
+    { action: "Drag or tap", detail: `through touching letters. Words are ${N.minLength}+ letters (${FORAGE_PLAY.easy.minLength}+ on Easy, ${H.minLength}+ on Hard and Expert); plurals count.` },
     { action: "Letters are worth their number.", detail: "Six letters pay ×1.5, seven or more ×2, and the gold tile doubles the word." },
     { action: "Reach the target", detail: "and your time is banked. Keep going: dark tiles light when a word uses them." },
-    { action: "Let go, or tap the word under the board,", detail: "to enter it. Its worth shows first.", helpOnly: true },
+    { action: "Let go to enter a word,", detail: "or tap the word under the board. Its worth shows there first.", helpOnly: true },
     { action: "Each word counts once.", detail: "A repeat, by any route, pays nothing and lights nothing. A wrong word costs only time.", helpOnly: true },
     { action: "Diagonals count.", detail: "Don’t reuse a tile in one word.", helpOnly: true },
     { action: "Tapping the last letter again", detail: "takes it off the word.", helpOnly: true },
@@ -82,9 +82,9 @@ export const FORAGE_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   ],
   score: playScoreHelp({
     finish: "reach the target",
-    fullByMs: N.fullByMs,
+    levels: FORAGE_PLAY,
     what: "reach it",
-    skill: { label: "Coverage", how: `all of it for ${N.lightFor} of the 36 tiles lit by the end, less in proportion below that` },
+    skill: { label: "Coverage", how: `all of it for ${N.lightFor} of the 36 tiles lit by the end (${H.lightFor} on Hard, ${X.lightFor} on Expert), less in proportion below that` },
     unfinished: "your word value against the target",
   }),
 };
