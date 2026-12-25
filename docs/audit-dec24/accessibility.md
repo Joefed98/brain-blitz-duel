@@ -65,27 +65,25 @@ Thirteen rings of light leave the middle 96 ms apart, so every spot they cross g
 390x844 that is 46% of the screen with the settings off and 32% with Battery saver on. The safety rule (WCAG 2.3.1) is no more than
 three a second over more than about 148x148 px together: 9% of the smaller phone's screen, 7% of the larger one's. Under Reduce Motion the finish is a still picture, so nobody with that on sees it.
 
-**Fixed for everyone (Joe, 25 December).** The rings leave further apart; nothing else in the finishes changes, and each ends on the
-picture it ended on. Every way each game can end was then measured, which found one more over the limit: Pinball's loss by draining.
-In these tables the limit is 218 squares of 10x10 px flashing more than three times in one second.
+**Fixed for everyone (Joe, 25 December).** Fewer rings, further apart; nothing else in the finishes changes, and each ends on the
+picture it ended on. The batch redrew several of these finishes on the same day, so the figures and pictures below are the redrawn ones,
+without and with the fix. Every way each game can end was measured, which found one more over the limit: Pinball's loss by draining. The
+limit is 218 squares of 10x10 px flashing more than three times in one second.
 
-| Finish, settings off, 390x844 | Before | Now | What changed |
+| Finish, settings off, 390x844 | Without the fix | Now | What changed |
 | --- | --- | --- | --- |
-| Fission win | 1522 | 136 | every fourth ring (what Battery saver already did) |
-| Fission loss, out of time | 499 | 12 | every second ring |
-| Pinball loss, out of time | 644 | 20 | every second ring |
-| Pinball loss, drained | 345 | 9 | every third ring |
-| Slider win | 311 | 107 | the gap between two letters on a spinning reel is pale green, not clear, so the reel stops blinking |
-| The Divide win | 263 | 11 | the bolts change shape every 0.17 s, not every 0.05 s |
+| Fission win | 1851 | 164 | every fourth ring (what Battery saver already did) |
+| Fission loss, out of time | 907 | 65 | every second ring, and every second hoop on the beam |
+| Pinball loss, out of time | 39 | 39 | was 644; the batch's new drawing already spaces its rings |
+| Pinball loss, drained | 377 | 57 | every third ring |
+| Slider win | 243 | 125 | the gap between two letters on a spinning reel is pale green, not clear, so the reel stops blinking |
+| The Divide win | 264 | 9 | the bolts change shape every 0.17 s, not every 0.05 s |
 
-Every other finish is under the limit. The highest now are Spacewalk's win (157), Fission's win (146 on a second run) and Wavefront's
-win (145). At 375x667 the nine finishes nearest the limit read 148 or less. Iron Wall, Orbit, Vertigo and Roofbound got new finishes
-on the batch while this was being done; they were measured afterwards (111 at most), and under Reduce Motion each is still and shows
-its end.
+Every other finish that was read is under the limit; the highest is Fission's own win. At 375x667 the nine finishes nearest the limit
+were read before the redraw, 148 or less. In the pictures the two runs start a fraction of a second apart.
 
 ![Fission's win](accessibility/32-fission-win.jpg)
 ![Fission's loss](accessibility/33-fission-loss.jpg)
-![Pinball out of time](accessibility/34-pinball-clock.jpg)
 ![Pinball drained](accessibility/35-pinball-drain.jpg)
 ![Slider's win](accessibility/36-slider-win.jpg)
 ![The Divide's win](accessibility/37-divide-win.jpg)
