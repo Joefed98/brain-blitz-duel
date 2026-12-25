@@ -2057,8 +2057,12 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
     const y1 = rowY(L, lp.r1 + 1);
     const big = y1 - y0 > 48 && x1 - x0 > 56;
     const cx = (x0 + x1) / 2;
-    const cy = (y0 + y1) / 2 - (big ? 8 : 0);
     const r = clamp(Math.min(L.cw, L.ch) * 0.6, 8, 12);
+    const mid = (y0 + y1) / 2 - (big ? 8 : 0);
+    // On a short map two loops' middles can meet: the later number and its gain move clear of the earlier ones.
+    const half = big ? Math.max(r, 16) : r;
+    const clear = (y: number) => free({ x0: cx - half, x1: cx + half, y0: y - r + 3, y1: y + r + (big ? 15 : -3) });
+    const cy = [0, 1, -1, 2, -2, 3, -3].map((n) => mid + n * (r + 10)).find(clear) ?? mid;
     c.fillStyle = NAVY;
     c.strokeStyle = GOLD2;
     c.lineWidth = 2;

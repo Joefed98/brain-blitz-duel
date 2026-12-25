@@ -20,8 +20,10 @@ import {
 } from "@/lib/arcade/divide.renderer";
 import { DIVIDE_FINISH_LOSS_MS, DIVIDE_FINISH_WIN_MS } from "@/lib/arcade/divide2.renderer";
 import { DivideBox } from "@/components/joulz/DivideBox";
+import { partName } from "@/components/joulz/JoulzBox";
 import { divideBoxLine } from "@/components/joulz/lines";
 import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
+import { columnOver, scrollerOf } from "@/components/duel/fitPicture";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { divideSounds } from "@/lib/fx/gameSounds";
 import { DIVIDE_REV_DEEP } from "@/lib/arcade/divide";
@@ -294,15 +296,6 @@ export function divideLine(r: Pick<DivideRunSummary, "pct" | "won" | "cuts" | "b
   return `${r.won ? "Target reached" : "Target missed"} · ${r.pct}% claimed · ${r.loops.length} loop${r.loops.length === 1 ? "" : "s"} · ${cuts}`;
 }
 
-/** The nearest ancestor that scrolls (the reveal's body column), else the page. */
-function scrollerOf(node: HTMLElement | null): HTMLElement | null {
-  for (let el = node?.parentElement ?? null; el; el = el.parentElement) {
-    const o = getComputedStyle(el).overflowY;
-    if (o === "auto" || o === "scroll") return el;
-  }
-  return (document.scrollingElement as HTMLElement | null) ?? null;
-}
-
 /** The board's smallest height (CSS px): below this it stops reading, so the reveal scrolls instead. */
 const BOARD_MIN_H = 220;
 
@@ -332,7 +325,7 @@ export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     if (!box) return;
     const scroller = scrollerOf(card.current);
     if (!scroller) return;
-    const over = scroller.scrollHeight - scroller.clientHeight;
+    const over = columnOver(picture.current);
     if (over > 0 && box.h > BOARD_MIN_H) setBox({ ...box, h: Math.max(BOARD_MIN_H, box.h - over - 1) });
   }, [box]);
   useEffect(() => {
@@ -366,7 +359,7 @@ export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   if (!summary) return null;
   const target = summary.state.lv.target;
   return (
-    <div ref={card} data-divide-run-picture="" className="flex w-full shrink-0 flex-col gap-2">
+    <div ref={card} data-fits-itself="" data-divide-run-picture="" className="flex w-full shrink-0 flex-col gap-2">
       <div
         data-divide-info=""
         className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] font-extrabold"
@@ -403,8 +396,8 @@ function DivideReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       <div data-divide-parts="" className="grid w-full shrink-0 grid-cols-2 gap-x-4 gap-y-1 max-[19.9em]:grid-cols-1">
         {result.parts.map((part) => (
           <p key={part.key} className="flex items-baseline justify-between gap-2 text-sm text-muted-foreground">
-            <span className="whitespace-nowrap">{part.label}</span>
-            <span className="tabular-nums text-foreground">{`${part.points}/${part.max}`}</span>
+            <span className="min-w-0 whitespace-nowrap">{partName({ name: part.label })}</span>
+            <span className="whitespace-nowrap tabular-nums text-foreground">{`${part.points}/${part.max}`}</span>
           </p>
         ))}
       </div>
