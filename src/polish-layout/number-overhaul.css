@@ -100,6 +100,13 @@
 .nrv-tab[data-mark="right"] .nrv-tab-mark { color: var(--jz-cyan); }
 .nrv-tab[data-mark="wrong"] .nrv-tab-mark { color: var(--jz-red); }
 .nrv-tab[data-mark="open"] .nrv-tab-mark { color: var(--jz-text-3); }
+/* Checkout's shrunk results board (--reveal-z, AnswerReveal's fit): the wedge numbers stay 10 px. */
+.nrv-board [data-checkout-wedge-number] {
+  font-size: max(1em, calc(9.6px / var(--reveal-z, 1)));
+}
+.nrv-board rect + [data-checkout-wedge-number] {
+  font-size: max(10.6px, calc(9.6px / var(--reveal-z, 1)));
+}
 .nrv-board {
   display: flex;
   width: 100%;
