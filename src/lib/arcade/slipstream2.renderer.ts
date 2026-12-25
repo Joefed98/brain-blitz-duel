@@ -48,6 +48,8 @@ function finishOf(s: Readonly<SlipstreamState>, now: number): { t: number; win: 
   return { t: (end ? end.p * ms : reducedMotion() ? ms : Math.min(ms, now - ended.at)) / 1000, win, cause };
 }
 
+/** A shape's points on the canvas while it is traced. */
+const PATH: number[] = [];
 /** The lens: scene points on the canvas, and shapes clipped where they pass behind it. */
 class Lens {
   private readonly m: Float32Array | readonly number[] | Float64Array;
@@ -56,17 +58,12 @@ class Lens {
     this.m = cam.viewProj as unknown as readonly number[];
     this.focal = (b.y1 - b.y0) / 2 / Math.tan((cam.pose.fovY * Math.PI) / 360);
   }
-  private clip(p: P3): [number, number, number] {
-    const m = this.m;
-    return [m[0]! * p[0] + m[4]! * p[1] + m[8]! * p[2] + m[12]!, m[1]! * p[0] + m[5]! * p[1] + m[9]! * p[2] + m[13]!, m[3]! * p[0] + m[7]! * p[1] + m[11]! * p[2] + m[15]!];
-  }
-  private dot([x, y, w]: [number, number, number]): Dot {
-    const b = this.b;
-    return { x: b.x0 + ((x / w + 1) / 2) * (b.x1 - b.x0), y: b.y0 + ((1 - y / w) / 2) * (b.y1 - b.y0), w, k: this.focal / w };
-  }
+  /** A scene point on the canvas; null when it is at the lens or behind it. */
   at(p: P3): Dot | null {
-    const q = this.clip(p);
-    return q[2] < 0.25 ? null : this.dot(q);
+    const m = this.m, w = m[3]! * p[0] + m[7]! * p[1] + m[11]! * p[2] + m[15]!;
+    if (w < 0.25) return null;
+    const b = this.b, x = m[0]! * p[0] + m[4]! * p[1] + m[8]! * p[2] + m[12]!, y = m[1]! * p[0] + m[5]! * p[1] + m[9]! * p[2] + m[13]!;
+    return { x: b.x0 + ((x / w + 1) / 2) * (b.x1 - b.x0), y: b.y0 + ((1 - y / w) / 2) * (b.y1 - b.y0), w, k: this.focal / w };
   }
   /** Fills a scene polygon; nothing when it is behind the camera or off the picture. */
   fill(pts: readonly P3[], ink: string | CanvasGradient): boolean {
@@ -85,21 +82,36 @@ class Lens {
     this.ctx.fillStyle = ink;
     this.ctx.fill();
   }
+  /** Adds a scene polygon to the path, cut where it passes behind the lens; false when none of it is in the picture. */
   private trace(pts: readonly P3[]): boolean {
-    const q = pts.map((p) => this.clip(p)), out: [number, number, number][] = [], N = 0.25;
-    for (let i = 0; i < q.length; i++) {
-      const a = q[i]!, c = q[(i + 1) % q.length]!;
-      if (a[2] >= N) out.push(a);
-      if (a[2] >= N !== c[2] >= N) {
-        const t = (N - a[2]) / (c[2] - a[2]);
-        out.push([a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, N]);
+    const m = this.m, see = this.see, B = this.b, wide = B.x1 - B.x0, high = B.y1 - B.y0, N = 0.25, len = pts.length;
+    let n = 0, left = true, right = true, over = true, under = true;
+    const dot = (cx: number, cy: number, w: number): void => {
+      const x = B.x0 + ((cx / w + 1) / 2) * wide, y = B.y0 + ((1 - cy / w) / 2) * high;
+      if (x >= see.x0) left = false;
+      if (x <= see.x1) right = false;
+      if (y >= see.y0) over = false;
+      if (y <= see.y1) under = false;
+      PATH[n++] = x;
+      PATH[n++] = y;
+    };
+    const last = pts[0]!;
+    let ax = m[0]! * last[0] + m[4]! * last[1] + m[8]! * last[2] + m[12]!, ay = m[1]! * last[0] + m[5]! * last[1] + m[9]! * last[2] + m[13]!, aw = m[3]! * last[0] + m[7]! * last[1] + m[11]! * last[2] + m[15]!;
+    for (let i = 0; i < len; i++) {
+      const p = pts[i + 1 === len ? 0 : i + 1]!, cx = m[0]! * p[0] + m[4]! * p[1] + m[8]! * p[2] + m[12]!, cy = m[1]! * p[0] + m[5]! * p[1] + m[9]! * p[2] + m[13]!, cw = m[3]! * p[0] + m[7]! * p[1] + m[11]! * p[2] + m[15]!;
+      if (aw >= N) dot(ax, ay, aw);
+      if (aw >= N !== cw >= N) {
+        const t = (N - aw) / (cw - aw);
+        dot(ax + (cx - ax) * t, ay + (cy - ay) * t, N);
       }
+      ax = cx;
+      ay = cy;
+      aw = cw;
     }
-    if (out.length < 3) return false;
-    const d = out.map((p) => this.dot(p)), b = this.see;
-    if (d.every((p) => p.x < b.x0) || d.every((p) => p.x > b.x1) || d.every((p) => p.y < b.y0) || d.every((p) => p.y > b.y1)) return false;
+    if (n < 6 || left || right || over || under) return false;
     const g = this.ctx;
-    d.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+    g.moveTo(PATH[0]!, PATH[1]!);
+    for (let i = 2; i < n; i += 2) g.lineTo(PATH[i]!, PATH[i + 1]!);
     g.closePath();
     return true;
   }
@@ -208,13 +220,41 @@ const segments = () => (hall ??= Array.from({ length: NSEG + 1 }, (_, i) => {
   const s = i * STEP;
   return { s, floor: dayFlat(s, -2.6), top: dayOn(s, DAY_W), seat: daySeat(s), mid: dayOn(s, 3.5) };
 }));
-/** What never moves is worked out once: a shape's scene points, by name. */
-const fixed = new Map<string, P3[]>();
-function once(name: string, make: () => P3[]): P3[] {
-  let q = fixed.get(name);
-  if (!q) fixed.set(name, (q = make()));
-  return q;
+/** The supporters' cuts: seven people, four poses each. */
+const FANS: readonly FlatCut[] = Array.from({ length: 28 }, (_, n) => SLIPSTREAM_FLAT[`f${n >> 2}${n & 3}` as "f00"]);
+/** What never moves is worked out once: each piece's stand, and where its supporters are. */
+const seated: P3[][] = [], supporters: Supporter[][] = [];
+/** Where a supporter is, when they cheer, how they bob, and which figure they are. */
+interface Supporter { at: P3; id: number; keen: number; pace: number; look: number }
+interface Boards { band: P3[]; pine: P3[]; planks: P3[][][]; joints: P3[][]; edge: P3[]; lines: P3[][] }
+/** How finely a piece of the track is cut: [cuts along it, planks across it, how far it reaches under the next (m)]. */
+const FINE = [[4, 14, 0.02], [1, 14, 0.02], [1, 14, 0.08], [1, 5, 0.08]] as const;
+const boards: Boards[] = [];
+/** A piece of the track: the blue band, the pine and its planks by colour, their joints close by, its white edge and lines. */
+function boardsOf(i: number, fine: 0 | 1 | 2 | 3): Boards {
+  const had = boards[i * 4 + fine];
+  if (had) return had;
+  const [cuts, n, past] = FINE[fine], from = i * STEP;
+  const way = Array.from({ length: cuts + 1 }, (_, c) => from + (c * STEP) / cuts + (c === cuts ? past : 0)), back = way.slice().reverse();
+  const strip = (at: (q: number, u: number) => P3, u0: number, u1: number): P3[] => [...way.map((q) => at(q, u0)), ...back.map((q) => at(q, u1))];
+  const range = (k: number) => Array.from({ length: k }, (_, j) => j);
+  return (boards[i * 4 + fine] = {
+    band: strip(dayFlat, 0, -2.6),
+    pine: strip(dayOn, 0.01, DAY_W),
+    planks: range(5).map((c) => range(n).filter((j) => (j * 7 + 3) % 5 === c).map((j) => strip(dayOn, Math.max(0.01, (j * DAY_W) / n), ((j + 1) * DAY_W) / n))),
+    joints: way.slice(0, cuts).flatMap((a, c) => range(14).filter((j) => f01(i * 4 + c, j) < 0.3).map((j): P3[] => [dayOn(a, j / 2), dayOn(a, j / 2 + 0.5), dayOn(a + 0.02, j / 2 + 0.5), dayOn(a + 0.02, j / 2)])),
+    edge: strip(dayFlat, -2.74, -2.6),
+    lines: DAY_LINES.map((u) => strip(dayOn, u - 0.03, u + 0.03)),
+  });
 }
+/** The hall's ribs and hoops, the infield rail and its posts. */
+let steel: { ribs: P3[][]; hoops: [number, P3[]][]; rails: P3[][]; posts: P3[][] } | null = null;
+const steelwork = () => (steel ??= {
+  ribs: Array.from({ length: Math.ceil(NSEG / 5) }, (_, k) => [dayFlat(k * 5 * STEP, DAY_HALL.out, 4), ...[0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => dayArch(k * 5 * STEP, t))]),
+  hoops: [0, 0.17, 0.34, 0.52, 0.7, 0.86].map((t) => [t, Array.from({ length: 51 }, (_, i) => dayArch(i * 5, t))]),
+  rails: [0.55, 1].map((y) => segments().map((q) => dayFlat(q.s, -5.56, y))),
+  posts: segments().map((q) => [dayFlat(q.s, -5.56), dayFlat(q.s, -5.56, 1)]),
+});
 const lift = (p: P3, y: number): P3 => [p[0], p[1] + y, p[2]];
 
 /** Asked for as the stage opens, so the riders' pictures are there by the first frame. */
@@ -380,9 +420,25 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   ctx.fillRect(b.x0, b.y0, w, h * 0.34);
   ctx.fillStyle = "#dcebf5"; // design-lint-ignore: game art (sky)
   ctx.fillRect(b.x0, b.y0 + h * 0.34, w, h * 0.66);
+  // The stands' top edge across the picture: all that lies under it is painted over, so it is never drawn.
+  const P = segments(), standOf = (i: number): P3[] => {
+    const A = P[i]!, B = P[i + 1]!, d = A.seat, rows = DAY_HALL.rows;
+    return (seated[i] ??= [dayFlat(A.s, d.d, d.y - 0.4), dayFlat(B.s, B.seat.d, B.seat.y - 0.4), dayFlat(B.s, B.seat.d + rows * 0.92, B.seat.y + rows * 0.56 + 0.4), dayFlat(A.s, d.d + rows * 0.92, d.y + rows * 0.56 + 0.4)]);
+  };
+  const COLS = 80, edge = new Float64Array(COLS + 1).fill(Infinity), colOf = (x: number) => ((x - b.x0) / w) * COLS;
+  for (let i = 0; i < NSEG; i++) {
+    const q = standOf(i), l = L.at(q[3]!), r = L.at(q[2]!);
+    if (!l || !r || l.x === r.x) continue;
+    const from = colOf(l.x), to = colOf(r.x);
+    for (let k = Math.max(0, Math.ceil(Math.min(from, to))); k <= Math.min(COLS, Math.floor(Math.max(from, to))); k++) edge[k] = Math.min(edge[k]!, l.y + ((r.y - l.y) * (k - from)) / (to - from));
+  }
+  const behind = (x0: number, x1: number, y: number): boolean => {
+    for (let k = Math.max(0, Math.floor(colOf(x0))); k <= Math.min(COLS, Math.ceil(colOf(x1))); k++) if (edge[k]! > y - 4) return false;
+    return true;
+  };
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2, c = L.at([Math.cos(a) * 260, 60 + 50 * f01(i, 3), Math.sin(a) * 260]);
-    if (!c || c.x < b.x0 - 200 || c.x > b.x1 + 200) continue;
+    if (!c || c.x < b.x0 - 200 || c.x > b.x1 + 200 || behind(c.x - 108, c.x + 108, c.y - 34)) continue;
     ctx.fillStyle = "rgba(255,255,255,.55)"; // design-lint-ignore: game art (cloud)
     for (let j = 0; j < 5; j++) {
       ctx.beginPath();
@@ -390,12 +446,14 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
       ctx.fill();
     }
   }
-  const P = segments(), near = (q: P3) => Math.hypot(q[0] - eye[0], q[2] - eye[2]);
-  for (let i = 0; i < NSEG; i += 5) L.line(once(`rib${i}`, () => [dayFlat(i * STEP, DAY_HALL.out, 4), ...[0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => dayArch(i * STEP, t))]), 0.26, RIB, 1);
-  for (const t of [0, 0.17, 0.34, 0.52, 0.7, 0.86]) L.line(once(`hoop${t}`, () => Array.from({ length: 51 }, (_, i) => dayArch(i * 5, t))), t ? 0.13 : 0.4, t ? RIB : STEEL, 0.7);
+  const near = (q: P3) => Math.hypot(q[0] - eye[0], q[2] - eye[2]);
+  const { ribs, hoops, rails, posts } = steelwork();
+  for (const q of ribs) L.line(q, 0.26, RIB, 1);
+  for (const [t, q] of hoops) L.line(q, t ? 0.13 : 0.4, t ? RIB : STEEL, 0.7);
   for (let q = 3.1, i = 0; q < SV_LAP; q += 12.5, i++) {
     const p = dayArch(q, 0.2), f = ss3dFrame(q, 0).fwd, ink = ["#c23342", NAVY, "#f3f6fb", "#1f8fa8"][i % 4]!, mark = [WHITE, GOLD, NAVY, WHITE][i % 4]!; // design-lint-ignore: game art (banners)
-    const X = (x: number, y: number): P3 => [p[0] + f[0] * x, p[1] + y, p[2] + f[2] * x], c = L.at(X(0, -3.6));
+    const X = (x: number, y: number): P3 => [p[0] + f[0] * x, p[1] + y, p[2] + f[2] * x], c = L.at(X(0, -3.6)), hung = [X(-0.95, -0.3), X(0.95, -0.3)].map((v) => L.at(v)), foot = [X(-0.95, -5.9), X(0.95, -5.9)].map((v) => L.at(v)), all = [...hung, ...foot];
+    if (all.every((v) => v !== null) && behind(Math.min(...all.map((v) => v!.x)), Math.max(...all.map((v) => v!.x)), Math.min(...all.map((v) => v!.y)))) continue;
     if (L.fill([X(-0.95, -0.3), X(0.95, -0.3), X(0.95, -5.9), X(-0.95, -5.9)], ink) && c) bolt(ctx, c.x, c.y, c.k * 2, mark);
   }
 
@@ -409,34 +467,31 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   const order = P.slice(0, NSEG).map((q, i) => ({ i, z: near(q.mid) })).sort((a, c) => c.z - a.z), sheet = fans(), cast = flatSheet(SLIPSTREAM_FLAT_URL), cheer = over ? (fin.win ? 1 : 0.1) : 0.35 + 0.5 * smooth(2.3, 3, state.pos / SS_LAP);
   for (const { i, z } of order) {
     const A = P[i]!, B = P[i + 1]!, d = A.seat, top = A.top, end = B.top;
-    const rows = DAY_HALL.rows, seats = once(`seats${i}`, () => [dayFlat(A.s, d.d, d.y - 0.4), dayFlat(B.s, B.seat.d, B.seat.y - 0.4), dayFlat(B.s, B.seat.d + rows * 0.92, B.seat.y + rows * 0.56 + 0.4), dayFlat(A.s, d.d + rows * 0.92, d.y + rows * 0.56 + 0.4)]);
+    const rows = DAY_HALL.rows, seats = standOf(i);
     if (L.fill(seats, z > 60 ? "#5a6a94" : "#33426e") && sheet) { // design-lint-ignore: game art (the stands)
-      const skip = z > (coarse ? 18 : 45) ? 2 : 1, places = once(`fans${i}`, () => Array.from({ length: rows * 4 }, (_, n) => {
-        const r = n >> 2, j = n & 3;
-        return dayFlat(A.s + ((j + f01(i * 53 + r * 7 + j, 1) * 0.5) * STEP) / 4, d.d + r * 0.92 + 0.45, d.y + r * 0.56);
+      const skip = z > (coarse ? 18 : 45) ? 2 : 1, people = (supporters[i] ??= Array.from({ length: rows * 4 }, (_, n) => {
+        const r = n >> 2, j = n & 3, id = i * 53 + r * 7 + j;
+        return { at: dayFlat(A.s + ((j + f01(id, 1) * 0.5) * STEP) / 4, d.d + r * 0.92 + 0.45, d.y + r * 0.56), id, keen: f01(id, 2), pace: 5 + 3 * f01(id, 3), look: artHash(id, 4) };
       }));
       for (let r = rows - 1; r >= 0; r--) for (let j = 0; j < 4; j += skip) {
-        const id = i * 53 + r * 7 + j, c = L.at(places[r * 4 + j]!);
+        const { at, id, keen, pace, look } = people[r * 4 + j]!, c = L.at(at);
         if (!c || c.x < see.x0 - c.k || c.x > see.x1 + c.k || c.y < see.y0 - 5 || c.y - c.k * 2.4 > see.y1) continue;
-        const arms = f01(id, 2) < cheer ? 1 : 0, bob = arms && !still ? Math.abs(Math.sin(clock * (5 + 3 * f01(id, 3)) + id)) * 0.12 : 0, H = c.k * 1.75 * (skip > 1 ? 1.25 : 1), k = artHash(id, 4) % (SHIRTS.length * 3);
+        const arms = keen < cheer ? 1 : 0, bob = arms && !still ? Math.abs(Math.sin(clock * pace + id)) * 0.12 : 0, H = c.k * 1.75 * (skip > 1 ? 1.25 : 1), k = look % (SHIRTS.length * 3);
         if (cast) {
           // Arms up or one up as he cheers; clapping, or on a loss his hands on his head.
           const pose = arms ? (id % 5 < 3 ? 0 : 2) : over && !fin.win && id % 5 < 2 ? 3 : 1;
-          drawCut(ctx, cast, SLIPSTREAM_FLAT[`f${artHash(id, 4) % 7}${pose}` as "f00"], c.x, c.y - bob * c.k, c.k * (skip > 1 ? 1.25 : 1));
+          drawCut(ctx, cast, FANS[(look % 7) * 4 + pose]!, c.x, c.y - bob * c.k, c.k * (skip > 1 ? 1.25 : 1));
         } else ctx.drawImage(sheet, k * FAN, arms * FAN * 2, FAN, FAN * 2, c.x - H / 4, c.y - H - bob * c.k, H / 2, H);
       }
     }
     // The track: the blue band, the pine laid along it in planks, its lines. Close by it is cut finer, so its curves stay curves.
-    const cuts = z < 16 ? 4 : 1, n = z < 34 ? 14 : 5, past = z < 30 ? 0.02 : 0.08;
-    const way = Array.from({ length: cuts + 1 }, (_, c) => A.s + (c * STEP) / cuts + (c === cuts ? past : 0)), back = way.slice().reverse();
-    const cutAs = `${i}|${cuts}|${past}|`, strip = (at: (q: number, u: number) => P3, u0: number, u1: number): P3[] => once(`${cutAs}${at === dayOn ? "on" : "flat"}${u0.toFixed(3)}|${u1.toFixed(3)}`, () => [...way.map((q) => at(q, u0)), ...back.map((q) => at(q, u1))]);
-    const inner = L.fill(strip(dayFlat, 0, -2.6), "#2a72d2"), pine = L.fill(strip(dayOn, 0.01, DAY_W), PINE[1]!); // design-lint-ignore: game art (the band)
+    const laid = boardsOf(i, z < 16 ? 0 : z < 30 ? 1 : z < 34 ? 2 : 3), inner = L.fill(laid.band, "#2a72d2"), pine = L.fill(laid.pine, PINE[1]!); // design-lint-ignore: game art (the band)
     if (inner || pine) {
       // Its planks, a colour at a time (the second is down already).
-      for (const c of [0, 2, 3, 4]) L.fillAll(Array.from({ length: n }, (_, j) => j).filter((j) => (j * 7 + 3) % 5 === c).map((j) => strip(dayOn, Math.max(0.01, (j * DAY_W) / n), ((j + 1) * DAY_W) / n)), PINE[c]!);
-      if (z < 12) L.fillAll(way.slice(0, cuts).flatMap((a, c) => Array.from({ length: 14 }, (_, j) => j).filter((j) => f01(i * 4 + c, j) < 0.3).map((j): P3[] => [dayOn(a, j / 2), dayOn(a, j / 2 + 0.5), dayOn(a + 0.02, j / 2 + 0.5), dayOn(a + 0.02, j / 2)])), "rgba(120,72,34,.4)"); // design-lint-ignore: game art (pine's joints)
-      L.fill(strip(dayFlat, -2.74, -2.6), WHITE);
-      DAY_LINES.forEach((u, j) => L.fill(strip(dayOn, u - 0.03, u + 0.03), [INK, RED, "#1f5fd6"][j]!)); // design-lint-ignore: game art (the stayers' line)
+      for (const c of [0, 2, 3, 4]) L.fillAll(laid.planks[c]!, PINE[c]!);
+      if (z < 12) L.fillAll(laid.joints, "rgba(120,72,34,.4)"); // design-lint-ignore: game art (pine's joints)
+      L.fill(laid.edge, WHITE);
+      laid.lines.forEach((q, j) => L.fill(q, [INK, RED, "#1f5fd6"][j]!)); // design-lint-ignore: game art (the stayers' line)
     }
     // The ribs' shadows.
     if (i % 5 === 0) L.fill([dayFlat(A.s, -2.6), dayOn(A.s + 1.2, 0.02), dayOn(A.s + 3, DAY_W), dayOn(A.s + 3.6, DAY_W), dayOn(A.s + 1.8, 0.02), dayFlat(A.s + 0.6, -2.6)], "rgba(88,52,24,.17)"); // design-lint-ignore: game art (shadow)
@@ -464,8 +519,8 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   // The finish line across them.
   for (const [a, c, ink] of DAY_FINISH) L.fill([dayOn(a, 0.02), dayOn(a, 3.5), dayOn(a, DAY_W), dayOn(c, DAY_W), dayOn(c, 3.5), dayOn(c, 0.02)], ["#f8f8f4", INK, RED][ink]!); // design-lint-ignore: game art (the line)
   // The infield's rail.
-  for (const y of [0.55, 1]) L.line(once(`rail${y}`, () => P.map((q) => dayFlat(q.s, -5.56, y))), 0.06, "#f3f6fa", 0.7); // design-lint-ignore: game art (rails)
-  for (const q of P) L.line(once(`post${q.s}`, () => [dayFlat(q.s, -5.56), dayFlat(q.s, -5.56, 1)]), 0.05, "#f3f6fa", 0.6); // design-lint-ignore: game art (rails)
+  for (const q of rails) L.line(q, 0.06, "#f3f6fa", 0.7); // design-lint-ignore: game art (rails)
+  for (const q of posts) L.line(q, 0.05, "#f3f6fa", 0.6); // design-lint-ignore: game art (rails)
 
   /* ---- the bell, its lamps and its judge */
   const bt = slipstreamBellTick(state), rung = bt >= 0 && (!over || fin.win), since = rung ? (state.tick - bt) / 60 + (fin?.t ?? 0) : 0, swing = rung && !still ? 0.5 * Math.sin(clock * 9) * Math.max(over ? 0.5 : 0.25, 1 - since / 4) : 0;

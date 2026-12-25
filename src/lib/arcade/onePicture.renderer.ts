@@ -26,3 +26,32 @@ export function copyWorld(b: Beyond, ctx: CanvasRenderingContext2D, w: number, h
   else ctx.drawImage(c, b.m.e, b.m.f, w * b.m.a, h * b.m.d, 0, 0, W, H);
   ctx.restore();
 }
+
+/** A screen larger than any phone (the computer layout; ArcadeArenaSlot's AMBIENT_AREA), in CSS px. */
+const LARGE = 500_000;
+/** The world's canvas as it was left clear: which, its size then, and for how many frames. */
+let clear: { canvas: HTMLCanvasElement; w: number; h: number; frames: number } | null = null;
+/**
+ * The world's box over one picture. The margins' canvas lies straight under the world's, so on the computer layout the
+ * world's is left clear, its own ground too, and the picture shows through it: copying it there cost about 4 ms a frame.
+ * Left alone while it is clear (a wipe is a repaint of its own), but wiped again each half second in case.
+ */
+export function showWorld(b: Beyond & { view: { left: number; right: number; top: number; bottom: number; scale: number } }, ctx: CanvasRenderingContext2D, w: number, h: number, size: { width: number; height: number }): void {
+  const v = b.view, canvas = ctx.canvas;
+  if ((v.right - v.left) * (v.bottom - v.top) * v.scale * v.scale <= LARGE) {
+    opaque(ctx);
+    copyWorld(b, ctx, w, h, size);
+    return;
+  }
+  if (clear?.canvas === canvas && clear.w === canvas.width && clear.h === canvas.height && clear.frames++ < 30) return;
+  if (canvas.style.background !== "transparent") canvas.style.background = "transparent";
+  ctx.clearRect(0, 0, size.width, size.height);
+  clear = { canvas, w: canvas.width, h: canvas.height, frames: 0 };
+}
+
+/** The world is drawn on its own canvas again: its ground is back. */
+export function opaque(ctx: CanvasRenderingContext2D): void {
+  if (clear?.canvas !== ctx.canvas) return;
+  clear.canvas.style.background = "";
+  clear = null;
+}

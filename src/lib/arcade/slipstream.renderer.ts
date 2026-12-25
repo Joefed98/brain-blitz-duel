@@ -21,7 +21,7 @@ import { polyPath, project, projectPoly, type ChaseCam, type Projected, type V3 
 import { rivalAt, slipstreamGameFor, slipstreamPlace, SLIPSTREAM_REV_2, SS_DIST, SS_EXIT_1, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "./slipstream";
 import { drawSlipstreamDay, slipstreamDayScene } from "./slipstream2.renderer";
 import { drawSlipstreamHud, slipstreamOpenAttack, SS_HUD_H, SS_HUD_W } from "./slipstreamHud.renderer";
-import { copyWorld, holdsWorld } from "./onePicture.renderer";
+import { holdsWorld, opaque, showWorld } from "./onePicture.renderer";
 import { bankAt, lineAt, slipstreamCam, slipstreamRideE, SV_BAND, SV_LAP, SV_TRACK_E, trackE, trackPoint } from "./slipstreamView";
 
 export const SLIPSTREAM_WORLD_W = 390;
@@ -582,13 +582,14 @@ export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState
 /** The play screen's frame: the world, then the view carried on past its edges (slipstreamAmbient). */
 export function drawSlipstreamPlay(ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize): void {
   if (dayLook(s) && holdsWorld(beyond, ctx, W, H, size)) {
-    // The signed look is drawn once, behind, and the box copied out of it.
+    // The signed look is drawn once, behind, and the box shows it.
     onePicture = true;
     repaintBeyond(s);
     onePicture = false;
-    copyWorld(beyond, ctx, W, H, size);
+    showWorld(beyond, ctx, W, H, size);
     return;
   }
+  opaque(ctx);
   drawSlipstream(ctx, s, size, dayBounds());
   repaintBeyond(s);
 }
@@ -673,8 +674,12 @@ export const slipstreamAmbient: ArenaAmbient = {
   draw(ctx, view) {
     beyond = { ctx, m: ctx.getTransform(), view, clipTop: Math.max(view.top, view.boxTop ?? 0) };
     lastBeyond = null;
-    if (beyondState) paintBeyond(ctx, view, beyondState);
-    else slipstreamScene(ctx, view);
+    if (beyondState) {
+      // The slot has just wiped its canvas: the whole picture again, in one pass.
+      onePicture = dayLook(beyondState);
+      paintBeyond(ctx, view, beyondState);
+      onePicture = false;
+    } else slipstreamScene(ctx, view);
   },
 };
 
@@ -694,8 +699,19 @@ function repaintBeyond(s: SlipstreamState): void {
   ctx.save();
   ctx.setTransform(b.m);
   ctx.beginPath();
-  ctx.rect(b.view.left, b.clipTop, b.view.right - b.view.left, b.view.bottom - b.clipTop);
-  ctx.clip();
+  if (dayLook(s)) {
+    // On whole pixels: a clip a hair off them makes every shape in the picture dearer to draw.
+    const x = Math.round(b.view.left * b.m.a + b.m.e), y = Math.round(b.clipTop * b.m.d + b.m.f);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // Wiped first, so the browser need not carry the last frame over before it is painted out.
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.rect(x, y, Math.round(b.view.right * b.m.a + b.m.e) - x, Math.round(b.view.bottom * b.m.d + b.m.f) - y);
+    ctx.clip();
+    ctx.setTransform(b.m);
+  } else {
+    ctx.rect(b.view.left, b.clipTop, b.view.right - b.view.left, b.view.bottom - b.clipTop);
+    ctx.clip();
+  }
   paintBeyond(ctx, b.view, s);
   ctx.restore();
 }
