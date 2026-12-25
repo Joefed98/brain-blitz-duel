@@ -12,6 +12,8 @@ import { standardTimesParts } from "@/lib/duel/standard/stamps";
 import { TimelineRecorder } from "@/lib/duel/standard/timeline";
 import { correctOr, playMoment } from "@/lib/fx/moments/group4Play";
 
+import { PendingWordList, PendingWords, sentFrom, sentWord, settledAs } from "./PendingWords";
+
 /**
  * The scoring standard's draft timelines (standard/timeline.ts), one per round (stateKey), kept outside the
  * component tree so a remount mid-round keeps the record, and on the device so a reload mid-round carries on from it
@@ -124,12 +126,34 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
     const submit = useCallback<PuzzleStageProps["onSubmit"]>((answer, meta) => {
       noteFigure(answer);
       wordChecksClosed.current = true;
+      sentWords.current?.clear();
       latest.current.onSubmit(timeline(answer), meta);
     }, [timeline]);
+    // The word shows as sent at once and settles on the server's answer (PendingWords): shown, never judged, here.
+    const sentWords = useRef<PendingWordList | null>(null);
+    sentWords.current ??= new PendingWordList();
+    useEffect(() => {
+      if (props.locked) sentWords.current?.clear();
+    }, [props.locked]);
     const word = useCallback<CheckWord>(async (...args) => {
       const check = latest.current.checkWord;
       if (!check) return { valid: false, points: 0, word: args[0] };
-      const result = await check(...args);
+      const letters = sentWord(latest.current.puzzle, args[0], args[2]);
+      const shown = letters ? sentWords.current!.send(letters, sentFrom()) : null;
+      const settle = (valid: boolean, reason: string | null) => {
+        if (shown === null) return;
+        if (wordChecksClosed.current || latest.current.locked) sentWords.current!.clear();
+        else sentWords.current!.settle(shown, valid, reason);
+      };
+      let result: Awaited<ReturnType<CheckWord>>;
+      try {
+        result = await check(...args);
+      } catch (error) {
+        settle(false, null);
+        throw error;
+      }
+      const as = settledAs(latest.current.puzzle, result);
+      settle(as.counts, as.reason);
       // One verdict per player-triggered check; background validation stays silent.
       if (!wordChecksClosed.current && !latest.current.locked && !silent) {
         // Joe's pick for a valid word (Lane D moments, group 4, N144): its own sound in place of the generic `correct` once decoded.
@@ -139,6 +163,13 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
       return result;
     }, []);
     // No wrapper element: ancestor-dependent board sizing stays identical.
-    return <Stage {...props} onSubmit={submit} {...(props.onDraftAnswer ? { onDraftAnswer: draft } : {})} {...(props.checkWord ? { checkWord: word } : {})} />;
+    const stage = <Stage {...props} onSubmit={submit} {...(props.onDraftAnswer ? { onDraftAnswer: draft } : {})} {...(props.checkWord ? { checkWord: word } : {})} />;
+    if (!props.checkWord) return stage;
+    return (
+      <>
+        {stage}
+        <PendingWords list={sentWords.current} />
+      </>
+    );
   };
 }

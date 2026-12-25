@@ -1,8 +1,8 @@
-import type { BandSpec } from "./bandParts";
+import type { BandSpec } from "./bandTable";
 
 /**
  * Where the arcade band table lives once loaded (speed fix F1, Dec 2026): the signature beat
- * (src/lib/fx/signature.ts) reads it from here instead of importing bandParts.ts, which imports every arcade sim
+ * (src/lib/fx/signature.ts) reads it from here instead of importing bandTable.ts, which imports every arcade sim
  * for its band constants. So a screen that only might fire the beat (the Games catalogue, a game's page, a room's
  * lobby) no longer downloads every sim; the arcade stage's feedback (fx/arcade.ts) and bandParts itself fill it.
  * Type-only import above: this module pulls in no game code.

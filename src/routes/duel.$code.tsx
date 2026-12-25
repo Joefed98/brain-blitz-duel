@@ -7,11 +7,11 @@ import { firstOwnResultMs } from "@/lib/pass/passApi";
 import type { ArcadeRevealData } from "@/lib/arcade/reveal";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { AnswerReveal } from "@/components/duel/AnswerReveal";
+import { AnswerReveal, PlayOfTheGame, Podium, RoundHighlight, useWarmRoomReveal } from "@/components/duel/roomReveal";
 import { ConfirmDialog } from "@/components/duel/ConfirmDialog";
 import type { ContinueState } from "@/components/duel/ContinueFooter";
 import { Dots, WaitingLine } from "@/components/duel/Dots";
-import { DropoutBanner, LeaveGameButton } from "@/components/duel/DropoutBanner";
+import { DropoutBanner, LeaveGameButton, everyoneBack } from "@/components/duel/DropoutBanner";
 import { JoinFromLink } from "@/components/duel/JoinFromLink";
 import { CategoryPill } from "@/components/app/CategoryPill";
 import { FinalResult } from "@/components/duel/FinalResult";
@@ -59,8 +59,6 @@ import { isFinalRound, setFinalRoundActive } from "@/components/moments/lastRoun
 import { setFinalRound } from "@/lib/feel/finalRound";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { RoundResult } from "@/components/duel/RoundResult";
-import { RoundHighlight } from "@/components/replay/RoundHighlight";
-import { PlayOfTheGame } from "@/components/replay/PlayOfTheGame";
 import { RoundResultsTable } from "@/components/duel/RoundResultsTable";
 import { ScoresAreIn } from "@/components/duel/ScoresAreIn";
 import { RoomChat, RoundChatDot } from "@/components/duel/RoomChat";
@@ -82,7 +80,6 @@ import { FrameScore } from "@/components/duel/GameFrame";
 import { ordinal } from "@/lib/duel/ordinal";
 import { isCompactRoom, Standings } from "@/components/duel/Standings";
 import { DuelOverall } from "@/components/duel/DuelOverall";
-import { Podium } from "@/components/duel/Podium";
 import { RoomShareButton } from "@/components/share/ShareResultButton";
 import { TimerBar } from "@/components/duel/TimerBar";
 import { arcadeMsRemaining, arcadeEndedEarly, arcadeTimeLeft } from "@/lib/arcade/clock";
@@ -204,7 +201,7 @@ import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { liveScoreMax } from "@/lib/live/packet";
 import type { RaceFeedInput } from "@/lib/live/raceFeed";
 import { useRaceFeed } from "@/lib/live/useRaceFeed";
-import { courseGhostOf, liveGhostGame } from "@/lib/live/courseGhosts";
+import { ghostRulesOf as courseGhostOf, liveGhostGame } from "@/lib/live/ghostRules";
 import { courseProgressGame } from "@/lib/live/courseProgress";
 import { useGhostLayer } from "@/lib/live/useGhostLayer";
 import { useFollowStream } from "@/lib/live/follow/useFollowStream";
@@ -236,6 +233,7 @@ import { NO_COSMETICS } from "@/lib/cosmetics/types";
 import { VetoReveal, VetoScreen } from "@/components/duel/formats/VetoScreens";
 import { MysteryReveal, UnderdogPick, UnderdogReveal } from "@/components/duel/formats/ExtraScreens";
 import { DraftReveal, DraftScreen } from "@/components/duel/formats/DraftScreens";
+import { stepInMs } from "@/lib/duel/roomHandover";
 import { DRAFT_REVEAL_MS, draftFillDue, draftStateOf, draftTurn } from "@/lib/duel/roomFormats/draft";
 import { KnockoutStandings, KnockoutWatcher } from "@/components/duel/formats/KnockoutScreens";
 import { isKnockedOut, knockoutDropsFor, knockoutOutMap, knockoutStateOf, knockoutTitleLine, stillInPlayers } from "@/lib/duel/roomFormats/knockout";
@@ -254,6 +252,13 @@ const GO_CATCH_UP_AFTER_MS = 1_000;
 const GO_CATCH_UP_MS = 2_000;
 /** How long the room's own news of a step this phone asked for is given before the room is read. */
 const GO_NEWS_MS = 300;
+/**
+ * A phone that asked for a step and got its answer, and still shows the old screen this long after, reads the room: the
+ * step was taken and its event lost (speed pass, Dec 2026; before, that dead screen lasted CATCH_UP_AFTER_MS).
+ */
+const STEP_SHOWN_MS = 700;
+/** Waits before a reveal that failed to load is asked for again. */
+const REVEAL_RETRY_MS = [600, 1_200, 2_400] as const;
 
 export const Route = createFileRoute("/duel/$code")({
   ssr: false,
@@ -393,6 +398,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   /** The live round's draft, by its round (stateKey), kept on the device so a reload mid-round keeps it. */
   const drafts = useRef(createDraftKeeper()).current;
   const lastAdvance = useRef(0);
+  const shownPhase = useRef("");
   const dueSince = useRef(0);
   const lastCatchUp = useRef(0);
   const [revealed, setRevealed] = useState<{
@@ -425,6 +431,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // The round order is fixed at room start: if Letterfall is in it, fetch its word list
   // now (or load it from the device cache) so no player waits for it at play time.
   const roundOrderKey = Array.isArray(duel?.round_order) ? duel.round_order.join(",") : "";
+  useWarmRoomReveal();
   useEffect(() => {
     if (roundOrderKey.split(",").includes("wordfall")) void preloadGameData("wordfall");
   }, [roundOrderKey]);
@@ -587,6 +594,9 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const roundDetails = new Map(
     (currentReveal ? currentReveal.players : []).map((detail) => [detail.playerSlot, detail]),
   );
+  // Answered, its line still on its way: no line yet, never "No answer".
+  if (phase === "result" || phase === "standings")
+    for (const r of results) if (r.round_number === round && !roundDetails.has(r.player_slot)) roundDetails.set(r.player_slot, { playerSlot: r.player_slot, summary: "", detail: [] });
   // Tie-break clocks for rooms stamped tieRev; null keeps older rooms' ranking.
   const tieRounds = roomTieRounds(duel?.puzzles_public);
   // The room's scoring (scoringMode.ts): Placings ranks by points by place; a room before the migration is Total,
@@ -736,9 +746,14 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     : null;
   /**
    * Who drives the timed hand-overs: the host, or, once the host has been away AWAY_MS (10 s), the player in the
-   * lowest seat still here (the rooms audit's F1, roomLeadKey). Everyone else steps in 2.5 s after a step is due.
+   * lowest seat still here (the rooms audit's F1, roomLeadKey). Everyone else steps in 1.2 to 2.1 s after a step is due (stepInMs).
    */
   const leads = !!myKey && roomLeadKey(duel, players, now) === myKey;
+  // The dropout's one sound (audit finding 14): once anyone is here again, or the game ends, the next dropout is a new one.
+  const alone = duel?.status === "in_progress" && everyoneElseAway(players, myKey, now, ratedMatchId ? RATED_AWAY_MS : DISCONNECT_MS);
+  useEffect(() => {
+    if (!alone) everyoneBack();
+  }, [alone]);
   // The round's own clock (an arcade run's length): the time column shows it in full at the buzzer.
   const roundClock = roundClockMs(puzzle);
   const roundTimes = new Map(
@@ -853,9 +868,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     sender.send(key, { duelId: duel.id, roundNumber: round, answer: drafts.current(stateKey), msRemaining: 0 }, now);
   }, [duel?.id, duel?.status, phase, round, now, deadline, myResult, me?.id, puzzle]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** The step on this phone's screen now (what a late answer to an older one is compared with). */
-  const phaseShown = useRef("");
-  phaseShown.current = `${round}:${phase}`;
+  shownPhase.current = `${tournamentKey}:${round}:${phase}`;
   /**
    * Every timed screen change goes through the server, which is the single
    * place phase, round and status move — and is idempotent, so both phones
@@ -924,20 +937,23 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
       phase !== "round_title" &&
       phase !== "winner_reveal" &&
       !leads &&
-      now - dueSince.current < 2_500
+      now - dueSince.current < stepInMs(me.player_slot)
     )
       return;
     if (Date.now() - lastAdvance.current < 1_500) return;
     lastAdvance.current = Date.now();
-    const asked = `${round}:${phase}`;
+    const asked = `${tournamentKey}:${round}:${phase}`;
     void advancePhase(duel.id).then(
-      () => {
-        if (!atGo) return;
-        // The server has moved on. If the news of it isn't here a moment later, read the room once.
-        window.setTimeout(() => {
-          if (phaseShown.current === asked) void state.refresh().catch(() => {});
-        }, GO_NEWS_MS);
-      },
+      () =>
+        // The server has moved on. If the news of it isn't here a moment later, read the room once; soonest at GO.
+        window.setTimeout(
+          () => {
+            if (shownPhase.current !== asked || (!atGo && Date.now() - lastCatchUp.current < 1_500)) return;
+            if (!atGo) lastCatchUp.current = Date.now();
+            void state.refresh().catch(() => {});
+          },
+          atGo ? GO_NEWS_MS : STEP_SHOWN_MS,
+        ),
       () => undefined,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -971,11 +987,23 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     )
       return;
     let cancelled = false;
-    void fetchRevealPuzzle(duel.id, round).then((found) => {
-      if (found && !cancelled) setRevealed({ round, tournamentKey, data: found });
-    });
+    let timer = 0;
+    // One dropped request used to leave the reveal waiting for its whole phase: asked again, a few times.
+    const ask = (tries: number) => {
+      const again = () => {
+        const wait = REVEAL_RETRY_MS[tries];
+        if (!cancelled && wait !== undefined) timer = window.setTimeout(() => ask(tries + 1), wait);
+      };
+      void fetchRevealPuzzle(duel.id, round).then((found) => {
+        if (cancelled) return;
+        if (found) setRevealed({ round, tournamentKey, data: found });
+        else again();
+      }, again);
+    };
+    ask(0);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [tournamentKey, phase, round, revealed?.round, revealed?.tournamentKey, revealed?.data.partial, revealed?.data.awaitingAnswer, !!myResult]); // eslint-disable-line react-hooks/exhaustive-deps
 

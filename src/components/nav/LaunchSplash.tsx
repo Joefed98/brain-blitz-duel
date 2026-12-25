@@ -23,6 +23,7 @@ import { LOGO_SOUND_AT_MS, playBrandLogo } from "@/lib/sound/brand";
  * stands still, fills in four steps and cross-fades. The signed clip is the picture; its 1.3 s is not: the opening plays
  * over the load the app already has and gives way at exactly the moment the earlier launch screen did (SPLASH_MIN_MS from
  * the page's start or when the app has started, whichever is later, then SPLASH_FADE_MS), so it never makes Home later.
+ * Over Home it holds until Home's Play has a game behind it (24 Dec 2026; at most SPLASH_READY_WAIT_MS more).
  *
  * It is drawn with the server-rendered page and moved by the browser alone (CSS, transforms and opacity: nav.css), so it
  * runs smoothly while the app's code is still starting. The app only ends it: a charge that is still short of full then
@@ -37,6 +38,10 @@ export const SPLASH_MIN_MS = 900;
 export const SPLASH_FADE_MS = 200;
 /** The charge's length from the first paint: the arc's full turn (nav.css `--launch-charge`). */
 export const SPLASH_CHARGE_MS = 680;
+/** The longest it stays past that for Home's first card (its Play button) to have something to play. */
+export const SPLASH_READY_WAIT_MS = 2500;
+/** Home's first card while it can't be played yet (PlayerBanner.tsx). */
+const NOT_READY = '[data-hp-banner="pending"]';
 
 /** A browser under automation, unless a check's page allows the splash (never readable in a production build). */
 function automated(): boolean {
@@ -135,11 +140,18 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
     const since = typeof performance !== "undefined" ? performance.now() : SPLASH_MIN_MS;
     const wait = Math.max(0, SPLASH_MIN_MS - since);
     hurryCharge(root.current, wait);
-    let timer = window.setTimeout(() => {
+    const latest = since + wait + SPLASH_READY_WAIT_MS;
+    const lift = () => {
+      // Home behind it is still waiting for what to play: the cover holds a little longer, never past `latest`.
+      if (performance.now() < latest && document.querySelector(NOT_READY)) {
+        timer = window.setTimeout(lift, 50);
+        return;
+      }
       aimAtAvatar(root.current);
       setPhase("leaving");
       timer = window.setTimeout(() => setPhase("done"), SPLASH_FADE_MS);
-    }, wait);
+    };
+    let timer = window.setTimeout(lift, wait);
     return () => {
       window.clearTimeout(logoTimer);
       window.clearTimeout(timer);
