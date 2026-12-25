@@ -26,6 +26,17 @@ const GAMES = named[0] === "all" ? STRONG_TYPES : named;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
 
+/** The gesture a game asks for where a touch in the middle is not one: from and to, as shares of the screen (a tap when equal). */
+const OWN: Record<string, [string, number, number, number, number][]> = {
+  bintoss: [["throw the ball", 0.5, 0.77, 0.5, 0.45]],
+  curling: [["throw the stone", 0.5, 0.875, 0.5, 0.45]],
+  fivehands: [["play the front card", 0.17, 0.86, 0.1, 0.3]],
+  freekick: [["flick through the ball", 0.5, 0.76, 0.6, 0.45]],
+  reactor: [["Coolant", 0.18, 0.765, 0.18, 0.765], ["Rods", 0.5, 0.765, 0.5, 0.765], ["Vent", 0.82, 0.765, 0.82, 0.765]],
+  pool: [["pull the cue on the dial", 0.88, 0.95, 0.88, 0.7], ["aim along the cloth", 0.4, 0.7, 0.6, 0.4]],
+  hover: [["swipe the energy bar", 0.3, 0.955, 0.8, 0.955]],
+};
+
 const READ = `(async () => {
   const { readFollowLog } = await import("/src/lib/live/follow/log.ts");
   const clock = await import("/src/lib/arcade/clock.ts");
@@ -38,7 +49,7 @@ const READ = `(async () => {
     return { ...box(b), name: (b.getAttribute("aria-label") || b.textContent || "").trim().slice(0, 50), off: Boolean(b.disabled || b.getAttribute("aria-disabled") === "true"), covered: !(hit && (b === hit || b.contains(hit))) ? (hit ? hit.tagName + "." + String(hit.className.baseVal ?? hit.className).slice(0, 40) : "nothing") : null };
   }) : [];
   const board = document.querySelector("canvas.puzzle-board");
-  return { log: log ? (log.events || []).length + (log.taps || []).length : null, last: log && log.events && log.events.at(-1), tick: Math.round((1e7 - clock.arcadeTimeLeft(1e7)) / (1000 / 60)), over: clock.arcadeClockEnded() || Boolean(document.querySelector("[data-round-end-box],[data-reveal-score]")), buttons, board: board && box(board), face: stage ? stage.innerText + [...stage.querySelectorAll("[aria-pressed],[data-on],[data-selected]")].map((e) => e.outerHTML.slice(0, 200)).join("") : "" };
+  return { log: log ? (log.events || []).length + (log.taps || []).length : null, last: log && log.events && log.events.at(-1), tick: Math.round((1e7 - clock.arcadeTimeLeft(1e7)) / (1000 / 60)), over: clock.arcadeClockEnded() || Boolean(document.querySelector("[data-round-end-box],[data-reveal-score]")), buttons, board: board && box(board), face: stage ? stage.innerText + [...stage.querySelectorAll("[aria-pressed],[aria-checked],[data-on],[data-selected]")].map((e) => e.outerHTML.slice(0, 200)).join("") : "" };
 })()`;
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -71,8 +82,12 @@ for (const game of GAMES)
           a = await read();
         }
         await go();
-        await wait(350);
-        const b = await read();
+        // A software-drawn 3D frame can take over a second here: look until something changes, six seconds at most.
+        let b = await read();
+        for (let i = 0; i < 20 && b.log === a.log && b.face === a.face; i++) {
+          await wait(THREE ? 300 : 50);
+          b = await read();
+        }
         const heard = b.log !== a.log ? `log +${(b.log ?? 0) - (a.log ?? 0)}` : b.face !== a.face ? "face changed" : "";
         rec.did.push(`${name}: ${heard || "nothing"}`);
         if (!heard && strict && !b.over) rec.faults.push(`${name}: nothing happened (tick ${a.tick})`);
@@ -94,7 +109,11 @@ for (const game of GAMES)
       any = (await act("tap", async () => { await touch("touchStart", ...mid); await wait(70); await touch("touchEnd"); }, false)) || any;
       any = (await act("hold", async () => { await touch("touchStart", ...mid); await wait(700); await touch("touchEnd"); }, false)) || any;
       for (const [name, dx, dy] of [["drag right", 110, 0], ["drag left", -110, 0], ["drag up", 0, -130], ["drag down", 0, 130]] as const) any = (await act(name, () => drag(dx, dy), false)) || any;
-      if (!any && !start.buttons.length) rec.faults.push("no touch on the play area is answered");
+      let own = false;
+      for (const [name, fx, fy, tx, ty] of OWN[game] ?? [])
+        own = (await act(name, () => (fx === tx && fy === ty ? (async () => { await touch("touchStart", fx * w, fy * h); await wait(70); await touch("touchEnd"); })() : drag((tx - fx) * w, (ty - fy) * h, fx * w, fy * h)), false)) || own;
+      if (OWN[game] && !own) rec.faults.push(`${OWN[game]!.map((g) => g[0]).join(", ")}: nothing happened`);
+      if (!any && !own && !start.buttons.length) rec.faults.push("no touch on the play area is answered");
       rec.arena = any;
       await page.screenshot({ path: `${OUT}/${game}-${w}-${rec.view}.jpg`, type: "jpeg", quality: 70 });
       const names = new Set<string>();
