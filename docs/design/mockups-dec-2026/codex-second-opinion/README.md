@@ -9,3 +9,9 @@ The three little name tags read faster than the grouped slot and show who finish
 **Pick — 01. Keep the newest update bright and age the other two in place. Separate verbs also work when a lead change and a finish arrive together.**
 
 Both reuse the space above this board. Keep the race private in the ranked final fifth. On edge-to-edge arcade boards with only 30 px free, queue individual lines in that slot. Never cover play or imply finish order within a batch.
+
+## [02   Finding a ranked match](02.png)
+
+The sweep has real broadcast quality. Reserving the only blip for an actual rival earns trust. At 375 the left-hand scale looks like points to win, the clock disappears under the hub and the long-wait copy asks me to read fine print while the sweep moves.
+
+**Pick — 01. Give elapsed time a still centre and translate the range into one sentence. Stop the sweep when the opponent lands.**
