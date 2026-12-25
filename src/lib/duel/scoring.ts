@@ -320,9 +320,10 @@ export type TieRounds = readonly TieRound[] | null | undefined;
 
 /**
  * The players a `placeRev: 2` room's game was dealt to, or undefined for an older room, whose rounds are placed among the
- * players in the list as they always were. Every round of a game carries the same number.
+ * players in the list as they always were. Every round of a game carries the same number, so any round a phone holds does
+ * (it reads a game's rounds one at a time).
  */
-const seatsDealt = (tie: TieRounds): number | undefined => tie?.[0]?.seats;
+const seatsDealt = (tie: TieRounds): number | undefined => tie?.find((round) => round?.seats !== undefined)?.seats;
 
 /** Stamped rooms: the time one player used on one round. No answer used the whole round. */
 export function roundTimeUsedMs(row: RoundResultRow | undefined, round: TieRound): number {

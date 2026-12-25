@@ -266,6 +266,19 @@
   open), a knockout room's drop line (`roomFormats/rules.ts:169`; formats are switched off), Arena's streak tie-break
   (`tournaments/rules.ts:323`), Practice, the Daily and challenges. Puzzle times are still the phone's own, held to the
   server's receipt with 1.5 s allowed (`src/lib/round/trust.ts`).
+- **Points stay given; no answer earns none** (25 Dec 2026; Joe's answers to findings 7 and 10 of
+  `docs/audit-dec24/room-playthrough.md`; new stamp **`placeRev: 2`** with `placeSeats`, the players the game was dealt to,
+  on every puzzle of an ordinary room started from now on, `placeRule.ts`; no score, total or points table changed):
+  - A round is placed among everyone who answered it, whoever has left since, on the table for `placeSeats`. Before, a
+    leave placed every earlier round again without the leaver, and could change to a smaller table (5 players to 4).
+  - No stored answer, or an empty one sent at the buzzer (`placeFact.none`, `placeFact.server.ts emptyAnswer`): 0 points
+    and no place. A round nobody answered pays nobody (it paid everyone 1st). Players who answered and scored 0 still
+    share their place and its points.
+  - Every reader gets it through `TieRound.seats` (`roomTieRounds`). A draft match's early finish follows the same points.
+  - Rated matches stay on `placeRev: 1`; unstamped and `placeRev: 1` rooms are scored exactly as before
+    (`place-rule-legacy.json`, `place-rule-rev1.json`: hashes recorded on the older code, never re-recorded).
+  - Wording, every room (findings 8 and 9): a tie split on the total score reads "Behind 4th on score", not "1 point behind
+    4th" over "Level on 10 points"; the winner scene of seven says "7th in the full results". place-seats-check (~22 s).
 - **Position points on the other screens** (24 Dec 2026; Joe's answers of 24 Dec): a photo finish in a position points
   room is level on points or one apart (`roomVoices.ts isPhotoFinish(…, placings)`; Total score rooms keep 1 to 5 apart),
   for the voice lines, the winner scene and the TV. The share image, this device's history (`RoomRecord.placing`, only on

@@ -68,6 +68,9 @@ await section("a player leaves", async () => {
   const two = table(seated(2, 5), seats(5, [1]), results);
   check(same(pointsOf(two), [17, 12, 9, 7]), `the next round still pays by the table of five: 10, 7, 5, 4 on top (${pointsOf(two)})`);
   check(two.every((r) => r.points! - r.roundPoints! === after.find((x) => x.slot === r.slot)!.points), "each total is the round before plus the round's own points");
+  // A phone holds only the rounds released so far; any one of them says which rule the room is on.
+  const held = [...plain(1), ...seated(1, 5)];
+  check(same(pointsOf(table(held, seats(5, [1]), results, 1)), [7, 5, 4, 3]), "a phone reads the rule from whichever round it holds");
   // The older rule, unchanged for older rooms: the same leave used to move them.
   const older = [table(first(2), seats(5), results, 1), table(first(2), seats(5, [1]), results, 1)].map(pointsOf);
   check(same(older, [[10, 7, 5, 4, 3], [5, 3, 1, 0]]), `an older room still recounts, as it always has (${older.join(" / ")})`);
