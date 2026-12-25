@@ -693,7 +693,9 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       leftMount: arenaLeft ? arenaLeftNode : null,
       setLeftMount: setArenaLeftNode,
       roomPanel: Boolean(panel),
-      hudBand: arena && arcadePlay && !turnedPlay && !framed?.spec.whole ? hudBandFor(gameType) : undefined,
+      hudBand: arena && arcadePlay && !turnedPlay ? hudBandFor(gameType) : undefined,
+      // A framed board that shows its whole world (Mahjong's top row reaches into the band).
+      ...(framed?.spec.whole ? { hudBand: undefined } : null),
       cardColumn: landscapeCards,
       desk: deskMounts,
     }),
