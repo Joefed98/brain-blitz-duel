@@ -11,7 +11,7 @@ def ms(i):
     a = cost[i]; b = cost.get(i + "-16"); t = f'Measured with the processor slowed six times: {a["median"]:.0f} ms of work in a normal frame, {a["p95"]:.0f} ms in the worst ones'
     return t + (f'; with 16 players, {b["median"]:.0f} and {b["p95"]:.0f}.' if b else ".")
 def page(file, title, body, prev=None, nxt=None):
-    nav = '<nav class="top"><a href="index.html">Today and overview</a><a href="10-whole-match.html">Whole match</a>' + "".join(f'<a href="{m["file"]}">{m["n"]} {h(m["title"])}</a>' for m in MOMENTS) + "</nav>"
+    nav = '<nav class="top"><a href="index.html">Today and overview</a><a href="combined.html">Round 2, combined</a><a href="10-whole-match.html">Whole match</a>' + "".join(f'<a href="{m["file"]}">{m["n"]} {h(m["title"])}</a>' for m in MOMENTS) + "</nav>"
     pn = "" if not (prev or nxt) else '<nav class="pn">' + (f'<a href="{prev[0]}">← {h(prev[1])}</a>' if prev else "<span></span>") + (f'<a href="{nxt[0]}">{h(nxt[1])} →</a>' if nxt else "") + "</nav>"
     open(f"{R}/{file}", "w").write(f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{h(title)}</title><meta name="claude:search" content="Dark mockup page from a set about the big moments of a multiplayer game match: room starting, versus screen, round titles, final round, lead change, hidden scores, rank change. It compares filmed design directions side by side with key frames, sound cue lists and build notes."><link rel="stylesheet" href="assets/page.css"></head><body><main>{nav}{body}{pn}</main><script src="assets/page.js"></script></body></html>\n')
 LAND = {"lobby": .5, "r1-intro": .25, "r1-end": .75, "winner": .9, "searching": .3, "r3-standings": .8}

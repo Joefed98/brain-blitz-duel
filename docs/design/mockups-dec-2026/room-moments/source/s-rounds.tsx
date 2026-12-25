@@ -263,8 +263,8 @@ const startB: Scene = {
 };
 
 /* ------------------------------------------------------------------ the round's title */
-const lampX = (W: number, i: number) => W * (0.105 + 0.158 * i);
-const Lamps = ({ W }: { W: number }) => (
+export const lampX = (W: number, i: number) => W * (0.105 + 0.158 * i);
+export const Lamps = ({ W }: { W: number }) => (
   <>
     {ROUNDS.map((_, i) => (
       <P

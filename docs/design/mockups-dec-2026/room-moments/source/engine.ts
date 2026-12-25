@@ -32,6 +32,11 @@ export interface Light {
   beams: Beam[];
   glows: Glow[];
   line: { x: number; hw: number; c: string; c2?: string; i: number };
+  /** Round 2's shared stage (the curved, panelled hall): 0 or missing is the slate, 1 the hall. */
+  stage?: number;
+  /** The colour washing the hall's back wall, and how strong it is. */
+  tone?: string;
+  toneI?: number;
 }
 export const dark = (floorY: number): Light => ({
   dim: 0.12,
@@ -69,16 +74,34 @@ export const rand = (n: number) => {
 
 /* ------------------------------------------------------------------ the light rig */
 const FRAG = `precision highp float;
-uniform vec2 R; uniform float T, dim, floorY, floorK, wall, haze; uniform vec4 B[10]; uniform vec4 BW[10]; uniform vec4 G[22]; uniform vec4 GC[22]; uniform vec4 L; uniform vec3 LC; uniform vec3 LD;
+uniform vec2 R; uniform float T, dim, floorY, floorK, wall, haze; uniform vec4 B[10]; uniform vec4 BW[10]; uniform vec4 G[22]; uniform vec4 GC[22]; uniform vec4 L; uniform vec3 LC; uniform vec3 LD; uniform vec4 ST; uniform float stage;
 varying vec2 v;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 vec3 glows(vec2 p, float soft){ vec3 s=vec3(0); for(int k=0;k<22;k++){ if(GC[k].a<=0.) continue; vec2 d=(p-G[k].xy)/(G[k].zw*soft); s+=GC[k].rgb*GC[k].a*exp(-dot(d,d)*2.2); } return s; }
+// Round 2's hall: a curved wall of tall panels with clean lit edges, an even wash of light on it, a polished floor.
+vec3 hall(vec2 p){
+  float u=(p.x/R.x-.5)*2., y=clamp(p.y/floorY,0.,1.), a=asin(clamp(u*.93,-1.,1.))/1.5708, q=a*4.5+.5, f=fract(q);
+  float pw=R.x*.5/.93*1.5708/4.5*sqrt(max(.02,1.-.8649*u*u)), dl=f*pw, dr=(1.-f)*pw;
+  vec3 c=mix(vec3(.071,.106,.216),vec3(.133,.208,.392),smoothstep(0.,.72,y));
+  c=mix(c,vec3(.094,.145,.286),smoothstep(.8,1.,y)*.8);
+  c*=mix(.86,1.12,f)*(1.-.34*u*u);
+  float wash=exp(-(u*u*1.5+pow((p.y/floorY-.6)/.42,2.)*1.1));
+  c+=ST.rgb*ST.a*wash*(.2+.06*f);
+  float e=.35+.65*smoothstep(.02,.5,y);
+  c*=1.-.62*(1.-smoothstep(.5,1.7,dr));
+  c+=(vec3(.30,.42,.66)+ST.rgb*.35*ST.a)*e*(1.-.5*u*u)*.4*(1.-smoothstep(.4,1.3,abs(dl-.7)));
+  c+=mix(vec3(.3,.5,.75),ST.rgb,.6)*.2*exp(-(floorY-p.y)/26.)*(1.-.5*u*u);
+  return c; }
 void main(){
   vec2 p=v*R; float y=p.y/R.y;
   vec3 base=mix(vec3(.0902,.1137,.1686),vec3(.0706,.0941,.1451),clamp(y/.88,0.,1.));
   vec2 e=vec2((p.x/R.x-.5)/1., y/.6); base+=vec3(.886,.753,.478)*.07*max(0.,1.-length(e)/.78)*(1.-base);
   float below=step(floorY,p.y);
+  if(stage>0.){ vec3 s=hall(vec2(p.x,min(p.y,floorY)));
+    if(below>.5){ float d=p.y-floorY, z=d/(R.y-floorY); vec3 m=hall(vec2(p.x,floorY-d*1.25)); vec3 fl=mix(vec3(.075,.118,.243),vec3(.039,.063,.137),smoothstep(0.,.9,z));
+      s=fl+m*(.62*exp(-d/70.)+.1*(1.-z));; }
+    base=mix(base,s,stage); }
   float slat=0., px=mod(p.x,R.x/13.)/(R.x/13.); slat=smoothstep(0.,.06,px)*smoothstep(1.,.94,px);
   float w=wall*(1.-below);
   base=mix(base, base*(.72+.36*slat)*(1.-.35*pow(clamp(p.y/floorY,0.,1.),3.)), w);
@@ -139,6 +162,7 @@ export function lightRig(canvas: HTMLCanvasElement, W: number, H: number, scale:
       ["floorK", l.floor],
       ["wall", l.wall],
       ["haze", l.haze],
+      ["stage", l.stage ?? 0],
     ] as const)
       g.uniform1f(U(k), x);
     const B = new Float32Array(40),
@@ -158,6 +182,7 @@ export function lightRig(canvas: HTMLCanvasElement, W: number, H: number, scale:
     g.uniform4fv(U("G[0]"), G);
     g.uniform4fv(U("GC[0]"), GC);
     g.uniform4f(U("L"), l.line.x, l.line.hw, l.floorY, l.line.i);
+    g.uniform4f(U("ST"), ...rgb(l.tone ?? "#22E4FF"), l.toneI ?? 1);
     g.uniform3fv(U("LC"), rgb(l.line.c));
     g.uniform3fv(U("LD"), rgb(l.line.c2 ?? l.line.c));
     g.drawArrays(g.TRIANGLES, 0, 3);

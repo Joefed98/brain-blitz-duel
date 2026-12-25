@@ -2,6 +2,8 @@
 
 Joe approved the recommended set as it stands on 24 December 2026, with Captain Joulz calling the final round in every match. These notes are for whoever builds it. Nothing here is built yet and no app code has changed.
 
+**Round 2, 25 December 2026, waiting for Joe.** Joe asked for lit cards and a cleaner stage after a second opinion. The new pictures are on [`combined.html`](combined.html). Every time, server change, sound and rule in these notes stays as written. If Joe approves round 2, take the look from its clips (`c-…`) and scene code ([`source/r2.tsx`](source/r2.tsx)) instead of the ones linked below. Don't build the look of any moment until he has.
+
 The clips are the reference for how each moment looks and moves. The scene code in [`source/`](source/) is the reference for every number: each scene's `tick` is its choreography, and its `short` is its short form. It is mockup code, so copy the numbers, not the files. Line numbers for app code are as on this branch and will move.
 
 All times are in milliseconds from the moment's own start unless a line says otherwise.

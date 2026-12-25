@@ -92,6 +92,9 @@ const lerpL = (a: Light, b: Light, k: number): Light => ({
   floor: mix(a.floor, b.floor, k),
   wall: mix(a.wall, b.wall, k),
   haze: 0,
+  stage: mix(a.stage ?? 0, b.stage ?? 0, k),
+  tone: b.tone,
+  toneI: mix(a.toneI ?? 1, b.toneI ?? 1, k),
   line: { ...b.line, hw: mix(a.line.hw, b.line.hw, k), i: mix(a.line.i, b.line.i, k) },
   beams: [
     ...a.beams.map((x) => ({ ...x, i: x.i * (1 - k) })),

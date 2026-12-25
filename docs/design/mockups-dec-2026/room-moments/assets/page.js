@@ -16,7 +16,7 @@
   };
   document.querySelectorAll("[data-clip]").forEach(setup);
   document.querySelectorAll(".modes").forEach((m) => m.addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return; const boxes = [...document.querySelectorAll(".dirs [data-clip]")];
+    const b = e.target.closest("button"); if (!b) return; const boxes = [...(m.closest("section") || document).querySelectorAll(".dirs [data-clip]")];
     if (b.dataset.mode === "again") return boxes.forEach((x) => x.restart());
     m.querySelectorAll("[data-mode]:not([data-mode=again])").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     boxes.forEach((x) => x.load(JSON.parse(x.dataset.clips)[b.dataset.mode] || ""));

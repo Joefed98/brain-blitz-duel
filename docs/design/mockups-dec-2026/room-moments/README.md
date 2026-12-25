@@ -18,6 +18,10 @@ Not redesigned: the round intro, the 3-2-1 countdown, Standings, the winner reve
 
 Joe approved the recommended set as it stands on 24 December 2026, including Captain Joulz calling the final round in every match. [`BUILD-NOTES.md`](BUILD-NOTES.md) says how to build it, including the seven points settled after the films.
 
+## Round 2: the combined set (25 December 2026, waiting for Joe)
+
+Open [`combined.html`](combined.html). It puts the approved set on the clean shared stage from Codex's second opinion, drawn sharper, with every player's card lit. No time has moved. Each moment has one sheet in `assets/round-2/` (Claude, Codex, combined, at 375x667 and 390x844) and its clips (`assets/clips/c-*.mp4`). The round title is drawn two ways for Joe to pick from: the lit number, or the game's tile. The Captain is still only in the final.
+
 ## Things to know
 
 - The players, scores, ratings and room code in the films are made up. The room is set to total score; a placings room would show the gap in places.
@@ -30,3 +34,5 @@ Joe approved the recommended set as it stands on 24 December 2026, including Cap
 ## Making it again
 
 From the repo root, with `S` a scratch folder: `bun source/today.ts` and `today-rated.ts` film the app as it is; `captain-render.ts` and `pack.py` make the stills; `python3 source/jobs.py > $S/jobs.txt` then `bun source/film.ts $S/jobs.txt $S/clips 1/1` films the scenes; `strips.ts` and `assets.py` make the strips; `match.py` joins the whole match; `build.py` writes the pages from `content.py`.
+
+Round 2: `python3 source/r2-jobs.py > $S/r2.txt`, then `film.ts` as above; `bun source/r2-stills.ts $S/st 375x667` and `390x844`; `bun source/r2-sheet.ts $S/st assets/round-2 <Codex's 12.png>`; `python3 source/r2-page.py`.

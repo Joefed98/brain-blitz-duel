@@ -248,7 +248,7 @@ const handC: Scene = {
 
 /* ------------------------------------------------------------------ a lead change */
 /** Round 3: who led after round 2, and who leads now. Both totals are already public from the round's results. */
-const turn = (e: Env) => {
+export const turn = (e: Env) => {
   const lead = (r: number) =>
     PLAYERS.slice(0, e.n)
       .map((_, i) => i)
