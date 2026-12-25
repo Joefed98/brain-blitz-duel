@@ -182,6 +182,7 @@ game. It is rare, and it is a scoring rule, so it waited for Joe.
   Downhill rolls over the line on its own, so an empty round would have placed above a player who fell short.
 - **New rounds only:** the rule is a stamp dealt with the round (`noRunZero`, `src/lib/duel/noRun.ts`). Rounds dealt
   before it are graded as they were, and nothing stored is regraded. Practice bests and recorded runs carry on.
+- **Never an opponent:** a round nobody played is never used as a recorded opponent in rated play, as before.
 - **Still caught:** a claim, an end tick, a checkpoint or an input makes it a run, judged exactly as before.
 - **Proof:** `no-run-check` (every game, every level), and `daily-tournaments-play-check` plays a whole Score Attack day
   where two players send nothing and keep their places on 0, and a third claims points with no run and is under review.

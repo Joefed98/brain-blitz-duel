@@ -27,6 +27,7 @@ import type { Graded } from "../src/lib/duel/resultShape";
 import { mergePuzzle, splitPuzzle } from "../src/lib/duel/secrets";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { gradeFlagReason } from "../src/lib/rated/match";
+import { gradeFlagged } from "../src/lib/rated/practiceDeals.server";
 
 let passed = 0;
 const failures: string[] = [];
@@ -77,6 +78,7 @@ for (const type of GAMES) {
           ok(g.score === 0, `${what} (${where}) scores 0, not ${g.score}`);
           ok(g.extra?.["flagged"] === false && gradeFlagReason(g.extra) === null, `${what} (${where}) is not under review`);
           ok(!g.isCorrect && !g.correctCount && reveal?.outcome !== "finish", `${what} (${where}) is not a win or a finish`);
+          ok(gradeFlagged(g.extra), `${what} (${where}) is never a recorded opponent's run`);
         }
         // Placed with a player who scored 1, and with one who played and scored 0.
         const extra = grades[1]![1].extra;

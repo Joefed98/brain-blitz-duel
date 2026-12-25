@@ -233,7 +233,8 @@
   put a tournament player under review. Now 0, unflagged, not won, no finish and no race time, in every mode; the six
   Sports games had it from 15 Nov 2026 without a stamp. Rounds with no stamp grade as they did, and anything with a claim,
   an end tick, a checkpoint or an input is judged as before. Not named `…Rev`, so practice bests and recorded runs keep
-  their signature; kept with the private half. no-run-check (66 games, ~15 s).
+  their signature; kept with the private half. The grade carries `noRun: 1`, and such a round is never dealt as a recorded
+  opponent's run, as a flagged one never was. no-run-check (66 games, ~15 s).
 - **The agreed tie rules** (24 Dec 2026; Joe's answers of 24 Dec; `docs/gameplay/platform-rules.md` "Competition and
   endings"; new stamp **`placeRev: 1`** on every puzzle of a room or rated match dealt from now on, `placeRule.ts`; no
   score, total or points table changed). Where the code differed, file and line as they stood at `bf41d1af2`:

@@ -4,6 +4,7 @@
  * exactly that puzzle and play against that run (supabase/migrations/20261114200200_matchmaking_practice_and_forget.sql).
  * Server only, best effort: it never changes or delays the grade (never awaited by it, and it never throws).
  */
+import { NO_RUN_ZERO } from "@/lib/duel/noRun";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { Db } from "@/lib/data/db.server";
 
@@ -14,9 +15,11 @@ export interface PracticeDealInput {
   graded: { score: number; storedMs: number; reactionAvgMs: number | null; answer: string; extra?: Record<string, unknown> | null };
 }
 
-/** Whether the grade's own replay flagged the run (arcade runs carry `extra.flagged`). */
+/** Whether a stored grade can't be an opponent's run: the replay flagged it (`extra.flagged`), or nobody played it (noRun.ts). */
 export function gradeFlagged(extra: unknown): boolean {
-  return typeof extra === "object" && extra !== null && (extra as { flagged?: unknown }).flagged === true;
+  if (typeof extra !== "object" || extra === null) return false;
+  const grade = extra as { flagged?: unknown; noRun?: unknown };
+  return grade.flagged === true || grade.noRun === NO_RUN_ZERO;
 }
 
 export async function storePracticeDeal(client: Db, input: PracticeDealInput): Promise<void> {

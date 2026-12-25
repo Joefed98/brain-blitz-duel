@@ -9,6 +9,8 @@
  *   (dealSignature.ts), and no game's rules changed. It is kept with the private half (secrets.ts), off the phone.
  * - The grade says nothing was played: 0, not won, no finish, no race time and no counts. The replay's own details are
  *   dropped, because some games win, finish or score by themselves (Downhill rolls over the line, High Rise stands).
+ * - The grade says so too (`extra.noRun`): a round nobody played is never a recorded opponent's run, as a flagged one
+ *   never was (rated/practiceDeals.server.ts gradeFlagged).
  * - Anything with an input, a checkpoint, an end tick or a claim is a run: judged as before, a real mismatch flagged.
  */
 import type { ArcadeRevealData } from "@/lib/arcade/reveal";
@@ -44,7 +46,7 @@ export function noRunGrade(graded: Graded): Graded {
     errors: graded.errors === null ? null : 0,
     extra: {
       flagged: false,
-      noRun: true,
+      noRun: NO_RUN_ZERO,
       // The Storm places on survival (roundRank.ts survivalRank): this one survived nothing.
       ...(typeof graded.extra?.["stormRev"] === "number" ? { stormRev: graded.extra["stormRev"], survived: 0 } : {}),
       ...(reveal ? { reveal: { axis: { ...reveal.axis, value: 0 }, lines: ["no input → 0"], tiles: [], outcome: "time" } satisfies ArcadeRevealData } : {}),
