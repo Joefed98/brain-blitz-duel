@@ -172,7 +172,8 @@ const lazyIdentity = realConfig.lazyMedia.filter((p) => p.startsWith("/identity/
 const retiredSports = ["/sounds/music_homerun.mp3", "/sounds/music_freekick.mp3"];
 check(retiredSports.every(p => realConfig.lazyMedia.includes(p) && !realConfig.media.includes(p) &&
   !lazyReal.includes(p) && typeof realConfig.mediaHash[p] === "string"), "both retired sports tracks are hashed for on-demand playback");
-// 24 Dec 2026: and the folders and worn cosmetics assets.ts names (isLazyMedia): 3D models, shop and tournament pictures, Letterfall's words. Changed with Joe's approval, 25 Dec 2026.
+// Changed with Joe's approval, 25 Dec 2026: and the folders and worn cosmetics assets.ts names (isLazyMedia): 3D models, shop and
+// tournament pictures, Letterfall's words.
 const lazyArt = realConfig.lazyMedia.filter((p) => !p.startsWith("/identity/") && isLazyMedia(p));
 check(realConfig.lazyMedia.length === lazyReal.length + lazyIdentity.length + retiredSports.length + lazyArt.length,
   "only archived sounds, identity art, the two named retired sports tracks and the art assets.ts names are lazy");
