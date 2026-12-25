@@ -5,8 +5,8 @@
  *
  * Nothing armed (a game with no `roundEnd`, a demo, an intro example, a followed player's stage): the stage's own hold.
  */
-import { soundCue } from "@/lib/fx/soundCues";
 
+import { announceFinish } from "./finishSounds";
 import { setRoundEndMoment, setRoundEndRevealed } from "./moment";
 import { ROUND_END_MARQUEE_MS, ROUND_END_STILL_MS } from "./timing";
 import { finishLength, type RoundEndDefinition, type RoundOutcome } from "./types";
@@ -130,7 +130,7 @@ export function holdRoundEnd(state: unknown, todayMs: number): number {
   const at = clock();
   round.run = { outcome, at, finishMs, marqueeMs };
   setRoundEndMoment({ type, phase: "finish", outcome, startedAt: at, ms: finishMs, still });
-  soundCue(roundEndCue(type, outcome.result));
+  announceFinish(roundEndCue(type, outcome.result), finishMs + marqueeMs, still);
   if (marqueeMs > 0) {
     round.timer = setTimeout(() => {
       if (armed === round)

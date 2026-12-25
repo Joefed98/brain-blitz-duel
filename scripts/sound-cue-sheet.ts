@@ -213,6 +213,7 @@ function perRoundFor(cue: string, file: string): string {
   if (cue.startsWith("room.round.")) return "1 (that round)";
   if (cue.startsWith("shared.signature")) return "0–1 (solve or 120+)";
   if (cue === "shared.perfect") return "0–1";
+  if (cue.startsWith("shared.box.")) return cue.startsWith("shared.box.part") ? "0–4" : "0–1";
   if (cue.startsWith("shared.help")) return "0–2";
   if (
     /solve|finish|allFound|goldPulse|goldFaces|discsPop|finishShine|countersTick|countersLock|cardWave|finale|finalBurst|goldSparkle|gatesFlash|takeoff|trace|defuse/.test(

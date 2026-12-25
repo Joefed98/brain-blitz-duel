@@ -647,7 +647,8 @@ async function mount(type: string, stub: typeof puzzleStub | null) {
     "the button leads on to the reveal",
   );
   ok(
-    cues.join() === "sudoku.finish.win,sudoku.box",
+    cues.join() ===
+      "sudoku.finish.win,sudoku.sting.win,sudoku.box,shared.box.win2,shared.box.count1,shared.box.land1,shared.box.part1,shared.box.part2,shared.box.line1,shared.box.continue",
     `the finish and the box each play their cue once (${cues.join()})`,
   );
   await game.close();
@@ -662,6 +663,24 @@ async function mount(type: string, stub: typeof puzzleStub | null) {
     "a reload into the reveal shows the reveal",
   );
   await game.close();
+}
+for (const stays of [true, false]) {
+  // The sting follows the finish sound; a screen left in between never plays it.
+  cues.length = 0;
+  const game = await mount("sudoku", shown);
+  const lost = { ...won, correct: false, score: 40 } as Result;
+  await game.render();
+  await act(async () => run.noteRoundEnded("sudoku", { answer: "x", by: "submit" }));
+  await game.render({ playing: false, result: lost });
+  await wait(300);
+  ok(cues.join() === "sudoku.finish.loss", `the loss finish plays its cue (${cues.join()})`);
+  if (!stays) await game.close();
+  await wait(SOUND_MANIFEST["sudoku.sting.loss"].afterMs);
+  ok(
+    cues.join() === (stays ? "sudoku.finish.loss,sudoku.sting.loss" : "sudoku.finish.loss"),
+    `${stays ? "then its category's sting" : "left before the sting: it never plays"} (${cues.join()})`,
+  );
+  if (stays) await game.close();
 }
 {
   // Nothing registered: the same facts, and nothing happens.
