@@ -161,6 +161,8 @@ the night.
 
 ## Known failures (pre-existing; not caused by the runner)
 
+*24 Dec 2026: the list found on `096165ac` is in `docs/checks/suite-speed-dec24.md`.*
+
 *Recorded 1 Dec 2026, for the merge captain's reading of Wednesday's run.* These two checks fail on the base commit
 `e295fed3` itself, with and without the small-machine settings and with the same numbers each time, so a `FAILED:` line
 naming only them (both in shard `play21`) is **pre-existing**, not something the run or the PR under test introduced.
@@ -217,8 +219,8 @@ Linux can use. **That is the number that counts, not your PC's RAM**: WSL by def
 
 | Linux sees | `--jobs` | Roughly |
 | --- | --- | --- |
-| 4 cores, 8 GB | 2 | about 5 to 6 hours for everything |
-| 8 cores, 16 GB | 4 | about 3 hours |
+| 4 cores, 8 GB | 2 | about 7 hours for everything |
+| 8 cores, 16 GB | 4 | about 3.5 hours |
 | 12 cores, 32 GB | 6 | about 2 hours |
 | 16 cores, 32 GB | 8 | about 1.5 hours (the most it will run) |
 
@@ -313,11 +315,12 @@ a plan. Only one shard runs at a time on a machine this size (`--jobs 1`, which 
 | Shared | For | How it stays the same check |
 | --- | --- | --- |
 | **One dev server of the app** (`npx vite dev`) | the checks that start a plain one (`bottom-clearance-check`, `arcade-play-check` and so on) | The check's own command, port and stop work as before; its connections go to the shard's server. A check that starts its server with other settings (its own database, for one) always gets its own. |
-| **One bundled copy of the test page** (`scripts/safe-area-harness.tsx`) | the checks on the list `SHARED_HARNESS` in `scripts/harness-bundle.ts`, each proved 10 times | The same source, stubs, development React and CSS (rule for rule, in the same order), built once per commit instead of being served as 2,000 separate files on every page load. |
+| **One bundled copy of the test page** (`scripts/safe-area-harness.tsx`) | the checks on the list `SHARED_HARNESS` in `scripts/harness-bundle.ts`, each proved there first | The same source, stubs, development React and CSS (rule for rule, in the same order), built once per commit instead of being served as 2,000 separate files on every page load. |
 
 Every check still launches **its own Chromium** and opens its own clean contexts, as it always did, so no page, storage or
-cookie passes from one check to another. A check that fails in a shard is never re-run on a shared server: the standing re-run
-uses the check's own. `JOULZ_SHARE_SERVERS=off` turns all sharing off. CI never uses it.
+cookie passes from one check to another. A production build inside a check (`standard-live-check`, `crash-reporting-live-check`)
+runs with fewer threads and a 1.5 GB heap on a small machine (`JOULZ_BUILD_HEAP_MB` sets it): the same files, 3.3 GB instead of
+4.5. A check that fails in a shard is never re-run on a shared server: the standing re-run uses the check's own. `JOULZ_SHARE_SERVERS=off` turns all sharing off. CI never uses it.
 
 **To try a small machine on a bigger one**: run the script under any memory cgroup limit (a container started with
 `--memory=6g --memory-swap=6g`, or `systemd-run --scope -p MemoryMax=6G -p MemorySwapMax=0` on a systemd Linux). The script
@@ -346,7 +349,7 @@ one. If it fails, the table names the checks, and the captain decides which PR t
 
 On the "Private network for each shard" step the script tests that it can give each shard its own network. If it can't,
 it prints `not available here: <the reason>`, runs **one shard at a time** and carries on. That is safe, only slow
-(about 11 hours for everything, so use `--only` for the shards that matter, or start it overnight). To get the faster
+(about 10 to 13 hours for everything, so use `--only` for the shards that matter, or start it overnight). To get the faster
 parallel run, go through these in order, running the script again after each:
 
 1. **`ip` or `unshare` missing**: the script's first sudo line (`sudo apt-get update && sudo apt-get install -y …`)
@@ -400,17 +403,16 @@ I could not try these on a WSL machine, so if one of them doesn't clear the mess
 
 ## How long it takes
 
-Measured on 30 Nov 2026 on a 4-core, 16 GB Linux machine, two shards at a time (the default there), on main 98a3e81a:
+*Updated 24 Dec 2026; the measurements and how the estimate was made are in `docs/checks/suite-speed-dec24.md`.*
 
-| Shard | Checks | Wall time |
+About a third of the suite was timed before and after the shared servers, on 2 cores and 5 GB a shard:
+
+| | Before | After |
 | --- | --- | --- |
-| `play6` | 3 | 8 min |
-| `play17` | 5 | 9 min |
-| `play-nowrap-1` (the 9 `play-nowrap-*` shards are alike) | 7 | 23 min |
-| `play21` (the big catch-all) | 20 | 37 min |
+| A page shard (`play-theme-*`, `play-nowrap-*`; 17 of them) | 41 to 50 min, one at a time | 24 to 26 min, two at a time |
+| `play21` | 115 min | 20 min, and four new shards of 15 to 19 min |
+| Other shards | 9 to 23 min | 7 to 22 min |
+| The whole suite, **estimated** | about 20 hours | **about 10 hours** on a laptop with 8 GB of memory and 4 cores |
 
-All of these passed. The `play-theme-*` shards are about the size of the `play-nowrap-*` ones, and the other
-shards are mostly 8 to 15 minutes. That adds up to roughly **11 hours of shard time for all 41 shards**: about
-**5 to 6 hours at two at a time** on a 4-core machine, and roughly half that on an 8-core one (`--jobs 4`). So start it
-in the evening, or run only the shards that matter with `--only` (a subset result is labelled as such). This is an
-estimate from the shards measured above, not a complete run.
+On a machine with more memory more ordinary shards run side by side too ("Choosing `--jobs`"). These are estimates from the
+shards measured, not a complete run.

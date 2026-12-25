@@ -10,9 +10,9 @@
  * minified, no tree-shaking, no CSS or syntax down-levelling, no inlined assets; lazily imported parts stay lazy. Each check
  * keeps its own build id (Settings prints it), so every build id gets a port, and so an origin and storage, of its own.
  *
- * Only the checks in SHARED_HARNESS use it, only when scripts/full-suite-local/share.ts runs the shard. Each was proved to
- * pass 10 times out of 10 this way; a check that measures frames, or imports source files by URL in the page, stays on
- * its own dev server.
+ * Only the checks in SHARED_HARNESS use it, only when scripts/full-suite-local/share.ts runs the shard. Before a check joins the
+ * list it passes 10 times out of 10 this way (one that already fails alone: the same report, line for line); a check that
+ * measures frames, or imports source files by URL in the page, stays on its own dev server.
  *
  *   bun scripts/harness-bundle.ts --serve    # builds if needed, serves, prints one JSON line {"control": <port>}
  *   bun scripts/harness-bundle.ts --prepare  # builds if needed and leaves it for later --serve runs in this worktree
@@ -26,7 +26,7 @@ import { join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { HARNESS_ENTRY, harnessEdge, harnessPage } from "./safe-area-server";
 
-/** The checks that draw the bundled page in a shared shard: each proved there 10 times (docs/checks/suite-speed-dec24.md). */
+/** The checks that draw the bundled page in a shared shard, each proved there first (docs/checks/suite-speed-dec24.md). */
 export const SHARED_HARNESS: readonly string[] = [
   "theme-check.tsx",
   "no-wrap-check.tsx",
