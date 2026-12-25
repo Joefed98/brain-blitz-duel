@@ -65,10 +65,10 @@ This does not change. The server deals up to 10 rounds a game in advance. Each h
 ### Needs your decision
 
 1. **Whose rounds are they?** If a guest signs in to an existing account, or someone else signs in on the phone, unsent rounds go to whoever is signed in. *I'd send each round only while its own player is signed in.* The phone already knows who played, so this needs no new server field, but it means a guest's unsent rounds would not follow them into an old account.
-2. **Sending twice.** If the signal drops after the server has stored a round but before the phone hears back, the round is sent again and stored twice. Scores are right, but the play counts double. It happens with the switch off too. It showed up by chance once in the ten passes, and holding the server's answer back 3 s brings it on every time. *Proposal:* one new column, `practice_graded_deals.play_id bigint null`, filled when the play is stored; when the same answer comes again the server returns that play instead of storing another. This is a migration.
+2. **Sending twice: settled, nothing to decide.** If the signal dropped after the server stored a round but before the phone heard back, the round went again and was stored twice. The batch now brings the migration that ends it (`20261225100000_practice_play_once.sql`, one play a player and deal). `offline-practice-check` forces it: sent twice, stored once.
 3. **Date of the round.** It is stored as the day it synced. *Proposal:* a new column, `practice_plays.played_offline_at timestamptz null`, the phone's own time, for display only and never for a deadline. This is a migration.
 4. **Challenge coins for offline puzzles.** The time left on an offline puzzle is the phone's word, and time-based challenges pay coins on it today. *I'd leave it*: each challenge pays once.
-5. **More rounds, and other levels.** Only Normal is saved, 3 to 10 deals a game. Saving Easy, Hard and Expert too would be about four times the deals (0.9 MB to 3.6 MB), and storage is 1 MB under its limit.
+5. **More rounds, and other levels.** Only Normal is saved, 3 to 10 deals a game. Saving Easy, Hard and Expert too would be about four times the deals (0.9 MB to 3.6 MB), and storage is 0.4 MB under its limit.
 6. **The answer screen for the 12 hidden puzzles that do score** could open from the "Played offline" list once the server has marked them. That is a new screen action.
 7. **Turning it on.** One line, `OFFLINE_SCORES` in `src/config/offlineScoresConfig.ts`.
 8. **The 23 puzzles that still say "Score pending".** Their marking compares the board with the solution, which the phone does not have. Most have exactly one solution, so the phone could work it out from the board after the round has ended, then mark with the same code. That puts a solution on the phone, though only one the player could have worked out. *I'd allow it for the one-solution puzzles*, after the round only, but it goes against the rule as written, so it is not built.
@@ -85,13 +85,14 @@ Everything under "Safe to build now" is built. Items 1 and 2 are **switched off*
 | 12 puzzles with a hidden solution the marking never needs | "Score pending" | Finish, full performance box, score, best, star. The answer screen waits for the server |
 | 23 puzzles whose marking needs the solution | "Score pending" | The same: decision 8 |
 | A failing round, two tabs, a full phone | Fixed | Fixed |
-| Extra on the phone | 0.01 MB | 0.43 MB (63.4 MB of the 64 MB limit) |
+| Extra on the phone | 0.01 MB | 0.43 MB (about 64.0 MB, right at the 64 MB limit: see "For Joe to decide", 2) |
 
 Working out the score takes under 0.1 s on this server for every game but Outpost (0.28 s). A phone will be a few times slower.
 
-Three bugs found on the way, all fixed with no switch:
+Four bugs found on the way, all fixed with no switch:
 
 - **The app could freeze on its launch screen with no signal.** Now and then the browser stops the offline worker while the app is still loading; every file on its way fails at once and is never asked for again. It was caught three times in well over a thousand opens here, on a busy machine; how often a phone does it is unknown. The app now opens itself again, once, when its start-up file fails, or after 12 s with no signal.
+- **A game could fail to open when its files were cut off once.** With no signal, two opens in ten full passes ended in "Couldn't get a … game" and Try again, though the phone held everything: the browser had stopped the offline worker while it was handing a file over. A room already keeps trying; Practice now asks once more by itself.
 - **Hover: Continue could not be tapped** on its performance box, online or offline, because an invisible layer covered it.
 - **Saved bests were missing when the app was opened after about an hour with no signal.** The sign-in had run out, and the app tried to renew it for about 25 s (measured) and then treated the player as nobody. It now reads the player from the saved sign-in.
 
@@ -150,7 +151,7 @@ Measured on 24 December, before any change to it. The production build ran on a 
 | 3 | Two tabs could send the same round, which was stored twice | Fixed |
 | 4 | Puzzle players see no score at all until they reconnect, and nobody sees a best or a star | Built, switched off |
 | 5 | The browser may clear unsent rounds. The app never asked it not to | It now asks |
-| 6 | If the signal drops just after the server stores a round, it is sent and stored again | Needs a new column: decision 2 |
+| 6 | If the signal dropped just after the server stored a round, it was sent and stored again | Fixed by the batch's `practice_play_once` migration |
 | 7 | A round is dated the day it synced, not the day it was played | Needs a new column: decision 3 |
 | 8 | Only the Normal level is saved, 3 to 10 rounds a game, and none before the player's first finished round | Decision 5 |
 
@@ -293,7 +294,7 @@ Slow network: first paint 0.49 s, first tap 0.72 s, 20 KB down. A phone that has
 
 ### 3. Installing, and opening from the icon
 
-The browser finds nothing wrong with the install. Name and short name are both **Joulz**. It opens full screen, upright, on Home, with the #04060C background. The home-screen icons (180, 192, 512 and the masked 512) and the browser tab's are the signed **C3** bolt. All 11 iPhone launch screens load at the size they claim. `icon-512.png` is an older bolt; only the burst after a solved puzzle uses it, never the install. Opening: first paint 0.2 s, first tap 0.7 s.
+The browser finds nothing wrong with the install. Name and short name are both **Joulz**. It opens full screen, upright, on Home, with the #04060C background. The home-screen icons (180, 192, 512 and the masked 512) and the browser tab's were the signed **C3** bolt when this was measured; since 25 Dec they are **E**, the one Joe picked that day, and `brand-icons-check` passes on them. All 11 iPhone launch screens load at the size they claim. `icon-512.png` is an older bolt; only the burst after a solved puzzle uses it, never the install. Opening: first paint 0.2 s, first tap 0.7 s.
 
 ### 4. Offline
 
@@ -383,17 +384,19 @@ Also fixed: after an update, the oldest saved version's page could open with no 
 | A room link that takes 5 s to answer | "You're offline" | Opens after 5 s |
 | Tapping a game just after an update | Stuck for good | Notice, then the new version |
 
+**After the 25 Dec batch.** The batch's new art and code took the download to 65.6 MB, over the check's 64 MB limit. What can only be used with a signal now waits until it is: the Captain of a room's last moment (1.1 MB), the effects of retired games (0.3 MB), the sounds of rated, shop, pass, tournament and results screens (0.5 MB), and two icons only the phone's own system draws (0.1 MB). It is **63.6 MB** now, with no file changed.
+
 A player on today's live version gets the update fixes from the release after this one: the page they have open is still the old code.
 
 ## For Joe to decide
 
 1. **3D games offline.** A 3D game that has never been opened with a signal now plays offline in its flat view. (It did before too, because of finding 1.) Once opened with a signal it is in 3D offline as well. Fetching all the models ahead would add 8.7 MB and break the 64 MB limit.
-2. **Room to grow is 1 MB.** The next batch of art will go over 64 MB. About 9 MB of what is fetched ahead is music for single games. Keeping it only once played, as most games' music already is, would free that, at the cost of silence offline in those games until they have been played once with a signal.
+2. **Room to grow is 0.4 MB, and turning the phone's scores on uses all of it.** The 25 Dec batch already went over once, and the next one will too. About 9 MB of what is fetched ahead is music for single games. Keeping it only once played, as most games' music already is, would free that, at the cost of silence offline in those games until they have been played once with a signal.
 3. **The menu and intro music** are 2.7 MB of the 8.8 MB a new player downloads.
 
 ## Checks, by name
 
-All run on the server, on this branch with the batch branch merged in: at b04046f21 for the full list, then again at f2a7da671 for the checks marked †.
+All run on the server, on this branch with the batch branch merged in: at b04046f21 for the full list, then again after the 25 Dec batch (209795d84) for the checks marked †.
 
 **Pass, new here, ten times each:** `offline-phone-grade-check`†, `offline-art-check`†, `offline-start-check`†.
 
@@ -418,10 +421,12 @@ All run on the server, on this branch with the batch branch merged in: at b04046
 
 **Pass some runs and not others:**
 
-- `offline-practice-check` (new, on a build with the switch on). Every one of the 73 games matched the server's score in ten passes out of ten (79 of 80 parts clean). Three rare failures have been seen in about 200 part runs:
-  - *A round stored twice*, once. The check cut the signal between the server storing the round and the phone hearing back: decision 2. The check now waits for the phone to hear (one assertion added); that part then passed ten times out of ten.
-  - *The page opened itself again under the check*, once. The browser stopped the offline worker while the app was opening. Stopping it on purpose did the same in 14 of 50 opens (8 by the start guard, 6 by the router's own single retry), and all 14 came up normally. The check now lets the app open fully before it cuts the signal. Ten fresh passes with that change are still to finish.
-  - *"Making a puzzle… This is taking longer than usual"* for three games in a row on one phone with no signal, once. Back and Try again are offered. The cause is not known: stopping the offline worker 48 times in 54 game opens did not bring it back, nor did any run since. The check prints which of the phone's stores is not answering if it happens again.
+- `offline-practice-check` (new, on a build with the switch on). Over 300 part runs, five rare failures, four of them explained:
+  - *A round stored twice*, once: settled, see decision 2. The check now forces it.
+  - *The page opened itself again under the check*, once. The browser stopped the offline worker while the app was opening. Stopping it on purpose did the same in 14 of 50 opens (8 by the start guard, 6 by the router's own single retry), and all 14 came up normally. The check now lets the app open fully before it cuts the signal.
+  - *"Couldn't get a … game"*, twice (Iron Wall, Downhill). Fixed: Practice asks for the files again by itself. The check now cuts a game's files off on purpose.
+  - *"Making a puzzle… This is taking longer than usual"* for three games in a row on one phone with no signal, once. Back and Try again are offered. The cause is not known: stopping the offline worker 48 times in 54 game opens did not bring it back, nor did any run since.
+  - Ten passes on the final code: running.
 - `countdown-preview-check`. Swerve or Vertigo sometimes has no board behind the 3-2-1: 3 of 8 full runs here and one cut short, none of 11 on the batch branch. The picture gives up after 6 s, and this server, which draws 3D without a graphics chip, needs 4 to 6 s for those two. Run alone, ten times each, the two branches take the same time (Swerve 4.6 and 4.7 s, Vertigo 4.4 and 4.4 s), so this work does not look like the cause, but the difference in full runs is not explained. One other line, the same screen after GO, failed once on each branch. Worth a look in the full suite on a machine with a graphics chip.
 - `server-functions-check`. The one-game challenge lines failed in 3 of 8 runs on each branch, and nothing it reads was changed.
 

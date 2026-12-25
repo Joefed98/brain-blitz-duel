@@ -46,7 +46,9 @@ has used them, never fetched ahead (`LAZY_MEDIA_DIRS` in `assets.ts`, `onlineOnl
   without 3D; once opened with a signal it is in 3D offline too;
 - the shop's and tournaments' pictures, what players wear or show (card arts, frames, reactions and the like; the rest of
   `public/cosmetics/` is games' own 2D art and stays), and Letterfall's words;
-- the sounds and music only rooms or online-only games play.
+- the Captain of a room's last moment (`public/captain/`);
+- the sounds and music only rooms, online-only games, retired games or a screen that needs a signal (rated, the shop, the
+  pass, tournaments, results) play.
 
 It is now about 49 MB fetched and 63 MB kept. The rest of the room is each game's own music (about 9 MB of it is
 still fetched ahead, for games whose music did not come from Lovable).
@@ -104,6 +106,9 @@ started. `offline-start-check` proves it.
 
 A page still on the old version may ask for a game's code after the files are gone. Practice then goes back to the list
 with "Couldn't get a … game" and Try again, and asks for the new version, which the app moves to there and then.
+
+Before that, Practice asks for the files once more by itself (`loadTwice` in `src/routes/practice.tsx`): a browser may stop
+the offline worker while it is handing one over, and the worker it then starts has it at once.
 
 A 3D model that didn't download puts that round in 2D and no more (`noteViewFailed` in `src/lib/three/gate.ts`); only a
 real WebGL failure turns 3D off for the visit.

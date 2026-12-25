@@ -207,4 +207,6 @@ grading. See `docs/duelz-scoring-reference.md` section 14.
   `src/config/offlineScoresConfig.ts`, off; no rule, score, stamp or look changed). The phone marks an offline round with the
   server's own code (`src/lib/offline/phoneGradePlugin.ts`) and shows it as normal; the server's result replaces it once the round syncs.
   73 of 96 offline games covered. With no switch: one bad round no longer holds up the queue, one tab sends at a time, and
-  a full phone no longer loses the round. Hover's Continue button, covered by an invisible layer, can be tapped again. An app whose start-up files failed (the browser stopped the worker mid-load) opens itself again once (`offline-start-check`).
+  a full phone no longer loses the round. Hover's Continue button, covered by an invisible layer, can be tapped again. An app whose start-up files failed (the browser stopped the worker mid-load) opens itself again once (`offline-start-check`). *25 Dec 2026, on the
+  new batch*: Practice asks once more for a game's files that were cut off on their way; the room finale's Captain, retired games'
+  effects and the sounds of screens that need a signal wait until used (the download was 65.6 MB with the batch's art, 63.6 MB after).
