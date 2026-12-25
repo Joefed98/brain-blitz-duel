@@ -93,6 +93,13 @@ While off, nothing below runs and the marking code is not in the build.
 - **Adding a game.** Add its type to `OPEN_DEAL_TYPES` or `SEALED_DEAL_TYPES`, then run `offline-phone-grade-check` and
   `offline-practice-check --games=<type>`.
 
+## An app that could not start (25 Dec 2026)
+
+The browser may stop the offline worker while the app is still loading. Every file on its way then fails at once, the browser
+never asks again, and the launch screen would stay up for good. The start guard in `OFFLINE_BOOT` (`online.ts`) opens the page
+again once: when the start-up module fails, or with no signal after 12 s. Never twice in a minute, and never once the app has
+started. `offline-start-check` proves it.
+
 ## An update with the app open
 
 A page still on the old version may ask for a game's code after the files are gone. Practice then goes back to the list

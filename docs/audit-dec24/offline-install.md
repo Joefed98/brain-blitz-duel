@@ -89,8 +89,9 @@ Everything under "Safe to build now" is built. Items 1 and 2 are **switched off*
 
 Working out the score takes under 0.1 s on this server for every game but Outpost (0.28 s). A phone will be a few times slower.
 
-Two bugs found on the way, both fixed with no switch:
+Three bugs found on the way, all fixed with no switch:
 
+- **The app could freeze on its launch screen with no signal.** Now and then the browser stops the offline worker while the app is still loading; every file on its way fails at once and is never asked for again. It was caught three times in well over a thousand opens here, on a busy machine; how often a phone does it is unknown. The app now opens itself again, once, when its start-up file fails, or after 12 s with no signal.
 - **Hover: Continue could not be tapped** on its performance box, online or offline, because an invisible layer covered it.
 - **Saved bests were missing when the app was opened after about an hour with no signal.** The sign-in had run out, and the app tried to renew it for about 25 s (measured) and then treated the player as nobody. It now reads the player from the saved sign-in.
 
