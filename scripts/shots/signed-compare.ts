@@ -191,7 +191,14 @@ async function captureEnd(browser: Browser, origin: string, id: PuzzleType, size
     if (!now) return { finish: [], box: null, note: "the round did not end inside the tool's wait" };
     const got = now.outcome;
     // The page's clock stands still from here and is moved by hand, so every run shows the same frames.
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 20));
+    // (A busy machine can run past the moment asked for before it stops: ask again, a little further on.)
+    for (let lead = 20; ; lead += 60)
+      try {
+        await page.clock.pauseAt(await page.evaluate((ms) => Date.now() + ms, lead));
+        break;
+      } catch (error) {
+        if (lead > 400) throw error;
+      }
     const how = asked ? "asked for" : "played";
     const age = (await moment(page, id))?.age ?? 0;
     await page.clock.runFor(Math.max(0, Math.round(now.ms * 0.5 - age)));
