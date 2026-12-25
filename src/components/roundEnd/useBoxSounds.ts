@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef } from "react";
 
+import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
 import { SOUND_MANIFEST, type SoundId } from "@/lib/fx/manifest";
 import { soundCue } from "@/lib/fx/soundCues";
 import { COUNT_TAKES, countUp, nextTake, scoreLandsAt, tally } from "@/lib/roundEnd/boxSounds";
@@ -31,6 +32,7 @@ export function useBoxSounds(box: {
   const { value, still } = box;
   const perfect = value !== null && value >= 200;
   const counting = value !== null && box.arrived;
+  const retro = arcadeGroupOf(box.type) === "retro";
 
   useEffect(() => {
     const now = said.current;
@@ -39,19 +41,19 @@ export function useBoxSounds(box: {
       now.arrived = true;
       // Drawn at once with its score: the arrival is the landing too.
       now.landed = still && value !== null;
-      if (now.landed && perfect) soundCue("shared.box.perfect");
+      if (now.landed && perfect) soundCue(nextTake("perfect", retro));
       else if (!SOUND_MANIFEST[`${box.type}.box` as SoundId]?.url)
-        soundCue(box.win ? "shared.box.win" : "shared.box.loss");
+        soundCue(nextTake(box.win ? "win" : "loss"));
       if (now.landed) later(0);
     }
     if (!counting || now.landed) return;
     if (box.shown === value) {
       now.landed = true;
-      soundCue(perfect ? "shared.box.perfect" : "shared.box.land");
+      soundCue(nextTake(perfect ? "perfect" : "land", retro));
       later(still ? 0 : scoreLandsAt(value));
     } else if (!now.counted) {
       now.counted = true;
-      const cue = nextTake("count");
+      const cue = nextTake("count", retro);
       const at = countUp(
         COUNT_TAKES.find((t) => t.cue === cue)!,
         scoreLandsAt(value),
@@ -65,7 +67,7 @@ export function useBoxSounds(box: {
       const say = (at: number, cue: () => string) =>
         timers.current.push(setTimeout(() => soundCue(cue()), at - landedAt));
       for (const at of parts) say(at, () => nextTake("part"));
-      if (box.line) say(line, () => "shared.box.line");
+      if (box.line) say(line, () => nextTake("line"));
     }
   });
 
@@ -86,7 +88,7 @@ export function useBoxSounds(box: {
       if (said.current.pressed) return;
       said.current.pressed = true;
       quiet();
-      soundCue(nextTake("continue"));
+      soundCue("shared.box.continue");
     },
   };
 }

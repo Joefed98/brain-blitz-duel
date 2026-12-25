@@ -780,6 +780,8 @@ export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false, b
   if (tvTakes(cue)) return 0;
   // One sound a moment: a game's own cue just played for this moment (see holdMomentSounds).
   if (momentHeld(cue)) return 0;
+  // A game's finish sound is playing: it is the moment's one sound (see finishHolds).
+  if (!box && finishHolds(cue)) return 0;
   // A wrong move sounds once: the game's own `wrong` just after the shake's (playRejectWrong) is left out.
   if (cue === "wrong" && momentClock() - lastRejectWrongAt < WRONG_ONCE_MS) return 0;
   if (isMuted() || !ready() || !ctx || !effectsGain) return 0;
@@ -825,9 +827,10 @@ export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false, b
       if (momentStarts.get(cue)?.source === source) momentStarts.delete(cue);
     };
     if (!overlap) playingEffects.set(cue, source);
+    if (!box && soundSlotGame(cue)) noteGameVoice(source, gain, (buffer.duration * 1000) / (rate > 0 ? rate : 1));
     if (box) {
       source.start(ctx.currentTime + (box.inMs ?? 0) / 1000, (box.fromMs ?? 0) / 1000);
-      boxVoice = { source, gain };
+      boxVoice = { cue, source, gain };
     } else source.start();
     noteEffectStart(cue);
     if (cue === "wrong") lastWrongAt = momentClock();
@@ -839,32 +842,72 @@ export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false, b
   }
 }
 
-/* The performance box's one voice (docs/sound-cues/round-end.md): its sounds follow each other a few tenths of a second
-   apart, so each one takes over from the last (a short fade, never a click, never two at once), and all of them stop
-   when the box leaves the screen (stopBoxSound). */
+/* The round end's one voice (docs/sound-cues/round-end.md): the finish, its category's sting, then the performance box's
+   sounds, which follow each other a few tenths of a second apart. Each one takes over from the last (a short fade, never a
+   click, never two at once), and all of them stop when the screen moves on (stopFinishSound, stopBoxSound). */
 type BoxPlay = Pick<SoundCueDetail, "fromMs" | "inMs">;
-const BOX_CUE = /^shared\.box\./;
+const FINISH_CUE = /^([a-z0-9]+)\.(finish|sting)\.(win|loss)$/;
+const BOX_CUE = /^(shared\.box\.|[a-z0-9]+\.(box$|(finish|sting)\.(win|loss)$))/;
 /** How long the last box sound takes to make way for the next, ms. */
 export const BOX_HANDOVER_MS = 40;
-let boxVoice: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+let boxVoice: { cue: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
 function playBoxCue(cue: string, at: BoxPlay): void {
   stopBoxSound(BOX_HANDOVER_MS, at.inMs ?? 0);
-  if (slotReady(cue)) playSound(cue as SoundId, 1, SOUND_MANIFEST[cue as SoundId].rate ?? 1, true, at);
+  if (!slotReady(cue)) return;
+  const ms = playSound(cue as SoundId, 1, SOUND_MANIFEST[cue as SoundId].rate ?? 1, true, at);
+  const finish = FINISH_CUE.exec(cue);
+  if (!finish || ms <= 0) return;
+  finishHold = { game: finish[1]!, until: momentClock() + ms };
+  if (finish[2] === "finish") quietForFinish();
+}
+
+/* One sound a finish: while a game's own finish sound (or its sting) plays, the game's other effects and the shared solve
+   sounds are left out, and a long one already playing (a board-clear chime, a win fanfare from the last move) gives way.
+   A short one, the last move's own knock, is let finish. A game with no finish file keeps every sound it had. */
+const FINISH_LETS_RUN_MS = 500;
+const FINISH_GIVES_WAY_MS = 120;
+let finishHold: { game: string; until: number } | null = null;
+const gameVoices = new Map<AudioBufferSourceNode, { gain: GainNode; ends: number }>();
+function noteGameVoice(source: AudioBufferSourceNode, gain: GainNode, ms: number): void {
+  const now = momentClock();
+  for (const [old, { ends }] of gameVoices) if (ends <= now) gameVoices.delete(old);
+  gameVoices.set(source, { gain, ends: now + ms });
+}
+function finishHolds(cue: string): boolean {
+  if (!finishHold || momentClock() >= finishHold.until) return false;
+  return (SOLVE_SHARED as readonly string[]).includes(cue) || soundSlotGame(cue) === finishHold.game;
+}
+function quietForFinish(): void {
+  holdMomentSounds(SOLVE_SHARED);
+  const now = momentClock();
+  for (const [source, { gain, ends }] of gameVoices) {
+    if (ends - now <= FINISH_LETS_RUN_MS || !ctx) continue;
+    gameVoices.delete(source);
+    fadeVoice(source, gain, FINISH_GIVES_WAY_MS);
+  }
+}
+function fadeVoice(source: AudioBufferSourceNode, gain: GainNode, fadeMs: number, inMs = 0): void {
+  if (!ctx) return;
+  try {
+    const from = ctx.currentTime + inMs / 1000;
+    gain.gain.cancelScheduledValues(ctx.currentTime);
+    gain.gain.setValueAtTime(gain.gain.value, from);
+    gain.gain.linearRampToValueAtTime(0, from + fadeMs / 1000);
+    source.stop(from + fadeMs / 1000);
+  } catch {
+    /* already finished */
+  }
+}
+/** The screen moved on during a finish: its sound goes with it. The box's own sounds are the box's to stop. */
+export function stopFinishSound(fadeMs = 90): void {
+  if (boxVoice && FINISH_CUE.test(boxVoice.cue)) stopBoxSound(fadeMs);
 }
 /** Fades out whatever the performance box is playing (nothing at all when it is quiet). */
 export function stopBoxSound(fadeMs = BOX_HANDOVER_MS, inMs = 0): void {
   const last = boxVoice;
   boxVoice = null;
-  if (!last || !ctx) return;
-  try {
-    const from = ctx.currentTime + inMs / 1000;
-    last.gain.gain.cancelScheduledValues(ctx.currentTime);
-    last.gain.gain.setValueAtTime(last.gain.gain.value, from);
-    last.gain.gain.linearRampToValueAtTime(0, from + fadeMs / 1000);
-    last.source.stop(from + fadeMs / 1000);
-  } catch {
-    /* already finished */
-  }
+  finishHold = null;
+  if (last) fadeVoice(last.source, last.gain, fadeMs, inMs);
 }
 
 /* Play caps (docs/sound-cues/arcade-gaps-oct-2026.md section 3): a slot may set `gapMs` (a play

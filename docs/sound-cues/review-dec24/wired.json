@@ -1,0 +1,1532 @@
+{
+ "own": {
+  "storm.loss": 877,
+  "chargebank.loss": 1269,
+  "circuit.loss": 1055,
+  "divide.loss": 1099,
+  "reactor.loss": 1191,
+  "bastion.loss": 967,
+  "orbit.loss": 836,
+  "swerve.win": 1203,
+  "swerve.loss": 957,
+  "skyline.loss": 955,
+  "vertigo.loss": 1069,
+  "flip.win": 1321,
+  "flip.loss": 864,
+  "nightshift.loss": 857,
+  "ricochet.win": 1220,
+  "ricochet.loss": 1200,
+  "swing.loss": 760,
+  "hover.loss": 1164,
+  "snake.win": 1063,
+  "snake.loss": 1021,
+  "blockfall.loss": 486,
+  "goldrush.win": 1327,
+  "goldrush.loss": 1261,
+  "beat.loss": 1124,
+  "burst.loss": 982,
+  "cross.win": 1277,
+  "cross.loss": 919,
+  "rally.loss": 1236,
+  "wavefront.loss": 1148,
+  "bullseye.loss": 479,
+  "bintoss.win": 1422,
+  "bintoss.loss": 1125,
+  "minigolf.loss": 1039,
+  "pool.loss": 813,
+  "curling.loss": 976,
+  "homerun.loss": 548,
+  "freekick.win": 1175,
+  "freekick.loss": 827,
+  "racing.loss": 1173,
+  "alleyroll.loss": 957,
+  "downhill.loss": 1138,
+  "slipstream.loss": 749,
+  "puckrush.loss": 1076,
+  "freecell.loss": 810,
+  "mahjong.loss": 962,
+  "tripeaks.win": 1392,
+  "tripeaks.loss": 1080,
+  "fivehands.loss": 902,
+  "rummy.loss": 933,
+  "matchup.loss": 861,
+  "bubble.win": 903,
+  "bubble.loss": 954,
+  "inkbridge.win": 1466,
+  "inkbridge.loss": 1053,
+  "outpost.loss": 946,
+  "tilt.loss": 850,
+  "balance.loss": 1079,
+  "checkout.win": 1122,
+  "checkout.loss": 387,
+  "kakuro.loss": 992,
+  "numline.win": 1065,
+  "numline.loss": 921,
+  "numpyramid.win": 874,
+  "numpyramid.loss": 603,
+  "target.win": 1118,
+  "target.loss": 1202,
+  "whack.win": 775,
+  "whack.loss": 1051,
+  "numhunt.win": 994,
+  "numhunt.loss": 993,
+  "chain.win": 1261,
+  "chain.loss": 719,
+  "clayshoot.loss": 759,
+  "tendrop.loss": 556,
+  "snap.win": 804,
+  "snap.loss": 983,
+  "sprint.loss": 963,
+  "truecolours.win": 1185,
+  "truecolours.loss": 1123,
+  "spotdiff.win": 1183,
+  "spotdiff.loss": 1171,
+  "pairmatch.win": 1246,
+  "pairmatch.loss": 694,
+  "commonground.win": 1245,
+  "commonground.loss": 927,
+  "cups.win": 1335,
+  "cups.loss": 533,
+  "landing.loss": 1107,
+  "maze.win": 1089,
+  "maze.loss": 945,
+  "bomb.loss": 1194,
+  "wordslide.loss": 926,
+  "strikeout.loss": 972,
+  "swapword.win": 884,
+  "swapword.loss": 924,
+  "tilegrid.win": 1485,
+  "tilegrid.loss": 990,
+  "wordhunt.loss": 1216,
+  "wordsearch.win": 1258,
+  "wordsearch.loss": 1151,
+  "letterwheel.loss": 772,
+  "wordsmith.win": 1317,
+  "wordsmith.loss": 1081,
+  "wordthief.win": 1136,
+  "wordthief.loss": 880,
+  "blockparty.win": 796,
+  "blockparty.loss": 1031,
+  "blueprint.loss": 963,
+  "flow.loss": 748,
+  "gravity.loss": 734,
+  "iceslide.loss": 1182,
+  "laser.loss": 961,
+  "pipes.loss": 861,
+  "push.win": 895,
+  "push.loss": 1009,
+  "rings.loss": 882,
+  "trio.win": 1225,
+  "trio.loss": 835,
+  "unblock.loss": 854,
+  "untangle.loss": 959,
+  "balltrack.win": 1373,
+  "balltrack.loss": 846,
+  "bridges.win": 1280,
+  "bridges.loss": 1000,
+  "codebreaker.loss": 877,
+  "fences.loss": 1280,
+  "fillomino.win": 1277,
+  "fillomino.loss": 946,
+  "flood.loss": 903,
+  "lightup.loss": 1055,
+  "minesweeper.win": 1180,
+  "minesweeper.loss": 932,
+  "nonogram.win": 781,
+  "nonogram.loss": 943,
+  "queens.win": 1333,
+  "queens.loss": 1044,
+  "roundtrip.win": 1655,
+  "roundtrip.loss": 1033,
+  "safe.win": 905,
+  "safe.loss": 908,
+  "shikaku.win": 1227,
+  "shikaku.loss": 1180,
+  "sudoku.win": 1028,
+  "sudoku.loss": 1055,
+  "tents.win": 1373,
+  "tents.loss": 816,
+  "tower.loss": 892,
+  "trail.win": 1228,
+  "trail.loss": 914,
+  "tubes.win": 1174,
+  "tubes.loss": 1037,
+  "hover.win": 2328,
+  "storm.win": 2341,
+  "circuit.win": 2129,
+  "divide.win": 2114,
+  "reactor.win": 2400,
+  "bastion.win": 2027,
+  "orbit.win": 2262,
+  "skyline.win": 2153,
+  "vertigo.win": 2398,
+  "nightshift.win": 2166,
+  "swing.win": 2248,
+  "breaker.win": 2091,
+  "blockfall.win": 2206,
+  "touchdown.win": 2235,
+  "beat.win": 1696,
+  "burst.win": 2145,
+  "rally.win": 1926,
+  "wavefront.win": 2353,
+  "bullseye.win": 1820,
+  "minigolf.win": 1676,
+  "pool.win": 2013,
+  "homerun.win": 2005,
+  "racing.win": 2400,
+  "alleyroll.win": 2338,
+  "downhill.win": 2365,
+  "slipstream.win": 2218,
+  "freecell.win": 2400,
+  "mahjong.win": 2268,
+  "fivehands.win": 2371,
+  "rummy.win": 2294,
+  "outpost.win": 2274,
+  "tilt.win": 2146,
+  "balance.win": 2036,
+  "kakuro.win": 1776,
+  "clayshoot.win": 1708,
+  "tendrop.win": 1810,
+  "sprint.win": 2075,
+  "landing.win": 2400,
+  "bomb.win": 2233,
+  "wordslide.win": 1940,
+  "strikeout.win": 2024,
+  "letterwheel.win": 2294,
+  "blueprint.win": 2222,
+  "flow.win": 2352,
+  "gravity.win": 2232,
+  "laser.win": 2039,
+  "pipes.win": 2400,
+  "rings.win": 2230,
+  "unblock.win": 2322,
+  "untangle.win": 2400,
+  "codebreaker.win": 2394,
+  "fences.win": 2480,
+  "flood.win": 2352,
+  "lightup.win": 2287,
+  "tower.win": 2348,
+  "chargebank.win": 1567,
+  "breaker.loss": 790
+ },
+ "stings": {
+  "win": {
+   "balance": [
+    "number",
+    1
+   ],
+   "checkout": [
+    "number",
+    2
+   ],
+   "kakuro": [
+    "number",
+    3
+   ],
+   "numline": [
+    "number",
+    1
+   ],
+   "numpyramid": [
+    "number",
+    2
+   ],
+   "target": [
+    "number",
+    3
+   ],
+   "whack": [
+    "speed",
+    1
+   ],
+   "numhunt": [
+    "speed",
+    2
+   ],
+   "chain": [
+    "speed",
+    3
+   ],
+   "clayshoot": [
+    "speed",
+    1
+   ],
+   "tendrop": [
+    "speed",
+    2
+   ],
+   "snap": [
+    "speed",
+    3
+   ],
+   "sprint": [
+    "speed",
+    1
+   ],
+   "truecolours": [
+    "speed",
+    2
+   ],
+   "spotdiff": [
+    "attention",
+    1
+   ],
+   "pairmatch": [
+    "attention",
+    2
+   ],
+   "commonground": [
+    "attention",
+    3
+   ],
+   "cups": [
+    "attention",
+    1
+   ],
+   "landing": [
+    "attention",
+    2
+   ],
+   "maze": [
+    "attention",
+    3
+   ],
+   "bomb": [
+    "attention",
+    1
+   ],
+   "wordslide": [
+    "word",
+    2
+   ],
+   "strikeout": [
+    "word",
+    1
+   ],
+   "swapword": [
+    "word",
+    3
+   ],
+   "tilegrid": [
+    "word",
+    2
+   ],
+   "wordhunt": [
+    "word",
+    1
+   ],
+   "wordsearch": [
+    "word",
+    3
+   ],
+   "letterwheel": [
+    "word",
+    2
+   ],
+   "wordsmith": [
+    "word",
+    1
+   ],
+   "wordthief": [
+    "word",
+    3
+   ],
+   "blockparty": [
+    "pattern",
+    3
+   ],
+   "blueprint": [
+    "pattern",
+    1
+   ],
+   "flow": [
+    "pattern",
+    2
+   ],
+   "gravity": [
+    "pattern",
+    3
+   ],
+   "iceslide": [
+    "pattern",
+    1
+   ],
+   "laser": [
+    "pattern",
+    2
+   ],
+   "pipes": [
+    "pattern",
+    3
+   ],
+   "push": [
+    "pattern",
+    1
+   ],
+   "rings": [
+    "pattern",
+    2
+   ],
+   "trio": [
+    "pattern",
+    3
+   ],
+   "unblock": [
+    "pattern",
+    1
+   ],
+   "untangle": [
+    "pattern",
+    2
+   ],
+   "storm": [
+    "joulz",
+    1
+   ],
+   "chargebank": [
+    "joulz",
+    2
+   ],
+   "circuit": [
+    "joulz",
+    3
+   ],
+   "divide": [
+    "joulz",
+    1
+   ],
+   "reactor": [
+    "joulz",
+    2
+   ],
+   "hover": [
+    "retro",
+    1
+   ],
+   "breaker": [
+    "retro",
+    2
+   ],
+   "snake": [
+    "retro",
+    3
+   ],
+   "blockfall": [
+    "retro",
+    1
+   ],
+   "goldrush": [
+    "retro",
+    2
+   ],
+   "touchdown": [
+    "retro",
+    3
+   ],
+   "beat": [
+    "retro",
+    1
+   ],
+   "burst": [
+    "retro",
+    2
+   ],
+   "cross": [
+    "retro",
+    3
+   ],
+   "rally": [
+    "retro",
+    1
+   ],
+   "wavefront": [
+    "retro",
+    2
+   ],
+   "pinball": [
+    "retro",
+    3
+   ],
+   "bullseye": [
+    "sports",
+    1
+   ],
+   "bintoss": [
+    "sports",
+    2
+   ],
+   "minigolf": [
+    "sports",
+    3
+   ],
+   "pool": [
+    "sports",
+    1
+   ],
+   "curling": [
+    "sports",
+    2
+   ],
+   "homerun": [
+    "sports",
+    3
+   ],
+   "freekick": [
+    "sports",
+    1
+   ],
+   "racing": [
+    "sports",
+    2
+   ],
+   "alleyroll": [
+    "sports",
+    3
+   ],
+   "downhill": [
+    "sports",
+    1
+   ],
+   "slipstream": [
+    "sports",
+    2
+   ],
+   "puckrush": [
+    "sports",
+    3
+   ],
+   "freecell": [
+    "cards",
+    3
+   ],
+   "mahjong": [
+    "cards",
+    1
+   ],
+   "tripeaks": [
+    "cards",
+    2
+   ],
+   "fivehands": [
+    "cards",
+    1
+   ],
+   "rummy": [
+    "cards",
+    2
+   ],
+   "bastion": [
+    "action",
+    3
+   ],
+   "swerve": [
+    "action",
+    3
+   ],
+   "flip": [
+    "action",
+    3
+   ],
+   "orbit": [
+    "action",
+    1
+   ],
+   "skyline": [
+    "action",
+    2
+   ],
+   "nightshift": [
+    "action",
+    1
+   ],
+   "ricochet": [
+    "action",
+    2
+   ],
+   "swing": [
+    "action",
+    1
+   ]
+  },
+  "loss": {
+   "balance": [
+    "number",
+    1
+   ],
+   "checkout": [
+    "number",
+    2
+   ],
+   "kakuro": [
+    "number",
+    3
+   ],
+   "numline": [
+    "number",
+    1
+   ],
+   "numpyramid": [
+    "number",
+    2
+   ],
+   "target": [
+    "number",
+    3
+   ],
+   "whack": [
+    "speed",
+    1
+   ],
+   "numhunt": [
+    "speed",
+    2
+   ],
+   "chain": [
+    "speed",
+    1
+   ],
+   "clayshoot": [
+    "speed",
+    2
+   ],
+   "tendrop": [
+    "speed",
+    1
+   ],
+   "snap": [
+    "speed",
+    2
+   ],
+   "sprint": [
+    "speed",
+    1
+   ],
+   "truecolours": [
+    "speed",
+    2
+   ],
+   "spotdiff": [
+    "attention",
+    1
+   ],
+   "pairmatch": [
+    "attention",
+    2
+   ],
+   "commonground": [
+    "attention",
+    3
+   ],
+   "cups": [
+    "attention",
+    1
+   ],
+   "landing": [
+    "attention",
+    2
+   ],
+   "maze": [
+    "attention",
+    3
+   ],
+   "bomb": [
+    "attention",
+    1
+   ],
+   "wordslide": [
+    "word",
+    1
+   ],
+   "strikeout": [
+    "word",
+    2
+   ],
+   "swapword": [
+    "word",
+    3
+   ],
+   "tilegrid": [
+    "word",
+    1
+   ],
+   "wordhunt": [
+    "word",
+    2
+   ],
+   "wordsearch": [
+    "word",
+    3
+   ],
+   "letterwheel": [
+    "word",
+    1
+   ],
+   "wordsmith": [
+    "word",
+    2
+   ],
+   "wordthief": [
+    "word",
+    3
+   ],
+   "blockparty": [
+    "pattern",
+    1
+   ],
+   "blueprint": [
+    "pattern",
+    2
+   ],
+   "flow": [
+    "pattern",
+    3
+   ],
+   "gravity": [
+    "pattern",
+    1
+   ],
+   "iceslide": [
+    "pattern",
+    2
+   ],
+   "laser": [
+    "pattern",
+    3
+   ],
+   "pipes": [
+    "pattern",
+    1
+   ],
+   "push": [
+    "pattern",
+    2
+   ],
+   "rings": [
+    "pattern",
+    3
+   ],
+   "trio": [
+    "pattern",
+    1
+   ],
+   "unblock": [
+    "pattern",
+    2
+   ],
+   "untangle": [
+    "pattern",
+    3
+   ],
+   "balltrack": [
+    "logic",
+    1
+   ],
+   "bridges": [
+    "logic",
+    2
+   ],
+   "codebreaker": [
+    "logic",
+    3
+   ],
+   "fences": [
+    "logic",
+    1
+   ],
+   "fillomino": [
+    "logic",
+    2
+   ],
+   "flood": [
+    "logic",
+    3
+   ],
+   "lightup": [
+    "logic",
+    1
+   ],
+   "minesweeper": [
+    "logic",
+    2
+   ],
+   "nonogram": [
+    "logic",
+    3
+   ],
+   "queens": [
+    "logic",
+    1
+   ],
+   "roundtrip": [
+    "logic",
+    2
+   ],
+   "safe": [
+    "logic",
+    3
+   ],
+   "shikaku": [
+    "logic",
+    1
+   ],
+   "sudoku": [
+    "logic",
+    2
+   ],
+   "tents": [
+    "logic",
+    3
+   ],
+   "tower": [
+    "logic",
+    1
+   ],
+   "trail": [
+    "logic",
+    2
+   ],
+   "tubes": [
+    "logic",
+    3
+   ],
+   "storm": [
+    "joulz",
+    1
+   ],
+   "chargebank": [
+    "joulz",
+    2
+   ],
+   "circuit": [
+    "joulz",
+    3
+   ],
+   "divide": [
+    "joulz",
+    1
+   ],
+   "reactor": [
+    "joulz",
+    2
+   ],
+   "bullseye": [
+    "sports",
+    1
+   ],
+   "bintoss": [
+    "sports",
+    2
+   ],
+   "minigolf": [
+    "sports",
+    3
+   ],
+   "pool": [
+    "sports",
+    1
+   ],
+   "curling": [
+    "sports",
+    2
+   ],
+   "homerun": [
+    "sports",
+    3
+   ],
+   "freekick": [
+    "sports",
+    1
+   ],
+   "racing": [
+    "sports",
+    2
+   ],
+   "alleyroll": [
+    "sports",
+    3
+   ],
+   "downhill": [
+    "sports",
+    1
+   ],
+   "slipstream": [
+    "sports",
+    2
+   ],
+   "puckrush": [
+    "sports",
+    3
+   ],
+   "freecell": [
+    "cards",
+    1
+   ],
+   "mahjong": [
+    "cards",
+    2
+   ],
+   "tripeaks": [
+    "cards",
+    3
+   ],
+   "fivehands": [
+    "cards",
+    1
+   ],
+   "rummy": [
+    "cards",
+    2
+   ]
+  }
+ },
+ "silent": {
+  "win": [
+   "vertigo"
+  ],
+  "loss": []
+ },
+ "finish": {
+  "storm": {
+   "win": 3600,
+   "loss": 3200
+  },
+  "chargebank": {
+   "win": 3600,
+   "loss": 3400
+  },
+  "circuit": {
+   "win": 3600,
+   "loss": 3400
+  },
+  "divide": {
+   "win": 3600,
+   "loss": 3400
+  },
+  "reactor": {
+   "win": 3600,
+   "loss": 3400
+  },
+  "bastion": {
+   "win": 3400,
+   "loss": 3000
+  },
+  "orbit": {
+   "win": 3400,
+   "loss": 3400
+  },
+  "swerve": {
+   "win": 3600,
+   "loss": 3400
+  },
+  "skyline": {
+   "win": 3800,
+   "loss": 3200
+  },
+  "vertigo": {
+   "win": 3400,
+   "loss": 3400
+  },
+  "flip": {
+   "win": 3400,
+   "loss": 3400
+  },
+  "nightshift": {
+   "win": 3600,
+   "loss": 3400
+  },
+  "ricochet": {
+   "win": 3700,
+   "loss": 3200
+  },
+  "swing": {
+   "win": 3600,
+   "loss": 3300
+  },
+  "hover": {
+   "win": 4300,
+   "loss": 4300
+  },
+  "breaker": {
+   "win": 4200,
+   "loss": 4200
+  },
+  "snake": {
+   "win": 4300,
+   "loss": 4300
+  },
+  "blockfall": {
+   "win": 4300,
+   "loss": 4300
+  },
+  "goldrush": {
+   "win": 4300,
+   "loss": 4300
+  },
+  "touchdown": {
+   "win": 4300,
+   "loss": 4300
+  },
+  "beat": {
+   "win": 4800,
+   "loss": 4600
+  },
+  "burst": {
+   "win": 4600,
+   "loss": 4600
+  },
+  "cross": {
+   "win": 4800,
+   "loss": 4600
+  },
+  "rally": {
+   "win": 4800,
+   "loss": 4600
+  },
+  "wavefront": {
+   "win": 4800,
+   "loss": 4600
+  },
+  "pinball": {
+   "win": 4800,
+   "loss": 4600
+  },
+  "bullseye": {
+   "win": 3400,
+   "loss": 3200
+  },
+  "bintoss": {
+   "win": 3400,
+   "loss": 3200
+  },
+  "minigolf": {
+   "win": 3400,
+   "loss": 3000
+  },
+  "pool": {
+   "win": 3400,
+   "loss": 3000
+  },
+  "curling": {
+   "win": 3400,
+   "loss": 3000
+  },
+  "homerun": {
+   "win": 3400,
+   "loss": 3000
+  },
+  "freekick": {
+   "win": 3500,
+   "loss": 3000
+  },
+  "racing": {
+   "win": 3500,
+   "loss": 3000
+  },
+  "alleyroll": {
+   "win": 3500,
+   "loss": 3200
+  },
+  "downhill": {
+   "win": 3500,
+   "loss": 3000
+  },
+  "slipstream": {
+   "win": 3500,
+   "loss": 3000
+  },
+  "puckrush": {
+   "win": 3500,
+   "loss": 3000
+  },
+  "freecell": {
+   "win": 3400,
+   "loss": 3000
+  },
+  "mahjong": {
+   "win": 3000,
+   "loss": 3000
+  },
+  "tripeaks": {
+   "win": 3000,
+   "loss": 3000
+  },
+  "fivehands": {
+   "win": 3400,
+   "loss": 3200
+  },
+  "rummy": {
+   "win": 3000,
+   "loss": 3000
+  },
+  "matchup": {
+   "win": 4000,
+   "loss": 4000
+  },
+  "bubble": {
+   "win": 4000,
+   "loss": 4000
+  },
+  "inkbridge": {
+   "win": 4000,
+   "loss": 4000
+  },
+  "outpost": {
+   "win": 4000,
+   "loss": 4000
+  },
+  "tilt": {
+   "win": 4000,
+   "loss": 4000
+  },
+  "balance": {
+   "win": 3800,
+   "loss": 3500
+  },
+  "checkout": {
+   "win": 3900,
+   "loss": 3500
+  },
+  "kakuro": {
+   "win": 3600,
+   "loss": 3500
+  },
+  "numline": {
+   "win": 3500,
+   "loss": 3500
+  },
+  "numpyramid": {
+   "win": 3800,
+   "loss": 3500
+  },
+  "target": {
+   "win": 3400,
+   "loss": 3500
+  },
+  "whack": {
+   "win": 3600,
+   "loss": 3500
+  },
+  "numhunt": {
+   "win": 3500,
+   "loss": 3800
+  },
+  "chain": {
+   "win": 3800,
+   "loss": 3600
+  },
+  "clayshoot": {
+   "win": 3600,
+   "loss": 3400
+  },
+  "tendrop": {
+   "win": 3800,
+   "loss": 3400
+  },
+  "snap": {
+   "win": 3800,
+   "loss": 3600
+  },
+  "sprint": {
+   "win": 3400,
+   "loss": 3600
+  },
+  "truecolours": {
+   "win": 3800,
+   "loss": 3300
+  },
+  "spotdiff": {
+   "win": 3800,
+   "loss": 3600
+  },
+  "pairmatch": {
+   "win": 3800,
+   "loss": 3200
+  },
+  "commonground": {
+   "win": 3600,
+   "loss": 3400
+  },
+  "cups": {
+   "win": 3900,
+   "loss": 3500
+  },
+  "landing": {
+   "win": 3900,
+   "loss": 3400
+  },
+  "maze": {
+   "win": 3700,
+   "loss": 3500
+  },
+  "bomb": {
+   "win": 3900,
+   "loss": 3300
+  },
+  "wordslide": {
+   "win": 3600,
+   "loss": 3400
+  },
+  "strikeout": {
+   "win": 3600,
+   "loss": 3100
+  },
+  "swapword": {
+   "win": 3300,
+   "loss": 3100
+  },
+  "tilegrid": {
+   "win": 3800,
+   "loss": 3200
+  },
+  "wordhunt": {
+   "win": 3900,
+   "loss": 3500
+  },
+  "wordsearch": {
+   "win": 3900,
+   "loss": 3500
+  },
+  "letterwheel": {
+   "win": 3900,
+   "loss": 3400
+  },
+  "wordsmith": {
+   "win": 3700,
+   "loss": 3400
+  },
+  "wordthief": {
+   "win": 3800,
+   "loss": 3500
+  },
+  "blockparty": {
+   "win": 3700,
+   "loss": 3800
+  },
+  "blueprint": {
+   "win": 3700,
+   "loss": 3600
+  },
+  "flow": {
+   "win": 3500,
+   "loss": 3400
+  },
+  "gravity": {
+   "win": 3800,
+   "loss": 3500
+  },
+  "iceslide": {
+   "win": 3600,
+   "loss": 3400
+  },
+  "laser": {
+   "win": 3800,
+   "loss": 3200
+  },
+  "pipes": {
+   "win": 3700,
+   "loss": 3200
+  },
+  "push": {
+   "win": 3800,
+   "loss": 3200
+  },
+  "rings": {
+   "win": 3600,
+   "loss": 3500
+  },
+  "trio": {
+   "win": 3900,
+   "loss": 3600
+  },
+  "unblock": {
+   "win": 3500,
+   "loss": 3700
+  },
+  "untangle": {
+   "win": 3900,
+   "loss": 3600
+  },
+  "balltrack": {
+   "win": 3800,
+   "loss": 3800
+  },
+  "bridges": {
+   "win": 3900,
+   "loss": 3800
+  },
+  "codebreaker": {
+   "win": 3700,
+   "loss": 3800
+  },
+  "fences": {
+   "win": 3800,
+   "loss": 3200
+  },
+  "fillomino": {
+   "win": 3900,
+   "loss": 3200
+  },
+  "flood": {
+   "win": 3800,
+   "loss": 3800
+  },
+  "lightup": {
+   "win": 3900,
+   "loss": 3800
+  },
+  "minesweeper": {
+   "win": 3800,
+   "loss": 3200
+  },
+  "nonogram": {
+   "win": 3800,
+   "loss": 3800
+  },
+  "queens": {
+   "win": 3800,
+   "loss": 3400
+  },
+  "roundtrip": {
+   "win": 3900,
+   "loss": 3700
+  },
+  "safe": {
+   "win": 4000,
+   "loss": 3500
+  },
+  "shikaku": {
+   "win": 3900,
+   "loss": 3100
+  },
+  "sudoku": {
+   "win": 3700,
+   "loss": 3200
+  },
+  "tents": {
+   "win": 4000,
+   "loss": 3500
+  },
+  "tower": {
+   "win": 3600,
+   "loss": 3600
+  },
+  "trail": {
+   "win": 3700,
+   "loss": 3500
+  },
+  "tubes": {
+   "win": 3800,
+   "loss": 3500
+  }
+ },
+ "said": {
+  "storm.loss": 750,
+  "chargebank.loss": 1160,
+  "circuit.loss": 880,
+  "divide.loss": 870,
+  "reactor.loss": 1000,
+  "bastion.loss": 660,
+  "orbit.loss": 760,
+  "swerve.win": 850,
+  "swerve.loss": 660,
+  "skyline.loss": 750,
+  "vertigo.loss": 970,
+  "flip.win": 910,
+  "flip.loss": 700,
+  "nightshift.loss": 570,
+  "ricochet.win": 790,
+  "ricochet.loss": 910,
+  "swing.loss": 640,
+  "hover.loss": 970,
+  "snake.win": 650,
+  "snake.loss": 930,
+  "blockfall.loss": 290,
+  "goldrush.win": 950,
+  "goldrush.loss": 1220,
+  "beat.loss": 870,
+  "burst.loss": 830,
+  "cross.win": 930,
+  "cross.loss": 690,
+  "rally.loss": 1150,
+  "wavefront.loss": 1010,
+  "bullseye.loss": 250,
+  "bintoss.win": 1370,
+  "bintoss.loss": 750,
+  "minigolf.loss": 960,
+  "pool.loss": 680,
+  "curling.loss": 920,
+  "homerun.loss": 510,
+  "freekick.win": 520,
+  "freekick.loss": 580,
+  "racing.loss": 930,
+  "alleyroll.loss": 920,
+  "downhill.loss": 1040,
+  "slipstream.loss": 420,
+  "puckrush.loss": 720,
+  "freecell.loss": 670,
+  "mahjong.loss": 700,
+  "tripeaks.win": 990,
+  "tripeaks.loss": 980,
+  "fivehands.loss": 870,
+  "rummy.loss": 840,
+  "matchup.loss": 620,
+  "bubble.win": 510,
+  "bubble.loss": 480,
+  "inkbridge.win": 990,
+  "inkbridge.loss": 820,
+  "outpost.loss": 510,
+  "tilt.loss": 820,
+  "balance.loss": 1050,
+  "checkout.win": 710,
+  "checkout.loss": 260,
+  "kakuro.loss": 840,
+  "numline.win": 780,
+  "numline.loss": 880,
+  "numpyramid.win": 840,
+  "numpyramid.loss": 390,
+  "target.win": 1080,
+  "target.loss": 1190,
+  "whack.win": 570,
+  "whack.loss": 860,
+  "numhunt.win": 950,
+  "numhunt.loss": 940,
+  "chain.win": 920,
+  "chain.loss": 470,
+  "clayshoot.loss": 600,
+  "tendrop.loss": 540,
+  "snap.win": 550,
+  "snap.loss": 850,
+  "sprint.loss": 390,
+  "truecolours.win": 800,
+  "truecolours.loss": 800,
+  "spotdiff.win": 640,
+  "spotdiff.loss": 1100,
+  "pairmatch.win": 970,
+  "pairmatch.loss": 610,
+  "commonground.win": 670,
+  "commonground.loss": 650,
+  "cups.win": 930,
+  "cups.loss": 380,
+  "landing.loss": 890,
+  "maze.win": 1010,
+  "maze.loss": 690,
+  "bomb.loss": 1140,
+  "wordslide.loss": 680,
+  "strikeout.loss": 840,
+  "swapword.win": 460,
+  "swapword.loss": 880,
+  "tilegrid.win": 1450,
+  "tilegrid.loss": 900,
+  "wordhunt.loss": 1050,
+  "wordsearch.win": 720,
+  "wordsearch.loss": 940,
+  "letterwheel.loss": 720,
+  "wordsmith.win": 1190,
+  "wordsmith.loss": 740,
+  "wordthief.win": 830,
+  "wordthief.loss": 800,
+  "blockparty.win": 350,
+  "blockparty.loss": 820,
+  "blueprint.loss": 680,
+  "flow.loss": 480,
+  "gravity.loss": 700,
+  "iceslide.loss": 1070,
+  "laser.loss": 810,
+  "pipes.loss": 550,
+  "push.win": 520,
+  "push.loss": 900,
+  "rings.loss": 870,
+  "trio.win": 1060,
+  "trio.loss": 560,
+  "unblock.loss": 520,
+  "untangle.loss": 560,
+  "balltrack.win": 1360,
+  "balltrack.loss": 680,
+  "bridges.win": 920,
+  "bridges.loss": 680,
+  "codebreaker.loss": 850,
+  "fences.loss": 1270,
+  "fillomino.win": 1040,
+  "fillomino.loss": 760,
+  "flood.loss": 720,
+  "lightup.loss": 660,
+  "minesweeper.win": 540,
+  "minesweeper.loss": 630,
+  "nonogram.win": 580,
+  "nonogram.loss": 920,
+  "queens.win": 1030,
+  "queens.loss": 800,
+  "roundtrip.win": 1600,
+  "roundtrip.loss": 960,
+  "safe.win": 470,
+  "safe.loss": 850,
+  "shikaku.win": 920,
+  "shikaku.loss": 1060,
+  "sudoku.win": 930,
+  "sudoku.loss": 1040,
+  "tents.win": 1120,
+  "tents.loss": 580,
+  "tower.loss": 870,
+  "trail.win": 940,
+  "trail.loss": 630,
+  "tubes.win": 540,
+  "tubes.loss": 580,
+  "hover.win": 1890,
+  "storm.win": 1680,
+  "circuit.win": 1050,
+  "divide.win": 1460,
+  "reactor.win": 1950,
+  "bastion.win": 680,
+  "orbit.win": 1660,
+  "skyline.win": 1300,
+  "vertigo.win": 2380,
+  "nightshift.win": 1280,
+  "swing.win": 1910,
+  "breaker.win": 1230,
+  "blockfall.win": 1130,
+  "touchdown.win": 1500,
+  "beat.win": 600,
+  "burst.win": 1340,
+  "rally.win": 900,
+  "wavefront.win": 1970,
+  "bullseye.win": 650,
+  "minigolf.win": 590,
+  "pool.win": 810,
+  "homerun.win": 1340,
+  "racing.win": 1980,
+  "alleyroll.win": 1470,
+  "downhill.win": 1660,
+  "slipstream.win": 1590,
+  "freecell.win": 2210,
+  "mahjong.win": 1320,
+  "fivehands.win": 1880,
+  "rummy.win": 1580,
+  "outpost.win": 940,
+  "tilt.win": 900,
+  "balance.win": 1310,
+  "kakuro.win": 740,
+  "clayshoot.win": 520,
+  "tendrop.win": 1090,
+  "sprint.win": 1090,
+  "landing.win": 2370,
+  "bomb.win": 1400,
+  "wordslide.win": 670,
+  "strikeout.win": 990,
+  "letterwheel.win": 1690,
+  "blueprint.win": 1310,
+  "flow.win": 2070,
+  "gravity.win": 1170,
+  "laser.win": 1470,
+  "pipes.win": 2280,
+  "rings.win": 1320,
+  "unblock.win": 2140,
+  "untangle.win": 1390,
+  "codebreaker.win": 2360,
+  "fences.win": 2480,
+  "flood.win": 1590,
+  "lightup.win": 2010,
+  "tower.win": 810,
+  "chargebank.win": 1550,
+  "breaker.loss": 480
+ }
+}

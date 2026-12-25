@@ -17,6 +17,7 @@ import { useGameDef } from "@/lib/duel/gameLoader";
 import type { PuzzleData } from "@/lib/duel/types";
 import { soundCue } from "@/lib/fx/soundCues";
 import { useReducedMotion } from "@/lib/motion";
+import { announceFinish, cancelSting } from "@/lib/roundEnd/finishSounds";
 import { setRoundEndMoment, setRoundEndRevealed } from "@/lib/roundEnd/moment";
 import type { RoundEndResult } from "@/lib/roundEnd/result";
 import {
@@ -35,6 +36,7 @@ import {
 } from "@/lib/roundEnd/sequence";
 import { ROUND_END_STILL_MS } from "@/lib/roundEnd/timing";
 import { finishLength } from "@/lib/roundEnd/types";
+import { stopFinishSound } from "@/lib/sound";
 
 const loadBox = () => import("./RoundEndBox");
 const RoundEndBox = lazy(loadBox);
@@ -99,7 +101,12 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
     if (!key || !type || !definition || played.current !== key) return;
     tapped.current = false;
     void loadBox();
-    return armRoundEnd(key, type, definition, still, () => wake((n) => n + 1));
+    const disarm = armRoundEnd(key, type, definition, still, () => wake((n) => n + 1));
+    return () => {
+      disarm();
+      cancelSting();
+      stopFinishSound();
+    };
   }, [key, type, definition, still]);
 
   const { result } = input;
@@ -148,8 +155,13 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
           ms: still ? ROUND_END_STILL_MS : finishLength(definition.finishMs, outcome),
           still,
         });
-        soundCue(roundEndCue(type, outcome.result));
+        announceFinish(
+          roundEndCue(type, outcome.result),
+          finishLength(definition.finishMs, outcome),
+          still,
+        );
       } else if (next.phase === "box" && outcome) {
+        cancelSting();
         setRoundEndMoment({
           type,
           phase: "box",
@@ -160,6 +172,7 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
         });
         soundCue(roundEndCue(type, "box"));
       } else if (next.phase === "done") {
+        cancelSting();
         closeRoundEnd(key);
         setRoundEndMoment(null);
       }

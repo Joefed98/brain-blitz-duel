@@ -1,5 +1,5 @@
-"""Build the review page for the finish and box sounds from round3.csv (shown first), round2.csv, plan.csv and takes.csv.
-Order: Round 3, the first-round game finishes that were kept (KEPT in round3.py), Round 2 (in the app), then Old.
+"""Build the review page for the finish and box sounds from round4.csv (shown first), round3.csv, round2.csv, plan.csv and takes.csv.
+Order: Round 4 (the sounds Joe turned down, made again), Round 3, the first-round game finishes that were kept (KEPT in round3.py), Round 2 (in the app), then Old.
 Usage: python3 -I scripts/sound-finish-dec24/page.py [standalone.html] [--share DIR]
 Writes docs/sound-cues/review-dec24/index.html (plays takes/*.mp3 beside it). With a path, also writes a copy there with
 every take inside the file, for sending on its own. With --share, also writes DIR/index.html and DIR/t/<row><a|b>.mp3 (r2- and r3-<row><a|b|c>.mp3 for the later rounds):
@@ -10,11 +10,12 @@ import base64, csv, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from round2 import ROUND2  # noqa: E402
 from round3 import CATEGORY, KEPT  # noqa: E402
+from round4 import SOUNDS as AGAIN  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REVIEW = os.path.join(HERE, "..", "..", "docs", "sound-cues", "review-dec24")
 KEEP_DB = 3  # a kept first-round take sits within this of the library's level for its length; the rest go to Old
-IN_APP = "Round 2: in the app on this branch"
+IN_APP = "Round 2: the performance box, in the app on this branch"
 KEPT_GROUP = "Kept from Round 1: game finishes that fit (Hover is the reference)"
 SHARED = {"arrive": "The box arrives", "count": "The score counts up", "landWin": "The count lands on a win",
           "landLoss": "The count lands on a loss", "continue": "The Continue press"}
@@ -25,7 +26,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joulz finish and box sounds</title>
-<meta name="claude:search" content="Sound review page for the Joulz games: Round 3 win and loss sounds for each category and each game, three takes each with their prompts, then the kept Round 1 finishes, the Round 2 sounds now in the app, and the old ones. Play each take, pick one or neither, add a note, and copy the picks as text. Dark, one column, made for a phone. Also: sound picker, audio takes, win and loss stings.">
+<meta name="claude:search" content="Sound review page for the Joulz games: Round 4 at the top, 13 win and loss sounds made again from notes, three takes each with their prompts, then the earlier rounds with the takes now in the app marked. Play each take, pick one or neither, add a note, and copy the picks as text. Dark, one column, made for a phone. Also: sound picker, audio takes, win and loss stings.">
 <style>
 :root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
 * { box-sizing: border-box; }
@@ -38,6 +39,7 @@ p { margin:0 0 10px; color:var(--text2); }
 .name { font-weight:700; }
 .what, .quiet, .slot, .prompt { color:var(--text2); font-size:14px; }
 .prompt { border-left:2px solid var(--line); padding-left:10px; margin:0 0 8px; }
+.app { color:var(--gold); font-size:14px; }
 .prompt b { color:var(--text); }
 .slot { font-family:ui-monospace, monospace; font-size:13px; overflow-wrap:anywhere; }
 .takes { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; align-items:center; }
@@ -59,9 +61,8 @@ textarea { width:100%; height:200px; margin-top:12px; font:13px/1.4 ui-monospace
 <main>
 <h1>Finish and box sounds</h1>
 <p>Play each take, then choose one or Neither. Your picks and notes are saved in this browser as you go. When you are done, press Copy picks and paste the list back to Claude.</p>
-<p><b>Round 3 is at the top:</b> a win and a loss sting for each category, then a win and a loss finish for each game, three takes each with the prompt under them. A category sting is written from what the moment means to the player. A game's finish is the sound of what happens on its screen.</p>
-<p>After it come the Round 1 game finishes that were kept, with Hover's first as the measure of what good is, then the Round 2 sounds, then the old ones. Use Show to jump to a group.</p>
-<p>Only the Round 2 sounds are in the app. The rest waits for your picks.</p>
+<p><b>Round 4 is at the top:</b> the 13 sounds you turned down, made again from your notes, three takes each with the prompt under them. These are the only ones that still need a pick.</p>
+<p>Everything below is what you have already been through. Each sound says which take is now in the app. Change a pick or a note there and it will be in the list you copy. Use Show to jump to a group.</p>
 <label>Show <select id="filter"></select></label>
 <div id="list"></div>
 <textarea id="out" hidden readonly aria-label="Your picks"></textarea>
@@ -122,6 +123,7 @@ function row(s) {
   const r = el("div", "row"); r.dataset.id = s.id;
   r.takes = s.takes; near.observe(r);
   r.append(el("div", "name", s.name), el("div", "slot", s.slot), el("div", "what", s.what));
+  if (s.app) r.append(el("div", "app", s.app));
   const t = el("div", "takes");
   for (const k of s.takes) {
     const b = el("button", "", `\\u25B6 Take ${k.n}`);
@@ -211,9 +213,38 @@ def build(embed=False, share=None):
                 for (p, m), n in by.items()]
 
     sounds = []
+    wired = json.load(open(os.path.join(REVIEW, "wired.json")))
+    picked = dict(re.findall(r"^([\w.]+): take (\d)", open(os.path.join(REVIEW, "picks-2026-12-25.txt")).read(), re.M))
+    mixed = {"r3.chargebank.finish.win": "Takes 2 and 3", "r3.breaker.finish.loss": "Takes 1 and 3"}
+
+    def app(key):
+        """What of this sound plays in the app now."""
+        if key in mixed:
+            return f"In the app: {mixed[key]} played together."
+        if key.startswith("r2."):
+            kept = {"box.loss": "takes 1 and 2, in turn", "continue": "take 3"}.get(key[3:], "all three takes, in turn")
+            retro = {"count.loop": 3, "count.200": 2}.get(key[3:])
+            return f"In the app: {kept}." + (f" Retro games always play take {retro}." if retro else "")
+        if key.removeprefix("r3.") in AGAIN:
+            return "You turned this down: Round 4 has it again."
+        who, _, how = key.removeprefix("r3.").split(".")
+        if who in CATEGORY:
+            by = {}
+            for g, (cat, t) in wired["stings"][how].items():
+                if cat == who:
+                    by.setdefault(t, []).append(games[g]["name"])
+            return "In the app: " + "; ".join(f"take {t} in {', '.join(by[t])}" for t in sorted(by)) + "." if by else ""
+        return f"In the app: take {picked[key]}." if key in picked and f"{who}.{how}" in wired["own"] else ""
+
     games = {p["file"].split(".")[0]: p for p in plan[29:]}
     cats = {p["file"].split(".")[0]: p["name"] for p in plan[5:29]}
     place = {c: i for i, c in enumerate(dict.fromkeys(p["category"] for p in games.values()))}
+    for i, (slot, ts) in enumerate(rows("round4.csv"), 1):
+        who, _, how = slot.split(".")
+        name = f"{re.sub(' (win|loss)$', '', cats[who])}: {how} sting" if who in CATEGORY else f"{games[who]['name']}: {how} finish"
+        sounds.append({"id": "r4." + slot, "order": (-1, who not in CATEGORY), "group": "Round 4: made again from your notes", "slot": slot, "name": name,
+                       "what": f"You said: \u201c{AGAIN[slot][1]}\u201d", "prompts": prompts(ts),
+                       "takes": [{"n": int(t["take"]), "src": source("round4", t["file"], f"r4-{i}{'abc'[int(t['take']) - 1]}.mp3"), "quiet": False, "flag": " and ".join(v for k, v in FAULTS.items() if k in t["faults"])} for t in ts]})
     for i, (slot, ts) in enumerate(rows("round3.csv"), 1):
         who, _, how = slot.split(".")
         if who in CATEGORY:
@@ -225,10 +256,10 @@ def build(embed=False, share=None):
             order, name = (1, place[g["category"]], list(games).index(who), how == "loss"), f"{g['name']}: {how} finish"
             group = f"Round 3: {g['category']} games"
             what = "Its win is in the Kept group." if how == "loss" and who in KEPT else ""
-        sounds.append({"id": "r3." + slot, "order": order, "group": group, "slot": slot, "name": name, "what": what, "prompts": prompts(ts),
+        sounds.append({"id": "r3." + slot, "order": order, "group": group, "slot": slot, "name": name, "what": what, "app": app("r3." + slot), "prompts": prompts(ts),
                        "takes": [{"n": int(t["take"]), "src": source("round3", t["file"], f"r3-{i}{'abc'[int(t['take']) - 1]}.mp3"), "quiet": False, "flag": " and ".join(v for k, v in FAULTS.items() if k in t["faults"])} for t in ts]})
     for i, (key, ts) in enumerate(rows("round2.csv"), 1):
-        sounds.append({"id": key, "order": (3,), "group": IN_APP, "slot": key, "name": ROUND2[key][0],
+        sounds.append({"id": key, "order": (3,), "group": IN_APP, "slot": key, "name": ROUND2[key][0], "app": app(key),
                        "what": f"What it tells the player: \u201c{ROUND2[key][1]}\u201d", "prompts": prompts(ts),
                        "takes": [{"n": int(t["take"]), "src": source("round2", t["file"], f"r2-{i}{'abc'[int(t['take']) - 1]}.mp3"), "quiet": False} for t in ts]})
     for i, p in enumerate(plan):
@@ -257,7 +288,7 @@ def build(embed=False, share=None):
             what = words[0] if len(set(words)) == 1 else " ".join(f"Take {k['n']}: {w}" for k, w in ks)
             if half == "old" and halves["kept"]:
                 what = "Its other take was kept; this one is too quiet. " + what
-            sounds.append({"id": p["file"] + (" (old take)" if half == "old" and halves["kept"] else ""), "slot": slot, "name": SHARED.get(p["name"], p["name"]), "what": what,
+            sounds.append({"id": p["file"] + (" (old take)" if half == "old" and halves["kept"] else ""), "slot": slot, "name": SHARED.get(p["name"], p["name"]), "what": what, "app": app(p["file"]) if i >= 29 and half == "kept" else "",
                            "order": (2, who != "hover") if half == "kept" else (4, order), "group": KEPT_GROUP if half == "kept" else group, "takes": [k for k, _ in ks]})
     for pack, held in packs.items():
         open(os.path.join(share, pack), "w").write(json.dumps(held, indent=0))

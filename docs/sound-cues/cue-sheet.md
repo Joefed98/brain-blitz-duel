@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 211 | 0 | 1221 | 1432 |
+| game event | 211 | 0 | 1392 | 1603 |
 | music | 10 | 0 | 131 | 141 |
-| success sting | 431 | 0 | 112 | 543 |
+| success sting | 223 | 0 | 322 | 545 |
 | fail sting | 12 | 0 | 93 | 105 |
 | UI tap | 9 | 0 | 67 | 76 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 201 | 201 |
-| **all** | 673 | 1 | 1917 | 2591 |
+| **all** | 465 | 1 | 2298 | 2764 |
 
 ## Silent and placeholder cues
 
@@ -66,7 +66,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `wordhunt.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wordhunt.finish.win` |
-| `wordhunt.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wordhunt.finish.loss` |
 | `wordhunt.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `wordhunt.box` |
 | `wordhunt.signature` | Forage: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `wordhunt.signature` |
 
@@ -74,8 +73,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `tilegrid.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tilegrid.finish.win` |
-| `tilegrid.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tilegrid.finish.loss` |
 | `tilegrid.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `tilegrid.box` |
 | `tilegrid.signature` | Interlock: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `tilegrid.signature` |
 
@@ -83,8 +80,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `wordsearch.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wordsearch.finish.win` |
-| `wordsearch.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wordsearch.finish.loss` |
 | `wordsearch.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `wordsearch.box` |
 | `wordsearch.signature` | Lookout: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `wordsearch.signature` |
 
@@ -92,8 +87,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `wordsmith.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wordsmith.finish.win` |
-| `wordsmith.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wordsmith.finish.loss` |
 | `wordsmith.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `wordsmith.box` |
 | `wordsmith.signature` | Nucleus: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `wordsmith.signature` |
 
@@ -101,8 +94,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `letterwheel.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `letterwheel.finish.win` |
-| `letterwheel.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `letterwheel.finish.loss` |
 | `letterwheel.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `letterwheel.box` |
 | `letterwheel.signature` | Roundabout: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `letterwheel.signature` |
 
@@ -110,8 +101,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `wordslide.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wordslide.finish.win` |
-| `wordslide.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wordslide.finish.loss` |
 | `wordslide.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `wordslide.box` |
 | `wordslide.signature` | Slider: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `wordslide.signature` |
 
@@ -119,8 +108,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `strikeout.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `strikeout.finish.win` |
-| `strikeout.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `strikeout.finish.loss` |
 | `strikeout.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `strikeout.box` |
 | `strikeout.signature` | Strikeout: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `strikeout.signature` |
 
@@ -128,8 +115,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `swapword.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swapword.finish.win` |
-| `swapword.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swapword.finish.loss` |
 | `swapword.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `swapword.box` |
 | `swapword.signature` | Swapword: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `swapword.signature` |
 
@@ -137,8 +122,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `wordthief.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wordthief.finish.win` |
-| `wordthief.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wordthief.finish.loss` |
 | `wordthief.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `wordthief.box` |
 | `wordthief.letter` | Word Thief: A new letter drops into the pool from the server: a soft tile click [wordthief.md] |  | 5–40 (per move) | silent | none | 120 | game event | `wordthief.letter` |
 | `wordthief.bank` | Word Thief: The server banks a new word: a bright two-note chime [wordthief.md] |  | 5–40 (per move) | silent | none | 260 | game event | `wordthief.bank` |
@@ -153,8 +136,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `numline.line` | a new line starts (lines 2 and 3) [number.md] |  | 1–5 | silent | none | 220 | game event | `numline.line` |
-| `numline.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `numline.finish.win` |
-| `numline.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `numline.finish.loss` |
 | `numline.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `numline.box` |
 | `numline.signature` | Ballpark: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `numline.signature` |
 | `numline.finish` | Ballpark: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `numline.finish` |
@@ -170,8 +151,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `checkout.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `checkout.finish.win` |
-| `checkout.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `checkout.finish.loss` |
 | `checkout.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `checkout.box` |
 | `checkout.signature` | Checkout: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `checkout.signature` |
 | `checkout.finish` | Checkout: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `checkout.finish` |
@@ -180,8 +159,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `balance.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `balance.finish.win` |
-| `balance.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `balance.finish.loss` |
 | `balance.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `balance.box` |
 | `balance.signature` | Counterweight: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `balance.signature` |
 | `balance.finish` | Counterweight: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `balance.finish` |
@@ -190,8 +167,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `target.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `target.finish.win` |
-| `target.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `target.finish.loss` |
 | `target.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `target.box` |
 | `target.signature` | Exact: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `target.signature` |
 | `target.finish` | Exact: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `target.finish` |
@@ -200,8 +175,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `numpyramid.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `numpyramid.finish.win` |
-| `numpyramid.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `numpyramid.finish.loss` |
 | `numpyramid.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `numpyramid.box` |
 | `numpyramid.signature` | Integer Pyramid: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `numpyramid.signature` |
 | `numpyramid.finish` | Integer Pyramid: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `numpyramid.finish` |
@@ -210,8 +183,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `kakuro.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `kakuro.finish.win` |
-| `kakuro.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `kakuro.finish.loss` |
 | `kakuro.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `kakuro.box` |
 | `kakuro.signature` | Kakuro: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `kakuro.signature` |
 | `kakuro.finish` | Kakuro: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `kakuro.finish` |
@@ -228,8 +199,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `numhunt.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `numhunt.finish.win` |
-| `numhunt.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `numhunt.finish.loss` |
 | `numhunt.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `numhunt.box` |
 | `numhunt.signature` | Ascend: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `numhunt.signature` |
 | `numhunt.finish` | Ascend: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `numhunt.finish` |
@@ -238,8 +207,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `whack.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `whack.finish.win` |
-| `whack.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `whack.finish.loss` |
 | `whack.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `whack.box` |
 | `whack.signature` | Bonk: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `whack.signature` |
 | `whack.finish` | Bonk: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `whack.finish` |
@@ -248,8 +215,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `chain.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `chain.finish.win` |
-| `chain.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `chain.finish.loss` |
 | `chain.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `chain.box` |
 | `chain.signature` | Don’t Break the Chain: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `chain.signature` |
 | `chain.finish` | Don’t Break the Chain: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `chain.finish` |
@@ -265,8 +230,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `sprint.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `sprint.finish.win` |
-| `sprint.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `sprint.finish.loss` |
 | `sprint.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `sprint.box` |
 | `sprint.gun` | The starting gun (wanted; GO plays sprint.go until then) [speed-redesign.md] |  | 5–40 (per move) | silent | none | 200 | game event | `sprint.gun` |
 | `sprint.photo` | The photo-finish camera on the board [speed-redesign.md] |  | 5–40 (per move) | silent | none | 200 | game event | `sprint.photo` |
@@ -276,8 +239,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `clayshoot.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `clayshoot.finish.win` |
-| `clayshoot.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `clayshoot.finish.loss` |
 | `clayshoot.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `clayshoot.box` |
 | `clayshoot.goldSparkle` | Pull!: 380 ms into the final burst: the fragments turn into gold sparkle across the sky [speed-attention.md] |  | 0–1 | silent | none | 700 | success sting | `clayshoot.goldSparkle` |
 | `clayshoot.shatter` | Pull!: An orange clay is hit (new shard shatter) [speed-attention.md] |  | 5–40 (per move) | silent | none | 433 | game event | `clayshoot.shatter` |
@@ -288,8 +249,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `snap.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `snap.finish.win` |
-| `snap.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `snap.finish.loss` |
 | `snap.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `snap.box` |
 | `snap.hit` | Snap: A right tap on a match: a crisp card slap, pitched up a step for each match in a row [snap.md] |  | 5–40 (per move) | silent | none | 90 | game event | `snap.hit` |
 | `snap.wrong` | Snap: A tap when the cards don't match: a short muted buzz, the card shakes [snap.md] |  | 5–40 (per move) | silent | none | 140 | fail sting | `snap.wrong` |
@@ -305,8 +264,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `tendrop.refused` | a ÷ or − tile is refused [number.md] |  | 5–40 (per move) | silent | none | 300 | fail sting | `tendrop.refused` |
-| `tendrop.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tendrop.finish.win` |
-| `tendrop.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tendrop.finish.loss` |
 | `tendrop.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `tendrop.box` |
 | `tendrop.signature` | Tenfall: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `tendrop.signature` |
 | `tendrop.finish` | Tenfall: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `tendrop.finish` |
@@ -315,8 +272,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `truecolours.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `truecolours.finish.win` |
-| `truecolours.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `truecolours.finish.loss` |
 | `truecolours.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `truecolours.box` |
 | `truecolours.signature` | True Colours: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `truecolours.signature` |
 | `truecolours.finish` | True Colours: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `truecolours.finish` |
@@ -334,8 +289,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `bomb.clueDone` | Bomb Defusal: a clue card's steps are all made on the case; its tick lands (stand-in: tick) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 160 | game event | `bomb.clueDone` |
 | `bomb.caseSafe` | Bomb Defusal: the defuse lands: the case's display freezes green and the LED turns green (stand-in: bomb.solve) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 700 | game event | `bomb.caseSafe` |
 | `bomb.blast` | Bomb Defusal: the case goes off (a wrong defuse or the buzzer): the flash, then smoke (stand-in: pz_bomb_explode) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `bomb.blast` |
-| `bomb.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bomb.finish.win` |
-| `bomb.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bomb.finish.loss` |
 | `bomb.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `bomb.box` |
 | `bomb.signature` | Bomb Defusal: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `bomb.signature` |
 | `bomb.finish` | Bomb Defusal: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `bomb.finish` |
@@ -348,8 +301,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `commonground.wrong` | A picture that is not on both cards is tapped [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 800 | fail sting | `commonground.wrong` |
 | `commonground.win` | The level's full count of pairs is reached [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `commonground.win` |
 | `commonground.loss` | The buzzer before the full count [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `commonground.loss` |
-| `commonground.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `commonground.finish.win` |
-| `commonground.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `commonground.finish.loss` |
 | `commonground.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `commonground.box` |
 | `commonground.signature` | Common Ground: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `commonground.signature` |
 | `commonground.finish` | Common Ground: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `commonground.finish` |
@@ -358,8 +309,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `spotdiff.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `spotdiff.finish.win` |
-| `spotdiff.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `spotdiff.finish.loss` |
 | `spotdiff.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `spotdiff.box` |
 | `spotdiff.signature` | Double Take: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `spotdiff.signature` |
 | `spotdiff.finish` | Double Take: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `spotdiff.finish` |
@@ -377,8 +326,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `maze.gateShut` | Labyrinth: mazeRev 7: a step into a shut gate is stopped by its grille (stand-in: maze.bump) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 150 | game event | `maze.gateShut` |
 | `maze.gatePass` | Labyrinth: mazeRev 7: the trail passes through an open gate; its lanterns flare (stand-in: tick) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 200 | game event | `maze.gatePass` |
-| `maze.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `maze.finish.win` |
-| `maze.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `maze.finish.loss` |
 | `maze.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `maze.box` |
 | `maze.signature` | Labyrinth: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `maze.signature` |
 | `maze.finish` | Labyrinth: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `maze.finish` |
@@ -392,8 +339,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `landing.warn` | Two planes come inside the warning distance (the red dashed rings) [landing-lights.md] |  | 5–40 (per move) | silent | none | 200 | game event | `landing.warn` |
 | `landing.divert` | A low-fuel plane's ring empties and it leaves [landing-lights.md] |  | 5–40 (per move) | silent | none | 1500 | game event | `landing.divert` |
 | `landing.contact` | Two planes touch: the run ends [landing-lights.md] |  | 5–40 (per move) | silent | none | 200 | game event | `landing.contact` |
-| `landing.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `landing.finish.win` |
-| `landing.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `landing.finish.loss` |
 | `landing.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `landing.box` |
 | `landing.signature` | Landing Lights: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `landing.signature` |
 | `landing.finish` | Landing Lights: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `landing.finish` |
@@ -403,8 +348,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `pairmatch.turnOver` | Matchmaker: pairRev 5: the 3 s preview ends and every card turns face down (stand-in: pairmatch.flip) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 300 | game event | `pairmatch.turnOver` |
-| `pairmatch.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `pairmatch.finish.win` |
-| `pairmatch.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `pairmatch.finish.loss` |
 | `pairmatch.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `pairmatch.box` |
 | `pairmatch.signature` | Matchmaker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `pairmatch.signature` |
 | `pairmatch.finish` | Matchmaker: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `pairmatch.finish` |
@@ -426,8 +369,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `cups.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `cups.finish.win` |
-| `cups.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `cups.finish.loss` |
 | `cups.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `cups.box` |
 | `cups.signature` | Three Cups: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `cups.signature` |
 | `cups.finish` | Three Cups: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `cups.finish` |
@@ -449,8 +390,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `blueprint.miss` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 400 | fail sting | `blueprint.miss` |
 | `blueprint.lamp` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 500 | game event | `blueprint.lamp` |
 | `blueprint.match` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `blueprint.match` |
-| `blueprint.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `blueprint.finish.win` |
-| `blueprint.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `blueprint.finish.loss` |
 | `blueprint.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `blueprint.box` |
 | `blueprint.signature` | Blueprint: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `blueprint.signature` |
 | `blueprint.finish` | Blueprint: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `blueprint.finish` |
@@ -459,8 +398,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `flow.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `flow.finish.win` |
-| `flow.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `flow.finish.loss` |
 | `flow.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `flow.box` |
 | `flow.signature` | Chroma Lines: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `flow.signature` |
 | `flow.finish` | Chroma Lines: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `flow.finish` |
@@ -475,8 +412,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `unblock.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `unblock.finish.win` |
-| `unblock.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `unblock.finish.loss` |
 | `unblock.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `unblock.box` |
 | `unblock.signature` | Gridlock: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `unblock.signature` |
 | `unblock.finish` | Gridlock: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `unblock.finish` |
@@ -485,8 +420,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `push.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `push.finish.win` |
-| `push.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `push.finish.loss` |
 | `push.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `push.box` |
 | `push.signature` | Heave: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `push.signature` |
 | `push.finish` | Heave: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `push.finish` |
@@ -496,8 +429,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `laser.gem` | One or more gems light during a shot [pattern.md (Lightbender (laser))] |  | 5–40 (per move) | silent | none | 260 | game event | `laser.gem` |
-| `laser.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `laser.finish.win` |
-| `laser.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `laser.finish.loss` |
 | `laser.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `laser.box` |
 | `laser.signature` | Lightbender: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `laser.signature` |
 | `laser.finish` | Lightbender: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `laser.finish` |
@@ -507,8 +438,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `pipes.valve` | The win: the source's valve wheel turns as the water runs out through the network (silent until recorded) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | silent | none | 260 | game event | `pipes.valve` |
-| `pipes.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `pipes.finish.win` |
-| `pipes.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `pipes.finish.loss` |
 | `pipes.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `pipes.box` |
 | `pipes.signature` | Pipeline: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `pipes.signature` |
 | `pipes.finish` | Pipeline: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `pipes.finish` |
@@ -518,7 +447,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `iceslide.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `iceslide.finish.win` |
-| `iceslide.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `iceslide.finish.loss` |
 | `iceslide.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `iceslide.box` |
 | `iceslide.signature` | Skid: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `iceslide.signature` |
 | `iceslide.finish` | Skid: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `iceslide.finish` |
@@ -527,8 +455,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `blockparty.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `blockparty.finish.win` |
-| `blockparty.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `blockparty.finish.loss` |
 | `blockparty.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `blockparty.box` |
 | `blockparty.signature` | Tessellate: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `blockparty.signature` |
 | `blockparty.finish` | Tessellate: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `blockparty.finish` |
@@ -537,8 +463,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `gravity.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `gravity.finish.win` |
-| `gravity.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `gravity.finish.loss` |
 | `gravity.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `gravity.box` |
 | `gravity.signature` | Topsy-Turvy: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `gravity.signature` |
 | `gravity.finish` | Topsy-Turvy: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `gravity.finish` |
@@ -547,8 +471,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `trio.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `trio.finish.win` |
-| `trio.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `trio.finish.loss` |
 | `trio.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `trio.box` |
 | `trio.pick` | Trio: A card picked or put back: a light card tick [trio.md] |  | 5–40 (per move) | silent | none | 60 | game event | `trio.pick` |
 | `trio.found` | Trio: Three cards make a trio: a bright three-note chime as the cards light gold [trio.md] |  | 5–40 (per move) | silent | none | 380 | game event | `trio.found` |
@@ -562,8 +484,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `rings.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `rings.finish.win` |
-| `rings.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `rings.finish.loss` |
 | `rings.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `rings.box` |
 | `rings.signature` | Turntable: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `rings.signature` |
 | `rings.finish` | Turntable: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `rings.finish` |
@@ -572,8 +492,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `untangle.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `untangle.finish.win` |
-| `untangle.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `untangle.finish.loss` |
 | `untangle.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `untangle.box` |
 | `untangle.signature` | Untangle: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `untangle.signature` |
 | `untangle.finish` | Untangle: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `untangle.finish` |
@@ -587,8 +505,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `balltrack.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `balltrack.finish.win` |
-| `balltrack.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `balltrack.finish.loss` |
 | `balltrack.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `balltrack.box` |
 | `balltrack.signature` | Ball Tracker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `balltrack.signature` |
 | `balltrack.finish` | Ball Tracker: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `balltrack.finish` |
@@ -603,8 +519,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `sudoku.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `sudoku.finish.win` |
-| `sudoku.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `sudoku.finish.loss` |
 | `sudoku.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `sudoku.box` |
 | `sudoku.signature` | Box Six: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `sudoku.signature` |
 | `sudoku.finish` | Box Six: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `sudoku.finish` |
@@ -620,8 +534,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `codebreaker.note` |  [codebreaker.md] |  | 5–40 (per move) | silent | none | 90 | game event | `codebreaker.note` |
 | `codebreaker.unlock` |  [codebreaker.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `codebreaker.unlock` |
 | `codebreaker.locked` |  [codebreaker.md] |  | 5–40 (per move) | silent | none | 900 | game event | `codebreaker.locked` |
-| `codebreaker.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `codebreaker.finish.win` |
-| `codebreaker.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `codebreaker.finish.loss` |
 | `codebreaker.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `codebreaker.box` |
 | `codebreaker.signature` | Codebreaker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `codebreaker.signature` |
 | `codebreaker.finish` | Codebreaker: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `codebreaker.finish` |
@@ -630,8 +542,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `flood.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `flood.finish.win` |
-| `flood.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `flood.finish.loss` |
 | `flood.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `flood.box` |
 | `flood.signature` | Colour Flood: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `flood.signature` |
 | `flood.finish` | Colour Flood: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `flood.finish` |
@@ -648,8 +558,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `queens.reset` | Reset [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 300 | fail sting | `queens.reset` |
 | `queens.win` | Every crown placed: the round is won on the board [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `queens.win` |
 | `queens.loss` | The buzzer with the board unfinished [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 600 | game event | `queens.loss` |
-| `queens.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `queens.finish.win` |
-| `queens.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `queens.finish.loss` |
 | `queens.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `queens.box` |
 | `queens.signature` | Crowns: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `queens.signature` |
 | `queens.finish` | Crowns: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `queens.finish` |
@@ -658,8 +566,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `tower.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tower.finish.win` |
-| `tower.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tower.finish.loss` |
 | `tower.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `tower.box` |
 | `tower.signature` | Hanoi: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `tower.signature` |
 | `tower.finish` | Hanoi: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `tower.finish` |
@@ -668,8 +574,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `bridges.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bridges.finish.win` |
-| `bridges.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bridges.finish.loss` |
 | `bridges.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `bridges.box` |
 | `bridges.signature` | Island Link: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `bridges.signature` |
 | `bridges.finish` | Island Link: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `bridges.finish` |
@@ -678,8 +582,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `lightup.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `lightup.finish.win` |
-| `lightup.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `lightup.finish.loss` |
 | `lightup.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `lightup.box` |
 | `lightup.signature` | Lamplighter: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `lightup.signature` |
 | `lightup.finish` | Lamplighter: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `lightup.finish` |
@@ -688,8 +590,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `fences.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `fences.finish.win` |
-| `fences.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `fences.finish.loss` |
 | `fences.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `fences.box` |
 | `fences.signature` | Loopline: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `fences.signature` |
 | `fences.finish` | Loopline: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `fences.finish` |
@@ -698,8 +598,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `minesweeper.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `minesweeper.finish.win` |
-| `minesweeper.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `minesweeper.finish.loss` |
 | `minesweeper.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `minesweeper.box` |
 | `minesweeper.signature` | Minefield: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `minesweeper.signature` |
 | `minesweeper.finish` | Minefield: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `minesweeper.finish` |
@@ -708,8 +606,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `nonogram.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `nonogram.finish.win` |
-| `nonogram.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `nonogram.finish.loss` |
 | `nonogram.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `nonogram.box` |
 | `nonogram.signature` | Mosaic: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `nonogram.signature` |
 | `nonogram.finish` | Mosaic: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `nonogram.finish` |
@@ -718,8 +614,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `tubes.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tubes.finish.win` |
-| `tubes.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tubes.finish.loss` |
 | `tubes.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `tubes.box` |
 | `tubes.signature` | Polypotions: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `tubes.signature` |
 | `tubes.finish` | Polypotions: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `tubes.finish` |
@@ -728,8 +622,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `fillomino.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `fillomino.finish.win` |
-| `fillomino.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `fillomino.finish.loss` |
 | `fillomino.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `fillomino.box` |
 | `fillomino.signature` | Regions: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `fillomino.signature` |
 | `fillomino.finish` | Regions: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `fillomino.finish` |
@@ -738,8 +630,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `roundtrip.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `roundtrip.finish.win` |
-| `roundtrip.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `roundtrip.finish.loss` |
 | `roundtrip.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `roundtrip.box` |
 | `roundtrip.join` | The pen enters a town and the leg snaps to it [round-trip.md] |  | 5–40 (per move) | silent | none | 200 | game event | `roundtrip.join` |
 | `roundtrip.close` | Every town joined, the pen goes back into Start [round-trip.md] |  | 5–40 (per move) | silent | none | 200 | game event | `roundtrip.close` |
@@ -754,8 +644,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `safe.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `safe.finish.win` |
-| `safe.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `safe.finish.loss` |
 | `safe.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `safe.box` |
 | `safe.signature` | Safe Cracker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `safe.signature` |
 | `safe.finish` | Safe Cracker: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `safe.finish` |
@@ -764,8 +652,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `shikaku.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `shikaku.finish.win` |
-| `shikaku.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `shikaku.finish.loss` |
 | `shikaku.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `shikaku.box` |
 | `shikaku.signature` | Shikaku: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `shikaku.signature` |
 | `shikaku.finish` | Shikaku: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `shikaku.finish` |
@@ -774,8 +660,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `tents.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tents.finish.win` |
-| `tents.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tents.finish.loss` |
 | `tents.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `tents.box` |
 | `tents.signature` | Tents and Trees: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `tents.signature` |
 | `tents.finish` | Tents and Trees: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `tents.finish` |
@@ -784,8 +668,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `trail.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `trail.finish.win` |
-| `trail.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `trail.finish.loss` |
 | `trail.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `trail.box` |
 | `trail.signature` | Trail: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `trail.signature` |
 | `trail.finish` | Trail: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `trail.finish` |
@@ -794,8 +676,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `racing.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `racing.finish.win` |
-| `racing.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `racing.finish.loss` |
 | `racing.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `racing.box` |
 | `racing.signature` | Apex: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `racing.signature` |
 
@@ -803,8 +683,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `blockfall.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `blockfall.finish.win` |
-| `blockfall.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `blockfall.finish.loss` |
 | `blockfall.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `blockfall.box` |
 | `blockfall.signature` | Blockzone: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `blockfall.signature` |
 | `blockfall.finish` | Blockzone: The RUN BANKED marquee opens on a run with no lines (stage 12 F4; otherwise blockfall.linesCount plays) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `blockfall.finish` |
@@ -813,8 +691,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `breaker.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `breaker.finish.win` |
-| `breaker.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `breaker.finish.loss` |
 | `breaker.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `breaker.box` |
 | `breaker.signature` | Breaker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `breaker.signature` |
 | `breaker.finish` | Breaker: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `breaker.finish` |
@@ -825,8 +701,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `chargebank.signature` |  [chargebank.md] |  | 5–40 (per move) | silent | none | 1000 | success sting | `chargebank.signature` |
 | `chargebank.finish` |  [chargebank.md] |  | 0–1 | silent | none | 1000 | success sting | `chargebank.finish` |
-| `chargebank.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `chargebank.finish.win` |
-| `chargebank.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `chargebank.finish.loss` |
 | `chargebank.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `chargebank.box` |
 
 ### Circuit Duel
@@ -836,16 +710,12 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `circuit.overdrive` |  [circuit.md] |  | 5–40 (per move) | silent | none | 200 | game event | `circuit.overdrive` |
 | `circuit.signature` |  [circuit.md] |  | 5–40 (per move) | silent | none | 1000 | success sting | `circuit.signature` |
 | `circuit.finish` |  [circuit.md] |  | 0–1 | silent | none | 1000 | success sting | `circuit.finish` |
-| `circuit.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `circuit.finish.win` |
-| `circuit.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `circuit.finish.loss` |
 | `circuit.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `circuit.box` |
 
 ### Coral Pop
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `bubble.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bubble.finish.win` |
-| `bubble.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bubble.finish.loss` |
 | `bubble.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `bubble.box` |
 | `bubble.signature` | Coral Pop: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `bubble.signature` |
 | `bubble.finish` | Coral Pop: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `bubble.finish` |
@@ -854,8 +724,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `minigolf.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `minigolf.finish.win` |
-| `minigolf.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `minigolf.finish.loss` |
 | `minigolf.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `minigolf.box` |
 | `minigolf.signature` | Crazy Golf: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `minigolf.signature` |
 | `minigolf.finish` | Crazy Golf: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `minigolf.finish` |
@@ -864,8 +732,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `pool.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `pool.finish.win` |
-| `pool.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `pool.finish.loss` |
 | `pool.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `pool.box` |
 | `pool.signature` | Cue Ball: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `pool.signature` |
 | `pool.finish` | Cue Ball: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `pool.finish` |
@@ -875,7 +741,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `curling.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `curling.finish.win` |
-| `curling.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `curling.finish.loss` |
 | `curling.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `curling.box` |
 | `curling.clack` | Curl Champ: Stone on stone, with a ring opening at the contact point (without its file: curling.hit, as before) [sports-overhaul.md] |  | 0–15 | silent | none | 300 | game event | `curling.clack` |
 | `curling.countTick` | Curl Champ: The end (curlRev 4): the house view zooms to the middle and each counting stone lights, one tick each, a step higher each time (without its file: tick, 0.7) [sports-overhaul.md] |  | 0–8 | silent | none | 100 | game event | `curling.countTick` |
@@ -887,8 +752,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `music.downhill` | Downhill (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_downhill` |
-| `downhill.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `downhill.finish.win` |
-| `downhill.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `downhill.finish.loss` |
 | `downhill.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `downhill.box` |
 | `downhill.signature` | Downhill: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `downhill.signature` |
 
@@ -903,8 +766,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `burst.gameOver` | No longer played: the last life lost plays burst.lifeLost, then the RUN BANKED marquee's finish [retro-finish-dec-2026.md] |  | 5–40 (per move) | silent | none | 260 | fail sting | `burst.gameOver` |
-| `burst.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `burst.finish.win` |
-| `burst.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `burst.finish.loss` |
 | `burst.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `burst.box` |
 | `burst.signature` | Fission: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `burst.signature` |
 | `burst.finish` | Fission: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `burst.finish` |
@@ -913,8 +774,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `fivehands.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `fivehands.finish.win` |
-| `fivehands.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `fivehands.finish.loss` |
 | `fivehands.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `fivehands.box` |
 | `fivehands.signature` | Five Hands: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `fivehands.signature` |
 | `fivehands.finish` | Five Hands: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `fivehands.finish` |
@@ -923,8 +782,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `bullseye.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bullseye.finish.win` |
-| `bullseye.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bullseye.finish.loss` |
 | `bullseye.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `bullseye.box` |
 | `bullseye.signature` | Flightpath: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `bullseye.signature` |
 | `bullseye.finish` | Flightpath: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `bullseye.finish` |
@@ -933,8 +790,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `freecell.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `freecell.finish.win` |
-| `freecell.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `freecell.finish.loss` |
 | `freecell.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `freecell.box` |
 | `freecell.signature` | Free Cell: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `freecell.signature` |
 | `freecell.finish` | Free Cell: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `freecell.finish` |
@@ -944,7 +799,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `matchup.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `matchup.finish.win` |
-| `matchup.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `matchup.finish.loss` |
 | `matchup.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `matchup.box` |
 | `matchup.chestHome` | Gemstone: A treasure collected [sound-wiring-nov18.md] |  | 5–40 (per move) | silent | none | 700 | game event | `matchup.chestHome` |
 | `matchup.signature` | Gemstone: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `matchup.signature` |
@@ -955,8 +809,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `music.goldrush` | Gold Rush (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_goldrush` |
-| `goldrush.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `goldrush.finish.win` |
-| `goldrush.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `goldrush.finish.loss` |
 | `goldrush.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `goldrush.box` |
 | `goldrush.signature` | Gold Rush: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `goldrush.signature` |
 | `goldrush.finish` | Gold Rush: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `goldrush.finish` |
@@ -965,8 +817,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `swing.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swing.finish.win` |
-| `swing.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swing.finish.loss` |
 | `swing.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `swing.box` |
 | `swing.signature` | Grappler: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `swing.signature` |
 
@@ -974,8 +824,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `skyline.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `skyline.finish.win` |
-| `skyline.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `skyline.finish.loss` |
 | `skyline.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `skyline.box` |
 | `skyline.signature` | High Rise: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `skyline.signature` |
 | `skyline.finish` | High Rise: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `skyline.finish` |
@@ -984,8 +832,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `homerun.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `homerun.finish.win` |
-| `homerun.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `homerun.finish.loss` |
 | `homerun.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `homerun.box` |
 | `homerun.signature` | Home Run: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `homerun.signature` |
 | `homerun.finish` | Home Run: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `homerun.finish` |
@@ -1000,8 +846,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `hover.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `hover.finish.win` |
-| `hover.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `hover.finish.loss` |
 | `hover.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `hover.box` |
 | `hover.signature` | Hover: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `hover.signature` |
 | `hover.finish` | Hover: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `hover.finish` |
@@ -1011,8 +855,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `bastion.weakTing` |  [arcade-effects.md] | The weak spot flashing gold (a disc, then a ring opening out), every time | 5–40 (per move) | silent | none | 260 | game event | `bastion.weakTing` |
-| `bastion.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bastion.finish.win` |
-| `bastion.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bastion.finish.loss` |
 | `bastion.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `bastion.box` |
 | `bastion.signature` | Iron Wall: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `bastion.signature` |
 | `bastion.finish` | Iron Wall: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `bastion.finish` |
@@ -1021,8 +863,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `mahjong.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `mahjong.finish.win` |
-| `mahjong.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `mahjong.finish.loss` |
 | `mahjong.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `mahjong.box` |
 | `mahjong.signature` | Mahjong Solitaire: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `mahjong.signature` |
 | `mahjong.finish` | Mahjong Solitaire: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `mahjong.finish` |
@@ -1031,8 +871,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `snake.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `snake.finish.win` |
-| `snake.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `snake.finish.loss` |
 | `snake.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `snake.box` |
 | `snake.signature` | Meteor: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `snake.signature` |
 | `snake.finish` | Meteor: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `snake.finish` |
@@ -1046,8 +884,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `ricochet.scuff` |  [arcade-effects.md] | The ninja sliding down a green or icy patch | 5–40 (per move) | silent | none | loop | game event | `ricochet.scuff` |
 | `ricochet.scrollTally` |  [arcade-effects.md] | The scroll flies up into the count, the chip flashing | 5–40 (per move) | silent | none | 400 | game event | `ricochet.scrollTally` |
 | `ricochet.lanternSway` |  [arcade-effects.md] | The lantern brightens and sways under the ninja's hands, settling over the ride | 5–40 (per move) | silent | none | 500 | game event | `ricochet.lanternSway` |
-| `ricochet.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `ricochet.finish.win` |
-| `ricochet.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `ricochet.finish.loss` |
 | `ricochet.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `ricochet.box` |
 | `ricochet.signature` | Moon Climb: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `ricochet.signature` |
 | `ricochet.finish` | Moon Climb: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `ricochet.finish` |
@@ -1056,8 +892,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `nightshift.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `nightshift.finish.win` |
-| `nightshift.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `nightshift.finish.loss` |
 | `nightshift.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `nightshift.box` |
 | `nightshift.signature` | Night Shift: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `nightshift.signature` |
 | `nightshift.finish` | Night Shift: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `nightshift.finish` |
@@ -1066,8 +900,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `orbit.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `orbit.finish.win` |
-| `orbit.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `orbit.finish.loss` |
 | `orbit.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `orbit.box` |
 | `orbit.signature` | Orbit: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `orbit.signature` |
 | `orbit.finish` | Orbit: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `orbit.finish` |
@@ -1076,8 +908,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `outpost.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `outpost.finish.win` |
-| `outpost.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `outpost.finish.loss` |
 | `outpost.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `outpost.box` |
 | `outpost.signature` | Outpost: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `outpost.signature` |
 | `outpost.finish` | Outpost: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `outpost.finish` |
@@ -1099,7 +929,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `puckrush.glide` | Puck Rush [puck-rush.md] |  | 5–40 (per move) | silent | none | loop | game event | `puckrush.glide` |
 | `puckrush.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `puckrush.finish.win` |
-| `puckrush.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `puckrush.finish.loss` |
 | `puckrush.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `puckrush.box` |
 | `puckrush.signature` | Puck Rush: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `puckrush.signature` |
 | `puckrush.finish` | Puck Rush: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `puckrush.finish` |
@@ -1108,8 +937,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `inkbridge.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `inkbridge.finish.win` |
-| `inkbridge.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `inkbridge.finish.loss` |
 | `inkbridge.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `inkbridge.box` |
 | `inkbridge.signature` | Rainbow Bridge: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `inkbridge.signature` |
 | `inkbridge.finish` | Rainbow Bridge: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `inkbridge.finish` |
@@ -1118,8 +945,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `rally.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `rally.finish.win` |
-| `rally.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `rally.finish.loss` |
 | `rally.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `rally.box` |
 | `rally.signature` | Rally: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `rally.signature` |
 | `rally.finish` | Rally: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `rally.finish` |
@@ -1128,8 +953,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `alleyroll.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `alleyroll.finish.win` |
-| `alleyroll.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `alleyroll.finish.loss` |
 | `alleyroll.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `alleyroll.box` |
 | `alleyroll.signature` | Ringer: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `alleyroll.signature` |
 | `alleyroll.finish` | Ringer: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `alleyroll.finish` |
@@ -1139,8 +962,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `flip.sweetGold` | A sweet-spot landing's gold dust puff (flipRev 11–13, stage 2; the chime stays flip.sweetLanding) [arcade-effects.md] | A gold puff at the landing spot | 0–8 | silent | none | 350 | game event | `flip.sweetGold` |
-| `flip.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `flip.finish.win` |
-| `flip.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `flip.finish.loss` |
 | `flip.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `flip.box` |
 | `flip.signature` | Roofbound: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `flip.signature` |
 | `flip.finish` | Roofbound: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `flip.finish` |
@@ -1155,8 +976,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `rummy.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `rummy.finish.win` |
-| `rummy.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `rummy.finish.loss` |
 | `rummy.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `rummy.box` |
 | `rummy.signature` | Rummy Rush: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `rummy.signature` |
 | `rummy.finish` | Rummy Rush: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `rummy.finish` |
@@ -1166,8 +985,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `music.slipstream` | Slipstream (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_slipstream` |
-| `slipstream.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `slipstream.finish.win` |
-| `slipstream.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `slipstream.finish.loss` |
 | `slipstream.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `slipstream.box` |
 | `slipstream.signature` | Slipstream: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `slipstream.signature` |
 
@@ -1175,8 +992,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `cross.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `cross.finish.win` |
-| `cross.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `cross.finish.loss` |
 | `cross.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `cross.box` |
 | `cross.traffic` | No longer played: Spacewalk plays no traffic loop [sounds-bring-back.md] |  | 5–40 (per move) | silent | none | loop | game event | `cross.traffic` |
 | `cross.signature` | Spacewalk: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `cross.signature` |
@@ -1192,8 +1007,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `tripeaks.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tripeaks.finish.win` |
-| `tripeaks.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tripeaks.finish.loss` |
 | `tripeaks.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `tripeaks.box` |
 | `tripeaks.signature` | Summit: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `tripeaks.signature` |
 | `tripeaks.finish` | Summit: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `tripeaks.finish` |
@@ -1203,8 +1016,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `music.swerve` | Swerve (retired, practice): none |  | loop | silent | none | 60000 | music | `music_swerve` |
-| `swerve.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swerve.finish.win` |
-| `swerve.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swerve.finish.loss` |
 | `swerve.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `swerve.box` |
 | `swerve.signature` | Swerve: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `swerve.signature` |
 | `swerve.finish` | Swerve: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `swerve.finish` |
@@ -1214,8 +1025,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `bintoss.hoopGlow` | The ball goes through the hoop [arcade-effects.md] | The hoop glows | 0–5 | silent | none | 250 | game event | `bintoss.hoopGlow` |
-| `bintoss.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bintoss.finish.win` |
-| `bintoss.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `bintoss.finish.loss` |
 | `bintoss.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `bintoss.box` |
 | `bintoss.signature` | Swish: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `bintoss.signature` |
 | `bintoss.finish` | Swish: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `bintoss.finish` |
@@ -1225,8 +1034,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `beat.backing` | Tempo: The synthesised 120 BPM backing beat, one step per eighth note (no slot); since sound batch 4 only until music_beat has decoded, or if it fails [core.md] |  | loop | synthesised placeholder | none | loop | ambience | none |
-| `beat.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `beat.finish.win` |
-| `beat.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `beat.finish.loss` |
 | `beat.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `beat.box` |
 | `beat.signature` | Tempo: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `beat.signature` |
 | `beat.finish` | Tempo: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `beat.finish` |
@@ -1237,16 +1044,12 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `divide.signature` |  [divide.md] |  | 5–40 (per move) | silent | none | 1000 | success sting | `divide.signature` |
 | `divide.finish` |  [divide.md] |  | 0–1 | silent | none | 1000 | success sting | `divide.finish` |
-| `divide.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `divide.finish.win` |
-| `divide.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `divide.finish.loss` |
 | `divide.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `divide.box` |
 
 ### The Reactor
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `reactor.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `reactor.finish.win` |
-| `reactor.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `reactor.finish.loss` |
 | `reactor.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `reactor.box` |
 | `reactor.signature` | The Reactor: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `reactor.signature` |
 | `reactor.finish` | The Reactor: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `reactor.finish` |
@@ -1255,8 +1058,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `storm.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `storm.finish.win` |
-| `storm.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `storm.finish.loss` |
 | `storm.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `storm.box` |
 | `storm.signature` |  [storm.md] |  | 5–40 (per move) | silent | none | 1000 | success sting | `storm.signature` |
 | `storm.finish` |  [storm.md] |  | 0–1 | silent | none | 1000 | success sting | `storm.finish` |
@@ -1272,8 +1073,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `tilt.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tilt.finish.win` |
-| `tilt.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tilt.finish.loss` |
 | `tilt.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `tilt.box` |
 | `tilt.signature` | Tilt: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `tilt.signature` |
 | `tilt.finish` | Tilt: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `tilt.finish` |
@@ -1282,8 +1081,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `freekick.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `freekick.finish.win` |
-| `freekick.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `freekick.finish.loss` |
 | `freekick.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `freekick.box` |
 | `freekick.signature` | Top Bins: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `freekick.signature` |
 | `freekick.finish` | Top Bins: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `freekick.finish` |
@@ -1293,7 +1090,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `music.touchdown` | Touchdown (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_touchdown` |
-| `touchdown.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `touchdown.finish.win` |
 | `touchdown.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `touchdown.finish.loss` |
 | `touchdown.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `touchdown.box` |
 | `touchdown.signature` | Touchdown: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `touchdown.signature` |
@@ -1303,8 +1099,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `vertigo.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `vertigo.finish.win` |
-| `vertigo.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `vertigo.finish.loss` |
 | `vertigo.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `vertigo.box` |
 | `vertigo.signature` | Vertigo: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `vertigo.signature` |
 | `vertigo.finish` | Vertigo: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `vertigo.finish` |
@@ -1314,8 +1108,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `wavefront.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wavefront.finish.win` |
-| `wavefront.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `wavefront.finish.loss` |
 | `wavefront.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `wavefront.box` |
 | `wavefront.signature` | Wavefront: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `wavefront.signature` |
 | `wavefront.finish` | Wavefront: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `wavefront.finish` |
@@ -1512,20 +1304,27 @@ Grouped by game or screen.
 | `shared.celebrate.vs` | N094. The rated VS screen's slam, 750 ms in (VsScreen, goStrike("vs")), in place of the room's flash, the zap and the thunder. [moments-group2.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.vs` | 1480 | game event | `shared.celebrate.vs` |
 | `shared.overchargeStart` | Overcharge's 2× window opens: a short rising charge. Nothing fires it yet (lane C wires the call). [overcharge.md] |  | 5–40 (per move) | recorded sound | `shared.overchargeStart` | 600 | game event | `shared.overchargeStart` |
 | `shared.overchargeEnd` | The 2× window closes: a soft power-down. Nothing fires it yet (lane C wires the call). [overcharge.md] |  | 5–40 (per move) | recorded sound | `shared.overchargeEnd` | 500 | game event | `shared.overchargeEnd` |
-| `shared.box.win` | The performance box arrives after a win [round-end.md] |  | 0–1 | recorded sound | `shared.box.win` | 1300 | game event | `shared.box.win` |
-| `shared.box.loss` | The performance box arrives after a loss [round-end.md] |  | 0–1 | recorded sound | `shared.box.loss` | 1000 | game event | `shared.box.loss` |
+| `shared.box.win1` | The performance box arrives after a win, first take [round-end.md] |  | 0–1 | recorded sound | `shared.box.win1` | 1300 | game event | `shared.box.win1` |
+| `shared.box.win2` | The performance box arrives after a win, second take [round-end.md] |  | 0–1 | recorded sound | `shared.box.win2` | 1300 | game event | `shared.box.win2` |
+| `shared.box.win3` | The performance box arrives after a win, third take [round-end.md] |  | 0–1 | recorded sound | `shared.box.win3` | 1400 | game event | `shared.box.win3` |
+| `shared.box.loss1` | The performance box arrives after a loss, first take [round-end.md] |  | 0–1 | recorded sound | `shared.box.loss1` | 1000 | game event | `shared.box.loss1` |
+| `shared.box.loss2` | The performance box arrives after a loss, second take [round-end.md] |  | 0–1 | recorded sound | `shared.box.loss2` | 970 | game event | `shared.box.loss2` |
 | `shared.box.count1` | The score counts up, first take [round-end.md] |  | 0–1 | recorded sound | `shared.box.count1` | 740 | game event | `shared.box.count1` |
 | `shared.box.count2` | The score counts up, second take [round-end.md] |  | 0–1 | recorded sound | `shared.box.count2` | 650 | game event | `shared.box.count2` |
 | `shared.box.count3` | The score counts up, third take [round-end.md] |  | 0–1 | recorded sound | `shared.box.count3` | 700 | game event | `shared.box.count3` |
-| `shared.box.land` | The score lands on its final figure, 0 to 199 [round-end.md] |  | 0–1 | recorded sound | `shared.box.land` | 730 | game event | `shared.box.land` |
-| `shared.box.perfect` | The score lands on 200, in place of the usual landing [round-end.md] |  | 0–1 | recorded sound | `shared.box.perfect` | 1400 | success sting | `shared.box.perfect` |
+| `shared.box.land1` | The score lands on its final figure, 0 to 199, first take [round-end.md] |  | 0–1 | recorded sound | `shared.box.land1` | 730 | game event | `shared.box.land1` |
+| `shared.box.land2` | The score lands on its final figure, 0 to 199, second take [round-end.md] |  | 0–1 | recorded sound | `shared.box.land2` | 490 | game event | `shared.box.land2` |
+| `shared.box.land3` | The score lands on its final figure, 0 to 199, third take [round-end.md] |  | 0–1 | recorded sound | `shared.box.land3` | 560 | game event | `shared.box.land3` |
+| `shared.box.perfect1` | The score lands on 200, in place of the usual landing, first take [round-end.md] |  | 0–1 | recorded sound | `shared.box.perfect1` | 1400 | success sting | `shared.box.perfect1` |
+| `shared.box.perfect2` | The score lands on 200, in place of the usual landing, second take [round-end.md] |  | 0–1 | recorded sound | `shared.box.perfect2` | 1200 | success sting | `shared.box.perfect2` |
+| `shared.box.perfect3` | The score lands on 200, in place of the usual landing, third take [round-end.md] |  | 0–1 | recorded sound | `shared.box.perfect3` | 1400 | success sting | `shared.box.perfect3` |
 | `shared.box.part1` | A scoring part that paid, just after the landing, first take [round-end.md] |  | 0–4 | recorded sound | `shared.box.part1` | 390 | game event | `shared.box.part1` |
-| `shared.box.part2` | A scoring part that paid, second take [round-end.md] |  | 0–4 | recorded sound | `shared.box.part2` | 390 | game event | `shared.box.part2` |
-| `shared.box.part3` | A scoring part that paid, third take [round-end.md] |  | 0–4 | recorded sound | `shared.box.part3` | 390 | game event | `shared.box.part3` |
-| `shared.box.line` | The result line, after the last part [round-end.md] |  | 0–1 | recorded sound | `shared.box.line` | 560 | game event | `shared.box.line` |
-| `shared.box.continue1` | Continue is pressed, first take [round-end.md] |  | 0–1 | recorded sound | `shared.box.continue1` | 260 | game event | `shared.box.continue1` |
-| `shared.box.continue2` | Continue is pressed, second take [round-end.md] |  | 0–1 | recorded sound | `shared.box.continue2` | 260 | game event | `shared.box.continue2` |
-| `shared.box.continue3` | Continue is pressed, third take [round-end.md] |  | 0–1 | recorded sound | `shared.box.continue3` | 140 | game event | `shared.box.continue3` |
+| `shared.box.part2` | A scoring part that paid, just after the landing, second take [round-end.md] |  | 0–4 | recorded sound | `shared.box.part2` | 390 | game event | `shared.box.part2` |
+| `shared.box.part3` | A scoring part that paid, just after the landing, third take [round-end.md] |  | 0–4 | recorded sound | `shared.box.part3` | 390 | game event | `shared.box.part3` |
+| `shared.box.line1` | The result line, after the last part, first take [round-end.md] |  | 0–1 | recorded sound | `shared.box.line1` | 560 | game event | `shared.box.line1` |
+| `shared.box.line2` | The result line, after the last part, second take [round-end.md] |  | 0–1 | recorded sound | `shared.box.line2` | 560 | game event | `shared.box.line2` |
+| `shared.box.line3` | The result line, after the last part, third take [round-end.md] |  | 0–1 | recorded sound | `shared.box.line3` | 570 | game event | `shared.box.line3` |
+| `shared.box.continue` | Continue is pressed [round-end.md] |  | 0–1 | recorded sound | `shared.box.continue` | 140 | game event | `shared.box.continue` |
 | `shared.signature.solve` | The signature beat starts: 1.0 s after a puzzle's solve moment (verdict solved); after a non-arcade game with no finish state ends its run on 120 or more; 1.0 s after an arcade finish game reaches its finish; 1.0 s after an open arcade game ends a run of 120 or more on the phone's sim. [shared.md] |  | 0–1 (solve or 120+) | recorded sound | `shared.signature.solve` | 600 | success sting | `shared.signature.solve` |
 | `shared.signature.fast` | As shared.signature.solve, for a solve or finish with at least half the time left (the full speed part); the beat is a little bigger. Replaces the solve cue (one or the other, never both). [shared.md] |  | 0–1 (solve or 120+) | recorded sound | `shared.signature.fast` | 600 | success sting | `shared.signature.fast` |
 | `shared.perfect` | The reveal shows a stored score of 150: a short gold burst on the score (puzzle and arcade reveals). [shared.md] |  | 0–1 | recorded sound | `shared.perfect` | 500 | success sting | `shared.perfect` |
@@ -1888,6 +1687,9 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `wordhunt.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `wordhunt.sting.win` | 200 | game event | `wordhunt.sting.win` |
+| `wordhunt.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `wordhunt.finish.loss` | 1000 | success sting | `wordhunt.finish.loss` |
+| `wordhunt.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `wordhunt.sting.loss` | 200 | game event | `wordhunt.sting.loss` |
 | `wordhunt.finish` | Forage: End of the run (0.6 s before the buzzer) when the local round score (scoreWordHunt) is 120 or more. A gold ripple runs out across the letter grid from the centre. [word.md] |  | 0–1 | recorded sound | `wordhunt.finish` | 900 | success sting | `wordhunt.finish` |
 | `wordhunt.trace1` | Forage: Tracing, letter 1: a soft note rising up the scale (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 0–1 | recorded sound | `wordhunt.trace1` | 160 | success sting | `wordhunt.trace1` |
 | `wordhunt.trace2` | Forage: Tracing, letter 2: a soft note rising up the scale (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 0–1 | recorded sound | `wordhunt.trace2` | 160 | success sting | `wordhunt.trace2` |
@@ -1910,6 +1712,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `tilegrid.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `tilegrid.finish.win` | 1000 | success sting | `tilegrid.finish.win` |
+| `tilegrid.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `tilegrid.sting.win` | 200 | game event | `tilegrid.sting.win` |
+| `tilegrid.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `tilegrid.finish.loss` | 1000 | success sting | `tilegrid.finish.loss` |
+| `tilegrid.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `tilegrid.sting.loss` | 200 | game event | `tilegrid.sting.loss` |
 | `tilegrid.finish` | Interlock: Done accepted a valid grid (the solve moment). The grid's words light up one after another, each word's tiles in reading order. [word.md] |  | 0–1 | recorded sound | `tilegrid.finish` | 1200 | success sting | `tilegrid.finish` |
 | `tilegrid.pick` | Interlock: A tile lifted from the tray (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `tilegrid.pick` | 70 | game event | `tilegrid.pick` |
 | `tilegrid.place` | Interlock: A wooden tile clacked onto its square (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `tilegrid.place` | 80 | UI tap | `tilegrid.place` |
@@ -1938,6 +1744,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `wordsearch.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `wordsearch.finish.win` | 1000 | success sting | `wordsearch.finish.win` |
+| `wordsearch.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `wordsearch.sting.win` | 200 | game event | `wordsearch.sting.win` |
+| `wordsearch.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `wordsearch.finish.loss` | 1000 | success sting | `wordsearch.finish.loss` |
+| `wordsearch.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `wordsearch.sting.loss` | 200 | game event | `wordsearch.sting.loss` |
 | `wordsearch.finish` | Lookout: The sixth word is found (the solve moment). Every found word glows in the grid together, the found-word lines brighten. [word.md] |  | 0–1 | recorded sound | `wordsearch.finish` | 900 | success sting | `wordsearch.finish` |
 | `wordsearch.drag` | Lookout: A marker squeak as the loop grows a letter (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.drag` | 80 | game event | `wordsearch.drag` |
 | `wordsearch.found4` | Lookout: A 4-letter word found: the loop inks in, a chime pitched by length (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.found4` | 340 | game event | `wordsearch.found4` |
@@ -1957,6 +1767,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `wordsmith.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `wordsmith.finish.win` | 1000 | success sting | `wordsmith.finish.win` |
+| `wordsmith.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `wordsmith.sting.win` | 200 | game event | `wordsmith.sting.win` |
+| `wordsmith.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `wordsmith.finish.loss` | 1000 | success sting | `wordsmith.finish.loss` |
+| `wordsmith.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `wordsmith.sting.loss` | 200 | game event | `wordsmith.sting.loss` |
 | `wordsmith.finish` | Nucleus: End of the run (the found words lock in, 0.6 s before the buzzer) when the phone's local round score (scoreWordsmith of its word points) is 120 or more. The atom spins up once: the outer tiles orbit the centre, letters stay upright, the nucleus glows. [word.md] |  | 0–1 | recorded sound | `wordsmith.finish` | 1100 | success sting | `wordsmith.finish` |
 | `wordsmith.letter` | Nucleus: A soft key click as a letter rises out of the ring (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.letter` | 70 | game event | `wordsmith.letter` |
 | `wordsmith.shuffle` | Nucleus: The letters sliding round the ring (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.shuffle` | 250 | game event | `wordsmith.shuffle` |
@@ -1978,6 +1792,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `letterwheel.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `letterwheel.finish.win` | 1000 | success sting | `letterwheel.finish.win` |
+| `letterwheel.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `letterwheel.sting.win` | 200 | game event | `letterwheel.sting.win` |
+| `letterwheel.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `letterwheel.finish.loss` | 1000 | success sting | `letterwheel.finish.loss` |
+| `letterwheel.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `letterwheel.sting.loss` | 200 | game event | `letterwheel.sting.loss` |
 | `letterwheel.finish` | Roundabout: The last crossword slot fills (the solve moment). The wheel spins once (letters stay upright), then the crossword lights corner to corner. [word.md] |  | 0–1 | recorded sound | `letterwheel.finish` | 1100 | success sting | `letterwheel.finish` |
 | `letterwheel.trace1` | Roundabout: Tracing, letter 1: a note rising (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 0–1 | recorded sound | `letterwheel.trace1` | 130 | success sting | `letterwheel.trace1` |
 | `letterwheel.trace2` | Roundabout: Tracing, letter 2: a note rising (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 0–1 | recorded sound | `letterwheel.trace2` | 140 | success sting | `letterwheel.trace2` |
@@ -2000,6 +1818,10 @@ Grouped by game or screen.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `pz_padlock` | Slider: A row locks as a word [core.md] |  | 5 | recorded sound | `pz_padlock` | 450 | game event | `pz_padlock` |
+| `wordslide.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `wordslide.finish.win` | 1000 | success sting | `wordslide.finish.win` |
+| `wordslide.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `wordslide.sting.win` | 200 | game event | `wordslide.sting.win` |
+| `wordslide.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `wordslide.finish.loss` | 1000 | success sting | `wordslide.finish.loss` |
+| `wordslide.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `wordslide.sting.loss` | 200 | game event | `wordslide.sting.loss` |
 | `wordslide.drumClick` | Slider [word-redesign.md] |  | 5–40 (per move) | recorded sound | `wordslide.drumClick` | 200 | game event | `wordslide.drumClick` |
 | `wordslide.finish` | Slider: All five rows read as words (the solve moment). The padlocks click shut down the rows in a cascade (drawn shut from then on), each row glowing as its lock closes. [word.md] |  | 0–1 | recorded sound | `wordslide.finish` | 1140 | success sting | `wordslide.finish` |
 | `wordslide.slide` | Slider: A row or column slid: a short tile rattle (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordslide.slide` | 150 | game event | `wordslide.slide` |
@@ -2015,6 +1837,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `strikeout.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `strikeout.finish.win` | 1000 | success sting | `strikeout.finish.win` |
+| `strikeout.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `strikeout.sting.win` | 200 | game event | `strikeout.sting.win` |
+| `strikeout.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `strikeout.finish.loss` | 1000 | success sting | `strikeout.finish.loss` |
+| `strikeout.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `strikeout.sting.loss` | 200 | game event | `strikeout.sting.loss` |
 | `strikeout.finish` | Strikeout: The fifth word is revealed (the solve moment). The tiles flip gold row by row. [word.md] |  | 0–1 | recorded sound | `strikeout.finish` | 1160 | success sting | `strikeout.finish` |
 | `strikeout.key` | Strikeout: Any key on the keyboard (the Word overhaul, 15 Nov 2026): a soft typewriter click; word.key.mp3 behind NEW_GAME_SOUNDS until Joe's recording (word-elevenlabs.md). [word.md] |  | 5–40 (per move) | recorded sound | `strikeout.key` | 50 | game event | `strikeout.key` |
 | `strikeout.flip` | Strikeout: A hit: matching tiles flip with a clack, one after another (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `strikeout.flip` | 160 | game event | `strikeout.flip` |
@@ -2028,6 +1854,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `swapword.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `swapword.finish.win` | 1000 | success sting | `swapword.finish.win` |
+| `swapword.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `swapword.sting.win` | 200 | game event | `swapword.sting.win` |
+| `swapword.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `swapword.finish.loss` | 1000 | success sting | `swapword.finish.loss` |
+| `swapword.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `swapword.sting.loss` | 200 | game event | `swapword.sting.loss` |
 | `swapword.finish` | Swapword: The server confirms the board is solved (the solve moment). A gold wave runs once round the figure-eight. [word.md] |  | 0–1 | recorded sound | `swapword.finish` | 1160 | success sting | `swapword.finish` |
 | `swapword.swap` | Swapword: Two tiles pass each other in a short arc: a wooden clack (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `swapword.swap` | 90 | game event | `swapword.swap` |
 | `swapword.gold` | Swapword: A tile turns gold: a bright plink (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `swapword.gold` | 270 | game event | `swapword.gold` |
@@ -2042,6 +1872,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `wordthief.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `wordthief.finish.win` | 1000 | success sting | `wordthief.finish.win` |
+| `wordthief.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `wordthief.sting.win` | 200 | game event | `wordthief.sting.win` |
+| `wordthief.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `wordthief.finish.loss` | 1000 | success sting | `wordthief.finish.loss` |
+| `wordthief.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `wordthief.sting.loss` | 200 | game event | `wordthief.sting.loss` |
 | `music.wordthief` | Word Thief round bed: music_word_2 (word bed shared with other games) |  | loop | recorded sound | `music_word_2` (shared) | 60000 | music | `music_word_wordthief` |
 
 ### Ballpark
@@ -2059,6 +1893,10 @@ Grouped by game or screen.
 | `numline.edge` | a touch or drag past an end of the line: a short stop shows at that end (the marker clamps there) [number.md] |  | 5–40 (per move) | recorded sound | `numline.edge` | 320 | game event | `numline.edge` |
 | `numline.dragTick` | the marker crosses a tenth of the line (wired with the effects kit) [number.md] |  | 5–40 (per move) | recorded sound | `tick` (shared) | 30 | game event | `numline.dragTick` |
 | `numline.bullseye` | a bullseye lands at the payoff (wired with the effects kit) [number.md] |  | 5–40 (per move) | recorded sound | `numline.bullseye` | 250 | game event | `numline.bullseye` |
+| `numline.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `numline.finish.win` | 1000 | success sting | `numline.finish.win` |
+| `numline.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `numline.sting.win` | 200 | game event | `numline.sting.win` |
+| `numline.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `numline.finish.loss` | 1000 | success sting | `numline.finish.loss` |
+| `numline.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `numline.sting.loss` | 200 | game event | `numline.sting.loss` |
 | `music.numline` | Ballpark round bed: music_number_3 (number bed shared with other games) |  | loop | recorded sound | `music_number_3` (shared) | 60000 | music | `music_number_numline` |
 
 ### Brimful
@@ -2099,6 +1937,10 @@ Grouped by game or screen.
 | `checkout.switch` | another board's tab is chosen [number.md] |  | 5–40 (per move) | recorded sound | `checkout.switch` | 486 | UI tap | `checkout.switch` |
 | `checkout.bigFinish` | a board checks out on a big finish that pays: the crowd's "oh!" [number.md] |  | 5–40 (per move) | recorded sound | `checkout.bigFinish` | 600 | game event | `checkout.bigFinish` |
 | `checkout.wrong` | a Throw that doesn't check out (the score bar shakes) [number.md] |  | 5–40 (per move) | recorded sound | `checkout.wrong` | 300 | fail sting | `checkout.wrong` |
+| `checkout.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `checkout.finish.win` | 1000 | success sting | `checkout.finish.win` |
+| `checkout.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `checkout.sting.win` | 200 | game event | `checkout.sting.win` |
+| `checkout.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `checkout.finish.loss` | 1000 | success sting | `checkout.finish.loss` |
+| `checkout.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `checkout.sting.loss` | 200 | game event | `checkout.sting.loss` |
 | `music.checkout` | Checkout round bed: music_number_2 (number bed shared with other games) |  | loop | recorded sound | `music_number_2` (shared) | 60000 | music | `music_number_checkout` |
 
 ### Counterweight
@@ -2116,6 +1958,10 @@ Grouped by game or screen.
 | `balance.fail` | out of hangs: the scale greys and slides away: the stage slides away [number.md] |  | 5–40 (per move) | recorded sound | `balance.fail` | 90 | game event | `balance.fail` |
 | `balance.pickup` | balanceRev 4: one tap picks a hung kettlebell up off its notch [number.md] |  | 5–40 (per move) | recorded sound | `balance.pickup` | 150 | game event | `balance.pickup` |
 | `balance.nudge` | a free notch tapped with no weight picked: the tray nudges, "Pick a weight first" [number.md] |  | 5–40 (per move) | recorded sound | `balance.nudge` | 300 | game event | `balance.nudge` |
+| `balance.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `balance.finish.win` | 1000 | success sting | `balance.finish.win` |
+| `balance.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `balance.sting.win` | 200 | game event | `balance.sting.win` |
+| `balance.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `balance.finish.loss` | 1000 | success sting | `balance.finish.loss` |
+| `balance.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `balance.sting.loss` | 200 | game event | `balance.sting.loss` |
 | `music.balance` | Counterweight round bed: music_number_2 (number bed shared with other games) |  | loop | recorded sound | `music_number_2` (shared) | 60000 | music | `music_number_balance` |
 
 ### Exact
@@ -2131,6 +1977,10 @@ Grouped by game or screen.
 | `target.undo` | Undo takes the last step back [number.md] |  | 5–40 (per move) | recorded sound | `target.undo` | 200 | game event | `target.undo` |
 | `target.reset` | Reset puts every number back [number.md] |  | 5–40 (per move) | recorded sound | `target.reset` | 300 | fail sting | `target.reset` |
 | `target.lock` | Lock pressed with a step made (not the exact hit, which plays target.solve) [number.md] |  | 5–40 (per move) | recorded sound | `target.lock` | 400 | game event | `target.lock` |
+| `target.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `target.finish.win` | 1000 | success sting | `target.finish.win` |
+| `target.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `target.sting.win` | 200 | game event | `target.sting.win` |
+| `target.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `target.finish.loss` | 1000 | success sting | `target.finish.loss` |
+| `target.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `target.sting.loss` | 200 | game event | `target.sting.loss` |
 | `music.target` | Exact round bed: music_number_1 (number bed shared with other games) |  | loop | recorded sound | `music_number_1` (shared) | 60000 | music | `music_number_target` |
 
 ### Integer Pyramid
@@ -2149,6 +1999,10 @@ Grouped by game or screen.
 | `numpyramid.seam` | a sum the player had a hand in comes out right: a faint gold seam [number.md] |  | 5–40 (per move) | recorded sound | `numpyramid.seam` | 200 | game event | `numpyramid.seam` |
 | `numpyramid.crack` | a sum the player had a hand in comes out wrong: a red crack between the three stones [number.md] |  | 5–40 (per move) | recorded sound | `numpyramid.crack` | 250 | game event | `numpyramid.crack` |
 | `numpyramid.row` | a full row of the pyramid right (wired with the effects kit) [number.md] |  | 5–40 (per move) | recorded sound | `numpyramid.row` | 300 | game event | `numpyramid.row` |
+| `numpyramid.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `numpyramid.finish.win` | 1000 | success sting | `numpyramid.finish.win` |
+| `numpyramid.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `numpyramid.sting.win` | 200 | game event | `numpyramid.sting.win` |
+| `numpyramid.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `numpyramid.finish.loss` | 1000 | success sting | `numpyramid.finish.loss` |
+| `numpyramid.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `numpyramid.sting.loss` | 200 | game event | `numpyramid.sting.loss` |
 | `music.numpyramid` | Integer Pyramid round bed: music_number_2 (number bed shared with other games) |  | loop | recorded sound | `music_number_2` (shared) | 60000 | music | `music_number_numpyramid` |
 
 ### Kakuro
@@ -2165,6 +2019,10 @@ Grouped by game or screen.
 | `kakuro.clear` | Clear empties a square that held a digit or marks [number.md] |  | 5–40 (per move) | recorded sound | `kakuro.clear` | 528 | game event | `kakuro.clear` |
 | `kakuro.broken` | a run newly breaks a rule (a repeat, past its clue, out of reach): its clue turns red [number.md] |  | 5–40 (per move) | recorded sound | `kakuro.broken` | 250 | game event | `kakuro.broken` |
 | `kakuro.combo` | one digit completes two runs at once (in place of kakuro.run) [number.md] |  | 5–40 (per move) | recorded sound | `kakuro.combo` | 600 | game event | `kakuro.combo` |
+| `kakuro.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `kakuro.finish.win` | 1000 | success sting | `kakuro.finish.win` |
+| `kakuro.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `kakuro.sting.win` | 200 | game event | `kakuro.sting.win` |
+| `kakuro.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `kakuro.finish.loss` | 1000 | success sting | `kakuro.finish.loss` |
+| `kakuro.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `kakuro.sting.loss` | 200 | game event | `kakuro.sting.loss` |
 | `music.kakuro` | Kakuro round bed: music_number_2 (number bed shared with other games) |  | loop | recorded sound | `music_number_2` (shared) | 60000 | music | `music_number_kakuro` |
 
 ### Operator
@@ -2187,6 +2045,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `numhunt.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `numhunt.finish.win` | 1000 | success sting | `numhunt.finish.win` |
+| `numhunt.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `numhunt.sting.win` | 200 | game event | `numhunt.sting.win` |
+| `numhunt.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `numhunt.finish.loss` | 1000 | success sting | `numhunt.finish.loss` |
+| `numhunt.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `numhunt.sting.loss` | 200 | game event | `numhunt.sting.loss` |
 | `numhunt.discsPop` | Ascend: Finish (last disc tapped): discs pop upwards in order [speed-attention.md] |  | 0–1 | recorded sound | `numhunt.discsPop` | 1100 | success sting | `numhunt.discsPop` |
 | `numhunt.note-low` | Ascend: A right tap, taps 1–8: one marimba note, a step higher each tap [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `numhunt.note-low` | 300 | game event | `numhunt.note-low` |
 | `numhunt.note-mid` | Ascend: A right tap, taps 9–16 [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `numhunt.note-mid` | 300 | game event | `numhunt.note-mid` |
@@ -2217,6 +2079,10 @@ Grouped by game or screen.
 | `whack.sink` | A gopher sinks away unbonked (at most one per 200 ms) [arcade-effects.md] | The target sinks and fades | 45–60 | recorded sound | `whack.sink` | 150 | game event | `whack.sink` |
 | `whack.hedgehogUp` | A hedgehog pops up (in place of whack.popUp) [arcade-effects.md] | The hedgehog rises from its burrow | 10–15 | recorded sound | `whack.hedgehogUp` | 200 | game event | `whack.hedgehogUp` |
 | `whack.emptyTap` | A tap on an empty hole (−3 points) [arcade-effects.md] | Nothing is drawn yet (the score drops by 3) | 0–10 | recorded sound | `whack.emptyTap` | 200 | game event | `whack.emptyTap` |
+| `whack.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `whack.finish.win` | 1000 | success sting | `whack.finish.win` |
+| `whack.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `whack.sting.win` | 200 | game event | `whack.sting.win` |
+| `whack.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `whack.finish.loss` | 1000 | success sting | `whack.finish.loss` |
+| `whack.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `whack.sting.loss` | 200 | game event | `whack.sting.loss` |
 | `whack.finale` | Bonk: End of run, local whackGame.score ≥ 120: hard hats fly up as gophers pop out together [speed-attention.md] |  | 0–1 | recorded sound | `whack.finale` | 1100 | success sting | `whack.finale` |
 | `whack.bonk` | Bonk: A right hit (gold or red hat): a cartoon bonk, pitched up for streaks [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `whack.bonk` | 180 | game event | `whack.bonk` |
 | `whack.whistle` | Bonk: The rule flip: a short double whistle [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `whack.whistle` | 450 | game event | `whack.whistle` |
@@ -2235,6 +2101,10 @@ Grouped by game or screen.
 |---|---|---|---|---|---|---|---|---|
 | `chain.linkTone` | Don't Break the Chain: A link is tapped: a synthesised tone a semitone higher per link [core.md] |  | 10–40 | recorded sound | `chain.linkTone` | 110 | game event | `chain.linkTone` |
 | `chain.breakTone` | Don't Break the Chain: The chain breaks: a falling synthesised sawtooth [core.md] |  | 0–1 | recorded sound | `chain.breakTone` | 380 | fail sting | `chain.breakTone` |
+| `chain.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `chain.finish.win` | 1000 | success sting | `chain.finish.win` |
+| `chain.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `chain.sting.win` | 200 | game event | `chain.sting.win` |
+| `chain.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `chain.finish.loss` | 1000 | success sting | `chain.finish.loss` |
+| `chain.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `chain.sting.loss` | 200 | game event | `chain.sting.loss` |
 | `chain.finishShine` | Don't Break the Chain: Chain completed: gold chain glows, shine runs along every link [speed-attention.md] |  | 0–1 | recorded sound | `chain.finishShine` | 1100 | success sting | `chain.finishShine` |
 | `chain.faster` | Don't Break the Chain: The FASTER banner (a speed-up link; not when the REVERSE flash takes the same link) [speed-attention.md] |  | 5–40 (per move) | recorded sound | `chain.faster` | 350 | game event | `chain.faster` |
 | `chain.reverse` | Don't Break the Chain: chainCycleRev 1: the ← REVERSE flash as the reversed board starts [speed-attention.md] |  | 5–40 (per move) | recorded sound | `chain.reverse` | 500 | game event | `chain.reverse` |
@@ -2261,6 +2131,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `sprint.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `sprint.finish.win` | 1000 | success sting | `sprint.finish.win` |
+| `sprint.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `sprint.sting.win` | 200 | game event | `sprint.sting.win` |
+| `sprint.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `sprint.finish.loss` | 1000 | success sting | `sprint.finish.loss` |
+| `sprint.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `sprint.sting.loss` | 200 | game event | `sprint.sting.loss` |
 | `sprint.set` | The starter's "Set" [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `sprint.set` | 200 | game event | `sprint.set` |
 | `sprint.go` | GO: the race starts (the gun's stand-in) [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `sprint.go` | 200 | game event | `sprint.go` |
 | `sprint.step` | A step in rhythm (spaced 60 ms or more) [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `sprint.step` | 200 | game event | `sprint.step` |
@@ -2283,6 +2157,10 @@ Grouped by game or screen.
 | `clayshoot.birdIn` | A bird flies in (don't shoot) [arcade-effects.md] | The bird crosses the sky | 14–16 | recorded sound | `clayshoot.birdIn` | 500 | game event | `clayshoot.birdIn` |
 | `clayshoot.escape` | A clay escapes unshot [arcade-effects.md] | Its HUD pip turns red | 0–25 | recorded sound | `clayshoot.escape` | 300 | game event | `clayshoot.escape` |
 | `pz_clay_hit` | Pull!: A clay is hit [core.md] |  | 10–25 | recorded sound | `pz_clay_hit` | 780 | game event | `pz_clay_hit` |
+| `clayshoot.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `clayshoot.finish.win` | 1000 | success sting | `clayshoot.finish.win` |
+| `clayshoot.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `clayshoot.sting.win` | 200 | game event | `clayshoot.sting.win` |
+| `clayshoot.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `clayshoot.finish.loss` | 1000 | success sting | `clayshoot.finish.loss` |
+| `clayshoot.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `clayshoot.sting.loss` | 200 | game event | `clayshoot.sting.loss` |
 | `clayshoot.finalBurst` | Pull!: End of run, local clay score ≥ 120: final burst of clay fragments [speed-attention.md] |  | 0–1 | recorded sound | `clayshoot.finalBurst` | 1100 | success sting | `clayshoot.finalBurst` |
 | `clayshoot.goldShatter` | Pull!: A gold clay is hit (shatter with gold sparkle) [speed-attention.md] |  | 5–40 (per move) | recorded sound | `clayshoot.goldShatter` | 433 | game event | `clayshoot.goldShatter` |
 | `clayshoot.birdStartle` | Pull!: A bird is shot (feathers drift) [speed-attention.md] |  | 5–40 (per move) | recorded sound | `clayshoot.birdStartle` | 600 | game event | `clayshoot.birdStartle` |
@@ -2299,6 +2177,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `snap.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `snap.finish.win` | 1000 | success sting | `snap.finish.win` |
+| `snap.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `snap.sting.win` | 200 | game event | `snap.sting.win` |
+| `snap.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `snap.finish.loss` | 1000 | success sting | `snap.finish.loss` |
+| `snap.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `snap.sting.loss` | 200 | game event | `snap.sting.loss` |
 | `music.snap` | Snap round bed: music_speed_2 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_2` (shared) | 60000 | music | `music_speed_snap` |
 
 ### Tenfall
@@ -2310,6 +2192,10 @@ Grouped by game or screen.
 | `tendrop.clear` | a target is cleared [number.md] |  | 5–40 (per move) | recorded sound | `tendrop.clear` | 360 | game event | `tendrop.clear` |
 | `tendrop.reset` | the total overshoots and resets [number.md] |  | 5–40 (per move) | recorded sound | `tendrop.reset` | 360 | fail sting | `tendrop.reset` |
 | `tendrop.solve` | all ten targets cleared: last target bursts, remaining tiles shimmer [number.md] |  | 0–1 | recorded sound | `tendrop.solve` | 1200 | success sting | `tendrop.solve` |
+| `tendrop.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `tendrop.finish.win` | 1000 | success sting | `tendrop.finish.win` |
+| `tendrop.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `tendrop.sting.win` | 200 | game event | `tendrop.sting.win` |
+| `tendrop.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `tendrop.finish.loss` | 1000 | success sting | `tendrop.finish.loss` |
+| `tendrop.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `tendrop.sting.loss` | 200 | game event | `tendrop.sting.loss` |
 | `tendrop.count` | Tenfall: The total counting to its new value: one soft tick a step [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `tendrop.count` | 30 | game event | `tendrop.count` |
 | `tendrop.near` | Tenfall: The total within 5 of the target: a faint rising shimmer [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `tendrop.near` | 300 | game event | `tendrop.near` |
 | `tendrop.tenBurst` | Tenfall: A target hit: tiles clacking and a bright burst [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `tendrop.tenBurst` | 500 | game event | `tendrop.tenBurst` |
@@ -2321,6 +2207,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `truecolours.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `truecolours.finish.win` | 1000 | success sting | `truecolours.finish.win` |
+| `truecolours.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `truecolours.sting.win` | 200 | game event | `truecolours.sting.win` |
+| `truecolours.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `truecolours.finish.loss` | 1000 | success sting | `truecolours.finish.loss` |
+| `truecolours.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `truecolours.sting.loss` | 200 | game event | `truecolours.sting.loss` |
 | `music.truecolours` | True Colours round bed: music_speed_1 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_1` (shared) | 60000 | music | `music_speed_truecolours` |
 
 ### Bomb Defusal
@@ -2334,18 +2224,30 @@ Grouped by game or screen.
 | `bomb.instant` | Expert: a wrong step sets the bomb off at once (the Attention overhaul's levels) [logic.md] |  | 5–40 (per move) | recorded sound | `bomb.instant` | 800 | game event | `bomb.instant` |
 | `bomb.defuse` | DEFUSE is tapped (the submission; not a verdict) [logic.md] |  | 0–1 | recorded sound | `bomb.defuse` | 640 | success sting | `bomb.defuse` |
 | `bomb.solve` | The reveal shows a verified defuse [logic.md] |  | 0–1 | recorded sound | `bomb.solve` | 700 | success sting | `bomb.solve` |
+| `bomb.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `bomb.finish.win` | 1000 | success sting | `bomb.finish.win` |
+| `bomb.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `bomb.sting.win` | 200 | game event | `bomb.sting.win` |
+| `bomb.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `bomb.finish.loss` | 1000 | success sting | `bomb.finish.loss` |
+| `bomb.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `bomb.sting.loss` | 200 | game event | `bomb.sting.loss` |
 | `music.bomb` | Bomb Defusal round bed: music_logic_3 (attention bed shared with other games) |  | loop | recorded sound | `music_logic_3` (shared) | 60000 | music | `music_attention_bomb` |
 
 ### Common Ground
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `commonground.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `commonground.finish.win` | 1000 | success sting | `commonground.finish.win` |
+| `commonground.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `commonground.sting.win` | 200 | game event | `commonground.sting.win` |
+| `commonground.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `commonground.finish.loss` | 1000 | success sting | `commonground.finish.loss` |
+| `commonground.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `commonground.sting.loss` | 200 | game event | `commonground.sting.loss` |
 | `music.commonground` | Common Ground round bed: music_attention_1 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_1` (shared) | 60000 | music | `music_attention_commonground` |
 
 ### Double Take
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `spotdiff.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `spotdiff.finish.win` | 1000 | success sting | `spotdiff.finish.win` |
+| `spotdiff.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `spotdiff.sting.win` | 200 | game event | `spotdiff.sting.win` |
+| `spotdiff.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `spotdiff.finish.loss` | 1000 | success sting | `spotdiff.finish.loss` |
+| `spotdiff.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `spotdiff.sting.loss` | 200 | game event | `spotdiff.sting.loss` |
 | `spotdiff.hidden` | Double Take: The hidden seventh found [speed-attention.md] |  | 5–40 (per move) | recorded sound | `spotdiff.hidden` | 600 | game event | `spotdiff.hidden` |
 | `spotdiff.pictureOut` | Double Take: A picture done: it slides out as the next comes in [speed-attention.md] |  | 5–40 (per move) | recorded sound | `spotdiff.pictureOut` | 350 | game event | `spotdiff.pictureOut` |
 | `spotdiff.allFound` | Double Take: Sixth difference of a picture found: all six glow in both panels (spotRev 1: after picture 1 too, then picture 2 slides in) [speed-attention.md] |  | 0–1 | recorded sound | `spotdiff.allFound` | 1100 | success sting | `spotdiff.allFound` |
@@ -2372,6 +2274,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `maze.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `maze.finish.win` | 1000 | success sting | `maze.finish.win` |
+| `maze.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `maze.sting.win` | 200 | game event | `maze.sting.win` |
+| `maze.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `maze.finish.loss` | 1000 | success sting | `maze.finish.loss` |
+| `maze.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `maze.sting.loss` | 200 | game event | `maze.sting.loss` |
 | `maze.step` | Labyrinth: Each step of the trail (a little higher past each junction) [speed-attention.md] |  | 5–40 (per move) | recorded sound | `maze.step` | 50 | game event | `maze.step` |
 | `maze.bump` | Labyrinth: A step into a wall: the trail end flashes [speed-attention.md] |  | 5–40 (per move) | recorded sound | `maze.bump` | 120 | fail sting | `maze.bump` |
 | `maze.back` | Labyrinth: A step back along the trail (it retracts) [speed-attention.md] |  | 5–40 (per move) | recorded sound | `maze.back` | 40 | game event | `maze.back` |
@@ -2383,12 +2289,20 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `landing.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `landing.finish.win` | 1000 | success sting | `landing.finish.win` |
+| `landing.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `landing.sting.win` | 200 | game event | `landing.sting.win` |
+| `landing.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `landing.finish.loss` | 1000 | success sting | `landing.finish.loss` |
+| `landing.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `landing.sting.loss` | 200 | game event | `landing.sting.loss` |
 | `music.landing` | Landing Lights round bed: music_attention_1 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_1` (shared) | 60000 | music | `music_attention_landing` |
 
 ### Matchmaker
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `pairmatch.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `pairmatch.finish.win` | 1000 | success sting | `pairmatch.finish.win` |
+| `pairmatch.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `pairmatch.sting.win` | 200 | game event | `pairmatch.sting.win` |
+| `pairmatch.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `pairmatch.finish.loss` | 1000 | success sting | `pairmatch.finish.loss` |
+| `pairmatch.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `pairmatch.sting.loss` | 200 | game event | `pairmatch.sting.loss` |
 | `pairmatch.flip` | Matchmaker: A card turned over [speed-attention.md] |  | 5–40 (per move) | recorded sound | `pairmatch.flip` | 100 | game event | `pairmatch.flip` |
 | `pairmatch.match` | Matchmaker: A match: both cards lift and lock face up (from a streak of two, the kit's rising combo tone instead) [speed-attention.md] |  | 5–40 (per move) | recorded sound | `pairmatch.match` | 350 | game event | `pairmatch.match` |
 | `pairmatch.miss` | Matchmaker: A miss: the cards flip back [speed-attention.md] |  | 5–40 (per move) | recorded sound | `pairmatch.miss` | 150 | fail sting | `pairmatch.miss` |
@@ -2429,12 +2343,20 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `cups.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `cups.finish.win` | 1000 | success sting | `cups.finish.win` |
+| `cups.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `cups.sting.win` | 200 | game event | `cups.sting.win` |
+| `cups.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `cups.finish.loss` | 1000 | success sting | `cups.finish.loss` |
+| `cups.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `cups.sting.loss` | 200 | game event | `cups.sting.loss` |
 | `music.cups` | Three Cups round bed: music_attention_1 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_1` (shared) | 60000 | music | `music_attention_cups` |
 
 ### Blueprint
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `blueprint.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `blueprint.finish.win` | 1000 | success sting | `blueprint.finish.win` |
+| `blueprint.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `blueprint.sting.win` | 200 | game event | `blueprint.sting.win` |
+| `blueprint.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `blueprint.finish.loss` | 1000 | success sting | `blueprint.finish.loss` |
+| `blueprint.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `blueprint.sting.loss` | 200 | game event | `blueprint.sting.loss` |
 | `music.blueprint` | Blueprint round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_blueprint` |
 
 ### Chroma Lines
@@ -2451,6 +2373,10 @@ Grouped by game or screen.
 | `flow.undo` | flowRev 4: Undo takes the last line back (stand-in blockparty.undo) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.undo` | 170 | game event | `flow.undo` |
 | `flow.reset` | flowRev 4: Reset clears every line (stand-in moment.undo.swipe) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.reset` | 320 | fail sting | `flow.reset` |
 | `flow.lossEnds` | flowRev 4, the buzzer: the open ends of the lines not joined pulse red (stand-in maze.deadEnd) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.lossEnds` | 440 | game event | `flow.lossEnds` |
+| `flow.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `flow.finish.win` | 1000 | success sting | `flow.finish.win` |
+| `flow.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `flow.sting.win` | 200 | game event | `flow.sting.win` |
+| `flow.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `flow.finish.loss` | 1000 | success sting | `flow.finish.loss` |
+| `flow.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `flow.sting.loss` | 200 | game event | `flow.sting.loss` |
 | `music.flow` | Chroma Lines round bed: music_logic_2 (pattern bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_pattern_flow` |
 
 ### Gradient
@@ -2471,6 +2397,10 @@ Grouped by game or screen.
 | `unblock.solve` | The solving drop: the gold car revs back and drives out through the exit with speed streaks [pattern.md (Gridlock (unblock))] |  | 0–1 | recorded sound | `unblock.solve` | 2470 | success sting | `unblock.solve` |
 | `unblock.gateOpen` | The lit lot's win (unblockRev 5, the Pattern redesign of 14 Dec 2026): the gate's two lamps go green and the exit lane lights gold as the gold car drives out; a soft electric click and a rising two-note chime [pattern.md (Gridlock (unblock))] |  | 5–40 (per move) | recorded sound | `arc_latch` (shared) | 600 | game event | `unblock.gateOpen` |
 | `unblock.hazard` | The lit lot's loss at the buzzer: the cars still in the gold car's row ringed red, the rest dimmed, the gold car's hazard lights blinking three times; a dry indicator tick-tock [pattern.md (Gridlock (unblock))] |  | 5–40 (per move) | recorded sound | `unblock.hazard` | 800 | game event | `unblock.hazard` |
+| `unblock.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `unblock.finish.win` | 1000 | success sting | `unblock.finish.win` |
+| `unblock.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `unblock.sting.win` | 200 | game event | `unblock.sting.win` |
+| `unblock.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `unblock.finish.loss` | 1000 | success sting | `unblock.finish.loss` |
+| `unblock.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `unblock.sting.loss` | 200 | game event | `unblock.sting.loss` |
 | `music.unblock` | Gridlock round bed: music_pattern_2 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_2` (shared) | 60000 | music | `music_pattern_unblock` |
 
 ### Heave
@@ -2485,6 +2415,10 @@ Grouped by game or screen.
 | `push.stuck` | A crate pushed where it can never leave: a warning creak (fired by the deadlock hint on Easy and Normal and, on pushRev 4, by every crate cornered off a mark; moment.outofmoves.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.stuck` | 200 | game event | `push.stuck` |
 | `push.undo` | An Undo on pushRev 4, which costs a move (the "+1 move" chip pops; blockparty.undo.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.undo` | 168 | game event | `push.undo` |
 | `push.lost` | The buzzer on an unsolved pushRev 4 room: the cornered crate turns red and the worker sags (beat.missThud.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.lost` | 108 | fail sting | `push.lost` |
+| `push.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `push.finish.win` | 1000 | success sting | `push.finish.win` |
+| `push.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `push.sting.win` | 200 | game event | `push.sting.win` |
+| `push.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `push.finish.loss` | 1000 | success sting | `push.finish.loss` |
+| `push.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `push.sting.loss` | 200 | game event | `push.sting.loss` |
 | `music.push` | Heave round bed: music_logic_3 (pattern bed shared with other games) |  | loop | recorded sound | `music_logic_3` (shared) | 60000 | music | `music_pattern_push` |
 
 ### Lightbender
@@ -2502,6 +2436,10 @@ Grouped by game or screen.
 | `laser.solve` | The beam flares to full and the gems burst with light in beam order [pattern.md (Lightbender (laser))] |  | 0–1 | recorded sound | `laser.solve` | 1150 | success sting | `laser.solve` |
 | `laser.boardWin` | The Pattern redesign's win on the board (14 Dec 2026): the beam draws out again and lights the gems in turn; the chime as it reaches the last (stand-in sfx_spark_chime.mp3) [pattern.md (Lightbender (laser))] |  | 5–40 (per move) | recorded sound | `laser.boardWin` | 560 | game event | `laser.boardWin` |
 | `laser.beamEnd` | The redesign's loss at the buzzer: the beam draws out and sparks against the wall where it ends, the gems it missed ringed red; the crackle as it strikes (stand-in sfx_meter_crackle_1.mp3) [pattern.md (Lightbender (laser))] |  | 5–40 (per move) | recorded sound | `laser.beamEnd` | 360 | game event | `laser.beamEnd` |
+| `laser.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `laser.finish.win` | 1000 | success sting | `laser.finish.win` |
+| `laser.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `laser.sting.win` | 200 | game event | `laser.sting.win` |
+| `laser.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `laser.finish.loss` | 1000 | success sting | `laser.finish.loss` |
+| `laser.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `laser.sting.loss` | 200 | game event | `laser.sting.loss` |
 | `music.laser` | Lightbender round bed: music_pattern_3 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_3` (shared) | 60000 | music | `music_pattern_laser` |
 
 ### Pipeline
@@ -2517,6 +2455,10 @@ Grouped by game or screen.
 | `pipes.undo` | Undo turns the last tile you turned back (the redesign, 14 Dec 2026; stand-in blockparty.undo.mp3) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.undo` | 168 | game event | `pipes.undo` |
 | `pipes.reset` | Reset turns every tile back to the deal, after asking (stand-in moment.undo.swipe.mp3) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.reset` | 323 | fail sting | `pipes.reset` |
 | `pipes.leak` | The loss at the buzzer: the water stops at the breaks, the caps light and drip (stand-in pipes.drain.mp3) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.leak` | 468 | game event | `pipes.leak` |
+| `pipes.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `pipes.finish.win` | 1000 | success sting | `pipes.finish.win` |
+| `pipes.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `pipes.sting.win` | 200 | game event | `pipes.sting.win` |
+| `pipes.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `pipes.finish.loss` | 1000 | success sting | `pipes.finish.loss` |
+| `pipes.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `pipes.sting.loss` | 200 | game event | `pipes.sting.loss` |
 | `music.pipes` | Pipeline round bed: music_logic_2 (pattern bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_pattern_pipes` |
 
 ### Skid
@@ -2534,6 +2476,9 @@ Grouped by game or screen.
 | `iceslide.solve` | The ball arrives at the exit: gold burst, the ice frosts over and shatters into glints, the portals flare [pattern.md (Skid (iceslide))] |  | 0–1 | recorded sound | `iceslide.solve` | 1200 | success sting | `iceslide.solve` |
 | `iceslide.exitFlare` | The round's win on the board (the Pattern redesign, 14 Dec 2026): the last slide replays into the gold exit, the ball sinks into it and the exit flares, sparks rising (iceslide.solve.mp3, quieter, until its own file) [pattern.md (Skid (iceslide))] |  | 5–40 (per move) | recorded sound | `iceslide.exitFlare` | 900 | game event | `iceslide.exitFlare` |
 | `iceslide.lastSlide` | The round's loss on the board at the buzzer: the last slide replays along a dotted red line and a dotted red ring marks where it ended (iceslide.slideLong.mp3, quieter, until its own file) [pattern.md (Skid (iceslide))] |  | 5–40 (per move) | recorded sound | `iceslide.lastSlide` | 800 | game event | `iceslide.lastSlide` |
+| `iceslide.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `iceslide.sting.win` | 200 | game event | `iceslide.sting.win` |
+| `iceslide.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `iceslide.finish.loss` | 1000 | success sting | `iceslide.finish.loss` |
+| `iceslide.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `iceslide.sting.loss` | 200 | game event | `iceslide.sting.loss` |
 | `music.iceslide` | Skid round bed: music_pattern_2 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_2` (shared) | 60000 | music | `music_pattern_iceslide` |
 
 ### Tessellate
@@ -2550,6 +2495,10 @@ Grouped by game or screen.
 | `blockparty.solve` | All squares covered: rings leave the pegs, then a shine sweeps outwards [pattern.md (Tessellate (blockparty))] |  | 0–1 | recorded sound | `blockparty.solve` | 1100 | success sting | `blockparty.solve` |
 | `blockparty.lockIn` | The win finish (Pattern redesign, 14 Dec 2026): each of the last pieces placed comes down again and locks in, one by one (block.place.mp3 until its own file); then the light sweeps the board with gold sparks, on the stage 12 slot blockparty.finish (stage12-elevenlabs.md) [pattern.md (Tessellate (blockparty))] |  | 5–40 (per move) | recorded sound | `blockparty.lockIn` | 180 | game event | `blockparty.lockIn` |
 | `blockparty.gapsLeft` | The loss finish (the buzzer with squares uncovered): the empty squares glow red, the shelf's pieces grey out (blockparty.illegal.mp3 until its own file) [pattern.md (Tessellate (blockparty))] |  | 5–40 (per move) | recorded sound | `blockparty.gapsLeft` | 800 | game event | `blockparty.gapsLeft` |
+| `blockparty.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `blockparty.finish.win` | 1000 | success sting | `blockparty.finish.win` |
+| `blockparty.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `blockparty.sting.win` | 200 | game event | `blockparty.sting.win` |
+| `blockparty.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `blockparty.finish.loss` | 1000 | success sting | `blockparty.finish.loss` |
+| `blockparty.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `blockparty.sting.loss` | 200 | game event | `blockparty.sting.loss` |
 | `music.blockparty` | Tessellate round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_blockparty` |
 
 ### Topsy-Turvy
@@ -2565,12 +2514,20 @@ Grouped by game or screen.
 | `gravity.outOfTilts` | The tilt that used the board's last one: a closing clunk (since 15 Nov 2026, silent before; checkout.thud.mp3 until its own file) [pattern.md (Topsy-Turvy (gravity))] |  | 5–40 (per move) | recorded sound | `gravity.outOfTilts` | 606 | game event | `gravity.outOfTilts` |
 | `gravity.solve` | The solving tilt: the balls light up on their holes one after another [pattern.md (Topsy-Turvy (gravity))] |  | 0–1 | recorded sound | `gravity.solve` | 1150 | success sting | `gravity.solve` |
 | `gravity.missed` | The buzzer's in-world loss (the Pattern redesign, 14 Dec 2026): the board settles and the balls left out of their holes get red rings. Plays the out-of-tilts recording, a little quieter, until its own file (a low, soft glass-on-stone settle with a muted two-note fall) [pattern.md (Topsy-Turvy (gravity))] |  | 5–40 (per move) | recorded sound | `gravity.missed` | 600 | fail sting | `gravity.missed` |
+| `gravity.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `gravity.finish.win` | 1000 | success sting | `gravity.finish.win` |
+| `gravity.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `gravity.sting.win` | 200 | game event | `gravity.sting.win` |
+| `gravity.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `gravity.finish.loss` | 1000 | success sting | `gravity.finish.loss` |
+| `gravity.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `gravity.sting.loss` | 200 | game event | `gravity.sting.loss` |
 | `music.gravity` | Topsy-Turvy round bed: music_pattern_3 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_3` (shared) | 60000 | music | `music_pattern_gravity` |
 
 ### Trio
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `trio.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `trio.finish.win` | 1000 | success sting | `trio.finish.win` |
+| `trio.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `trio.sting.win` | 200 | game event | `trio.sting.win` |
+| `trio.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `trio.finish.loss` | 1000 | success sting | `trio.finish.loss` |
+| `trio.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `trio.sting.loss` | 200 | game event | `trio.sting.loss` |
 | `music.trio` | Trio round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_trio` |
 
 ### Turntable
@@ -2582,12 +2539,20 @@ Grouped by game or screen.
 | `rings.jewelOn` | Rings: A jewel lands on its ring (a library stand-in until Joe's recording) [comebacks-dec-2026.md] |  | 0–40 | recorded sound | `arc_marble_clink` (shared) | 120 | game event | `rings.jewelOn` |
 | `rings.turn` | A turn: the ring rotates and every linked ring that moved flashes [pattern.md (Turntable (rings))] |  | 5–40 (per move) | recorded sound | `rings.turn` | 210 | game event | `rings.turn` |
 | `rings.solve` | The record spins up through two turns with the spokes strobing [pattern.md (Turntable (rings))] |  | 0–1 | recorded sound | `rings.solve` | 1100 | success sting | `rings.solve` |
+| `rings.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `rings.finish.win` | 1000 | success sting | `rings.finish.win` |
+| `rings.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `rings.sting.win` | 200 | game event | `rings.sting.win` |
+| `rings.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `rings.finish.loss` | 1000 | success sting | `rings.finish.loss` |
+| `rings.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `rings.sting.loss` | 200 | game event | `rings.sting.loss` |
 | `music.rings` | Turntable round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_rings` |
 
 ### Untangle
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `untangle.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `untangle.finish.win` | 1000 | success sting | `untangle.finish.win` |
+| `untangle.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `untangle.sting.win` | 200 | game event | `untangle.sting.win` |
+| `untangle.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `untangle.finish.loss` | 1000 | success sting | `untangle.finish.loss` |
+| `untangle.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `untangle.sting.loss` | 200 | game event | `untangle.sting.loss` |
 | `music.untangle` | Untangle round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_untangle` |
 
 ### Ball Tracker
@@ -2610,6 +2575,9 @@ Grouped by game or screen.
 | `balltrack.go` | Ball Tracker: The marbles released (a library stand-in until Joe's recording) [comebacks-dec-2026.md] |  | 0–6 | recorded sound | `balltrack.go` | 528 | game event | `balltrack.go` |
 | `balltrack.marbleIn` | Ball Tracker: A marble drops into its cup (a library stand-in until Joe's recording) [comebacks-dec-2026.md] |  | 0–30 | recorded sound | `arc_marble_clink` (shared) | 120 | game event | `balltrack.marbleIn` |
 | `balltrack.stray` | Ball Tracker: A marble goes astray (a library stand-in until Joe's recording) [comebacks-dec-2026.md] |  | 0–30 | recorded sound | `arc_wood_knock` (shared) | 90 | game event | `balltrack.stray` |
+| `balltrack.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `balltrack.finish.win` | 1000 | success sting | `balltrack.finish.win` |
+| `balltrack.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `balltrack.finish.loss` | 1000 | success sting | `balltrack.finish.loss` |
+| `balltrack.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `balltrack.sting.loss` | 200 | game event | `balltrack.sting.loss` |
 | `balltrack.booster` | Ball Tracker: A marble rolls onto a booster [strategy-elevenlabs.md] |  | 5–20 | recorded sound | `balltrack.booster` | 200 | game event | `balltrack.booster` |
 | `balltrack.combo` | Ball Tracker: The home-in-a-row combo steps up (a step higher each time) [strategy-elevenlabs.md] |  | 0–30 | recorded sound | `balltrack.combo` | 300 | game event | `balltrack.combo` |
 | `balltrack.cupPulse` | Ball Tracker: One second before the cups move [strategy-elevenlabs.md] |  | 2 | recorded sound | `balltrack.cupPulse` | 400 | game event | `balltrack.cupPulse` |
@@ -2638,12 +2606,18 @@ Grouped by game or screen.
 | `sudoku.check` | Box Six Expert: Check pressed with no clash (a clash plays sudoku.clash as it shows) [logic.md] |  | 5–40 (per move) | recorded sound | `sudoku.check` | 200 | game event | `sudoku.check` |
 | `sudoku.combo` | Box Six: A digit completes two or more rows, columns or boxes at once (in place of sudoku.line) [logic.md] |  | 5–40 (per move) | recorded sound | `sudoku.combo` | 800 | game event | `sudoku.combo` |
 | `sudoku.clear` | Box Six: A digit or pencil marks cleared (Clear, Backspace, or the same digit tapped again) [logic.md] |  | 5–40 (per move) | recorded sound | `sudoku.clear` | 120 | game event | `sudoku.clear` |
+| `sudoku.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `sudoku.finish.win` | 1000 | success sting | `sudoku.finish.win` |
+| `sudoku.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `sudoku.finish.loss` | 1000 | success sting | `sudoku.finish.loss` |
+| `sudoku.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `sudoku.sting.loss` | 200 | game event | `sudoku.sting.loss` |
 | `music.sudoku` | Box Six round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_sudoku` |
 
 ### Codebreaker
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `codebreaker.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `codebreaker.finish.win` | 1000 | success sting | `codebreaker.finish.win` |
+| `codebreaker.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `codebreaker.finish.loss` | 1000 | success sting | `codebreaker.finish.loss` |
+| `codebreaker.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `codebreaker.sting.loss` | 200 | game event | `codebreaker.sting.loss` |
 | `music.codebreaker` | Codebreaker round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_codebreaker` |
 
 ### Colour Flood
@@ -2660,12 +2634,18 @@ Grouped by game or screen.
 | `flood.combo` | Colour Flood: 20 or more squares in one move (in place of flood.spread) [logic.md] |  | 5–40 (per move) | recorded sound | `flood.combo` | 600 | game event | `flood.combo` |
 | `flood.nearPar` | Colour Flood: The moves counter first turns gold near par [logic.md] |  | 5–40 (per move) | recorded sound | `flood.nearPar` | 400 | game event | `flood.nearPar` |
 | `flood.outOfMoves` | Colour Flood: The last allowed move used up [logic.md] |  | 5–40 (per move) | recorded sound | `flood.outOfMoves` | 600 | game event | `flood.outOfMoves` |
+| `flood.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `flood.finish.win` | 1000 | success sting | `flood.finish.win` |
+| `flood.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `flood.finish.loss` | 1000 | success sting | `flood.finish.loss` |
+| `flood.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `flood.sting.loss` | 200 | game event | `flood.sting.loss` |
 | `music.flood` | Colour Flood round bed: music_logic_2 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_logic_flood` |
 
 ### Crowns
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `queens.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `queens.finish.win` | 1000 | success sting | `queens.finish.win` |
+| `queens.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `queens.finish.loss` | 1000 | success sting | `queens.finish.loss` |
+| `queens.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `queens.sting.loss` | 200 | game event | `queens.sting.loss` |
 | `music.queens` | Crowns round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_queens` |
 
 ### Dig
@@ -2689,6 +2669,9 @@ Grouped by game or screen.
 | `tower.undo` | Hanoi: Undo [logic.md] |  | 5–40 (per move) | recorded sound | `tower.undo` | 250 | game event | `tower.undo` |
 | `tower.reset` | Hanoi: Reset [logic.md] |  | 5–40 (per move) | recorded sound | `tower.reset` | 500 | fail sting | `tower.reset` |
 | `tower.near` | Hanoi: The reveal of an unfinished board one or two moves from done, once [logic.md] |  | 5–40 (per move) | recorded sound | `tower.near` | 600 | game event | `tower.near` |
+| `tower.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `tower.finish.win` | 1000 | success sting | `tower.finish.win` |
+| `tower.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `tower.finish.loss` | 1000 | success sting | `tower.finish.loss` |
+| `tower.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `tower.sting.loss` | 200 | game event | `tower.sting.loss` |
 | `music.tower` | Hanoi round bed: music_logic_3 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_3` (shared) | 60000 | music | `music_logic_tower` |
 
 ### Island Link
@@ -2705,6 +2688,9 @@ Grouped by game or screen.
 | `bridges.reset` |  [grid.md] |  | 5–40 (per move) | recorded sound | `bridges.reset` | 300 | fail sting | `bridges.reset` |
 | `bridges.carsCross` | The round is won on the board [logic-redesign-bridges.md] |  | 5–40 (per move) | recorded sound | `bridges.carsCross` | 400 | game event | `bridges.carsCross` |
 | `bridges.islandsShort` | The buzzer with islands still short [logic-redesign-bridges.md] |  | 5–40 (per move) | recorded sound | `bridges.islandsShort` | 840 | game event | `bridges.islandsShort` |
+| `bridges.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `bridges.finish.win` | 1000 | success sting | `bridges.finish.win` |
+| `bridges.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `bridges.finish.loss` | 1000 | success sting | `bridges.finish.loss` |
+| `bridges.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `bridges.sting.loss` | 200 | game event | `bridges.sting.loss` |
 | `music.bridges` | Island Link round bed: music_logic_3 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_3` (shared) | 60000 | music | `music_logic_bridges` |
 
 ### Lamplighter
@@ -2721,6 +2707,9 @@ Grouped by game or screen.
 | `lightup.clash` | A lamp is placed where it sees another (15 Nov 2026, the Logic overhaul) [logic.md] |  | 5–40 (per move) | recorded sound | `lightup.clash` | 200 | game event | `lightup.clash` |
 | `lightup.wallMet` | A wall's number is newly satisfied [logic.md] |  | 5–40 (per move) | recorded sound | `lightup.wallMet` | 200 | game event | `lightup.wallMet` |
 | `lightup.dark` | Six or fewer squares are left dark, the first time [logic.md] |  | 5–40 (per move) | recorded sound | `lightup.dark` | 200 | game event | `lightup.dark` |
+| `lightup.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `lightup.finish.win` | 1000 | success sting | `lightup.finish.win` |
+| `lightup.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `lightup.finish.loss` | 1000 | success sting | `lightup.finish.loss` |
+| `lightup.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `lightup.sting.loss` | 200 | game event | `lightup.sting.loss` |
 | `music.lightup` | Lamplighter round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_lightup` |
 
 ### Loopline
@@ -2739,6 +2728,9 @@ Grouped by game or screen.
 | `fences.branchMade` | A line drawn makes a branch (three or four lines at one stud) [logic-redesign-fences.md] |  | 5–40 (per move) | recorded sound | `fences.branchMade` | 260 | game event | `fences.branchMade` |
 | `fences.loopCurrent` | The round is won on the board [logic-redesign-fences.md] |  | 5–40 (per move) | recorded sound | `fences.loopCurrent` | 1100 | game event | `fences.loopCurrent` |
 | `fences.endsSpark` | The buzzer with the loop still open [logic-redesign-fences.md] |  | 5–40 (per move) | recorded sound | `fences.endsSpark` | 900 | game event | `fences.endsSpark` |
+| `fences.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `fences.finish.win` | 1000 | success sting | `fences.finish.win` |
+| `fences.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `fences.finish.loss` | 1000 | success sting | `fences.finish.loss` |
+| `fences.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `fences.sting.loss` | 200 | game event | `fences.sting.loss` |
 | `music.fences` | Loopline round bed: music_logic_2 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_logic_fences` |
 
 ### Minefield
@@ -2757,6 +2749,9 @@ Grouped by game or screen.
 | `minesweeper.cascadeTick` | Minefield: a cascade opens; up to 8 ticks, 45 ms apart, rising in pitch [minefield.md] |  | 5–40 (per move) | recorded sound | `minesweeper.cascadeTick` | 200 | game event | `minesweeper.cascadeTick` |
 | `minesweeper.defuse` | Minefield: each mine still hidden at the clear, one by one [minefield.md] |  | 0–1 | recorded sound | `minesweeper.defuse` | 1000 | success sting | `minesweeper.defuse` |
 | `minesweeper.tapNumber` | Minefield: a number tapped before its flags add up [minefield.md] |  | 5–40 (per move) | recorded sound | `minesweeper.tapNumber` | 80 | UI tap | `minesweeper.tapNumber` |
+| `minesweeper.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `minesweeper.finish.win` | 1000 | success sting | `minesweeper.finish.win` |
+| `minesweeper.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `minesweeper.finish.loss` | 1000 | success sting | `minesweeper.finish.loss` |
+| `minesweeper.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `minesweeper.sting.loss` | 200 | game event | `minesweeper.sting.loss` |
 | `music.minesweeper` | Minefield round bed: music_minesweeper (logic bed shared with other games) |  | loop | recorded sound | `music_minesweeper` (shared) | 60000 | music | `music_logic_minesweeper` |
 
 ### Mosaic
@@ -2777,6 +2772,9 @@ Grouped by game or screen.
 | `nonogram.line` | A line now matches its numbers (pitched up for several at once) [logic.md] |  | 1–5 | recorded sound | `nonogram.line` | 420 | game event | `nonogram.line` |
 | `nonogram.autoCross` | Mosaic Easy: a line matching its numbers crosses its empty squares [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.autoCross` | 200 | game event | `nonogram.autoCross` |
 | `nonogram.combo` | Mosaic: Two or more lines matched at once (in place of nonogram.line) [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.combo` | 600 | game event | `nonogram.combo` |
+| `nonogram.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `nonogram.finish.win` | 1000 | success sting | `nonogram.finish.win` |
+| `nonogram.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `nonogram.finish.loss` | 1000 | success sting | `nonogram.finish.loss` |
+| `nonogram.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `nonogram.sting.loss` | 200 | game event | `nonogram.sting.loss` |
 | `music.nonogram` | Mosaic round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_nonogram` |
 
 ### Polypotions
@@ -2796,6 +2794,9 @@ Grouped by game or screen.
 | `tubes.combo` | Polypotions: A second cork within 4 s (in place of tubes.cork) [logic.md] |  | 5–40 (per move) | recorded sound | `tubes.combo` | 600 | game event | `tubes.combo` |
 | `tubes.reset` | Polypotions: Reset with moves made [logic.md] |  | 5–40 (per move) | recorded sound | `tubes.reset` | 500 | fail sting | `tubes.reset` |
 | `tubes.glint` | Polypotions: The solve: one ting per corked flask, staggered with the cork pops [logic.md] |  | 5–40 (per move) | recorded sound | `tubes.glint` | 400 | game event | `tubes.glint` |
+| `tubes.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `tubes.finish.win` | 1000 | success sting | `tubes.finish.win` |
+| `tubes.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `tubes.finish.loss` | 1000 | success sting | `tubes.finish.loss` |
+| `tubes.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `tubes.sting.loss` | 200 | game event | `tubes.sting.loss` |
 | `music.tubes` | Polypotions round bed: music_logic_3 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_3` (shared) | 60000 | music | `music_logic_tubes` |
 
 ### Regions
@@ -2813,12 +2814,18 @@ Grouped by game or screen.
 | `fillomino.pick` |  [grid.md] |  | 5–40 (per move) | recorded sound | `fillomino.pick` | 200 | game event | `fillomino.pick` |
 | `fillomino.goldSweep` | The round is won on the board [logic-redesign-fillomino.md] |  | 5–40 (per move) | recorded sound | `fillomino.goldSweep` | 1100 | game event | `fillomino.goldSweep` |
 | `fillomino.wrongSize` | The buzzer with a region of the wrong size on the board [logic-redesign-fillomino.md] |  | 5–40 (per move) | recorded sound | `fillomino.wrongSize` | 300 | fail sting | `fillomino.wrongSize` |
+| `fillomino.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `fillomino.finish.win` | 1000 | success sting | `fillomino.finish.win` |
+| `fillomino.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `fillomino.finish.loss` | 1000 | success sting | `fillomino.finish.loss` |
+| `fillomino.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `fillomino.sting.loss` | 200 | game event | `fillomino.sting.loss` |
 | `music.fillomino` | Regions round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_fillomino` |
 
 ### Round Trip
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `roundtrip.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `roundtrip.finish.win` | 1000 | success sting | `roundtrip.finish.win` |
+| `roundtrip.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `roundtrip.finish.loss` | 1000 | success sting | `roundtrip.finish.loss` |
+| `roundtrip.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `roundtrip.sting.loss` | 200 | game event | `roundtrip.sting.loss` |
 | `music.roundtrip` | Round Trip round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_roundtrip` |
 
 ### Safe Cracker
@@ -2833,6 +2840,9 @@ Grouped by game or screen.
 | `safe.solve` | A try satisfies every clue (the same test that submits) [logic.md] |  | 0–1 | recorded sound | `safe.solve` | 2200 | success sting | `safe.solve` |
 | `safe.wrongTry` | A try that breaks a clue (the broken clues flash red) [logic.md] |  | 5–40 (per move) | recorded sound | `safe.wrongTry` | 520 | fail sting | `safe.wrongTry` |
 | `safe.drumLock` | Safe Cracker: The opening: one click per drum, staggered with the drums locking [logic.md] |  | 5–40 (per move) | recorded sound | `safe.drumLock` | 150 | game event | `safe.drumLock` |
+| `safe.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `safe.finish.win` | 1000 | success sting | `safe.finish.win` |
+| `safe.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `safe.finish.loss` | 1000 | success sting | `safe.finish.loss` |
+| `safe.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `safe.sting.loss` | 200 | game event | `safe.sting.loss` |
 | `music.safe` | Safe Cracker round bed: music_logic_2 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_logic_safe` |
 
 ### Shikaku
@@ -2849,6 +2859,9 @@ Grouped by game or screen.
 | `shikaku.dragStart` | A drag starts on the board (15 Nov 2026, the Logic overhaul) [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.dragStart` | 200 | game event | `shikaku.dragStart` |
 | `shikaku.snap` | The drag's outline grows or shrinks by a square [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.snap` | 200 | game event | `shikaku.snap` |
 | `shikaku.invalid` | A rectangle is refused [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.invalid` | 420 | game event | `shikaku.invalid` |
+| `shikaku.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `shikaku.finish.win` | 1000 | success sting | `shikaku.finish.win` |
+| `shikaku.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `shikaku.finish.loss` | 1000 | success sting | `shikaku.finish.loss` |
+| `shikaku.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `shikaku.sting.loss` | 200 | game event | `shikaku.sting.loss` |
 | `music.shikaku` | Shikaku round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_shikaku` |
 
 ### Tents and Trees
@@ -2865,6 +2878,9 @@ Grouped by game or screen.
 | `tents.touch` | A tent is pitched touching another (15 Nov 2026, the Logic overhaul) [logic.md] |  | 5–40 (per move) | recorded sound | `tents.touch` | 200 | game event | `tents.touch` |
 | `tents.lonely` | A tent is pitched with no tree beside it [logic.md] |  | 5–40 (per move) | recorded sound | `tents.lonely` | 200 | game event | `tents.lonely` |
 | `tents.signMet` | A row's or column's count is met [logic.md] |  | 5–40 (per move) | recorded sound | `tents.signMet` | 200 | game event | `tents.signMet` |
+| `tents.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `tents.finish.win` | 1000 | success sting | `tents.finish.win` |
+| `tents.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `tents.finish.loss` | 1000 | success sting | `tents.finish.loss` |
+| `tents.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `tents.sting.loss` | 200 | game event | `tents.sting.loss` |
 | `music.tents` | Tents and Trees round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_tents` |
 
 ### Trail
@@ -2879,6 +2895,9 @@ Grouped by game or screen.
 | `trail.refused` | a step is refused [number.md] |  | 5–40 (per move) | recorded sound | `trail.refused` | 300 | fail sting | `trail.refused` |
 | `trail.undo` | a step is taken back (Undo, a step back, a drag back) [number.md] |  | 5–40 (per move) | recorded sound | `trail.undo` | 200 | game event | `trail.undo` |
 | `trail.reset` | Reset clears the path [number.md] |  | 5–40 (per move) | recorded sound | `trail.reset` | 300 | fail sting | `trail.reset` |
+| `trail.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `trail.finish.win` | 1000 | success sting | `trail.finish.win` |
+| `trail.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `trail.finish.loss` | 1000 | success sting | `trail.finish.loss` |
+| `trail.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `trail.sting.loss` | 200 | game event | `trail.sting.loss` |
 | `music.trail` | Trail round bed: music_logic_3 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_3` (shared) | 60000 | music | `music_logic_trail` |
 
 ### Apex
@@ -2902,6 +2921,10 @@ Grouped by game or screen.
 | `racing.grassLoop` | Apex: While off on the grass or gravel (0.25; with its file racing.grass is not played) [batch6-sports-cards.md] |  | loop | recorded sound | `racing.grassLoop` | loop | ambience | `racing.grassLoop` |
 | `racing.roar` | Apex: The finish line after lap 2 [batch6-sports-cards.md] |  | 0–1 | recorded sound | `racing.roar` | 3477 | game event | `racing.roar` |
 | `music.racing` | Apex: music_racing |  | loop | recorded sound | `music_racing` | 56000 | music | `music_racing` |
+| `racing.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `racing.finish.win` | 1000 | success sting | `racing.finish.win` |
+| `racing.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `racing.sting.win` | 200 | game event | `racing.sting.win` |
+| `racing.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `racing.finish.loss` | 1000 | success sting | `racing.finish.loss` |
+| `racing.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `racing.sting.loss` | 200 | game event | `racing.sting.loss` |
 
 ### Blockzone
 
@@ -2920,6 +2943,9 @@ Grouped by game or screen.
 | `blockfall.topOut` | Blockzone: The stack reaches the top and the run ends early (with an impact haptic) [arcade.md] |  | 0–1 | recorded sound | `blockfall.topOut` | 260 | game event | `blockfall.topOut` |
 | `blockfall.start` | Blockzone: The run starts [arcade.md] |  | 1 | recorded sound | `blockfall.start` | 120 | game event | `blockfall.start` |
 | `music.blockfall` | Blockzone: music_blockfall (music_blockfall.mp3, Joe's recording, 3 Nov 2026) |  | loop | recorded sound | `music_blockfall` | 52900 | music | `music_blockfall` |
+| `blockfall.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `blockfall.finish.win` | 1000 | success sting | `blockfall.finish.win` |
+| `blockfall.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `blockfall.sting.win` | 200 | game event | `blockfall.sting.win` |
+| `blockfall.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `blockfall.finish.loss` | 1000 | success sting | `blockfall.finish.loss` |
 | `blockfall.linesCount` | Blockzone: The end: the lines count up [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `blockfall.linesCount` | 1000 | game event | `blockfall.linesCount` |
 
 ### Breaker
@@ -2948,6 +2974,9 @@ Grouped by game or screen.
 | `breaker.multiball` | Breaker: Extra balls appear (one per ball) [arcade.md] |  | 0–6 | recorded sound | `breaker.multiball` | 64 | game event | `breaker.multiball` |
 | `breaker.paddle` | Breaker: A ball bounces off the paddle [arcade.md] |  | 30–80 | recorded sound | `arc_retro_blip` (shared) | 50 | game event | `breaker.paddle` |
 | `music.breaker` | Breaker: music_breaker |  | loop | recorded sound | `music_breaker` | loop | music | `music_breaker` |
+| `breaker.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `breaker.finish.win` | 1000 | success sting | `breaker.finish.win` |
+| `breaker.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `breaker.sting.win` | 200 | game event | `breaker.sting.win` |
+| `breaker.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `breaker.finish.loss` | 1000 | success sting | `breaker.finish.loss` |
 
 ### Charge & Bank
 
@@ -2962,6 +2991,10 @@ Grouped by game or screen.
 | `chargebank.wipe` | Charge & Bank: A surge wipes held charge (haptic impact) [arcade.md] |  | per event | recorded sound | `arc_retro_explode` (shared) | 900 | game event | `chargebank.wipe` |
 | `chargebank.buzzer` | Charge & Bank: The run's end [arcade.md] |  | per event | recorded sound | `arc_retro_pickup` (shared) | 1200 | game event | `chargebank.buzzer` |
 | `music.chargebank` | Charge & Bank (arcade, Joulz): music_blockfall (borrowed from Blockzone until its own file) |  | loop | recorded sound | `music_blockfall` (shared) | 60000 | music | `music_chargebank` |
+| `chargebank.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `chargebank.finish.win` | 1000 | success sting | `chargebank.finish.win` |
+| `chargebank.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `chargebank.sting.win` | 200 | game event | `chargebank.sting.win` |
+| `chargebank.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `chargebank.finish.loss` | 1000 | success sting | `chargebank.finish.loss` |
+| `chargebank.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `chargebank.sting.loss` | 200 | game event | `chargebank.sting.loss` |
 
 ### Circuit Duel
 
@@ -2975,6 +3008,10 @@ Grouped by game or screen.
 | `circuit.dead` | Circuit Duel: The last spark burns out (haptic impact) [arcade.md] |  | per event | recorded sound | `arc_retro_explode` (shared) | 1200 | fail sting | `circuit.dead` |
 | `circuit.stillLive` | Circuit Duel: The buzzer with the pulse still live [arcade.md] |  | per event | recorded sound | `arc_retro_pickup` (shared) | 1500 | game event | `circuit.stillLive` |
 | `music.circuit` | Circuit Duel (arcade, Joulz): music_blockfall (borrowed from Blockzone until its own file) |  | loop | recorded sound | `music_blockfall` (shared) | 60000 | music | `music_circuit` |
+| `circuit.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `circuit.finish.win` | 1000 | success sting | `circuit.finish.win` |
+| `circuit.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `circuit.sting.win` | 200 | game event | `circuit.sting.win` |
+| `circuit.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `circuit.finish.loss` | 1000 | success sting | `circuit.finish.loss` |
+| `circuit.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `circuit.sting.loss` | 200 | game event | `circuit.sting.loss` |
 
 ### Coral Pop
 
@@ -2994,6 +3031,8 @@ Grouped by game or screen.
 | `bubble.line` | Coral Pop: A line bubble fires (bubbleRev 2+) [arcade.md] |  | 0–5 | recorded sound | `bubble.line` | 600 | game event | `bubble.line` |
 | `bubble.jokerLand` | Coral Pop: A joker bubble lands (bubbleRev 2+) [arcade.md] |  | 0–5 | recorded sound | `bubble.jokerLand` | 680 | game event | `bubble.jokerLand` |
 | `music.bubble` | Coral Pop: music_bubble |  | loop | recorded sound | `music_bubble` | loop | music | `music_bubble` |
+| `bubble.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `bubble.finish.win` | 1000 | success sting | `bubble.finish.win` |
+| `bubble.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `bubble.finish.loss` | 1000 | success sting | `bubble.finish.loss` |
 | `bubble.fastShot` | Coral Pop: A boosted shot fired (in place of bubble.load) [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `bubble.fastShot` | 300 | game event | `bubble.fastShot` |
 | `bubble.wallBlip` | Coral Pop: The bubble in flight glances off a wall [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `bubble.wallBlip` | 80 | game event | `bubble.wallBlip` |
 | `bubble.fallSplash` | Coral Pop: Bubbles cut loose fall to the seabed [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `bubble.fallSplash` | 400 | game event | `bubble.fallSplash` |
@@ -3022,6 +3061,10 @@ Grouped by game or screen.
 | `minigolf.roll` | Crazy Golf: While the ball rolls (0.32) [batch6-sports-cards.md] |  | loop | recorded sound | `minigolf.roll` | loop | ambience | `minigolf.roll` |
 | `minigolf.bush` | Crazy Golf: The ball strikes a planter's bush (with minigolf.stone; at most one per 120 ms) [batch6-sports-cards.md] |  | 0–10 | recorded sound | `minigolf.bush` | 439 | game event | `minigolf.bush` |
 | `music.minigolf` | Crazy Golf: music_minigolf |  | loop | recorded sound | `music_minigolf` | 52200 | music | `music_minigolf` |
+| `minigolf.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `minigolf.finish.win` | 1000 | success sting | `minigolf.finish.win` |
+| `minigolf.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `minigolf.sting.win` | 200 | game event | `minigolf.sting.win` |
+| `minigolf.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `minigolf.finish.loss` | 1000 | success sting | `minigolf.finish.loss` |
+| `minigolf.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `minigolf.sting.loss` | 200 | game event | `minigolf.sting.loss` |
 | `minigolf.aim` | Crazy Golf: The aim meter ticks, rising with the pull (in place of the synthesised tone) [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `minigolf.aim` | 50 | UI tap | `minigolf.aim` |
 | `minigolf.flag` | Crazy Golf: A holed ball: the flagstick lifted [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `minigolf.flag` | 400 | game event | `minigolf.flag` |
 | `minigolf.confetti` | Crazy Golf: Not played since 4 Dec 2026 (Joe: the party popper removed; a birdie lifts the flag, minigolf.flag) [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `minigolf.confetti` | 600 | game event | `minigolf.confetti` |
@@ -3044,6 +3087,10 @@ Grouped by game or screen.
 | `pool.rackRoll` | Cue Ball: A potted ball of your set lands in the rack at the top [pool-overhaul.md] |  | 0–7 | recorded sound | `pool.rackRoll` | 800 | game event | `pool.rackRoll` |
 | `pool.blackUnlock` | Cue Ball: Your seven are down: the black unlocks [pool-overhaul.md] |  | 0–1 | recorded sound | `pool.blackUnlock` | 700 | game event | `pool.blackUnlock` |
 | `pool.streakUp` | Cue Ball: The "IN A ROW" count grows [pool-overhaul.md] |  | 0–6 | recorded sound | `pool.streakUp` | 400 | game event | `pool.streakUp` |
+| `pool.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `pool.finish.win` | 1000 | success sting | `pool.finish.win` |
+| `pool.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `pool.sting.win` | 200 | game event | `pool.sting.win` |
+| `pool.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `pool.finish.loss` | 1000 | success sting | `pool.finish.loss` |
+| `pool.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `pool.sting.loss` | 200 | game event | `pool.sting.loss` |
 
 ### Curl Champ
 
@@ -3057,6 +3104,9 @@ Grouped by game or screen.
 | `curling.applause` | Curl Champ: A thrown stone settles in the 4-foot or knocks a stone out [batch6-sports-cards.md] |  | 0–8 | recorded sound | `curling.applause` | 1995 | game event | `curling.applause` |
 | `curling.shot` | Curl Champ: A thrown stone settles and takes shot (nearest the button) [batch6-sports-cards.md] |  | 0–8 | recorded sound | `curling.shot` | 998 | game event | `curling.shot` |
 | `music.curling` | Curl Champ: music_curling |  | loop | recorded sound | `music_curling` | 39300 | music | `music_curling` |
+| `curling.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `curling.sting.win` | 200 | game event | `curling.sting.win` |
+| `curling.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `curling.finish.loss` | 1000 | success sting | `curling.finish.loss` |
+| `curling.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `curling.sting.loss` | 200 | game event | `curling.sting.loss` |
 | `curling.powerNotch` | Curl Champ: The power bar's marker clicks into place (curlRev 4: a tap or the end of a drag on the bar, each − / +), outside the gold HOUSE zone; the marker snaps (without its file: tick, 0.55) [sports-overhaul.md] |  | 8–20 | recorded sound | `curling.powerNotch` | 80 | game event | `curling.powerNotch` |
 | `curling.powerNotchHouse` | Curl Champ: The same, with the marker in the gold HOUSE zone (without its file: tick, full and a third higher) [sports-overhaul.md] |  | 4–16 | recorded sound | `curling.powerNotchHouse` | 150 | game event | `curling.powerNotchHouse` |
 | `curling.ooh` | Curl Champ: A red knocked out of the house, as it goes (a dashed red ring marks where it left; silent until its file, the applause still plays as the stone comes to rest) [sports-overhaul.md] |  | 0–3 | recorded sound | `curling.ooh` | 1200 | game event | `curling.ooh` |
@@ -3078,6 +3128,10 @@ Grouped by game or screen.
 | `downhill.finish` | Downhill: Across the finish line (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.finish` | 1357 | success sting | `downhill.finish` |
 | `downhill.underPar` | Downhill: The win finish: down under par (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.underPar` | 1995 | game event | `downhill.underPar` |
 | `downhill.lightsOut` | Downhill: The loss finish: the clock runs out on the hill (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.lightsOut` | 1995 | game event | `downhill.lightsOut` |
+| `downhill.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `downhill.finish.win` | 1000 | success sting | `downhill.finish.win` |
+| `downhill.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `downhill.sting.win` | 200 | game event | `downhill.sting.win` |
+| `downhill.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `downhill.finish.loss` | 1000 | success sting | `downhill.finish.loss` |
+| `downhill.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `downhill.sting.loss` | 200 | game event | `downhill.sting.loss` |
 
 ### Fission
 
@@ -3103,6 +3157,9 @@ Grouped by game or screen.
 | `burst.freezeCaught` | Fission: A FREEZE icon is caught (burstRev 2+) [arcade.md] |  | 0–3 | recorded sound | `burst.freezeCaught` | 120 | game event | `burst.freezeCaught` |
 | `burst.shot` | Fission: A shot is fired (at most one per 70 ms, two at once) [arcade.md] |  | 50–200 | recorded sound | `burst.shot` | 50 | game event | `burst.shot` |
 | `music.burst` | Fission: music_burst |  | loop | recorded sound | `music_burst` | loop | music | `music_burst` |
+| `burst.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `burst.finish.win` | 1000 | success sting | `burst.finish.win` |
+| `burst.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `burst.sting.win` | 200 | game event | `burst.sting.win` |
+| `burst.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `burst.finish.loss` | 1000 | success sting | `burst.finish.loss` |
 | `burst.clearTick` | Fission: The wave-clear bonus ticks in [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `burst.clearTick` | 700 | game event | `burst.clearTick` |
 
 ### Five Hands
@@ -3121,6 +3178,10 @@ Grouped by game or screen.
 | `fivehands.columnTick` | Five Hands [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `fivehands.columnTick` | 200 | game event | `fivehands.columnTick` |
 | `fivehands.countUp` | Five Hands [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `fivehands.countUp` | 200 | game event | `fivehands.countUp` |
 | `music.fivehands` | Five Hands: music_fivehands (Full House's bed, music_pokersquares.mp3) |  | loop | recorded sound | `music_fivehands` | 55200 | music | `music_fivehands` |
+| `fivehands.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `fivehands.finish.win` | 1000 | success sting | `fivehands.finish.win` |
+| `fivehands.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `fivehands.sting.win` | 200 | game event | `fivehands.sting.win` |
+| `fivehands.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `fivehands.finish.loss` | 1000 | success sting | `fivehands.finish.loss` |
+| `fivehands.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `fivehands.sting.loss` | 200 | game event | `fivehands.sting.loss` |
 
 ### Flightpath
 
@@ -3136,6 +3197,10 @@ Grouped by game or screen.
 | `bullseye.bull` | Flightpath: An arrow lands in the 10 [arcade.md] |  | 0–10 | recorded sound | `arc_fair_bell` (shared) | 400 | success sting | `bullseye.bull` |
 | `bullseye.perfect` | Flightpath: Every arrow in the 10 (once per run) [arcade.md] |  | 0–1 | recorded sound | `arc_fair_sting` (shared) | 300 | success sting | `bullseye.perfect` |
 | `music.bullseye` | Flightpath: music_bullseye |  | loop | recorded sound | `music_bullseye` | loop | music | `music_bullseye` |
+| `bullseye.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `bullseye.finish.win` | 1000 | success sting | `bullseye.finish.win` |
+| `bullseye.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `bullseye.sting.win` | 200 | game event | `bullseye.sting.win` |
+| `bullseye.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `bullseye.finish.loss` | 1000 | success sting | `bullseye.finish.loss` |
+| `bullseye.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `bullseye.sting.loss` | 200 | game event | `bullseye.sting.loss` |
 
 ### Free Cell
 
@@ -3154,6 +3219,10 @@ Grouped by game or screen.
 | `freecell.combo` | Free Cell [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `freecell.combo` | 200 | game event | `freecell.combo` |
 | `freecell.bounce` | Free Cell [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `freecell.bounce` | 200 | game event | `freecell.bounce` |
 | `music.freecell` | Free Cell: music_freecell |  | loop | recorded sound | `music_freecell` | 47400 | music | `music_freecell` |
+| `freecell.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `freecell.finish.win` | 1000 | success sting | `freecell.finish.win` |
+| `freecell.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `freecell.sting.win` | 200 | game event | `freecell.sting.win` |
+| `freecell.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `freecell.finish.loss` | 1000 | success sting | `freecell.finish.loss` |
+| `freecell.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `freecell.sting.loss` | 200 | game event | `freecell.sting.loss` |
 
 ### Full House
 
@@ -3183,6 +3252,7 @@ Grouped by game or screen.
 | `arc_gem_bomb` | Gemstone: A bomb gem goes off [core.md] |  | 0–5 | recorded sound | `arc_gem_bomb` | 722 | game event | `arc_gem_bomb` |
 | `arc_gem_star` | Gemstone: A star gem goes off (gem.starBurst.mp3, sound batch 4, volume 0.8) [core.md] |  | 0–5 | recorded sound | `arc_gem_star` | 800 | game event | `arc_gem_star` |
 | `music.matchup` | Gemstone: music_matchup (music_matchup.mp3, Joe's recorded bed since 3 Nov 2026; the 28 Oct chiptune music_matchup2.mp3 retired) |  | loop | recorded sound | `music_matchup` | 54500 | music | `music_matchup` |
+| `matchup.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `matchup.finish.loss` | 1000 | success sting | `matchup.finish.loss` |
 | `matchup.shatter` | Gemstone: A match: the gems shatter (in place of arc_gem_match) [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `matchup.shatter` | 300 | game event | `matchup.shatter` |
 | `matchup.chestGlint` | Gemstone: A treasure comes within three rows of home [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `matchup.chestGlint` | 400 | game event | `matchup.chestGlint` |
 | `matchup.goalTick` | Gemstone: The run's end: one tick per goal met [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `matchup.goalTick` | 250 | game event | `matchup.goalTick` |
@@ -3205,6 +3275,9 @@ Grouped by game or screen.
 | `goldrush.escape` | Gold Rush: The win finish: out by the ladder (a library stand-in until Joe's recording) [goldrush.md] |  | 0–1 | recorded sound | `podium_fanfare` (shared) | 1368 | game event | `goldrush.escape` |
 | `goldrush.crush` | Gold Rush: The loss finish: crushed by a rock (a library stand-in until Joe's recording) [goldrush.md] |  | 0–1 | recorded sound | `goldrush.crush` | 528 | game event | `goldrush.crush` |
 | `goldrush.lampOut` | Gold Rush: The loss finish: the lamp, the lives or the clock run out (a library stand-in until Joe's recording) [goldrush.md] |  | 0–1 | recorded sound | `goldrush.lampOut` | 800 | game event | `goldrush.lampOut` |
+| `goldrush.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `goldrush.finish.win` | 1000 | success sting | `goldrush.finish.win` |
+| `goldrush.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `goldrush.sting.win` | 200 | game event | `goldrush.sting.win` |
+| `goldrush.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `goldrush.finish.loss` | 1000 | success sting | `goldrush.finish.loss` |
 
 ### Golf Solitaire
 
@@ -3267,6 +3340,9 @@ Grouped by game or screen.
 | `swing.pterodactyl` | Grappler: The pterodactyl swoops in over the last quarter (swingRev 17; swing.dragon before; Joe's swing.pterodactyl.mp3 since 6 Nov 2026) [arcade.md] |  | 0–1 | recorded sound | `swing.pterodactyl` | 1200 | game event | `swing.pterodactyl` |
 | `swing.pteroCatch` | Grappler: The pterodactyl catches the hero (swingRev 17; clayshoot.birdStartle.mp3 a little lower) [arcade.md] |  | 0–3 | recorded sound | `swing.pteroCatch` | 600 | game event | `swing.pteroCatch` |
 | `music.swing` | Grappler: music_swing |  | loop | recorded sound | `music_swing` | loop | music | `music_swing` |
+| `swing.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `swing.finish.win` | 1000 | success sting | `swing.finish.win` |
+| `swing.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `swing.sting.win` | 200 | game event | `swing.sting.win` |
+| `swing.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `swing.finish.loss` | 1000 | success sting | `swing.finish.loss` |
 
 ### High Rise
 
@@ -3286,6 +3362,9 @@ Grouped by game or screen.
 | `skyline.streakDrop` | High Rise: A streak bonus drop (skylineRev 2+) [arcade.md] |  | 2–10 | recorded sound | `skyline.streakDrop` | 120 | game event | `skyline.streakDrop` |
 | `skyline.miss` | High Rise: A block misses the tower [arcade.md] |  | 0–1 | recorded sound | `skyline.miss` | 200 | fail sting | `skyline.miss` |
 | `music.skyline` | High Rise: music_skyline |  | loop | recorded sound | `music_skyline` | loop | music | `music_skyline` |
+| `skyline.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `skyline.finish.win` | 1000 | success sting | `skyline.finish.win` |
+| `skyline.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `skyline.sting.win` | 200 | game event | `skyline.sting.win` |
+| `skyline.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `skyline.finish.loss` | 1000 | success sting | `skyline.finish.loss` |
 | `skyline.goldChime` | High Rise: A gold block landed perfectly (in place of the shared spark chime) [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `skyline.goldChime` | 600 | game event | `skyline.goldChime` |
 | `skyline.endCount` | High Rise: The end: the floors count up [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `skyline.endCount` | 2500 | game event | `skyline.endCount` |
 
@@ -3317,6 +3396,10 @@ Grouped by game or screen.
 | `homerun.aimThunk` | Home Run: homerunRev 5: the swipe's aim line drops onto the field as the swing starts [home-run-top-bins-elevenlabs.md] |  | 0–30 | recorded sound | `homerun.aimThunk` | 250 | UI tap | `homerun.aimThunk` |
 | `homerun.inningsEnd` | Home Run: homerunRev 5: the third out or the clock (the innings summary appears) [home-run-top-bins-elevenlabs.md] |  | 1 | recorded sound | `homerun.inningsEnd` | 2500 | game event | `homerun.inningsEnd` |
 | `music.homerun` | Home Run: music_homerun |  | loop | recorded sound | `music_homerun` | 52000 | music | `music_homerun` |
+| `homerun.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `homerun.finish.win` | 1000 | success sting | `homerun.finish.win` |
+| `homerun.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `homerun.sting.win` | 200 | game event | `homerun.sting.win` |
+| `homerun.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `homerun.finish.loss` | 1000 | success sting | `homerun.finish.loss` |
+| `homerun.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `homerun.sting.loss` | 200 | game event | `homerun.sting.loss` |
 
 ### Hover
 
@@ -3338,6 +3421,9 @@ Grouped by game or screen.
 | `hover.shieldShatter` | Hover: A shield shatters in place of a crash: glass shards round the saucer (hoverRev 9+, the Retro overhaul; was hover.crash) [arcade.md] |  | 0–3 | recorded sound | `hover.shieldShatter` | 450 | game event | `hover.shieldShatter` |
 | `arc_hover_tap` | Hover: Each tap that lifts the craft [core.md] |  | 50–200 | recorded sound | `arc_hover_tap` | 110 | UI tap | `arc_hover_tap` |
 | `music.hover` | Hover: music_hover |  | loop | recorded sound | `music_hover` | loop | music | `music_hover` |
+| `hover.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `hover.finish.win` | 1000 | success sting | `hover.finish.win` |
+| `hover.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `hover.sting.win` | 200 | game event | `hover.sting.win` |
+| `hover.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `hover.finish.loss` | 1000 | success sting | `hover.finish.loss` |
 
 ### Iron Wall
 
@@ -3368,6 +3454,9 @@ Grouped by game or screen.
 | `bastion.wave` | Iron Wall: A wave rolls in [arcade.md] |  | 5 | recorded sound | `bastion.wave` | 900 | game event | `bastion.wave` |
 | `bastion.droneDown` | Iron Wall: bastionRev 3: a drone is shot down [arcade.md] |  | 0–3 | recorded sound | `bastion.droneDown` | 700 | game event | `bastion.droneDown` |
 | `music.bastion` | Iron Wall (arcade, Action): music_bastion (music_bastion.mp3, Joe's recording, 3 Nov 2026) |  | loop | recorded sound | `music_bastion` | 60000 | music | `music_bastion` |
+| `bastion.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `bastion.finish.win` | 1000 | success sting | `bastion.finish.win` |
+| `bastion.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `bastion.sting.win` | 200 | game event | `bastion.sting.win` |
+| `bastion.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `bastion.finish.loss` | 1000 | success sting | `bastion.finish.loss` |
 
 ### Junction
 
@@ -3400,6 +3489,10 @@ Grouped by game or screen.
 | `mahjong.nearEnd` | Mahjong Solitaire [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `mahjong.nearEnd` | 200 | game event | `mahjong.nearEnd` |
 | `mahjong.shower` | Mahjong Solitaire [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `mahjong.shower` | 200 | game event | `mahjong.shower` |
 | `music.mahjong` | Mahjong Solitaire: music_mahjong |  | loop | recorded sound | `music_mahjong` | 48000 | music | `music_mahjong` |
+| `mahjong.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `mahjong.finish.win` | 1000 | success sting | `mahjong.finish.win` |
+| `mahjong.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `mahjong.sting.win` | 200 | game event | `mahjong.sting.win` |
+| `mahjong.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `mahjong.finish.loss` | 1000 | success sting | `mahjong.finish.loss` |
+| `mahjong.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `mahjong.sting.loss` | 200 | game event | `mahjong.sting.loss` |
 
 ### Meteor
 
@@ -3424,6 +3517,9 @@ Grouped by game or screen.
 | `snake.rockWarn` | Meteor: A rock's shadow appears [arcade.md] |  | 5–20 | recorded sound | `snake.rockWarn` | 90 | game event | `snake.rockWarn` |
 | `snake.showerAlarm` | Meteor: A meteor shower's three shadows appear (snakeRev 3+) [arcade.md] |  | 1–3 | recorded sound | `snake.showerAlarm` | 180 | game event | `snake.showerAlarm` |
 | `music.snake` | Meteor: music_eatgrow |  | loop | recorded sound | `music_eatgrow` | loop | music | `music_eatgrow` |
+| `snake.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `snake.finish.win` | 1000 | success sting | `snake.finish.win` |
+| `snake.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `snake.sting.win` | 200 | game event | `snake.sting.win` |
+| `snake.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `snake.finish.loss` | 1000 | success sting | `snake.finish.loss` |
 
 ### Moon Climb
 
@@ -3442,6 +3538,9 @@ Grouped by game or screen.
 | `ricochet.flow` | Moon Climb: Each Flow step (every 7 clean leaps in a row, ricoRev 3) [arcade.md] |  | 0–16 | recorded sound | `ricochet.flow` | 120 | game event | `ricochet.flow` |
 | `ricochet.lanternRide` | Moon Climb [moon-climb-blockzone.md] |  | 5–40 (per move) | recorded sound | `ricochet.lanternRide` | loop | game event | `ricochet.lanternRide` |
 | `music.ricochet` | Moon Climb (Ricochet's id): music_ricochet (music_ricochet.mp3, Joe's recording, 3 Nov 2026) |  | loop | recorded sound | `music_ricochet` | 60000 | music | `music_ricochet` |
+| `ricochet.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `ricochet.finish.win` | 1000 | success sting | `ricochet.finish.win` |
+| `ricochet.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `ricochet.sting.win` | 200 | game event | `ricochet.sting.win` |
+| `ricochet.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `ricochet.finish.loss` | 1000 | success sting | `ricochet.finish.loss` |
 
 ### Muggins
 
@@ -3468,6 +3567,9 @@ Grouped by game or screen.
 | `nightshift.clear` | Night Shift: All three floors cleared (library: banner.fullClear) [arcade.md] |  | 0–1 | recorded sound | `nightshift.clear` | 840 | game event | `nightshift.clear` |
 | `nightshift.buzzer` | Night Shift: The buzzer, short of the third exit (library: moment.stage.fail) [arcade.md] |  | 0–1 | recorded sound | `nightshift.buzzer` | 800 | game event | `nightshift.buzzer` |
 | `music.nightshift` | Night Shift: music_nightshift (Moon Climb's bed, music_ricochet.mp3, until Joe's recording) |  | loop | recorded sound | `music_nightshift` | loop | music | `music_nightshift` |
+| `nightshift.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `nightshift.finish.win` | 1000 | success sting | `nightshift.finish.win` |
+| `nightshift.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `nightshift.sting.win` | 200 | game event | `nightshift.sting.win` |
+| `nightshift.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `nightshift.finish.loss` | 1000 | success sting | `nightshift.finish.loss` |
 
 ### Orbit
 
@@ -3490,6 +3592,9 @@ Grouped by game or screen.
 | `orbit.lowFuel` | Orbit: A flight's tank falls to a quarter, then every half second while it keeps falling (orbitRev 14+; the gauge pulses red with it) [arcade.md] |  | 0–40 | recorded sound | `orbit.lowFuel` | 600 | game event | `orbit.lowFuel` |
 | `orbit.respawnReady` | Orbit: An automatic respawn's hold ends (orbitRev 15) [arcade.md] |  | 0–5 | recorded sound | `orbit.respawnReady` | 250 | game event | `orbit.respawnReady` |
 | `music.orbit` | Orbit: music_orbit |  | loop | recorded sound | `music_orbit` | loop | music | `music_orbit` |
+| `orbit.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `orbit.finish.win` | 1000 | success sting | `orbit.finish.win` |
+| `orbit.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `orbit.sting.win` | 200 | game event | `orbit.sting.win` |
+| `orbit.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `orbit.finish.loss` | 1000 | success sting | `orbit.finish.loss` |
 
 ### Outpost
 
@@ -3508,6 +3613,8 @@ Grouped by game or screen.
 | `outpost.send` | Outpost: Send early calls the next wave [arcade.md] |  | 0–11 | recorded sound | `arc_horn` (shared) | 400 | game event | `outpost.send` |
 | `outpost.heart` | Outpost: An orb reaches the outpost (a heart lost, with an impact haptic) [arcade.md] |  | 0–4 | recorded sound | `arc_lose_life` (shared) | 600 | game event | `outpost.heart` |
 | `outpost.fall` | Outpost: The outpost falls (the core snaps) [arcade.md] |  | 0–1 | recorded sound | `arc_crash` (shared) | 1200 | game event | `outpost.fall` |
+| `outpost.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `outpost.finish.win` | 1000 | success sting | `outpost.finish.win` |
+| `outpost.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `outpost.finish.loss` | 1000 | success sting | `outpost.finish.loss` |
 
 ### Pinball
 
@@ -3532,6 +3639,7 @@ Grouped by game or screen.
 | `pinball.spinner` | Pinball: The spinner turns [arcade.md] |  | 5–30 | recorded sound | `pinball.spinner` | 50 | game event | `pinball.spinner` |
 | `pinball.flipper` | Pinball: A flipper is raised (each side once per press) [arcade.md] |  | 50–150 | recorded sound | `pinball.flipper` | 50 | UI tap | `pinball.flipper` |
 | `music.pinball` | Pinball (arcade): music_rally (borrowed from Rally) |  | loop | recorded sound | `music_pinball` | 60000 | music | `music_pinball` |
+| `pinball.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `pinball.sting.win` | 200 | game event | `pinball.sting.win` |
 | `pinball.rampChase` | Pinball: A plain ramp shot: the ramp light chases the ball up [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `pinball.rampChase` | 500 | game event | `pinball.rampChase` |
 | `pinball.multiballStart` | No longer played: multiball plays the zap once a ball (Joe's file kept) [sounds-bring-back.md] |  | 5–40 (per move) | recorded sound | `pinball.multiballStart` | 1200 | game event | `pinball.multiballStart` |
 
@@ -3545,6 +3653,9 @@ Grouped by game or screen.
 | `puckrush.goal` | Puck Rush: A goal (with a success haptic) [arcade.md] |  | 0–12 | recorded sound | `arc_fair_sting` (shared) | 700 | game event | `puckrush.goal` |
 | `puckrush.beat` | Puck Rush: The goal beat the keeper's read (off a bank or a curl) [arcade.md] |  | 0–12 | recorded sound | `combo` (shared) | 600 | game event | `puckrush.beat` |
 | `puckrush.buzzer` | Puck Rush: Time up before the target [arcade.md] |  | 0–1 | recorded sound | `arc_fair_thud` (shared) | 600 | game event | `puckrush.buzzer` |
+| `puckrush.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `puckrush.sting.win` | 200 | game event | `puckrush.sting.win` |
+| `puckrush.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `puckrush.finish.loss` | 1000 | success sting | `puckrush.finish.loss` |
+| `puckrush.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `puckrush.sting.loss` | 200 | game event | `puckrush.sting.loss` |
 
 ### Rainbow Bridge
 
@@ -3567,6 +3678,8 @@ Grouped by game or screen.
 | `inkbridge.pot` | Rainbow Bridge: The pot of gold is reached [arcade.md] |  | 3–10 | recorded sound | `arc_rainbow_pot` (shared) | 1000 | success sting | `inkbridge.pot` |
 | `inkbridge.bump` | Rainbow Bridge: A level fails on a block [arcade.md] |  | 0–5 | recorded sound | `arc_rainbow_bump` (shared) | 200 | fail sting | `inkbridge.bump` |
 | `music.inkbridge` | Rainbow Bridge: music_inkbridge |  | loop | recorded sound | `music_inkbridge` | loop | music | `music_inkbridge` |
+| `inkbridge.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `inkbridge.finish.win` | 1000 | success sting | `inkbridge.finish.win` |
+| `inkbridge.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `inkbridge.finish.loss` | 1000 | success sting | `inkbridge.finish.loss` |
 | `inkbridge.birdScatter` | Rainbow Bridge: A failed drop on a bird [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `inkbridge.birdScatter` | 500 | game event | `inkbridge.birdScatter` |
 | `inkbridge.parFlourish` | Rainbow Bridge: A level potted within its ink par [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `inkbridge.parFlourish` | 500 | game event | `inkbridge.parFlourish` |
 | `inkbridge.coinWobble` | Rainbow Bridge: The coin is released and wobbles [strategy-elevenlabs.md] |  | 10–20 | recorded sound | `inkbridge.coinWobble` | 300 | game event | `inkbridge.coinWobble` |
@@ -3594,6 +3707,9 @@ Grouped by game or screen.
 | `rally.hit` | Rally: The ball is returned [arcade.md] |  | 30–80 | recorded sound | `rally.hit` | 50 | game event | `rally.hit` |
 | `rally.lifeLost` | Rally: The blue ball is missed with a life to spare (rallyRev 13); the run goes on [arcade.md] |  | 0–1 | recorded sound | `rally.lifeLost` | 420 | fail sting | `rally.lifeLost` |
 | `music.rally` | Rally: music_rally |  | loop | recorded sound | `music_rally` | loop | music | `music_rally` |
+| `rally.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `rally.finish.win` | 1000 | success sting | `rally.finish.win` |
+| `rally.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `rally.sting.win` | 200 | game event | `rally.sting.win` |
+| `rally.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `rally.finish.loss` | 1000 | success sting | `rally.finish.loss` |
 
 ### Ringer
 
@@ -3608,6 +3724,10 @@ Grouped by game or screen.
 | `alleyroll.streak` | Ringer: A ball keeps the roll streak going (30 or more after 30 or more; 40 on rev 1) [arcade.md] |  | 0–8 | recorded sound | `alleyroll.streak` | 300 | game event | `alleyroll.streak` |
 | `alleyroll.rolling` | Ringer [blockfall-alleyroll.md] |  | 5–40 (per move) | recorded sound | `alleyroll.rolling` | loop | game event | `alleyroll.rolling` |
 | `music.alleyroll` | Ringer: music_alleyroll (music_alleyroll.mp3, Joe's recording, 3 Nov 2026) |  | loop | recorded sound | `music_alleyroll` | 53600 | music | `music_alleyroll` |
+| `alleyroll.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `alleyroll.finish.win` | 1000 | success sting | `alleyroll.finish.win` |
+| `alleyroll.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `alleyroll.sting.win` | 200 | game event | `alleyroll.sting.win` |
+| `alleyroll.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `alleyroll.finish.loss` | 1000 | success sting | `alleyroll.finish.loss` |
+| `alleyroll.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `alleyroll.sting.loss` | 200 | game event | `alleyroll.sting.loss` |
 
 ### Roofbound
 
@@ -3640,6 +3760,9 @@ Grouped by game or screen.
 | `flip.flipUp` | Roofbound: Gravity flips and the runner rises to the roof (flipRev 11–13; the Action overhaul, Joe's file to come) [arcade.md] |  | 10–30 | recorded sound | `arc_gravity_flip` (shared) | 300 | game event | `flip.flipUp` |
 | `flip.flipDown` | Roofbound: Gravity flips and the runner drops to the floor (flipRev 11–13; Joe's file to come) [arcade.md] |  | 10–30 | recorded sound | `arc_gravity_flip` (shared) | 300 | game event | `flip.flipDown` |
 | `music.flip` | Roofbound: music_flip |  | loop | recorded sound | `music_flip` | loop | music | `music_flip` |
+| `flip.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `flip.finish.win` | 1000 | success sting | `flip.finish.win` |
+| `flip.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `flip.sting.win` | 200 | game event | `flip.sting.win` |
+| `flip.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `flip.finish.loss` | 1000 | success sting | `flip.finish.loss` |
 
 ### Rummy Rush
 
@@ -3652,6 +3775,10 @@ Grouped by game or screen.
 | `rummy.out` | Rummy Rush: RUMMY!: all seven in melds, out (library: freecell_win) [arcade.md] |  | 0–1 | recorded sound | `rummy.out` | 1362 | game event | `rummy.out` |
 | `rummy.buzzer` | Rummy Rush: The buzzer or an empty stock, short of out (library: moment.cards.stuck) [arcade.md] |  | 0–1 | recorded sound | `rummy.buzzer` | 996 | game event | `rummy.buzzer` |
 | `rummy.shuffle` | Rummy Rush [cards-solitaire.md] |  | 5–40 (per move) | recorded sound | `rummy.shuffle` | 1093 | game event | `rummy.shuffle` |
+| `rummy.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `rummy.finish.win` | 1000 | success sting | `rummy.finish.win` |
+| `rummy.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `rummy.sting.win` | 200 | game event | `rummy.sting.win` |
+| `rummy.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `rummy.finish.loss` | 1000 | success sting | `rummy.finish.loss` |
+| `rummy.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `rummy.sting.loss` | 200 | game event | `rummy.sting.loss` |
 
 ### Scrumper
 
@@ -3690,6 +3817,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `slipstream.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `slipstream.finish.win` | 1000 | success sting | `slipstream.finish.win` |
+| `slipstream.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `slipstream.sting.win` | 200 | game event | `slipstream.sting.win` |
+| `slipstream.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `slipstream.finish.loss` | 1000 | success sting | `slipstream.finish.loss` |
+| `slipstream.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `slipstream.sting.loss` | 200 | game event | `slipstream.sting.loss` |
 | `slipstream.draftIn` | Slipstream: Into a rival's slipstream (a library stand-in until Joe's recording) [slipstream.md] |  | 0–30 | recorded sound | `slipstream.draftIn` | 836 | game event | `slipstream.draftIn` |
 | `slipstream.pass` | Slipstream: Past a rival (a library stand-in until Joe's recording) [slipstream.md] |  | 0–15 | recorded sound | `slipstream.pass` | 528 | game event | `slipstream.pass` |
 | `slipstream.slingshot` | Slipstream: A slingshot pass, straight out of a slipstream or a swoop (a library stand-in until Joe's recording) [slipstream.md] |  | 0–5 | recorded sound | `slipstream.slingshot` | 474 | game event | `slipstream.slingshot` |
@@ -3721,6 +3852,9 @@ Grouped by game or screen.
 | `cross.streakUp` | Spacewalk: The streak bonus rises (crossRev 9+; Joe's recording since 6 Nov 2026, was arc_fair_sting at 0.7) [arcade.md] |  | 0–5 | recorded sound | `cross.streakUp` | 610 | game event | `cross.streakUp` |
 | `cross.closeCall` | Spacewalk: A close call (crossRev 9+; Joe's recording since 6 Nov 2026, was arc_retro_pickup at 0.6) [arcade.md] |  | 0–12 | recorded sound | `cross.closeCall` | 220 | game event | `cross.closeCall` |
 | `music.cross` | Spacewalk: music_cross (music_cross.mp3, Joe's recorded bed since 6 Nov 2026) |  | loop | recorded sound | `music_cross` | 60000 | music | `music_cross` |
+| `cross.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `cross.finish.win` | 1000 | success sting | `cross.finish.win` |
+| `cross.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `cross.sting.win` | 200 | game event | `cross.sting.win` |
+| `cross.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `cross.finish.loss` | 1000 | success sting | `cross.finish.loss` |
 | `cross.tally` | Spacewalk: The end: the crossings tally [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `cross.tally` | 1000 | game event | `cross.tally` |
 | `cross.jetPuff` | No longer played: a hop plays no jet puff (Joe's file kept) [sounds-bring-back.md] |  | 5–40 (per move) | recorded sound | `cross.jetPuff` | 80 | game event | `cross.jetPuff` |
 
@@ -3741,6 +3875,10 @@ Grouped by game or screen.
 | `tripeaks.stuck` | Summit [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `tripeaks.stuck` | 200 | game event | `tripeaks.stuck` |
 | `tripeaks.peaksLight` | Summit [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `tripeaks.peaksLight` | 200 | game event | `tripeaks.peaksLight` |
 | `music.tripeaks` | Summit: music_tripeaks |  | loop | recorded sound | `music_tripeaks` | 55700 | music | `music_tripeaks` |
+| `tripeaks.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `tripeaks.finish.win` | 1000 | success sting | `tripeaks.finish.win` |
+| `tripeaks.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `tripeaks.sting.win` | 200 | game event | `tripeaks.sting.win` |
+| `tripeaks.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `tripeaks.finish.loss` | 1000 | success sting | `tripeaks.finish.loss` |
+| `tripeaks.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `tripeaks.sting.loss` | 200 | game event | `tripeaks.sting.loss` |
 
 ### Swerve
 
@@ -3755,6 +3893,9 @@ Grouped by game or screen.
 | `swerve.shieldHit` | Swerve: The shield takes a hit [arcade.md] |  | 0–3 | recorded sound | `arc_clank` (shared) | 300 | game event | `swerve.shieldHit` |
 | `swerve.hullBreached` | Swerve: The hull breached: the run ends [arcade.md] |  | 0–1 | recorded sound | `arc_crash` (shared) | 600 | game event | `swerve.hullBreached` |
 | `swerve.cleanRun` | Swerve: Through the field without a scratch [arcade.md] |  | 0–1 | recorded sound | `arc_fair_sting` (shared) | 500 | game event | `swerve.cleanRun` |
+| `swerve.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `swerve.finish.win` | 1000 | success sting | `swerve.finish.win` |
+| `swerve.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `swerve.sting.win` | 200 | game event | `swerve.sting.win` |
+| `swerve.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `swerve.finish.loss` | 1000 | success sting | `swerve.finish.loss` |
 
 ### Swish
 
@@ -3774,6 +3915,10 @@ Grouped by game or screen.
 | `bintoss.wobble` | Swish: The ball wobbles on the rim [arcade.md] |  | 0–5 | recorded sound | `arc_bounce` (shared) | 80 | game event | `bintoss.wobble` |
 | `bintoss.perfect` | Swish: Every throw in (once per run) [arcade.md] |  | 0–1 | recorded sound | `arc_fair_sting` (shared) | 300 | success sting | `bintoss.perfect` |
 | `music.bintoss` | Swish: music_bintoss |  | loop | recorded sound | `music_bintoss` | loop | music | `music_bintoss` |
+| `bintoss.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `bintoss.finish.win` | 1000 | success sting | `bintoss.finish.win` |
+| `bintoss.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `bintoss.sting.win` | 200 | game event | `bintoss.sting.win` |
+| `bintoss.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `bintoss.finish.loss` | 1000 | success sting | `bintoss.finish.loss` |
+| `bintoss.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `bintoss.sting.loss` | 200 | game event | `bintoss.sting.loss` |
 
 ### Tempo
 
@@ -3792,6 +3937,9 @@ Grouped by game or screen.
 | `beat.miss` | Tempo: A note is missed (left out when it breaks a combo of 10+ and beat.comboLost has a file) [arcade.md] |  | 5–20 | recorded sound | `beat.miss` | 150 | fail sting | `beat.miss` |
 | `beat.note` | Tempo: A note is hit or a hold starts (pitched by lane; an own file keeps the lane pitch) [arcade.md] |  | 80–150 | recorded sound | `beat.note` | 140 | game event | `beat.note` |
 | `music.beat` | Tempo (arcade): none: the chart's synthesised beat is the music |  | loop | recorded sound | `music_beat` | 60000 | music | `music_beat` |
+| `beat.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `beat.finish.win` | 1000 | success sting | `beat.finish.win` |
+| `beat.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `beat.sting.win` | 200 | game event | `beat.sting.win` |
+| `beat.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `beat.finish.loss` | 1000 | success sting | `beat.finish.loss` |
 
 ### The Divide
 
@@ -3809,6 +3957,10 @@ Grouped by game or screen.
 | `divide.won` | The Divide: The run ends with the target reached (the gold finish) [arcade.md] |  | 0–1 | recorded sound | `arc_retro_pickup` (shared) | 1500 | game event | `divide.won` |
 | `divide.lost` | The Divide: The last life is lost (the red finish, with the impact haptic) [arcade.md] |  | 0–1 | recorded sound | `arc_retro_explode` (shared) | 1200 | fail sting | `divide.lost` |
 | `music.divide` | The Divide (arcade, Joulz; Action for now): music_bastion (borrowed from Iron Wall) |  | loop | recorded sound | `music_bastion` (shared) | 60000 | music | `music_divide` |
+| `divide.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `divide.finish.win` | 1000 | success sting | `divide.finish.win` |
+| `divide.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `divide.sting.win` | 200 | game event | `divide.sting.win` |
+| `divide.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `divide.finish.loss` | 1000 | success sting | `divide.finish.loss` |
+| `divide.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `divide.sting.loss` | 200 | game event | `divide.sting.loss` |
 
 ### The Reactor
 
@@ -3823,6 +3975,10 @@ Grouped by game or screen.
 | `reactor.restart` | The Reactor: Expert: Start let go inside the window, the backup restarts [arcade.md] |  | 0–4 | recorded sound | `arc_fair_bell` (shared) | 380 | game event | `reactor.restart` |
 | `reactor.meltdown` | The Reactor: Heat hits the top of its gauge: the run ends [arcade.md] |  | 0–1 | recorded sound | `arc_crash` (shared) | 600 | game event | `reactor.meltdown` |
 | `reactor.held` | The Reactor: The buzzer with the reactor held (no meltdown) [arcade.md] |  | 0–1 | recorded sound | `stage_complete` (shared) | 607 | game event | `reactor.held` |
+| `reactor.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `reactor.finish.win` | 1000 | success sting | `reactor.finish.win` |
+| `reactor.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `reactor.sting.win` | 200 | game event | `reactor.sting.win` |
+| `reactor.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `reactor.finish.loss` | 1000 | success sting | `reactor.finish.loss` |
+| `reactor.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `reactor.sting.loss` | 200 | game event | `reactor.sting.loss` |
 
 ### The Storm
 
@@ -3840,6 +3996,10 @@ Grouped by game or screen.
 | `storm.struck` | The Storm: Struck down (haptic impact) [arcade.md] |  | per event | recorded sound | `arc_retro_explode` (shared) | 1200 | game event | `storm.struck` |
 | `storm.outlasted` | The Storm: The buzzer: outlasted the storm [arcade.md] |  | per event | recorded sound | `arc_retro_pickup` (shared) | 1500 | game event | `storm.outlasted` |
 | `music.storm` | The Storm (arcade, Joulz): music_bastion (borrowed from Iron Wall until its own file) |  | loop | recorded sound | `music_bastion` (shared) | 60000 | music | `music_storm` |
+| `storm.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `storm.finish.win` | 1000 | success sting | `storm.finish.win` |
+| `storm.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `storm.sting.win` | 200 | game event | `storm.sting.win` |
+| `storm.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `storm.finish.loss` | 1000 | success sting | `storm.finish.loss` |
+| `storm.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `storm.sting.loss` | 200 | game event | `storm.sting.loss` |
 
 ### Thirteen
 
@@ -3877,6 +4037,8 @@ Grouped by game or screen.
 | `tilt.gate` | Tilt: A gate opens [arcade.md] |  | 1–6 | recorded sound | `arc_latch` (shared) | 100 | game event | `tilt.gate` |
 | `tilt.knock` | Tilt: The marble knocks a wall (at most one per 80 ms) [arcade.md] |  | 20–80 | recorded sound | `tilt.knock` | 90 | game event | `tilt.knock` |
 | `music.tilt` | Tilt: music_tilt |  | loop | recorded sound | `music_tilt` | loop | music | `music_tilt` |
+| `tilt.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `tilt.finish.win` | 1000 | success sting | `tilt.finish.win` |
+| `tilt.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `tilt.finish.loss` | 1000 | success sting | `tilt.finish.loss` |
 | `tilt.rimTick` | Tilt: The disc's rim passes one of its 48 notches (at most one per 45 ms) [strategy-elevenlabs.md] |  | 50–300 | recorded sound | `tilt.rimTick` | 40 | game event | `tilt.rimTick` |
 | `tilt.pitWobble` | Tilt: A marble arrives on a black hole's lip [strategy-elevenlabs.md] |  | 0–15 | recorded sound | `tilt.pitWobble` | 250 | game event | `tilt.pitWobble` |
 | `tilt.discSwap` | Tilt: A maze is finished; it spins away as the next drops in [strategy-elevenlabs.md] |  | 3–4 | recorded sound | `tilt.discSwap` | 800 | game event | `tilt.discSwap` |
@@ -3906,11 +4068,17 @@ Grouped by game or screen.
 | `freekick.chant` | Top Bins: freekickRev 5: the fifth goal in a row (the crowd chants) [home-run-top-bins-elevenlabs.md] |  | 0–1 | recorded sound | `freekick.chant` | 4000 | game event | `freekick.chant` |
 | `freekick.hoopShrink` | Top Bins: freekickRev 5: the next kick's corner hoop appears, smaller [home-run-top-bins-elevenlabs.md] |  | 0–4 | recorded sound | `freekick.hoopShrink` | 600 | game event | `freekick.hoopShrink` |
 | `music.freekick` | Top Bins: music_freekick |  | loop | recorded sound | `music_freekick` | 53700 | music | `music_freekick` |
+| `freekick.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `freekick.finish.win` | 1000 | success sting | `freekick.finish.win` |
+| `freekick.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `freekick.sting.win` | 200 | game event | `freekick.sting.win` |
+| `freekick.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `freekick.finish.loss` | 1000 | success sting | `freekick.finish.loss` |
+| `freekick.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `freekick.sting.loss` | 200 | game event | `freekick.sting.loss` |
 
 ### Touchdown
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `touchdown.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `touchdown.finish.win` | 1000 | success sting | `touchdown.finish.win` |
+| `touchdown.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `touchdown.sting.win` | 200 | game event | `touchdown.sting.win` |
 | `touchdown.burn` | Touchdown: THRUST held with fuel in the tank (loop) (a library stand-in until Joe's recording) [touchdown.md] |  | loop | recorded sound | `touchdown.burn` | loop | ambience | `touchdown.burn` |
 | `touchdown.land` | Touchdown: A pad landed, not both soft and in the gold band (a library stand-in until Joe's recording) [touchdown.md] |  | 0–6 | recorded sound | `touchdown.land` | 168 | game event | `touchdown.land` |
 | `touchdown.clean` | Touchdown: A pad landed soft and in the gold band (a library stand-in until Joe's recording) [touchdown.md] |  | 0–6 | recorded sound | `touchdown.clean` | 388 | game event | `touchdown.clean` |
@@ -3930,6 +4098,8 @@ Grouped by game or screen.
 | `vertigo.cell` | Vertigo: A boost cell filled on an edge strip [arcade.md] |  | 0–3 | recorded sound | `combo` (shared) | 300 | game event | `vertigo.cell` |
 | `vertigo.boost` | Vertigo: A boost fired (with a success haptic) [arcade.md] |  | 0–4 | recorded sound | `arc_thruster` (shared) | 600 | game event | `vertigo.boost` |
 | `vertigo.fall` | Vertigo: The Dart goes over the edge (with an impact haptic) [arcade.md] |  | 0–1 | recorded sound | `arc_fair_thud` (shared) | 700 | game event | `vertigo.fall` |
+| `vertigo.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `vertigo.finish.win` | 1000 | success sting | `vertigo.finish.win` |
+| `vertigo.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `vertigo.finish.loss` | 1000 | success sting | `vertigo.finish.loss` |
 
 ### Wavefront
 
@@ -3960,6 +4130,9 @@ Grouped by game or screen.
 | `wavefront.formation` | Wavefront: The next formation (or the boss) arrives [arcade.md] |  | 3–5 | recorded sound | `wavefront.formation` | 830 | game event | `wavefront.formation` |
 | `wavefront.dive` | Wavefront: A ship peels off to dive [arcade.md] |  | 5–20 | recorded sound | `wavefront.dive` | 50 | game event | `wavefront.dive` |
 | `music.wavefront` | Wavefront: music_wavefront |  | loop | recorded sound | `music_wavefront` | loop | music | `music_wavefront` |
+| `wavefront.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `wavefront.finish.win` | 1000 | success sting | `wavefront.finish.win` |
+| `wavefront.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `wavefront.sting.win` | 200 | game event | `wavefront.sting.win` |
+| `wavefront.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `wavefront.finish.loss` | 1000 | success sting | `wavefront.finish.loss` |
 | `wavefront.charge` | Wavefront: Holding to charge the heavy shot (loop, stops on release or the run's end) [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `wavefront.charge` | 1200 | game event | `wavefront.charge` |
 | `wavefront.chargeRelease` | Wavefront: The charged blast released [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `wavefront.chargeRelease` | 400 | game event | `wavefront.chargeRelease` |
 
@@ -5950,17 +6123,398 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `moment.rated.between` | effects | `moment.rated.between` | 849 |
 | `moment.podium.endLine` | effects | `moment.podium.endLine` | 988 |
 | `moment.final.endLine` | effects | `moment.final.endLine` | 1480 |
-| `shared.box.win` | effects | `shared.box.win` | 1307 |
-| `shared.box.loss` | effects | `shared.box.loss` | 1011 |
+| `shared.box.win1` | effects | `shared.box.win1` | 1306 |
+| `shared.box.win2` | effects | `shared.box.win2` | 1308 |
+| `shared.box.win3` | effects | `shared.box.win3` | 1436 |
+| `shared.box.loss1` | effects | `shared.box.loss1` | 1011 |
+| `shared.box.loss2` | effects | `shared.box.loss2` | 975 |
 | `shared.box.count1` | effects | `shared.box.count1` | 736 |
 | `shared.box.count2` | effects | `shared.box.count2` | 650 |
 | `shared.box.count3` | effects | `shared.box.count3` | 704 |
-| `shared.box.land` | effects | `shared.box.land` | 728 |
-| `shared.box.perfect` | effects | `shared.box.perfect` | 1434 |
+| `shared.box.land1` | effects | `shared.box.land1` | 728 |
+| `shared.box.land2` | effects | `shared.box.land2` | 487 |
+| `shared.box.land3` | effects | `shared.box.land3` | 565 |
+| `shared.box.perfect1` | effects | `shared.box.perfect1` | 1401 |
+| `shared.box.perfect2` | effects | `shared.box.perfect2` | 1235 |
+| `shared.box.perfect3` | effects | `shared.box.perfect3` | 1434 |
 | `shared.box.part1` | effects | `shared.box.part1` | 385 |
-| `shared.box.part2` | effects | `shared.box.part2` | 393 |
+| `shared.box.part2` | effects | `shared.box.part2` | 392 |
 | `shared.box.part3` | effects | `shared.box.part3` | 392 |
-| `shared.box.line` | effects | `shared.box.line` | 561 |
-| `shared.box.continue1` | effects | `shared.box.continue1` | 260 |
-| `shared.box.continue2` | effects | `shared.box.continue2` | 260 |
-| `shared.box.continue3` | effects | `shared.box.continue3` | 144 |
+| `shared.box.line1` | effects | `shared.box.line1` | 561 |
+| `shared.box.line2` | effects | `shared.box.line2` | 557 |
+| `shared.box.line3` | effects | `shared.box.line3` | 566 |
+| `shared.box.continue` | effects | `shared.box.continue` | 144 |
+| `alleyroll.finish.win` | effects | `alleyroll.finish.win` | 2338 |
+| `alleyroll.sting.win` | effects | `alleyroll.sting.win` | 1229 |
+| `alleyroll.finish.loss` | effects | `alleyroll.finish.loss` | 957 |
+| `alleyroll.sting.loss` | effects | `alleyroll.sting.loss` | 1200 |
+| `balance.finish.win` | effects | `balance.finish.win` | 2036 |
+| `balance.sting.win` | effects | `balance.sting.win` | 1236 |
+| `balance.finish.loss` | effects | `balance.finish.loss` | 1079 |
+| `balance.sting.loss` | effects | `balance.sting.loss` | 787 |
+| `balltrack.finish.win` | effects | `balltrack.finish.win` | 1373 |
+| `balltrack.finish.loss` | effects | `balltrack.finish.loss` | 846 |
+| `balltrack.sting.loss` | effects | `balltrack.sting.loss` | 1167 |
+| `bastion.finish.win` | effects | `bastion.finish.win` | 2027 |
+| `bastion.sting.win` | effects | `bastion.sting.win` | 1379 |
+| `bastion.finish.loss` | effects | `bastion.finish.loss` | 967 |
+| `beat.finish.win` | effects | `beat.finish.win` | 1696 |
+| `beat.sting.win` | effects | `beat.sting.win` | 1286 |
+| `beat.finish.loss` | effects | `beat.finish.loss` | 1124 |
+| `bintoss.finish.win` | effects | `bintoss.finish.win` | 1422 |
+| `bintoss.sting.win` | effects | `bintoss.sting.win` | 1462 |
+| `bintoss.finish.loss` | effects | `bintoss.finish.loss` | 1125 |
+| `bintoss.sting.loss` | effects | `bintoss.sting.loss` | 991 |
+| `blockfall.finish.win` | effects | `blockfall.finish.win` | 2206 |
+| `blockfall.sting.win` | effects | `blockfall.sting.win` | 1286 |
+| `blockfall.finish.loss` | effects | `blockfall.finish.loss` | 486 |
+| `blockparty.finish.win` | effects | `blockparty.finish.win` | 796 |
+| `blockparty.sting.win` | effects | `blockparty.sting.win` | 1336 |
+| `blockparty.finish.loss` | effects | `blockparty.finish.loss` | 1031 |
+| `blockparty.sting.loss` | effects | `blockparty.sting.loss` | 1003 |
+| `blueprint.finish.win` | effects | `blueprint.finish.win` | 2222 |
+| `blueprint.sting.win` | effects | `blueprint.sting.win` | 1244 |
+| `blueprint.finish.loss` | effects | `blueprint.finish.loss` | 963 |
+| `blueprint.sting.loss` | effects | `blueprint.sting.loss` | 910 |
+| `bomb.finish.win` | effects | `bomb.finish.win` | 2233 |
+| `bomb.sting.win` | effects | `bomb.sting.win` | 957 |
+| `bomb.finish.loss` | effects | `bomb.finish.loss` | 1194 |
+| `bomb.sting.loss` | effects | `bomb.sting.loss` | 775 |
+| `breaker.finish.win` | effects | `breaker.finish.win` | 2091 |
+| `breaker.sting.win` | effects | `breaker.sting.win` | 1333 |
+| `breaker.finish.loss` | effects | `breaker.finish.loss` | 790 |
+| `bridges.finish.win` | effects | `bridges.finish.win` | 1280 |
+| `bridges.finish.loss` | effects | `bridges.finish.loss` | 1000 |
+| `bridges.sting.loss` | effects | `bridges.sting.loss` | 1140 |
+| `bubble.finish.win` | effects | `bubble.finish.win` | 903 |
+| `bubble.finish.loss` | effects | `bubble.finish.loss` | 954 |
+| `bullseye.finish.win` | effects | `bullseye.finish.win` | 1820 |
+| `bullseye.sting.win` | effects | `bullseye.sting.win` | 1292 |
+| `bullseye.finish.loss` | effects | `bullseye.finish.loss` | 479 |
+| `bullseye.sting.loss` | effects | `bullseye.sting.loss` | 1016 |
+| `burst.finish.win` | effects | `burst.finish.win` | 2145 |
+| `burst.sting.win` | effects | `burst.sting.win` | 1333 |
+| `burst.finish.loss` | effects | `burst.finish.loss` | 982 |
+| `chain.finish.win` | effects | `chain.finish.win` | 1261 |
+| `chain.sting.win` | effects | `chain.sting.win` | 867 |
+| `chain.finish.loss` | effects | `chain.finish.loss` | 719 |
+| `chain.sting.loss` | effects | `chain.sting.loss` | 1087 |
+| `chargebank.finish.win` | effects | `chargebank.finish.win` | 1567 |
+| `chargebank.sting.win` | effects | `chargebank.sting.win` | 1500 |
+| `chargebank.finish.loss` | effects | `chargebank.finish.loss` | 1269 |
+| `chargebank.sting.loss` | effects | `chargebank.sting.loss` | 1062 |
+| `checkout.finish.win` | effects | `checkout.finish.win` | 1122 |
+| `checkout.sting.win` | effects | `checkout.sting.win` | 1071 |
+| `checkout.finish.loss` | effects | `checkout.finish.loss` | 387 |
+| `checkout.sting.loss` | effects | `checkout.sting.loss` | 803 |
+| `circuit.finish.win` | effects | `circuit.finish.win` | 2129 |
+| `circuit.sting.win` | effects | `circuit.sting.win` | 1593 |
+| `circuit.finish.loss` | effects | `circuit.finish.loss` | 1055 |
+| `circuit.sting.loss` | effects | `circuit.sting.loss` | 1015 |
+| `clayshoot.finish.win` | effects | `clayshoot.finish.win` | 1708 |
+| `clayshoot.sting.win` | effects | `clayshoot.sting.win` | 1199 |
+| `clayshoot.finish.loss` | effects | `clayshoot.finish.loss` | 759 |
+| `clayshoot.sting.loss` | effects | `clayshoot.sting.loss` | 940 |
+| `codebreaker.finish.win` | effects | `codebreaker.finish.win` | 2394 |
+| `codebreaker.finish.loss` | effects | `codebreaker.finish.loss` | 877 |
+| `codebreaker.sting.loss` | effects | `codebreaker.sting.loss` | 1090 |
+| `commonground.finish.win` | effects | `commonground.finish.win` | 1245 |
+| `commonground.sting.win` | effects | `commonground.sting.win` | 854 |
+| `commonground.finish.loss` | effects | `commonground.finish.loss` | 927 |
+| `commonground.sting.loss` | effects | `commonground.sting.loss` | 772 |
+| `cross.finish.win` | effects | `cross.finish.win` | 1277 |
+| `cross.sting.win` | effects | `cross.sting.win` | 1107 |
+| `cross.finish.loss` | effects | `cross.finish.loss` | 919 |
+| `cups.finish.win` | effects | `cups.finish.win` | 1335 |
+| `cups.sting.win` | effects | `cups.sting.win` | 957 |
+| `cups.finish.loss` | effects | `cups.finish.loss` | 533 |
+| `cups.sting.loss` | effects | `cups.sting.loss` | 775 |
+| `curling.sting.win` | effects | `curling.sting.win` | 1462 |
+| `curling.finish.loss` | effects | `curling.finish.loss` | 976 |
+| `curling.sting.loss` | effects | `curling.sting.loss` | 991 |
+| `divide.finish.win` | effects | `divide.finish.win` | 2114 |
+| `divide.sting.win` | effects | `divide.sting.win` | 1599 |
+| `divide.finish.loss` | effects | `divide.finish.loss` | 1099 |
+| `divide.sting.loss` | effects | `divide.sting.loss` | 1086 |
+| `downhill.finish.win` | effects | `downhill.finish.win` | 2365 |
+| `downhill.sting.win` | effects | `downhill.sting.win` | 1292 |
+| `downhill.finish.loss` | effects | `downhill.finish.loss` | 1138 |
+| `downhill.sting.loss` | effects | `downhill.sting.loss` | 1016 |
+| `fences.finish.win` | effects | `fences.finish.win` | 2480 |
+| `fences.finish.loss` | effects | `fences.finish.loss` | 1280 |
+| `fences.sting.loss` | effects | `fences.sting.loss` | 1167 |
+| `fillomino.finish.win` | effects | `fillomino.finish.win` | 1277 |
+| `fillomino.finish.loss` | effects | `fillomino.finish.loss` | 946 |
+| `fillomino.sting.loss` | effects | `fillomino.sting.loss` | 1140 |
+| `fivehands.finish.win` | effects | `fivehands.finish.win` | 2371 |
+| `fivehands.sting.win` | effects | `fivehands.sting.win` | 1330 |
+| `fivehands.finish.loss` | effects | `fivehands.finish.loss` | 902 |
+| `fivehands.sting.loss` | effects | `fivehands.sting.loss` | 998 |
+| `flip.finish.win` | effects | `flip.finish.win` | 1321 |
+| `flip.sting.win` | effects | `flip.sting.win` | 1379 |
+| `flip.finish.loss` | effects | `flip.finish.loss` | 864 |
+| `flood.finish.win` | effects | `flood.finish.win` | 2352 |
+| `flood.finish.loss` | effects | `flood.finish.loss` | 903 |
+| `flood.sting.loss` | effects | `flood.sting.loss` | 1090 |
+| `flow.finish.win` | effects | `flow.finish.win` | 2352 |
+| `flow.sting.win` | effects | `flow.sting.win` | 1186 |
+| `flow.finish.loss` | effects | `flow.finish.loss` | 748 |
+| `flow.sting.loss` | effects | `flow.sting.loss` | 910 |
+| `freecell.finish.win` | effects | `freecell.finish.win` | 2400 |
+| `freecell.sting.win` | effects | `freecell.sting.win` | 1106 |
+| `freecell.finish.loss` | effects | `freecell.finish.loss` | 810 |
+| `freecell.sting.loss` | effects | `freecell.sting.loss` | 998 |
+| `freekick.finish.win` | effects | `freekick.finish.win` | 1175 |
+| `freekick.sting.win` | effects | `freekick.sting.win` | 1292 |
+| `freekick.finish.loss` | effects | `freekick.finish.loss` | 827 |
+| `freekick.sting.loss` | effects | `freekick.sting.loss` | 1016 |
+| `goldrush.finish.win` | effects | `goldrush.finish.win` | 1327 |
+| `goldrush.sting.win` | effects | `goldrush.sting.win` | 1333 |
+| `goldrush.finish.loss` | effects | `goldrush.finish.loss` | 1261 |
+| `gravity.finish.win` | effects | `gravity.finish.win` | 2232 |
+| `gravity.sting.win` | effects | `gravity.sting.win` | 1336 |
+| `gravity.finish.loss` | effects | `gravity.finish.loss` | 734 |
+| `gravity.sting.loss` | effects | `gravity.sting.loss` | 1003 |
+| `homerun.finish.win` | effects | `homerun.finish.win` | 2005 |
+| `homerun.sting.win` | effects | `homerun.sting.win` | 1229 |
+| `homerun.finish.loss` | effects | `homerun.finish.loss` | 548 |
+| `homerun.sting.loss` | effects | `homerun.sting.loss` | 1200 |
+| `hover.finish.win` | effects | `hover.finish.win` | 2328 |
+| `hover.sting.win` | effects | `hover.sting.win` | 1286 |
+| `hover.finish.loss` | effects | `hover.finish.loss` | 1164 |
+| `iceslide.sting.win` | effects | `iceslide.sting.win` | 1244 |
+| `iceslide.finish.loss` | effects | `iceslide.finish.loss` | 1182 |
+| `iceslide.sting.loss` | effects | `iceslide.sting.loss` | 910 |
+| `inkbridge.finish.win` | effects | `inkbridge.finish.win` | 1466 |
+| `inkbridge.finish.loss` | effects | `inkbridge.finish.loss` | 1053 |
+| `kakuro.finish.win` | effects | `kakuro.finish.win` | 1776 |
+| `kakuro.sting.win` | effects | `kakuro.sting.win` | 1124 |
+| `kakuro.finish.loss` | effects | `kakuro.finish.loss` | 992 |
+| `kakuro.sting.loss` | effects | `kakuro.sting.loss` | 726 |
+| `landing.finish.win` | effects | `landing.finish.win` | 2400 |
+| `landing.sting.win` | effects | `landing.sting.win` | 882 |
+| `landing.finish.loss` | effects | `landing.finish.loss` | 1107 |
+| `landing.sting.loss` | effects | `landing.sting.loss` | 817 |
+| `laser.finish.win` | effects | `laser.finish.win` | 2039 |
+| `laser.sting.win` | effects | `laser.sting.win` | 1186 |
+| `laser.finish.loss` | effects | `laser.finish.loss` | 961 |
+| `laser.sting.loss` | effects | `laser.sting.loss` | 910 |
+| `letterwheel.finish.win` | effects | `letterwheel.finish.win` | 2294 |
+| `letterwheel.sting.win` | effects | `letterwheel.sting.win` | 1372 |
+| `letterwheel.finish.loss` | effects | `letterwheel.finish.loss` | 772 |
+| `letterwheel.sting.loss` | effects | `letterwheel.sting.loss` | 1112 |
+| `lightup.finish.win` | effects | `lightup.finish.win` | 2287 |
+| `lightup.finish.loss` | effects | `lightup.finish.loss` | 1055 |
+| `lightup.sting.loss` | effects | `lightup.sting.loss` | 1167 |
+| `mahjong.finish.win` | effects | `mahjong.finish.win` | 2268 |
+| `mahjong.sting.win` | effects | `mahjong.sting.win` | 1330 |
+| `mahjong.finish.loss` | effects | `mahjong.finish.loss` | 962 |
+| `mahjong.sting.loss` | effects | `mahjong.sting.loss` | 1014 |
+| `matchup.finish.loss` | effects | `matchup.finish.loss` | 861 |
+| `maze.finish.win` | effects | `maze.finish.win` | 1089 |
+| `maze.sting.win` | effects | `maze.sting.win` | 854 |
+| `maze.finish.loss` | effects | `maze.finish.loss` | 945 |
+| `maze.sting.loss` | effects | `maze.sting.loss` | 772 |
+| `minesweeper.finish.win` | effects | `minesweeper.finish.win` | 1180 |
+| `minesweeper.finish.loss` | effects | `minesweeper.finish.loss` | 932 |
+| `minesweeper.sting.loss` | effects | `minesweeper.sting.loss` | 1140 |
+| `minigolf.finish.win` | effects | `minigolf.finish.win` | 1676 |
+| `minigolf.sting.win` | effects | `minigolf.sting.win` | 1229 |
+| `minigolf.finish.loss` | effects | `minigolf.finish.loss` | 1039 |
+| `minigolf.sting.loss` | effects | `minigolf.sting.loss` | 1200 |
+| `nightshift.finish.win` | effects | `nightshift.finish.win` | 2166 |
+| `nightshift.sting.win` | effects | `nightshift.sting.win` | 1315 |
+| `nightshift.finish.loss` | effects | `nightshift.finish.loss` | 857 |
+| `nonogram.finish.win` | effects | `nonogram.finish.win` | 781 |
+| `nonogram.finish.loss` | effects | `nonogram.finish.loss` | 943 |
+| `nonogram.sting.loss` | effects | `nonogram.sting.loss` | 1090 |
+| `numhunt.finish.win` | effects | `numhunt.finish.win` | 994 |
+| `numhunt.sting.win` | effects | `numhunt.sting.win` | 1111 |
+| `numhunt.finish.loss` | effects | `numhunt.finish.loss` | 993 |
+| `numhunt.sting.loss` | effects | `numhunt.sting.loss` | 940 |
+| `numline.finish.win` | effects | `numline.finish.win` | 1065 |
+| `numline.sting.win` | effects | `numline.sting.win` | 1236 |
+| `numline.finish.loss` | effects | `numline.finish.loss` | 921 |
+| `numline.sting.loss` | effects | `numline.sting.loss` | 787 |
+| `numpyramid.finish.win` | effects | `numpyramid.finish.win` | 874 |
+| `numpyramid.sting.win` | effects | `numpyramid.sting.win` | 1071 |
+| `numpyramid.finish.loss` | effects | `numpyramid.finish.loss` | 603 |
+| `numpyramid.sting.loss` | effects | `numpyramid.sting.loss` | 803 |
+| `orbit.finish.win` | effects | `orbit.finish.win` | 2262 |
+| `orbit.sting.win` | effects | `orbit.sting.win` | 1315 |
+| `orbit.finish.loss` | effects | `orbit.finish.loss` | 836 |
+| `outpost.finish.win` | effects | `outpost.finish.win` | 2274 |
+| `outpost.finish.loss` | effects | `outpost.finish.loss` | 946 |
+| `pairmatch.finish.win` | effects | `pairmatch.finish.win` | 1246 |
+| `pairmatch.sting.win` | effects | `pairmatch.sting.win` | 882 |
+| `pairmatch.finish.loss` | effects | `pairmatch.finish.loss` | 694 |
+| `pairmatch.sting.loss` | effects | `pairmatch.sting.loss` | 817 |
+| `pinball.sting.win` | effects | `pinball.sting.win` | 1107 |
+| `pipes.finish.win` | effects | `pipes.finish.win` | 2400 |
+| `pipes.sting.win` | effects | `pipes.sting.win` | 1336 |
+| `pipes.finish.loss` | effects | `pipes.finish.loss` | 861 |
+| `pipes.sting.loss` | effects | `pipes.sting.loss` | 1003 |
+| `pool.finish.win` | effects | `pool.finish.win` | 2013 |
+| `pool.sting.win` | effects | `pool.sting.win` | 1292 |
+| `pool.finish.loss` | effects | `pool.finish.loss` | 813 |
+| `pool.sting.loss` | effects | `pool.sting.loss` | 1016 |
+| `puckrush.sting.win` | effects | `puckrush.sting.win` | 1229 |
+| `puckrush.finish.loss` | effects | `puckrush.finish.loss` | 1076 |
+| `puckrush.sting.loss` | effects | `puckrush.sting.loss` | 1200 |
+| `push.finish.win` | effects | `push.finish.win` | 895 |
+| `push.sting.win` | effects | `push.sting.win` | 1244 |
+| `push.finish.loss` | effects | `push.finish.loss` | 1009 |
+| `push.sting.loss` | effects | `push.sting.loss` | 910 |
+| `queens.finish.win` | effects | `queens.finish.win` | 1333 |
+| `queens.finish.loss` | effects | `queens.finish.loss` | 1044 |
+| `queens.sting.loss` | effects | `queens.sting.loss` | 1167 |
+| `racing.finish.win` | effects | `racing.finish.win` | 2400 |
+| `racing.sting.win` | effects | `racing.sting.win` | 1462 |
+| `racing.finish.loss` | effects | `racing.finish.loss` | 1173 |
+| `racing.sting.loss` | effects | `racing.sting.loss` | 991 |
+| `rally.finish.win` | effects | `rally.finish.win` | 1926 |
+| `rally.sting.win` | effects | `rally.sting.win` | 1286 |
+| `rally.finish.loss` | effects | `rally.finish.loss` | 1236 |
+| `reactor.finish.win` | effects | `reactor.finish.win` | 2400 |
+| `reactor.sting.win` | effects | `reactor.sting.win` | 1500 |
+| `reactor.finish.loss` | effects | `reactor.finish.loss` | 1191 |
+| `reactor.sting.loss` | effects | `reactor.sting.loss` | 1062 |
+| `ricochet.finish.win` | effects | `ricochet.finish.win` | 1220 |
+| `ricochet.sting.win` | effects | `ricochet.sting.win` | 1274 |
+| `ricochet.finish.loss` | effects | `ricochet.finish.loss` | 1200 |
+| `rings.finish.win` | effects | `rings.finish.win` | 2230 |
+| `rings.sting.win` | effects | `rings.sting.win` | 1186 |
+| `rings.finish.loss` | effects | `rings.finish.loss` | 882 |
+| `rings.sting.loss` | effects | `rings.sting.loss` | 910 |
+| `roundtrip.finish.win` | effects | `roundtrip.finish.win` | 1655 |
+| `roundtrip.finish.loss` | effects | `roundtrip.finish.loss` | 1033 |
+| `roundtrip.sting.loss` | effects | `roundtrip.sting.loss` | 1140 |
+| `rummy.finish.win` | effects | `rummy.finish.win` | 2294 |
+| `rummy.sting.win` | effects | `rummy.sting.win` | 1284 |
+| `rummy.finish.loss` | effects | `rummy.finish.loss` | 933 |
+| `rummy.sting.loss` | effects | `rummy.sting.loss` | 1014 |
+| `safe.finish.win` | effects | `safe.finish.win` | 905 |
+| `safe.finish.loss` | effects | `safe.finish.loss` | 908 |
+| `safe.sting.loss` | effects | `safe.sting.loss` | 1090 |
+| `shikaku.finish.win` | effects | `shikaku.finish.win` | 1227 |
+| `shikaku.finish.loss` | effects | `shikaku.finish.loss` | 1180 |
+| `shikaku.sting.loss` | effects | `shikaku.sting.loss` | 1167 |
+| `skyline.finish.win` | effects | `skyline.finish.win` | 2153 |
+| `skyline.sting.win` | effects | `skyline.sting.win` | 1274 |
+| `skyline.finish.loss` | effects | `skyline.finish.loss` | 955 |
+| `slipstream.finish.win` | effects | `slipstream.finish.win` | 2218 |
+| `slipstream.sting.win` | effects | `slipstream.sting.win` | 1462 |
+| `slipstream.finish.loss` | effects | `slipstream.finish.loss` | 749 |
+| `slipstream.sting.loss` | effects | `slipstream.sting.loss` | 991 |
+| `snake.finish.win` | effects | `snake.finish.win` | 1063 |
+| `snake.sting.win` | effects | `snake.sting.win` | 1107 |
+| `snake.finish.loss` | effects | `snake.finish.loss` | 1021 |
+| `snap.finish.win` | effects | `snap.finish.win` | 804 |
+| `snap.sting.win` | effects | `snap.sting.win` | 867 |
+| `snap.finish.loss` | effects | `snap.finish.loss` | 983 |
+| `snap.sting.loss` | effects | `snap.sting.loss` | 940 |
+| `spotdiff.finish.win` | effects | `spotdiff.finish.win` | 1183 |
+| `spotdiff.sting.win` | effects | `spotdiff.sting.win` | 957 |
+| `spotdiff.finish.loss` | effects | `spotdiff.finish.loss` | 1171 |
+| `spotdiff.sting.loss` | effects | `spotdiff.sting.loss` | 775 |
+| `sprint.finish.win` | effects | `sprint.finish.win` | 2075 |
+| `sprint.sting.win` | effects | `sprint.sting.win` | 1199 |
+| `sprint.finish.loss` | effects | `sprint.finish.loss` | 963 |
+| `sprint.sting.loss` | effects | `sprint.sting.loss` | 1087 |
+| `storm.finish.win` | effects | `storm.finish.win` | 2341 |
+| `storm.sting.win` | effects | `storm.sting.win` | 1599 |
+| `storm.finish.loss` | effects | `storm.finish.loss` | 877 |
+| `storm.sting.loss` | effects | `storm.sting.loss` | 1086 |
+| `strikeout.finish.win` | effects | `strikeout.finish.win` | 2024 |
+| `strikeout.sting.win` | effects | `strikeout.sting.win` | 1202 |
+| `strikeout.finish.loss` | effects | `strikeout.finish.loss` | 972 |
+| `strikeout.sting.loss` | effects | `strikeout.sting.loss` | 1039 |
+| `sudoku.finish.win` | effects | `sudoku.finish.win` | 1028 |
+| `sudoku.finish.loss` | effects | `sudoku.finish.loss` | 1055 |
+| `sudoku.sting.loss` | effects | `sudoku.sting.loss` | 1140 |
+| `swapword.finish.win` | effects | `swapword.finish.win` | 884 |
+| `swapword.sting.win` | effects | `swapword.sting.win` | 1255 |
+| `swapword.finish.loss` | effects | `swapword.finish.loss` | 924 |
+| `swapword.sting.loss` | effects | `swapword.sting.loss` | 1049 |
+| `swerve.finish.win` | effects | `swerve.finish.win` | 1203 |
+| `swerve.sting.win` | effects | `swerve.sting.win` | 1379 |
+| `swerve.finish.loss` | effects | `swerve.finish.loss` | 957 |
+| `swing.finish.win` | effects | `swing.finish.win` | 2248 |
+| `swing.sting.win` | effects | `swing.sting.win` | 1315 |
+| `swing.finish.loss` | effects | `swing.finish.loss` | 760 |
+| `target.finish.win` | effects | `target.finish.win` | 1118 |
+| `target.sting.win` | effects | `target.sting.win` | 1124 |
+| `target.finish.loss` | effects | `target.finish.loss` | 1202 |
+| `target.sting.loss` | effects | `target.sting.loss` | 726 |
+| `tendrop.finish.win` | effects | `tendrop.finish.win` | 1810 |
+| `tendrop.sting.win` | effects | `tendrop.sting.win` | 1111 |
+| `tendrop.finish.loss` | effects | `tendrop.finish.loss` | 556 |
+| `tendrop.sting.loss` | effects | `tendrop.sting.loss` | 1087 |
+| `tents.finish.win` | effects | `tents.finish.win` | 1373 |
+| `tents.finish.loss` | effects | `tents.finish.loss` | 816 |
+| `tents.sting.loss` | effects | `tents.sting.loss` | 1090 |
+| `tilegrid.finish.win` | effects | `tilegrid.finish.win` | 1485 |
+| `tilegrid.sting.win` | effects | `tilegrid.sting.win` | 1372 |
+| `tilegrid.finish.loss` | effects | `tilegrid.finish.loss` | 990 |
+| `tilegrid.sting.loss` | effects | `tilegrid.sting.loss` | 1112 |
+| `tilt.finish.win` | effects | `tilt.finish.win` | 2146 |
+| `tilt.finish.loss` | effects | `tilt.finish.loss` | 850 |
+| `touchdown.finish.win` | effects | `touchdown.finish.win` | 2235 |
+| `touchdown.sting.win` | effects | `touchdown.sting.win` | 1107 |
+| `tower.finish.win` | effects | `tower.finish.win` | 2348 |
+| `tower.finish.loss` | effects | `tower.finish.loss` | 892 |
+| `tower.sting.loss` | effects | `tower.sting.loss` | 1167 |
+| `trail.finish.win` | effects | `trail.finish.win` | 1228 |
+| `trail.finish.loss` | effects | `trail.finish.loss` | 914 |
+| `trail.sting.loss` | effects | `trail.sting.loss` | 1140 |
+| `trio.finish.win` | effects | `trio.finish.win` | 1225 |
+| `trio.sting.win` | effects | `trio.sting.win` | 1336 |
+| `trio.finish.loss` | effects | `trio.finish.loss` | 835 |
+| `trio.sting.loss` | effects | `trio.sting.loss` | 1003 |
+| `tripeaks.finish.win` | effects | `tripeaks.finish.win` | 1392 |
+| `tripeaks.sting.win` | effects | `tripeaks.sting.win` | 1284 |
+| `tripeaks.finish.loss` | effects | `tripeaks.finish.loss` | 1080 |
+| `tripeaks.sting.loss` | effects | `tripeaks.sting.loss` | 917 |
+| `truecolours.finish.win` | effects | `truecolours.finish.win` | 1185 |
+| `truecolours.sting.win` | effects | `truecolours.sting.win` | 1111 |
+| `truecolours.finish.loss` | effects | `truecolours.finish.loss` | 1123 |
+| `truecolours.sting.loss` | effects | `truecolours.sting.loss` | 940 |
+| `tubes.finish.win` | effects | `tubes.finish.win` | 1174 |
+| `tubes.finish.loss` | effects | `tubes.finish.loss` | 1037 |
+| `tubes.sting.loss` | effects | `tubes.sting.loss` | 1090 |
+| `unblock.finish.win` | effects | `unblock.finish.win` | 2322 |
+| `unblock.sting.win` | effects | `unblock.sting.win` | 1244 |
+| `unblock.finish.loss` | effects | `unblock.finish.loss` | 854 |
+| `unblock.sting.loss` | effects | `unblock.sting.loss` | 910 |
+| `untangle.finish.win` | effects | `untangle.finish.win` | 2400 |
+| `untangle.sting.win` | effects | `untangle.sting.win` | 1186 |
+| `untangle.finish.loss` | effects | `untangle.finish.loss` | 959 |
+| `untangle.sting.loss` | effects | `untangle.sting.loss` | 910 |
+| `vertigo.finish.win` | effects | `vertigo.finish.win` | 2398 |
+| `vertigo.finish.loss` | effects | `vertigo.finish.loss` | 1069 |
+| `wavefront.finish.win` | effects | `wavefront.finish.win` | 2353 |
+| `wavefront.sting.win` | effects | `wavefront.sting.win` | 1333 |
+| `wavefront.finish.loss` | effects | `wavefront.finish.loss` | 1148 |
+| `whack.finish.win` | effects | `whack.finish.win` | 775 |
+| `whack.sting.win` | effects | `whack.sting.win` | 1199 |
+| `whack.finish.loss` | effects | `whack.finish.loss` | 1051 |
+| `whack.sting.loss` | effects | `whack.sting.loss` | 1087 |
+| `wordhunt.sting.win` | effects | `wordhunt.sting.win` | 1202 |
+| `wordhunt.finish.loss` | effects | `wordhunt.finish.loss` | 1216 |
+| `wordhunt.sting.loss` | effects | `wordhunt.sting.loss` | 1039 |
+| `wordsearch.finish.win` | effects | `wordsearch.finish.win` | 1258 |
+| `wordsearch.sting.win` | effects | `wordsearch.sting.win` | 1255 |
+| `wordsearch.finish.loss` | effects | `wordsearch.finish.loss` | 1151 |
+| `wordsearch.sting.loss` | effects | `wordsearch.sting.loss` | 1049 |
+| `wordslide.finish.win` | effects | `wordslide.finish.win` | 1940 |
+| `wordslide.sting.win` | effects | `wordslide.sting.win` | 1372 |
+| `wordslide.finish.loss` | effects | `wordslide.finish.loss` | 926 |
+| `wordslide.sting.loss` | effects | `wordslide.sting.loss` | 1112 |
+| `wordsmith.finish.win` | effects | `wordsmith.finish.win` | 1317 |
+| `wordsmith.sting.win` | effects | `wordsmith.sting.win` | 1202 |
+| `wordsmith.finish.loss` | effects | `wordsmith.finish.loss` | 1081 |
+| `wordsmith.sting.loss` | effects | `wordsmith.sting.loss` | 1039 |
+| `wordthief.finish.win` | effects | `wordthief.finish.win` | 1136 |
+| `wordthief.sting.win` | effects | `wordthief.sting.win` | 1255 |
+| `wordthief.finish.loss` | effects | `wordthief.finish.loss` | 880 |
+| `wordthief.sting.loss` | effects | `wordthief.sting.loss` | 1049 |

@@ -7,6 +7,8 @@
  *  2. One voice: no box sound is ever over another, none plays twice, every take takes its turn.
  *  3. A win, a loss, a 200, a late score, reduced motion, an offline round, Continue, and a box that leaves early.
  *  4. The sound setting is respected, and the box and its count draw exactly the same with sound on and off.
+ *  5. Every game's finish, at its own lengths: its sound, then its category's sting, then the box, never over each other;
+ *     the board's older end sounds stay out of it; the box, reduced motion and leaving each cut it short.
  */
 import { readFileSync, statSync } from "node:fs";
 import { Window } from "happy-dom";
@@ -147,7 +149,7 @@ type Result = import("../src/lib/roundEnd/result").RoundEndResult;
 type PuzzleData = import("../src/lib/duel/types").PuzzleData;
 
 const slots = Object.entries(SOUND_MANIFEST).filter(([id]) => id.startsWith("shared.box."));
-for (const [, e] of slots) lengthOf.set(e.url!, e.ms);
+for (const e of Object.values(SOUND_MANIFEST)) if (e.url) lengthOf.set(e.url, e.ms);
 const cueOf = new Map(slots.map(([id, e]) => [e.url!, id]));
 
 sound.installSoundCueBridge();
@@ -156,8 +158,8 @@ sound.loadAllSounds();
 for (let i = 0; i < 200 && !slots.every(([id]) => sound.cueHasFile(id)); i++)
   await new Promise((r) => setTimeout(r, 10));
 ok(
-  slots.length === 14 && slots.every(([id]) => sound.cueHasFile(id)),
-  `the box's 14 files are loaded before it needs them (${slots.length})`,
+  slots.length === 21 && slots.every(([id]) => sound.cueHasFile(id)),
+  `the box's 21 files are loaded before it needs them (${slots.length})`,
 );
 for (const [id, e] of slots) ok(statSync(`public${e.url}`).size > 1000, `${id}: its file is there`);
 
@@ -311,7 +313,7 @@ for (const [pace, next] of frames) {
       `${name}: lands once, in the frame that first draws it (${land.map((l) => l.at)} / ${final.at})`,
     );
     ok(
-      land[0]?.cue === (score === 200 ? "shared.box.perfect" : "shared.box.land"),
+      !!land[0] && family(land[0].cue) === (score === 200 ? "perfect" : "land"),
       `${name}: 200 has its own landing`,
     );
     const count = p.heard.find((s) => family(s.cue) === "count");
@@ -375,11 +377,20 @@ console.log(
 
 /* ------------------------------------------------------------------ 2. taking turns */
 
-for (const kind of ["count", "part", "continue"] as const) {
-  const takes = Array.from({ length: 9 }, () => S.nextTake(kind));
+for (const kind of Object.keys(S.TURNS) as (keyof typeof S.TURNS)[]) {
+  const all = S.TURNS[kind].length;
+  const takes = Array.from({ length: all * 3 }, () => S.nextTake(kind));
+  ok(all === (kind === "loss" ? 2 : 3), `${kind}: the takes Joe asked for (${all})`);
   ok(
-    new Set(takes).size === 3 && takes.every((t, i) => i === 0 || t !== takes[i - 1]),
-    `${kind}: three takes in turn (${takes.map((t) => t.at(-1)).join("")})`,
+    new Set(takes).size === all && takes.every((t, i) => i === 0 || t !== takes[i - 1]),
+    `${kind}: its takes in turn (${takes.map((t) => t.at(-1)).join("")})`,
+  );
+}
+for (let i = 0; i < 4; i++) {
+  const p = play({ score: 200, type: "snake" });
+  ok(
+    p.cues.includes("shared.box.count3") && p.cues.includes("shared.box.perfect2"),
+    `a Retro game: its own count-up and 200 every time (${p.cues})`,
   );
 }
 
@@ -422,13 +433,13 @@ for (const kind of ["count", "part", "continue"] as const) {
 
   const four = play({ score: 200, leaveAt: 350 + T.ROOM_BOX_MS });
   ok(
-    four.said.at(-1)!.cue === "shared.box.line" && four.said.at(-1)!.at < T.ROOM_BOX_MS,
+    family(four.said.at(-1)!.cue) === "line" && four.said.at(-1)!.at < T.ROOM_BOX_MS,
     "a room's own box length holds the whole sequence",
   );
 
   for (const at of [0, 100, 400, 700, 1000, 1300, 1700]) {
     const p = play({ score: 184, pressAt: [at, at + 60], leaveAt: 3000 });
-    const after = p.said.filter((s) => s.at >= at && !(at === 0 && s.cue === "shared.box.win"));
+    const after = p.said.filter((s) => s.at >= at && !(at === 0 && family(s.cue) === "win"));
     ok(
       after.length === 1 && family(after[0]!.cue) === "continue",
       `Continue at ${at} ms: its one sound, and nothing after it (${after.map((s) => s.cue)})`,
@@ -452,7 +463,7 @@ for (const kind of ["count", "part", "continue"] as const) {
   ok(gone.pressed === 1, "Continue is not held up by its sound");
 
   const slot = SOUND_MANIFEST["sudoku.box"];
-  slot.url = "/sounds/shared.box.win.mp3";
+  slot.url = "/sounds/shared.box.win1.mp3";
   const own = play({ score: 184 });
   slot.url = null;
   ok(
@@ -482,6 +493,157 @@ for (const kind of ["count", "part", "continue"] as const) {
   ok(
     !/haptic|vibrat|Math\.random|recordInput|onSubmit|localStorage|supabase|fetch\(/.test(hook),
     "sounds only: no haptics, nothing written",
+  );
+}
+
+/* ------------------------------------------------------------------ 5. every game's finish */
+
+{
+  const F = await import("../src/lib/roundEnd/finishSounds");
+  const { soundCue } = await import("../src/lib/fx/soundCues");
+  const { ACTIVE_PUZZLE_TYPES } = await import("../src/lib/duel/registry");
+  const { loadGameDef } = await import("../src/lib/duel/gameLoader");
+  type Entry = import("../src/lib/fx/manifest").SoundEntry;
+  type Definition = import("../src/lib/roundEnd/types").RoundEndDefinition;
+  const manifest = SOUND_MANIFEST as Record<string, Entry | undefined>;
+  const games = ACTIVE_PUZZLE_TYPES.filter((t) => t !== "reaction");
+  const files = Object.entries(manifest).filter(
+    ([id, e]) => /^[a-z0-9]+\.(finish|sting)\.(win|loss)$/.test(id) && e!.url,
+  );
+  for (const [id, e] of files)
+    ok(statSync(`public${e!.url}`).size > 1000, `${id}: its file is there`);
+
+  /** One finish on the page's clock: `ms` before the box, which is announced then (unless the screen is left first). */
+  const run = (
+    cue: string,
+    ms: number,
+    o: {
+      still?: boolean;
+      leaveAt?: number;
+      muted?: boolean;
+      also?: [number, string][];
+      before?: string;
+    } = {},
+  ) => {
+    virtual(true);
+    sources = [];
+    said = [];
+    sound.setMuted(o.muted ?? false);
+    if (o.before) soundCue(o.before);
+    F.announceFinish(cue, ms, o.still ?? false);
+    for (const [at, other] of o.also ?? []) later(() => soundCue(other), at);
+    if (o.leaveAt !== undefined) later(() => (F.cancelSting(), sound.stopFinishSound()), o.leaveAt);
+    else later(() => (F.cancelSting(), soundCue("shared.box.win2")), ms);
+    while (jobs.length && clock < 9000) {
+      jobs.sort((a, b) => a.at - b.at || a.id - b.id);
+      const job = jobs.shift()!;
+      clock = Math.max(clock, job.at);
+      job.run();
+    }
+    virtual(false);
+    sound.setMuted(false);
+    return [...sources];
+  };
+  const url = (id: string) => manifest[id]?.url ?? null;
+  const box = url("shared.box.win2")!;
+  let stings = 0;
+  let cut = 0;
+  for (const type of games) {
+    // Its files as its round has them (buffers are held by slot; nothing here waits on a network).
+    sound.loadGameSounds(type);
+    const mine = files.filter(([id]) => id.startsWith(`${type}.`)).map(([id]) => id);
+    for (let i = 0; i < 200 && !mine.every((id) => sound.cueHasFile(id)); i++)
+      await new Promise((r) => setTimeout(r, 5));
+    ok(
+      mine.every((id) => sound.cueHasFile(id)),
+      `${type}: its finish sounds load with the game`,
+    );
+    const definition = ((await loadGameDef(type as never)) as { roundEnd?: Definition }).roundEnd;
+    for (const how of ["win", "loss"] as const) {
+      const finish = `${type}.finish.${how}`;
+      const sting = `${type}.sting.${how}`;
+      const own = url(finish);
+      const lengths = !definition
+        ? [T.ROUND_END_FINISH_MIN_MS, T.ROUND_END_FINISH_MAX_MS]
+        : typeof definition.finishMs[how] === "number"
+          ? [definition.finishMs[how] as number]
+          : Object.values(definition.finishMs[how] as Record<string, number>);
+      for (const finishMs of lengths) {
+        const ms = finishMs + (definition?.marquee ? T.ROUND_END_MARQUEE_MS : 0);
+        const name = `${finish} (${ms} ms)`;
+        const heard = run(finish, ms);
+        const fits = !!url(sting) && (manifest[sting]!.afterMs ?? 0) + manifest[sting]!.ms <= ms;
+        const want = [...(own ? [own] : []), ...(fits ? [url(sting)] : []), box];
+        ok(
+          heard.map((s) => s.url).join() === want.join(),
+          `${name}: its sound, its sting, the box (${heard.map((s) => s.url)})`,
+        );
+        if (definition && url(sting)) ok(fits, `${name}: its sting fits before the box`);
+        if (fits) stings++;
+        heard.forEach((s, i) => {
+          const next = heard[i + 1];
+          if (!next) return;
+          ok(
+            s.stop <= next.at + 0.01 ||
+              (s.fadeFrom <= next.at + 0.01 && s.stop <= next.at + sound.BOX_HANDOVER_MS + 0.01),
+            `${name}: ${s.url} makes way for ${next.url}`,
+          );
+          if (s.url === url(sting))
+            ok(
+              s.stop <= ms + 0.01 || s.at + manifest[sting]!.ms <= ms + 0.01,
+              `${name}: the sting is heard whole`,
+            );
+        });
+        if (own) ok(heard[0]!.at === 0, `${name}: it starts with the finish`);
+        ok(heard.at(-1)!.at === ms, `${name}: the box is not held up`);
+        const still = run(finish, T.ROUND_END_STILL_MS, { still: true });
+        ok(
+          still.map((s) => s.url).join() === [...(own ? [own] : []), box].join(),
+          `${name}: reduced motion plays no sting`,
+        );
+        if (still.length === 2 && still[0]!.fadeFrom < Infinity) cut++;
+        for (const leaveAt of [300, manifest[sting]?.afterMs ?? 900, ms - 200]) {
+          const left = run(finish, ms, { leaveAt });
+          ok(
+            left.every((s) => s.at <= leaveAt && s.stop <= leaveAt + 90.01),
+            `${name}: left at ${leaveAt} ms, everything stops`,
+          );
+        }
+        ok(run(finish, ms, { muted: true }).length === 0, `${name}: sound off is silent`);
+      }
+    }
+  }
+  // The board's own older end sounds: out while the finish plays, back afterwards, and untouched in a game with no file.
+  sound.loadGameSounds("freecell");
+  sound.loadGameSounds("laser");
+  for (
+    let i = 0;
+    i < 200 && !(sound.cueHasFile("laser.boardWin") && sound.cueHasFile("freecell.win"));
+    i++
+  )
+    await new Promise((r) => setTimeout(r, 5));
+  const beam = url("laser.boardWin")!;
+  ok(
+    !run("laser.finish.win", 3400, { also: [[200, "laser.boardWin"]] }).some((s) => s.url === beam),
+    "a board's older win chime stays out of its finish sound",
+  );
+  ok(
+    run("laser.finish.win", 9000, { also: [[8000, "laser.boardWin"]] }).some((s) => s.url === beam),
+    "once the finish sounds are over the game's own sounds play again",
+  );
+  const slot = manifest["laser.finish.win"]!;
+  const kept = slot.url;
+  slot.url = null;
+  ok(
+    run("laser.finish.win", 1000, { also: [[200, "laser.boardWin"]] }).some((s) => s.url === beam),
+    "a game with no finish file keeps the sounds it had",
+  );
+  slot.url = kept;
+  const over = run("freecell.finish.win", 3400, { before: "freecell.win" });
+  const old = over.find((s) => s.url === url("freecell.win"));
+  ok(!!old && old.stop <= 120.01, "a long win sound from the last move gives way to the finish");
+  console.log(
+    `finishes: ${games.length} games, ${files.filter(([id]) => id.includes(".finish.")).length} finish sounds, ${files.filter(([id]) => id.includes(".sting.")).length} stings (${stings} finishes play one); reduced motion hands ${cut} on early`,
   );
 }
 

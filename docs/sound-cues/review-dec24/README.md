@@ -1,8 +1,17 @@
 # Finish and box sounds, 24 Dec 2026: takes to pick from
 
-The eight Round 2 sounds are in the app on this branch (`public/sounds/shared.box.*.mp3`, `docs/sound-cues/round-end.md`).
-Everything else here is for review and is not wired. `sound-manifest-check` rejects audio outside `public/`, so it is
-expected to fail on this branch because of this folder; no exemption is being added.
+Joe's picks of 25 Dec (`picks-2026-12-25.txt`, his words) are in the app on this branch: `docs/sound-cues/round-end.md`, wired by
+`scripts/sound-finish-dec24/wire.py`, which writes `wired.json` (what plays in each game). Round 4 waits for his listen.
+`sound-manifest-check` rejects audio outside `public/`, so it is expected to fail on this branch because of this folder; no
+exemption is being added.
+
+## Round 4: the sounds Joe turned down
+
+13 sounds, three takes each, written from his notes (`scripts/sound-finish-dec24/round4.py`; `round4/`, `round4.csv`): the Logic
+and Strategy win stings, the Retro, Action and Strategy loss stings, and eight game finishes. Measured, not listened to, and not
+in the app. Slider's first wording came back all ice crack, so it was written again.
+
+- **Credits:** 118.5 for Round 4, 3,250.5 in all of the 20,000 allowed, by listed prices.
 
 ## Round 3: the sounds of each category and each game
 

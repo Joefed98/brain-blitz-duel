@@ -58,13 +58,28 @@ export function tally(
   return { parts, line: parts.length ? at - PART_STEP_MS + BEFORE_LINE_MS : at };
 }
 
-const TURNS = {
+/** Each sound's takes, Joe's favourite first (his picks, 25 Dec 2026). */
+export const TURNS = {
+  win: ["shared.box.win2", "shared.box.win1", "shared.box.win3"],
+  loss: ["shared.box.loss1", "shared.box.loss2"],
   count: COUNT_TAKES.map((t) => t.cue),
+  land: ["shared.box.land1", "shared.box.land2", "shared.box.land3"],
+  perfect: ["shared.box.perfect1", "shared.box.perfect2", "shared.box.perfect3"],
   part: ["shared.box.part1", "shared.box.part2", "shared.box.part3"],
-  continue: ["shared.box.continue1", "shared.box.continue2", "shared.box.continue3"],
+  line: ["shared.box.line1", "shared.box.line2", "shared.box.line3"],
 } as const;
-const turn = { count: 0, part: 0, continue: 0 };
+export type BoxTurn = keyof typeof TURNS;
+/** The takes Joe marked as good for Retro: its games always play them. */
+export const RETRO_TAKES: Partial<Record<BoxTurn, string>> = {
+  count: "shared.box.count3",
+  perfect: "shared.box.perfect2",
+};
+const turn: Partial<Record<BoxTurn, number>> = {};
 /** The next take of a sound that has several: they take turns, so none plays twice running. */
-export function nextTake(kind: keyof typeof TURNS): string {
-  return TURNS[kind][turn[kind]++ % TURNS[kind].length]!;
+export function nextTake(kind: BoxTurn, retro = false): string {
+  const own = retro ? RETRO_TAKES[kind] : undefined;
+  if (own) return own;
+  const at = turn[kind] ?? 0;
+  turn[kind] = at + 1;
+  return TURNS[kind][at % TURNS[kind].length]!;
 }
