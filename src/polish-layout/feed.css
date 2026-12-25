@@ -64,28 +64,45 @@
 .fd-wire-line b {
   font-weight: 800;
 }
-.fd-sub {
+.fd-name,
+.fd-thing {
   display: block;
-  margin-top: 1px;
+}
+.fd-name {
+  font-size: 16px;
+  line-height: 21px;
+}
+.fd-thing {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 19px;
+}
+.fd-when {
   color: var(--jz-text-2);
   font: var(--jz-type-caption);
-  line-height: 17px;
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
 }
 .fd-right {
   display: grid;
   min-width: 40px;
   justify-self: end;
-  place-items: center;
+  justify-items: end;
 }
 .fd-fig {
+  line-height: 24px;
   font-size: 22px;
   font-stretch: var(--jz-width-title);
   font-variant-numeric: tabular-nums;
   font-weight: 900;
 }
+.fd-right > :is(.fd-badge, .fd-emblem):not(:last-child) {
+  margin-block: -3px;
+}
 .fd-badge {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
 }
 .fd-emblem {
@@ -151,6 +168,10 @@
   font-size: var(--jz-size-caption);
   font-weight: 700;
   white-space: nowrap;
+}
+.fd-wire .fd-name {
+  font-size: 15px;
+  line-height: 18px;
 }
 .fd-row:focus-visible,
 .fd-wire:focus-visible,
