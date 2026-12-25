@@ -1,10 +1,14 @@
 """Level the sound-gap takes for review, on the house pipeline (as PR 892's round 3 did: trim to the first sound, cut the tail,
 level to the library's median for the length, true peak -1 dBFS or under), and measure what a listener would mind.
-  python3 -I scripts/sound-gaps-dec25/process.py <originals dir> <wave>
+  python3 -I scripts/sound-gaps-dec25/process.py <originals dir> <wave> [slot ...]
+Naming slots redoes only those and keeps the rest of the wave.
 <originals dir> holds <generation id>.mp3 (not kept in the repo; the flow is named in the review README).
 Writes docs/sound-cues/review-gaps/wave<n>/*.mp3 and wave<n>.csv. Nothing here is wired and nothing goes in public/.
 """
 import concurrent.futures, csv, importlib.util, json, os, shutil, sys
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")  # one thread a worker: more of them fight over the cores
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -68,16 +72,19 @@ def take(job):
             "faults": " ".join(faults), "generation": gen["id"], "credits": round(gen["credits"], 2), "prompt": gen["prompt"]}
 
 
-def main(src, wave):
-    gens = [g for g in json.load(open(os.path.join(HERE, "generations.json"))) if g["wave"] == int(wave)]
+def main(src, wave, *only):
+    gens = [g for g in json.load(open(os.path.join(HERE, "generations.json"))) if g["wave"] == wave]
     out = os.path.join(REVIEW, f"wave{wave}")
-    shutil.rmtree(out, ignore_errors=True)
-    os.makedirs(out)
-    jobs = [(slot, spec, g, src, os.path.join(out, g["id"] + ".mp3")) for slot, spec in WAVES[int(wave)]["sounds"].items() for g in gens if g["slot"] == slot]
+    kept = [r for r in csv.DictReader(open(os.path.join(REVIEW, f"wave{wave}.csv"), newline="")) if r["slot"] not in only] if only else []
+    if not only:
+        shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out, exist_ok=True)
+    slots = only or tuple(WAVES[wave]["sounds"])
+    jobs = [(slot, spec, g, src, os.path.join(out, g["id"] + ".mp3")) for slot, spec in WAVES[wave]["sounds"].items() if slot in slots for g in gens if g["slot"] == slot]
     with concurrent.futures.ProcessPoolExecutor(4) as ex:
         done = list(ex.map(take, jobs))
     rows = []
-    for slot in WAVES[int(wave)]["sounds"]:
+    for slot in slots:
         mine = [r for r in done if r["slot"] == slot]
         if len(mine) > KEEP:  # the clean ones, then the newest wording
             mine = sorted(reversed(mine), key=lambda r: (bool(r["faults"]), r["low"] > 0.5))
@@ -86,14 +93,18 @@ def main(src, wave):
             os.rename(os.path.join(out, r["generation"] + ".mp3"), os.path.join(out, rows[-1]["file"]))
         for r in mine[KEEP:]:
             os.remove(os.path.join(out, r["generation"] + ".mp3"))
+    order = list(WAVES[wave]["sounds"])
+    rows = sorted(kept + rows, key=lambda r: (order.index(r["slot"]), int(r["take"])))
     with open(os.path.join(REVIEW, f"wave{wave}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, FIELDS)
         w.writeheader()
         w.writerows(rows)
     for r in rows:
+        if r["slot"] not in slots:
+            continue
         print(f"{r['file']:36} {r['ms']:5} ms {r['lufs']:6} / {r['target_lufs']:6} tp {r['true_peak']:5} end {r['end_db']:6} low {r['low']:4} C {r['in_c']} {r['moved']} {r['faults']}")
     print(len(done), "takes made,", len(rows), "on the page; credits", round(sum(r["credits"] for r in done), 1))
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:])

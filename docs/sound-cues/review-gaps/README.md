@@ -9,16 +9,33 @@ wave at a time with a stop for his picks after each. Nothing is wired and no slo
 - **How they are made:** prompts in `scripts/sound-gaps-dec25/waves.py`, levelled by `process.py` (the house pipeline), page by `page.py`.
 - `sound-manifest-check` refuses audio outside `public/`, so it fails on this branch while the takes are here, as on PR 892.
 
+- **Picks:** `picks.md` has what Joe chose, with the notes word for word.
+
 ## Credits
 
-- **Wave 1: 106.5** for 78 takes, by listed prices. The account meter moved from 3,173 to 3,284.
-- **Left of the 2,500:** about 2,390.
-- ElevenLabs' own estimate reads three times too high: it said 21 credits for three takes that cost 7.
+By listed prices. The account meter agrees: it moved from 3,173 to 3,422 over the same work.
+
+| Made | Takes | Credits |
+|---|---|---|
+| Wave 1 | 78 | 106.5 |
+| Wave 1 again: seven sounds from Joe's notes | 21 | 30 |
+| Wave 2 | 108 | 112.5 |
+| **So far, of the 2,500 allowed** | **207** | **249** |
+
+ElevenLabs' own estimate before a run reads three times too high.
 
 ## Wave 1: every round, every room
 
-23 sounds and 69 takes to pick from, and two slots that could reuse the app's count tick. They are measured, not listened to.
+Picked on 25 December: 18 of the 25 settled, seven sent back.
 
-- **Reworded:** Round over, the final's lights out and the Captain's landing came back as nearly all bass, which a phone
-  speaker barely plays. Three more takes of each replaced them.
-- **Marked on the page:** eight takes measure low, quiet or cut off. Every sound has at least one take without a mark.
+- **Again, from the notes:** the four score tiers now charge, rev and climb in power, ending in a golden lightning strike. The lamp on the
+  old leader is bolder and warmer. The tier word gets a charged click. The leader's total gets a whole climbing run, because
+  that slot plays once and lasts half a second, so a single tick could never suit it.
+- The four tiers keep the first pick on the page as "Old", to compare.
+
+## Wave 2: the 11 silent December puzzles
+
+35 sounds with three takes each, and 15 slots that could reuse a sound the app has. They are measured, not listened to.
+
+- **Reworded:** Trio's match chime came back out of key three times, so three new takes replaced it.
+- **Marked on the page:** 17 takes in the two sets measure quiet, low or cut off. Every sound has at least one take without a mark.

@@ -7,16 +7,19 @@ import base64, csv, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from waves import WAVES  # noqa: E402
+from waves import EARLIER, WAVES  # noqa: E402
 
 ROOT = os.path.join(HERE, "..", "..")
 REVIEW = os.path.join(ROOT, "docs", "sound-cues", "review-gaps")
 FAULTS = {"quiet": "quiet", "blip": "very short", "chopped": "cut off at the end", "boomy": "low, so it may be weak on a phone speaker", "off key": "out of key"}
-INTRO = "<b>Wave 1 is ready to pick:</b> 23 new sounds, three takes each, and 2 that could use a sound the app already has."
-# Wave 1's groups on the page, by the start of the slot.
-GROUPS = {1: [("shared.tier.", "Your score lands (reward sounds)"), ("room.round.", "Every round"), ("room.over.", "Every round"), ("room.lead.", "A new leader"),
-              ("room.start.", "Starting a room"), ("room.walkon.", "Starting a room"), ("room.prepare.", "Starting a room"), ("room.final.", "The final round"),
-              ("room.captain.", "The final round"), ("room.seal.", "The winner reveal")]}
+INTRO = ("<b>Two things to pick.</b> First, seven sounds from wave 1 made again from your notes. On the four score tiers, Old is the one you picked before, to compare. "
+         "Then wave 2: 35 new sounds for the 11 silent December puzzles, and 15 that could use a sound the app already has.")
+SHOW = ["1b", "2"]  # wave 1 is picked (docs/sound-cues/review-gaps/picks.md)
+
+
+def group(wave, name):
+    return "Wave 1 again, from your notes" if wave == "1b" else f"Wave {wave}: {name.split(':')[0]}"
+
 
 PAGE = """<!DOCTYPE html>
 <html lang="en">
@@ -24,7 +27,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joulz sound gaps</title>
-<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play three takes of each new sound, pick one or neither, add a note, and copy the picks as text. Wave 1 covers the score tiers, the end of a round, a new leader, starting a room, the final round and the winner reveal. Dark, one column, made for a phone. Also: sound picker, audio takes.">
+<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing the score tiers and new leader sounds made again, and wave 2: Three Cups, Codebreaker, Blueprint, Untangle, Crowns, Common Ground, Round Trip, Snap, Trio, True Colours and Word Thief. Dark, one column, made for a phone. Also: sound picker, audio takes.">
 <style>
 :root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
 * { box-sizing: border-box; }
@@ -124,14 +127,14 @@ function row(s) {
   if (s.app) r.append(el("div", "app", s.app));
   const t = el("div", "takes");
   for (const k of s.takes) {
-    const b = el("button", "", s.free ? "\\u25B6 Play" : `\\u25B6 Take ${k.n}`);
+    const b = el("button", "", s.free ? "\\u25B6 Play" : k.n === "old" ? "\\u25B6 Old" : `\\u25B6 Take ${k.n}`);
     b.dataset.label = b.textContent;
     b.setAttribute("aria-label", `Play take ${k.n} of ${s.name}`);
     b.onclick = () => play(b, k.src);
     t.append(b);
   }
   t.append(el("span", "gap"));
-  const picks = [...s.takes.map((k) => [String(k.n), s.free ? "Use it" : `Pick ${k.n}`]), ["neither", "Neither"]].map(([v, label]) => {
+  const picks = [...s.takes.map((k) => [String(k.n), s.free ? "Use it" : k.n === "old" ? "Keep old" : `Pick ${k.n}`]), ["neither", "Neither"]].map(([v, label]) => {
     const b = el("button", "", label); b.dataset.pick = v;
     b.setAttribute("aria-label", `${label}, ${s.name}`);
     b.onclick = () => { const e = saved[s.id] ||= {}; e.pick = e.pick === v ? "" : v; keep(); show(); };
@@ -179,7 +182,7 @@ if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start();
 
 def build(share=None):
     sounds = []
-    for wave in sorted((w for w in WAVES if os.path.exists(os.path.join(REVIEW, f"wave{w}.csv"))), reverse=True):
+    for wave in SHOW:
         spec, pack, by = WAVES[wave], {}, {}
         for t in csv.DictReader(open(os.path.join(REVIEW, f"wave{wave}.csv"), newline="")):
             by.setdefault(t["slot"], []).append(t)
@@ -196,13 +199,17 @@ def build(share=None):
             for t in ts:
                 words.setdefault(t["prompt"], []).append(t["take"])
             sounds.append({"id": f"w{wave}.{slot}", "slot": slot, "name": name, "what": when,
-                           "group": f"Wave {wave}: " + next(g for start, g in GROUPS[wave] if slot.startswith(start)),
+                           "group": group(wave, name),
                            "prompts": [{"takes": "The" if len(words) == 1 else "Take " + " and ".join(n), "text": p} for p, n in words.items()],
                            "takes": [{"n": int(t["take"]), "src": source(os.path.join(REVIEW, f"wave{wave}", t["file"]), t["file"][:-4]), "quiet": False,
                                       "flag": " and ".join(v for k, v in FAULTS.items() if k in t["faults"])} for t in ts]})
+            if wave == "1b" and slot in EARLIER:
+                w, n = EARLIER[slot]
+                file = f"{slot}.take{n}.mp3"
+                sounds[-1]["takes"].append({"n": "old", "src": source(os.path.join(REVIEW, f"wave{w}", file), "old." + file[:-4]), "quiet": False, "flag": ""})
         for slot, (name, when, file) in spec["free"].items():
             sounds.append({"id": f"w{wave}.{slot}", "slot": slot, "name": name, "what": f"{when} This would reuse a sound the app already has ({file}), at no cost.",
-                           "group": f"Wave {wave}: free, already in the app", "free": True, "prompts": [],
+                           "group": group(wave, name), "free": True, "prompts": [],
                            "takes": [{"n": 1, "src": source(os.path.join(ROOT, "public", "sounds", file), slot), "quiet": False, "flag": ""}]})
         if share:
             json.dump(pack, open(os.path.join(share, f"wave{wave}.json"), "w"), indent=0)

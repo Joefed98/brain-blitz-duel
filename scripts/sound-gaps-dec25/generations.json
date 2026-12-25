@@ -1,6 +1,6 @@
 [
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.lightning",
   "id": "2dHBfgx60qNw6yZUT3xn",
   "seconds": 1.36,
@@ -8,7 +8,7 @@
   "prompt": "The best score there is, a golden prize arriving: a fast brilliant run of glassy bells racing up C E G C into a huge warm glowing major chord with electric sparkle raining over the top. Pure joy and pride. C major. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.lightning",
   "id": "5rWkwxiZcC7CxVZrZ0Nm",
   "seconds": 1.36,
@@ -16,7 +16,7 @@
   "prompt": "The best score there is, a golden prize arriving: a fast brilliant run of glassy bells racing up C E G C into a huge warm glowing major chord with electric sparkle raining over the top. Pure joy and pride. C major. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.lightning",
   "id": "al1EYrfp6EoDoHF0H218",
   "seconds": 1.36,
@@ -24,7 +24,7 @@
   "prompt": "The best score there is, a golden prize arriving: a fast brilliant run of glassy bells racing up C E G C into a huge warm glowing major chord with electric sparkle raining over the top. Pure joy and pride. C major. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.charged",
   "id": "xijT1HDRpmMgqjrIOWMz",
   "seconds": 0.8,
@@ -32,7 +32,7 @@
   "prompt": "Good going, you earned this: two quick bright bell notes stepping up, C to E, with a warm little golden glow and a tiny electric fizz on the last one. Pleased, light, wanting more. C major. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.charged",
   "id": "IeGWxqU1Av5gLptjmZeN",
   "seconds": 0.8,
@@ -40,7 +40,7 @@
   "prompt": "Good going, you earned this: two quick bright bell notes stepping up, C to E, with a warm little golden glow and a tiny electric fizz on the last one. Pleased, light, wanting more. C major. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.charged",
   "id": "rBkjApv7xUghqUgh1URB",
   "seconds": 0.8,
@@ -48,7 +48,7 @@
   "prompt": "Good going, you earned this: two quick bright bell notes stepping up, C to E, with a warm little golden glow and a tiny electric fizz on the last one. Pleased, light, wanting more. C major. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.supercharged",
   "id": "M846gW5nemVAj1Hh55Bh",
   "seconds": 0.88,
@@ -56,7 +56,7 @@
   "prompt": "Better than good, a real thrill: three fast bright bell notes leaping up, C E G, the last one ringing gold and rich with a crackle of electric sparkle. Excited and proud. C major. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.supercharged",
   "id": "14TxSX3pXO0P6lKUw3QT",
   "seconds": 0.88,
@@ -64,7 +64,7 @@
   "prompt": "Better than good, a real thrill: three fast bright bell notes leaping up, C E G, the last one ringing gold and rich with a crackle of electric sparkle. Excited and proud. C major. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.supercharged",
   "id": "3NgiqH4uomslVODpGu04",
   "seconds": 0.88,
@@ -72,7 +72,7 @@
   "prompt": "Better than good, a real thrill: three fast bright bell notes leaping up, C E G, the last one ringing gold and rich with a crackle of electric sparkle. Excited and proud. C major. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.overload",
   "id": "bkyfuXRPKHbypFa0Fe3P",
   "seconds": 1.08,
@@ -80,7 +80,7 @@
   "prompt": "Almost perfect, a big prize arriving: a rushing run of golden bells and bright synth climbing into a wide, warm, glowing C major chord, shimmering and humming with electric energy. Thrilling, generous, triumphant. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.overload",
   "id": "5iuZgEu96uxq5dpinDLZ",
   "seconds": 1.08,
@@ -88,7 +88,7 @@
   "prompt": "Almost perfect, a big prize arriving: a rushing run of golden bells and bright synth climbing into a wide, warm, glowing C major chord, shimmering and humming with electric energy. Thrilling, generous, triumphant. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "shared.tier.overload",
   "id": "hpFRAi5BuwdvDOlkETKG",
   "seconds": 1.08,
@@ -96,7 +96,7 @@
   "prompt": "Almost perfect, a big prize arriving: a rushing run of golden bells and bright synth climbing into a wide, warm, glowing C major chord, shimmering and humming with electric energy. Thrilling, generous, triumphant. Premium game reward sound, instant start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.lead.take",
   "id": "x4wnYHqX90jS8UP08FEa",
   "seconds": 0.88,
@@ -104,7 +104,7 @@
   "prompt": "A new leader, the top spot is yours: a bold bright brass-and-bell hit on a golden C major chord with a quick sparkling lift on top. Proud, exciting, a crown moment. Premium game reward sound, instant start, clean ending, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.lead.take",
   "id": "n8TYeoDgtfsoe6IzWP6H",
   "seconds": 0.88,
@@ -112,7 +112,7 @@
   "prompt": "A new leader, the top spot is yours: a bold bright brass-and-bell hit on a golden C major chord with a quick sparkling lift on top. Proud, exciting, a crown moment. Premium game reward sound, instant start, clean ending, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.lead.take",
   "id": "IVwrFQUL4lADblVTiu87",
   "seconds": 0.88,
@@ -120,7 +120,7 @@
   "prompt": "A new leader, the top spot is yours: a bold bright brass-and-bell hit on a golden C major chord with a quick sparkling lift on top. Proud, exciting, a crown moment. Premium game reward sound, instant start, clean ending, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.start.down",
   "id": "2bZaBMYfe4PVaYAcKXUX",
   "seconds": 0.6,
@@ -128,7 +128,7 @@
   "prompt": "Theatre house lights dimming: a heavy switch clunk, then a soft electric hum sliding quickly down in pitch to silence. Anticipation. Premium game sound design, clean and tight, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.start.down",
   "id": "mUNiYrG5cKOLBaQz67k7",
   "seconds": 0.6,
@@ -136,7 +136,7 @@
   "prompt": "Theatre house lights dimming: a heavy switch clunk, then a soft electric hum sliding quickly down in pitch to silence. Anticipation. Premium game sound design, clean and tight, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.start.down",
   "id": "jR9J6IFAt6egMKpWWaPG",
   "seconds": 0.6,
@@ -144,7 +144,7 @@
   "prompt": "Theatre house lights dimming: a heavy switch clunk, then a soft electric hum sliding quickly down in pitch to silence. Anticipation. Premium game sound design, clean and tight, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.start.lift",
   "id": "dZIq85NoyMwEhtCMxqJg",
   "seconds": 0.6802494331065759,
@@ -152,7 +152,7 @@
   "prompt": "Soft airy whoosh rising smoothly upward with a warm glowing synth swell, ending on a light glassy glint. Hopeful, being lifted into the spotlight. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.start.lift",
   "id": "cqDrWtFaHFIJa3MLGmZF",
   "seconds": 0.6802494331065759,
@@ -160,7 +160,7 @@
   "prompt": "Soft airy whoosh rising smoothly upward with a warm glowing synth swell, ending on a light glassy glint. Hopeful, being lifted into the spotlight. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.start.lift",
   "id": "HQTFbVbcm3Iepr4hWdT3",
   "seconds": 0.6802494331065759,
@@ -168,7 +168,7 @@
   "prompt": "Soft airy whoosh rising smoothly upward with a warm glowing synth swell, ending on a light glassy glint. Hopeful, being lifted into the spotlight. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.start.floor",
   "id": "n3KIUoHHyHzlwCI5V1na",
   "seconds": 1,
@@ -176,7 +176,7 @@
   "prompt": "Electric power surging along a line from left to right: a bright buzzing neon sweep that swells and settles into a short warm hum. The arena waking up. Premium game sound design, clean, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.start.floor",
   "id": "GDE90QOgNcKCksbG7UjC",
   "seconds": 1,
@@ -184,7 +184,7 @@
   "prompt": "Electric power surging along a line from left to right: a bright buzzing neon sweep that swells and settles into a short warm hum. The arena waking up. Premium game sound design, clean, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.start.floor",
   "id": "g3ER9XJIlXkw6oSQ7k1k",
   "seconds": 1,
@@ -192,7 +192,7 @@
   "prompt": "Electric power surging along a line from left to right: a bright buzzing neon sweep that swells and settles into a short warm hum. The arena waking up. Premium game sound design, clean, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.walkon.lamp",
   "id": "Y4WjXkfRHH3xbrBNPs1R",
   "seconds": 0.48,
@@ -200,7 +200,7 @@
   "prompt": "Big stage spotlight snapping on: one punchy metallic clack with a bright electric ping and a very short warm hum. Crisp, confident, dry. One single hit. No voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.walkon.lamp",
   "id": "fOPU2vbN8sewYo1SKuZ9",
   "seconds": 0.48,
@@ -208,7 +208,7 @@
   "prompt": "Big stage spotlight snapping on: one punchy metallic clack with a bright electric ping and a very short warm hum. Crisp, confident, dry. One single hit. No voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.walkon.lamp",
   "id": "x62GyasEywGEg3foxKyI",
   "seconds": 0.48,
@@ -216,7 +216,7 @@
   "prompt": "Big stage spotlight snapping on: one punchy metallic clack with a bright electric ping and a very short warm hum. Crisp, confident, dry. One single hit. No voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.walkon.off",
   "id": "VTrM6AvXzWqmF26fSCS2",
   "seconds": 0.6,
@@ -224,7 +224,7 @@
   "prompt": "Row of stage spotlights switching off together: a soft double clack and a quick downward electric whoosh, clearing the way for what comes next. Premium game sound design, clean ending, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.walkon.off",
   "id": "vLrxZ7fkULhfAHkbnWMi",
   "seconds": 0.6,
@@ -232,7 +232,7 @@
   "prompt": "Row of stage spotlights switching off together: a soft double clack and a quick downward electric whoosh, clearing the way for what comes next. Premium game sound design, clean ending, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.walkon.off",
   "id": "CecB04n2IVkB6Tz4Mplj",
   "seconds": 0.6,
@@ -240,7 +240,7 @@
   "prompt": "Row of stage spotlights switching off together: a soft double clack and a quick downward electric whoosh, clearing the way for what comes next. Premium game sound design, clean ending, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.prepare.tail",
   "id": "414FGJwN4YDj2mZhzkU1",
   "seconds": 2.48,
@@ -248,7 +248,7 @@
   "prompt": "Long shimmering tail after a bright electric flash: airy golden sparkle and a soft glowing synth haze fading slowly and evenly to silence. Gentle, spacious, no hit at the start, no bass, no melody, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.prepare.tail",
   "id": "0nErygAXBXJPoYkNJhEr",
   "seconds": 2.48,
@@ -256,7 +256,7 @@
   "prompt": "Long shimmering tail after a bright electric flash: airy golden sparkle and a soft glowing synth haze fading slowly and evenly to silence. Gentle, spacious, no hit at the start, no bass, no melody, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.prepare.tail",
   "id": "KUezW5VGvwI7UiyV1Lhx",
   "seconds": 2.48,
@@ -264,7 +264,7 @@
   "prompt": "Long shimmering tail after a bright electric flash: airy golden sparkle and a soft glowing synth haze fading slowly and evenly to silence. Gentle, spacious, no hit at the start, no bass, no melody, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.round.colour",
   "id": "254IcFKbISFYu4tN73vC",
   "seconds": 0.6802494331065759,
@@ -272,7 +272,7 @@
   "prompt": "Colour flooding a dark room: a smooth quick synth bloom opening from muffled to bright, with a light glassy shimmer on top. Fresh, inviting, a new game starting. Premium game sound design, soft start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.round.colour",
   "id": "wX3XrygtwtUu1Cjdv4g5",
   "seconds": 0.6802494331065759,
@@ -280,7 +280,7 @@
   "prompt": "Colour flooding a dark room: a smooth quick synth bloom opening from muffled to bright, with a light glassy shimmer on top. Fresh, inviting, a new game starting. Premium game sound design, soft start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.round.colour",
   "id": "WScEl9ogVgcppRHXjRMj",
   "seconds": 0.6802494331065759,
@@ -288,7 +288,7 @@
   "prompt": "Colour flooding a dark room: a smooth quick synth bloom opening from muffled to bright, with a light glassy shimmer on top. Fresh, inviting, a new game starting. Premium game sound design, soft start, clean ending, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.final.off",
   "id": "KRrcLmCssqm6SWWwtxJb",
   "seconds": 0.6,
@@ -296,7 +296,7 @@
   "prompt": "Main power cut in a huge arena: one deep breaker-switch slam, the electric hum dying instantly into tense silence. Dramatic, serious. Premium game sound design, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.final.off",
   "id": "IvNZZUYCvDtaghkEU6YP",
   "seconds": 0.6,
@@ -304,7 +304,7 @@
   "prompt": "Main power cut in a huge arena: one deep breaker-switch slam, the electric hum dying instantly into tense silence. Dramatic, serious. Premium game sound design, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.final.off",
   "id": "nMucW6XtgWs3GoHGPtiH",
   "seconds": 0.6,
@@ -312,7 +312,7 @@
   "prompt": "Main power cut in a huge arena: one deep breaker-switch slam, the electric hum dying instantly into tense silence. Dramatic, serious. Premium game sound design, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.captain.drop",
   "id": "UW8GCrckTexr7uUZ5vnz",
   "seconds": 0.48,
@@ -320,7 +320,7 @@
   "prompt": "Fast heavy whoosh of something big plunging down from above, air rushing, pitch falling quickly, stopping just before the impact. No impact, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.captain.drop",
   "id": "swIwwzphvgm8TgEvwfe2",
   "seconds": 0.48,
@@ -328,7 +328,7 @@
   "prompt": "Fast heavy whoosh of something big plunging down from above, air rushing, pitch falling quickly, stopping just before the impact. No impact, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.captain.drop",
   "id": "bh0wEcvcbQkmJGJVImIQ",
   "seconds": 0.48,
@@ -336,7 +336,7 @@
   "prompt": "Fast heavy whoosh of something big plunging down from above, air rushing, pitch falling quickly, stopping just before the impact. No impact, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.captain.land",
   "id": "3Ue7zGueM92R7zxGGhd5",
   "seconds": 0.88,
@@ -344,7 +344,7 @@
   "prompt": "Superhero landing: one powerful punchy ground slam with a cracking electric shockwave bursting outward and a short crackling tail. Commanding, exciting, clear on a small speaker. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.captain.land",
   "id": "h3MOES9OyGAU40jZ1QNt",
   "seconds": 0.88,
@@ -352,7 +352,7 @@
   "prompt": "Superhero landing: one powerful punchy ground slam with a cracking electric shockwave bursting outward and a short crackling tail. Commanding, exciting, clear on a small speaker. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.captain.land",
   "id": "3iEfH9miQpycSV3d0hHu",
   "seconds": 0.88,
@@ -360,7 +360,7 @@
   "prompt": "Superhero landing: one powerful punchy ground slam with a cracking electric shockwave bursting outward and a short crackling tail. Commanding, exciting, clear on a small speaker. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.final.face",
   "id": "UHyb1nap8ocyS6XFZ5H6",
   "seconds": 0.6802494331065759,
@@ -368,7 +368,7 @@
   "prompt": "Hero turning to face you: a slow heavy cape swish into a short glinting electric zing. Cool, confident, a dare. Premium game sound design, clean ending, no voice, no melody."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.final.face",
   "id": "s9opjIWn0wTRClsCxtyU",
   "seconds": 0.6802494331065759,
@@ -376,7 +376,7 @@
   "prompt": "Hero turning to face you: a slow heavy cape swish into a short glinting electric zing. Cool, confident, a dare. Premium game sound design, clean ending, no voice, no melody."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.final.face",
   "id": "rYEULOzL4lxec7am7Hdp",
   "seconds": 0.6802494331065759,
@@ -384,7 +384,7 @@
   "prompt": "Hero turning to face you: a slow heavy cape swish into a short glinting electric zing. Cool, confident, a dare. Premium game sound design, clean ending, no voice, no melody."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.round.over",
   "id": "ZmwtDZMVL8CLvrcRgSvU",
   "seconds": 0.48,
@@ -392,7 +392,7 @@
   "prompt": "Time is up: one firm, rounded synth stop hit, clear mid tone, instantly damped. Final but friendly, never a harsh buzzer. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.round.over",
   "id": "Jk2OSdcOVQDLLvTpc1uW",
   "seconds": 0.48,
@@ -400,7 +400,7 @@
   "prompt": "Time is up: one firm, rounded synth stop hit, clear mid tone, instantly damped. Final but friendly, never a harsh buzzer. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.round.over",
   "id": "at57d3KaxoBt1OlyPVml",
   "seconds": 0.48,
@@ -408,7 +408,7 @@
   "prompt": "Time is up: one firm, rounded synth stop hit, clear mid tone, instantly damped. Final but friendly, never a harsh buzzer. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.over.drain",
   "id": "rwUeQtoeiOQ0ofWjE7gU",
   "seconds": 0.48,
@@ -416,7 +416,7 @@
   "prompt": "Short soft reverse suction, energy draining away: an airy synth breath pulled quickly inward and downward to nothing. Smooth, quiet, no hit, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.over.drain",
   "id": "dMYpKdvL7zdQALjbjdzv",
   "seconds": 0.48,
@@ -424,7 +424,7 @@
   "prompt": "Short soft reverse suction, energy draining away: an airy synth breath pulled quickly inward and downward to nothing. Smooth, quiet, no hit, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.over.drain",
   "id": "EqnmUlPMOzhYjPOFbCXf",
   "seconds": 0.48,
@@ -432,7 +432,7 @@
   "prompt": "Short soft reverse suction, energy draining away: an airy synth breath pulled quickly inward and downward to nothing. Smooth, quiet, no hit, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.over.open",
   "id": "SqLkIh3UqWPokCHo47me",
   "seconds": 0.6,
@@ -440,7 +440,7 @@
   "prompt": "Darkness opening onto the result: a quick wide airy whoosh parting outward into a bright expectant shimmer. Here it comes. Premium game sound design, clean ending, no hit, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.over.open",
   "id": "F537MlebcpU2uKm5GkJK",
   "seconds": 0.6,
@@ -448,7 +448,7 @@
   "prompt": "Darkness opening onto the result: a quick wide airy whoosh parting outward into a bright expectant shimmer. Here it comes. Premium game sound design, clean ending, no hit, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.over.open",
   "id": "vwHdeeRkL2lOolwBadfa",
   "seconds": 0.6,
@@ -456,7 +456,7 @@
   "prompt": "Darkness opening onto the result: a quick wide airy whoosh parting outward into a bright expectant shimmer. Here it comes. Premium game sound design, clean ending, no hit, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.lead.lamp",
   "id": "3eLLfAOe40tveCD3pke4",
   "seconds": 0.48,
@@ -464,7 +464,7 @@
   "prompt": "Single follow-spot lamp warming on: a soft click and a gentle rising electric glow, suspenseful, small and close. One event. No voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.lead.lamp",
   "id": "lw3ZB77rjfgk83GLue3e",
   "seconds": 0.48,
@@ -472,7 +472,7 @@
   "prompt": "Single follow-spot lamp warming on: a soft click and a gentle rising electric glow, suspenseful, small and close. One event. No voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.lead.lamp",
   "id": "CYGn3BzEjr5W8lASrz5L",
   "seconds": 0.48,
@@ -480,7 +480,7 @@
   "prompt": "Single follow-spot lamp warming on: a soft click and a gentle rising electric glow, suspenseful, small and close. One event. No voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.lead.move",
   "id": "5VzmKoAvPvD8QdivGFsJ",
   "seconds": 0.48,
@@ -488,7 +488,7 @@
   "prompt": "Quick swinging whoosh sweeping across from one side to the other, bright electric edge, rising in excitement at the end. The lead changing hands. No hit, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.lead.move",
   "id": "yUq7DSnMyl7lmJgW42bq",
   "seconds": 0.48,
@@ -496,7 +496,7 @@
   "prompt": "Quick swinging whoosh sweeping across from one side to the other, bright electric edge, rising in excitement at the end. The lead changing hands. No hit, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.lead.move",
   "id": "JaYiMQl2frqtQEiSzoxE",
   "seconds": 0.48,
@@ -504,7 +504,7 @@
   "prompt": "Quick swinging whoosh sweeping across from one side to the other, bright electric edge, rising in excitement at the end. The lead changing hands. No hit, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.seal.plate",
   "id": "J3ObPTfGzEMp7lZZSPXc",
   "seconds": 0.48,
@@ -512,7 +512,7 @@
   "prompt": "Metal plate stamping shut over a secret: one solid satisfying clunk with a crisp latch click. Tight, dry, mid-weight. One single hit. No voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.seal.plate",
   "id": "5wRxY5CH3eiw9iEYqdEs",
   "seconds": 0.48,
@@ -520,7 +520,7 @@
   "prompt": "Metal plate stamping shut over a secret: one solid satisfying clunk with a crisp latch click. Tight, dry, mid-weight. One single hit. No voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.seal.plate",
   "id": "LxykDY9q9cTRbijSQ24N",
   "seconds": 0.48,
@@ -528,7 +528,7 @@
   "prompt": "Metal plate stamping shut over a secret: one solid satisfying clunk with a crisp latch click. Tight, dry, mid-weight. One single hit. No voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.seal.dim",
   "id": "8fPDnm8kndv5sdEWujoK",
   "seconds": 1,
@@ -536,7 +536,7 @@
   "prompt": "The whole room falling into suspense: warm synth hum and lights sinking slowly down in pitch and brightness, leaving a held breath. Tense, hushed, just before the winner is named. Clean ending, no hit, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.seal.dim",
   "id": "LbmUV9R4nuyln13cqSqm",
   "seconds": 1,
@@ -544,7 +544,7 @@
   "prompt": "The whole room falling into suspense: warm synth hum and lights sinking slowly down in pitch and brightness, leaving a held breath. Tense, hushed, just before the winner is named. Clean ending, no hit, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.seal.dim",
   "id": "0tr8SysiSU4lvRvrnSNV",
   "seconds": 1,
@@ -552,7 +552,7 @@
   "prompt": "The whole room falling into suspense: warm synth hum and lights sinking slowly down in pitch and brightness, leaving a held breath. Tense, hushed, just before the winner is named. Clean ending, no hit, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.round.over",
   "id": "KS7BiZtm7M7jImUwcaaC",
   "seconds": 0.48,
@@ -560,7 +560,7 @@
   "prompt": "Round finished: two quick clear mid-high marimba and synth notes falling, G to C, stopped dead. Neat, final, friendly. Bright and dry, no bass, no buzzer. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.round.over",
   "id": "XT9JQIevxWyNFrJVwqTD",
   "seconds": 0.48,
@@ -568,7 +568,7 @@
   "prompt": "Round finished: two quick clear mid-high marimba and synth notes falling, G to C, stopped dead. Neat, final, friendly. Bright and dry, no bass, no buzzer. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.round.over",
   "id": "R1QmOUYdKDRVWfVvXoBI",
   "seconds": 0.48,
@@ -576,7 +576,7 @@
   "prompt": "Round finished: two quick clear mid-high marimba and synth notes falling, G to C, stopped dead. Neat, final, friendly. Bright and dry, no bass, no buzzer. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.final.off",
   "id": "lQ1mkE5sF6UCZm5nTxQt",
   "seconds": 0.6,
@@ -584,7 +584,7 @@
   "prompt": "Arena power cut: a loud sharp metallic switch clack with a bright electric spark, then a mid-range hum whining quickly down to nothing. Tense, dramatic, crisp, no deep bass. Premium game sound design, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.final.off",
   "id": "qyjvkpNzmtqlD6MaikAd",
   "seconds": 0.6,
@@ -592,7 +592,7 @@
   "prompt": "Arena power cut: a loud sharp metallic switch clack with a bright electric spark, then a mid-range hum whining quickly down to nothing. Tense, dramatic, crisp, no deep bass. Premium game sound design, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.final.off",
   "id": "QBiDzJXjIPOTd5l4FPlp",
   "seconds": 0.6,
@@ -600,7 +600,7 @@
   "prompt": "Arena power cut: a loud sharp metallic switch clack with a bright electric spark, then a mid-range hum whining quickly down to nothing. Tense, dramatic, crisp, no deep bass. Premium game sound design, instant start, no voice, no crowd."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.captain.land",
   "id": "sA4LOpJvNvdlhIeMsDRC",
   "seconds": 0.88,
@@ -608,7 +608,7 @@
   "prompt": "Hero lands hard: a sharp cracking stone impact and a bright lightning burst snapping outward, crackling sparks trailing off. Mid and high frequencies, tight punch, no sub bass, no rumble. Powerful and thrilling. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.captain.land",
   "id": "qk1oUeKNs4QuUeOuWv6p",
   "seconds": 0.88,
@@ -616,11 +616,1043 @@
   "prompt": "Hero lands hard: a sharp cracking stone impact and a bright lightning burst snapping outward, crackling sparks trailing off. Mid and high frequencies, tight punch, no sub bass, no rumble. Powerful and thrilling. Premium game sound design, instant start, no voice."
  },
  {
-  "wave": 1,
+  "wave": "1",
   "slot": "room.captain.land",
   "id": "IUcvK48AXhkuS7BDDnh2",
   "seconds": 0.88,
   "credits": 1.5000000000000002,
   "prompt": "Hero lands hard: a sharp cracking stone impact and a bright lightning burst snapping outward, crackling sparks trailing off. Mid and high frequencies, tight punch, no sub bass, no rumble. Powerful and thrilling. Premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.charged",
+  "id": "A8lA8Sj6wSxtqJELf9sx",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Charging up: an electric engine revving fast from low to high, energy loading with a crackling current, snapping into a bright charged zap at the top. Exciting, eager, more to come. Mid and high frequencies, clear on a small speaker. Premium game sound design, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.charged",
+  "id": "HeD6qrKsUOK5600yoWxw",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Charging up: an electric engine revving fast from low to high, energy loading with a crackling current, snapping into a bright charged zap at the top. Exciting, eager, more to come. Mid and high frequencies, clear on a small speaker. Premium game sound design, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.charged",
+  "id": "I16SvDA2Ec0d49h7vJYb",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Charging up: an electric engine revving fast from low to high, energy loading with a crackling current, snapping into a bright charged zap at the top. Exciting, eager, more to come. Mid and high frequencies, clear on a small speaker. Premium game sound design, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.supercharged",
+  "id": "DyrszTv1PfEu503iF9rN",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Supercharging: a powerful electric turbo revving hard and climbing in two quick surges, thick crackling current loading up, bursting into a big bright electric blast with sparks. Much stronger than a small zap, thrilling, full of power. Mid and high frequencies. Premium game sound design, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.supercharged",
+  "id": "ktpI5hpQCAW1gzQGZ5Me",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Supercharging: a powerful electric turbo revving hard and climbing in two quick surges, thick crackling current loading up, bursting into a big bright electric blast with sparks. Much stronger than a small zap, thrilling, full of power. Mid and high frequencies. Premium game sound design, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.supercharged",
+  "id": "5slhtWze4Wb4mSi73avQ",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Supercharging: a powerful electric turbo revving hard and climbing in two quick surges, thick crackling current loading up, bursting into a big bright electric blast with sparks. Much stronger than a small zap, thrilling, full of power. Mid and high frequencies. Premium game sound design, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.overload",
+  "id": "G7pEf69EaDedeyjlLf6d",
+  "seconds": 1.08,
+  "credits": 1.8333333333333333,
+  "prompt": "Overload, power past the limit: a massive electric reactor revving to a screaming peak, current crackling wildly and building faster and faster, then exploding in a huge bright electric discharge with a golden shimmer and raining sparks. Overwhelming, triumphant, maximum energy. Premium game sound design, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.overload",
+  "id": "FcOyZ2c0bRNJzjaj4Elu",
+  "seconds": 1.08,
+  "credits": 1.8333333333333333,
+  "prompt": "Overload, power past the limit: a massive electric reactor revving to a screaming peak, current crackling wildly and building faster and faster, then exploding in a huge bright electric discharge with a golden shimmer and raining sparks. Overwhelming, triumphant, maximum energy. Premium game sound design, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.overload",
+  "id": "InocVKBlXEtldQu6hxBv",
+  "seconds": 1.08,
+  "credits": 1.8333333333333333,
+  "prompt": "Overload, power past the limit: a massive electric reactor revving to a screaming peak, current crackling wildly and building faster and faster, then exploding in a huge bright electric discharge with a golden shimmer and raining sparks. Overwhelming, triumphant, maximum energy. Premium game sound design, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.lightning",
+  "id": "PkMOmG6LJRbCx0quq7ij",
+  "seconds": 1.36,
+  "credits": 2.333333333333333,
+  "prompt": "Golden lightning strike: an instant razor-sharp crack of lightning, hugely powerful, bursting open into a radiant warm golden C major chord with brilliant electric sparkle raining down. The greatest score there is, awe and pure excitement. Bright, clear on a small speaker, not a dark storm. Premium game reward sound, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.lightning",
+  "id": "ipClkQ1OVlZFSMfivrZP",
+  "seconds": 1.36,
+  "credits": 2.333333333333333,
+  "prompt": "Golden lightning strike: an instant razor-sharp crack of lightning, hugely powerful, bursting open into a radiant warm golden C major chord with brilliant electric sparkle raining down. The greatest score there is, awe and pure excitement. Bright, clear on a small speaker, not a dark storm. Premium game reward sound, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.lightning",
+  "id": "p38FiEPB7Zc90r256TIp",
+  "seconds": 1.36,
+  "credits": 2.333333333333333,
+  "prompt": "Golden lightning strike: an instant razor-sharp crack of lightning, hugely powerful, bursting open into a radiant warm golden C major chord with brilliant electric sparkle raining down. The greatest score there is, awe and pure excitement. Bright, clear on a small speaker, not a dark storm. Premium game reward sound, clean ending, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "room.lead.lamp",
+  "id": "hqYhcOgDenNpGE8TD3p8",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The spotlight hits, something big is about to happen: a bold punchy lamp strike blooming at once into a warm, rich, powerful golden electric glow that swells upward. Exciting, warm, confident. Clear on a small speaker. Premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "room.lead.lamp",
+  "id": "J4xRWwbpdjuVhCMtID0X",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The spotlight hits, something big is about to happen: a bold punchy lamp strike blooming at once into a warm, rich, powerful golden electric glow that swells upward. Exciting, warm, confident. Clear on a small speaker. Premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "room.lead.lamp",
+  "id": "AQwmz0kVowaZ80NkCgkX",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The spotlight hits, something big is about to happen: a bold punchy lamp strike blooming at once into a warm, rich, powerful golden electric glow that swells upward. Exciting, warm, confident. Clear on a small speaker. Premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.reel",
+  "id": "wGbBLkWQ5DUA7Ai54Kw3",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One single charged click: a tiny crisp electric snap with a warm golden ping inside it, like power stepping up one notch. Satisfying, bright, premium, very short and dry. One hit only, instant start, no tail, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.reel",
+  "id": "HpUDyescbwM8bLDkhexP",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One single charged click: a tiny crisp electric snap with a warm golden ping inside it, like power stepping up one notch. Satisfying, bright, premium, very short and dry. One hit only, instant start, no tail, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "shared.tier.reel",
+  "id": "IN3UUdQHwgKfu5o3iFLw",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One single charged click: a tiny crisp electric snap with a warm golden ping inside it, like power stepping up one notch. Satisfying, bright, premium, very short and dry. One hit only, instant start, no tail, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "room.lead.count",
+  "id": "7jtBnyyvEosvp7LPtu0j",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Score racing upward: a very fast run of tight bright electric ticks accelerating and rising in pitch, energy building with a warm golden charge underneath, stopping right at the top. Exciting, urgent, about to overtake. Premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "room.lead.count",
+  "id": "ZdzcJdKwtVYTnjJ96Xmg",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Score racing upward: a very fast run of tight bright electric ticks accelerating and rising in pitch, energy building with a warm golden charge underneath, stopping right at the top. Exciting, urgent, about to overtake. Premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "1b",
+  "slot": "room.lead.count",
+  "id": "AFoLdV4jHRabAuylPNNi",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Score racing upward: a very fast run of tight bright electric ticks accelerating and rising in pitch, energy building with a warm golden charge underneath, stopping right at the top. Exciting, urgent, about to overtake. Premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.lift",
+  "id": "oT6GEk9LqyBnlM3uCTd5",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Light metal cup lifted off green felt: a soft quick scrape and a faint bright electric hum revealed underneath. Curious, playful. Close, dry, premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.lift",
+  "id": "sNl7KOroDZsytYxx3cHe",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Light metal cup lifted off green felt: a soft quick scrape and a faint bright electric hum revealed underneath. Curious, playful. Close, dry, premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.lift",
+  "id": "6TNSTwQ1WRYexG0YRemH",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Light metal cup lifted off green felt: a soft quick scrape and a faint bright electric hum revealed underneath. Curious, playful. Close, dry, premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.swap",
+  "id": "UYCJSm6CoVKUtIquxrmh",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One quick slide of a light metal cup across felt, a short smooth swish, dry and close. Very short, one single move, instant start, no tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.swap",
+  "id": "ISu4X1Q8Y102JDY3VPVh",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One quick slide of a light metal cup across felt, a short smooth swish, dry and close. Very short, one single move, instant start, no tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.swap",
+  "id": "paazAw0mTtpddNGbVUM7",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One quick slide of a light metal cup across felt, a short smooth swish, dry and close. Very short, one single move, instant start, no tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.pick",
+  "id": "dD1eZaUHakHmZe0eBMx5",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One fingertip tap on a small upturned metal cup: a bright little tink, crisp and dry. One single hit, instant start, no ringing tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.pick",
+  "id": "zpLkKdv6rKNFF8rl1ih6",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One fingertip tap on a small upturned metal cup: a bright little tink, crisp and dry. One single hit, instant start, no ringing tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.pick",
+  "id": "FesmVknIKDCoeToiidbv",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One fingertip tap on a small upturned metal cup: a bright little tink, crisp and dry. One single hit, instant start, no ringing tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.right",
+  "id": "6qcnYYkjvTNuuKu0jfrU",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Found it, you kept your eye on it: a delighted bright rising two-note ping, G to C, with a warm golden electric crackle. Quick joy. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.right",
+  "id": "pCnawipJMH5cfH7sJh9H",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Found it, you kept your eye on it: a delighted bright rising two-note ping, G to C, with a warm golden electric crackle. Quick joy. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.right",
+  "id": "029u5RMOPa4Z7rpXrg3e",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Found it, you kept your eye on it: a delighted bright rising two-note ping, G to C, with a warm golden electric crackle. Quick joy. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.wrong",
+  "id": "Vgo67GLfLoHiqNJ17O1j",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Empty metal cup: one hollow little knock on felt with a soft falling tone, nothing there. Gentle disappointment, not harsh, no buzzer. Mid tone, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.wrong",
+  "id": "dousc8dpW5JkpZzENUQX",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Empty metal cup: one hollow little knock on felt with a soft falling tone, nothing there. Gentle disappointment, not harsh, no buzzer. Mid tone, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "cups.wrong",
+  "id": "aoUnbzNGEKdhIqule9v1",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Empty metal cup: one hollow little knock on felt with a soft falling tone, nothing there. Gentle disappointment, not harsh, no buzzer. Mid tone, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "codebreaker.check",
+  "id": "g4tRIx3mDJXhdaak9X3Q",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Small brass latch on a vintage code machine clicking firmly shut: one crisp mechanical clack, precise and satisfying. One single hit, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "codebreaker.check",
+  "id": "taarSFLO52MBe5Mml504",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Small brass latch on a vintage code machine clicking firmly shut: one crisp mechanical clack, precise and satisfying. One single hit, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "codebreaker.check",
+  "id": "8z6MRRj32V18gDHJgGIA",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Small brass latch on a vintage code machine clicking firmly shut: one crisp mechanical clack, precise and satisfying. One single hit, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "codebreaker.note",
+  "id": "szDgbabIXSho0jd1HFti",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One light pencil tap making a quick note on card: a tiny dry wooden tick with a hint of graphite. One single tap, close, instant start, no tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "codebreaker.note",
+  "id": "fjQwoAy8zuJr4YHHGdEY",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One light pencil tap making a quick note on card: a tiny dry wooden tick with a hint of graphite. One single tap, close, instant start, no tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "codebreaker.note",
+  "id": "IyI37AARIDUMyTSHg7Cc",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One light pencil tap making a quick note on card: a tiny dry wooden tick with a hint of graphite. One single tap, close, instant start, no tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.check",
+  "id": "tMJRfSvUkfIpAVEg9H7M",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Architect's drafting pen clicked once: a crisp precise metal and plastic click, neat and businesslike. One single click, close and dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.check",
+  "id": "3qoEpQLnVJJhXk374gK3",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Architect's drafting pen clicked once: a crisp precise metal and plastic click, neat and businesslike. One single click, close and dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.check",
+  "id": "cCsk3FZivzNuX6W1IteR",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Architect's drafting pen clicked once: a crisp precise metal and plastic click, neat and businesslike. One single click, close and dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.miss",
+  "id": "cOTAcoim7WheCoFbEbNG",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Not quite right: a dull flick of stiff drawing paper and two soft muted wooden notes stepping down. Kind, brief, try again. Mid tone, no buzzer, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.miss",
+  "id": "Ql3b8MkSqSAL679jntiV",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Not quite right: a dull flick of stiff drawing paper and two soft muted wooden notes stepping down. Kind, brief, try again. Mid tone, no buzzer, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.miss",
+  "id": "syyWDX6Kg435TzAaiNEz",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Not quite right: a dull flick of stiff drawing paper and two soft muted wooden notes stepping down. Kind, brief, try again. Mid tone, no buzzer, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.lamp",
+  "id": "42U8aNmGEE959NoefVp8",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Desk lamp switched on over a drawing board: a crisp switch click, then a short warm glowing hum rising gently. A helpful idea arriving. Clear on a small speaker, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.lamp",
+  "id": "h4XUTp2a6c09gOE0DBcm",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Desk lamp switched on over a drawing board: a crisp switch click, then a short warm glowing hum rising gently. A helpful idea arriving. Clear on a small speaker, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.lamp",
+  "id": "K5kzY4NRJK6RiOrn2R9t",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Desk lamp switched on over a drawing board: a crisp switch click, then a short warm glowing hum rising gently. A helpful idea arriving. Clear on a small speaker, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.match",
+  "id": "Hx6D4UZIcsWy636TI5f6",
+  "seconds": 1.36,
+  "credits": 2.333333333333333,
+  "prompt": "It all lines up, exactly as you pictured it: warm bright notes stacking upward one on another, C E G C, opening into a rich golden C major glow with a gentle shimmer. Pride and satisfaction, a prize arriving. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.match",
+  "id": "uPnEoqpzcHg9pwgB30jy",
+  "seconds": 1.36,
+  "credits": 2.333333333333333,
+  "prompt": "It all lines up, exactly as you pictured it: warm bright notes stacking upward one on another, C E G C, opening into a rich golden C major glow with a gentle shimmer. Pride and satisfaction, a prize arriving. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "blueprint.match",
+  "id": "gscZ8Vngnydg1YqTUAaS",
+  "seconds": 1.36,
+  "credits": 2.333333333333333,
+  "prompt": "It all lines up, exactly as you pictured it: warm bright notes stacking upward one on another, C E G C, opening into a rich golden C major glow with a gentle shimmer. Pride and satisfaction, a prize arriving. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.lift",
+  "id": "6ekWBsi1nM0tIZm2yD4L",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Small glass bead picked up from velvet: a tiny soft glassy tick with a faint tight thread twang, light and rising. Very short, delicate, close, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.lift",
+  "id": "QFnNcXjQAm7OhdgQ1dDs",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Small glass bead picked up from velvet: a tiny soft glassy tick with a faint tight thread twang, light and rising. Very short, delicate, close, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.lift",
+  "id": "UAcW0TsOeFMoXiixyrS9",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Small glass bead picked up from velvet: a tiny soft glassy tick with a faint tight thread twang, light and rising. Very short, delicate, close, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.drop",
+  "id": "jTS05F1yidSuQ6oEpihK",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Small glass bead set down on velvet: one soft rounded glassy tap, gentle and muffled, slightly lower. Very short, close, instant start, no tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.drop",
+  "id": "iNLV2JxtNF9cHkK8ZDC7",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Small glass bead set down on velvet: one soft rounded glassy tap, gentle and muffled, slightly lower. Very short, close, instant start, no tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.drop",
+  "id": "dyEXg0JWnTBwriUbke2J",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Small glass bead set down on velvet: one soft rounded glassy tap, gentle and muffled, slightly lower. Very short, close, instant start, no tail, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.clear",
+  "id": "6Gab9kQ2CTnnEKyc6PtK",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A knot letting go: one bright relieved pluck of a taut thread, a clear harp-like G with a tiny crystal sparkle. Light, freeing, a small win. C major. Instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.clear",
+  "id": "ED6vxaikvSDQDLyqfDYy",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A knot letting go: one bright relieved pluck of a taut thread, a clear harp-like G with a tiny crystal sparkle. Light, freeing, a small win. C major. Instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.clear",
+  "id": "YtgTS8A1zS7xZxOIILIi",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A knot letting go: one bright relieved pluck of a taut thread, a clear harp-like G with a tiny crystal sparkle. Light, freeing, a small win. C major. Instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.pinned",
+  "id": "UVUyaEyMsIxP2HvlPmvD",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Steel bead that will not move: one short muted metal tap, solid and stuck, damped at once. Firm but polite. Mid tone, dry, one single hit, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.pinned",
+  "id": "APSF6m4m68ksnLdGYy5Z",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Steel bead that will not move: one short muted metal tap, solid and stuck, damped at once. Firm but polite. Mid tone, dry, one single hit, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "untangle.pinned",
+  "id": "1U9VmboB34p5yCCgq8za",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Steel bead that will not move: one short muted metal tap, solid and stuck, damped at once. Firm but polite. Mid tone, dry, one single hit, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "queens.crown",
+  "id": "x7j1SNsxIomFxXJJkfV6",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A confident royal placement: one small regal golden clink set down on polished marble, with a short warm bright ring. Elegant, sure, satisfying. One hit, instant start, short ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "queens.crown",
+  "id": "ZWI0ugKFzjhYkeBSVoin",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A confident royal placement: one small regal golden clink set down on polished marble, with a short warm bright ring. Elegant, sure, satisfying. One hit, instant start, short ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "queens.crown",
+  "id": "LeuyP3gQtfJrmrbhuAP6",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A confident royal placement: one small regal golden clink set down on polished marble, with a short warm bright ring. Elegant, sure, satisfying. One hit, instant start, short ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "commonground.pair",
+  "id": "r8S5pAJVb5hPiGyFpXln",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "You spotted it: a quick happy bright pop and two round picture cards flipping in with a soft double flick. Fast, playful, on to the next. Instant start, very short, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "commonground.pair",
+  "id": "5TLSEim3cvjGZshSwJ7F",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "You spotted it: a quick happy bright pop and two round picture cards flipping in with a soft double flick. Fast, playful, on to the next. Instant start, very short, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "commonground.pair",
+  "id": "MRMLwcnsq2NLqk8P4Fdn",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "You spotted it: a quick happy bright pop and two round picture cards flipping in with a soft double flick. Fast, playful, on to the next. Instant start, very short, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "commonground.wrong",
+  "id": "Fdhjv9vuTeZ1s4coMq6S",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Wrong picture: a soft rubbery wobble of a round card with a short falling muted tone. Playful oops, not harsh, no buzzer. Mid tone, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "commonground.wrong",
+  "id": "MHxrzuiWRtXpjz0BhMzE",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Wrong picture: a soft rubbery wobble of a round card with a short falling muted tone. Playful oops, not harsh, no buzzer. Mid tone, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "commonground.wrong",
+  "id": "nSXZdYKAD17xhJXX4qnX",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Wrong picture: a soft rubbery wobble of a round card with a short falling muted tone. Playful oops, not harsh, no buzzer. Mid tone, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "roundtrip.close",
+  "id": "m2FrpyMyQS7TiqL1IZc5",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Home again, the journey complete: a warm bright two-note glass chime rising G to C, gently glowing. Relief and contentment. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "roundtrip.close",
+  "id": "O8OQl4xCa2JlVmSK9byE",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Home again, the journey complete: a warm bright two-note glass chime rising G to C, gently glowing. Relief and contentment. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "roundtrip.close",
+  "id": "kMC90YvF33ZBJLe7nvWC",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Home again, the journey complete: a warm bright two-note glass chime rising G to C, gently glowing. Relief and contentment. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.hit",
+  "id": "9WmaqXnq3ALFol3ngsPI",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Fast sharp hand slap on a playing card on a table: one crisp snappy smack with a bright edge, quick reflexes, satisfying. One single hit, very short and dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.hit",
+  "id": "8A2lEoPcsqQoePQXSpvc",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Fast sharp hand slap on a playing card on a table: one crisp snappy smack with a bright edge, quick reflexes, satisfying. One single hit, very short and dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.hit",
+  "id": "Mrd3CMixuyYhokd0tyqN",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Fast sharp hand slap on a playing card on a table: one crisp snappy smack with a bright edge, quick reflexes, satisfying. One single hit, very short and dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.wrong",
+  "id": "vO6qKCGi52G1cXgDTLRN",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Card game slip: a short muted double buzz, soft and rounded, like a playing card rattling. Quick no, not harsh. Mid tone, very short, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.wrong",
+  "id": "CYejgwheqPRdyIftLpEa",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Card game slip: a short muted double buzz, soft and rounded, like a playing card rattling. Quick no, not harsh. Mid tone, very short, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.goal",
+  "id": "kwKiXLmh0wfk5hHmkq1g",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "You did it, and you can keep going: a fast golden flourish of bright notes rising C E G C into a warm sparkling glow. Proud, energised, generous. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.goal",
+  "id": "iLeHemjwMsDVbqREl0G3",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "You did it, and you can keep going: a fast golden flourish of bright notes rising C E G C into a warm sparkling glow. Proud, energised, generous. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.right",
+  "id": "qAmeIUsZnRMPdWqJmkGJ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Quick correct grab: a crisp snatch and tap on a card table with one bright cheerful bell note, C. Fast, clean, good catch. Very short, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.right",
+  "id": "HboPAXTo1hqt3lI4uYmA",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Quick correct grab: a crisp snatch and tap on a card table with one bright cheerful bell note, C. Fast, clean, good catch. Very short, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.right",
+  "id": "7bBnbn5pkjxsb3o2W1jS",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Quick correct grab: a crisp snatch and tap on a card table with one bright cheerful bell note, C. Fast, clean, good catch. Very short, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.wrong",
+  "id": "FdEViGl6jIt93NmT1u2q",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Wrong object grabbed: a dull wooden knock with a short soft wobble falling in pitch. Locked for a moment. Not harsh, mid tone, clear on a small speaker, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.timeout",
+  "id": "eVNVq7vtqa6LeuBzi0u8",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Too slow: a playing card flicked away with a small muted note slipping down. Quick, light, a missed moment. Mid tone, instant start, short ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.bank",
+  "id": "MMiYHuAvPWD18UyWr0LO",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "That word is yours: a quick bright two-note chime, E to G, warm and a little cheeky, like slipping something into your pocket. C major. Premium game reward sound, instant start, short clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.bank",
+  "id": "lKIZBBeanF2aSrHzUBV3",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "That word is yours: a quick bright two-note chime, E to G, warm and a little cheeky, like slipping something into your pocket. C major. Premium game reward sound, instant start, short clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.bank",
+  "id": "HBO0LDkRLJykiP3iZLRh",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "That word is yours: a quick bright two-note chime, E to G, warm and a little cheeky, like slipping something into your pocket. C major. Premium game reward sound, instant start, short clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.grow",
+  "id": "mjUWaksSauQDa7G7WWCS",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Bigger and better, a clever steal: three bright golden notes springing upward, C E G, each fuller than the last, with a cheeky sparkle on top. Mischievous delight. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.grow",
+  "id": "xsej3NSBXjIeLOaDYEmQ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Bigger and better, a clever steal: three bright golden notes springing upward, C E G, each fuller than the last, with a cheeky sparkle on top. Mischievous delight. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.grow",
+  "id": "xJgTXzn1egvvfzgjMro7",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Bigger and better, a clever steal: three bright golden notes springing upward, C E G, each fuller than the last, with a cheeky sparkle on top. Mischievous delight. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.refused",
+  "id": "pKdfANytLkTEQ2fg7byz",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Not a word: a short muted double knock of a wooden letter tile, blocked and dry. Polite no, mid tone, no buzzer, very short, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.refused",
+  "id": "ifTgyDQJ3EBsQcVRzSXp",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Not a word: a short muted double knock of a wooden letter tile, blocked and dry. Polite no, mid tone, no buzzer, very short, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.refused",
+  "id": "2S6evrTsD8Y0BVMZBARO",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Not a word: a short muted double knock of a wooden letter tile, blocked and dry. Polite no, mid tone, no buzzer, very short, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.goal",
+  "id": "quIYCuDxuWfrghcxobix",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "You reached it, the prize is yours: a bright golden run of notes C E G C blooming into a warm shining chord with soft sparkle. Triumphant, glowing, rewarding. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "roundtrip.join",
+  "id": "65OVFmGHqQWXXzhklyJB",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Route line snapping into a town on a map: one small clean glassy tick with a tiny enamel click, bright and neat. One single hit, very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "roundtrip.join",
+  "id": "Vjj6FF5WRamlqLewCcGu",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Route line snapping into a town on a map: one small clean glassy tick with a tiny enamel click, bright and neat. One single hit, very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "roundtrip.join",
+  "id": "zjrNXUSBeUSuBJse0US5",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Route line snapping into a town on a map: one small clean glassy tick with a tiny enamel click, bright and neat. One single hit, very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.miss",
+  "id": "UDkkLNkp3PCD7VCw1nCr",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Missed your chance: one soft padded card thud with a small falling sigh of a tone. Quiet, short, a little regret. Low-mid tone but clear on a small speaker, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.miss",
+  "id": "dI00tcTIJmn3cDOpHSV4",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Missed your chance: one soft padded card thud with a small falling sigh of a tone. Quiet, short, a little regret. Low-mid tone but clear on a small speaker, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.miss",
+  "id": "yTmV3ACsq1XVTMzRmSta",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Missed your chance: one soft padded card thud with a small falling sigh of a tone. Quiet, short, a little regret. Low-mid tone but clear on a small speaker, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.rule",
+  "id": "UwGtfjArshN9dd7fVkBc",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The rules just changed, stay sharp: a quick card-fan sweep rushing across into a bright two-note alert. Energetic, attention-grabbing. Instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.rule",
+  "id": "XQZlBzWjDDyUFFxeiTH7",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The rules just changed, stay sharp: a quick card-fan sweep rushing across into a bright two-note alert. Energetic, attention-grabbing. Instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.rule",
+  "id": "OUQoN3sx64aEJoiesY9B",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The rules just changed, stay sharp: a quick card-fan sweep rushing across into a bright two-note alert. Energetic, attention-grabbing. Instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.found",
+  "id": "wZlIr1uZG5OrS1nCRYez",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Three things click together in your mind: a quick bright golden three-note chime, C E G, warm and sparkling. Clever, delighted. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.found",
+  "id": "y6fDelYmquaH1fygkMqo",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Three things click together in your mind: a quick bright golden three-note chime, C E G, warm and sparkling. Clever, delighted. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.found",
+  "id": "dUO2dsfFalZsnT19yHbt",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Three things click together in your mind: a quick bright golden three-note chime, C E G, warm and sparkling. Clever, delighted. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.wrong",
+  "id": "OghpDpIrNITpP6M3nZQN",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Three stiff cards clacking together and locking: one dull wooden clack, short and blocked. Firm no, not harsh, no buzzer. Mid tone, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.wrong",
+  "id": "Nrg9UUjkWRWsrUWzh13O",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Three stiff cards clacking together and locking: one dull wooden clack, short and blocked. Firm no, not harsh, no buzzer. Mid tone, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.wrong",
+  "id": "MUPzGMlSPcbY0YnCqxUQ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Three stiff cards clacking together and locking: one dull wooden clack, short and blocked. Firm no, not harsh, no buzzer. Mid tone, dry, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.streak",
+  "id": "ptgYhvMGEB4RA1BtHGl9",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "On a roll: a crisp quick tap leaping into two bright golden bell notes, E to G, with a rising electric sparkle. Faster, hotter, worth more. C major. Premium game reward sound, instant start, short clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.streak",
+  "id": "AEBxaa6adNh5ePMXgHwv",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "On a roll: a crisp quick tap leaping into two bright golden bell notes, E to G, with a rising electric sparkle. Faster, hotter, worth more. C major. Premium game reward sound, instant start, short clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.streak",
+  "id": "5j644zlLPNTPCpvcLqus",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "On a roll: a crisp quick tap leaping into two bright golden bell notes, E to G, with a rising electric sparkle. Faster, hotter, worth more. C major. Premium game reward sound, instant start, short clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "snap.wrong",
+  "id": "UMLqZYV5AkLCkjougaax",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Card game slip: a short muted double buzz, soft and rounded, like a playing card rattling. Quick no, not harsh. Mid tone, very short, instant start, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.goal",
+  "id": "YQz0KwImXwuehD2Oeokp",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "You did it, and you can keep going: a fast golden flourish of bright notes rising C E G C into a warm sparkling glow. Proud, energised, generous. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.wrong",
+  "id": "3wtlnHSSwVSiQQZSqpnm",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Wrong object grabbed: a dull wooden knock with a short soft wobble falling in pitch. Locked for a moment. Not harsh, mid tone, clear on a small speaker, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.wrong",
+  "id": "ukB4or8xFnExsz3V9JEc",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Wrong object grabbed: a dull wooden knock with a short soft wobble falling in pitch. Locked for a moment. Not harsh, mid tone, clear on a small speaker, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.timeout",
+  "id": "xXgiiTsMg9AQSjxFLaTS",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Too slow: a playing card flicked away with a small muted note slipping down. Quick, light, a missed moment. Mid tone, instant start, short ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "truecolours.timeout",
+  "id": "FxVUh3D9aIieQujsGwlr",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Too slow: a playing card flicked away with a small muted note slipping down. Quick, light, a missed moment. Mid tone, instant start, short ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.goal",
+  "id": "E6sNd86qEmbLdNypHR2M",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "You reached it, the prize is yours: a bright golden run of notes C E G C blooming into a warm shining chord with soft sparkle. Triumphant, glowing, rewarding. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "wordthief.goal",
+  "id": "er8vOdPZB2kEzI5QGe3k",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "You reached it, the prize is yours: a bright golden run of notes C E G C blooming into a warm shining chord with soft sparkle. Triumphant, glowing, rewarding. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.found",
+  "id": "0xkjtWthi8gj4w0hxmK4",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "It clicks, a clever little win: three quick warm marimba and soft synth notes stepping up a C major chord, C then E then G, round, pure and in tune, with a small golden glow at the end. Delighted. Premium game reward sound, instant start, clean ending, no metal clang, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.found",
+  "id": "ruy9ispi2nU92COaHdEn",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "It clicks, a clever little win: three quick warm marimba and soft synth notes stepping up a C major chord, C then E then G, round, pure and in tune, with a small golden glow at the end. Delighted. Premium game reward sound, instant start, clean ending, no metal clang, no voice."
+ },
+ {
+  "wave": "2",
+  "slot": "trio.found",
+  "id": "5Olcaga3JB5xQ4TbHMlW",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "It clicks, a clever little win: three quick warm marimba and soft synth notes stepping up a C major chord, C then E then G, round, pure and in tune, with a small golden glow at the end. Delighted. Premium game reward sound, instant start, clean ending, no metal clang, no voice."
  }
 ]
