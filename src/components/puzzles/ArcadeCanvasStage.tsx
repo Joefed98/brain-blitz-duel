@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import {
   inputAt,
@@ -23,8 +23,9 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { useGameKeys } from "@/lib/desktop";
 import { arenaFrame, cancelArenaFrame, canvasRatio } from "@/lib/battery";
-import { threeConditionsHold } from "@/lib/three/gate";
-import { useArenaThreeView } from "./useArenaThreeView";
+import { startCanWait } from "@/components/moments/startGate";
+import { threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
+import { THREE_FIRST_WAIT_MS, useArenaThreeView } from "./useArenaThreeView";
 import { takeHud, withHudInWorld } from "@/lib/arcade/hudPlacement";
 import { ARENA_HUD_IN_PANEL, useArenaMount } from "@/lib/gameFrame/arena";
 import { hudCut } from "@/lib/gameFrame/hudBands";
@@ -421,6 +422,13 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     const sounds = propsRef.current.sounds?.();
     const tickOf = () => (state.current as { tick: number }).tick;
 
+    // A 3D game's run in Practice (24 Dec 2026; never in a room, whose clock is running): its first frame, which GO comes on, is the 3D world's. Until that view is up nothing is
+    // drawn or stepped, then it is drawn twice at tick 0 under the count's picture: the phone builds its scene there, not
+    // in the round's first second, which the sim would then have run through unseen.
+    const since = performance.now();
+    let opened = tickOf() > 0 || !startCanWait() || !props.view3d || !threeViewWanted(props.view3d);
+    let warmed = 0;
+
     // The arcade wall-clock trial (13 Nov 2026, log only; lib/arcade/runTiming.ts): the run's time on this phone's
     // clock from its first tick to its end, the time hidden in between, sent once as `arcade_run_timed`.
     let runStartedAt: number | null = null;
@@ -481,9 +489,20 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop, keepDrawingMs);
-      const delta = time - last;
+      let warming = false;
+      if (!opened && !propsRef.current.locked) {
+        if (!threeRef.current.settled.current && performance.now() - since < THREE_FIRST_WAIT_MS) {
+          last = time;
+          return;
+        }
+        if (threeRef.current.view.current && warmed < 2) {
+          warmed++;
+          warming = true;
+        } else opened = true;
+      }
+      const delta = arcadeDelta(time, last);
       last = time;
-      const waiting = runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
+      const waiting = warming || runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
       if (!game.isOver(state.current) && !propsRef.current.locked && !waiting) {
         if (runStartedAt === null) runStartedAt = time;
         accumulator += delta;
@@ -533,9 +552,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         sceneKeyRef.current = key;
         setSceneKey(key);
       }
-      reportArcadeTick(propsRef.current.clockTick?.(state.current) ?? tickOf(), game.isOver(state.current));
-      feedback(state.current as object, game.isOver(state.current));
-      sounds?.frame(state.current, !game.isOver(state.current) && !propsRef.current.locked);
+      if (!warming) {
+        reportArcadeTick(propsRef.current.clockTick?.(state.current) ?? tickOf(), game.isOver(state.current));
+        feedback(state.current as object, game.isOver(state.current));
+        sounds?.frame(state.current, !game.isOver(state.current) && !propsRef.current.locked);
+      }
       frameTiming.draw();
       const size = sizeCanvas();
       if (size) {
@@ -604,6 +625,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         }
       }
       frameTiming.rendered();
+      if (warming) return frameTiming.end();
 
       if (!submitted.current && time - draftAt >= 500) {
         draftAt = time;

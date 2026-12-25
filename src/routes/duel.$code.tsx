@@ -241,6 +241,11 @@ const ROOM_DESCRIPTION = `You’re invited to a live ${APP_NAME} room. ${APP_TAG
 const CATCH_UP_AFTER_MS = 3_000;
 /** …at most this often. */
 const CATCH_UP_MS = 4_000;
+/** The same at the end of the 3-2-1, where every moment late is a moment of the round. */
+const GO_CATCH_UP_AFTER_MS = 1_000;
+const GO_CATCH_UP_MS = 2_000;
+/** How long the room's own news of a step this phone asked for is given before the room is read. */
+const GO_NEWS_MS = 300;
 
 export const Route = createFileRoute("/duel/$code")({
   ssr: false,
@@ -800,6 +805,9 @@ function DuelScreen() {
     sender.send(key, { duelId: duel.id, roundNumber: round, answer: drafts.current(stateKey), msRemaining: 0 }, now);
   }, [duel?.id, duel?.status, phase, round, now, deadline, myResult, me?.id, puzzle]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** The step on this phone's screen now (what a late answer to an older one is compared with). */
+  const phaseShown = useRef("");
+  phaseShown.current = `${round}:${phase}`;
   /**
    * Every timed screen change goes through the server, which is the single
    * place phase, round and status move — and is idempotent, so both phones
@@ -856,6 +864,13 @@ function DuelScreen() {
       lastCatchUp.current = Date.now();
       void state.refresh().catch(() => {});
     }
+    // The end of the 3-2-1 is read sooner (24 Dec 2026): the round's clock is already running on the server, and GO waits
+    // for the round to arrive here.
+    const atGo = phase === "intro";
+    if (atGo && now - dueSince.current > GO_CATCH_UP_AFTER_MS && Date.now() - lastCatchUp.current > GO_CATCH_UP_MS) {
+      lastCatchUp.current = Date.now();
+      void state.refresh().catch(() => {});
+    }
     if (
       phase !== "starting" &&
       phase !== "round_title" &&
@@ -866,7 +881,17 @@ function DuelScreen() {
       return;
     if (Date.now() - lastAdvance.current < 1_500) return;
     lastAdvance.current = Date.now();
-    void advancePhase(duel.id);
+    const asked = `${round}:${phase}`;
+    void advancePhase(duel.id).then(
+      () => {
+        if (!atGo) return;
+        // The server has moved on. If the news of it isn't here a moment later, read the room once.
+        window.setTimeout(() => {
+          if (phaseShown.current === asked) void state.refresh().catch(() => {});
+        }, GO_NEWS_MS);
+      },
+      () => undefined,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     duel,
