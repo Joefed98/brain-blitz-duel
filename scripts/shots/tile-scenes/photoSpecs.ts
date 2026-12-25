@@ -71,10 +71,15 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     shot: "loss-clock",
     size: WIDE,
     stage: `hide(".th-count, .th-rail, .th-build, .th-actions"); const letter = all("[data-thief-tile^=pool]"); put(".th-bank", 150, 14, 640); css(".th-tray, .th-pool", { position: "relative", "z-index": "30" }); put(letter, 378, 232, 132);`,
-    cut: [98, 0, 760],
+    cut: [113, 0, 555],
   },
   // Number
-  balance: { size: WIDE, cut: [215, 78, 520] },
+  balance: {
+    size: WIDE,
+    // One scale and its rack: the second scale and the meter between them run in under the name.
+    stage: `hide(all("main *, section *, #root *, body *").filter((e) => e.getBoundingClientRect().top > 462 && !e.closest(".bal-rack")));`,
+    cut: [215, 78, 520],
+  },
   target: {
     shot: "expert",
     size: WIDE,
@@ -94,9 +99,9 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   // Speed
   numhunt: { size: WIDE, deep: true, cut: [368, 172, 440] },
   chain: { cut: [5, 170, 266] },
-  whack: { shot: "win", at: 2900, size: SHORT, cut: [0, 118, 402] },
+  whack: { shot: "win", at: 2900, size: SHORT, cut: [0, 118, 278] },
   tendrop: { shot: "expert", size: WIDE, hideText: "Clear", deep: true, cut: [155, 130, 645] },
-  clayshoot: { shot: "win", at: 1100, size: SHORT, wide: true, cut: [40, 90, 600] },
+  clayshoot: { shot: "win", at: 1100, size: SHORT, wide: true, cut: [40, 113, 438] },
   snap: {
     size: WIDE,
     until: `(() => { const c = [...document.querySelectorAll("[data-snap-card]")].map((card) => card.textContent.trim()); return c.length > 1 && c[0] && c[0] === c[1]; })()`,
@@ -142,7 +147,15 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   },
   pipes: { cut: [3, 243, 232] },
   flow: { shot: "expert", size: WIDE, cut: [220, 37, 516] },
-  iceslide: { shot: "expert", size: WIDE, cut: [160, 35, 640] },
+  iceslide: {
+    shot: "expert",
+    size: WIDE,
+    // The deal is new each time, so the board is slid until the ball stands in the clear part of the frame.
+    stage: `const board = all(".skid-board")[0], ball = all(".skid-at[data-skid-ball] img, .skid-at[data-skid-ball] svg")[0].getBoundingClientRect(), b = board.getBoundingClientRect(), k = 1.1, w = b.width * k;
+      const at = (want, off, min, max) => Math.min(max, Math.max(min, want - off * k));
+      put(board, at(390, ball.left - b.left + ball.width / 2, 590 - w, 162), at(260, ball.top - b.top + ball.height / 2, 480 - b.height * k, 123), w);`,
+    cut: [160, 121, 431],
+  },
   push: { shot: "expert", size: WIDE, cut: [190, 100, 590] },
   laser: { size: WIDE, cut: [160, 60, 640] },
   gravity: { shot: "expert", size: [1200, 700], hide: ".play-count", cut: [210, 0, 540] },
@@ -198,7 +211,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   touchdown: { shot: "win", at: 1600, cut: [18, 472, 240] },
   rally: { shot: "win", at: 1000, size: SHORT, cut: [72, 52, 540] },
   beat: { shot: "win", at: 1960, size: [640, 610], deep: true, cut: [0, 52, 640] },
-  snake: { cut: [100, 62, 290] },
+  snake: { shot: "win", at: 1400, cut: [128, 470, 250] },
   cross: { shot: "win", at: 500, cut: [0, 122, 270] },
   wavefront: { shot: "win", at: 1000, cut: [0, 120, 390] },
   burst: { shot: "tile-expert", live: 3, hide: "[data-game-controls]", grade: "brightness(1.2) saturate(1.1)", cut: [0, 548, 390] },
@@ -239,11 +252,11 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   },
   divide: { shot: "win", at: 362, cut: [0, 498, 390] },
   // Sports
-  bintoss: { shot: "win", at: 600, size: SHORT, cut: [185, 132, 310] },
+  bintoss: { shot: "win", at: 600, size: SHORT, cut: [203, 177, 203] },
   bullseye: { shot: "win", at: 600, size: SHORT, cut: [0, 52, 640] },
   homerun: { size: SHORT, cut: [120, 146, 440] },
   minigolf: { shot: "win", at: 650, size: SHORT, cut: [120, 160, 390] },
-  pool: { size: SHORT, cut: [170, 68, 440] },
+  pool: { size: SHORT, deep: true, cut: [170, 68, 440] },
   curling: { shot: "win", at: 1500, size: SHORT, cut: [130, 150, 380] },
   alleyroll: { shot: "win", at: 140, size: SHORT, cut: [130, 60, 380] },
   puckrush: {
@@ -261,7 +274,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   matchup: { cut: [8, 176, 212] },
   outpost: { shot: "win", at: 2000, size: SHORT, cut: [112, 94, 400], deep: true },
   bubble: { cut: [0, 80, 215] },
-  inkbridge: { shot: "win", at: 2000, size: SHORT, cut: [180, 84, 380] },
+  inkbridge: { shot: "win", at: 2000, size: SHORT, cut: [191, 183, 256] },
   tilt: { cut: [60, 215, 270] },
   circuit: { shot: "win", at: 2000, cut: [36, 72, 326] },
   // Cards
