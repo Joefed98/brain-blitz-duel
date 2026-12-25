@@ -10,6 +10,7 @@
  * strips across it, each strip at its own distance. The pictures are flipCaveArt.renderer.ts's; flipFinish.renderer.ts
  * draws the two finishes with the same pieces. This file observes the sim and never writes to it.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import { ACTION_HOLD, actionEdges, actionFoot } from "./action.renderer";
 import { reducedMotion } from "./art.renderer";
@@ -815,8 +816,20 @@ export function paintTrail(v: CaveEye, seen: readonly Stand[], glow: number, fro
     if (d < 3) break;
     way.push({ x: x / n - up * Math.sin(own), y: y / n + up * Math.cos(own), d, c: Math.cos(own), s: Math.sin(own) });
   }
-  const ribbon = (side: number, wide: number, fill: string) => {
-    const pts = way.map((p) => ({ ...see(v, p.x + side * p.c, p.y + side * p.s, p.d), one: v.f / p.d }));
+  // Beside the way he came, whichever way that ran: across the floor as well as along it.
+  const beside = way.map((p, i) => {
+    const a = way[Math.max(0, i - 1)]!;
+    const b = way[Math.min(way.length - 1, i + 1)]!;
+    const over = (a.x - b.x) * p.c + (a.y - b.y) * p.s;
+    const along = a.d - b.d;
+    const len = Math.hypot(over, along) || 1;
+    return [along / len, -over / len] as const;
+  });
+  const line = (side: number) => way.map((p, i) => {
+    const k = side * beside[i]![0];
+    return { ...see(v, p.x + k * p.c, p.y + k * p.s, Math.max(1, p.d + side * beside[i]![1])), one: v.f / p.d };
+  });
+  const ribbon = (pts: ReturnType<typeof line>, wide: number, fill: string) => {
     ctx.fillStyle = fill;
     ctx.beginPath();
     const edge = (i: number, k: number) => {
@@ -841,13 +854,16 @@ export function paintTrail(v: CaveEye, seen: readonly Stand[], glow: number, fro
   if (way.length < 3) return;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
-  for (const w of [0.44, 0.34, 0.24]) ribbon(0, w, `rgba(10,150,255,${0.08 * glow})`);
-  for (const s of [-0.11, 0.11]) {
-    ribbon(s, 0.1, `rgba(20,190,255,${0.35 * glow})`);
-    ribbon(s, 0.06, `rgba(25,216,255,${0.7 * glow})`);
+  const [mid, ...lines] = [line(0), line(-0.13), line(0.13)];
+  // Fewer soft layers, a little stronger, where the phone is short of time.
+  const soft = arcadeReducedEffects() ? [0.52, 0.3] : [0.66, 0.5, 0.36, 0.24];
+  for (const w of soft) ribbon(mid!, w, `rgba(10,150,255,${(0.36 / soft.length) * glow})`);
+  for (const s of lines) {
+    ribbon(s, 0.12, `rgba(24,140,255,${0.42 * glow})`);
+    ribbon(s, 0.075, `rgba(48,200,255,${0.72 * glow})`);
   }
   ctx.globalCompositeOperation = "source-over";
-  for (const s of [-0.11, 0.11]) ribbon(s, 0.024, `rgba(242,254,255,${0.95 * glow})`);
+  for (const s of lines) ribbon(s, 0.032, `rgba(240,253,255,${0.95 * glow})`);
   ctx.restore();
 }
 
@@ -867,9 +883,9 @@ export function sparks(v: CaveEye, x: number, y: number, t: number, one: number,
     const dy = Math.sin(a) + up[1] * 0.5;
     const px = x + dx * far;
     const py = y + dy * far + t * t * 0.6 * one;
-    const len = (0.16 + 0.3 * hash(i * 7)) * one * (1 - t);
+    const len = (0.1 + 0.2 * hash(i * 7)) * one * (1 - t);
     ctx.strokeStyle = i % 3 ? `rgba(255,${i % 2 ? 214 : 150},${i % 2 ? 130 : 60},${1 - t})` : `rgba(255,250,224,${1 - t})`;
-    ctx.lineWidth = Math.max(0.8, (0.018 + 0.02 * hash(i * 11)) * one);
+    ctx.lineWidth = Math.max(0.8, (0.012 + 0.014 * hash(i * 11)) * one);
     ctx.beginPath();
     ctx.moveTo(px, py);
     ctx.lineTo(px + dx * len, py + dy * len);

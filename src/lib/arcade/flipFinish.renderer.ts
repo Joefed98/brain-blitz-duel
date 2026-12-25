@@ -45,6 +45,21 @@ function picture(v: CaveEye, name: "day" | "door", d: number, drop = 0): void {
     ctx.fillRect(m.x, m.y, m.w, m.w);
   }
 }
+/** The mouth's own stone, on the 2D canvas: dark posts and a lintel with its corners cut (the 3D view has them as a model). */
+function posts(ctx: Ctx, m: { x: number; y: number; w: number }): void {
+  const at = (x: number, y: number) => [m.x + m.w * x, m.y + m.w * y] as const;
+  const way = [[0.022, 1], [0.03, 0.8], [0.02, 0.6], [0.028, 0.36], [0.022, 0.13], [0.135, 0.025], [0.36, 0.03], [0.62, 0.022], [0.865, 0.025], [0.978, 0.13], [0.97, 0.4], [0.98, 0.66], [0.972, 0.85], [0.978, 1]] as const;
+  ctx.fillStyle = "#2A1813";
+  ctx.beginPath();
+  for (const [x, y] of [[-0.03, 1], [-0.03, -0.03], [1.03, -0.03], [1.03, 1]] as const) ctx.lineTo(...at(x, y));
+  for (const [x, y] of [...way].reverse()) ctx.lineTo(...at(x, y));
+  ctx.fill();
+  ctx.strokeStyle = "rgba(196,140,104,0.7)";
+  ctx.lineWidth = Math.max(0.8, m.w * 0.006);
+  ctx.beginPath();
+  for (const [x, y] of way) ctx.lineTo(...at(x, y));
+  ctx.stroke();
+}
 /** Back to the floor from whichever face the run left him on, over the first moments. */
 function down(s: CaveState, t: number): { roll: number; me: ReturnType<typeof standAt>; flying: boolean } {
   const { me, roll } = caveMoment(s);
@@ -78,6 +93,34 @@ function daylight(v: CaveEye, d: number, a: number): void {
   ctx.fill();
 }
 
+/** The light he leaves, swung in off the wall he came from: one soft band from the picture's side to a round end behind his boots. */
+function swoosh(v: CaveEye, me: ReturnType<typeof standAt>, glow: number, come: number): void {
+  if (glow <= 0 || come <= 0) return;
+  const { ctx, W } = v;
+  const d = Math.max(1, v.back - 1.05);
+  const one = v.f / d;
+  const a = see(v, me.x + 0.18, me.y + 0.05, d);
+  const [bx, by] = [Math.max(W, v.cx * 2) + 0.8 * one, a.y - 0.95 * one];
+  const at = (t: number) => {
+    const [k, q] = [1 - t, a.x + (bx - a.x) * 0.42];
+    return [k * k * bx + 2 * k * t * q + t * t * a.x, k * k * by + 2 * k * t * (a.y - 0.26 * one) + t * t * a.y] as const;
+  };
+  ctx.save();
+  ctx.lineCap = ctx.lineJoin = "round";
+  for (const [wide, rgb, k] of [[1.15, "10,96,255", 0.07], [0.98, "12,110,255", 0.09], [0.82, "14,124,255", 0.13], [0.66, "14,140,255", 0.26], [0.5, "18,164,255", 0.5], [0.34, "58,204,255", 0.62], [0.17, "164,238,255", 0.6]] as const) {
+    ctx.strokeStyle = `rgba(${rgb},${k * glow})`;
+    ctx.lineWidth = wide * one;
+    ctx.beginPath();
+    for (let i = 0; i <= 18; i++) {
+      const [x, y] = at((i / 18) * come);
+      if (i) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: number): void {
   // He runs on into the light, easing as the picture settles.
   const T = 204;
@@ -85,19 +128,20 @@ export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: nu
   const ticks = T * t;
   const { roll, me, flying } = down(s, part(p, 0.02, 0.16));
   const v = caveEye(ctx, W, H, s.tick + ticks, roll);
-  const end = v.back + 12.4;
+  const end = v.back + 9.4;
   const mouth = end + (T * (0.85 - t)) * UNIT;
   const burst = ease(part(p, 0.1, 0.34)) * (1 - ease(part(p, 0.4, 0.68)));
   const open = ease(part(p, 0.36, 0.66));
   const lit = ease(part(p, 0.12, 0.5));
   v.far = Math.min(FAR, mouth);
   // The last gate: its roof hangs over the mouth, its walls stand back beside him, and the floor is open.
-  const over = Math.round(v.now + (mouth - v.back) / UNIT) - 26;
-  const beside = Math.round(s.tick + T * 0.85) - 14;
+  // Each bed ends short enough of the mouth to leave its stone frame in sight, so it is placed by how far off it looks.
+  const till = (k: number) => Math.round(v.now + (mouth * k - v.back) / UNIT);
+  const [over, beside] = [till(0.68), till(0.57)];
   const shown = caveCourseShown(s);
   const course: Course = {
     ...BARE,
-    haz: [...shown.haz.filter((h) => h.b < s.tick + 2), { w: 2, a: over, b: over + 18, k: 0 }, { w: 1, a: beside, b: beside + 18, k: 0 }, { w: 3, a: beside, b: beside + 18, k: 0 }],
+    haz: [...shown.haz.filter((h) => h.b < s.tick + 2), { w: 2, a: over - 18, b: over, k: 0 }, { w: 1, a: beside - 20, b: beside, k: 0 }, { w: 3, a: beside - 20, b: beside, k: 0 }],
   };
   ctx.save();
   const light = (o: CaveEye) => {
@@ -105,12 +149,13 @@ export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: nu
     const one = o.f / o.far;
     const on3d = casting();
     // In 3D the day, its light on the floor and the gold along it are the scene's own.
-    if (on3d) on3d.mouth = { d: mouth, day: { white: 1 - open * 0.86, floor: lit * (0.75 + 0.6 * burst), edge: part(p, 0.14, 0.3) } };
+    if (on3d) on3d.mouth = { d: mouth, day: { white: 1 - open * 0.86, floor: lit * (0.42 + 0.9 * burst), edge: part(p, 0.14, 0.3) } };
     else if (mouth <= FAR) {
       picture(o, "day", mouth);
       const m = mouthAt(o, mouth);
       ctx.fillStyle = `rgba(255,252,240,${1 - open * 0.86})`;
       ctx.fillRect(m.x, m.y, m.w, m.w);
+      posts(ctx, m);
     }
     ctx.globalCompositeOperation = "lighter";
     if (!on3d) daylight(o, Math.min(mouth, FAR), lit * (0.75 + 0.6 * burst));
@@ -164,8 +209,17 @@ export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: nu
     if (casting()) {
       // Over the 3D picture light covers instead of adding, so the opening itself is filled, softer at its rim.
       const m = mouthAt(v, v.far);
-      for (const [out, a] of [[0.16, 0.16], [0.09, 0.26], [0.035, 0.45], [0, 0.85]] as const) {
-        ctx.fillStyle = `rgba(255,254,244,${a * burst})`;
+      // The whole cave turns gold in it, most round the opening.
+      const c = see(v, 0, 0, v.far);
+      const wash = ctx.createRadialGradient(c.x, c.y, m.w * 0.4, c.x, c.y, H * 0.72);
+      wash.addColorStop(0, `rgba(255,226,150,${0.72 * burst + 0.05 * lit})`);
+      wash.addColorStop(0.45, `rgba(255,196,112,${0.3 * burst + 0.04 * lit})`);
+      wash.addColorStop(1, `rgba(236,160,92,${0.13 * burst})`);
+      ctx.fillStyle = wash;
+      ctx.fillRect(-W, -H, W * 3, H * 3);
+      for (let k = 14; k >= 0; k--) {
+        const out = (k / 14) ** 1.5 * 0.3;
+        ctx.fillStyle = `rgba(255,253,236,${(k ? 0.04 + 0.26 * (1 - k / 14) ** 1.6 : 0.8) * burst})`;
         ctx.beginPath();
         ctx.roundRect(m.x - m.w * out, m.y - m.w * out, m.w * (1 + 2 * out), m.w * (1 + 2 * out), m.w * out);
         ctx.fill();
@@ -173,13 +227,16 @@ export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: nu
     }
   }
   embers(v, me, p >= 1, 3);
-  paintHim(v, me, p >= 0.86 ? "KEY" : flying ? "TUCK" : run(s.tick + ticks));
-  const seen = Array.from({ length: 60 }, () => me);
-  paintTrail(v, seen, part(p, 0.05, 0.2) * 0.85);
+  // One leap into the light as it bursts, and down again on the last of the stone.
+  const leap = part(p, 0.18, 0.46);
+  const up = 1.05 * 4 * leap * (1 - leap);
+  paintHim(v, { ...me, y: me.y + up, air: Math.max(me.air, up > 0.05 ? 0.6 : 0) }, p >= 0.86 || (up > 0.05 && !flying) ? "KEY" : flying ? "TUCK" : run(s.tick + ticks));
+  const [dim, come] = [lerp(1, 0.92, part(p, 0.45, 0.7)), ease(part(p, 0.13, 0.24))];
+  swoosh(v, me, dim, come);
   ctx.restore();
   paintFoot(v, (low) => {
     turned(low, (o) => paintCave(o, BARE, 0));
-    paintTrail(low, seen, part(p, 0.05, 0.2) * 0.85);
+    swoosh(low, me, dim, come);
   }, false);
 }
 
@@ -194,8 +251,9 @@ export function paintFlipLoss(ctx: Ctx, s: CaveState, W: number, H: number, p: n
   const v = caveEye(ctx, W, H, s.tick + ran - back, roll);
   const at = s.tick + 46 - 1;
   const shown = caveCourseShown(s);
-  const course: Course = { ...BARE, haz: [...shown.haz.filter((h) => h.b < s.tick + 2), ...[0, 1, 2, 3].map((w) => ({ w, a: at, b: at + BED, k: 0 }))] };
-  const mouth = v.back + (at + BED + 110 - v.now) * UNIT;
+  // Past the bed that caught him, the run's last lava, then the way out.
+  const course: Course = { ...BARE, haz: [...shown.haz.filter((h) => h.b < s.tick + 2), ...[0, 1, 2, 3].map((w) => ({ w, a: at, b: at + BED, k: 0 })), { w: 0, a: at + 64, b: at + 100, k: 1 }] };
+  const mouth = v.back + (at + 114 - v.now) * UNIT;
   const shut = part(p, 0.34, 0.52);
   const dark = ease(part(p, 0.42, 0.8));
   v.far = mouth;
@@ -252,7 +310,7 @@ export function paintFlipLoss(ctx: Ctx, s: CaveState, W: number, H: number, p: n
   const hit = part(p, HIT, HIT + 0.2);
   if (p > HIT && hit < 1) sparks(v, foot.x, foot.y - 0.9 * one, hit, one * 1.15, [0, -0.6]);
   const seen = Array.from({ length: 60 }, () => me);
-  paintTrail(v, seen, 0.6 - 0.1 * part(p, HIT, HIT + 0.06));
+  paintTrail(v, seen, 0.6 - 0.25 * part(p, HIT, HIT + 0.06));
   ctx.restore();
   paintFoot(v, (low) => {
     turned(low, (o) => paintCave(o, BARE, 0));

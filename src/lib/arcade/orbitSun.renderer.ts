@@ -44,13 +44,16 @@ export type SunPiece =
   | { is: "rock"; x: number; y: number; r: number; h: number; spin: number }
   | { is: "craft"; x: number; y: number; heading: number; bank: number; px: number; alpha: number }
   | { is: "light"; shape: LightShape; rgb: string; x: number; y: number; rx: number; ry: number; a: number };
-/** Light added on: a soft glow, a flat round (the sun's flare), or the win's front running out from the sun. A shade is laid over. */
-export type LightShape = "glow" | "round" | "front" | "shade";
+/** Light added on: a soft glow, a flat round (the sun's flare), or the win's front running out from the sun, or its flare (whole to
+ *  half way out, then soft to nothing). A shade is laid over. */
+export type LightShape = "glow" | "round" | "front" | "flare" | "shade";
 export interface SunCast {
   fit: Fit;
   /** The sun, how bright it is, and the light round it (R from its middle to the picture's edge). */
   sun: { x: number; y: number; r: number; light: number; halo: HTMLCanvasElement | null; R: number } | null;
   pieces: SunPiece[];
+  /** How much of the stage's foot fades into the page, in picture px. */
+  foot: number;
 }
 let cast: SunCast | null = null;
 /** The canvas being cast: a ghost's own small layer is drawn as ever. */
@@ -60,7 +63,7 @@ let castOn: Ctx | null = null;
  * cleared, so a ring behind a world stays behind it. The sky and the sun's disc go to that canvas too.
  */
 export function castOrbitSun(ctx: Ctx, s: OrbitRaceState, size: CanvasSize): SunCast {
-  const list: SunCast = (cast = { fit: fitOf(size.width, size.height), sun: null, pieces: [] });
+  const list: SunCast = (cast = { fit: fitOf(size.width, size.height), sun: null, pieces: [], foot: FOOT });
   castOn = ctx;
   try {
     drawOrbitSun(ctx, s, size);
@@ -189,6 +192,8 @@ interface Memory {
 }
 const memories = new WeakMap<object, Memory>();
 const WAY = 150;
+/** The finish shows more of it: the last orbits and the flights between them. */
+const WAKE = 420;
 function remember(ctx: object, s: OrbitRaceState): Memory {
   const want = wantedEye(s), x = s.x / FP, y = s.y / FP;
   let m = memories.get(ctx);
@@ -222,9 +227,15 @@ function remember(ctx: object, s: OrbitRaceState): Memory {
     m.vx = s.vx / FP;
     m.vy = s.vy / FP;
   }
+  // A slow phone draws few frames: the bend between two of them is the orbit's own, not a straight line.
+  if (dt > 3 && s.flying === 0 && m.way.length && !(s.hold ?? 0) && !(s.warp ?? 0) && s.tick - s.race.caught >= dt)
+    for (let step = arcadeReducedEffects() ? 6 : 3, k = dt - step; k > 1; k -= step) {
+      const p = orbitPos(s.race.here, (s.angle - s.race.here.dir * s.race.here.omega * k) & 65535);
+      m.way.push({ x: p.x / FP, y: p.y / FP, e: racePower(s), t: s.tick - k });
+    }
   const last = m.way[m.way.length - 1];
   if (!(s.hold ?? 0) && !(s.warp ?? 0) && (!last || (last.t < s.tick && Math.hypot(last.x - x, last.y - y) > 2.5))) m.way.push({ x, y, e: racePower(s), t: s.tick });
-  while (m.way.length && s.tick - m.way[0]!.t > WAY) m.way.shift();
+  while (m.way.length && s.tick - m.way[0]!.t > WAKE) m.way.shift();
   if (m.lost && s.tick - m.lost.at > 90) m.lost = null;
   m.tick = s.tick;
   return m;
@@ -283,7 +294,11 @@ function crossingOf(p: Planet): ReturnType<typeof orbitCrossingSegments> {
 }
 export function glow(ctx: Ctx, rgb: string, x: number, y: number, rx: number, ry: number, a: number): void {
   if (a <= 0.004 || castLight(ctx, ctx.globalCompositeOperation === "lighter" ? "glow" : "shade", rgb, x, y, rx, ry, a)) return;
-  const g = glowOf(rgb);
+  puff(ctx, rgb, x, y, rx, ry, a);
+}
+/** The same light laid on this picture itself, over its rings and lines: fire and smoke in front of them. */
+export function puff(ctx: Ctx, rgb: string, x: number, y: number, rx: number, ry: number, a: number): void {
+  const g = a <= 0.004 ? null : glowOf(rgb);
   if (!g) return;
   const was = ctx.globalAlpha;
   ctx.globalAlpha = was * Math.min(1, a);
@@ -362,9 +377,9 @@ export function paintRing(v: Scene, i: number, strength: number, pulse: number, 
   const n = sx.length, core = Math.max(0.7, (1.1 + mid.d * 0.0022) * mid.s), a = Math.min(1.25, strength);
   ctx.globalCompositeOperation = "lighter";
   // The well inside it: a breath of its colour, deepest at the world.
-  if (px > 14 && !v.lite && part !== "line") glow(ctx, rgb, mid.x, mid.y, px * 1.3, px * 0.8, 0.36 * a + 0.4 * pulse);
-  const all: [number, number, string][] = px < 18 ? [[core + 0.4, 0.8 * a + pulse, pale(rgb, 0.25)]] : v.lite ? [[core * 1.5, 0.7 * a + pulse, pale(rgb, 0.16)]] : px < 44 ? [[core + 10 * mid.s, 0.17 * a + 0.3 * pulse, rgb], [core + 3.5 * mid.s, 0.24 * a + 0.4 * pulse, rgb], [core * 1.15, 0.52 * a + pulse, pale(rgb, 0.24)]] : [[core + 21 * mid.s, 0.075 * a + 0.2 * pulse, rgb], [core + 14 * mid.s, 0.09 * a + 0.2 * pulse, rgb], [core + 8.5 * mid.s, 0.12 * a + 0.25 * pulse, rgb], [core + 4 * mid.s, 0.18 * a + 0.3 * pulse, rgb], [core * 1.2, 0.5 * a + pulse, pale(rgb, 0.26)]];
-  const passes: [number, number, string][] = part === "haze" ? (px < 44 ? [[core + 8 * mid.s, 0.34 * a + 0.6 * pulse, rgb]] : [[core + 16 * mid.s, 0.18 * a + 0.35 * pulse, rgb], [core + 6 * mid.s, 0.34 * a + 0.5 * pulse, rgb]]) : part === "line" ? all.slice(-1) : all;
+  if (px > 14 && !v.lite && part !== "line") glow(ctx, rgb, mid.x, mid.y, px * 1.34, px * 0.84, 0.42 * a + 0.4 * pulse);
+  const all: [number, number, string][] = px < 18 ? [[core + 0.4, 0.8 * a + pulse, pale(rgb, 0.25)]] : v.lite ? [[core * 1.5, 0.7 * a + pulse, pale(rgb, 0.16)]] : px < 44 ? [[core + 10 * mid.s, 0.17 * a + 0.3 * pulse, rgb], [core + 3.5 * mid.s, 0.24 * a + 0.4 * pulse, rgb], [core * 1.1, 0.6 * a + pulse, pale(rgb, 0.46)]] : [[core + 21 * mid.s, 0.075 * a + 0.2 * pulse, rgb], [core + 14 * mid.s, 0.09 * a + 0.2 * pulse, rgb], [core + 8.5 * mid.s, 0.12 * a + 0.25 * pulse, rgb], [core + 4 * mid.s, 0.18 * a + 0.3 * pulse, rgb], [core * 1.1, 0.62 * a + pulse, pale(rgb, 0.42)]];
+  const passes: [number, number, string][] = part === "haze" ? (px < 44 ? [[core + 8 * mid.s, 0.34 * a + 0.6 * pulse, rgb]] : [[core + 19 * mid.s, 0.13 * a + 0.28 * pulse, rgb], [core + 8 * mid.s, 0.25 * a + 0.45 * pulse, rgb]]) : part === "line" ? all.slice(-1) : all;
   ctx.lineJoin = v.lite ? "bevel" : "round";
   for (const [w, alpha, col] of passes) {
     ctx.lineWidth = w;
@@ -460,8 +475,10 @@ export function paintWorld(v: Scene, i: number): void {
     const g = v.gold(i);
     if (g > 0) {
       ctx.globalCompositeOperation = "lighter";
-      glow(ctx, "255,200,90", at.x, at.y, r * 2.9, r * 2.9, g);
-      glow(ctx, "255,240,200", at.x, at.y, r * 1.6, r * 1.6, g);
+      const wide = Math.max(r, 6);
+      glow(ctx, "255,160,44", at.x, at.y, wide * 6, wide * 6, 0.8 * g);
+      glow(ctx, "255,206,70", at.x, at.y, wide * 3.2, wide * 3.2, 0.9 * g);
+      glow(ctx, "255,232,140", at.x, at.y, wide * 1.7, wide * 1.7, 0.7 * g);
       ctx.globalCompositeOperation = "source-over";
     }
   });
@@ -470,7 +487,7 @@ function globe(v: Scene, key: string, world: World, i: number, at: Spot, r: numb
   const { ctx } = v;
   if (!v.lite && r > 5) {
     ctx.globalCompositeOperation = "lighter";
-    glow(ctx, rgb, at.x, at.y, r * 1.75, r * 1.75, 0.3);
+    glow(ctx, rgb, at.x, at.y, r * 2, r * 2, 0.42);
     ctx.globalCompositeOperation = "source-over";
   }
   if (cast) {
@@ -501,10 +518,12 @@ function paintRiver(v: Scene, i: number): void {
     return lens.at((lerp(a.x, b.x, t) + m * (ux * (1 - t) - tx * t)) / FP, (lerp(a.y, b.y, t) + m * (uy * (1 - t) - ty * t)) / FP);
   };
   ctx.globalCompositeOperation = "lighter";
+  // It runs in under the far world, not over its face.
+  const till = i + 1 === ORBIT_TOTAL || b.kind === ORBIT_EIGHT ? 1 : clamp(1 - ((b.r / FP) * B.s * 0.94) / len, 0.3, 1);
   let q0 = point(0);
-  const run = far * 1.05;
+  const run = far * 1.05 * till;
   for (let k = 0; k < parts; k++) {
-    const q1 = point((k + 1) / parts), dx = q1.x - q0.x, dy = q1.y - q0.y, l = Math.hypot(dx, dy) || 1, w = 24 * q0.s;
+    const q1 = point(((k + 1) / parts) * till), dx = q1.x - q0.x, dy = q1.y - q0.y, l = Math.hypot(dx, dy) || 1, w = 24 * q0.s;
     const from = (((i * 71 + (k / parts) * run - v.sec * 34) % RIVER.h) + RIVER.h) % RIVER.h;
     ctx.save();
     ctx.globalAlpha = 0.85 * v.dim * smooth(560, 760, q0.d) * lerp(1, 0.55, smooth(1500, 4200, q0.d)) + 0.0001;
@@ -684,21 +703,21 @@ export function sunOf(lens: Lens, s: Pick<OrbitRaceState, "planets" | "best">): 
   const near = smooth(0.4, 0.95, t);
   return { x: clamp(end.x, 110, PICTURE.w - 110), y: lerp(26 + 10 * Math.min(1, t * 2.4), 112, near), r: lerp(84 + 16 * Math.min(1, t * 2.4), 150, near) };
 }
-/** The sun's light round it, its three glows in one picture twelve of its radii across. */
+/** The sun's light round it: the mockup's own corona and rays, twelve of its radii across. */
 let halo: { c: HTMLCanvasElement; from: unknown } | null = null;
 function sunHalo(ctx: Ctx, sheet: CanvasImageSource | null): HTMLCanvasElement | null {
   if (halo && halo.from === sheet) return halo.c;
   const c = (ctx.canvas as HTMLCanvasElement | undefined)?.ownerDocument?.createElement("canvas"), g = c?.getContext("2d");
   if (!c || !g) return null;
-  c.width = c.height = 384;
-  g.globalCompositeOperation = "lighter";
-  glow(g, "214,138,26", 192, 192, 121.6, 121.6, 0.42);
+  c.width = c.height = 512;
   if (sheet) {
-    g.globalAlpha = 0.27;
-    g.drawImage(sheet, 0, 0, 512, 512, 0, 0, 384, 384);
+    g.globalAlpha = 0.9;
+    g.drawImage(sheet, 0, 0, 512, 512, 0, 0, 512, 512);
     g.globalAlpha = 1;
-  }
-  glow(g, "255,206,140", 192, 192, 56, 56, 0.75);
+    // The bright rim its disc throws round itself.
+    g.globalCompositeOperation = "lighter";
+    glow(g, "255,196,120", 256, 256, 64, 64, 0.5);
+  } else glow(g, "214,138,26", 256, 256, 162, 162, 0.42);
   halo = { c, from: sheet };
   return c;
 }
@@ -707,7 +726,8 @@ function paintHalo(ctx: Ctx, sun: Sun, light: number, lite = false): void {
   if (!pic) return;
   if (cast) return void (cast.sun = { ...sun, light, halo: pic, R });
   ctx.save();
-  ctx.globalCompositeOperation = "lighter";
+  // Laid on as light over light: bright sky takes less of it, so nothing burns out.
+  ctx.globalCompositeOperation = "screen";
   ctx.globalAlpha = Math.min(1, light);
   ctx.drawImage(pic, sun.x - R, sun.y - R, R * 2, R * 2);
   ctx.restore();
@@ -737,16 +757,17 @@ export function paintSun(ctx: Ctx, sun: Sun, light: number, flare: number, bare 
   ctx.globalCompositeOperation = "lighter";
   glow(ctx, "255,214,140", sun.x, sun.y, sun.r, sun.r, 0.16 * light);
   if (flare > 0) {
-    if (!castLight(ctx, "round", "255,194,30", sun.x, sun.y, sun.r, sun.r, 0.55 * flare)) {
-      ctx.globalAlpha = 0.55 * flare;
-      ctx.fillStyle = "#FFC21E";
-      ctx.beginPath();
-      ctx.arc(sun.x, sun.y, sun.r, 0, TAU);
-      ctx.fill();
+    // The disc burns through to pale yellow and swells past its own edge into orange.
+    for (const [rgb, k, a] of [["255,150,44", 1.78, 0.5], ["255,226,96", 1.42, 0.5]] as const) {
+      const R = sun.r * k;
+      if (castLight(ctx, "flare", rgb, sun.x, sun.y, R, R, a * flare)) continue;
+      const g = ctx.createRadialGradient(sun.x, sun.y, R * 0.5, sun.x, sun.y, R);
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) g.addColorStop(t, `rgba(${rgb},${(1 - t) ** 2 * (1 + 2 * t)})`);
+      ctx.globalAlpha = a * flare;
+      ctx.fillStyle = g;
+      ctx.fillRect(sun.x - R, sun.y - R, R * 2, R * 2);
       ctx.globalAlpha = 1;
     }
-    glow(ctx, "255,214,90", sun.x, sun.y, sun.r * 2.5, sun.r * 2.5, flare);
-    glow(ctx, "255,255,230", sun.x, sun.y, sun.r * 1.2, sun.r * 1.2, 0.6 * flare);
   }
   ctx.restore();
 }
@@ -837,10 +858,19 @@ export function paintRibbon(ctx: Ctx, pts: readonly { x: number; y: number; w: n
   ctx.lineCap = "butt";
   const per = Math.max(1, Math.ceil((pts.length - 1) / chunks));
   for (let i = 0; i < pts.length - 1; i += per) {
-    const e = Math.min(pts.length - 1, i + per), m = pts[(i + e) >> 1]!;
+    const e = Math.min(pts.length - 1, i + per), m = pts[(i + e) >> 1]!, mid = (k: number) => ({ x: (pts[k]!.x + pts[k + 1]!.x) / 2, y: (pts[k]!.y + pts[k + 1]!.y) / 2 });
     ctx.beginPath();
-    ctx.moveTo(pts[i]!.x, pts[i]!.y);
-    for (let k = i + 1; k <= e; k++) ctx.lineTo(pts[k]!.x, pts[k]!.y);
+    // Rounded through the halfway points, so it is one curve however far apart they are.
+    if (i > 0) {
+      const a = mid(i - 1), b = mid(i);
+      ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo(pts[i]!.x, pts[i]!.y, b.x, b.y);
+    } else ctx.moveTo(pts[0]!.x, pts[0]!.y);
+    for (let k = i + 1; k < e; k++) {
+      const b = mid(k);
+      ctx.quadraticCurveTo(pts[k]!.x, pts[k]!.y, b.x, b.y);
+    }
+    if (e === pts.length - 1) ctx.lineTo(pts[e]!.x, pts[e]!.y);
     for (const [w, a, col] of lite ? ([[0.7, 0.8, pale(rgb, 0.3)]] as const) : ([[2, 0.22, rgb], [0.95, 0.5, rgb], [0.36, 0.95, pale(rgb, 0.62)]] as const)) {
       ctx.lineWidth = Math.max(0.6, m.w * w);
       ctx.globalAlpha = Math.min(1, m.a * a);
@@ -851,13 +881,18 @@ export function paintRibbon(ctx: Ctx, pts: readonly { x: number; y: number; w: n
   ctx.restore();
 }
 function paintWay(v: Scene, m: Memory, rgb: string, head?: Spot): void {
-  const pts = m.way.map((q) => {
+  const pts = m.way.filter((q) => v.s.tick - q.t <= WAY).map((q) => {
     const at = v.lens.at(q.x, q.y), u = 1 - (v.s.tick - q.t) / WAY;
     return { x: at.x, y: at.y, w: (4 + 4.2 * q.e) * (0.35 + 0.65 * u) * at.s, a: Math.max(0, u) ** 1.5 };
   });
   // It ends at the craft's tail, not under its nose.
-  if (head) while (pts.length > 1 && Math.hypot(pts[pts.length - 1]!.x - head.x, pts[pts.length - 1]!.y - head.y) < craftLong(v.s) * head.s * 0.4) pts.pop();
-  paintRibbon(v.ctx, pts, rgb, v.lite ? 3 : 7, v.lite);
+  if (head && pts.length > 1) {
+    const tail = craftLong(v.s) * head.s * 0.4, off = (q: { x: number; y: number }) => Math.hypot(q.x - head.x, q.y - head.y);
+    while (pts.length > 1 && off(pts[pts.length - 1]!) < tail) pts.pop();
+    const q = pts[pts.length - 1]!, t = 1 - tail / Math.max(tail, off(q));
+    if (t > 0.05) pts.push({ ...q, x: lerp(q.x, head.x, t), y: lerp(q.y, head.y, t) });
+  }
+  paintRibbon(v.ctx, pts, rgb, v.lite ? 3 : 8, v.lite);
 }
 
 /** A blast by its age (0 to 1): fire, then smoke, with the craft's three pieces thrown out of it. */
@@ -910,9 +945,9 @@ export function paintCourse(v: Scene, [sun, light, flare, sunlit = false]: reado
       const p = s.planets[i]!, at = lens.at(p.x / FP, p.y / FP), reach = (p.ring / FP) * at.s * 1.7, r = ring(i), g = v.gold(i);
       if (at.d <= 80 || at.d >= 6200 || at.y + reach < v.top || at.y - reach > v.foot) continue;
       paintRing(far, i, r.a * v.dim, r.pulse, worldOf(p, i).rgb, i === s.cur && craft ? craft : undefined, "haze");
-      if (g > 0.02) paintRing(far, i, 0.75 * g, 0, "255,206,96", undefined, "haze");
+      if (g > 0.02) paintRing(far, i, 0.5 * g, 0, "255,206,96", undefined, "haze");
     }
-    ctx.globalCompositeOperation = "lighter";
+    ctx.globalCompositeOperation = "screen";
     ctx.drawImage(haze.canvas, -left, v.top, haze.canvas.width / HAZE, haze.canvas.height / HAZE);
     ctx.globalCompositeOperation = "source-over";
   }
@@ -927,7 +962,7 @@ export function paintCourse(v: Scene, [sun, light, flare, sunlit = false]: reado
       if (at.y + wide < v.top || at.y - wide > v.foot) return;
       const g = v.gold(i);
       if (!ringed.has(i)) paintRing(v, i, r.a * v.dim, r.pulse, rgb, i === s.cur && craft ? craft : undefined, line);
-      if (g > 0.02) paintRing(v, i, 0.75 * g, 0, "255,206,96", undefined, line);
+      if (g > 0.02 && !haze) paintRing(v, i, 0.3 * g, 0, "255,206,96", undefined, line);
       paintWorld(v, i);
       paintBelt(v, i);
     });
@@ -951,7 +986,11 @@ function overScene(ctx: Ctx): boolean {
   return is;
 }
 /** The world's edges let the scene behind show through, so nothing on the course is cut by a line. */
-function soften(ctx: Ctx, w: number, h: number, fit: Fit): void {
+/** The stage's foot fades into the page over this much; under the win's light, which the page has none of, over more. */
+const FOOT = 14;
+const FOOT_WON = 60;
+function soften(ctx: Ctx, w: number, h: number, fit: Fit, foot: number): void {
+  if (cast && castOn === ctx) cast.foot = foot;
   if (!overScene(ctx)) return;
   const wide = pageWide();
   ctx.save();
@@ -963,7 +1002,7 @@ function soften(ctx: Ctx, w: number, h: number, fit: Fit): void {
     ctx.fillStyle = g;
     ctx.fillRect(rx, ry, rw, rh);
   };
-  fade(0, h, 0, h - 26 * fit.k, 0, h - 26 * fit.k, w, 26 * fit.k);
+  fade(0, h, 0, h - foot * fit.k, 0, h - foot * fit.k, w, foot * fit.k);
   if (wide) {
     const e = 44 * fit.k;
     fade(0, 0, e, 0, 0, 0, e, h);
@@ -1001,12 +1040,12 @@ export function drawOrbitSun(ctx: Ctx, s: OrbitRaceState, size: CanvasSize): voi
   if (end) {
     const ms = roundEndProgress(end, performance.now()) * (end.phase === "finish" ? end.ms : 1);
     const p = end.still || end.phase !== "finish" ? 1 : ms / end.ms;
-    (end.outcome.result === "win" ? paintOrbitWin : paintOrbitLoss)(v, sun, p, burnOf(worldOf(s.planets[s.cur]!, s.cur).rgb), m.heading);
+    (end.outcome.result === "win" ? paintOrbitWin : paintOrbitLoss)(v, sun, p, burnOf(worldOf(s.planets[s.cur]!, s.cur).rgb), m.heading, m.way);
   } else {
     paintPlay(v, m, sun, sunlit);
   }
   ctx.restore();
-  soften(ctx, size.width, size.height, fit);
+  soften(ctx, size.width, size.height, fit, end?.outcome.result === "win" ? FOOT_WON : FOOT);
   ctx.restore();
 }
 

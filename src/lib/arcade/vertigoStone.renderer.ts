@@ -91,6 +91,10 @@ export interface Scene {
   gone?: number;
   /** 0 to 1: how bright the gate's lamps burn; 1.6 and up on the win. */
   lamps: number;
+  /** The fall finish: the island it falls to. */
+  land?: Isle;
+  /** 0 to 1: how far the road at the foot streaks past (the 3D view's picture only). */
+  rush?: number;
 }
 
 export function sceneOf(ctx: Ctx, s: VgState, size: CanvasSize, spec?: VgCamSpec): Scene {
@@ -428,9 +432,16 @@ export interface Isle {
   k: number;
   R: number;
   flip: boolean;
+  /** Where on the course its piers stand, if it is not found from its place. */
+  pier?: number | null;
 }
 export const ISLE_R = [6, 5, 4, 3] as const;
 const isles = new WeakMap<VgLayout, Isle[]>();
+/** The fall finish's own land: the same islands, with a broad wooded one under the place the ball goes over (3D view only). */
+export function islesWith(L: VgLayout, land: Isle | null | undefined): Isle[] {
+  const all = islesOf(L);
+  return land ? [...all.filter((q) => Math.hypot(q.w[0] - land.w[0], q.w[1] - land.w[1]) > q.R + land.R), land] : all;
+}
 /** The islands beside and below the road: the same for everyone (drawing only), clear of every deck and of the view to the gate. */
 export function islesOf(L: VgLayout): Isle[] {
   const had = isles.get(L);
@@ -1116,10 +1127,19 @@ function lampLight(v: Scene, g: GateAt): void {
     if (!q) continue;
     const r = (0.36 * v.f) / q.d;
     vgGlow(ctx, "255,214,130", q.x, q.y, r * (0.7 + k * 0.5), 0.5 * k);
+    // Close to, each is a white light in its stone.
+    if (cast && r > 7 && k > 0.4) {
+      vgGlow(ctx, "255,226,150", q.x, q.y, r * 1.25, 0.8);
+      for (const w of [1, 0.8]) vgGlow(ctx, "255,250,232", q.x, q.y, r * 0.6 * w, k > 1 ? 0.5 : 1);
+    }
     if (k > 1) {
-      vgGlow(ctx, "255,150,40", q.x, q.y, r * 1.5 * k, 0.75 * (k - 1));
+      vgGlow(ctx, cast ? "255,190,50" : "255,150,40", q.x, q.y, r * 1.5 * k, 0.75 * (k - 1));
       vgGlow(ctx, "255,244,214", q.x, q.y, r * 0.75, k - 1);
-      if (cast) vgGlow(ctx, "255,226,130", q.x, q.y, r * 2.4 * k, 0.6 * (k - 1), r * 0.9 * k);
+      // The whole stone it is let into burns, yellow to its edges.
+      if (cast) {
+        vgGlow(ctx, "255,214,82", q.x, q.y, r * 1.9 * k, 0.95 * (k - 1));
+        vgGlow(ctx, "255,238,152", q.x, q.y, r * 1.2 * k, 0.9 * (k - 1));
+      }
     }
   }
   ctx.restore();
@@ -1130,7 +1150,7 @@ function lampLight(v: Scene, g: GateAt): void {
 export function paintShadow(v: Scene, L: VgLayout, pose: VgBallPose, s: number, u: number, hw: number, cx: number): void {
   if (pose.shadow === null || (cast && castShade)) return;
   const { ctx } = v;
-  const r = VG_BALL.r;
+  const r = VG_BALL.r * (pose.size ?? 1);
   const k = clamp(pose.height / 0.8);
   // Where it touches, and the long shadow the low sun throws to its right and behind; both keep to the deck.
   const hold = (x: number) => clamp(x, cx - hw, cx + hw);
@@ -1261,26 +1281,28 @@ function paintBoost(v: Scene, L: VgLayout, s: number, u: number, k: number): voi
   ctx.globalCompositeOperation = "lighter";
   for (const e of [-1, 1])
     for (const [w, a] of [[0.14, 0.07], [0.11, 0.09], [0.08, 0.12], [0.055, 0.3], [0.03, 0.55]] as const) {
-      const n = 7;
+      const n = 12;
       for (let i = 0; i < n; i++) {
         const t0 = i / n;
         const t1 = (i + 1) / n;
         const at = (t: number, side: number) => on(v, L, s - 0.05 - t * 1.5, u + e * 0.195 + side * w * (1 - t * 0.75), 0.02);
-        ctx.fillStyle = `rgba(255,${Math.round(150 + 40 * (1 - t0))},40,${(a * k * (1 - t0) ** 1.4 * (i ? 1 : 0.45)).toFixed(3)})`;
+        ctx.fillStyle = `rgba(255,${Math.round(150 + 40 * (1 - t0))},40,${(a * k * (1 - t0) ** 1.4 * Math.min(1, 0.08 + i * 0.24)).toFixed(3)})`;
         if (shape(ctx, [at(t0, -1), at(t0, 1), at(t1, 1), at(t1, -1)])) ctx.fill();
       }
     }
   const foot = on(v, L, s - 0.22, u, 0.05);
   if (foot) {
-    vgGlow(ctx, "255,170,50", foot.x, foot.y, (0.75 * v.f) / foot.d, 0.85 * k, (0.5 * v.f) / foot.d);
-    vgGlow(ctx, "255,244,200", foot.x, foot.y, (0.3 * v.f) / foot.d, 0.9 * k);
+    vgGlow(ctx, "255,170,50", foot.x, foot.y, (1.05 * v.f) / foot.d, 0.85 * k, (0.72 * v.f) / foot.d);
+    vgGlow(ctx, "255,222,130", foot.x, foot.y, (0.62 * v.f) / foot.d, 0.85 * k);
+    vgGlow(ctx, "255,250,226", foot.x, foot.y, (0.34 * v.f) / foot.d, k);
+    vgGlow(ctx, "255,255,246", foot.x, foot.y, (0.16 * v.f) / foot.d, k);
   }
   if (!v.still)
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 40; i++) {
       // Each spark lives 14 ticks and is thrown again from a new place.
-      const born = Math.floor((v.s.tick + i * 5.3) / 14);
+      const born = Math.floor((v.s.tick + i * 3.7) / 14);
       const h = Math.imul(born * 97 + i * 131 + 17, 2654435761) >>> 0;
-      const t = ((v.s.tick + i * 5.3) % 14) / 14;
+      const t = ((v.s.tick + i * 3.7) % 14) / 14;
       const side = ((h & 255) / 255 - 0.5) * 2;
       const rise = ((h >>> 8) & 255) / 255;
       const back = 0.1 + t * (0.5 + ((h >>> 16) & 255) / 300);
@@ -1288,7 +1310,7 @@ function paintBoost(v: Scene, L: VgLayout, s: number, u: number, k: number): voi
       const a = on(v, L, s - back, u + side * (0.12 + t * 0.62), y);
       const b = on(v, L, s - back - 0.1, u + side * (0.12 + t * 0.7), y - 0.02);
       if (!a || !b) continue;
-      ctx.strokeStyle = `rgba(255,${Math.round(210 - 70 * t)},110,${((1 - t) * k).toFixed(2)})`;
+      ctx.strokeStyle = `rgba(255,${Math.round(238 - 70 * t)},150,${((1 - t) * k).toFixed(2)})`;
       ctx.lineWidth = Math.max(1, (0.017 * v.f) / a.d);
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
@@ -1497,6 +1519,7 @@ export function paintRun(v: Scene, memory: VgBallMemory | null): void {
     ctx.restore();
   }
   const burn = s.phase === VG_RUN && s.boost > 0 ? Math.min(1, s.boost / 14) : 0;
+  if (burn && !v.still) v.rush = 0.45 * burn;
   if (burn && pose.height < 0.02) paintBoost(v, M, d.s, d.u, burn);
   paintBall(v, pose, burn);
   if (burn && pose.height >= 0.02) {
