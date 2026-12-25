@@ -328,7 +328,7 @@ async function one(browser: Browser, game: string, level: string, size: [number,
       facts["boxLine"] = v.line;
       const nums = v.parts.filter((p) => p.value !== null);
       // What a mistake took stands in the line under the parts ("47 of 47 hit, −5 hedgehogs").
-      const taken = [...String(v.line ?? "").matchAll(/−(\d+) /g)].reduce((s, m) => s + Number(m[1]), 0);
+      const taken = [...String(v.line ?? "").matchAll(/−(\d+)\s/g)].reduce((s, m) => s + Number(m[1]), 0);
       const sum = nums.reduce((s, p) => s + p.value!, 0) - taken;
       if (sequence && nums.length && nums.length === v.parts.length && sum !== g.score) faults.push(`the box's parts add to ${sum}, the stored score is ${g.score}`);
       for (const p of nums) if (p.max !== null && p.value! > p.max) faults.push(`the box part ${p.name} shows ${p.value} of ${p.max}`);
