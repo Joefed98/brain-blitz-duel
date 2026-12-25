@@ -407,6 +407,16 @@
   --jz-motif-cards: var(--group-cards);
   --jz-motif-strategy: var(--group-strategy);
 
+  /* The in-game event ticker (signed Dec 2026; docs/live/ticker.md, components/live/event-ticker.css): its 30 px strip top to
+     foot, the quieter resting words, the thin divider, and your own line's gold with its ink. */
+  --jz-ticker-top: #22305E;
+  --jz-ticker: #1B2750;
+  --jz-ticker-quiet: #D5DCF5;
+  --jz-ticker-rule: rgb(255 255 255 / 0.55);
+  --jz-ticker-you-from: #FFE9A8;
+  --jz-ticker-you-to: #F2C14E;
+  --jz-ticker-you-ink: #14172E;
+
   /* ------------------------------------------------ player colours (PLAYER_COLOURS, playerLook.ts; never reorder) */
   --jz-player-0: #DFD855;
   --jz-player-1: #E3945F;

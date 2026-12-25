@@ -37,6 +37,8 @@ export interface LivePacket {
   /** A course game's ghost position, in the sim's own units. */
   gx?: number;
   gy?: number;
+  /** 1 once the sender's own stored result says the run ended early (its last life, the base; ticker/rules.ts): the ticker's "is out". */
+  o?: 1;
   /** A room moment. */
   m?: MomentCode;
   /** The seat this (finished) player is following, so that seat streams its inputs; absent when following nobody. */
@@ -86,6 +88,7 @@ export function encodePacket(p: LivePacket, scoreMax: number): LivePacket {
     out.gx = gx;
     out.gy = gy;
   }
+  if (p.o === 1) out.o = 1;
   if (p.m && (MOMENT_CODES as readonly string[]).includes(p.m)) out.m = p.m;
   const f = whole(p.f, 1, MAX_PLAYERS);
   if (f !== undefined && f === p.f) out.f = f;
@@ -119,6 +122,7 @@ export function decodePacket(raw: unknown, ctx: PacketContext): LivePacket | nul
   const gx = r["gx"];
   const gy = r["gy"];
   const m = r["m"];
+  const o = r["o"];
   const f = r["f"];
   if (!isSeatKey(k) || k === ctx.mySeat || !ctx.seats.has(k)) return null;
   if (typeof t !== "number" || !Number.isFinite(t)) return null;
@@ -128,6 +132,7 @@ export function decodePacket(raw: unknown, ctx: PacketContext): LivePacket | nul
   if (!inRange(sc, 0, ctx.scoreMax) || !inRange(rk, 0, ctx.scoreMax) || !inRange(pr, 0, PROGRESS_MAX)) return null;
   if (!inRange(gx, -GHOST_LIMIT, GHOST_LIMIT) || !inRange(gy, -GHOST_LIMIT, GHOST_LIMIT)) return null;
   if ((gx === undefined) !== (gy === undefined)) return null;
+  if (o !== undefined && o !== 1) return null;
   if (m !== undefined && !(MOMENT_CODES as readonly unknown[]).includes(m)) return null;
   if (!inRange(f, 1, MAX_PLAYERS)) return null;
   const p: LivePacket = { k, t };
@@ -138,6 +143,7 @@ export function decodePacket(raw: unknown, ctx: PacketContext): LivePacket | nul
     p.gx = gx;
     p.gy = gy;
   }
+  if (o === 1) p.o = 1;
   if (m !== undefined) p.m = m as MomentCode;
   if (f !== undefined) p.f = f;
   return p;

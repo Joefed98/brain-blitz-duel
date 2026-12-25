@@ -1,0 +1,101 @@
+/*
+ * The in-game event ticker (signed Dec 2026; docs/live/ticker.md): a 30 px strip of its own between the live header and the
+ * game, so it covers nothing. Lines sit side by side, anchored at the right; the row stands still and steps left only when
+ * a line lands. Tokens only.
+ */
+.tick {
+  position: relative;
+  flex: none;
+  height: 30px;
+  overflow: hidden;
+  /* One layer of its own for the whole round: a line coming or going never makes the browser draw the game's again. */
+  will-change: transform;
+  contain: strict;
+  background: linear-gradient(180deg, var(--jz-ticker-top), var(--jz-ticker));
+  color: var(--jz-white);
+  font-family: var(--jz-font);
+  pointer-events: none;
+}
+/* A puzzle's column has 4 px sides, which the strip steps over as the header does. */
+[data-frame="puzzle"] > .tick {
+  margin-inline: -4px;
+}
+.tick-rest {
+  position: absolute;
+  display: flex;
+  height: 30px;
+  align-items: center;
+  padding: 1px 12px 0;
+  gap: 9px;
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.tick-rest > b {
+  font-weight: 800;
+}
+.tick-rest > span {
+  color: var(--jz-ticker-quiet);
+  font-weight: 600;
+}
+.tick-rest > [data-off] {
+  opacity: 0;
+}
+/* The mix is 58 % of the player's colour under their face, 42 % by the first letter (4.5:1 for all 32 colours). */
+.tick-line {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  height: 30px;
+  align-items: center;
+  padding: 0 8px 0 7px;
+  gap: 5px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tick-c) 58%, var(--jz-ticker)),
+    color-mix(in srgb, var(--tick-c) 42%, var(--jz-ticker)) 28px,
+    color-mix(in srgb, var(--tick-c) 22%, var(--jz-ticker)) 85%
+  );
+  box-shadow: inset 1px 0 0 var(--jz-ticker-rule);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  animation: tick-in 280ms ease-in-out backwards;
+  transition:
+    transform 280ms ease-in-out,
+    opacity 180ms linear;
+}
+.tick-line[data-first] {
+  box-shadow: none;
+}
+.tick-line > b {
+  font-weight: 800;
+}
+.tick-line > b[data-long] {
+  font-stretch: 80%;
+}
+/* A guest's letter in the 18 px face: 46 % of it would be 8 px. */
+.tick-line .jzcard-initial {
+  font-size: 10px !important;
+}
+.tick-line[data-you] {
+  background: linear-gradient(90deg, var(--jz-ticker-you-from), var(--jz-ticker-you-to));
+  color: var(--jz-ticker-you-ink);
+  font-weight: 700;
+}
+.tick-line[data-gone] {
+  opacity: 0;
+}
+@keyframes tick-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tick-line {
+    animation: none;
+    transition: none;
+  }
+}

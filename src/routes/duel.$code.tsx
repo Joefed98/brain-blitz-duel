@@ -73,6 +73,11 @@ import { LobbyHead, LobbyShareButtons, SeatRing } from "@/components/duel/LobbyP
 import { ConnectionLost, type LostRoom } from "@/components/duel/ConnectionLost";
 import { RoomChatButton, RoomChatSlot, RoomFooter, RoomMenu, type RoomMenuItem } from "@/components/duel/RoomFooter";
 import { FinishedPingStrip, useFinishedPings } from "@/components/duel/FinishedPings";
+import { EventTicker } from "@/components/live/EventTicker";
+import { endedOut } from "@/lib/live/ticker/rules";
+import { hasTickerRoom } from "@/lib/live/ticker/room";
+import { useTickerOn } from "@/lib/live/ticker/useTickerOn";
+import { useLayoutMode } from "@/lib/layoutMode";
 // Loaded on demand: only a finished room shows it, so the room's own screens never wait for it.
 // Follow (stage 3 PR 8): the watcher's view carries the replay renderers, so it loads only when someone follows.
 const FollowView = lazy(() => import("@/components/live/FollowView").then((m) => ({ default: m.FollowView })));
@@ -776,7 +781,15 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followLooksKey]);
-  const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle", stateKey);
+  // The event ticker (docs/live/ticker.md): on phones and tablets, a strip of its own under the header, kept for the whole round.
+  // Where it shows it says who has finished, so the ping's strip steps aside and its sound stays; in a ranked match's last
+  // fifth neither tells of the other player.
+  const layoutMode = useLayoutMode();
+  const boardUp = duel?.status === "in_progress" && !!puzzle && (phase === "puzzle" || phase === "reveal");
+  const tickerOn = useTickerOn(!!duel && !!me, stateKey, boardUp, () => !!puzzle && hasTickerRoom(puzzle.type, window.innerWidth, window.innerHeight)) && layoutMode !== "desktop";
+  const quietFromMs = ratedMatchId && phaseStart !== null && puzzle ? ghostQuietFrom(phaseStart, puzzleTimeLimitMs(puzzle)) : null;
+  const tickerQuiet = tickerOn && quietFromMs !== null && serverNow() >= quietFromMs;
+  const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle" && !tickerQuiet, stateKey);
   const table = standings(recordedRun ? shownPlayers : tableSeats, shownResults, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
     if (recordedRun && row.slot === opponentSlot) return { ...row, summary: "Recorded run" };
     const line = phase === "result" && puzzle ? nearMiss(puzzle.type, resultFor(results, row.slot, round)?.extra) : null;
@@ -2238,7 +2251,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // Not once the live standings are up: they tick each finisher themselves, and the strip lay over their first line (the
   // room playthrough, 24 Dec 2026).
   const standingsUp = !!myResult && !boardHeld && finishedWatching && !roundEnd.holding;
-  const pingStrip = finishedPings.length && !standingsUp ? (
+  const pingStrip = finishedPings.length && !standingsUp && !tickerOn ? (
     <FinishedPingStrip pings={finishedPings} looks={looks} lines={isArcadeScreenType(puzzle?.type) ? 2 : 1} />
   ) : null;
   // During the round, unread chat shows only as a small dot on the header's score (chatNotice.ts).
@@ -2287,6 +2300,25 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
         // The avatar header styles draw a one-on-one room's opponent beside the score.
         opponent={!isMulti && opponent ? <RoomMiniCard slot={opponentSlot} name={opponent.display_name ?? "Opponent"} look={looks.get(opponentSlot)} size={36} /> : undefined}
         ping={pingStrip}
+        ticker={
+          tickerOn && puzzle && stateKey ? (
+            <EventTicker
+              roundKey={stateKey}
+              round={round}
+              live={phase === "puzzle"}
+              puzzle={puzzle}
+              arcade={isArcadeScreenType(puzzle.type)}
+              mySlot={mySlot}
+              seats={shownPlayers.map((p) => ({ slot: p.player_slot, name: p.display_name ?? "" }))}
+              finished={roomPlayers.filter((p) => p.submitted_round === round || (p.player_slot === mySlot && myResult)).map((p) => p.player_slot)}
+              out={!!myResult && endedOut(puzzle.type, myResult.extra, myResult.ms_remaining)}
+              ranked={!!ratedMatchId}
+              dark={liveDark(round, duel.round_count ?? TOTAL_ROUNDS)}
+              quietFromMs={quietFromMs}
+              looks={looks}
+            />
+          ) : undefined
+        }
         timer={
           showTimer ? (
             <TimerBar
