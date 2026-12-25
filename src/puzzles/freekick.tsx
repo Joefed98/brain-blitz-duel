@@ -512,7 +512,7 @@ function LayeredReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         stats={[
           { label: "Goals", value: result.goals, gold: true },
           { label: "Best run", value: result.best },
-          { label: "Skill shots", value: skill },
+          { label: (puzzle.freekickRev ?? 1) >= FREEKICK_REV_8 ? "Under the wall" : "Skill shots", value: skill },
         ]}
       />
       <div className="grid w-full grid-cols-5 gap-1.5" data-kick-strip>
@@ -533,7 +533,7 @@ function LayeredReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
               </span>
               {k && goal ? (
                 <span className="font-semibold" style={{ fontSize: 10, color: "var(--jz-text-3)" }}>
-                  {STRIKE_LABEL[k.strike]}
+                  {(puzzle.freekickRev ?? 1) >= FREEKICK_REV_8 ? (k.strike ? "Pass" : "Direct") : STRIKE_LABEL[k.strike]}
                 </span>
               ) : null}
             </div>

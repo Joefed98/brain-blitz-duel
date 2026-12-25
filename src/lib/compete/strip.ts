@@ -6,7 +6,7 @@
  *     then the rest soonest first, each with its UK time; finished and called-off events are left out, and so are the
  *     Category Cup and the Championship while their switches are off. At most STRIP_MAX cards; "All n" shows the
  *     week's schedule.
- *   - The calm card: while tournaments aren't open to the player (question 22), one card naming the three, plus any
+ *   - The calm card: while tournaments aren't open to the player (question 22), one card naming those that run, plus any
  *     scheduled public game the page already lists.
  *   - The wash: the tier the page is washed in (a placed player's tier), or none (placement, or ranked play not open).
  */
@@ -102,9 +102,14 @@ export function scheduleCount(hub: Pick<TournamentHub, "week">): number {
   return hub.week.filter((ev) => stripKindShown(ev.kind)).length;
 }
 
-/** The calm card's words (question 22): the three tournaments, each with prizes; a public game shows under it. */
+/** The calm card's words (question 22): the tournaments that run, and what they give; a public game shows under it. The
+ *  Category Cup is named only while its switch is on (Joe, 25 Dec 2026). */
 export const CALM_TITLE = "Tournaments open soon";
-export const CALM_BODY = "The Arena, Score Attack and the Category Cup, each with prizes. A public game shows here when one is scheduled.";
+export function calmBody(categoryCupOn: boolean): string {
+  const events = categoryCupOn ? "The Arena, Score Attack and the Category Cup" : "The Arena and Score Attack";
+  return `${events}, with coins and trophies to win. A public game shows here when one is scheduled.`;
+}
+export const CALM_BODY = calmBody(TOURNAMENT_KINDS_ON.category_cup);
 
 /**
  * What the Tournaments section draws: the hub (with its strip) for a player tournaments are open to once it answers,

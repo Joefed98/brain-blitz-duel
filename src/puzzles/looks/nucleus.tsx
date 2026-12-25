@@ -100,7 +100,7 @@ export function NucleusOrbit({ letters, order, selected = [], charges, spends = 
             data-on={on ? "" : undefined}
             data-dark={dark ? "" : undefined}
             aria-pressed={on}
-            aria-label={centre ? `Centre letter ${letter}` : `Letter ${letter}, tile ${index + 1}${left !== null ? `, ${left} ${left === 1 ? "charge" : "charges"} left` : ""}`}
+            aria-label={centre ? `Centre letter ${letter}` : `Letter ${letter}, tile ${index + 1}${left !== null ? `, ${left} ${left === 1 ? "use" : "uses"} left` : ""}`}
             onClick={() => onTap?.(index)}
             className="nu-disc letter-shuffle-tile"
             style={{ left: `${x}%`, top: `${y}%`, ["--k" as string]: Math.max(0, outer.indexOf(index)) }}
@@ -254,12 +254,12 @@ const DIAL = Array.from({ length: 36 }, (_, k) => {
 }).join("");
 
 /** The signed slide's words for the stored parts. */
-const LABELS = { Finish: "Target reached", Progress: "Word value", Letters: "Charge efficiency" };
+const LABELS = { Finish: "Target reached", Progress: "Word value", Letters: "Letter uses" };
 
-/** The signed result line, from the stored counts ("Target met in 13 charges", "6 of 18 banked"). */
+/** The signed result line, from the stored counts ("Target met in 13 uses", "6 of 18 banked"). */
 export function chargeLine(run: StoredRun): string | null {
   const banked = storedFigure(run, "points"), target = storedFigure(run, "target"), uses = storedFigure(run, "uses");
-  if (run.correct) return uses > 0 ? `Target met in ${uses} charges` : null;
+  if (run.correct) return uses > 0 ? `Target met in ${uses} uses` : null;
   return target > 0 && banked >= 0 ? `${banked} of ${target} banked` : null;
 }
 

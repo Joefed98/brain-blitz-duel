@@ -3,6 +3,7 @@
  * to 20 for the game's own skill; unfinished, 130 × the verified share of the job. Every part keeps its precision and the
  * total is rounded once. Shared, pure: the graders score with it and the help texts quote its numbers.
  */
+import type { Level } from "../../levels/levels";
 import type { ScoreParts } from "../puzzleScoreRev";
 import { puzzleScoreList } from "../scoreList";
 

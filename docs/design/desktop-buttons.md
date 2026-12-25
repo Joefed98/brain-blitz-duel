@@ -30,7 +30,7 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Rainbow Bridge (`inkbridge`) | arcade | undo → Z; reset(\s*\(?free\)?)? → R; release → Enter; drop again → D |  |
 | Mahjong Solitaire (`mahjong`) | arcade | undo( \u00B7 free)? → Z; reset( \u00B7 free)? → R |  |
 | Crazy Golf (`minigolf`) | arcade | (putt|chip) → C | C switches between putt and chip |
-| Orbit (`orbit`) | arcade | checkpoint → C |  |
+| Orbit (`orbit`) | arcade | none |  |
 | Outpost (`outpost`) | arcade | Bolt(?! II) → 1; Frost(?! II) → 2; Mortar(?! II) → 3; II: (Arc|Glacier|Cluster) → 1; II: (Lance|Shatter|Skyburst) → 2; Send early → Space |  |
 | Cue Ball (`pool`) | arcade | spin → WASD; where the tip strikes → WASD; (up to|down behind) → V |  |
 | Vertigo (`vertigo`) | arcade | none | the strip is a thumb's own; the keys are in the Controls list (← → / A D, Space, Shift) |
@@ -38,9 +38,9 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Tally (`countup`) | attention | none | every key is the label on its button (0–9, ⌫, Enter): no hint |
 | Double Take (`spotdiff`) | attention | next → N |  |
 | Eagle Eye (`symscan`) | attention | submit → Enter |  |
-| Island Link (`bridges`) | logic | none | Undo / Reset have no key (mouse only) |
+| Island Link (`bridges`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
 | Codebreaker (`codebreaker`) | logic | lift → ⌫; check → Enter | 1–8 pick a colour on the tray, which is not a pad: no hint |
-| Loopline (`fences`) | logic | none | Undo / Reset have no key (mouse only) |
+| Loopline (`fences`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
 | Regions (`fillomino`) | logic | eraser → 0 | 1–9 are the labels on their buttons: no hint |
 | Colour Flood (`flood`) | logic | pots → 1–5 |  |
 | Lamplighter (`lightup`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
@@ -55,7 +55,7 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Hanoi (`tower`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
 | Trail (`trail`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
 | Polypotions (`tubes`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
-| Checkout (`checkout`) | number | undo(\s*\(?free\)?)? → Z; throw → Enter |  |
+| Checkout (`checkout`) | number | undo(\s*\(?free\)?)? → Z |  |
 | Operator (`equation`) | number | (next|submit) → Enter | + − × ÷ are the labels on their buttons: no hint |
 | Kakuro (`kakuro`) | number | pencil → P; clear → ⌫ | 1–9 are the labels on their buttons: no hint |
 | Brimful (`measure`) | number | fill → F; empty → E; reset(\s*\(?free\)?)? → R |  |

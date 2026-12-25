@@ -64,7 +64,7 @@ interface RoomLobbyProps {
   onDisband?: () => void;
   /** Guests only: leave the lobby (the caller confirms first). */
   onLeave?: () => void;
-  tournamentHistory: { winner: string; date: string; forfeit?: boolean }[];
+  tournamentHistory: { winner: string; date: string; forfeit?: boolean; drawn?: string[] }[];
   /** Everyone's colour and icon (resolvePlayerLooks over every row, left players included). */
   looks: PlayerLooks;
   /** Every player row in the room, left players included (who holds which colour). */
@@ -206,6 +206,9 @@ export function LookPicker({
     </Panel>
   );
 }
+
+/** A drawn game's line in the room's history: "Sam and Jo drew", "Sam, Jo and Mia drew". */
+const drawnLine = (names: readonly string[]) => `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} drew`;
 
 /**
  * The room's settings as the lobby shows them. A room saved with settings plays its own count; an older room
@@ -525,7 +528,7 @@ export function RoomLobby({
             .reverse()
             .map((entry, index) => (
               <p key={`${entry.date}-${index}`} className="jz-text-caption jz-em-detail">
-                {entry.winner} won{entry.forfeit ? " (others left)" : ""},{" "}
+                {entry.drawn ? drawnLine(entry.drawn) : `${entry.winner} won`}{entry.forfeit ? " (others left)" : ""},{" "}
                 {new Date(entry.date).toLocaleDateString()}
               </p>
             ))}

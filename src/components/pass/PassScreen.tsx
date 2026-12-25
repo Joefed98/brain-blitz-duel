@@ -146,7 +146,7 @@ function LevelCard({ view }: { view: PassView }) {
       >
         <span style={{ width: `${pct}%` }} />
       </span>
-      <p className="pass-note">Earn Joules from Dailies, rated matches, tournaments and challenges.</p>
+      <p className="pass-note">Earn Joules from Dailies, ranked matches, tournaments and challenges.</p>
     </div>
   );
 }

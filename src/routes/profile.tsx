@@ -220,8 +220,8 @@ function ProfileScreen() {
                   {showRatedWins ? (
                     <Gauge
                       figure={!rated ? "–" : rated.played ? `${Math.round((rated.wins / rated.played) * 100)}%` : "0"}
-                      label="Rated wins"
-                      ariaLabel={rated ? `Rated wins: ${rated.wins} of ${rated.played}` : "Rated wins"}
+                      label="Ranked wins"
+                      ariaLabel={rated ? `Ranked wins: ${rated.wins} of ${rated.played}` : "Ranked wins"}
                       data={{ "data-gauge": "rated-wins", "data-rated-wins": rated ? `${rated.wins}/${rated.played}` : undefined }}
                     />
                   ) : null}

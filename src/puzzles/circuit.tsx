@@ -155,7 +155,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeCanvasStage
       sounds={circuitSounds}
       diagKey="circuit"
-      label={`${CIRCUIT_NAME}: tap a tile to turn it, hold the overdrive strip to run the pulse faster`}
+      label={`${CIRCUIT_NAME}: tap a tile to turn it, hold the Overdrive bar to run the pulse faster`}
       background={CT_BG}
       fitWorld
       fillSlot

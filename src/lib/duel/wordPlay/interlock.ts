@@ -106,7 +106,7 @@ const H = INTERLOCK_PLAY.hard;
 const X = INTERLOCK_PLAY.expert;
 
 /** The round intro's score line. */
-export const INTERLOCK_PLAY_INTRO = "Use every tile and fill the crossings; bonuses for speed and a clean Done. Up to {max}.";
+export const INTERLOCK_PLAY_INTRO = "Use every tile and fill the crosses; bonuses for speed and a clean Done. Up to {max}.";
 
 /** The "?" help and the round intro (tileGridRev 6). */
 export const INTERLOCK_PLAY_INSTRUCTIONS: PuzzleInstructions = {

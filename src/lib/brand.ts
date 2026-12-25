@@ -10,7 +10,7 @@ import { APP_URL } from "../config/appUrl";
  */
 export const APP_NAME = "Joulz";
 export const APP_TAGLINE = "Play skill games live with friends.";
-export const APP_DESCRIPTION = `${APP_TAGLINE} Everyone plays the same games at the same moment, and the highest score wins.`;
+export const APP_DESCRIPTION = `${APP_TAGLINE} Everyone plays the same games at the same moment, and the most points wins.`;
 export const APP_TITLE = `${APP_NAME} — Live skill games with friends`;
 /** The published site (APP_URL, src/config/appUrl.ts); link previews need absolute URLs. */
 export { APP_URL };
@@ -27,7 +27,7 @@ export function canonicalUrl(pathname: string): string {
  */
 export const LINK_PREVIEW = {
   title: APP_NAME,
-  description: "Live brain games with friends. Same games, same moment, highest score wins.",
+  description: "Live skill games with friends. Same games, same moment, most points wins.",
   url: `${APP_URL}/`,
   image: `${APP_URL}/og-image.png`,
   imageWidth: 1200,

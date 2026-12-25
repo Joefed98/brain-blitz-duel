@@ -587,10 +587,10 @@ function TrioReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
         items={[
           { id: "found", label: "Trios", value: foundAt.length, tone: foundAt.length >= rule.goal ? "good" : "gold" },
           { id: "goal", label: `Goal of ${rule.goal}`, value: goalAt !== null ? `${(goalAt / 1000).toFixed(1)} s` : "Not reached", ...(goalAt === null ? { tone: "warn" as const } : {}) },
-          { id: "wrong", label: "Wrong claims", value: wrongAt.length, ...(wrongAt.length > 0 ? { tone: "warn" as const } : { tone: "good" as const }) },
+          { id: "wrong", label: "Wrong picks", value: wrongAt.length, ...(wrongAt.length > 0 ? { tone: "warn" as const } : { tone: "good" as const }) },
         ]}
       />
-      {top !== null ? <RevealCaption>Your wrong claims failed most on {TRIO_FEATURE_NAMES[top]}</RevealCaption> : null}
+      {top !== null ? <RevealCaption>Your wrong picks failed most on {TRIO_FEATURE_NAMES[top]}</RevealCaption> : null}
       {foundAt.length ? (
         <RevealPanel title="Time to each trio" testId="trio">
           <RevealBars

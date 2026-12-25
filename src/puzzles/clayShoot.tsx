@@ -794,7 +794,7 @@ export const clayShootPuzzle: PuzzleDefinition = {
     boxParts: ["Clays", "Reactions", "Accuracy"],
     line: ({ score, extra: { hits, missed, total } }) => {
       if (typeof hits !== "number" || typeof missed !== "number" || typeof total !== "number") return null;
-      return score >= WIN_SCORE || hits + missed < total ? `${hits} of ${total} clays broken` : `${hits} ${hits === 1 ? "hit" : "hits"}, ${missed} ${missed === 1 ? "clay" : "clays"} flew past`;
+      return score >= WIN_SCORE || hits + missed < total ? `${hits} of ${total} clays hit` : `${hits} ${hits === 1 ? "hit" : "hits"}, ${missed} ${missed === 1 ? "clay" : "clays"} flew past`;
     },
   }),
 };

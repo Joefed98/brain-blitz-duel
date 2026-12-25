@@ -197,7 +197,7 @@ export function FinalResult({
         </div>
         <div>
           <dt>{outcome === "draw" ? "Place" : outcome === "win" ? "Won by" : "Gap to first"}</dt>
-          <dd>{outcome === "draw" ? "Joint first" : gap}</dd>
+          <dd>{outcome === "draw" ? "Joint first" : gap === 0 ? (outcome !== "win" ? "Level" : note ? "Forfeit" : "Tie-break") : gap}</dd>
         </div>
       </dl>
 

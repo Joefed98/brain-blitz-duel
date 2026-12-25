@@ -10,7 +10,6 @@ import { preLogic2Pinned, TRAIL_UNDO_COST } from "../logicOverhaul2";
 import { preSpeedOverhaulPinned } from "../speedOverhaul";
 import { preD3SpeedPinned } from "../d3Normal";
 import { speedPreAgreedPinned } from "../speedGameplay";
-import { TENFALL_AGREED } from "../../levels/speedLevels";
 import { operatorGapsDealt } from "../operatorGaps";
 import { partialCreditDealt } from "../partialCredit";
 import { pyramidPartialDealt } from "../pyramidPartial";

@@ -435,7 +435,7 @@ function IntroExample() {
         <LaserBoard source={40} dir="R" gems={gems} bombs={[]} blocks={[]}
           placed={solution} beam={trace.paths} litGems={trace.gemsLit} />
       </div>
-      <p className="text-xs text-muted-foreground">Tap a placed piece to turn it. Three shots.</p>
+      <p className="text-xs text-muted-foreground">Tap a placed piece to turn it, then tap Fire.</p>
     </div>
   );
 }
@@ -1275,7 +1275,7 @@ function LaserRevealMarks({ marks, at, unit }: { marks: LaserMarks; at: (cell: n
   );
 }
 
-const ORDINAL = ["1st", "2nd", "3rd"];
+const ORDINAL = ["1st", "2nd", "3rd", "4th", "5th"];
 
 /** One shot as a chip: its gems as dots (lit gold, dark grey), a bomb marked. */
 function ShotChip({ index, gems, bomb, total, best }: { index: number; gems: number; bomb: boolean; total: number; best: boolean }) {

@@ -48,7 +48,7 @@ import {
   recordForfeitInHistory,
   setPhase,
 } from "./roomPhase.server";
-import { recordTieWinnerInHistory, tieWinnerRecord } from "./historyWinner.server";
+import { drawnFirst, recordTieWinnerInHistory, tieWinnerRecord } from "./historyWinner.server";
 import {
   gameIndexOf,
   joinViaFrom,
@@ -1668,7 +1668,7 @@ async function seriesRefusal(client: Db, room: DuelRow, here: DuelPlayerRow[], p
   if (room.status !== "finished" || room.disbanded_at) return "The game has to finish first.";
   if (players.length !== 2 || here.length !== 2) return "Best of 3 is for two players.";
   const { isRatedRoom } = await import("@/lib/rated/rated.server");
-  if (await isRatedRoom(client, room.id)) return "Rated matches use Rematch.";
+  if (await isRatedRoom(client, room.id)) return "Ranked matches use Rematch.";
   const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
   const { isBigEventRoom } = await import("@/lib/tournaments/eventsFlow.server");
   if ((await isTournamentRoom(client, room.id)) || (await isBigEventRoom(client, room.id))) return "Tournament matches carry on from the event.";
@@ -1818,7 +1818,7 @@ async function playAgainFor(client: Db, roomId: string, userId: string, fromSeri
   }
   // A rated match's room (wave 3, W3b) is never played again: its rematch is a new rated match (ratedRematchFn).
   const { isRatedRoom } = await import("@/lib/rated/rated.server");
-  if (await isRatedRoom(client, room.id)) return { ok: false as const, message: "Rated matches use Rematch." };
+  if (await isRatedRoom(client, room.id)) return { ok: false as const, message: "Ranked matches use Rematch." };
   // A Category Cup or Championship match's room (wave 4, W4c) is never played again: the event pairs the next match.
   const { isBigEventRoom } = await import("@/lib/tournaments/eventsFlow.server");
   if (await isBigEventRoom(client, room.id)) {
@@ -1844,11 +1844,14 @@ async function playAgainFor(client: Db, roomId: string, userId: string, fromSeri
   const tieWinner = forfeit
     ? null
     : tieWinnerRecord(room, roomPlayers, (resultRows ?? []) as RoundResultRow[]);
+  // A drawn game also keeps everyone who shared first, so the lobby can say so.
+  const drawn = tieWinner ? drawnFirst(room, roomPlayers, (resultRows ?? []) as RoundResultRow[]) : null;
+  if (tieWinner && drawn) tieWinner.drawn = drawn;
   // Play again keeps everyone's colour: store the ones still shown from the slot first (resolved
   // with the players who left, as every phone shows them; those rows go with the reset).
   if (await hasLookColumns(client)) await persistAutoColours(client, roomPlayers);
   // The reset and the winner's history entry in one transaction (play_again_with_winner): both happen or neither does.
-  const winner = forfeit ? forfeitEntry(forfeit) : tieWinner ? { winner: tieWinner.winner, score: tieWinner.score } : null;
+  const winner = forfeit ? forfeitEntry(forfeit) : tieWinner ? { winner: tieWinner.winner, score: tieWinner.score, ...(drawn ? { drawn } : {}) } : null;
   const together = winner ? await restartRoomAs(client, room.id, context.userId, asJson(winner)) : null;
   const atOnce = together !== null && !isMissingRelation(together.error);
   // No winner to correct, or a database without that function yet: the reset alone, and the entry written after it.

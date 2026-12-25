@@ -295,7 +295,8 @@ export function bombPlayHelp(level: Level, total: number, levelsLine: boolean) {
       { action: "The cards", detail: "allow one order between them.", helpOnly: true },
       { action: "Wires", detail: "are numbered from the top. A wire keeps its number if its colour changes.", helpOnly: true },
       { action: "Before", detail: "means any earlier step. “Straight after” means nothing in between.", helpOnly: true },
-      { action: "On a computer,", detail: "1 to 7 cut the wires, A and B press the buttons, Enter is Defuse and R puts the panel back.", helpOnly: true },
+      { action: "Tap a card", detail: "to light the wires, buttons or switch it means.", helpOnly: true },
+      { action: "On a computer,", detail: `1 to ${row.wires} cut the wires, A and B press the buttons, Enter is Defuse and R puts the panel back.`, helpOnly: true },
       ...(levelsLine
         ? [{ action: "Levels:", detail: `Easy ${l.easy.wires} wires, ${l.easy.steps} steps, ${secs(l.easy.timeLimitMs)}; Hard moves the switch twice, ${secs(l.hard.timeLimitMs)}; on Expert a cut turns another wire a new colour and each step is checked as you make it, ${secs(l.expert.timeLimitMs)}.`, helpOnly: true }]
         : []),

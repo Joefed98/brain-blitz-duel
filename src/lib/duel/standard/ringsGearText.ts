@@ -18,7 +18,7 @@ export const RINGS_GEAR_HOW: [PuzzleInstructionLine, PuzzleInstructionLine, ...P
   { action: "Solved", detail: "when every jewel is on the mark of its colour.", helpOnly: true },
   { action: "Par", detail: "is the fewest turns that line it up; the figure counts your turns against it. Undo and Reset are free, and a turn undone isn’t counted.", helpOnly: true },
   { action: "Rings further along", detail: "slip on their clutches and stay put.", helpOnly: true },
-  { action: "Computer:", detail: "1 to 6 pick a ring, ← → turn it, Z undoes.", helpOnly: true },
+  { action: "Computer:", detail: "1 to 6 pick a ring, ← → turn it, Z undoes, R resets.", helpOnly: true },
   { action: "Levels:", detail: "Easy is 3 big rings, par 3, and the white arrows hint which way to turn; Normal 4 rings with one small one, par 4; Hard 5 rings with two small ones, par 6; Expert 6 rings, two small ones and a locked ring only its neighbour moves, par 8.", helpOnly: true },
 ];
 

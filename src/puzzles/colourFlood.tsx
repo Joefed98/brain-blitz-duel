@@ -153,7 +153,7 @@ function IntroExample() {
             );
           })}
         </div>
-        <p className="text-center text-xs text-muted-foreground">One tap on each front: both corners spread toward each other.</p>
+        <p className="text-center text-xs text-muted-foreground">One tap for each corner: both spread towards each other.</p>
       </div>
     );
   }

@@ -272,8 +272,8 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
     expert: "Expert: 9 golds, 6 to 8 fast traps before each, and the gold shows for 0.6 seconds.",
   },
   numhunt: {
-    easy: "Easy: 16 numbers from 1 to 16, and the discs never move.",
-    hard: "Hard: 32 numbers in 42 seconds, and the discs move every 10 seconds.",
+    easy: "Easy: 16 numbers from 1 to 16, and they never move.",
+    hard: "Hard: 32 numbers in 42 seconds, moving every 10 seconds.",
     expert: "Expert: Highest to Lowest. 40 numbers in 55 seconds, moving every 8 seconds.",
   },
   chain: {
@@ -333,8 +333,8 @@ const PULL_AGREED_LEVEL_LINES = {
 /** Bonk's level lines on whackRev 7's portrait lawns (3 by 3, 3 by 4 at Normal, 4 by 5, 5 by 6). */
 const WHACK_LAWN_LEVEL_LINES = {
   easy: "Easy: a 3 by 3 lawn, two up at once, and they stay up longer.",
-  hard: "Hard: a 4 by 5 lawn, 5 to 7 rule flips and more hedgehogs.",
-  expert: "Expert: a 5 by 6 lawn, 7 to 9 rule flips and a hedgehog in five.",
+  hard: "Hard: a 4 by 5 lawn, 5 to 7 hat changes and more hedgehogs.",
+  expert: "Expert: a 5 by 6 lawn, 7 to 9 hat changes and a hedgehog in five.",
 } as const;
 
 interface HowLine {

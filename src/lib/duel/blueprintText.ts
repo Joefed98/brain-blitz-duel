@@ -12,7 +12,7 @@ export function blueprintInstructions(): PuzzleInstructions {
   return {
     goal: "Stack cubes to match every shadow.",
     how: [
-      { action: "Tap a column", detail: "to add a cube to it; Remove takes the picked column's top cube off." },
+      { action: "Tap a square", detail: "to add a cube there; Remove takes the top cube off the gold stack." },
       { action: "Front, Side and Top", detail: "are the shadows to match. Yours fill them in: bright is right, hatched is missing, coral is too many." },
       ...(prePatternDec22Pinned() ? [] : [{ action: "Swipe the platform", detail: "or tap a turn arrow to see its other sides. It only turns your view.", helpOnly: true }]),
       { action: "Press Check", detail: "when every shadow matches. Many stacks work: fewer cubes score more." },
@@ -21,8 +21,9 @@ export function blueprintInstructions(): PuzzleInstructions {
         : { action: "From Normal up", detail: "your shadows update only on Check. A Check that misses costs no points, only time.", helpOnly: true },
       ...(prePatternDec22Pinned() ? [] : [{ action: "Undo and Remove are free:", detail: "only the cubes standing at the end count.", helpOnly: true }]),
       { action: "On Normal and Hard", detail: "tap one shadow card to light it: that view stays live for the rest of the puzzle. One lamp a puzzle.", helpOnly: true },
+      { action: "Swipe the platform", detail: "or tap a turn arrow to see its other sides. It only turns your view.", helpOnly: true },
       { action: "Expert", detail: "shows the front and the side only.", helpOnly: true },
-      { action: "On a computer,", detail: "the arrows pick a column, Space adds a cube, Backspace removes one, Z undoes, Enter checks.", helpOnly: true },
+      { action: "On a computer,", detail: "the arrows pick a square, Space adds a cube, Backspace removes one, Z undoes, Enter checks.", helpOnly: true },
       { action: "Same shadows", detail: "for everyone.", helpOnly: true },
     ],
     score: blueprintHelpScore(false),

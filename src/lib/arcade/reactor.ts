@@ -173,7 +173,7 @@ export const RC_STD_SPEC_V2: StdSpec = {
   field: "reactorRev",
   rev: RC_REV_PEAK,
   parts: [
-    { key: "core", label: "Electricity generated", max: RC_OUT_MAX, of: RC_TUNE_V2.outFull, item: "unit", how: `power held in its band; during Peak Demand it counts double while power is in the gold stripe and every system is in its range; all of it after ${RC_TUNE_V2.outFull / 60} s of ordinary output` },
+    { key: "core", label: "Electricity generated", max: RC_OUT_MAX, of: RC_TUNE_V2.outFull, item: "unit", how: `power held in its range; during Peak Demand it counts double while power is in the gold stripe and every system is in its range; all of it after ${RC_TUNE_V2.outFull / 60} s of ordinary output` },
     { key: "systems", label: "Systems maintained", max: RC_SYS_MAX, of: 1, how: `an equal share for each system (20 each on Easy's 3, 15 on Normal's 4, 12 on Hard's 5, 10 on Expert's 6), each in full after ${RC_TUNE_V2.sysFull / 60} s in its range` },
     { key: "emerg", label: "Emergencies", max: RC_EMERG_MAX, of: 1, how: "a share for each alarm cleared first try, inside its time" },
     { key: "safe", label: "No meltdown", max: RC_SAFE_MAX, of: 1, how: "heat never reached the top" },

@@ -77,7 +77,7 @@ const helpText = (type: keyof typeof PUZZLE_INSTRUCTIONS) => {
   ok(/soundCue\(stageFailCue\("balance"\)\)/.test(outOfHangs) && !/playWrong\(\)/.test(outOfHangs), "Counterweight: out of hangs plays its own dull thunk (balance.fail)");
   ok(!/balance\.level|playCorrect|stage_complete/.test(outOfHangs), "Counterweight: out of hangs never plays the balanced / success sound");
   const help = helpText("balance");
-  ok(!/\bpegs?\b/i.test(help), `Counterweight: the help says notches, not peg (${help.match(/.*\bpeg.*/i)?.[0] ?? ""})`);
+  ok(!/\bpegs?\b/i.test(help), `Counterweight: the help says holes, not peg (${help.match(/.*\bpeg.*/i)?.[0] ?? ""})`);
   ok(/a hole on any scale/i.test(help), "Counterweight: the help names the holes");
 }
 

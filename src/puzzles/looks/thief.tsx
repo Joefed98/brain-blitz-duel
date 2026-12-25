@@ -223,14 +223,14 @@ export function ThiefLook(p: ThiefLookProps) {
 /* ------------------------------------------------------------------------------------------ the performance box */
 
 /** The signed door's words for the stored parts. */
-const LABELS = { Finish: "Bank target", Progress: "Bank progress", "Extra points": "Extra deposits" };
+const LABELS = { Finish: "Goal reached", Progress: "Bank progress", "Extra points": "Extra points" };
 
-/** The signed result line, from the stored counts ("18 banked · 6 over target", "8 of 12 banked"). */
+/** The signed result line, from the stored counts ("18 banked · 6 over the goal", "8 of 12 banked"). */
 export function depositLine(run: StoredRun): string | null {
   const banked = storedFigure(run, "points"), goal = storedFigure(run, "goal"), over = storedFigure(run, "extraPoints");
   if (!(goal > 0) || !(banked >= 0)) return null;
   if (!run.correct) return `${banked} of ${goal} banked`;
-  return over > 0 ? `${banked} banked · ${over} over target` : `${banked} banked`;
+  return over > 0 ? `${banked} banked · ${over} over the goal` : `${banked} banked`;
 }
 
 /** "Vault door": the bank's steel door swings shut and a bolt drives home for every part of the score. */

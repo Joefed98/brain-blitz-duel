@@ -374,8 +374,8 @@ export async function joinQueue(
   const { account } = await hasAccount(client, userId);
   if (!(await isOpenTo(client, userId, account, switches))) {
     // While rated play is testers-only a guest is told it needs an account (testers are accounts).
-    if (!account) return { ok: false, reason: "account", message: "Rated play needs an account for now." };
-    return { ok: false, reason: "closed", message: "Rated play isn’t open yet." };
+    if (!account) return { ok: false, reason: "account", message: "Ranked play needs an account for now." };
+    return { ok: false, reason: "closed", message: "Ranked play isn’t open yet." };
   }
   const refusal = ratedOptionRefusal(input.format, input.choice, switches);
   if (refusal) return { ok: false, reason: "option", message: refusal };
@@ -407,7 +407,7 @@ export async function joinQueue(
   const openIds = orThrow(await readOpenMatchIds(client, userId), "rated open matches");
   if (openIds.length) return { ok: false, reason: "in_match", message: "You’re already in a match." };
   const rating = await (await ratingsReady()).matchRating(userId, { format, choice });
-  if (!rating) return { ok: false, reason: "no_rating", message: "Rated play isn’t ready yet." };
+  if (!rating) return { ok: false, reason: "no_rating", message: "Ranked play isn’t ready yet." };
   // W3d: 4 and 8 players are for placed players (placement plays recorded 1v1 runs first).
   if (rating.placement && FORMAT_PLAYERS[format] > 2)
     return { ok: false, reason: "option", message: "Finish your placement matches first." };

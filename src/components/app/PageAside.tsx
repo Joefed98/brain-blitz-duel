@@ -82,7 +82,7 @@ function NextPublicPanel() {
           <span className="jz-row-text">
             <span className="jz-row-title">None scheduled yet</span>
             <FitText className="jz-row-sub">
-              Public games show here and in Tournaments
+              Public games show here and in Compete
             </FitText>
           </span>
           <Icon name="chevron-right" size={20} className="jz-chevron" />

@@ -62,8 +62,8 @@ import { shownTierFor, tierLadder, tierRank, type TierStanding } from "./tiers";
 import { ukDayKey } from "@/lib/duel/daily";
 
 const MESSAGES: Record<RatedRefusal, string> = {
-  bad_match: "That match can’t be rated.",
-  bad_format: "That match format isn’t rated.",
+  bad_match: "That match can’t be ranked.",
+  bad_format: "That match format isn’t ranked.",
   bad_players: "That match’s players don’t add up.",
   bad_games: "That match’s games don’t add up.",
   bad_placings: "That match’s placings don’t add up.",

@@ -36,7 +36,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 120 seconds. Use equally quick clockwise and reverse controls. Tap the source to open the valve.
+**Trial** · 120 seconds. Use equally quick clockwise and reverse controls. Tap the red valve to let the water in.
 
 ## Levels
 

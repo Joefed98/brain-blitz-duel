@@ -372,7 +372,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
               </p>
             ) : puzzle.gates && !myCorrect ? (
               <p className="unblock-reveal-note">
-                {homeCount} of {puzzle.gates.length} marked cars lined up
+                {homeCount} of {puzzle.gates.length} glowing cars at their gates
               </p>
             ) : null}
           </div>

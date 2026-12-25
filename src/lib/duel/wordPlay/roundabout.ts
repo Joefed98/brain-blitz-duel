@@ -88,8 +88,6 @@ export function replayRoundabout(p: LetterWheelPuzzleData, traces: readonly stri
   return { filled, exposed: filled.filter((w, i) => w && !traced[i]).length, misses, extras: [...extras] };
 }
 
-const N = ROUNDABOUT_PLAY.normal;
-
 /** The round intro's score line. */
 export const ROUNDABOUT_PLAY_INTRO = "Fill every slot; bonuses for speed and for no wrong words. Up to {max}.";
 

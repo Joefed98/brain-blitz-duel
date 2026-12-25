@@ -16,7 +16,7 @@ import { levelAbout, levelAbouts } from "@/lib/levels/levelAbout";
 import { speedLevelInstructions } from "@/lib/levels/speedLevels";
 import { CARD_LEVEL_TEXT } from "@/lib/levels/cardLevelText.data";
 import { LEVEL_LABEL, NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
-import { levelNote } from "@/lib/levels/levelNotes";
+import { levelNote, RACING_V6_NOTES } from "@/lib/levels/levelNotes";
 import { ScoreChips } from "@/components/moments/ScoreRow";
 import { parseScoreParts } from "@/components/moments/scoreRowParse";
 import { SCORE_ROW } from "@/components/moments/scoreRowParts.data";
@@ -67,7 +67,7 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
     ...(levelText ? levelText.how.map((detail, i) => ({ action: i === 0 ? `${LEVEL_NAME[cardLevel!]}:` : "", detail, level: true })) : []),
     ...instructions.how.filter((line) => (overlay || !line.helpOnly) && !(levelText && line.normalOnly)),
   ].slice(0, overlay ? undefined : 4);
-  const note = attention ? null : levelNote(type, level ?? NORMAL);
+  const note = attention ? null : type === "racing" && level && level !== "normal" ? RACING_V6_NOTES[level] : levelNote(type, level ?? NORMAL);
   // Levels (stage 3): the intro states this round's level; the help lists every level the game has.
   const shownLevel: Level = level ?? NORMAL;
   const about = overlay ? "" : levelAbout(type, shownLevel);

@@ -476,9 +476,9 @@ function DailyScreen() {
       <PhoneShell skin="play">
         <div className="flex flex-1 flex-col gap-5">
           {header}
-          <h1 className="jz-rail-title jz-text-title">Daily challenge</h1>
+          <h1 className="jz-rail-title jz-text-title">The Daily</h1>
           <p className="jz-panel px-4 py-6 text-center text-sm text-muted-foreground">
-            The daily challenge is coming soon.
+            We couldn’t load today’s Daily. Try again in a minute.
           </p>
         </div>
       </PhoneShell>
@@ -492,7 +492,7 @@ function DailyScreen() {
       <div data-daily-screen className="dl-page">
         {header}
         <div className="dl-head">
-          <h1 className="dl-title">Daily challenge</h1>
+          <h1 className="dl-title">The Daily</h1>
           <p className="dl-sub">Same games for everyone. One go each: a round starts when you tap Ready. New at midnight UK time.</p>
         </div>
 

@@ -56,7 +56,8 @@ export function codebreakerNarrowed(afterFirst: number, left: number): number {
 }
 
 export function codebreakerAgreedInstructions(): PuzzleInstructions {
-  const n = CODEBREAKER_LEVELS.normal;
+  const { easy, normal, hard, expert } = CODEBREAKER_LEVELS;
+  const s = (ms: number) => `${ms / 1000} s`;
   return {
     goal: "Crack the hidden colour code in as few tries as you can.",
     how: [
@@ -67,7 +68,7 @@ export function codebreakerAgreedInstructions(): PuzzleInstructions {
       { action: "A row you have tried", detail: "can’t be played again, and the Free row is never the code.", helpOnly: true },
       { action: "Tap the key under a colour", detail: "to cross it out, again to tick it, again to clear. Notes are yours alone.", helpOnly: true },
       { action: "Tap a placed peg", detail: "to lift it out, or Clear the row. Both are free.", helpOnly: true },
-      { action: "On a computer,", detail: "keys 1 to 8 pick colours, Backspace lifts the last peg, Enter checks.", helpOnly: true },
+      { action: "On a computer,", detail: "keys 1 to 8 pick colours, Backspace lifts the last peg, Escape clears the row, Enter checks.", helpOnly: true },
       { action: "Same code", detail: "for everyone.", helpOnly: true },
     ],
     score: scoreList(

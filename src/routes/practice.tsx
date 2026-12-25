@@ -169,18 +169,18 @@ export const Route = createFileRoute("/practice")({
       { title: `${APP_NAME} practice — try any game` },
       {
         name: "description",
-        content: `Practise any ${APP_NAME} game and keep personal best scores on this device. Room scores are unaffected.`,
+        content: `Practise any ${APP_NAME} game, earn stars and beat your best. Room scores are unaffected.`,
       },
       { property: "og:title", content: `${APP_NAME} practice — try any game` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       {
         property: "og:description",
-        content: `Practise ${APP_NAME} games with personal best scores saved only on this device.`,
+        content: `Practise any ${APP_NAME} game, earn stars and beat your best.`,
       },
       {
         name: "twitter:description",
-        content: `Practise ${APP_NAME} games with personal best scores saved only on this device.`,
+        content: `Practise any ${APP_NAME} game, earn stars and beat your best.`,
       },
       { name: "robots", content: "noindex" },
     ],

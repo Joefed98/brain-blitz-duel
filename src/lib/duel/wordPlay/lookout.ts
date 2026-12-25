@@ -106,8 +106,6 @@ export function checkLookoutSpacing(puzzle: WordSearchPuzzleData, encoded: reado
 /** What the message still pays after `failed` wrong Checks. */
 export const messageWorth = (failed: number): number => Math.max(0, PLAY_SCORE.skill - LOOKOUT_PLAY_MISS * failed);
 
-const N = LOOKOUT_PLAY.normal;
-
 /** The round intro's score line. */
 export const LOOKOUT_PLAY_INTRO = "Find every word; bonuses for speed and for spacing the message. Up to {max}.";
 

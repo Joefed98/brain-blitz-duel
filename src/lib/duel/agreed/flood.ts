@@ -63,7 +63,7 @@ export function floodFrontsPlayed(p: FloodPuzzleData, moves: readonly number[]):
   return replayFloodFronts(p.grid, p.cols ?? FLOOD_AGREED.cols, floodRulesOf(p), moves, p.moveLimit ?? null);
 }
 
-export const FLOOD_AGREED_INTRO = "Join both fronts and flood the board; bonuses for speed and few moves. Up to 200.";
+export const FLOOD_AGREED_INTRO = "Join both corners and flood the board; bonuses for speed and few moves. Up to 200.";
 
 export function floodAgreedInstructions(): PuzzleInstructions {
   const { easy, normal, hard, expert } = FLOOD_AGREED.levels;
@@ -77,11 +77,11 @@ export function floodAgreedInstructions(): PuzzleInstructions {
       { action: "When the corners touch,", detail: "they join, and one row paints the whole flood." },
       { action: "Moves are limited:", detail: `par + ${FLOOD_AGREED.spare}. A colour you already hold or a locked one spends no move.`, helpOnly: true },
       { action: "Par", detail: "is the fewest moves that flood the board from both corners.", helpOnly: true },
-      { action: "Expert’s join:", detail: "touching is not enough. It opens the other front’s colour, marked Join; pick it to join the two.", helpOnly: true },
+      { action: "Expert’s join:", detail: "touching is not enough. It opens the other corner’s colour, marked Join; pick it to join the two.", helpOnly: true },
       { action: "Levels:", detail: `Easy is ${size(easy)} colours with nothing locked, ${s(easy)}; Normal ${size(normal)}, ${s(normal)}; Hard ${size(hard)} with narrow links, ${s(hard)}; Expert ${size(expert)} with stones the paint never covers and the matching join, ${s(expert)}.`, helpOnly: true },
     ],
     score: puzzleScoreList({
-      finish: "join the fronts and flood the board",
+      finish: "join the corners and flood the board",
       speed: { max: FLOOD_AGREED.speed, fullByS: normal.fullByS, note: `Expert ${expert.fullByS} s` },
       bonuses: [{ label: "Moves", how: `all at par or under, none at ${FLOOD_AGREED.spare} over`, max: FLOOD_AGREED.par }],
       unfinished: "for the share flooded, how many moves took a patch, and how early",

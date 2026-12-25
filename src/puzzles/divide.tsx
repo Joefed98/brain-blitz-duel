@@ -94,7 +94,7 @@ function DivideIntroExample() {
       width={world.w}
       height={world.h}
       shownW={220}
-      caption="Swipe to steer your spark off your land and back. Close the loop to claim the land; a spark that touches your trail cuts it. Go three cells deep to build a chain."
+      caption="Swipe to steer your spark off your land and back. Close the loop to claim the land; a red spark that touches your wire cuts it. Go three cells deep to build a chain."
       draw={(ctx, size) => drawDivide(ctx, introState(), size, { reveal: false })}
     />
   );
@@ -254,7 +254,7 @@ function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     <ArcadeCanvasStage
       diagKey="divide"
       sounds={sounds}
-      label={`${DIVIDE_NAME}: swipe to steer your spark off your land and back to claim what you enclose; a spark touching your trail cuts it`}
+      label={`${DIVIDE_NAME}: swipe to steer your spark off your land and back to claim what you enclose; a red spark touching your wire cuts it`}
       background={DIVIDE_BG}
       fitWorld
       fillSlot={signed}

@@ -207,7 +207,6 @@ export function strikeView(words: readonly string[], s: StrikeReplay, count: num
   };
 }
 
-const N = STRIKEOUT_PLAY.normal;
 const E = STRIKEOUT_PLAY.easy;
 const H = STRIKEOUT_PLAY.hard;
 const X = STRIKEOUT_PLAY.expert;

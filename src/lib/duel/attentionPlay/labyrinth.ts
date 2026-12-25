@@ -201,7 +201,7 @@ export function mazePlayHelp(level: Level, total: number, levelsLine: boolean) {
         : []),
     ],
     score: puzzleScoreList({
-      finish: keys ? "reach the exit with every key" : "reach the exit",
+      finish: keys ? "reach the flag with every key" : "reach the flag",
       speed: { max: MAZE_PLAY_STD.speed, fullByS: row.fullByS },
       bonuses: [{ label: "Steps", how: "all of it with no more steps than the fastest way out", max: MAZE_PLAY_STD.steps }],
       unfinished: "how much of the way you have covered, keys included",
@@ -210,4 +210,4 @@ export function mazePlayHelp(level: Level, total: number, levelsLine: boolean) {
   };
 }
 
-export const MAZE_PLAY_INTRO = "Reach the exit; bonuses for speed and for few steps. Up to {max}.";
+export const MAZE_PLAY_INTRO = "Reach the flag; bonuses for speed and for few steps. Up to {max}.";

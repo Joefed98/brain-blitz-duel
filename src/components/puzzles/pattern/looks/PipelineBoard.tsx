@@ -555,7 +555,7 @@ export function PipelineBoard(props: PipelineBoardProps) {
             data-pipe-index={cell}
             data-wrong={wrong?.has(cell) ? "true" : undefined}
             data-untouched={untouched?.has(cell) ? "true" : undefined}
-            aria-label={cell === source ? "The source: opens the valve" : `Pipe tile ${cell + 1}`}
+            aria-label={cell === source ? "The red valve: lets the water in" : `Pipe tile ${cell + 1}`}
             onClick={
               onTurn &&
               ((e: ReactMouseEvent<HTMLButtonElement>) => {

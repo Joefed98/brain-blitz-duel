@@ -13,6 +13,19 @@ import { PIPES_VALVE_LEVELS } from "@/lib/levels/pattern/pipes.levels";
 import { BLOCK_JOIN_STD, FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, LASER_REV4_FULL_BY_S, PATTERN_STD, PIPES_VALVE_STD, PUSH_PLATE_STD, PUSH_STD } from "./patternRules";
 import { settingsFullByS } from "./plLevelSpeed";
 import { flowLevelTimes, laserLevelTimes } from "./patternText";
+import { gameLevelSettings } from "@/lib/levels/gameLevels";
+import { LEVEL_LABEL } from "@/lib/levels/levels";
+
+/** The levels whose full-speed time is not Normal's, from the level tables the grader reads. */
+function otherTimes(type: "unblock" | "blockparty" | "iceslide", normalS: number): string {
+  return (["easy", "hard", "expert"] as const)
+    .flatMap((level) => {
+      const s = gameLevelSettings<{ speedFullByS?: number; fullByS?: number }>(type, level);
+      const at = s?.speedFullByS ?? s?.fullByS;
+      return at && at !== normalS ? [`${LEVEL_LABEL[level]} ${at} s`] : [];
+    })
+    .join(", ");
+}
 
 const total = "{max}" as unknown as number;
 
@@ -23,7 +36,7 @@ function speedNote(type: PuzzleType, levels: readonly Exclude<Level, "normal">[]
 
 export const PATTERN_DEC22_HELP = {
   unblock: puzzleScoreList({
-    finish: "every marked car at its gate at the same time",
+    finish: "every glowing car at its gate at the same time",
     speed: { max: PATTERN_STD.unblock.speed, fullByS: PATTERN_STD.unblock.fullByS, note: speedNote("unblock", ["hard", "expert"]) },
     bonuses: [{ label: "Moves", how: "the fewest slides (par, shown) for all of it, less for each one over, nothing at twice that", max: PATTERN_STD.unblock.par! }],
     unfinished: "how many fewer slides the lot needs than at the start; a car at its gate earns nothing by itself",
@@ -39,7 +52,7 @@ export const PATTERN_DEC22_HELP = {
   laser: puzzleScoreList({
     finish: "light all six gems in one shot that meets no bomb",
     speed: { max: LASER_GLASS_STD.speed, fullByS: LASER_REV4_FULL_BY_S, note: laserLevelTimes() || undefined },
-    bonuses: [{ label: "Mirrors", how: "the fewest mirrors the board can be lit with (par, shown) on the winning shot, less for each one over, nothing at twice that; the splitter isn't counted", max: LASER_GLASS_STD.mirrors }],
+    bonuses: [{ label: "Mirrors", how: "the fewest mirrors the board can be lit with (par, shown) on the winning shot, less for each one over, nothing at twice that; the splitter isn’t counted", max: LASER_GLASS_STD.mirrors }],
     unfinished: `your best single shot that met no bomb, ${LASER_GLASS_STD.perGem} a gem and up to ${LASER_GLASS_STD.earlyPerGem} more a gem for firing it early; a layout you never fired earns nothing`,
     total,
   }),
@@ -53,8 +66,8 @@ export const PATTERN_DEC22_HELP = {
   pipes: puzzleScoreList({
     finish: "fill every pipe with water, every opening joined",
     speed: { max: PIPES_VALVE_STD.speed, fullByS: PIPES_VALVE_LEVELS.normal.fullByS, note: `Easy ${PIPES_VALVE_LEVELS.easy.fullByS} s, Hard ${PIPES_VALVE_LEVELS.hard.fullByS} s, Expert ${PIPES_VALVE_LEVELS.expert.fullByS} s; the last pipe filling stops the clock` },
-    bonuses: [{ label: "Turns", how: "the fewest quarter turns, either way (par, shown) for all of it, less for each one over, nothing at twice that; the valve isn't a turn, and turning back counts", max: PIPES_VALVE_STD.turns }],
-    unfinished: "the share of the pipes joined to the source with every opening answered, beyond the deal's; water alone earns nothing",
+    bonuses: [{ label: "Turns", how: "the fewest quarter turns, either way (par, shown) for all of it, less for each one over, nothing at twice that; the valve isn’t a turn, and turning back counts", max: PIPES_VALVE_STD.turns }],
+    unfinished: "the share of the pipes joined to the valve with every opening answered, beyond the deal’s; water alone earns nothing",
     total,
   }),
   push: puzzleScoreList({
@@ -88,5 +101,5 @@ export const PATTERN_DEC22_INTRO = {
   push: "Every crate on a mark; bonuses for speed and the fewest moves. Up to {max}.",
   blockparty: "Fill the board, studs in sockets; bonuses for speed and no clashes. Up to {max}.",
   iceslide: "Reach the exit; bonuses for speed and the fewest slides. Up to {max}.",
-  unblock: "Every marked car home at once; bonuses for speed and the fewest moves. Up to {max}.",
+  unblock: "Every glowing car home at once; bonuses for speed and the fewest moves. Up to {max}.",
 } as const;

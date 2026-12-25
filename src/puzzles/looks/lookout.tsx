@@ -368,12 +368,12 @@ const DUST = "M249 260h0M249 282h0M115 116h0M280 265h0M246 177h0M90 68h0M293 43h
 const COUNTS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const LABELS = { Finish: "All words", Progress: "Words found", Message: "Hidden message" };
 
-/** The signed result line, from the stored counts ("6 routes · Message read", "4 of 6 routes traced"). */
+/** The signed result line, from the stored counts ("6 words · Message read", "4 of 6 words found"). */
 export function routeLine(run: StoredRun): string | null {
   const found = storedFigure(run, "found"), total = storedFigure(run, "total");
   if (!(total > 0) || !(found >= 0)) return null;
-  if (!run.correct) return `${found} of ${total} routes traced`;
-  return run.extra["spaced"] === true ? `${total} routes · Message read` : `${total} routes traced`;
+  if (!run.correct) return `${found} of ${total} words found`;
+  return run.extra["spaced"] === true ? `${total} words · Message read` : `${total} words found`;
 }
 
 /** "Route chart": the search paths run on into a constellation that draws a chart round the score. */

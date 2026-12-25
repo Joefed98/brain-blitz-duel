@@ -46,14 +46,14 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Move every ring to the gold-based post, one at a time. Never put a bigger ring on a smaller one.
+        Move every ring to the gold post, one at a time. Never put a bigger ring on a smaller one.
       </p>
       <div style={{ width: 230, height: 160 }}>
         <TowerBoard pegs={pegs} discs={9} targetPeg={3} />
       </div>
       <p className="text-xs text-muted-foreground">
         {scatter
-          ? "Nine rings start scattered on 4 posts, none on gold. Par is the fewest moves; meet it for a bonus. You have 90 seconds."
+          ? "The rings start scattered over three posts, never on gold. Par is the fewest moves; meet it for a bonus."
           : "Nine rings on 3 or 4 posts – the line below says which. Fewest moves earn a bonus. You have 90 seconds."}
       </p>
     </div>
