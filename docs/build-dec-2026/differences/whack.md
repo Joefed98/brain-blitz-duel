@@ -25,3 +25,9 @@ Compared by eye at 390x844 and 375x667 against `docs/design/signed-dec-2026/whac
 - Win: the side beams meet at the crown and fade out below it, and the burrow's light falls on the gopher.
 - Loss: the beams, the mallet's streaks and the bulbs are as dim as the picture's, and the burrows' light falls on whoever is
   in them.
+
+## Polish review, 24 December
+
+- The win lights used to cross near the gopher's face. They now aim at the crown flare, and the light in the other burrows fades continuously through the last fifth of the finish.
+- On the mallet the second hat now rises separately during the count. The hat labels and verdict are heavier. The banner and mallet skip decorative motion with reduced effects.
+- Both sizes retain the shared header, real switch time, actual last hats and the two stored box parts. The loss still shows only the animals left by that run. The signed Easy lawn contains more simultaneous animals than the captured deal. The Expert foot clearance and lack of a Hard reference remain as above.

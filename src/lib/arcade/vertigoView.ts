@@ -296,6 +296,8 @@ export type VgCamKind = "chase" | "win" | "drop";
 
 /** The mockup's camera numbers. */
 export const VG_CAM = { back: 2.0, up: 0.9, ahead: 3.4, look: 0.1, fovY: 70 } as const;
+/** The race's (the signed look, 24 Dec 2026): further back and higher, looking down the road at the ball. */
+export const VG_CAM_RACE = { back: 3.0, up: 1.8, ahead: 4.2, look: -0.39, fovY: 62 } as const;
 
 /** The camera for a state (display only). `boost` widens the view; a fall switches to the drop camera beside the course. */
 export function vgCamSpec(course: VgLayout, st: VgState, aspect: number): VgCamSpec {
@@ -303,8 +305,10 @@ export function vgCamSpec(course: VgLayout, st: VgState, aspect: number): VgCamS
   const d = vgDartAt(st);
   // The hop's height (over a high bridge's gap, above the ground the camera climbs).
   const hop = st.phase === VG_FALL ? 0 : L.G ? st.h / VG_U + floorAt(L, d.s) - at(L, L.G, d.s) : vgHopH(st.air) / VG_U;
-  // A portrait field: the mockup's 70° vertical view; a wider field keeps the same horizontal view.
-  const fov0 = st.boost > 0 ? 76 : VG_CAM.fovY;
+  const race = Boolean(L.G);
+  const CAM = race ? VG_CAM_RACE : VG_CAM;
+  // A portrait field: the mockup's vertical view; a wider field keeps the same horizontal view.
+  const fov0 = st.boost > 0 ? CAM.fovY + 6 : CAM.fovY;
   const fovY = aspect > 0.75 ? (2 * Math.atan(Math.tan((fov0 * Math.PI) / 360) * (0.75 / aspect)) * 180) / Math.PI : fov0;
   if (st.phase === VG_FALL) {
     // The drop camera: beside the course where it went over, looking past the edge and down.
@@ -312,20 +316,25 @@ export function vgCamSpec(course: VgLayout, st: VgState, aspect: number): VgCamS
     const side = st.fallSide || 1;
     const p = L.course.pieces[st.pi]!;
     const eu = ((p.cx ?? 0) + side * p.hw) / VG_U;
+    if (race) {
+      // The signed fall: from just behind and outside the edge, the ball going down past it into the valley.
+      const eye = vgScenePt(L, es - 1.9, eu + side * 0.3, 0.75);
+      return { eye, target: vgScenePt(L, d.s + 0.3, d.u - side * 0.25, d.lift + 0.2), up: [side * 0.14, 1, 0], fovY: Math.min(fovY + 4, 66) };
+    }
     const eye = vgScenePt(L, es - 0.9, eu + side * 1.7, 0.85);
     // Aimed between the edge it went over and the Dart, and below the Dart, so the red rail and the tumbling Dart share
     // the frame's upper half, clear of the finish plaque in the middle.
     const target = vgScenePt(L, (es + 0.55 + d.s) / 2, (eu + side * 0.35 + d.u) / 2, d.lift - 0.55);
     return { eye, target, up: [0, 1, 0], fovY: Math.min(fovY, 60) };
   }
-  if (st.ended === 1) {
+  if (st.ended === 1 && !race) {
     const sb = Math.min(d.s, L.course.gate / VG_U - 0.7);
     const eye = vgScenePt(L, sb - 3.0, 0, 0.85);
     const target = vgScenePt(L, sb + 6.0, 0, VG_CAM.look);
     return { eye, target, up: [0, 1, 0], fovY: fovY + 4 };
   }
-  const eye = camPoint(course, L, d, -VG_CAM.back, 0.8, VG_CAM.up + hop * 0.35);
-  const target = camPoint(course, L, d, VG_CAM.ahead, 0.3, VG_CAM.look + hop * 0.2);
+  const eye = camPoint(course, L, d, -CAM.back, race ? 0.62 : 0.8, CAM.up + hop * 0.35);
+  const target = camPoint(course, L, d, CAM.ahead, race ? 0.62 : 0.3, CAM.look + hop * 0.2);
   // Bank into the turn just ahead (the mockup's roll −k × 0.9).
   const roll = -vgBendAt(L, d.s + 2.0) * 0.9;
   const f = norm(sub(target, eye));

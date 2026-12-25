@@ -64,7 +64,9 @@ function Board({ h }: { h: number }) {
     <>
       <path d={`M13 ${h - 14}V${down(0.02)}L42 34`} fill="none" stroke="#7fb93f" strokeWidth={4.2} strokeLinecap="round" strokeLinejoin="round" />
       <path d={`M13.8 ${h - 14}V${down(0.02)}`} fill="none" stroke="#5a9334" strokeWidth={1.2} />
-      <Leaf x={32} y={30} turn={-66} size={1.25} />
+      {/* Two blades stand up behind the big flower. */}
+      <path d="M26 36C25 24 30 12 34 6C37 14 37 24 36 34Z" fill="#3f9238" stroke="#1d4f22" strokeWidth={1.6} strokeLinejoin="round" />
+      <path d="M32 34C34 26 38 18 42 14C43 20 42 28 40 34Z" fill="#5fae40" stroke="#1d4f22" strokeWidth={1.4} strokeLinejoin="round" />
       {[0.2, 0.6, 0.99].map((at) => (
         <ellipse key={at} cx={13} cy={down(at)} rx={11} ry={4.6} transform={`rotate(47 13 ${down(at)})`} fill="#6bb03a" />
       ))}
@@ -84,12 +86,14 @@ function Board({ h }: { h: number }) {
           <stop offset="1" stopColor="#f0bd6c" />
         </linearGradient>
         <linearGradient id="maze-sign-green" x1="0.2" y1="0" x2="0.6" y2="1">
-          <stop offset="0" stopColor="#1f6247" />
-          <stop offset="0.55" stopColor="#124a37" />
+          <stop offset="0" stopColor="#205c49" />
+          <stop offset="0.55" stopColor="#134838" />
           <stop offset="1" stopColor="#0b3327" />
         </linearGradient>
-        <pattern id="maze-sign-grain" width="23" height="31" patternUnits="userSpaceOnUse">
-          <path d="M3 4v5M11 17v4M18 8v3M7 25v4M20 24v5" stroke="#ffffff" strokeOpacity={0.05} strokeWidth={1} />
+        {/* Fine painted flecks and the boards' seams. */}
+        <pattern id="maze-sign-grain" width="87" height="95" patternUnits="userSpaceOnUse">
+          <path d="M0.5 0V95M34.5 0V95M61.5 0V95" stroke="#04140e" strokeOpacity={0.16} strokeWidth={1} />
+          <path d="M21 10l1.3 0.4M7 38l2.3 1.0M65 21l1.6 0.5M16 11l1.0 1.1M71 75l2.0 0.4M27 59l1.9 1.1M75 9l1.7 0.9M44 17l1.5 0.3M80 81l1.6 0.5M77 54l2.2 1.0M44 39l1.7 0.6M15 29l2.1 0.2M5 59l1.1 0.7M41 33l2.4 0.4M36 20l1.7 0.5M31 70l1.2 0.8M77 10l0.7 0.4M65 58l1.0 0.5M16 43l0.7 0.9M76 89l1.9 1.2M3 28l2.3 1.0M35 88l1.7 1.0M26 19l1.4 0.3M33 89l1.2 0.2M5 17l2.0 0.6M25 10l2.4 0.6M18 6l0.7 0.4M58 15l0.7 0.7M22 93l0.8 0.7M66 39l2.4 0.7M21 39l0.7 0.6M22 83l2.1 0.7M4 24l1.0 0.4M20 81l0.9 0.3M79 53l2.4 0.6M77 61l2.0 0.9M43 10l1.0 1.1M77 86l1.2 0.9M68 60l2.1 0.7M56 64l1.1 1.1M81 8l2.3 1.2M57 5l2.2 0.3M82 62l0.7 0.4M54 53l1.9 1.1M19 1l2.3 0.2M75 12l2.1 1.0M75 52l2.2 0.4M57 31l2.2 1.0M41 49l0.6 0.2M51 46l2.2 0.8M13 34l2.0 0.7M2 78l2.1 0.3M47 36l2.0 0.5M21 46l2.3 0.3M11 58l2.2 0.7M37 80l2.0 0.3M75 19l1.1 1.0M36 74l0.9 1.1M16 15l1.5 0.5M47 84l1.9 0.2M27 51l1.5 0.9M42 8l1.0 1.0M31 72l2.4 0.8M58 57l1.2 1.1M40 85l1.2 1.1M67 57l1.4 0.3M66 34l1.8 0.3M8 14l2.1 0.4M77 35l1.6 0.6M53 10l1.3 1.1" stroke="#cfeedd" strokeOpacity={0.13} strokeWidth={0.8} strokeLinecap="round" />
         </pattern>
       </defs>
       <path d={arch(0)} fill="#5d3410" />

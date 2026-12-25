@@ -163,6 +163,8 @@ export function BoxFrame({ w, h, tall = 47.5, button, children }: BoxFrameProps)
       <div
         style={{
           position: "relative",
+          // Its host centres it under the header; the signed pictures centre it on the whole screen.
+          top: -26,
           width: `min(100%, ${w}px, ${tall}dvh)`,
           aspectRatio: `${w} / ${h}`,
           margin: "0 auto",

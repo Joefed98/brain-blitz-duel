@@ -54,8 +54,9 @@
   background: #ff4d5e;
 }
 .cups-lamps[data-lit] i[data-lamp="won"] {
-  background: #ffeaa6;
-  box-shadow: 0 0 7px 1px rgba(255, 214, 120, 0.7);
+  border-color: #ffe9a6;
+  background: #ffe79c;
+  box-shadow: 0 0 9px 2.5px rgba(255, 226, 140, 0.55);
 }
 .cups-dial {
   position: absolute;
@@ -70,6 +71,7 @@
 .cups-dial svg {
   position: absolute;
   inset: 0;
+  overflow: visible;
 }
 .cups-dial-face {
   fill: #1f0a22;
@@ -77,14 +79,16 @@
 .cups-dial-arc {
   fill: none;
   stroke: #ffd970;
-  stroke-width: 3.2;
+  stroke-width: 3.1;
+  stroke-linecap: round;
   transform: rotate(-90deg);
   transform-origin: 50% 50%;
 }
 .cups-dial b {
   position: relative;
-  font-size: 20px;
-  font-weight: var(--jz-weight-black);
+  font-size: 23px;
+  font-stretch: 78%;
+  font-weight: var(--jz-weight-bold);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }

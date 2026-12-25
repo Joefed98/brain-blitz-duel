@@ -22,6 +22,14 @@ export const THREE_ENGINE_GAMES: readonly string[] = [
   "slipstream",
   "curling",
   "homerun",
+  "bastion",
+  "orbit",
+  "vertigo",
+  "flip",
+  "bullseye",
+  "bintoss",
+  "alleyroll",
+  "puckrush",
 ];
 
 /**

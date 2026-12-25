@@ -33,12 +33,15 @@ import type { BullseyeState } from "@/lib/arcade/bullseye";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { BULLSEYE_REV_COMEBACK, FP_ARROWS, FP_BOSS_HALF, FP_CH, FP_DONE, FP_FACE_R, FP_HOOP_R, FP_HOOP_Z, FP_MARK, FP_RING, FP_X_R, fpBossAt, type FpState } from "@/lib/arcade/flight10";
 import {
-  drawFlightBackdrop, drawFlightNear, drawFlightOverlay, fpBarHeight, fpFestoonBulbs, fpLightOf, fpLive, fpNewView, fpWorldCamera,
+  drawFlightBackdrop, drawFlightNear, drawFlightOverlay, fpBarHeight, fpFestoonBulbs, fpLightOf, fpLive, fpNewView, fpSignedLook, fpWorldCamera,
   FP_BOLLARD_H, FP_BOLLARD_X, FP_BOLLARD_ZS, FP_DECK_HALF, FP_DECK_LEN, FP_FESTOON_Z,
 } from "@/lib/arcade/flight10.renderer";
 import { FP_Z_SCALE } from "@/lib/arcade/flightLayout";
 import { createHost, type ThreeHost } from "../host";
 import { applyLighting } from "../lighting";
+import { FIELD_3D } from "./field3d.data";
+import { archeryFieldOn } from "./field3d";
+import { loadLook } from "./lookKit3d";
 import { mul, type CameraMatrices } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
 
@@ -289,13 +292,23 @@ class Flight3dView implements ThreeView<BullseyeState> {
 
 const isFlight = (state: BullseyeState) => (state as unknown as FpState).fp === FP_MARK && ((state as unknown as FpState).rev ?? 0) >= BULLSEYE_REV_COMEBACK;
 
+/** The packed models, and the field behind them: the 2D look's own picture, already fetched for the round. */
+const LOOK = { ...FIELD_3D, field: "/sports/flightpath/field.webp" } as const;
+
 export const threeView: ThreeViewModule<BullseyeState> = {
+  // Today's stamp plays on the signed archery field (field3d.ts); bullRev 10 keeps the golden-hour range above.
   supports: (state) => isFlight(state),
-  preload: () => Promise.resolve(),
+  preload: () =>
+    loadLook(LOOK).then(
+      () => undefined,
+      () => undefined,
+    ),
   async create(canvas, state, onLost) {
     if (!isFlight(state)) return null;
+    const signed = fpSignedLook(state as unknown as FpState);
+    const parts = signed ? await loadLook(LOOK) : null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
-    return new Flight3dView(host);
+    return parts ? archeryFieldOn(host, parts) : new Flight3dView(host);
   },
 };

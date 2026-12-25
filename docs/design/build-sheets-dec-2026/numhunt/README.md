@@ -1,14 +1,10 @@
-# Ascend (`numhunt`): build beside its signed pictures
+# Ascend comparison
 
-Made by `bun scripts/shots/signed-compare.ts numhunt`. Every difference, however small, or "none".
+[Review notes and remaining differences](../../../build-dec-2026/differences/numhunt.md)
 
-The numbers are the items of [`docs/build-dec-2026/differences/numhunt.md`](../../../build-dec-2026/differences/numhunt.md), written out there in full.
+Each sheet shows the build at 375×667 and 390×844 with the signed art. The two finish frames show the midpoint and the end. Compare with the same paths on the [looks branch](https://github.com/Joefed98/brain-blitz-duel/tree/claude/looks-speed-a-dec24/docs/design/build-sheets-dec-2026/numhunt) for the earlier build.
 
-| Sheet | Differences at 375x667 | Differences at 390x844 |
+| Play | Finish | Performance box |
 | --- | --- | --- |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | Items 1, 2, 7 | Items 1, 2, 7 |
-| [box-win.jpg](box-win.jpg) | Items 1, 7 | Items 1, 7 |
-| [finish-loss-clock.jpg](finish-loss-clock.jpg) | Items 3, 5 | Items 3, 5 |
-| [finish-win.jpg](finish-win.jpg) | Items 4, 5, 6 | Items 4, 5, 6 |
-| [look-easy.jpg](look-easy.jpg) | Items 5, 8 | Items 5, 8 |
-| [look-expert.jpg](look-expert.jpg) | Items 5, 8 | Items 5, 8 |
+| [Easy](look-easy.jpg) | [Win](finish-win.jpg) | [Win](box-win.jpg) |
+| [Expert](look-expert.jpg) | [Timeout](finish-loss-clock.jpg) | [Timeout](box-loss-clock.jpg) |
