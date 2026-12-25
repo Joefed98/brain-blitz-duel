@@ -205,14 +205,18 @@ def skins(n):
         return study, dict(face=g("f", "#7f889b"), panel=g("p", "#5e667a"), metal=g("metal", "#aab2c4", .4, .6), dark=dk, back=g("b", "#2c3242", .8), crest=none)
     raise SystemExit(n)
 
-if __name__ == "__main__":
+def render(n, out, smp, k, dress):
+    """Render one dressed frame flat on and cut the four pieces."""
     from PIL import Image
-    a = sys.argv[1:]; n, out = a[0], a[1]; smp = int(a[2]) if len(a) > 2 else 48; k = float(a[3]) if len(a) > 3 else 1.0
     os.makedirs(out, exist_ok=True); w, h = round(W * 100 * k), round(1080 * k)
-    sc = reset(w, h, smp); sc.render.film_transparent = True; fn, s = skins(n); fn(s)
+    sc = reset(w, h, smp); sc.render.film_transparent = True; fn, s = dress(); fn(s)
     c = ortho(w, h); c.data.ortho_scale = W; full = f"{out}/{n}-full.png"; save(full); im = Image.open(full); u = 100 * k
     cut = lambda x, y, ww, hh: im.crop(tuple(round(v * u) for v in (x, y, x + ww, y + hh)))
     cut(0, 0, SX, 10.8).save(f"{out}/{n}-side.png"); cut(SX, 0, JX, 10.8).save(f"{out}/{n}-jamb.png")
     cut(SX + JX, 0, RX - .2, RT).save(f"{out}/{n}-rail-t.png"); cut(SX + JX, 10.8 - RT, RX - .2, RT).save(f"{out}/{n}-rail-b.png")
     # in u: where the side board's clear face and its outer edge sit inside side.png
     json.dump({"face": [(P + W / 2 - PW / 2) * 100, (5.4 - PZ - PH / 2) * 100, PW * 100, PH * 100], "side": SX * 100, "jamb": JX * 100, "jw": JW * 100, "rail": RT * 100}, open(f"{out}/kit.json", "w"))
+
+if __name__ == "__main__":
+    a = sys.argv[1:]; n, out = a[0], a[1]
+    render(n, out, int(a[2]) if len(a) > 2 else 48, float(a[3]) if len(a) > 3 else 1.0, lambda: skins(n))

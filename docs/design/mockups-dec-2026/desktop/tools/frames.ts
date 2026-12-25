@@ -22,6 +22,7 @@ export interface Game {
   /** The board's own shape, w / h, never changed. */ ratio: number;
   board: string;
   crop?: boolean;
+  /** The picture is exactly the board (round 3). */ whole?: boolean;
   ground?: string;
   world: string;
   cab: string;
@@ -206,7 +207,7 @@ export const icon = {
 };
 const icons = `<div class="icons">${icon.sound}${icon.full}${icon.menu}</div>`;
 export const boardImg = (g: Game) =>
-  `<div class="screen" style="${g.ground ? `background:${g.ground}` : ""}"><img class="${g.crop ? "crop" : "fit"}" src="${file(`${ASSETS}/boards/${g.board}.png`)}"></div>`;
+  `<div class="screen" style="${g.ground ? `background:${g.ground}` : ""}"><img class="${g.whole ? "whole" : g.crop ? "crop" : "fit"}" src="${file(`${ASSETS}/boards/${g.board}.png`)}"></div>`;
 export const worldUrl = (g: Game) => file(`${ASSETS}/worlds/${g.world}.png`);
 
 export const BASE = `
@@ -218,6 +219,7 @@ body{--t2:#B5C6DD;--t3:#B0BCDA;--gold:#E2C07A;--cy:#22E4FF;position:relative}
 .board{position:absolute}
 .screen{position:absolute;inset:0;overflow:hidden}
 .screen img{position:absolute;display:block}
+.screen img.whole{width:100%;height:100%;left:0;top:0}
 .screen img.crop{width:100%;left:0;top:calc(-4/1060*100%);height:calc(1080/1060*100%)}
 .screen img.fit{left:0;right:0;top:0;bottom:0;margin:auto;width:calc(100% - 20*var(--u));height:calc(100% - 20*var(--u));object-fit:contain}
 h1{font-stretch:125%;font-weight:900;letter-spacing:-.01em;line-height:1}

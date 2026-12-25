@@ -1,8 +1,14 @@
 # Desktop design mockups (24 Dec 2026)
 
-Pictures only: no app code is changed. Joe picks a direction, or a mix, before anything is built.
+Pictures only: no app code is changed.
 
-**Joe picked a mix of A and C. It is drawn in [round 2](round-2/README.md).** What follows is round 1.
+**To build it, start with the [build notes](BUILD-NOTES.md).**
+
+1. Round 1, below: how the app looks today, and three directions.
+2. [Round 2](round-2/README.md): Joe picked a mix of A and C, and passed it.
+3. [Round 3](round-3/README.md): that design finished for all 108 games.
+
+What follows is round 1.
 
 | Sheet | What it shows |
 | --- | --- |
