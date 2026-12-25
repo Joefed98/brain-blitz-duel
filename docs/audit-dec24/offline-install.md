@@ -393,6 +393,7 @@ A player on today's live version gets the update fixes from the release after th
 
 1. **Music.** What is fetched ahead today stays fetched ahead. The room comes from re-saving the tracks that are at 192 kbps at 128, at the same loudness. There are four: Home and Practice, the round intro, the results music and Tempo. It frees 1.8 MB. **Joe listened on 25 Dec: 128 kbps is fine.** The files go in with the follow-up PR.
    How they were made, so they can be made again: `fix.load`, then `fix.write(..., 128, loop=...)` from `scripts/sound-audit-nov-2026/fix.py`, with the level nudged until it is within 0.05 LUFS of the old file. `loop=True` for `music_menu`, `intro_loop` and `music_reveal`; `loop=False` for `music_beat`, whose start must stay on the beat. Sizes: 929,958 bytes for the first three and 962,559 for `music_beat`.
+   **The other 18 tracks fetched ahead go to 112 kbps** (Joe heard no difference in the Apex sample, 25 Dec), so the four flat pictures fit. Table under "The 18 tracks at 112 kbps".
 2. **The phone's scores go on** once storage is under 64 MB with them on. Measured on this build with the new music: **62.3 MB**; with the 62 small effects as well, **63.0 MB**; with the four games' flat pictures as well, **64.5 MB**, which is over.
 3. **Check lines:** all four yes, and made. The marking line came with a condition, now asserted in `room-practice-grade-check` and played out in `offline-practice-check`: the server marks every offline round again from its moves, its score is the one stored and shown, and a best or star that was wrong is put right.
 4. **Flat pictures of Apex, Top Bins, Slipstream and Downhill:** fetched ahead once there is room. 0.5 MB short today.
@@ -553,6 +554,33 @@ Measured with the scores on. The limit is 64 MB.
 | Voice lines (13, at 192, one channel) to 96 | about 0.2 MB | None expected; would need listening to |
 | Effects saved at 192 (48) to 128 | about 0.3 MB | Same |
 | The code of screens that need a signal (rooms, rated, TV, shop, the Daily, friends, tournaments) kept only once opened | about 0.6 MB | Those screens' code is fetched the first time after each update |
+
+## The 18 tracks at 112 kbps (for the follow-up PR, not in this one)
+
+Made the same way as the four at 128, from the files in `public/sounds/`: `fix.write(..., 112, loop=True)`, except `music_beat_neonhighway` and `music_beat_pixelrush`, which are locked to Tempo's chart and take `loop=False`. Each was measured with `scripts/sound-audit-nov-2026/measure.py` before and after. Every one has exactly the same length, starts on the same sample, and is within 0.1 LUFS of the old file. Together they free **1.9 MB**, which should bring the phone to about 62.6 MB of 64 with the scores, the small effects and the flat pictures all on (64.5 before; to be measured on the follow-up's own build).
+
+| Track | LUFS before, after | True peak before, after (dB) | Bytes before, after |
+|---|---|---|---|
+| `music_alleyroll` | -18.5, -18.4 | -6.6, -5.5 | 858,905, 752,273 |
+| `music_bastion` | -18.4, -18.4 | -4.7, -4.0 | 961,305, 841,873 |
+| `music_beat_neonhighway` | -17.9, -17.9 | -3.9, -3.0 | 1,201,258, 1,051,062 |
+| `music_beat_pixelrush` | -17.9, -17.9 | -3.7, -3.4 | 1,201,258, 1,051,062 |
+| `music_blockfall` | -18.5, -18.4 | -6.2, -5.8 | 872,697, 763,610 |
+| `music_cross` | -18.5, -18.5 | -5.9, -5.5 | 931,630, 815,176 |
+| `music_curling` | -18.5, -18.5 | -5.4, -5.1 | 630,281, 552,228 |
+| `music_freecell` | -18.4, -18.4 | -4.6, -4.6 | 759,430, 665,233 |
+| `music_mahjong` | -18.4, -18.4 | -3.6, -3.5 | 769,461, 674,010 |
+| `music_matchup` | -18.5, -18.6 | -7.1, -7.3 | 817,945, 715,702 |
+| `music_minesweeper` | -18.4, -18.4 | -3.1, -2.9 | 895,685, 784,456 |
+| `music_minigolf` | -18.5, -18.5 | -4.7, -4.6 | 835,917, 732,159 |
+| `music_pinball` | -20.4, -20.4 | -7.5, -7.4 | 738,114, 646,582 |
+| `music_pokersquares` | -18.5, -18.5 | -5.9, -5.9 | 884,400, 774,582 |
+| `music_pool` | -18.4, -18.4 | -6.3, -6.3 | 743,966, 650,970 |
+| `music_racing` | -18.4, -18.4 | -6.4, -6.5 | 896,939, 785,553 |
+| `music_ricochet` | -18.5, -18.5 | -4.2, -4.2 | 924,106, 808,593 |
+| `music_tripeaks` | -18.5, -18.5 | -6.1, -5.6 | 892,759, 781,896 |
+
+`music_mahjong` is the one to listen to at the point where it loops: its join measures a little rougher (1.8 against 0.6 times a normal step). The track has steps up to 9 times all through, and the difference sits about 21 dB under the music, so it should not be heard.
 
 ## Check lines that needed changing (made, with Joe's yes of 25 Dec)
 
