@@ -690,8 +690,8 @@ function drainFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): voi
   }
   c.save();
   c.globalCompositeOperation = "lighter";
-  // The shock climbs the table in flat rings, closing as it nears the top.
-  if (!end.still) for (let i = 0; i < 7; i++) {
+  // The shock climbs the table in flat rings, closing as it nears the top; 390 ms apart, for the same limit.
+  if (!end.still) for (let i = 0; i < 7; i += 3) {
     const k = from(t, 800 + i * 130, 2200 + i * 130);
     if (k <= 0 || k >= 1) continue;
     const v = foot - 40 - (h * 0.66) * k;
@@ -716,12 +716,13 @@ function clockFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): voi
   const v = top + (foot - top) * k;
   c.save();
   c.globalCompositeOperation = "lighter";
-  // The last seconds close in on the ball's end of the table.
-  if (!end.still) for (let i = 0; i < 8; i++) {
+  // The last seconds close in on the ball's end of the table, a ring every 420 ms: no spot lights more than three times a
+  // second (the photosensitive limit; Joe, 25 Dec 2026).
+  if (!end.still) for (let i = 0; i < 8; i += 2) {
     const q = from(t, 60 + i * 210, 1360 + i * 210);
     if (q <= 0 || q >= 1) continue;
     const r = (1 - q) ** 0.8;
-    ring(c, i % 2 ? VIOLET : "#FF5CC0", Math.min(1, q * 9), 2.3, MID, h * 0.44, 4 + 152 * r, 8 + h * 0.39 * r);
+    ring(c, i % 4 ? VIOLET : "#FF5CC0", Math.min(1, q * 9), 2.3, MID, h * 0.44, 4 + 152 * r, 8 + h * 0.39 * r);
   }
   for (const x of [14, P4_LANE_INNER - 4]) neon(c, "#FF4FB0", 0.95, 2.4, () => {
     c.moveTo(x, top);
