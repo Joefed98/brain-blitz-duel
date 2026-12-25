@@ -73,3 +73,11 @@ The combined show earns premium status. Stable colours let me find my stack afte
 **Pick — 01. Keep the theatre and give the Captain a fact to call. Use a common scale and distinguish the round gain from the total. At 16, prefer the horizontal names in 02.**
 
 This compares the planned live-picture stage. The first build described in the notes can show stacks and captions before pictures are available.
+
+## [12   Room and match moments](12.png)
+
+The lamps make a match feel continuous. Saving the Captain’s full entrance for the final gives it weight. Both are premium. The weakest held frame is the lead change. The old score falls into shadow just when I need to compare it, especially in the 0.9-second repeat.
+
+**Pick — Claude overall. Borrow the explicit four-point margin from 01. Keep the full cards for the walk-on and resist a second Captain entrance.**
+
+Reference frames are enlarged from the signed timing strips in PR 926. These are independent moments, not consecutive score updates.
