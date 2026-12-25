@@ -1,6 +1,6 @@
 # Party games, December 2026
 
-**Rounds 2 and 3 replace this: [the eight arena games](round-2/README.md), [the finished look](round-3/README.md), and [the Joulz cast](cast/README.md).** Joe wants action games on the TV. Tall Story, Big Talk, Loudspeller and Same Boat are dropped; Join the Storm and Ring Out carry on. What follows is round 1, kept as it was.
+**Rounds 2 and 3 replace this: [the eight arena games](round-2/README.md), [the finished look](round-3/README.md), and [the Joulz cast](cast-2/README.md).** Joe wants action games on the TV. Tall Story, Big Talk, Loudspeller and Same Boat are dropped; Join the Storm and Ring Out carry on. What follows is round 1, kept as it was.
 
 Ideas and mockups only: no app code. Open `index.html` for everything (all 35 ideas, the six concepts, storyboards, the Party Night, the live-server list).
 
