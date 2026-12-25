@@ -47,3 +47,9 @@ Keep the turn. The Captain looking away makes a great promise, and facing the ro
 **Pick — 01. Put the TV code on one baseline and echo the colours on the host phone. Keep remote entry one OK away. On connection replace the code with the host’s name and turn the Captain once.**
 
 Reserve the four-character room code for joining. On loss say “Party paused” or “Classic continues” on both displays. The original TV says play moved to phones while the Party phone says paused. The QR and codes here are mock data. Test scan distance and O/0 confusion from the sofa.
+
+## [08   First welcome](08.png)
+
+The illustrated cards actually teach the choices. Spotlighting one real move, waiting for Go and asking for a name after 197 is premium sequencing. “Save” is the one weak word. A newcomer might think the score depends on registering.
+
+**Pick — Claude. Keep the big art and the real board. Borrow “Keep this name” from 01. The extra three-number exercise in 02 costs another transition.**
