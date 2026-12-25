@@ -3,6 +3,40 @@
    small below it. On GO the number's place is taken by "GO!" as the bolt bursts (goRelease.ts). Gold is --jz-gold-ink
    (the same gold on dark, darker on a light surface; DESIGN.md "Bolt motifs"). Transforms and opacity only. */
 
+/* The still held over a play screen until its first frame (screenHold.ts): it takes every tap, so none lands early. */
+.start-hold {
+  position: fixed;
+  z-index: 940;
+  overflow: hidden;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* The count is being drawn under the loading screen (nothing of it has begun), or this phone missed part of it. */
+.intro-count[data-held] .animate-countdown-number {
+  animation: none;
+}
+.intro-count[data-held],
+.intro-count[data-part] .intro-countdown-number {
+  visibility: hidden;
+}
+/* Reduce Motion's near-zero transitions (styles.css) would hand the change down one element a frame: the 3 came 50 ms late. */
+@media (prefers-reduced-motion: reduce) {
+  .intro-count,
+  .intro-count * {
+    transition-property: none !important;
+  }
+}
+.intro-count-note {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--jz-space-24);
+  margin: 0;
+  text-align: center;
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+}
+
 .countdown-block {
   display: flex;
   flex-direction: column;
