@@ -247,7 +247,17 @@ const { INTRO_MS } = await import("../src/lib/duel/types");
   const startedAt = Date.now();
   const intro = (now: number) => (
     <QueryClientProvider client={queries}>
-      <RoundIntro round={1} type="sudoku" startedAt={startedAt} now={now} outcomes={[]} practice onReady={() => undefined} />
+      <div data-particle-shape="disc">
+        <RoundIntro round={1} type="sudoku" startedAt={startedAt} now={now} outcomes={[]} practice onReady={() => undefined} />
+      </div>
+    </QueryClientProvider>
+  );
+  // The play screen that takes over from it (GO comes on its first frame: components/moments/startGate.ts, 24 Dec 2026).
+  const playing = (
+    <QueryClientProvider client={queries}>
+      <section data-particle-shape="disc">
+        <div data-game-stage />
+      </section>
     </QueryClientProvider>
   );
   // Before the countdown: Ready and Back taps are buttons, never haptics.
@@ -255,7 +265,7 @@ const { INTRO_MS } = await import("../src/lib/duel/types");
   const introTaps = await clickAll("button");
   check(introTaps >= 1 && calls.length === 0, `the intro's ${introTaps} button taps made ${calls.length} haptic calls`);
   fresh();
-  // 3, 2, 1 (a second apart, as the shared clock ticks), then GO from the intro's own timer.
+  // 3, 2, 1 (a second apart, as the shared clock ticks), then GO with the round.
   const at3 = startedAt + INTRO_MS - 2400;
   await draw(intro(at3));
   await sleep(250);
@@ -263,8 +273,11 @@ const { INTRO_MS } = await import("../src/lib/duel/types");
   await sleep(250);
   await draw(intro(at3 + 2000));
   check(same(calls, [pat("tick"), pat("tick"), pat("tick")]), `tick on 3, 2, 1 (${JSON.stringify(calls)})`);
-  // GO lands INTRO_MS after startedAt (2.4 s after "3" on the intro's own clock).
+  // The count is over 2.4 s after "3", but GO waits for the round: nothing on the intro's own clock.
   await sleep(2600);
+  check(same(calls, [pat("tick"), pat("tick"), pat("tick")]), `no go before the round is on screen (${JSON.stringify(calls)})`);
+  await draw(playing);
+  await sleep(200);
   check(same(calls, [pat("tick"), pat("tick"), pat("tick"), pat("go")]), `go on GO (${JSON.stringify(calls)})`);
   await clear();
   // Setting off: a whole countdown is silent.

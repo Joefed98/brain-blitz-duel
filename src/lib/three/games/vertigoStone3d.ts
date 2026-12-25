@@ -18,7 +18,7 @@ import { VG_GAP, VG_GEM_R, VG_GLASS, VG_MOVER, VG_MOVER_LEAD, VG_MOVER_PW, VG_ST
 import { drawVertigo, vgLiveView } from "@/lib/arcade/vertigo.renderer";
 import { KIT, vertigoArtReady, vgImage } from "@/lib/arcade/vertigoArt.renderer";
 import { VG_BALL, type VgBallPose } from "@/lib/arcade/vertigoBall";
-import { castStone, ISLE_R, islesOf, pierAt, solid, type StoneCast } from "@/lib/arcade/vertigoStone.renderer";
+import { castStone, ISLE_R, islesWith, pierAt, solid, type Isle, type StoneCast } from "@/lib/arcade/vertigoStone.renderer";
 import { VG_HOVER, vgHeading, vgPieceLayout, vgScenePt, vgStateLayout, type VgLayout } from "@/lib/arcade/vertigoView";
 import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import type { ThreeHost } from "../host";
@@ -248,7 +248,7 @@ export function layRoad(L: VgLayout, keep: ((p: VgPiece) => boolean) | null): Ro
       for (const [x0, x1, y] of [[0.34, 0, 0.012], [0.24, 0.17, 0.03], [0.12, 0.05, 0.03]] as const) bar(out.bronze, N, b - x0, b - x1, -wide, wide, 0, y);
     }
     for (const e of [-1, 1])
-      for (const [u, y, k, many] of [[e * (hw - 0.2), -0.02, 0.13, p.strip === e ? 0 : 5], [e * (hw + 0.045), -0.13, 0.2, 7]] as const)
+      for (const [u, y, k, many] of [[e * (hw - 0.2), -0.02, 0.13, p.strip === e ? 0 : 8], [e * (hw + 0.045), -0.13, 0.2, 9]] as const)
         for (let n = Math.floor((b - a) * many); n > 0; n--) {
           const s = a + r() * (b - a);
           const h = k * (0.7 + r() * 0.8);
@@ -399,7 +399,7 @@ function valley(img: HTMLCanvasElement | HTMLImageElement): Mesh<PlaneGeometry, 
     vertexShader: "varying vec3 w; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }",
     fragmentShader: `uniform sampler2D map; uniform vec3 eye; varying vec3 w; void main(){ float d=distance(w,eye); vec3 c=texture2D(map,vec2(w.x,-w.z)/400.).rgb*vec3(.5,.56,.52); 
  float a=clamp(1.-exp(-pow(d*.0066,2.))*.86,.14,1.); vec3 air=mix(pow(vec3(112.,150.,164.)/255.,vec3(2.2)),pow(vec3(209.,214.,217.)/255.,vec3(2.2)),smoothstep(140.,700.,d));
- c=pow(mix(pow(c,vec3(1./2.2)),pow(air,vec3(1./2.2)),a),vec3(2.2)); gl_FragColor=vec4(c,1.);
+ c=pow(mix(pow(c,vec3(1./2.2)),pow(air,vec3(1./2.2)),a),vec3(2.2)); c*=mix(vec3(.84,.74,1.),vec3(1.),smoothstep(140.,700.,d)); gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`,
   }));
@@ -458,7 +458,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
   private readonly trunks: InstancedMesh;
   /** What belongs to one course: made when it is first seen, and again when a finish leaves a road out. */
   private road: { L: VgLayout; keep: string; all: Group } | null = null;
-  private land: { L: VgLayout; list: Land[]; all: Group } | null = null;
+  private land: { L: VgLayout; spot: string; list: Land[]; all: Group } | null = null;
   private stood = NaN;
   private ratio = 1;
 
@@ -676,8 +676,9 @@ export class VertigoStoneView implements ThreeView<VgState> {
   }
 
   /** The islands with what grows on them, the piers that carry the road, and the water that falls from them. */
-  private setLand(L: VgLayout): void {
-    if (this.land?.L === L) return;
+  private setLand(L: VgLayout, under?: Isle): void {
+    const spot = under?.w.join() ?? "";
+    if (this.land?.L === L && this.land.spot === spot) return;
     if (this.land) this.stage(this.land.all);
     const all = new Group();
     const list: Land[] = [];
@@ -742,10 +743,10 @@ export class VertigoStoneView implements ThreeView<VgState> {
       }
     };
     const turns = stream(41);
-    for (const q of islesOf(L)) {
-      const s = q.k === 0.8 ? pierAt(L, q) : null;
+    for (const q of islesWith(L, under)) {
+      const s = q.pier !== undefined ? q.pier : q.k === 0.8 ? pierAt(L, q) : null;
       const [x, y, z] = [q.w[0], q.w[2], -q.w[1]];
-      island(q.i, x, y, z, q.k, turns() * TAU, { fall: turns() < 0.62, ...(s === null ? {} : { clear: (v: Vector3) => Math.hypot(v.x - x, v.z - z) < 1.1 }) });
+      island(q.i, x, y, z, q.k, turns() * TAU, { fall: q === under || turns() < 0.62, ...(q === under ? { full: 2 } : {}), ...(s === null ? {} : { clear: (v: Vector3) => Math.hypot(v.x - x, v.z - z) < 1.1 }) });
       if (s === null) continue;
       for (const u of [-0.55, 0.55]) {
         const p = vgScenePt(L, s, u, -0.5);
@@ -782,7 +783,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
     }
     all.add(this.own(clouds(L)));
     this.host.scene.add(all);
-    this.land = { L, list, all };
+    this.land = { L, spot, list, all };
     this.stood = NaN;
   }
 
@@ -901,7 +902,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
     const out = to(p.axle);
     const up = to(p.up);
     const back = to(p.ahead).negate();
-    const k = VG_BALL.r / 0.3;
+    const k = (VG_BALL.r / 0.3) * (p.size ?? 1);
     this.ball.matrix.makeBasis(out, up, back).scale(new Vector3(k, k, k)).premultiply(new Matrix4().makeScale(1, p.squash, 1)).setPosition(to(p.centre));
     this.ball.matrixWorldNeedsUpdate = true;
   }
@@ -919,7 +920,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
     if (!v || !k.gate) return;
     this.eye.set(v.eye[0], v.eye[2], -v.eye[1]);
     this.setRoad(v.L, k.shown);
-    this.setLand(v.L);
+    this.setLand(v.L, v.land);
     this.stand(this.eye);
     this.moving(k, s);
     const g = k.gate;
@@ -928,7 +929,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.grille.matrix.copy(pose(vgScenePt(g.L, g.s, 0, g.lift + (g.grille ?? 0)), vgHeading(g.L, g.s)));
     // In front of the arch and inside it, where the lamps are.
     this.blaze.position.set(0, 2.6, 1.1).applyMatrix4(this.gate.matrix);
-    this.blaze.intensity = Math.max(0, v.lamps - 0.7) * 17;
+    this.blaze.intensity = Math.max(0, v.lamps - 0.7) * 5;
     this.lamp.emissiveIntensity = 2.6 * (v.lamps / 0.55) ** 1.3;
     this.seam.emissiveIntensity = s.boost > 0 && !s.ended ? 3.2 : 1.1;
     this.ball.visible = false;
@@ -947,7 +948,40 @@ export class VertigoStoneView implements ThreeView<VgState> {
     }
     this.host.setCamera(v.cam);
     this.host.render(size.width, size.height, this.ratio);
+    if (v.rush) this.streak(ctx, v.rush, size);
     foot3d(ctx, this.host.renderer?.domElement, size);
+  }
+
+  private readonly smear = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
+  /** The road nearest the eye streaks toward it: the picture's foot laid over itself, each time a little larger from where the road goes. */
+  private streak(ctx: CanvasRenderingContext2D, k: number, size: CanvasSize): void {
+    const from = this.host.renderer?.domElement, g = this.smear;
+    if (!from || !g || this.lite) return;
+    // Soft anyway, so one pixel to a CSS one; only the last 40% of the picture.
+    const w = Math.round(size.width), top = Math.round(size.height * 0.6), h = Math.round(size.height) - top, y = from.height * 0.6, eye = -h * 0.35;
+    if (g.canvas.width !== w || g.canvas.height !== h) [g.canvas.width, g.canvas.height] = [w, h];
+    g.globalCompositeOperation = "copy";
+    g.globalAlpha = 1;
+    g.drawImage(from, 0, y, from.width, from.height - y, 0, 0, w, h);
+    g.globalCompositeOperation = "source-over";
+    // Each time over itself doubles how many places it is blurred from: sixteen in four, so no single one shows.
+    g.globalAlpha = 0.5;
+    for (let i = 0; i < 4; i++) {
+      const s = 1 + 0.0072 * 2 ** i * k;
+      g.drawImage(g.canvas, 0, 0, w, h, (w / 2) * (1 - s), eye * (1 - s), w * s, h * s);
+    }
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "destination-in";
+    const f = g.createLinearGradient(0, h * 0.18, 0, h * 0.55);
+    f.addColorStop(0, "rgba(0,0,0,0)");
+    f.addColorStop(1, `rgba(0,0,0,${Math.min(1, k * 2.4)})`);
+    g.fillStyle = f;
+    g.fillRect(0, 0, w, h);
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.drawImage(g.canvas, 0, top, w, h);
+    ctx.restore();
   }
 
   dispose(): void {
