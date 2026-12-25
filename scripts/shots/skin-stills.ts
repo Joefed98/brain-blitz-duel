@@ -37,7 +37,7 @@ const SHOTS: Readonly<Record<string, Shot>> = {
   "game-skin.top-bins.retro-leather": { game: "freekick", eye: [-1.7, 0.25, 5.1], aim: [0, 0.06, 0], fov: 24.5, turn: [6, 14, 8] },
   "game-skin.top-bins.comet": { game: "freekick", eye: [-0.8, 0.35, 5.6], aim: [0.42, 0.18, 0], fov: 28, turn: [20, 10, 0], fly: true },
   "game-skin.cue-ball.pixel-pool": { game: "pool", eye: [-0.5, 2.3, 7.2], aim: [0.05, 0.15, -0.5], fov: 27, turn: [-22, -10, 0] },
-  "game-skin.apex.racing-stripes": { game: "racing", eye: [-3.9, 1.8, -5.8], aim: [-0.1, 0.42, -0.6], fov: 30 },
+  "game-skin.apex.racing-stripes": { game: "racing", eye: [-3.9, 2.35, -5.8], aim: [-0.1, 0.42, -0.6], fov: 34 },
   "game-skin.curl-champ.glacier": { game: "curling", eye: [4.1, 1.7, 2.3], aim: [0, 0.46, 0], fov: 25 },
 };
 

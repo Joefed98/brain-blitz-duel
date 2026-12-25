@@ -1565,7 +1565,7 @@ export class RacingView implements ThreeView<RacingState> {
     disposeGroup(this.car.root, this.kit);
     for (const o of this.wornParts.splice(0)) o.dispose();
     this.car = buildCar();
-    if (skin) stripedCar(this.car.body, this.car.paint as MeshPhysicalMaterial, this.car.trim as MeshPhysicalMaterial, this.wornParts, this.host.software);
+    if (skin) stripedCar(this.car.body, this.car.wheels, this.car.paint as MeshPhysicalMaterial, this.car.trim as MeshPhysicalMaterial, this.wornParts, this.host.software);
     if (this.host.software) liteMaterials(this.car.root);
     this.scene.add(this.car.root);
   }

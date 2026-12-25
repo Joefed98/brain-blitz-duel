@@ -148,7 +148,7 @@ def charge(layer=None):
     and a storm all round. Layers: "core" (the orb, and all it lights), "a" and "b" (two sets of lightning, taken in
     turn)."""
     lobes("#000505", [((0.2, 1, 0.45), 6.0, "#0A4A46", 0.9), ((-0.5, -0.6, 0.8), 8.0, "#3C7A78", 0.8)])
-    cam((-2.0, -13.4, 0.9), (0.05, 0, 1.5), lens=32, at=(231, 57))
+    cam((-2.0, -16.8, 0.34), (0.05, 0, 1.42), lens=32, at=(231, 57))
     core = layer == "core"
     k0 = 1.0 if core else 0.10 if layer else 0.0
     TOP = Vector((0, 0, 3.12))
@@ -188,6 +188,27 @@ def charge(layer=None):
         al = np.linspace(a0, a1, 34)
         for r, w, zz, m_ in ((1.62, 0.085, 0.0, steel), (1.62, 0.028, 0.10, slot), (1.50, 0.04, -0.07, stone)):
             wire([(r * math.cos(q), r * math.sin(q), 2.72 + zz) for q in al], w, m_, res=3)
+    # A processional stair between luminous channels, flanked by stepped
+    # sanctuaries. The terraces retreat in depth towards the generator.
+    for i in range(18):
+        y, z = -3.5 + 0.155*i, -1.20 + 0.115*i
+        w = 0.96 - 0.023*i
+        box((0, y, z), (w*2, 0.24, 0.18), stone, 0.02)
+        for sign in (-1, 1):
+            box((sign*w, y, z+0.12), (0.16, 0.23, 0.23), steel, 0.018)
+            box((sign*w, y, z+0.24), (0.07, 0.24, 0.025), slot, 0.006)
+    for sign in (-1, 1):
+        for dist, y, height in ((2.35, -0.6, 1.35), (3.2, 0.25, 2.4), (4, 1.8, 1.65)):
+            x = sign*dist
+            box((x, y, height/2-1), (0.75, 0.86, height+2), stone, 0.05)
+            for dx in (-0.26, 0, 0.26):
+                box((x+dx, y-0.45, height/2-0.24), (0.10, 0.12, height+0.52), steel, 0.018)
+                box((x+dx, y-0.515, height/2), (0.032, 0.024, height*0.85), slot, 0.005)
+            for k in range(6):
+                w = 1.04 - k*0.15
+                box((x, y, height+k*0.14), (w, w, 0.16), stone if k%2 else steel, 0.025)
+            cyl((x, y, height+1), 0.11, 0.65, steel, seg=6, r2=0.01)
+            ball((x, y, height+1.32), 0.06, slot, seg=12)
     # The orb: glass, the plasma's threads in it, and the star at its middle.
     m, nt, p = bsdf("plasma", "#02302A", rough=0.06, coat=1.0, emit="#0EF090", emit_k=0.0)
     pos, _ = pos_sep(nt)
@@ -198,10 +219,10 @@ def charge(layer=None):
         lw.inputs[0].default_value = 0.35
         mid = mth(nt, "POWER", mth(nt, "SUBTRACT", 1.0, lw.outputs["Facing"]), 14.0)
         body = mth(nt, "ADD", mth(nt, "ADD", mth(nt, "MULTIPLY", w1, 2.6), mth(nt, "MULTIPLY", w2, 0.9)), mth(nt, "ADD", mth(nt, "MULTIPLY", mid, 5.0), mth(nt, "MULTIPLY_ADD", mth(nt, "POWER", lw.outputs["Facing"], 2.0), 0.7, 0.03)))
-        nt.links.new(mth(nt, "MULTIPLY", body, k0 * 0.62), p.inputs["Emission Strength"])
-        point(TOP + Vector((-0.9, -2.2, -1.6)), 420 * k0, "#22FFA8", 0.3)
+        nt.links.new(mth(nt, "MULTIPLY", body, k0 * 0.42), p.inputs["Emission Strength"])
+        point(TOP + Vector((-0.9, -2.2, -1.6)), 210 * k0, "#22FFA8", 0.3)
         point(TOP + Vector((0, -0.6, -1.35)), 150 * k0, "#22FFC0", 0.3)
-        point(TOP + Vector((0.6, 1.8, 0.8)), 420 * k0, "#12D8A0", 0.6)
+        point(TOP + Vector((0.6, 1.8, 0.8)), 210 * k0, "#12D8A0", 0.6)
         point((0, -2.6, -0.9), 120 * k0, "#22FFB0", 0.3)
     ball(TOP, R, m, seg=128)
     if layer in ("a", "b"):
@@ -402,11 +423,11 @@ def emerald(layer=None):
     Layers: "heart" (that light), "edge" (a cold light along every cut edge, which the glint runs over)."""
     heart, edge = layer == "heart", layer == "edge"
     lobes("#000402", [((-0.7, -0.6, 0.55), 26.0, "#E8FFE8", 5.0), ((0.9, -0.35, 0.35), 30.0, "#9CFFB0", 4.0), ((0.3, 1.0, 0.2), 10.0, "#1C8A2C", 0.9), ((-0.2, -0.5, 1.0), 20, "#D8FFE8", 2.2), ((0.1, -1.0, -0.3), 12, "#0A3C14", 0.8)])
-    cam((-1.0, -9.6, 1.5), (0, 0, 1.0), lens=31.5, at=(229, 57))
+    cam((-1.0, -11.8, 2.2), (0, 0, 1.30), lens=31.5, at=(229, 57))
     rng = np.random.default_rng(21)
-    m, nt, p = bsdf("emerald", "#0AA83C", rough=0.02, coat=1.0, transmission=0.42, ior=1.56, spec=0.9)
+    m, nt, p = bsdf("emerald", "#029444", rough=0.02, coat=1.0, transmission=0.42, ior=1.56, spec=0.9)
     _, sep = pos_sep(nt)
-    nt.links.new(ramp(nt, [(0.0, "#1CD048"), (0.35, "#06862E"), (0.75, "#025A22"), (1.0, "#0A9A40")], mth(nt, "DIVIDE", sep.outputs[2], 3.4)), p.inputs["Base Color"])
+    nt.links.new(ramp(nt, [(0.0, "#1CD048"), (0.35, "#04632C"), (0.75, "#011B12"), (1.0, "#0A9A40")], mth(nt, "DIVIDE", sep.outputs[2], 3.4)), p.inputs["Base Color"])
     if heart:
         k = mth(nt, "MAXIMUM", mth(nt, "SUBTRACT", 1.0, mth(nt, "DIVIDE", sep.outputs[2], 2.3)), 0.0)
         lw = nt.nodes.new("ShaderNodeLayerWeight")
@@ -414,7 +435,7 @@ def emerald(layer=None):
         nt.links.new(mth(nt, "MULTIPLY", mth(nt, "POWER", k, 2.2), mth(nt, "MULTIPLY_ADD", lw.outputs["Facing"], -0.7, 0.82)), p.inputs["Emission Strength"])
         nt.links.new(ramp(nt, [(0.0, "#08C030"), (0.5, "#4CF020"), (1.0, "#C8FF50")], k), p.inputs["Emission Color"])
     line = lamp("line", "#7CFF90", 0.45) if edge else off("line", "#58D880")
-    spots = [(0.0, 0.0, 3.35, 0.60, 0.03, 0.0), (0.80, -0.25, 2.55, 0.45, 0.40, 0.02), (-0.80, -0.2, 2.45, 0.44, -0.42, 0.03), (0.38, -0.8, 1.75, 0.38, 0.24, -0.3), (-0.42, -0.85, 1.55, 0.35, -0.30, -0.32),
+    spots = [(0.0, 0.0, 3.58, 0.74, 0.16, 0.0), (0.80, -0.25, 2.22, 0.45, 0.54, 0.02), (-0.80, -0.2, 2.08, 0.44, -0.56, 0.03), (0.38, -0.8, 1.75, 0.38, 0.24, -0.3), (-0.42, -0.85, 1.55, 0.35, -0.30, -0.32),
              (1.45, -0.2, 2.0, 0.36, 0.78, 0.0), (-1.5, -0.15, 1.9, 0.35, -0.82, 0.0), (1.05, -0.9, 1.25, 0.29, 0.66, -0.4), (-1.1, -0.9, 1.2, 0.28, -0.66, -0.42), (0.5, 0.6, 2.9, 0.44, 0.26, 0.22),
              (-0.6, 0.6, 2.75, 0.42, -0.28, 0.24), (2.0, -0.35, 1.35, 0.25, 1.08, -0.1), (-2.05, -0.3, 1.25, 0.24, -1.12, -0.1), (0.0, -1.3, 0.9, 0.26, 0.05, -0.62), (1.5, 0.7, 2.3, 0.36, 0.66, 0.2), (-1.4, 0.7, 2.2, 0.34, -0.62, 0.2),
              (2.4, 0.1, 1.0, 0.18, 1.25, 0.0), (-2.4, 0.1, 0.95, 0.18, -1.28, 0.0)]
@@ -434,7 +455,7 @@ def emerald(layer=None):
         d = rng.uniform(1.15, 3.6)
         s = rng.uniform(0.18, 0.5) * (1.25 - d / 5.2)
         put(K.rock_mesh(i, 1.0), (d * math.cos(a) * 1.15, d * math.sin(a) * 0.6 - 0.1, -0.16 + 0.12 * (2.4 - d)), (s * 1.35, s, s * 0.9), tuple(rng.uniform(0, 3, 3)), rock)
-    pool(-0.24, "#010A04", 0.06, 0.5, 2.6)
+    pool(-0.24, "#010A04", 0.035, 0.23, 2.6)
     halo_wall(9, (0.0, 1.1), 3.3, "#1E8C10", 0.85 if heart else 0.10, 0.75, 1.0, core="#C8FF3C")
     halo_wall(2.6, (0.0, 0.5), 1.7, "#3CC818", 0.45 if heart else 0.0, 0.6, 4.0, core="#E8FF70")
     if heart:
@@ -656,15 +677,15 @@ def pulse(layer=None):
     into magenta into turquoise, over black water that carries every one of them down in ripples.
     Layers: "line" (the whole tube, low), then "a", "b", "c": the beat's run-in, its peak, and the next beat."""
     lobes("#010108", [((0.4, 1.0, 0.15), 10.0, "#1C0A4C", 0.9)])
-    cam((-1.2, -9.0, 1.15), (0.0, 0, 0.0), lens=35, at=(228, 43))
-    pool(-0.98, "#01010A", 0.05, 0.5, 3.2)
+    cam((-1.2, -10.9, 1.42), (0.0, 0, 0.0), lens=35, at=(228, 49))
+    pool(-0.76, "#01010A", 0.035, 0.20, 3.2)
 
     def beat(x, at, k):
         g = lambda c, s, a: a * k * math.exp(-(((x - at) - c) / s) ** 2)
         tri = lambda c, s, a: a * k * max(0.0, 1 - abs((x - at) - c) / s)
         return g(-0.52, 0.10, 0.34) + tri(-0.17, 0.075, -0.40) + tri(0.0, 0.115, 2.1) + tri(0.165, 0.095, -1.02) + g(0.50, 0.12, 0.36)
 
-    beats = ((-4.9, 0.42), (-3.2, 0.50), (-1.45, 0.64), (0.25, 0.92), (1.85, 0.74), (3.5, 0.5))
+    beats = ((-4.9, 0.42), (-3.2, 0.50), (-1.45, 0.64), (0.25, 0.76), (1.85, 0.56), (3.5, 0.5))
     fz = lambda x: sum(beat(x, c, k) for c, k in beats)
     xs = np.unique(np.concatenate([np.linspace(-9, 6, 1500)] + [c + np.array([-0.245, -0.17, -0.095, 0, 0.115, 0.165, 0.26, 0.07]) for c, _ in beats]))
     stops = [(-9, "#0A2A8A"), (-3.6, "#1C3CFF"), (-2.2, "#7A2CFF"), (-1.45, "#D81CFF"), (-0.9, "#6A3CFF"), (-0.5, "#00B8FF"), (-0.12, "#9A2CFF"), (0.25, "#FF1CC8"), (0.7, "#A82CFF"), (1.15, "#00A8FF"), (1.85, "#00E0FF"), (2.8, "#1C6CFF"), (6, "#7A2CFF")]
@@ -686,8 +707,8 @@ def pulse(layer=None):
         fade = min(1, max(0, (x + 4.4) / 3.6)) ** 1.7
         k = 0.8 * fade + 0.02 if layer == "line" else 2.3 * max(fade, 0.10) if zone and zone[0] <= x <= zone[1] else 0
         path = [(t, 0, fz(t)) for t in q]
-        wire(path, 0.030, lamp(f"t{i}", c, k, glass=c) if k else off(f"t{i}", c), res=3)
-        wire([(x_, -0.030, z_) for x_, _, z_ in path], 0.0095, lamp(f"w{i}", "#FFE8FF", k * 1.5) if k else off(f"w{i}", c), res=1)
+        wire(path, 0.041, lamp(f"t{i}", c, k, glass=c) if k else off(f"t{i}", c), res=3)
+        wire([(x_, -0.041, z_) for x_, _, z_ in path], 0.0105, lamp(f"w{i}", "#FFE8FF", k * 1.5) if k else off(f"w{i}", c), res=1)
     # Light in the air round the great beat, and motes in it.
     halo_wall(6, (0.9, 0.6), 2.4, "#1C0C80", 0.46 if layer == "line" else 0.04, 0.0, core="#5C18B8")
     rng = np.random.default_rng(4)

@@ -68,13 +68,13 @@ def bronze(layer=None):
     Layers: "vents" (the fire in the vents and slots)."""
     strips(12000, "#FFE2C4")
     jewel("#FFEAD8", "#A8582C", "#080503", face=0.62)
-    b = rich("#7E4A28", 0.25, "bronze", 0.0)
-    edge = rich("#C88A54", 0.18, "bronze.edge", 0.0)
+    b = rich("#68341E", 0.19, "bronze", 0.0)
+    edge = rich("#ECA563", 0.14, "bronze.edge", 0.0)
     dark = rich("#2C1A12", 0.35, "bronze.dark")
-    fire = S.bsdf("fire", "#3A1000", rough=0.3, coat=1.0, emit="#FF5A04", emit_k=1.0)[0] if layer else S.bsdf("fire.off", "#5A1C04", rough=0.3, coat=1.0, emit="#FF5204", emit_k=0.35)[0]
+    fire = S.bsdf("fire", "#3A1000", rough=0.3, coat=1.0, emit="#FF5A04", emit_k=2.1)[0] if layer else S.bsdf("fire.off", "#5A1C04", rough=0.3, coat=1.0, emit="#FF5204", emit_k=0.35)[0]
     if layer:  # hotter in some places than others, as embers are
         nt = fire.node_tree
-        nt.links.new(K.ramp(nt, [(0.32, "#F01C00"), (0.52, "#FF5A00"), (0.70, "#FFB020")], K.noise(nt, K.pos_sep(nt)[0], 0.22, 4.0)), nt.nodes["Principled BSDF"].inputs["Emission Color"])
+        nt.links.new(K.ramp(nt, [(0.32, "#F01C00"), (0.52, "#FF5A00"), (0.70, "#FFE780")], K.noise(nt, K.pos_sep(nt)[0], 0.22, 4.0)), nt.nodes["Principled BSDF"].inputs["Emission Color"])
     rail([(-4.8, 0.2, 0), (-4.6, 2.2, 0), (-3.6, 3.2, 0), (-2.6, 3.2, 1), (-2.2, 2.0, 1), (1.4, 2.0, 0), (1.8, 2.8, 0), (3.4, 2.8, 0), (4.4, 1.6, 0), (4.6, 0.2, 0)], [b, dark], 5.4)
     # Slots of fire along the long sides.
     for y in (5.4, 106.6):
@@ -96,7 +96,7 @@ def bronze(layer=None):
             plaque(m([(x + hx, y + hy) for x, y in hole]), x0, y0, 6.3, 6.6, dark, 0.05)
             for i in range(6 if not long else 5):
                 q = [(hx + 0.8 + i * 1.9, hy - 0.4), (hx + 1.6 + i * 1.9, hy - 0.4), (hx + 0.9 + i * 1.7, hy - 3.2), (hx + 0.1 + i * 1.7, hy - 3.2)] if not long else [(hx - 1.4, hy - 1.0 - i * 1.9), (hx + 1.8, hy - 1.6 - i * 1.9), (hx + 1.8, hy - 2.4 - i * 1.9), (hx - 1.4, hy - 1.8 - i * 1.9)]
-                plaque(m(q), x0, y0, 6.5, 7.1, edge, 0.1)
+                plaque(m(q), x0, y0, 6.5, 7.1, fire if i % 2 else edge, 0.1)
         for x, y in ((0.8, 1.2), (21, -0.3), (-0.6, 19)):
             bx, by = at(sx, sy, x, y + 1.0)
             F.disc(bx, by, 2.4, 1.2, dark, z=6.0, bevel=0.2, vertices=32)
@@ -110,7 +110,7 @@ def bronze(layer=None):
             lean = 3.4 * sx
             slat = lambda hw, hh: [(-hw, -hh - lean * hw / 6.6), (hw, -hh + lean * hw / 6.6), (hw, hh + lean * hw / 6.6), (-hw, hh - lean * hw / 6.6)]
             plaque(slat(7.4, 6.6), cx, y, 1.6, 5.2, edge if k % 2 else b, 0.8)
-            plaque(slat(5.2, 4.3), cx, y, 5.0, 5.9, fire, 0.4)
+            plaque(slat(5.6, 4.8), cx, y, 5.0, 5.9, fire, 0.4)
     # The checkerboard, set in a frame of its own.
     light = rich("#7C8494", 0.22, "check.light")
     for cy, s in ((5.0, 1), (107.0, -1)):
@@ -138,8 +138,8 @@ def silver(layer=None):
     fan, two ways, round a long sapphire, and a taller fan stands over the middle. Layers: "gems" (the sapphires)."""
     strips(8000, "#EAF2FF")
     jewel("#FFFFFF", "#48609C", "#020306", face=0.20)
-    a = rich("#AEB8CC", 0.13, "silver")
-    b = rich("#66748F", 0.2, "silver.deep")
+    a = rich("#DCE8FF", 0.11, "silver")
+    b = rich("#8493AB", 0.17, "silver.deep")
     dark = rich("#28324E", 0.3, "silver.dark")
     gem = gem_mat("sapphire", "#01107C", "#0428F0", 1.3 if layer else 0.35, 0.9 if layer else 0.2)
     rail([(-4.8, 0.2, 0), (-4.6, 2.0, 0), (-3.4, 2.0, 1), (-3.0, 3.4, 1), (-1.4, 3.4, 2), (-1.0, 1.8, 2), (0.8, 1.8, 0), (1.2, 4.2, 0), (2.6, 4.2, 1), (3.0, 2.4, 1), (4.4, 2.4, 0), (4.6, 0.2, 0)], [a, b, dark], 5.4)
@@ -156,21 +156,21 @@ def silver(layer=None):
     for sx, sy in FOUR:
         x, y = at(sx, sy, 6.5, 6.5)
         for k, (ang, L) in enumerate(((3, 44), (12, 35), (22, 27), (33, 20))):  # out along each rail, over the edge
-            blade(*at(sx, sy, 7, 6), turn(sx, sy, ang), L, 6.6, 6.4 - k * 1.3, a if k % 2 == 0 else b)
-            blade(*at(sx, sy, 6, 7), turn(sx, sy, -90 - ang), L * 0.76, 6.6, 6.4 - k * 1.3, a if k % 2 == 0 else b)
+            blade(*at(sx, sy, 7, 6), turn(sx, sy, ang), L, 8.2, 6.4 - k * 1.3, a if k % 2 == 0 else b)
+            blade(*at(sx, sy, 6, 7), turn(sx, sy, -90 - ang), L * 0.76, 8.2, 6.4 - k * 1.3, a if k % 2 == 0 else b)
         for ang, L in ((135, 17), (112, 15.5), (158, 15.5)):
             blade(*at(sx, sy, 7, 7), turn(sx, sy, ang), L, 6.6, 5.0, a if ang == 135 else b)
         blade(*at(sx, sy, 6, 6), turn(sx, sy, -45), 15, 8, 5.4, b)
-        gem_cut(x, y, 13.0, 13.0, gem, a, z=8.4, ang=45, corner=0.1, collet=1.28, tall=0.6)
+        gem_cut(x, y, 10.2, 14.5, gem, a, z=8.4, ang=45, corner=0.1, collet=1.28, tall=0.6)
     for cy, s in ((5.4, 1), (106.6, -1)):
         k = 1.0 if s > 0 else 0.72
         for i, (ang, L) in enumerate(((0, 47), (11, 37), (24, 28), (40, 21), (61, 16.5))):
             for q in (ang, 180 - ang):
-                blade(150, cy, q * s, L * k, 6.8 * k, 6.6 - i * 0.9, a if i % 2 == 0 else b)
+                blade(150, cy, q * s, L * k, 8.6 * k, 6.6 - i * 0.9, a if i % 2 == 0 else b)
         blade(150, cy, 90 * s, 16.5 * k, 8 * k, 2.6, a)
         if s > 0:
             blade(150, cy, -90, 10.5, 9, 4.6, b)
-        kite = lambda q: [(0, 13.5 * q * k), (6.4 * q * k, 5.0 * q * k), (4.6 * q * k, -5.0 * q * k), (0, -11.0 * q * k), (-4.6 * q * k, -5.0 * q * k), (-6.4 * q * k, 5.0 * q * k)]
+        kite = lambda q: [(0, 13.5 * q * k), (8.2 * q * k, 5.0 * q * k), (5.4 * q * k, -5.0 * q * k), (0, -11.0 * q * k), (-5.4 * q * k, -5.0 * q * k), (-8.2 * q * k, 5.0 * q * k)]
         prism(kite(1.24), 1.0, 9.2, a, 0.7, loc=P(150, cy), rot=(0, 0, 0 if s > 0 else math.pi), name="collet")
         v = [(*q, 9.2) for q in kite(1.0)] + [(*q, 12.0) for q in kite(0.55)]
         ob = meshw("gem", v, [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i)[::-1] for i in range(6)] + [tuple(range(6, 12))[::-1]], gem)
@@ -314,7 +314,7 @@ def diamond(layer=None):
     for e in (-1, 1):
         for a, L, wd in ((2, 32, 8.0), (16, 26, 7.0), (-13, 24, 7.0)):
             S.shard(150 + e * 12, 5.0, a if e > 0 else 180 - a, L, wd, w, z=2.4, lift=1.0, sides=4, base=0.8, spin=0.78)
-    prism([(x * 1.15, y * 1.17) for x, y in side], 0.6, 6.4, w, 0.9, loc=P(150, 4.6), name="collet")
+    prism([(x * 1.55, y * 1.22) for x, y in side], 0.6, 6.4, w, 0.9, loc=P(150, 4.6), name="collet")
     girdle = [(-16.5, 3.2), (-8.6, 2.6), (0, 2.2), (8.6, 2.6), (16.5, 3.2)]
     top = [(-11, 9.5), (-3.8, 10.4), (3.8, 10.4), (11, 9.5)]
     v = [(*q, 6.6) for q in girdle] + [(*q, 6.6) for q in top] + [(0, -13.5, 6.6), (-9.0, -5.0, 6.6), (9.0, -5.0, 6.6), (-7.2, 6.4, 9.6), (0, 6.8, 10.2), (7.2, 6.4, 9.6), (-4.6, -2.6, 9.4), (4.6, -2.6, 9.4), (0, -5.4, 9.0)]
@@ -323,6 +323,7 @@ def diamond(layer=None):
     fire = [0.45, 0.98, 0.60, 0.80, 0.35, 1.0, 0.55, 0.22, 0.90, 0.50, 0.68, 0.95, 0.30, 0.70, 0.25, 0.98, 0.50, 0.82, 0.38, 0.92, 0.15, 0.40, 0.88, 0.62, 0.20]
     ob = _facets(meshw("crown", v, [q[::-1] for q in f], big), np.array(fire) * 0.84)
     ob.location = P(150, 4.6)
+    ob.scale = (1.42, 1.10, 1)
     cut_gem([(0, 9.5), (8.5, 0), (0, -9.5), (-8.5, 0)], 150, 106.4, big, 3.6, 3.0)
     for e in (-1, 1):
         S.shard(150 + e * 8, 106.4, 0 if e > 0 else 180, 26, 6.5, w, z=1.8, lift=0.4, sides=4, base=0.8, spin=0.78)
@@ -407,7 +408,12 @@ def championship(layer=None):
     pale = rich("#EDBC64", 0.24)
     deep = rich("#A8661A", 0.28)
     ruby = gem_mat("ruby", "#5A0018", "#F00440", 1.1 if layer else 0.3, 0.6 if layer else 0.0)
-    enamel = S.bsdf("ruby.enamel", "#4C0016", rough=0.06, coat=1.0, emit="#D00040", emit_k=0.26 if layer else 0.03, glow=0.3 if layer else 0.0)[0]
+    enamel, nt, shader = S.bsdf("ruby.enamel", "#4C0016", rough=0.16, coat=0.72,
+                                 emit="#D00040", emit_k=0.55 if layer else 0.06, glow=0.3 if layer else 0.0)
+    fleck = K.noise(nt, K.pos_sep(nt)[0], 0.32, 4.0, 0.6, 0.4)
+    colour = K.ramp(nt, [(0.30, "#200012"), (0.48, "#800016"), (0.60, "#E00020"), (0.74, "#FF7958")], fleck)
+    for socket in ("Base Color", "Emission Color"):
+        nt.links.new(colour, shader.inputs[socket])
     silk = S.bsdf("ribbon", "#A8042C", rough=0.18, sheen=0.4, coat=1.0, emit="#C80034", emit_k=0.10)[0]
     rail([(-4.8, 0.2, 0), (-4.6, 2.2, 0), (-3.9, 3.4, 0), (-3.0, 3.4, 0), (-2.5, 2.0, 1), (2.5, 2.0, 1), (3.0, 3.6, 0), (3.9, 3.6, 0), (4.6, 2.2, 0), (4.8, 0.2, 0)], [g, enamel], 5.4)
     # Wings: the shoulder on the top rail, three rows of broad feathers swept out over the corner and down the side.
@@ -438,23 +444,42 @@ def championship(layer=None):
         plaque([(-hw, 0), (-hw + hh, -hh), (hw - hh, -hh), (hw, 0), (hw - hh, hh), (-hw + hh, hh)], 150, 105, z0, z1, mat, bev)
     for e in (-1, 1):
         gem_cut(150 + e * 33.5, 105, 7.5, 7.5, ruby, pale, z=5.0, ang=45)
-    # The ribbon.
+    # Double-back satin with a raised gold selvedge and a split fly end.
     for e in (-1, 1):
-        t = np.linspace(0, 1, 40)
-        path = [(150 + e * (8 + 40 * q), 6.0 + 3.0 * math.sin(q * math.pi * 1.7 + 0.5)) for q in t]
-        swept(path, 10.5 * (1 - 0.1 * t), 0.10, silk, z=3.6, lift=1.8 * np.sin(t * math.pi * 3) + 1.0)
-        tail = [(150 + e * (47 + 13 * q), 4.6 + 4.0 * q) for q in np.linspace(0, 1, 14)]
-        swept(tail, 7.2, 0.10, silk, z=2.6)
+        for rear in (True, False):
+            t = np.linspace(0, 1, 72)
+            x = 150 + e * (38 + 34*t if rear else 6 + 45*t)
+            y = 5 + 4*np.sin(t*4) if rear else 7 + 5*np.sin(t*5 + 0.4)
+            lift = 4 + 1.6*np.cos(t*5) if rear else 7 + 3*np.sin(t*5)
+            w = 9 - t if rear else 12 - 2*t
+            path = np.stack((x, y), -1)
+            swept(path, w, 0.16, silk, z=1, lift=lift)
+            for side in (-1, 1):
+                swept(np.stack((x, y + side*w*0.41), -1), 0.58, 0.35, pale, z=2.25, lift=lift)
+            if rear:
+                for side in (-1, 1):
+                    plume(x[-1]-e*4, y[-1]+side*2, (16 if e>0 else 164)*side,
+                          14, 5, silk, 3, -side*e*0.12)
     # The cup: turned on a lathe and laid on its back, so it stands proud of the card.
     prof = [(0, -14.0), (6.4, -14.0), (6.6, -13.0), (5.6, -12.2), (3.2, -11.2), (1.7, -9.4), (1.5, -7.8), (2.6, -6.8), (1.6, -5.8), (3.6, -4.6), (6.8, -2.2), (8.6, 1.4), (9.2, 5.6), (9.0, 8.0), (10.0, 9.0), (10.0, 9.9), (8.8, 9.9), (8.0, 8.4), (0, 6.6)]
     bright = S.bsdf("cup", "#F2B248", 1.0, 0.24, coat=0.6, coat_rough=0.1, emit="#C87818", emit_k=0.10)[0]
-    cup = K.lathe([(r * 1.18, h * 1.12) for r, h in prof], bright, seg=96, sharp=28, name="cup")
-    cup.rotation_euler = (math.radians(-64), 0, 0)
-    cup.location = P(150, 5.6, 7.0)
+    cup = K.lathe([(r * 1.68, h * 1.17) for r, h in prof], bright, seg=96, sharp=28, name="cup")
+    cup.rotation_euler = (math.radians(-75), 0, 0)
+    cup.location = P(150, 5.6, 13.0)
     for e in (-1, 1):
-        h = [(150 + e * (10.2 + 7.4 * math.sin(q * math.pi) ** 0.8 - 4.2 * q), 5.6 - (8.8 - 12.8 * q) * 0.9, 8.6) for q in np.linspace(0, 1, 26)]
-        wire([P(*p) for p in h], 1.25, pale)
-    prism(bolt_outline(0.105), 0, 1.4, ruby, 0.3, loc=P(150, 3.6, 15.0), rot=(math.radians(26), 0, 0), name="bolt")
+        h = [(150 + e * (14.2 + 14.4 * math.sin(q * math.pi) ** 0.8 - 4.2 * q), 5.6 - (8.8 - 12.8 * q) * 1.0, 19.6) for q in np.linspace(0, 1, 26)]
+        wire([P(*p) for p in h], 1.85, pale)
+    for height, radius in ((8, 15.5), (0.5, 14), (-10, 4)):
+        ring = K.lathe([(radius-1, height-0.7), (radius+1, height), (radius, height+0.7)], pale, seg=80)
+        ring.rotation_euler = cup.rotation_euler
+        ring.location = cup.location
+    for a in np.linspace(-1.2, 1.2, 13):
+        ribs = [(r*1.7*math.sin(a), -r*1.7*math.cos(a), h*1.17) for r,h in prof[9:13]]
+        rib = wire(ribs, 0.32, pale)
+        rib.rotation_euler = cup.rotation_euler
+        rib.location = cup.location
+    gem_cut(150, 4, 10, 11, ruby, pale, z=29, corner=0.5)
+    prism(bolt_outline(0.093), 0, 1.4, pale, 0.3, loc=P(150, 4, 34), rot=(math.radians(26), 0, 0), name="bolt")
     for e in (-1, 1):  # a spray each side of it
         for k, (dx, dy, a, L) in enumerate(((15, 9.5, 4, 17), (17.5, 4.6, 26, 16), (18.6, -0.6, 48, 15), (17.6, -5.4, 70, 12))):
             leaf(150 + e * dx, 5.6 + dy, a if e > 0 else 180 - a, L, L * 0.36, pale, z=4.0 + 0.5 * k, lift=1.6, cup=1.2)
@@ -482,8 +507,8 @@ def surge(layer=None):
     jewel("#E4F6FF", "#3C9CFF", "#01040C", face=0.35)
     ag = rich("#9FB4DC", 0.12, "steel")
     dark = rich("#1E2E5C", 0.3, "steel.dark")
-    k = 0.95 if layer else 0.12
-    m, nt, p = S.bsdf("water", "#0A6ACC", rough=0.07, coat=1.0, spec=0.9, emit="#00C8F0", emit_k=0.0)
+    k = 0.68 if layer else 0.08
+    m, nt, p = S.bsdf("water", "#0A6ACC", rough=0.18, coat=0.3, spec=0.32, emit="#00C8F0", emit_k=0.0)
     T, W_ = attr(nt, "t"), attr(nt, "s")
     comb = nt.nodes.new("ShaderNodeCombineXYZ")
     nt.links.new(mth(nt, "MULTIPLY", T, 3.0), comb.inputs[0])
@@ -491,12 +516,12 @@ def surge(layer=None):
     n = K.noise(nt, comb.outputs[0], 1.7, 5.0, 0.6, 0.5)
     lines = mth(nt, "POWER", mth(nt, "ADD", 0.5, mth(nt, "MULTIPLY", mth(nt, "SINE", mth(nt, "ADD", mth(nt, "MULTIPLY", W_, 9.0), mth(nt, "MULTIPLY", n, 9.0))), 0.5)), 5.0)
     lip = mth(nt, "MAXIMUM", mth(nt, "MULTIPLY", mth(nt, "SUBTRACT", mth(nt, "ABSOLUTE", W_), 0.72), 2.6), 0.0)
-    q = mth(nt, "ADD", mth(nt, "ADD", mth(nt, "MULTIPLY", lines, 0.24), mth(nt, "ADD", lip, mth(nt, "MULTIPLY", mth(nt, "MULTIPLY", T, T), 0.16))), mth(nt, "ADD", mth(nt, "MULTIPLY", T, 0.42), mth(nt, "MULTIPLY", mth(nt, "SUBTRACT", n, 0.47), 2.1)))
-    col = K.ramp(nt, [(0.0, "#010E3C"), (0.32, "#0338A8"), (0.55, "#0680D0"), (0.74, "#14C4DC"), (0.88, "#7CF0F4"), (1.0, "#F4FFFF")], q)
+    q = mth(nt, "ADD", mth(nt, "ADD", mth(nt, "MULTIPLY", lines, 0.24), mth(nt, "ADD", lip, mth(nt, "MULTIPLY", mth(nt, "MULTIPLY", T, T), 0.16))), mth(nt, "ADD", mth(nt, "MULTIPLY", T, 0.29), mth(nt, "MULTIPLY", mth(nt, "SUBTRACT", n, 0.47), 2.1)))
+    col = K.ramp(nt, [(0.0, "#010E3C"), (0.32, "#021960"), (0.55, "#0042A6"), (0.74, "#009CC5"), (0.88, "#7CF0F4"), (1.0, "#F4FFFF")], q)
     nt.links.new(col, p.inputs["Base Color"])
     nt.links.new(K.ramp(nt, [(0.0, "#0030A0"), (0.5, "#00A8E8"), (1.0, "#50FFF0")], q), p.inputs["Emission Color"])
     nt.links.new(mth(nt, "MULTIPLY", mth(nt, "MAXIMUM", q, 0.05), k), p.inputs["Emission Strength"])
-    K.bump(nt, p, n, 0.9, 1.4)
+    K.bump(nt, p, n, 0.55, 0.7)
     foam = S.bsdf("foam", "#E4F8FF", rough=0.5, sheen=0.3, emit="#8CE8FF", emit_k=0.3 if layer else 0.06)[0]
     rail([(-4.8, 0.2, 0), (-4.4, 2.6, 0), (-3.4, 3.0, 0), (-2.8, 1.4, 1), (2.8, 1.4, 1), (3.4, 3.0, 0), (4.4, 2.6, 0), (4.8, 0.2, 0)], [ag, dark], 5.4)
     # Two broad ribbons of water along each rail, crossing once each side and swelling towards the middle.
@@ -530,17 +555,31 @@ def surge(layer=None):
         for key, v in (("t", np.broadcast_to(t * 1.05, X.shape)), ("s", np.broadcast_to(s_ * 0.98, X.shape))):
             ob.data.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", v.astype(np.float32).ravel())
         put = lambda x, y, z: P(x if sx > 0 else 300.0 - x, y, z)
-        # Foam heaped along the back, thickest at the crest, and boiling at the lip.
+        # Follow the wave tangent as the crest rolls over.
         tan = np.gradient(outer, axis=0)
         nr = np.stack([tan[:, 1], -tan[:, 0]], -1) / np.linalg.norm(tan, axis=1)[:, None]
-        for _ in range(1500):
-            i = int(np.clip(0.30 + 0.70 * rng.beta(3.4, 1.1), 0, 0.999) * N)
-            d = abs(rng.normal())
-            q_ = outer[i] + nr[i] * (d * 1.5 - 1.6) + rng.normal(size=2) * 0.5
-            if q_[0] > 0.6 and q_[1] > -5.2:
-                cs.append(put(*q_, 2.4 + grow[i, 0] * 0.55 + rng.uniform(-0.6, 1.9)))
-                rs.append(rng.uniform(0.4, 1.9) * math.exp(-d * 0.45) * (0.45 + 0.55 * i / N) + 0.14)
-        # The lip breaks into fingers: each a hook of white water thrown forwards and pulled down, a bead at its end.
+        # Torn sheets of spindrift along the moving crest. Stagger their ends and
+        # run thin, branching streaks into the hollow, leaving dark troughs between.
+        for j in range(52):
+            start = rng.uniform(0.40, 0.94)
+            u0 = rng.uniform(0.01, 0.24 if j < 38 else 0.89)
+            t0 = np.linspace(0, 1, 24)
+            idx = (N-1) * np.minimum(1, start + t0 * rng.uniform(0.05, 0.20))
+            edge = u0 + 0.045*np.sin(7*t0+j) + t0**3*rng.uniform(-0.15, 0.20)
+            path = np.stack([np.interp(idx, np.arange(N), a)*(1-edge) +
+                             np.interp(idx, np.arange(N), b)*edge
+                             for a,b in zip(outer.T, inner.T)], -1)
+            if sx < 0:
+                path[:,0] = 300-path[:,0]
+            width = (0.08 + np.sin(t0*math.pi)**0.65) * rng.uniform(0.32, 1.65)
+            swept(path, width, 0.22, foam, z=7.3, m=3, name="trace.spray")
+        # Fine airborne mist above the continuous white lip.
+        for _ in range(350):
+            i = int(rng.uniform(0.60, 0.999)*N)
+            pt = outer[i] + rng.normal(size=2)*1.8
+            if pt[0] > 1 and pt[1] > -5:
+                cs.append(put(*pt, 8))
+                rs.append(rng.uniform(0.10, 0.44))
         for k_ in range(15):
             v = 0.74 + 0.26 * (k_ / 14) ** 0.7
             i = min(N - 1, int(v * N))
@@ -555,12 +594,12 @@ def surge(layer=None):
             if path[:, 1].min() < -5 or path[:, 0].min() < 0.8:
                 continue
             path[:, 0] = path[:, 0] if sx > 0 else 300.0 - path[:, 0]
-            swept(path, 3.0 * (1 - tt[:, 0]) ** 0.7 + 0.4, 0.5, foam, z=3.4 + grow[i, 0] * 0.7, m=4, name="trace.finger")
+            swept(path, 2.3 * (1 - tt[:, 0]) ** 0.9 + 0.08, 0.5, foam, z=3.4 + grow[i, 0] * 0.7, m=4, name="trace.finger")
             e_ = path[-1]
             for n_ in range(3):
                 j = rng.normal(size=2) * 0.8 * n_
                 cs.append(P(e_[0] + j[0], e_[1] + j[1] + 0.4 * n_, 4.6 + grow[i, 0] * 0.7))
-                rs.append(0.95 - 0.2 * n_)
+                rs.append(0.4 - 0.09 * n_)
         # Two small curls peel off the hollow face on the way up, as a wave's shoulder does.
         for (cx, cy), r0 in (((14.2, 70), 5.6), ((29.0, 91.0), 6.6)):
             c = arc(cx, cy, r0, 0.9, 262, -110, 40)
@@ -573,7 +612,7 @@ def surge(layer=None):
                 w_ = np.array(c[i]) - np.array((cx, cy))
                 w_ = w_ / np.linalg.norm(w_)
                 cs.append(put(*(np.array(c[i]) + w_ * (r0 * 0.2 + d * 0.6)), 4.4 + rng.uniform(0, 1.2)))
-                rs.append(rng.uniform(0.3, 0.85) * math.exp(-d * 0.4))
+                rs.append(rng.uniform(0.12, 0.46) * math.exp(-d * 0.4))
         for _ in range(34):  # drops thrown clear, over the lip
             x, y = rng.uniform(30, 68), rng.uniform(-4.5, 27)
             if (x - 43) ** 2 + (y - 56) ** 2 > 31**2:
@@ -657,8 +696,15 @@ def firebird(layer=None):
             Y = 4 + (y - 4) * k
             plume(*c(X, Y), turn(sx, sy, a), L * k, wd * k, mats[mat], z, curl * flip, 2.2)
 
+        # Broad flame fans over the rail, with fine curled golden shafts.
+        for j, (ang, length, bend) in enumerate(((42, 37, -0.76), (28, 48, -0.55),
+                                                 (13, 58, -0.28), (4, 52, 0.26), (-8, 42, 0.58))):
+            origin = c(11, 17-j*1.7)
+            for width, key, rise in ((8, "b", 0), (4.2, "a", 1.55), (0.9, "covert", 2.55)):
+                plume(*origin, turn(sx, sy, ang), length*k, width*k, mats[key],
+                      7+j*0.76+rise, bend*flip, 2.8)
     for sx, sy in FOUR:
-        corner(sx, sy, 1.0 if sy > 0 else 0.62)
+        corner(sx, sy, 1.0 if sy > 0 else 0.91)
     # The bird, rising over the rail with its wings thrown up: an arm of bone each side, the long fingers opening from
     # the wrist, shorter feathers hanging along the arm, and two rows of gold over the bone.
     bone = _curve([(4.0, 15.5), (13, 13.2), (23, 8.8), (32, 6.6), (39, 6.8)], 60)

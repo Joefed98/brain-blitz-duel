@@ -15,18 +15,15 @@ import { chromium } from "playwright";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { COSMETICS_MOTION_CSS, FRAMES, NAME_COLOURS } from "../../src/design/identity/liveArt";
-import { REDRAWN_CARD_CSS, REDRAWN_FRAMES } from "../../src/design/identity/redrawnArt.data";
+import { COSMETICS_MOTION_CSS, NAME_COLOURS } from "../../src/design/identity/liveArt";
 import { avatarMarkup, type AvatarLook } from "../../src/design/identity/avatars";
 import { celebrationScene, reactionEmotes, tileStyleArt } from "../../src/design/identity/cosmetics";
 import { PlayerCard } from "../../src/design/identity/PlayerCard";
 import { SHOP_CARD_ARTS, SHOP_FRAMES, SHOP_NAMES } from "../cosmetic-redraws/v3/shop-dec24";
 import { CHROMIUM, harnessPage, startHarnessServer } from "../player-card-lib";
-import { HELD_DIR, STILLS_DIR } from "../shop-art-stills";
+import { STILLS_DIR } from "../shop-art-stills";
 
 const OUT = process.argv.find((a) => a.startsWith("--out="))?.slice(6);
-/** An item whose built look the app does not wear (docs/design/shop-art-dec24/fallback) keeps its still beside that list. */
-const outOf = (id: string) => OUT ?? (id === "frame.championship" ? HELD_DIR : STILLS_DIR);
 
 interface Still {
   w: number;
@@ -63,9 +60,6 @@ const name = (id: string) => {
 const CELEBRATIONS = ["spotlight", "fireworks", "shockwave", "circuit-overload"];
 const emotes = (id: string) => reactionEmotes(id).map((e) => `<div style="width:300px">${e.svg.replaceAll("{{p}}", "e-")}</div>`).join("");
 
-// Championship's switch is off (config/cosmeticRedraws.ts): its still shows the built frame all the same.
-FRAMES["frame.championship"] = REDRAWN_FRAMES["frame.championship"]!;
-
 export const STILLS: Readonly<Record<string, Still>> = {
   ...Object.fromEntries(Object.keys(SHOP_CARD_ARTS).map((id) => [id, card({ cardArt: id })])),
   ...Object.fromEntries(Object.keys(SHOP_FRAMES).map((id) => [id, card({ frame: id })])),
@@ -101,7 +95,7 @@ if (import.meta.main) {
     const s = STILLS[id];
     if (!s) throw new Error(`no still for ${id}`);
     const box = `width:${s.w}px;height:${s.h}px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:${GROUND}`;
-    server.setPage(harnessPage(`<style>${COSMETICS_MOTION_CSS}${REDRAWN_CARD_CSS["frame.championship"]}</style><div class="still" style="${box}">${s.html()}</div>`));
+    server.setPage(harnessPage(`<style>${COSMETICS_MOTION_CSS}</style><div class="still" style="${box}">${s.html()}</div>`));
     await page.goto(server.url, { waitUntil: "networkidle" });
     const png = await page.locator(".still").first().screenshot();
     const img = await loadImage(png);
@@ -109,8 +103,8 @@ if (import.meta.main) {
     const g = c.getContext("2d");
     g.imageSmoothingQuality = "high";
     g.drawImage(img, 0, 0, s.w, s.h);
-    const file = join(outOf(id), `${id}.webp`);
-    mkdirSync(outOf(id), { recursive: true });
+    const file = join(OUT ?? STILLS_DIR, `${id}.webp`);
+    mkdirSync(OUT ?? STILLS_DIR, { recursive: true });
     writeFileSync(file, await c.encode("webp", 92));
     console.log(file);
   }

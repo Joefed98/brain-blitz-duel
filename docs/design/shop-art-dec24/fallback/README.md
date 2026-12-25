@@ -1,5 +1,7 @@
 # The fallback list (25 December 2026)
 
+> This records the December build. See the [25 December polish](../polish/README.md) for the current frames, file names and comparison sheets.
+
 > **The pictures here named `*.AI-GENERATED.webp` were made by an image generator.** They are the art director's concept
 > pictures, cropped and sized. Nothing in the app, the shop or the builders reads this folder. None may ship until Joe
 > has said yes to that item **and** his adviser is comfortable with selling generated art.

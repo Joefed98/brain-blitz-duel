@@ -1,5 +1,7 @@
 # Shop art build (24 December 2026, second pass 25 December)
 
+> This records the December build. See the [25 December polish](../polish/README.md) for the current frames, file names and comparison sheets.
+
 Forty weak items built again and four new ones, from the art director's sheets on `origin/codex/shop-art-dec24`
 (`docs/design/shop-art-dec24/upgrades.png`, `ideas.png`). The sheets are sketches: nothing was traced or pasted. Every
 picture here was modelled, lit and rendered in Blender, or, for a game skin, built in the game's own 3D view.

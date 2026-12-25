@@ -29,6 +29,7 @@ import {
   RepeatWrapping,
   RGBAFormat,
   SphereGeometry,
+  TorusGeometry,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
@@ -356,15 +357,18 @@ function comet(owned: Owned): BallSkin3d {
     const n = rock(u, v);
     const f = fine(u, v);
     const d = (b1 - b2) * 1.9 + (n - 0.5) * 0.03;
-    if (d < 0.085) {
-      const heat = 1 - d / 0.085;
+    if (d < 0.064) {
+      const heat = 1 - d / 0.064;
       const c = heat > 0.55 ? mix(gold, white, (heat - 0.55) / 0.45) : mix(ember, gold, heat / 0.55);
       return { colour: mix(iron, ember, heat), height: 0, glow: mix([30, 6, 0], c, smooth(0, 0.35, heat)), rough: 0.5 };
     }
     // Embers eat into some panels' edges.
-    const burn = smooth(0.3, 0.085, d) * smooth(0.35, 0.8, n) * (0.7 + 0.3 * f);
+    // Thin cooling cracks branch away from the seam, with cooler black
+    // iron between the fissures so the panel silhouette stays distinct.
+    const crack = smooth(0.065, 0, Math.abs(n + 0.16 * f - 0.59));
+    const burn = smooth(0.34, 0.064, d) * Math.max(crack, smooth(0.48, 0.83, n) * f);
     const tone = ps[own]!.five ? 0.12 : 0.42;
-    return { colour: mix(mix(iron, ironHi, tone * (0.6 + 0.7 * n)), [70, 22, 8], burn), height: 0.05 * smooth(0.085, 0.2, d) + 0.012 * n + 0.002 * f, glow: burn > 0.01 ? mix([0, 0, 0], ember, burn * 0.75) : undefined, rough: 0.34 + 0.2 * f };
+    return { colour: mix(mix(iron, ironHi, tone * (0.6 + 0.7 * n)), [70, 22, 8], burn), height: 0.05 * smooth(0.064, 0.2, d) + 0.012 * n + 0.002 * f, glow: burn > 0.01 ? mix([0, 0, 0], ember, burn * 0.75) : undefined, rough: 0.34 + 0.2 * f };
   }, owned);
   const mat = new MeshPhysicalMaterial({ ...solid(maps), roughness: 1, metalness: 0.45, emissive: new Color("#FFFFFF"), emissiveMap: maps.emissiveMap, emissiveIntensity: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 });
   const geo = new SphereGeometry(1, 64, 40);
@@ -411,7 +415,7 @@ function comet(owned: Owned): BallSkin3d {
           s.position.add(side);
         }
         s.scale.setScalar(radius * (moving ? (tongue === 1 ? 2.9 - 2.1 * k : 1.9 - 1.5 * k) : 3.6) * (moving ? flick : 1));
-        (s.material as SpriteMaterial).opacity = moving ? 0.55 * (1 - k * 0.75) * flick : i === 0 ? 0.75 : 0;
+        (s.material as SpriteMaterial).opacity = moving ? 0.63 * (1 - k * 0.85) * flick : i === 0 ? 0.75 : 0;
       }
     },
   };
@@ -905,12 +909,14 @@ function band(pts: readonly (readonly [number, number, number, number])[], thick
  * rear wing, bright trim, and blue light under the floor. All of it sits inside the car's own outline (the stripes lie
  * on its panels; the light fades out before the tyres' edges), so the width the sim collides is the width drawn.
  */
-export function stripedCar(body: Group, paint: MeshPhysicalMaterial, trim: MeshPhysicalMaterial, owned: Owned, soft: boolean): void {
-  paint.color.setHex(0x0040ff);
+export function stripedCar(body: Group, wheels: readonly Group[], paint: MeshPhysicalMaterial, trim: MeshPhysicalMaterial, owned: Owned, soft: boolean): void {
+  paint.color.setHex(0x0028be);
   paint.emissive.setHex(0x0030c8);
-  paint.emissiveIntensity = 0.55;
-  paint.metalness = 0.2;
-  paint.roughness = 0.24;
+  paint.emissiveIntensity = 0.26;
+  paint.metalness = 0.56;
+  paint.roughness = 0.17;
+  paint.clearcoat = 1;
+  paint.clearcoatRoughness = 0.08;
   trim.color.setHex(0xe9eef8);
   trim.metalness = 0.85;
   const white = new MeshPhysicalMaterial({ color: 0xffffff, emissive: 0x9fb4ff, emissiveIntensity: 0.55, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, side: 2 });
@@ -922,17 +928,50 @@ export function stripedCar(body: Group, paint: MeshPhysicalMaterial, trim: MeshP
     body.add(m);
     return m;
   };
-  const under = new MeshBasicMaterial({ color: 0x2f8dff, toneMapped: false });
+  const under = new MeshBasicMaterial({ color: 0x27caff, toneMapped: false });
   owned.push(under);
+  // Rings ride the steering groups, flush with the outer face of the hub.
+  for (const wheel of wheels) {
+    const front = wheel.position.z > 0;
+    const rim = new TorusGeometry((front ? 0.34 : 0.38) * 0.56, 0.012, 5, 28);
+    owned.push(rim);
+    const ring = new Mesh(rim, under);
+    ring.rotation.y = Math.PI / 2;
+    ring.position.x = Math.sign(wheel.position.x) * (front ? 0.185 : 0.235);
+    wheel.add(ring);
+  }
   for (const s of [-1, 1]) {
-    const pair = (pts: [number, number, number, number][]) => lay(band(s > 0 ? pts : pts.map(([z, y, a, b]) => [z, y, -b, -a])), white);
+    // Split each stripe into pearl paint and a cyan pinstripe, with a sliver
+    // of exposed blue between. Both follow the existing panel taper.
+    const pair = (pts: [number, number, number, number][]) => {
+      const strip = (lo: number, hi: number) => band(pts.map(([z, y, a, b]) => {
+        const left = a + lo * (b - a);
+        const right = a + hi * (b - a);
+        return [z, y, s > 0 ? left : -right, s > 0 ? right : -left] as const;
+      }));
+      lay(strip(0, 0.70), white);
+      lay(strip(0.82, 1), under);
+    };
     // The nose, narrowing with it; the cover behind the wheel; the engine cover's ridge; the side pods' tops.
     pair([[3.02, 0.468, 0.035, 0.1], [2.4, 0.512, 0.045, 0.16], [1.7, 0.562, 0.055, 0.2], [1.22, 0.6, 0.06, 0.22]]);
     pair([[1.36, 0.716, 0.06, 0.24], [0.98, 0.72, 0.06, 0.24]]);
     pair([[-0.1, 1.036, 0.05, 0.19], [-0.8, 1.09, 0.05, 0.19], [-1.48, 1.142, 0.05, 0.19]]);
-    pair([[0.52, 0.586, 0.62, 0.86], [-0.35, 0.59, 0.62, 0.86], [-1.22, 0.586, 0.62, 0.86]]);
+    pair([[0.52, 0.586, 0.63, 0.76], [-0.35, 0.59, 0.62, 0.86], [-1.22, 0.586, 0.79, 0.86]]);
+    // Sweep across the sloping front flap, then carry the colour onto
+    // the vertical end plates of both wings.
+    pair([[3, 0.327, 0.42, 0.82], [2.71, 0.255, 0.58, 0.91]]);
+    for (const [x, y, z, length] of [[1.02, 0.26, 2.95, 0.5], [0.805, 0.92, -1.95, 0.64]] as const) {
+      const flash = lay(new BoxGeometry(0.006, 0.068, length), white);
+      flash.position.set(s * x, y, z);
+      flash.rotation.x = 0.32;
+    }
     // The wing's own pair, on its flap.
     pair([[-1.74, 1.274, 0.05, 0.24], [-1.98, 1.212, 0.05, 0.24]]);
+    // A staggered flash on each pod just inside the swept stripes.
+    for (let i = 0; i < 3; i++) {
+      const z = -0.48 - i * 0.22;
+      pair([[z, 0.591, 0.61, 0.65 + i * 0.04], [z - 0.125, 0.59, 0.64, 0.68 + i * 0.04]]);
+    }
     const tube = lay(new BoxGeometry(0.03, 0.035, 1.9), under);
     tube.position.set(s * 0.975, 0.13, -0.35);
   }

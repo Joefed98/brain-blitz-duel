@@ -117,7 +117,7 @@ export const V2_FINISHES: Record<string, FinishArt> = {
 export const V2_ACCESSORIES: Record<string, string> = {
   // A glass bolt with a lit cyan core above the circle, on a short dark stem.
   // Keep the idea (15 Nov 2026): a clearly cyan neon bolt, as large as the slot above the circle allows.
-  "avatar-accessory.neon-bolt": `<image href="${IMG("acc5.bolt")}" x="34" y="-40" width="36" height="48"></image>`,
+  "avatar-accessory.neon-bolt": `<image href="${IMG("acc6.bolt")}" x="34" y="-40" width="36" height="48"></image>`,
 };
 
 /* ---------------------------------------------------------------- emotes (each at its pack's own size) */
@@ -278,7 +278,7 @@ export const V2_COSMETIC_PIECES: readonly string[] = [
   "fin.carbon",
   "fin.holographic",
   "fin.neon-glow",
-  "acc5.bolt",
+  "acc6.bolt",
   "emote5.spark",
   "emote3.arcade",
   "emote5.zap",

@@ -4,7 +4,7 @@ stages, Captain's Calls' plates, the Neon Bolt pin, Circuit Trace's board and th
 
     <bpy venv>/bin/python scripts/identity-art/shop_objects.py [piece …] [--samples=N] [--scale=0.5] [--out=dir] [--check]
 
-A piece is its published name (public/cosmetics/redrawn/<piece>.webp); its moving light is cut into layers
+The pin keeps its acc5.bolt master and publishes as acc6.bolt. For other pieces the key is the published name. Moving light is cut into layers
 (<piece>.<layer>.webp, black where there is none, added by the app). Masters: docs/art/blender/shop-dec24/, the
 celebrations beside the others in docs/art/blender/celebrations/.
 """
@@ -37,7 +37,10 @@ def master(key):
 
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 48
-MORE = {k: 64 for k in ("cel5.spotlight", "emote6.call-0", "emote6.call-1", "emote6.call-2", "emote6.call-3", "acc5.bolt", "tile5.circuit", "card-back.twin-currents")}  # what their masters were made with
+MORE = {k: 64 for k in ("cel5.spotlight", "emote6.call-0", "emote6.call-1", "emote6.call-2", "emote6.call-3", "tile5.circuit", "card-back.twin-currents")}  # what their masters were made with
+
+
+MORE["acc5.bolt"] = 16
 
 
 def samples_of(name):
@@ -414,9 +417,9 @@ def pin(layer=None):
     area2 = sum(out[i][0] * out[(i + 1) % 7][1] - out[(i + 1) % 7][0] * out[i][1] for i in range(7))
     s = 1 if area2 > 0 else -1
     turn = Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Rotation(math.radians(-9), 4, "Z")
-    parts = [prism(grow(s * 0.075), 0.0, 0.26, gold, 0.05)]
-    pink, _, _ = bsdf("pink", "#A00080", rough=0.2, coat=0.6, coat_rough=0.05, spec=0.3, emit="#FF00A0", emit_k=0.55)
-    blue, _, _ = bsdf("blue", "#0040A0", rough=0.2, coat=0.6, coat_rough=0.05, spec=0.3, emit="#0090FF", emit_k=0.55)
+    parts = [prism(grow(s * 0.054), 0.0, 0.26, gold, 0.05)]
+    pink, _, _ = bsdf("pink", "#600060", rough=0.2, coat=0.6, coat_rough=0.05, spec=0.3, emit="#FF00A0", emit_k=0.31)
+    blue, _, _ = bsdf("blue", "#001A77", rough=0.2, coat=0.6, coat_rough=0.05, spec=0.3, emit="#0090FF", emit_k=0.31)
     inner = grow(-s * 0.018)
     # The glass, cut along a line from the top to the point: pink on its left, blue on its right.
     a, b = Vector((17.5 * S, 46 * S)), Vector((-13 * S, -47 * S))
@@ -435,14 +438,14 @@ def pin(layer=None):
     fm = [0 if side(sum((v[i] for i in t), Vector((0, 0))) / 3) else 1 for t in f]
     glass = meshw("glass", [(p.x, p.y, 0.285) for p in v], [tuple(t) if (v[t[1]] - v[t[0]]).cross(v[t[2]] - v[t[0]]) > 0 else tuple(t)[::-1] for t in f], mats=[pink, blue], fmat=fm)
     parts.append(glass)
-    parts.append(wire([(a.x, a.y, 0.29), (b.x, b.y, 0.29)], 0.022, gold))
+    parts.append(wire([(a.x, a.y, 0.29), (b.x, b.y, 0.29)], 0.012, gold))
     # Lightning caught in the glass: a forked thread of light down each half.
-    pinkv, bluev = lamp("vein.pink", "#FFA0E0", 1.5, 0.0), lamp("vein.blue", "#A0F0FF", 1.5, 0.0)
+    pinkv, bluev = lamp("vein.pink", "#FFA0E0", 3.2, 0.0), lamp("vein.blue", "#A0F0FF", 3.2, 0.0)
     for m_, thread in ((pinkv, ((11, 40), (4, 27), (6, 21), (-6, 8), (-4, 3), (-14, -4))), (pinkv, ((6, 21), (9, 12), (5, 4))), (pinkv, ((-6, 8), (-13, 2))), (bluev, ((19, 9), (12, 3), (13, -3), (4, -14), (5, -20), (-8, -40))), (bluev, ((4, -14), (-1, -13), (-3, -22))), (bluev, ((12, 3), (6, 1), (5, -6)))):
-        parts.append(wire([(x * S, y * S, 0.293) for x, y in thread], 0.016 if len(thread) > 4 else 0.010, m_, radii=np.linspace(1, 0.35, len(thread))))
+        parts.append(wire([(x * S, y * S, 0.293) for x, y in thread], 0.029 if len(thread) > 4 else 0.018, m_, radii=np.linspace(1, 0.35, len(thread))))
     for ob in parts:
         ob.matrix_world = turn @ ob.matrix_world
-    studio.rig(scale=0.6, target=(0, 0, 0), key=0.65, rim=1.0, fill=0.45)
+    studio.rig(scale=0.6, target=(0, 0, 0), key=0.45, rim=1.3, fill=0.45)
     studio.ortho_box((0, 0, 36, 48), 0.0445, origin=(18, 24), depth=10)
 
 
@@ -731,7 +734,8 @@ def main():
                 continue
             master(key).write_bytes(webp(img, 92))
             data = webp(img, 72 if layer else 86)
-            (PUBLISHED / f"{key}.webp").write_bytes(data)
+            filename = "acc6.bolt" if key == "acc5.bolt" else key
+            (PUBLISHED / f"{filename}.webp").write_bytes(data)
             print(f"{key}: {len(data) / 1024:.1f} KB", flush=True)
     if check:
         print("shop_objects --check: " + ("FAIL " + ", ".join(failed) if failed else "every piece renders as its master"))

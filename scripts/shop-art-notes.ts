@@ -10,7 +10,7 @@ export const NOTES: Readonly<Record<string, string>> = {
   "card-art.lava": "A volcano at night, its ash cloud lit red from below. The crater glows and lava runs in three waves.",
   "card-art.neon-pulse": "A heartbeat drawn in glass tube over a wet floor. A beat runs along the tube.",
   "card-art.frost": "One snow crystal, every arm modelled, over a frozen lake. The light behind it breathes and its facets catch in turn.",
-  "card-art.tier.charge": "Changed: the concept's stone temple became a real generator: a ringed column under a glass globe of plasma, throwing arcs. The core breathes and the arcs trade places.",
+  "card-art.tier.charge": "A stepped temple with a plasma globe above its stairs and spires. The core breathes and the arcs trade places.",
   "card-art.emerald": "Cut crystal, each face its own plane, growing out of dark rock. The heart glows, then the edges catch.",
   "card-art.neon-city": "A modelled street of towers, a raised road and a wet avenue. Windows and signs come on in groups.",
   "card-art.tier.surge": "Built again for this pass: a breaking wave cut along its own flow, so the light rides round the hollow, with some sixty thousand flecks of foam. The light in the water swells and the spray catches it.",
@@ -23,7 +23,7 @@ export const NOTES: Readonly<Record<string, string>> = {
   "frame.diamond": "Cut baguettes climbing to one big blue stone, and a pointed blue crystal at each corner. Fire passes from stone to stone.",
   "frame.neon-circuit": "Machined panels carrying lit traces and pink cells. Light runs the traces in three steps.",
   "frame.s1-surge": "One breaking wave a side: it draws up from the foot of the card and throws its crest over the corner in fingers of foam. Light swells through the water.",
-  "frame.championship": "Ruby enamel in gold, feathered wings, the cup over a ribbon, and the CHAMPION plaque kept. Its switch stays off, as it was before this work.",
+  "frame.championship": "Ruby enamel in gold, feathered wings, the cup over a ribbon, and the CHAMPION plaque kept.",
   "frame.firebird": "A bird of separate feathers over the top rail, its wingtips at the corners. Flame travels in from the corners until the wings light.",
   "card-back.twin-currents": "Two silver koi over red waves carved in black lacquer, every scale its own piece. Changed: it reads the same either way up, as a card back should. Still, like the other backs.",
   "name-colour.chrome": "Solid polished letters with a horizon line. A shine sweeps across.",
@@ -55,8 +55,4 @@ export const NOTES: Readonly<Record<string, string>> = {
  * item has none, and is offered nowhere); the concept picture is ready in
  * docs/design/shop-art-dec24/fallback, wired to nothing. Never a game skin: a skin must be the game's own drawing.
  */
-export const FALLBACK: Readonly<Record<string, string>> = {
-  "frame.s1-surge": "Clearly short on finish. The wave has the right shape, but its foam still reads as beads and the water is paler and flatter than the concept's deep, wet blue. Today's frame stays in the app.",
-  "frame.championship": "Clearly short on richness. The cup is small and plain beside the concept's, the ribbon is flat and the red has no depth. Its switch was off already, so today's frame stays in the app.",
-  "frame.firebird": "Short on ornament. The bird holds its own, but the corners are plain beside the concept's curling plumes, and the feathers lack its fine gold edges. A new item, offered nowhere yet, so nothing ships either way.",
-};
+export const FALLBACK: Readonly<Record<string, string>> = {};
