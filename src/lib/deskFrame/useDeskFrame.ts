@@ -33,7 +33,7 @@ export function useDeskFrame(type: PuzzleType | undefined, on: boolean): DeskFra
   return useMemo(() => {
     if (!spec) return null;
     const [w, h] = size.split("x").map(Number) as [number, number];
-    const at = deskGeometry(w, h, spec.ratio);
+    const at = deskGeometry(w, h, spec.ratio, spec.widest);
     return at ? { spec, at } : null;
   }, [spec, size]);
 }
@@ -42,7 +42,7 @@ export function useDeskFrame(type: PuzzleType | undefined, on: boolean): DeskFra
 export function usePreloadDeskFrame(type: PuzzleType | undefined, on: boolean): void {
   useEffect(() => {
     const spec = on ? deskFrameOf(type) : null;
-    if (!spec || !deskGeometry(window.innerWidth, window.innerHeight, spec.ratio)) return;
+    if (!spec || !deskGeometry(window.innerWidth, window.innerHeight, spec.ratio, spec.widest)) return;
     void preloadDeskParts();
     const images = deskArtUrls(spec).map((src) => {
       const image = new Image();

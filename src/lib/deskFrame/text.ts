@@ -49,14 +49,16 @@ export function keyLines(keys: readonly (readonly [string, string])[] | undefine
 }
 
 /** The right board's first two lines: how far you are from the player to beat, after the last round everyone has seen. */
-export function gapLine(rows: readonly RoomPanelRow[], mySlot: number, round: number): { title: string; sub: string } {
+export function gapLine(rows: readonly RoomPanelRow[], mySlot: number, round: number): { title: string; name?: string; sub: string } {
   const sub = round > 1 ? `After round ${round - 1}` : "Before round 1";
   const me = rows.find((r) => r.slot === mySlot);
   const other = rows.find((r) => r.slot !== mySlot && !r.left) ?? rows.find((r) => r.slot !== mySlot);
   if (!me || !other || round <= 1) return { title: "Standings", sub };
   const gap = other.total - me.total;
   const name = other.name || "Player";
-  return { title: gap > 0 ? `${gap} behind ${name}` : gap < 0 ? `${-gap} ahead of ${name}` : `Level with ${name}`, sub };
+  const lead = gap > 0 ? `${gap} behind` : gap < 0 ? `${-gap} ahead of` : "Level with";
+  // A long name takes a line of its own rather than shrinking the whole title.
+  return `${lead} ${name}`.length > 17 ? { title: lead, name, sub } : { title: `${lead} ${name}`, sub };
 }
 
 /** How many rows the right board holds at a size that can be read. */

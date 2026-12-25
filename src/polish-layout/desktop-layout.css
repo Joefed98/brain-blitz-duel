@@ -520,9 +520,16 @@
     padding: 0;
     background: var(--screen-edge);
   }
-  /* A 3D view that fills the board (Crazy Golf) is drawn behind the column, in the same box. */
-  [data-layout="desktop"][data-desk-frame].game-screen:has(> canvas[data-three-fill]) > [data-shell-column="game"][data-game-column] {
+  /* A 3D view that fills the board (Crazy Golf) and an arcade game's own scenery (ArcadeArenaSlot) are drawn behind the
+     column, in the same box and nothing past it. */
+  [data-layout="desktop"][data-desk-frame].game-screen:has(> :is(canvas[data-three-fill], [data-arena-scene])) > [data-shell-column="game"][data-game-column] {
     background: none;
+  }
+  [data-layout="desktop"][data-desk-frame][data-arcade-play].game-screen > :is([data-arena-scene], [data-arena-ambient]) {
+    left: var(--df-x);
+    top: var(--df-y);
+    width: var(--df-w);
+    height: var(--df-h);
   }
   /* The app's own background: an arcade world has none beside it; a puzzle's stage colours fill the board's box, with the
      column's usual margins round the puzzle. */

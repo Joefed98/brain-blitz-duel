@@ -196,6 +196,46 @@ Retired to practice (12):
 
 `bun scripts/desktop-modes-table.ts` prints this table from the registry.
 
+## The framed game screen (24 Dec 2026, signed by Joe)
+
+On a computer, during a live round, the window is the game's own world: a frame from that world holds the board at 96 % of the
+height, and two framed boards at the sides carry the game's figures (left) and the standings (right). Signed as
+`docs/design/mockups-dec-2026/desktop/round-2/` on the mockups branch. It takes the place of the icon rail and the side panel for that
+round only; the intro, the reveal, the standings and every page are as they were.
+
+**Where it is on** (`useDeskFrame`): the desktop layout, a live round, a game named in `src/lib/deskFrame/frames.ts`, panels not hidden
+(H), the board not turned (Cue Ball's 2D view, a landscape board), and a window wide enough for both side boards beside the board
+(`deskGeometry` returns null otherwise: 1024×768 always keeps the plain arena). Phones and tablets subscribe to nothing, mark nothing
+and fetch nothing.
+
+| Part | Where |
+| --- | --- |
+| Every measurement, one pure function | `src/lib/deskFrame/geometry.ts` |
+| Which game has which frame, world and board shape | `src/lib/deskFrame/frames.ts` |
+| The words and figures | `src/lib/deskFrame/text.ts` |
+| The pictures, the boards, the grooves | `src/components/deskFrame/DeskFrame.tsx`, `desk-frame.css` (one lazy chunk) |
+| The board's own box | `src/polish-layout/desktop-layout.css` |
+| The art and how it is rendered | `public/desk-frame/`, `docs/design/desk-frame/README.md` |
+
+**Rules.**
+- The game's own tree never moves in the page, so turning the screen on or off never remounts a game. The column is only given a box; an
+  arcade world is still the largest even scale that fits it, and a puzzle lays itself out in it as in any column.
+- The frame never moves, never uses the game's own pieces, and stands off the board by its grooves: the timer's on the left, and on the
+  right the race (arcade; the race strip's feed and its rules: you alone in the final round, still while Overcharge runs) or who has
+  finished (puzzles).
+- The side boards say only what the plain arena's panel says: the figures the game's HUD notes, its keys, the totals after the last
+  round everyone has seen, and how many have finished. Never an answer, never another player's board.
+- Text on them is at least 18 px, 20 px in a window 900 px tall or less; a name that doesn't fit shrinks or takes two lines, never "…".
+- The pictures are still: no filter, blend, blur or animation. They are fetched while the game's intro is up, for that game only, and are
+  left out of the offline download (`src/lib/offline/assets.ts`).
+- A game with no kit of its own takes its family's: Study (Word, Number, Pattern, Logic), Cabinet (Retro, Action, Speed, Attention) or
+  Club (Sports, Cards & Board, Strategy).
+
+Rooms of more than nine show the top three and the places round you, with "and 8 more" under them. Practice and the Daily, which the
+signed pictures don't show, put your stars, your best, the goal and the next challenges on the right board.
+
+`scripts/shots/desk-frame-shots.ts` takes the review shots, `scripts/shots/desk-frame-cost.ts` measures the download and the frame time.
+
 ## Keyboard and mouse
 
 - Mouse drag is touch drag (pointer events); keys go through `useGameKeys` into the same queues as taps

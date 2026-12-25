@@ -85,8 +85,7 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
   useEffect(() => watchArcadeFrames(), []);
 
   useIsoLayoutEffect(() => {
-    // The framed game screen (lib/deskFrame/): the window behind the frame is the game's world picture, so no scenery is painted.
-    const found = scene && !framed ? (slot.current?.closest<HTMLElement>("[data-arcade-play]") ?? null) : null;
+    const found = scene ? (slot.current?.closest<HTMLElement>("[data-arcade-play]") ?? null) : null;
     if (found !== host) setHost(found);
   });
 
@@ -103,6 +102,8 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
     let raf = 0;
     let last = -Infinity;
     let still = false;
+    // The framed game screen (lib/deskFrame/): the scenery fills the board's own box, never the picture behind the frame.
+    const area = (framed && host.querySelector<HTMLElement>(":scope > [data-shell-column]")) || host;
     // Every scenery layer at the screen's own pixel ratio (1 Nov 2026: drawing a large one at a lower ratio for the
     // compositor to scale up cost a desktop frame more than its pixels saved).
     const ratioNow = canvasRatio;
@@ -111,7 +112,7 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
       const world = box.querySelector<HTMLElement>(":scope > [data-game-arena], :scope > [data-arena-rotor] > [data-game-arena]");
       if (!draw || !world) return;
       const turned = Boolean(world.parentElement?.hasAttribute("data-arena-rotor"));
-      const s = host.getBoundingClientRect();
+      const s = area.getBoundingClientRect();
       const w = world.getBoundingClientRect();
       const b = box.getBoundingClientRect();
       if (s.width < 1 || s.height < 1 || w.width < 1) return;
@@ -235,7 +236,7 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
       raf = hold && still ? 0 : arenaFrame(frame);
     };
     const observer = new ResizeObserver(paint);
-    observer.observe(host);
+    observer.observe(area);
     observer.observe(box);
     const world = box.querySelector(":scope > [data-game-arena], :scope > [data-arena-rotor] > [data-game-arena]");
     if (world) observer.observe(world);
@@ -244,7 +245,7 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
       observer.disconnect();
       cancelArenaFrame(frame, raf);
     };
-  }, [width, height, sceneKey, host, ambient !== undefined, rotate]);
+  }, [width, height, sceneKey, host, ambient !== undefined, rotate, framed]);
 
   return (
     <div

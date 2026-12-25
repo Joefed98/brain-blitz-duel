@@ -39,18 +39,24 @@ export interface DeskGeometry {
   face: { x: number; y: number; w: number; h: number };
 }
 
-/** The screen for a window and a board shape (width / height), or null where the side boards don't fit beside the board. */
-export function deskGeometry(winW: number, winH: number, ratio: number): DeskGeometry | null {
+/**
+ * The screen for a window and a board shape (width / height), or null where the side boards don't fit beside the board. A board
+ * with a `widest` (a puzzle's column, which lays itself out) is as wide as that where the window has the room, never narrower
+ * than `ratio`.
+ */
+export function deskGeometry(winW: number, winH: number, ratio: number, widest = ratio): DeskGeometry | null {
   if (!(winW > 0 && winH > 0 && ratio > 0)) return null;
   const u = winH / 1080;
   const h = Math.round(DESK_BOARD * winH);
+  const { face, lip, side, upright } = DESK_KIT;
+  const framed = face.w + 2 * lip;
+  const room = winW - 2 * u * (framed + 14 + upright + 8);
   // An even width in a window of even width, so the board's edges (and a canvas in it) sit on whole pixels.
-  const w = Math.round((ratio * h - (winW % 2)) / 2) * 2 + (winW % 2);
+  const even = (n: number, to: (n: number) => number) => to((n - (winW % 2)) / 2) * 2 + (winW % 2);
+  const w = Math.max(even(ratio * h, Math.round), even(Math.min(widest * h, room), Math.floor));
   const x = (winW - w) / 2;
   const y = Math.round((winH - h) / 2);
-  const { face, lip, side, upright } = DESK_KIT;
   const free = x / u - upright - 8;
-  const framed = face.w + 2 * lip;
   if (free < framed + 14) return null;
   const k = Math.max(1, Math.min(1.2, 275 / (face.w * u), (free - 14) / framed));
   const drop = -540 * (k - 1) + Math.min(60, 300 * (k - 1));

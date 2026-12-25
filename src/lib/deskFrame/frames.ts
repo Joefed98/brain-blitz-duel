@@ -6,7 +6,7 @@ import type { DeskStat } from "./text";
 
 /**
  * Which frame, world picture and board shape each game has on the framed game screen (24 Dec 2026; docs/desktop-layout.md
- * "The framed game screen"). A game is on this screen only when it is in `DESK_FRAMES`: turning one on is one line here.
+ * "The framed game screen"). A game is on this screen only when it is in this file: turning one on is one line here.
  * Display only. Art: public/desk-frame/ (kit/<kit>-{jamb,side,rail-t,rail-b}.webp, worlds/<world>.webp).
  */
 
@@ -20,6 +20,8 @@ export interface DeskFrameSpec {
   world: string;
   /** The board's shape, width / height: an arcade world's own, a puzzle's column. */
   ratio: number;
+  /** A puzzle that lays itself out in its column: how wide the board may be where the window has the room (geometry.ts). */
+  widest?: number | undefined;
   /** The world picture is fitted to the window's height (a scene that must not be cropped top and bottom). */
   worldFit?: "height";
   /** The key lines as the signed picture words them; left out, the game's own (desktopKeys.ts). */
@@ -33,7 +35,8 @@ const numbers = (line: string) => (line.match(/\d+/g) ?? []).map(Number);
 
 const ARROWS = ["←", "↑", "↓", "→"] as const;
 
-export const DESK_FRAMES: Partial<Record<PuzzleType, DeskFrameSpec>> = {
+/** Games with a kit and a world of their own. */
+const OWN_FRAMES: Partial<Record<PuzzleType, DeskFrameSpec>> = {
   wordsmith: {
     kit: "nucleus",
     world: "nucleus",
@@ -81,6 +84,50 @@ export const DESK_FRAMES: Partial<Record<PuzzleType, DeskFrameSpec>> = {
   },
 };
 
+/** A puzzle's column is up to this wide, the shape it has beside the plain side panel (765 × 900), where the window has the room. */
+const PUZZLE_WIDEST = 0.85;
+
+/**
+ * Every other game on this screen, with its family's frame and room, by the shape its board is drawn at (width / height): an arcade
+ * world's own, as measured on the plain arena (less the band its HUD is cut by, plus the row of buttons under it), or the column a
+ * puzzle lays itself out in. A game that is not here keeps the plain arena: Apex, whose world is held to
+ * 340 × 634 on a computer to keep its 60 frames a second (desktopModes.ts), so it can't fill a frame.
+ */
+const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string, widest?: number])[] = [
+  [390 / 792, "freecell tripeaks fivehands rummy alleyroll swerve bullseye bintoss"],
+  [390 / 790, "blockfall"],
+  [390 / 780, "storm"],
+  [390 / 735, "skyline"],
+  [390 / 730, "puckrush flip beat vertigo"],
+  [390 / 727, "cross hover"],
+  [390 / 720, "nightshift curling chargebank downhill slipstream bastion"],
+  [390 / 660, "reactor"],
+  [390 / 656, "homerun"],
+  [390 / 610, "goldrush touchdown"],
+  [360 / 680, "clayshoot"],
+  [360 / 640, "landing"],
+  [344 / 646, "bubble"],
+  [420 / 784, "breaker rally"],
+  [480 / 844, "swing"],
+  [496 / 832, "divide"],
+  [450 / 700, "orbit"],
+  [359 / 471, "outpost"],
+  [0.6, "circuit burst"],
+  [390 / 800, "wavefront"],
+  [390 / 776, "pinball"],
+  // Less the band their HUD is cut by.
+  [390 / 753, "mahjong"],
+  [390 / 691, "matchup"],
+  [440 / 808, "tilt"],
+  // With the row of buttons under the world, or a board that fills its column.
+  [0.5, "inkbridge"],
+  [0.51, "freekick"],
+  [0.723, "tendrop"],
+  [0.73, "whack"],
+  [0.75, "minesweeper"],
+  [0.73, "tilegrid wordslide wordhunt wordsearch letterwheel strikeout swapword wordthief balance target numpyramid checkout numline sprint numhunt chain truecolours spotdiff maze pairmatch commonground unblock blockparty pipes flow iceslide push laser gravity rings sudoku tower safe bomb nonogram flood tents shikaku fences queens fillomino bridges kakuro cups snap trio roundtrip codebreaker blueprint untangle lightup trail balltrack", PUZZLE_WIDEST],
+];
+
 /** A game's family by its category (an arcade game by its group). */
 export function deskFamilyOf(type: PuzzleType): DeskFamily {
   const { category } = puzzleDef(type);
@@ -90,9 +137,25 @@ export function deskFamilyOf(type: PuzzleType): DeskFamily {
   return group === "sports" || group === "cards" || group === "strategy" ? "club" : "cabinet";
 }
 
+const FAMILY_SHAPE = new Map(FAMILY_FRAMES.flatMap(([ratio, games, widest]) => games.split(" ").map((type) => [type, { ratio, widest }] as const)));
+const familySpecs = new Map<string, DeskFrameSpec>();
+
 export function deskFrameOf(type: PuzzleType | undefined): DeskFrameSpec | null {
-  return (type && DESK_FRAMES[type]) || null;
+  if (!type) return null;
+  const own = OWN_FRAMES[type];
+  if (own) return own;
+  const shape = FAMILY_SHAPE.get(type);
+  if (!shape) return null;
+  let spec = familySpecs.get(type);
+  if (!spec) {
+    const family = deskFamilyOf(type);
+    familySpecs.set(type, (spec = { kit: family, world: family, ...shape }));
+  }
+  return spec;
 }
+
+/** Every game on this screen (the checks' and the shots' list). */
+export const DESK_FRAME_TYPES: readonly PuzzleType[] = [...Object.keys(OWN_FRAMES), ...FAMILY_SHAPE.keys()] as PuzzleType[];
 
 const ART = "/desk-frame";
 export type DeskKitPart = "jamb" | "side" | "rail-t" | "rail-b";

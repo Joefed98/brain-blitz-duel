@@ -131,6 +131,7 @@ export function DeskFigures({
   const ownGoal = type && !arcade && frameGoalNow !== frameGoal(type) ? frameGoalNow : null;
   const goal = type ? (arcade ? puzzleGoal(type).replace(/\.$/, "") : frameGoalNow) : null;
   const name = typeof title === "string" ? title : null;
+  const [face, tight] = useTight();
   const tools = (
     <>
       {topAction}
@@ -145,7 +146,7 @@ export function DeskFigures({
       {desk.tools ? createPortal(tools, desk.tools) : null}
       {desk.left
         ? createPortal(
-            <div data-arena-game data-desk-figures className="desk-face">
+            <div ref={face} data-arena-game data-desk-figures data-tight={tight ? "" : undefined} className="desk-face">
               <FitText className="desk-name" data-long={name && name.length > 9 ? "" : undefined}>
                 {title}
               </FitText>
@@ -187,6 +188,26 @@ export function DeskFigures({
         : null}
     </>
   );
+}
+
+/** True once the board's lines are taller than the board (many figures and many keys), and from then on: it never flips back and forth. */
+function useTight(): [(node: HTMLElement | null) => void, boolean] {
+  const [node, setNode] = useState<HTMLElement | null>(null);
+  const [tight, setTight] = useState(false);
+  useEffect(() => {
+    if (!node || tight || typeof ResizeObserver === "undefined") return;
+    const look = () => {
+      const style = getComputedStyle(node);
+      const room = node.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      const used = [...node.children].reduce((sum, el) => sum + (el as HTMLElement).offsetHeight + parseFloat(getComputedStyle(el).marginBottom || "0") * (el.classList.contains("desk-mid") ? 0 : 1), 0);
+      if (used > room * 0.94) setTight(true);
+    };
+    const observer = new ResizeObserver(look);
+    observer.observe(node);
+    for (const el of node.children) observer.observe(el);
+    return () => observer.disconnect();
+  }, [node, tight]);
+  return [setNode, tight];
 }
 
 function FullscreenTool() {
@@ -283,7 +304,8 @@ export function DeskRoom({
     <aside aria-label="Room" data-room-panel-body data-desk-room className="desk-face">
       {desk.rounds ? createPortal(rounds, desk.rounds) : null}
       {desk.race ? createPortal(arcade ? <DeskRace rows={rows} looks={looks} /> : <DeskDone rows={playing} finished={finished} />, desk.race) : null}
-      <FitText className="desk-gap">{gap.title}</FitText>
+      <FitText className="desk-gap" data-long={gap.name ? "" : undefined}>{gap.title}</FitText>
+      {gap.name ? <FitText className="desk-gap">{gap.name}</FitText> : null}
       <div className="desk-sub">{gap.sub}</div>
       <ol data-room-standings className="desk-list" style={{ ["--rows" as string]: shown.length + (more ? 0.6 : 0) } as CSSProperties}>
         {shown.map((r) => (

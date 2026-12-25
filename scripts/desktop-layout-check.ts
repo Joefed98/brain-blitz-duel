@@ -20,6 +20,10 @@
  *    one), the page scrolling, the world, its canvas or a control outside the centre between the rail and
  *    the panel or off screen, or a canvas not crisp within the pixel-ratio cap of 2 (the world judged without the HUD (Changed with Joe's approval, 28 Nov 2026)
  *    band a game declares cut, hudBands.ts, out of view by design; hud-bands-check proves nothing drawn reaches it); (Changed with Joe's approval, 28 Nov 2026)
+ *  - the framed game screen (24 Dec 2026, signed; lib/deskFrame/): a game that is turned on is not on it where its side boards fit, or
+ *    is where they don't; the board is not geometry.ts's box at 96 % of the height, or runs under the uprights or the grooves; a
+ *    side board is off the screen, under the frame, has text off it or under the signed size; a picture is filtered, blended or
+ *    animated, missing, or another game's; a phone fetches any of them;
  * and, the phones unchanged: at 414×896 (iPhone 11 home-screen app) and 375×667, any of those screens shows a
  * rail, the banner slot, a right column, the room panel, a controls hint, a desktop mode or a layout mark, or a
  * tab page lacks its bottom tab bar and header. A touch screen as wide as a desktop (1440×900 with touch) gets
@@ -36,6 +40,8 @@ import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/registry";
 import { DESKTOP_MODES } from "../src/lib/duel/desktopModes";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import type { PuzzleType } from "../src/lib/duel/types";
+import { deskArtUrls, deskFrameOf } from "../src/lib/deskFrame/frames";
+import { DESK_KIT, deskGeometry, type DeskGeometry } from "../src/lib/deskFrame/geometry";
 import { startSafeAreaServer } from "./safe-area-server";
 import { CHROMIUM_PATHS, THEME_SCREENS, VIEWPORTS, fixThemeClock, openThemeScreen, room, type ThemeScreen, type ThemeViewport } from "./theme-screens";
 import { roomRound } from "./desktop-layout-screens";
@@ -179,9 +185,30 @@ function probe() {
       return tops.filter((t) => t === tops[0]).length;
     })(),
     hint: !!document.querySelector("[data-controls-hint]"),
+    deskPictures: performance.getEntriesByType("resource").filter((e) => new URL(e.name).pathname.startsWith("/desk-frame/")).length,
     // The arena (15 Nov 2026): the game's block in the panel, and whether a header is still drawn.
     arenaGame: !!document.querySelector("[data-arena-game]"),
     frameHeader: !!document.querySelector("[data-game-frame-header]"),
+    // The framed game screen (24 Dec 2026, signed): its kit, the board's box, the pictures, the side boards and the grooves.
+    framed: (() => {
+      const kit = document.querySelector("[data-desk-frame]")?.getAttribute("data-desk-frame");
+      if (!kit) return null;
+      const texts = (b: Element) =>
+        [...b.querySelectorAll("*")]
+          .filter((el) => !el.closest(".sr-only") && el.getBoundingClientRect().height > 1 && [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim()))
+          .map((el) => ({ text: (el.textContent ?? "").trim().slice(0, 24), px: parseFloat(getComputedStyle(el).fontSize) * (el as HTMLElement).currentCSSZoom, avatar: Boolean(el.closest(".desk-avatar, .desk-racer, .desk-ping")), player: Boolean(el.closest(".desk-player")), ...box(el)! }));
+      const art = document.querySelector("[data-desk-art]");
+      return {
+        kit,
+        board: box(document.querySelector('[data-shell-column="game"]'))!,
+        uprights: [...document.querySelectorAll("[data-desk-upright]")].map((el) => box(el)!),
+        sides: [...document.querySelectorAll("[data-desk-board]")].map((el) => ({ which: el.getAttribute("data-desk-board"), ...box(el)!, texts: texts(el) })),
+        grooves: [...document.querySelectorAll("[data-desk-groove]")].map((el) => ({ which: el.getAttribute("data-desk-groove"), filled: el.childElementCount > 0, ...box(el)! })),
+        // What would cost every frame: a filter, a blend or an animation on the pictures.
+        live: art ? [art, ...art.querySelectorAll("*")].filter((el) => { const c = getComputedStyle(el); return c.filter !== "none" || c.backdropFilter !== "none" || c.mixBlendMode !== "normal" || c.animationName !== "none"; }).length : -1,
+        pictures: performance.getEntriesByType("resource").map((e) => new URL(e.name).pathname).filter((u) => u.startsWith("/desk-frame/")),
+      };
+    })(),
     hintBox: box(document.querySelector("[data-controls-hint]")),
     arena: arena ? { ...box(arena)!, turned, rotors: document.querySelectorAll("[data-arena-rotor]").length } : null,
     // The HUD band the slot declares cut (hudBands.ts), in CSS pixels of the drawn world: above and below. (Changed with Joe's approval, 28 Nov 2026)
@@ -293,14 +320,55 @@ function judgeRoom(m: Probe, name: string, problems: string[]) {
   } else if (m.panel.chat !== "open" || !m.panel.chatInput) problems.push("chat not open between rounds");
 }
 
+/** The framed game screen (24 Dec 2026, signed): every place is geometry.ts's, the text is the signed size, nothing on the pictures is live. */
+function judgeFrame(m: Probe, type: PuzzleType, at: DeskGeometry, problems: string[]) {
+  const f = m.framed!;
+  const spec = deskFrameOf(type)!;
+  if (m.layout !== "desktop") problems.push(`layout ${m.layout}, want desktop`);
+  if (m.rail) problems.push("the left rail is drawn over the framed game screen");
+  if (f.kit !== spec.kit) problems.push(`frame "${f.kit}", want "${spec.kit}"`);
+  const same = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => near(a.x, b.x) && near(a.y, b.y) && near(a.w, b.w) && near(a.h, b.h);
+  if (!same(f.board, at.board)) problems.push(`board ${f.board.w}×${f.board.h} at ${f.board.x},${f.board.y}, want ${JSON.stringify(at.board)}`);
+  if (Math.abs(f.board.h / m.innerH - 0.96) > 0.002) problems.push(`board ${((f.board.h / m.innerH) * 100).toFixed(1)} % of the height, want 96`);
+  if (f.uprights.length !== 2 || !near(f.uprights[0]!.r, at.board.x) || !near(f.uprights[1]!.x, at.board.x + at.board.w)) problems.push("the uprights do not stand at the board's two edges");
+  if (f.grooves.map((g) => g.which).sort().join() !== "race,timer") problems.push("not one timer groove and one race groove");
+  for (const g of f.grooves) {
+    if (!g.filled) problems.push(`the ${g.which} groove is empty`);
+    if (!(g.r < f.board.x || g.x > f.board.r)) problems.push(`the ${g.which} groove runs over the board`);
+  }
+  if (f.sides.map((b) => b.which).sort().join() !== "left,right") problems.push("not one board each side");
+  for (const b of f.sides) {
+    if (b.x < 0 || b.r > m.innerW + 0.5 || b.y < 0 || b.b > m.innerH + 0.5) problems.push(`the ${b.which} board is off the screen`);
+    const clear = DESK_KIT.upright * at.u;
+    if (!(b.r <= f.board.x - clear || b.x >= f.board.r + clear)) problems.push(`the ${b.which} board runs under the frame`);
+    if (!b.texts.length) problems.push(`nothing written on the ${b.which} board`);
+    for (const t of b.texts) {
+      if (t.x < b.x - 0.75 || t.r > b.r + 0.75 || t.y < b.y - 0.75 || t.b > b.b + 0.75) problems.push(`"${t.text}" runs off the ${b.which} board`);
+      // A long name shrinks to its row (Joe's rule: never cut, 10 px at the least); everything else keeps the signed size.
+      if (!t.avatar && t.px < (t.player ? 10 : 16)) problems.push(`"${t.text}" is ${t.px.toFixed(1)} px on the ${b.which} board`);
+    }
+  }
+  if (f.live) problems.push(`${f.live} picture(s) with a filter, a blend or an animation`);
+  const own = new Set(deskArtUrls(spec));
+  for (const u of f.pictures) if (!own.has(u)) problems.push(`a picture that is not this game's was fetched (${u})`);
+  for (const u of own) if (!f.pictures.includes(u)) problems.push(`picture missing: ${u}`);
+  if (m.panel && m.panel.code !== "SAFE") problems.push(`room code "${m.panel.code}"`);
+}
+
 function judgeGame(m: Probe, type: PuzzleType, problems: string[]) {
-  judgeShell(m, false, problems);
+  // The framed game screen (24 Dec 2026): a game that is turned on takes it in every window its side boards fit.
+  const spec = deskFrameOf(type);
+  const at = spec ? deskGeometry(m.innerW, m.innerH, spec.ratio, spec.widest) : null;
+  if (Boolean(at) !== Boolean(m.framed)) problems.push(m.framed ? "framed, where it should not be" : "not on the framed game screen");
+  if (at && m.framed) judgeFrame(m, type, at, problems);
+  else judgeShell(m, false, problems);
   if (m.banners) problems.push("a banner slot on a round");
   const want = DESKTOP_MODES[type].mode;
   if (m.mode !== want) problems.push(`desktop mode ${m.mode}, want ${want}`);
   if (m.scrollX > 0 || m.scrollY > 0) problems.push(`the page scrolls (${m.scrollX}, ${m.scrollY})`);
-  const left = RAIL_COMPACT;
-  const right = m.panel ? m.innerW - PANEL : m.innerW;
+  // The centre: between the rail and the panel, or the framed board's own box.
+  const left = m.framed ? m.framed.board.x : RAIL_COMPACT;
+  const right = m.framed ? m.framed.board.r : m.panel ? m.innerW - PANEL : m.innerW;
   if (m.arena) {
     if (m.arena.rotors !== (want === "rotate" ? 1 : 0)) problems.push(`${m.arena.rotors} rotor(s), want ${want === "rotate" ? 1 : 0}`);
     if (m.arena.turned !== (want === "rotate")) problems.push(`world ${m.arena.turned ? "turned" : "upright"}`);
@@ -328,6 +396,8 @@ function judgePhone(m: Probe, tab: boolean, problems: string[]) {
   if (m.aside) problems.push("a right column on a phone");
   if (m.panel) problems.push("a room panel on a phone");
   if (m.hint) problems.push("a controls hint on a phone");
+  if (m.framed) problems.push("the computer's framed game screen on a phone");
+  if (m.deskPictures) problems.push(`${m.deskPictures} of the framed game screen's pictures fetched on a phone`);
   if (m.mode) problems.push(`desktop mode ${m.mode} on a phone`);
   if (tab && (!m.tabbar || !m.header)) problems.push("a tab page without its bottom tab bar and header");
   if (m.scrollX > 0) problems.push(`the page scrolls sideways by ${m.scrollX}px`);
@@ -359,6 +429,26 @@ try {
         await report(`room ${screen.name} ${viewport.name}`, problems, page);
         await context.close();
       }
+    }
+    // The framed game screen in the biggest room, with a long name: the places drawn, the count left out, nothing off the board.
+    for (const viewport of DESKTOP) {
+      const dealt = roomRound("snake", true);
+      const screen: ThemeScreen = {
+        ...dealt,
+        name: "framed round, 16 players",
+        room: () => {
+          const r = dealt.room!();
+          r.players[2]!.display_name = "Bartholomew Christabel";
+          return r;
+        },
+      };
+      const { context, page } = await open(browser, server.origin, screen, viewport, true);
+      const problems: string[] = [];
+      const m = await page.evaluate(probe);
+      judgeGame(m, "snake", problems);
+      if (m.framed && m.panel?.players.length !== 8) problems.push(`${m.panel?.players.length} places drawn in a room of 16, want 8 and the count of the rest`);
+      await report(`room ${screen.name} ${viewport.name}`, problems, page);
+      await context.close();
     }
     // The phones: nothing of the computer layout, the screens as before.
     for (const viewport of PHONES) {
