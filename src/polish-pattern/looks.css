@@ -60,6 +60,12 @@
 [data-play-count-room] .look {
   --look-top: 3px;
 }
+/* Pipeline's signed count: its facts close together, a soft shadow, and a hair lower than the shared strip's middle. */
+[data-puzzle-play]:has([data-game-stage] .look[data-look="pipes"]) .play-count {
+  column-gap: 11px;
+  padding-top: 5px;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55);
+}
 /* A computer has no strip: the count stands at the look's own top. */
 .look > .play-count {
   position: absolute;
@@ -316,8 +322,21 @@
   position: absolute;
   inset: auto 0 0;
   height: calc(var(--level) * 100%);
-  background: linear-gradient(180deg, #0d74b9, #a5f6ff 26%, #0fc3ff 48%, #0a83e6 74%, #075890);
+  background:
+    linear-gradient(90deg, rgb(4 40 90 / 0.5), transparent 30% 72%, rgb(4 40 90 / 0.45)),
+    linear-gradient(180deg, #0d74b9, #a5f6ff 26%, #0fc3ff 48%, #0a83e6 74%, #075890);
   transition: height 160ms linear;
+}
+/* The bubbles in the sight tubes. */
+.pl-box-tube i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 8px 34px, transparent 1.2px, rgb(214 250 255 / 0.9) 1.5px 2.1px, transparent 2.5px),
+    radial-gradient(circle at 7px 79px, transparent 1.2px, rgb(214 250 255 / 0.9) 1.5px 2.1px, transparent 2.5px),
+    radial-gradient(circle at 8px 124px, transparent 1.2px, rgb(214 250 255 / 0.9) 1.5px 2.1px, transparent 2.5px),
+    radial-gradient(circle at 7px 168px, transparent 1.2px, rgb(214 250 255 / 0.9) 1.5px 2.1px, transparent 2.5px);
 }
 .pl-box-tube::after {
   content: "";
@@ -346,8 +365,12 @@
   margin: 0 24px;
   padding: 7px 8px;
   min-height: 97px;
-  border-block: 3px solid #cfe0ea;
-  background: linear-gradient(180deg, rgb(8 18 28 / 0.25), rgb(8 18 28 / 0));
+  border-block: 3px solid;
+  border-image: linear-gradient(180deg, #8b9ca9, #eef7fb 1.5px, #a9bac6 3px, #8b9ca9 calc(100% - 3px), #eef7fb calc(100% - 1.5px), #7f909d) 3;
+  background: linear-gradient(180deg, rgb(8 18 28 / 0.4), rgb(8 18 28 / 0.05) 10px, rgb(8 18 28 / 0));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .pl-box-parts p {
   position: relative;
@@ -414,7 +437,7 @@
   margin: 8px 24px 4px;
   min-height: 20px;
   padding: 0 6px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 20px;
   font-weight: 700;
   text-align: center;
