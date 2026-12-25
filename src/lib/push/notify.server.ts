@@ -17,6 +17,7 @@
 
 import type { Db } from "@/lib/data/db.server";
 import { recordEvents } from "@/lib/data/events.server";
+import { readModerationStatus } from "@/lib/data/moderation.server";
 import { readPublicProfiles } from "@/lib/data/profiles.server";
 import {
   claimFriendEvents,
@@ -41,7 +42,7 @@ import {
 } from "./rules";
 import { sendPush, vapidKeys, type PushOutcome, type PushTarget } from "./webPush.server";
 
-export type NotifyOutcome = "sent" | "disabled" | "not_in_audience" | "no_device" | "off" | "quiet" | "capped" | "duplicate" | "failed";
+export type NotifyOutcome = "sent" | "disabled" | "not_in_audience" | "no_device" | "banned" | "off" | "quiet" | "capped" | "duplicate" | "failed";
 
 export interface NotifyOptions {
   /** When the friend did what this is about (a room invite: quiet hours let a fresh one through). */
@@ -94,6 +95,13 @@ export async function notify(
       return "failed";
     }
     if (!allowed) return "not_in_audience";
+    // A banned player can't join, answer or enter what these open (docs/moderation.md): nothing is sent until it ends.
+    const moderation = await readModerationStatus(client, userId);
+    if (moderation.error) {
+      warn(`${event}: moderation: ${moderation.error.message}`);
+      return "failed";
+    }
+    if (moderation.data?.banned) return "banned";
     const settingsRow = await readNotificationSettings(client, userId);
     if (settingsRow.error) {
       warn(`${event}: settings: ${settingsRow.error.message}`);

@@ -1,12 +1,14 @@
 /**
- * push-delivery-check (stars and notifications audit, 24 Dec 2026; docs/audit-dec24/stars-notifications.md finding
- * 2): what happens to a notification that could not be sent. The real notify code and tournament tick on a local PostgreSQL with every migration applied; the push service is a stand-in, so nothing leaves
+ * push-delivery-check (stars and notifications audit, 24 Dec 2026; docs/audit-dec24/stars-notifications.md findings 2
+ * and 3): what happens to a notification that could not be sent, and who must not be sent one. The real notify code and
+ * tournament tick on a local PostgreSQL with every migration applied; the push service is a stand-in, so nothing leaves
  * the machine (real phones are Joe's test).
  *
  * What it proves:
  * - a notification no device was sent uses up neither the day's cap nor its once-only key: the Daily reminder's next
  *   run sends it, once; one that reached a device keeps its place;
- * - a tournament reminder that failed is tried again until the event starts, and never after.
+ * - a tournament reminder that failed is tried again until the event starts, and never after;
+ * - a banned player is sent nothing, whatever the kind, until the ban ends.
  *
  *   bun scripts/push-delivery-check.ts
  */
@@ -14,7 +16,7 @@ import { createECDH, randomBytes } from "node:crypto";
 
 import { runReliability, uid } from "./fixtures/reliabilityHarness";
 
-await runReliability("push-delivery-check", "a push that failed can still be sent, once.", async ({ check, section, q }) => {
+await runReliability("push-delivery-check", "a push that failed can still be sent, once, and a banned player is sent none.", async ({ check, section, q }) => {
   const web = await import("../src/lib/push/webPush.server");
   const push = await import("../src/lib/push/notify.server");
   const { DAILY_CAP } = await import("../src/lib/push/rules");
@@ -114,6 +116,31 @@ await runReliability("push-delivery-check", "a push that failed can still be sen
     answer = () => 201;
     await tournaments.runTournamentTick(client, next.startsAt + 5 * 60_000);
     check(sent.length === 0, "never tried again once the event has started");
+  });
+
+  await section("a banned player", async () => {
+    const all = (nowMs: number) => [
+      push.notifyFriendRequest(client, ANN, "Ben_Push", at(nowMs)),
+      push.notifyFriendAccepted(client, ANN, "Ben_Push", at(nowMs)),
+      push.notifyFriendChallenge(client, ANN, "Ben_Push", "QW3RTY", at(nowMs)),
+      push.notifyRoomInvite(client, ANN, "Ben_Push", "AB2C", at(nowMs)),
+      push.notifyTournamentStarting(client, ANN, "Evening Arena", "t9", at(nowMs)),
+      push.notify(client, ANN, "daily_streak", { streak: 4 }, at(nowMs)),
+    ];
+    for (const [how, days] of [["a week's ban", "7"], ["a ban for good", "NULL"]] as const) {
+      reset();
+      q(`SELECT moderation.ban('Ann_Push', ${days})`);
+      const outcomes = await Promise.all(all(NOON));
+      check(outcomes.every((o) => o === "banned") && sent.length === 0 && logged(ANN) === 0, `${how}: none of the six kinds is sent (${outcomes.join()})`);
+      check((await push.notifyFriendRequest(client, BEN, "Ann_Push", at(NOON))) === "sent", `${how}: another player is still sent theirs`);
+      q(`SELECT moderation.unban('Ann_Push')`);
+    }
+    reset();
+    check((await push.notifyFriendRequest(client, ANN, "Ben_Push", at(NOON))) === "sent", "the ban lifted: sent again");
+    reset();
+    q(`SELECT moderation.ban('Ann_Push', 7)`);
+    q(`UPDATE moderation.player_state SET banned_until = now() - interval '1 minute' WHERE user_id = '${ANN}'`);
+    check((await push.notifyFriendRequest(client, ANN, "Ben_Push", at(NOON))) === "sent", "a ban that has run out: sent again");
   });
 
   web.setPushFetchForChecks(null);
