@@ -574,7 +574,7 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
         c.globalAlpha = 1;
       }
     }
-    if (calm > 0.02) pool(c, x, v, radius * (3.4 + 0.8 * calm), `rgba(255,132,170,${(0.56 * calm * on).toFixed(2)})`);
+    pool(c, x, v, radius * (2.9 + 1.3 * calm), `rgba(255,132,170,${((0.5 + 0.06 * calm) * on).toFixed(2)})`);
     pool(c, x, v, radius * (2 + 1.1 * calm), `rgba(255,214,96,${(0.78 * on).toFixed(2)})`);
     if (calm > 0.02 && !still) {
       c.globalCompositeOperation = "source-over";
