@@ -12,14 +12,14 @@ phone rings: that is Joe's test. No stored round, reward or fixture was changed.
 
 | # | Finding | Who it hits | Status |
 | --- | --- | --- | --- |
-| 1 | A practice answer sent twice counts as two plays, and the player never sees "Star earned" | Everyone on a poor connection | To fix |
-| 2 | A push that failed to send still uses up the reminder and the daily limit | Testers (push is testers only) | To fix |
-| 3 | A banned player still gets every kind of push | Testers | To fix |
-| 4 | "Challenge done" shows only on the Games list, but Back from a result now opens the game's page | Everyone | To fix |
-| 5 | A star earned on a run that synced later is never shown | Everyone who plays offline or loses a reply | To fix |
-| 6 | The Joules line on the finish trusts the phone's clock and a 30 second window | Testers (the pass is not open) | To fix |
-| 7 | Home and You ignore an Easy, Hard or Expert best | Anyone who doesn't play Normal | To fix or hand to #894 |
-| 8 | On some phones, tapping a notification with Joulz already open only brings the app forward | Testers | To fix |
+| 1 | A practice answer sent twice counts as two plays, and the player never sees "Star earned" | Everyone on a poor connection | Fixed, `43e923010` |
+| 2 | A push that failed to send still uses up the reminder and the daily limit | Testers (push is testers only) | Fixed, `76ad8d693` |
+| 3 | A banned player still gets every kind of push | Testers | Fixed, `3af555f12` |
+| 4 | "Challenge done" shows only on the Games list, but Back from a result now opens the game's page | Everyone | For Joe (a check pins it) |
+| 5 | A star earned on a run that synced later is never shown | Everyone who plays offline or loses a reply | Fixed, `aad9b725d` |
+| 6 | The Joules line on the finish trusts the phone's clock and a 30 second window | Testers (the pass is not open) | Fixed, `07ee07459` |
+| 7 | Home and You ignore an Easy, Hard or Expert best | Anyone who doesn't play Normal | You fixed, `68fc64e36`; Home is in #894 |
+| 8 | On some phones, tapping a notification with Joulz already open only brings the app forward | Testers | Fixed, `475202305` |
 | 9 | The Score Attack reminder says it "starts soon" at midday, 12 hours after it opened | Testers | For Joe (wording) |
 | 10 | Friend request pushes open You, one tap short of the request | Testers | For Joe (a check pins it) |
 
@@ -35,6 +35,12 @@ new best and the challenge; the second says none of them happened. Three sends a
 
 *What it touches:* the star and the best are safe (one per game and level). Weekly challenges that count runs are not:
 Speed Demon read 8 after 5 real runs. Play counts, badges that count plays and the brain profile read the same rows.
+The resend was also graded on a later clock, so it could come back with a lower score (151) than the one stored (180).
+
+*Fixed:* a run is stored once per player and deal (`practice_store_play`, new migration
+`20261225100000_practice_play_once.sql`, which only adds). A resend is answered with the stored score and what it earned
+the first time, two at once included. Second plays already stored are left as they are. **The migration must be applied
+before the fix does anything**; without it the server stores runs as it did before.
 
 ### 2. A failed push uses up the reminder
 
@@ -44,6 +50,9 @@ Speed Demon read 8 after 5 real runs. Play counts, badges that count plays and t
 and the 20:41 try answered "duplicate", so the player got nothing that evening. After three failures the next working
 push of the day answered "capped".
 
+*Fixed:* a notification that reached no device gives its place back. A tournament reminder that failed is tried again by
+the next ticks for 10 minutes (an Arena's or a cup's start), then dropped. The Daily reminder's next hourly run sends it.
+
 ### 3. Banned players get pushes
 
 *Reproduce:* `SELECT moderation.ban('Name', 7)`, then send each of the six kinds. All six answered "sent".
@@ -51,21 +60,31 @@ push of the day answered "capped".
 *What happens:* `serverPushAllowed` reads the player number only. A banned player cannot join a room, a tournament or a
 challenge (`docs/moderation.md`), so each push leads to a screen that turns them away.
 
+*Fixed:* nothing is sent until the ban ends or is lifted. If the ban can't be read, nothing is sent and it counts as failed.
+
 ### 4. "Challenge done" waits on a page the player may not open
 
 `ChallengeMoments` is drawn only on the Games list. Back from a result opens the game's page (since 14 Nov), so the card
 and its coins wait until the player next opens the list. The game's page already ticks the challenge, with no moment.
+
+*Not changed.* The code's own rule says "shown on the Practice list" and practice-challenges-check pins it there, so moving
+it is Joe's call. The change is one slot at the top of the game's page; the check line is under "Check lines" below.
 
 ### 5. A star from a synced run is not shown
 
 When a run is queued (no signal, or a lost reply) and graded later, the queue keeps only `improved`. The result says
 "Confirmed" or "Confirmed, new best", never "Star earned". The star itself is stored and shows on the game's page and You.
 
+*Fixed:* the result says "Confirmed, star earned", or "Confirmed, new best, star earned".
+
 ### 6. The Joules line on the finish
 
 `PracticeJoules` (`AnswerReveal.tsx`) asks for Joules earned since "now minus 30 seconds" on the phone's clock, compared
 with the server's. A phone running over 30 s fast shows nothing; one running slow repeats the last run's Joules. A finish and
 box watched for over 30 s also shows nothing. `AsyncResults.tsx` does the same with 5 minutes.
+
+*Fixed:* both use the server's clock, and practice asks from the moment the run was sent. The Daily's and a challenge's 5
+minutes are as they were.
 
 ### 7. Home and You ignore other levels
 
@@ -79,17 +98,22 @@ box watched for over 30 s also shows nothing. `AsyncResults.tsx` does the same w
 | Home, Last played | "No best yet" |
 
 The same run on Normal shows "Your best 200" on Home and the step done. `bestOf` reads Normal unless told a level.
-The new Home on #894 passes a level to the Home card; its You page still reads Normal only.
+The new Home on #894 shows the best at whatever level it was set, so Home is left to that branch.
+
+*Fixed on You:* a best on any level ticks the step. #894 rewrites You and still reads Normal, so whoever merges second
+should keep `hasBest`.
 
 ### 8. A tap with the app already open
 
 `sw.push.js` falls back to a `NOTIFICATION_OPEN` message where the browser cannot navigate an open window. Nothing in the
 app listens for it, so the app comes forward on whatever screen it was on.
 
+*Fixed:* the open page goes to the link itself (same-site links only).
+
 ### 9. Tournament reminder wording
 
 Score Attack opens at midnight and its reminder goes at midday: "Your tournament is starting. … starts soon." It also goes
-to entrants who have already played. Everyone on the list is marked reminded even when their push failed.
+to entrants who have already played.
 Suggested words: "Score Attack is open" / "… closes at midnight." Left for Joe.
 
 ### 10. Friend request pushes
@@ -216,7 +240,45 @@ Run on the untouched base (`31d546b69`), all by name:
   minigolf-v7-check, wavefront19-check, burst18-check, beat16-check, chargebank2-check, landing-200-check, rummy-par-
   check, lookout-play-check, divide2-check, bastion-valley-check, pattern-redesign-flow-check, tendrop-agreed-check.
 
+### After the fixes
+
+Run on this branch after merging the base at `98a5a1679`, each by name. `tsc --noEmit` is clean.
+
+- **New, 10 of 10 each:** practice-resend-check (38 lines), push-delivery-check (32), synced-star-check (14),
+  joules-line-check (9). The first three fail on the code before their fix; joules-line-check tests a setting the old
+  code didn't have.
+- **Pass:** practice-progress-check, practice-goals-check, practice-bests-check, practice-seal-check, practice-receipt-check,
+  practice-challenge-fit-check, room-practice-grade-check, hills-check, beta-recording-check, brain-profile-check,
+  reliability-economy-check, economy-check, pass-check, pass-screens-check, badges-check, badges-screens-check,
+  trophy-shelf-fit-check, seasons-check, daily-check, challenge-check, push-notifications-check, push-testers-check,
+  tournaments-check, tournament-events-server-check, moderation-check, friends-check, accounts-check,
+  account-screens-check, you-page-check, profile-pages-check, analytics-events-check, server-input-check,
+  security-fixes-check, server-task-check, migrations-check, design-lint-check, fx-check, ci-shards-check.
+- **Sometimes fails, here and before any change:** server-functions-check ("a player makes a challenge from their own room
+  round"): 2 of 6 runs on the untouched base. It passed 276 of 276 twice on the merged branch. The cause was not found.
+- **Fail with the same lines on the untouched base:** practice-challenges-check, economy-neutral-check, plus-check,
+  security-hardening-check (window stand-ins), hills-ui-check ("nothing hill-related on the reveal"), journeys-fixes-check
+  ("the offline page reloads when the signal returns"), identity-screens-check (gems and "out of 249"),
+  identity-everywhere-check (the full card), offline-check (83.4 MB against 64 MB, then no offline result after 90 s),
+  cards-offline-stamps-check (stamp 8 against 7), celebrations-check (browser part: the reveal's recorded header).
+- **Not run:** theme-check, no-wrap-check and the full suite. The only screen text added is ", star earned".
+
+The last five of those failures were read before the final merge of the base.
+
 ### Check lines that would need changing (not changed)
 
-Only finding 10 needs one, in `scripts/push-notifications-check.ts`: `payload.url === "/profile"` would become
-`payload.url === "/friends"`.
+**Finding 10**, `scripts/push-notifications-check.ts` line 544:
+
+- Before: `g.payload.url === "/profile"`
+- After: `g.payload.url === "/friends"`
+
+**Finding 4**, `scripts/practice-challenges-check.ts` lines 376 and 377 (the page would be handed the card by `practice.tsx`):
+
+```ts
+// Before
+const at = practice.indexOf("<ChallengeMoments />");
+check(at > listStart && at < listEnd && practice.indexOf("<ChallengeMoments", at + 1) === -1, "the moment is drawn only on the Practice list");
+// After
+const at = [...practice.matchAll(/<ChallengeMoments \/>/g)].map((m) => m.index);
+check(at.length === 2 && at.every((i) => i > listStart && i < listEnd), "the moment is drawn only on the Practice list and a game's page");
+```
