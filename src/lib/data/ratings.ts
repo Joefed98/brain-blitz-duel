@@ -76,8 +76,8 @@ export interface RatedGame {
   /**
    * Each player's stored grade `extra` for this game, exactly as the server's grading stored it (keyed by playerId;
    * null or missing for none). The ratings engine reads the server's own flag from it (`extra.flagged === true`, set by
-   * the server replay and anti-cheat, never by anything the phone sends): a flagged run anywhere in the match moves
-   * nobody's rating.
+   * the server replay and anti-cheat, never by anything the phone sends): a flagged run that scored 0 for it
+   * (`extra.brokenLog`, duel/brokenLog.ts) is logged and the match rated as any other; any other moves nobody's rating.
    */
   gradeExtras?: Record<string, Record<string, unknown> | null>;
 }
@@ -102,7 +102,7 @@ export interface RatedMatchResult {
    * Each leaver takes a full loss and every player who stayed a full win, at the normal weight, whatever the games'
    * scores; it counts as a placement match and for streaks and badges like any result, and a leaver earns no Joules. A
    * 1v1 carrying a forfeit may end undecided (1–0, 1–1). In a 4- or 8-player match the leavers are placed below every
-   * player who stayed. A flagged run still comes first (nobody moves). Left out (or empty) for an ordinary result.
+   * player who stayed. A match frozen for a flagged run still comes first (nobody moves). Left out (or empty) for an ordinary result.
    */
   forfeit?: { leavers: string[] };
 }
@@ -190,7 +190,7 @@ export type RatedRefusal =
   | "busy"
   | "error";
 
-/** Why a player's ratings didn't move. `flagged_run`: a run in the match (anyone's) was flagged by the server. */
+/** Why a player's ratings didn't move. `flagged_run`: a run in the match (anyone's) was flagged by the server and hadn't scored 0 for it (before 25 Dec 2026). */
 export type FrozenReason = "same_opponent_today" | "recorded_unrated_source" | "recorded_daily_limit" | "flagged_run";
 
 export interface RatingChange {
@@ -213,6 +213,11 @@ export interface RatedPlayerChange {
   joulz: { before: number | null; after: number | null };
   placement: PlacementStatus & { justFinished: boolean };
   tier: { before: TierView | null; after: TierView | null };
+  /**
+   * The tier after this match had already been held earlier this season (the season's own peak, read before this match is
+   * noted in it): its promotion plays short. Left out when it isn't a promotion or the peak couldn't be read.
+   */
+  heldBefore?: boolean;
   /** "win" | "loss" | "draw" for a 1v1; the place for 4 and 8 players ("win" for first). */
   result: "win" | "loss" | "draw";
   place: number | null;

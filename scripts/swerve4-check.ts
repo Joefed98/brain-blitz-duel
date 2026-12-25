@@ -151,7 +151,7 @@ const HOLD = { t: 1, k: SV_INPUT_STEER, a: 0, b: 0, c: 1, d: 0 };
   ok(SV_STD_SPEC_V4.parts.map((p) => p.max).join() === "100,40,30,30", "parts: 100, 40, 30 and 30");
   ok([14, 10, 8, 6].every((b, i) => SV_LEVELS[SV_LEVEL_NAMES[i]!].band === b), "levels: near-miss bands 14, 10, 8 and 6");
   const how = JSON.stringify(PUZZLE_INSTRUCTIONS.swerve!.how);
-  ok(/tap Lance/.test(how) && /Orange rocks/.test(how) && /final storm/.test(how) && /never spends the charge/.test(how), "help: the Lance's own tap, orange rocks and the final storm are explained");
+  ok(/tap the blue button/.test(how) && /Orange rocks/.test(how) && /final storm/.test(how) && /never spends the charge/.test(how), "help: the Lance's own tap, orange rocks and the final storm are explained");
   ok(DESKTOP_KEYS.swerve!.some(([k, w]) => k === "Shift" && w === "Lance"), "keys: Shift fires the Lance");
   ok(svShipZ(1) === SV_V, "sim: the ship's pace is unchanged");
 }

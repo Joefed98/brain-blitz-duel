@@ -34,6 +34,8 @@ import { LIGHTUP_BANK } from "../src/lib/duel/lightUpBank.server";
 import { encodePresses } from "../src/lib/duel/logic";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { legacyRoomPuzzle, stripDepth } from "./depth-d6-legacy";
+import { withDealOptions } from "../src/lib/duel/dealEra";
+import { POST_RECORDING_PINS } from "./deal-identity-lib";
 import { pinPreTopup } from "../src/lib/duel/depthTopup";
 import { pinPreStandard } from "../src/lib/duel/standard/stamps";
 import { depthHelp } from "../src/lib/duel/logicDepthText";
@@ -76,7 +78,8 @@ ok(fixture.rounds.some((r) => r.isCorrect) && fixture.rounds.some((r) => !r.isCo
   for (const r of fixture.rounds) {
     if (seen.has(`${r.type}:${r.seed}`)) continue;
     seen.add(`${r.type}:${r.seed}`);
-    ok(sorted(legacyRoomPuzzle(r.type, r.seed)) === sorted(r.puzzle), `${r.type} seed ${r.seed}: the legacy draw rebuilds main's room puzzle`);
+    // Approved by Joe, 24 Dec 2026: the rebuild holds off every change made after the recording, so it is dealt as it was then.
+    ok(sorted(withDealOptions({ pins: [...POST_RECORDING_PINS, "preTopup"] }, () => legacyRoomPuzzle(r.type, r.seed))) === sorted(r.puzzle), `${r.type} seed ${r.seed}: the legacy draw rebuilds main's room puzzle`);
   }
 }
 // The old board sizes are in it (they still grade on this tree).

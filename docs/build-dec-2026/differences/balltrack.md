@@ -3,14 +3,14 @@
 Read from the compare tool's sheets (`docs/design/build-sheets-dec-2026/balltrack/`, 375x667 and 390x844) and from real rounds played to
 every end in the running app, Easy and Expert. Most visible first.
 
-1. **Finish, lit cups (both sizes).** The blue cup's glow reaches about 15 px further than the picture's and is more cyan. The
-   beams now add light to the board as the picture's do, so a gold rail in them goes pale; their edges are a little softer.
-2. **Finish, loss.** The picture's deal had every blue marble home, so its blue cup sparks and throws a fan. A cup lights in
-   ours on the same terms; when no colour is complete none does. The picture's faint glow under the cups' feet is not drawn.
-3. **Expert, 375x667, the violet link.** The dashed line bends at y 365 where the picture's bends at 378. At 390x844 it is
-   within 2 px.
-4. **Marble tray.** The wood is an even grain; the picture's has painted knots. The outer dark line is 1 px thinner.
-5. **Grain** on the board and the bench is our own drawing: same colours and weight, not the same lines.
+1. **Grain** on the board, the bench and the tray is our own drawing: same colours, weight and spacing, not the same lines.
+2. **Count.** Bold white on the bench with no pill, by the round 9 rule; the picture still shows the pill.
+
+Closed in the polish pass (25 December 2026): the button's face on its own ledge; the cups' band under the rim, foot, thinner
+rim, brighter outline and warm mouth; the marbles' coloured edge and soft shine; the frame's square top corners, cream sides
+and orange lower brass; the bench's lighter foot; the violet link's bend at 375x667; the finish's thin sparks, bluer and
+tighter cup light, the glow at every cup's feet, and the loss dimming the bench with the board; the tray's knots, darker
+wood, outer line, middle track, screws, marbles, figures and button.
 
 ## Not in the pictures, so built to match
 

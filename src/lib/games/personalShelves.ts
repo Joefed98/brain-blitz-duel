@@ -18,17 +18,23 @@ import { MOODS } from "./moods";
 export const PERSONAL_SHELF_MAX = 10;
 export const CLOSE_FROM = 150;
 
+/** A game's highest best from CLOSE_FROM to 174 on a level whose star isn't earned; null when it has none. */
+export function nearestStar(progress: PracticeProgressView | null | undefined, type: PuzzleType): number | null {
+  let best: number | null = null;
+  for (const level of STAR_LEVELS) {
+    const entry = progress?.games[type]?.[level];
+    if (entry && !entry.star && entry.best >= CLOSE_FROM && entry.best < STAR_SCORE) best = Math.max(best ?? 0, entry.best);
+  }
+  return best;
+}
+
 /** Close to a star: the games (from `games`, in its order) with a best of 150 to 174 on a level without its star. */
 export function closeToStar(progress: PracticeProgressView | null | undefined, games: readonly PuzzleType[]): PuzzleType[] {
   if (!progress) return [];
   const near: { type: PuzzleType; best: number; at: number }[] = [];
   games.forEach((type, at) => {
-    let best = -1;
-    for (const level of STAR_LEVELS) {
-      const entry = progress.games[type]?.[level];
-      if (entry && !entry.star && entry.best >= CLOSE_FROM && entry.best < STAR_SCORE) best = Math.max(best, entry.best);
-    }
-    if (best >= 0) near.push({ type, best, at });
+    const best = nearestStar(progress, type);
+    if (best !== null) near.push({ type, best, at });
   });
   return near
     .sort((a, b) => b.best - a.best || a.at - b.at)

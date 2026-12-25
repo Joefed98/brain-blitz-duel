@@ -1,34 +1,33 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { FitText } from "@/components/app/FitText";
 import { GameIcon } from "@/components/app/GameIcon";
-import { Button, GameTile, Icon, Input, Segmented, Stars, softBreaks } from "@/design/components";
+import { MoreLink } from "@/components/app/MoreLink";
+import { Button, GameTile, Icon, Input, SectionHeader, Segmented, softBreaks } from "@/design/components";
 import { PUZZLE_REGISTRY } from "@/lib/duel/catalogue";
 import { readPracticeSide, rememberPracticeSide, type PracticeSide } from "@/lib/duel/practiceSide";
 import type { PuzzleType } from "@/lib/duel/types";
 import { gameOfTheWeekAt } from "@/lib/games/gameOfTheWeek";
 import { MOODS } from "@/lib/games/moods";
-import { closeToStar, notTriedYet } from "@/lib/games/personalShelves";
-import { bestOf, levelStarsOf, starCountOf, type PracticeProgressView } from "@/lib/practice/progress";
+import { closeToStar, nearestStar, notTriedYet } from "@/lib/games/personalShelves";
+import { levelStarsOf, starCountOf, type PracticeProgressView } from "@/lib/practice/progress";
+import { STAR_SCORE } from "@/lib/practice/progressRules";
 
 import { catalogueGames, gameTag, homeShelves, shelfSide, type Shelf } from "./gameMeta";
 import type { GamesView } from "./gamesView";
 
 /**
- * The Games catalogue, the Games tab (P2, 22 Nov 2026; Joe, 20 Nov: "G1 shelves by default, plus one switch to All";
- * mockups docs/polish-plan-final/direction/pages/games-mixed-phone.webp and games-mixed-all-phone.webp). One switch,
- * Shelves · All, remembered on the device (gamesView.ts). The level switch and the "Difficulty levels" panel left the
- * catalogue: a game's level is chosen on its page. The star total and the search button sit in the page header
- * (CatalogueHeaderTools); a search filters by the game's name. Retired games appear nowhere (catalogueGames).
+ * The Games catalogue, the Games tab (Joe, 24 Dec 2026: the platform Final's Games page). One switch at the top,
+ * Puzzles | Arcade with each side's game count (remembered as duelz-practice-side:v1), over three views:
  *
- * Stage 10 PR 10.3 (Joe, 4 Dec 2026; docs/stage10-tab-pages/README.md):
- *   - Shelves: the game of the week as the hero (gameOfTheWeek.ts), then the two personal shelves, Close to a star and
- *     Not tried yet (personalShelves.ts, hidden when empty; the only shelves a game may share with its mood), then the
- *     eight moods (moods.ts), each a sideways-scrolling row of 132 × 164 tiles with "All n" (which opens All at the
- *     family of the mood's first game); on a computer each shelf wraps to at most five across. Every game is on
- *     exactly one mood shelf.
- *   - All: the Puzzles | Arcade switch (the counts are the games each side lists; the side is remembered as
- *     duelz-practice-side:v1), then every game of that side in the three-across grid (five on a computer) under its
- *     category or group, in the catalogue's order.
+ *   - the front (`shelves`): the game of the week (gameOfTheWeek.ts), then for the chosen side the two personal shelves,
+ *     Close to a star and Not tried yet (personalShelves.ts, hidden when empty), each three across with See all, then a
+ *     pill for each category (or arcade group) and for each mood (moods.ts).
+ *   - All (`all`): every game of the side in the three-across grid (five on a computer) under its category or group.
+ *   - One list (`list:<id>`): a mood's or a personal shelf's games in the same grid.
+ *
+ * Every picture is the app's own tile art (GameIcon and GameTile). The star total and the search button sit in the page
+ * header (CatalogueHeaderTools); a search filters by the game's name. Retired games appear nowhere (catalogueGames).
  */
 
 export function CatalogueHeaderTools({
@@ -84,7 +83,7 @@ export function GamesCatalogue({
   query: string;
   onQuery: (q: string) => void;
   searchOpen: boolean;
-  /** Shelves or All (remembered on the device by the page). */
+  /** The front, All or one list. */
   view: GamesView;
   onView: (view: GamesView) => void;
   /** Games held back for this player (Joulz Plus early access). */
@@ -121,30 +120,41 @@ export function GamesCatalogue({
     out.push({ id: "more", label: "More games", line: "New on Joulz", games: all.filter((t) => !placed.has(t)) });
     return out.filter((shelf) => shelf.games.length > 0);
   }, [all]);
-  const personal = useMemo(
-    (): MoodShelf[] =>
-      [
-        { id: "close", label: "Close to a star", line: "Your best is 150 to 174", games: closeToStar(progress, all) },
-        { id: "untried", label: "Not tried yet", line: "Games you haven’t played", games: notTriedYet(progress, all) },
-      ].filter((shelf) => shelf.games.length > 0),
-    [progress, all],
-  );
-  // All's side (Puzzles | Arcade), remembered on the device; read after the first render, as the view is.
+  // The side (Puzzles | Arcade), remembered on the device; read after the first render.
   const [side, setSide] = useState<PracticeSide>("puzzles");
   useEffect(() => setSide(readPracticeSide()), []);
   const chooseSide = (next: PracticeSide) => {
     setSide(next);
     rememberPracticeSide(next);
+    // One list belongs to its side: the switch goes back to the front of the other.
+    if (listId !== null && next !== side) onView("shelves");
   };
   const sideCount = (which: PracticeSide) => families.filter((f) => shelfSide(f.id) === which).reduce((n, f) => n + f.games.length, 0);
   const sideFamilies = families.filter((f) => shelfSide(f.id) === side);
+  const onSide = (type: PuzzleType) => shelfSide(gameTag(type).id) === side;
+  const personal = useMemo((): MoodShelf[] => {
+    const games = all.filter((type) => shelfSide(gameTag(type).id) === side);
+    return [
+      { id: "close", label: "Close to a star", line: "Your best is 150 to 174", games: closeToStar(progress, games) },
+      { id: "untried", label: "Not tried yet", line: "Games you haven’t played", games: notTriedYet(progress, games) },
+    ].filter((shelf) => shelf.games.length > 0);
+  }, [progress, all, side]);
+  const sideMoods = moods.filter((mood) => mood.games.some(onSide));
+  const listId = view.startsWith("list:") ? view.slice("list:".length) : null;
+  const list = listId === null ? null : ([...personal, ...moods].find((shelf) => shelf.id === listId) ?? null);
   const q = query.trim().toLowerCase();
   const found = q === "" ? [] : all.filter((type) => gameName(type).toLowerCase().includes(q));
-  // The hero: this week's game among every playable game (Shelves only, no search).
+  // The hero: this week's game among every playable game (the front only, no search).
   const [today] = useState(() => Date.now());
-  const hero = view === "shelves" && q === "" ? gameOfTheWeekAt(today, all) : null;
+  const hero = view !== "all" && list === null && q === "" ? gameOfTheWeekAt(today, all) : null;
   const searchRef = useRef<HTMLInputElement>(null);
-  // "All n" opens All scrolled to a family's group (on its side).
+  // Another view starts at the top of the page.
+  const topRef = useRef<HTMLDivElement>(null);
+  const openView = (next: GamesView) => {
+    onView(next);
+    topRef.current?.closest("[data-app-page]")?.scrollIntoView({ block: "start" });
+  };
+  // A category's pill opens All scrolled to its group.
   const [jumpTo, setJumpTo] = useState<string | null>(null);
   useEffect(() => {
     if (view !== "all" || !jumpTo) return;
@@ -152,7 +162,6 @@ export function GamesCatalogue({
     setJumpTo(null);
   }, [view, jumpTo, side]);
   const openAllAt = (family: string) => {
-    chooseSide(shelfSide(family));
     setJumpTo(family);
     onView("all");
   };
@@ -162,12 +171,8 @@ export function GamesCatalogue({
   const tile = (type: PuzzleType) => (
     <CatalogueTile key={type} type={type} progress={progress} tileStyle={tileStyle} onOpen={onOpen} tileExtra={tileExtra} />
   );
-  // A personal shelf's tile: the same tile, named for its shelf, so each game keeps one tile named exactly the game.
-  const personalTile = (shelf: MoodShelf) => (type: PuzzleType) => (
-    <CatalogueTile key={type} type={type} progress={progress} tileStyle={tileStyle} onOpen={onOpen} personal={shelf} />
-  );
   return (
-    <div className="gm-catalogue" data-games-catalogue data-games-view={view} data-hydrated={hydrated ? "" : undefined}>
+    <div ref={topRef} className="gm-catalogue" data-games-catalogue data-games-view={view} data-hydrated={hydrated ? "" : undefined}>
       {before}
       {searchOpen ? (
         <div className="gm-search">
@@ -186,36 +191,21 @@ export function GamesCatalogue({
           />
         </div>
       ) : null}
-      <div className="gm-view-row" data-games-chips="">
-        <Segmented
-          label="Show games as"
-          value={view}
-          onChange={onView}
-          className="gm-view"
-          data={{ "data-games-view-switch": "" }}
-          options={(["shelves", "all"] as const).map((id) => ({
-            value: id,
-            label: id === "shelves" ? "Shelves" : "All",
-            data: { "data-games-view-option": id },
-          }))}
-        />
-        <span className="gm-view-count" data-games-count={view === "shelves" ? moods.length : sideFamilies.reduce((n, f) => n + f.games.length, 0)}>
-          {view === "shelves" ? `${moods.length} moods` : `${sideFamilies.reduce((n, f) => n + f.games.length, 0)} games`}
-        </span>
-      </div>
-      {view === "all" && q === "" ? (
-        <Segmented
-          label="Puzzles or arcade games"
-          value={side}
-          onChange={chooseSide}
-          className="gm-side"
-          data={{ "data-games-side": side }}
-          options={(["puzzles", "arcade"] as const).map((id) => ({
-            value: id,
-            label: `${id === "puzzles" ? "Puzzles" : "Arcade"} ${sideCount(id)}`,
-            data: { "data-games-side-option": id },
-          }))}
-        />
+      {q === "" ? (
+        <div data-games-chips="">
+          <Segmented
+            label="Puzzles or arcade games"
+            value={side}
+            onChange={chooseSide}
+            className="gm-side"
+            data={{ "data-games-side": side }}
+            options={(["puzzles", "arcade"] as const).map((id) => ({
+              value: id,
+              label: `${id === "puzzles" ? "Puzzles" : "Arcade"} · ${sideCount(id)}`,
+              data: { "data-games-side-option": id },
+            }))}
+          />
+        </div>
       ) : null}
       {q !== "" ? (
         <section aria-label="Search results" className="gm-group">
@@ -228,87 +218,132 @@ export function GamesCatalogue({
             </p>
           ) : null}
         </section>
-      ) : view === "shelves" ? (
+      ) : list ? (
+        <section aria-labelledby={`games-list-${list.id}`} data-games-list={list.id} className="gm-group">
+          <BackToGames onBack={() => openView("shelves")} />
+          <SectionHeader id={`games-list-${list.id}`} title={list.label} right={<span className="gm-shelf-count">{list.games.length}</span>} />
+          <p className="gm-shelf-line">{list.line}</p>
+          <div className="gm-grid gm-grid-all" data-games-grid={list.id}>
+            {list.games.map(tile)}
+          </div>
+        </section>
+      ) : view === "all" ? (
         <>
-          {hero ? <HeroCard type={hero} progress={progress} onOpen={onOpen} onPlay={onPlay} /> : null}
-          {personal.map((shelf) => (
-            <ShelfRow key={shelf.id} shelf={shelf} personal>
-              {shelf.games.map(personalTile(shelf))}
-            </ShelfRow>
-          ))}
-          {moods.map((shelf) => (
-            <ShelfRow key={shelf.id} shelf={shelf} onAll={() => openAllAt(gameTag(shelf.games[0]!).id)}>
-              {shelf.games.map(tile)}
-            </ShelfRow>
+          <BackToGames onBack={() => openView("shelves")} />
+          {sideFamilies.map((shelf) => (
+            <section key={shelf.id} aria-labelledby={`games-group-${shelf.id}`} data-games-group={shelf.id} className="gm-group">
+              <div className="gm-shelf-head">
+                <h2 id={`games-group-${shelf.id}`} className="gm-shelf-title">
+                  <span aria-hidden="true" data-cat={shelf.id} className="gm-dot" />
+                  {shelf.label}
+                </h2>
+                <span className="gm-shelf-count">{shelf.games.length}</span>
+              </div>
+              <div className="gm-grid gm-grid-all" data-games-grid={shelf.id}>
+                {shelf.games.map(tile)}
+              </div>
+            </section>
           ))}
         </>
       ) : (
-        sideFamilies.map((shelf) => (
-          <section key={shelf.id} aria-labelledby={`games-group-${shelf.id}`} data-games-group={shelf.id} className="gm-group">
-            <div className="gm-shelf-head">
-              <h2 id={`games-group-${shelf.id}`} className="gm-shelf-title">
-                <span aria-hidden="true" data-cat={shelf.id} className="gm-dot" />
-                {shelf.label}
-              </h2>
-              <span className="gm-shelf-count">{shelf.games.length}</span>
-            </div>
-            <div className="gm-grid gm-grid-all" data-games-grid={shelf.id}>
-              {shelf.games.map(tile)}
+        <>
+          {hero ? <HeroCard type={hero} onOpen={onOpen} onPlay={onPlay} /> : null}
+          {personal.map((shelf) => (
+            <section key={shelf.id} aria-label={shelf.label} data-games-personal={shelf.id} className="jz-page-section">
+              <SectionHeader
+                title={shelf.label}
+                right={
+                  shelf.games.length > FRONT_MAX ? (
+                    <MoreLink label={`See all, ${shelf.label}`} onClick={() => openView(`list:${shelf.id}`)} data-games-see-all={shelf.id}>
+                      See all
+                    </MoreLink>
+                  ) : null
+                }
+              />
+              <ul className="hp-recent" data-games-grid={shelf.id}>
+                {shelf.games.slice(0, FRONT_MAX).map((type) => (
+                  <FrontCard
+                    key={type}
+                    type={type}
+                    shelf={shelf}
+                    line={shelf.id === "close" ? `${STAR_SCORE - (nearestStar(progress, type) ?? STAR_SCORE)} to go` : gameTag(type).label}
+                    tileStyle={tileStyle}
+                    onOpen={onOpen}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
+          <section aria-label={side === "puzzles" ? "Browse by category" : "Browse by group"} className="jz-page-section">
+            <SectionHeader
+              title={side === "puzzles" ? "Browse by category" : "Browse by group"}
+              right={
+                <MoreLink label={`All ${sideCount(side)} ${side === "puzzles" ? "puzzles" : "arcade games"}`} onClick={() => openView("all")} data-games-all={side}>
+                  All {sideCount(side)}
+                </MoreLink>
+              }
+            />
+            <div className="gm-pills" data-games-pills="category">
+              {sideFamilies.map((family) => (
+                <button key={family.id} type="button" className="gm-pill jz-lit press" data-lit="own" data-cat={family.id} data-games-category={family.id} onClick={() => openAllAt(family.id)}>
+                  <FitText className="gm-pill-text">{`${family.label} · ${family.games.length}`}</FitText>
+                  <Icon name="chevron-right" size={18} />
+                </button>
+              ))}
             </div>
           </section>
-        ))
+          <section aria-label="Browse by mood" className="jz-page-section">
+            <SectionHeader title="Browse by mood" />
+            <div className="gm-pills" data-games-pills="mood">
+              {sideMoods.map((mood) => (
+                <button key={mood.id} type="button" className="gm-pill jz-lit press" data-lit="own" data-cat={gameTag(mood.games[0]!).id} data-games-shelf={mood.id} onClick={() => openView(`list:${mood.id}`)}>
+                  <FitText className="gm-pill-text">{mood.label}</FitText>
+                </button>
+              ))}
+            </div>
+          </section>
+        </>
       )}
       {after}
     </div>
   );
 }
 
-/** A Shelves view shelf: a mood or a personal shelf (Close to a star, Not tried yet). */
+/** How many games a personal shelf shows on the front: one row, all of it on the screen. */
+const FRONT_MAX = 3;
+
+/** A mood or a personal shelf (Close to a star, Not tried yet). */
 interface MoodShelf extends Shelf {
   /** One line under the title: what is in it. */
   line: string;
 }
 
-/**
- * One shelf: its title and line, and "All n" (a mood) or its count (a personal shelf), over a sideways-scrolling row
- * (five across, wrapping, on a computer).
- */
-function ShelfRow({ shelf, onAll, personal, children }: { shelf: MoodShelf; onAll?: () => void; personal?: boolean; children: ReactNode }) {
+/** Back to the tab's front from All or one list. */
+function BackToGames({ onBack }: { onBack: () => void }) {
   return (
-    <section
-      aria-labelledby={`games-shelf-${shelf.id}`}
-      data-games-shelf={personal ? undefined : shelf.id}
-      data-games-personal={personal ? shelf.id : undefined}
-      className="gm-shelf"
-    >
-      <div className="gm-shelf-head">
-        <div className="gm-shelf-titles">
-          <h2 id={`games-shelf-${shelf.id}`} className="gm-shelf-title">
-            {shelf.label}
-          </h2>
-          <p className="gm-shelf-line">{shelf.line}</p>
-        </div>
-        {onAll ? (
-          <button type="button" onClick={onAll} data-games-shelf-all={shelf.id} className="gm-shelf-all press">
-            All {shelf.games.length}
-            <Icon name="chevron-right" size={18} className="gm-shelf-all-icon" />
-            <span className="sr-only"> {shelf.label} games</span>
-          </button>
-        ) : (
-          <span className="gm-shelf-count">{shelf.games.length}</span>
-        )}
-      </div>
-      <div className="gm-grid gm-shelf-row" data-games-grid={shelf.id} data-scroll-x="">
-        {children}
-      </div>
-    </section>
+    <button type="button" onClick={onBack} data-games-back="" className="jz-more-link gm-back press">
+      <Icon name="back" size={18} />
+      <span>Back to Games</span>
+    </button>
+  );
+}
+
+/** A personal shelf's card on the front: the game's own tile art, its name and one line. */
+function FrontCard({ type, shelf, line, tileStyle, onOpen }: { type: PuzzleType; shelf: MoodShelf; line: string; tileStyle: string | null; onOpen: (type: PuzzleType) => void }) {
+  const name = gameName(type);
+  return (
+    <li data-practice-game={type} data-personal-game={type}>
+      <button type="button" onClick={() => onOpen(type)} aria-label={`${name}, ${shelf.label.toLowerCase()}, ${line}`} className="hp-recent-game jz-panel press">
+        <GameIcon type={type} size={112} tileStyle={tileStyle} />
+        <FitText className="hp-recent-name">{name}</FitText>
+        <FitText className="hp-recent-line">{line}</FitText>
+      </button>
+    </li>
   );
 }
 
 /**
- * A game's tile: one button named exactly the game, its stars, the offline mark and best as its description. On a
- * personal shelf (`personal`) the button is named for the shelf too ("Box Six, close to a star") and its wrapper is
- * data-personal-game, so the game's own tile (data-practice-game, on its mood) stays the one tile named exactly it.
+ * A game's tile: one button named exactly the game, its stars, the offline mark and best as its description.
  */
 function CatalogueTile({
   type,
@@ -316,20 +351,17 @@ function CatalogueTile({
   tileStyle,
   onOpen,
   tileExtra,
-  personal,
 }: {
   type: PuzzleType;
   progress: PracticeProgressView | null;
   tileStyle: string | null;
   onOpen: (type: PuzzleType) => void;
   tileExtra?: ((type: PuzzleType) => ReactNode) | undefined;
-  personal?: MoodShelf;
 }) {
   const nameOf = gameName;
   return (
     <div
-      data-practice-game={personal ? undefined : type}
-      data-personal-game={personal ? type : undefined}
+      data-practice-game={type}
       data-stars={starCountOf(progress, type)}
       className="gm-tile-wrap"
     >
@@ -344,7 +376,7 @@ function CatalogueTile({
         stars={levelStarsOf(progress, type)}
         tileStyle={tileStyle}
         onClick={() => onOpen(type)}
-        aria-label={personal ? `${nameOf(type)}, ${personal.label.toLowerCase()}` : nameOf(type)}
+        aria-label={nameOf(type)}
         aria-describedby={tileDescriptionId(type)}
         className="gm-tile"
       />
@@ -359,43 +391,30 @@ export function tileDescriptionId(type: string): string {
 }
 
 /**
- * The hero: the game of the week (stage 10 PR 10.3), its art on its family's colour, the name, its best and stars
- * (the goal line left with the game of the day: its two-line clamp could cut the goal short), and a gold Play (its round, straight in). The card itself opens the game's page.
+ * The hero: the game of the week, lit in its family's colour: the name and category, its tile beside them, and a full-width
+ * gold Play (its round, straight in). The card itself opens the game's page.
  */
-function HeroCard({
-  type,
-  progress,
-  onOpen,
-  onPlay,
-}: {
-  type: PuzzleType;
-  progress: PracticeProgressView | null;
-  onOpen: (type: PuzzleType) => void;
-  onPlay?: ((type: PuzzleType) => void) | undefined;
-}) {
+function HeroCard({ type, onOpen, onPlay }: { type: PuzzleType; onOpen: (type: PuzzleType) => void; onPlay?: ((type: PuzzleType) => void) | undefined }) {
   const tag = gameTag(type);
   const name = gameName(type);
-  const best = bestOf(progress, type);
   return (
-    <div data-games-hero={type} data-cat={tag.id} className="gm-hero">
+    <div data-games-hero={type} data-practice-game={type} data-cat={tag.id} data-lit="own" className="gm-hero jz-lit">
       <button type="button" onClick={() => onOpen(type)} aria-label={`${name}, game of the week`} className="gm-hero-open press">
-        <span aria-hidden="true" className="gm-hero-art">
-          <GameIcon type={type} size={112} />
-        </span>
         <span className="gm-hero-text">
           <span className="gm-hero-kicker">Game of the week</span>
-          {/* A long one-word name breaks with a hyphen rather than running under Play (Joe's review of T1). */}
+          {/* A long one-word name breaks with a hyphen rather than running under the tile (Joe's review of T1). */}
           <span className="gm-hero-name" data-wrap-ok="">
             {softBreaks(name)}
           </span>
-          <span className="gm-hero-best">
-            {best !== null ? <span>Best {best}</span> : null}
-            <Stars levels={levelStarsOf(progress, type)} size="m" label={false} />
-          </span>
+          <span className="gm-hero-family">{tag.label}</span>
+        </span>
+        <span aria-hidden="true" className="gm-hero-art">
+          <GameIcon type={type} size={112} />
         </span>
       </button>
-      <Button variant="gold" size={48} onClick={() => (onPlay ? onPlay(type) : onOpen(type))} data-games-hero-play={type} className="gm-hero-play">
+      <Button variant="gold" size={52} block onClick={() => (onPlay ? onPlay(type) : onOpen(type))} data-games-hero-play={type} className="gm-hero-play">
         Play
+        <Icon name="play" size={20} />
       </Button>
     </div>
   );

@@ -1,6 +1,6 @@
 import { FitText } from "@/components/app/FitText";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 
 import { GameMenu } from "./GameMenu";
 import { BOARD_FILL, CATEGORY_NAMES, FrameName, GoalLine, useBoardTray } from "./GameFrame";
@@ -37,6 +37,10 @@ import { useLandscapeChosen } from "@/lib/gameFrame/landscape";
 import { useArenaPanelsHidden } from "@/lib/gameFrame/screenMode";
 import { createPortal } from "react-dom";
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
+import type { DeskGeometry } from "@/lib/deskFrame/geometry";
+import { DeskFigures, DeskFrameArt, DeskFrameBoards } from "@/components/deskFrame/lazy";
+import { useDeskMounts } from "@/lib/deskFrame/useDeskMounts";
+import { usePreloadDeskFrame, useDeskFrame } from "@/lib/deskFrame/useDeskFrame";
 import { ArenaMount, useArenaLayout, useArenaMount, cabinetFits, cabinetLeftOn, ARENA_PANEL_LEFT_W, ARENA_PANEL_W } from "@/lib/gameFrame/arena";
 import { TimerLookContext, useGameTimer } from "@/lib/gameFrame/headerStyle";
 import { useFrameTimerHidden } from "@/lib/gameFrame/frameTimer";
@@ -78,6 +82,8 @@ interface PhoneShellProps {
   gameHeader?: ReactNode;
   /** A small control on the right of the top bar (a guest's Leave between rounds, the room's ⋯ menu). */
   topAction?: ReactNode;
+  /** The tab pages' slate background on a page that isn’t a tab (the invite moment: the host alone). */
+  slate?: boolean;
   /** A tab page's title, drawn in its header beside the avatar (the components step, 14 Nov 2026). */
   title?: string;
   /**
@@ -320,8 +326,26 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       </div>
     </div>
   );
-  const panel =
-    inArena && arenaMount.mount
+  // The framed game screen (lib/deskFrame/, 24 Dec 2026): its side boards and grooves take the panel's place.
+  const desk = inArena ? (arenaMount.desk ?? null) : null;
+  const panel = desk ? (
+    <Suspense fallback={null}>
+      <DeskFigures
+        type={type}
+        arcade={arcade}
+        title={title}
+        label={label}
+        level={level}
+        room={arenaMount.roomPanel}
+        timer={timer}
+        score={score}
+        ping={ping}
+        topAction={frame?.topAction}
+        onHelp={onHelp}
+        desk={desk}
+      />
+    </Suspense>
+  ) : inArena && arenaMount.mount
       ? createPortal(
           <ArenaGamePanel
             type={type}
@@ -369,6 +393,12 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       </div>
     </ScoreFrameContext.Provider>
   );
+}
+
+/** The framed game screen's numbers as custom properties (polish-layout/desktop-layout.css "The framed game screen"). */
+function deskVars(at: DeskGeometry, worldMax: number | undefined): Record<string, string> {
+  const px = (n: number) => `${Math.round(n * 100) / 100}px`;
+  return { "--df-x": px(at.board.x), "--df-y": px(at.board.y), "--df-w": px(at.board.w), "--df-h": px(at.board.h), ...(worldMax ? { "--df-scale": String(at.board.w / worldMax) } : null) };
 }
 
 /** useLayoutEffect in the browser (before the first paint), a no-op on the server. */
@@ -592,7 +622,7 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
 }
 
 /** Mobile-first column, centred on larger screens, with a little depth behind. */
-export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, tabs, skin, backdrop, results = false, aside, railTab }: PhoneShellProps) {
+export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, tabs, skin, slate = false, backdrop, results = false, aside, railTab }: PhoneShellProps) {
   useRootSelectionLock(gameScreen && !still);
   // Page transitions (15 Nov 2026, the effects pass): a tab page, or a page pushed from one, fades in (opacity only, so
   // nothing moves); with the celebrations on and full effects only (useMomentEnter).
@@ -646,7 +676,11 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   useStandaloneShortfall(arcadePlay && constrained && !still);
   // A turned world (Cue Ball's landscape table, `rotate`) keeps the whole width for itself: one panel, as before.
   // Computers only: a sideways tablet keeps its one panel (its touch screen has the phone's controls on the world).
-  const cabinetWanted = cabinetLeftOn() && desktop && arena && !panel && arcadePlay && modeInfo?.mode !== "rotate" && !turnedPlay;
+  // The framed game screen (24 Dec 2026; lib/deskFrame/): a computer's live round of a game that is turned on.
+  const framed = useDeskFrame(gameType, desktop && arena && !panelsHidden && !turnedPlay);
+  usePreloadDeskFrame(gameType, desktop && gameScreen && !play && !reveal);
+  const deskMounts = useDeskMounts(Boolean(framed), framed?.at.sides === "one");
+  const cabinetWanted = !framed && cabinetLeftOn() && desktop && arena && !panel && arcadePlay && modeInfo?.mode !== "rotate" && !turnedPlay;
   // Only where it draws the world no smaller than the single panel does (cabinetFits; read before paint, and on resize).
   const [cabinetRoom, setCabinetRoom] = useState(false);
   const arenaLeft = cabinetWanted && cabinetRoom;
@@ -662,9 +696,12 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       setLeftMount: setArenaLeftNode,
       roomPanel: Boolean(panel),
       hudBand: arena && arcadePlay && !turnedPlay ? hudBandFor(gameType) : undefined,
+      // A framed board that shows its whole world (Mahjong's top row reaches into the band).
+      ...(framed?.spec.whole ? { hudBand: undefined } : null),
       cardColumn: landscapeCards,
+      desk: deskMounts,
     }),
-    [arena, arenaMountNode, arenaLeft, arenaLeftNode, panel, arcadePlay, gameType, turnedPlay, landscapeCards],
+    [arena, arenaMountNode, arenaLeft, arenaLeftNode, panel, arcadePlay, gameType, turnedPlay, framed?.spec.whole, landscapeCards, deskMounts],
   );
   /** Every game's live round (Polish 2): GameLayout's frame header replaces the app's top bar. */
   const framePlay = Boolean(gameScreen && play);
@@ -739,6 +776,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       data-arena={arena ? "" : undefined}
       data-arena-left={arenaLeft ? "" : undefined}
       data-panels-hidden={panelsHidden ? "" : undefined}
+      data-desk-frame={framed ? framed.spec.kit : undefined}
       data-desktop-cap={desktop && gameScreen && modeInfo?.maxWorldWidth ? "" : undefined}
       data-desktop-column={desktop && gameScreen && modeInfo?.wideColumn ? "" : undefined}
       style={
@@ -746,6 +784,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
           ? {
               ...NO_SELECT_STYLE,
               ...(desktop && modeInfo?.maxWorldWidth ? { ["--dk-world-max" as string]: `${modeInfo.maxWorldWidth}px` } : null),
+              ...(framed ? deskVars(framed.at, modeInfo?.maxWorldWidth) : null),
               ...(reveal ? revealPaletteStyle(gameType) : null),
               ...(arenaLeft
                 ? {
@@ -760,8 +799,13 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
           : undefined
       }
     >
-      {railHere ? <AppRail current={tabPage ? tabs : (railTab && !gameScreen ? railTab : undefined)} compact={!tabPage && !(railTab && !gameScreen)} /> : null}
-      <div aria-hidden="true" className={results && !gameScreen ? "screen-background jz-results-bg" : "screen-background"}>
+      {framed ? (
+        <Suspense fallback={null}>
+          <DeskFrameArt spec={framed.spec} at={framed.at} />
+        </Suspense>
+      ) : null}
+      {railHere && !framed ? <AppRail current={tabPage ? tabs : (railTab && !gameScreen ? railTab : undefined)} compact={!tabPage && !(railTab && !gameScreen)} /> : null}
+      <div aria-hidden="true" className={tabPage || slate ? "screen-background jz-results-bg jz-slate" : results && !gameScreen ? "screen-background jz-results-bg" : "screen-background"}>
         <div className="screen-drift" />
         {/* The stage backdrop (stage 4 PR 4.1): the spotlight between rounds, depth alone on a reveal's own gradient; inside the
             screen background, so its black home-bar strip (::after) stays on top. */}
@@ -769,7 +813,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       </div>
       {/* Desktop arcade play (31 Oct 2026): the game's scenery fades out at the edges of the centre (one static layer over it). */}
       {/* The Cabinet carries the scenery behind both panels instead (no fade). */}
-      {desktop && arcadePlay && !arenaLeft ? <div aria-hidden="true" data-dk-fade="" /> : null}
+      {desktop && arcadePlay && !arenaLeft && !framed ? <div aria-hidden="true" data-dk-fade="" /> : null}
       <div
         data-game-column={constrained ? "" : undefined}
         data-shell-column={gameScreen ? "game" : "page"}
@@ -796,16 +840,22 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
         </DesktopPresentation.Provider>
         {wider && tabPage && aside ? aside : null}
       </div>
-      {panel}
+      {framed && deskMounts ? (
+        <Suspense fallback={null}>
+          <DeskFrameBoards at={framed.at} mounts={deskMounts}>{panel}</DeskFrameBoards>
+        </Suspense>
+      ) : (
+        panel
+      )}
       {/* The Cabinet's left panel (polish plan B1): arcade play screens outside a room; the game block's head, timer and score go here. */}
       {arenaLeft ? (
         <aside data-arena-panel-left aria-label="Score" className="arena-panel-left">
           <div ref={setArenaLeftNode} className="arena-panel-mount" />
         </aside>
       ) : null}
-      {arena ? <ArenaScreenTools turned={presentation.rotate} /> : null}
+      {arena ? <ArenaScreenTools turned={presentation.rotate} keysOnly={Boolean(framed)} /> : null}
       {/* The arena's side panel outside a room (a room's game block is at the top of its room panel). */}
-      {arena && !panel ? (
+      {arena && !panel && !framed ? (
         <aside data-arena-panel aria-label="Game" className="arena-panel" style={{ ["--arena-panel-w" as string]: `${ARENA_PANEL_W}px` }}>
           <div ref={setArenaMountNode} className="arena-panel-mount" />
         </aside>

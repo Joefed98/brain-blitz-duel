@@ -11,6 +11,7 @@ import { HudPills, type HudPillItem } from "@/components/puzzles/HudPills";
 import { BLOCK_TIME_MS, type BlockPartyPuzzleData, type BlockPlacement } from "@/lib/duel/types";
 
 import { TessellateBox } from "@/components/puzzles/pattern/looks/tessellateBox";
+import { tessellateLine } from "@/components/puzzles/pattern/looks/boxLines";
 import { TESSELLATE_FINISH_MS } from "@/components/puzzles/pattern/looks/tessellateLook";
 import { clockOutcome } from "@/components/puzzles/pattern/looks/lookKit";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
@@ -31,17 +32,17 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Fit every piece around the pegs. Tap to turn, double-tap to flip.
+        Fit every piece around the pegs, each stud in its socket. Tap to turn, double-tap to flip.
       </p>
       <BlockBoard blockers={EXAMPLE_BLOCKERS} placements={EXAMPLE_PLACED} size={150} />
       <p className="text-xs text-muted-foreground">
-        Fill every free square to finish. You have 60 seconds.
+        Fill every free square to finish. You have 60 seconds (70 on Hard and Expert).
       </p>
     </div>
   );
 }
 
-function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   if (puzzle.type !== "blockparty") return null;
   return (
     <BlockPartyPuzzle
@@ -51,6 +52,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
       locked={locked}
       onSubmit={onSubmit}
       onDraftAnswer={onDraftAnswer}
+      stateKey={stateKey}
     />
   );
 }
@@ -269,5 +271,5 @@ export const blockPartyPuzzle: PuzzleDefinition = {
   Reveal,
   achieved,
   // The December 2026 looks build: the wave of pieces (or the lamp over the gap), then the mosaic drawer.
-  roundEnd: puzzleRoundEnd({ finishMs: TESSELLATE_FINISH_MS, outcome: clockOutcome, Box: TessellateBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: TESSELLATE_FINISH_MS, outcome: clockOutcome, Box: TessellateBox, line: tessellateLine, boxParts: ["Finish", "Speed", "Clean"] }),
 };

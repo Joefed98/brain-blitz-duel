@@ -832,7 +832,7 @@ export const SW11_STD_SPEC: StdSpec = {
       max: SW11_FULL,
       of: SW11_FULL,
       item: "basket point",
-      how: `${SW11_POINTS.direct} straight in, ${SW11_POINTS.uncalled} off an item with no call, ${SW11_POINTS.single} off the item you called, ${SW11_POINTS.double} off the two you called in order; a call you miss still pays ${SW11_POINTS.wrong} for the basket`,
+      how: `${SW11_POINTS.direct} straight in, ${SW11_POINTS.uncalled} off an object with no call, ${SW11_POINTS.single} off the object you called, ${SW11_POINTS.double} off the two you called in order; a call you miss still pays ${SW11_POINTS.wrong} for the basket`,
     },
   ],
 };

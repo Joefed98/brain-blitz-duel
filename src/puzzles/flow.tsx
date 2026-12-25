@@ -411,14 +411,14 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Join each pair of dots with a path. Paths can’t cross, except over a bridge, and every square must be filled.
+        Join each pair of marbles with a line. Paths can’t cross, except over a bridge, and every square must be filled.
       </p>
       <div style={{ width: 148 }}>
         <FlowBoard pairs={pairs} paths={paths} walls={walls} cols={4} cells={16} />
       </div>
       <p className="text-xs text-muted-foreground">
-        Striped squares are walls – no path can enter them. Drag from a dot to its partner; drawing over another line
-        cuts it back. You have 75 seconds.
+        Striped squares are walls: no line can enter them. Drag from a marble to its match; drawing over another line
+        cuts it back if you hold there. You have 75 seconds (70 on Expert).
       </p>
     </div>
   );
@@ -904,5 +904,5 @@ export const flowPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: CHROMA_FINISH_MS, outcome: clockOutcome, Box: ChromaBox, line: chromaLine }),
+  roundEnd: puzzleRoundEnd({ finishMs: CHROMA_FINISH_MS, outcome: clockOutcome, Box: ChromaBox, line: chromaLine, boxParts: ["Finish", "Speed", "Clean"] }),
 };

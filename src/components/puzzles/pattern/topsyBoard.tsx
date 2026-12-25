@@ -1135,6 +1135,14 @@ export function TopsyReveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtr
   const rootRef = useRef<HTMLDivElement | null>(null);
   const squareRef = useRef<HTMLDivElement | null>(null);
   const fit = useRevealBoardWidth(rootRef, squareRef);
+  // Outside the reveal template (a replay panel) no stage is ever measured: the tray takes the box the CSS gives it, where
+  // it drew nothing (the room playthrough, 24 Dec 2026).
+  const [boxed, setBoxed] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const w = fit === null ? (squareRef.current?.offsetWidth ?? 0) : 0;
+    if (w > 0) setBoxed(w);
+  });
+  const trayWidth = fit ?? boxed;
   return (
     <div ref={rootRef} className="grav-reveal topsy-reveal flex min-h-0 w-full flex-1 flex-col items-center gap-2" data-topsy-reveal="">
       {/* One board at a time, large, with a switcher (Joe's reveal rules, 15 Nov 2026). */}
@@ -1170,7 +1178,7 @@ export function TopsyReveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtr
       <div className="grav-reveal-space">
         <div ref={squareRef} className="grav-reveal-square" data-reveal-board="" style={fit ? { width: fit, height: fit } : undefined}>
           {switches ? (
-            fit ? <TopsyTray key={index} board={data.boards[index]!} state={parState ?? b.state} missed={!parState && b.outcome !== "cleared"} width={fit} /> : null
+            trayWidth ? <TopsyTray key={index} board={data.boards[index]!} state={parState ?? b.state} missed={!parState && b.outcome !== "cleared"} width={trayWidth} /> : null
           ) : (
             <TopsyBoardView key={index} board={data.boards[index]!} state={parState ?? b.state} missed={!parState && b.outcome !== "cleared"} />
           )}
@@ -1198,7 +1206,7 @@ export function TopsyReveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtr
         <span className="topsy-round-label">Round</span>
         <div className="topsy-round-pills" data-topsy-round-pills="">
           <span className="topsy-key" data-key="boards" aria-label={`Boards cleared: ${cleared} of ${data.boards.length}`}><span>Boards</span> <b>{cleared}/{data.boards.length}</b></span>
-          <span className="topsy-key" data-key="home" aria-label={`Balls home: ${home} of ${total}`}><span>Home</span> <b>{home}/{total}</b></span>
+          <span className="topsy-key" data-key="home" aria-label={`Marbles home: ${home} of ${total}`}><span>Home</span> <b>{home}/{total}</b></span>
           <span className="topsy-key" data-key="tilts"><span>Tilts</span> <b>{tilts}</b></span>
           {par !== null ? <span className="topsy-key" data-key="par"><span>Par</span> <b>{par}</b></span> : null}
           {secondsLeft !== null ? <span className="topsy-key" data-key="time" aria-label={`Time left: ${secondsLeft} seconds`}><span>Left</span> <b>{secondsLeft} s</b></span> : null}
@@ -1236,7 +1244,7 @@ export function TopsyIntroExample() {
         </div>
       </div>
       <p className="text-center text-xs text-muted-foreground">
-        One tilt right: five balls roll over their own holes and drop in.
+        One tilt right: five marbles roll over their own cups and drop in.
       </p>
     </div>
   );

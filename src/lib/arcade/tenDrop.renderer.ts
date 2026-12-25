@@ -14,6 +14,7 @@
  * size; each tile face is a sprite per label/variant/size; the completion
  * shimmer band is one sprite. Frames only blit, stroke and fill flat colours.
  */
+import { cutSince } from "./demoFeed";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { speedArtImage, speedArtReady, type SpeedArtName } from "@/lib/fx/speedArt";
 import { sceneBelow, sceneFill, sceneSides, type ArenaSceneView } from "./arenaScene.renderer";
@@ -364,7 +365,7 @@ const memos = new WeakMap<CanvasRenderingContext2D, Memo>();
 function observe(ctx: CanvasRenderingContext2D, s: TenDropState, now: number): Memo {
   let m = memos.get(ctx);
   const lastLog = s.log.length ? unpackTdLog(s.log[s.log.length - 1]!).tick : -1;
-  if (!m || s.tick < m.tick || m.stage > s.stage) {
+  if (!m || cutSince(m) || s.tick < m.tick || m.stage > s.stage) {
     // First frame this canvas sees (or a restarted run): remember, never animate.
     m = { tiles: new Map(), tick: s.tick, logTick: lastLog, stage: s.stage, ghosts: [], rings: [], golds: [], solveAt: s.cleared >= tdTargetsOf(s) ? -Infinity : 0, solveFrom: { x: TD_W / 2, y: TD_H / 2 } };
     for (const t of s.tiles) m.tiles.set(t.id, { col: t.col, y: t.y, tile: t.tile, gold: t.gold });

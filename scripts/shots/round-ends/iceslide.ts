@@ -7,7 +7,7 @@ import { banked, dealt, onPageClock, swipe } from "./_patternA";
 import type { Recipes } from "./recipe";
 
 /** The board's own route, a swipe a slide, all but the last `left`. */
-async function slide(page: Page, level: "easy" | "normal" | "expert", left: (n: number) => number) {
+export async function slide(page: Page, level: "easy" | "normal" | "expert", left: (n: number) => number) {
   const deal = await dealt<SlidePuzzleData>(page, "[data-game-stage] [data-skid-board]");
   const boards: Partial<SlidePuzzleData>[] = level === "easy" ? ICESLIDE_LEVEL_BANKS.easy : ICESLIDE_SAVE_BANK[level].map((e) => readSaveBoard(e, level));
   const route = banked(boards, deal, ["walls", "start", "exit"]).solution!;

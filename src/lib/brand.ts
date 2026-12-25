@@ -10,7 +10,7 @@ import { APP_URL } from "../config/appUrl";
  */
 export const APP_NAME = "Joulz";
 export const APP_TAGLINE = "Play skill games live with friends.";
-export const APP_DESCRIPTION = `${APP_TAGLINE} Everyone plays the same games at the same moment, and the highest score wins.`;
+export const APP_DESCRIPTION = `${APP_TAGLINE} Everyone plays the same games at the same moment, and the most points wins.`;
 export const APP_TITLE = `${APP_NAME} — Live skill games with friends`;
 /** The published site (APP_URL, src/config/appUrl.ts); link previews need absolute URLs. */
 export { APP_URL };
@@ -27,7 +27,7 @@ export function canonicalUrl(pathname: string): string {
  */
 export const LINK_PREVIEW = {
   title: APP_NAME,
-  description: "Live brain games with friends. Same games, same moment, highest score wins.",
+  description: "Live skill games with friends. Same games, same moment, most points wins.",
   url: `${APP_URL}/`,
   image: `${APP_URL}/og-image.png`,
   imageWidth: 1200,
@@ -41,23 +41,23 @@ export const LINK_PREVIEW = {
  */
 export const APP_LOGO_URL = "/icon-512.png";
 /**
- * The app's own icons (Prompt R, 23 Oct 2026; C3, signed by Joe, Dec 2026): the glowing gold slim bolt on black, the
- * signed exports in docs/design/app-icon/C3 (`art`), copied by scripts/brand-icons.ts. The home-screen icon, the
+ * The app's own icons (Prompt R, 23 Oct 2026; E, picked by Joe, 25 Dec 2026): the glowing slim bolt in pale-to-deep gold
+ * on black running down to navy, drawn into docs/design/app-icon/E (`art`) from the signed C3 render by scripts/brand-icons.ts. The home-screen icon, the
  * manifest's icons and the browser tab's favicon; the burst keeps APP_LOGO_URL. All are full squares: the
  * phone rounds or crops them. A new picture takes new file names: since Chrome 144 an installed app notices an icon
  * change only when its address changes.
  */
 export const APP_ICONS = [
-  { href: "/app-icon-c3-180.png", size: 180, art: "apple-touch-icon-180.png", use: "apple-touch-icon" },
-  { href: "/app-icon-c3-192.png", size: 192, art: "app-icon-192.png", use: "any" },
-  { href: "/app-icon-c3-512.png", size: 512, art: "app-icon-512.png", use: "any" },
-  { href: "/app-icon-c3-maskable-512.png", size: 512, art: "maskable-512.png", use: "maskable" },
-  { href: "/favicon-c3-32.png", size: 32, art: "favicon-32.png", use: "favicon" },
-  { href: "/favicon-c3-16.png", size: 16, art: "favicon-16.png", use: "favicon" },
+  { href: "/app-icon-e-180.png", size: 180, art: "apple-touch-icon-180.png", use: "apple-touch-icon" },
+  { href: "/app-icon-e-192.png", size: 192, art: "app-icon-192.png", use: "any" },
+  { href: "/app-icon-e-512.png", size: 512, art: "app-icon-512.png", use: "any" },
+  { href: "/app-icon-e-maskable-512.png", size: 512, art: "maskable-512.png", use: "maskable" },
+  { href: "/favicon-e-32.png", size: 32, art: "favicon-32.png", use: "favicon" },
+  { href: "/favicon-e-16.png", size: 16, art: "favicon-16.png", use: "favicon" },
 ] as const;
 /**
  * The iPhone home-screen app's launch screens (apple-touch-startup-image, design foundation F4, 6 Nov
- * 2026; the front door, Dec 2026): the opening's first frame, the empty bolt in its dial centred on --jz-bg
+ * 2026; the front door, Dec 2026): the opening's first frame, the empty bolt in its dial centred on the icon's navy
  * (LaunchSplash.tsx paints the same picture over it), no text, one portrait PNG per current iPhone screen (CSS
  * points × the pixel ratio), drawn by scripts/brand-icons.ts and linked from the root route's head with
  * a media query that only that screen matches. iOS shows nothing (the manifest's background colour)

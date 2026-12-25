@@ -75,7 +75,7 @@ export const RALLY_ATTACK_STD: StdSpec = {
   field: "rallyRev",
   rev: RALLY_REV_ATTACK,
   parts: [
-    { key: "core", label: "Finishes", max: RALLY_FINISH_MAX, how: `${RALLY_FINISH_PTS.standard} for each standard finish and ${RALLY_FINISH_PTS.difficult} for each difficult one` },
+    { key: "core", label: "Finishes", max: RALLY_FINISH_MAX, how: `${RALLY_FINISH_PTS.standard} for each wide finish and ${RALLY_FINISH_PTS.difficult} for each narrow one` },
     { key: "gold", label: "Gold returns", max: RALLY_GOLD_MAX, how: `${RALLY_GOLD_PTS} each time you return a gold ball` },
     { key: "setups", label: "Setups", max: RALLY_SETUP_MAX, how: `${RALLY_SETUP_PTS} each time your gold return strikes a pink pad` },
     { key: "blue", label: "Blue returns", max: RALLY_BLUE_MAX, how: `${RALLY_BLUE_PTS} each time you return the blue ball` },
@@ -92,7 +92,7 @@ export function rallyAttackParts(state: RallyState): StdPart[] | null {
   if (!a) return null;
   const finishes = a.standards * RALLY_FINISH_PTS.standard + a.difficults * RALLY_FINISH_PTS.difficult;
   return [
-    stdPart(RALLY_ATTACK_STD, "core", Math.min(RALLY_FINISH_MAX, finishes), `${a.difficults} difficult, ${a.standards} standard`),
+    stdPart(RALLY_ATTACK_STD, "core", Math.min(RALLY_FINISH_MAX, finishes), `${a.difficults} narrow, ${a.standards} wide`),
     stdPart(RALLY_ATTACK_STD, "gold", stdEach(state.goldHits, RALLY_GOLD_PTS, RALLY_GOLD_MAX), many(state.goldHits, "gold return")),
     stdPart(RALLY_ATTACK_STD, "setups", stdEach(a.setups, RALLY_SETUP_PTS, RALLY_SETUP_MAX), many(a.setups, "setup")),
     stdPart(RALLY_ATTACK_STD, "blue", stdEach(state.hits, RALLY_BLUE_PTS, RALLY_BLUE_MAX), many(state.hits, "blue return")),

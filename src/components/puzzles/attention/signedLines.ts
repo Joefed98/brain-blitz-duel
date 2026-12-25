@@ -27,19 +27,19 @@ export function pairLine(run: StoredRun): string | null {
   return run.correct ? `All ${pairs} pairs matched` : `${pairs} of ${pairsOf(run.puzzle)} pairs matched`;
 }
 
-/** Common Ground: "24 pairs found", "23 pairs, 1 wrong pick". */
+/** Common Ground: "24 pairs found", "23 pairs, 1 wrong tap". */
 export function groundLine(run: StoredRun): string | null {
   const pairs = count(run, "pairs");
   const wrong = count(run, "wrong");
   if (pairs === null || wrong === null) return null;
-  return run.correct || wrong === 0 ? `${some(pairs, "pair")} found` : `${some(pairs, "pair")}, ${some(wrong, "wrong pick")}`;
+  return run.correct || wrong === 0 ? `${some(pairs, "pair")} found` : `${some(pairs, "pair")}, ${some(wrong, "wrong tap")}`;
 }
 
-/** Three Cups: "11 of 12 shuffles won". */
+/** Three Cups: "11 of 12 shuffles right". */
 export function cupsLine(run: StoredRun): string | null {
   const correct = count(run, "correct");
   const rounds = count(run, "rounds");
-  return correct === null || rounds === null ? null : `${correct} of ${rounds} shuffles won`;
+  return correct === null || rounds === null ? null : `${correct} of ${rounds} shuffles right`;
 }
 
 /**

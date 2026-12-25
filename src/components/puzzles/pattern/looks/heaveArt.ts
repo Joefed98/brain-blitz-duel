@@ -48,65 +48,83 @@ const COURSES = [
   ["#c4674a", "#b4583a", "#94432a"],
 ] as const;
 
-/** One square of wall: three courses, the middle one half a brick along. */
+/** One square of wall: three courses, the middle one half a brick along. Each brick stands proud of its deep, dark joints, lit from the upper left. */
 export function drawBrick(ctx: Ctx, x: number, y: number, w: number, h: number, seed: number): void {
-  ctx.fillStyle = "#2b1009";
+  ctx.fillStyle = "#24100a";
   ctx.fillRect(x, y, w + 0.5, h + 0.5);
-  const ch = h / 3, bw = w / 2, gap = Math.max(1, w * 0.026);
+  const ch = h / 3, bw = w / 2, gap = Math.max(1, w * 0.066), edge = Math.max(0.75, w * 0.016);
   for (let k = 0; k < 3; k++) {
     const [top, mid, foot] = COURSES[k]!;
     const runs = k === 1 ? ([[0, 0.5], [0.5, 1], [1.5, 0.5]] as const) : ([[0, 1], [1, 1]] as const);
     for (const [at, len] of runs) {
-      const bx = x + at * bw + (k === 1 && at === 0 ? 0 : gap / 2), by = y + k * ch + gap * 0.4;
-      const wide = len * bw - (k === 1 && at !== 0.5 ? gap / 2 : gap), high = ch - gap * 1.5;
-      ctx.fillStyle = grad(ctx, bx, by, bx + wide * 0.25, by + high, [[0, top], [0.22, mid], [1, foot]]);
+      const bx = x + at * bw + (k === 1 && at === 0 ? 0 : gap * 0.3), by = y + k * ch + gap * 0.2;
+      const wide = x + (at + len) * bw - bx - (k === 1 && at === 1.5 ? 0 : gap * 0.7), high = ch - gap * 1.15;
+      // The brick's own thickness, falling away into the joint.
+      ctx.fillStyle = "#6f2f18";
+      ctx.fillRect(bx, by, wide + gap * 0.2, high + gap * 0.24);
+      ctx.fillStyle = grad(ctx, bx, by, bx + wide * 0.5, by + high, [[0, top], [0.3, mid], [1, foot]]);
       ctx.fillRect(bx, by, wide, high);
       const v = noise(seed * 7 + k * 3 + at * 2);
-      ctx.fillStyle = v > 0.5 ? `rgb(255 190 150 / ${(v - 0.5) * 0.16})` : `rgb(60 10 0 / ${(0.5 - v) * 0.22})`;
+      ctx.fillStyle = v > 0.5 ? `rgb(255 170 120 / ${(v - 0.5) * 0.2})` : `rgb(60 10 0 / ${(0.5 - v) * 0.36})`;
       ctx.fillRect(bx, by, wide, high);
-      ctx.fillStyle = "rgb(255 214 190 / 0.5)";
-      ctx.fillRect(bx, by, wide, Math.max(1, gap * 0.6));
-      ctx.fillStyle = "rgb(255 200 170 / 0.26)";
-      ctx.fillRect(bx, by, Math.max(1, gap * 0.5), high);
-      ctx.fillStyle = "rgb(60 14 4 / 0.4)";
-      ctx.fillRect(bx, by + high - Math.max(1, gap * 0.7), wide, Math.max(1, gap * 0.7));
+      const pattern = ctx.createPattern(grainTile(), "repeat");
+      if (pattern) {
+        ctx.save();
+        ctx.globalAlpha *= 0.16;
+        ctx.fillStyle = pattern;
+        ctx.fillRect(bx, by, wide, high);
+        ctx.restore();
+      }
+      ctx.fillStyle = "rgb(246 168 132 / 0.6)";
+      ctx.fillRect(bx, by, wide, edge);
+      if (!(k === 1 && at === 1.5)) {
+        ctx.fillStyle = "rgb(255 180 140 / 0.22)";
+        ctx.fillRect(bx, by, edge, high);
+      }
+      ctx.fillStyle = "rgb(90 28 10 / 0.42)";
+      ctx.fillRect(bx, by + high - edge, wide, edge);
+      if (!(k === 1 && at === 1.5)) ctx.fillRect(bx + wide - edge, by, edge, high);
     }
   }
   // Each square's top catches the light, as the signed wall does.
-  ctx.fillStyle = "rgb(255 208 180 / 0.38)";
-  ctx.fillRect(x, y, w, Math.max(1, gap * 0.8));
+  ctx.fillStyle = "rgb(255 220 198 / 0.5)";
+  ctx.fillRect(x, y, w, Math.max(1, w * 0.024));
 }
 
-/** One floor tile; `above` and `left` say a wall stands there and shades it. */
+/** One floor tile; `above`, `left` and `right` say a wall stands there and shades it. */
 export function drawFloor(ctx: Ctx, x: number, y: number, w: number, h: number, above: boolean, left: boolean, right: boolean): void {
-  const line = Math.max(1, w * 0.024);
-  ctx.fillStyle = "#837358";
+  const line = Math.max(1, w * 0.03);
+  ctx.fillStyle = "#5f5039";
   ctx.fillRect(x, y, w + 0.5, h + 0.5);
-  const X = x + line * 0.5, Y = y + line * 0.5, W = w - line, H = h - line;
-  ctx.fillStyle = grad(ctx, X, Y, X + W * 0.55, Y + H, [[0, "#fbf4e4"], [0.42, "#f1e5cb"], [1, "#d9c499"]]);
+  const X = x + line * 0.35, Y = y + line * 0.35, W = w - line, H = h - line;
+  ctx.fillStyle = grad(ctx, X, Y, X + W * 0.75, Y + H, [[0, "#f6eedd"], [0.32, "#efe2c8"], [0.68, "#e2cda3"], [1, "#d0b685"]]);
   ctx.fillRect(X, Y, W, H);
-  const glow = ctx.createRadialGradient(X + W * 0.62, Y + H * 0.36, 0, X + W * 0.62, Y + H * 0.36, Math.max(W, H) * 0.62);
-  glow.addColorStop(0, "rgb(255 250 236 / 0.7)");
+  const glow = ctx.createRadialGradient(X + W * 0.3, Y + H * 0.24, 0, X + W * 0.3, Y + H * 0.24, Math.max(W, H) * 0.5);
+  glow.addColorStop(0, "rgb(255 253 246 / 0.6)");
   glow.addColorStop(1, "rgb(255 250 236 / 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(X, Y, W, H);
   const pattern = ctx.createPattern(grainTile(), "repeat");
   if (pattern) {
+    ctx.save();
+    ctx.globalAlpha *= 0.32;
     ctx.fillStyle = pattern;
     ctx.fillRect(X, Y, W, H);
+    ctx.restore();
   }
-  ctx.fillStyle = "rgb(255 255 250 / 0.6)";
-  ctx.fillRect(X, Y, W, line * 0.6);
-  ctx.fillStyle = "rgb(120 96 58 / 0.28)";
+  ctx.fillStyle = "rgb(255 252 240 / 0.7)";
+  ctx.fillRect(X, Y, W, line * 0.7);
+  ctx.fillRect(X, Y, line * 0.7, H);
+  ctx.fillStyle = "rgb(112 86 48 / 0.34)";
   ctx.fillRect(X, Y + H - line, W, line);
   ctx.fillRect(X + W - line, Y, line, H);
   if (above) {
-    ctx.fillStyle = grad(ctx, 0, Y, 0, Y + H * 0.42, [[0, "rgb(74 50 32 / 0.62)"], [0.4, "rgb(90 66 42 / 0.28)"], [1, "rgb(90 66 42 / 0)"]]);
-    ctx.fillRect(X, Y, W, H * 0.42);
+    ctx.fillStyle = grad(ctx, 0, Y, 0, Y + H * 0.36, [[0, "rgb(84 62 42 / 0.6)"], [0.3, "rgb(96 72 48 / 0.36)"], [0.65, "rgb(96 72 48 / 0.12)"], [1, "rgb(96 72 48 / 0)"]]);
+    ctx.fillRect(X, Y, W, H * 0.36);
   }
   if (left) {
-    ctx.fillStyle = grad(ctx, X, 0, X + W * 0.34, 0, [[0, "rgb(74 50 32 / 0.5)"], [0.4, "rgb(90 66 42 / 0.2)"], [1, "rgb(90 66 42 / 0)"]]);
-    ctx.fillRect(X, Y, W * 0.34, H);
+    ctx.fillStyle = grad(ctx, X, 0, X + W * 0.36, 0, [[0, "rgb(84 62 42 / 0.52)"], [0.3, "rgb(96 72 48 / 0.3)"], [0.65, "rgb(96 72 48 / 0.1)"], [1, "rgb(96 72 48 / 0)"]]);
+    ctx.fillRect(X, Y, W * 0.36, H);
   }
   if (right) {
     ctx.fillStyle = grad(ctx, X + W, 0, X + W * 0.88, 0, [[0, "rgb(74 50 32 / 0.3)"], [1, "rgb(90 66 42 / 0)"]]);
@@ -248,7 +266,7 @@ export function alongWire(wire: Wire, t: number): readonly [number, number] {
   return wire[wire.length - 1]!;
 }
 
-const LAMPS = { open: ["#46f3b4", "#0d5a4f", "#0c3d3e"], shut: ["#ff5468", "#5c1f38", "#33142a"], win: ["#fff3a6", "#d79a17", "#5a4310"] } as const;
+const LAMPS = { open: ["#3fdba2", "#0e5049", "#0c3539"], shut: ["#ff5468", "#43213a", "#231a30"], win: ["#fff3a6", "#d79a17", "#5a4310"] } as const;
 /**
  * A shutter in a wall, its way through running up and down (turn the canvas for the other way). `open` is how far the slats
  * have rolled up, 0 to 1. The floor under it is already drawn.
@@ -271,11 +289,13 @@ export function drawShutter(ctx: Ctx, x: number, y: number, w: number, h: number
     const sh = (h + m * 0.05) / n;
     for (let k = 0; k < n; k++) {
       const sy = y + high - (k + 1) * sh;
-      ctx.fillStyle = grad(ctx, 0, sy, 0, sy + sh, lamps === "win" ? [[0, "#fdfdfb"], [0.55, "#cfd2d4"], [0.8, "#8c9094"], [1, "#4a4d52"]] : [[0, "#dfe5ec"], [0.5, "#a9b1bd"], [0.78, "#6d7683"], [1, "#2a303b"]]);
+      ctx.fillStyle = grad(ctx, 0, sy, 0, sy + sh, lamps === "win" ? [[0, "#fdfdfb"], [0.55, "#cfd2d4"], [0.8, "#8c9094"], [1, "#4a4d52"]] : [[0, "#eef2f6"], [0.42, "#c3cad3"], [0.7, "#7d8794"], [0.86, "#39414d"], [1, "#0d1219"]]);
       ctx.fillRect(x, sy, w, sh * 0.94);
     }
     ctx.fillStyle = grad(ctx, x, y, x + w, y + h, [[0, "rgb(255 255 255 / 0.25)"], [0.38, "rgb(20 28 40 / 0.05)"], [0.5, lamps === "win" ? "rgb(20 28 40 / 0.3)" : "rgb(16 24 38 / 0.72)"], [0.6, lamps === "win" ? "rgb(20 28 40 / 0.05)" : "rgb(16 24 38 / 0.45)"], [1, "rgb(200 215 230 / 0.12)"]]);
     ctx.fillRect(x, y, w, h * 1.1);
+    ctx.fillStyle = grad(ctx, 0, y + high - m * 0.1, 0, y + high, [[0, "rgb(8 12 18 / 0.75)"], [1, "#0a0e14"]]);
+    ctx.fillRect(x, y + high - m * 0.1, w, m * 0.1);
     ctx.restore();
   }
   const [bulb, mid, deep] = LAMPS[lamps], pw = w * 0.185;
@@ -317,7 +337,7 @@ export function drawShutter(ctx: Ctx, x: number, y: number, w: number, h: number
   }
 }
 
-const WOOD = { dark: "#8f4a1f", frame: ["#eb9a59", "#cd7839", "#a95c28"], panel: ["#f2a261", "#e18a49", "#cf7635"], line: "rgb(104 46 12 / 0.75)", bar: ["#dd9253", "#b8652b"], edge: "#8a451b" } as const;
+const WOOD = { dark: "#7c3d17", frame: ["#d98543", "#bf6a2c", "#9d5421"], panel: ["#eb9a55", "#dc8643", "#c96f30"], line: "rgb(104 46 12 / 0.75)", bar: ["#cf8040", "#b06024"], edge: "#7f3f17" } as const;
 const GILT = { dark: "#b06a00", frame: ["#ffd449", "#f5a507", "#d98500"], panel: ["#ffbf25", "#ffa900", "#f69c00"], line: "rgb(156 84 0 / 0.8)", bar: ["#f8a714", "#d77f00"], edge: "#a96400" } as const;
 
 /** A crate in its square: planks, a brace and four steel corners. */
@@ -331,11 +351,16 @@ export function drawCrate(ctx: Ctx, x: number, y: number, w: number, h: number, 
   ctx.shadowOffsetX = m * 0.015;
   ctx.fillStyle = c.dark;
   ctx.fillRect(bx, by, bw, bh);
+  // The dark gap under it: the crate stands on runners.
+  ctx.shadowBlur = m * 0.05;
+  ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
+  ctx.fillStyle = gold ? "#2b1c04" : "#1d130c";
+  ctx.fillRect(bx + bw * 0.04, by + bh * 0.9, bw * 0.92, bh * 0.1 + m * 0.085);
   ctx.restore();
   ctx.fillStyle = grad(ctx, bx, by, bx + bw * 0.4, by + bh, [[0, c.frame[0]], [0.5, c.frame[1]], [1, c.frame[2]]]);
   ctx.fillRect(bx, by, bw, bh);
   // The panel's planks inside their frame.
-  const f = m * 0.115, px = bx + f, py = by + f * 1.05, pw = bw - 2 * f, ph = bh - 2.2 * f;
+  const f = m * 0.1, px = bx + f, py = by + f * 1.05, pw = bw - 2 * f, ph = bh - 2.2 * f;
   ctx.fillStyle = grad(ctx, px, py, px, py + ph, [[0, c.panel[0]], [0.5, c.panel[1]], [1, c.panel[2]]]);
   ctx.fillRect(px, py, pw, ph);
   ctx.save();
@@ -359,7 +384,7 @@ export function drawCrate(ctx: Ctx, x: number, y: number, w: number, h: number, 
   }
   ctx.restore();
   // The brace, corner to corner.
-  const ax = px + pw * 0.06, ay = py + ph * 0.05, zx = px + pw * 0.94, zy = py + ph * 0.95, a = Math.atan2(zy - ay, zx - ax), len = Math.hypot(zx - ax, zy - ay), t = m * 0.085;
+  const ax = px + pw * 0.06, ay = py + ph * 0.05, zx = px + pw * 0.94, zy = py + ph * 0.95, a = Math.atan2(zy - ay, zx - ax), len = Math.hypot(zx - ax, zy - ay), t = m * 0.11;
   ctx.save();
   ctx.translate(ax, ay);
   ctx.rotate(a);
@@ -367,8 +392,8 @@ export function drawCrate(ctx: Ctx, x: number, y: number, w: number, h: number, 
   ctx.fillRect(0, -t / 2, len, t * 1.18);
   ctx.fillStyle = grad(ctx, 0, -t / 2, 0, t / 2, [[0, c.bar[0]], [1, c.bar[1]]]);
   ctx.fillRect(0, -t / 2, len, t * 0.94);
-  ctx.fillStyle = gold ? "rgb(255 232 130 / 0.9)" : "rgb(255 214 160 / 0.75)";
-  ctx.fillRect(0, -t / 2, len, Math.max(0.8, t * 0.14));
+  ctx.fillStyle = gold ? "rgb(255 232 130 / 0.9)" : "rgb(255 214 160 / 0.42)";
+  ctx.fillRect(0, -t / 2, len, Math.max(0.8, t * 0.12));
   ctx.restore();
   ctx.strokeStyle = c.line;
   ctx.lineWidth = Math.max(1, m * 0.016);
@@ -380,24 +405,28 @@ export function drawCrate(ctx: Ctx, x: number, y: number, w: number, h: number, 
 }
 /** The steel corners; `lit` turns them to lamps (a win). */
 export function drawCorners(ctx: Ctx, x: number, y: number, w: number, h: number, lit = 0): void {
-  const m = Math.min(w, h), lx = w * 0.27, ly = Math.min(h * 0.27, w * 0.34), t = m * 0.095;
+  const m = Math.min(w, h), lx = w * 0.255, ly = Math.min(h * 0.25, w * 0.33), t = m * 0.074;
   const left = x + w * 0.05, right = x + w * 0.95, top = y + h * 0.015, foot = y + h * 0.94;
   for (const [cx, sx] of [[left, 1], [right, -1]] as const)
     for (const [cy, sy] of [[top, 1], [foot, -1]] as const) {
       ctx.beginPath();
       ctx.moveTo(cx + sx * lx, cy);
-      ctx.lineTo(cx + sx * t * 0.35, cy);
-      ctx.quadraticCurveTo(cx, cy, cx, cy + sy * t * 0.35);
+      ctx.lineTo(cx + sx * t * 0.7, cy);
+      ctx.quadraticCurveTo(cx, cy, cx, cy + sy * t * 0.7);
       ctx.lineTo(cx, cy + sy * ly);
       ctx.lineTo(cx + sx * t, cy + sy * ly);
-      ctx.lineTo(cx + sx * t, cy + sy * t);
+      ctx.lineTo(cx + sx * t, cy + sy * t * 1.1);
+      ctx.quadraticCurveTo(cx + sx * t, cy + sy * t, cx + sx * t * 1.1, cy + sy * t);
       ctx.lineTo(cx + sx * lx, cy + sy * t);
       ctx.closePath();
       ctx.lineJoin = "round";
-      ctx.strokeStyle = "rgb(70 80 94 / 0.75)";
-      ctx.lineWidth = Math.max(1, m * 0.022);
+      ctx.strokeStyle = "rgb(58 66 78 / 0.85)";
+      ctx.lineWidth = Math.max(1.5, m * 0.07);
       ctx.stroke();
-      ctx.fillStyle = sy > 0 ? "#d3d9e1" : "#bcc4cf";
+      ctx.strokeStyle = sy > 0 ? "#cdd4dc" : "#c3cad3";
+      ctx.lineWidth = Math.max(1, m * 0.04);
+      ctx.stroke();
+      ctx.fillStyle = sy > 0 ? "#cdd4dc" : "#c3cad3";
       ctx.fill();
       if (lit > 0) {
         ctx.save();
@@ -480,16 +509,16 @@ export function drawWorker(ctx: Ctx, w: number, l: number, turn: number): void {
     ctx.fillStyle = "#231c1b";
     ctx.fill();
   }
-  oval(0, 0.63, 0.415, 0.215);
+  oval(0, 0.63, 0.43, 0.215);
   ctx.fillStyle = "#c65a22";
   ctx.fill();
   ctx.restore();
   for (const s of [-1, 1]) {
     ctx.beginPath();
     ctx.moveTo(X(s * 0.27), Y(0.13));
-    ctx.bezierCurveTo(X(s * 0.27), Y(0.075), X(s * 0.46), Y(0.075), X(s * 0.45), Y(0.14));
-    ctx.bezierCurveTo(X(s * 0.49), Y(0.3), X(s * 0.47), Y(0.47), X(s * 0.4), Y(0.56));
-    ctx.bezierCurveTo(X(s * 0.33), Y(0.5), X(s * 0.27), Y(0.32), X(s * 0.27), Y(0.13));
+    ctx.bezierCurveTo(X(s * 0.27), Y(0.075), X(s * 0.47), Y(0.075), X(s * 0.46), Y(0.14));
+    ctx.bezierCurveTo(X(s * 0.51), Y(0.29), X(s * 0.5), Y(0.42), X(s * 0.43), Y(0.52));
+    ctx.bezierCurveTo(X(s * 0.34), Y(0.5), X(s * 0.25), Y(0.32), X(s * 0.27), Y(0.13));
     ctx.fillStyle = grad(ctx, X(s * 0.26), 0, X(s * 0.47), 0, s < 0 ? [[0, "#3f4e69"], [0.5, "#5a6a86"], [1, "#303c54"]] : [[0, "#4d5c78"], [0.5, "#56667f"], [1, "#28334a"]]);
     ctx.fill();
     oval(s * 0.36, 0.068, 0.08, 0.072);
@@ -500,7 +529,7 @@ export function drawWorker(ctx: Ctx, w: number, l: number, turn: number): void {
     ctx.fill();
   }
   // The vest and its two bands.
-  oval(0, 0.62, 0.405, 0.21);
+  oval(0, 0.62, 0.42, 0.21);
   const vest = ctx.createRadialGradient(X(lx * 0.16), Y(0.6) + ly * 0.1 * l, 0, 0, Y(0.62), w * 0.46);
   vest.addColorStop(0, "#ff9d62");
   vest.addColorStop(0.55, "#f0793a");
@@ -510,7 +539,7 @@ export function drawWorker(ctx: Ctx, w: number, l: number, turn: number): void {
   ctx.save();
   ctx.clip();
   ctx.lineCap = "round";
-  for (const [v, bend] of [[0.645, 0.05], [0.755, 0.055]] as const) {
+  for (const [v, bend] of [[0.625, 0.09], [0.775, 0.06]] as const) {
     ctx.beginPath();
     ctx.moveTo(X(-0.42), Y(v - 0.02));
     ctx.quadraticCurveTo(0, Y(v + bend), X(0.42), Y(v - 0.02));
@@ -523,10 +552,10 @@ export function drawWorker(ctx: Ctx, w: number, l: number, turn: number): void {
   }
   ctx.restore();
   // The hard hat: a brim, a dome and its ridge.
-  oval(0, 0.475, 0.268, 0.235);
+  oval(0, 0.482, 0.29, 0.248);
   ctx.fillStyle = "#8f8f8e";
   ctx.fill();
-  oval(0, 0.468, 0.256, 0.224);
+  oval(0, 0.474, 0.278, 0.237);
   const hat = ctx.createRadialGradient(X(lx * 0.11), Y(0.44) + ly * l * 0.07, 0, 0, Y(0.47), Math.max(w * 0.3, l * 0.25));
   hat.addColorStop(0, "#ffffff");
   hat.addColorStop(0.45, "#dedddb");
@@ -537,11 +566,11 @@ export function drawWorker(ctx: Ctx, w: number, l: number, turn: number): void {
   ctx.beginPath();
   ctx.moveTo(0, Y(0.29));
   ctx.lineTo(0, Y(0.6));
-  ctx.strokeStyle = "#a9a8a6";
-  ctx.lineWidth = w * 0.078;
+  ctx.strokeStyle = "rgb(150 149 147 / 0.7)";
+  ctx.lineWidth = w * 0.07;
   ctx.stroke();
-  ctx.strokeStyle = "#ebeae8";
-  ctx.lineWidth = w * 0.046;
+  ctx.strokeStyle = "#e3e2e0";
+  ctx.lineWidth = w * 0.05;
   ctx.stroke();
 }
 
@@ -550,23 +579,22 @@ export function drawLamp(ctx: Ctx, cx: number, y: number, w: number, thick: numb
   if (on <= 0) return;
   ctx.save();
   if (beam > 0) {
-    ctx.globalCompositeOperation = "lighter";
+    // One soft cream column, straight down: many thin veils, so neither its sides nor its foot has an edge.
     const g = ctx.createLinearGradient(0, y, 0, y + reach);
-    g.addColorStop(0, `rgb(255 236 170 / ${0.34 * beam})`);
-    g.addColorStop(0.35, `rgb(255 230 160 / ${0.13 * beam})`);
-    g.addColorStop(1, "rgb(255 230 160 / 0)");
+    g.addColorStop(0, `rgb(255 240 188 / ${0.09 * beam})`);
+    g.addColorStop(0.3, `rgb(255 243 205 / ${0.064 * beam})`);
+    g.addColorStop(0.7, `rgb(255 244 212 / ${0.04 * beam})`);
+    g.addColorStop(1, "rgb(255 244 212 / 0)");
     ctx.fillStyle = g;
-    for (const k of [0.16, 0.62, 1]) {
-      ctx.globalAlpha = k === 1 ? 0.5 : 0.7;
+    for (let k = 1; k <= 14; k++) {
+      const half = w * (0.06 + (k / 14) * 0.72);
       ctx.beginPath();
-      ctx.moveTo(cx - w * k * 0.5, y);
-      ctx.lineTo(cx + w * k * 0.5, y);
-      ctx.lineTo(cx + w * k * 1.0, y + reach);
-      ctx.lineTo(cx - w * k * 1.0, y + reach);
+      ctx.moveTo(cx - half * 0.82, y);
+      ctx.lineTo(cx + half * 0.82, y);
+      ctx.lineTo(cx + half * 1.12, y + reach);
+      ctx.lineTo(cx - half * 1.12, y + reach);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "source-over";
   }
   ctx.globalAlpha = on;
   ctx.shadowColor = "#ffc93d";
@@ -588,9 +616,9 @@ export function drawKick(ctx: Ctx, cx: number, foot: number, w: number, t: numbe
   ctx.globalAlpha = Math.min(1, (1 - t) * 1.8);
   for (let k = 0; k < 9; k++) {
     const a = Math.PI * (0.06 + (k / 8) * 0.88), v = 0.7 + noise(seed * 13 + k) * 0.6;
-    const r0 = w * (0.34 + t * 0.34 * v), r1 = r0 + w * 0.34 * v * (1 - t * 0.5);
+    const r0 = w * (0.36 + t * 0.4 * v), r1 = r0 + w * 0.46 * v * (1 - t * 0.5);
     ctx.strokeStyle = k % 2 ? "#ffd34a" : "#f2b41b";
-    ctx.lineWidth = w * 0.035 * (1 - t * 0.5);
+    ctx.lineWidth = w * 0.045 * (1 - t * 0.5);
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(a) * r0, foot + Math.sin(a) * r0 * 0.8 - w * 0.2);
     ctx.lineTo(cx + Math.cos(a) * r1, foot + Math.sin(a) * r1 * 0.8 - w * 0.2);

@@ -28,7 +28,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Show direction arrows and a ×2 mark for small gears. Allow free Undo and Reset. Show rivals aligned jewel counts, never the move sequence.
+**Agreed** · Show direction arrows and a ×2 mark for small gears. Allow free Undo and Reset. Show rivals’ aligned jewel counts, never the move sequence.
 
 ## Controls
 

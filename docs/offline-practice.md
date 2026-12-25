@@ -111,7 +111,7 @@ real WebGL failure turns 3D off for the visit.
 ## Proof
 
 `offline-phone-grade-check` marks the same rounds as the phone and as the server, for every covered game. `offline-practice-check`
-(shards `play26` and `play27`, in eighths) plays every covered game with the network cut on a build with the switch on
+(shards `play30` and `play31`, in eighths) plays every covered game with the network cut on a build with the switch on
 (`JOULZ_OFFLINE_SCORES=1`), reconnects and compares the server's stored score with the one shown, then does the same with each game's best recorded or kit-played round (`offline-good-rounds.ts`), marked by the built app's own code; its last two parts cover a full
 phone, two tabs, a round the server fails on, a wrong phone result and a change of player.
 

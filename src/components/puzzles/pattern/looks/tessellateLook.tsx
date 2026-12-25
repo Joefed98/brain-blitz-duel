@@ -52,6 +52,10 @@ export function trayFlow(pieces: readonly { piece: number; offsets: Offsets }[],
 }
 
 const U = 100;
+/** The gold under a lifted piece, from its foot up: thin bright bands (art units down, colour). */
+const SLAB = [[25, "#a85e08"], [21, "#e8960f"], [17, "#ffb81f"], [12, "#ffd84f"], [8, "#ffeb9a"], [4, "#fffbe9"]] as const;
+/** How far each of a stud's rays reaches (squares), round the clock: uneven, as signed. */
+const RAYS = [0.86, 0.58, 0.7, 0.54, 0.8, 0.6, 0.66, 0.9, 0.56, 0.74, 0.6, 0.82, 0.55, 0.68];
 const GEM = ["#ff635f", "#66aaff", "#4fe68d", "#c88bff", "#ff84f2", "#ffa751", "#b98050", "#f7e223", "#f6f5f0", "#3fe9f0", "#a9b2c8"];
 export const gemColour = (piece: number) => GEM[piece] ?? GEM[GEM.length - 1]!;
 
@@ -70,7 +74,7 @@ export function TessellateWin({ clock, placements, blockers, studs, n, cell }: {
   const S = n * U;
   const order = useMemo(() => waveOrder(placements, n), [placements, n]);
   const last = placements[placements.length - 1]?.piece;
-  const step = Math.min(170, 1250 / Math.max(1, order.length));
+  const step = Math.min(105, 860 / Math.max(1, order.length));
   const pop = Math.min(260, 1200 / Math.max(1, blockers.length));
   /** A piece's part in the wave: when it lifts, how far it leans and how small it goes, and its box (its stud turns on the same one). */
   const wave = (piece: number) => {
@@ -91,7 +95,7 @@ export function TessellateWin({ clock, placements, blockers, studs, n, cell }: {
     <div className="look-finish tess-win" style={clock.style} data-tess-finish="win">
       <svg viewBox={`0 0 ${S} ${S}`} className="tess-layer" aria-hidden="true">
         <g data-fx="" className="tess-seams">
-          {Array.from({ length: n + 1 }, (_, i) => (
+          {Array.from({ length: n - 1 }, (_, k) => k + 1).map((i) => (
             <g key={i}>
               <path d={`M${i * U} 0V${S}M0 ${i * U}H${S}`} className="tess-seam" />
               <path d={`M${i * U} 0V${S}M0 ${i * U}H${S}`} className="tess-seam-core" />
@@ -107,9 +111,11 @@ export function TessellateWin({ clock, placements, blockers, studs, n, cell }: {
               <g data-fx="" className="tess-gold" style={{ "--fx-at": w.style["--fx-at" as never] } as React.CSSProperties}>
                 {cells.map(([r, c]) => (
                   <g key={`${r},${c}`}>
-                    <rect x={c * U + 2} y={r * U + 24} width="96" height="98" rx="22" fill="#e8960f" />
-                    <rect x={c * U + 2} y={r * U + 12} width="96" height="98" rx="22" fill="#ffe27a" />
-                    <rect x={c * U + 2} y={r * U + 4} width="96" height="98" rx="22" fill="#fffbe9" />
+                    <rect x={c * U + 4} y={r * U + 40} width="100" height="96" rx="26" className="tess-shadow" />
+                    <rect x={c * U + 8} y={r * U + 48} width="100" height="96" rx="30" className="tess-shadow" />
+                    {SLAB.map(([dy, fill]) => (
+                      <rect key={dy} x={c * U + 1} y={r * U + dy} width="98" height="98" rx="22" fill={fill} />
+                    ))}
                   </g>
                 ))}
               </g>
@@ -124,7 +130,7 @@ export function TessellateWin({ clock, placements, blockers, studs, n, cell }: {
             <g key={k.id} data-fx="" className={w.className} style={w.style}>
               <rect {...w.box} fill="none" />
               <g transform={`translate(${((k.cell % n) + 0.5 + k.dc * 0.5) * U} ${(Math.floor(k.cell / n) + 0.5 + k.dr * 0.5) * U})`}>
-                <LitJewel kind={k.kind} />
+                <LitJewel kind={k.kind} dr={k.dr} dc={k.dc} />
               </g>
             </g>
           );
@@ -133,8 +139,8 @@ export function TessellateWin({ clock, placements, blockers, studs, n, cell }: {
           <g key={peg} transform={`translate(${(peg % n) * U + U / 2} ${Math.floor(peg / n) * U + U / 2})`}>
             <g data-fx="" className="tess-ray" style={{ "--fx-at": `${1000 + i * pop}ms` } as React.CSSProperties}>
               <circle r={U * 0.45} fill="none" stroke="#ffd75e" strokeWidth="4" opacity="0.7" />
-              {Array.from({ length: 12 }, (_, k) => (
-                <path key={k} d={`M0 ${-U * 0.42}L${U * 0.03} ${-U * (k % 2 ? 0.58 : 0.7)}L${-U * 0.03} ${-U * (k % 2 ? 0.58 : 0.7)}Z`} transform={`rotate(${k * 30})`} />
+              {RAYS.map((reach, k) => (
+                <path key={k} d={`M${-U * 0.032} ${-U * 0.42}H${U * 0.032}L0 ${-U * reach}Z`} transform={`rotate(${(k * 360) / RAYS.length})`} />
               ))}
             </g>
             <g data-fx="" className="tess-pop" style={{ "--fx-at": `${1000 + i * pop}ms` } as React.CSSProperties}>
@@ -149,11 +155,24 @@ export function TessellateWin({ clock, placements, blockers, studs, n, cell }: {
 
 /** Under the finished board: one small gem for each piece, lit and rolling in the wave's light. */
 export function TessellateGems({ clock, pieces }: { clock: FinishClock; pieces: number[] }) {
+  const gem = (piece: number, i: number) => ({ "--fx-at": `${300 + i * 95}ms`, "--gem": gemColour(piece) }) as React.CSSProperties;
   return (
     <div className="look-finish tess-gems" style={clock.style}>
-      <div className="tess-gem-row">
+      <div className="tess-gem-row" style={{ "--gems": pieces.length } as React.CSSProperties}>
         {pieces.map((piece, i) => (
-          <span key={piece} data-fx="" className="tess-gem" style={{ "--fx-at": `${i * 90}ms`, "--gem": gemColour(piece) } as React.CSSProperties} />
+          <span key={piece} data-fx="" className="tess-gem-glow" style={gem(piece, i)} />
+        ))}
+      </div>
+      <div className="tess-gem-row" style={{ "--gems": pieces.length } as React.CSSProperties}>
+        {pieces.map((piece, i) => (
+          <span key={piece} data-fx="" className="tess-gem" style={gem(piece, i)}>
+            <i data-fx="" />
+            <svg viewBox="0 0 27 29" aria-hidden="true">
+              <path d="M5.500 3H21.500L26 7.500V23.500L21.500 28.500H5.500L1 23.500V7.500Z" fill="#b8690f" />
+              <path d="M5.500 1H21.500L26 5.500V20.500L21.500 25.500H5.500L1 20.500V5.500Z" fill={gemColour(piece)} stroke="#fff0b4" strokeWidth="1.700" strokeLinejoin="round" />
+              <path d="M7 4.600H20" stroke="#fff" strokeWidth="1.900" strokeLinecap="round" />
+            </svg>
+          </span>
         ))}
       </div>
       <div data-fx="" className="tess-dashes">

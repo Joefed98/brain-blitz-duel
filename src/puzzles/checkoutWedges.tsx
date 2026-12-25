@@ -246,9 +246,9 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
         </PlayActions></div>
         {lost ? (
           <>
-            <LampsDip width={W} height={H} top={9 + strip + 1} cx={W / 2} cy={cy} r={rim / 2} p={clock.p} />
+            <LampsDip width={W} height={H} top={9 + strip + 1} cx={W / 2} cy={cy} r={rim / 2} p={clock.p} glow={[...thrown, ...loose].filter((d) => d.y < 120).map((d) => ({ x: W / 2 + (d.x - 100) * unit * 0.72, y: cy + (d.y - 100) * unit * 0.72 }))} />
             <svg className="ncl-board" viewBox="0 0 200 200" width={unit * 200} height={unit * 200} style={{ ...place, zIndex: 4, pointerEvents: "none" }} aria-hidden="true">
-              {[...thrown, ...loose].map((d, i) => <LookDart key={i} x={d.x} y={d.y} id="nclost" />)}
+              {[...thrown, ...loose].map((d, i) => <LookDart key={i} x={d.x} y={d.y} id="nclost" finish />)}
             </svg>
           </>
         ) : null}
@@ -301,7 +301,8 @@ export function CheckoutWedgesReveal({ puzzle, myAnswer, myCorrect, myMsRemainin
     const stageEl = el.closest<HTMLElement>("[data-reveal-stage]");
     const measure = () => {
       const tall = stageEl && stageEl.clientHeight > 0 ? stageEl.clientHeight - 280 : 320;
-      setWidth(Math.max(120, Math.min(320, Math.floor(el.clientWidth), Math.floor(tall))));
+      // From 216 px the numbers round the board are 10 px; a short phone's reveal scrolls instead of a smaller board.
+      setWidth(Math.min(320, Math.floor(el.clientWidth), Math.max(216, Math.floor(tall))));
       setOak(tall > 350 ? 46 : 14);
     };
     measure();

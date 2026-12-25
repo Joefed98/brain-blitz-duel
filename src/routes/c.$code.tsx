@@ -31,7 +31,7 @@ import {
 import { PLAYER_COLOURS, rememberedLook } from "@/lib/duel/playerLook";
 import { getStoredName, setStoredName } from "@/lib/duel/session";
 import type { PuzzleType } from "@/lib/duel/types";
-import { TIERS, topTier } from "@/lib/results/tiers";
+import { topTier } from "@/lib/results/tiers";
 import { seatColour, sharePlayer } from "@/lib/share/roomShare";
 import { unlockAudio } from "@/lib/sound";
 
@@ -201,7 +201,7 @@ function OneGameLanding({
           <p data-one-game-score className="jz-one-game-big">
             {info.score} on {game}
           </p>
-          <p className="jz-one-game-sub">Same board, same seed. Can you beat it?</p>
+          <p className="jz-one-game-sub">Same game, same deal. Can you beat it?</p>
           <div className="jz-one-game-tile">
             <GameTile type={type} size="m" />
             <div className="jz-one-game-meta">
@@ -256,7 +256,7 @@ function OneGameDone({ info, onHome }: { info: Found; onHome: () => void }) {
   const mine = info.myScore ?? 0;
   const outcome = oneGameOutcome(mine, info.score);
   const tier = topTier(mine);
-  const tierLine = tier ? `Tier ${TIERS.indexOf(tier) + 1}` : null;
+  const tierLine = tier ? tier.word : null;
   const look = rememberedLook();
   const me = useMemo(
     () => sharePlayer(account.kind === "account" ? (account.username ?? "Player") : getStoredName() || "Player", seatColour(look.colour), false),

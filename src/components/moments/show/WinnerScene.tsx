@@ -249,7 +249,7 @@ export function WinnerSceneView({ startedAt, rows, plan, mySlot, cardOf, nameOf,
             </div>
             {n > 6 ? (
               <p className="jz-show-line jz-show-note jz-scene-more" style={line(plan.rows)}>
-                7th–{n}th in the full results
+                {n === 7 ? "7th" : `7th–${n}th`} in the full results
               </p>
             ) : null}
           </div>

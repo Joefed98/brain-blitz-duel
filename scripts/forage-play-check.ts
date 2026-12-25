@@ -78,7 +78,7 @@ for (const level of PLAY_LEVELS) {
   /* 5. */
   for (const seed of [1, 22, 333, 4444]) {
     const d = playDeal("wordhunt", level, seed);
-    ok(d.wordHuntRev === 7 && JSON.stringify(d) === JSON.stringify(playDeal("wordhunt", level, seed)), `${level} seed ${seed}: wordHuntRev 7, the same for everyone`);
+    ok(d.wordHuntRev === 8 && JSON.stringify(d) === JSON.stringify(playDeal("wordhunt", level, seed)), `${level} seed ${seed}: wordHuntRev 8, the same for everyone`);
     const { pub, priv } = splitPuzzle(d);
     const open = pub as WordHuntPuzzleData;
     ok(!open.words && !open.par && open.target! > 0 && open.lightFor === s.lightFor && Bun.deepEquals(mergePuzzle(pub, priv as Record<string, unknown>), d), `${level} seed ${seed}: the target is shown, the word list stays on the server`);

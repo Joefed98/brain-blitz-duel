@@ -15,7 +15,7 @@
  */
 import { APP_BUILD_ID } from "@/lib/appVersion";
 import { splitClientCounters } from "@/lib/arcade/diagnosticsWire";
-import { practiceRunRecord, type PracticeRunProgress } from "@/lib/practice/progress";
+import { practiceRunRecord, runStarLine, type PracticeRunProgress } from "@/lib/practice/progress";
 import { setProvisionalRuns } from "@/lib/practice/provisionalRuns";
 import { levelOf } from "@/lib/practice/progressRules";
 import { applyPracticeRun, sessionUserId } from "@/lib/practice/useProgress";
@@ -54,6 +54,8 @@ export interface QueuedRun {
   isCorrect?: boolean;
   /** This run beat the device's practice best when confirmed. */
   improved?: boolean;
+  /** This run earned its game's star on its level when the server counted it. */
+  starEarned?: boolean;
   resolvedAt?: number;
   reason?: string;
   /** How often the server failed on this run (not a lost connection): such a run is sent after the others. */
@@ -302,6 +304,7 @@ export function flushQueue(deps: FlushDeps = { ensureSession: defaultSession, gr
             score,
             isCorrect: result.isCorrect === true,
             improved: best.improved,
+            starEarned: runStarLine(result.progress) !== null,
             resolvedAt: Date.now(),
             ...(run.phone && run.phone.score !== score ? { serverExtra: extra } : {}),
           });

@@ -110,6 +110,7 @@
  * home-bar strip stays the screen edge's black.
  */
 .jz-results-bg,
+[data-tab-screen] > .screen-background.jz-results-bg,
 [data-skin]:not([data-tab-screen]) > .screen-background.jz-results-bg {
   background:
     radial-gradient(ellipse 100% 60% at 50% 0%, var(--jz-results-sheen), transparent 78%),

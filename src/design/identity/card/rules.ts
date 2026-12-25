@@ -125,6 +125,7 @@ export const FRAME_TONE: Record<string, Tone> = {
   "frame.s1-top-500": "gold",
   "frame.championship": "gold",
   "frame.supporter": "gold",
+  "frame.firebird": "bronze",
 };
 export const toneOf = (frame: string): Tone => FRAME_TONE[frame] ?? "neutral";
 

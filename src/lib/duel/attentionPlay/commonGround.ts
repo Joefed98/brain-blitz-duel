@@ -130,11 +130,12 @@ export function commonGroundPlayHelp(level: Level, total: number, levelsLine: bo
   const row = COMMON_GROUND_PLAY_LEVELS[level];
   const std = COMMON_GROUND_PLAY_STD;
   return {
-    goal: `Find the one picture both cards share, ${row.goal} times in ${COMMON_GROUND_TIME_MS / 1000} seconds.`,
+    goal: `Find the one picture both cards share, ${row.goal} times.`,
     how: [
-      { action: "Tap the picture", detail: "that is on both cards, on either card." },
+      { action: "Tap the picture", detail: "that is on both cards." },
       { action: "The second card stays", detail: "and a new one comes in straight away." },
       { action: "A wrong tap", detail: `locks the cards for ${COMMON_GROUND_LOCK_MS / 1000} s.` },
+      { action: "Either card counts:", detail: "tap the picture on whichever you like.", helpOnly: true },
       { action: "The match", detail: "may be a different size, turned or facing the other way. It is always the same picture.", helpOnly: true },
       ...(levelsLine ? [{ action: "Levels:", detail: `Easy ${lv("easy")}; Hard ${lv("hard")}, more varied in size; Expert ${lv("expert")}, many alike in outline.`, helpOnly: true }] : []),
     ],

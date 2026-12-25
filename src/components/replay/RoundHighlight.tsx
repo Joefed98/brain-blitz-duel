@@ -47,6 +47,12 @@ function useHighlightPx(players: number): number {
   return highlightPx(players, typeof window === "undefined" ? 800 : window.innerHeight);
 }
 
+/**
+ * The room TV (a fixed `px`; 24 Dec 2026): a puzzle's board fills the panel, up to three times its phone size, and the last
+ * picture stays up until the standings, as nobody there can press Skip or Watch.
+ */
+const TV_BOARD_MAX_SCALE = 3;
+
 /** Margin kept before the results screen moves on, so the last frame isn't cut mid-moment. */
 const END_MARGIN_S = 0.4;
 
@@ -126,6 +132,7 @@ export function RoundHighlightView({
 }) {
   const phonePx = useHighlightPx(players);
   const px = fixedPx ?? phonePx;
+  const tv = fixedPx !== undefined;
   const secondsLeft = useSecondsLeft(msLeft);
   // A stale-version reload starting on this screen ends whatever the panel was playing.
   const updating = useAppUpdateStatus() === "updating";
@@ -133,21 +140,21 @@ export function RoundHighlightView({
   if (!winner || updating) return null;
   const type = round.puzzle.type;
   if (canReplay(type) && winner.answer)
-    return <ArcadeHighlight round={round} px={px} secondsLeft={secondsLeft} broadcast={broadcast} />;
+    return <ArcadeHighlight round={round} px={px} secondsLeft={secondsLeft} broadcast={broadcast} tv={tv} />;
   const card = momentCard(round.puzzle, winner.answer, winner.extra);
   if (card) return px > 0 ? <CardHighlight round={round} /> : null;
   const plan = planTimelapse(round.puzzle, winner.answer, winner.isCorrect);
   if (plan)
     return px > 0 && secondsLeft() >= HIGHLIGHT_MIN_S ? (
-      <TimelapseHighlight round={round} px={px} secondsLeft={secondsLeft} />
+      <TimelapseHighlight round={round} px={px} secondsLeft={secondsLeft} tv={tv} />
     ) : null;
   // No move history stored: the winner's real final board, never invented moves.
   if (winner.answer && !canReplay(type))
-    return px > 0 ? <FinalBoardHighlight round={round} px={px} /> : null;
+    return px > 0 ? <FinalBoardHighlight round={round} px={px} tv={tv} /> : null;
   return null;
 }
 
-function FinalBoardHighlight({ round, px }: { round: ReplayRound; px: number }) {
+function FinalBoardHighlight({ round, px, tv }: { round: ReplayRound; px: number; tv: boolean }) {
   const winner = round.winner!;
   const [done, setDone] = useState(false);
   if (done) return null;
@@ -163,6 +170,7 @@ function FinalBoardHighlight({ round, px }: { round: ReplayRound; px: number }) 
         isCorrect={winner.isCorrect}
         height={Math.max(HIGHLIGHT_MIN_PX, px - 30)}
         score={winner.score}
+        {...(tv ? { maxScale: TV_BOARD_MAX_SCALE } : {})}
       />
     </ReplayFrame>
   );
@@ -173,11 +181,13 @@ function ArcadeHighlight({
   px,
   secondsLeft,
   broadcast,
+  tv,
 }: {
   round: ReplayRound;
   px: number;
   secondsLeft: () => number;
   broadcast: boolean;
+  tv: boolean;
 }) {
   const winner = round.winner!;
   const analysis = useRoundAnalysis(round.puzzle, winner.answer, winner.look);
@@ -230,10 +240,10 @@ function ArcadeHighlight({
   }, [broadcast, playing, px, grow, caption]);
   // The hold on the stored score, then the slim bar.
   useEffect(() => {
-    if (stage !== "end") return;
+    if (stage !== "end" || tv) return;
     const timer = window.setTimeout(() => setStage("done"), REPLAY_END_HOLD_MS);
     return () => window.clearTimeout(timer);
-  }, [stage]);
+  }, [stage, tv]);
   useEffect(() => {
     if (playing) soundCue(SHARED_CUES.highlightStart);
   }, [playing]);
@@ -348,10 +358,12 @@ function TimelapseHighlight({
   round,
   px,
   secondsLeft,
+  tv,
 }: {
   round: ReplayRound;
   px: number;
   secondsLeft: () => number;
+  tv: boolean;
 }) {
   const winner = round.winner!;
   // Fitted inside the time the results screen has left, like the arcade highlight.
@@ -379,7 +391,8 @@ function TimelapseHighlight({
         isCorrect={winner.isCorrect}
         height={Math.max(HIGHLIGHT_MIN_PX, px - 30)}
         score={winner.score}
-        onEnd={() => window.setTimeout(() => setDone(true), 1500)}
+        onEnd={() => (tv ? undefined : window.setTimeout(() => setDone(true), 1500))}
+        {...(tv ? { maxScale: TV_BOARD_MAX_SCALE } : {})}
       />
     </ReplayFrame>
   );

@@ -20,7 +20,7 @@ anyone win: no file under `src/lib/shop` is read by scoring, grading, replay, ma
 | Data layer | `src/lib/data/shop.server.ts` |
 | Phone calls, status (tester, wishlist back, the dot) | `src/lib/shop/shopApi.ts`, `src/lib/shop/shopStatus.ts` |
 | Screens | `src/routes/shop.tsx` (A2's shell), `src/components/shop/*`, `src/polish-layout/shop.css` |
-| Item pictures | `public/shop/<id>.webp` and `src/lib/shop/shopPreviews.data.ts`, from `bun scripts/shop-previews.ts` |
+| Item pictures | `public/shop/<id>.webp` and `src/lib/shop/shopPreviews.data.ts`, from `bun scripts/shop-previews.ts` (since 24 Dec 2026 each item drawn 560 × 350, edge to edge, from the app's own live art: `scripts/shop-item-art.ts`) |
 | Check | `scripts/shop-check.ts` (shard `e`, ~15 s, PostgreSQL) |
 | Review screenshots (a tool) | `bun scripts/shots/shop-shots.ts` (`docs/economy/shop-screenshots/`) |
 

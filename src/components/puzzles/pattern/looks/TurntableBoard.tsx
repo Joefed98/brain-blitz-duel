@@ -115,7 +115,7 @@ class Painter implements LookPainter<PainterProps> {
     if (dim > 0) {
       // Only what is drawn goes dark; the deck behind has its own light (looks.css).
       ctx.globalCompositeOperation = "source-atop";
-      ctx.fillStyle = `rgb(24 10 24 / ${0.34 * dim})`;
+      ctx.fillStyle = `rgb(24 10 24 / ${0.25 * dim})`;
       ctx.fillRect(0, 0, L.w, L.h);
       ctx.globalCompositeOperation = "source-over";
     }
@@ -164,13 +164,13 @@ class Painter implements LookPainter<PainterProps> {
       ctx.lineTo(ax + (bx - ax) * t, ay + (by - ay) * t);
       ctx.save();
       ctx.shadowColor = art.JEWELS[g.i]!;
-      ctx.shadowBlur = 10 + 14 * hot;
-      ctx.strokeStyle = `rgb(255 214 84 / ${0.75 + 0.25 * hot})`;
-      ctx.lineWidth = 3.4 + 3 * hot;
+      ctx.shadowBlur = 12 + 18 * hot;
+      ctx.strokeStyle = `rgb(255 186 46 / ${0.92 + 0.08 * hot})`;
+      ctx.lineWidth = 4 + 3.2 * hot;
       ctx.stroke();
       ctx.restore();
-      ctx.strokeStyle = "rgb(255 250 205 / 0.95)";
-      ctx.lineWidth = 1.3 + 1.6 * hot;
+      ctx.strokeStyle = "rgb(255 253 236)";
+      ctx.lineWidth = 1.8 + 1.9 * hot;
       ctx.stroke();
     });
     L.wheels.forEach((g) => {

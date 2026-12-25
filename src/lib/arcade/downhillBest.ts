@@ -57,3 +57,16 @@ export function downhillGap(ticks: number): string {
   const tenths = Math.trunc(Math.abs(ticks) / 6);
   return `${ticks < 0 && tenths > 0 ? "−" : "+"}${Math.trunc(tenths / 10)}.${tenths % 10} s`;
 }
+
+/**
+ * What split `i`'s timing arch says once its gate is behind him (downhillRev 3's signed look): the adjusted time there, and
+ * how it stands against this device's best at the level, or against par with none kept. Null before that.
+ */
+export function downhillSplitShown(s: Pick<DownhillState, "splits" | "plan" | "level" | "rev">, i: number): { time: string; gap: string; good: boolean } | null {
+  const t = s.splits?.[i];
+  if (t === undefined) return null;
+  const gap = downhillSplitGaps(s)[i]! - (downhillBestShown(s.level, s.rev)?.splits[i] ?? 0);
+  const cs = (ticks: number) => Math.trunc((Math.abs(ticks) * 100) / 60), two = (n: number) => String(n % 100).padStart(2, "0"), c = cs(t), g = cs(gap);
+  const whole = Math.trunc(c / 100), time = whole < 60 ? `${whole}.${two(c)}` : `${Math.trunc(whole / 60)}:${String(whole % 60).padStart(2, "0")}.${two(c)}`;
+  return { time, gap: `${gap < 0 && g > 0 ? "−" : "+"}${Math.trunc(g / 100)}.${two(g)}`, good: gap <= 0 };
+}

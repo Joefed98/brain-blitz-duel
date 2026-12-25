@@ -12,10 +12,10 @@ import { dealRoomRounds } from "./roomDeal";
 import { resultColumns } from "@/lib/round/result";
 import { encodeRoomSettings, readRoomSettings, roomLevelOf } from "./roomSettings";
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
-import { stampPlaceRev } from "./placeRule";
+import { placeSeatsOf, stampPlaceSeats } from "./placeRule";
 import { scoringModeFor } from "./roomScoring.server";
 import { DEFAULT_SCORING_MODE, roomScoringMode } from "./scoringMode";
-import { roomRevealMs, typesInCategory } from "./catalogue";
+import { typesInCategory } from "./catalogue";
 import { puzzleCloseReason } from "./roomClose";
 import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/knockout";
 import { generateRoomCode } from "./puzzles";
@@ -38,6 +38,7 @@ import {
 } from "./series";
 import { roomTieRounds } from "./tieBreak";
 import {
+  FINISH_NOW_MATCH_MESSAGE,
   finishGame,
   finishNowRefusal,
   forfeitEntry,
@@ -47,7 +48,7 @@ import {
   recordForfeitInHistory,
   setPhase,
 } from "./roomPhase.server";
-import { recordTieWinnerInHistory, tieWinnerRecord } from "./historyWinner.server";
+import { drawnFirst, recordTieWinnerInHistory, tieWinnerRecord } from "./historyWinner.server";
 import {
   gameIndexOf,
   joinViaFrom,
@@ -70,7 +71,8 @@ import {
 } from "./playerLook.server";
 import { acceptsAnswers } from "./answerWindow";
 import { seatFor } from "./roomSeats";
-import { DUEL_START_MS, ROUND_TITLE_MS, WINNER_REVEAL_MS } from "./startPresentation";
+import { leadChange, momentsOf, prepareMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampMoments, titleMs } from "./momentTimings";
+import { WINNER_REVEAL_MS } from "./startPresentation";
 import { winnerRevealMsFor } from "./winnerScene";
 import {
   INACTIVE_AFTER_MISSED,
@@ -121,6 +123,7 @@ import {
   restartRoom,
   restartRoomAs,
   startDealtRoom,
+  writeStartStamp,
   writeRoomCategories,
   writeRoomSeries,
 } from "@/lib/data/rooms.server";
@@ -672,8 +675,9 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       // The host's level for the room (room settings; Normal for a legacy room): every player's rounds at it.
       level: stored.legacy ? undefined : roomLevelOf(stored.settings),
     }));
-    // Every room dealt from 24 Dec 2026 places its rounds by the agreed tie rules (placeRule.ts).
-    puzzles = puzzles.map(stampPlaceRev);
+    // Every room dealt from 24 Dec 2026 places its rounds by the agreed tie rules; from 25 Dec 2026 its points once given
+    // never change and no answer earns none (placeRule.ts, placeRev 2).
+    puzzles = puzzles.map((puzzle) => stampPlaceSeats(puzzle, players.length));
     roomLevel = stored.legacy ? NORMAL : roomLevelOf(stored.settings);
     console.log(
       `[room-selection] room=${room.room_code} ${stored.legacy ? `categories=${categories.join(",")}` : `settings=${encodeRoomSettings(stored.settings).join(",")}`} recentRooms=${recent.length} order=${roundOrder.join(",")}`,
@@ -699,7 +703,19 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       }
     : null;
   const split = puzzles.map(splitPuzzle);
-  const startedAt = nowIso();
+  // The moments' stamp (momentTimings.ts), written on the claimed room, so the start below (which checks the settings are
+  // still the ones the deal read) takes it with everything else. Not written (the claim was lost, or the settings
+  // changed): the start answers "lost" by itself.
+  const again = samePeopleAgain(room.tournament_history, players);
+  const settings = asJson(stampMoments(claim.selected_categories, again ? "again" : "room"));
+  const { error: stampError } = await writeStartStamp(client, room.id, claim, settings);
+  if (stampError) {
+    await releaseRoomDeal(client, room.id, claim.claimed_at);
+    throw dbError(stampError, "duel");
+  }
+  // Prepare to Duel begins as "Room starting" ends: 1.6 s after the claim every phone saw (0.6 s for the same people
+  // again), or as soon as a slower deal is ready. A room that opens on its veto or draft starts at once.
+  const startedAt = formatStart && formatStart.phase !== "starting" ? nowIso() : new Date(prepareStartsAtMs(Date.parse(claim.claimed_at), Date.now(), again)).toISOString();
   // One transaction: the room, and in duel_secrets the private halves and the held public halves (released round
   // by round).
   const { data: outcome, error: startError } = await startDealtRoom(client, {
@@ -711,7 +727,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     startedAt,
     minPlayers: MIN_PLAYERS,
     phase: formatStart ? formatStart.phase : "starting",
-    selectedCategories: claim.selected_categories,
+    selectedCategories: settings,
     ...(formatStart ? { formatState: asJson(formatStart.formatState), formatPrivate: asJson(formatPrivate) } : {}),
   });
   if (startError) {
@@ -916,6 +932,10 @@ export const leaveRoomFn = createServerFn({ method: "POST" })
     }
 
     if (room.host_user_id === context.userId) {
+      // Nor a tournament's room (24 Dec 2026): closed early it would settle on the games so far, so a host could lead,
+      // leave and be given the match. The player who stayed plays on; the one who left scores 0.
+      const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
+      if (await isTournamentRoom(client, room.id)) return { ok: true as const };
       orThrow(await disbandRoom(client, room.id, nowIso()), "disband room");
       if (room.status === "in_progress")
         await recordRoomEvent(client, {
@@ -930,6 +950,11 @@ export const leaveRoomFn = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+/**
+ * Host only: ends the room for everyone. Never a rated match's room (rated audit F2, 24 Dec 2026): its host is only the
+ * player dealt slot 1, and ending it early would throw a loss away or bank a win. It plays on to its own end, as
+ * finishNowFn has it.
+ */
 export const disbandRoomFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { roomId: string }) => {
@@ -939,8 +964,13 @@ export const disbandRoomFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const client = await db();
     const room = await getRoom(client, data.roomId);
+    // A tournament's room plays on to its own end (see leaveRoomFn): its host is only the player dealt slot 1.
+    const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
+    if (await isTournamentRoom(client, room.id)) return { ok: false as const, message: FINISH_NOW_MATCH_MESSAGE };
     if (room.host_user_id !== context.userId)
       return { ok: false as const, message: "Only the host can disband this room." };
+    const { isRatedRoom } = await import("@/lib/rated/rated.server");
+    if (await isRatedRoom(client, room.id)) return { ok: false as const, message: FINISH_NOW_MATCH_MESSAGE };
     orThrow(await disbandRoom(client, room.id, nowIso()), "disband room");
     if (room.status === "in_progress")
       await recordRoomEvent(client, {
@@ -972,6 +1002,35 @@ export const checkHostPresenceFn = createServerFn({ method: "POST" })
  * decides from the stored timestamps what (if anything) is due next, and every
  * write is guarded on the round and phase it is moving away from.
  */
+/**
+ * Ends a match won at game `round`'s result, so the room goes to the winner reveal as after a last round; true when it
+ * did. Every ordinary room answers false to all three and moves on as before. Asked by the timer (advancePhaseFn) and by
+ * everyone's Continue (continueFn) alike; until 24 Dec 2026 only the timer asked, so two Continues dealt a third game
+ * (rated audit F1).
+ */
+async function endDecidedMatch(client: Db, room: DuelRow, round: number): Promise<boolean> {
+  if (room.phase !== "result") return false;
+  // A rated match (wave 3, W3b) stops as soon as it is won (2–0 in a best of 3).
+  const { ratedMatchClinched } = await import("@/lib/rated/rated.server");
+  if (await ratedMatchClinched(client, room, round)) {
+    await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
+    return true;
+  }
+  // A 1v1 draft's best of three (stage 9 PR 5) stops the same way once one player has won two.
+  const { draftMatchClinched } = await import("./roomFormats/draft.server");
+  if (await draftMatchClinched(client, room, round)) {
+    await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
+    return true;
+  }
+  // An Arena duel (wave 4, W4b) stops the same way once won.
+  const { arenaDuelClinched } = await import("@/lib/tournaments/tournaments.server");
+  if (await arenaDuelClinched(client, room, round)) {
+    await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
+    return true;
+  }
+  return false;
+}
+
 export const advancePhaseFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { roomId: string; hostNext?: boolean }) => {
@@ -996,7 +1055,7 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
 
     const stamp = room.phase_started_at ?? room.round_started_at;
     const phaseStart = stamp ? Date.parse(stamp) : Date.now();
-    const elapsed = Date.now() - phaseStart;
+    let elapsed = Date.now() - phaseStart;
     const puzzle = room.puzzles_public[round - 1];
     const players = await getPlayersSeen(client, room.id);
     const waitingOn = activePlayers(players, room.format_state);
@@ -1082,17 +1141,17 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "starting") {
-      if (elapsed < DUEL_START_MS) return { ok: true };
+      if (elapsed < prepareMs(room)) return { ok: true };
       // Fixed deadlines preserve the same title position after reconnects.
-      const titleAt = new Date(phaseStart + DUEL_START_MS).toISOString();
+      const titleAt = new Date(phaseStart + prepareMs(room)).toISOString();
       const { error } = await moveTimedPhase(client, room.id, round, "starting", stamp, "round_title", titleAt);
       if (error) throw dbError(error, "duel");
       return { ok: true };
     }
 
     if (room.phase === "round_title") {
-      if (elapsed < ROUND_TITLE_MS) return { ok: true };
-      const introAt = new Date(phaseStart + ROUND_TITLE_MS).toISOString();
+      if (elapsed < titleMs(room)) return { ok: true };
+      const introAt = new Date(phaseStart + titleMs(room)).toISOString();
       const { error } = await moveTimedPhase(client, room.id, round, "round_title", stamp, "intro", introAt);
       if (error) throw dbError(error, "duel");
       return { ok: true };
@@ -1152,8 +1211,9 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "reveal") {
-      // The room's own reveal length (Joe, 5 Dec 2026: "Your run", then "Room", neither quick): roomRevealMs.
-      if (elapsed >= roomRevealMs(puzzle)) {
+      // The room's own reveal length (Joe, 5 Dec 2026: "Your run", then "Room", neither quick): roomRevealMs, after
+      // "Round over" in a room with the moments (momentTimings.ts).
+      if (elapsed >= revealPhaseMs(room, puzzle)) {
         await setPhase(client, room.id, round, "reveal", "result");
         await markInactivity(client, room.id, round, room.format_state);
       }
@@ -1169,7 +1229,9 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
       const revealMs =
         (await scoringModeFor(client, room)) === "total"
           ? winnerRevealMsFor(players, stored ?? [], round)
-          : winnerRevealMsFor(players, stored ?? [], round, roomScoringMode(room));
+          : placeSeatsOf(room.puzzles_public[0]) !== undefined
+            ? winnerRevealMsFor(players, stored ?? [], round, roomScoringMode(room), roomTieRounds(room.puzzles_public))
+            : winnerRevealMsFor(players, stored ?? [], round, roomScoringMode(room));
       if (elapsed < revealMs) return { ok: true };
       orThrow(await finishAfterWinnerReveal(client, room.id, round), "finish room");
       return { ok: true };
@@ -1181,30 +1243,12 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     // The timer is the most a between-round screen waits; it ends early once
     // every connected active player has tapped Continue.
     const finalRound = room.phase === "result" && round >= (room.round_count ?? TOTAL_ROUNDS);
+    // A lead change plays before the standings (momentTimings.ts), so their timer starts after it.
+    if (room.phase === "standings" && elapsed >= STANDINGS_MS && momentsOf(room.selected_categories))
+      elapsed -= leadChange(room, players, orThrow(await readRoomResults(client, room.id), "lead change results") ?? [])?.ms ?? 0;
     if (!betweenScreenDue(room.phase, elapsed, players, round, Date.now(), hostNext, finalRound))
       return { ok: true };
-    // A rated match (wave 3, W3b) stops as soon as it is won (2–0 in a best of 3): its result screen leads to the
-    // winner reveal as a last round's does. Every ordinary room answers false and moves on exactly as before.
-    if (room.phase === "result") {
-      const { ratedMatchClinched } = await import("@/lib/rated/rated.server");
-      if (await ratedMatchClinched(client, room, round)) {
-        await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
-        return { ok: true };
-      }
-      // A 1v1 draft's best of three (stage 9 PR 5) stops the same way once one player has won two.
-      const { draftMatchClinched } = await import("./roomFormats/draft.server");
-      if (await draftMatchClinched(client, room, round)) {
-        await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
-        return { ok: true };
-      }
-      // An Arena duel (wave 4, W4b) stops the same way once won; every other room answers false.
-      const { arenaDuelClinched } = await import("@/lib/tournaments/tournaments.server");
-      if (await arenaDuelClinched(client, room, round)) {
-        await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
-        return { ok: true };
-      }
-    }
-    await leaveBetweenRoundScreen(client, room, round);
+    if (!(await endDecidedMatch(client, room, round))) await leaveBetweenRoundScreen(client, room, round);
     return { ok: true };
   });
 
@@ -1515,7 +1559,7 @@ export const continueFn = createServerFn({ method: "POST" })
     await recordContinue(client, player.id, round, room.phase);
 
     const players = await getPlayersSeen(client, room.id);
-    if (allContinued(players, round, room.phase, Date.now()))
+    if (allContinued(players, round, room.phase, Date.now()) && !(await endDecidedMatch(client, room, round)))
       await leaveBetweenRoundScreen(client, room, round);
     return { ok: true as const };
   });
@@ -1624,7 +1668,7 @@ async function seriesRefusal(client: Db, room: DuelRow, here: DuelPlayerRow[], p
   if (room.status !== "finished" || room.disbanded_at) return "The game has to finish first.";
   if (players.length !== 2 || here.length !== 2) return "Best of 3 is for two players.";
   const { isRatedRoom } = await import("@/lib/rated/rated.server");
-  if (await isRatedRoom(client, room.id)) return "Rated matches use Rematch.";
+  if (await isRatedRoom(client, room.id)) return "Ranked matches use Rematch.";
   const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
   const { isBigEventRoom } = await import("@/lib/tournaments/eventsFlow.server");
   if ((await isTournamentRoom(client, room.id)) || (await isBigEventRoom(client, room.id))) return "Tournament matches carry on from the event.";
@@ -1774,7 +1818,7 @@ async function playAgainFor(client: Db, roomId: string, userId: string, fromSeri
   }
   // A rated match's room (wave 3, W3b) is never played again: its rematch is a new rated match (ratedRematchFn).
   const { isRatedRoom } = await import("@/lib/rated/rated.server");
-  if (await isRatedRoom(client, room.id)) return { ok: false as const, message: "Rated matches use Rematch." };
+  if (await isRatedRoom(client, room.id)) return { ok: false as const, message: "Ranked matches use Rematch." };
   // A Category Cup or Championship match's room (wave 4, W4c) is never played again: the event pairs the next match.
   const { isBigEventRoom } = await import("@/lib/tournaments/eventsFlow.server");
   if (await isBigEventRoom(client, room.id)) {
@@ -1800,11 +1844,14 @@ async function playAgainFor(client: Db, roomId: string, userId: string, fromSeri
   const tieWinner = forfeit
     ? null
     : tieWinnerRecord(room, roomPlayers, (resultRows ?? []) as RoundResultRow[]);
+  // A drawn game also keeps everyone who shared first, so the lobby can say so.
+  const drawn = tieWinner ? drawnFirst(room, roomPlayers, (resultRows ?? []) as RoundResultRow[]) : null;
+  if (tieWinner && drawn) tieWinner.drawn = drawn;
   // Play again keeps everyone's colour: store the ones still shown from the slot first (resolved
   // with the players who left, as every phone shows them; those rows go with the reset).
   if (await hasLookColumns(client)) await persistAutoColours(client, roomPlayers);
   // The reset and the winner's history entry in one transaction (play_again_with_winner): both happen or neither does.
-  const winner = forfeit ? forfeitEntry(forfeit) : tieWinner ? { winner: tieWinner.winner, score: tieWinner.score } : null;
+  const winner = forfeit ? forfeitEntry(forfeit) : tieWinner ? { winner: tieWinner.winner, score: tieWinner.score, ...(drawn ? { drawn } : {}) } : null;
   const together = winner ? await restartRoomAs(client, room.id, context.userId, asJson(winner)) : null;
   const atOnce = together !== null && !isMissingRelation(together.error);
   // No winner to correct, or a database without that function yet: the reset alone, and the entry written after it.

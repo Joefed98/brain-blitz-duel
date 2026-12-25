@@ -10,7 +10,6 @@ import { preLogic2Pinned, TRAIL_UNDO_COST } from "../logicOverhaul2";
 import { preSpeedOverhaulPinned } from "../speedOverhaul";
 import { preD3SpeedPinned } from "../d3Normal";
 import { speedPreAgreedPinned } from "../speedGameplay";
-import { TENFALL_AGREED } from "../../levels/speedLevels";
 import { operatorGapsDealt } from "../operatorGaps";
 import { partialCreditDealt } from "../partialCredit";
 import { pyramidPartialDealt } from "../pyramidPartial";
@@ -35,7 +34,7 @@ import {
 } from "../../arcade/tenDrop";
 import { EXACT_ELEGANT_TILES } from "../numberDepth";
 import { BALLPARK_WIDE_BULLSEYE, BALLPARK_WIDE_EASY_FULL, BALLPARK_WIDE_EASY_ZERO, BALLPARK_WIDE_FULL, BALLPARK_WIDE_ZERO, EXACT_PAR_BONUS, EXACT_PAR_SPEED, preNumberRedesignPinned } from "../numberRedesign";
-import { BALLPARK_LINES_BAND, BALLPARK_LINES_FULL_BY_S, BALLPARK_LINES_ITEM, BALLPARK_LINES_SPEED } from "../ballparkLines";
+import { BALLPARK_LINES_BAND, BALLPARK_LINES_FULL_BY_S, BALLPARK_LINES_ITEM, BALLPARK_LINES_LEVELS, BALLPARK_LINES_SPEED } from "../ballparkLines";
 import { EXACT_ROUNDS_LEVELS, EXACT_ROUNDS_PAR, EXACT_ROUNDS_SPEED } from "../exactParRounds";
 import { numberDec22Dealt } from "../numberGameplay";
 import { roundMaxFor } from "../roundMax";
@@ -70,6 +69,9 @@ function speed(type: PuzzleType): ScoreLine {
   return speedLine(g.speed, g.fullByS);
 }
 
+/** The speed line with the other levels' times straight after Normal's: "finish within 60 s (75 s on Hard) for all of it, …". */
+const speedAt = (max: number, fullByS: number, levels: string): ScoreLine => ({ label: "Speed", how: `finish within ${fullByS} s (${levels}) for all of it, falling to 0 at the buzzer`, max });
+
 /** "Finish: …, 150." */
 const finish = (how: string): ScoreLine => ({ label: "Finish", how, fixed: STANDARD_FINISH });
 /** A part game's unfinished line: so much a part, more for how early. */
@@ -87,7 +89,7 @@ export function standardNumberHelp(type: PuzzleType): string {
         ...(preNumberRedesignPinned()
           ? [speed(type), { label: "Elegance", how: `use only ${EXACT_ELEGANT_TILES} of the 6 numbers for all of it; all 6 scores ${EXACT_STD_ELEGANCE - EXACT_STD_ELEGANCE_PER}`, max: EXACT_STD_ELEGANCE }]
           : numberDec22Dealt()
-            ? [speedLine(EXACT_ROUNDS_SPEED, EXACT_ROUNDS_LEVELS.normal.fullByS), { label: "Par", how: "use the par number of steps or fewer in all (the fewest it takes) for all of it, nothing at twice par", max: EXACT_ROUNDS_PAR }]
+            ? [speedAt(EXACT_ROUNDS_SPEED, EXACT_ROUNDS_LEVELS.normal.fullByS, `${EXACT_ROUNDS_LEVELS.hard.fullByS} s on Hard, ${EXACT_ROUNDS_LEVELS.expert.fullByS} s on Expert`), { label: "Par", how: "use the par number of steps or fewer in all (the fewest it takes) for all of it, nothing at twice par", max: EXACT_ROUNDS_PAR }]
             : [speedLine(EXACT_PAR_SPEED, g!.fullByS), { label: "Par", how: "make it in par steps or fewer (the fewest it can be made in) for all of it, nothing at twice par", max: EXACT_PAR_BONUS }]),
         // Partial-credit fixes (7 Nov 2026, depthRev 4): the solution built so far counts too.
         partialCreditDealt()
@@ -106,7 +108,7 @@ export function standardNumberHelp(type: PuzzleType): string {
       if (numberDec22Dealt())
         return scoreList([
           finish("balance all four scales (two on Easy, three on Hard and Expert)"),
-          speedLine(BALANCE_SHARED_SPEED, BALANCE_SHARED_LEVELS.normal.fullByS),
+          speedAt(BALANCE_SHARED_SPEED, BALANCE_SHARED_LEVELS.normal.fullByS, `${BALANCE_SHARED_LEVELS.hard.fullByS} s on Hard, ${BALANCE_SHARED_LEVELS.expert.fullByS} s on Expert`),
           { label: "Par hangs", how: "hang each weight you need once (par) for all of it, nothing at twice par", max: BALANCE_SHARED_PAR },
           { label: "Not finished", how: `${BALANCE_SHARED_SHARE} times the share of all the scales standing level, up to ${BALANCE_SHARED_EARLY} more for being early with them`, max: STANDARD_UNFINISHED_CAP },
         ], { total: max });
@@ -121,7 +123,7 @@ export function standardNumberHelp(type: PuzzleType): string {
       if (numberDec22Dealt())
         return scoreList([
           finish("pass both pairs"),
-          speedLine(PYRAMID_PAIR_SPEED, PYRAMID_PAIR_LEVELS.normal.fullByS),
+          speedAt(PYRAMID_PAIR_SPEED, PYRAMID_PAIR_LEVELS.normal.fullByS, `${PYRAMID_PAIR_LEVELS.hard.fullByS} s on Hard and Expert`),
           { label: "Clean Checks", how: `${PYRAMID_PAIR_CHECKS}, less ${PYRAMID_PAIR_EACH} for each failed Check; changing stones is free`, max: PYRAMID_PAIR_CHECKS },
           { label: "Not finished", how: "the share of all the stones you placed right, a linked stone counted once", max: PYRAMID_PAIR_SHARE },
         ], { total: max });
@@ -173,7 +175,7 @@ export function standardNumberHelp(type: PuzzleType): string {
       if (numberDec22Dealt())
         return scoreList([
           { label: "Accuracy", how: `place all 15 numbers; each scores in full within ${pct(BALLPARK_WIDE_FULL)} of the line’s length, nothing at ${pct(BALLPARK_WIDE_ZERO)} away (${pct(BALLPARK_WIDE_EASY_FULL)} and ${pct(BALLPARK_WIDE_EASY_ZERO)} on Easy)`, max: STANDARD_FINISH },
-          { label: "Speed", how: `place them all within ${BALLPARK_LINES_FULL_BY_S} s for all of it, falling to 0 at the buzzer, times your accuracy`, max: BALLPARK_LINES_SPEED },
+          { label: "Speed", how: `place them all within ${BALLPARK_LINES_FULL_BY_S} s (${BALLPARK_LINES_LEVELS.expert.fullByS} s on Expert) for all of it, falling to 0 at the buzzer, times your accuracy`, max: BALLPARK_LINES_SPEED },
           { label: "Consistency", how: "the share of the 15 numbers placed close enough to score in full", max: BALLPARK_LINES_BAND },
           { label: "Not finished", how: `up to ${BALLPARK_LINES_ITEM} for each number by how close, more for placing close ones early`, max: STANDARD_UNFINISHED_CAP },
         ], { total: max });
@@ -198,9 +200,9 @@ export function standardNumberHelp(type: PuzzleType): string {
       if (!speedPreAgreedPinned()) {
         const p = TD_STREAM_POINTS;
         return scoreList([
-          finish("hit all ten targets"),
-          { label: "Speed", how: `clear the last within ${TENFALL_AGREED.normal.fullByS} s for all of it, falling to 0 when the ${TD_RUN_TICKS / 60} s run ends`, max: p.speed },
-          { label: "Fewest tiles", how: "all of it at the round’s par, falling to 0 at twice as many; an overshoot’s tile and a Clear count too", max: p.efficiency },
+          finish("hit every target"),
+          { label: "Speed", how: "the sooner you hit the last one the more you get", max: p.speed },
+          { label: "Few tiles", how: "all of it for the fewest the round needs, none at twice as many; a tile that takes you over and a Clear count too", max: p.efficiency },
           { label: "Not finished", how: "the share of the targets hit", max: p.unfinished },
         ], { total: max });
       }

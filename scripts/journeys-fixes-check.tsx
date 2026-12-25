@@ -313,10 +313,10 @@ async function mount(ui: () => React.ReactElement) {
   check(typeof api.useRatedPlayOpen === "function", "useRatedPlayOpen exists");
   const { RATED_PLAY_FOR_EVERYONE } = await import("../src/config/ratedConfig");
   const lb = src("src/components/leaderboards/LeaderboardScreens.tsx");
-  check((lb.match(/useRatedPlayOpen\(\)/g) ?? []).length === 2 && /Rated play isn’t open yet/.test(lb), "the rating boards and the category boards say rated play isn’t open while it isn't");
+  check((lb.match(/useRatedPlayOpen\(\)/g) ?? []).length === 2 && /Ranked play isn’t open yet/.test(lb), "the rating boards and the category boards say rated play isn’t open while it isn't");
   check(/title="No ratings yet"/.test(lb), "the empty board keeps its title (leaderboards-around-ui-check's line)");
   const cb = src("src/components/leaderboards/CompeteBoards.tsx");
-  check(/tab === "daily" \|\| ratedOpen \?/.test(cb) && /Rated play isn’t open yet\./.test(cb), "Compete shows no link to an empty Rating board while rated play is closed");
+  check(/tab === "daily" \|\| ratedOpen \?/.test(cb) && /Ranked play isn’t open yet\./.test(cb), "Compete shows no link to an empty Rating board while rated play is closed");
   const pf = src("src/routes/profile.tsx");
   check(/showRatedWins = ratedOpen \|\| \(rated\?\.played \?\? 0\) > 0/.test(pf) && /data-gauges=\{showRatedWins \? 3 : 2\}/.test(pf), "You shows 'Rated wins' only once rated play is open (or the player has rated matches)");
   check(/\.pf-gauges\[data-gauges="2"\]/.test(src("src/polish-layout/profile.css")), "…and the two gauges that are left share the row");

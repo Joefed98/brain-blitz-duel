@@ -99,6 +99,9 @@ export function keepPublicFile(path: string): boolean {
   // The game pages' posters (stage 10 PR 10.9, 5 Dec 2026; 1.8 MB): never in the download. With no signal a game's
   // page shows its tile's picture (kept with the tiles) in the poster's place (PosterArt).
   if (path.startsWith("/posters/")) return false;
+  // The computer's framed game screen (24 Dec 2026; lib/deskFrame/): its frames and world pictures are fetched for the game being
+  // played, on a computer only, never downloaded ahead.
+  if (path.startsWith("/desk-frame/")) return false;
   if (/\.txt$/.test(path) && !path.startsWith("/wordfall/")) return false;
   return true;
 }

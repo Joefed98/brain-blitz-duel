@@ -3249,6 +3249,9 @@ export type Database = {
       friends_profile: { Args: { p_viewer: string; p_target: string }; Returns: Json }
       moderation_status: { Args: { p_user_id: string }; Returns: Json }
       practice_claim_deal: { Args: { p_deal_key: string; p_answer_key: string }; Returns: string }
+      practice_store_play: { Args: { p_deal_key: string; p_play: Json }; Returns: Json }
+      practice_keep_challenges: { Args: { p_play_id: number; p_challenges: Json }; Returns: undefined }
+      practice_play_outcome: { Args: { p_play_id: number }; Returns: Json }
       ops_watch: { Args: { p_expected: string[] }; Returns: Json }
       async_attempts_behind: { Args: { p_room_id: string }; Returns: string[] }
       async_room_repair: {

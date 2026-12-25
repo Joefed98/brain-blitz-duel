@@ -161,7 +161,7 @@ function IntroExample() {
         <LookoutBoard grid={EXAMPLE_GRID} size={5} rows={5} found={[EXAMPLE_CELLS]} />
       </div>
       <p className="max-w-[260px] text-center text-xs text-muted-foreground">
-        LION, found diagonally and backwards. Words can run in any of eight directions.
+        LION, found diagonally and backwards. On Easy, words run only across and down.
       </p>
     </div>
   );

@@ -4,6 +4,7 @@ import { FactTiles, RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbov
 import { LEVEL_LABEL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { gameFx } from "@/lib/fx/kit";
 import { JoulesLine } from "@/components/pass/JoulesLine";
+import { practiceSentAt } from "@/lib/pass/practiceSent";
 import { scorePartsText, storedScoreParts } from "@/lib/duel/puzzleScoreRev";
 import { partialProgressNote } from "@/lib/duel/partialCredit";
 import { bestOf } from "@/lib/practice/progress";
@@ -107,6 +108,8 @@ interface AnswerRevealProps {
   myMsRemaining?: number;
   /** The score the server stored for this player and round; null until it lands. */
   myScore: number | null;
+  /** Up in the dark under "Round over" (components/moments/stage): the reveal waits on its first frame, without a sound or a score. */
+  held?: boolean | undefined;
   /** The stored result detail; arcade runs carry dev diagnostics under `diag`. */
   myExtra?: Record<string, unknown> | null;
   /** False until the round's answers have arrived from the server. */
@@ -210,12 +213,12 @@ function PracticeRevealActions({
 }
 
 /**
- * Practice's Joules line (the Season pass, wave 2 D2): the run is graded and stored just before the reveal shows, so
- * the Joules from half a minute before it opened are this run's. Nothing is drawn where the pass is off.
+ * Practice's Joules line (the Season pass, wave 2 D2): the Joules from when this run's answer was sent. Nothing is
+ * drawn where the pass is off.
  */
 function PracticeJoules() {
-  const [since] = useState(() => Date.now() - 30_000);
-  return <JoulesLine sinceMs={since} />;
+  const [since] = useState(() => practiceSentAt());
+  return <JoulesLine sinceMs={since} deviceClock />;
 }
 
 /** Dev-only (?dev=1): what the server did with this arcade run. */
@@ -316,6 +319,8 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 
 /** Smallest a board is drawn to make the reveal fit (27 Oct 2026); below it the reveal scrolls as before. */
 const REVEAL_FIT_MIN = 0.5;
+/** ... but never past the size where a board's own lettering can still be read (px). */
+const REVEAL_TEXT_MIN = 10;
 /** Largest a reveal's board is drawn to fill the reveal's spare height (3 Nov 2026). */
 const REVEAL_GROW_MAX = 1.8;
 /** Padding inside the card, round everything it holds (4 Nov 2026). */
@@ -385,6 +390,42 @@ function revealBoards(card: HTMLElement): HTMLElement[] {
   });
   const unique = [...new Set(blocks)].filter((el) => el !== card);
   return unique.filter((el) => !unique.some((o) => o !== el && o.contains(el)));
+}
+
+/** The smallest lettering in the boards at full size (px), of what can be read there at all; none: nothing to keep. */
+function smallestText(boards: readonly HTMLElement[]): number {
+  let least = Number.POSITIVE_INFINITY;
+  for (const board of boards)
+    for (const el of [board, ...Array.from(board.querySelectorAll("*"))]) {
+      if (!Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "")) continue;
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      if (cs.display === "none" || cs.visibility === "hidden" || r.width < 1 || r.height < 1) continue;
+      const px = parseFloat(cs.fontSize) * (el instanceof SVGGraphicsElement ? Math.abs(el.getScreenCTM()?.a ?? 1) : 1);
+      if (px >= REVEAL_TEXT_MIN - 0.5 && px < least) least = px;
+    }
+  return least;
+}
+
+/**
+ * Holds the reveal's own entrance and win pop still while its boards are measured, and returns what lets them go: an
+ * important rule outranks a running animation, and it is taken off again before anything paints. Without it a win was
+ * fitted to the panel part-way through its pop, so its board came out wider than the panel and its last line was cut
+ * (24 Dec 2026: Skid, Lightbender, Pipeline). A board is left alone (the fit writes its transform).
+ */
+function holdMotion(card: HTMLElement, boards: readonly HTMLElement[]): () => void {
+  if (typeof document.getAnimations !== "function") return () => undefined;
+  const props = ["transform", "scale", "translate"] as const;
+  const moving = new Set<HTMLElement>();
+  for (const a of document.getAnimations()) {
+    const el = (a.effect as KeyframeEffect | null)?.target;
+    if (!(el instanceof HTMLElement) || !(el.contains(card) || card.contains(el)) || boards.some((b) => b.contains(el))) continue;
+    if ((a.effect as KeyframeEffect).getKeyframes().some((k) => props.some((p) => p in k))) moving.add(el);
+  }
+  const was = [...moving].flatMap((el) => props.map((p) => [el, p, el.style.getPropertyValue(p), el.style.getPropertyPriority(p)] as const));
+  for (const [el, p] of was) el.style.setProperty(p, "none", "important");
+  return () => {
+    for (const [el, p, value, priority] of was) el.style.setProperty(p, value, priority);
+  };
 }
 
 const overlaps = (a: Box, b: Box) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
@@ -470,6 +511,15 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     };
     let frame = 0;
     let fitted = "";
+    /** The boards last fitted: one that settles at another size of its own (Checkout's dartboard) is fitted again. */
+    let fittedBoards: readonly HTMLElement[] = [];
+    let watchBoards: () => void = () => undefined;
+    /**
+     * The sizes that asked for a refit, and how often. A board that sizes itself from its drawn (scaled) box would swap
+     * between the same few sizes for ever, fitted again each time: it is left alone once one of them has come back.
+     */
+    let asked = new Map<string, number>();
+    const sizes = () => `${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}:${fittedBoards.map((b) => `${b.offsetWidth}x${b.offsetHeight}`).join()}`;
     const fit = () => {
       frame = 0;
       const tray = trayRef.current;
@@ -477,6 +527,7 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
       reset();
       // Still "Revealing": nothing to fit yet (the board's arrival refits).
       const boards = !empty() && !card.querySelector("[data-reveal-waiting]") ? revealBoards(card) : [];
+      const release = holdMotion(card, boards);
       if (boards.length) {
         const r = root.getBoundingClientRect();
         const left = r.left + REVEAL_CARD_PAD;
@@ -532,9 +583,9 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
             }
           }
         };
-        const fits = (): boolean => {
+        const fits = (tall = false): boolean => {
           const rs = boards.map(rect);
-          if (drawn(boards).bottom > visBottom + 0.5) return false;
+          if (!tall && drawn(boards).bottom > visBottom + 0.5) return false;
           for (let i = 0; i < rs.length; i++) {
             const b = rs[i]!;
             if (b.left < left - 0.5 || b.right > right + 0.5) return false;
@@ -564,18 +615,49 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
             else hi = mid;
           }
         }
-        const z = Math.abs(lo - 1) <= 0.02 ? 1 : lo;
+        // A board is never shrunk until its own lettering is too small to read (24 Dec 2026: Slider's tiles were 9 px and
+        // Nucleus's ring 5 px): it stops where its smallest text is REVEAL_TEXT_MIN, as wide as the sides still allow, and
+        // the reveal scrolls as it always did for a card too tall at half size.
+        if (lo < 1) apply(1); // the lettering at full size, not at the search's last try
+        const readable = lo < 1 ? Math.min(1, REVEAL_TEXT_MIN / smallestText(boards)) : 0;
+        if (lo < readable) {
+          apply(readable);
+          if (fits(true)) lo = readable;
+          else {
+            hi = readable;
+            for (let i = 0; i < 8; i++) {
+              const mid = (lo + hi) / 2;
+              apply(mid);
+              if (fits(true)) lo = mid;
+              else hi = mid;
+            }
+          }
+        }
+        // Within 2% of full size is full size, unless that runs past the sides by more than a hair (True Colours' last
+        // column, 24 Dec 2026; Common Ground's 320 px board in 319 px keeps its size).
+        let z = Math.abs(lo - 1) <= 0.02 ? 1 : lo;
+        if (z === 1 && lo < 1) {
+          apply(1);
+          if (boards.map(rect).some((b) => b.left < left - 1.5 || b.right > right + 1.5)) z = lo;
+        }
         for (const s of base) scaled.push({ el: s.el, transform: s.transform, origin: s.origin, margin: s.mb });
         apply(z);
         if (z > 1) root.dataset["grown"] = String(Math.round(z * 100) / 100);
         else if (z < 1) root.dataset["fit"] = "";
       }
       placeTray(boards);
-      fitted = `${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}`;
+      release();
+      fittedBoards = boards;
+      watchBoards();
+      fitted = sizes();
     };
     fit();
     const later = () => {
-      if (`${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}` === fitted) return;
+      const now = sizes();
+      if (now === fitted) return;
+      const times = (asked.get(now) ?? 0) + 1;
+      if (times > 3) return;
+      asked.set(now, times);
       if (!frame) frame = requestAnimationFrame(fit);
     };
     // The reveal's own box resized (the screen's geometry settling, a safe-area inset arriving late): refit inside the
@@ -585,7 +667,8 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     // as an observer loop. Anything else waits for the next frame as before.
     const resized = (entries: ResizeObserverEntry[]) => {
       if (!entries.some((entry) => entry.target === root)) return later();
-      if (`${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}` === fitted) return;
+      asked = new Map();
+      if (sizes() === fitted) return;
       if (frame) cancelAnimationFrame(frame);
       fit();
     };
@@ -593,9 +676,12 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     resize?.observe(root);
     resize?.observe(card);
     for (const child of Array.from(card.children)) resize?.observe(child);
+    watchBoards = () => fittedBoards.forEach((b) => resize?.observe(b));
+    watchBoards();
     // The board landing (a room's puzzle fetched after the first frame) or changing: fitted once in the next frame's
     // animation callbacks, which run before that frame paints (the fit is costly: once a frame, never once a mutation).
     const mutations = new MutationObserver(() => {
+      asked = new Map();
       for (const child of Array.from(card.children)) resize?.observe(child);
       if (!frame) frame = requestAnimationFrame(fit);
     });
@@ -941,7 +1027,8 @@ function LiveAnswerReveal({
   myCorrect,
   myReactionAvgMs,
   myMsRemaining,
-  myScore,
+  myScore: storedScore,
+  held = false,
   myExtra,
   answersReady,
   players,
@@ -960,6 +1047,7 @@ function LiveAnswerReveal({
   onPlayLevel,
   challenge,
 }: AnswerRevealProps) {
+  const myScore = held ? null : storedScore;
   const enter = useMomentEnter("fade");
   const revealLength = revealMs ?? puzzleRevealMs(puzzle);
   const practiceActions = practice && (onPlayAgain || onBack);
@@ -1267,7 +1355,7 @@ function LiveAnswerReveal({
       <RevealPayoff type={puzzle.type} level={(puzzle as { level?: unknown }).level} personalBest={Boolean(personalBest)} starLine={starLine} stillSaving={stillSaving} />
     ) : null;
   return (
-    <div ref={revealRoot} data-skin="room" data-answer-reveal {...enter} data-hero-earned={heroSpot ? "" : undefined} data-beat={beat === "off" ? undefined : beat} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left animate-phase-in">
+    <div ref={revealRoot} data-skin="room" data-reveal-held={held ? "" : undefined} data-answer-reveal data-motion-settle="" {...enter} data-hero-earned={heroSpot ? "" : undefined} data-beat={beat === "off" ? undefined : beat} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left">
       {/* Practice's new best (arcade too); rooms keep ArcadeReveal's room-best record. */}
       {practice && (personalBest || starLine) && myScore !== null ? <NewBestMoment starLine={starLine} /> : null}
       {arcadeRevealOf(puzzle) ? (

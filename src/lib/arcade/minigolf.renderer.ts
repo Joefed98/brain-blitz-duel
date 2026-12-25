@@ -1765,15 +1765,15 @@ export function drawMinigolfFinish(ctx: CanvasRenderingContext2D, s: MinigolfSta
   ctx.restore();
 }
 
-/** The HUD chips' values for the arena's panel (hudPlacement.ts), as the chips read: the hole and par, the stroke. */
-export function noteMinigolfHud(s: MinigolfState): void {
+/** The HUD chips' values for the arena's panel (hudPlacement.ts), as the chips read: the hole and par, the stroke. `desk`: for the framed side board alone. */
+export function noteMinigolfHud(s: MinigolfState, desk = false): void {
   const hole = Math.min(s.hole, MINIGOLF_HOLES - 1);
   const holedNow = s.holed[s.hole] === 1 && (s.phase === MG_PAUSE || s.phase === MG_DONE);
   const par = s.pars[hole]!;
   const strokes = holedNow ? s.taken[s.hole]! : s.strokes;
   const limit = mgStrokeLimit(s.rev, par, s.level);
-  noteHud({ label: "Hole", value: `${hole + 1} of ${MINIGOLF_HOLES} · Par ${par}` });
-  noteHud({ label: "Stroke", value: `${Math.min(strokes + (s.phase === MG_AIM ? 1 : 0), limit)} of ${limit}`, gold: strokes >= limit - 1 });
+  noteHud({ label: "Hole", value: `${hole + 1} of ${MINIGOLF_HOLES} · Par ${par}`, desk });
+  noteHud({ label: "Stroke", value: `${Math.min(strokes + (s.phase === MG_AIM ? 1 : 0), limit)} of ${limit}`, gold: strokes >= limit - 1, desk });
 }
 
 /** How far in from the view's sides golfRev 3's fade reaches (px), and its darkness at the very edge. */
@@ -2564,7 +2564,14 @@ export function drawMinigolfRevealHole(ctx: CanvasRenderingContext2D, hole: MgHo
   paintMinigolfHole(ctx, hole, salt & 1023);
   if (pierHole(hole)) for (const m of hole.windmills ?? []) drawPierWindmill(ctx, m, 0);
   ctx.restore();
+  // The flag stands larger on a small map, about its cup, so the number on it stays 10 px.
+  const flagK = Math.max(1, 10 / (11 * k));
+  ctx.save();
+  ctx.translate(px(hole.cup.x), px(hole.cup.y));
+  ctx.scale(flagK, flagK);
+  ctx.translate(-px(hole.cup.x), -px(hole.cup.y));
   drawFlag(ctx, hole, 0, false);
+  ctx.restore();
   const lw = 2.2 / Math.max(0.6, k) + 1.2;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
@@ -2589,7 +2596,7 @@ export function drawMinigolfRevealHole(ctx: CanvasRenderingContext2D, hole: MgHo
     ctx.setLineDash([]);
   });
   // The ends on top, numbered in play order.
-  const r = 7.5 / Math.max(0.7, k) + 3;
+  const r = Math.max(7.5 / Math.max(0.7, k) + 3, 8.4 / k);
   strokes.forEach((st, i) => {
     const { x, y } = st.end;
     if (st.holed) {

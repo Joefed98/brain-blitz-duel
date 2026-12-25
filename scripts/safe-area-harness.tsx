@@ -201,7 +201,8 @@ function useDuel() {
     myKey: me.public_id ?? me.user_id,
     opponent: room.players[1] ?? null,
     roomPlayers: room.players,
-    isHost: true,
+    // A guest's own view (scripts/screens/rooms-lobby.ts): only where a screen asks for it.
+    isHost: !(window as unknown as { __harnessGuest?: boolean }).__harnessGuest,
     isMulti: room.players.length > 2,
     now,
     refresh: async () => undefined,
@@ -554,6 +555,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   scoreAttackBoardFn: async () => (window as unknown as { __harnessScoreAttackBoard?: unknown }).__harnessScoreAttackBoard ?? null,
   dailyArchiveFn: async () => (window as unknown as { __harnessArchive?: unknown }).__harnessArchive ?? { ok: false, message: "The Daily archive is part of Joulz Plus." },
   ...ECONOMY,
+  // The cosmetics audit (24 Dec 2026, a harness addition): the room's equipped celebrations and reactions by player key (window.__harnessCosmetics); null when unset.
+  getPublicCosmeticsFn: async () => (window as unknown as { __harnessCosmetics?: unknown }).__harnessCosmetics ?? null,
   // Changed with Joe's approval, 22 Nov 2026 (P2 hook 4: the room reveal screens reach the board): the round's correct answer, fetched at reveal time,
   // is the room's stored full puzzle for that round (H.room.revealed, the public half where a screen has none). Was
   // unset, so the stub answered null and every room reveal screen stayed on "Revealing".

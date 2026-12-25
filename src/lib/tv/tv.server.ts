@@ -13,19 +13,19 @@ import { readRoom } from "@/lib/data/rooms.server";
 import { readPlayers } from "@/lib/data/players.server";
 import { readRoomResults } from "@/lib/data/results.server";
 import { CHALLENGE_CODE_ALPHABET } from "@/lib/duel/challenge";
-import { puzzleInfo, puzzleName, puzzlePauseMs, puzzleTimeLimitMs, roomRevealMs } from "@/lib/duel/catalogue";
+import { puzzleInfo, puzzleName, puzzlePauseMs, puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { roomPuzzleCloseMs } from "@/lib/duel/roomClose";
 import { elapsedMs, roundResultOrder } from "@/lib/duel/resultPresentation";
 import { roundClockMs } from "@/lib/duel/buzzer";
-import { placeFactOf } from "@/lib/duel/placeRule";
+import { placeFactOf, roomUsesPlaceRev } from "@/lib/duel/placeRule";
 import { survivalRank } from "@/lib/duel/roundRank";
 import { roundPlaces, tieMarks } from "@/lib/duel/tieDisplay";
 import type { Standing } from "@/lib/duel/scoring";
 import { FINAL_SCORES_IN_MS, goneAtEnd } from "@/lib/duel/roomFlow";
 import { dbError, isMissingRelation, orThrow } from "@/lib/duel/dbError";
 import { withPresence } from "@/lib/duel/presence.server";
-import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
-import { INTRO_MS, NEXT_ROUND_AUTO_MS, STANDINGS_MS } from "@/lib/duel/types";
+import { leadChange, type LeadChange, prepareMs, revealPhaseMs, standingsPhaseMs, titleMs } from "@/lib/duel/momentTimings";
+import { INTRO_MS, NEXT_ROUND_AUTO_MS } from "@/lib/duel/types";
 import { winnerRevealMsFor } from "@/lib/duel/winnerScene";
 import { standings } from "@/lib/duel/scoring";
 import { scoringModeFor } from "@/lib/duel/roomScoring.server";
@@ -149,19 +149,28 @@ export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "cur
  * A round's scores in the phones' own order and places (the rooms audit's F7, Dec 2026): the round score, then the time
  * used (resultPresentation.ts roundResultOrder on the round's clock), players level on both sharing the place, everyone on
  * 0 sharing one (tieDisplay.ts roundPlaces). The TV sorted level scores by seat before.
+ *
+ * `seats`, the players in the room: one with no stored answer is listed on 0, as the phones' round results list them (the
+ * room playthrough, 24 Dec 2026). Left out, only stored answers are listed.
  */
 export function tvRoundScores(
   results: readonly RoundResultRow[],
   round: number,
   nameOf: ReadonlyMap<number, string>,
   puzzle: PuzzleData | undefined,
+  seats: readonly number[] = [],
 ): TvView["roundScores"] {
   const rows = results.filter((r) => r.round_number === round && nameOf.has(r.player_slot));
   const limit = puzzle ? puzzleTimeLimitMs(puzzle) : 0;
   const clock = roundClockMs(puzzle);
   const times = new Map(rows.map((r) => [r.player_slot, elapsedMs(r, limit, clock, puzzle?.type)]));
+  const answered = new Set(rows.map((r) => r.player_slot));
+  const silent = seats.filter((slot) => nameOf.has(slot) && !answered.has(slot));
   const ordered = roundResultOrder(
-    rows.map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r), roundFact: placeFactOf(r.extra) }) as unknown as Standing),
+    [
+      ...rows.map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r), roundFact: placeFactOf(r.extra) }) as unknown as Standing),
+      ...silent.map((slot) => ({ slot, roundScore: 0 }) as unknown as Standing),
+    ],
     times,
   );
   const marks = tieMarks(roundPlaces(ordered, times));
@@ -184,18 +193,20 @@ export function tvRoundScores(
  * or Continue) is caught by the next poll. Null outside the timed phases (the lobby, the room formats' own screens).
  */
 export function tvPhaseDueAtMs(
-  room: Pick<DuelRow, "status" | "phase" | "phase_started_at" | "current_round" | "round_count">,
+  room: Pick<DuelRow, "status" | "phase" | "phase_started_at" | "current_round" | "round_count" | "selected_categories">,
   puzzle: PuzzleData | undefined,
   winnerMs: () => number,
+  /** The lead change before these standings, if any (momentTimings.ts). */
+  lead: () => LeadChange | null = () => null,
 ): number | null {
   const start = msOf(room.phase_started_at);
   if (room.status !== "in_progress" || start === null) return null;
   const final = room.current_round >= room.round_count;
   const length =
     room.phase === "starting"
-      ? DUEL_START_MS
+      ? prepareMs(room)
       : room.phase === "round_title"
-        ? ROUND_TITLE_MS
+        ? titleMs(room)
         : room.phase === "intro"
           ? INTRO_MS
           : room.phase === "puzzle"
@@ -203,13 +214,13 @@ export function tvPhaseDueAtMs(
               ? roomPuzzleCloseMs(puzzle)
               : null
             : room.phase === "reveal"
-              ? roomRevealMs(puzzle)
+              ? revealPhaseMs(room, puzzle)
               : room.phase === "result"
                 ? final
                   ? FINAL_SCORES_IN_MS
                   : NEXT_ROUND_AUTO_MS
                 : room.phase === "standings"
-                  ? STANDINGS_MS
+                  ? standingsPhaseMs(lead())
                   : room.phase === "winner_reveal"
                     ? winnerMs()
                     : null;
@@ -261,7 +272,8 @@ export function buildTvView(
     category: titled ? puzzleInfo(titled).category : null,
     phaseStartedAtMs: msOf(room.phase_started_at),
     phaseDueAtMs: tvPhaseDueAtMs(room, pubs[round - 1], () =>
-      winnerRevealMsFor([...players].filter((p) => p.status !== "left"), [...results], roundCount, mode),
+      winnerRevealMsFor([...players].filter((p) => p.status !== "left"), [...results], roundCount, mode, roomTieRounds(pubs)),
+      () => leadChange(room, [...players], [...results]),
     ),
     timeLimitMs: puzzle && playing ? puzzleTimeLimitMs(puzzle) : null,
     serverNowMs: nowMs,
@@ -292,7 +304,16 @@ export function buildTvView(
           sharedFirst: table.filter((s) => s.position === 1).length > 1,
         }
       : null,
-    roundScores: roundOpen ? tvRoundScores(results, round, nameOf, pubs[round - 1]) : null,
+    roundScores: roundOpen
+      ? tvRoundScores(
+          results,
+          round,
+          nameOf,
+          pubs[round - 1],
+          // Rooms from before the placing rule read exactly as they did (place-rule-check).
+          roomUsesPlaceRev(pubs) ? players.filter((p) => p.status !== "left").map((p) => p.player_slot) : [],
+        )
+      : null,
     finalHeld: playing && round >= 1 && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
     live: match ? null : tvLiveRound(room),
   };

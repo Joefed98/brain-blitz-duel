@@ -650,6 +650,7 @@ async function fullPass(browser: Browser): Promise<void> {
   check(runs.length === 5 && runs.every((r) => r.status === "queued"), "five runs queued offline", `${runs.length}`);
   check(runs.every((r) => r.answer.length > 0 && r.sealed && r.packSeed !== null && r.playedAt > 0), "each queued run holds its game, stamp, pack seed, input log and time played");
   check((await page.locator("[data-offline-runs] [data-run-status='queued']").count()) === 5, "Played offline lists the five runs as pending");
+  await showPracticeSide(page, "snake");
   check((await page.locator('[data-card-best][data-pending], [data-none][data-pending]').count()) > 0 || (await page.locator("[data-pending] [data-pending-clock]").count()) > 0, "pending clock on a game's best");
   // Practice progress (wave 2 C1a): a queued, unsynced run never shows as the best, and nothing is counted yet.
   check((await page.locator('[data-practice-game="snake"] [data-card-best]').count()) === 0, "a queued, unsynced run never shows as the best");

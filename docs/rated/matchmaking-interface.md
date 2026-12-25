@@ -64,14 +64,14 @@ is the phone's (W3c: `FinishedGameCounter` / `takePendingPrompt`, as rooms and t
 |---|---|---|
 | `ratedStatusFn` | — | `RatedStatus`: `account`, `open` (testers / everyone), `options` (what is on, empty when closed), `searching` (the caller's queue entry), `activeMatchId`. |
 | `ratedQueueJoinFn` | `{ format, choice }` | `{ ok: true, joinedAtMs }` or `{ ok: false, reason, message }`, `reason` one of `account`, `closed`, `option`, `banned`, `rate_limit` (`RATED_QUEUE_LIMIT`, 30 in 10 min), `no_rating` (W3a not bound), `in_match`. Settles the caller's finished matches first. Records `queue_joined`. |
-| `ratedQueuePollFn` | — | `QueuePoll`: `{ state: "idle" }`, `{ state: "searching", waitedMs, band }` or `{ state: "found", match }` (or `{ busy: true }` past `RATED_POLL_LIMIT`). Call about once a second while searching. Each poll tries to pair the caller (section 4) and, from 8 s, makes a recorded match (a beginner's run for a placement player). Records `match_found`. |
+| `ratedQueuePollFn` | — | `QueuePoll`: `{ state: "idle" }`, `{ state: "searching", waitedMs, band, recorded? }` (`recorded: "none"` past 8 s when no recorded run fits, so the screen stops promising one; 24 Dec 2026) or `{ state: "found", match }` (or `{ busy: true }` past `RATED_POLL_LIMIT`). Call about once a second while searching. Each poll tries to pair the caller (section 4) and, from 8 s, makes a recorded match (a beginner's run for a placement player). Records `match_found`. |
 | `ratedQueueLeaveFn` | — | `{ ok: true }` (a searcher already claimed by a match stays in it; the next poll finds it). |
 | `ratedMatchFn` | `{ matchId }` | `RatedMatchView` (section 5), for the match's players only (null otherwise). |
 | `ratedOpponentScoreFn` | `{ matchId }` | `OpponentScore` for the room's current game: `{ round, score, finished, hidden }`. `score` is null before the game starts, while hidden (the final 20 %), and for a recorded game without a timeline until the game's result; from the reveal on it is the stored score. Poll about once a second during a game. |
 | `ratedProgressFn` | `{ matchId, round, score }` | Display only: the caller's live score this game (the phone's own running score), shown to a live opponent. Accepted only during that game's puzzle phase. Never read to grade, rank or rate. |
 | `ratedSettleFn` | `{ matchId }` | `SettleOutcome`: `{ state: "playing" }` until the room is finished, then `{ state: "settled", result: RatedSettlement }` (a forfeit's `result.ending` says so), or `{ state: "aborted", leavers }` for an abort (section 6b). Idempotent; W3a's `recordRatedMatch` is called exactly once per match whoever calls this. Also run by the player's next queue join. |
 | `ratedRematchFn` | `{ matchId }` | `{ state: "waiting" }`, `{ state: "agreed", match }` or `{ state: "closed" }`. Live matches only; both players within 8 s of the match's end (`REMATCH_WINDOW_MS`, from the room's finish). The rematch is a new rated match with `rematchOf`, counted by W3a like any other (its 4th-match rule). Records `rematch_requested` per player, `rematch_accepted` once. |
-| `ratedHeadToHeadFn` | `{ opponentId }` | `HeadToHead`: `{ wins, losses, draws, played }`, the caller's rated record against that player, for W3c's VS screen ("your record against each other"). Counts settled **live** rated matches between the two only, by the stored winner from the caller's side; recorded runs are left out (the run's owner never played the caller), and so is any match with a flagged run (it moved nobody's rating). A match still playing doesn't count yet. Against yourself, or a malformed id: all zero. |
+| `ratedHeadToHeadFn` | `{ opponentId }` | `HeadToHead`: `{ wins, losses, draws, played }`, the caller's rated record against that player, for W3c's VS screen ("your record against each other"). Counts settled **live** rated matches between the two only, by the stored winner from the caller's side; recorded runs are left out (the run's owner never played the caller), and so is any match frozen for a flagged run (from before 25 Dec 2026; it moved nobody's rating). A match still playing doesn't count yet. Against yourself, or a malformed id: all zero. |
 | `ratedRoomFn` | `{ roomId }` | `RatedRoomInfo \| null`: from a room id, the rated match it is: `{ matchId, format, choice, kind, totalGames, status }` (`totalGames` the dealt N; a best of N may stop sooner once decided). So a rated room opened in another tab, on another device or after a reload still draws the rated header and polls `ratedOpponentScoreFn` with `matchId` for the hidden finish. null for an ordinary room, a malformed id, or a caller who isn't one of the match's players (nothing about another player's match is given away). |
 
 ## 4. The queue
@@ -99,8 +99,8 @@ is the phone's (W3c: `FinishedGameCounter` / `takePendingPrompt`, as rooms and t
   N games and **stops as soon as it is decided** (`matchClinched`: one side has won a majority, 2 of 3, 3 of 5, 4 of 7;
   a drawn game counts for nobody, so a best of 5 at 2–0 with two drawn games plays game 5; W3a's own `checkMatch`
   rule, and rated-matchmaking-check proves the two agree on every win / draw / loss sequence): that game's result screen leads straight to the winner
-  reveal (`ratedMatchClinched`, called from `advancePhaseFn` as a rated room leaves a result; ordinary rooms answer
-  false). The match is the games won (`matchOutcome`: a level game score is a drawn game, as in W3a; level on games,
+  reveal (`ratedMatchClinched`, called from `advancePhaseFn` and, since 24 Dec 2026, `continueFn` as a rated room leaves
+  a result; ordinary rooms answer false). The match is the games won (`matchOutcome`: a level game score is a drawn game, as in W3a; level on games,
   the higher total, then less time used). A stopped match is settled on the games played. Nobody else can join it (it is already started), and
   Play again (`rematchFn`) is refused in it.
 - The phone opens the room with the existing room route (`/duel/<roomCode>`).
@@ -109,7 +109,9 @@ is the phone's (W3c: `FinishedGameCounter` / `takePendingPrompt`, as rooms and t
   match `recorded`: `label` ("Recorded run · 2 h ago", `recordedAgeLabel`), `recordedAtMs`, `ownerId` (for the
   player card, A2's `getPublicCard`), `ownerName` (the username, or a guest's energy name, never a typed name),
   `ownerGuest` (show the Guest tag), `look` (the owner's stored look per game, E1's `look` on the
-  source results; null before E1's migration or for none; the scenery stays the viewer's world theme), `fallback`.
+  source results; null before E1's migration or for none; the scenery stays the viewer's world theme), `fallback`,
+  `results` (the run's score in each game whose result is out, never the last game's before the winner reveal; the room
+  has one seat, so its screens between games take the run's rows from here, `recordedRival.ts`).
 - The game header shows both scores; `ratedOpponentScoreFn` gives the opponent's. Hidden for the final 20 % of each
   game's own time (`opponentScoreHidden`, `HIDDEN_FINISH_SHARE`), on the server, and revealed with the game's result.
 - Chat: wave 1's stranger rules (`chatPolicy("rated", …)`), enforced in `sendRoomMessageFn`: guests and under-18s send
@@ -130,8 +132,10 @@ W3a's `finishRatedMatch` once (W3a's `recordRatedMatch`, then the Joules through
 idempotent on the match id). W3a's answer is kept on the settlement (`ratings`); the phone's `ratedSettleFn` answer
 leaves every stored grade out (`publicSettleOutcome`). Who moves, and by how much, is W3a's: a recorded rated run's
 owner at most half; room, Daily and Practice runs never; the 4th match between the same two players in a UK day frozen;
-**a flagged grade in any game (the server's own `extra.flagged`) moves nobody, is logged in `moderation.rated_flags`
-and earns the flagged player no Joules** (Joe's rule; rated-server-check plays it end to end on W3a's real engine).
+**a flagged grade in any game (the server's own `extra.flagged`) is logged in `moderation.rated_flags` and earns the
+flagged player no Joules; from 25 Dec 2026 it scores that player 0 for the game and the match moves ratings as any other**
+(puzzles stamped `logRev: 1`, `src/lib/duel/brokenLog.ts`; rated-broken-log-check), while in an older match it moves
+nobody (rated-server-check plays that end to end on W3a's real engine).
 
 **Binding.** `ratingsReady()` binds W3a's `getMyRatings` (`src/lib/rated/ratings.server.ts`) and `finishRatedMatch`
 (`src/lib/rated/rewards.server.ts`) on the service-role client the first time rated play needs it, with W3a's `START_RATING` as the starting rating and the
@@ -141,7 +145,10 @@ is never needed); a flag in a live player's game reaches W3a through `gradeExtra
 
 ## 6b. Leaving a match (Joe, 12 Nov 2026)
 
-Live matches only (recorded-run matches are unaffected). Rules `departureVerdict` / `placeWithLeavers` in
+Live matches only. A match against a recorded run whose player presses Leave has its games left run out unplayed at 0,
+as the room's timers would, and settles at once (`runOutLeftRecorded`, 24 Dec 2026: nobody else was there to move it on, so it
+blocked every later search); a closed app still goes back to its match. The host's `disbandRoomFn` is refused in every
+rated room. Rules `departureVerdict` / `placeWithLeavers` in
 `src/lib/rated/matchmaking.ts` (`DEPARTURE_GRACE_MS` 20 s); acted on once by `reviewDepartures` (rated.server.ts) on
 every heartbeat, phase move (`advancePhaseFn`), Leave (`leaveRoomFn` → `leaveRatedRoom`, which never disbands a rated
 room) and rated poll (`ratedMatchFn`, `ratedOpponentScoreFn`, `ratedSettleFn`). A player's time away runs from their own
@@ -159,7 +166,8 @@ Leave, else their last heartbeat.
   `docs/rated/ratings-interface.md`). The games fully played count (at least the first). It counts as a placement match;
   the leaver earns no Joules, the stayer the normal win Joules. A match already decided (a best of N's majority) ends on
   its result instead. Analytics `rated_match_forfeited` (props.format, props.games_played).
-- **A flagged run still comes first**: nobody's rating moves (W3a's rule).
+- **A flagged run still comes first** in a match made before 25 Dec 2026: nobody's rating moves (W3a's rule). In a newer
+  one the forfeit is rated as any other and the flag is kept (section 6).
 - **4 and 8 players**: a leaver is marked gone (`mm_match_players.gone_at`, their departure time) and the rest play on;
   with fewer than two players left it ends as a forfeit. Leavers place below everyone who stayed, the latest leaver
   highest, and earn no Joules; the rest place on total score over the games played (`matchPlacings`).
@@ -216,6 +224,9 @@ live / recorded, `waited_s`, `format`, `choice`), `rematch_requested` (`format`)
 
 - `rated-matchmaking-check` (~1 s, shard `e`): the pure rules (switches, deal, bands, pairing, recorded-run choice,
   playback, hidden finish, result, rematch, rated chat, W3a's shapes).
+- `rated-play-check` (four parts of ~25-45 s, shards `a` to `d`, PostgreSQL; `--part=k/n`): whole matches by scripted players
+  on W3a's real engine: a win, a loss, a draw, a no-show, leaving, recorded runs, the screens' numbers, what a phone may
+  write, and every live game graded in a rated room (`docs/audit-dec24/rated.md`).
 - `rated-server-check` (~5 s, shard `e`, PostgreSQL): the whole flow through the real server functions and code on a
   local database with every migration, W3a stood in. Its "head to head and a room's match (W3c)" section proves the
   record from both sides (wins as slot 1 and slot 2, a loss, a draw), that recorded, unfinished, flagged and

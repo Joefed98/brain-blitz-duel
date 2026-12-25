@@ -9,7 +9,7 @@ import type { Recipes } from "./recipe";
 const STAGE = "[data-game-stage]", BOARD = `${STAGE} [data-light-board]`;
 
 /** Sets the board's own solution, or (`short`) the best safe one with a piece missing, and fires it. */
-async function shoot(page: Page, level: "easy" | "normal" | "expert", short: boolean) {
+export async function shoot(page: Page, level: "easy" | "normal" | "expert", short: boolean) {
   const deal = await dealt<LaserPuzzleData>(page, BOARD);
   const full = banked(LASER_GLASS_BANK[level].map((e) => readGlassBoard(e, level)), deal, ["source", "gems", "blocks"]).solution!;
   const lit = (some: MirrorPlacement[]) => {

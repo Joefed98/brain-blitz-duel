@@ -237,6 +237,13 @@
   those generators or verifiers must be followed by rebuilding its bank.
 
 
+- **The local full suite made faster and resumable** (24 Dec 2026, `docs/checks/suite-speed-dec24.md`; how to run it:
+  `docs/ci/full-suite-local.md`). In `scripts/full-suite-local.sh` a shard's checks share one dev server of the app and one bundled copy of
+  the test page (`scripts/harness-bundle.ts`: its `SHARED_HARNESS` list says which checks; one joins it only after passing 10 of 10 there),
+  every check still with its own Chromium; page shards run several at once; finished shards are kept per commit (`--fresh` runs all).
+  `play21` (115 min) was split into `play21`, `play26`–`play29` and `play-page-1`. CI has the new shard list and none of the sharing.
+  A new slow browser check gets a line on a short play shard, not `play21`'s catch-all.
+
 ## Screenshots (design tools, not checks)
 
 - **One screenshot tool:** `bun scripts/shots/capture.ts <game ids…> | --category=<id> | --all

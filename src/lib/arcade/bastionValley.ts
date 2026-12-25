@@ -824,7 +824,7 @@ function specV8(level: BastionLadderLevel): StdSpec {
     rev: BASTION_REV_VALLEY,
     parts: [
       { key: "core", label: "Armour", max: VALLEY_ARMOUR_MAX, of: valleyArmour(level), how: "a share for every point of tank armour destroyed" },
-      { key: "base", label: "Base health", max: VALLEY_BASE_MAX, of: VALLEY.health, item: "health", how: "the share of the base's health left, only if it stands through all five waves" },
+      { key: "base", label: "Base health", max: VALLEY_BASE_MAX, of: VALLEY.health, item: "health", how: "the share of the base’s health left, only if it stands through all five waves" },
     ],
   };
 }

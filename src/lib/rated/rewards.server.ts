@@ -22,7 +22,7 @@
  */
 
 import type { Db } from "@/lib/data/db.server";
-import type { RatedMatchOutcome, RatedMatchResult } from "@/lib/data/ratings";
+import type { RatedMatchOutcome, RatedMatchResult, RatedPlayerChange } from "@/lib/data/ratings";
 import { oweReward, payOwedRewards, SEASON_KINDS } from "@/lib/economy/owedRewards.server";
 
 import { ratedJoulesKey } from "./joules";
@@ -77,9 +77,12 @@ export async function finishRatedMatch(client: Db, result: unknown, nowMs: numbe
     if (p.side !== "live" || p.joules <= 0) continue;
     await creditRatedMatchJoules(client, { userId: p.playerId, matchId: outcome.matchId, won: p.result === "win", long, atMs, key: ratedJoulesKey(outcome.matchId, p.playerId) });
   }
+  // A match already recorded has already been noted in the season, so only its first settlement can say.
+  if (outcome.status === "recorded")
+    for (const p of outcome.players) if (p.side === "live") await noteHeldBefore(client, p, new Date(atMs).toISOString());
   for (const p of outcome.players) {
     // Live players only (a recorded run's owner gets nothing from it; the live player's match counts), and never a
-    // match with a run the server flagged: it counts for nothing (Joe's rule, W3a).
+    // match frozen for a flagged run: it counts for nothing (Joe's rule, W3a).
     if (p.side !== "live" || p.frozen === "flagged_run") continue;
     const what = {
       userId: p.playerId,
@@ -97,6 +100,22 @@ export async function finishRatedMatch(client: Db, result: unknown, nowMs: numbe
     p.badges = await awardRatedBadges(client, p.playerId, nowMs);
   }
   return outcome;
+}
+
+/** Whether a promotion is back to a tier this season has seen (RatedPlayerChange.heldBefore). Never fails the match. */
+async function noteHeldBefore(client: Db, p: RatedPlayerChange, at: string): Promise<void> {
+  const { before, after } = p.tier;
+  if (!before || !after || tierRank(after.tier) <= tierRank(before.tier)) return;
+  try {
+    const { readSeasonView } = await import("@/lib/data/seasons.server");
+    const { shapeSeasonView } = await import("@/lib/seasons/seasons.server");
+    const view = await readSeasonView(client, p.playerId, at);
+    if (view.error) return;
+    const peak = shapeSeasonView(view.data).current?.peak ?? null;
+    p.heldBefore = peak !== null && tierRank(peak) >= tierRank(after.tier);
+  } catch {
+    /* unread: the full moment plays */
+  }
 }
 
 type Seasons = typeof import("@/lib/seasons/seasons.server");

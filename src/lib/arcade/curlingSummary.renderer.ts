@@ -169,7 +169,8 @@ export function paintCurlingSummary(ctx: CanvasRenderingContext2D, size: number,
     ctx.fill();
     if (st.mine && st.throw !== null) {
       ctx.fillStyle = "#14100A";
-      ctx.font = `800 ${Math.round(sr * 0.95)}px Archivo, system-ui, sans-serif`;
+      // 10 px or more where a 375 px phone shows the picture (321 px wide).
+      ctx.font = `800 ${Math.round(sr * 1.15)}px Archivo, system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(String(st.throw), p.x, p.y + sr * 0.05);

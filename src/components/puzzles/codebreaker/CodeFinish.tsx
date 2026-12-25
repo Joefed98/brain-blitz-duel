@@ -44,7 +44,7 @@ function Win({ id, g, rows, at }: { id: string; g: CodeGeometry; rows: readonly 
           return (
             <g key={r} className="la-fin" style={anim("la-in", t, 180)}>
               <rect className="la-fin" style={anim("cbx-line", t, 1_900)} x={g.x + 11} y={top - 0.4} width={g.rw - 26} height="2" fill="#ffe9a0" fillOpacity="0.45" />{/* design-lint-ignore: game art (a shelf's gold line) */}
-              {[14, g.w - 16].map((x) => (
+              {[15.5, g.w - 16.5].map((x) => (
                 <g key={x} transform={`translate(${x} ${rowMid(g, r)})`}>
                   <ellipse rx={Math.min(26, g.pitch * 0.42)} ry={g.pitch * 0.42} fill={`url(#${id}-lamp)`} />
                   <rect x="-2.8" y={-g.row / 2 + 6} width="5.6" height={g.row - 13} rx="1.4" fill="#ffd45e" />{/* design-lint-ignore: game art (a lit lamp) */}
@@ -72,7 +72,7 @@ function Win({ id, g, rows, at }: { id: string; g: CodeGeometry; rows: readonly 
       <text className="cbx-num" x={28} y={y} fontSize="15" fill="#14161c">{/* design-lint-ignore: game art (a shelf's number) */}
         {won.label}
       </text>
-      <MarkWindow g={g} y={y}>{won.marks ? <Marks marks={won.marks} /> : null}</MarkWindow>
+      <MarkWindow g={g} y={y} plain>{won.marks ? <Marks marks={won.marks} /> : null}</MarkWindow>
       {won.pegs.map((c, i) => {
         const t = 200 + i * step;
         const lock = lockAt(i);
@@ -135,18 +135,18 @@ function Loss({ id, g, rows, last }: { id: string; g: CodeGeometry; rows: readon
           ) : null}
         </g>
       ))}
-      {tried.map((r, k) => (r === last ? null : counter(r, k)))}
       <g className="la-fin" style={anim("la-in", pool, 1_000)} fill="#06162b" fillOpacity="0.3">{/* design-lint-ignore: game art (the rack falls dark) */}
         <rect x="2.6" y="2" width={w - 5.2} height={last >= 0 ? top - 2 : h - 5} />
         {last >= 0 && foot < h - 8 ? <rect x="2.6" y={foot} width={w - 5.2} height={h - 3 - foot} /> : null}
       </g>
+      <g opacity="0.8">{tried.map((r, k) => (r === last ? null : counter(r, k)))}</g>
       {rows[at]!.pegs.map((_, i) => {
         const x = pegX(g, i);
         const wide = g.col * 0.5;
         return <path key={i} className="la-fin" style={anim("cbx-pool", pool + 150 + i * 90, 1_000, { transformOrigin: "0 0" })} d={`M${x - g.col * 0.07} 0L${x - wide} ${h - 9}H${x + wide}L${x + g.col * 0.07} 0Z`} fill={`url(#${id}-cool)`} />;
       })}
       {last >= 0 ? (
-        <g className="la-fin" style={anim("la-in", pool, 1_000)} opacity="0.62">
+        <g className="la-fin" style={anim("la-in", pool, 1_000)} opacity="0.52">
           <CodeRowView id={id} g={g} r={last} row={rows[last]!} />
         </g>
       ) : null}

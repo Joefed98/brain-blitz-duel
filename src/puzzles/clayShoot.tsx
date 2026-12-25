@@ -1,6 +1,7 @@
 import { SpeedFoot } from "@/polish-speed/SpeedFoot";
 import { useGameKeys } from "@/lib/desktop";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RevealCaption, RevealNumbers, RevealPanel, RevealPips } from "@/components/puzzles/SpeedRevealKit";
@@ -338,6 +339,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       frame = arenaFrame(loop);
       const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as ClayState;
+        events.current = [];
+        submitted.current = false;
+      }
       if (!game.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
         let ticks = Math.floor(accumulator / TICK_MS);
@@ -786,7 +794,7 @@ export const clayShootPuzzle: PuzzleDefinition = {
     boxParts: ["Clays", "Reactions", "Accuracy"],
     line: ({ score, extra: { hits, missed, total } }) => {
       if (typeof hits !== "number" || typeof missed !== "number" || typeof total !== "number") return null;
-      return score >= WIN_SCORE || hits + missed < total ? `${hits} of ${total} clays broken` : `${hits} ${hits === 1 ? "hit" : "hits"}, ${missed} ${missed === 1 ? "clay" : "clays"} flew past`;
+      return score >= WIN_SCORE || hits + missed < total ? `${hits} of ${total} clays hit` : `${hits} ${hits === 1 ? "hit" : "hits"}, ${missed} ${missed === 1 ? "clay" : "clays"} flew past`;
     },
   }),
 };

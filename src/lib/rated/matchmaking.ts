@@ -255,11 +255,11 @@ export interface RecordedContext {
   liveSignature?: (type: string) => string;
 }
 
-/** A game's version: its stamps with the room's own left out (a room puzzle carries tieRev and placeRev, practice none). */
+/** A game's version: its stamps with the room's own left out (a room puzzle carries tieRev, placeRev and logRev, practice none). */
 export function gameVersionOf(puzzle: object): string {
   const parts = stampSignature(puzzle)
     .split(" ")
-    .filter((part) => part && !part.startsWith("tieRev=") && !part.startsWith("placeRev="));
+    .filter((part) => part && !part.startsWith("tieRev=") && !part.startsWith("placeRev=") && !part.startsWith("logRev="));
   // A game dealt at another level is another version (difficulty framework, 15 Nov 2026): it never matches today's
   // Normal deal, so ratings never mix levels. A Normal deal's version is exactly what it was before levels.
   const level = puzzleLevel(puzzle);

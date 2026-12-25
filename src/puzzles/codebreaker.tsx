@@ -457,7 +457,11 @@ function CodebreakerReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
       return r ? row("try", String(t + 1), r) : { kind: "blank", label: String(t + 1), pegs: blank, marks: null };
     }),
   ];
-  const g: CodeGeometry | null = w > 0 ? codeGeometry(deal.pegs, rows.length, w, (deal.tries + 1) * 44 + 50) : null;
+  // On a short phone the shelves close up (never under 31 px) before the reveal's fit shrinks the board, so the shelf
+  // names stay 10 px or more; with room to spare they stand as tall as in play. 210 px: the figures, title and line.
+  const room = el.current?.closest<HTMLElement>("[data-reveal-stage]")?.clientHeight ?? 0;
+  const shelf = room ? Math.max(31, Math.min(46, (room - 210) / rows.length)) : 44;
+  const g: CodeGeometry | null = w > 0 ? codeGeometry(deal.pegs, rows.length, w, Math.round(rows.length * shelf + 14)) : null;
   const used = replay?.rows.length ?? 0;
   const secs = replay?.crackMs != null ? Math.round(replay.crackMs / 1000) : null;
   return (
@@ -466,7 +470,7 @@ function CodebreakerReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
         testId="codebreaker"
         items={[
           { id: "tries", label: replay?.cracked ? "Cracked in" : "Tries", value: `${used} of ${deal.tries}`, tone: replay?.cracked ? "gold" : "warn" },
-          { id: "par", label: "Par", value: deal.par, ...(replay?.cracked && used <= deal.par ? { tone: "good" as const } : {}) },
+          { id: "par", label: "Target", value: deal.par, ...(replay?.cracked && used <= deal.par ? { tone: "good" as const } : {}) },
           secs !== null ? { id: "time", label: "Time", value: `${secs} s` } : null,
         ]}
       />

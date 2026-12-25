@@ -63,6 +63,11 @@ export function roundPlaces(
   // Rooms dealt with the placing rule (placeRule.ts), and The Storm in every room: their own order; level there is a
   // draw, whatever the times.
   const ranked = rows.map(rankKeyOf);
+  // placeRev 2 Placings: the places the points were given for; no answer goes after everyone who answered.
+  if (rows.some((row) => row.roundSeats !== undefined)) {
+    const last = 1 + Math.max(0, ...rows.map((row) => row.roundPlace ?? 0));
+    return rows.map((row) => ({ slot: row.slot, points: row.roundScore, position: row.roundPlace ?? last }));
+  }
   if (placeRound(ranked) || survivalRound(ranked)) {
     const ahead = roundAhead(ranked);
     return ranked.map((row) => ({ slot: row.slot, points: row.score, position: 1 + ranked.filter((other) => ahead(other, row) > 0).length }));

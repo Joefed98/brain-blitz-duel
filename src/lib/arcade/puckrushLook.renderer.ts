@@ -8,6 +8,7 @@
  * mouth. A lamp lights for each goal, as many as the level asks for. The stick's black ring lights with its speed; a puck that
  * has come back into play glows. There are no words, numbers or aim guide. Older stamps keep puckrush.renderer.ts.
  */
+import { cutSince } from "./demoFeed";
 import { puckrushSetback } from "@/lib/roundEnd/setbacks";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -526,7 +527,7 @@ const returned = (s: PrState) => prCanShoot(s) && s.struck !== 1 && (s.hitTick ?
 
 function remember(view: object, s: PrState): Memory {
   let m = memories.get(view);
-  if (!m || m.seed !== s.seed || s.tick < m.tick) {
+  if (!m || cutSince(m) || m.seed !== s.seed || s.tick < m.tick) {
     m = { seed: s.seed, last: null, trail: [], hits: [], turn: 0, power: 0, hot: 0, tick: 0 };
     memories.set(view, m);
   }

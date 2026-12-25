@@ -90,7 +90,7 @@ function table(pass: PixelPass, v: View): void {
   const { cam, h, foot, at } = v;
   pass.still(`table-${cam.W}-${cam.yN}-${h.toFixed(1)}`, (c) => {
     // The dark stands: long steps falling towards the court on both sides.
-    c.fillStyle = wash(c, 0, 0, 0, h, [[0, "#0A0828"], [0.06, "#0E0C34"], [0.12, "#171450"], [0.3, "#1C1A5A"], [0.75, "#17184E"], [0.95, "#121642"], [1, "#070A1E"]]);
+    c.fillStyle = wash(c, 0, 0, 0, h, [[0, "#080622"], [0.06, "#0B092C"], [0.12, "#121042"], [0.3, "#141246"], [0.75, "#12133E"], [0.95, "#0E1134"], [1, "#060818"]]);
     c.fillRect(0, 0, W, h);
     for (const side of [-1, 1]) {
       const X = (x: number) => (side < 0 ? x : W - x);
@@ -120,13 +120,13 @@ function table(pass: PixelPass, v: View): void {
     c.beginPath();
     for (const p of [L(cam.yF), R(cam.yF), R(end), L(end)]) c.lineTo(p.x, p.y);
     c.closePath();
-    c.fillStyle = wash(c, 34, 0, W - 34, 0, [[0, "#1D4A86"], [0.12, "#1B2F6C"], [0.35, "#1A1A60"], [0.5, "#1C1662"], [0.7, "#24145A"], [0.88, "#341756"], [1, "#6E2A86"]]);
+    c.fillStyle = wash(c, 34, 0, W - 34, 0, [[0, "#1C4C88"], [0.12, "#162C64"], [0.35, "#15164E"], [0.5, "#17124E"], [0.7, "#1D1048"], [0.88, "#2C1249"], [1, "#6A2882"]]);
     c.fill();
     c.clip();
     // Lighter in the middle of its length, darker at the near end.
     c.fillStyle = wash(c, 0, foot, 0, h, [[0, "rgba(10,6,40,0.18)"], [0.3, "rgba(40,30,130,0.10)"], [0.45, "rgba(60,50,180,0.12)"], [0.58, "rgba(12,14,46,0.34)"], [0.7, "rgba(8,14,40,0.58)"], [1, "rgba(6,16,42,0.66)"]]);
     c.fillRect(0, 0, W, h);
-    halo(c, W / 2, h * 0.38, 160, "#5A3CF0", 0.46);
+    halo(c, W / 2, h * 0.38, 160, "#5434E8", 0.44);
     for (let r = 0; r <= rows; r++) {
       for (let i = 0; i < 14; i++) {
         const n = (i * 73 + r * 151 + i * r * 31) % 17;
@@ -147,7 +147,7 @@ function table(pass: PixelPass, v: View): void {
     }
     ditherWash(c, pass.grid, 0.07);
     c.lineWidth = 2;
-    const across = wash(c, 30, 0, W - 30, 0, [[0, "rgba(70,200,240,0.52)"], [0.25, "rgba(70,130,230,0.32)"], [0.5, "rgba(110,90,240,0.30)"], [0.75, "rgba(160,70,210,0.32)"], [1, "rgba(240,80,210,0.50)"]]);
+    const across = wash(c, 30, 0, W - 30, 0, [[0, "rgba(70,200,240,0.5)"], [0.25, "rgba(70,130,230,0.26)"], [0.5, "rgba(110,90,240,0.24)"], [0.75, "rgba(160,70,210,0.26)"], [1, "rgba(240,80,210,0.48)"]]);
     c.strokeStyle = across;
     c.beginPath();
     for (let i = 1; i < 14; i++) {
@@ -164,9 +164,9 @@ function table(pass: PixelPass, v: View): void {
     }
     for (const [k, ink] of [[0.362, "#E0A8FF"], [0.7, "#A8BCFF"]] as const) {
       const y = Math.round(at(0, cam.yF + (cam.yN - cam.yF) * k).y / 2) * 2;
-      c.fillStyle = inkAt(ink, 0.12);
+      c.fillStyle = inkAt(ink, 0.2);
       c.fillRect(0, y - 3, W, 6);
-      c.fillStyle = ink;
+      c.fillStyle = inkMix(ink, "#FFFFFF", 0.45);
       c.fillRect(0, y - 1, W, 2);
     }
     c.restore();
@@ -209,7 +209,7 @@ function table(pass: PixelPass, v: View): void {
       const b = side ? R(cam.yN) : L(cam.yN);
       const fa = a.x - k;
       const nb = b.x - k;
-      for (let i = 5; i > 0; i--) fillShape(c, [[fa + k * 4, a.y - 8], [fa + k * (8 + i * 4), a.y - 6], [nb + k * (12 + i * 7), b.y], [nb, b.y]], inkAt(ink, side ? 0.045 : 0.06));
+      for (let i = 5; i > 0; i--) fillShape(c, [[fa + k * 4, a.y - 8], [fa + k * (8 + i * 4), a.y - 6], [nb + k * (12 + i * 7), b.y], [nb, b.y]], inkAt(ink, side ? 0.032 : 0.045));
       fillShape(c, [[fa, a.y], [fa + k * 2, a.y - 10], [fa + k * 8, a.y - 9], [nb + k * 13, b.y], [nb + k * 11, b.y], [nb, b.y + 14]], ink);
       c.strokeStyle = edge;
       c.lineWidth = 2;
@@ -289,7 +289,8 @@ function pad(c: Ctx, v: View, l: Lamp): void {
   c.fillRect(l.x0, y0, w, 2);
   c.fillStyle = "#FF8CF0";
   c.fillRect(l.x0 - 1, y1 - 2, w + 2, 2);
-  const r = Math.min(w / 2, (y1 - y0) / 2 - 3);
+  // Never under nothing: on a phone turned on its side the far wall is a few px tall, and a ring under 0 threw.
+  const r = Math.max(0, Math.min(w / 2, (y1 - y0) / 2 - 3));
   if (l.hit > 0) halo(c, cx, cy, 44, "#FF50E0", l.hit * 0.8);
   for (const [k, ink] of [[1, inkMix(l.ink, "#FFFFFF", l.hit)], [0.7, inkMix("#C432B4", "#FF9CF4", l.hit)], [0.5, inkMix("#FF60F0", "#FFFFFF", l.hit)], [0.26, "#FFFFFF"]] as const) {
     c.fillStyle = ink;
@@ -394,6 +395,7 @@ function trail(c: Ctx, v: View, path: readonly { x: number; y: number }[], paint
   const n = path.length;
   if (n < 3) return;
   const pts = path.map((p) => v.at(p.x, p.y));
+  for (let i = Math.max(0, n - 10); i < n - 1; i += 3) halo(c, pts[i]!.x, pts[i]!.y, 26, paint.ink, 0.26 * (i / n));
   for (let i = 1; i < n; i++) {
     const a = pts[i - 1]!;
     const b = pts[i]!;
@@ -405,7 +407,7 @@ function trail(c: Ctx, v: View, path: readonly { x: number; y: number }[], paint
     const wb = 2 + (RALLY_V16_BALL_R * b.s - 2) * k;
     // Each piece overlaps the next by half a pixel, so the wedge has no seams.
     const [ex, ey] = [((b.x - a.x) / d) * 0.6, ((b.y - a.y) / d) * 0.6];
-    fillShape(c, [[a.x + nx * wa, a.y + ny * wa], [b.x + ex + nx * wb, b.y + ey + ny * wb], [b.x + ex - nx * wb, b.y + ey - ny * wb], [a.x - nx * wa, a.y - ny * wa]], inkAt(inkMix(paint.ink, paint.core, 0.35 + 0.6 * k * k), 0.06 + 0.86 * k ** 1.5));
+    fillShape(c, [[a.x + nx * wa, a.y + ny * wa], [b.x + ex + nx * wb, b.y + ey + ny * wb], [b.x + ex - nx * wb, b.y + ey - ny * wb], [a.x - nx * wa, a.y - ny * wa]], inkAt(inkMix(paint.ink, paint.core, 0.08 + 0.92 * k ** 1.4), 0.08 + 0.92 * k ** 1.2));
   }
 }
 
@@ -550,7 +552,7 @@ function burst(c: Ctx, v: View, h: Hit, age: number): void {
   const k = age / 22;
   if (k >= 1 || h.kind === "setup") return;
   const p = v.at(h.x, h.y);
-  const big = h.kind === "finish" ? 2.1 : h.kind === "lost" ? 1.8 : h.kind === "wall" ? 1.15 : 0.9;
+  const big = h.kind === "finish" ? 2.1 : h.kind === "lost" ? 1.8 : h.kind === "wall" ? 1.6 : 0.95;
   if (h.kind === "bumper") {
     c.strokeStyle = inkAt("#B0FFFF", 0.8 * (1 - k));
     c.lineWidth = 2;
@@ -563,8 +565,9 @@ function burst(c: Ctx, v: View, h: Hit, age: number): void {
     halo(c, p.x, p.y, 26, h.ink, 0.5 * (1 - k));
     return;
   }
-  halo(c, p.x, p.y, 52 * big, h.ink, 0.85 * (1 - k));
-  c.strokeStyle = inkAt(inkMix(h.ink, "#FFFFFF", 0.4), 0.75 * (1 - k));
+  halo(c, p.x, p.y, 52 * big, h.ink, 0.95 * (1 - k * k));
+  if (h.kind === "wall") ringAt(c, p.x, p.y, (still ? 26 : 12 + 32 * ease(k)) * big, inkAt(h.ink, 0.3 * (1 - k)));
+  c.strokeStyle = inkAt(inkMix(h.ink, "#FFFFFF", 0.4), 0.95 * (1 - k));
   c.lineWidth = 2;
   c.beginPath();
   c.arc(p.x, p.y, (still ? 26 : 12 + 32 * ease(k)) * big, 0, TAU);
@@ -679,7 +682,7 @@ function winFloor(c: Ctx, n: Scene, e: SignedEnd): void {
   for (let r = 0; r < rows; r++) {
     // They light from the paddle up, and go out the same way.
     const up = 1 - r / rows;
-    const on = from(t, 560 + up * 700, 860 + up * 1100) * (1 - from(t, 1900 + up * 500, 2300 + up * 560));
+    const on = from(t, 560 + up * 700, 860 + up * 1100) * (1 - from(t, 2050 + up * 620, 2500 + up * 760));
     if (on <= 0) continue;
     const y0 = cam.yF + (3.4 + r * 1.02) * cell;
     const ink = r % 3 === 0 ? "#FF8A2C" : "#FFD23C";
@@ -699,12 +702,12 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   const path = way(n);
   const settle = 1 - 0.1 * from(t, 2300, 3000);
   // Bars of light in off the rails.
-  const bars = from(t, 640, 1300) * (1 - from(t, 2500, 3150));
+  const bars = from(t, 640, 1300) * (1 - from(t, 2600, 3150));
   if (bars > 0)
     for (let i = 0; i < 14; i++) {
       const y = n.v.cam.yF + (0.12 + i * 0.062) * (n.v.cam.yN - n.v.cam.yF);
       const [a, b] = [n.v.at(RALLY_WALL, y), n.v.at(n.v.cam.W - RALLY_WALL, y)];
-      const len = 40 * bars;
+      const len = 52 * bars;
       const ink = i % 2 ? "#FF6CD8" : "#FFE88C";
       for (const [x, k] of [[a.x, 1], [b.x, -1]] as const) line(c, ink, bars * 0.7, 2.4, [[x, a.y - 6], [x + k * len, a.y + 5]]);
     }
@@ -728,12 +731,13 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     if (k > 0 && k < 1) neon(c, "#FFE050", 0.75 * (1 - k), 1.8, () => c.ellipse(W / 2, nr[1], 16 + 170 * ease(k), 30 + 420 * ease(k), 0, Math.PI, TAU));
   }
   // The shot: a beam off the paddle to the target, then the line it leaves.
-  const shot = ease(from(t, 520, 1200));
-  const beam = from(t, 520, 900) * (1 - from(t, 1900, 2700));
+  const shot = from(t, 520, 1500) ** 0.8;
+  const beam = from(t, 520, 900) * (1 - from(t, 2150, 2850));
   if (beam > 0) {
     c.save();
     c.globalCompositeOperation = "lighter";
-    line(c, "#FFD23C", beam * 0.9, 13, path, shot);
+    line(c, "#FFC22E", beam * 0.8, 17, path, shot);
+    line(c, "#FFF2B0", beam * 0.8, 7, path, shot);
     c.restore();
   }
   line(c, "#FFD23C", 1, 3, path, shot);
@@ -743,11 +747,11 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     if (k <= 0 || beam <= 0) continue;
     const seg = k < 0.62 ? k / 0.62 : (k - 0.62) / 0.38;
     const [a, b] = k < 0.62 ? [path[0]!, path[1]!] : [path[1]!, path[2]!];
-    star(c, a[0] + (b[0] - a[0]) * seg, a[1] + (b[1] - a[1]) * seg, 30 - i * 2, "#FFE88C", beam);
+    star(c, a[0] + (b[0] - a[0]) * seg, a[1] + (b[1] - a[1]) * seg, 34 - i * 2, "#FFE88C", beam);
   }
   // The target.
   const pop = from(t, 0, 420);
-  halo(c, tx, ty, 90, "#FFD23C", 0.85 * pop * (0.65 + 0.35 * (1 - from(t, 1400, 2400))));
+  halo(c, tx, ty, 100, "#FFD23C", 0.95 * pop * (0.65 + 0.35 * (1 - from(t, 1400, 2400))));
   const k = from(t, 220, 1500);
   if (k > 0 && k < 1) {
     ring(c, "#FFE050", 1 - k, 2.4, tx, ty, 30 + 100 * ease(k));
@@ -760,7 +764,7 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     }
     c.globalAlpha = 1;
   }
-  fireball(c, tx, ty, 36 * ease(pop), 1 - from(t, 900, 1500), 0.3);
+  fireball(c, tx, ty, 40 * ease(pop), 1 - from(t, 1000, 1700), 0.3);
   if (pop > 0) {
     ring(c, "#FFD23C", pop, 1.6, tx, ty, 28);
     ring(c, "#FFD23C", pop * 0.8, 1.2, tx, ty, 38);
@@ -771,8 +775,18 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
         c.lineTo(tx + Math.cos(a) * 38, ty + Math.sin(a) * 38);
       }
     });
-    halo(c, tx, ty, 24, "#FFF4A0", pop);
-    star(c, tx, ty, 46, "#FFE87C", pop);
+    // The panel burns gold to the end.
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    for (const [r, ink, a] of [[36, "#FFB52E", 0.4], [27, "#FFD23C", 0.75], [15, "#FFF4A0", 0.9]] as const) {
+      c.globalAlpha = a * pop;
+      c.fillStyle = ink;
+      c.beginPath();
+      c.arc(tx, ty, r, 0, TAU);
+      c.fill();
+    }
+    c.restore();
+    star(c, tx, ty, 50, "#FFE87C", pop);
   }
 }
 
@@ -793,17 +807,21 @@ function drainNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   const [fl, fr, nr, nl] = n.frame;
   // The shock runs up the court in chevrons.
   const wave = from(t, 160, 900) * (1 - from(t, 2100, 2900));
-  if (wave > 0)
-    for (let i = 0; i < 13; i++) {
-      const k = (i + from(t, 160, 2900) * 5) / 13;
-      const wy = nr[1] - (nr[1] - fr[1]) * (k % 1);
-      const s = n.v.at(0, n.v.cam.yF).s;
-      const half = (fr[0] - fl[0]) / 2 + ((nr[0] - nl[0]) / 2 - (fr[0] - fl[0]) / 2) * ((wy - fr[1]) / (nr[1] - fr[1]));
-      const far = 1 - Math.max(0, Math.min(1, ((nr[1] - wy) / (nr[1] - fr[1]) - from(t, 160, 1000) * 1.3) * 3));
-      line(c, i % 2 ? "#B060FF" : "#38D8FF", wave * far * (0.55 + ((i * 3) % 4) * 0.14), 1.7, [[W / 2 - half, wy], [W / 2, wy + 84 * s * from(t, 160, 900)], [W / 2 + half, wy]]);
-    }
+  if (wave > 0) {
+    const reach = from(t, 160, 1000) * 1.3;
+    const deep = 84 * n.v.at(0, n.v.cam.yF).s * from(t, 160, 900);
+    // Two sets at two speeds, so they close on one another and part.
+    for (const [count, ink, speed, first] of [[8, "#38D8FF", 3.1, 0], [8, "#B060FF", 1.7, 0.4]] as const)
+      for (let i = 0; i < count; i++) {
+        const k = ((i + first + from(t, 160, 2900) * speed) / count) % 1;
+        const wy = nr[1] - (nr[1] - fr[1]) * k;
+        const half = (fr[0] - fl[0]) / 2 + ((nr[0] - nl[0]) / 2 - (fr[0] - fl[0]) / 2) * ((wy - fr[1]) / (nr[1] - fr[1]));
+        const far = 1 - Math.max(0, Math.min(1, (k - reach) * 3));
+        line(c, ink, wave * far * Math.min(1, k * 8, (1 - k) * 8) * (0.62 + ((i * 3) % 4) * 0.12), 1.7, [[W / 2 - half, wy], [W / 2, wy + deep], [W / 2 + half, wy]]);
+      }
+  }
   // The rails light to the far end.
-  const up = from(t, 700, 2300);
+  const up = from(t, 820, 2300);
   for (const [a, b] of [[nl, fl], [nr, fr]] as const) {
     for (const d of [0, 5]) line(c, "#38E8FF", 0.85, 1.6, [[a[0] + d, a[1]], [b[0] + d, b[1]]], up);
     if (up > 0 && up < 1) star(c, a[0] + (b[0] - a[0]) * up, a[1] + (b[1] - a[1]) * up, 22, "#80F0FF", 1);
@@ -813,12 +831,12 @@ function drainNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   for (const [i, b] of [n.s.bumper, n.s.bumper2].entries()) {
     if (!b || n.s.tick < rallyBumperFromTick(n.s, i as 0 | 1)) continue;
     const p = n.v.at(b.x, b.y);
-    halo(c, p.x, p.y, 40, "#38D8FF", 0.7 * from(t, 200, 600));
-    const k = from(t, 500, 2100);
-    if (k > 0) ring(c, "#38D8FF", 0.95 * (1 - from(t, 2300, 2950)), 2, p.x, p.y, 18 + 98 * ease(k));
+    halo(c, p.x, p.y, 46, "#38D8FF", 0.95 * from(t, 200, 600));
+    const k = from(t, 640, 2400);
+    if (k > 0) ring(c, "#38D8FF", 0.95 * (1 - from(t, 2450, 3000)), 2.2, p.x, p.y, 18 + 100 * k);
   }
   // Cracks and the web.
-  const open = from(t, 260, 1500);
+  const open = from(t, 480, 1950);
   for (const [i, steps] of CRACKS.entries()) line(c, "#38E8FF", 0.95, i < 2 || i === 3 ? 1.8 : 1.4, [[x, y], ...steps.map(([dx, dy]): Point => [x + dx, y + dy * (n.v.h / 792)])], from(open, i * 0.06, 0.7 + i * 0.05));
   const web = from(t, 120, 520);
   if (web > 0) {
@@ -832,7 +850,7 @@ function drainNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     });
   }
   // The burst.
-  const blow = from(t, 180, 620) * (1 - from(t, 1200, 1900));
+  const blow = from(t, 220, 760) * (1 - from(t, 1400, 2000));
   if (blow > 0) {
     halo(c, x, y, 130, "#38D8FF", 0.9 * blow);
     for (let i = 0; i < 26; i++) {
@@ -844,7 +862,7 @@ function drainNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     c.globalAlpha = 1;
     fireball(c, x, y, 48 * ease(blow), blow, 0.2);
   }
-  const k = from(t, 260, 1700);
+  const k = from(t, 260, 1900);
   if (k > 0 && k < 1) ring(c, "#58E8FF", 1 - k, 2, x, y, 40 + 110 * ease(k));
   star(c, x, y, 40, "#A0F4FF", from(t, 100, 300) * (1 - 0.45 * from(t, 2000, 2800)));
 }
@@ -852,7 +870,8 @@ function drainNeon(c: Ctx, n: Scene, e: SignedEnd): void {
 function clockNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   const t = e.ms;
   const [fl, fr, nr, nl] = n.frame;
-  const down = from(t, 160, 2350);
+  const run0 = from(t, 100, 2450);
+  const down = 0.5 * run0 + 0.5 * run0 * run0 * (3 - 2 * run0);
   const foot = n.v.at(0, n.v.cam.yN).y;
   const yOf = (k: number) => fr[1] + (foot - 30 - fr[1]) * k;
   const wide = (y: number): [number, number] => {
@@ -866,10 +885,11 @@ function clockNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     const [a, b] = wide(y);
     line(c, "#A060FF", 0.95 * from(down, k - 0.01, k + 0.06), 2, [[a, y], [b, y]]);
   }
-  halo(c, W / 2, yOf(0.4), 110, "#E838F0", 0.75 * from(t, 500, 1500) * (1 - from(t, 1900, 2900)));
-  for (let i = 0; i < 5; i++) {
-    const k = from(t, 180 + i * 270, 1800 + i * 270);
-    if (k > 0 && k < 1) neon(c, i % 2 ? "#38D8FF" : "#FF50A0", Math.min(1, (1 - k) * 2.6), 2, () => c.ellipse(W / 2, yOf(0.42), 150 * k, 330 * k * (n.v.h / 792), 0, 0, TAU));
+  halo(c, W / 2, yOf(0.42), 120, "#E838F0", 0.95 * from(t, 500, 1600) * (1 - from(t, 1900, 2650)));
+  // Rings open from the middle of the court at one speed, one behind another.
+  for (let i = 0; i < 4; i++) {
+    const r = 0.14 * (t - 330 - i * 370);
+    if (r > 0 && r < 205) neon(c, i % 2 ? "#38D8FF" : "#FF50A0", Math.min(1, r / 16) * (1 - 0.92 * from(r, 145, 205)), 2.2, () => c.ellipse(W / 2, yOf(0.42), r, r * 2 * (n.v.h / 792), 0, 0, TAU));
   }
   if (down > 0 && down < 1) {
     const y = yOf(down);
@@ -880,7 +900,7 @@ function clockNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     c.restore();
   }
   // The rails close in light, a spark at each end of the scan.
-  const run = from(t, 100, 2000);
+  const run = from(t, 380, 1800);
   for (const [a, b] of [[fl, nl], [fr, nr]] as const) {
     line(c, "#FF60E0", 0.9, 1.8, [a, b], run);
     if (run > 0 && run < 1) star(c, a[0] + (b[0] - a[0]) * run, a[1] + (b[1] - a[1]) * run, 24, "#FF90F0", 1);

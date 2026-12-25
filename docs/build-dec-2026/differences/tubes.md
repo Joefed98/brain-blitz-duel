@@ -1,20 +1,32 @@
 # Polypotions (`tubes`): what still differs from the signed pictures
 
-Read off the compare sheets in `docs/design/build-sheets-dec-2026/tubes/` (24 Dec 2026, second pass): real Easy and Expert deals
-played by hand in the running app at 375x667 and 390x844. Most visible first.
+Read off the compare sheets in `docs/design/build-sheets-dec-2026/tubes/` and off the mockup's own Easy and Expert racks played in
+the real screen beside the picture at 3x and 4x (25 Dec 2026, polish pass): 375x667 and 390x844.
 
-1. **The box's words.** The picture: "Rack sorted / Speed / Par pours", "7 pours closer / Pour penalty", "Four colours in 10
-   pours.", "One flask corked.". Built: the stored parts and the reveal's own line ("Finish / Par / Speed", "Progress / Time 90 s of
-   90", "Solved in N s", "N of 4 flasks").
-2. **The count** has no pill (build rule); same words, same height.
-3. **Win, half way.** The corks go one after another, 0.3 s apart, starting from the flask filled last. The picture's frame has three
-   in the air at once; the build's has two in the air, one settling and one still to go.
-4. **Loss, half way.** The build has already begun to dim, and the glints along the layer lines are over; the picture's frame is still
-   at full colour with the glints lit.
-5. **Bubbles.** 18 a flask, mirrored on every other flask; the picture scatters them differently in each. In the box, the few that
-   rise past the figures are left out.
-6. **Colour of the lit potion.** Blue is a shade cyaner and brown a shade yellower than drawn.
-7. **Shelf.** One even light under each flask; the picture's shelf is a little darker between flasks.
-8. **Out of pours** is never drawn: the count turns amber and says "Out of pours", and Undo turns gold while it can still help. The
+## Closed in the polish pass
+
+- **Caps and seals:** the caps' fine lit edge; the gold spare's studs and Expert's one-colour seal drawn ring by ring.
+- **Layer lines:** the lower layer's own colour bows up to its lit line, as drawn; it had been a pale double line.
+- **Win, the flare:** three lines of light, bright darts and swelling bubbles in the glass while a cork is up; it had been a faint
+  tint. The corks lean left and right in turn.
+- **Win, settled:** every lit colour is the picture's (blue had been too cyan, brown too yellow), with a darker foot to each layer.
+- **Bubbles:** the picture's own scatter, each a ring round its colour, and the fine fizz on a winding thread in every flask.
+- **Shelf light:** a pale core on the shelf under each lit flask, where the build had plain colour.
+- **Loss:** the glint is a hard white line, only where one colour meets another or a flask stands open, and it holds at full colour
+  before the lab dims. Unfinished layers carry their fizz. The sealed flask glows from inside, and its cork dims evenly.
+- **Box:** the liquid keeps its whole run of colour at every height as it fills, with its bubbles closing up in it; lighter glass at
+  the sides; softer shine; the collar's screw slots.
+
+## Left, and why
+
+1. **The box's words.** Built: the stored parts and the reveal's own line ("Finish / Par / Speed", "Progress / Time 90 s of 90",
+   "Solved in N s", "N of 4 flasks") where the picture says "Rack sorted / Speed / Par pours", "7 pours closer / Pour penalty",
+   "Four colours in 10 pours." and "One flask corked.".
+2. **Win, the start.** The last pour finishes first, so the first cork goes about a second into the finish; the order and the gaps
+   after it are the picture's.
+3. **Corks in the middle of the top row** pop low, clear of the count.
+4. **Specks on a full flask.** The loss picture lets them fall across the steel cap; the build keeps them inside the glass.
+5. **Fizz during play.** The finish pictures show it before the round ends, the look does not; the look wins.
+6. **Out of pours** is never drawn: the count turns amber and says "Out of pours", and Undo turns gold while it can still help. The
    loss that follows is drawn as the picture's one loss.
-9. **Old deals.** A hidden layer keeps its grey stripes and "?"; no picture exists for them.
+7. **Old deals.** A hidden layer keeps its grey stripes and "?"; no picture exists for them.

@@ -18,6 +18,9 @@ while `PUSH_FOR_EVERYONE` (`src/config/pushConfig.ts`) is `false`, only the acco
   never from anything the phone sends: `saveSubscription` refuses anyone outside the audience (`not_in_audience`,
   nothing stored), and `notify` (every event, B1's friend events, the evening reminder) sends to nobody outside it,
   even a device stored some other way.
+- A banned player is sent nothing until the ban ends (`banned`; `docs/moderation.md`), whatever the kind.
+- A notification that reached no device gives its place in the log back, so it uses up neither the day's limit nor its
+  once-only key (push-delivery-check).
 - **To open it to every account:** set `PUSH_FOR_EVERYONE` to `true` and merge to `main` (the deploy ships it). The
   testers list is then ignored. Guests still get nothing.
 

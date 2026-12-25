@@ -190,7 +190,7 @@ function ok(cond: boolean, label: string): void {
 {
   const help = PUZZLE_INSTRUCTIONS.alleyroll!;
   const how = JSON.stringify(help.how);
-  ok(/Swipe up/.test(how) && /spin/.test(how) && /gold cup/.test(how) && /Speed lanes/.test(how) && /Bank/.test(how), "help: the swipe, spin, the gold cup, the speed lanes and banks are named");
+  ok(/Swipe up/.test(how) && /a bend in the swipe bends the ball/.test(how) && /gold cup/.test(how) && /Speed lanes/.test(how) && /bounce off the pink cushion/.test(how), "help: the swipe, spin, the gold cup, the speed lanes and banks are named");
   ok(/Ring points/.test(help.score) && !/Called cups|Bank shots|Hot streak/.test(help.score) && /200/.test(help.score), `help: rev 4's one part and 200, no part rev 4 has not: ${help.score}`);
   const intro = INTRO_SCORE.alleyroll ?? "";
   ok(intro.replace("{max}", "200").length <= 90 && /gold cup 24/.test(intro) && /pocket 20/.test(intro), `intro: the score line names the gold cup and the bank pocket with their values within 90 characters (${intro})`);
