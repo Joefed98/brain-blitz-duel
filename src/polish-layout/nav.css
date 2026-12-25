@@ -733,14 +733,14 @@
   bottom: 36px;
 }
 .jz-launch-bolt-art {
-  background: var(--jz-bolt) 0 0 / 100% 100% no-repeat;
+  background: var(--bolt-lit) 0 0 / 100% 100% no-repeat;
 }
 /* Before its charge: the same metal with its light off, and no glow. */
 .jz-launch-bolt-art[data-unlit] {
-  background-image: var(--jz-bolt-unlit);
+  background-image: var(--bolt-unlit);
 }
 .jz-launch-bolt-art[data-glow] {
-  background-image: var(--jz-bolt-glow);
+  background-image: var(--bolt-glow);
 }
 .jz-launch-bolt-cut {
   clip-path: polygon(72.55% 7.97%, 30.76% 52.81%, 50.99% 52.81%, 34.74% 92.03%, 75.88% 45.16%, 57.30% 45.16%);

@@ -122,11 +122,11 @@ const boltUrls = [layers.bolt, layers.halo, layers.unlit].map((layer) => `data:i
 const boltCss = `/* Drawn by scripts/brand-icons.ts: the app icon's own bolt with its glow, for the opening and the loading mark. Don't edit. */
 .jz-launch-bolt,
 .jz-load-bolt {
-  --jz-bolt: url("${boltUrls[0]}");
-  --jz-bolt-glow: url("${boltUrls[1]}");
+  --bolt-lit: url("${boltUrls[0]}");
+  --bolt-glow: url("${boltUrls[1]}");
 }
 .jz-launch-bolt {
-  --jz-bolt-unlit: url("${boltUrls[2]}");
+  --bolt-unlit: url("${boltUrls[2]}");
 }
 `;
 
