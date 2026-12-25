@@ -28,7 +28,7 @@ TURN = dict(captain=-.42, ohm_trooper=.36, static_duel=-.48, static_coat=.38, sp
 CLOSE = {}
 ORDER3 = ["static_duel", "static_coat", "spark_racer", "spark_runner", "ohm_trooper", "captain", "flux_nav", "flux_mag", "ember_breach", "ember_fire", "coil_mark", "coil_charge"]
 LINE = [(w, (i - 5.5) * 1.30, .0) for i, w in enumerate([k for k in ORDER3 if k == "captain" or k in DES])]
-PICKS = ["static_duel", "spark_racer", "flux_nav", "ember_breach", "coil_mark"]
+PICKS = ["static_coat", "spark_runner", "flux_nav", "ember_breach", "coil_mark"]
 FIVE = [("static_duel", -4.2, .1), ("spark_racer", -2.8, -.1), ("ohm_trooper", -1.45, .3), ("captain", 0, -.2), ("flux_nav", 1.45, .3), ("ember_breach", 2.85, -.1), ("coil_mark", 4.25, .1)]
 if __name__ == "__main__":
     for w in sys.argv[1:]: go(w)

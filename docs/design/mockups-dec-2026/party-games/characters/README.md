@@ -1,6 +1,6 @@
 # Party games: who you play as (not chosen)
 
-**Joe turned all three down on 25 December 2026. [The Joulz cast](../cast-2/README.md) replaces them.**
+**Joe turned all three down on 25 December 2026. [The Joulz cast](../cast-3/README.md) replaces them.**
 
 Mockups only: no app code. Joe passed the eight games in [round 3](../round-3/README.md) but not their characters. These are three directions for him to pick from. Open `index.html`, or [the one sheet](sheets/three-directions.jpg).
 
