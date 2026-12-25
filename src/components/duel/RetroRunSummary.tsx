@@ -8,6 +8,8 @@
  * The score shown above stays the stored one.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+
+import { FitText } from "@/components/app/FitText";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { RetroSummary } from "@/lib/replay/retroSummary";
 import { hasRetroSummary, retroSummaryHasPicture } from "@/lib/replay/retroSummaryTypes";
@@ -128,7 +130,9 @@ export function RetroRunSummary({ puzzle, answer }: { puzzle: PuzzleData; answer
         <dl className="retro-summary-stats">
           {(summary?.stats ?? [{ label: "", value: "" }, { label: "", value: "" }, { label: "", value: "" }]).map((s, i) => (
             <div key={i} className="retro-summary-stat">
-              <dt>{s.label}</dt>
+              <dt>
+                <FitText className="block">{s.label}</FitText>
+              </dt>
               <dd className="tabular-nums">{s.value}</dd>
             </div>
           ))}

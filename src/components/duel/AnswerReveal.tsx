@@ -472,6 +472,11 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     };
     let frame = 0;
     let fitted = "";
+    // What the last fit was measured for: the box, its content, and each board's own size (a game that sizes its picture
+    // from the room left changes it after a fit, which would otherwise keep the old scale on the new picture).
+    let fittedBoards: HTMLElement[] = [];
+    const sizes = () => `${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}:${fittedBoards.map((el) => `${el.offsetWidth}x${el.offsetHeight}`).join()}`;
+    const boardWatch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => later());
     const fit = () => {
       frame = 0;
       const tray = trayRef.current;
@@ -573,11 +578,14 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
         else if (z < 1) root.dataset["fit"] = "";
       }
       placeTray(boards);
-      fitted = `${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}`;
+      fittedBoards = boards;
+      fitted = sizes();
+      boardWatch?.disconnect();
+      for (const el of boards) boardWatch?.observe(el);
     };
     fit();
     const later = () => {
-      if (`${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}` === fitted) return;
+      if (sizes() === fitted) return;
       if (!frame) frame = requestAnimationFrame(fit);
     };
     // The reveal's own box resized (the screen's geometry settling, a safe-area inset arriving late): refit inside the
@@ -587,7 +595,7 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     // as an observer loop. Anything else waits for the next frame as before.
     const resized = (entries: ResizeObserverEntry[]) => {
       if (!entries.some((entry) => entry.target === root)) return later();
-      if (`${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}` === fitted) return;
+      if (sizes() === fitted) return;
       if (frame) cancelAnimationFrame(frame);
       fit();
     };
@@ -606,6 +614,7 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     return () => {
       cancelAnimationFrame(frame);
       resize?.disconnect();
+      boardWatch?.disconnect();
       mutations.disconnect();
       reset();
       for (const [el, value] of held) el.style.transition = value;

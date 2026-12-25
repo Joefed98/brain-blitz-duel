@@ -21,7 +21,7 @@ import { r3BarHeight, r3NewView, r3WorldCamera, ringer3ArtGame } from "@/lib/arc
 import { drawRingerLook, RINGER_LOOK_ART, RL_FINISH_MS, rlOutcome, rlResultLine, rlReleaseAt, rlSignedLook, rlWon } from "@/lib/arcade/ringerLook.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { RingerBox } from "@/components/puzzles/boxes/RingerBox";
-import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { arcadeRoundEnd, WIN_SCORE } from "@/lib/roundEnd/types";
 import { r3LaneAt } from "@/lib/arcade/ringer3Layout";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "@/lib/duel/alleyroll";
@@ -369,6 +369,7 @@ export const alleyRollPuzzle: PuzzleDefinition = {
     outcome: (s) => (rlSignedLook(s) ? rlOutcome(s) : null),
     finishMs: RL_FINISH_MS,
     Box: RingerBox,
-    line: (run) => rlResultLine(run.extra),
+    // A win on the clock (150 or more) is no loss: it keeps the reveal's own line.
+    line: (run) => (run.score >= WIN_SCORE && run.extra["finished"] === false ? null : rlResultLine(run.extra)),
   }),
 };

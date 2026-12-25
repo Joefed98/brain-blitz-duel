@@ -56,6 +56,9 @@ Most visible first.
 17. ~~The result line is the answer reveal's own.~~ Closed as far as the server's stored results go: "Seven down, then the
     black" on a win, "Seven down, but not the black" on a loss with only the black left. Which pocket the black fell in,
     and whether the jaws or the white lost the round, is not stored, so the picture's own words cannot be used.
+    The arcade playthrough (24 December) made two corrections: the count is the stored one ("Five down, then the black" on
+    Easy, where five open the black), and fouls are counted in the line ("1 of the 5 needed spots, less 20 fouls"),
+    because they take points off the three parts and are no part of their own.
 18. ~~The view button left the footer at the finish.~~ Closed: it stays in the bar, resting, as signed.
 
 ## What is left, and why

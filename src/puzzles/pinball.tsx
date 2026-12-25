@@ -357,7 +357,13 @@ export const pinballPuzzle: PuzzleDefinition = {
     outcome: (s) => (s.plunge ? pinballOutcome(s) : null),
     finishMs: PINBALL_FINISH_MS,
     Box: PinballBox,
-    boxParts: ["General table", "Letters", "Called ramps", "Jackpots"],
+    // The eight stored parts in the signed picture's four pairs, so the bumpers add up to the stored score.
+    boxParts: [
+      { name: "Table + skill", of: ["General table", "Skill shots"] },
+      { name: "Letters + drops", of: ["Letters", "Drop targets"] },
+      { name: "Ramps + combos", of: ["Called ramps", "Combinations"] },
+      { name: "Multi + jackpots", of: ["Multiball", "Jackpots"] },
+    ],
     marquee: true,
     line: pinballBoxLine,
   }),

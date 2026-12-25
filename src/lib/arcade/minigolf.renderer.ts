@@ -2564,7 +2564,14 @@ export function drawMinigolfRevealHole(ctx: CanvasRenderingContext2D, hole: MgHo
   paintMinigolfHole(ctx, hole, salt & 1023);
   if (pierHole(hole)) for (const m of hole.windmills ?? []) drawPierWindmill(ctx, m, 0);
   ctx.restore();
+  // The flag stands larger on a small map, about its cup, so the number on it stays 10 px.
+  const flagK = Math.max(1, 10 / (11 * k));
+  ctx.save();
+  ctx.translate(px(hole.cup.x), px(hole.cup.y));
+  ctx.scale(flagK, flagK);
+  ctx.translate(-px(hole.cup.x), -px(hole.cup.y));
   drawFlag(ctx, hole, 0, false);
+  ctx.restore();
   const lw = 2.2 / Math.max(0.6, k) + 1.2;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
@@ -2589,7 +2596,7 @@ export function drawMinigolfRevealHole(ctx: CanvasRenderingContext2D, hole: MgHo
     ctx.setLineDash([]);
   });
   // The ends on top, numbered in play order.
-  const r = 7.5 / Math.max(0.7, k) + 3;
+  const r = Math.max(7.5 / Math.max(0.7, k) + 3, 8.4 / k);
   strokes.forEach((st, i) => {
     const { x, y } = st.end;
     if (st.holed) {

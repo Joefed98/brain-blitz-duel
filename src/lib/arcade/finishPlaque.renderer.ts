@@ -254,6 +254,10 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
     const gap = 8;
     const cw = Math.min(110, (pw - 24 - gap * (chips.length - 1)) / chips.length);
     const total = chips.length * cw + gap * (chips.length - 1);
+    // 11.2 world px: 10 px where a 390-wide world is drawn on a 375 px phone. In capitals when every label fits its chip that way.
+    const small = `700 11.2px ${ARCADE_FX_DISPLAY_FONT}`;
+    ctx.font = small;
+    const caps = typeof ctx.measureText !== "function" || chips.every((chip) => (ctx.measureText(chip.label.toUpperCase())?.width ?? 0) <= cw - 8);
     chips.forEach((chip, i) => {
       const age = opts.still ? 1 : (t - 380 - i * 170) / 260;
       if (age <= 0) return;
@@ -275,9 +279,9 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
       ctx.font = `900 16px ${ARCADE_FX_DISPLAY_FONT}`;
       ctx.fillStyle = "#FFFFFF";
       ctx.fillText(value, x + cw / 2, y + 16 + lift);
-      ctx.font = `700 10px ${ARCADE_FX_DISPLAY_FONT}`;
+      ctx.font = small;
       ctx.fillStyle = SOFT;
-      ctx.fillText(chip.label.toUpperCase(), x + cw / 2, y + 32 + lift);
+      ctx.fillText(caps ? chip.label.toUpperCase() : chip.label, x + cw / 2, y + 32 + lift);
       ctx.restore();
     });
   }

@@ -1,6 +1,7 @@
 /**
  * What the performance box says, read from the server's stored result with the reveal's own readers, so the box and the
- * answer reveal after it always agree. Nothing here adds, scales or guesses a figure: a part is a stored part.
+ * answer reveal after it always agree. Nothing here scales or guesses a figure: a part is a stored part, or the plain sum of
+ * the stored parts its game names together (`BoxPartSum`).
  */
 import {
   arcadeRevealOf,
@@ -27,6 +28,7 @@ import { usesStandard } from "@/lib/duel/standard/stamps";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
 import { safeAchieved, type Achieved } from "@/lib/finish/achieved";
 import type { RoundEndResult } from "@/lib/roundEnd/result";
+import type { BoxPartSum } from "@/lib/roundEnd/types";
 import { ownLine, type StoredPart, type StoredRun } from "@/lib/roundEnd/storedRun";
 
 export interface BoxValues {
@@ -127,14 +129,28 @@ function timeFact(puzzle: PuzzleData, result: RoundEndResult): StoredPart[] {
   ];
 }
 
+/** A line for several stored parts: their figures added up. None unless every one of them is stored with a figure. */
+function sumOf(all: readonly StoredPart[], { name, of }: BoxPartSum): StoredPart[] {
+  const parts = of.flatMap((n) => all.find((p) => p.name === n && p.value !== null) ?? []);
+  if (!parts.length || parts.length !== of.length) return [];
+  const total = (figure: (p: StoredPart) => number | null) =>
+    parts.reduce<number | null>((sum, p) => {
+      const add = figure(p);
+      return sum === null || add === null ? null : sum + add;
+    }, 0);
+  return [{ name, value: total((p) => p.value), max: total((p) => p.max), words: null }];
+}
+
 /** Two to five parts: the ones the game named, else the first four as stored; too few are made up from the stored facts. */
 function choose(
   parts: StoredPart[],
   facts: StoredPart[],
-  names: readonly string[] | undefined,
+  names: readonly (string | BoxPartSum)[] | undefined,
 ): StoredPart[] {
   const all = [...parts, ...facts];
-  const named = (names ?? []).flatMap((name) => all.find((p) => p.name === name) ?? []);
+  const named = (names ?? []).flatMap((name) =>
+    typeof name === "string" ? (all.find((p) => p.name === name) ?? []) : sumOf(all, name),
+  );
   const out = named.length ? named.slice(0, BOX_PARTS_MAX) : parts.slice(0, BOX_PARTS_PLAIN);
   for (const more of all) {
     if (out.length >= BOX_PARTS_MIN) break;
@@ -147,7 +163,7 @@ export function boxValues(
   puzzle: PuzzleData,
   result: RoundEndResult | null,
   achievedOf: ((puzzle: PuzzleData, answer: string) => Achieved | null) | undefined,
-  names?: readonly string[],
+  names?: readonly (string | BoxPartSum)[],
   lineOf?: (run: StoredRun) => string | null,
 ): BoxValues {
   if (!result) return { score: null, waiting: "Scoring…", parts: [], line: "" };
