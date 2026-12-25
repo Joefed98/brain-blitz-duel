@@ -6,6 +6,17 @@
  * shell add their corner from the breech dial (world px at the gun's own size). gun: nine aims, left to right: the piece,
  * its corner and its muzzle from the dial. breach: the piece and its place in the world.
  */
+/** The finishes' own pieces in ends.webp (ends.py): thrown turrets side on, torn bags, flames. */
+export const BASTION_ENDS: Readonly<Record<string, readonly [number, number, number, number]>> = {
+  turret0: [0, 0, 330, 123],
+  turret1: [332, 0, 330, 83],
+  turret2: [0, 125, 330, 84],
+  torn0: [332, 125, 160, 68],
+  torn1: [494, 125, 160, 68],
+  fire0: [0, 211, 110, 160],
+  fire1: [112, 211, 110, 160],
+  fire2: [224, 211, 110, 160],
+};
 export const BASTION_KIT: Readonly<Record<string, readonly number[]>> = {
   bit0: [583, 1588, 38, 37],
   bit1: [749, 1588, 22, 14],
