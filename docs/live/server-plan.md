@@ -383,9 +383,9 @@ and someone watching. Both phones, the server and the replay must agree every ti
 **6. Let Joe play it.** `scripts/live-play-server.ts` serves a page for two phones on the same Wi-Fi or a bot. `scripts/live-rally-play.ts` and
 its `.client.ts` are the example, with the numbers as options.
 
-**The Worker's size.** Every game goes into the one Worker, and Wave 0's `live-bundle-check` holds it to 60 source files and
-100 KiB zipped. With all five games of 24 December, a whole room's match and the show channel it is at 65 files, over the limit, so
-Joe's yes is needed before they are merged together (section 14). Keep a game's drawing and gestures out of what its sim imports.
+**The Worker's size.** Every game goes into the one Worker, and Wave 0's `live-bundle-check` holds it to 100 source files and
+200 KiB zipped (raised with Joe's yes, section 14). With all five games of 24 December, a whole room's match and the show channel
+it is at 65 files and 91.9 KiB. Keep a game's drawing and gestures out of what its sim imports.
 
 ## 10. Cheating in ranked
 
@@ -641,17 +641,17 @@ draws them yet**: that is the TV show's own work.
 
 ## 14. The Worker's size
 
-Two limits are ours, set in `live-bundle-check` when the Worker held one judge: fewer than 60 source files, and 100 KiB
-gzipped. **Neither is Cloudflare's.** Theirs is 64 MiB before zipping and one second to start, on any plan.
+Two limits are ours, held by `live-bundle-check`: fewer than 100 source files, and 200 KiB gzipped. **Joe raised them on
+25 December 2026** from 60 and 100 KiB, which were set when the Worker held one judge. **Neither is Cloudflare's.** Theirs is
+64 MiB before zipping and one second to start, on any plan.
 
 | | Files | Gzipped |
 |---|---|---|
 | This branch | 59 | 74.7 KiB |
 | With Puck Rush and Blockzone | 65 | 91.9 KiB |
-| Our limit | under 60 | 100 KiB |
+| Our limit | under 100 | 200 KiB |
 
-**This branch has no room for one more file.** Merging Puck Rush and Blockzone into it was tried in a scratch copy, and the check
-turns red.
+The second row is a scratch copy with both merged. It would have failed the old file limit.
 
 | | Raise our limit | A second Worker |
 |---|---|---|
@@ -660,21 +660,9 @@ turns red.
 | What it buys | Room for about ten more games | Deploying one doesn't restart the other's matches |
 | What it costs later | The check catches a mistake a little later | Two things to deploy in step, for ever |
 
-**Recommended: raise the limit.** The other checks in that file stop what the limits were for: a package, a screen, a server
-file or a timer getting in. A second Worker is worth it once deploys interrupt matches often enough to notice. The show channel
+**Why the limit was raised and the Worker not split.** The other checks in that file stop what the limits were for:
+a package, a screen, a server file or a timer getting in. A second Worker is worth it once deploys interrupt matches often enough to notice. The show channel
 would be the first thing to move out.
-
-**Not changed. It needs Joe's yes** on these two lines of `scripts/live-bundle-check.ts`:
-
-```diff
--check(files.length < 60, `${files.length} source files in its graph (budget 60)`);
-+check(files.length < 100, `${files.length} source files in its graph (budget 100)`);
-```
-
-```diff
--  check(bytes > 10_000 && gz < 100 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 100 KiB gzipped)`);
-+  check(bytes > 10_000 && gz < 200 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 200 KiB gzipped)`);
-```
 
 ## 15. Watching a room's last round
 
