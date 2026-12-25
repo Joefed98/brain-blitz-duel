@@ -5,9 +5,10 @@ These lines describe the new look of Top Bins, Apex, Downhill and Slipstream, so
 When it lands:
 
 1. Put the `+` lines below in place of the `-` lines, then run `bun scripts/game-guide.ts`.
-2. Record Apex and Top Bins again (their buttons move): `bun scripts/staged-demos-record.ts racing`, then `freekick`.
-3. Watch all four: `bun scripts/staged-demos-watch.ts <id>`.
-4. Run `bun scripts/staged-demos-check.ts` and `bun scripts/game-guide-check.ts`.
+2. In another terminal, build and serve the app: `bun scripts/staged-demos-serve.ts 5397`. Leave it running for steps 3 and 4.
+3. Record Apex and Top Bins again (their buttons move): `bun scripts/staged-demos-record.ts racing`, then `freekick`.
+4. Watch all four: `bun scripts/staged-demos-watch.ts <id>`.
+5. Run `bun scripts/staged-demos-check.ts` and `bun scripts/game-guide-check.ts`.
 
 ```diff
 diff -u -r a/src/lib/duel/instructions.ts b/src/lib/duel/instructions.ts
