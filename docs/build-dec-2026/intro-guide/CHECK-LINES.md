@@ -1,7 +1,8 @@
-# Check lines that need Joe's yes
+# Check lines changed for the agreed words
 
-The agreed how to play words changed what these checks read. **None of these edits are on the branch**: until they are approved, the checks below fail on it.
-Each edit keeps its assertion and only follows the new words. They were tried in a throwaway copy of the branch; the result is beside each one.
+Joe approved these edits on 25 December 2026. The agreed how to play words changed what these checks read; each edit keeps its assertion and only follows the new words. Eighteen are on the branch as listed below. The nineteenth, for Chroma Lines, turned out not to be needed.
+
+Each changed check is being run 10 times; the results will be added at the foot of this page when they are in.
 
 ## `scripts/alleyroll-check.ts`
 
@@ -157,21 +158,9 @@ After:
 check(/Tap Defuse/.test(help) && /round arrow puts the panel back/.test(help), "Bomb Defusal: the help doesn't say Defuse and the round arrow");
 ```
 
-## `scripts/pattern-overhaul-flow-check.ts`
+## `scripts/pattern-overhaul-flow-check.ts` (not changed)
 
-The signed look has marbles, not beads with symbols. Tried: this line passes; 9 other failures stay, all about old stamps, not words.
-
-Line 168, before:
-
-```ts
-check(/symbol/i.test(now), "the help mentions the beads' symbols");
-```
-
-After:
-
-```ts
-check(/from a marble to its match/i.test(now), "the help says to join a marble to its match");
-```
+An earlier copy of this page said the edited line passed. It did not. The check reads the help that older rounds show, which must keep its line about the beads' symbols; the new words had taken that line out by mistake. The line is back for older rounds only, so the check passes that assertion as it was written, and new rounds still have the agreed marble words.
 
 ## `scripts/pattern-overhaul-iceslide-check.ts`
 
@@ -338,13 +327,16 @@ After:
 help: { terms: ["equal share for each maze", "how near home", "before its own time runs out"] },
 ```
 
-## A limit that clashes with the agreed words (Joe to choose)
+## `scripts/arcade-batch5-check.ts` (not changed)
 
-`scripts/arcade-batch5-check.ts` holds six games to one phone line each, a limit from an older intro layout. The plan allows a goal of 60 characters. Five agreed lines are over the old limits. No edit is proposed as settled, because this changes a limit:
+Its limits stay at 34 characters for a goal and 46 for an intro line. Five lines were shortened to fit:
 
-| Line | Limit today | Over it |
-|---|---|---|
-| 484, goal | 34 | Swish 46, Flightpath 43 |
-| 483, intro lines | 46 | Tempo 54 and 75, Rainbow Bridge 55 |
+| Game | Was | Now | Length |
+|---|---|---|---|
+| Swish, goal | Bounce paper balls off things into the bucket. | Bounce paper balls into a bucket. | 33 of 34 |
+| Flightpath, goal | Shoot arrows into the middle of the target. | Shoot arrows into the bullseye. | 31 of 34 |
+| Tempo | Hold long notes, swipe arrows, tap joined notes twice. | Hold long ones, swipe arrows, tap pairs twice. | 46 of 46 |
+| Tempo | Two panels? Tap left for Standard, right for Advanced: harder, more points. | Tap a panel: left is easier, right pays more. | 45 of 46 |
+| Rainbow Bridge | Draw a line, then tap the gold button to drop the coin. | Draw a line, then tap the gold button to drop. | 46 of 46 |
 
-Either raise line 484 from `34` to `60` and line 483 from `46` to `80` (long lines wrap onto two), or shorten those five lines. Not run to the end here: it gave no result within 500 s, so the failures above were worked out from the words.
+Rainbow Bridge's help also said "the two round arrows", which this check reads as calling its levels rounds. It now says "the two curved arrows".

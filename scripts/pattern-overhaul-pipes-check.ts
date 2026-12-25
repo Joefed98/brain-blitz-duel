@@ -344,7 +344,7 @@ for (const seed of SEEDS) {
 /* 10. Intro, demos, challenges and stars. */
 {
   check(/data\.type === "pipes" && demo\?\.puzzle\.type === "pipes" && \(demo\.puzzle\.pipesRev \?\? 0\) < 5\) return null;/.test(src("src/lib/duel/introDemo.functions.ts")), "demos: a Pipeline demo recorded before pipesRev 5 would still play");
-  check(PUZZLE_INSTRUCTIONS.pipes.goal === "Connect every pipe to the source.", "intro: the GOAL changed");
+  check(PUZZLE_INSTRUCTIONS.pipes.goal === "Join every pipe to the red valve and fill them all.", "intro: the GOAL changed");
   // The live practice challenges: No leaks (finish) and Plumber's par (the par bonus in full) are met by a two-way par
   // solve and missed by a clockwise-only one (so par stays meaningful); the 175 star is met by the par solve at 60 s left.
   const p = live[1]!;

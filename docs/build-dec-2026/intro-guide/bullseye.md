@@ -4,7 +4,7 @@ Sports · 60 s clock · Easy, Normal, Hard, Expert · written for `bullRev` 11 a
 
 ## 1. How to play
 
-**Goal:** Shoot arrows into the middle of the target.
+**Goal:** Shoot arrows into the bullseye.
 
 **Intro line:** Pull down to draw, lift to shoot.
 
@@ -48,7 +48,7 @@ Sports · 60 s clock · Easy, Normal, Hard, Expert · written for `bullRev` 11 a
    - New: "Same range for everyone: the wind, the gusts and the moving target."
 6. Goal: says where before naming the X.
    - Old: "Shoot arrows into the gold X."
-   - New: "Shoot arrows into the middle of the target."
+   - New: "Shoot arrows into the bullseye."
 
 **Checked against:** `src/lib/arcade/flight10.ts` (draw, breath, wind, levels), `src/lib/duel/levelClocks.data.ts` (60 s); the look branch's `flightLook.renderer.ts` and `src/puzzles/bullseye.tsx`.
 

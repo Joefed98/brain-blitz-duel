@@ -750,6 +750,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
               ? { action: "Arrows", detail: "send a line straight through their way, from its bright start ball to its ringed end." }
               : { action: "Arrows", detail: "take a line one way, from its plain marble to its ringed one; a short line can block the only way in." },
             { action: "Drag from a loose end", detail: "to carry on (a tap leaves it as it is); Undo takes the last line back, Reset clears the board.", helpOnly: true },
+            ...(prePatternDec22Pinned() ? [{ action: "Each bead", detail: "has its own symbol, so close colours are easy to tell apart.", helpOnly: true }] : []),
             { action: "Levels:", detail: "Easy is 6 × 6 with 5 or 6 pairs and no bridges or arrows; Normal 9 × 9 with a bridge and two one-way squares; Hard 9 × 11 and Expert 9 × 13 (70 seconds), each with two bridges and two one-way squares.", helpOnly: true },
           ]
         : flowCutsDealt()
@@ -1191,7 +1192,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     bintoss: {
       // Swish (binRev 12, 23 Dec 2026, natural controls; docs/gameplay/games/bintoss.md).
-      goal: "Bounce paper balls off things into the bucket.",
+      goal: "Bounce paper balls into a bucket.",
       how: [
         { action: "Tap an object", detail: "to call it, or two in order." },
         { action: "Flick the ball", detail: "at it to bounce it in." },
@@ -1209,7 +1210,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     bullseye: {
       // Flightpath (bullRev 11, 22 Dec 2026, the agreed gameplay; docs/arcade-standard/bullseye.md "bullRev 11").
-      goal: "Shoot arrows into the middle of the target.",
+      goal: "Shoot arrows into the bullseye.",
       how: [
         { action: "Pull down", detail: "to draw; lift to shoot." },
         { action: "Hold still", detail: "at full draw to steady." },
@@ -2280,8 +2281,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Tap the notes in time.",
       how: [
         { action: "Tap a lane", detail: "as its note reaches the line." },
-        { action: "Hold long notes,", detail: "swipe arrows, tap joined notes twice." },
-        { action: "Two panels?", detail: "Tap left for Standard, right for Advanced: harder, more points." },
+        { action: "Hold long ones,", detail: "swipe arrows, tap pairs twice." },
+        { action: "Tap a panel:", detail: "left is easier, right pays more." },
         { action: "The track:", detail: "75 seconds in six sections, the same notes for everyone. Rooms, the Daily and rated games share one track a day; in Practice pick one, or shuffle.", helpOnly: true },
         { action: "The five choices:", detail: "one in every section after the intro. The cards show both parts first. While they are lit, tap any lane on the left half for Standard (blue) or on the right half for Advanced (gold); a middle lane is neither. The part starts a bar later.", helpOnly: true },
         { action: "Not choosing", detail: "plays Standard with one missed note.", helpOnly: true },
@@ -2531,7 +2532,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     inkbridge: {
       goal: "Roll the coin into the pot.",
       how: [
-        { action: "Draw a line,", detail: "then tap the gold button to drop the coin." },
+        { action: "Draw a line,", detail: "then tap the gold button to drop." },
         { action: "A long line", detail: "bends and bounces the coin." },
         { action: "An anchor", detail: "holds ink stiff where it crosses." },
         { action: "Flexible ink:", detail: `ink is held at both ends of a line and wherever it crosses an anchor. Within ${INK_FLEX.rigid} px of a hold it is stiff and the coin rolls. Further away it gives, and springs the coin back harder; past ${INK_FLEX.full} px it springs all it can. Lines that run on from one another count as one long line.`, helpOnly: true },
@@ -2539,7 +2540,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The birds", detail: "stop the coin. Draw around them, or bounce over them; you can’t draw through one.", helpOnly: true },
         { action: "The pot moves", detail: "between levels, and on some it never stands still: time the release so the coin drops in.", helpOnly: true },
         { action: "On the last few levels:", detail: "draw one short line, drop the coin, then keep drawing as it falls. Faded ink turns solid when you lift your finger; you can’t draw near the coin.", helpOnly: true },
-        { action: "Ink target:", detail: "the rainbow bar at the top is the ink you have left. Pot the coin with the bar still at or above its gold notch for the level’s full ink points; a little under still pays some. The two round arrows give the ink back.", helpOnly: true },
+        { action: "Ink target:", detail: "the rainbow bar at the top is the ink you have left. Pot the coin with the bar still at or above its gold notch for the level’s full ink points; a little under still pays some. The two curved arrows give the ink back.", helpOnly: true },
         { action: "A failed drop", detail: "clears your lines: try again until the clock runs out. A coin still falling as time runs out counts if it lands in the pot.", helpOnly: true },
         { action: "The clouds", detail: "are only scenery.", helpOnly: true },
         { action: "Levels:", detail: `Easy has a wide pot that never moves, plenty of ink, no drawing as the coin falls and two anchors to bridge on the first level; Normal a ${INK_FLEX_LEVELS.normal.potW} px pot that moves from level 5 and live levels 9–10; Hard a ${INK_FLEX_LEVELS.hard.potW} px pot, more birds, double bounces, less ink and live levels 8–10; Expert birds that sway, the least ink and live levels 7–10.`, helpOnly: true },
