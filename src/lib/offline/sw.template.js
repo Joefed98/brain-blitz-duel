@@ -6,13 +6,20 @@
  *    A new build's worker installs beside the old one and waits; the page tells it to take over only when
  *    no run is on screen (serviceWorker.ts), so a run in progress is never interrupted. The newest two
  *    builds' caches are kept, so a page still on the previous build can load its own lazy chunks.
- *  - Media (sounds and music, tile images, the word list) is the same file under the same name from build to
- *    build, so it lives in one shared cache, "joulz-media-v1": a new build only downloads what changed. A
+ *  - Media (sounds and music, every folder of game art, tile images, 3D models, the word list) is the same file under
+ *    the same name from build to build, so it lives in one shared cache, "joulz-media-v1": a new build only downloads what changed. A
  *    file is "changed" when it is missing or its kept bytes' SHA-256 differs from CONFIG.mediaHash (3 Nov
  *    2026: before that a redrawn tile or a replaced recording kept its old copy for good, since requests
  *    ignore the ?v= hash and install fetched only missing paths).
  *    The sounds once hosted by Lovable (CONFIG.lazyMedia, 7 Nov 2026) are not fetched on install: each is
  *    kept in the media cache once played (the fetch handler), across builds, and dropped when its bytes change.
+ *    So are the 3D models, the shop's and tournaments' pictures, what players wear and the sounds only rooms and online-only
+ *    games play (24 Dec 2026, assets.ts): kept once a game or screen has used them.
+ *  - Kept files are looked up by their plain path, one exact match (24 Dec 2026). The app asks for art as
+ *    "picture.webp?v=<the first letters of its hash>"; the kept copy answers when that is this build's file, and with no
+ *    signal whatever the page asked. (An `ignoreSearch` match read every key of every cache: about half a second a file.)
+ *  - A phone with no room left (24 Dec 2026): a download that runs out of room is undone, not left half stored, the last
+ *    whole one stays, and it is not tried again for a day (FULL_RETRY_MS) or until the next build.
  *  - What install downloads (8 Nov 2026, the performance audit's item 2). A worker registered as
  *    "/sw.js?fill=later" (a device that hasn't finished a practice round, or is on Save-Data, a metered or
  *    2G-class connection, Battery saver, or a room: serviceWorker.ts) downloads nothing on install; nor does any
@@ -35,9 +42,12 @@ const APP_CACHE = `joulz-app-${CONFIG.version}`;
 const MEDIA_CACHE = "joulz-media-v1";
 const FONT_CACHE = "joulz-fonts-v1";
 const APP_PREFIX = "joulz-app-";
-/** How long a navigation waits for the network before the kept page is used (a weak signal underground). */
+/** How long a navigation waits for the network before the kept page is used (a weak signal underground); with no kept
+ * page it goes on waiting, since a slow answer is not "offline". */
 const NAV_TIMEOUT_MS = 4000;
-const MEDIA_PREFIXES = ["/sounds/", "/tiles/", "/wordfall/"];
+const MEDIA_PREFIXES = CONFIG.mediaDirs.map((dir) => `/${dir}/`);
+/** How long after running out of room a build's download is tried again. */
+const FULL_RETRY_MS = 24 * 60 * 60 * 1000;
 /** The last download's record (in the media cache): what each kept file's bytes are, and where the app files are. */
 const MANIFEST_KEY = "/__joulz-manifest";
 /** Screens a download never competes with (a live round's sends and its realtime socket). */
@@ -51,13 +61,11 @@ const IMMUTABLE = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$/;
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
-      if (await fillDeferred()) {
-        // Nothing downloaded now; a kept copy whose bytes changed is dropped, so its next use fetches the new one.
-        await dropStaleMedia();
-        return;
-      }
-      // Every app file and kept page must be stored, or this build isn't installed (the browser tries again later).
-      await fill(true);
+      // Every app file and kept page must be stored, or this build isn't installed (the browser tries again later). With
+      // no room for them it installs without the download, as a deferred one: the app still moves to the new build.
+      if (!(await fillDeferred()) && !ranOutOfRoom(await readManifest()) && (await fill(true)) !== NO_ROOM) return;
+      // Nothing downloaded now; a kept copy whose bytes changed is dropped, so its next use fetches the new one.
+      await dropStaleMedia();
     })(),
   );
 });
@@ -120,44 +128,108 @@ self.addEventListener("fetch", (event) => {
       return;
     }
     if (MEDIA_PREFIXES.some((p) => url.pathname.startsWith(p))) {
-      event.respondWith(cacheFirst(request, MEDIA_CACHE, true));
+      event.respondWith(media(request, url));
       return;
     }
-    event.respondWith(cacheFirst(request, APP_CACHE, false));
+    event.respondWith(cacheFirst(request, APP_CACHE));
     return;
   }
   if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
-    event.respondWith(cacheFirst(request, FONT_CACHE, false));
+    event.respondWith(cacheFirst(request, FONT_CACHE));
   }
 });
 
 async function navigation(request, url, preloaded) {
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  // The navigation preload's response when the browser made one (F11; the same request, started earlier), else the
+  // network as before.
+  const network = preloaded ? Promise.resolve(preloaded).then((early) => early || fetch(request)) : fetch(request);
   try {
-    // The navigation preload's response when the browser made one (F11; the same request, started earlier), else the
-    // network as before; either way within NAV_TIMEOUT_MS, then the kept page.
-    const network = preloaded ? Promise.resolve(preloaded).then((early) => early || fetch(request)) : fetch(request);
     const response = await withTimeout(network, NAV_TIMEOUT_MS);
     if (response) return response;
   } catch {
-    /* no signal: the kept page below */
+    /* no signal, or a slow one: the kept page below */
   }
-  const path = url.pathname.replace(/\/+$/, "") || "/";
-  if (CONFIG.pages.includes(path)) {
-    const kept = await caches.match(path, { ignoreSearch: true });
-    if (kept) return kept;
+  const kept = CONFIG.pages.includes(path) ? await keptPage(path) : null;
+  if (kept) return kept;
+  try {
+    // Nothing kept to show: a slow answer is still an answer, so wait for it (a failed one has already failed).
+    const late = await network;
+    if (late) return late;
+  } catch {
+    /* no signal */
   }
   return offlinePage(path);
 }
 
-async function cacheFirst(request, cacheName, ignoreSearch) {
-  const hit = await caches.match(request, { ignoreSearch });
-  if (hit) return hit;
-  const response = await fetch(request);
+/** The kept page for a path: this build's, else (its download still to come) the last downloaded build's, else any. */
+async function keptPage(path) {
+  const own = await (await caches.open(APP_CACHE)).match(path);
+  if (own) return own;
+  const filled = (await readManifest()).filled;
+  if (filled && filled.appCache && (await caches.keys()).includes(filled.appCache)) {
+    const last = await (await caches.open(filled.appCache)).match(path);
+    if (last) return last;
+  }
+  return caches.match(path);
+}
+
+/** An app file: this build's kept copy, else the network; a copy kept by another build when it is the same bytes (a
+ * file named by its content) or when there is no signal. */
+async function cacheFirst(request, cacheName) {
+  const url = new URL(request.url);
+  const own = await (await caches.open(cacheName)).match(request);
+  if (own) return own;
+  if (IMMUTABLE.test(url.pathname)) {
+    const same = await caches.match(request);
+    if (same) return same;
+  }
+  let response;
+  try {
+    response = await fetch(request);
+  } catch (error) {
+    const kept = (await caches.match(request)) || (url.origin === self.location.origin && (await caches.match(url.pathname)));
+    if (kept) return kept;
+    throw error;
+  }
   // Same-origin app files are kept by path: one with a query string is served but not kept (the cache stays bounded).
-  const keep = cacheName !== APP_CACHE || ignoreSearch || new URL(request.url).search === "";
+  const keep = cacheName !== APP_CACHE || url.search === "";
   if (keep && response && (response.ok || response.type === "opaque")) {
     const copy = response.clone();
-    void caches.open(cacheName).then((cache) => cache.put(ignoreSearch ? stripSearch(request.url) : request, copy)).catch(() => {});
+    void caches.open(cacheName).then((cache) => cache.put(request, copy)).catch(() => {});
+  }
+  return response;
+}
+
+/**
+ * Media, kept by its plain path. The page's ?v= is the start of the file's hash: when it is this build's (or the page
+ * names none) the kept copy answers; when it isn't (a page of another build) the network does, and the kept copy only
+ * with no signal or a file the server no longer has.
+ */
+async function media(request, url) {
+  const path = url.pathname;
+  const cache = await caches.open(MEDIA_CACHE);
+  const kept = await cache.match(path);
+  const asked = url.searchParams.get("v");
+  const hash = (CONFIG.mediaHash || {})[path];
+  if (kept && (!asked || !hash || hash.startsWith(asked))) return kept;
+  let response = null;
+  let failure = null;
+  try {
+    response = await fetch(request);
+  } catch (error) {
+    failure = error;
+  }
+  if (!response || !response.ok) {
+    // caches.match: a build from before 24 Dec 2026 kept its art with its app files.
+    const any = kept || (await caches.match(path));
+    if (any) return any;
+    if (failure) throw failure;
+    return response;
+  }
+  if (!kept) {
+    const copy = response.clone();
+    void cache.put(path, copy).catch(() => {});
   }
   return response;
 }
@@ -170,7 +242,7 @@ async function staleMedia(cache, paths) {
     const want = hashes[path];
     if (!want) continue;
     try {
-      const hit = await cache.match(path, { ignoreSearch: true });
+      const hit = await cache.match(path);
       if (!hit) {
         stale.add(path);
         continue;
@@ -185,10 +257,13 @@ async function staleMedia(cache, paths) {
   return stale;
 }
 
-function stripSearch(href) {
-  const url = new URL(href);
-  url.search = "";
-  return url.href;
+/** What fill() gives when the phone ran out of room for the app's files. */
+const NO_ROOM = "no-room";
+const isNoRoom = (error) => !!error && (error.name === "QuotaExceededError" || /quota/i.test(String(error)));
+/** Whether this build's download ran out of room in the last day. */
+function ranOutOfRoom(manifest) {
+  const full = manifest.full;
+  return !!full && full.version === CONFIG.version && Date.now() - full.at < FULL_RETRY_MS;
 }
 
 /**
@@ -201,11 +276,15 @@ function downloadCacheMode(path) {
   return path.startsWith("/assets/") ? "default" : "no-cache";
 }
 
-/** Fetches and stores each path (8 at a time); the paths that failed. Throws when `required` and any failed. */
+/**
+ * Fetches and stores each path (8 at a time); the paths that failed, with `noRoom` when the phone ran out of room (the
+ * rest is then not fetched: nothing more could be stored). Throws when `required` and any failed.
+ */
 async function addAll(cache, paths, required) {
   const queue = paths.slice();
   const failures = [];
   const failed = new Set();
+  failed.noRoom = false;
   const worker = async () => {
     while (queue.length > 0) {
       const path = queue.shift();
@@ -216,11 +295,15 @@ async function addAll(cache, paths, required) {
       } catch (error) {
         failures.push(String(error));
         failed.add(path);
+        if (isNoRoom(error)) {
+          failed.noRoom = true;
+          for (const left of queue.splice(0)) failed.add(left);
+        }
       }
     }
   };
   await Promise.all(Array.from({ length: 8 }, worker));
-  if (required && failures.length > 0) throw new Error(`offline install: ${failures.slice(0, 3).join(", ")}`);
+  if (required && failures.length > 0 && !failed.noRoom) throw new Error(`offline install: ${failures.slice(0, 3).join(", ")}`);
   return failed;
 }
 
@@ -263,11 +346,13 @@ async function readManifest() {
   }
 }
 
+/** Writes the record; false when it couldn't be (the next download hashes what it can't look up). */
 async function writeManifest(manifest) {
   try {
     await (await caches.open(MEDIA_CACHE)).put(MANIFEST_KEY, new Response(JSON.stringify(manifest)));
+    return true;
   } catch {
-    /* the next download hashes what it can't look up */
+    return false;
   }
 }
 
@@ -312,10 +397,24 @@ async function matchAnyApp(path) {
 
 /**
  * This build's download, only what changed: app files (required on install) and media, then the record. True
- * when everything was stored.
+ * when everything was stored; NO_ROOM when the app's files didn't fit (what was stored of them is dropped again, and the
+ * record still points at the last whole download).
  */
 async function fill(required) {
   const manifest = await readManifest();
+  try {
+    return await download(required, manifest);
+  } catch (error) {
+    if (!isNoRoom(error)) throw error;
+    const now = await readManifest();
+    const whole = now.filled && now.filled.appCache === APP_CACHE;
+    if (!whole) await caches.delete(APP_CACHE);
+    await writeManifest({ ...now, full: { version: CONFIG.version, at: Date.now() } });
+    return NO_ROOM;
+  }
+}
+
+async function download(required, manifest) {
   const prev = manifest.filled && typeof manifest.filled === "object" ? manifest.filled : null;
   const appHash = CONFIG.appHash || {};
   const app = await caches.open(APP_CACHE);
@@ -348,14 +447,48 @@ async function fill(required) {
     }
     fetchApp.push(path);
   }
-  // The kept pages name this build's files: always fetched.
-  const failedApp = await addAll(app, [...fetchApp, ...CONFIG.pages], required);
+  // The kept pages name this build's files: always fetched. With an earlier build's whole download still here they wait
+  // until every file they name has come, so what opens with no signal is always a whole build.
+  const noRoom = () => Object.assign(new Error("offline download: quota"), { name: "QuotaExceededError" });
+  const failedApp = await addAll(app, fetchApp, required);
+  if (failedApp.noRoom) throw noRoom();
+  const fillsGap = !prevApp || prev.appCache === APP_CACHE;
+  const failedPages = failedApp.size === 0 || fillsGap ? await addAll(app, CONFIG.pages, required) : new Set(CONFIG.pages);
+  if (failedPages.noRoom) throw noRoom();
   for (const path of fetchApp) if (!failedApp.has(path) && appHash[path]) storedApp[path] = appHash[path];
+
+  // Without this build's pages the last whole download is still the one to open with no signal.
+  const opens = failedPages.size === 0 || !prevApp;
+  const filledWith = (complete) => (opens ? { version: CONFIG.version, appCache: APP_CACHE, app: storedApp, complete } : prev);
+  // The app is here: said before the art, which may take the last of the phone's room.
+  if (!(await writeManifest({ ...manifest, filled: filledWith(false) }))) throw noRoom();
 
   // Media is shared between builds: only what's missing or changed is fetched.
   const media = await caches.open(MEDIA_CACHE);
   const { hashes, known, have, lazy, isStale } = await mediaState(media, manifest);
-  const failedMedia = await addAll(media, CONFIG.media.filter((p) => !have.has(p) || isStale(p)), false);
+  const fetchMedia = [];
+  let noMediaRoom = false;
+  for (const path of CONFIG.media) {
+    if (have.has(path) && !isStale(path)) continue;
+    // Art a build from before 24 Dec 2026 kept with its app files is moved here, not fetched again.
+    const moved = prevApp && hashes[path] && prevHashes[path] === hashes[path] ? await prevApp.match(path) : null;
+    if (!moved) {
+      fetchMedia.push(path);
+      continue;
+    }
+    try {
+      await media.put(path, moved);
+    } catch (error) {
+      if (!isNoRoom(error)) throw error;
+      noMediaRoom = true;
+      fetchMedia.push(path);
+    }
+  }
+  // Pictures, then sounds, then music: on a phone short of room the pictures are what a game needs most.
+  const last = (path) => (path.startsWith("/sounds/music_") ? 2 : path.startsWith("/sounds/") ? 1 : 0);
+  fetchMedia.sort((a, b) => last(a) - last(b));
+  const failedMedia = noMediaRoom ? new Set(fetchMedia) : await addAll(media, fetchMedia, false);
+  if (failedMedia.noRoom) noMediaRoom = true;
   // Media kept only once played (CONFIG.lazyMedia) is never fetched here; a kept copy whose bytes changed is
   // dropped, so the next play fetches the new one.
   const record = {};
@@ -375,8 +508,16 @@ async function fill(required) {
   }
   // Best effort and bounded: a font host that doesn't answer never holds the download's record back.
   await withTimeout(cacheGoogleFonts(), FONT_TIMEOUT_MS).catch(() => {});
-  const complete = failedApp.size === 0 && failedMedia.size === 0;
-  await writeManifest({ media: record, filled: { version: CONFIG.version, appCache: APP_CACHE, app: storedApp, complete } });
+  const complete = failedApp.size === 0 && failedPages.size === 0 && failedMedia.size === 0;
+  const full = noMediaRoom ? { full: { version: CONFIG.version, at: Date.now() } } : {};
+  const stored = fetchMedia.filter((p) => !failedMedia.has(p));
+  // Full to the brim: the last few sounds make way for the record (it is what stops the same download being tried again).
+  while (!(await writeManifest({ media: record, filled: filledWith(complete), ...full })) && stored.length > 0) {
+    for (const path of stored.splice(-10)) {
+      await media.delete(path);
+      delete record[path];
+    }
+  }
   return complete;
 }
 
@@ -387,7 +528,8 @@ function fillOnce() {
     filling = (async () => {
       const manifest = await readManifest();
       const done = manifest.filled && manifest.filled.version === CONFIG.version && manifest.filled.complete === true;
-      return done ? true : fill(false);
+      if (done) return true;
+      return ranOutOfRoom(manifest) ? false : (await fill(false)) === true;
     })().finally(() => {
       filling = null;
     });
@@ -462,6 +604,6 @@ html,body{margin:0;height:100%;background:#07070A;color:#F5F5F7;font-family:Arch
 main{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);text-align:center}
 h1{margin:0;font-size:26px;font-weight:800}p{margin:0;max-width:300px;font-size:15px;line-height:1.4;color:#BDBDCC}
 a{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 28px;border-radius:14px;background:linear-gradient(180deg,#F7D77E,#E2B23F);color:#151006;font-weight:800;font-size:16px;text-decoration:none}
-</style></head><body><main data-offline-page>${lines}</main><script>addEventListener("online",function(){fetch("/sw.js",{cache:"no-store"}).then(function(r){if(r.ok)location.reload()}).catch(function(){})})</script></body></html>`;
+</style></head><body><main data-offline-page>${lines}</main><script>(function(){function back(){fetch("/sw.js",{method:"HEAD",cache:"no-store"}).then(function(r){if(r.ok)location.reload()}).catch(function(){})}addEventListener("online",back);setInterval(function(){if(navigator.onLine!==false&&document.visibilityState==="visible")back()},5000)})()</script></body></html>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
 }

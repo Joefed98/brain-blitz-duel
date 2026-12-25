@@ -24,6 +24,7 @@ mock.module(`${process.cwd()}/src/lib/offline/db.ts`, () => ({
   getAll: async (store: string) => (store === "runs" ? [...rows.values()] : []),
   getOne: async (_store: string, id: string) => rows.get(id) ?? null,
   putOne: async (_store: string, row: Record<string, unknown>) => void rows.set(String(row["id"]), row),
+  deleteOne: async (_store: string, id: string) => void rows.delete(id),
   update: async (_store: string, id: string, change: (r: unknown) => Record<string, unknown> | null) => {
     const next = change(rows.get(id) ?? null);
     if (next) rows.set(id, next);

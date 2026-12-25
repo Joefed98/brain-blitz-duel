@@ -4,14 +4,14 @@ export const CAPTAIN_RIG_FILES: Readonly<Record<string, string>> = {
  "/cosmetics/redrawn/cel4.confetti-pop.webp": "352b37b7db",
  "/cosmetics/redrawn/cel4.gold-rush.webp": "23207f8ba3",
  "/cosmetics/redrawn/cel4.power-surge.webp": "62011676eb",
- "/cosmetics/redrawn/cel5.circuit.webp": "ac85e56cf8",
- "/cosmetics/redrawn/cel5.fireworks.webp": "2a51c6abfe",
- "/cosmetics/redrawn/cel5.shockwave.webp": "d51702c380",
- "/cosmetics/redrawn/cel5.spotlight.webp": "fc0ec7925f",
+ "/cosmetics/redrawn/cel7.circuit.webp": "bb02cdbbbb",
+ "/cosmetics/redrawn/cel7.fireworks.webp": "45f436cfcc",
+ "/cosmetics/redrawn/cel7.shockwave.webp": "f67434b6f8",
+ "/cosmetics/redrawn/cel7.spotlight.webp": "8c127d97ca",
  "/cosmetics/redrawn/se4.neon-captain.webp": "c55593a3c0",
  "/identity/captain-rig/run.webp": "99eb77be68"
 };
 /** Each sheet's frame box (width, height in px) and frame count, frames side by side. */
 export const CAPTAIN_RIG_SHEETS: Readonly<Record<string, { frame: readonly [number, number]; frames: number }>> = {"run": {"frame": [120, 160], "frames": 8}};
 /** The published files' total size in bytes (9 files). */
-export const CAPTAIN_RIG_BYTES = 251942;
+export const CAPTAIN_RIG_BYTES = 254160;

@@ -27,6 +27,9 @@ import { mixPose, type V3 } from "./athleteRig";
 import { FK10_MAN_H, FK10_ARMS, FK10_HEADS, FK10_LYING_BALL, fk10KeepLying, fk10HeroPlaced, fk10KeeperPose, fk10WallPose, runPose } from "./freekick10Pose";
 import { fk3dLayout } from "./freekick3dLayout";
 import { Footballer, KEEP, NAVY, RED } from "./footballers";
+import type { GameLook } from "@/lib/arcade/skins/look";
+import { hasBallSkin3d, SkinnedBall } from "./skins3d";
+import { WornBall } from "./skins3dWorn";
 import {
   Wake, aimSun, beam, canvasTex, clamp, contact, crowd, crowdAtlas, dome, envFrom, fbm, floodbank, freeTextures, glow, lerp, lit, mat, mesh, nightSky, noise2, paint, rng, rod, smooth, sun,
   type Atlas, type Crowd, type Fan,
@@ -446,6 +449,9 @@ export class Freekick10View implements ThreeView<Fk8State> {
   private readonly defender: Footballer;
   private readonly patches: Mesh<PlaneGeometry, MeshBasicMaterial>[] = [];
   private readonly ball: Mesh;
+  /** The player's own ball over the match ball (skins3d.ts and skins3dWorn.ts). */
+  private readonly skin: SkinnedBall;
+  private readonly worn: WornBall;
   private readonly ballPatch: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly wake = new Wake();
   private readonly ring: Mesh<RingGeometry, MeshBasicMaterial>;
@@ -497,6 +503,8 @@ export class Freekick10View implements ThreeView<Fk8State> {
     this.ball = mesh(new SphereGeometry(1, 40, 28), ballMaterial(), undefined, shadows, shadows);
     this.ballPatch = contact(0.8);
     W.add(this.ball, this.ballPatch, this.wake.mesh);
+    this.skin = new SkinnedBall(this.ball, 1, host.software);
+    this.worn = new WornBall(this.ball, 1, host.software);
     this.ring = new Mesh(new RingGeometry(0.94, 1, 56), new MeshBasicMaterial({ color: "#ffc83d", transparent: true, opacity: 0.95, depthWrite: false, side: DoubleSide, fog: false })); // design-lint-ignore: 3D game art (the pass's ring)
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.renderOrder = 2;
@@ -631,6 +639,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
     this.ballPatch.scale.set(0.36 + 0.2 * (1 - low), 0.3 + 0.14 * (1 - low), 1);
     this.ballPatch.material.opacity = 0.2 + 0.6 * low;
     this.ballPatch.visible = !claim;
+    this.skin.follow(0.01, nowMs);
 
     /* The number 10. */
     const h = fk10HeroPlaced(s);
@@ -800,7 +809,17 @@ export class Freekick10View implements ThreeView<Fk8State> {
     }
   }
 
+  /** The player's own ball, as the older view wears it (freekick3d.ts): the same place, size and turn. */
+  setLook(look: GameLook): void {
+    const ours = hasBallSkin3d(look.skin);
+    if (ours) this.worn.wear(null);
+    this.skin.wear(ours ? look.skin : null);
+    if (!ours) this.worn.wear(look.skin);
+  }
+
   dispose(): void {
+    this.worn.dispose();
+    this.skin.dispose();
     this.freeEnv();
     freeTextures(this.host.scene);
     this.atlas.target.dispose();

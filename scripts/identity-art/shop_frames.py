@@ -23,6 +23,7 @@ import numpy as np  # noqa: E402
 
 import frame_build as FB  # noqa: E402
 import shop_kit as K  # noqa: E402
+import shop_shine as Z  # noqa: E402
 import studio  # noqa: E402
 from frame_build import F  # noqa: E402
 from shop_kit import bolt_outline, bsdf, hexc, lamp, meshw, prism, wire  # noqa: E402
@@ -31,7 +32,7 @@ MASTERS, PUBLISHED = FB.MASTERS, FB.PUBLISHED
 SAMPLES = 32
 POLISH_SAMPLES = {
     "frame.s1-surge": 12, "frame.diamond": 12, "frame.firebird": 12, "frame.championship": 8,
-    "frame.gold": 6, "frame.bronze": 6, "frame.silver": 6,
+    "frame.gold": 8, "frame.bronze": 8, "frame.silver": 8, "frame.obsidian": 8, "frame.neon-circuit": 8,
 }
 W, H = 300.0, 112.0
 
@@ -215,10 +216,10 @@ def gold(layer=None):
     """Gold: a rail of black enamel between two polished gold beads, laurel growing out of each corner along both
     rails and past the card's edge, and over the middle a medal of black enamel with the Joulz bolt in gold, held
     between two sprays. (The concept's winged V was nobody's mark; the bolt is ours.)"""
-    strips(14000)
-    jewel("#FFF2DC", "#7A4A2C", "#080402", face=0.42)
-    g = rich("#D89A3A", 0.13)
-    leafg = rich("#FFBF55", 0.19)
+    strips(6000)
+    Z.jeweller("#FFFAEE", "#FFE0AC", "#C88A48", face=1.6)
+    g = Z.metal("gold", "#E0982C", "#1A0C00", "#FFF8D8", 0.11, edge=1.8, grain=0.05)
+    leafg = Z.metal("gold.leaf", "#F8AE3C", "#2C1400", "#FFF9DC", 0.13, edge=2.0, grain=0.05)
     black = studio.enamel("#050507", 0.03, "gold.black")
     rail([(-4.6, 0.2, 0), (-4.4, 1.8, 0), (-3.8, 2.9, 0), (-3.0, 2.9, 0), (-2.4, 1.9, 1), (-2.2, 1.6, 1), (2.2, 1.6, 0), (2.4, 1.9, 0), (3.0, 3.1, 0), (3.8, 3.1, 0), (4.4, 1.8, 0), (4.6, 0.2, 0)], [g, black], 5.4)
     for sx, sy in FOUR:
@@ -254,7 +255,7 @@ def gold(layer=None):
         for a in np.linspace(0, math.tau, 24, endpoint=False):
             K.ball(P(cx + r*0.92*math.cos(a), cy + r*0.92*math.sin(a), 5.55), r*0.045, leafg, seg=10)
         if up > 0:
-            prism(bolt_outline(0.23), 5.8, 8.2, rich("#FFC850", 0.34), 0.45, loc=P(cx, cy), name="bolt")
+            prism(bolt_outline(0.23), 5.8, 8.2, Z.metal("gold.bolt", "#FFC038", "#8A4A00", "#FFF8D0", 0.20, edge=2.2, grain=0.02), 0.45, loc=P(cx, cy), name="bolt")
         else:
             prism([(0, 4.4), (2.9, 0), (0, -4.4), (-2.9, 0)], 5.8, 7.6, g, 0.6, loc=P(cx, cy), name="lozenge")
 
@@ -272,11 +273,11 @@ def obsidian(layer=None):
     studio.area("violet.t", F.card_to_world(150, -60, 50), c0, 110000, 300, "#C9BAFF", size_y=30)
     from shop_rails import _facets, _fire
 
-    glass, nt, p = bsdf("obsidian", "#2A2434", rough=0.24, coat=0.8, coat_rough=0.06, spec=0.6)
+    glass, nt, p = bsdf("obsidian", "#3A3052", rough=0.20, coat=0.8, coat_rough=0.06, spec=0.6)
     K.bump(nt, p, K.voronoi(nt, None, 0.22), 0.5, 1.2)
-    rim_, ntr, pr = bsdf("obsidian.edge", "#5A4E74", 0.6, 0.24, coat=0.6)
+    rim_, ntr, pr = bsdf("obsidian.edge", "#A892E0", 0.8, 0.18, coat=1.0, emit="#7A50E0", emit_k=0.22)
     on, lit = layer == "seam", layer == "gems"
-    seam = bsdf("seam", "#2A0040", rough=0.3, emit="#C030FF", emit_k=4.2)[0] if on else bsdf("seam.off", "#2A0A52", rough=0.3, emit="#8A20E0", emit_k=0.5)[0]
+    seam = bsdf("seam", "#2A0040", rough=0.3, emit="#B828FF", emit_k=6.0)[0] if on else bsdf("seam.off", "#2A0A52", rough=0.3, emit="#8A20E0", emit_k=0.5)[0]
     rail([(-4.6, 0.2, 0), (-4.2, 2.2, 0), (-3.4, 2.7, 1), (-2.6, 2.0, 0), (0.0, 2.8, 0), (2.6, 2.0, 0), (3.4, 2.7, 1), (4.2, 2.2, 0), (4.6, 0.2, 0)], [glass, rim_], 5.4)
     rng = np.random.default_rng(12)
     # The cracks: violet light forks along each rail like lightning in rock.
@@ -291,8 +292,8 @@ def obsidian(layer=None):
             tip = (x + rng.uniform(3, 6), fixed + e) if horizontal else (fixed + e, y + rng.uniform(3, 5))
             wire([P(x, y, 3.0), P(*tip, 2.8)], 0.5, seam, radii=[1.0, 0.2], res=1)
 
-    stone = _fire("stone", 0.16, 0.0, "#0C0914", "#40365A", "#9A8CC4")
-    hot = _fire("crystal", 1.7 if lit else 0.36, 0.0, "#22045C", "#8A14F0", "#E070FF")
+    stone = Z.stone("stone", 0.16, "#050308", "#241A3C", "#7C64C8", cells=0.16, split=0.30, hot="#E4D8FF", body=0.03)
+    hot = Z.stone("crystal", 2.6 if lit else 0.40, "#1C0050", "#8A10F8", "#E068FF", cells=0.28, split=0.42, hot="#FFE0FF", body=0.12)
 
     def crystal(x, y, ang, L, w, mat, z, top=1.0, flip=1):
         """A cut point seen from above: six flat faces about a ridge, light beside dark."""
@@ -334,6 +335,9 @@ FRAMES = {
 LOOK = {"frame.gold": {"deep": 1.3, "sat": 1.08}, "frame.obsidian": {"deep": 1.2, "sat": 1.1}}  # how each is developed (K.develop), where it isn't the usual way
 
 
+# The shine pass (25 Dec 2026): these frames are finished by shop_shine.develop instead, with these settings.
+SHINE = {}
+
 # How far past the card's edge a frame may stand (the shop and Profile draw it whole; a match's card, clipped at its own
 # edge, shows the inner part: so what names a frame stands inside), and the card's own corner.
 EDGE, RADIUS = -5.2, 10.0
@@ -365,7 +369,7 @@ def tuck(pts, corner, top, foot):
 ON_RAIL = ("splinter", "trace")  # pieces that lie on a rail and stay there with it
 # How deep the middle crests may hang into the card, top and foot. A match's card drops its title, then the player's
 # number, when a frame leaves too little height (rules.ts miniLayers): 28 units between the two costs it nothing.
-DEPTH = {"frame.gold": (21, 12), "frame.silver": (19, 12), "frame.diamond": (23, 10.8), "frame.obsidian": (14.2, 10.8), "frame.neon-circuit": (14.6, 10.0), "frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (27, None)}
+DEPTH = {"frame.gold": (21, 12), "frame.silver": (19, 12), "frame.diamond": (26, 10.8), "frame.obsidian": (14.2, 10.8), "frame.neon-circuit": (14.6, 10.0), "frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (27, None)}
 BESIDE = ("frame.gold", "frame.obsidian", "frame.diamond")  # whose glow keeps clear of the name (`beside`)
 DOWN = {"frame.obsidian": 30.5}  # how far down the side a corner may stand proud of the rail
 CORNER = {"frame.neon-circuit": 4.5}  # the furthest a frame's corners come in (13 where it isn't said)
@@ -476,14 +480,28 @@ def render(item, samples, layer=None, scale=1.0):
     fit(before, item == "frame.bronze", CORNER.get(item, 13), DEPTH.get(item, (15.0, 10.8)), DOWN.get(item, 35.5))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "f.png"
-        studio.DEVELOP = lambda raw: K.develop(raw, **{"ev": -0.18, "bloom": 0.25, "sat": 1.04, "star": 0.5, "clip": beside if item in BESIDE else inside, **LOOK.get(item, {})})
+        studio.DEVELOP = lambda raw: finish(item, raw, layer)
         try:
             studio.render(out)
             img = Image.open(out)
             img.load()
         finally:
             studio.DEVELOP = None
-        return soft_shadow(img.convert("RGBA"))
+        return img.convert("RGBA")
+
+
+def finish(item, raw, layer=None):
+    """A frame's raw light as its picture. An item in shop_shine's own list (SHINE) takes the shine pass's finish; its
+    glints belong to the light that is on, so they come and go with it."""
+    clip = beside if item in BESIDE else inside
+    look = SHINE.get(item)
+    if look is None:
+        img = K.develop(raw, **{"ev": -0.18, "bloom": 0.25, "sat": 1.04, "star": 0.5, "clip": clip, **LOOK.get(item, {})})
+    else:
+        look = dict(look)
+        glints = look.pop("glints", {}).get(layer, ())
+        return Z.develop(raw, **{"clip": clip, "glints": glints, "to_px": Z.frame_px, **look}).convert("RGBA")
+    return soft_shadow(img.convert("RGBA"))
 
 
 def light(base, lit):
@@ -506,7 +524,7 @@ def master_path(key):
 
 
 def published_name(item, layer=None):
-    version = 6 if item in POLISH_SAMPLES else 5
+    version = 7 if item in SHINE else 6 if item in POLISH_SAMPLES else 5
     return f"frame{version}.{item.removeprefix('frame.')}{'.' + layer if layer else ''}.webp"
 
 
@@ -520,6 +538,7 @@ MASTER_Q = {
     "frame.silver": 46,
 }
 PUBLIC_Q = {
+    "frame.championship": (78, 80),
     "frame.championship.ruby": (17, 70),
     "frame.diamond.c": (17, 70),
     "frame.firebird": (77, 80),
@@ -527,8 +546,16 @@ PUBLIC_Q = {
     "frame.firebird.b": (35, 70),
     "frame.firebird.wings": (35, 70),
     "frame.gold": (66, 80),
-    "frame.s1-surge": (44, 80),
-    "frame.silver": (44, 80),
+    "frame.neon-circuit": (70, 76),
+    **{f"frame.neon-circuit.{k}": (42, 40) for k in ("core", "a", "b", "c")},
+    "frame.s1-surge": (66, 70),
+    "frame.silver": (40, 78),
+    "frame.silver.gems": (60, 60),
+    "frame.bronze": (76, 78),
+    "frame.bronze.vents": (60, 60),
+    "frame.obsidian": (76, 78),
+    "frame.obsidian.gems": (60, 60),
+    "frame.obsidian.seam": (60, 60),
 }
 
 
@@ -537,12 +564,12 @@ def publish(item, layer, img):
     colour; light alone is soft and needs less of both."""
     key = f"{item}.{layer}" if layer else item
     q, aq = PUBLIC_Q.get(key, (88, 80) if layer is None else (70, 70))
-    # Soft illumination alone can travel at a quarter of the linear resolution.
+    # Soft light with a few glints in it: half the linear resolution keeps the glints fine.
     mist = key == "frame.s1-surge.water"
     if mist:
         from PIL import Image
-        img = img.resize((240, 99), Image.Resampling.LANCZOS)
-        q, aq = 45, 55
+        img = img.resize((480, 198), Image.Resampling.LANCZOS)
+        q, aq = 30, 40
     b = io.BytesIO()
     img.save(b, "WEBP", quality=q, alpha_quality=aq, method=4 if mist else 6)
     (PUBLISHED / published_name(item, layer)).write_bytes(b.getvalue())
@@ -559,6 +586,7 @@ def main():
 
     FRAMES.update(shop_rails.RAILS)
     LOOK.update(shop_rails.LOOK)
+    SHINE.update(shop_rails.SHINE)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     check = "--check" in sys.argv
     asked = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--samples=")), None)

@@ -204,6 +204,11 @@ function secretKeysOf(puzzle: PuzzleData): string[] {
   return keys;
 }
 
+/** The names (never the values) of a puzzle's sealed fields: the phone's own marking stops if one is asked for (offline/phoneGrade.ts). */
+export function sealedKeysOf(puzzle: PuzzleData): readonly string[] {
+  return secretKeysOf(puzzle);
+}
+
 export function splitPuzzle(puzzle: PuzzleData): SplitPuzzle {
   const full = puzzle as unknown as Loose;
   const secrets = secretKeysOf(puzzle);

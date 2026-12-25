@@ -156,6 +156,9 @@ const GAME_LOOKS: Readonly<Record<string, Paint>> = {
 
 /* ------------------------------------------------------------------ the identity items (their live markup) */
 
+/** Half the width of the middle piece kept in a frame's picture (card units), where it is what the frame is known by. */
+const FRAME_MIDDLE: Readonly<Record<string, number>> = { "frame.diamond": 30, "frame.obsidian": 32, "frame.gold": 39 };
+
 const fill = (s: string, p: string) => s.replaceAll("{{p}}", p).replaceAll("{{founder}}", "#0001").replaceAll("{{n}}", "#0001");
 /** The lights behind an item that has no surface of its own: two of its own colours on the deep navy. */
 const GLOW: Readonly<Record<string, readonly [string, string]>> = {
@@ -210,15 +213,24 @@ function identityHtml(id: string, kind: string, k: number): string | null {
   if (kind === "frame") {
     const frame = FRAMES[id];
     if (!frame) return null;
-    // The frame closed round the picture: its left and right ends, as MiniCard joins them, round the Captain.
+    // The frame closed round the picture: its left and right ends, as MiniCard joins them, round the Captain. Where the
+    // frame is known by the piece at its middle (Diamond's stone), the middle stands between the two ends.
     const h = 126;
     const half = (h * (ART_W / ART_H)) / 2;
-    const end = (x: number, at: number, n: string) =>
-      `<svg x="${at}" y="0" width="${half}" height="${h}" viewBox="${x} -7 ${half} ${h}">${fill(frame.markup, `${p}${n}`)}</svg>`;
+    const mid = FRAME_MIDDLE[id] ?? 0;
+    const cut = (x: number, at: number, w: number, n: string) =>
+      `<svg x="${at}" y="0" width="${w}" height="${h}" viewBox="${x} -7 ${w} ${h}">${fill(frame.markup, `${p}${n}`)}</svg>`;
+    // The middle fades over the ends at its own two edges, so neither side shows a cut.
+    const soft = 7;
+    const end = mid ? half - mid + soft : half;
+    const at = (v: number) => (v / (mid * 2)).toFixed(3);
+    const middle = mid
+      ? `<defs><linearGradient id="${p}mg">${[[0, 0], [soft, 1], [mid * 2 - soft, 1], [mid * 2, 0]].map(([v, a]) => `<stop offset="${at(v!)}" stop-color="#fff" stop-opacity="${a}"></stop>`).join("")}</linearGradient><mask id="${p}mm" maskUnits="userSpaceOnUse" x="${half - mid}" y="0" width="${mid * 2}" height="${h}"><rect x="${half - mid}" y="0" width="${mid * 2}" height="${h}" fill="url(#${p}mg)"></rect></mask></defs><g mask="url(#${p}mm)">${cut(150 - mid, half - mid, mid * 2, "m-")}</g>`
+      : "";
     const look: AvatarLook = { id: "captain-joulz", colour: -1, gem: null };
     return (
       `<div class="bg" style="${glow(id)}">${RAYS}<span class="av av-frame">${avatarMarkup(look, `${p}v-`)}</span></div>` +
-      `<span class="pcard"><svg class="pcard-svg" viewBox="0 0 ${half * 2} ${h}">${end(-7, 0, "l-")}${end(307 - half, half, "r-")}</svg></span>`
+      `<span class="pcard"><svg class="pcard-svg" viewBox="0 0 ${half * 2} ${h}">${cut(-7, 0, end, "l-")}${cut(307 - end, half * 2 - end, end, "r-")}${middle}</svg></span>`
     );
   }
   if (kind === "name-colour") {
