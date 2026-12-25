@@ -262,9 +262,9 @@ const v = (body: string) => sha(body).slice(0, 10);
 // 7. Practice when a game's code can't come.
 {
   const src = readFileSync("src/routes/practice.tsx", "utf8");
-  const at = src.indexOf("if (!gameCode || !roundScreens)");
+  const at = src.indexOf("const codeGone = ready !== null && (!ready[0] || !ready[1]);");
   const block = src.slice(at, src.indexOf("setStartedAt(", at));
-  check(at > 0 && /setStage\("list"\)/.test(block) && /setNoticeRetry\(/.test(block) && /check\(\{ force: true \}\)/.test(block), "a game whose code can't come goes back to the list with Try again, and asks for the new version");
+  check(at > 0 && /if \(codeGone\) made = null;/.test(block) && /failedOnline = codeGone \|\|/.test(block) && /if \(codeGone\) void appUpdater\(\)\?\.check/.test(block) && /setStage\("list"\)/.test(block) && /setNoticeRetry\(/.test(block) && /check\(\{ force: true \}\)/.test(block), "a game whose code can't come goes back to the list with Try again, and asks for the new version");
   check(/stage === "list" && isPlayable\("wordfall"\)/.test(src), "Letterfall's words are fetched only when it can be played");
 }
 
