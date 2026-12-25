@@ -413,6 +413,8 @@ async function markup(page: Page): Promise<string> {
     .replace(/\d+(\.\d+)?\s?s\b/g, "#s")
     .replace(/(in |closes in )\d+[^<]*/g, "$1#")
     .replace(/\d{1,2}:\d{2}/g, "#:#")
+    .replace(/\d+ seconds left/g, "# seconds left")
+    .replace(/(stroke-dasharray="100" stroke-dashoffset=")[\d.]+"/g, '$1#"')
     .replace(/ style="[^"]*transform[^"]*"/g, "")
     // Polish batch R: the reveal's and intro's trays are placed from the board's measured box (display only).
     .replace(/(<div[^>]*data-(?:reveal|intro)-tray[^>]*?) style="[^"]*"/g, "$1")
