@@ -230,7 +230,13 @@ async function wellPlayed(site: Site, ph: Phone, out: string): Promise<void> {
     }
     ok(best.has(type), `${type}: has a round that scores`);
   }
-  await ph.page.goto(`${ph.origin}/practice`, { waitUntil: "commit" });
+  // Opened to the end before the signal is cut: an app cut off while it opens may open itself again (START_GUARD), under this
+  // check's feet.
+  await ph.page.goto(`${ph.origin}/practice`);
+  await ph.page.waitForFunction(() => {
+    const launch = document.querySelector("[data-launch]");
+    return !launch || launch.hasAttribute("data-leaving") || launch.hasAttribute("data-done");
+  });
   const before = Math.max(0, ...plays(site, userId(10)).map((p) => p.id));
   await ph.offline(true);
   for (const [type, round] of best) {
