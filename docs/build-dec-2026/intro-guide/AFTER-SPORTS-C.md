@@ -8,6 +8,7 @@ When it lands:
 2. In another terminal, build and serve the app: `bun scripts/staged-demos-serve.ts 5397`. Leave it running for steps 3 and 4.
 3. Record Apex and Top Bins again (their buttons move): `bun scripts/staged-demos-record.ts racing`, then `freekick`.
 4. Watch all four: `bun scripts/staged-demos-watch.ts <id>`.
+   A touch is saved at a fixed place, so a button that moves only a little can be missed without any error (Blueprint's Check was). Record Downhill (`downhill`) and Slipstream (`slipstream`) again too, compare where each thumb goes down with the saved file, and keep the new recording if any press has moved.
 5. Run `bun scripts/staged-demos-check.ts` and `bun scripts/game-guide-check.ts`.
 
 ```diff
