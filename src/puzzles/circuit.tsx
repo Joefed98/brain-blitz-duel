@@ -76,8 +76,11 @@ function OverdriveTouch({ locked, want, rev }: { locked: boolean; want: React.Mu
       const w = Math.round(arena.clientWidth);
       const h = Math.round(arena.clientHeight);
       if (w < 1 || h < 1) return;
-      const od = ctLayout(w, h, rev).od;
-      setBox((b) => (b && b.left === od.x && b.top === od.y && b.width === od.w && b.height === od.h ? b : { left: od.x, top: od.y, width: od.w, height: od.h }));
+      const { od, by, bh } = ctLayout(w, h, rev);
+      // A finger's 44 px where the strip is drawn slimmer (375x667): the touch area grows up into the gap under the board.
+      const up = Math.max(0, Math.min(44 - od.h, od.y - (by + bh)));
+      const [top, height] = [od.y - up, od.h + up];
+      setBox((b) => (b && b.left === od.x && b.top === top && b.width === od.w && b.height === height ? b : { left: od.x, top, width: od.w, height }));
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
