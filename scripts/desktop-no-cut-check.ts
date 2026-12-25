@@ -60,7 +60,8 @@ const practiceRound = (type: string): ThemeScreen => ({
   search: { game: type },
   go: async (page) => {
     await page.getByRole("button", { name: /^Ready/ }).first().click({ timeout: 45_000 });
-    await page.locator(".game-frame-context-text").first().waitFor({ timeout: 20_000 });
+    // Changed with Joe's approval, 25 Dec 2026: the desktop frame's side board stands where the old panel did.
+    await page.locator('.game-frame-context-text, [data-desk-board="left"]').first().waitFor({ timeout: 20_000 });
     await page.waitForTimeout(600);
   },
 });
