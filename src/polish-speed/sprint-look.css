@@ -77,6 +77,8 @@
   box-shadow: inset 0 1.5px 0 #ff9166, 0 2px 0 #57150a;
 }
 .spl-button:active { translate: 0 2px; }
+/* 44 px to the thumb, drawn as before. */
+.spl-button::before { content: ""; position: absolute; inset: -1px 0; }
 .spl-edge {
   position: absolute; left: 0; right: 0; top: 109px; height: 57px; z-index: 1; display: flex; justify-content: center; align-items: center; gap: 6px; opacity: 0;
   clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
