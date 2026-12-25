@@ -12,7 +12,7 @@ import { dealRoomRounds } from "./roomDeal";
 import { resultColumns } from "@/lib/round/result";
 import { encodeRoomSettings, readRoomSettings, roomLevelOf } from "./roomSettings";
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
-import { stampPlaceRev } from "./placeRule";
+import { placeSeatsOf, stampPlaceSeats } from "./placeRule";
 import { scoringModeFor } from "./roomScoring.server";
 import { DEFAULT_SCORING_MODE, roomScoringMode } from "./scoringMode";
 import { typesInCategory } from "./catalogue";
@@ -674,8 +674,9 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       // The host's level for the room (room settings; Normal for a legacy room): every player's rounds at it.
       level: stored.legacy ? undefined : roomLevelOf(stored.settings),
     }));
-    // Every room dealt from 24 Dec 2026 places its rounds by the agreed tie rules (placeRule.ts).
-    puzzles = puzzles.map(stampPlaceRev);
+    // Every room dealt from 24 Dec 2026 places its rounds by the agreed tie rules; from 25 Dec 2026 its points once given
+    // never change and no answer earns none (placeRule.ts, placeRev 2).
+    puzzles = puzzles.map((puzzle) => stampPlaceSeats(puzzle, players.length));
     roomLevel = stored.legacy ? NORMAL : roomLevelOf(stored.settings);
     console.log(
       `[room-selection] room=${room.room_code} ${stored.legacy ? `categories=${categories.join(",")}` : `settings=${encodeRoomSettings(stored.settings).join(",")}`} recentRooms=${recent.length} order=${roundOrder.join(",")}`,
@@ -1184,7 +1185,9 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
       const revealMs =
         (await scoringModeFor(client, room)) === "total"
           ? winnerRevealMsFor(players, stored ?? [], round)
-          : winnerRevealMsFor(players, stored ?? [], round, roomScoringMode(room));
+          : placeSeatsOf(room.puzzles_public[0]) !== undefined
+            ? winnerRevealMsFor(players, stored ?? [], round, roomScoringMode(room), roomTieRounds(room.puzzles_public))
+            : winnerRevealMsFor(players, stored ?? [], round, roomScoringMode(room));
       if (elapsed < revealMs) return { ok: true };
       orThrow(await finishAfterWinnerReveal(client, room.id, round), "finish room");
       return { ok: true };

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ordinal } from "@/lib/duel/ordinal";
 import { puzzleName } from "@/lib/duel/catalogue";
-import type { Standing } from "@/lib/duel/scoring";
+import type { Standing, TieRounds } from "@/lib/duel/scoring";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { PodiumAward } from "@/lib/duel/podiumAwards";
 import type { PuzzleType, RoundResultRow, StoredPuzzleType } from "@/lib/duel/types";
@@ -135,6 +135,8 @@ interface PodiumProps {
   awards?: PodiumAward[];
   mySlot: number;
   results: RoundResultRow[];
+  /** The room's roomTieRounds, so each round's points in a row's list are the ones that were given (placeRule.ts). */
+  tieRounds?: TieRounds;
   roundOrder: StoredPuzzleType[];
   isHost: boolean;
   busy: boolean;
@@ -166,6 +168,7 @@ export function Podium({
   awards = [],
   mySlot,
   results,
+  tieRounds,
   roundOrder,
   isHost,
   busy,
@@ -256,7 +259,7 @@ export function Podium({
   const marks = tieMarks(rows.map(placedOf));
   // Placings rooms (scoringMode.ts): points on every row, and each round's place in the round list.
   const placings = rows.some((row) => row.points !== undefined);
-  const roundPlaces = (round: number) => roundPlacingsOf(results, rows, round);
+  const roundPlaces = (round: number) => roundPlacingsOf(results, rows, round, tieRounds);
   // Rooms of 11+ (31 Oct 2026, up to 16): the top three and my own row, the rest one tap away.
   const big = isCompactRoom(rows.length);
   const podiumRows = big && !showAll ? listRows.filter((row) => row.position <= 3 || row.slot === mySlot) : listRows;
@@ -356,7 +359,7 @@ export function Podium({
                         {placing ? (
                           <>
                             <span data-round-place className="rs-gain font-normal">
-                              {ordinal(placing.place)} · {entry.score}
+                              {placing.none ? "No answer" : `${ordinal(placing.place)} · ${entry.score}`}
                             </span>
                             <span className="font-semibold tabular-nums">+{placing.points}</span>
                           </>

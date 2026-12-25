@@ -139,6 +139,7 @@ import { elapsedMs, formatElapsed, roundVerdict, scoreOnlyVerdict } from "@/lib/
 import {
   absentRivals,
   everyoneElseAway,
+  standingsSeats,
   finishNowInSeconds,
   allContinued,
   allIntroReady,
@@ -158,6 +159,7 @@ import {
   resultFor,
   roundBreakdown,
   duelPlacings,
+  duelRoundPlaces,
   standings,
   totalScore,
   totalScoreThrough,
@@ -528,7 +530,10 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const runMs = phase === "puzzle" ? puzzleRunMs(puzzle) : null;
 
   const mySlot = me?.player_slot ?? 0;
-  const opponentSlot = opponent?.player_slot ?? (mySlot === 1 ? 2 : 1);
+  // The other player in a two-player room, even after they left.
+  const tableSeats = standingsSeats(players, mySlot);
+  const rivalSeat = opponent ?? (tableSeats.length === 2 ? (tableSeats.find((p) => p.player_slot !== mySlot) ?? null) : null);
+  const opponentSlot = rivalSeat?.player_slot ?? (mySlot === 1 ? 2 : 1);
   // The friendly best of 3 (stage 8 PR 10, series.ts): stored on the room; one being played names its game.
   const storedSeries = readSeries(duel?.series);
   const seriesPlaying = storedSeries && storedSeries.state === "active" ? storedSeries : null;
@@ -596,7 +601,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   );
   // Stage 8 PR 3: the winner reveal's length, from the stored results exactly as the server works it out.
   const winnerMs = useMemo(
-    () => (duel ? winnerRevealMsFor(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode) : WINNER_REVEAL_MS),
+    () => (duel ? winnerRevealMsFor(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode, roomTieRounds(duel.puzzles_public)) : WINNER_REVEAL_MS),
     [duel?.round_count, roomPlayers, results, scoringMode], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Everyone's colour and icon, the same on every phone (every row, left players included).
@@ -716,7 +721,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followLooksKey]);
   const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle", stateKey);
-  const table = standings(roomPlayers, results, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
+  const table = standings(tableSeats, results, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
     const line = phase === "result" && puzzle ? nearMiss(puzzle.type, resultFor(results, row.slot, round)?.extra) : null;
     return line ? { ...row, summary: `${row.summary}, ${line}` } : row;
   });
@@ -1386,7 +1391,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
             ? (() => {
                 // A two-player room's rival may already have left: both still count, as the rounds were placed.
                 const seats = absent.length === 1 && !roomPlayers.includes(absent[0]!) ? [...roomPlayers, absent[0]!] : roomPlayers;
-                const of = (slot: number) => placingFor(results, seats, slot, scoredThrough);
+                const of = (slot: number) => placingFor(results, seats, slot, scoredThrough, tieRounds);
                 return { mine: of(mySlot), absent: absent.length === 1 ? of(absent[0]!.player_slot) : null };
               })()
             : undefined
@@ -1669,6 +1674,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
               awards={podiumAwards(roomPlayers, results, awardRoundsFor(duel), tieRounds, scoringMode, knockoutMap)}
               mySlot={mySlot}
               results={results}
+              tieRounds={tieRounds}
               roundOrder={duel.round_order}
               isHost={canPlayAgain}
               busy={rematchBusy}
@@ -1716,7 +1722,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
             myTotal={totalScore(results, mySlot)}
             opponentTotal={totalScore(results, opponentSlot)}
             breakdown={roundBreakdown(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS)}
-            placings={scoringMode === "placings" && !forfeit ? duelPlacings(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS) : null}
+            placings={scoringMode === "placings" && !forfeit ? duelPlacings(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS, tieRounds) : null}
+            lastPlaces={scoringMode === "placings" && !forfeit ? duelRoundPlaces(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS, tieRounds) : null}
             roundOrder={duel.round_order}
             busy={rematchBusy}
             isHost={canPlayAgain}
@@ -1984,7 +1991,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
           roundTitle={roundTitle}
           best={bestLine}
           myName={me.display_name}
-          opponentName={opponent?.display_name ?? "Opponent"}
+          opponentName={rivalSeat?.display_name ?? "Opponent"}
           myLook={looks.get(mySlot)}
           opponentLook={looks.get(opponentSlot)}
           mySlot={mySlot}
@@ -2110,7 +2117,10 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // Live "finished" pings (finishedPings.ts): over the frame header's name and context line; never
   // the board, the timer or the score. A puzzle's strip runs the header's width under the timer bar, one 24 px line
   // (game-fx.css; the rooms audit's F5); an arcade's sits in the header's left column, two lines.
-  const pingStrip = finishedPings.length ? (
+  // Not once the live standings are up: they tick each finisher themselves, and the strip lay over their first line (the
+  // room playthrough, 24 Dec 2026).
+  const standingsUp = !!myResult && !boardHeld && finishedWatching && !roundEnd.holding;
+  const pingStrip = finishedPings.length && !standingsUp ? (
     <FinishedPingStrip pings={finishedPings} looks={looks} lines={isArcadeScreenType(puzzle?.type) ? 2 : 1} />
   ) : null;
   // During the round, unread chat shows only as a small dot on the header's score (chatNotice.ts).
@@ -2138,7 +2148,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   ) : (
     <FrameScore
       value={myStanding?.points ?? myTotal}
-      note={<span className="text-opponent">{opponent?.display_name ?? "Opponent"} {opponentStanding?.points ?? opponentTotal}</span>}
+      note={<span className="text-opponent">{rivalSeat?.display_name ?? "Opponent"} {opponentStanding?.points ?? opponentTotal}</span>}
       extra={chatDot}
       stored={myResult ? myResult.score : null}
     />

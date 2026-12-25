@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import { checkHostPresence, fetchDuelByCode, fetchPlayers, fetchReleasedRounds, fetchResults, heartbeat } from "./api";
 import { calibrateServerClock, initServerClock, serverNow } from "./clock";
+import { roomReadOrder } from "./roomReadOrder";
 import { roomTickMs } from "./roomTick";
 import { applyPlayerUpdate, noteSeen, withSeen, type SeenMap } from "./roomSeen";
 import { isSeat, hostKey, myKeyAmong, myPublicId, seatKey } from "./seatKey";
@@ -116,7 +117,11 @@ export function useDuel(roomCode: string): DuelState {
   // Battery (31 Oct 2026): 10 a second during a round's phases, 4 between rounds (roomTick.ts).
   const now = useNow(roomTickMs(duel));
 
+  // A read never puts up a room older than the one on screen (roomReadOrder.ts).
+  const roomOrder = useRef(roomReadOrder());
+
   const load = useCallback(async () => {
+    const newest = roomOrder.current.begin();
     const found = await fetchDuelByCode(roomCode);
     if (!found) {
       setNotFound(true);
@@ -142,7 +147,7 @@ export function useDuel(roomCode: string): DuelState {
     }
     noteRoomSeen(await beat);
     if (needsReleased(found)) noteReleased(found, await fetchReleasedRounds(found.id));
-    setDuel(found);
+    if (newest()) setDuel(found);
     setPlayers(nextPlayers);
     setResults(nextResults);
     setNotFound(false);
@@ -197,7 +202,7 @@ export function useDuel(roomCode: string): DuelState {
       .channel(`duel-${roomCode}`, { config: { private: true } })
       .on("postgres_changes", { event: "*", schema: "public", table: "duels", filter: `id=eq.${roomId}` }, (payload) => {
         const row = payload.new as DuelRow | undefined;
-        if (row?.id && row.id === duelIdRef.current) setDuel(row);
+        if (row?.id && row.id === duelIdRef.current && roomOrder.current.begin()()) setDuel(row);
       })
       .on(
         "postgres_changes",
