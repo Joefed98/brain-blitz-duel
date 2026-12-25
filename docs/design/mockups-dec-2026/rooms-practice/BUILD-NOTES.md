@@ -7,8 +7,7 @@ What Joe has decided, as of 25 December 2026. The pictures named here are the re
 | Kind of room | A, three pictures | **Passed** as drawn |
 | Connect a TV | Mix 1, the Captain turns round | **Lead, not final.** Codex is giving a second opinion |
 | Practice with no clock | One version: B's page, C's lights and pale look | **Passed** as drawn |
-| First-time welcome | Choice 1 (two big cards), tutorial 2 (your go), name after the result | **Passed** |
-| Welcome: What next? | Three versions drawn. Recommended: 1, three big cards | **Waiting for Joe** |
+| First-time welcome | Choice 1 (two big cards), tutorial 2 (your go), name after the result, then What next? 1 (three big cards) | **Passed** |
 
 ## Kind of room (passed)
 
@@ -45,7 +44,7 @@ The other twelve stand: 1 to 3, 7 to 9 and 11 to 16.
 - The header, frame, sheets and buttons stay pale through play, Show answer and the end. Boards keep their own colours.
 - The end has "Another one", and a gold "Play it timed" that starts a fresh puzzle.
 
-## First-time welcome (passed, up to What next?)
+## First-time welcome (passed)
 
 The whole run on one sheet: `r3-we-5-sheet-puzzle-*` and `r3-we-5-sheet-arcade-*`.
 
@@ -55,7 +54,7 @@ The whole run on one sheet: `r3-we-5-sheet-puzzle-*` and `r3-we-5-sheet-arcade-*
 4. **The game**, on Easy: Ascend for puzzle, Blockzone for arcade (`r2-we-3-play-*`).
 5. **The result.** The game's own box, as it is today (`r2-we-4-result-*`).
 6. **The name**, on Continue (`r2-we-5-name-*`, and `r2-we-6-typing` for typing one). A made-up name is ready to keep.
-7. **What next?** Shown once, after Save. Not picked yet (below).
+7. **What next?** Three big cards: Ranked, Friends and Daily (`r3-we-1-cards`). Shown once, after Save. Each card goes straight there, and Go to Home is at the foot.
 8. **Home**, as the app draws it.
 
 To know when building:
@@ -63,17 +62,12 @@ To know when building:
 - Blockzone's tutorial needs its own set-up board, four rows each one block short. It must never be a dealt or scored round. The real game then starts empty, as Easy does today.
 - If the player closes the app before the name, they keep the made-up one and can change it in their profile.
 
-### What next? (waiting for Joe)
-
-- **1, three big cards** (`r3-we-1-cards`), recommended. Ranked, Friends and Daily, in the family of the choice screen. Each goes straight there, and Go to Home is at the foot.
-- **2, one thing now** (`r3-we-2-one-*`). The Captain offers the Daily that matches the first game, with Ranked and Friends smaller below.
-- **3, on Home itself** (`r3-we-3-home`). Home with the three places lit. "Got it" lifts the dim.
-
-To know when building:
-
-- **Ranked isn't open to new players yet.** `RATED_PLAY_FOR_EVERYONE` in `src/config/ratedConfig.ts` is false, so only testers can play it. Until it is on, the Ranked card must not show. Version 1 then has two cards (`r3-we-1-cards-no-ranked`).
+- The Daily card opens the Daily Puzzle after Ascend and the Daily Arcade after Blockzone.
+- **Ranked isn't open to new players yet.** `RATED_PLAY_FOR_EVERYONE` in `src/config/ratedConfig.ts` is false, so only testers can play it. Until it is on, the Ranked card must not show. The screen then has two cards, Friends and Daily (`r3-we-1-cards-no-ranked`).
 - Home follows the same switch. With Ranked open its top card offers the five placement matches, as drawn. Until then it is "First game complete", with Play again.
 - A room and the Daily show the 18+ beta terms first, as today.
+
+What next? versions 2 (`r3-we-2-one-*`) and 3 (`r3-we-3-home`) were not picked.
 
 ## Checked, and not checked
 
