@@ -79,8 +79,27 @@ export async function standAt(page: Page, at: number, phase: string, round?: num
   }, { into: at, phase, round });
 }
 
+/**
+ * What the two checks read on a moment's page: the moment. Its stage is game art (data-skin-off), which both pass over, so
+ * it is marked as a skinned screen; the screen it covers in the dark (the lobby, the puzzle) has its own entries, so what
+ * stands beside the stage is passed over instead.
+ */
+export function judgeMoment(): void {
+  const stage = document.querySelector(".mstage");
+  if (!stage) return;
+  for (let el: Element = stage; el.parentElement && el !== document.body; el = el.parentElement)
+    for (const beside of el.parentElement.children)
+      if (beside !== el) for (const covered of [beside, ...beside.querySelectorAll("[data-skin]")]) {
+        covered.removeAttribute("data-skin");
+        covered.setAttribute("data-skin-off", "");
+      }
+  stage.removeAttribute("data-skin-off");
+  stage.setAttribute("data-skin", "room");
+  stage.classList.add("game-screen");
+}
+
 export const momentScreen = (shot: MomentShot, theme: "dark" | "light", sizes?: ThemeScreen["sizes"]): ThemeScreen => ({
-  name: `room moments ${theme}: ${shot.id}`,
+  name: `room moments${theme === "light" ? ", light" : ""}: ${shot.id}`,
   mode: "room",
   plain: true,
   room: room("in_progress", shot.from?.phase ?? shot.phase, {
@@ -100,14 +119,7 @@ export const momentScreen = (shot: MomentShot, theme: "dark" | "light", sizes?: 
     await standAt(page, shot.walks ? 0 : shot.at, shot.phase, shot.rounds ?? 1);
     await page.locator("[data-moment]").first().waitFor({ timeout: 20_000 });
     if (shot.walks) await page.evaluate((ms) => void ((window as unknown as { __stand: number }).__stand += ms), shot.at);
-    // The stage is game art (data-skin-off), which both checks pass over: read here as a skinned screen, so its words are judged.
-    await page.evaluate(() => {
-      for (const el of document.querySelectorAll(".mstage")) {
-        el.removeAttribute("data-skin-off");
-        el.setAttribute("data-skin", "room");
-        el.classList.add("game-screen");
-      }
-    });
+    await page.evaluate(judgeMoment);
   },
   waitMs: 1_200,
 });

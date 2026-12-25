@@ -701,19 +701,19 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       }
     : null;
   const split = puzzles.map(splitPuzzle);
-  // Prepare to Duel begins as "Room starting" ends (momentTimings.ts): 1.6 s after the claim every phone saw (0.6 s for
-  // the same people again), or as soon as a slower deal is ready. A room that opens on its veto or draft starts at once.
-  const again = samePeopleAgain(room.tournament_history, players);
-  const startedAt = formatStart && formatStart.phase !== "starting" ? nowIso() : new Date(prepareStartsAtMs(Date.parse(claim.claimed_at), Date.now(), again)).toISOString();
-  // The moments' stamp, written on the claimed room, so the start below (which checks the settings are still the ones the
-  // deal read) takes it with everything else. Not written (the claim was lost, or the settings
+  // The moments' stamp (momentTimings.ts), written on the claimed room, so the start below (which checks the settings are
+  // still the ones the deal read) takes it with everything else. Not written (the claim was lost, or the settings
   // changed): the start answers "lost" by itself.
+  const again = samePeopleAgain(room.tournament_history, players);
   const settings = asJson(stampMoments(claim.selected_categories, again ? "again" : "room"));
   const { error: stampError } = await writeStartStamp(client, room.id, claim, settings);
   if (stampError) {
     await releaseRoomDeal(client, room.id, claim.claimed_at);
     throw dbError(stampError, "duel");
   }
+  // Prepare to Duel begins as "Room starting" ends: 1.6 s after the claim every phone saw (0.6 s for the same people
+  // again), or as soon as a slower deal is ready. A room that opens on its veto or draft starts at once.
+  const startedAt = formatStart && formatStart.phase !== "starting" ? nowIso() : new Date(prepareStartsAtMs(Date.parse(claim.claimed_at), Date.now(), again)).toISOString();
   // One transaction: the room, and in duel_secrets the private halves and the held public halves (released round
   // by round).
   const { data: outcome, error: startError } = await startDealtRoom(client, {
