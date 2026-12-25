@@ -8,7 +8,8 @@
  *     the room moves on; a second call changes nothing; a void match stores nothing.
  *  3. Refused: unsigned, stale, malformed, altered, or for another deal, room or round. A failing database is tried again.
  *  4. First across the line wins the round, and the scores are handed out in finishing order: nobody behind has more points
- *     than somebody ahead, a shared place shares the higher, every row still adds up, and the TV shows the final times.
+ *     than somebody ahead, a shared place shares the higher, every row still adds up, and the TV shows the final times:
+ *     in a last round only once the winner is revealed, or on its results screen in a party room that shows its last round.
  *  5. A phone can't answer such a round itself.
  *
  * Without PostgreSQL's programs this prints a NOTE locally and fails on CI.
@@ -23,6 +24,7 @@ import { elapsedMs } from "../src/lib/duel/resultPresentation";
 import { puzzlePartRows } from "../src/lib/duel/revealBreakdown";
 import { STANDARD_FINISH } from "../src/lib/duel/standard/shape";
 import { tvRoundScores } from "../src/lib/tv/tv.server";
+import { tvMomentOf } from "../src/lib/tv/tvShow";
 import { roundTopSlots } from "../src/lib/duel/roundRank";
 import { standings } from "../src/lib/duel/scoring";
 import type { DuelPlayerRow, PuzzleData, RoundResultRow } from "../src/lib/duel/types";
@@ -242,6 +244,36 @@ async function inRooms(db: LocalDb): Promise<void> {
       if (places.some((a, x) => places.some((b, y) => (a < b && given[x]! < given[y]!) || (a === b && given[x] !== given[y])))) wrong++;
     }
     check(wrong === 0, `order: in 3,000 made-up rounds of 1 to 16 nobody behind has more, and level players have the same (${wrong} wrong)`);
+  }
+  {
+    const { tvCodeFn } = await import("../src/lib/tv/tv.functions");
+    const { tvViewFor } = await import("../src/lib/tv/tv.server");
+    const last = await playCrowd<RaceState>({ ...m, setup: { level: "normal", deal: sprintDeal(dealt[2]!) }, bots: sprintField(4, 5), arrive: [0, 40, 80, 120] });
+    /** What a TV gets on each screen after the last round's race: its times and scores, whether it is held, and the standings it has. */
+    const onTv = async (extra: string[], rated = false) => {
+      const id = await room(3, [1, 2, 3], extra);
+      if (rated) q(`INSERT INTO public.mm_matches (id, duel_id, format, choice, kind) VALUES (gen_random_uuid(), '${id}', 'bo3', 'arcade', 'live')`);
+      const { code } = (await callServerFn(tvCodeFn, { roomId: id }, userToken(users[0]!))) as { code: string };
+      const settled = await post(crowdSettleBody({ ...last.row, room: id, gi: 0, round: 3 }, Date.now()));
+      const at = async (screen: string) => {
+        q(`UPDATE public.duels SET phase = '${screen}', phase_started_at = now() WHERE id = '${id}'`);
+        const view = await tvViewFor(client, code, Date.now());
+        if (!view.ok) throw new Error(`no TV view: ${view.reason}`);
+        return { moment: tvMomentOf(view), rows: view.roundScores, through: view.standingsThrough, table: view.standings.map((s) => [s.slot, s.total, s.position]) };
+      };
+      const seen = { settled, stored: rows(id, 3), reveal: await at("reveal"), result: await at("result"), winner: await at("winner_reveal") };
+      const before = same(seen.result.table, seen.reveal.table);
+      return { ...seen, before, held: settled === "200 stored" && seen.reveal.rows === null && seen.result.moment === "held" && seen.result.rows === null && before };
+    };
+    const timed = (view: { rows: { slot: number; score: number; mark?: string }[] | null }, stored: RoundResultRow[]) =>
+      view.rows?.length === 4 && view.rows.every((r) => /^\d+\.\d{2,3} s$/.test(r.mark ?? "") && r.score === stored.find((s) => s.player_slot === r.slot)!.score);
+    const usual = await onTv([]);
+    check(usual.held && timed(usual.winner, usual.stored) === true, `TV, last round: an ordinary room's times stay off until the winner is revealed (${usual.result.moment}, then ${usual.winner.rows?.map((r) => r.mark).join(", ")})`);
+    const party = await onTv(["party:room"]);
+    check(party.settled === "200 stored" && party.reveal.rows === null && party.result.moment === "round" && timed(party.result, party.stored) === true, `TV, last round: a party room's are beside the scores, as in any other round (${party.result.rows?.map((r) => `${r.score} ${r.mark}`).join(", ")})`);
+    check(party.result.through === 2 && party.before && party.winner.through === 3 && !same(party.winner.table, party.result.table), `TV, last round: its standings still wait for the winner's reveal (${JSON.stringify(party.result.table)}, then ${JSON.stringify(party.winner.table)})`);
+    check((await onTv(["party:room", "party:dark"])).held && (await onTv(["party:dark"])).held, "TV, last round: held in a party room whose host turned it off");
+    check((await onTv(["party:room"], true)).held, "TV, last round: held in a rated room, whatever its settings say");
   }
   const level = await winners(sprintField(4, 4));
   check(new Set(level.scores).size === 1 && same(level.top, [level.first]) && same(level.byPlace, level.places), `winner: level on ${level.scores[0]}, the line still decides (places ${level.places.join(", ")})`);

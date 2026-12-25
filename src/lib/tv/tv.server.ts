@@ -5,7 +5,8 @@
  *  - the current round's game only once its round has begun (its intro, as the phones receive it);
  *  - who has finished from `submitted_round` (no score);
  *  - a round's scores and the standings only through rounds every player may read (replayRoundClosed, so the final
- *    round's results wait for the winner reveal: finalRoundHeld).
+ *    round's results wait for the winner reveal: finalRoundHeld). A party room that shows its last round shows that round's
+ *    scores on its results screen too, never the standings after it (lib/live/lastRound.ts).
  */
 import type { Db } from "@/lib/data/db.server";
 import { deleteTvCodeForRoom, insertTvCode, noteTvSeen, readTvCode, readTvCodeForRoom } from "@/lib/data/tv.server";
@@ -40,7 +41,7 @@ import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
 import { raceMarks } from "@/lib/live/crowd/scores";
-import { lookingOnDark } from "@/lib/live/lastRound";
+import { lastRoundShown, lookingOnDark } from "@/lib/live/lastRound";
 import { liveScoreMax } from "@/lib/live/packet";
 import { liveTopic } from "@/lib/live/topics";
 
@@ -119,9 +120,14 @@ export async function tvReadFor(client: Db, code: string, nowMs: number, sound =
   // The final screens mark players who have gone (F10): only then is the heartbeat read.
   const players = room.status === "finished" || room.phase === "winner_reveal" ? await withPresence(client, room.id, inRoom) : inRoom;
   const resultRows = orThrow(await readRoomResults(client, room.id), "tv results");
-  // A rated or tournament room keeps its rivals' live scores off the TV (its hidden finish); asked only when it matters.
-  const match = tvLiveRound(room) !== null && (await isMatchRoom(client, room.id));
+  // A rated or tournament room keeps its rivals' live scores and its last round off the TV (its hidden finish); asked only when it matters.
+  const match = (tvLiveRound(room) !== null || lastScoresShown(room, false)) && (await isMatchRoom(client, room.id));
   return { answer: buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room)), room };
+}
+
+/** The results screen of a last round that a party room shows: its scores are up there as in any other round. */
+function lastScoresShown(room: DuelRow, match: boolean): boolean {
+  return room.status === "in_progress" && room.phase === "result" && finalRoundHeld(room, room.current_round) && lastRoundShown(room, match);
 }
 
 /** A rated or tournament room. Unknown (the read failed): counted as one, so nothing is shown that might not be. */
@@ -239,7 +245,7 @@ export function buildTvView(
   players: readonly DuelPlayerRow[],
   results: readonly RoundResultRow[],
   nowMs: number,
-  /** A rated or tournament room: no live scores on the TV. */
+  /** A rated or tournament room: no live scores on the TV, and its last round held. */
   match = false,
   /** The scoring the room is read with (roomScoring.server.ts: a rated room is always Total score). */
   mode: ScoringMode = roomScoringMode(room),
@@ -265,7 +271,8 @@ export function buildTvView(
   const finalOpen = through >= 1 && through >= roundCount;
   const finalShown = room.status === "finished" || room.phase === "winner_reveal";
   const nameOf = new Map(players.map((p) => [p.player_slot, p.display_name?.trim() || "Player"]));
-  const roundOpen = round >= 1 && replayRoundClosed(room, round);
+  const lastShown = lastScoresShown(room, match);
+  const roundOpen = round >= 1 && (lastShown || replayRoundClosed(room, round));
   return {
     ok: true,
     roomCode: room.room_code,
@@ -311,7 +318,7 @@ export function buildTvView(
         }
       : null,
     roundScores: roundOpen ? tvRoundScores(results, round, nameOf, pubs[round - 1]) : null,
-    finalHeld: playing && round >= 1 && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
+    finalHeld: playing && round >= 1 && !lastShown && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
     live: match ? null : tvLiveRound(room),
   };
 }

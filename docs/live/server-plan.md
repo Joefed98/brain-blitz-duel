@@ -732,6 +732,9 @@ December 2026: the TV needs its finale). A party room is one its host marks as s
   Neither is carried to the host's next room.
 - **What opens**: the TV's live scores and its place at the room's match, the race strip, and Follow for players who have finished.
   Racing's ghost cars stay off in every last round, as they are.
+- **The last round's scores on the TV** (Joe, 25 December 2026): a party room that shows its last round has them on the results screen, with a
+  race's final times beside them, as in any other round. The standings still wait for the winner's reveal. In every other room the
+  TV says "Scores are in" there, and the scores and times wait for that reveal. Phones hold them in every room.
 - **What never does**: a rated or tournament room, whatever its settings say.
 - **Three places hold the rule**: the app (`src/lib/live/lastRound.ts`), the show channel through the app's answer, and the
   database (`supabase/migrations/20261224170000_party_last_round.sql`), so an altered phone can't get round it.
