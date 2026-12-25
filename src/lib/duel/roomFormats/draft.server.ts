@@ -94,7 +94,7 @@ export async function draftMatchClinched(
   const rows = orThrow(await readRoomResults(client, room.id), "draft match results") ?? [];
   const wins = new Map<number, number>();
   for (let r = 1; r <= round; r++) {
-    // placeRev 2 (placeRule.ts): a game goes to the only player who answered it, even on 0, as the match's points do.
+    // placeRev 2 (placeRule.ts): a game is won by whoever its points went to; a game both score 0 in goes to nobody.
     if (placeSeatsOf(room.puzzles_public?.[0]) !== undefined) {
       const placed = roundPlacingsOf(rows, state.seats.map((slot) => ({ slot })), r, tie);
       const [one, two] = state.seats.map((slot) => placed.get(slot)!.points);
