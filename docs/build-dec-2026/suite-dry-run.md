@@ -1,8 +1,8 @@
 # Full suite dry run, 24 December 2026
 
-Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20; `b04046f2`: play21. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
+Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20; `b04046f2`: play21, play22. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 26 of 48 parts finished. So far 1035 check entries: 866 pass, 156 fail, 13 timeout.**
+**Progress: 27 of 48 parts finished. So far 1040 check entries: 871 pass, 156 fail, 13 timeout.**
 
 ## The head moved
 
@@ -1333,7 +1333,7 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | arcade-device-bottom-check.ts@5/8 | fail | 243.7 s |
 | number-demos-check.ts@2/2 | fail | 95.4 s |
 
-### play21 (running, 49 entries, 108.4 min)
+### play21 (finished, 54 entries, 126.0 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
@@ -1386,8 +1386,13 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | winner-name-fit-check.ts | pass | 81.6 s |
 | word-demos-check.ts | pass | 4.4 s |
 | strip-fit-check.ts@1/4 | pass | 277.3 s |
+| strip-fit-check.ts@2/4 | pass | 261.5 s |
+| strip-fit-check.ts@3/4 | pass | 242.6 s |
+| strip-fit-check.ts@4/4 | pass | 227.7 s |
+| practice-flow-check.ts@3/5 | pass | 198.9 s |
+| room-go-check.ts@3/3 | pass | 123.1 s |
 
-### play22 (not started)
+### play22 (running)
 
 ### play23 (not started)
 
