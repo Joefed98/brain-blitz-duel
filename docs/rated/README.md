@@ -5,6 +5,8 @@ placement, tiers and their caps, keyed on each game's dealt signature, with noth
 contract W3b, W3c and W3d build on is **`docs/rated/ratings-interface.md`**. No gameplay, scoring, stamp or deal
 changed: the engine reads finished matches' stored scores.
 
+**The career page and the match report** (what each part reads, and what is not stored): `career.md`.
+
 ## Files
 
 | Piece | File |

@@ -54,6 +54,7 @@ import type { HarnessHills } from "./hills-fixture";
 import { hillRule, hillWeekWindow, ukWeekKey } from "@/lib/leaderboards/hills";
 import { celebrationsOn } from "@/lib/fx/celebrations";
 import { RatedHarnessScreen } from "./rated-fixture";
+import { CareerHarnessScreen } from "./career-fixture";
 import { PassScreen } from "@/components/pass/PassScreen";
 import { standInPass } from "@/lib/pass/passApi";
 import type { HarnessPass } from "./pass-fixture";
@@ -866,6 +867,8 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   },
   // The rated match screens (wave 3, W3c): window.__harnessRated.screen, drawn from scripts/rated-fixture.tsx.
   rated: () => <RatedHarnessScreen />,
+  // The career page and the match report (25 Dec 2026): window.__harnessCareer, drawn from scripts/career-fixture.tsx.
+  career: () => <CareerHarnessScreen />,
   // The Pass part as the /shop route draws it (src/routes/shop.tsx), from window.__harnessPass.
   pass: () => (
     <PhoneShell tabs="shop" title="Shop">

@@ -1,8 +1,9 @@
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 import { PodiumBlock } from "@/design/art";
 import { emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
-import { Medal, Sheet } from "@/design/components";
+import { Button, Medal, Sheet } from "@/design/components";
 import {
   FitName,
   NameplateFullCard,
@@ -345,9 +346,25 @@ export function BoardPodium({
 
 /** A player's full card, opened from a row or the podium (the shared NameplateSheet; only a visible player with a card). */
 export function CardSheet({ row, onClose }: { row: BoardRow | null; onClose: () => void }) {
+  const router = useRouter({ warn: false });
   if (!row) return null;
+  const id = row.playerId;
+  const action = id ? (
+    <Button
+      variant="secondary"
+      size={52}
+      block
+      onClick={() => {
+        onClose();
+        void router?.navigate({ to: "/career" as never, search: (row.isMe ? {} : { player: id }) as never });
+      }}
+      data-card-career
+    >
+      Career
+    </Button>
+  ) : null;
   return (
-    <NameplateSheet player={rowNameplate(row)} onClose={onClose} fitName>
+    <NameplateSheet player={rowNameplate(row)} onClose={onClose} fitName action={action}>
       {row.top500 ? top500Label(row.top500) : ordinal(row.rank)}
       {" · "}
       {row.value.toLocaleString("en-GB")}

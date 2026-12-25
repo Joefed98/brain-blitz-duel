@@ -19,6 +19,7 @@ import { readDateOfBirth } from "@/lib/data/profiles.server";
 import type { Db } from "@/lib/data/db.server";
 import { ukDayKey } from "@/lib/duel/daily";
 import { nameplatesFor } from "@/lib/identity/nameplates.server";
+import { toPublic } from "@/lib/identity/publicIds.server";
 import { withinRateLimit, type RateLimit } from "@/lib/duel/rateLimit.server";
 
 import {
@@ -81,13 +82,16 @@ export async function attachCards(client: Db, rows: readonly StoredRow[]): Promi
         return new Map<string, BoardCard>();
       })
     : new Map<string, BoardCard>();
+  // Their public ids (never the account ids), for the card's Career; without them the card simply has none.
+  const publicIds = cards.size ? await toPublic(client, [...cards.keys()]).catch(() => new Map<string, string>()) : new Map<string, string>();
   return rows.map(({ pid, ...row }) => {
     const card = pid ? cards.get(pid) : undefined;
+    const playerId = pid ? publicIds.get(pid) : undefined;
     if (row.hidden) {
       const { tier: _tier, ...plain } = row;
       return plain;
     }
-    return card ? { ...row, card } : row;
+    return card ? { ...row, card, ...(playerId ? { playerId } : {}) } : row;
   });
 }
 

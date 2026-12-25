@@ -143,6 +143,8 @@ export interface BoardRow {
   boardRank?: number;
   /** The player's card (visible rows only; never on a hidden or deleted row). */
   card?: BoardCard;
+  /** Their public id, with the card only: their career opens from it (25 Dec 2026). */
+  playerId?: string;
   /** W3a's shown tier (TierId) for the nameplate's emblem: visible, placed players only. */
   tier?: string | null;
 }

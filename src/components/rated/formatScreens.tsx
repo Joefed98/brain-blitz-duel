@@ -47,6 +47,8 @@ export interface ResultScreenProps {
   onReveal: () => void;
   /** Home (P3, 22 Nov 2026): the result's way home. */
   onHome?: () => void;
+  /** The match report, game by game (25 Dec 2026; a 1v1's only). */
+  onReport?: () => void;
 }
 
 /** What the Between screen is given: the room route draws it after each game of a 4- or 8-player match. */
