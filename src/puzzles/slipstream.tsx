@@ -105,7 +105,9 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
     const t = tickNow.current;
     if (kind === "down") {
       finger.current = { trail: [{ x, y, t }], since: t, low: y >= SLIPSTREAM_HOLD_TOP, swiped: false };
-      return null;
+      // The stage follows a finger only when its press reports something; null here lost every swipe and lift. This one is
+      // never recorded: tickInput's own reading replaces it on the same tick.
+      return { k: SS_INPUT_RIDE, a: 0, b: 0, c: 0 };
     }
     const f = finger.current;
     if (!f) return null;
