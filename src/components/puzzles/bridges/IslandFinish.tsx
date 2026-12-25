@@ -119,7 +119,8 @@ function Car({ red }: { red: boolean }) {
   );
 }
 
-function Hull() {
+function Hull({ dark = false }: { dark?: boolean }) {
+  if (dark) return <path d="M-29 -8H29L19 7H-18Z" fill="#54201C" />; // design-lint-ignore: game art (the boat at dusk)
   return (
     <>
       <path d="M-27 -7Q0 -1.5 28 -9Q26 2 16 6.5L-13 6.5Q-20 1 -27 -7Z" fill="url(#il-hull)" />
@@ -151,8 +152,8 @@ function Boat({ sail }: { sail: boolean }) {
           <path className="il-wake" d="M-72 -16Q-40 -15 -8 -9M-72 -12Q-40 -12 -10 -8M-72 -7.5Q-40 -8.5 -12 -7M-67 9Q-30 12 4 6M-67 15.5Q-28 16 8 6M-67 22Q-20 20 12 6" />
         </>
       ) : null}
-      <Hull />
-      <path d={sail ? "M-6 -52V-7" : "M-2 -26V-7"} stroke="#5C2A1C" strokeWidth="2" />{/* design-lint-ignore: game art (the mast) */}
+      <Hull dark={!sail} />
+      <path d={sail ? "M-6 -52V-7" : "M-2 -26V-7"} stroke={sail ? "#5C2A1C" : "#C9CBD6"} strokeWidth="2" />{/* design-lint-ignore: game art (the mast) */}
       {sail ? (
         <>
           <path d="M-6.6 -52V-42.5L-24 -46.6Z" fill="#FF6840" />{/* design-lint-ignore: game art (the flag) */}
@@ -161,7 +162,7 @@ function Boat({ sail }: { sail: boolean }) {
           <path d="M-18 6.6Q12 9 31 -5.4" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />{/* design-lint-ignore: game art (the bow's wave) */}
         </>
       ) : (
-        <path d="M-1 -26L15 -21L-1 -14Z" fill="#F3EEE0" />// design-lint-ignore: game art (the furled sail)
+        <path d="M-1 -26L26 -14L-1 -10Z" fill="#C9CBD6" />// design-lint-ignore: game art (the furled sail)
       )}
     </>
   );
@@ -178,8 +179,9 @@ function Rings({ r, n, name, start, length = 900 }: { r: number; n: number; name
   );
 }
 
-const BEAMS_WIN = [0.03, 0.2, 0.38, 0.56, 0.74];
-const BEAMS_LOSS = [0.43, 0.56, 0.68, 0.79, 0.88];
+// Where each beam leaves the top, as a share of the sea's width (measured from the signed picture).
+const BEAMS_WIN = [0.013, 0.192, 0.372, 0.551, 0.731];
+const BEAMS_LOSS = [0.428, 0.523, 0.618, 0.713, 0.81];
 
 export function IslandFinish({
   g,
@@ -246,9 +248,9 @@ export function IslandFinish({
   const sail = { x0: water.x + Math.min(water.w * 0.34, 74 * boat + 6), x1: water.x + water.w - Math.min(water.w * 0.3, 36 * boat), y: water.y + water.h / 2 + 18 * boat };
   const beams = (win ? BEAMS_WIN : BEAMS_LOSS).map((f, k) => {
     const x = area.x + area.w * f;
-    const top = win ? 10 : 9;
-    const lean = win ? area.w * 0.42 : area.w * (0.06 + k * 0.1);
-    const foot = win ? 40 : 46 + k * 9;
+    const top = 9;
+    const lean = area.w * (win ? 0.332 : 0.08 + k * 0.098);
+    const foot = area.w * (win ? 0.147 : 0.302);
     return `M${x} ${area.y}h${top}L${x + lean + foot} ${area.y + area.h}h${-foot}Z`;
   });
 
@@ -256,14 +258,23 @@ export function IslandFinish({
     <g className={`il-fin ${win ? "il-fin-win" : "il-fin-loss"}`} aria-hidden="true" pointerEvents="none">
       <defs>
         <linearGradient id={`${uid}-beam`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={win ? "#CFE8CE" : "#8CC6E4"} stopOpacity={win ? 0.46 : 0.5} />{/* design-lint-ignore: game art (light) */}
-          <stop offset="0.6" stopColor={win ? "#B9DAC8" : "#5E9CC4"} stopOpacity={win ? 0.24 : 0.22} />{/* design-lint-ignore: game art (light) */}
-          <stop offset="1" stopColor={win ? "#9CC8C0" : "#3C7CA8"} stopOpacity="0" />{/* design-lint-ignore: game art (light) */}
+          <stop offset="0" stopColor={win ? "#F3E6C3" : "#98DEFE"} stopOpacity={win ? 0.25 : 0.39} />{/* design-lint-ignore: game art (light) */}
+          <stop offset="0.12" stopColor={win ? "#F3E6C3" : "#98DEFE"} stopOpacity={win ? 0.37 : 0.337} />{/* design-lint-ignore: game art (light) */}
+          <stop offset="0.88" stopColor={win ? "#F3E6C3" : "#98DEFE"} stopOpacity={win ? 0.026 : 0} />{/* design-lint-ignore: game art (light) */}
         </linearGradient>
         <radialGradient id={`${uid}-glow`}>
-          <stop offset="0" stopColor="#FFF0A0" stopOpacity="0.85" />{/* design-lint-ignore: game art (lantern light) */}
-          <stop offset="0.45" stopColor="#FFD35A" stopOpacity="0.42" />{/* design-lint-ignore: game art (lantern light) */}
+          <stop offset="0" stopColor="#FFF3C0" stopOpacity="0.9" />{/* design-lint-ignore: game art (lantern light) */}
+          <stop offset="0.45" stopColor="#FFDC84" stopOpacity="0.42" />{/* design-lint-ignore: game art (lantern light) */}
           <stop offset="1" stopColor="#FFC93C" stopOpacity="0" />{/* design-lint-ignore: game art (lantern light) */}
+        </radialGradient>
+        <radialGradient id={`${uid}-halo`}>
+          <stop offset="0.5" stopColor="#FFE9A8" stopOpacity="0.62" />{/* design-lint-ignore: game art (a lit island's light on the water) */}
+          <stop offset="0.72" stopColor="#FFDF90" stopOpacity="0.3" />{/* design-lint-ignore: game art (a lit island's light on the water) */}
+          <stop offset="1" stopColor="#FFDF90" stopOpacity="0" />{/* design-lint-ignore: game art (a lit island's light on the water) */}
+        </radialGradient>
+        <radialGradient id={`${uid}-sheen`}>
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.62" />{/* design-lint-ignore: game art (a flash on a coin) */}
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />{/* design-lint-ignore: game art (a flash on a coin) */}
         </radialGradient>
         <linearGradient id={`${uid}-coin`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFF3A6" />{/* design-lint-ignore: game art (an island lit gold) */}
@@ -297,7 +308,7 @@ export function IslandFinish({
             const len = plan.pace;
             return (
               <g key={`s${i}`}>
-                <line className="il-lit-wash la-fin" pathLength={1} {...line} strokeWidth={k >= 2 ? 26 : 15} style={anim("il-run", start, len)} />
+                <line className="il-lit-wash la-fin" pathLength={1} {...line} strokeWidth={k >= 2 ? 13 : 11.5} style={anim("il-run", start, len)} />
                 <line className="il-lit-glow la-fin" pathLength={1} {...line} style={anim("il-run", start, len)} />
                 <line className="il-lit-line la-fin" pathLength={1} {...line} style={anim("il-run", start, len)} />
                 {lamps(line, 40).map(([x, y], j, all) => {
@@ -305,7 +316,7 @@ export function IslandFinish({
                   return (
                     <g key={j} transform={`translate(${x} ${flat ? y - 5 : y})`}>
                       <g className="la-fin" style={anim("la-in", t, 120)}>
-                        <circle r={19} fill={`url(#${uid}-glow)`} opacity="0.7" />
+                        <circle r={21} fill={`url(#${uid}-glow)`} opacity="0.9" />
                         <Lantern />
                       </g>
                       <path className="il-star la-fin" d="M0 -15L1.4 -1.4L15 0L1.4 1.4L0 15L-1.4 1.4L-15 0L-1.4 -1.4Z" style={anim("il-flash", t, 620)} />
@@ -319,29 +330,31 @@ export function IslandFinish({
             const [x, y] = g.at(isl.cell);
             const { r } = g;
             const t = 160 + plan.at[i]! * plan.pace;
-            const up = r * 0.5;
+            const up = r * 0.62;
             return (
               <g key={isl.cell} transform={`translate(${x} ${y})`}>
                 <g className="la-fin" style={anim("la-in", t, 60)}>
-                  <circle r={r * 1.75} fill={`url(#${uid}-glow)`} opacity="0.62" />
-                  <circle r={r} fill="#8A5A1C" />{/* design-lint-ignore: game art (under a lit island) */}
-                  <g className="il-stack la-fin" style={anim("il-stack", t, 640, { "--up": `${up}px` })}>
-                    <path d={`M${-r} ${-up}V0A${r} ${r} 0 0 0 ${r} 0V${-up}Z`} fill="#E8921C" />{/* design-lint-ignore: game art (a lit island's side) */}
-                    {[0.2, 0.45, 0.7, 0.95].map((f) => (
-                      <path key={f} d={`M${-r} ${-up * f}A${r} ${r} 0 0 0 ${r} ${-up * f}`} fill="none" stroke="#FFD872" strokeWidth="1.5" />// design-lint-ignore: game art (a lit island's side)
-                    ))}
-                  </g>
+                  <circle r={r * 1.75} fill={`url(#${uid}-halo)`} />
+                  <circle cy={1.4} r={r + 0.4} fill="#8A4A14" />{/* design-lint-ignore: game art (under a lit island) */}
+                  {/* The coins under it: each springs a little less than the one above, so the stack opens and shuts. */}
+                  {[0.04, 0.24, 0.44, 0.64, 0.84].map((f) => (
+                    <g key={f} className="la-fin" style={anim("il-hop", t, 640, { "--up": `${-up * f}px` })}>
+                      <circle r={r - 0.4} fill="#E9971F" stroke="#FFE28A" strokeWidth="1.1" />{/* design-lint-ignore: game art (a lit island's side) */}
+                    </g>
+                  ))}
                   <g className="il-coin la-fin" style={anim("il-hop", t, 640, { "--up": `${-up}px` })}>
-                    <circle r={r} fill="#FFE59A" stroke="#C97A14" strokeWidth="0.8" />{/* design-lint-ignore: game art (a lit rim) */}
+                    <circle r={r} fill="#F6B93E" stroke="#B5670F" strokeWidth="0.8" />{/* design-lint-ignore: game art (a lit rim) */}
+                    <circle r={r - 1.7} fill="none" stroke="#FFF0B4" strokeWidth="1.7" />{/* design-lint-ignore: game art (a lit rim) */}
                     <circle r={r - 3.4} fill="#E58E16" />{/* design-lint-ignore: game art (a lit rim) */}
                     <circle r={r - 6} fill={`url(#${uid}-bright)`} />
                     <circle className="il-gold la-fin" r={r - 5} fill={`url(#${uid}-coin)`} style={anim("il-cool", 2_750, 520)} />
+                    <circle className="il-star la-fin" cx={-r * 0.36} cy={-r * 0.42} r={r * 0.5} fill={`url(#${uid}-sheen)`} style={anim("il-flash", t, 900)} />
                     <text className="il-num il-num-lit" dy="0.355em" textAnchor="middle" fontSize={Math.max(16, r * 0.78)}>
                       {isl.n}
                     </text>
                     <g className="il-star la-fin" style={anim("il-flash", t, 760)}>
                       <path d={`M0 ${-r * 0.75}L1.6 -1.6L${r * 0.75} 0L1.6 1.6L0 ${r * 0.75}L-1.6 1.6L${-r * 0.75} 0L-1.6 -1.6Z`} transform={`translate(${-r * 0.5} ${-r * 0.66})`} />
-                      <path className="il-rays" d={[-65, -25, 15, 60, 115, 160, 205, 250].map((a) => { const [c, s] = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)]; return `M${(c * r * 1.16).toFixed(1)} ${(s * r * 1.16).toFixed(1)}L${(c * r * 1.34).toFixed(1)} ${(s * r * 1.34).toFixed(1)}`; }).join("")} />
+                      <path className="il-rays" d={[-65, -25, 15, 60, 115, 160, 205, 250].map((a) => { const [c, s] = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)]; return `M${(c * r * 1.2).toFixed(1)} ${(s * r * 1.2).toFixed(1)}L${(c * r * 1.46).toFixed(1)} ${(s * r * 1.46).toFixed(1)}`; }).join("")} />
                     </g>
                   </g>
                 </g>
@@ -349,17 +362,19 @@ export function IslandFinish({
             );
           })}
           <g className="il-beams la-fin" style={anim("il-beams", 1_750, 1_300)}>
-            <path d={beams.join("")} fill={`url(#${uid}-beam)`} />
+            {beams.map((d, k) => (
+              <path key={k} d={d} fill={`url(#${uid}-beam)`} />
+            ))}
           </g>
         </>
       ) : (
         <>
           <rect className="il-dusk la-fin" x={area.x - 4} y={area.y} width={area.w + 8} height={area.h} style={anim("la-in", 1_300, 1_500)} />
-          {plan.spans.map(({ i, line, start }) =>
-            lamps(line, 40).map(([x, y], j, all) => (
+          {plan.spans.map(({ i, line, start, p }) =>
+            lamps(line, p.horizontal ? 22 : 40).map(([x, y], j, all) => (
               <g key={`${i}-${j}`} transform={`translate(${x} ${y})`}>
                 <g className="il-ember la-fin" style={anim("il-ember", start + (j / all.length) * plan.pace, 2_600)}>
-                  <circle r={13} fill={`url(#${uid}-glow)`} />
+                  <circle r={8.5} fill={`url(#${uid}-glow)`} />
                   <circle r={2.1} fill="#FFF6D2" />{/* design-lint-ignore: game art (a lantern seen from above) */}
                 </g>
               </g>
@@ -380,7 +395,9 @@ export function IslandFinish({
             </g>
           </g>
           <g className="il-beams la-fin" style={anim("il-beams", 1_500, 1_500)}>
-            <path d={beams.join("")} fill={`url(#${uid}-beam)`} />
+            {beams.map((d, k) => (
+              <path key={k} d={d} fill={`url(#${uid}-beam)`} />
+            ))}
           </g>
         </>
       )}

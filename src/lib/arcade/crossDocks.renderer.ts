@@ -136,7 +136,8 @@ function sprite(b: Brush, id: string, cols: number, rows: number, x: number, y: 
   c.translate(-cols / 2, -rows / 2);
   if (s.canvas) {
     const smooth = c.imageSmoothingEnabled;
-    c.imageSmoothingEnabled = !plain;
+    // Hard-edged at every size and turn; only one shrunk to less than its own pixels is smoothed.
+    c.imageSmoothingEnabled = grow < 0.7;
     c.drawImage(s.canvas as CanvasImageSource, 0, 0);
     c.imageSmoothingEnabled = smooth;
   } else paint(c);
@@ -658,15 +659,16 @@ function thrown(p: Plan, gap: boolean, x: number, y: number, t: number): { x: nu
   const land = p.row[4]!;
   const toX = gap ? x + (x < W / 2 ? 14 : -14) : x + (x < W / 2 ? 130 : -130);
   const toY = gap ? p.row[6]! + p.belt * 0.55 : p.row[7]! + p.belt * 0.65;
-  const k = ease(from(t, 300, 1650));
-  const px = Math.max(24, Math.min(W - 24, x + (x > W * 0.62 ? -1 : 1) * (34 + 84 * from(t, 300, 1500))));
+  const go = from(t, 380, 1700);
+  const k = go * go * (3 - 2 * go);
+  const px = Math.max(24, Math.min(W - 24, x + (x > W * 0.62 ? -1 : 1) * (34 + 84 * from(t, 400, 1700))));
   const above = y < land;
-  const drop = from(t, 300, 1500);
+  const drop = from(t, 400, 1700);
   return {
     x: x + (toX - x) * k,
     y: y + (toY - y) * k,
-    turn: from(t, 300, 1900) * (gap ? 4.0 : -5.6),
-    grow: 1 - 0.86 * from(t, 1900, 2800) ** 1.4,
+    turn: (from(t, 340, 1850) ** 1.15) * (gap ? 4.0 : -5.6),
+    grow: 1 - 0.76 * from(t, 1500, 3050) ** 1.1,
     px,
     py: above ? y + 24 + (land - y - 24) * drop ** 1.6 : y + 20 + 14 * drop,
   };
@@ -697,7 +699,7 @@ function finishRows(v: Scene, e: SignedEnd): void {
   c.clip();
   if (e.won) {
     // The ships burn off, and the light runs on without them.
-    const field = from(t, 700, 1500);
+    const field = from(t, 800, 1700);
     if (field > 0) {
       c.globalAlpha = field;
       c.fillStyle = "#050A20";
@@ -713,12 +715,12 @@ function finishRows(v: Scene, e: SignedEnd): void {
     }
     // One row after another, and each ship goes out at its own side with none following it on.
     for (let r = 5; r <= 8; r++) {
-      const away = from(t, 300 + ((r * 3) % 4) * 90, 1450 + ((r * 3) % 4) * 130) ** 2;
+      const away = from(t, 420 + ((r * 3) % 4) * 90, 1680 + ((r * 3) % 4) * 150) ** 2;
       if (away < 1) beltRow(b, p, r, lanes[r - 1]!, rel, 0, lanes[r - 1]!.dir * away * (W + 260), false);
     }
   } else if (e.cause === "gap") {
     // The rows tear apart where the astronaut stepped off, and draw back to the edges.
-    const k = ease(from(t, 0, 420)) * 58 + from(t, 500, 2100) ** 1.15 * W;
+    const k = ease(from(t, 0, 420)) * 58 + from(t, 500, 2100) ** 2.1 * W;
     const holes: [number, number, number][] = [];
     for (let r = 5; r <= 8; r++) {
       const y = p.row[r]! - p.belt / 2;
@@ -769,11 +771,15 @@ function finishFigures(v: Scene, e: SignedEnd): void {
   const t = e.ms;
   const mid = (p.deckTop[1] + p.deck + p.deckTop[0]) / 2;
   if (e.won) {
-    const k = from(t, 500, 1500);
+    const k = from(t, 480, 1680);
     const glide = k * k * (3 - 2 * k);
     const x = v.x + (W / 2 - v.x) * glide;
     const y = v.y + (mid - v.y) * glide;
     if (v.cargo >= 0 && t < 620) parcel(b, v.cargo, v.x + (bayX(v.cargo) + BAY_W / 2 - v.x) * from(t, 0, 520), v.y + (p.row[13]! - v.y) * ease(from(t, 0, 560)));
+    // A white flash waits where the astronaut will stand.
+    const flash = Math.sin(Math.PI * from(t, 560, 1750));
+    halo(b.c, W / 2, mid, 92, "#38F0C8", 0.7 * flash);
+    halo(b.c, W / 2, mid, 44, "#F4FFF4", flash);
     halo(b.c, x, y, 80, "#2C9CFF", 0.5 * glide);
     astronaut(b, x, y, p.short, 0, 1 + 0.45 * glide);
     return;
@@ -785,7 +791,7 @@ function finishFigures(v: Scene, e: SignedEnd): void {
   }
   const f = thrown(p, e.cause === "gap", v.x, v.y, t);
   if (v.cargo >= 0) parcel(b, v.cargo, f.px, f.py);
-  astronaut(b, f.x, f.y, p.short, f.turn, f.grow, from(t, 2800, 1900));
+  astronaut(b, f.x, f.y, p.short, f.turn, f.grow, 1 - from(t, 2850, 3150));
 }
 
 function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
@@ -799,7 +805,7 @@ function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
   // Every bay sends its light down to the lower deck, the last one docked first.
   const order = [0, 1, 2, 3, 4].map((i) => mod(i - Math.max(0, v.s.dock ?? 0), 5));
   BAYS.forEach(({ ink, light }, i) => {
-    const k = ease(from(t, 420 + order[i]! * 110, 1250 + order[i]! * 110));
+    const k = ease(from(t, 520 + order[i]! * 150, 1350 + order[i]! * 150));
     if (k <= 0) return;
     const x = bayX(i) + BAY_W / 2;
     const y0 = p.bays + p.bayH + 2;
@@ -814,7 +820,7 @@ function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
       c.fill();
     }
     // The bay itself burns white in its middle, and its beam has a bright core.
-    halo(c, x, p.bays + p.bayH / 2, 34, light, 0.75 * k);
+    halo(c, x, p.bays + p.bayH / 2, 40, light, 0.95 * k);
     halo(c, x, y0 + 6, 26, ink, 0.8 * k);
     c.globalAlpha = 0.5;
     c.fillStyle = ink;
@@ -822,17 +828,18 @@ function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
     c.globalAlpha = 1;
     c.fillStyle = light;
     c.fillRect(x - 1.8, y0, 3.6, Math.min(foot, y1) - y0);
-    star(c, x, y1 - 30, 34, light, 1 - from(t, 1500 + order[i]! * 110, 2100 + order[i]! * 60));
+    star(c, x, y1 - 30, 34, light, 1 - 0.65 * from(t, 1700 + order[i]! * 110, 2700));
   });
   // Rings open round the astronaut and one stays.
-  const stay = from(t, 900, 1500);
-  for (const [i, ink] of (["#58F0C0", PINK, VIOLET, GOLD] as const).entries()) {
-    const k = from(t, 760 + i * 190, 2500 + i * 170);
-    if (k > 0 && k < 1) ring(c, ink, Math.min(1, k * 6) * (1 - k) * 0.95, 1.5, W / 2, mid, 30 + 150 * ease(k));
+  c.globalCompositeOperation = "source-over";
+  const stay = from(t, 900, 1600);
+  for (const [i, ink] of (["#58F0C0", GOLD, "#58E8F4", PINK, VIOLET, GOLD] as const).entries()) {
+    const k = from(t, 620 + i * 190, 2050 + i * 190);
+    if (k > 0 && k < 1) ring(c, ink, Math.min(1, k * 7) * (1 - k) ** 0.8, 1.6, W / 2, mid, 10 + 150 * k);
   }
-  ring(c, GOLD, stay, 2.6, W / 2, mid, 40 + 52 * ease(stay));
+  ring(c, GOLD, stay, 2.8, W / 2, mid, 22 + 70 * ease(from(t, 900, 1800)));
   // The gold frame draws itself from the lower deck's middle to the upper's.
-  const go = from(t, 640, 1850);
+  const go = from(t, 800, 2650);
   if (go > 0) {
     const w = W / 2 - 8;
     const side = foot - head;
@@ -846,9 +853,9 @@ function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
       return pts;
     });
     for (const pts of lines) {
-      neon(c, "#FFC22E", 1, 3, () => pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))));
+      neon(c, "#FFDA48", 1, 3.2, () => pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))));
       const end = pts.at(-1)!;
-      star(c, end[0], end[1], 30, GOLD, go < 1 ? 1 : 1 - from(t, 1850, 2300));
+      star(c, end[0], end[1], 30, GOLD, go < 1 ? 1 : 1 - from(t, 2650, 2950));
     }
   }
   c.restore();
@@ -873,26 +880,27 @@ function gapNeon(c: Ctx, v: Scene, e: SignedEnd): void {
   const mid = (p.deckTop[1] + p.deck + p.deckTop[0]) / 2;
   const f = thrown(p, true, v.x, v.y, t);
   const squash = Math.min(1, p.belt / 68);
-  // Wells of light open past the decks, then fall in on themselves.
-  for (let i = 0; i < 7; i++) {
-    const open = ease(from(t, 160 + i * 40, 620 + i * 60));
-    const shut = from(t, 760, 1500 + i * 190);
-    if (open <= 0 || shut >= 1) continue;
-    const r = (186 - i * 4) * open * (1 - shut) ** 1.1;
-    ring(c, VIOLET, Math.min(1, open * 1.4), 2, v.x + (W / 2 - v.x) * from(t, 160, 700), mid, r + 3, (r * (1.16 - 0.16 * shut) + 3) * squash);
+  // Wells of light open past the decks, then fall in on themselves one behind another, evenly apart.
+  const open = ease(from(t, 160, 620));
+  for (let i = 0; i < 6 && open > 0; i++) {
+    const free = 20 + 28 * i - 0.15 * (t - 1300);
+    const r = Math.min(190 - (5 - i) * 7, free) * open;
+    if (r <= 3) continue;
+    ring(c, VIOLET, open * from(r, 3, 14), 2.2, v.x + (W / 2 - v.x) * from(t, 160, 700), mid, r, r * (1 + 0.14 * from(r, 60, 190)) * squash);
   }
-  tethers(c, p, f.x, f.y, from(t, 420, 800) * (1 - from(t, 1900, 2500)));
+  tethers(c, p, f.x, f.y, from(t, 420, 800) * (1 - 0.75 * from(t, 2100, 3100)));
 }
 
 function trafficNeon(c: Ctx, v: Scene, e: SignedEnd): void {
   const { p, x, y } = v;
   const t = e.ms;
-  const blow = from(t, 100, 700);
-  const fade = 1 - from(t, 900, 1650);
+  const blow = from(t, 100, 900);
+  const fade = 1 - from(t, 1150, 1800);
   if (blow > 0) {
-    halo(c, x, y, 170 * ease(blow), "#FF48D0", fade);
+    halo(c, x, y, 150 * ease(blow), "#FF48D0", fade);
+    halo(c, x, y, 84 * ease(blow), "#FFD8F4", 0.8 * fade);
     c.globalAlpha = fade;
-    const reach = 150 * ease(blow);
+    const reach = 128 * ease(blow);
     if (typeof c.createRadialGradient === "function") {
       const g = c.createRadialGradient(x, y, 0, x, y, reach + 1);
       g.addColorStop(0, "rgba(255,240,255,0.95)");
@@ -912,11 +920,11 @@ function trafficNeon(c: Ctx, v: Scene, e: SignedEnd): void {
     c.globalAlpha = 1;
   }
   for (let i = 0; i < 4; i++) {
-    const k = from(t, 90 + i * 170, 1900 + i * 260);
-    if (k > 0 && k < 1) ring(c, "#FF5C98", (1 - k) ** 0.8, 1.9, x, y + 40 * k, 24 + 230 * ease(k), (24 + 330 * ease(k)) * 0.98);
+    const k = from(t, 120 + i * 210, 2500 + i * 200);
+    if (k > 0 && k < 1) ring(c, "#FF5C98", (1 - k) ** 0.9, 2.1, x, y + 40 * k, 22 + 236 * k, 22 + 300 * k);
   }
   const f = thrown(p, false, x, y, t);
-  tethers(c, p, f.x, f.y, from(t, 600, 1000) * (1 - from(t, 2100, 2700)));
+  tethers(c, p, f.x, f.y, from(t, 800, 1200) * (1 - 0.75 * from(t, 2100, 3100)));
 }
 
 function clockNeon(c: Ctx, v: Scene, e: SignedEnd): void {
@@ -930,7 +938,7 @@ function clockNeon(c: Ctx, v: Scene, e: SignedEnd): void {
   const half = BAY_W / 2 + 3 + (1 - k) * 46;
   const y0 = p.bays - 3;
   const y1 = p.bays + p.bayH + 5;
-  halo(c, cx, y1 + 14, 74, ink, 0.6 * k);
+  halo(c, cx, y1 + 14, 84, ink, 0.95 * k);
   for (const [grow, w] of [[0, 2], [3, 1.6]] as const)
     for (const side of [-1, 1])
       neon(c, inkMix(ink, "#FF3C7C", 0.35), from(t, 60, 320), w, () => {
@@ -946,14 +954,14 @@ function clockNeon(c: Ctx, v: Scene, e: SignedEnd): void {
     if (g <= 0) continue;
     const y = top + p.belt * i;
     const run = (W / 2) * (g * g * (3 - 2 * g));
-    c.fillStyle = "rgba(60,210,240,0.34)";
-    c.fillRect(0, y - 7, run, 14);
-    c.fillRect(W - run, y - 7, run, 14);
-    for (const dy of [-3, 3])
-      for (const x0 of [0, W - run]) {
-        c.fillStyle = "rgba(130,244,255,0.95)";
-        c.fillRect(x0, y + dy - 1, run, 2.2);
-      }
+    for (const x0 of [0, W - run]) {
+      c.fillStyle = wash(c, 0, y - 15, 0, y + 15, [[0, "rgba(40,190,240,0)"], [0.5, "rgba(70,226,250,0.85)"], [1, "rgba(40,190,240,0)"]]);
+      c.fillRect(x0, y - 15, run, 30);
+      c.fillStyle = "#7CF2FF";
+      c.fillRect(x0, y - 3, run, 6);
+      c.fillStyle = "#F0FFFF";
+      c.fillRect(x0, y - 1.4, run, 2.8);
+    }
     const on = 1 - from(t, 1800 + i * 230, 2150 + i * 230);
     star(c, run, y, 26, CYAN, on);
     star(c, W - run, y, 26, CYAN, on);
@@ -1044,7 +1052,7 @@ export function drawCrossDocks(ctx: Ctx, s: CrossState, size: { width: number; h
     else if (end.cause === "gap") gapNeon(ctx, v, end);
     else if (end.cause === "traffic") trafficNeon(ctx, v, end);
     else clockNeon(ctx, v, end);
-    if (end.cause === "traffic") fireball(ctx, v.x, v.y, 46 * ease(from(end.ms, 60, 520)), 1 - from(end.ms, 760, 1300), 0.2);
+    if (end.cause === "traffic") fireball(ctx, v.x, v.y, 50 * ease(from(end.ms, 100, 900)), 1 - from(end.ms, 1100, 1700), 0.2);
     boxDim(ctx, end, W, h);
     bankedSign(ctx, end, W, h, 0.852);
   }

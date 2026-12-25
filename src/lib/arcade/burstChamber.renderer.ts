@@ -14,7 +14,7 @@ import { BURST_PLAYER_H, BURST_SHORT_LEN, burstCeilingOf, burstRadius, type Burs
 import { FUSION_WAVES } from "./burstFusion";
 import { BOUNCE_HEAVY, BOUNCE_LIGHT, FUSION_TUNING } from "./burstFusionTuning";
 import { reducedMotion } from "./art.renderer";
-import { ditherWash, halo, inkAt, pixelStage, wash, type PixelPass } from "./pixelStage.renderer";
+import { ditherWash, halo, inkAt, inkMix, pixelStage, wash, type PixelPass } from "./pixelStage.renderer";
 import { verticalCamera } from "./retroOrbit.renderer";
 import { fusionRadius } from "./burstFusion";
 import { bankedSign, boxDim, signedEnd, type SignedEnd } from "./signedEnd.renderer";
@@ -63,15 +63,15 @@ function oval(c: Ctx, x: number, y: number, rx: number, ry: number): void {
 
 function chamber(pass: PixelPass, h: number, floor: number): void {
   pass.still(`chamber-${h}`, (c) => {
-    c.fillStyle = wash(c, 0, 0, 0, h, [[0, "#021310"], [0.4, "#031D1B"], [0.78, "#021312"], [1, "#010C0C"]]);
+    c.fillStyle = wash(c, 0, 0, 0, h, [[0, "#021A17"], [0.22, "#031E1A"], [0.44, "#05241F"], [0.62, "#031D1A"], [0.86, "#011110"], [1, "#010B0B"]]);
     c.fillRect(0, 0, W, h);
     if (typeof c.createRadialGradient === "function") {
       c.save();
       c.translate(W / 2, coreY(h));
       c.scale(1, 1.5);
       const g = c.createRadialGradient(0, 0, 0, 0, 0, 250);
-      g.addColorStop(0, "rgba(12,84,66,0.56)");
-      g.addColorStop(0.45, "rgba(6,60,62,0.34)");
+      g.addColorStop(0, "rgba(14,92,72,0.4)");
+      g.addColorStop(0.45, "rgba(8,70,60,0.24)");
       g.addColorStop(1, "rgba(4,20,18,0)");
       c.fillStyle = g;
       c.fillRect(-W, -h, W * 2, h * 2);
@@ -79,12 +79,12 @@ function chamber(pass: PixelPass, h: number, floor: number): void {
     }
     // Corners fall away into the dark.
     for (const [x0, x1] of [[0, 70], [W, W - 70]] as const) {
-      c.fillStyle = wash(c, x0, 0, x1, 0, [[0, "rgba(1,8,8,0.34)"], [1, "rgba(1,8,8,0)"]]);
+      c.fillStyle = wash(c, x0, 0, x1, 0, [[0, "rgba(1,8,8,0.16)"], [1, "rgba(1,8,8,0)"]]);
       c.fillRect(Math.min(x0, x1), 0, 70, h);
     }
     c.lineWidth = 2;
     rings(h).forEach((r, i) => {
-      c.strokeStyle = `rgba(70,190,160,${(0.19 - i * 0.022).toFixed(3)})`;
+      c.strokeStyle = `rgba(64,190,130,${(0.125 - i * 0.013).toFixed(3)})`;
       oval(c, W / 2, coreY(h), r.rx, r.ry);
     });
     for (let i = 0; i < 26; i++) {
@@ -95,7 +95,7 @@ function chamber(pass: PixelPass, h: number, floor: number): void {
     // The deck under the line: its boards run away to the middle.
     c.fillStyle = wash(c, 0, floor, 0, h, [[0, "#11503F"], [0.35, "#0A3329"], [1, "#07261E"]]);
     c.fillRect(0, floor, W, h - floor);
-    c.strokeStyle = "rgba(52,170,130,0.36)";
+    c.strokeStyle = "rgba(52,190,140,0.4)";
     c.beginPath();
     for (let i = -7; i <= 7; i++) {
       c.moveTo(W / 2 + i * 47, floor);
@@ -105,18 +105,18 @@ function chamber(pass: PixelPass, h: number, floor: number): void {
   });
 }
 function floorLine(c: Ctx, floor: number): void {
-  c.fillStyle = "rgba(60,220,210,0.34)";
+  c.fillStyle = "rgba(60,220,210,0.3)";
   c.fillRect(0, floor - 4, W, 10);
   c.fillStyle = CYAN;
-  c.fillRect(0, floor - 1, W, 4);
-  c.fillStyle = "#B8FFFA";
-  c.fillRect(0, floor, W, 2);
+  c.fillRect(0, floor - 2, W, 4);
+  c.fillStyle = "#8CFFFA";
+  c.fillRect(0, floor - 2, W, 2);
 }
 
 /** One atom at its own radius: `squash` is the camera's, 1 where it is round. */
 function atom(c: Ctx, x: number, y: number, r: number, squash: number, size: number, turn: number, light = 1): void {
   const ink = ATOMS[size]!;
-  halo(c, x, y, r * 2.1, ink.light, 0.55 * light);
+  halo(c, x, y, r * 2.05, ink.light, 0.78 * light);
   c.save();
   c.translate(x, y);
   c.scale(1, squash);
@@ -216,6 +216,42 @@ function cannon(c: Ctx, g: number, x: number, floor: number, hot: number): void 
   c.fillRect(left - g / 2, top, g, g * 2);
 }
 
+/** The finishes' cannon, half as wide again as it grows out of the one in play: six gold steps in a dark outline, four studs. */
+const GRAND = [10, 18, 26, 34, 42, 50] as const;
+function grandCannon(c: Ctx, g: number, x: number, floor: number, k: number): void {
+  const mix = (a: number, b: number) => Math.round(a + (b - a) * k);
+  const left = Math.round(x / g) * g;
+  halo(c, x, floor - 30, 60 + 24 * k, "#FFC83C", 0.3);
+  const steps = GRAND.map((n, i) => ({ n: mix(CANNON[i]!, n), rows: mix(STEP, i === 0 || i === 5 ? 7 : 6) }));
+  for (const line of [true, false]) {
+    let y = floor;
+    for (let i = 5; i >= 0; i--) {
+      const { n, rows } = steps[i]!;
+      const x0 = left - (n / 2) * g;
+      y -= rows * g;
+      if (line) {
+        c.fillStyle = "#241504";
+        c.fillRect(x0 - g, y - g, (n + 2) * g, (rows + (i === 5 ? 1 : 2)) * g);
+        continue;
+      }
+      c.fillStyle = wash(c, x0, 0, x0 + n * g, 0, [[0, "#F6DC86"], [0.3, "#F0C022"], [0.62, "#DC861C"], [1, "#6A3C0C"]]);
+      c.fillRect(x0, y, n * g, rows * g);
+      c.fillStyle = wash(c, x0, 0, x0 + n * g, 0, [[0, "#FFF6CC"], [0.6, "#FFE68C"], [0.61, "#DCB050"], [1, "#B88A3C"]]);
+      c.fillRect(x0, y, n * g, g);
+      c.fillStyle = "rgba(70,34,2,0.5)";
+      c.fillRect(x0, y + (rows - 1) * g, n * g, g);
+      if (i === 5) c.fillRect(x0, y + (rows - 2) * g, n * g, g);
+      if (k > 0.8 && (i === 3 || i === 4))
+        for (const side of [-1, 1]) {
+          const sx = left + side * (i === 3 ? 11 : 19) * g - g;
+          halo(c, sx + g, y + 3.5 * g, 9, "#4CF0E8", 0.8);
+          c.fillStyle = "#A8FFF4";
+          c.fillRect(sx, y + 2 * g, 2 * g, 2 * g);
+        }
+    }
+  }
+}
+
 const HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
 function hud(c: Ctx, g: number, s: BurstState, unit: number): void {
   const at = (n: number) => Math.round(n / g) * g;
@@ -250,11 +286,11 @@ function hud(c: Ctx, g: number, s: BurstState, unit: number): void {
 }
 
 /** A jagged pixel fireball: red, orange, yellow, white from the outside in. */
-function fireball(c: Ctx, x: number, y: number, r: number, alpha: number, turn: number): void {
+function fireball(c: Ctx, x: number, y: number, r: number, alpha: number, turn: number, hot = false): void {
   if (r <= 1 || alpha <= 0) return;
   c.save();
   c.globalAlpha *= alpha;
-  ([[1, "#FF4A36"], [0.8, "#FF9A2E"], [0.6, "#FFE65A"], [0.36, "#FFFFFF"]] as const).forEach(([k, ink], layer) => {
+  ([[1, "#FF4A36"], [hot ? 0.9 : 0.8, "#FF9A2E"], [hot ? 0.78 : 0.6, "#FFE65A"], [hot ? 0.52 : 0.36, "#FFFFFF"]] as const).forEach(([k, ink], layer) => {
     c.fillStyle = ink;
     c.beginPath();
     for (let i = 0; i < 18; i++) {
@@ -283,6 +319,28 @@ function star(c: Ctx, x: number, y: number, r: number, ink: string, alpha: numbe
   }
   c.closePath();
   c.fill();
+  c.restore();
+}
+
+/** The strike's own star: thick, uneven points round a white middle, as signed. */
+const STRIKE = [1, 0.62, 0.86, 0.7, 0.94, 0.6, 0.8] as const;
+function strikeStar(c: Ctx, x: number, y: number, r: number, alpha: number): void {
+  if (alpha <= 0) return;
+  halo(c, x, y, r * 1.7, "#2ED8FF", 0.9 * alpha);
+  c.save();
+  c.globalAlpha *= alpha;
+  for (const [grow, ink] of [[1.12, "#8CF6FF"], [0.86, "#FFFFFF"]] as const) {
+    c.fillStyle = ink;
+    c.beginPath();
+    STRIKE.forEach((k, i) => {
+      const a = -Math.PI / 2 + (i / STRIKE.length) * TAU;
+      const b = a + Math.PI / STRIKE.length;
+      c.lineTo(x + Math.cos(a) * r * k * grow, y + Math.sin(a) * r * k * grow);
+      c.lineTo(x + Math.cos(b) * r * 0.36 * grow, y + Math.sin(b) * r * 0.36 * grow);
+    });
+    c.closePath();
+    c.fill();
+  }
   c.restore();
 }
 
@@ -315,14 +373,10 @@ function remember(ctx: object, s: BurstState): Memo {
 function beam(c: Ctx, x: number, top: number, foot: number, alpha = 1): void {
   c.save();
   c.globalAlpha *= alpha;
-  c.fillStyle = "rgba(40,190,220,0.22)";
-  c.fillRect(x - 11, top, 22, foot - top);
-  c.fillStyle = "rgba(60,220,240,0.42)";
-  c.fillRect(x - 7, top, 14, foot - top);
-  c.fillStyle = "#5CF0FF";
-  c.fillRect(x - 5, top, 10, foot - top);
-  c.fillStyle = "#FFFFFF";
-  c.fillRect(x - 3, top, 6, foot - top);
+  for (const [half, ink] of [[13, "rgba(30,170,210,0.16)"], [9, "rgba(40,200,230,0.3)"], [6, "#4CEBFF"], [3, "#FFFFFF"]] as const) {
+    c.fillStyle = ink;
+    c.fillRect(x - half, top, half * 2, foot - top);
+  }
   c.restore();
 }
 
@@ -333,9 +387,9 @@ function dome(c: Ctx, x: number, floor: number, r: number, alpha: number): void 
   halo(c, x, floor - r * 0.4, r * 1.5, "#2ED8E8", 0.28);
   c.beginPath();
   c.arc(x, floor, r, Math.PI, TAU);
-  c.fillStyle = "rgba(50,220,230,0.10)";
+  c.fillStyle = "rgba(20,120,130,0.16)";
   c.fill();
-  c.strokeStyle = "rgba(90,230,240,0.34)";
+  c.strokeStyle = "rgba(90,230,240,0.42)";
   c.lineWidth = 1.6;
   for (const k of [0.32, 0.7]) {
     c.beginPath();
@@ -356,12 +410,19 @@ const ease = (k: number) => 1 - (1 - Math.max(0, Math.min(1, k))) ** 3;
 /** 0 before `a`, 1 after `b` (ms). */
 const from = (ms: number, a: number, b: number) => Math.max(0, Math.min(1, (ms - a) / (b - a)));
 
-/** A neon line: a wide soft pass, a coloured one and a light middle. `path` lays the line. */
-function neon(c: Ctx, ink: string, alpha: number, w: number, path: () => void): void {
+/**
+ * A finish is drawn twice: `under` in the pixels, where a line leaves only the light that blooms, and every wide glow
+ * is laid; then over them, where the lines and stars are smooth. So the big soft fills stay small, and cheap.
+ */
+interface Pen {
+  c: Ctx;
+  under: boolean;
+}
+
+/** A neon line: its colour, and a light middle. `path` lays the line. */
+function neon({ c, under }: Pen, ink: string, alpha: number, w: number, path: () => void): void {
   if (alpha <= 0.01) return;
-  const passes: [number, string, number][] = arcadeReducedEffects()
-    ? [[w * 1.6, ink, 0.9]]
-    : [[w * 4.4, ink, 0.13], [w * 2.6, ink, 0.26], [w * 1.5, ink, 0.9], [w * 0.6, "#F4FFF8", 0.62]];
+  const passes: [number, string, number][] = under ? [[w * 0.95, inkMix(ink, "#FFFFFF", 0.25), 1]] : arcadeReducedEffects() ? [[w * 1.6, ink, 0.9]] : [[w * 3.4, ink, 0.2], [w * 1.4, ink, 0.92], [w * 0.5, "#FFFFFF", 0.66]];
   c.lineJoin = "round";
   for (const [width, stroke, a] of passes) {
     c.globalAlpha = alpha * a;
@@ -373,8 +434,48 @@ function neon(c: Ctx, ink: string, alpha: number, w: number, path: () => void): 
   }
   c.globalAlpha = 1;
 }
-const neonOval = (c: Ctx, ink: string, alpha: number, w: number, x: number, y: number, rx: number, ry: number) =>
-  neon(c, ink, alpha, w, () => c.ellipse(x, y, Math.max(1, rx), Math.max(1, ry), 0, 0, TAU));
+const neonOval = (pen: Pen, ink: string, alpha: number, w: number, x: number, y: number, rx: number, ry: number) =>
+  neon(pen, ink, alpha, w, () => pen.c.ellipse(x, y, Math.max(1, rx), Math.max(1, ry), 0, 0, TAU));
+/** A wide glow, in the pixels only. */
+const glow = (pen: Pen, x: number, y: number, r: number, ink: string, alpha: number) => {
+  if (pen.under && alpha > 0.01) halo(pen.c, x, y, r, ink, alpha);
+};
+/** Four long points and a white middle; its own light is in the pixels. */
+function spark(pen: Pen, x: number, y: number, r: number, ink: string, alpha: number): void {
+  if (alpha <= 0.01) return;
+  const { c, under } = pen;
+  if (under) return halo(c, x, y, r * 0.8, ink, 0.75 * alpha);
+  c.globalAlpha = alpha;
+  c.fillStyle = "#FFFFFF";
+  c.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const d = i % 2 ? r * 0.1 : r;
+    c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  c.closePath();
+  c.fill();
+  c.globalAlpha = 1;
+}
+/** Thin wedges of light thrown out of a middle. */
+function wedges({ c, under }: Pen, x: number, y: number, count: number, near: number, wide: number, alpha: number, reach: (i: number) => number, ink: (i: number) => string): void {
+  if (under || alpha <= 0.01) return;
+  c.globalAlpha = alpha;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * TAU + 0.06;
+    const len = reach(i);
+    c.fillStyle = ink(i);
+    c.beginPath();
+    c.moveTo(x + Math.cos(a - wide) * near, y + Math.sin(a - wide) * near);
+    c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+    c.lineTo(x + Math.cos(a + wide) * near, y + Math.sin(a + wide) * near);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+}
+const burnt = (pen: Pen, x: number, y: number, r: number, alpha: number, turn: number) => {
+  if (!pen.under) fireball(pen.c, x, y, r, alpha, turn, true);
+};
 
 interface Scene {
   h: number;
@@ -387,7 +488,8 @@ interface Scene {
   ay: number;
 }
 
-function winNeon(c: Ctx, e: SignedEnd, v: Scene): void {
+function winNeon(pen: Pen, e: SignedEnd, v: Scene): void {
+  const { c } = pen;
   const t = e.ms;
   const { h, x, top, ax, ay } = v;
   const cx = W / 2;
@@ -397,19 +499,21 @@ function winNeon(c: Ctx, e: SignedEnd, v: Scene): void {
   // The line of light from the cannon to the crown of the rings: straight up where the cannon stands in the middle.
   const axis = (k: number) => x + (cx - x) * (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2);
   const yAt = (k: number) => top + (crown - top) * k;
+  // The rings, the spokes and the muzzle stay lit; the column, the strands and the shells settle.
+  const settle = 1 - from(t, 2720, 3000);
 
   // The chamber's own rings light and stay lit.
   const lit = from(t, 180, 620);
-  neonOval(c, "#4FE0F0", lit, 2.1, cx, cy, outer.rx + 1, outer.ry);
-  neonOval(c, GOLD, lit * 0.34, 1.6, cx, cy, mid.rx, mid.ry);
-  neonOval(c, "#4FE0F0", lit * 0.4, 1.5, cx, cy, inner.rx, inner.ry);
+  neonOval(pen, "#48DDF0", lit, 2.4, cx, cy, outer.rx + 1, outer.ry);
+  neonOval(pen, "#A89A3A", lit * 0.62, 1.9, cx, cy, mid.rx, mid.ry);
+  neonOval(pen, "#2E9AA2", lit * 0.6, 1.8, cx, cy, inner.rx, inner.ry);
 
   // The gold column.
-  const column = from(t, 420, 800) * (1 - from(t, 2100, 2900));
-  if (column > 0) {
+  const column = from(t, 420, 900) * settle;
+  if (column > 0 && !pen.under) {
     c.globalAlpha = column;
-    for (const [w0, w1, a] of [[7, 25, 0.3], [4, 18, 0.32]] as const) {
-      c.fillStyle = wash(c, 0, top, 0, 0, [[0, inkAt("#FFF27A", 0.95)], [0.3, inkAt("#F0E060", a + 0.28)], [1, inkAt("#C8C860", a * 0.5)]]);
+    for (const [w0, w1, a] of [[8, 26, 0.3], [4, 17, 0.34]] as const) {
+      c.fillStyle = wash(c, 0, top, 0, 0, [[0, "#FFFFFF"], [0.07, inkAt("#FFFA9A", 0.95)], [0.18, inkAt("#FFEB50", a + 0.45)], [0.45, inkAt("#D8D84E", a + 0.12)], [1, inkAt("#A8B04A", a * 0.8)]]);
       c.beginPath();
       for (let i = 0; i <= 12; i++) c.lineTo(axis(i / 12) - (w0 + ((w1 - w0) * i) / 12), yAt(i / 12));
       c.lineTo(cx - w1, 0);
@@ -421,24 +525,23 @@ function winNeon(c: Ctx, e: SignedEnd, v: Scene): void {
     c.globalAlpha = 1;
   }
 
-  // Shells of light run outward from the core: green, then gold.
-  for (let i = 0; i < 13; i++) {
-    const age = from(t, 440 + i * 96, 440 + i * 96 + 1330);
+  // Shells of light run outward from the core at one speed, evenly apart: green, then gold.
+  for (let i = 0; i < 14; i++) {
+    const age = from(t, 430 + i * 100, 430 + i * 100 + 1220);
     if (age <= 0 || age >= 1) continue;
-    const r = ease(age * 0.8) * 1.34;
-    const alpha = Math.min(1, age * 7) * (1 - from(age, 0.62, 1));
-    neonOval(c, i < 6 ? GREEN : GOLD, alpha * 0.95, 2, cx, cy, outer.rx * r, outer.ry * r);
+    const r = 0.1 + age * 1.3;
+    neonOval(pen, i < 7 ? "#32EBAE" : "#F4D24C", Math.min(1, age * 7) * (1 - 0.85 * from(age, 0.66, 1)) * settle, 2.4, cx, cy, outer.rx * r, outer.ry * r);
   }
 
   // Two strands wind round the column.
-  const strands = from(t, 300, 760) * (1 - from(t, 2350, 2950));
+  const strands = from(t, 300, 800) * settle;
   if (strands > 0) {
     const turn = t / 420;
-    for (const [side, ink] of [[1, GREEN], [-1, "#FFD65A"]] as const) {
-      neon(c, ink, strands, 1.9, () => {
+    for (const [side, ink] of [[1, "#38EFA8"], [-1, "#FFD65A"]] as const) {
+      neon(pen, ink, strands, 2.3, () => {
         for (let i = 0; i <= 90; i++) {
           const k = i / 90;
-          const wide = Math.sin(k * Math.PI) ** 0.8 * 178 * Math.min(1, 0.35 + strands);
+          const wide = Math.sin(k * Math.PI) ** 0.8 * 178 * Math.min(1, 0.6 + strands);
           const px = axis(k) + side * wide * Math.sin(k * Math.PI * 2.9 + turn) * 0.98;
           if (i) c.lineTo(px, yAt(k));
           else c.moveTo(px, yAt(k));
@@ -447,65 +550,49 @@ function winNeon(c: Ctx, e: SignedEnd, v: Scene): void {
     }
   }
 
-  // The burst itself, and the spokes it leaves.
-  const blow = from(t, 160, 900);
-  const fade = 1 - from(t, 1300, 2100);
-  if (blow > 0 && fade > 0) {
-    halo(c, ax, ay, 40 + 80 * ease(blow), GREEN, 0.7 * fade);
-    c.globalAlpha = fade;
-    for (let i = 0; i < 34; i++) {
-      const a = (i / 34) * TAU + 0.06;
-      const len = (58 + ((i * 37) % 60)) * ease(blow);
-      c.fillStyle = i % 3 ? "rgba(70,245,190,0.42)" : "rgba(170,255,225,0.6)";
-      c.beginPath();
-      c.moveTo(ax + Math.cos(a - 0.045) * 18, ay + Math.sin(a - 0.045) * 18);
-      c.lineTo(ax + Math.cos(a) * len, ay + Math.sin(a) * len);
-      c.lineTo(ax + Math.cos(a + 0.045) * 18, ay + Math.sin(a + 0.045) * 18);
-      c.fill();
-    }
-    c.globalAlpha = 1;
-    fireball(c, ax, ay, 46 * ease(blow), fade, 0.2);
+  // The last atom's own burst, where it broke, and the chamber's core answering it: fire in a crown of spokes.
+  const blow = ease(from(t, 160, 620));
+  const fade = 1 - from(t, 900, 1300);
+  if (blow > 0 && fade > 0 && Math.hypot(ax - cx, ay - cy) > 60) {
+    glow(pen, ax, ay, 74 * blow, GREEN, 0.7 * fade);
+    wedges(pen, ax, ay, 22, 12, 0.05, fade, (i) => (38 + ((i * 37) % 34)) * blow, (i) => (i % 3 ? "rgba(70,245,190,0.5)" : "rgba(170,255,225,0.7)"));
+    burnt(pen, ax, ay, 30 * blow, fade, 0.2);
   }
-  // The chamber's core answers it, wherever the last atom broke, and keeps the spokes.
-  const core = from(t, 380, 760) * (1 - from(t, 1700, 2350));
+  const core = ease(from(t, 420, 1100)) * (1 - from(t, 1450, 1850));
   if (core > 0) {
-    halo(c, cx, cy, 120, GREEN, 0.8 * core);
-    halo(c, cx, cy, 64, "#FFE860", core);
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * TAU + 0.1;
-      const len = (72 + ((i * 31) % 52)) * core;
-      c.globalAlpha = core * (i % 3 ? 0.75 : 0.95);
-      c.fillStyle = i % 3 ? "#50F0C0" : "#FFF2A0";
-      c.beginPath();
-      c.moveTo(cx + Math.cos(a - 0.05) * 8, cy + Math.sin(a - 0.05) * 8);
-      c.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
-      c.lineTo(cx + Math.cos(a + 0.05) * 8, cy + Math.sin(a + 0.05) * 8);
-      c.fill();
+    glow(pen, cx, cy, 130, "#2BE0A0", 0.85 * core);
+    glow(pen, cx, cy, 70, "#FFE860", core);
+    wedges(pen, cx, cy, 40, 40, 0.036, core, (i) => 44 + (52 + ((i * 31) % 66)) * core, (i) => (i % 3 ? "rgba(54,226,176,0.66)" : "rgba(170,255,214,0.8)"));
+    burnt(pen, cx, cy, 50 * Math.min(1, core * 1.3), Math.min(1, core * 1.6), 0.2);
+    if (!pen.under) {
+      halo(c, cx, cy, 50, "#FFEE5A", 0.95 * core);
+      halo(c, cx, cy, 34, "#FFFFFF", core);
     }
-    c.globalAlpha = 1;
-    halo(c, cx, cy, 34, "#FFFFFF", core);
-    halo(c, cx, cy, 20, "#FFFFFF", core);
   }
-  const spokes = from(t, 1500, 2000);
-  for (let i = 0; i < 12 && spokes > 0; i++) {
-    const a = (i / 12) * TAU;
-    const len = i % 3 === 0 ? 24 : 15 + ((i * 5) % 6);
-    neon(c, "#E8E04A", spokes * 0.8, 1.7, () => {
-      c.moveTo(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5);
-      c.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
-    });
+  const spokes = from(t, 1500, 1900);
+  if (spokes > 0) {
+    glow(pen, cx, cy, 26, "#D8D040", 0.7 * spokes);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU;
+      const len = i % 3 === 0 ? 24 : 15 + ((i * 5) % 6);
+      neon(pen, "#F0E458", spokes, 2, () => {
+        c.moveTo(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5);
+        c.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+      });
+    }
   }
 
   // Sparks ride out on the shells.
   for (let i = 0; i < 18; i++) {
-    const age = from(t, 620 + (i % 5) * 160, 2500 + (i % 4) * 140);
+    const age = from(t, 760 + (i % 6) * 150, 2350 + (i % 5) * 150);
     if (age <= 0 || age >= 1) continue;
     const a = i * 2.4 + 0.5;
-    const d = 50 + 190 * ease(age);
-    star(c, (i % 3 ? cx : ax) + Math.cos(a) * d * 0.92, (i % 3 ? cy : ay) + Math.sin(a) * d * 1.18, 25 * (0.7 + ((i * 3) % 4) * 0.12), i % 3 ? "#8CFFF0" : GOLD, Math.min(1, age * 6) * (1 - from(age, 0.7, 1)));
+    const d = 50 + 185 * age;
+    spark(pen, cx + Math.cos(a) * d * 0.92, cy + Math.sin(a) * d * 1.3, 25 * (0.7 + ((i * 3) % 4) * 0.12), i % 3 ? "#8CFFF0" : GOLD, Math.min(1, age * 6) * (1 - from(age, 0.7, 1)));
   }
-  halo(c, x, top, 74, GOLD, 0.6 * from(t, 120, 500));
-  halo(c, x, top, 22, "#FFFFFF", from(t, 120, 500) * (1 - from(t, 2500, 3000) * 0.4));
+  const muzzle = from(t, 120, 500);
+  glow(pen, x, top, 78, "#F0B428", 0.75 * muzzle * (0.6 + 0.4 * settle));
+  if (!pen.under) halo(c, x, top, 20, "#FFF7B0", muzzle * (0.55 + 0.45 * settle));
 }
 
 /** The cracks: a bearing (from straight up), a length and a colour each. */
@@ -526,132 +613,153 @@ function crackPoints(i: number, x: number, y: number, short: number): [number, n
   return out;
 }
 
-function impactNeon(c: Ctx, e: SignedEnd, v: Scene): void {
+function impactNeon(pen: Pen, e: SignedEnd, v: Scene): void {
+  const { c, under } = pen;
   const t = e.ms;
   const { h, x, top } = v;
   const cx = W / 2;
   const cy = coreY(h);
-  const y = top + 6;
+  const y = top + 2;
   // The chamber's rings run furnace orange, then go out.
-  const ring = from(t, 220, 640) * (1 - from(t, 2250, 2950));
-  rings(h).slice(0, 4).forEach((r) => neonOval(c, ORANGE, ring, 2.1, cx, cy, r.rx, r.ry));
+  const ring = 0.95 * from(t, 260, 900) * (1 - 0.35 * from(t, 2100, 2700)) * (1 - from(t, 2700, 3000));
+  rings(h).slice(0, 4).forEach((r) => neonOval(pen, "#F08A3A", ring, 2.3, cx, cy, r.rx, r.ry));
+
+  // The blast: fire, a crown of rays, and one ring that opens from it. It burns out over the cannon, which stays white hot.
+  const blow = ease(from(t, 160, 900));
+  const fire = 1 - from(t, 1000, 1550);
+  const rays = 1 - from(t, 1350, 1850);
+  if (blow > 0) {
+    glow(pen, x, y, 40 + 95 * blow * (0.6 + 0.4 * rays), "#FF5A34", 0.55 + 0.4 * rays);
+    glow(pen, x, y, 30 + 40 * blow, "#FFB23C", 0.6 + 0.3 * rays);
+    wedges(pen, x, y, 44, 14, 0.045, 0.25 * blow + 0.75 * rays, (i) => (52 + ((i * 41) % 100)) * blow * (0.42 + 0.58 * rays), (i) => (i % 2 ? "rgba(255,150,70,0.5)" : "rgba(255,216,140,0.72)"));
+    burnt(pen, x, y, 62 * blow, fire, 0.1);
+    if (!under) {
+      halo(c, x, y - 1, 48, "#FFD860", 0.9 * Math.max(fire, 0.3) * blow);
+      halo(c, x, y - 1, 34, "#FFE9B0", 0.85);
+      halo(c, x, y - 1, 20, "#FFFFFF", 1);
+      // What is left of the fire: short white-hot rays on the muzzle.
+      c.strokeStyle = "#FFF0DC";
+      c.lineWidth = 1.3;
+      c.globalAlpha = 0.85 * blow;
+      c.beginPath();
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * TAU + 0.1;
+        const len = i % 5 === 0 ? 50 : 18 + ((i * 7) % 5) * 5;
+        c.moveTo(x, y);
+        c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+      }
+      c.stroke();
+      c.globalAlpha = 1;
+    }
+  }
+  const wave = from(t, 260, 1900);
+  if (wave > 0 && wave < 1) neon(pen, "#FF9A48", 0.95 * (1 - wave) ** 0.7, 2.2, () => c.arc(x, y, 34 + 122 * ease(wave * 1.1), 0, TAU));
 
   // Lightning along the deck, either side.
   const deck = from(t, 160, 380);
   for (const side of [-1, 1]) {
     for (const [far, up] of [[1, 0], [0.86, 1]] as const) {
-      neon(c, "#FFB878", deck * 0.9, 1.8, () => {
+      neon(pen, "#FFA860", deck, 2, () => {
         const pts = up
           ? [[6, 4], [64, 14], [48, 24], [94, 34], [84, 46], [150 * far, 20]]
-          : [[4, 14], [44, 28], [70, 26], [58, 6], [128, -14], [118, 0], [190, 26]];
-        pts.forEach(([dx, dy], i) => (i ? c.lineTo(x + side * dx!, y + 6 + dy!) : c.moveTo(x + side * dx!, y + 6 + dy!)));
+          : [[4, 14], [44, 28], [70, 26], [58, 6], [128, -20], [118, 0], [190, 26]];
+        pts.forEach(([dx, dy], i) => (i ? c.lineTo(x + side * dx!, y + 10 + dy!) : c.moveTo(x + side * dx!, y + 10 + dy!)));
       });
     }
   }
 
-  // The blast.
-  const blow = from(t, 140, 760);
-  const fade = 1 - from(t, 1500, 2300);
-  if (blow > 0) {
-    halo(c, x, y, 160 * ease(blow), "#FF7A2E", 0.9 * Math.max(0.6, fade));
-    c.globalAlpha = Math.max(0.7, fade);
-    for (let i = 0; i < 40; i++) {
-      const a = (i / 40) * TAU + 0.03;
-      const len = (60 + ((i * 41) % 96)) * ease(blow) * (0.5 + 0.5 * fade);
-      c.fillStyle = i % 2 ? "rgba(255,160,80,0.5)" : "rgba(255,220,150,0.7)";
-      c.beginPath();
-      c.moveTo(x + Math.cos(a - 0.05) * 16, y + Math.sin(a - 0.05) * 16);
-      c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
-      c.lineTo(x + Math.cos(a + 0.05) * 16, y + Math.sin(a + 0.05) * 16);
-      c.fill();
-    }
-    c.globalAlpha = 1;
-    fireball(c, x, y, 66 * ease(blow), fade, 0.1);
-    halo(c, x, y, 84, "#FFC04A", 0.6 + 0.4 * fade);
-    halo(c, x, y - 2, 48, "#FFFFFF", 1);
-    halo(c, x, y - 2, 30, "#FFFFFF", 0.7 + 0.3 * fade);
-  }
-  for (const start of [180, 420]) {
-    const age = from(t, start, start + 1300);
-    if (age > 0 && age < 1) neon(c, ORANGE, 0.8 * (1 - age), 1.4, () => c.arc(x, y, 20 + 170 * ease(age), 0, TAU));
-  }
-
-  // Cracks climb from the cannon, a spark at the head of each.
+  // Cracks climb from the cannon at one speed, a spark at the head of each until it stops.
   const short = Math.min(1, h / 792);
   CRACKS.forEach(([, , ink], i) => {
-    const k = ease(from(t, 480 + ((i * 3) % 5) * 60, 2050 + ((i * 7) % 4) * 90));
+    const stop = 1950 + ((i * 7) % 5) * 105;
+    const k = from(t, 560 + ((i * 3) % 5) * 70, stop);
     if (k <= 0) return;
     const pts = crackPoints(i, x, y, short);
-    const at = k * (pts.length - 1);
-    const whole = Math.floor(at);
+    const at = (1 - (1 - k) ** 1.25) * (pts.length - 1);
+    const whole = Math.min(pts.length - 1, Math.floor(at));
     const [p, q] = [pts[whole]!, pts[Math.min(pts.length - 1, whole + 1)]!];
     const head: [number, number] = [p[0] + (q[0] - p[0]) * (at - whole), p[1] + (q[1] - p[1]) * (at - whole)];
-    neon(c, ink, 0.95, 1.8, () => {
+    neon(pen, ink === PINK ? "#F2506E" : "#EE8A3C", 0.95, 2.1, () => {
       c.moveTo(pts[0]![0], pts[0]![1]);
       for (let n = 1; n <= whole; n++) c.lineTo(pts[n]![0], pts[n]![1]);
       c.lineTo(head[0], head[1]);
     });
-    star(c, head[0], head[1], 27, ink === PINK ? "#FF9AC0" : "#FFD08A", 1 - from(t, 1950, 2300));
+    spark(pen, head[0], head[1], 25, ink === PINK ? "#FF7AA8" : "#FFB45A", from(k, 0, 0.12) * (1 - from(t, stop, stop + 180)));
   });
 }
 
-function clockNeon(c: Ctx, e: SignedEnd, v: Scene, left: boolean): void {
+function clockNeon(pen: Pen, e: SignedEnd, v: Scene, left: boolean): void {
+  const { c, under } = pen;
   const t = e.ms;
   const { h, x, top, ax, ay } = v;
   const scale = Math.min(1, h / 792);
-  // The rings close in on the atom that is left.
-  for (let i = 0; i < 8; i++) {
-    const age = from(t, 100 + i * 50, 1150 + i * 170);
-    if (age <= 0 || age >= 1) continue;
-    const r = (1 - age ** 1.25) * (150 + i * 34) * 1.05 + 6;
-    neonOval(c, i % 2 ? VIOLET : "#4FE8F0", Math.min(1, age * 5) * (1 - from(age, 0.93, 1)), 2, ax + (W / 2 - ax) * Math.min(1, r / 260), ay, r, r * 1.62 * scale + 2);
+  // The rings close in on the atom that is left, one behind another, and go out as they reach it.
+  const near = from(t, 200, 620);
+  for (let i = 0; i < 7 && near > 0; i++) {
+    const free = 54 + 30 * i + 0.152 * (1300 - t);
+    const r = Math.min(190 + i * 4, free);
+    const alpha = near * from(r, 9, 22) * (free > 196 ? (i > 5 ? 0.25 : 0.6) : 1);
+    if (alpha <= 0) continue;
+    neonOval(pen, i % 2 ? "#4AE4F2" : "#A98CF0", alpha, 2.2, ax + (W / 2 - ax) * Math.min(1, r / 200), ay, r, r * (1.05 + 0.5 * Math.min(1, r / 140)) * scale);
   }
-  // The last beam loses its reach and sinks into the cannon, its hoops with it.
-  const sink = ease(from(t, 1050, 2350));
+  // The last beam loses its reach and sinks into the cannon. Its hoops open round it, run down it, and end on the muzzle.
   const reach = Math.min(top - 24, ay + 16);
-  const head = reach + (top - reach) * sink;
-  const on = 1 - from(t, 2250, 2700);
-  if (on > 0) {
+  const head = reach + (top - reach) * from(t, 1130, 2200) ** 1.1;
+  const on = 1 - from(t, 2150, 2350);
+  if (on > 0 && !under) {
     c.globalAlpha = on;
-    c.fillStyle = wash(c, 0, head, 0, top, [[0, "#4FF0FF"], [0.5, "#D8FFFF"], [1, "#FFFFFF"]]);
+    c.fillStyle = wash(c, 0, head, 0, top, [[0, "#4FF0FF"], [0.12, "#C8FFFF"], [0.4, "#FFFFFF"], [1, "#FFFFFF"]]);
     c.beginPath();
-    c.moveTo(x - 5, head);
-    c.lineTo(x + 5, head);
-    c.lineTo(x + 2.5, top + 4);
-    c.lineTo(x - 2.5, top + 4);
+    c.moveTo(x - 3.4, head);
+    c.lineTo(x + 3.4, head);
+    c.lineTo(x + 2.2, top + 4);
+    c.lineTo(x - 2.2, top + 4);
     c.fill();
     c.globalAlpha = 1;
+  } else if (on > 0) {
+    c.fillStyle = "rgba(60,220,240,0.5)";
+    c.fillRect(x - 4, head, 8, top - head);
   }
-  const grow = ease(from(t, 220, 900));
-  const hoops = from(t, 200, 460) * (1 - from(t, 2300, 2750));
-  for (let i = 0; i < 9 && hoops > 0; i++) {
-    const y0 = reach + ((top - 2 - reach) * i) / 8.6;
-    const y = Math.max(y0, head);
-    const wide = (32 + 84 * grow) * (1 - 0.5 * from(t, 2250, 2700));
-    neonOval(c, "#4FF0F4", hoops * (y0 < head - 60 ? 0.5 : 0.9), 1.8, x, Math.min(top - 1, y), wide, 13 * (0.6 + 0.4 * grow));
+  const grow = ease(from(t, 320, 1150));
+  const wide = 34 + 82 * grow;
+  const last = 1 - from(t, 2750, 3000);
+  for (let i = 0; i < 10; i++) {
+    const u = Math.max(0, Math.min(1, i * 0.125 - 0.12 + 0.000235 * (t - 500)));
+    const y = Math.max(reach + (top - 1 - reach) * u * u * (3 - 2 * u), head);
+    // One that has reached the muzzle, or been caught by the sinking beam, joins the one already there.
+    const joined = i > 0 && (u >= 1 || (head > reach + 1 && y <= head));
+    const born = from(t, 300 + i * 45, 640 + i * 45);
+    if (born <= 0 || (joined && i !== 9)) continue;
+    neonOval(pen, "#46E8F0", born * 0.92 * last, 2.1, x, y, wide, 11.5);
   }
+  if (t > 1130) neonOval(pen, "#46E8F0", last * from(t, 1130, 1300), 2.1, x, Math.min(top - 1, head), wide * (1 - 0.32 * from(t, 2200, 3000)), 11.5);
+  const seat = from(t, 700, 1000) * last;
+  neonOval(pen, "#46E8F0", seat, 2.8, x, top - 1, wide * (1 - 0.3 * from(t, 2300, 3000)), 13);
   // The muzzle: a white flare, and ripples that stay.
-  const flare = from(t, 260, 620) * (1 - from(t, 2300, 2850));
+  const flare = from(t, 260, 620) * (1 - from(t, 2650, 3000));
   if (flare > 0) {
-    c.globalAlpha = flare;
-    c.fillStyle = "#FFFFFF";
-    for (const [rx, ry] of [[116 * grow, 5], [5, 98 * grow]] as const) {
-      c.beginPath();
-      c.moveTo(x - rx, top);
-      c.lineTo(x, top - ry);
-      c.lineTo(x + rx, top);
-      c.lineTo(x, top + ry);
-      c.fill();
+    glow(pen, x, top, 74, "#38D8E8", 0.85 * flare);
+    if (!under) {
+      c.globalAlpha = flare;
+      c.fillStyle = "#FFFFFF";
+      for (const [rx, ry] of [[116 * grow, 4], [4.4, 100 * grow]] as const) {
+        c.beginPath();
+        c.moveTo(x - rx, top);
+        c.lineTo(x, top - ry);
+        c.lineTo(x + rx, top);
+        c.lineTo(x, top + ry);
+        c.fill();
+      }
+      c.globalAlpha = 1;
+      halo(c, x, top, 26, "#FFFFFF", flare);
     }
-    c.globalAlpha = 1;
-    star(c, x, top, 34, "#8CFFFF", flare);
   }
   const ripples = from(t, 240, 700);
-  for (let i = 1; i <= 4; i++) neon(c, "#3FC8D0", ripples * 0.6, 1.4, () => c.arc(x, top + 2, 17 * i * (0.6 + 0.4 * ease(ripples)), Math.PI, TAU));
+  for (let i = 1; i <= 4; i++) neon(pen, "#36B8C2", ripples * 0.8, 1.7, () => c.arc(x, top + 2, 17 * i * (0.6 + 0.4 * ease(ripples)), Math.PI, TAU));
   if (left) {
-    halo(c, ax, ay, 64, "#4CFF9A", 0.5 * from(t, 200, 900));
+    glow(pen, ax, ay, 52, "#38E88A", 0.75 * from(t, 200, 900));
     // The clock's hands, stopped.
-    neon(c, "#E8D84A", from(t, 160, 420) * 0.9, 1.8, () => {
+    neon(pen, "#C8C24A", from(t, 160, 420) * 0.9, 2, () => {
       const hx = Math.abs(ax - x) > 30 ? x : x - 14;
       c.moveTo(hx, ay - 20);
       c.lineTo(hx, ay + 6);
@@ -693,10 +801,17 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     ay: kept ? mid(kept) : end?.won ? y((wasFused ? s.fu!.fuseY : s.popY) / FP) : coreY(h),
   };
 
+  const finishNeon = (pen: Pen, e: SignedEnd) => {
+    if (e.won) winNeon(pen, e, view);
+    else if (e.cause === "impact") impactNeon(pen, e, view);
+    else clockNeon(pen, e, view, kept !== null);
+    pen.c.globalAlpha = 1;
+  };
+
   noteHud({ label: "Wave", value: `${s.wave} of ${FUSION_WAVES}`, main: true });
   ctx.save();
   ctx.scale(u, u);
-  pixelStage(ctx, "burst", W, h, 0.3, (pass) => {
+  pixelStage(ctx, "burst", W, h, 0.36 + (end ? 0.3 * from(end.ms, 100, 600) : 0), (pass) => {
     const { c, grid } = pass;
     chamber(pass, h, floor);
     // The deck throws the cannon's light back.
@@ -730,17 +845,12 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     if (m.strike && hitAge < 1 && !(end && end.ms > 500)) {
       const sy = y(m.strike.y);
       const k = still ? 0.4 : hitAge;
-      if (hitAge < 0.45) beam(c, m.beamX, sy, floor, 1 - hitAge / 0.45);
-      halo(c, m.beamX, sy, 70, "#3CE8FF", 0.7 * (1 - hitAge));
-      c.strokeStyle = inkAt("#9CF8FF", 0.95 * (1 - hitAge));
-      c.lineWidth = 2.4;
-      oval(c, m.beamX, sy, 16 + 30 * ease(k * 1.4), 16 + 30 * ease(k * 1.4));
-      star(c, m.beamX, sy, 32 * (1 - hitAge * 0.5), "#6CF4FF", 1 - hitAge);
-      c.save();
-      c.translate(m.beamX, sy);
-      c.rotate(Math.PI / 4);
-      star(c, 0, 0, 24 * (1 - hitAge * 0.5), "#6CF4FF", 1 - hitAge);
-      c.restore();
+      if (hitAge < 0.45) beam(c, m.beamX, sy, floor, 1 - (hitAge / 0.45) ** 2);
+      halo(c, m.beamX, sy, 78, "#28C8E8", 0.8 * (1 - hitAge));
+      c.strokeStyle = inkAt("#7CF4FF", 1 - hitAge ** 2);
+      c.lineWidth = 2.6;
+      oval(c, m.beamX, sy, 16 + 26 * ease(k * 1.4), 16 + 26 * ease(k * 1.4));
+      strikeStar(c, m.beamX, sy, 27 * (1 - hitAge * 0.5), 1 - hitAge ** 2);
     }
     // Two atoms fused: both light, and a ring opens.
     const fuse = (s.tick - s.fu!.fuseAt) / 30;
@@ -758,17 +868,13 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
 
     // The shield stands just clear of the box the atoms strike.
     if (s.shield && !end) dome(c, x, floor, 42, 0.85 + (still ? 0 : 0.15 * Math.sin(s.tick / 14)));
+    if (end) finishNeon({ c, under: true }, end);
     // The cannon: it blinks while a lost life protects it.
     const hot = s.shots.length || (end && end.won) ? 1 : 0;
     const blink = s.invuln > 0 && !end && !still && Math.floor(s.tick / 5) % 2 === 1;
     c.globalAlpha = blink ? 0.42 : 1;
-    if (grown > 1) {
-      c.save();
-      c.translate(x, floor);
-      c.scale(grown, grown);
-      cannon(c, grid.g, 0, 0, hot);
-      c.restore();
-    } else cannon(c, grid.g, x, floor, hot);
+    if (grown > 1) grandCannon(c, grid.g, x, floor, (grown - 1) / 1.2);
+    else cannon(c, grid.g, x, floor, hot);
     c.globalAlpha = 1;
     const broke = m.broke ? (s.tick - m.broke.tick) / 26 : 1;
     if (m.broke && broke < 1 && !end) dome(c, m.broke.x, floor, 42 + (still ? 0 : 34 * ease(broke)), 1 - broke);
@@ -796,12 +902,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     hud(c, grid.g, s, 1 / u);
   });
 
-  if (end) {
-    if (end.won) winNeon(ctx, end, view);
-    else if (end.cause === "impact") impactNeon(ctx, end, view);
-    else clockNeon(ctx, end, view, kept !== null);
-    ctx.globalAlpha = 1;
-  }
+  if (end) finishNeon({ c: ctx, under: false }, end);
   ctx.restore();
   if (end) {
     ctx.save();

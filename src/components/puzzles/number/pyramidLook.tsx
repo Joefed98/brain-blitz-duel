@@ -52,7 +52,7 @@ const SMALL = 0.62;
 function spot(cx: number, y: number, rows: number, pw: number, ph: number): PyramidSpot {
   const w = pw - GAP_X;
   const h = ph - GAP_Y;
-  return { x: cx - (rows * pw) / 2, y, pw, ph, w, h, rows, font: Math.round(Math.max(12, Math.min(31, w * 0.4, h * 0.56))) };
+  return { x: cx - (rows * pw) / 2, y, pw, ph, w, h, rows, font: Math.round(Math.max(12, Math.min(31, w * 0.4, h * 0.52))) };
 }
 
 /** Everything's place: A, its gap, B, the trays and Check. `big` is the pyramid enlarged, null for both alike. */
@@ -212,8 +212,8 @@ function goldAt(p: number, rows: number, r: number, c: number) {
   return {
     seat: rise < 1,
     transform: top
-      ? `translateY(${(-6 * lift).toFixed(1)}px) rotate(${(rows % 2 ? 1 : -1) * 9 * (1 - q)}deg) scale(${(1 + 0.24 * (1 - q)).toFixed(3)})`
-      : `translateY(${(-7 * lift).toFixed(1)}px) rotate(${(lean * (4.5 * (1 - q) + 2.6 * q * (1 - rise))).toFixed(2)}deg) scale(${(0.93 + 0.07 * rise).toFixed(3)}, ${(0.76 + 0.24 * rise).toFixed(3)})`,
+      ? `translateY(${(-6 * lift - 5 * (1 - q)).toFixed(1)}px) rotate(${(rows % 2 ? 1 : -1) * 9 * (1 - q)}deg) scale(${(1 + 0.31 * (1 - q)).toFixed(3)}, ${(1 + 0.04 * (1 - q)).toFixed(3)})`
+      : `translateY(${(-7 * lift + 5 * (1 - rise)).toFixed(1)}px) rotate(${(lean * (4.5 * (1 - q) + 2.6 * q * (1 - rise))).toFixed(2)}deg) scale(${(0.93 + 0.07 * rise).toFixed(3)}, ${(0.76 + 0.24 * rise).toFixed(3)})`,
   };
 }
 
@@ -234,11 +234,12 @@ export function Bricks({ spot: s, side, bricks, picked, gold, clock }: { spot: P
         const tone: StoneTone = b.value === null ? (b.link >= 0 ? `socket-${LINK[b.link]!}` : "socket") : b.link >= 0 ? LINK[b.link]! : b.given ? "sand" : "teal";
         const shine = loss && at.r >= lit ? span(p, 0.12 + 0.34 * ((s.rows - 1 - at.r) / s.rows), 0.32 + 0.34 * ((s.rows - 1 - at.r) / s.rows)) : 0;
         return (
-          <div key={cell} className="nps-at" data-np-pair-brick={`${side}:${cell}`} style={{ left: at.x, top: at.y, width: at.w, height: at.h, fontSize: s.font, "--shine": shine } as CSSProperties}>
+          <div key={cell} className="nps-at" data-np-pair-brick={`${side}:${cell}`} data-over-dusk={loss && b.link >= 0 && b.value !== null ? "" : undefined} style={{ left: at.x, top: at.y, width: at.w, height: at.h, fontSize: s.font, "--shine": shine } as CSSProperties}>
             {g?.seat ? <i className="nps-seat" /> : null}
             <Stone
               tone={tone}
               data-gold={golden ? "" : undefined}
+              data-up={g?.seat ? "" : undefined}
               data-link={golden && b.link >= 0 ? "" : undefined}
               data-bad={b.bad ? "" : undefined}
               data-mark={b.mark}
@@ -257,23 +258,42 @@ export function Bricks({ spot: s, side, bricks, picked, gold, clock }: { spot: P
   );
 }
 
+function rays(x: number, y: number, r: number, n: number, from: number, to: number) {
+  return Array.from({ length: n }, (_, k) => {
+    const a = (k * 2 * Math.PI) / n + 0.09 * (((k * 5) % 7) / 3 - 1);
+    const len = r * (0.5 + 0.8 * (((k * 11) % 7) / 6));
+    const at = (s: number) => `${(x + Math.cos(a) * (30 + (len - 30) * s)).toFixed(1)} ${(y + Math.sin(a) * (24 + (len * 0.86 - 24) * s)).toFixed(1)}`;
+    return `M${at(from)}L${at(to)}`;
+  }).join("");
+}
+
 function Burst({ x, y, r, n, opacity }: { x: number; y: number; r: number; n: number; opacity: number }) {
   return (
     <g opacity={opacity}>
-      <circle cx={x} cy={y} r={r * 0.95} fill="url(#nps-glow)" />
-      <path
-        d={Array.from({ length: n }, (_, k) => {
-          const a = (k * 2 * Math.PI) / n + 0.06;
-          const len = r * (0.55 + 0.75 * (((k * 11) % 7) / 6));
-          return `M${(x + Math.cos(a) * 30).toFixed(1)} ${(y + Math.sin(a) * 24).toFixed(1)}L${(x + Math.cos(a) * len).toFixed(1)} ${(y + Math.sin(a) * len * 0.8).toFixed(1)}`;
-        }).join("")}
-        stroke="#ffe08a" strokeWidth={1.1} opacity={0.72}
-      />
-      <path d={`M${x - r * 1.2} ${y}H${x + r * 1.2}`} stroke="#fff6cf" strokeWidth={1.6} />
+      <circle cx={x} cy={y} r={r * 1.15} fill="url(#nps-glow)" opacity={0.8} />
+      <circle cx={x} cy={y} r={r * 0.62} fill="url(#nps-glow)" />
+      <path d={rays(x, y, r, n, 0, 1)} stroke="#e9c866" strokeWidth={1.3} opacity={0.75} />
+      <path d={rays(x, y, r, n, 0.35, 0.8)} stroke="#fff3bd" strokeWidth={1.3} opacity={0.85} />
+      <path d={`M${x - r * 1.05} ${y}H${x + r * 1.05}`} stroke="#fbe79a" strokeWidth={1.8} />
+      <path d={`M${x - r * 0.85} ${y}H${x + r * 0.85}`} stroke="#fffbe2" strokeWidth={1.6} />
     </g>
   );
 }
 const star = (x: number, y: number, r: number) => `M${x - r} ${y}L${x - r * 0.12} ${y - r * 0.12}L${x} ${y - r}L${x + r * 0.12} ${y - r * 0.12}L${x + r} ${y}L${x + r * 0.12} ${y + r * 0.12}L${x} ${y + r}L${x - r * 0.12} ${y + r * 0.12}Z`;
+
+/** How strong the light behind the two tops is. */
+const boomAt = (p: number) => Math.min(1, 1.9 * Math.sin(Math.PI * Math.max(0, Math.min(1, (p - 0.42) / 0.46))));
+
+/** The loss: how bright the light is that runs along the link. */
+const sparkAt = (p: number) => span(p, 0.14, 0.36) * (1 - span(p, 0.56, 0.8));
+
+/** The two corners of a link where its light gathers. */
+function linkEnds(d: string): [number, number][] {
+  const n = [...d.matchAll(/([MVH])([\d.-]+)(?: ([\d.-]+))?/g)].map((m) => ({ c: m[1], a: Number(m[2]), b: Number(m[3]) }));
+  const vs = n.filter((q) => q.c === "V");
+  const x = n.find((q) => q.c === "H")!.a;
+  return vs.length > 1 ? [[n[0]!.a, vs[0]!.a], [x, vs[1]!.a]] : [[x, n[0]!.b], [x, vs[0]!.a]];
+}
 
 /** Behind the stones: the seats' lines, the links and the finish's light. */
 export function SceneUnder({ board, scene, width, height, clock, gold }: { board: NpPairBoard; scene: PyramidScene; width: number; height: number; clock: FinishClock | null; gold: boolean }) {
@@ -281,7 +301,9 @@ export function SceneUnder({ board, scene, width, height, clock, gold }: { board
   const p = clock?.p ?? 0;
   const heat = clock ? span(p, 0, 0.16) : gold ? 1 : 0;
   const light = clock && !win ? span(p, 0, 0.3) : 0;
-  const boom = win ? Math.sin(Math.PI * Math.max(0, Math.min(1, (p - 0.42) / 0.46))) : 0;
+  const boom = win ? boomAt(p) : 0;
+  // The loss: the light runs along the link, white, then stays as a thin gold line.
+  const spark = clock && !win ? sparkAt(p) : 0;
   const { routes, thick } = linkRoutes(board, scene, width);
   return (
     <svg className="nl-layer" width={width} height={height} aria-hidden="true">
@@ -299,13 +321,15 @@ export function SceneUnder({ board, scene, width, height, clock, gold }: { board
         const hot = Math.max(heat, 0);
         return (
           <g key={i} data-np-link-line={i} fill="none" strokeLinejoin="round">
-            <path d={d} stroke={pink ? "#4b1846" : "#14365f"} strokeWidth={thick + 2.5} opacity={0.75} />
+            <path d={d} stroke={pink ? "#4b1846" : "#14365f"} strokeWidth={thick + 1.6} opacity={0.5} />
+            <path d={d} stroke={pink ? "#ff6cbd" : "#5cb4ff"} strokeWidth={thick + 5} opacity={0.3} className="nps-soft" />
             <path d={d} stroke={pink ? "#ff6cbd" : "#5cb4ff"} strokeWidth={thick} />
-            <path d={d} stroke={pink ? "#ffc0e2" : "#a5d9ff"} strokeWidth={thick * 0.26} />
+            <path d={d} stroke={pink ? "#ff97cf" : "#8fcfff"} strokeWidth={thick * 0.34} />
             {hot > 0 ? (
               <g opacity={hot}>
-                <path d={d} stroke="#ffcf55" strokeWidth={24} opacity={0.2 + 0.16 * (win ? 1 - span(p, 0.2, 0.6) : 0)} />
-                {light > 0 ? <path d={d} stroke="#ffe48f" strokeWidth={3} /> : <><path d={d} stroke="#e8b444" strokeWidth={thick} /><path d={d} stroke="#fff7c9" strokeWidth={thick * 0.54} /></>}
+                <path className="nps-soft" d={d} stroke="#ffcf55" strokeWidth={20} opacity={0.2 + 0.16 * (win ? 1 - span(p, 0.2, 0.6) : 0)} />
+                <path className="nps-soft" d={d} stroke="#ffd976" strokeWidth={thick + 5} opacity={0.4} />
+                {light > 0 ? <><path d={d} stroke="#ffde84" strokeWidth={2.6} />{spark > 0 ? <path d={d} stroke="#fffbea" strokeWidth={4.4} opacity={spark} /> : null}</> : <><path d={d} stroke="#e8b444" strokeWidth={thick} /><path d={d} stroke="#fff7c9" strokeWidth={thick * 0.54} /></>}
               </g>
             ) : null}
           </g>
@@ -325,7 +349,7 @@ export function firstHoles(bricks: readonly BrickState[], rows: number): number[
 }
 
 /** Over the stones: the win's stars, and the loss's lines under the holes with the dusk on the lower pyramid. */
-export function SceneOver({ scene, width, height, clock, bricks, wanted }: { scene: PyramidScene; width: number; height: number; clock: FinishClock; bricks: readonly [readonly BrickState[], readonly BrickState[]]; /** The tray stones the holes were waiting for, where the answers are here (never in a room). */ wanted: ReadonlySet<number> }) {
+export function SceneOver({ board, scene, width, height, clock, bricks, wanted }: { board: NpPairBoard; scene: PyramidScene; width: number; height: number; clock: FinishClock; bricks: readonly [readonly BrickState[], readonly BrickState[]]; /** The tray stones the holes were waiting for, where the answers are here (never in a room). */ wanted: ReadonlySet<number> }) {
   const win = clock.outcome.result === "win";
   const p = clock.p;
   if (win) {
@@ -334,7 +358,9 @@ export function SceneOver({ scene, width, height, clock, bricks, wanted }: { sce
     const r = 15 - 4 * span(p, 0.6, 1);
     return (
       <svg className="nl-layer" style={{ zIndex: 5 }} width={width} height={height} aria-hidden="true">
-        {scene.spots.map((s, i) => { const t = brickAt(s, 0); return <path key={i} d={star(t.x + t.w - 3, t.y + 14, r)} fill="#fffbe0" opacity={at} />; })}
+        <defs><radialGradient id="nps-star"><stop offset="0" stopColor="#ffe27a" stopOpacity="0.7" /><stop offset="1" stopColor="#ffd050" stopOpacity="0" /></radialGradient></defs>
+        {boomAt(p) > 0 ? scene.spots.map((s, i) => { const t = brickAt(s, 0); return <path key={`r${i}`} d={rays(t.x + t.w / 2, t.y + t.h * 1.5, 120, 26, 0.15, 0.7)} stroke="#fff6c8" strokeWidth={1.1} opacity={0.42 * boomAt(p)} />; }) : null}
+        {scene.spots.map((s, i) => { const t = brickAt(s, 0); return <g key={i} opacity={at}><circle cx={t.x + t.w + 2} cy={t.y + 15} r={19} fill="url(#nps-star)" /><path d={star(t.x + t.w - 3, t.y + 14, r)} fill="#fffbe0" /></g>; })}
       </svg>
     );
   }
@@ -342,19 +368,38 @@ export function SceneOver({ scene, width, height, clock, bricks, wanted }: { sce
   // The stones that belong there, warm in the tray: bright as the light stops, then half as bright.
   const warm = scene.tray.rows.flatMap((row) => row.stones.filter((t) => wanted.has(t.stone)).map((t) => ({ x: t.x + scene.tray.w / 2, y: row.y + scene.tray.pitch / 2 })));
   const heat = span(p, 0.4, 0.55) * (1 - 0.5 * span(p, 0.6, 0.8));
-  const at = span(p, 0.45, 0.6);
+  const at = span(p, 0.4, 0.52);
+  const spark = sparkAt(p);
+  const top = brickAt(scene.spots[0], 0);
   const dusk = span(p, 0.05, 0.5);
   const b = scene.spots[1];
   return (
     <>
       <div className="nps-dusk" style={{ top: scene.wide ? 0 : b.y - 10, height: scene.tray.bottom - (scene.wide ? 0 : b.y - 10), left: scene.wide ? b.x - 20 : 0, opacity: dusk }} />
-      <div className="nps-foot" style={{ top: scene.tray.bottom + 5, opacity: dusk }} />
+      <div className="nps-foot" style={{ top: scene.tray.bottom + 7, opacity: dusk }} />
       {warm.map((w, i) => <i key={i} className="nps-warm" style={{ left: w.x, top: w.y, opacity: heat }} />)}
+      {spark > 0 ? (
+        <svg className="nl-layer" style={{ zIndex: 5 }} width={width} height={height} aria-hidden="true">
+          {linkRoutes(board, scene, width).routes.flatMap((d, i) => linkEnds(d).map(([x, y], k) => (
+            <g key={`${i}${k}`} opacity={spark}>
+              <circle cx={x} cy={y} r={34} fill="url(#nps-glow)" />
+              <path d={`M${x - 27} ${y}H${x + 27}M${x} ${y - 11}V${y + 11}`} stroke="#fff6d2" strokeWidth={2.4} />
+            </g>
+          )))}
+          {bricks[0].every((b) => b.value !== null) ? <path d={`M${top.x - 9} ${top.y + 1}H${top.x + top.w + 9}`} stroke="#fff6d2" strokeWidth={2.4} opacity={spark * span(p, 0.36, 0.48)} /> : null}
+        </svg>
+      ) : null}
       <svg className="nl-layer" style={{ zIndex: 5 }} width={width} height={height} aria-hidden="true" opacity={at}>
+        <defs>
+          <radialGradient id="nps-mint"><stop offset="0" stopColor="#7cffdf" stopOpacity="0.5" /><stop offset="1" stopColor="#62ffdc" stopOpacity="0" /></radialGradient>
+          <radialGradient id="nps-seen"><stop offset="0" stopColor="#c6d8f0" stopOpacity="0.4" /><stop offset="1" stopColor="#b9cfe8" stopOpacity="0" /></radialGradient>
+        </defs>
         {holes.map((h, i) => (
-          <g key={i} strokeLinecap="round">
-            <path d={`M${h.x - 4} ${h.y + h.h + 1.2}H${h.x + h.w + 4}`} stroke="#62ffdc" strokeWidth={2.6} />
-            <path d={`M${h.x + h.w * 0.17} ${h.y + h.h * 0.68}H${h.x + h.w * 0.83}`} stroke="#b9cfe0" strokeWidth={1.8} />
+          <g key={i}>
+            <ellipse cx={h.x + h.w / 2} cy={h.y + h.h + 1} rx={h.w * 0.78} ry={12} fill="url(#nps-mint)" />
+            <ellipse cx={h.x + h.w / 2} cy={h.y + h.h * 0.68} rx={h.w * 0.42} ry={11} fill="url(#nps-seen)" />
+            <path d={`M${h.x - h.w * 0.42} ${h.y + h.h + 1.6}H${h.x + h.w * 1.42}`} stroke="#6effdc" strokeWidth={2.8} />
+            <path d={`M${h.x + h.w * 0.17} ${h.y + h.h * 0.68}H${h.x + h.w * 0.83}`} stroke="#c6d8f0" strokeWidth={2.2} />
           </g>
         ))}
       </svg>
@@ -374,7 +419,7 @@ export function Trays({ board, scene, stones, picked, dragged, onDown }: { board
             const slot = slotOf.get(stone);
             const link = slot === undefined ? -1 : board.links.findIndex((l) => board.slot(0, l.a) === slot);
             const value = board.stones[stone]!.value;
-            const style = { left: x - tray.left, width: tray.w, height: tray.h, fontSize: Math.min(tray.h * 0.45, tray.w * (value >= 100 ? 0.4 : 0.43), 24) };
+            const style = { left: x - tray.left, width: tray.w, height: tray.h, fontSize: Math.min(tray.h * 0.52, tray.w * (value >= 100 ? 0.4 : 0.43), 24) };
             return slot !== undefined ? (
               <div key={stone} className="nps-at" aria-hidden="true" style={style}><Stone tone={link >= 0 ? `socket-${LINK[link]!}` : "socket"} /></div>
             ) : (

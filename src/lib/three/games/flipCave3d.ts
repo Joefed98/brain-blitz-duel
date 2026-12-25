@@ -9,8 +9,10 @@
  * tick to its last at the depth he meets it. So what is drawn is what he touches.
  */
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, DirectionalLight, DodecahedronGeometry, DoubleSide, Fog, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, type Material,
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, DirectionalLight, DodecahedronGeometry, DoubleSide, ExtrudeGeometry, Fog, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, type Material,
   Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, NormalBlending, Plane, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, RepeatWrapping, Sprite, SpriteMaterial, SRGBColorSpace, Texture, Vector2, Vector3,
+  Path,
+  Shape,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { CanvasSize } from "@/lib/arcade/engine";
@@ -109,6 +111,62 @@ const fade = (g: CanvasGradient, stops: readonly (readonly [number, number])[]) 
   return g;
 };
 
+/** The slab that shuts the cave, its ring cut deep enough to read from where he stands; the four corner straps go flat. */
+function carved(slab: BufferGeometry): BufferGeometry {
+  const g = slab.clone();
+  const at = g.getAttribute("position");
+  const tone = g.getAttribute("color");
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i);
+    const z = at.getZ(i);
+    const y = at.getY(i);
+    if (y < 0.56) continue;
+    if (Math.hypot(x, z) > 2) at.setY(i, 0.5);
+    else if (Math.hypot(x, z) > 1.2) tone.setXYZ(i, tone.getX(i) * 0.42, tone.getY(i) * 0.4, tone.getZ(i) * 0.42);
+  }
+  return g;
+}
+/** The mouth's posts and lintel: a wall about an opening with its corners cut, chipped along its edge. */
+function postsShape(): BufferGeometry {
+  const w = HALF - 0.12;
+  const cut = 0.62;
+  const s = new Shape([[-3.6, -HALF], [-3.6, 3.6], [3.6, 3.6], [3.6, -HALF]].map(([x, y]) => new Vector2(x, y)));
+  const edge: (readonly [number, number])[] = [[-w, -HALF + 0.01], [-w, HALF - cut], [-w + cut, HALF - 0.14], [w - cut, HALF - 0.14], [w, HALF - cut], [w, -HALF + 0.01]];
+  const hole: Vector2[] = [];
+  for (let i = 0; i + 1 < edge.length; i++) {
+    const [ax, ay] = edge[i]!;
+    const [bx, by] = edge[i + 1]!;
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 0.55));
+    for (let k = 0; k < n; k++) {
+      const chip = k ? (hash(i * 31 + k) - 0.5) * 0.13 : 0;
+      hole.push(new Vector2(ax + ((bx - ax) * k) / n + (Math.abs(ax) === w && ax === bx ? chip : 0), ay + ((by - ay) * k) / n + (ay === by ? chip : 0)));
+    }
+  }
+  hole.push(new Vector2(w, -HALF + 0.01));
+  s.holes.push(new Path(hole.reverse()));
+  return new ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.1, bevelSegments: 1 });
+}
+/** Grass over the sill, thick at both posts and thin where the path comes in. */
+function grassShape(): BufferGeometry {
+  const pos: number[] = [];
+  const tone: number[] = [];
+  const c = new Color();
+  for (let i = 0; i < 420; i++) {
+    const side = hash(i * 3) < 0.5 ? -1 : 1;
+    const x = side * (HALF - 0.25 - hash(i * 5) ** 1.5 * 1.9);
+    const z = hash(i * 7) * 1.5 * (Math.abs(x) / HALF);
+    const tall = (0.22 + 0.34 * hash(i * 11)) * (0.5 + (0.5 * Math.abs(x)) / HALF);
+    const lean = (hash(i * 13) - 0.5) * 0.24;
+    pos.push(x - 0.028, -HALF + 0.06, z, x + 0.028, -HALF + 0.06, z, x + lean, -HALF + 0.06 + tall, z + 0.12 * hash(i * 17));
+    c.set(["#7FA838", "#A6C04A", "#C8C95C", "#6E9A34"][i % 4]!); // design-lint-ignore: 3D game art
+    tone.push(c.r * 0.7, c.g * 0.7, c.b * 0.7, c.r * 0.7, c.g * 0.7, c.b * 0.7, c.r, c.g, c.b);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("color", new BufferAttribute(new Float32Array(tone), 3));
+  return g;
+}
+
 /** Obsidian: black glass whose every edge is red-hot, hotter to the tip. A far row's edges never fall under a pixel and a half. */
 const OBSIDIAN = `
   float wide = fwidth(vColor.g), up = clamp(vColor.b, 0.0, 1.0), d = vColor.g / clamp(2.1 * wide, 0.22 + 0.20 * up, 0.80);
@@ -194,6 +252,8 @@ class FlipCaveView implements ThreeView<CaveState> {
   private readonly sunlit: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly edges: Mesh<BoxGeometry, MeshBasicMaterial>[];
   private readonly door: Mesh;
+  private readonly posts: Mesh;
+  private readonly grass: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly env: Texture | null = null;
   private readonly chips: { x: number; up: number; at: number; s: number; r: Quaternion }[];
   private ratio = 1;
@@ -283,7 +343,7 @@ class FlipCaveView implements ThreeView<CaveState> {
       t.repeat.set(...repeat);
       t.needsUpdate = true;
       this.flows.push({ map: t, speed });
-      return this.own(new MeshBasicMaterial({ map: t, color: new Color(k, k, k), toneMapped: false, fog, clippingPlanes: [this.end] }));
+      return this.own(new MeshBasicMaterial({ map: t, color: new Color(k, k, k), fog, clippingPlanes: [this.end] }));
     };
     const flat = this.own(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
     const lake = sheet(crust, 1.25, [1.7, 29], true, 0.0021);
@@ -349,11 +409,16 @@ class FlipCaveView implements ThreeView<CaveState> {
     this.white = past({ color: "#FFFCF0", transparent: true, depthWrite: false }); // design-lint-ignore: 3D game art
     this.pale = past({ map: this.own(painted(64, 64, (g) => {
       const q = g.createRadialGradient(32, 32, 0, 32, 32, 46);
-      for (const [at, c] of [[0, "#C4DBF6"], [0.5, "#A3C2EA"], [1, "#4F6FA6"]] as const) q.addColorStop(at, c); // design-lint-ignore: 3D game art
+      for (const [at, c] of [[0, "#CCD5DC"], [0.4, "#C4D0DA"], [1, "#8FA8BA"]] as const) q.addColorStop(at, c); // design-lint-ignore: 3D game art
       g.fillStyle = q;
       g.fillRect(0, 0, 64, 64);
     })) });
-    this.door = new Mesh(prop("door"), this.stone({ roughness: 0.78, whole: true }));
+    this.door = new Mesh(this.own(carved(prop("door"))), this.stone({ roughness: 0.78, whole: true }));
+    // The mouth's own stone: dark posts with their corners cut, and the meadow's grass over its sill.
+    this.posts = new Mesh(this.own(postsShape()), this.own(new MeshStandardMaterial({ color: "#84563F", roughness: 0.85, flatShading: true }))); // design-lint-ignore: 3D game art
+    this.grass = new Mesh(this.own(grassShape()), this.own(new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false, toneMapped: false, transparent: true })));
+    this.posts.visible = this.grass.visible = false;
+    this.all.add(this.posts, this.grass);
     this.door.matrixAutoUpdate = this.door.visible = false;
     this.all.add(this.door);
     // Its light along the floor, strongest at the mouth; and gold down the floor's two edges.
@@ -368,8 +433,10 @@ class FlipCaveView implements ThreeView<CaveState> {
     this.sunlit = new Mesh(lit, glowing({ vertexColors: true }));
     this.all.add(this.sunlit);
     const bar = this.own(new BoxGeometry(1, 1, 1));
-    this.edges = ([[0.05, 0.95], [0.2, 0.2]] as const).flatMap(([w, a]) => [-1, 1].map((e) => {
+    this.edges = ([[0.03, 0.95], [0.1, 0.22]] as const).flatMap(([w, a]) => [-1, 1].map((e) => {
       const m = new Mesh(bar, glowing({ color: "#FFD646", opacity: a })); // design-lint-ignore: 3D game art
+      m.material.depthTest = false; // it lies on rough stone, and is one straight line
+      m.renderOrder = 4;
       m.userData = { a, w, x: e * (HALF - 0.32) };
       this.all.add(m);
       return m;
@@ -480,6 +547,11 @@ class FlipCaveView implements ThreeView<CaveState> {
     const seen = (h: { a: number; b: number }) => zAt(h.b) < v.back - 2 && v.back - zAt(h.a) < v.far;
     this.worn.value = c.worn;
     this.lit.length = 0;
+    // The blue the crystals throw on the rock round them.
+    for (const [, x, y, z0] of CRYSTALS) {
+      const z = -(mod(z0 - v.now * UNIT + 3, 33) - 3);
+      if (v.back - z < v.far - 2 && z > -26) this.lit.push({ w: 0, z, color: "#3FA0FF", power: 20, at: [x * 0.72, y * 0.72] }); // design-lint-ignore: 3D game art (light)
+    }
     const shine = (w: number, z: number, color: string, power: number) => void (z < 1.5 && z > -30 && this.lit.push({ w, z, color, power }));
     for (const h of c.haz) {
       if (!seen(h)) continue;
@@ -503,10 +575,11 @@ class FlipCaveView implements ThreeView<CaveState> {
       l.intensity = at ? at.power * Math.min(1, 0.12 + (Math.abs(at.z) / 3.2) ** 2) : 0;
       if (!at) return;
       l.color.set(at.color);
-      l.position.set(0, -HALF + 1.2, at.z).applyMatrix4(turn(at.w));
+      if (at.at) l.position.set(at.at[0], at.at[1], at.z + 0.3);
+      else l.position.set(0, -HALF + 1.2, at.z).applyMatrix4(turn(at.w));
     });
   }
-  private readonly lit: { w: number; z: number; color: string; power: number }[] = [];
+  private readonly lit: { w: number; z: number; color: string; power: number; at?: readonly [number, number] }[] = [];
   /** Light in the air over face `w`, `wide` along it and `tall` off it. */
   private soft(w: number, z: number, up: number, wide: number, tall: number, c: Color, a: number): void {
     if (a > 0.004) this.crowds["soft"]!.add(grown(onFace(w, z, 0, up), wide, tall, 1), c.clone().multiplyScalar(a));
@@ -593,23 +666,28 @@ class FlipCaveView implements ThreeView<CaveState> {
     this.day.visible = !!day && m.d < 118;
     this.white.visible = this.day.visible && day!.white > 0.01;
     this.sunlit.visible = !!day && day.floor > 0.01;
+    this.posts.visible = !!day && m.d < 60;
+    this.grass.visible = this.posts.visible && day!.white < 0.99;
     this.deep.intensity = door ? 0.9 * (1 - door.shut) : 0.9;
     if (day) {
       this.day.position.z = z;
       this.white.position.z = z + 0.05;
+      this.posts.position.z = z + 0.3;
+      this.grass.position.z = z + 0.2;
+      this.grass.material.opacity = Math.min(1, (1 - day.white) * 1.3);
       this.white.material.opacity = day.white;
       const from = Math.max(z, v.back - FAR);
       // Just short of the mouth, or it would lie over the foot of the day itself.
       this.sunlit.position.set(0, -HALF + 0.12, from + 0.8);
       this.sunlit.scale.z = 7.2 - from;
-      this.sunlit.material.opacity = 0.5 * day.floor;
+      this.sunlit.material.opacity = 0.7 * day.floor;
     }
     for (const e of this.edges) {
       const { a, w, x } = e.userData as { a: number; w: number; x: number };
       e.visible = !!day && day.edge > 0;
       if (!day) continue;
       const from = Math.max(z, v.back - FAR);
-      e.position.set(x, -HALF + 0.14, (from + 9) / 2);
+      e.position.set(x, -HALF + 0.26, (from + 9) / 2);
       e.scale.set(w, 0.02, 9 - from);
       e.material.opacity = a * day.edge;
     }
@@ -617,12 +695,12 @@ class FlipCaveView implements ThreeView<CaveState> {
     this.pale.visible = !!door || (!m && v.back > 0);
     if (!m) {
       this.pale.position.z = v.back - FAR + 7;
-      this.pale.material.color.setScalar(0.86);
+      this.pale.material.color.setRGB(0.74, 0.67, 0.84);
     }
     this.door.visible = !!door && door.shut > 0;
     if (door) {
       this.pale.position.z = z - 0.4;
-      this.pale.material.color.setScalar(1 - 0.66 * door.dark);
+      this.pale.material.color.setRGB(0.93, 1.03, 1.28).multiplyScalar(1 - 0.66 * door.dark);
       this.door.matrix.copy(move(0, 2 * HALF * (1 - door.shut ** 2), z + 0.75)).multiply(new Matrix4().makeRotationX(Math.PI / 2));
       const lamp = this.near[0]!;
       lamp.distance = door.shut > 0.3 ? 14 : 8;

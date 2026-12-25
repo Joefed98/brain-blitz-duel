@@ -42,7 +42,8 @@
   border-radius: 50%;
   font-family: var(--jz-font, inherit);
   filter: drop-shadow(0 5px 9px rgb(4 10 24 / 0.6)); /* design-lint-ignore: game art */
-  animation: msb-in 460ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  /* In place by 0.35 s, when the score starts to count (roundEnd/timing.ts), so the count is seen on the dish. */
+  animation: msb-in 340ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 @keyframes msb-in {
   from { opacity: 0; scale: 0.72; }
@@ -111,7 +112,7 @@
   border-radius: 50%;
   background: radial-gradient(circle, #8ffbdc 3.6px, transparent 4.4px 8.4px, #4fd9b4 8.8px 9.6px, transparent 10px), radial-gradient(circle, rgb(60 200 170 / 0.6), transparent 70%); /* design-lint-ignore: game art */
   opacity: 0;
-  animation: msb-blip 900ms ease-out 120ms both;
+  animation: msb-blip 420ms ease-out 40ms both;
 }
 @keyframes msb-blip {
   0%, 62% { opacity: 1; }
@@ -126,7 +127,7 @@
   inset: 0;
   text-align: center;
   white-space: nowrap;
-  animation: msb-words 260ms ease-out 820ms both;
+  animation: msb-words 200ms ease-out 300ms both;
 }
 @keyframes msb-words {
   from { opacity: 0; }
@@ -231,7 +232,7 @@
   visibility: hidden;
   transition: opacity 180ms ease-out;
   /* Never before the words: the beam lights the dish first. */
-  animation: msb-words 260ms ease-out 900ms both;
+  animation: msb-words 200ms ease-out 340ms both;
 }
 .msb-button[data-ready] { opacity: 1; visibility: visible; }
 .msb[data-still],

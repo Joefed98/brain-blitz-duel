@@ -311,7 +311,7 @@ class Painter {
     wash.fillRect(0, 0, w, h);
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.28;
+    ctx.globalAlpha = 0.15;
     ctx.drawImage(this.wash, 0, 0, w * 2, h * 2);
     ctx.restore();
   }
