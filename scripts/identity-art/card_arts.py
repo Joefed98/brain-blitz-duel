@@ -1534,7 +1534,7 @@ def published_name(item, layer=None):
     showpieces()
     import shop_arts
 
-    version = 7 if item in shop_arts.SHINE else 6 if item in shop_arts.POLISH else 5
+    version = 7 if item in shop_arts.SHINE or item in shop_arts.NAMES else 6 if item in shop_arts.POLISH else 5
     if item in shop_arts.NAMES:
         return f"nc{version}.{item.removeprefix('name-colour.')}.webp"
     if item in shop_arts.ARTS:
@@ -1556,10 +1556,27 @@ MASTER_Q = {
     "name-colour.sapphire": 96,
 }
 PUBLIC_Q = {
+    # The shine pass (25 Dec 2026): brighter scenes weigh more, so the soft ones take a little less quality.
+    **{f"card-art.{k}": q for k, q in {
+        "frost": 76, "frost.light": 74, "frost.a": 74, "frost.b": 74, "frost.c": 74,
+        "event-horizon.sky": 78, "event-horizon.disc": 80, "event-horizon.a": 78, "event-horizon.b": 78, "event-horizon.c": 78,
+        "tier.surge": 82, "tier.surge.through": 82, "tier.surge.spray": 82,
+        "emerald": 78, "emerald.heart": 76, "emerald.edge": 76,
+    }.items()},
     "card-art.neon-pulse.b": 93,
     "name-colour.amethyst": 93,
     "name-colour.sapphire": 93,
 }
+
+
+def publish(item, layer, im):
+    key = f"{item}.{layer}" if layer else item
+    im.info.pop("webp_quality", None)
+    q = PUBLIC_Q.get(key, 86)
+    while len(data := webp(im, q)) > 78 * 1024:  # the limit is 80 KB a piece (cosmetic-redraws-check)
+        q -= 4
+    (PUBLISHED / published_name(item, layer)).write_bytes(data)
+    print(f"{key}: {len(data) / 1024:.1f} KB")
 
 
 def shop_samples(item):
@@ -1581,6 +1598,11 @@ def main():
     items = [a for a in argv if not a.startswith("--")] or list(dict.fromkeys([*BUILDERS, *showpieces().SHOWPIECES, *NAME_BARS]))
     MASTERS.mkdir(parents=True, exist_ok=True)
     NAME_MASTERS.mkdir(parents=True, exist_ok=True)
+    if "--publish" in argv:  # the app's files again from the masters, with no render
+        for item in items:
+            for layer in [None, *layers_of(item)]:
+                publish(item, layer, Image.open((NAME_MASTERS if item in NAME_BARS else MASTERS) / f"{item}{'.' + layer if layer else ''}.webp"))
+        return
     failed = []
     asked = any(a.startswith("--samples=") for a in argv)
     for item in items:
@@ -1611,12 +1633,7 @@ def main():
             if item in UNPUBLISHED:
                 print(f"{key}: master only")
                 continue
-            im.info.pop("webp_quality", None)
-            q = PUBLIC_Q.get(key, 86)
-            while len(data := webp(im, q)) > 78 * 1024:  # the limit is 80 KB a piece (cosmetic-redraws-check)
-                q -= 4
-            (PUBLISHED / published_name(item, layer)).write_bytes(data)
-            print(f"{key}: {len(data) / 1024:.1f} KB")
+            publish(item, layer, im)
     if not check and not out:
         import json
 

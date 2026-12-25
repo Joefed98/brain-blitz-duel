@@ -68,14 +68,14 @@ def bronze(layer=None):
     light and dark metal let into the middle of each long side, and vents cut in the ends with the furnace behind them.
     Layers: "vents" (the fire in the vents and slots)."""
     strips(12000, "#FFE2C4")
-    jewel("#FFEAD8", "#A8582C", "#080503", face=0.62)
-    b = rich("#68341E", 0.19, "bronze", 0.0)
-    edge = rich("#ECA563", 0.14, "bronze.edge", 0.0)
+    shine.jeweller("#FFF6EC", "#FFC498", "#C86A3C", face=1.5)
+    b = shine.metal("bronze", "#7C4A30", "#120603", "#FFDCBC", 0.17, edge=1.4, grain=0.05)
+    edge = shine.metal("bronze.edge", "#D89E72", "#28120A", "#FFF0DC", 0.13, edge=1.9, grain=0.05)
     dark = rich("#2C1A12", 0.35, "bronze.dark")
-    fire = S.bsdf("fire", "#3A1000", rough=0.3, coat=1.0, emit="#FF5A04", emit_k=2.1)[0] if layer else S.bsdf("fire.off", "#5A1C04", rough=0.3, coat=1.0, emit="#FF5204", emit_k=0.35)[0]
+    fire = S.bsdf("fire", "#3A1000", rough=0.3, coat=1.0, emit="#FF5A04", emit_k=5.0)[0] if layer else S.bsdf("fire.off", "#5A1C04", rough=0.3, coat=1.0, emit="#FF5204", emit_k=0.35)[0]
     if layer:  # hotter in some places than others, as embers are
         nt = fire.node_tree
-        nt.links.new(K.ramp(nt, [(0.32, "#F01C00"), (0.52, "#FF5A00"), (0.70, "#FFE780")], K.noise(nt, K.pos_sep(nt)[0], 0.22, 4.0)), nt.nodes["Principled BSDF"].inputs["Emission Color"])
+        nt.links.new(K.ramp(nt, [(0.32, "#FF2400"), (0.52, "#FF6A00"), (0.70, "#FFE780")], K.noise(nt, K.pos_sep(nt)[0], 0.22, 4.0)), nt.nodes["Principled BSDF"].inputs["Emission Color"])
     rail([(-4.8, 0.2, 0), (-4.6, 2.2, 0), (-3.6, 3.2, 0), (-2.6, 3.2, 1), (-2.2, 2.0, 1), (1.4, 2.0, 0), (1.8, 2.8, 0), (3.4, 2.8, 0), (4.4, 1.6, 0), (4.6, 0.2, 0)], [b, dark], 5.4)
     # Slots of fire along the long sides.
     for y in (5.4, 106.6):
@@ -137,12 +137,12 @@ def bronze(layer=None):
 def silver(layer=None):
     """Silver (pass): a jeweller's rail of three polished steps; at each corner the steps open like the blades of a
     fan, two ways, round a long sapphire, and a taller fan stands over the middle. Layers: "gems" (the sapphires)."""
-    strips(8000, "#EAF2FF")
-    jewel("#FFFFFF", "#48609C", "#020306", face=0.20)
-    a = rich("#DCE8FF", 0.11, "silver")
-    b = rich("#8493AB", 0.17, "silver.deep")
+    strips(5000, "#EAF2FF")
+    shine.jeweller("#FFFFFF", "#8CB4FF", "#3C6CD8", face=1.5)
+    a = shine.metal("silver", "#D4E0F6", "#141C30", "#FFFFFF", 0.10, edge=1.5, grain=0.04)
+    b = shine.metal("silver.deep", "#7084A8", "#080E20", "#E8F2FF", 0.15, edge=1.1, grain=0.04)
     dark = rich("#28324E", 0.3, "silver.dark")
-    gem = gem_mat("sapphire", "#01107C", "#0428F0", 1.3 if layer else 0.35, 0.9 if layer else 0.2)
+    gem = shine.stone("sapphire", 3.0 if layer else 0.35, "#00083C", "#0430E8", "#2C9CFF", cells=0.36, split=0.5, hot="#D0ECFF", faces=True)
     rail([(-4.8, 0.2, 0), (-4.6, 2.0, 0), (-3.4, 2.0, 1), (-3.0, 3.4, 1), (-1.4, 3.4, 2), (-1.0, 1.8, 2), (0.8, 1.8, 0), (1.2, 4.2, 0), (2.6, 4.2, 1), (3.0, 2.4, 1), (4.4, 2.4, 0), (4.6, 0.2, 0)], [a, b, dark], 5.4)
 
     def blade(x, y, ang, L, w, z, mat):
@@ -303,7 +303,9 @@ def diamond(layer=None):
         return ob
 
     aqua = shine.stone("aqua", 3.0 if layer == "a" else 0.30, "#001C50", "#0088E0", "#28D8FF", cells=0.34, split=0.5, hot="#D8FBFF")
-    big = shine.stone("crown", 3.0 if layer == "c" else 0.30, "#001C50", "#0088E0", "#28D8FF", cells=0.24, split=0.5, hot="#D8FBFF")
+    # The crown keeps each facet whole (hardly any `split`), so it reads as a diamond before anything else.
+    big = shine.stone("crown", 2.2 if layer == "c" else 0.42, "#002A78", "#0094E8", "#4CE4FF", cells=0.30, split=0.24, hot="#F2FEFF", body=0.22)
+    seam = lamp("crown seam", "#C4F6FF", 1.2 if layer == "c" else 0.6)
     kite = [(0, 15), (5.6, 5.5), (5.0, -4.0), (0, -12.5), (-5.0, -4.0), (-5.6, 5.5)]
     for sx, sy in FOUR:  # the corners: a long aqua kite on the diagonal, blades of white gold sweeping off it
         for x, y, a, L, wd in ((8, 6, 2, 34, 8.0), (6, 8, -92, 30, 8.0), (12, 9, -10, 24, 6.5), (9, 12, -80, 22, 6.5)):
@@ -312,18 +314,31 @@ def diamond(layer=None):
     # The crown: one great brilliant seen from its side, table up, as a child draws a diamond.
     side = [(-11, 9.5), (-3.8, 10.4), (3.8, 10.4), (11, 9.5), (16.5, 3.2), (9.0, -5.0), (0, -13.5), (-9.0, -5.0), (-16.5, 3.2)]
     for e in (-1, 1):
-        for a, L, wd in ((2, 32, 8.0), (16, 26, 7.0), (-13, 24, 7.0)):
-            S.shard(150 + e * 12, 5.0, a if e > 0 else 180 - a, L, wd, w, z=2.4, lift=1.0, sides=4, base=0.8, spin=0.78)
-    prism([(x * 1.55, y * 1.22) for x, y in side], 0.6, 6.4, w, 0.9, loc=P(150, 4.6), name="collet")
+        for a, L, wd in ((-20, 26, 6.5), (-33, 22, 6.0)):  # they rise from under the setting and point down the rail
+            S.shard(150 + e * 15, 9.0, a if e > 0 else 180 - a, L, wd, w, z=1.0, lift=1.0, sides=4, base=0.8, spin=0.78)
+    prism([(x * 1.86, y * 1.60 - 0.3) for x, y in side], 0.6, 5.2, w, 1.2, loc=P(150, 4.6), name="collet")
+    ring = [(150 + x * 1.76, -4.6 + y * 1.50 - 0.2, 6.4) for x, y in side]
+    wire(ring, 1.25, bsdf("setting", "#DCE6F6", 0.85, 0.16, coat=1.0, emit="#A8B8D8", emit_k=0.42)[0], closed=True, res=6)
+    prism([(x * 1.66, y * 1.40 - 0.1) for x, y in side], 5.0, 6.6, K.bsdf("crown.back", "#010614", rough=0.2, coat=1.0)[0], 0.3, loc=P(150, 4.6), name="collet")
     girdle = [(-16.5, 3.2), (-8.6, 2.6), (0, 2.2), (8.6, 2.6), (16.5, 3.2)]
     top = [(-11, 9.5), (-3.8, 10.4), (3.8, 10.4), (11, 9.5)]
     v = [(*q, 6.6) for q in girdle] + [(*q, 6.6) for q in top] + [(0, -13.5, 6.6), (-9.0, -5.0, 6.6), (9.0, -5.0, 6.6), (-7.2, 6.4, 9.6), (0, 6.8, 10.2), (7.2, 6.4, 9.6), (-4.6, -2.6, 9.4), (4.6, -2.6, 9.4), (0, -5.4, 9.0)]
     f = [(0, 5, 12), (5, 6, 12), (6, 13, 12), (6, 7, 13), (7, 14, 13), (7, 8, 14), (8, 4, 14), (0, 12, 1), (12, 13, 1), (1, 13, 2), (13, 3, 2), (13, 14, 3), (14, 4, 3),
          (0, 1, 15), (0, 15, 10), (1, 2, 15), (2, 17, 15), (2, 16, 17), (2, 3, 16), (3, 4, 16), (4, 11, 16), (10, 15, 9), (15, 17, 9), (17, 16, 9), (16, 11, 9)]
-    fire = [0.45, 0.98, 0.60, 0.80, 0.35, 1.0, 0.55, 0.22, 0.90, 0.50, 0.68, 0.95, 0.30, 0.70, 0.25, 0.98, 0.50, 0.82, 0.38, 0.92, 0.15, 0.40, 0.88, 0.62, 0.20]
+    # Above the girdle it is pale and bright, below it deep blue with a few clear flashes: how a diamond is known.
+    fire = [0.58, 0.84, 0.54, 0.76, 0.62, 0.98, 0.56, 0.50, 0.80, 0.60, 0.70, 0.88, 0.40, 0.62, 0.22, 0.80, 0.34, 0.58, 0.18, 0.46, 0.12, 0.30, 0.74, 0.44, 0.16]
     ob = _facets(meshw("crown", v, [q[::-1] for q in f], big), np.array(fire) * 0.84)
     ob.location = P(150, 4.6)
-    ob.scale = (1.42, 1.10, 1)
+    ob.scale = (1.56, 1.30, 1)
+    done = set()
+    for q in f:
+        for i in range(3):
+            a, b = sorted((q[i], q[(i + 1) % 3]))
+            if (a, b) not in done:
+                done.add((a, b))
+                rim = a in (0, 4, 5, 6, 7, 8, 9, 10, 11) and b in (0, 4, 5, 6, 7, 8, 9, 10, 11) or (a < 5 and b < 5)
+                o = P(150, 4.6)
+                wire([(o[0] + v[k][0] * 1.56, o[1] + v[k][1] * 1.30, v[k][2] + 0.05) for k in (a, b)], 0.17 if rim else 0.09, seam, res=1)
     cut_gem([(0, 9.5), (8.5, 0), (0, -9.5), (-8.5, 0)], 150, 106.4, big, 3.6, 3.0)
     for e in (-1, 1):
         S.shard(150 + e * 8, 106.4, 0 if e > 0 else 180, 26, 6.5, w, z=1.8, lift=0.4, sides=4, base=0.8, spin=0.78)
@@ -336,14 +351,14 @@ def neon_circuit(layer=None):
     """Neon Circuit (pass): gunmetal armour with its wiring on show. From each corner a turquoise line leaves a pad,
     steps round the plates and runs to a coil of hot pink light over the middle. Layers: "a", "b", "c" (the lines'
     far, middle and near parts, the current running to the coil) and "core" (the coil, and the pink lights in the ends)."""
-    strips(7000, "#C9D4FF")
-    jewel("#E8ECFF", "#8C7CE0", "#040610", face=0.62)
-    g = rich("#5A6488", 0.28, "gunmetal", 0.25)
-    hi = rich("#98A4C8", 0.2, "gunmetal.edge", 0.25)
+    strips(5000, "#C9D4FF")
+    shine.jeweller("#E8ECFF", "#B08CFF", "#4C5CFF", face=0.9)
+    g = shine.metal("gunmetal", "#465078", "#060814", "#C8D4FF", 0.22, edge=0.9, grain=0.04)
+    hi = shine.metal("gunmetal.edge", "#8C9CCC", "#10142C", "#F0F4FF", 0.16, edge=1.3, grain=0.04)
     dark = rich("#141828", 0.4, "gunmetal.dark", 0.25)
-    lit = {z: S.bsdf("cy" + z, "#003038", rough=0.2, coat=1.0, emit="#00E0F0", emit_k=2.8)[0] for z in "abc"}
+    lit = {z: S.bsdf("cy" + z, "#003038", rough=0.2, coat=1.0, emit="#00E8FF", emit_k=6.0)[0] for z in "abc"}
     un = S.bsdf("cy.off", "#0A5A6A", rough=0.2, coat=1.0, emit="#00C8E0", emit_k=0.35)[0]
-    core = S.bsdf("pink", "#40001C", rough=0.1, coat=1.0, emit="#FF10A0", emit_k=2.4)[0] if layer == "core" else S.bsdf("pink.off", "#6A0A44", rough=0.15, coat=1.0, emit="#FF1090", emit_k=0.35)[0]
+    core = S.bsdf("pink", "#40001C", rough=0.1, coat=1.0, emit="#FF10A0", emit_k=5.0)[0] if layer == "core" else S.bsdf("pink.off", "#6A0A44", rough=0.15, coat=1.0, emit="#FF1090", emit_k=0.35)[0]
     rail([(-4.8, 0.2, 0), (-4.4, 2.4, 0), (-3.0, 3.4, 1), (-2.2, 3.4, 1), (-1.6, 1.6, 2), (2.4, 1.6, 2), (2.8, 2.8, 0), (4.0, 2.8, 0), (4.6, 0.2, 0)], [g, hi, dark], 5.4)
     for sx, sy in FOUR:
         c = lambda x, y: at(sx, sy, x, y)
@@ -801,9 +816,9 @@ SHINE = {
         "window": (12, 11, 11, 11),
         "ev": -1.5, "bloom": 0.4, "start": 0.7, "sat": 1.25, "deep": 1.15, "clarity": 0.3, "pop": 0.45,
         "glints": {
-            "c": [(150, -3, 15, "#8CE8FF"), (128, 1, 6, "#CFF2FF", 0.7), (150, 106, 7, "#8CE8FF", 0.7)],
+            "c": [(132, -8, 8, "#8CE8FF", 0.9), (150, 106, 6, "#8CE8FF", 0.6)],
             "a": [(4, 3, 10, "#8CE8FF", 0.75), (296, 3, 10, "#8CE8FF", 0.75), (4, 109, 6, "#8CE8FF", 0.6), (296, 109, 6, "#8CE8FF", 0.6)],
-            "b": [(72, 2, 8, "#CFF2FF"), (228, 2, 8, "#CFF2FF"), (60, 106, 6, "#CFF2FF"), (222, 106, 6, "#CFF2FF")],
+            "b": [(72, 2, 5, "#CFF2FF", 0.6), (228, 2, 5, "#CFF2FF", 0.6), (60, 106, 6, "#CFF2FF"), (222, 106, 6, "#CFF2FF")],
         },
     },
     "frame.championship": {
@@ -820,5 +835,29 @@ SHINE = {
         "window": (10.5, 14.5, 10.5, 14.5),
         "ev": -0.9, "bloom": 0.45, "start": 0.7, "sat": 1.25, "deep": 1.12, "clarity": 0.32, "pop": 0.45,
         "glints": {"water": [(164, -5, 5, "#A0F0FF", 0.8), (90, 107, 7, "#60C0FF"), (210, 107, 7, "#60C0FF")]},
+    },
+    "frame.bronze": {
+        "window": (13, 13, 13, 13),
+        "ev": -0.8, "bloom": 0.45, "start": 0.85, "sat": 1.05, "deep": 1.15, "clarity": 0.35, "pop": 0.6,
+        "glints": {"vents": [(14, 6, 5, "#FFD0A0", 0.6), (286, 6, 5, "#FFD0A0", 0.6), (112, 4, 5, "#FFD0A0", 0.6), (188, 4, 5, "#FFD0A0", 0.6)]},
+    },
+    "frame.silver": {
+        "window": (11, 11, 11, 11),
+        "ev": -1.0, "bloom": 0.4, "start": 0.75, "sat": 1.2, "deep": 1.12, "clarity": 0.3, "pop": 0.45,
+        "glints": {"gems": [(138, -6, 6, "#A0C8FF", 0.7), (8, 3, 7, "#A0C8FF", 0.8), (292, 3, 7, "#A0C8FF", 0.8), (90, 107, 5, "#CFE4FF", 0.7), (210, 107, 5, "#CFE4FF", 0.7)]},
+    },
+    "frame.gold": {
+        "window": (11, 11, 11, 11),
+        "ev": -0.7, "bloom": 0.42, "start": 0.85, "sat": 1.0, "deep": 1.2, "clarity": 0.38, "pop": 0.6,
+        "glints": {None: [(150, -2, 6, "#FFE8A0", 0.7), (10, 4, 6, "#FFE8A0", 0.7), (290, 4, 6, "#FFE8A0", 0.7), (14, 106, 5, "#FFE8A0", 0.6), (286, 106, 5, "#FFE8A0", 0.6)]},
+    },
+    "frame.obsidian": {
+        "window": (11, 11, 11, 11),
+        "ev": -0.7, "bloom": 0.6, "start": 0.6, "sat": 1.2, "deep": 1.1, "clarity": 0.3, "pop": 0.45,
+        "glints": {"gems": [(10, 6, 7, "#E0A0FF", 0.8), (290, 6, 7, "#E0A0FF", 0.8), (12, 105, 6, "#E0A0FF", 0.7), (288, 105, 6, "#E0A0FF", 0.7)]},
+    },
+    "frame.neon-circuit": {
+        "window": (11, 11, 11, 11),
+        "ev": -0.6, "bloom": 0.6, "start": 0.6, "sat": 1.2, "deep": 1.1, "clarity": 0.3, "pop": 0.45,
     },
 }

@@ -10,6 +10,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 import shop_kit as K
+import shop_shine as shine
 import studio
 from shop_kit import _calm, halo_wall, ridged, area, ball, bolt_outline, box, bsdf, bump, cam, cyl, grid_mesh, hexc, lamp, lathe, link, lobes, mth, noise, off, point, pos_sep, prism, put, ramp, spot, voronoi, wire
 
@@ -80,13 +81,13 @@ def dots(layer=None):
     bright beads travelling along the strings."""
     lobes("#010106", [((0.25, -0.55, 0.8), 60.0, "#FFFFFF", 26.0), ((-0.7, -0.4, 0.5), 40, "#FFB8E8", 9.0), ((0.9, 0.1, 0.3), 24, "#7CC8FF", 4.0), ((0.2, 0.2, -1.0), 6, "#1C0C50", 1.0), ((0.4, 1.0, 0.1), 10, "#1C1460", 0.7)])
     cam((0.0, -9.8, 1.35), (2.9, 0, -0.22), lens=41, at=(232, 53))
-    pool(-1.42, "#02020C", 0.17, 0.35, 5.0)
+    pool(-1.42, "#04041A", 0.12, 0.30, 4.0)
     ax = Vector((1.0, -0.30, 0.05)).normalized()
     side = ax.cross(Vector((0, 0, 1))).normalized()
     up = side.cross(ax)
     R = 1.08
     at = lambda s, a: Vector((3.0, 0, 0)) + ax * s + side * (R * math.cos(a)) + up * (R * math.sin(a))
-    cols = (("#FF0A90", "#E0107C"), ("#0A84FF", "#0C5CD8"))
+    cols = (("#FF10B0", "#E010A0"), ("#0C90FF", "#0C64E0"))
     mats = {}
 
     def mat(which, k):
@@ -122,7 +123,7 @@ def dots(layer=None):
             wire([at(s, a), at(s, a + math.pi)], 0.010, mat(1, 0.0), res=1)
     for (w, k), q in beads.items():
         swarm([c for c, _ in q], [z for _, z in q], mat(w, k), sub=4)
-    halo_wall(6, (3.4, 0.2), 3.2, "#2A0C80", 0.42 if layer == "all" else 0.06, 0.0, core="#7A1CA8")
+    halo_wall(6, (3.4, 0.2), 3.2, "#2A0C80", 0.62 if layer == "all" else 0.06, 0.0, core="#7A1CA8")
     area((3.4, -4, 5), (3.4, 0, 0), 120, 0.7, "#F0F4FF")
     area((8, 3, 3), (3.4, 0, 0), 420, 1.0, "#5CA8FF", size_y=4)
 
@@ -319,7 +320,7 @@ def surge(layer=None):
 
     WATER = [(0.0, "#010C22"), (0.22, "#02386E"), (0.42, "#0474B0"), (0.60, "#06B8C0"), (0.76, "#3CF0DC"), (0.90, "#C8FFFA"), (1.0, "#FFFFFF")]
     LIGHT = [(0.0, "#000C38"), (0.25, "#0050A8"), (0.48, "#00B0D0"), (0.68, "#10FFD8"), (0.88, "#A0FFF4"), (1.0, "#F0FFFF")]
-    water = coat("wave", WATER, LIGHT, 1.25 if thr else 0.10)
+    water = coat("wave", WATER, LIGHT, 1.9 if thr else 0.14)
     N, M = 620, 260
     back = curve([(352, 128), (338, 84), (322, 44), (301, 14), (277, -3), (252, -7), (229, 0), (211, 14), (200, 31), (196, 49)], N)
     face = curve([(150, 107), (190, 104), (222, 99), (245, 88), (257, 72), (258, 56), (249, 44), (235, 39), (218, 41), (205, 49), (199, 58)], N)
@@ -342,8 +343,8 @@ def surge(layer=None):
     # The far wall of the tube, seen through its mouth: dark, with the light running round it.
     a = np.linspace(-0.6, 2 * math.pi - 0.6, 220)[:, None]
     r = np.linspace(0.02, 1.12, 90)[None]
-    q2 = 0.04 + 0.44 * r**3.0 + 0.10 * streaks((220, 90), 26, 1.5, 9)
-    sheet("tube", 234 + 27 * r * np.cos(a), 70 + 33 * r * np.sin(a), -16 - 26 * (1 - r) ** 1.0 + 0 * a, q2, q2 * 0.5 * r, water)
+    q2 = (0.22 + 0.44 * r**1.6) * (0.86 + 0.22 * np.cos(a - 4.4)) + 0.05 * streaks((220, 90), 26, 4.0, 9)
+    sheet("tube", 234 + 27 * r * np.cos(a), 70 + 33 * r * np.sin(a), -16 - 26 * (1 - r) ** 1.0 + 0 * a, q2, q2 * 0.8, water)
     # The sea it rises from: long swells to the left, and the foot of the wave, streaked with foam.
     yy, xx = np.linspace(0, 1, 120)[:, None], np.linspace(-6, 306, 560)[None]
     chop = streaks((120, 560), 2.2, 16, 12) * 0.6 + streaks((120, 560), 5, 34, 13)
@@ -433,18 +434,24 @@ def emerald(layer=None):
     them and comes up through the stone, out between the rocks and across the water; the air behind is full of it.
     Layers: "heart" (that light), "edge" (a cold light along every cut edge, which the glint runs over)."""
     heart, edge = layer == "heart", layer == "edge"
-    lobes("#000402", [((-0.7, -0.6, 0.55), 26.0, "#E8FFE8", 5.0), ((0.9, -0.35, 0.35), 30.0, "#9CFFB0", 4.0), ((0.3, 1.0, 0.2), 10.0, "#1C8A2C", 0.9), ((-0.2, -0.5, 1.0), 20, "#D8FFE8", 2.2), ((0.1, -1.0, -0.3), 12, "#0A3C14", 0.8)])
+    lobes("#000402", [((-0.7, -0.6, 0.55), 40.0, "#C8FFD0", 4.0), ((0.9, -0.35, 0.35), 40.0, "#4CFF7C", 3.0), ((0.3, 1.0, 0.2), 10.0, "#1C8A2C", 0.9), ((-0.2, -0.5, 1.0), 20, "#D8FFE8", 2.2), ((0.1, -1.0, -0.3), 12, "#0A3C14", 0.8)])
     cam((-1.0, -11.8, 2.2), (0, 0, 1.30), lens=31.5, at=(229, 57))
     rng = np.random.default_rng(21)
-    m, nt, p = bsdf("emerald", "#029444", rough=0.02, coat=1.0, transmission=0.42, ior=1.56, spec=0.9)
+    # Every face keeps its own depth of green, near black beside clear, and the whole stone burns yellow at its foot.
+    m = shine.stone("emerald", 0.55 if heart else 0.05, "#001206", "#027A28", "#1CE040", cells=2.6, split=0.42, hot="#A8FF60", body=0.05, faces=True)
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
     _, sep = pos_sep(nt)
-    nt.links.new(ramp(nt, [(0.0, "#1CD048"), (0.35, "#04632C"), (0.75, "#011B12"), (1.0, "#0A9A40")], mth(nt, "DIVIDE", sep.outputs[2], 3.4)), p.inputs["Base Color"])
     if heart:
         k = mth(nt, "MAXIMUM", mth(nt, "SUBTRACT", 1.0, mth(nt, "DIVIDE", sep.outputs[2], 2.3)), 0.0)
-        lw = nt.nodes.new("ShaderNodeLayerWeight")
-        lw.inputs[0].default_value = 0.5
-        nt.links.new(mth(nt, "MULTIPLY", mth(nt, "POWER", k, 2.2), mth(nt, "MULTIPLY_ADD", lw.outputs["Facing"], -0.7, 0.82)), p.inputs["Emission Strength"])
-        nt.links.new(ramp(nt, [(0.0, "#08C030"), (0.5, "#4CF020"), (1.0, "#C8FF50")], k), p.inputs["Emission Color"])
+        own, face = p.inputs["Emission Strength"].links[0].from_socket, p.inputs["Emission Color"].links[0].from_socket
+        warm = nt.nodes.new("ShaderNodeMix")
+        warm.data_type = "RGBA"
+        nt.links.new(mth(nt, "MULTIPLY", mth(nt, "POWER", k, 1.5), 0.9), warm.inputs["Factor"])
+        nt.links.new(face, warm.inputs["A"])
+        nt.links.new(ramp(nt, [(0.0, "#08C030"), (0.55, "#5CF020"), (1.0, "#F0FF50")], k), warm.inputs["B"])
+        nt.links.new(warm.outputs["Result"], p.inputs["Emission Color"])
+        nt.links.new(mth(nt, "ADD", own, mth(nt, "MULTIPLY", mth(nt, "POWER", k, 2.4), mth(nt, "MULTIPLY_ADD", own, 1.6, 0.35))), p.inputs["Emission Strength"])
     line = lamp("line", "#7CFF90", 0.45) if edge else off("line", "#58D880")
     spots = [(0.0, 0.0, 3.58, 0.74, 0.16, 0.0), (0.80, -0.25, 2.22, 0.45, 0.54, 0.02), (-0.80, -0.2, 2.08, 0.44, -0.56, 0.03), (0.38, -0.8, 1.75, 0.38, 0.24, -0.3), (-0.42, -0.85, 1.55, 0.35, -0.30, -0.32),
              (1.45, -0.2, 2.0, 0.36, 0.78, 0.0), (-1.5, -0.15, 1.9, 0.35, -0.82, 0.0), (1.05, -0.9, 1.25, 0.29, 0.66, -0.4), (-1.1, -0.9, 1.2, 0.28, -0.66, -0.42), (0.5, 0.6, 2.9, 0.44, 0.26, 0.22),
@@ -467,15 +474,15 @@ def emerald(layer=None):
         s = rng.uniform(0.18, 0.5) * (1.25 - d / 5.2)
         put(K.rock_mesh(i, 1.0), (d * math.cos(a) * 1.15, d * math.sin(a) * 0.6 - 0.1, -0.16 + 0.12 * (2.4 - d)), (s * 1.35, s, s * 0.9), tuple(rng.uniform(0, 3, 3)), rock)
     pool(-0.24, "#010A04", 0.035, 0.23, 2.6)
-    halo_wall(9, (0.0, 1.1), 3.3, "#1E8C10", 0.85 if heart else 0.10, 0.75, 1.0, core="#C8FF3C")
-    halo_wall(2.6, (0.0, 0.5), 1.7, "#3CC818", 0.45 if heart else 0.0, 0.6, 4.0, core="#E8FF70")
+    halo_wall(9, (0.0, 0.5), 3.1, "#0A5A0C", 0.85 if heart else 0.04, 0.9, 1.0, 2.4, core="#C8FF30")
+    halo_wall(2.6, (0.0, 0.2), 1.6, "#48D810", 0.8 if heart else 0.0, 0.85, 4.0, core="#F8FF80")
     if heart:
-        point((0, -1.75, 0.22), 90, "#A8FF30", 0.25)
-        point((-1.5, -1.5, 0.25), 45, "#70FF30", 0.2)
-        point((1.5, -1.5, 0.25), 45, "#70FF30", 0.2)
+        point((0, -1.75, 0.22), 90, "#A8FF30", 0.04)
+        point((-1.5, -1.5, 0.25), 45, "#70FF30", 0.04)
+        point((1.5, -1.5, 0.25), 45, "#70FF30", 0.04)
         point((0, 1.9, 1.6), 260, "#80FF40", 0.5)
-    area((-3.6, -4.5, 5.2), (0, 0, 1.4), 170, 1.6, "#F0FFF6")
-    area((4.2, 2.0, 3.4), (0, 0, 1.4), 320, 1.0, "#A8FFD0", size_y=3.5)
+    area((-3.6, -4.5, 5.2), (0, 0, 1.4), 90, 1.6, "#A0FFB4")
+    area((4.2, 2.0, 3.4), (0, 0, 1.4), 170, 1.0, "#70FF90", size_y=3.5)
 
 
 # ================================================================================================= Frost
@@ -507,14 +514,21 @@ def frost(layer=None):
     cam((-1.9, -9.6, 0.95), (0.05, 0, 1.86), lens=36, at=(231, 55))
     C = Vector((0, 0, 1.96))
     zone = {"a": (0.0, 0.62), "b": (0.62, 1.35), "c": (1.35, 9)}.get(layer)
-    ice, nt, p = bsdf("ice", "#A8D8FF", rough=0.045, coat=1.0, transmission=0.72, ior=1.33, spec=0.9)
+    ice, nt, p = bsdf("ice", "#A8D8FF", rough=0.045, coat=1.0, transmission=0.45, ior=1.33, spec=0.9)
+    # Clear ice is never one tone: each facet holds its own depth of blue beside one that is nearly white.
+    geo_, wn = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeTexWhiteNoise")
+    snap = nt.nodes.new("ShaderNodeVectorMath")
+    snap.operation, snap.inputs[1].default_value = "SNAP", (0.05, 0.05, 0.05)
+    nt.links.new(geo_.outputs["True Normal"], snap.inputs[0])
+    nt.links.new(snap.outputs[0], wn.inputs["Vector"])
+    nt.links.new(ramp(nt, [(0.0, "#0C4CC0"), (0.4, "#48A8FF"), (0.75, "#C8EEFF"), (1.0, "#FFFFFF")], wn.outputs["Value"]), p.inputs["Base Color"])
     pos, _ = pos_sep(nt)
     bump(nt, p, noise(nt, pos, 7.0, 4.0), 0.16, 0.05)
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.inputs[0].default_value = 0.35
     if light:
-        p.inputs["Emission Color"].default_value = hexc("#1870FF")
-        nt.links.new(mth(nt, "MULTIPLY_ADD", lw.outputs["Facing"], 0.34, 0.02), p.inputs["Emission Strength"])
+        p.inputs["Emission Color"].default_value = hexc("#1878FF")
+        nt.links.new(mth(nt, "MULTIPLY_ADD", lw.outputs["Facing"], 0.75, 0.06), p.inputs["Emission Strength"])
     elif zone:
         sub = nt.nodes.new("ShaderNodeVectorMath")
         sub.operation = "DISTANCE"
@@ -534,7 +548,7 @@ def frost(layer=None):
         a = math.pi / 6
         v, f = _blade((0, 0.1), (0, 1), 0.24, 0.085, 0.06, 0.08)
         K.meshw("plate", v, f, ice).matrix_world = r @ Matrix.Rotation(a, 4, "Z")
-    star = lamp("star", "#BFE4FF", 5.0) if light else off("star", "#BFE4FF")
+    star = lamp("star", "#8CCBFF", 4.0) if light else off("star", "#8CCBFF")
     ball(C + Vector((0.02, -0.16, 0)), 0.075, star, seg=24)
     # The field: ice shards leaning out of the snow from under the crystal, bigger nearer the viewer.
     rng = np.random.default_rng(5)
@@ -576,7 +590,8 @@ def frost(layer=None):
         q = Vector((rng.uniform(-3.4, 4), rng.uniform(-3, 3), rng.uniform(-0.3, 4.6)))
         L = rng.uniform(0.08, 0.42)
         wire([q, q + Vector((L, 0, -0.45 * L)), q + Vector((2 * L, 0, -0.7 * L))], rng.uniform(0.003, 0.008), fl, radii=[0.2, 1, 0.2], res=1)
-    halo_wall(12, (0.2, 2.3), 3.6, "#0C3CB0", 0.75 if light else 0.14, 0.2, 2.0, core="#2E8CFF")
+    halo_wall(12, (0.2, 2.3), 4.2, "#0A2C8C", 0.75 if light else 0.08, 0.45, 2.0, core="#2C80FF")
+    halo_wall(2.5, (0.0, 1.96), 1.25, "#1858F0", 0.6 if light else 0.0, 0.5, 5.0, core="#58B0FF")
     area((-3.8, -4.6, 5.0), (0, 0, 1.7), 420, 1.2, "#F4FAFF")
     area((4.2, 1.6, 3.4), (0, 0, 1.8), 420, 0.8, "#A8D8FF", size_y=3.6)
     area((8, 2, 8), (2, 7, 1), 1500, 3.0, "#8CC0FF", glossy=False)
@@ -612,15 +627,20 @@ def static(layer=None):
     for name, c, dx, dz, y in (("cyan", "#00D8FF", -0.24, -0.02, -0.55), ("magenta", "#FF14B4", 0.24, 0.05, -0.75)):
         on = layer == name
         tube = lamp(name, c, 3.4) if on else off(name, c)
-        core = lamp("core", "#FFFFFF" if layer == "bolt" else c, 4.5) if layer == "bolt" else off("core", c)
+        core = lamp("core", "#FFFFFF" if layer == "bolt" else c, 2.6) if layer == "bolt" else off("core", c)
         pts = outline(dx, dz)
         wire([(x, y, z) for x, z in pts], 0.042, tube, closed=True, res=3)
         wire([(x, y - 0.045, z) for x, z in pts], 0.013, core, closed=True, res=2)
         # A pane of tinted glass inside each tube, cut into the same slices.
         pane, pnt, pp = bsdf("pane" + name, "#04101C" if name == "cyan" else "#1A0418", rough=0.12, coat=1.0, emit=c, emit_k=0.0)
-        if on:
+        if on:  # the picture inside it: blocks of the signal, some nearly out, some burning
             _, sp = pos_sep(pnt)
-            g = mth(pnt, "MULTIPLY_ADD", mth(pnt, "FRACT", mth(pnt, "MULTIPLY", sp.outputs[2], 11.0)), 0.07, 0.015)
+            at_, wn = pnt.nodes.new("ShaderNodeCombineXYZ"), pnt.nodes.new("ShaderNodeTexWhiteNoise")
+            row = mth(pnt, "FLOOR", mth(pnt, "MULTIPLY", sp.outputs[2], 15.0))
+            pnt.links.new(mth(pnt, "FLOOR", mth(pnt, "MULTIPLY", mth(pnt, "ADD", sp.outputs[0], mth(pnt, "MULTIPLY", row, 0.37)), 3.2)), at_.inputs[0])
+            pnt.links.new(row, at_.inputs[1])
+            pnt.links.new(at_.outputs[0], wn.inputs["Vector"])
+            g = mth(pnt, "MULTIPLY_ADD", mth(pnt, "POWER", wn.outputs["Value"], 2.2), 0.85, 0.10)
             pnt.links.new(g, pp.inputs["Emission Strength"])
         zs = sorted({round(v, 4) for t in tears for v in t[:2]} | {-3.0, 3.0})
         for lo, hi in zip(zs, zs[1:]):
@@ -689,7 +709,7 @@ def pulse(layer=None):
     Layers: "line" (the whole tube, low), then "a", "b", "c": the beat's run-in, its peak, and the next beat."""
     lobes("#010108", [((0.4, 1.0, 0.15), 10.0, "#1C0A4C", 0.9)])
     cam((-1.2, -10.9, 1.42), (0.0, 0, 0.0), lens=35, at=(228, 49))
-    pool(-0.76, "#01010A", 0.035, 0.20, 3.2)
+    pool(-0.76, "#02020E", 0.11, 0.16, 2.6)
 
     def beat(x, at, k):
         g = lambda c, s, a: a * k * math.exp(-(((x - at) - c) / s) ** 2)
@@ -699,7 +719,7 @@ def pulse(layer=None):
     beats = ((-4.9, 0.42), (-3.2, 0.50), (-1.45, 0.64), (0.25, 0.76), (1.85, 0.56), (3.5, 0.5))
     fz = lambda x: sum(beat(x, c, k) for c, k in beats)
     xs = np.unique(np.concatenate([np.linspace(-9, 6, 1500)] + [c + np.array([-0.245, -0.17, -0.095, 0, 0.115, 0.165, 0.26, 0.07]) for c, _ in beats]))
-    stops = [(-9, "#0A2A8A"), (-3.6, "#1C3CFF"), (-2.2, "#7A2CFF"), (-1.45, "#D81CFF"), (-0.9, "#6A3CFF"), (-0.5, "#00B8FF"), (-0.12, "#9A2CFF"), (0.25, "#FF1CC8"), (0.7, "#A82CFF"), (1.15, "#00A8FF"), (1.85, "#00E0FF"), (2.8, "#1C6CFF"), (6, "#7A2CFF")]
+    stops = [(-9, "#0A2A8A"), (-3.6, "#1C3CFF"), (-2.2, "#7A2CFF"), (-1.45, "#D81CFF"), (-0.9, "#6A3CFF"), (-0.5, "#00B8FF"), (-0.12, "#8A2CFF"), (0.25, "#C81CFF"), (0.7, "#8A2CFF"), (1.15, "#0090FF"), (1.85, "#00DCFF"), (2.8, "#1C6CFF"), (6, "#7A2CFF")]
 
     def mix(x):
         x = min(max(x, -9), 6)
@@ -719,9 +739,9 @@ def pulse(layer=None):
         k = 0.8 * fade + 0.02 if layer == "line" else 2.3 * max(fade, 0.10) if zone and zone[0] <= x <= zone[1] else 0
         path = [(t, 0, fz(t)) for t in q]
         wire(path, 0.041, lamp(f"t{i}", c, k, glass=c) if k else off(f"t{i}", c), res=3)
-        wire([(x_, -0.041, z_) for x_, _, z_ in path], 0.0105, lamp(f"w{i}", "#FFE8FF", k * 1.5) if k else off(f"w{i}", c), res=1)
+        wire([(x_, -0.041, z_) for x_, _, z_ in path], 0.0105, lamp(f"w{i}", "#FFE8FF", k * 0.8) if k else off(f"w{i}", c), res=1)
     # Light in the air round the great beat, and motes in it.
-    halo_wall(6, (0.9, 0.6), 2.4, "#1C0C80", 0.46 if layer == "line" else 0.04, 0.0, core="#5C18B8")
+    halo_wall(6, (0.9, 0.6), 2.4, "#1C0C80", 0.7 if layer == "line" else 0.04, 0.0, core="#5C18B8")
     rng = np.random.default_rng(4)
     pts = np.stack([rng.uniform(-3.2, 4, 220), rng.uniform(-1.5, 3, 220), rng.uniform(-0.9, 2.1, 220)], -1)
     swarm(pts, 0.003 + 0.011 * rng.random(220) ** 3, lamp("mote", "#8C5CFF", 1.8) if layer == "line" else off("mote", "#8C5CFF"))
@@ -846,7 +866,8 @@ def horizon(layer=None):
     ring = [Vector((5.23 * M * math.cos(t), -0.05, 5.23 * M * math.sin(t))) for t in np.linspace(0, math.tau, 160, endpoint=False)]
     wire(ring, 0.022, lamp("photon", "#FFC890", 2.2, glow=0.9) if layer == "disc" else off("photon", "#FFD8A0"), closed=True)
     # Behind: a cloud of violet dust on a wall, and stars.
-    sky(12, [(0.0, "#010106"), (0.40, "#260A5C"), (0.75, "#6A1CA0"), (1.0, "#C04CB8")], 0.22, 0.38, 4.0, 0.9 if layer == "sky" else 0.25, -7, 2, 2.6)
+    sky(12, [(0.0, "#010106"), (0.40, "#260A5C"), (0.75, "#6A1CA0"), (1.0, "#E05CC8")], 0.22, 0.34, 4.0, 1.9 if layer == "sky" else 0.25, -7, 2, 2.6)
+    halo_wall(11.5, (0.2, 0.0), 4.4, "#2A0878", 0.55 if layer == "sky" else 0.05, 0.0, 0.0, 1.8, core="#8C24B0")
     # Rocks torn loose, falling in past the viewer, their lit sides towards the disc.
     rk, rnt, rp = bsdf("debris", "#4A3A4C", rough=0.75)
     bump(rnt, rp, noise(rnt, pos_sep(rnt)[0], 7.0, 8.0, 0.65), 1.0, 0.05)
@@ -909,6 +930,18 @@ SHINE = {
         "look": dict(ev=0.0, bloom=0.30, start=0.95, sat=1.12, clarity=0.4, pop=0.4, quiet=[(76, 30, 252, 49, 9, 0.45)]),
         "glints": {"core": [(231, 28, 7, "#90FFC8", 0.6)]},
     },
+    "card-art.circuit": {"look": dict(bloom=0.5, start=0.7, sat=1.2, clarity=0.45, pop=0.5)},
+    "card-art.dots": {"look": dict(ev=0.2, bloom=0.6, start=0.6, sat=1.12, clarity=0.4, pop=0.4)},
+    "card-art.emerald": {"look": dict(bloom=0.5, start=0.7, sat=1.2, clarity=0.45, pop=0.6)},
+    "card-art.frost": {"look": dict(bloom=0.5, start=0.7, sat=1.2, clarity=0.45, pop=0.5)},
+    "card-art.static": {"look": dict(bloom=0.5, start=0.6, sat=1.2, clarity=0.3, pop=0.4)},
+    "card-art.neon-city": {"look": dict(ev=0.6, bloom=0.7, start=0.5, sat=1.2, clarity=0.3, pop=0.4)},
+    "card-art.lava": {"look": dict(bloom=0.6, start=0.7, sat=1.15, clarity=0.45, pop=0.5)},
+    "card-art.neon-pulse": {"look": dict(ev=-0.2, bloom=0.9, start=0.4, sat=1.2, clarity=0.2, pop=0.4)},
+    "card-art.grid": {"look": dict(ev=0.0, bloom=0.7, start=0.5, sat=1.15, clarity=0.3, pop=0.4)},
+    "card-art.tier.surge": {"look": dict(ev=0.3, bloom=0.6, start=0.65, sat=1.2, clarity=0.3, pop=0.4)},
+    "card-art.event-horizon": {"look": dict(ev=0.2, bloom=0.5, start=0.7, sat=1.15, clarity=0.35, pop=0.4)},
+    "card-art.maple-dusk": {"look": dict(ev=0.1, bloom=0.4, start=0.8, sat=1.12, clarity=0.4, pop=0.4)},
 }
 
 LOOK = {

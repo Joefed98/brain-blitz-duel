@@ -77,7 +77,7 @@ export const STILLS: Readonly<Record<string, Still>> = {
       return `<svg width="540" height="540" viewBox="0 0 90 90">${t.back}${scene}${t.front}</svg>`;
     },
   },
-  "card-back.twin-currents": { w: 720, h: 550, html: () => `<img src="/cosmetics/redrawn/card-back.twin-currents.webp" style="height:500px;border-radius:32px;transform:rotate(-7deg);box-shadow:0 22px 44px rgba(0,0,0,.65)">` },
+  "card-back.twin-currents": { w: 720, h: 550, html: () => `<img src="/cosmetics/redrawn/card-back7.twin-currents.webp" style="height:500px;border-radius:32px;transform:rotate(-7deg);box-shadow:0 22px 44px rgba(0,0,0,.65)">` },
   ...Object.fromEntries(
     CELEBRATIONS.map((n) => [
       `celebration.${n}`,

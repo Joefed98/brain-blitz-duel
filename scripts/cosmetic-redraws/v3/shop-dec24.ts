@@ -1,6 +1,6 @@
 /**
  * The shop art build (Joe, 24 Dec 2026; docs/design/shop-art-dec24/): forty weak items built again as modelled, lit
- * scenes, and four new ones. Each item listed here draws its new render (card-art5 / frame5 / nc5: a new file name, so
+ * scenes, and four new ones. Each item listed here draws its new render (card-art7 / frame7 / nc7: a new file name, so
  * no phone keeps the old picture) through the third pass's composers. Its scene is in scripts/identity-art/shop_*.py.
  */
 import type { Showpiece } from "./showpieces";
@@ -38,32 +38,25 @@ export const SHOP_CARD_ARTS: Record<string, { live: Showpiece }> = {
 /** The frames built again: how their light layers move (drawn plainly over the frame, their own alpha), and the colour
     of the light that crosses the metal now and then (`sweep`, the shine pass of 25 Dec 2026). */
 export const SHOP_FRAMES: Record<string, { key: string; layers: Showpiece["motion"] & object; period: number; sweep?: string }> = {
-  "frame.gold": { key: "fgo", layers: {}, period: 6 },
-  "frame.obsidian": { key: "fob", layers: { seam: "breathe", gems: "breathe" }, period: 4.6 },
-  "frame.bronze": { key: "fbr", layers: { vents: "breathe" }, period: 4 },
-  "frame.silver": { key: "fsi", layers: { gems: "breathe" }, period: 4.4 },
+  "frame.gold": { key: "fgo", layers: {}, period: 6, sweep: "#FFF0C0" },
+  "frame.obsidian": { key: "fob", layers: { seam: "breathe", gems: "breathe" }, period: 4.6, sweep: "#E9D8FF" },
+  "frame.bronze": { key: "fbr", layers: { vents: "breathe" }, period: 4, sweep: "#FFDDB8" },
+  "frame.silver": { key: "fsi", layers: { gems: "breathe" }, period: 4.4, sweep: "#FFFFFF" },
   // The stones' fire moves from cut to cut.
   "frame.diamond": { key: "fdi", layers: { a: "wave", b: "wave", c: "wave" }, period: 3.6, sweep: "#F0FBFF" },
   // Current runs round the rail.
-  "frame.neon-circuit": { key: "fnc", layers: { core: "breathe", a: "wave", b: "wave", c: "wave" }, period: 2.6 },
+  "frame.neon-circuit": { key: "fnc", layers: { core: "breathe", a: "wave", b: "wave", c: "wave" }, period: 2.6, sweep: "#CFFBFF" },
   "frame.championship": { key: "fch", layers: { ruby: "breathe" }, period: 4.2, sweep: "#FFF2D0" },
   "frame.s1-surge": { key: "fsu", layers: { water: "breathe" }, period: 4, sweep: "#D8FAFF" },
   // New (D): flame runs along the feathers; the wings glow and settle.
   "frame.firebird": { key: "ffb", layers: { a: "twinkle", b: "twinkle", wings: "breathe" }, period: 2.6, sweep: "#FFE2B4" },
 };
 
-/** The name colours built again (nc5). */
+/** The name colours built again. */
 export const SHOP_NAMES: readonly string[] = ["name-colour.chrome", "name-colour.sapphire", "name-colour.amethyst", "name-colour.neon-red", "name-colour.electric-orange"];
 
-// Only changed files need a new URL on phones.
-const polished = new Set([
-  "frame.s1-surge", "frame.championship", "frame.firebird", "frame.diamond", "frame.bronze", "frame.silver", "frame.gold",
-  "card-art.tier.charge", "card-art.emerald", "card-art.neon-pulse",
-  "name-colour.chrome", "name-colour.sapphire", "name-colour.amethyst",
-]);
-// The shine pass (25 Dec 2026, docs/design/shop-art-dec24/shine/): colour, light and gleam.
-const shone = new Set(["frame.s1-surge", "frame.championship", "frame.firebird", "frame.diamond", "card-art.tier.charge"]);
-const version = (id: string) => (shone.has(id) ? 7 : polished.has(id) ? 6 : 5);
-export const shopArtPiece = (id: string): string | null => (SHOP_CARD_ARTS[id] ? `card-art${version(id)}.${short(id)}` : null);
-export const shopFramePiece = (id: string): string | null => (SHOP_FRAMES[id] ? `frame${version(id)}.${short(id)}` : null);
-export const shopNamePiece = (id: string): string | null => (SHOP_NAMES.includes(id) ? `nc${version(id)}.${short(id)}` : null);
+// The shine pass (25 Dec 2026, docs/design/shop-art-dec24/shine/) redid every one of them: colour, light and gleam.
+const VERSION = 7;
+export const shopArtPiece = (id: string): string | null => (SHOP_CARD_ARTS[id] ? `card-art${VERSION}.${short(id)}` : null);
+export const shopFramePiece = (id: string): string | null => (SHOP_FRAMES[id] ? `frame${VERSION}.${short(id)}` : null);
+export const shopNamePiece = (id: string): string | null => (SHOP_NAMES.includes(id) ? `nc${VERSION}.${short(id)}` : null);

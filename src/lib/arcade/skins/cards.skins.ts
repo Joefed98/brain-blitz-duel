@@ -263,7 +263,7 @@ function star8(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): 
 }
 
 /** Twin Currents (24 Dec 2026) painted plainly: red lacquer in a silver frame, two silver koi circling. Drawn until its
- *  render has loaded (card-back.twin-currents, scripts/identity-art/shop_objects.py). In the 84 x 118 card. */
+ *  render has loaded (card-back7.twin-currents, scripts/identity-art/shop_objects.py). In the 84 x 118 card. */
 function twinCurrents(ctx: CanvasRenderingContext2D): void {
   const bg = ctx.createRadialGradient(28, 30, 4, 42, 59, 80);
   bg.addColorStop(0, "#B8141E");
@@ -309,7 +309,7 @@ function paintSkinBackV2(ctx: CanvasRenderingContext2D, back: CardBack, w: numbe
   const r = Math.max(3, w * 0.09);
   // The second pass: the back rendered in Blender (printed and foiled card stock, its frame and emblem modelled),
   // drawn into the card's own rounded outline; the first pass's painting while the image loads.
-  const sprite = sceneImage(`card-back.${back}`);
+  const sprite = sceneImage(back === "twin-currents" ? "card-back7.twin-currents" : `card-back.${back}`);
   if (sprite) {
     ctx.save();
     rr(ctx, 0, 0, w, h, r);

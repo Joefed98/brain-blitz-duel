@@ -62,7 +62,6 @@ export function v3ArtCss(d: V2Art): string {
 const NEON: Record<string, string> = {
   "name-colour.neon-pink": "rgba(255,60,190,0.7)",
   "name-colour.neon-cyan": "rgba(20,196,240,0.7)",
-  "name-colour.neon-red": "rgba(255,40,60,0.7)",
 };
 
 export const v3NamePiece = (id: string) => shopNamePiece(id) ?? `nc4.${id.replace(/^name-colour\./, "")}`;
@@ -97,6 +96,16 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       },
     ]),
   ),
+  // Neon Red (25 Dec 2026): the dense dark edge between the letters and the tube's own red light, which now spills wider.
+  "name-colour.neon-red": {
+    className: "rd2-nc",
+    style: {
+      fontWeight: "800",
+      fontSize: u(19),
+      ...bar("name-colour.neon-red"),
+      filter: `${DENSE_EDGE} drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(9)} rgba(255,24,48,0.95))`,
+    },
+  },
   // Electric Orange as solid lettering: a tangerine tube lit from within, a lemon light along its top, on a deep burnt
   // edge (24 Dec 2026; it had been a pixel face, the one name that didn't look like the rest of the shop).
   "name-colour.electric-orange": {
@@ -105,7 +114,7 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       fontWeight: "900",
       fontSize: u(20),
       ...bar("name-colour.electric-orange"),
-      filter: `${DENSE_EDGE} drop-shadow(${u(1.2)} ${u(1.4)} 0 #7A2400) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(9)} rgba(255,120,0,0.55))`,
+      filter: `${DENSE_EDGE} drop-shadow(${u(1.2)} ${u(1.4)} 0 #7A2400) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(9)} rgba(255,120,0,0.85))`,
     },
   },
   // Chrome (24 Dec 2026): a turned bar with a hard horizon, sky above and ground below, so the letters read as metal.
@@ -115,7 +124,7 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       fontWeight: "900",
       fontSize: u(20),
       ...bar("name-colour.chrome"),
-      filter: `${DENSE_EDGE} drop-shadow(${u(1)} ${u(1.4)} 0 #1B2438) drop-shadow(0 0 ${u(2.5)} #06080F)`,
+      filter: `${DENSE_EDGE} drop-shadow(${u(1)} ${u(1.4)} 0 #1B2438) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(8)} rgba(150,190,255,0.5))`,
     },
   },
   // A cut amethyst rod, graded through the stone's own stops (NAME_GEMS in card_arts.py) so its darkest paint stays
@@ -127,7 +136,7 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       fontWeight: "900",
       fontSize: u(20),
       ...bar("name-colour.amethyst"),
-      filter: `drop-shadow(0 0 ${u(1.2)} #06080F) drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2)} #06080F) drop-shadow(0 0 ${u(8)} rgba(150,80,255,0.75))`,
+      filter: `${DENSE_EDGE} drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(9)} rgba(150,60,255,0.9))`,
     },
   },
   // Gold leaf laid over a round rod in small beaten squares, graded through gold stops (NAME_GEMS in card_arts.py) so
@@ -159,7 +168,7 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       fontWeight: "900",
       fontSize: u(20),
       ...bar("name-colour.sapphire"),
-      filter: `${DENSE_EDGE} drop-shadow(${u(1.5)} ${u(1.5)} 0 #0A1550) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(8)} rgba(60,130,255,0.5))`,
+      filter: `${DENSE_EDGE} drop-shadow(${u(1.5)} ${u(1.5)} 0 #0A1550) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(9)} rgba(40,120,255,0.85))`,
     },
   },
   // Dichroic glass (Joe's B, 5 Dec 2026): teal, blue, violet, rose and gold film on a faceted glass rod, the bar twice

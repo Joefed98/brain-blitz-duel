@@ -26,7 +26,7 @@ import { FAR_PIECE, farPiecesHidden, headingAt, LAT_M, pointAt, racingCamera, ra
 import { Car6 } from "./racing6Car";
 import { CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Pose, end6Rival, RACING6_FINISH_MS } from "./racing6Layout";
 import { Racing6World } from "./racing6World";
-import { isRacingStripes } from "./skins3d";
+import { isMoltenGold, isNeonPaint, isRacingStripes } from "./skins3d";
 
 const REAR = 1.72 * CAR6_SCALE, TRACK = 0.82 * CAR6_SCALE;
 /** The camera turns this far left on Ridge Loop, so the braking board on the left verge stands whole (m at the target). */
@@ -139,7 +139,7 @@ export class Racing6View implements ThreeView<RacingState> {
 
   /** The player's own paint (skins3d.ts): the same car in the same place, so the same bounds; rivals keep theirs. */
   setLook(look: GameLook): void {
-    const livery = isRacingStripes(look.skin) ? "stripes" : "red";
+    const livery = isRacingStripes(look.skin) ? "stripes" : isMoltenGold(look.skin) ? "gold" : isNeonPaint(look.skin) ? "neon" : "red";
     if (livery === this.car.livery) return;
     const s = this.host.scene;
     s.remove(this.car.root, ...this.car.wakes.map((w) => w.mesh));

@@ -117,7 +117,7 @@ export const V2_FINISHES: Record<string, FinishArt> = {
 export const V2_ACCESSORIES: Record<string, string> = {
   // A glass bolt with a lit cyan core above the circle, on a short dark stem.
   // Keep the idea (15 Nov 2026): a clearly cyan neon bolt, as large as the slot above the circle allows.
-  "avatar-accessory.neon-bolt": `<image href="${IMG("acc6.bolt")}" x="34" y="-40" width="36" height="48"></image>`,
+  "avatar-accessory.neon-bolt": `<image href="${IMG("acc7.bolt")}" x="34" y="-40" width="36" height="48"></image>`,
 };
 
 /* ---------------------------------------------------------------- emotes (each at its pack's own size) */
@@ -177,7 +177,7 @@ export const V2_REACTIONS: Record<string, { svg: string; label: string }[]> = {
     svg: svgOf(
       CALL_W[i]!,
       46,
-      imgOf(`emote6.call-${i}`, CALL_W[i]!, 46) + `<g transform="rotate(${CALL_TIP[i]!} ${CALL_W[i]! / 2} 20)">${word(t, CALL_W[i]! / 2, 20, CALL_W[i]! - 22, "#0A0C16", 13)}</g>`,
+      imgOf(`emote7.call-${i}`, CALL_W[i]!, 46) + `<g transform="rotate(${CALL_TIP[i]!} ${CALL_W[i]! / 2} 20)">${word(t, CALL_W[i]! / 2, 20, CALL_W[i]! - 22, "#0A0C16", 13)}</g>`,
     ),
     label: t,
   })),
@@ -251,7 +251,7 @@ export const V2_TILE_STYLES: Record<string, { back: string; front: string; sampl
   "tile-style.circuit-trace": {
     back:
       `<defs><clipPath id="{{p}}r2tc"><rect x="3" y="3" width="84" height="84" rx="18"></rect></clipPath></defs>` +
-      `<image href="${IMG("tile5.circuit")}" x="3" y="3" width="84" height="84" preserveAspectRatio="xMidYMid slice" clip-path="url(#{{p}}r2tc)"></image>` +
+      `<image href="${IMG("tile7.circuit")}" x="3" y="3" width="84" height="84" preserveAspectRatio="xMidYMid slice" clip-path="url(#{{p}}r2tc)"></image>` +
       `<rect x="3" y="3" width="84" height="84" rx="18" fill="#06080F" fill-opacity="0.1"></rect>` +
       `<rect x="3" y="3" width="84" height="84" rx="18" fill="none" stroke="#06080F" stroke-width="1"></rect>`,
     front: "", // the case is modelled with its own bevel and light (24 Dec 2026)
@@ -278,14 +278,14 @@ export const V2_COSMETIC_PIECES: readonly string[] = [
   "fin.carbon",
   "fin.holographic",
   "fin.neon-glow",
-  "acc6.bolt",
+  "acc7.bolt",
   "emote5.spark",
   "emote3.arcade",
   "emote5.zap",
   "emote4.clutch",
-  ...[0, 1, 2, 3].flatMap((i) => [`emote6.call-${i}`, `emote4.sign-${i}`]),
+  ...[0, 1, 2, 3].flatMap((i) => [`emote7.call-${i}`, `emote4.sign-${i}`]),
   "cel3.spotlight",
   "cel3.shockwave",
   "cel3.circuit",
-  "tile5.circuit",
+  "tile7.circuit",
 ];

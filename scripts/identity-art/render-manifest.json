@@ -35,11 +35,11 @@
       "transparent": false,
       "masters": "docs/art/blender/celebrations",
       "pieces": [
-        { "id": "spotlight", "scene": "cel5.spotlight", "item": "celebration.spotlight", "out": "public/cosmetics/redrawn/cel5.spotlight.webp", "approval": "approved", "withdrawn": true },
-        { "id": "shockwave", "scene": "cel5.shockwave", "item": "celebration.shockwave", "out": "public/cosmetics/redrawn/cel5.shockwave.webp", "approval": "approved", "withdrawn": true },
-        { "id": "circuit", "scene": "cel5.circuit", "item": "celebration.circuit-overload", "out": "public/cosmetics/redrawn/cel5.circuit.webp", "approval": "approved", "withdrawn": true },
+        { "id": "spotlight", "scene": "cel5.spotlight", "item": "celebration.spotlight", "out": "public/cosmetics/redrawn/cel7.spotlight.webp", "approval": "approved", "withdrawn": true },
+        { "id": "shockwave", "scene": "cel5.shockwave", "item": "celebration.shockwave", "out": "public/cosmetics/redrawn/cel7.shockwave.webp", "approval": "approved", "withdrawn": true },
+        { "id": "circuit", "scene": "cel5.circuit", "item": "celebration.circuit-overload", "out": "public/cosmetics/redrawn/cel7.circuit.webp", "approval": "approved", "withdrawn": true },
         { "id": "confetti-pop", "scene": "confetti-pop", "item": "celebration.confetti-pop", "out": "public/cosmetics/redrawn/cel4.confetti-pop.webp", "approval": "approved", "withdrawn": false },
-        { "id": "fireworks", "scene": "cel5.fireworks", "item": "celebration.fireworks", "out": "public/cosmetics/redrawn/cel5.fireworks.webp", "approval": "approved", "withdrawn": false },
+        { "id": "fireworks", "scene": "cel5.fireworks", "item": "celebration.fireworks", "out": "public/cosmetics/redrawn/cel7.fireworks.webp", "approval": "approved", "withdrawn": false },
         { "id": "gold-rush", "scene": "gold-rush", "item": "celebration.gold-rush", "out": "public/cosmetics/redrawn/cel4.gold-rush.webp", "approval": "approved", "withdrawn": false },
         { "id": "power-surge", "scene": "power-surge", "item": "celebration.power-surge", "out": "public/cosmetics/redrawn/cel4.power-surge.webp", "approval": "approved", "withdrawn": false }
       ],
