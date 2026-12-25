@@ -120,6 +120,8 @@ the results recorded on the code before the change. Rated matches are not touche
 | 7. Five players on 10, 7, 5, 4, 3; the leader leaves | the other four drop to 5, 3, 1, 0 | they keep 7, 5, 4, 3 |
 | 7. The room of 8, Zara, round 2 to round 3 as Leaver Lee goes | 10, then "4th +4", total 18 | 8, then "4th +4", total 12 |
 | 10. Five players, nobody answers | 10 points each | 0 each, no place |
+| 10. Five players score 0, 80, nothing, 0, 40 | 5, 10, 5, 5, 7 | 0, 10, 0, 0, 7; only the two who scored have a place |
+| 10. The room of 16's Bonk round, everyone who answered scored 0 | 15 points each | 0 each, no place |
 | 10. Never Ned after six rounds of the room of 8 | 17 points | 0 points |
 | 8. Level on points, behind on the total score | "1 point behind 4th" over "Level on 10 points" | "Behind 4th on score" over "Level on 10 points" |
 | 9. The winner scene in a room of seven | "7th–7th in the full results" | "7th in the full results" |
@@ -131,13 +133,15 @@ player also left, they match too. No page or server errors.
 After the batch's new room moments were merged in, a room of 8 was built and played once more, both games, with a leaver in each: every
 round and both final screens match the stored rows again (first game 42, 39, 37, 27, 27, 22, 0).
 
-How it works: a round is placed among everyone who answered it, whoever has left since, and pays by the table for the number of
+How it works: a round is placed among everyone who scored in it, whoever has left since, and pays by the table for the number of
 players the game started with. So after a leave the later rounds still pay 10, 7, 5, 4, 3 in a room that started with five.
 
-**One limit.** "No answer" means nothing was sent, or an empty answer. A phone left open and untouched sends its game when the clock
-runs out. In most games that is a real run that scores 0, not an empty answer, so it can still share points with others on 0: in the
-room of 16 round 5 was Bonk, everyone who answered scored 0, and Kit, whose phone lay idle, got the same 15 points as the rest.
-Players who did play and scored 0 share a place and its points, as before.
+**A score of 0 is the same as no answer** (Joe, 25 Dec 2026, on the limit first reported here: an untouched phone usually sends a real
+run that scores 0, and used to share points with others on 0). Nothing tries to detect an untouched phone: a round score of 0 earns no
+points and takes no place, played or not, in races and The Storm too. It is part of `placeRev: 2`, which no released room has used.
+A room of 16 was played on it. Kit's phone was open and untouched all game, sent six runs of 0 and finished on 0 points.
+
+![A phone open and untouched: 0 points, no place in the round](room-playthrough/after-10-score-of-0.jpg)
 
 ### 7. When someone leaves, everyone's earlier Placings points change
 
@@ -162,7 +166,8 @@ all 14 players still in got the full 15 points both times.
 
 ![After: no answer, no points](room-playthrough/after-10-no-answer.jpg)
 
-`scripts/place-seats-check.tsx` holds all four, 10 passes out of 10; with the old rules put back it fails 33 of its lines.
+`scripts/place-seats-check.tsx` holds all four, 10 passes out of 10, and again 10 out of 10 after the rule on 0 was added; without that rule 12 of its
+lines fail.
 
 ## What held up
 
