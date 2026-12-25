@@ -630,11 +630,12 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
             }
           }
         }
-        // Within 2% of full size is full size, unless that runs past the sides (True Colours' last column, 24 Dec 2026).
+        // Within 2% of full size is full size, unless that runs past the sides by more than a hair (True Colours' last
+        // column, 24 Dec 2026; Common Ground's 320 px board in 319 px keeps its size).
         let z = Math.abs(lo - 1) <= 0.02 ? 1 : lo;
         if (z === 1 && lo < 1) {
           apply(1);
-          if (!fits(true)) z = lo;
+          if (boards.map(rect).some((b) => b.left < left - 1.5 || b.right > right + 1.5)) z = lo;
         }
         for (const s of base) scaled.push({ el: s.el, transform: s.transform, origin: s.origin, margin: s.mb });
         apply(z);
