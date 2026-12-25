@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2 C · Split sides, TV</title>
+<style>/*
+ * Joulz design tokens (DESIGN.md sections 2, 4 and 7; design foundation F1, 6 Nov 2026).
+ *
+ * The single source for every colour, shape, spacing and motion value in app chrome. No hex,
+ * rgb() or hsl() value lives anywhere else in new work (scripts/design-lint.ts enforces it on
+ * changed lines). The old --th-* and --ap-* aliases were retired in S1 (27 Nov 2026): every screen names these.
+ *
+ * Also here, values unchanged from where they lived before:
+ * - the category accents and arcade group colours (were in styles.css :root);
+ * - the 32 player colours as --jz-player-0 … --jz-player-31, index for index the PLAYER_COLOURS
+ *   wheel in src/lib/duel/playerLook.ts (the server and canvases read that list; design-lint fails
+ *   if the two ever differ);
+ * - Archivo, the one app font (was in polish-layout/app-pages.css).
+ */
+
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+  src: url("assets/archivo-var-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+  src: url("assets/archivo-var-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  /* ------------------------------------------------ neutrals (section 2) */
+  /* The navy (P1, 21 Nov 2026; the polish plan's section 1.1, Joe's U2b): a deeper page and real navy panels, so panels
+     separate from the page. Gold, text and --screen-edge are unchanged; --jz-on-gold follows the page to #04060C (Joe,
+     21 Nov 2026: one brand ink). */
+  --jz-bg: #04060C;
+  --jz-bg-raised: #090D1A;
+  --jz-surface: #101A33;
+  --jz-surface-2: #1C2A52;
+  --jz-line: #223058;
+  --jz-text: #EEF2FF;
+  --jz-text-2: #B5C6DD;
+  --jz-text-3: #8F9BBF;
+  /* Wells (F2): inputs sit sunk into their panel, the page colour with an inset top shadow. */
+  --jz-well: #06080F;
+  --jz-well-shadow: inset 0 2px 3px rgb(0 0 0 / 0.55);
+  /* Pressed rows and the skeleton's sheen: a faint lift of the text colour. */
+  --jz-press-tint: rgb(238 242 255 / 0.04);
+  --jz-sheen: rgb(238 242 255 / 0.06);
+  /* The scrim behind sheets and dialogs. */
+  --jz-scrim: rgb(3 4 8 / 0.72);
+
+  /* ------------------------------------------------ accents (section 2) */
+  --jz-gold: #E2C07A;
+  --jz-gold-metal: linear-gradient(165deg, #FBEDC4 0%, #E6C67E 34%, #D2AC5E 68%, #EED79C 100%);
+  --jz-on-gold: #04060C;
+  --jz-cyan: #22E4FF;
+  --jz-cyan-panel: #112A3A;
+  --jz-red: #FF3B5C;
+  /* The gold button's ledge: a solid 4 px darker band under the metal face (design foundation F2). */
+  --jz-gold-ledge: #A8843E;
+  /* Navy: the second control colour beside the champagne gold (the game overhauls, 15 Nov 2026). */
+  --jz-navy: #142454;
+  --jz-navy-edge: #2F4A94;
+  --jz-silver: #C9D3EA;
+  --jz-bronze: #D9A066;
+  /* Medal metals (gradients only on metal, hard rule 5; the gold medal takes --jz-gold-metal). */
+  --jz-silver-metal: linear-gradient(165deg, #F3F6FC 0%, #C9D3EA 45%, #98A3BF 100%);
+  --jz-bronze-metal: linear-gradient(165deg, #F4CFA6 0%, #D9A066 45%, #A86A34 100%);
+  --jz-on-metal: #06080F;
+  /* Results, Joules and places (DESIGN.md section 2 "Results, Joules and places"; 7 Nov 2026). */
+  /* Wins: a tick on green. Losses: a cross on red. Never the colour alone. */
+  --jz-win: #16C35B;
+  --jz-loss: #FF5A6E; /* style guide round 2 (14 Nov 2026; was #E5243F, 4.2 : 1 on the page) */
+  /* Joules: electric lime, always with the small bolt mark; never gold. */
+  --jz-joules: #C6FF3D;
+  /* The four difficulty levels (the polish plan's section 6.1, P2, 22 Nov 2026): a colour and one to four bars,
+     never the colour alone (LevelMark). Easy green, Normal blue, Hard orange, Expert red; each 3:1 or more on the page. */
+  --jz-level-easy: #2FD27A;
+  --jz-level-normal: #4C8DFF;
+  --jz-level-hard: #FF9A3D;
+  /* The combo callouts' overheating level (lane C, 30 Nov 2026): the warm orange, an alias of the Hard level's. */
+  --jz-heat: var(--jz-level-hard);
+  --jz-level-expert: #FF4D61;
+  /* Shop rarities (wave 2, D1; docs/art/wave-2/README.md's ladder): Epic gold, Elite violet edge, Legendary diamond. */
+  --jz-rarity-epic: #E2C07A;
+  --jz-rarity-elite: #A99BFF;
+  --jz-rarity-legendary: #AEEAF7;
+  /* 1st, 2nd and 3rd written in their medal colour wherever places are listed. */
+  --jz-place-1: #E2C07A;
+  --jz-place-2: #D3DCEF;
+  --jz-place-3: #E2AB76;
+  /* The game timer's charge colours (DESIGN.md section 2 "The game timer", Joe, 28 Nov 2026): 1–4 split the round
+     before its last 10 s into equal quarters, 5 is the last 10 s. Each at least 3:1 on --jz-bg and --jz-surface; game
+     screens stay dark in the light theme, so they have no light values. Wired into the timers by stage 2a. */
+  --jz-timer-1: #2FBF71;
+  --jz-timer-2: #8BD86A;
+  --jz-timer-3: #F2D04B;
+  --jz-timer-4: #F28C38;
+  --jz-timer-5: #E5484D;
+  /* The JOULZ wordmark's letters only (DESIGN.md section 2's wordmark: white). */
+  --jz-white: #FFFFFF;
+
+  /* ------------------------------------------------ art metals (Joulz art v1, docs/art/README.md; F5, 6 Nov 2026) */
+  /* Each metal is four stops: gradient A runs top-left to bottom-right, the inner face (gradient B) the reverse.
+     The art components (src/design/art/) read the stops through var(); the ink is the colour drawn on that metal. */
+  --jz-metal-bronze-1: #F6D2AE;
+  --jz-metal-bronze-2: #D49461;
+  --jz-metal-bronze-3: #9A5E30;
+  --jz-metal-bronze-4: #E2AB76;
+  --jz-metal-silver-1: #FFFFFF;
+  --jz-metal-silver-2: #D3DCEF;
+  --jz-metal-silver-3: #97A4C0;
+  --jz-metal-silver-4: #E6ECF8;
+  --jz-metal-gold-1: #FBEDC4;
+  --jz-metal-gold-2: #E6C67E;
+  --jz-metal-gold-3: #D2AC5E;
+  --jz-metal-gold-4: #EED79C;
+  --jz-metal-platinum-1: #F2FCFF;
+  --jz-metal-platinum-2: #AEEAF7;
+  --jz-metal-platinum-3: #62B9CE;
+  --jz-metal-platinum-4: #D6F7FF;
+  --jz-metal-obsidian-1: #4A5680;
+  --jz-metal-obsidian-2: #1E2640;
+  --jz-metal-obsidian-3: #0B0F1C;
+  --jz-metal-obsidian-4: #36406A;
+  --jz-metal-bronze: linear-gradient(165deg, #F6D2AE 0%, #D49461 34%, #9A5E30 70%, #E2AB76 100%);
+  --jz-metal-silver: linear-gradient(165deg, #FFFFFF 0%, #D3DCEF 34%, #97A4C0 70%, #E6ECF8 100%);
+  --jz-metal-gold: linear-gradient(165deg, #FBEDC4 0%, #E6C67E 34%, #D2AC5E 70%, #EED79C 100%);
+  --jz-metal-platinum: linear-gradient(165deg, #F2FCFF 0%, #AEEAF7 34%, #62B9CE 70%, #D6F7FF 100%);
+  --jz-metal-obsidian: linear-gradient(165deg, #4A5680 0%, #1E2640 34%, #0B0F1C 70%, #36406A 100%);
+  --jz-ink-bronze: #2A1608;
+  --jz-ink-silver: #151B2C;
+  --jz-ink-gold: #1A1206;
+  --jz-ink-platinum: #08202A;
+  --jz-ink-obsidian: #E2C07A;
+  /* Tier text (wave 3, the rated match screens, 11 Nov 2026): a tier's name in its metal's lightest readable stop on
+     the dark card pill and panels (every one at least 7:1 on --jz-bg). Storm's obsidian shield is too dark for text,
+     so its name is the violet the approved card art's own pill draws (docs/art/wave-2). */
+  --jz-tier-spark: var(--jz-metal-bronze-4);
+  --jz-tier-charge: var(--jz-metal-silver-2);
+  --jz-tier-volt: var(--jz-gold);
+  --jz-tier-surge: var(--jz-metal-platinum-2);
+  --jz-tier-storm: #C79BFF;
+  --jz-tier-lightning: var(--jz-metal-gold-1);
+  /* The warm glow (a radial gradient of this colour, 50 % in the centre to 0), the white sheen band over metal
+     faces, every piece's outline, and the darker gold of cuffs, bands and banner tails. */
+  --jz-glow: #F3D894;
+  --jz-art-sheen: #FFFFFF;
+  --jz-art-edge: #06080F;
+  /* The approved reward art's panels (docs/art/svg, art-check): their own values, unchanged by the navy of 21 Nov 2026. */
+  --jz-art-surface: #0F1424;
+  --jz-art-surface-2: #1E2640;
+  --jz-art-gold-deep: #9A7A3A;
+  /* The soft halo behind Captain Joulz on empty and error screens (wave 1 mockups E1–X3): cool for an empty
+     list or a page that isn't there, warm red when something is wrong (offline, an error). A radial gradient of
+     this colour to transparent. */
+  --jz-halo-cool: color-mix(in srgb, var(--jz-cyan) 13%, transparent);
+  --jz-halo-alert: color-mix(in srgb, var(--jz-red) 11%, transparent);
+
+  /* ------------------------------------------------ type (section 3) */
+  --jz-font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --jz-weight-regular: 400;
+  --jz-weight-medium: 600;
+  --jz-weight-bold: 800;
+  --jz-weight-black: 900;
+  /* The one type scale (style guide round 2; DESIGN.md section 3): six roles, Archivo, never under 13 px. Every size in
+     app chrome is one of these (S1, 27 Nov 2026); the shorthands set size, line, weight and family together, and the
+     --jz-size-* / --jz-line-* pairs set the size alone where a rule keeps its own weight. */
+  --jz-type-display: 800 32px/38px var(--jz-font);
+  --jz-type-title: 800 24px/30px var(--jz-font);
+  --jz-type-heading: 800 20px/26px var(--jz-font);
+  --jz-type-body: 700 17px/22px var(--jz-font);
+  --jz-type-label: 600 15px/20px var(--jz-font);
+  --jz-type-caption: 600 13px/18px var(--jz-font);
+  --jz-size-display: 32px;
+  --jz-line-display: 38px;
+  --jz-size-title: 24px;
+  --jz-line-title: 30px;
+  --jz-size-heading: 20px;
+  --jz-line-heading: 26px;
+  --jz-size-body: 17px;
+  --jz-line-body: 22px;
+  --jz-size-label: 15px;
+  --jz-line-label: 20px;
+  --jz-size-caption: 13px;
+  --jz-line-caption: 18px;
+  /* The one size above the scale (approved 27 Nov 2026): moment numerals and moment headlines (podium and final
+     totals, rating reveals, the VS mark, a result's headline, the room code), never body text. */
+  --jz-size-moment: 48px;
+  --jz-line-moment: 52px;
+  /* Archivo's width axis as a brand tool (approved 27 Nov 2026): wide and heavy for titles, scores and countdowns,
+     normal width for reading text. A `font:` shorthand resets the width, so set it after the shorthand. */
+  --jz-width-body: 100%;
+  --jz-width-title: 115%; /* display and title (headings stay at body width, so card titles fit) */
+  --jz-width-score: 120%; /* scores, ratings, totals (always tabular-nums) */
+  --jz-width-countdown: 125%; /* the 3-2-1 and any count that runs down */
+  --jz-width-wordmark: 118%;
+
+  /* ------------------------------------------------ space (section 4) */
+  --jz-space-4: 4px;
+  --jz-space-8: 8px;
+  --jz-space-12: 12px;
+  --jz-space-16: 16px;
+  --jz-space-20: 20px;
+  --jz-space-24: 24px;
+  --jz-space-32: 32px;
+  --jz-space-40: 40px;
+  --jz-space-48: 48px;
+  --jz-page-pad: 20px;
+  --jz-gutter: 16px; /* the style guide's phone gutter (round 2); page layouts take it in step 3 */
+  --jz-section-gap: 24px;
+
+  /* ------------------------------------------------ shape (section 4) */
+  /* The angled cuts: the corner's leg length, used by .jz-cut-lg / .jz-cut-sm (utilities.css). */
+  --jz-cut-lg: 14px;
+  --jz-cut-sm: 8px;
+  --jz-round: 999px;
+  --jz-radius-sheet: 20px;
+  /* Radii (DESIGN.md section 4): 8 tags and avatars, 12 rows, secondary buttons and inputs, 16 panels and tiles, 20 a
+     sheet's top corners, and the pill. --jz-radius-sm / -md / -lg are defined with the style guide's tokens below. */
+  /* Named shadows: the style guide's three elevation levels (no glows, no drop shadows on dark panels). */
+  --jz-shadow-panel: var(--jz-elev-0); /* level 0: a panel on the page */
+  --jz-shadow-raised: var(--jz-elev-1); /* level 1: a raised button on its 4 px ledge */
+  --jz-shadow-overlay: var(--jz-elev-2); /* level 2: sheets, dialogs and toasts over the scrim */
+  --jz-shadow-sheet: var(--jz-shadow-overlay);
+  /* The stripe texture (.jz-stripes): faint text-coloured diagonals. DESIGN.md gives no value: F1's pick. */
+  --jz-stripe-ink: rgb(238 242 255 / 0.035);
+  --jz-stripes: repeating-linear-gradient(135deg, var(--jz-stripe-ink) 0 2px, transparent 2px 10px);
+
+  /* ------------------------------------------------ motion (section 7) */
+  --jz-fast: 120ms;
+  --jz-base: 200ms;
+  --jz-slow: 320ms;
+  --jz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ------------------------------------------------ style guide round 2 (docs/design/style-guide, 14 Nov 2026) */
+  /* Added for the navigation frame (phase 2 step 1); the components step (phase 2 step 2) moved today's tokens onto
+     the guide's values (--jz-loss, --jz-shadow-sheet) and added the type scale. */
+  --jz-raised: #090D1A; /* tab bar, rail, sheets (the same colour as --jz-bg-raised) */
+  --jz-surface-3: #26376B; /* pressed and selected */
+  --jz-ledge-2: #03050A; /* a secondary button's ledge */
+  --jz-gold-ink: #E2C07A; /* gold as text or an icon (darker in the light theme) */
+  --jz-loss-text: #FF5A6E; /* losses and rating down as text (the same value as --jz-loss since the components step) */
+  --jz-button-gold-face: var(--jz-gold); /* flat champagne: the metal is for medals and emblems */
+  --jz-ledge: 4px;
+  --jz-elev-0: none;
+  --jz-elev-1: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 0 var(--jz-ledge-2);
+  --jz-elev-2: 0 -8px 32px rgb(0 0 0 / 0.5), 0 16px 48px rgb(0 0 0 / 0.6);
+  --jz-focus-ring: #22E4FF; /* the guide's "live": focus rings */
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-dur-press: 70ms;
+  --jz-dur-release: 160ms;
+  --jz-dur-select: 120ms;
+  --jz-dur-sheet-in: 280ms;
+  --jz-dur-sheet-out: 200ms;
+  --jz-dur-page: 220ms;
+  --jz-dur-reward: 420ms;
+  --jz-dur-count: 600ms;
+  --jz-dur-win: 900ms;
+  --jz-dur-reduced: 120ms;
+  --jz-dur-toast-in: 240ms;
+  --jz-dur-toast-out: 200ms;
+  --jz-dur-toast-hold: 3s;
+  --jz-ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
+  /* The bolt motifs (S1 PR 2, 27 Nov 2026; DESIGN.md "Bolt motifs", src/design/motifs.css). A surge: about 400 ms in and
+     600 ms out, never more than once a second. The current: thin jagged lines on a 64 px tile, drifting over metal at a
+     faint strength (blended so only the bright metal shows them). */
+  --jz-dur-surge: 1000ms;
+  --jz-current-strength: 0.14;
+  --jz-current-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='white' stroke-width='1' stroke-linejoin='round'%3E%3Cpath d='M0 20 L9 14 L15 19 L27 8 L33 13 L44 4 L51 10 L64 20'/%3E%3Cpath d='M0 52 L11 45 L18 50 L29 40 L36 46 L47 36 L55 42 L64 52'/%3E%3C/g%3E%3C/svg%3E");
+  /* The stage backdrop (stage 4 PR 4.1, to stage 8's spec of 30 Nov 2026; src/design/backdrop.css, StageBackdrop): the deep
+     navy top and bottom, the gold spotlight, the vignette, and the strengths of the players' side glows and the category
+     band. Text on it keeps the page tokens. */
+  --jz-stage-top: #0A1226;
+  --jz-stage-bottom: #060A16;
+  --jz-stage-spot: #E2C07A;
+  --jz-stage-vignette: rgb(0 0 0 / 0.45);
+  --jz-stage-glow: 0.24;
+  --jz-stage-band: 0.08;
+  /* The reveal arc's fill (answer reveal redesign, Joe, 4 Dec 2026; src/lib/results/arcColour.ts): the whole filled arc
+     takes the colour of the score it has reached: red up to 50, orange 51–100, yellow 101–149, green 150–174, gold from
+     the star at 175 (so a gold arc always means a star). Each is at least 3:1 on every game's reveal gradient
+     (reveal-palette-check), and the arc draws on a thin dark edge anyway. Reveals stay dark in either theme. */
+  --jz-arc-1: #FF7A70;
+  --jz-arc-2: #FF9A3D;
+  --jz-arc-3: #FFDF4D;
+  --jz-arc-4: #46E38A;
+  --jz-arc-5: var(--jz-gold);
+  --jz-arc-edge: rgb(6 8 15 / 0.7);
+
+  /* ------------------------------------------------ game art inside a page (S1, 27 Nov 2026; values unchanged) */
+  /* A game's own art inside a skinned screen ([data-skin-off]: a reveal board, a replay) draws on the page tokens it
+     was made with; these are those values, moved here from polish-layout/theme.css. Never for app chrome. */
+  --jz-game-bg: #0B0B0F;
+  --jz-game-text: oklch(0.97 0.005 285);
+  --jz-game-text-2: oklch(0.68 0.015 285);
+  --jz-game-gold: #F5B82E;
+  --jz-game-on-gold: oklch(0.16 0.02 82);
+  --jz-game-teal: #2ED3B7;
+  --jz-game-card: oklch(0.205 0.012 285);
+  --jz-game-border: oklch(0.29 0.015 285);
+  /* A game tile: black behind its art, a soft contact shadow; Sports tiles in the turf green. */
+  --jz-tile-bg: #000000;
+  --jz-shadow-tile: 0 4px 10px -3px rgb(0 0 0 / 0.65);
+  --jz-sports-turf: #2FBF71;
+  /*
+   * The v5 tile frame (stage 12 T1; the art is always dark, so none of these follow the theme): the fine light edge (a
+   * 1 px inner line, a lighter top edge), the soft dark fade under the name, the name's ink and its shadow, and the
+   * unearned star.
+   */
+  --jz-tile-edge: inset 0 0 0 1px rgb(255 255 255 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --jz-tile-fade: linear-gradient(180deg, rgb(4 6 12 / 0), rgb(4 6 12 / 0.45) 30%, rgb(4 6 12 / 0.82) 62%, rgb(4 6 12 / 0.94));
+  --jz-tile-ink: #F4F6FC;
+  --jz-tile-ink-shadow: 0 1px 8px rgb(0 0 0 / 0.55);
+  --jz-tile-motif-shadow: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6));
+  --jz-tile-star-off: rgb(238 242 255 / 0.32);
+
+  /* ------------------------------------------------ category accents (moved from styles.css, unchanged) */
+  --category-word: #4D8CFF;
+  --category-number: #3DDC84;
+  --category-speed: #FF8A3D;
+  --category-attention: #FF6BD6;
+  --category-pattern: #B26BFF;
+  --category-logic: #2ED3B7;
+  --category-arcade: #FF4D4D;
+  /* Arcade groups (Practice browsing and arcade tile borders only; src/lib/duel/arcadeGroups.ts). */
+  --group-retro: #36E2F5;
+  /* Retro tiles' soft glow: --group-retro at 55 % (an rgb value, so practice-switch-check reads its colour). */
+  --group-retro-glow: rgb(54 226 245 / 0.55);
+  --group-sports: #4CC24A;
+  --group-cards: #FF5C93;
+  --group-action: var(--category-arcade);
+  --group-strategy: #8E80FF;
+
+  /* Game motifs (stage 12): each family's motif colour. On dark it is the family colour itself (6.1 : 1 or better on
+     --jz-bg); the light theme deepens it below (game-motifs-check holds 3 : 1 on the light page and white). */
+  --jz-motif-word: var(--category-word);
+  --jz-motif-number: var(--category-number);
+  --jz-motif-speed: var(--category-speed);
+  --jz-motif-attention: var(--category-attention);
+  --jz-motif-pattern: var(--category-pattern);
+  --jz-motif-logic: var(--category-logic);
+  --jz-motif-retro: var(--group-retro);
+  --jz-motif-action: var(--group-action);
+  --jz-motif-sports: var(--group-sports);
+  --jz-motif-cards: var(--group-cards);
+  --jz-motif-strategy: var(--group-strategy);
+
+  /* ------------------------------------------------ player colours (PLAYER_COLOURS, playerLook.ts; never reorder) */
+  --jz-player-0: #DFD855;
+  --jz-player-1: #E3945F;
+  --jz-player-2: #ED3920;
+  --jz-player-3: #D45389;
+  --jz-player-4: #8A65F0;
+  --jz-player-5: #8D97F4;
+  --jz-player-6: #77C1DD;
+  --jz-player-7: #76F4F4;
+  --jz-player-8: #A7E9A4;
+  --jz-player-9: #8A8EA3;
+  --jz-player-10: #008F4F;
+  --jz-player-11: #FFC7B7;
+  --jz-player-12: #8F7F00;
+  --jz-player-13: #3F8787;
+  --jz-player-14: #FF87FF;
+  --jz-player-15: #8FA77F;
+  --jz-player-16: #0087C7;
+  --jz-player-17: #F7DFB7;
+  --jz-player-18: #FF7F7F;
+  --jz-player-19: #FFAF00;
+  --jz-player-20: #FFCFEF;
+  --jz-player-21: #C7CFFF;
+  --jz-player-22: #00C73F;
+  --jz-player-23: #E700E7;
+  --jz-player-24: #679700;
+  --jz-player-25: #BF8FAF;
+  --jz-player-26: #00BF9F;
+  --jz-player-27: #BF6700;
+  --jz-player-28: #BFA767;
+  --jz-player-29: #97F700;
+  --jz-player-30: #A76F6F;
+  --jz-player-31: #9F7F5F;
+
+  /* The player card (stage 6, 30 Nov 2026): an object, dark in every theme, so these have no light values.
+     One accent per card, set by its frame's metal (src/design/identity/card/rules.ts FRAME_TONE): the signature
+     line, the tier pill's label, the rules and the lit stars take `--jz-card-acc-*`, the hairlines its `-soft`. */
+  --jz-card-base: #0A1022;
+  --jz-card-ink: #EEF2FF;
+  --jz-card-ink-2: #B5C6DD;
+  --jz-card-ink-3: #8F9BBF;
+  --jz-card-edge: #2A3966;
+  --jz-card-socket: #1C2A52;
+  --jz-card-pill: rgba(6, 8, 15, 0.72);
+  --jz-card-pill-edge: rgba(255, 255, 255, 0.12);
+  --jz-card-scrim: rgba(6, 8, 15, 0.95);
+  --jz-card-scrim-mid: rgba(6, 8, 15, 0.9);
+  --jz-card-scrim-low: rgba(6, 8, 15, 0.45);
+  --jz-card-scrim-none: rgba(6, 8, 15, 0);
+  --jz-card-shadow: rgba(0, 0, 0, 0.85);
+  --jz-card-acc-gold: #E2C07A;
+  --jz-card-acc-gold-soft: rgba(226, 192, 122, 0.45);
+  --jz-card-acc-steel: #C9CFEA;
+  --jz-card-acc-steel-soft: rgba(201, 207, 234, 0.4);
+  --jz-card-acc-platinum: #DDE7F2;
+  --jz-card-acc-platinum-soft: rgba(221, 231, 242, 0.4);
+  --jz-card-acc-bronze: #E2AB76;
+  --jz-card-acc-bronze-soft: rgba(226, 171, 118, 0.42);
+  --jz-card-acc-violet: #C79BFF;
+  --jz-card-acc-violet-soft: rgba(199, 155, 255, 0.4);
+  --jz-card-acc-neutral: #B5C6DD;
+  --jz-card-acc-neutral-soft: rgba(181, 198, 221, 0.35);
+  --jz-card-star-off: #5A6688;
+}
+
+/*
+ * The light theme (style guide round 2; phase 2 step 2b, 14 Nov 2026): every page under <html data-theme="light">,
+ * set by Settings → Appearance (src/lib/appearance.ts; dark, the default, is the attribute's absence, so nothing
+ * changes for anyone who never chooses). The values sit on :root itself, so every value built on them resolves light too. Text colours are the guide's light values, each at least
+ * 4.5 : 1 on bg, surface and surface 2 (theme-check). Gold stays the champagne face for buttons and fills; gold as text
+ * or an icon takes --jz-gold-ink.
+ */
+:root[data-theme="light"] {
+  --jz-bg: #F3F4F8;
+  --jz-bg-raised: #FFFFFF;
+  --jz-raised: #FFFFFF;
+  --jz-surface: #FFFFFF;
+  --jz-surface-2: #E4E7F0;
+  --jz-surface-3: #D6DBE8;
+  /* The reward art follows the light panels, as it did when it read --jz-surface (21 Nov 2026). */
+  --jz-art-surface: #FFFFFF;
+  --jz-art-surface-2: #E4E7F0;
+  --jz-line: #DCE0EA;
+  --jz-ledge-2: #BFC6D6;
+  --jz-text: #0B1020;
+  --jz-text-2: #39425F;
+  --jz-text-3: #59617F;
+  --jz-gold-ink: #7A5C1C;
+  --jz-loss-text: #B81C33;
+  --jz-loss: #B81C33;
+  --jz-red: #B81C33;
+  --jz-win: #0B6F33;
+  --jz-joules: #456B00;
+  --jz-level-easy: #0B7A3E;
+  --jz-level-normal: #1F56C9;
+  --jz-level-hard: #A9500A;
+  --jz-level-expert: #B81C33;
+  --jz-cyan: #006A7A; /* the guide's "live" in light (switches, live tags, done ticks) */
+  --jz-cyan-panel: #DDF1F4;
+  --jz-well: #E4E7F0;
+  --jz-well-shadow: inset 0 2px 3px rgb(11 16 32 / 0.12);
+  --jz-press-tint: rgb(11 16 32 / 0.04);
+  --jz-sheen: rgb(11 16 32 / 0.05);
+  --jz-stripe-ink: rgb(11 16 32 / 0.035);
+  --jz-focus-ring: #006A7A;
+  --jz-scrim: rgb(11 16 32 / 0.45);
+  --jz-elev-1: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 4px 0 var(--jz-ledge-2);
+  --jz-elev-2: 0 -4px 20px rgb(11 16 32 / 0.08), 0 8px 28px rgb(11 16 32 / 0.1);
+  /* Text on the page that was white in the dark theme (the wordmark's letters) and the place colours as text. */
+  --jz-white: #0B1020;
+  --jz-place-1: #7A5C1C;
+  --jz-place-2: #4A5470;
+  --jz-place-3: #8A4F1C;
+  --jz-tier-spark: #8A4F1C;
+  --jz-tier-charge: #4A5470;
+  --jz-tier-volt: #7A5C1C;
+  --jz-tier-surge: #0D6478;
+  --jz-tier-storm: #6A3FB8;
+  --jz-tier-lightning: #7A5C1C;
+  --jz-rarity-epic: #7A5C1C;
+  --jz-rarity-elite: #5B47C9;
+  --jz-rarity-legendary: #0D6478;
+  /* The page edge (html, body and the strip under the home bar) on a page. */
+  --screen-edge: #F3F4F8;
+  /* Result colours as text on a light page (polish-layout/light.css): a good result, a partial one, a warning. */
+  --jz-light-good: #0B6F33;
+  --jz-light-partial: #8A4A00;
+  --jz-light-warn: #B81C33;
+  /* The stage backdrop in pale tones (never a white page). */
+  --jz-stage-top: #EEF1F8;
+  --jz-stage-bottom: #E4E8F2;
+  --jz-stage-spot: #C9A55A;
+  --jz-stage-vignette: rgb(140 150 180 / 0.18);
+  --jz-stage-glow: 0.3;
+  --jz-stage-band: 0.1;
+  /* Game motifs on light pages (stage 12): the same hue, deep enough for 3.4 : 1 on --jz-bg and white. */
+  --jz-motif-word: #367DFF;
+  --jz-motif-number: #1B9552;
+  --jz-motif-speed: #E05900;
+  --jz-motif-attention: #F700B3;
+  --jz-motif-pattern: #A959FF;
+  --jz-motif-logic: #1F937F;
+  --jz-motif-retro: #08909F;
+  --jz-motif-action: #FF2929;
+  --jz-motif-sports: #349532;
+  --jz-motif-cards: #FF1A67;
+  --jz-motif-strategy: #7E6EFF;
+}
+/*
+ * Game screens stay dark in every theme until step 4 restyles them (Joe, 14 Nov 2026): a game screen (PhoneShell's
+ * .game-screen: intros, live rounds, reveals), a game's own art inside a page ([data-skin-off]: reveal boards,
+ * replays) and the player card (.pcard: its approved art is drawn for a dark card) take the dark values again, with the aliases rebuilt on them; while one is up the page edge is the dark
+ * edge too.
+ * The answer reveal's tier word (.feel-callout-host, 5 Dec 2026) is the combo callout's own word, so it takes them too.
+ */
+/*
+ * The light card look (stage 8 PR 3, Joe 4 Dec 2026): on the light theme the winner reveal's podium cards, blank and
+ * named, are pale cards (the light panels' white face, a hairline edge, dark ink) instead of the dark card object.
+ * Only the scene's cards: the card elsewhere stays dark in every theme (card.css).
+ */
+:root[data-theme="light"] .jz-scene .jzcard {
+  --jz-card-base: #FFFFFF;
+  --jz-card-ink: #0B1020;
+  --jz-card-ink-2: #39425F;
+  --jz-card-ink-3: #59617F;
+  --jz-card-edge: #C9CFDD;
+  --jz-card-socket: #E4E7F0;
+  --jz-card-pill: rgb(255 255 255 / 0.85);
+  --jz-card-pill-edge: rgb(11 16 32 / 0.14);
+  --jz-card-scrim: rgb(255 255 255 / 0.95);
+  --jz-card-scrim-mid: rgb(255 255 255 / 0.9);
+  --jz-card-scrim-low: rgb(255 255 255 / 0.45);
+  --jz-card-scrim-none: rgb(255 255 255 / 0);
+  --jz-card-shadow: rgb(255 255 255 / 0.85);
+  --jz-card-acc-neutral: #4A5470;
+  --jz-card-acc-neutral-soft: rgb(74 84 112 / 0.35);
+  --jz-card-acc-gold: #7A5C1C;
+  --jz-card-acc-gold-soft: rgb(122 92 28 / 0.4);
+  --jz-card-star-off: #BFC6D6;
+  box-shadow: 0 4px 14px rgb(11 16 32 / 0.1);
+}
+:root[data-theme="light"]:has(.game-screen) {
+  --screen-edge: #070709;
+}
+/* A game tile's name row (stage 12 T1): the tile's art is dark in either theme, so its motif keeps the bright colour. */
+:root[data-theme="light"] .jz-tile-name-row {
+  --jz-motif-word: var(--category-word);
+  --jz-motif-number: var(--category-number);
+  --jz-motif-speed: var(--category-speed);
+  --jz-motif-attention: var(--category-attention);
+  --jz-motif-pattern: var(--category-pattern);
+  --jz-motif-logic: var(--category-logic);
+  --jz-motif-retro: var(--group-retro);
+  --jz-motif-action: var(--group-action);
+  --jz-motif-sports: var(--group-sports);
+  --jz-motif-cards: var(--group-cards);
+  --jz-motif-strategy: var(--group-strategy);
+}
+:root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard, .feel-callout-host) {
+  /* Game screens keep the bright motif colours (stage 12). */
+  --jz-motif-word: var(--category-word);
+  --jz-motif-number: var(--category-number);
+  --jz-motif-speed: var(--category-speed);
+  --jz-motif-attention: var(--category-attention);
+  --jz-motif-pattern: var(--category-pattern);
+  --jz-motif-logic: var(--category-logic);
+  --jz-motif-retro: var(--group-retro);
+  --jz-motif-action: var(--group-action);
+  --jz-motif-sports: var(--group-sports);
+  --jz-motif-cards: var(--group-cards);
+  --jz-motif-strategy: var(--group-strategy);
+  --jz-bg: #04060C;
+  --jz-bg-raised: #090D1A;
+  --jz-raised: #090D1A;
+  --jz-surface: #101A33;
+  --jz-surface-2: #1C2A52;
+  --jz-surface-3: #26376B;
+  --jz-line: #223058;
+  --jz-art-surface: #0F1424;
+  --jz-art-surface-2: #1E2640;
+  --jz-ledge-2: #03050A;
+  --jz-text: #EEF2FF;
+  --jz-text-2: #B5C6DD;
+  --jz-text-3: #8F9BBF;
+  --jz-gold-ink: #E2C07A;
+  --jz-loss-text: #FF5A6E;
+  --jz-loss: #FF5A6E;
+  --jz-red: #FF3B5C;
+  --jz-win: #16C35B;
+  --jz-joules: #C6FF3D;
+  --jz-level-easy: #2FD27A;
+  --jz-level-normal: #4C8DFF;
+  --jz-level-hard: #FF9A3D;
+  --jz-level-expert: #FF4D61;
+  --jz-cyan: #22E4FF;
+  --jz-cyan-panel: #112A3A;
+  --jz-well: #06080F;
+  --jz-well-shadow: inset 0 2px 3px rgb(0 0 0 / 0.55);
+  --jz-press-tint: rgb(238 242 255 / 0.04);
+  --jz-sheen: rgb(238 242 255 / 0.06);
+  --jz-stripe-ink: rgb(238 242 255 / 0.035);
+  --jz-focus-ring: #22E4FF;
+  --jz-scrim: rgb(3 4 8 / 0.72);
+  --jz-elev-1: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 0 var(--jz-ledge-2);
+  --jz-elev-2: 0 -8px 32px rgb(0 0 0 / 0.5), 0 16px 48px rgb(0 0 0 / 0.6);
+  --jz-white: #FFFFFF;
+  --jz-place-1: #E2C07A;
+  --jz-place-2: #D3DCEF;
+  --jz-place-3: #E2AB76;
+  --jz-tier-spark: var(--jz-metal-bronze-4);
+  --jz-tier-charge: var(--jz-metal-silver-2);
+  --jz-tier-volt: var(--jz-gold);
+  --jz-tier-surge: var(--jz-metal-platinum-2);
+  --jz-tier-storm: #C79BFF;
+  --jz-tier-lightning: var(--jz-metal-gold-1);
+  --jz-rarity-epic: #E2C07A;
+  --jz-rarity-elite: #A99BFF;
+  --jz-rarity-legendary: #AEEAF7;
+  --jz-stage-top: #0A1226;
+  --jz-stage-bottom: #060A16;
+  --jz-stage-spot: #E2C07A;
+  --jz-stage-vignette: rgb(0 0 0 / 0.45);
+  --jz-stage-glow: 0.24;
+  --jz-stage-band: 0.08;
+  --screen-edge: #070709;
+  /* The heat alias rebuilt on the dark value (it is set once on :root, so a game screen kept the light orange: the
+     combo callout's Overload in game, and the answer reveal's tier word, which wears the same look; 5 Dec 2026). */
+  --jz-heat: var(--jz-level-hard);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#020309;color:var(--jz-text);font-family:Archivo,sans-serif;-webkit-font-smoothing:antialiased}
+body{position:relative;min-height:100vh}
+img{display:block}
+.num{font-variant-numeric:tabular-nums;font-weight:800;font-stretch:120%}
+.wide{font-stretch:115%}
+.up{text-transform:uppercase;letter-spacing:.06em}
+.phone{position:absolute;left:0;top:0;width:var(--pw,390px);height:var(--ph,844px);overflow:hidden;background:var(--jz-bg);display:flex;flex-direction:column}
+.tv{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:var(--jz-bg)}
+.statusbar{height:var(--sb,47px);flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 6px 34px;font-size:15px;font-weight:700;position:relative;z-index:5}
+.short .statusbar{--sb:22px;padding-bottom:2px;font-size:13px}
+.statusbar i{display:inline-block;width:24px;height:11px;border:1.5px solid var(--jz-text);border-radius:3px;position:relative}
+.statusbar i:after{content:"";position:absolute;inset:1.5px;right:5px;background:var(--jz-text);border-radius:1px}
+.homebar{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--jz-text);opacity:.9;z-index:20}
+.short .homebar{display:none}
+.glabel{position:absolute;left:calc(var(--pw,390px) + 20px);top:16px;width:320px;padding:14px 16px;border:1px solid var(--jz-line);border-radius:12px;background:var(--jz-surface);font-size:13px;line-height:18px;color:var(--jz-text-2)}
+.tvpage .glabel{left:16px;top:1100px;width:auto;max-width:900px}
+.glabel b{display:block;color:var(--jz-text);font-size:15px;margin-bottom:4px}
+.glabel a{color:var(--jz-cyan)}
+.glabel .states{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.glabel button{font:inherit;color:var(--jz-text);background:var(--jz-surface-2);border:0;border-radius:8px;padding:4px 10px;cursor:pointer}
+.t-display{font-size:32px;line-height:38px;font-weight:800;font-stretch:115%}
+.t-title{font-size:24px;line-height:30px;font-weight:800;font-stretch:115%}
+.t-heading{font-size:20px;line-height:26px;font-weight:800}
+.t-body{font-size:17px;line-height:22px;font-weight:700}
+.t-label{font-size:15px;line-height:20px;font-weight:600}
+.t-caption{font-size:13px;line-height:18px;font-weight:600}
+.t-small{font-size:12px;line-height:16px;font-weight:600}
+.c2{color:var(--jz-text-2)}.c3{color:var(--jz-text-3)}.cg{color:var(--jz-gold)}.cc{color:var(--jz-cyan)}.cr{color:var(--jz-loss-text)}
+.cw{color:var(--jz-win)}.cl{color:var(--jz-loss-text)}.cj{color:var(--jz-joules)}
+.cut{clip-path:polygon(var(--jz-cut-lg) 0,100% 0,100% calc(100% - var(--jz-cut-lg)),calc(100% - var(--jz-cut-lg)) 100%,0 100%,0 var(--jz-cut-lg))}
+.cut-sm{clip-path:polygon(var(--jz-cut-sm) 0,100% 0,100% calc(100% - var(--jz-cut-sm)),calc(100% - var(--jz-cut-sm)) 100%,0 100%,0 var(--jz-cut-sm))}
+.panel{background:var(--jz-surface);border-radius:var(--jz-radius-lg)}
+.btn-gold{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;color:var(--jz-on-gold);background:var(--jz-button-gold-face);font-size:20px;font-weight:800;font-stretch:115%;position:relative;flex:none;
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);box-shadow:inset 0 -4px 0 var(--jz-gold-ledge)}
+.btn-sec{display:flex;align-items:center;justify-content:center;height:48px;border-radius:12px;background:var(--jz-surface-2);box-shadow:var(--jz-elev-1);font-size:17px;font-weight:700;color:var(--jz-text)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--jz-surface-2);font-size:13px;font-weight:700;color:var(--jz-text-2);white-space:nowrap}
+.chip.on{background:var(--jz-surface-3);color:var(--jz-text)}
+.live{display:inline-flex;align-items:center;height:20px;padding:0 8px;background:var(--jz-cyan);color:var(--jz-bg);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.joules{color:var(--jz-joules);font-weight:800;display:inline-flex;align-items:center;gap:3px}
+.joules:before{content:"";width:9px;height:13px;background:var(--jz-joules);clip-path:polygon(60% 0,0 58%,45% 58%,35% 100%,100% 40%,55% 40%)}
+.tick,.cross{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;flex:none;position:relative}
+.tick{background:var(--jz-win)}.cross{background:var(--jz-loss)}
+.tick:after{content:"";width:8px;height:4.5px;border:2.5px solid var(--jz-bg);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.cross:before,.cross:after{content:"";position:absolute;width:10px;height:2.5px;background:var(--jz-text);border-radius:2px;transform:rotate(45deg)}
+.cross:after{transform:rotate(-45deg)}
+.tile{border-radius:12px;overflow:hidden;border:2px solid var(--cat,var(--jz-line));background:#000;flex:none;position:relative}
+.tile img{width:100%;height:100%;object-fit:cover}
+.disc{border-radius:50%;overflow:hidden;background:var(--jz-card-base);border:2px solid var(--ring,var(--jz-gold));flex:none}
+.disc img{width:100%;height:100%;object-fit:cover}
+.mcard{position:relative;overflow:hidden;border-radius:12px;background:var(--jz-card-base);border:1.5px solid var(--metal,#E2C07A);flex:none}
+.mcard .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mcard .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,6,12,.92) 0%,rgba(4,6,12,.72) 45%,rgba(4,6,12,.15) 100%)}
+.mcard .body{position:relative;display:flex;align-items:center;gap:10px;height:100%;padding:0 10px}
+.mcard .nm{font-size:18px;font-weight:800;line-height:22px;color:var(--namec,var(--jz-text))}
+.mcard .tt{font-size:13px;font-weight:600;color:var(--jz-text-2)}
+.rankrow{display:flex;align-items:center;gap:6px}
+.rankrow img{flex:none}
+.tabbar{flex:none;height:84px;background:var(--jz-raised);border-top:1px solid var(--jz-line);display:flex;justify-content:space-around;padding-top:8px;z-index:10}
+.short .tabbar{height:60px;padding-top:6px}
+.tab{width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--jz-text-3)}
+.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--jz-gold)}
+.tab.on svg{fill:currentColor;fill-opacity:.25}
+.scroll{flex:1;min-height:0;overflow:hidden;position:relative}
+.bar{height:6px;border-radius:3px;background:var(--jz-surface-2);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:3px;background:var(--c,var(--jz-gold))}
+.ghost{opacity:.45}
+.stage-bg{background:radial-gradient(120% 60% at 50% 0%,rgba(226,192,122,.10),transparent 60%),linear-gradient(180deg,var(--jz-stage-top),var(--jz-stage-bottom))}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes popin{from{opacity:0;transform:scale(.9)}}
+@keyframes slideL{from{opacity:0;transform:translateX(-60px)}}
+@keyframes slideR{from{opacity:0;transform:translateX(60px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+.a-rise{animation:rise .5s var(--jz-ease) both}
+.a-fade{animation:fade .5s var(--jz-ease) both}
+.a-pop{animation:popin .45s var(--jz-ease) both}
+.a-l{animation:slideL .55s var(--jz-ease) both}
+.a-r{animation:slideR .55s var(--jz-ease) both}
+.a-grow{animation:grow .7s var(--jz-ease) both;transform-origin:left}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}.d5{animation-delay:.4s}.d6{animation-delay:.5s}.d7{animation-delay:.65s}.d8{animation-delay:.8s}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+html.still *,html.still *:before,html.still *:after{animation:none!important;transition:none!important}
+[data-show]:not(.on){display:none!important}
+
+
+.faces{display:flex;align-items:center;gap:10px;padding:6px 16px}
+.fx{flex:1;min-width:0;text-align:center}
+.ring{position:relative;flex:none}.ring svg{position:absolute;inset:0}.ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px}
+.rp{display:flex;gap:4px;justify-content:center;font-size:13px;line-height:16px}
+.wait{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border-radius:14px;background:var(--jz-surface);border:1px solid var(--jz-line)}
+.wait.gold{border-color:var(--jz-gold-ledge)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--jz-cyan)}
+.slash{position:absolute;inset:0;background:linear-gradient(135deg,transparent 46%,var(--jz-loss) 46%,var(--jz-loss) 54%,transparent 54%)}
+.tile.banned img{filter:grayscale(1) brightness(.45)}
+.foot{padding:10px 16px 34px;flex:none}
+.short .foot{padding:6px 16px 8px}
+
+.tlane{position:absolute;top:0;bottom:0;width:440px;padding:72px 40px;display:flex;flex-direction:column;gap:64px;background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 16%,transparent),transparent 85%)}
+.tlane:first-child{left:0}.tlane:nth-child(3){right:0}
+.tlane.act{box-shadow:inset 0 6px 0 var(--jz-cyan)}
+.tlh{display:flex;align-items:center;gap:20px}.tvn{font-size:44px;font-weight:800;font-stretch:115%}
+.tslot{display:flex;align-items:center;gap:24px}.tsl{font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}.tgn{font-size:34px;font-weight:800}
+.empty{border-radius:20px;border:3px dashed var(--jz-line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:52px;color:var(--jz-cyan)}
+.empty.cur{border:3px solid var(--jz-cyan);background:var(--jz-cyan-panel)}
+.tcentre{position:absolute;left:440px;right:440px;top:120px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px}
+.tvs{font-size:24px;font-weight:700}.tturn{font-size:72px;font-weight:800;font-stretch:120%}
+.tpool{display:flex;flex-wrap:wrap;justify-content:center;gap:36px;margin-top:80px;width:960px}
+.tpi{display:flex;flex-direction:column;align-items:center;gap:10px;width:190px}
+.tlu{display:flex;align-items:center;gap:28px;width:620px;padding:18px 24px;border-radius:20px;background:var(--jz-surface);text-align:left}
+</style>
+<script>window.DEFAULT_STATE='pick';
+(function(){
+  var q=new URLSearchParams(location.search);
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.STILL=q.has('still')||reduce;
+  var w=+(q.get('w')||390),h=+(q.get('h')||844);
+  document.documentElement.style.setProperty('--pw',w+'px');
+  document.documentElement.style.setProperty('--ph',h+'px');
+  if(h<700)document.documentElement.classList.add('short');
+  if(window.STILL)document.documentElement.classList.add('still');
+  // Fit text: shrink to 10 px at the least, then take two lines. Never an ellipsis.
+  window.fitAll=function(root){
+    (root||document).querySelectorAll('[data-fit]').forEach(function(el){
+      if(!el.offsetParent&&getComputedStyle(el).position!=='fixed')return;
+      if(!el.dataset.max)el.dataset.max=parseFloat(getComputedStyle(el).fontSize);
+      var max=+el.dataset.max;
+      el.style.whiteSpace='nowrap';el.style.fontSize=max+'px';
+      var s=max;while(el.scrollWidth>el.clientWidth+0.5&&s>10){s-=0.5;el.style.fontSize=s+'px'}
+      if(el.scrollWidth>el.clientWidth+0.5){el.style.whiteSpace='normal';el.style.lineHeight='1.15'}
+    });
+  };
+  window.replay=function(){location.reload()};
+  window.setState=function(s){
+    document.documentElement.dataset.state=s;
+    document.querySelectorAll('[data-show]').forEach(function(e){e.classList.toggle('on',e.dataset.show.split(' ').indexOf(s)>=0)});
+    if(window.onState)window.onState(s);
+    fitAll();
+  };
+  document.addEventListener('DOMContentLoaded',function(){
+    var st=(location.hash||'').slice(1)||q.get('state')||window.DEFAULT_STATE;
+    if(st)setState(st);else fitAll();
+  });
+  window.addEventListener('hashchange',function(){setState(location.hash.slice(1))});
+})();
+</script></head>
+<body class="tvpage">
+<div class="tv stage-bg" data-show="ban">
+<div class="tlane act" style="--pc:var(--jz-player-7)"><div class="tlh"><div class="disc" style="width:90px;height:90px;--ring:var(--jz-player-7)"><img src="assets/avatars/captain-joulz.webp" alt=""></div><div class="tvn">NovaByte</div></div><div class="tslot"><div class="empty cur" style="width:190px;height:190px">11</div><div class="tsl c3">Your ban</div></div><div class="tslot"><div class="empty" style="width:190px;height:190px"></div><div class="tsl c3">Your pick</div></div></div>
+<div class="tcentre"><div class="tvs c3" style="letter-spacing:.08em">RANKED DRAFT · BEST OF 3 · ALL ARCADE</div><div class="tturn">YOUR BAN</div><div class="tpool"><div class="tpi"><div class="tile " style="width:170px;height:170px;--cat:var(--group-retro);"><img src="assets/tiles/snake.webp" alt=""></div><div class="tvs">Meteor</div></div><div class="tpi"><div class="tile " style="width:170px;height:170px;--cat:var(--group-action);"><img src="assets/tiles/orbit.webp" alt=""></div><div class="tvs">Orbit</div></div><div class="tpi"><div class="tile " style="width:170px;height:170px;--cat:var(--group-retro);"><img src="assets/tiles/blockfall.webp" alt=""></div><div class="tvs">Blockzone</div></div><div class="tpi"><div class="tile " style="width:170px;height:170px;--cat:var(--jz-cyan);"><img src="assets/tiles/matchup.webp" alt=""></div><div class="tvs">Gemstone</div></div><div class="tpi"><div class="tile " style="width:170px;height:170px;--cat:var(--group-action);"><img src="assets/tiles/swing.webp" alt=""></div><div class="tvs">Grappler</div></div><div class="tpi"><div class="tile " style="width:170px;height:170px;--cat:var(--group-action);"><img src="assets/tiles/flip.webp" alt=""></div><div class="tvs">Roofbound</div></div><div class="tpi"><div class="tile " style="width:170px;height:170px;--cat:var(--group-retro);"><img src="assets/tiles/hover.webp" alt=""></div><div class="tvs">Hover</div></div></div></div>
+<div class="tlane" style="--pc:var(--jz-player-4)"><div class="tlh"><div class="disc" style="width:90px;height:90px;--ring:var(--jz-player-4)"><img src="assets/avatars/meteor.webp" alt=""></div><div class="tvn">Kez</div></div><div class="tslot"><div class="empty" style="width:190px;height:190px"></div><div class="tsl c3">Kez bans</div></div><div class="tslot"><div class="empty" style="width:190px;height:190px"></div><div class="tsl c3">Kez picks</div></div></div></div><div class="tv stage-bg" data-show="pick">
+<div class="tlane" style="--pc:var(--jz-player-7)"><div class="tlh"><div class="disc" style="width:90px;height:90px;--ring:var(--jz-player-7)"><img src="assets/avatars/captain-joulz.webp" alt=""></div><div class="tvn">NovaByte</div></div><div class="tslot"><div class="tile banned" style="width:190px;height:190px;--cat:var(--group-strategy);"><img src="assets/tiles/matchup.webp" alt=""><div class=slash></div></div><div><div class="tsl" style="color:var(--jz-loss-text)">Banned · you</div><div class="tgn">Gemstone</div></div></div><div class="tslot"><div class="tile " style="width:190px;height:190px;--cat:var(--group-retro);"><img src="assets/tiles/snake.webp" alt=""></div><div><div class="tsl" style="color:var(--jz-player-7)">Game 1 · your pick</div><div class="tgn">Meteor</div></div></div></div>
+<div class="tcentre"><div class="tvs c3" style="letter-spacing:.08em">RANKED DRAFT · BEST OF 3 · ALL ARCADE</div><div class="tturn">KEZ PICKS</div><div class="tpool"><div class="tpi"><div class="tile " style="width:170px;height:170px;--cat:var(--group-action);"><img src="assets/tiles/orbit.webp" alt=""></div><div class="tvs">Orbit</div></div><div class="tpi"><div class="tile " style="width:170px;height:170px;--cat:var(--group-action);"><img src="assets/tiles/swing.webp" alt=""></div><div class="tvs">Grappler</div></div><div class="tpi"><div class="tile " style="width:170px;height:170px;--cat:var(--group-action);"><img src="assets/tiles/flip.webp" alt=""></div><div class="tvs">Roofbound</div></div><div class="tpi"><div class="tile " style="width:170px;height:170px;--cat:var(--group-retro);"><img src="assets/tiles/hover.webp" alt=""></div><div class="tvs">Hover</div></div></div></div>
+<div class="tlane act" style="--pc:var(--jz-player-4)"><div class="tlh"><div class="disc" style="width:90px;height:90px;--ring:var(--jz-player-4)"><img src="assets/avatars/meteor.webp" alt=""></div><div class="tvn">Kez</div></div><div class="tslot"><div class="tile banned" style="width:190px;height:190px;--cat:var(--group-retro);"><img src="assets/tiles/blockfall.webp" alt=""><div class=slash></div></div><div><div class="tsl" style="color:var(--jz-loss-text)">Banned · Kez</div><div class="tgn">Blockzone</div></div></div><div class="tslot"><div class="empty cur" style="width:190px;height:190px">8</div><div class="tsl c3">Kez picks</div></div></div></div><div class="tv stage-bg" data-show="done">
+<div class="tlane" style="--pc:var(--jz-player-7)"><div class="tlh"><div class="disc" style="width:90px;height:90px;--ring:var(--jz-player-7)"><img src="assets/avatars/captain-joulz.webp" alt=""></div><div class="tvn">NovaByte</div></div><div class="tslot"><div class="tile banned" style="width:190px;height:190px;--cat:var(--group-strategy);"><img src="assets/tiles/matchup.webp" alt=""><div class=slash></div></div><div><div class="tsl" style="color:var(--jz-loss-text)">Banned · you</div><div class="tgn">Gemstone</div></div></div><div class="tslot"><div class="tile " style="width:190px;height:190px;--cat:var(--group-retro);"><img src="assets/tiles/snake.webp" alt=""></div><div><div class="tsl" style="color:var(--jz-player-7)">Game 1 · your pick</div><div class="tgn">Meteor</div></div></div></div>
+<div class="tcentre"><div class="tvs c3" style="letter-spacing:.08em">RANKED DRAFT · BEST OF 3 · ALL ARCADE</div><div class="tturn">LINE-UP SET</div><div class="tlu"><div class="tile " style="width:160px;height:160px;--cat:var(--group-retro);"><img src="assets/tiles/snake.webp" alt=""></div><div><div class="tsl cg">Game 1</div><div class="tgn">Meteor</div><div class="tvs c3">Your pick</div></div></div><div class="tlu"><div class="tile " style="width:160px;height:160px;--cat:var(--group-action);"><img src="assets/tiles/swing.webp" alt=""></div><div><div class="tsl cg">Game 2</div><div class="tgn">Grappler</div><div class="tvs c3">Kez's pick</div></div></div><div class="tlu"><div class="tile " style="width:160px;height:160px;--cat:var(--group-action);"><img src="assets/tiles/orbit.webp" alt=""></div><div><div class="tsl cg">Game 3</div><div class="tgn">Orbit</div><div class="tvs c3">Decider</div></div></div></div>
+<div class="tlane" style="--pc:var(--jz-player-4)"><div class="tlh"><div class="disc" style="width:90px;height:90px;--ring:var(--jz-player-4)"><img src="assets/avatars/meteor.webp" alt=""></div><div class="tvn">Kez</div></div><div class="tslot"><div class="tile banned" style="width:190px;height:190px;--cat:var(--group-retro);"><img src="assets/tiles/blockfall.webp" alt=""><div class=slash></div></div><div><div class="tsl" style="color:var(--jz-loss-text)">Banned · Kez</div><div class="tgn">Blockzone</div></div></div><div class="tslot"><div class="tile " style="width:190px;height:190px;--cat:var(--group-action);"><img src="assets/tiles/swing.webp" alt=""></div><div><div class="tsl" style="color:var(--jz-player-4)">Game 2 · Kez's pick</div><div class="tgn">Grappler</div></div></div></div></div>
+<aside class="glabel"><b>2. The draft: pick and ban before a match · Direction C (TV)</b>The TV: the two lanes at the edges, the pool and then the line-up in the middle.<div class="states"><button onclick="location.hash='ban'">ban</button><button onclick="location.hash='pick'">pick</button><button onclick="location.hash='done'">done</button></div><div class="states"><button onclick="replay()">Replay</button><a href="index.html">All screens</a></div></aside>
+<script></script>
+</body></html>
