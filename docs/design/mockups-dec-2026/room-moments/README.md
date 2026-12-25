@@ -16,7 +16,7 @@ Mockups and film only. No app code is changed. Open `index.html`: it has the "to
 
 Not redesigned: the round intro, the 3-2-1 countdown, Standings, the winner reveal and match finish. The new moments end on, or start from, those screens' own first and last frames.
 
-Joe approved the recommended set as it stands on 24 December 2026, including Captain Joulz calling the final round in every match. [`BUILD-NOTES.md`](BUILD-NOTES.md) says how to build it, and lists what the films don't settle.
+Joe approved the recommended set as it stands on 24 December 2026, including Captain Joulz calling the final round in every match. [`BUILD-NOTES.md`](BUILD-NOTES.md) says how to build it, including the seven points settled after the films.
 
 ## Things to know
 

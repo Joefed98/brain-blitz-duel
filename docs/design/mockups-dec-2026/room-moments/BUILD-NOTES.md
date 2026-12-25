@@ -8,7 +8,7 @@ All times are in milliseconds from the moment's own start unless a line says oth
 
 ## Contents
 
-1. [Decide these first](#1-decide-these-first)
+1. [Settled after the films](#1-settled-after-the-films)
 2. [Every length on one page](#2-every-length-on-one-page)
 3. [What changes on the server](#3-what-changes-on-the-server)
 4. [Shared parts and shared rules](#4-shared-parts-and-shared-rules)
@@ -17,16 +17,16 @@ All times are in milliseconds from the moment's own start unless a line says oth
 7. [When the Captain's pictures are not loaded](#7-when-the-captains-pictures-are-not-loaded)
 8. [Build order, checks and proof](#8-build-order-checks-and-proof)
 
-## 1. Decide these first
+## 1. Settled after the films
 
-Writing these notes against the app's code turned up seven things the films don't settle. Each has a default, so the build can go ahead. The first three change something Joe was told or shown.
+Writing these notes against the app's code turned up seven things the films don't settle. Joe answered on 25 December 2026: yes to 4 and 5, and the defaults for the other five. Build all seven as written here. The first three change something Joe was told or shown.
 
-| # | What | Default in these notes |
+| # | What | Build it this way |
 | --- | --- | --- |
 | 1 | **Every game now has its own finish and performance box** (`useRoundEndSequence`), which runs on into the reveal on the phone that played last. The films go straight from the board to the reveal and don't show it. | Blackout plays when that phone's box leaves, just before its reveal. A phone that has nothing running plays it as the round closes. So "Round over" can fall a few seconds apart between phones. See [5.5](#55-from-the-game-to-its-result). |
 | 2 | **Match found does not fit in time the room already has.** The mockup page said it did. The room's clock starts when the match is made, and the second phone hears up to about a second later, so 1.5 s would come out of Prepare to Duel. | Start Prepare to Duel 2.5 s after the match is made (1 s for the second phone to hear, 1.5 s for the moment). A rated match gets 2.5 s longer. See [5.8](#58-rated-match-found). |
 | 3 | **The "Prepare to Duel" voice line can't move to the line-up in big rooms.** The recording's last word is about 2.5 to 3.2 s in, so starting it at 3.3 or 3.5 s runs into "Round one", which cuts it off. | Keep it at 2.0 s for every room size, as today. In rooms of 8 and 16 the line-up then lands in the gap between "Prepare" and "to", or right at its end. |
-| 4 | **The final round in a best of 3, 5 or 7.** It is won on games, not points, so a points gap would be wrong. The films only show a points room. | "One game each" (or "Two games each", "Three games each") with "This decides it" below. If a drawn game leaves it uneven: "Kit leads by a game". New words: Joe to approve. |
+| 4 | **The final round in a best of 3, 5 or 7.** It is won on games, not points, so a points gap would be wrong. The films only show a points room. | "One game each" (or "Two games each", "Three games each") with "This decides it" below. If a drawn game leaves it uneven: "Kit leads by a game". Joe approved "One game each", "This decides it" and "Level"; he has not been asked about "leads by a game" by itself. |
 | 5 | **Three or more players sharing the lead.** Only one leader or two joint leaders were designed. | No lead-change moment. Standings opens as now. |
 | 6 | **Prepare to Duel's short form with 3 to 16 players.** Only the 2-player form was filmed. | Everyone already standing in the line-up, lights up together, out. Times in [5.2](#52-prepare-to-duel). |
 | 7 | **Exactly 200 points behind before the final.** The mockup code counts under 200 as "can still win". A player 200 behind can still draw level, and a tie goes to the tie-break. | Count 200 or less. |
@@ -312,7 +312,7 @@ The spoken line lasts 1.4 to 1.7 s, so in the short form its end carries over th
 | Placings room | 1st and 2nd | The gap in places | Who can still win, by the same placings sum |
 | Best of 3, 5 or 7 | Both | "One game each" and so on | "This decides it" |
 
-"Can still win" means 200 points behind or less, since 200 is the most a round pays. "Level", the two-player "can’t be caught" and the best-of lines were not in the films. Joe to approve those words.
+"Can still win" means 200 points behind or less, since 200 is the most a round pays. "Level", "One game each" and "This decides it" were not in the films; Joe approved them on 25 December 2026. Two lines he has not been asked about by themselves: "Kit can’t be caught" with nothing under it (2 players), and "Kit leads by a game" (a best-of with a drawn game).
 
 **Sound**
 
