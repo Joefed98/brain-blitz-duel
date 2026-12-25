@@ -26,6 +26,7 @@ import { Route as DuelRoute } from "@/routes/duel.$code";
 import { Route as HomeRoute } from "@/routes/index";
 import { Route as PracticeRoute } from "@/routes/practice";
 import { Route as ChallengesRoute } from "@/routes/challenges";
+import { Route as HappeningRoute } from "@/routes/happening";
 import { Route as TournamentsRoute } from "@/routes/tournaments";
 import { Route as ProfileRoute } from "@/routes/profile";
 import { Route as DailyRoute } from "@/routes/daily";
@@ -544,6 +545,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   brainMediansFn: async () => (window as unknown as { __harnessBrainMedians?: unknown }).__harnessBrainMedians ?? null,
   // Stage 10 PR 10.7 (5 Dec 2026, a harness addition): Home's rival line (window.__harnessRival, a RivalAnswer); no line when unset.
   rivalLineFn: async () => (window as unknown as { __harnessRival?: unknown }).__harnessRival ?? { line: null },
+  // The event feed (25 Dec 2026, a harness addition): Home's line, Compete's panel and /happening (window.__harnessFeed, a FeedAnswer); no feed when unset.
+  eventFeedFn: async () => (window as unknown as { __harnessFeed?: unknown }).__harnessFeed ?? { feed: null },
   // The navigation step's checks: a player with tournaments (window.__harnessTournamentHub, with
   // __DUELZ_ALLOW_TOURNAMENTS__ so the tab asks); null otherwise, as for everyone else.
   tournamentHubFn: async () => (window as unknown as { __harnessTournamentHub?: unknown }).__harnessTournamentHub ?? null,
@@ -682,6 +685,14 @@ if ((window as unknown as { __harnessRival?: { line?: unknown } }).__harnessRiva
   } catch {
     /* ignore */
   }
+// The event feed (25 Dec 2026, a harness addition): the same for Home's line when the last answer had one.
+if ((window as unknown as { __harnessFeed?: { feed?: { rows?: unknown[] } } }).__harnessFeed?.feed?.rows?.length)
+  try {
+    const cards = JSON.parse(localStorage.getItem("duelz-play-cards:v1") ?? "{}") as Record<string, unknown>;
+    localStorage.setItem("duelz-play-cards:v1", JSON.stringify({ ...cards, feed: true }));
+  } catch {
+    /* ignore */
+  }
 bootPlayCards(publicCardStarts(configuredGames()));
 
 for (const [type, name] of Object.entries(H.names ?? {}))
@@ -815,6 +826,11 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   challenges: () => {
     const Challenges = ChallengesRoute.options.component as () => JSX.Element;
     return <Challenges />;
+  },
+  // The event feed's page (25 Dec 2026): src/routes/happening.tsx.
+  happening: () => {
+    const Happening = HappeningRoute.options.component as () => JSX.Element;
+    return <Happening />;
   },
   notfound: () => <NotFoundPage />,
   error: () => <RouteErrorScreen error={new Error("harness")} onRefresh={() => undefined} />,

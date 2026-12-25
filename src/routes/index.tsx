@@ -16,6 +16,7 @@ import { BATTERY_SAVER_KEY } from "@/lib/battery";
 import { useNavPlacement } from "@/components/nav/navigation";
 import { DailyHero, FriendsRow, HomeRow, PlayFriends, RecentlyPlayed, WeeklyCard, openFromHome } from "@/components/home/HomeSections";
 import { PlayerBanner, useHero } from "@/components/home/PlayerBanner";
+import { FeedWire } from "@/components/feed/FeedWire";
 import { RivalLine } from "@/components/home/RivalLine";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
 import { markOnboardingSeen, onboardingSeen } from "@/lib/onboarding";
@@ -35,6 +36,7 @@ import { useHomeBed } from "@/lib/useScreenMusic";
 import { useAccount, useAccountName } from "@/lib/account/accountApi";
 import { getStoredName } from "@/lib/duel/session";
 import { useRoomStart } from "@/lib/home/useRoomStart";
+import { useFeed } from "@/lib/feed/useFeed";
 import { useRivalLine } from "@/lib/home/useRivalLine";
 import { celebrationSound, celebrationsOn } from "@/lib/fx/celebrations";
 import { useShopOn } from "@/lib/identity/shopSwitch";
@@ -103,6 +105,7 @@ const exploreTypes = (hero: CachedHero | null): PuzzleType[] => {
  * 2. the player banner (PlayerBanner.tsx), the page's one hero and its one gold button, every state one height: since
  *    stage 10 PR 10.2 the adaptive hero (a room playing, a friend's challenge, a live event entered, ranked play, pick
  *    up where you left off, a new player's first game; src/lib/home/heroPriority.ts);
+ *    then the event feed's one live line, opening /happening (25 Dec 2026, docs/event-feed.md);
  * 3. Rooms: Create and Join, one tap each (under the banner since the Final platform design, 24 Dec 2026; the two rating
  *    chips went to Compete then); after it, for accounts, the rival line (stage 10 PR 10.7);
  * 4. Today: Daily Puzzle, Daily Arcade and Featured (the game of the day), with the streak (stage 10 PR 10.1);
@@ -159,6 +162,8 @@ function Home() {
   const overview = useFriendsOverview(accountId);
   // The rival line (stage 10 PR 10.7): accounts only; a guest is never asked, and the unknown account waits.
   const rival = useRivalLine(account.kind === "unknown" ? undefined : accountId);
+  // The event feed (docs/event-feed.md): asked for once Home has painted and the phone is idle.
+  const { settled: feedSettled, feed } = useFeed(account.kind === "unknown" ? undefined : accountId);
   const friends = useMemo(() => friendsByRecent(overview?.friends ?? []), [overview]);
   const playerNumber = account.kind === "account" ? account.playerNumber : null;
   const passAsk = shopOn || cachedPass(playerNumber);
@@ -211,6 +216,11 @@ function Home() {
       <script dangerouslySetInnerHTML={HOME_BATTERY_BOOT} />
       <div className="jz-page-stack hp-home" data-home>
         <PlayerBanner hero={hero} status={status} firstGame={account.kind === "guest" && recent.length === 1} />
+
+        {/* The event feed's one line: reserved when the last answer had one, so it never pops in. */}
+        <PlaySlot id="feed" state={slotState(feedSettled, !!feed?.rows.length)}>
+          <FeedWire feed={feed} now={now} pending={!feedSettled} />
+        </PlaySlot>
 
         <PlayFriends onCreate={createRoom} onJoin={() => openFromHome(router, "/rooms")} busy={room.busy === "create"} error={room.error} />
 

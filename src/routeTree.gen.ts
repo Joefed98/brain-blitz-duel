@@ -22,6 +22,7 @@ import { Route as DailyBoardRouteImport } from './routes/daily-board'
 import { Route as DevCrashRouteImport } from './routes/dev-crash'
 import { Route as DevDesignRouteImport } from './routes/dev-design'
 import { Route as FriendsRouteImport } from './routes/friends'
+import { Route as HappeningRouteImport } from './routes/happening'
 import { Route as LeaderboardsRouteImport } from './routes/leaderboards'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as PlayRouteImport } from './routes/play'
@@ -104,6 +105,11 @@ const DevDesignRoute = DevDesignRouteImport.update({
 const FriendsRoute = FriendsRouteImport.update({
   id: '/friends',
   path: '/friends',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HappeningRoute = HappeningRouteImport.update({
+  id: '/happening',
+  path: '/happening',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LeaderboardsRoute = LeaderboardsRouteImport.update({
@@ -211,6 +217,7 @@ export interface FileRoutesByFullPath {
   '/dev-crash': typeof DevCrashRoute
   '/dev-design': typeof DevDesignRoute
   '/friends': typeof FriendsRoute
+  '/happening': typeof HappeningRoute
   '/leaderboards': typeof LeaderboardsRoute
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
@@ -244,6 +251,7 @@ export interface FileRoutesByTo {
   '/dev-crash': typeof DevCrashRoute
   '/dev-design': typeof DevDesignRoute
   '/friends': typeof FriendsRoute
+  '/happening': typeof HappeningRoute
   '/leaderboards': typeof LeaderboardsRoute
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
@@ -278,6 +286,7 @@ export interface FileRoutesById {
   '/dev-crash': typeof DevCrashRoute
   '/dev-design': typeof DevDesignRoute
   '/friends': typeof FriendsRoute
+  '/happening': typeof HappeningRoute
   '/leaderboards': typeof LeaderboardsRoute
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
@@ -313,6 +322,7 @@ export interface FileRouteTypes {
     | '/dev-crash'
     | '/dev-design'
     | '/friends'
+    | '/happening'
     | '/leaderboards'
     | '/more'
     | '/play'
@@ -346,6 +356,7 @@ export interface FileRouteTypes {
     | '/dev-crash'
     | '/dev-design'
     | '/friends'
+    | '/happening'
     | '/leaderboards'
     | '/more'
     | '/play'
@@ -379,6 +390,7 @@ export interface FileRouteTypes {
     | '/dev-crash'
     | '/dev-design'
     | '/friends'
+    | '/happening'
     | '/leaderboards'
     | '/more'
     | '/play'
@@ -413,6 +425,7 @@ export interface RootRouteChildren {
   DevCrashRoute: typeof DevCrashRoute
   DevDesignRoute: typeof DevDesignRoute
   FriendsRoute: typeof FriendsRoute
+  HappeningRoute: typeof HappeningRoute
   LeaderboardsRoute: typeof LeaderboardsRoute
   MoreRoute: typeof MoreRoute
   PlayRoute: typeof PlayRoute
@@ -524,6 +537,13 @@ declare module '@tanstack/react-router' {
       path: '/friends'
       fullPath: '/friends'
       preLoaderRoute: typeof FriendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/happening': {
+      id: '/happening'
+      path: '/happening'
+      fullPath: '/happening'
+      preLoaderRoute: typeof HappeningRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/leaderboards': {
@@ -669,6 +689,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevCrashRoute: DevCrashRoute,
   DevDesignRoute: DevDesignRoute,
   FriendsRoute: FriendsRoute,
+  HappeningRoute: HappeningRoute,
   LeaderboardsRoute: LeaderboardsRoute,
   MoreRoute: MoreRoute,
   PlayRoute: PlayRoute,
