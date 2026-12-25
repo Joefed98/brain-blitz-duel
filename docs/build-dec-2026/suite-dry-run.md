@@ -1,8 +1,8 @@
 # Full suite dry run, 24 December 2026
 
-Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
+Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 6 of 48 parts finished. So far 665 check entries: 574 pass, 84 fail, 7 timeout.**
+**Progress: 10 of 48 parts finished. So far 930 check entries: 811 pass, 111 fail, 8 timeout.**
 
 ## The head moved
 
@@ -115,25 +115,53 @@ It moved a third time, to `70772f0c`, after part e (689 files: the looks and pol
 | g | number-depth-check.ts | fail | 5 s | FAIL number-depth-check: 1 of 15003 checks failed | 1 of 15003; only the summary read. Not confirmed. | still failing there |
 | g | outpost-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 0 other process(es) that carried its token) | Killed at the 300 s limit; likely slowness here. Not confirmed. | no |
 | g | overcharge-o3-check.ts | fail | 60 s | FAIL Moon Climb: LIVE_BANDS lists ricoRev 9 | Likely stale stamp: Moon Climb and Orbit moved to newer ricoRev and orbitRev. | no |
-| g | overcharge-o4-check.ts | fail | 9 s | FAIL Pull!: the practice stamps follow (clayRev=15 puzzleScoreRev=3 speedPar=1) | not read yet | no |
-| g | pattern-attention-speed-review-fixes-check.ts | fail | 1 s | FAIL pattern-attention-speed-review-fixes-check: 1 failed, 77 passed | not read yet | no |
-| g | pattern-logic-pictures-check.tsx | fail | 7 s | FAIL unblock: Normal's cars drawn "10 or more", dealt 9–13 | not read yet | no |
-| g | pattern-overhaul-demos-check.ts | fail | 3 s | FAIL: flow: recorded on flowRev 3 | not read yet | no |
+| g | overcharge-o4-check.ts | fail | 9 s | FAIL Pull!: the practice stamps follow (clayRev=15 puzzleScoreRev=3 speedPar=1) | Likely stale stamp: Pull! is dealt on clayRev 15. | no |
+| g | pattern-attention-speed-review-fixes-check.ts | fail | 1 s | FAIL pattern-attention-speed-review-fixes-check: 1 failed, 77 passed | 1 of 78; only the summary read. Not confirmed. | no |
+| g | pattern-logic-pictures-check.tsx | fail | 7 s | FAIL unblock: Normal's cars drawn "10 or more", dealt 9–13 | How-to pictures give figures that differ from what is dealt; the pictures or the check predate new level figures. Not confirmed. | no |
+| g | pattern-overhaul-demos-check.ts | fail | 3 s | FAIL: flow: recorded on flowRev 3 | Likely stale stamp: the stored Link demo is on flowRev 3 and no longer fills the board. | no |
+| g | pattern-overhaul-flow-check.ts | fail | 3 s | FAIL a new deal carries flowRev 3 (got 4) | Likely stale stamp: Link deals flowRev 4. | no |
+| g | pattern-overhaul-unblock-check.ts | fail | 4 s | FAIL seed 11: the live deal is unblockRev 5, not 4 | Likely stale stamp: Gridlock deals unblockRev 5, check expects 4. | no |
+| g | pattern-redesign-unblock-check.ts | fail | 123 s | pattern-redesign-unblock-check: FAIL (3 failures, 6485 passes) | 3 of 6488; likely unblockRev 5. Not confirmed. | no |
+| g | reduced-motion-end-check.ts | fail | 0 s | FAIL src/components/puzzles/pattern/looks/skid.css: '.skid-fall' (skid-fall) ends on a hidden last frame (opacity 0 or scale 0) under reduced motion; hold it visible there (animation: none) or, if it is a pure effect, li [more] | Animations in the new Pattern looks (skid.css, blueprint.css and others) end hidden under reduced motion. Looks like a real fault from the looks merges; worth reading. | no |
+| g | replay-sound-check.tsx | fail | 4 s | ReferenceError: requestAnimationFrame is not defined | requestAnimationFrame is not defined in the test harness; newer component code uses it. Likely the check needs a stub. | no |
+| g | reveal-views-check.tsx | fail | 2 s | FAIL 5: Double Take: 1 rows | Image is not defined in the test harness, likely newer art preloading; plus Double Take row count 1 of 25. Not confirmed. | still failing there |
+| g | room-settings-check.tsx | fail | 9 s | FAIL Sports alone at its cap deals Pull! (it is in the pool) | Rooms repeat Five Hands or Tri Peaks from the previous room though others are available, and Pull! is missing from a Sports room. Could be a real pool fault; worth reading. | no |
+| g | score-row-other-check.tsx | fail | 1 s | FAIL the games with more than four parts all go through "Other" (3) | 1 of 506: the list of games with an "Other" chip differs. Not confirmed. | still failing there |
+| g | scoring-audit-arcade-check.ts | fail | 9 s | ✗ cross: LIVE_BANDS reads crossRev 15 (got 18) | Likely stale stamp: crossRev 18, wavRev 19, burstRev 18, skylineRev 15 are dealt. | no |
+| g | scoring-targets-check.ts | fail | 6 s | FAIL scoring-targets-check: 2 of 2769 checks failed | Minesweeper stamp read differs, and a goalpost button layout line; 2 of 2769. Not confirmed. | no |
+| g | security-hardening-check.ts | fail | 6 s | FAIL 6: no module reads a window stand-in directly (src/puzzles/homerun.tsx, src/puzzles/freekickV8Stage.tsx, src/lib/roundEnd/run.ts) | homerun.tsx, freekickV8Stage.tsx and roundEnd/run.ts read a window stand-in directly. Looks like a real rule break from newer code. | no |
+| g | shop-tryon-check.tsx | fail | 10 s | FAIL a themed set's sheet lists every item (Frozen Lake) | A themed set sheet does not list every item (Frozen Lake). Not confirmed. | no |
+| g | sports-demos-check.ts | fail | 2 s | FAIL curling: dealt on curlRev 7, the stamp rooms deal, so the demo rule plays it | The Curling demo scores 174 on replay but stored 200. Looks like a demo not re-recorded for a change, or a real fault; worth reading. | still failing there |
+| g | stage-state-reload-check.tsx | fail | 4 s | FAIL no + to tap | No "+" button found, so the Exact draft cannot be made or restored; likely the Number look changed the keys. Not confirmed. | no |
+| g | standard-logic-check.ts | fail | 7 s | FAIL sudoku finished slow: got 188, want 178 | Sudoku scores differ by a few points (188 v 178); likely the 120 s clock change. Not confirmed. | no |
+| g | standard-number-check.ts | fail | 7 s | FAIL Exact slow: got 182, want 179 | Exact slow scores 182, expected 179; likely a clock change. Not confirmed. | no |
+| g | strikeout-levels-check.ts | fail | 2 s | AssertionError: easy 20967: the set meets the generator's rules at the level's starting letters | Easy seed 20967 breaks a generator rule for its starting letters. Not confirmed. | no |
+| g | thumb-row-check.tsx | fail | 1 s | FAIL: thumb-row-check: 21 of 121 | 21 of 121 control-row checks fail; only the summary read. Likely the looks changed the rows. Not confirmed. | no |
+| g | wavefront-wide-check.ts | fail | 47 s | ✗ LIVE_BANDS names wavRev 17 (19) | Likely stale stamp: wavRev 19 is dealt, check names 17. | no |
+| g | word-levels-proof-check.ts | fail | 20 s | FAIL wordsmith hard: every dealt board reaches 200 at the human limits inside its clock (4100: 183 at 6.4 s; 4211: 192 at 6.5 s; 4285: 177 at 6.3 s; 4322: 189 at 7.5 s) | Some Hard/Expert Word boards do not reach 200 at the human limits; this breaks a standing rule if confirmed. Worth reading. | no |
+| g | word-star-check.ts | fail | 14 s | FAIL wordsmith normal 5: rooms deal wordsmithRev 6, pinned 5 (7 / 5) | Likely stale stamp: Wordsmith deals wordsmithRev 6, pinned 5. | no |
+| play1 | arcade-play-check.ts@1/5 | fail | 582 s | FAIL beat       runs  1 · ticks  948 · timer 75→60 s · frame 16.7 ms (baseline 16.7) · max step 0.0 px/tick | Tempo: play column ends at the screen bottom (want 16 px clear). Not confirmed. | no |
+| play1 | arcade-device-bottom-check.ts@1/8 | fail | 271 s | FAIL hover (Hover): 1 problem(s) | Layout problems listed (Hover, Spacewalk), then stalled at 270 s; the stall is likely this machine, the layout lines are unconfirmed. | still failing there |
+| play2 | arcade-play-check.ts@2/5 | fail | 530 s | FAIL burst      runs  1 · ticks  948 · timer 90→75 s · frame 16.7 ms (baseline 16.7) · max step 11.5 px/tick (ball0 at tick 885) | Arena shape differs from the world aspect (Fission, Meteor, Minefield) and Top Bins bottom gap; likely the looks layouts. Could be real; worth reading. | no |
+| play2 | arcade-device-bottom-check.ts@2/8 | fail | 271 s | FAIL swerve (Swerve): 1 problem(s) | Layout problems listed (Swerve, Top Bins, Rally), then stalled at 270 s; the stall is likely this machine, the layout lines are unconfirmed. | still failing there |
+| play3 | beat-hold-browser-check.tsx | fail | 61 s | FAIL practice solve: the beat is drawn over the still, bright board | The opening beat and reveal never appear as expected; could be real or slowness here. Not confirmed. | no |
+| play3 | first-paint-check.ts | timeout | 300 s | FAIL practice reaction (Flash): did not run | Flash did not run before the time limit; likely slowness here. Not confirmed. | still failing there |
+| play3 | arcade-play-check.ts@3/5 | fail | 511 s | FAIL cross      runs  2 · ticks  938 · timer 90→89 s · frame 16.7 ms (baseline 16.7) · max step 26.0 px/tick (walker at tick 43) | Spacewalk arena shape differs from its world aspect. Not confirmed. | no |
 
 ## Ten slowest checks
 
 | Check | Part | Result | Time |
 | --- | --- | --- | --- |
+| arcade-play-check.ts@1/5 | play1 | fail | 582 s |
+| arcade-play-check.ts@2/5 | play2 | fail | 530 s |
+| arcade-play-check.ts@3/5 | play3 | fail | 511 s |
 | arcade-fx-check.ts@1/3 | f | timeout | 300 s |
+| first-paint-check.ts | play3 | timeout | 300 s |
 | attention-redesign-ladder-check.ts@1/3 | f | timeout | 300 s |
 | arcade-self-replay-check.ts@3/4 | d | timeout | 300 s |
 | outpost-check.ts | g | timeout | 300 s |
 | d3-attention-ladder-check.ts | g | timeout | 300 s |
 | arcade-self-replay-check.ts@1/4 | a | timeout | 300 s |
-| arcade-self-replay-check.ts@4/4 | e | timeout | 300 s |
-| pattern-overhaul-push-levels-check.ts | f | fail | 293 s |
-| follow-check.tsx | g | pass | 288 s |
-| voice-cues-check.ts | e | pass | 286 s |
 
 ## Every check by name
 
@@ -535,7 +563,7 @@ It moved a third time, to `70772f0c`, after part e (689 files: the looks and pol
 | arcade-fx-check.ts@1/3 | timeout | 300.1 s |
 | cards-check.ts@6/8 | pass | 2.5 s |
 
-### g (running, 297 entries, 80.5 min)
+### g (finished, 554 entries, 155.3 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
@@ -836,14 +864,288 @@ It moved a third time, to `70772f0c`, after part e (689 files: the looks and pol
 | pattern-overhaul-blockparty-check.tsx | pass | 4.7 s |
 | pattern-overhaul-blockparty-levels-check.tsx | pass | 10.1 s |
 | pattern-overhaul-demos-check.ts | fail | 2.7 s |
+| pattern-overhaul-flow-check.ts | fail | 3.1 s |
+| pattern-overhaul-laser-check.ts | pass | 5.1 s |
+| pattern-overhaul-pipes-check.ts | pass | 5.2 s |
+| pattern-overhaul-push-check.ts | pass | 5.2 s |
+| pattern-overhaul-unblock-check.ts | fail | 4.2 s |
+| pattern-redesign-blockparty-check.tsx | pass | 3.5 s |
+| pattern-redesign-flow-check.ts | pass | 3.8 s |
+| pattern-redesign-gravity-check.ts | pass | 3.2 s |
+| pattern-redesign-iceslide-check.ts | pass | 2.9 s |
+| pattern-redesign-laser-check.ts | pass | 0.2 s |
+| pattern-redesign-push-check.ts | pass | 3.6 s |
+| pattern-redesign-unblock-check.ts | fail | 123.1 s |
+| phone-notes-check.ts | pass | 4.3 s |
+| pinball-90-check.ts | pass | 4.0 s |
+| pinball-joulz-check.ts | pass | 0.8 s |
+| pinball-ladder-check.ts | pass | 32.3 s |
+| pinball-standard-check.ts | pass | 8.0 s |
+| pinball11-check.ts | pass | 29.1 s |
+| pinball12-check.ts | pass | 56.2 s |
+| pinball13-check.ts | pass | 53.1 s |
+| pipeline-valve-check.ts | pass | 3.3 s |
+| pipes-undo-check.ts | pass | 2.3 s |
+| place-rule-check.ts | pass | 39.6 s |
+| placing-screens-check.tsx | pass | 0.6 s |
+| player-card-check.tsx | pass | 0.6 s |
+| player-looks-check.ts | pass | 4.6 s |
+| player-strips-check.tsx | pass | 0.6 s |
+| pool-v6-check.ts | pass | 60.8 s |
+| pool-v7-check.ts | pass | 67.1 s |
+| pool-v8-check.ts | pass | 32.9 s |
+| pool-v9-check.ts | pass | 55.0 s |
+| practice-bests-check.ts | pass | 4.0 s |
+| practice-goals-check.ts | pass | 1.3 s |
+| practice-seal-check.ts | pass | 2.1 s |
+| prepare-lightning-check.ts | pass | 0.2 s |
+| prepare-noduck-check.ts | pass | 1.8 s |
+| profile-pages-check.tsx | pass | 3.3 s |
+| puckrush-check.ts | pass | 21.4 s |
+| puckrush-v2-check.ts | pass | 23.4 s |
+| puckrush-v3-check.ts | pass | 18.0 s |
+| puzzle-finish-check.ts | pass | 6.9 s |
+| puzzle-notes-check.ts | pass | 2.4 s |
+| queens-agreed-check.ts | pass | 9.8 s |
+| queens-check.ts | pass | 24.3 s |
+| race-lanes-check.tsx | pass | 0.1 s |
+| race-strip-check.tsx | pass | 1.1 s |
+| racing-check.ts | pass | 1.4 s |
+| racing-levels-check.ts | pass | 3.8 s |
+| racing-v6-check.ts | pass | 9.9 s |
+| rally-ladder-check.ts | pass | 11.1 s |
+| rally-standard-check.ts | pass | 2.4 s |
+| rally-tempo-redesign-check.ts | pass | 10.2 s |
+| rally17-check.ts | pass | 7.5 s |
+| rated-multi-check.tsx | pass | 0.8 s |
+| rated-screens-check.tsx | pass | 5.9 s |
+| rated-stakes-check.ts | pass | 7.3 s |
+| reactor-check.ts | pass | 9.3 s |
+| reactor2-check.ts | pass | 5.8 s |
+| reduced-motion-end-check.ts | fail | 0.2 s |
+| regions-rev3-check.ts | pass | 11.9 s |
+| removed-games-check.tsx | pass | 2.1 s |
+| repeat-check.ts | pass | 0.4 s |
+| replay-sound-check.tsx | fail | 3.8 s |
+| results-addup-check.ts | pass | 24.3 s |
+| results-meter-check.tsx | pass | 0.7 s |
+| results-rows-check.tsx | pass | 0.1 s |
+| retirement-check.ts | pass | 6.1 s |
+| retro-b-check.ts | pass | 16.0 s |
+| retro-levels-check.ts | pass | 22.3 s |
+| retro-summary-check.ts | pass | 2.7 s |
+| reveal-fold-check.ts | pass | 0.4 s |
+| reveal-palette-check.ts | pass | 2.1 s |
+| reveal-views-check.tsx | fail | 2.2 s |
+| ricochet-ladder-check.ts | pass | 11.3 s |
+| ricochet-levels-check.ts | pass | 3.9 s |
+| ricochet-mid-check.ts | pass | 9.0 s |
+| ringer-check.ts | pass | 1.6 s |
+| ringer3-check.ts | pass | 29.1 s |
+| roofbound-3d-check.ts | pass | 0.3 s |
+| room-code-check.ts | pass | 1.1 s |
+| room-draft-check.ts | pass | 9.6 s |
+| room-formats-check.ts | pass | 0.1 s |
+| room-ghost-skins-catch-check.ts | pass | 0.0 s |
+| room-host-away-check.ts | pass | 4.9 s |
+| room-presence-check.ts | pass | 0.0 s |
+| room-scoring-check.tsx | pass | 1.0 s |
+| room-scoring-default-check.ts | pass | 6.9 s |
+| room-send-check.ts | pass | 2.7 s |
+| room-settings-check.tsx | fail | 9.2 s |
+| rooms-tv-fixes-check.ts | pass | 0.0 s |
+| round-end-check.tsx | pass | 9.0 s |
+| round-max-check.ts | pass | 1.1 s |
+| round-time-check.ts | pass | 10.1 s |
+| roundabout-play-check.ts | pass | 2.2 s |
+| roundtrip-200-check.ts | pass | 3.3 s |
+| roundtrip-agreed-check.ts | pass | 3.1 s |
+| roundtrip-check.ts | pass | 1.8 s |
+| rummy-check.ts | pass | 6.3 s |
+| rummy-par-check.ts | pass | 60.3 s |
+| run-checks-kill-check.ts | pass | 3.5 s |
+| score-bug-check.tsx | pass | 1.1 s |
+| score-row-check.ts | pass | 1.0 s |
+| score-row-other-check.tsx | fail | 1.2 s |
+| scoring-audit-arcade-check.ts | fail | 8.7 s |
+| scoring-batch2-check.ts | pass | 4.2 s |
+| scoring-targets-check.ts | fail | 5.9 s |
+| seasons-screens-check.tsx | pass | 1.0 s |
+| security-hardening-check.ts | fail | 6.1 s |
+| series-check.ts | pass | 7.3 s |
+| server-ascii-check.ts | pass | 0.0 s |
+| server-task-check.ts | pass | 0.1 s |
+| settings-art-check.ts | pass | 0.1 s |
+| sheet-exit-check.tsx | pass | 0.8 s |
+| shop-pages-check.ts | pass | 2.4 s |
+| shop-tryon-check.tsx | fail | 10.2 s |
+| show-kit-check.tsx | pass | 0.2 s |
+| skid-save-check.ts | pass | 7.6 s |
+| skins-default-check.ts | pass | 10.6 s |
+| skyline-ladder-check.ts | pass | 52.3 s |
+| skyline-pairs-check.ts | pass | 2.0 s |
+| skyline-rev12-check.ts | pass | 3.4 s |
+| skyline-standard-check.ts | pass | 2.2 s |
+| slice-standard-check.ts | pass | 6.7 s |
+| slider-play-check.ts | pass | 23.1 s |
+| slipstream-check.ts | pass | 30.0 s |
+| slipstream-v2-check.ts | pass | 10.0 s |
+| snake-ladder-check.ts | pass | 12.7 s |
+| snake-rev10-check.ts | pass | 5.4 s |
+| snake-rev12-check.ts | pass | 9.0 s |
+| snake-standard-check.ts | pass | 6.1 s |
+| snap-agreed-check.ts | pass | 2.5 s |
+| snap-check.ts | pass | 2.8 s |
+| snip-bank6-check.ts | pass | 32.4 s |
+| sound-batch6-check.ts | pass | 3.4 s |
+| sound-manifest-check.ts | pass | 16.0 s |
+| sound-moments-check.ts | pass | 151.3 s |
+| speed-demos-check.ts | pass | 2.5 s |
+| speed-overhaul-check.ts | pass | 2.7 s |
+| speed-pipes-nov7-check.ts | pass | 7.1 s |
+| speed-redesign-check.ts | pass | 22.2 s |
+| speed-redesign-ladder-check.ts | pass | 2.2 s |
+| sports-2-controls-legacy-check.ts | pass | 4.2 s |
+| sports-controls-legacy-check.ts | pass | 7.8 s |
+| sports-demos-check.ts | fail | 2.1 s |
+| sports-gameplay-legacy-check.ts | pass | 36.7 s |
+| sports-looks-3d-check.ts | pass | 17.2 s |
+| sports-looks-check.ts | pass | 131.8 s |
+| sports-overhaul-fx-check.tsx | pass | 4.9 s |
+| sports-six-legacy-check.ts | pass | 9.9 s |
+| sports-sprites-check.ts | pass | 0.1 s |
+| sprint-agreed-check.ts | pass | 10.8 s |
+| sprint-check.ts | pass | 53.6 s |
+| stage-state-reload-check.tsx | fail | 3.7 s |
+| standard-legacy-check.ts | pass | 5.9 s |
+| standard-logic-check.ts | fail | 6.7 s |
+| standard-number-check.ts | fail | 7.4 s |
+| standard-shape-check.ts | pass | 0.0 s |
+| standard-timeline-check.tsx | pass | 2.3 s |
+| standard-word-check.ts | pass | 3.8 s |
+| stopwatch-chain-check.ts | pass | 0.2 s |
+| storm-check.ts | pass | 45.6 s |
+| strategy-demos-check.ts | pass | 2.1 s |
+| strategy-historical-demos-check.ts | pass | 2.7 s |
+| strategy-intro-replay-check.ts | pass | 2.7 s |
+| strategy-overhaul-check.ts | pass | 8.9 s |
+| strategy-redesign-check.ts | pass | 53.9 s |
+| strategy-visual-check.ts | pass | 64.9 s |
+| strikeout-levels-check.ts | fail | 2.4 s |
+| strikeout-play-check.ts | pass | 9.8 s |
+| submitted-round-check.ts | pass | 8.8 s |
+| summit-park-check.ts | pass | 4.6 s |
+| summit-stock-check.ts | pass | 5.6 s |
+| swapword-levels-check.ts | pass | 20.1 s |
+| swapword-levels-proof-check.ts | pass | 27.4 s |
+| swapword-play-check.ts | pass | 21.1 s |
+| swerve2-check.ts | pass | 4.4 s |
+| swerve4-check.ts | pass | 5.1 s |
+| swing-dark-check.ts | pass | 13.0 s |
+| swing-ladder-check.ts | pass | 193.5 s |
+| swing-race-check.ts | pass | 38.3 s |
+| swing-rev8-check.ts | pass | 17.3 s |
+| swing-rework-check.ts | pass | 9.0 s |
+| swing-x200-check.ts | pass | 6.0 s |
+| swish10-check.ts | pass | 65.1 s |
+| tempo-ease-check.ts | pass | 4.6 s |
+| tendrop-agreed-check.ts | pass | 43.7 s |
+| tendrop-depth-check.ts | pass | 7.7 s |
+| tessellate-joins-check.ts | pass | 4.1 s |
+| thief-play-check.ts | pass | 74.8 s |
+| three-curling-captain-check.ts | pass | 68.5 s |
+| three-curling-check.ts | pass | 15.6 s |
+| three-downhill-check.ts | pass | 28.3 s |
+| three-minigolf-check.ts | pass | 3.2 s |
+| three-orbit-check.ts | pass | 11.6 s |
+| three-outpost-check.ts | pass | 40.8 s |
+| three-pool-check.ts | pass | 83.8 s |
+| three-puckrush-check.ts | pass | 3.3 s |
+| three-puckrush-stick-check.ts | pass | 1.6 s |
+| three-racing-check.ts | pass | 28.5 s |
+| three-rally-check.ts | pass | 9.8 s |
+| three-slipstream-check.ts | pass | 19.5 s |
+| three-sports-check.ts | pass | 48.9 s |
+| three-tilt-check.ts | pass | 12.6 s |
+| three-vertigo-check.ts | pass | 12.1 s |
+| thumb-row-check.tsx | fail | 1.5 s |
+| tie-display-check.ts | pass | 0.0 s |
+| tile-frame-check.tsx | pass | 0.1 s |
+| tile-scenes-check.ts | pass | 1.5 s |
+| tilegrid-levels-check.ts | pass | 3.2 s |
+| tilegrid-levels-proof-check.ts | pass | 4.4 s |
+| tilt-lean-check.ts | pass | 8.1 s |
+| tilt-levels-check.ts | pass | 7.7 s |
+| tilt-plates-check.ts | pass | 43.3 s |
+| tilt-standard-check.ts | pass | 12.8 s |
+| timing-check.ts | pass | 1.5 s |
+| topsy-line-check.ts | pass | 6.9 s |
+| touchdown-check.ts | pass | 34.5 s |
+| touchdown2-check.ts | pass | 8.8 s |
+| tournament-art-check.ts | pass | 0.3 s |
+| tower-agreed-check.ts | pass | 10.4 s |
+| tower-scatter-check.ts | pass | 53.1 s |
+| trio-check.ts | pass | 189.6 s |
+| trio-short-check.ts | pass | 19.7 s |
+| truecolours-200-check.ts | pass | 2.9 s |
+| truecolours-agreed-check.ts | pass | 2.6 s |
+| truecolours-check.ts | pass | 0.4 s |
+| tubes-agreed-check.ts | pass | 26.6 s |
+| turntable-gears-check.ts | pass | 44.5 s |
+| turntable-turns-check.ts | pass | 12.7 s |
+| ui-sounds-check.tsx | pass | 0.5 s |
+| untangle-check.ts | pass | 183.3 s |
+| untangle-legal-check.ts | pass | 17.9 s |
+| vertigo-3d-check.ts | pass | 0.6 s |
+| vertigo-check.ts | pass | 4.2 s |
+| vertigo-drag-check.ts | pass | 5.7 s |
+| vertigo-race-check.ts | pass | 5.6 s |
+| vertigo-tilt-check.ts | pass | 0.5 s |
+| vite-guard-check.ts | pass | 25.3 s |
+| wavefront-ladder-check.ts | pass | 53.3 s |
+| wavefront-ships-check.ts | pass | 0.3 s |
+| wavefront-wide-check.ts | fail | 46.9 s |
+| wavefront19-check.ts | pass | 9.3 s |
+| whack-agreed-check.ts | pass | 18.3 s |
+| word-completion-check.ts | pass | 2.9 s |
+| word-levels-proof-check.ts | fail | 20.1 s |
+| word-play-legacy-check.ts | pass | 24.2 s |
+| word-redesign-check.ts | pass | 34.7 s |
+| word-star-check.ts | fail | 13.8 s |
+| wordslide-levels-proof-check.ts | pass | 45.7 s |
+| wordsmith-levels-check.ts | pass | 40.9 s |
+| wordthief-check.ts | pass | 71.0 s |
+| you-page-check.tsx | pass | 2.0 s |
+| logic-levels-check.ts@4/4 | pass | 20.4 s |
+| logic-dec22-check.ts@4/4 | pass | 101.7 s |
+| arcade-fx-check.ts@3/3 | pass | 192.4 s |
+| orbit-fuel-check.ts@3/3 | pass | 4.0 s |
+| cards-check.ts@7/8 | pass | 2.2 s |
 
-### play1 (not started)
+### play1 (finished, 2 entries, 14.2 min)
 
-### play2 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| arcade-play-check.ts@1/5 | fail | 582.1 s |
+| arcade-device-bottom-check.ts@1/8 | fail | 271.1 s |
 
-### play3 (not started)
+### play2 (finished, 2 entries, 13.4 min)
 
-### play4 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| arcade-play-check.ts@2/5 | fail | 530.2 s |
+| arcade-device-bottom-check.ts@2/8 | fail | 271.1 s |
+
+### play3 (finished, 4 entries, 16.6 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| beat-hold-browser-check.tsx | fail | 61.2 s |
+| first-paint-check.ts | timeout | 300.1 s |
+| onboarding-check.ts | pass | 124.0 s |
+| arcade-play-check.ts@3/5 | fail | 510.9 s |
+
+### play4 (running)
 
 ### play5 (not started)
 
