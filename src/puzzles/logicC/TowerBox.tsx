@@ -22,8 +22,8 @@ export function TowerBox() {
           <use href="#twb-pile" />
           <defs>
             <g id="twb-pile">
-              <circle cx="12" cy="3.4" r="3.1" />
-              <path d="M4.8 9H19.2V12H4.8ZM2.6 16H21.4V19H2.6ZM.6 23H23.4V26H.6Z" />
+              <circle cx="12" cy="3.4" r="1.9" />
+              <path d="M6.2 10.4H17.8M4 17.4H20M2 24.5H22" />
             </g>
           </defs>
         </svg>
