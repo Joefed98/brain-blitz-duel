@@ -1,8 +1,8 @@
 # Full suite dry run, 24 December 2026
 
-Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20; `b04046f2`: play21, play22, play23, play24, play25, play-theme-1, play-theme-2, play-theme-3, play-theme-4, play-theme-5, play-theme-6; `98a5a167`: play-theme-7. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
+Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20; `b04046f2`: play21, play22, play23, play24, play25, play-theme-1, play-theme-2, play-theme-3, play-theme-4, play-theme-5, play-theme-6; `98a5a167`: play-theme-7; `010f081b`: play-theme-8. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 37 of 48 parts finished. So far 1118 check entries: 879 pass, 224 fail, 15 timeout.**
+**Progress: 38 of 48 parts finished. So far 1128 check entries: 879 pass, 234 fail, 15 timeout.**
 
 ## The head moved
 
@@ -15,6 +15,8 @@ It moved a third time, to `70772f0c`, after part e (689 files: the looks and pol
 It moved again to `31d546b6` (130 files: checks following the signed looks); the run switched after part g. It moved once more, to `b04046f2` (56 files: the Practice and countdown flow, #909); the run switches after play20. Entries of parts a to g that read a changed file are re-run at the end, and so is everything that failed in a browser part. Browser checks that passed before a change are **not** re-run. #909 also added six entries to parts already run (practice-flow and room-go in play15 and play20); they run with the re-runs.
 
 It moved again to `98a5a167` (merges up to #945: polish to signed pictures, rooms and lobby, room moments; 842 files), after the sixth theme part. Theme parts 7 and 8 and all the no-wrap parts run on it; no-wrap is now 108 parts, not 96. Everything that failed in a browser part, and every entry of parts a to g that reads a changed file, is re-run at the end on this head. Browser checks that passed earlier are **not** re-run. The new entries (`countdown-frames-check` in twelfths, `room-moment-timings-check`) run with the re-runs.
+
+The container restarted during theme part 8 (about 14:20 UTC, 25 December); that part was started again, on `010f081b` (one file newer: `results-meter-check` follows the signed reveal timing, so it is re-run at the end).
 
 ## How it was run
 
@@ -271,6 +273,16 @@ It moved again to `98a5a167` (merges up to #945: polish to signed pictures, room
 | play-theme-6 | theme-check.tsx@62/80 | fail | 262 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
 | play-theme-6 | theme-check.tsx@70/80 | fail | 255 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
 | play-theme-6 | theme-check.tsx@78/80 | fail | 253 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-7 | theme-check.tsx@7/80 | fail | 284 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-7 | theme-check.tsx@15/80 | fail | 316 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-7 | theme-check.tsx@23/80 | fail | 327 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-7 | theme-check.tsx@31/80 | fail | 307 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-7 | theme-check.tsx@39/80 | fail | 298 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-7 | theme-check.tsx@47/80 | fail | 304 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-7 | theme-check.tsx@55/80 | fail | 314 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-7 | theme-check.tsx@63/80 | fail | 359 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-7 | theme-check.tsx@71/80 | fail | 348 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-7 | theme-check.tsx@79/80 | fail | 291 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
 
 ## Ten slowest checks
 
@@ -1592,9 +1604,22 @@ It moved again to `98a5a167` (merges up to #945: polish to signed pictures, room
 | theme-check.tsx@70/80 | fail | 254.6 s |
 | theme-check.tsx@78/80 | fail | 253.4 s |
 
-### play-theme-7 (running)
+### play-theme-7 (finished, 10 entries, 52.5 min)
 
-### play-theme-8 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@7/80 | fail | 284.4 s |
+| theme-check.tsx@15/80 | fail | 315.8 s |
+| theme-check.tsx@23/80 | fail | 327.2 s |
+| theme-check.tsx@31/80 | fail | 307.1 s |
+| theme-check.tsx@39/80 | fail | 298.2 s |
+| theme-check.tsx@47/80 | fail | 303.8 s |
+| theme-check.tsx@55/80 | fail | 313.9 s |
+| theme-check.tsx@63/80 | fail | 358.7 s |
+| theme-check.tsx@71/80 | fail | 347.8 s |
+| theme-check.tsx@79/80 | fail | 290.9 s |
+
+### play-theme-8 (running)
 
 ### play-nowrap-1 (not started)
 
