@@ -658,7 +658,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
         items={[
           { id: "pairs", label: "Pairs", value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
           { id: "flips", label: "Flips", value: replay.flips },
-          play ? { id: "mismatches", label: "Mismatches", value: mismatches } : null,
+          play ? { id: "mismatches", label: "Mismatches", minLabelPx: 11, value: mismatches } : null,
           play ? { id: "memory", label: "Memory mistakes", minLabelPx: 11, value: memoryMistakes, tone: memoryMistakes === 0 ? "good" : undefined } : null,
           depth
             ? {

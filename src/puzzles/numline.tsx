@@ -1073,6 +1073,8 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           {(x, y) => (
             <>
               {line.rows.map((r, i) => {
+                // The true values arrive a moment after the reveal opens: nothing to draw until then.
+                if (!Number.isFinite(r.truth)) return null;
                 const tx = x(r.truth / NUMLINE_SCALE);
                 const ty = y - REVEAL_T / 2 - 18 - truthLevels[i]! * 22;
                 const px = r.placement === null ? null : x(r.placement / NUMLINE_SCALE);

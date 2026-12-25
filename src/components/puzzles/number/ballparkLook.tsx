@@ -297,6 +297,8 @@ export function BallparkRevealLine({ rows, ends, trueLevels, pinLevels, x }: {
           </g>
         ))}
         {rows.map((r, i) => {
+          // The true values arrive a moment after the reveal opens: nothing to draw until then.
+          if (!Number.isFinite(r.truth)) return null;
           const tx = x(r.truth);
           const ty = y - 30 - trueLevels[i]! * 20;
           const px = r.you === null ? null : x(r.you);
