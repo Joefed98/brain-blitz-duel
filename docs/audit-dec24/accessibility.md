@@ -23,7 +23,8 @@ behind the letters), tap sizes, labels and clipped text. Every picture used belo
 **Limits.** This is a browser, not a phone: VoiceOver, TalkBack, the real iOS and Android text-size settings and thumbs are Joe's
 to test. Larger text means the browser's own default size raised by a third. Apex, Downhill, Freekick and Slipstream have no
 December finish or box, so only their play and results were read. Pull!'s driver can't solve it, so its win was asked for, not
-played.
+played. Not read, because the tool ran out of time: Home Run's loss with larger text, and the losses of Alley Roll, Curl Champ and Home Run
+with the settings off (all three were read with Reduce Motion and with Battery saver).
 
 ## Findings, most serious first
 
