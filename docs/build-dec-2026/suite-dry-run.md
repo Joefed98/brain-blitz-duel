@@ -10,7 +10,7 @@ One clean pass of every part on `cc1efa80`. The batch head moved several times d
 
 If the head moves again, this pass stays on `cc1efa80` and only the parts whose files changed are re-run afterwards.
 
-The head has since moved to `9b81fe99` (placings, accessibility, intro demos; 199 files). This pass stays on `cc1efa80`; the affected parts are re-run after it.
+The head has since moved on to `9aeb52df` (first `9b81fe99`: placings, accessibility, intro demos; 199 files). This pass stays on `cc1efa80`; the affected parts are re-run after it.
 
 ## How it was run
 
@@ -111,25 +111,25 @@ The head has since moved to `9b81fe99` (placings, accessibility, intro demos; 19
 | g | outpost-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 0 other process(es) that carried its token) | Killed at the 300 s limit; likely slowness here. Not confirmed. | no |
 | g | overcharge-o3-check.ts | fail | 57 s | FAIL Moon Climb: LIVE_BANDS lists ricoRev 9 | Likely stale stamp: Moon Climb and Orbit moved to newer ricoRev and orbitRev. | no |
 | g | overcharge-o4-check.ts | fail | 7 s | FAIL Pull!: the practice stamps follow (clayRev=15 puzzleScoreRev=3 speedPar=1) | Likely stale stamp: Pull! is dealt on clayRev 15. | no |
-| g | pattern-logic-pictures-check.tsx | fail | 6 s | FAIL safe: Normal's tries drawn 3, dealt Infinity–Infinity | not read yet | no |
+| g | pattern-logic-pictures-check.tsx | fail | 6 s | FAIL safe: Normal's tries drawn 3, dealt Infinity–Infinity | The check draws Safe's Normal row with 3 tries but finds no dealt try count at all (Infinity to Infinity), so its own deal lookup came back empty. Likely the check lagging a Safe stamp or field change; not traced. | no |
 | g | pattern-overhaul-demos-check.ts | fail | 2 s | FAIL: flow: recorded on flowRev 3 | Likely stale stamp: the stored Link demo is on flowRev 3 and no longer fills the board. | no |
 | g | pattern-overhaul-flow-check.ts | fail | 2 s | FAIL a new deal carries flowRev 3 (got 4) | Likely stale stamp: Link deals flowRev 4. | no |
 | g | pattern-overhaul-unblock-check.ts | fail | 3 s | FAIL seed 11: the live deal is unblockRev 5, not 4 | Likely stale stamp: Gridlock deals unblockRev 5, check expects 4. | no |
 | g | pattern-redesign-unblock-check.ts | fail | 124 s | pattern-redesign-unblock-check: FAIL (3 failures, 6485 passes) | 3 of 6488; likely unblockRev 5. Not confirmed. | no |
 | g | reduced-motion-end-check.ts | fail | 0 s | FAIL src/components/puzzles/pattern/looks/skid.css: '.skid-fall' (skid-fall) ends on a hidden last frame (opacity 0 or scale 0) under reduced motion; hold it visible there (animation: none) or, if it is a pure effect, li [more] | Animations in the new Pattern looks (skid.css, blueprint.css and others) end hidden under reduced motion. Looks like a real fault from the looks merges; worth reading. | no |
-| g | results-rows-check.tsx | fail | 0 s | FAIL the room's final round draws Scores are in, in the results layout (its shell and dropout banner) | not read yet | no |
-| g | room-read-order-check.ts | fail | 0 s | FAIL useDuel puts the room up in two places (1) | not read yet | no |
+| g | results-rows-check.tsx | fail | 0 s | FAIL the room's final round draws Scores are in, in the results layout (its shell and dropout banner) | Source-text check on the room route's final-round wiring, which the room changes reworded. Looks like a stale check line; not tested by hand. | no |
+| g | room-read-order-check.ts | fail | 0 s | FAIL useDuel puts the room up in two places (1) | Source-text check: useDuel.ts now has one setDuel call where the check expects two ordered ones. Could be a refactor, or a lost guard on pushed room rows; needs a look. | no |
 | g | room-settings-check.tsx | fail | 8 s | FAIL Sports alone at its cap deals Pull! (it is in the pool) | Rooms repeat Five Hands or Tri Peaks from the previous room though others are available, and Pull! is missing from a Sports room. Could be a real pool fault; worth reading. | no |
 | g | score-row-other-check.tsx | fail | 1 s | FAIL the games with more than four parts all go through "Other" (3) | 1 of 506: the list of games with an "Other" chip differs. Not confirmed. | still failing there |
 | g | scoring-audit-arcade-check.ts | fail | 11 s | ✗ cross: LIVE_BANDS reads crossRev 15 (got 18) | Likely stale stamp: crossRev 18, wavRev 19, burstRev 18, skylineRev 15 are dealt. | no |
 | g | scoring-targets-check.ts | fail | 6 s | FAIL scoring-targets-check: 2 of 2769 checks failed | Minesweeper stamp read differs, and a goalpost button layout line; 2 of 2769. Not confirmed. | no |
-| g | security-hardening-check.ts | fail | 5 s | FAIL 6: no module reads a window stand-in directly (src/puzzles/homerun.tsx, src/puzzles/downhill.tsx, src/puzzles/racing.tsx, src/puzzles/slipstream.tsx, src/puzzles/freekickV8Stage.tsx, src/lib/roundEnd/run.ts) | not read yet | no |
+| g | security-hardening-check.ts | fail | 5 s | FAIL 6: no module reads a window stand-in directly (src/puzzles/homerun.tsx, src/puzzles/downhill.tsx, src/puzzles/racing.tsx, src/puzzles/slipstream.tsx, src/puzzles/freekickV8Stage.tsx, src/lib/roundEnd/run.ts) | Play-screen files read a window stand-in directly, which the check forbids (the list has grown since the earlier heads). Possibly a real fault. | no |
 | g | shop-tryon-check.tsx | fail | 10 s | FAIL a themed set's sheet lists every item (Frozen Lake) | A themed set sheet does not list every item (Frozen Lake). Not confirmed. | no |
 | g | sports-demos-check.ts | fail | 2 s | FAIL curling: dealt on curlRev 7, the stamp rooms deal, so the demo rule plays it | The Curling demo scores 174 on replay but stored 200. Looks like a demo not re-recorded for a change, or a real fault; worth reading. | still failing there |
 | g | stage-state-reload-check.tsx | fail | 3 s | FAIL no + to tap | No "+" button found, so the Exact draft cannot be made or restored; likely the Number look changed the keys. Not confirmed. | no |
 | g | standard-logic-check.ts | fail | 5 s | FAIL sudoku finished slow: got 188, want 178 | Sudoku scores differ by a few points (188 v 178); likely the 120 s clock change. Not confirmed. | no |
 | g | standard-number-check.ts | fail | 7 s | FAIL Exact slow: got 182, want 179 | Exact slow scores 182, expected 179; likely a clock change. Not confirmed. | no |
-| g | strategy-overhaul-check.ts | fail | 10 s | ✗ Coral Pop's help explains the fast shot and the coral roots | not read yet | no |
+| g | strategy-overhaul-check.ts | fail | 10 s | ✗ Coral Pop's help explains the fast shot and the coral roots | Coral Pop's help text no longer has one of the three phrases the check looks for. The words sweep (#936) rewrote help lines; looks like a stale check line. | no |
 | g | strikeout-levels-check.ts | fail | 2 s | AssertionError: easy 20967: the set meets the generator's rules at the level's starting letters | Easy seed 20967 breaks a generator rule for its starting letters. Not confirmed. | no |
 | g | thumb-row-check.tsx | fail | 1 s | FAIL: thumb-row-check: 21 of 121 | 21 of 121 control-row checks fail; only the summary read. Likely the looks changed the rows. Not confirmed. | no |
 | g | wavefront-wide-check.ts | fail | 45 s | ✗ LIVE_BANDS names wavRev 17 (19) | Likely stale stamp: wavRev 19 is dealt, check names 17. | no |
@@ -138,8 +138,8 @@ The head has since moved to `9b81fe99` (placings, accessibility, intro demos; 19
 | play1 | arcade-play-check.ts@1/5 | fail | 474 s | FAIL beat       runs  1 · ticks  937 · timer 75→60 s · frame 16.7 ms (baseline 16.7) · max step 0.0 px/tick | Tempo: play column ends at the screen bottom (want 16 px clear). Not confirmed. | no |
 | play1 | arcade-device-bottom-check.ts@1/8 | fail | 251 s | FAIL hover (Hover): 1 problem(s) | Layout problems listed (Hover, Spacewalk), then stalled at 270 s; the stall is likely this machine, the layout lines are unconfirmed. | still failing there |
 | play2 | arcade-play-check.ts@2/5 | fail | 488 s | FAIL burst      runs  2 · ticks  945 · timer 90→85 s · frame 16.8 ms (baseline 16.7) · max step 10.1 px/tick (ball0 at tick 123) | Arena shape differs from the world aspect (Fission, Meteor, Minefield) and Top Bins bottom gap; likely the looks layouts. Could be real; worth reading. | no |
-| play2 | arcade-device-bottom-check.ts@2/8 | fail | 230 s | FAIL rally (Rally): 12 problem(s) | not read yet | still failing there |
-| play3 | beat-hold-browser-check.tsx | fail | 40 s | TimeoutError: click: Timeout 30000ms exceeded. | not read yet | no |
+| play2 | arcade-device-bottom-check.ts@2/8 | fail | 230 s | FAIL rally (Rally): 12 problem(s) | Rally: 12 layout problems as a phone home-screen app. Batch health lists this check as still failing. | still failing there |
+| play3 | beat-hold-browser-check.tsx | fail | 40 s | TimeoutError: click: Timeout 30000ms exceeded. | No button named Box Six within 30 s on the screen the check opens. The name is still in gameNames.ts, so the screen changed (Games and tabs rebuild) or loaded slowly; not traced. | no |
 | play3 | first-paint-check.ts | timeout | 300 s | FAIL practice reaction (Flash): did not run | Flash did not run before the time limit; likely slowness here. Not confirmed. | still failing there |
 | play3 | arcade-play-check.ts@3/5 | fail | 453 s | FAIL cross      runs  1 · ticks  937 · timer 90→75 s · frame 16.7 ms (baseline 16.7) · max step 26.0 px/tick (walker at tick 36) | Spacewalk arena shape differs from its world aspect. Not confirmed. | no |
 | play4 | safe-area-screens-check.tsx | fail | 344 s | FAIL room play header puzzle Box Six 2 of 7 414x896 iPhone 11 home-screen app: goal line at 48: want directly under the header | The goal line is not directly under the puzzle header (Box Six, Don't Break the Chain); likely the new looks moved it. Could be real. | no |
