@@ -1,7 +1,7 @@
 # Unused code (24 Dec 2026)
 
 The report of 24 Dec, with what Joe decided on 25 Dec. Read at `34e73d090` (`claude/gameplay-batch-dec22`); the changes and
-their checks are on `f2a7da671`.
+their checks are on `98a5a1679`, the same branch on 25 Dec, after its polish batches.
 
 | Group | Joe, 25 Dec 2026 | State |
 |---|---|---|
@@ -43,8 +43,8 @@ downloaded by players, although no screen ever asks for it. Groups 1 to 3 change
    in code (`token-${shape}`), plus a search of the built JS and CSS for each art folder. `knip` 5, `tsc --noUnusedLocals`
    and `jscpd` gave the first lists; they were run from outside the repo and nothing was installed in it.
 3. **A build and the checks with it removed.** Group 1: results at the end, by name. Groups 2 to 4 were built with
-   everything removed to measure them (the build passes), but **their checks were not run**: most of groups 2 and 5 would fail
-   by design, because a check asks for the file.
+   everything removed to measure them (the build passes). Group 2's checks were tried on 25 Dec with their lines changed (end of
+   this report). **Group 4's and 5's checks were not run.**
 
 The tools were wrong often enough that no item rests on one alone. Examples: `knip` calls the whole design system unused
 (it cannot follow `@/design/components`), a name search calls Crowns' region colours dead (`cr-r${n}`), and Rainbow
@@ -116,8 +116,8 @@ The change, one line in each file: `component: DevDesign` is now
 `component: import.meta.env.DEV ? DevDesign : () => null` (and the same for `DevCrash`). Each page's file in the build is now
 127 B. In development both pages still open and draw as before.
 
-Measured on the 25 Dec code, groups 1 and 3 together: **82,859 B less to download (48 KB compressed)**, of which 51,337 B is
-code, and 54,650 B less on the server. No page loads more than before; most load about 1 KB less.
+Measured on the 25 Dec code, groups 1 and 3 together: **82,877 B less to download (48 KB compressed)**, of which 51,355 B is
+code, and 54,712 B less on the server. No page loads more than before; most load about 1 KB less.
 
 ## Group 4: styles for elements nothing draws
 
@@ -141,6 +141,8 @@ main stylesheet (1,001,662 B built), which every first visit waits for.
 | `src/polish-number/redesign.css` | 2,046 B | 26,161 B | A recording mode that is never set |
 | `src/polish-layout/app-pages.css` | 2,004 B | 20,265 B | The first-time card |
 | 36 more sheets | 20,296 B | | under 1,400 B each: `polish-nov3-number`, `logic-dock`, `identity`, `depth4`, `room-screens`, `home-play`, `styles` and others |
+
+**These figures are from 24 Dec.** Several games' styles have changed since, so scan again before doing this group.
 
 **Not in these figures, and must stay:** `.dk-controls-hint`, `.shop-back-toast` and `.pass-level-toast` (1,202 B). A scan calls
 them dead, but they style the pieces that are built but not connected.
@@ -285,7 +287,7 @@ Do not remove any of these because a tool, or "nothing imports it", says so.
 
 ## Checks run on 25 Dec, on the finished change
 
-On the merged code (`f2a7da671` with groups 1 and 3 applied). Each failure was run again without the change. **None comes from
+On the merged code (`98a5a1679` with groups 1 and 3 applied). Each failure was run again without the change. **None comes from
 the change.**
 
 **Build:** the production build passes, and so does `tsc --noEmit`. The developer pages' code is gone from the phone's files and
@@ -295,16 +297,16 @@ development both still open.
 **Self-replay and older rounds: pass.** `arcade-self-replay-check` (all 24 parts), `deal-identity-check` (parts 1 to 3 of 4),
 `action-gameplay-legacy-check`, `arcade-room-identity-check`, `comebacks-legacy-check`, `comebacks2-legacy-check`, `d5-remodels-legacy-check`, `d6-legacy-check`, `game-identity-check`, `instant-replay-check`, `logic-agreed-b-legacy-check`, `orbit-legacy-replay-check`, `orbit-rev3-replay-check`, `ranking-identity-check`, `replay-check`, `replay-flow-check`, `skins-replay-check`, `sports-2-controls-legacy-check`, `sports-controls-legacy-check`, `sports-gameplay-legacy-check`, `sports-six-legacy-check`, `standard-legacy-check`, `strategy-intro-replay-check`, `word-play-legacy-check`.
 
-**Also pass (65):** app-moments-check, attention-box-lines-check, attention-demos-check, attention-play-check, attention-redesign-check, balltrack-agreed-check, balltrack-check, balltrack-deal-check, balltrack-levels-check, balltrack-logic-check, beta-extras-check, blueprint-check, captain-joulz-check, category-pool-check, ci-shards-check, codebreaker-agreed-check, codebreaker-check, crash-reporting-live-check, depth-matchmaker-check, design-lint-check, difficulty-check, game-catalogue-check, hills-check, home-hero-check, home-today-check, icons-check, intro-demo-check, kakuro-check, logic-art-check, logic-polish-check, moments-group4-check, nav-check, no-side-effect-imports-check, nonogram-pair-flood-check, number-completion-check, number-gameplay-check, number-levels-checkout-kakuro-check, number-levels-ladder-check, number-overhaul-checkout-kakuro-check, number-overhaul-measure-numline-check, offline-media-refresh-check, phone-notes-check, practice-goals-check, puzzle-surface-check, race-strip-check, retirement-check, reveal-score-check, ringer3-check, room-formats-check, round-end-check, round-max-check, server-task-check, show-kit-check, six-game-scoring-check, sound-manifest-check, sound-review-fixes-check, standard-attention-check, strategy-demos-check, strategy-overhaul-check, three-curling-check, three-minigolf-check, three-pool-check, three-racing-check, three-sports-check, three-tilt-check. `nav-check` and `crash-reporting-live-check` use a real browser; the second
+**Also pass (66):** app-moments-check, attention-box-lines-check, attention-demos-check, attention-play-check, attention-redesign-check, balltrack-agreed-check, balltrack-check, balltrack-deal-check, balltrack-levels-check, balltrack-logic-check, beta-extras-check, blueprint-check, captain-joulz-check, category-pool-check, ci-shards-check, codebreaker-agreed-check, codebreaker-check, crash-reporting-live-check, depth-matchmaker-check, design-lint-check, difficulty-check, game-catalogue-check, hills-check, home-hero-check, home-today-check, icons-check, intro-demo-check, kakuro-check, logic-art-check, logic-overhaul-2-check, logic-polish-check, moments-group4-check, nav-check, no-side-effect-imports-check, nonogram-pair-flood-check, number-completion-check, number-gameplay-check, number-levels-checkout-kakuro-check, number-levels-ladder-check, number-overhaul-checkout-kakuro-check, number-overhaul-measure-numline-check, offline-media-refresh-check, phone-notes-check, practice-goals-check, puzzle-surface-check, race-strip-check, retirement-check, reveal-score-check, ringer3-check, room-formats-check, round-end-check, round-max-check, server-task-check, show-kit-check, six-game-scoring-check, sound-manifest-check, sound-review-fixes-check, standard-attention-check, strategy-demos-check, strategy-overhaul-check, three-curling-check, three-minigolf-check, three-pool-check, three-racing-check, three-sports-check, three-tilt-check. `nav-check` and `crash-reporting-live-check` use a real browser; the second
 makes its own production build.
 
-**Fail the same with and without the change (13):** `deal-identity-check` (part 4), `attention-levels-check`, `attention-overhaul-check`,
-`d6-strategy-levels-check`, `desktop-buttons-check`, `logic-overhaul-1-check`, `logic-overhaul-2-check`, `presentation-geometry-check`,
+**Fail the same with and without the change (12):** `deal-identity-check` (part 4), `attention-levels-check`, `attention-overhaul-check`,
+`d6-strategy-levels-check`, `desktop-buttons-check`, `logic-overhaul-1-check`, `presentation-geometry-check`,
 `replay-access-check`, `replay-sound-check`, `room-settings-check`, `scoring-bands-check`, `scoring-targets-check`.
 
-**Comes and goes:** `server-functions-check` failed 2 of 5 runs with the change and 1 of 5 without it, each time where a finished
-round is turned into a challenge ("That result can't be turned into a challenge"). It needs its own look; it is not from this
-change.
+**Comes and goes:** `server-functions-check` fails about one run in three, with the change (5 of 12 runs) and without it (4 of
+12). Each time a finished round can't be turned into a challenge ("That result can't be turned into a challenge"). It is not
+from this change. I did not look for the cause; if a real player's result can be refused the same way, it matters.
 
 **Not run again on 25 Dec:** the slow browser checks of 24 Dec (next section) and the full suite, which is Joe's.
 
@@ -364,11 +366,11 @@ were on `34e73d090`, except the browser checks from `retro-overhaul-check` and t
 ## Group 2's check lines, before and after (nothing changed yet)
 
 For Joe's yes, after his full suite. Lines starting `-` are today's; lines starting `+` replace them. Each game can be accepted
-alone. Every rule taken out only tests the image files themselves (present, WebP, see-through, small enough). In its place
+alone. Every rule taken out only tests the image files (present, WebP, see-through, small enough) or the list of their names. In its place
 goes a rule that the old images are gone, so they can't creep back.
 
 **Tried, not kept:** all of this was made in a throwaway copy, with the 133 images removed. The type check passes. Every check
-below then passed or failed exactly as it does today, with the same failure lines; five of them already fail on the base for
+below then passed or failed exactly as it does today, with the same failure lines; four of them already fail on the base for
 other reasons. `ci-shards-check` passes.
 
 ### Polypotions (23 images): `scripts/logic-overhaul-1-check.tsx`
@@ -434,7 +436,7 @@ Rules checked: 168 both times.
 +import { existsSync, readFileSync } from "node:fs";
 @@ -53 +52,0 @@ import { FillominoBoard } from "../src/puzzles/fillomino";
 -import { LOGIC_ART_URLS } from "../src/puzzles/logicArt.data";
-@@ -222,11 +221,3 @@ function trailRuns(p: TrailPuzzleData, undos: number) {
+@@ -223,11 +222,3 @@ function trailRuns(p: TrailPuzzleData, undos: number) {
 -  // Every sprite a board names exists.
 -  const missing = Object.entries(LOGIC_ART_URLS).filter(([, url]) => !existsSync(join(import.meta.dir, "..", "public", url.split("?")[0]!)));
 -  ok(missing.length === 0, `every Logic sprite is on disk (${missing.map(([n]) => n).join(", ")})`);
