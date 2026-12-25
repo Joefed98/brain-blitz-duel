@@ -30,23 +30,23 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Rainbow Bridge (`inkbridge`) | arcade | undo → Z; reset → R; release → Enter; drop again → D |  |
 | Mahjong Solitaire (`mahjong`) | arcade | undo( \u00B7 free)? → Z; reset( \u00B7 free)? → R |  |
 | Crazy Golf (`minigolf`) | arcade | (putt|chip) → C | C switches between putt and chip |
-| Orbit (`orbit`) | arcade | checkpoint → C |  |
+| Orbit (`orbit`) | arcade | none |  |
 | Outpost (`outpost`) | arcade | Bolt(?! II) → 1; Frost(?! II) → 2; Mortar(?! II) → 3; II: (Arc|Glacier|Cluster) → 1; II: (Lance|Shatter|Skyburst) → 2; Send early → Space |  |
 | Cue Ball (`pool`) | arcade | spin → WASD; where the tip strikes → WASD; (up to|down behind) → V |  |
 | Bomb Defusal (`bomb`) | attention | defuse → Enter; reset → R | the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint |
 | Tally (`countup`) | attention | none | every key is the label on its button (0–9, ⌫, Enter): no hint |
 | Double Take (`spotdiff`) | attention | next → N |  |
 | Eagle Eye (`symscan`) | attention | submit → Enter |  |
-| Island Link (`bridges`) | logic | none | Undo / Reset have no key (mouse only) |
+| Island Link (`bridges`) | logic | undo → Z; reset → R |  |
 | Codebreaker (`codebreaker`) | logic | lift → ⌫; check → Enter | 1–8 pick a colour on the tray, which is not a pad: no hint |
-| Loopline (`fences`) | logic | none | Undo / Reset have no key (mouse only) |
+| Loopline (`fences`) | logic | undo → Z; reset → R |  |
 | Regions (`fillomino`) | logic | eraser → 0 | 1–9 are the labels on their buttons: no hint |
 | Colour Flood (`flood`) | logic | pots → 1–5 |  |
 | Lamplighter (`lightup`) | logic | none | Undo / Reset have no key (mouse only) |
 | Minefield (`minesweeper`) | logic | reveal|flag → F | F switches between Reveal and Flag |
 | Mosaic (`nonogram`) | logic | none | Fill / Cross, Undo and Reset have no key (mouse only) |
-| Crowns (`queens`) | logic | none | Undo / Reset have no key (mouse only) |
-| Round Trip (`roundtrip`) | logic | undo leg → Z; clear → R |  |
+| Crowns (`queens`) | logic | undo → Z; reset → R |  |
+| Round Trip (`roundtrip`) | logic | undo( leg)? → Z; clear → R |  |
 | Safe Cracker (`safe`) | logic | try → Enter | the ▲ ▼ buttons act on one drum: ← → pick it, ↑ ↓ turn it |
 | Shikaku (`shikaku`) | logic | none | Undo / Reset have no key (mouse only) |
 | Box Six (`sudoku`) | logic | pencil → P; clear → ⌫ | 1–6 are the labels on their buttons: no hint |
@@ -54,12 +54,12 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Hanoi (`tower`) | logic | undo → Z; reset → R |  |
 | Trail (`trail`) | logic | undo → Z; reset → R |  |
 | Polypotions (`tubes`) | logic | undo → Z; reset → R |  |
-| Checkout (`checkout`) | number | undo → Z; throw → Enter |  |
+| Checkout (`checkout`) | number | undo → Z |  |
 | Operator (`equation`) | number | (next|submit) → Enter | + − × ÷ are the labels on their buttons: no hint |
 | Kakuro (`kakuro`) | number | pencil → P; clear → ⌫ | 1–9 are the labels on their buttons: no hint |
 | Brimful (`measure`) | number | fill → F; empty → E; reset → R |  |
 | Ballpark (`numline`) | number | place → Enter |  |
-| Tessellate (`blockparty`) | pattern | undo → Z; reset → R |  |
+| Tessellate (`blockparty`) | pattern | reset → R |  |
 | Lightbender (`laser`) | pattern | fire → Space; reset → R |  |
 | Pipeline (`pipes`) | pattern | undo → Z; reset → R |  |
 | Gridlock (`unblock`) | pattern | undo → Z; reset → R |  |

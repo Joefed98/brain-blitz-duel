@@ -150,7 +150,8 @@ check(!!$("[data-plus-offer]"), "a tester sees the Joulz Plus offer");
 // was … && /Save 27%/.test(yearly), "monthly £3.99 and yearly £34.99 (save 27%)".
 check(/£3\.99/.test($('[data-plus-plan="monthly"]')?.textContent ?? "") && /£34\.99/.test($('[data-plus-plan="yearly"]')?.textContent ?? "") && !/save|%/i.test($("[data-plus-offer]")?.textContent ?? ""), "monthly £3.99 and yearly £34.99, with no savings label");
 const perks = $$("[data-plus-perks] li");
-check(perks.length === 5, `the five perks Plus gives now (${perks.length})`);
+// Joe's approval, 25 Dec 2026: the early-access perk is gone (was 5).
+check(perks.length === 4, `the four perks Plus gives now (${perks.length})`);
 check(!/stats|rating history|weekly report|drills|replay|ghost/i.test($("[data-plus-offer]")?.textContent ?? ""), "no later perk on the offer (stats, report and drills, replay review, ghost races)");
 check(/200 coins every month/.test($("[data-plus-perks]")?.textContent ?? "") && /2 streak freezes a month/.test($("[data-plus-perks]")?.textContent ?? ""), "200 coins and 2 streak freezes a month");
 check(/no payment is taken/.test($("[data-plus-test-note]")?.textContent ?? ""), "the test purchase says it is a test, with no payment");
