@@ -55,6 +55,7 @@ import { Freekick10View } from "./freekick10View";
 import { loadFaces } from "./footballers";
 import { FK3D_GLOVE_X, FK3D_GLOVE_Y, FK3D_KEEPER_Z, fk3dLayout, type Fk3dFigure } from "./freekick3dLayout";
 import { WornBall } from "./skins3dWorn";
+import { hasBallSkin3d, SkinnedBall } from "./skins3d";
 import { basePose, canvasTex, glowSprite, kit, makeFigure, rng, runPose, setFigure, std, wallPose, type Figure, type Joints } from "./sports3dKit";
 
 const POST = FK8_GOAL_HALF_W / 1000;
@@ -250,6 +251,7 @@ class FreekickView implements ThreeView<Fk8State> {
   private readonly ball: Mesh;
   private readonly ballGlow: Sprite;
   private readonly worn: WornBall;
+  private readonly skin: SkinnedBall;
   private readonly hoop: Group;
   private readonly hoopRim: Mesh;
   private readonly hoopStuds: Mesh[] = [];
@@ -482,6 +484,7 @@ class FreekickView implements ThreeView<Fk8State> {
     W.add(this.ball);
     this.ballGlow = glowSprite("#FFFFFF", 0.5, 0.3); // design-lint-ignore: 3D game art (ball)
     W.add(this.ballGlow);
+    this.skin = new SkinnedBall(this.ball, 1, host.software);
 
     // Rain (Hard) and the corner flag (Expert's wind).
     const rr = rng(23);
@@ -530,6 +533,7 @@ class FreekickView implements ThreeView<Fk8State> {
     if (s.shot || s.fly) this.ball.rotation.set(-lay.ball.z * 2.2, lay.ball.x * 1.4 + (s.fly ? (s.tick - s.kickTick) * s.fly.spin * -0.0006 : 0), 0);
     this.ballGlow.position.copy(this.ball.position);
     this.ballGlow.visible = !(lay.saved && settled) && !s.fly;
+    this.skin.follow(0.01, nowMs);
 
     // The hoop: its size is the kick's; it flares on a top bin.
     const hk = `${lay.hoop.x}:${lay.hoop.y}:${lay.hoop.r}`;
@@ -691,13 +695,23 @@ class FreekickView implements ThreeView<Fk8State> {
     }
   }
 
-  /** The player's own football (skins3dWorn.ts): the same place, size and turn as the default's. */
+  /**
+   * The player's own ball, one of two sets: the shop art build's (skins3d.ts) and the audit's (skins3dWorn.ts). The other
+   * set's comes off first, so the default underneath is always put back as it was. The same place, size and turn.
+   */
   setLook(look: GameLook): void {
-    this.worn.wear(look.skin);
+    if (hasBallSkin3d(look.skin)) {
+      this.worn.wear(null);
+      this.skin.wear(look.skin);
+    } else {
+      this.skin.wear(null);
+      this.worn.wear(look.skin);
+    }
   }
 
   dispose(): void {
     this.worn.dispose();
+    this.skin.dispose();
     this.disposeLights();
     for (const t of this.textures) t.dispose();
     this.host.dispose();

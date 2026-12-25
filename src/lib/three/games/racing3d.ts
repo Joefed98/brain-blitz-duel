@@ -147,10 +147,10 @@ import {
   type Ribbon,
   WHEEL_STEER_MAX,
 } from "./racing3dLayout";
-import { wearCarPaint } from "./skins3dWorn";
-
 import { Racing6View } from "./racing6View";
 import { RACING_CAR_URL } from "./racingCar3d.data";
+import { isMoltenGold, isNeonPaint, isRacingStripes, moltenCar, neonCar, stripedCar } from "./skins3d";
+import type { Owned } from "./sportsLiveKit";
 
 /** The stamps with the 3D look: racingRev 5 and racingRev 6 (every level). */
 export function racing3dSupports(state: Readonly<Pick<RacingState, "rev">>): boolean {
@@ -1106,9 +1106,10 @@ export class RacingView implements ThreeView<RacingState> {
   private readonly far: Group[] = [];
   private smokeDue = 0;
   private trap: Mesh | null = null;
-  private readonly car: Car;
-  /** The player's paint on the car (skins3dWorn.ts), and what takes it off. */
-  private worn: { skin: string | null; off: (() => void) | null } = { skin: null, off: null };
+  private car: Car;
+  /** The skin on the car (skins3d.ts), and what it made. */
+  private worn: string | null = null;
+  private readonly wornParts: Owned = [];
   private readonly ghosts: Car[] = [];
   private readonly smoke: Smoke;
   private readonly dust: Smoke;
@@ -1558,15 +1559,22 @@ export class RacingView implements ThreeView<RacingState> {
     return this.hud;
   }
 
-  /** The player's own car paint (skins3dWorn.ts): the same car, so the same bounds; the ghosts keep theirs. */
+  /** The player's own car paint (skins3d.ts): the same car, so the same bounds; rivals' ghosts keep theirs. */
   setLook(look: GameLook): void {
-    if (look.skin === this.worn.skin) return;
-    this.worn.off?.();
-    this.worn = { skin: look.skin, off: wearCarPaint(this.car.root, this.car.paint, this.car.trim, look.skin) };
+    const skin = isRacingStripes(look.skin) || isMoltenGold(look.skin) || isNeonPaint(look.skin) ? look.skin : null;
+    if (skin === this.worn) return;
+    this.worn = skin;
+    this.scene.remove(this.car.root);
+    disposeGroup(this.car.root, this.kit);
+    for (const o of this.wornParts.splice(0)) o.dispose();
+    this.car = buildCar();
+    if (skin) (isMoltenGold(skin) ? moltenCar : isNeonPaint(skin) ? neonCar : stripedCar)(this.car.body, this.car.paint as MeshPhysicalMaterial, this.car.trim as MeshPhysicalMaterial, this.wornParts, this.host.software);
+    if (this.host.software) liteMaterials(this.car.root);
+    this.scene.add(this.car.root);
   }
 
   dispose(): void {
-    this.worn.off?.();
+    for (const o of this.wornParts) o.dispose();
     for (const [, g] of this.chunks) disposeGroup(g, this.kit);
     this.chunks.clear();
     for (const g of this.far) disposeGroup(g, this.kit);

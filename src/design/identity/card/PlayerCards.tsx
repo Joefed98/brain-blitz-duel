@@ -81,7 +81,7 @@ function useCardBits(player: CardPlayer, prefixTag: string) {
   // One { __html } object per markup (CLAUDE.md working rule 6).
   const key = avatarKey(avatar);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the key holds every field that changes the drawing
-  const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`) }), [key, prefix]);
+  const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`, "inside") }), [key, prefix]);
   return { prefix, known, avatar, avatarHtml, tone: toneOf(known.frame) };
 }
 

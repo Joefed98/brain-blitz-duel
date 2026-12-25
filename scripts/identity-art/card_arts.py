@@ -1421,6 +1421,12 @@ def showpieces():
 
     # Step 2's live arts (card_live.py) render the same way as the showpieces.
     card_showpieces.SHOWPIECES.update(card_live.LIVE_ARTS)
+    # The shop art build's scenes (24 Dec 2026, shop_arts.py) in place of the earlier ones of the same items.
+    import shop_arts
+
+    card_showpieces.SHOWPIECES.update(shop_arts.ARTS)
+    NAME_BARS.update({k: v[0] for k, v in shop_arts.NAMES.items()})
+    NAME_GEMS.update({k: v[1] for k, v in shop_arts.NAMES.items()})
     return card_showpieces
 
 
@@ -1438,10 +1444,17 @@ def render(item, samples=SAMPLES, scale=1.0, layer=None):
         studio.reset(round(W * PX * scale), round(H * PX * scale), samples=samples, transparent=False)
         bpy.context.scene.cycles.volume_bounces = 1
         sp[0](layer)
-        with tempfile.TemporaryDirectory() as tmp:
-            png = Path(tmp) / "art.png"
-            studio.render(png)
-            return Image.open(png).convert("RGB").copy()
+        import shop_arts
+
+        if item in shop_arts.ARTS:
+            studio.DEVELOP = lambda raw: shop_arts.K.develop(raw, **shop_arts.LOOK.get(item, {}))
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                png = Path(tmp) / "art.png"
+                studio.render(png)
+                return Image.open(png).convert("RGB").copy()
+        finally:
+            studio.DEVELOP = None
 
     if item in NAME_BARS:
         prism = item in SLIDING_BARS
@@ -1518,6 +1531,13 @@ def light_layer(base, lit):
 
 def published_name(item, layer=None):
     """card-art.<id> → card-art4.<id>.webp (a layer: card-art4.<id>.<layer>.webp); name-colour.<id> → nc4.<id>.webp."""
+    showpieces()
+    import shop_arts
+
+    if item in shop_arts.NAMES:
+        return f"nc5.{item.removeprefix('name-colour.')}.webp"
+    if item in shop_arts.ARTS:
+        return f"card-art5.{item.removeprefix('card-art.')}{'.' + layer if layer else ''}.webp"
     if item in NAME_BARS:
         return f"nc4.{item.removeprefix('name-colour.')}.webp"
     return f"card-art4.{item.removeprefix('card-art.')}{'.' + layer if layer else ''}.webp"
@@ -1529,6 +1549,13 @@ def webp(img, quality):
     return b.getvalue()
 
 
+def shop_samples(item):
+    """The shop art build's scenes (shop_arts.py) are denoised from fewer samples: no difference a phone can show."""
+    import shop_arts
+
+    return shop_arts.MORE.get(item, shop_arts.SAMPLES) if item in shop_arts.ARTS or item in shop_arts.NAMES else SAMPLES
+
+
 def main():
     from PIL import Image
 
@@ -1537,11 +1564,15 @@ def main():
     samples = next((int(a.split("=")[1]) for a in argv if a.startswith("--samples=")), SAMPLES)
     scale = next((float(a.split("=")[1]) for a in argv if a.startswith("--scale=")), 1.0)
     out = next((a.split("=", 1)[1] for a in argv if a.startswith("--out=")), None)
-    items = [a for a in argv if not a.startswith("--")] or list(BUILDERS) + list(NAME_BARS)
+    showpieces()
+    items = [a for a in argv if not a.startswith("--")] or list(dict.fromkeys([*BUILDERS, *showpieces().SHOWPIECES, *NAME_BARS]))
     MASTERS.mkdir(parents=True, exist_ok=True)
     NAME_MASTERS.mkdir(parents=True, exist_ok=True)
     failed = []
+    asked = any(a.startswith("--samples=") for a in argv)
     for item in items:
+        if not asked:
+            samples = shop_samples(item)
         img = render(item, samples, scale)
         pieces = [(None, img)] + [(ly, light_layer(img, render(item, samples, scale, ly))) for ly in layers_of(item)]
         if item in showpieces().SHINE:
@@ -1566,7 +1597,9 @@ def main():
             if item in UNPUBLISHED:
                 print(f"{key}: master only")
                 continue
-            data = webp(im, 86)
+            q = 86
+            while len(data := webp(im, q)) > 78 * 1024:  # the limit is 80 KB a piece (cosmetic-redraws-check)
+                q -= 4
             (PUBLISHED / published_name(item, layer)).write_bytes(data)
             print(f"{key}: {len(data) / 1024:.1f} KB")
     if not check and not out:

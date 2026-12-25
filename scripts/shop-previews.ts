@@ -7,6 +7,8 @@
  *   bun scripts/shop-previews.ts            write them (needs the pre-installed Chromium)
  *   bun scripts/shop-previews.ts --check    fail unless the data file matches the images on disk and every listed item has one
  *
+ * An item rebuilt in the shop art build (24 Dec 2026) has its new art in the app, so it is drawn from it; its game skins are the
+ * in-game photographs in docs/design/shop-art-dec24/stills (shop-art-stills.ts).
  * Re-run it after an item's art changes (src/design/identity/redrawnArt.data.ts, public/cosmetics/redrawn).
  */
 import { createHash } from "node:crypto";
