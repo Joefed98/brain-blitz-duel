@@ -37,13 +37,13 @@ try {
           return performance.now();
         }, play);
         await page.waitForFunction(() => (window as never as { __flow: { frames: { drawn: boolean; held?: boolean }[] } }).__flow.frames.some((f) => f.drawn), undefined, { timeout: 90_000 });
-        await page.waitForTimeout(900);
+        await page.waitForTimeout(cpu > 1 ? 5_000 : 2_500);
         await cast.stop();
         const frames = await flowFrames(page);
         lines.push(`${game} ${phone.width}x${phone.height} CPU ${cpu}x, ${run} run (ms from the tap)`, printFlow(frames, Math.round(from)), "");
         const edges = frames.slice(1).map((f) => f.at + origin);
         for (const s of cast.shots) {
-          const near = edges.some((e) => s.at >= e - 60 && s.at <= e + 170);
+          const near = edges.some((e) => s.at >= e - 60 && s.at <= e + 900);
           if (near) writeFileSync(`${out}/${game}-${name}-${String(Math.round(s.at - origin - from)).padStart(6, "0")}.jpg`, Buffer.from(s.data, "base64"));
         }
       }
