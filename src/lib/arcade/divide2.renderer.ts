@@ -575,6 +575,9 @@ function spike(c: Ctx, x: number, y: number, across: number, down: number, core:
 /** The win: gold runs out from your spark, each beacon you hold erupts, one bolt joins them and the board settles gold. */
 function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: number, y: number, low: boolean): void {
   const beat = Math.floor(k * 90);
+  // The bolts themselves strike anew six times a second, so no spot lights more than three (the photosensitive limit; Joe,
+  // 25 Dec 2026); their fine branches keep the quick beat.
+  const strike = Math.floor((k * DIVIDE_FINISH_WIN_MS) / 170);
   const held = s.plan.beacons.map((cell, i) => ({ at: cellAt(L, cell), held: Boolean((s.bmask >> i) & 1) })).filter((b) => b.held).map((b) => b.at).sort((a, b) => b[1] - a[1]);
   additive(c, true);
   held.forEach(([bx, by], i) => {
@@ -593,7 +596,7 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
     for (let j = 0; j < (low ? 1 : 3); j++) {
       const side = j - 1;
       const climb = easeOut(span(k, from, from + 0.1));
-      const path = boltPath(bx + side * 5, by, bx + side * wide * 1.5, by - up * (0.7 + 0.3 * hash(i, j)), 34, beat * 7 + i * 5 + j, 9);
+      const path = boltPath(bx + side * 5, by, bx + side * wide * 1.5, by - up * (0.7 + 0.3 * hash(i, j)), 34, strike * 7 + i * 5 + j, 9);
       trace(c, path, 0, climb);
       strokeLight(c, GOLD, "#FFFBE6", j === 1 ? 3 : 1.9, a, 5);
       if (low) continue;
@@ -636,7 +639,7 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
     for (let i = 1; i < held.length; i++) {
       const [ax, ay] = held[i - 1]!;
       const [bx, by] = held[i]!;
-      trace(c, boltPath(ax, ay, bx, by, 38, beat * 3 + i, 8));
+      trace(c, boltPath(ax, ay, bx, by, 38, strike * 3 + i, 8));
       strokeLight(c, GOLD, "#FFFDF0", 5.4, link, 13);
     }
   additive(c, false);
