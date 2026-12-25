@@ -48,7 +48,7 @@ ok(safeAchieved(() => { throw new Error("x"); }, {}, "") === null, "a throwing f
 ok(safeAchieved(() => ({ text: "x".repeat(ACHIEVED_MAX_CHARS + 1) }), {}, "") === null, "an over-long line gives none");
 
 const allPuzzleTypes = ACTIVE_PUZZLE_TYPES.filter((t) => puzzleInfo(t).category !== "arcade") as PuzzleType[];
-ok(allPuzzleTypes.length === 61, `61 active puzzle-category games (${allPuzzleTypes.length})`);
+ok(allPuzzleTypes.length === 60, `60 active puzzle-category games (${allPuzzleTypes.length})`);
 // `bun scripts/puzzle-finish-check.ts <type…>` checks only those games (while writing their figures).
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const puzzleTypes = only.length ? allPuzzleTypes.filter((t) => only.includes(t)) : allPuzzleTypes;

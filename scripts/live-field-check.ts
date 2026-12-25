@@ -118,6 +118,17 @@ const eventsOf = (out: FieldServerMessage[]): number[][] => (out.find((m) => m.m
   check((await why(await simTicket({ seat: 2, seed: 9 }))) === "another match", "tickets: one with another seed is refused once the match is set up");
   check((await why(await simTicket({ seat: 2, field: { decider: true, ranked: false, slots: [1, 2] } }))) === "another match", "tickets: or with other terms");
   check((await why(await simTicket({ seat: 3, role: "watch" }))) === "ok", "watching: someone else in the room may");
+  const terms = { decider: false, ranked: false, slots: [1, 2] };
+  check(!("mustWin" in host.row!.setup), "must win: a match without it says nothing");
+  const cup = new FieldHost({ secret: SIM_SECRET, store: new MemoryRow() });
+  await cup.admit(await simTicket({ field: { ...terms, mustWin: true } }), name, now);
+  check(cup.row?.setup.mustWin === true && cup.row.setup.decider === false, "must win: the ticket's word reaches the match's setup");
+  const plain = await cup.admit(await simTicket({ seat: 2, field: terms }), name, now);
+  check(!plain.ok && plain.why === "another match", "must win: both players' tickets must agree on it");
+  for (const wrong of [false, 1, "true", null]) {
+    const refused = await simTicket({ field: { ...terms, mustWin: wrong } as never }).then(() => false, () => true);
+    check(refused, `must win: a ticket says true or nothing (${JSON.stringify(wrong)})`);
+  }
   const last = new FieldHost({ secret: SIM_SECRET, store: new MemoryRow() });
   await last.admit(await simTicket({ dark: true }), name, now);
   const dark = await last.admit(await simTicket({ dark: true, seat: 3, role: "watch" }), name, now);

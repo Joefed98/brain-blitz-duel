@@ -17,6 +17,7 @@
  *   win) and D2's pass credits it. `multiJoules` mirrors that rule for the check.
  * - Podium Regular (C2's catalogue, `podium-regular`, awarded through W3a's outcome): a live finish in places 1–3.
  */
+import { placeAhead, placeRound, type PlaceFact } from "@/lib/duel/placeRule";
 import { placesOf } from "@/lib/duel/ranking";
 import { matchAhead, type LiveVerdict } from "@/lib/duel/roundRank";
 import { placingTable } from "@/lib/duel/scoringMode";
@@ -138,6 +139,8 @@ export interface GameScore {
   score: number;
   /** A live game: how their own match ended (roundRank.ts). It places players level on the score. */
   match?: LiveVerdict | null;
+  /** Its placing fact, only on a game dealt with the placing rule (duel/placeRule.ts). */
+  place?: PlaceFact | undefined;
 }
 
 export interface GamePlacing {
@@ -147,14 +150,19 @@ export interface GamePlacing {
   points: number;
 }
 
-/** One game's places and points: level scores share the place and its (higher) points, unless their live matches split them. */
+/**
+ * One game's places and points: level players share the place and its (higher) points. A game dealt with the placing rule
+ * goes by it; any other by its scores, and then by the live matches of players level on them.
+ */
 export function gamePlacings(size: MultiSize, seats: readonly string[], scores: readonly GameScore[]): GamePlacing[] {
   const byId = new Map(scores.map((s) => [s.seatId, Math.max(0, Math.round(s.score))]));
-  const matchOf = new Map(scores.map((s) => [s.seatId, s.match]));
-  const rows = seats.map((seatId) => ({ seatId, score: byId.get(seatId) ?? 0 }));
+  const of = new Map(scores.map((s) => [s.seatId, s]));
+  const rows = seats.map((seatId) => ({ seatId, score: byId.get(seatId) ?? 0, place: of.get(seatId)?.place, match: of.get(seatId)?.match }));
+  const ruled = placeRound(rows);
+  const ahead = (a: (typeof rows)[number], b: (typeof rows)[number]) => (ruled ? placeAhead(a, b) : a.score - b.score || matchAhead(a.match, b.match));
   return rows.map((row) => {
-    const place = 1 + rows.filter((o) => o.score > row.score || (o.score === row.score && matchAhead(matchOf.get(o.seatId), matchOf.get(row.seatId)) > 0)).length;
-    return { ...row, place, points: multiPoints(size, place) };
+    const place = 1 + rows.filter((o) => ahead(o, row) > 0).length;
+    return { seatId: row.seatId, score: row.score, place, points: multiPoints(size, place) };
   });
 }
 

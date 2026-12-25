@@ -84,7 +84,7 @@ export function ShopConfirm({
           <Button variant="secondary" size={52} onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="gold" size={52} onClick={() => void buy()} disabled={busy} data-shop-buy>
+          <Button variant="gold" size={52} onClick={() => void buy()} loading={busy} data-shop-buy>
             {busy ? "Buying" : "Buy"}
           </Button>
         </div>

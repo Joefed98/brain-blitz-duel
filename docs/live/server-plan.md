@@ -105,7 +105,8 @@ The alternatives:
 
 **Tickets.** Each phone asks the app for its own once the round's play starts (`liveTicketFn`, off). Everything on it is read
 from what is stored, so both players' terms are the same: the deal, the seats, the round's end, whether the room is ranked,
-whether it is a decider (the last round, with the two level: on games won in ranked and Placings rooms, else on points), and
+whether it is a decider (the last round, with the two level: on games won in ranked and Placings rooms, else on points),
+whether the match must have a winner (every round of a ranked match, a knockout room or a Championship match), and
 whether it is the room's last round, which nobody may watch. For now it gives none to a watcher, and none in a room of more
 than two.
 
@@ -342,6 +343,9 @@ nothing in them. Things to know:
 
 - `init(seed, setup)`: `setup` has the level and whether this is a **decider**. Level at the end of a decider must play on until
   the next point. `runTicks` includes that time.
+  `setup.mustWin` is there in every round of a ranked or knockout match, whatever the room's score, and never in a friendly
+  room. Read it only if your game's rules differ there. Blockzone's do (Joe, 24 December): level on everything is a draw among
+  friends and plays on in ranked and knockout. A Category Cup match and an Arena duel count draws, so they don't have it.
 - `standing(state)` is the match: the points, and who is ahead. Points may go down if your rules say so (a foul). Every change of points is stored before anyone hears of it.
 - `score(result, seat)` is what a seat scored, a whole number from 0 to 200. The match decides the winner, not the score, and the
   framework gives the winner the higher of the two. You need no code for that.

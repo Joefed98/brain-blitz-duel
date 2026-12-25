@@ -28,7 +28,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Shared board** — Display every target in order above the board from the outset. Show each dart allowance as dots. Everyone gets the same targets, limits and board from the same seed. Each player’s throws affect only their board.
 
-**Agreed** · **Closing wedges** — A finishing double closes that whole numbered wedge for the attempt, including the single and treble. Hatch it and strike through the number. A throw into a closed wedge scores zero and uses a dart without causing a bust. Setup throws leave the board open on Easy and Normal. See the harder levels below.
+**Agreed** · **Closing wedges** — A finishing double closes that whole numbered wedge for the attempt, including the single and treble. Hatch it and turn its number grey, with no line through it. A throw into a closed wedge scores zero and uses a dart without causing a bust. Setup throws leave the board open on Easy and Normal. See the harder levels below.
 
 **Agreed** · **Reset round** — Reopen the entire board and return to target one. Elapsed time and darts already thrown still count. Players who spot a dead end early have more time to recover.
 

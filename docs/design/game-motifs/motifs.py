@@ -398,7 +398,7 @@ if __name__ == "__main__":
     # Archive retired sources for historical art and future adaptations. Only live SVGs feed the app.
     archive = os.path.join(HERE, "retired")
     os.makedirs(archive, exist_ok=True)
-    retired = {'measure', 'pyramid', 'equation', 'countup', 'symscan', 'codeword'}
+    retired = {'measure', 'pyramid', 'equation', 'countup', 'symscan', 'codeword', 'reaction'}
     for key, parts in sorted(M.items()):
         with open(os.path.join(archive if key in retired else out, f"{key}.svg"), "w") as fh:
             fh.write(svg(parts))

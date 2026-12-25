@@ -39,7 +39,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | Status | Difficulty | What changes |
 |---|---|---|
 | **Trial** | Easy | Two to six swaps, fourth cup from round 7, one fake |
-| **Trial** | Normal | Three to nine swaps, fourth cup from round 5 and fifth from 9 |
+| **Trial** | Normal | Three to nine swaps, fourth cup from round 5 and fifth from 9, three fakes |
 | **Trial** | Hard | Four to ten swaps, extra cups sooner and four fakes |
 | **Trial** | Expert | Five to eleven swaps, five cups from round 7 and six fakes |
 

@@ -41,11 +41,18 @@ import {
 import { sprintHelp } from "@/lib/duel/standard/sprintRules";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { useBoardFinish, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
+import { NoInstructions } from "@/components/frame/Placement";
+import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
+import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
+import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { publishHeaderClock } from "@/lib/gameFrame/headerClock";
 import { useReducedMotion } from "@/lib/motion";
 import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { soundCue } from "./logicFx";
-import { SPRINT_MY_LANE, SPRINT_RUN_COLOURS, drawBoardPlain, drawPhotoFinish, drawRaceStrip, drawRunner, drawStadium, sprintLayout } from "./sprintStadium";
+import { drawSprintScene, loadSprintCaptain, sprintDipTop, sprintView, type SprintPose } from "./sprintLook.renderer";
+import { SprintBox, SprintDistance, SprintFinishWords } from "./sprintLook";
+import { SPRINT_RUN_COLOURS, drawRaceStrip } from "./sprintStrip";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -66,6 +73,8 @@ const VIEW_H = 150;
 const GROUND_Y = 118;
 
 const fmtTime = (ms: number) => (ms / 1000).toFixed(2);
+/** The whole metres still to run. */
+const metresShort = (mm: number) => Math.max(0, Math.ceil((SPRINT_DISTANCE_MM - mm) / 1000));
 /** A dip's saving: "0.5" for a whole tenth, else hundredths ("0.25"). */
 const fmtDip = (ms: number) => (ms % 100 === 0 ? (ms / 1000).toFixed(1) : (ms / 100 / 10).toFixed(2));
 
@@ -124,50 +133,23 @@ export function sprintStarterText(puzzle: Pick<SprintPuzzleData, "goMs">, t: num
   return null;
 }
 
-/** How long the in-world finishes run before the reveal (the frame waits for them): the win's run-on, photo finish
- * and RUN BANKED; the buzzer's pull-up, scoreboard and RUN BANKED. */
+/** How long the round's finishes run before the performance box (ms): the tape and the lights; the lone floodlight. */
 export const SPRINT_WIN_HOLD_MS = 3_400;
-export const SPRINT_LOSS_HOLD_MS = 2_600;
-/** When the finishes' pieces appear (ms after the line or the buzzer). */
-const WIN_BOARD_MS = 700;
-const WIN_BANKED_MS = 1_900;
-const LOSS_BANKED_MS = 1_200;
-
-const SHOE = (
-  <svg className="sprint-shoe" viewBox="0 0 26 26" aria-hidden="true">
-    <path d="M4 17c0-3 1-7 3-9l3 2c2 1 4 1 6 0l1 3c2 1 5 2 5 4v2H4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-    <path d="M4 21h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
-
-/** The beat meter's last eight steps: g in rhythm, a loose (a fresh start), r a stumble or a mistimed jump. */
-export function sprintBeats(outcomes: readonly SprintStepOutcome[], inputs: readonly SprintInput[]): string {
-  const out: string[] = [];
-  let chain = 0;
-  outcomes.forEach((o, i) => {
-    const k = inputs[i]?.k;
-    if (o === "step") {
-      chain++;
-      out.push(chain >= 3 ? "g" : "a");
-    } else if (o === "jump") {
-      chain = 0;
-      out.push("g");
-    } else if (o === "stumble" || o === "mistimed" || o === "badDip") {
-      chain = 0;
-      out.push("r");
-    } else if (o === "dip") out.push("g");
-    else if (o === "down" && (k === "L" || k === "R")) out.push("r");
-  });
-  return out.slice(-8).join("").padEnd(8, ".");
-}
+export const SPRINT_LOSS_HOLD_MS = 3_600;
+/** The line's run-on: how far he carries past the tape (metres) and how fast. */
+const RUN_ON_M = 0.12;
+const RUN_ON_MPS = 4.2;
+/** A knocked hurdle goes over in this long, a stride of the run covers this much track, and the dip holds this long. */
+const FALL_MS = 320;
+const STRIDE_M = 4.4;
+const DIP_MS = 420;
 
 function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const deal = sprintDealOf(puzzle);
   const key = deal ? `${phaseStartedAt}:${deal.goMs}:${deal.hurdles.join(".")}` : "";
   const log = useRef<SprintInput[]>([]);
   const submitted = useRef("");
-  const press = useRef<Map<number, { y: number; index: number; jumped: boolean; side: "L" | "R" }>>(new Map());
-  const [down, setDown] = useState<{ side: "L" | "R"; swipe: "up" | "down" | null } | null>(null);
+  const press = useRef<Map<number, { y: number; index: number; jumped: boolean }>>(new Map());
   // Bumped on every change to the log (a swipe can take a press back and add a jump: the same length, a new log).
   const [logVersion, setLogVersion] = useState(0);
   const [t, setT] = useState(() => serverNow() - phaseStartedAt);
@@ -188,14 +170,15 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   useEffect(() => {
     let raf = 0;
     const frame = () => {
+      // The box is up: the last picture stands still behind it.
+      if (roundEndNow("sprint")?.phase !== "box") setT(serverNow() - phaseStartedAt);
       const at = serverNow() - phaseStartedAt;
-      setT(at);
       // The shot tools read the round clock (dev only).
       if (import.meta.env?.DEV && typeof window !== "undefined") Object.assign(window as unknown as object, { __duelzSprintT: at, __duelzSprintNow: () => serverNow() - phaseStartedAt, __duelzSprintDeal: deal, __duelzSprintLog: log.current });
-      raf = requestAnimationFrame(frame);
+      raf = arenaFrame(frame, SPRINT_LOSS_HOLD_MS);
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    raf = arenaFrame(frame, SPRINT_LOSS_HOLD_MS);
+    return () => cancelArenaFrame(frame, raf);
   }, [phaseStartedAt]);
 
   // The world fills the stage's box: measured, and drawn at the device's pixel ratio.
@@ -223,13 +206,13 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   useEffect(() => {
     if (!deal || locked || !over || submitted.current === key) return;
     submitted.current = key;
-    // The buzzer's loss is drawn in the world (the scoreboard, the trail, RUN BANKED): it is the round's finish, so the
+    // The buzzer's loss is drawn in the world (the lone floodlight, the display): it is the round's finish, so the
     // shared "At the buzzer" steps aside for it (the line's win claims it through the frame's board finish).
     if (replay!.raceMs === null) claimFinishMoment("sprint", reduced ? 1_200 : SPRINT_LOSS_HOLD_MS);
     onSubmit(encodeSprintLog(log.current));
   }, [over, locked, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The finishes are drawn in the world (the line, the photo finish, the buzzer's scoreboard): the frame waits for them.
+  // The finishes are drawn in the world (the tape and the lights, the buzzer's display): the frame waits for them.
   useBoardFinish({ win: () => (reduced ? 1_200 : SPRINT_WIN_HOLD_MS), loss: () => (reduced ? 1_200 : SPRINT_LOSS_HOLD_MS), replacesTally: true });
 
   const stamp = () => Math.max(Math.round(serverNow() - phaseStartedAt), log.current[log.current.length - 1]?.t ?? 0);
@@ -264,7 +247,8 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const now = deal ? Math.max(deal.goMs, Math.min(t, limit)) : 0;
-  const L = useMemo(() => sprintLayout(size.w, size.h), [size.w, size.h]);
+  const L = useMemo(() => sprintView(size.w, size.h), [size.w, size.h]);
+  const end = useRoundEnd("sprint");
   // When the line was crossed on the round clock (the dip's saving is off the time, not off the picture).
   const crossT = deal && replay && replay.raceMs !== null ? deal.goMs + (replay.splits[9] ?? replay.raceMs) : null;
   const since = crossT !== null ? Math.max(0, t - crossT) : t >= limit ? Math.max(0, t - limit) : -1;
@@ -301,52 +285,60 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
     }
   }, [replay, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // His drawings load with the stage; the first frame after they land draws him.
+  const [, setDrawn] = useState(false);
+  useEffect(() => loadSprintCaptain(() => setDrawn(true)), []);
+  // When each knocked hurdle began to fall (round clock), for its topple.
+  const fell = useRef<Record<number, number>>({});
+  useEffect(() => {
+    fell.current = {};
+  }, [key]);
+
   // The world, drawn every frame from the replay.
   useEffect(() => {
     const c = canvas.current;
     if (!deal || !replay || !c) return;
     const ctx = typeof c.getContext === "function" ? c.getContext("2d") : null;
     if (!ctx) return;
-    const dpr = Math.min(2, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
-    const bw = Math.round(L.W * dpr);
-    const bh = Math.round(L.H * dpr);
+    const ratio = arcadeCanvasRatio();
+    const bw = Math.round(L.W * ratio);
+    const bh = Math.round(L.H * ratio);
     if (c.width !== bw || c.height !== bh) {
       c.width = bw;
       c.height = bh;
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, L.W, L.H);
-    const posM = replay.distanceMm / 1000 + (won ? Math.min(2.5, (since / 1000) * 4.2) * (reduced ? 0 : 1) + (reduced ? 2.5 : 0) : 0);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const moment = roundEndNow("sprint");
+    const finishP = !moment || moment.type !== "sprint" ? 0 : moment.phase === "finish" ? roundEndProgress(moment, performance.now()) : 1;
+    const still = reduced || (moment !== null && moment.phase !== "finish");
+    const metres = replay.distanceMm / 1000;
+    const pos = metres + (won ? (still ? RUN_ON_M : Math.min(RUN_ON_M, (since / 1000) * RUN_ON_MPS)) : 0);
     const next = deal.hurdles.findIndex((h, k) => replay.hurdles[k] === null && h > replay.distanceMm);
-    const strip = next >= 0 && !over ? ([(deal.hurdles[next]! - deal.zoneFarMm) / 1000, (deal.hurdles[next]! - deal.zoneNearMm) / 1000] as const) : null;
-    const air = replay.end.airUntil > now ? L.CAPT_H * 0.6 * Math.sin((Math.PI * (now - (replay.end.airUntil - SPRINT_AIR_MS))) / SPRINT_AIR_MS) : 0;
-    const stumbling = now - replay.end.stumbleAt < SPRINT_STUMBLE_MS;
-    const finalStretch = replay.distanceMm >= SPRINT_DISTANCE_MM - SPRINT_DIP_ZONE_MM;
-    drawStadium(ctx, L, {
-      pos: posM,
-      blur: replay.end.v > 7_000 && !over,
-      flash: won && since < 2_400,
-      cheer: won,
-      dimFrom: lost ? replay.distanceMm / 1000 + 0.6 : null,
-      trail: lost ? replay.trail : null,
-      hurdles: deal.hurdles.map((h) => h / 1000),
-      states: replay.hurdles,
-      strip,
-      tape: posM > 82 ? (won ? "broken" : "whole") : null,
-      board: (won && since >= WIN_BOARD_MS) || lost,
-    });
-    if (won && since >= WIN_BOARD_MS) drawPhotoFinish(ctx, L);
-    if (lost) drawBoardPlain(ctx, L);
-    const running = t >= deal.goMs && !lost && !(won && since >= WIN_BOARD_MS);
-    drawRunner(ctx, L, {
-      kind: won && since >= WIN_BOARD_MS ? "win" : running ? "run" : "ready",
-      phase: ((replay.distanceMm / 1000 / 2.2) % 1 + 1) % 1,
-      lean: won ? Math.max(0, 0.62 - since / 900) : stumbling ? 0.55 : replay.dip && finalStretch ? 0.62 : air > 0 ? 0.22 : 0,
-      air,
-      speedLines: running && replay.end.v > 7_500,
-      dust: stumbling,
-      t: won ? Math.max(0, since - WIN_BOARD_MS) : 300,
-    });
+    const airborne = replay.end.airUntil > now;
+    const air = airborne ? L.CAPT_H * 0.66 * Math.sin((Math.PI * (now - (replay.end.airUntil - SPRINT_AIR_MS))) / SPRINT_AIR_MS) : 0;
+    const stumbling = !over && now - replay.end.stumbleAt < SPRINT_STUMBLE_MS;
+    const dipped = !!replay.dip && !still && (won ? since < DIP_MS : replay.distanceMm >= SPRINT_DISTANCE_MM - SPRINT_DIP_ZONE_MM);
+    const step = Math.floor(((((metres / STRIDE_M) % 1) + 1) % 1) * 8);
+    const pose: SprintPose = t < deal.goMs ? "ready" : dipped ? "dip" : over ? "run" : airborne ? "hurdle" : (`cycle${step}` as SprintPose);
+    drawSprintScene(
+      ctx,
+      L,
+      {
+        pos,
+        pose,
+        lean: stumbling ? 0.3 * Math.sin((Math.PI * (now - replay.end.stumbleAt)) / SPRINT_STUMBLE_MS) : 0,
+        air,
+        dust: stumbling,
+        hurdles: deal.hurdles.map((h, k) => {
+          if (replay.hurdles[k] !== false) return { at: h / 1000, fallen: 0 };
+          const from = (fell.current[k] ??= now);
+          return { at: h / 1000, fallen: still ? 1 : Math.min(1, (now - from) / FALL_MS) };
+        }),
+        strip: next >= 0 && !over ? [(deal.hurdles[next]! - deal.zoneFarMm) / 1000, (deal.hurdles[next]! - deal.zoneNearMm) / 1000] : null,
+        finish: moment ? { win: moment.outcome.result === "win", p: finishP, metres } : null,
+      },
+      ratio,
+    );
   });
 
   // The race clock: white in the header from the gun to the line, as the signed gallery has it.
@@ -362,8 +354,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
 
   const onDown = (side: "L" | "R") => (e: ReactPointerEvent<HTMLButtonElement>) => {
     const index = add(side);
-    press.current.set(e.pointerId, { y: e.clientY, index, jumped: false, side });
-    setDown({ side, swipe: null });
+    press.current.set(e.pointerId, { y: e.clientY, index, jumped: false });
   };
   const onMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const p = press.current.get(e.pointerId);
@@ -371,39 +362,18 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
     p.jumped = true;
     const up = p.y > e.clientY;
     swipeFrom(p.index, up ? "J" : "D");
-    setDown({ side: p.side, swipe: up ? "up" : "down" });
   };
   const onUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
     press.current.delete(e.pointerId);
-    setDown(null);
   };
 
   const starter = sprintStarterText(deal, t);
-  const airborne = replay.end.airUntil > now;
-  const stumbling = now - replay.end.stumbleAt < SPRINT_STUMBLE_MS;
-  const nextSide = (() => {
-    for (let i = log.current.length - 1; i >= 0; i--) {
-      const k = log.current[i]!.k;
-      if (k === "L") return "R";
-      if (k === "R") return "L";
-    }
-    return "L";
-  })();
-  const lastClear = (() => {
-    for (let i = log.current.length - 1; i >= 0; i--) if (replay.outcomes[i] === "jump") return log.current[i]!.t;
-    return -1;
-  })();
-  const myLane = L.lanes[SPRINT_MY_LANE]!;
-  const juiceAt = { left: L.RUNNER_X + L.CAPT_H * 0.4, top: myLane.y - L.CAPT_H * 0.95 };
-  const shortM = Math.max(0, Math.ceil((SPRINT_DISTANCE_MM - replay.distanceMm) / 1000));
-  const beats = sprintBeats(replay.outcomes, log.current);
-  const agreed = sprintAgreed(deal);
-  // The first beats after a stumble: when the runner's feet are back, which thumbs to tap (sprintRev 2).
-  const beatCue = agreed && !over && !stumbling && now >= deal.goMs && replay.end.stumbleAt > 0 && now - replay.end.stumbleAt < SPRINT_STUMBLE_MS + BEAT_CUE_MS;
-  const firstHint = t < deal.goMs + 1_500 && replay.steps === 0;
+  const shortM = metresShort(replay.distanceMm);
+  const metres = Math.floor(replay.distanceMm / 1000);
 
   return (
     <div className="sprint-stage" data-sprint-stage="" data-level={deal.level ?? "normal"} data-sprint-end={won ? "win" : lost ? "loss" : ""}>
+      <NoInstructions />
       <div className="sprint-world" ref={box}>
         <canvas ref={canvas} className="sprint-canvas" data-sprint-track="" role="img" aria-label={`${Math.floor(replay.distanceMm / 1000)} metres run, ${replay.cleared} of ${deal.hurdles.length} hurdles cleared`} style={{ width: `${L.W}px`, height: `${L.H}px` }} />
         <ol className="sprint-sr">
@@ -413,109 +383,33 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
             </li>
           ))}
         </ol>
-        <div className="sprint-hud" data-sprint-hud="">
-          <div className="sprint-chip">
-            <span className="sprint-chipk">M</span>
-            <span className="sprint-chipv">{Math.floor(replay.distanceMm / 1000)}</span>
-          </div>
-          <div className="sprint-chip">
-            <span className="sprint-chipk">Hurdles</span>
-            <span className="sprint-chipv">
-              {replay.cleared}/{deal.hurdles.length}
-            </span>
-          </div>
-          <div className="sprint-chip sprint-beat" aria-label="Your last eight steps">
-            <span className="sprint-chipk">Beat</span>
-            {beats.split("").map((b, i) => (
-              <i key={i} className="sprint-bd" data-beat={b} />
-            ))}
-          </div>
-        </div>
+        <SprintDistance metres={metres} />
         {starter && !won ? (
-          <div className="sprint-juice sprint-pill" data-sprint-starter="" data-go={starter === "GO!" ? "true" : "false"} style={{ top: `${Math.round(L.lanes[0]!.y + 10)}px` }}>
+          <div className="spl-call" data-sprint-starter="" data-go={starter === "GO!" ? "true" : "false"} style={{ top: `${Math.round(L.TRACK + (L.lanes[3]!.y - L.TRACK) / 2)}px` }}>
             {starter.toUpperCase()}
           </div>
         ) : null}
-        {!won && !lost && airborne && lastClear >= 0 && now - lastClear < SPRINT_AIR_MS + 200 ? (
-          <div className="sprint-juice" style={{ left: `${juiceAt.left}px`, top: `${juiceAt.top}px` }}>
-            CLEAR
+        {end ? (
+          <div style={won ? { position: "absolute", inset: `${Math.round(sprintDipTop(L))}px 0 auto` } : undefined}>
+            <SprintFinishWords won={won} dip={replay.dip && replay.dip.savedMs > 0 ? (replay.dip.savedMs / 1000).toFixed(2) : null} short={shortM} now={reduced || end.phase === "box"} />
           </div>
         ) : null}
-        {!won && !lost && stumbling ? (
-          <div className="sprint-juice" data-tone="red" style={{ left: `${juiceAt.left}px`, top: `${juiceAt.top}px` }}>
-            STUMBLE
-          </div>
-        ) : null}
-        {beatCue ? (
-          <div className="sprint-juice" data-sprint-beat-cue="" style={{ left: `${juiceAt.left}px`, top: `${juiceAt.top}px` }}>
-            LEFT · RIGHT · LEFT
-          </div>
-        ) : null}
-        {replay.dip && replay.dip.savedMs > 0 && (!won || since < WIN_BOARD_MS) ? (
-          <div className="sprint-juice" data-sprint-dip="" style={{ left: `${L.RUNNER_X + L.CAPT_H * 1.15}px`, top: `${myLane.y - L.CAPT_H * 0.3}px` }}>
-            DIP −{fmtDip(replay.dip.savedMs)} s
-          </div>
-        ) : null}
-        {won && since >= WIN_BOARD_MS ? (
-          <div className="sprint-board" data-sprint-finish="" style={{ left: `${L.board.x}px`, top: `${L.board.y}px`, width: `${L.board.w}px`, height: `${L.board.h}px` }}>
-            <span className="sprint-boardt">PHOTO FINISH</span>
-            <span className="sprint-boardv" data-at="top">
-              {fmtTime(replay.raceMs!)}
-            </span>
-            {replay.dip && replay.dip.savedMs > 0 ? <span className="sprint-boards">DIP −{fmtDip(replay.dip.savedMs)} S</span> : agreed ? <span className="sprint-boards">NO DIP · 0.5 S LOST</span> : null}
-          </div>
-        ) : null}
-        {lost ? (
-          <>
-            <div className="sprint-board" data-plain="" style={{ left: `${L.board.x}px`, top: `${L.board.y}px`, width: `${L.board.w}px`, height: `${L.board.h}px` }}>
-              <span className="sprint-boardt">TIME</span>
-              <span className="sprint-boardv" data-at="middle">
-                {Math.floor(replay.distanceMm / 1000)} m
-              </span>
-              <span className="sprint-boards" data-tone="gold">
-                {agreed ? `${replay.cleared}/${deal.hurdles.length} HURDLES` : `${Math.floor(replay.rhythmMm / 1000)} M IN RHYTHM`}
-              </span>
-            </div>
-            {since < LOSS_BANKED_MS ? (
-              <div className="sprint-juice sprint-pill" data-tone="red" style={{ top: `${Math.round(L.lanes[0]!.y + 10)}px` }}>
-                TIME · {shortM} M SHORT
-              </div>
-            ) : null}
-          </>
-        ) : null}
-        {(won && since >= WIN_BANKED_MS) || (lost && since >= LOSS_BANKED_MS) ? (
-          <div className="sprint-banked" data-sprint-banked="" style={{ top: `${L.WB - 52}px` }}>
-            RUN BANKED
-          </div>
-        ) : null}
-        <div className="sprint-pads" data-game-controls="pad" style={{ height: `${L.PADS}px` }}>
-          {firstHint ? <div className="sprint-pads-hint">TAP LEFT, RIGHT · SWIPE UP TO JUMP</div> : null}
-          {(["L", "R"] as const).map((side) => {
-            const isDown = down?.side === side;
-            return (
-              <button
-                key={side}
-                type="button"
-                className="sprint-pad"
-                data-sprint-pad={side}
-                data-next={!over && t >= deal.goMs - 1_600 && nextSide === side ? "true" : "false"}
-                data-down={isDown ? "true" : "false"}
-                data-swipe={isDown && down?.swipe ? down.swipe : "none"}
-                data-off={over || stumbling ? "true" : "false"}
-                disabled={locked || over}
-                onPointerDown={onDown(side)}
-                onPointerMove={onMove}
-                onPointerUp={onUp}
-                onPointerCancel={onUp}
-                aria-label={side === "L" ? "Left thumb: step (swipe up to jump, down to dip)" : "Right thumb: step (swipe up to jump, down to dip)"}
-              >
-                <span className="sprint-shoe-wrap" data-side={side}>
-                  {SHOE}
-                </span>
-                <span className="sprint-padk">{side === "L" ? "LEFT" : "RIGHT"}</span>
-              </button>
-            );
-          })}
+        {/* The whole play area takes the thumbs, each on its own half: nothing is drawn for them. */}
+        <div className="sprint-pads" data-game-controls="pad">
+          {(["L", "R"] as const).map((side) => (
+            <button
+              key={side}
+              type="button"
+              className="sprint-pad"
+              data-sprint-pad={side}
+              disabled={locked || over}
+              onPointerDown={onDown(side)}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerCancel={onUp}
+              aria-label={side === "L" ? "Left thumb: step (swipe up to jump, down to dip)" : "Right thumb: step (swipe up to jump, down to dip)"}
+            />
+          ))}
         </div>
       </div>
     </div>
@@ -606,6 +500,8 @@ function SprintRaceStrip({ f, hurdles, height }: { f: ReturnType<typeof sprintRe
   const ref = useRef<HTMLCanvasElement | null>(null);
   const wrap = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(340);
+  const [, setDrawn] = useState(false);
+  useEffect(() => loadSprintCaptain(() => setDrawn(true)), []);
   useEffect(() => {
     const el = wrap.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -776,6 +672,20 @@ export const sprintPuzzle: PuzzleDefinition = {
   achieved,
   key: "sprint",
   category: "speed",
+  roundEnd: puzzleRoundEnd({
+    // The line crossed, read from the run's own replay (the server grades the same log).
+    outcome: ({ puzzle, answer }) => {
+      const deal = sprintDealOf(puzzle);
+      if (!deal) return null;
+      const run = replaySprint(deal, decodeSprintLog(answer, sprintTimeLimitMs(deal)).inputs);
+      return run.raceMs !== null ? { result: "win" } : { result: "loss", cause: "clock" };
+    },
+    // The stored race time, and whether the dip saved any. How far short a loss was is not stored: it keeps the reveal's line.
+    line: ({ extra: { raceMs, dipSavedMs } }) =>
+      typeof raceMs === "number" ? `${fmtTime(raceMs)} s ${typeof dipSavedMs === "number" && dipSavedMs > 0 ? "after the dip" : "on the line"}` : null,
+    finishMs: { win: SPRINT_WIN_HOLD_MS, loss: SPRINT_LOSS_HOLD_MS },
+    Box: SprintBox,
+  }),
   generate: () =>
     ({ type: "sprint", sprintRev: 1, goMs: 3_000, hurdles: [], zoneFarMm: 2_400, zoneNearMm: 600, rhythmTolPct: 40, speedFullMs: 11_000, speedZeroMs: 20_000 }) satisfies SprintPuzzleData,
 };

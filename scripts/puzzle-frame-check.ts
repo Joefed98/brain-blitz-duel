@@ -64,6 +64,11 @@ const failures: string[] = [];
 // ------------------------------------------------------------------ 2. the live frame
 /** One or more of each category, grid, keypad, pad, drag and no-controls boards. */
 const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "maze", "flow", "nonogram", "unblock", "numhunt"];
+/** Games whose signed picture has no board tray and no centred board: only the centring, and the frame's own finish that
+    is drawn on the tray, are left out for them. */
+const SIGNED_LAYOUT: Record<string, string> = {
+  unblock: "docs/design/signed-dec-2026/unblock/look/sheet.png: the car park itself fills the play space, with no tray round it",
+};
 const SIZES: [number, number][] = [
   [375, 667],
   [390, 844],
@@ -166,7 +171,7 @@ try {
         const above = s.groupTop - s.topLimit;
         const below = s.bottomLimit - s.groupBottom;
         const fills = s.groupBottom - s.groupTop >= s.bottomLimit - s.topLimit - CENTRE_SLACK;
-        if (!fills && Math.abs(above - below) > CENTRE_SLACK)
+        if (!(game in SIGNED_LAYOUT) && !fills && Math.abs(above - below) > CENTRE_SLACK)
           failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
         if (s.slot) {
           // Its top: the play space's, or the foot of a row the stage lays over its column's top.
@@ -186,6 +191,10 @@ try {
       } catch (e) {
         failures.push(`${where}: harness: ${String((e as Error).message ?? e).split("\n")[0]}`);
       }
+    }
+    if (game in SIGNED_LAYOUT) {
+      await context.close();
+      continue;
     }
     // The finishes, on the last size drawn.
     try {

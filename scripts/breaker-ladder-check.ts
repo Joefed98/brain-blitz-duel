@@ -126,10 +126,10 @@ section("Rooms and every level deal brkRev 13 from the level's proved list; brea
     ok(JSON.stringify(a) === JSON.stringify(b), `seed ${seed}: a Normal deal is byte for byte the deal with no level asked`);
   }
   // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): these four lines follow the dealt stamp, brkRev 14, on brkRev 13's core line.
-  ok(LIVE_BANDS.breaker.rev === BRK_REV_LADDER + 1 && LIVE_BANDS.breaker.curve === BRK_V13_BAND_CURVE, "LIVE_BANDS reads brkRev 14 and brkRev 13's core line");
-  ok((breakerPuzzle.generate() as any).brkRev === BRK_REV_LADDER + 1, "the practice definition deals brkRev 14");
-  ok(/breakerArtGameFor\(BRK_REV_OVERCHARGE\)/.test(readFileSync("src/puzzles/breaker.tsx", "utf8")), "the intro still is drawn on brkRev 14");
-  ok(/brkRev=14\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps name brkRev 14 (${PRACTICE_STAMPS.breaker})`);
+  ok(LIVE_BANDS.breaker.rev === BRK_REV_LADDER + 3 && LIVE_BANDS.breaker.std?.rev === BRK_REV_LADDER + 3, "LIVE_BANDS reads brkRev 16 and its own spec");
+  ok((breakerPuzzle.generate() as any).brkRev === BRK_REV_LADDER + 3, "the practice definition deals brkRev 16");
+  ok(/breakerArtGameFor\(BRK_REV_CHARGE\)/.test(readFileSync("src/puzzles/breaker.tsx", "utf8")), "the intro still is drawn on brkRev 16");
+  ok(/brkRev=16\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps name brkRev 16 (${PRACTICE_STAMPS.breaker})`);
   const art = breakerArtGameFor(BRK_REV_LADDER);
   ok(art === breakerArtGameFor(BRK_REV_LADDER) && art !== breakerArtGameFor(BRK_REV_CLEAR) && (art.init(5) as BrkState).lad === 1, "the stage's art game for brkRev 13 is its own (cached) and starts with the ladder's marker");
 }

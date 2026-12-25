@@ -1,9 +1,11 @@
 import { useRef, type CSSProperties } from "react";
 
+import { CHARGE_BOLT } from "@/components/brand/logoGeometry";
+
 import { useOffscreenPause } from "./useOffscreenPause";
 
-/** The bolt's outline (24 × 34), the brand mark's shape; the fill builds inside it. */
-const BOLT = "M14 1 L3 19 H11 L8 33 L21 13 H13 Z";
+/** The bolt's outline (24 × 34), the brand mark's slim shape (logoGeometry.ts); the fill builds inside it. */
+const BOLT = CHARGE_BOLT;
 
 export type ChargeProps = {
   /** bolt (default) or a horizontal bar. */
