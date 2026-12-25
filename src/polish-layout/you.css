@@ -230,6 +230,7 @@
 .yu-brain [data-cat="sports"] { --yu-c: var(--jz-motif-sports); }
 .yu-brain [data-cat="cards"] { --yu-c: var(--jz-motif-cards); }
 .yu-brain [data-cat="strategy"] { --yu-c: var(--jz-motif-strategy); }
+.yu-brain [data-cat="joulz"] { --yu-c: var(--jz-motif-joulz); }
 
 .yu-brain-cap {
   color: var(--jz-text-3);

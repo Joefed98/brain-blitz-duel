@@ -6,9 +6,11 @@
  * against an in-memory duels table.
  */
 import {
+  clampRounds,
   encodeRoomSettings,
   readRoomSettings,
   roomSettingsUnlocked,
+  storedJoulz,
   validateRoomSettings,
   withRoomFormat,
   type RoomSettings,
@@ -40,7 +42,8 @@ export async function changeRoomSettings(
   if (dealClaimFresh(room.start_claimed_at, Date.now())) return { ok: false, message: DEALING_MESSAGE };
   if (!roomSettingsUnlocked())
     return { ok: false, message: "Room settings are part of Joulz Plus." };
-  const valid = validateRoomSettings(input);
+  // A phone that doesn't send the Joulz switch (an older build) leaves the room's as it is.
+  const valid = validateRoomSettings(input, storedJoulz(Array.isArray(room.selected_categories) ? room.selected_categories : []));
   if (!valid.ok) return valid;
   // Scoring (scoringMode.ts) is optional: a phone that doesn't send it (the column is missing, or an older
   // build) leaves the room's scoring as it is.
@@ -83,7 +86,10 @@ function isMissingScoringColumn(error: { code?: string; message?: string }): boo
  * categories read as settings (Arcade as its five groups, its 6 or 7 rounds), the defaults for a first room.
  */
 export function rememberedSettings(previous: unknown): string[] {
-  const settings = readRoomSettings(previous ?? null).settings;
+  const last = readRoomSettings(previous ?? null).settings;
+  // A new room always carries the Joulz switch: the last room's, or on after a room from before it.
+  const joulz = last.joulz ?? true;
+  const settings = { ...last, joulz, rounds: clampRounds(last.rounds, last.picks, joulz) };
   // A format carries over only while formats are on (stage 9), so a room never inherits one the server would refuse.
   return encodeRoomSettings(roomFormatsOn() ? settings : withRoomFormat(settings, undefined));
 }

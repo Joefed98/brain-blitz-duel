@@ -1,6 +1,6 @@
 /**
  * You's Brain profile and Game profile (stage 10 PR 10.6; docs/stage10-tab-pages/README.md, Joe's change 6 and his
- * review of 5 Dec 2026): the Brain profile for the six puzzle categories and the Game profile for the five arcade
+ * review of 5 Dec 2026): the Brain profile for the six puzzle categories and the Game profile for the six arcade
  * groups, each its own radar (first) and compare bars, both in each family's colour (Joe's colour exception, recorded
  * in DESIGN.md by PR 10.10). On a phone or tablet one panel with a Puzzles | Arcade switch, the choice remembered on
  * the device; on a computer both side by side. Never one combined radar.

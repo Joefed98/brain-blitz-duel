@@ -11,7 +11,7 @@ import { PUZZLE_CATALOGUE } from "@/lib/duel/catalogue";
 import type { PuzzleCategory } from "@/lib/duel/types";
 import { MOTIF_PARTS, type MotifKey } from "@/design/game-motifs/motifs.data";
 
-/** The eleven families a motif is coloured by: the six puzzle categories and the five arcade groups. */
+/** The twelve families a motif is coloured by: the six puzzle categories and the six arcade groups. */
 export type MotifFamily = Exclude<PuzzleCategory, "arcade"> | ArcadeGroup;
 
 export const MOTIF_FAMILIES: readonly MotifFamily[] = [
@@ -26,6 +26,7 @@ export const MOTIF_FAMILIES: readonly MotifFamily[] = [
   "sports",
   "cards",
   "strategy",
+  "joulz",
 ];
 
 export function hasMotif(type: string | undefined): type is MotifKey {

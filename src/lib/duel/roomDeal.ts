@@ -10,13 +10,21 @@
  *  3. Games: within a pick no game repeats until every one of its games has been played in this room;
  *     the host's last three rooms' games are weighted down and the last room's skipped while a pick has
  *     enough others (selection.ts' rule).
+ *  4. The Joulz final round (25 Dec 2026; roomSettings.ts `joulz`): with the switch on and any arcade pick, 1–3 deal one
+ *     round fewer from the picks without their Joulz games, and the last round is a Joulz game drawn on its own stream of
+ *     the room seed (3's rule for the host's recent rooms). Off: 1–3 from the picks without them. A room saved before
+ *     the switch (none stored) deals 1–3 as it always did. `roomPreJoulzFinal` (dealEra.ts) deals every room that way.
  */
 import { PUZZLE_REGISTRY } from "./catalogue";
+import { dealPinned } from "./dealEra";
 import { shuffled, weightedPick, withSeededRandom } from "./random";
 import {
   clampRounds,
+  endsOnJoulz,
+  joulzFinalTypes,
   orderPicks,
   pickTypes,
+  roomPickTypes,
   type RoomPick,
   type RoomSettings,
 } from "./roomSettings";
@@ -33,12 +41,13 @@ import type { PuzzleType } from "./types";
 const SHARE_SALT = 0x3c0f_fe11;
 const ORDER_SALT = 0x6e4d_a1c3;
 const GAME_SALT = 0x1b5e_77a9;
+const JOULZ_SALT = 0x52c7_0f3d;
 /** Shuffles tried before the greedy order. */
 const SHUFFLE_TRIES = 4000;
 
 export interface RoomDeal {
-  /** Each round's pick, in play order. */
-  picks: RoomPick[];
+  /** Each round's pick, in play order ("joulz" for a Joulz final round). */
+  picks: (RoomPick | "joulz")[];
   /** Each round's game. */
   types: PuzzleType[];
 }
@@ -48,12 +57,14 @@ export function dealShares(
   picks: readonly RoomPick[],
   rounds: number,
   seed: number,
+  /** How many games a pick has to give. */
+  gamesOf: (pick: RoomPick) => number = (p) => pickTypes(p, picks).length,
 ): Map<RoomPick, number> {
   const rng = seededRng((seed ^ SHARE_SALT) >>> 0);
   const shares = new Map<RoomPick, number>(picks.map((p) => [p, 0]));
   let left = rounds;
   while (left > 0) {
-    const open = picks.filter((p) => shares.get(p)! < pickTypes(p, picks).length);
+    const open = picks.filter((p) => shares.get(p)! < gamesOf(p));
     if (!open.length) break;
     const low = Math.min(...open.map((p) => shares.get(p)!));
     const lowest = open.filter((p) => shares.get(p) === low);
@@ -113,15 +124,54 @@ export function dealRoomRounds(
   settings: RoomSettings,
   options: { seed: number; recent?: RecentRounds },
 ): RoomDeal {
+  const joulz = dealPinned("roomPreJoulzFinal") ? undefined : settings.joulz;
+  const picks = orderPicks(settings.picks);
+  if (joulz === undefined) return dealPicks(settings, undefined, clampRounds(settings.rounds, livePicks(settings, undefined)), options);
+  return dealWithJoulz({ ...settings, picks, joulz }, clampRounds(settings.rounds, picks, joulz), options);
+}
+
+/** A room under the Joulz switch, at exactly `rounds` rounds (exported for joulz-finale-check's one-round room). */
+export function dealWithJoulz(
+  settings: RoomSettings & { joulz: boolean },
+  rounds: number,
+  options: { seed: number; recent?: RecentRounds },
+): RoomDeal {
+  if (rounds < 1 || !endsOnJoulz(settings.picks, settings.joulz)) return dealPicks(settings, settings.joulz, rounds, options);
+  const before = dealPicks(settings, settings.joulz, rounds - 1, options);
+  const recent = (options.recent ?? []).slice(0, RECENT_WEIGHTS.length);
+  const all = joulzFinalTypes();
+  const rested = all.filter((t) => !(recent[0]?.includes(t) && all.length - 1 >= EXCLUDE_MIN_ALTERNATIVES));
+  const last = withSeededRandom((options.seed ^ JOULZ_SALT) >>> 0, () => weightedPick(rested.length ? rested : all, (t) => recencyWeight(t, recent)));
+  return { picks: [...before.picks, "joulz"], types: [...before.types, last] };
+}
+
+/** A pick's games in this room: its pool's (rated play), under the room's Joulz switch. */
+function gamesIn(settings: RoomSettings, joulz: boolean | undefined) {
   // A rated pool (roomSettings.ts `pool`) keeps a pick's games to that pool; without one, every game as before.
   const pool = settings.pool;
   const inPool = (t: PuzzleType) => !pool || (PUZZLE_REGISTRY[t].category === "arcade") === (pool === "arcade");
-  const typesOf = (p: RoomPick, ps: readonly RoomPick[]) => (pool ? pickTypes(p, ps).filter(inPool) : pickTypes(p, ps));
-  const picks = orderPicks(settings.picks).filter((p) => typesOf(p, settings.picks).length > 0);
+  const typesOf = (p: RoomPick, ps: readonly RoomPick[]) => (pool ? roomPickTypes(p, ps, joulz).filter(inPool) : roomPickTypes(p, ps, joulz));
+  return typesOf;
+}
+
+/** The picks with a game to deal, in their stored order. */
+function livePicks(settings: RoomSettings, joulz: boolean | undefined): RoomPick[] {
+  const typesOf = gamesIn(settings, joulz);
+  return orderPicks(settings.picks).filter((p) => typesOf(p, settings.picks).length > 0);
+}
+
+/** Steps 1–3: exactly `rounds` rounds from the picks. */
+function dealPicks(
+  settings: RoomSettings,
+  joulz: boolean | undefined,
+  rounds: number,
+  options: { seed: number; recent?: RecentRounds },
+): RoomDeal {
+  const typesOf = gamesIn(settings, joulz);
+  const picks = livePicks(settings, joulz);
   if (!picks.length) return { picks: [], types: [] };
-  const rounds = clampRounds(settings.rounds, picks);
   const recent = (options.recent ?? []).slice(0, RECENT_WEIGHTS.length);
-  const order = dealOrder(dealShares(picks, rounds, options.seed), options.seed);
+  const order = dealOrder(dealShares(picks, rounds, options.seed, (p) => roomPickTypes(p, picks, joulz).length), options.seed);
   const lastRoom = recent[0] ?? [];
   const types = withSeededRandom((options.seed ^ GAME_SALT) >>> 0, () => {
     const used = new Map<RoomPick, PuzzleType[]>();

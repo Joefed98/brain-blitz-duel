@@ -81,13 +81,13 @@ export async function readRoomPreview(
 export async function readRoomForSettings(
   client: Db,
   roomId: string,
-): Promise<Result<Pick<DuelRow, "id" | "room_code" | "host_user_id" | "status" | "disbanded_at" | "start_claimed_at"> | null>> {
+): Promise<Result<Pick<DuelRow, "id" | "room_code" | "host_user_id" | "status" | "disbanded_at" | "start_claimed_at" | "selected_categories"> | null>> {
   const { data, error } = await client
     .from("duels")
-    .select("id, room_code, host_user_id, status, disbanded_at, start_claimed_at")
+    .select("id, room_code, host_user_id, status, disbanded_at, start_claimed_at, selected_categories")
     .eq("id", roomId)
     .maybeSingle();
-  return { data: data as Pick<DuelRow, "id" | "room_code" | "host_user_id" | "status" | "disbanded_at" | "start_claimed_at"> | null, error };
+  return { data: data as unknown as Pick<DuelRow, "id" | "room_code" | "host_user_id" | "status" | "disbanded_at" | "start_claimed_at" | "selected_categories"> | null, error };
 }
 
 /** The room's host (chat's mute). */

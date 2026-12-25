@@ -506,6 +506,8 @@ export const DEAL_PINS = {
   snakePreLoops: { texts: false },
   /** goldrush.server.ts: Gold Rush goldrushRev 2 (the surface depot), before goldrushRev 3 (the deep dig, 23 Dec 2026). */
   goldrushPreDeep: { texts: false },
+  /** roomDeal.ts: rooms before the Joulz final round (25 Dec 2026), the Joulz games in Action's and Strategy's rounds. */
+  roomPreJoulzFinal: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

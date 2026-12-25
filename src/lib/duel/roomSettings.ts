@@ -17,20 +17,25 @@
  * Action pick reads as Action and Strategy, and it keeps dealing the games it had. The old "memory" option (`add_memory`) was deleted with the Memory
  * category on 14 Oct 2026 (its games removed, not moved), so it maps to nothing; "Add maths" was Number and
  * "Add arcade" was Arcade (the 23 Sep migration turned those toggles into category lists).
+ *
+ * The Joulz final round (25 Dec 2026, Joe): Joulz is a switch, never a pick. A room saved since carries `joulz:final`
+ * (on, the default: with any arcade group ticked the last round is a Joulz game, and no earlier one is) or `joulz:off`
+ * (no Joulz games). A room without the token was saved before it and deals exactly as it did: its Action and Strategy
+ * picks still hold the Joulz games (arcadeGroups.ts `roomGroupTypes`). Ranked matches and tournaments never set it.
  */
 import { ROOM_SETTINGS_PLUS_ONLY } from "@/config/betaConfig";
 import { isLevel, LEVEL_LABEL, NORMAL, type Level } from "@/lib/levels/levels";
 
 import { typesAlsoIn } from "./alsoIn";
 import { CLASSIC, checkFormat, encodeFormat, isClassic, readFormat, roomFormatsOn, validateFormat, type RoomFormat } from "./roomFormats/format";
-import { arcadeGroupInfo, arcadeGroupOf, arcadeGroupTypes, type ArcadeGroup } from "./arcadeGroups";
+import { arcadeGroupInfo, arcadeGroupTypes, isJoulzGame, roomGroupOf, roomGroupTypes, type ArcadeGroup, type RoomGroup } from "./arcadeGroups";
 import { normaliseCategories } from "./categories";
 import { puzzleDef, shownTimeLimitMs, typesInCategory } from "./catalogue";
 import { roomRoundCount } from "./selection";
 import type { PuzzleCategory, PuzzleType } from "./types";
 
 export type PuzzlePick = Exclude<PuzzleCategory, "arcade">;
-export type RoomPick = PuzzlePick | ArcadeGroup;
+export type RoomPick = PuzzlePick | RoomGroup;
 
 export const PUZZLE_PICKS: readonly PuzzlePick[] = [
   "word",
@@ -40,7 +45,7 @@ export const PUZZLE_PICKS: readonly PuzzlePick[] = [
   "pattern",
   "logic",
 ];
-export const ARCADE_PICKS: readonly ArcadeGroup[] = ["retro", "sports", "cards", "action", "strategy"];
+export const ARCADE_PICKS: readonly RoomGroup[] = ["retro", "sports", "cards", "action", "strategy"];
 /** The sheet's chip order (and the stored order). */
 export const ROOM_PICKS: readonly RoomPick[] = [...PUZZLE_PICKS, ...ARCADE_PICKS];
 
@@ -70,6 +75,11 @@ export interface RoomSettings {
    * `format:` / `extra:` tokens after the level.
    */
   format?: RoomFormat;
+  /**
+   * The Joulz final round (see the header): true ends a room with any arcade pick on a Joulz game, false deals none.
+   * Left out only for a room saved before it, a ranked match or a tournament, which deal as before.
+   */
+  joulz?: boolean;
 }
 
 export type PresetId = "mixed" | "puzzles" | "arcade";
@@ -86,6 +96,7 @@ export const ROOM_PRESETS: readonly { id: PresetId; label: string; picks: readon
 export const DEFAULT_SETTINGS: RoomSettings = {
   picks: [...ROOM_PRESETS[0]!.picks],
   rounds: DEFAULT_ROUNDS,
+  joulz: true,
 };
 
 const PICK_LABEL: Record<RoomPick, string> = {
@@ -102,7 +113,7 @@ const PICK_LABEL: Record<RoomPick, string> = {
   strategy: "Strategy",
 };
 export const pickLabel = (pick: RoomPick) => PICK_LABEL[pick];
-export const isArcadePick = (pick: RoomPick): pick is ArcadeGroup =>
+export const isArcadePick = (pick: RoomPick): pick is RoomGroup =>
   (ARCADE_PICKS as readonly string[]).includes(pick);
 export const isRoomPick = (value: unknown): value is RoomPick =>
   typeof value === "string" && (ROOM_PICKS as readonly string[]).includes(value);
@@ -122,7 +133,7 @@ export function hasDuelzPlus(): boolean {
 /** A game's main pick: its puzzle category, or its arcade group (null for a game in neither). */
 export function mainPickOf(type: PuzzleType): RoomPick | null {
   const category = puzzleDef(type).category;
-  return category === "arcade" ? arcadeGroupOf(type) : category;
+  return category === "arcade" ? roomGroupOf(type) : category;
 }
 
 /**
@@ -133,7 +144,7 @@ export function mainPickOf(type: PuzzleType): RoomPick | null {
 export function pickTypes(pick: RoomPick, picksIn?: readonly RoomPick[]): PuzzleType[] {
   // Callers may pass pickTypes straight to map / flatMap (an index arrives here): anything but a list is "this pick alone".
   const picks: readonly RoomPick[] = Array.isArray(picksIn) ? picksIn : [pick];
-  const main = isArcadePick(pick) ? arcadeGroupTypes(pick) : typesInCategory(pick);
+  const main = isArcadePick(pick) ? roomGroupTypes(pick) : typesInCategory(pick);
   const also = typesAlsoIn(pick).filter((t) => {
     const home = mainPickOf(t);
     return home !== null && !picks.includes(home) && !main.includes(t);
@@ -141,14 +152,31 @@ export function pickTypes(pick: RoomPick, picksIn?: readonly RoomPick[]): Puzzle
   return [...main, ...also];
 }
 
-/** How many different games the picks hold: the most rounds they can deal without a repeat. */
-export function eligibleCount(picks: readonly RoomPick[]): number {
-  return new Set(picks.flatMap((p) => pickTypes(p, picks))).size;
+/**
+ * A pick's games under a room's Joulz switch: without one (a room saved before it), every game the pick holds; on or
+ * off, never a Joulz game (on, the final round alone plays one).
+ */
+export function roomPickTypes(pick: RoomPick, picks: readonly RoomPick[], joulz: boolean | undefined): PuzzleType[] {
+  const types = pickTypes(pick, picks);
+  return joulz === undefined ? types : types.filter((t) => !isJoulzGame(t));
+}
+
+/** The games a Joulz final round is drawn from. */
+export const joulzFinalTypes = (): PuzzleType[] => arcadeGroupTypes("joulz");
+
+/** Whether a room with these picks ends on a Joulz game: the switch on and any arcade group ticked. */
+export function endsOnJoulz(picks: readonly RoomPick[], joulz: boolean | undefined): boolean {
+  return joulz === true && picks.some(isArcadePick) && joulzFinalTypes().length > 0;
+}
+
+/** How many different games the picks can deal without a repeat (a Joulz final round adds its one). */
+export function eligibleCount(picks: readonly RoomPick[], joulz?: boolean): number {
+  return new Set(picks.flatMap((p) => roomPickTypes(p, picks, joulz))).size + (endsOnJoulz(picks, joulz) ? 1 : 0);
 }
 
 /** The highest round count these picks allow (3–12, never above their games). */
-export function roundCap(picks: readonly RoomPick[]): number {
-  return Math.min(MAX_ROUNDS, eligibleCount(picks));
+export function roundCap(picks: readonly RoomPick[], joulz?: boolean): number {
+  return Math.min(MAX_ROUNDS, eligibleCount(picks, joulz));
 }
 
 /** Picks in the stored order, unknowns and duplicates dropped. */
@@ -159,14 +187,23 @@ export function orderPicks(values: readonly unknown[]): RoomPick[] {
 const ROUNDS_TOKEN = /^rounds:(\d{1,2})$/;
 /** Marks settings saved after the Strategy split (1 Nov 2026); see the header. */
 export const GROUPS_TOKEN = "groups:2";
+/** The Joulz switch (25 Dec 2026); neither token: a room saved before it. */
+export const JOULZ_FINAL_TOKEN = "joulz:final";
+export const JOULZ_OFF_TOKEN = "joulz:off";
+
+/** A room's stored Joulz switch: undefined for a room saved before it. */
+export function storedJoulz(values: readonly unknown[]): boolean | undefined {
+  return values.includes(JOULZ_FINAL_TOKEN) ? true : values.includes(JOULZ_OFF_TOKEN) ? false : undefined;
+}
 
 /**
- * The stored form: picks, `rounds:N`, then `groups:2`, then `level:<level>` when the level isn't Normal, then the
+ * The stored form: picks, `rounds:N`, then `groups:2`, then the Joulz switch's token when it is set, then `level:<level>` when the level isn't Normal, then the
  * format's tokens when it isn't Classic with no extras (roomFormats/format.ts).
  */
 export function encodeRoomSettings(settings: RoomSettings): string[] {
   const level = settings.level && settings.level !== NORMAL ? [`${LEVEL_TOKEN}${settings.level}`] : [];
-  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...level, ...encodeFormat(settings.format)];
+  const joulz = settings.joulz === undefined ? [] : [settings.joulz ? JOULZ_FINAL_TOKEN : JOULZ_OFF_TOKEN];
+  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...joulz, ...level, ...encodeFormat(settings.format)];
 }
 
 /** Settings with their format: the same object for Classic with no extras (no field), else `format` set. */
@@ -251,10 +288,11 @@ export function readRoomSettings(stored: unknown): StoredSettings {
     const token = values.find((v): v is string => typeof v === "string" && ROUNDS_TOKEN.test(v))!;
     const rounds = Number(ROUNDS_TOKEN.exec(token)![1]);
     const picks = storedPicks(values).filter((p) => pickTypes(p).length > 0);
-    const settings = { picks: picks.length ? picks : [...DEFAULT_SETTINGS.picks], rounds };
+    const joulz = storedJoulz(values);
+    const settings = { picks: picks.length ? picks : [...DEFAULT_SETTINGS.picks], rounds, ...(joulz === undefined ? {} : { joulz }) };
     return {
       settings: withRoomFormat(
-        withRoomLevel({ ...settings, rounds: clampRounds(settings.rounds, settings.picks) }, storedRoomLevel(values)),
+        withRoomLevel({ ...settings, rounds: clampRounds(settings.rounds, settings.picks, joulz) }, storedRoomLevel(values)),
         readFormat(values),
       ),
       legacy: false,
@@ -272,16 +310,20 @@ export function readRoomSettings(stored: unknown): StoredSettings {
 }
 
 /** A round count held to 3…cap (a stored count above a later, smaller cap deals the cap). */
-export function clampRounds(rounds: number, picks: readonly RoomPick[]): number {
-  const cap = roundCap(picks);
+export function clampRounds(rounds: number, picks: readonly RoomPick[], joulz?: boolean): number {
+  const cap = roundCap(picks, joulz);
   return Math.max(Math.min(MIN_ROUNDS, cap), Math.min(cap, Math.round(rounds)));
 }
 
-/** Server-side validation of a host's input; a message for anything it refuses. */
+/**
+ * Server-side validation of a host's input; a message for anything it refuses. `joulzNow` is the room's stored Joulz
+ * switch, kept when the phone doesn't send one (an older build); a room without either takes it on.
+ */
 export function validateRoomSettings(
   input: unknown,
+  joulzNow?: boolean,
 ): { ok: true; settings: RoomSettings } | { ok: false; message: string } {
-  const value = input as { picks?: unknown; rounds?: unknown; level?: unknown; format?: unknown } | null;
+  const value = input as { picks?: unknown; rounds?: unknown; level?: unknown; format?: unknown; joulz?: unknown } | null;
   if (!value || !Array.isArray(value.picks) || value.picks.length === 0)
     return { ok: false, message: "Pick at least one category." };
   if (
@@ -301,7 +343,10 @@ export function validateRoomSettings(
     rounds > MAX_ROUNDS
   )
     return { ok: false, message: `Choose ${MIN_ROUNDS} to ${MAX_ROUNDS} rounds.` };
-  const cap = roundCap(picks);
+  if (value.joulz !== undefined && typeof value.joulz !== "boolean")
+    return { ok: false, message: "Turn the Joulz final round on or off." };
+  const joulz = value.joulz ?? joulzNow ?? true;
+  const cap = roundCap(picks, joulz);
   if (rounds > cap) return { ok: false, message: `Only ${cap} games in your picks.` };
   // The level (optional: a phone that doesn't send it keeps Normal).
   if (value.level !== undefined && !isLevel(value.level))
@@ -312,12 +357,13 @@ export function validateRoomSettings(
   if (!format.ok) return format;
   if (!isClassic(format.format)) {
     if (!roomFormatsOn()) return { ok: false, message: "Room formats aren’t available yet." };
-    const fits = checkFormat(format.format, rounds, eligibleCount(picks));
+    // A format room deals no Joulz game yet (roomFormats/deal.ts).
+    const fits = checkFormat(format.format, rounds, eligibleCount(picks, false));
     if (!fits.ok) return fits;
   }
   return {
     ok: true,
-    settings: withRoomFormat(withRoomLevel({ picks, rounds }, isLevel(value.level) ? value.level : NORMAL), format.format),
+    settings: withRoomFormat(withRoomLevel({ picks, rounds, joulz }, isLevel(value.level) ? value.level : NORMAL), format.format),
   };
 }
 
@@ -341,8 +387,7 @@ export const ROOM_OVERHEAD_S = 40;
 /** Most players finish before the clock: a round is about this share of its limit. */
 export const PLAYED_SHARE = 0.8;
 
-function averageLimitS(pick: RoomPick, picks: readonly RoomPick[]): number {
-  const types = pickTypes(pick, picks);
+function averageLimitS(types: readonly PuzzleType[]): number {
   if (!types.length) return 0;
   return (
     // The clock each game is actually dealt (DEALT_CLOCK_MS; 15 Nov 2026, Joe).
@@ -355,8 +400,10 @@ export function estimateRoomMinutes(settings: RoomSettings): number {
   const picks = settings.picks.filter((p) => pickTypes(p).length > 0);
   if (!picks.length || settings.rounds <= 0) return 0;
   // Fair shares: every pick plays rounds ÷ picks of the rounds, on average.
-  const perRound = picks.reduce((sum, p) => sum + averageLimitS(p, picks), 0) / picks.length;
-  const seconds = settings.rounds * (perRound * PLAYED_SHARE + ROUND_OVERHEAD_S) + ROOM_OVERHEAD_S;
+  const perRound = picks.reduce((sum, p) => sum + averageLimitS(roomPickTypes(p, picks, settings.joulz)), 0) / picks.length;
+  // A Joulz final round takes its own games' length.
+  const final = endsOnJoulz(picks, settings.joulz) ? averageLimitS(joulzFinalTypes()) - perRound : 0;
+  const seconds = settings.rounds * (perRound * PLAYED_SHARE + ROUND_OVERHEAD_S) + final * PLAYED_SHARE + ROOM_OVERHEAD_S;
   return Math.max(1, Math.round(seconds / 60));
 }
 
