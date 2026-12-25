@@ -1,0 +1,18 @@
+export const PLAYERS=[
+{id:"priya",name:"Priya",c:3,art:"sunset",frame:"obsidian",av:"meteor",no:1204,tier:"storm",title:"Rookie",sig:"Crowns master"},
+{id:"ali",name:"Ali",c:4,art:"neon-pulse",frame:"neon-circuit",av:"hover",no:52,tier:"volt",sig:"Hover master"},
+{id:"sam",name:"Sam",c:26,art:"aurora",frame:"diamond",av:"orbit",no:771,tier:"surge",sig:"Orbit adept"},
+{id:"kit",name:"Kit",c:16,art:"galaxy",frame:"silver",av:"wavefront",no:318,tier:"charge",sig:"Forage adept"},
+{id:"jo",name:"Jo",c:24,art:"neon-skyline",frame:"obsidian",av:"pinball",no:2090,tier:"volt",sig:"Pinball master"},
+{id:"nkechi",name:"Nkechi",c:1,art:"grid-runner",frame:"bronze",av:"apex",no:640,tier:"surge",sig:"Apex adept"},
+{id:"bart",name:"Bartholomew_Smit",c:8,art:"circuit",frame:"plain",av:"hanoi",no:3301,tier:"spark"},
+{id:"freya",name:"Freya",c:14,art:"frost",frame:"silver",av:"coral-pop",no:88,tier:"charge"},
+{id:"rowan",name:"Rowan",c:25,art:"emerald",frame:"plain",av:"rainbow-bridge",no:905,tier:"spark"},
+{id:"hana",name:"Hana",c:6,art:"neon-wave",frame:"bronze",av:"cue-ball",no:417,tier:"volt"},
+{id:"bilal",name:"Bilal",c:13,art:"hexes",frame:"obsidian",av:"breaker",no:1555,tier:"charge"},
+{id:"oskar",name:"Oskar",c:27,art:"lava",frame:"plain",av:"fission",no:276,tier:"spark"},
+{id:"dev",name:"Dev",c:5,art:"static",frame:"silver",av:"tempo",no:1983,tier:"charge"},
+{id:"tamsin",name:"Tamsin",c:18,art:"crimson",frame:"bronze",av:"gemstone",no:707,tier:"surge"},
+{id:"lu",name:"Lu",c:20,guest:true},
+{id:"marcus",name:"Marcus",c:15,guest:true},
+];
