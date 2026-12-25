@@ -106,8 +106,9 @@ export function standingOf(r: PlayerRatings): RatedStatus["standing"] {
 /** W3a's reason a match moved nothing, as the result's line (null: it moved, or the reason isn't this player's to see). */
 export function frozenLineOf(change: Pick<RatedPlayerChange, "frozen" | "flagged" | "moved"> | null | undefined): FrozenLine | null {
   if (!change || change.moved) return null;
-  if (change.frozen === "flagged_run" || change.flagged) return "under_review";
+  if (change.frozen === "flagged_run") return "under_review";
   if (change.frozen === "same_opponent_today") return "same_opponent_today";
+  if (change.flagged) return "under_review";
   return null;
 }
 
@@ -251,6 +252,7 @@ export async function bindW3(): Promise<RatedBackend> {
       placement: mine?.placement && mineR ? Math.min(5, mineR.placement.played + 1) : null,
       // Phase 2 step 3 (Joe, 14 Nov 2026): the server's stakes for this match; none in placement.
       stakes: mine?.placement ? null : await rated.ratedStakesFn({ data: { matchId: view.matchId } }).catch(() => null),
+      ...(view.kind === "recorded" && view.recorded ? { recordedGames: view.recorded.results } : {}),
       opens: view.startsAtMs === null || view.startsAtMs === undefined ? null : { atMs: view.startsAtMs, rematch: view.rematchOf !== null },
     };
   }
@@ -306,7 +308,7 @@ export async function bindW3(): Promise<RatedBackend> {
         if (signal.aborted) break;
         if (poll && !busy(poll)) {
           if (poll.state === "found") return toMatch(poll.match);
-          if (poll.state === "searching") progress({ elapsedMs: poll.waitedMs, range: poll.band, recordedAfterMs: RECORDED_AFTER_MS });
+          if (poll.state === "searching") progress({ elapsedMs: poll.waitedMs, range: poll.band, recordedAfterMs: RECORDED_AFTER_MS, noRecorded: poll.recorded === "none" });
           if (poll.state === "idle") return { ok: false, message: "The search stopped. Try again." };
         }
         await sleep(1000, signal);
@@ -350,8 +352,11 @@ export async function bindW3(): Promise<RatedBackend> {
       });
       const myGames = s.games.filter((g) => g.winner === mySide).length;
       const theirGames = s.games.filter((g) => g.winner !== mySide && g.winner !== "draw").length;
-      const outcome = s.winner === mySide ? "won" : s.winner === "draw" ? "drawn" : "lost";
       const change = s.ratings && s.ratings.ok ? (s.ratings.players.find((p) => p.playerId === me) ?? null) : null;
+      // As it was rated: level on games is a draw, where the stored winner breaks it on points (rated audit F4).
+      const outcome = change
+        ? ({ win: "won", loss: "lost", draw: "drawn" } as const)[change.result]
+        : s.winner === mySide ? "won" : s.winner === "draw" ? "drawn" : "lost";
 
       const placing = change ? !change.placement.done || change.placement.justFinished : match.placement !== null;
       // W3a's own results for every placement match so far, this one included (the same on every device).
@@ -397,7 +402,7 @@ export async function bindW3(): Promise<RatedBackend> {
         theirGames,
         outcome,
         rating,
-        frozen: frozenLineOf(change),
+        frozen: s.ratings && !s.ratings.ok ? "not_rated" : frozenLineOf(change),
         placementResults: placing ? placementSoFar : null,
         reveal,
         joules: change && change.joules > 0 ? { amount: change.joules, passLevel: null } : null,

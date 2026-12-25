@@ -38,6 +38,7 @@ import {
 } from "./series";
 import { roomTieRounds } from "./tieBreak";
 import {
+  FINISH_NOW_MATCH_MESSAGE,
   finishGame,
   finishNowRefusal,
   forfeitEntry,
@@ -945,6 +946,11 @@ export const leaveRoomFn = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+/**
+ * Host only: ends the room for everyone. Never a rated match's room (rated audit F2, 24 Dec 2026): its host is only the
+ * player dealt slot 1, and ending it early would throw a loss away or bank a win. It plays on to its own end, as
+ * finishNowFn has it.
+ */
 export const disbandRoomFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { roomId: string }) => {
@@ -956,6 +962,8 @@ export const disbandRoomFn = createServerFn({ method: "POST" })
     const room = await getRoom(client, data.roomId);
     if (room.host_user_id !== context.userId)
       return { ok: false as const, message: "Only the host can disband this room." };
+    const { isRatedRoom } = await import("@/lib/rated/rated.server");
+    if (await isRatedRoom(client, room.id)) return { ok: false as const, message: FINISH_NOW_MATCH_MESSAGE };
     orThrow(await disbandRoom(client, room.id, nowIso()), "disband room");
     if (room.status === "in_progress")
       await recordRoomEvent(client, {
@@ -987,6 +995,35 @@ export const checkHostPresenceFn = createServerFn({ method: "POST" })
  * decides from the stored timestamps what (if anything) is due next, and every
  * write is guarded on the round and phase it is moving away from.
  */
+/**
+ * Ends a match won at game `round`'s result, so the room goes to the winner reveal as after a last round; true when it
+ * did. Every ordinary room answers false to all three and moves on as before. Asked by the timer (advancePhaseFn) and by
+ * everyone's Continue (continueFn) alike; until 24 Dec 2026 only the timer asked, so two Continues dealt a third game
+ * (rated audit F1).
+ */
+async function endDecidedMatch(client: Db, room: DuelRow, round: number): Promise<boolean> {
+  if (room.phase !== "result") return false;
+  // A rated match (wave 3, W3b) stops as soon as it is won (2–0 in a best of 3).
+  const { ratedMatchClinched } = await import("@/lib/rated/rated.server");
+  if (await ratedMatchClinched(client, room, round)) {
+    await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
+    return true;
+  }
+  // A 1v1 draft's best of three (stage 9 PR 5) stops the same way once one player has won two.
+  const { draftMatchClinched } = await import("./roomFormats/draft.server");
+  if (await draftMatchClinched(client, room, round)) {
+    await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
+    return true;
+  }
+  // An Arena duel (wave 4, W4b) stops the same way once won.
+  const { arenaDuelClinched } = await import("@/lib/tournaments/tournaments.server");
+  if (await arenaDuelClinched(client, room, round)) {
+    await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
+    return true;
+  }
+  return false;
+}
+
 export const advancePhaseFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { roomId: string; hostNext?: boolean }) => {
@@ -1204,28 +1241,7 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
       elapsed -= leadChange(room, players, orThrow(await readRoomResults(client, room.id), "lead change results") ?? [])?.ms ?? 0;
     if (!betweenScreenDue(room.phase, elapsed, players, round, Date.now(), hostNext, finalRound))
       return { ok: true };
-    // A rated match (wave 3, W3b) stops as soon as it is won (2–0 in a best of 3): its result screen leads to the
-    // winner reveal as a last round's does. Every ordinary room answers false and moves on exactly as before.
-    if (room.phase === "result") {
-      const { ratedMatchClinched } = await import("@/lib/rated/rated.server");
-      if (await ratedMatchClinched(client, room, round)) {
-        await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
-        return { ok: true };
-      }
-      // A 1v1 draft's best of three (stage 9 PR 5) stops the same way once one player has won two.
-      const { draftMatchClinched } = await import("./roomFormats/draft.server");
-      if (await draftMatchClinched(client, room, round)) {
-        await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
-        return { ok: true };
-      }
-      // An Arena duel (wave 4, W4b) stops the same way once won; every other room answers false.
-      const { arenaDuelClinched } = await import("@/lib/tournaments/tournaments.server");
-      if (await arenaDuelClinched(client, room, round)) {
-        await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
-        return { ok: true };
-      }
-    }
-    await leaveBetweenRoundScreen(client, room, round);
+    if (!(await endDecidedMatch(client, room, round))) await leaveBetweenRoundScreen(client, room, round);
     return { ok: true };
   });
 
@@ -1536,7 +1552,7 @@ export const continueFn = createServerFn({ method: "POST" })
     await recordContinue(client, player.id, round, room.phase);
 
     const players = await getPlayersSeen(client, room.id);
-    if (allContinued(players, round, room.phase, Date.now()))
+    if (allContinued(players, round, room.phase, Date.now()) && !(await endDecidedMatch(client, room, round)))
       await leaveBetweenRoundScreen(client, room, round);
     return { ok: true as const };
   });

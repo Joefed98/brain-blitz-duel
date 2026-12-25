@@ -238,6 +238,9 @@ export const SHARDS: Record<string, string[]> = {
   // arcade-self-replay-check's entries are split into parts on separate jobs.
   // ~282 s of checks on run 38608375501's times.
   a: [
+    // rated-play-check (rated audit, 24 Dec 2026, ~25-45 s a part): rated matches by scripted players, every live game graded
+    // in a rated room, leaving, recorded runs and the screens' numbers, on a local PostgreSQL. Its parts are in a to d.
+    "rated-play-check.ts@1/4",
     // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.
     "regions-agreed-check.ts@1/4",
     // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
@@ -299,6 +302,11 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   b: [
+    "rated-play-check.ts@2/4",
+    // rated-broken-log-check (25 Dec 2026, ~40 s, PostgreSQL): a broken game log can't stop the other player's rating.
+    "rated-broken-log-check.ts",
+    // rated-honest-log-check (25 Dec 2026, ~10 s a part): no honest log of any arcade game is flagged. Parts in b to d.
+    "rated-honest-log-check.ts@1/3",
     // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.
     "regions-agreed-check.ts@2/4",
     // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
@@ -377,6 +385,8 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   c: [
+    "rated-play-check.ts@3/4",
+    "rated-honest-log-check.ts@2/3",
     // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.
     "regions-agreed-check.ts@3/4",
     // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
@@ -451,6 +461,8 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   d: [
+    "rated-play-check.ts@4/4",
+    "rated-honest-log-check.ts@3/3",
     // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.
     "regions-agreed-check.ts@4/4",
     // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.

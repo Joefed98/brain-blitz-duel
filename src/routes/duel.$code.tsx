@@ -52,6 +52,8 @@ import { graceLine, graceSecondsLeft, latestSeenMs, RATED_AWAY_MS } from "@/lib/
 import { RatedRoomScore } from "@/components/rated/RatedFrameScore";
 import { RatedRoomMatchHeader } from "@/components/rated/RatedMatchHeader";
 import { useRatedRoom, useRatedRoomFormat } from "@/lib/rated/ratedRoom";
+import { gamesWonInRoom, ratedSceneRows } from "@/lib/rated/roomGames";
+import { rivalRows, rivalSeat as recordedSeat, useRecordedRival, useRivalCards } from "@/lib/rated/recordedRival";
 import { animateFx } from "@/lib/fx/motion";
 import { RoundPips } from "@/components/duel/RoundPips";
 import { FinalRoundTag } from "@/components/moments/FinalRoundTag";
@@ -544,20 +546,27 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // The friendly best of 3 (stage 8 PR 10, series.ts): stored on the room; one being played names its game.
   const storedSeries = readSeries(duel?.series);
   const seriesPlaying = storedSeries && storedSeries.state === "active" ? storedSeries : null;
+  // A rated match against a recorded run (rated audit F5): the run is the second player on the screens between games.
+  const { rival: recordedRun, waiting: recordedWaiting } = useRecordedRival(ratedMatchId, roomPlayers.length === 1, round, duel?.round_count ?? TOTAL_ROUNDS, duel?.status === "in_progress" ? phase : null);
+  const shownResults = recordedRun && duel ? [...results, ...rivalRows(recordedRun, duel.id, opponentSlot)] : results;
+  const shownPlayers = recordedRun && duel ? [...roomPlayers, recordedSeat(recordedRun, duel.id, opponentSlot)] : roomPlayers;
+  const opponentName = rivalSeat?.display_name ?? recordedRun?.name ?? "Opponent";
   const myResult = resultFor(results, mySlot, round);
-  const opponentResult = resultFor(results, opponentSlot, round);
+  const opponentResult = resultFor(shownResults, opponentSlot, round);
 
   // Scores stay hidden until a round is fully over.
   const scoredThrough = phase === "result" || phase === "standings" ? round : round - 1;
   const myTotal = totalScoreThrough(results, mySlot, scoredThrough);
-  const opponentTotal = totalScoreThrough(results, opponentSlot, scoredThrough);
+  const opponentTotal = totalScoreThrough(shownResults, opponentSlot, scoredThrough);
 
   // One pip per finished round: who took it.
   const outcomes = Array.from({ length: scoredThrough }, (_, i) => {
     const mine = resultFor(results, mySlot, i + 1)?.score ?? 0;
-    const theirs = resultFor(results, opponentSlot, i + 1)?.score ?? 0;
+    const theirs = resultFor(shownResults, opponentSlot, i + 1)?.score ?? 0;
     return mine > theirs ? ("win" as const) : mine < theirs ? ("loss" as const) : ("draw" as const);
   });
+  // A rated 1v1's games won, by the match's own rule (a race's order, the earlier 200): what its header counts.
+  const ratedWon = gamesWonInRoom(shownResults, mySlot, opponentSlot, scoredThrough);
 
   // A knockout room (stage 9 PR 4): players knocked out watch; the room never waits for them.
   const knockout = knockoutStateOf(duel?.format_state);
@@ -620,7 +629,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const roomCosmetics = useCosmetics(players.map((p) => seatKey(p)));
   // One identity everywhere (13 Nov 2026): every seat's card in one batched read, again only when someone joins.
   const roomCards = useRoomCards(duel?.id, players.map((p) => p.id));
-  usePublishRoomCards(roomCards, players);
+  const shownCards = useRivalCards(roomCards, recordedRun, duel?.id);
+  usePublishRoomCards(shownCards, recordedRun ? shownPlayers : players);
   const showPlayer = useRoomShowPlayer();
   const celebrationEntries = (rows: readonly Standing[]): CelebrationEntry[] =>
     rows
@@ -731,7 +741,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followLooksKey]);
   const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle", stateKey);
-  const table = standings(tableSeats, results, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
+  const table = standings(recordedRun ? shownPlayers : tableSeats, shownResults, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
+    if (recordedRun && row.slot === opponentSlot) return { ...row, summary: "Recorded run" };
     const line = phase === "result" && puzzle ? nearMiss(puzzle.type, resultFor(results, row.slot, round)?.extra) : null;
     return line ? { ...row, summary: `${row.summary}, ${line}` } : row;
   });
@@ -757,9 +768,9 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // The round's own clock (an arcade run's length): the time column shows it in full at the buzzer.
   const roundClock = roundClockMs(puzzle);
   const roundTimes = new Map(
-    roomPlayers.map((player) => [
+    shownPlayers.map((player) => [
       player.player_slot,
-      elapsedMs(resultFor(results, player.player_slot, round), timeLimitMs, roundClock, puzzle?.type),
+      elapsedMs(resultFor(shownResults, player.player_slot, round), timeLimitMs, roundClock, puzzle?.type),
     ]),
   );
 
@@ -1372,7 +1383,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
         startedAt={startedAt}
         scene={{
           // The finish's own rows (the same standings call), so the reveal and the final table name the same winner.
-          rows: finalRows.length === sceneData.rows.length ? finalRows : sceneData.rows,
+          // A rated 1v1 is won on games, not points (rated audit F4): its rows go by the games won.
+          rows: ratedMatchId && !isMulti ? ratedSceneRows(sceneData.rows, results, duel.round_count ?? TOTAL_ROUNDS) : finalRows.length === sceneData.rows.length ? finalRows : sceneData.rows,
           round: duel.round_count ?? TOTAL_ROUNDS,
           colourOf: (row) => {
             const look = looks.get(row.slot);
@@ -1470,9 +1482,9 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     duel.status === "waiting"
       ? roomPlayers.map((p, i) => ({ slot: p.player_slot, name: p.display_name, total: 0, position: i + 1, move: 0, left: p.status === "left" }))
       : (finalHeld
-          ? standings(roomPlayers, results, round - 1, roundDetails, tieRounds, scoringMode)
+          ? standings(shownPlayers, shownResults, round - 1, roundDetails, tieRounds, scoringMode)
           : allRounds
-            ? standings(roomPlayers, results, round, roundDetails, tieRounds, scoringMode, knockoutMap)
+            ? standings(shownPlayers, shownResults, round, roundDetails, tieRounds, scoringMode, knockoutMap)
             : table
         ).map((r) => ({ slot: r.slot, name: r.name, total: r.points ?? r.total, position: r.position, move: r.previousPosition === null ? 0 : r.previousPosition - r.position, left: r.status === "inactive" }));
   const roomPanel = (
@@ -1957,10 +1969,19 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
       <RatedRoomMatchHeader
         matchId={ratedMatchId}
         game={round}
-        myWins={outcomes.filter((o) => o === "win").length}
-        theirWins={outcomes.filter((o) => o === "loss").length}
+        myWins={ratedWon.a}
+        theirWins={ratedWon.b}
       />
     ) : null;
+
+  // The run's result for this game is on its way: never a screen that says the game was won against nobody.
+  if (recordedWaiting && (phase === "result" || phase === "standings")) {
+    return (
+      <PhoneShell skin="room">
+        <SkeletonPage label="Loading the result" rows={2} card />
+      </PhoneShell>
+    );
+  }
 
   if (phase === "result") {
     const autoSeconds = Math.max(
@@ -1972,6 +1993,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     // and dropout banner). A rated 4- or 8-player match keeps its Between.
     // Who finished the last round, from `submitted_round` (no score): their results are held until the winner reveal.
     const finishedSlots = new Set(players.filter((p) => p.submitted_round === round).map((p) => p.player_slot));
+    if (recordedRun) finishedSlots.add(opponentSlot);
     const scoresAreIn = round >= duel.round_count && !ratedBetween;
     if (sealUp && scoresAreIn && phaseStart !== null)
       return (
@@ -2027,7 +2049,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
           roundTitle={roundTitle}
           best={bestLine}
           myName={me.display_name}
-          opponentName={rivalSeat?.display_name ?? "Opponent"}
+          opponentName={opponentName}
           myLook={looks.get(mySlot)}
           opponentLook={looks.get(opponentSlot)}
           mySlot={mySlot}

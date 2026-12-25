@@ -692,6 +692,27 @@
   (`20261224100300_tournament_paid.sql`). Left open on purpose, since a failure costs a preference and not a result: the host's
   recent orders, banks and remembered scoring, automatic colours, and the ready marks. reliability-rated-check,
   reliability-async-check and reliability-rooms-check (~10 s each, PostgreSQL; faults from `scripts/fixtures/dbFaults.ts`).
+- **Rated audit** (24 Dec 2026, `docs/audit-dec24/rated.md`; no rule, scoring, rating or stamp change, and nothing stored
+  was rewritten): scripted players through every live game and ending on the real server functions (rated-play-check, new).
+  Fixed: a 2–0 where both players tapped Continue dealt a third game and then moved nobody's rating (`endDecidedMatch`, now
+  asked by Continue as well as the timer; drafts and Arena duels too); the host's phone could end a rated room
+  (`disbandRoomFn` refuses); Leave against a recorded run blocked every later search (`runOutLeftRecorded`); a match level
+  on games was rated a draw and shown as a win (`ratedWinnerOf`, `ratedSceneRows`); a recorded opponent read "Opponent 0"
+  between games (`recordedRival.ts`); a search with no recorded run that fits kept promising one, and a match the engine
+  refused said nothing. A flagged log still froze the whole match (his rule of 11 Nov 2026); the next entry changes that.
+- **A broken log no longer freezes a rated match** (Joe, 25 Dec 2026; replaces the freeze of 11 Nov 2026 for new matches).
+  New stamp **`logRev: 1`** on every puzzle of a rated match made from now on, live or recorded
+  (`src/lib/duel/brokenLog.ts`; never tournaments, rooms, Practice, the Daily or a challenge made from the match; it
+  sits in the puzzle's private half, so a phone's copy is as it was). `gradeRound` applies it: a log the
+  server's replay flags scores 0 for that game, keeps `flagged`, `brokenLog: 1`, the reason and `replayScore`, and is
+  placed as no answer. The match then settles as any other for everyone; the flag is logged in `moderation.rated_flags`
+  and its sender earns no Joules. Also found: a phone whose game never started sent an answer with no run in it, which
+  about 45 arcade games flagged, so an honest player could freeze a match; it now scores 0 with no flag (`noRun: 1`) and is
+  never an opponent's run. No game's rules, scoring or replay changed. A match without the stamp keeps its grades and its
+  freeze (`applyMatch`), and the version a recorded run is matched on ignores the stamp. rated-broken-log-check (~40 s,
+  PostgreSQL: whole matches with six kinds of broken log, against one with none) and rated-honest-log-check (~10 s a part
+  of three: every arcade game with a log, at the phone's pace, every draft and end). `scripts/rated-phones.ts` holds the
+  scripted players rated-play-check already had.
 - **Rooms and lobby redraw** (24 Dec 2026, Joe's picks of the PR 845 mockups; presentation only: no room, seat, host,
   settings, reconnect, scoring or server change): Rooms (Join a room first, Create a room second, the final Captain on a
   stage of sixteen seats), the lobby (the seat ring with the code inside up to 10 players, the code-first header and
