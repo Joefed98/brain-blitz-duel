@@ -333,7 +333,8 @@ async function play(page: Page, type: string): Promise<Captured> {
     await page.mouse.down();
     await page.mouse.up();
     await page.waitForTimeout(120);
-    const path = [20, 50, 80, 110, 140, 170, 200, 160, 120, 80, 40, 20].map(back);
+    // 25 Dec 2026: the push goes on past where the cue was taken hold of, so the tip reaches the white whatever the hand's speed; before it stopped exactly there.
+    const path = [20, 50, 80, 110, 140, 170, 200, 160, 120, 80, 40, 0, -20].map(back);
     cue.push({ x: 180, y: 300 }, { x: 180, y: 300 }, ...path, path[path.length - 1]!);
     await page.mouse.move(toScreen(path[0]!).x, toScreen(path[0]!).y);
     await page.mouse.down();

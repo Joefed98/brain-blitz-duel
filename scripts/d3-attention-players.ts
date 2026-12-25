@@ -17,6 +17,7 @@ import { SKILLS, thinkMs, type Play, type Rng, type Skill, type Step } from "./p
 import { ATTENTION_ELITE, heldToLimits, type D3Players } from "./d3-ladder-lib";
 import { encodeMazeTrail } from "../src/lib/duel/depth/labyrinth";
 import { mazeColsOf, mazeCorridorNeighbours } from "../src/lib/duel/maze";
+import { gateNextOpen, joinGateTimes, mazeGatesOf } from "../src/lib/duel/mazeGates";
 import { mazeBestKeyOrder, mazeKeysOf, mazePathBetween } from "../src/lib/duel/mazeKeys";
 import { mazeLevel, leveled, spotMirrored } from "../src/lib/duel/attentionLevels";
 import type { MazePuzzleData, PuzzleData } from "../src/lib/duel/types";
@@ -44,7 +45,12 @@ function branchWalk(m: MazePuzzleData, from: number, parent: number, max: number
   return walk;
 }
 
-/** A keyed maze traced along the shortest walk through every key to the exit, as the kit traces a route. */
+/**
+ * A keyed maze traced along the shortest walk through every key to the exit, as the kit traces a route. At a shut
+ * gate (mazeRev 7) the player waits for it to open, as the kit's does (kits-speed.ts MazeTrace); before 25 Dec 2026 it
+ * walked on into it, which ends the trail there, so no keyed maze with gates was ever finished. Mazes without gates
+ * play exactly as before.
+ */
 export function mazeKeysPlay(m: MazePuzzleData, rng: Rng, skill: Skill): Play {
   const cols = mazeColsOf(m);
   const keys = mazeKeysOf(m);
@@ -55,10 +61,18 @@ export function mazeKeysPlay(m: MazePuzzleData, rng: Rng, skill: Skill): Play {
   const steps: Step[] = [];
   let t = thinkMs(rng, 2 + 1.2 * keys.length, skill);
   const lost = lostAt(m);
+  const gates = new Map(mazeGatesOf(m).map((g) => [g.cell, g]));
+  const gateTimes: number[] = [];
+  const answer = () => joinGateTimes(encodeMazeTrail(trail, cols), gateTimes);
   const push = (cell: number, ms: number) => {
     t += ms;
+    const gate = gates.get(cell);
+    if (gate && cell !== trail[trail.length - 1]) {
+      t = gateNextOpen(gate, t);
+      gateTimes.push(Math.round(t));
+    }
     trail.push(cell);
-    if (trail.length % 4 === 0) steps.push({ answer: encodeMazeTrail(trail, cols), atMs: t });
+    if (trail.length % 4 === 0) steps.push({ answer: answer(), atMs: t });
   };
   for (let i = 1; i < tour.length; i++) {
     const here = tour[i - 1]!;
@@ -75,7 +89,7 @@ export function mazeKeysPlay(m: MazePuzzleData, rng: Rng, skill: Skill): Play {
     }
     push(next, thinkMs(rng, back ? 0.2 : 0.4, skill));
   }
-  steps.push({ answer: encodeMazeTrail(trail, cols), atMs: t });
+  steps.push({ answer: answer(), atMs: t });
   return { steps };
 }
 

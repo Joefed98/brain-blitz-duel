@@ -5,7 +5,7 @@
  * average. Expert's share of elite 200s is printed (D3's own rule, at least a fifth, stays proved on D3's deals by
  * d3-attention-ladder-check). `--part=k/3`: one game a part.
  */
-import { measure } from "./d3-ladder-lib";
+import { bothRows, bothRuns } from "./d3-ladder-lib";
 import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 
 // The redesign's own stamps; the Attention gameplay build (22 Dec 2026) deals the next ones (attention-play-check).
@@ -13,7 +13,7 @@ pinPreAttentionPlay(true);
 
 const GAMES = ["maze", "spotdiff", "pairmatch"] as const;
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;
-/** Deals a level: the maze is slow to play (4 min for 60), the other two take seconds. */
+/** Deals a level: the maze is slow to deal (2 min for 60), the other two take seconds. */
 const DEALS: Record<(typeof GAMES)[number], number> = { maze: 60, spotdiff: 300, pairmatch: 200 };
 const partArg = process.argv.find((a) => a.startsWith("--part="))?.slice(7);
 const [k, n] = partArg ? (partArg.split("/").map(Number) as [number, number]) : [1, 1];
@@ -21,7 +21,7 @@ const mine = GAMES.filter((_, i) => i % n === k - 1);
 
 const failures: string[] = [];
 for (const game of mine) {
-  const rows = LEVELS.map((level) => ({ level, average: measure(game, level, "average", DEALS[game]), elite: measure(game, level, "elite", DEALS[game]) }));
+  const rows = LEVELS.map((level) => bothRows(game, level, bothRuns(game, level, DEALS[game])));
   for (let i = 1; i < rows.length; i++) {
     const [a, b] = [rows[i - 1]!, rows[i]!];
     if (!(b.average.average <= a.average.average - 5)) failures.push(`${game}: the average player's ${b.level} (${b.average.average}) isn't clearly below ${a.level} (${a.average.average})`);

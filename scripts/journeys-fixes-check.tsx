@@ -333,7 +333,8 @@ async function mount(ui: () => React.ReactElement) {
 /* ------------------------------------------------------------------ 13. B17 the worker's offline page */
 {
   const sw = src("src/lib/offline/sw.template.js");
-  check(/addEventListener\("online",function\(\)\{location\.reload\(\)\}\)/.test(sw), "the offline page reloads when the signal returns");
+  // Changed 25 Dec 2026 (Joe's standing rule): it reloads once the server itself answers, not on the phone's word that it is online; before: location.reload() at once.
+  check(/addEventListener\("online",function\(\)\{fetch\("\/sw\.js",\{cache:"no-store"\}\)\.then\(function\(r\)\{if\(r\.ok\)location\.reload\(\)\}\)/.test(sw), "the offline page reloads when the signal returns");
   check(/offlinePage\(path\)/.test(sw) && /const onPractice = path === "\/practice"/.test(sw), "Practice's own offline page differs from the others");
   // Run the page builder as the worker would and read what it says.
   const build = new Function("path", `const Response = class { constructor(body, init) { this.body = body; this.init = init; } };\n${sw.slice(sw.indexOf("function offlinePage(path)"))}\nreturn offlinePage(path);`);

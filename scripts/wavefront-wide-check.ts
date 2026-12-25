@@ -21,6 +21,7 @@
  *  5. The parts still sum to 200 (since 23 Nov 2026 wavRev 15's parts with Normal's saucers full at 4 of 5 and cannons and
  *     weak points at 5 of 6), and a proof run on a dealt puzzle scores 200 through gradeAnswer at every level.
  */
+import { WAV_REV_FLEET } from "../src/lib/arcade/wavefrontFleet";
 import { WAV_REV_OVERCHARGE } from "../src/lib/arcade/wavefront"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { readFileSync } from "node:fs";
@@ -141,9 +142,10 @@ setDealPin("wavPreRedesign", true);
   ok(p13["wavRev"] === WAV_REV_KEEP, `preRetro still deals wavRev 13 (${p13["wavRev"]})`);
   const after = withSeededRandom(0x5eed, () => generatePuzzle("wavefront")) as unknown as Record<string, number>;
   ok(after["wavRev"] === WAV_REV_OVERCHARGE, "the pins restore: wavRev 17 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-  ok(LIVE_BANDS.wavefront.rev === WAV_REV_OVERCHARGE, `LIVE_BANDS names wavRev 17 (${LIVE_BANDS.wavefront.rev})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-  ok(/wavRev=17\b/.test(PRACTICE_STAMPS["wavefront"] ?? ""), `the practice stamps name wavRev 17 (${PRACTICE_STAMPS["wavefront"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-  ok(demoRevAccepted("wavefront", WAV_REV_WIDE) && !demoRevAccepted("wavefront", WAV_REV_BIG), "only an intro demo recorded on wavRev 16 plays (a wavRev 15 demo shows the narrower formation)");
+  // Changed 25 Dec 2026 (Joe's standing rule): rooms deal wavRev 19 (the formations and the mothership, 22 Dec 2026), another game, so the bands, the practice stamps and the demo rule name it alone; before: rev === WAV_REV_OVERCHARGE, /wavRev=17\b/ and demoRevAccepted("wavefront", WAV_REV_WIDE).
+  ok(LIVE_BANDS.wavefront.rev === WAV_REV_FLEET, `LIVE_BANDS names wavRev 19 (${LIVE_BANDS.wavefront.rev})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(/wavRev=19\b/.test(PRACTICE_STAMPS["wavefront"] ?? ""), `the practice stamps name wavRev 19 (${PRACTICE_STAMPS["wavefront"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(demoRevAccepted("wavefront", WAV_REV_FLEET) && !demoRevAccepted("wavefront", WAV_REV_OVERCHARGE) && !demoRevAccepted("wavefront", WAV_REV_WIDE) && !demoRevAccepted("wavefront", WAV_REV_BIG), "only an intro demo recorded on wavRev 19 plays (wavRev 17, 16 and 15 demos show another game)");
   for (const level of ["easy", "hard", "expert"] as const) {
     // Since 23 Nov 2026 (D5's levels, folded into wavRev 16): wavRev 16's own table, WAVEFRONT_LEVELS_WIDE.
     const lv = WAVEFRONT_LEVELS_WIDE[level];

@@ -280,8 +280,12 @@ export const SHARDS: Record<string, string[]> = {
     "deal-identity-check.ts@1/4",
     // From g's catch-all (7 Nov 2026 rebalance; ~10 s on run 42372376743).
     "arcade-tuning-g3-check.ts",
-    // arcade-fx-check in thirds (3 Nov 2026: Curl Champ's, Apex's and Cue Ball's runs took the whole check past 5 min locally).
-    "arcade-fx-check.ts@2/3",
+    // arcade-fx-check in sixths (25 Dec 2026; thirds since 3 Nov 2026): a third with every new game in it ran 192-300 s on a busy 4-core machine.
+    "arcade-fx-check.ts@2/6",
+    "arcade-fx-check.ts@5/6",
+    // Outpost (25 Dec 2026): every level's 200 runs and its builds without a special, past 5 min whole, in quarters of about a minute or two.
+    "outpost-check.ts@1/4",
+    "outpost-check.ts@2/4",
     "app-update-check.tsx",
     "arcade-batch1-check.ts",
     "arcade-batch2-check.ts",
@@ -737,7 +741,7 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   f: [
-    // The Attention redesign's ladders (14 Dec 2026): the maze's part plays 480 mazes, ~4 min locally; the other two ~10 s.
+    // The Attention redesign's ladders (14 Dec 2026): the maze's part deals 240 mazes, ~2 min locally; the other two ~10 s.
     "attention-redesign-ladder-check.ts@1/3",
     "attention-redesign-ladder-check.ts@2/3",
     "attention-redesign-ladder-check.ts@3/3",
@@ -758,8 +762,11 @@ export const SHARDS: Record<string, string[]> = {
     "arcade-phone-notes-check.ts",
     "challenge-check.ts",
     "arcade-batch4-check.ts",
-    // arcade-fx-check in thirds (3 Nov 2026: Curl Champ's, Apex's and Cue Ball's runs took the whole check past 5 min locally).
-    "arcade-fx-check.ts@1/3",
+    // arcade-fx-check in sixths (25 Dec 2026; thirds since 3 Nov 2026): a third with every new game in it ran 192-300 s on a busy 4-core machine.
+    "arcade-fx-check.ts@1/6",
+    "arcade-fx-check.ts@4/6",
+    "outpost-check.ts@3/4",
+    "outpost-check.ts@4/4",
     "arcade-tuning-a-check.ts",
     "arcade-tuning-c-check.ts",
     "chain-time-check.ts",
@@ -798,8 +805,9 @@ export const SHARDS: Record<string, string[]> = {
   g: [
     "logic-levels-check.ts@4/4",
     "logic-dec22-check.ts@4/4", // the Logic gameplay build (22 Dec 2026): under 3 min a part on a busy 4-core machine
-    // arcade-fx-check in thirds (3 Nov 2026: Curl Champ's, Apex's and Cue Ball's runs took the whole check past 5 min locally).
-    "arcade-fx-check.ts@3/3",
+    // arcade-fx-check in sixths (25 Dec 2026; thirds since 3 Nov 2026): a third with every new game in it ran 192-300 s on a busy 4-core machine.
+    "arcade-fx-check.ts@3/6",
+    "arcade-fx-check.ts@6/6",
     "arcade-check.ts",
     "arcade-drag-check.ts",
     "arcade-four-check.ts",

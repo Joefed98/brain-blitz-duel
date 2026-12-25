@@ -73,6 +73,7 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { replayMinesweeperRun } from "../src/lib/duel/minesweeper";
 import { replayMahjongRun } from "../src/lib/duel/mahjong";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { puzzleTimeLimitMs, typesInCategory } from "../src/lib/duel/registry";
 import { arcadeGroupOf } from "../src/lib/duel/arcadeGroups";
 import { pinMinesPreLogic } from "../src/lib/duel/arcade.server";
@@ -221,7 +222,8 @@ const extra = Array.from({ length: FULL ? 3000 : 1500 }, (_, n) => roomSeed(2000
   }
   ok(perfect === tuning.length + fresh.length, `mahjong: the oracle scores 200 on all ${tuning.length + fresh.length} tuning and fresh seeds (${perfect})`);
   for (let i = 0; i < 40; i++) {
-    const p = generatePuzzle("mahjong") as any;
+    // Changed 25 Dec 2026 (Joe's standing rule): this proves mahjongRev 4, so its deal is pinned to it (rooms deal mahjongRev 6 since 22 Dec 2026, the keystones and bridges; mahjong-bridges-check); before: unpinned.
+    const p = withDealOptions({ pins: ["mahjongPreTurtle", "mahjongPreBridges"] }, () => generatePuzzle("mahjong")) as any;
     ok(p.mahjongRev === MAHJONG_REV_OC && MAHJONG_REV_DEALT === MAHJONG_REV_UNDO && mahjongBuildClears(p.seed), `mahjong: a room deal (seed ${p.seed}) is mahjongRev 4 (mahjongRev 2's deal and play with one Overcharge window) and proved`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   }
 

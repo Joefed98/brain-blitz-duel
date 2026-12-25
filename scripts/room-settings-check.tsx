@@ -106,10 +106,15 @@ for (let seed = 1; seed <= 400; seed++) {
     });
   }
 }
-check(
-  Array.from({ length: 200 }, (_, s) => dealRoomRounds({ picks: ["sports"], rounds: roundCap(["sports"]) }, { seed: s + 1 }).types.includes("clayshoot")).every(Boolean),
-  "Sports alone at its cap deals Pull! (it is in the pool)",
-);
+// Changed 25 Dec 2026 (Joe's standing rule): Sports has 13 games since the new ones (the cap is 12 rounds), so a room at the cap leaves out exactly one, and no
+// game may be left out more than twice its fair share of 200 rooms; before: every room at the cap dealt Pull!.
+{
+  const sportsPool = pickTypes("sports");
+  const rooms = Array.from({ length: 200 }, (_, s) => dealRoomRounds({ picks: ["sports"], rounds: roundCap(["sports"]) }, { seed: s + 1 }).types);
+  const without = (t: PuzzleType) => rooms.filter((types) => !types.includes(t)).length;
+  check(rooms.every((types) => new Set(types).size === Math.min(roundCap(["sports"]), sportsPool.length)), "Sports alone at its cap deals as many different games as it has rounds");
+  check(sportsPool.includes("clayshoot") && without("clayshoot") <= (2 * 200 * (sportsPool.length - Math.min(roundCap(["sports"]), sportsPool.length))) / sportsPool.length, `Sports alone at its cap deals Pull! (it is in the pool; left out of ${without("clayshoot")} rooms of 200)`);
+}
 // High Rise is back in Action (3 Nov 2026); Bomb Defusal is an Attention puzzle.
 check(arcadeGroupOf("skyline") === "action" && pickTypes("action").includes("skyline") && !pickTypes("strategy").includes("skyline"), "High Rise: in Action, not Strategy");
 check(pickTypes("attention").includes("bomb") && !pickTypes("logic").includes("bomb"), "Bomb Defusal: in Attention, not Logic");
@@ -284,8 +289,10 @@ for (const picks of SETS) {
       check(new Set(deal.types).size === deal.types.length, `${tag}: a game repeats in the room`);
       const last = recent[0] ?? [];
       for (const p of picks) {
-        const mine = deal.types.filter((t) => pickOf(t) === p);
-        const fresh = pickTypes(p).filter((t) => !last.includes(t)).length;
+        // Changed 25 Dec 2026 (Joe's standing rule): the pick each round was dealt under and the pool the dealer uses, as Snap and True Colours are
+        // also in Cards (alsoIn.ts); before: the game's main pick, which counted two of a Cards room's rounds under Speed.
+        const mine = deal.types.filter((_, i) => deal.picks[i] === p);
+        const fresh = pickTypes(p, picks).filter((t) => !last.includes(t)).length;
         // Skipped while the pick has enough others (3, the room rule) for every round it plays.
         if (fresh >= mine.length + 3) for (const t of mine) check(!last.includes(t), `${tag}: replayed ${t} from the previous room despite alternatives`);
       }
@@ -324,8 +331,10 @@ check(same(picksFromCategories(["arcade"]), [...ARCADE_PICKS]), "the old Arcade 
 // The Strategy split (1 Nov 2026): a settings room saved before it (no groups:2 token) chose Action when Action held
 // Strategy's six games too, so it reads as both groups and keeps exactly the games it had.
 const PRE_SPLIT_ACTION = ["slice", "tilt", "matchup", "skyline", "bubble", "flip", "inkbridge", "balltrack", "swing"].filter(
-  (t) => !puzzleDef(t as PuzzleType).retired,
+  (t) => !puzzleDef(t as PuzzleType).retired && t !== "balltrack",
 );
+// Changed 25 Dec 2026 (Joe's standing rule): Ball Tracker is a Logic puzzle since btRev 11, so an arcade group can't hold it; before: it was one of the nine.
+check(puzzleDef("balltrack").category === "logic" && pickTypes("logic").includes("balltrack") && !ARCADE_PICKS.some((p) => pickTypes(p).includes("balltrack")), "Ball Tracker is Logic's, in no arcade group");
 for (const stored of [["action", "rounds:6"], ["word", "action", "rounds:9"], ["retro", "sports", "cards", "action", "rounds:12"]]) {
   const read = readRoomSettings(stored);
   const games = new Set(read.settings.picks.filter(isArcadePick).flatMap(pickTypes));
@@ -343,7 +352,7 @@ check(postSplit.includes(GROUPS_TOKEN) && same(readRoomSettings(postSplit).setti
 // same day (Joe's audit).
 check(!pickTypes("retro").includes("orbit" as never), "Orbit is no longer a Retro game");
 // Changed with Joe's approval, 13 Nov 2026: Slice retired, so Action deals the other six.
-check(same(pickTypes("action"), ["flip", "swing", "ricochet", "bastion", "skyline", "orbit"]) && same(pickTypes("strategy"), ["tilt", "matchup", "bubble", "inkbridge", "balltrack"]), "Action keeps Slice, Roofbound, Grappler (and Ricochet, back on 1 Nov 2026, High Rise, back on 3 Nov 2026, and Orbit, from Retro on 3 Nov 2026); Strategy is the five moved games");
+check(same(pickTypes("action"), ["flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "storm", "chargebank", "vertigo", "swerve", "divide", "reactor"]) && same(pickTypes("strategy"), ["tilt", "matchup", "bubble", "inkbridge", "circuit", "outpost"]), /* Changed 25 Dec 2026 (Joe's standing rule): the new games join both lists, Ball Tracker went to Logic */ "Action keeps Slice, Roofbound, Grappler (and Ricochet, back on 1 Nov 2026, High Rise, back on 3 Nov 2026, and Orbit, from Retro on 3 Nov 2026); Strategy is the five moved games");
 check(same(readRoomSettings(["word", "memory", "arcade"]).categories, ["word", "arcade"]), "an older room keeps its categories for its deal");
 const start = /export const startRoomFn[\s\S]*?\n {2}\}\);/.exec(fns)?.[0] ?? "";
 // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's format rooms deal their own build first, so the legacy test

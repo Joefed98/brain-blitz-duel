@@ -1268,7 +1268,7 @@ reaction.bar,Flash,"Flash: Reveal: each flash's bar dropping in, pitched up bar 
 reaction.goldBurst,Flash,The stage bursts into gold (once per gold) [speed-redesign.md],,5–40 (per move),recorded sound,reaction.goldBurst,80,UI tap,reaction.goldBurst,
 reaction.lightning,Flash,The clean run's finish: the lightning strike with the average [speed-redesign.md],,5–40 (per move),recorded sound,reaction.lightning,80,UI tap,reaction.lightning,
 reaction.freeze,Flash,The false-start loss: the screen freezes red [speed-redesign.md],,5–40 (per move),recorded sound,reaction.freeze,80,UI tap,reaction.freeze,
-music.reaction,Flash,Flash round bed: music_speed_1 (speed bed shared with other games),,loop,recorded sound,music_speed_1 (shared),60000,music,music_speed_reaction,
+music.reaction,Flash,"Flash round bed (retired, practice): music_speed_1 (speed bed shared with other games)",,loop,recorded sound,music_speed_1 (shared),60000,music,music_speed_reaction,
 sprint.set,Hundred Metres,"The starter's ""Set"" [speed-redesign.md]",,5–40 (per move),recorded sound,sprint.set,200,game event,sprint.set,
 sprint.go,Hundred Metres,GO: the race starts (the gun's stand-in) [speed-redesign.md],,5–40 (per move),recorded sound,sprint.go,200,game event,sprint.go,
 sprint.step,Hundred Metres,A step in rhythm (spaced 60 ms or more) [speed-redesign.md],,5–40 (per move),recorded sound,sprint.step,200,game event,sprint.step,

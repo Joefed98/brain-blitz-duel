@@ -26,6 +26,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -43,12 +44,14 @@ import { BOMB_EXPERT_BANK, BOMB_HARD_BANK } from "../src/lib/duel/bombLevelsBank
 import { bombStepClues } from "./bomb-levels-bank";
 import { D3_ATTENTION_LEGACY, type LegacyCase, type LegacyDeal } from "./d3-attention-legacy-record";
 import { limitsRun } from "./d3-attention-proof";
-import { measure, type D3Game } from "./d3-ladder-lib";
+import { bothRows, bothRuns, type D3Game } from "./d3-ladder-lib";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
 import type { BombPuzzleData, CountUpPuzzleData, MazePuzzleData, PairPuzzleData, PuzzleData, SpotPuzzleData } from "../src/lib/duel/types";
 
 // 22 Dec 2026: the Attention gameplay build deals one stamp later (attention-play-check); this check reads the stamps before it.
 pinPreAttentionPlay(true);
+// Changed 25 Dec 2026 (Joe's standing rule): and the Attention redesign (14 Dec 2026: mazeRev 7, spotRev 5, pairRev 5; attention-redesign-ladder-check), whose stamps came between; before: pinned to preAttentionPlay alone.
+setDealPin("preAttentionRedesign", true);
 
 const GAMES = ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch"] as const satisfies readonly D3Game[];
 const OFF = ["easy", "hard", "expert"] as const;
@@ -237,7 +240,7 @@ if (mine.includes("symscan")) {
 /* ------------------------------------------------------------------ 6. the ladder */
 const table: string[] = [];
 for (const type of mine) {
-  const rows = LEVELS.map((level) => ({ level, average: measure(type, level, "average", LADDER_DEALS), elite: measure(type, level, "elite", LADDER_DEALS) }));
+  const rows = LEVELS.map((level) => bothRows(type, level, bothRuns(type, level, LADDER_DEALS)));
   table.push(`${type.padEnd(10)} average ${rows.map((r) => r.average.average.toFixed(1)).join(" / ")}   elite at 200 ${rows.map((r) => `${Math.round(r.elite.at200 * 100)}%`).join(" / ")}   elite avg ${rows.map((r) => r.elite.average.toFixed(1)).join(" / ")}`);
   for (let i = 1; i < rows.length; i++) {
     const [a, b] = [rows[i - 1]!, rows[i]!];

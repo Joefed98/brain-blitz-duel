@@ -20,6 +20,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { SNAKE_REV_LOOPS, SNAKE_V18_BAND_CURVE } from "../src/lib/arcade/snakeLoops"; // snakeRev 18 (22 Dec 2026, the bright tail and its loops)
 import { SNAKE_REV_OVERCHARGE } from "../src/lib/arcade/snake"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { BEAT_REV_SONG, BEAT_SONG_STD } from "../src/lib/arcade/beatSong";
+import { BURST_REV_FUSION } from "../src/lib/arcade/burstFusion";
 import { BURST_REV_OVERCHARGE } from "../src/lib/arcade/burst"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -70,11 +72,13 @@ ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_LOOPS /* 22 Dec 2026:
 // The arcade scoring standard (29 Oct 2026): rooms moved on again to beatRev 11 (beat-standard-check).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal beatRev 12, beatRev 11's play
 // with a missed note scoring 0 (retro-overhaul-check).
-ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 1 && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1 && BEAT_REV_STD === BEAT_REV_EASE + 1, "rooms deal beatRev 14 (beatRev 13's play with Overcharge; beatRev 12 and 11 before the ladder and the Retro overhaul, beatRev 10 before the scoring standard, beatRev 9 before the phone notes)"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+// Changed 25 Dec 2026 (Joe's standing rule): rooms deal beatRev 16 (the song and its choices, 22 Dec 2026); before: beatRev === BEAT_REV_LANES + 1.
+ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_SONG && BEAT_REV_SONG === BEAT_REV_LANES + 3 && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1 && BEAT_REV_STD === BEAT_REV_EASE + 1, "rooms deal beatRev 16 (the song and its choices; beatRev 14, beatRev 13's play with Overcharge, before it; beatRev 12 and 11 before the ladder and the Retro overhaul, beatRev 10 before the scoring standard, beatRev 9 before the phone notes)"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
 ok(ROUND_MAX.snake === 200 && ROUND_MAX.beat === 200, "ROUND_MAX: Meteor and Tempo are 200");
 // Tempo's help reads beatRev 11's standard since 29 Oct 2026 (beat-standard-check); beatRev 9 and 10 score on BEAT_V9_BAND_CURVE.
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): Tempo's live spec is beatRev 14's, beatRev 13's parts.
-ok(LIVE_BANDS.snake.curve === SNAKE_V18_BAND_CURVE && LIVE_BANDS.beat.std?.rev === BEAT_REV_LANES + 1 && JSON.stringify(LIVE_BANDS.beat.std?.parts) === JSON.stringify(BEAT_STD_SPEC_V13.parts) && BEAT_STD_SPEC_V13.parts.length === BEAT_STD_SPEC.parts.length && BEAT_V10_BAND_CURVE === BEAT_V9_BAND_CURVE, "the help reads the new curves (Meteor: snakeRev 12's straight core line; Tempo's standard since beatRev 11)"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
+// Changed 25 Dec 2026 (Joe's standing rule): Tempo's live spec is beatRev 16's (Shared notes 150, Choices 50); before: std.rev === BEAT_REV_LANES + 1 with BEAT_STD_SPEC_V13's parts.
+ok(LIVE_BANDS.snake.curve === SNAKE_V18_BAND_CURVE && LIVE_BANDS.beat.std?.rev === BEAT_REV_SONG && JSON.stringify(LIVE_BANDS.beat.std?.parts) === JSON.stringify(BEAT_SONG_STD.parts) && BEAT_SONG_STD.parts.map((p) => p.max).join() === "150,50" && BEAT_STD_SPEC_V13.parts.length === BEAT_STD_SPEC.parts.length && BEAT_V10_BAND_CURVE === BEAT_V9_BAND_CURVE, "the help reads the new curves (Meteor: snakeRev 12's straight core line; Tempo's standard since beatRev 11)"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
 ok(liveStrictRev("snake") === SNAKE_REV_STRICT && liveStrictRev("beat") === BEAT_REV_STRICT, "their score-bands revisions are the ones rooms dealt before (strictRev)");
 // Fission was split out of E2: burstRev 6 stays its score-bands revision on its strict curve; expansion E9 (docs/expansions/e9.md)
 // then moved rooms on to burstRev 8 at 200 (expansion-e9-check covers it).
@@ -82,7 +86,8 @@ ok(liveStrictRev("snake") === SNAKE_REV_STRICT && liveStrictRev("beat") === BEAT
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): burstRev 12 keeps burstRev 11's play.
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal burstRev 13 (bigger atoms).
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
-ok((generatePuzzle("burst") as any).burstRev === BURST_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): burstRev 15, burstRev 14's play with Overcharge */ && ROUND_MAX.burst === 200 && liveStrictRev("burst") === BURST_REV_STRICT && BURST_V6_BAND_CURVE.points.at(-1) === 140, "Fission is not E2's: burstRev 6 stays its strict revision (its strict curve, 140 at the top); rooms deal burstRev 14 (D5's middle atoms, after the Retro overhaul's 13; burstRev 11 before it, burstRev 10's play, the arcade scoring standard, after E9's burstRev 8 and the phone-test notes' 9) at 200");
+// Changed 25 Dec 2026 (Joe's standing rule): rooms deal burstRev 18 (splits, fusions and a boss, 22 Dec 2026); before: burstRev === BURST_REV_OVERCHARGE.
+ok((generatePuzzle("burst") as any).burstRev === BURST_REV_FUSION && BURST_REV_FUSION === BURST_REV_OVERCHARGE + 3 && ROUND_MAX.burst === 200 && liveStrictRev("burst") === BURST_REV_STRICT && BURST_V6_BAND_CURVE.points.at(-1) === 140, "Fission is not E2's: burstRev 6 stays its strict revision (its strict curve, 140 at the top); rooms deal burstRev 18 (splits, fusions and a boss, after D5's middle atoms on burstRev 14 and the Retro overhaul's 13; burstRev 11 before it, burstRev 10's play, the arcade scoring standard, after E9's burstRev 8 and the phone-test notes' 9) at 200");
 ok(SNAKE_V9_CAPS.gold + SNAKE_V9_CAPS.combo + SNAKE_V9_CAPS.lane + SNAKE_V9_CAPS.warp === 50, "Meteor's caps add to 50");
 ok(BEAT_V9_CAPS.fever + BEAT_V9_CAPS.gold + BEAT_V9_CAPS.double + BEAT_V9_CAPS.streak === 50, "Tempo's caps add to 50");
 

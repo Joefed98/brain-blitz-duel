@@ -33,6 +33,9 @@ for (const key of [
 g["IS_REACT_ACT_ENVIRONMENT"] = true;
 // The stages' sound cues dispatch a CustomEvent on happy-dom's window (bun has its own, which happy-dom refuses).
 g["CustomEvent"] = (win as unknown as Record<string, unknown>)["CustomEvent"];
+// Changed 25 Dec 2026 (Joe's standing rule): the stages move focus on the next frame (tower.tsx), which bun has no function for; before: no stub.
+g["requestAnimationFrame"] ??= (run: FrameRequestCallback) => setTimeout(() => run(performance.now()), 0) as unknown as number;
+g["cancelAnimationFrame"] ??= (id: number) => clearTimeout(id);
 g["ResizeObserver"] ??= class { observe() {} unobserve() {} disconnect() {} };
 const originalError = console.error;
 console.error = (...args: unknown[]) => {
@@ -217,8 +220,10 @@ const press = (el: Element | null | undefined) =>
 {
   const p = generatePuzzle("nonogram", { bankSeed: 3 });
   if (p.type === "nonogram") {
+    // Changed 25 Dec 2026 (Joe's standing rule): the stage takes no input after the round's own deadline, so the round starts now; before: phaseStartedAt: 0, now: 0.
+    const startedAt = Date.now();
     const { host, unmount } = mount(
-      React.createElement(nonogramPuzzle.Stage, { puzzle: p, locked: false, onSubmit: () => {}, onDraftAnswer: () => {}, phaseStartedAt: 0, now: 0, stateKey: "t-nono" } as never),
+      React.createElement(nonogramPuzzle.Stage, { puzzle: p, locked: false, onSubmit: () => {}, onDraftAnswer: () => {}, phaseStartedAt: startedAt, now: startedAt, stateKey: "t-nono" } as never),
     );
     const cells = [...host.querySelectorAll("[data-nono-index]")] as HTMLElement[];
     ok(host.querySelector("[data-nono-paint]") !== null, "Mosaic: the board takes drags");
@@ -244,8 +249,9 @@ const press = (el: Element | null | undefined) =>
 }
 
 // Box Six: a clash shows on the board.
+// Changed 25 Dec 2026 (Joe's standing rule): this board is sudokuRev 1's, so its deals are pinned to it (Killer Sudoku, dealt since 14 Dec 2026, has its own; killer-sudoku-stage-check); before: unpinned.
 {
-  const p = generatePuzzle("sudoku", { bankSeed: 7 });
+  const p = generatePuzzle("sudoku", { bankSeed: 7 }, { pins: ["preKiller"] });
   if (p.type === "sudoku") {
     const { host, unmount } = mount(
       React.createElement(miniSudokuPuzzle.Stage, { puzzle: p, locked: false, onSubmit: () => {}, onDraftAnswer: () => {}, phaseStartedAt: 0, now: 0 } as never),
@@ -389,7 +395,7 @@ const press = (el: Element | null | undefined) =>
   // Box Six: finishing a row plays the line's chime.
   // Changed with Joe's approval, 19 Nov 2026: a fixed board, the dealt solution with rows 1 and 2 left empty, so finishing
   // row 1 finishes that row alone (its columns and boxes still have row 2's cells to fill) on every run.
-  const dealt = generatePuzzle("sudoku", { bankSeed: 7 });
+  const dealt = generatePuzzle("sudoku", { bankSeed: 7 }, { pins: ["preKiller"] });
   const sud = dealt.type === "sudoku" && dealt.solution ? { ...dealt, givens: dealt.solution.map((d, i) => (i < 12 ? 0 : d)) } : dealt;
   if (sud.type === "sudoku" && sud.solution) {
     const row = [0, 1, 2, 3, 4, 5].map((c) => c);

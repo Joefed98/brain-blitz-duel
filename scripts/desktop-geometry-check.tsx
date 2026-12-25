@@ -207,6 +207,14 @@ function playProbe() {
   const slot = stage?.querySelector("[data-arena-slot]") ?? null;
   const arena = slot?.querySelector(":scope > [data-game-arena]") ?? stage?.querySelector("[data-game-arena]") ?? null;
   const canvas = arena?.querySelector("canvas") ?? null;
+  // Changed 25 Dec 2026 (Joe's standing rule): Tilt and Orbit are live 3D views now; the 3D host draws at exactly SOFTWARE_RATIO (0.7,
+  // src/lib/three/host.ts) of the ratio on a software renderer, as desktop-layout-check already reads it; before: 1 for every canvas.
+  const softwareScale = (c: HTMLCanvasElement): number => {
+    const gl = c.matches("canvas[data-three-view]") && (window as unknown as { __DUELZ_3D_FULL__?: boolean }).__DUELZ_3D_FULL__ !== true ? c.getContext("webgl2") : null;
+    if (!gl) return 1;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    return /swiftshader|llvmpipe|softpipe|software/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) ? 0.7 : 1;
+  };
   const header = document.querySelector("[data-arcade-header]");
   // The arena (15 Nov 2026): the timer is in the side panel, the header not drawn.
   // Changed with Joe's approval, 22 Nov 2026 (K18, the Cabinet): the timer may be in the Cabinet's left panel.
@@ -226,7 +234,7 @@ function playProbe() {
     crop: slot ? Number(getComputedStyle(slot).getPropertyValue("--arena-crop").trim() || 0) : 0, // Changed with Joe's approval, 28 Nov 2026
     cropB: slot ? Number(getComputedStyle(slot).getPropertyValue("--arena-crop-b").trim() || 0) : 0, // Changed with Joe's approval, 28 Nov 2026
     arena: box(arena),
-    canvas: canvas ? { css: box(canvas), w: canvas.width, h: canvas.height } : null,
+    canvas: canvas ? { css: box(canvas), w: canvas.width, h: canvas.height, scale: softwareScale(canvas) } : null,
     header: box(header),
     arenaPanel: box(document.querySelector("[data-arena-panel]") ?? document.querySelector(".dk-room-panel")),
     // Changed with Joe's approval, 22 Nov 2026 (K18): the Cabinet's left panel, where there is one.
@@ -322,7 +330,7 @@ function judgePlay(m: ReturnType<typeof playProbe>, arcade: boolean, problems: s
   if (Math.abs(m.arena.w / m.arena.h - m.worldW / m.worldH) * m.arena.h > 2) problems.push(`world shape ${m.arena.w}×${m.arena.h} is not ${m.worldW}:${m.worldH}`);
   if ([m.arena.x, m.arena.y, m.arena.w, m.arena.h].some((v) => v !== Math.round(v))) problems.push(`world ${fmt(m.arena)} not on whole CSS pixels`);
   if (m.canvas) {
-    const wantW = Math.round(m.canvas.css!.w * Math.min(m.dpr, 2));
+    const wantW = Math.round(m.canvas.css!.w * Math.min(m.dpr, 2) * m.canvas.scale);
     if (Math.abs(m.canvas.w - wantW) > 1) problems.push(`canvas backing store ${m.canvas.w}px wide for ${m.canvas.css!.w}px CSS at DPR ${m.dpr} (want ${wantW})`);
   }
   if (m.scene && (m.scene.w < m.innerW - 0.5 || m.scene.h < m.innerH - 0.5)) problems.push(`fill ${fmt(m.scene)} does not cover the screen`);

@@ -21,7 +21,7 @@ const g = globalThis as Record<string, unknown>;
 for (const key of [
   "window", "document", "navigator", "Node", "Element", "HTMLElement", "HTMLIFrameElement", "SVGElement",
   "Text", "Event", "CustomEvent", "MouseEvent", "PointerEvent", "KeyboardEvent", "FocusEvent", "getComputedStyle",
-  "MutationObserver", "ResizeObserver",
+  "MutationObserver", "ResizeObserver", "requestAnimationFrame", "cancelAnimationFrame", // the last two added 25 Dec 2026: Labyrinth's drawn garden animates
 ]) {
   if (g[key] === undefined) g[key] = key === "window" ? win : (win as unknown as Record<string, unknown>)[key];
 }
