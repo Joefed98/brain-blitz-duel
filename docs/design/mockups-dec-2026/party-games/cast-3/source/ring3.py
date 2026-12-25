@@ -12,7 +12,8 @@ SWAP = {"ring/tv-4": dict(jo="hit", priya="fan", nkechi="shove"), "ring/tv-16": 
         "balance/tv-4": dict(nkechi="flail", jo="brace", priya="win"), "balance/tv-16": dict(hana="run", freya="hit", bart="win", dev="win")}
 YAW = {("ring/tv-4", "jo"): -.75, ("balance/tv-16", "marcus"): .9, ("ring/tv-16", "ali"): -.9, ("ring/tv-16", "rowan"): -.8}
 S = HE.K; S.POSES["fan"] = S.P_((-.06, 0, .93), (0, 10, 0), (0, 14, 0), (0, -6, 0), S.H(.62, .30, .10, (-.3, .9, -.4)), S.H(.62, .30, .10, (-.3, .9, -.4)), S.F(.05, .26, 0, (.9, .4, 0)), S.F(-.05, .26, 0, (.9, .4, 0)))
-CAMS = {"balance/tv-16": ((0, -22.6, 16.9), (0, .5, 3.85), 44.6)}  # as the last round: a touch wider, because one of them stands on a high weight
+CAMS = {"ring/tv-4": ((0, -21.0, 12.2), (0, .9, 1.35), 42.6),  # tipped up a touch, so the player on the fan clears the title panel
+        "balance/tv-16": ((0, -22.6, 16.9), (0, .5, 3.85), 44.6)}  # as the last round: a touch wider, because one of them stands on a high weight
 K_ = 1.06
 def pose(a, id, p): p = SWAP.get(a, {}).get(id, p); return "run" if p == "run2" else p
 ARMOUR = dict(nkechi="#C2500F")  # a peach player's armour is painted as deep copper, because peach plates read as bare skin from a sofa
@@ -31,5 +32,5 @@ if __name__ == "__main__":
         g, f = a.split("/"); m = importlib.import_module(g); reset(); props.RND.seed(7); L = []
         def note(id, at, yaw=0, p="stand", expr=None, s=1, **_): L.append((PICK[id], pose(a, id, p), FN)); return dict(id=id, root=empty())
         m.mascot = note; m.FRAMES[f](); PO.warm(sorted(set(L)))
-        reset(); props.RND.seed(7); m.mascot = player(a); cam = m.camera; m.camera = (lambda *q, **w: cam(*CAMS.get(a, q), **w)) if a in CAMS else cam; ms = m.FRAMES[f](); m.camera = cam; C.view_layer.update(); o = getattr(m, "LOOK", {}); o = {**o.get("all", {}), **o.get(f, {})}
+        reset(); props.RND.seed(7); m.mascot = player(a); cam = m.camera; m.camera = (lambda *q, **w: cam(*CAMS[a])) if a in CAMS else cam; ms = m.FRAMES[f](); m.camera = cam; C.view_layer.update(); o = getattr(m, "LOOK", {}); o = {**o.get("all", {}), **o.get(f, {})}
         bk.render(a, marks={x["id"]: x["root"].matrix_world.translation.copy() for x in ms or []}, **{"spp": 20, **o})
