@@ -3,6 +3,10 @@ import * as C from "./career";
 import * as F from "./feed";
 import * as W from "./watch";
 import { Cancelled, Search } from "./search";
+import * as D from "./daily";
+import { Radar } from "./radar2";
+import * as V from "./watch2";
+import * as L from "./line";
 export interface Page { into?: ["after" | "before" | "replace", string]; draw: (o: never) => ReactNode }
 type S = { solo?: boolean };
 const HOME = ".hp-home .hp-banner", ROOMS = ".hp-home .hp-friends-play", COMP = ".cp-page .rt-home";
@@ -24,5 +28,8 @@ export const PAGES: Record<string, Page> = {
   "2A-room": { draw: (o: { mode?: W.Mode }) => <W.ARoom {...o} /> }, "2B-room": { draw: (o: { mode?: W.Mode }) => <W.BRoom {...o} /> }, "2C-room": { draw: (o: { mode?: W.Mode }) => <W.CRoom {...o} /> },
   "3A-career": { draw: (o: object) => <C.ACareer {...o} /> }, "3B-career": { draw: (o: object) => <C.BCareer {...o} /> }, "3C-career": { draw: (o: object) => <C.CCareer {...o} /> },
   "3A-report": { draw: (o: object) => <C.AReport {...o} /> }, "3B-report": { draw: (o: object) => <C.BReport {...o} /> }, "3C-report": { draw: (o: object) => <C.CReport {...o} /> },
+  radar: { draw: (o: { dir: "A"; t: number }) => <Radar {...o} /> },
+  daily: { draw: (o: { dir: "A" }) => <D.DailyPage {...o} /> }, "daily-card": { draw: (o: { dir: "A" }) => <D.DailyCardOnly {...o} /> }, "daily-chat": { draw: (o: { dir: "A" }) => <D.DailyChat {...o} /> },
+  watch: { draw: (o: V.WP) => <V.Watch {...o} /> }, round: { draw: (o: L.LP) => <L.Round {...o} /> },
   items: { draw: (o: { dir: string }) => <F.Items {...o} /> },
 };

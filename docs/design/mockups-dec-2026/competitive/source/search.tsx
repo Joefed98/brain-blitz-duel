@@ -7,13 +7,13 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { VsScreen } from "@/components/rated/RatedMatchScreens";
 import { Button, Disc, PC, n, ratedPlayer, who } from "./kit";
 
-const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const seg = (t: number, a: number, b: number) => cl((t - a) / (b - a));
-const out = (k: number) => 1 - (1 - k) ** 4;
-const io = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const rnd = (s: number) => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const rgba = (hex: string, a: number) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${a})`; };
+export const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const seg = (t: number, a: number, b: number) => cl((t - a) / (b - a));
+export const out = (k: number) => 1 - (1 - k) ** 4;
+export const io = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
+export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+export const rnd = (s: number) => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+export const rgba = (hex: string, a: number) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${a})`; };
 /** The server's own rule: ±50, and 50 more every 2 s, to ±200 (matchmaking.ts). */
 export const bandAt = (t: number) => Math.min(200, 50 + 50 * Math.floor(t / 2000));
 const CY = "#22E4FF", WHITE = "#EEF2FF";

@@ -46,7 +46,7 @@ const run = async () => { for (let g = groups.shift(); g; g = groups.shift()) {
       return [...new Set(L)];
     });
     if (probs.length) { bad++; console.log(`${j.id} ${j.s}: ${probs.join(" | ")}`); }
-    await page.screenshot({ path: `${out}/${j.id}-${j.s}.png`, ...(j.clip ? { clip: await page.evaluate((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: 0, y: r.y - 12, width: innerWidth, height: r.height + 24 }; }, j.clip) } : {}) });
+    await page.screenshot({ path: `${out}/${j.id}-${j.s}.png`, ...(j.clip ? { clip: await page.evaluate((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return q === ".sc" ? { x: r.x, y: r.y, width: r.width, height: r.height } : { x: 0, y: r.y - 12, width: innerWidth, height: r.height + 24 }; }, j.clip) } : {}) });
     if (j.full) await page.setViewportSize({ width: w, height: h });
   } catch (e) { bad++; console.log("FAIL", j.id, j.s, String((e as Error).message).slice(0, 300)); }
   await context.close();
