@@ -172,6 +172,8 @@ export interface RatedGame {
   theirScore: number;
   /** Who won it, only where the scores alone don't say (a race's order, the earlier 200; duel/placeRule.ts). */
   winner?: "me" | "them" | "draw";
+  /** The time used in it, as the server stored it (the match report); absent when not stored. */
+  myTimeMs?: number;
 }
 
 export interface RatingMove {
@@ -195,6 +197,8 @@ export interface RatedResult {
   frozen: FrozenLine | null;
   /** Placement's results including this match, while in placement. */
   placementResults: readonly PlacementResult[] | null;
+  /** The matches this placement takes: 5 the first time, 3 after a season reset (the match report). */
+  placementOf?: 5 | 3;
   /** After the 5th placement match: the reveal. */
   reveal: {
     rank: RankView;
