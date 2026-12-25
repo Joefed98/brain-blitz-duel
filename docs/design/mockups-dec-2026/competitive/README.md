@@ -2,6 +2,16 @@
 
 Pictures only. Nothing in the app or its checks changed, and this branch is never merged. Open `index.html` for the gallery (it needs `img/` and `clips/` beside it).
 
+## Round 4
+
+Passed: spectator view D, the full-page radar B with the time, Daily card A (now with the score alone, centred) and the lines by game, all rewritten as name, verb, thing.
+
+| Piece | Drawn | Recommended |
+|---|---|---|
+| Event line as a ticker in A's slot | 1, standing still: steps left only when a line lands; 2, drifting: slides left all the time. Each in a room of 4 and of 16, beside A as it was | **1**: every line whole and still, and it moves only when there's news |
+
+Names start with `kS` (standing still), `kD` (drifting), `kB` (A as it was); `clips/kT-*` shows all three together. Pictures turned down in rounds 2 and 3 are in this branch's history. The sources added are `line4.tsx` and `round4.css`.
+
 ## Round 3
 
 Joe passed the full-page radar (B, now with the time small and quiet), the career rating box (C) and all three Daily cards, with one rule: a part-filled square fills in proportion to the score.

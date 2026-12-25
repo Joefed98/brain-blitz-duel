@@ -1,0 +1,6 @@
+/* Round 4: the ticker inside A's slot. */
+.tk { position: relative; flex: none; height: 30px; overflow: hidden; background: linear-gradient(180deg, #22305E, #1B2750); } .tk-q { position: absolute; inset: 0; display: flex; align-items: center; gap: 9px; padding: 0 12px; font-size: 13px; line-height: 16px; padding-top: 1px; white-space: nowrap; } .tk-q b { font-weight: 800; } .tk-q span { font-weight: 600; color: #D5DCF5; }
+.tk-l { position: absolute; top: 0; height: 30px; display: flex; align-items: center; gap: 5px; padding: 0 8px 0 7px; box-sizing: border-box; white-space: nowrap; font-size: 12px; line-height: 16px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 58%, #1B2750), color-mix(in srgb, var(--c) 22%, #1B2750) 85%); box-shadow: inset 1px 0 0 rgb(255 255 255 / .55); } .tk-l[data-first] { box-shadow: none; } .tk-l b { font-weight: 800; } .tk-l b[data-l] { font-stretch: 80%; } .tk-l > span:last-child { font-weight: 600; }
+.tk-l[data-you] { color: #14172E; background: linear-gradient(90deg, #FFE9A8, #F2C14E); } .tk-l[data-you] > span:last-child { font-weight: 700; }
+/* The Daily card, grid: the score alone, centred. */
+.sc.a .sc-t { justify-content: center; }

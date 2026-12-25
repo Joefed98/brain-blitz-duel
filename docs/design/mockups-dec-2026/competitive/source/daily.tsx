@@ -20,15 +20,15 @@ const fill = (s: number | null, k: number) => Math.max(0, Math.min(1, ((s ?? 0) 
 const Sq = ({ s, i }: { s: number | null; i: number }) => <span className="dq" style={v({ "--c": COL[i]! })} role="img" aria-label={`${s ?? 0} of 200`}>{[0, 1, 2, 3, 4].map((k) => { const f = fill(s, k); return <i key={k} data-full={f === 1 ? "" : undefined}>{f > 0 ? <u style={{ width: `${f * 100}%` }} /> : null}</i>; })}</span>;
 const Score = ({ s }: { s: number | null }) => s === 0 ? null : (s === null ? <b className="ds ms">Missed</b> : <b className="ds" data-max={s === 200 ? "" : undefined}>{s}</b>);
 const Btns = ({ D }: { D: DD }) => D.d === "empty" ? <div className="db"><Button variant="gold" size={56} block>Play today’s Daily</Button><Button variant="secondary" size={52} block>Today’s board</Button></div> : <div className="db"><Button variant="gold" size={56} block>Share</Button><Button variant="secondary" size={52} block>Today’s board</Button></div>;
-const Total = ({ D, cls = "" }: { D: DD; cls?: string }) => <div className={`dt ${cls}`}><strong>{n(D.total)}</strong><span>of 1,200</span></div>;
+const Total = ({ D, cls = "" }: { D: DD; cls?: string }) => <div className={`dt ${cls}`}><strong>{n(D.total)}</strong>{cls === "one" ? null : <span>of 1,200</span>}</div>;
 const Meta = ({ D }: { D: DD }) => <p className="dm"><span>{D.place}</span><span>{D.streak}</span></p>;
 const Mark = ({ c = "#EEF2FF" }: { c?: string }) => <span className="wm" style={{ color: c }}>JOULZ</span>;
 const Motif = ({ t, s }: { t: string; s: number }) => <GameMotif type={t as never} size={s} />;
 
 /* A. The grid */
 const RowA = ({ D, i }: { D: DD; i: number }) => <div className="ga" data-e={D.d === "empty" ? "" : undefined} style={v({ "--c": COL[i]! })}><div><b>{CATS[i]}</b><FitText as="small">{G(D.g[i]!)}</FitText></div><Sq s={D.s[i]!} i={i} /><Score s={D.s[i]!} /></div>;
-const PageA = ({ D }: { D: DD }) => <div className="pg dy a" data-day={D.d}><Head title="Daily Puzzle" right={D.short} /><Total D={D} /><Meta D={D} /><div className="pn ga-p">{CATS.map((c, i) => <RowA key={c} D={D} i={i} />)}</div><Btns D={D} /></div>;
-const CardA = ({ D }: { D: DD }) => <div className="sc a"><div className="sc-h"><Mark /><span>Daily Puzzle, {D.short}</span></div><div className="sc-t"><strong>{n(D.total)}</strong><span>of 1,200</span></div><div className="sc-g">{CATS.map((c, i) => <div key={c} style={v({ "--c": COL[i]! })}><b>{c}</b><Sq s={D.s[i]!} i={i} /></div>)}</div><p className="sc-f"><b>Can you beat {n(D.total)}?</b><span>joulz.uk/daily</span></p></div>;
+const PageA = ({ D }: { D: DD }) => <div className="pg dy a" data-day={D.d}><Head title="Daily Puzzle" right={D.short} /><Total D={D} cls="one" /><Meta D={D} /><div className="pn ga-p">{CATS.map((c, i) => <RowA key={c} D={D} i={i} />)}</div><Btns D={D} /></div>;
+const CardA = ({ D }: { D: DD }) => <div className="sc a solo"><div className="sc-h"><Mark /><span>Daily Puzzle, {D.short}</span></div><div className="sc-t"><strong>{n(D.total)}</strong></div><div className="sc-g">{CATS.map((c, i) => <div key={c} style={v({ "--c": COL[i]! })}><b>{c}</b><Sq s={D.s[i]!} i={i} /></div>)}</div><p className="sc-f"><b>Can you beat {n(D.total)}?</b><span>joulz.uk/daily</span></p></div>;
 
 /* B. The wall: the squares are the page */
 const PageB = ({ D }: { D: DD }) => <div className="pg dy b" data-day={D.d}><Head title="Daily Puzzle" right={D.short} /><div className="b-h"><Total D={D} /><Meta D={D} /></div><div className="wall">{CATS.map((c, i) => <div key={c} className="wr" style={v({ "--c": COL[i]! })}><Sq s={D.s[i]!} i={i} /><div><b>{c}</b><FitText as="small">{G(D.g[i]!)}</FitText><Score s={D.s[i]!} /></div></div>)}</div><Btns D={D} /></div>;

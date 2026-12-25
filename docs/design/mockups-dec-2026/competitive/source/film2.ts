@@ -18,6 +18,8 @@ const w3 = (o: object, sw: number, to: string) => ({ page: "watch3", o: { ...o, 
 C["wD-ranked"] = w3({ v: "D", kind: "ranked" }, 5000, "priya"); C["wD-room"] = w3({ v: "D", kind: "room" }, 4000, "kez");
 C["wE-ranked"] = w3({ v: "E", kind: "ranked", op: 2500 }, 5000, "priya"); C["wE-room"] = w3({ v: "E", kind: "room", op: 1800, sh: 6000 }, 4000, "kez");
 for (const game of ["arcade", "puzzle"]) for (const how of ["feed", "slot"]) C[`k${how === "feed" ? "F" : "A"}-${game}`] = { page: "round3", o: { how, game }, from: 0, to: 8000 };
+// Round 4: the ticker both ways and A as it was, quiet and busy.
+for (const [k, how] of [["S", "step"], ["D", "drift"], ["B", "slot"]] as const) for (const game of ["arcade", "puzzle"]) for (const n of [4, 16]) C[`k${k}-${game}-${n === 4 ? "quiet" : "busy"}`] = { page: "round4", o: { how, game, n }, from: 0, to: 8000 };
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" }), todo = Object.keys(C).filter((k) => ids.some((i) => k.startsWith(i)));
 const run = async () => { for (let id = todo.shift(); id; id = todo.shift()) { const k = C[id]!;
   const { page, context } = await openThemeScreen(b, origin, BASES.bare!(), { name: "f", w: 390, h: 844, scale: 2, reducedMotion: true } as never);
@@ -25,7 +27,7 @@ const run = async () => { for (let id = todo.shift(); id; id = todo.shift()) { c
   const seek = (t: number) => page.evaluate(async ([p, o]) => { (window as never as { mock: (a: unknown, b: unknown) => void }).mock(p, o); await Promise.all([...document.querySelectorAll<HTMLImageElement>("img.rec")].map((i) => i.decode().catch(() => 0))); }, [k.page, { ...k.o, t, again: 1 }] as const);
   await seek(k.from); await page.waitForTimeout(900);
   const cdp = await context.newCDPSession(page), ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "24", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `${out}/${id}.mp4`], { stdio: ["pipe", "inherit", "inherit"] });
-  for (let t = k.from; t <= k.to; t += 1000 / FPS) { await seek(t); const { data } = await cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 93 }); if (!ff.stdin.write(Buffer.from(data, "base64"))) await new Promise((r) => ff.stdin.once("drain", r)); }
+  for (let t = k.from; t <= k.to; t += 1000 / FPS) { await seek(t); const { data } = await cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 93, ...(process.env["TOP"] ? { clip: { x: 0, y: 0, width: 390, height: Number(process.env["TOP"]), scale: 2 } } : {}) }); if (!ff.stdin.write(Buffer.from(data, "base64"))) await new Promise((r) => ff.stdin.once("drain", r)); }
   ff.stdin.end(); await new Promise((r) => ff.on("close", r)); await context.close(); console.log("filmed", id);
 } };
 await Promise.all([run(), run(), run()]); await b.close(); process.exit(0);

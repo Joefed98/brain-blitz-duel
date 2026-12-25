@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import "./mock.css";
 import "./round2.css";
 import "./round3.css";
+import "./round4.css";
 import { setLong } from "./kit";
 import { PAGES } from "./pages";
 let root: Root | null = null, on = "", put: HTMLElement | null = null;

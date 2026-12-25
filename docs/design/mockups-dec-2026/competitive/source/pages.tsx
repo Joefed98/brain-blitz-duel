@@ -9,6 +9,7 @@ import * as V from "./watch2";
 import * as L from "./line";
 import { Watch3, type W3 } from "./watch3";
 import { Round3, type F3 } from "./line3";
+import { Round4, type T4 } from "./line4";
 export interface Page { into?: ["after" | "before" | "replace", string]; draw: (o: never) => ReactNode }
 type S = { solo?: boolean };
 const HOME = ".hp-home .hp-banner", ROOMS = ".hp-home .hp-friends-play", COMP = ".cp-page .rt-home";
@@ -34,5 +35,6 @@ export const PAGES: Record<string, Page> = {
   daily: { draw: (o: { dir: "A" }) => <D.DailyPage {...o} /> }, "daily-card": { draw: (o: { dir: "A" }) => <D.DailyCardOnly {...o} /> }, "daily-chat": { draw: (o: { dir: "A" }) => <D.DailyChat {...o} /> },
   watch: { draw: (o: V.WP) => <V.Watch {...o} /> }, round: { draw: (o: L.LP) => <L.Round {...o} /> },
   watch3: { draw: (o: W3) => <Watch3 {...o} /> }, round3: { draw: (o: F3) => <Round3 {...o} /> },
+  round4: { draw: (o: T4) => <Round4 {...o} /> },
   items: { draw: (o: { dir: string }) => <F.Items {...o} /> },
 };

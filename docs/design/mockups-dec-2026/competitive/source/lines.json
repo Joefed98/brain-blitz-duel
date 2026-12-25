@@ -8,7 +8,7 @@
     "lines": [
      {
       "m": "They are past the slalom with the last two barriers left",
-      "w": "Sol is on the final sprint",
+      "w": "Sol reached the final sprint",
       "sent": "place",
       "phone": "yes",
       "kept": "replay"
@@ -22,7 +22,7 @@
     "lines": [
      {
       "m": "The wall is down to its last ten bricks",
-      "w": "Sol is down to ten bricks",
+      "w": "Sol has ten bricks left",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -50,7 +50,7 @@
     "lines": [
      {
       "m": "The gunship is destroyed, after wave three",
-      "w": "Sol brought down the gunship",
+      "w": "Sol destroyed the gunship",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -71,7 +71,7 @@
     "lines": [
      {
       "m": "The fifth and last wave begins",
-      "w": "Sol is on wave five",
+      "w": "Sol reached the last wave",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -85,7 +85,7 @@
     "lines": [
      {
       "m": "Their streak of perfect notes reaches 50, once a run",
-      "w": "Sol hit 50 perfects in a row",
+      "w": "Sol hit 50 perfects",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -99,7 +99,7 @@
     "lines": [
      {
       "m": "The first loop that closes round five or more stars",
-      "w": "Sol circled five or more stars",
+      "w": "Sol circled five stars",
       "sent": "",
       "phone": "yes",
       "kept": "replay"
@@ -113,7 +113,7 @@
     "lines": [
      {
       "m": "Their fourth of five cargoes is delivered",
-      "w": "Sol has one delivery to go",
+      "w": "Sol has one delivery left",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -148,7 +148,7 @@
     "lines": [
      {
       "m": "The first time one block clears four rows together",
-      "w": "Sol cleared four rows at once",
+      "w": "Sol cleared four rows",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -162,14 +162,14 @@
     "lines": [
      {
       "m": "The first time they dig into the bottom of the four layers",
-      "w": "Sol reached the deepest layer",
+      "w": "Sol reached the bottom layer",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "The first single trip that banks more than 50 of the 200 needed",
-      "w": "Sol banked a haul of over 50",
+      "w": "Sol banked a big haul",
       "sent": "score",
       "phone": "yes",
       "kept": "replay"
@@ -183,7 +183,7 @@
     "lines": [
      {
       "m": "They set off for the fifth and last pad",
-      "w": "Sol is on the last pad",
+      "w": "Sol has one pad left",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -209,14 +209,14 @@
     "lines": [
      {
       "m": "Nine of twelve arrows shot, so the fourth set begins",
-      "w": "Sol is on the last set",
+      "w": "Sol reached the last set",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "All three arrows of a set score ten, first time only",
-      "w": "Sol hit three tens in one set",
+      "w": "Sol hit three tens",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -230,7 +230,7 @@
     "lines": [
      {
       "m": "Their first called basket off two objects",
-      "w": "Sol sank one off two objects",
+      "w": "Sol made a double",
       "sent": "score",
       "phone": "yes",
       "kept": "yes"
@@ -244,14 +244,14 @@
     "lines": [
      {
       "m": "They tee off on the fifth and last hole",
-      "w": "Sol is on the last hole",
+      "w": "Sol reached the last hole",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "They hole any tee shot",
-      "w": "Sol made a hole in one",
+      "w": "Sol hit a hole in one",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -265,7 +265,7 @@
     "lines": [
      {
       "m": "Every ball needed is potted and only the black is left",
-      "w": "Sol is on the black",
+      "w": "Sol reached the black",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -279,14 +279,14 @@
     "lines": [
      {
       "m": "Their first stone to stop on the button",
-      "w": "Sol stopped one on the button",
+      "w": "Sol hit the button",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "Seven of eight stones thrown",
-      "w": "Sol is on their last stone",
+      "w": "Sol has one stone left",
       "sent": "",
       "phone": "yes",
       "kept": "replay"
@@ -328,7 +328,7 @@
      },
      {
       "m": "Five goals in a row, once a run",
-      "w": "Sol has scored five in a row",
+      "w": "Sol scored five in a row",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -342,7 +342,7 @@
     "lines": [
      {
       "m": "They cross the line to start the second and last lap",
-      "w": "Sol is on the last lap",
+      "w": "Sol started the last lap",
       "sent": "place",
       "phone": "yes",
       "kept": "replay"
@@ -356,14 +356,14 @@
     "lines": [
      {
       "m": "Their first ball into the gold cup",
-      "w": "Sol rolled into the gold cup",
+      "w": "Sol hit the gold cup",
       "sent": "score",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "Eight of nine balls rolled",
-      "w": "Sol is on the last ball",
+      "w": "Sol has one ball left",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -377,7 +377,7 @@
     "lines": [
      {
       "m": "They pass the second and last split before the finish",
-      "w": "Sol is past the last split",
+      "w": "Sol passed the last split",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -391,7 +391,7 @@
     "lines": [
      {
       "m": "They start the third and last lap",
-      "w": "Sol is on the last lap",
+      "w": "Sol started the last lap",
       "sent": "",
       "phone": "yes",
       "kept": "replay"
@@ -405,7 +405,7 @@
     "lines": [
      {
       "m": "They are one goal short of the target",
-      "w": "Sol needs one more goal",
+      "w": "Sol needs one goal",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -424,7 +424,7 @@
     "lines": [
      {
       "m": "Their first suit is complete, Ace to the deal's top card",
-      "w": "Sol got a whole suit home",
+      "w": "Sol completed a suit",
       "sent": "",
       "phone": "yes",
       "kept": "replay"
@@ -438,7 +438,7 @@
     "lines": [
      {
       "m": "The last bridge tile comes off the board",
-      "w": "Sol lifted the last bridge",
+      "w": "Sol cleared the last bridge",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -452,14 +452,14 @@
     "lines": [
      {
       "m": "The second of three peak tops is cleared",
-      "w": "Sol cleared the second peak",
+      "w": "Sol has one peak left",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "Ten cards in a row without drawing, the first time",
-      "w": "Sol is on a run of ten",
+      "w": "Sol cleared ten in a row",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -473,7 +473,7 @@
     "lines": [
      {
       "m": "The 19th of 20 cards is placed",
-      "w": "Sol is on the last card",
+      "w": "Sol has one card left",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -494,7 +494,7 @@
     "lines": [
      {
       "m": "Six of their seven cards are in sets or runs",
-      "w": "Sol is one card from going out",
+      "w": "Sol needs one card",
       "sent": "score",
       "phone": "yes",
       "kept": "yes"
@@ -513,14 +513,14 @@
     "lines": [
      {
       "m": "30 gates cleared in a row",
-      "w": "Sol cleared 30 gates in a row",
+      "w": "Sol cleared 30 in a row",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "The tenth gold landing, the most that score",
-      "w": "Sol has ten gold landings",
+      "w": "Sol landed ten golds",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -534,14 +534,14 @@
     "lines": [
      {
       "m": "90% of the course done",
-      "w": "Sol is near the finish line",
+      "w": "Sol is near the finish",
       "sent": "place",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "The first time the pterodactyl catches them",
-      "w": "Sol was caught by the pterodactyl",
+      "w": "Sol got caught",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -555,7 +555,7 @@
     "lines": [
      {
       "m": "90% of the tower climbed",
-      "w": "Sol is close to the summit",
+      "w": "Sol is near the summit",
       "sent": "place",
       "phone": "yes",
       "kept": "yes"
@@ -583,7 +583,7 @@
     "lines": [
      {
       "m": "The 30th of 40 floors lands",
-      "w": "Sol is 30 floors up",
+      "w": "Sol built 30 floors",
       "sent": "score",
       "phone": "yes",
       "kept": "yes"
@@ -604,7 +604,7 @@
      },
      {
       "m": "Their first trip through a black hole",
-      "w": "Sol flew through a black hole",
+      "w": "Sol entered a black hole",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -618,14 +618,14 @@
     "lines": [
      {
       "m": "They leave the second floor and reach the Treasury, the last of three",
-      "w": "Sol is on the last floor",
+      "w": "Sol reached the last floor",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "The gold bar on the last floor is picked up",
-      "w": "Sol took the last gold bar",
+      "w": "Sol took the last bar",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -653,14 +653,14 @@
     "lines": [
      {
       "m": "A deposit made at the full ×6 multiplier",
-      "w": "Sol banked at ×6",
+      "w": "Sol banked ×6",
       "sent": "",
       "phone": "work out",
       "kept": "replay"
      },
      {
       "m": "A surge wipes a charge that had reached ×6",
-      "w": "Sol lost a ×6 charge",
+      "w": "Sol lost ×6",
       "sent": "",
       "phone": "work out",
       "kept": "replay"
@@ -674,7 +674,7 @@
     "lines": [
      {
       "m": "90% of the course done",
-      "w": "Sol is near the finish gate",
+      "w": "Sol is near the finish",
       "sent": "place",
       "phone": "yes",
       "kept": "yes"
@@ -688,7 +688,7 @@
     "lines": [
      {
       "m": "One Lance shot breaks six rocks or more, a whole storm column",
-      "w": "Sol broke six rocks with one Lance",
+      "w": "Sol broke six rocks",
       "sent": "",
       "phone": "yes",
       "kept": "replay"
@@ -702,14 +702,14 @@
     "lines": [
      {
       "m": "Their land first reaches the target",
-      "w": "Sol reached the land target",
+      "w": "Sol reached the target",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "The third and last beacon is taken",
-      "w": "Sol has all three beacons",
+      "w": "Sol took every beacon",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -730,13 +730,13 @@
      },
      {
       "m": "The last alarm is fixed with every one fixed cleanly",
-      "w": "Sol cleared every alarm cleanly",
+      "w": "Sol fixed every alarm",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      }
     ],
-    "note": "The meltdown line takes the place of “finished”."
+    "note": "“Had a meltdown” takes the place of “finished”."
    }
   ]
  },
@@ -749,7 +749,7 @@
     "lines": [
      {
       "m": "The last maze but one is done",
-      "w": "Sol is on the last maze",
+      "w": "Sol reached the last maze",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -763,14 +763,14 @@
     "lines": [
      {
       "m": "Their first jackpot gem goes off",
-      "w": "Sol set off a jackpot gem",
+      "w": "Sol hit a jackpot",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "Every colour's goal is down to nothing left",
-      "w": "Sol met every colour goal",
+      "w": "Sol met every goal",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -784,7 +784,7 @@
     "lines": [
      {
       "m": "The sixth and last chest is freed",
-      "w": "Sol freed all six chests",
+      "w": "Sol freed every chest",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -798,7 +798,7 @@
     "lines": [
      {
       "m": "The ninth coin is potted and level 10 of 10 opens",
-      "w": "Sol is on the last level",
+      "w": "Sol reached the last level",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -812,7 +812,7 @@
     "lines": [
      {
       "m": "24 fresh tiles in a row, the streak that earns full marks",
-      "w": "Sol ran 24 fresh tiles in a row",
+      "w": "Sol ran 24 in a row",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -826,7 +826,7 @@
     "lines": [
      {
       "m": "The last wave is sent in",
-      "w": "Sol is facing the last wave",
+      "w": "Sol reached the last wave",
       "sent": "",
       "phone": "yes",
       "kept": "replay"
@@ -851,7 +851,7 @@
     "lines": [
      {
       "m": "The fourth of the five words is solved",
-      "w": "Sol is on the last word",
+      "w": "Sol reached the last word",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -933,7 +933,7 @@
     "lines": [
      {
       "m": "They play a word using every tile, which refills the ring; once a round at most",
-      "w": "Sol played the every-tile word",
+      "w": "Sol used every tile",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -952,7 +952,7 @@
     "lines": [
      {
       "m": "Normal only: the first pair of scales balances and the second pair opens",
-      "w": "Sol is on the last pair of scales",
+      "w": "Sol reached the last scales",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -966,7 +966,7 @@
     "lines": [
      {
       "m": "Only the last target is left: the third on Easy, the fifth on other levels. A reset can send them back to the start, so fire the first time only.",
-      "w": "Sol is on the last target",
+      "w": "Sol reached the last target",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -980,7 +980,7 @@
     "lines": [
      {
       "m": "Ten of the 15 numbers are placed and the third line opens",
-      "w": "Sol is on the last line",
+      "w": "Sol reached the last line",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -994,7 +994,7 @@
     "lines": [
      {
       "m": "The first pair of pyramids passes its check and the second pair opens",
-      "w": "Sol is on the last two pyramids",
+      "w": "Sol reached the last pyramids",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -1014,7 +1014,7 @@
     "lines": [
      {
       "m": "Hard and Expert only: only the last target is left, the second on Hard and the third on Expert",
-      "w": "Sol is on the last target",
+      "w": "Sol reached the last target",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -1033,7 +1033,7 @@
     "lines": [
      {
       "m": "The last board starts: the sixth on Easy, the eighth on other levels. A break only restarts that board, so fire once.",
-      "w": "Sol is on the last board",
+      "w": "Sol reached the last board",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -1085,7 +1085,7 @@
     "lines": [
      {
       "m": "Only the last target is left: the eighth on Easy and Expert, the tenth on Normal and Hard",
-      "w": "Sol is on the last target",
+      "w": "Sol reached the last target",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -1099,7 +1099,7 @@
     "lines": [
      {
       "m": "They hit 20 gophers in a row with no wrong tap. A miss starts the count again, so fire the first time only.",
-      "w": "Sol hit 20 gophers in a row",
+      "w": "Sol hit 20 in a row",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -1124,7 +1124,7 @@
     "lines": [
      {
       "m": "They have picked the right cup after ten shuffles in a row, of the 12 in a round; can only happen once",
-      "w": "Sol got 10 shuffles right in a row",
+      "w": "Sol got ten in a row",
       "sent": "",
       "phone": "work out",
       "kept": "yes"
@@ -1158,20 +1158,20 @@
     "lines": [
      {
       "m": "Their landings reach the level's goal (18 on Easy, 26 on Normal, 32 on Hard, 38 on Expert; a low-fuel plane counts two) with planes still coming",
-      "w": "Sol reached the landing goal",
+      "w": "Sol reached the goal",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "Two of their planes touch, which ends their run early",
-      "w": "Sol had two planes touch",
+      "w": "Sol crashed two planes",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      }
     ],
-    "note": "The planes-touch line takes the place of “finished”."
+    "note": "“Crashed two planes” takes the place of “finished”."
    },
    {
     "t": "commonground",
@@ -1185,7 +1185,7 @@
     "lines": [
      {
       "m": "They move on to the second of the two pictures",
-      "w": "Sol is on the second picture",
+      "w": "Sol reached the last picture",
       "sent": "",
       "phone": "yes",
       "kept": "replay"
@@ -1216,7 +1216,7 @@
     "lines": [
      {
       "m": "The last board comes up (board 3 of 3; board 2 of 2 on Easy)",
-      "w": "Sol is on the last board",
+      "w": "Sol reached the last board",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -1230,7 +1230,7 @@
     "lines": [
      {
       "m": "Their first fall into a hole, which puts them and the ice back to the start",
-      "w": "Sol fell and is back at the start",
+      "w": "Sol fell in a hole",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -1244,14 +1244,14 @@
     "lines": [
      {
       "m": "The first safe shot that lights every gem but one",
-      "w": "Sol lit all but one gem",
+      "w": "Sol has one gem left",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
      },
      {
       "m": "One shot left after a miss",
-      "w": "Sol is on their last shot",
+      "w": "Sol has one shot left",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -1265,7 +1265,7 @@
     "lines": [
      {
       "m": "The first time they open the red valve",
-      "w": "Sol let the water in",
+      "w": "Sol opened the valve",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -1328,7 +1328,7 @@
     "lines": [
      {
       "m": "A Go sends home every marble but one, for the first time, and more than the board sends by itself. Not on Easy, where the board often starts one short",
-      "w": "Sol got all but one marble home",
+      "w": "Sol has one marble left",
       "sent": "",
       "phone": "work out",
       "kept": "replay"
@@ -1356,7 +1356,7 @@
     "lines": [
      {
       "m": "The two corners join into one flood",
-      "w": "Sol joined the two corners",
+      "w": "Sol joined the corners",
       "sent": "",
       "phone": "yes",
       "kept": "replay"
@@ -1424,7 +1424,7 @@
     "lines": [
      {
       "m": "Their first closed loop. They can still open it and look for a shorter one until they press Finish",
-      "w": "Sol closed their loop",
+      "w": "Sol closed the loop",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -1438,7 +1438,7 @@
     "lines": [
      {
       "m": "One try left and the code not cracked",
-      "w": "Sol is on their last try",
+      "w": "Sol has one try left",
       "sent": "",
       "phone": "yes",
       "kept": "yes"
@@ -1464,7 +1464,7 @@
     "lines": [
      {
       "m": "The largest ring lands on the gold post for the first time: the turning point, since every other ring stacks on it",
-      "w": "Sol got the biggest ring home",
+      "w": "Sol placed the biggest ring",
       "sent": "",
       "phone": "yes",
       "kept": "replay"
