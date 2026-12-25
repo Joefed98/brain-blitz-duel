@@ -710,6 +710,18 @@
   Sheets and what is left: `docs/build-dec-2026/differences/app-screens.md`; `scripts/shots/app-screens-shots.ts` and
   `loading-mark-shots.ts` take the frames.
 
+- **The icon is E, and the opening starts on its navy (25 Dec 2026, picked by Joe).** View only.
+  *Icon*: the signed C3 render relit (`scripts/brand-icon-art.ts`): pale-to-deep gold with a lit left edge, on black running
+  down to navy. The colours are the `--jz-icon-*` tokens; `bun scripts/brand-icons.ts` draws every size into
+  `docs/design/app-icon/E` and copies them to `public/app-icon-e-*` and `favicon-e-*` (new addresses, as for C3). Against the
+  picked mockup the foot's gold is lifted and the navy deeper, so the foot reads at 29 and 16 px (contrast 5.1 to 7.5 and
+  4.2 to 7.2); at 32 px and under the tail is lifted a little more. C3's files stay as the source. The solve burst's logo is unchanged.
+  *Opening*: the iPhone launch images and the first paint lie on the same navy (`.jz-launch-navy`), which holds for a quarter of
+  the charge and fades to `--jz-bg` by its end, before Home shows. Timing is unchanged (1.11 s to Home). If the opening has to
+  leave with no time left, the navy goes on fading with the ground, never cut. The dial now stands on a whole pixel in both, so
+  it no longer shifts by half a pixel on screens of odd width or height. The launch images keep 112 colours, under the 60 KB limit.
+  Before and after, filmstrips: `docs/mockups/icon-e-build-dec-2026/index.html`.
+
 - **Practice's flow and an honest GO (24 Dec 2026, Joe's brief on the audit's findings 1-5, 7, 10-13).** Display and flow only; no
   room phase, clock, deal, score, stamp or stored data changed.
   *GO* comes on the round's first drawn frame that takes taps, in rooms and Practice, never on a timer

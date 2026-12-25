@@ -39,6 +39,9 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    winner's card once (a sweep), stand behind the trophy (rays) and settle as a glow, and the winner's card lands with
    one cyan burst. These lights only watch the show: they start on its beats and change no timing. Reduce Motion and
    Battery saver show the settled look.
+   **The opening's named exception** (25 Dec 2026, Joe's icon E): the launch images and the opening's first moment lie on the
+   app icon's black-to-navy gradient (`--jz-icon-navy-mid`, `--jz-icon-navy`), which fades to `--jz-bg` as the bolt charges,
+   and its bolt takes the icon's gold (`--jz-icon-gold-1`, `-3`, `-5`). The `--jz-icon-*` tokens are for the icon and the opening only.
    **The slate on the room screens** (24 Dec 2026, Joe): Rooms, the lobby, Match found, finished early and the TV stand
    on the results screens' slate and soft sheen (`.jz-results-bg`; ask for it with `PhoneShell results`, never copy it).
    Match found also lights each half of the page in its player's colour, meeting in cyan. Nothing else there glows.
