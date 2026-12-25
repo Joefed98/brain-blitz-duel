@@ -840,7 +840,7 @@ export const setRoomSettingsFn = createServerFn({ method: "POST" })
       // The room's format (stage 9; roomFormats/format.ts): refused while formats are off.
       ...(data.mode !== undefined ? { format: { mode: data.mode, extras: data.extras ?? [] } } : {}),
       // A party room (live/lastRound.ts): refused while party rooms are off.
-      ...(data.party ? { party: { showLastRound: data.showLastRound === true } } : {}),
+      ...(data.party ? { party: { showLastRound: data.showLastRound !== false } } : {}),
       ...(data.scoring !== undefined ? { scoring: data.scoring } : {}),
     });
     return result.ok ? { ok: true as const } : result;

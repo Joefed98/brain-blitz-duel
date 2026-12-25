@@ -1,9 +1,9 @@
 /**
- * The one exception to the dark last round (finalRound.ts): a party room whose host chose to show it (Joe, 24 Dec 2026). Off
- * unless chosen, and never in a rated or tournament room, whatever its settings say. The database keeps the same rule for
- * the live topics (public.room_topic_allowed). Pure.
+ * The one exception to the dark last round (finalRound.ts): a party room, one its host marks as such. It shows its last
+ * round, because the TV needs its finale, unless the host turns that off (Joe, 25 Dec 2026). Never in a rated or tournament
+ * room, whatever its settings say. The database keeps the same rule for the live topics (public.room_topic_allowed). Pure.
  *
- * Stored with the room's other settings (roomSettings.ts): `party:room`, and `party:final` for a last round that is shown.
+ * Stored with the room's other settings (roomSettings.ts): `party:room`, and `party:dark` when the host turned it off.
  */
 import { PARTY_ROOMS_ON } from "@/config/partyRoomsConfig";
 import { checkOverride } from "@/lib/checkOverride";
@@ -15,15 +15,15 @@ export interface PartySettings {
 }
 
 const ROOM = "party:room";
-const FINAL = "party:final";
+const DARK = "party:dark";
 
 export function encodeParty(party: PartySettings | undefined): string[] {
-  return party ? [ROOM, ...(party.showLastRound ? [FINAL] : [])] : [];
+  return party ? [ROOM, ...(party.showLastRound ? [] : [DARK])] : [];
 }
 
-/** Null for a room that isn't a party room, `party:final` alone included. */
+/** Null for a room that isn't a party room, `party:dark` alone included. */
 export function readParty(stored: unknown): PartySettings | null {
-  return Array.isArray(stored) && stored.includes(ROOM) ? { showLastRound: stored.includes(FINAL) } : null;
+  return Array.isArray(stored) && stored.includes(ROOM) ? { showLastRound: !stored.includes(DARK) } : null;
 }
 
 /** Party rooms on for this server or device: the config, or a check's stand-in (never in production). */

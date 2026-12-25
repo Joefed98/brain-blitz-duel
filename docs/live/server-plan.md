@@ -676,12 +676,12 @@ would be the first thing to move out.
 
 ## 15. Watching a room's last round
 
-Nobody may watch a room's last round until the winner is shown. **A party room's host may choose to show it.** Off by default, and
-off altogether while `PARTY_ROOMS_ON` (`src/config/partyRoomsConfig.ts`) is false: the server refuses a party room's settings, so
-no room is one.
+Nobody may watch a room's last round until the winner is shown. **A party room shows it, unless its host turns that off** (Joe, 25
+December 2026: the TV needs its finale). A party room is one its host marks as such. All of it is off while
+`PARTY_ROOMS_ON` (`src/config/partyRoomsConfig.ts`) is false: the server refuses a party room's settings, so no room is one.
 
-- **What a party room is**: two words stored with the room's other settings, `party:room` and, if its last round is shown,
-  `party:final`. A host makes the choice each time; it isn't carried to their next room.
+- **How it is stored**: with the room's other settings, `party:room`, and `party:dark` if the host turned the last round off.
+  Neither is carried to the host's next room.
 - **What opens**: the TV's live scores and its place at the room's match, the race strip, and Follow for players who have finished.
   Racing's ghost cars stay off in every last round, as they are.
 - **What never does**: a rated or tournament room, whatever its settings say.

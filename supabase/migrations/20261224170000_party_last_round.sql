@@ -1,8 +1,8 @@
--- Party rooms may show their last round (24 Dec 2026; docs/live/server-plan.md section 15). Additive and idempotent; no stored row
+-- Party rooms show their last round unless the host turns that off (24 and 25 Dec 2026; docs/live/server-plan.md section 15). Additive and idempotent; no stored row
 -- is changed, no policy is added.
 --
 -- public.room_topic_allowed is the 5 Dec 2026 function (20261205110000_room_tv_live.sql) exactly, plus `shown`: in a room whose
--- stored settings carry both `party:room` and `party:final`, and which is no rated or tournament match, the last round's live
+-- stored settings carry `party:room` and not `party:dark`, and which is no rated or tournament match, the last round's live
 -- and Follow topics open as any other round's do. No room has those settings while party rooms are off
 -- (src/config/partyRoomsConfig.ts), so until then it answers every question as before.
 CREATE OR REPLACE FUNCTION public.room_topic_allowed(p_topic text, p_write boolean)
@@ -47,10 +47,10 @@ BEGIN
     RETURN false;
   END IF;
   r := m[3]::integer;
-  -- A party room whose host chose to show its last round (24 Dec 2026): both tokens, and never a rated or tournament room.
+  -- A party room whose host didn't turn its last round off, and never a rated or tournament room.
   shown := EXISTS (
     SELECT 1 FROM public.duels d
-    WHERE d.id = m[2]::uuid AND d.selected_categories @> '["party:room", "party:final"]'::jsonb
+    WHERE d.id = m[2]::uuid AND d.selected_categories @> '["party:room"]'::jsonb AND NOT d.selected_categories @> '["party:dark"]'::jsonb
       AND NOT EXISTS (SELECT 1 FROM public.mm_matches mm WHERE mm.duel_id = d.id)
       AND NOT EXISTS (SELECT 1 FROM public.tournament_arena_duels ta WHERE ta.duel_id = d.id)
       AND NOT EXISTS (SELECT 1 FROM public.tournament_matches tm WHERE tm.duel_id = d.id)

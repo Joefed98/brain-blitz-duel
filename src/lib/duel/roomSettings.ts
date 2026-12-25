@@ -332,14 +332,14 @@ export function validateRoomSettings(
     const fits = checkFormat(format.format, rounds, eligibleCount(picks));
     if (!fits.ok) return fits;
   }
-  // A party room (optional: a phone that doesn't send it makes an ordinary room). Its last round is dark unless the host says so.
+  // A party room (optional: a phone that doesn't send it makes an ordinary room). Its last round is shown unless the host says not.
   const party = value.party as { showLastRound?: unknown } | null | undefined;
   if (party && !partyRoomsOn()) return { ok: false, message: "Party rooms aren’t available yet." };
   return {
     ok: true,
     settings: withParty(
       withRoomFormat(withRoomLevel({ picks, rounds }, isLevel(value.level) ? value.level : NORMAL), format.format),
-      party ? { showLastRound: party.showLastRound === true } : undefined,
+      party ? { showLastRound: party.showLastRound !== false } : undefined,
     ),
   };
 }

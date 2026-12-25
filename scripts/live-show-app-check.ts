@@ -6,9 +6,9 @@
  *  2. The ask: signed, it is answered with exactly the view the TV gets by asking today, and whether anything live may go with
  *     it: never in a dark last round, a rated room or outside play. Refused: unsigned, old, another room's code.
  *  3. Switched off, a heartbeat and a reaction say nothing new.
- *  4. Party rooms: refused while off; on, the last round is dark unless the host chose otherwise; never carried to a new room.
+ *  4. Party rooms: refused while off; on, the last round is shown unless the host turned that off; never carried to a new room.
  *  5. The database: public.room_topic_allowed answers as it did before for every other room, player and topic, and opens a
- *     party room's last round only where it was chosen, never in a rated room.
+ *     party room's last round unless its host turned that off, never in a rated room.
  *
  * Without PostgreSQL's programs this prints a NOTE locally and fails on CI.
  *
@@ -89,7 +89,8 @@ async function inRooms(db: LocalDb): Promise<void> {
     return { id: made.roomId as string, code: tv.code };
   }
   const rate = (id: string) => q(`INSERT INTO public.mm_matches (id, duel_id, format, choice, kind) VALUES (gen_random_uuid(), '${id}', 'bo3', 'arcade', 'live')`);
-  const PARTY = ["party:room", "party:final"];
+  const PARTY = ["party:room"];
+  const PARTY_DARK = ["party:room", "party:dark"];
 
   /* 1. Tickets */
   const first = await room(1);
@@ -129,8 +130,8 @@ async function inRooms(db: LocalDb): Promise<void> {
     return `${body.lit ? "lit" : "dark"} ${body.answer.ok && body.answer.live ? "live" : "nothing"}`;
   };
   check((await shown(3)) === "dark nothing", "an ordinary last round is dark");
-  check((await shown(3, ["party:room"])) === "dark nothing" && (await shown(3, ["party:final"])) === "dark nothing", "as is a party room's that didn't choose to show it");
-  check((await shown(3, PARTY)) === "lit live", "one that chose to is lit");
+  check((await shown(3, PARTY_DARK)) === "dark nothing" && (await shown(3, ["party:dark"])) === "dark nothing", "as is a party room's whose host turned it off");
+  check((await shown(3, PARTY)) === "lit live", "any other party room's is lit");
   check((await shown(3, PARTY, true)) === "dark nothing" && (await shown(1, [], true)) === "dark nothing", "a rated room never is, in any round");
   q(`UPDATE public.duels SET phase = 'result' WHERE id = '${other.id}'`);
   check(!(await ask(other.id, other.code)).body.lit, "nothing is live outside play");
@@ -161,8 +162,8 @@ async function inRooms(db: LocalDb): Promise<void> {
   const ordinary = stored();
   check(!ordinary.some((v) => v.startsWith("party:")), "an ordinary room stores what it always has");
   setCheckOverride("__DUELZ_PARTY_ROOMS__", true);
-  check((await settings({ party: true })).ok && same(stored(), [...ordinary, "party:room"]), "on: a party room, its last round dark unless its host says otherwise");
-  check((await settings({ party: true, showLastRound: true })).ok && same(stored(), [...ordinary, ...PARTY]) && readRoomSettings(stored()).settings.party?.showLastRound === true, "and shown when they do");
+  check((await settings({ party: true, showLastRound: false })).ok && same(stored(), [...ordinary, ...PARTY_DARK]) && readRoomSettings(stored()).settings.party?.showLastRound === false, "on: a party room whose host turned its last round off");
+  check((await settings({ party: true })).ok && same(stored(), [...ordinary, ...PARTY]) && readRoomSettings(stored()).settings.party?.showLastRound === true, "and shown when they say nothing");
   check(same(rememberedSettings(stored()), ordinary), "a host's next room is an ordinary one again");
   check((await settings({ showLastRound: true })).ok && same(stored(), ordinary), "showing the last round means nothing outside a party room");
   setCheckOverride("__DUELZ_PARTY_ROOMS__", undefined);
@@ -170,7 +171,7 @@ async function inRooms(db: LocalDb): Promise<void> {
   /* 5. The database's rule, beside the one before it */
   const old = readFileSync("supabase/migrations/20261205110000_room_tv_live.sql", "utf8");
   q(old.slice(old.indexOf("CREATE OR REPLACE FUNCTION")).replaceAll("room_topic_allowed", "room_topic_before"));
-  const rooms = { ordinary: await room(3), "party, dark": await room(3, ["party:room"]), "not a party": await room(3, ["party:final"]), "party, shown": await room(3, PARTY), "rated party": await room(3, PARTY) };
+  const rooms = { ordinary: await room(3), "party, dark": await room(3, PARTY_DARK), "not a party": await room(3, ["party:dark"]), "party, shown": await room(3, PARTY), "rated party": await room(3, PARTY) };
   rate(rooms["rated party"].id);
   q(`UPDATE public.room_tv_codes SET watcher_user_id = '${watcher}', last_seen_at = now();
      INSERT INTO public.round_results (duel_id, player_slot, round_number, score, is_correct) SELECT id, 2, 3, 100, true FROM public.duels WHERE status = 'in_progress'`);

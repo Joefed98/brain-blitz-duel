@@ -3,7 +3,7 @@
  * every migration (server-fn-harness.ts) and the app's own server functions.
  *
  *  1. Tickets: every player and the TV get the same terms, each their own seat; none for an outsider, another round, or (the
- *     TV) a dark last round. A party room that shows its last round lets the TV in; a rated one never does.
+ *     TV) a dark last round. A party room lets the TV in unless its host turned that off; a rated one never does.
  *  2. The call: a race run by four scripted players is stored once, one row each, graded as ordinary Hundred Metres answers;
  *     the room moves on; a second call changes nothing; a void match stores nothing.
  *  3. Refused: unsigned, stale, malformed, altered, or for another deal, room or round. A failing database is tried again.
@@ -120,9 +120,9 @@ async function inRooms(db: LocalDb): Promise<void> {
     return `${typeof tv === "string" ? "no TV" : "TV"}, ${typeof phone === "string" ? "no phone" : phone.dark ? "dark" : "lit"}`;
   };
   check((await looks([])) === "no TV, dark", "last round: nobody may look on in an ordinary room");
-  check((await looks(["party:room"])) === "no TV, dark" && (await looks(["party:final"])) === "no TV, dark", "last round: nor in a party room that didn't choose to show it, nor in a room that isn't one");
-  check((await looks(["party:room", "party:final"])) === "TV, lit", "last round: a party room that chose to show it lets the TV in");
-  check((await looks(["party:room", "party:final"], true)) === "no TV, dark", "last round: never in a rated or tournament room");
+  check((await looks(["party:room", "party:dark"])) === "no TV, dark" && (await looks(["party:dark"])) === "no TV, dark", "last round: nor in a party room whose host turned it off");
+  check((await looks(["party:room"])) === "TV, lit", "last round: a party room lets the TV in unless told otherwise");
+  check((await looks(["party:room"], true)) === "no TV, dark", "last round: never in a rated or tournament room");
 
   /* 2. Stored */
   const m: SimCrowd<RaceState> = { game: sprintLiveGame, setup: { level: "normal", deal: sprintDeal(dealt[0]!) }, seed: 0, bots: sprintField(4, 3), links: [1, 2, 3, 4].map((i) => ({ ms: 15 * i, jitter: 5 })), arrive: [0, 40, 80, Infinity] };
