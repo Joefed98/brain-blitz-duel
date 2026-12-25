@@ -214,7 +214,9 @@ export function splitPuzzle(puzzle: PuzzleData): SplitPuzzle {
   if (typeof full["level"] === "string") priv["level"] = full["level"];
 
   for (const [key, value] of Object.entries(full)) {
-    if (secrets.includes(key)) priv[key] = value;
+    // Two of the grader's own stamps, no part of the game's version, so a deal looks the same to a phone: the broken-log rule's
+    // (brokenLog.ts) and how a round sent with no run is graded (noRun.ts).
+    if (secrets.includes(key) || key === "logRev" || key === "noRunZero") priv[key] = value;
     else pub[key] = value;
   }
 

@@ -133,8 +133,9 @@ export function ScoreBug({
       </div>
     );
   }
-  // A live round's own clock (lib/gameFrame/headerClock.ts: Hundred Metres' race time), in the header only.
-  if (clock && place === "header") {
+  // A live round's own clock (lib/gameFrame/headerClock.ts: Hundred Metres' race time): the header's, and on a computer the side
+  // panel's, which stands in for the header there (24 Dec 2026).
+  if (clock) {
     return (
       <div data-frame-score data-score-bug data-score-source="clock" data-score-place={place} className="game-frame-score">
         <span data-header-clock className="game-frame-score-value jz-score-m">

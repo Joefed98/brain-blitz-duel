@@ -49,6 +49,7 @@ import { isReportReason, REPORT_THANKS } from "@/lib/safety/reports";
 import { awardBadge, cardBadgesFor } from "@/lib/badges/badges.server";
 import { STARTER_TITLE } from "@/lib/badges/catalogue";
 import { publicCardsFor } from "@/lib/economy/economy.server";
+import { avatarItemsFor } from "@/lib/cosmetics/cosmetics.server";
 import { accountOf, toPublic } from "@/lib/identity/publicIds.server";
 
 import {
@@ -150,9 +151,10 @@ export async function cardLooksFor(client: Db, ids: readonly string[]): Promise<
   try {
     const chunks: string[][] = [];
     for (let i = 0; i < unique.length; i += 100) chunks.push(unique.slice(i, i + 100));
-    const [cards, badgeRows] = await Promise.all([
+    const [cards, badgeRows, items] = await Promise.all([
       publicCardsFor(client, unique),
       Promise.all(chunks.map((chunk) => cardBadgesFor(client, chunk))).then((rows) => rows.flat()),
+      avatarItemsFor(client, unique),
     ]);
     const badges = new Map(badgeRows.map((b) => [b.playerId, b]));
     for (const [id, card] of cards) {
@@ -162,7 +164,7 @@ export async function cardLooksFor(client: Db, ids: readonly string[]): Promise<
         cardArt: card.cardArt,
         frame: card.frame,
         nameColour: card.nameColour,
-        avatar: { id: card.avatarId ?? "captain-joulz", colour: card.colour ?? 0, gem: card.gem },
+        avatar: { id: card.avatarId ?? "captain-joulz", colour: card.colour ?? 0, gem: card.gem, ...items.get(id) },
         title: b?.title ?? STARTER_TITLE,
         badges: b?.badges.slice(0, 3) ?? [],
       });

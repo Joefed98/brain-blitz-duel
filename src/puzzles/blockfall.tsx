@@ -208,7 +208,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   return (
     <ArcadeCanvasStage
       diagKey="blockfall"
-      label={`${gameDisplayName("blockfall")}: drag to move, tap to turn, drag down to fall faster, flick down to drop${six ? ", tap the reserve to hold" : ""}`}
+      label={`${gameDisplayName("blockfall")}: drag to move, tap to turn, drag down to fall faster, flick down to drop${six ? ", tap the violet box to hold a piece" : ""}`}
       background={BF_BG}
       fitWorld
       fillSlot={six}

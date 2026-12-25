@@ -109,6 +109,32 @@ export interface ArenaMountValue {
    * goal, the next challenges, the controls with the Board choice), as the upright board shows them in two.
    */
   cardColumn?: boolean;
+  /** The framed game screen (lib/deskFrame/, 24 Dec 2026): where its side boards and grooves take their content; null anywhere else. */
+  desk?: DeskMounts | null;
+}
+
+/** The framed game screen's places (components/deskFrame/DeskFrame.tsx draws them). */
+export interface DeskMounts {
+  /** One side board (a squarer window): the figures above, the standings below, no keys. */
+  one: boolean;
+  /** The left board's face: the game's name, figures and keys (GameLayout). */
+  left: HTMLElement | null;
+  setLeft: (el: HTMLElement | null) => void;
+  /** The groove left of the board: the timer (GameLayout). */
+  timer: HTMLElement | null;
+  setTimer: (el: HTMLElement | null) => void;
+  /** The groove right of the board: the race, or who has finished (RoomPanel). */
+  race: HTMLElement | null;
+  setRace: (el: HTMLElement | null) => void;
+  /** The round's segments on the left board (RoomPanel, which knows the rounds). */
+  rounds: HTMLElement | null;
+  setRounds: (el: HTMLElement | null) => void;
+  /** The right board's foot: sound, full screen and the game menu (GameLayout). */
+  tools: HTMLElement | null;
+  setTools: (el: HTMLElement | null) => void;
+  /** Outside a room, the right board's face (GameLayout: the best, the goal, the challenges); null in a room. */
+  right: HTMLElement | null;
+  setRight: (el: HTMLElement | null) => void;
 }
 export const ArenaMount = createContext<ArenaMountValue>({ arena: false, mount: null, setMount: () => {}, leftMount: null, setLeftMount: () => {}, roomPanel: false });
 export const useArenaMount = () => useContext(ArenaMount);

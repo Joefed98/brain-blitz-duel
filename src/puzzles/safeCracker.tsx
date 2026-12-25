@@ -603,7 +603,7 @@ function Reveal({ puzzle, myAnswer, myCorrect }: PuzzleRevealProps) {
 
   return (
     <div className="logic-reveal">
-      <div className="logic-reveal-board flex-col gap-3">
+      <div className="logic-reveal-board sf-reveal flex-col gap-3">
         <div data-safe-code="">
           <DrumRow digits={combination} small={combination.length > 4} />
         </div>

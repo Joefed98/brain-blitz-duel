@@ -26,6 +26,7 @@ import type { Page } from "playwright";
 
 import { startSafeAreaServer } from "./safe-area-server";
 import { DEVICE_INIT } from "./device-emulation";
+import { showPracticeSide } from "./practice-side-lib";
 import { ONBOARDING_KEY } from "../src/lib/onboarding";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -90,6 +91,7 @@ const openIntro = async (page: Page) => {
 };
 const openBoard = async (page: Page) => {
   // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): the tile opens the game's page and its Play starts the round (the intro counts down, no Ready).
+  await showPracticeSide(page, "sudoku");
   await page.getByRole("button", { name: "Box Six", exact: true }).first().click();
   await page.locator('[data-game-page-play="sudoku"]').first().click({ timeout: 30_000 });
   await page.waitForSelector("[data-game-stage]", { timeout: 30_000 });
@@ -220,7 +222,7 @@ async function open(screen: Screen, touch: boolean) {
     await page.goto(url, { timeout: 90_000 });
   }
   // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): a ?game= screen may be on its intro (Ready) by then.
-  if (screen.mode === "practice") await page.getByRole("button", { name: "Box Six", exact: true }).or(page.getByRole("button", { name: /^Ready/ })).first().waitFor({ timeout: 60_000 });
+  if (screen.mode === "practice") await page.locator("[data-games-catalogue][data-hydrated]").or(page.getByRole("button", { name: /^Ready/ })).first().waitFor({ timeout: 60_000 });
   else await page.waitForSelector("#root *", { timeout: 60_000 });
   await page.waitForTimeout(600);
   if (screen.go) await screen.go(page);

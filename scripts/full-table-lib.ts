@@ -2,10 +2,13 @@
  * The Cards & Board games whose felt runs to the screen's bottom edge (Joe, 24 Dec 2026): 0 px under the table, never the
  * 16 px strip, and only the phone's own home-bar inset where it has one. In return nothing a player taps is drawn in the
  * table's last 16 px, which card-table-foot-check proves. Every other arcade game keeps the strip.
+ *
+ * Top Bins (`freekick`) is with them (Joe, 25 Dec 2026): its signed stadium runs to the bottom edge, or to the home bar, and
+ * its two buttons still end 16 px up (bottom-clearance-check).
  */
 import type { PuzzleType } from "../src/lib/duel/types";
 
-export const FULL_TABLES: ReadonlySet<string> = new Set<PuzzleType>(["freecell", "mahjong", "tripeaks", "fivehands", "rummy"]);
+export const FULL_TABLES: ReadonlySet<string> = new Set<PuzzleType>(["freecell", "mahjong", "tripeaks", "fivehands", "rummy", "freekick"]);
 
 /**
  * The Sports games whose signed scenery runs to the screen's edge, on under a home bar (Joe, 24 Dec 2026: "Swish, Ringer and

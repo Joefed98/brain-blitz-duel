@@ -11,15 +11,19 @@ import { dealPinned, setDealPin, type DealPin } from "../dealEra";
 import { dealtPuzzleScoreRev } from "../puzzleScoreRev";
 import type { PuzzleType } from "../types";
 
-/** Each built game's stamp field and the build's stamp (a puzzle on it or later plays and grades by the build's rules). */
-export const WORD_PLAY_STAMPS: Partial<Record<PuzzleType, { key: string; rev: number }>> = {
+/**
+ * Each built game's stamp field and the stamp it deals. A puzzle on `from` (or `rev` without one) or later plays and
+ * grades by the build's rules.
+ */
+export const WORD_PLAY_STAMPS: Partial<Record<PuzzleType, { key: string; rev: number; from?: number }>> = {
   wordslide: { key: "wordSlideRev", rev: 8 },
   wordsearch: { key: "wordSearchRev", rev: 8 },
   letterwheel: { key: "wheelRev", rev: 7 },
   strikeout: { key: "strikeoutRev", rev: 10 },
   swapword: { key: "swapwordRev", rev: 9 },
   tilegrid: { key: "tileGridRev", rev: 6 },
-  wordhunt: { key: "wordHuntRev", rev: 7 },
+  // Forage: 8 is 7 with the target's time (FORAGE_REV_CLOCK below); the boards, the rules and the grade are 7's.
+  wordhunt: { key: "wordHuntRev", rev: 8, from: 7 },
   wordsmith: { key: "wordsmithRev", rev: 8 },
   wordthief: { key: "thiefRev", rev: 2 },
 };
@@ -43,5 +47,18 @@ export function usesWordPlay(puzzle: unknown, type?: PuzzleType): boolean {
   if (!p?.type || (type && p.type !== type)) return false;
   const st = WORD_PLAY_STAMPS[p.type];
   const v = st ? p[st.key] : undefined;
-  return !!st && typeof v === "number" && v >= st.rev;
+  return !!st && typeof v === "number" && v >= (st.from ?? st.rev);
+}
+
+/**
+ * Forage `wordHuntRev 8` (Joe, 25 Dec 2026): a round that reaches its target earns Speed from the moment it was reached,
+ * whatever happens after. The grade always read that moment from the round's timed drafts (standard/timeline.ts), but on
+ * wordHuntRev 7 the phone sent none, so a round that played on to the buzzer scored Speed 0. From 8 it sends them.
+ */
+export const FORAGE_REV_CLOCK = 8;
+
+/** True when the phone sends this Forage round's drafts with their times. */
+export function forageTimesTarget(puzzle: unknown): boolean {
+  const p = puzzle as { type?: PuzzleType; wordHuntRev?: number } | null;
+  return p?.type === "wordhunt" && (p.wordHuntRev ?? 0) >= FORAGE_REV_CLOCK;
 }

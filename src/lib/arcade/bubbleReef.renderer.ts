@@ -7,6 +7,7 @@
  * The pictures in public/strategy/reef-*.webp are the signed mockup's own layers (its drawing code and Blender sprites).
  * One layout (`reefLayout`) serves the drawing, the pointer and the finishes; the sim's world is never read any other way.
  */
+import { cutSince } from "./demoFeed";
 import type { CanvasSize } from "./engine";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
@@ -378,7 +379,7 @@ function neighbours(cell: number): number[] {
 function memoFor(ctx: Ctx, state: BubState): Memo {
   const now = seaNow();
   const known = memos.get(ctx);
-  const m: Memo = known && state.tick >= known.tick ? known : {
+  const m: Memo = known && state.tick >= known.tick && !cutSince(known) ? known : {
     tick: state.tick, grid: state.grid.slice(), roots: [...(state.roots ?? [])], descents: state.descents, dropAt: -1e9, gone: [],
     stems: (state.roots ?? []).map((cell) => ({ col: cell % BUB_COLS, broke: -1 })), flight: state.flightColour,
     shot: { x: state.x / 256, y: state.y / 256 }, stuck: -1, stuckAt: -1e9,

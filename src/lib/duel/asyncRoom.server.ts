@@ -24,6 +24,7 @@ import { mergePuzzle, splitPuzzle } from "./secrets";
 import { DAILY_ARCHIVE_KIND, asyncReceipt, asyncRoundWindow, isArchiveKind, solutionLockKind, type AsyncAttemptView, type SolutionLock } from "./asyncRoom";
 import { recordAsyncEvent, recordRoundRecordsFor, roundRecords } from "./betaRecord.server";
 import { asyncMode, playedMs, recordEvents } from "@/lib/data/events.server";
+import { dropLogRev } from "./brokenLog";
 import { isPlayable, puzzleDef, puzzleTimeLimitMs } from "./registry";
 import { roundTimeUsedMs, type TieRound } from "./scoring";
 import { tieRoundFor } from "./tieBreak";
@@ -157,7 +158,7 @@ export async function createAsyncRoom(
     createdBy: string | null;
   },
 ): Promise<AsyncRoomRow> {
-  const split = input.puzzles.map(splitPuzzle);
+  const split = input.puzzles.map((p) => splitPuzzle(dropLogRev(p)));
   const id = crypto.randomUUID();
   const row = {
     id,
@@ -245,7 +246,7 @@ export async function completeAsyncRoom(
   const whole = await wholeRoom(client, room.id);
   if (whole) return whole;
   const puzzles = await redeal();
-  const split = puzzles.map(splitPuzzle);
+  const split = puzzles.map((p) => splitPuzzle(dropLogRev(p)));
   const outcome = orThrow(
     await repairAsyncRoomRow(client, {
       roomId: room.id,

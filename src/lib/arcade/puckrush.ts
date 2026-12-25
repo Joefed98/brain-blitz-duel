@@ -1158,7 +1158,7 @@ export const PR_STD_SPEC_V2: StdSpec = {
   field: "puckRev",
   rev: PUCKRUSH_REV_AGREED,
   parts: [
-    { key: "core", label: "Goals", max: PR2_GOALS_MAX, item: "goal", how: "a straight line over the goals, all of it at the level's target" },
+    { key: "core", label: "Goals", max: PR2_GOALS_MAX, item: "goal", how: "a straight line over the goals, all of it at the level’s target" },
     { key: "accuracy", label: "Accuracy", max: PR2_ACC_MAX, how: "the share of your shots that scored, times the share of the target reached" },
     { key: "speed", label: "Speed", max: PR2_SPEED_MAX, how: `reach the target fast: all of it within ${PR2_PAR_PER_GOAL / 60} s a goal, none at the buzzer` },
   ],

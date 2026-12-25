@@ -308,6 +308,8 @@ export const practiceGradeFn = createServerFn({ method: "POST" })
     const startAt = await (await sealing()).startAtFor(data.start, String(data.sealed ?? ""));
     const received = practiceReceiptMsRemaining(puzzle, { dealtAt, startAt, nowMs });
     const result = await gradePracticeRun(data, puzzle, example !== undefined, received, hill, classicClockRev);
+    // Sent again: its first time was logged and recorded.
+    if (result.repeat) return result;
     // The arcade wall-clock trial (log only, src/lib/round/wallClock.ts): timed from the server's start for the round.
     const { practiceStartMs } = await import("./practiceReceipt");
     const { noteSlowArcadeRun } = await import("@/lib/round/wallClock.server");
@@ -364,6 +366,8 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
   let counted: CountedPlay | null = null;
   // The stored play's id, whatever the count said (King of the Hill reads the stored row by it).
   let storedPlayId: number | null = null;
+  // The same run sent again (a lost reply, the offline queue): its first play is answered, nothing is counted twice.
+  let again: RunAgain | null = null;
   // Beta recording (practice_plays): the outcome only, best-effort, never blocks the answer.
   // Skipped where there is no database (local dev servers in checks).
   if (process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
@@ -385,8 +389,10 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
       {
         breakdown: graded.extra ?? null,
         level: levelOf((puzzle as unknown as Loose)["level"]),
-        onStored: (userId, playId) => {
+        dealKey: data.sealed ? await hex(data.sealed) : null,
+        onStored: (userId, playId, stored) => {
           storedPlayId = playId;
+          if (stored.repeat) again = stored;
           // Stored and due to count (its own player's, not the example, not flagged): until the count answers, the
           // phone is told the run is still being saved, and its challenges are checked on the stored row all the same.
           if (example || graded.extra?.["flagged"] === true) return;
@@ -395,8 +401,10 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
         },
         onCounted: (outcome, userId, playId) => {
           progress = runProgressOf(outcome);
-          void recordProgressEvents(outcome, userId);
           counted = outcome.counted ? { userId, playId } : null;
+          // Sent again: its events, deal and badges were its first time's (a tab page's sync catches a missed badge).
+          if (again) return;
+          void recordProgressEvents(outcome, userId);
           // Rated matchmaking (wave 3 W3b): a counted play's deal is kept, so it can be a recorded-run fallback
           // (src/lib/rated/practiceDeals.server.ts; best effort, never awaited by the grade).
           if (outcome.counted && !example)
@@ -414,15 +422,24 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
   // Practice challenges (wave 2 C1b): the server's checker on a play C1a counted (never the intro example, a flagged
   // run, a play with no player or one graded before the fresh start), read from that play's stored breakdown.
   const countedPlay = counted as CountedPlay | null;
-  const challenges = countedPlay && !example ? await practiceChallengesFor(countedPlay, graded, data.sealed ?? "", classicClock) : [];
+  const repeat = again as RunAgain | null;
+  if (repeat?.grade) {
+    // The stored grade is the run's: a second send never reads the clock again (rule 7).
+    const { score, isCorrect, msRemaining, breakdown } = repeat.grade;
+    Object.assign(graded, { score, isCorrect, storedMs: msRemaining, extra: breakdown });
+  }
+  const challenges = countedPlay && !example ? await practiceChallengesFor(countedPlay, graded, data.sealed ?? "", classicClock, repeat) : [];
   // King of the Hill (Stage 7 PR 6): a run on the sealed hill deal is recorded from its stored row (the SQL decides
   // what counts: accounts only, the week still on, the game's rule). Never fails the grade.
   const playId = storedPlayId as number | null;
   let hill: HillRunOutcome | null = null;
   if (hillMark !== undefined && playId !== null && !example) {
     const { recordHillOutcome } = await import("@/lib/leaderboards/hills.server");
+    const { hillRule } = await import("@/lib/leaderboards/hills");
     const admin = await (await import("@/lib/data/db.server")).adminDb();
     hill = await recordHillOutcome(admin, { playId, mark: hillMark, game: puzzle.type });
+    // Sent again: its first send already took the try, which is what the phone is told (as when it was a second play).
+    if (repeat && hill?.reason === "already" && hillRule(puzzle.type) === "first") hill = { counted: false, reason: "not_first" };
   }
   return {
     puzzle,
@@ -445,6 +462,8 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     hill,
     // The counted play (its deal kept for 15 days): the reveal's "Challenge a friend" names it (stage 8 PR 8).
     playId: countedPlay && !example ? countedPlay.playId : null,
+    // This run had been stored before (it was sent again).
+    repeat: repeat !== null,
   };
 }
 
@@ -453,6 +472,9 @@ interface CountedPlay {
   userId: string;
   playId: number;
 }
+
+/** A run whose play an earlier send stored: the challenges that send completed (null: never checked) and its grade. */
+type RunAgain = Pick<import("@/lib/data/practiceProgress.server").StoredPlay, "challenges" | "grade">;
 
 /**
  * Checks a counted Practice play against its game's challenges (src/lib/challenges/challenges.server.ts): the play's
@@ -464,10 +486,13 @@ async function practiceChallengesFor(
   graded: { isCorrect: boolean; reactionAvgMs: number | null },
   sealed: string,
   classicClock?: import("./practiceChallenges").ClassicClock,
+  again: RunAgain | null = null,
 ): Promise<{ id: string; coins: number; paid: boolean }[]> {
+  // Sent again: the challenges it completed the first time, as they were answered then.
+  if (again?.challenges) return again.challenges as { id: string; coins: number; paid: boolean }[];
   try {
     const admin = await (await import("@/lib/data/db.server")).adminDb();
-    const { readPracticePlayBreakdown } = await import("@/lib/data/practiceProgress.server");
+    const { keepPlayChallenges, readPracticePlayBreakdown } = await import("@/lib/data/practiceProgress.server");
     const stored = await readPracticePlayBreakdown(admin, play.playId);
     if (stored.error || !stored.data || stored.data.user_id !== play.userId) {
       console.warn(`[challenges] not checked: ${stored.error?.message ?? "no stored play"}`);
@@ -481,7 +506,7 @@ async function practiceChallengesFor(
       ? (row.breakdown as Record<string, unknown>)
       : null;
     const { challengeDealKey, checkPracticeChallenges } = await import("@/lib/challenges/challenges.server");
-    return await checkPracticeChallenges(
+    const completed = await checkPracticeChallenges(
       admin,
       play.userId,
       row.game_id,
@@ -489,7 +514,12 @@ async function practiceChallengesFor(
       await challengeDealKey(String(sealed ?? "")),
       level,
       classicClock,
+      // The first send stopped before its challenges were kept: this is still the deal's first run.
+      again !== null,
     );
+    const kept = await keepPlayChallenges(admin, play.playId, completed);
+    if (kept.error) console.warn(`[challenges] not kept: ${kept.error.message}`);
+    return completed;
   } catch (err) {
     console.warn(`[challenges] not checked: ${err instanceof Error ? err.message : String(err)}`);
     return [];
@@ -721,6 +751,7 @@ export const saveIntroDemoFn = createServerFn({ method: "POST" })
     const run = String(data.answer ?? "");
     if (!run || run.length > DEMO_MAX_CHARS) throw new Error("Run log is empty or too long.");
     const { pub } = await openDealOrThrow(data.sealed, data.puzzle);
+    await refuseOverStaged(type);
     const { adminDb } = await import("@/lib/data/db.server");
     const { upsertIntroDemo } = await import("@/lib/data/practice.server");
     const { error } = await upsertIntroDemo(await adminDb(), {
@@ -735,6 +766,16 @@ export const saveIntroDemoFn = createServerFn({ method: "POST" })
     if (error) throw new Error("Could not save the demo.");
     return { ok: true };
   });
+
+/**
+ * A saved staged demo that still plays is never replaced by a one-take demo: the older save scripts run from the same
+ * places as the staged one, so running them all in any order leaves the staged demos in place.
+ */
+async function refuseOverStaged(type: string): Promise<void> {
+  const [{ adminDb }, { readIntroDemo }, { isStagedDemo, stagedDemoPlays }] = await Promise.all([import("@/lib/data/db.server"), import("@/lib/data/practice.server"), import("@/lib/demo/staged")]);
+  const { data: row } = await readIntroDemo(await adminDb(), type);
+  if (row && isStagedDemo(row.input_log) && stagedDemoPlays(type, row.puzzle)) throw new Error("A staged demo is saved for this game and still plays.");
+}
 
 /**
  * Dev-only save of a puzzle intro demo: the touches from a practice run on the
@@ -760,6 +801,7 @@ export const savePuzzleDemoFn = createServerFn({ method: "POST" })
     if (example !== INTRO_EXAMPLE_ID) throw new Error("Only the fixed intro example can be saved.");
     const log = JSON.parse(text) as { actions: { t: number }[] };
     const lengthMs = Math.max(0, ...log.actions.map((a) => Number(a.t) || 0));
+    await refuseOverStaged(type);
     const { adminDb } = await import("@/lib/data/db.server");
     const { upsertIntroDemo } = await import("@/lib/data/practice.server");
     const { error } = await upsertIntroDemo(await adminDb(), {
@@ -769,6 +811,42 @@ export const savePuzzleDemoFn = createServerFn({ method: "POST" })
       input_log: log,
       start_tick: 0,
       length_ticks: Math.round(lengthMs),
+      example_id: INTRO_EXAMPLE_ID,
+      recorded_at: new Date().toISOString(),
+    });
+    if (error) throw new Error("Could not save the demo.");
+    return { ok: true };
+  });
+
+/**
+ * Dev-only save of a staged intro demo (24 Dec 2026, src/lib/demo/staged.ts), for every game: the clips recorded on the
+ * fixed intro example (scripts/staged-demos-save.ts sends them). Same private key and same example tag as the two above; it
+ * is refused unless the intro would play it (today's stamps, on Normal).
+ */
+export const saveStagedDemoFn = createServerFn({ method: "POST" })
+  .inputValidator((input: { puzzle: PuzzleData; sealed: string; log: unknown; dev: boolean; key: string }) => {
+    const b = record(input);
+    return { puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed"), log: sizedRecord(b["log"], ANSWER_MAX, "log"), dev: bool(b["dev"], "dev"), key: text(b["key"], KEY_MAX, "key") };
+  })
+  .handler(async ({ data }) => {
+    if (data.dev !== true || !(await demoSavesAllowed())) throw new Error(DEMO_SAVES_CLOSED);
+    if (!(await demoKeyOk(data.key))) throw new Error("Forbidden");
+    const [{ INTRO_EXAMPLE_ID, PUZZLE_DEMO_MAX_CHARS }, { isStagedDemo, stagedDemoPlays, stagedMs }] = await Promise.all([import("./puzzleDemo"), import("@/lib/demo/staged")]);
+    const type = validType(String(data.puzzle?.type ?? ""));
+    if (!isStagedDemo(data.log)) throw new Error("No recorded clips.");
+    if (JSON.stringify(data.log).length > PUZZLE_DEMO_MAX_CHARS) throw new Error("Demo is too long.");
+    const { pub, example } = await openDealOrThrow(data.sealed, data.puzzle);
+    if (example !== INTRO_EXAMPLE_ID) throw new Error("Only the fixed intro example can be saved.");
+    if (!stagedDemoPlays(type, pub)) throw new Error("Its stamps are not the ones this game deals today.");
+    const { adminDb } = await import("@/lib/data/db.server");
+    const { upsertIntroDemo } = await import("@/lib/data/practice.server");
+    const { error } = await upsertIntroDemo(await adminDb(), {
+      game_type: type,
+      seed: 0,
+      puzzle: pub,
+      input_log: data.log,
+      start_tick: 0,
+      length_ticks: Math.round(stagedMs(data.log)),
       example_id: INTRO_EXAMPLE_ID,
       recorded_at: new Date().toISOString(),
     });

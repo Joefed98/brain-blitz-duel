@@ -983,7 +983,7 @@ export const VG_STD_SPEC_RACE: StdSpec = {
   rev: VERTIGO_REV_RACE,
   parts: [
     { key: "core", label: "Course", max: VG2_FINISH, how: "a straight line over the furthest point reached, 150 at the gate and never more than 149 short of it" },
-    { key: "pace", label: "Speed", max: VG2_SPEED, how: "a finish only: all of it at the course's target time, none at the 45-second buzzer" },
+    { key: "pace", label: "Speed", max: VG2_SPEED, how: "a finish only: all of it at the course’s target time, none at the 45-second buzzer" },
   ],
 };
 /** vertigoRev 3: the race's own two parts. */

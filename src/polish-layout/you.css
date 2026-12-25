@@ -4,9 +4,105 @@
  * only; dark and light come from the tokens.
  */
 
-/* ------------------------------------------------------------------ Customise, quiet and centred under the card */
+/* ------------------------------------------------------------------ Customise, the full width under the card */
 .pf-card-block .pf-customise {
-  align-self: center;
+  width: 100%;
+}
+.pf-card-open {
+  border-radius: var(--jz-radius-lg);
+  filter: drop-shadow(0 10px 18px var(--jz-lit-drop));
+}
+
+/* ------------------------------------------------------------------ the header's Settings, a word and its icon */
+.yu-settings {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 0 var(--jz-space-4);
+  border: 0;
+  background: none;
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+  font-weight: 700;
+}
+.yu-settings:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 2px;
+}
+.yu-back {
+  align-self: flex-start;
+  margin-block: -8px;
+}
+
+/* ------------------------------------------------------------------ figures side by side (24 Dec 2026) */
+/* The three figures under the card and the three ratings: one lit panel, a hairline between them, each lit from below
+   in its own colour. */
+.yu-figures {
+  position: relative;
+  overflow: hidden;
+  gap: 0;
+}
+.yu-figures > * + * {
+  border-left: 1px solid var(--jz-lit-line);
+}
+.yu-figures :is(.pf-gauge, .pf-tile) {
+  --fig: var(--jz-cyan);
+  min-height: 84px;
+  padding: var(--jz-space-12) var(--jz-space-8);
+  border-radius: 0;
+  background: radial-gradient(90% 70% at 50% 108%, color-mix(in srgb, var(--fig) 24%, transparent), transparent 78%);
+  box-shadow: none;
+}
+.yu-figures :is([data-gauge="rated-wins"], [data-side="puzzles"]) { --fig: var(--jz-win); }
+.yu-figures :is([data-gauge="stars"], [data-open-tiers]) { --fig: var(--jz-gold); }
+.yu-figures :is([data-gauge="streak"], [data-side="arcade"]) { --fig: var(--jz-motif-speed); }
+.yu-figures :is(.pf-gauge-figure, .pf-tile-value:not(.pf-tile-word)) {
+  max-width: 100%;
+  font-family: var(--jz-font);
+  font-size: 23px;
+  font-stretch: var(--jz-width-title);
+  font-weight: var(--jz-weight-black);
+  line-height: 28px;
+}
+.yu-figures .pf-gauge-figure small {
+  margin-left: 2px;
+  color: var(--jz-text-2);
+  font-size: 14px;
+  line-height: 1;
+}
+.pf-page .jz-check:not([data-done]) {
+  border-color: var(--jz-text-3);
+}
+.yu-figures :is(.pf-gauge-label, .pf-tile-label) {
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+}
+
+/* ------------------------------------------------------------------ stars by game: the nearest */
+.yu-to-go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  color: var(--jz-cyan);
+  font: var(--jz-type-label);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ Your record */
+.yu-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--jz-space-8);
+}
+.yu-pair .pf-count {
+  margin-left: 6px;
+}
+.yu-medals {
+  margin-top: calc(var(--jz-space-12) - var(--jz-section-gap));
 }
 
 /* ------------------------------------------------------------------ the trophy shelf, lit */
@@ -38,9 +134,9 @@
 .yu-badge-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--jz-space-12) var(--jz-space-8);
+  gap: var(--jz-space-12) var(--jz-space-4);
   margin: 0;
-  padding: var(--jz-space-16) var(--jz-space-12);
+  padding: 14px var(--jz-space-4);
   list-style: none;
 }
 .yu-badge {
@@ -63,6 +159,7 @@
 .yu-badge-name {
   color: var(--jz-text-2);
   font: var(--jz-type-caption);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .yu-badge[data-locked] .yu-badge-name {

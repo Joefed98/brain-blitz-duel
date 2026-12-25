@@ -731,7 +731,7 @@ function IntroExample() {
           stage={EXAMPLE_STAGE}
           example
           darts={shown}
-          size={150}
+          size={180}
           fresh={step >= 1 && step <= 2 ? step - 1 : -1}
           lit={left === 0 ? "stage" : null}
         />
@@ -741,7 +741,7 @@ function IntroExample() {
         {left === 0 ? " ✓" : ""}
       </p>
       <p className="max-w-[270px] text-center text-xs text-muted-foreground">
-        Treble 15 (45), then double 6 (12): zero, finishing on a double. Each board is different.
+        Treble 15 (45), then double 6 (12): zero, finishing on a double. Each round has its own board.
       </p>
     </div>
   );

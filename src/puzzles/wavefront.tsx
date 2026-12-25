@@ -45,7 +45,7 @@ function IntroExample() {
       worldH={wavefrontWorldHFor(WAV_REV_FLEET)}
       ticks={150}
       input={null}
-      caption="Your ship fires on its own. Hold a second and lift: a heavy blast, and bolts beside you turn back."
+      caption="Your ship fires on its own. Hold a second and lift: a heavy blast, and shots beside you turn back."
     />
   );
 }

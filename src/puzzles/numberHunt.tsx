@@ -255,8 +255,9 @@ function IntroExample({ level }: { level?: Level | null } = {}) {
   const next = EXAMPLE_SPOTS[place(3)]!;
   return (
     <div className="flex flex-col items-center gap-4" data-ascend-order={down ? "down" : "up"}>
-      {down ? <p className="text-center text-lg font-bold">Highest to Lowest</p> : null}
+      {/* One line above the picture: the intro's still drops the first line, which the goal under it says. */}
       <p className="text-center text-sm text-muted-foreground">
+        {down ? <strong className="block text-lg text-foreground">Highest to Lowest</strong> : null}
         {down ? "Tap the numbers in order, largest to smallest, as fast as you can." : "Tap the numbers in order, smallest to largest, as fast as you can."}
       </p>
       <div className="ascend-field is-picture h-44 w-64">
@@ -584,7 +585,10 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
     return () => clearTimeout(id);
   }, [flash]);
 
-  const layoutIndex = puzzle.type === "numhunt" ? ascendLayoutIndex(puzzle, now - phaseStartedAt) : 0;
+  const replay = puzzle.type === "numhunt" ? replayAscend(puzzle, taps.current) : null;
+  // The board stops where the last number was tapped: no reshuffle, and no dial, runs on under the finish.
+  const played = Math.min(now - phaseStartedAt, replay?.finishedAt ?? Number.POSITIVE_INFINITY);
+  const layoutIndex = puzzle.type === "numhunt" ? ascendLayoutIndex(puzzle, played) : 0;
   const spots = layouts[layoutIndex] ?? (puzzle.type === "numhunt" ? puzzle.spots : []);
 
   useEffect(() => {
@@ -599,7 +603,6 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
   }, [logLength]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const gallery = puzzle.type === "numhunt" && (puzzle.layoutRev ?? 0) >= ASCEND_LAYOUT_REV;
-  const replay = puzzle.type === "numhunt" ? replayAscend(puzzle, taps.current) : null;
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   useEffect(() => setFinish(null), [key]);
   const total = puzzle.type === "numhunt" ? puzzle.spots.length : 0;
@@ -636,7 +639,7 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
     seen();
     return () => watch.disconnect();
   }, [gallery, signed, key]);
-  useShuffleCues(arenaRef, signed ? spots : NO_SPOTS, Math.max(0, now - phaseStartedAt), signed && puzzle.type === "numhunt" ? ascendMoveMs(puzzle) : 0, signed ? Math.max(0, layouts.length - 1) : 0);
+  useShuffleCues(arenaRef, signed ? spots : NO_SPOTS, Math.max(0, played), signed && puzzle.type === "numhunt" ? ascendMoveMs(puzzle) : 0, signed ? Math.max(0, layouts.length - 1) : 0);
   if (puzzle.type !== "numhunt" || !replay) return null;
 
   // The frame's loss effect can be skipped. Keep the missed disc visible
@@ -684,7 +687,7 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
         next={replay.reached}
         flash={flash}
         locked={locked}
-        elapsed={Math.max(0, now - phaseStartedAt)}
+        elapsed={Math.max(0, played)}
         limitMs={puzzleTimeLimitMs(puzzle)}
         moveMs={layouts.length > 1 ? ascendMoveMs(puzzle) : 0}
         down={puzzle.descending === true}
@@ -700,7 +703,7 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
       flash={flash}
       pulse={moveFlash === layoutIndex}
       locked={locked}
-      elapsed={Math.max(0, now - phaseStartedAt)}
+      elapsed={Math.max(0, played)}
       onTap={handleTap}
       arenaRef={arenaRef}
       flow={usesAscendDepth(puzzle) ? liveFlowMultiplier(ascendFlow(puzzle, taps.current), Math.max(0, now - phaseStartedAt)) : null}

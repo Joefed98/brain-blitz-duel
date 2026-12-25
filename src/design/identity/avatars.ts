@@ -75,7 +75,7 @@ const IMAGE = (href: string, extra = "") =>
  * Paint and Neon Glow are three layers the app colours (the base; the player's colour multiplied inside the mask;
  * the gloss screened on top); every other finish and every gem is one image. Same viewBox and box as the drawing.
  */
-function layeredMarkup(look: AvatarLook, prefix: string, m1: string): string | null {
+function layeredMarkup(look: AvatarLook, prefix: string, m1: string, accessory: string): string | null {
   const id = BY_ID.has(look.id) ? look.id : DEFAULT_AVATAR_ID;
   // An unknown finish draws as nothing equipped (as the drawing's dressAvatar did).
   const finish = look.finish ? FINISH_VARIANT[look.finish] : undefined;
@@ -102,19 +102,31 @@ function layeredMarkup(look: AvatarLook, prefix: string, m1: string): string | n
   const live = finish && look.finish && ANIMATED_COSMETICS.includes(look.finish) ? FINISHES[look.finish] : undefined;
   const sub = (t: string) => t.replaceAll("{{p}}", prefix).replaceAll("{{m1}}", m1);
   const outer = live?.outer ? `${live.defs ? `<defs>${sub(live.defs)}</defs>` : ""}${sub(live.outer)}` : "";
-  const accessory = look.accessory ? ACCESSORIES[look.accessory] : undefined;
-  const acc = accessory ? accessory.replaceAll("{{p}}", `${prefix}ac-`) : "";
   const gemAttr = gemOn ? ` data-gem="${look.gem}"` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%" style="overflow: visible" aria-hidden="true" data-avatar-layers="${id}"${gemAttr}>${body}${outer}${acc}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%" style="overflow: visible" aria-hidden="true" data-avatar-layers="${id}"${gemAttr}>${body}${outer}${accessory}</svg>`;
 }
 
+/**
+ * Where an accessory sits. It is drawn above the avatar's circle (its box 34 to 70 across, 40 up to 8 down), which only
+ * a drawing with room above it can show; a ringed avatar is cut to its circle, so there it is worn inside the circle,
+ * low on the right, clear of the face ("inside").
+ */
+export type AccessorySeat = "above" | "inside";
+const INSIDE = "translate(35.4 82.4) scale(0.86)";
+
 /** An avatar's svg markup with its ids prefixed (one prefix per drawing on the page). */
-export function avatarMarkup(look: AvatarLook, prefix: string): string {
+export function avatarMarkup(look: AvatarLook, prefix: string, seat: AccessorySeat = "above"): string {
+  const art0 = look.accessory ? ACCESSORIES[look.accessory] : undefined;
+  if (art0 && seat === "inside") {
+    const bare = avatarMarkup({ ...look, accessory: null }, prefix);
+    const close = bare.lastIndexOf("</svg>");
+    return `${bare.slice(0, close)}<g data-accessory-seat="inside" transform="${INSIDE}">${art0.replaceAll("{{p}}", `${prefix}ac-`)}</g></svg>`;
+  }
   const art = BY_ID.get(look.id) ?? BY_ID.get(DEFAULT_AVATAR_ID)!;
   const [m0, m1, m2] = avatarStops(look);
   // The special edition (Neon Captain Joulz) replaces the avatar with its own drawing, as before.
   if (!look.special) {
-    const layered = layeredMarkup(look, prefix, m1);
+    const layered = layeredMarkup(look, prefix, m1, art0 ? art0.replaceAll("{{p}}", `${prefix}ac-`) : "");
     if (layered) return layered;
   }
   const svg = art.svg.replaceAll("{{p}}", prefix).replace("{{m0}}", m0).replace("{{m1}}", m1).replace("{{m2}}", m2);

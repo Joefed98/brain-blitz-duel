@@ -148,11 +148,17 @@ export function ownDailyLine(board: DailyBoardView): DailyBoardView {
 export type DailyState =
   | { state: "play" }
   | { state: "continue"; roundsDone: number }
-  | { state: "done"; total: number; rank: number | null; count: number | null };
+  /** `roomId`: the room it was played in, so its results are opened by reading it, never by starting a Daily. */
+  | { state: "done"; total: number; rank: number | null; count: number | null; roomId?: string };
 
 export interface DailyStatus {
   /** False before the async-room migration is applied: the Play card stays hidden. */
   available: boolean;
+  /**
+   * True when the answer is "couldn't tell" (an error, or too many reads from one network), never "there is no Daily":
+   * the phone then says it couldn't load and offers Try again (asyncApi.ts), where it used to say the Daily was coming.
+   */
+  failed?: boolean;
   day: string;
   /** When today's dailies close (UTC ms). */
   closesAt: number;

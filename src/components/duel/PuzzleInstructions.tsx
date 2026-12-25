@@ -16,7 +16,7 @@ import { levelAbout, levelAbouts } from "@/lib/levels/levelAbout";
 import { speedLevelInstructions } from "@/lib/levels/speedLevels";
 import { CARD_LEVEL_TEXT } from "@/lib/levels/cardLevelText.data";
 import { LEVEL_LABEL, NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
-import { levelNote } from "@/lib/levels/levelNotes";
+import { levelNote, RACING_V6_NOTES } from "@/lib/levels/levelNotes";
 import { ScoreChips } from "@/components/moments/ScoreRow";
 import { parseScoreParts } from "@/components/moments/scoreRowParse";
 import { SCORE_ROW } from "@/components/moments/scoreRowParts.data";
@@ -58,7 +58,8 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
   // A Speed level's own goal and lines (the Speed overhaul), from the round's puzzle.
   const attention = attentionInstructions(type, level ?? puzzleLevel(puzzle));
   const instructions =
-    attention ?? (puzzle ? speedLevelInstructions(type, puzzleLevel(puzzle), base) : base);
+    // The help is given the level without the puzzle: Ascend's Expert runs highest to lowest, so Normal's lines are wrong there.
+    attention ?? (puzzle ? speedLevelInstructions(type, puzzleLevel(puzzle), base) : overlay && level ? speedLevelInstructions(type, level, base) : base);
   const cardLevel: Exclude<Level, "normal"> | null = level && level !== "normal" ? level : null;
   const levelText = cardLevel ? (CARD_LEVEL_TEXT[type]?.[cardLevel] ?? null) : null;
   // A level's own lines first (marked), then Normal's lines that hold at every level; the intro keeps at most four.
@@ -66,7 +67,7 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
     ...(levelText ? levelText.how.map((detail, i) => ({ action: i === 0 ? `${LEVEL_NAME[cardLevel!]}:` : "", detail, level: true })) : []),
     ...instructions.how.filter((line) => (overlay || !line.helpOnly) && !(levelText && line.normalOnly)),
   ].slice(0, overlay ? undefined : 4);
-  const note = attention ? null : levelNote(type, level ?? NORMAL);
+  const note = attention ? null : type === "racing" && level && level !== "normal" ? RACING_V6_NOTES[level] : levelNote(type, level ?? NORMAL);
   // Levels (stage 3): the intro states this round's level; the help lists every level the game has.
   const shownLevel: Level = level ?? NORMAL;
   const about = overlay ? "" : levelAbout(type, shownLevel);

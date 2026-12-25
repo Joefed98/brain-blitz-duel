@@ -251,6 +251,15 @@ function clampToRange(event: ArcadeInputEvent, range: InputRange): ArcadeInputEv
 }
 
 /**
+ * The staged intro demo (demoFeed.ts): while held, a log takes only the recorded run's own events, so a demo's thumb never
+ * plays its sim. Null for every live round, replay and check.
+ */
+let held: { event: (event: ArcadeInputEvent, log: ArcadeInputEvent[]) => boolean; tap: (tick: number, log: number[]) => boolean } | null = null;
+export function holdInputsTo(only: typeof held): void {
+  held = only;
+}
+
+/**
  * The client's only way to give the sim an input: the event is quantised and
  * clamped to the game's declared ranges, then appended to the run log — at most
  * one per tick. Returns the event as recorded, or null when nothing was.
@@ -261,6 +270,7 @@ export function recordInput(
   ranges: readonly InputRange[] | undefined,
 ): ArcadeInputEvent | null {
   if (!event) return null;
+  if (held && !held.event(event, log)) return null;
   const range = (ranges ?? []).find((item) => item.k === event.k);
   if (!range) return null;
   const last = log[log.length - 1];
@@ -280,6 +290,7 @@ export function inputAt(log: readonly ArcadeInputEvent[], tick: number): ArcadeI
 
 /** Tap games: record a tap on a tick (once), and read it back. */
 export function recordTap(log: number[], tick: number): void {
+  if (held && !held.tap(tick, log)) return;
   const last = log[log.length - 1];
   if (last !== undefined && last >= tick) return;
   if (log.length >= MAX_INPUT_TAPS) return;

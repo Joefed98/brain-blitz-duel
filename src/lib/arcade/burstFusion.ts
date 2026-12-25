@@ -60,7 +60,7 @@ export const BURST_FUSION_STD: StdSpec = {
   field: "burstRev",
   rev: BURST_REV_FUSION,
   parts: [
-    { key: "core", label: "Waves", max: FUSION_CORE_MAX, how: `up to ${FUSION_WAVE_POINTS.join(", ")} for the five waves, by the share of each wave's atoms you clear` },
+    { key: "core", label: "Waves", max: FUSION_CORE_MAX, how: `up to ${FUSION_WAVE_POINTS.join(", ")} for the five waves, by the share of each wave’s atoms you clear` },
     { key: "speed", label: "Clear speed", max: FUSION_SPEED_POINTS * FUSION_WAVES, how: `up to ${FUSION_SPEED_POINTS} for each wave you clear quickly` },
     { key: "accuracy", label: "Accuracy", max: FUSION_ACCURACY_POINTS * FUSION_WAVES, how: `up to ${FUSION_ACCURACY_POINTS} for each wave you clear with few missed beams` },
   ],

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 
 import { TAB_PATHS, type AppTab } from "@/design/components/TabBar";
 import { layoutModeNow, useLayoutMode } from "@/lib/layoutMode";
-import { tournamentsBackend } from "@/lib/tournaments/tournamentsApi";
+import { askHub, hubLastKnown, tournamentsBackend } from "@/lib/tournaments/tournamentsApi";
 
 /**
  * The navigation frame's shared rules (phase 2 step 1, 14 Nov 2026).
@@ -121,7 +121,8 @@ export function useNavScroll(active: boolean): void {
 
 const ACCESS_KEY = "duelz-tournaments-open:v1";
 
-function rememberedAccess(): boolean {
+/** The last answer on this device to "are tournaments open to this player?" (false until one is kept). */
+export function tournamentsRemembered(): boolean {
   try {
     return localStorage.getItem(ACCESS_KEY) === "1";
   } catch {
@@ -136,16 +137,20 @@ function rememberedAccess(): boolean {
  * the tournaments screens' own (useTournamentHub).
  */
 export function useTournamentsAccess(): { open: boolean; known: boolean } {
-  const [state, setState] = useState<{ open: boolean; known: boolean }>({ open: false, known: false });
+  // The server's answer from earlier in this visit, if there is one: the page opens on it (speed pass, 24 Dec 2026).
+  const [state, setState] = useState<{ open: boolean; known: boolean }>(() => {
+    const held = hubLastKnown();
+    return held === undefined ? { open: false, known: false } : { open: held !== null, known: true };
+  });
   useEffect(() => {
     let live = true;
-    setState({ open: rememberedAccess(), known: false });
+    if (hubLastKnown() === undefined) setState({ open: tournamentsRemembered(), known: false });
     void (async () => {
       const backend = await tournamentsBackend();
       let open = false;
       if (backend) {
         try {
-          const hub = await backend.hub();
+          const hub = await askHub();
           open = Boolean(hub && hub.open);
         } catch {
           // offline or refused: keep what this device last knew

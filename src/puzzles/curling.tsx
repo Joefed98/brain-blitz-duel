@@ -80,8 +80,7 @@ import type { CurlingPuzzleData } from "@/lib/duel/types";
 import { CURL_FINISH_MS, CURL_HALL_PICTURES } from "@/lib/arcade/curlingHall.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { roundEndNow } from "@/lib/roundEnd/moment";
-import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
-import { STD_MAX } from "@/lib/arcade/arcadeStandard";
+import { arcadeRoundEnd, scoreOutcome, WIN_SCORE } from "@/lib/roundEnd/types";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { storedWords } from "@/lib/roundEnd/storedWords";
 import { CurlingBox } from "@/puzzles/curlingBox";
@@ -489,6 +488,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldH={worldH}
         game={game}
         view3d={v5 ? "curling" : undefined}
+        look3d={lookRef}
         view3dFill={v7}
         sounds={curlingSounds}
         endHoldMs={curlEndHoldMs}
@@ -719,7 +719,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
  */
 function curlingResultLine({ extra }: StoredRun): string | null {
   if (extra["flagged"]) return null;
-  if (Number(extra["corePts"]) + Number(extra["housePts"]) >= STD_MAX) return null;
+  if (Number(extra["corePts"]) + Number(extra["housePts"]) >= WIN_SCORE) return null;
   const thrown = Number.parseInt(storedWords(extra, "Stones") ?? "", 10);
   if (thrown < CURLING_STONES) return "Time ran out before release";
   return thrown === CURLING_STONES && extra["holding"] === 0 && Number(extra["takeouts"]) < Number(extra["opponents"]) ? "Red held the button" : null;

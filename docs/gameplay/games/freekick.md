@@ -2,7 +2,7 @@
 
 | Type id | Category in the record | Stamps dealt on `main` at 591e720f |
 |---|---|---|
-| `freekick` | Arcade · Sports | `freekickRev=8` `puzzleScoreRev=3` `speedPar=1` |
+| `freekick` | Arcade · Sports | `freekickRev=10` `puzzleScoreRev=3` `speedPar=1` |
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 

@@ -58,7 +58,7 @@ function IntroExample() {
         <Tubes tubes={tubes} lifted={2} compact example layerHeight="21px" />
       </div>
       <p className="text-xs text-muted-foreground">
-        Flask 3’s top layer is lifted – pour it into the empty flask or onto a matching colour. Each flask holds five layers; a full one-colour flask gets a cork. Undo gives its pour back. You have 90 seconds.
+        Flask 3’s top layer is lifted – pour it into the empty flask or onto a matching colour. A full one-colour flask gets a cork. Undo gives its pour back.
       </p>
     </div>
   );

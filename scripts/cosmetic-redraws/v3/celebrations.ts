@@ -9,7 +9,10 @@
  *
  * Motion (stage 12's rule: calm; light moving on real things, never sparkle): slow, one layer a scene, kept above the
  * drum's front so nothing moves over the place, and stopped under prefers-reduced-motion and Battery saver (a scene
- * that has played rests too: cosmeticsArt's `.jzc[data-rest] *`). Confetti Pop and Fireworks are stills.
+ * that has played rests too: cosmeticsArt's `.jzc[data-rest] *`). Confetti Pop is a still.
+ *
+ * Spotlight, Fireworks, Shockwave and Circuit Overload were built again on 24 Dec 2026 (Joe's shop art build): a dark
+ * stage and its lights in layers (cel5.*, scripts/identity-art/shop_objects.py), so the light itself moves.
  */
 const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
 
@@ -37,36 +40,26 @@ function stage(piece: string, defs: string, motion: string): string {
 const glow = (id: string, colour: string, opacity: number) =>
   `<radialGradient id="{{p}}${id}"><stop offset="0" stop-color="${colour}" stop-opacity="${opacity}"></stop><stop offset="1" stop-color="${colour}" stop-opacity="0"></stop></radialGradient>`;
 
+/** A stage built in layers: the dark stage, then each of its lights over the whole of it (the drum's front takes the
+ *  light too, under the place's own dark-edged letters). Every light is on at rest. */
+const lit = (piece: string, key: string, layers: string[]) =>
+  stage(piece, "", "").replace(
+    `{{avatar}}`,
+    layers.map((l) => `<image class="cl-${key} cl-${key}-${l}" style="mix-blend-mode:screen;mix-blend-mode:plus-lighter" href="${IMG(`${piece}.${l}`)}" x="0" y="0" width="240" height="150" preserveAspectRatio="xMidYMid slice"></image>`).join("") + `{{avatar}}`,
+  ).replace(`<g clip-path="url(#{{p}}r3c)">`, `<g clip-path="url(#{{p}}r3c)" style="isolation:isolate">`);
+
 export const V3_CELEBRATIONS: Record<string, { svg: string; sample: string }> = {
-  "celebration.spotlight": {
-    // Two stage spots through a little haze; the pool of light on the drum's top breathes slowly.
-    svg: stage("cel4.spotlight", glow("r3p", "#FFE2A8", 0.5), `<ellipse class="rd3-pool" cx="120" cy="92" rx="62" ry="16" fill="url(#{{p}}r3p)"></ellipse>`),
-    sample: SAMPLE,
-  },
-  "celebration.shockwave": {
-    // Rings of light in the glass floor; one slow ring leaves the drum's foot and fades.
-    svg: stage(
-      "cel4.shockwave",
-      `<radialGradient id="{{p}}r3w"><stop offset="0.8" stop-color="#9FEFFF" stop-opacity="0"></stop><stop offset="0.95" stop-color="#D6FAFF" stop-opacity="0.7"></stop><stop offset="1" stop-color="#9FEFFF" stop-opacity="0"></stop></radialGradient>`,
-      `<ellipse class="rd3-wave" cx="120" cy="104" rx="62" ry="12" fill="url(#{{p}}r3w)" style="transform-origin: 120px 104px"></ellipse>`,
-    ),
-    sample: SAMPLE,
-  },
-  "celebration.circuit-overload": {
-    // The board's traces charging: a slow swell of warm light across the floor behind the drum.
-    svg: stage("cel4.circuit", glow("r3s", "#FFD98A", 0.45), `<ellipse class="rd3-surge" cx="120" cy="80" rx="130" ry="40" fill="url(#{{p}}r3s)"></ellipse>`),
-    sample: SAMPLE,
-  },
+  // The shop art build, 24 Dec 2026 (scripts/identity-art/shop_objects.py): each a dark stage and its own light in
+  // layers, added over it (see LIT below).
+  "celebration.spotlight": { svg: lit("cel5.spotlight", "sl", ["a", "b"]), sample: SAMPLE },
+  "celebration.shockwave": { svg: lit("cel5.shockwave", "sw", ["floor", "ring"]), sample: SAMPLE },
+  "celebration.circuit-overload": { svg: lit("cel5.circuit", "co", ["a", "b", "arc"]), sample: SAMPLE },
   "celebration.confetti-pop": {
     // Satin ribbons drifting down round him: a still (no confetti; stage 12's rule).
     svg: stage("cel4.confetti-pop", "", ""),
     sample: SAMPLE,
   },
-  "celebration.fireworks": {
-    // Three shells as long exposures over the terrace: a still (no sparkle bursts).
-    svg: stage("cel4.fireworks", "", ""),
-    sample: SAMPLE,
-  },
+  "celebration.fireworks": { svg: lit("cel5.fireworks", "fw", ["a", "b", "c"]), sample: SAMPLE },
   "celebration.gold-rush": {
     // Minted coins round the drum, a crown in his hands; a slow band of light crosses the stage now and then.
     svg: stage(
@@ -87,15 +80,25 @@ const STOP = (cls: string, still: string) =>
   `@media (prefers-reduced-motion: reduce){.jzc .${cls}{animation:none;${still}}}\nhtml[data-battery-saver] .jzc .${cls}{animation:none;${still}}`;
 
 export const V3_COSMETICS_CSS: Record<string, string> = {
-  "celebration.spotlight": `.jzc .rd3-pool{animation:jzc-rd3Pool 4.8s ease-in-out infinite}
-@keyframes jzc-rd3Pool{0%,100%{opacity:.35}50%{opacity:.85}}
-${STOP("rd3-pool", "opacity:.6")}`,
-  "celebration.shockwave": `.jzc .rd3-wave{animation:jzc-rd3Wave 4.2s cubic-bezier(.2,.7,.3,1) infinite}
-@keyframes jzc-rd3Wave{0%{transform:scale(.8);opacity:0}15%{opacity:.9}100%{transform:scale(2.1);opacity:0}}
-${STOP("rd3-wave", "opacity:0")}`,
-  "celebration.circuit-overload": `.jzc .rd3-surge{animation:jzc-rd3Surge 3.6s ease-in-out infinite}
-@keyframes jzc-rd3Surge{0%,100%{opacity:.2}50%{opacity:.8}}
-${STOP("rd3-surge", "opacity:.4")}`,
+  // The gold pair and the white pair of lamps swell in turn.
+  "celebration.spotlight": `.jzc .cl-sl-a{animation:jzc-clSl 4.8s ease-in-out infinite}.jzc .cl-sl-b{animation:jzc-clSl 4.8s ease-in-out -2.4s infinite}
+@keyframes jzc-clSl{0%,100%{opacity:1}50%{opacity:.5}}
+${STOP("cl-sl", "opacity:1")}`,
+  // The ring strikes, then its pressure goes out over the floor.
+  "celebration.shockwave": `.jzc .cl-sw-ring{animation:jzc-clSwR 3.2s ease-out infinite}.jzc .cl-sw-floor{animation:jzc-clSwF 3.2s ease-out infinite}
+@keyframes jzc-clSwR{0%{opacity:.45}8%{opacity:1}45%{opacity:.8}100%{opacity:.45}}
+@keyframes jzc-clSwF{0%,8%{opacity:.25}24%{opacity:1}100%{opacity:.25}}
+${STOP("cl-sw", "opacity:1")}`,
+  // Current races in from both sides, meets, and arcs across.
+  "celebration.circuit-overload": `.jzc .cl-co-a{animation:jzc-clCoA 4s ease-out infinite}.jzc .cl-co-b{animation:jzc-clCoB 4s ease-out infinite}.jzc .cl-co-arc{animation:jzc-clCoC 4s linear infinite}
+@keyframes jzc-clCoA{0%{clip-path:inset(0 100% 0 0);opacity:1}18%,72%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 0);opacity:0}}
+@keyframes jzc-clCoB{0%{clip-path:inset(0 0 0 100%);opacity:1}18%,72%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 0);opacity:0}}
+@keyframes jzc-clCoC{0%,18%{opacity:0}20%{opacity:1}24%{opacity:.35}28%,60%{opacity:1}72%,100%{opacity:0}}
+${STOP("cl-co", "opacity:1")}`,
+  // Three shells, one after another.
+  "celebration.fireworks": `.jzc .cl-fw{animation:jzc-clFw 4.8s ease-out infinite}.jzc .cl-fw-b{animation-delay:-3.6s}.jzc .cl-fw-c{animation-delay:-2s}
+@keyframes jzc-clFw{0%{opacity:0}6%{opacity:1}38%{opacity:.85}72%,100%{opacity:0}}
+${STOP("cl-fw", "opacity:1")}`,
   "celebration.gold-rush": `.jzc .rd3-sweep{animation:jzc-rd3Sweep 5.4s ease-in-out infinite}
 @keyframes jzc-rd3Sweep{0%,30%{transform:skewX(-18deg) translateX(0);opacity:0}35%{opacity:1}75%{transform:skewX(-18deg) translateX(360px);opacity:1}80%,100%{transform:skewX(-18deg) translateX(360px);opacity:0}}
 ${STOP("rd3-sweep", "opacity:0")}`,
@@ -116,6 +119,7 @@ export const V3_SPECIAL_EDITIONS: Record<string, string> = {
     `<image href="${IMG("se4.neon-captain")}" x="0" y="0" width="100" height="100" clip-path="url(#{{p}}se4c)"></image></svg>`,
 };
 
+const piecesOf = (markup: string) => [...markup.matchAll(/\/cosmetics\/redrawn\/([\w.-]+)\.webp/g)].map((m) => m[1]!);
 const pieceOf = (markup: string) => /\/cosmetics\/redrawn\/([\w.-]+)\.webp/.exec(markup)![1]!;
 /** The pieces these draw (public/cosmetics/redrawn/<piece>.webp). */
-export const V3_PIECES: readonly string[] = [...Object.values(V3_CELEBRATIONS).map((c) => pieceOf(c.svg)), ...Object.values(V3_SPECIAL_EDITIONS).map(pieceOf)];
+export const V3_PIECES: readonly string[] = [...Object.values(V3_CELEBRATIONS).flatMap((c) => piecesOf(c.svg)), ...Object.values(V3_SPECIAL_EDITIONS).map(pieceOf)];

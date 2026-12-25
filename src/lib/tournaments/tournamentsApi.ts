@@ -12,6 +12,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 
+import { accountNow } from "@/lib/account/accountApi";
 import { checkOverride } from "@/lib/checkOverride";
 
 import type { ArenaBoard, ArenaPoll, EnterOutcome, ScoreAttackBoard, TournamentEventView, TournamentHub, TrophyView } from "./types";
@@ -35,6 +36,59 @@ let injected: TournamentsBackend | null = null;
 /** Checks stand in for the server (null: back to the real one). */
 export function setTournamentsBackend(next: TournamentsBackend | null): void {
   injected = next;
+  heldHub = null;
+  heldTrophies = null;
+  askingHub = null;
+}
+
+/* The last answers, kept while the app is open (speed pass, 24 Dec 2026): coming back to Compete or You draws what the
+   server last said at once, and the fresh answer replaces it when it lands. Held for the player who asked, and for
+   HELD_FOR_MS only (a live event moves on). Memory only: nothing here is stored. */
+const HELD_FOR_MS = 10 * 60_000;
+interface Held<T> {
+  who: string;
+  at: number;
+  value: T;
+}
+let heldHub: Held<TournamentHub | null> | null = null;
+let heldTrophies: Held<TrophyView[]> | null = null;
+let askingHub: { who: string; asked: Promise<TournamentHub | null> } | null = null;
+
+function whoNow(): string {
+  const account = accountNow();
+  return "userId" in account && typeof account.userId === "string" ? account.userId : account.kind;
+}
+
+function heldNow<T>(held: Held<T> | null): T | undefined {
+  return held && held.who === whoNow() && Date.now() - held.at < HELD_FOR_MS ? held.value : undefined;
+}
+
+/** What the server last said of this player's hub: undefined when nothing is held (null: tournaments not open). */
+export function hubLastKnown(): TournamentHub | null | undefined {
+  return heldNow(heldHub);
+}
+
+/**
+ * The hub from the server, remembered. Two parts of one page asking at the same moment share the one call; `fresh` (after
+ * the player changed something) always makes its own. Null with no backend; throws as the call does.
+ */
+export async function askHub(fresh = false): Promise<TournamentHub | null> {
+  const who = whoNow();
+  if (!fresh && askingHub?.who === who) return askingHub.asked;
+  const asked = (async () => {
+    const b = await tournamentsBackend();
+    if (!b) return null;
+    const answer = await b.hub();
+    if (who === whoNow()) heldHub = { who, at: Date.now(), value: answer && answer.open ? answer : null };
+    return answer;
+  })();
+  const mine = { who, asked };
+  askingHub = mine;
+  try {
+    return await asked;
+  } finally {
+    if (askingHub === mine) askingHub = null;
+  }
 }
 
 /** Whether this is a browser under automation that hasn't asked for tournaments (the repo's browser checks). */
@@ -78,19 +132,19 @@ export async function tournamentsBackend(): Promise<TournamentsBackend | null> {
   }
 }
 
-/** The hub for the Tournaments tab: null until (and unless) the server answers with tournaments open. */
+/** The hub for the Tournaments tab: the last answer held, else null until (and unless) the server answers with tournaments open. */
 export function useTournamentHub(): { hub: TournamentHub | null; refresh: () => void } {
-  const [hub, setHub] = useState<TournamentHub | null>(null);
+  const [hub, setHub] = useState<TournamentHub | null>(() => hubLastKnown() ?? null);
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((n) => n + 1), []);
   useEffect(() => {
     let live = true;
     void (async () => {
-      const b = await tournamentsBackend();
-      if (!b) return;
       try {
-        const answer = await b.hub();
+        const answer = await askHub(tick > 0);
         if (live && answer && answer.open) setHub(answer);
+        // The held answer was open and the server has since closed it: nothing is drawn.
+        else if (live && answer) setHub(null);
       } catch {
         // offline or refused: the tab keeps what it shows
       }
@@ -134,15 +188,17 @@ export function useTournamentEvent(eventId: string): { event: TournamentEventVie
 
 /** The caller's trophies (Profile's cabinet): empty until the server answers, and for anyone with none. */
 export function useMyTrophies(enabled: boolean): TrophyView[] {
-  const [trophies, setTrophies] = useState<TrophyView[]>([]);
+  const [trophies, setTrophies] = useState<TrophyView[]>(() => (enabled ? heldNow(heldTrophies) : undefined) ?? []);
   useEffect(() => {
     if (!enabled) return;
     let live = true;
+    const who = whoNow();
     void (async () => {
       const b = await tournamentsBackend();
       if (!b) return;
       try {
         const answer = await b.trophies();
+        if (Array.isArray(answer) && who === whoNow()) heldTrophies = { who, at: Date.now(), value: answer };
         if (live && Array.isArray(answer)) setTrophies(answer);
       } catch {
         // none shown

@@ -84,7 +84,8 @@ export function fiveHandsTable(h: number, u = 1): FiveHandsTable {
   const nextY = Math.min(h - mix(194.8, 224) - spare * 0.4, pairY - 25);
   const top = mix(31, 30) + spare * 0.2;
   const room = nextY - 1 - top;
-  const tall = Math.min(mix(57.6, 73) * 1.41, room / 5.08);
+  // Never under 28 units: a phone turned on its side leaves no room at all, and a card under 6 cannot be drawn (it threw).
+  const tall = Math.max(28, Math.min(mix(57.6, 73) * 1.41, room / 5.08));
   const w = tall / 1.41;
   const left = mix(5, 4);
   const across = (SIGNED_W - left * 2 - w) / (FH_SLOTS - 1);

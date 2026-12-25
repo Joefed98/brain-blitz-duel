@@ -4,7 +4,7 @@ import type { Recipes } from "./recipe";
 
 const filled = (p: FullPuzzle, n: number) => ({ lwFilled: (p.words as string[]).slice(0, n), lwLog: (p.words as string[]).slice(0, n) });
 
-async function trace({ page, puzzle, wait }: DriverCtx, word: string) {
+export async function trace({ page, puzzle, wait }: DriverCtx, word: string) {
   const letters = [...(puzzle.letters as string)];
   const used: number[] = [];
   for (const ch of word) used.push(letters.findIndex((l, i) => l === ch && !used.includes(i)));

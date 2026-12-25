@@ -191,7 +191,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   // The reveal's "Home" (Topsy-Turvy's balls home over its boards; the old four-ball rounds' balls locked).
   if (isTopsy(puzzle)) {
     const replay = replayTopsyPuzzle(puzzle, decodeGravityTilts(answer, puzzle.patternTimingRev));
-    return count(replay.home, topsyTotalBalls(puzzle), "balls home", { one: "ball home" });
+    return count(replay.home, topsyTotalBalls(puzzle), "marbles home", { one: "marble home" });
   }
   const mine = replayGravity(puzzle.walls, puzzle.starts, puzzle.targets, decodeGravityTilts(answer, puzzle.patternTimingRev), gravityTiltLimit(puzzle));
   return count(mine.locked, puzzle.starts.length, "balls locked", { one: "ball locked" });

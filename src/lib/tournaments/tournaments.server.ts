@@ -756,6 +756,8 @@ export async function arenaBoard(client: Db, userId: string, eventId: unknown, n
   const row = await eventRow(client, id);
   if (!row || row.kind !== "arena") return null;
   const current = await advanceEvent(client, row, nowMs);
+  // A duel just played hands its player back here (24 Dec 2026): their points are in before the board is read.
+  if (current.status === "live") await settleMine(client, id, userId, nowMs);
   const players = orThrow(await readArenaPlayers(client, id), "arena players");
   // A player with a flagged run earns no points in this Arena: off the board, their own result under review.
   const flagged = await flaggedIn(client, id);
@@ -937,7 +939,17 @@ async function scoreAttackRanking(client: Db, row: TournamentEventRow, nowMs: nu
   const attempts = await boardAttemptsIn(client, room);
   const closed = nowMs >= msOf(row.ends_at);
   const current = [];
-  for (const a of attempts) current.push(closed && !a.finished_at ? (await attemptView(client, room, a, nowMs)).attempt : a);
+  // Rounds begun before the end and still taking answers: the server stores what they score, so nothing settles yet.
+  let inPlayAtEnd = 0;
+  for (const a of attempts) {
+    if (!closed || a.finished_at) {
+      current.push(a);
+      continue;
+    }
+    const seen = await attemptView(client, room, a, nowMs);
+    current.push(seen.attempt);
+    if (seen.view.rounds.some((r) => r.startedAt !== null && r.score === null)) inPlayAtEnd++;
+  }
   const entries = orThrow(await (await import("@/lib/data/tournaments.server")).readEntries(client, row.id), "tournament entrants");
   const entered = new Set(entries.filter((e) => !e.refunded_at).map((e) => e.user_id));
   const inPlay = current.filter((a) => entered.has(a.user_id) && (closed || a.finished_at));
@@ -967,6 +979,7 @@ async function scoreAttackRanking(client: Db, row: TournamentEventRow, nowMs: nu
   return {
     room,
     flagged,
+    inPlayAtEnd,
     attempts: current,
     standings: scoreAttackStandings(
       counted.map((a) => ({
@@ -1022,7 +1035,10 @@ export async function scoreAttackBoard(client: Db, userId: string, eventId: unkn
 }
 
 async function finishScoreAttack(client: Db, row: TournamentEventRow, nowMs: number): Promise<void> {
-  const { attempts, standings, flagged } = await scoreAttackRanking(client, row, nowMs);
+  const { attempts, standings, flagged, inPlayAtEnd } = await scoreAttackRanking(client, row, nowMs);
+  // The last rounds begun in the day play to their end, as an Arena's last duels do (24 Dec 2026); each round's own
+  // clock closes it, so this waits minutes at most and the next tick asks again.
+  if (inPlayAtEnd > 0) return;
   // Joules for finishing a Score Attack (150), once per account and event (D2's key): before the event is marked
   // finished, so one that can be neither paid nor kept as owed leaves it live and the next tick asks again.
   const { creditTournamentJoules } = await import("@/lib/pass/pass.server");
@@ -1122,6 +1138,9 @@ export interface TickRun {
   reminded: number;
 }
 
+/** How long a reminder that couldn't be sent is tried again (an Arena's or a cup's lead: never past its start). */
+const REMIND_RETRY_MS = ARENA_REMIND_LEAD_MS;
+
 /** When an event's reminder goes out. */
 export function reminderDueAt(ev: Pick<ScheduledEvent, "kind" | "startsAt">): number {
   // The Arena, the Category Cup and the Joulz Championship (W4c): before the start; the all-day Score Attack: midday.
@@ -1169,7 +1188,9 @@ export async function runTournamentTick(client: Db, nowMs: number, switches: Tou
       const sent: string[] = [];
       for (const user of users) {
         try {
-          await notifyTournamentStarting(client, user, `${row.title} (${KIND_LABEL[ev.kind]})`, ev.id, { nowMs });
+          const outcome = await notifyTournamentStarting(client, user, `${row.title} (${KIND_LABEL[ev.kind]})`, ev.id, { nowMs });
+          // Not sent: tried again by the next ticks while the reminder is still worth having (before the start).
+          if (outcome === "failed" && nowMs < due + REMIND_RETRY_MS) continue;
         } catch (err) {
           console.error("[tournaments] reminder", err instanceof Error ? err.message : err);
         }

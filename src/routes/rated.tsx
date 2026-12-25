@@ -45,7 +45,7 @@ export const Route = createFileRoute("/rated")({
     match: typeof s["match"] === "string" ? s["match"] : undefined,
   }),
   head: () => ({
-    meta: [{ title: `${APP_NAME} rated match` }, { name: "robots", content: "noindex" }],
+    meta: [{ title: `${APP_NAME} ranked match` }, { name: "robots", content: "noindex" }],
   }),
   component: RatedScreen,
 });
@@ -139,7 +139,7 @@ function RatedScreen() {
     // The moment before the room runs on the server's clock.
     void calibrateServerClock();
     const backend = await backendNow();
-    if (!backend) return setPhase({ kind: "error", message: "Rated play isn’t open right now." });
+    if (!backend) return setPhase({ kind: "error", message: "Ranked play isn’t open right now." });
     try {
       const found = await backend.search(p, n, (progress) => !ctrl.signal.aborted && setPhase({ kind: "searching", progress }), ctrl.signal);
       if (ctrl.signal.aborted || found === null) return;
@@ -193,7 +193,7 @@ function RatedScreen() {
           void refreshRated();
           return setPhase({ kind: "result", result: r });
         }
-        if (Date.now() - since > RESULT_WAIT_MS) return setPhase({ kind: "error", message: "Your result is on its way. Check back on Play." });
+        if (Date.now() - since > RESULT_WAIT_MS) return setPhase({ kind: "error", message: "Your result is on its way. Check back on Home." });
         await new Promise((res) => setTimeout(res, 1500));
       }
     })();
@@ -297,7 +297,7 @@ function RatedScreen() {
         heading={1}
         title="Match cancelled"
         body={abortLine(a.leaverNames, a.youLeft)}
-        action={a.youLeft ? { label: "Back to Play", onClick: () => void navigate({ to: "/" }) } : { label: "Search now", onClick: () => again(a.pick, a.format) }}
+        action={a.youLeft ? { label: "Back home", onClick: () => void navigate({ to: "/" }) } : { label: "Search now", onClick: () => again(a.pick, a.format) }}
         data-rated-screen="aborted"
         data-rated-abort={a.youLeft ? "you-left" : "they-left"}
       >
@@ -318,7 +318,7 @@ function RatedScreen() {
         heading={1}
         title="No match this time"
         body={phase.message}
-        action={{ label: "Back to Play", onClick: () => void navigate({ to: "/" }) }}
+        action={{ label: "Back home", onClick: () => void navigate({ to: "/" }) }}
         data-rated-screen="error"
       />
     );

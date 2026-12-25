@@ -9,6 +9,7 @@
  * from the next frame.
  */
 import type { CanvasSize } from "@/lib/arcade/engine";
+import type { GameLook } from "@/lib/arcade/skins/look";
 
 export interface ThreeView<S> {
   /** Draws the world for this state on the view's canvas (CSS size `size`, the arena's world box). */
@@ -20,6 +21,11 @@ export interface ThreeView<S> {
    * world box with it (Iron Wall's brick wall below the world, Joe's review round 2 of #762). Optional: 0 when absent.
    */
   finishShade?(): number;
+  /**
+   * The player's equipped look for this game (24 Dec 2026; display only): asked before every draw, so a look that
+   * arrives after the view was built is put on then. Optional: a view without it draws the game's default.
+   */
+  setLook?(look: GameLook): void;
   dispose(): void;
 }
 

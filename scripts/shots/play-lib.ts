@@ -63,14 +63,13 @@ export async function openPlay(o: PlayOptions): Promise<Play> {
   await page.clock.install({ time: 1_700_000_000_000 });
   await page.addInitScript(({ type, puzzle, three }) => {
     (window as any).__play = { type, puzzle };
-    if (three) {
-      (window as any).__DUELZ_3D__ = [type.replace(/-reveal$/, "")];
-      (window as any).__DUELZ_3D_FULL__ = true;
-    }
+    // Asked for either way: the app's own switch is on for some games (threeConfig.ts).
+    (window as any).__DUELZ_3D__ = three ? [type.replace(/-reveal$/, "")] : [];
+    if (three) (window as any).__DUELZ_3D_FULL__ = true;
   }, { type: o.type, puzzle: o.puzzle, three: o.three });
   await page.goto(`${origin}/play-${o.type}.html`);
   const reveal = o.type.endsWith("-reveal");
-  await page.waitForSelector(reveal ? "canvas" : "canvas.puzzle-board", { timeout: 60_000 });
+  await page.waitForSelector(reveal ? "canvas, svg" : "canvas.puzzle-board", { timeout: 60_000 });
   // From here the page's time moves only when the tool says so.
   // (A busy page can pass the moment before the call lands: then ask for a later one.)
   for (let ahead = 200; ; ahead *= 4) {

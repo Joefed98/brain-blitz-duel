@@ -16,7 +16,7 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { playVoice } from "@/lib/sound";
 import { cleanSweepSlot, photoFinishRows } from "@/lib/fx/roomVoices";
 import { END_LINE_STING, playEndLine, queueEndLine } from "@/lib/fx/endLines";
-import { podiumMoment, rankThrough, sayCommentary } from "@/lib/sound/commentary";
+import { podiumMoment, roomRankAfter, sayCommentary } from "@/lib/sound/commentary";
 import { captionFor } from "@/lib/sound/commentaryCaption";
 import { fx } from "@/lib/fx";
 import {
@@ -251,7 +251,7 @@ export function Podium({
     else if (!firstShared && cleanSweepSlot(results, roundOrder.length) !== null) queueEndLine("voice.cleanSweep", END_LINE_STING.podium, firstLine);
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when none of those speaks; silent until recorded.
     else if (!firstShared) sayCommentary(podiumMoment(rows, results, roundOrder.length), `podium|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 1400, Math.random, (moment) =>
-      captionFor(moment, rows, { mySlot, rankAfterRound2: (slot) => rankThrough(results, rows.map((r) => r.slot), slot, 2) }),
+      captionFor(moment, rows, { mySlot, rankAfterRound2: (slot) => roomRankAfter(rows, results, slot, 2) }),
     );
     // Haptics (lib/haptics.ts): the winner's celebrate moved to the winner reveal, as their name drops (stage 8 PR 3).
   }, [won, sharedFirst]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -269,7 +269,7 @@ export function Podium({
   const sharedAt = (place: number) => rows.filter((r) => r.position === place).length > 1;
 
   return (
-    <div ref={root} className="rsx rsx-finish relative flex flex-1 flex-col text-left animate-phase-in" data-scroll="" data-in-room={inRoom ? "" : undefined} data-placings={placings ? "" : undefined} {...enter}>
+    <div ref={root} className="rsx rsx-finish relative flex flex-1 flex-col text-left" data-scroll="" data-in-room={inRoom ? "" : undefined} data-placings={placings ? "" : undefined} data-motion-settle="" {...enter}>
       <ResultsHead kicker={`Final results / ${rows.length} players`} title={won ? (sharedFirst ? "Joint first" : "You win!") : `You finished ${ordinal(mine?.position ?? rows.length)}`} />
 
       {celebrations}

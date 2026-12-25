@@ -51,7 +51,7 @@ export function DuelOverall({
   const other = ordered.find((row) => row !== mine) ?? mine;
   const line = duelLine(mine, other, round, totalRounds);
   return (
-    <div className="rsx rsx-duel flex min-h-0 flex-1 flex-col text-left animate-phase-in" {...enter}>
+    <div className="rsx rsx-duel flex min-h-0 flex-1 flex-col text-left" data-motion-settle="" {...enter}>
       <div className="rsx-top">
         <ResultsHead title="Standings" tag={`Round ${round} of ${totalRounds}`} />
         <RoundProgress round={round} totalRounds={totalRounds} />

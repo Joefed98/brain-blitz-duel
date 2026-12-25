@@ -17,12 +17,13 @@ import { logoChargeSound, noteLogoCharged } from "@/lib/fx/celebrations";
 import { LOGO_SOUND_AT_MS, playBrandLogo } from "@/lib/sound/brand";
 
 /**
- * The opening (phase 2 step 1, 14 Nov 2026; P1, 21 Nov 2026; the front door signed by Joe, Dec 2026): on the launch
- * image's own black the slim bolt fills from its foot inside a dial while a cyan arc runs round it, shakes harder as it
+ * The opening (phase 2 step 1, 14 Nov 2026; P1, 21 Nov 2026; the front door signed by Joe, Dec 2026; the icon's navy, 25 Dec 2026):
+ * on the launch image's own navy, which settles into the app's black as the bolt charges, the slim bolt fills from its foot inside a dial while a cyan arc runs round it, shakes harder as it
  * charges, sparks off its tips, then shrinks into the player's avatar as Home fades up in place. Under Reduce motion it
  * stands still, fills in four steps and cross-fades. The signed clip is the picture; its 1.3 s is not: the opening plays
  * over the load the app already has and gives way at exactly the moment the earlier launch screen did (SPLASH_MIN_MS from
  * the page's start or when the app has started, whichever is later, then SPLASH_FADE_MS), so it never makes Home later.
+ * Over Home it holds until Home's Play has a game behind it (24 Dec 2026; at most SPLASH_READY_WAIT_MS more).
  *
  * It is drawn with the server-rendered page and moved by the browser alone (CSS, transforms and opacity: nav.css), so it
  * runs smoothly while the app's code is still starting. The app only ends it: a charge that is still short of full then
@@ -37,6 +38,10 @@ export const SPLASH_MIN_MS = 900;
 export const SPLASH_FADE_MS = 200;
 /** The charge's length from the first paint: the arc's full turn (nav.css `--launch-charge`). */
 export const SPLASH_CHARGE_MS = 680;
+/** The longest it stays past that for Home's first card (its Play button) to have something to play. */
+export const SPLASH_READY_WAIT_MS = 2500;
+/** Home's first card while it can't be played yet (PlayerBanner.tsx). */
+const NOT_READY = '[data-hp-banner="pending"]';
 
 /** A browser under automation, unless a check's page allows the splash (never readable in a production build). */
 function automated(): boolean {
@@ -52,20 +57,24 @@ function automated(): boolean {
 /** The charge's own animations still running (none in a browser without the API, nor under Reduce motion's steps once done). */
 function chargeAnimations(root: HTMLElement | null): Animation[] {
   try {
-    return (root?.getAnimations?.({ subtree: true }) ?? []).filter((a) => /^jz-launch-(sweep|unsweep|rise|sink|step)/.test((a as CSSAnimation).animationName ?? ""));
+    return (root?.getAnimations?.({ subtree: true }) ?? []).filter((a) => /^jz-launch-(sweep|unsweep|rise|sink|step|settle)/.test((a as CSSAnimation).animationName ?? ""));
   } catch {
     return [];
   }
 }
 
-/** Hurries a charge that would not be full by the time the opening leaves (it never waits for one). */
+/**
+ * Hurries a charge that would not be full by the time the opening leaves (it never waits for one). The navy is hurried with
+ * it, but never cut short: with no time left it goes on settling inside the ground as that fades (nav.css).
+ */
 function hurryCharge(root: HTMLElement | null, wait: number): void {
   for (const a of chargeAnimations(root)) {
     const end = Number(a.effect?.getComputedTiming().endTime ?? 0);
     const left = end - Number(a.currentTime ?? 0);
     if (a.playState === "finished" || left <= wait) continue;
-    if (wait < 40) a.finish();
-    else a.updatePlaybackRate(left / wait);
+    if (wait < 40) {
+      if ((a as CSSAnimation).animationName !== "jz-launch-settle") a.finish();
+    } else a.updatePlaybackRate(left / wait);
   }
 }
 
@@ -135,11 +144,18 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
     const since = typeof performance !== "undefined" ? performance.now() : SPLASH_MIN_MS;
     const wait = Math.max(0, SPLASH_MIN_MS - since);
     hurryCharge(root.current, wait);
-    let timer = window.setTimeout(() => {
+    const latest = since + wait + SPLASH_READY_WAIT_MS;
+    const lift = () => {
+      // Home behind it is still waiting for what to play: the cover holds a little longer, never past `latest`.
+      if (performance.now() < latest && document.querySelector(NOT_READY)) {
+        timer = window.setTimeout(lift, 50);
+        return;
+      }
       aimAtAvatar(root.current);
       setPhase("leaving");
       timer = window.setTimeout(() => setPhase("done"), SPLASH_FADE_MS);
-    }, wait);
+    };
+    let timer = window.setTimeout(lift, wait);
     return () => {
       window.clearTimeout(logoTimer);
       window.clearTimeout(timer);
@@ -160,6 +176,10 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
     >
       {/* Black in both themes, as the phone's launch image is (data-skin-off: the dark tokens). */}
       <div className="jz-launch-stage" data-skin-off="" aria-hidden="true">
+        {/* The app's black, and over it the icon's navy, which fades away as the bolt charges. */}
+        <div className="jz-launch-ground">
+          <span className="jz-launch-navy" />
+        </div>
         <div className="jz-launch-dial" data-app-wordmark="">
           <div className="jz-launch-meter">
             <DialFace />

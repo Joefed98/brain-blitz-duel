@@ -43,7 +43,7 @@ const balance: Picture = ({ level, size }) => {
   const gap = 66 / l.scales;
   const w = 88 / l.tray;
   return (
-    <Frame size={size} label={`${l.scales} scales of ${l.pegs} notches sharing ${l.tray} weights${l.spare ? ", one stays on the tray" : ""}${l.hide ? ", no numbers" : ""}`}>
+    <Frame size={size} label={`${l.scales} scales of ${l.pegs} holes sharing ${l.tray} weights${l.spare ? ", one stays on the tray" : ""}${l.hide ? ", totals hidden" : ""}`}>
       {Array.from({ length: l.scales }, (_, s) => (
         <g key={s}>
           <rect x={6} y={14 + s * gap} width={88} height={4} rx={2} fill={INK} />

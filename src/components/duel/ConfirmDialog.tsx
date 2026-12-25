@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "@/design/components";
+import { useDialogMotion } from "@/design/motion";
 
 /** One confirm sheet for room actions that can't be undone (leave, disband, finish). Neutral: none of them plays (the gold rule). */
 export function ConfirmDialog({
@@ -15,8 +16,10 @@ export function ConfirmDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const motion = useDialogMotion("fade");
   return (
     <div
+      {...motion}
       role="alertdialog"
       aria-label={title}
       data-skin="room"

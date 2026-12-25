@@ -5,7 +5,7 @@
  * `window.__harness`). It serves the harness page at /safe-area.html?mode=home|practice|room.
  */
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { THEME_FONTS } from "../src/lib/theme";
 
@@ -55,7 +55,18 @@ function stubSource(file: string): string {
   return lines.join("\n");
 }
 
-function harnessEdge(): Plugin {
+/**
+ * The harness page: the app's own viewport meta (src/routes/__root.tsx), so env(safe-area-inset-*) applies, and its font
+ * preloads, so the skin's fonts arrive as early as in the app (not only once text first needs them).
+ */
+export function harnessPage(head: string, script: string): string {
+  const preloads = THEME_FONTS.map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin="anonymous">`).join("");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">${preloads}${head}</head><body><div id="root"></div><script type="module" src="${script}"></script></body></html>`;
+}
+
+export const HARNESS_ENTRY = "scripts/safe-area-harness.tsx";
+
+export function harnessEdge(): Plugin {
   return {
     name: "safe-area-edge",
     enforce: "pre",
@@ -77,13 +88,7 @@ function harnessEdge(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith("/safe-area.html")) return next();
-        // The app's own viewport meta (src/routes/__root.tsx), so env(safe-area-inset-*) applies, and its font
-        // preloads, so the skin's fonts arrive as early as in the app (not only once text first needs them).
-        const preloads = THEME_FONTS.map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin="anonymous">`).join("");
-        const html = await server.transformIndexHtml(
-          req.url,
-          `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">${preloads}</head><body><div id="root"></div><script type="module" src="/scripts/safe-area-harness.tsx"></script></body></html>`,
-        );
+        const html = await server.transformIndexHtml(req.url, harnessPage("", `/${HARNESS_ENTRY}`));
         res.setHeader("content-type", "text/html");
         res.end(html);
       });
@@ -91,8 +96,28 @@ function harnessEdge(): Plugin {
   };
 }
 
+/**
+ * The shard's shared harness (24 Dec 2026, scripts/full-suite-local/share.ts; docs/checks/suite-speed-dec24.md): in the
+ * local full suite, a check on the proven list (scripts/harness-bundle.ts SHARED_HARNESS) gets the origin of one bundled
+ * copy of this same page, built once per commit, instead of a dev server of its own. Null (always, outside that run)
+ * means: start your own, as ever.
+ */
+async function sharedOrigin(buildId: string): Promise<string | null> {
+  const share = process.env["JOULZ_SHARE"];
+  if (!share) return null;
+  try {
+    const query = new URLSearchParams({ check: basename(process.argv[1] ?? ""), build: buildId });
+    const answer = await fetch(`${share}/harness?${query}`);
+    return answer.ok ? ((await answer.json()) as { origin: string | null }).origin : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Starts the harness server on a free port; `close` stops it. */
 export async function startSafeAreaServer(opts: { cacheDir: string; buildId: string }): Promise<{ origin: string; close: () => Promise<void> }> {
+  const shared = await sharedOrigin(opts.buildId);
+  if (shared) return { origin: shared, close: async () => undefined };
   const { createServer } = await import("vite");
   const react = (await import("@vitejs/plugin-react")).default;
   const tailwind = (await import("@tailwindcss/vite")).default;

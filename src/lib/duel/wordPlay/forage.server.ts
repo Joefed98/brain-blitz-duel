@@ -1,4 +1,4 @@
-/** Forage `wordHuntRev 7`: the deal and the grade, server only (rules in forage.ts). */
+/** Forage `wordHuntRev 7` and 8: the deal and the grade, server only (rules in forage.ts). */
 import type { Level } from "@/lib/levels/levels";
 import type { Graded } from "../resultShape";
 import type { WordHuntPuzzleData } from "../types";
@@ -56,7 +56,7 @@ export function gradeForagePlay(p: WordHuntPuzzleData, { answer, msLeft, limitMs
   const paths = words.map((w) => w.path);
   const t = forageTally(p, paths);
   const end = limitMs - msLeft;
-  // The time the target was first reached: the first draft that holds it (the finish when no drafts came).
+  // The time the target was first reached: the first draft that holds it (the finish when no drafts came: every wordHuntRev 7 round).
   const first = t.reached ? drafts?.find((d) => forageTally(p, forageWords(p, d.draft).map((w) => w.path)).reached) : undefined;
   const reachedMs = first ? Math.min(first.t, end) : end;
   const s = t.reached ? playFinish(playSpeed(reachedMs, limitMs, p.fullByMs ?? limitMs), forageCoverage(p, t.lit), "coverage") : playUnfinished(t.value / Math.max(1, p.target ?? 1));

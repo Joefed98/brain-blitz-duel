@@ -19,6 +19,8 @@ import { noteShareArrival } from "../lib/share/shareRef";
 import { PLAY_CARDS_BOOT } from "../lib/playCards";
 import { installSoundCueBridge, installSoundUnlock } from "../lib/sound";
 import { installPressFeel } from "../lib/pressFeel";
+import { installPageMotion } from "../design/motion";
+import { installTabPreload } from "../lib/nav/tabPreload";
 import { batterySaverOn } from "../lib/battery";
 import { BRAND_INK } from "../components/brand/logoGeometry";
 import { APP_DESCRIPTION, APP_ICONS, APP_NAME, APP_SPLASHES, APP_TITLE, canonicalUrl, LINK_PREVIEW } from "../lib/brand";
@@ -113,7 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         crossOrigin: "anonymous" as const,
       })),
       // No Google Fonts (speed fix F16): Retro's Press Start 2P is self-hosted with the game art's fonts (gameArtFonts.css).
-      // The app's icons: C3, the glowing gold bolt on black (scripts/brand-icons.ts).
+      // The app's icons: E, the glowing gold bolt on black and navy (scripts/brand-icons.ts).
       ...APP_ICONS.filter((icon) => icon.use === "favicon").map((icon) => ({
         rel: "icon",
         href: icon.href,
@@ -221,6 +223,12 @@ function RootComponent() {
     [router],
   );
 
+  // Page motion (design/motion): how the next page arrives, from the app's own history.
+  useEffect(() => installPageMotion(router.history), [router]);
+
+  // The other tabs' code, fetched in idle moments and as a finger goes down on a tab (lib/nav/tabPreload.ts).
+  useEffect(() => installTabPreload(router), [router]);
+
   // Offline practice (lib/offline): the service worker, the queued runs' grading and the practice packs.
   useEffect(() => installOfflinePractice(), []);
 
@@ -228,12 +236,20 @@ function RootComponent() {
   // subscription kept fresh and a tap that opened the app recorded.
   useEffect(() => {
     if (!pushPublicKey()) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
     void (async () => {
-      const { syncPushOnOpen } = await import("../lib/push/pushClient");
+      const { listenForNotificationOpen, syncPushOnOpen } = await import("../lib/push/pushClient");
+      if (gone) return;
+      stop = listenForNotificationOpen();
       const { refreshAccount } = await import("../lib/account/accountApi");
       const account = await refreshAccount();
       await syncPushOnOpen(account.kind === "account" ? account.playerNumber : null);
     })().catch(() => {});
+    return () => {
+      gone = true;
+      stop?.();
+    };
   }, []);
 
   // Celebrations' shared overlay (lib/fx/celebrations.ts), only while FX_CELEBRATIONS is on.

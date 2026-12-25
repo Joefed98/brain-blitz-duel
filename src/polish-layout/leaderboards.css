@@ -336,6 +336,11 @@ button.lb-podium-card {
     order: 3;
   }
 }
+/* On a computer the three stand side by side, so each block is as wide as the card over it (24 Dec 2026): capped for a phone's
+   stack, the blocks stood left of their cards. */
+[data-layout="desktop"] .lb-podium-foot .pod-block {
+  width: 100%;
+}
 
 /*
  * Settings → Account's "Show me on leaderboards" (as Friends' setting rows): the description wraps in the space left of

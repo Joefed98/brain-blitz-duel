@@ -12,12 +12,19 @@ import { ACCOUNT_FIXTURE, ALL_SIZES, type ThemeScreen } from "../theme-screens";
 import { BRAIN_MEDIANS, BRAIN_MEDIANS_SOME, BRAIN_PROGRESS } from "./brain-fixture";
 import { YOU_BADGES, YOU_LOOK } from "./you-fixture";
 
+/** The profiles are behind a row of You (24 Dec 2026, the platform Final). */
+const openProfiles = async (page: Page) => {
+  if ((await page.locator("[data-brain-profile]").count()) === 0) await page.locator("[data-profile-row='profiles']").click();
+  await page.locator("[data-brain-profile]").first().waitFor({ timeout: 10_000 });
+};
 const to = (selector: string) => async (page: Page) => {
+  await openProfiles(page);
   await page.locator(selector).first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
 };
 /** The Arcade side (a computer shows it already, beside Puzzles). */
 const arcade = (selector: string) => async (page: Page) => {
+  await openProfiles(page);
   const option = page.locator("[data-profile-option='arcade']");
   if (await option.count()) await option.click();
   await page.locator("[data-brain-profile='arcade']").waitFor({ timeout: 10_000 });

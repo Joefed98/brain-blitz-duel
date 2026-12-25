@@ -222,4 +222,5 @@ export function graceLine(secondsLeft: number): string {
 export const FROZEN_LINES = {
   under_review: "This match is under review, so ratings didn’t change.",
   same_opponent_today: "Ratings don’t change from your 4th match against the same player in a day.",
+  not_rated: "This match couldn’t be rated, so ratings didn’t change.",
 } as const;

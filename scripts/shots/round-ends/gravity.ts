@@ -8,7 +8,7 @@ import type { Recipes } from "./recipe";
 const BOARD = "[data-game-stage] [data-topsy-board]";
 
 /** Tips each board by its shortest route, a swipe a tilt; on board `last` (from the end, 0 the final one) all but the last `left` tilts. */
-async function tip(page: Page, level: "easy" | "expert", left: (n: number) => number, last = 0) {
+export async function tip(page: Page, level: "easy" | "expert", left: (n: number) => number, last = 0) {
   const deal = await dealt<GravityPuzzleData>(page, BOARD);
   const bank = TOPSY_SWITCH_BANK[level].map(readTopsySwitchEntry);
   const key = (b: object) => JSON.stringify([(b as { walls: number[] }).walls, (b as { starts: number[] }).starts, (b as { holes: number[] }).holes]);

@@ -169,12 +169,12 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
       const height = shikakuHeightOf(puzzle);
       const accepted = acceptedRects(decodeShikaku(answer, puzzle.size, height), puzzle.clues, puzzle.size);
       const { right, wrong } = shikakuAreas(puzzle.solution, accepted);
-      return { text: `${right}/${puzzle.size * height} cells right`, cost: wrong > 0 ? `${plural(wrong, "cell")} in other rectangles` : null };
+      return { text: `${right}/${puzzle.size * height} squares right`, cost: wrong > 0 ? `${plural(wrong, "square")} in other rectangles` : null };
     }
     case "lightup": {
       if (!puzzle.solution?.length) return null;
       const { right, other } = lightUpBulbCounts(puzzle.solution, decodeBulbs(answer, puzzle));
-      return { text: `${right}/${puzzle.solution.length} bulbs right`, cost: other > 0 ? `${plural(other, "other bulb")}` : null };
+      return { text: `${right}/${puzzle.solution.length} lamps right`, cost: other > 0 ? `${plural(other, "other lamp")}` : null };
     }
     case "blockparty": {
       if (!puzzle.solution?.length) return null;

@@ -16,6 +16,7 @@
  * covers a lane or a shot; on bastionRev 3 the drones (paintDrone, exactly on bastionDroneRect), their flak and
  * wreckage, and a Drones pill between the Wave and Base pills.
  */
+import { cutSince } from "./demoFeed";
 import { reducedMotion } from "./art.renderer";
 import { drawActionHud, type ActionChip } from "./actionHud.renderer";
 import { BT_VIEW_HORIZON, BT_VIEW_SKY_SHIFT, btViewMatrix, btViewS, btViewTransform, btViewX, btViewY } from "./bastionView";
@@ -2725,7 +2726,7 @@ const impactKey = (m: Bt2Impact) => `${m.t}:${m.x}:${m.y}`;
 
 export function observeRun(ctx: object, state: BastionTankState): BtMemory {
   let m = memories.get(ctx);
-  if (!m || m.seed !== state.seed || state.tick < m.tick) {
+  if (!m || cutSince(m) || m.seed !== state.seed || state.tick < m.tick) {
     m = { seed: state.seed, tick: state.tick, prev: state, ledger: bastionLedgerStart(state.seed, bastionTankCount(state.rev, state.lvl), BT3_DRONES), whole: state.tick <= 1, jams: state.jams, jamAt: -1, near: new Map(), breachLanes: [], endAt: state.ended !== 0 ? endClock() - BT_END_HOLD_MS : null };
     m.ledger.tick = state.tick;
     memories.set(ctx, m);

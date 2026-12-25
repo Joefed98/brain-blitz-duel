@@ -28,7 +28,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Preview clashes before release. Let players lift any piece. A long bar may fit either side of the gap, but only one orientation leaves its socket accessible. Show rivals pieces down and joins made.
+**Agreed** · Preview clashes before release. Let players lift any piece. A long bar may fit either side of the gap, but only one orientation leaves its socket accessible. Show rivals’ pieces down and joins made.
 
 ## Controls
 

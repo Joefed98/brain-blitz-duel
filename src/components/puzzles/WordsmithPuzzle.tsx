@@ -379,6 +379,7 @@ export function WordsmithPuzzle({
     }
     return (
       <NucleusLook
+        wordsPlayed={found.length}
         ring={ringRef} wordBox={wordBoxRef} letters={letters} order={order} selected={selectedTiles} charges={run.state.charges} refilled={run.state.recharged}
         target={puzzle.target ?? 0} value={run.value} word={word} price={price} banked={found.some((entry) => entry.word === word)}
         message={message} shake={shake} words={run.words} locked={locked || runEnded} busy={busy} stuck={stuck}

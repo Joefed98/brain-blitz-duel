@@ -109,7 +109,11 @@ export function Searching({
       </div>
       <Panel pad className="rt-note">
         <Icon name="info" size={22} tone="cyan" />
-        <p>Nobody free after {Math.round(until / 1000)} seconds? You’ll play a recorded run by a real player near your rating. It’s always labelled.</p>
+        {progress?.noRecorded ? (
+          <p data-no-recorded>Nobody free yet, and no recorded run to play right now. We’ll keep looking for a live player.</p>
+        ) : (
+          <p>Nobody free after {Math.round(until / 1000)} seconds? You’ll play a recorded run by a real player near your rating. It’s always labelled.</p>
+        )}
       </Panel>
       <div className="rt-foot">
         <Button variant="secondary" size={52} block onClick={onCancel} data-search-cancel>
@@ -197,7 +201,7 @@ function vsTint(player: RatedPlayer, name: "--vs-them" | "--vs-me"): Record<stri
 function StakesChips({ stakes }: { stakes: RatedMatch["stakes"] }) {
   if (!stakes) return null;
   return (
-    <span className="rt-vs-stakes" data-stakes-line aria-label={`Rated. ${stakesText(stakes)}`}>
+    <span className="rt-vs-stakes" data-stakes-line aria-label={`Ranked. ${stakesText(stakes)}`}>
       <span className="jz-show-chip" data-win>+{stakes.win} win</span>
       <span className="jz-show-chip" data-loss>−{Math.abs(stakes.loss)} loss</span>
     </span>

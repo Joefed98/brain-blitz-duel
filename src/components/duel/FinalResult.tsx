@@ -151,7 +151,7 @@ export function FinalResult({
   const inOrder = rows[0] === mine;
 
   return (
-    <div ref={screenRef} className="rsx rsx-duel rsx-duel-finish relative flex flex-1 flex-col text-left animate-phase-in" data-scroll="" data-placings={placings ? "" : undefined} {...enter}>
+    <div ref={screenRef} className="rsx rsx-duel rsx-duel-finish relative flex flex-1 flex-col text-left" data-scroll="" data-placings={placings ? "" : undefined} data-motion-settle="" {...enter}>
       <ResultsHead kicker="Final results / 2 players" title={outcome === "win" ? "You win!" : outcome === "draw" ? "A draw" : "You finished 2nd"} />
       {celebrations}
       <DuelPlace label={outcome === "draw" ? "=1" : outcome === "win" ? "1st" : "2nd"} headline={line.headline} sub={line.sub} />
@@ -197,7 +197,7 @@ export function FinalResult({
         </div>
         <div>
           <dt>{outcome === "draw" ? "Place" : outcome === "win" ? "Won by" : "Gap to first"}</dt>
-          <dd>{outcome === "draw" ? "Joint first" : gap}</dd>
+          <dd>{outcome === "draw" ? "Joint first" : gap === 0 ? (outcome !== "win" ? "Level" : note ? "Forfeit" : "Tie-break") : gap}</dd>
         </div>
       </dl>
 

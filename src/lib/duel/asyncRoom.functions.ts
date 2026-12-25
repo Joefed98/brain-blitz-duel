@@ -181,7 +181,6 @@ export const asyncCheckMovesFn = createServerFn({ method: "POST" })
     }
     const pub = live.pub as PuzzleData;
     if (pub.type !== "strikeout" && pub.type !== "codeword" && pub.type !== "swapword" && pub.type !== "wordthief" && pub.type !== "codebreaker" && !(pub.type === "bomb" && pub.bombInstant) && !(pub.type === "safe" && pub.safeRev)) return null;
-    if (pub.type !== "strikeout" && pub.type !== "codeword" && pub.type !== "swapword" && pub.type !== "codebreaker" && !(pub.type === "bomb" && pub.bombInstant) && !(pub.type === "safe" && pub.safeRev)) return null;
     const { mergePuzzle } = await import("./secrets");
     const { checkPuzzleMoves } = await import("./moves.server");
     // The round's clock on the server (Word Thief's dripped letters; the Daily is an async room): its own started_at.

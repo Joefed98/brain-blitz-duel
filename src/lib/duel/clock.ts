@@ -40,8 +40,23 @@ let offsetMs = 0;
 let calibrating: Promise<void> | null = null;
 let calibrated = false;
 
+let demoNow: number | null = null;
+
 export function serverNow(): number {
-  return deviceNow() + offsetMs;
+  return demoNow ?? deviceNow() + offsetMs;
+}
+
+/**
+ * The intro demo's touches only (src/components/duel/StagedDemo.tsx): runs `run` with the round's clock at the moment the
+ * touch was recorded, or each would land a frame late and a game played against the clock would drift off its recording.
+ */
+export function withDemoClock<T>(at: number, run: () => T): T {
+  demoNow = at;
+  try {
+    return run();
+  } finally {
+    demoNow = null;
+  }
 }
 
 export function clockOffsetMs(): number {
@@ -83,6 +98,9 @@ export async function calibrateServerClock(): Promise<void> {
     calibrating = null;
   }
 }
+
+/** Whether the server's clock has been measured since the app opened. */
+export const clockMeasured = () => calibrated;
 
 /** Calibrates once per page load. */
 export async function initServerClock(): Promise<void> {

@@ -31,7 +31,7 @@ for (const l of LV) {
   text.freecell[l] = {
     goal: `Get all ${cards} cards home in few moves, in two minutes.`,
     how: [
-      `${cards} cards (Ace to ${fc.topRank === 13 ? "King" : fc.topRank === 12 ? "Queen" : fc.topRank === 11 ? "Jack" : fc.topRank}), ${fc.cells} free cells${l === "expert" ? ", only the deals solved in 38 moves or fewer" : ""}.`,
+      `${cards} cards (Ace to ${fc.topRank === 13 ? "King" : fc.topRank === 12 ? "Queen" : fc.topRank === 11 ? "Jack" : fc.topRank}), ${fc.cells} free cells.`,
       "Undo and Reset cost one move each, as often as you like.",
     ],
     intro: `Move all ${cards} cards home; bonuses for few moves and speed. Up to 200.`,
@@ -42,7 +42,7 @@ for (const l of LV) {
   text.mahjong[l] = {
     goal: `Clear all ${mj.layout.tiles} tiles in pairs${mj.seconds !== 120 ? ` in ${mj.seconds} seconds` : ""}.`,
     how: [
-      l === "easy" ? "One short bridge, with its keystones open from the start." : l === "hard" ? "Three bridges: the last one’s keystones lie under the other two." : "Four bridges, each hiding a keystone of the next.",
+      l === "easy" ? "One short bridge, with its gold-capped tiles free from the start." : l === "hard" ? "Three bridges: the last one’s gold-capped tiles lie under the other two." : "Four bridges, each hiding a gold-capped tile of the next.",
       `${mj.quads} faces appear four times, so pick which pair to take carefully.`,
       mj.hints ? hintLine(0, -1, true).replace("move", "pair").replace("a move", "a pair") : "No hints. Undo and Reset are free.",
     ],

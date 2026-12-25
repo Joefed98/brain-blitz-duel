@@ -40,6 +40,7 @@ export const dailyStatusFn = createServerFn({ method: "POST" }).handler(
       const { ukDayWindow } = await import("./daily");
       return {
         available: false,
+        failed: true,
         day,
         closesAt: ukDayWindow(day).closesAt,
         puzzle: { state: "play" },

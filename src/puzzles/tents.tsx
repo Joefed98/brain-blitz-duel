@@ -652,7 +652,8 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
         rowCounts={puzzle.rowCounts}
         colCounts={puzzle.colCounts}
         marks={marks}
-        countSize={20}
+        // A tall board is drawn smaller to fit: its signs start larger, so they are never under 10 px.
+        countSize={height > 10 ? 25 : 20}
         wrongTents={compare ? wrong : undefined}
         missedTents={compare ? missed : undefined}
         lit={myCorrect}

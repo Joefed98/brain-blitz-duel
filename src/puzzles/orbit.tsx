@@ -78,7 +78,7 @@ function IntroExample() {
       ticks={120}
       input={null as never}
       shownW={180}
-      caption="Circle to charge up, then tap to launch at the next planet."
+      caption="Tap as the rocket faces the next planet. It flies straight ahead."
     />
   );
 }
@@ -396,16 +396,16 @@ function RunView({ trace }: { trace: OrbitRunTrace }) {
         <BigStat label="Planets" value={trace.best} of={ORBIT_TOTAL} countUp />
         {/* orbitRev 20 (the race to the sun): the slips by kind, no stardust. */}
         {race ? <BigStat label={crashes === 1 ? "Crash" : "Crashes"} value={crashes} /> : <BigStat label="Stardust" value={trace.counts.dust} of={trace.counts.dustTotal} />}
-        <BigStat label="Slings" value={trace.counts.slings} of={trace.counts.slingsTotal} />
-        {race ? <BigStat label="Missed" value={fuel} /> : <BigStat label={trace.slips.length === 1 ? "Slip" : "Slips"} value={trace.slips.length} />}
+        <BigStat label={race ? "Moons" : "Slings"} value={trace.counts.slings} of={trace.counts.slingsTotal} />
+        {race ? <BigStat label={fuel === 1 ? "Miss" : "Misses"} value={fuel} /> : <BigStat label={trace.slips.length === 1 ? "Slip" : "Slips"} value={trace.slips.length} />}
       </div>
       <RunMap trace={trace} race={race} />
       <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs font-semibold text-muted-foreground">
         <LegendMark kind="flight" />
-        {fuel ? <LegendMark kind="fuel" label={race ? "Missed flight" : undefined} /> : null}
+        {fuel ? <LegendMark kind="fuel" label={race ? "Missed the planet" : undefined} /> : null}
         {crashes ? <LegendMark kind="crash" /> : null}
         {race ? null : <LegendMark kind="dust" />}
-        <LegendMark kind="moon" />
+        <LegendMark kind="moon" label={race ? "Moon boost" : undefined} />
       </div>
     </div>
   );
