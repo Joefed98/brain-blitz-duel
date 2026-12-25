@@ -192,8 +192,9 @@ export function loadThreeView(game: string): Promise<ThreeViewModule<never> | nu
 /**
  * Rooms and practice: called as the game's intro begins (RoundIntro, beside the art and sound preloads), so three.js,
  * the view and its models are in memory before the round starts. Does nothing unless the game's 3D view is wanted.
+ * Only a head start: files that can't be had now (no signal) fail quietly, and the view itself then falls back to 2D.
  */
 export function preloadThreeView(game: string): void {
   if (!threeViewWanted(game)) return;
-  void loadThreeView(game).then((m) => m?.preload());
+  loadThreeView(game).then((m) => m?.preload()).catch(() => undefined);
 }
