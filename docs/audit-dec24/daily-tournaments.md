@@ -173,6 +173,9 @@ A phone sends its run so far twice a second, so this takes a phone that froze or
 game. It is rare, and it is a scoring rule, so nothing was changed.
 
 - **Reproduce:** send an empty answer to any round of a Strategy Day.
+- **Also:** the player's own result on that round can't be sent as a friend challenge ("That result can't be turned into
+  a challenge."). It is why `server-functions-check` fails now and then: it sends empty runs in rooms dealt at random, so
+  it fails whenever the round it shares is one of these 47 games (2 of 12 runs on the untouched batch).
 - **The decision:** should an empty run be a plain 0, with no flag, in every arcade game? The rated audit's F7 is the
   other side of it: a losing player can use the flag to escape a loss.
 
@@ -194,3 +197,35 @@ Score Attack settled with Eli's last round in.
 The Daily page after midnight; the race with its real winner; the retired game's challenge; the Daily cut short.
 
 ![After: F5, F6, F7, F8](daily-tournaments/after-2.jpg)
+
+## Checks
+
+Run on this branch, by name. The full suite was not run. No check line, limit or threshold needed changing.
+
+**New:** `daily-tournaments-play-check` (4 parts), each part 10 of 10. Part 2 first failed 4 runs in 10 on a line of its own
+that couldn't read a drawn duel; that was put right, and it then passed 10 of 10.
+
+**Pass:** tournaments-check, tournament-events-check, tournament-events-server-check, tournaments-screens-check,
+tournament-plates-check, tournament-art-check, daily-check, daily-colour-check, challenge-check,
+practice-challenge-fit-check, leaderboards-daily-around-check, leaderboards-daily-around-ui-check,
+leaderboards-daily-fit-check, dropout-finish-check, place-rule-check, wordthief-check, room-host-away-check,
+room-continue-check, room-late-run-check, room-send-check, reliability-async-check, reliability-rooms-check,
+public-ids-check, security-rooms-check, security-fixes-check, server-input-check, net-request-check,
+analytics-events-check, share-check, nav-check, home-today-check, compete-strip-check, app-moments-check, tv-check,
+brand-copy-check, no-side-effect-imports-check, design-lint-check, ci-shards-check, and no-wrap-check on the Daily,
+Score Attack and Arena screens (101 draws).
+
+**Fail, and the untouched batch fails the same way:**
+
+| Check | What fails |
+|---|---|
+| theme-check | `thief.css` still uses `--th-rail`. The 79 Daily, Score Attack and Arena draws all pass |
+| celebrations-check | `reveal150`: the stored markup differs |
+| room-extras-check | the ping overlaps the play area (Box Six, Double Take) |
+| moments-decisions-check | N176, `AsyncRun.tsx` `runOver` |
+| security-hardening-check | 6, three files read a window stand-in directly |
+| journeys-fixes-check | the offline page reloads when the signal returns |
+| economy-neutral-check | 4 lines |
+| practice-challenges-check | 2 lines (`sudoku.speed`, `target.countdown`); seen before any change here |
+| safe-area-screens-check | the goal line's place in the room header (Box Six, Don't Break the Chain) |
+| server-functions-check | now and then only; F9 is the cause |
