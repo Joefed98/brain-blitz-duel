@@ -1,0 +1,328 @@
+/**
+ * offline-practice-check (24 Dec 2026; docs/offline-practice.md "The phone's own score"): offline Practice with the phone's
+ * own scores switched on, end to end, in headless Chromium at 390×844 on a production build made with
+ * JOULZ_OFFLINE_SCORES=1 (kept apart from .output, which is put back) and the local database (offline-rounds-lib.ts).
+ *
+ *   Every game the switch covers (a part takes its share): opened and played to the end with the network cut, by untidy
+ *   taps and drags. The phone shows its own score, on the answer screen for an open deal or the waiting screen for a
+ *   sealed one, and keeps the round. Reconnected, the server marks the round and stores its own score: the same one.
+ *   Every request is read: none carries the phone's result.
+ *
+ *   Part 1 also proves, on a phone of its own:
+ *    - the best and star show offline on the game's page, and are not laid over another player's;
+ *    - both hold once the sign-in has run out with no signal to renew it;
+ *    - a phone result that is wrong is replaced by the server's, and so are the best and star;
+ *    - a phone with no room keeps the round until it is sent;
+ *    - a round the server fails on is left, and the ones after it still go; it goes too once the server is well;
+ *    - two tabs sending at once store each round once.
+ *
+ *   bun scripts/offline-practice-check.ts [--part=k/n] [--out=<a build made with the switch on>] [--games=a,b] [--shots=<dir>]
+ */
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+
+import { OFFLINE_SCORED_TYPES, OPEN_DEAL_TYPES } from "../src/config/offlineScoresConfig";
+import type { PuzzleType } from "../src/lib/duel/types";
+import type { QueuedRun } from "../src/lib/offline/queue";
+import { STAR_SCORE } from "../src/lib/practice/progressRules";
+import { CHROMIUM, fumble, phone, setWarp, startSite, stored, until, type Phone, type Site } from "./offline-rounds-lib";
+import { partOf } from "./theme-screens";
+
+const argv = process.argv.slice(2);
+const arg = (name: string) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const SHOTS = arg("shots");
+const only = arg("games")?.split(",") as PuzzleType[] | undefined;
+const games = partOf([...OFFLINE_SCORED_TYPES], argv).filter((t) => !only || only.includes(t));
+const firstPart = !arg("part") || arg("part")!.startsWith("1/");
+const TABS = 3;
+
+const began = Date.now();
+let passes = 0;
+const failures: string[] = [];
+const ok = (cond: unknown, label: string) => {
+  if (cond) passes++;
+  else {
+    failures.push(label);
+    console.log(`  FAIL ${label}`);
+  }
+};
+
+/** A production build with the switch on, in a folder of its own; .output is left as it was. */
+function build(): { out: string; done: () => void } {
+  const given = arg("out");
+  if (given) return { out: resolve(given), done: () => {} };
+  const dir = mkdtempSync(join(tmpdir(), "offline-practice-build-"));
+  const kept = join(resolve("."), `.output-kept-${process.pid}`);
+  if (existsSync(".output")) renameSync(".output", kept);
+  try {
+    const res = spawnSync("bunx", ["vite", "build"], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NITRO_PRESET: "node-server", JOULZ_OFFLINE_SCORES: "1" }, encoding: "utf8", timeout: 600_000 });
+    if (res.status !== 0) throw new Error(`build failed\n${res.stdout.slice(-1500)}\n${res.stderr.slice(-1500)}`);
+    cpSync(".output", join(dir, "out"), { recursive: true, verbatimSymlinks: true });
+    if (!existsSync(join(dir, "node_modules"))) symlinkSync(resolve("node_modules"), join(dir, "node_modules"));
+  } finally {
+    rmSync(".output", { recursive: true, force: true });
+    if (existsSync(kept)) renameSync(kept, ".output");
+  }
+  return { out: join(dir, "out"), done: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+const userId = (n: number) => `00000000-0000-4000-8000-0000000002${String(n).padStart(2, "0")}`;
+const runsOf = (page: Page) => stored<QueuedRun>(page, "runs");
+const plays = (site: Site, user: string) =>
+  JSON.parse(site.db.psql(`select coalesce(json_agg(json_build_object('g', game_id, 's', score) order by id), '[]') from public.practice_plays where user_id = '${user}'`).out) as { g: string; s: number }[];
+
+/** Opens Practice with a connection until the wanted games' deals and the app's own files are on the phone. */
+async function fill(ph: Phone, need: readonly PuzzleType[]): Promise<boolean> {
+  await ph.page.goto(`${ph.origin}/practice`);
+  const packs = await until(async () => {
+    const have = new Set((await stored<{ type: string }>(ph.page, "packs")).map((p) => p.type));
+    return need.every((g) => have.has(g));
+  }, 150_000, 500);
+  const files = await until(
+    () =>
+      ph.page.evaluate(async () => {
+        const names = await caches.keys();
+        const app = names.find((n) => n.startsWith("joulz-app"));
+        return !!navigator.serviceWorker.controller && !!app && (await (await caches.open("joulz-media-v1")).keys()).length > 800;
+      }),
+    150_000,
+    700,
+  );
+  return packs && files;
+}
+
+interface Shown {
+  started: boolean;
+  /** "reveal": the answer screen; "waiting": the sealed puzzle's screen. */
+  end: "reveal" | "waiting" | null;
+  /** The score drawn, once it has finished counting up. */
+  score: number | null;
+}
+
+const REVEAL = "[data-answer-reveal]";
+const WAITING = "[data-offline-result]";
+
+/** Opens a game and plays it to its end screen. */
+async function play(ph: Phone, game: PuzzleType, seed: number): Promise<Shown> {
+  const { page } = ph;
+  await page.goto(`${ph.origin}/practice?game=${game}&quick=1`, { waitUntil: "commit" });
+  const started = await page.locator("[data-game-stage], [data-arcade-play]").first().waitFor({ timeout: 30_000 }).then(() => true, () => false);
+  if (!started) return { started, end: null, score: null };
+  await page.waitForTimeout(500);
+  await setWarp(page, 7);
+  const over = async () => {
+    const at = await page.evaluate(([r, w]) => ({ end: !!document.querySelector(`${r}, ${w}`), box: !!document.querySelector("[data-round-end-box]") }), [REVEAL, WAITING] as const);
+    if (!at.end && at.box) await page.getByRole("button", { name: "Continue", exact: true }).click({ timeout: 1200 }).catch(() => {});
+    return at.end;
+  };
+  if (!(await fumble(page, over, 40_000, seed))) await until(over, 60_000);
+  await setWarp(page, 1);
+  await page.waitForTimeout(400);
+  const end = (await page.locator(REVEAL).count()) ? "reveal" : (await page.locator(WAITING).count()) ? "waiting" : null;
+  // The number drawn (a count-up runs to the end first), never the best beside it.
+  const drawn = () =>
+    page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>("[data-answer-reveal] [data-reveal-score], [data-offline-score]");
+      const at = el?.innerText.match(/\d+/)?.[0];
+      return at === undefined ? null : Number(at);
+    });
+  let score = end ? await drawn() : null;
+  await until(async () => {
+    const before = score;
+    await page.waitForTimeout(500);
+    score = end ? await drawn() : null;
+    return score === before;
+  }, 8_000, 0);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${game}.png` });
+  return { started, end, score };
+}
+
+const allSent = (page: Page, ms = 60_000) => until(async () => (await runsOf(page)).every((r) => r.status !== "queued"), ms, 400);
+
+/** Notes every request body, and whether one carries the phone's own result. */
+function readRequests(ctx: BrowserContext): { bodies: number; leaks: string[] } {
+  const seen = { bodies: 0, leaks: [] as string[] };
+  ctx.on("request", (req) => {
+    if (!req.url().includes("/_serverFn/")) return;
+    const body = req.postData() ?? "";
+    if (!body.includes("sealed")) return;
+    seen.bodies++;
+    for (const word of ["provisional", '"phone"', '"score"', '"isCorrect"', '"player"', '"serverExtra"']) if (body.includes(word)) seen.leaks.push(word);
+  });
+  return seen;
+}
+
+/** One phone, its games shared between a few tabs (each plays its own): the app's files are fetched once. */
+async function everyGame(site: Site, browser: Browser): Promise<void> {
+  const user = userId(10);
+  const ph = await phone(browser, site, user);
+  const sent = readRequests(ph.ctx);
+  ok(await fill(ph, games), `${games.length} games' deals and the app's files are saved`);
+  const tabs: Phone[] = [ph];
+  while (tabs.length < Math.min(TABS, games.length)) {
+    const page = await ph.ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
+    tabs.push({ ...ph, page, errors });
+  }
+  await ph.offline(true);
+  const waiting = [...games];
+  await Promise.all(
+    tabs.map(async (tab, k) => {
+      for (let game = waiting.shift(); game; game = waiting.shift()) {
+        tab.errors.length = 0;
+        const type = game;
+        const shown = await play(tab, type, 7 + k);
+        const run = (await runsOf(tab.page)).filter((r) => r.type === type).at(-1);
+        ok(shown.started && run, `${type}: dealt, played and kept offline`);
+        ok(run?.phone, `${type}: the phone marked the round itself`);
+        const score = run?.phone?.score;
+        ok(shown.end === (OPEN_DEAL_TYPES.has(type) ? "reveal" : "waiting"), `${type}: ends on ${OPEN_DEAL_TYPES.has(type) ? "its answer screen" : "the waiting screen"} (${shown.end})`);
+        ok(score !== undefined && shown.score === score, `${type}: shows the phone's score ${score} (${shown.score})`);
+        ok(tab.errors.length === 0, `${type}: no page error (${tab.errors[0] ?? ""})`);
+      }
+    }),
+  );
+  const kept = await runsOf(ph.page);
+  ok(kept.length === games.length && plays(site, user).length === 0, `nothing reached the server while offline (${kept.length} rounds kept, ${plays(site, user).length} stored)`);
+  await ph.offline(false);
+  ok(await allSent(ph.page, 120_000), "every round is sent once back online");
+  const stored = plays(site, user);
+  for (const run of await runsOf(ph.page)) {
+    const mine = stored.filter((p) => p.g === run.type);
+    ok(run.status === "confirmed" && run.score === run.phone?.score && mine.length === 1 && mine[0]!.s === run.phone?.score, `${run.type}: the server stored ${mine.map((p) => p.s).join(",") || "nothing"}, the phone showed ${run.phone?.score} (${run.status} ${run.reason ?? ""})`);
+  }
+  ok(sent.bodies >= kept.length && sent.leaks.length === 0, `${sent.bodies} rounds sent, none with the phone's result (${[...new Set(sent.leaks)].join(", ")})`);
+  await ph.ctx.close();
+}
+
+async function changeRun(page: Page, id: string, patch: Record<string, unknown>): Promise<void> {
+  await page.evaluate(
+    ([key, change]) =>
+      new Promise<void>((done) => {
+        const open = indexedDB.open("joulz-offline");
+        open.onsuccess = () => {
+          const store = open.result.transaction("runs", "readwrite").objectStore("runs");
+          const q = store.get(key as string);
+          q.onsuccess = () => {
+            store.put({ ...(q.result as object), ...(change as object) }).onsuccess = () => {
+              open.result.close();
+              done();
+            };
+          };
+        };
+      }),
+    [id, patch] as const,
+  );
+}
+
+/** The game's page's own best, with the page opened afresh. */
+async function pageBest(ph: Phone, game: PuzzleType): Promise<string | null> {
+  const { page } = ph;
+  await page.goto(`${ph.origin}/practice?page=${game}`, { waitUntil: "commit" });
+  await page.locator("[data-game-best], [data-game-page]").first().waitFor({ timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  return page.locator("[data-game-page] [data-game-best]").first().getAttribute("data-game-best").catch(() => null);
+}
+
+async function whenThingsGoWrong(site: Site, browser: Browser): Promise<void> {
+  const user = userId(50);
+  const ph = await phone(browser, site, user);
+  const { page, ctx } = ph;
+  const list: PuzzleType[] = ["skyline", "commonground", "cups", "snap", "fivehands"];
+  await ctx.addInitScript(() => {
+    // The phone's storage is full for rounds while the flag is up.
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...a: [unknown, IDBValidKey?]) {
+      if (this.name === "runs" && localStorage.getItem("check-full") === "1") throw new DOMException("full", "QuotaExceededError");
+      return put.apply(this, a);
+    };
+  });
+  ok(await fill(ph, list), "the second phone is ready");
+  await ph.offline(true);
+
+  // Bests and stars, offline.
+  await play(ph, "skyline", 3);
+  const first = (await runsOf(page)).at(-1)!;
+  ok((await pageBest(ph, "skyline")) === String(first.phone?.score), `the offline best shows on the game's page (${first.phone?.score})`);
+  await changeRun(page, first.id, { phone: { ...first.phone!, score: STAR_SCORE + 13 } });
+  ok((await pageBest(ph, "skyline")) === String(STAR_SCORE + 13), "a waiting round's score is what the page shows");
+  await changeRun(page, first.id, { player: userId(99) });
+  ok((await pageBest(ph, "skyline")) === null, "another player's waiting round is not laid over this one's bests");
+  await changeRun(page, first.id, { player: user });
+
+  // Over an hour with no signal: the sign-in has run out and can't be renewed.
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage))
+      if (/^sb-.*-auth-token$/.test(key)) localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), expires_at: Math.floor(Date.now() / 1000) - 60 }));
+  });
+  ok((await pageBest(ph, "skyline")) === String(STAR_SCORE + 13), "bests still show once the sign-in has run out");
+  const late = await play(ph, "fivehands", 9);
+  const lateRun = (await runsOf(page)).find((r) => r.type === "fivehands");
+  ok(late.end === "reveal" && lateRun?.player === user, `a round ends and is kept for its player once the sign-in has run out (${late.end}, ${lateRun?.player})`);
+
+  // A full phone.
+  await page.evaluate(() => localStorage.setItem("check-full", "1"));
+  const full = await play(ph, "cups", 4);
+  ok(full.end === "reveal", `with no room, the round still ends on its answer screen (${full.end})`);
+  ok(!(await runsOf(page)).some((r) => r.type === "cups"), "with no room, the round is held, not stored");
+  await page.evaluate(() => localStorage.removeItem("check-full"));
+
+  // Back online with that page still open: the wrong result is corrected and the held round goes.
+  await ph.offline(false);
+  ok(await until(async () => plays(site, user).some((p) => p.g === "cups"), 40_000), "the held round is sent when the signal returns");
+  ok(await allSent(page), "the stored round is sent");
+  const real = plays(site, user).find((p) => p.g === "skyline")!.s;
+  ok(real === first.phone?.score, "the server's score is its own replay's, whatever the phone's record said");
+  ok((await pageBest(ph, "skyline")) === String(real), `the best is the server's again (${real})`);
+
+  // A round the server fails on, with another behind it.
+  await ph.offline(true);
+  await play(ph, "commonground", 5);
+  await play(ph, "snap", 6);
+  await page.goto(`${ph.origin}/practice`, { waitUntil: "commit" });
+  const sick = (route: import("playwright").Route) =>
+    (route.request().postData() ?? "").includes("commonground") ? route.fulfill({ status: 500, body: "sick" }) : route.fallback();
+  await ctx.route("**/_serverFn/**", sick);
+  await ph.offline(false);
+  ok(await until(async () => plays(site, user).some((p) => p.g === "snap"), 40_000), "a round the server fails on doesn't hold back the next one");
+  ok((await runsOf(page)).find((r) => r.type === "commonground")?.status === "queued", "the failed round is still queued");
+  await ctx.unroute("**/_serverFn/**", sick);
+
+  // Two tabs, both told the signal is back.
+  const other = await ctx.newPage();
+  await other.goto(`${ph.origin}/practice`);
+  await ph.offline(true);
+  await play(ph, "snap", 8);
+  await ph.offline(false);
+  await Promise.all([page, other].map((p) => p.evaluate(() => window.dispatchEvent(new Event("online")))));
+  ok(await allSent(page), "both tabs settle with nothing left to send");
+  await page.waitForTimeout(1500);
+  const count = (g: string) => plays(site, user).filter((p) => p.g === g).length;
+  ok(count("snap") === 2 && count("commonground") === 1 && count("cups") === 1 && count("skyline") === 1, `each round is stored once (${JSON.stringify(plays(site, user).map((p) => p.g))})`);
+  ok(ph.errors.length === 0, `no page error (${ph.errors[0] ?? ""})`);
+  await ctx.close();
+}
+
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+const built = build();
+let site: Site | null = null;
+let browser: Browser | null = null;
+try {
+  site = await startSite(built.out);
+  browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
+  await Promise.all([games.length ? everyGame(site, browser) : null, firstPart && (!only || argv.includes("--wrong")) ? whenThingsGoWrong(site, browser) : null]);
+} catch (error) {
+  ok(false, `the check ran to the end: ${error instanceof Error ? error.message : String(error)}`);
+} finally {
+  await browser?.close();
+  site?.stop();
+  built.done();
+}
+console.log(`offline-practice-check: ${passes} passed, ${failures.length} failed (${games.length} games, ${Math.round((Date.now() - began) / 1000)} s)`);
+for (const f of failures) console.log(`  FAIL ${f}`);
+process.exit(failures.length ? 1 : 0);

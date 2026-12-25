@@ -82,6 +82,7 @@ import { cachedAccount, useAccount } from "@/lib/account/accountApi";
 import {
   bestOf,
   practiceRunRecord,
+  provisionalProgress,
   runStarLine,
   starCountOf,
   type PracticeProgressView,
@@ -116,6 +117,7 @@ import { SAME_DEAL_TYPES } from "@/lib/duel/practiceSameDeal";
 import { playLevel, setGameLevel, useLevelChoice } from "@/lib/levels/levelChoice";
 import { LEVEL_LABEL, NORMAL, storedLevelKey, levelOfPuzzle, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { flushQueue, queueRun } from "@/lib/offline/queue";
+import { OPEN_DEAL_TYPES, phoneScores } from "@/config/offlineScoresConfig";
 import { swapScreen } from "@/components/transitions/screenSwap";
 import { HillPanel } from "@/components/leaderboards/Hills";
 import { HILL_LEVEL, hasHill, hillRule, type HillRunOutcome } from "@/lib/leaderboards/hills";
@@ -415,6 +417,8 @@ function PracticeScreen() {
   // The first game on a new phone (?first=1): no intro to read, the board at once; the first tap is the game's first tap.
   const firstRun = useRef(false);
   const [offlineRunId, setOfflineRunId] = useState<string | null>(null);
+  /** An offline round the phone marked itself (phoneGrade.ts), until the server answers; `sealed`: its answer screen waits. */
+  const [waitingRun, setWaitingRun] = useState<{ id: string; sealed: boolean } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   /** A deal that failed with a connection can be asked for again from its notice (journeys B4). */
   const [noticeRetry, setNoticeRetry] = useState<(() => void) | null>(null);
@@ -510,6 +514,7 @@ function PracticeScreen() {
       setNotice(null);
       setNoticeRetry(null);
       setOfflineRunId(null);
+      setWaitingRun(null);
       packSeed.current = null;
       // The game's own code (gameLoader.ts), fetched alongside the deal (the service worker's copy offline), so the
       // intro and the round draw it from their first frame.
@@ -548,6 +553,8 @@ function PracticeScreen() {
         if (deal) {
           made = { puzzle: deal.puzzle, sealed: deal.sealed };
           packSeed.current = deal.id;
+          // The marking code, from the offline copy, ready for the finish (nothing while the switch is off).
+          if (phoneScores(next)) void import("@/lib/offline/phoneGrade").then((m) => m.loadPhoneGrade());
         }
       }
       if (!made && slow && live) made = await live;
@@ -659,6 +666,23 @@ function PracticeScreen() {
   const msRemaining = clockDeadline === null ? timeLimitMs : Math.max(0, clockDeadline - now);
   const runMs = stage === "puzzle" ? puzzleRunMs(puzzle ?? undefined) : null;
 
+  /** What follows a round's result: the game's own finish, the beat's hold, or the reveal at once. */
+  const showResult = useCallback((result: Graded) => {
+    // A game with its own finish: that, its performance box, then the reveal (roundEnd below).
+    if (roundEndArmed(result.puzzle.type)) return;
+    // When the beat fires (a solve, a 120+ run) the board stays until it has finished
+    // (at most 2 s from the solve; a tap skips the wait); otherwise the reveal is at once.
+    // Stage 12's shared finish: a round with no beat holds for its finish ("At the buzzer", "Final tally") instead.
+    const verdictNow = practiceVerdict(result);
+    const holdUntil = signatureHoldUntil(verdictNow) ?? finishHoldUntil(verdictNow) ?? boardWinHoldUntil(verdictNow);
+    if (holdUntil !== null) {
+      setRevealAt(holdUntil);
+      return;
+    }
+    setStartedAt(Date.now());
+    setStage("reveal");
+  }, []);
+
   const grade = useCallback(
     async (answer: string, meta?: SubmitMeta) => {
       if (!puzzle || grading.current) return;
@@ -686,6 +710,13 @@ function PracticeScreen() {
       // Offline practice: a pack deal (or any run with no connection) is queued on the phone and graded by the
       // server when there is one; the result screen waits on it. A live deal whose answer can't be sent too.
       const queueThisRun = async () => {
+        const extra = { reactionAvgMs: meta?.reactionAvgMs, correctCount: meta?.correctCount, errors: meta?.errors };
+        const playedAt = Date.now();
+        // The phone's own result (behind src/config/offlineScoresConfig.ts; null while off): shown now, never sent.
+        const marked = phoneScores(puzzle.type)
+          ? await import("@/lib/offline/phoneGrade").then((m) => m.phoneGrade(puzzle, answer, remaining, extra)).catch(() => null)
+          : null;
+        const before = practiceProgressNow();
         const run = await queueRun({
           type: puzzle.type,
           packSeed: packSeed.current,
@@ -693,11 +724,25 @@ function PracticeScreen() {
           sealed,
           answer,
           msRemaining: remaining,
-          extra: { reactionAvgMs: meta?.reactionAvgMs, correctCount: meta?.correctCount, errors: meta?.errors },
-          playedAt: Date.now(),
+          extra,
+          playedAt,
           arcade: isArcadeScreenType(puzzle.type),
+          ...(marked ? { phone: marked.result } : {}),
         });
         clearStageState(stateKey);
+        if (marked) {
+          const result: Graded = { ...marked.result, puzzle, answer: marked.answer, playId: null };
+          const progress = provisionalProgress(before, { type: puzzle.type, level: levelOf((puzzle as { level?: unknown }).level), score: marked.result.score });
+          setDeviceBest(progress.best);
+          setNewBest(progress.improved);
+          setEarnedStar(runStarLine(progress));
+          setStillSaving(false);
+          setGraded(result);
+          setWaitingRun({ id: run.id, sealed: !OPEN_DEAL_TYPES.has(puzzle.type) });
+          void flushQueue();
+          showResult(result);
+          return;
+        }
         setOfflineRunId(run.id);
         // A game with its own finish plays it first; the screen follows (roundEnd below).
         if (!roundEndArmed(puzzle.type)) setStage("offline");
@@ -761,21 +806,9 @@ function PracticeScreen() {
         // opening: the top-up runs once the player is back on the list (a round on screen holds it).
         if (notePracticeRoundFinished()) firstPacks.current = true;
       }
-      // A game with its own finish: that, its performance box, then the reveal (roundEnd below).
-      if (roundEndArmed(puzzle.type)) return;
-      // When the beat fires (a solve, a 120+ run) the board stays until it has finished
-      // (at most 2 s from the solve; a tap skips the wait); otherwise the reveal is at once.
-      // Stage 12's shared finish: a round with no beat holds for its finish ("At the buzzer", "Final tally") instead.
-      const verdictNow = practiceVerdict({ ...(rest as Graded), extra });
-      const holdUntil = signatureHoldUntil(verdictNow) ?? finishHoldUntil(verdictNow) ?? boardWinHoldUntil(verdictNow);
-      if (holdUntil !== null) {
-        setRevealAt(holdUntil);
-        return;
-      }
-      setStartedAt(Date.now());
-      setStage("reveal");
+      showResult({ ...(rest as Graded), extra });
     },
-    [puzzle, sealed, clockDeadline, timeLimitMs, stopRecording, stateKey, deviceBest],
+    [puzzle, sealed, clockDeadline, timeLimitMs, stopRecording, stateKey, deviceBest, showResult],
   );
 
   const showReveal = useCallback(() => {
@@ -784,6 +817,29 @@ function PracticeScreen() {
     setStage("reveal");
   }, []);
   const queuedRun = useQueuedRun(offlineRunId);
+  // The phone's own result on screen (offlineScoresConfig.ts): the server's takes its place when it comes and differs.
+  const answeredRun = useQueuedRun(waitingRun?.id ?? null);
+  useEffect(() => {
+    if (!waitingRun || !answeredRun || answeredRun.id !== waitingRun.id || answeredRun.status === "queued") return;
+    if (answeredRun.status === "rejected") {
+      // As today: the server couldn't check this run, so it doesn't count.
+      setDeviceBest(bestOf(practiceProgressNow(), answeredRun.type, levelOf((answeredRun.puzzle as { level?: unknown }).level)));
+      setNewBest(false);
+      setEarnedStar(null);
+      setOfflineRunId(waitingRun.id);
+      setWaitingRun(null);
+      setStage((s) => (s === "reveal" ? "offline" : s));
+      return;
+    }
+    const { score, isCorrect, improved, serverExtra } = answeredRun;
+    if (serverExtra !== undefined && typeof score === "number") {
+      setGraded((g) => (g ? { ...g, score, isCorrect: isCorrect === true, extra: serverExtra } : g));
+      setNewBest(improved === true);
+      setDeviceBest(bestOf(practiceProgressNow(), answeredRun.type, levelOf((answeredRun.puzzle as { level?: unknown }).level)));
+      setEarnedStar(null);
+    }
+    if (!waitingRun.sealed) setWaitingRun(null);
+  }, [waitingRun, answeredRun]);
   const roundEndResult = useMemo<RoundEndResult | null>(() => {
     if (offlineRunId) {
       const score = (queuedRun?.status === "confirmed" ? queuedRun.score : queuedRun?.provisional) ?? null;
@@ -1061,6 +1117,17 @@ function PracticeScreen() {
     );
   }
 
+  // A puzzle whose solution is still sealed: its finish and performance box have shown; the answer screen waits for the server.
+  if (stage === "reveal" && waitingRun?.sealed && type) {
+    return (
+      <RoundSuspense>
+        <PhoneShell skin="room">
+          <OfflineRunResult runId={waitingRun.id} type={type} onPlayAgain={() => void load(type, true)} onBack={() => setStage("list")} />
+        </PhoneShell>
+      </RoundSuspense>
+    );
+  }
+
   if (stage === "reveal" && graded && firstRun.current) {
     return (
       <RoundSuspense>
@@ -1099,7 +1166,7 @@ function PracticeScreen() {
             now={now}
             onPlayAgain={() => void (hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true))}
             onSameDeal={
-              SAME_DEAL_TYPES.has(type) && !hillRun.current && !exampleMode && sealed
+              SAME_DEAL_TYPES.has(type) && waitingRun === null && !hillRun.current && !exampleMode && sealed
                 ? () => void load(type, true, puzzleLevel(graded.puzzle), false, { puzzle: graded.puzzle, sealed })
                 : undefined
             }

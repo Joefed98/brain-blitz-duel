@@ -75,6 +75,25 @@ This does not change. The server deals up to 10 rounds a game in advance. Each h
 
 Measured on `claude/gameplay-batch-dec22` at 70772f0c6, as a production build, in Chromium on a server at 390×844. "Slow" is 1.6 Mbit/s with a 150 ms delay. The older version in the update tests is `main` at 73e2e2bc2. This part was written before anything was fixed; the fixes and the after figures are in "What was fixed" at the end.
 
+## Offline practice: what was built
+
+Everything under "Safe to build now" is built. Items 1 and 2 are **switched off** (`OFFLINE_SCORES` in `src/config/offlineScoresConfig.ts`); with the switch off, the marking code is not in the app at all.
+
+| | With the switch off (now) | With it on |
+|---|---|---|
+| 53 arcade, card, board and sports games and 8 open puzzles | Provisional score or "Score pending", no answer screen | The normal ending: finish, full performance box, answer screen, breakdown, best, star |
+| 12 puzzles with a hidden solution the marking never needs | "Score pending" | Finish, full performance box, score, best, star. The answer screen waits for the server |
+| 23 puzzles whose marking needs the solution | "Score pending" | The same: decision 8 |
+| A failing round, two tabs, a full phone | Fixed | Fixed |
+| Extra on the phone | 0.01 MB | 0.43 MB (63.4 MB of the 64 MB limit) |
+
+Working out the score takes under 0.1 s on this server for every game but Outpost (0.28 s). A phone will be a few times slower.
+
+Two bugs found on the way, both fixed with no switch:
+
+- **Hover: Continue could not be tapped** on its performance box, online or offline, because an invisible layer covered it.
+- **After about an hour with no signal, saved bests disappeared** and the end of a round could wait up to 30 s, because the sign-in had run out and the app tried to renew it.
+
 ## The short answer
 
 - A new player downloads **8.95 MB** (805 files) before their first game starts. On a slow connection the app can be tapped after 5.7 s.
@@ -421,6 +440,15 @@ A player on today's live version gets the update fixes from the release after th
    After:
    ```
    check(/if\(r\.ok\)location\.reload\(\)/.test(sw) && /addEventListener\("online",back\)/.test(sw), "the offline page reloads when the signal returns");
+   ```
+
+4. `scripts/room-practice-grade-check.ts`, line 264, the list of files that may mark an answer. This one fails because of the phone's marking (`src/lib/offline/phoneGrade.ts`), which marks only the round just played and stores nothing on the server. Before, the list ends:
+   ```
+   src/lib/duel/levels/swapword.server.ts,src/lib/duel/practice.functions.ts" &&
+   ```
+   After:
+   ```
+   src/lib/duel/levels/swapword.server.ts,src/lib/duel/practice.functions.ts,src/lib/offline/phoneGrade.ts" &&
    ```
 
 One more thing about `offline-check`: the browser's "offline" switch stops working for the worker once it restarts, so some of its offline steps can reach the network. That is how finding 1 went unseen. The figures here were taken with the network cut at the server instead, and the new `offline-art-check` covers the same ground without a browser.
