@@ -133,6 +133,18 @@ WAVES = {
         },
         "free": {},
     },
+    "3b": {
+        "title": "Promotion, tier by tier",
+        "sounds": {
+            "rated.promote.charge": ("Promotion 1 of 6: Charge", "The first step up, from Spark.", "Your first step up, you are on your way: two bright silvery notes, G5 up to C6, clean and in tune, with a quick electric spark and a small warm glow. Proud, fresh, simple and light, leaving plenty of room for bigger moments. C major. Premium game reward sound, instant start, clean ending, no bass, no voice, no crowd.", 1, 1000, True),
+            "rated.promote.volt": ("Promotion 2 of 6: Volt", "The second step up.", "You are getting good at this: three bright golden notes climbing, C5 E5 G5, into a warm shining chord, with a live electric buzz running underneath. Confident, energised, earned. C major, pure and in tune. Premium game reward sound, instant start, clean ending, no deep bass, no voice, no crowd.", 1.3, 1300, True),
+            "rated.promote.surge": ("Promotion 3 of 6: Surge", "The third step up.", "Power rushing through you: a fast electric surge sweeping up into a wide, bright major chord of golden bells and rich synth brass, C E G C, shimmering at the top. Thrilling, strong, unstoppable. C major, pure and in tune. Premium game reward sound, instant start, clean ending, no voice, no crowd.", 1.6, 1600, True),
+            "rated.promote.storm": ("Promotion 4 of 6: Storm", "The fourth step up. Only the top 3% get here.", "Few ever get this far: a dramatic heroic rise of soaring horns and strings with crackling electricity, breaking open into a huge glowing major chord, C G C E, that rings out over a short distant thunder roll. Awe, pride, might. C major, in tune. Premium game reward sound, instant start, clean ending, no voice, no crowd.", 2, 2000, True),
+            "rated.promote.lightning": ("Promotion 5 of 6: Lightning", "The fifth step up.", "You are electric, among the very best: a brilliant golden lightning crack at the start, then a blazing full orchestra chord of brass, strings and bells climbing C E G C, higher and brighter, sparks raining down as it rings. Spine-tingling glory. C major, in tune. Premium cinematic game reward sound, instant start, clean ending, no voice, no crowd.", 2.5, 2700, True),
+            "rated.promote.top500": ("Promotion 6 of 6: Top 500", "The very top. The biggest moment in the app.", "The summit, a legend is made: a massive golden impact, then a full epic orchestra with triumphant brass, soaring strings, wordless choir and great bells rising C G C E G into one enormous radiant C major chord, lightning crackling through it, glittering as it slowly fades. The biggest moment of all, tears and goosebumps. In tune. Premium cinematic game reward sound, instant start, no spoken words, no crowd.", 3.5, 3500, True),
+        },
+        "free": {},
+    },
     "4": {
         "title": "Wave 4: the five Joulz games",
         "sounds": {
@@ -204,6 +216,9 @@ REWORDED = {
     "circuit.refused": "Locked, not that one: a quick double tick of a small metal latch with a tiny electric fizz. Light, dry, polite. All mid and high frequencies, no thud, no bass, no buzzer, very short, instant start, no voice.",
     # Rose to its loudest, so it was cut off.
     "divide.leave": "Out into the open: one quick electric spark catching, a bright zip loudest at the start that fades away at once. Brave, a little nervous. Over in a quarter of a second, no tail, no bass, no voice.",
+    # Longer than Storm but no bigger, so the climb stalled there.
+    "rated.promote.lightning": ("You are electric, among the very best: a bright golden lightning strike, then a blazing orchestra of brass, strings and bells climbing C E G C and holding a huge, full, sustained C major chord at full power, sparks dancing over it, before it rings away. Spine-tingling glory, bigger than thunder. Pure and in tune. Premium cinematic game reward sound, instant start, no voice, no crowd.",
+                                "Almost at the very top, blazing with power: a soaring heroic rise of triumphant horns, wide strings and golden bells, C G C E, swelling into a huge radiant C major chord that keeps ringing strong, with bright electric lightning crackling across it. Glory, goosebumps, unstoppable. Pure and in tune. Premium cinematic game reward sound, instant start, no deep boom, no voice, no crowd."),
 }
 # A reverse sound stops at its loudest on purpose.
 ENDS_LOUD = {"room.over.drain"}

@@ -3070,5 +3070,197 @@
   "seconds": 1,
   "credits": 1.6666666666666667,
   "prompt": "Look out: one single bright electric alert blip with a snap of static, struck once like a plucked wire, then dying away quickly into complete silence. Sharp, tense, light enough to hear often. One hit only, no build-up, no bass, no voice."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.charge",
+  "id": "KGqm7Om5uPY8O23Ymjdd",
+  "seconds": 1,
+  "credits": 1.6666666666666667,
+  "prompt": "Your first step up, you are on your way: two bright silvery notes, G5 up to C6, clean and in tune, with a quick electric spark and a small warm glow. Proud, fresh, simple and light, leaving plenty of room for bigger moments. C major. Premium game reward sound, instant start, clean ending, no bass, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.charge",
+  "id": "qFGe8jFXB4I2aziHdFh9",
+  "seconds": 1,
+  "credits": 1.6666666666666667,
+  "prompt": "Your first step up, you are on your way: two bright silvery notes, G5 up to C6, clean and in tune, with a quick electric spark and a small warm glow. Proud, fresh, simple and light, leaving plenty of room for bigger moments. C major. Premium game reward sound, instant start, clean ending, no bass, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.charge",
+  "id": "bXatvOfwnsuEL7vXCK7N",
+  "seconds": 1,
+  "credits": 1.6666666666666667,
+  "prompt": "Your first step up, you are on your way: two bright silvery notes, G5 up to C6, clean and in tune, with a quick electric spark and a small warm glow. Proud, fresh, simple and light, leaving plenty of room for bigger moments. C major. Premium game reward sound, instant start, clean ending, no bass, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.volt",
+  "id": "Adw8XjRF39Jr3n9uwIre",
+  "seconds": 1.28,
+  "credits": 2.166666666666667,
+  "prompt": "You are getting good at this: three bright golden notes climbing, C5 E5 G5, into a warm shining chord, with a live electric buzz running underneath. Confident, energised, earned. C major, pure and in tune. Premium game reward sound, instant start, clean ending, no deep bass, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.volt",
+  "id": "ygj6UePkkgBtJUTYjPN0",
+  "seconds": 1.28,
+  "credits": 2.166666666666667,
+  "prompt": "You are getting good at this: three bright golden notes climbing, C5 E5 G5, into a warm shining chord, with a live electric buzz running underneath. Confident, energised, earned. C major, pure and in tune. Premium game reward sound, instant start, clean ending, no deep bass, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.volt",
+  "id": "VAkiFcPk6tpE0LzYCS1G",
+  "seconds": 1.28,
+  "credits": 2.166666666666667,
+  "prompt": "You are getting good at this: three bright golden notes climbing, C5 E5 G5, into a warm shining chord, with a live electric buzz running underneath. Confident, energised, earned. C major, pure and in tune. Premium game reward sound, instant start, clean ending, no deep bass, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.surge",
+  "id": "nMuyMfJXG1c4g8s89k8W",
+  "seconds": 1.6,
+  "credits": 2.666666666666667,
+  "prompt": "Power rushing through you: a fast electric surge sweeping up into a wide, bright major chord of golden bells and rich synth brass, C E G C, shimmering at the top. Thrilling, strong, unstoppable. C major, pure and in tune. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.surge",
+  "id": "UtwO1VA518ey4BDmQ89j",
+  "seconds": 1.6,
+  "credits": 2.666666666666667,
+  "prompt": "Power rushing through you: a fast electric surge sweeping up into a wide, bright major chord of golden bells and rich synth brass, C E G C, shimmering at the top. Thrilling, strong, unstoppable. C major, pure and in tune. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.surge",
+  "id": "nc7iXEqAmoFEkqguYTvs",
+  "seconds": 1.6,
+  "credits": 2.666666666666667,
+  "prompt": "Power rushing through you: a fast electric surge sweeping up into a wide, bright major chord of golden bells and rich synth brass, C E G C, shimmering at the top. Thrilling, strong, unstoppable. C major, pure and in tune. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.storm",
+  "id": "XuzRig0wHkbt283R61tJ",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Few ever get this far: a dramatic heroic rise of soaring horns and strings with crackling electricity, breaking open into a huge glowing major chord, C G C E, that rings out over a short distant thunder roll. Awe, pride, might. C major, in tune. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.storm",
+  "id": "gFgOlmgTGgY6NOc79O7j",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Few ever get this far: a dramatic heroic rise of soaring horns and strings with crackling electricity, breaking open into a huge glowing major chord, C G C E, that rings out over a short distant thunder roll. Awe, pride, might. C major, in tune. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.storm",
+  "id": "9HEPA8HeUbVMR9skRca4",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Few ever get this far: a dramatic heroic rise of soaring horns and strings with crackling electricity, breaking open into a huge glowing major chord, C G C E, that rings out over a short distant thunder roll. Awe, pride, might. C major, in tune. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.lightning",
+  "id": "CbhRk7jVIIymXGWbToGV",
+  "seconds": 2.48,
+  "credits": 4.166666666666666,
+  "prompt": "You are electric, among the very best: a brilliant golden lightning crack at the start, then a blazing full orchestra chord of brass, strings and bells climbing C E G C, higher and brighter, sparks raining down as it rings. Spine-tingling glory. C major, in tune. Premium cinematic game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.lightning",
+  "id": "CJaqAZKH6LscvYygf8Dv",
+  "seconds": 2.48,
+  "credits": 4.166666666666666,
+  "prompt": "You are electric, among the very best: a brilliant golden lightning crack at the start, then a blazing full orchestra chord of brass, strings and bells climbing C E G C, higher and brighter, sparks raining down as it rings. Spine-tingling glory. C major, in tune. Premium cinematic game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.lightning",
+  "id": "YEvem6Ldq5BQPUr7FECN",
+  "seconds": 2.48,
+  "credits": 4.166666666666666,
+  "prompt": "You are electric, among the very best: a brilliant golden lightning crack at the start, then a blazing full orchestra chord of brass, strings and bells climbing C E G C, higher and brighter, sparks raining down as it rings. Spine-tingling glory. C major, in tune. Premium cinematic game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.top500",
+  "id": "bwRrkRifQ7vB9Yr9l4lM",
+  "seconds": 3.48,
+  "credits": 5.833333333333333,
+  "prompt": "The summit, a legend is made: a massive golden impact, then a full epic orchestra with triumphant brass, soaring strings, wordless choir and great bells rising C G C E G into one enormous radiant C major chord, lightning crackling through it, glittering as it slowly fades. The biggest moment of all, tears and goosebumps. In tune. Premium cinematic game reward sound, instant start, no spoken words, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.top500",
+  "id": "0eWxOcDlkQhk7O7YGnCN",
+  "seconds": 3.48,
+  "credits": 5.833333333333333,
+  "prompt": "The summit, a legend is made: a massive golden impact, then a full epic orchestra with triumphant brass, soaring strings, wordless choir and great bells rising C G C E G into one enormous radiant C major chord, lightning crackling through it, glittering as it slowly fades. The biggest moment of all, tears and goosebumps. In tune. Premium cinematic game reward sound, instant start, no spoken words, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.top500",
+  "id": "bKJQIo4exMoLzpoZJ7rB",
+  "seconds": 3.48,
+  "credits": 5.833333333333333,
+  "prompt": "The summit, a legend is made: a massive golden impact, then a full epic orchestra with triumphant brass, soaring strings, wordless choir and great bells rising C G C E G into one enormous radiant C major chord, lightning crackling through it, glittering as it slowly fades. The biggest moment of all, tears and goosebumps. In tune. Premium cinematic game reward sound, instant start, no spoken words, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.lightning",
+  "id": "RxRDZDiReCE3h0UyJ1sN",
+  "seconds": 2.68,
+  "credits": 4.500000000000001,
+  "prompt": "You are electric, among the very best: a bright golden lightning strike, then a blazing orchestra of brass, strings and bells climbing C E G C and holding a huge, full, sustained C major chord at full power, sparks dancing over it, before it rings away. Spine-tingling glory, bigger than thunder. Pure and in tune. Premium cinematic game reward sound, instant start, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.lightning",
+  "id": "Xd6LrPcGTudXCB1BqH2S",
+  "seconds": 2.68,
+  "credits": 4.500000000000001,
+  "prompt": "You are electric, among the very best: a bright golden lightning strike, then a blazing orchestra of brass, strings and bells climbing C E G C and holding a huge, full, sustained C major chord at full power, sparks dancing over it, before it rings away. Spine-tingling glory, bigger than thunder. Pure and in tune. Premium cinematic game reward sound, instant start, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.lightning",
+  "id": "PGeGqZShjRaznKaWFLpY",
+  "seconds": 2.68,
+  "credits": 4.500000000000001,
+  "prompt": "You are electric, among the very best: a bright golden lightning strike, then a blazing orchestra of brass, strings and bells climbing C E G C and holding a huge, full, sustained C major chord at full power, sparks dancing over it, before it rings away. Spine-tingling glory, bigger than thunder. Pure and in tune. Premium cinematic game reward sound, instant start, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.lightning",
+  "id": "OBu7xabc59weZ2YrD9e5",
+  "seconds": 2.68,
+  "credits": 4.500000000000001,
+  "prompt": "Almost at the very top, blazing with power: a soaring heroic rise of triumphant horns, wide strings and golden bells, C G C E, swelling into a huge radiant C major chord that keeps ringing strong, with bright electric lightning crackling across it. Glory, goosebumps, unstoppable. Pure and in tune. Premium cinematic game reward sound, instant start, no deep boom, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.lightning",
+  "id": "ysifQt3ubBpeGAUYNFAd",
+  "seconds": 2.68,
+  "credits": 4.500000000000001,
+  "prompt": "Almost at the very top, blazing with power: a soaring heroic rise of triumphant horns, wide strings and golden bells, C G C E, swelling into a huge radiant C major chord that keeps ringing strong, with bright electric lightning crackling across it. Glory, goosebumps, unstoppable. Pure and in tune. Premium cinematic game reward sound, instant start, no deep boom, no voice, no crowd."
+ },
+ {
+  "wave": "3b",
+  "slot": "rated.promote.lightning",
+  "id": "tL711ACBQVbR3aAPMEO5",
+  "seconds": 2.68,
+  "credits": 4.500000000000001,
+  "prompt": "Almost at the very top, blazing with power: a soaring heroic rise of triumphant horns, wide strings and golden bells, C G C E, swelling into a huge radiant C major chord that keeps ringing strong, with bright electric lightning crackling across it. Glory, goosebumps, unstoppable. Pure and in tune. Premium cinematic game reward sound, instant start, no deep boom, no voice, no crowd."
  }
 ]

@@ -13,7 +13,7 @@ wave at a time with a stop for his picks after each. Nothing is wired and no slo
 
 ## Credits
 
-By listed prices. The account meter agrees: it moved from 3,173 to 3,665 over the same work.
+By listed prices. The account meter agrees: it moved from 3,173 to 3,755 over the same work.
 
 | Made | Takes | Credits |
 |---|---|---|
@@ -23,7 +23,8 @@ By listed prices. The account meter agrees: it moved from 3,173 to 3,665 over th
 | Trio's card pick, made new | 3 | 3 |
 | Wave 3 | 39 | 82 |
 | Wave 4 | 135 | 151.5 |
-| **So far, of the 2,500 allowed** | **384** | **485.5** |
+| Promotion, tier by tier | 24 | 86.5 |
+| **So far, of the 2,500 allowed** | **408** | **572** |
 
 ElevenLabs' own estimate before a run reads three times too high.
 
@@ -54,7 +55,20 @@ Picked on 25 December: 49 of the 50 settled. Trio's card pick was "not a nice so
 - **Reworded:** the search loop (its rings came unevenly) and dropping a tier (all bass and out of key).
 
 Picked on 25 December: all 11, and Trio's card pick. Joe also asked whether each tier should have its own promotion sound (`picks.md`).
-Nothing is made for that yet; it is outside the six waves.
+He then said yes to six, within the same cap: see "Promotion, tier by tier".
+
+## Promotion, tier by tier
+
+Six sounds with three takes each (`wave3b`), one for each tier a player climbs into: Charge, Volt, Surge, Storm, Lightning, Top 500. Joe
+asked for each to be a step grander than the one below, with the top tier the biggest moment in the app. They are measured, not listened to.
+
+- **The climb:** lengths rise at every step, from about 0.7 s (Charge) to about 3 s (Top 500). Total sound energy rises too, but it depends on the
+  takes: Surge take 3 measures smaller than every Volt take, and only Lightning take 1 measures bigger than every Storm take.
+- **A set that climbs at every step, by measurement:** Charge 3, Volt 3, Surge 1, Storm 1, Lightning 1, Top 500 1.
+- **Reworded:** Lightning, twice. The first two wordings came out no bigger than Storm, or out of key.
+- **Marked on the page:** Charge take 2 measures out of key.
+- **Wiring:** the app has one slot, `rated.promote`. Six need new slots and a little code. The new emblem lands 1.33 s into a 3.6 s moment, so the
+  longest ones ring on past its end. If all six are picked they replace Joe's wave 3 pick for `rated.promote`.
 
 ## Wave 4: the five Joulz games
 
