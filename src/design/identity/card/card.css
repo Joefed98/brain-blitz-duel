@@ -133,7 +133,7 @@
 :root[data-theme="light"] .jzcard-chip-name[data-name-colour]:not(:is(.game-screen, [data-skin-off], .pcard, .feel-callout-host) *) {
   background: none !important;
   color: var(--jz-text) !important;
-  font-family: inherit !important;
+  font-family: var(--jz-font) !important; /* design-lint-ignore: the token itself; Pixel is an inline font */
   font-weight: 700 !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
