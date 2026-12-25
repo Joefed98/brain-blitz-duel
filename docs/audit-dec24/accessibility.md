@@ -23,8 +23,12 @@ behind the letters), tap sizes, labels and clipped text. Every picture used belo
 **Limits.** This is a browser, not a phone: VoiceOver, TalkBack, the real iOS and Android text-size settings and thumbs are Joe's
 to test. Larger text means the browser's own default size raised by a third. Apex, Downhill, Top Bins and Slipstream have no
 December finish or box, so only their play and results were read. Pull!'s driver can't solve it, so its win was asked for, not
-played. Not read, because the tool ran out of time: Home Run's loss with larger text, and the losses of Ringer, Curl Champ and Home Run
-with the settings off (all three were read with Reduce Motion and with Battery saver).
+played. The same four have no finish to measure for flashes. Not read, because the tool ran out of time: Home Run's loss with
+larger text. Larger text was read at 375x667 only, and settings off at 390x844 only.
+
+**Read again on 25 December.** The batch redrew about fifty games' looks while the fixes were being made. After the merge each was read
+again at 390x844: with the settings off for flashes, and with Reduce Motion on, where every one stands still. Their colours, contrast and
+larger text were not read a second time.
 
 ## Findings, most serious first
 
