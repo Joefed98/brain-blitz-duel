@@ -4,7 +4,7 @@ const [dir, out] = process.argv.slice(2).map((d) => path.resolve(d)); const url 
 const RUN = (p) => { const a = p === "puzzle", n = a ? "ascend" : "blockzone"; return [
   ["r2-we-1-choice-a", "Puzzle or arcade?", `They tap ${a ? "Puzzle" : "Arcade"}`], [`r2-we-2-tut-b1-${n}`, "Your go", a ? "They tap 1. No clock yet" : "They drag the block over. No clock yet"],
   [`r2-we-2-tut-b2-${n}`, "That’s it", "Go starts the clock"], [`r2-we-3-play-${n}`, "Playing", a ? "Ascend on Easy, one minute" : "Blockzone on Easy, 90 seconds"],
-  [`r2-we-4-result-${n}`, "The result", "The game’s own box. Continue"], [`r2-we-5-name-${n}`, "The name", "Keep it or type one, then Save"],
+  [`r2-we-4-result-${n}`, "The result", "The game’s own box. Continue"], [`r4-we-1-name-${n}`, "The name", "Keep this one, or type their own"],
   ["r3-we-1-cards", "What next?", "One tap to any of them, or Home"], [`r3-we-4-home-${p}`, "Home", "The app’s own, with their name on it"]]; };
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" }); await Promise.all(["puzzle", "arcade"].flatMap((p) => [[390, 844], [375, 667]].map(async ([w, h]) => {
   const W = 4 * w + 5 * 44, pg = await b.newPage({ viewport: { width: W, height: 900 }, deviceScaleFactor: 1.5 }); const f = `${out}/_sheet-${p}-${w}.html`;

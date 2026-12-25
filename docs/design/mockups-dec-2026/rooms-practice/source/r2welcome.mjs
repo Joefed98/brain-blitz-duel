@@ -37,9 +37,9 @@ for (const [g, n] of [["asc", "ascend"], ["bz", "blockzone"]]) {
 }
 /* ---------------- the name, after the result */
 const SC = { asc: ["Ascend", "ASC"], bz: ["Blockzone", "BZ"] };
-const back = (g, w) => `${img(g === "asc" ? "run-win" : "bz-loss-clock-box", w)}<div class="abs" style="inset:0;background:rgb(16 26 51/.6)"></div>`;
+export const back = (g, w) => `${img(g === "asc" ? "run-win" : "bz-loss-clock-box", w)}<div class="abs" style="inset:0;background:rgb(16 26 51/.6)"></div>`;
 const sheet = (g, v, o) => `<div class="sheet nms" style="bottom:${o.up ?? 0}px"><div class="nmh"><span class="nsc n">${SCORE[g]}</span><h2>Your first score.<br>Put a name on it.</h2></div>${field(v, { on: o.on })}${o.on ? "" : `<p class="ps" style="font-size:15px">We made this one up. Keep it, or tap to change it.</p>`}${btn("Save", { size: 56 })}</div>`;
-const SCORE = JSON.parse(fs.readFileSync(new URL("./base/scores.json", import.meta.url)));
+export const SCORE = JSON.parse(fs.readFileSync(new URL("./base/scores.json", import.meta.url)));
 for (const [g, n] of [["asc", "ascend"], ["bz", "blockzone"]]) {
   both(`r2-we-5-name-${n}`, ({ w }) => `<div class="ph gp" data-skin="play">${back(g, w)}${sheet(g, AUTO, {})}</div>`, "The name: comes up after Continue, with one ready to keep");
 }
