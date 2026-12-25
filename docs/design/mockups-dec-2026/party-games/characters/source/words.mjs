@@ -11,7 +11,7 @@ export const WAYS = [
     good: "The most personality. Eight outlines nobody mixes up, and a rhino falling in a pool is funny before anything else happens.",
     bad: "With 16 playing, each animal appears twice, so those two are told apart by colour. Fur is the dearest thing here for a TV to draw live, so the real game would use painted fur with a few loose tufts." },
   { id: "machines", n: "3", name: "Bruisers", line: "Dented enamel robots with a face made of light.",
-    who: "Six heads on one heavy chassis, with pistons, vents, chipped paint and an exhaust that puffs. The face is a screen, so every feeling reads from across the room.",
+    who: "Six heads on one heavy chassis, with pistons, vents, chipped paint and an exhaust pipe. The face is a screen, so every feeling reads from across the room.",
     wears: "The whole body is your colour. Card art lights up the chest screen, and your frame rims the screen, the shoulders and the toe plates.",
     good: "The clearest at 16: solid blocks of colour and bright eyes, even over lava. The cheapest to build, because metal parts don’t bend.",
     bad: "The least warm of the three, and six heads shared by 16 players means the shape alone won’t find you." },
