@@ -253,9 +253,8 @@ export function AsyncResults({
                       {puzzleName(type)}
                     </span>
                     <span
-                      data-ellipsis
                       data-row-line
-                      className="block truncate jz-text-caption leading-tight text-muted-foreground max-[19.9em]:whitespace-normal"
+                      className="block jz-text-caption leading-tight text-muted-foreground"
                     >
                       {reveal === undefined ? (
                         "…"
