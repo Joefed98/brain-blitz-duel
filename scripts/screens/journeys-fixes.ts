@@ -54,8 +54,8 @@ export default function journeysFixesScreens(): ThemeScreen[] {
     roomLink("room link, not found, terms not agreed", { found: false }),
     roomLink("room link, open, terms not agreed", { found: true, roomCode: "ABCD", state: "lobby", playerCount: 3, maxPlayers: 16 }),
     roomLink("room link, Join asks the terms", { found: true, roomCode: "ABCD", state: "lobby", playerCount: 3, maxPlayers: 16 }, { go: click("button[type=submit]") }),
-    // B4: a deal that fails while online.
-    { name: "journeys: game page, the deal failed", mode: "practice", plain: true, search: { page: "reaction" }, globals: { __harnessDealFails: true }, waitMs: 900, go: click("[data-game-page-play]") },
+    // B4: a deal that fails while online (Box Six in the place of Flash, retired 24 Dec 2026).
+    { name: "journeys: game page, the deal failed", mode: "practice", plain: true, search: { page: "sudoku" }, globals: { __harnessDealFails: true }, waitMs: 900, go: click("[data-game-page-play]") },
     // B6: Create a room whose request fails with a library's own text.
     {
       name: "journeys: create a room, the request failed",
