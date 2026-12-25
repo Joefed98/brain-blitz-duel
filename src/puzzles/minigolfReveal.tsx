@@ -6,10 +6,11 @@
  * the score: strokes against par, holes holed, chips, water. Every revision (golfRev 1–3) draws this way.
  *
  * Its moments are the shared effects kit's (src/lib/fx/kit.ts, #422): each scorecard cell lands with `drop` in turn,
- * a hole under par lands as `match`, and the strokes count up (`FxCountUp`). Silent: the reveal plays its own sounds.
+ * a hole under par pops as `combo` (never `match`, which clears a piece away and left its cell blank), and the strokes count up (`FxCountUp`). Silent: the reveal plays its own sounds.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useFitPicture } from "@/components/duel/fitPicture";
 import { FxCountUp } from "@/components/fx/GameFx";
 import { drawMinigolfRevealHole } from "@/lib/arcade/minigolf.renderer";
 import { gameFx } from "@/lib/fx/kit";
@@ -52,15 +53,17 @@ export function MinigolfReveal({ puzzle, answer }: { puzzle: MinigolfPuzzleData;
   useEffect(() => setSel(first), [first]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const card = useRef<HTMLOListElement | null>(null);
-  // The scorecard fills hole by hole (the kit's drop; a hole under par its match), once per reveal.
+  // The scorecard fills hole by hole (the kit's drop; a hole under par its combo), once per reveal.
   useEffect(() => {
     const cells = card.current?.querySelectorAll<HTMLButtonElement>("button") ?? [];
     cells.forEach((el, i) => {
-      gameFx(el.dataset["result"] === "under" ? "match" : "drop", el, { delayMs: i * 140, silent: true, inGame: false });
+      gameFx(el.dataset["result"] === "under" ? "combo" : "drop", el, { delayMs: i * 140, silent: true, inGame: false });
     });
   }, [trace]);
   const hole = s.course[sel]!;
   const aspect = (hole.box.w + 12) / (hole.box.h + 12);
+  // The hole's line and the key numbers under the map stay on screen: a tall hole narrows until they do.
+  useFitPicture(canvas, aspect, sel, 0.5);
 
   useEffect(() => {
     const c = canvas.current;
