@@ -253,6 +253,7 @@ Every check had the same result before and after. (`play-page-1` was timed on th
   11 checks never run here, ~45 min in all), and 18 page shards take 3.6 h two at a time.
 * **On the laptop: about 10 hours instead of about 20**, if it follows the same proportion. That is an estimate, not a run. It assumes
   Linux sees 4 cores or more; with 2 the page shards go one at a time and it is nearer 12 to 13 hours.
+* The base has since added eight parts of `practice-flow-check` and `room-go-check` (~2 min each), so allow another quarter of an hour.
 * A crash now costs the shards running at that moment: 7 to 26 minutes of work each.
 * `room-e2e-check` still peaks at 4.3 to 4.5 GB (4.9 before), over the 4 GB aim: it needs two phones and a server of its own. `demo-intro`, `arcade-play@1/5` and `gravity-browser` touch 4.0.
 
