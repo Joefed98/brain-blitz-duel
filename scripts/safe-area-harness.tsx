@@ -11,7 +11,7 @@
 import { ComponentsGallery } from "../src/design/ComponentsGallery";
 import "./round-max-pin";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 
 import "../src/styles.css";
@@ -44,7 +44,8 @@ import { LaunchSplash } from "@/components/nav/LaunchSplash";
 import { setAccount } from "@/lib/account/accountApi";
 import { CelebrationLayer } from "@/components/fx/CelebrationLayer";
 import { NotFoundPage, RouteErrorScreen } from "@/components/app/AppErrorScreen";
-import { FirstOpen } from "@/components/app/FirstOpen";
+import { WelcomeChoice, WelcomeName, WelcomeNext, WelcomeTry } from "@/components/welcome/welcomeParts";
+import { welcomeAscend } from "./screens/welcome-fixture";
 import { AccountSettings } from "@/components/account/AccountSettings";
 import { SignUpFlow } from "@/components/account/SignUpFlow";
 import { PhoneShell } from "@/components/duel/PhoneShell";
@@ -821,7 +822,7 @@ if (mode === "shop") {
     standInPass(pass.account["userId"] as string, { state: "open", view: pass.view });
   }
 }
-// Wave 1's root screens (src/components/app/AppErrorScreen.tsx, FirstOpen.tsx), drawn as the root route draws them.
+// Wave 1's root screens (src/components/app/AppErrorScreen.tsx, welcome/), drawn as the root route draws them.
 const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   // The Games session (14 Nov 2026): the full challenges page (src/routes/challenges.tsx).
   challenges: () => {
@@ -843,7 +844,28 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   ),
   // The launch screen held up (it goes the moment the app starts; here the app never "starts").
   launch: () => <LaunchSplash hold />,
-  firstopen: () => <FirstOpen onDone={() => undefined} onPlay={() => undefined} onFriends={() => undefined} />,
+  // The first-time welcome (scripts/screens/welcome.ts): each of its screens as Practice draws it (welcome/useWelcome.tsx).
+  welcome: () => {
+    const w = (window as unknown as { __harnessWelcome: { screen: string; cards?: ("ranked" | "friends" | "daily")[]; player?: string } }).__harnessWelcome;
+    const nothing = () => undefined;
+    if (w.screen.startsWith("try-")) {
+      const arcade = w.screen === "try-arcade";
+      return (
+        <Suspense fallback={null}>
+          <WelcomeTry kind={arcade ? "arcade" : "puzzle"} puzzle={(arcade ? { type: "blockfall", level: "easy", seed: 1, blockfallRev: 6 } : welcomeAscend()) as never} onGo={nothing} />
+        </Suspense>
+      );
+    }
+    if (w.screen === "name")
+      return (
+        <PhoneShell bare slate>
+          <WelcomeName score={197} onKeep={nothing} />
+        </PhoneShell>
+      );
+    if (w.screen === "next") return <WelcomeNext name={w.player ?? ""} cards={w.cards ?? ["friends"]} onOpen={nothing} onHome={nothing} />;
+    const slow = w.screen === "slow";
+    return <WelcomeChoice loading={slow ? "puzzle" : null} notice={slow ? "Couldn’t get your game. Check your signal, then try again." : null} onPick={nothing} onAgain={nothing} onSignIn={nothing} onDrawn={nothing} />;
+  },
   // The account screens (wave 1 sign-up screens): a step of the sign-up through window.__DUELZ_ACCOUNT_FIXTURE__,
   // Settings → Account from window.__harnessAccount, or the save-your-progress sheet / pop-up over Profile.
   account: () => {

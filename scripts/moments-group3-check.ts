@@ -43,7 +43,7 @@ const SITES: Record<string, string[]> = {
   "moment.shop.backInShop": ["src/components/shop/ShopBackNotice.tsx"],
   "moment.account.codeSent": ["src/components/account/SignUpFlow.tsx"],
   "moment.account.savePrompt": ["src/components/account/SaveProgress.tsx"],
-  "moment.onboarding.swipe": ["src/components/app/FirstOpen.tsx"],
+  "moment.onboarding.swipe": ["src/components/welcome/useWelcome.tsx"],
   "moment.customise.title": ["src/routes/customise.tsx"],
   "moment.customise.saved": ["src/routes/customise.tsx"],
   "moment.customise.refused": ["src/routes/customise.tsx"],

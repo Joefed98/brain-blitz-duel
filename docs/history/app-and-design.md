@@ -773,3 +773,9 @@
   (`src/lib/feed/`, `src/components/feed/`, `src/polish-layout/feed.css`, `public.event_feed`), after the signed "wire"
   mockup. Asked for once after the first paint, never polled; off with one row of `public.app_switches`, no deploy.
   event-feed-check; screens `scripts/screens/event-feed.ts`. No stamps; no stored round or result changes.
+- **The first-time welcome** (25 Dec 2026, signed by Joe; `docs/welcome.md`, build sheets `docs/build-dec-2026/welcome/`): a
+  brand new player's app opens to Puzzle or Arcade (Ascend or Blockzone on Easy), one lit move with no clock, an ordinary
+  practice round, then the name ("Keep this name") and "What next?". `FIRST_GAME_ON_OPEN` is on. It replaced, and removed, the
+  three swipeable first-open screens (wave 1, `FIRST_OPEN_ONBOARDING`, never switched on) and the first game of 22 Nov (P2,
+  Ascend at once with a coach line and its own win screen, never switched on). The first-time intro sheet on Home ("How it
+  works", `src/lib/onboarding.ts`) and the 18+ beta terms are unchanged. No stamps.

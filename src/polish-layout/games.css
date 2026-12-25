@@ -795,66 +795,6 @@
   margin-left: var(--jz-space-8);
 }
 
-/* ------------------------------------------------------------------ the first game (P2, 22 Nov 2026) */
-/* The coach line over the board's foot: never in the way of a tap (pointer-events none), never over the HUD's pills. */
-.gm-first-coach {
-  position: absolute;
-  bottom: var(--jz-space-24);
-  left: 50%;
-  z-index: 30;
-  max-width: calc(100% - var(--jz-space-32));
-  padding: var(--jz-space-8) var(--jz-space-16);
-  border: 1px solid var(--jz-navy-edge);
-  border-radius: var(--jz-radius-md);
-  background: var(--jz-navy);
-  color: var(--jz-text);
-  font: var(--jz-type-label);
-  text-align: center;
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-/* The win screen (first3-e-phone.webp): the level, the score large, the star line, Play again in gold. */
-.gm-first-win {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--jz-space-12);
-  padding: var(--jz-space-24) var(--jz-space-16);
-  text-align: center;
-}
-.gm-first-win-title.gm-first-win-title {
-  margin: 0;
-  color: var(--jz-text);
-  font: var(--jz-type-heading);
-  letter-spacing: 0;
-  text-transform: none;
-}
-.gm-first-win-score {
-  margin: 0;
-  color: var(--jz-text);
-  font: 800 88px/1 var(--jz-font);
-  font-variant-numeric: tabular-nums;
-}
-.gm-first-win-line {
-  margin: 0;
-  color: var(--jz-gold-ink);
-  font: var(--jz-type-body);
-}
-.gm-first-win-actions {
-  display: flex;
-  width: min(100%, 420px);
-  flex-direction: column;
-  gap: var(--jz-space-12);
-  margin-top: var(--jz-space-12);
-}
-.gm-first-win-note {
-  margin: 0;
-  color: var(--jz-text-3);
-  font: var(--jz-type-caption);
-}
-
 /* The light theme (tokens.css): the category shows as the icon's border, its words the text colour (as light.css's
    pills); the current level's badge on a light panel, since the navy fill stays dark in every theme. */
 :root[data-theme="light"] .gm-page-sub {

@@ -114,7 +114,6 @@ export function PracticeGameStage(props: Omit<ComponentProps<Parts["SteadyOrPlai
 }
 export const PuzzleHelp = part("PuzzleHelp");
 export const TimerBar = part("TimerBar");
-export const FirstGameWin = revealPart("FirstGameWin");
 export const SaveDemoButton = revealPart("SaveDemoButton");
 export const OfflineRunResult = revealPart("OfflineRunResult");
 export const ChallengeAFriendButton = revealPart("ChallengeAFriendButton");

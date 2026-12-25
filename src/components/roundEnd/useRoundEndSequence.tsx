@@ -36,7 +36,8 @@ import {
 import { ROUND_END_STILL_MS } from "@/lib/roundEnd/timing";
 import { finishLength } from "@/lib/roundEnd/types";
 
-const loadBox = () => import("./RoundEndBox");
+/** The box is its own chunk: asked for as a round opens, and by the first-time welcome before one does (useWelcome.tsx). */
+export const loadBox = () => import("./RoundEndBox");
 const RoundEndBox = lazy(loadBox);
 
 export interface RoundEndInput {
@@ -55,6 +56,11 @@ export interface RoundEndInput {
   needsResult?: boolean;
   /** What the round's own clock has left now, ms (`arcadeTimeLeft` for a run): held on the timer through the finish and box. */
   msLeft?: number;
+  /**
+   * What the box's button does instead of moving on to the reveal (the first-time welcome puts the player's name on the
+   * result): the finish and its box then stay up behind it. Left out: the reveal, as always.
+   */
+  onContinue?: (() => void) | undefined;
 }
 
 export interface RoundEndView {
@@ -197,6 +203,7 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
             result={result}
             still={still}
             onNext={() => {
+              if (input.onContinue) return input.onContinue();
               tapped.current = true;
               wake((n) => n + 1);
             }}
