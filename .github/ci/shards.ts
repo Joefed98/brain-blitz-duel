@@ -70,7 +70,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // with main d9ceebcf0 (6 Dec 2026: up to 2,957 draws took parts to 41–42; 80 parts give about 37 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 80 → 96 parts on the full-suite batch of 6 Dec
   // 2026 (3,546 draws took every part to 44–45; 96 parts give about 37 a part), jobs unchanged.
-  "no-wrap-check.tsx": { parts: 96, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 96 → 108 parts for the signed room moments
+  // (24 Dec 2026: 3,851 draws took parts to 41; 108 parts give about 36 a part), jobs unchanged.
+  "no-wrap-check.tsx": { parts: 108, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */
@@ -119,34 +121,37 @@ export const SHARDS: Record<string, string[]> = {
   // aiming at ~5 min on a 2-core runner plus setup). It was in thirds (~25 games) before.
   // touch-highlight-check (18 Oct 2026: no tap highlight, touch focus ring or selection on game and room screens,
   // ~1 min with its dev server) rides beside screen-bottom-check, through the same harness.
-  play6: ["bottom-clearance-check.ts@1/8", "screen-bottom-check.tsx", "touch-highlight-check.tsx"],
+  // desktop-no-cut-check (24 Dec 2026: no text cut with "…" on a computer, ~1.5 min a half with its dev server) in halves.
+  play6: ["bottom-clearance-check.ts@1/8", "screen-bottom-check.tsx", "touch-highlight-check.tsx", "desktop-no-cut-check.ts@1/2", "desktop-no-cut-check.ts@2/2"],
   // arcade-room-practice-check's other two thirds (25 Oct 2026, see play15) ride on the two lightest of these jobs.
-  play7: ["bottom-clearance-check.ts@2/8", "arcade-device-bottom-check.ts@6/8", "arcade-room-practice-check.ts@2/3"],
-  play8: ["bottom-clearance-check.ts@3/8", "arcade-device-bottom-check.ts@7/8", "arcade-room-practice-check.ts@3/3"],
+  play7: ["bottom-clearance-check.ts@2/8", "arcade-device-bottom-check.ts@6/8", "arcade-room-practice-check.ts@2/3", "countdown-frames-check.ts@1/12"],
+  play8: ["bottom-clearance-check.ts@3/8", "arcade-device-bottom-check.ts@7/8", "arcade-room-practice-check.ts@3/3", "countdown-frames-check.ts@2/12"],
   // standard-live-check (29 Oct 2026: a production build of the app, then real practice rounds of nine standard puzzles
   // in Chromium, ~4 min) needs Chromium, so it rides on one of the lightest play jobs.
-  play9: ["bottom-clearance-check.ts@4/8", "arcade-device-bottom-check.ts@8/8", "standard-live-check.ts"],
+  play9: ["bottom-clearance-check.ts@4/8", "arcade-device-bottom-check.ts@8/8", "standard-live-check.ts", "countdown-frames-check.ts@3/12"],
+  // countdown-frames-check (24 Dec 2026: every frame up to GO, every way into a countdown and every live game at 375x667 and 390x844, ~2 min
+  // a part with its dev server) is in twelfths on play7 to 14, 17, 18, 19 and 24.
   // countdown-preview-check (24 Dec 2026: the board behind the 3-2-1 on every live game, ~2.5 min a half with its dev server).
-  play10: ["bottom-clearance-check.ts@5/8", "arcade-device-bottom-check.ts@3/8", "countdown-preview-check.ts@1/2"],
+  play10: ["bottom-clearance-check.ts@5/8", "arcade-device-bottom-check.ts@3/8", "countdown-preview-check.ts@1/2", "countdown-frames-check.ts@4/12"],
   // arcade-fill-check (17 Oct 2026, the screen fill-ins: every active arcade game at 390x844 and as an iPhone 11
   // home-screen app, ~15-20 s a game with one page load each) in thirds alongside the lighter bottom-clearance parts.
   // beta-extras-check (22 Oct 2026: the beta terms, the Add to Home Screen hint, Send feedback and crash reporting
   // through the screen harness, ~2 min with its dev server) needs Chromium, so it rides on the lightest play job.
-  play11: ["bottom-clearance-check.ts@6/8", "arcade-fill-check.ts@1/3", "beta-extras-check.ts"],
+  play11: ["bottom-clearance-check.ts@6/8", "arcade-fill-check.ts@1/3", "beta-extras-check.ts", "countdown-frames-check.ts@5/12"],
   // chat-notice-check (22 Oct 2026: its browser pass draws the chat toast on six room screens at three sizes, ~1 min
   // with its dev server) needs Chromium, so it rides on a play job.
-  play12: ["bottom-clearance-check.ts@7/8", "arcade-fill-check.ts@2/3", "chat-notice-check.tsx"],
+  play12: ["bottom-clearance-check.ts@7/8", "arcade-fill-check.ts@2/3", "chat-notice-check.tsx", "countdown-frames-check.ts@6/12"],
   // play-tab-shift-check (22 Oct 2026: the Play tab's layout from the first frame, five visits with a slow
   // server, ~1 min with its dev server) needs Chromium.
   // celebrations-check (23 Oct 2026, Prompt P: the celebrations' rules and components in happy-dom, then its browser
   // pass on ten harness screens as an iPhone 11 home-screen app, ~2 min with its dev server) needs Chromium too.
-  play13: ["bottom-clearance-check.ts@8/8", "arcade-fill-check.ts@3/3", "play-tab-shift-check.ts", "celebrations-check.tsx"],
+  play13: ["bottom-clearance-check.ts@8/8", "arcade-fill-check.ts@3/3", "play-tab-shift-check.ts", "celebrations-check.tsx", "countdown-frames-check.ts@7/12"],
   // room-extras-check (17 Oct 2026: the room's "finished" pings and the reveal's snake chart, ~3 min with its dev
   // server) on its own job: beside a bottom-clearance part and an arcade-fill third it would pass 10 minutes.
   // desktop-geometry-check (17 Oct 2026: PC and laptop browsers at four sizes and while resizing, ~2-3 min with its
   // dev server) rides here, and room-16-check (31 Oct 2026: rooms of 16 and the colour wheel, ~1.5 min with its
   // dev server).
-  play14: ["room-extras-check.ts", "desktop-geometry-check.tsx", "room-16-check.ts", "countdown-preview-check.ts@2/2"],
+  play14: ["room-extras-check.ts", "desktop-geometry-check.tsx", "room-16-check.ts", "countdown-preview-check.ts@2/2", "countdown-frames-check.ts@8/12"],
   // arcade-room-practice-check (18 Oct 2026: every arcade play screen in a room and in practice as an iPhone 11
   // home-screen app, at three layout viewports, ~2 min with its dev server) and fission-repeat-check (Fission
   // four times in a row in practice, ~2 min) on their own job: play14 is already near its limit.
@@ -154,14 +159,16 @@ export const SHARDS: Record<string, string[]> = {
   // on CI, and every expansion makes the arcade games heavier. @1/3 here, @2/3 on play7, @3/3 on play8.
   // app-shell-check (18 Oct 2026: the four tabs, icons and the public-games card in the real app plus room screens
   // in the harness, ~2 min with its dev server) rides here too.
-  play15: ["arcade-room-practice-check.ts@1/3", "fission-repeat-check.ts", "app-shell-check.ts", "demo-intro-check.ts@6/6"],
+  // practice-flow-check and room-go-check (24 Dec 2026: Practice's flow round a game frame by frame, and GO on the arena's first frame
+  // in a room on every live game; ~2 min a part with its dev server), in fifths and thirds here, on play20 and on play21.
+  play15: ["arcade-room-practice-check.ts@1/3", "fission-repeat-check.ts", "app-shell-check.ts", "demo-intro-check.ts@6/6", "practice-flow-check.ts@1/5", "practice-flow-check.ts@4/5", "room-go-check.ts@1/3"],
   // share-check (21 Oct 2026: the podium's Share button, its text, link, clipboard fallback and card in the
   // harness, ~1 min with its dev server) rides here.
   // number-demos-check (16 Nov 2026, the Number overhaul's intro demos, ~105 s whole) in halves, one beside share-check
   // and one beside offline-check.
   // goal-line-check (22 Nov 2026: every puzzle's goal line on its live round at 375×667 and 390×844, never cut short;
   // ~5.5 min whole with its dev server) in thirds, all here (~2 min each locally, well under the 300 s per-check limit).
-  play17: ["share-check.ts", "number-demos-check.ts@1/2", "goal-line-check.ts@1/3", "goal-line-check.ts@2/3", "goal-line-check.ts@3/3"],
+  play17: ["share-check.ts", "number-demos-check.ts@1/2", "goal-line-check.ts@1/3", "goal-line-check.ts@2/3", "goal-line-check.ts@3/3", "countdown-frames-check.ts@9/12"],
   // Prompt D (23 Oct 2026): demo-intro-check (every active game's intro from its first frame to its demo playing,
   // with and without a demo, as an iPhone 11 home-screen app; ~8 s a game) and replay-board-check (46 puzzle replays on
   // the room's results screen, ~2 min). demo-intro-check in sixths since 8 Nov 2026: its thirds took 197–300 s on CI
@@ -169,18 +176,18 @@ export const SHARDS: Record<string, string[]> = {
   // the sixth on play15 (the lightest play job, ~7 min).
   // room-e2e-check (14 Nov 2026, Security C1a, ~3 min with its dev server): two phones on the real app get each round's
   // puzzle only from its intro; here beside demo-intro's four sixths (286 s on the 13 Nov Full suite).
-  play18: ["demo-intro-check.ts@1/6", "demo-intro-check.ts@2/6", "demo-intro-check.ts@3/6", "demo-intro-check.ts@4/6", "room-e2e-check.ts"],
-  play19: ["demo-intro-check.ts@5/6", "replay-board-check.ts", "arcade-device-bottom-check.ts@4/8"],
+  play18: ["demo-intro-check.ts@1/6", "demo-intro-check.ts@2/6", "demo-intro-check.ts@3/6", "demo-intro-check.ts@4/6", "room-e2e-check.ts", "countdown-frames-check.ts@10/12"],
+  play19: ["demo-intro-check.ts@5/6", "replay-board-check.ts", "arcade-device-bottom-check.ts@4/8", "countdown-frames-check.ts@11/12"],
   // Offline practice (31 Oct 2026): offline-check builds the app for production, installs the service worker, fills
   // every practice pack, plays three games offline, uploads the queue and swaps in a new build's worker (~5 min).
   // arcade-device-bottom-check's fifth layout part (@5/8, 2 Nov 2026) rides here, the lightest play job (~3.5 min).
-  play20: ["offline-check.ts", "arcade-device-bottom-check.ts@5/8", "number-demos-check.ts@2/2"],
+  play20: ["offline-check.ts", "arcade-device-bottom-check.ts@5/8", "number-demos-check.ts@2/2", "practice-flow-check.ts@2/5", "practice-flow-check.ts@5/5", "room-go-check.ts@2/3"],
   // Browser checks that used to ride in the fast shards (1 Nov 2026): help-scroll-check (Chromium on a static page,
   // ~110 s, from g), battery-check (~190 s) and practice-switch-check (~60 s), both unlisted in the catch-all
   // before. BROWSER_CATCH_ALL: any browser check no shard lists runs here too.
   // strip-fit-check (1 Dec 2026, stage 3 PR 2): every arcade world with the race strip fed and unfed, normal, Overcharge and
   // final round, at 375×667 and 390×844 (~5.5 min whole here, so in quarters).
-  play21: ["help-scroll-check.tsx", "battery-check.ts", "practice-switch-check.ts", "strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4"],
+  play21: ["help-scroll-check.tsx", "battery-check.ts", "practice-switch-check.ts", "strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4", "practice-flow-check.ts@3/5", "room-go-check.ts@3/3"],
   // The computer layout (31 Oct 2026, docs/desktop-layout.md): desktop-layout-check in thirds (part 1 also the tab
   // pages, rooms of 16, phones and a touch screen at three desktop sizes; each part a third of the active games'
   // desktop modes at 1440x900, ~3-4 min each with its dev server), desktop-fairness-check (~2 min), and
@@ -193,7 +200,7 @@ export const SHARDS: Record<string, string[]> = {
   // one beside each of these four, two more on play22 and play23.
   play22: ["desktop-layout-check.ts@1/3", "desktop-fairness-check.ts", "arena-world-check.ts@1/4", "names-fit-check.ts@1/6", "names-fit-check.ts@5/6"],
   play23: ["desktop-layout-check.ts@2/3", "desktop-layout-check.ts@3/3", "arena-world-check.ts@2/4", "names-fit-check.ts@2/6", "names-fit-check.ts@6/6"],
-  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/4", "card-art-fit-check.tsx@1/2", "names-fit-check.ts@3/6"],
+  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/4", "card-art-fit-check.tsx@1/2", "names-fit-check.ts@3/6", "countdown-frames-check.ts@12/12"],
   play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/4", "card-art-fit-check.tsx@2/2", "names-fit-check.ts@4/6"],
   // theme-check and no-wrap-check: their own jobs, worked out from PAGE_CHECK_SPLITS (above). Never list their parts by hand.
   ...pageCheckJobs(),
@@ -613,6 +620,12 @@ export const SHARDS: Record<string, string[]> = {
     // server-function harness, beside accounts-check; rated-matchmaking-check (~1 s) proves the pure rules.
     "rated-server-check.ts",
     "rated-matchmaking-check.ts",
+    // reliability-*-check (server reliability, 24 Dec 2026, ~10-15 s each): the real server code on a local PostgreSQL
+    // with chosen database requests failing; nothing is lost, zeroed or paid twice.
+    "reliability-rated-check.ts",
+    "reliability-async-check.ts",
+    "reliability-rooms-check.ts",
+    "reliability-economy-check.ts",
     // rated-multi-server-check (wave 3 W3d, 11 Nov 2026, ~10 s): a 4-player rated match through W3b's queue, rooms and
     // settling on a local PostgreSQL through the server-function harness; rated-multi-check (~2 s) the rules and screens.
     "rated-multi-server-check.ts",

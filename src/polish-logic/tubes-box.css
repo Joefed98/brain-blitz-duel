@@ -61,7 +61,7 @@
   height: 16px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1.6px #5b3413; /* design-lint-ignore: game art */
-  background: linear-gradient(45deg, transparent 44%, #4b2b10 45% 56%, transparent 57%), linear-gradient(90deg, #a86c1e, #f6c04e 50%, #a86c1e); /* design-lint-ignore: game art */
+  background: linear-gradient(90deg, transparent 24%, #6a3f16 26% 34%, transparent 36% 64%, #6a3f16 66% 74%, transparent 76%), linear-gradient(45deg, transparent 44%, #4b2b10 45% 56%, transparent 57%), linear-gradient(90deg, #a86c1e, #f6c04e 50%, #a86c1e); /* design-lint-ignore: game art */
 }
 .ptb-glass {
   position: absolute;
@@ -70,25 +70,30 @@
   height: 100%;
   overflow: visible;
 }
-.ptb-air-a { stop-color: #7f97cd; } /* design-lint-ignore: game art */
-.ptb-air-b { stop-color: #24406f; } /* design-lint-ignore: game art */
-.ptb-air-c { stop-color: #1c3459; } /* design-lint-ignore: game art */
-.ptb-air-d { stop-color: #5e78ac; } /* design-lint-ignore: game art */
+.ptb-air-a { stop-color: #86a2d2; } /* design-lint-ignore: game art */
+.ptb-air-b { stop-color: #27457a; } /* design-lint-ignore: game art */
+.ptb-air-c { stop-color: #152c52; } /* design-lint-ignore: game art */
+.ptb-air-d { stop-color: #93b2d6; } /* design-lint-ignore: game art */
 .ptb-liq-a { stop-color: var(--lit); }
 .ptb-liq-b { stop-color: var(--deep); }
 .ptb-liq-c { stop-color: #35396f; } /* design-lint-ignore: game art */
 .ptb-liq-d { stop-color: #272349; } /* design-lint-ignore: game art */
-.ptb-fill {
-  transform: translateY(calc((1 - var(--full)) * 170px));
+/* The liquid keeps its whole run of colour at every height: the body squashes to the level, its bubbles closing up with it. */
+.ptb-liquid {
+  transform: translateY(calc((1 - var(--full)) * 157px)) scaleY(calc(1 - (1 - var(--full)) * 157 / 249));
+  transform-origin: 0 71px;
 }
-.ptb-top { fill: var(--lit-top); }
+.ptb-rise { transform: translateY(calc((1 - var(--full)) * 157px * var(--y))); }
+.ptb-top {
+  fill: var(--lit-top);
+  transform: translateY(calc((1 - var(--full)) * 157px));
+}
 .ptb-bubble {
-  fill: rgb(190 226 250 / 0.34); /* design-lint-ignore: game art */
+  fill: rgb(196 226 246 / 0.46); /* design-lint-ignore: game art */
 }
-.ptb-bubble-lit { fill: rgb(255 255 255 / 0.78); } /* design-lint-ignore: game art */
-.ptb-shine {
-  fill: rgb(214 232 250 / 0.55); /* design-lint-ignore: game art */
-}
+.ptb-bubble-lit { fill: rgb(255 255 255 / 0.9); } /* design-lint-ignore: game art */
+.ptb-bar-a { stop-color: rgb(190 214 240 / 0.3); } /* design-lint-ignore: game art */
+.ptb-bar-b { stop-color: rgb(206 226 246 / 0.66); } /* design-lint-ignore: game art */
 .ptb-edge {
   fill: none;
   stroke: #cfdcf6; /* design-lint-ignore: game art */

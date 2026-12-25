@@ -7,6 +7,7 @@ import type { CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { BoxAt, BoxButton, factLines, factOf } from "@/components/puzzles/looksA/box";
+import { TRAY_GRAIN } from "./trayWood";
 
 const W = 300;
 const H = 295;
@@ -25,7 +26,7 @@ const PLACES: Record<number, number[]> = { 1: [150], 2: [89, 211], 3: [61, 150, 
 
 /** The marble's track: from the tray's shoulder down to its pocket; the middle one drops from under the panel. */
 function track(x: number): { d: string; from: { x: number; y: number } } {
-  if (Math.abs(x - 150) < 10) return { d: `M150 99L150 112`, from: { x: 150, y: 101 } };
+  if (Math.abs(x - 150) < 10) return { d: "M150 100.5L150 112", from: { x: 150, y: 101 } };
   const side = x < 150 ? -1 : 1;
   const sx = 150 + side * 114;
   return { d: `M${sx} 62Q${sx} ${94} ${(sx + x) / 2} 106T${x} 112`, from: { x: sx, y: 64 } };
@@ -40,39 +41,57 @@ export function BallTrackBox() {
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         <defs>
           <linearGradient id="bt-tray-wood" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#B87650" />{/* design-lint-ignore: game art (the tray's walnut) */}
-            <stop offset="0.45" stopColor="#8F5134" />{/* design-lint-ignore: game art (the tray's walnut) */}
-            <stop offset="1" stopColor="#6B3320" />{/* design-lint-ignore: game art (the tray's walnut) */}
+            <stop offset="0" stopColor="#AE6C44" />{/* design-lint-ignore: game art (the tray's walnut) */}
+            <stop offset="0.45" stopColor="#87492B" />{/* design-lint-ignore: game art (the tray's walnut) */}
+            <stop offset="1" stopColor="#6A3520" />{/* design-lint-ignore: game art (the tray's walnut) */}
           </linearGradient>
           <linearGradient id="bt-tray-brass" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#FFF0B8" />{/* design-lint-ignore: game art (the tray's brass) */}
-            <stop offset="0.55" stopColor="#F2B23C" />{/* design-lint-ignore: game art (the tray's brass) */}
+            <stop offset="0" stopColor="#FFF3C2" />{/* design-lint-ignore: game art (the tray's brass) */}
+            <stop offset="0.2" stopColor="#FFE9A8" />{/* design-lint-ignore: game art (the tray's brass) */}
+            <stop offset="0.5" stopColor="#E99E2A" />{/* design-lint-ignore: game art (the tray's brass) */}
             <stop offset="1" stopColor="#FFE9A0" />{/* design-lint-ignore: game art (the tray's brass) */}
+          </linearGradient>
+          <linearGradient id="bt-tray-rail" gradientUnits="userSpaceOnUse" x1="0" y1="56" x2="0" y2="112">
+            <stop offset="0" stopColor="#FFF3C2" />{/* design-lint-ignore: game art (the tracks' brass) */}
+            <stop offset="0.45" stopColor="#FFDF8C" />{/* design-lint-ignore: game art (the tracks' brass) */}
+            <stop offset="0.8" stopColor="#F0A52E" />{/* design-lint-ignore: game art (the tracks' brass) */}
           </linearGradient>
           <linearGradient id="bt-tray-panel" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#2A0705" />{/* design-lint-ignore: game art (the score panel) */}
             <stop offset="1" stopColor="#6E2413" />{/* design-lint-ignore: game art (the score panel) */}
           </linearGradient>
-          <pattern id="bt-tray-grain" width="150" height="31" patternUnits="userSpaceOnUse">
-            <path d="M0 4q40 2 80 0t70 1M10 11q50-2 110 0M0 18q60 2 150-1M30 25q50-2 100 1" stroke="#4A2214" strokeOpacity="0.42" fill="none" />{/* design-lint-ignore: game art (grain) */}
-            <path d="M20 7q40-2 90 0M0 14q30 2 70 0M80 21q30-2 70 0M0 28q50 2 90 0" stroke="#E0A070" strokeOpacity="0.28" fill="none" />{/* design-lint-ignore: game art (grain) */}
-          </pattern>
+          <clipPath id="bt-tray-face">
+            <path d={PLAQUE} />
+          </clipPath>
           {MARBLES.map((m, k) => (
-            <radialGradient key={k} id={`bt-tray-m${k}`} cx="0.42" cy="0.36" r="0.68">
+            <radialGradient key={k} id={`bt-tray-m${k}`} cx="0.46" cy="0.42" r="0.6">
               <stop offset="0" stopColor={m.body} />
-              <stop offset="0.6" stopColor={m.body} />
+              <stop offset="0.5" stopColor={m.body} />
               <stop offset="1" stopColor={m.shade} />
             </radialGradient>
           ))}
         </defs>
         <path d={PLAQUE} className="bt-tray-shadow" transform="translate(0 6)" />
-        <path d={PLAQUE} fill="url(#bt-tray-wood)" stroke="#6B3512" strokeWidth="8.5" />{/* design-lint-ignore: game art (the brass edge's dark line) */}
-        <path d={PLAQUE} fill="url(#bt-tray-grain)" stroke="url(#bt-tray-brass)" strokeWidth="6" />
-        <rect x="72" y="19" width="156" height="77" rx="17" fill="url(#bt-tray-panel)" stroke="#3A100A" strokeWidth="2" />{/* design-lint-ignore: game art (the score panel) */}
+        <path d={PLAQUE} fill="url(#bt-tray-wood)" stroke="#7A3A12" strokeWidth="9.5" />{/* design-lint-ignore: game art (the brass edge's dark line) */}
+        <g clipPath="url(#bt-tray-face)" fill="none">
+          <path d={TRAY_GRAIN.dark} stroke="#3E1B0E" strokeOpacity="0.5" strokeWidth="1.1" />{/* design-lint-ignore: game art (grain) */}
+          <path d={TRAY_GRAIN.fine} stroke="#542612" strokeOpacity="0.6" strokeWidth="0.7" />{/* design-lint-ignore: game art (grain) */}
+          <path d={TRAY_GRAIN.light} stroke="#D08E5C" strokeOpacity="0.34" strokeWidth="0.8" />{/* design-lint-ignore: game art (grain) */}
+          {[[36, 45], [88, 174], [214, 249]].map(([x, y]) => (
+            <g key={x} transform={`translate(${x} ${y})`} stroke="#4A2312" strokeOpacity="0.55" strokeWidth="0.7">{/* design-lint-ignore: game art (knots) */}
+              <ellipse rx="14" ry="4" />
+              <ellipse rx="9" ry="2.4" />
+              <ellipse rx="4" ry="1" />
+            </g>
+          ))}
+        </g>
+        <path d={PLAQUE} fill="none" stroke="url(#bt-tray-brass)" strokeWidth="6" />
+        <rect x="73" y="20" width="154" height="76" rx="19" fill="url(#bt-tray-panel)" stroke="#36110B" strokeWidth="3" />{/* design-lint-ignore: game art (the score panel) */}
         {[[23, 46], [277, 46], [23, 214], [277, 214]].map(([x, y]) => (
           <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
-            <circle r="5" fill="url(#bt-tray-brass)" stroke="#7A4A10" strokeWidth="0.8" />{/* design-lint-ignore: game art (screws) */}
-            <path d="M-2.2 2.2L2.2 -2.2" stroke="#7A4A10" strokeWidth="1.3" />{/* design-lint-ignore: game art (screws) */}
+            <circle cy="0.9" r="6" fill="#3A1A0C" fillOpacity="0.85" />{/* design-lint-ignore: game art (screws) */}
+            <circle r="5.2" fill="url(#bt-tray-brass)" stroke="#9A5E14" strokeWidth="0.6" />{/* design-lint-ignore: game art (screws) */}
+            <path d="M-2.2 2.2L2.2 -2.2" stroke="#5A300A" strokeWidth="1.4" />{/* design-lint-ignore: game art (screws) */}
           </g>
         ))}
         {box.parts.map((part, k) => {
@@ -80,7 +99,8 @@ export function BallTrackBox() {
           const { d } = track(x);
           return (
             <g key={part.name}>
-              <path d={d} stroke="url(#bt-tray-brass)" strokeWidth="16" strokeLinecap="round" fill="none" />
+              <path d={d} stroke="#4C1F10" strokeOpacity="0.8" strokeWidth="18.5" strokeLinecap="round" fill="none" />{/* design-lint-ignore: game art (the tracks) */}
+              <path d={d} stroke="url(#bt-tray-rail)" strokeWidth="16" strokeLinecap="round" fill="none" />
               <path d={d} stroke="#3B130B" strokeWidth="10.5" strokeLinecap="round" fill="none" />{/* design-lint-ignore: game art (the tracks) */}
               <circle cx={x} cy={POCKET_Y} r={r + 1} fill="#3B1A0C" stroke="url(#bt-tray-brass)" strokeWidth="4" />{/* design-lint-ignore: game art (the pockets) */}
             </g>
@@ -94,23 +114,23 @@ export function BallTrackBox() {
               <g className="bt-tray-roll-x" style={{ "--fx": `${from.x - x}px`, "--k": k } as CSSProperties}>
                 <g className="bt-tray-roll-y" style={{ "--fy": `${from.y - POCKET_Y}px`, "--k": k } as CSSProperties}>
                   <circle r={r - 4} fill={`url(#bt-tray-m${k % 4})`} />
-                  <circle cx={-r * 0.3} cy={-r * 0.38} r={r * 0.19} fill="#FFFFFF" opacity="0.95" />{/* design-lint-ignore: game art (the marbles' shine) */}
+                  <circle cx={-r * 0.3} cy={-r * 0.38} r={r * 0.21} fill="#FFFFFF" />{/* design-lint-ignore: game art (the marbles' shine) */}
                 </g>
               </g>
             </g>
           );
         })}
-        <rect x="34" y="207" width="232" height="31" rx="11" className="bt-tray-plate" />
+        <rect x="34.5" y="207" width="231" height="30.5" rx="12" className="bt-tray-plate" />
       </svg>
-      <BoxAt x={150} y={34} className="bt-tray-title">
+      <BoxAt x={150} y={33.5} className="bt-tray-title">
         Round score
       </BoxAt>
-      <BoxAt x={150} y={67} w={150} className={`bt-tray-score${box.score.pending ? " bt-tray-wait" : ""}`}>
+      <BoxAt x={150} y={67.5} w={150} className={`bt-tray-score${box.score.pending ? " bt-tray-wait" : ""}`}>
         {box.score.text}
       </BoxAt>
       {box.parts.map((part, k) => (
         <div key={part.name}>
-          <BoxAt x={xs[k]!} y={POCKET_Y + (factOf(part) === undefined ? 3 : 6)} w={r * 2 - 10} className={`bt-tray-points${factOf(part) === undefined ? "" : " bt-tray-fact"}`} style={{ color: MARBLES[k % 4]!.ink, "--k": k } as CSSProperties}>
+          <BoxAt x={xs[k]!} y={POCKET_Y + (factOf(part) === undefined ? 3 : 6)} w={r * 2 - 6} className={`bt-tray-points${factOf(part) === undefined ? "" : " bt-tray-fact"}`} style={{ color: MARBLES[k % 4]!.ink, "--k": k } as CSSProperties}>
             {factOf(part) === undefined ? part.text : factLines(part.text)}
           </BoxAt>
           <BoxAt x={xs[k]!} y={186} w={xs.length > 3 ? 70 : xs.length === 3 ? 86 : 116} className="bt-tray-name">
@@ -118,7 +138,7 @@ export function BallTrackBox() {
           </BoxAt>
         </div>
       ))}
-      <BoxAt x={150} y={222.5} w={222} className="bt-tray-line">
+      <BoxAt x={150} y={222} w={222} className="bt-tray-line">
         {box.line}
       </BoxAt>
       <BoxButton box={box} x={150} y={262} w={150} h={37} className="bt-tray-button" />

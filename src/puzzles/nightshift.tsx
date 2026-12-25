@@ -1,3 +1,4 @@
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
 /**
  * Night Shift's stage, reveal and intro example (shiftRev 1, Dec 2026), the first half: written, unregistered. Nothing
  * imports this file yet. The stage reads its stored puzzle through `nightshiftDealOf` (a guard), so it compiles without a
@@ -9,21 +10,24 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { ArtStill } from "@/components/puzzles/ArtStill";
+import { ActionStill } from "@/components/puzzles/ActionStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import {
-  NS_CHECKPOINT_INTERVAL, NS_COLS, NS_INPUT_GO, NS_ROWS, NS_UNSEEN_ALL, NS_UNSEEN_FLOOR, nsCheckpoint, nsCol, nsOracleTap, nsRow,
+  nightshiftGameFor, NS_CHECKPOINT_INTERVAL, NS_COLS, NS_INPUT_GO, NS_ROWS, NS_UNSEEN_ALL, NS_UNSEEN_FLOOR, nsCheckpoint, nsCol, nsOracleTap, nsRow,
   type NsState,
 } from "@/lib/arcade/nightshift";
 import {
-  NS_BG, NS_WORLD_H, NS_WORLD_W, nightshiftArtGame, nightshiftEndHoldMs, nsNewView, nsTileAtView,
+  drawNightshift, NS_BG, NS_WORLD_H, NS_WORLD_W, nightshiftArtGame, nightshiftEndHoldMs, nsNewView, nsTileAtView,
 } from "@/lib/arcade/nightshift.renderer";
+import { NIGHTSHIFT_LOSS_MS, NIGHTSHIFT_WIN_MS, nightshiftOutcome } from "@/lib/arcade/nightshift2End.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { nightshiftSounds } from "@/lib/fx/gameSounds";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { NS_FLOORS as NS_FLOOR_COUNT, SHIFT_REV_DEALT } from "@/lib/arcade/nightshift";
+import { NS_FLOORS as NS_FLOOR_COUNT, SHIFT_REV_DEALT, SHIFT_REV_HEIST } from "@/lib/arcade/nightshift";
 import { encodeNightshiftRun, nightshiftDealOf, nightshiftTimeMs, replayNightshiftRun } from "@/lib/duel/nightshift";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
+import { NightshiftBox } from "./boxes/nightshiftBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { NightshiftPuzzleData } from "@/lib/duel/nightshift";
 
@@ -33,15 +37,21 @@ export const NIGHTSHIFT_NAME = "Night Shift";
 export const NS_STILL_SEED = 11;
 export const NS_STILL_TICKS = 120;
 
+const stillState = (): NsState => {
+  const game = nightshiftGameFor("normal", SHIFT_REV_DEALT);
+  let s = game.init(NS_STILL_SEED);
+  while (s.tick < NS_STILL_TICKS) s = game.step(s, nsOracleTap(s));
+  return s;
+};
+
 function NightshiftIntroExample() {
+  const still = useMemo(stillState, []);
   return (
-    <ArtStill
-      game={nightshiftArtGame("normal", undefined, SHIFT_REV_DEALT)}
-      worldW={NS_WORLD_W}
-      worldH={NS_WORLD_H}
-      seed={NS_STILL_SEED}
-      ticks={NS_STILL_TICKS}
-      input={(state: NsState) => nsOracleTap(state)}
+    <ActionStill
+      game="nightshift"
+      width={390}
+      height={792}
+      draw={(ctx, size) => drawNightshift(ctx, still, size)}
       caption="Keep out of the light: take the gold, then reach the exit."
     />
   );
@@ -102,6 +112,7 @@ function NightshiftStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       fitWorld
       // The floor fills the play space edge to edge, down to the controls: drawn at the slot's own shape.
       fillSlot
+      overlay={data?.shiftRev === SHIFT_REV_HEIST ? <ActionEdge /> : null}
       renderAtCanvasSize
       seed={data?.seed ?? 1}
       enabled={data !== null}
@@ -174,6 +185,12 @@ export const nightshiftPuzzleParts = {
   IntroExample: NightshiftIntroExample,
   Stage: NightshiftStage,
   Reveal: NightshiftReveal,
+  roundEnd: arcadeRoundEnd<NsState>({
+    // An older deal ends as it did.
+    outcome: (s) => (s.rev >= SHIFT_REV_HEIST ? nightshiftOutcome(s) : null),
+    finishMs: { win: NIGHTSHIFT_WIN_MS, loss: NIGHTSHIFT_LOSS_MS },
+    Box: NightshiftBox,
+  }),
 };
 
 export const nightshiftPuzzle: PuzzleDefinition = {

@@ -201,7 +201,8 @@ function useDuel() {
     myKey: me.public_id ?? me.user_id,
     opponent: room.players[1] ?? null,
     roomPlayers: room.players,
-    isHost: true,
+    // A guest's own view (scripts/screens/rooms-lobby.ts): only where a screen asks for it.
+    isHost: !(window as unknown as { __harnessGuest?: boolean }).__harnessGuest,
     isMulti: room.players.length > 2,
     now,
     refresh: async () => undefined,
@@ -834,7 +835,7 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   // The leaderboards (wave 4 W4a): the screens as their routes draw them, for an account (a guest with
   // window.__harnessBoardsGuest), the day from ?day= (today's UK day otherwise).
   leaderboards: () => (
-    <PhoneShell skin="profile" bare>
+    <PhoneShell skin="profile" bare results>
       <RatingBoardsScreen
         onBack={() => undefined}
         isAccount={!(window as unknown as { __harnessBoardsGuest?: boolean }).__harnessBoardsGuest}
@@ -850,7 +851,7 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
     const today = ukDayKey(Date.now());
     const day = new URLSearchParams(location.search).get("day");
     return (
-      <PhoneShell skin="profile" bare>
+      <PhoneShell skin="profile" bare results>
         <DailyBoardScreen
           onBack={() => undefined}
           isAccount={!(window as unknown as { __harnessBoardsGuest?: boolean }).__harnessBoardsGuest}

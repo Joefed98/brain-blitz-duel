@@ -181,7 +181,9 @@ function postgresBin(): string | null {
     };
     return q;
   };
-  const client = { from: query } as never;
+  // No database functions in the stand-in: a call answers as a database without that function does.
+  const rpc = async (name: string) => ({ data: null, error: { code: "PGRST202", message: `Could not find the function public.${name} in the schema cache` } });
+  const client = { from: query, rpc } as never;
   const { myChallenges } = await import("../src/lib/duel/challenge.server");
   const now = Date.parse("2026-11-05T10:00:00Z");
   const mine = await myChallenges(client, "me", ["PLAY22", "OTHR22"], now);

@@ -1,0 +1,270 @@
+/* Double Take's performance box: the brass lens (doubleTakeBox.tsx). */
+.brass-lens {
+  --brass: conic-gradient(from 300deg, #ffd98a, #fff3c4 6%, #e2a24a 16%, #f6cf82 25%, #b9691f 36%, #8a4516 44%, #d78a34 52%, #ffe9ae 62%, #c27a2c 72%, #ffe3a0 82%, #f0b95e 92%, #ffd98a);
+  position: relative;
+  width: 320px;
+  max-width: 100%;
+  height: 294px;
+  font-family: var(--jz-font);
+  color: var(--jz-white);
+}
+.lens-half,
+.lens-whole {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+}
+.lens-half {
+  width: 180px;
+  height: 180px;
+  margin: -90px;
+  display: grid;
+  place-items: center;
+  background: var(--brass);
+  box-shadow: 0 0 0 1.5px #5a2c12, 0 8px 14px rgb(0 0 0 / 0.5);
+  animation: lens-left 900ms both;
+}
+.lens-half[data-side="right"] {
+  animation-name: lens-right;
+}
+.lens-half canvas {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #ffefc0, 0 0 0 3px #7a3f16;
+}
+/* The twinkle on each lens's rim as it arrives. */
+.lens-half::after {
+  content: "";
+  position: absolute;
+  left: 88px;
+  top: -4px;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%);
+}
+.lens-half[data-side="right"]::after {
+  left: 60px;
+  top: 1px;
+}
+@keyframes lens-left {
+  0% {
+    opacity: 0;
+    transform: translate(-150px, -80px) scale(0.7);
+  }
+  28%,
+  58% {
+    opacity: 1;
+    transform: translate(-64px, -37px);
+  }
+  88% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1.62);
+  }
+}
+@keyframes lens-right {
+  0% {
+    opacity: 0;
+    transform: translate(150px, 80px) scale(0.7);
+  }
+  28%,
+  58% {
+    opacity: 1;
+    transform: translate(62px, 38px);
+  }
+  88% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1.62);
+  }
+}
+.lens-whole {
+  width: 294px;
+  height: 294px;
+  margin: -147px;
+  animation: lens-focus 260ms 760ms ease-out both;
+}
+@keyframes lens-focus {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.lens-knob {
+  position: absolute;
+  top: 111px;
+  width: 24px;
+  height: 71px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(180deg, #e9bf6e 0 2.6px, #1f2f38 2.6px 5px);
+  box-shadow: inset 0 8px 5px -3px #93a3b5, inset 0 -10px 8px -2px #16262c;
+}
+.lens-knob[data-side="left"] {
+  left: -12px;
+}
+.lens-knob[data-side="right"] {
+  right: -12px;
+}
+.lens-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 125px, #7a3f16 126px 126.5px, transparent 127px 139.5px, #6b3413 140px 140.5px, transparent 141px),
+    radial-gradient(circle, transparent 127px, #4a2110 128px 139px, transparent 140px),
+    var(--brass);
+  box-shadow: 0 0 0 1.5px #43200f, 0 9px 16px rgb(0 0 0 / 0.55);
+}
+.lens-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 3px rgb(255 235 180 / 0.4));
+}
+.lens-glass {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1.5px #ffeec0;
+}
+.lens-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 12%, rgb(120 70 140 / 0.42), transparent 60%), rgb(44 28 62 / 0.62);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3), inset 0 0 26px rgb(10 6 26 / 0.75);
+}
+.lens-face {
+  position: absolute;
+  inset: 0;
+}
+.lens-face strong {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 53px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  color: #ffeeb4;
+  font-size: 51px;
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 4px rgb(0 0 0 / 0.55);
+}
+.lens-face strong[data-words] {
+  font-size: 22px;
+  font-stretch: 105%;
+  text-align: center;
+}
+.lens-face ul {
+  position: absolute;
+  left: 58px;
+  right: 68px;
+  top: 112px;
+  height: 74px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.lens-face li {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  font-size: 14px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+  transition: opacity 180ms;
+}
+.lens-face ul[data-parts="4"] li {
+  height: 19px;
+  font-size: 13px;
+}
+.lens-face li i {
+  width: 13px;
+  height: 13px;
+  margin-right: 8px;
+  border: 2px solid #ffd873;
+  border-radius: 50%;
+}
+.lens-face li b {
+  margin-left: auto;
+  color: #ffdf8c;
+  font-size: 17px;
+  font-weight: 900;
+  font-stretch: 118%;
+  font-variant-numeric: tabular-nums;
+}
+.lens-face li[data-empty] {
+  opacity: 0;
+}
+.lens-face li[data-fact] b {
+  font-size: 14px;
+  font-stretch: 100%;
+  white-space: nowrap;
+}
+.lens-face p {
+  position: absolute;
+  left: 44px;
+  right: 44px;
+  top: 187px;
+  height: 28px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.05;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+.lens-face button {
+  position: absolute;
+  left: 77px;
+  top: 218px;
+  width: 140px;
+  height: 44px;
+  padding: 4px;
+  border: 0;
+  border-radius: 22px;
+  background: linear-gradient(100deg, #ffe9ae, #d98f35 45%, #ffdc8e 62%, #a85c1c);
+  cursor: pointer;
+}
+.lens-face button > span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 18px;
+  background: #2a1730;
+  color: #ffe39a;
+  font: 800 16px/1 var(--jz-font);
+  font-stretch: 115%;
+}
+.brass-lens[data-still] * {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lens-half {
+    display: none;
+  }
+  .lens-whole {
+    animation: none;
+  }
+}

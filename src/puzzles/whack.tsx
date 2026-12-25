@@ -4,17 +4,22 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { WHACK_STATUS_HIT, WHACK_STATUS_WRONG } from "@/lib/arcade/whack";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
-import { BonkIcon } from "@/components/puzzles/BonkIcon";
 import { bonkArenaScene, drawBonkFinale, whackArtGame } from "@/lib/arcade/whack.renderer";
 import { useGameKeys } from "@/lib/desktop";
 import { drawLawnFinish, lawnHoleAt, lawnLayout, whackLawnArtGame } from "@/lib/arcade/whackLawn.renderer";
+import { drawBonkFinish, fairHoleAt, fairLayout, whackFairArtGame } from "@/lib/arcade/whackFair.renderer";
+import { BonkBox } from "@/components/puzzles/bonk/BonkBox";
+import { FairArt } from "@/components/puzzles/bonk/FairArt";
+import { FairBanner, type FairNext } from "@/components/puzzles/bonk/FairBanner";
+import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
+import { puzzleRoundEnd, runScoreOutcome } from "@/lib/roundEnd/types";
 import { gameFx } from "@/lib/fx/kit";
 import { END_OF_RUN_FX_SCORE, playOverlayFx, registerFxPreview, soundCue } from "@/components/puzzles/speedFx";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -43,7 +48,6 @@ import {
   whackRowsOf,
   WHACK_REV_AGREED,
   WHACK_REV_LAWN,
-  whackWarning,
 } from "@/lib/arcade/whack";
 import { encodeWhackRun, replayWhackRun, whackDepthDetail } from "@/lib/duel/whack";
 import { WHACK_TIME_MS, type WhackPuzzleData } from "@/lib/duel/types";
@@ -74,18 +78,14 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 // The Speed overhaul's Blender sprites start loading with the game's chunk (during the round intro).
 preloadSpeedArt(speedArtFor("bonk"));
 
-/** The rule box. Live (14 Oct 2026): a bigger box, outlined in the rule's colour; the intro still keeps the small pill. */
-function Banner({ red, flash, small = false }: { red: boolean; flash: boolean; small?: boolean }) {
+/** The older rounds' rule box (14 Oct 2026), outlined in the rule's colour. */
+function Banner({ red, flash }: { red: boolean; flash: boolean }) {
   return (
     <div
-      data-bonk-banner={small ? "small" : "large"}
-      className={`mx-auto text-center font-display tracking-widest transition-transform duration-150 ${
-        small
-          ? "rounded-full bg-card px-6 py-2 text-2xl font-bold"
-          : "bonk-banner-large w-full max-w-[20rem] rounded-2xl border-2 border-current bg-card px-6 py-2.5 text-4xl font-black"
-      } ${red ? "bonk-banner-red" : "bonk-banner-gold"} ${flash ? "ring-2 ring-current" : ""}`}
+      data-bonk-banner="large"
+      className={`mx-auto text-center font-display tracking-widest transition-transform duration-150 bonk-banner-large w-full max-w-[20rem] rounded-2xl border-2 border-current bg-card px-6 py-2.5 text-4xl font-black ${red ? "bonk-banner-red" : "bonk-banner-gold"} ${flash ? "ring-2 ring-current" : ""}`}
       // The Speed overhaul (15 Nov 2026): the flip slams the banner in (speed-overhaul.css, reduced motion: none).
-      data-slam={flash && !small ? "" : undefined}
+      data-slam={flash ? "" : undefined}
     >
       {red ? "TAP RED" : "TAP GOLD"}
     </div>
@@ -93,15 +93,7 @@ function Banner({ red, flash, small = false }: { red: boolean; flash: boolean; s
 }
 
 /** A hard hat for the lawn's banner (the gallery's). */
-function BannerHat({ colour, cone = false }: { colour: string; cone?: boolean }) {
-  // whackRev 8: the red hat is a pointed cone, a second cue beside its colour.
-  if (cone)
-    return (
-      <svg viewBox="0 0 30 30" aria-hidden="true">
-        <path d="M5 21 L15 5 L25 21 Z" fill={colour} />
-        <rect x="1" y="20" width="28" height="4" fill={colour} />
-      </svg>
-    );
+function BannerHat({ colour }: { colour: string }) {
   return (
     <svg viewBox="0 0 30 30" aria-hidden="true">
       <path d="M4 21 Q4 7 15 7 Q26 7 26 21 Z" fill={colour} />
@@ -115,29 +107,38 @@ function BannerHat({ colour, cone = false }: { colour: string; cone?: boolean })
  * whackRev 7's rule banner (the Speed redesign, Joe's gallery #718): pinned over the lawn at a fixed 48 px, a hard hat
  * either side; the flip turns it to the new colour and says "Now tap red" (or gold) while the sweep runs down the lawn.
  */
-function LawnBanner({ red, flash, shapes = false }: { red: boolean; flash: boolean; shapes?: boolean }) {
+function LawnBanner({ red, flash }: { red: boolean; flash: boolean }) {
   const colour = red ? "#FF5A6E" : "#F2C75C";
   return (
     <div data-bonk-banner="lawn" data-bonk-rule={red ? "red" : "gold"} className={`bonk-lawn-banner ${red ? "is-red" : "is-gold"}`} data-slam={flash ? "" : undefined} role="status">
-      <BannerHat colour={colour} cone={shapes && red} />
+      <BannerHat colour={colour} />
       <span>{flash ? (red ? "Now tap red" : "Now tap gold") : red ? "Tap red" : "Tap gold"}</span>
-      <BannerHat colour={colour} cone={shapes && red} />
+      <BannerHat colour={colour} />
     </div>
   );
 }
 
-/** Fixed intro still: gold ticked, red crossed. */
+/** The switch ahead for the banner, from the run's own schedule: whole seconds, and the ring, which runs down over the last three (signed). */
+function fairNext(state: WhackState): FairNext | null {
+  const { flips } = state.schedule, at = flips.findIndex((f) => state.tick < f);
+  if (at < 0) return null;
+  const left = flips[at]! - state.tick;
+  return { seconds: Math.ceil(left / 60), left: Math.ceil(48 * Math.min(1, left / 180)) / 48 };
+}
+
+/** Fixed intro still: the hat to hit now, a gopher wearing it, one that isn't, and a hedgehog. */
 function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-2">
-      <Banner red={false} flash={false} small />
-      <div className="bonk-example grid h-[158px] w-[158px] grid-cols-2 gap-1">
-        <div className="bonk-burrow"><BonkIcon/></div><div className="bonk-burrow"/>
-        <div className="bonk-burrow"><BonkIcon hedgehog/></div><div className="bonk-burrow"><BonkIcon red/></div>
+      <div className="bonk-fair-bar w-[290px] overflow-hidden rounded-xl"><FairBanner red={false} flash={false} next={STILL_NEXT} glow={null} /></div>
+      <div className="bonk-fair-still">
+        <FairArt figure="gopher-gold" /><FairArt figure="burrow" />
+        <FairArt figure="hedgehog" /><FairArt figure="gopher-red" />
       </div>
     </div>
   );
 }
+const STILL_NEXT: FairNext = { seconds: 2, left: 0.66 };
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: WhackPuzzleData | null = puzzle.type === "whack" ? puzzle : null;
@@ -150,7 +151,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // whackRev 7 (the Speed redesign): the dusk garden's portrait lawn, filling the arena down to the controls.
   const agreed = data?.whackRev === WHACK_REV_AGREED;
   const lawn = data?.whackRev === WHACK_REV_LAWN || agreed;
-  const artGame = lawn ? whackLawnArtGame : whackArtGame;
+  // whackRev 8's signed look (December 2026): the fairground lawn, edge to edge under the Now / Next banner.
+  const artGame = agreed ? whackFairArtGame : lawn ? whackLawnArtGame : whackArtGame;
+  const end = useRoundEnd("whack");
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const board = useRef<HTMLDivElement | null>(null);
@@ -165,7 +168,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const checkpoints = useRef<ReturnType<typeof whackCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
   const submitted = useRef(false);
-  const [hud, setHud] = useState({ hits: 0, wrong: 0, next: 0, red: false, flash: false, combo: 1, diamonds: 0, switchIn: 0 });
+  const [hud, setHud] = useState({ hits: 0, wrong: 0, next: 0, red: false, flash: false, combo: 1, diamonds: 0, ahead: null as FairNext | null });
   // Stage 12 F2: the run's end (the sim's own end, or the room's lock) shows the hit tally on every run.
   const [runOver, setRunOver] = useState(false);
   useNoTouchScroll(wrap);
@@ -266,7 +269,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     let empty = state.current.empty;
     let sunk = 0;
     let flashUntil = 0;
-    let shown = { hits: -1, wrong: -1, next: -1, red: false, flash: false, combo: 1, diamonds: 0, switchIn: 0 };
+    let shown = { hits: -1, wrong: -1, next: -1, red: false, flash: false, combo: 1, diamonds: 0, ahead: null as FairNext | null };
     // whackRev 3: the combo's multiplier and the diamonds (rising, taken).
     let multiplier = 1;
     let diamondsUp = 0;
@@ -275,12 +278,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
       if (!whackGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
         let ticks = Math.floor(accumulator / TICK_MS);
         if (ticks > MAX_CATCH_UP_TICKS) ticks = MAX_CATCH_UP_TICKS;
+        // The round's clock can end first: its answer has gone, so the board holds still under the finish and the box.
+        if (agreed && roundEndNow("whack")) ticks = 0;
         accumulator -= ticks * TICK_MS;
         for (let i = 0; i < ticks; i++) {
           const queued = pending.current.shift() ?? null;
@@ -364,8 +369,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         flash: time < flashUntil,
         combo: multiplier,
         diamonds: diamondHits,
-        // whackRev 8: the seconds to the next hat colour, while it is announced.
-        switchIn: Math.max(0, Math.ceil((whackWarning(state.current) - state.current.tick) / 60)),
+        // whackRev 8: the switch ahead, for the banner's Next.
+        ahead: agreed ? fairNext(state.current) : null,
       };
       if (
         next.hits !== shown.hits ||
@@ -375,7 +380,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         next.flash !== shown.flash ||
         next.combo !== shown.combo ||
         next.diamonds !== shown.diamonds ||
-        next.switchIn !== shown.switchIn
+        next.ahead?.seconds !== shown.ahead?.seconds ||
+        next.ahead?.left !== shown.ahead?.left
       ) {
         shown = next;
         setHud(next);
@@ -397,7 +403,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         const ctx = node.getContext("2d");
         if (ctx) {
           ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-          artGame.draw(ctx, state.current, { width, height });
+          // The registered finish draws over the ended run; the box stands over its last frame.
+          const moment = agreed ? roundEndNow("whack") : null;
+          if (moment) drawBonkFinish(ctx, state.current, moment.outcome, moment.phase === "finish" ? roundEndProgress(moment, performance.now()) : 1, { width, height });
+          else artGame.draw(ctx, state.current, { width, height });
         }
       }
 
@@ -411,6 +420,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         submitted.current = true;
         submitRef.current(encode());
         setRunOver(true);
+        // The signed look's finish is registered (roundEnd below), so its rounds have no older end beat.
+        if (agreed) return void frameTiming.end();
         if (whackGame.score(state.current) >= END_OF_RUN_FX_SCORE) fireFinale();
         else if (lawn) fireLoss();
       }
@@ -422,35 +433,54 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   }, [seed, data]);
 
   // Joe's rule (5 Dec 2026): a run strong enough for Bonk's own finale (120+) keeps it untouched; the tally fills the rest.
-  const tally = useFamilyFinish((runOver || locked) && whackGame.score(state.current) < END_OF_RUN_FX_SCORE, "whack", RUN_FINISH_MS, true, OWN_END_MS["whack"] ?? 0);
+  const tally = useFamilyFinish(!agreed && (runOver || locked) && whackGame.score(state.current) < END_OF_RUN_FX_SCORE, "whack", RUN_FINISH_MS, true, OWN_END_MS["whack"] ?? 0);
 
   if (!data) return null;
   const total = state.current.schedule.total;
+
+  if (agreed)
+    return (
+      <div ref={wrap} data-stage-column="2" data-polish="whack" data-bonk-fair="" className="relative flex min-h-0 w-full flex-1 flex-col" style={NO_SCROLL_STYLE}>
+        <div className="bonk-fair-bar">
+          <FairBanner red={hud.red} flash={hud.flash && !runOver} next={runOver || locked || end ? null : hud.ahead} glow={end?.outcome.result === "win" ? "win" : null} />
+        </div>
+        <div data-bonk-lawn-slot="" data-arena-slot="" data-arena-fill="" className="bonk-fair-slot">
+          <div data-game-arena="board" data-fill-slot="" className="flex min-h-0 flex-1">
+            <div
+              ref={board}
+              className="puzzle-board relative h-full w-full"
+              aria-label={`${gameDisplayName("whack")} lawn`}
+              onPointerDown={(event) => {
+                event.preventDefault();
+                if (locked || submitted.current || whackGame.isOver(state.current)) return;
+                const box = board.current?.getBoundingClientRect();
+                if (!box || box.width < 1) return;
+                const layout = fairLayout(box.width, box.height, whackColsOf(state.current), whackRowsOf(state.current));
+                pending.current.push({ t: 0, k: WHACK_INPUT_TAP, a: fairHoleAt(layout, event.clientX - box.left, event.clientY - box.top), b: 0, c: 0, d: 0 });
+              }}
+            >
+              <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
 
   return (
     <div ref={wrap} data-stage-column="2" data-polish="whack" data-bonk-lawn={lawn ? "" : undefined} className="relative flex min-h-0 w-full flex-1 flex-col gap-2" style={NO_SCROLL_STYLE}>
       {lawn ? (
         <>
           <div data-bonk-figure="" className="bonk-lawn-figure">
-            {agreed ? (
-              hud.switchIn > 0 && !runOver ? (
-                <span data-bonk-next={hud.red ? "gold" : "red"} role="status" className="bonk-lawn-combo is-on flex items-center gap-2">
-                  <span className="h-6 w-6"><BannerHat colour={hud.red ? "#F2C75C" : "#FF5A6E"} cone={!hud.red} /></span>
-                  {hud.red ? "Gold" : "Red"} next in {hud.switchIn}
-                </span>
-              ) : <span className="bonk-lawn-combo">{hud.hits} {hud.hits === 1 ? "hit" : "hits"}</span>
-            ) : (
               <>
                 <span data-bonk-combo={hud.combo} className={hud.combo > 1 ? "bonk-lawn-combo is-on" : "bonk-lawn-combo"}>Combo ×{hud.combo}</span>
                 <span data-bonk-diamonds="" className="bonk-lawn-diamonds">◆ {hud.diamonds}</span>
               </>
-            )}
           </div>
           {runOver ? (
             <div className={`bonk-lawn-banner ${whackGame.score(state.current) >= END_OF_RUN_FX_SCORE ? "is-gold" : "is-red"}`} role="status">
               {whackGame.score(state.current) >= END_OF_RUN_FX_SCORE ? "Crowned" : state.current.bombs ? "Ouch!" : "Time ran out"}
             </div>
-          ) : <LawnBanner red={hud.red} flash={hud.flash} shapes={agreed} />}
+          ) : <LawnBanner red={hud.red} flash={hud.flash} />}
           <div data-bonk-lawn-slot="" data-arena-slot="" data-arena-fill="" className="bonk-lawn-slot">
             <div data-game-arena="board" className="flex min-h-0 flex-1">
               <div
@@ -601,4 +631,13 @@ export const whackPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The signed round end (December 2026). Bonk names no goal, so a round is won at 150 or more (Joe, 24 Dec 2026).
+  roundEnd: puzzleRoundEnd({
+    outcome: runScoreOutcome,
+    finishMs: { win: 3_600, loss: 3_500 },
+    Box: BonkBox,
+    boxParts: ["Hits", "Quick hits"],
+    line: ({ extra: { hits, totalTargets } }) =>
+      typeof hits !== "number" || typeof totalTargets !== "number" ? null : hits >= totalTargets ? "Every matching hat hit" : `${hits} of ${totalTargets} matching hats hit`,
+  }),
 };

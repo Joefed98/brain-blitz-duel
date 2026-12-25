@@ -11,4 +11,6 @@ Made by `bun scripts/shots/signed-compare.ts circuit`. Every difference, however
 | [look-easy.jpg](look-easy.jpg) | sparks top left (2); lit trail shorter (3); deal differs | sparks top left (2); lit trail shorter (3); deal differs |
 | [look-expert.jpg](look-expert.jpg) | sparks top left (2); lit trail shorter (3); deal differs | sparks top left (2); lit trail shorter (3); deal differs |
 
+[before-after.jpg](before-after.jpg) puts signed moments beside the build before and after the 25 December polish pass.
+
 Numbers in brackets: `docs/build-dec-2026/differences/circuit.md`.

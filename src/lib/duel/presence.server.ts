@@ -21,6 +21,7 @@ import {
   type SeenRow,
 } from "@/lib/data/players.server";
 
+import { dbError } from "./dbError";
 import type { DuelPlayerRow } from "./types";
 
 /** How long a server isolate trusts "no duel_presence table" before asking again (the migration may arrive). */
@@ -74,13 +75,18 @@ function laterIso(a: string | null | undefined, b: string | null | undefined): s
   return tb > ta ? (b as string) : (a as string);
 }
 
-/** The room's rows in duel_presence, or null when there is no such table (the migration not applied). */
-async function presenceRows(client: Db, roomId: string): Promise<SeenRow[] | null> {
+/**
+ * The room's rows in duel_presence, or null when there is no such table (the migration not applied). A read that
+ * failed any other way answers null to a heartbeat's reply only; `strict` throws it, because the player rows alone are
+ * long out of date and would make everyone look gone (Finish now, a rated forfeit).
+ */
+async function presenceRows(client: Db, roomId: string, strict = false): Promise<SeenRow[] | null> {
   const now = Date.now();
   if (presenceKnownMissing(now)) return null;
   const { data, error } = await readPresence(client, roomId);
   if (error) {
     if (isMissingTable(error)) notePresenceMissing(now);
+    else if (strict) throw dbError(error, "presence");
     return null;
   }
   return data ?? [];
@@ -92,7 +98,7 @@ async function presenceRows(client: Db, roomId: string): Promise<SeenRow[] | nul
  */
 export async function withPresence(client: Db, roomId: string, players: DuelPlayerRow[]): Promise<DuelPlayerRow[]> {
   if (players.length === 0) return players;
-  const rows = await presenceRows(client, roomId);
+  const rows = await presenceRows(client, roomId, true);
   if (!rows || rows.length === 0) return players;
   const seen = new Map(rows.map((r) => [r.user_id, r.last_seen_at]));
   return players.map((p) => {

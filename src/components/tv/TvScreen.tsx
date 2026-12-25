@@ -113,6 +113,8 @@ export function TvScreen({
   const draw = (v: TvView, m: TvMoment) => ({ view: v, moment: m, nowMs, now, player, looks, loadReplay, liveScores, liveRisks });
   return (
     <div data-tv-screen={view.phase} data-tv-many={view.players.length > 10 || undefined} data-tv-show={moment} className="game-screen tv-screen">
+      {/* The shared slate (24 Dec 2026), under the stage's own light. */}
+      <div aria-hidden="true" className="tv-slate jz-results-bg" />
       {layers.map((l) => (
         <Layer key={l.key} leaving={l.leaving} className="tv-layer-full">
           <Backdrop view={l.view} moment={tvMomentOf(l.view)} looks={looks} />
@@ -204,7 +206,8 @@ function Layer({ leaving, className, children }: { leaving: boolean; className: 
 function Header({ view, moment, nowMs, extra }: { view: TvView; moment: TvMoment; nowMs: number; extra?: ReactNode }) {
   const host = APP_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
   const playing = view.status === "in_progress";
-  const context = view.game
+  // The game's name is the intro's own title, so the line over it gives the round alone (rooms audit F20, 24 Dec 2026).
+  const context = view.game && moment !== "intro"
     ? `${view.game.name} · Round ${view.round} of ${view.roundCount}`
     : playing && view.round >= 1
       ? `Round ${view.round} of ${view.roundCount}`
@@ -252,7 +255,8 @@ function Header({ view, moment, nowMs, extra }: { view: TvView; moment: TvMoment
 function titleOf(view: TvView, moment: TvMoment): string {
   if (moment === "lobby") return "Waiting for the host to start";
   if (moment === "prepare") return "Prepare to Duel";
-  if (moment === "title") return view.round >= view.roundCount ? "Final round" : `Round ${view.round}`;
+  // The round title says its round large in the middle, and "Round 1 of 5" is the line above (rooms audit F20).
+  if (moment === "title") return "Get ready";
   if (moment === "intro") return view.game ? view.game.name : "Get ready";
   if (moment === "podium") return "Final standings";
   if (moment === "winner") return "And the winner is";
@@ -402,9 +406,7 @@ function RoundTitleMoment({ view }: { view: TvView }) {
             {category.toUpperCase()}
           </p>
         ) : null}
-        <p className="tv-title-of">
-          {final ? `Round ${view.round} of ${view.roundCount} · everything on it` : `Round ${view.round} of ${view.roundCount}`}
-        </p>
+        {final ? <p className="tv-title-of">Everything on it</p> : null}
       </div>
     </section>
   );
@@ -416,7 +418,9 @@ function IntroMoment({ view }: { view: TvView }) {
   if (!type) return <section data-tv-moment="intro" className="tv-moment" />;
   const info = PUZZLE_INSTRUCTIONS[type];
   const short = INTRO_SHORT[type];
-  const how = [short?.how, ...(info?.how ?? []).filter((l) => !l.helpOnly).map((l) => `${l.action} ${l.detail}`.trim())].filter(Boolean).slice(0, 3) as string[];
+  // The steps, or the short line that sums them up: never both (rooms audit F20).
+  const steps = (info?.how ?? []).filter((l) => !l.helpOnly).map((l) => `${l.action} ${l.detail}`.trim()).filter(Boolean);
+  const how = (steps.length >= 2 || !short?.how ? steps : [short.how]).slice(0, 3);
   const category = puzzleInfo(type).category;
   return (
     <section data-tv-moment="intro" className="tv-moment tv-intro" data-category={category}>
@@ -509,9 +513,6 @@ function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () 
       </Board>
       {replay ? (
         <aside className="tv-replay" data-tv-replay={replay.winner?.slot}>
-          <p className="tv-replay-head">
-            Replay · <b>{replay.winner?.name}</b>
-          </p>
           <div className="tv-replay-panel" data-skin-off="">
             <ReplayBoundary>
               <RoundHighlightView round={replay} players={scores.length} broadcast px={TV_REPLAY_PX} {...(msLeft !== undefined ? { msLeft } : {})} />
@@ -591,7 +592,7 @@ function Board({ kind, count, width, children }: { kind: TvBoardKind; count: num
     rowGap: TV_ROW_GAP,
   } as CSSProperties;
   return (
-    <div className="tv-board-box" data-tv-board={kind} data-tv-scale={layout.scale.toFixed(2)} style={{ width: outerW, height: layout.height }}>
+    <div className="tv-board-box" data-tv-board={kind} data-cols={layout.cols} data-tv-scale={layout.scale.toFixed(2)} style={{ width: outerW, height: layout.height }}>
       <ol className="tv-board" data-kind={kind} style={style}>
         {children}
       </ol>

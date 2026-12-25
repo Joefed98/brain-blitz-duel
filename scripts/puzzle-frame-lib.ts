@@ -13,7 +13,7 @@ export interface FrameSeen {
   strip: { top: number; bottom: number; left: number; right: number } | null;
   /** The strip's own words, as shown. */
   stripText: string;
-  /** What in the stage the strip covers (nothing may be). */
+  /** What in the stage the strip covers (nothing may be, but wordless decoration marked aria-hidden that takes no input). */
   stripCovers: string[];
   groupTop: number;
   groupBottom: number;
@@ -99,15 +99,25 @@ export function probeFrame(): FrameSeen {
   const slotTopRow = Number.isFinite(rowFoot) ? rowFoot : null;
   const bottomLimit = Number.isFinite(firstControl) ? firstControl : Math.min(columnFoot, region?.bottom ?? columnFoot);
   const moved = [...(column?.children ?? [])].some((el) => (el as HTMLElement).style.translate !== "");
-  const coveredBy = (over: DOMRect | null) =>
+  const coveredBy = (over: DOMRect | null, spared: (el: HTMLElement) => boolean = () => false) =>
     over
       ? leaves
+          .filter((el) => !spared(el))
           .filter((el) => {
             const r = el.getBoundingClientRect();
             return r.left < over.right - 0.5 && over.left < r.right - 0.5 && r.top < over.bottom - 0.5 && over.top < r.bottom - 0.5;
           })
           .map((el) => (el.textContent ?? el.tagName).trim().slice(0, 24) || el.tagName)
       : [];
+  // Pure background decoration may run behind the count strip: no words, no input, and marked decorative (aria-hidden).
+  // Never a canvas: a board painted on one is hidden from screen readers too, and nothing here can read what it paints.
+  const decoration = (el: HTMLElement) =>
+    !(el instanceof HTMLCanvasElement) &&
+    !(el.textContent ?? "").trim() &&
+    !el.getAttribute("aria-label") &&
+    !el.closest("a, button, input, select, textarea, label, summary, [role=button], [tabindex], [contenteditable]") &&
+    getComputedStyle(el).pointerEvents === "none" &&
+    Boolean(el.closest('[aria-hidden="true"]'));
   const covers = coveredBy(slot);
   // The same figure twice: a figure in the slot whose digits any other shown text on screen also reads.
   const key = (t: string) => t.replace(/[^0-9/]/g, "");
@@ -126,7 +136,7 @@ export function probeFrame(): FrameSeen {
     slot: slot ? { top: slot.top, bottom: slot.bottom, left: slot.left, right: slot.right } : null,
     strip: strip ? { top: strip.top, bottom: strip.bottom, left: strip.left, right: strip.right } : null,
     stripText: (stripEl as HTMLElement | undefined)?.innerText ?? "",
-    stripCovers: coveredBy(strip),
+    stripCovers: coveredBy(strip, decoration),
     groupTop: groupTopNow,
     groupBottom: group.length ? Math.max(...group.map((b) => b.bottom)) : 0,
     topLimit,

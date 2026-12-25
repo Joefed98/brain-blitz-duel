@@ -16,6 +16,7 @@ import { paintTable, tableFinish, tableStats } from "./cards/table.renderer";
 import { CARD_FONT } from "./cards/cards.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
+import { drawMahjongSigned, type MahjongTable } from "./cards/mahjongSigned.renderer";
 import { MAHJONG_FX } from "./arcadeFxGames.renderer";
 import { reducedMotion } from "./art.renderer";
 import { TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
@@ -126,6 +127,11 @@ const G: Record<string, readonly Stroke[]> = {
 };
 
 function glyph(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, size: number, colour: string, weight: number): void {
+  mahjongStroke(ctx, key, x, y, size, size, colour, weight);
+}
+
+/** One character's strokes in a box (x, y, w, h). */
+export function mahjongStroke(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, w: number, h: number, colour: string, weight: number): void {
   const strokes = G[key];
   if (!strokes) return;
   ctx.save();
@@ -141,8 +147,8 @@ function glyph(ctx: CanvasRenderingContext2D, key: string, x: number, y: number,
         ctx.closePath();
         continue;
       }
-      const px = x + (p[0] / 10) * size;
-      const py = y + (p[1] / 10) * size;
+      const px = x + (p[0] / 10) * w;
+      const py = y + (p[1] / 10) * h;
       if (first) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
       first = false;
@@ -407,6 +413,11 @@ export interface MahjongView {
   seen: { pairs: number; misses: number; blocked: number; shuffles: number; sel: number; cleared: boolean; tick: number } | null;
   /** mahjongRev 6: the matching partner held down, and since when (performance.now): past MAHJONG_HOLD_MS what the pair frees shows. */
   hold: { a: number; b: number; at: number } | null;
+  /** mahjongRev 6's signed table (cards/mahjongSigned.renderer.ts): its layout, the button under the finger and Reset's question. */
+  table?: MahjongTable;
+  button?: number | undefined;
+  confirm?: boolean;
+  confirmHeld?: "ok" | "cancel" | null;
 }
 
 /** Trial: a press on a matching partner shorter than this takes the pair; a longer one previews what it frees. */
@@ -571,6 +582,10 @@ function paintHud(ctx: CanvasRenderingContext2D, s: MahjongState, view?: Mahjong
 
 /** The board, the HUD and the moving effects, under the shared success layer (MAHJONG_FX). */
 export function drawMahjong(ctx: CanvasRenderingContext2D, s: MahjongState, size: CanvasSize, view?: MahjongView): void {
+  if (s.rev === MAHJONG_REV_BRIDGES) {
+    drawMahjongSigned(ctx, s, size, view);
+    return;
+  }
   LAY = mahjongLayoutOf(s.face, s.rev);
   arcadeFx(ctx, MAHJONG_FX, s, () => drawMahjongWorld(ctx, s, view), size);
   // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
@@ -600,7 +615,7 @@ function drawMahjongFinish(ctx: CanvasRenderingContext2D, s: MahjongState, size:
 }
 
 /** Starts stage 2's effects from what changed since the last frame. */
-function noticeMahjong(s: MahjongState, view: MahjongView): void {
+export function noticeMahjong(s: MahjongState, view: MahjongView): void {
   const fx = view.fx;
   const before = view.face;
   const seen = view.seen;

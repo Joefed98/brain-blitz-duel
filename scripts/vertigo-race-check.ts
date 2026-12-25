@@ -14,6 +14,7 @@
  *  7. Scoring: 150 + 50, unfinished under 150, gems worth nothing, and the round's time left is the verified finish time.
  *  8. The replay is deterministic and tamper-proof, and the state stays in whole numbers.
  *  9. The view: the camera and the Dart never jump at a split, a rejoin or a bridge; the reveal's board; the strip.
+ * 10. The signed look (Dec 2026): the ball is drawn where the sim has it, the finishes fit the state, and nothing is written.
  */
 import "../src/lib/duel/wordfallDict.server";
 import {
@@ -21,7 +22,7 @@ import {
   vertigoScore, vertigoStdParts, vgCheckpoint, vgCourseShare, vgDeal, vgInit, vgNext, vgRouteOf, vgSpeedAt, vgStep, type VgLevel, type VgState,
 } from "../src/lib/arcade/vertigo";
 import { vgRaceRun } from "../src/lib/arcade/vertigoRaceLine";
-import { vgCamSpec, vgDartAt, vgLayout, vgPt, vgStateLayout } from "../src/lib/arcade/vertigoView";
+import { vgCamSpec, vgDartAt, vgLayout, vgPt, vgStateLayout, VG_HOVER } from "../src/lib/arcade/vertigoView";
 import { vgSummaryCollector, vgSummaryWords } from "../src/lib/arcade/vertigoSummary";
 import { generateVertigo, pinVertigoPreDrag, pinVertigoPreRace } from "../src/lib/duel/arcade.server";
 import { VERTIGO_V2_DEAL } from "../src/lib/duel/vertigoDealV2.server";
@@ -30,6 +31,11 @@ import { VERTIGO_TIME_MS } from "../src/lib/duel/types";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { COURSE_PROGRESS_GAMES } from "../src/lib/live/courseProgress";
 import { ACTION_LEVELS } from "./action-gameplay-lib";
+import { drawVertigo, vgNewView } from "../src/lib/arcade/vertigo.renderer";
+import { VG_BALL } from "../src/lib/arcade/vertigoBall";
+import { VERTIGO_FINISH_MS, vertigoOutcome } from "../src/lib/arcade/vertigoFinish.renderer";
+import { sceneOf, see, VG_STEEL } from "../src/lib/arcade/vertigoStone.renderer";
+import { setRoundEndMoment } from "../src/lib/roundEnd/moment";
 import { WIDE_NO_BOOST, vertigoRaceProof } from "./vertigo-race-deal";
 
 const FULL = process.argv.includes("--full") || process.env["CHECKS_FULL"] === "1";
@@ -292,6 +298,68 @@ for (const level of ACTION_LEVELS) {
   ok(/splits/.test(words) && /two seconds/.test(words) && /boosted hop/.test(words) && !/gems arc/.test(words), "help: the split, the bridge and the two-second fall; no gem scoring");
   ok(vertigoStdParts(vgInit(seed, "normal", R2)) !== undefined && vgRouteOf(vgDeal(seed, "normal", R2), { route: 1 })?.kind === "wide", "routes: a state's route is read from the deal");
   ok(VG_BACK === 3, "phases: the wait at a checkpoint is its own phase");
+}
+
+/* 10. The look. */
+{
+  let path: number[][] = [];
+  let balls: number[][] = [];
+  const pen: Record<string, unknown> = {};
+  const ctx = new Proxy(pen, {
+    get: (o, k) => {
+      if (k in o) return o[k as string];
+      if (k === "beginPath") return () => void (path = []);
+      if (k === "moveTo" || k === "lineTo") return (x: number, y: number) => void path.push([x, y]);
+      if (k === "fill") return () => void (o["fillStyle"] === VG_STEEL && balls.push([Math.min(...path.map((q) => q[0]!)), Math.max(...path.map((q) => q[0]!)), Math.max(...path.map((q) => q[1]!))]));
+      if (k === "canvas" || k === "getTransform") return undefined;
+      return String(k).startsWith("create") ? () => ({ addColorStop() {} }) : () => undefined;
+    },
+  }) as unknown as CanvasRenderingContext2D;
+  const size = { width: 375, height: 615 };
+  let worst = 0;
+  let seen = 0;
+  let same = true;
+  for (const level of ACTION_LEVELS) {
+    const seed = VERTIGO_V2_DEAL[level][1]!;
+    const at = new Map(vgRaceRun(seed, level, {}).events.map((e) => [e.t, e]));
+    let s = vgInit(seed, level, R2);
+    const view = vgNewView();
+    while (!s.ended) {
+      s = vgStep(s, at.get(s.tick + 1) ?? null);
+      if (s.ended || s.tick % 60) continue;
+      const before = JSON.stringify(s);
+      balls = [];
+      drawVertigo(ctx, s, size, view);
+      same &&= JSON.stringify(s) === before;
+      if (s.phase !== VG_RUN) continue;
+      // The ball rests on the road at the sim's place: its sides and its foot, on screen.
+      const v = sceneOf(ctx, s, size);
+      const d = vgDartAt(s);
+      const c = see(v, vgPt(vgStateLayout(v.L, s), d.s, d.u, d.lift - VG_HOVER + VG_BALL.r));
+      const b = balls[0];
+      if (!c || !b) continue;
+      // A ball below the eye line shows its true outline, a little longer than a flat circle's.
+      const down = (c.y - size.height / 2) / v.f;
+      const foot = size.height / 2 + v.f * Math.tan(Math.atan(down) + Math.asin(VG_BALL.r / (c.d * Math.hypot(1, down))));
+      seen += 1;
+      worst = Math.max(worst, Math.abs((b[0]! + b[1]!) / 2 - c.x), Math.abs(b[2]! - foot));
+    }
+    const end = vertigoOutcome(s);
+    ok(end.result === "win" && vertigoOutcome({ ended: 3, falls: 0 }).cause === "clock" && vertigoOutcome({ ended: 3, falls: 2 }).cause === "edge", `finish: at ${level} the gate is the win; the clock's loss is the edge for a run that fell and the iron for one that never did`);
+    for (const [state, outcome] of [[s, end], [{ ...s, ended: 3, falls: 0 }, { result: "loss", cause: "clock" }], [{ ...s, ended: 3, falls: 1, fs: 9000 }, { result: "loss", cause: "edge" }]] as const) {
+      const before = JSON.stringify(state);
+      for (const back of [0, 900, 1800, 2700, 3400]) {
+        setRoundEndMoment({ type: "vertigo", phase: "finish", outcome, startedAt: performance.now() - back, ms: 3400, still: false });
+        drawVertigo(ctx, state as VgState, size, view);
+      }
+      setRoundEndMoment(null);
+      same &&= JSON.stringify(state) === before;
+    }
+  }
+  ok(seen > 60 && worst <= 2, `look: the ball is drawn within 2 px of where the sim has it (${seen} moments, worst ${worst.toFixed(2)} px)`);
+  ok(same, "look: play and the finishes read the state and change nothing");
+  const loss = VERTIGO_FINISH_MS.loss as { clock: number; edge: number };
+  ok([VERTIGO_FINISH_MS.win, loss.clock, loss.edge].every((ms) => ms >= 2500 && ms <= 4000), "finish: each runs 2.5 to 4 seconds");
 }
 
 if (failures.length) {

@@ -337,7 +337,7 @@ async function playOne(puzzle: PuzzleData, answer: string, claimedMs: number, re
     const limit = puzzleTimeLimitMs(puzzle);
     const ms = Math.min(claimed, Math.max(0, limit - lastLogMs(answer)));
     const prep = puzzlePrepMs(puzzle);
-    const practice = await quiet(() => gradeAnswer(puzzle, answer, ms));
+    const practice = await quiet(() => gradeAnswer(puzzle, answer, ms, undefined, ms)); // with the server's receipt time, as Practice grades it
     // In time: sent with `ms` left, received 80 ms later on the player's own clock.
     if (ms > 0) {
       const row = await quiet(() => playOne(puzzle, answer, ms, prep + (limit - ms) + 80));

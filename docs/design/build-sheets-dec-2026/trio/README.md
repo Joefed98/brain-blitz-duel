@@ -4,9 +4,9 @@ Made by `bun scripts/shots/signed-compare.ts trio`. The numbers are the items of
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | 1. Count; 2. Loss rail; 5. Box rows | the same |
-| [box-win.jpg](box-win.jpg) | 1. Count; 3. Tiles that turn in the win; 4. Clock after an early win; 5. Box rows | the same |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | 1. Count; 2. Loss rail; 4. Box rows; 6. Box height on the screen | the same |
+| [box-win.jpg](box-win.jpg) | 1. Count; 3. Tiles that turn in the win; 4. Box rows; 5. Edge of a turning tile; 6. Box height on the screen | the same |
 | [finish-loss-clock.jpg](finish-loss-clock.jpg) | 1. Count; 2. Loss rail | the same |
-| [finish-win.jpg](finish-win.jpg) | 1. Count; 3. Tiles that turn in the win; 4. Clock after an early win | the same |
-| [look-easy.jpg](look-easy.jpg) | 1. Count; 6. Picked tile in the sheets | the same |
-| [look-expert.jpg](look-expert.jpg) | 1. Count; 6. Picked tile in the sheets | the same |
+| [finish-win.jpg](finish-win.jpg) | 1. Count; 3. Tiles that turn in the win; 5. Edge of a turning tile | the same |
+| [look-easy.jpg](look-easy.jpg) | 1. Count | the same |
+| [look-expert.jpg](look-expert.jpg) | 1. Count | the same |

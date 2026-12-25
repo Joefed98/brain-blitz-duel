@@ -238,3 +238,29 @@
     --shut: -70deg;
   }
 }
+
+/* Leave a paper margin inside the rule on both leaves, including the short phone. */
+.golf-card[data-club] .golf-card-page[data-page="left"] {
+  padding-left: 16px;
+}
+.golf-card[data-club] .golf-card-score {
+  height: 82px;
+  font-size: 54px;
+}
+.golf-card[data-club] .golf-card-score[data-words] {
+  font-size: 19px;
+}
+.golf-card[data-club] .golf-card-holes :is(th, td) {
+  height: 25px;
+}
+.golf-card[data-club] .golf-card-parts li {
+  height: 58px;
+}
+.golf-card[data-club] .golf-card-parts span {
+  max-width: 10ch;
+  text-wrap: balance;
+}
+.golf-card[data-club] .golf-card-go {
+  width: calc(100% - 4px);
+  margin-bottom: 26px;
+}

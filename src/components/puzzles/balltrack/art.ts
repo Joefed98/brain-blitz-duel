@@ -4,16 +4,19 @@
  * marbles in vivid colours and glass cups.
  */
 export const BT_ART = {
-  walnut: "#7E3003", // design-lint-ignore: game art (the walnut board)
+  walnut: "#843103", // design-lint-ignore: game art (the walnut board)
+  walnutLit: "#963C04", // design-lint-ignore: game art (the board's lit corner)
   walnutDeep: "#481400", // design-lint-ignore: game art (the board's shaded edge)
   grainDark: "#3A0F00", // design-lint-ignore: game art (grain)
   grainLight: "#A04306", // design-lint-ignore: game art (grain)
   seam: "#1C0600", // design-lint-ignore: game art (plank seams and peg holes)
   brass: "#FFBE0C", // design-lint-ignore: game art (rails, bezels, hubs)
   brassLight: "#FFF465", // design-lint-ignore: game art (brass highlight)
+  brassWarm: "#FFA502", // design-lint-ignore: game art (brass, past its middle)
   brassDark: "#CE7700", // design-lint-ignore: game art (frame)
   sleeper: "#D88A10", // design-lint-ignore: game art (the rails' sleepers)
   frameEdge: "#EFBD64", // design-lint-ignore: game art (the frame's lit outer edge)
+  frameSide: "#F6DA98", // design-lint-ignore: game art (the frame's lit sides)
   bed: "#1F0100", // design-lint-ignore: game art (the rails' dark channel)
   navy: "#0A2D86", // design-lint-ignore: game art (the enamel paddles)
   navyLight: "#1E4FC4", // design-lint-ignore: game art (the paddles' sheen)
@@ -37,12 +40,20 @@ export const BT_CUP_COLOURS = [
   "#FFE300", // design-lint-ignore: game art (gold)
 ] as const;
 
-/** The cups' glass, in cup order: its tint (also its light at the finish), how strongly it stands over the walnut, and lit. */
+/** The marbles' shaded lower-right edge, in cup order. */
+export const BT_MARBLE_EDGE = [
+  "#C41A22", // design-lint-ignore: game art (red)
+  "#1665E0", // design-lint-ignore: game art (blue)
+  "#00A23C", // design-lint-ignore: game art (green)
+  "#D99A00", // design-lint-ignore: game art (gold)
+] as const;
+
+/** The cups' glass, in cup order: its tint (also its light at the finish), how strongly it stands over the walnut, its outline, and lit. */
 export const BT_CUP_GLASS = [
-  { tint: "#FF1E1E", alpha: 0.44, lit: "#FF304E" }, // design-lint-ignore: game art (red glass)
-  { tint: "#2A60FF", alpha: 0.36, lit: "#2478FF" }, // design-lint-ignore: game art (blue glass)
-  { tint: "#00F030", alpha: 0.29, lit: "#00FF63" }, // design-lint-ignore: game art (green glass)
-  { tint: "#FFC000", alpha: 0.34, lit: "#FFE300" }, // design-lint-ignore: game art (gold glass)
+  { tint: "#FF1E1E", alpha: 0.44, edge: "#F22A40", lit: "#FF304E" }, // design-lint-ignore: game art (red glass)
+  { tint: "#2A60FF", alpha: 0.36, edge: "#1E7FEA", lit: "#2478FF" }, // design-lint-ignore: game art (blue glass)
+  { tint: "#00F030", alpha: 0.29, edge: "#06D856", lit: "#00FF63" }, // design-lint-ignore: game art (green glass)
+  { tint: "#FFC000", alpha: 0.34, edge: "#F0CC00", lit: "#FFE300" }, // design-lint-ignore: game art (gold glass)
 ] as const;
 
 /** Linked pairs' lines and nodes, in link order: cyan, then violet. */

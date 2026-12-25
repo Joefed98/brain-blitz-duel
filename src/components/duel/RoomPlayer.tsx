@@ -14,12 +14,13 @@
  * Outside a room's host (practice, a friend challenge's podium) every player is drawn on their room look, colour and
  * initial, exactly as before.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { Sheet } from "@/design/components";
 import { nameplateOpens, type NameplatePlayer } from "@/design/identity";
-import { cardPlayerFromNameplate, FullCard, MiniPlayerCard, OpenedCard, PlayerBand, PlayerChip, PlayerDisc, type CardPlayer } from "@/design/identity/card";
-import type { PlayerLook } from "@/lib/duel/playerLook";
+import { cardPlayerFromNameplate, FullCard, MiniPlayerCard, OpenedCard, PlayerBand, PlayerChip, PlayerDisc, StepCard, type CardPlayer } from "@/design/identity/card";
+import { podiumRender } from "@/design/art/podiumArt";
+import { PLAYER_COLOURS, type PlayerLook } from "@/lib/duel/playerLook";
 import { roomNameplate, type RoomCardsAnswer, type RoomSeatCard } from "@/lib/identity/roomCards";
 // A function declaration, so the import cycle (Standings → StandingsRow → RoomPlayer) is safe.
 import { isCompactRoom } from "./Standings";
@@ -238,20 +239,29 @@ export function useInRoom(): boolean {
 export function PodiumCards({
   top,
   pair = false,
+  steps = false,
+  mySlot,
 }: {
   top: readonly { slot: number; name: string; position: number; look: PlayerLook | undefined; left?: boolean }[];
   /** The two-player final: both cards side by side, the same size. */
   pair?: boolean;
+  /** The match finish (24 Dec 2026): each card stands on its podium step (StepCard), over the plinths behind it. */
+  steps?: boolean;
+  /** This phone's own seat ("Maya (you)" on its step card). */
+  mySlot?: number;
 }) {
   const ctx = useContext(RoomCardsContext);
   if (!ctx || !top.length) return null;
   return (
-    <ol className="room-podium-cards" aria-label={pair ? "Players" : "Top three"} data-podium-cards={top.length} data-pair={pair ? "" : undefined}>
+    <ol className="room-podium-cards" aria-label={pair ? "Players" : "Top three"} data-podium-cards={top.length} data-pair={pair ? "" : undefined} data-steps={steps ? "" : undefined}>
       {top.map((p, i) => {
         const player = roomNameplate(p.name, p.look, ctx.seatOf(p.slot));
-        const card = <MiniPlayerCard player={cardPlayerFromNameplate(player)} height={!pair && i === 0 ? 96 : 56} />;
+        // On the steps joint winners stand equal, at every screen height.
+        const height = !pair && (steps ? p.position === 1 : i === 0) ? 96 : 56;
+        const colour = p.look ? PLAYER_COLOURS[p.look.colour]?.hex : undefined;
+        const card = steps ? <StepCard player={cardPlayerFromNameplate(player)} height={height} edge={colour} you={p.slot === mySlot} /> : <MiniPlayerCard player={cardPlayerFromNameplate(player)} height={height} />;
         return (
-          <li key={p.slot} className="room-podium-card" data-podium-card={i + 1} data-place={p.position} data-left={p.left ? "" : undefined}>
+          <li key={p.slot} className="room-podium-card" data-podium-card={i + 1} data-place={p.position} data-left={p.left ? "" : undefined} style={steps ? stepSpace(p.position === 1 ? 1 : ((i + 1) as 1 | 2 | 3)) : undefined}>
             {(() => {
               const shown = nameplateOpens(player) ? (
                 <button type="button" className="room-podium-open press" data-open-card data-skin-off="" aria-label={`${p.name}${p.left ? ", left" : ""}. Open card`} onClick={() => ctx.open(player)}>
@@ -276,6 +286,12 @@ export function PodiumCards({
       })}
     </ol>
   );
+}
+
+/** The step under a card, as wide and tall as its plinth's render, so the card's foot rests on the block's top. */
+function stepSpace(place: 1 | 2 | 3): CSSProperties | undefined {
+  const render = podiumRender(place);
+  return render ? ({ ["--step-ratio" as string]: `${render.width} / ${render.height}` } as CSSProperties) : undefined;
 }
 
 const NO_SLOTS: ReadonlySet<number> = new Set();

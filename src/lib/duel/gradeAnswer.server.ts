@@ -86,7 +86,7 @@ export function gradeAnswer(
   // Depth to 200 (depth200.server.ts, the one depth path): a puzzle stamped with its game's depth revision scores to
   // 200 through that game's grader (from the game's own grade or today's); every other puzzle keeps today's grade.
   // The scoring standard (standard/grade.server.ts): a puzzle on its game's standard stamp scores on the one shape.
-  if (std) return gradeStandard({ puzzle, answer, timeline, graded, today, receivedMsRemaining }) ?? depthOrToday();
+  if (std) return gradeStandard({ puzzle, answer, timeline, graded, today, msRemaining, receivedMsRemaining }) ?? depthOrToday();
   return depthOrToday();
 }
 

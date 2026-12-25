@@ -1,6 +1,6 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { GameMotif } from "@/design/components/GameMotif";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import { PLAYER_COLOURS, type PlayerLook, type PlayerLooks } from "@/lib/duel/playerLook";
@@ -27,6 +27,8 @@ import { StandingsRow } from "./StandingsRow";
 import { CATEGORY_NAMES } from "./GameFrame";
 import { useScrollMore } from "./RoomFooter";
 import { MetaChips } from "@/components/app/MetaChips";
+import { ColumnHeads, ResultsHead, RoundProgress, YouLine } from "@/components/results/ResultsHead";
+import { bestOfRound, standingsLine, tieWord } from "@/lib/duel/resultsCopy";
 
 export { Arrow } from "./StandingsRow";
 
@@ -86,13 +88,13 @@ export function NextRoundCard({ round, totalRounds, next }: { round: number; tot
   const category = puzzleDef(next).category;
   return (
     <div data-next-round className="rs-list">
-      <div className="rs-row min-h-[58px]">
+      <div className="rs-row rsx-next">
         <GameIcon type={next} size={40} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="rs-sub">{round + 1 >= totalRounds ? "Final round" : `Next, round ${round + 1} of ${totalRounds}`}</span>
+          <span className="rs-sub">{round + 1 >= totalRounds ? "Final round" : `Next · Round ${round + 1}`}</span>
           <span className="rs-name" data-wrap-ok="">{puzzleName(next)}</span>
         </span>
-        <span className="jz-cat-pill shrink-0" data-cat={category}>{CATEGORY_NAMES[category]}</span>
+        <span className="rsx-next-cat" data-cat={category}>{CATEGORY_NAMES[category]}</span>
       </div>
     </div>
   );
@@ -110,10 +112,57 @@ interface StandingsProps {
   continueState: ContinueState;
   /** The round's winner and the next round's game, above Continue. */
   extras?: StandingsExtras | undefined;
+  /** The lead change has just had its own moment (components/moments/stage): its voice and line aren't said again here. */
+  leadShown?: boolean | undefined;
+}
+
+const firstRange = (count: number) => `1–${Math.min(6, count)}`;
+/**
+ * The places in view in a big room ("1–6 of 16" over the rows), read as the page scrolls; my own pinned row is not
+ * counted, being always in view.
+ */
+function useVisibleRange(list: RefObject<HTMLUListElement | null>, on: boolean, count: number): string {
+  const [range, setRange] = useState(() => firstRange(count));
+  useEffect(() => {
+    if (!on) return;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const el = list.current;
+      if (!el) return;
+      const top = el.parentElement?.querySelector(".rsx-top")?.getBoundingClientRect().bottom ?? 0;
+      const pinned = el.querySelector("[data-pinned]")?.getBoundingClientRect();
+      const dock = el.parentElement?.querySelector(".rsx-next-dock, [data-room-footer]")?.getBoundingClientRect().top ?? window.innerHeight;
+      const seen = [...el.children].flatMap((li, i) => {
+        const r = li.getBoundingClientRect();
+        const floor = pinned && pinned.top > r.top ? Math.min(dock, pinned.top) : dock;
+        // Whole rows only (8 px of play for a row just touching the edge).
+        return r.height > 0 && r.top > top - 8 && r.bottom < floor + 8 && !li.hasAttribute("data-pinned") ? [i + 1] : [];
+      });
+      if (seen.length) setRange(`${seen[0]}–${seen[seen.length - 1]}`);
+    };
+    const later = () => (frame ||= requestAnimationFrame(read));
+    read();
+    window.addEventListener("scroll", later, { passive: true });
+    window.addEventListener("resize", later);
+    // The rows landing, and the next round's card taking its place, change what is in view.
+    const page = list.current?.parentElement;
+    page?.addEventListener("transitionend", later);
+    const size = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(later);
+    if (page) size?.observe(page);
+    return () => {
+      size?.disconnect();
+      page?.removeEventListener("transitionend", later);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", later);
+      window.removeEventListener("resize", later);
+    };
+  }, [on, count, list]);
+  return range;
 }
 
 /** The ranked table between rounds in a room of three or more. */
-export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySlot, autoSeconds, continueState, extras }: StandingsProps) {
+export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySlot, autoSeconds, continueState, extras, leadShown = false }: StandingsProps) {
   const enter = useMomentEnter("fade");
   // The broadcast reveal (7 Nov 2026, src/lib/duel/standingsReveal.ts), with celebrations on: the rows
   // start in the previous order and land from last place up to 2nd, one at a time, each counting up and
@@ -131,6 +180,7 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
   useEffect(() => {
     if (leaderCued.current) return;
     leaderCued.current = true;
+    if (leadShown && isNewLeader(rows)) return;
     // The commentator captions the "new leader" line too (stage 9 PR 6), under the Commentator switch.
     if (isNewLeader(rows)) captionNewLeader(rows, mySlot);
     if (isNewLeader(rows)) queueVoice("voice.newLeader", 600);
@@ -152,22 +202,23 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
   const placings = rows.some((row) => row.points !== undefined);
   const listRef = useScrollMore<HTMLUListElement>();
   const compact = isCompactRoom(rows.length);
+  const best = bestOfRound(rows);
+  const range = useVisibleRange(listRef, compact, rows.length);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in" {...enter}>
-      <header className="flex shrink-0 flex-col gap-0.5">
-        <div className="rs-head">
-          <h1 className="rs-title">Standings</h1>
-          <span className="rs-meta">
-            After round {round} of {totalRounds}
-          </span>
-        </div>
-        {/* The room's scoring when it isn't the default (copy pass: a chip, no " · " separator). */}
-        {placings ? <MetaChips data-standings-scoring facts={["Placings"]} /> : null}
-      </header>
+    <div className="rsx flex min-h-0 flex-1 flex-col text-left animate-phase-in" data-compact={compact ? "" : undefined} data-placings={placings ? "" : undefined} {...enter}>
+      <div className="rsx-top">
+        <ResultsHead title="Standings" meta={`Round ${round} of ${totalRounds}`} />
+        <RoundProgress round={round} totalRounds={totalRounds} />
+        <YouLine line={standingsLine(rows, mySlot, round, totalRounds)}>
+          {/* The room's scoring when it isn't the default (copy pass: a chip). */}
+          {placings ? <MetaChips data-standings-scoring facts={["Placings"]} /> : null}
+        </YouLine>
+        <ColumnHeads label={compact ? `${range} of ${rows.length}` : "This round"} />
+      </div>
 
-      {/* Rows take their content's height from the top; the list scrolls (and fades) if a big room needs it. */}
-      <ul ref={listRef} className="rs-list rs-scroll relative min-h-0 shrink" data-compact={compact ? "" : undefined} data-pin={compact ? "" : undefined}>
+      {/* Rows take their content's height from the top; the page scrolls if a big room needs it. */}
+      <ul ref={listRef} className="rs-list rs-scroll rsx-list relative min-h-0 shrink" data-compact={compact ? "" : undefined} data-pin={compact ? "" : undefined}>
         {displayRows.map((row) => {
           const isMe = row.slot === mySlot;
           const mark = marks.get(row.slot);
@@ -181,7 +232,7 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
               data-reveal-sweep={shown?.sweep ? "" : undefined}
               data-you={isMe ? "" : undefined}
               data-pinned={isMe && compact ? "" : undefined}
-              style={isMe ? youStyle(look) : undefined}
+              style={youStyle(look)}
               data-left={row.status === "inactive" ? "" : undefined}
               className="rs-row room-row"
             >
@@ -194,19 +245,22 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
                 shown={shown}
                 skipped={reveal.skipped}
                 broadcast={celebrate}
+                best={best.has(row.slot)}
+                tie={tieWord(row, rows)}
               />
             </li>
           );
         })}
       </ul>
 
-      {/* Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.5, option A): no winner card under the list. */}
+      <div className="min-h-0 flex-1" />
+      {/* Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.5, option A): no winner card under the list. The next
+          round's card sits on the footer (24 Dec 2026, the signed mockup). */}
       {extras?.next ? (
-        <div className="flex shrink-0 flex-col gap-2">
+        <div className="rsx-next-dock">
           <NextRoundCard round={round} totalRounds={totalRounds} next={extras.next} />
         </div>
       ) : null}
-      <div className="min-h-0 flex-1" />
 
       <ContinueFooter above={<CommentaryCaption looks={looks} />} next="Next round" autoSeconds={autoSeconds} state={continueState} />
     </div>

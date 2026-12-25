@@ -49,11 +49,14 @@
 @import "./polish-layout/readability.css";
 @import "./polish-layout/game-frame.css";
 @import "./polish-layout/offline.css";
+@import "./polish-layout/practice-flow.css";
 @import "./polish-layout/first-open.css";
 @import "./polish-layout/account.css";
 @import "./polish-layout/identity.css";
 @import "./polish-layout/friends.css";
 @import "./polish-layout/leaderboards.css";
+@import "./polish-layout/results-final.css";
+@import "./polish-layout/leaderboards-final.css";
 @import "./polish-layout/shop.css";
 @import "./polish-layout/shop-s10.css";
 @import "./polish-layout/cosmetics.css";
@@ -85,6 +88,7 @@
 @import "./lib/feel/feel.css";
 @import "./polish-layout/moments.css";
 @import "./polish-layout/live-standings.css";
+@import "./polish-layout/rooms-lobby.css";
 /* The Logic overhaul, session 1 (15 Nov 2026): last, so the rendered pieces win the cascade. */
 @import "./polish-logic/logic-overhaul-1.css";
 
@@ -1319,18 +1323,16 @@ html,
 
 /* --- Round intro countdown --------------------------------------------- */
 
+/* A number stays until the next one, or GO, takes its place (24 Dec 2026): it used to fade out by itself at the end of its
+ * second, which left nothing on screen whenever the next one was a moment late. */
 @keyframes countdown-number {
   0% {
     opacity: 1;
     transform: scale(1.2);
   }
   15%,
-  85% {
-    opacity: 1;
-    transform: scale(1);
-  }
   100% {
-    opacity: 0;
+    opacity: 1;
     transform: scale(1);
   }
 }

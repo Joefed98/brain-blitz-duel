@@ -102,3 +102,26 @@
     transition: none;
   }
 }
+
+/*
+ * The results screens' background (24 Dec 2026, Joe): the 15 December standings' slate and soft sheen, held from the top
+ * of the page to the bottom. One class for every results screen (PhoneShell's `results`, the winner reveal's stage), its
+ * colours the --jz-results-* tokens. It is fixed to the screen, so a long page scrolls over one still gradient; the
+ * home-bar strip stays the screen edge's black.
+ */
+.jz-results-bg,
+[data-skin]:not([data-tab-screen]) > .screen-background.jz-results-bg {
+  background:
+    radial-gradient(ellipse 100% 60% at 50% 0%, var(--jz-results-sheen), transparent 78%),
+    linear-gradient(180deg, var(--jz-results-top), var(--jz-results-bottom) 88%);
+}
+.screen-background.jz-results-bg {
+  position: fixed;
+}
+.screen-background.jz-results-bg::before,
+.screen-background.jz-results-bg > .screen-drift {
+  display: none;
+}
+[data-results-screen]:not(.game-viewport) > .screen-background.jz-results-bg::after {
+  background: linear-gradient(to top, var(--screen-edge) env(safe-area-inset-bottom, 0px), transparent) bottom / 100% calc(env(safe-area-inset-bottom, 0px) + min(16px, env(safe-area-inset-bottom, 0px))) no-repeat;
+}

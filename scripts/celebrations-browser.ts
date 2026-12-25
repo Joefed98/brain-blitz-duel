@@ -120,6 +120,15 @@
  *   bun scripts/celebrations-browser.ts [--shots=<dir>] [--record-off]
  *    Changed with Joe's approval, 7 Dec 2026 (the batch's answer-board fit fix): only "reveal150" re-recorded with
  *    --record-off: its footer's four player-disc spans gain `inline-flex`; nothing else changed, every other entry byte-identical.
+ *    Changed with approval, 24 Dec 2026 (Joe's adviser, on Joe's delegation: the signed results screens): only "podium",
+ *    "standings" and "final2" re-recorded with --record-off; every other entry byte-identical ("reveal150" and "home"
+ *    already differed from their recording before this and still do). A room's finish has no Captain,
+ *    burst or "You win!" banner; its sounds stay.
+ *    Changed with Joe's approval, 24 Dec 2026 (the merged signed looks): only "podium", "final2" and "home" re-recorded
+ *    with --record-off; every other entry byte-identical. "reveal150" still differs: its new header ring counts down
+ *    in figures `markup` does not take out, so a recording of it would not repeat.
+ *    Changed with Joe's approval, 24 Dec 2026 (rooms and lobby redraw): only "lobby3" re-recorded with --record-off (the seat
+ *    ring round the room code, the new header and roster); every other entry byte-identical.
  */
 import { MAX_PLAYERS } from "../src/lib/duel/types";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -468,9 +477,9 @@ try {
   {
     const o = await open(browser, server.origin, "podium", true);
     const log = await o.log();
-    check(log.some((e) => e.kind === "podiumHero"), "podium: no hero");
-    check(log.some((e) => e.kind === "burst"), "podium: no burst");
-    check(log.some((e) => e.kind === "banner" && e.text === "You win!") && log.some((e) => e.kind === "sound:chime") && log.some((e) => e.kind === "sound:victory"), "podium, winner: no You win!, chime and victory sting");
+    check(!log.some((e) => e.kind === "podiumHero"), "podium: a hero in a room");
+    check(!log.some((e) => e.kind === "burst"), "podium: a burst in a room");
+    check(!log.some((e) => e.kind === "banner") && log.some((e) => e.kind === "sound:chime") && log.some((e) => e.kind === "sound:victory"), "podium, winner: a banner, or no chime and victory sting");
     await judgeLayout(o.page, "podium");
     const final = await o.page.evaluate(() => [
       // Changed with Joe's approval, 28 Nov 2026 (S1: the th-* / ap-* classes renamed to jz-*)
@@ -501,7 +510,7 @@ try {
   {
     const o = await open(browser, server.origin, "podiumLost", true);
     const log = await o.log();
-    check(log.some((e) => e.kind === "podiumHero") && !log.some((e) => e.kind === "banner") && log.some((e) => e.kind === "sound:victory") && !log.some((e) => e.kind === "sound:chime"), `podium, not first: ${log.map((e) => e.kind).join(",")}`);
+    check(!log.some((e) => e.kind === "podiumHero") && !log.some((e) => e.kind === "banner") && log.some((e) => e.kind === "sound:victory") && !log.some((e) => e.kind === "sound:chime"), `podium, not first: ${log.map((e) => e.kind).join(",")}`);
     await o.page.waitForTimeout(200);
     await fire(o.page, `C.podiumHero(scope, document.querySelector('[data-podium-step="1"]')); const b = document.querySelector('[data-podium-step="1"]').getBoundingClientRect(); C.sparkBurst(scope, b.right - 17, b.bottom - 30, { count: 44 });`);
     await o.page.waitForTimeout(220);
@@ -660,14 +669,25 @@ try {
     const screen = SCREENS.prepare!;
     SCREENS.go = { ...screen, name: "countdown", room: countdown(4200), ready: "#root *", waitMs: 0 };
     const g = await open(browser, server.origin, "go", true);
-    const goAt = await g.page.evaluate(() => Date.now());
+    // GO comes with the round (24 Dec 2026, components/moments/startGate.ts), not at the count's end: was the strike within
+    // 4.2 s of the page's open with the room still on its intro. Now none before the room's step, then the same one.
     await g.page.waitForTimeout(4200);
+    check(!(await g.log()).some((e) => e.kind === "strike"), "GO: a strike before the round is on screen");
+    const goAt = await g.page.evaluate(() => {
+      const at = Date.now();
+      (window as unknown as { __harness: { update: (f: (r: { duel: { phase: string; phase_started_at: string; round_started_at: string } }) => void) => void } }).__harness.update((r) => {
+        r.duel.phase = "puzzle";
+        r.duel.phase_started_at = r.duel.round_started_at = new Date(at).toISOString();
+      });
+      return at;
+    });
+    await g.page.waitForTimeout(1500);
     const log = await g.log();
     const strike = log.find((e) => e.kind === "strike");
     // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, group 2, N061, GO sounds one go):
     check(!!strike && log.some((e) => e.kind === "sound:go"), `GO: ${log.map((e) => e.kind).join(",") || "nothing"}`);
     check(log.filter((e) => e.kind === "strike").length === 1, "GO: more than one strike");
-    if (strike) check(Math.abs(strike.at - goAt) < 4200, "GO: the strike is not on GO");
+    if (strike) check(strike.at >= goAt && strike.at - goAt < 4200, "GO: the strike is not on GO");
     await fire(g.page, `C.goStrike();`);
     await g.page.waitForTimeout(140);
     await shot(g.page, "go-lightning");
@@ -734,7 +754,7 @@ try {
   {
     const o = await open(browser, server.origin, "podium", true, { reduced: true });
     const log = await o.log();
-    check(log.some((e) => e.kind === "podiumHero") && !log.some((e) => e.kind === "burst"), `reduced motion, podium: ${log.map((e) => e.kind).join(",")}`);
+    check(!log.some((e) => e.kind === "podiumHero") && !log.some((e) => e.kind === "burst"), `reduced motion, podium: ${log.map((e) => e.kind).join(",")}`);
     check(log.some((e) => e.kind === "sound:victory"), "reduced motion: the sounds stop");
     const list = await samples(o.page);
     const first = list.find((s) => s.scores.length)?.scores ?? [];

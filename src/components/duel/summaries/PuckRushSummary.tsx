@@ -8,7 +8,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { RunSummaryProps } from "@/components/duel/runSummary";
 import { canvasRatio } from "@/lib/battery";
 import { drawPuckRushSummary, prSummaryHeight } from "@/lib/arcade/puckrush.renderer";
+import { PUCKRUSH_REVEAL_ART } from "@/lib/arcade/puckrushLook.renderer";
 import { prBestWords, prSummaryCollector } from "@/lib/arcade/puckrushSummary";
+import { whenSportsSprites } from "@/lib/arcade/sportsSprites";
 import { replayPuckRushRun } from "@/lib/duel/puckrush";
 
 export default function PuckRushSummary({ puzzle, myAnswer }: RunSummaryProps) {
@@ -47,6 +49,14 @@ export default function PuckRushSummary({ puzzle, myAnswer }: RunSummaryProps) {
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     drawPuckRushSummary(ctx, w, h, sum);
+    // The table's picture may still be on its way: draw again once it is here.
+    let live = true;
+    void whenSportsSprites("puckrush", PUCKRUSH_REVEAL_ART).then(() => {
+      if (live) drawPuckRushSummary(ctx, w, h, sum);
+    });
+    return () => {
+      live = false;
+    };
   }, [sum, w, h]);
   if (!sum) return null;
   const shots = sum.shots.length;

@@ -12,7 +12,7 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordTap, tapAt } from "@/lib/arcade/engine";
 import { auditTapAt } from "@/lib/arcade/auditInput";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState, useMemo } from "react";
 
 import {
@@ -46,7 +46,7 @@ import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { replayHoverRaceRun } from "@/lib/duel/hoverRace";
-import { HoverRaceIntroExample, HoverRaceStage } from "./hoverRace";
+import { HoverRaceIntroExample, hoverRoundEnd, HoverRaceStage } from "./hoverRace";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 import { holdRoundEnd } from "@/lib/roundEnd/run";
 
@@ -154,7 +154,7 @@ function HoverStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
 
       if (!hoverGame.isOver(state.current) && !lockedRef.current) {
@@ -352,4 +352,5 @@ export const hoverPuzzle: PuzzleDefinition = {
   IntroExample: HoverRaceIntroExample,
   Stage,
   Reveal,
+  roundEnd: hoverRoundEnd,
 };

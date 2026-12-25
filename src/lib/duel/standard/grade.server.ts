@@ -26,6 +26,8 @@ export interface StandardInput {
   msLeft: number;
   /** The last round-clock ms a logged tap or claimed time may carry (latestTapMs: the round's end, or a room answer's receipt). */
   latestMs: number;
+  /** The time left the answer was sent with: the trusted claim, held to the round's length. The same in a room and in Practice. */
+  sentMsLeft: number;
   /** The drafts the timeline describes (null without one). */
   drafts: TimedDraft[] | null;
 }
@@ -60,6 +62,7 @@ export function gradeStandard(args: {
   timeline: string | null;
   graded: Graded;
   today: () => Graded;
+  msRemaining: number;
   receivedMsRemaining?: number | undefined;
 }): Graded | null {
   const game = STANDARD_GAMES[args.puzzle.type];
@@ -75,6 +78,7 @@ export function gradeStandard(args: {
     limitMs,
     msLeft: Math.max(0, Math.min(limitMs, args.graded.storedMs)),
     latestMs,
+    sentMsLeft: Number.isFinite(args.msRemaining) ? Math.max(0, Math.min(limitMs, args.msRemaining)) : 0,
     drafts,
   };
   let counts: { t: number; parts: number }[] | null = null;

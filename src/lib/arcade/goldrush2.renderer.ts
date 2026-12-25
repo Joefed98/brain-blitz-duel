@@ -2,13 +2,15 @@
  * Gold Rush's plain art for goldrushRev 2 (docs/arcade-standard/goldrush.md "goldrushRev 2"): flat shapes on the sim's
  * own cells, a placeholder until the look is built. A cell is 30 world px and everything drawn for it stays inside it,
  * so what the player sees is what the sim collides. The camera follows the vehicle down the shaft. Display only: it
- * reads the state and never writes to it.
+ * reads the state and never writes to it. goldrushRev 3's rounds are drawn by goldrushDeep.renderer.ts (goldrush2ArtGame);
+ * what this file draws for them is the plain look they had before it.
  *
  * goldrushRev 3 (the deep dig) adds the depth: the four layers of ground are different earth (a colour and a mark each),
  * and a slim gauge down the right edge shows the layers and where the digger is, never what lies in them. The cave is
  * drawn a little smaller to leave the gauge its own strip, so it covers no cell.
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
+import { drawGoldrushDeep } from "./goldrushDeep.renderer";
 import { drawHudPill, HUD_PILL_GAP, HUD_PILL_H, hudPillWidth } from "./hudPill.renderer";
 import {
   goldrush2GameFor, goldrush2LayerOf, goldrush2LayerTop, GOLDRUSH_REV_DEEP, gr2IsGem, GR2_BED, GR2_BLAST_RADIUS, GR2_COLS, GR2_CRATE, GR2_DEPOT,
@@ -332,5 +334,11 @@ export function drawGoldrush2(ctx: CanvasRenderingContext2D, s: Goldrush2State, 
 
 /** The sim with this renderer's draw. */
 export function goldrush2ArtGame(level?: Level | null, rev: GoldrushDepotRev = GOLDRUSH_REV_DEEP): ArcadeGame<Goldrush2State, ArcadeInputEvent | null> {
-  return { ...goldrush2GameFor(level, rev), draw: (ctx, state, size) => drawGoldrush2(ctx, state, size) };
+  return { ...goldrush2GameFor(level, rev), draw: rev === GOLDRUSH_REV_DEEP ? (ctx, state, size) => drawGoldrushDeep(ctx, state, size) : (ctx, state, size) => drawGoldrush2(ctx, state, size) };
+}
+
+/** A finished round's last frame in its own revision's look (the reveal, the run summary, the demo); a goldrushRev 2 cave whole. */
+export function drawGoldrushDepot(ctx: CanvasRenderingContext2D, s: Goldrush2State, size: CanvasSize, reveal = false): void {
+  if (s.rev === GOLDRUSH_REV_DEEP) drawGoldrushDeep(ctx, s, size);
+  else drawGoldrush2(ctx, s, size, { reveal });
 }

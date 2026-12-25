@@ -96,18 +96,12 @@
     color: var(--jz-text-2);
   }
   .live-follow-name {
-    overflow: hidden;
     font-size: var(--jz-size-body);
     font-weight: 750;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .live-follow-sub {
-    overflow: hidden;
     font-size: var(--jz-size-caption);
     color: var(--jz-text-2);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .live-follow-stage {
     position: relative;
@@ -230,8 +224,6 @@
   }
   .live-reaction-name {
     max-width: 8em;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .live-reaction-emoji {
     line-height: 1;

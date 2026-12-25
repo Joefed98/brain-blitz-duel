@@ -14,8 +14,8 @@ Made by `bun scripts/shots/signed-compare.ts minigolf` (then reduced in size). `
 | [box-win.jpg](box-win.jpg) | 1, 17 | 1, 17 |
 | [box-loss-clock.jpg](box-loss-clock.jpg) | 1, 17, 18 | 1, 17, 18 |
 | [box-loss-strokes.jpg](box-loss-strokes.jpg) | 1, 17, 18 | 1, 17, 18 |
-| [3d/look-easy.jpg](3d/look-easy.jpg) | 2, 3, 4, 6, 7 | not captured by the tool: the software-drawn page was still on its intro |
-| [3d/look-expert.jpg](3d/look-expert.jpg) | 2, 3, 4, 6, 7 | as above |
+| [3d/look-easy.jpg](3d/look-easy.jpg) | 2, 3, 6, 7 | 2, 3, 6, 7 |
+| [3d/look-expert.jpg](3d/look-expert.jpg) | 2, 3, 6, 7 | 2, 3, 6, 7 |
 | [3d/finish-win.jpg](3d/finish-win.jpg) | 2, 15 | 2, 15 |
 | [3d/finish-loss-clock.jpg](3d/finish-loss-clock.jpg) | 2, 16 | 2, 16 |
 | [3d/finish-loss-strokes.jpg](3d/finish-loss-strokes.jpg) | 2, 16 | 2, 16 |
