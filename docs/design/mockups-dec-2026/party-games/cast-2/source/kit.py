@@ -114,15 +114,23 @@ class Suit(Make):
             z = Z(P); t = z.t(); d = np.full(t.shape, .05); q = z.on("ut"); d[q] = (.80 - t[q]) * .32; q = z.on("fs"); d[q] = (t[q] - .13) * .32; q = z.torso; w = (P[q] - J["wst"]) @ norm(J["Rc"][:, 2] + J["Rp"][:, 2]); d[q] = np.abs(w - .005) - .062; return d
         def fr(P): z = Z(P); q = z.torso; L = np.array([np.linalg.norm(z.L[k][1] - z.L[k][0]) for k in z.K]); r = z.t() * L[z.w]; r[q] = (P[q] - J["wst"]) @ norm(J["Rc"][:, 2] + J["Rp"][:, 2]); return r
         m.mark("cloth", a=(lambda P: a(Z(P))) if a else (lambda P: Z(P).side(stripe, legs, arms, True, at)), r=fr, **({"b": fb} if flex else {}))
-def rim(v, f, n):
-    """How far each corner of a plate is from the plate's own edge, so its material can border it."""
+def _even(f, e, k):
+    w = f[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2); c = np.bincount(w[:, 0], minlength=len(e)) + 1e-9
+    for _ in range(k): e = .5 * e + .5 * np.bincount(w[:, 0], e[w[:, 1]], len(e)) / c
+    return e.astype(np.float32)
+def rim(v, f, n, R=.020, F=.012):
+    """How far each corner of a plate is from the plate's own edge, so its material can border it. An edge is where the surface has turned a corner within R,
+    rounded or sharp: the mean of the directions it faces there gets shorter, and it does so smoothly, so the border runs true."""
     from scipy.spatial import cKDTree
     if n is None: n = np.zeros_like(v); t = v[f]; q = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); [np.add.at(n, f[:, i], q) for i in range(3)]; n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
-    T = cKDTree(v); s = np.median(np.linalg.norm(v[f[:, 0]] - v[f[:, 1]], axis=1)); _, i = T.query(v, 20, workers=1); d = (n[i] * n[:, None]).sum(-1).min(1); q = d < .10
+    if np.ptp((v - v.mean(0)) @ np.linalg.svd((v - v.mean(0))[::max(1, len(v) // 4000)], full_matrices=False)[2][2]) < .050:  # a thin blade: its corners are sharp, so look for them close to
+        s = np.median(np.linalg.norm(v[f[:, 0]] - v[f[:, 1]], axis=1)); _, i = cKDTree(v).query(v, 20, workers=2); q = (n[i] * n[:, None]).sum(-1).min(1) < .10
+        if q.sum() < 8: return np.full(len(v), .05, np.float32)
+        e, _ = cKDTree(v[q]).query(v, workers=2); return _even(f, np.maximum(e - s * .8, 0), 9)
+    d, i = cKDTree(v).query(v, min(180, len(v)), distance_upper_bound=R, workers=2); ok = d < R; i = np.where(ok, i, 0); m = n[i]; ok = ok & ((m * n[:, None]).sum(-1) > -.35); w = ok * (1 - (d / R) ** 2 * .6).clip(0); m = np.linalg.norm((m * w[..., None]).sum(1), axis=1) / w.sum(1)
+    q = m < .90
     if q.sum() < 8: return np.full(len(v), .05, np.float32)
-    e, _ = cKDTree(v[q]).query(v, workers=1); e = np.maximum(e - s * .8, 0); w = f[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2); c = np.bincount(w[:, 0], minlength=len(v)) + 1e-9
-    for _ in range(3): e = .5 * e + .5 * np.bincount(w[:, 0], e[w[:, 1]], len(v)) / c
-    return e.astype(np.float32)
+    e, _ = cKDTree(v[q]).query(v, workers=2); e = np.where(q, F * ((m - .74) / .16).clip(0, 1), F + e); return _even(f, e, 26)
 def flame_way(m): a, b = flow_of(m.pose["name"]); return norm(V(*a) * .5 + V(*b) * .5)
 import hashlib, inspect, pickle
 SRC = hashlib.md5(b"".join(open(p, "rb").read() for p in (os.path.join(CAST1, "body.py"), __file__))).hexdigest()[:10]
