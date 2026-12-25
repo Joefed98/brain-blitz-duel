@@ -46,7 +46,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 
 import { stakesText } from "./RatedMatchHeader";
 import { DivisionBarView, GameRow, JoulesLine, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
-import { TierMoment } from "./TierMoment";
+import { RankStep, TierMoment } from "./TierMoment";
 
 /** A player's card as the rated screens draw it: their look, title and, once placed, tier and rating in the pill. */
 export function RatedCard({ player, label }: { player: RatedPlayer; label?: string }) {
@@ -263,14 +263,30 @@ export function MatchResult({
   const graceLine = !placing && result.rating ? lastGraceLine(result.rating.after) : null;
   const moveSound = useRef(false);
   useEffect(() => {
-    if (moveSound.current || !move) return;
+    if (moveSound.current || !move) return undefined;
     moveSound.current = true;
-    if (move.kind === "divisionUp") soundCue("rated.divisionUp");
-    else if (move.kind === "demoted") soundCue("rated.demote");
+    // It lands half a second in (scenes/rank.tsx).
+    if (move.kind === "divisionUp") {
+      const id = window.setTimeout(() => soundCue("rated.divisionUp"), 500);
+      return () => window.clearTimeout(id);
+    }
+    if (move.kind === "demoted") soundCue("rated.demote");
+    return undefined;
   }, [move]);
 
   return (
     <div className="rt-screen rt-result" data-rated-screen={placing ? "placement-result" : "result"} data-outcome={result.outcome}>
+      {/* The signed small steps (24 Dec 2026), at the top of the page. A tier down: where you are and how far back it is,
+          with what you keep under it; no loss colour and never "demoted". */}
+      {move && result.rating && (move.kind === "divisionUp" || move.kind === "demoted") ? (
+        <RankStep move={move} rank={result.rating.after}>
+          {move.kind === "demoted" ? (
+            <p className="rt-kind-body" data-tier-move="demoted">
+              {demotionLines(move, result.rating.after.rating).keep}
+            </p>
+          ) : null}
+        </RankStep>
+      ) : null}
       <header className="rt-result-head jz-stripes">
         <MatchChips items={[pickLabel(match.pick), bestOfLabel(match.bestOf), `v ${them}`]} />
         <h1 className="jz-display rt-result-title">
@@ -355,8 +371,6 @@ export function MatchResult({
         </Panel>
       ) : null}
 
-      {move?.kind === "demoted" && result.rating ? <KindDemotion rank={result.rating.after} lines={demotionLines(move, result.rating.after.rating)} /> : null}
-
       {result.frozen ? (
         <p className="rt-frozen" data-frozen={result.frozen}>
           {FROZEN_LINES[result.frozen]}
@@ -435,26 +449,8 @@ export function MatchResult({
           </Button>
         ) : null}
       </div>
-      {result.rating ? <TierMoment matchId={match.id} move={move} rank={result.rating.after} /> : null}
+      {result.rating ? <TierMoment matchId={match.id} move={move} rank={result.rating.after} player={match.me} again={!!result.tierHeld} /> : null}
     </div>
-  );
-}
-
-/**
- * The kind demotion (Stage 7 PR 3): no red and never "demoted". Where you are, how close the way back is, and that your
- * season peak stays; the tier's own emblem beside it.
- */
-function KindDemotion({ rank, lines }: { rank: NonNullable<RatedResult["rating"]>["after"]; lines: { title: string; body: string } }) {
-  return (
-    <Panel pad className="rt-kind" data-tier-move="demoted">
-      <RankEmblem rank={rank} size={44} />
-      <span className="rt-kind-text">
-        <span className="rt-kind-title" data-one-line>
-          {lines.title}
-        </span>
-        <span className="rt-kind-body">{lines.body}</span>
-      </span>
-    </Panel>
   );
 }
 

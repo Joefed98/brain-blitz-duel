@@ -112,6 +112,8 @@ interface StandingsProps {
   continueState: ContinueState;
   /** The round's winner and the next round's game, above Continue. */
   extras?: StandingsExtras | undefined;
+  /** The lead change has just had its own moment (components/moments/stage): its voice and line aren't said again here. */
+  leadShown?: boolean | undefined;
 }
 
 const firstRange = (count: number) => `1–${Math.min(6, count)}`;
@@ -160,7 +162,7 @@ function useVisibleRange(list: RefObject<HTMLUListElement | null>, on: boolean, 
 }
 
 /** The ranked table between rounds in a room of three or more. */
-export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySlot, autoSeconds, continueState, extras }: StandingsProps) {
+export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySlot, autoSeconds, continueState, extras, leadShown = false }: StandingsProps) {
   const enter = useMomentEnter("fade");
   // The broadcast reveal (7 Nov 2026, src/lib/duel/standingsReveal.ts), with celebrations on: the rows
   // start in the previous order and land from last place up to 2nd, one at a time, each counting up and
@@ -178,6 +180,7 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
   useEffect(() => {
     if (leaderCued.current) return;
     leaderCued.current = true;
+    if (leadShown && isNewLeader(rows)) return;
     // The commentator captions the "new leader" line too (stage 9 PR 6), under the Commentator switch.
     if (isNewLeader(rows)) captionNewLeader(rows, mySlot);
     if (isNewLeader(rows)) queueVoice("voice.newLeader", 600);

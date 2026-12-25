@@ -1401,6 +1401,8 @@ export function queueVoice(id: VoiceId, delayMs = 0): void {
   attempt(Math.max(delayMs, busy > 0 ? busy + VOICE_GAP_MS : 0));
 }
 const VOICE_GAP_MS = 250;
+/** Whether a voice line is playing or about to. */
+export const voiceBusy = (): boolean => voiceBusyUntil > Date.now();
 /** Length of a voice line in ms: decoded file when loaded, else the manifest figure. */
 export function voiceDurationMs(id: VoiceId): number {
   const buffer = buffers.get(id);
