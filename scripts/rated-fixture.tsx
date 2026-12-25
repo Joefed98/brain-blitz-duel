@@ -7,6 +7,8 @@
 import type { JSX } from "react";
 
 import { PhoneShell } from "@/components/duel/PhoneShell";
+import { FoundMoment } from "@/components/moments/stage/moments";
+import { foundLine, ratedSeat } from "@/lib/rated/momentSeat";
 import { RatedHomeView } from "@/components/rated/RatedHome";
 import { DropoutBanner } from "@/components/duel/DropoutBanner";
 import { MatchResult, PlacementReveal, Searching, VsScreen } from "@/components/rated/RatedMatchScreens";
@@ -26,6 +28,8 @@ export type RatedScreenKey =
   | "home"
   | "home-placement"
   | "searching"
+  // The signed "Opponent found" (24 Dec 2026).
+  | "found"
   | "vs-live"
   | "vs-recorded"
   // Rooms and lobby build (24 Dec 2026): two bright card arts and a first meeting, as in the mockup.
@@ -167,10 +171,19 @@ const SEATS: SeatView[] = [
 const SEAT_IDS = SEATS.map((x) => x.seatId);
 const MULTI_GAMES: GameScore[][] = [SEAT_IDS.map((seatId, i) => ({ seatId, score: 200 - i * 20 })), SEAT_IDS.map((seatId, i) => ({ seatId, score: i * 20 }))];
 
+/** So long from now that the moment stands at its start; a screen entry moves the clock into it. */
+const FOUND_AT = Date.now() + 60_000;
 const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
   home: () => <RatedHomeView status={PLACED} />,
   "home-placement": () => <RatedHomeView status={PLACING} />,
   searching: () => <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 4000, range: 60, recordedAfterMs: 8000 }} onCancel={noop} />,
+  found: () => (
+    <>
+      <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 4000, range: 60, recordedAfterMs: 8000 }} onCancel={noop} />
+      <FoundMoment startedAt={FOUND_AT} rematch={false} me={ratedSeat(1, ME)} them={ratedSeat(2, SAM)} line={foundLine(MATCH)} />
+      <i hidden data-found-from={FOUND_AT} />
+    </>
+  ),
   "vs-live": () => <VsScreen match={{ ...MATCH, stakes: { win: 8, loss: -8 } }} nowMs={Date.now()} />,
   "vs-recorded": () => <VsScreen match={{ ...MATCH, headToHead: null, source: { kind: "recorded", label: "Recorded run · 2 h ago" } }} nowMs={Date.now()} />,
   "vs-art": () => (

@@ -55,13 +55,18 @@ export function FitName({
     const el = ref.current;
     const win = el?.ownerDocument.defaultView;
     if (!el || !win) return;
+    // A card drawn smaller (or larger) by a transform is measured at its own size: the drawn width over the layout one.
+    const drawn = () => {
+      const k = el.offsetWidth > 0 ? el.getBoundingClientRect().width / el.offsetWidth : 1;
+      return Math.abs(k - 1) < 0.03 || !(k > 0) ? 1 : k;
+    };
     const textWidth = () => {
       const range = document.createRange();
       range.selectNodeContents(el);
-      return range.getBoundingClientRect().width;
+      return range.getBoundingClientRect().width / drawn();
     };
     const roomEl = roomOf === "marked" ? (el.parentElement?.closest<HTMLElement>("[data-fit-room]") ?? null) : null;
-    const room = () => (roomEl ? roomEl.clientWidth - 1 : el.getBoundingClientRect().width - 1);
+    const room = () => (roomEl ? roomEl.clientWidth - 1 : el.getBoundingClientRect().width / drawn() - 1);
     const fits = () => textWidth() <= room();
     const setLines = (n: 1 | 2 | 3) => {
       if (n >= 2) el.setAttribute("data-name-lines", "2");
