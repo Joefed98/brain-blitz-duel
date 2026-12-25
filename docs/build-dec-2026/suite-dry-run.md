@@ -1,8 +1,8 @@
 # Full suite dry run, 24 December 2026
 
-Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20; `b04046f2`: play21, play22. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
+Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20; `b04046f2`: play21, play22, play23, play24, play25, play-theme-1. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 27 of 48 parts finished. So far 1040 check entries: 871 pass, 156 fail, 13 timeout.**
+**Progress: 31 of 48 parts finished. So far 1064 check entries: 879 pass, 170 fail, 15 timeout.**
 
 ## The head moved
 
@@ -199,21 +199,37 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | play21 | small-text-check.ts | fail | 164 s | FAIL small-text-check: 2 problem(s) in 602 texts | Matchmaker reveal: 30 s page waits; likely slowness here. Not confirmed. | no |
 | play21 | three-switch-check.ts | fail | 315 s | error: goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5196/practice?game=tilt | Tilt never rendered and the dev server then refused connections; likely no 3D graphics or slowness here. Not confirmed. | no |
 | play21 | three-tilt-browser-check.ts | fail | 325 s | error: goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5192/practice?game=tilt | Tilt never rendered and the dev server then refused connections; likely no 3D graphics or slowness here. Not confirmed. | no |
+| play22 | desktop-fairness-check.ts | fail | 189 s | FAIL: desktop fairness: 6 problem(s) | 6 problems; only the summary read. Not confirmed. | still failing there |
+| play22 | desktop-layout-check.ts@1/3 | fail | 655 s | FAIL Swish (bintoss, tall) 1440x900: canvas 303px wide for 434px CSS at pixel ratio 1 | Game canvases are drawn at lower resolution than their CSS size on desktop, and Cue Ball takes the tall layout, not rotate. Looks like a real fault; worth reading. | still failing there |
+| play22 | arena-world-check.ts@1/4 | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 3 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | still failing there |
+| play23 | desktop-layout-check.ts@2/3 | fail | 287 s | FAIL Flightpath (bullseye, tall) 1440x900: canvas 303px wide for 434px CSS at pixel ratio 1 | Same desktop canvas size fault on other games. | still failing there |
+| play23 | desktop-layout-check.ts@3/3 | fail | 278 s | FAIL Bomb Defusal (bomb, wide) 1440x900: canvas 603px wide for 402px CSS at pixel ratio 1 | Same desktop canvas size fault; Cue Ball takes the tall layout, not rotate. | still failing there |
+| play23 | arena-world-check.ts@2/4 | fail | 238 s | FAIL: arena-world-check (part 2/4): 8 problem(s) | 8 problems; only the summary read. Not confirmed. | still failing there |
+| play24 | arcade-play-desktop-check.ts@1/2 | fail | 798 s | FAIL orbit      runs  0 · ticks  887 · timer NaN→NaN s · frame 19.8 ms (baseline 16.7) · max step 0.0 px/tick | Frame times under 60 fps (Orbit, Flip, Vertigo): this machine has no GPU, so likely an environment limit. | no |
+| play24 | arena-world-check.ts@3/4 | fail | 284 s | FAIL: arena-world-check (part 3/4): 2 problem(s) | 2 problems; only the summary read. Not confirmed. | still failing there |
+| play25 | arcade-play-desktop-check.ts@2/2 | fail | 812 s | FAIL downhill   runs  0 · ticks  969 · timer NaN→NaN s · frame 45.9 ms (baseline —) · max step 0.0 px/tick | Downhill 45.9 ms a frame and no runs recorded. Slow frames are likely this machine; no runs is worth a look. | no |
+| play25 | arena-world-check.ts@4/4 | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 3 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | still failing there |
+| play-theme-1 | theme-check.tsx@1/80 | fail | 412 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-1 | theme-check.tsx@9/80 | fail | 292 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-1 | theme-check.tsx@17/80 | fail | 297 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-1 | theme-check.tsx@25/80 | fail | 276 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-1 | theme-check.tsx@33/80 | fail | 308 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-1 | theme-check.tsx@41/80 | fail | 277 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
 
 ## Ten slowest checks
 
 | Check | Part | Result | Time |
 | --- | --- | --- | --- |
 | answer-board-size-check.ts | play21 | fail | 908 s |
+| arcade-play-desktop-check.ts@2/2 | play25 | fail | 812 s |
+| arcade-play-desktop-check.ts@1/2 | play24 | fail | 798 s |
+| desktop-layout-check.ts@1/3 | play22 | fail | 655 s |
 | arcade-play-check.ts@1/5 | play1 | fail | 582 s |
 | arcade-play-check.ts@5/5 | play5 | pass | 547 s |
 | arcade-play-check.ts@2/5 | play2 | fail | 530 s |
 | arcade-play-check.ts@4/5 | play4 | fail | 524 s |
 | arcade-play-check.ts@3/5 | play3 | fail | 511 s |
 | standard-live-check.ts | play9 | pass | 450 s |
-| safe-area-screens-check.tsx | play4 | fail | 419 s |
-| bottom-clearance-check.ts@2/8 | play7 | fail | 376 s |
-| bottom-clearance-check.ts@7/8 | play12 | fail | 365 s |
 
 ## Every check by name
 
@@ -1392,15 +1408,54 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | practice-flow-check.ts@3/5 | pass | 198.9 s |
 | room-go-check.ts@3/3 | pass | 123.1 s |
 
-### play22 (running)
+### play22 (finished, 5 entries, 23.8 min)
 
-### play23 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| desktop-fairness-check.ts | fail | 188.6 s |
+| desktop-layout-check.ts@1/3 | fail | 655.5 s |
+| arena-world-check.ts@1/4 | timeout | 300.1 s |
+| names-fit-check.ts@1/6 | pass | 144.6 s |
+| names-fit-check.ts@5/6 | pass | 138.6 s |
 
-### play24 (not started)
+### play23 (finished, 5 entries, 17.3 min)
 
-### play25 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| desktop-layout-check.ts@2/3 | fail | 287.3 s |
+| desktop-layout-check.ts@3/3 | fail | 277.6 s |
+| arena-world-check.ts@2/4 | fail | 238.5 s |
+| names-fit-check.ts@2/6 | pass | 117.7 s |
+| names-fit-check.ts@6/6 | pass | 115.3 s |
 
-### play-theme-1 (not started)
+### play24 (finished, 4 entries, 23.6 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| arcade-play-desktop-check.ts@1/2 | fail | 798.2 s |
+| arena-world-check.ts@3/4 | fail | 284.3 s |
+| card-art-fit-check.tsx@1/2 | pass | 199.9 s |
+| names-fit-check.ts@3/6 | pass | 135.5 s |
+
+### play25 (finished, 4 entries, 24.3 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| arcade-play-desktop-check.ts@2/2 | fail | 812.5 s |
+| arena-world-check.ts@4/4 | timeout | 300.1 s |
+| card-art-fit-check.tsx@2/2 | pass | 216.0 s |
+| names-fit-check.ts@4/6 | pass | 131.8 s |
+
+### play-theme-1 (running, 6 entries, 31.0 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@1/80 | fail | 412.2 s |
+| theme-check.tsx@9/80 | fail | 291.8 s |
+| theme-check.tsx@17/80 | fail | 297.4 s |
+| theme-check.tsx@25/80 | fail | 275.8 s |
+| theme-check.tsx@33/80 | fail | 307.6 s |
+| theme-check.tsx@41/80 | fail | 277.2 s |
 
 ### play-theme-2 (not started)
 
