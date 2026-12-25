@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joulz sound gaps</title>
+<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing three promotion sounds and seven game sounds made again from notes, and wave 6, loose ends in ten games from Moon Climb to Bomb Defusal. Dark, one column, made for a phone. Also: sound picker, audio takes.">
+<style>
+:root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, sans-serif; }
+main { max-width:900px; margin:0 auto; padding:20px 16px 120px; }
+h1 { font-size:26px; line-height:1.2; margin:0 0 8px; }
+h2 { font-size:20px; margin:32px 0 10px; }
+p { margin:0 0 10px; color:var(--text2); }
+.row { border-top:1px solid var(--line); padding:14px 0; }
+.name { font-weight:700; }
+.what, .quiet, .slot, .prompt { color:var(--text2); font-size:14px; }
+.prompt { border-left:2px solid var(--line); padding-left:10px; margin:0 0 8px; }
+.app { color:var(--gold); font-size:14px; }
+.prompt b { color:var(--text); }
+.slot { font-family:ui-monospace, monospace; font-size:13px; overflow-wrap:anywhere; }
+.takes { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; align-items:center; }
+button, select, input { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:10px; min-height:44px; padding:8px 14px; }
+button { cursor:pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+button.playing { border-color:var(--cyan); color:var(--cyan); }
+button[aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:var(--bg); font-weight:700; }
+.gap { flex-basis:100%; height:0; }
+select { max-width:100%; }
+input.note { width:100%; }
+.bar { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--line); }
+.bar div { max-width:900px; margin:0 auto; padding:10px 16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.bar span { flex:1 1 150px; }
+textarea { width:100%; height:200px; margin-top:12px; font:13px/1.4 ui-monospace, monospace; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Sound gaps</h1>
+<p>Play each take, then choose one or Neither. Your picks and notes are saved in this browser as you go. When you are done, press Copy picks and paste the list back to Claude.</p>
+<p><b>Promotion, all electricity:</b> Storm, Lightning and Top 500 again, with no fanfare, choir or orchestra. <b>Wave 5 again, from your notes:</b> Puck Rush, Vertigo's metal ball and Outpost. <b>Wave 6, the last one:</b> loose ends in ten games. Use Show to do one game at a time. Vertigo's ball rolling and Moon Climb's sliding play round and round until you tap them again.</p>
+<p>None of these sounds is in the app yet.</p>
+<label>Show <select id="filter"></select></label>
+<div id="list"></div>
+<textarea id="out" hidden readonly aria-label="Your picks"></textarea>
+</main>
+<div class="bar"><div><span id="count" role="status"></span><button id="copy">Copy picks</button></div></div>
+<script>
+const SOUNDS = [{"id": "w3d.rated.promote.storm", "slot": "rated.promote.storm", "name": "Promotion 4 of 6: Storm", "what": "The fourth step up. A different style this time: no music, all storm and electricity. Take 4 was made earlier and you have not heard it.", "group": "Promotion, all electricity", "loop": false, "prompts": [{"takes": "Take 1 and 2 and 3", "text": "Violent electrical storm sound effect: a sharp crackle of static, then one close lightning strike splits the air with a hard crack, forks of electricity zapping and sizzling left and right through whipping wind, a tight thunder clap punching underneath. Wild, dangerous, thrilling. Pure sound design, no music, no notes, no horns, no choir. Bright and loud, instant start, no voice."}, {"takes": "Take 4", "text": "You command the storm: howling wind whips up fast, electricity crackles and forks all around, then a sharp lightning crack bursts open into a mighty buzzing electric power chord in C major with thunder rolling away behind it. Wild, dangerous, thrilling, proud. A real electrical storm in tune with a victory. Premium cinematic game reward sound, instant start, no voice, no crowd."}], "takes": [{"n": 1, "src": "wave3d/rated.promote.storm.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave3d/rated.promote.storm.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave3d/rated.promote.storm.take3.mp3", "quiet": false, "flag": ""}, {"n": 4, "src": "wave3d/rated.promote.storm.take4.mp3", "quiet": false, "flag": ""}]}, {"id": "w3d.rated.promote.lightning", "slot": "rated.promote.lightning", "name": "Promotion 5 of 6: Lightning", "what": "The fifth step up. No fanfare this time. Your fallback, take 2 of the last set, is here as Old. Take 4 was made earlier and you have not heard it.", "group": "Promotion, all electricity", "loop": false, "prompts": [{"takes": "Take 1 and 2 and 3", "text": "Emphatic lightning power-up sound effect: electricity charges up in a fast rising revving whine, then a gigantic razor-sharp lightning strike cracks right on top of you, a second strike straight after, and blazing arcs of high voltage zap and crackle outward before sizzling out. Electrifying, explosive, exciting. Pure sound design, no music, no fanfare, no brass, no choir. Bright, very powerful, no voice."}, {"takes": "Take 4", "text": "Struck by golden lightning and loving it: electricity charges up in a fast rising whine, then an enormous razor-sharp lightning strike cracks right on top of you, and again, zaps and sparks tearing outward into a huge blazing electric C major power chord that keeps buzzing and crackling. Electrifying, explosive, unstoppable. Premium cinematic game reward sound, instant start, no voice, no crowd."}], "takes": [{"n": 1, "src": "wave3d/rated.promote.lightning.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave3d/rated.promote.lightning.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave3d/rated.promote.lightning.take3.mp3", "quiet": false, "flag": ""}, {"n": 4, "src": "wave3d/rated.promote.lightning.take4.mp3", "quiet": false, "flag": ""}, {"n": "old", "src": "wave3c/rated.promote.lightning.take2.mp3", "quiet": false, "flag": ""}]}, {"id": "w3d.rated.promote.top500", "slot": "rated.promote.top500", "name": "Promotion 6 of 6: Top 500", "what": "The very top. No choir and no orchestra: it revs, then it hits. Take 4 was made earlier and you have not heard it.", "group": "Promotion, all electricity", "loop": false, "prompts": [{"takes": "Take 1 and 2 and 3", "text": "Ultimate power unleashed sound effect: a huge electric engine revs up twice, higher and angrier, crackling to breaking point, then a colossal explosion of lightning, several massive strikes slamming at once, and thick roaring arcs of high voltage tear outward, zapping and sparking as they die away. Unstoppable, thrilling, hits very hard. Pure sound design, no music, no choir, no orchestra. Bright, huge, no voice."}, {"takes": "Take 4", "text": "A legend is made: an electric turbine revs up hard and fast, crackling, then a colossal hit, lightning exploding with triumphant brass, wordless choir and roaring electric synths on one gigantic C major chord. Arcs of electricity crackle and zap all through it as it rings and slowly sparks out. The greatest achievement, it hits hard. In tune. Premium cinematic game reward sound, no spoken words, no crowd."}], "takes": [{"n": 1, "src": "wave3d/rated.promote.top500.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave3d/rated.promote.top500.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave3d/rated.promote.top500.take3.mp3", "quiet": false, "flag": ""}, {"n": 4, "src": "wave3d/rated.promote.top500.take4.mp3", "quiet": false, "flag": ""}]}, {"id": "w5b.puckrush.shot", "slot": "puckrush.shot", "name": "Puck Rush: a shot", "what": "You hit the puck. The app plays it louder the harder you hit. You asked for the ping of an air hockey puck.", "group": "Wave 5 again, from your notes", "loop": false, "prompts": [{"takes": "The", "text": "Air hockey puck struck by a mallet on an arcade table: one bright hard plastic ping, a snappy click with a short ringing tick to it. Crisp, light, fast, satisfying. One single hit, dry, mid and high frequencies, instant start, no bounce after, no bass, no voice."}], "takes": [{"n": 1, "src": "wave5b/puckrush.shot.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave5b/puckrush.shot.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave5b/puckrush.shot.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w5b.puckrush.goal", "slot": "puckrush.goal", "name": "Puck Rush: a goal", "what": "You score. You asked for a happy digital arcade ping.", "group": "Wave 5 again, from your notes", "loop": false, "prompts": [{"takes": "The", "text": "You scored, happy little arcade machine: two quick bright digital beeps jumping up into a sparkling high ping, C E then a ringing high G, cheerful retro game chip tones. Joyful, cheeky, instantly rewarding. C major, perfectly in tune. Premium game reward sound, instant start, clean ending, no horn, no bass, no voice, no crowd."}], "takes": [{"n": 1, "src": "wave5b/puckrush.goal.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave5b/puckrush.goal.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave5b/puckrush.goal.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w5b.vertigo.hum", "slot": "vertigo.hum", "name": "Vertigo: the ball rolls", "what": "Plays round and round, quietly, all run long. Now a metal ball rolling on the stone road.", "group": "Wave 5 again, from your notes", "loop": true, "prompts": [{"takes": "The", "text": "Seamless loop of a solid steel ball rolling fast and steadily along a smooth stone track: a continuous smooth metallic rolling whirr with a faint bright ring. Completely even from start to finish, no bumps, no hits, no swells, no deep rumble, no voice."}], "takes": [{"n": 1, "src": "wave5b/vertigo.hum.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave5b/vertigo.hum.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave5b/vertigo.hum.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w5b.vertigo.hop", "slot": "vertigo.hop", "name": "Vertigo: a hop", "what": "The metal ball hops off the road.", "group": "Wave 5 again, from your notes", "loop": false, "prompts": [{"takes": "The", "text": "Steel ball springing off a stone track into the air: one quick bright metallic ting and a light lifting whoosh as it leaves the ground. Nimble, springy, playful. Very short, mid and high frequencies, instant start, clean ending, no bass, no voice."}], "takes": [{"n": 1, "src": "wave5b/vertigo.hop.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave5b/vertigo.hop.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave5b/vertigo.hop.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w5b.vertigo.land", "slot": "vertigo.land", "name": "Vertigo: a landing", "what": "The metal ball lands. It plays often.", "group": "Wave 5 again, from your notes", "loop": false, "prompts": [{"takes": "The", "text": "Solid steel ball landing on a stone track: one firm clean metal clack on stone with a tiny ring. Weighty but neat, one single hit, dry, clear on a small phone speaker, instant start, no second bounce, no boom, no voice."}], "takes": [{"n": 1, "src": "wave5b/vertigo.land.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave5b/vertigo.land.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave5b/vertigo.land.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w5b.outpost.upgrade", "slot": "outpost.upgrade", "name": "Outpost: an upgrade", "what": "You upgrade a tower. You asked for reinforcement and warfare.", "group": "Wave 5 again, from your notes", "loop": false, "prompts": [{"takes": "The", "text": "Battlefield reinforcement: heavy armour plates slam and lock onto a war tower, two fast hard metal clanks with a ratchet between, then the big gun cocks, loaded and ready. Tough, military, powerful. Mid frequencies with bright metal edges, tight and punchy, instant start, clean ending, no music, no deep boom, no voice."}], "takes": [{"n": 1, "src": "wave5b/outpost.upgrade.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave5b/outpost.upgrade.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave5b/outpost.upgrade.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w5b.outpost.heart", "slot": "outpost.heart", "name": "Outpost: a heart lost", "what": "An enemy gets through. You asked for damage, a life lost.", "group": "Wave 5 again, from your notes", "loop": false, "prompts": [{"takes": "The", "text": "Base under attack, taking damage: a hard crunching impact smashes into armour, metal buckling and glass cracking, with a short falling electronic hurt tone, a life gone. Painful, serious, urgent. Mid frequencies, dry and punchy, clear on a small phone speaker, instant start, no bubbles, no water, no buzzer, no voice."}], "takes": [{"n": 1, "src": "wave5b/outpost.heart.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave5b/outpost.heart.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave5b/outpost.heart.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.ricochet.scuff", "slot": "ricochet.scuff", "name": "Moon Climb: sliding", "what": "Plays round and round, quietly, while Captain Joulz slides down moss or ice.", "group": "Wave 6: Moon Climb", "loop": true, "prompts": [{"takes": "The", "text": "Seamless loop of a boot and gloved hand sliding steadily down a cold stone wall: a soft gritty continuous scrape with an airy hiss. Completely even from start to finish, no stops, no bumps, no swells, no bass, no voice."}], "takes": [{"n": 1, "src": "wave6/ricochet.scuff.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/ricochet.scuff.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/ricochet.scuff.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.ricochet.fallWhistle", "slot": "ricochet.fallWhistle", "name": "Moon Climb: knocked down", "what": "A blade or throwing star hits you and you tumble. It plays with the hit.", "group": "Wave 6: Moon Climb", "loop": false, "prompts": [{"takes": "The", "text": "Tumbling down a moonlit tower: one quick falling whistle of air sliding downward with a cape flapping hard. A gasp, a drop, then caught. Mid and high frequencies, instant start, fades cleanly, no impact, no cartoon slide whistle, no scream, no voice."}], "takes": [{"n": 1, "src": "wave6/ricochet.fallWhistle.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/ricochet.fallWhistle.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/ricochet.fallWhistle.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.ricochet.lanternSway", "slot": "ricochet.lanternSway", "name": "Moon Climb: catching a lantern", "what": "You grab a sky lantern and it brightens and sways.", "group": "Wave 6: Moon Climb", "loop": false, "prompts": [{"takes": "The", "text": "Safe in the night sky: a paper lantern flares warmly to life with a soft fluttering glow, a light paper creak and one small golden bell shimmer. Relief, wonder, lifting off. Gentle, mid and high frequencies, instant start, clean ending, no bass, no voice."}], "takes": [{"n": 1, "src": "wave6/ricochet.lanternSway.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/ricochet.lanternSway.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/ricochet.lanternSway.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.bintoss.basket", "slot": "bintoss.basket", "name": "Swish: in the bin", "what": "The paper ball drops in the red bin. It plays often.", "group": "Wave 6: Swish", "loop": false, "prompts": [{"takes": "The", "text": "Perfect throw, so satisfying: a crumpled paper ball drops into an office bin with a crisp paper rustle and a neat light hollow plastic pop. Tidy, pleasing, a little proud. One single drop, very short, dry, clear on a small phone speaker, instant start, no bass, no voice."}], "takes": [{"n": 1, "src": "wave6/bintoss.basket.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/bintoss.basket.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/bintoss.basket.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.bintoss.missBounce", "slot": "bintoss.missBounce", "name": "Swish: a miss", "what": "The paper ball misses and lands.", "group": "Wave 6: Swish", "loop": false, "prompts": [{"takes": "The", "text": "Crumpled paper ball hitting a wooden office floor: one light papery pat with a tiny scrunch as it stops. Soft, dry, a small near miss. One single hit, very short, mid and high frequencies, instant start, no bounce after, no voice."}], "takes": [{"n": 1, "src": "wave6/bintoss.missBounce.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/bintoss.missBounce.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/bintoss.missBounce.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.bintoss.wobble", "slot": "bintoss.wobble", "name": "Swish: on the rim", "what": "The paper ball catches the rim of the bin.", "group": "Wave 6: Swish", "loop": false, "prompts": [{"takes": "The", "text": "Crumpled paper ball clipping the rim of a plastic bin: one quick light hollow plastic tick with a papery scuff. Tense, will it drop? One single hit, very short, dry, mid and high frequencies, instant start, no bass, no voice."}], "takes": [{"n": 1, "src": "wave6/bintoss.wobble.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/bintoss.wobble.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/bintoss.wobble.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.bullseye.thud", "slot": "bullseye.thud", "name": "Flightpath: an arrow lands", "what": "Your arrow hits the straw target. It plays every shot.", "group": "Wave 6: Flightpath", "loop": false, "prompts": [{"takes": "The", "text": "Archery arrow hitting a straw target: one sharp punchy thwack with a quick shiver of the shaft after. Accurate, solid, satisfying. One single hit, dry, outdoor, clear mid frequencies for a phone speaker, instant start, no whoosh before, no deep boom, no voice."}], "takes": [{"n": 1, "src": "wave6/bullseye.thud.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/bullseye.thud.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/bullseye.thud.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.bullseye.bull", "slot": "bullseye.bull", "name": "Flightpath: a ten", "what": "Your arrow hits the gold. It plays with the arrow landing.", "group": "Wave 6: Flightpath", "loop": false, "prompts": [{"takes": "The", "text": "Dead centre, pure gold: one bright golden bell strike blooming instantly into a warm sparkling C major shimmer. Proud, precise, the sun coming out. In tune. Premium game reward sound, instant start, clean ending, no bass, no voice, no crowd."}], "takes": [{"n": 1, "src": "wave6/bullseye.bull.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/bullseye.bull.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/bullseye.bull.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.maze.gateShut", "slot": "maze.gateShut", "name": "Labyrinth: a shut gate", "what": "You run into a gate while it is shut.", "group": "Wave 6: Labyrinth", "loop": false, "prompts": [{"takes": "The", "text": "Marble knocking against a small shut iron garden gate: one light metal clink and a short rattle of the bars. Blocked, wait a moment, never harsh. Very short, dry, mid and high frequencies, instant start, no ring, no bass, no voice."}], "takes": [{"n": 1, "src": "wave6/maze.gateShut.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/maze.gateShut.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/maze.gateShut.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.maze.gatePass", "slot": "maze.gatePass", "name": "Labyrinth: through a gate", "what": "You pass through an open gate.", "group": "Wave 6: Labyrinth", "loop": false, "prompts": [{"takes": "The", "text": "Through just in time: a small iron garden gate latch clicks open and a light bright whoosh of air slips past with a tiny glint. Quick, free, clever. Very short, mid and high frequencies, instant start, clean ending, no creak, no bass, no voice."}], "takes": [{"n": 1, "src": "wave6/maze.gatePass.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/maze.gatePass.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/maze.gatePass.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.flip.sweetGold", "slot": "flip.sweetGold", "name": "Roofbound: a golden landing", "what": "You land on the sweet spot in a puff of gold.", "group": "Wave 6: Roofbound", "loop": false, "prompts": [{"takes": "The", "text": "Nailed it: a neat soft landing bursts into a puff of glittering gold dust, bright crystalline sparkles rising on a warm C major shimmer over a small crackle of lava. Slick, precise, golden. In tune. Premium game reward sound, instant start, clean ending, no bass, no voice."}], "takes": [{"n": 1, "src": "wave6/flip.sweetGold.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/flip.sweetGold.take2.mp3", "quiet": false, "flag": "quiet"}, {"n": 3, "src": "wave6/flip.sweetGold.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.laser.gem", "slot": "laser.gem", "name": "Lightbender: a gem lights", "what": "Your beam reaches a gem.", "group": "Wave 6: Lightbender", "loop": false, "prompts": [{"takes": "The", "text": "The beam finds it: a crystal gem lights up with one clear glassy ping and a warm electric glow blooming inside it. Bright, magical, clever. A single note, C, perfectly in tune. Premium game reward sound, instant start, clean ending, no bass, no voice."}], "takes": [{"n": 1, "src": "wave6/laser.gem.take1.mp3", "quiet": false, "flag": "out of key"}, {"n": 2, "src": "wave6/laser.gem.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/laser.gem.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.pipes.valve", "slot": "pipes.valve", "name": "Pipeline: the valve opens", "what": "You open the valve, and again as the pipes fill on a win.", "group": "Wave 6: Pipeline", "loop": false, "prompts": [{"takes": "The", "text": "Red valve wheel spun open: one quick metal squeak and clunk, then clean water rushes brightly into steel pipes. Release, relief, it is flowing. Mid and high frequencies, instant start, clean ending, no deep rumble, no drips, no voice."}], "takes": [{"n": 1, "src": "wave6/pipes.valve.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/pipes.valve.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/pipes.valve.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.pairmatch.turnOver", "slot": "pairmatch.turnOver", "name": "Matchmaker: the cards turn over", "what": "The look at the cards ends and they all turn face down.", "group": "Wave 6: Matchmaker", "loop": false, "prompts": [{"takes": "The", "text": "A whole table of smooth cards flipping face down in one quick ripple: a fast light run of crisp card flicks from left to right, ending together. Neat, playful, ready to start. Dry, mid and high frequencies, instant start, clean ending, no shuffle, no bass, no voice."}], "takes": [{"n": 1, "src": "wave6/pairmatch.turnOver.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/pairmatch.turnOver.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/pairmatch.turnOver.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.bomb.clueDone", "slot": "bomb.clueDone", "name": "Bomb Defusal: a clue done", "what": "Every step on one clue card is made.", "group": "Wave 6: Bomb Defusal", "loop": false, "prompts": [{"takes": "The", "text": "One step safer: a small crisp switch click and one clean electronic confirm blip, a green light coming on. Tense but reassuring, precise. Very short, dry, mid and high frequencies, instant start, clean ending, no alarm, no bass, no voice."}], "takes": [{"n": 1, "src": "wave6/bomb.clueDone.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave6/bomb.clueDone.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave6/bomb.clueDone.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w6.tendrop.refused", "slot": "tendrop.refused", "name": "Tenfall: a refused tile", "what": "You tap a tile that cannot be used. This would reuse a sound the app already has (trail.refused.mp3), at no cost.", "group": "Wave 6: Tenfall", "free": true, "prompts": [], "takes": [{"n": 1, "src": "../../../public/sounds/trail.refused.mp3", "quiet": false, "flag": ""}]}];
+const KEY = "joulz-sound-gaps-dec25";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* no storage: picks last until the page closes */ }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* as above */ } tally(); };
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const player = new Audio();
+let on = null;
+const stop = () => { player.pause(); if (on) on.classList.remove("playing"); on = null; };
+player.addEventListener("ended", stop);
+// On the web each take is fetched whole before it plays, a little ahead of the scroll, so a tap starts it at once.
+const web = location.protocol.startsWith("http");
+const ready = new Map(), loading = new Map(), packs = new Map();
+const get = (url, as) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r[as](); });
+// On the web a wave's takes come in one file: "pack.json#take", each take as base64.
+function bytes(src) {
+  const [file, take] = src.split("#");
+  if (!take) return get(src, "arrayBuffer");
+  if (!packs.has(file)) packs.set(file, get(file, "json").catch((e) => { packs.delete(file); throw e; }));
+  return packs.get(file).then((p) => Uint8Array.from(atob(p[take]), (c) => c.charCodeAt(0)));
+}
+function load(src) {
+  if (!web || src.startsWith("data:")) { ready.set(src, src); return Promise.resolve(src); }
+  if (!loading.has(src)) loading.set(src, bytes(src)
+    .then((b) => { const u = URL.createObjectURL(new Blob([b], { type: "audio/mpeg" })); ready.set(src, u); return u; })
+    .catch((e) => { loading.delete(src); throw e; }));
+  return loading.get(src);
+}
+const near = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); for (const k of e.target.takes) load(k.src).catch(() => {}); } }, { rootMargin: "800px" });
+async function play(btn, src, loop) {
+  const same = on === btn;
+  stop();
+  if (same) return;
+  on = btn; btn.classList.add("playing");
+  try {
+    const url = ready.get(src) || await load(src);
+    if (on !== btn) return;
+    player.src = url; player.loop = !!loop;
+    await player.play();
+    btn.textContent = btn.dataset.label;
+  } catch (e) {
+    if (on !== btn || e.name === "AbortError") return;
+    stop(); btn.textContent = `${btn.dataset.label}: did not play, tap again`;
+  }
+}
+function tally() {
+  const n = SOUNDS.filter((s) => saved[s.id] && saved[s.id].pick).length;
+  $("count").textContent = `${n} of ${SOUNDS.length} picked`;
+}
+function row(s) {
+  const r = el("div", "row"); r.dataset.id = s.id;
+  r.takes = s.takes; near.observe(r);
+  r.append(el("div", "name", s.name), el("div", "slot", s.slot), el("div", "what", s.what));
+  if (s.app) r.append(el("div", "app", s.app));
+  const t = el("div", "takes");
+  for (const k of s.takes) {
+    const b = el("button", "", s.free ? "\u25B6 Play" : k.n === "old" ? "\u25B6 Old" : `\u25B6 Take ${k.n}`);
+    b.dataset.label = b.textContent;
+    b.setAttribute("aria-label", `Play take ${k.n} of ${s.name}`);
+    b.onclick = () => play(b, k.src, s.loop);
+    t.append(b);
+  }
+  t.append(el("span", "gap"));
+  const picks = [...s.takes.map((k) => [String(k.n), s.free ? "Use it" : k.n === "old" ? "Keep old" : `Pick ${k.n}`]), ["neither", "Neither"]].map(([v, label]) => {
+    const b = el("button", "", label); b.dataset.pick = v;
+    b.setAttribute("aria-label", `${label}, ${s.name}`);
+    b.onclick = () => { const e = saved[s.id] ||= {}; e.pick = e.pick === v ? "" : v; keep(); show(); };
+    t.append(b); return b;
+  });
+  const show = () => picks.forEach((b) => b.setAttribute("aria-pressed", String((saved[s.id] || {}).pick === b.dataset.pick)));
+  show(); r.append(t);
+  const quiet = s.takes.filter((k) => k.quiet).map((k) => k.n);
+  if (quiet.length) r.append(el("div", "quiet", `Take ${quiet.join(" and ")} came out quieter than the rest of the app's sounds.`));
+  for (const k of s.takes) if (k.flag) r.append(el("div", "quiet", `Take ${k.n} measures ${k.flag}.`));
+  for (const p of s.prompts || []) { const d = el("p", "prompt"); d.append(el("b", "", `${p.takes} prompt: `), p.text); if (p.made) d.append(` (Made from ${p.made}.)`); r.append(d); }
+  const n = el("input", "note"); n.placeholder = "Note (optional)"; n.setAttribute("aria-label", `Note for ${s.name}`);
+  n.value = (saved[s.id] || {}).note || "";
+  n.oninput = () => { (saved[s.id] ||= {}).note = n.value; keep(); };
+  r.append(n);
+  return r;
+}
+const groups = [...new Set(SOUNDS.map((s) => s.group))];
+$("filter").append(new Option("Everything", ""), ...groups.map((g) => new Option(g, g)));
+function draw() {
+  stop();
+  const only = $("filter").value;
+  $("list").replaceChildren(...groups.filter((g) => !only || g === only).flatMap((g) => [el("h2", "", g), ...SOUNDS.filter((s) => s.group === g).map(row)]));
+}
+$("filter").onchange = draw;
+$("copy").onclick = async () => {
+  const text = SOUNDS.filter((s) => saved[s.id] && (saved[s.id].pick || saved[s.id].note)).map((s) => {
+    const { pick, note } = saved[s.id];
+    return `${s.id}: ${pick === "neither" ? "neither" : pick ? "take " + pick : "no pick"}${note ? " (" + note + ")" : ""}`;
+  }).join("\n") || "No picks yet.";
+  $("out").value = text; $("out").hidden = false;
+  try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; }
+  catch { $("out").focus(); $("out").select(); $("copy").textContent = "Select and copy above"; }
+  setTimeout(() => { $("copy").textContent = "Copy picks"; }, 2500);
+};
+// A new version of the page reloads it: carry the picks over even where the browser keeps no storage.
+window.claude?.hot?.snapshot(() => saved);
+const start = (d) => { if (d && !Object.keys(saved).length) saved = { ...d }; draw(); tally(); };
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start();
+</script>
+</body>
+</html>
