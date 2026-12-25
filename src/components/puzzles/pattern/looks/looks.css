@@ -33,6 +33,10 @@
 [data-puzzle-surface] .look-btn[data-wide][data-puzzle-action] { width: 80px; height: 45px; min-height: 45px !important; }
 [data-puzzle-surface] .look-btn[data-puzzle-icon]::before { content: none; }
 
+/* The signed overview's strip for the count is 42px (the shared one is 36), the board 6px lower with it. */
+[data-play-count-room]:has([data-bp-look="dec24"], [data-blu-look], [data-chroma-look], [data-topsy-look], [data-skid-look], [data-light-look]) .play-count { min-height: 42px; }
+[data-play-count-room]:has([data-bp-look="dec24"], [data-blu-look], [data-chroma-look], [data-topsy-look], [data-skid-look], [data-light-look]) [data-game-stage] { padding-top: 42px; }
+
 /* A finish: every moving part takes its delay from the root's clock, so any moment of it can be drawn. */
 .look-finish { position: absolute; inset: 0; pointer-events: none; }
 .look-finish [data-fx], .look-finish[data-fx] {
@@ -57,6 +61,11 @@
   opacity: 1;
   background: linear-gradient(to top, color-mix(in srgb, var(--screen-edge) 50%, transparent) calc(env(safe-area-inset-bottom, 0px) + 16px), transparent);
 }
+
+/* A box arrives with its rows blank, as signed; each row's words come up as its figure starts, the line last. */
+.box-fill { transition: color 180ms ease-out calc(120ms + var(--i, 0) * 110ms); }
+.box-fill--line { transition: color 180ms ease-out 460ms; }
+[data-stage="arriving"] :is(.box-fill, .box-fill--line) { color: transparent; transition: none; }
 
 /* A box's stored fact in words where a figure would stand. */
 .box-words { font-size: 13px; line-height: 1.1; letter-spacing: 0; white-space: nowrap; }
