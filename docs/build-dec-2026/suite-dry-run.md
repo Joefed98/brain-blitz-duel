@@ -1,8 +1,8 @@
 # Full suite dry run, 24 December 2026
 
-Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
+Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 10 of 48 parts finished. So far 930 check entries: 811 pass, 111 fail, 8 timeout.**
+**Progress: 16 of 48 parts finished. So far 949 check entries: 818 pass, 123 fail, 8 timeout.**
 
 ## The head moved
 
@@ -147,21 +147,33 @@ It moved a third time, to `70772f0c`, after part e (689 files: the looks and pol
 | play3 | beat-hold-browser-check.tsx | fail | 61 s | FAIL practice solve: the beat is drawn over the still, bright board | The opening beat and reveal never appear as expected; could be real or slowness here. Not confirmed. | no |
 | play3 | first-paint-check.ts | timeout | 300 s | FAIL practice reaction (Flash): did not run | Flash did not run before the time limit; likely slowness here. Not confirmed. | still failing there |
 | play3 | arcade-play-check.ts@3/5 | fail | 511 s | FAIL cross      runs  2 · ticks  938 · timer 90→89 s · frame 16.7 ms (baseline 16.7) · max step 26.0 px/tick (walker at tick 43) | Spacewalk arena shape differs from its world aspect. Not confirmed. | no |
+| play4 | safe-area-screens-check.tsx | fail | 419 s | FAIL room play header puzzle Box Six 2 of 7 414x896 iPhone 11 home-screen app: goal line at 48: want directly under the header | The goal line is not directly under the puzzle header (Box Six, Don't Break the Chain); likely the new looks moved it. Could be real. | no |
+| play4 | arcade-play-check.ts@4/5 | fail | 524 s | FAIL rally      runs  1 · ticks  948 · timer 60→45 s · frame 16.7 ms (baseline 16.7) · max step 8.9 px/tick (ball at tick 444) | Rally: play column ends at the screen bottom (want 16 px clear), like Tempo and Top Bins. Could be a real layout fault; not confirmed. | no |
+| play5 | arcade-lowend-check.ts | fail | 115 s | FAIL: arcade low-end: 1 problem(s) | A page wait ran out at 90 s; likely slowness here, but the same game failing again would point to a real fault. Not confirmed. | no |
+| play6 | bottom-clearance-check.ts@1/8 | fail | 349 s | FAIL wordsmith (Nucleus): 1 problem(s) | Nucleus: A page wait ran out at 90 s; likely slowness here, but the same game failing again would point to a real fault. Not confirmed. | no |
+| play7 | bottom-clearance-check.ts@2/8 | fail | 376 s | FAIL tilegrid (Interlock): 1 problem(s) | Spacewalk lists layout problems (may be real); Interlock is a 90 s page wait. Not confirmed. | no |
+| play7 | arcade-device-bottom-check.ts@6/8 | fail | 116 s | FAIL: 1 problem(s) (0/0 games measured) | Snake in the home-screen app: A page wait ran out at 90 s; likely slowness here, but the same game failing again would point to a real fault. Not confirmed. It fails in three parts of this check. | still failing there |
+| play7 | arcade-room-practice-check.ts@2/3 | fail | 179 s | FAIL: 24 problems | 24 problems; only the summary read. Not confirmed. | no |
+| play8 | bottom-clearance-check.ts@3/8 | fail | 323 s | FAIL wordslide (Slider): 1 problem(s) | Slider and Crowns: A page wait ran out at 90 s; likely slowness here, but the same game failing again would point to a real fault. Not confirmed. | no |
+| play8 | arcade-device-bottom-check.ts@7/8 | fail | 114 s | FAIL: 1 problem(s) (0/0 games measured) | Snake again: a 90 s page wait in the home-screen app (reduced motion). Worth running alone to see if it is real. | still failing there |
+| play8 | arcade-room-practice-check.ts@3/3 | fail | 168 s | FAIL: 30 problems | 30 problems; only the summary read. Not confirmed. | no |
+| play9 | bottom-clearance-check.ts@4/8 | fail | 304 s | FAIL balance (Counterweight): 1 problem(s) | Fission lists 26 layout problems (may be real); Counterweight and Swapword also listed. Not confirmed. | no |
+| play9 | arcade-device-bottom-check.ts@8/8 | fail | 115 s | FAIL: 1 problem(s) (0/0 games measured) | Snake again: a 90 s page wait in the home-screen app (reduced effects). Worth running alone to see if it is real. | still failing there |
 
 ## Ten slowest checks
 
 | Check | Part | Result | Time |
 | --- | --- | --- | --- |
 | arcade-play-check.ts@1/5 | play1 | fail | 582 s |
+| arcade-play-check.ts@5/5 | play5 | pass | 547 s |
 | arcade-play-check.ts@2/5 | play2 | fail | 530 s |
+| arcade-play-check.ts@4/5 | play4 | fail | 524 s |
 | arcade-play-check.ts@3/5 | play3 | fail | 511 s |
-| arcade-fx-check.ts@1/3 | f | timeout | 300 s |
-| first-paint-check.ts | play3 | timeout | 300 s |
-| attention-redesign-ladder-check.ts@1/3 | f | timeout | 300 s |
-| arcade-self-replay-check.ts@3/4 | d | timeout | 300 s |
-| outpost-check.ts | g | timeout | 300 s |
-| d3-attention-ladder-check.ts | g | timeout | 300 s |
-| arcade-self-replay-check.ts@1/4 | a | timeout | 300 s |
+| standard-live-check.ts | play9 | pass | 450 s |
+| safe-area-screens-check.tsx | play4 | fail | 419 s |
+| bottom-clearance-check.ts@2/8 | play7 | fail | 376 s |
+| bottom-clearance-check.ts@1/8 | play6 | fail | 349 s |
+| bottom-clearance-check.ts@3/8 | play8 | fail | 323 s |
 
 ## Every check by name
 
@@ -1145,19 +1157,56 @@ It moved a third time, to `70772f0c`, after part e (689 files: the looks and pol
 | onboarding-check.ts | pass | 124.0 s |
 | arcade-play-check.ts@3/5 | fail | 510.9 s |
 
-### play4 (running)
+### play4 (finished, 2 entries, 15.7 min)
 
-### play5 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| safe-area-screens-check.tsx | fail | 418.8 s |
+| arcade-play-check.ts@4/5 | fail | 524.1 s |
 
-### play6 (not started)
+### play5 (finished, 3 entries, 13.1 min)
 
-### play7 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| arcade-lowend-check.ts | fail | 114.8 s |
+| replay-play-check.ts | pass | 122.6 s |
+| arcade-play-check.ts@5/5 | pass | 547.0 s |
 
-### play8 (not started)
+### play6 (finished, 5 entries, 15.3 min)
 
-### play9 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| screen-bottom-check.tsx | pass | 192.1 s |
+| touch-highlight-check.tsx | pass | 95.9 s |
+| bottom-clearance-check.ts@1/8 | fail | 349.5 s |
+| desktop-no-cut-check.ts@1/2 | pass | 144.6 s |
+| desktop-no-cut-check.ts@2/2 | pass | 133.3 s |
 
-### play10 (not started)
+### play7 (finished, 3 entries, 11.2 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| bottom-clearance-check.ts@2/8 | fail | 376.1 s |
+| arcade-device-bottom-check.ts@6/8 | fail | 116.2 s |
+| arcade-room-practice-check.ts@2/3 | fail | 179.3 s |
+
+### play8 (finished, 3 entries, 10.1 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| bottom-clearance-check.ts@3/8 | fail | 323.0 s |
+| arcade-device-bottom-check.ts@7/8 | fail | 114.2 s |
+| arcade-room-practice-check.ts@3/3 | fail | 168.4 s |
+
+### play9 (finished, 3 entries, 14.5 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| standard-live-check.ts | pass | 449.7 s |
+| bottom-clearance-check.ts@4/8 | fail | 303.5 s |
+| arcade-device-bottom-check.ts@8/8 | fail | 114.8 s |
+
+### play10 (running)
 
 ### play11 (not started)
 
