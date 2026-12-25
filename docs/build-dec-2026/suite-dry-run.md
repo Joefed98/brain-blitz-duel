@@ -1,8 +1,8 @@
 # Full suite dry run, 24 December 2026
 
-Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
+Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20; `b04046f2`: play21. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 25 of 48 parts finished. So far 983 check entries: 832 pass, 140 fail, 11 timeout.**
+**Progress: 26 of 48 parts finished. So far 1035 check entries: 866 pass, 156 fail, 13 timeout.**
 
 ## The head moved
 
@@ -181,11 +181,30 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | play17 | goal-line-check.ts@3/3 | fail | 111 s | FAIL lightup 320x568: no goal line drawn | Same Lamplighter missing goal line. | listed there as fixed |
 | play18 | room-e2e-check.ts | fail | 176 s | FAIL the host's Start deals the room | The host's Start did not deal the room, then the test harness got a cut-off reply. Could be slowness here; not confirmed. | no |
 | play19 | arcade-device-bottom-check.ts@4/8 | fail | 241 s | FAIL bintoss (Swish): 1 problem(s) | Swish, Tempo, Wavefront layout problems listed, with a 90 s page wait. Not confirmed. | still failing there |
+| play20 | offline-check.ts | fail | 166 s | FAIL offline storage under 64 MB: 83.4 MB | Offline storage is 83.4 MB, over the 64 MB limit; this one is a measured size, so likely real (new looks art). Also a 90 s page wait. Worth reading. | still failing there |
+| play20 | arcade-device-bottom-check.ts@5/8 | fail | 244 s | FAIL bullseye (Flightpath): 1 problem(s) | Flightpath: a 90 s page wait; likely slowness here. Not confirmed. | still failing there |
+| play20 | number-demos-check.ts@2/2 | fail | 95 s | FAIL kakuro: the intro's demo never submitted | The Kakuro intro demo never submits. Not confirmed. | no |
+| play21 | account-flow-check.ts | fail | 198 s | FAIL 1. sign-up: threw waitForFunction: Timeout 60000ms exceeded. \|     at <anonymous> (/home/user/bbd-suite/scripts/account-flow-check.ts:168:16) \|     at <anonymous> (/home/user/bbd-suite/scripts/account-flow-check.t [more] | The dev server stopped answering (connection refused) partway; likely this machine. Not confirmed. | no |
+| play21 | answer-board-size-check.ts | fail | 908 s | FAIL tilegrid 375x667: answer board below 280.29×280.29 (board 0×0, stage 343×504, main board 280.29×280.29 r 5.395–5.395, stage 343×427) | Only dev-server log lines read, including Minesweeper client/server desync messages; worth reading. Not confirmed. | still failing there |
+| play21 | balance-nudge-check.ts | fail | 37 s | 59155 \|   if (error.error.name === "TimeoutError") | Playwright timeout error; likely slowness here. Not confirmed. | no |
+| play21 | cards-offline-stamps-check.ts | fail | 2 s | AssertionError: Expected values to be strictly equal: | A strictEqual on Cards offline stamps; likely newer Cards stamps. Not confirmed. | no |
+| play21 | chat-report-check.ts | fail | 248 s | FAIL 375x667: threw waitForFunction: Timeout 120000ms exceeded. \|     at flow (/home/user/bbd-suite/scripts/chat-report-check.ts:166:9) \|     at async section (/home/user/bbd-suite/scripts/chat-report-check.ts:42:11) | A 120 s page wait ran out; likely slowness here. Not confirmed. | no |
+| play21 | hud-contrast-check.ts | fail | 207 s | FAIL hud-contrast-check: 1 problem(s) in 2 texts | 1 contrast problem in 2 texts; only the summary read. Not confirmed. | no |
+| play21 | landscape-check.ts | fail | 1 s | AssertionError: Meteor's turned frames drew text to check | Meteor turned sideways draws no text to check; likely the signed look removed it. Not confirmed. | listed there as fixed |
+| play21 | moments-intro-check.ts | fail | 210 s | FAIL puckrush at 375×667: the demo box is 301 px tall, under 47 % of the screen (313, the base's best was 311) | Intro demo boxes are shorter than required (Pull!, Vertigo and others). Likely a real layout change from the looks; worth reading. | still failing there |
+| play21 | pattern-overhaul-iceslide-levels-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 6 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | no |
+| play21 | pattern-redesign-gravity-browser-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 3 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | no |
+| play21 | puzzle-frame-check.ts | fail | 198 s | FAIL: puzzle-frame-check: 29 problem(s) | 29 problems; only the summary read. Not confirmed. | still failing there |
+| play21 | reveal-beat-check.ts | fail | 73 s | FAIL Box Six 390x844: the settled board is main's size ({"w":324,"h":324,"rMin":7.5600000000000005}, main {"sw":358,"sh":576,"w":328,"h":328,"boards":1,"rMin":7.14,"rMax":7.42}) | Box Six settled board is 324 px against main's 328 (1 of 3781). Not confirmed. | no |
+| play21 | small-text-check.ts | fail | 164 s | FAIL small-text-check: 2 problem(s) in 602 texts | Matchmaker reveal: 30 s page waits; likely slowness here. Not confirmed. | no |
+| play21 | three-switch-check.ts | fail | 315 s | error: goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5196/practice?game=tilt | Tilt never rendered and the dev server then refused connections; likely no 3D graphics or slowness here. Not confirmed. | no |
+| play21 | three-tilt-browser-check.ts | fail | 325 s | error: goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5192/practice?game=tilt | Tilt never rendered and the dev server then refused connections; likely no 3D graphics or slowness here. Not confirmed. | no |
 
 ## Ten slowest checks
 
 | Check | Part | Result | Time |
 | --- | --- | --- | --- |
+| answer-board-size-check.ts | play21 | fail | 908 s |
 | arcade-play-check.ts@1/5 | play1 | fail | 582 s |
 | arcade-play-check.ts@5/5 | play5 | pass | 547 s |
 | arcade-play-check.ts@2/5 | play2 | fail | 530 s |
@@ -195,7 +214,6 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | safe-area-screens-check.tsx | play4 | fail | 419 s |
 | bottom-clearance-check.ts@2/8 | play7 | fail | 376 s |
 | bottom-clearance-check.ts@7/8 | play12 | fail | 365 s |
-| bottom-clearance-check.ts@8/8 | play13 | fail | 353 s |
 
 ## Every check by name
 
@@ -1307,9 +1325,67 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | demo-intro-check.ts@5/6 | pass | 135.0 s |
 | arcade-device-bottom-check.ts@4/8 | fail | 240.6 s |
 
-### play20 (running)
+### play20 (finished, 3 entries, 8.4 min)
 
-### play21 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| offline-check.ts | fail | 165.6 s |
+| arcade-device-bottom-check.ts@5/8 | fail | 243.7 s |
+| number-demos-check.ts@2/2 | fail | 95.4 s |
+
+### play21 (running, 49 entries, 108.4 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| account-flow-check.ts | fail | 198.0 s |
+| answer-board-size-check.ts | fail | 908.0 s |
+| appearance-check.tsx | pass | 45.0 s |
+| ascend-discs-check.ts | pass | 28.4 s |
+| balance-nudge-check.ts | fail | 37.2 s |
+| battery-check.ts | pass | 171.3 s |
+| brand-icons-check.ts | pass | 5.2 s |
+| cards-offline-stamps-check.ts | fail | 2.5 s |
+| chat-report-check.ts | fail | 247.6 s |
+| cosmetics-motion-check.tsx | pass | 50.4 s |
+| crash-reporting-live-check.ts | pass | 54.9 s |
+| first-impressions-screens-check.ts | pass | 270.6 s |
+| games-back-check.ts | pass | 57.9 s |
+| help-scroll-check.tsx | pass | 107.5 s |
+| home-join-double-tap-check.ts | pass | 38.9 s |
+| hud-contrast-check.ts | fail | 207.0 s |
+| identity-motion-check.tsx | pass | 103.6 s |
+| intro-category-line-check.ts | pass | 112.8 s |
+| landscape-check.ts | fail | 1.2 s |
+| leaderboards-daily-fit-check.ts | pass | 138.4 s |
+| live-art-motion-check.tsx | pass | 145.6 s |
+| logic-room-deadline-check.ts | pass | 64.5 s |
+| minigolf-sync-check.ts | pass | 44.2 s |
+| moments-intro-check.ts | fail | 210.2 s |
+| moon-browser-check.ts | pass | 21.4 s |
+| nav-check.ts | pass | 190.9 s |
+| number-input-check.ts | pass | 85.0 s |
+| pattern-overhaul-iceslide-levels-check.ts | timeout | 300.1 s |
+| pattern-redesign-gravity-browser-check.ts | timeout | 300.1 s |
+| phone-gap-check.ts | pass | 213.8 s |
+| practice-challenge-fit-check.ts | pass | 1.2 s |
+| practice-switch-check.ts | pass | 119.2 s |
+| puzzle-frame-check.ts | fail | 198.1 s |
+| retro-demos-check.ts | pass | 2.5 s |
+| reveal-beat-check.ts | fail | 72.8 s |
+| reveal-reduced-fit-check.ts | pass | 213.7 s |
+| score-chips-fit-check.ts | pass | 192.6 s |
+| seasons-check.ts | pass | 9.6 s |
+| showpiece-motion-check.tsx | pass | 16.7 s |
+| small-text-check.ts | fail | 163.7 s |
+| strategy-bounds-check.ts | pass | 1.1 s |
+| three-switch-check.ts | fail | 315.4 s |
+| three-tilt-browser-check.ts | fail | 324.8 s |
+| transitions-check.tsx | pass | 104.0 s |
+| trophy-shelf-fit-check.ts | pass | 1.1 s |
+| tv-connect-check.ts | pass | 42.0 s |
+| winner-name-fit-check.ts | pass | 81.6 s |
+| word-demos-check.ts | pass | 4.4 s |
+| strip-fit-check.ts@1/4 | pass | 277.3 s |
 
 ### play22 (not started)
 
