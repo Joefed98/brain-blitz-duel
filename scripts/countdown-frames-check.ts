@@ -30,7 +30,7 @@ import { GAME_DISPLAY_NAMES } from "../src/lib/duel/gameNames";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
-import { START_GIVE_UP_MS, START_HOLD_MAX_MS } from "../src/components/moments/startGate";
+import { START_GIVE_UP_MS, START_HOLD_MAX_MS, START_HOLD_OWN_CLOCK_MS } from "../src/components/moments/startGate";
 import { INTRO_COUNTDOWN_MS, INTRO_MS, type PuzzleData, type PuzzleType } from "../src/lib/duel/types";
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -242,14 +242,14 @@ function judge(name: string, looks: Look[], opts: { quick?: boolean; picture?: b
   if (begun < 0 || goes < 0) return;
   const before = looks.slice(0, goes);
   const counted = looks.slice(begun, goes);
-  // The still over a board that isn't ready comes off after START_HOLD_MAX_MS by design (startGate.ts). A machine stuck that
+  // The still over a board that isn't ready comes off after START_HOLD_MAX_MS by design, START_HOLD_OWN_CLOCK_MS in practice (startGate.ts). A machine stuck that
   // long can so show the board before GO, and one stuck for START_GIVE_UP_MS gets no GO at all: named in the output, and a
   // failure if either comes any sooner.
   const covered = looks.findIndex((l, i) => i > begun && i < goes && l.held);
   const waited = covered > 0 ? looks[goes]!.at - looks[covered - 1]!.at : 0;
   const goAfter = looks.slice(goes).find((l) => l.go);
   const gaveUp = !goAfter && covered > 0 && looks.at(-1)!.at - looks[covered - 1]!.at >= START_GIVE_UP_MS;
-  const stuckOpen = !looks[goes]!.go && waited >= START_HOLD_MAX_MS && (!!goAfter || gaveUp);
+  const stuckOpen = !looks[goes]!.go && waited >= (name.includes("practice") ? START_HOLD_OWN_CLOCK_MS : START_HOLD_MAX_MS) && (!!goAfter || gaveUp);
   if (stuckOpen) uncovered.push(`${name}: the page was stuck, the still came off after ${waited} ms and ${goAfter ? `the board was there ${goAfter.at - looks[goes]!.at} ms before GO` : "there was no GO"}`);
   ok(looks[goes]!.go || stuckOpen, `${name}: the live board is never seen before GO${looks[goes]!.go ? "" : ` (${line(Math.max(0, goes - 15))})`}`);
   const thin = before.filter((l) => l.held && !l.solid).length;
