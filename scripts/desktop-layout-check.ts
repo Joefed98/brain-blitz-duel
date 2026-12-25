@@ -94,12 +94,14 @@ const ROOMS: ThemeScreen[] = [
 const failures: string[] = [];
 let judged = 0;
 
-async function open(browser: Browser, origin: string, screen: ThemeScreen, viewport: ThemeViewport, banners = false, touch = false) {
+async function open(browser: Browser, origin: string, screen: ThemeScreen, viewport: ThemeViewport, banners = false, touch = false, plainArena = false) {
   return openThemeScreen(browser, origin, screen, viewport, async (context) => {
     // The dev server's modules fill the default 250 entries before the framed screen's pictures are asked for.
     await context.addInitScript(() => performance.setResourceTimingBufferSize(5000));
     if (banners) await context.addInitScript((b) => ((window as unknown as { __DUELZ_BANNERS__: unknown }).__DUELZ_BANNERS__ = b), BANNERS);
     if (touch) await context.addInitScript(() => undefined);
+    // The plain arena, which a round still has with the board turned, in a very short window, or while a game waits for its frame.
+    if (plainArena) await context.addInitScript(() => ((window as unknown as { __DUELZ_DESK_FRAME__: boolean }).__DUELZ_DESK_FRAME__ = false));
   }).then(async (opened) => {
     if (touch) {
       const cdp = await opened.context.newCDPSession(opened.page);
@@ -203,6 +205,7 @@ function probe() {
       const art = document.querySelector("[data-desk-art]");
       return {
         kit,
+        layout: document.querySelector("[data-desk-boards]")?.getAttribute("data-desk-boards") ?? null,
         board: box(document.querySelector('[data-shell-column="game"]'))!,
         uprights: [...document.querySelectorAll("[data-desk-upright]")].map((el) => box(el)!),
         sides: [...document.querySelectorAll("[data-desk-board]")].map((el) => ({ which: el.getAttribute("data-desk-board"), ...box(el)!, texts: texts(el) })),
@@ -332,7 +335,9 @@ function judgeFrame(m: Probe, type: PuzzleType, at: DeskGeometry, problems: stri
   if (f.kit !== spec.kit) problems.push(`frame "${f.kit}", want "${spec.kit}"`);
   const same = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => near(a.x, b.x) && near(a.y, b.y) && near(a.w, b.w) && near(a.h, b.h);
   if (!same(f.board, at.board)) problems.push(`board ${f.board.w}×${f.board.h} at ${f.board.x},${f.board.y}, want ${JSON.stringify(at.board)}`);
-  if (Math.abs(f.board.h / m.innerH - 0.96) > 0.002) problems.push(`board ${((f.board.h / m.innerH) * 100).toFixed(1)} % of the height, want 96`);
+  // (The frame is the window's height; in a window too square for even one side board it is the largest that fits, the world above and below.)
+  if (Math.abs(f.board.h / at.frame.h - 0.96) > 0.002) problems.push(`board ${((f.board.h / at.frame.h) * 100).toFixed(1)} % of the frame, want 96`);
+  if (at.frame.h > m.innerH + 0.5 || !near(at.frame.y, m.innerH - at.frame.y - at.frame.h)) problems.push(`the frame is not down the middle of the window (${JSON.stringify(at.frame)})`);
   if (f.uprights.length !== 2 || !near(f.uprights[0]!.r, at.board.x) || !near(f.uprights[1]!.x, at.board.x + at.board.w)) problems.push("the uprights do not stand at the board's two edges");
   if (f.grooves.map((g) => g.which).sort().join() !== "race,timer") problems.push("not one timer groove and one race groove");
   for (const g of f.grooves) {
@@ -341,7 +346,12 @@ function judgeFrame(m: Probe, type: PuzzleType, at: DeskGeometry, problems: stri
     if (g.filled !== want) problems.push(`the ${g.which} groove is ${g.filled ? "filled" : "empty"}, want ${want ? "filled" : "empty"}`);
     if (!(g.r < f.board.x || g.x > f.board.r)) problems.push(`the ${g.which} groove runs over the board`);
   }
-  if (f.sides.map((b) => b.which).sort().join() !== "left,right") problems.push("not one board each side");
+  if (f.sides.map((b) => b.which).sort().join() !== "left,right") problems.push("not this game's lines and the room's");
+  // Two side boards, one each side; in a squarer window both parts are on the one on the right, this game's over the room's.
+  const [mine, theirs] = ["left", "right"].map((which) => f.sides.find((b) => b.which === which));
+  if (f.layout !== at.sides) problems.push(`${f.layout} side board(s), want ${at.sides}`);
+  if (mine && theirs && (at.sides === "two" ? !(mine.r <= f.board.x && theirs.x >= f.board.r) : !(mine.x >= f.board.r && near(mine.x, theirs.x) && mine.b <= theirs.y + 0.5)))
+    problems.push(`the side boards' places (${mine.x},${mine.y} and ${theirs.x},${theirs.y}) are not the ${at.sides === "two" ? "two sides" : "one board's"}`);
   for (const b of f.sides) {
     if (b.x < 0 || b.r > m.innerW + 0.5 || b.y < 0 || b.b > m.innerH + 0.5) problems.push(`the ${b.which} board is off the screen`);
     const clear = DESK_KIT.upright * at.u;
@@ -350,7 +360,7 @@ function judgeFrame(m: Probe, type: PuzzleType, at: DeskGeometry, problems: stri
     for (const t of b.texts) {
       if (t.x < b.x - 0.75 || t.r > b.r + 0.75 || t.y < b.y - 0.75 || t.b > b.b + 0.75) problems.push(`"${t.text}" runs off the ${b.which} board`);
       // A long name shrinks to its row (Joe's rule: never cut, 10 px at the least); everything else keeps the signed size.
-      if (!t.avatar && t.px < (t.player ? 10 : 16)) problems.push(`"${t.text}" is ${t.px.toFixed(1)} px on the ${b.which} board`);
+      if (!t.avatar && t.px < (t.player ? 10 : at.floor - 0.1)) problems.push(`"${t.text}" is ${t.px.toFixed(1)} px on the ${b.which} board`);
     }
   }
   if (f.live) problems.push(`${f.live} picture(s) with a filter, a blend or an animation`);
@@ -428,7 +438,8 @@ try {
           await context.close();
         }
       for (const screen of ROOMS) {
-        const { context, page } = await open(browser, server.origin, screen, viewport, true);
+        // (Apex was on the plain arena until every game was framed, 24 Dec 2026; its room panel is still judged there, whole.)
+        const { context, page } = await open(browser, server.origin, screen, viewport, true, false, screen.name.startsWith("live round"));
         const problems: string[] = [];
         judgeRoom(await page.evaluate(probe), screen.name, problems);
         await report(`room ${screen.name} ${viewport.name}`, problems, page);
@@ -451,7 +462,9 @@ try {
       const problems: string[] = [];
       const m = await page.evaluate(probe);
       judgeGame(m, "snake", problems);
-      if (m.framed && m.panel?.players.length !== 8) problems.push(`${m.panel?.players.length} places drawn in a room of 16, want 8 and the count of the rest`);
+      // As signed: the first three, then the three round this player; on the one side board as many as fit, at least this player's own.
+      const places = m.panel?.players.length ?? 0;
+      if (m.framed && (m.framed.layout === "two" ? places !== 6 : places < 1 || places > 4)) problems.push(`${places} places drawn in a room of 16 (${m.framed.layout} side board(s)), want 6, or up to 4 on the one`);
       await report(`room ${screen.name} ${viewport.name}`, problems, page);
       await context.close();
     }

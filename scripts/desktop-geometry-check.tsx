@@ -303,9 +303,10 @@ function judgePlay(m: ReturnType<typeof playProbe>, arcade: boolean, problems: s
   if (m.arcade !== arcade) problems.push(`arcade play screen ${m.arcade}, expected ${arcade}`);
   if (f && at) {
     if (!near(m.column.x, at.board.x) || !near(m.column.y, at.board.y) || !near(m.column.w, at.board.w) || !near(m.column.h, at.board.h)) problems.push(`column ${fmt(m.column)}, want the framed board ${JSON.stringify(at.board)}`);
-    if (!near(m.column.x, m.innerW - m.column.r)) problems.push(`the framed board is not centred (${m.column.x.toFixed(1)} | ${(m.innerW - m.column.r).toFixed(1)})`);
+    if (at.sides === "two" && !near(m.column.x, m.innerW - m.column.r)) problems.push(`the framed board is not centred (${m.column.x.toFixed(1)} | ${(m.innerW - m.column.r).toFixed(1)})`);
     if (f.rail || m.arenaPanel || m.arenaPanelLeft) problems.push("the rail or an arena panel beside the framed board");
-    if (!f.left || !f.right || f.left.x < -0.5 || f.left.r > m.column.x || f.right.x < m.column.r || f.right.r > m.innerW + 0.5) problems.push(`the side boards are not beside the board (${fmt(f.left)}, ${fmt(f.right)})`);
+    // Two side boards, one each side; in a squarer window both parts are on the one on the right.
+    if (!f.left || !f.right || f.left.x < -0.5 || (at.sides === "two" ? f.left.r > m.column.x : f.left.x < m.column.r) || f.right.x < m.column.r || f.left.r > m.innerW + 0.5 || f.right.r > m.innerW + 0.5) problems.push(`the side boards are not beside the board (${fmt(f.left)}, ${fmt(f.right)})`);
   } else {
     if (m.column.w > maxW + 0.5) problems.push(`column ${m.column.w.toFixed(1)}px wide (max ${maxW})`);
     if (m.column.w < Math.min(maxW, space) - 0.5) problems.push(`column ${m.column.w.toFixed(1)}px wide (should be ${Math.min(maxW, space)})`);

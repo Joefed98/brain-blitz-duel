@@ -200,27 +200,32 @@ Retired to practice (12):
 
 On a computer, during a live round, the window is the game's own world: a frame from that world holds the board at 96 % of the
 height, and two framed boards at the sides carry the game's figures (left) and the standings (right). Signed as
-`docs/design/mockups-dec-2026/desktop/round-2/` on the mockups branch. It takes the place of the icon rail and the side panel for that
+`docs/design/mockups-dec-2026/desktop/` on the mockups branch (rounds 2 and 3, `BUILD-NOTES.md`). It takes the place of the icon rail and the side panel for that
 round only; the intro, the reveal, the standings and every page are as they were.
 
-**Where it is on** (`useDeskFrame`): the desktop layout, a live round, a game named in `src/lib/deskFrame/frames.ts`, panels not hidden
-(H), the board not turned (Cue Ball's 2D view, a landscape board), and a window wide enough for both side boards beside the board
-(`deskGeometry` returns null otherwise: 1024×768 always keeps the plain arena). Phones and tablets subscribe to nothing, mark nothing
-and fetch nothing.
+**Where it is on** (`useDeskFrame`): the desktop layout, a live round, panels not hidden (H), the board not turned (Cue Ball's 2D view, a
+landscape board). Every active game is listed in `src/lib/deskFrame/frames.ts`; a new game needs a line there. Phones and tablets
+subscribe to nothing, mark nothing and fetch nothing.
+
+**Two side boards or one** (`deskGeometry`): two while each keeps a clear face at least 260 px wide; in a squarer window one on the right,
+the figures over the standings, with the world centred on the board; squarer still, the whole frame is scaled down and the world shows
+above and below. A window under about 595 px tall keeps the plain arena. The two layouts are the same elements, so a resize never
+remounts a game.
 
 | Part | Where |
 | --- | --- |
 | Every measurement, one pure function | `src/lib/deskFrame/geometry.ts` |
 | Which game has which frame, world and board shape | `src/lib/deskFrame/frames.ts` |
-| The words and figures | `src/lib/deskFrame/text.ts` |
+| The words and figures | `src/lib/deskFrame/text.ts`; the counts a puzzle prints on its own board, `src/lib/deskFrame/counts.ts` |
 | The pictures, the boards, the grooves | `src/components/deskFrame/DeskFrame.tsx`, `desk-frame.css` (one lazy chunk) |
 | The board's own box | `src/polish-layout/desktop-layout.css` |
 | The art and how it is rendered | `public/desk-frame/`, `docs/design/desk-frame/README.md` |
 
 **Rules.**
 - The game's own tree never moves in the page, so turning the screen on or off never remounts a game. The column is only given a box; an
-  arcade world is still the largest even scale that fits it, and a puzzle lays itself out in it as in any column. A family puzzle's
-  board widens up to 0.85 of its height, the column it has beside the plain side panel, where the window has the room.
+  arcade world is still the largest even scale that fits it, and a puzzle lays itself out in it as in any column: 760 × 1040, the largest
+  stage a puzzle is given (Nucleus 390 × 620, as signed). Apex is still drawn at 340 × 634 for its 60 frames a second (`desktopModes.ts`)
+  and enlarged evenly to the board.
 - An arcade game's own sky or field, which fills the area round its column on the plain arena, is painted inside the board's box.
 - A figure noted for these side boards alone is marked `desk` (`noteHud`, `hudPlacement.ts`); every other panel leaves it out
   (`panelHud`, `liveHud.ts`), so tablets and the plain arena list what they always did.
@@ -232,11 +237,10 @@ and fetch nothing.
 - Text on them is at least 18 px, 20 px in a window 900 px tall or less; a name that doesn't fit shrinks or takes two lines, never "…".
 - The pictures are still: no filter, blend, blur or animation. They are fetched while the game's intro is up, for that game only, and are
   left out of the offline download (`src/lib/offline/assets.ts`).
-- Apex keeps the plain arena: its world is held to 340×634 on a computer for its 60 frames a second (`desktopModes.ts`).
-- A game with no kit of its own takes its family's: Study (Word, Number, Pattern, Logic), Cabinet (Retro, Action, Speed, Attention) or
-  Club (Sports, Cards & Board, Strategy).
+- A game with no dress of its own takes its category's frame and room (eleven families: Word, Number, Speed, Attention, Pattern, Logic,
+  Retro, Sports, Cards & Board, Action, Strategy).
 
-Rooms of more than nine show the top three and the places round you, with "and 8 more" under them. Practice and the Daily, which the
+Rooms of eight or more show the first three and the three places round you. The one side board shows as many as fit, at most four. Practice and the Daily, which the
 signed pictures don't show, put your stars, your best, the goal and the next challenges on the right board.
 
 `scripts/shots/desk-frame-shots.ts` takes the review shots, `scripts/shots/desk-frame-cost.ts` measures the download and the frame time.

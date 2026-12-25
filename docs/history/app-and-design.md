@@ -717,7 +717,7 @@
 
 - **The framed desktop game screen (24 Dec 2026, branch `claude/desktop-frame-build-dec24`)**: on a computer, during a live round, the
   game's own world fills the window, a frame holds the board at 96 % of the height and two framed boards carry the figures and the
-  standings, to Joe's signed pictures (PR 916, `docs/design/mockups-dec-2026/desktop/round-2/`). On for every live game but Apex: six
-  with their own kit and world (Nucleus, Polypotions, Meteor, Cue Ball, Moon Climb, Crazy Golf), the rest with their family's (Study,
-  Cabinet, Club). How it works and its rules: `docs/desktop-layout.md` "The framed game screen". Presentation only: no sim, input,
+  standings (one board in a squarer window), to Joe's signed pictures (PR 916, `docs/design/mockups-dec-2026/desktop/`, rounds 2 and 3).
+  On for every live game: six with a frame and world of their own (Nucleus, Polypotions, Meteor, Cue Ball, Moon Climb, Crazy Golf), 18 in
+  their category's frame in their own colours, the rest in their category's undressed one (eleven families). How it works and its rules: `docs/desktop-layout.md` "The framed game screen". Presentation only: no sim, input,
   score or stamp changed; phones, tablets and every page as they were.

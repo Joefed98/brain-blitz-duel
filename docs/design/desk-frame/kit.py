@@ -1,4 +1,4 @@
-"""The desktop game screen's frame kit, seen flat on (signed 24 Dec 2026). It makes the pictures in public/desk-frame/kit.
+"""Round 2: the frame kit, seen flat on (a mockup tool; it makes pictures, not app code).
 
 Three family frames (study, cabinet, club) and two hero frames (gate, booth). Each game is one entry in SKINS: a frame and the
 materials and colours it wears. One render per game, cut into four pieces that fit every window and every board shape:
@@ -199,30 +199,24 @@ def skins(n):
     if n == "minigolf":
         sky("#ffe6d0", "#8a5a50", "#2a1420", .8); lights("#ffe9d2", "#ffa87f", .85)
         return booth, dict(face=mat("f", "#8f2320", .42, coat=.3), panel=mat("p", "#1d2a54", .6), metal=mat("metal", "#cf9c42", .3, 1), dark=dk, back=mat("b", "#141c38", .8, col2="#172041", scale=2), cream=mat("c", "#cdbf9f", .5, coat=.2), bulb=mat("bu", "#ffdf9a", .4, emit="#ffc060", power=6))
-    # The three families' own dress, for every game without a skin of its own: quiet colours and no ornament from any game.
-    if n == "study":
-        sky("#dfe6ff", "#4b5a86", "#10162a", .9); lights("#fff1de", "#8fa6ff")
-        return study, dict(face=mat("f", "#22304f", .4, coat=.45, col2="#29395d", scale=1.6), panel=mat("p", "#151f38", .55, coat=.2), metal=brass(), dark=dk, back=mat("b", "#101830", .8, col2="#131c38", scale=2), crest=none)
-    if n == "cabinet":
-        sky("#d2dcff", "#2c3766", "#080b18", .8); lights("#e4ecff", "#6fb4ff", .9)
-        return cabinet, dict(face=mat("f", "#161b33", .34, coat=.5), panel=mat("p", "#0f1326", .6), metal=mat("metal", "#9aa6c4", .2, 1), dark=dk, back=mat("b", "#0c1020", .7), glow=mat("g", "#062028", emit="#4fc8e8", power=2.6), crest=none)
-    if n == "club":
-        sky("#ffe9c8", "#54402c", "#120d0a", .8); lights("#ffe6c2", "#b8c4e8", .95)
-        return club, dict(face=mat("f", "#241613", .32, coat=.6, col2="#301d18", scale=1.8), panel=mat("p", "#3a1a1c", .34, coat=.55, col2="#4a2224", scale=1.6, stretch=(3, 1, .25)), metal=brass(), dark=dk, back=mat("b", "#17110f", .8, col2="#1d1512", scale=2), crest=none)
     if n == "bare":                                                              # the family model before a game dresses it
         sky("#e8edf8", "#7b849a", "#1c2130", .9); lights("#ffffff", "#c8d4ff")
         g = lambda k, c, r=.6, m=0: mat(k, c, r, m)
         return study, dict(face=g("f", "#7f889b"), panel=g("p", "#5e667a"), metal=g("metal", "#aab2c4", .4, .6), dark=dk, back=g("b", "#2c3242", .8), crest=none)
     raise SystemExit(n)
 
-if __name__ == "__main__":
+def render(n, out, smp, k, dress):
+    """Render one dressed frame flat on and cut the four pieces."""
     from PIL import Image
-    a = sys.argv[1:]; n, out = a[0], a[1]; smp = int(a[2]) if len(a) > 2 else 48; k = float(a[3]) if len(a) > 3 else 1.0
     os.makedirs(out, exist_ok=True); w, h = round(W * 100 * k), round(1080 * k)
-    sc = reset(w, h, smp); sc.render.film_transparent = True; fn, s = skins(n); fn(s)
+    sc = reset(w, h, smp); sc.render.film_transparent = True; fn, s = dress(); fn(s)
     c = ortho(w, h); c.data.ortho_scale = W; full = f"{out}/{n}-full.png"; save(full); im = Image.open(full); u = 100 * k
     cut = lambda x, y, ww, hh: im.crop(tuple(round(v * u) for v in (x, y, x + ww, y + hh)))
     cut(0, 0, SX, 10.8).save(f"{out}/{n}-side.png"); cut(SX, 0, JX, 10.8).save(f"{out}/{n}-jamb.png")
     cut(SX + JX, 0, RX - .2, RT).save(f"{out}/{n}-rail-t.png"); cut(SX + JX, 10.8 - RT, RX - .2, RT).save(f"{out}/{n}-rail-b.png")
     # in u: where the side board's clear face and its outer edge sit inside side.png
     json.dump({"face": [(P + W / 2 - PW / 2) * 100, (5.4 - PZ - PH / 2) * 100, PW * 100, PH * 100], "side": SX * 100, "jamb": JX * 100, "jw": JW * 100, "rail": RT * 100}, open(f"{out}/kit.json", "w"))
+
+if __name__ == "__main__":
+    a = sys.argv[1:]; n, out = a[0], a[1]
+    render(n, out, int(a[2]) if len(a) > 2 else 48, float(a[3]) if len(a) > 3 else 1.0, lambda: skins(n))
