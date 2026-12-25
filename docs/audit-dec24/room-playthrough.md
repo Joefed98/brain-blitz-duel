@@ -132,6 +132,10 @@ and the TV in every round and on both final screens (first game 37, 28, 28, 22, 
 1 to 5 and on the final screen; the test script lost its link to the followed phone in the lobby, so that phone was compared from its
 pictures (rounds 1 to 4 and the final screen, all matching). No page or server errors.
 
+The room of 8 was built and played once more after the later merge of the batch (54645ca2c), again two games with a player leaving in
+each: every round and both final screens match the stored rows on the phone and the TV (first game 42, 34, 34, 24, 15, 11, 0; second
+20, 20, 15, 15, 0, 0, 0). Nobody scored in either game's last round, and it paid nobody.
+
 How it works: a round is placed among everyone who scored in it, whoever has left since, and pays by the table for the number of
 players the game started with. So after a leave the later rounds still pay 10, 7, 5, 4, 3 in a room that started with five.
 
