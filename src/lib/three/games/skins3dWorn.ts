@@ -2,8 +2,8 @@
  * The game skins in the 3D views that already have approved 2D art (24 Dec 2026, the cosmetics audit; display only).
  * Each one here is that same art, or that skin's own colours, put on the piece the view already draws: no new art, no
  * new shape, so a skinned piece keeps the default's place, size and turn, and the bounds rule holds as it did. The skins
- * modelled afresh for 3D (Watermelon, Disco, Retro Leather, Comet, Pixel Pool, Glacier, Racing Stripes) are the shop art
- * build's (skins3d.ts there) and are left alone here.
+ * modelled afresh for 3D (Watermelon, Disco, Retro Leather, Comet, Cue Ball's sets, Glacier, Apex's three paints) are the
+ * shop art build's (skins3d.ts) and are left alone here.
  *
  * No sim, grader or input reads any of it. The 2D art is asked for when a player who has it on opens the view, and the
  * default piece shows until it has arrived.
@@ -17,8 +17,6 @@ import {
   type Mesh,
   MeshLambertMaterial,
   MeshPhysicalMaterial,
-  MeshStandardMaterial,
-  type Object3D,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -26,8 +24,6 @@ import {
 } from "three";
 import { type BallArt, paintBallArt } from "@/lib/arcade/skins/ballArt";
 import { curlStoneSkin } from "@/lib/arcade/skins/curling.skins";
-import type { GameLook } from "@/lib/arcade/skins/look";
-import { type PoolBallKind, poolBallKind, poolNeonColour } from "@/lib/arcade/skins/pool.skins";
 import { sceneImage } from "@/lib/arcade/skins/sceneImages";
 import type { Owned } from "./sportsLiveKit";
 
@@ -45,24 +41,6 @@ const textureOf = (c: HTMLCanvasElement): CanvasTexture => {
   t.anisotropy = 4;
   return t;
 };
-
-/**
- * A lit edge: the piece's outline glows in a colour, painted on its own surface (so nothing grows past it). `dims`: it
- * goes down with the material's own colour (a pool ball left at a loss).
- */
-function litEdge<M extends Material>(m: M, colour: string, from: number, gain: number, dims = false): M {
-  const c = { value: new Color(colour) };
-  const shape = { value: [from, gain] };
-  m.onBeforeCompile = (shader) => {
-    shader.uniforms["uEdge"] = c;
-    shader.uniforms["uEdgeShape"] = shape;
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uEdge;\nuniform vec2 uEdgeShape;")
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nfloat edgeAt = 1.0 - abs(dot(normalize(vViewPosition), normal));\ntotalEmissiveRadiance += uEdge * uEdgeShape.y * smoothstep(uEdgeShape.x, uEdgeShape.x + 0.16, edgeAt)" + (dims ? " * max(diffuse.r, max(diffuse.g, diffuse.b))" : "") + ";");
-  };
-  m.customProgramCacheKey = () => `litEdge:${dims}`;
-  return m;
-}
 
 /* ------------------------------------------------------------------ The golf ball and the football */
 
@@ -161,146 +139,6 @@ function facedSphere(radius: number): BufferGeometry {
   const uv = geo.attributes["uv"] as BufferAttribute;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, 0.5 + (pos.getX(i) / radius) * 0.485, 0.5 + (pos.getY(i) / radius) * 0.485);
   return geo;
-}
-
-/* ------------------------------------------------------------------ Cue Ball's sets */
-
-const CUE = 0;
-const BLACK = 8;
-
-/** The painter a 3D pool ball takes under a look, or null for the game's own ball. The Neon Table's balls belong to its table. */
-export function wornPoolKind(look: GameLook, id: number): PoolBallKind | null {
-  const kind = look.skin ? poolBallKind({ skin: look.skin, world: null }, id) : null;
-  return kind === "pixel" ? null : kind;
-}
-
-/**
- * The set's ball on the 3D ball's own layout (512 × 256 round the sphere, the number on both sides): Galaxy's nebula and
- * gold 8, or the neon set's dark ball with its number and band in the ball's own neon.
- */
-export function wornPoolTexture(kind: PoolBallKind, n: number): CanvasTexture {
-  const [c, g] = canvasOf(512, 256);
-  const t = textureOf(c);
-  if (!g) return t;
-  const [w, h] = [512, 256];
-  const stripe = n > BLACK;
-  const galaxy = kind === "galaxy";
-  const neon = galaxy ? "" : poolNeonColour(kind, n, false);
-  if (galaxy && n !== CUE) {
-    // The nebula, brightest round the number.
-    g.fillStyle = n === BLACK ? "#07060F" : "#5A1560";
-    g.fillRect(0, 0, w, h);
-    for (const u of [0.25, 0.75]) {
-      const r = g.createRadialGradient(u * w, h / 2, 0, u * w, h / 2, w * 0.27);
-      r.addColorStop(0, n === BLACK ? "#2A2440" : "#FF8FD6");
-      r.addColorStop(0.55, n === BLACK ? "#07060F" : "#9D2B9A");
-      r.addColorStop(1, n === BLACK ? "#07060F" : "#5A1560");
-      g.fillStyle = r;
-      g.fillRect((u - 0.25) * w, 0, w / 2, h);
-    }
-    g.fillStyle = "#FFFFFF";
-    for (let i = 0; i < 26; i++) {
-      g.beginPath();
-      g.arc((i * 197 + n * 61) % w, 28 + ((i * 83 + n * 29) % (h - 56)), 1.6 + (i % 3) * 0.7, 0, Math.PI * 2);
-      g.fill();
-    }
-  } else {
-    g.fillStyle = galaxy ? "#E8E4FF" : "#0A0820";
-    g.fillRect(0, 0, w, h);
-  }
-  if (n === CUE) {
-    // The cue ball's marks, as the default's: its turn shows whichever way it lies.
-    g.fillStyle = galaxy ? "#9D8FD0" : neon;
-    for (const u of [0, 0.25, 0.5, 0.75, 1]) {
-      g.beginPath();
-      g.arc(u * w, h / 2, 8, 0, Math.PI * 2);
-      g.fill();
-    }
-    return t;
-  }
-  if (stripe) {
-    g.fillStyle = galaxy ? "#FFFFFF" : neon;
-    g.fillRect(0, h * 0.27, w, h * 0.46);
-  }
-  g.font = "900 58px Archivo, system-ui, sans-serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  for (const u of [0.25, 0.75]) {
-    if (galaxy && !stripe) {
-      g.fillStyle = n === BLACK ? "#F2C14E" : "#FFFFFF";
-      g.beginPath();
-      g.ellipse(u * w, h / 2, 40, 50, 0, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.fillStyle = galaxy ? "#06080F" : stripe ? "#0A0820" : neon;
-    g.fillText(String(n), u * w, h / 2 + 3);
-  }
-  return t;
-}
-
-/** The set's rim on a ball's material: each neon ball's own neon, Galaxy's gold 8. */
-export function wornPoolRim(mat: Material, kind: PoolBallKind, n: number): void {
-  if (kind === "galaxy") {
-    if (n === BLACK) litEdge(mat, "#F2C14E", 0.62, 0.9, true);
-    return;
-  }
-  litEdge(mat, poolNeonColour(kind, n, false), 0.55, 1, true);
-}
-
-/* ------------------------------------------------------------------ Apex's paints */
-
-/** Molten Gold's and Neon paint's colours on the car (racing.skins.ts carPaintBody and carPaintMarks). */
-const PAINTS: Readonly<Record<string, { body: string; metal: number; rough: number; sky: number; light: number; trim: string; trimLight: string | null; edge: string | null }>> = {
-  "game-skin.apex.molten-gold": { body: "#F2C14E", metal: 0.7, rough: 0.22, sky: 1, light: 0.22, trim: "#FFF3C4", trimLight: null, edge: null },
-  "game-skin.apex.neon-paint": { body: "#0A0820", metal: 0, rough: 0.35, sky: 0.25, light: 1, trim: "#22E4FF", trimLight: "#22E4FF", edge: "#FF3DCB" },
-};
-
-/**
- * The player's paint on their own car: the same car, its two painted materials in the skin's colours. Returns what takes
- * it off again, or null for a skin with no paint here (nothing is touched).
- */
-export function wearCarPaint(car: Object3D, paint: Material, trim: Material, skin: string | null): (() => void) | null {
-  const p = skin ? PAINTS[skin] : undefined;
-  if (!p) return null;
-  const made = new Map<Material, Material>();
-  const undo: (() => void)[] = [];
-  const dress = (from: Material, isTrim: boolean): Material => {
-    let m = made.get(from);
-    if (m) return m;
-    const lit = from as MeshStandardMaterial;
-    const copy = from.clone() as MeshStandardMaterial;
-    copy.color.set(isTrim ? p.trim : p.body);
-    if (isTrim && p.trimLight) {
-      copy.emissive = new Color(p.trimLight);
-      copy.emissiveIntensity = 0.8;
-    }
-    if (!isTrim) {
-      // A little of its own colour in any light, so the sunset doesn't turn it into another paint.
-      copy.emissive = new Color(p.body);
-      copy.emissiveIntensity = p.light;
-      if (lit.metalness !== undefined) Object.assign(copy, { metalness: p.metal, roughness: p.rough, envMapIntensity: p.sky });
-    }
-    if (!isTrim && p.edge) litEdge(copy, p.edge, 0.6, 0.8);
-    m = copy;
-    made.set(from, m);
-    return m;
-  };
-  car.traverse((o) => {
-    const mesh = o as Mesh;
-    const mat = mesh.isMesh ? (mesh.material as Material) : null;
-    if (!mat || Array.isArray(mat)) return;
-    // On a plain renderer each material was swapped for its lite copy, which remembers the one it stands for.
-    const of = (m: Material) => mat === m || mat.userData["liteOf"] === m.uuid;
-    if (!of(paint) && !of(trim)) return;
-    mesh.material = dress(mat, of(trim));
-    undo.push(() => {
-      mesh.material = mat;
-    });
-  });
-  return () => {
-    for (const f of undo) f();
-    for (const m of made.values()) m.dispose();
-  };
 }
 
 /* ------------------------------------------------------------------ Curl Champ's stones */

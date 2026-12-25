@@ -5,7 +5,7 @@
  * Nothing here is drawn by hand: a card art, frame, name colour, avatar finish, reaction, celebration and tile style is
  * its live markup (src/design/identity/liveArt.ts, the same the player's card and the podium use) cropped to fill the
  * picture; a card back, ball, car, stone or cue-ball set is painted by the game's own skin painter on that game's
- * surface; a felt and a world theme is a crop of the game's own frame wearing it. Every picture is ART_W x ART_H, opaque,
+ * surface, or, for a skin modelled for the 3D view, that view's own photograph (docs/design/shop-art-dec24/stills); a felt and a world theme is a crop of the game's own frame wearing it. Every picture is ART_W x ART_H, opaque,
  * edge to edge, at rest (reduced motion).
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -17,6 +17,7 @@ import { chromium } from "playwright";
 import { avatarMarkup, type AvatarLook } from "../src/design/identity/avatars";
 import { celebrationScene, reactionEmotes } from "../src/design/identity/cosmetics";
 import { CARD_ARTS, CARD_CHROME_CSS, CARD_MOTION_CSS, COSMETICS_MOTION_CSS, FRAMES, NAME_COLOURS, TILE_STYLES } from "../src/design/identity/liveArt";
+import { STILLS_DIR } from "./shop-art-stills";
 
 export const ART_W = 560;
 export const ART_H = 350;
@@ -113,6 +114,19 @@ function frameCrop(game: string, look: { skin?: string; world?: string }, name: 
   };
 }
 
+/** The picture of a skin photographed in its game (scripts/shots/skin-stills.ts), filling the picture; null where it has none. */
+const photographOf = (id: string): string | null => {
+  const file = join(ROOT, STILLS_DIR, `${id}.webp`);
+  return existsSync(file) ? file : null;
+};
+async function photograph(ctx: SKRSContext2D, file: string): Promise<void> {
+  const img = await loadImage(readFileSync(file));
+  const k = Math.max(ART_W / img.width, ART_H / img.height);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, (ART_W - img.width * k) / 2, (ART_H - img.height * k) / 2, img.width * k, img.height * k);
+}
+
 const GAME_LOOKS: Readonly<Record<string, Paint>> = {
   "game-skin.crazy-golf.watermelon": ball("watermelon"),
   "game-skin.crazy-golf.disco": ball("disco"),
@@ -180,6 +194,9 @@ const glow = (id: string): string => {
 /** Rays behind a figure, soft, in white. */
 const RAYS = `<i class="rays"></i>`;
 
+/** The sample game picture for a tile style whose own art leaves the middle clear (Circuit Trace). */
+const PLAIN_GLYPH = TILE_STYLES["tile-style.neon-dots"]!.sample;
+
 function identityHtml(id: string, kind: string, k: number): string | null {
   const p = `i${k}-`;
   if (kind === "card-art") {
@@ -235,7 +252,7 @@ function identityHtml(id: string, kind: string, k: number): string | null {
     if (!t) return null;
     // Edge to edge on the tile's own face (3 to 87 of its 90 units), the glyph in the middle.
     const h = 84 * (ART_H / ART_W);
-    return `<svg class="jzc tile" viewBox="3 ${45 - h / 2} 84 ${h}">${fill(t.back, p)}${fill(t.sample, p)}${fill(t.front, p)}</svg>`;
+    return `<svg class="jzc tile" viewBox="3 ${45 - h / 2} 84 ${h}">${fill(t.back, p)}${fill(t.sample || PLAIN_GLYPH, p)}${fill(t.front, p)}</svg>`;
   }
   if (kind === "card-back") return `<img class="cover" src="/cosmetics/redrawn/${id}.webp">`;
   return null;
@@ -304,7 +321,9 @@ async function renderGameLooks(ids: readonly string[]): Promise<Map<string, Canv
   for (const f of readdirSync(REDRAWN).filter((n) => n.endsWith(".webp"))) setSceneImageForShots(f.slice(0, -5), await loadImage(readFileSync(join(REDRAWN, f))));
   for (const id of ids) {
     const c = createCanvas(ART_W, ART_H);
-    await GAME_LOOKS[id]!(c.getContext("2d"));
+    const photo = photographOf(id);
+    if (photo) await photograph(c.getContext("2d"), photo);
+    else await GAME_LOOKS[id]!(c.getContext("2d"));
     out.set(id, c);
   }
   return out;
