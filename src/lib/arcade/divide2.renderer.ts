@@ -489,7 +489,7 @@ function wire(c: Ctx, pts: readonly Point[], hot: number, beat: number, a: numbe
     };
     strand(2.4, 0);
     softLight(c, [255, 196, 96], "#FFE9B4", 4.8, 8, 0.5, 7);
-    c.strokeStyle = "#FFFDF2";
+    c.strokeStyle = "#FFF8E2";
     c.lineWidth = 3.2;
     c.stroke();
     strand(4.4, 50);
