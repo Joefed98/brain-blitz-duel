@@ -15,3 +15,9 @@ Both reuse the space above this board. Keep the race private in the ranked final
 The sweep has real broadcast quality. Reserving the only blip for an actual rival earns trust. At 375 the left-hand scale looks like points to win, the clock disappears under the hub and the long-wait copy asks me to read fine print while the sweep moves.
 
 **Pick — 01. Give elapsed time a still centre and translate the range into one sentence. Stop the sweep when the opponent lands.**
+
+## [03   Watching live](03.png)
+
+D is the stronger A/C blend. E asks for a tap to recover the score context. D keeps the ball large and both scores visible, but the tiny moving board splits attention and the eye is easy to miss. A viewer could cheer the wrong save. Close to premium.
+
+**Pick — 01. Label the selected player and the switch explicitly. Give up the postage-stamp replay so both names stay readable and only one game needs to run.**
