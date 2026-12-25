@@ -132,18 +132,18 @@ export const SHARDS: Record<string, string[]> = {
   // countdown-preview-check (24 Dec 2026: the board behind the 3-2-1 on every live game, ~2.5 min a half with its dev server).
   play10: ["bottom-clearance-check.ts@5/8", "arcade-device-bottom-check.ts@3/8", "countdown-preview-check.ts@1/2"],
   // arcade-fill-check (17 Oct 2026, the screen fill-ins: every active arcade game at 390x844 and as an iPhone 11
-  // home-screen app, ~15-20 s a game with one page load each) in thirds alongside the lighter bottom-clearance parts.
+  // home-screen app, ~15-20 s a game with one page load each) in sixths (25 Dec 2026; in thirds a part passed 300 s), two alongside the lighter bottom-clearance parts.
   // beta-extras-check (22 Oct 2026: the beta terms, the Add to Home Screen hint, Send feedback and crash reporting
   // through the screen harness, ~2 min with its dev server) needs Chromium, so it rides on the lightest play job.
-  play11: ["bottom-clearance-check.ts@6/8", "arcade-fill-check.ts@1/3", "beta-extras-check.ts"],
+  play11: ["bottom-clearance-check.ts@6/8", "arcade-fill-check.ts@1/6", "arcade-fill-check.ts@4/6", "beta-extras-check.ts"],
   // chat-notice-check (22 Oct 2026: its browser pass draws the chat toast on six room screens at three sizes, ~1 min
   // with its dev server) needs Chromium, so it rides on a play job.
-  play12: ["bottom-clearance-check.ts@7/8", "arcade-fill-check.ts@2/3", "chat-notice-check.tsx"],
+  play12: ["bottom-clearance-check.ts@7/8", "arcade-fill-check.ts@2/6", "arcade-fill-check.ts@5/6", "chat-notice-check.tsx"],
   // play-tab-shift-check (22 Oct 2026: the Play tab's layout from the first frame, five visits with a slow
   // server, ~1 min with its dev server) needs Chromium.
   // celebrations-check (23 Oct 2026, Prompt P: the celebrations' rules and components in happy-dom, then its browser
   // pass on ten harness screens as an iPhone 11 home-screen app, ~2 min with its dev server) needs Chromium too.
-  play13: ["bottom-clearance-check.ts@8/8", "arcade-fill-check.ts@3/3", "play-tab-shift-check.ts", "celebrations-check.tsx"],
+  play13: ["bottom-clearance-check.ts@8/8", "arcade-fill-check.ts@3/6", "arcade-fill-check.ts@6/6", "play-tab-shift-check.ts", "celebrations-check.tsx"],
   // room-extras-check (17 Oct 2026: the room's "finished" pings and the reveal's snake chart, ~3 min with its dev
   // server) on its own job: beside a bottom-clearance part and an arcade-fill third it would pass 10 minutes.
   // desktop-geometry-check (17 Oct 2026: PC and laptop browsers at four sizes and while resizing, ~2-3 min with its

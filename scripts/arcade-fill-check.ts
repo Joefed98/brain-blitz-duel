@@ -18,7 +18,7 @@
  * With prefers-reduced-motion the moving fills (Pinball, Rally, Tempo, Meteor, Jaywalk, Roofbound,
  * Fission) must hold still: the backdrop's pixels may not change over 1.5 s of the page's clock.
  *
- * Each game loads once (~15 s); --part=k/n checks every n-th game from the k-th (CI runs it in thirds).
+ * Each game loads once (~15 s); --part=k/n checks every n-th game from the k-th (CI runs it in sixths).
  *
  *   bun scripts/arcade-fill-check.ts [games…] [--part=k/n] [--url=<origin>] [--shots=<dir>] [--verbose]
  */
