@@ -39,3 +39,11 @@ C earns its space. The rating, crest and promotion gap read as one object. The 2
 A is the most shareable of the three. B loses category names and C adds identity to a public image. A’s clean grid looks premium, but the 4 points over 160 nearly disappear in chat. Even the printed total cannot tell a friend which round to beat.
 
 **Pick — 01. Keep the familiar order, add the exact scores and leave the name off. Pattern fills 30% of square three. Number fills 10% of square five.**
+
+## [07   Connect a TV](07.png)
+
+Keep the turn. The Captain looking away makes a great promise, and facing the room pays it off even with sound off. That is premium. The weak point is the six uneven stacks. They invite reading by height, and the phone and TV both offer codes. A guest can easily try to join with K7R4MX.
+
+**Pick — 01. Put the TV code on one baseline and echo the colours on the host phone. Keep remote entry one OK away. On connection replace the code with the host’s name and turn the Captain once.**
+
+Reserve the four-character room code for joining. On loss say “Party paused” or “Classic continues” on both displays. The original TV says play moved to phones while the Party phone says paused. The QR and codes here are mock data. Test scan distance and O/0 confusion from the sofa.
