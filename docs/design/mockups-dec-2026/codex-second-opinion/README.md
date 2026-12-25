@@ -1,6 +1,8 @@
 # Joulz   /   Second opinion
 
-Each sheet runs from the reference on the left to a refinement and a different approach. Open at full size. Phone rows are 375 × 667 then 390 × 844 per state. The reference artwork keeps the original sample text. Alternatives use illustrative data.
+Each sheet runs from Claude’s reference to a refinement (01) and a different approach (02). Read across on phones and down on TV and desktop. Open at full size. Phone rows are 375 × 667 then 390 × 844 per state. The reference artwork keeps the original sample text. Alternatives use illustrative data. The phone designs reuse gallery boards and app artwork. These are Chromium renders, with no physical device or motion testing.
+
+**First decision for Joe** — [Keep the Captain’s turn and level the TV code](07.png). The most urgent fix is [moving events clear of the board](01.png).
 
 ## [01   In-game events](01.png)
 
@@ -89,3 +91,15 @@ A’s observatory belongs to Nucleus and C’s brass uprights make the board fee
 **Pick — Claude. Preserve play data on the left and match data on the right. Use 01’s second line for identity and make the completed round explicit. Moving both kinds of score together in 02 slows comparison.**
 
 Alternatives use a six-player example on the original gallery board. Board size and input positions are unchanged.
+
+## [14   Icon and opening](14.png)
+
+E is already premium at icon size. The lifted gold foot keeps the direction of the bolt at 29 px and the navy settles cleanly. The first opening frame briefly trades that gold for a grey silhouette. In isolation it looks disabled. The cyan ring in 02 stays visible but crowds the bolt at 16 px.
+
+**Pick — Claude E. The bevel gives the mark character and the empty bolt makes the charge readable. Keep the navy handoff. Test a thin gold outline on the empty bolt if the first frame ever lingers.**
+
+The small icons use the size-specific exports from PR 954. Opening comparisons are stills.
+
+### Source galleries
+
+[Competitive, round 3](https://github.com/Joefed98/brain-blitz-duel/tree/claude/competitive-mockups-dec25/docs/design/mockups-dec-2026/competitive) · [Rooms and practice](https://github.com/Joefed98/brain-blitz-duel/tree/claude/rooms-practice-mockups-dec25/docs/design/mockups-dec-2026/rooms-practice) · [TV show, round 2](https://github.com/Joefed98/brain-blitz-duel/tree/claude/tv-show-mockups-dec24/docs/design/mockups-dec-2026/tv-show/round-2) · [Moments #926](https://github.com/Joefed98/brain-blitz-duel/pull/926) · [Desktop #916](https://github.com/Joefed98/brain-blitz-duel/pull/916) · [Opening #954](https://github.com/Joefed98/brain-blitz-duel/pull/954)
