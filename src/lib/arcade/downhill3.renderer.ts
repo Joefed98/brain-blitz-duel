@@ -188,13 +188,13 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
     const home = !square && k % 4 === (e > 0 ? 1 : 3) && f01(n, 22) < 0.85, x = e * (W + (home ? 9.5 + f01(n, 23) * 3 : 5 + f01(n, 24) ** 1.5 * 46));
     if (square ? k % 4 === 0 : home) {
       const X = square ? e * (W + 11 + f01(n, 23) * 5) : x, p = project(cam, { x: X, y: bank(X, z), z });
-      if (p) beyond(p.z, () => void (drawLand(ctx, `home${(Math.abs(n) % 3) as 0 | 1 | 2}${e < 0 ? "l" : "r"}`, p, haze(p.z, cam.far * 1.2) + 0.1) || chalet(X, z, e, n)));
+      if (p) beyond(p.z, () => void (drawLand(ctx, `home${(Math.abs(n) % 3) as 0 | 1 | 2}${e < 0 ? "l" : "r"}`, p, haze(p.z, cam.far * 1.2) + 0.1, 1, 0, b) || chalet(X, z, e, n)));
       continue;
     }
     if (square) continue;
     const p = project(cam, { x, y: bank(x, z), z });
     const tall = 6 + f01(n, 25) * 6;
-    if (p) beyond(p.z, () => void (drawLand(ctx, `tree${(Math.abs(n) % 3) as 0 | 1 | 2}`, p, haze(p.z, cam.far * 1.2), tall / 10) || spruce(ctx, p, tall, haze(p.z, cam.far * 1.2), n)));
+    if (p) beyond(p.z, () => void (drawLand(ctx, `tree${(Math.abs(n) % 3) as 0 | 1 | 2}`, p, haze(p.z, cam.far * 1.2), tall / 10, 0, b) || spruce(ctx, p, tall, haze(p.z, cam.far * 1.2), n)));
   }
   const folk = (from: number, to: number, rows: number) => {
     for (let z = Math.max(from, z0 - 3); z < Math.min(to, far + 20); z += 1.05) for (const e of [-1, 1]) for (let r = 0; r < rows; r++) {
