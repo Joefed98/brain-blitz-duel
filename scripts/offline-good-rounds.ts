@@ -14,6 +14,7 @@ import { KIT_PUZZLES, kitAnswer } from "./challenge-kits";
 import { pacedLog } from "./pipeline-valve-bank";
 import { SKILLS, makeRng } from "./puzzle-fairness/kit";
 import { KITS } from "./puzzle-fairness/kits";
+import { nightshiftOracleRun } from "./nightshift-oracle";
 import { asPhoneSends, sentAnswer } from "./standard-lib";
 
 export interface Round {
@@ -41,6 +42,7 @@ for (const f of readdirSync("scripts/fixtures")) if (/(demos.*|replay-runs)\.jso
 async function played(type: PuzzleType, seed: number): Promise<Round[]> {
   const puzzle = dealOne(type, { bankSeed: seed });
   const limit = puzzleTimeLimitMs(puzzle);
+  if (puzzle.type === "nightshift") return [{ puzzle, answer: nightshiftOracleRun(puzzle.seed, puzzle.level, puzzle.shiftRev).raw, left: 0 }];
   if (puzzle.type === "pipes") {
     const log = pacedLog(puzzle, puzzle.solution, false);
     const at = runPipes(puzzle, log, limit).filledAt ?? limit;
@@ -64,9 +66,9 @@ async function played(type: PuzzleType, seed: number): Promise<Round[]> {
   });
 }
 
-/** A game's rounds: each recorded one whole and cut short; with none, or for a sealed game, three deals played by the kits. */
+/** A game's rounds: each recorded one whole and cut short; with none, or for a sealed game or Night Shift (its recorded runs barely score), three deals played by the kits. */
 export async function goodRounds(type: PuzzleType): Promise<Round[]> {
   const list: Round[] = [...(recorded.get(type) ?? []).flatMap((r) => [r, { ...r, answer: r.answer.slice(0, Math.floor(r.answer.length * 0.6)), left: 0 }])];
-  if (!OPEN_DEAL_TYPES.has(type) || list.length === 0) for (const seed of [11, 22, 33]) list.push(...(await played(type, seed)));
+  if (!OPEN_DEAL_TYPES.has(type) || list.length === 0 || type === "nightshift") for (const seed of [11, 22, 33]) list.push(...(await played(type, seed)));
   return list;
 }
