@@ -38,6 +38,9 @@ const APP_PREFIX = "joulz-app-";
 /** How long a navigation waits for the network before the kept page is used (a weak signal underground). */
 const NAV_TIMEOUT_MS = 4000;
 const MEDIA_PREFIXES = ["/sounds/", "/tiles/", "/wordfall/"];
+/** The larger tiles (25 Dec 2026): never kept; the kept 208 px tile stands in with no signal or a slow one. */
+const LARGE_TILES = "/tiles-416/";
+const LARGE_TILE_TIMEOUT_MS = 2500;
 /** The last download's record (in the media cache): what each kept file's bytes are, and where the app files are. */
 const MANIFEST_KEY = "/__joulz-manifest";
 /** Screens a download never competes with (a live round's sends and its realtime socket). */
@@ -123,6 +126,10 @@ self.addEventListener("fetch", (event) => {
       event.respondWith(cacheFirst(request, MEDIA_CACHE, true));
       return;
     }
+    if (url.pathname.startsWith(LARGE_TILES)) {
+      event.respondWith(largeTile(request, url));
+      return;
+    }
     event.respondWith(cacheFirst(request, APP_CACHE, false));
     return;
   }
@@ -147,6 +154,19 @@ async function navigation(request, url, preloaded) {
     if (kept) return kept;
   }
   return offlinePage(path);
+}
+
+/** A larger tile from the network, else the kept 208 px one (the page draws either at the same size). */
+async function largeTile(request, url) {
+  const network = fetch(request);
+  try {
+    const response = await withTimeout(network, LARGE_TILE_TIMEOUT_MS);
+    if (response && response.ok) return response;
+  } catch {
+    /* no signal, or a slow one: the kept tile below */
+  }
+  const kept = await caches.match(url.pathname.replace(LARGE_TILES, "/tiles/"), { ignoreSearch: true });
+  return kept || network;
 }
 
 async function cacheFirst(request, cacheName, ignoreSearch) {

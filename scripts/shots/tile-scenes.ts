@@ -37,8 +37,14 @@ const POSTER_DATA = "src/components/games/posterArt.data.ts";
  * poster's 1,040 (25 Dec 2026): the browser's own reduction to 208 left photographs soft. A raw variant keeps 2.
  */
 const SCALE = VARIANT ? 2 : 10;
-/** The tile file's side in px. */
+/**
+ * The tile file's sides in px (25 Dec 2026, Joe): 208 in public/tiles, the one kept for offline play, and 416 beside it in
+ * public/tiles-416 for the active games, which a sharp phone with a signal takes instead (GameIcon's srcset).
+ */
 const TILE_PX = 208;
+const LARGE_PX = 416;
+const LARGE_DIR = "public/tiles-416";
+const LARGE_MAX_BYTES = 40_000;
 /** WebP quality: the first that keeps the file at or under MAX_BYTES (5–15 KB is the aim; a poster 20–80 KB). */
 const QUALITIES = POSTER ? [82, 76, 70, 64, 58] : [86, 80, 74, 68, 60];
 const MAX_BYTES = POSTER ? 80_000 : 15_000;
@@ -56,9 +62,8 @@ const CATEGORY_HEX: Record<string, string> = {
   arcade: "#FF4D4D",
 };
 /** A picture brought down to the tile's size by averaging whole areas, then its edges lifted a little (an unsharp mask). */
-function reduced(img: Awaited<ReturnType<typeof loadImage>>) {
-  const n = TILE_PX;
-  const k = Math.round(img.width / n);
+function reduced(img: Awaited<ReturnType<typeof loadImage>>, n: number) {
+  const k = Math.ceil(img.width / n);
   const big = createCanvas(n * k, n * k);
   const b = big.getContext("2d");
   b.drawImage(img, 0, 0, n * k, n * k);
@@ -87,6 +92,7 @@ function reduced(img: Awaited<ReturnType<typeof loadImage>>) {
 const SHARPEN = 0.45;
 const CHROMIUM = CHROMIUM_PATHS.find((path): path is string => Boolean(path && existsSync(path)));
 mkdirSync(OUT_DIR, { recursive: true });
+if (!POSTER && !VARIANT) mkdirSync(LARGE_DIR, { recursive: true });
 
 const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-tile-scenes${CACHE ? `-${CACHE}` : ""}`, buildId: "tile-scenes" });
 const browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -113,7 +119,7 @@ try {
       if (POSTER && !isPlayable(type)) continue;
       const png = await page.locator(`[data-tile-scene="${type}"]`).screenshot({ animations: "disabled" });
       const img = await loadImage(png);
-      const canvas = POSTER || VARIANT ? createCanvas(img.width, img.height) : reduced(img);
+      const canvas = POSTER || VARIANT ? createCanvas(img.width, img.height) : reduced(img, TILE_PX);
       if (POSTER || VARIANT) canvas.getContext("2d").drawImage(img, 0, 0);
       let webp: Buffer | null = null;
       for (const q of QUALITIES) {
@@ -122,6 +128,13 @@ try {
       }
       writeFileSync(join(OUT_DIR, `${type}.webp`), webp!);
       written[type] = webp!.length;
+      if (POSTER || VARIANT || !isPlayable(type)) continue;
+      const large = reduced(img, LARGE_PX);
+      for (const q of QUALITIES) {
+        webp = await large.encode("webp", q);
+        if (webp.length <= LARGE_MAX_BYTES) break;
+      }
+      writeFileSync(join(LARGE_DIR, `${type}.webp`), webp!);
     }
   } finally {
     await context.close();
@@ -160,13 +173,15 @@ ${lines.join("\n")}
 }
 // The data file lists every image on disk (a partial run keeps the others), and the v5 tiles' spots (the small crop's centre).
 const { isV5, spotShare } = await import("./tile-scenes/v5");
-const entries = readdirSync(OUT_DIR)
-  .filter((f) => f.endsWith(".webp"))
-  .sort()
-  .map((f) => {
-    const hash = createHash("sha256").update(readFileSync(join(OUT_DIR, f))).digest("hex").slice(0, 10);
-    return `  ${f.replace(/\.webp$/, "")}: "${hash}",`;
-  });
+const hashes = (dir: string) =>
+  readdirSync(dir)
+    .filter((f) => f.endsWith(".webp"))
+    .sort()
+    .map((f) => {
+      const hash = createHash("sha256").update(readFileSync(join(dir, f))).digest("hex").slice(0, 10);
+      return `  ${f.replace(/\.webp$/, "")}: "${hash}",`;
+    });
+const entries = hashes(OUT_DIR);
 const spots = readdirSync(OUT_DIR)
   .filter((f) => f.endsWith(".webp") && isV5(f.replace(/\.webp$/, "")))
   .sort()
@@ -185,6 +200,11 @@ import type { PuzzleType } from "@/lib/duel/types";
 
 export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
 ${entries.join("\n")}
+};
+
+/** The active games' larger tile (public/tiles-416/<type>.webp, 416 px), never kept offline, and its content hash. */
+export const TILE_SCENES_LARGE: Partial<Record<PuzzleType, string>> = {
+${hashes(LARGE_DIR).join("\n")}
 };
 
 /**
