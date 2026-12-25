@@ -128,6 +128,9 @@ The rooms of 8 and 16 were played again on this rule. Every round's places and p
 separate code and match the phone and the TV in rounds 1 to 5, and so do the final totals. In the room of 8's second game, where a
 player also left, they match too. No page or server errors.
 
+After the batch's new room moments were merged in, a room of 8 was built and played once more, both games, with a leaver in each: every
+round and both final screens match the stored rows again (first game 42, 39, 37, 27, 27, 22, 0).
+
 How it works: a round is placed among everyone who answered it, whoever has left since, and pays by the table for the number of
 players the game started with. So after a leave the later rounds still pay 10, 7, 5, 4, 3 in a room that started with five.
 
