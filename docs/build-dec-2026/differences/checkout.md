@@ -10,18 +10,22 @@ Sheets: `docs/design/build-sheets-dec-2026/checkout/`. The strip, board and keys
    "Time" and "4 of 5 checkouts" where it has "4 targets", "Early finishes" and "36 left on the board"; what is left is not stored.
 2. **The deals differ**: the targets, closed wedges and penalties are the round's own. A bull that is closed is hatched over (the
    pictures have no closed bull).
-3. **The board is smoother and its wires are fainter** than the painted board's: the sisal grain and the pale line round each
-   wedge show less at both sizes.
-4. **The dart leans toward the board's middle** wherever it lands (the picture's one dart leans to the upper right), and its
-   flights are drawn flat, two colours, where the picture's catch the light.
-5. **The win's flash** where a finishing dart lands is drawn in code: 14 rays and one star, softer than the painted flare, and
-   the gold target tiles do not glint. The flying dart has four short streaks behind it; the picture's has longer ones.
-6. **The loss's lamps** fall in two beams about a quarter narrower than the picture's.
-7. **On Easy the strip has no thin line** each side of the target being thrown at; the picture shows two.
-8. **The wood** is made in code (`docs/design/number-looks-dec-2026/art.py`): the same planks and light, its own grain.
-9. **At 375x667 "5 of 5 targets" and "8 darts" are 22 and 15 px** so they clear the keys (27 and 18 px at 390x844; the
+3. **At 375x667 "5 of 5 targets" and "8 darts" are 22 and 15 px** so they clear the keys (27 and 18 px at 390x844; the
    finish pictures are 390x844 only).
-10. **The route under a target with three darts** ("D20 T13 Bull") is 10.5 px so it stays under its own target; the pictures' longest is two darts.
-11. **Not in the pictures:** a held touch rings its band and reads its score ("D20 = 40") above the board, as today; a bust
+4. **The route under a target with three darts** ("D20 T13 Bull") is 10.5 px so it stays under its own target; the pictures' longest is two darts.
+5. **Not in the pictures:** a held touch rings its band and reads its score ("D20 = 40") above the board, as today; a bust
     reddens and shakes the target and drops its darts; out of darts, the two keys pulse.
-12. **A closed wedge's number is grey with no line through it** (Joe's note, and the picture).
+6. **A closed wedge's number is grey with no line through it** (Joe's note, and the picture).
+7. **A dart's lean** still depends on where it lands (up to 41 degrees), so darts near each other do not cross; the picture has one dart.
+
+## Closed in the polish pass (25 December 2026)
+
+Before, after and signed side by side: `docs/design/build-sheets-dec-2026/checkout/polish-before-after.jpg` (same deal and moves).
+
+- Look: the board has its relief, shaded wires, bright rim, bristle grain and dark well, and raised numbers round it; the dart
+  leans like the painted one, with flights that catch the light and a soft shadow; Easy's strip has its two thin lines; the
+  wood has the painted grain (`art.py oak`).
+- Finish: a full flare over the finishing bed, target tiles that turn over and glint, longer streaks behind the flying dart; the
+  loss's lamps fall as wide as the picture's, with their glow on the floor of the board.
+- Box: the slate, chalk rules, smudges and wooden edge are drawn as painted. The chalk line under the total draws itself in the
+  running app only once the box is ready.
