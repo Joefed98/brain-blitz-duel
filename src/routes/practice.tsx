@@ -730,30 +730,6 @@ function PracticeScreen() {
   const msRemaining = clockDeadline === null ? timeLimitMs : Math.max(0, clockDeadline - now);
   const runMs = stage === "puzzle" ? puzzleRunMs(puzzle ?? undefined) : null;
 
-  /** What follows a round's result: the game's own finish, the beat's hold, or the reveal at once. */
-  const showResult = useCallback((result: Graded) => {
-    // The result screen was already up, waiting for this.
-    if (waiting.current) {
-      waiting.current = false;
-      setStartedAt(Date.now());
-      setStage("reveal");
-      return;
-    }
-    // A game with its own finish: that, its performance box, then the reveal (roundEnd below).
-    if (roundEndArmed(result.puzzle.type)) return;
-    // When the beat fires (a solve, a 120+ run) the board stays until it has finished
-    // (at most 2 s from the solve; a tap skips the wait); otherwise the reveal is at once.
-    // Stage 12's shared finish: a round with no beat holds for its finish ("At the buzzer", "Final tally") instead.
-    const verdictNow = practiceVerdict(result);
-    const holdUntil = signatureHoldUntil(verdictNow) ?? finishHoldUntil(verdictNow) ?? boardWinHoldUntil(verdictNow);
-    if (holdUntil !== null) {
-      setRevealAt(holdUntil);
-      return;
-    }
-    setStartedAt(Date.now());
-    setStage("reveal");
-  }, []);
-
   const grade = useCallback(
     async (answer: string, meta?: SubmitMeta) => {
       if (!puzzle || grading.current) return;
@@ -900,8 +876,32 @@ function PracticeScreen() {
       }
       if (!here()) return;
       showResult({ ...(rest as Graded), extra });
+
+      /** What follows a round's result, the server's or the phone's own: its finish, the beat's hold, or the reveal at once. */
+      function showResult(shown: Graded) {
+        // The result screen was already up, waiting for this.
+        if (waiting.current) {
+          waiting.current = false;
+          setStartedAt(Date.now());
+          setStage("reveal");
+          return;
+        }
+        // A game with its own finish: that, its performance box, then the reveal (roundEnd below).
+        if (roundEndArmed(shown.puzzle.type)) return;
+        // When the beat fires (a solve, a 120+ run) the board stays until it has finished
+        // (at most 2 s from the solve; a tap skips the wait); otherwise the reveal is at once.
+        // Stage 12's shared finish: a round with no beat holds for its finish ("At the buzzer", "Final tally") instead.
+        const verdictNow = practiceVerdict(shown);
+        const holdUntil = signatureHoldUntil(verdictNow) ?? finishHoldUntil(verdictNow) ?? boardWinHoldUntil(verdictNow);
+        if (holdUntil !== null) {
+          setRevealAt(holdUntil);
+          return;
+        }
+        setStartedAt(Date.now());
+        setStage("reveal");
+      }
     },
-    [puzzle, sealed, clockDeadline, timeLimitMs, stopRecording, stateKey, deviceBest, showResult, cancelIntro],
+    [puzzle, sealed, clockDeadline, timeLimitMs, stopRecording, stateKey, deviceBest, cancelIntro],
   );
 
   // A score that takes a while (24 Dec 2026): the finished board says so at once, then gives way to the result screen, which
