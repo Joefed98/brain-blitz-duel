@@ -18,7 +18,7 @@ import { pinballGameForAny, pinCheckpointAny, PIN_REV_CALLS, PIN_REV_PLUNGER, PI
 import { pinballSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { inputAt, recordInput } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { pinCallLetters } from "@/lib/arcade/pinballCalls";
 import { useEffect, useRef, useState, useMemo } from "react";
 
@@ -144,7 +144,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
 
       if (!game.isOver(state.current) && !lockedRef.current) {
