@@ -156,6 +156,20 @@ async function captureLook(browser: Browser, origin: string, id: PuzzleType, siz
   }
 }
 
+/**
+ * A whole race stepped frame by frame takes a software-drawn 3D page a quarter of an hour. While `__QUIET__` is on, nothing is
+ * painted (the game, its rules and its view all run, and what is painted once was painted before); it is off again before
+ * anything is shot.
+ */
+const QUIET_PAINT = `(() => {
+  const P = WebGL2RenderingContext.prototype;
+  for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"]) {
+    const draw = P[n];
+    P[n] = function (...a) { if (!window.__QUIET__) return draw.apply(this, a); };
+  }
+})();`;
+const quiet = (page: Page, on: boolean) => page.evaluate((v) => void ((window as unknown as { __QUIET__: boolean }).__QUIET__ = v), on);
+
 /** One end: the finish half way and settled, and the box with everything counted. */
 async function captureEnd(browser: Browser, origin: string, id: PuzzleType, size: string, shot: string, recipe: Recipe | undefined, driven = true): Promise<{ finish: Shot[]; box: Shot | null; note: string | null }> {
   const [w, h] = size.split("x").map(Number) as [number, number];
@@ -168,7 +182,7 @@ async function captureEnd(browser: Browser, origin: string, id: PuzzleType, size
     level: recipe?.level ?? null,
     seed: recipe ? recipe.seed?.(full) : solves ? driver!.seedNearSolved?.(full) ?? driver!.seedMid?.(full) : driver?.seedMid?.(full),
     audit: recipe ? recipe.audit?.(full) : driver?.audit?.(full, solves ? "solve" : "mid"),
-    ...(asked ? { init: `window.__DUELZ_ROUND_END__ = ${JSON.stringify(shot === "win" ? "win" : shot.slice(5))};` } : {}),
+    init: `${QUIET_PAINT}${asked ? `window.__DUELZ_ROUND_END__ = ${JSON.stringify(shot === "win" ? "win" : shot.slice(5))};` : ""}`,
   });
   const { page } = run;
   try {
@@ -193,12 +207,14 @@ async function captureEnd(browser: Browser, origin: string, id: PuzzleType, size
     // A puzzle's clock can jump to its end; an arcade run is stepped there, because its sim has to play out to have an end.
     const arcade = puzzleInfo(id).category === "arcade";
     if (!now && !arcade) await page.clock.fastForward(200_000);
+    if (arcade && !now) await quiet(page, true);
     for (let i = 0; i < 700 && !now; i++) {
       await page.clock.runFor(arcade ? 500 : 250);
       now = await moment(page, id);
       if (!now && (await page.locator(REVEAL).count())) return { finish: [], box: null, note: "the round ended with no finish (nothing registered, or an outcome of null)" };
     }
     if (!now) return { finish: [], box: null, note: "the round did not end inside the tool's wait" };
+    await quiet(page, false);
     const got = now.outcome;
     // The page's clock stands still from here and is moved by hand, so every run shows the same frames.
     for (let ahead = 250; ; ahead *= 2) {

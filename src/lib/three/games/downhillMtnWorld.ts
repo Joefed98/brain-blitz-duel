@@ -15,7 +15,7 @@ import type { DvHill } from "@/lib/arcade/downhillView";
 import type { ThreeHost } from "../host";
 import type { V3 } from "./athleteRig";
 import { DH3D, dh3dS, dh3dX, type Dh3dWidths } from "./downhill3dLayout";
-import { MTN_ARCH, mtnBeam, MTN_LINE, MTN_PALE, MTN_SPLIT_AHEAD, MTN_START, MTN_TRUSS } from "./downhillMtnLayout";
+import { MTN_ARCH, MTN_MARK, mtnBeam, MTN_LINE, MTN_PALE, MTN_SPLIT_AHEAD, MTN_START, MTN_TRUSS } from "./downhillMtnLayout";
 import { canvasTex, clamp, crowd, dome, envFrom, fbm, glow, lerp, lit, merge, noise2, paint, painted, rng, smooth, sun, type Atlas, type Crowd, type Fan } from "./nightKit";
 
 const N = noise2(31);
@@ -470,8 +470,8 @@ export class MountainWorld {
       const im = new InstancedMesh(one, post, posts.length);
       posts.forEach((p, i) => im.setMatrixAt(i, M.makeTranslation(...p)));
       im.frustumCulled = false;
+      // Its weave is finer than the shadow map: cast, it lay on the snow as a blocky chequer.
       const m = new Mesh(g, net);
-      m.castShadow = true;
       this.netting.push(m);
       this.keep(a, b, m, im);
     }
@@ -591,12 +591,12 @@ export class MountainWorld {
     const under = new Mesh(new PlaneGeometry(2 * W, 0.1).rotateX(tilt), new MeshBasicMaterial({ color: RED, transparent: true, depthWrite: false }));
     under.position.set(0, this.hill.y(F - MTN_LINE.half - 0.15) + 0.04, -(F - MTN_LINE.half - 0.15));
     line.renderOrder = under.renderOrder = 1;
-    const red = this.std({ color: RED, roughness: 0.4 }), check = this.dom ? canvasTex(64, 96, (g) => {
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) {
-        g.fillStyle = (i + j) % 2 ? WHITE : RED;
-        g.fillRect(i * 32, j * 32, 32, 32);
+    const red = this.std({ color: RED, roughness: 0.4 }), check = this.dom ? canvasTex(MTN_MARK.stripes * 16, 32, (g) => {
+      for (let i = 0; i < MTN_MARK.stripes; i++) {
+        g.fillStyle = i % 2 ? WHITE : RED;
+        g.fillRect(i * 16, 0, 16, 32);
       }
-    }) : null, cloth = (this.stripe = this.std({ map: check, side: DoubleSide, roughness: 0.7 }));
+    }) : null, cloth = (this.stripe = this.std({ map: check, side: DoubleSide, roughness: 0.7, emissive: "#ffffff", emissiveMap: check, emissiveIntensity: 0.4 }));
     const bits: Object3D[] = [line, under];
     for (const e of [-1, 1]) {
       const m = new Mesh(new CylinderGeometry(0.07, 0.07, 3.4, 10).translate(0, 1.6, 0), red), f = new Mesh(new PlaneGeometry(0.9, 1, 8, 1).translate(-0.45 * e, 0, 0), cloth);

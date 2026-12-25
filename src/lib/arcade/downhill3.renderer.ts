@@ -12,7 +12,7 @@ import { drawLand, drawPeaks } from "./downhill3Land.renderer";
 import { drawDaySkier } from "./downhill3Skier.renderer";
 import { downhillEnd, downhillOutcome, DOWNHILL3_FINISH_MS, mtnEndPlace, shadeRound, type DownhillLossCause } from "./downhill3End";
 import { downhillStateCam, dv3Skyline, dvX, dvZ, DV3_CAM, DV_PX_PER_M, type HillCam } from "./downhillView";
-import { MTN_ARCH, mtnBeam, MTN_GOLD, MTN_LINE, MTN_MARK, MTN_SPLIT_AHEAD, MTN_START, MTN_TRUSS, mtnHill, mtnPale } from "@/lib/three/games/downhillMtnLayout";
+import { MTN_ARCH, mtnBeam, MTN_GOLD, MTN_LINE, MTN_MARK, MTN_SPLIT_AHEAD, MTN_START, MTN_TRUSS, mtnHill, mtnPale, mtnWinBack } from "@/lib/three/games/downhillMtnLayout";
 
 type Ctx = CanvasRenderingContext2D;
 export interface DayBounds { x0: number; y0: number; x1: number; y1: number }
@@ -61,7 +61,7 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
     const from = dvZ(s0.py / 256), e = mtnEndPlace(from, 0, finishS, fin.home, fin.t), k = Math.max(0, 1 - fin.t * 2.4);
     s = { ...s0, py: Math.round(s0.py + (e.s - from) * DV_PX_PER_M * 256), tuck: 0, vx: fin.home ? Math.round(s0.vx * k) : s0.vx, vy: Math.max(256, Math.round(s0.vy * k)), lean: fin.home ? Math.round(s0.lean * k) : s0.lean } as DownhillState;
   }
-  const hill = mtnHill(base.hill, finishS), cam: HillCam = { ...(fin ? downhillStateCam(s) : base), hill }, z0 = dvZ(s.py / 256), W = cam.fenceR, end = finishS + MTN_ARCH, far = z0 + cam.far;
+  const hill = mtnHill(base.hill, finishS), chase = fin ? downhillStateCam(s) : base, back = fin?.home && !fin.cause ? mtnWinBack(fin.t) : 0, cam: HillCam = { ...chase, pos: { x: chase.pos.x - chase.f.x * back, y: chase.pos.y - chase.f.y * back, z: chase.pos.z - chase.f.z * back }, hill }, z0 = dvZ(s.py / 256), W = cam.fenceR, end = finishS + MTN_ARCH, far = z0 + cam.far;
   const at = (x: number, z: number, up = 0): Projected | null => project(cam, { x, y: hill.y(z) + up, z });
   const quad = (pts: readonly V3[], ink: string) => {
     const q = projectPoly(cam, pts);
@@ -474,7 +474,7 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
     for (const e of [-1, 1]) {
       const p = at(x + e * MTN_MARK.x, finishS), q = at(x + e * (MTN_MARK.x - MTN_MARK.lean * MTN_MARK.tall), finishS, MTN_MARK.tall * up);
       if (!p || !q) continue;
-      const k = p.k, w = 0.31 * k, h = 0.155 * k;
+      const k = p.k, w = (MTN_MARK.cloth[0] / MTN_MARK.stripes) * k, h = MTN_MARK.cloth[1] * k;
       if (lit > 0.004) {
         const g = ctx.createLinearGradient(q.x, q.y, q.x, p.y);
         g.addColorStop(0, `rgba(255,222,132,${(0.7 * lit).toFixed(3)})`); // design-lint-ignore: game art (the win's light)
@@ -482,14 +482,14 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.moveTo(q.x, q.y);
-        ctx.lineTo(p.x - e * 1.9 * k, p.y);
+        ctx.lineTo(p.x - e * 2.4 * k, p.y);
         ctx.lineTo(p.x - e * 0.1 * k, p.y);
         ctx.fill();
       }
       line(p, q, Math.max(2, k * 0.1), RED);
-      for (let i = 0; i < 8; i++) {
-        ctx.fillStyle = (i + (i >> 1)) % 2 ? WHITE : RED;
-        ctx.fillRect(q.x + (e > 0 ? 0 : -2 * w) + (i % 2) * w, q.y + 0.04 * k + (i >> 1) * h * up, w, h * up);
+      for (let i = 0; i < MTN_MARK.stripes; i++) {
+        ctx.fillStyle = i % 2 ? WHITE : RED;
+        ctx.fillRect(q.x + (e > 0 ? 0 : -MTN_MARK.stripes * w) + i * w, q.y + 0.04 * k, w + 0.3, h * up);
       }
       if (lit <= 0.004) continue;
       const r = 0.75 * k, g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);

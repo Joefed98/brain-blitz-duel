@@ -40,7 +40,12 @@ export const MTN_LINE = { half: 0.21, n: 90 } as const;
 /** How high up the two flag poles the flat view's gold light stands at the win (m). */
 export const MTN_GOLD = 3;
 /** The win's two striped flags: metres to each side of him, tall, and the lean that stands them upright in a picture taken from above. */
-export const MTN_MARK = { x: 1.72, tall: 2.8, lean: 0.2 } as const;
+export const MTN_MARK = { x: 2.3, tall: 4.1, lean: 0.16, cloth: [1.1, 0.95], stripes: 6 } as const;
+/** The win's camera draws back along its own line as he stops, so he stands as small as signed between his flags: metres `t` s in. */
+export const mtnWinBack = (t: number): number => {
+  const p = Math.max(0, Math.min(1, t / 0.6));
+  return 2.2 * p * p * (3 - 2 * p);
+};
 
 /** How paint pales with each gate after the next one (0 = the next gate, full colour). */
 export const MTN_PALE = [0, 0.3, 0.46, 0.58, 0.66] as const;

@@ -17,7 +17,7 @@ import type { ThreeView } from "../view";
 import type { V3 } from "./athleteRig";
 import { dh3dHeading, dh3dMps, dh3dPlayPose, dh3dRing, dh3dS, dh3dWidths, dh3dX, easeK, type DownhillCamEase } from "./downhill3dLayout";
 import { SkiCaptain } from "./downhillCaptain";
-import { MTN_GOLD, MTN_MARK, mtnFill, mtnHill } from "./downhillMtnLayout";
+import { MTN_GOLD, MTN_MARK, mtnFill, mtnHill, mtnWinBack } from "./downhillMtnLayout";
 import { MountainWorld } from "./downhillMtnWorld";
 import { aimSun, freeTextures, glow, lerp, Puffs, smooth } from "./nightKit";
 
@@ -105,17 +105,17 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     this.flash = glow("#ffe6a0", 1, 0); // design-lint-ignore: 3D game art (the arch lighting up)
     const soft = host.software, pole = new Mesh(new PlaneGeometry(0.07, 2.1).translate(0, 1.05, 0), new MeshStandardMaterial({ color: RED, side: DoubleSide }));
     const cloth = new Mesh(new PlaneGeometry(0.95, 0.72).translate(-0.48, 1.74, 0), new MeshStandardMaterial({ color: RED, side: DoubleSide, emissive: RED, emissiveIntensity: soft ? 0.4 : 0.2 }));
-    const red = new MeshStandardMaterial({ color: RED, roughness: 0.4 }), staff = new CylinderGeometry(0.05, 0.05, 2.8, 10).translate(0, 1.4, 0);
+    const red = new MeshStandardMaterial({ color: RED, roughness: 0.4 }), tall = MTN_MARK.tall, [clothW, clothH] = MTN_MARK.cloth, staff = new CylinderGeometry(0.05, 0.05, tall, 10).translate(0, tall / 2, 0);
     for (const e of [-1, 1]) {
-      const flag = new Group(), banner = new Mesh(new PlaneGeometry(0.62, 0.62).translate(e * 0.33, 2.46, 0), this.world.stripe ?? red), stick = new Mesh(staff, red);
+      const flag = new Group(), banner = new Mesh(new PlaneGeometry(clothW, clothH).translate(e * (clothW / 2 + 0.02), tall - clothH / 2 - 0.03, 0), this.world.stripe ?? red), stick = new Mesh(staff, red);
       stick.castShadow = banner.castShadow = true;
       flag.add(stick, banner);
       const star = glow("#ffd36a", 1, 0), g = new BufferGeometry(); // design-lint-ignore: 3D game art (the win's light)
       star.material.blending = NormalBlending;
-      g.setAttribute("position", new BufferAttribute(new Float32Array([0, 2.78, 0.03, -e * 1.9, 0.05, 0.5, -e * 0.1, 0.05, 0.5]), 3));
+      g.setAttribute("position", new BufferAttribute(new Float32Array([0, tall - 0.02, 0.03, -e * 2.4, 0.05, 0.5, -e * 0.1, 0.05, 0.5]), 3));
       g.setAttribute("color", new BufferAttribute(new Float32Array([1, 0.86, 0.5, 0.75, 1, 0.93, 0.7, 0.05, 1, 0.93, 0.7, 0.05]), 4));
       const ray = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide }));
-      star.position.set(0, 2.78, 0.08);
+      star.position.set(0, tall - 0.02, 0.08);
       ray.renderOrder = 7;
       flag.add(star, ray);
       flag.visible = false;
@@ -207,7 +207,12 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     this.tracks.set([[x - Math.sin(h) * 0.7, s - Math.cos(h) * 0.7, carve], ...this.way], hill);
     this.snow({ x, s, h, v, lean, over, win, t, pushAge }, now, dt / 1000);
 
-    const pose = mtnFill(dh3dPlayPose(x, s, h, this.ease, size.width / size.height, hill), size.height, H), cam = cameraMatrices(pose, W, H);
+    const chase = dh3dPlayPose(x, s, h, this.ease, size.width / size.height, hill), back = over && win ? mtnWinBack(t) : 0;
+    if (back) {
+      const v = chase.target.map((q, i) => q - chase.eye[i]!), k = back / Math.hypot(...v);
+      chase.eye = [chase.eye[0] - v[0]! * k, chase.eye[1] - v[1]! * k, chase.eye[2] - v[2]! * k];
+    }
+    const pose = mtnFill(chase, size.height, H), cam = cameraMatrices(pose, W, H);
     this.host.setCamera(cam);
     const cheer = over ? (win ? smooth(0, 0.5, t) : 0) : smooth(this.finishS - 160, this.finishS - 40, s) * 0.5, hush = over && !win ? smooth(0.2, 1.4, t) : 0;
     this.world.update(pose.eye as V3, s, home ? 1e6 : state.next, (i) => downhillGatePassed(state, i), now, cheer, hush);
@@ -236,7 +241,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
       flag.visible = over && win;
       if (!flag.visible) return;
       const up = smooth(0, 0.22, t), e = i ? 1 : -1, twinkle = lit * (0.85 + 0.15 * Math.sin(t * 17 + i * 2));
-      flag.position.set(x + e * MTN_MARK.x, hill.y(this.finishS) - 3 * (1 - up), -this.finishS);
+      flag.position.set(x + e * MTN_MARK.x, hill.y(this.finishS) - (MTN_MARK.tall + 0.2) * (1 - up), -this.finishS);
       flag.rotation.z = e * MTN_MARK.lean;
       star.visible = ray.visible = lit > 0.004;
       star.scale.set(1.5, 1.5, 1);
