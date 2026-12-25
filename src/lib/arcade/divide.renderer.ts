@@ -2062,7 +2062,7 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
     // On a short map two loops' middles can meet: the later number and its gain move clear of the earlier ones.
     const half = big ? Math.max(r, 16) : r;
     const clear = (y: number) => free({ x0: cx - half, x1: cx + half, y0: y - r + 3, y1: y + r + (big ? 15 : -3) });
-    const cy = [0, 1, -1, 2, -2, 3, -3].map((n) => mid + n * (r + 10)).find(clear) ?? mid;
+    const cy = Array.from({ length: 25 }, (_, n) => mid + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 5).find(clear) ?? mid;
     c.fillStyle = NAVY;
     c.strokeStyle = GOLD2;
     c.lineWidth = 2;
