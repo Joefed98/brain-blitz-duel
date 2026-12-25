@@ -160,7 +160,7 @@ export const SHARDS: Record<string, string[]> = {
   // app-shell-check (18 Oct 2026: the four tabs, icons and the public-games card in the real app plus room screens
   // in the harness, ~2 min with its dev server) rides here too.
   // practice-flow-check and room-go-check (24 Dec 2026: Practice's flow round a game frame by frame, and GO on the arena's first frame
-  // in a room on every live game; ~2 min a part with its dev server), in fifths and thirds here, on play20 and on play21.
+  // in a room on every live game; ~2 min a part with its dev server), in fifths and thirds here, on play20 and on play17.
   play15: ["arcade-room-practice-check.ts@1/3", "fission-repeat-check.ts", "app-shell-check.ts", "demo-intro-check.ts@6/6", "practice-flow-check.ts@1/5", "practice-flow-check.ts@4/5", "room-go-check.ts@1/3"],
   // share-check (21 Oct 2026: the podium's Share button, its text, link, clipboard fallback and card in the
   // harness, ~1 min with its dev server) rides here.
@@ -168,7 +168,7 @@ export const SHARDS: Record<string, string[]> = {
   // and one beside offline-check.
   // goal-line-check (22 Nov 2026: every puzzle's goal line on its live round at 375×667 and 390×844, never cut short;
   // ~5.5 min whole with its dev server) in thirds, all here (~2 min each locally, well under the 300 s per-check limit).
-  play17: ["share-check.ts", "number-demos-check.ts@1/2", "goal-line-check.ts@1/3", "goal-line-check.ts@2/3", "goal-line-check.ts@3/3", "countdown-frames-check.ts@9/12"],
+  play17: ["share-check.ts", "number-demos-check.ts@1/2", "goal-line-check.ts@1/3", "goal-line-check.ts@2/3", "goal-line-check.ts@3/3", "countdown-frames-check.ts@9/12", "practice-flow-check.ts@3/5", "room-go-check.ts@3/3"],
   // Prompt D (23 Oct 2026): demo-intro-check (every active game's intro from its first frame to its demo playing,
   // with and without a demo, as an iPhone 11 home-screen app; ~8 s a game) and replay-board-check (46 puzzle replays on
   // the room's results screen, ~2 min). demo-intro-check in sixths since 8 Nov 2026: its thirds took 197–300 s on CI
@@ -185,9 +185,39 @@ export const SHARDS: Record<string, string[]> = {
   // Browser checks that used to ride in the fast shards (1 Nov 2026): help-scroll-check (Chromium on a static page,
   // ~110 s, from g), battery-check (~190 s) and practice-switch-check (~60 s), both unlisted in the catch-all
   // before. BROWSER_CATCH_ALL: any browser check no shard lists runs here too.
+  // Rebalanced 24 Dec 2026 (docs/checks/suite-speed-dec24.md): play21 had grown to 50 checks and 115 min on 2 cores while the
+  // other play shards took 9–23 min. Its slow checks now sit on play26 (the ones on a dev server of the real app, those that
+  // can share one first), play27 (strip-fit), play28, play29 and play-page-1 (every check there draws the bundled test page in the
+  // local suite, so that shard runs beside others: scripts/harness-bundle.ts). What is left here is short, with room for
+  // the new checks every build session adds.
+  play21: ["help-scroll-check.tsx", "moments-intro-check.ts"],
+  play26: [
+    "games-back-check.ts",
+    "home-join-double-tap-check.ts",
+    "pattern-overhaul-iceslide-levels-check.ts",
+    "pattern-redesign-gravity-browser-check.ts",
+    "three-tilt-browser-check.ts",
+    "transitions-check.tsx",
+    "nav-check.ts",
+    // These two point the app at a database of their own, so each starts its own server.
+    "account-flow-check.ts",
+    "chat-report-check.ts",
+  ],
   // strip-fit-check (1 Dec 2026, stage 3 PR 2): every arcade world with the race strip fed and unfed, normal, Overcharge and
   // final round, at 375×667 and 390×844 (~5.5 min whole here, so in quarters).
-  play21: ["help-scroll-check.tsx", "battery-check.ts", "practice-switch-check.ts", "strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4", "practice-flow-check.ts@3/5", "room-go-check.ts@3/3"],
+  play27: ["strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4"],
+  play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx"],
+  // The longest single check (244 answer reveals, ~20 min on 2 cores), on its own dev server: on the bundled page Sprint's
+  // answer board settles smaller every time, on a dev server only some of the time, so it is not one that shares.
+  play29: ["answer-board-size-check.ts"],
+  "play-page-1": [
+    "hud-contrast-check.ts",
+    "first-impressions-screens-check.ts",
+    "reveal-reduced-fit-check.ts",
+    "leaderboards-daily-fit-check.ts",
+    "intro-category-line-check.ts",
+    "winner-name-fit-check.ts",
+  ],
   // The computer layout (31 Oct 2026, docs/desktop-layout.md): desktop-layout-check in thirds (part 1 also the tab
   // pages, rooms of 16, phones and a touch screen at three desktop sizes; each part a third of the active games'
   // desktop modes at 1440x900, ~3-4 min each with its dev server), desktop-fairness-check (~2 min), and
