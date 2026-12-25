@@ -403,6 +403,10 @@
   margin-inline: calc(-2 * var(--u));
   border: calc(5 * var(--u)) solid transparent;
 }
+/* Nobody has moved: no gap is kept for the arrows. */
+.desk-list:not(:has([data-move])) .desk-move {
+  display: none;
+}
 .desk-move[data-move="up"] {
   transform: translateY(calc(-3 * var(--u)));
   border-bottom-color: var(--jz-win);
@@ -423,9 +427,14 @@
 .desk-racer > * {
   zoom: calc(var(--u) / 1px);
 }
-.desk-player {
+.desk-list .desk-player {
   min-width: 0;
   flex: 1;
+}
+.desk-list .desk-player-long {
+  font-size: calc(16 * var(--u));
+  line-height: 1.12;
+  overflow-wrap: anywhere;
 }
 .desk-list em {
   flex: none;

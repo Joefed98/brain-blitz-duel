@@ -27,6 +27,7 @@ const browser = await chromium.launch({ executablePath: CHROMIUM_PATHS.find((p) 
 
 async function measure(type: PuzzleType, framed: boolean) {
   const { context, page } = await openThemeScreen(browser, origin, { ...framedRound(type), waitMs: 3000 }, { name: "cost", w, h, desktop: true }, async (c) => {
+    await c.addInitScript(() => performance.setResourceTimingBufferSize(5000));
     if (!framed) await c.addInitScript(() => ((window as unknown as { __DUELZ_DESK_FRAME__: boolean }).__DUELZ_DESK_FRAME__ = false));
   });
   const cdp = await context.newCDPSession(page);

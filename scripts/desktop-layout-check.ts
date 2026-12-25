@@ -39,7 +39,8 @@ import type { Browser, Page } from "playwright";
 import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/registry";
 import { DESKTOP_MODES } from "../src/lib/duel/desktopModes";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
-import type { PuzzleType } from "../src/lib/duel/types";
+import { puzzleShowsTimer } from "../src/lib/duel/catalogue";
+import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { deskArtUrls, deskFrameOf } from "../src/lib/deskFrame/frames";
 import { DESK_KIT, deskGeometry, type DeskGeometry } from "../src/lib/deskFrame/geometry";
 import { startSafeAreaServer } from "./safe-area-server";
@@ -95,6 +96,8 @@ let judged = 0;
 
 async function open(browser: Browser, origin: string, screen: ThemeScreen, viewport: ThemeViewport, banners = false, touch = false) {
   return openThemeScreen(browser, origin, screen, viewport, async (context) => {
+    // The dev server's modules fill the default 250 entries before the framed screen's pictures are asked for.
+    await context.addInitScript(() => performance.setResourceTimingBufferSize(5000));
     if (banners) await context.addInitScript((b) => ((window as unknown as { __DUELZ_BANNERS__: unknown }).__DUELZ_BANNERS__ = b), BANNERS);
     if (touch) await context.addInitScript(() => undefined);
   }).then(async (opened) => {
@@ -333,7 +336,9 @@ function judgeFrame(m: Probe, type: PuzzleType, at: DeskGeometry, problems: stri
   if (f.uprights.length !== 2 || !near(f.uprights[0]!.r, at.board.x) || !near(f.uprights[1]!.x, at.board.x + at.board.w)) problems.push("the uprights do not stand at the board's two edges");
   if (f.grooves.map((g) => g.which).sort().join() !== "race,timer") problems.push("not one timer groove and one race groove");
   for (const g of f.grooves) {
-    if (!g.filled) problems.push(`the ${g.which} groove is empty`);
+    // A game with its clock on the board (Bomb Defusal's display) leaves the timer's groove empty, as the plain arena has no bar for it.
+    const want = g.which !== "timer" || puzzleShowsTimer({ type } as PuzzleData);
+    if (g.filled !== want) problems.push(`the ${g.which} groove is ${g.filled ? "filled" : "empty"}, want ${want ? "filled" : "empty"}`);
     if (!(g.r < f.board.x || g.x > f.board.r)) problems.push(`the ${g.which} groove runs over the board`);
   }
   if (f.sides.map((b) => b.which).sort().join() !== "left,right") problems.push("not one board each side");

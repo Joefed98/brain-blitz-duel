@@ -305,7 +305,7 @@ export function DeskRoom({
       {desk.rounds ? createPortal(rounds, desk.rounds) : null}
       {desk.race ? createPortal(arcade ? <DeskRace rows={rows} looks={looks} /> : <DeskDone rows={playing} finished={finished} />, desk.race) : null}
       <FitText className="desk-gap" data-long={gap.name ? "" : undefined}>{gap.title}</FitText>
-      {gap.name ? <FitText className="desk-gap">{gap.name}</FitText> : null}
+      {gap.name ? <FitText className="desk-gap desk-player">{gap.name}</FitText> : null}
       <div className="desk-sub">{gap.sub}</div>
       <ol data-room-standings className="desk-list" style={{ ["--rows" as string]: shown.length + (more ? 0.6 : 0) } as CSSProperties}>
         {shown.map((r) => (
@@ -317,7 +317,8 @@ export function DeskRoom({
             <span className="desk-avatar">
               <RoomMiniCard slot={r.slot} name={r.name} look={looks.get(r.slot)} size={38} />
             </span>
-            <FitText className="desk-player">{r.name || "Player"}</FitText>
+            {/* A long name in two words or more takes two lines; one long word shrinks. */}
+            {r.name.length > 12 && r.name.trim().includes(" ") ? <span className="desk-player desk-player-long">{r.name}</span> : <FitText className="desk-player">{r.name || "Player"}</FitText>}
             {r === me ? <em>You</em> : r.left ? <em data-quiet="">Left</em> : null}
             <strong>{r.total}</strong>
           </li>
