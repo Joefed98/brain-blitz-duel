@@ -55,7 +55,7 @@ export const MOMENT_SHOTS: MomentShot[] = [
   { id: "final round", phase: "round_title", at: 3_200, players: 2, rounds: 3, final: true, from: { phase: "standings", round: 2, ms: 2_500 } },
   { id: "final round, 8 players", phase: "round_title", at: 3_200, players: 8, rounds: 3, final: true, from: { phase: "standings", round: 2, ms: 2_500 } },
   { id: "game to result", phase: "reveal", at: 520, players: 4, from: { phase: "puzzle", ms: 1_200 }, walks: true },
-  { id: "game to result, opening", phase: "reveal", at: 860, players: 4, from: { phase: "puzzle", ms: 1_200 }, walks: true },
+  { id: "game to result, opening", phase: "reveal", at: 690, players: 4, from: { phase: "puzzle", ms: 1_200 }, walks: true },
   { id: "lead change", phase: "standings", at: 1_500, players: 4, rounds: 2, scores: turned(2), from: { phase: "result", ms: 300 } },
   { id: "scores sealed", phase: "result", at: 1_900, players: 8, rounds: 3, final: true, from: { phase: "reveal", ms: 300 } },
   { id: "scores sealed, 16 players", phase: "result", at: 1_900, players: 16, rounds: 3, final: true, from: { phase: "reveal", ms: 300 } },
