@@ -466,6 +466,9 @@ async function worker(slotIndex: number, queue: Planned[]) {
     forgetPassed(out, next.shard, depthName);
     const t0 = Date.now();
     console.log(`[${clock()}] slot ${slotIndex + 1}: ${next.shard} starts (${next.entries.length} check${next.entries.length === 1 ? "" : "s"})`);
+    // Built (or found built) before the shard's first check: ~2 GB for ~15 s, too much beside a dev server of the app.
+    if (share && bundle && next.entries.some((e) => bundle.SHARED_HARNESS.includes(e.split("@")[0]!)))
+      await run(slot, ["bun", "scripts/harness-bundle.ts", "--prepare"], join(out, "logs", "harness-bundle.log"), "the bundled page");
     const shard = ["bun", ".github/ci/run-shard.ts", next.shard];
     const code = await run(slot, share ? ["bun", join(SHIM_DIR, "share.ts"), ...shard] : shard, join(out, "logs", `${next.shard}.log`), next.shard);
     const ms = Date.now() - t0;

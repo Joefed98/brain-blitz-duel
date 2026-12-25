@@ -152,8 +152,8 @@ const control = Bun.serve({
     const url = new URL(request.url);
     try {
       if (url.pathname === "/harness") {
+        await stopIdleApp("the next check draws the harness"); // first: the page may still have to be built, which needs its memory
         const origin = await harnessFor(url.search.slice(1));
-        await stopIdleApp("the next check draws the harness");
         return Response.json({ origin });
       }
       if (url.pathname === "/app") return Response.json({ port: await appFor((await request.json()) as Asked) });
