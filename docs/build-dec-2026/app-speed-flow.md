@@ -35,6 +35,53 @@ out, now 439 to 522 ms (with the processor slowed 4 times, the reveal shows 528 
 now never. The lengths of the reveal, results and standings are the server's and are unchanged. GO to the arena in a
 room is not quicker: 461 to 726 ms now, 410 to 662 ms before.
 
+## For a follow-up session: causes in files other sessions held
+
+None of these is fixed here. Line numbers are at `b2126efee`. Each game's own rules, scoring and stored data stay as
+they are, and the server stays the only judge of a word.
+
+1. **Word games that lock while a word is checked.** A sent word already shows at once as sent, from the shared wrapper
+   (`src/components/duel/PendingWords.tsx`); these are the games' own waits behind it.
+   - **The board locks until the server answers.** Nucleus, `src/components/puzzles/WordsmithPuzzle.tsx`: `busy` is set
+     at 185 and stops the next word (176), taps (259), keys (273, 290) and the ring and buttons (430, 481, 486, 487).
+     Interlock, `src/puzzles/tileGrid.tsx`: `checking` is part of `frozen` (318), so no tile moves during Done (395)
+     while every word is asked about. Lookout's message, `src/puzzles/wordSearch.tsx`: `checking` turns off the message
+     boxes and Check (381, 430, 488). To do: let the player start the next word or move while the check runs. Nucleus
+     spends discs per word, so words must still be sent one at a time and in order. In Interlock and Lookout a changed
+     board must drop the old answer (`tileGrid.tsx` already does, at its `placedRef` test).
+   - **Nothing locks, but the board shows nothing of its own until the answer.** Forage,
+     `src/components/puzzles/WordHuntPuzzle.tsx` 375 to 380 clears the traced path before asking; Roundabout,
+     `src/puzzles/letterWheel.tsx` 561, and Lookout's words, `src/puzzles/wordSearch.tsx` 254 do the same with the
+     trace. Slider, `src/puzzles/wordSlide.tsx` 322 asks about each row by itself, and the shared wrapper shows nothing
+     there because the player sends no word. To do: keep the path, or mark the row, as waiting, and take it back if the
+     word is refused.
+2. **The Games tab builds every tile at once.** `src/components/games/GamesCatalogue.tsx` 234 to 243 (Shelves) and 246
+   to 259 (All) map every game to a full tile on the first render, on screen or not. The first visit still takes
+   1,017 ms with the processor slowed 4 times. To do: build the shelves on screen first and the rest just
+   after, with their space held so nothing moves. Search, `openAllAt` (jump to a family) and the checks that count tiles
+   need every tile there in the end.
+3. **Compete forgets its boards.** `src/components/leaderboards/CompeteBoards.tsx` 35 starts `loaded` empty on every
+   visit and 41 empties it on every change of board, so a board the player has just seen loads again from nothing. To
+   do: keep the last answer for each board (by board and account, cleared on sign-out) and show it while the fresh one
+   arrives, as `src/lib/tournaments/tournamentsApi.ts` now does for the hub.
+4. **The move from intro to puzzle is asked for only once the intro is over**, so GO shows before the player can act
+   (audit finding 2; 461 to 726 ms here, 3,850 ms in the audit). `src/routes/duel.$code.tsx` 818 asks when `INTRO_MS`
+   has passed, and `src/lib/duel/duel.functions.ts` 1097 to 1098 refuses before that and stamps the start with the time
+   of the request. To do:
+   - Server: accept the ask up to about 2.5 s early (inside the 3 s count, when nothing can change the start any more)
+     and stamp the puzzle's start at the intro's start plus `INTRO_MS`, through `moveTimedPhase`
+     (`src/lib/data/rooms.server.ts` 374), which is guarded on the stamp. Keep the `round_started` event and
+     `game_started` record that follow the move, once each.
+   - Phone: keep the intro while the time is before the puzzle's start, let the second phone step in after about 1 s,
+     read the room once about 700 ms before GO if no change has arrived, and hold GO behind a connecting state if there
+     is still none.
+   - A room will then be in `puzzle` with a start in the future. Check each reader of that phase:
+     `src/components/tv/TvScreen.tsx` 230, 293 and 367, `src/lib/tv/tvShow.ts` 66, `src/lib/tv/tv.server.ts` 188,
+     `src/lib/live/liveStandings.ts` 93 and 98, `src/lib/round/receipt.ts` 86, `src/lib/rated/rated.server.ts` 970 and
+     987, `src/lib/duel/duel.functions.ts` 1122 and 1251. An answer sent before the start must earn no extra time.
+   - This changes when a round starts on the server, so it needs Joe's yes and the round, clock and security room
+     checks. The session on `claude/practice-flow-fixes-dec24` owns finding 2: see what it did first.
+
 ## First play of each game: what comes down before Ready
 
 A game opened for the first time, with a full-speed processor and three pages open at once (one alone is quicker). "Round" is

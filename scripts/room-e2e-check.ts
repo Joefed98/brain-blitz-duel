@@ -1,6 +1,6 @@
 /**
- * room-e2e-check (14 Nov 2026, Security C1a; headless Chromium, ~3 min): two phones play a room on the app's own dev
- * server against the real server functions and every migration on a local PostgreSQL 16 (scripts/server-fn-harness.ts's
+ * room-e2e-check (14 Nov 2026, Security C1a; headless Chromium, ~3 min): two phones play a room on a production build
+ * of the app against the real server functions and every migration on a local PostgreSQL 16 (scripts/server-fn-harness.ts's
  * PostgREST / GoTrue stand-in, which the browser calls as it calls Supabase). Every response either phone receives is
  * kept, and the check reads what reached the phones:
  *
@@ -12,13 +12,18 @@
  * - (Security C1b) no response either phone receives, from the lobby to the finish, holds the other player's account
  *   id (a phone's own sign-in carries its own).
  *
+ * Changed with Joe's approval, 25 Dec 2026: it ran the dev server, whose first Start compiles every game (132 s here
+ * against the 60 s deadline, and more memory than a laptop has). It now builds the app first (`vite build`, Nitro's
+ * node-server preset into .output, as offline-check and standard-live-check do). The deadlines and assertions are as
+ * they were. The whole check, build included, runs in under 5 GB.
+ *
  * Needs Chromium and the PostgreSQL 16 binaries (preinstalled on GitHub's runners); without PostgreSQL it fails on CI
  * and prints a NOTE locally.
  *
  *   bun scripts/room-e2e-check.ts
  */
-import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 import type { Browser, Page } from "playwright";
 
@@ -27,6 +32,15 @@ import { ANON_KEY, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, type
 const CHROMIUM = [process.env["PLAYWRIGHT_CHROMIUM"], "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find(
   (p): p is string => Boolean(p && existsSync(p)),
 );
+
+const OUT = ".output";
+/**
+ * The build in the memory a laptop has (25 Dec 2026): left to itself it peaks at 5.0 GB; with these it peaks at
+ * 4.2 GB and takes about 10 s longer. They change how the build runs, never what it writes. The heap limit comes
+ * last in NODE_OPTIONS, so it holds whatever limit the caller set.
+ */
+const BUILD_HEAP_MB = 1536;
+const SMALL_BUILD = { ROLLDOWN_WORKER_THREADS: "1", ROLLDOWN_MAX_BLOCKING_THREADS: "1", RAYON_NUM_THREADS: "1", TOKIO_WORKER_THREADS: "1", MIMALLOC_PURGE_DELAY: "0" };
 
 let passes = 0;
 const failures: string[] = [];
@@ -52,13 +66,13 @@ let db: LocalDb | null = null;
 let rest: RestServer | null = null;
 let proc: ChildProcess | null = null;
 let browser: Browser | null = null;
-/** What the dev server printed. */
+/** What the app's server printed. */
 const serverSaid: string[] = [];
 try {
   db = startLocalDb("room-e2e-check-");
   check(db.failed === null, `all migrations apply in order${db.failed ? ` (${db.failed.file}: ${db.failed.error})` : ""}`);
   rest = await startRestServer(db.socketDir);
-  const origin = await startDevServer(rest.url);
+  const origin = await startServer(rest.url);
   const { chromium } = await import("playwright");
   browser = await chromium.launch({ executablePath: CHROMIUM });
   await flow(browser, origin, db);
@@ -67,8 +81,11 @@ try {
 } finally {
   await browser?.close().catch(() => undefined);
   if (proc?.pid) {
+    // The production server lives on after SIGTERM (about 500 MB a run left behind), so it is killed and waited for.
+    const gone = proc.exitCode !== null || proc.signalCode !== null ? null : new Promise((r) => proc!.once("exit", r));
     try {
-      process.kill(-proc.pid, "SIGTERM");
+      process.kill(-proc.pid, "SIGKILL");
+      await gone;
     } catch {
       /* gone */
     }
@@ -88,15 +105,11 @@ process.exit(0);
 /** What a Start that dealt nothing in time was doing, for the report: the host's screen, the calls still open, the last errors. */
 async function stalled(page: Page, status: string, openCalls: ReadonlyMap<object, { url: string; at: number }>, errors: readonly string[]): Promise<string> {
   const screen = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200)).catch((e: unknown) => `unreadable (${String(e).slice(0, 80)})`);
-  // A server function's address is its file and name in base64.
-  const named = (url: string): string => {
-    try {
-      const f = JSON.parse(Buffer.from(/_serverFn\/([^/?]+)/.exec(url)![1]!, "base64").toString("utf8")) as { export: string };
-      return f.export.replace(/_createServerFn_handler$/, "");
-    } catch {
-      return url.slice(0, 60);
-    }
-  };
+  // A server function's address ends in its id; the build lists each id with its function's name.
+  const list = readdirSync(`${OUT}/server`).find((f) => f.includes("server-fn-resolver"));
+  const built = list ? readFileSync(`${OUT}/server/${list}`, "utf8") : "";
+  const names = new Map([...built.matchAll(/"([0-9a-f]{64})":\s*\{\s*functionName:\s*[`"']([^`"']+)/g)].map((m) => [m[1]!, m[2]!.replace(/_createServerFn_handler$/, "")]));
+  const named = (url: string): string => names.get(/_serverFn\/([0-9a-f]{64})/.exec(url)?.[1] ?? "") ?? url.slice(0, 60);
   const calls = [...openCalls.values()].map((c) => `${named(c.url)} for ${Math.round((Date.now() - c.at) / 1000)} s`);
   return [
     `room status ${status || "none"}`,
@@ -107,20 +120,25 @@ async function stalled(page: Page, status: string, openCalls: ReadonlyMap<object
   ].join("\n    ");
 }
 
-async function startDevServer(restUrl: string): Promise<string> {
+async function startServer(restUrl: string): Promise<string> {
   const port = 5900 + Math.floor(Math.random() * 300);
-  proc = spawn("npx", ["vite", "dev", "--port", String(port), "--host", "127.0.0.1", "--strictPort"], {
+  // The phones' half of the app carries the database's address from the build, so each run builds its own.
+  const supabase = { VITE_SUPABASE_URL: restUrl, VITE_SUPABASE_PUBLISHABLE_KEY: ANON_KEY, SUPABASE_URL: restUrl, SUPABASE_PUBLISHABLE_KEY: ANON_KEY };
+  const built = spawnSync("bunx", ["vite", "build"], {
+    stdio: ["ignore", "pipe", "pipe"],
+    encoding: "utf8",
+    timeout: 600_000,
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, ...supabase, ...SMALL_BUILD, NITRO_PRESET: "node-server", NODE_OPTIONS: `${process.env["NODE_OPTIONS"] ?? ""} --max-old-space-size=${BUILD_HEAP_MB}`.trim() },
+  });
+  if (built.status !== 0 || !existsSync(`${OUT}/server/index.mjs`)) {
+    console.log(`${built.stdout?.slice(-2000) ?? ""}\n${built.stderr?.slice(-2000) ?? ""}`);
+    throw new Error(`production build failed (${built.signal ?? `exit ${built.status}`})`);
+  }
+  proc = spawn("node", [`${OUT}/server/index.mjs`], {
     stdio: ["ignore", "pipe", "pipe"],
     detached: true,
-    env: {
-      ...process.env,
-      NODE_OPTIONS: `${process.env["NODE_OPTIONS"] ?? ""} --max-old-space-size=4096`.trim(),
-      VITE_SUPABASE_URL: restUrl,
-      VITE_SUPABASE_PUBLISHABLE_KEY: ANON_KEY,
-      SUPABASE_URL: restUrl,
-      SUPABASE_PUBLISHABLE_KEY: ANON_KEY,
-      SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
-    },
+    env: { ...process.env, ...supabase, SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, PORT: String(port), HOST: "127.0.0.1", NITRO_PORT: String(port), NITRO_HOST: "127.0.0.1" },
   });
   for (const out of [proc.stdout, proc.stderr]) out?.on("data", (d: Buffer) => serverSaid.push(...d.toString().split("\n").filter((l) => l.trim())));
   const origin = `http://127.0.0.1:${port}`;
@@ -133,7 +151,7 @@ async function startDevServer(restUrl: string): Promise<string> {
     }
     await new Promise((r) => setTimeout(r, 1000));
   }
-  throw new Error("dev server did not start");
+  throw new Error("production server did not start");
 }
 
 async function flow(browser: Browser, origin: string, db: LocalDb): Promise<void> {
@@ -148,7 +166,7 @@ async function flow(browser: Browser, origin: string, db: LocalDb): Promise<void
   const openCalls = new Map<object, { url: string; at: number }>();
   const errors: string[] = [];
   const open = async (who: string, path: string): Promise<Page> => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: "block" }); // no worker, as on the dev server: every response reaches the page, where it is read
     await context.addInitScript(() => {
       try {
         localStorage.setItem("duelz-terms:v1", JSON.stringify({ version: 1, agreedAt: "2026-10-20T12:00:00.000Z" }));

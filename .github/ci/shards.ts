@@ -166,7 +166,7 @@ export const SHARDS: Record<string, string[]> = {
   // the room's results screen, ~2 min). demo-intro-check in sixths since 8 Nov 2026: its thirds took 197–300 s on CI
   // against the 300 s limit per check and timed out often; four sixths here, the fifth on play19 in the third's place,
   // the sixth on play15 (the lightest play job, ~7 min).
-  // room-e2e-check (14 Nov 2026, Security C1a, ~3 min with its dev server): two phones on the real app get each round's
+  // room-e2e-check (14 Nov 2026, Security C1a, ~2 min with its production build): two phones on the real app get each round's
   // puzzle only from its intro; here beside demo-intro's four sixths (286 s on the 13 Nov Full suite).
   play18: ["demo-intro-check.ts@1/6", "demo-intro-check.ts@2/6", "demo-intro-check.ts@3/6", "demo-intro-check.ts@4/6", "room-e2e-check.ts"],
   play19: ["demo-intro-check.ts@5/6", "replay-board-check.ts", "arcade-device-bottom-check.ts@4/8"],
