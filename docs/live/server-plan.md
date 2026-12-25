@@ -107,8 +107,9 @@ The alternatives:
 from what is stored, so both players' terms are the same: the deal, the seats, the round's end, whether the room is ranked,
 whether it is a decider (the last round, with the two level: on games won in ranked and Placings rooms, else on points),
 whether the match must have a winner (every round of a ranked match, a knockout room or a Championship match), and
-whether it is the room's last round, which nobody may watch. For now it gives none to a watcher, and none in a room of more
-than two.
+whether nobody may watch: the room's last round, except in a party room whose host hasn't turned that off (Joe, 25 December;
+`src/lib/live/lastRound.ts`), and never in a rated or tournament room. For now it gives none to a watcher, and none in a room
+of more than two.
 
 ### 2.3 Lag
 
@@ -312,7 +313,7 @@ Joe said yes to all 14 recommendations on 24 December 2026. 1, 4 to 8, 10, 12 an
 | 10 | Who gets the serve, and does the clock run between points? | The player who missed; yes. As built. |
 | 11 | The rules' numbers: speed, growth, cap, paddle width, five points, 60 s | Joe's playtest. If rallies run too long, raise the cap first. |
 | 12 | A draw in a decider | Next point wins. |
-| 13 | Can others watch, and does "the final round is dark" apply? | The two players must see the field. Others can watch, but not in a room's last round. |
+| 13 | Can others watch, and does "the final round is dark" apply? | The two players must see the field. Others can watch, but not in a room's last round (a party room shows it: Joe, 25 December). |
 | 14 | Is Puck Rush next? | Yes. Its branch is `claude/live-puck-rush-dec24` (PR 887). |
 
 ## 8. Sources
