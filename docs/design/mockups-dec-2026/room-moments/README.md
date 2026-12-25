@@ -18,9 +18,9 @@ Not redesigned: the round intro, the 3-2-1 countdown, Standings, the winner reve
 
 Joe approved the recommended set as it stands on 24 December 2026, including Captain Joulz calling the final round in every match. [`BUILD-NOTES.md`](BUILD-NOTES.md) says how to build it, including the seven points settled after the films.
 
-## Round 2: the combined set (25 December 2026, waiting for Joe)
+## Round 2: the combined set (passed by Joe, 25 December 2026)
 
-Open [`combined.html`](combined.html). It puts the approved set on the clean shared stage from Codex's second opinion, drawn sharper, with every player's card lit. No time has moved. Each moment has one sheet in `assets/round-2/` (Claude, Codex, combined, at 375x667 and 390x844) and its clips (`assets/clips/c-*.mp4`). The round title is drawn two ways for Joe to pick from: the lit number, or the game's tile. The Captain is still only in the final.
+Open [`combined.html`](combined.html). It puts the approved set on the clean shared stage from Codex's second opinion, drawn sharper, with every player's card lit. No time has moved. Each moment has one sheet in `assets/round-2/` (Claude, Codex, combined, at 375x667 and 390x844) and its clips (`assets/clips/c-*.mp4`). The round title was drawn two ways, the lit number and the game's tile; Joe passed the lit number. Build from this set, using [`BUILD-NOTES.md`](BUILD-NOTES.md). The Captain is still only in the final.
 
 ## Things to know
 
