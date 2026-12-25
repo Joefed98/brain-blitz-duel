@@ -8,7 +8,7 @@ here was tried on a phone.
 **In short.** Every game rated play can deal starts, plays and is graded on the server, and no retired game is dealt. A
 2–1 win, a 0–2 loss that runs on the timers, a drawn match, a no-show and a mid-match leave between two live players all
 end right. Six things did not. They are fixed on `claude/rated-audit-dec24`, except that F6 also needs recorded runs that
-only play can create:
+only play can create. F7 was then fixed on Joe's decision of 25 December:
 
 | # | Finding | Who meets it | State |
 |---|---|---|---|
@@ -18,7 +18,7 @@ only play can create:
 | F4 | A match level on games is rated as a draw but shown as "You win" or "You lose" | Every match level on games but not on points | Fixed |
 | F5 | Against a recorded run, the screens between games show "Opponent 0" and count every game as won | Every match against a recorded run | Fixed |
 | F6 | On deploy day no recorded run fits any game, so a player alone waits for ever while the screen promises one | Everyone searching alone | Screen fixed; runs come from play |
-| F7 | A losing phone can freeze its match by sending a broken game log | A modified app | Report only |
+| F7 | A losing phone can freeze its match by sending a broken game log; so can a phone whose game never started | A modified app, or a stalled phone | Fixed |
 | F8 | A match the ratings engine refuses shows a result with no rating and no reason | A few matches around a deploy | Fixed |
 | F9 | Smaller points | | Report only |
 
@@ -115,14 +115,22 @@ the deploy fits any of them**.
   We'll keep looking for a live player." The search still picks up a run as soon as one fits.
 - **Still true:** the first runs have to come from play after the deploy.
 
-### F7. A broken log freezes a match (report only)
+### F7. A broken log freezes a match
 
 The server replays each arcade log and flags one it can't reproduce, and a flagged run moves nobody's rating (Joe's rule,
 11 November). So a player who is losing can send a broken log and turn the loss into nothing. An empty log is enough in
 many arcade games (Fission and Breaker, for two). The match is held for review and the flag is kept against the player.
-Changing what a flag does is a rule change, so this is left for Joe.
 
-- **Reproduce:** answer Fission in a rated room with an empty log; the match settles with `flagged_run`.
+An honest player could do it too. When the time runs out before a game has started, the phone sends an answer with no run
+in it, and about 45 of the arcade games flagged that.
+
+- **Reproduce:** answer Fission in a rated room with an empty log; the match settled with `flagged_run`.
+- **Fixed (Joe, 25 December), new matches only:** the player who sent a broken log scores 0 for that game, the match
+  settles as normal, and the flag is kept against them with no Joules from the match. An answer with no run in it scores 0
+  with no flag. Every puzzle of a new rated match carries `logRev: 1`; a match made before it still freezes.
+- **Proved:** `rated-broken-log-check` plays whole matches with six kinds of broken log and compares the winner's rating,
+  placement and Joules with a match that had none. `rated-honest-log-check` runs every arcade game at the phone's pace
+  and finds every log it could send, drafts included, graded at its own score with no flag.
 
 ### F8. A refused match says nothing
 
@@ -140,8 +148,8 @@ reason. This can happen to matches in play during this deploy.
 - The `result_viewed` analytics event counts a draw as a loss.
 - A player who stops responding just before the first game can call the match off without a rating change. The growing
   wait before the next search is the existing guard.
-- Of the 53 games with a stored test run on today's stamp, some of those runs hold no checkpoints, so a rated match using
-  one is held as flagged. Real phones send checkpoints; this only matters to scripts.
+- Of the 53 games with a stored test run on today's stamp, some of those runs hold no checkpoints, so the server flags
+  them. Real phones send checkpoints; the scripted players now send those runs with theirs.
 
 ## Every game rated can deal
 

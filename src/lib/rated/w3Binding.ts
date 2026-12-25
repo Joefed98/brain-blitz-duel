@@ -105,8 +105,9 @@ export function standingOf(r: PlayerRatings): RatedStatus["standing"] {
 /** W3a's reason a match moved nothing, as the result's line (null: it moved, or the reason isn't this player's to see). */
 export function frozenLineOf(change: Pick<RatedPlayerChange, "frozen" | "flagged" | "moved"> | null | undefined): FrozenLine | null {
   if (!change || change.moved) return null;
-  if (change.frozen === "flagged_run" || change.flagged) return "under_review";
+  if (change.frozen === "flagged_run") return "under_review";
   if (change.frozen === "same_opponent_today") return "same_opponent_today";
+  if (change.flagged) return "under_review";
   return null;
 }
 

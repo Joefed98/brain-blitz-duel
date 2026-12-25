@@ -124,6 +124,7 @@ import {
   type AbortCooldown,
   gamePlaces,
 } from "./matchmaking";
+import { stampLogRev } from "@/lib/duel/brokenLog";
 import { stampPlaceRev } from "@/lib/duel/placeRule";
 import { RATED_ABORT_COOLDOWN } from "@/config/ratedConfig";
 import { cooldownLine } from "./rules";
@@ -598,7 +599,7 @@ async function createStartedRoom(
  */
 export async function createDealtMatchRoom(
   client: Db,
-  input: { format: RatedFormat; choice: RatedChoice; userIds: readonly string[]; displayNames?: readonly (string | null)[] },
+  input: { format: RatedFormat; choice: RatedChoice; userIds: readonly string[]; displayNames?: readonly (string | null)[]; rated?: boolean },
   nowMs: number,
 ): Promise<{ id: string; code: string }> {
   const settings = matchSettings(input.format, input.choice);
@@ -619,8 +620,10 @@ export async function createDealtMatchRoom(
     level: modeLevel("rated", null),
   });
   const players = input.userIds.map((userId, i) => ({ userId, slot: i + 1, displayName: input.displayNames?.[i] ?? null }));
-  // Dealt with the agreed tie rules, as every new room is (placeRule.ts).
-  return createStartedRoom(client, { players, puzzles: puzzles.map(stampPlaceRev), picks: settings.picks }, nowMs);
+  // Dealt with the agreed tie rules, as every new room is (placeRule.ts); a rated match also with the broken-log rule
+  // (brokenLog.ts), never a tournament's duel, which has its own.
+  const dealt = puzzles.map(stampPlaceRev);
+  return createStartedRoom(client, { players, puzzles: input.rated ? dealt.map(stampLogRev) : dealt, picks: settings.picks }, nowMs);
 }
 
 /** A live match: a fresh Classic deal from the room picks on a new room seed, the same for every player. */
@@ -631,7 +634,7 @@ export async function createLiveMatch(
 ): Promise<void> {
   const room = await createDealtMatchRoom(
     client,
-    { format: input.format, choice: input.choice, userIds: input.players.map((p) => p.userId) },
+    { format: input.format, choice: input.choice, userIds: input.players.map((p) => p.userId), rated: true },
     nowMs,
   );
   const { error } = await insertRatedMatch(client, {
@@ -939,7 +942,7 @@ async function makeClaimedRecordedMatch(
   const origin = run.dealRoom ? (orThrow(await readDealOrigins(client, [run.dealRoom]), "rated deal origin").get(run.dealRoom) ?? run.dealRoom) : null;
   const room = await createStartedRoom(
     client,
-    { players: [{ userId: me.userId, slot: 1 }], puzzles: rounds.map((r) => r.puzzle), picks: matchSettings(me.format, me.choice).picks, dealOrigin: origin },
+    { players: [{ userId: me.userId, slot: 1 }], puzzles: rounds.map((r) => stampLogRev(r.puzzle)), picks: matchSettings(me.format, me.choice).picks, dealOrigin: origin },
     nowMs,
   );
   const { error } = await insertRatedMatch(client, {
@@ -1531,17 +1534,17 @@ export function ratedWinnerOf(result: Pick<RatedSettlement, "winner" | "players"
   return rated === "draw" ? "draw" : rated === "win" ? mine : mine === "a" ? "b" : "a";
 }
 
-/** Whether a settled match counts towards a head-to-head record: never one the ratings engine froze for a flagged run. */
+/** Whether a settled match counts towards a head-to-head record: never one the ratings engine froze for a flagged run (a match from before 25 Dec 2026). */
 function countsHeadToHead(result: unknown): boolean {
-  const r = result as { ratings?: { ok?: boolean; players?: { flagged?: boolean; frozen?: string | null }[] } | null } | null;
+  const r = result as { ratings?: { ok?: boolean; players?: { frozen?: string | null }[] } | null } | null;
   const players = r?.ratings && r.ratings.ok ? (r.ratings.players ?? []) : [];
-  return !players.some((p) => p.flagged === true || p.frozen === "flagged_run");
+  return !players.some((p) => p.frozen === "flagged_run");
 }
 
 /**
  * The caller's rated record against `opponentId`: wins, losses and draws in settled live rated matches between the two
  * (the stored winner, slot 1 = side a). Recorded matches are left out (a recorded run's owner never played the caller),
- * and so is a match with a flagged run (it moved nobody's rating). The caller against themselves: all zero.
+ * and so is a match frozen for a flagged run (it moved nobody's rating). The caller against themselves: all zero.
  */
 export async function headToHead(client: Db, userId: string, opponentId: string): Promise<HeadToHead> {
   const record: HeadToHead = { wins: 0, losses: 0, draws: 0, played: 0 };

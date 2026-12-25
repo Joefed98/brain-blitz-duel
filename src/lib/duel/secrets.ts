@@ -214,7 +214,8 @@ export function splitPuzzle(puzzle: PuzzleData): SplitPuzzle {
   if (typeof full["level"] === "string") priv["level"] = full["level"];
 
   for (const [key, value] of Object.entries(full)) {
-    if (secrets.includes(key)) priv[key] = value;
+    // The broken-log rule's stamp (brokenLog.ts) is the grader's alone: a rated deal looks the same to a phone.
+    if (secrets.includes(key) || key === "logRev") priv[key] = value;
     else pub[key] = value;
   }
 
