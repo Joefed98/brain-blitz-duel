@@ -345,6 +345,6 @@ help: { terms: ["equal share for each maze", "how near home", "before its own ti
 | Line | Limit today | Over it |
 |---|---|---|
 | 484, goal | 34 | Swish 46, Flightpath 43 |
-| 483, intro lines | 46 | Rhythm 54 and 75, Rainbow Bridge 55 |
+| 483, intro lines | 46 | Tempo 54 and 75, Rainbow Bridge 55 |
 
 Either raise line 484 from `34` to `60` and line 483 from `46` to `80` (long lines wrap onto two), or shorten those five lines. Not run to the end here: it gave no result within 500 s, so the failures above were worked out from the words.
