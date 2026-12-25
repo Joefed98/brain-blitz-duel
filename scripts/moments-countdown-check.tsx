@@ -32,7 +32,6 @@ const { CountdownCharge, countdownLevel } = await import("../src/components/mome
 const { ringsLit } = await import("../src/components/moments/ChargeRing");
 const { releaseGo, resetGoForTest, noteGoAnchor, GO_TOTAL_MS, GO_HOLD_MS, GO_IN_MS, GO_OUT_MS } = await import("../src/components/moments/goRelease");
 const { onEdgeFlash, EDGE_GO_MS } = await import("../src/lib/feel/edge"); // Changed with Joe's approval, 30 Nov 2026: EDGE_GO_MS in place of EDGE_FLASH_MS
-const { GO_RELEASE_GRACE_MS } = await import("../src/components/moments/useGoRelease");
 const { INTRO_MS, INTRO_COUNTDOWN_MS } = await import("../src/lib/duel/types");
 
 let passes = 0;
@@ -144,13 +143,16 @@ check(!/transition[^;]*(width|height|top|left|margin|box-shadow|filter)/.test(ba
 
 // 6. RoundIntro's own lines are untouched.
 const intro = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
-for (const line of ['fx.onCountdown(secondsLeft, theme)', 'haptic("tick")', 'haptic("go")', "countdownStrike(secondsLeft)", "goStrike()", "INTRO_MS - Math.max(0, now - startedAt)", "GO_STRIKE_GRACE_MS"])
+for (const line of ['fx.onCountdown(secondsLeft, theme)', 'haptic("tick")', 'haptic("go")', "countdownStrike(secondsLeft)", "goStrike()", "armStart(root.current,", 'onGo(() => haptic("go"))'])
   check(intro.includes(line), `RoundIntro still holds ${line}`);
 check(/aria-live="polite">\s*<CountdownCharge/.test(intro), "the number is what screen readers announce (the live region holds the countdown)");
 check(intro.includes("useGoRelease(counting, startedAt, rich, final)") && intro.includes("<CountdownCharge"), "RoundIntro mounts the countdown and the GO release");
 const hook = readFileSync("src/components/moments/useGoRelease.ts", "utf8");
-check(hook.includes("INTRO_MS - Math.max(0, serverNow() - startedAt)") && hook.includes("window.setTimeout(fire, delay)"), "GO is timed to INTRO_MS on the shared clock, as the GO strike");
-check(GO_RELEASE_GRACE_MS === 600 && intro.includes("GO_STRIKE_GRACE_MS = 600"), "the same grace as the GO strike");
+// 24 Dec 2026 (Joe's practice and countdown flow brief): GO waits for the round's first playable frame, so these two lines assert that
+// order. Were: the hook has "INTRO_MS - Math.max(0, serverNow() - startedAt)" and "window.setTimeout(fire, delay)", "GO is timed to
+// INTRO_MS on the shared clock, as the GO strike"; and GO_RELEASE_GRACE_MS === 600 with GO_STRIKE_GRACE_MS = 600, "the same grace as the GO strike".
+check(hook.includes("onGo(() => releaseGo({ final }))") && !/setTimeout|INTRO_MS/.test(hook), "GO is released by the start gate, never on a timer");
+check(/return onGo\(\(\) => \{\s*if \(final\) goStrike\("final"\);\s*else goStrike\(\);/.test(intro) && /for \(const fn of g\.go\) fn\(\);/.test(readFileSync("src/components/moments/startGate.ts", "utf8")), "the word, the strike and the haptic go off together, on the round's first playable frame");
 check(INTRO_MS === 33_000 && INTRO_COUNTDOWN_MS === 3_000, "the intro's and the countdown's lengths are unchanged");
 check(releaseGo.constructor.name === "Function", "releasing GO is synchronous: the round waits for nothing");
 check(intro.includes("useGoRelease(counting, startedAt, rich, final)") && !/useGoRelease\([^)]*true\)/.test(intro) && /const final = !practice && isFinalRound\(round, totalRounds\);/.test(intro), "no round's intro asks for a surge: `final` (the room's last round, never practice) only enlarges the bolt burst (moments-final-check)");
