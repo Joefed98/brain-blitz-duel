@@ -4,6 +4,7 @@
  * its finishes (the table lit gold, the ball blown up in the drain, the time band coming down). Older stamps keep the
  * table they were played on (pinball4.renderer.ts). Every solid is drawn on the sim's own shapes; nothing here is read by it.
  */
+import { inkMix } from "./pixelStage.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import { livesSlot } from "@/lib/gameFrame/placement";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -168,9 +169,12 @@ function tube(c: Ctx, pts: readonly Pt[], y: (v: number) => number, w: number, e
   stroke(edge, w - 5.4);
   c.globalAlpha = 1;
   stroke(deep, w - 7);
-  stroke(core, w - 11);
+  // Coloured glass at the sides, falling away to the dark hollow.
+  for (let i = 0; i <= 7; i++) stroke(inkMix(inkMix(edge, core, 0.52), core, Math.min(1, (i / 7) * 1.1)), (w - 7.4) * (1 - (0.62 * i) / 7));
+  c.globalAlpha = 0.24;
+  stroke(edge, 6.5, w * 0.2 * side);
   c.globalAlpha = 0.5;
-  stroke(edge, 4, w * 0.2 * side);
+  stroke(edge, 3.6, w * 0.22 * side);
   c.globalAlpha = 0.95;
   stroke(shine, 1.3, w * 0.24 * side);
   c.globalAlpha = 1;
@@ -285,7 +289,7 @@ function field(c: Ctx, cab: SignedCabinet, h: number, t: number): void {
 /** A star bumper. `hit` is 1 as it is struck, falling to 0. */
 function bumper(c: Ctx, x: number, y: number, R: number, hit: number): void {
   const mix = (a: string, b: string) => (hit > 0.15 ? b : a);
-  pool(c, x, y, R * 2, hit > 0.15 ? `rgba(150,190,255,${(0.35 + 0.4 * hit).toFixed(2)})` : "rgba(255,23,207,.42)");
+  pool(c, x, y, R * 1.95, hit > 0.15 ? `rgba(150,190,255,${(0.35 + 0.4 * hit).toFixed(2)})` : "rgba(255,96,170,.7)");
   c.fillStyle = "rgba(6,0,20,0.5)";
   c.beginPath();
   c.arc(x + 3, y + 5, R, 0, TAU);
@@ -382,17 +386,26 @@ function ball(c: Ctx, x: number, y: number, r: number, tail: { x: number; y: num
     }
   }
   light(c, "#BFE9FF", 10);
-  chromePost(c, x, y, r);
+  const steel = c.createRadialGradient(x - r * 0.34, y - r * 0.4, r * 0.08, x - r * 0.1, y - r * 0.1, r * 1.06);
+  steel.addColorStop(0, "#FFFFFF");
+  steel.addColorStop(0.3, "#DCE6F6");
+  steel.addColorStop(0.62, "#7D8BB4");
+  steel.addColorStop(0.88, "#2B3560");
+  steel.addColorStop(1, "#4A5A8C");
+  c.fillStyle = steel;
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.fill();
   unlight(c);
-  c.strokeStyle = "rgba(30,38,70,0.5)";
+  c.strokeStyle = "rgba(20,26,56,0.4)";
   c.lineWidth = r * 0.3;
   c.beginPath();
   c.arc(x, y, r * 0.5, roll, roll + 1.5);
   c.stroke();
   c.strokeStyle = "#F4FAFF";
-  c.lineWidth = 1.1;
+  c.lineWidth = 0.8;
   c.beginPath();
-  c.arc(x, y, r - 0.5, 0, TAU);
+  c.arc(x, y, r - 0.4, 0, TAU);
   c.stroke();
   c.fillStyle = "#FFFFFF";
   c.beginPath();
@@ -502,7 +515,7 @@ function tubeLight(c: Ctx, cab: SignedCabinet, k: number, inks: readonly [string
 function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void {
   const { table, view: { y, radius } } = cab;
   const t = end.ms, still = end.still;
-  const calm = 1 - ease(from(t, 2300, 3150));
+  const calm = 1 - from(t, 2650, 3150);
   const low = arcadeReducedEffects();
   c.save();
   c.globalCompositeOperation = "lighter";
@@ -512,9 +525,9 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
     const on = from(t, 120 + i * 70, 420 + i * 70);
     if (!on) return;
     const x = P4_LANE_POSTS[i]! + 20, v = y(table.laneSensorY + 46), size = 17;
-    c.globalAlpha = on * (0.34 + 0.5 * calm);
+    c.globalAlpha = on * (0.84 + 0.1 * calm);
     plain(c, () => {
-      c.fillStyle = "#FFDF7A";
+      c.fillStyle = "#FFEE9C";
       c.fillRect(x - size / 2, v - size / 2, size, size);
     });
     const a = -Math.PI / 2 + Math.sin(t / 420 + i * 1.7) * 0.55;
@@ -522,7 +535,7 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
     const g = c.createLinearGradient(x, top, x + Math.cos(a) * len, top + Math.sin(a) * len);
     g.addColorStop(0, "rgba(255,232,150,1)");
     g.addColorStop(1, "rgba(255,190,90,0)");
-    c.globalAlpha = on * (0.4 + 0.6 * calm);
+    c.globalAlpha = on * (0.6 + 0.4 * calm);
     c.fillStyle = g;
     c.beginPath();
     c.moveTo(x, top);
@@ -543,14 +556,19 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
     if (!on) continue;
     const beat = still ? 0 : ((t - at) % 760) / 760;
     if (calm > 0.02 && !still) {
-      if (n < 3) for (let i = 0; i < (low ? 1 : 3); i++) {
+      // The lowest one's beams go out as the upper two take over.
+      const beams = n === 0 ? 1 - from(t, 1000, 1250) : n < 3 ? 1 : 0;
+      // Near the end each keeps one, and its outer two go.
+      for (let i = 0; i < 3; i++) {
+        const part = beams * (i === 1 ? 1 : low ? 0 : 1 - from(t, 2200, 2550));
+        if (part <= 0) continue;
         const a = -Math.PI / 2 + (i - 1) * 0.62 + Math.sin(t / 380 + n * 2 + i) * 0.35;
         const len = 210;
         const g = c.createLinearGradient(x, v, x + Math.cos(a) * len, v + Math.sin(a) * len);
         const ink = ["255,226,170", "150,190,255", "255,190,150"][i]!;
         g.addColorStop(0, `rgba(${ink},0.95)`);
         g.addColorStop(1, `rgba(${ink},0)`);
-        c.globalAlpha = on * calm;
+        c.globalAlpha = on * calm * part;
         c.fillStyle = g;
         c.beginPath();
         c.moveTo(x, v);
@@ -558,10 +576,25 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
         c.fill();
         c.globalAlpha = 1;
       }
-      for (const [j, ink] of ([GOLD, CYAN, PINK] as const).entries()) ring(c, ink, on * calm * (1 - beat * 0.6), 3, x, v, radius * (1.15 + beat * 1.6 + j * 0.5));
     }
-    pool(c, x, v, radius * (3.4 + 0.8 * calm), `rgba(255,110,180,${((0.5 + 0.2 * calm) * on).toFixed(2)})`);
-    pool(c, x, v, radius * (2.1 + 1.6 * calm), `rgba(255,236,200,${(0.95 * on).toFixed(2)})`);
+    pool(c, x, v, radius * (2.9 + 1.3 * calm), `rgba(255,132,170,${((0.5 + 0.06 * calm) * on).toFixed(2)})`);
+    pool(c, x, v, radius * (2 + 1.1 * calm), `rgba(255,214,96,${(0.78 * on).toFixed(2)})`);
+    if (calm > 0.02 && !still) {
+      c.globalCompositeOperation = "source-over";
+      for (const [j, ink] of ([GOLD, CYAN, PINK] as const).entries()) {
+        // Two strokes a ring, laid over the light so each keeps its colour.
+        c.strokeStyle = ink;
+        for (const [w, a] of [[8, 0.36], [3, 1]] as const) {
+          c.globalAlpha = on * calm * (1 - beat * 0.3) * a;
+          c.lineWidth = w;
+          c.beginPath();
+          c.arc(x, v, radius * (1.15 + beat * 1.6 + j * 0.5), 0, TAU);
+          c.stroke();
+        }
+      }
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = "lighter";
+    }
     plain(c, () => {
       c.globalAlpha = on;
       c.fillStyle = "#FFF6D8";
@@ -589,18 +622,17 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
     const pulse = still ? 0.9 : 0.75 + 0.25 * Math.sin(t / 170 + n * 1.9);
     star(c, x, v, radius * (1.9 + 0.9 * calm) * pulse, "#FFE9A8", on);
     // The lock and the lowest bumper keep a white star and a warm bloom once the rest has settled.
-    if (n === 0 || n === 3) {
+    if ((n === 0 || n === 3) && calm < 0.98) {
       const settle = on * (1 - calm);
-      pool(c, x, v, radius * 4.8, `rgba(255,150,205,${(0.7 * settle).toFixed(2)})`);
-      pool(c, x, v, radius * 2, `rgba(255,248,240,${(0.8 * settle).toFixed(2)})`);
-      star(c, x, v, radius * (n ? 3.6 : 3.4), "#FFF1E0", settle);
+      pool(c, x, v, radius * 3.8, `rgba(255,${n ? "190,90" : "190,130"},${(0.45 * settle).toFixed(2)})`);
+      star(c, x, v, radius * (n ? 3.6 : 3), "#FFE6A0", settle);
     }
   }
   // The last jackpot: a flash at its target, then a gold line down to the slingshots and round to the arch's top.
-  const hit = from(t, 0, 120) * (1 - 0.55 * from(t, 500, 1300));
+  const hit = from(t, 0, 120) * (1 - 0.55 * from(t, 500, 1300) - 0.2 * from(t, 2650, 3150));
   pool(c, 190, jy, 92, `rgba(255,200,235,${(0.95 * hit).toFixed(2)})`);
-  star(c, 190, jy, 46 + 26 * calm, "#FFD9F2", hit);
-  const sweep = ease(from(t, 520, 2450));
+  star(c, 190, jy, 40 + 8 * calm, "#FFD9F2", hit);
+  const sweep = from(t, 520, 1980) ** 0.8;
   const slingTop = (i: 0 | 1): Pt => { const [x, v] = cab.slings[i]?.[0] ?? [i ? 314 : 48, table.guideTop - 100]; return [x, y(v)]; };
   for (const i of [0, 1] as const) {
     const x = i ? P4_LANE_INNER - 3 : 13;
@@ -613,14 +645,16 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
   // Bars of light sweep the table while it bursts.
   if (!still) for (const i of [0, 1]) {
     const k = ((t + i * 610) % 1220) / 1220;
-    const v = h * (0.92 - 0.86 * k), a = calm * from(t, 150, 400) * Math.sin(Math.PI * k);
+    const v = h * (0.92 - 0.86 * k), a = calm * from(t, 150, 400) * Math.min(1, 1.9 * Math.sin(Math.PI * k));
     const g = c.createLinearGradient(20, 0, 352, 0);
     g.addColorStop(0, "rgba(255,214,120,0)");
     g.addColorStop(0.5, "rgba(255,226,170,1)");
     g.addColorStop(1, "rgba(255,214,120,0)");
     c.globalAlpha = a;
     c.fillStyle = g;
-    c.fillRect(20, v, 332, 3);
+    c.fillRect(20, v, 332, 3.4);
+    c.globalAlpha = a * 0.22;
+    c.fillRect(20, v - 9, 332, 21);
     c.globalAlpha = 1;
   }
   c.restore();
@@ -650,11 +684,11 @@ function flipperLight(c: Ctx, cab: SignedCabinet, s: Pin4State, on: number, inks
 function drainFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void {
   const { table, view: { y } } = cab;
   const t = end.ms, foot = h - 12;
-  const boom = from(t, 420, 700), fade = 1 - from(t, 1500, 2200);
+  const boom = from(t, 420, 1000), fade = 1 - from(t, 1350, 1950);
   c.save();
   c.globalCompositeOperation = "lighter";
   if (boom > 0 && fade > 0 && !end.still) {
-    const r = 40 + 120 * ease(boom);
+    const r = 26 + 134 * boom ** 1.2;
     pool(c, MID, foot, r * 1.6, `rgba(60,190,255,${(0.5 * fade).toFixed(2)})`);
     for (let i = 0; i < 22; i++) {
       const roll = (n: number) => Math.abs(Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1;
@@ -673,9 +707,9 @@ function drainFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): voi
       c.fill();
     }
     c.globalAlpha = 1;
-    for (const at of [420, 560, 760]) {
-      const k = from(t, at, at + 700);
-      if (k > 0 && k < 1) ring(c, CYAN, 1 - k, 2.2, MID, foot, 30 + 190 * ease(k));
+    for (const at of [440, 620, 820]) {
+      const k = from(t, at, at + 950);
+      if (k > 0 && k < 1) ring(c, CYAN, 1 - k, 2.2, MID, foot, 24 + 190 * k);
     }
   }
   c.restore();
@@ -690,16 +724,18 @@ function drainFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): voi
   }
   c.save();
   c.globalCompositeOperation = "lighter";
-  // The shock climbs the table in flat rings, closing as it nears the top; 390 ms apart, for the same limit.
-  if (!end.still) for (let i = 0; i < 7; i += 3) {
-    const k = from(t, 800 + i * 130, 2200 + i * 130);
+  // The shock climbs the table in flat rings, closing as it nears the top; 375 ms apart, so no spot lights more than
+  // three times a second (the photosensitive limit; Joe, 25 Dec 2026).
+  if (!end.still) for (let i = 0; i < 8; i += 3) {
+    const k = from(t, 960 + i * 125, 2660 + i * 125);
     if (k <= 0 || k >= 1) continue;
-    const v = foot - 40 - (h * 0.66) * k;
-    ring(c, "#4BB8FF", Math.min(1, k * 8) * (1 - from(k, 0.86, 1)), 2, MID, v, 176 * Math.sin(Math.PI * Math.min(1, 0.34 + k * 0.62)), 27);
+    const up = 1 - (1 - k) ** 1.7;
+    const wide = up < 0.35 ? 147 + 97 * up : 20 + 161 * Math.cos(((up - 0.35) / 0.65) * (Math.PI / 2));
+    ring(c, "#4BB8FF", Math.min(1, k * 8) * (1 - from(k, 0.88, 1)) * (1 - from(t, 2820, 3180)), 2, MID, foot - 40 - h * 0.68 * up, wide, 27 - 6 * from(up, 0.7, 1));
   }
-  tubeLight(c, cab, ease(from(t, 560, 2350)), ["#7CF6FF", "#D9A0FF"], 0.85);
-  slingLight(c, cab, ease(from(t, 640, 1700)), ["#C9F6FF", "#C9F6FF"], 0, 0.8);
-  const climb = ease(from(t, 640, 2600));
+  tubeLight(c, cab, from(t, 460, 2700), ["#7CF6FF", "#D9A0FF"], 0.85);
+  slingLight(c, cab, from(t, 640, 2600), ["#C9F6FF", "#C9F6FF"], 0, 0.8);
+  const climb = from(t, 760, 2300) ** 1.25;
   for (const line of outline(cab, h, [MID, foot + 6])) {
     const run = part(line, climb);
     neon(c, "#FF4FA8", 1, 3.2, () => trace(c, run.pts, (v) => v));
@@ -712,17 +748,17 @@ function clockFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): voi
   const { table, view: { y } } = cab;
   const t = end.ms;
   const top = 14, foot = y(table.guideTop) - 4;
-  const k = ease(from(t, 120, 2500));
+  const q0 = from(t, 200, 2800);
+  const k = q0 * q0 * (3 - 2 * q0);
   const v = top + (foot - top) * k;
   c.save();
   c.globalCompositeOperation = "lighter";
-  // The last seconds close in on the ball's end of the table, a ring every 420 ms: no spot lights more than three times a
-  // second (the photosensitive limit; Joe, 25 Dec 2026).
-  if (!end.still) for (let i = 0; i < 8; i += 2) {
-    const q = from(t, 60 + i * 210, 1360 + i * 210);
+  // The last seconds close in on the ball's end of the table.
+  if (!end.still) for (let i = 0; i < 4; i++) {
+    const q = from(t, 90 + i * 390, 1450 + i * 390);
     if (q <= 0 || q >= 1) continue;
-    const r = (1 - q) ** 0.8;
-    ring(c, i % 4 ? VIOLET : "#FF5CC0", Math.min(1, q * 9), 2.3, MID, h * 0.44, 4 + 152 * r, 8 + h * 0.39 * r);
+    const r = 1 - q;
+    ring(c, i % 2 ? VIOLET : "#FF5CC0", Math.min(1, q * 9), 2.4, MID, h * 0.45, 4 + 150 * r, 8 + h * 0.39 * r);
   }
   for (const x of [14, P4_LANE_INNER - 4]) neon(c, "#FF4FB0", 0.95, 2.4, () => {
     c.moveTo(x, top);
@@ -741,8 +777,8 @@ function clockFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): voi
   c.quadraticCurveTo(MID, v + 1, 20, v + 7);
   c.fill();
   c.globalAlpha = 1;
-  tubeLight(c, cab, ease(from(t, 420, 2150)), ["#7CF6FF", "#D9A0FF"], 0.85);
-  slingLight(c, cab, ease(from(t, 520, 1500)), ["#C9F6FF", "#C9F6FF"], 0, 0.8);
+  tubeLight(c, cab, from(t, 460, 2700), ["#7CF6FF", "#D9A0FF"], 0.85);
+  slingLight(c, cab, from(t, 640, 2600), ["#C9F6FF", "#C9F6FF"], 0, 0.8);
   c.restore();
 }
 
@@ -769,7 +805,14 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
     c.fillStyle = g;
     c.fillRect(Math.min(edge, middle), 0, W / 2, h);
   }
-  deviceLayer(c, `pinball-table-${Math.round(h)}`, (g) => paintStill(g, cab));
+  // The bumpers at rest are part of the still table; one is drawn afresh only while it is lit.
+  deviceLayer(c, `pinball-table-${Math.round(h)}-${radius}-${table.bumpers.join()}`, (g) => {
+    paintStill(g, cab);
+    g.save();
+    g.lineJoin = g.lineCap = "round";
+    for (const [x, v] of table.bumpers) bumper(g, x, y(v), radius, 0);
+    g.restore();
+  });
   c.save();
   c.lineJoin = "round";
   c.lineCap = "round";
@@ -832,7 +875,10 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
   pool(c, 29, y(table.spinnerY + 38), 15, turning ? "rgba(255,206,70,.55)" : "rgba(255,206,70,.18)");
   tri(c, 29, y(table.spinnerY + 38), 6, GOLD, true);
   // Bumpers, the general goal's ring round the lowest.
-  table.bumpers.forEach(([x, v], i) => bumper(c, x, y(v), radius, over ? 0 : Math.max(0, 1 - (s.tick - (s.bumperAt[i] ?? -999)) / 16)));
+  table.bumpers.forEach(([x, v], i) => {
+    const hit = over ? 0 : Math.max(0, 1 - (s.tick - (s.bumperAt[i] ?? -999)) / 16);
+    if (hit > 0) bumper(c, x, y(v), radius, hit);
+  });
   const general = pinCallPoints(s).table / PIN_CALL_MAX.table;
   if (general > 0 && !over) {
     const [x, v] = table.bumpers[2]!;

@@ -350,7 +350,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
             </div>
           ))}
           <Trays board={board} scene={scene} stones={stones} picked={picked} dragged={drag?.moved ? drag.stone : null} onDown={(e, stone) => start(e, stone, null)} />
-          {clock ? <SceneOver scene={scene} width={stage.width} height={stage.height} clock={clock} bricks={bricks} wanted={wanted} /> : null}
+          {clock ? <SceneOver board={board} scene={scene} width={stage.width} height={stage.height} clock={clock} bricks={bricks} wanted={wanted} /> : null}
           <button type="button" className="nps-zoom" aria-label={big === null ? "Enlarge the lower pyramid" : "Show both pyramids alike"} style={zoomAt(board, scene, stage.width)} disabled={busy} onPointerUp={(e) => e.stopPropagation()} onClick={() => { soundCue("numpyramid.pick"); setBig(big === null ? 1 : null); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{big === null ? <path d="M12 2.5H21.5V12M21.5 2.5L2.5 21.5M2.5 12V21.5H12" /> : <path d="M13.5 2.5V10.5H21.5M13.5 10.5L21.5 2.5M2.5 13.5H10.5V21.5M10.5 13.5L2.5 21.5" />}</svg>
           </button>

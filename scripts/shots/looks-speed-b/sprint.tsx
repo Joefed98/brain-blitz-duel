@@ -21,7 +21,7 @@ function Screen({ level, view, at }: SceneArgs) {
   const end = view !== "play";
   const win = view.endsWith("win");
   const boxed = view.startsWith("box");
-  const pos = !end ? p.pos : win ? (at === 0 ? 99 : 100.95) : 96;
+  const pos = !end ? p.pos : win ? (at === 0 ? 99 : 100.12) : 96;
   useEffect(() => setSize({ w: box.current!.clientWidth, h: box.current!.clientHeight }), []);
   useEffect(() => {
     loadSprintCaptain(() => {
@@ -61,7 +61,7 @@ export function sprintScene(args: SceneArgs): Scene {
   return {
     screen: <Screen {...args} />,
     box: <SprintBox />,
-    parts: { win: [["Finish", 150], ["Adjusted time", 30], ["Hurdles", 10], ["Rhythm", 10]], loss: [["Distance in rhythm", 125], ["Finish and bonuses", 0]] },
+    parts: { win: [["Finish", 150], ["Speed", 30], ["Clean", 20]], loss: [["Distance in rhythm", 125], ["Finish and bonuses", 0]] },
     line: { win: "10.58 s after the dip", loss: "4 m short at the buzzer" },
   };
 }

@@ -1,3 +1,6 @@
+import { FINAL_VOICE_MS, LEAD_SHORT_VOICE_MS, LEAD_VOICE_MS } from "@/components/moments/stage/voiceTimes";
+import { FINAL_TITLE_MS, LEAD_MS, LEAD_SHORT_MS, PREPARE_AGAIN_MS } from "@/lib/duel/momentTimings";
+import { STANDINGS_MS } from "@/lib/duel/types";
 import { useEffect, useRef } from "react";
 
 import { celebrationSound } from "@/lib/fx/celebrations";
@@ -100,11 +103,15 @@ export function useTvSound(view: TvView, moment: TvMoment, on: boolean, now: () 
       if (due < -lateMs) return;
       timers.push(setTimeout(fn, Math.max(0, due)));
     };
-    if (moment === "prepare")
+    // The phase's own length (momentTimings.ts): a room with the signed moments says it sooner or later than one without.
+    const length = view.phaseDueAtMs !== null ? view.phaseDueAtMs - started : 0;
+    if (moment === "prepare" && length !== PREPARE_AGAIN_MS)
       at(DUEL_START_VOICE_MS, () => now() - started < DUEL_START_MS && playVoice("prepareToDuel"), TV_VOICE_LATE_MS);
     if (moment === "title") {
       const voice: VoiceId | null = final ? "finalRound" : view.round >= 1 && view.round <= 11 ? (`round${view.round}` as VoiceId) : null;
-      if (voice) at(ROUND_TITLE_VOICE_MS, () => playVoice(voice), Math.max(ROUND_TITLE_VOICE_CUTOFF_MS, TV_TITLE_VOICE_LATE_MS) - ROUND_TITLE_VOICE_MS);
+      // The long final title says it with the Captain's fist.
+      if (voice && final && length === FINAL_TITLE_MS) at(FINAL_VOICE_MS, () => playVoice(voice), TV_TITLE_VOICE_LATE_MS);
+      else if (voice) at(ROUND_TITLE_VOICE_MS, () => playVoice(voice), Math.max(ROUND_TITLE_VOICE_CUTOFF_MS, TV_TITLE_VOICE_LATE_MS) - ROUND_TITLE_VOICE_MS);
     }
     if (moment === "reveal") at(0, () => playVoice("voice.timesUp"), TV_VOICE_LATE_MS);
     if (moment === "round" && view.roundScores?.length) {
@@ -116,7 +123,8 @@ export function useTvSound(view: TvView, moment: TvMoment, on: boolean, now: () 
     if (moment === "standings") {
       const first = view.standings.find((s) => s.position === 1)?.slot ?? null;
       const before = view.previousStandings.find((s) => s.position === 1)?.slot ?? null;
-      if (first !== null && before !== null && first !== before && leader.current !== first) at(600, () => queueVoice("voice.newLeader"), 2_000);
+      if (first !== null && before !== null && first !== before && leader.current !== first)
+        at(length === STANDINGS_MS + LEAD_MS ? LEAD_VOICE_MS : length === STANDINGS_MS + LEAD_SHORT_MS ? LEAD_SHORT_VOICE_MS : 600, () => queueVoice("voice.newLeader"), 2_000);
       leader.current = first;
     }
     if (moment === "winner") {

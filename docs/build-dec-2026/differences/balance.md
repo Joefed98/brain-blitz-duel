@@ -15,12 +15,22 @@ Sheets: `docs/design/build-sheets-dec-2026/balance/`. Bars, beams, tray and feet
 4. **The loss's gold line** runs to a free hole and tray weight that would have levelled the tipped scale, worked out from what is
    on the screen (the phone never has the solution). When no single weight would have done it, the weights left on the tray are
    ringed and no line is drawn.
-5. **The win's glow behind each pivot** is a little flatter than the painted one, and the soft gold ring round a settled weight
-   is an even band about 8 px wide where the picture's fades out.
-6. **The rays** are straight lines drawn in code, crisper at their edges than the painted ones; on the lower scale they reach the
-   bottom of the screen, where the picture's fade about 60 px higher.
-7. **The parts' small loops** on the box are open rings; the picture's are half hidden behind the line.
-8. **Not in the pictures:** a wrong tap shakes and reddens the count for under a second. The pair number is not on the screen (nor
+5. **Not in the pictures:** a wrong tap shakes and reddens the count for under a second. The pair number is not on the screen (nor
    in the picture): Normal's second pair opens with the letters A and B again.
-9. **On a small phone (375x667) a tipped beam lifts its raised "5" plate about 2 px under the bar** above it. The bar is drawn over the
+6. **On a small phone (375x667) a tipped beam lifts its raised "5" plate about 2 px under the bar** above it. The bar is drawn over the
    plate, so the letter and the plate's number both stay whole. The picture has no beam tipped that far.
+7. **A tipped expert beam leans about 0.3 degrees more** than the painted one. The holes are where a tap is read, so it stays.
+
+## Closed in the polish pass (24 December 2026)
+
+Before, after and signed side by side: `docs/design/build-sheets-dec-2026/balance/polish-before-after.jpg` (same deal and hangs).
+
+- Look: the narrow chain that ends in a loop inside the ring; rings, weights and plates shaded and shadowed like the painted ones;
+  expert plates in two level rows on brass stems over a beam that tips alone; thicker post, wider foot, soft shadows; darker bars
+  and cups; a finer selected ring; the sky's colours at the sides.
+- Finish: the light now stands behind the scales (sun over the sky, soft rays kept to each scale's own part of the screen), so the
+  plates, post and numbers stay clear; beams keep their brass and holes under a thin line of light; chain, weight and tray-ring
+  glows fade out softly; the loss keeps a shaft of light on the level scale and a neutral shade on the tipped one; the gold line,
+  its spark and the marked hole match.
+- Box: brass frame and ring with the painted bevels, bells whose loops go in behind the line, heavier type, soft shadow, places
+  within 1 px.

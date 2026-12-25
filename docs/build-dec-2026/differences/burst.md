@@ -16,3 +16,11 @@ Sheets: `docs/design/build-sheets-dec-2026/burst/` (made by `bun scripts/shots/s
 12. **Timer after time ran out.** The 0 is red in a dimmed ring; the picture has it white in a bright red ring. Shared header, both sizes. On every other end the ring holds the time left, as signed.
 13. **Behind the box.** The build dims the whole board evenly; the picture leaves the board above RUN BANKED at full strength. Shared stage.
 14. **Box figures' font.** The app's one font in place of the picture's monospaced one.
+
+## Closed in the 24 Dec 2026 polish pass
+
+- Chamber: the signed dark green with a lit middle and faint rings, in place of a flatter blue.
+- Halos round the atoms and beam, the strike star, the deck line and its grid.
+- Win: ring thickness, spacing and timing, the two strands and the gold column fade as in the clip.
+- Life lost: the cannon stays in the impact, and its cracks run on the clip's timing.
+- Time out: the hoops and the column of light rise as in the clip.

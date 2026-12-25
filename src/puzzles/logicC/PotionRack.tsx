@@ -15,6 +15,9 @@ import "@/polish-logic/tubes-dec24.css";
 const NAMES = ["red", "blue", "green", "purple", "pink", "orange", "brown", "yellow", "teal", "pearl"] as const;
 const INKS = ["#dd4656", "#4199ec", "#6ad879", "#a973e8", "#ed81b7", "#ffa046", "#b57954", "#ffc649", "#50dccc", "#eeefe6"] as const;
 
+/** What the win's light mixes into each colour. */
+const LIGHTS = ["#ffb1bf", "#a5eefe", "#c1f5ce", "#fed3ff", "#ffe7fe", "#fce79b", "#ffe8bf", "#f8f7b6", "#a4ffff", "#ffffff"] as const;
+
 /** A colour's liquid (also the pour's stream and the reveal's route). */
 export function potionInk(colour: number): string {
   return INKS[colour % INKS.length]!;
@@ -38,8 +41,11 @@ function flaskLabel(index: number, tube: readonly number[], sorted: boolean, not
   return `Flask ${index + 1}: ${contents}${sorted ? ", corked" : ""}${note}`;
 }
 
-/** Bubbles in a finished flask: across (%), up (%), radius (px). */
-const BUBBLES = [[22, 90, 3.6], [64, 86, 4.2], [40, 76, 3], [72, 68, 3.8], [28, 62, 2.4], [60, 55, 3.4], [36, 46, 2.6], [70, 40, 4.4], [24, 33, 3.8], [55, 27, 3], [68, 17, 2.4], [30, 13, 4], [50, 6, 2.6], [48, 82, 1.8], [76, 52, 1.6], [18, 49, 1.8], [62, 34, 1.6], [44, 14, 1.8]] as const;
+/** Bubbles in a finished flask: centre across (%), centre down (%), radius (px). */
+const BUBBLES = [[68, 2, 4], [23, 11, 4], [41, 16, 1.7], [54, 19, 4], [30, 25, 1.7], [23, 31, 2], [76, 34, 2], [55, 40, 2.3], [50, 43, 1.7], [74, 48, 2.4], [76, 54, 3], [26, 57, 2.2], [49, 63, 3], [25, 72, 3], [26, 78, 3.4], [72, 81, 3], [47, 86, 3.6], [25, 92, 4], [77, 96, 3.6]] as const;
+/** The fine fizz standing in every layer once the round is over, three a layer on one winding thread: across (%), down the layer (%). */
+const FIZZ = [6, 30, 52] as const;
+const fizzAt = (flask: number, step: number) => 50 + (flask % 2 ? 1 : -1) * Math.cos((step - 3.4) * 0.42 + Math.floor(flask / 2) * 0.5) * 25;
 const STAR = "M10 0 11.7 8.3 20 10 11.7 11.7 10 20 8.3 11.7 0 10 8.3 8.3Z";
 
 export interface TubesProps {
@@ -74,6 +80,8 @@ export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHei
   const corked = tubes.flatMap((tube, i) => (tubeSortedCap(tube, capacity) ? [i] : []));
   const first = poured && corked.includes(poured.tube) ? poured.tube : corked.at(-1);
   const chain = [...corked.filter((i) => i === first), ...corked.filter((i) => i !== first).reverse()];
+  /** The loss lights the line where one colour meets the next, and the open top of an unfinished flask. */
+  const glints = (tube: readonly number[], layer: number) => (layer === tube.length - 1 ? tube.length < capacity : tube[layer + 1] !== tube[layer]);
   const step = Math.min(300, 1000 / Math.max(1, chain.length - 1));
   return (
     <div
@@ -106,7 +114,7 @@ export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHei
             className="ptn-slot"
           >
             <span aria-hidden="true" className="ptn-shelf" />
-            {finish && sorted ? <span aria-hidden="true" className="ptn-pool" style={{ "--ink": potionInk(tube[0]!) } as CSSProperties} /> : null}
+            {finish && sorted ? <span aria-hidden="true" className="ptn-pool" style={{ "--ink": potionInk(tube[0]!), "--lit": LIGHTS[tube[0]! % LIGHTS.length] } as CSSProperties} /> : null}
             <span
               data-flask={index}
               data-just-corked={justCorked?.includes(index) ? "" : undefined}
@@ -114,7 +122,7 @@ export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHei
               data-corked={sorted ? "" : undefined}
               data-mixed={mixed ? "" : undefined}
               className={`ptn-flask ${shake === index ? "animate-shake" : ""} ${isLifted ? "border-primary" : ""}`}
-              style={{ ...(tube.length ? { "--ink": potionInk(tube[0]!) } : {}), ...(place >= 0 ? { "--d": `${Math.round(finishWait + (place ? 380 + place * step : 60))}ms` } : {}), ...(low ? { "--pop": 0.2 } : {}) } as CSSProperties}
+              style={{ ...(tube.length ? { "--ink": potionInk(tube[0]!), "--lit": LIGHTS[tube[0]! % LIGHTS.length] } : {}), ...(place >= 0 ? { "--d": `${Math.round(finishWait + (place ? 380 + place * step : 60))}ms` } : {}), ...(low ? { "--pop": 0.2 } : {}) } as CSSProperties}
             >
               {finish && sorted ? <span aria-hidden="true" className="ptn-halo" /> : null}
               <span className="ptn-glass">
@@ -134,6 +142,8 @@ export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHei
                         style={{ ...(veiled ? {} : { "--ink": potionInk(colour) }), ...(arriving ? { "--fill": layer - (tube.length - poured!.count) } : {}) } as CSSProperties}
                       >
                         {veiled ? <b className="logic-potion-glyph">?</b> : marks ? <PotionMark colour={colour} /> : null}
+                        {finish && !veiled ? FIZZ.map((y, k) => <i key={k} aria-hidden="true" className="ptn-fizz" style={{ left: `${fizzAt(index, (capacity - 1 - layer) * 3 + k).toFixed(1)}%`, top: `${y}%` }} />) : null}
+                        {finish === "loss" && !sorted && glints(tube, layer) ? <span aria-hidden="true" className="ptn-glint" /> : null}
                         {finish === "loss" && top && !sorted ? (
                           <svg aria-hidden="true" className="ptn-specks" viewBox="0 0 92 14">
                             <path d="M18 12h0M37 8.5h0M55 5.5h0M73 2.5h0" />
@@ -145,7 +155,7 @@ export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHei
                 </span>
                 {finish === "loss" ? <span aria-hidden="true" className="ptn-dusk" /> : null}
                 {finish === "win" && sorted ? <span aria-hidden="true" className="ptn-light" /> : null}
-                {finish && sorted ? (
+                {finish === "win" && sorted ? (
                   <span aria-hidden="true" className="ptn-bubbles">
                     {BUBBLES.map(([x, y, r], i) => (
                       <i key={i} style={{ left: `${x}%`, top: `${y}%`, "--r": r } as CSSProperties} />

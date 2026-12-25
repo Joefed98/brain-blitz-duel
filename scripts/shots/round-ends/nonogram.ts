@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 import { nonoSolvePicture } from "../../../src/lib/duel/nonogram";
-import { dealt, tap } from "./_logicB";
+import { dealt, ending, tap } from "./_logicB";
 import type { Recipes } from "./recipe";
 
 /** The picture's squares filled row by row, all but the last rows (a finished row crosses its own empty squares). */
@@ -15,6 +15,6 @@ async function fill(page: Page, left: (rows: number) => number) {
 export default {
   easy: { level: "easy", play: ({ page }) => fill(page, (n) => Math.floor(n / 2)) },
   expert: { level: "expert", play: ({ page }) => fill(page, (n) => Math.floor(n / 2)) },
-  win: { level: "easy", play: ({ page }) => fill(page, () => 0) },
-  "loss-clock": { level: "easy", play: ({ page }) => fill(page, () => 1) },
+  win: { level: "easy", play: ending((page) => fill(page, () => 0)) },
+  "loss-clock": { level: "easy", play: ending((page) => fill(page, () => 1)) },
 } satisfies Recipes;

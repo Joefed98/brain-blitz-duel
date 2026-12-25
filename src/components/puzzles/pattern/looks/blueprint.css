@@ -27,35 +27,36 @@
 .blue-stage .blue-turn.look-btn.look-btn { position: absolute; z-index: 1; width: 49px; height: 49px; border-radius: 13px !important; box-shadow: inset 0 0 0 1.5px var(--look-edge), 0 4px 8px rgba(0, 0, 0, 0.4) !important; }
 .blue-stage[data-small] .blue-turn.look-btn.look-btn { width: 47px; height: 47px; }
 .blue-actions { width: 100%; }
-.blue-actions > .play-actions { gap: 7px; }
 .look-actions.blue-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
-.look-actions.blue-actions .look-btn.blue-remove { width: 70px; margin-left: auto; }
-.look-actions.blue-actions .look-btn.blue-check { width: 65px; --pb-top: #ffcf45; --pb-foot: #ffc735; --pb-lip: #a5781a; --pb-ink: #14233c; --look-edge: #ffe08a; }
+.look-actions.blue-actions .look-btn.blue-remove { width: 80px; margin-left: auto; }
+.look-actions.blue-actions .look-btn.blue-check { width: 80px; margin-right: auto; --pb-top: #ffcf45; --pb-foot: #ffc735; --pb-lip: #a5781a; --pb-ink: #14233c; --look-edge: #ffe08a; }
 
 /* The finish. The panels' gold and the build's gold are drawn once and only fade in. */
 .blue-gold-cells { opacity: 0; }
 .blue-board [data-fx] { animation-delay: calc(var(--fx-at, 0ms) - var(--seek, 0ms)); animation-play-state: var(--look-play, running); animation-fill-mode: both; }
-[data-blue-ending="win"] .blue-gold-cells { --fx-at: 350ms; animation: blue-in 700ms ease-out; animation-fill-mode: both; }
-.blue-gold { --fx-at: 850ms; animation: blue-in 800ms ease-out; }
+[data-blue-ending="win"] .blue-gold-cells { --fx-at: 300ms; animation: blue-in 280ms ease-out; animation-fill-mode: both; }
+/* The lamplight pours down the stacks and turns them gold behind it, so no cube is ever half blue. */
+.blue-gold { --fx-at: 320ms; -webkit-mask: linear-gradient(#000 0 58%, transparent 66%) 0 0 / 100% 300% no-repeat; mask: linear-gradient(#000 0 58%, transparent 66%) 0 0 / 100% 300% no-repeat; animation: blue-pour 760ms cubic-bezier(0.4, 0, 0.6, 1); }
+@keyframes blue-pour { from { -webkit-mask-position: 0 100%; mask-position: 0 100%; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 @keyframes blue-in { from { opacity: 0; } to { opacity: 1; } }
 .blue-dusk { -webkit-mask-image: linear-gradient(transparent, #000 110px); mask-image: linear-gradient(transparent, #000 110px); position: absolute; inset: 0 -40px -90px; pointer-events: none; background: radial-gradient(ellipse 62% 40% at 50% 66%, rgba(3, 14, 38, 0) 40%, rgba(3, 14, 38, 0.6) 100%); animation: blue-in 900ms ease-out; }
-[data-blue-ending="loss"] .blue-dusk { background: radial-gradient(ellipse 50% 34% at 40% 60%, rgba(3, 12, 32, 0.08) 20%, rgba(3, 12, 32, 0.4) 100%); }
+[data-blue-ending="loss"] .blue-dusk { background: radial-gradient(ellipse 66% 42% at 50% 56%, rgba(3, 12, 32, 0) 45%, rgba(3, 12, 32, 0.45) 100%); }
 .blue-beams { z-index: 2; }
 .blue-beam { animation: blue-beam 3100ms ease-in-out; }
-@keyframes blue-beam { 0% { opacity: 0; } 22% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0.5; } }
+@keyframes blue-beam { 0% { opacity: 0; } 22% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0.42; } }
 .blue-beam--out { animation-name: blue-beam-out; }
 @keyframes blue-beam-out { 0% { opacity: 0; } 22% { opacity: 1; } 48% { opacity: 1; } 72% { opacity: 0; } 100% { opacity: 0; } }
 .blue-line { animation: blue-line 1700ms ease-in-out; }
 @keyframes blue-line { 0% { opacity: 0; } 35% { opacity: 0.9; } 65% { opacity: 0.9; } 100% { opacity: 0; } }
 /* The loss: two bulbs go out with their beams. */
 .blue-bulb-out { --fx-at: 400ms; opacity: 0; animation: blue-beam-out 3100ms ease-in-out; }
+.blue-miss { --fx-at: 700ms; animation: blue-in 900ms ease-out; }
 .blue-bulb-dead { --fx-at: 1900ms; animation: blue-in 500ms ease-out; }
 .blue-flare { animation: blue-beam 3100ms ease-in-out; }
 .blue-flare--out { animation-name: blue-beam-out; }
 [data-puzzle-surface] .look-actions.blue-actions .look-btn.look-btn { font-size: 16px !important; letter-spacing: -0.2px; }
-.look-actions.blue-actions > .play-actions { gap: 7px; }
-[data-puzzle-surface] .look-actions.blue-actions .look-btn svg { width: 36px !important; height: 36px !important; }
-[data-puzzle-surface] .look-actions.blue-actions [data-blu-reset] svg { width: 31px !important; height: 31px !important; }
+.look-actions.blue-actions > .play-actions { gap: 9px; }
+[data-puzzle-surface] .look-actions.blue-actions .look-btn svg { width: 31px !important; height: 31px !important; }
 [data-puzzle-surface] .blue-turn.look-btn svg { width: 38px !important; height: 38px !important; }
 
 /* Reduce Motion: what has gone is gone from the first frame. */

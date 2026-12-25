@@ -258,27 +258,19 @@
   opacity: 1;
 }
 .fld-pot-seat {
-  fill: #11182c; /* design-lint-ignore: game art (the steel seat) */
-  stroke: #a9c1cc; /* design-lint-ignore: game art (the steel seat) */
-  stroke-width: 1.1;
-}
-.fld-pot-under {
-  fill: #11182c; /* design-lint-ignore: game art (the steel seat) */
-  stroke: #6b8897; /* design-lint-ignore: game art (the steel seat) */
-  stroke-width: 1.6;
-}
-.fld-pot-rim {
-  fill: none;
+  fill: #111323; /* design-lint-ignore: game art (the steel seat) */
   stroke-width: 1.7;
 }
-.fld-pot-rim-lit {
-  stroke: #d8e9ef; /* design-lint-ignore: game art (the steel seat) */
+.fld-pot-lit {
+  fill: none;
+  stroke: #edf8fb; /* design-lint-ignore: game art (the steel rim, lit) */
+  stroke-width: 1.7;
   stroke-linecap: round;
 }
 .fld-pot-lip {
   fill: none;
-  stroke: #3f5a6b; /* design-lint-ignore: game art (the steel seat) */
-  stroke-width: 0.9;
+  stroke: #6a889c; /* design-lint-ignore: game art (the paint's seat) */
+  stroke-width: 1;
 }
 .fld-pot-edge {
   fill: none;
@@ -347,8 +339,8 @@
   stroke-width: 3;
 }
 .fld-ebb ~ svg .fld-waves > path {
-  stroke: #c9d9f2; /* design-lint-ignore: game art (the wave ebbing) */
-  stroke-opacity: 0.42;
+  stroke: #b9e6f2; /* design-lint-ignore: game art (the wave ebbing) */
+  stroke-opacity: 0.54;
 }
 @keyframes fld-wave {
   from {
@@ -418,17 +410,14 @@
   }
 }
 .fld-halo {
-  fill: #fff; /* design-lint-ignore: game art (a ringed drop) */
-  fill-opacity: 0.16;
+  fill: url(#fld-halo);
 }
 .fld-bead-seat {
   fill: #05101f; /* design-lint-ignore: game art (a drop's shade) */
-  fill-opacity: 0.5;
+  fill-opacity: 0.3;
 }
-.fld-bead > circle:nth-child(2) {
-  stroke: #fff; /* design-lint-ignore: game art (a drop) */
-  stroke-opacity: 0.35;
-  stroke-width: 0.8;
+.fld-bead-glass {
+  fill: url(#fld-glass);
 }
 .fld-bead-lit {
   fill: #fff; /* design-lint-ignore: game art (a drop) */
@@ -447,8 +436,8 @@
 }
 .fld-bead-ring {
   fill: none;
-  stroke: #e3ebf5; /* design-lint-ignore: game art (a ringed drop) */
-  stroke-width: 1.6;
+  stroke: #edf3fb; /* design-lint-ignore: game art (a ringed drop) */
+  stroke-width: 1.5;
 }
 @keyframes fld-bead-ring {
   0% {

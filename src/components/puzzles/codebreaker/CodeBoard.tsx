@@ -58,7 +58,7 @@ export function codeGeometry(pegs: number, rows: number, w: number, h: number): 
   const mw = 58;
   const zone = w - 70 - 45;
   const col = zone / pegs;
-  return { w, h, top: 7, pitch, row: pitch - 3.2, x: 10, rw: w - 16, d: Math.min(col - 1, pitch * 0.75 + 4.5), cx: 45 + col / 2, col, mx: w - 38, mw, mh: pitch * 0.82 };
+  return { w, h, top: 7, pitch, row: pitch - 3.2, x: 10, rw: w - 16, d: Math.min(col - 1, pitch * 0.75 + 4.5), cx: 45 + col / 2, col, mx: w - 38, mw, mh: pitch * 0.797 };
 }
 export const rowTop = (g: CodeGeometry, r: number): number => g.top + r * g.pitch;
 export const rowMid = (g: CodeGeometry, r: number): number => rowTop(g, r) + g.row / 2;
@@ -85,19 +85,19 @@ export function CodeDefs({ id }: { id: string }) {
         <stop offset="0" stopColor="#fff6da" />{/* design-lint-ignore: game art (a peg's brass rim) */}
         <stop offset="0.22" stopColor="#e5cb8d" />{/* design-lint-ignore: game art (a peg's brass rim) */}
         <stop offset="0.6" stopColor="#a88a55" />{/* design-lint-ignore: game art (a peg's brass rim) */}
-        <stop offset="0.86" stopColor="#4a3f30" />{/* design-lint-ignore: game art (a peg's brass rim) */}
+        <stop offset="0.86" stopColor="#3c3427" />{/* design-lint-ignore: game art (a peg's brass rim) */}
       </linearGradient>
       <radialGradient id={`${id}-haze`}>
-        <stop offset="0" stopColor="#a9adb0" stopOpacity="0.62" />{/* design-lint-ignore: game art (light on glass) */}
-        <stop offset="0.6" stopColor="#a9adb0" stopOpacity="0.38" />{/* design-lint-ignore: game art (light on glass) */}
+        <stop offset="0" stopColor="#a9adb0" stopOpacity="0.66" />{/* design-lint-ignore: game art (light on glass) */}
+        <stop offset="0.45" stopColor="#a9adb0" stopOpacity="0.4" />{/* design-lint-ignore: game art (light on glass) */}
         <stop offset="1" stopColor="#a9adb0" stopOpacity="0" />{/* design-lint-ignore: game art (light on glass) */}
       </radialGradient>
       <radialGradient id={`${id}-edge`}>
-        <stop offset="0.84" stopColor="#000" stopOpacity="0" />{/* design-lint-ignore: game art (the glass's edge) */}
+        <stop offset="0.88" stopColor="#000" stopOpacity="0" />{/* design-lint-ignore: game art (the glass's edge) */}
         <stop offset="1" stopColor="#000" stopOpacity="0.34" />{/* design-lint-ignore: game art (the glass's edge) */}
       </radialGradient>
       <radialGradient id={`${id}-shade`}>
-        <stop offset="0.6" stopColor="#040b16" stopOpacity="0.62" />{/* design-lint-ignore: game art (a peg's shadow) */}
+        <stop offset="0.6" stopColor="#040b16" stopOpacity="0.74" />{/* design-lint-ignore: game art (a peg's shadow) */}
         <stop offset="1" stopColor="#040b16" stopOpacity="0" />{/* design-lint-ignore: game art (a peg's shadow) */}
       </radialGradient>
       {CB_GLASS.map(([, glow], c) => (
@@ -118,17 +118,17 @@ export function CodePeg({ id, c, d, bare }: { id: string; c: number; d: number; 
     <g transform={`scale(${d / 100})`}>
       {bare ? null : (
         <>
-          <circle cx="7" cy="8" r="57" fill={`url(#${id}-shade)`} />
-          <circle r="50" fill={`url(#${id}-rim)`} />
+          <circle cx="8" cy="10" r="60" fill={`url(#${id}-shade)`} />
+          <circle r="51" fill={`url(#${id}-rim)`} />
         </>
       )}
-      <circle r="45.4" fill="#17110d" />{/* design-lint-ignore: game art (the seat's dark line) */}
-      <circle r="43.2" fill={glass} />
+      <circle r="46.2" fill="#17110d" />{/* design-lint-ignore: game art (the seat's dark line) */}
+      <circle r="44" fill={glass} />
       <circle cx="6.5" cy="12" r="19" fill={`url(#${id}-g${c})`} />
-      <circle cx="-18" cy="-16" r="27" fill={`url(#${id}-haze)`} />
-      <circle r="43.2" fill={`url(#${id}-edge)`} />
-      <ellipse cx="18" cy="15.5" rx="8.6" ry="2.9" transform="rotate(45 18 15.5)" fill="#fff" fillOpacity="0.36" />{/* design-lint-ignore: game art (a glint) */}
-      <circle cx="-21.4" cy="-19.6" r="3.7" fill="#fff" />{/* design-lint-ignore: game art (a glint) */}
+      <circle cx="-19" cy="-17" r="29" fill={`url(#${id}-haze)`} />
+      <circle r="44" fill={`url(#${id}-edge)`} />
+      <ellipse cx="19" cy="17" rx="8" ry="2.3" transform="rotate(45 19 17)" fill="#fff" fillOpacity="0.36" />{/* design-lint-ignore: game art (a glint) */}
+      <circle cx="-21.6" cy="-18.8" r="3.4" fill="#fff" />{/* design-lint-ignore: game art (a glint) */}
       {marked ? <ColourMark of={c} size={46} /> : null}
     </g>
   );
@@ -177,10 +177,10 @@ export function Marks({ marks, drop }: { marks: readonly [number, number]; drop?
 }
 
 /** The marks window. */
-export function MarkWindow({ g, y, children }: { g: CodeGeometry; y: number; children?: ReactNode }) {
+export function MarkWindow({ g, y, plain, children }: { g: CodeGeometry; y: number; plain?: boolean; children?: ReactNode }) {
   return (
-    <g transform={`translate(${g.mx} ${y})`}>
-      <rect x={-g.mw / 2} y={-g.mh / 2} width={g.mw} height={g.mh} rx="4.5" fill="#051426" stroke="#6398ab" strokeOpacity="0.85" />{/* design-lint-ignore: game art (the marks window) */}
+    <g transform={`translate(${g.mx} ${y + 0.6})`}>
+      <rect x={-g.mw / 2} y={-g.mh / 2} width={g.mw} height={g.mh} rx="4.5" fill="#051426" stroke="#6398ab" strokeOpacity={plain ? 0 : 0.85} />{/* design-lint-ignore: game art (the marks window) */}
       {children}
     </g>
   );
@@ -190,9 +190,9 @@ export function MarkWindow({ g, y, children }: { g: CodeGeometry; y: number; chi
 export function Shelf({ id, g, y, fill, lit }: { id: string; g: CodeGeometry; y: number; fill: string; lit: string }) {
   return (
     <g transform={`translate(${g.x} ${y})`}>
-      <rect y="1.6" width={g.rw} height={g.row + 0.8} rx="5" fill="#071a2f" fillOpacity="0.9" />{/* design-lint-ignore: game art (a shelf's lip) */}
-      <rect width={g.rw} height={g.row - 0.6} rx="5" fill={`url(#${id}-${fill})`} />
-      <path d={`M0.8 ${g.row * 0.5}V7M5 0.8H${g.rw - 6}`} fill="none" stroke={lit} strokeWidth="1.4" strokeOpacity="0.8" />
+      <rect y="1" width={g.rw} height={g.row - 0.6} rx="6" fill="#09243a" />{/* design-lint-ignore: game art (a shelf's lip) */}
+      <path d={`M5 0H${g.rw - 5}Q${g.rw} 0 ${g.rw} 5V${g.row - 8.4}Q${g.rw} ${g.row - 3.4} ${g.rw - 5} ${g.row - 3.4}H5Q0 ${g.row - 3.4} 0 ${g.row - 8.4}V5Q0 0 5 0Z`} fill={`url(#${id}-${fill})`} />
+      <path d={`M0.8 ${g.row * 0.7}V6L6 0.8H${g.rw - 5}`} fill="none" stroke={lit} strokeWidth="1.3" strokeOpacity="0.72" />
       <path d={`M${g.rw - 0.7} 6V${g.row - 6}`} fill="none" stroke="#04101f" strokeWidth="1.2" strokeOpacity="0.4" />{/* design-lint-ignore: game art (a shelf's shaded edge) */}
     </g>
   );
@@ -278,21 +278,23 @@ export function CodeBoard({
         <CodeDefs id={id} />
         <linearGradient id={`${id}-tube`}>
           <stop offset="0" stopColor="#35b6d6" stopOpacity="0" />{/* design-lint-ignore: game art (the cabinet's light) */}
-          <stop offset="0.5" stopColor="#d8fbff" />{/* design-lint-ignore: game art (the cabinet's light) */}
+          <stop offset="0.28" stopColor="#5fdcec" />{/* design-lint-ignore: game art (the cabinet's light) */}
+          <stop offset="0.5" stopColor="#a8f6ff" />{/* design-lint-ignore: game art (the cabinet's light) */}
+          <stop offset="0.72" stopColor="#5fdcec" />{/* design-lint-ignore: game art (the cabinet's light) */}
           <stop offset="1" stopColor="#35b6d6" stopOpacity="0" />{/* design-lint-ignore: game art (the cabinet's light) */}
         </linearGradient>
-        <rect x="0" y="0.5" width={w} height={h - 1} rx="8" fill="#0e2a48" stroke="#1d4f78" strokeOpacity="0.8" />{/* design-lint-ignore: game art (the cabinet) */}
-        <rect x="2.6" y="2" width={w - 5.2} height={h - 5} rx="6" fill={`url(#${id}-case)`} />
-        {[0.2, h - 2].map((y) => (
-          <rect key={y} x="14" y={y} width={w - 28} height="1.7" fill={`url(#${id}-tube)`} />
+        <rect x="0" y="-1.5" width={w} height={h + 1} rx="8" fill="#0f2542" stroke="#1d4f78" strokeOpacity="0.6" />{/* design-lint-ignore: game art (the cabinet) */}
+        <rect x="2.6" y="1" width={w - 5.2} height={h - 4} rx="6" fill={`url(#${id}-case)`} />
+        {[-2, h - 2].map((y) => (
+          <rect key={y} x="14" y={y} width={w - 28} height="2" fill={`url(#${id}-tube)`} />
         ))}
         {LAMPS.map((c, k) => (
           <rect key={c} x="3" y={5 + k * lamp} width="5" height={lamp} fill={c} />
         ))}
-        {[[9, 7], [w - 7, 7], [9, h - 7], [w - 7, h - 7]].map(([x, y], k) => (
+        {[[9.4, 6.6], [w - 7.4, 6.6], [9.4, h - 9.4], [w - 7.4, h - 9.4]].map(([x, y], k) => (
           <g key={k} transform={`translate(${x} ${y})`}>
-            <circle r="3" fill="#8f979b" />{/* design-lint-ignore: game art (a screw) */}
-            <path d="M-2 2L2 -2" stroke="#1c2227" strokeWidth="1.1" />{/* design-lint-ignore: game art (a screw) */}
+            <circle r="3" fill="#d3d8da" />{/* design-lint-ignore: game art (a screw) */}
+            <path d="M-2 2L2 -2" stroke="#1c2227" strokeWidth="1.2" />{/* design-lint-ignore: game art (a screw) */}
           </g>
         ))}
         {finish ? finish(id) : rows.map((row, r) => <CodeRowView key={r} id={id} g={g} r={r} row={row} drop={drop} />)}

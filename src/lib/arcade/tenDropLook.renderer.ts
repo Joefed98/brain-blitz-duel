@@ -27,7 +27,7 @@ const FONT = "'Archivo', system-ui, sans-serif";
 const INK = "#101c35";
 
 /** The planks (scripts/looks-art/tendrop-planks.py), or null until they have loaded. */
-const PLANKS_URL = "/speed-art/tenfall-planks.webp?v=51185802e2";
+const PLANKS_URL = "/speed-art/tenfall-planks.webp?v=b211ba3ff3";
 let planksImage: HTMLImageElement | null = null;
 export function tdPlanks(): HTMLImageElement | null {
   if (typeof Image === "undefined" || typeof document === "undefined") return null;
@@ -71,7 +71,7 @@ function tallness(width: number, boardH: number): number {
 /** A tile's drawn box over its collision rectangle (both centred alike), never more than 2 px past it on any side. */
 export function tdTileBox(simW: number, simH: number, width: number, tall: number): { w: number; h: number; ledge: number; r: number } {
   const w = Math.min(simW + 4, width * lerp(76 / 375, 86 / 390, tall));
-  const h = Math.min(simH + 4, w * 0.862);
+  const h = Math.min(simH + 4, w * 0.87);
   return { w, h, ledge: h * 0.068, r: w * 0.128 };
 }
 
@@ -107,9 +107,9 @@ export function tdLandsOn(tile: number, total: number, target: number): number |
 
 type Face = "cream" | "blue" | "gold" | "red";
 const FACES: Record<Face, { face: [string, string, string]; rim: [string, string]; ledge: [string, string, string]; ink: string }> = {
-  cream: { face: ["#fffefa", "#fff3df", "#f7d9a6"], rim: ["#ffe7bf", "#f5cf93"], ledge: ["#b98347", "#e6b97c", "#a8733a"], ink: INK },
+  cream: { face: ["#fffefa", "#fff3df", "#f7d9a6"], rim: ["#fde0b0", "#ffeccb"], ledge: ["#a87338", "#dfae70", "#8f5c2a"], ink: INK },
   blue: { face: ["#6fb4ff", "#3b7bf0", "#1c44bb"], rim: ["#a5ceff", "#6d9cf2"], ledge: ["#173a9c", "#2a56c4", "#12307f"], ink: "#ffffff" },
-  gold: { face: ["#ffee88", "#ffcd30", "#ffa10d"], rim: ["#fff6c4", "#ffe39a"], ledge: ["#b86d06", "#e59312", "#a55f04"], ink: INK },
+  gold: { face: ["#ffee88", "#ffcd30", "#ffa10d"], rim: ["#fff0b4", "#fff0c0"], ledge: ["#b86d06", "#e59312", "#a55f04"], ink: INK },
   red: { face: ["#ffa394", "#e4574a", "#b32a24"], rim: ["#ffd0c6", "#f39184"], ledge: ["#7c1a17", "#a92c26", "#6d1412"], ink: "#ffffff" },
 };
 const PAD = 10;
@@ -141,16 +141,16 @@ function tile(label: string, face: Face, w: number, h: number, ledge: number, r:
   const look = FACES[face];
   const fh = h - ledge;
   c.save();
-  c.shadowColor = "rgba(52,14,4,0.62)";
-  c.shadowBlur = 5 * ratio;
-  c.shadowOffsetY = 3 * ratio;
+  c.shadowColor = "rgba(44,10,2,0.9)";
+  c.shadowBlur = 7 * ratio;
+  c.shadowOffsetY = 5 * ratio;
   const side = c.createLinearGradient(0, 0, w, 0);
   side.addColorStop(0, look.ledge[0]);
   side.addColorStop(0.32, look.ledge[1]);
   side.addColorStop(1, look.ledge[2]);
   c.fillStyle = side;
   c.beginPath();
-  c.roundRect(0, ledge, w, fh, r);
+  c.roundRect(0.7, ledge, w - 1.4, fh, r);
   c.fill();
   c.restore();
   // The rim, then the face set into it, lit from the top left.
@@ -167,15 +167,16 @@ function tile(label: string, face: Face, w: number, h: number, ledge: number, r:
   lit.addColorStop(1, look.face[2]);
   c.fillStyle = lit;
   c.beginPath();
-  c.roundRect(1.7, 1.7, w - 3.4, fh - 3.8, r - 1.5);
+  c.roundRect(2, 2, w - 4, fh - 4.4, r - 1.6);
   c.fill();
   // A fine shade inside the lower right corner and a glint along the upper left one.
   c.lineWidth = 0.8;
   c.strokeStyle = face === "blue" ? "rgba(10,28,96,0.45)" : "rgba(120,72,20,0.4)";
   c.beginPath();
-  c.moveTo(r * 0.7, fh - 3.6);
-  c.arcTo(w - 3.2, fh - 3.6, w - 3.2, fh * 0.72, r - 2.6);
-  c.lineTo(w - 3.2, fh * 0.76);
+  c.moveTo(r * 0.62, fh - 3.6);
+  c.quadraticCurveTo(r * 0.8, fh - 2.9, r * 1.1, fh - 2.9);
+  c.arcTo(w - 2.5, fh - 2.9, w - 2.5, fh * 0.72, r - 2);
+  c.lineTo(w - 2.5, fh * 0.8);
   c.stroke();
   c.lineWidth = 1.2;
   c.strokeStyle = "rgba(255,255,255,0.55)";
@@ -248,8 +249,8 @@ function incoming(ctx: CanvasRenderingContext2D, s: TenDropState, width: number,
   const cw = width / TD_CONFIG.cols;
   const k = width / lerp(375, 390, tall);
   const w = lerp(62.5, 65, tall) * k;
-  const h = lerp(36, 47, tall) * k;
-  const y = top + lerp(6.5, 7.5, tall);
+  const h = lerp(35.5, 47, tall) * k;
+  const y = top + lerp(5.6, 7.3, tall);
   const cols = tdIncomingCols(s);
   tdIncoming(s).forEach((code, i) => {
     const x = (cols[i]! + 0.5) * cw - w / 2;
@@ -272,10 +273,10 @@ function incoming(ctx: CanvasRenderingContext2D, s: TenDropState, width: number,
 function landing(ctx: CanvasRenderingContext2D, number: number | null, cx: number, tileTop: number, width: number, top: number, tall: number): void {
   const k = width / lerp(375, 390, tall);
   const w = lerp(79, 83, tall) * k;
-  const h = lerp(36.5, 48, tall) * k;
+  const h = lerp(37, 48, tall) * k;
   const tip = lerp(10, 13, tall) * k;
   const x = Math.min(width - w - 2, Math.max(2, cx - w / 2));
-  const y = Math.max(top + 3, tileTop - lerp(4.5, 13, tall) - tip - h);
+  const y = Math.max(top + 3, tileTop - lerp(6, 13, tall) - tip - h);
   ctx.save();
   ctx.fillStyle = "#ffc93f";
   ctx.beginPath();
@@ -299,19 +300,19 @@ function landing(ctx: CanvasRenderingContext2D, number: number | null, cx: numbe
     const figures = String(number);
     const wide = lerp(1.16, 0.99, tall);
     ctx.font = `900 ${px}px ${FONT}`;
-    const shaft = 14.5 * k;
-    const gap = 6 * k;
-    const words = Math.min(w - shaft - gap - 16 * k, ctx.measureText(figures).width * wide);
-    const x0 = x + (w - shaft - gap - words) / 2;
-    const ay = y + h / 2 + 1;
-    ctx.lineWidth = 1.5 * k;
+    const shaft = 14 * k;
+    const gap = 9.5 * k;
+    const words = Math.min(w - shaft - gap - 12 * k, ctx.measureText(figures).width * wide);
+    const x0 = x + (w - shaft - gap - words) / 2 + 1.5 * k;
+    const ay = y + h / 2 + lerp(2, 3.2, tall) * k;
+    ctx.lineWidth = 1.15 * k;
     ctx.strokeStyle = "#ffd451";
     ctx.beginPath();
     ctx.moveTo(x0, ay);
     ctx.lineTo(x0 + shaft, ay);
-    ctx.moveTo(x0 + shaft - 4 * k, ay - 3 * k);
+    ctx.moveTo(x0 + shaft - 3.6 * k, ay - 2.7 * k);
     ctx.lineTo(x0 + shaft, ay);
-    ctx.lineTo(x0 + shaft - 4 * k, ay + 3 * k);
+    ctx.lineTo(x0 + shaft - 3.6 * k, ay + 2.7 * k);
     ctx.stroke();
     write(ctx, figures, x0 + shaft + gap + words / 2, y + h / 2, px, wide, words, "#ffd451");
   }
@@ -355,6 +356,17 @@ export function drawTenDropLook(ctx: CanvasRenderingContext2D, s: TenDropState, 
   liveTiles(1);
   if (finish) {
     drawLoss(ctx, s, size, top, foot, tall, p);
+    // The tile held as the clock ran out keeps a little of its gold in the dark, its figure fading into it.
+    const last = s.tiles.find((t) => t.id === view.held);
+    if (last) {
+      const deep = span(p, 0.5, 0.78);
+      const w0 = w - 3.4;
+      const h0 = h - box.ledge - 3.8;
+      ctx.fillStyle = `rgba(${lerp(200, 134, deep)},${lerp(165, 112, deep)},${lerp(94, 62, deep)},${0.24 * easeOut(span(p, 0.1, 0.42))})`;
+      ctx.beginPath();
+      ctx.roundRect(((last.col + 0.5) * TD_COL_W) * map.sx - w0 / 2, map.y(last.y / 256) + map.tileH / 2 - h / 2 + 1.7, w0, h0, box.r - 1.5);
+      ctx.fill();
+    }
     return;
   }
 
@@ -444,8 +456,9 @@ function coins(ctx: CanvasRenderingContext2D, size: CanvasSize, foot: number, ta
   const r = lerp(13, 14.6, tall) * k;
   if (warm > 0) {
     const gold = ctx.createLinearGradient(0, y, 0, y + bh * 0.95);
-    gold.addColorStop(0, `rgba(236,194,96,${0.4 * warm})`);
-    gold.addColorStop(1, "rgba(236,194,96,0)");
+    gold.addColorStop(0, `rgba(236,194,96,${0.38 * warm})`);
+    gold.addColorStop(0.55, `rgba(236,194,96,${0.09 * warm})`);
+    gold.addColorStop(0.8, "rgba(236,194,96,0)");
     ctx.fillStyle = gold;
     ctx.fillRect(0, y, size.width, bh);
     // A pool of it under each lane.
@@ -455,8 +468,9 @@ function coins(ctx: CanvasRenderingContext2D, size: CanvasSize, foot: number, ta
     ctx.clip();
     for (let col = 0; col < 4; col++) {
       const px = ((col + 0.5) * size.width) / 4;
-      const pool = ctx.createRadialGradient(px, y, 0, px, y, bh * 0.95);
-      pool.addColorStop(0, `rgba(236,194,96,${0.24 * warm})`);
+      const pool = ctx.createRadialGradient(px, y + bh * 0.3, 0, px, y + bh * 0.3, bh * 0.66);
+      pool.addColorStop(0, `rgba(236,194,96,${0.2 * warm})`);
+      pool.addColorStop(0.55, `rgba(236,194,96,${0.12 * warm})`);
       pool.addColorStop(1, "rgba(236,194,96,0)");
       ctx.fillStyle = pool;
       ctx.fillRect(px - bh, y, bh * 2, bh);
@@ -473,11 +487,11 @@ function coins(ctx: CanvasRenderingContext2D, size: CanvasSize, foot: number, ta
   if (flare > 0)
     for (let i = 0; i < count; i++) {
       const cx = x0 + i * pitch;
-      const pool = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 2.5);
-      pool.addColorStop(0, `rgba(240,190,80,${0.42 * flare * lit(i)})`);
+      const pool = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 3.3);
+      pool.addColorStop(0, `rgba(240,190,80,${0.36 * flare * lit(i)})`);
       pool.addColorStop(1, "rgba(240,190,80,0)");
       ctx.fillStyle = pool;
-      ctx.fillRect(cx - r * 2.5, cy - r * 2.5, r * 5, r * 5);
+      ctx.fillRect(cx - r * 3.3, cy - r * 3.3, r * 6.6, r * 6.6);
     }
   for (let i = 0; i < count; i++) {
     const cx = x0 + i * pitch;
@@ -500,24 +514,25 @@ function coins(ctx: CanvasRenderingContext2D, size: CanvasSize, foot: number, ta
       ctx.fillStyle = halo;
       ctx.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4);
     }
-    const disc = ctx.createLinearGradient(cx - r * 0.7, cy - r * 0.7, cx + r * 0.7, cy + r * 0.8);
     const deep = warm > 0;
-    disc.addColorStop(0, deep ? "#e8ae49" : "#f2c25e");
-    disc.addColorStop(0.45, deep ? "#cc8b35" : "#dda244");
-    disc.addColorStop(0.84, deep ? "#98571e" : "#b87428");
-    disc.addColorStop(0.95, deep ? "#b9782e" : "#d79b3c");
-    disc.addColorStop(1, deep ? "#d69a42" : "#e8b352");
+    const disc = ctx.createLinearGradient(cx - r * 0.45, cy - r * 0.8, cx + r * 0.5, cy + r * 0.85);
+    disc.addColorStop(0, deep ? "#e9ab46" : "#f6c862");
+    disc.addColorStop(0.45, deep ? "#cf8f39" : "#e2a848");
+    disc.addColorStop(0.74, deep ? "#a8672b" : "#d0923b");
+    disc.addColorStop(0.77, deep ? "#94521f" : "#c78734");
+    disc.addColorStop(0.86, deep ? "#b9792f" : "#dca045");
+    disc.addColorStop(1, deep ? "#dc9c40" : "#edb650");
     ctx.fillStyle = disc;
     ctx.beginPath();
     ctx.arc(cx, cy, r - 0.6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 1.7;
-    ctx.strokeStyle = "#ffe184";
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = "#ffe7a6";
     ctx.stroke();
-    ctx.lineWidth = 0.7;
-    ctx.strokeStyle = "rgba(128,74,20,0.5)";
+    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = "rgba(128,74,20,0.42)";
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.68, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r * 0.74, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = shown;
   }
@@ -531,33 +546,29 @@ function drawWin(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSiz
   const unit = box.w / 86;
   const light = easeOut(span(p, 0.26, 0.5));
   before();
-  // The boards deepen under the strip as the light comes up from below.
-  const lid = ctx.createLinearGradient(0, bottom * 0.02, 0, bottom * 0.02 + 190);
-  lid.addColorStop(0, `rgba(84,22,4,${0.6 * light})`);
-  lid.addColorStop(0.3, `rgba(96,30,6,${0.3 * light})`);
-  lid.addColorStop(1, "rgba(96,30,6,0)");
-  ctx.fillStyle = lid;
-  ctx.fillRect(0, 0, size.width, 200 + bottom * 0.02);
-  ctx.fillStyle = `rgba(196,140,48,${0.14 * light})`;
-  ctx.fillRect(0, 0, size.width, bottom);
-  // The lanes' light: a wide warm wash and one beam a lane, both rising from the foot.
+  // The lanes' light: a wide warm wash at the foot and one beam a lane, both rising from the foot. The boards between keep their own colour.
   if (light > 0) {
-    const reach = (bottom - beamTop(bottom, tall)) * light;
-    const wash = ctx.createLinearGradient(0, bottom, 0, bottom - reach * 0.5);
-    wash.addColorStop(0, `rgba(222,176,82,${0.7 * light})`);
-    wash.addColorStop(0.45, `rgba(222,176,82,${0.32 * light})`);
-    wash.addColorStop(1, "rgba(222,176,82,0)");
+    const calm = span(p, 0.56, 0.8);
+    ctx.fillStyle = `rgba(92,26,4,${0.13 * light})`;
+    ctx.fillRect(0, 0, size.width, bottom);
+    const wash = ctx.createLinearGradient(0, bottom, 0, bottom - bottom * 0.235);
+    wash.addColorStop(0, `rgba(218,170,78,${0.84 * light})`);
+    wash.addColorStop(0.4, `rgba(214,166,76,${0.6 * light})`);
+    wash.addColorStop(1, "rgba(214,166,76,0)");
     ctx.fillStyle = wash;
-    ctx.fillRect(0, bottom - reach * 0.5, size.width, reach * 0.5);
+    ctx.fillRect(0, bottom - bottom * 0.235, size.width, bottom * 0.235);
+    const reach = (bottom - beamTop(bottom, tall)) * light;
     const cw = size.width / 4;
     for (let col = 0; col < 4; col++) {
       const x = (col + 0.5) * cw;
       const beam = ctx.createLinearGradient(0, bottom, 0, bottom - reach);
-      beam.addColorStop(0, "rgba(255,210,96,0.92)");
-      beam.addColorStop(0.16, "rgba(255,205,96,0.8)");
-      beam.addColorStop(0.3, "rgba(240,186,88,0.6)");
-      beam.addColorStop(0.7, "rgba(232,176,82,0.42)");
-      beam.addColorStop(1, "rgba(232,176,82,0)");
+      const dim = 1 - 0.3 * calm;
+      beam.addColorStop(0, `rgba(255,210,96,${0.9 * dim})`);
+      beam.addColorStop(0.16, `rgba(255,205,96,${0.78 * dim})`);
+      beam.addColorStop(0.3, `rgba(236,184,88,${0.62 * (1 - 0.4 * calm)})`);
+      beam.addColorStop(0.58, `rgba(226,176,84,${0.45 * (1 - 0.45 * calm)})`);
+      beam.addColorStop(0.82, `rgba(226,176,84,${0.17 * (1 - 0.45 * calm)})`);
+      beam.addColorStop(1, "rgba(226,176,84,0)");
       ctx.fillStyle = beam;
       ctx.globalAlpha = light;
       ctx.beginPath();
@@ -573,8 +584,8 @@ function drawWin(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSiz
   const rows = tdStackRows(count);
   const pitchX = 93 * unit;
   const pitchY = 99 * unit;
-  const y0 = bottom - 109 * unit;
-  const landAt = 0.52;
+  const y0 = bottom - 108 * unit;
+  const landAt = 0.53;
   // The last target lands on the stack at `landAt`: the others rock on their edges and settle.
   const rock = p >= landAt ? Math.exp(-(p - landAt) * 26) * Math.cos((p - landAt) * 70) : span(p, 0.4, landAt) * 0.9;
   let n = 0;
@@ -588,25 +599,47 @@ function drawWin(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSiz
         if (f <= 0) continue;
         const cy = lerp(-box.h, y, f * f);
         const calm = span(p, landAt, 0.8);
-        glow(ctx, x, cy - box.h * 0.48, lerp(112, 84, calm) * unit, lerp(1, 0.72, calm));
-        draw(String(s.plan.targets[n]!), "gold", x, cy, 1.06, lerp(0.13, 0.05, span(p, 0.48, 0.66)));
+        const turn = lerp(0.095, 0.06, span(p, 0.48, 0.66));
+        halo(ctx, x, cy, lerp(150, 132, calm) * unit, lerp(0.5, 0.42, calm) * f);
+        glow(ctx, x, cy - box.h * 0.48, lerp(84, 44, calm) * unit, lerp(1, 0.85, calm));
+        // The board it rode down on: a dark edge that shows round the tilted tile.
+        ctx.save();
+        ctx.translate(x, cy - box.ledge * 0.4);
+        ctx.rotate(turn * 0.25);
+        ctx.fillStyle = "#8c4a22";
+        ctx.beginPath();
+        ctx.roundRect(-box.w * 0.538, -box.h * 0.5, box.w * 1.076, box.h * 1.02, box.r);
+        ctx.fill();
+        ctx.restore();
+        draw(String(s.plan.targets[n]!), "gold", x, cy, 1.06, turn);
+        glint(ctx, x, cy - box.h * 0.46, lerp(88, 40, calm) * unit, lerp(1, 0.5, calm));
         continue;
       }
       const f = easeOut(span(p, 0.06 + n * 0.028, 0.2 + n * 0.028));
       if (f <= 0) continue;
       ctx.globalAlpha = clamp01(f * 2);
-      draw(String(s.plan.targets[n]!), "gold", x, y + (1 - f) * 90 * unit, 1.03, rock * 0.035 * (n % 2 ? 1 : -1));
+      draw(String(s.plan.targets[n]!), "gold", x, y + (1 - f) * 90 * unit, 1.03, rock * 0.048 * (n % 2 ? 1 : -1));
       ctx.globalAlpha = 1;
     }
   });
-  coins(ctx, size, foot, tall, span(p, 0.02, 0.14), count, (i) => (i === count - 1 ? span(p, landAt, landAt + 0.05) : span(p, 0.1 + i * 0.03, 0.16 + i * 0.03)), light);
+  coins(ctx, size, foot, tall, span(p, 0.02, 0.14), count, (i) => (i === count - 1 ? span(p, landAt - 0.09, landAt - 0.04) : span(p, 0.1 + i * 0.03, 0.16 + i * 0.03)), light);
 }
 /** Where the beams fade out: just under the board's top edge. */
 function beamTop(bottom: number, tall: number): number {
   return bottom * 0.02 + lerp(20, 30, tall);
 }
 
-/** The glint on the last tile's top edge. */
+/** The warm light the last tile carries onto the boards round it. */
+function halo(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, a: number): void {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(236,186,84,${a})`);
+  g.addColorStop(0.45, `rgba(232,180,84,${a * 0.8})`);
+  g.addColorStop(1, "rgba(232,180,84,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+/** The warm light behind the last tile. */
 function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, a: number): void {
   ctx.save();
   ctx.globalAlpha *= a;
@@ -616,6 +649,13 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, a:
   g.addColorStop(1, "rgba(255,200,90,0)");
   ctx.fillStyle = g;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.restore();
+}
+
+/** The flare's thin line, which crosses in front of the tile. */
+function glint(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, a: number): void {
+  ctx.save();
+  ctx.globalAlpha *= a;
   ctx.translate(x, y);
   ctx.scale(1, 0.05);
   const line = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.9);
@@ -635,13 +675,13 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSi
   const bottom = size.height + foot;
   // Deepest and bluest under the strip, lighter and warmer towards the foot, as the pictures have it; the dark's soft edge travels down.
   const soft = 180;
-  const edge = lerp(top - soft, bottom + soft, easeOut(span(p, 0.03, 0.5)));
-  const deep = lerp(0.8, 1, span(p, 0.5, 0.78));
+  const edge = lerp(top - soft, bottom + soft, easeOut(span(p, 0.03, 0.42)));
+  const deep = span(p, 0.5, 0.78);
   const h = bottom - top;
   const dark = ctx.createLinearGradient(0, top, 0, bottom);
   for (let i = 0; i <= 8; i++) {
     const y = top + (h * i) / 8;
-    dark.addColorStop(i / 8, `rgba(${lerp(15, 9, i / 8)},${lerp(16, 6, i / 8)},${lerp(30, 16, i / 8)},${lerp(0.88, 0.46, i / 8) * deep * clamp01((edge - y) / soft)})`);
+    dark.addColorStop(i / 8, `rgba(${lerp(15, 9, i / 8)},${lerp(16, 6, i / 8)},${lerp(37, 24, i / 8)},${lerp(lerp(0.86, 0.905, deep), lerp(0.27, 0.475, deep), i / 8) * clamp01((edge - y) / soft)})`);
   }
   ctx.fillStyle = dark;
   ctx.fillRect(0, top, size.width, h);

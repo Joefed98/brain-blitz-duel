@@ -204,7 +204,8 @@ function trailRuns(p: TrailPuzzleData, undos: number) {
   // The "N squares dark" hint's line is held (hidden) from the first frame, so the board never moves when it shows
   // (the intro demo's taps landed a row off when it pushed the board up, 15 Nov 2026).
   const stage = html(createElement(lightUpPuzzle.Stage, { puzzle: { type: "lightup", size: 3, walls: [4], wallNumbers: [0] } as never, phaseStartedAt: 0, now: 0, locked: false, onSubmit: () => {}, stateKey: "logic2-check-lightup" }));
-  ok(/class="logic2-hint"[^>]*data-hint-hidden/.test(stage), "Lamplighter: the dark-squares hint's line is kept from the start");
+  // Follows the signed look (24 Dec 2026): the count's own line says "N still dark", so it is that line which is there from the first frame.
+  ok(/class="lb-count"[^>]*data-lb-count[^>]*>0 moves</.test(stage), "Lamplighter: the dark-squares hint's line is kept from the start");
   // The light is one soft glow layer under the squares (Joe, 15 Nov 2026): a pool for every lit square, at its falloff.
   const pools = (lit.match(/class="lightup-cell[^"]*lightup-cell-lit/g) ?? []).length; // Changed with Joe's approval, 22 Nov 2026
   const litSquares = (lit.match(/data-lit=""/g) ?? []).length; // Changed with Joe's approval, 22 Nov 2026

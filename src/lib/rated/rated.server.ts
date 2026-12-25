@@ -16,6 +16,7 @@ import { dealRoomRounds } from "@/lib/duel/roomDeal";
 import { mergePuzzle, splitPuzzle } from "@/lib/duel/secrets";
 import { generateRoomCode } from "@/lib/duel/puzzles";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
+import { foundWaitMs, stampMoments } from "@/lib/duel/momentTimings";
 import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
 import { tieRoundFor } from "@/lib/duel/tieBreak";
 import { roundTimeUsedMs } from "@/lib/duel/scoring";
@@ -173,6 +174,8 @@ export interface RatedMatchView {
     fallback: boolean;
   } | null;
   rematchOf: string | null;
+  /** When the room's Prepare to Duel starts, while it hasn't left it: "Opponent found" runs up to it (momentTimings.ts). */
+  startsAtMs: number | null;
   /**
    * How the match ended when not by its games (Joe, 12 Nov 2026): `abort` (someone left during set-up: no result; the
    * players who stayed are searching again) or `forfeit` (away for more than 20 s: a loss for each leaver). Null while it
@@ -523,6 +526,8 @@ async function createStartedRoom(
   client: Db,
   input: { players: NewRoomPlayer[]; puzzles: PuzzleData[]; picks: readonly RoomPick[]; dealOrigin?: string | null },
   nowMs: number,
+  /** Before Prepare to Duel, for "Opponent found" (momentTimings.ts); 0 for a room nobody searched for. */
+  waitMs = 0,
 ): Promise<{ id: string; code: string }> {
   const startedAt = nowIso(nowMs);
   const split = input.puzzles.map(splitPuzzle);
@@ -535,7 +540,7 @@ async function createStartedRoom(
       max_players: input.players.length,
       round_count: roundOrder.length,
       round_order: [],
-      selected_categories: encodeRoomSettings({ picks: [...input.picks], rounds: roundOrder.length }),
+      selected_categories: stampMoments(encodeRoomSettings({ picks: [...input.picks], rounds: roundOrder.length }), "match"),
       // Rated keeps its own rules (games won, or multi/rules.ts): its room stays on Total score, never the rooms' default.
       scoring_mode: "total",
       puzzles_public: [],
@@ -567,7 +572,7 @@ async function createStartedRoom(
       roundOrder,
       puzzlesPublic: asJson(split.map((s) => s.pub)),
       puzzlesPrivate: asJson(split.map((s) => s.priv)),
-      startedAt,
+      startedAt: nowIso(nowMs + waitMs),
       minPlayers: input.players.length,
       phase: "starting",
       dealOrigin: input.dealOrigin ?? null,
@@ -591,7 +596,7 @@ async function createStartedRoom(
  */
 export async function createDealtMatchRoom(
   client: Db,
-  input: { format: RatedFormat; choice: RatedChoice; userIds: readonly string[]; displayNames?: readonly (string | null)[] },
+  input: { format: RatedFormat; choice: RatedChoice; userIds: readonly string[]; displayNames?: readonly (string | null)[]; waitMs?: number },
   nowMs: number,
 ): Promise<{ id: string; code: string }> {
   const settings = matchSettings(input.format, input.choice);
@@ -613,7 +618,7 @@ export async function createDealtMatchRoom(
   });
   const players = input.userIds.map((userId, i) => ({ userId, slot: i + 1, displayName: input.displayNames?.[i] ?? null }));
   // Dealt with the agreed tie rules, as every new room is (placeRule.ts).
-  return createStartedRoom(client, { players, puzzles: puzzles.map(stampPlaceRev), picks: settings.picks }, nowMs);
+  return createStartedRoom(client, { players, puzzles: puzzles.map(stampPlaceRev), picks: settings.picks }, nowMs, input.waitMs);
 }
 
 /** A live match: a fresh Classic deal from the room picks on a new room seed, the same for every player. */
@@ -622,9 +627,11 @@ export async function createLiveMatch(
   input: { matchId: string; format: RatedFormat; choice: RatedChoice; players: QueueEntry[]; rematchOf: string | null },
   nowMs: number,
 ): Promise<void> {
+  // Two players see "Opponent found" first; a match of 4 or 8 goes straight to Prepare to Duel.
+  const waitMs = input.players.length === 2 ? foundWaitMs(input.rematchOf !== null) : 0;
   const room = await createDealtMatchRoom(
     client,
-    { format: input.format, choice: input.choice, userIds: input.players.map((p) => p.userId) },
+    { format: input.format, choice: input.choice, userIds: input.players.map((p) => p.userId), waitMs },
     nowMs,
   );
   const { error } = await insertRatedMatch(client, {
@@ -635,7 +642,7 @@ export async function createLiveMatch(
     kind: "live",
     duel_id: room.id,
     rematch_of: input.rematchOf,
-    intro_at: nowIso(firstIntroAtMs(nowMs)),
+    intro_at: nowIso(firstIntroAtMs(nowMs + waitMs)),
   });
   if (error) throw new Error("Couldn’t set up the match. Give it another go.");
   orThrow(
@@ -934,6 +941,7 @@ async function makeClaimedRecordedMatch(
     client,
     { players: [{ userId: me.userId, slot: 1 }], puzzles: rounds.map((r) => r.puzzle), picks: matchSettings(me.format, me.choice).picks, dealOrigin: origin },
     nowMs,
+    foundWaitMs(false),
   );
   const { error } = await insertRatedMatch(client, {
     id: matchId,
@@ -950,6 +958,7 @@ async function makeClaimedRecordedMatch(
     recorded_at: nowIso(run.candidate.recordedAtMs),
     recorded_games: asJson(stored),
     recorded_look: asJson(stored.looks),
+    intro_at: nowIso(firstIntroAtMs(nowMs + foundWaitMs(false))),
   });
   if (error) throw new Error("Couldn’t set up the match. Give it another go.");
   orThrow(
@@ -1010,6 +1019,7 @@ export async function matchView(client: Db, matchId: string, userId: string, now
           }
         : null,
     rematchOf: match.rematch_of,
+    startsAtMs: room?.phase === "starting" && room.phase_started_at ? msOf(room.phase_started_at) : null,
     ending: match.ended === "abort" || match.ended === "forfeit" ? { kind: match.ended, leavers: phoneLeavers(leavers, ids) } : null,
   };
 }
@@ -1558,9 +1568,9 @@ export async function ratedRoomInfo(client: Db, roomId: string, userId: string):
 
 /* ------------------------------------------------------------------ leaving a match (Joe, 12 Nov 2026) */
 
-/** When the first game's intro appears in a match made now: the room's own fixed deadlines (starting, then the title). */
-export function firstIntroAtMs(createdMs: number): number {
-  return createdMs + DUEL_START_MS + ROUND_TITLE_MS;
+/** When the first game's intro appears in a room whose Prepare to Duel starts then: its own fixed deadlines (starting, then the title). */
+export function firstIntroAtMs(startsMs: number): number {
+  return startsMs + DUEL_START_MS + ROUND_TITLE_MS;
 }
 
 function introAtOf(match: RatedMatchRow): number {

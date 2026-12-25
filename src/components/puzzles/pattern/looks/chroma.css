@@ -20,8 +20,7 @@
 .game-column .chroma-space.chroma-space { position: relative; flex: 1 1 0; align-self: stretch; min-height: 0; max-height: none; aspect-ratio: auto; }
 .chroma-place { position: absolute; inset: 0 -12px; display: grid; place-items: center; }
 .look-actions.chroma-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
-[data-puzzle-surface] .look-actions.chroma-actions .look-btn svg { width: 36px !important; height: 36px !important; }
-[data-puzzle-surface] .look-actions.chroma-actions .look-btn[data-puzzle-icon="reset"] svg { width: 33px !important; height: 33px !important; }
+[data-puzzle-surface] .look-actions.chroma-actions .look-btn svg { width: 31px !important; height: 31px !important; }
 .chroma-board { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
 .chroma-art { display: block; overflow: visible; pointer-events: none; }
 .chroma-ball { transform-box: fill-box; transform-origin: 50% 50%; }
@@ -31,7 +30,7 @@
 /* The finish: every part ends on its settled frame. */
 .chroma-board [data-fx] { animation-delay: calc(var(--fx-at, 0ms) - var(--seek, 0ms)); animation-play-state: var(--look-play, running); animation-fill-mode: both; }
 .chroma-air { fill: #a7a2ec; opacity: 0.16; animation: chroma-air 2900ms ease-in-out; }
-@keyframes chroma-air { 0% { opacity: 0; } 28% { opacity: 0.32; } 55% { opacity: 0.3; } 100% { opacity: 0.16; } }
+@keyframes chroma-air { 0% { opacity: 0; } 28% { opacity: 0.42; } 55% { opacity: 0.38; } 100% { opacity: 0.16; } }
 .chroma-haze { opacity: 0; animation: chroma-haze 3200ms ease-in-out; }
 @keyframes chroma-haze { 0% { opacity: 0; } 32% { opacity: 1; } 60% { opacity: 0.9; } 100% { opacity: 0; } }
 .chroma-glass { opacity: 0.35; animation: chroma-glass 3100ms ease-in-out; }

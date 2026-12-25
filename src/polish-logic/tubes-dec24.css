@@ -207,6 +207,16 @@
   height: calc(8px * var(--s));
   border-radius: 50%;
   border-bottom: 1.5px solid rgb(255 255 255 / 0.74); /* design-lint-ignore: game art */
+  background: linear-gradient(180deg, transparent 66%, var(--ink, #b0b2b7) 67%); /* design-lint-ignore: game art */
+}
+/* Lit, the band goes and each layer's foot darkens, so the four or six still read apart. */
+.ptn[data-tubes-finish="win"] [data-corked] .ptn-layer:not([data-top])::before { background: none; }
+.ptn[data-tubes-finish="win"] [data-corked] .ptn-layer::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(180deg, rgb(40 20 60 / 0), rgb(40 20 60 / 0.3)); /* design-lint-ignore: game art */
+  animation: ptn-in 400ms ease-out var(--d, 0ms) 1 backwards;
 }
 .ptn-layer:not([data-meets])::before { border-bottom-color: rgb(255 255 255 / 0.66); } /* design-lint-ignore: game art */
 .ptn-layer[data-top]::before {
@@ -255,7 +265,7 @@
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.5) 0 6%, rgb(255 255 255 / 0.08) 12%, rgb(255 255 255 / 0) 60%, rgb(16 26 42 / 0.12) 76%, rgb(16 26 42 / 0.62) 98%), /* design-lint-ignore: game art */
     linear-gradient(90deg, #2f4256, #4d6474 6%, #98b6c3 14%, #cbeaf5 22%, #def4fa 30%, #f4fcfd 39%, #c0d4db 47%, #7a9eae 55%, #4f7488 65%, #355165 73%, #263c50 79%, #5b7a8d 87%, #7fa3b5 94%, #8fb7c8); /* design-lint-ignore: game art */
-  box-shadow: 0 1.5px 2px rgb(10 16 30 / 0.7), 0 -0.5px 1px rgb(10 16 30 / 0.4); /* design-lint-ignore: game art */
+  box-shadow: inset 1.2px 1px 0.6px -0.2px rgb(255 255 255 / 0.5), 0 1.5px 2px rgb(10 16 30 / 0.7), 0 -0.5px 1px rgb(10 16 30 / 0.4); /* design-lint-ignore: game art */
 }
 .ptn-cap[data-gold] {
   background:
@@ -268,8 +278,10 @@
   width: calc(16px * var(--s));
   height: calc(16px * var(--s));
   border-radius: 50%;
-  background: radial-gradient(circle at 42% 34%, #fff8dc 0 8%, #ffdf85 18%, #ffc742 34%, #dc9a2a 50%, #8b7a5c 56% 62%, #4a3a26 68%); /* design-lint-ignore: game art */
-  box-shadow: inset 0 0 0 1px #c08a32; /* design-lint-ignore: game art */
+  background:
+    radial-gradient(circle at 38% 34%, #ffffff 0 5%, rgb(255 255 255 / 0.5) 12%, rgb(255 255 255 / 0) 24%), /* design-lint-ignore: game art */
+    radial-gradient(circle, #ffcb52 0 38%, #e0a93c 46%, #9f9683 50% 55%, #4d3c24 60% 68%, #4d3c24 70%); /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 1.3px #eeb74a; /* design-lint-ignore: game art */
 }
 .ptn-stud[data-spent] {
   background: #452810; /* design-lint-ignore: game art */
@@ -293,9 +305,9 @@
   margin: calc(-3px * var(--s)) 0;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 40% 32%, rgb(255 255 255 / 0.95) 0 5%, rgb(255 255 255 / 0.45) 13%, rgb(255 255 255 / 0) 24%), /* design-lint-ignore: game art */
-    radial-gradient(circle, var(--ink) 0 45%, #cfc6bb 48% 52%, #5a4736 55% 60%, rgb(0 0 0 / 0) 61%), /* design-lint-ignore: game art */
-    linear-gradient(135deg, #ffe29a, #c67a2c 60%, #8a4b18); /* design-lint-ignore: game art */
+    radial-gradient(circle at 42% 37%, rgb(255 255 255 / 0.95) 0 5%, rgb(255 255 255 / 0.45) 11%, rgb(255 255 255 / 0) 19%), /* design-lint-ignore: game art */
+    radial-gradient(circle closest-side, var(--ink) 0 52%, #94786a 58%, #b9aeb0 62% 66%, #4a3322 71% 74%, rgb(0 0 0 / 0) 78%), /* design-lint-ignore: game art */
+    conic-gradient(from 30deg, #fbe7b0, #d99a45 22%, #f3c063 45%, #ffe9a8 55%, #a9652a 72%, #e6b563 85%, #fffbe6 94%, #fbe7b0); /* design-lint-ignore: game art */
   box-shadow: 0 0 0 1px #4a2c14; /* design-lint-ignore: game art */
 }
 /* The cork stands behind the cap, two steps of it showing. */
@@ -334,7 +346,7 @@
   inset: calc(12px * var(--s)) 1px 1px;
   border-radius: 24px;
   opacity: 0.9;
-  box-shadow: 0 0 34px 10px color-mix(in srgb, var(--ink) 34%, transparent);
+  box-shadow: 0 0 calc(34px * var(--h, 1)) calc(10px * var(--h, 1)) color-mix(in srgb, color-mix(in srgb, var(--ink) 60%, var(--lit)) 32%, transparent);
   animation: ptn-in 500ms ease-out calc(var(--d, 0ms) + 120ms) 1 backwards;
 }
 .ptn-pool {
@@ -346,8 +358,8 @@
   height: calc(98px * var(--s));
   pointer-events: none;
   background:
-    radial-gradient(34% 15% at 50% 48%, color-mix(in srgb, var(--ink) 50%, #ffffff), color-mix(in srgb, var(--ink) 45%, transparent) 60%, transparent 100%), /* design-lint-ignore: game art */
-    radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--ink) 52%, transparent), color-mix(in srgb, var(--ink) 20%, transparent) 55%, transparent);
+    radial-gradient(34% 13% at 50% 49%, color-mix(in srgb, var(--lit) 60%, #ffffff), color-mix(in srgb, var(--lit) 45%, transparent) 55%, transparent 100%), /* design-lint-ignore: game art */
+    radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, color-mix(in srgb, var(--ink) 50%, var(--lit)) 58%, transparent), color-mix(in srgb, var(--ink) 20%, transparent) 55%, transparent);
   opacity: 0.66;
   animation: ptn-pool 900ms ease-out 1500ms 1 backwards;
 }
@@ -361,8 +373,7 @@
   position: absolute;
   z-index: 2;
   inset: 0;
-  mix-blend-mode: overlay;
-  background: radial-gradient(60% 56% at 46% 56%, rgb(255 255 255 / 0.52), rgb(255 255 255 / 0.36) 60%, rgb(255 255 255 / 0.2)); /* design-lint-ignore: game art */
+  background: radial-gradient(54% 80% at 50% 62%, color-mix(in srgb, var(--lit) 62%, transparent), color-mix(in srgb, var(--lit) 46%, transparent) 60%, color-mix(in srgb, var(--lit) 12%, transparent) 100%);
   animation: ptn-light 1700ms ease-out var(--d, 0ms) 1 backwards;
 }
 @keyframes ptn-light {
@@ -373,7 +384,7 @@
 .ptn-bubbles {
   position: absolute;
   z-index: 3;
-  inset: 0 12% 5px 14%;
+  inset: 0;
   animation: ptn-rise 2300ms cubic-bezier(0.2, 0.5, 0.4, 1) var(--d, 0ms) 1 backwards;
 }
 @keyframes ptn-rise {
@@ -381,59 +392,87 @@
   25% { opacity: 1; }
   100% { opacity: 1; transform: none; }
 }
-.ptn-slot:nth-child(even) .ptn-bubbles { scale: -1 1; }
+.ptn-slot:nth-child(even) .ptn-bubbles { scale: -1 1; --shine: 66%; }
 .ptn-bubbles > i {
   position: absolute;
   width: calc(var(--r) * 2px * var(--b, 1));
   height: calc(var(--r) * 2px * var(--b, 1));
+  margin: calc(var(--r) * -1px * var(--b, 1));
   border-radius: 50%;
-  border: 1px solid rgb(255 255 255 / 0.85); /* design-lint-ignore: game art */
-  background: radial-gradient(circle at 32% 30%, #ffffff 0 16%, rgb(255 255 255 / 0.12) 26%); /* design-lint-ignore: game art */
+  border: 1px solid rgb(255 255 255 / 0.86); /* design-lint-ignore: game art */
+  background: radial-gradient(circle at var(--shine, 34%) 33%, #ffffff 0 17%, rgb(255 255 255 / 0) 27%), color-mix(in srgb, var(--ink) 70%, transparent); /* design-lint-ignore: game art */
+  animation: ptn-swell 1300ms ease-out var(--d, 0ms) 1 backwards;
 }
-.ptn-bubbles > i:nth-child(3n) {
-  border-color: rgb(255 255 255 / 0.4); /* design-lint-ignore: game art */
-  background: rgb(255 255 255 / 0.3); /* design-lint-ignore: game art */
+@keyframes ptn-swell {
+  0%, 45% { scale: 1.45; }
 }
-.ptn:is([data-flasks="10"], [data-flasks="12"]) { --b: 0.7; }
+.ptn-fizz {
+  position: absolute;
+  z-index: 2;
+  width: calc(5.6px * var(--b, 1));
+  height: calc(6.6px * var(--b, 1));
+  margin-left: calc(-2.8px * var(--b, 1));
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.34); /* design-lint-ignore: game art */
+  background: rgb(255 255 255 / 0.28); /* design-lint-ignore: game art */
+  animation: ptn-in 300ms ease-out 1 backwards;
+}
+.ptn[data-tubes-finish="loss"] .ptn-flask:not([data-corked]) .ptn-fizz {
+  width: 4px;
+  height: 4.6px;
+  margin-left: -2px;
+  border-color: rgb(255 255 255 / 0.66); /* design-lint-ignore: game art */
+}
+.ptn:is([data-flasks="10"], [data-flasks="12"]) { --b: 0.76; --h: 0.45; }
 .ptn-streaks {
   position: absolute;
   z-index: 3;
   inset: 0;
+  opacity: 0;
+  background:
+    linear-gradient(90deg, transparent 35%, rgb(255 255 255 / 0.36) 35% 37%, transparent 37% 62.5%, rgb(255 255 255 / 0.36) 62.5% 64.5%, transparent 64.5% 83.5%, rgb(255 255 255 / 0.28) 83.5% 85.5%, transparent 85.5%) 0 8px no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(44% 70% at 50% 58%, color-mix(in srgb, var(--lit) 55%, transparent), transparent);
+  animation: ptn-flare 1300ms ease-out var(--d, 0ms) 1 backwards;
+}
+@keyframes ptn-flare {
+  0% { opacity: 0; }
+  14%, 66% { opacity: 1; }
+  100% { opacity: 0; }
 }
 .ptn-streaks > i {
   position: absolute;
-  left: 24%;
+  left: calc(25% - 3px);
   bottom: 14%;
   width: 6px;
-  height: 36px;
-  clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
-  background: linear-gradient(180deg, #ffffff 45%, rgb(255 255 255 / 0)); /* design-lint-ignore: game art */
+  height: 38px;
+  clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%);
+  background: linear-gradient(180deg, #ffffff 42%, rgb(255 255 255 / 0)); /* design-lint-ignore: game art */
   opacity: 0;
-  animation: ptn-streak 900ms ease-out calc(var(--d, 0ms) + 160ms) 1 both;
+  animation: ptn-streak 1100ms ease-out calc(var(--d, 0ms) + 160ms) 1 both;
 }
-.ptn-streaks > i:nth-child(2) { left: 48%; bottom: 32%; }
-.ptn-streaks > i:nth-child(3) { left: 71%; bottom: 48%; }
+.ptn-streaks > i:nth-child(2) { left: calc(50% - 3px); bottom: 32%; }
+.ptn-streaks > i:nth-child(3) { left: calc(75% - 3px); bottom: 49%; }
 @keyframes ptn-streak {
   0% { opacity: 0; transform: translateY(60px) scaleY(0.6); }
-  35% { opacity: 0.85; }
-  70% { opacity: 0.8; }
-  100% { opacity: 0; transform: translateY(-50px); }
+  25% { opacity: 0.9; }
+  70% { opacity: 0.85; transform: translateY(-6px); }
+  100% { opacity: 0; transform: translateY(-40px); }
 }
 .ptn-beam {
   position: absolute;
   z-index: 3;
-  left: 9%;
-  right: 9%;
-  top: -34px;
-  height: 86px;
-  clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%);
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ink) 55%, #ffffff) 45%, color-mix(in srgb, var(--ink) 40%, #ffffff)); /* design-lint-ignore: game art */
+  left: 7%;
+  right: 7%;
+  top: calc(-42px * var(--pop, 1));
+  height: calc(48px + 42px * var(--pop, 1));
+  clip-path: polygon(0 0, 100% 0, 65% 100%, 35% 100%);
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--lit) 55%, transparent) 45%, color-mix(in srgb, var(--lit) 70%, #ffffff)); /* design-lint-ignore: game art */
   opacity: 0;
   animation: ptn-beam 1050ms ease-out calc(var(--d, 0ms) + 60ms) 1 backwards;
 }
 @keyframes ptn-beam {
   0% { opacity: 0; }
-  18%, 55% { opacity: 0.6; }
+  14%, 66% { opacity: 0.62; }
   100% { opacity: 0; }
 }
 .ptn-flying {
@@ -447,15 +486,16 @@
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ink) 80%, transparent));
   animation: ptn-pop 1150ms cubic-bezier(0.2, 0.6, 0.5, 1) var(--d, 0ms) 1 both;
 }
-.ptn-flying-side { fill: #c98d58; } /* design-lint-ignore: game art */
-.ptn-flying-band { fill: none; stroke: #9c6236; stroke-width: 2.4; } /* design-lint-ignore: game art */
+.ptn-slot:nth-child(3n) .ptn-flying { --tilt: -1; }
+.ptn-flying-side { fill: #d79c62; } /* design-lint-ignore: game art */
+.ptn-flying-band { fill: none; stroke: #a5693a; stroke-width: 2.4; } /* design-lint-ignore: game art */
 .ptn-flying-star { fill: #fffae0; } /* design-lint-ignore: game art */
-.ptn-flying-top { fill: #a8693a; stroke: #ffe2b4; stroke-width: 1.8; } /* design-lint-ignore: game art */
+.ptn-flying-top { fill: #c48a56; stroke: #ffe8bd; stroke-width: 1.8; } /* design-lint-ignore: game art */
 @keyframes ptn-pop {
   0% { opacity: 0; transform: translateY(8px); }
   2% { opacity: 1; }
-  28% { opacity: 1; transform: translateY(calc(-17px * var(--b, 1) * var(--pop, 1))) rotate(8deg); }
-  55% { opacity: 1; transform: translateY(calc(-15px * var(--b, 1) * var(--pop, 1))) rotate(5deg); }
+  24% { opacity: 1; transform: translateY(calc(-20px * var(--b, 1) * var(--pop, 1))) rotate(calc(8deg * var(--tilt, 1))); }
+  62% { opacity: 1; transform: translateY(calc(-17px * var(--b, 1) * var(--pop, 1))) rotate(calc(6deg * var(--tilt, 1))); }
   92% { opacity: 1; transform: translateY(6px); }
   100% { opacity: 0; transform: translateY(8px); }
 }
@@ -508,12 +548,11 @@
   animation: ptn-dusk 3200ms ease-in-out 1 backwards;
 }
 @keyframes ptn-dusk {
-  0%, 25% { opacity: 0; }
-  80%, 100% { opacity: 1; }
+  0%, 40% { opacity: 0; }
+  82%, 100% { opacity: 1; }
 }
 .ptn-dusk,
-.ptn[data-tubes-finish="loss"] .ptn-cap::after,
-.ptn[data-tubes-finish="loss"] .ptn-cork::after {
+.ptn[data-tubes-finish="loss"] .ptn-cap::after {
   content: "";
   position: absolute;
   z-index: 5;
@@ -523,23 +562,38 @@
   animation: ptn-dusk 3200ms ease-in-out 1 backwards;
 }
 [data-corked] > .ptn-glass > .ptn-dusk {
-  background: radial-gradient(60% 60% at 50% 60%, color-mix(in srgb, var(--ink) 40%, rgb(255 255 255 / 0.4)), transparent), rgb(24 30 56 / 0.42); /* design-lint-ignore: game art */
+  background: radial-gradient(60% 60% at 50% 60%, color-mix(in srgb, var(--lit) 60%, transparent), transparent), rgb(24 30 56 / 0.42); /* design-lint-ignore: game art */
+}
+.ptn[data-tubes-finish="loss"] .ptn-cork {
+  filter: brightness(0.64) saturate(0.8);
+  animation: ptn-shelf-dusk 3200ms ease-in-out 1 backwards;
 }
 .ptn[data-tubes-finish="loss"] .ptn-shelf {
   filter: brightness(0.86);
   animation: ptn-shelf-dusk 3200ms ease-in-out 1 backwards;
 }
 @keyframes ptn-shelf-dusk {
-  0%, 25% { filter: none; }
+  0%, 40% { filter: none; }
 }
-.ptn[data-tubes-finish="loss"] .ptn-halo { opacity: 0.55; animation: ptn-in 1100ms ease-out 1500ms 1 backwards; }
-.ptn[data-tubes-finish="loss"] .ptn-pool { opacity: 0.88; animation: ptn-pool 1100ms ease-out 1700ms 1 backwards; }
-.ptn[data-tubes-finish="loss"] .ptn-flask:not([data-corked]) .ptn-layer[data-meets]::before {
-  animation: ptn-glint 1500ms ease-out 250ms 1 both;
+.ptn[data-tubes-finish="loss"] .ptn-halo { opacity: 1; animation: ptn-in 1100ms ease-out 1500ms 1 backwards; }
+.ptn[data-tubes-finish="loss"] .ptn-pool { opacity: 0.9; animation: ptn-pool 1100ms ease-out 1700ms 1 backwards; }
+.ptn-glint {
+  position: absolute;
+  z-index: 3;
+  left: 8%;
+  right: 8%;
+  top: calc(1.4px * var(--s));
+  height: 2.4px;
+  border-radius: 2px;
+  opacity: 0;
+  background: #ffffff; /* design-lint-ignore: game art */
+  box-shadow: 0 0 5px 1.5px rgb(255 255 255 / 0.55); /* design-lint-ignore: game art */
+  animation: ptn-glint 1900ms ease-out 200ms 1 backwards;
 }
 @keyframes ptn-glint {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0); } /* design-lint-ignore: game art */
-  35% { border-color: #ffffff; box-shadow: 0 1px 4px 1px rgb(255 255 255 / 0.75); } /* design-lint-ignore: game art */
+  0% { opacity: 0; transform: scaleX(0.2); }
+  18%, 60% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
 }
 .ptn-specks {
   position: absolute;
@@ -571,10 +625,11 @@
 [data-look="tubes"][data-look-end="loss"] > .look-actions .look-btn > .look-btn-face { opacity: 0.42; }
 [data-look="tubes"][data-look-end="win"] > .look-actions .look-btn > .look-btn-face { opacity: 1; }
 
-[data-look="tubes"][data-look-still] .ptn :is(.ptn-dusk, .ptn-shelf, .ptn-halo, .ptn-light, .ptn-bubbles, .ptn-cork, .ptn-star, .ptn-pool, .ptn-specks, .ptn-layer) {
+[data-look="tubes"][data-look-still] .ptn :is(.ptn-dusk, .ptn-shelf, .ptn-halo, .ptn-light, .ptn-bubbles, .ptn-cork, .ptn-star, .ptn-pool, .ptn-specks, .ptn-layer, .ptn-fizz, .ptn-bubbles > i),
+[data-look="tubes"][data-look-still] .ptn .ptn-flask .ptn-layer::after {
   animation: none !important;
 }
-[data-look="tubes"][data-look-still] .ptn :is(.ptn-beam, .ptn-flying, .ptn-ticks, .ptn-streaks) {
+[data-look="tubes"][data-look-still] .ptn :is(.ptn-beam, .ptn-flying, .ptn-ticks, .ptn-streaks, .ptn-glint) {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -582,14 +637,15 @@
   .ptn-dusk,
   .ptn[data-tubes-finish] .ptn-shelf,
   .ptn[data-tubes-finish] .ptn-cap::after,
-  .ptn[data-tubes-finish] .ptn-cork::after,
-  .ptn[data-tubes-finish] .ptn-flask .ptn-layer.ptn-layer::before,
   .ptn[data-tubes-finish] .ptn-halo,
   .ptn[data-tubes-finish] .ptn-pool,
   .ptn[data-tubes-finish] .ptn-cork,
   .ptn-flask[data-just-corked] > .ptn-cork,
   .ptn-light,
   .ptn-bubbles,
+  .ptn-bubbles > i,
+  .ptn[data-tubes-finish="win"] [data-corked] .ptn-layer::after,
+  .ptn-fizz,
   .ptn-specks,
   .ptn-star,
   .ptn-fill {
@@ -598,6 +654,8 @@
   .ptn-beam,
   .ptn-flying,
   .ptn-ticks,
+  .ptn-glint,
+  .ptn-streaks,
   .ptn-streaks > i {
     animation: none;
     display: none;

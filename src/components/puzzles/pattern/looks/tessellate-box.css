@@ -6,16 +6,17 @@
   grid-template-columns: 26px 1fr 26px;
   gap: 4px;
   width: 300px;
-  padding: 6px 4px 10px;
+  margin-bottom: 6px;
+  padding: 5px 4px 6px;
   border-radius: 9px;
   color: #13233f;
-  background:
-    linear-gradient(90deg, transparent 4px, rgba(74, 38, 8, 0.55) 5px, rgba(94, 52, 14, 0.35) 30px, transparent 33px, transparent calc(100% - 33px), rgba(94, 52, 14, 0.35) calc(100% - 30px), rgba(74, 38, 8, 0.55) calc(100% - 5px), transparent calc(100% - 4px)),
-    linear-gradient(180deg, #e2ab54, #b87a2e 52%, #8c5719);
+  background: linear-gradient(180deg, #e0ab49, #b87a33 22%, #7a4a20 50%, #9c6529 74%, #d59a42);
   box-shadow:
-    inset 0 2px 0 #ffdd97,
-    inset 0 -5px 0 #6d400f,
-    0 12px 22px rgba(6, 3, 20, 0.55);
+    inset 0 1.5px 0 #f7d58e,
+    inset 1.5px 0 0 rgba(247, 213, 142, 0.6),
+    inset -1.5px 0 0 rgba(247, 213, 142, 0.45),
+    0 6px 0 #825322,
+    0 14px 22px rgba(6, 3, 20, 0.55);
   animation: tess-box-rise 900ms cubic-bezier(0.25, 0.9, 0.3, 1.04) both;
 }
 @keyframes tess-box-rise {
@@ -26,8 +27,8 @@
 .tess-box-brass {
   position: absolute;
   z-index: 1;
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
   background: radial-gradient(circle at 36% 30%, #fff3c4 0 8%, #eec061 34%, #a7741f 74%, #6b4710);
   box-shadow: 0 1px 3px rgba(40, 20, 0, 0.6);
@@ -38,49 +39,54 @@
 .tess-box-brass:nth-of-type(4) { right: 8px; bottom: 13px; }
 .tess-box-side { display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 34px 0 36px; }
 .tess-box-side i {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 6px;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -4px 0 rgba(20, 8, 40, 0.28), 0 2px 3px rgba(40, 18, 0, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34), inset 0 1.5px 0 rgba(255, 255, 255, 0.55), inset 0 -7px 7px -4px rgba(40, 20, 110, 0.36), 0 1px 2px rgba(40, 18, 0, 0.5);
+  background-image: radial-gradient(circle at 20% 17%, rgba(255, 255, 255, 0.95) 0 6%, transparent 13%), linear-gradient(160deg, rgba(255, 255, 255, 0.24), transparent 50%);
 }
-.tess-box-rows { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.tess-box-rows { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding-bottom: 5px; }
+/* Every bar is a lacquered block: a pale edge, a line of light along its top, its own dark colour as the lip below. */
 .tess-box p, .tess-box-row > *, .tess-box button {
+  --lip: #0b7a86;
   margin: 0;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55), inset 0 -5px 0 rgba(20, 30, 70, 0.14), 0 2px 0 rgba(60, 28, 0, 0.55);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 2px 1px rgba(255, 255, 255, 0.72), 0 4px 0 var(--lip), 0 5px 2px rgba(40, 16, 0, 0.35);
 }
 .tess-box .tess-box-score {
-  height: 62px;
-  font-size: 50px;
+  height: 61px;
+  font-size: 55px;
   line-height: 1;
   font-weight: 900;
-  font-stretch: 125%;
+  font-stretch: 100%;
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, #7df4f5, #38dfe5 40%, #2fc9d4);
+  text-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.75);
+  background: linear-gradient(180deg, #92f7ef, #4be6e6 48%, #3fdfe2 72%, #17bccb);
 }
 .tess-box .tess-box-score[data-words] { font-size: 24px; font-weight: 800; font-stretch: 100%; }
-.tess-box-row { display: grid; grid-template-columns: 1fr minmax(57px, auto); gap: 3px; min-height: 32px; animation: tess-box-click 340ms cubic-bezier(0.3, 0, 0.3, 1.5) calc(440ms + var(--i) * 140ms) both; }
+.tess-box-row { display: grid; grid-template-columns: 1fr minmax(57px, auto); gap: 2px; min-height: 32px; animation: tess-box-click 340ms cubic-bezier(0.3, 0, 0.3, 1.5) calc(440ms + var(--i) * 140ms) both; }
 .tess-box-row:nth-of-type(even) { margin-left: 7px; }
 .tess-box-row:nth-of-type(odd) { margin-right: 7px; }
 .tess-box[data-parts="2"] .tess-box-row { min-height: 50px; }
 @keyframes tess-box-click { 0% { transform: translateX(-4px); } 100% { transform: none; } }
-.tess-box-row > span { justify-items: start; padding: 0 6px 1px 11px; font-weight: 700; line-height: 1.1; text-align: left; }
-.tess-box-row > b { padding-inline: 5px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #ffe28d, #ffc84a); }
-.tess-box-row:nth-of-type(3n + 1) > span { background: linear-gradient(180deg, #e9bdff, #d59bfb); }
-.tess-box-row:nth-of-type(3n + 2) > span { background: linear-gradient(180deg, #85f7b0, #55e08f); }
-.tess-box-row:nth-of-type(3n) > span { background: linear-gradient(180deg, #ffc58c, #ffa85c); }
-.tess-box .tess-box-line { min-height: 28px; padding: 2px 8px; font-weight: 700; text-align: center; line-height: 1.15; background: linear-gradient(180deg, #7df4f5, #35dbe2); }
+.tess-box-row > span { justify-items: start; padding: 0 6px 0 11px; font-weight: 700; line-height: 1.1; text-align: left; }
+.tess-box-row > b { padding-inline: 5px; font-size: 16.5px; font-weight: 800; font-stretch: 110%; font-variant-numeric: tabular-nums; --lip: #a15e0c; background: linear-gradient(180deg, #ffe08a, #ffd466 40%, #ffd061 70%, #f0b03a); }
+.tess-box-row:nth-of-type(3n + 1) > span { --lip: #81479f; background: linear-gradient(180deg, #eac4ff, #dfa9fb 45%, #dca6fa 72%, #bd7ff0); }
+.tess-box-row:nth-of-type(3n + 2) > span { --lip: #178a56; background: linear-gradient(180deg, #9af8c4, #5eefac 45%, #5bebaa 72%, #38c98b); }
+.tess-box-row:nth-of-type(3n) > span { --lip: #c04d1c; background: linear-gradient(180deg, #ffd0a0, #ffb16c 45%, #ffb06b 72%, #f58d49); }
+.tess-box .tess-box-line { min-height: 28px; padding: 2px 8px; font-weight: 700; text-align: center; line-height: 1.15; background: linear-gradient(180deg, #8cf5ee, #4be6e6 48%, #42dfe2 72%, #1fc4d0); }
 .tess-box button {
-  height: 44px;
+  --lip: #1c3f93;
+  height: 43px;
   font: inherit;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 17.5px;
+  font-weight: 800;
+  font-stretch: 112%;
   color: #fff;
-  text-shadow: 0 1px 2px rgba(10, 30, 90, 0.5);
-  background: linear-gradient(180deg, #7fb6ff, #4c8cff 55%, #3f79ee);
+  background: linear-gradient(180deg, #8cc3ff, #5a98ff 42%, #5593fb 68%, #3b6fd6);
   cursor: pointer;
   touch-action: manipulation;
 }

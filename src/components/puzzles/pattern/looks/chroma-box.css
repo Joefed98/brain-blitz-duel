@@ -3,7 +3,7 @@
 .chroma-box svg { position: absolute; inset: 0; overflow: visible; }
 .chroma-box-top, .chroma-box-line, .chroma-box-foot { position: relative; background: #1f2152; }
 .chroma-box-top { width: 166px; height: 70px; animation: chroma-box-in 320ms ease-out both; }
-.chroma-box-top p { position: absolute; inset: 14px 22px 0; display: grid; place-items: center; margin: 0; font-size: 48px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.chroma-box-top p { position: absolute; inset: 14px 22px 0; display: grid; place-items: center; margin: 0; font-size: 50px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
 .chroma-box-top p[data-words] { font-size: 23px; }
 .chroma-box-rows {
   position: relative;
@@ -14,18 +14,23 @@
   min-height: 118px;
   padding: 1px 0 4px;
   background:
-    repeating-linear-gradient(90deg, transparent 0 33px, rgba(120, 124, 205, 0.32) 33px 34px),
+    linear-gradient(rgba(150, 154, 235, 0.36), rgba(150, 154, 235, 0.36)) 0 2px / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 29px, rgba(120, 124, 205, 0.32) 29px 30px),
     repeating-linear-gradient(0deg, transparent 0 37px, rgba(120, 124, 205, 0.32) 37px 38px),
     #1e2050;
-  animation: chroma-box-in 380ms 120ms ease-out both;
+  animation: chroma-box-roll 720ms ease-out both;
 }
+/* The tray opens downward, and each part's tube runs from marble to marble as it does. */
+@keyframes chroma-box-roll { 0% { clip-path: inset(-6px -20px 100% -20px); } 28%, 40% { clip-path: inset(-6px -20px 66% -20px); } 100% { clip-path: inset(-6px -20px -20px -20px); } }
+.chroma-box-tube .chroma-box-pipe path { stroke-dasharray: 1.01; animation: chroma-box-run 420ms calc(240ms + var(--i, 0) * 170ms) ease-in-out both; }
+@keyframes chroma-box-run { from { stroke-dashoffset: 1.01; } }
 .chroma-box-row { position: relative; display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 52px 6px 38px; }
 .chroma-box-row[data-turned] { flex-direction: row-reverse; padding: 0 42px 6px 38px; }
 .chroma-box-row span { max-width: 160px; font-weight: 700; line-height: 1.1; }
 .chroma-box-row b { color: var(--ink); font-size: 21px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.chroma-box-line { display: grid; place-items: center; width: 272px; min-height: 36px; background: linear-gradient(90deg, transparent 25px, #1f2152 25px 247px, transparent 247px); animation: chroma-box-in 380ms 200ms ease-out both; }
+.chroma-box-line { z-index: 2; display: grid; place-items: center; width: 272px; min-height: 36px; background: linear-gradient(90deg, transparent 25px, #1f2152 25px 247px, transparent 247px); animation: chroma-box-in 320ms 620ms ease-out both; }
 .chroma-box-line p { margin: 0; width: 160px; font-weight: 700; line-height: 1.12; text-align: center; }
-.chroma-box-foot { width: 158px; padding: 4px 3px 1px; animation: chroma-box-in 380ms 260ms ease-out both; }
+.chroma-box-foot { width: 158px; padding: 4px 3px 1px; animation: chroma-box-in 320ms 700ms ease-out both; }
 .chroma-box-foot button { display: block; width: 152px; height: 41px; border: 0; border-radius: 21px; background: #35dfff; color: #0a1330; font: 800 17px var(--jz-font); touch-action: manipulation; }
 .chroma-box-foot button:active { background: #18c3e6; }
 .chroma-box-foot button:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 2px; }

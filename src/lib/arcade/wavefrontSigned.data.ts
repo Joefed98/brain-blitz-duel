@@ -10,16 +10,16 @@ export interface PixelArt {
 }
 export const FLEET_ART = {
   strike: {
-    inks: "EDCEF6 B8ADE5 F390D8 A085C3 F76DC1 F857B3 C46BAC 7F70A2 676092 EA47A0 C9428D 9D4F8B A13572 79497F 584D81 4D426C 793265 5D2B54",
-    rows: "........................|.......r........r.......|.......ln......ql.......|...qcangg......ggodgn...|.qcaaaagg.rai..glhdddgq.|gaaccccan.aahh.ohgjjjddg|macfffebbpaahh.hhkkkkggl|qccefjjfcibdhipllmmmkfgq|rceeejjjghbglipnmmmkkjgr|.ceffgdbbidaaopiinlkkkg.|.eeffgdbbodaap.iinnkklg.|.kgfjgdddihaappooonmmll.|.mgjjgdddihggopooonmmlm.|..gjjh.po.dipo....pmmg..|..gjko....hhop.....qml..|..qkk.....pio......qmq..|...gk......ip......ql...|...gl......op......ql...|...qn..............rq...|...rr..............r....|........................|........................",
+    inks: "ECD3FB C5A2E0 F780C5 E46ABC F858B5 BE7CC2 FB45A5 C85DA5 E34197 837DB3 906299 BE3980 8E3E7E 5F598F 882C69 4E4471 453862 141022",
+    rows: ".......or......ro.......|.....orhmr.r..rmh.......|...ocancdrrqr.rdcqfdm...|.mcaaaakcrpajrrcpjfjfdo.|haaaccaanraajkrqjkiihjfh|laceeeeabqaakkrjkllllifl|mbccggggbnabnkqkllllhefm|obccciiidjbhlnpmooohiif.|.ceeedfbbnjaapqnnmhilld.|.deggdbbbnjaaqqnnnmlllh.|.hdggdbbjnnaapqnnnmllmh.|.mdgghjjjnjhhnqpppoolmm.|..diikrqnqjnqprqrrpooh..|..hiinrrrrjjpprr..rooh..|..mhlqr..rpjpr....romm..|...dlr...rqnqr....roh...|...hkr....rnqr.....rh...|...mnr....rqr.....rqm...|....mr.....r......rm....",
   },
   plated: {
     inks: "D3D1EE BDB9ED A199E3 8C85C4 816ED8 7373B2 6A66A8 6060A1 5C5C8E 51538A 584C99 4B4883 433F77 3D396C 373461 302E69 2E2B5C 252150",
     rows: "........................|........q......q........|.......qlo....olq.......|.......nlnnoonmln.......|...ql.jiiiggggiiijrmp...|..jdcngffffgfffffgnffr..|.nbafommljjjjjjlmnokdho.|kdaao.rrqooooooqrr.rdefk|dbbbrpgggiilliigggpqfeee|cbccrncbbaabbabbbcprgeee|ccccrpkfdcaaaacdfkqrlefe|ccedoqrrqmiffimq..rqlgge|cceegdfijnq..rqnnljmlkge|ceefdabbcdfnnliggffjmkke|ceejcbcbabbggggffhgjnlke|efgmbbcbbccgghighhhjomlh|mlkmdcccccchiiihhhhjooqq|..ljhfffdddjjjjljllmn...|..qhijjjjiinmmpppppmj...|...khjlllllqqqqqqppkl...|...rjgjlllmqqqqqqnjmr...|.....kkkkhknpmllmll.....|......qnmllmmmmnnq......|...........qo...........",
   },
   lead: {
-    inks: "E2D8E4 EFDFAB F8E762 FADC3F BB9FB6 F4C837 E5CA67 DDB743 D2A191 C19B32 C6AA57 D1916F 9D8C8C 9A7F4B 9B7B25 79728C 6F5D2D 5C5566",
-    rows: "......i...........q.....|....ig.....pr.....og....|...qcg...eaamrr....hk...|...ccg...abbikn....jjk..|..gdcq..rabbihk....ojh..|.ofhh...ebbbihfp...qook.|.dddq...bbbbmhfm....ooj.|kdddg...ccliijhk....ooj.|offdb...cciaalhk....joon|jjjh....cciaailk....qook|hfff..aaggiaaljnaaa.nook|dffd..ppigliinjnppp..ook|fffd....ihhernor.....ook|hfff....ehhepoor.....ook|jjjh....pkhmpoo......ooj|offd....rmkmpqq.....qoo.|..dd....rmjmrq......ooj.|...d....qpnmrq......ook.|...hq.....pprr...n..ojk.|...dj.....rpr.....kojh..|...ccn....rr.......jh...|...gcn.....r.......hgk..|...kgc.....r.......h.k..|.....k................q.",
+    inks: "EEE0E0 F3E585 FBE041 E8CD61 B7ABA4 F1C636 E5BB3E D5AD5A 9B8E88 BA9A4F C0A23E BC8B56 AF8B27 987E43 6A6882 7C6B51 957328 54505E",
+    rows: ".....j............n.....|....dh............kg....|...dcj.....io......kh...|..ccdp....eaeo....pmkg..|.kffk.....aaej.....qqmk.|.fccq....ibaeg......mmk.|.cccio...ebeifi....rmmm.|kffdaaaaibdeekjoeeeemqqm|ggfkeeeeibdaahloooooqqqk|ffcc.ooooehaalprr...mqqk|ffcc.....igeimp.....mqqk|gffg.....efeomr.....qqqk|kgff.....ogioqr.....qqqm|.cck.....rjiop......qmm.|.ccg......pirr......qmk.|.hff......oorr......qmk.|..dckn.....or......qmg..|..kcdp.....or.....qmgk..|...dd..............kd...|....hj............gk....",
   },
   hero: {
     inks: "FAFCF8 E5F6FB F7F6D6 FEF192 F8E078 C0EFF5 CCD7D2 78EBFA 9CC1D5 C8B37D BCBDA9 99906F 59B9FB 66A3D7 8F969C 5381B5 626561 2D3E53",

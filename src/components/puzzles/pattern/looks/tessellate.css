@@ -58,12 +58,14 @@
 .tess-holder[data-lifting] .look-btn { visibility: hidden; }
 [data-puzzle-surface] .tess-holder .look-btn.look-btn,
 .tess-holder .look-btn.look-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px !important;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.92), 0 4px 9px rgba(20, 12, 40, 0.5) !important;
+  width: 49px;
+  height: 49px;
+  border-radius: 13px !important;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.92), 0 4px 9px rgba(20, 12, 40, 0.5) !important;
 }
 .tess-actions > .play-actions { justify-content: flex-end; }
+[data-puzzle-surface] .tess-actions .look-btn.look-btn,
+.tess-actions .look-btn.look-btn { border-radius: 18px !important; transform: translateY(-1.5px); }
 
 /* ---- The finish ------------------------------------------------------------------------------------------------ */
 [data-tess-ending="win"] .bp-pieces-art { opacity: 0; }
@@ -76,12 +78,13 @@
 @keyframes tess-seams { from { opacity: 0; } to { opacity: 1; } }
 .tess-pop { animation: tess-pop 900ms cubic-bezier(0.3, 0.8, 0.4, 1); }
 @keyframes tess-pop { 0% { transform: scale(1); } 40% { transform: scale(1.95); } 100% { transform: scale(1); } }
-.tess-ray { fill: #ffd75e; animation: tess-ray 900ms ease-out; }
-@keyframes tess-ray { 0% { opacity: 0; transform: scale(0.5) rotate(0deg); } 40% { opacity: 1; transform: scale(1.15) rotate(10deg); } 100% { opacity: 0; transform: scale(1.3) rotate(18deg); } }
+.tess-ray { fill: #f8c53a; animation: tess-ray 900ms ease-out; }
+@keyframes tess-ray { 0% { opacity: 0; transform: scale(0.5) rotate(0deg); } 22% { opacity: 1; transform: scale(0.95) rotate(5deg); } 66% { opacity: 1; transform: scale(1.12) rotate(12deg); } 100% { opacity: 0; transform: scale(1.2) rotate(18deg); } }
+.tess-shadow { fill: #1a1024; opacity: 0.2; }
 .tess-lift { animation: tess-lift 2050ms cubic-bezier(0.4, 0, 0.3, 1); }
 @keyframes tess-lift {
   0% { transform: none; }
-  24% { transform: translateY(-12px) rotate(var(--lean)) scale(var(--small)); }
+  18% { transform: translateY(-12px) rotate(var(--lean)) scale(var(--small)); }
   62% { transform: translateY(-8px) rotate(calc(var(--lean) * 0.8)) scale(var(--small)); }
   90% { transform: translateY(3px) rotate(0deg) scale(1.01); }
   100% { transform: none; }
@@ -96,30 +99,50 @@
   100% { transform: none; }
 }
 .tess-gold { animation: tess-gold 2050ms ease-in-out; }
-@keyframes tess-gold { 0% { opacity: 0; } 8% { opacity: 1; } 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tess-gold { 0% { opacity: 0; } 8% { opacity: 1; } 68% { opacity: 1; } 86% { opacity: 0; } 100% { opacity: 0; } }
 
 .tess-gems { display: grid; place-items: center; }
-.tess-gem-row { display: flex; gap: 16px; padding-top: 14px; }
-.tess-gem {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  border: 1.5px solid #fff2bd;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.55), transparent 42%), linear-gradient(180deg, transparent 50%, rgba(20, 10, 50, 0.28)), var(--gem);
-  box-shadow: 0 2px 0 #e8a92f, 0 0 26px 9px color-mix(in srgb, var(--gem) 48%, transparent);
-  animation: tess-gem 2400ms ease-in-out;
+.tess-gem-row { grid-area: 1 / 1; display: flex; gap: 11px; padding-bottom: 4px; }
+/* A cut gem: gold lip and rim, its colour, one bar of light; its glow stands still behind it and its trail falls below. */
+.tess-gem { position: relative; width: 27px; height: 29px; animation: tess-gem 2600ms ease-in-out; }
+.tess-gem-glow {
+  position: relative;
+  width: 27px;
+  height: 29px;
+  animation: tess-gem 2600ms ease-in-out;
 }
+.tess-gem-glow::before {
+  content: "";
+  position: absolute;
+  inset: -34px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--gem) 58%, transparent) 12%, color-mix(in srgb, var(--gem) 26%, transparent) 38%, transparent 70%);
+}
+.tess-gem i {
+  position: absolute;
+  top: 24px;
+  left: 7px;
+  width: 13px;
+  height: 34px;
+  border-radius: 0 0 7px 7px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gem) 62%, transparent), transparent);
+  filter: blur(2px);
+  transform-origin: 50% 0;
+  animation: tess-trail 2600ms ease-in-out;
+}
+.tess-gem svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 @keyframes tess-gem {
-  0% { opacity: 0; transform: translateY(16px); }
-  14% { opacity: 1; transform: none; }
-  36% { transform: translateY(-30px); }
-  58% { transform: translateY(5px); }
-  76% { transform: translateY(-9px); }
+  0% { transform: none; }
+  24% { transform: translateY(-46px); }
+  46% { transform: translateY(6px); }
+  66% { transform: translateY(-22px); }
+  84% { transform: translateY(3px); }
   100% { transform: none; }
 }
-.tess-dashes { position: absolute; bottom: -30px; display: flex; gap: 5px; animation: tess-seams 500ms ease-out; }
-.tess-dashes span { width: 27px; height: 6px; border-radius: 3px; }
-@media (max-width: 379px) { .tess-gem-row { gap: 12px; } .tess-dashes span { width: 24px; } }
+@keyframes tess-trail { 0%, 6%, 46%, 84%, 100% { opacity: 0; transform: scaleY(0.3); } 24% { opacity: 1; transform: none; } 66% { opacity: 0.7; transform: scaleY(0.8); } }
+.tess-dashes { position: absolute; bottom: -42px; display: flex; gap: 5px; animation: tess-seams 500ms ease-out; }
+.tess-dashes span { width: 27px; height: 6px; clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 50%, calc(100% - 3px) 100%, 3px 100%, 0 50%); }
+@media (max-width: 379px) { .tess-gem-row { gap: 10px; } .tess-dashes span { width: 24px; } }
 
 .tess-loss { z-index: 3; overflow: hidden; border-radius: 4px; }
 .tess-dark {
@@ -138,14 +161,19 @@
 }
 @keyframes tess-lamp { 0% { opacity: 0; transform: translateY(-46%) scale(1.7); } 55% { opacity: 1; transform: translateY(3%) scale(0.94); } 100% { opacity: 1; transform: none; } }
 .tess-glint { transform-box: fill-box; transform-origin: 50% 50%; animation: tess-glint 2300ms ease-in-out; }
-@keyframes tess-glint { 0% { opacity: 0; transform: scale(0.4); } 38% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0.55; transform: scale(0.85); } }
+@keyframes tess-glint { 0% { opacity: 0; transform: scale(0.4); } 38% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0.45; transform: scale(0.85); } }
 /* The room round the lamp goes dark: the whole play area behind the board and the tray. */
 [data-tess-ending="loss"] { position: relative; isolation: isolate; }
 [data-tess-ending="loss"]::before { content: ""; position: absolute; z-index: -1; inset: -36px -12px -60px; background: rgba(6, 8, 38, 0.36); pointer-events: none; animation: tess-dark 1300ms ease-out; }
 /* The loose pieces under the lamp, their shadow falling across the tray; the foot of the screen in the dark. */
 .tess-loose { position: absolute; inset: -20px 0 -80px; overflow: hidden; }
-.tess-loose-glow { position: absolute; inset: 0; background: radial-gradient(44% 34% at 50% 40%, rgba(198, 194, 190, 0.4), rgba(120, 112, 150, 0) 78%); animation: tess-dark 1500ms ease-out; }
+.tess-loose-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(34% 26% at 50% 40%, rgba(168, 146, 196, 0.3), rgba(120, 104, 180, 0) 100%), radial-gradient(78% 60% at 50% 42%, rgba(84, 72, 178, 0.5), rgba(60, 50, 140, 0) 100%);
+  animation: tess-dark 1500ms ease-out;
+}
 .tess-loose-dark { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 5, 18, 0) 58%, rgba(8, 8, 26, 0.55) 80%, rgba(10, 8, 16, 0.96) 86%); animation: tess-dark 1500ms ease-out; }
 [data-tess-ending="loss"] .tess-row { filter: drop-shadow(0 24px 6px rgba(3, 1, 14, 0.8)); }
-[data-tess-ending="loss"] .block-party-tray.block-party-tray [data-bp-tray-piece] { opacity: 1; filter: none; animation: none; }
+[data-tess-ending="loss"] .block-party-tray.block-party-tray [data-bp-tray-piece] { opacity: 1; filter: saturate(0.92) brightness(0.93); animation: none; }
 [data-tess-ending] .tess-actions > * { visibility: hidden; }
