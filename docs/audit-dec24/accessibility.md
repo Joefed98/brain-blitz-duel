@@ -30,7 +30,7 @@ played.
 | # | Finding | Where | Now |
 | --- | --- | --- | --- |
 | 1 | The win crashes to the error page | Charge & Bank, 375x667 | fixed |
-| 2 | A third to nearly half the screen flashes six times a second | Fission win, settings off and Battery saver | Battery saver fixed; settings off is Joe's, first |
+| 2 | Large areas flash up to six times a second | Fission win and loss, Pinball loss | Battery saver fixed; settings off is Joe's, first |
 | 3 | Continue can't be pressed | Hover's box | fixed |
 | 4 | Text is fitted at the wrong size under Reduce Motion | the whole app | fixed |
 | 5 | The results page jumps up and down for ever | Bomb Defusal, 375x667 | fixed |
@@ -48,7 +48,7 @@ played.
 | 17 | The end of the results sits below the fold with no hint | 4 games' results | Joe |
 | 18 | Words written over each other | Snap, Blueprint and Hundred Metres results, any text size | Joe |
 | 19 | Points hidden under the map when text is larger | The Divide results | fixed |
-| 20 | Smaller flashes over three a second | Turntable, Fission's loss, The Divide, others | below the limit; no change |
+| 20 | Smaller flashes over three a second | Slider, The Divide, Turntable, others | at or below the limit; no change |
 
 ### 1. Charge & Bank: winning crashes at 375x667
 
@@ -57,10 +57,10 @@ on us" in place of the box and results. It happens with every setting, so it is 
 
 ![The error page next to the same win at 390x844](accessibility/01-charge-bank-crash.jpg)
 
-### 2. Fission: the win flashes
+### 2. Fission and Pinball: the finish flashes
 
 Thirteen rings of light leave the middle 96 ms apart, so every spot they cross goes light and dark six times a second. Measured at
-375x667 that is 46% of the screen with the settings off and 32% with Battery saver on. The safety rule (WCAG 2.3.1) is no more than
+390x844 that is 46% of the screen with the settings off and 32% with Battery saver on. The safety rule (WCAG 2.3.1) is no more than
 three a second over more than about 9% of it. Under Reduce Motion the finish is a still picture, so nobody with that on sees it.
 
 With Battery saver on it now sends every fourth ring: 3% of the screen, the same end picture. With the settings off nothing is
@@ -68,6 +68,15 @@ changed, because that is the signed look, but **I recommend Joe takes the same c
 `src/lib/arcade/burstChamber.renderer.ts`, `const every = batterySaverOn() ? 4 : 1;` becomes `const every = 4;`.
 
 ![Fission's win, frames an eighth of a second apart](accessibility/26-fission-flash.jpg)
+
+Two more pass the limit with the settings off only: **Pinball's loss, 20%** (eight rings closing in, 210 ms apart), and Fission's loss,
+12%. For Pinball the same kind of change works: in `clockFinish` (`src/lib/arcade/pinballSigned.renderer.ts`) `i < 8; i++` becomes
+`i < 8; i += 2`, a ring every 420 ms.
+
+The reading is on the careful side: it adds up every spot that flashes within one second, even if not all at the same moment, and thin
+moving rings may pass a formal test. That needs a proper flash analyser, which I don't have here.
+
+![Pinball's loss](accessibility/30-pinball-flash.jpg)
 
 ### 3. Hover: Continue can't be pressed
 
@@ -267,9 +276,21 @@ screen than at the normal size.
 
 ### 20. Smaller flashes
 
-Measured the same way with Battery saver on, share of the screen flashing more than three times in a second, at its worst: Turntable's
-win 6%, Fission's loss 5%, Breaker's loss 4%, The Divide's win 3%, Spacewalk's win 3%; every other finish 2% or less. All are under the
-limit of about 9%, and all stand still under Reduce Motion.
+The share of the screen flashing more than three times in its worst second:
+
+| Finish | Settings off | Battery saver |
+| --- | --- | --- |
+| Slider win | 9% | still running |
+| The Divide win | 9% | 3% |
+| Turntable win | 5% | 6% |
+| Fission loss | see 2 | 5% |
+| Spacewalk win | 5% | 3% |
+| Wavefront win | 5% | still running |
+| Rally loss | 4% | under 1% |
+| Breaker loss | under 1% | 4% |
+
+Every other finish is 3% or less. Slider and The Divide are at the limit, so worth the same care if they are touched again. All stand
+still under Reduce Motion.
 
 ![Turntable solved](accessibility/20-flash-turntable.jpg)
 
@@ -281,7 +302,8 @@ limit of about 9%, and all stand still under Reduce Motion.
 
 ## For Joe to decide
 
-1. **Fission's win for everyone (2).** It is over the safe limit for players with photosensitive epilepsy who haven't set Reduce Motion.
+1. **Fewer rings for everyone in Fission's win and Pinball's loss (2).** Both read over the safe limit for players with photosensitive
+   epilepsy who haven't set Reduce Motion. One line each, given above. Fission's loss would need its own small redesign.
 2. **Colour marks and stronger contrast for everyone?** The looks are signed off, so both are drawn only when the phone asks for more
    contrast (iOS: Increase Contrast). iOS's own "Differentiate Without Colour" can't be read by a web page. I recommend marks always on
    in Codebreaker, Chroma Lines, Topsy-Turvy, Landing Lights and Polypotions, as a colour-blind player can't play those without them.
