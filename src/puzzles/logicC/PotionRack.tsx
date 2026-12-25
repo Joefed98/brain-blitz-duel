@@ -1,7 +1,10 @@
 import type { CSSProperties } from "react";
 
+import { ColourMark } from "@/components/puzzles/ColourMark";
+import { COLOUR_MARK_PATH } from "@/lib/colourMark";
 import type { VialRules } from "@/lib/duel/agreed/vials";
 import { tubeSortedCap, tubesCapacity, type TubeState } from "@/lib/duel/tubes";
+import { useMoreContrast } from "@/lib/motion";
 import "@/polish-logic/tubes-dec24.css";
 
 /**
@@ -18,6 +21,17 @@ const LIGHTS = ["#ffb1bf", "#a5eefe", "#c1f5ce", "#fed3ff", "#ffe7fe", "#fce79b"
 /** A colour's liquid (also the pour's stream and the reveal's route). */
 export function potionInk(colour: number): string {
   return INKS[colour % INKS.length]!;
+}
+
+/** Increase Contrast: each colour's own shape, in the order of NAMES. */
+const MARKS = (["RED", "BLUE", "GREEN", "PURPLE", "PINK", "ORANGE", "BROWN", "YELLOW", "TEAL", "WHITE"] as const).map((c) => COLOUR_MARK_PATH[c]);
+
+function PotionMark({ colour }: { colour: number }) {
+  return (
+    <svg aria-hidden="true" className="ptn-mark" viewBox="-12 -12 24 24">
+      <ColourMark of={MARKS[colour % MARKS.length]!} size={20} />
+    </svg>
+  );
 }
 
 /** A flask's contents in words, bottom to top. */
@@ -58,6 +72,7 @@ export interface TubesProps {
 }
 
 export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHeight, poured, justCorked, hiddenLayers, finish, finishWait = 0, collar }: TubesProps) {
+  const marks = useMoreContrast();
   const capacity = tubesCapacity(tubes);
   const across = tubes.length <= 4 ? tubes.length : tubes.length <= 6 ? 3 : tubes.length <= 8 ? 4 : tubes.length <= 10 ? 5 : 6;
   const rows = Math.ceil(tubes.length / across);
@@ -126,7 +141,7 @@ export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHei
                         data-meets={top || tube[layer + 1] !== colour ? "" : undefined}
                         style={{ ...(veiled ? {} : { "--ink": potionInk(colour) }), ...(arriving ? { "--fill": layer - (tube.length - poured!.count) } : {}) } as CSSProperties}
                       >
-                        {veiled ? <b className="logic-potion-glyph">?</b> : null}
+                        {veiled ? <b className="logic-potion-glyph">?</b> : marks ? <PotionMark colour={colour} /> : null}
                         {finish && !veiled ? FIZZ.map((y, k) => <i key={k} aria-hidden="true" className="ptn-fizz" style={{ left: `${fizzAt(index, (capacity - 1 - layer) * 3 + k).toFixed(1)}%`, top: `${y}%` }} />) : null}
                         {finish === "loss" && !sorted && glints(tube, layer) ? <span aria-hidden="true" className="ptn-glint" /> : null}
                         {finish === "loss" && top && !sorted ? (
@@ -168,7 +183,11 @@ export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHei
                       </i>
                     ))
                   : null}
-                {only ? <i className="ptn-seal" style={{ "--ink": potionInk(only.colour) } as CSSProperties} /> : null}
+                {only ? (
+                  <i className="ptn-seal" style={{ "--ink": potionInk(only.colour) } as CSSProperties}>
+                    {marks ? <PotionMark colour={only.colour} /> : null}
+                  </i>
+                ) : null}
               </span>
               {finish === "win" && sorted ? (
                 <>

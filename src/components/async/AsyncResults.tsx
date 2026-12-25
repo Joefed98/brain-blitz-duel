@@ -1,4 +1,5 @@
 import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
+import { FitText } from "@/components/app/FitText";
 import type { OneGameSource } from "@/lib/duel/oneGameChallenge";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { GameMotif } from "@/design/components/GameMotif";
@@ -262,10 +263,11 @@ export function AsyncResults({
                       <GameMotif type={type} size={14} data-daily-motif="" style={{ display: "inline-block", verticalAlign: "-0.15em", marginRight: 6 }} />
                       {puzzleName(type)}
                     </span>
-                    <span
-                      data-ellipsis
-                      data-row-line
-                      className="block truncate jz-text-caption leading-tight text-muted-foreground"
+                    {/* Too long for one line: two at its own size, easier to read than one at 10 px. */}
+                    <FitText
+                      min={12}
+                      data-row-line=""
+                      className="jz-text-caption leading-tight text-muted-foreground"
                     >
                       {reveal === undefined ? (
                         "…"
@@ -280,7 +282,7 @@ export function AsyncResults({
                           {summary ? `, ${summary}` : ""}
                         </>
                       )}
-                    </span>
+                    </FitText>
                   </span>
                   <span className="flex items-center gap-1">
                     <span

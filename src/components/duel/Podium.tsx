@@ -359,7 +359,7 @@ export function Podium({
                         {placing ? (
                           <>
                             <span data-round-place className="rs-gain font-normal">
-                              {placing.none ? "No answer" : `${ordinal(placing.place)} · ${entry.score}`}
+                              {placing.none ? entry.score : `${ordinal(placing.place)} · ${entry.score}`}
                             </span>
                             <span className="font-semibold tabular-nums">+{placing.points}</span>
                           </>

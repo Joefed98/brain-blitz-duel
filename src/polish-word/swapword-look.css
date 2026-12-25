@@ -176,3 +176,9 @@
 .sw-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font: 600 12px/16px var(--jz-font); color: var(--reveal-text-2, var(--jz-text-2)); }
 .sw-key span { display: inline-flex; align-items: center; gap: 5px; }
 .sw-key .word-cap { --wt-lip: 3px; --wt-r: 4px; width: 15px; height: 19px; }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .sw-ring[data-t] { animation: none; }
+  .sw-sparks[data-t] { animation: none; visibility: hidden; }
+}

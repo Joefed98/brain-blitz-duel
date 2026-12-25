@@ -36,10 +36,6 @@ const MATCHES_FULL = [".practice-new-best", ".arcade-celebration-headline"];
 
 /** Keyframes whose hidden end (or hidden start) is their rest state: purely decorative, never content. */
 const EFFECTS: Record<string, string> = {
-  // Added 25 Dec 2026 (Joe's standing rule): three effects of the signed looks that are meant to end gone.
-  "rb-mint": "Roundabout's win: a key's mint flash before its gold shows",
-  "th-edge-light": "Word Thief's loss: the cold light riding a closing shutter's edge",
-  "jz-launch-settle": "the opening's navy settling into the app's black under it (its full length kept as a fade)",
   // Room moments (src/lib/fx/roomMoments.ts): timed overlays removed with their phase; under reduced motion
   // every part runs rfx-calm (`!important`, full length) and movement-only parts are hidden.
   "rfx-calm": "room moment overlay's calm fade, the whole moment's length (!important duration), then the overlay leaves",
@@ -123,35 +119,12 @@ const EFFECTS: Record<string, string> = {
   // jz-surge-tint).
   "jz-spark-burst": "bolt motif spark: eight strokes burst out and fade (a short fade, jz-spark-calm, under reduced motion)",
   "jz-surge": "bolt motif surge: the full-screen gold flash fades to nothing (a soft gold tint, jz-surge-tint, under reduced motion)",
-  // Changed 24 Dec 2026 (Joe's standing rule): the signed December looks' own effects. Each ends gone, with the settled picture
-  // it gives way to drawn in full.
-  "skid-fall": "Skid's ball dropping down a hole or out of the exit: it has left the rink",
-  "skid-break": "Skid's ring where thin ice cracks or a portal flares",
-  "blue-beam-out": "Blueprint's beams and flares dying away as their bulbs go out",
-  "light-gone": "Lightbender's red beam on the time-out, replaced by the settled board",
-  "td-last-rays": "Tenfall's burst behind the last clear (its reduced-motion rule draws it still)",
-  "ascend-chevrons": "Ascend's performance box: the blank stones' chevrons, gone as the parts' names come in",
-  "chain-link-fall": "Don't Break the Chain's old chain links falling away on a miss",
-  "chain-box-lid": "Don't Break the Chain's performance box: the locket's lid swinging away from the score",
-  "rb-shine": "Roundabout: a dashed ring of light round the won wheel",
-  "rb-beam": "Roundabout: the beam running between the words on a win",
-  "rb-burst": "Roundabout: the burst at each word on a win",
-  "th-fall": "Word Thief: the gold slivers falling on a win",
-  "th-burst": "Word Thief: the burst on the rail on a win",
-  "th-face": "Word Thief's performance box: the shut door's plain face, gone as it opens on the score",
-  "il-lift": "Interlock: the light a lifted tile leaves in its square",
-  "il-six": "Interlock's performance box: the falling domino's six pips, gone as its figures come in",
-  "sw-ring": "Swapword: the rings out from the last swap",
-  "sw-sparks": "Swapword: the sparks from the last swap",
-  "scene-burst": "the Word games' shared burst (wordScene/Burst.tsx)",
-  "drum-blur": "Slider: the reels' veil at speed",
-  "drum-streak": "Slider: the reels' streaks at speed",
-  "scene-out": "a Word game's piece giving way to the one drawn in its place: Slider's open lock to the shut one, Forage's cyan links to the gold and its box's keystone letter to the score",
-  "so-glint": "Strikeout: the glint on a won letter's corner",
-  "fg-bed": "Forage: the empty bed's light under a tile in the air",
-  "lens-right": "Double Take's performance box: the right lens, sliding over the left to make the one the score is read in",
-  "golf-card-cover": "Crazy Golf's performance box: the scorecard's cover, gone as the card opens on the score",
-  "pool-board-rack": "Cue Ball's performance box: the shut rack, gone as the board opens on the score",
+  // Changed with Joe's approval, 25 Dec 2026: four effects from the Word polish (#943) and the app icon's launch (#954).
+  // Each was opened with Reduce Motion on: what ends hidden holds no score, word, piece, result or button.
+  "rb-mint": "Roundabout's win: the mint face a square was, gone once the square has turned gold",
+  "rb-beam": "Roundabout's win: a word's light running through its squares",
+  "th-edge-light": "Word Thief's shutters: the cold light on each closing edge",
+  "jz-launch-settle": "the launch screen's navy, fading to the app's own ground (at full length under reduced motion)",
 };
 
 /* ------------------------------------------------------------------ parsing */

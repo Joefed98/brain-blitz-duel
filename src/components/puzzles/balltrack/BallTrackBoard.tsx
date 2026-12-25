@@ -6,8 +6,10 @@
  */
 import { memo, useMemo, type CSSProperties, type ReactNode } from "react";
 
+import { ColourMark } from "@/components/puzzles/ColourMark";
 import type { BtlBoard } from "@/lib/duel/ballTrackLogic";
 import { cubicPath, type BtBoardLayout, type BtBoardPose, type Pt } from "@/lib/three/ballTrackBoard";
+import { useMoreContrast } from "@/lib/motion";
 import { BT_ART, BT_CUP_COLOURS, BT_CUP_GLASS, BT_LINK_COLOURS, BT_MARBLE_EDGE } from "./art";
 
 /** The lever's swing either side of straight down (the gallery's 0.62 rad). */
@@ -180,6 +182,7 @@ const STAR = "M0 -19Q0.9 -1.7 9 0Q0.9 1.7 0 19Q-0.9 1.7 -9 0Q-0.9 -1.7 0 -19Z";
 
 function BallTrackBoardImpl({ board, layout: l, pose, onTap, stray, finish, ids, children }: BallTrackBoardProps) {
   const s = l.s;
+  const marked = useMoreContrast();
   const grainLines = useMemo(() => grain(l.inner.w, l.inner.h), [l.inner.w, l.inner.h]);
   const paddle = useMemo(() => paddlePath(s), [s]);
   const arrow = useMemo(() => arrowPath(s), [s]);
@@ -325,6 +328,7 @@ function BallTrackBoardImpl({ board, layout: l, pose, onTap, stray, finish, ids,
               <path d={`M${f1(c.x - 0.27 * s)} ${f1(c.rimY + 0.16 * s)}L${f1(c.x - 0.237 * s)} ${f1(c.footY - 0.16 * s)}`} stroke={BT_ART.white} strokeOpacity={0.42} strokeWidth={Math.max(1.5, 0.042 * s)} strokeLinecap="round" />
               <ellipse cx={c.x} cy={c.rimY} rx={c.rimR} ry={Math.max(2.5, 0.062 * s)} fill="none" stroke={g("brass")} strokeWidth={Math.max(2, 0.047 * s)} />
               <circle cx={c.x} cy={c.rimY} r={0.3 * s} fill={g("mouth")} />
+              {marked ? <ColourMark of={k} x={c.x} y={(c.rimY + c.footY) / 2 + 0.06 * s} size={c.footR * 0.95} /> : null}
               {stray?.cup === k ? <ellipse cx={c.x} cy={c.rimY} rx={c.rimR + 0.07 * s} ry={Math.max(2.5, 0.075 * s) + 0.07 * s} fill="none" stroke={BT_ART.stray} strokeWidth={Math.max(2.5, 0.07 * s)} data-bt-stray="" /> : null}
             </g>
           );
@@ -374,6 +378,7 @@ function BallTrackBoardImpl({ board, layout: l, pose, onTap, stray, finish, ids,
             <g className={finish?.last && k === pose.marbles.length - 1 ? "la-fin bt-fin-drop" : undefined} style={finish?.last ? ({ "--drop": `${f1(dropFrom(l, finish.last.cup) - m.at.y)}px` } as CSSProperties) : undefined}>
               <circle r={m.r} fill={g(`marble${m.colour}`)} />
               <circle cx={-m.r * 0.29} cy={-m.r * 0.33} r={m.r * 0.31} fill={g("shine")} />
+              {marked ? <ColourMark of={m.colour} size={m.r * 1.15} /> : null}
               {m.order !== undefined && finish && !finish.last ? <circle r={m.r + 0.3} fill={BT_ART.badge} className="la-fin bt-fin-out" style={{ "--k": m.order } as CSSProperties} /> : null}
             </g>
             {m.order !== undefined && showOrder ? (

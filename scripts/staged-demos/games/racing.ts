@@ -138,7 +138,7 @@ export default (async (d) => {
   const clip = async (caption: string, from: number, to: number, place: number) => {
     const by = moves(d, plan);
     await d.follow(by, from);
-    await d.clip(caption, () => d.follow(by, to), { place });
+    await d.clip(caption, () => d.follow(by, to), { place, landed: REST });
     const s = await d.state<RacingState>();
     d.log(`${caption}: tick ${s.tick}, place ${seg(s).toFixed(1)}, planned ${seg(at(s.tick)).toFixed(1)}, off ${s.offTicks}`);
   };

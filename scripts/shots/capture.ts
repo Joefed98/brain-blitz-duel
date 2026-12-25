@@ -324,6 +324,8 @@ export async function newRun(
     level?: string | null;
     /** Page code run before the app loads. */
     init?: string;
+    /** Reduce Motion for this run alone (default: --reduced-motion). */
+    reduced?: boolean;
   },
 ): Promise<Run> {
   // --video=<dir>: each run is also recorded as a video (WebM; the gallery's effect clips, 15 Nov 2026).
@@ -332,7 +334,7 @@ export async function newRun(
   const context = await browser.newContext({
     viewport: { width: size[0], height: size[1] },
     deviceScaleFactor: DPR,
-    reducedMotion: flag("reduced-motion") ? "reduce" : "no-preference",
+    reducedMotion: (opts.reduced ?? flag("reduced-motion")) ? "reduce" : "no-preference",
     ...(videoDir ? { recordVideo: { dir: `${videoDir}/${game}`, size: { width: size[0], height: size[1] } } } : {}),
   });
   await context.addInitScript(SEED_RANDOM);

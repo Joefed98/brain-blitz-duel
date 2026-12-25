@@ -19,7 +19,7 @@ import type { Driver, Play, Pt } from "../lib";
 
 /** The pitch's box on the recording screen. */
 const TOP = 52;
-const PITCH_H = 698;
+const PITCH_H = 792;
 const MS = 1000 / 60;
 /** The finger's ticks from its first move to its lift. */
 const TICKS = 11;
@@ -152,7 +152,7 @@ export default (async (d) => {
   const side = await sideOf(d);
 
   await aiming(d);
-  p = await plan(d, flicks(LOW, [0]), () => (f) => (goal(f) && f.cx * side > 900 ? 1 + Math.abs(f.cx) / 4000 : 0));
+  p = await plan(d, flicks(LOW, [0, -32, 32]), () => (f) => (goal(f) && f.cx * side > 900 ? 1 + Math.abs(f.cx) / 4000 : 0));
   await d.clip("Same side twice, he saves it", async () => {
     await d.step(15);
     await flick(d, p.s, p.f, 12);

@@ -216,3 +216,8 @@
   top: 4px;
   display: block;
 }
+/* The phone's Increase Contrast: the words read at 4.5:1 or better. */
+:root[data-contrast="more"] .cups-slate-cup b {
+  color: #fff; /* design-lint-ignore: game art */
+  text-shadow: 0 0 3px #14082a, 0 0 3px #14082a; /* design-lint-ignore: game art */
+}

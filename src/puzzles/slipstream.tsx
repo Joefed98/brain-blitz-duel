@@ -204,7 +204,7 @@ export const slipstreamPuzzleParts = {
       { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
       { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
       { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
-      { action: "Swipe up in a bend", detail: "to climb the banking, then swipe down as you leave it to swoop: on the gold chevrons for a perfect swoop." },
+      { action: "Swipe up in a bend", detail: "to climb the banking, then swipe down as you leave it to dive: at the gold arrows on the high boards for the biggest burst." },
     ],
     score: "Race: up to 149 for how far you get, 150 for finishing. Finish time: up to 50 more, all of it for crossing before the fastest rival. Total 200.",
   } satisfies PuzzleInstructions,

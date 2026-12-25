@@ -230,6 +230,15 @@
   place-items: center;
   font-size: calc(17px * var(--s));
 }
+/* Only drawn with the phone's Increase Contrast: the colour's own shape, in the middle of its layer (or the seal). */
+.ptn-mark {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: min(78%, 22px * var(--s, 1));
+}
 .ptn-fill {
   transform-origin: 50% 100%;
   animation: ptn-fill 260ms ease-out calc(var(--pour-delay, 0ms) + var(--fill, 0) * 90ms) 1 backwards;

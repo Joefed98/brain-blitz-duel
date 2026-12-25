@@ -1,11 +1,12 @@
 /**
  * place-seats-check (25 Dec 2026; Joe's answers to the room playthrough's findings 7 to 10,
- * docs/audit-dec24/room-playthrough.md): what Placings pays in a room dealt with `placeRev: 2` (placeRule.ts).
+ * docs/audit-dec24/room-playthrough.md, and to its one limit): what Placings pays in a room dealt with `placeRev: 2` (placeRule.ts).
  *
  *  1. Older rooms: 1,500 seeded `placeRev: 1` rooms, with leavers and missing answers, give the hashes recorded on the code
  *     before this rule (place-rule-rev1.ts). place-rule-check holds the rooms older still.
  *  2. A player leaving never changes points already given (7): by hand, and on 600 seeded rooms against a recount.
- *  3. No answer, no points (10): nobody answering, one answer, an empty answer sent at the buzzer, and what the screens say.
+ *  3. A round score of 0, no points and no place (10), whether the player played or sent nothing: nobody scoring, one player
+ *     scoring, every game's empty answer, races and The Storm, and what the screens say.
  *  4. The phone, the TV, the stored winner, the device's history and the winner reveal's length all read the same points.
  *  5. The real server: a started room carries the stamp and its seats, a real leave moves nobody's points, a rated match
  *     stays on `placeRev: 1`.
@@ -17,7 +18,6 @@ import { readFileSync } from "node:fs";
 
 import { gameRecord, placingFor } from "../src/lib/duel/deviceHistory";
 import { tieWinnerRecord } from "../src/lib/duel/historyWinner.server";
-import { emptyAnswer } from "../src/lib/duel/placeFact.server";
 import { placeFactOf, placeSeatsOf, puzzleUsesPlaceRev, stampPlaceRev, stampPlaceSeats } from "../src/lib/duel/placeRule";
 import { shownGain } from "../src/lib/duel/resultPresentation";
 import { duelLine, standingsLine } from "../src/lib/duel/resultsCopy";
@@ -33,7 +33,7 @@ import { playerRow, resultRow, rng, roomRow } from "./place-rule-legacy";
 import { rev1Digests } from "./place-rule-rev1";
 import { lobby, roomCheck, uid, withRoomHarness } from "./room-checks-lib";
 
-const t = roomCheck("place-seats-check", "older rooms score as before; a leaver moves nobody's points; no answer earns none; every screen and the server agree; the two wordings.");
+const t = roomCheck("place-seats-check", "older rooms score as before; a leaver moves nobody's points; a 0 or no answer earns none; every screen and the server agree; the two wordings.");
 const { check, section } = t;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -94,7 +94,7 @@ await section("a player leaves", async () => {
     const recount = (slot: number, through: number) =>
       grid.slice(0, through).reduce((sum, round) => {
         const mine = round[slot - 1];
-        return mine === null || mine === undefined ? sum : sum + (tableOf(size)[round.filter((x) => x !== null && x > mine).length] ?? 0);
+        return !mine ? sum : sum + (tableOf(size)[round.filter((x) => x !== null && x > mine).length] ?? 0);
       }, 0);
     const puzzles = seated(rounds, size);
     for (let through = 1; through <= rounds; through++) {
@@ -113,28 +113,41 @@ await section("a player leaves", async () => {
   check(olderMoved > 100, `and the same leaves did move them under the older rule (${olderMoved} tables)`);
 });
 
-/* ------------------------------------------------------------------ 3. no answer (10) */
-await section("no answer", async () => {
+/* ------------------------------------------------------------------ 3. a score of 0, or no answer (10) */
+await section("a score of 0", async () => {
   const none = table(seated(1, 5), seats(5), answers([[null, null, null, null, null]]));
   check(same(pointsOf(none), [0, 0, 0, 0, 0]), `a round nobody answered pays nobody (${pointsOf(none)})`);
   check(none.every((r) => r.roundPlace === undefined && shownGain(r) === "+0"), `and names no place (${shownGain(none[0]!)})`);
   check(same(pointsOf(table(first(1), seats(5), answers([[null, null, null, null, null]]))), [10, 10, 10, 10, 10]), "an older room still pays all five 10, as it always has");
   // Four answered and scored 0; one sent nothing.
   const mixed = table(seated(1, 5), seats(5), answers([[0, 0, null, 0, 0]]));
-  check(same(pointsOf(mixed), [10, 10, 0, 10, 10]), `players who answered and scored 0 share 1st as before; the one who sent nothing gets 0 (${pointsOf(mixed)})`);
-  check(roundPlaces(mixed).find((r) => r.slot === 3)!.position === 2, "and is listed after everyone who answered");
-  const alone = table(seated(1, 16), seats(16), answers([[null, 0, ...Array.from({ length: 14 }, () => null)]]));
-  check(same(pointsOf(alone), [0, 15, ...Array.from({ length: 14 }, () => 0)]), "one answer in a room of sixteen: the fifteen who sent nothing get 0, not 12 each");
+  check(same(pointsOf(mixed), [0, 0, 0, 0, 0]), `four players score 0 and one sends nothing: nobody earns anything (${pointsOf(mixed)})`);
+  check(mixed.every((r) => r.roundPlace === undefined && shownGain(r) === "+0") && roundTopSlots(mixed).length === 0, "none of them has a place, and nobody won the round");
+  check(same(pointsOf(table(first(1), seats(5), answers([[0, 0, null, 0, 0]]))), [10, 10, 10, 10, 10]), "an older room still pays all five 10 for it");
+  // The playthrough's room of sixteen, round 5: everyone who answered scored 0, an idle phone among them.
+  const idle = table(seated(1, 16), seats(16), answers([Array.from({ length: 16 }, (_, i) => (i < 12 ? 0 : null))]));
+  check(pointsOf(idle).every((p) => p === 0), "a room of sixteen where everyone who answered scored 0: no 15s");
+  const some = table(seated(1, 5), seats(5), answers([[0, 80, null, 0, 40]]));
+  check(same(pointsOf(some), [0, 10, 0, 0, 7]), `two score, three don't: 10 and 7, and 0 for the rest, not 5 (${pointsOf(some)})`);
+  check(same([...some].sort((a, b) => a.slot - b.slot).map((r) => r.roundPlace ?? null), [null, 1, null, null, 2]), "only the two who scored have a place");
+  check(same([...roundPlaces(some)].sort((a, b) => a.slot - b.slot).map((r) => r.position), [3, 1, 3, 3, 2]), "and the rest are listed after them");
+  const alone = table(seated(1, 16), seats(16), answers([[null, 1, ...Array.from({ length: 14 }, () => 0)]]));
+  check(same(pointsOf(alone), [0, 15, ...Array.from({ length: 14 }, () => 0)]), "one player scores a single point in a room of sixteen: they get 15, the rest 0");
+  // A race and The Storm order a round on something other than the score: a 0 still takes no place.
+  const by = (rule: "race" | "survival", rows: [number, number | null][]) => rows.map(([score, at], i) => resultRow(i + 1, 1, score, 10_000, { placeFact: { by: rule, at } }));
+  check(same(pointsOf(table(seated(1, 3), seats(3), by("race", [[0, null], [120, 60_000], [40, null]]))), [0, 3, 1]), "a race: the one who scored 0 gets nothing");
+  check(same(pointsOf(table(seated(1, 3), seats(3), by("survival", [[0, 5_000], [120, 4_000], [40, 3_000]]))), [0, 3, 1]), "The Storm: the same, however long they lasted");
 
   // Two players: the outcome follows.
   const tie = roomTieRounds(seated(1, 2));
-  const duel = answers([[0, null]]);
-  check(same(Object.values(duelPlacings(duel, 1, 2, 1, tie)), [1, 0, 1, 0]) && duelOutcome(duel, 1, 2, tie, "placings", 1) === "win", "two players: the only answer takes the round, on 0 too");
-  check(same(duelRoundPlaces(duel, 1, 2, 1, tie), { mine: 1, theirs: null }), "two players: no place for the player who sent nothing");
-  check(same(Object.values(duelPlacings(answers([[null, null]]), 1, 2, 1, tie)), [0, 0, 0, 0]), "two players: neither answered, neither scores");
+  for (const [what, scores] of [["sent nothing", [30, null]], ["scored 0", [30, 0]]] as const) {
+    const duel = answers([[...scores]]);
+    check(same(Object.values(duelPlacings(duel, 1, 2, 1, tie)), [1, 0, 1, 0]) && duelOutcome(duel, 1, 2, tie, "placings", 1) === "win", `two players: 30 takes the round from a player who ${what}`);
+    check(same(duelRoundPlaces(duel, 1, 2, 1, tie), { mine: 1, theirs: null }), `two players: no place for the player who ${what}`);
+  }
+  for (const scores of [[null, null], [0, null], [0, 0]]) check(same(Object.values(duelPlacings(answers([scores]), 1, 2, 1, tie)), [0, 0, 0, 0]), `two players on ${scores.map((x) => x ?? "no answer").join(" and ")}: neither earns a point`);
 
-  // An empty answer sent at the buzzer, through the room's own grader.
-  check(["", "  ", "[]", "{}", '{"moves":[]}', "[[],[]]"].every(emptyAnswer) && ["0", "[0]", "x", '{"moves":[1]}', "[", "false"].every((a) => !emptyAnswer(a)), "an empty answer is nothing at all, or only empty lists");
+  // Every recorded game through the room's own grader: the stamp changes no grade, and an empty answer earns nothing.
   const { runs } = JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: { type: string; puzzle: PuzzleData; answer: string }[] };
   const NOW = 1_700_000_000_000;
   const byType = [...new Map(runs.map((run) => [run.type, run])).values()];
@@ -143,15 +156,13 @@ await section("no answer", async () => {
   const bare = (extra: unknown) => JSON.stringify({ ...(extra as object), placeFact: undefined }, (key, value: unknown) => (/ms$/i.test(key) ? 0 : value));
   for (const run of byType) {
     const [old, blank, played, oldPlayed] = [grade(stampPlaceRev(run.puzzle), ""), grade(stampPlaceSeats(run.puzzle, 4), ""), grade(stampPlaceSeats(run.puzzle, 4), run.answer), grade(stampPlaceRev(run.puzzle), run.answer)];
-    if (blank.score === 0 && placeFactOf(blank.extra)?.none !== true) wrong.push(`${run.type}: an empty answer isn't marked`);
-    if (placeFactOf(old.extra)?.none || placeFactOf(played.extra)?.none) wrong.push(`${run.type}: marked in an older room, or on a real run`);
+    const sent = [{ ...resultRow(1, 1, blank.score, 0), extra: blank.extra }, { ...resultRow(2, 1, played.score, 0), extra: played.extra }] as RoundResultRow[];
+    const paid = pointsOf(table([stampPlaceSeats({ ...run.puzzle, tieRev: 1 } as unknown as PuzzleData, 4)], seats(4), sent));
+    if ((blank.score === 0 && paid[0] !== 0) || (played.score > 0 && paid[1] === 0)) wrong.push(`${run.type}: an empty answer or a real run is paid wrongly (${paid})`);
     if (old.score !== blank.score || bare(old.extra) !== bare(blank.extra)) wrong.push(`${run.type}: the stamp changed an empty answer's grade`);
     if (oldPlayed.score !== played.score || bare(oldPlayed.extra) !== bare(played.extra) || !same(placeFactOf(oldPlayed.extra), placeFactOf(played.extra))) wrong.push(`${run.type}: the stamp changed a real run's grade`);
   }
-  check(byType.length > 20 && wrong.length === 0, `${byType.length} games graded: an empty answer is marked as none, a real run is graded and placed as before (${wrong.slice(0, 4).join("; ") || "none wrong"})`);
-  const sent = [resultRow(1, 1, 0, 0, { placeFact: { by: "score", at: null, none: true } }), resultRow(2, 1, 0, 0, { placeFact: { by: "score", at: null } }), resultRow(3, 1, 0, 0, { placeFact: { by: "score", at: null } })];
-  check(same(pointsOf(table(seated(1, 3), seats(3), sent)), [0, 3, 3]), "and it earns nothing, where two real 0s share 1st");
-  check(same(pointsOf(table(seated(1, 3), seats(3), sent.map((r) => (r.player_slot === 1 ? r : { ...r, score: 100 })))), [0, 3, 3]), "nor does it hold a place ahead of anyone");
+  check(byType.length > 20 && wrong.length === 0, `${byType.length} games graded: an empty answer earns nothing, a real run is graded and timed as before (${wrong.slice(0, 4).join("; ") || "none wrong"})`);
 });
 
 /* ------------------------------------------------------------------ 4. every reader agrees */

@@ -691,6 +691,9 @@ function jagged(ax: number, ay: number, bx: number, by: number, sway: number, st
 /** The win: gold runs out from your spark, each beacon you hold erupts, one bolt joins them and the board settles gold. */
 function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: number, y: number, low: boolean): void {
   const beat = Math.floor(k * 90);
+  // The bolts themselves strike anew six times a second, so no spot lights more than three (the photosensitive limit; Joe,
+  // 25 Dec 2026); their fine branches keep the quick beat.
+  const strike = Math.floor((k * DIVIDE_FINISH_WIN_MS) / 170);
   const held = s.plan.beacons.map((cell, i) => ({ at: cellAt(L, cell), held: Boolean((s.bmask >> i) & 1) })).filter((b) => b.held).map((b) => b.at).sort((a, b) => b[1] - a[1]);
   // Each beacon erupts as the gold gets to it.
   const far = Math.hypot(Math.max(x, L.w - x), Math.max(y, L.h - y)) + 30;
@@ -714,7 +717,7 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
     for (let j = 0; j < (low ? 1 : 3) && tall > 0; j++) {
       const side = j - 1;
       const climb = easeOut(span(k, from, from + 0.07));
-      const path = boltPath(bx + side * 5, by, bx + side * wide * 1.5, by - up * (0.7 + 0.3 * hash(i, j)), 34, beat * 7 + i * 5 + j, 9);
+      const path = boltPath(bx + side * 5, by, bx + side * wide * 1.5, by - up * (0.7 + 0.3 * hash(i, j)), 34, strike * 7 + i * 5 + j, 9);
       trace(c, path, 0, climb);
       strokeLight(c, GOLD, "#FFFBE6", j === 1 ? 3 : 1.9, tall, 5);
       if (low) continue;
@@ -757,10 +760,10 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
     for (let i = 1; i < held.length; i++) {
       const [ax, ay] = held[i - 1]!;
       const [bx, by] = held[i]!;
-      trace(c, jagged(ax, ay, bx, by, 13, 17, beat * 3 + i));
+      trace(c, jagged(ax, ay, bx, by, 13, 17, strike * 3 + i));
       strokeLight(c, GOLD, "#FFFDF0", 4.4, link, 11);
       if (low) continue;
-      trace(c, jagged(ax, ay, bx, by, 26, 15, beat * 3 + i + 40));
+      trace(c, jagged(ax, ay, bx, by, 26, 15, strike * 3 + i + 40));
       strokeLight(c, GOLD, "#FFF4B8", 1.3, 0.8 * link, 3);
     }
   additive(c, false);

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { FitText } from "@/components/app/FitText";
+
 import "@/polish-speed/speed-reveal.css";
 
 /**
@@ -11,6 +13,8 @@ import "@/polish-speed/speed-reveal.css";
 export interface RevealNumber {
   id: string;
   label: string;
+  /** A second line under the label (Snap's "7 missed, 6 wrong"). */
+  detail?: string | undefined;
   value: ReactNode;
   /** gold: the headline figure; good / warn: a clean or a costly figure. */
   tone?: "gold" | "good" | "warn" | undefined;
@@ -34,8 +38,17 @@ export function RevealNumbers({ items, testId }: { items: readonly (RevealNumber
       {shown.map((item) => (
         // Four tiles across a phone hold about five figures at full size, three about eight: "14 of 14", "Not reached" and EPSILON are drawn smaller to stay in their tile.
         <div key={item.id} data-reveal-number={item.id} data-tone={item.tone} data-long={shown.length > 2 && typeof item.value === "string" && item.value.length > (shown.length > 3 ? 5 : 9) ? (/^[A-Z]{8,}$|^.{10,}$/.test(item.value) ? "word" : "") : undefined} className="reveal-fact sr-number">
-          <b className="reveal-fact-value sr-number-value">{item.value}</b>
-          <span className="reveal-fact-label sr-number-label">{item.label}</span>
+          <b className="reveal-fact-value sr-number-value">
+            <FitText>{item.value}</FitText>
+          </b>
+          <span className="reveal-fact-label sr-number-label">
+            <FitText>{item.label}</FitText>
+          </span>
+          {item.detail ? (
+            <span className="reveal-fact-label sr-number-label" data-reveal-number-detail="">
+              <FitText>{item.detail}</FitText>
+            </span>
+          ) : null}
         </div>
       ))}
     </div>

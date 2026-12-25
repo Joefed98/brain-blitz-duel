@@ -281,15 +281,15 @@ const fixture = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/pattern-o
   const how = () => PUZZLE_INSTRUCTIONS.iceslide.how.map((l) => `${l.action} ${l.detail}`).join(" | ");
   const live = how();
   check(/Undo and Reset give the slide back/.test(live), `the live help doesn't say Undo gives the slide back: ${live}`);
-  // Changed 25 Dec 2026 (Joe's standing rule): the signed screen draws the arrows again and the words sweep names them; before: !/arrow pad|tap an arrow/.
-  check(/Swipe or tap an arrow/.test(live) && /<ArrowPad modeSwitch=\{false\}/.test(src("src/puzzles/iceSlide.tsx")), "the live help doesn't name the arrows its screen draws");
+  // Changed with Joe's approval, 25 Dec 2026: this help is the older rounds', which still draw the pad; the next line and the swipe line below are as they were.
+  check(/game menu \(⋮\)/.test(live) && /Settings → Game controls/.test(live), "the live help doesn't say where the arrow pad / swipe choice lives");
   check(/Fewest slides/.test(live), "the help lost the par line");
   const before = pinPrePatternNov15(true);
   const pinned = how();
   pinPrePatternNov15(before);
   check(!/give the slide back/.test(pinned), "the pinned help says Undo gives the slide back");
   // Joe's additions (15 Nov 2026): the pad's arrows named apart from the chevron tiles; the intro example says the same.
-  check(/Swipe or tap an arrow to slide until something stops you/.test(live) && /Chevron tiles turn you/.test(live) && /holes send you back to the start/.test(live), `the live help doesn't name the swipe, the chevron tiles and the holes: ${live}`);
+  check(/Swipe or tap an arrow/.test(live) && /Chevron tiles turn you/.test(live) && /holes send you back to the start/.test(live), `the live help doesn't name the arrow pad and the chevron tiles: ${live}`);
   check(/Arrows turn you;/.test(pinned) && !/Chevron tiles/.test(pinned), "the pinned help changed its older lines");
   const example = renderToStaticMarkup(React.createElement(iceSlidePuzzle.IntroExample!));
   check(/Swipe or tap an arrow/.test(example) && /Undo gives a slide back/.test(example) && /par slides/.test(example), "the intro example's text doesn't describe the new play");

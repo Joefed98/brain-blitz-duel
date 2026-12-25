@@ -514,3 +514,8 @@
   width: 13px;
   height: 13px;
 }
+/* The phone's Increase Contrast: the words read at 4.5:1 or better. */
+:root[data-contrast="more"] .rgn-num.rgn-ghost {
+  opacity: 0.85;
+  font-style: italic;
+}
