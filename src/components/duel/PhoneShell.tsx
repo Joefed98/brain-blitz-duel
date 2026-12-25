@@ -335,7 +335,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
         label={label}
         level={level}
         room={arenaMount.roomPanel}
-        timer={timer && !ownClock ? timer : null}
+        timer={timer}
         score={score}
         ping={ping}
         topAction={frame?.topAction}

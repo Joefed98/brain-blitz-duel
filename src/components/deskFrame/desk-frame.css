@@ -310,6 +310,8 @@
 }
 .desk-stats[data-many] dd {
   font-size: calc(24 * var(--u));
+  /* (Narrower, never smaller: "0 / 240" keeps the signed smallest size in a third of the board.) */
+  font-stretch: 84%;
 }
 :is(.desk-mid:has(.desk-stats[data-many]), :is(.desk-face, .desk-boards)[data-tight]) .desk-score .game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-value {
   font-size: calc(92 * var(--u));
