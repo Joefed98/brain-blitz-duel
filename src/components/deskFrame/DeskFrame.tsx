@@ -186,7 +186,7 @@ export function DeskFigures({
               <div ref={desk.setRounds} className="desk-rounds" />
               {ownGoal ? <p className="desk-goal">{ownGoal}</p> : null}
               <div className="desk-mid">
-                <div className="desk-score">
+                <div className="desk-score" data-arcade={arcade ? "" : undefined}>
                   <ScorePlaceContext.Provider value="panel">{score}</ScorePlaceContext.Provider>
                 </div>
                 <DeskStats type={type} />

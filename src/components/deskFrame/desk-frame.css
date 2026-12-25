@@ -227,6 +227,53 @@
   margin-top: calc(10 * var(--u));
   font-size: max(var(--fl), calc(19 * var(--u)));
 }
+/* A rated match: your running score is the big one and the opponent's stands under it, by name. A puzzle has none to run: two even rows. */
+.desk-score .rt-frame-score {
+  display: grid;
+  justify-content: start;
+  justify-items: start;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  max-width: none;
+  gap: calc(8 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+.desk-score:not([data-arcade]) .rt-frame-score {
+  margin-bottom: calc(24 * var(--u));
+}
+.desk-score .rt-frame-row {
+  gap: calc(10 * var(--u));
+  line-height: 1.2;
+}
+.desk-score .rt-frame-who {
+  max-width: none;
+  font-size: max(var(--fl), calc(19 * var(--u)));
+  font-weight: 600;
+}
+.desk-score .rt-frame-value {
+  min-width: 0;
+  font-size: calc(26 * var(--u));
+  font-weight: 900;
+}
+.desk-score[data-arcade] [data-score-row="me"] > :not(.rt-frame-mine) {
+  display: none;
+}
+.desk-score[data-arcade] .rt-frame-mine {
+  color: var(--jz-text);
+  font-size: calc(128 * var(--u));
+  font-stretch: 120%;
+  letter-spacing: -0.03em;
+  line-height: 0.86;
+}
+:is(.desk-mid:has(.desk-stats[data-many]), :is(.desk-face, .desk-boards)[data-tight]) .desk-score[data-arcade] .rt-frame-mine,
+.desk-boards[data-desk-boards="one"] .desk-score[data-arcade] .rt-frame-mine {
+  font-size: calc(92 * var(--u));
+}
 
 .desk-stats {
   display: grid;
@@ -264,11 +311,11 @@
   font-size: calc(92 * var(--u));
 }
 /* A game without a live score: its one or two figures are the big ones. */
-.desk-mid:not(:has([data-score-source="run"])) .desk-stats[data-big] {
+.desk-mid:not(:has([data-score-source="run"], .desk-score[data-arcade] .rt-frame-score)) .desk-stats[data-big] {
   display: flex;
   margin: 0;
 }
-.desk-mid:not(:has([data-score-source="run"])) .desk-stats[data-big] dd {
+.desk-mid:not(:has([data-score-source="run"], .desk-score[data-arcade] .rt-frame-score)) .desk-stats[data-big] dd {
   font-size: calc(var(--big, 76) * var(--u));
   line-height: 1;
 }
@@ -563,7 +610,7 @@
 .desk-boards[data-desk-boards="one"] .desk-stats {
   margin-top: calc(12 * var(--u));
 }
-.desk-boards[data-desk-boards="one"] .desk-mid:not(:has([data-score-source="run"])) .desk-stats[data-big] dd {
+.desk-boards[data-desk-boards="one"] .desk-mid:not(:has([data-score-source="run"], .desk-score[data-arcade] .rt-frame-score)) .desk-stats[data-big] dd {
   font-size: calc(min(56, var(--big, 56)) * var(--u));
 }
 .desk-boards[data-desk-boards="one"] .desk-list {
