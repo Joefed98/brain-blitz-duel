@@ -6,6 +6,7 @@ def put(src, out):
     from PIL import Image, ImageFilter, ImageChops
     import json; os.makedirs(out, exist_ok=True)
     for k, (f, x, y, h) in WHERE.items():
+        if not os.path.exists(f"{os.environ['OUT']}/ghost/{k}.png"): continue
         im = Image.open(f"{src}/{f}.webp").convert("RGB"); g = Image.open(f"{os.environ['OUT']}/ghost/{k}.png").convert("RGBA"); at = json.load(open(f"{os.environ['OUT']}/ghost/{k}.json"))["feet"]; s = h / g.height * 1.0; n = 900 / g.width * s if g.width != 900 else s
         g = g.resize((round(g.width * s), round(g.height * s)), Image.LANCZOS); px, py = round(x - at[0] * h / 900), round(y - at[1] * h / 900); r, gg, b, a = g.split(); lum = ImageChops.lighter(ImageChops.lighter(r, gg), b); al = ImageChops.multiply(a, lum.point(lambda v: min(255, int(118 + v * .55))))
         halo = Image.new("L", im.size); halo.paste(a, (px, py)); halo = halo.filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * .30)); im.paste(Image.new("RGB", im.size, "#ff2f45"), (0, 0), halo); im.paste(Image.merge("RGB", (r, gg, b)), (px, py), al); im.save(f"{out}/{k}.png"); print(k, im.size)
