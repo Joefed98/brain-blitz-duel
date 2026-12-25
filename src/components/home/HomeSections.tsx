@@ -225,7 +225,17 @@ export function RecentlyPlayed({ types, bests = null, explore = false }: { types
               aria-label={`${PUZZLE_REGISTRY[type].name}, ${lineOf(type)}`}
               className="hp-recent-game press"
             >
-              <GameTile type={type} size="card" name={PUZZLE_REGISTRY[type].name} stars={levelStarsOf(bests, type)} />
+              <GameTile
+                type={type}
+                size="card"
+                name={
+                  // Two lines where a name needs them (Joe's tile rule), as on the Games tab's tiles.
+                  <span aria-hidden="true" data-wrap-ok="">
+                    {PUZZLE_REGISTRY[type].name}
+                  </span>
+                }
+                stars={levelStarsOf(bests, type)}
+              />
               <FitText className="hp-recent-line">{lineOf(type)}</FitText>
             </a>
           </li>

@@ -334,7 +334,18 @@ function FrontCard({ type, shelf, line, progress, tileStyle, onOpen }: { type: P
   return (
     <li data-practice-game={type} data-personal-game={type}>
       <button type="button" onClick={() => onOpen(type)} aria-label={`${name}, ${shelf.label.toLowerCase()}, ${line}`} className="hp-recent-game press">
-        <GameTile type={type} size="card" name={name} stars={levelStarsOf(progress, type)} tileStyle={tileStyle} />
+        <GameTile
+          type={type}
+          size="card"
+          name={
+            // Two lines where a name needs them (Joe's tile rule), as on the Games tab's tiles.
+            <span aria-hidden="true" data-wrap-ok="">
+              {name}
+            </span>
+          }
+          stars={levelStarsOf(progress, type)}
+          tileStyle={tileStyle}
+        />
         <FitText className="hp-recent-line">{line}</FitText>
       </button>
     </li>
@@ -408,7 +419,17 @@ function HeroCard({ type, progress, onOpen, onPlay }: { type: PuzzleType; progre
           <span className="gm-hero-family">{tag.label}</span>
         </span>
         <span aria-hidden="true" className="gm-hero-art">
-          <GameTile type={type} size="card" name={name} stars={levelStarsOf(progress, type)} />
+          <GameTile
+            type={type}
+            size="card"
+            name={
+              // Two lines where a name needs them (Joe's tile rule), as on the Games tab's tiles.
+              <span aria-hidden="true" data-wrap-ok="">
+                {name}
+              </span>
+            }
+            stars={levelStarsOf(progress, type)}
+          />
         </span>
       </button>
       <Button variant="gold" size={52} block onClick={() => (onPlay ? onPlay(type) : onOpen(type))} data-games-hero-play={type} className="gm-hero-play">
