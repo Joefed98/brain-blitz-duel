@@ -574,7 +574,7 @@ function turbine(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, turn: number): void 
   const won = m.over && m.gold > 0.4;
   const blade = radial(c, 0, 0, R * 0.2, R, won
     ? [[0, "#1C140A"], [0.16, "#4A3718"], [0.3, "#EBCB88"], [0.48, "#D9C191"], [0.7, "#A9B3B2"], [0.92, "#EEF3F2"], [1, "#9FB2B8"]]
-    : [[0, "#06141C"], [0.16, "#0A2C3A"], [0.3, rgba(col, 0.95)], [0.46, rgba(col, 1)], [0.6, "#6E97A8"], [0.76, "#B7C7CF"], [0.92, "#F1F6F8"], [1, "#A9B8C0"]]);
+    : [[0, "#06141C"], [0.2, "#0A2C3A"], [0.36, rgba(col, 0.95)], [0.46, rgba(col, 1)], [0.6, "#6E97A8"], [0.76, "#B7C7CF"], [0.92, "#F1F6F8"], [1, "#A9B8C0"]]);
   for (let i = 0; i < n; i++) {
     c.save();
     c.rotate(turn + (i / n) * TAU);
@@ -588,8 +588,8 @@ function turbine(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, turn: number): void 
     c.fill();
     c.fillStyle = linear(c, R * 0.55, -R * 0.06, R * 0.62, R * 0.3, [[0, "rgba(4,10,16,0)"], [0.6, "rgba(4,10,16,0.06)"], [1, "rgba(4,10,16,0.5)"]]);
     c.fill();
-    c.strokeStyle = "#050B12";
-    c.lineWidth = 1.3;
+    c.strokeStyle = "#03060B";
+    c.lineWidth = 2;
     c.stroke();
     c.restore();
   }
@@ -660,7 +660,7 @@ function crackle(c: Ctx, L: Rc2Layout, seed: number, col: Rgb, core: string, a: 
 function coreArcs(c: Ctx, L: Rc2Layout, seed: number, col: Rgb, core: string, wild: number): void {
   const { x, y, r } = L.core;
   for (let i = 0; i < 2; i++) {
-    trace(c, ringPath(x, y, r * (0.785 - 0.035 * i), r * (0.05 + 0.07 * wild), seed + i * 17, 0, TAU, 4.5));
+    trace(c, ringPath(x, y, r * (0.79 - 0.022 * i), r * (0.036 + 0.07 * wild), seed + i * 17, 0, TAU, 4.5));
     c.closePath();
     light(c, col, core, 1.7 + wild * 0.9 - 0.6 * i, 1, 3.4 + wild * 4);
   }
@@ -686,7 +686,7 @@ function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
   const { x, y, r } = L.core;
   const col = lightOf(m);
   glow(c, x, y, r * (1.6 + 0.4 * m.wild), col, clamp01(0.74 + 0.26 * Math.max(m.gold, m.red)));
-  glow(c, x, y, r * 1.28, col, 0.5);
+  glow(c, x, y, r * 1.3, col, 0.8);
   if (m.gold > 0) glow(c, x, y, r * 1.5, col, 0.8 * m.gold);
   c.fillStyle = "rgba(0,0,0,0.66)";
   c.beginPath();
@@ -726,7 +726,7 @@ function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
     const a = (i / 8) * TAU + 0.14;
     c.fillStyle = "#0B151E";
     c.beginPath();
-    c.arc(x + Math.cos(a) * r * 0.885, y + Math.sin(a) * r * 0.885, r * 0.05, 0, TAU);
+    c.arc(x + Math.cos(a) * r * 0.885, y + Math.sin(a) * r * 0.885, r * 0.032, 0, TAU);
     c.fill();
     c.strokeStyle = "rgba(120,150,166,0.5)";
     c.lineWidth = 0.6;
@@ -739,9 +739,9 @@ function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
   c.arc(x, y, g, 0, TAU);
   c.clip();
   const hot = Math.max(m.gold, m.red);
-  c.fillStyle = radial(c, x, y + g * (hot > 0.02 ? 0.1 : 0.16), 0, g * 1.1, hot > 0.02
+  c.fillStyle = radial(c, x, y + g * (hot > 0.02 ? 0.1 : 0.3), 0, g * 1.15, hot > 0.02
     ? [[0, rgba(mix(mix(CYAN, [255, 246, 214], m.gold), RED, m.red), 0.55 + 0.4 * hot)], [0.6, rgba(col, 0.55 + 0.35 * hot)], [1, rgba(col, 0.42 + 0.4 * m.red)]]
-    : [[0, "#7DF6FF"], [0.18, "#2FD6FA"], [0.42, "#1592BC"], [0.74, "#0E5672"], [1, "#0B3244"]]);
+    : [[0, "#8AF8FF"], [0.22, "#35DDFE"], [0.48, "#1794BE"], [0.76, "#0F506A"], [1, "#0C2F40"]]);
   c.fillRect(x - g, y - g, g * 2, g * 2);
   const out = clamp01(s.out / rcTune(s.rev).outFull) * m.bars;
   const n = 7;
@@ -756,7 +756,7 @@ function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
     const wave = low || m.over ? 0 : Math.sin(s.tick * 0.11 + i * 1.7) * 0.025;
     const h = g * 2 * clamp(lerp(0.07 + 0.92 * out * (1 - 0.42 * off * (1 - out)) + wave * (out > 0.02 ? 1 : 0.4), 0.94, m.gold), 0, 0.96) * (m.red > 0.4 ? 0.4 : 1);
     if (m.bars <= 0.01 || h < 2) continue;
-    const top = y + g * 0.98 - h;
+    const top = y + g * 0.86 - h * 0.88;
     c.fillStyle = m.gold > 0.4 ? "#FFFBE8" : m.red > 0.4 ? "rgba(255,190,200,0.4)" : "#EFFEFF";
     if (!low) glow(c, bx, top + 3, pitch * 1.1, col, 0.55);
     rrect(c, bx - pitch * 0.17, top, pitch * 0.34, h + 4, pitch * 0.17);
@@ -826,7 +826,7 @@ function peaks(c: Ctx, L: Rc2Layout, s: RcState, m: Mood): void {
     }
     if (now && peak) {
       c.strokeStyle = "#FFE7A8";
-      c.lineWidth = 2.4;
+      c.lineWidth = 2;
       c.lineCap = "butt";
       c.beginPath();
       c.arc(x, L.lampY, 11, -Math.PI / 2, -Math.PI / 2 + (TAU * peak.left) / K.peakTicks);
@@ -1059,7 +1059,7 @@ function panelBox(c: Ctx, L: Rc2Layout, red: number, clear: number): void {
     }
     g.restore();
     rrect(g, 0.7, 0.7, b.w - 1.4, b.h - 1.4, 8.6);
-    g.strokeStyle = linear(g, 0, 0, 0, b.h, [[0, "rgba(255,60,94,0.8)"], [0.3, "rgba(240,40,78,0.72)"], [0.7, "rgba(140,44,68,0.72)"], [1, "rgba(178,44,74,0.85)"]]);
+    g.strokeStyle = linear(g, 0, 0, 0, b.h, [[0, "rgba(255,60,94,0.62)"], [0.3, "rgba(240,40,78,0.6)"], [0.7, "rgba(120,40,62,0.6)"], [1, "rgba(150,40,66,0.7)"]]);
     g.lineWidth = 1.6;
     g.stroke();
   };
