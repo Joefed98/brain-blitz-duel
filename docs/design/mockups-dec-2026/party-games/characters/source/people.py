@@ -93,7 +93,9 @@ def headparts(f, ex, h, beard, step):
     return o
 def head(F, J, p, ex, k):
     st = .0068 * FINE; f, h = p["face"], p["hair"]; key = ("ph", f, ex, h, bool(p.get("beard")), st); o = cached(key, ME, lambda: headparts(f, ex, h, p.get("beard"), st)); R, t = J["Rh"], J["hed"]; ad = lambda n, m, **q: F.add(solid(key + (n,), o[n], **q), m, R, t, k)
-    ad("skin", painted(p["skin"], sss=.14), paint=o["paint"]); hm = mat(p["hc"], .62, bump=.6, bs=90, spec=.25, var=.35, vs=8, var2=mix(p["hc"], "#ffffff", .10))
+    # lips, cheeks and nose take their tone from the person's own skin: rose on light skin, a deeper brown on dark
+    pt = o["paint"].copy(); own = pt[:, 0] > .2; lin = lambda h: np.array([(int(h[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)]); sk = lin(p["skin"]); d = np.clip((.45 - sk[0]) / .30, 0, 1); pt[own, :3] = (1 - d) * A(.42, .055, .045) + d * (sk * A(1.15, .80, .85) + A(.03, .004, .006)); pt[own, 3] *= 1 - .25 * d
+    F.add(solid(key + ("skin", p["skin"]), o["skin"], paint=pt), painted(p["skin"], sss=.14 - .08 * d), R, t, k); hm = mat(p["hc"], .62, bump=.6, bs=90, spec=.25, var=.35, vs=8, var2=mix(p["hc"], "#ffffff", .10))
     if o.get("teeth"): ad("teeth", mat("#f6f1e6", .16, coat=1))
     if o.get("tongue"): ad("tongue", mat("#c4475a", .25, coat=.8, sss=.2))
     ad("brow", mat(mix(p["hc"], "#120c10", .35) if p["hair"] != "scarf" else "#20140f", .7))
@@ -222,10 +224,10 @@ def person(id, at, yaw=0, pose="stand", expr="grin", s=1, up=None, tilt=(0, 0, 0
         ad("arm" + q, sk); ad("leg" + q, dark); ad("pad" + q, shell); ad("sl" + q, trim); ad("guard" + q, trim); F.add(solid(("hand", J["shape" + q], q), rigid(J["shape" + q], q, .0075 * FINE)), leather(c), J["Rh" + q], J["wr" + q], 1.24)
         for n, m in (("upper", leather(c)), ("sole", mat("#f3f1ea", .5)), ("cap", fr), ("strap", trim), ("tongue", trim)): F.add(solid(("boot", n, q), rigid(n, q, .0078 * FINE)), m, J["Rf" + q], J["an" + q], (1.10, 1.10, 1.0))
     head(F, J, {**w, "c2": c2}, expr, HK); F.J = J; return F
-SK = ["#f2c6a4", "#e3a981", "#c68b5f", "#a06a42", "#7d4c2e", "#5a3621", "#40261a"]
+SK = ["#f2c6a4", "#e3a981", "#c68b5f", "#a06a42", "#7d4c2e", "#5a3621", "#523425"]
 def Q(id, build, face, skin, hair, hc, iris, **k): p = CAST[id]; return dict(name=p["name"], c=p["c"], c2=p["c2"], art=p["art"], frame=p["frame"], build=build, face=face, skin=SK[skin], hair=hair, hc=hc, iris=iris, **k)
 from mascot import CAST, ALL, FOUR, FOCUS
-CAST_A = {"sam": Q("sam", "broad", 0, 1, "quiff", "#3a2216", "#3f7f8f"), "priya": Q("priya", "curvy", 1, 3, "tail", "#17100f", "#4a2a18"), "jo": Q("jo", "stocky", 3, 0, "ridge", "#c4622a", "#5a7a3a", beard=1), "nkechi": Q("nkechi", "lean", 2, 6, "afro", "#17100f", "#3a2016"),
+CAST_A = {"sam": Q("sam", "broad", 0, 1, "quiff", "#3a2216", "#3f7f8f"), "priya": Q("priya", "curvy", 1, 3, "tail", "#17100f", "#4a2a18"), "jo": Q("jo", "stocky", 3, 0, "ridge", "#c4622a", "#5a7a3a", beard=1), "nkechi": Q("nkechi", "lean", 2, 5, "afro", "#17100f", "#3a2016"),
  "ali": Q("ali", "lean", 3, 2, "curls", "#1c1412", "#4a2a18", beard=1), "kit": Q("kit", "broad", 0, 0, "bob", "#e0b252", "#3f6f9c"), "bart": Q("bart", "stocky", 0, 1, "bald", "#7a4a26", "#5a7a3a", beard=1), "freya": Q("freya", "curvy", 1, 0, "waves", "#e8c06a", "#3f7f8f"), "rowan": Q("rowan", "lean", 3, 1, "crop", "#c4622a", "#5a7a3a"), "hana": Q("hana", "lean", 1, 1, "bun", "#15100f", "#2a1812"),
  "bilal": Q("bilal", "broad", 2, 4, "crop", "#120d0c", "#3a2016", beard=1), "oskar": Q("oskar", "stocky", 3, 0, "quiff", "#d8a64a", "#3f6f9c"), "dev": Q("dev", "lean", 0, 3, "curls", "#15100f", "#3a2016"), "tamsin": Q("tamsin", "curvy", 1, 2, "waves", "#5a2416", "#4a2a18"), "lu": Q("lu", "broad", 2, 6, "locs", "#15100f", "#2a1812"), "marcus": Q("marcus", "broad", 2, 5, "ridge", "#15100f", "#3a2016")}
 def warm_body(a): b, p = a; st = .0115 * FINE; cached(("pb", b, p, st), ME, lambda: bodyparts(b, p, st))
