@@ -28,6 +28,7 @@ import type {
 } from "@/lib/data/ratings";
 import { RATED_CATEGORIES, RATED_CHOICES, RATED_POOLS, RATED_VERSIONS, RATING_KEYS, RUN_SOURCES } from "@/lib/data/ratings";
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
+import { scoredZeroForLog } from "@/lib/duel/brokenLog";
 import { ARCADE_CATEGORY, isLiveType, isRetired, puzzleInfo } from "@/lib/duel/catalogue";
 import { ukDayKey } from "@/lib/duel/daily";
 import { placeAhead, placeFactOf, placeRound } from "@/lib/duel/placeRule";
@@ -306,7 +307,7 @@ export interface MatchAfter {
   pairs: string[];
   /** Recorded runs used, and whether each moved its owner. */
   runUses: { runId: string; ownerId: string; moved: boolean }[];
-  /** The server's flags in this match (logged for Joe's review); any one moves nobody's rating. */
+  /** The server's flags in this match (logged for Joe's review), whether or not they froze it (applyMatch). */
   flags: RatedFlag[];
 }
 
@@ -391,10 +392,12 @@ export function applyMatch(match: RatedMatchResult, finishedMs: number, pre: Rec
   const duel = match.format.kind === "duel";
   const sides: Record<string, Side> = {};
   const runUses: MatchAfter["runUses"] = [];
-  // Any run flagged by the server, live or recorded: the match moves nobody's rating, counts for nobody's placement,
-  // streaks or badges, and the flagged player earns no Joules (Joe, 11 Nov 2026).
+  // A flagged run, live or recorded: the flagged player earns no Joules. In a match made from 25 Dec 2026 a broken log
+  // has already scored 0 for its game (duel/brokenLog.ts) and the match counts as any other (Joe, 25 Dec 2026). In an
+  // older match (or against a recorded run flagged as a whole) it moves nobody's rating and counts for nobody's
+  // placement, streaks or badges (Joe, 11 Nov 2026).
   const flags = matchFlags(match);
-  const flagged = flags.length > 0;
+  const flagged = flags.some((f) => f.gameIdx === null || !scoredZeroForLog(match.games[f.gameIdx]!.gradeExtras?.[f.playerId]));
   const flaggedIds = new Set(flags.map((f) => f.playerId));
   for (const p of match.players) {
     if (p.side === "live") sides[p.playerId] = { p, live: true, factor: flagged ? 0 : 1, frozenWhy: flagged ? "flagged_run" : null };

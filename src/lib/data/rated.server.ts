@@ -498,6 +498,16 @@ export async function endRatedRoom(client: Db, roomId: string, at: string, disba
   return { data: null, error };
 }
 
+/** A recorded match its player left for good: the room ends on game `round`, guarded on it still playing. */
+export async function endRunOutRoom(client: Db, roomId: string, round: number, at: string): Promise<Result<null>> {
+  const { error } = await client
+    .from("duels")
+    .update({ status: "finished", current_round: round, phase_started_at: at })
+    .eq("id", roomId)
+    .eq("status", "in_progress");
+  return { data: null, error };
+}
+
 /** The leavers of a rated room no longer take part (the room's own flow stops waiting for them). */
 export async function markRoomPlayersLeft(client: Db, roomId: string, userIds: string[]): Promise<Result<null>> {
   if (!userIds.length) return { data: null, error: null };

@@ -29,9 +29,17 @@
  * each restart. A check that did not pass in a shard whose server was restarted gets one re-run alone, reported as
  * such. On a machine with the memory the suite was written for, none of this applies and nothing changes.
  *
+ * Shorter and safer runs (24 Dec 2026, docs/checks/suite-speed-dec24.md):
+ *  - each shard runs under scripts/full-suite-local/share.ts, so its checks share one warm app dev server and one bundled
+ *    harness page instead of starting their own (JOULZ_SHARE_SERVERS=off: as before). A re-run and --checks never share.
+ *  - a shard that passed on this same commit is not run again (scripts/full-suite-local/progress.ts); --fresh runs all.
+ *  - the page shards (play-theme-*, play-nowrap-*, play-page-*: every check draws the one bundled page, mostly waiting) run last, --page-jobs
+ *    at a time: without a Vite each they are small. Every other shard runs --jobs at a time, before them, as ever.
+ *
  * Called by the shell script; not meant to be run by hand:
  *   bun scripts/full-suite-local.ts --sha <sha> --jobs <n> --slots <dir,dir…> --out <dir> [--pr <n>] [--chromium <path>]
  *        [--full] [--only <shard,…>] [--checks <entry,…>] [--isolate on|off] [--dry-run] [--probe]
+ *        [--page-jobs <n>] [--fresh]
  *
  * --checks (7 Dec 2026, Joe): named check entries (`nav-check.ts`, `theme-check.tsx@57/80`…), run one at a time, each
  * alone in the first slot, through the same path the re-run rule uses (scripts/run-checks.ts with the entry, the same
@@ -43,6 +51,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cpus, totalmem, release } from "node:os";
+
+import { forgetPassed, passedBefore, rememberPassed, type Passed } from "./full-suite-local/progress";
 
 type Status = "pass" | "fail" | "timeout";
 type CheckResult = { file: string; status: Status; ms: number; output?: string };
@@ -112,6 +122,8 @@ const pr = opt("pr") ?? "";
 const slots = (opt("slots") ?? "").split(",").filter(Boolean);
 const wantedJobs = Math.max(1, Number(opt("jobs") ?? "1") || 1);
 const jobs = flag("dry-run") ? wantedJobs : Math.min(wantedJobs, slots.length || 1);
+const wantedPageJobs = Math.max(jobs, Number(opt("page-jobs") ?? "1") || 1);
+const fresh = flag("fresh");
 const out = opt("out") ?? "";
 const chromium = opt("chromium") ?? "";
 const full = flag("full");
@@ -228,8 +240,25 @@ const planned: Planned[] = shards.map((shard) => {
 const toRun = planned.filter((p) => p.entries.length > 0);
 const empty = planned.filter((p) => p.entries.length === 0).map((p) => p.shard);
 if (empty.length) warnings.push(`shards with nothing to run in this commit: ${empty.join(", ")}`);
+const depthName = full ? ("full" as const) : ("quick" as const);
+/** Shards that already passed on this very commit (progress.ts), left out of this run. */
+const carried = new Map<string, Passed>();
+if (!fresh && checks.length === 0)
+  for (const p of toRun) {
+    const before = passedBefore(out, { sha, shard: p.shard, depth: depthName, entries: p.entries });
+    if (before) carried.set(p.shard, before);
+  }
+const share = (process.env["JOULZ_SHARE_SERVERS"] ?? "on") !== "off";
+/** Page shards: every check in them draws the bundled page (this commit's own list) and stays small, so several run at a time. */
+const bundle = existsSync(join(first, "scripts/harness-bundle.ts")) ? ((await import(join(first, "scripts/harness-bundle.ts"))) as { SHARED_HARNESS: readonly string[]; HUNGRY_HARNESS: readonly string[] }) : null;
+const isPageShard = (p: Planned) =>
+  !!bundle && p.entries.every((e) => bundle.SHARED_HARNESS.includes(e.split("@")[0]!) && !bundle.HUNGRY_HARNESS.includes(e.split("@")[0]!));
+const pageJobs = share && bundle ? (dry ? wantedPageJobs : Math.min(wantedPageJobs, slots.length || 1)) : jobs;
 // Heaviest first (most checks), so the long ones don't start last.
-const queue = [...toRun].sort((a, b) => b.entries.length - a.entries.length);
+const waiting = toRun.filter((p) => !carried.has(p.shard)).sort((a, b) => b.entries.length - a.entries.length);
+const queue = waiting.filter((p) => !isPageShard(p));
+const pageQueue = waiting.filter(isPageShard);
+const pageQueueLength = pageQueue.length;
 const totalChecks = toRun.reduce((n, p) => n + p.entries.length, 0);
 // --checks: each entry with the shard that holds it in the full suite (for the table), refused if it names no check.
 type Picked = { shard: string; entry: string };
@@ -270,6 +299,8 @@ function header(): string[] {
     `Machine:  ${cpus().length} cores, ${Math.round(totalMb / 1024)} GB RAM${cgroupMb !== null && cgroupMb < totalMb ? `, limited to ${(cgroupMb / 1024).toFixed(1)} GB by its container` : ""}, kernel ${release()}`,
     ...(timeoutScale !== 1 ? [`Timeouts: every check's default limit x${timeoutScale} (300 s -> ${300 * timeoutScale} s; JOULZ_TIMEOUT_SCALE=${timeoutScale}, ${small ? "this machine has under 12 GB" : "set by hand"}); checks with their own limit keep it`] : []),
     `Servers:  dev-server heap limit ${devHeapMb(jobs)} MB${guardOn ? `, guarded (scripts/full-suite-local/: lean dev servers without TanStack Start's import-protection cache, a server that stops is restarted and logged; ${small ? "this machine has under 12 GB" : "forced on"})` : small ? ", NOT guarded (JOULZ_VITE_GUARD=off)" : " (as the workflow; this machine has the memory it was written for)"}`,
+    ...(picked.length ? [] : [`Sharing:  ${share ? "each shard's checks share one app dev server and one bundled harness page (JOULZ_SHARE_SERVERS=off: each its own)" : "off, every check starts its own servers (JOULZ_SHARE_SERVERS=off)"}${pageQueueLength && pageJobs > jobs ? `; the ${pageQueueLength} page shards run last, ${pageJobs} at a time` : ""}`]),
+    ...(carried.size ? [`Carried:  ${carried.size} shard(s) already passed on this commit and are not run again (--fresh runs everything): ${[...carried.keys()].join(", ")}`] : []),
     ...warnings.map((w) => `Note:     ${w}`),
   ];
 }
@@ -284,7 +315,7 @@ if (dry && picked.length) {
 if (dry) {
   console.log(header().join("\n"));
   console.log("\nDry run: nothing is installed or run. The shards, in the order they would start:\n");
-  for (const p of queue) {
+  for (const p of [...queue, ...pageQueue]) {
     console.log(`  ${p.shard.padEnd(14)} ${String(p.entries.length).padStart(2)} check${p.entries.length === 1 ? " " : "s"}  ${p.entries.join(" ")}`);
     if (p.notYet.length) console.log(`  ${"".padEnd(14)} (not in this commit, skipped: ${p.notYet.join(" ")})`);
   }
@@ -317,6 +348,7 @@ function envFor(slot: string): NodeJS.ProcessEnv {
     // machine without the memory for that: devHeapMb).
     NODE_OPTIONS: `--require ${join(slot, ".github/ci/dev-server-log.cjs")} --report-on-fatalerror --report-directory=${dev} --max-old-space-size=${devHeapMb(jobs)}`,
   };
+  env["JOULZ_GUARD"] = guardOn ? "on" : "off";
   if (timeoutScale !== 1) env["JOULZ_TIMEOUT_SCALE"] = String(timeoutScale);
   if (guardOn) {
     // `npx vite dev` becomes the guard (scripts/full-suite-local/npx); every other npx call is the real one.
@@ -404,20 +436,41 @@ function serverStops(slot: string): string[] {
 }
 const shardWall: { shard: string; ms: number; slot: number }[] = [];
 const firstResults = new Map<string, CheckResult[]>(); // shard → results of the first run (kept for the re-run rule)
+const reran = new Map<string, { first: Status; second: CheckResult; reason: string }>(); // "shard|entry"
+const pretendStop = opt("pretend-server-stop"); // test only, see the re-run rule below
+const pretend = opt("pretend-timeout"); // test only
 let finishedShards = 0;
 
 console.log(header().join("\n") + "\n");
 console.log(`Starting at ${clock()}. Logs: ${join(out, "logs")}\n`);
 
-async function worker(slotIndex: number) {
+/** Keeps a shard whose every planned check has now passed, so a later run of this commit can leave it out. */
+function remember(p: Planned, ms: number) {
+  const results = firstResults.get(p.shard) ?? [];
+  const checks = p.entries.map((entry) => {
+    const again = reran.get(`${p.shard}|${entry}`);
+    const r = results.find((x) => x.file === entry);
+    const passed = again ? again.second.status === "pass" : r?.status === "pass";
+    return passed ? { check: entry, ms: (r?.ms ?? 0) + (again?.second.ms ?? 0), note: again ? `${again.first} first, re-run alone: pass` : "" } : null;
+  });
+  if (aborting || checks.some((c) => c === null)) return;
+  rememberPassed(out, { version: 1, sha, shard: p.shard, depth: depthName, finished: new Date().toISOString(), ms, checks: checks.map((c) => c!) });
+}
+
+async function worker(slotIndex: number, queue: Planned[]) {
   const slot = slots[slotIndex]!;
   for (;;) {
     const next = queue.shift();
     if (!next) return;
     prepareSlot(slot);
+    forgetPassed(out, next.shard, depthName);
     const t0 = Date.now();
     console.log(`[${clock()}] slot ${slotIndex + 1}: ${next.shard} starts (${next.entries.length} check${next.entries.length === 1 ? "" : "s"})`);
-    const code = await run(slot, ["bun", ".github/ci/run-shard.ts", next.shard], join(out, "logs", `${next.shard}.log`), next.shard);
+    // Built (or found built) before the shard's first check: ~2 GB for ~15 s, too much beside a dev server of the app.
+    if (share && bundle && next.entries.some((e) => bundle.SHARED_HARNESS.includes(e.split("@")[0]!)))
+      await run(slot, ["bun", "scripts/harness-bundle.ts", "--prepare"], join(out, "logs", "harness-bundle.log"), "the bundled page");
+    const shard = ["bun", ".github/ci/run-shard.ts", next.shard];
+    const code = await run(slot, share ? ["bun", join(SHIM_DIR, "share.ts"), ...shard] : shard, join(out, "logs", `${next.shard}.log`), next.shard);
     const ms = Date.now() - t0;
     const results = readResults(slot, next.shard);
     keepArtifacts(slot, next.shard);
@@ -430,7 +483,8 @@ async function worker(slotIndex: number) {
     shardWall.push({ shard: next.shard, ms, slot: slotIndex + 1 });
     finishedShards++;
     const bad = next.entries.filter((e) => results.find((r) => r.file === e)?.status !== "pass").length;
-    console.log(`[${clock()}] slot ${slotIndex + 1}: ${next.shard} finished in ${mins(ms)}, ${bad === 0 && code === 0 ? "all passed" : `${bad || "?"} not passed`} (${finishedShards}/${toRun.length} shards done)`);
+    console.log(`[${clock()}] slot ${slotIndex + 1}: ${next.shard} finished in ${mins(ms)}, ${bad === 0 && code === 0 ? "all passed" : `${bad || "?"} not passed`} (${finishedShards}/${waiting.length} shards done${carried.size ? `, ${carried.size} carried over` : ""})`);
+    if (bad === 0 && code === 0 && !pretendStop && !pretend) remember(next, ms);
   }
 }
 
@@ -454,7 +508,16 @@ if (picked.length) {
     shardWall.push({ shard: c.entry, ms: Date.now() - t0, slot: 1 });
     console.log(`[${clock()}] ${c.entry}: ${result.status} in ${mins(result.ms)}`);
   }
-} else await Promise.all(Array.from({ length: jobs }, (_, i) => worker(i)));
+} else {
+  await Promise.all(Array.from({ length: jobs }, (_, i) => worker(i, queue)));
+  // The bundled page of each worktree, one after another: a build needs ~2 GB for ~15 s, the shards after it far less.
+  if (pageQueue.length && pageJobs > 1)
+    for (const slot of slots.slice(0, pageJobs)) {
+      prepareSlot(slot);
+      await run(slot, ["bun", "scripts/harness-bundle.ts", "--prepare"], join(out, "logs", "harness-bundle.log"), "the page shards' bundled page");
+    }
+  await Promise.all(Array.from({ length: pageJobs }, (_, i) => worker(i, pageQueue)));
+}
 
 // ------------------------------------------------------------------ the standing re-run rule
 const hasFailLine = (output = "") => /^FAIL(?:\s|:)|^[1-9]\d* CHECK\(S\) FAILED|^[1-9]\d* failures;|^[1-9]\d* failed\s*$/m.test(output);
@@ -464,7 +527,6 @@ const hasAssertionLine = (output = "") => /^\s*(?:PASS|FAIL|ok|✓|✔|✅|❌)\
 // exercise the re-run path without waiting five minutes for a real timeout.
 // --pretend-server-stop <check entry> (test only too): the same for the small-machine rule: that check "did not pass" in a
 // shard whose dev server "was stopped and restarted", so the guard's re-run path runs without a real crash.
-const pretendStop = opt("pretend-server-stop");
 if (pretendStop)
   for (const [shard, results] of firstResults) {
     const r = results.find((x) => x.file === pretendStop);
@@ -474,7 +536,6 @@ if (pretendStop)
       serverRestarts.set(shard, [...(serverRestarts.get(shard) ?? []), "(pretended) DEV SERVER STOPPED"]);
     }
   }
-const pretend = opt("pretend-timeout");
 if (pretend)
   for (const results of firstResults.values()) {
     const r = results.find((x) => x.file === pretend);
@@ -506,7 +567,6 @@ for (const [shard, results] of firstResults) {
   }
 }
 
-const reran = new Map<string, { first: Status; second: CheckResult; reason: string }>(); // "shard|entry"
 if (retries.length) {
   console.log(`\n[${clock()}] Re-run rule: ${retries.length} check(s) get one re-run, alone: ${retries.map((r) => r.entry).join(", ")}`);
   const slot = slots[0]!;
@@ -522,6 +582,8 @@ if (retries.length) {
     keepArtifacts(slot, name);
     reran.set(`${rt.shard}|${rt.entry}`, { first: rt.first, second, reason: rt.reason });
     console.log(`[${clock()}] ${rt.entry}: re-run ${second.status} in ${mins(second.ms)}`);
+    const home = toRun.find((p) => p.shard === rt.shard);
+    if (home && !pretendStop && !pretend) remember(home, shardWall.find((x) => x.shard === rt.shard)?.ms ?? 0);
   }
 }
 
@@ -532,6 +594,11 @@ for (const c of picked) {
   else rows.push({ shard: c.shard, check: c.entry, status: got.result.status, ms: got.result.ms, note: got.stops ? `run alone; its dev server was stopped and restarted ${got.stops} time(s)` : "run alone" });
 }
 for (const p of picked.length ? [] : toRun) {
+  const before = carried.get(p.shard);
+  if (before) {
+    for (const c of before.checks) rows.push({ shard: p.shard, check: c.check, status: "pass", ms: c.ms, note: `passed on this commit in an earlier run, ${before.finished.slice(0, 16).replace("T", " ")} UTC${c.note ? `; ${c.note}` : ""}` });
+    continue;
+  }
   const results = firstResults.get(p.shard) ?? [];
   for (const entry of p.entries) {
     const r = results.find((x) => x.file === entry);
@@ -560,7 +627,8 @@ for (const r of rows)
 lines.push("", picked.length ? "Checks (wall time, each alone):" : "Shards (wall time, slot):");
 for (const s of [...shardWall].sort((a, b) => b.ms - a.ms)) lines.push(`  ${w(14, s.shard)} ${mins(s.ms)}  (slot ${s.slot})`);
 const sumMs = shardWall.reduce((n, s) => n + s.ms, 0);
-lines.push("", `Total: ${mins(wallMs)} wall, ${mins(sumMs)} of shard time, ${jobs} at a time.`);
+lines.push("", `Total: ${mins(wallMs)} wall, ${mins(sumMs)} of shard time, ${jobs} at a time${pageQueueLength && pageJobs > jobs ? ` (page shards ${pageJobs})` : ""}.`);
+if (carried.size) lines.push(`Carried over: ${carried.size} shard(s) passed on this same commit in an earlier run and were not run again: ${[...carried.keys()].join(", ")}.`);
 for (const [shard, stops] of serverRestarts)
   lines.push(`Dev server: restarted ${stops.length} time(s) in ${shard} after it stopped (the guard's log: ${join(out, "logs", shard, "dev-server", "guard.log")}).`);
 if (reran.size)

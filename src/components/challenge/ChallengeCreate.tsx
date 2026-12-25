@@ -10,7 +10,7 @@ import { GUEST_NAME_MAX } from "@/lib/names/username";
 
 /** The lobby's presets (RoomLobby), each with its line. */
 const PRESETS: { label: string; values: readonly PuzzleCategory[] }[] = [
-  { label: "Standard", values: STANDARD_CATEGORIES },
+  { label: "Mixed", values: STANDARD_CATEGORIES },
   { label: "Arcade only", values: ["arcade"] },
   { label: "Puzzles only", values: PUZZLE_CATEGORIES },
 ];

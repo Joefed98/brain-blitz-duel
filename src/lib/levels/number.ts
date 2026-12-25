@@ -7,9 +7,9 @@ import type { Level } from "./levels";
 
 export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<Level, "normal">, string>>>> = {
   balance: {
-    easy: "Two short scales of six notches, sharing four weights.",
-    hard: "Three ten-notch scales, all in view, share seven weights.",
-    expert: "Three ten-notch scales with no numbers, and one of the eight weights has to stay on the tray.",
+    easy: "Two short scales of six holes, sharing four weights.",
+    hard: "Three ten-hole scales, all in view, share seven weights.",
+    expert: "Three ten-hole scales that hide their totals, and one of the eight weights has to stay on the tray.",
   },
   target: {
     easy: "A two-digit target that two or three of the numbers make, with two large numbers.",
@@ -42,7 +42,7 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
     expert: "One dash halfway, a line to 10,000, harder fractions and negatives, in 75 seconds.",
   },
   kakuro: {
-    easy: "A small 5 × 5 grid with about ten white squares and one digit you can’t use.",
+    easy: "A small 5 × 5 grid with about ten squares to fill and one digit you can’t use.",
     hard: "Seven squares across by six down, with two digits in short supply.",
     expert: "The full 7 × 7 grid with three digits in short supply and no help from the clue sets.",
   },

@@ -70,6 +70,11 @@ export interface RoundEndView {
 
 /** Under this much left the clock ended the round: the timer's own line (arcadeEndedEarly, TimerBar's `endedEarly`). */
 const CLOCK_OUT_MS = 250;
+/**
+ * Gridlock and Tessellate send the board as it stands this long before the buzzer, so it arrives in time: to the player the
+ * clock ran out, and the timer mustn't stop on 1 beside "60 s of 60". A finish as late as that keeps the time it had left.
+ */
+const BUZZER_SEND_MS = 600;
 
 const IDLE: RoundEndView = { holding: false, finished: false, layer: null, clockMs: null };
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -176,7 +181,7 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
   const outcome = state.outcome;
   // A puzzle's stage sends its board a moment before the buzzer: a loss to the clock shows 0, never the "1" it was sent at.
   const ranOut = outcome?.result === "loss" && outcome.cause === "clock" && (left ?? 0) < 1000;
-  const clockOut = roundEndFacts(key).ended?.by === "clock" || ranOut || (left ?? 0) <= CLOCK_OUT_MS;
+  const clockOut = roundEndFacts(key).ended?.by === "clock" || ranOut || (left ?? 0) <= (outcome?.result === "loss" ? BUZZER_SEND_MS : CLOCK_OUT_MS);
   return {
     holding,
     clockMs: !holding || left === null ? null : clockOut ? 0 : left,

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ordinal } from "@/lib/duel/ordinal";
 import { puzzleName } from "@/lib/duel/catalogue";
-import type { Standing } from "@/lib/duel/scoring";
+import type { Standing, TieRounds } from "@/lib/duel/scoring";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { PodiumAward } from "@/lib/duel/podiumAwards";
 import type { PuzzleType, RoundResultRow, StoredPuzzleType } from "@/lib/duel/types";
@@ -16,7 +16,7 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { playVoice } from "@/lib/sound";
 import { cleanSweepSlot, photoFinishRows } from "@/lib/fx/roomVoices";
 import { END_LINE_STING, playEndLine, queueEndLine } from "@/lib/fx/endLines";
-import { podiumMoment, rankThrough, sayCommentary } from "@/lib/sound/commentary";
+import { podiumMoment, roomRankAfter, sayCommentary } from "@/lib/sound/commentary";
 import { captionFor } from "@/lib/sound/commentaryCaption";
 import { fx } from "@/lib/fx";
 import {
@@ -135,6 +135,8 @@ interface PodiumProps {
   awards?: PodiumAward[];
   mySlot: number;
   results: RoundResultRow[];
+  /** The room's roomTieRounds, so each round's points in a row's list are the ones that were given (placeRule.ts). */
+  tieRounds?: TieRounds;
   roundOrder: StoredPuzzleType[];
   isHost: boolean;
   busy: boolean;
@@ -166,6 +168,7 @@ export function Podium({
   awards = [],
   mySlot,
   results,
+  tieRounds,
   roundOrder,
   isHost,
   busy,
@@ -248,7 +251,7 @@ export function Podium({
     else if (!firstShared && cleanSweepSlot(results, roundOrder.length) !== null) queueEndLine("voice.cleanSweep", END_LINE_STING.podium, firstLine);
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when none of those speaks; silent until recorded.
     else if (!firstShared) sayCommentary(podiumMoment(rows, results, roundOrder.length), `podium|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 1400, Math.random, (moment) =>
-      captionFor(moment, rows, { mySlot, rankAfterRound2: (slot) => rankThrough(results, rows.map((r) => r.slot), slot, 2) }),
+      captionFor(moment, rows, { mySlot, rankAfterRound2: (slot) => roomRankAfter(rows, results, slot, 2) }),
     );
     // Haptics (lib/haptics.ts): the winner's celebrate moved to the winner reveal, as their name drops (stage 8 PR 3).
   }, [won, sharedFirst]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -256,7 +259,7 @@ export function Podium({
   const marks = tieMarks(rows.map(placedOf));
   // Placings rooms (scoringMode.ts): points on every row, and each round's place in the round list.
   const placings = rows.some((row) => row.points !== undefined);
-  const roundPlaces = (round: number) => roundPlacingsOf(results, rows, round);
+  const roundPlaces = (round: number) => roundPlacingsOf(results, rows, round, tieRounds);
   // Rooms of 11+ (31 Oct 2026, up to 16): the top three and my own row, the rest one tap away.
   const big = isCompactRoom(rows.length);
   const podiumRows = big && !showAll ? listRows.filter((row) => row.position <= 3 || row.slot === mySlot) : listRows;
@@ -266,7 +269,7 @@ export function Podium({
   const sharedAt = (place: number) => rows.filter((r) => r.position === place).length > 1;
 
   return (
-    <div ref={root} className="rsx rsx-finish relative flex flex-1 flex-col text-left animate-phase-in" data-scroll="" data-in-room={inRoom ? "" : undefined} data-placings={placings ? "" : undefined} {...enter}>
+    <div ref={root} className="rsx rsx-finish relative flex flex-1 flex-col text-left" data-scroll="" data-in-room={inRoom ? "" : undefined} data-placings={placings ? "" : undefined} data-motion-settle="" {...enter}>
       <ResultsHead kicker={`Final results / ${rows.length} players`} title={won ? (sharedFirst ? "Joint first" : "You win!") : `You finished ${ordinal(mine?.position ?? rows.length)}`} />
 
       {celebrations}
@@ -356,7 +359,7 @@ export function Podium({
                         {placing ? (
                           <>
                             <span data-round-place className="rs-gain font-normal">
-                              {ordinal(placing.place)} · {entry.score}
+                              {placing.none ? "No answer" : `${ordinal(placing.place)} · ${entry.score}`}
                             </span>
                             <span className="font-semibold tabular-nums">+{placing.points}</span>
                           </>

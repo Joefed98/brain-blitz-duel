@@ -741,7 +741,7 @@ function IntroExample() {
         {left === 0 ? " ✓" : ""}
       </p>
       <p className="max-w-[270px] text-center text-xs text-muted-foreground">
-        Treble 15 (45), then double 6 (12): zero, finishing on a double. Each board is different.
+        Treble 15 (45), then double 6 (12): zero, finishing on a double. Each round has its own board.
       </p>
     </div>
   );

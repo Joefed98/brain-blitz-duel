@@ -14,15 +14,17 @@
  */
 import { MeshBasicMaterial, SpriteMaterial } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { DH_GATES, DH_LEAN_MAX, downhillClock, downhillGatePassed, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
+import { DH_GATES, DH_LEAN_MAX, DOWNHILL_REV, downhillClock, downhillGatePassed, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
 import { DV_FLAT, dvHill, type DvHill } from "@/lib/arcade/downhillView";
 import { repaintBeyondFrom } from "@/lib/arcade/downhill.renderer";
 import { drawDownhillHud, DH_HUD_H, DH_HUD_W, type HudFinish } from "@/lib/arcade/downhillHud.renderer";
 import { createHost, type ThreeHost } from "../host";
+import { CAPTAIN_3D_URL } from "../captain3d.data";
 import { loadProps, type PropSet } from "../loader";
 import { cameraMatrices, project, type CameraMatrices, type CameraPose } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
 import { DOWNHILL_3D_URL } from "./downhill3d.data";
+import { DownhillMtnView } from "./downhillMtnView";
 import {
   DH3D_SLOPE,
   dh3dHeading,
@@ -336,21 +338,23 @@ class DownhillView implements ThreeView<DownhillState> {
 export const threeView: ThreeViewModule<DownhillState> = {
   supports: (state) => state.plan.gates.length >= DH_GATES,
   preload: () =>
-    loadProps(DOWNHILL_3D_URL).then(
+    loadProps(CAPTAIN_3D_URL).then(
       () => undefined,
       () => undefined,
     ),
   async create(canvas, state, onLost) {
-    const props = await loadProps(DOWNHILL_3D_URL).catch(() => null);
+    // The signed look's skier is the shared Captain; the older view has its own models.
+    const props = await loadProps(state.rev >= DOWNHILL_REV ? CAPTAIN_3D_URL : DOWNHILL_3D_URL).catch(() => null);
     const host = createHost(canvas, onLost);
     if (!host) return null;
-    return new DownhillView(host, props, state);
+    // downhillRev 3 has its signed look; the first two stamps keep the view they were played in.
+    return state.rev >= DOWNHILL_REV ? new DownhillMtnView(host, canvas, props, state) : new DownhillView(host, props, state);
   },
 };
 
 /** For the checks: the view over a host they make (no WebGL needed to step it). */
 export function downhillViewFor(host: ThreeHost, props: PropSet | null, state: Readonly<DownhillState>): ThreeView<DownhillState> {
-  return new DownhillView(host, props, state);
+  return state.rev >= DOWNHILL_REV ? new DownhillMtnView(host, null, props, state) : new DownhillView(host, props, state);
 }
 
 /**

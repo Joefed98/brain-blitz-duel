@@ -9,6 +9,18 @@
  * and move their pieces, so a target is always found afresh.
  */
 
+/** Keys that click one of the stage's buttons: a selector, or the words the button says (its text or its aria-label). */
+export type BoardButtons = Readonly<Record<string, string | RegExp>>;
+
+/** The stage's button a key clicks, or null when it isn't there or can't be pressed now. */
+export function stageButton(stage: ParentNode, want: string | RegExp): HTMLElement | null {
+  const found =
+    typeof want === "string"
+      ? stage.querySelector<HTMLElement>(want)
+      : ([...stage.querySelectorAll<HTMLElement>("button")].find((b) => want.test((b.textContent ?? "").trim()) || want.test(b.getAttribute("aria-label") ?? "")) ?? null);
+  return found && !(found as HTMLButtonElement).disabled ? found : null;
+}
+
 /** How a game's board takes its keys (desktopKeys.ts BOARD_KEYS). */
 export type BoardKeySpec =
   | {
@@ -21,7 +33,7 @@ export type BoardKeySpec =
       /** Shift+Space presses with the other mouse button (Pipeline's anticlockwise turn). */
       secondary?: boolean;
       /** Other keys that click one of the stage's buttons (Lookout's Done, Tessellate's Undo and Reset). */
-      buttons?: Readonly<Record<string, string>>;
+      buttons?: BoardButtons;
     }
   | {
       /** One key a cell of an evenly divided board (Bonk's 4 × 4 holes): the key presses that cell's centre. */

@@ -34,7 +34,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 100 seconds on Normal. Trace or tap touching letters, including diagonals. Release or submit to enter.
+**Trial** · 100 seconds on Normal. Trace or tap touching letters, including diagonals. Release to enter, or tap the word under the board.
 
 ## Levels
 

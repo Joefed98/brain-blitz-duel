@@ -7,6 +7,26 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { RoomMenu, type RoomMenuItem } from "./RoomFooter";
 
 /**
+ * One sound for one dropout (audit finding 14, 24 Dec 2026). The room draws this banner afresh on each of its screens
+ * (reveal, results, standings), so one player leaving used to ask for the sound again at every screen change. It now
+ * follows who is away, not the drawing: the same people still away is the same dropout until the room says someone is
+ * back (everyoneBack) or somebody else goes too.
+ */
+let sounded: string | null = null;
+
+/** Whether these people being away is news (and from now on it is not). */
+export function newDropout(who: string): boolean {
+  if (sounded === who) return false;
+  sounded = who;
+  return true;
+}
+
+/** The room: someone is here again, or the game is over, so the next dropout is a new one. */
+export function everyoneBack(): void {
+  sounded = null;
+}
+
+/**
  * Shown when everyone else has left or dropped out of a game in progress.
  * The game keeps running on its timers (absent players score 0 a round), and
  * the player still here can end it now as a win.
@@ -40,14 +60,15 @@ export function DropoutBanner({
   finishInSeconds?: number | undefined;
 }) {
   // Lane D, N052 (5 Dec 2026): the banner appearing has its one sound (the slot's gap keeps a flapping connection to one).
+  const who = absentNames.join("|");
   useEffect(() => {
-    soundCue("room.dropout");
-  }, []);
+    if (newDropout(who)) soundCue("room.dropout");
+  }, [who]);
   const waiting = graceText === undefined && finishInSeconds !== undefined && finishInSeconds > 0;
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const who =
+  const named =
     absentNames.length === 1
       ? absentNames[0]!
       : absentNames.length === 0
@@ -72,14 +93,14 @@ export function DropoutBanner({
     >
       <div className="min-w-0 flex-1">
         <p className="break-words font-display text-sm font-semibold text-foreground">
-          {who} left the game
+          {named} left the game
         </p>
         <p className="text-xs text-foreground/80" data-dropout-line={graceText !== undefined ? "grace" : "rounds"}>
           You {placing ? ptsLabel(placing.mine) : myTotal}
           {placing
-            ? `${placing.absent !== null ? `, ${who} ${ptsLabel(placing.absent)}` : ""} (${myTotal}${absentTotal !== null ? `–${absentTotal}` : ""} on score)`
+            ? `${placing.absent !== null ? `, ${named} ${ptsLabel(placing.absent)}` : ""} (${myTotal}${absentTotal !== null ? `–${absentTotal}` : ""} on score)`
             : absentTotal !== null
-              ? `, ${who} ${absentTotal}`
+              ? `, ${named} ${absentTotal}`
               : ""}
           . {graceText ?? (waiting ? `Rounds carry on; they score 0. Finish now in ${finishInSeconds} s.` : "Rounds carry on; they score 0.")}
         </p>

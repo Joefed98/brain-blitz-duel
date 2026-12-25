@@ -272,7 +272,7 @@ function IntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
       <PairStill cols={2} faces={faces} found={EXAMPLE_FOUND} width={150} />
-      <p className="text-center text-xs text-muted-foreground">Match all fifteen pairs. Tap another card to skip a miss’s wait.</p>
+      <p className="text-center text-xs text-muted-foreground">Match every pair. Tap another card to skip a miss’s wait.</p>
     </div>
   );
 }

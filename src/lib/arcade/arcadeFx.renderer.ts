@@ -37,6 +37,7 @@ import { arcadeFeelRule, type FeelParticle } from "@/lib/feel/arcadeFeel";
 import { RUN_END_HOLD, takeRunEnd } from "@/lib/feel/runEnd";
 import { hitStopMayStart, hitStopMs } from "@/lib/feel/hitStop";
 import { feelLive } from "@/lib/feel/live";
+import { demoCuts } from "./demoFeed";
 
 export type ArcadeWorld =
   | "retro"
@@ -659,6 +660,8 @@ interface Puff {
 
 interface Memory {
   tick: number;
+  /** The intro demo's cut it was started at (demoFeed.ts; a live round has none). */
+  cut: number;
   counts: number[];
   missCounts: number[];
   /** The state drawn last frame (for a miss's `before`). */
@@ -785,6 +788,7 @@ function memoryFor(ctx: object): Map<string, Memory> {
 function freshMemory(tick: number, counts: number[], missCounts: number[], last: unknown): Memory {
   return {
     tick,
+    cut: demoCuts(),
     counts,
     missCounts,
     last,
@@ -1193,7 +1197,7 @@ function observe<S extends { tick: number }>(
     return Number.isFinite(value) ? value : 0;
   });
   let m = map.get(spec.game);
-  if (!m || state.tick < m.tick) {
+  if (!m || state.tick < m.tick || m.cut !== demoCuts()) {
     m = freshMemory(state.tick, counts, missCounts, state);
     map.set(spec.game, m);
     return m;

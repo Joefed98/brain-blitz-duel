@@ -45,6 +45,9 @@ function Rail({ y }: { y: number }) {
   );
 }
 
+/** The whole tower: every floor of a run (skylineRev 15). */
+const TOWER_FLOORS = SKY15.floors;
+
 export function SkylineBox() {
   const box = usePerformanceBox();
   const ref = useArrival<HTMLDivElement>(box.still, [{ transform: "translateX(-112vw)" }, { transform: "translateX(10px)", offset: 0.8, easing: "ease-out" }, { transform: "none" }], { duration: 760, easing: "cubic-bezier(.16,.8,.3,1)" });
@@ -53,7 +56,7 @@ export function SkylineBox() {
   const part = box.parts[0];
   const floors = box.count("blocks");
   // The stored line counts the floors, which the sign has already; the signed base says how it ended. Any other line is said as it is.
-  const how = box.outcome.result === "win" ? "Tower complete" : box.outcome.cause === "lives" ? "Last floor fell" : "Time ran out";
+  const how = box.outcome.result === "win" ? (floors !== null && floors < TOWER_FLOORS ? "Standing tall" : "Tower complete") : box.outcome.cause === "lives" ? "Last floor fell" : "Time ran out";
   const lines = twoRows(/^\d+ of \d+ floors$/i.test(box.line) ? how : box.line, 20);
   return (
     <div ref={ref} data-box="skyline" style={{ position: "relative", width: "min(321px, 82.3vw, 45.2dvh)", top: "min(8px, 1dvh)", aspectRatio: "321 / 342" }}>

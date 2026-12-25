@@ -1,6 +1,7 @@
 /**
  * Spacewalk's performance box (signed December 2026: docs/design/signed-dec-2026/cross/box): a docking rack. The five
- * bays' signs stand along its top, the score turns over on three hatches, four cargo plates swing out with the parts, and
+ * bays' signs stand along its top, the score turns over on three hatches, five cargo plates swing out with the parts (the
+ * two decks side by side where the picture has one plate for both: they are stored apart, and the box adds nothing up), and
  * its ramp lowers with the result and the button. Every figure comes from `usePerformanceBox()`.
  */
 import { usePerformanceBox } from "../performanceBox";
@@ -11,12 +12,12 @@ const { CYAN, PINK, GOLD, GREEN, VIOLET, STEEL, STEEL_DEEP, PLATE, CELL, CELL_ED
 const W = 292;
 const H = 322;
 const PLATES = [
-  { x: 0, y: 84, ink: CYAN },
-  { x: 152, y: 84, ink: PINK },
-  { x: 0, y: 157, ink: GOLD },
-  { x: 152, y: 157, ink: GREEN },
+  { x: 0, y: 84, w: 72, ink: CYAN },
+  { x: 78, y: 84, w: 108, ink: CYAN },
+  { x: 192, y: 84, w: 100, ink: PINK },
+  { x: 0, y: 157, w: 140, ink: GOLD },
+  { x: 152, y: 157, w: 140, ink: GREEN },
 ] as const;
-const PW = 140;
 const PH = 68;
 const SIGNS = [
   { ink: CYAN, d: "M0-10L3-3L10 0L3 3L0 10L-3 3L-10 0L-3-3Z" },
@@ -75,25 +76,27 @@ export function CrossBox() {
           ))}
         </div>
       )}
-      {box.parts.slice(0, 4).map((part, i) => {
-        const { x, y, ink } = PLATES[i]!;
-        const left = x === 0;
+      {box.parts.slice(0, PLATES.length).map((part, i) => {
+        const { x, y, w, ink } = PLATES[i]!;
+        const left = x + w / 2 < W / 2;
+        // A narrow plate has slim rails, so its words keep their size.
+        const rail = w < 140 ? { at: 5, w: 6, screw: 2.4 } : { at: 6, w: 12, screw: 4 };
         return (
           <div
             key={part.name}
             className="absolute"
-            style={{ left: x, top: y, width: PW, height: PH, opacity: out > 0.02 ? 1 : 0, transform: out < 1 ? `scaleX(${(0.12 + 0.88 * out).toFixed(3)})` : "none", transformOrigin: left ? "right center" : "left center" }}
+            style={{ left: x, top: y, width: w, height: PH, opacity: out > 0.02 ? 1 : 0, transform: out < 1 ? `scaleX(${(0.12 + 0.88 * out).toFixed(3)})` : "none", transformOrigin: left ? "right center" : "left center" }}
           >
-            <svg className="absolute inset-0" width={PW} height={PH} viewBox={`0 0 ${PW} ${PH}`} aria-hidden="true">
-              <path d="M8 1H132L139 8V60L132 67H8L1 60V8Z" fill={PLATE} stroke={ink} strokeWidth="2" />
-              {[6, 122].map((rx) => (
+            <svg className="absolute inset-0" width={w} height={PH} viewBox={`0 0 ${w} ${PH}`} aria-hidden="true">
+              <path d={`M8 1H${w - 8}L${w - 1} 8V60L${w - 8} 67H8L1 60V8Z`} fill={PLATE} stroke={ink} strokeWidth="2" />
+              {[rail.at, w - rail.at - rail.w].map((rx) => (
                 <g key={rx}>
-                  <rect x={rx} y="8" width="12" height="52" fill={RAIL} />
-                  {[14, 54].map((cy) => <circle key={cy} cx={rx + 6} cy={cy} r="4" fill={SCREW} />)}
+                  <rect x={rx} y="8" width={rail.w} height="52" fill={RAIL} />
+                  {[14, 54].map((cy) => <circle key={cy} cx={rx + rail.w / 2} cy={cy} r={rail.screw} fill={SCREW} />)}
                 </g>
               ))}
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center" style={{ paddingInline: 18 }}>
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center" style={{ paddingInline: rail.at + rail.w }}>
               <span style={{ color: ink, fontSize: 25, lineHeight: "25px", minHeight: 25, fontWeight: 700, fontStretch: "80%", fontVariantNumeric: "tabular-nums" }}>{part.shown ?? ""}</span>
               <span style={{ color: WHITE, fontSize: 12, lineHeight: "13px", fontWeight: 800, fontStretch: "88%", textTransform: "uppercase" }}>{part.name}</span>
             </div>

@@ -5,8 +5,8 @@
  *  1. You beat a friend, or a challenger, by a margin worth saying (stage 4's margin rule: 1–5, the photo-finish
  *     margin), or any win over a named challenger: "Beat Sam by 2".
  *  2. A new personal best on the game: "New best on Breaker: 188".
- *  3. A tier 3 or 4 result (stage 4's result tiers, Overload 190 and Lightning 200; the tier words are under review,
- *     so the line names the tier by number as the player card's pill does): "Tier 4 on Breaker".
+ *  3. A tier 3 or 4 result (stage 4's result tiers, Overload 190 and Lightning 200; named by the
+ *     answer screen's own word, as a rank is also a tier; Joe, 25 Dec 2026): "Lightning on Breaker".
  *  4. Rated: a weekly rank in the top 500, or the top 10 % of a board: "Top 500 this week" / "Top 10 % this week".
  *  5. A room podium place, naming who you beat next: "Beat Priya by 78".
  *  6. A Daily streak of 3 or more ("Day 12 streak"), or a star (175 or more) on a Daily game ("A star on Labyrinth").
@@ -52,7 +52,7 @@ export function bragRule(f: BragFacts): { rule: number; line: string } {
     return { rule: 1, line: `Beat ${beat.name} by ${fmt(beat.by)}` };
   if (f.newBest) return { rule: 2, line: `New best on ${f.newBest.game}: ${fmt(f.newBest.score)}` };
   const tier = f.game ? topTier(f.game.score) : null;
-  if (f.game && tier && BRAG_TIERS.includes(tier)) return { rule: 3, line: `Tier ${TIERS.indexOf(tier) + 1} on ${f.game.game}` };
+  if (f.game && tier && BRAG_TIERS.includes(tier)) return { rule: 3, line: `${tier.word} on ${f.game.game}` };
   const w = f.weekly;
   if (w && w.rank !== null && w.rank <= 500) return { rule: 4, line: "Top 500 this week" };
   if (w && w.topPercent !== null && w.topPercent !== undefined && w.topPercent <= 10) return { rule: 4, line: "Top 10 % this week" };

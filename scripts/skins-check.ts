@@ -76,12 +76,14 @@ const L = { ...(await import("../src/lib/arcade/skins/look")), ...(await import(
   const names: Record<string, string> = { Apex: "racing", "Crazy Golf": "minigolf", "Cue Ball": "pool", "Curl Champ": "curling", "Full House": "pokersquares", "Top Bins": "freekick" };
   const skins = cat.items.filter((i) => i.kind === "game-skin");
   const worlds = cat.items.filter((i) => i.kind === "world-theme");
+  // The shop art build's new card back (24 Dec 2026, pre-approved by Joe with the build): drawn, not yet in the shop.
+  const newBacks = (JSON.parse(readFileSync("docs/art/wave-5/catalogue.json", "utf8")) as typeof cat).items.filter((i) => i.kind === "card-back");
   const backs = cat.items.filter((i) => i.kind === "card-back");
   const ours = (m: Readonly<Record<string, readonly string[]>>) => Object.entries(m).flatMap(([g, ids]) => ids.map((id) => `${g}:${id}`)).sort();
   check(skins.length === 20 && worlds.length === 4 && backs.length === 3, `the catalogue holds 20 game skins, 4 world themes and 3 card backs (${skins.length}, ${worlds.length}, ${backs.length})`);
   check(JSON.stringify(ours(L.GAME_SKIN_IDS)) === JSON.stringify(skins.map((i) => `${names[i.game!]}:${i.id}`).sort()), "every catalogue skin is drawn, on its own game, and nothing else");
   check(JSON.stringify(ours(L.WORLD_THEME_IDS)) === JSON.stringify(worlds.map((i) => `${names[i.game!]}:${i.id}`).sort()), "every catalogue world theme is drawn, on its own game, and nothing else");
-  check(JSON.stringify([...L.CARD_BACK_IDS].sort()) === JSON.stringify(backs.map((i) => i.id).sort()), "every catalogue card back is drawn, and nothing else");
+  check(JSON.stringify([...L.CARD_BACK_IDS].sort()) === JSON.stringify([...backs, ...newBacks].map((i) => i.id).sort()), "every catalogue card back is drawn, and nothing else");
   check(backs.every((i) => i.game === null && i.id.startsWith("card-back.") && i.png.startsWith("items/card-back/") && i.html.startsWith("items/card-back/")), "the card backs belong to no game, with their art under items/card-back/");
   check(!cat.items.some((i) => i.id.startsWith("game-skin.free-cell.") || i.game === "Free Cell"), "no catalogue item is a Free Cell skin any more");
   check(JSON.stringify([...L.ANIMATED_LOOKS].sort()) === JSON.stringify([...skins, ...worlds, ...backs].filter((i) => i.animated).map((i) => i.id).sort()), "the animated looks are exactly the catalogue's animated items");

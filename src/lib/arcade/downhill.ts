@@ -873,7 +873,7 @@ function raceSpec(rev: number): StdSpec {
     rev,
     parts: [
       { key: "core", label: "Course", max: DH2_COURSE_MAX, of: 1, item: "course", how: `all ${DH2_COURSE_MAX} for reaching the finish; short of it, up to ${DH2_UNFINISHED_MAX} by how far down the course you got` },
-      { key: "time", label: "Time", max: DH2_TIME_MAX, of: 1, item: "run", how: `a finished run: all of it at the course's par time or faster, then ${(DH2_TIME_MAX * 60) / w.timeGap} fewer for each second after it; each missed gate adds ${w.missTicks / 60} second${w.missTicks === 60 ? "" : "s"} to your time` },
+      { key: "time", label: "Time", max: DH2_TIME_MAX, of: 1, item: "run", how: `a finished run: all of it at the course’s par time or faster, then ${(DH2_TIME_MAX * 60) / w.timeGap} fewer for each second after it; each missed gate adds ${w.missTicks / 60} second${w.missTicks === 60 ? "" : "s"} to your time` },
     ],
   };
 }

@@ -1056,7 +1056,7 @@ export const RACING_V6_STD_SPEC: StdSpec = {
   rev: RACING_REV_6,
   parts: [
     { key: "core", label: "Race", max: RACING_V6_RACE_MAX, of: 1, item: "race", how: `all of it for finishing both laps; short of the flag, your share of the two laps, up to ${RACING_V6_RACE_MAX - 1}` },
-    { key: "time", label: "Finish time", max: RACING_V6_TIME_MAX, of: 1, item: "race", how: "on a finish: all of it at the circuit's target time, less for every second after it, none at 90 s" },
+    { key: "time", label: "Finish time", max: RACING_V6_TIME_MAX, of: 1, item: "race", how: "on a finish: all of it at the circuit’s target time, less for every second after it, none at 90 s" },
   ],
 };
 

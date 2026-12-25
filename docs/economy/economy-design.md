@@ -262,7 +262,7 @@ Every Monday three challenges appear for everyone, one at each level, worth 3,25
 
 1. Play the Daily Puzzle on 3 different days
 2. Play the Daily Arcade on 3 different days
-3. Play 5 rated matches (R)
+3. Play 5 ranked matches (R)
 4. Play 10 games in any mode
 5. Play a game in 5 different categories
 6. Play 3 games of a game you've never played
@@ -271,25 +271,25 @@ Every Monday three challenges appear for everyone, one at each level, worth 3,25
 9. Play 4 Sports games
 10. Play both Dailies on the same day, twice
 11. Play 3 Strategy games
-12. Win 2 rated matches (R)
+12. Win 2 ranked matches (R)
 13. Play 5 games in Practice
 14. Play 3 Retro games
 15. Play 3 Attention games
 
 **Medium, 1,000 Joules**
 
-1. Win 3 Sports games in rated matches (R)
+1. Win 3 Sports games in ranked matches (R)
 2. Earn a star in any game
 3. Score 150+ in 3 different Number games
-4. Win 4 rated matches (R)
+4. Win 4 ranked matches (R)
 5. Score 150+ on the Daily Arcade
 6. Score 150+ on the Daily Puzzle
 7. Complete 2 Practice challenges
 8. Score 140+ in 5 different games
-9. Win 3 Logic games in rated matches (R)
+9. Win 3 Logic games in ranked matches (R)
 10. Play a game in all 11 categories
 11. Score 160+ in 2 Cards & Board games
-12. Win a rated best of 3 by 2–0 (R)
+12. Win a ranked best of 3 by 2–0 (R)
 13. Score 150+ in 3 Action games
 14. Finish a Score Attack tournament
 15. Score 150+ in 3 Pattern games
@@ -298,14 +298,14 @@ Every Monday three challenges appear for everyone, one at each level, worth 3,25
 
 1. Score 180+ in 3 different Logic games
 2. Earn stars in 2 different games
-3. Win 8 rated matches (R)
+3. Win 8 ranked matches (R)
 4. Score 175+ on both the Daily Puzzle and the Daily Arcade
-5. Win 3 rated matches in a row (R)
+5. Win 3 ranked matches in a row (R)
 6. Score 180+ in 3 Speed games
 7. Complete 4 Practice challenges
 8. Score 170+ in 6 different games
 9. Score 185+ in any Retro game
-10. Win a rated match in each of 4 different categories (R)
+10. Win a ranked match in each of 4 different categories (R)
 11. Score 180+ in 2 Strategy games
 12. Finish in the top 25% of a Score Attack
 13. Score 175+ in 3 Word games
@@ -348,7 +348,7 @@ Joulz Plus is the membership: £3.99 a month or £34.99 a year, so Plus never co
 | Weekly report and drills | What improved, where you lose points, and a one-tap drill playlist of 3–5 games with target scores |
 | Replay review | Watch any of your runs back, with the moments that cost points marked |
 | Ghost races | In Practice, race the ghost of a friend's best or a top player's run (always labelled). Racing your own best is free for everyone |
-| Daily archive | Play any past Daily Puzzle or Daily Arcade, unrated |
+| Daily archive | Play any past Daily Puzzle or Daily Arcade, unranked |
 | Early access | New games in Practice a week before everyone else |
 | Plus mark | An optional gold "PLUS" chip on your profile, off by default |
 

@@ -4,7 +4,7 @@ Strategy · 90 s clock · Easy, Normal, Hard, Expert · written for `tiltRev` 15
 
 ## 1. How to play
 
-**Goal:** Roll each marble into the cup of its colour.
+**Goal:** Roll marbles into matching cups.
 
 **Intro line:** Drag the dial to lean the table.
 
@@ -39,10 +39,10 @@ Strategy · 90 s clock · Easy, Normal, Hard, Expert · written for `tiltRev` 15
    - New: "Keys open gates; do every maze in 90 seconds."
 3. Out of date: how line 3 is wrong on Easy, which has one marble throughout.
    - Old: "Two marbles roll at once, each to its cup."
-   - New: "Two marbles, on some mazes, roll at once: blue to the blue cup, amber to the amber cup."
+   - New: "Two marbles at once? Each to its own colour."
 4. How line 1: the pad looks like a round dial now.
    - Old: "Drag the pad to lean the table."
-   - New: "Drag the dial to lean the table. Further leans it more."
+   - New: "Drag the dial to lean; further leans it more."
 5. Score text: no "par" on the screen.
    - Old: "Par times: an equal share for each maze finished within its par time, up to 30."
    - New: "Maze times: an equal share for each maze finished before its own time runs out, up to 30."

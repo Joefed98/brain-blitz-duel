@@ -10,7 +10,7 @@ import type { Db } from "@/lib/data/db.server";
 
 export type RatedChatAnswer = { ok: true; text: string } | { ok: false; message: string };
 
-export const QUICK_PHRASES_ONLY_MESSAGE = "In rated matches, pick one of the quick phrases.";
+export const QUICK_PHRASES_ONLY_MESSAGE = "In ranked matches, pick one of the quick phrases.";
 
 /** What a message becomes under a chat mode: free text as typed, or a quick phrase (by id or its exact text). */
 export function ratedChatMessage(mode: ChatMode, text: string): RatedChatAnswer {

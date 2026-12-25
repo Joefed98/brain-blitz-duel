@@ -31,7 +31,7 @@ export function AscendCoin({ n, state, size }: { n: number; state: "todo" | "don
 function Dial({ at, seconds, left, down }: { at: { x: number; y: number; r: number; arrow: number }; seconds: number; left: number; down: boolean }) {
   const ring = 2 * Math.PI * 30, tall = at.r * 0.88;
   return (
-    <div data-ascend-dial="" className="ascend-dial" role="img" aria-label={`${down ? "Highest to lowest" : "Lowest to highest"}. ${seconds} seconds until the discs move`} style={{ inset: 0 }}>
+    <div data-ascend-dial="" className="ascend-dial" role="img" aria-label={`${down ? "Highest to lowest" : "Lowest to highest"}. ${seconds} seconds until the numbers move`} style={{ inset: 0 }}>
       <svg style={{ position: "absolute", left: at.arrow - tall / 2, top: at.y + at.r * 0.11 - tall / 2 }} width={tall} height={tall} viewBox="0 0 33 33" aria-hidden="true">
         <path d="M16.5 32V4M10 9.5l6.5-8 6.5 8" transform={down ? "rotate(180 16.5 16.5)" : undefined} fill="none" stroke="#59f1ff" strokeWidth="3.8" strokeLinejoin="round" />
       </svg>

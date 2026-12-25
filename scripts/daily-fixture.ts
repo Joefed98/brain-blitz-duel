@@ -90,7 +90,7 @@ function makeDailyFixture(now: number): DailyFixture {
   const boards = (today: DailyBoardView) => ({ "puzzle:today": today, "puzzle:yesterday": yesterday, "arcade:today": boardLocked, "arcade:yesterday": yesterday });
   return {
     before: { status: status({ state: "play" }, { state: "continue", roundsDone: 1 }), boards: boards(boardLocked), view, reveals },
-    after: { status: status({ state: "done", total, rank: 4, count: null }, { state: "continue", roundsDone: 1 }), boards: boards(boardOpen), view, reveals },
+    after: { status: status({ state: "done", total, rank: 4, count: null, roomId: "daily-room" }, { state: "continue", roundsDone: 1 }), boards: boards(boardOpen), view, reveals },
     total,
     record: [
       DAILY_RECORD_KEY,

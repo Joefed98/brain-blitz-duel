@@ -150,7 +150,8 @@ check(!!$("[data-plus-offer]"), "a tester sees the Joulz Plus offer");
 // was … && /Save 27%/.test(yearly), "monthly £3.99 and yearly £34.99 (save 27%)".
 check(/£3\.99/.test($('[data-plus-plan="monthly"]')?.textContent ?? "") && /£34\.99/.test($('[data-plus-plan="yearly"]')?.textContent ?? "") && !/save|%/i.test($("[data-plus-offer]")?.textContent ?? ""), "monthly £3.99 and yearly £34.99, with no savings label");
 const perks = $$("[data-plus-perks] li");
-check(perks.length === 5, `the five perks Plus gives now (${perks.length})`);
+// Joe's approval, 25 Dec 2026: the early-access perk is gone (was 5).
+check(perks.length === 4, `the four perks Plus gives now (${perks.length})`);
 check(!/stats|rating history|weekly report|drills|replay|ghost/i.test($("[data-plus-offer]")?.textContent ?? ""), "no later perk on the offer (stats, report and drills, replay review, ghost races)");
 check(/200 coins every month/.test($("[data-plus-perks]")?.textContent ?? "") && /2 streak freezes a month/.test($("[data-plus-perks]")?.textContent ?? ""), "200 coins and 2 streak freezes a month");
 check(/no payment is taken/.test($("[data-plus-test-note]")?.textContent ?? ""), "the test purchase says it is a test, with no payment");
@@ -330,6 +331,21 @@ view.root.unmount();
     const want = catalogueGames().filter((t) => !held.includes(t)); // Changed with Joe's approval, 22 Nov 2026
     // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, All's Puzzles | Arcade switch): All shows one side at a time, so its tiles are gathered on both sides (Puzzles, then Arcade). Was tiles() on the one page.
     let onPage = tiles(); // Changed with Joe's approval, 4 Dec 2026
+    // The front (24 Dec 2026, the platform Final) lists every game by mood, behind each mood's pill.
+    if (shown === "shelves") {
+      onPage = [];
+      const read = new Set<string>(); // a mood with games on both sides is read once
+      for (const side of ["puzzles", "arcade"]) {
+        await act(async () => void $(`[data-games-side-option="${side}"]`)?.click());
+        for (const id of $$("[data-games-shelf]").map((el) => el.getAttribute("data-games-shelf") ?? "")) {
+          if (read.has(id)) continue;
+          read.add(id);
+          await act(async () => void $(`[data-games-shelf="${id}"]`)?.click());
+          onPage.push(...tiles());
+          await act(async () => void $("[data-games-back]")?.click());
+        }
+      }
+    }
     if (shown === "all") { // Changed with Joe's approval, 4 Dec 2026
       await act(async () => void $('[data-games-side-option="puzzles"]')?.click()); // Changed with Joe's approval, 4 Dec 2026
       const puzzles = tiles(); // Changed with Joe's approval, 4 Dec 2026

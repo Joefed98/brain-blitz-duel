@@ -51,6 +51,8 @@ export function roundAhead(rows: readonly RankKey[]): (a: RankKey, b: RankKey) =
 /** The round's winner, or everyone level at the top. Nobody on 0 wins one. */
 export function roundTopSlots(rows: readonly RoundRow[]): number[] {
   const ranked = rows.map(rankKeyOf);
+  // placeRev 2 Placings: the round's own places, which count anyone who answered and has left since (scoring.ts Standing).
+  if (rows.some((row) => row.roundSeats !== undefined)) return rows.filter((row) => row.roundScore > 0 && row.roundPlace === 1).map((row) => row.slot);
   const ahead = roundAhead(ranked);
   return ranked.filter((row) => row.score > 0 && ranked.every((other) => ahead(other, row) <= 0)).map((row) => row.slot);
 }
@@ -61,6 +63,9 @@ export interface RoundRow {
   roundScore: number;
   roundSurvived?: number | undefined;
   roundFact?: PlaceFact | undefined;
+  /** `placeRev: 2` Placings rooms: the round's place as its points were given (none: no answer). */
+  roundPlace?: number | undefined;
+  roundSeats?: number | undefined;
 }
 
 export const rankKeyOf = (row: RoundRow): RankKey & { slot: number } => ({ slot: row.slot, score: row.roundScore, survived: row.roundSurvived, place: row.roundFact });

@@ -22,7 +22,7 @@ import { useIntroClock } from "@/components/practice/introClock";
 import { threeViewWanted } from "@/lib/three/gate";
 import { whenStarted } from "@/components/moments/startGate";
 import { CatalogueHeaderTools, GamesCatalogue, tileDescriptionId } from "@/components/games/GamesCatalogue";
-import { readGamesView, rememberGamesView, type GamesView } from "@/components/games/gamesView";
+import type { GamesView } from "@/components/games/gamesView";
 import { FIRST_GAME, FIRST_GAME_COACH } from "@/lib/firstOpen";
 import { GamePage } from "@/components/games/GamePage";
 import { TrackRow } from "@/components/games/TrackRow";
@@ -100,6 +100,7 @@ import {
 } from "@/lib/practice/useProgress";
 import { ChallengeMoments } from "@/components/app/PracticeChallenges";
 import { queueChallengeMoments, useServerChallenges } from "@/lib/challenges/challengesClient";
+import { notePracticeSent } from "@/lib/pass/practiceSent";
 import { APP_NAME } from "@/lib/brand";
 import { boardWinHoldUntil, finishHoldUntil, noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
@@ -168,18 +169,18 @@ export const Route = createFileRoute("/practice")({
       { title: `${APP_NAME} practice — try any game` },
       {
         name: "description",
-        content: `Practise any ${APP_NAME} game and keep personal best scores on this device. Room scores are unaffected.`,
+        content: `Practise any ${APP_NAME} game, earn stars and beat your best. Room scores are unaffected.`,
       },
       { property: "og:title", content: `${APP_NAME} practice — try any game` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       {
         property: "og:description",
-        content: `Practise ${APP_NAME} games with personal best scores saved only on this device.`,
+        content: `Practise any ${APP_NAME} game, earn stars and beat your best.`,
       },
       {
         name: "twitter:description",
-        content: `Practise ${APP_NAME} games with personal best scores saved only on this device.`,
+        content: `Practise any ${APP_NAME} game, earn stars and beat your best.`,
       },
       { name: "robots", content: "noindex" },
     ],
@@ -285,14 +286,9 @@ const stateKeyOf = (run: number) => `practice-${run}`;
 
 function PracticeScreen() {
   const [stage, setStage] = useState<Stage>("list");
-  // The catalogue's Shelves · All switch (P2, 22 Nov 2026): remembered on the device, read after the first paint so
-  // the server's render and the phone's agree. The level is chosen on each game's page (levelChoice.ts).
+  // The catalogue's view (24 Dec 2026): the front, All or one list, kept here so Back from a game's page returns to it.
+  // The level is chosen on each game's page (levelChoice.ts).
   const [gamesView, setGamesView] = useState<GamesView>("shelves");
-  useEffect(() => setGamesView(readGamesView()), []);
-  const chooseGamesView = useCallback((next: GamesView) => {
-    rememberGamesView(next);
-    setGamesView(next);
-  }, []);
   const levelChoice = useLevelChoice();
   // Tempo's track in Practice (beatRev 16): null shuffles.
   const [track, setTrack] = useState<SongKey | null>(null);
@@ -775,6 +771,7 @@ function PracticeScreen() {
         return;
       }
       let result: Awaited<ReturnType<typeof practiceGradeFn>>;
+      notePracticeSent();
       setChecking({ key: stateKey, step: "sent", provisional: isArcadeScreenType(puzzle.type) ? provisionalScore(answer) : null });
       // The start token, if it has come (never waited on for long: the grade bounds the claim without it too).
       const start = startToken.current ? await withTimeout(startToken.current, 1_500).catch(() => null) : null;
@@ -1048,7 +1045,7 @@ function PracticeScreen() {
           onQuery={setQuery}
           searchOpen={searchOpen}
           view={gamesView}
-          onView={chooseGamesView}
+          onView={setGamesView}
           hidden={heldBack}
           tileStyle={myTileStyle}
           onOpen={openPage}

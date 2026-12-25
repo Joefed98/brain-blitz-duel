@@ -1,17 +1,18 @@
 /**
- * The app's brand images (Prompt R, 23 Oct 2026; design foundation F4, 6 Nov 2026; icon C3, signed by Joe, Dec 2026; a
+ * The app's brand images (Prompt R, 23 Oct 2026; design foundation F4, 6 Nov 2026; icon E, picked by Joe, 25 Dec 2026; a
  * tool), saved as PNGs in public/. No new dependency. Re-run after a change to the icon art, the bolt or its tokens:
  *
  *   bun scripts/brand-icons.ts          rebuild
  *   bun scripts/brand-icons.ts --check  rebuild in memory and fail if anything in public/ differs (brand-icons-check)
  *
- * - The app icons (APP_ICONS): the signed C3 exports, the glowing gold bolt on black, copied byte for byte from
- *   docs/design/app-icon/C3 (rendered art; its smallest favicon has a thicker crossbar, so no size is made from another):
+ * - The app icons (APP_ICONS): E, the signed C3 render relit in the --jz-icon-* tokens (scripts/brand-icon-art.ts), drawn
+ *   into docs/design/app-icon/E and copied from there byte for byte (the smallest are lit on C3's own small files, whose
+ *   bolts are drawn for their size):
  *   the home-screen icon (apple-touch-icon, 180), the manifest's 192 and 512, the maskable 512 (the bolt inside the safe
  *   zone) and the browser tab's favicons (32 and 16). All full squares: the phone rounds or crops them.
  * - The solve burst's logo (APP_LOGO_URL, 512): the bolt in the ring-gold metal on --jz-bg, drawn by the pre-installed
  *   Chromium from src/components/brand/logoGeometry.ts.
- * - The iPhone launch screens (APP_SPLASHES): the opening's first frame, the empty bolt in its dial on --jz-bg
+ * - The iPhone launch screens (APP_SPLASHES): the opening's first frame, the empty bolt in its dial on the icon's navy
  *   (src/components/brand/boltDial.ts), so the app's own first paint lies exactly over it (LaunchSplash.tsx).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -43,8 +44,9 @@ import {
   DIAL_RING_W,
 } from "../src/components/brand/boltDial";
 import { APP_ICONS, APP_LOGO_URL, APP_SPLASHES } from "../src/lib/brand";
+import { drawIcon } from "./brand-icon-art";
 
-const ICON_ART = "docs/design/app-icon/C3";
+const ICON_ART = "docs/design/app-icon/E";
 
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find(
   (path): path is string => Boolean(path && existsSync(path)),
@@ -99,16 +101,26 @@ const token = (name: string): string => {
   return value;
 };
 
+/** The icon's ground from top to foot, as nav.css draws it under the opening (.jz-launch-navy). */
+const ICON_GROUND: [number, string][] = [
+  [0, BRAND_INK],
+  [0.35, token("--jz-icon-navy-mid")],
+  [1, token("--jz-icon-navy")],
+];
+const ICON_GOLD = [0, 0.3, 0.52, 0.76, 1].map((at, i): [number, string] => [at, token(`--jz-icon-gold-${i + 1}`)]);
+
 /** A launch screen, w × h device px: the opening's first frame (the empty bolt in its dial, 300 CSS px, centred). */
 function splashSvg(w: number, h: number, dpr: number): string {
   const c = DIAL / 2;
+  // On a whole CSS pixel, as nav.css puts the page's own dial.
+  const edge = (device: number) => Math.ceil((device / dpr - DIAL) / 2) * dpr;
   const slate = (share: number) => `color-mix(in srgb, ${token("--jz-text-3")} ${share}%, ${BRAND_INK})`;
   const line = token("--jz-line");
   const cyan = token("--jz-cyan");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-  <defs><clipPath id="bolt"><path d="${LOGO_PATHS.bolt}"/></clipPath></defs>
-  <rect width="${w}" height="${h}" fill="${BRAND_INK}"/>
-  <g transform="translate(${(w - DIAL * dpr) / 2} ${(h - DIAL * dpr) / 2}) scale(${dpr})" fill="none">
+  <defs><clipPath id="bolt"><path d="${LOGO_PATHS.bolt}"/></clipPath><linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">${ICON_GROUND.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
+  <rect width="${w}" height="${h}" fill="url(#ground)"/>
+  <g transform="translate(${edge(w)} ${edge(h)}) scale(${dpr})" fill="none">
     <circle cx="${c}" cy="${c}" r="${DIAL_RING_R}" stroke="${line}" stroke-width="${DIAL_RING_W}"/>
     <circle cx="${c}" cy="${c}" r="${DIAL_INNER_R}" stroke="${line}"/>
     <path d="${DIAL_MINOR}" stroke="${line}" stroke-width="${DIAL_MINOR_W}"/>
@@ -137,6 +149,12 @@ const jobs: { path: string; w: number; h: number; svg: string; note: string }[] 
 const check = process.argv.includes("--check");
 const problems: string[] = [];
 
+if (!check) {
+  mkdirSync(ICON_ART, { recursive: true });
+  const art = await drawIcon({ ground: ICON_GROUND, gold: ICON_GOLD, lit: token("--jz-metal-gold-1") });
+  for (const [file, png] of art) writeFileSync(`${ICON_ART}/${file}`, png);
+}
+
 for (const icon of APP_ICONS) {
   const art = readFileSync(`${ICON_ART}/${icon.art}`);
   const path = `public${icon.href}`;
@@ -148,7 +166,10 @@ for (const icon of APP_ICONS) {
   }
 }
 
-/** A launch screen as a palette PNG (a few flat colours and their edges), so each file stays small. */
+/** Enough for every step of the navy to land within a level or two, and few enough to keep each file under 60 KB. */
+const SPLASH_COLOURS = 112;
+
+/** A launch screen as a palette PNG (the navy's rows, a few flat colours and their edges), so each file stays small. */
 async function palettePng(png: Buffer): Promise<Buffer> {
   const image = await loadImage(png);
   const { width: w, height: h } = image;
@@ -160,8 +181,17 @@ async function palettePng(png: Buffer): Promise<Buffer> {
     const c = (data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!;
     counts.set(c, (counts.get(c) ?? 0) + 1);
   }
-  // The commonest colours are kept exactly; each other pixel takes the nearest of them.
-  const palette = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 48).map(([c]) => c);
+  // The commonest colour first, then always the one furthest from those kept (a common one before a rare one), so neither
+  // the navy's rows nor the few pixels of the cyan dot lose their colour; every pixel takes the nearest kept.
+  const apart = (p: number, c: number) => Math.abs((p >> 16) - (c >> 16)) + Math.abs(((p >> 8) & 255) - ((c >> 8) & 255)) + Math.abs((p & 255) - (c & 255));
+  const left = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([c, count]) => ({ c, weight: count ** 0.25, far: Infinity }));
+  const palette: number[] = [];
+  let next = left[0]!;
+  while (palette.length < SPLASH_COLOURS && next.far > 0) {
+    palette.push(next.c);
+    for (const o of left) o.far = Math.min(o.far, apart(o.c, next.c));
+    next = left.reduce((best, o) => (o.far * o.weight > best.far * best.weight ? o : best));
+  }
   const nearest = new Map<number, number>(palette.map((c, i) => [c, i]));
   const index = (c: number): number => {
     const known = nearest.get(c);
@@ -169,7 +199,7 @@ async function palettePng(png: Buffer): Promise<Buffer> {
     let best = 0;
     let far = Infinity;
     palette.forEach((p, i) => {
-      const d = Math.abs((p >> 16) - (c >> 16)) + Math.abs(((p >> 8) & 255) - ((c >> 8) & 255)) + Math.abs((p & 255) - (c & 255));
+      const d = apart(p, c);
       if (d < far) [far, best] = [d, i];
     });
     nearest.set(c, best);
@@ -242,5 +272,5 @@ if (check) {
     console.log(`FAIL: ${problems.join("; ")} (run bun scripts/brand-icons.ts)`);
     process.exit(1);
   }
-  console.log(`PASS: ${APP_ICONS.length} app icons are the signed C3 files; the burst logo and ${APP_SPLASHES.length} launch screens match the bolt, the dial and the tokens.`);
+  console.log(`PASS: ${APP_ICONS.length} app icons are the signed E files; the burst logo and ${APP_SPLASHES.length} launch screens match the bolt, the dial and the tokens.`);
 }

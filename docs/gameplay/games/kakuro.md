@@ -12,7 +12,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Objective
 
-**Agreed** · Fill every white square within 120 seconds. Each horizontal and vertical run must reach its clue total without repeating a digit. A small number of digits have an exact supply across the grid, so the player must decide which runs need those digits most. The [limited-digit gallery](https://github.com/Joefed98/brain-blitz-duel/blob/6e0f8b9454ac0a0b2fa64b2839ab62542859aaa9/docs/mockups/puzzle-twists-dec-2026/kakuro/README.md) builds on the [existing Kakuro rules](https://github.com/Joefed98/brain-blitz-duel/blob/8b4fba8aa63985c8c986169c7b3a31e3671ec3ab/src/lib/duel/kakuro.ts).
+**Agreed** · Fill every cream square within 120 seconds. Each horizontal and vertical run must reach its clue total without repeating a digit. A small number of digits have an exact supply across the grid, so the player must decide which runs need those digits most. The [limited-digit gallery](https://github.com/Joefed98/brain-blitz-duel/blob/6e0f8b9454ac0a0b2fa64b2839ab62542859aaa9/docs/mockups/puzzle-twists-dec-2026/kakuro/README.md) builds on the [existing Kakuro rules](https://github.com/Joefed98/brain-blitz-duel/blob/8b4fba8aa63985c8c986169c7b3a31e3671ec3ab/src/lib/duel/kakuro.ts).
 
 ## Keep
 
@@ -24,7 +24,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Change
 
-**Agreed** · **Exact supply** — Each restricted digit has a required total across all white squares. A digit at an intersection counts once towards its supply while contributing to both sums. Use every required copy to finish. An unavailable digit cannot appear.
+**Agreed** · **Exact supply** — Each restricted digit has a required total across all cream squares. A digit at an intersection counts once towards its supply while contributing to both sums. Use every required copy to finish. An unavailable digit cannot appear.
 
 **Agreed** · **Counters** — Ring only restricted keys and show how many uses remain. Distinguish a digit excluded from the outset from one whose last copy has been placed. Entering a restricted digit spends one copy. Clearing or replacing it restores that copy.
 
@@ -40,7 +40,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · **Entry** — Tap or click a white square and enter a digit from 1 to 9. Keep the number pad, automatic selection of the next empty square in the run, Notes and Clear. Pencil notes neither consume a digit nor affect accuracy.
+**Agreed** · **Entry** — Tap or click a cream square and enter a digit from 1 to 9. Keep the number pad, automatic selection of the next empty square in the run, Notes and Clear. Pencil notes neither consume a digit nor affect accuracy.
 
 ## Levels
 
@@ -62,7 +62,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## At time or failure
 
-**Agreed** · A repeated digit or one that makes its run’s sum impossible costs accuracy even if corrected later. A locally legal choice that later proves wrong costs only time. Notes and digit inspection stay free. At expiry, use 120 times the difference between correct and incorrect entries divided by the number of white squares, plus up to 10 for early progress. Cap at 130.
+**Agreed** · A repeated digit or one that makes its run’s sum impossible costs accuracy even if corrected later. A locally legal choice that later proves wrong costs only time. Notes and digit inspection stay free. At expiry, use 120 times the difference between correct and incorrect entries divided by the number of cream squares, plus up to 10 for early progress. Cap at 130.
 
 ## Open details
 

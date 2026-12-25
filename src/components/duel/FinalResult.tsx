@@ -50,6 +50,8 @@ interface FinalResultProps {
    * the last round's, shown in place of the totals; the rounds list keeps the scores.
    */
   placings?: { mine: number; theirs: number; lastMine: number; lastTheirs: number } | null;
+  /** Placings rooms: each player's place in the last round, printed beside its points (null: sent no answer, no place). */
+  lastPlaces?: { mine: number | null; theirs: number | null } | null;
   roundOrder: StoredPuzzleType[];
   busy: boolean;
   onPlayAgain: () => void;
@@ -94,6 +96,7 @@ export function FinalResult({
   opponentTotal,
   breakdown,
   placings = null,
+  lastPlaces = null,
   roundOrder,
   busy,
   onPlayAgain,
@@ -139,8 +142,8 @@ export function FinalResult({
   }, [outcome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The two rows, winner first (level: by seat), their figures the stored results'.
-  const mine: Standing = { slot: mySlot, name: myName, status: "active", ...DUEL_ROW, position: outcome === "loss" ? 2 : 1, total: myTotal, roundScore: last?.mine ?? 0, ...(placings ? { points: placings.mine, roundPoints: placings.lastMine } : {}) };
-  const theirs: Standing = { slot: opponentSlot ?? (mySlot === 1 ? 2 : 1), name: opponentName, status: opponentLeft ? "inactive" : "active", ...DUEL_ROW, position: outcome === "win" ? 2 : 1, total: opponentTotal, roundScore: last?.theirs ?? 0, ...(placings ? { points: placings.theirs, roundPoints: placings.lastTheirs } : {}) };
+  const mine: Standing = { slot: mySlot, name: myName, status: "active", ...DUEL_ROW, position: outcome === "loss" ? 2 : 1, total: myTotal, roundScore: last?.mine ?? 0, ...(placings ? { points: placings.mine, roundPoints: placings.lastMine, ...(lastPlaces && lastPlaces.mine !== null ? { roundPlace: lastPlaces.mine } : {}) } : {}) };
+  const theirs: Standing = { slot: opponentSlot ?? (mySlot === 1 ? 2 : 1), name: opponentName, status: opponentLeft ? "inactive" : "active", ...DUEL_ROW, position: outcome === "win" ? 2 : 1, total: opponentTotal, roundScore: last?.theirs ?? 0, ...(placings ? { points: placings.theirs, roundPoints: placings.lastTheirs, ...(lastPlaces && lastPlaces.theirs !== null ? { roundPlace: lastPlaces.theirs } : {}) } : {}) };
   const rows = [mine, theirs].sort((a, b) => a.position - b.position || a.slot - b.slot);
   const line = finishLine(rows, mine, note !== null);
   const best = bestOfRound(rows);
@@ -148,7 +151,7 @@ export function FinalResult({
   const inOrder = rows[0] === mine;
 
   return (
-    <div ref={screenRef} className="rsx rsx-duel rsx-duel-finish relative flex flex-1 flex-col text-left animate-phase-in" data-scroll="" data-placings={placings ? "" : undefined} {...enter}>
+    <div ref={screenRef} className="rsx rsx-duel rsx-duel-finish relative flex flex-1 flex-col text-left" data-scroll="" data-placings={placings ? "" : undefined} data-motion-settle="" {...enter}>
       <ResultsHead kicker="Final results / 2 players" title={outcome === "win" ? "You win!" : outcome === "draw" ? "A draw" : "You finished 2nd"} />
       {celebrations}
       <DuelPlace label={outcome === "draw" ? "=1" : outcome === "win" ? "1st" : "2nd"} headline={line.headline} sub={line.sub} />
@@ -194,7 +197,7 @@ export function FinalResult({
         </div>
         <div>
           <dt>{outcome === "draw" ? "Place" : outcome === "win" ? "Won by" : "Gap to first"}</dt>
-          <dd>{outcome === "draw" ? "Joint first" : gap}</dd>
+          <dd>{outcome === "draw" ? "Joint first" : gap === 0 ? (outcome !== "win" ? "Level" : note ? "Forfeit" : "Tie-break") : gap}</dd>
         </div>
       </dl>
 

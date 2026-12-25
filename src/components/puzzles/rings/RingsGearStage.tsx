@@ -297,7 +297,7 @@ export function RingsGearStage({ deal, stateKey = "rings", locked, onSubmit, onD
             {coach && finish === null && turns === 0 ? (
               <div className="rg-coach" data-rg-coach="">
                 <b>Tap a ring, then turn it</b>
-                <small>Only the rings it touches (dashed) turn, the other way. A small pinion turns twice as far.</small>
+                <small>Only the rings it touches (lit blue) turn, the other way. A small ring marked ×2 turns twice as far.</small>
               </div>
             ) : null}
             {finish === "win" ? <div className="rg-sweep" aria-hidden="true" /> : null}

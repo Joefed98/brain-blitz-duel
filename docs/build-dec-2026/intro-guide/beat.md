@@ -33,7 +33,7 @@ Arcade · Retro · 75 s clock · Easy, Normal, Hard, Expert · written for `beat
 
 1. Out of date: How line 2: a double is two joined notes now, and there are no dots.
    - Old: "Hold tails, swipe arrows, tap twin dots twice."
-   - New: "Hold long notes, swipe arrows, tap joined notes twice."
+   - New: "Hold long ones, swipe arrows, tap pairs twice."
 2. Out of date: Help line "Double taps": the same.
    - Old: "Double taps: two notes with white dots, close together in one lane. Tap both."
    - New: "Double taps: two notes joined by a bar in one lane. Tap both."
@@ -42,7 +42,7 @@ Arcade · Retro · 75 s clock · Easy, Normal, Hard, Expert · written for `beat
    - New: "Long notes: press as the front reaches the line and let go as the end does. Both must be Perfect for Perfect, or within Good for Good; otherwise it is a miss."
 4. How line 3: the panels are named on the screen, and the tap goes on a half of the screen.
    - Old: "Two cards? Tap blue: easy. Gold: more points."
-   - New: "Two panels? Tap left for Standard, right for Advanced: harder, more points."
+   - New: "Tap a panel: left is easier, right pays more."
 
 **Checked against:** `src/lib/arcade/beatSong.ts`, `beatSongTuning.ts`, `beatSongs.data.ts`; the look branch's `beat.tsx`, `beatSignal.renderer.ts` and build sheets.
 

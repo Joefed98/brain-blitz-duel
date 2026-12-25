@@ -1019,8 +1019,10 @@ let pluginInstalled = false;
  * Makes `@tanstack/react-start`'s `createServerFn` behave as the compiled server bundle's: the handler is the
  * server implementation (`serverFn`) as well as the extracted function. Call before importing any
  * `*.functions.ts` module. Everything else in the package is the real export.
+ * `phoneToken`: a server function called directly, as the app's own client code calls it, runs as a request from the
+ * device holding that token (rated-play-check: the rated screens' backend over the real server). Left out: as before.
  */
-export async function installServerFnPlugin(): Promise<void> {
+export async function installServerFnPlugin(opts: { phoneToken?: () => string | null } = {}): Promise<void> {
   if (pluginInstalled) return;
   pluginInstalled = true;
   const realPath = resolve("node_modules/@tanstack/react-start/dist/esm/index.js");
@@ -1037,7 +1039,12 @@ export async function installServerFnPlugin(): Promise<void> {
           middleware: (m: unknown) => wrap(builder.middleware(m)),
           inputValidator: (v: unknown) => wrap(builder.inputValidator(v)),
           validator: (v: unknown) => wrap(builder.validator(v)),
-          handler: (h: unknown) => builder.handler(h, h),
+          handler: (h: unknown) => {
+            const built = builder.handler(h, h);
+            const token = opts.phoneToken;
+            if (!token) return built;
+            return Object.assign((input?: { data?: unknown }) => callServerFn(built, input?.data ?? {}, token()), built);
+          },
         });
       };
       const exports = {

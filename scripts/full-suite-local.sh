@@ -5,7 +5,7 @@
 # for a non-developer. Same shape as scripts/deploy-local.sh. Runs in WSL2 Ubuntu on Windows (or any Linux).
 #
 #   bash scripts/full-suite-local.sh <PR number or commit sha> [--jobs N] [--dry-run] [--full] [--only shard,shard]
-#                                   [--checks entry,entry]
+#                                   [--checks entry,entry] [--fresh] [--page-jobs N]
 #
 #   --jobs N        shards at a time (default: from this machine's cores and memory)
 #   --dry-run       list what would run; install nothing, run nothing
@@ -13,6 +13,9 @@
 #   --only a,b      run only those shards (the result then says SUBSET, never FULL SUITE PASSED)
 #   --checks a,b    run only those check entries, one at a time, each alone (e.g. nav-check.ts,theme-check.tsx@57/80),
 #                   as the re-run rule runs one; the result says SUBSET, never FULL SUITE PASSED
+#   --fresh         run every shard again, also those that already passed on this same commit (normally they are left out,
+#                   so a run that crashed carries on where it stopped: just give the same command again)
+#   --page-jobs N   page shards (play-theme-*, play-nowrap-*, play-page-*) at a time, after the others (default: from cores and memory)
 #   --keep          keep the worktrees afterwards (to look at a failure)
 #
 # The commit is checked out into separate git worktrees under ~/.joulz/full-suite/work (your own working tree is never
@@ -36,6 +39,8 @@ FULL=0
 KEEP=0
 ONLY=""
 CHECKS=""
+FRESH=0
+PAGE_JOBS=""
 PRETEND=""
 PRETEND_STOP=""
 while [ $# -gt 0 ]; do
@@ -45,13 +50,16 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY=1; shift;;
     --full) FULL=1; shift;;
     --keep) KEEP=1; shift;;
+    --fresh) FRESH=1; shift;;
+    --page-jobs) [ $# -ge 2 ] || fail "--page-jobs needs a number"; PAGE_JOBS="$2"; shift 2;;
+    --page-jobs=*) PAGE_JOBS="${1#--page-jobs=}"; shift;;
     --pretend-timeout) [ $# -ge 2 ] || fail "--pretend-timeout needs a check entry"; PRETEND="$2"; shift 2;;  # test only: exercises the re-run rule
     --pretend-server-stop) [ $# -ge 2 ] || fail "--pretend-server-stop needs a check entry"; PRETEND_STOP="$2"; shift 2;;  # test only: the small-machine re-run rule
     --only) [ $# -ge 2 ] || fail "--only needs shard names, e.g. --only play5,play6"; ONLY="$2"; shift 2;;
     --only=*) ONLY="${1#--only=}"; shift;;
     --checks) [ $# -ge 2 ] || fail "--checks needs check entries, e.g. --checks nav-check.ts,theme-check.tsx@57/80"; CHECKS="$2"; shift 2;;
     --checks=*) CHECKS="${1#--checks=}"; shift;;
-    -h|--help) sed -n 2,20p "$0"; exit 0;;
+    -h|--help) sed -n 2,23p "$0"; exit 0;;
     -*) fail "unknown option: $1";;
     *) [ -z "$TARGET" ] || fail "one PR number or commit, not two"; TARGET="$1"; shift;;
   esac
@@ -59,6 +67,7 @@ done
 [ -n "$TARGET" ] || fail "usage: bash scripts/full-suite-local.sh <PR number or commit sha> [--jobs N] [--dry-run] [--full] [--only shard,shard]"
 [ -z "$ONLY" ] || [ -z "$CHECKS" ] || fail "--only and --checks can't be used together"
 case "$JOBS" in ""|[1-9]|[1-9][0-9]) ;; *) fail "--jobs must be a whole number from 1";; esac
+case "$PAGE_JOBS" in ""|[1-9]|[1-9][0-9]) ;; *) fail "--page-jobs must be a whole number from 1";; esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -119,6 +128,7 @@ RUNNER=(bun "$ROOT/scripts/full-suite-local.ts")
 if [ -n "$ONLY" ]; then RUNNER+=(--only "$ONLY"); fi
 if [ -n "$CHECKS" ]; then RUNNER+=(--checks "$CHECKS"); fi
 if [ "$FULL" = 1 ]; then RUNNER+=(--full); fi
+if [ "$FRESH" = 1 ]; then RUNNER+=(--fresh); fi
 if [ -n "$PRETEND" ]; then RUNNER+=(--pretend-timeout "$PRETEND"); fi
 if [ -n "$PRETEND_STOP" ]; then RUNNER+=(--pretend-server-stop "$PRETEND_STOP"); fi
 
@@ -152,8 +162,19 @@ AUTO=$(( CORES / 2 )); MEM_JOBS=$(( MEM_MB / 4096 ))
 [ "$AUTO" -gt 8 ] && AUTO=8
 echo "This machine: $CORES cores, $((MEM_MB / 1024)) GB memory available to Linux. Safe default: $AUTO shard(s) at a time."
 [ -n "$JOBS" ] || JOBS="$AUTO"
+# Page shards (every check draws the one bundled page) start no Vite, so a small machine holds
+# several: one per two cores and per PAGE_SHARD_MB, after 1 GB for the rest (measured: docs/checks/suite-speed-dec24.md).
+PAGE_SHARD_MB=1280
+if [ -z "$PAGE_JOBS" ]; then
+  PAGE_JOBS=$(( CORES / 2 )); PAGE_MEM=$(( (MEM_MB - 1024) / PAGE_SHARD_MB ))
+  [ "$PAGE_MEM" -lt "$PAGE_JOBS" ] && PAGE_JOBS="$PAGE_MEM"
+  [ "$PAGE_JOBS" -gt 8 ] && PAGE_JOBS=8
+fi
+[ "$PAGE_JOBS" -lt "$JOBS" ] && PAGE_JOBS="$JOBS"
+# Only page shards use the extra worktrees: none are made when this run has no page shard.
+if [ -n "$CHECKS" ] || { [ -n "$ONLY" ] && [[ "$ONLY" != *play-theme-* ]] && [[ "$ONLY" != *play-nowrap-* ]] && [[ "$ONLY" != *play-page-* ]]; }; then PAGE_JOBS="$JOBS"; fi
 # --checks runs one entry at a time, alone, so one worktree is all it needs.
-if [ -n "$CHECKS" ]; then JOBS=1; echo "--checks: one check at a time, each alone (one worktree)."; fi
+if [ -n "$CHECKS" ]; then JOBS=1; PAGE_JOBS=1; echo "--checks: one check at a time, each alone (one worktree)."; fi
 if [ "$JOBS" -gt "$AUTO" ]; then echo "Note: --jobs $JOBS is more than the safe default ($AUTO); frame-rate checks may fail from load alone."; fi
 
 # ------------------------------------------------------------------ dry run: the plan only (no install, nothing runs)
@@ -161,7 +182,7 @@ if [ "$DRY" = 1 ]; then
   command -v bun >/dev/null || fail "bun is not installed (see docs/ci/full-suite-local.md)"
   step "Dry run: reading the shard plan of ${SHA:0:10}"
   make_slot 1
-  "${RUNNER[@]}" --dry-run --sha "$SHA" ${PR:+--pr "$PR"} --jobs "$JOBS" --slots "${SLOTS[0]}" --out "$OUT"
+  "${RUNNER[@]}" --dry-run --sha "$SHA" ${PR:+--pr "$PR"} --jobs "$JOBS" --page-jobs "$PAGE_JOBS" --slots "${SLOTS[0]}" --out "$OUT"
   exit 0
 fi
 
@@ -242,13 +263,14 @@ else
   echo "Running one shard at a time instead (slower, but safe)."
   echo "(Ubuntu 24.04 can block this; to allow it: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0)"
   JOBS=1
+  PAGE_JOBS=1
 fi
 
 # ------------------------------------------------------------------ one worktree per job
-if [ "$JOBS" -gt 1 ]; then
-  step "More worktrees for $JOBS shards at a time"
+if [ "$PAGE_JOBS" -gt 1 ]; then
+  step "More worktrees for $PAGE_JOBS shards at a time"
   i=2
-  while [ "$i" -le "$JOBS" ]; do
+  while [ "$i" -le "$PAGE_JOBS" ]; do
     make_slot "$i"
     install_deps "${SLOTS[$((i - 1))]}"
     i=$((i + 1))
@@ -260,7 +282,7 @@ step "Run the full suite"
 mkdir -p "$OUT/logs"
 slots_csv="$(IFS=,; echo "${SLOTS[*]}")"
 set +e
-"${RUNNER[@]}" --sha "$SHA" ${PR:+--pr "$PR"} --jobs "$JOBS" --slots "$slots_csv" --out "$OUT" --chromium "$CHROME" --isolate "$ISOLATE"
+"${RUNNER[@]}" --sha "$SHA" ${PR:+--pr "$PR"} --jobs "$JOBS" --page-jobs "$PAGE_JOBS" --slots "$slots_csv" --out "$OUT" --chromium "$CHROME" --isolate "$ISOLATE"
 status=$?
 set -e
 exit "$status"

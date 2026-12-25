@@ -15,6 +15,7 @@ const to = (selector: string) => async (page: Page) => {
   await page.waitForTimeout(300);
 };
 const family = (id: string) => async (page: Page) => {
+  await page.locator("[data-you-stars-by='category']").click();
   await page.locator(`[data-you-family='${id}']`).click();
   await page.locator(`[data-you-stars='${id}']`).waitFor({ timeout: 10_000 });
   await to("[data-you-stars]")(page);

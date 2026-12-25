@@ -235,7 +235,7 @@ for (const rev of [undefined, 2, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15]) {
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.bubble);
   ok(!/Overcharge|Joker|torpedo|bank shot|combo|\bmine\b/i.test(help), "the help names nothing bubbleRev 16 removed");
-  for (const word of ["root", "swap", "chest", "rings"]) ok(new RegExp(word, "i").test(help), `the help explains ${word}`);
+  for (const word of ["root", "swap", "chest", "light up"]) ok(new RegExp(word, "i").test(help), `the help explains ${word}`);
   ok(LIVE_BANDS.bubble!.rev === 16 && /bubbleRev=16\b/.test(PRACTICE_STAMPS.bubble ?? ""), "the live band and the practice stamps read bubbleRev 16");
 }
 

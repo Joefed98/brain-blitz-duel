@@ -32,17 +32,17 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Fit every piece around the pegs. Tap to turn, double-tap to flip.
+        Fit every piece around the pegs, each stud in its socket. Tap to turn, double-tap to flip.
       </p>
       <BlockBoard blockers={EXAMPLE_BLOCKERS} placements={EXAMPLE_PLACED} size={150} />
       <p className="text-xs text-muted-foreground">
-        Fill every free square to finish. You have 60 seconds.
+        Fill every free square to finish. You have 60 seconds (70 on Hard and Expert).
       </p>
     </div>
   );
 }
 
-function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   if (puzzle.type !== "blockparty") return null;
   return (
     <BlockPartyPuzzle
@@ -52,6 +52,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
       locked={locked}
       onSubmit={onSubmit}
       onDraftAnswer={onDraftAnswer}
+      stateKey={stateKey}
     />
   );
 }

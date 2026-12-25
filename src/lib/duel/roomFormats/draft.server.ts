@@ -9,7 +9,9 @@ import { asJson } from "@/lib/data/db.server";
 import { readRoomResults } from "@/lib/data/results.server";
 import { closeRoomDraft, readFormatPrivate, roomDraftStep } from "@/lib/data/roomChoices.server";
 import { orThrow } from "../dbError";
-import { placeFactOf } from "../placeRule";
+import { placeFactOf, placeSeatsOf } from "../placeRule";
+import { roundPlacingsOf } from "../scoring";
+import { roomTieRounds } from "../tieBreak";
 import { roundAhead } from "../roundRank";
 import type { DuelRow } from "../types";
 import { draftStateOf, draftSteps, type DraftRoomState } from "./draft";
@@ -83,14 +85,22 @@ async function closeDraft(
  */
 export async function draftMatchClinched(
   client: Db,
-  room: Pick<DuelRow, "id" | "round_count" | "format_state">,
+  room: Pick<DuelRow, "id" | "round_count" | "format_state"> & Partial<Pick<DuelRow, "puzzles_public">>,
   round: number,
 ): Promise<boolean> {
   const state = draftStateOf(room.format_state);
+  const tie = roomTieRounds(room.puzzles_public);
   if (!state || round >= (room.round_count ?? 3)) return false;
   const rows = orThrow(await readRoomResults(client, room.id), "draft match results") ?? [];
   const wins = new Map<number, number>();
   for (let r = 1; r <= round; r++) {
+    // placeRev 2 (placeRule.ts): a game goes to the only player who answered it, even on 0, as the match's points do.
+    if (placeSeatsOf(room.puzzles_public?.[0]) !== undefined) {
+      const placed = roundPlacingsOf(rows, state.seats.map((slot) => ({ slot })), r, tie);
+      const [one, two] = state.seats.map((slot) => placed.get(slot)!.points);
+      if (one !== two) wins.set(state.seats[one! > two! ? 0 : 1]!, (wins.get(state.seats[one! > two! ? 0 : 1]!) ?? 0) + 1);
+      continue;
+    }
     const [a, b] = state.seats.map((slot) => {
       const row = rows.find((x) => x.player_slot === slot && x.round_number === r);
       return { score: row?.score ?? 0, place: placeFactOf(row?.extra) };

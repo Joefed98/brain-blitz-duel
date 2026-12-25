@@ -88,8 +88,6 @@ export function replayRoundabout(p: LetterWheelPuzzleData, traces: readonly stri
   return { filled, exposed: filled.filter((w, i) => w && !traced[i]).length, misses, extras: [...extras] };
 }
 
-const N = ROUNDABOUT_PLAY.normal;
-
 /** The round intro's score line. */
 export const ROUNDABOUT_PLAY_INTRO = "Fill every slot; bonuses for speed and for no wrong words. Up to {max}.";
 
@@ -98,13 +96,13 @@ export const ROUNDABOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   goal: "Fill the crossword from the letter wheel.",
   how: [
     { action: "Drag across the letters", detail: "and let go. 3+ letters, each wheel letter once." },
-    { action: "Crossword words", detail: "fill gold and give letters to the words they cross." },
-    { action: "Tap a slot", detail: "to see its pattern and how many unsolved words it crosses." },
+    { action: "Crossword words", detail: "turn mint and give letters to the words they cross." },
+    { action: "Tap a slot", detail: "to light its squares and see which letters it has." },
     { action: "Always enter the whole word,", detail: "with a slot picked or not. It goes to its own slot either way.", helpOnly: true },
     { action: "Other real words", detail: "and words you already have cost nothing but time.", helpOnly: true },
     { action: "A word that isn’t real", detail: `costs ${ROUNDABOUT_PLAY_MISS} accuracy points each time you enter one.`, helpOnly: true },
-    { action: "Lift off the wheel or ×", detail: "to drop a trace. That costs nothing.", helpOnly: true },
-    { action: "Or tap letters", detail: "then the word in the middle of the wheel.", helpOnly: true },
+    { action: "Lift off the wheel to drop", detail: "a word you are dragging, or tap × to clear one you are tapping. Both are free.", helpOnly: true },
+    { action: "Or tap letters", detail: "then tap the middle of the wheel.", helpOnly: true },
     { action: "A slot with every letter showing", detail: "counts as filled.", helpOnly: true },
     { action: "Shuffle", detail: "rearranges the wheel without changing the crossword.", helpOnly: true },
     {
@@ -115,7 +113,7 @@ export const ROUNDABOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   ],
   score: playScoreHelp({
     finish: "fill every slot",
-    fullByMs: N.fullByMs,
+    levels: ROUNDABOUT_PLAY,
     skill: { label: "Accuracy", how: `all of it, less ${ROUNDABOUT_PLAY_MISS} for each word you enter that isn’t real` },
     unfinished: "the share of slots filled",
   }),

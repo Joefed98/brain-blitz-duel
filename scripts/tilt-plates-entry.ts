@@ -37,7 +37,7 @@ export const tiltPlatesEntry: StdEntry = {
       }),
   played: () => TILT_DEAL_PLATES.normal.slice(0, 2).map((seed) => ({ label: `seed ${seed}: one lean, let go at once`, score: replayed(seed, [tiltLeanEvent(1, 0, 30), tiltLeanEvent(0, 0, 31)]), want: 1 })),
   idle: () => TILT_DEAL_PLATES.normal.slice(0, 2).map((seed) => ({ label: `seed ${seed}: no input`, score: replayed(seed, []) })),
-  help: { terms: ["equal share for each maze", "how near home", "within its par time"] },
+  help: { terms: ["equal share for each maze", "how near home", "before its own time runs out"] },
   extra: (ok) => {
     const s = tiltPlatesGame().init(TILT_DEAL_PLATES.normal[0]!);
     const at = (patch: Partial<TiltState>) => tiltPlateParts({ ...s, ...patch });

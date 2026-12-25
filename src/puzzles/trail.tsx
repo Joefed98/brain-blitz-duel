@@ -92,7 +92,7 @@ function IntroExample() {
     <div className="flex flex-col items-center gap-2">
       <Grid size={TR_SIZE} givens={EX_GIVENS} path={EX_PATH.slice(0, n)} cell={30} />
       <p className="max-w-[260px] text-center text-xs text-muted-foreground">
-        Ten numbers are fixed; you fill the other 26. Diagonal steps count, and the path must hit each fixed number on its step.
+        Diagonal steps count, and the path must reach each fixed number on its own step.
       </p>
     </div>
   );
