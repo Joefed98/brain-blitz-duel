@@ -232,7 +232,8 @@ function themeProbe(families: { head: string; body: string; mono: string; app: s
   // Changed with Joe's approval, 5 Dec 2026 (card name colours painted through their background).
   const texts: { text: string; color: string; points: [number, number][]; painted?: number[]; where: string }[] = [];
   const paintedName = (el: Element, cs: CSSStyleDeclaration) => {
-    if (!el.closest(".pcard")) return false;
+    // Changed with Joe's approval, 25 Dec 2026: and a small row's name (.jzcard-chip), painted the same way.
+    if (!el.closest(".pcard, .jzcard-chip")) return false;
     // One value a background layer ("text, text" for Amethyst's two layers).
     const clip = [cs.getPropertyValue("background-clip"), cs.getPropertyValue("-webkit-background-clip")].some((v) => v.split(",")[0]!.trim() === "text");
     if (!clip || cs.backgroundImage === "none") return false;

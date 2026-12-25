@@ -87,6 +87,8 @@ async function openTile(page: Page, game: string): Promise<void> {
   if (!(await page.$(tile))) {
     await hydrated(page, "[data-games-all]");
     await tap(page, "[data-games-all]");
+    await page.waitForSelector("[data-games-view='all'] [data-practice-game]", { state: "attached", timeout: 30_000 });
+    if (!(await page.$(tile))) await tap(page, "[data-games-side-option]:not([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'])");
   }
   await page.waitForSelector(tile, { state: "attached", timeout: 30_000 });
   await hydrated(page, tile);
