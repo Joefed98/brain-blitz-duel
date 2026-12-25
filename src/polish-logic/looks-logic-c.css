@@ -32,6 +32,9 @@
 [data-frame="puzzle"]:has([data-look]) > [data-game-region] {
   margin-top: 0;
   margin-bottom: -3px;
+  /* The buttons' own shadow falls past the play space's foot, never cut off there. */
+  overflow: visible;
+  clip-path: inset(0 0 -13px);
 }
 
 .look-stage[data-look],
@@ -62,14 +65,14 @@
 }
 .look-count {
   position: relative;
-  top: 3px;
+  top: 2.5px;
   height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 14px;
   color: var(--jz-white);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 22px;
   font-weight: 800;
   letter-spacing: 0;
@@ -112,7 +115,7 @@
   height: 100%;
   flex-wrap: nowrap;
   align-items: stretch;
-  gap: var(--look-actions-gap, 17px);
+  gap: var(--look-actions-gap, 16px);
   padding-inline: 0;
 }
 /* The shared button's own colours, from the game's tokens; its amber is the shared gold. */
@@ -134,20 +137,26 @@
   padding: 0;
   border: 0 !important;
   border-radius: var(--look-btn-r, 8px) !important;
-  /* A light and a dark facet cut across two corners, over the button's own fall of colour. */
+  /* A bright line along its top and down most of its left side, joined by a facet cut across that corner, a darker facet
+     cut across the opposite one, over the button's own fall of colour. */
   background:
-    linear-gradient(135deg, transparent 6.6px, var(--look-btn-rim, #83a2b6) 6.8px 7.4px, transparent 7.8px) 0 0 / 20px 20px no-repeat,
-    linear-gradient(315deg, transparent 6.6px, var(--look-btn-ledge, #244964) 6.8px 7.4px, transparent 7.8px) 100% 100% / 20px 20px no-repeat,
-    linear-gradient(180deg, var(--look-btn-top, #55809c), var(--look-btn-mid, #346889) 45%, var(--look-btn-foot, #336484)) !important; /* design-lint-ignore: game art (the signed buttons) */
+    linear-gradient(135deg, transparent 5.8px, color-mix(in srgb, var(--look-btn-rim, #83a2b6), white 14%) 6.3px 6.9px, transparent 7.3px) 0 0 / 10px 10px no-repeat,
+    linear-gradient(315deg, transparent 5.7px, color-mix(in srgb, var(--look-btn-ledge, #244964) 70%, transparent) 6px 6.9px, transparent 7.2px) 100% 100% / 10px 10px no-repeat,
+    linear-gradient(var(--look-btn-rim, #83a2b6) 0 0) 9.5px 0 / calc(100% - 18.5px) 2px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--look-btn-rim, #83a2b6) 64%, transparent) 0 0) 0 9px / 2px 57% no-repeat,
+    linear-gradient(180deg, var(--look-btn-top, #55809c), var(--look-btn-mid, #346889) 45%, color-mix(in srgb, var(--look-btn-mid, #346889), white 2%) 64%, var(--look-btn-foot, #336484)) !important; /* design-lint-ignore: game art (the signed buttons) */
   box-shadow:
-    inset 0 1.5px 0 var(--look-btn-rim, #83a2b6),
-    inset 1px 0 0 color-mix(in srgb, var(--look-btn-rim, #83a2b6) 55%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--look-btn-ledge, #244964) 38%, transparent),
+    inset -1px 0 0 color-mix(in srgb, var(--look-btn-ledge, #244964) 72%, transparent),
+    inset -2px 0 0 color-mix(in srgb, var(--look-btn-ledge, #244964) 34%, transparent),
     0 1px 0 var(--look-btn-ledge, #244964),
-    0 3px 0 color-mix(in srgb, var(--look-btn-ledge, #244964), black 22%),
-    0 5px 6px rgb(0 0 0 / 0.35) !important; /* design-lint-ignore: game art (the signed buttons) */
+    0 2px 0 color-mix(in srgb, var(--look-btn-ledge, #244964), black 22%),
+    0 3px 0 color-mix(in srgb, var(--look-btn-ledge, #244964), black 10%),
+    0 4px 0 color-mix(in srgb, var(--look-btn-ledge, #244964), black 22%),
+    0 6px 6px rgb(0 0 0 / 0.35) !important; /* design-lint-ignore: game art (the signed buttons) */
   color: var(--look-btn-ink, #ffffff) !important; /* design-lint-ignore: game art */
   font-family: var(--jz-font, inherit);
-  font-size: 15px;
+  font-size: 15.6px;
   line-height: 1;
   font-weight: 800;
   letter-spacing: 0;
@@ -167,6 +176,7 @@
 }
 .look-btn > .look-btn-face {
   position: relative;
+  top: 1.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -191,7 +201,7 @@
   opacity: 0.62;
 }
 [data-look-end="loss"] .look-actions .look-btn {
-  filter: brightness(0.56);
+  filter: brightness(0.58) saturate(1.15);
 }
 [data-look-end="win"] .look-actions .look-btn > .look-btn-face {
   opacity: 1;

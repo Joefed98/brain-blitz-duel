@@ -50,6 +50,7 @@ function Timber({ at, horizontal, wrong = false, lay = false }: { at: Span; hori
   const to = (o: number): Span => (horizontal ? { ...at, y1: at.y1 + o, y2: at.y2 + o } : { ...at, x1: at.x1 + o, x2: at.x2 + o });
   return (
     <g className={`il-span ${horizontal ? "il-h" : "il-v"}`} data-lay={lay ? "" : undefined}>
+      <line className="il-span-shade il-span-soft" {...at} />
       <line className="il-span-shade" {...at} />
       <line className="il-span-side" {...at} />
       <line className={`bridges-line il-span-deck${wrong ? " logic2-bridge-wrong" : ""}${lay ? " logic2-lay" : ""}`} {...(lay ? { pathLength: 1 } : {})} {...at} />
@@ -113,12 +114,17 @@ function Reefs({ g, size, islands, pairs, counts, reefs }: { g: IslandGeometry; 
 function Defs({ uid }: { uid: string }) {
   return (
     <defs>
-      <linearGradient id={`${uid}-rim`} x1="0.15" y1="0" x2="0.5" y2="1">
+      <radialGradient id={`${uid}-shade`}>
+        <stop offset="0.8" stopColor="#031E2C" stopOpacity="0.72" />{/* design-lint-ignore: game art (an island's shadow) */}
+        <stop offset="0.9" stopColor="#031E2C" stopOpacity="0.4" />{/* design-lint-ignore: game art (an island's shadow) */}
+        <stop offset="1" stopColor="#031E2C" stopOpacity="0" />{/* design-lint-ignore: game art (an island's shadow) */}
+      </radialGradient>
+      <linearGradient id={`${uid}-rim`} x1="0.55" y1="0" x2="0.4" y2="1">
         <stop offset="0" stopColor="#F3DDB4" />{/* design-lint-ignore: game art (an island's brass rim) */}
-        <stop offset="0.3" stopColor="#8E5A22" />{/* design-lint-ignore: game art (an island's brass rim) */}
-        <stop offset="0.6" stopColor="#7C4A1E" />{/* design-lint-ignore: game art (an island's brass rim) */}
-        <stop offset="0.86" stopColor="#F0C06A" />{/* design-lint-ignore: game art (an island's brass rim) */}
-        <stop offset="1" stopColor="#E3B96E" />{/* design-lint-ignore: game art (an island's brass rim) */}
+        <stop offset="0.24" stopColor="#8E5A22" />{/* design-lint-ignore: game art (an island's brass rim) */}
+        <stop offset="0.5" stopColor="#9A6228" />{/* design-lint-ignore: game art (an island's brass rim) */}
+        <stop offset="0.82" stopColor="#D8933A" />{/* design-lint-ignore: game art (an island's brass rim) */}
+        <stop offset="1" stopColor="#F2C468" />{/* design-lint-ignore: game art (an island's brass rim) */}
       </linearGradient>
       <linearGradient id={`${uid}-sand`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#FCEFC0" />{/* design-lint-ignore: game art (sand) */}
@@ -127,8 +133,8 @@ function Defs({ uid }: { uid: string }) {
       </linearGradient>
       <linearGradient id={`${uid}-mint`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#E2F6CD" />{/* design-lint-ignore: game art (a finished island) */}
-        <stop offset="0.45" stopColor="#ABE3BF" />{/* design-lint-ignore: game art (a finished island) */}
-        <stop offset="1" stopColor="#74B8A0" />{/* design-lint-ignore: game art (a finished island) */}
+        <stop offset="0.45" stopColor="#A8E2BD" />{/* design-lint-ignore: game art (a finished island) */}
+        <stop offset="1" stopColor="#68B49D" />{/* design-lint-ignore: game art (a finished island) */}
       </linearGradient>
       <linearGradient id={`${uid}-over`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#FFD9C8" />{/* design-lint-ignore: game art (an island with too many) */}
@@ -222,8 +228,8 @@ export function BridgesBoard({ size, islands, counts, px, py, preview, small = f
         return (
           <g key={isl.cell} transform={`translate(${x} ${y})`}>
             <g data-island={i} data-short={finish && !finish.win && left > 0 ? "" : undefined} className={`bridges-island il-isle il-isle-${tone}`} style={{ "--logic-i": i } as CSSProperties}>
-              <ellipse className="il-isle-shade" cy={2} rx={r + 1} ry={r + 0.6} />
-              <circle className="il-isle-side" r={r} />
+              <circle cy={2.6} r={r + 5} fill={`url(#${uid}-shade)`} />
+              <circle className="il-isle-side" cy={1} r={r + 0.4} />
               <circle r={r - 2} fill="none" stroke={`url(#${uid}-rim)`} strokeWidth={2.6} />
               <path className="il-isle-lit" d={`M${-(r - 1.8) * 0.96} ${-(r - 1.8) * 0.26}A${r - 1.8} ${r - 1.8} 0 0 1 ${(r - 1.8) * 0.42} ${-(r - 1.8) * 0.907}`} />
               <circle className={`il-isle-face${tone === "done" ? " bridges-coin-met" : ""}`} r={r - 4} fill={`url(#${uid}-${tone === "done" ? "mint" : tone === "over" ? "over" : "sand"})`} />

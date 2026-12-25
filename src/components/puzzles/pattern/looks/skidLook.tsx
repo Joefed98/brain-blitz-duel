@@ -75,12 +75,16 @@ function cracksOf(runs: readonly SkidRun[], cols: number, cw: number, ch: number
         const side = (j % 2 ? 1 : -1) * small * (0.05 + 0.1 * rnd(k * 31 + i * 7 + j)), end = t === 1 && i === line.length - 1;
         const x = a.x + (b.x - a.x) * t + (across || end ? 0 : side), y = a.y + (b.y - a.y) * t + (across && !end ? side : 0);
         d += `L${x.toFixed(1)} ${y.toFixed(1)}`;
-        if (j === 1 && rnd(k * 17 + i) > 0.45) twigs += `M${x.toFixed(1)} ${y.toFixed(1)}l${(small * 0.2).toFixed(1)} ${((rnd(i + k) > 0.5 ? 1 : -1) * small * 0.16).toFixed(1)}l${(small * 0.16).toFixed(1)} ${(small * 0.05).toFixed(1)}`;
+        if (j % 2 && !end && rnd(k * 17 + i * 3 + j) > 0.5) {
+          const out = side < 0 ? -1 : 1, u = small * 0.2, v = small * 0.13;
+          twigs += across ? `M${x.toFixed(1)} ${y.toFixed(1)}l${v.toFixed(1)} ${(out * u).toFixed(1)}l${(v * 0.5).toFixed(1)} ${(out * u * 0.7).toFixed(1)}` : `M${x.toFixed(1)} ${y.toFixed(1)}l${(out * u).toFixed(1)} ${v.toFixed(1)}l${(out * u * 0.9).toFixed(1)} ${(-v * 0.3).toFixed(1)}`;
+        }
       }
     }
     // The splinters where a slide stopped.
-    for (let i = 0; i < 6; i++) {
-      const turn = (i * 60 + 40 * rnd(k * 5 + i)) * (Math.PI / 180), long = Math.min(cw, ch) * (0.42 + 0.3 * rnd(k * 3 + i));
+    for (let i = 0; i < 7; i++) {
+      const turn = (i * 51 + 34 * rnd(k * 5 + i)) * (Math.PI / 180), long = Math.min(cw, ch) * (0.5 + 0.38 * rnd(k * 3 + i));
+      if (i % 2) twigs += `M${(start.x + Math.cos(turn) * long * 0.55).toFixed(1)} ${(start.y + Math.sin(turn) * long * 0.45).toFixed(1)}l${(Math.cos(turn - 0.7) * long * 0.32).toFixed(1)} ${(Math.sin(turn - 0.7) * long * 0.32).toFixed(1)}`;
       twigs += `M${start.x.toFixed(1)} ${start.y.toFixed(1)}l${(Math.cos(turn) * long * 0.55).toFixed(1)} ${(Math.sin(turn) * long * 0.45).toFixed(1)}l${(Math.cos(turn + 0.5) * long * 0.5).toFixed(1)} ${(Math.sin(turn + 0.5) * long * 0.5).toFixed(1)}`;
     }
     const from = done / all;
@@ -90,6 +94,8 @@ function cracksOf(runs: readonly SkidRun[], cols: number, cw: number, ch: number
 }
 
 const RACE = { from: 330, ms: 2150 };
+/** Direction, length in squares, and bend. */
+const SPLITS = [[-168, 3.1, 0.42], [-122, 2.9, -0.35], [-84, 2.2, 0.15], [-48, 2.4, 0.2], [-12, 1.9, -0.3], [28, 2.2, 0.3], [150, 2.5, -0.25]] as const;
 
 const WinArt = memo(function WinArt({ id, cracks, ex, ey, s, w, h }: { id: string; cracks: Crack[]; ex: number; ey: number; s: number; w: number; h: number }) {
   return (
@@ -100,22 +106,33 @@ const WinArt = memo(function WinArt({ id, cracks, ex, ey, s, w, h }: { id: strin
           const fx = { "--fx-at": `${Math.round(RACE.from + c.from * RACE.ms)}ms`, animationDuration: `${Math.max(90, Math.round((c.to - c.from) * RACE.ms))}ms` } as CSSProperties;
           return (
             <g key={i}>
-              {[["#ffb300", 12, 0.2], ["#ffbe14", 8, 0.32], ["#e8960a", 4.6, 1], ["#ffd23c", 3, 1], ["#fffbd8", 1.2, 1]].map(([ink, wide, see]) => (
+              {[["#ffae00", 19, 0.07], ["#ffb000", 15, 0.1], ["#ffb300", 11, 0.16], ["#ffbe14", 7.5, 0.3], ["#e58d08", 4.6, 1], ["#ffce32", 3, 1], ["#fff3ac", 1.2, 0.95]].map(([ink, wide, see]) => (
                 <path key={ink} data-fx="" className="skid-crack" pathLength={1} d={c.d} stroke={ink as string} strokeWidth={wide as number} strokeOpacity={see as number} style={fx} />
               ))}
               <g data-fx="" className="skid-twigs" style={fx}>
-                <circle cx={c.x} cy={c.y} r={s * 0.4} fill={`url(#${id}-spot)`} />
-                <path d={c.twigs} stroke="#e8960a" strokeWidth="3" />
-                <path d={c.twigs} stroke="#ffe45e" strokeWidth="1.700" />
+                <circle cx={c.x} cy={c.y} r={s * 0.58} fill={`url(#${id}-spot)`} />
+                <path d={c.twigs} stroke="#ffb300" strokeOpacity="0.18" strokeWidth="6" />
+                <path d={c.twigs} stroke="#e8960a" strokeWidth="2.500" />
+                <path d={c.twigs} stroke="#ffe257" strokeWidth="1.500" />
+                <circle cx={c.x} cy={c.y} r={s * 0.07} fill="#fffbe0" fillOpacity="0.9" />
               </g>
             </g>
           );
         })}
       </g>
       <g transform={`translate(${ex} ${ey})`}>
+        {/* The first long splits that run out from the exit. */}
+        <g data-fx="" className="skid-splits" strokeLinejoin="round" strokeLinecap="round">
+          {[["#ffb300", 9, 0.22], ["#e58d08", 4.6, 1], ["#ffc93a", 2.6, 1]].map(([ink, wide, see]) => (
+            <path key={ink} d={SPLITS.map(([turn, long, bend]) => {
+              const a = (turn * Math.PI) / 180, b = a + bend, u = s * long;
+              return `M0 0L${(Math.cos(a) * u * 0.5).toFixed(1)} ${(Math.sin(a) * u * 0.5).toFixed(1)}L${(Math.cos(a) * u * 0.5 + Math.cos(b) * u * 0.5).toFixed(1)} ${(Math.sin(a) * u * 0.5 + Math.sin(b) * u * 0.5).toFixed(1)}`;
+            }).join("")} stroke={ink as string} strokeWidth={wide as number} strokeOpacity={see as number} />
+          ))}
+        </g>
         <g data-fx="" className="skid-star">
-          <circle r={s * 1.9} fill={`url(#${id}-flash)`} />
-          {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${-s * 0.09} 0L0 ${-s * (i % 2 ? 1.15 : 1.85)} ${s * 0.09} 0Z`} transform={`rotate(${i * 25.7 + 6})`} fill={i % 3 ? "#ffdf4d" : "#fff6b8"} stroke="#f0ab14" strokeWidth="0.700" />)}
+          <circle r={s * 2.1} fill={`url(#${id}-flash)`} />
+          {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${-s * 0.09} 0L0 ${-s * (i % 2 ? 1.35 : 2.25)} ${s * 0.09} 0Z`} transform={`rotate(${i * 25.7 + 6})`} fill={i % 3 ? "#ffdf4d" : "#fff6b8"} stroke="#f0ab14" strokeWidth="0.700" />)}
         </g>
         <g data-fx="" className="skid-arcs" stroke="#fff7c8" strokeWidth="2" fill="none">
           <path d={`M${-s * 1.15} ${-s * 0.2}A${s * 1.17} ${s * 1.17} 0 0 1 ${s * 1.15} ${-s * 0.2}`} />
@@ -123,7 +140,7 @@ const WinArt = memo(function WinArt({ id, cracks, ex, ey, s, w, h }: { id: strin
         </g>
         {[-80, -52, -24, 8, 34, 60, 84].map((turn, i) => (
           <g key={turn} transform={`rotate(${turn})`}>
-            <path data-fx="" className="skid-shard" d={`M0 ${-s * 0.2}L${s * 0.13} ${s * 0.12}H${-s * 0.13}Z`} fill="#fffdf0" stroke="#f1a02a" strokeWidth="1.300" style={{ "--out": `${-s * (1.9 + (i % 3) * 0.45)}px`, "--fx-at": `${560 + (i % 3) * 70}ms` } as CSSProperties} />
+            <path data-fx="" className="skid-shard" d={`M0 ${-s * 0.2}L${s * 0.13} ${s * 0.12}H${-s * 0.13}Z`} fill="#fffdf0" stroke="#f1a02a" strokeWidth="1.300" style={{ "--out": `${-s * (2.2 + (i % 3) * 0.6)}px`, "--fx-at": `${560 + (i % 3) * 70}ms` } as CSSProperties} />
           </g>
         ))}
       </g>
@@ -137,19 +154,19 @@ function LossArt({ id, ex, ey, s, w, h }: { id: string; ex: number; ey: number; 
   const long = Math.hypot(w, h);
   return (
     <>
-      <rect data-fx="" className="skid-dusk" x="-3" y="-3" width={w + 6} height={h + 6} rx="5" fill={`url(#${id}-dusk)`} />
+      <rect data-fx="" className="skid-dusk" width={w} height={h} rx="5" fill={`url(#${id}-dusk)`} />
       <g data-fx="" className="skid-rays" clipPath={`url(#${id}-rink)`}><g transform={`translate(${ex} ${ey}) rotate(${turn.toFixed(1)})`}>
-        {[[-52, 6], [-52, 3], [-29, 9], [-29, 6], [-29, 3], [-7, 7], [-7, 3.5], [15, 10], [15, 6.5], [15, 3], [39, 6], [39, 3]].map(([a, b]) => (
+        {[[-56, 5], [-33, 8], [-9, 6], [13, 9], [40, 7], [63, 4]].flatMap(([a, b]) => [1, 0.8, 0.6, 0.4, 0.2].map((k) => [a!, b! * k])).map(([a, b]) => (
           <path key={`${a}${b}`} d={`M0 0L${(Math.sin(((a! - b!) * Math.PI) / 180) * long).toFixed(0)} ${(-Math.cos(((a! - b!) * Math.PI) / 180) * long).toFixed(0)}L${(Math.sin(((a! + b!) * Math.PI) / 180) * long).toFixed(0)} ${(-Math.cos(((a! + b!) * Math.PI) / 180) * long).toFixed(0)}Z`} fill={`url(#${id}-ray)`} />
         ))}
       </g></g>
       <g transform={`translate(${ex} ${ey})`}>
-        <circle data-fx="" className="skid-lamp" r={s * 1.5} fill={`url(#${id}-lamp)`} />
+        <circle data-fx="" className="skid-lamp" r={s * 2.6} fill={`url(#${id}-lamp)`} />
         <SkidExit id={id} r={s * 0.485} />
         <circle data-fx="" className="skid-hot" r={s * 0.5} fill="#fff3cf" />
         <g transform={`rotate(${turn.toFixed(1)})`} stroke="#ffd98c" fill="none" strokeLinecap="round">
-          {[1.05, 2, 2.95].map((k, i) => (
-            <path key={k} data-fx="" className="skid-ring" strokeWidth={2.6} d={`M${(-s * k * 0.97).toFixed(1)} ${(-s * k * 0.26).toFixed(1)}A${(s * k).toFixed(1)} ${(s * k).toFixed(1)} 0 0 1 ${(s * k * 0.97).toFixed(1)} ${(-s * k * 0.26).toFixed(1)}`} style={{ "--fx-at": `${250 + i * 130}ms` } as CSSProperties} />
+          {[1.15, 2.2, 3.3].map((k, i) => (
+            <path key={k} data-fx="" className="skid-ring" strokeWidth={3} d={`M${(-s * k * 0.97).toFixed(1)} ${(-s * k * 0.26).toFixed(1)}A${(s * k).toFixed(1)} ${(s * k).toFixed(1)} 0 0 1 ${(s * k * 0.97).toFixed(1)} ${(-s * k * 0.26).toFixed(1)}`} style={{ "--fx-at": `${250 + i * 130}ms` } as CSSProperties} />
           ))}
         </g>
       </g>
@@ -212,12 +229,12 @@ export function SkidBoard({ w, h, data, cols, rows, broken = 0, fresh = 0, ball,
         {clock ? (
           <>
             <defs>
-              <radialGradient id={`${id}-spot`}><stop offset="0" stopColor="#ffe04a" stopOpacity="0.75" /><stop offset="1" stopColor="#ffd21e" stopOpacity="0" /></radialGradient>
+              <radialGradient id={`${id}-spot`}><stop offset="0" stopColor="#fff2a0" stopOpacity="0.95" /><stop offset="0.35" stopColor="#ffd934" stopOpacity="0.6" /><stop offset="1" stopColor="#ffc81e" stopOpacity="0" /></radialGradient>
               <radialGradient id={`${id}-flash`}><stop offset="0" stopColor="#fffdf0" /><stop offset="0.35" stopColor="#ffe26a" stopOpacity="0.8" /><stop offset="1" stopColor="#ffd21e" stopOpacity="0" /></radialGradient>
-              <radialGradient id={`${id}-lamp`}><stop offset="0" stopColor="#ffeebf" stopOpacity="0.85" /><stop offset="0.45" stopColor="#c8f3ff" stopOpacity="0.4" /><stop offset="1" stopColor="#c8f3ff" stopOpacity="0" /></radialGradient>
+              <radialGradient id={`${id}-lamp`}><stop offset="0" stopColor="#fff3cf" stopOpacity="0.95" /><stop offset="0.25" stopColor="#d9f6fb" stopOpacity="0.6" /><stop offset="0.6" stopColor="#b9ecfa" stopOpacity="0.24" /><stop offset="1" stopColor="#c8f3ff" stopOpacity="0" /></radialGradient>
               <clipPath id={`${id}-rink`}><rect width={w} height={h} rx="5" /></clipPath>
-              <radialGradient id={`${id}-dusk`} gradientUnits="userSpaceOnUse" cx={e.x} cy={e.y} r={Math.max(w, h) * 0.98}><stop offset="0" stopColor="#1d4a70" stopOpacity="0.06" /><stop offset="0.16" stopColor="#1d4668" stopOpacity="0.36" /><stop offset="0.45" stopColor="#305270" stopOpacity="0.6" /><stop offset="1" stopColor="#2c4764" stopOpacity="0.68" /></radialGradient>
-              <radialGradient id={`${id}-ray`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={Math.hypot(w, h) * 0.9}><stop offset="0" stopColor="#a5f2ff" stopOpacity="0.26" /><stop offset="0.5" stopColor="#9beaf2" stopOpacity="0.11" /><stop offset="1" stopColor="#9beaf2" stopOpacity="0" /></radialGradient>
+              <radialGradient id={`${id}-dusk`} gradientUnits="userSpaceOnUse" cx={e.x} cy={e.y} r={Math.max(w, h) * 0.98}><stop offset="0" stopColor="#e4f0f6" /><stop offset="0.16" stopColor="#bcd3e2" /><stop offset="0.42" stopColor="#8298ae" /><stop offset="0.75" stopColor="#6b7990" /><stop offset="1" stopColor="#5f6a82" /></radialGradient>
+              <radialGradient id={`${id}-ray`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={Math.hypot(w, h) * 0.9}><stop offset="0" stopColor="#a5f2ff" stopOpacity="0" /><stop offset="0.1" stopColor="#a5f2ff" stopOpacity="0.12" /><stop offset="0.5" stopColor="#9beaf2" stopOpacity="0.055" /><stop offset="1" stopColor="#9beaf2" stopOpacity="0" /></radialGradient>
             </defs>
             {won ? <WinArt id={id} cracks={cracks} ex={e.x} ey={e.y} s={s} w={w} h={h} /> : null}
             {lost ? <LossArt id={id} ex={e.x} ey={e.y} s={s} w={w} h={h} /> : null}
@@ -231,7 +248,7 @@ export function SkidBoard({ w, h, data, cols, rows, broken = 0, fresh = 0, ball,
       ) : null}
       <span className="skid-at" data-skid-ball={ball} role="img" aria-label="Ball" data-sliding={sliding && !jump ? "" : undefined} style={{ transform: `translate(${b.x}px, ${b.y}px)` }}>
         <span key={ballFx?.key ?? 0} className="skid-ball" data-kind={won ? "win" : ballFx?.kind} data-fx={won ? "" : undefined} style={bump ? ({ "--bx": `${bump[0]}px`, "--by": `${bump[1]}px` } as CSSProperties) : undefined}>
-          <SkidBall id={id} r={r} />
+          <SkidBall id={id} r={r} lit={won} />
         </span>
       </span>
       {children}

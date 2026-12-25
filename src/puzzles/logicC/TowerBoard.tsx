@@ -67,7 +67,7 @@ export function TowerBoard({
                 <i />
               </span>
               {target ? (
-                <svg aria-hidden="true" className="tw-star" viewBox="0 0 20 20">
+                <svg aria-hidden="true" className="tw-star" viewBox="0 0 20 20" preserveAspectRatio="none">
                   <path d={SPARK} />
                 </svg>
               ) : null}
@@ -88,7 +88,7 @@ export function TowerBoard({
                       style={ring(size, { "--i": i })}
                     >
                       {end && target ? (
-                        <svg aria-hidden="true" className="tw-spark" viewBox="0 0 20 20">
+                        <svg aria-hidden="true" className="tw-spark" viewBox="0 0 20 20" preserveAspectRatio="none">
                           <path d={SPARK} />
                         </svg>
                       ) : null}

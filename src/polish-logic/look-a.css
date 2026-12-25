@@ -63,11 +63,12 @@
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.6); /* design-lint-ignore: game art (the count over the background) */
 }
 
-/* The signed Logic button's face on the shared PlayButton: moulded with a lit top-left cut, a shaded bottom-right cut and a 4 px ledge. */
+/* The signed Logic button's face on the shared PlayButton: a moulded face (::before) with a lit top-left cut and a shaded
+   bottom-right one, standing on its own rounded ledge, which carries one lighter line. */
 .la-btn.la-btn,
 [data-puzzle-surface] [data-look-a] .la-btn.la-btn[data-puzzle-action] {
-  --hl: rgb(255 255 255 / 0.32); /* design-lint-ignore: game art (the button's lit cut) */
-  --dk: rgb(0 0 0 / 0.2); /* design-lint-ignore: game art (the button's shaded cut) */
+  position: relative;
+  isolation: isolate;
   flex: none;
   box-sizing: border-box;
   width: var(--la-btn-w, 100px);
@@ -79,19 +80,37 @@
   border: 0 !important;
   border-radius: 10px !important;
   color: var(--la-btn-ink, #fff) !important; /* design-lint-ignore: game art (button words on its tint) */
-  background:
-    linear-gradient(135deg, transparent 6.4px, var(--hl) 6.8px 8px, transparent 8.4px) 0 0 / 14px 14px no-repeat,
-    linear-gradient(315deg, transparent 6.4px, var(--dk) 6.8px 8px, transparent 8.4px) 100% calc(100% - 4px) / 14px 14px no-repeat,
-    linear-gradient(var(--hl), var(--hl)) 0 10px / 1.6px 27px no-repeat,
-    linear-gradient(90deg, transparent, var(--hl) 6px calc(100% - 6px), transparent) 8px 0 / calc(100% - 20px) 1.6px no-repeat,
-    linear-gradient(180deg, var(--la-btn-top) 0, var(--la-btn-mid) 24px, var(--la-btn-foot) 47px, var(--la-btn-ledge) 48px) !important;
-  box-shadow: 0 0 0 1px rgb(20 16 20 / 0.42), 0 2px 4px 1px rgb(0 0 0 / 0.3) !important; /* design-lint-ignore: game art (the button's seat) */
+  background: none !important;
+  box-shadow: none !important;
   font: 700 16px/1 var(--jz-font) !important;
   letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+.la-btn.la-btn::before {
+  --hl: rgb(255 255 255 / 0.3); /* design-lint-ignore: game art (the button's lit cut) */
+  --dk: rgb(0 0 0 / 0.17); /* design-lint-ignore: game art (the button's shaded cut) */
+  content: "";
+  position: absolute;
+  inset: 0 0 2px;
+  z-index: -1;
+  border-radius: 10px;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, transparent 5.8px, var(--hl) 6.2px 7.2px, transparent 7.6px) 0 0 / 14px 14px no-repeat,
+    linear-gradient(315deg, transparent 5.4px, var(--dk) 5.8px 6.6px, transparent 7px) 100% 100% / 14px 14px no-repeat,
+    linear-gradient(var(--hl), var(--hl)) 0 9px / 1.5px 27px no-repeat,
+    linear-gradient(90deg, transparent, var(--hl) 2px calc(100% - 3px), transparent) 9px 0 / calc(100% - 17px) 1.5px no-repeat,
+    linear-gradient(180deg, var(--la-btn-top) 0, var(--la-btn-mid) 24px, var(--la-btn-foot) 47px, color-mix(in srgb, var(--la-btn-foot) 72%, var(--la-btn-ledge)) 100%);
+  box-shadow:
+    0 1px 0 var(--la-btn-ledge),
+    0 2px 0 color-mix(in srgb, var(--la-btn-foot) 18%, var(--la-btn-ledge)),
+    0 3px 0 var(--la-btn-ledge),
+    0 3px 0 1px rgb(20 16 20 / 0.5), /* design-lint-ignore: game art (the button's seat) */
+    0 0 0 1px rgb(20 16 20 / 0.36), /* design-lint-ignore: game art (the button's seat) */
+    0 5px 5px 1px rgb(0 0 0 / 0.26); /* design-lint-ignore: game art (the button's seat) */
 }
 .la-btn[data-tone="gold"][data-tone] {
   --la-btn-top: #ffda84; /* design-lint-ignore: game art (the gold button) */

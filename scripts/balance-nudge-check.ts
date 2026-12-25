@@ -1,9 +1,8 @@
 /**
- * balance-nudge-check (look fix G20, Dec 2026; games audit G20): Counterweight's "Pick a weight first" note, while it
- * shows, covers no pill that is drawn: the pills row keeps its place and size and is hidden under the note (visibility), the
- * note stays on the screen and inside the row's band, and once it goes the pills are back. The room harness's Counterweight
- * round at 375x667 and 390x844; the note is the game's own markup, put into the rack as the game does (a tap on an empty notch
- * sets it in React state; this check puts the same span there so it tests the stylesheet, not the tap).
+ * balance-nudge-check (look fix G20, Dec 2026; games audit G20): Counterweight's answer to a tap on an empty hole with no
+ * weight picked covers nothing that is drawn. It was a note over the pills row; the signed December look has no pills and no
+ * note, so the shared count itself shakes. Real taps in the room harness's round at 375x667 and 390x844.
+ * Changed under Joe's standing rule for the signed looks, 24 Dec 2026: read on the count (`.play-count`) instead of the pills.
  *
  *   bun scripts/balance-nudge-check.ts [--shots=<dir>]
  */
@@ -35,53 +34,46 @@ try {
     const { context, page } = await openThemeScreen(browser, server.origin, screen, viewport);
     const at = `balance ${viewport.name}`;
     try {
-      await page.waitForSelector("[data-hud-pills='balance'] .hud-pill", { timeout: 15_000 });
+      await page.waitForSelector("[data-puzzle-play]:has([data-balance-look]) .play-count [data-move-limit]", { timeout: 15_000 });
       await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important}" });
       const read = () =>
         page.evaluate(() => {
-          const row = document.querySelector<HTMLElement>("[data-hud-pills='balance']")!;
-          const rr = row.getBoundingClientRect();
-          const note = document.querySelector<HTMLElement>(".bal-nudge");
-          const nr = note?.getBoundingClientRect() ?? null;
-          const drawn = [...row.querySelectorAll<HTMLElement>(".hud-pill")]
-            .filter((p) => getComputedStyle(p).visibility !== "hidden")
-            .map((p) => p.getBoundingClientRect())
-            .map((r) => ({ l: r.left, r: r.right, t: r.top, b: r.bottom }));
+          const box = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            return { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height };
+          };
+          const row = document.querySelector<HTMLElement>("[data-puzzle-play]:has([data-balance-look]) .play-count")!;
+          const count = row.querySelector<HTMLElement>("[data-move-limit]")!;
           return {
-            row: { t: rr.top, h: rr.height, l: rr.left, w: rr.width },
-            note: nr ? { l: nr.left, r: nr.right, t: nr.top, b: nr.bottom } : null,
-            drawn,
+            row: box(row),
+            note: count.classList.contains("nl-refused") ? box(count) : null,
+            // What is drawn round the count: its own neighbours and the first scale's holes.
+            drawn: [...row.children].filter((el) => !el.contains(count) && getComputedStyle(el).visibility !== "hidden").concat([...document.querySelectorAll("[data-shared-scale='0'] .balance-notch")]).map(box),
             w: window.innerWidth,
           };
         });
       const before = await read();
-      await page.evaluate(() => {
-        const rack = document.querySelector<HTMLElement>(".bal-rack")!;
-        const span = document.createElement("span");
-        span.className = "bal-nudge";
-        span.setAttribute("role", "status");
-        span.textContent = "Pick a weight first";
-        rack.appendChild(span);
-      });
+      await page.locator("[data-shared-scale='0'] .balance-notch[aria-disabled='true']").first().click({ force: true });
+      await page.waitForTimeout(120);
       if (shots) await page.screenshot({ path: `${shots}/balance-nudge-${viewport.name}.png` });
       const during = await read();
       const note = during.note;
-      if (!note) failures.push(`${at}: no note`);
+      if (!note) failures.push(`${at}: no answer to the refused tap`);
       else {
         const hit = during.drawn.filter((p) => note.l < p.r && note.r > p.l && note.t < p.b && note.b > p.t);
-        if (hit.length) failures.push(`${at}: the note covers ${hit.length} pill(s) that are drawn`);
+        if (hit.length) failures.push(`${at}: the refusal covers ${hit.length} thing(s) that are drawn`);
         else ok++;
-        if (note.l < 0 || note.r > during.w || note.t < 0) failures.push(`${at}: the note leaves the screen (${note.l.toFixed(0)}–${note.r.toFixed(0)}, top ${note.t.toFixed(0)})`);
+        if (note.l < 0 || note.r > during.w || note.t < 0) failures.push(`${at}: the refusal leaves the screen (${note.l.toFixed(0)}–${note.r.toFixed(0)}, top ${note.t.toFixed(0)})`);
         else ok++;
-        // The note stands in the pills' band: not above it by more than a few pixels (it must not climb over the board).
-        if (note.t < during.row.t - 8) failures.push(`${at}: the note rises ${(during.row.t - note.t).toFixed(0)} px above the pills row`);
+        // It stands in the count's band: not above it by more than a few pixels (it must not climb over the header).
+        if (note.t < during.row.t - 8) failures.push(`${at}: the refusal rises ${(during.row.t - note.t).toFixed(0)} px above the count`);
         else ok++;
       }
-      if (Math.abs(during.row.t - before.row.t) > 0.5 || Math.abs(during.row.h - before.row.h) > 0.5) failures.push(`${at}: the pills row moved or changed height while the note shows`);
+      if (Math.abs(during.row.t - before.row.t) > 0.5 || Math.abs(during.row.h - before.row.h) > 0.5) failures.push(`${at}: the count moved or changed height at a refused tap`);
       else ok++;
-      await page.evaluate(() => document.querySelector(".bal-nudge")?.remove());
+      await page.waitForTimeout(1200);
       const after = await read();
-      if (after.drawn.length !== before.drawn.length || after.drawn.length === 0) failures.push(`${at}: the pills are not back once the note goes (${after.drawn.length} of ${before.drawn.length})`);
+      if (after.drawn.length !== before.drawn.length || after.drawn.length === 0) failures.push(`${at}: what stood round the count is not back (${after.drawn.length} of ${before.drawn.length})`);
       else ok++;
     } finally {
       await context.close();

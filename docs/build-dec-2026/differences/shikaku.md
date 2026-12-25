@@ -1,24 +1,28 @@
 # Shikaku (`shikaku`): what still differs from the signed pictures
 
-Read off the compare sheets in `docs/design/build-sheets-dec-2026/shikaku/` (24 Dec 2026, second pass): real Easy and Expert deals
-played by hand in the running app at 375x667 and 390x844. Most visible first.
+Read off the compare sheets in `docs/design/build-sheets-dec-2026/shikaku/` and off the mockup's own Expert board played in the
+real screen and laid over the picture pixel by pixel (25 Dec 2026, polish pass): 375x667 and 390x844.
 
-1. **Easy board, both sizes.** The picture draws 10 across by 7 down with tall squares (38 x 97 px at 390). The rule "Easy boards
-   keep square cells" wins, on today's quarter turn: 7 across by 10 down, 54 px squares at 390 (71 px of plain background above the
-   board and 72 px below) and 50 px squares at 375 (12 px of background each side). Easy's finish and the board behind its box are
-   the same.
-2. **The count** has no pill round it (build rule: bold white, no pill). Same words, same height.
-3. **Which tile has which pastel.** The seven colours are the picture's, dealt in the order the tiles are laid, and two touching
-   tiles never share one; in the picture some touching tiles do (Easy's two purples).
-4. **The box's words.** The picture: "Covered / Speed / Clean", "50 of 70 / Early", "All 70 squares enclosed.", "20 squares still
-   open.". Built: the stored parts and the reveal's own line ("Finish / Clean / Speed", "Progress / Time 90 s of 90", "Solved in
-   N s", "N of 70 squares covered"). "Time" is told in words, so it takes two 12 px lines where the picture has one number.
-5. **The box's height on screen, 390.** 10 px lower than drawn (its top at 291 px against 281): the shared host centres it.
-6. **Win, corner stars.** About three quarters of the drawn brightness, and one or two show at a time where the picture's middle
-   frames show up to five.
-7. **Win, half way.** The wave runs the same way, from the last tile laid outwards; a given tile's angle at a given moment can be up
-   to about 15 degrees off the drawing.
-8. **Win, the light on the glass.** Each tile has two or three narrow bands of light; the picture has two broader ones (about 30 px
-   against 20 px on a tile 75 px wide).
-9. **Loss, the star at the light's tip** is white and mint; the picture's is white with a faint gold edge in its second frame.
-10. **Expert board, 390.** 2 px wider on its right side (its edge at 384 px against 382).
+## Closed in the polish pass
+
+- **Tiles and paper:** hairline grid, the dark outline, the light line inside it and the soft shadow under a tile are the
+  picture's; a tile fills its squares. The green outline and its two handles are drawn at the signed size.
+- **Buttons:** the facets, the bright top and left lines, the four step ledge and the shadow (shared by the six games).
+- **The count:** bold white, no pill, at the signed size and height.
+- **Win, the turn:** a tile narrows about its own middle and leans, left side high going up and right side high coming down, its
+  thick gold side always on its right (a wide tile's on its foot). It was a full 3D turn that stood on edge for most of its time.
+- **Win, before it lifts** a tile keeps its dark outline; its gold rim shows as it leaves its bed.
+- **Win, the polished face:** 3 px gold rim, dark at the two far corners; one broad glass band and one corner of light. No glow
+  round the board.
+- **Loss:** the light leaves the table from the board down and never dims the count; the stars are the picture's size and cream.
+- **Box:** pane sizes and gaps, the glass band, the white and mauve bevel, the gold rim, the ink and the type.
+
+## Left, and why
+
+1. **Easy board, both sizes.** The picture draws 10 across by 7 down with tall squares. The rule "Easy boards keep square cells"
+   wins, on today's quarter turn: 7 across by 10 down.
+2. **Which tile has which pastel.** The seven colours are the picture's, dealt in the order the tiles are laid, and two touching
+   tiles never share one; in the picture some touching tiles do.
+3. **The box's words.** Built: the stored parts and the reveal's own line. "Time" is told in words, so it takes two 12 px lines.
+4. **The box's height on screen, 390.** 10 px lower than drawn: the shared host centres it.
+5. **Loss, Undo.** Quieter than Reset when there is nothing to undo; the picture draws both alike.

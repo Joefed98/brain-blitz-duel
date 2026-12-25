@@ -173,7 +173,8 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   check(!/<ArcMeter/.test(arcade) && /\.reveal-strip-row \{[^}]*height: 44px;/.test(stripCss) && /@media \(min-height: 721px\) and \(max-width: 600px\) \{\s*\.reveal-strip-row \{\s*height: 55px;/.test(stripCss), "the room's folded reveal has a fixed-height score row (44 px, 55 px on a taller phone), no arc to fit");
   check(/calc\(var\(--arc-size, 208px\) \* 0\.29\)/.test(read("src/components/results/results.css")), "the arcade number shrinks with a fitted arc, 60 px at the full one");
   // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knocked-out screen takes the round results' 0.25).
-  check((route.match(/backdrop=\{0\.25\}/g) ?? []).length === 3 && (route.match(/<PhoneShell skin="room" results/g) ?? []).length === 3, "round results and the knocked-out screen at warmth 0.25, standings and both finishes on the results slate");
+  // Changed with Joe's approval, 24 Dec 2026 (rooms and lobby redraw): 3 to 4, the lobby stands on the results slate too.
+  check((route.match(/backdrop=\{0\.25\}/g) ?? []).length === 3 && (route.match(/<PhoneShell skin="room" results/g) ?? []).length === 4, "round results and the knocked-out screen at warmth 0.25, standings and both finishes on the results slate");
 }
 
 /* 5. The arc's colour by score, and the words under 150. */

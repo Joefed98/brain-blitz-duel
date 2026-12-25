@@ -33,12 +33,12 @@ export interface MosaicEnd {
 }
 
 function tile(ctx: Ctx, x: number, y: number, c: number, [top, body, foot, side]: Glaze): void {
-  const pad = 0.6;
+  const pad = 0.9;
   const w = c - pad * 2;
-  const r = Math.min(3.5, c * 0.07);
+  const r = 3.6;
   ctx.fillStyle = side;
   ctx.beginPath();
-  ctx.roundRect(x + pad, y + pad, w, w + pad * 0.6, r);
+  ctx.roundRect(x + pad, y + pad, w, w + 0.4, r);
   ctx.fill();
   const g = ctx.createLinearGradient(0, y + pad, 0, y + c - pad);
   g.addColorStop(0, top);
@@ -47,12 +47,12 @@ function tile(ctx: Ctx, x: number, y: number, c: number, [top, body, foot, side]
   g.addColorStop(1, foot);
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.roundRect(x + pad + 0.7, y + pad + 0.6, w - 1.4, w - 2.6, r);
+  ctx.roundRect(x + pad + 0.7, y + pad + 0.6, w - 1.4, w - 3.2, r - 0.6);
   ctx.fill();
   ctx.fillStyle = "rgb(255 255 255 / 0.66)"; /* design-lint-ignore: game art */
-  ctx.fillRect(x + c * 0.07, y + pad + 3.2, c * 0.86, 1.7);
-  ctx.fillStyle = "rgb(255 255 255 / 0.36)"; /* design-lint-ignore: game art */
-  ctx.fillRect(x + pad + 1.4, y + pad + 5, 1, c * 0.6);
+  ctx.fillRect(x + pad + 3.8, y + pad + 3.2, w - 7.6, 1.7);
+  ctx.fillStyle = "rgb(255 255 255 / 0.3)"; /* design-lint-ignore: game art */
+  ctx.fillRect(x + pad + 1.1, y + pad + 4, 1, c * 0.6);
 }
 
 function well(ctx: Ctx, x: number, y: number, c: number): void {
