@@ -15,8 +15,8 @@ const DAYS: Record<Day, { s: (number | null)[]; place: string; streak: string; d
 };
 const get = (d: Day) => { const D = DAYS[d]; return { ...D, d, g: d === "long" ? LONGG : GAMES, total: D.s.reduce<number>((a, b) => a + (b ?? 0), 0) }; };
 type DD = ReturnType<typeof get>;
-/** Five squares, each worth 40, by the app's own rule today (dailySquares): full for all 40, half from 20. 180 is four and a half, and only 200 fills all five. */
-const fill = (s: number | null, k: number) => { const p = (s ?? 0) - k * 40; return p >= 40 ? 1 : p >= 20 ? 0.5 : 0; };
+/** Five squares, each worth 40, and the last one fills in proportion (Joe, 25 Dec 2026): 92 is two squares and three tenths of the third. */
+const fill = (s: number | null, k: number) => Math.max(0, Math.min(1, ((s ?? 0) - k * 40) / 40));
 const Sq = ({ s, i }: { s: number | null; i: number }) => <span className="dq" style={v({ "--c": COL[i]! })} role="img" aria-label={`${s ?? 0} of 200`}>{[0, 1, 2, 3, 4].map((k) => { const f = fill(s, k); return <i key={k} data-full={f === 1 ? "" : undefined}>{f > 0 ? <u style={{ width: `${f * 100}%` }} /> : null}</i>; })}</span>;
 const Score = ({ s }: { s: number | null }) => s === 0 ? null : (s === null ? <b className="ds ms">Missed</b> : <b className="ds" data-max={s === 200 ? "" : undefined}>{s}</b>);
 const Btns = ({ D }: { D: DD }) => D.d === "empty" ? <div className="db"><Button variant="gold" size={56} block>Play today’s Daily</Button><Button variant="secondary" size={52} block>Today’s board</Button></div> : <div className="db"><Button variant="gold" size={56} block>Share</Button><Button variant="secondary" size={52} block>Today’s board</Button></div>;
@@ -43,9 +43,9 @@ const Card = ({ dir, D }: { dir: string; D: DD }) => (dir === "A" ? <CardA D={D}
 /** The picture alone: 4:5, as every share picture is today (1080 by 1350). */
 export const DailyCardOnly = ({ dir, day = "middling" }: { dir: "A" | "B" | "C"; day?: Day }) => <div className="only"><Card dir={dir} D={get(day)} /></div>;
 
-/** Emoji have no half square and no pink or teal one. Every category gets one of the six colours that exist as both a square and a circle; the circle is the half. */
+/** Emoji have no half square and no pink or teal one. Every category gets one of the six colours that exist as both a square and a circle; a circle is a part-filled square, however full. */
 const EM = [["🟦", "🔵"], ["🟩", "🟢"], ["🟧", "🟠"], ["🟥", "🔴"], ["🟪", "🟣"], ["🟨", "🟡"]];
-export const line = (s: number | null, i: number) => { const h = [0, 1, 2, 3, 4].reduce((a, k) => a + fill(s, k) * 2, 0), f = Math.floor(h / 2); return EM[i]![0]!.repeat(f) + (h % 2 ? EM[i]![1] : "") + "⬛".repeat(5 - f - (h % 2)); };
+export const line = (s: number | null, i: number) => { const f = Math.floor((s ?? 0) / 40), p = (s ?? 0) % 40 ? 1 : 0; return EM[i]![0]!.repeat(f) + (p ? EM[i]![1] : "") + "⬛".repeat(5 - f - p); };
 const Text = ({ dir, D }: { dir: string; D: DD }): ReactNode => <>
   <p>Joulz Daily Puzzle {D.short}, {n(D.total)}</p>{dir === "A" ? <p>{D.streak}</p> : null}
   <div className="em">{D.s.map((s, i) => <p key={i}><span>{line(s, i)}</span>{dir === "A" ? null : <em>{dir === "B" ? s ?? 0 : `${CATS[i]} ${s ?? 0}`}</em>}</p>)}</div>

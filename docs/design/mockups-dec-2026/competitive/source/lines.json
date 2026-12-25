@@ -1,0 +1,1483 @@
+[
+ {
+  "label": "Retro",
+  "rows": [
+   {
+    "t": "hover",
+    "name": "Hover",
+    "lines": [
+     {
+      "m": "They are past the slalom with the last two barriers left",
+      "w": "Sol is on the final sprint",
+      "sent": "place",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "breaker",
+    "name": "Breaker",
+    "lines": [
+     {
+      "m": "The wall is down to its last ten bricks",
+      "w": "Sol is down to ten bricks",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "Ten is my number."
+   },
+   {
+    "t": "rally",
+    "name": "Rally",
+    "lines": [
+     {
+      "m": "Their first narrow finish, the harder of the two",
+      "w": "Sol hit a narrow finish",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "wavefront",
+    "name": "Wavefront",
+    "lines": [
+     {
+      "m": "The gunship is destroyed, after wave three",
+      "w": "Sol brought down the gunship",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "The mothership appears, after wave five",
+      "w": "Sol reached the mothership",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "Destroying the mothership ends the run, so “finished” covers it."
+   },
+   {
+    "t": "burst",
+    "name": "Fission",
+    "lines": [
+     {
+      "m": "The fifth and last wave begins",
+      "w": "Sol is on wave five",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "beat",
+    "name": "Tempo",
+    "lines": [
+     {
+      "m": "Their streak of perfect notes reaches 50, once a run",
+      "w": "Sol hit 50 perfects in a row",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "50 is my number, to be set from real runs. Two strong players could reach it on the same note."
+   },
+   {
+    "t": "snake",
+    "name": "Meteor",
+    "lines": [
+     {
+      "m": "The first loop that closes round five or more stars",
+      "w": "Sol circled five or more stars",
+      "sent": "",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": "Five is my number, to be set from real runs."
+   },
+   {
+    "t": "cross",
+    "name": "Spacewalk",
+    "lines": [
+     {
+      "m": "Their fourth of five cargoes is delivered",
+      "w": "Sol has one delivery to go",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "pinball",
+    "name": "Pinball",
+    "lines": [
+     {
+      "m": "Their first multiball starts",
+      "w": "Sol started multiball",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "Their first jackpot",
+      "w": "Sol hit a jackpot",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "blockfall",
+    "name": "Blockzone",
+    "lines": [
+     {
+      "m": "The first time one block clears four rows together",
+      "w": "Sol cleared four rows at once",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "goldrush",
+    "name": "Gold Rush",
+    "lines": [
+     {
+      "m": "The first time they dig into the bottom of the four layers",
+      "w": "Sol reached the deepest layer",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "The first single trip that banks more than 50 of the 200 needed",
+      "w": "Sol banked a haul of over 50",
+      "sent": "score",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "touchdown",
+    "name": "Touchdown",
+    "lines": [
+     {
+      "m": "They set off for the fifth and last pad",
+      "w": "Sol is on the last pad",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "Their first perfect landing of the run",
+      "w": "Sol made a perfect landing",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   }
+  ]
+ },
+ {
+  "label": "Sports",
+  "rows": [
+   {
+    "t": "bullseye",
+    "name": "Flightpath",
+    "lines": [
+     {
+      "m": "Nine of twelve arrows shot, so the fourth set begins",
+      "w": "Sol is on the last set",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "All three arrows of a set score ten, first time only",
+      "w": "Sol hit three tens in one set",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "bintoss",
+    "name": "Swish",
+    "lines": [
+     {
+      "m": "Their first called basket off two objects",
+      "w": "Sol sank one off two objects",
+      "sent": "score",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "minigolf",
+    "name": "Crazy Golf",
+    "lines": [
+     {
+      "m": "They tee off on the fifth and last hole",
+      "w": "Sol is on the last hole",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "They hole any tee shot",
+      "w": "Sol made a hole in one",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "pool",
+    "name": "Cue Ball",
+    "lines": [
+     {
+      "m": "Every ball needed is potted and only the black is left",
+      "w": "Sol is on the black",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "Potting it ends the run, so “finished” covers it."
+   },
+   {
+    "t": "curling",
+    "name": "Curl Champ",
+    "lines": [
+     {
+      "m": "Their first stone to stop on the button",
+      "w": "Sol stopped one on the button",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "Seven of eight stones thrown",
+      "w": "Sol is on their last stone",
+      "sent": "",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "homerun",
+    "name": "Home Run",
+    "lines": [
+     {
+      "m": "Their first home run",
+      "w": "Sol hit a home run",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "A home run with all three bases full",
+      "w": "Sol hit a grand slam",
+      "sent": "",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": "If the first home run is a grand slam, only that line shows."
+   },
+   {
+    "t": "freekick",
+    "name": "Top Bins",
+    "lines": [
+     {
+      "m": "Their first goal in the top corner",
+      "w": "Sol hit the top corner",
+      "sent": "score",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "Five goals in a row, once a run",
+      "w": "Sol has scored five in a row",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "racing",
+    "name": "Apex",
+    "lines": [
+     {
+      "m": "They cross the line to start the second and last lap",
+      "w": "Sol is on the last lap",
+      "sent": "place",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "alleyroll",
+    "name": "Ringer",
+    "lines": [
+     {
+      "m": "Their first ball into the gold cup",
+      "w": "Sol rolled into the gold cup",
+      "sent": "score",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "Eight of nine balls rolled",
+      "w": "Sol is on the last ball",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "downhill",
+    "name": "Downhill",
+    "lines": [
+     {
+      "m": "They pass the second and last split before the finish",
+      "w": "Sol is past the last split",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "slipstream",
+    "name": "Slipstream",
+    "lines": [
+     {
+      "m": "They start the third and last lap",
+      "w": "Sol is on the last lap",
+      "sent": "",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "puckrush",
+    "name": "Puck Rush",
+    "lines": [
+     {
+      "m": "They are one goal short of the target",
+      "w": "Sol needs one more goal",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   }
+  ]
+ },
+ {
+  "label": "Cards & Board",
+  "rows": [
+   {
+    "t": "freecell",
+    "name": "Free Cell",
+    "lines": [
+     {
+      "m": "Their first suit is complete, Ace to the deal's top card",
+      "w": "Sol got a whole suit home",
+      "sent": "",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "mahjong",
+    "name": "Mahjong Solitaire",
+    "lines": [
+     {
+      "m": "The last bridge tile comes off the board",
+      "w": "Sol lifted the last bridge",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "First time only, as Undo can put a bridge back."
+   },
+   {
+    "t": "tripeaks",
+    "name": "Summit",
+    "lines": [
+     {
+      "m": "The second of three peak tops is cleared",
+      "w": "Sol cleared the second peak",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "Ten cards in a row without drawing, the first time",
+      "w": "Sol is on a run of ten",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "fivehands",
+    "name": "Five Hands",
+    "lines": [
+     {
+      "m": "The 19th of 20 cards is placed",
+      "w": "Sol is on the last card",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "A finished row makes a straight flush, the best hand",
+      "w": "Sol made a straight flush",
+      "sent": "",
+      "phone": "work out",
+      "kept": "replay"
+     }
+    ],
+    "note": "Everyone has the same cards, so the second line hints that a straight flush can be made. Leave it out if that’s too much."
+   },
+   {
+    "t": "rummy",
+    "name": "Rummy Rush",
+    "lines": [
+     {
+      "m": "Six of their seven cards are in sets or runs",
+      "w": "Sol is one card from going out",
+      "sent": "score",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   }
+  ]
+ },
+ {
+  "label": "Action",
+  "rows": [
+   {
+    "t": "flip",
+    "name": "Roofbound",
+    "lines": [
+     {
+      "m": "30 gates cleared in a row",
+      "w": "Sol cleared 30 gates in a row",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "The tenth gold landing, the most that score",
+      "w": "Sol has ten gold landings",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "Everyone meets the gates together, so several clean players could fire the first line at once."
+   },
+   {
+    "t": "swing",
+    "name": "Grappler",
+    "lines": [
+     {
+      "m": "90% of the course done",
+      "w": "Sol is near the finish line",
+      "sent": "place",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "The first time the pterodactyl catches them",
+      "w": "Sol was caught by the pterodactyl",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "Easy has no chase."
+   },
+   {
+    "t": "ricochet",
+    "name": "Moon Climb",
+    "lines": [
+     {
+      "m": "90% of the tower climbed",
+      "w": "Sol is close to the summit",
+      "sent": "place",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "bastion",
+    "name": "Iron Wall",
+    "lines": [
+     {
+      "m": "The base's health reaches nothing",
+      "w": "Sol lost the base",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "In place of “finished”."
+   },
+   {
+    "t": "skyline",
+    "name": "High Rise",
+    "lines": [
+     {
+      "m": "The 30th of 40 floors lands",
+      "w": "Sol is 30 floors up",
+      "sent": "score",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "The 40th floor ends the run."
+   },
+   {
+    "t": "orbit",
+    "name": "Orbit",
+    "lines": [
+     {
+      "m": "Planet 35 of 40, the last checkpoint",
+      "w": "Sol reached the last checkpoint",
+      "sent": "place",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "Their first trip through a black hole",
+      "w": "Sol flew through a black hole",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "Easy has no black holes."
+   },
+   {
+    "t": "nightshift",
+    "name": "Night Shift",
+    "lines": [
+     {
+      "m": "They leave the second floor and reach the Treasury, the last of three",
+      "w": "Sol is on the last floor",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "The gold bar on the last floor is picked up",
+      "w": "Sol took the last gold bar",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "First time only, as being spotted puts the bar back."
+   },
+   {
+    "t": "storm",
+    "name": "The Storm",
+    "lines": [
+     {
+      "m": "The hit that ends their run before the 90 seconds are up",
+      "w": "Sol was struck down",
+      "sent": "finish",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "In place of “finished”."
+   },
+   {
+    "t": "chargebank",
+    "name": "Charge & Bank",
+    "lines": [
+     {
+      "m": "A deposit made at the full ×6 multiplier",
+      "w": "Sol banked at ×6",
+      "sent": "",
+      "phone": "work out",
+      "kept": "replay"
+     },
+     {
+      "m": "A surge wipes a charge that had reached ×6",
+      "w": "Sol lost a ×6 charge",
+      "sent": "",
+      "phone": "work out",
+      "kept": "replay"
+     }
+    ],
+    "note": "Nothing for banking just before a surge: it would tell everyone the warning is real."
+   },
+   {
+    "t": "vertigo",
+    "name": "Vertigo",
+    "lines": [
+     {
+      "m": "90% of the course done",
+      "w": "Sol is near the finish gate",
+      "sent": "place",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "swerve",
+    "name": "Swerve",
+    "lines": [
+     {
+      "m": "One Lance shot breaks six rocks or more, a whole storm column",
+      "w": "Sol broke six rocks with one Lance",
+      "sent": "",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "divide",
+    "name": "The Divide",
+    "lines": [
+     {
+      "m": "Their land first reaches the target",
+      "w": "Sol reached the land target",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "The third and last beacon is taken",
+      "w": "Sol has all three beacons",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "reactor",
+    "name": "The Reactor",
+    "lines": [
+     {
+      "m": "The heat reaches the top and the run ends early",
+      "w": "Sol had a meltdown",
+      "sent": "finish",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "The last alarm is fixed with every one fixed cleanly",
+      "w": "Sol cleared every alarm cleanly",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "The meltdown line takes the place of “finished”."
+   }
+  ]
+ },
+ {
+  "label": "Strategy",
+  "rows": [
+   {
+    "t": "tilt",
+    "name": "Tilt",
+    "lines": [
+     {
+      "m": "The last maze but one is done",
+      "w": "Sol is on the last maze",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "matchup",
+    "name": "Gemstone",
+    "lines": [
+     {
+      "m": "Their first jackpot gem goes off",
+      "w": "Sol set off a jackpot gem",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "Every colour's goal is down to nothing left",
+      "w": "Sol met every colour goal",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "bubble",
+    "name": "Coral Pop",
+    "lines": [
+     {
+      "m": "The sixth and last chest is freed",
+      "w": "Sol freed all six chests",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "inkbridge",
+    "name": "Rainbow Bridge",
+    "lines": [
+     {
+      "m": "The ninth coin is potted and level 10 of 10 opens",
+      "w": "Sol is on the last level",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "circuit",
+    "name": "Circuit Duel",
+    "lines": [
+     {
+      "m": "24 fresh tiles in a row, the streak that earns full marks",
+      "w": "Sol ran 24 fresh tiles in a row",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "outpost",
+    "name": "Outpost",
+    "lines": [
+     {
+      "m": "The last wave is sent in",
+      "w": "Sol is facing the last wave",
+      "sent": "",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   }
+  ]
+ },
+ {
+  "label": "Word",
+  "rows": [
+   {
+    "t": "letterwheel",
+    "name": "Roundabout",
+    "lines": [],
+    "note": "One crossword filled in slot by slot, with nothing part-way but a count."
+   },
+   {
+    "t": "strikeout",
+    "name": "Strikeout",
+    "lines": [
+     {
+      "m": "The fourth of the five words is solved",
+      "w": "Sol is on the last word",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "swapword",
+    "name": "Swapword",
+    "lines": [],
+    "note": "One board of crossing words that all come right together at the end."
+   },
+   {
+    "t": "wordthief",
+    "name": "Word Thief",
+    "lines": [
+     {
+      "m": "Their points first reach the goal; they play on for extra points",
+      "w": "Sol reached the goal",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "tilegrid",
+    "name": "Interlock",
+    "lines": [],
+    "note": "One free crossword; the next step after building is the finish."
+   },
+   {
+    "t": "wordhunt",
+    "name": "Forage",
+    "lines": [
+     {
+      "m": "Their points reach the round's target; they can play on to light more tiles",
+      "w": "Sol reached the target",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "If they finish moments later, only “finished” shows."
+   },
+   {
+    "t": "wordsearch",
+    "name": "Lookout",
+    "lines": [
+     {
+      "m": "Every listed word is found; only the hidden message challenge is left",
+      "w": "Sol found every word",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "wordslide",
+    "name": "Slider",
+    "lines": [
+     {
+      "m": "Every row but one is a word, which opens the last-row letter swap. Fire the first time only.",
+      "w": "Sol has one row left",
+      "sent": "",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "wordsmith",
+    "name": "Nucleus",
+    "lines": [
+     {
+      "m": "They play a word using every tile, which refills the ring; once a round at most",
+      "w": "Sol played the every-tile word",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   }
+  ]
+ },
+ {
+  "label": "Number",
+  "rows": [
+   {
+    "t": "balance",
+    "name": "Counterweight",
+    "lines": [
+     {
+      "m": "Normal only: the first pair of scales balances and the second pair opens",
+      "w": "Sol is on the last pair of scales",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "Normal only. The other levels have one pair of scales."
+   },
+   {
+    "t": "checkout",
+    "name": "Checkout",
+    "lines": [
+     {
+      "m": "Only the last target is left: the third on Easy, the fifth on other levels. A reset can send them back to the start, so fire the first time only.",
+      "w": "Sol is on the last target",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "numline",
+    "name": "Ballpark",
+    "lines": [
+     {
+      "m": "Ten of the 15 numbers are placed and the third line opens",
+      "w": "Sol is on the last line",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "numpyramid",
+    "name": "Integer Pyramid",
+    "lines": [
+     {
+      "m": "The first pair of pyramids passes its check and the second pair opens",
+      "w": "Sol is on the last two pyramids",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "kakuro",
+    "name": "Kakuro",
+    "lines": [],
+    "note": "One grid with no stages; nothing to report before the finish."
+   },
+   {
+    "t": "target",
+    "name": "Exact",
+    "lines": [
+     {
+      "m": "Hard and Expert only: only the last target is left, the second on Hard and the third on Expert",
+      "w": "Sol is on the last target",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "Hard and Expert only."
+   }
+  ]
+ },
+ {
+  "label": "Speed",
+  "rows": [
+   {
+    "t": "chain",
+    "name": "Don’t Break the Chain",
+    "lines": [
+     {
+      "m": "The last board starts: the sixth on Easy, the eighth on other levels. A break only restarts that board, so fire once.",
+      "w": "Sol is on the last board",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "clayshoot",
+    "name": "Pull!",
+    "lines": [
+     {
+      "m": "Not on Easy: the last group of clays has flown and they hit every clay of every pair (and every triple on Expert)",
+      "w": "Sol hit every pair",
+      "sent": "",
+      "phone": "work out",
+      "kept": "yes"
+     }
+    ],
+    "note": "Not on Easy."
+   },
+   {
+    "t": "numhunt",
+    "name": "Ascend",
+    "lines": [],
+    "note": "One long count upwards with no stages."
+   },
+   {
+    "t": "snap",
+    "name": "Snap",
+    "lines": [],
+    "note": "Everyone plays the same cards at the same pace, so any stage would come from everyone at once."
+   },
+   {
+    "t": "truecolours",
+    "name": "True Colours",
+    "lines": [],
+    "note": "Twenty quick cards with no stages; the pass mark comes seconds before the end."
+   },
+   {
+    "t": "sprint",
+    "name": "Hundred Metres",
+    "lines": [],
+    "note": "The race lasts seconds and the last hurdle is almost at the line, so finished says it."
+   },
+   {
+    "t": "tendrop",
+    "name": "Tenfall",
+    "lines": [
+     {
+      "m": "Only the last target is left: the eighth on Easy and Expert, the tenth on Normal and Hard",
+      "w": "Sol is on the last target",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "whack",
+    "name": "Bonk",
+    "lines": [
+     {
+      "m": "They hit 20 gophers in a row with no wrong tap. A miss starts the count again, so fire the first time only.",
+      "w": "Sol hit 20 gophers in a row",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "20 is my number, to be set from real runs."
+   }
+  ]
+ },
+ {
+  "label": "Attention",
+  "rows": [
+   {
+    "t": "bomb",
+    "name": "Bomb Defusal",
+    "lines": [],
+    "note": "One panel; the agreed design shows other players' finishes only."
+   },
+   {
+    "t": "cups",
+    "name": "Three Cups",
+    "lines": [
+     {
+      "m": "They have picked the right cup after ten shuffles in a row, of the 12 in a round; can only happen once",
+      "w": "Sol got 10 shuffles right in a row",
+      "sent": "",
+      "phone": "work out",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "maze",
+    "name": "Labyrinth",
+    "lines": [
+     {
+      "m": "Hard and Expert only: they take the last key, two on Hard and four on Expert, and only the exit is left",
+      "w": "Sol has every key",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "Hard and Expert only."
+   },
+   {
+    "t": "pairmatch",
+    "name": "Matchmaker",
+    "lines": [],
+    "note": "One board of pairs; nothing part-way but a count of pairs."
+   },
+   {
+    "t": "landing",
+    "name": "Landing Lights",
+    "lines": [
+     {
+      "m": "Their landings reach the level's goal (18 on Easy, 26 on Normal, 32 on Hard, 38 on Expert; a low-fuel plane counts two) with planes still coming",
+      "w": "Sol reached the landing goal",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "Two of their planes touch, which ends their run early",
+      "w": "Sol had two planes touch",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "The planes-touch line takes the place of “finished”."
+   },
+   {
+    "t": "commonground",
+    "name": "Common Ground",
+    "lines": [],
+    "note": "One run of quick pairs that ends as soon as the goal is reached."
+   },
+   {
+    "t": "spotdiff",
+    "name": "Double Take",
+    "lines": [
+     {
+      "m": "They move on to the second of the two pictures",
+      "w": "Sol is on the second picture",
+      "sent": "",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   }
+  ]
+ },
+ {
+  "label": "Pattern",
+  "rows": [
+   {
+    "t": "blockparty",
+    "name": "Tessellate",
+    "lines": [],
+    "note": "One board; pieces down is only progress, and any piece can be lifted again."
+   },
+   {
+    "t": "flow",
+    "name": "Chroma Lines",
+    "lines": [],
+    "note": "One board; pairs joined is only progress, and a finished line can be cut again."
+   },
+   {
+    "t": "gravity",
+    "name": "Topsy-Turvy",
+    "lines": [
+     {
+      "m": "The last board comes up (board 3 of 3; board 2 of 2 on Easy)",
+      "w": "Sol is on the last board",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "iceslide",
+    "name": "Skid",
+    "lines": [
+     {
+      "m": "Their first fall into a hole, which puts them and the ice back to the start",
+      "w": "Sol fell and is back at the start",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "A setback."
+   },
+   {
+    "t": "laser",
+    "name": "Lightbender",
+    "lines": [
+     {
+      "m": "The first safe shot that lights every gem but one",
+      "w": "Sol lit all but one gem",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     },
+     {
+      "m": "One shot left after a miss",
+      "w": "Sol is on their last shot",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "“Last shot” is this game’s own “last life”."
+   },
+   {
+    "t": "pipes",
+    "name": "Pipeline",
+    "lines": [
+     {
+      "m": "The first time they open the red valve",
+      "w": "Sol let the water in",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "The valve can be opened early, so it says they’ve committed, not that they’re ahead."
+   },
+   {
+    "t": "push",
+    "name": "Heave",
+    "lines": [],
+    "note": "One board, and a parked crate can be moved off its mark again, so a count of crates parked is progress and not a moment."
+   },
+   {
+    "t": "rings",
+    "name": "Turntable",
+    "lines": [],
+    "note": "One board; jewels lined up come and go with every turn, and only the last turn settles it."
+   },
+   {
+    "t": "trio",
+    "name": "Trio",
+    "lines": [
+     {
+      "m": "The goal is reached (10 trios on Normal; 6, 12 or 10 on Easy, Hard and Expert). Play goes on for extra trios, so this is not the finish",
+      "w": "Sol reached the goal",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "blueprint",
+    "name": "Blueprint",
+    "lines": [],
+    "note": "One board; the first right Check ends the round, so there is nothing before the finish."
+   },
+   {
+    "t": "untangle",
+    "name": "Untangle",
+    "lines": [],
+    "note": "One board; fewer knots is only progress and can go back up with the next drag."
+   },
+   {
+    "t": "unblock",
+    "name": "Gridlock",
+    "lines": [],
+    "note": "One board, done only when every marked vehicle is at its gate together; one parked vehicle may have to move again."
+   }
+  ]
+ },
+ {
+  "label": "Logic",
+  "rows": [
+   {
+    "t": "balltrack",
+    "name": "Ball Tracker",
+    "lines": [
+     {
+      "m": "A Go sends home every marble but one, for the first time, and more than the board sends by itself. Not on Easy, where the board often starts one short",
+      "w": "Sol got all but one marble home",
+      "sent": "",
+      "phone": "work out",
+      "kept": "replay"
+     }
+    ],
+    "note": "Not on Easy, where the board often starts one short."
+   },
+   {
+    "t": "minesweeper",
+    "name": "Minefield",
+    "lines": [
+     {
+      "m": "Their first mine hit only; later hits stay quiet",
+      "w": "Sol hit a mine",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "A setback: a hit costs points and play goes on."
+   },
+   {
+    "t": "flood",
+    "name": "Colour Flood",
+    "lines": [
+     {
+      "m": "The two corners join into one flood",
+      "w": "Sol joined the two corners",
+      "sent": "",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "lightup",
+    "name": "Lamplighter",
+    "lines": [],
+    "note": "One board; squares lit is only progress."
+   },
+   {
+    "t": "sudoku",
+    "name": "Box Six",
+    "lines": [],
+    "note": "One grid; squares filled is only progress and does not show whether they are right."
+   },
+   {
+    "t": "nonogram",
+    "name": "Mosaic",
+    "lines": [],
+    "note": "One picture; lines matched is only progress, and any word about the picture would spoil it."
+   },
+   {
+    "t": "safe",
+    "name": "Safe Cracker",
+    "lines": [],
+    "note": "Try unlocks once the opened clues leave one code, but anyone can tap the free keys in the first seconds, so it says little about who is ahead."
+   },
+   {
+    "t": "shikaku",
+    "name": "Shikaku",
+    "lines": [],
+    "note": "One board; the share covered is only progress and does not show whether it is right."
+   },
+   {
+    "t": "fences",
+    "name": "Loopline",
+    "lines": [],
+    "note": "One loop; it either closes and finishes the round or it does not."
+   },
+   {
+    "t": "fillomino",
+    "name": "Regions",
+    "lines": [],
+    "note": "One board; regions done is only progress."
+   },
+   {
+    "t": "bridges",
+    "name": "Island Link",
+    "lines": [],
+    "note": "One board; islands done is only progress."
+   },
+   {
+    "t": "queens",
+    "name": "Crowns",
+    "lines": [],
+    "note": "One board; crowns placed is only progress and does not show whether they are right."
+   },
+   {
+    "t": "roundtrip",
+    "name": "Round Trip",
+    "lines": [
+     {
+      "m": "Their first closed loop. They can still open it and look for a shorter one until they press Finish",
+      "w": "Sol closed their loop",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "codebreaker",
+    "name": "Codebreaker",
+    "lines": [
+     {
+      "m": "One try left and the code not cracked",
+      "w": "Sol is on their last try",
+      "sent": "",
+      "phone": "yes",
+      "kept": "yes"
+     }
+    ],
+    "note": "This game’s own “last life”."
+   },
+   {
+    "t": "tubes",
+    "name": "Polypotions",
+    "lines": [],
+    "note": "One rack; flasks corked is only progress."
+   },
+   {
+    "t": "tents",
+    "name": "Tents and Trees",
+    "lines": [],
+    "note": "One board of placements; tents pitched is only progress, and saying one is right would give the answer away."
+   },
+   {
+    "t": "tower",
+    "name": "Hanoi",
+    "lines": [
+     {
+      "m": "The largest ring lands on the gold post for the first time: the turning point, since every other ring stacks on it",
+      "w": "Sol got the biggest ring home",
+      "sent": "",
+      "phone": "yes",
+      "kept": "replay"
+     }
+    ],
+    "note": ""
+   },
+   {
+    "t": "trail",
+    "name": "Trail",
+    "lines": [],
+    "note": "One path on one board; its length is only progress, and it can be taken back."
+   }
+  ]
+ }
+]

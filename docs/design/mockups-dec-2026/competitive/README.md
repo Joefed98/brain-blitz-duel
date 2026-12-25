@@ -2,6 +2,17 @@
 
 Pictures only. Nothing in the app or its checks changed, and this branch is never merged. Open `index.html` for the gallery (it needs `img/` and `clips/` beside it).
 
+## Round 3
+
+Joe passed the full-page radar (B, now with the time small and quiet), the career rating box (C) and all three Daily cards, with one rule: a part-filled square fills in proportion to the score.
+
+| Piece | Drawn | Recommended |
+|---|---|---|
+| Spectator view | D, live tabs; E, opens up (both combine round 2's A and C) | **D**: nearly the full-size game with the other player's still moving in view, and no modes |
+| In-game event line | A kill feed at the top beside A's slot, same moments, room of 16 at its busiest | **A**: never sits on the game |
+| Lines by game | 100 lines across 78 of the 108 games, in the gallery and in `source/lines.json` | Start with the 14 other phones could show today |
+| Daily results card | A, B and C with exact fills | **A**: names each category, so anyone can read it |
+
 ## Round 2
 
 Joe passed the event feed (A) and the career page and report (A, apart from its rating box). This round redraws the rest, three directions each, at 390×844 and 375×667.
@@ -30,7 +41,8 @@ Assumptions about data that doesn't exist yet are under each screen in the galle
 - `img/<screen><direction>-<n>-<state>-<size>.webp`, twice the size in pixels.
 - `clips/4<direction>-found.mp4` (found at 5.6 s) and `-long-wait.mp4` (0:27 to 0:34), 390×844.
 - Round 2 names start with `w` (watching), `s` (searching), `e` (event line), `d` (Daily) or `c` (career box), then the direction.
-- `source/`: `feed.tsx`, `watch.tsx`, `career.tsx`, `search.tsx` (the pages), `kit.tsx` (the cast), `mock.css`, `jobs.ts` (every picture), `shots.ts`, `film.ts`, `gallery.ts`. Round 2 adds `watch2.tsx`, `radar2.tsx`, `line.tsx`, `daily.tsx`, `round2.css`, `film2.ts`, and the game footage: `runs.json` (runs by the app's own practice bots on one deal), `play.tsx` and `footage.ts` to film them, `rec.tsx` to play them back. The filmed frames aren't kept here.
+- Round 3 names start with `wD`, `wE` (spectator), `kF` (feed) and `kA` (the slot at the same moments). The radars, rating boxes and header line turned down in round 2 are in this branch's history.
+- `source/`: `feed.tsx`, `watch.tsx`, `career.tsx`, `search.tsx` (the pages), `kit.tsx` (the cast), `mock.css`, `jobs.ts` (every picture), `shots.ts`, `film.ts`, `gallery.ts`. Round 2 adds `watch2.tsx`, `radar2.tsx`, `line.tsx`, `daily.tsx`, `round2.css`, `film2.ts`; round 3 adds `watch3.tsx`, `line3.tsx`, `round3.css` and `lines.json`. The game footage is `runs.json` (runs by the app's own practice bots on one deal), `play.tsx` and `footage.ts` to film them, `rec.tsx` to play them back. The filmed frames aren't kept here.
 
 ## Drawing them again
 

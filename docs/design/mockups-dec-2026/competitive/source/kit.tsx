@@ -15,7 +15,7 @@ export interface Who { id: string; name: string; colour: number; av: string; art
 const w = (id: string, name: string, colour: number, av: string, art: string, frame: string, rating: number, nc?: string, badges: string[] = [], title = "Rookie"): Who => ({ id, name, colour, av, art, frame, rating, title, badges, ...(nc ? { nc } : {}) });
 
 /** The cast. `long` swaps every name for a realistic one at the 16-character limit. */
-const LONG: Record<string, string> = { mar: "AlexandriaRiver1", kez: "Sam_Speedrunner1", maya: "MegaVoltage_2026", kit: "Quintessential_1", jo: "Thunderstruck_22", sol: "Lightning_Bolt_7", bea: "Electromagnetic9", finn: "Supercalifragil_", priya: "NightOwl_Gaming_" };
+const LONG: Record<string, string> = { mar: "AlexandriaRiver1", kez: "Sam_Speedrunner1", maya: "MegaVoltage_2026", kit: "Quintessential_1", jo: "Thunderstruck_22", sol: "Lightning_Bolt_7", bea: "Electromagnetic9", finn: "Supercalifragil_", priya: "NightOwl_Gaming_", nate: "Nathaniel_Woods1", ivy: "IvyLeagueGamer22", ravi: "RaviTheMagician_", lou: "LouLou_Wonders99", tess: "TesseractMaster1", omar: "OmarComesAgain_7" };
 const CAST: Record<string, Who> = {
   me: w("me", "TheInventor_2026", 4, "captain-joulz", "neon-skyline", "gold", 1482, undefined, ["hot-streak", "comeback-kid"], "Founding Player"),
   mar: w("mar", "Marlowe", 16, "flightpath", "galaxy", "diamond", 1559, undefined, ["century"], "Arena Champion"),
@@ -27,13 +27,16 @@ const CAST: Record<string, Who> = {
   bea: w("bea", "Bea", 8, "gemstone", "emerald", "bronze", 1503),
   finn: w("finn", "Finn", 14, "pinball", "neon-wave", "neon-circuit", 1398),
   priya: w("priya", "Priya_P", 3, "tempo", "crimson", "silver", 1420),
+  // Six more for a full room of 16 (round 3).
+  nate: w("nate", "Nate", 2, "hover", "static", "bronze", 1388), ivy: w("ivy", "Ivy", 10, "gemstone", "emerald", "silver", 1475), ravi: w("ravi", "Ravi_10", 1, "apex", "sunset", "gold", 1440),
+  lou: w("lou", "Lou", 6, "orbit", "frost", "bronze", 1362), tess: w("tess", "Tess", 20, "pinball", "neon-wave", "silver", 1431), omar: w("omar", "Omar", 22, "meteor", "galaxy", "gold", 1498),
 };
 export let LONG_ON = false;
 export const setLong = (v: boolean) => { LONG_ON = v; };
 export const who = (id: string): Who => ({ ...CAST[id]!, name: LONG_ON && LONG[id] ? LONG[id]! : CAST[id]!.name });
 export const name = (id: string) => who(id).name;
 export const pcol = (id: string) => `var(--jz-player-${CAST[id]!.colour})`;
-export const PC: Record<string, string> = { me: "#8A65F0", mar: "#0087C7", kez: "#DFD855", maya: "#76F4F4", kit: "#FF7F7F", jo: "#FFAF00", sol: "#8D97F4", bea: "#A7E9A4", finn: "#FF87FF", priya: "#D45389" };
+export const PC: Record<string, string> = { me: "#8A65F0", mar: "#0087C7", kez: "#DFD855", maya: "#76F4F4", kit: "#FF7F7F", jo: "#FFAF00", sol: "#8D97F4", bea: "#A7E9A4", finn: "#FF87FF", priya: "#D45389", nate: "#ED3920", ivy: "#00A85D", ravi: "#E3945F", lou: "#77C1DD", tess: "#FFCFEF", omar: "#00C73F" };
 export const look = (p: Who) => ({ cardArt: `card-art.${p.art}`, frame: `frame.${p.frame}`, nameColour: p.nc ?? null, avatar: { id: p.av, colour: p.colour, gem: null } });
 export const rank = (r: number) => ({ ...tierFor(r, null), rating: r });
 export const card = (id: string) => {

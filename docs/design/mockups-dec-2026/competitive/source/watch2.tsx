@@ -7,23 +7,23 @@ import type { CSSProperties, ReactNode } from "react";
 import { Disc, Eye, FitText, Icon, Live, Name, PC, name } from "./kit";
 import { io, seg } from "./search";
 import { Board, Rec, live, small } from "./rec";
-const v = (o: Record<string, string | number>) => o as CSSProperties;
+export const v = (o: Record<string, string | number>) => o as CSSProperties;
 export interface WP { v: 1 | 2 | 3; kind: "ranked" | "puzzle" | "room"; on?: string; t?: number; /** ms at which the watcher switches, and to whom. */ sw?: number; to?: string; sheet?: boolean; done?: boolean }
-const A = "maya", B = "priya", RUN: Record<string, string> = { maya: "breaker-average-3", priya: "breaker-great-3", sol: "racing-great-3", kez: "racing-average-3", bea: "racing-good-3", jo: "racing-good-11" };
-const REC: Record<string, string> = { maya: "brk-a", priya: "brk-b", sol: "rac-sol", kez: "rac-kez", bea: "rac-bea", jo: "rac-jo" };
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, "0")}`;
+export const A = "maya", B = "priya", RUN: Record<string, string> = { maya: "breaker-average-3", priya: "breaker-great-3", sol: "racing-great-3", kez: "racing-average-3", bea: "racing-good-3", jo: "racing-good-11" };
+export const REC: Record<string, string> = { maya: "brk-a", priya: "brk-b", sol: "rac-sol", kez: "rac-kez", bea: "rac-bea", jo: "rac-jo" };
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, "0")}`;
 const share = (id: string) => (id === A ? 9 : 91); // 1 and 10 of 11 pairs, as their boards show
-const Bk = () => <span className="w2-x"><Icon name="back" size={22} /></span>;
-const Hd = ({ title, sub }: { title: string; sub: string }) => <header className="w2-h"><Bk /><div><b>{title}</b><FitText as="span">{sub}</FitText></div><Live /></header>;
-const val = (id: string, k: string, t: number) => (k === "puzzle" ? `${share(id)}%` : String(live(RUN[id]!, t).score));
-const num = (id: string, k: string, t: number) => (k === "puzzle" ? share(id) : live(RUN[id]!, t).score);
-const ahead = (k: string, t: number) => { const a = num(A, k, t), b = num(B, k, t); return a === b ? "Level" : `${name(a > b ? A : B)} ${k === "puzzle" ? "is further on" : `leads by ${Math.abs(a - b)}`}`; };
-const Tug = ({ k, t }: { k: string; t: number }) => { const a = num(A, k, t), b = num(B, k, t); return <div className="w2-tug"><i style={{ width: `${50 + Math.max(-38, Math.min(38, (a - b) * (k === "puzzle" ? 1 : 3)))}%` }} /><u /></div>; };
+export const Bk = () => <span className="w2-x"><Icon name="back" size={22} /></span>;
+export const Hd = ({ title, sub }: { title: string; sub: string }) => <header className="w2-h"><Bk /><div><b>{title}</b><FitText as="span">{sub}</FitText></div><Live /></header>;
+export const val = (id: string, k: string, t: number) => (k === "puzzle" ? `${share(id)}%` : String(live(RUN[id]!, t).score));
+export const num = (id: string, k: string, t: number) => (k === "puzzle" ? share(id) : live(RUN[id]!, t).score);
+export const ahead = (k: string, t: number) => { const a = num(A, k, t), b = num(B, k, t); return a === b ? "Level" : `${name(a > b ? A : B)} ${k === "puzzle" ? "is further on" : `leads by ${Math.abs(a - b)}`}`; };
+export const Tug = ({ k, t }: { k: string; t: number }) => { const a = num(A, k, t), b = num(B, k, t); return <div className="w2-tug"><i style={{ width: `${50 + Math.max(-38, Math.min(38, (a - b) * (k === "puzzle" ? 1 : 3)))}%` }} /><u /></div>; };
 /** The lead so far, from the two runs' own scores. */
-const Lead = ({ t, w = 230, h = 40 }: { t: number; w?: number; h?: number }) => { const N = 44, end = 1500 + t * 0.06, d = Array.from({ length: N + 1 }, (_, i) => { const tick = (end * i) / N; return live(RUN[A]!, 0, tick).score - live(RUN[B]!, 0, tick).score; }), m = Math.max(4, ...d.map(Math.abs)), X = (i: number) => (i / N) * w * 0.9, Y = (q: number) => h / 2 - (q / m) * (h / 2 - 4), p = `M0 ${h / 2} ${d.map((q, i) => `L${X(i).toFixed(1)} ${Y(q).toFixed(1)}`).join(" ")} L${X(N)} ${h / 2}Z`; return <svg className="w2-ld" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="The lead through the game"><defs><clipPath id="u2"><rect width={w} height={h / 2} /></clipPath><clipPath id="d2"><rect y={h / 2} width={w} height={h / 2} /></clipPath></defs><path d={p} fill="var(--a)" clipPath="url(#u2)" /><path d={p} fill="var(--b)" clipPath="url(#d2)" /><line x2={w} y1={h / 2} y2={h / 2} stroke="#8FA0CF" strokeWidth="1.5" /><circle cx={X(N)} cy={Y(d[N]!)} r="4.5" fill="#fff" /></svg>; };
-const Shot = ({ id, k, t, h, w, H }: { id: string; k: string; t: number; h: number; w?: number; H?: number }) => (k === "puzzle" ? <Board id={`flow-${id === A ? "a" : "b"}-776`} ms={t} w={w ?? innerWidth} h={H!} /> : <Rec id={`${REC[id]}-${h}`} ms={t} />);
+export const Lead = ({ t, w = 230, h = 40 }: { t: number; w?: number; h?: number }) => { const N = 44, end = 1500 + t * 0.06, d = Array.from({ length: N + 1 }, (_, i) => { const tick = (end * i) / N; return live(RUN[A]!, 0, tick).score - live(RUN[B]!, 0, tick).score; }), m = Math.max(4, ...d.map(Math.abs)), X = (i: number) => (i / N) * w * 0.9, Y = (q: number) => h / 2 - (q / m) * (h / 2 - 4), p = `M0 ${h / 2} ${d.map((q, i) => `L${X(i).toFixed(1)} ${Y(q).toFixed(1)}`).join(" ")} L${X(N)} ${h / 2}Z`; return <svg className="w2-ld" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="The lead through the game"><defs><clipPath id="u2"><rect width={w} height={h / 2} /></clipPath><clipPath id="d2"><rect y={h / 2} width={w} height={h / 2} /></clipPath></defs><path d={p} fill="var(--a)" clipPath="url(#u2)" /><path d={p} fill="var(--b)" clipPath="url(#d2)" /><line x2={w} y1={h / 2} y2={h / 2} stroke="#8FA0CF" strokeWidth="1.5" /><circle cx={X(N)} cy={Y(d[N]!)} r="4.5" fill="#fff" /></svg>; };
+export const Shot = ({ id, k, t, h, w, H }: { id: string; k: string; t: number; h: number; w?: number; H?: number }) => (k === "puzzle" ? <Board id={`flow-${id === A ? "a" : "b"}-776`} ms={t} w={w ?? innerWidth} h={H!} /> : <Rec id={`${REC[id]}-${h}`} ms={t} />);
 /** Where a tap or a swipe lands, in the clips. */
-const Tap = ({ t, sw, x, y }: { t: number; sw?: number | undefined; x: string; y: number }) => { if (!sw) return null; const k = seg(t, sw - 420, sw - 60), o = Math.min(seg(t, sw - 420, sw - 260), 1 - seg(t, sw + 40, sw + 260)); return o > 0 ? <i className="w2-tap" style={{ left: x, top: y, opacity: o, transform: `translate(-50%,-50%) scale(${1.5 - 0.5 * k})` }} /> : null; };
+export const Tap = ({ t, sw, x, y }: { t: number; sw?: number | undefined; x: string; y: number }) => { if (!sw) return null; const k = seg(t, sw - 420, sw - 60), o = Math.min(seg(t, sw - 420, sw - 260), 1 - seg(t, sw + 40, sw + 260)); return o > 0 ? <i className="w2-tap" style={{ left: x, top: y, opacity: o, transform: `translate(-50%,-50%) scale(${1.5 - 0.5 * k})` }} /> : null; };
 
 function Ranked1({ kind: k, on = A, t = 5000, sw, to }: WP) {
   const s = small(), me = sw && t >= sw ? to! : on, other = me === A ? B : A, q = sw && t >= sw ? io(seg(t, sw, sw + 320)) : 1, H = s ? 443 : 596;
@@ -52,11 +52,11 @@ function Ranked3({ kind: k, on = A, t = 5000, sw, to }: WP) {
 /* ---- a room of eight, round 4 of 6 */
 const BASE: Record<string, number> = { sol: 498, kez: 511, bea: 493, jo: 487, maya: 480, kit: 441, finn: 440, priya: 402 }, AS: Record<string, [string, number]> = { maya: ["bea", 0.86], kit: ["jo", 0.95], finn: ["kez", 0.8], priya: ["sol", 0.78] };
 const pts = (id: string, t: number) => (AS[id] ? Math.round(live(RUN[AS[id]![0]]!, t).score * AS[id]![1]) : live(RUN[id]!, t).score);
-const table = (t: number) => Object.keys(BASE).map((id) => ({ id, s: BASE[id]! + pts(id, t), l: pts(id, t) })).sort((a, b) => b.s - a.s);
+export const table = (t: number) => Object.keys(BASE).map((id) => ({ id, s: BASE[id]! + pts(id, t), l: pts(id, t) })).sort((a, b) => b.s - a.s);
 const ord = (i: number) => ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"][i]!;
-const gap = (rows: ReturnType<typeof table>, i: number) => (i === 0 ? `${rows[0]!.s - rows[1]!.s} ahead` : `${rows[i - 1]!.s - rows[i]!.s} behind ${name(rows[i - 1]!.id)}`);
-const Chips = ({ rows, on }: { rows: ReturnType<typeof table>; on: string }) => <div className="w2-ch">{rows.map((r, i) => <div key={r.id} style={v({ "--c": PC[r.id]! })} data-on={r.id === on ? "" : undefined}><i>{i + 1}</i><Disc id={r.id} s={34} /><b>{r.s}</b></div>)}</div>;
-const Sub = "Round 4 of 6, Apex";
+export const gap = (rows: ReturnType<typeof table>, i: number) => (i === 0 ? `${rows[0]!.s - rows[1]!.s} ahead` : `${rows[i - 1]!.s - rows[i]!.s} behind ${name(rows[i - 1]!.id)}`);
+export const Chips = ({ rows, on }: { rows: ReturnType<typeof table>; on: string }) => <div className="w2-ch">{rows.map((r, i) => <div key={r.id} style={v({ "--c": PC[r.id]! })} data-on={r.id === on ? "" : undefined}><i>{i + 1}</i><Disc id={r.id} s={34} /><b>{r.s}</b></div>)}</div>;
+export const Sub = "Round 4 of 6, Apex";
 function Room1({ on = "sol", t = 4000, sw, to, done }: WP) {
   const s = small(), me = sw && t >= sw ? to! : on, q = sw ? io(seg(t, sw, sw + 340)) : 1, rows = table(t), i = rows.findIndex((r) => r.id === me), H = s ? 495 : 648, at = rows.findIndex((r) => r.id === to);
   return <div className="w2 rm"><Hd title="Room BOLT" sub={Sub} /><div className="w2-now" style={v({ "--c": PC[me]! })}><i>{i + 1}</i><Disc id={me} s={s ? 28 : 32} /><div><Name id={me} /><FitText as="small">{gap(rows, i)}</FitText></div><strong>{rows[i]!.s}</strong></div>

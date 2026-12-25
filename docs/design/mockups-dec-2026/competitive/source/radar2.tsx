@@ -111,7 +111,7 @@ export function Radar({ dir, t, foundAt = null, cancelAt = null, opp = "mar" }: 
       <div className="rt-page se-vs"><VsScreen match={match} nowMs={0} /></div>
       {g ? <>
         <div className="se-title" style={{ top: g.title.y, opacity: off }}><h1>Searching</h1><p>Mixed, Best of 3</p></div>
-        {dir === "B" ? <div className="r2-core" style={{ top: g.rail.y + g.rail.h / 2, opacity: off }}><b>{clock}</b></div> : null}
+        {dir === "B" ? <div className="r2-hub" style={{ top: g.rail.y + g.rail.h / 2, opacity: off }}><i /><span>{clock}</span></div> : null}
         <div className="se-foot" style={{ top: g.foot, opacity: off }}>
           <div className="se-clock">{dir === "B" ? null : <b>{clock}</b>}<span>{`Rated ${n(mine - b)} to ${n(mine + b)}`}</span></div>
           <p>{late ? "Longer than usual. Nobody’s free yet and there’s no recorded run in range. Still looking." : "If nobody’s free by 0:08, you play a recorded run by a real player. It’s always labelled."}</p>
