@@ -318,6 +318,9 @@ async function main() {
         await page.waitForSelector(".round-intro", { state: "detached", timeout: 30_000 });
         await freezeClock(page);
         await page.waitForTimeout(700);
+        // As for the home-screen app below: a canvas resized just before the clock stopped is blank until the game's next frame.
+        await page.clock.runFor(50);
+        await page.waitForTimeout(100);
         const configs = [...CONFIGS, ...(ARENA_FILL_MOVING.includes(game as never) ? [{ key: "still", label: "iPhone 11 home-screen app, prefers-reduced-motion" } as const] : [])];
         for (const config of configs) {
           const where = `${game} (${gameDisplayName(game)}) ${config.label}`;
