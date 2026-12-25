@@ -3,14 +3,14 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
 const CREST = "M3 3h100v70l-8 17-21 20-21 13-21-13-21-20-8-17z";
 const WEDGE = "M56 4 110 126H2z";
-const BOLT = "M36 3h72L84 51h24L18 128l20-50H4z";
+const BOLT = "M25 4h86L82 42h31L20 126l21-36H4l25-36H4z";
 
 export function TrioBox() {
   const box = usePerformanceBox();
   const pieces = [
     { d: CREST, w: 106, h: 126, name: "crest" },
     { d: WEDGE, w: 112, h: 130, name: "wedge" },
-    { d: BOLT, w: 112, h: 132, name: "bolt" },
+    { d: BOLT, w: 116, h: 132, name: "bolt" },
   ] as const;
   // Three pieces, three parts; a fourth would share the bolt's rail as a small plate under the line.
   const more = box.parts.slice(3);

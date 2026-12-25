@@ -1474,7 +1474,12 @@
 }
 .tr-box-piece[data-piece="bolt"] p {
   top: 39px;
-  right: 6px;
+  right: 10px;
+}
+/* The name sits in the bolt's narrower lower half, clear of both edges. */
+.tr-box-piece[data-piece="bolt"] b:not([data-words]) + span {
+  transform: translateX(-7px);
+  line-height: 23px;
 }
 .tr-box-piece b {
   display: block;
