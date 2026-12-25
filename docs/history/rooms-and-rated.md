@@ -763,4 +763,4 @@
   The Captain's entrance is still the final's alone. `docs/design/room-moments/README.md` has the sheets, the clips and every
   difference.
   theme-check judges the number as text painted through its background, by the pixels drawn for it, at the same 4.5:1
-  (`paintedName` took only `.pcard`; it takes `.pcard, .mstage-num`).
+  (`paintedName` takes `.mstage-num` too).
