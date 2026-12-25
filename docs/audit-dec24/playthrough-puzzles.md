@@ -4,7 +4,7 @@
 
 **15 puzzles pass and 45 had at least one fault.** No puzzle crashed, logged an error or stored 150 or more for an unfinished round. Most faults were in the answer reveal or the intro.
 
-**All but one are now fixed on this branch**, without a change to a rule, a deal, a score or a stamp. The one left is Forage’s speed score, which needs your decision.
+**All are now fixed on this branch.** Only Forage’s speed score needed a new stamp, and you approved it on 25 December. No other rule, deal, score or stamp changed.
 
 ## How it was played
 
@@ -18,11 +18,23 @@ The tool is `scripts/shots/playthrough/run.ts`. It plays with the repo’s own s
 - **Found later.** The faults in Shikaku, Matchmaker, Trio’s intro, Slider’s Reset button, Tessellate’s last gems and Bonk’s rounds with several kinds of mistake were seen while the fixes were being replayed, and added to the table then.
 - Nothing here was tried on a phone.
 
-## Needs your decision
+## Forage’s speed score
 
-**Forage scores Speed 0 on a round that ran to the buzzer after reaching its target.** The server looks for the moment the target was reached in the round’s recorded drafts (`src/lib/duel/wordPlay/forage.server.ts:54`). The play screen only records those drafts for games with a scoring-standard stamp (`src/components/duel/FeedbackStage.tsx:79`), and Forage has none in `src/lib/duel/standard/stamps.ts`. The time is therefore never there, and the reveal says “Target reached 120.0s”. It happens in every mode.
+**The fault.** A round that reached its target and then ran on to the buzzer scored Speed 0, and its reveal said the target came at the last second. The server looks for the moment the target was reached in the round’s timed words, and the play screen never sent the times for Forage.
 
-The fix is to record the drafts for Forage. That changes stored scores, so it needs a new stamp and your yes. It is not changed here.
+**The fix (`wordHuntRev 8`, your yes of 25 December).** The play screen sends them, so Speed counts from the moment the target was reached, whatever happens after. The boards, targets, rules and grader are the same as on 7. Rounds on 7 and older score exactly as before.
+
+Three sample rounds, each played on to the buzzer (the same words at the same times, graded by the server on each stamp):
+
+| Round | Target reached | Before (7) | After (8) |
+|---|---|---|---|
+| Easy, 12 words, 29 of 36 tiles lit | 88 s of 120 | 170 = 150 + 20 coverage + 0 speed | 184 = 150 + 20 + 14 |
+| Normal, 8 words, 24 of 36 tiles lit | 63 s of 100 | 168 = 150 + 18 + 0 | 188 = 150 + 18 + 20 |
+| Hard, 5 words, 24 of 36 tiles lit | 36 s of 80 | 169 = 150 + 19 + 0 | 199 = 150 + 19 + 30 |
+
+In the real app, the audit’s own Easy round went from 169 to 199 and its Expert round from 162 to 192, and the box and the reveal agree with the stored score.
+
+`forage-clock-check` proves it: 700 grades recorded on 7 before the change come out the same, stamp 8 deals the same boards, and all 808 boards reach 200 through the server’s grade.
 
 ## Shared faults
 
@@ -42,7 +54,7 @@ Seriousness: **1** the score or the result is wrong or looks wrong, **2** someth
 | [Nucleus](#wordsmith) | 3 | The reveal shrinks the ring until its letters are about 5 px. The intro’s word list touches its frame and is cut at the edge. | `6d4b2de2b` |
 | [Interlock](#tilegrid) | 3 | At 375 px on Expert the reveal’s tile letters are 9 px. | `e5df853e4` |
 | [Slider](#wordslide) | 3 | At 375 px on Expert the reveal’s tile letters are 9 px. The word just made is printed over the Reset button for a moment. | `e5df853e4` `c64c3fdf3` |
-| [Forage](#wordhunt) | 1 | **Scoring (left, see “Needs your decision”).** A round that reaches the target scores Speed 0 and says “Target reached 120.0s” whenever it runs on to the buzzer, however fast the target came. Easy: 263 of 75 points, 169. Also: the help names a Submit button that is not there, the reveal’s small figures are 6 px, and the intro text touches its frame. | `719f8bbad` (its score is left) |
+| [Forage](#wordhunt) | 1 | **Scoring (fixed on a new stamp, see “Forage’s speed score”).** A round that reaches the target scores Speed 0 and says “Target reached 120.0s” whenever it runs on to the buzzer, however fast the target came. Easy: 263 of 75 points, 169. Also: the help names a Submit button that is not there, the reveal’s small figures are 6 px, and the intro text touches its frame. | `719f8bbad` `815c279d7` |
 | Lookout | Pass |  | |
 | [Roundabout](#letterwheel) | 2 | On Easy the reveal draws the crossword on its side: a different shape from the board just played. The help describes a control that is not there. One intro word is 9.8 px. | `6119fd8da` |
 | Strikeout | Pass |  | |
@@ -102,7 +114,7 @@ Seriousness: **1** the score or the result is wrong or looks wrong, **2** someth
 
 ## After the fixes
 
-The changed puzzles were played again after their fixes. Then all 60 were played again at both sizes, on Easy and Expert, quick and timed out, on the branch with the batch merged in. No crash, no console error, no unfinished round at 150 or more, and none of the faults above is left except Forage’s speed score. After the last merge of the batch (its Practice and countdown fixes) all 60 were played once more at 375 × 667, quick, with the same result. The changed puzzles were also played the slow way once more at 375 × 667.
+The changed puzzles were played again after their fixes. Then all 60 were played again at both sizes, on Easy and Expert, quick and timed out, on the branch with the batch merged in. No crash, no console error, no unfinished round at 150 or more, and none of the faults above is left. Forage’s speed score was fixed afterwards, on its new stamp, and Forage was played again at both sizes, all three ways. After the last merge of the batch (its Practice and countdown fixes) all 60 were played once more at 375 × 667, quick, with the same result. The changed puzzles were also played the slow way once more at 375 × 667.
 
 That second pass found faults in Shikaku, Matchmaker, Trio, Slider, Tessellate and Bonk that the first pass had missed. They are in the table and are fixed. My own reveal change made Bomb Defusal’s reveal resize again and again; that is fixed too (`00d63c4f7`).
 
@@ -125,20 +137,19 @@ Run here one at a time or a few together, not as the full suite. “Fails on the
 | Check | Result |
 |---|---|
 | puzzle-frame-check | **Fails on the batch too**: the same 29 lines. They are in Tents and Trees, Kakuro, Number Pyramid, Exact, Strikeout and Ascend. |
-| bottom-clearance-check | 41 of the 45 changed puzzles pass. Swapword, Ascend and Crowns **fail on the batch too**, on the same background-seam lines. The first game in any run times out here while the server warms up, so Nucleus was measured again in second place, and passes. |
+| bottom-clearance-check | 42 of the 45 changed puzzles pass. Swapword, Ascend and Crowns **fail on the batch too**, on the same background-seam lines. The first game in any run times out here while the server warms up, so Nucleus was measured again in second place, and passes. |
 | theme-check | **Pass**: 593 draws of the reveals and the changed puzzles’ screens. Its rule on old colour names failed on the batch because of a name in Word Thief’s styles; that is renamed here. |
 | no-wrap-check | **Pass**: 344 draws of the reveals and the word, Speed and Attention screens. |
 
-**One check needs your yes**
+**answer-board-size-check, your yes of 25 December**
 
-answer-board-size-check fails on 17 board sizes because of fixes on this branch. Three of them, Pipeline’s, already failed on the batch by less. Its other failures are on the batch too. The recorded boards of Skid, Lightbender and Pipeline are wider than the panel they sit in, which is the cut-off edge that was fixed. Bonk’s and Roundabout’s are the wrong lawn and the crossword on its side. Nothing was changed. The lines are in `scripts/fixtures/answer-board-sizes-main.json`:
+You approved 17 recorded sizes on two conditions.
 
-| Entry | Now | Would become |
+1. *No play board is smaller anywhere.* Measured: the boards of all five games in play, on all four levels at both sizes (40 screens), are the same on this branch as on the batch, to the hundredth of a pixel.
+2. *Each new reveal board is as large as its panel allows.* True for 13 of the 17, which are changed. Skid and Lightbender fill the panel’s width (319 px and 334 px). Bonk fills the width at 390, and at 375 it and Roundabout reach the bottom of their panel.
+
+| Entry | Was | Is now |
 |---|---|---|
-| `pipes 375x667` | `"w": 348.91, "h": 348.91` | `"w": 315, "h": 315` |
-| `pipes 375x667 low` | `"w": 354.89, "h": 354.89` | `"w": 315, "h": 315` |
-| `pipes 390x844` | `"w": 371.57, "h": 371.57` | `"w": 329, "h": 329` |
-| `pipes 390x844 low` | `"w": 371.57, "h": 371.57` | `"w": 329, "h": 329` |
 | `iceslide 375x667 low` | `"w": 345.92, "h": 345.92` | `"w": 319, "h": 319` |
 | `iceslide 390x844` | `"w": 371.57, "h": 371.57` | `"w": 334, "h": 334` |
 | `iceslide 390x844 low` | `"w": 371.57, "h": 371.57` | `"w": 334, "h": 334` |
@@ -153,15 +164,35 @@ answer-board-size-check fails on 17 board sizes because of fixes on this branch.
 | `letterwheel 375x667` | `"w": 319, "h": 261` | `"w": 305.23, "h": 373.06` |
 | `letterwheel 375x667 low` | `"w": 319, "h": 261` | `"w": 305.23, "h": 373.06` |
 
+**Pipeline’s four lines are left as they were.** Its board is drawn in whole-pixel squares, so it stops 4 or 5 px short of the panel (315 of 319, 329 of 334): one more pixel a square would make it 322 and 336. The panel itself is filled.
+
+| Entry | Recorded, unchanged | Drawn now |
+|---|---|---|
+| `pipes 375x667` | `"w": 348.91, "h": 348.91` | `"w": 315, "h": 315` |
+| `pipes 375x667 low` | `"w": 354.89, "h": 354.89` | `"w": 315, "h": 315` |
+| `pipes 390x844` | `"w": 371.57, "h": 371.57` | `"w": 329, "h": 329` |
+| `pipes 390x844 low` | `"w": 371.57, "h": 371.57` | `"w": 329, "h": 329` |
+
+The check was run 10 times on these five games. Each run drew the same sizes, none of the 13 changed lines failed, and only Pipeline did. The whole check still **fails**, on Pipeline and on other games whose failures are on the batch too.
+
+**Two recorded values follow from Forage’s new stamp and need your yes**
+
+| Check | Now | Would become |
+|---|---|---|
+| `scripts/forage-play-check.ts:81` | ``ok(d.wordHuntRev === 7 && …, `${level} seed ${seed}: wordHuntRev 7, the same for everyone`) `` | ``ok(d.wordHuntRev === 8 && …, `${level} seed ${seed}: wordHuntRev 8, the same for everyone`) `` |
+| word-demos-check, Forage’s entry in `scripts/fixtures/word-demos.json` | `"exampleDigest":3919115177,"publicDigest":469237193`, `"wordHuntRev":7` | `"exampleDigest":3981399394,"publicDigest":2865995522`, `"wordHuntRev":8` |
+
+Until then both checks fail on those lines and on nothing else. The demo’s moves and its score (186) do not change. With the second value in place word-demos-check passed all 303 of its checks here; the change was not kept.
+
 **Fail on the batch too, with the same lines**
 
-attention-levels, attention-overhaul, balance-nudge, celebrations, depth-wordhunt, killer-sudoku-stage, logic-1-levels, logic-1-steps, logic-levels, logic-overhaul-1, logic-overhaul-2, minefield-logic, moments-decisions, moments-intro, number-depth, pattern-attention-speed-review-fixes, pattern-overhaul-demos, pattern-overhaul-flow, pattern-overhaul-iceslide, pattern-overhaul-unblock, pattern-overhaul-unblock-levels, pattern-redesign-unblock, presentation-geometry, reveal-beat, reveal-marker, reveal-views, room-practice-parity, small-text, speed-tuning, standard-logic, standard-number, standard-pattern, word-star, wordhunt-levels.
+attention-levels, attention-overhaul, balance-nudge, celebrations, deal-identity (whole rooms), depth-topup, depth-wordhunt, desktop-buttons, killer-sudoku-stage, logic-1-levels, logic-1-steps, logic-levels, logic-overhaul-1, logic-overhaul-2, minefield-logic, moments-decisions, moments-intro, number-depth, pattern-attention-speed-review-fixes, pattern-overhaul-demos, pattern-overhaul-flow, pattern-overhaul-iceslide, pattern-overhaul-unblock, pattern-overhaul-unblock-levels, pattern-redesign-unblock, practice-challenges, presentation-geometry, puzzle-input-tuning, reveal-beat, reveal-marker, reveal-views, room-practice-parity, score-row-other, scoring-audit-arcade, scoring-bands, scoring-rev3, scoring-targets, small-text, speed-tuning, stage-state-reload, standard-logic, standard-number, standard-pattern, strikeout-levels, word-levels-proof, word-star, wordhunt-levels.
 
 Many of these still expect an older stamp or an older look.
 
 **Pass**
 
-arcade-fx, arcade-play (Landing Lights only), arcade-self-replay, ascend-agreed, ascend-discs, attention-box-lines, attention-play, blueprint, blueprint-checked, bomb-v3, brand-copy, bridges, chroma-lanes, ci-shards, clay, clayshoot-agreed, clayshoot-body, codebreaker, codebreaker-agreed, depth-ascend, depth-bonk, depth-labyrinth, depth-letterwheel, depth-matchmaker, depth-pull, depth-swapword, depth-wordslide, depth-wordsmith, design-lint, fences, fillomino, flood-agreed, flood-cycle, flood-wide, forage-play, forage-verdict, game-catalogue, game-guide, game-motifs, gravity-maze, gridlock-joint, haptics, help-scroll, intro-category-line, intro-score-text, killer-sudoku, landing, landing-200, laser-tower-maze, letterwheel, letterwheel-levels, logic-agreed-b-legacy, logic-current, logic-deadline, logic-dec22, logic-grid, logic-polish, logic-review-fixes, loopline-agreed, moments-group4, no-overcharge, no-side-effect-imports, no-wrap, nonogram-pair-flood, nucleus-play, number-batch, number-completion, number-gameplay, number-input, number-levels-balance-target, number-levels-checkout-kakuro, number-overhaul-checkout-kakuro, number-redesign, number-word-review-fixes, pattern-overhaul-blockparty, pattern-overhaul-blockparty-levels, pattern-overhaul-gravity, pattern-overhaul-laser, pattern-overhaul-pipes, pattern-redesign-blockparty, pattern-redesign-flow, pattern-redesign-gravity, pattern-redesign-iceslide, pattern-redesign-laser, pattern-redesign-push, play-control-clearance, polish-a, practice-bests, practice-goals, practice-progress, practice-receipt, puzzle-batch-nov, puzzle-finish, puzzle-notes, puzzle-polish-nov, puzzle-surface, queens, queens-agreed, race-lanes, removed-games, results-meter, reveal-fold, reveal-palette, reveal-reduced-fit, reveal-score, reveal-window, rings5, round-end, round-max, roundabout-play, score-bug, security-fixes, shared-box, shikaku-lightup, signature-beat, slider-play, snap, snap-agreed, sound-controls, sound-review-fixes, speed-demos, speed-levels, speed-overhaul, speed-redesign, sprint, sprint-agreed, standard-attention, standard-word, swapword, swapword-levels, swapword-play, tap-log, tap-mapping, tendrop, tendrop-agreed, tendrop-depth, tessellate-joins, theme, thief-play, tiles-rings, trail, trio, trio-short, truecolours, truecolours-200, truecolours-agreed, tubes-agreed, tubes-safe-bomb, turntable-gears, turntable-turns, untangle, untangle-legal, voice-lines, whack, whack-agreed, word-nov7, word-overhaul, word-play-legacy, word-polish, word-redesign, wordslide-levels, wordsmith-levels, wordsmith-variable, wordthief. `tsc --noEmit` passes.
+arcade-fx, arcade-play (Landing Lights only), arcade-self-replay, ascend-agreed, ascend-discs, attention-box-lines, attention-play, blueprint, blueprint-checked, bomb-v3, brand-copy, bridges, chroma-lanes, ci-shards, clay, clayshoot-agreed, clayshoot-body, codebreaker, codebreaker-agreed, depth-ascend, depth-bonk, depth-labyrinth, depth-letterwheel, depth-matchmaker, depth-pull, depth-swapword, depth-wordslide, depth-wordsmith, design-lint, fences, fillomino, flood-agreed, flood-cycle, flood-wide, forage-clock (new, 10 of 10 runs), forage-verdict, game-catalogue, game-guide, game-motifs, gravity-maze, gridlock-joint, haptics, help-scroll, intro-category-line, intro-score-text, killer-sudoku, landing, landing-200, laser-tower-maze, letterwheel, letterwheel-levels, logic-agreed-b-legacy, logic-current, logic-deadline, logic-dec22, logic-grid, logic-polish, logic-review-fixes, loopline-agreed, moments-group4, no-overcharge, no-side-effect-imports, no-wrap, nonogram-pair-flood, nucleus-play, number-batch, number-completion, number-gameplay, number-input, number-levels-balance-target, number-levels-checkout-kakuro, number-overhaul-checkout-kakuro, number-redesign, number-word-review-fixes, pattern-overhaul-blockparty, pattern-overhaul-blockparty-levels, pattern-overhaul-gravity, pattern-overhaul-laser, pattern-overhaul-pipes, pattern-redesign-blockparty, pattern-redesign-flow, pattern-redesign-gravity, pattern-redesign-iceslide, pattern-redesign-laser, pattern-redesign-push, play-control-clearance, polish-a, practice-bests, practice-goals, practice-progress, practice-receipt, puzzle-batch-nov, puzzle-finish, puzzle-notes, puzzle-polish-nov, puzzle-surface, queens, queens-agreed, race-lanes, removed-games, results-meter, reveal-fold, reveal-palette, reveal-reduced-fit, reveal-score, reveal-window, rings5, round-end, round-max, roundabout-play, score-bug, security-fixes, shared-box, shikaku-lightup, signature-beat, slider-play, snap, snap-agreed, sound-controls, sound-review-fixes, speed-demos, speed-levels, speed-overhaul, speed-redesign, sprint, sprint-agreed, standard-attention, standard-word, swapword, swapword-levels, swapword-play, tap-log, tap-mapping, tendrop, tendrop-agreed, tendrop-depth, tessellate-joins, theme, thief-play, tiles-rings, trail, trio, trio-short, truecolours, truecolours-200, truecolours-agreed, tubes-agreed, tubes-safe-bomb, turntable-gears, turntable-turns, untangle, untangle-legal, voice-lines, whack, whack-agreed, word-nov7, word-overhaul, word-play-legacy, word-polish, word-redesign, wordslide-levels, wordsmith-levels, wordsmith-variable, wordthief. `tsc --noEmit` passes.
 
 
 ## Pictures
