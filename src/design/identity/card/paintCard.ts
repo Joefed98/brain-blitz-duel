@@ -75,6 +75,70 @@ export interface PaintOptions {
   size?: "full" | "mini";
   /** The full card laid out at this DOM width, whatever the box (a live card drawn at 240 and scaled to its place). */
   ref?: number;
+  /** Under the room moments' stage light (stage.css `.mstage-lit`): the player's room colour, which a plain card takes. */
+  lit?: string;
+}
+
+/* ---------------------------------------------------------------- the stage's light on a card */
+
+/** The curve that lifts a card's art (the dark parts most), then its colour: the SVG filter on a live card, the same sums here. */
+export const LIFT = { amplitude: 1.16, exponent: 0.54, saturate: 1.35 };
+const LIFTED = new Uint8ClampedArray(256).map((_, i) => 255 * LIFT.amplitude * (i / 255) ** LIFT.exponent);
+
+/** A picture's pixels lifted, at w x h px. */
+function lifted(img: CanvasImageSource, w: number, h: number): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(img, 0, 0, c.width, c.height);
+  const px = g.getImageData(0, 0, c.width, c.height), d = px.data, s = LIFT.saturate;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = LIFTED[d[i]!]!, gr = LIFTED[d[i + 1]!]!, b = LIFTED[d[i + 2]!]!, grey = (0.213 * r + 0.715 * gr + 0.072 * b) * (1 - s);
+    d[i] = grey + s * r;
+    d[i + 1] = grey + s * gr;
+    d[i + 2] = grey + s * b;
+  }
+  g.putImageData(px, 0, 0);
+  return c;
+}
+interface LitInk {
+  ink: string;
+  name: string;
+  strip: string;
+  base: string;
+  baseLow: string;
+  scrim: string;
+  lamp: string;
+}
+function litInk(): LitInk {
+  const cs = getComputedStyle(document.documentElement), v = (name: string) => cs.getPropertyValue(name).trim();
+  return { ink: v("--jz-lit-ink"), name: v("--jz-lit-name"), strip: v("--jz-lit-strip"), base: v("--jz-lit-base"), baseLow: v("--jz-lit-base-low"), scrim: v("--jz-lit-scrim"), lamp: v("--jz-lit-lamp") };
+}
+/** The lamp above a card's window. */
+function lampOn(ctx: CanvasRenderingContext2D, b: PaintBox, lit: LitInk) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(b.x, b.y, b.w, b.h);
+  ctx.clip();
+  ctx.translate(b.x + b.w / 2, b.y - b.h * 0.08);
+  ctx.scale(b.w * 1.2, b.h * 0.7);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, lit.lamp);
+  g.addColorStop(0.7, fade(lit.lamp, 0));
+  ctx.fillStyle = g;
+  ctx.fillRect(-1, -1, 2, 3);
+  ctx.restore();
+}
+/** `share` of colour a in colour b (hexes), as color-mix(in srgb) does. */
+const mixHex = (a: string, b: string, share: number) => `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share))).join(", ")})`;
+/** A card with no art takes its player's room colour. */
+function litBase(ctx: CanvasRenderingContext2D, b: PaintBox, c: string, lit: LitInk) {
+  const g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
+  g.addColorStop(0, mixHex(c, lit.base, 0.62));
+  g.addColorStop(0.62, mixHex(c, lit.baseLow, 0.22));
+  ctx.fillStyle = g;
+  ctx.fillRect(b.x, b.y, b.w, b.h);
 }
 
 /* ---------------------------------------------------------------- tokens */
@@ -498,7 +562,7 @@ export async function paintCard(ctx: CanvasRenderingContext2D, player: CardPlaye
   } catch {
     /* no font loading API */
   }
-  return fit.size === "full" ? paintFull(ctx, player, card, !!opts.blank, opts.ref) : paintMini(ctx, player, card, !!opts.blank);
+  return fit.size === "full" ? paintFull(ctx, player, card, !!opts.blank, opts.ref, opts.lit) : paintMini(ctx, player, card, !!opts.blank);
 }
 
 function lookOf(player: CardPlayer) {
@@ -535,14 +599,14 @@ async function paintAvatar(ctx: CanvasRenderingContext2D, player: CardPlayer, x:
   ctx.restore();
 }
 
-async function paintArt(ctx: CanvasRenderingContext2D, artId: string, founder: string, win: PaintBox, unitsW: number, unitsH: number, radius: number, k: number): Promise<Crop> {
+async function paintArt(ctx: CanvasRenderingContext2D, artId: string, founder: string, win: PaintBox, unitsW: number, unitsH: number, radius: number, k: number, lift = false): Promise<Crop> {
   const crop = cropFor(artId, unitsW, unitsH);
   const markup = fill(CARD_ARTS[artId] ?? CARD_ARTS[DEFAULT_CARD_ART]!, `pca${svgSerial}-`, founder);
   const img = await svgImage(markup, `${crop.x.toFixed(3)} ${crop.y.toFixed(3)} ${crop.w.toFixed(3)} ${crop.h.toFixed(3)}`, win.w * k, win.h * k);
   ctx.save();
   roundRect(ctx, win, radius);
   ctx.clip();
-  if (img) ctx.drawImage(img, win.x, win.y, win.w, win.h);
+  if (img) ctx.drawImage(lift ? lifted(img, win.w * k, win.h * k) : img, win.x, win.y, win.w, win.h);
   ctx.restore();
   return crop;
 }
@@ -575,13 +639,16 @@ const toCanvas = (card: PaintBox, k: number, b: PaintBox): PaintBox => ({ x: car
 
 /* ---------------------------------------------------------------- the full card */
 
-async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card: PaintBox, blank: boolean, ref?: number): Promise<PaintedCard> {
+async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card: PaintBox, blank: boolean, ref?: number, litBy?: string): Promise<PaintedCard> {
   const W = ref ?? refSize("full", card.w);
   const k = card.w / W;
   const u = W / FULL_W;
   const H = FULL_H * u;
   const { known, card: isCard, tone, founder } = lookOf(player);
   const ink = inkFor(blank ? "neutral" : tone);
+  const lit = litBy ? litInk() : null;
+  /** The quiet lines' colours: one lighter ink under the light. */
+  const quiet = lit?.ink ?? ink.ink2, quieter = lit?.ink ?? ink.ink3;
   const out: PaintedCard = { size: "full", card, ref: W, scale: k, pins: [] };
   const local: PaintBox = { x: 0, y: 0, w: W, h: H };
   scaled(ctx, card, k);
@@ -589,6 +656,7 @@ async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card
   ctx.clip();
   ctx.fillStyle = ink.base;
   ctx.fillRect(0, 0, W, H);
+  if (lit && litBy && !isCard) litBase(ctx, local, litBy, lit);
   const line = (top: number, l = 26, r = 26): PaintBox => ({ x: l * u, y: top * u, w: W - (l + r) * u, h: 0 });
   if (blank || !isCard) {
     insetRing(ctx, local, 12 * u, Math.max(1, 2 * u), ink.edge);
@@ -615,20 +683,21 @@ async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card
   if (isCard) {
     const I = FULL_WINDOW_INSET;
     const win: PaintBox = { x: I * u, y: I * u, w: (FULL_W - 2 * I) * u, h: (FULL_H - 2 * I) * u };
-    out.crop = await paintArt(ctx, known.cardArt, founder, win, FULL_W - 2 * I, FULL_H - 2 * I, 4 * u, k);
+    out.crop = await paintArt(ctx, known.cardArt, founder, win, FULL_W - 2 * I, FULL_H - 2 * I, 4 * u, k, !!lit);
     out.window = toCanvas(card, k, win);
     // The fade: from 46 % of the window down.
     ctx.save();
     roundRect(ctx, win, 4 * u);
     ctx.clip();
-    const top = win.y + win.h * 0.46;
+    const top = win.y + win.h * (lit ? 0.47 : 0.46);
     const g = ctx.createLinearGradient(0, top, 0, win.y + win.h);
-    g.addColorStop(0, fade(ink.scrim, 0));
-    g.addColorStop(0.15, fade(ink.scrim, 0.9 / 0.95));
-    g.addColorStop(0.25, ink.scrim);
-    g.addColorStop(1, ink.scrim);
+    const stops: [number, string][] = lit
+      ? [[0, fade(lit.scrim, 0)], [0.2, fade(lit.scrim, 0.66)], [0.6, fade(lit.scrim, 0.76)], [1, fade(lit.scrim, 0.72)]]
+      : [[0, fade(ink.scrim, 0)], [0.15, fade(ink.scrim, 0.9 / 0.95)], [0.25, ink.scrim], [1, ink.scrim]];
+    for (const [at, c] of stops) g.addColorStop(at, c);
     ctx.fillStyle = g;
     ctx.fillRect(win.x, top, win.w, win.y + win.h - top);
+    if (lit) lampOn(ctx, win, lit);
     ctx.restore();
     // The frame's stand-in rule in its metal (as card.css draws it until the portrait renders).
     insetRing(ctx, local, 12 * u, 8 * u, ink.accSoft);
@@ -643,7 +712,7 @@ async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card
       ctx.fillStyle = ink.pill;
       roundRect(ctx, { x: W - 20 * u - w, y: 20 * u, w, h }, h / 2);
       ctx.fill();
-      ctx.fillStyle = ink.ink2;
+      ctx.fillStyle = quiet;
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
       ctx.fillText(label, W - 20 * u - w + 7 * u, 20 * u + h / 2);
@@ -671,24 +740,24 @@ async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card
     ctx.fillText(text, W / 2, top * u + size * 0.6);
   };
   if (player.kind === "hidden") {
-    textAt("This player’s card is private", 292, ink.ink2, 600);
+    textAt("This player’s card is private", 292, quiet, 600);
     ctx.restore();
     return out;
   }
   if (player.kind === "guest") {
-    textAt("Guest", 292, ink.ink2, 600);
-    textAt("Save your progress to make a card", 314, ink.ink3, 600);
+    textAt("Guest", 292, quiet, 600);
+    textAt("Save your progress to make a card", 314, quieter, 600);
     ctx.restore();
     return out;
   }
-  if (player.title) textAt(player.title, 292, ink.ink2, 600);
+  if (player.title) textAt(player.title, 292, quiet, 600);
   // The signature line, between two hairlines.
   {
     const sig = player.signature ?? "No mastery yet";
     ctx.font = `${player.signature ? 700 : 600} ${small}px ${ink.font}`;
     const tw = ctx.measureText(sig).width;
     const y = 314 * u + small * 0.6;
-    textAt(sig, 314, player.signature ? ink.acc : ink.ink3, player.signature ? 700 : 600);
+    textAt(sig, 314, lit?.ink ?? (player.signature ? ink.acc : ink.ink3), player.signature ? 700 : 600);
     const l = line(314);
     const gap = 8 * u;
     ctx.fillStyle = ink.accSoft;
@@ -759,7 +828,7 @@ async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card
       const em = fs;
       const marksW = 3 * 1.15 * em + 1.4 * em + 3 * 0.2 * em;
       let mx = (W - (gw + 8 * u + marksW)) / 2;
-      ctx.fillStyle = ink.ink2;
+      ctx.fillStyle = quiet;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(game, mx, cy);
@@ -783,7 +852,7 @@ async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card
         mx += w + 0.2 * em;
       });
     } else {
-      textAt("Earn stars in Practice", 448, ink.ink3, 600, fs);
+      textAt("Earn stars in Practice", 448, quieter, 600, fs);
     }
   }
   ctx.restore();
@@ -1021,7 +1090,8 @@ function fitsTwo(ctx: CanvasRenderingContext2D, f: Fit, weight: number, family: 
 
 /**
  * The step card (PlayerCards' StepCard, `w` × `h` DOM px, edged in `edge`) on a canvas already scaled to its pixels
- * (`k` a DOM px): the room moments' line-up of up to 16, each a picture (24 Dec 2026). card.css's own sizes.
+ * (`k` a DOM px): the room moments' line-up of up to 16, each a picture (24 Dec 2026), always as the
+ * stage lights it (`lit` above). card.css's own sizes.
  */
 export async function paintStep(ctx: CanvasRenderingContext2D, player: CardPlayer, w: number, h: number, edge: string, k: number): Promise<void> {
   try {
@@ -1030,7 +1100,7 @@ export async function paintStep(ctx: CanvasRenderingContext2D, player: CardPlaye
     /* no font loading API */
   }
   const { known, card, founder, tone } = lookOf(player);
-  const ink = { ...inkFor(tone), acc: edge };
+  const ink = { ...inkFor(tone), acc: edge }, lit = litInk();
   const name = player.kind === "hidden" ? "Hidden player" : player.name;
   const fit = fitName(ctx, name, 700, ink.font, 14, w - 10, { min: 10, twoLines: true, twoLineMin: 10, maxHeight: 26 });
   const lineH = fit.font * (fit.lines.length > 1 ? 1.05 : 1.15);
@@ -1047,8 +1117,14 @@ export async function paintStep(ctx: CanvasRenderingContext2D, player: CardPlaye
     const crop = cropFor(known.cardArt, 120, 84), s = Math.max(w / crop.w, winH / crop.h), vw = w / s, vh = winH / s;
     const markup = fill(CARD_ARTS[known.cardArt] ?? CARD_ARTS[DEFAULT_CARD_ART]!, `pca${svgSerial}-`, founder);
     const img = await svgImage(markup, `${(crop.x + (crop.w - vw) / 2).toFixed(3)} ${(crop.y + (crop.h - vh) / 2).toFixed(3)} ${vw.toFixed(3)} ${vh.toFixed(3)}`, w * k, winH * k);
-    if (img) ctx.drawImage(img, 0, 3, w, winH);
+    if (img) ctx.drawImage(lifted(img, w * k, winH * k), 0, 3, w, winH);
+  } else {
+    const win: PaintBox = { x: 0, y: 3, w, h: winH };
+    litBase(ctx, win, edge, lit);
+    lampOn(ctx, win, lit);
   }
+  ctx.fillStyle = lit.strip;
+  ctx.fillRect(0, 3 + winH, w, h - 3 - winH);
   const d = Math.min(h - 34, 56);
   await paintAvatar(ctx, player, (w - d) / 2, 3 + (winH - d) / 2, d, 2, ink, k);
   ctx.fillStyle = edge;
@@ -1057,7 +1133,7 @@ export async function paintStep(ctx: CanvasRenderingContext2D, player: CardPlaye
   ctx.roundRect(0, 0, w, h, [8, 8, 4, 4]);
   ctx.roundRect(0, 3, w, h - 3, [{ x: 8, y: 5 }, { x: 8, y: 5 }, 4, 4]);
   ctx.fill("evenodd");
-  ctx.fillStyle = ink.ink;
+  ctx.fillStyle = lit.name;
   ctx.font = `700 ${fit.font}px ${ink.font}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";

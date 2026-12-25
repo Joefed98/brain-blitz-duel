@@ -2149,7 +2149,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   }
 
   if (phase === "standings" && lead && leadEnds !== null && serverNow() < leadEnds && leadSkipped !== stateKey && phaseStart !== null)
-    return <LeadMoment key={stateKey} startedAt={phaseStart} lead={lead} short={lead.ms === LEAD_SHORT_MS} seats={seats} onSkip={() => setLeadSkipped(stateKey)} />;
+    return <LeadMoment key={stateKey} startedAt={phaseStart} lead={lead} short={lead.ms === LEAD_SHORT_MS} round={round} rounds={duel.round_count ?? TOTAL_ROUNDS} seats={seats} onSkip={() => setLeadSkipped(stateKey)} />;
   if (phase === "standings") {
     const autoSeconds = Math.max(0, Math.ceil((standingsPhaseMs(lead) - (now - (phaseStart ?? now))) / 1000));
     // Above Continue: the round's winner (or those level on the top score) and the next round's game.

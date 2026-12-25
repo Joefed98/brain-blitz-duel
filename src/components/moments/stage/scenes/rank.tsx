@@ -1,9 +1,10 @@
 /**
- * A rated rank change: the forge (signed A, 24 Dec 2026), and the two small ones at the top of the result page. Light
+ * A rated rank change: the forge (signed A, 24 Dec 2026, on the hall of round 2, 25 Dec), and the two small ones at the top of the result page. Light
  * opens along cracks in the old emblem until it bursts; the new one is standing there and the hall takes its colour.
  */
 import { type Env, type Scene, HUE, dark, hit, io, mix, out, out5, rand, seg } from "../engine";
 import { FitLine, LitPicture, Mini, P, T, type MomentSeat } from "../pieces";
+import { onStage } from "./shared";
 
 export interface ForgeData {
   /** The emblems' pictures, and each tier's colour (a hex). */
@@ -40,10 +41,10 @@ export const forgeScene: Scene<ForgeData> = {
           <img src={d.newEmblem} width={s} height={s} alt="" className="mstage-img" />
         </P>
         <P k="m0" w={300} h={120}>
-          <Mini card={d.before.card} />
+          <Mini seat={d.before} />
         </P>
         <P k="m1" w={300} h={120}>
-          <Mini card={d.after.card} />
+          <Mini seat={d.after} />
         </P>
         <T k="kick" size={17} weight={700} stretch={104} tone="quiet">
           Promoted
@@ -96,10 +97,10 @@ export const forgeScene: Scene<ForgeData> = {
     put("tier", { x: W / 2, y: fy + (H < 700 ? 62 : 84), s: mix(1.4, 1, out5(seg(t, AT + 120, AT + 420))), o: seg(t, AT + 120, AT + 200) });
     put("sub", { x: W / 2, y: fy + (H < 700 ? 102 : 128), o: seg(t, AT + 420, AT + 600) });
     const my = H * 0.8;
-    put("m0", { x: W / 2, y: my, o: seg(t, 100, 400) * (1 - after), br: 0.7 });
+    put("m0", { x: W / 2, y: my, o: seg(t, 100, 400) * (1 - after), br: 1 });
     put("m1", { x: W / 2, y: my, o: after, br: 1 + 0.6 * hit(t, AT + 150, 500) });
     l.glows.push({ x: W / 2, y: my, rx: 210, ry: 70, c, i: 0.3 * rise });
-    return l;
+    return onStage(l, { up: 1.35, soft: 0.72, tone: t < AT ? d.oldC : c, toneI: t < AT ? 0.18 + 0.3 * heat : 0.9 });
   },
 };
 

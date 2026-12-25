@@ -37,5 +37,8 @@ export function finalWords(sides: readonly FinalSide[], mode: ScoringMode, best 
 }
 const bySeat = (a: FinalSide, b: FinalSide): readonly [number, number] => (a.slot < b.slot ? [a.slot, b.slot] : [b.slot, a.slot]);
 
+/** By how much, under the headline; nothing where no points are between them (level, or ahead on the tie-break). */
+export const marginWords = (gap: number): string | null => (gap < 1 ? null : gap === 1 ? "1 point ahead" : `${gap} points ahead`);
+
 /** "Kit takes the lead", or both names when they are level. */
 export const leadWords = (now: string, was: string, level: boolean) => (level ? `${was} and ${now} share the lead` : `${now} takes the lead`);
