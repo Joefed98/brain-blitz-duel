@@ -97,11 +97,11 @@ def steel():
     cols = [(150, 168, 179), (158, 175, 185), (180, 195, 203), (201, 212, 220), (217, 226, 232), (225, 232, 237), (228, 234, 238), (243, 247, 249), (223, 232, 236),
             (205, 217, 224), (186, 202, 211), (178, 194, 203), (172, 188, 197), (165, 181, 191), (164, 180, 189), (178, 191, 201), (193, 205, 213), (198, 209, 218), (181, 195, 204), (163, 180, 192), (150, 168, 180)]
     base = ramp(list(zip(xs, cols)), w)[None, :, :].repeat(h, axis=0)
-    rows = rng.normal(0, 1, (h, 1)) * 3.2
+    rows = rng.normal(0, 1, (h, 1)) * 1.8
     streak = np.zeros((h, w), "float32")
-    for _ in range(2600):
-        y, x, n = rng.integers(0, h), rng.integers(-60, w), rng.integers(30, 190)
-        streak[y, max(0, x):max(0, x + n)] += rng.normal(0, 7.5)
+    for _ in range(5200):
+        y, x, n = rng.integers(0, h), rng.integers(-40, w), rng.integers(8, 74)
+        streak[y, max(0, x):max(0, x + n)] += rng.normal(0, 8.5)
     img = base + rows[..., None] + np.clip(streak, -26, 26)[..., None]
     Image.fromarray(np.clip(img, 0, 255).astype("uint8")).save(OUT + "numline/steel.webp", quality=52, method=6)
 
