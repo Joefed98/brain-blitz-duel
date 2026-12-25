@@ -11,6 +11,7 @@
  *  normal  nothing on: the finish stepped 16 times a second, for flashes; its last frame is what `rm` must also show.
  *  text    the browser's text size at 130 %: what is cut.
  *
+ * --no-play skips the reading before the end (a race against the clock can't wait for it).
  * --contrast adds the phone's Increase Contrast to any of them.
  *
  * Ends are real play where scripts/shots/round-ends/<id>.ts has a recipe or a driver solves it, else the finish is asked for
@@ -265,7 +266,7 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
     const ctx = { page, puzzle: full, wait: (ms: number) => page.waitForTimeout(ms) };
     page.setDefaultTimeout(8000);
     // Mid-play as dealt: what is on screen before the end.
-    if (still || mode === "text") {
+    if ((still || mode === "text") && !args.includes("--no-play")) {
       out["playMoving"] = (await moving(page)).slice(0, 12);
       out["play"] = await measure();
       out["playContrast"] = mode === "rm" ? await contrast(page) : [];
@@ -318,7 +319,8 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
     await page.evaluate(() => void ((window as unknown as { __a11y: { waapi: unknown[]; canvasText: object } }).__a11y.canvasText = {}));
     await freezeClock(page);
     const age = (await moment(page, id))?.age ?? 0;
-    const left = Math.max(0, Math.round(now.ms - age));
+    // The box may be up already (its stage has no end).
+    const left = Number.isFinite(now.ms) && now.ms ? Math.max(0, Math.round(now.ms - age)) : 0;
     if (still) {
       const first = await save("finish0");
       out["finishMoving"] = (await moving(page)).slice(0, 20);
