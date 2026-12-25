@@ -678,7 +678,9 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     if (key === bleedKey.current) return;
     bleedKey.current = key;
     let l = 0, r = 0;
-    if (host && !turned && hostW <= 600) {
+    // A canvas that fills the play area (view3dFill) is full width already: no bleed, and its own style stays.
+    const fills = "threeFill" in node.dataset;
+    if (!fills && host && !turned && hostW <= 600) {
       const s = host.getBoundingClientRect();
       const w = box.getBoundingClientRect();
       l = Math.max(0, Math.round(w.left - s.left));
@@ -687,9 +689,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     }
     node.dataset["bleedL"] = String(l);
     node.dataset["bleedR"] = String(r);
-    node.style.left = l ? `${-l}px` : "";
-    node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
-    node.style.borderRadius = l || r ? "0" : "";
+    if (!fills) {
+      node.style.left = l ? `${-l}px` : "";
+      node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
+      node.style.borderRadius = l || r ? "0" : "";
+    }
     box.style.overflow = l || r || propsRef.current.overlayBelowWorld ? "visible" : "";
     if (shadeL.current) shadeL.current.style.width = `${l}px`;
     if (shadeR.current) shadeR.current.style.width = `${r}px`;

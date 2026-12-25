@@ -177,7 +177,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
   const finger = useRef<{ captured: Element | null; pressedOn: Element | null; down: { x: number; y: number } | null }>({ captured: null, pressedOn: null, down: null });
   const begun = useRef(false);
   const callbacks = useRef({ onReady, onCaption });
-  const shown = useRef(false);
+  const told = useRef(false);
   callbacks.current = { onReady, onCaption };
 
   useEffect(() => {
@@ -376,8 +376,8 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       boxRef.current?.setAttribute("data-staged-at", `${turn.id}:${turn.clip}:${Math.round(elapsed)}`);
       frames++;
       // A device too slow for four frames in the first clip shows the demo from the second.
-      if (!shown.current && (frames >= 4 || turn.id > 1)) {
-        shown.current = true;
+      if (!told.current && (frames >= 4 || turn.id > 1)) {
+        told.current = true;
         callbacks.current.onReady?.();
       }
       const wall = Date.now() - turn.start;

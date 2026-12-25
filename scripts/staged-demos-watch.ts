@@ -86,6 +86,17 @@ async function watch(page: Page, f: StagedFixture, errors: string[]): Promise<Sh
   await page.routeWebSocket(() => true, () => undefined);
   await onlyLocal(page);
   different = [];
+  // A 3D game's painting is most of the time on a machine without a graphics chip: between two looks it is left out.
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
+    for (const name of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"]) {
+      const real = gl[name]!;
+      gl[name] = function (this: unknown, ...a: unknown[]) {
+        return (window as unknown as { unpainted?: boolean }).unpainted ? undefined : real.apply(this, a);
+      };
+    }
+  });
+  const paint = (on: boolean) => page.evaluate((v) => void ((window as unknown as { unpainted?: boolean }).unpainted = !v), on);
   if (stepped) await page.clock.install();
   await page.goto(`${origin}/practice?game=${encodeURIComponent(type)}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.waitForSelector(".round-intro", { timeout: 60_000 });
@@ -111,7 +122,11 @@ async function watch(page: Page, f: StagedFixture, errors: string[]): Promise<Sh
       const [turn, , ms] = await read();
       if (turn > w.turn || (turn === w.turn && ms >= w.ms - 8)) break;
       const left = turn === w.turn ? w.ms - ms : 120;
-      if (stepped) await page.clock.runFor(Math.max(16, Math.min(500, Math.floor(left / 16) * 16)));
+      if (stepped) {
+        const far = turn !== w.turn || left > 130;
+        await paint(!far);
+        await page.clock.runFor(Math.max(16, Math.min(500, Math.floor((far && turn === w.turn ? left - 80 : left) / 16) * 16)));
+      }
       else await page.waitForTimeout(Math.max(5, Math.min(120, left - 25)));
     }
     // Gone by before we looked (a slow start): seen on the next loop instead.
@@ -121,6 +136,11 @@ async function watch(page: Page, f: StagedFixture, errors: string[]): Promise<Sh
       want.push({ ...w, turn: w.turn + n });
       want = [...want.slice(0, i + 1), ...want.slice(i + 1).sort((a, b) => a.turn - b.turn || a.ms - b.ms)];
       continue;
+    }
+    // (Landed on it without painting: one more frame.)
+    if (stepped && (await page.evaluate(() => (window as unknown as { unpainted?: boolean }).unpainted))) {
+      await paint(true);
+      await page.clock.runFor(16);
     }
     if (w.clip === 0 && (w.why === "in" || (w.why === "press" && different.length))) {
       // The least that differs of a few looks: an entrance still moving is not a difference.
