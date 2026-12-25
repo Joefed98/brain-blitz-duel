@@ -29,6 +29,7 @@ import {
   fkCamSpace,
   fkCamera,
   fkKickOf,
+  fkLevelOf,
   fkProject,
   freekickCheckpoint,
   type FreekickState,
@@ -58,57 +59,16 @@ import { freekickSounds } from "@/lib/fx/freekickSounds";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { FreekickV8Stage } from "./freekickV8Stage";
-import { FREEKICK_REV_8 } from "@/lib/arcade/freekickV8";
+import { FREEKICK_REV_10, FREEKICK_REV_8, fk8Settings, type Fk8State } from "@/lib/arcade/freekickV8";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { freekickRoundEnd } from "./freekickBox";
 
-/** Fixed intro still: the goal, the wall, the keeper, a gold hoop and a curled stroke through the ball. */
+/** Fixed intro still: a real frame of today's game (freekickRev 10's night stadium; scripts/shots/looks-stills.ts). */
 function IntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <svg viewBox="0 0 195 130" width={195} height={130} aria-hidden="true" style={{ background: FREEKICK_BG, borderRadius: 10 }}>
-        <rect x={0} y={0} width={195} height={52} fill="#141925" />
-        <rect x={0} y={52} width={195} height={78} fill="#245F31" />
-        {[60, 76, 92, 108, 124].map((y) => (
-          <rect key={y} x={0} y={y} width={195} height={7} fill="#BEFFAA" opacity={0.07} />
-        ))}
-        <circle cx={30} cy={12} r={8} fill="#FFFFFF" opacity={0.2} />
-        <circle cx={165} cy={12} r={8} fill="#FFFFFF" opacity={0.2} />
-        <g stroke="#EBF0F8" strokeOpacity={0.35} strokeWidth={0.6}>
-          {[52, 60, 68, 76, 84, 92, 100, 108, 116, 124, 132, 140].map((x) => (
-            <line key={x} x1={x} y1={30} x2={x} y2={55} />
-          ))}
-          {[34, 40, 46, 52].map((y) => (
-            <line key={y} x1={50} y1={y} x2={145} y2={y} />
-          ))}
-        </g>
-        <rect x={48} y={28} width={99} height={3} fill="#F4F6F8" />
-        <rect x={48} y={28} width={3} height={28} fill="#F4F6F8" />
-        <rect x={144} y={28} width={3} height={28} fill="#F4F6F8" />
-        <circle cx={134} cy={38} r={7} fill="none" stroke="#FFD54B" strokeWidth={1.8} />
-        <rect x={84} y={38} width={8} height={12} rx={2} fill="#C8F03C" />
-        <line x1={84} y1={41} x2={76} y2={36} stroke="#B4DB2C" strokeWidth={2.2} strokeLinecap="round" />
-        <line x1={92} y1={41} x2={100} y2={36} stroke="#B4DB2C" strokeWidth={2.2} strokeLinecap="round" />
-        {[0, 1, 2, 3].map((i) => (
-          <g key={i}>
-            <rect x={108 + i * 10} y={66} width={9} height={14} rx={2} fill="#C8102E" />
-            <rect x={109 + i * 10} y={80} width={7} height={6} fill="#F2F2F2" />
-            <circle cx={112.5 + i * 10} cy={63} r={3.2} fill="#D6A684" />
-          </g>
-        ))}
-        <path d="M96 122 Q78 84 120 44" fill="none" stroke="#FFECBE" strokeOpacity={0.55} strokeWidth={2} strokeDasharray="3 3" />
-        <path d="M92 128 Q86 112 104 100" fill="none" stroke="#FFFFFF" strokeOpacity={0.8} strokeWidth={3} strokeLinecap="round" />
-        <circle cx={96} cy={118} r={5.5} fill="#F4F6F8" />
-        {/* Captain Joulz on the ball's left, kicking leg drawn back; the wind flag over the goal. */}
-        <g stroke="#F2C75C" strokeWidth={0.8} strokeLinecap="round">
-          <circle cx={72} cy={96} r={3.6} fill="#121218" />
-          <path d="M72 100 L71 112" stroke="#121218" strokeWidth={4} />
-          <path d="M71 112 L68 124 M71 112 L80 120" stroke="#121218" strokeWidth={2.6} />
-          <path d="M72 102 L64 108 M72 102 L80 106" stroke="#121218" strokeWidth={2} />
-        </g>
-        <path d="M66 100 L60 114 L68 110 Z" fill="#E7C46A" opacity={0.9} />
-        <line x1={160} y1={6} x2={160} y2={22} stroke="#D9DDE6" strokeWidth={1.2} />
-        <path d="M160 6 L174 9 L171 12 L174 15 L160 13 Z" fill="#FF8A3D" />
-      </svg>
-      <p className="text-center text-xs text-muted-foreground">Draw the shot from the ball (bend to curl, straight to drive, flick to dip), read the wind, then hold the bar and release in the gold.</p>
+      <img src="/intro/freekick-v10.webp" width={210} height={280} alt="" aria-hidden="true" decoding="async" style={{ width: 210, height: 280, borderRadius: 10, display: "block" }} />
+      <p className="text-center text-xs text-muted-foreground">Flick through the ball: the flick is the shot. Curve the flick to bend it.</p>
     </div>
   );
 }
@@ -468,7 +428,7 @@ function spread(kicks: readonly FreekickKickSummary[]) {
 }
 
 /** freekickRev 5's reveal picture: the goal frame with every kick where it crossed the line, numbered. */
-function KicksOnGoal({ kicks }: { kicks: readonly FreekickKickSummary[] }) {
+function KicksOnGoal({ kicks, corner }: { kicks: readonly FreekickKickSummary[]; corner?: number | undefined }) {
   const land = useLandInTurn();
   const K = 44;
   const W = 380;
@@ -476,6 +436,41 @@ function KicksOnGoal({ kicks }: { kicks: readonly FreekickKickSummary[] }) {
   const gx = (x: number) => W / 2 + x * K;
   const gy = (y: number) => 140 - y * K;
   const half = 3.66;
+  if (corner)
+    return (
+      // freekickRev 10's own goal: the night stadium's hexagon net, its two corner targets, and the kicks as its lamps.
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxWidth: 440, maxHeight: "24vh", borderRadius: "var(--jz-radius-sm)" }} role="img" aria-label="Where each kick crossed the goal line">
+        <defs>
+          <pattern id="fk-net" width={11} height={16} patternUnits="userSpaceOnUse">
+            <path d="M0 0 5.5 4 11 0M5.5 4V8L0 12V16M5.5 8 11 12V16" fill="none" stroke="#DCE6FF" strokeOpacity={0.34} strokeWidth={0.9} />{/* design-lint-ignore: game art (the net) */}
+          </pattern>
+          <linearGradient id="fk-night" x1={0} y1={0} x2={0} y2={1}>
+            <stop offset={0} stopColor="#16244A" />{/* design-lint-ignore: game art (the night) */}
+            <stop offset={1} stopColor="#0A1230" />{/* design-lint-ignore: game art (the night) */}
+          </linearGradient>
+        </defs>
+        <rect width={W} height={H} fill="url(#fk-night)" />
+        <rect y={100} width={W} height={28} fill="#142A6E" />{/* design-lint-ignore: game art (the boards) */}
+        <rect y={128} width={W} height={H - 128} fill="#2C7A35" />{/* design-lint-ignore: game art (the grass) */}
+        <rect y={139} width={W} height={2} fill="#E9F0EE" fillOpacity={0.8} />{/* design-lint-ignore: game art (chalk) */}
+        <rect x={gx(-half)} y={gy(2.44)} width={2 * half * K} height={2.44 * K} fill="url(#fk-net)" />
+        {[-1, 1].map((sd) => (
+          <circle key={sd} cx={gx(sd * (half - corner - 0.04))} cy={gy(2.44 - corner - 0.04)} r={corner * K} fill="#FFCD60" fillOpacity={0.13} stroke="#FFD670" strokeOpacity={0.75} strokeWidth={2} /> // design-lint-ignore: game art (the corner targets)
+        ))}
+        <path d={`M${gx(-half)},141 L${gx(-half)},${gy(2.44)} L${gx(half)},${gy(2.44)} L${gx(half)},141`} fill="none" stroke="#F4F7FC" strokeWidth={5} strokeLinejoin="round" />{/* design-lint-ignore: game art (the posts) */}
+        {spread(kicks).map(({ k, i, x, y }) => {
+          const goal = k.out === 1;
+          return (
+            <g key={i} ref={land(i)} data-reveal-mark="" style={LAND_SVG_STYLE}>
+              <circle cx={x} cy={y} r={9} fill={goal ? (k.target ? "#FFC24A" : "#FFFFFF") : "#1A2444"} stroke={goal ? (k.target ? "#FFE3A0" : "#C9D8FF") : "#8FA0CC"} strokeWidth={1.6} />{/* design-lint-ignore: game art (the kick lamps) */}
+              <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={900} fill={goal ? "#0A1230" : "#E7EDFF"}>{/* design-lint-ignore: game art (the kick lamps) */}
+                {i + 1}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    );
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxWidth: 440, maxHeight: "24vh" }} role="img" aria-label="Where each kick crossed the goal line">
       <rect x={0} y={140} width={W} height={30} fill="var(--jz-surface-2)" />
@@ -508,9 +503,10 @@ function LayeredReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const result = replayFreekickRun(puzzle.seed, myAnswer ?? "", puzzle.freekickRev, puzzle.level);
   const kicks = freekickKickSummaries(puzzle.seed, myAnswer ?? "", puzzle.freekickRev, puzzle.level);
   const skill = kicks.filter((k) => k.out === 1 && k.skill).length;
+  const ten = (puzzle.freekickRev ?? 0) >= FREEKICK_REV_10;
   return (
     <div className="flex w-full flex-col items-center justify-start gap-2" data-freekick-reveal>
-      <KicksOnGoal kicks={kicks} />
+      <KicksOnGoal kicks={kicks} corner={ten ? fk8Settings(fkLevelOf(puzzle.level), puzzle.freekickRev).hoopR / 1000 : undefined} />
       <RevealStats
         stats={[
           { label: "Goals", value: result.goals, gold: true },
@@ -588,4 +584,5 @@ export const freekickPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage: StageFor,
   Reveal,
+  roundEnd: arcadeRoundEnd<Fk8State>(freekickRoundEnd),
 };

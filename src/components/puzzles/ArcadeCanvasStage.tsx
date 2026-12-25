@@ -687,7 +687,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const bleedThree = (size: CanvasSize) => {
     const node = threeRef.current.canvas?.current;
     const box = wrap.current;
-    if (!node || !box) return;
+    // The fill (view3dFill) already spans the play screen: clearing its left and width here let it grow to its buffer's size.
+    if (!node || !box || fillHostRef.current) return;
     const host = box.closest<HTMLElement>("[data-arcade-play]:not([data-layout])");
     const turned = Boolean(box.closest("[data-arena-rotor]"));
     const hostW = host?.clientWidth ?? 0;

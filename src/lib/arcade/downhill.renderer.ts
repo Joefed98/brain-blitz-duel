@@ -25,10 +25,12 @@ import { onlyBelowShows, type ArenaAmbient, type ArenaSceneView } from "./arenaS
 import { artHash, reducedMotion } from "./art.renderer";
 import { camSpace, polyPath, project, projectPoly, screenOf, type ChaseCam, type Projected, type V3 } from "./chaseCam";
 import {
-  downhillGameFor, downhillGatePassed, downhillTime, downhillWorld, DOWNHILL_REV_V1, DH_INPUT_LEAN, downhillPartsSum, downhillPoles, downhillClock, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_H, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_W,
+  downhillGameFor, downhillGatePassed, downhillTime, downhillWorld, DOWNHILL_REV, DOWNHILL_REV_V1, DH_INPUT_LEAN, downhillPartsSum, downhillPoles, downhillClock, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_H, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_W,
   type DownhillState,
 } from "./downhill";
+import { drawDownhillDay } from "./downhill3.renderer";
 import { drawDownhillHud } from "./downhillHud.renderer";
+import { copyWorld, holdsWorld } from "./onePicture.renderer";
 import { downhillStateCam, dvPoint, dvX, dvZ, DV3_CAM, dv3Skyline, DV_FLAT, DV_HUD_H, DV_PX_PER_M, type HillCam } from "./downhillView";
 
 export const DOWNHILL_WORLD_W = DH_W;
@@ -729,6 +731,8 @@ function stateCam(s: DownhillState): HillCam {
 
 /** The view over the bounds (the world, or the screen round it). */
 function drawView(ctx: CanvasRenderingContext2D, s: DownhillState, b: Bounds): void {
+  // downhillRev 3 is a bright day (its signed look); the first two stamps keep their night.
+  if (s.rev >= DOWNHILL_REV) return drawDownhillDay(ctx, s, b, drawSkier);
   const still = reducedMotion();
   const cam = stateCam(s);
   const z0 = dvZ(s.py / 256);
@@ -799,24 +803,34 @@ export function paintDownhillRevealFlat(c: CanvasRenderingContext2D, s: Downhill
   const pad = 14;
   const x = (px: number) => pad + ((px - fenceL) / (fenceR - fenceL)) * (w - 2 * pad);
   const y = (py: number) => h - pad - (py / s.plan.finish) * (h - 2 * pad);
+  const day = s.rev >= DOWNHILL_REV, wide = x(fenceR) - x(fenceL);
   const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, "#2A2F55");
-  g.addColorStop(1, "#4A4F7A");
+  g.addColorStop(0, day ? "#c3d3ec" : "#2A2F55"); // design-lint-ignore: game art (the banks)
+  g.addColorStop(1, day ? "#dfe8f8" : "#4A4F7A"); // design-lint-ignore: game art (the banks)
   c.fillStyle = g;
   c.fillRect(0, 0, w, h);
-  c.fillStyle = "#C9D3E6";
+  c.fillStyle = day ? "#f1f5fd" : "#C9D3E6"; // design-lint-ignore: game art (the piste)
   c.fillRect(x(fenceL), 0, x(fenceR) - x(fenceL), h);
-  c.fillStyle = "#E8742C";
+  if (day) {
+    // The machine's passes in the snow.
+    c.fillStyle = "rgba(120,146,200,.28)"; // design-lint-ignore: game art (corduroy)
+    for (let i = 1; i < 14; i++) c.fillRect(x(fenceL) + (wide * i) / 14, 0, 1, h);
+  }
+  c.fillStyle = day ? "#f2542e" : "#E8742C"; // design-lint-ignore: game art (the nets)
   c.fillRect(x(fenceL) - 2, 0, 2, h);
   c.fillRect(x(fenceR), 0, 2, h);
   c.fillStyle = "#0B1220";
   c.fillRect(x(fenceL), y(s.plan.finish) - 2, x(fenceR) - x(fenceL), 4);
+  if (day) {
+    c.fillStyle = "#ffffff"; // design-lint-ignore: game art (the finish line)
+    for (let i = 0; i < 28; i++) c.fillRect(x(fenceL) + (wide * i) / 28, y(s.plan.finish) - (i % 2 ? 2 : 0), wide / 28, 2);
+  }
   s.plan.gates.forEach((gate, i) => {
     const half = s.lv.gateW / 2;
     c.fillStyle = i % 2 ? "#2B5BD7" : "#D7263D";
     c.fillRect(x(gate.x - half) - 2, y(gate.y) - 2, 4, 4);
     c.fillRect(x(gate.x + half) - 2, y(gate.y) - 2, 4, 4);
-    c.fillStyle = downhillGatePassed(s, i) ? "#57E08A" : "#E8374A";
+    c.fillStyle = downhillGatePassed(s, i) ? (day ? "#159a55" : "#57E08A") : "#E8374A"; // design-lint-ignore: game art (gate marks)
     c.beginPath();
     c.arc(x(gate.x + (gate.x > (fenceL + fenceR) / 2 ? half + 14 : -half - 14)), y(gate.y), 4, 0, Math.PI * 2);
     c.fill();
@@ -833,11 +847,17 @@ export function paintDownhillRevealFlat(c: CanvasRenderingContext2D, s: Downhill
       c.stroke();
     }
   });
-  c.strokeStyle = "#F2C75C";
-  c.lineWidth = 3;
   c.lineJoin = "round";
   c.beginPath();
   line.forEach(([px, py], i) => (i ? c.lineTo(x(px), y(py)) : c.moveTo(x(px), y(py))));
+  if (day) {
+    // Gold on bright snow needs its dark edge.
+    c.strokeStyle = "#14265e"; // design-lint-ignore: game art (the run's edge)
+    c.lineWidth = 5;
+    c.stroke();
+  }
+  c.strokeStyle = "#F2C75C";
+  c.lineWidth = 3;
   c.stroke();
 }
 
@@ -849,6 +869,10 @@ export function drawDownhill(ctx: CanvasRenderingContext2D, s: DownhillState, si
   ctx.rect(0, 0, W, H);
   ctx.clip();
   drawView(ctx, s, { x0: 0, y0: 0, x1: W, y1: H });
+  if (s.rev >= DOWNHILL_REV) {
+    ctx.restore();
+    return;
+  }
   // The HUD (the gallery's strip, lean bar, hints and juice words: the same as over the 3D view).
   const cam = stateCam(s);
   const place = (xPx: number, yPx: number, up: number) => {
@@ -869,9 +893,18 @@ export function drawDownhill(ctx: CanvasRenderingContext2D, s: DownhillState, si
 
 /** The play screen's frame: the world, then the view carried on past its edges (downhillAmbient). */
 export function drawDownhillPlay(ctx: CanvasRenderingContext2D, s: DownhillState, size: CanvasSize): void {
+  if (s.rev >= DOWNHILL_REV && holdsWorld(beyond, ctx, W, H, size)) {
+    // The signed look is drawn once, behind, and the box copied out of it.
+    onePicture = true;
+    repaintBeyond(s);
+    onePicture = false;
+    copyWorld(beyond, ctx, W, H, size);
+    return;
+  }
   drawDownhill(ctx, s, size);
   repaintBeyond(s);
 }
+let onePicture = false;
 
 /** The sim game with this art (what the stills, reveals and intro draw). */
 export function downhillArtGame(level?: Level | null, rev: number = DOWNHILL_REV_V1): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
@@ -899,6 +932,17 @@ export function downhillScene(ctx: CanvasRenderingContext2D, view: ArenaSceneVie
   ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
 }
 
+/** downhillRev 3's own: the day's sky over bright snow. */
+export function downhillDayScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+  const g = ctx.createLinearGradient(0, view.top, 0, view.bottom);
+  g.addColorStop(0, "#9dbde6"); // design-lint-ignore: game art (sky)
+  g.addColorStop(0.22, "#cfe0f5"); // design-lint-ignore: game art (haze)
+  g.addColorStop(0.3, "#e3ebfb"); // design-lint-ignore: game art (snow)
+  g.addColorStop(1, "#e3ebfb"); // design-lint-ignore: game art (snow)
+  ctx.fillStyle = g;
+  ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
+}
+
 let beyond: { ctx: CanvasRenderingContext2D; m: DOMMatrix; view: ArenaSceneView; clipTop: number } | null = null;
 let beyondState: DownhillState | null = null;
 let lastBeyond: DownhillState | null = null;
@@ -906,6 +950,7 @@ let lastBeyond: DownhillState | null = null;
 const SEAM = 4;
 
 function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: DownhillState): void {
+  if (onePicture) return drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
   ctx.save();
   ctx.beginPath();
   // Only round the world (its own canvas covers the rest), overlapping it by SEAM units: the world's canvas is resampled
@@ -953,7 +998,7 @@ function repaintBeyond(s: DownhillState): void {
     beyondState = null;
     return;
   }
-  if (s === lastBeyond) return;
+  if (s === lastBeyond && !(s.ended && s.rev >= DOWNHILL_REV)) return;
   lastBeyond = s;
   const ctx = b.ctx;
   ctx.save();

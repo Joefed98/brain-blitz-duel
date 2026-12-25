@@ -47,7 +47,11 @@ import { drawFreekickV8, fk8Layer } from "@/lib/arcade/freekickV8.renderer";
 import { FK8_W, fk8Camera, fk8PxPerMetre, fk8View } from "@/lib/arcade/freekickV8.view";
 import { createHost, type ThreeHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
+import { loadProps } from "../loader";
 import type { ThreeView, ThreeViewModule } from "../view";
+import { FREEKICK_3D_URL } from "./freekick3d.data";
+import { Freekick10View } from "./freekick10View";
+import { loadFaces } from "./footballers";
 import { FK3D_GLOVE_X, FK3D_GLOVE_Y, FK3D_KEEPER_Z, fk3dLayout, type Fk3dFigure } from "./freekick3dLayout";
 import { basePose, canvasTex, glowSprite, kit, makeFigure, rng, runPose, setFigure, std, wallPose, type Figure, type Joints } from "./sports3dKit";
 
@@ -692,12 +696,15 @@ class FreekickView implements ThreeView<Fk8State> {
 
 export const threeView: ThreeViewModule<Fk8State> = {
   supports: (s) => (s.freekickRev ?? 0) >= 8,
-  preload: () => Promise.resolve(),
-  async create(canvas, _state, onLost) {
+  preload: () => Promise.all([loadProps(FREEKICK_3D_URL), loadFaces()]).then(() => undefined),
+  async create(canvas, state, onLost) {
+    // freekickRev 10's signed night stadium; revisions 8 and 9 keep the view they were played in.
+    const ten = (state.freekickRev ?? 0) >= FREEKICK_REV_10;
+    const [props, faces] = ten ? await Promise.all([loadProps(FREEKICK_3D_URL), loadFaces()]) : [null, []];
     const host = createHost(canvas, onLost);
     if (!host) return null;
     try {
-      return new FreekickView(host);
+      return props ? new Freekick10View(host, props, faces) : new FreekickView(host);
     } catch (e) {
       host.dispose();
       throw e;

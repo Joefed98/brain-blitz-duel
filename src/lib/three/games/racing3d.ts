@@ -93,6 +93,7 @@ import { drawRacing3dHud, type HudBox, type Racing3dHud } from "@/lib/arcade/rac
 import { setRacingSteerLive } from "@/lib/arcade/racingSteer";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
+import { loadProps } from "../loader";
 import { project } from "../projection";
 import { ease as rigEase, rigMemory, type RigMemory } from "../rig";
 import type { ThreeView, ThreeViewModule } from "../view";
@@ -145,6 +146,9 @@ import {
   type Ribbon,
   WHEEL_STEER_MAX,
 } from "./racing3dLayout";
+
+import { Racing6View } from "./racing6View";
+import { RACING_CAR_URL } from "./racingCar3d.data";
 
 /** The stamps with the 3D look: racingRev 5 and racingRev 6 (every level). */
 export function racing3dSupports(state: Readonly<Pick<RacingState, "rev">>): boolean {
@@ -1571,12 +1575,19 @@ export function racingViewOn(host: ThreeHost, canvas: HTMLCanvasElement | null, 
 
 export const threeView: ThreeViewModule<RacingState> = {
   supports: (state) => racing3dSupports(state),
-  preload: () => Promise.resolve(),
+  preload: () => loadProps(RACING_CAR_URL).then(() => undefined),
   async create(canvas, state, onLost) {
     if (!racing3dSupports(state)) return null;
+    // racingRev 6's signed look; racingRev 5 keeps the view it was played in.
+    const props = state.rev >= RACING_REV_6 ? await loadProps(RACING_CAR_URL) : null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
-    return new RacingView(host, canvas, state);
+    try {
+      return props ? new Racing6View(host, canvas, state, props) : new RacingView(host, canvas, state);
+    } catch (e) {
+      host.dispose();
+      throw e;
+    }
   },
 };
 
