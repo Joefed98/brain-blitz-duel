@@ -352,6 +352,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A phone with larger text: a long name takes two lines, never "…". */
+@media (width < 19.9em) {
+  .retro-summary-stat {
+    height: auto;
+    line-height: 18px;
+  }
+  .retro-summary-stat dt {
+    white-space: normal;
+  }
+}
 .retro-summary-stat dd {
   margin: 0;
   flex-shrink: 0;
