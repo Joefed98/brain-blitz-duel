@@ -198,7 +198,8 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
       // its area past AMBIENT_AREA, so its repaint never costs the world's frame rate; every phone (at most
       // 430×932) is under AMBIENT_AREA and keeps AMBIENT_MS exactly.
       const area = (view.right - view.left) * (view.bottom - view.top) * view.scale * view.scale;
-      const every = AMBIENT_MS * Math.max(1, area / AMBIENT_AREA);
+      // A layer the world's own frames repaint is handed over once a size (paint resets `last`).
+      const every = amb.kept?.() ? Infinity : AMBIENT_MS * Math.max(1, area / AMBIENT_AREA);
       if (!(hold && still) && now - last >= every) {
         last = now;
         still = hold;

@@ -15,7 +15,7 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
-import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
+import { onlyBelowShows, type ArenaAmbient, type ArenaSceneView } from "./arenaScene.renderer";
 import { reducedMotion } from "./art.renderer";
 import { polyPath, project, projectPoly, type ChaseCam, type Projected, type V3 } from "./chaseCam";
 import { rivalAt, slipstreamGameFor, slipstreamPlace, SS_DIST, SS_EXIT_1, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "./slipstream";
@@ -80,6 +80,8 @@ interface Bounds {
   y0: number;
   x1: number;
   y1: number;
+  /** Where the sky starts, while only the strip under the world is painted (y0 is the strip's own top then). */
+  sky?: number;
 }
 
 /** Whether any of a polygon's points could show inside the bounds (a cheap reject). */
@@ -157,7 +159,7 @@ function strip(cam: ChaseCam, s0: number, s1: number, e0: number, e1: number, up
 /** The hall, the infield and the track, far to near (the riders and drafts go on top). */
 function drawHall(ctx: CanvasRenderingContext2D, cam: ChaseCam, b: Bounds, tick: number): void {
   // The roof and the far wall: a dark vault with rows of lamps (flat: it never moves against the stands enough to read).
-  const sky = ctx.createLinearGradient(0, b.y0, 0, cam.cy + 40);
+  const sky = ctx.createLinearGradient(0, b.sky ?? b.y0, 0, cam.cy + 40);
   sky.addColorStop(0, "#05070E");
   sky.addColorStop(1, "#141B30");
   ctx.fillStyle = sky;
@@ -599,6 +601,11 @@ export function slipstreamScene(ctx: CanvasRenderingContext2D, view: ArenaSceneV
 let beyond: { ctx: CanvasRenderingContext2D; m: DOMMatrix; view: ArenaSceneView; clipTop: number } | null = null;
 let beyondState: SlipstreamState | null = null;
 let lastBeyond: SlipstreamState | null = null;
+/**
+ * What the last 3D frame showed past the world (half size), the world rect it covers and the layer it was made for: laid
+ * again when the layer is cleared (a new size), as the 3D canvas can only be read in the task that drew it.
+ */
+let beyondCopy: { canvas: HTMLCanvasElement; on: unknown; x: number; y: number; w: number; h: number } | null = null;
 
 const SEAM = 4;
 
@@ -607,11 +614,13 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Sli
   ctx.beginPath();
   // Only round the world (its own canvas covers the rest), overlapping it by SEAM units: the world's canvas is resampled
   // to the screen, so its edge pixels are part see-through and must have the same view under them, not a stale frame.
-  if (view.left < SEAM) ctx.rect(view.left, view.top, SEAM - view.left, view.bottom - view.top);
-  if (view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
+  const below = onlyBelowShows(view, W);
+  if (!below && view.left < SEAM) ctx.rect(view.left, view.top, SEAM - view.left, view.bottom - view.top);
+  if (!below && view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
   if (view.bottom > H - SEAM) ctx.rect(view.left, H - SEAM, view.right - view.left, view.bottom - H + SEAM);
   ctx.clip();
-  drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
+  // The strip's own bounds: drawHall leaves out every stretch of the hall that never reaches it.
+  drawView(ctx, s, { x0: view.left, y0: below ? H - SEAM : view.top, x1: view.right, y1: view.bottom, sky: view.top });
   ctx.restore();
 }
 
@@ -622,16 +631,20 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Sli
  */
 export const slipstreamAmbient: ArenaAmbient = {
   region: "all",
+  kept: () => (beyondState ? beyondState.ended === 0 : beyondCopy !== null),
   draw(ctx, view) {
     beyond = { ctx, m: ctx.getTransform(), view, clipTop: Math.max(view.top, view.boxTop ?? 0) };
     lastBeyond = null;
-    if (beyondState) paintBeyond(ctx, view, beyondState);
-    else slipstreamScene(ctx, view);
+    if (beyondState) return paintBeyond(ctx, view, beyondState);
+    if (beyondCopy && beyondCopy.on !== ctx.canvas) beyondCopy = null;
+    slipstreamScene(ctx, view);
+    if (beyondCopy) ctx.drawImage(beyondCopy.canvas, beyondCopy.x, beyondCopy.y, beyondCopy.w, beyondCopy.h);
   },
 };
 
 function repaintBeyond(s: SlipstreamState): void {
   beyondState = s;
+  beyondCopy = null;
   const b = beyond;
   if (!b) return;
   const canvas = b.ctx.canvas as HTMLCanvasElement;
@@ -759,6 +772,7 @@ export function repaintBeyondFrom(src: HTMLCanvasElement, drawn: { left: number;
   const canvas = b.ctx.canvas as HTMLCanvasElement;
   if (!canvas.isConnected) {
     beyond = null;
+    beyondCopy = null;
     return;
   }
   lastBeyond = null;
@@ -769,7 +783,6 @@ export function repaintBeyondFrom(src: HTMLCanvasElement, drawn: { left: number;
   ctx.beginPath();
   ctx.rect(v.left, b.clipTop, v.right - v.left, v.bottom - b.clipTop);
   ctx.clip();
-  slipstreamScene(ctx, v);
   const kx = src.width / (drawn.right - drawn.left);
   const ky = src.height / (drawn.bottom - drawn.top);
   // (sx, sy) in world units, mapped into the canvas that covers `drawn`.
@@ -780,8 +793,21 @@ export function repaintBeyondFrom(src: HTMLCanvasElement, drawn: { left: number;
   if (whole) {
     ctx.drawImage(src, drawn.left, drawn.top, drawn.right - drawn.left, drawn.bottom - drawn.top);
     ctx.restore();
+    // On a phone held upright only the strip under the world is kept: the world covers the rest.
+    const y = onlyBelowShows(v, W) ? H - SEAM : drawn.top;
+    const h = drawn.bottom - y;
+    const cw = Math.max(1, Math.round(src.width / 2));
+    const ch = Math.max(1, Math.round((h * ky) / 2));
+    const kept = beyondCopy?.canvas ?? document.createElement("canvas");
+    if (kept.width !== cw || kept.height !== ch) {
+      kept.width = cw;
+      kept.height = ch;
+    }
+    kept.getContext("2d")?.drawImage(src, 0, (y - drawn.top) * ky, src.width, h * ky, 0, 0, cw, ch);
+    beyondCopy = { canvas: kept, on: canvas, x: drawn.left, y, w: drawn.right - drawn.left, h };
     return;
   }
+  slipstreamScene(ctx, v);
   const down = Math.min(H, v.bottom - H);
   if (down > 0) band(0, H - 2, W, 2, 0, H, W, down);
   const up = Math.min(H, -v.top);
