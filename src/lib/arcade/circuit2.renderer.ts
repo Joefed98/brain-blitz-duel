@@ -11,7 +11,7 @@
  * Display only: read from the state and the round end's moment, with every flicker a hash of the tick. Never imported by the
  * sim or the server replay.
  */
-import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { livesOnCanvas } from "@/lib/gameFrame/placement";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 
@@ -25,9 +25,10 @@ import {
 import type { CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import {
-  boltMark, boltPath, clamp, clamp01, cutRect, dash, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, polygon, pulse as hump, radial, rgba, rrect, shards, span,
-  strokeLight, TAU, trace, type Ctx, type Point, type Rgb,
+  additive, boltMark, boltPath, clamp, clamp01, cutRect, dash, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, polygon, pulse as hump, radial, rgba, rrect, shards, span,
+  screenScale, softLight, strokeLight, TAU, trace, type Ctx, type Point, type Rgb,
 } from "./joulzArt.renderer";
+import { boltsIn, keepIn, newBolts, stamp } from "./joulzKept.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
 
 export const CIRCUIT_FINISH_WIN_MS = 3600;
@@ -272,32 +273,43 @@ function along(pts: readonly Point[], k: number): [number, number, number] {
   return [pts[0]?.[0] ?? 0, pts[0]?.[1] ?? 0, 0];
 }
 
-/** The live wire: white-hot, cyan round it, its light spilling on the plates. */
-function liveWire(c: Ctx, pts: readonly Point[], a: number, od: boolean, low: boolean): void {
-  if (pts.length < 2 || a <= 0) return;
-  const was = c.globalAlpha;
-  c.globalAlpha = was * a;
+/** The live wire: white-hot, cyan round it, its light running out softly over the plates. */
+function wireArt(c: Ctx, pts: readonly Point[], od: boolean, low: boolean): void {
   c.lineCap = "butt";
   c.lineJoin = "round";
   trace(c, pts);
-  if (!low) {
-    c.strokeStyle = rgba(CYAN, od ? 0.13 : 0.09);
-    c.lineWidth = od ? 36 : 29;
+  const steps = low ? 5 : 11;
+  const reach = od ? 19 : 14;
+  for (let i = steps; i > 0; i--) {
+    const k = i / steps;
+    c.strokeStyle = rgba([14, 200, 236], (od ? 0.21 : 0.17) * (11 / steps) * (1.25 - k));
+    c.lineWidth = (od ? 12 : 10) + 2 * reach * k ** 1.5;
     c.stroke();
   }
-  c.strokeStyle = rgba(CYAN, od ? 0.26 : 0.2);
-  c.lineWidth = od ? 25 : 20;
-  c.stroke();
-  c.strokeStyle = "#0FCBE8";
-  c.lineWidth = od ? 14.5 : 12.6;
-  c.stroke();
-  c.strokeStyle = "#8FF4FF";
-  c.lineWidth = od ? 10 : 8;
-  c.stroke();
-  c.strokeStyle = "#FFFFFF";
-  c.lineWidth = od ? 6.6 : 4.8;
-  c.stroke();
-  c.globalAlpha = was;
+  for (const [w, col] of [[10.8, "#10C4EA"], [9, "#35DAF6"], [7.2, "#96F1FF"], [5.6, "#E4FDFF"], [4, "#FFFFFF"]] as const) {
+    c.strokeStyle = col;
+    c.lineWidth = w * (od ? 1.28 : 1);
+    c.stroke();
+  }
+}
+/** A stretch of it. What has settled is painted once and kept (`slot`); the pulse's own tile grows, so it is drawn as it goes. */
+function liveWire(c: Ctx, pts: readonly Point[], a: number, od: boolean, low: boolean, unit: number, slot?: string): void {
+  if (pts.length < 2 || a <= 0) return;
+  if (!slot) {
+    const was = c.globalAlpha;
+    c.globalAlpha = was * a;
+    wireArt(c, pts, od, low);
+    c.globalAlpha = was;
+    return;
+  }
+  const m = od ? 28 : 22;
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const x = Math.min(...xs) - m;
+  const y = Math.min(...ys) - m;
+  const box = { x, y, w: Math.max(...xs) + m - x, h: Math.max(...ys) + m - y };
+  const [p, q] = [pts[0]!, pts[pts.length - 1]!];
+  keepIn(c, box, slot, `${pts.length}:${p[0].toFixed(1)}:${p[1].toFixed(1)}:${q[0].toFixed(1)}:${q[1].toFixed(1)}:${x.toFixed(1)}:${y.toFixed(1)}:${od}:${low}`, a, unit, (g) => wireArt(g, pts, od, low));
 }
 
 /** A tile's outline as light. */
@@ -308,6 +320,72 @@ function frame(c: Ctx, L: CtLayout, x: number, y: number, rgb: Rgb, core: string
   if (cut) cutRect(c, px, py, L.cw - 4.8, L.ch - 4.8, 4);
   else rrect(c, px, py, L.cw - 4.8, L.ch - 4.8, 4.5);
   strokeLight(c, rgb, core, w, a, reach);
+}
+/** The next tile (gold) and the two after it (cyan): a face lit from inside its own bright edge, painted once a size. */
+function nextTile(c: Ctx, L: CtLayout, x: number, y: number, gold: boolean, unit: number): void {
+  const m = 14;
+  const { cw, ch } = L;
+  stamp(c, `circuit2-${gold ? "next" : "after"}:${cw.toFixed(2)}x${ch.toFixed(2)}`, L.bx + x * cw - m, L.by + y * ch - m, cw + 2 * m, ch + 2 * m, (g) => {
+    g.translate(m, m);
+    const cx = cw / 2;
+    const cy = ch / 2;
+    rrect(g, 1.3, 1.3, cw - 2.6, ch - 2.6, 4.5);
+    g.fillStyle = gold
+      ? radial(g, cx, cy, 2, ch * 0.62, [[0, "rgba(74,52,20,0.92)"], [0.6, "rgba(40,30,15,0.9)"], [1, "rgba(52,38,16,0.9)"]])
+      : linear(g, 0, 0, cw * 0.5, ch, [[0, "rgba(12,58,68,0.6)"], [0.5, "rgba(7,34,42,0.55)"], [1, "rgba(6,30,38,0.5)"]]);
+    g.fill();
+    const inset = gold ? 3.6 : 2.2;
+    rrect(g, inset, inset, cw - 2 * inset, ch - 2 * inset, gold ? 5 : 4.5);
+    if (gold) softLight(g, [255, 190, 74], "#FFE7A4", 3, 8.5, 1.55, 12);
+    else softLight(g, [40, 170, 190], "#2C96A4", 1.5, 2.2, 0.45, 4);
+  }, unit);
+}
+/** The tiles a route runs over, with `m` px round them. */
+function routeBox(L: CtLayout, route: readonly Step[], m: number): { x: number; y: number; w: number; h: number } {
+  const xs = route.map((st) => st.x);
+  const ys = route.map((st) => st.y);
+  const x = L.bx + Math.min(...xs) * L.cw - m;
+  const y = L.by + Math.min(...ys) * L.ch - m;
+  return { x, y, w: L.bx + (Math.max(...xs) + 1) * L.cw + m - x, h: L.by + (Math.max(...ys) + 1) * L.ch + m - y };
+}
+/** A tile of the finished route: a crisp cut-cornered line, its light soft on both sides. Painted once a size and colour. */
+function routeFrame(c: Ctx, L: CtLayout, x: number, y: number, look: "gold" | "cyan" | "wave", a: number, unit: number): void {
+  if (a <= 0.01) return;
+  const m = 12;
+  const { cw, ch } = L;
+  const was = c.globalAlpha;
+  c.globalAlpha = was * clamp01(a);
+  stamp(c, `circuit2-end-${look}:${cw.toFixed(2)}x${ch.toFixed(2)}`, L.bx + x * cw - m, L.by + y * ch - m, cw + 2 * m, ch + 2 * m, (g) => {
+    g.translate(m, m);
+    cutRect(g, 2.2, 2.2, cw - 4.4, ch - 4.4, 4);
+    if (look === "gold") softLight(g, [255, 214, 104], "#FFF5B4", 2.3, 9.5, 1.5, 12);
+    else if (look === "cyan") softLight(g, [16, 200, 232], "#36F0FF", 1.9, 8.5, 1.05, 12);
+    else softLight(g, [220, 190, 120], "#A89468", 1.3, 4.5, 0.55, 6);
+  }, unit);
+  c.globalAlpha = was;
+}
+/** Fine straight needles thrown out from a point, long at first and thinner as they go. `k` 0 to 1 is how far they have run. */
+function needles(c: Ctx, x: number, y: number, n: number, reach: number, k: number, seed: number, colours: readonly string[], sink: number): void {
+  if (k <= 0 || k >= 1) return;
+  const was = c.globalAlpha;
+  c.lineCap = "butt";
+  for (let i = 0; i < n; i++) {
+    const h = (j: number) => hash(seed + 3, i * 7 + j);
+    const ang = h(0) * TAU;
+    const far = reach * (0.3 + 0.7 * h(1));
+    const r = far * easeOut(k);
+    const len = (12 + 58 * h(2) ** 1.6) * (1 - 0.72 * k);
+    const px = x + Math.cos(ang) * (r + 8);
+    const py = y + Math.sin(ang) * (r + 8) + sink * k * k;
+    c.globalAlpha = was * clamp01((1 - k) * 2.2) * (0.62 + 0.38 * h(3));
+    c.strokeStyle = colours[Math.floor(h(4) * colours.length)]!;
+    c.lineWidth = 0.9 + 1.7 * h(5) ** 2;
+    c.beginPath();
+    c.moveTo(px, py);
+    c.lineTo(px + Math.cos(ang) * len, py + Math.sin(ang) * len);
+    c.stroke();
+  }
+  c.globalAlpha = was;
 }
 function tint(c: Ctx, L: CtLayout, x: number, y: number, style: string | CanvasGradient): void {
   rrect(c, L.bx + x * L.cw + 1.3, L.by + y * L.ch + 1.3, L.cw - 2.6, L.ch - 2.6, 4.5);
@@ -321,42 +399,56 @@ function litTrack(c: Ctx, L: CtLayout, x: number, y: number, m: number, rgb: Rgb
   wirePath(c, m, L.cw, L.ch);
   c.lineCap = "butt";
   c.globalAlpha *= a;
-  c.strokeStyle = rgba(rgb, 0.24);
-  c.lineWidth = 8;
+  c.strokeStyle = rgba(rgb, 0.12);
+  c.lineWidth = 9;
+  c.stroke();
+  c.strokeStyle = rgba(rgb, 0.2);
+  c.lineWidth = 6;
   c.stroke();
   c.strokeStyle = core;
-  c.lineWidth = clamp(L.c * 0.058, 3, 4.4);
+  c.lineWidth = clamp(L.c * 0.05, 2.8, 4);
   c.stroke();
   c.restore();
 }
 
-/** A spark with live legs: the pulse (blue) and the warning where the route fails (red). */
-function spark(c: Ctx, x: number, y: number, r: number, rgb: Rgb, leg: string, beat: number, a = 1): void {
-  glow(c, x, y, r * 7, rgb, 0.62 * a);
-  glow(c, x, y, r * 3.6, rgb, 0.9 * a);
-  const was = c.globalAlpha;
-  c.globalAlpha = was * a;
-  c.lineJoin = "round";
-  c.lineCap = "round";
-  for (let i = 0; i < 9; i++) {
-    const ang = (i / 9) * TAU + hash(beat, i) * 0.5;
-    const far = r * (3.4 + 2.6 * hash(beat, i + 20));
-    trace(c, boltPath(x + Math.cos(ang) * r * 1.2, y + Math.sin(ang) * r * 1.2, x + Math.cos(ang) * far, y + Math.sin(ang) * far, far * 0.3, beat * 31 + i, r * 1.1));
-    c.strokeStyle = rgba(rgb, 0.5);
-    c.lineWidth = r * 0.72;
-    c.stroke();
-    c.strokeStyle = leg;
-    c.lineWidth = r * 0.28;
-    c.stroke();
-    const dot = far * (1.1 + 0.25 * hash(beat, i + 40));
-    c.fillStyle = "#FFFFFF";
-    c.fillRect(x + Math.cos(ang + 0.2) * dot - 0.6, y + Math.sin(ang + 0.2) * dot - 0.6, 1.3, 1.3);
-  }
-  c.fillStyle = "#FFFFFF";
-  c.beginPath();
-  c.arc(x, y, r, 0, TAU);
-  c.fill();
-  c.globalAlpha = was;
+/** A spark with live legs: the pulse (blue) and the warning where the route fails (red). It jumps to a new shape each `beat`. */
+function spark(c: Ctx, x: number, y: number, r: number, rgb: Rgb, leg: string, beat: number, slot: string, unit: number, a = 1): void {
+  additive(c, true);
+  glow(c, x, y, r * 7.4, rgb, 0.7 * a);
+  glow(c, x, y, r * 4.6, rgb, 0.75 * a);
+  additive(c, false);
+  const half = r * 6.4;
+  // The picture is of the spark alone, so it follows the pulse from one jump to the next.
+  c.save();
+  c.translate(x, y);
+  boltsIn(c, { x: -half, y: -half, w: half * 2, h: half * 2 }, slot, `${beat}`, a, unit, (g) => {
+    g.lineJoin = "round";
+    g.lineCap = "round";
+    const n = 11;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU + hash(beat, i) * 0.42;
+      const far = r * (2.7 + 1.9 * hash(beat, i + 20) ** 1.4);
+      trace(g, boltPath(Math.cos(ang) * r * 1.1, Math.sin(ang) * r * 1.1, Math.cos(ang) * far, Math.sin(ang) * far, far * 0.24, beat * 31 + i, r * 0.8));
+      g.strokeStyle = rgba(rgb, 0.5);
+      g.lineWidth = r * 0.8;
+      g.stroke();
+      g.strokeStyle = rgba(rgb, 1);
+      g.lineWidth = r * 0.4;
+      g.stroke();
+      g.strokeStyle = leg;
+      g.lineWidth = r * 0.24;
+      g.stroke();
+      const dot = far * (1.12 + 0.3 * hash(beat, i + 40));
+      g.fillStyle = i % 3 ? leg : "#FFFFFF";
+      g.fillRect(Math.cos(ang + 0.2) * dot - 0.6, Math.sin(ang + 0.2) * dot - 0.6, 1.2, 1.2);
+    }
+    glow(g, 0, 0, r * 2.3, [255, 255, 255], 0.75);
+    g.fillStyle = "#FFFFFF";
+    g.beginPath();
+    g.arc(0, 0, r, 0, TAU);
+    g.fill();
+  });
+  c.restore();
 }
 
 /** The small ringed terminal a source sits on, at the board's edge. */
@@ -465,23 +557,31 @@ function lock(c: Ctx, x: number, y: number): void {
 
 /* ============================== The Overdrive bar ============================== */
 
-function bar(c: Ctx, L: CtLayout, on: boolean, tick: number, dim: number): void {
+function bar(c: Ctx, L: CtLayout, on: boolean, tick: number, dim: number, unit: number): void {
   const b = L.od;
-  rrect(c, b.x - 2.5, b.y - 2.5, b.w + 5, b.h + 6, 11);
-  c.fillStyle = "#050A10";
+  // Its cradle: a dark bed with fine ribs showing under both ends.
+  rrect(c, b.x - 1.5, b.y - 2, b.w + 3, b.h + 5.5, 10);
+  c.fillStyle = linear(c, 0, b.y + b.h - 6, 0, b.y + b.h + 3.5, [[0, "#04070C"], [0.62, "#0C2A36"], [0.8, "#16505F"], [1, "#050B12"]]);
   c.fill();
+  c.fillStyle = "#1B3442";
+  for (const from of [b.x + 2, b.x + b.w - 46]) for (let i = 0; i < 15; i++) c.fillRect(from + i * 3, b.y + b.h + 3.8, 1.2, L.A - (b.y + b.h + 3.8));
   rrect(c, b.x, b.y, b.w, b.h, 9);
   c.fillStyle = on
     ? linear(c, 0, b.y, 0, b.y + b.h, [[0, "#35D9EE"], [0.3, "#149DB6"], [0.75, "#0B6C84"], [1, "#25B8D0"]])
-    : linear(c, 0, b.y, 0, b.y + b.h, [[0, "#13586A"], [0.28, "#0D3442"], [0.7, "#0A2432"], [1, "#0F4352"]]);
+    : linear(c, 0, b.y, 0, b.y + b.h, [[0, "#114A5A"], [0.3, "#0C2A38"], [0.72, "#0A1622"], [1, "#0D2B38"]]);
   c.fill();
   c.save();
   c.clip();
-  c.fillStyle = radial(c, b.x + b.w / 2, b.y + b.h / 2, 4, b.w * 0.42, [[0, on ? "rgba(214,252,255,0.45)" : "rgba(44,170,196,0.26)"], [1, "rgba(44,170,196,0)"]]);
+  c.fillStyle = radial(c, b.x + b.w / 2, b.y + b.h * 0.3, 4, b.w * 0.42, [[0, on ? "rgba(214,252,255,0.45)" : "rgba(44,170,196,0.3)"], [1, "rgba(44,170,196,0)"]]);
   c.fillRect(b.x, b.y, b.w, b.h);
   c.restore();
-  rrect(c, b.x, b.y, b.w, b.h, 9);
-  strokeLight(c, CYAN, on ? "#D8FCFF" : "#27D3E8", 2, 1, on ? 8 : 3.5);
+  // Its lit rim: a crisp line, its light mostly inside.
+  stamp(c, `circuit2-bar-${on ? "on" : "off"}:${b.w.toFixed(1)}x${b.h}`, b.x - 10, b.y - 10, b.w + 20, b.h + 20, (g) => {
+    g.translate(10, 10);
+    rrect(g, 1, 1, b.w - 2, b.h - 2, 8.5);
+    if (on) softLight(g, CYAN, "#D8FCFF", 2, 9, 1, 10);
+    else softLight(g, CYAN, "#2ACDE4", 1.7, 5, 0.6, 7);
+  }, unit);
   const cy = b.y + b.h / 2;
   c.lineCap = "butt";
   c.lineJoin = "miter";
@@ -513,7 +613,7 @@ function bar(c: Ctx, L: CtLayout, on: boolean, tick: number, dim: number): void 
 /* ============================== A break ============================== */
 
 /** A plate blown apart: red-hot, lightning over it, pieces of its rim thrown out. `k` 0 to 1 is how far it has flown. */
-function brokenPlate(c: Ctx, L: CtLayout, x: number, y: number, k: number, a: number, seed: number, cracks: number): void {
+function brokenPlate(c: Ctx, L: CtLayout, x: number, y: number, k: number, a: number, seed: number, cracks: number, unit: number): void {
   if (a <= 0) return;
   const px = L.bx + x * L.cw;
   const py = L.by + y * L.ch;
@@ -522,29 +622,33 @@ function brokenPlate(c: Ctx, L: CtLayout, x: number, y: number, k: number, a: nu
   c.save();
   c.globalAlpha *= a;
   glow(c, cx, cy, L.ch * 1.25, RED, 0.45);
-  tint(c, L, x, y, radial(c, cx, cy, 2, L.ch * 0.62, [[0, "#D0143A"], [0.55, "#7C0C24"], [1, "#4A0A18"]]));
+  tint(c, L, x, y, radial(c, cx, cy, 2, L.ch * 0.62, [[0, "#D81236"], [0.5, "#7E0A20"], [1, "#3A0712"]]));
   // As it cracks it burns down to a dark ember.
-  if (cracks > 0) tint(c, L, x, y, `rgba(26,4,10,${(0.72 * cracks).toFixed(3)})`);
-  frame(c, L, x, y, RED, "#FF6A84", 2, 1 - 0.45 * cracks, 5, false);
+  if (cracks > 0) tint(c, L, x, y, `rgba(30,3,12,${(0.6 * cracks).toFixed(3)})`);
+  frame(c, L, x, y, RED, "#FF4668", 1.7, 1 - 0.45 * cracks, 3, false);
   // Black cracks run out past the plate, wide at the heart and red along both sides.
   if (cracks > 0) {
-    const paths = Array.from({ length: 12 }, (_, i) => {
-      const ang = (i / 12) * TAU + hash(seed, i) * 0.5;
-      const far = L.c * (0.55 + 0.95 * hash(seed, i + 30)) * cracks;
-      return boltPath(cx, cy, cx + Math.cos(ang) * far, cy + Math.sin(ang) * far, far * 0.42, seed + i, 7);
+    const at = Math.ceil(cracks * 10) / 10;
+    const m = L.c * 1.9;
+    keepIn(c, { x: cx - m, y: cy - m, w: m * 2, h: m * 2 }, "circuit2-cracks", `${seed}:${at}:${cx.toFixed(1)}:${cy.toFixed(1)}`, 1, unit, (g) => {
+      const paths = Array.from({ length: 13 }, (_, i) => {
+        const ang = (i / 13) * TAU + hash(seed, i) * 0.4;
+        const far = L.c * (0.6 + 1 * hash(seed, i + 30)) * at;
+        return boltPath(cx, cy, cx + Math.cos(ang) * far, cy + Math.sin(ang) * far, far * 0.5, seed + i, 8);
+      });
+      g.lineJoin = "miter";
+      g.lineCap = "butt";
+      // Widest where they meet, a hair at their ends.
+      for (const [col, extra] of [["#FF3F62", 1.9], ["#07060A", 0]] as const)
+        for (const pts of paths) {
+          for (const [to, w] of [[1, 1.3], [0.74, 2.8], [0.48, 4.6]] as const) {
+            trace(g, pts.slice(0, Math.max(2, Math.ceil(pts.length * to))));
+            g.strokeStyle = col;
+            g.lineWidth = w + extra;
+            g.stroke();
+          }
+        }
     });
-    c.lineJoin = "miter";
-    c.lineCap = "butt";
-    for (const [outer, near, col] of [[2.9, 6.4, "#E62C52"], [1.1, 4.4, "#0A0306"]] as const)
-      for (const pts of paths) {
-        c.strokeStyle = col;
-        trace(c, pts);
-        c.lineWidth = outer;
-        c.stroke();
-        trace(c, pts.slice(0, Math.max(2, Math.ceil(pts.length * 0.42))));
-        c.lineWidth = near;
-        c.stroke();
-      }
   }
   const lit = 1 - cracks * 0.75;
   if (lit > 0.05) {
@@ -568,7 +672,7 @@ function brokenPlate(c: Ctx, L: CtLayout, x: number, y: number, k: number, a: nu
       pts.push([qx + Math.cos(b) * rr, qy + Math.sin(b) * rr]);
     }
     polygon(c, pts);
-    c.fillStyle = linear(c, qx - r, qy - r, qx + r, qy + r, [[0, "#3A4A58"], [0.6, "#1B222B"], [1, "#4A1622"]]);
+    c.fillStyle = linear(c, qx - r, qy - r, qx + r, qy + r, [[0, "#2B4254"], [0.55, "#34303E"], [1, "#B02440"]]);
     c.fill();
     c.strokeStyle = "#08080C";
     c.lineWidth = 4;
@@ -591,28 +695,28 @@ function strikePoint(L: CtLayout, s: CtState, route: readonly Step[]): [number, 
 }
 
 /** A burn-out with sparks still in hand: the route behind it goes red and dies while the plate blows. */
-function burnt(c: Ctx, L: CtLayout, s: CtState): void {
+function burnt(c: Ctx, L: CtLayout, s: CtState, unit: number): void {
   const age = s.burnTick >= 0 ? s.tick - s.burnTick : 1e9;
   if (age >= 66) return;
   const a = 1 - span(age, 30, 66);
   const route = liveRoute({ ...s, pulse: null });
-  for (const st of route) {
-    const cx = L.bx + (st.x + 0.5) * L.cw;
-    const cy = L.by + (st.y + 0.5) * L.ch;
-    tint(c, L, st.x, st.y, radial(c, cx, cy, 2, L.ch * 0.6, [[0, `rgba(190,22,50,${(0.5 * a).toFixed(3)})`], [1, `rgba(90,14,30,${(0.28 * a).toFixed(3)})`]]));
-    frame(c, L, st.x, st.y, RED, "#B43A52", 1, 0.7 * a, 2, false);
-  }
   if (route.length) {
-    trace(c, routePoints(L, route));
-    c.lineCap = "butt";
-    c.globalAlpha = a;
-    c.strokeStyle = "#E8A3AE";
-    c.lineWidth = 4.4;
-    c.stroke();
-    c.strokeStyle = "#C51F43";
-    c.lineWidth = 2;
-    c.stroke();
-    c.globalAlpha = 1;
+    const box = routeBox(L, route, 6);
+    keepIn(c, box, "circuit2-burnt", `${s.burnTick}:${route.length}:${box.x.toFixed(1)}:${box.y.toFixed(1)}`, a, unit, (g) => {
+      for (const st of route) {
+        const cx = L.bx + (st.x + 0.5) * L.cw;
+        const cy = L.by + (st.y + 0.5) * L.ch;
+        tint(g, L, st.x, st.y, radial(g, cx, cy, 2, L.ch * 0.6, [[0, "rgba(196,18,48,0.46)"], [0.5, "rgba(130,16,38,0.26)"], [1, "rgba(70,14,28,0.12)"]]));
+        frame(g, L, st.x, st.y, RED, "#6E2A3A", 1, 0.55, 0.4, false);
+      }
+      trace(g, routePoints(L, route));
+      g.lineCap = "butt";
+      for (const [w, col] of [[4.2, "#C48C98"], [2.4, "#B81D3E"]] as const) {
+        g.strokeStyle = col;
+        g.lineWidth = w;
+        g.stroke();
+      }
+    });
   }
   const seed = s.burnTick + 3;
   const k = age / 34;
@@ -622,7 +726,7 @@ function burnt(c: Ctx, L: CtLayout, s: CtState): void {
     flare(c, x, y, L.c * 0.5, L.c * 1.1, 8, "#FF9DB0", a);
     shards(c, x, y, 26, L.c * 1.9, Math.min(0.99, k), seed, ["#FF4F72", "#FF8FA6"], 1, 18);
   } else {
-    brokenPlate(c, L, s.burnX, s.burnY, Math.min(1, k), a, seed, 0);
+    brokenPlate(c, L, s.burnX, s.burnY, Math.min(1, k), a, seed, 0, unit);
     const [x, y] = strikePoint(L, s, route);
     shards(c, x, y, 22, L.c * 1.7, Math.min(0.99, k), seed, ["#FF4F72", "#FF8FA6"], 1, 18);
   }
@@ -667,11 +771,12 @@ function turnSparks(c: Ctx, L: CtLayout, s: CtState): void {
     const x = i % CT_COLS;
     const cx = L.bx + (x + 0.5) * L.cw;
     const cy = L.by + ((i - x) / CT_COLS + 0.5) * L.ch;
-    const r = L.c * (0.3 + 0.1 * (age / 16));
+    const r = L.c * (0.32 + 0.08 * (age / 16));
+    glow(c, cx, cy, L.c * 0.34, CYAN, 0.32 * a);
     for (const side of [0, Math.PI]) {
-      const from = side + 0.5 + age * 0.05;
+      const from = side - 0.66 + age * 0.05;
       c.beginPath();
-      c.arc(cx, cy, r, from, from + 0.95);
+      c.arc(cx, cy, r, from - 0.95, from);
       c.globalAlpha = a;
       strokeLight(c, CYAN, "#9EEFFA", 1.3, 1, 2);
       const ex = cx + Math.cos(from) * r;
@@ -684,7 +789,7 @@ function turnSparks(c: Ctx, L: CtLayout, s: CtState): void {
       c.strokeStyle = "#D4E4EA";
       c.lineWidth = 1.2;
       for (const d of [-0.7, 0, 0.7]) {
-        const ang = from - Math.PI / 2 + d;
+        const ang = from + 0.5 + d;
         c.beginPath();
         c.moveTo(ex + Math.cos(ang) * 4, ey + Math.sin(ang) * 4);
         c.lineTo(ex + Math.cos(ang) * 8.5, ey + Math.sin(ang) * 8.5);
@@ -695,13 +800,27 @@ function turnSparks(c: Ctx, L: CtLayout, s: CtState): void {
   }
 }
 
-function play(c: Ctx, L: CtLayout, s: CtState, cursor: { x: number; y: number } | null, low: boolean, o: BoardOpts = {}): void {
+/** Where the route fails just past the last tile it lights: off the board, or into a tile that won't take it. */
+function failsAfter(s: CtState, cells: ReturnType<typeof ctRoute>["cells"]): ReturnType<typeof ctRoute>["end"] {
+  const last = cells[cells.length - 1];
+  if (!last) return null;
+  const x = last.x + CT_DX[last.to]!;
+  const y = last.y + CT_DY[last.to]!;
+  if (!ctOnBoard(x, y)) return { x: last.x, y: last.y, kind: "edge" };
+  return s.grid[ctIndex(x, y)]! & CT_OPP[last.to]! ? null : { x, y, kind: "dead" };
+}
+
+function play(c: Ctx, L: CtLayout, s: CtState, cursor: { x: number; y: number } | null, low: boolean, unit: number, o: BoardOpts = {}): void {
   const route = s.pulse ? liveRoute(s) : [];
   const live = new Set((s.ended ? liveRoute(s) : route).map((st) => ctIndex(st.x, st.y)));
   const ahead = ctRoute(s, 2);
+  if (o.bare) {
+    // The run is over: nothing turns or fades any more, so the whole board of tracks is one kept picture.
+    keepIn(c, { x: L.bx, y: L.by, w: L.bw, h: L.bh }, "circuit2-tracks", `${s.tick}:${s.grid.join("")}:${[...live].join()}`, 1, unit, (g) => drawTracks(g, L, s, live));
+    return;
+  }
   drawTracks(c, L, s, live);
-  if (o.bare) return;
-  burnt(c, L, s);
+  burnt(c, L, s, unit);
 
   const src = s.src;
   const ex = L.bx + (src.x + 0.5 + CT_DX[src.side]! * 0.5) * L.cw;
@@ -710,15 +829,14 @@ function play(c: Ctx, L: CtLayout, s: CtState, cursor: { x: number; y: number } 
 
   // The two tiles after the next: a cool outline and their track lit.
   for (const cell of ahead.cells.slice(1)) {
-    tint(c, L, cell.x, cell.y, linear(c, 0, L.by + cell.y * L.ch, 0, L.by + (cell.y + 1) * L.ch, [[0, "rgba(10,72,82,0.62)"], [1, "rgba(6,44,52,0.5)"]]));
-    frame(c, L, cell.x, cell.y, CYAN, "#2A97A6", 1.6, 0.9, 1.4, false);
+    nextTile(c, L, cell.x, cell.y, false, unit);
     litTrack(c, L, cell.x, cell.y, cell.from | cell.to, CYAN, "#A8EDF7");
   }
   // The next tile.
   if (next) {
     const nx = L.bx + (next.x + 0.5) * L.cw;
     const ny = L.by + (next.y + 0.5) * L.ch;
-    tint(c, L, next.x, next.y, radial(c, nx, ny, 3, L.ch * 0.62, [[0, "rgba(96,70,26,0.85)"], [0.7, "rgba(46,34,16,0.8)"], [1, "rgba(120,88,34,0.8)"]]));
+    nextTile(c, L, next.x, next.y, true, unit);
     if (next.from) litTrack(c, L, next.x, next.y, next.from | next.to, GOLD, "#FFE58F");
     else {
       c.save();
@@ -726,7 +844,6 @@ function play(c: Ctx, L: CtLayout, s: CtState, cursor: { x: number; y: number } 
       track(c, L, s.grid[ctIndex(next.x, next.y)]!, "#FFE58F", 0, "none");
       c.restore();
     }
-    frame(c, L, next.x, next.y, GOLD, "#FFE39A", 2.8, 1, 5, false);
   }
 
   if (!low || s.tick % 2 === 0) turnSparks(c, L, s);
@@ -734,32 +851,35 @@ function play(c: Ctx, L: CtLayout, s: CtState, cursor: { x: number; y: number } 
   // The live route.
   if (s.pulse) {
     const { x, y } = s.pulse;
-    tint(c, L, x, y, radial(c, L.bx + (x + 0.5) * L.cw, L.by + (y + 0.62) * L.ch, 2, L.ch * 0.7, [[0, "rgba(10,74,128,0.75)"], [1, "rgba(8,34,62,0.35)"]]));
+    tint(c, L, x, y, radial(c, L.bx + (x + 0.5) * L.cw, L.by + (y + 0.62) * L.ch, 2, L.ch * 0.7, [[0, "rgba(10,60,110,0.42)"], [1, "rgba(8,30,56,0.12)"]]));
     // The oldest tiles flicker as their fuse runs out; the rest is one clean wire.
     let old = 0;
     while (old < route.length - 1 && (s.tick - s.spent[ctIndex(route[old]!.x, route[old]!.y)]!) / s.lv.fadeTicks > 0.76) old++;
     const part = s.pulse.p / CT_P_ONE;
-    if (old) liveWire(c, routePoints(L, route.slice(0, old)), Math.floor(s.tick / 5) % 2 ? 0.34 : 0.62, false, low);
-    liveWire(c, routePoints(L, route.slice(old), part), 1, s.od === 1, low);
+    const od = s.od === 1;
+    if (old) liveWire(c, routePoints(L, route.slice(0, old)), Math.floor(s.tick / 5) % 2 ? 0.34 : 0.62, false, low, unit, "circuit2-old");
+    if (route.length - 1 > old) liveWire(c, routePoints(L, route.slice(old, -1)), 1, od, low, unit, "circuit2-wire");
+    liveWire(c, routePoints(L, route.slice(-1), part), 1, od, low, unit);
     const first = route[0]!;
     if (!ctOnBoard(first.x + CT_DX[first.from]!, first.y + CT_DY[first.from]!)) terminal(c, ...ctPulsePoint(L, first.from | first.to, first.x, first.y, first.from, first.to, 0));
   }
 
   // Where it would break, or leave the board.
-  if (ahead.end) {
-    const e = ahead.end;
+  const end = ahead.end ?? failsAfter(s, ahead.cells);
+  if (end) {
+    const e = end;
     const last = ahead.cells[ahead.cells.length - 1] ?? s.pulse;
     if (last) {
       const [wx, wy] = ctPulsePoint(L, last.from | last.to, last.x, last.y, last.from, last.to, CT_P_ONE);
       const beat = 0.85 + 0.15 * Math.sin(s.tick / 5);
-      spark(c, clamp(wx, 5, L.W - 5), Math.max(5, wy), L.c * 0.072, RED, "#FF5C7C", Math.floor(s.tick / 5) + 400, beat);
-    } else if (e.kind === "dead") spark(c, clamp(ex, 5, L.W - 5), Math.max(5, ey), L.c * 0.072, RED, "#FF5C7C", Math.floor(s.tick / 5) + 400);
+      spark(c, clamp(wx, 5, L.W - 5), Math.max(5, wy), L.c * 0.07, RED, "#FF9DB0", Math.floor(s.tick / 6) + 400, "circuit2-fail", unit, beat);
+    } else if (e.kind === "dead") spark(c, clamp(ex, 5, L.W - 5), Math.max(5, ey), L.c * 0.07, RED, "#FF9DB0", Math.floor(s.tick / 6) + 400, "circuit2-fail", unit);
   }
 
   if (s.pulse) {
     const [qx, qy] = ctPulsePoint(L, s.pulse.from | s.pulse.to, s.pulse.x, s.pulse.y, s.pulse.from, s.pulse.to, s.pulse.p);
-    lock(c, L.bx + s.pulse.x * L.cw + 14, L.by + s.pulse.y * L.ch + 12);
-    spark(c, qx, qy, L.c * (s.od ? 0.105 : 0.086), [18, 150, 255], "#7FE9FF", Math.floor(s.tick / (s.od ? 2 : 4)));
+    lock(c, L.bx + s.pulse.x * L.cw + 10, L.by + s.pulse.y * L.ch + 11);
+    spark(c, qx, qy, L.c * (s.od ? 0.1 : 0.083), [12, 136, 255], "#9BEBFF", Math.floor(s.tick / (s.od ? 3 : 5)), "circuit2-pulse", unit);
   } else if (!s.ended) {
     terminal(c, ex, ey);
     puck(c, L.bx + (src.x + 0.5) * L.cw, L.by + (src.y + 0.5) * L.ch, L.c * 0.42, s.wait / (src.k === 0 ? s.lv.firstWait : s.lv.relaunchWait), s.tick);
@@ -791,75 +911,54 @@ export function circuit2HoldMs(s: CtState): number {
   return s.ended === 2 ? CIRCUIT_FINISH_LOSS_MS : CIRCUIT_FINISH_WIN_MS;
 }
 
-/** The route as the finish shows it: a broad cyan band with a gold chevron at each bend and a scale on each straight. */
-function band(c: Ctx, L: CtLayout, route: readonly Step[], pts: readonly Point[], last: number, gold: number, low: boolean): void {
-  if (pts.length < 2) return;
+/** The route as the finish shows it: a soft cyan band with a gold chevron along each later bend and a scale on each straight. */
+function bandArt(c: Ctx, L: CtLayout, route: readonly Step[], pts: readonly Point[], last: number, low: boolean): void {
   c.lineCap = "butt";
   c.lineJoin = "round";
   trace(c, pts);
-  if (!low) {
-    c.strokeStyle = rgba(CYAN, 0.1);
-    c.lineWidth = 34;
+  const steps = low ? 5 : 12;
+  for (let i = steps; i > 0; i--) {
+    const k = i / steps;
+    c.strokeStyle = rgba([12, 196, 230], 0.16 * (12 / steps) * (1.3 - k));
+    c.lineWidth = 9 + 30 * k ** 1.5;
     c.stroke();
   }
-  c.strokeStyle = rgba(CYAN, 0.22);
-  c.lineWidth = 23;
-  c.stroke();
-  c.strokeStyle = "#12B4D4";
-  c.lineWidth = 14;
-  c.stroke();
-  c.strokeStyle = "#2BE3F8";
-  c.lineWidth = 9.5;
-  c.stroke();
-  c.strokeStyle = "#9DF8FF";
-  c.lineWidth = 3.6;
-  c.stroke();
-  if (gold > 0) {
-    c.strokeStyle = `rgba(255,222,140,${(0.75 * gold).toFixed(3)})`;
-    c.lineWidth = 0.9;
-    for (const side of [-1, 1]) {
-      c.beginPath();
-      pts.forEach(([x, y], i) => {
-        const [ax, ay] = pts[Math.max(0, i - 1)]!;
-        const [bx, by] = pts[Math.min(pts.length - 1, i + 1)]!;
-        const d = Math.hypot(bx - ax, by - ay) || 1;
-        const px = x - ((by - ay) / d) * 8.4 * side;
-        const py = y + ((bx - ax) / d) * 8.4 * side;
-        if (i) c.lineTo(px, py);
-        else c.moveTo(px, py);
-      });
-      c.stroke();
-    }
+  for (const [w, col] of [[11, "rgba(30,214,240,0.75)"], [8.6, "rgba(58,228,250,0.8)"], [6, "rgba(96,238,254,0.75)"], [3.2, "rgba(140,246,255,0.7)"]] as const) {
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.stroke();
   }
   route.forEach((st, k) => {
     const upTo = k === route.length - 1 ? last : 1;
     if (CT_OPP[st.from] === st.to) {
       if (k === route.length - 1) return;
-      c.strokeStyle = "rgba(214,252,255,0.85)";
+      c.strokeStyle = "rgba(176,246,255,0.8)";
       c.lineWidth = 1.2;
-      for (let j = 1; j <= 5; j++) {
+      for (let j = 0; j <= 6; j++) {
         const [x, y] = ctPulsePoint(L, st.from | st.to, st.x, st.y, st.from, st.to, (CT_P_ONE * j) / 6);
         const across = CT_DX[st.from] ? 0 : 1;
         c.beginPath();
-        c.moveTo(x - 6.4 * across, y - 6.4 * (1 - across));
-        c.lineTo(x + 6.4 * across, y + 6.4 * (1 - across));
+        c.moveTo(x - 7 * across, y - 7 * (1 - across));
+        c.lineTo(x + 7 * across, y + 7 * (1 - across));
         c.stroke();
       }
       return;
     }
-    for (const f of [0.02, 0.56]) {
-      if (f > upTo || (k === 0 && f < 0.1)) continue;
+    // Which way it ran: from its first straight stretch on, half way round each bend and where it leaves it.
+    if (route.length > 3 && k < 2) return;
+    for (const f of [0.42, 0.985]) {
+      if (f > upTo) continue;
       const [x, y] = ctPulsePoint(L, st.from | st.to, st.x, st.y, st.from, st.to, CT_P_ONE * f);
-      const [x2, y2] = ctPulsePoint(L, st.from | st.to, st.x, st.y, st.from, st.to, CT_P_ONE * (f + 0.04));
+      const [x2, y2] = ctPulsePoint(L, st.from | st.to, st.x, st.y, st.from, st.to, CT_P_ONE * (f - 0.05));
       c.save();
       c.translate(x, y);
-      c.rotate(Math.atan2(y2 - y, x2 - x));
+      c.rotate(Math.atan2(y - y2, x - x2));
       c.lineJoin = "miter";
-      for (const [w, col, off] of [[7.4, "#0B0A08", -1.6], [3.7, "#FFD98C", 0]] as const) {
+      for (const [w, col, off] of [[4.6, "#0B0A08", -3.8], [3.8, "#FFDA90", 0]] as const) {
         c.beginPath();
-        c.moveTo(-4.4 + off, -6.4);
-        c.lineTo(1.8 + off, 0);
-        c.lineTo(-4.4 + off, 6.4);
+        c.moveTo(-4 + off, -7.4);
+        c.lineTo(2.8 + off, 0);
+        c.lineTo(-4 + off, 7.4);
         c.strokeStyle = col;
         c.lineWidth = w;
         c.stroke();
@@ -868,6 +967,36 @@ function band(c: Ctx, L: CtLayout, route: readonly Step[], pts: readonly Point[]
     }
   });
 }
+/** The win's fine gold line down both sides of it, crossing at the joints. */
+function goldLines(c: Ctx, pts: readonly Point[]): void {
+  c.strokeStyle = "rgba(255,226,160,0.85)";
+  c.lineWidth = 0.9;
+  c.lineJoin = "round";
+  for (const side of [-1, 1]) {
+    c.beginPath();
+    pts.forEach(([x, y], i) => {
+      const [ax, ay] = pts[Math.max(0, i - 1)]!;
+      const [bx, by] = pts[Math.min(pts.length - 1, i + 1)]!;
+      const d = Math.hypot(bx - ax, by - ay) || 1;
+      const px = x - ((by - ay) / d) * 8.2 * side;
+      const py = y + ((bx - ax) / d) * 8.2 * side;
+      if (i) c.lineTo(px, py);
+      else c.moveTo(px, py);
+    });
+    c.stroke();
+  }
+}
+function band(c: Ctx, L: CtLayout, route: readonly Step[], pts: readonly Point[], last: number, gold: number, low: boolean, unit: number): void {
+  if (pts.length < 2) return;
+  const key = `${route.map((st) => `${st.x}${st.y}${st.from}${st.to}`).join()}:${last.toFixed(3)}:${low}`;
+  keepIn(c, routeBox(L, route, 4), "circuit2-band", key, 1, unit, (g) => bandArt(g, L, route, pts, last, low));
+  if (gold > 0.01) {
+    const was = c.globalAlpha;
+    c.globalAlpha = was * gold;
+    goldLines(c, pts);
+    c.globalAlpha = was;
+  }
+}
 
 /** The pulse held at the end of the route. */
 function orb(c: Ctx, x: number, y: number, warm: boolean): void {
@@ -875,13 +1004,9 @@ function orb(c: Ctx, x: number, y: number, warm: boolean): void {
   glow(c, x, y, 20, [255, 250, 230], 0.9);
   c.fillStyle = "#FFFBEF";
   c.beginPath();
-  c.arc(x, y, 9.6, 0, TAU);
+  c.arc(x, y, 9.4, 0, TAU);
   c.fill();
-  c.strokeStyle = warm ? "#EBC98A" : "#CFE6EC";
-  c.lineWidth = 1.4;
-  c.beginPath();
-  c.arc(x, y, 5, 0, TAU);
-  c.stroke();
+  glow(c, x, y, 12, [255, 255, 255], 0.6);
 }
 function star(c: Ctx, x: number, y: number, r: number, rgb: Rgb, core: string, a: number): void {
   if (a <= 0.01) return;
@@ -924,7 +1049,7 @@ function progress(c: Ctx, s: CtState, still: boolean): number {
   return clamp01(finishPlaqueAge(c, s.endTick * 4 + s.ended) / circuit2HoldMs(s));
 }
 
-function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, low: boolean): void {
+function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, low: boolean, unit: number): void {
   const route = liveRoute(s);
   const part = s.pulse ? s.pulse.p / CT_P_ONE : 1;
   const pts = routePoints(L, route, part);
@@ -936,35 +1061,35 @@ function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, lo
 
   // The lights go out from a break.
   if (lost) {
-    c.fillStyle = `rgba(2,3,6,${(0.62 * easeInOut(span(p, 0.12, 0.6))).toFixed(3)})`;
+    c.fillStyle = `rgba(2,3,6,${(0.7 * easeInOut(span(p, 0.12, 0.6))).toFixed(3)})`;
     c.fillRect(0, 0, L.W, L.by + L.bh + 3);
   }
 
   // The win's gold wave opens over the plates.
   if (how === "win") {
-    const front = span(p, 0.12, 0.8) * 18;
+    const front = span(p, 0.14, 0.76) * 22;
     for (let y = 0; y < CT_ROWS; y++)
       for (let x = 0; x < CT_COLS; x++) {
         const d = Math.hypot(L.bx + (x + 0.5) * L.cw - sx, L.by + (y + 0.5) * L.ch - sy) / L.c;
-        const a = 0.42 * hump(front - d, 0, 1, 2.6, 4.4);
-        if (a > 0.02) frame(c, L, x, y, [226, 196, 130], "#D8C08C", 1.2, a, 3, true);
+        const a = 0.72 * hump(front - d, 0, 1.6, 7, 11);
+        if (a > 0.02) routeFrame(c, L, x, y, "wave", a, unit);
       }
   }
 
-  if (how === "break") brokenPlate(c, L, s.burnX, s.burnY, span(p, 0.02, 0.3), 1, lossSeed, easeOut(span(p, 0.08, 0.5)));
+  if (how === "break") brokenPlate(c, L, s.burnX, s.burnY, span(p, 0.02, 0.4), 1, lossSeed, easeInOut(span(p, 0.1, 0.38)), unit);
 
   // The route's own tiles light: from the end back to its source.
   route.forEach((st, k) => {
     const back = (route.length - 1 - k) / Math.max(1, route.length - 1);
-    const at = how === "win" ? lerp(0.12, 0.42, 1 - back) : lerp(0.24, 0.72, back);
+    const at = how === "win" ? lerp(0.16, 0.32, 1 - back) : lerp(0.2, 0.52, back);
     const a = easeOut(span(p, at, at + 0.14));
-    if (how === "win") frame(c, L, st.x, st.y, [255, 228, 128], "#FFF2A6", 1.9, Math.max(0.35 * span(p, 0.02, 0.1), a), 5, true);
+    if (how === "win") routeFrame(c, L, st.x, st.y, "gold", Math.max(lerp(0.12, 0.42, back) * span(p, 0.02, 0.1), a), unit);
     else {
       if (a > 0) tint(c, L, st.x, st.y, `rgba(2,10,16,${(0.4 * a).toFixed(3)})`);
-      frame(c, L, st.x, st.y, CYAN, "#36E9FB", 2, Math.max(0.16, a), 8, true);
+      routeFrame(c, L, st.x, st.y, "cyan", Math.max(0.14, a), unit);
     }
   });
-  band(c, L, route, pts, part, how === "win" ? easeOut(span(p, 0.4, 0.62)) : 0, low);
+  band(c, L, route, pts, part, how === "win" ? easeOut(span(p, 0.2, 0.42)) : 0, low, unit);
 
   // The burst where the run ended.
   if (how === "win") {
@@ -972,25 +1097,28 @@ function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, lo
     route.forEach((st, k) => {
       if (!k) return;
       const [x, y] = ctPulsePoint(L, st.from | st.to, st.x, st.y, st.from, st.to, 0);
-      glow(c, x, y, 13, [226, 252, 255], 0.95 * easeOut(span(p, 0.24, 0.42)));
+      const on = easeOut(span(p, 0.2, 0.36));
+      glow(c, x, y, 19, [200, 250, 255], 0.95 * on);
+      glow(c, x, y, 11, [255, 255, 255], on);
+      glow(c, x, y, 7, [255, 255, 255], on);
     });
-    shards(c, sx, sy, low ? 26 : 60, L.c * 2.3, span(p, 0.03, 0.4) * 0.999, lossSeed, ["#FFE9A8", "#FFD064", "#FFF8DE"], 1.35, 26);
+    needles(c, sx, sy, low ? 26 : 84, L.c * 3, span(p, 0.03, 0.56) * 0.999, lossSeed, ["#FFE9A8", "#E9BE62", "#FFF8DE"], 60);
     orb(c, sx, sy, true);
-    star(c, sx, sy, 46, GOLD, "#FFFDF0", hump(p, 0.01, 0.06, 0.12, 0.26));
+    star(c, sx, sy, 46, GOLD, "#FFFDF0", hump(p, 0, 0.03, 0.06, 0.13));
     if (pts.length > 1) {
-      const run = span(p, 0.3, 0.84);
+      const run = span(p, 0.3, 0.72);
       for (const off of [0, 0.55]) {
         const [x, y] = along(pts, off + run * (1 - off));
-        star(c, x, y, 30, [255, 246, 214], "#FFFFFF", hump(p, 0.3, 0.36, 0.76, 0.84));
+        star(c, x, y, 36, [255, 246, 214], "#FFFFFF", hump(p, 0.3, 0.36, 0.66, 0.76));
       }
     }
     // Two stars run the board's edge from its right side: one home to the three sparks, one to the middle of the bar.
-    const turn = easeInOut(span(p, 0.48, 0.74));
+    const turn = easeInOut(span(p, 0.4, 0.59));
     const w = L.bw - 6;
     const h = L.od.y + L.od.h / 2 - (L.by + 6);
     const round = 2 * (w + h);
     const from = (w + h * 0.5) / round;
-    const seen = hump(p, 0.48, 0.53, 0.78, 0.86);
+    const seen = hump(p, 0.4, 0.44, 0.68, 0.77);
     for (const to of [(L.bx + 5 + 15 * s.lv.sparks) / round, (w + h + w / 2) / round]) {
       const at = lerp(from, to, turn);
       const back = Math.sign(from - to);
@@ -999,33 +1127,36 @@ function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, lo
         glow(c, tx, ty, 15 - j, GOLD, 0.6 * (1 - j / 8) * seen);
       }
       const [x, y] = rim(L, at);
-      star(c, x, y, 34, GOLD, "#FFFDF2", seen);
+      star(c, x, y, lerp(34, 46, turn), GOLD, "#FFFDF2", seen);
     }
     // The sparks still held blaze as it reaches them.
-    const blaze = hump(p, 0.7, 0.76, 0.8, 0.9);
-    if (s.sparks > 0) for (let i = 0; i < s.sparks; i++) glow(c, Math.max(8, L.bx + 5) + 11.5 + i * 15, L.by + 8, 17, [255, 250, 226], blaze);
+    const blaze = hump(p, 0.54, 0.59, 0.68, 0.78);
+    if (s.sparks > 0) for (let i = 0; i < s.sparks; i++) glow(c, Math.max(8, L.bx + 5) + 11.5 + i * 15, L.by + 8, 24, [255, 250, 226], blaze);
   } else {
     const ix = clamp(sx, 2, L.W - 2);
-    const bang = hump(p, 0, 0.03, 0.34, 0.66);
-    const bolts = hump(p, 0.03, 0.08, 0.4, 0.54);
+    const bang = hump(p, 0.02, 0.08, 0.3, 0.56);
+    const bolts = hump(p, 0.06, 0.12, 0.44, 0.56);
     glow(c, ix, sy, L.ch * 1.5, RED, 0.75 * bang);
-    shards(c, ix, sy, low ? 30 : 84, L.c * 3.4, span(p, 0.02, 0.62) * 0.999, lossSeed, ["#FF3F68", "#FF6F92", "#FF9DB6"], 1.25, 40);
+    needles(c, ix, sy, low ? 34 : 130, L.c * 5, span(p, 0.06, 0.72) * 0.999, lossSeed, ["#FF2F5E", "#FF5C86", "#FF7FA2"], 46);
     if (bolts > 0.01) {
-      const reach = lerp(1.1, 3, easeOut(span(p, 0.03, 0.3)));
+      const reach = lerp(0.8, 2.6, easeInOut(span(p, 0.08, 0.4)));
       const ends: [number, number][] = how === "exit"
         ? [[ix - L.cw * 0.5, sy - L.ch * reach * 0.9], [ix - L.cw * reach * 0.95, sy - L.ch * 1.5], [ix - L.cw * reach * 0.8, sy + L.ch * 0.9], [ix - L.cw * 0.45, sy + L.ch * reach * 0.8]]
         : [[ix - L.cw * 0.3, sy - L.ch * reach], [ix - L.cw * 0.4, sy + L.ch * reach]];
       ends.forEach(([x, y], i) => {
         trace(c, boltPath(ix, sy, x, y, L.c * 0.62, lossSeed + i * 7 + Math.floor(beat / 3), 6));
-        strokeLight(c, RED, "#FFE6EE", 2.2, bolts, 6);
+        strokeLight(c, [255, 36, 84], "#FFE6EE", 2.2, bolts, 6);
+        // A second strand crosses it, with hairs off to the side.
+        trace(c, boltPath(ix, sy, x + 3, y, L.c * 0.5, lossSeed + i * 7 + 3 + Math.floor(beat / 3), 5));
+        strokeLight(c, [255, 36, 84], "#FF9DB8", 1, 0.9 * bolts, 3);
       });
     }
     flare(c, ix, sy, L.ch * 0.6, 3.4, 4, "#FFD0E0", 0.8 * Math.max(bang, 0) * (1 - span(p, 0.4, 0.55)));
     flare(c, ix, sy, 8, L.ch * 0.98, 7, "#FF8FBE", Math.max(bang, 0) * (1 - span(p, 0.5, 0.66)));
     // The light runs home along the dead route.
     if (pts.length > 1) {
-      const [x, y] = along(pts, 1 - span(p, 0.24, 0.8));
-      star(c, x, y, 30, CYAN, "#E6FDFF", hump(p, 0.24, 0.3, 0.76, 0.84));
+      const [x, y] = along(pts, 1 - span(p, 0.24, 0.64));
+      star(c, x, y, 36, CYAN, "#E6FDFF", hump(p, 0.24, 0.3, 0.64, 0.76));
     }
   }
 }
@@ -1037,22 +1168,24 @@ export function drawCircuit2(ctx: CanvasRenderingContext2D, s: CtState, size: Ca
   const c = ctx;
   const low = arcadeReducedEffects();
   const L = circuit2Layout(size.width, size.height);
+  const unit = screenScale(c) * (typeof window === "undefined" ? 1 : arcadeCanvasRatio());
+  newBolts();
   c.save();
   deviceLayer(c, `circuit2-plates:${L.W}x${L.A}`, (g) => paintPlates(g, L));
   if (!s.ended) {
-    play(c, L, s, cursor, low);
+    play(c, L, s, cursor, low, unit);
     lives(c, L, s);
-    bar(c, L, s.od === 1, s.tick, 0);
+    bar(c, L, s.od === 1, s.tick, 0, unit);
     c.restore();
     return;
   }
   const now = roundEndNow("circuit");
   const p = progress(c, s, reducedMotion() || Boolean(now?.still));
   const how = circuit2End(s);
-  play(c, L, s, null, low, { bare: true });
+  play(c, L, s, null, low, unit, { bare: true });
   lives(c, L, s);
-  bar(c, L, false, s.tick, how === "break" || how === "exit" ? easeOut(span(p, 0, 0.1)) : 0);
-  finish(c, L, s, how, p, low);
+  bar(c, L, false, s.tick, how === "break" || how === "exit" ? easeOut(span(p, 0, 0.1)) : 0, unit);
+  finish(c, L, s, how, p, low, unit);
   c.restore();
 }
 
