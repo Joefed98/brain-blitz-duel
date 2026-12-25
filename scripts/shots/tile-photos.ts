@@ -75,7 +75,7 @@ const FREEZE = `
 const init = (
   arcade: boolean,
   live?: number,
-) => `window.__duelzEffects = "full"; window.__DUELZ_3D_FULL__ = true; window.__photoRatio = ${live ?? (arcade ? 1 : 0)};
+) => `window.__duelzEffects = "full"; window.__DUELZ_3D_FULL__ = true; window.__DUELZ_DESK_FRAME__ = false; window.__photoRatio = ${live ?? (arcade ? 1 : 0)};
   { const raf = window.requestAnimationFrame.bind(window), now = performance.now.bind(performance); let at = 0, t0 = 0;
     performance.now = () => (window.__held ? (at ||= now()) : now());
     window.requestAnimationFrame = (fn) => raf((t) => fn(window.__held ? (t0 ||= t) : t)); }

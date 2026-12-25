@@ -760,7 +760,9 @@
   reached the batch has a tile and poster photographed from the real game mid-play (`scripts/shots/tile-photos.ts`,
   `tile-scenes/photoSpecs.ts`, `tile-scenes/real.tsx`; how in `docs/design/tiles-v5/README.md`), and fourteen small icons were
   redrawn (`docs/design/game-motifs/README.md`). The old hand-made scenes stay in the category files, unused where a
-  photograph replaces them. Top Bins, Apex, Downhill and Slipstream still wait for their look (Sports C). Art only.
+  photograph replaces them. Art only.
+  **Second pass (25 Dec 2026, Joe):** all 108 photographed again as posters, each staged so the whole idea of the game stands
+  above the name (`tileStage.ts`, `photoSpecs.ts`), Sports C's four games included, and sharp at the source; how and why in the README.
 - **The framed desktop game screen (24 Dec 2026, branch `claude/desktop-frame-build-dec24`)**: on a computer, during a live round, the
   game's own world fills the window, a frame holds the board at 96 % of the height and two framed boards carry the figures and the
   standings (one board in a squarer window), to Joe's signed pictures (PR 916, `docs/design/mockups-dec-2026/desktop/`, rounds 2 and 3).

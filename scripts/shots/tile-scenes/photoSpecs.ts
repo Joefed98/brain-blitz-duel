@@ -12,7 +12,7 @@ export interface PhotoSpec {
   cut: [x: number, y: number, side: number];
   /** The recipe's mid-play moment (round-ends/<id>.ts); "easy" when left out. */
   shot?: "easy" | "expert" | "win" | "loss-clock" | "tile" | "tile-easy" | "tile-expert";
-  /** An arcade run ("win", the proof run on the intro's own deal) stopped at this sim tick. */
+  /** An arcade run ("win", the proof run on the intro's own deal) stopped at this sim tick. Take a 3D game with --n=1: beside others it runs late. */
   at?: number;
   /** The screen, when not the 390 × 844 phone. */
   size?: [number, number];
@@ -70,7 +70,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   wordthief: {
     shot: "loss-clock",
     size: WIDE,
-    stage: `hide(".th-count, .th-rail, .th-build, .th-actions"); const letter = all("[data-thief-tile^=pool]"); put(".th-bank", 150, 14, 640); put(letter, 378, 232, 132);`,
+    stage: `hide(".th-count, .th-rail, .th-build, .th-actions"); const letter = all("[data-thief-tile^=pool]"); put(".th-bank", 150, 14, 640); css(".th-tray, .th-pool", { position: "relative", "z-index": "30" }); put(letter, 378, 232, 132);`,
     cut: [98, 0, 760],
   },
   // Number
@@ -183,15 +183,23 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   roundtrip: { cut: [15, 415, 370] },
   codebreaker: { size: WIDE, cut: [214, 40, 528] },
   // Retro
-  hover: { shot: "win", at: 2000, size: SHORT, wide: true, cut: [140, 225, 285] },
+  hover: { shot: "win", at: 2000, size: SHORT, wide: true, cut: [110, 262, 300] },
   breaker: { cut: [50, 120, 230] },
-  pinball: { shot: "win", at: 2000, size: [720, 520], wide: 640, cut: [0, 52, 720] },
+  pinball: {
+    shot: "win",
+    at: 2000,
+    size: [720, 520],
+    wide: 640,
+    cut: [44, 56, 650],
+    // The spare balls (a count) are left out of the picture.
+    patch: { "src/lib/arcade/pinballSigned.renderer.ts": [["hudInWorld() && i < left;", "i < 0;"]] },
+  },
   blockfall: { shot: "win", at: 2000, cut: [5, 520, 300] },
   touchdown: { shot: "win", at: 1600, cut: [18, 472, 240] },
-  rally: { shot: "win", at: 1000, size: SHORT, cut: [0, 52, 640] },
+  rally: { shot: "win", at: 1000, size: SHORT, cut: [72, 52, 540] },
   beat: { shot: "win", at: 1960, size: [640, 610], deep: true, cut: [0, 52, 640] },
   snake: { cut: [100, 62, 290] },
-  cross: { shot: "win", at: 500, cut: [0, 110, 270] },
+  cross: { shot: "win", at: 500, cut: [0, 122, 270] },
   wavefront: { shot: "win", at: 1000, cut: [0, 120, 390] },
   burst: { shot: "tile-expert", live: 3, hide: "[data-game-controls]", grade: "brightness(1.2) saturate(1.1)", cut: [0, 548, 390] },
   goldrush: { shot: "win", at: 700, cut: [85, 355, 240] },
@@ -234,7 +242,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   bintoss: { shot: "win", at: 600, size: SHORT, cut: [185, 132, 310] },
   bullseye: { shot: "win", at: 600, size: SHORT, cut: [0, 52, 640] },
   homerun: { size: SHORT, cut: [120, 146, 440] },
-  minigolf: { shot: "win", at: 650, size: SHORT, cut: [20, 52, 560] },
+  minigolf: { shot: "win", at: 650, size: SHORT, cut: [120, 160, 390] },
   pool: { size: SHORT, cut: [170, 68, 440] },
   curling: { shot: "win", at: 1500, size: SHORT, cut: [130, 150, 380] },
   alleyroll: { shot: "win", at: 140, size: SHORT, cut: [130, 60, 380] },
@@ -251,7 +259,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   },
   // Strategy
   matchup: { cut: [8, 176, 212] },
-  outpost: { shot: "win", at: 2000, size: SHORT, cut: [115, 84, 400] },
+  outpost: { shot: "win", at: 2000, size: SHORT, cut: [112, 94, 400], deep: true },
   bubble: { cut: [0, 80, 215] },
   inkbridge: { shot: "win", at: 2000, size: SHORT, cut: [180, 84, 380] },
   tilt: { cut: [60, 215, 270] },
@@ -274,4 +282,9 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
       lift(table, [476, 548, 762, 704], 440, 190, 330, 8); lift(table, [655, 56, 768, 214], 786, 38, 98, 5); hide(table);`,
     cut: [362, 0, 530],
   },
+  // The 3D sports (Sports C).
+  freekick: { shot: "win", at: 440, size: SHORT, wide: true, hide: "[data-game-controls]", cut: [0, 56, 640] },
+  racing: { shot: "win", at: 900, size: SHORT, wide: true, cut: [65, 118, 505] },
+  downhill: { shot: "win", at: 140, size: SHORT, wide: true, cut: [130, 58, 450] },
+  slipstream: { shot: "win", at: 400, size: SHORT, wide: true, cut: [70, 70, 560] },
 };

@@ -9,20 +9,36 @@ on every tile; T2 redraws the 32 arcade tiles.
 Once a game has its signed look, its tile and poster are a photograph of the game being played, not a hand-made scene.
 Three files do it:
 
-- `scripts/shots/tile-scenes/photoSpecs.ts`: for each game the moment (its looks recipe in `scripts/shots/round-ends/`, and
-  for an arcade game the sim tick of its proof run) and the square cut out of the 390 x 844 screen.
-- `scripts/shots/tile-photos.ts`: plays the game, photographs it at five times its size and writes the square to
-  `scripts/shots/tile-scenes/photos/<type>.webp`. Its header lists the options (`--strip` to choose a tick, `--cut` to move a
-  square without playing again).
+- `scripts/shots/tile-scenes/photoSpecs.ts`: how each game's photograph is staged and cut.
+- `scripts/shots/tile-photos.ts`: plays the game, stages it and writes the square to
+  `scripts/shots/tile-scenes/photos/<type>.webp`. Its header lists the options (`--strip` to choose a tick).
 - `scripts/shots/tile-scenes/real.tsx`: the games drawn from their photograph. An entry here replaces that game's
   hand-made scene in the category files; `tile-scenes.ts` exports both kinds the same way.
 
-To remake one: `bun scripts/shots/tile-photos.ts <type> --dpr=5`, look at `photos/<type>.webp`, then
-`bun scripts/shots/tile-scenes.ts <type>` and `TILE_POSTER=1 bun scripts/shots/tile-scenes.ts <type>`. The rules for a square:
-the hero is large and sits in the top 60 % (the name's dark band covers the rest), no header, clock, move count or button
-in it, nothing important cut at an edge. The rest of this page is the light rig, which the games without a photograph
-still use whole; a photograph gets only a slight lift and the fade into the band (a deeper fade, `deep`, where letters,
-numbers or cards run on below the hero, so none shows behind the stars).
+**A tile is a poster of the game, not a crop of the phone screen (25 Dec 2026, Joe's second pass).** It must show what the
+player does (both pictures of Double Take, the goal plan beside the cubes in Blueprint, face-down cards beside found
+pairs in Matchmaker), in the game's best colour and light. The tile's clear window is about 3 : 2, so the photograph may be
+staged. It is still the real game, its own renderer and its own pieces; nothing is drawn or generated. A spec may choose:
+
+- the moment: `shot` (a recipe in `round-ends/`, or a play of the picture's own in `tilePhotoPlays.ts`) and `at` (the tick);
+- the screen: `size`. `WIDE` (1200 x 800) lays a puzzle out large; `SHORT` (640 x 520) has an arcade game draw its whole scene in
+  the tile's own shape, and `wide` opens its arena to the full width. The desktop frame and its boards are always off;
+- the pieces: `stage` runs in the page with the kit in `tileStage.ts`: `put` moves and scales a real element, `lift` moves part of
+  the game's own canvas, `hide` and `hideText` take away counts and buttons;
+- a 3D camera: `patch` changes a line of the page's module in that browser only (Puck Rush's camera stands behind the mallet).
+
+**Sharp at the source.** Tiles were soft for four reasons, each fixed where it began: a small square was enlarged (the screen
+is now drawn at whatever ratio makes the cut at least 1040 px); the 3D games were photographed in their light tier (now the
+full one, antialiased and shadowed); the browser's own reduction to 208 px blurred (now drawn at ten times and averaged, with a light
+sharpen: `reduced` in `tile-scenes.ts`); and the tile file is 208 px wide, which a phone at three times density enlarges by half.
+The last needs a bigger file, which `tile-scenes-check` does not allow.
+
+To remake one: `bun scripts/shots/tile-photos.ts <type>`, look at `photos/<type>.webp`, then
+`bun scripts/shots/tile-scenes.ts <type>` and `TILE_POSTER=1 bun scripts/shots/tile-scenes.ts <type>`. Puzzles are dealt afresh each
+time, so take a few and keep the best. The rules for a square: the whole idea of the game sits in the top 60 % (the name's dark band
+covers the rest), nothing readable under the stars or the name, no header, clock, move count or button, nothing important cut
+at an edge. The rest of this page is the light rig, which the games without a photograph still use whole; a photograph
+gets only a slight lift and the fade into the band (a deeper fade, `deep`, where letters, numbers or cards run on below).
 
 ## The art: one light rig
 
