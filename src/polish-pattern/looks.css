@@ -82,7 +82,8 @@
   z-index: 2;
   left: 12px;
   right: 12px;
-  bottom: 2px;
+  /* 16 px above the bottom of the screen, as signed (the column ends 9 px above it). */
+  bottom: 7px;
   flex-wrap: nowrap;
   align-items: flex-end;
   justify-content: space-between;
