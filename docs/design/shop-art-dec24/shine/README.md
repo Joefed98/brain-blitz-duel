@@ -13,16 +13,11 @@ Everything shipped is modelled and rendered. No concept picture ships.
 
 Light and colour can't close these; each needs its shape rebuilt.
 
-**Still pictures, where the concept could ship if Joe chooses**
+**Card arts for the final Blender pass**: Charge, Lava, Maple Dusk and Frost. Joe's decision, 25 December 2026: ours stay,
+moving, because an item that moves in the app never ships as a still picture. What each still lacks beside its concept is in
+`../build/README.md`, "For the final Blender pass".
 
-- **Charge** (card art): the concept is a wide scene with cliffs, bridges and falls; ours is one tower seen close.
-- **Lava** (card art): the concept shows the whole volcano in its landscape; ours is close on the crater and its rivers.
-- **Maple Dusk** (card art): the concept has a huge red sun, a cliff and a leaning maple; ours is mostly the pagoda.
-- **Frost** (card art): brighter, but the crystal is thicker and more regular than the concept's feathery one.
-
-These four have moving light in the app now (snow, embers, plasma, leaves). Shipping the concept would make them still.
-
-**Must stay ours (frames, finishes, skins, tiles)**
+**The rest (frames, finishes, skins, tile, celebrations)**
 
 - **Championship**: the wings are smaller and plainer than the concept's.
 - **Firebird**: the concept's feathers flow and overlap more.

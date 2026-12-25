@@ -36,12 +36,23 @@ are not used (a sample name and avatar are baked into them, so they can't be wor
 | Championship (`frame.championship`) | Today's frame; its switch is off | The cup is small and plain. The ribbon is flat: no folds, no cloth. The red has no depth, so the frame reads as one tone. |
 | Firebird (`frame.firebird`) | Built, offered nowhere | The bird holds up. The corners are plain beside the concept's curling plumes, and the feathers lack its fine gold edges. |
 
+**Four card arts to rebuild** (Joe's decision, 25 December 2026, after the shine pass). They stay as our own moving art:
+**an item that moves in the app never ships as a still picture**, so no concept picture stands in for them. Their colour
+and shine are done (`../shine/README.md`); what is left is modelling. Keep their light layers moving, and the name at
+4.5:1.
+
+| Item | What it still lacks beside its concept |
+| --- | --- |
+| Charge (`card-art.tier.charge`) | The place. The concept is a ruined stone temple on a cliff, with great curved arms round the orb, bridges, ledges and falls of light, and storm cloud behind. Ours is one tower seen close, with a stair and plain spires: no cliff, little broken masonry, no far distance. The orb is smaller and sits partly behind its own lightning. |
+| Lava (`card-art.lava`) | The whole mountain. The concept shows a volcano from foot to crater, with ridged slopes, one river winding down through dark rock, foothills and smoke lit red from below. Ours is close on the crater: several straight rivers of much the same width, slopes almost lost in black, and no foreground. |
+| Maple Dusk (`card-art.maple-dusk`) | The setting. The concept has a huge clear red sun, a pagoda small on a sheer cliff, a dark maple leaning over it, and layers of hills and mist. Ours is mostly the pagoda, close and front on. It hides much of the sun, there is no cliff or trunk, and the far hills don't show. |
+| Frost (`card-art.frost`) | A finer crystal. The concept's snowflake has long, sharp, feathered arms of clear faceted ice, a bright heart, and shards breaking away over an icy peak. Ours has thick, even bars, so it reads as a cut-out. It needs thinner tapering arms, uneven side branches, light through the ice and loose shards. |
+
 The closest calls among the items that are done, worth another look in the same pass:
 
 | Item | What is still behind its concept |
 | --- | --- |
 | Diamond (`frame.diamond`) | The centre stone is smaller than the concept's. A deeper crest takes a line of text from the player (`DEPTH`), so the gain has to come from cut and light, not size. |
-| Charge (`card-art.tier.charge`) | Simpler than the concept's stone temple: one generator, little masonry or far detail. |
 | Racing Stripes (`game-skin.apex.racing-stripes`) | The plainest skin. The game's car is an open-wheeler, not the concept's road car, and the track's dusk light tints the blue. It is the game's own drawing, so its work is in `src/lib/three/games/skins3d.ts`, not in Blender. |
 
 ## The five looks from the cosmetics audit
