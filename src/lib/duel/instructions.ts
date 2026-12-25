@@ -1227,11 +1227,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("bullseye"),
     },
     matchup: {
-      goal: "Meet the colour goals and bring down the chests.",
+      goal: "Meet the goals, bring chests down.",
       how: [
         { action: "Swap neighbours", detail: "to make a line of three." },
         { action: "Look above the board:", detail: "those gems fall in next." },
-        { action: "Bring chests down:", detail: "clear the gems below, or swap one aside if that makes a line." },
+        { action: "Bring chests down:", detail: "clear the gems below them." },
         // matchupRev 16 (planned refills, Stage 1, 22 Dec 2026; docs/gameplay/games/matchup.md).
         { action: "Previews:", detail: "above each column are the next gems to fall into it, the lowest first. Plan a swap so that the gems falling in make lines of their own.", helpOnly: true },
         { action: "Refill gems:", detail: "a gem you could see in a preview before your swap earns a refill point if it falls in and makes a line in that swap’s cascade. One cleared only by a blast doesn’t. Each preview gem that earns one lights up pale blue with a small tick.", helpOnly: true },
@@ -2261,7 +2261,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     bubble: {
       goal: "Cut coral roots to free treasure.",
       how: [
-        { action: "Drag to aim,", detail: "let go to shoot; drag further for a faster shot." },
+        { action: "Drag to aim,", detail: "further for speed; lift to shoot." },
         { action: "Pop a root bubble", detail: "and all it holds falls." },
         { action: "Tap the next bubble", detail: "to swap it in." },
         { action: "Three of a colour pop", detail: "when they touch. Bounce shots off the walls to reach round the reef.", helpOnly: true },
@@ -2611,7 +2611,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Hold", detail: "to catch the nearest vine. Let go to fly." },
         { action: "Swipe up or down", detail: "for a shorter or longer vine." },
-        { action: "Low ring or long flight:", detail: "the low one is safe, flying past it is faster." },
+        { action: "The low ring", detail: "is safe; flying past is faster." },
         { action: "Momentum:", detail: "you keep your speed when you catch. Swinging back and forth builds more, and a shorter vine swings quicker.", helpOnly: true },
         { action: "When to let go:", detail: "early gives a low, flat flight. Late, on the way up, gives a high one.", helpOnly: true },
         { action: "The brightest gold ring", detail: "is the one you would catch now. That is the nearest in front of you, or the nearest behind when nothing in front is in reach.", helpOnly: true },
@@ -2632,11 +2632,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     // tiltRev 15 (22 Dec 2026, pressure plates): the lean, the plates, mazes and par times. A check pinned to tiltRev 12
     // (tiltPreThree) reads its text below.
     tilt: tiltThreeDealt() ? {
-      goal: "Roll each marble into the cup of its colour.",
+      goal: "Roll marbles into matching cups.",
       how: [
-        { action: "Drag the dial", detail: "to lean the table. Further leans it more." },
+        { action: "Drag the dial", detail: "to lean; further leans it more." },
         { action: "Keys open gates;", detail: "do every maze in 90 seconds." },
-        { action: "Two marbles,", detail: "on some mazes, roll at once: blue to the blue cup, amber to the amber cup." },
+        { action: "Two marbles at once?", detail: "Each to its own colour." },
         { action: "Leaning:", detail: "the further you drag from the pad’s centre, the harder the marbles pull. Let go to level the table. On a computer, hold the arrows or WASD, two at once for a diagonal; short taps lean gently.", helpOnly: true },
         { action: "Keys and gates:", detail: "a gate stays shut until either marble rolls over its key. A gate and its key share a colour.", helpOnly: true },
         { action: "Pressure plates", detail: "(Hard and Expert) are shallow dishes. Rest one marble in the dish and its gate opens; lean gently and it stays put while you guide the other marble. Lean hard and it rolls out, and the gate shuts unless a marble is in the gateway. Once a marble is right through, the gate is locked open for that maze.", helpOnly: true },

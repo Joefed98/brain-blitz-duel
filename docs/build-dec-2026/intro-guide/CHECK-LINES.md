@@ -341,6 +341,20 @@ Its limits stay at 34 characters for a goal and 46 for an intro line. Five lines
 
 Rainbow Bridge's help also said "the two round arrows", which this check reads as calling its levels rounds. It now says "the two curved arrows".
 
+## Seven more lines shortened for the same limits
+
+`arcade-batch2-check`, `arcade-batch4-check` and `swing-race-check` hold four more games to the same 34 and 46 characters. Their limits are not changed either.
+
+| Game | Was | Now | Length |
+|---|---|---|---|
+| Gemstone, goal | Meet the colour goals and bring down the chests. | Meet the goals, bring chests down. | 34 of 34 |
+| Gemstone | Bring chests down: clear the gems below, or swap one aside if that makes a line. | Bring chests down: clear the gems below them. | 45 of 46 |
+| Coral Pop | Drag to aim, let go to shoot; drag further for a faster shot. | Drag to aim, further for speed; lift to shoot. | 46 of 46 |
+| Grappler | Low ring or long flight: the low one is safe, flying past it is faster. | The low ring is safe; flying past is faster. | 44 of 46 |
+| Tilt, goal | Roll each marble into the cup of its colour. | Roll marbles into matching cups. | 32 of 34 |
+| Tilt | Drag the dial to lean the table. Further leans it more. | Drag the dial to lean; further leans it more. | 45 of 46 |
+| Tilt | Two marbles, on some mazes, roll at once: blue to the blue cup, amber to the amber cup. | Two marbles at once? Each to its own colour. | 44 of 46 |
+
 ## Ten runs of each changed check
 
 | Check | Passed |
