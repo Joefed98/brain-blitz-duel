@@ -36,3 +36,12 @@ The background fades to the app's black behind the notch and the home bar, as ev
    line is the answer screen's ("4 of 5 crowns right").
 3. In Practice the header's timer reads a red 0 through the finish, on a win too; the picture keeps the green ring. That is
    the shared Practice screen (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : ...}`), not this game.
+
+## The polish pass (25 December 2026)
+
+Before and after beside the signed picture: `docs/design/build-sheets-dec-2026/queens/polish-before-after.jpg`.
+
+1. ~~The board crown's gleam ran over its outline and its inner notches were too deep.~~ Closed.
+2. ~~The win's crowns were browner than drawn.~~ Closed: their shadow was falling on their own gold.
+3. ~~The ruby was small and dull, and the second small sparkle was missing.~~ Closed.
+4. ~~The loss's kept crowns had no gold line round them.~~ Closed.
