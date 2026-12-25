@@ -378,3 +378,17 @@ Rainbow Bridge's help also said "the two round arrows", which this check reads a
 | `server-input-check` | 10 of 10 |
 | `swerve4-check` | 10 of 10 |
 | `whack-agreed-check` | 10 of 10 |
+
+## Five more lines that need Joe's yes (not on the branch)
+
+The first search covered about a third of the checks that read the how to play words. A sweep of the rest found five more that fail on the agreed words. Each edit keeps its assertion and was tried in a separate copy.
+
+| Check, line | Before | After | Why |
+|---|---|---|---|
+| `coral-roots-check`, 238 | `["root", "swap", "chest", "rings"]` | `["root", "swap", "chest", "light up"]` | The bubbles a shot would pop now light up; there are no rings. |
+| `skyline-pairs-check`, 249 | `help.includes("NEXT")` | `help.includes("Next floors")` | The next floors hang under the crane; the word NEXT is not on the screen. |
+| `arcade-tuning-c-check`, 534 | `h.action.includes("Par:")` | `h.action.includes("Maze time:")` | Tilt's "par" is now "maze time". |
+| `gemstone-rev12-check`, 135, and `gemstone-standard-check`, 151 (goals) | `all of it at ${…normal.full.goals} goals, up to` | `all of it at ${…normal.full.goals} goals, or ${…hard.full.goals} on Hard and Expert, up to` | The help now gives every level's number, still read from the game. |
+| the same two lines (refills) | `all of it at ${…normal.full.refills} gems, up to` | `all of it at ${…easy.full.refills} gems on Easy, ${…normal.full.refills} Normal, ${…hard.full.refills} Hard, ${…expert.full.refills} Expert, up to` | The same. |
+
+Here `…` stands for `MATCHUP_V16_LEVELS`.
