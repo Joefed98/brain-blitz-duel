@@ -544,10 +544,8 @@ function SprintRaceStrip({ f, hurdles, height }: { f: ReturnType<typeof sprintRe
 
 function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
   const puzzle = sprintDealOf(stored);
-  const [tall, setTall] = useState(true);
-  useEffect(() => {
-    if (typeof window !== "undefined") setTall(window.innerHeight > 700);
-  }, []);
+  // Known on the first draw: the reveal fits this picture once, so a size that changed after it stayed shrunk over the key.
+  const [tall] = useState(() => typeof window === "undefined" || window.innerHeight > 700);
   if (!puzzle) return null;
   const f = sprintRevealFigures(puzzle, myAnswer, myExtra);
   const laps = f.splits.map((s, i) => (s === null ? null : s - (i > 0 ? (f.splits[i - 1] ?? 0) : 0)));
