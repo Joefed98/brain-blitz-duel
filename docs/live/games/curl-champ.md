@@ -6,6 +6,9 @@ deployed.** The agreed design is `docs/gameplay/games/curling.md`, "Live". Solo 
 Joe, 24 December 2026: **two ends of three stones, so each player has the last stone once** (it was one end of five). No room
 has ever dealt the game, so this is still rev 1.
 
+Joe, 25 December 2026: about 3 in 10 were drawn, which is too many. **A level match now goes to one extra stone each, and the
+nearest to the centre wins.** In 400 scripted matches none was drawn.
+
 Two players, one sheet, alternate stones. Each stone runs through solo Curl Champ's own step (`curlRev` 7), so the slide, the
 curl, the brushing and the knocks are the solo game's exactly. Only the delivery and the brush strokes travel; the server and
 both phones each play them out to the same ice.
@@ -24,8 +27,9 @@ both phones each play them out to the same ice.
 | Out of play | As solo: short of the hog line, over the back line, or touching a side board. |
 | The end | As curling scores it. The side with the stone nearest the centre gets one for each of its stones in the house nearer than the other side's nearest. The other side gets nothing. |
 | Nobody scores | An empty house, or the two nearest exactly level. |
-| The match | More points over the two ends wins. Level is a draw. |
-| Drawn decider | Clear ice and one more stone each, the other player first; the next side to score wins. After three of those the draw stands. |
+| The match | More points over the two ends wins. |
+| Level | **One extra stone each, the nearest to the centre wins**, in the house or not. The first is looked at for 2 s and lifted, so each has clear ice and neither can touch the other. It adds one point. |
+| Level again | Both out of play or lost, or exactly level: one more each, the other player first. Level after that is a draw. |
 
 **Score.** 40 for each counting stone over both ends, 200 at most: five and six both give 200. Both players can score.
 
@@ -37,35 +41,38 @@ There is no fixed one: a match's longest time is worked out from its ends, stone
 
 | | One end of five | Two ends of three |
 |---|---|---|
-| Scripted match, middle | 1:49 to 2:16 | 2:12 to 2:44 |
-| Longest an ordinary match can be | 5:28 | 6:25 |
-| Longest a decider can be | 8:08 | 9:13 |
+| Scripted match, middle | 1:49 to 2:16 | 2:13 to 2:44 |
+| 9 in 10 within | | 2:38 to 3:14 |
+| Longest a match can be | 5:28 | 8:21 |
 
-The longest needs every stone let go on the last tick and rolling for the full 15 s solo allows. Cue Ball's longest is 8:06, decider
-included.
+The longest needs every stone let go on the last tick and rolling for the full 15 s solo allows, and two
+goes at the extra stones.
 
 ## The last stone
 
-Scripted players of equal skill, 100 matches each. With one end the last stone nearly decided it; with two nobody has the edge:
+Scripted players of equal skill, 100 matches each, before the extra stones. With one end the last stone nearly decided it; with
+two nobody has the edge:
 
 | | casual | club | expert |
 |---|---|---|---|
 | One end of five: the player with the last stone won | 74 | 90 | 98 |
 | Two ends of three: the player with the first end's last stone won, lost, drew | 38, 36, 26 | 29, 33, 38 | 39, 31, 30 |
 
-The price is the draws: about 3 in 10, where one end drew 1 in 240. A decider throws a draw off.
+The price was the draws, about 3 in 10. The extra stones settle those, and they must not hand the edge back. Thrown one after the
+other on the same ice, the second thrower won 75 of 79 between club players. On clear ice each it is even: the second thrower won
+27 of 61 (casual), 43 of 79 (club) and 38 of 79 (expert).
 
 ## Scripted matches (100 of each, two ends of three)
 
 | Players | Middle length | Won by 1, 2, 3, 4, 5, 6 | Drawn |
 |---|---|---|---|
-| casual v casual | 2:44 | 36, 22, 11, 4, 1, 0 | 26 |
-| club v club | 2:29 | 32, 16, 9, 4, 1, 0 | 38 |
-| expert v expert | 2:12 | 43, 22, 3, 2, 0, 0 | 30 |
-| club v casual | 2:36 | 25, 18, 11, 13, 3, 2 | 28 |
+| casual v casual | 2:44 | 62, 22, 11, 4, 1, 0 | 0 (was 26) |
+| club v club | 2:30 | 70, 16, 9, 4, 1, 0 | 0 (was 38) |
+| expert v expert | 2:13 | 73, 22, 3, 2, 0, 0 | 0 (was 30) |
+| club v casual | 2:37 | 53, 18, 11, 13, 3, 2 | 0 (was 28) |
 
-Neither seat had an edge. A match on the slowest test line sent at most 1,722 messages (104 billed requests) and wrote 83 rows;
-its record is about 1,100 characters.
+Neither seat had an edge. A match on the slowest test line sent at most 2,032 messages (122 billed requests) and wrote 98 rows;
+its record is about 1,200 characters.
 
 ## What the phones draw
 
@@ -84,7 +91,7 @@ its record is about 1,100 characters.
 | Drawing and the hand | `src/lib/live/games/curlchamp/view.ts`, `control.ts` |
 | Shared with Cue Ball | `src/lib/live/games/opener.ts` (who goes first), `turnsView.ts` (which moment to draw) |
 | Check | `bun scripts/live-curlchamp-check.ts` |
-| Try it | `bun scripts/live-curlchamp-play.ts` (`?bot=1`, `?lag=80`; `--shot --stones --ends --count --opener --skill --decider`) |
+| Try it | `bun scripts/live-curlchamp-play.ts` (`?bot=1`, `?lag=80`; `--shot --stones --ends --count --opener --skill --extras`) |
 | Scripted players | `bun scripts/live-curlchamp-bots.ts [matches]` |
 
 ## Not built

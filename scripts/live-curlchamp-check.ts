@@ -5,14 +5,14 @@
  *  2. The count, as curling scores an end: one side only, no house stones, an exact tie, a stone just out of the house.
  *  3. The opening stone: nearest wins, one lost to the clock or the boards, a tie thrown again, a toss, the choice of order.
  *  4. Turns: only the thrower is heard, one stone a turn, the brushing, the shot clock, the hog line.
- *  5. The end: after the last stone, a draw, a drawn decider; and two ends, the count between them, the last stone once each.
+ *  5. The end: after the last stone, a level match thrown off, nearest the centre; and two ends, the count between them, the last stone once each.
  *  6. Whole matches by scripted players: the same twice, whole numbers only, never past the longest, no seat ahead.
  *  7. Through the server and two phones on lines from 10 to 240 ms: one record, replayed from the seed; a stone let go at the
  *     last second counts; the other player's stone is drawn without a jump; drops, a restart and a tampering phone.
  *
  *   bun scripts/live-curlchamp-check.ts
  */
-import { CU, cm, CURL_AIM, CURL_INPUT_PUSH, CURL_INPUT_TAP, CURL_INPUT_THROW, CURL_TRAVEL, CURLING_REV, curlingGameFor, HOG_FAR, IN_HOUSE, type CurlingState } from "../src/lib/arcade/curling";
+import { CU, cm, CURL_AIM, CURL_INPUT_PUSH, CURL_INPUT_TAP, CURL_INPUT_THROW, CURL_TRAVEL, curlDist, CURLING_REV, curlingGameFor, HOG_FAR, IN_HOUSE, type CurlingState } from "../src/lib/arcade/curling";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { LEVELS } from "../src/lib/levels/levels";
 import { FIELD_SETUP } from "../src/lib/live/field/game";
@@ -168,24 +168,39 @@ for (const seat of [0, 1]) {
   check(game.score({ ...game.standing(two), left: [] } as never, 0) === 2 * T.stoneScore && game.score({ points: [5, 0], winner: 0, left: [] } as never, 0) === 200, "score: 40 a counting stone, all five 200");
   const empty = lastOne([[0, 0, 400]]);
   const level = lastOne([[0, 30, 0], [1, 0, 30]]);
-  check([empty, level].every((s) => game.isOver(s) && game.standing(s).winner === null), "end: an empty house and an exact tie are draws");
+  check([empty, level].every((s) => !game.isOver(s) && game.standing(s).winner === null && s.play.table.call!.what === "extra"), "end: an empty house and an exact tie score nothing, and a level match is thrown off");
   const decider = { level: "normal", decider: true } as const;
-  const more = lastOne([], decider);
+  check(same(lastOne([], decider), { ...lastOne([]), play: { ...lastOne([]).play, table: { ...lastOne([]).play.table, decider: true } } }), "level: a room's last round is thrown off like any other");
+  const more = lastOne([]);
   const t = more.play.table;
-  check(!game.isOver(more) && t.owner.length === 0 && t.left.join() === "1,1" && t.call!.what === "extra" && more.play.turn === 1, "decider: a drawn end is cleared, one more stone each, the other player first");
+  check(!game.isOver(more) && t.owner.length === 0 && t.left.join() === "1,1" && t.call!.what === "extra" && more.play.turn === 1, "level: the ice is cleared, one more stone each, the other player first");
   const won = play(play(more, 1, null), 0, throwAt(0));
-  check(game.isOver(won) && game.standing(won).winner === 0 && game.standing(won).points.join() === "1,0", "decider: the next side to score wins");
-  let idle = at(0, {}, decider);
+  check(game.isOver(won) && game.standing(won).winner === 0 && game.standing(won).points.join() === "1,0", "level: the only extra stone in play wins");
+  // Nearest wins wherever it stops, and the two never meet: the first is lifted before the second is thrown.
+  const off = (a: ArcadeInputEvent | null, b: ArcadeInputEvent | null) => play(play(more, 1, a), 0, b);
+  const first = play(more, 1, throwAt(0));
+  check(first.play.turn === 0 && first.play.table.mark?.seat === 1 && first.play.table.sheet.x.length === 0 && first.play.table.clearAt === 0, "level: the first extra stone is lifted before the other player's turn");
+  const spot = off(null, throwAt(-70)).play.table.sheet;
+  const after = off(throwAt(0), throwAt(0));
+  check(after.play.table.call!.what === "extra" && after.play.table.extras === 2 && after.play.turn === 0 && !game.isOver(after), "level: the same stone twice is level again, and thrown off once more");
+  const far = [-70, 0].map((bx) => off(null, throwAt(bx)).play.table.sheet).map((s) => curlDist(s.x[0]!, s.y[0]!));
+  const nearer = off(throwAt(0), throwAt(-70));
+  const further = off(throwAt(-70), throwAt(0));
+  check(far[0]! < far[1]! && game.standing(nearer).winner === 0 && game.standing(further).winner === 1 && game.isOver(nearer) && game.isOver(further), "level: the nearer stone wins, thrown first or second");
+  check(same(nearer.play.table.sheet.y, spot.y) && same(nearer.play.table.sheet.x, spot.x), "level: the second stone runs on clear ice, whatever the first did");
+  const wide = [off(throwAt(0, 200), throwAt(0, 120)), off(throwAt(0, 120), throwAt(0, 200))];
+  check(wide.every((s) => curlCount(s.play.table.sheet, s.play.table.owner).points.join() === "0,0") && game.standing(wide[0]!).winner === 1 && game.standing(wide[1]!).winner === 0, "level: two short of the house, the nearer still wins");
+  let idle = at(0);
   while (!game.isOver(idle)) idle = game.step(idle, [null, null]);
-  check(idle.play.table.extras === T.extras && game.standing(idle).winner === null && idle.play.tick < game.runTicks, `decider: after ${T.extras} more it is a draw`);
+  check(idle.play.table.extras === T.extras && game.standing(idle).winner === null && idle.play.tick < game.runTicks, `level: after ${T.extras} more with nothing in play it is a draw`);
   const pair = curlChampLiveGame;
   check(T.ends === 2 && T.stones === 3, "ends: two, of three stones each");
   const half = lastOne([[0, 10, 0]], FIELD_SETUP, {}, pair);
   check(!pair.isOver(half) && half.play.turn === 1 && half.play.table.left.join() === "3,3" && pair.standing(half).points.join() === "1,0", "ends: with two, the ice is cleared, the points kept and the other player throws first");
   const full = playCurlChamp(4, [CURL_SKILLS.club, CURL_SKILLS.club], "normal", false, pair);
-  check(full.state.play.table.ends === 1 && full.throws.length === 12 && full.state.play.tick <= pair.runTicks, "ends: two of three stones play to the finish");
-  const orders = [1, 2, 3, 4, 5, 6].map((seed) => playCurlChamp(seed, [CURL_SKILLS.club, CURL_SKILLS.club], "normal", false, pair).throws.map((x) => x.seat));
-  check(orders.every((o) => o.length === 12 && o.every((seat, i) => seat === (i < 6 ? o[0]! ^ (i & 1) : 1 ^ o[0]! ^ (i & 1))) && o[5] === 1 - o[11]!), "ends: stones alternate, the other player starts the second, and each has the last stone once");
+  check(full.state.play.table.ends === 1 + full.state.play.table.extras && full.throws.length === 12 + 2 * full.state.play.table.extras && full.state.play.tick <= pair.runTicks, "ends: two of three stones play to the finish");
+  const orders = [1, 2, 3, 4, 5, 6].map((seed) => playCurlChamp(seed, [CURL_SKILLS.club, CURL_SKILLS.club], "normal", false, pair)).map((m) => ({ seats: m.throws.map((x) => x.seat), extras: m.state.play.table.extras }));
+  check(orders.every(({ seats: o, extras }) => o.length === 12 + 2 * extras && o.slice(0, 12).every((seat, i) => seat === (i < 6 ? o[0]! ^ (i & 1) : 1 ^ o[0]! ^ (i & 1))) && o[5] === 1 - o[11]!), "ends: stones alternate, the other player starts the second, and each has the last stone once");
 
   // The finished end stays up, its points already counted, and nobody can throw on it.
   let up = pair.step(at(1, { ...lie([[0, 10, 0]]), left: [0, 1], began: 0 }, FIELD_SETUP, pair), [null, null]);
@@ -200,14 +215,14 @@ for (const seat of [0, 1]) {
   check(second.play.table.sheet.phase !== CURL_AIM, "count: and they can throw at once");
 
   const both = lastOne([[1, 10, 0]], FIELD_SETUP, { ends: 1, banked: [1, 0] }, pair);
-  check(pair.isOver(both) && pair.standing(both).points.join() === "1,1" && pair.standing(both).winner === null, "ends: the points add up over the two, and level is a draw");
-  const off = lastOne([[1, 10, 0]], decider, { ends: 1, banked: [1, 0] }, pair);
-  check(!pair.isOver(off) && off.play.table.call!.what === "extra" && off.play.table.left.join() === "1,1" && off.play.turn === 1, "ends: a decider level after two is thrown off, one more stone each");
+  check(!pair.isOver(both) && pair.standing(both).points.join() === "1,1" && pair.standing(both).winner === null, "ends: the points add up over the two, and level isn't the end");
+  const thrownOff = lastOne([[1, 10, 0]], FIELD_SETUP, { ends: 1, banked: [1, 0] }, pair);
+  check(!pair.isOver(thrownOff) && thrownOff.play.table.call!.what === "extra" && thrownOff.play.table.left.join() === "1,1" && thrownOff.play.turn === 1, "ends: a match level after two is thrown off, one more stone each");
   const score = (n: number) => pair.score({ points: [n, 1], winner: 0, left: [] } as never, 0);
   check([1, 2, 3, 4, 5, 6].map(score).join() === "40,80,120,160,200,200", "score: 40 a counting stone over both ends, 200 at most");
   let slow = pair.init(7, decider);
   while (!pair.isOver(slow)) slow = pair.step(slow, [null, null]);
-  check(slow.play.table.extras === T.extras && slow.tick < pair.runTicks, "ends: the longest decider ends itself inside the match's longest time");
+  check(slow.play.table.extras === T.extras && slow.tick < pair.runTicks, "ends: the longest match ends itself inside the match's longest time");
 }
 
 /* ------------------------------ 6. Whole matches ------------------------------ */

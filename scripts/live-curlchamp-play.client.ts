@@ -188,7 +188,7 @@ function draw(): void {
   g.fill();
   const mover = v.opening ? me : v.turn;
   const n = tuning.stones - table.left[mover]! + 1;
-  text(v.opening ? "OPENING STONE" : table.over ? "THE END" : table.clearAt ? `END ${table.ends} OF ${Math.max(tuning.ends, table.ends)}` : table.extras ? "EXTRA STONE" : `${mover === me ? "YOUR" : "THEIR"} STONE ${Math.min(n, tuning.stones)}/${tuning.stones}`, 68, 26, 11);
+  text(v.opening ? "OPENING STONE" : table.over ? "THE END" : table.extras ? "EXTRA STONE" : table.clearAt ? `END ${table.ends} OF ${tuning.ends}` : `${mover === me ? "YOUR" : "THEIR"} STONE ${Math.min(n, tuning.stones)}/${tuning.stones}`, 68, 26, 11);
   g.restore();
 
   const { points } = phone.game.standing(v.state);

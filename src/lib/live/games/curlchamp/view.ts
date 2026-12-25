@@ -12,8 +12,8 @@ import type { Level } from "@/lib/levels/levels";
 import type { FieldPhone } from "../../field/phone";
 import { TurnsCamera } from "../turnsView";
 import type { CurlOpener } from "./opener";
-import type { CurlChampLiveState, CurlTable } from "./game";
-import { curlCount, stonesOf } from "./sheet";
+import { curlEnd, type CurlChampLiveState, type CurlTable } from "./game";
+import { stonesOf } from "./sheet";
 import { CURL_CHAMP_LIVE_TUNING, type CurlChampLiveTuning } from "./tuning";
 
 export const curlChampCamera = (phone: FieldPhone<CurlChampLiveState>, t: CurlChampLiveTuning = CURL_CHAMP_LIVE_TUNING) => new TurnsCamera(phone, t.shotSeconds * 60 + t.graceTicks, t.graceTicks);
@@ -28,8 +28,13 @@ export function curlChampSheet(table: CurlTable, me: number, turn: number, stone
   const { sheet, owner, left } = table;
   const away = sheet.phase === CURL_TRAVEL ? 1 : 0;
   const s = { ...sheet, team: owner.map((seat) => team(seat, me)), thrown: Math.max(0, stones - left[turn]!) + away };
-  if (curlCounting(table)) return { ...s, over: 1, phase: CURL_DONE };
+  if (curlCounting(table)) return { ...withMark(s, table, me), over: 1, phase: CURL_DONE };
   return turn === me ? s : withHeld(s);
+}
+/** Both extra stones, once the second has stopped: the first was lifted for it. */
+function withMark(s: CurlingState, { mark, left }: CurlTable, me: number): CurlingState {
+  if (!mark || left[0]! + left[1]! > 0) return s;
+  return { ...s, x: [...s.x, mark.x], y: [...s.y, mark.y], vx: [...s.vx, 0], vy: [...s.vy, 0], live: [...s.live, 1], curl: [...s.curl, 0], team: [...s.team, team(mark.seat, me)] };
 }
 /** The other player's stone in their hands: solo only ever draws one's own hero, so theirs comes out as a red stone. */
 function withHeld(s: CurlingState): CurlingState {
@@ -80,14 +85,21 @@ export function curlShown(d: readonly number[] | undefined, turns: number): Curl
 
 /** What is going on, in a few words, for the player reading it. */
 export function curlChampWords(table: CurlTable, me: number, turn: number): string {
+  if (table.extras && curlCounting(table)) {
+    // The first extra stone, still being looked at; then the two of them.
+    if (table.left[0]! + table.left[1]! > 0) return !table.mark ? (turn === me ? "Theirs is out of play" : "Yours is out of play") : turn === me ? "Get nearer than this to win" : "They must get nearer";
+    const near = curlEnd(table);
+    return near[0] === near[1] ? (table.over ? "Level again. A draw" : "Level again") : near[me] ? "Yours is nearer. You win" : "Theirs is nearer. They win";
+  }
   if (curlCounting(table)) {
-    const end = curlCount(table.sheet, table.owner).points;
+    const end = curlEnd(table);
     return end[0] === end[1] ? "Nobody scores" : `${end[me]! > 0 ? "You score" : "They score"} ${Math.max(...end)}`;
   }
   const mine = turn === me;
   const { call } = table;
   if (call?.what === "end" && table.owner.length === 0) return `Next end. ${mine ? "You" : "They"} throw first`;
-  if (call?.what === "extra" && table.owner.length === 0) return `Level. One more each, ${mine ? "you" : "they"} throw first`;
+  if (call?.what === "extra" && table.owner.length === 0) return `Level. One more each, ${mine ? "you" : "they"} first. Nearest wins`;
+  if (table.extras) return mine ? "Nearest the centre wins" : "Their extra stone";
   const lost = call?.what === "timeout" ? (call.seat === me ? "Out of time. " : "They ran out of time. ") : "";
   const last = table.left[turn] === 1 && table.left[1 - turn] === 0 ? (mine ? "Your last stone" : "Their last stone") : mine ? "Your stone" : "Their stone";
   return lost + last;

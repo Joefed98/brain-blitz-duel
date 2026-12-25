@@ -20,7 +20,7 @@ const o = playOptions({
   count: `seconds a finished end stays up (now ${T.countSeconds})`,
   opener: `seconds to throw the opening stone (now ${T.openerSeconds})`,
   skill: "the scripted player: 1 casual, 2 club, 3 expert (now 2)",
-  decider: "play each match as a decider: a drawn one is thrown off, one more stone each",
+  extras: `how often a level match goes to one more stone each (now ${T.extras})`,
 });
 const within = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, Math.round(value)));
 const tuning = {

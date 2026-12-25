@@ -16,13 +16,13 @@ export interface CurlChampLiveTuning {
   openerRetakes: number;
   /** How long its winner has to choose the order. */
   chooseSeconds: number;
-  /** How long an opener's result stays up, seconds: before a retake, or before the first turn. */
+  /** How long an opener's result stays up, seconds: before a retake, or before the first turn. The first extra stone too, before it is lifted. */
   showSeconds: number;
   /** How long a finished end stays on the ice with its count, seconds, before the ice is cleared for the next. No shot clock runs. */
   countSeconds: number;
   /** A counting stone's points in the match's 0 to 200 score. */
   stoneScore: number;
-  /** A drawn decider: how many times one more stone each is thrown on clear ice before the draw stands. */
+  /** A level match: how many times one more stone each is thrown each on clear ice of their own, nearest the centre wins, before the draw stands. */
   extras: number;
 }
 
@@ -37,5 +37,5 @@ export const CURL_CHAMP_LIVE_TUNING: CurlChampLiveTuning = {
   showSeconds: 2,
   countSeconds: 3,
   stoneScore: 40,
-  extras: 3,
+  extras: 2,
 };

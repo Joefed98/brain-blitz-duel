@@ -41,6 +41,18 @@ export function curlCount(s: Pick<CurlingState, "x" | "y" | "live">, owner: read
   return { points: seat === 0 ? [counting.length, 0] : [0, counting.length], counting };
 }
 
+/** An extra stone where it stopped, once it is lifted for the other player's. */
+export interface CurlMark {
+  seat: number;
+  x: number;
+  y: number;
+}
+/** The extra stones: whose is nearest the centre, in the house or not; null with none in play, or exactly level. */
+export function curlNearest(s: Pick<CurlingState, "x" | "y" | "live">, owner: readonly number[], mark: CurlMark | null): number | null {
+  const far = [0, 1].map((seat) => Math.min(mark?.seat === seat ? curlDist(mark.x, mark.y) : Infinity, ...owner.flatMap((o, i) => (o === seat && s.live[i] ? [curlDist(s.x[i]!, s.y[i]!)] : []))));
+  return far[0] === far[1] ? null : far[0]! < far[1]! ? 0 : 1;
+}
+
 /** The same sheet with some stones only, for drawing. */
 export const stonesOf = (sheets: readonly CurlingState[]): Pick<CurlingState, "x" | "y" | "vx" | "vy" | "live" | "curl" | "team"> => {
   const all = <K extends "x" | "y" | "vx" | "vy" | "live" | "curl">(k: K): number[] => sheets.flatMap((s) => s[k]);
