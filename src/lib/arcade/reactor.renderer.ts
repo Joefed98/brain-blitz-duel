@@ -1885,7 +1885,7 @@ export function drawReactorReveal(ctx: CanvasRenderingContext2D, state: RcState,
     if (gi === RC_POWER && state.od > 0 && best < 4) note = state.rev === RC_REV_PEAK ? `Output ×2 for ${Math.round(state.od / 60)} s` : `Overdrive ×2 for ${Math.round(state.od / 60)} s`;
     if (gi === RC_TURB) note = best > 0 ? `Grid calls, longest ${secs} s off` : "Grid calls, every one caught";
     if (gi === RC_TANK) note = tr.some((v) => v <= 0) ? "Ran dry" : best > 0 ? `Low for ${secs} s` : "Refilled in time";
-    ctx.font = font(11, 800);
+    ctx.font = font(12, 800);
     const tw = ctx.measureText(note).width;
     // A long callout keeps all of its words inside the lane.
     const room = Math.max(70, tw / 2 + 8);
@@ -1893,7 +1893,7 @@ export function drawReactorReveal(ctx: CanvasRenderingContext2D, state: RcState,
     rr(ctx, nx - tw / 2 - 6, y0 + 3, tw + 12, 16, 8);
     ctx.fillStyle = "rgba(7,11,23,0.85)";
     ctx.fill();
-    text(ctx, nx, y0 + 15, note, 11, 800, best > 0 && gi !== RC_POWER ? "#ffd0d6" : "#eef2ff", "center");
+    text(ctx, nx, y0 + 15, note, 12, 800, best > 0 && gi !== RC_POWER ? "#ffd0d6" : "#eef2ff", "center");
     ctx.restore();
   }
   if (state.ended === 2) {
@@ -1901,7 +1901,7 @@ export function drawReactorReveal(ctx: CanvasRenderingContext2D, state: RcState,
     line(ctx, x, top - 4, x, hh - bot, "#ff5a6e", 2);
   }
   for (const [tick, lab] of [[0, "0 s"], [RC_RUN_TICKS / 2, "30 s"], [RC_RUN_TICKS, "60 s"]] as const)
-    text(ctx, clamp(xOf(tick), padL + 12, w - padR - 14), hh - 7, lab, 11, 700, "#8f9bbf", "center");
+    text(ctx, clamp(xOf(tick), padL + 12, w - padR - 14), hh - 7, lab, 12, 700, "#8f9bbf", "center");
   ctx.restore();
 }
 
