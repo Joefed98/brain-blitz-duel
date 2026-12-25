@@ -1,24 +1,34 @@
 # Unused code (24 Dec 2026)
 
-A report. **Nothing is deleted on this branch.** The lowest-risk group is removed on a separate proposal branch,
-`claude/unused-code-removal-dec24`, for Joe to accept or refuse. Read at `34e73d090`
-(`claude/gameplay-batch-dec22`).
+The report of 24 Dec, with what Joe decided on 25 Dec. Read at `34e73d090` (`claude/gameplay-batch-dec22`); the changes and
+their checks are on `f2a7da671`.
+
+| Group | Joe, 25 Dec 2026 | State |
+|---|---|---|
+| 1 | Yes, but keep the computer keys hint and High Rise's level picture | **Done on this branch:** 12 files removed |
+| 2 | Not yet: after Joe's full suite. Write out the check lines | Nothing changed. Lines at the end of this report |
+| 3 | Prepare it | **Done on this branch,** its own commit |
+| 4 | Not yet: after Joe's full suite | Nothing changed |
+| 5, 6 | No change asked | Nothing changed |
+
+The branch `claude/unused-code-removal-dec24` was the first proposal (all 14 files). **It is out of date: don't merge it.**
+Four pieces are "built but not connected"; they have their own section below, for the desktop session.
 The same job was last done on 23 Oct 2026 (`docs/stale-code-report.md`).
 
 ## The short answer
 
 | Group | What | Source size | Saved from a new player's download | Saved from the server | Risk | Needs |
 |---|---|---|---|---|---|---|
-| 1 | 3 images and 11 code files nothing uses | 89,761 B | 31,522 B (the images; the code never shipped) | 569 B | lowest | Joe's yes to the proposal branch |
+| 1 | 3 images and 9 code files nothing uses | 81,959 B | 31,522 B (the images; the code never shipped) | 569 B | lowest | Done |
 | 2 | 133 images of looks since replaced, each still named by a check | 739,282 B | 739,282 B | about 27 KB (their rows in the Worker's file table) | low | Joe's yes, and changed check lines |
-| 3 | Two developer pages that ship by mistake | 2 lines to change | 50,967 B (about 15.6 KB compressed) | about 52 KB | low | Joe's yes (a code change, not a deletion) |
-| 4 | Style rules for elements no code draws | about 97 KB | 72,774 B (11.7 KB compressed); 59,096 B of it (8.6 KB compressed) is in the stylesheet **the first page waits for** | 0 | medium | Joe's yes, a screen check after |
-| 5 | Old components, looks and helpers that only checks or drawing tools still open | about 128 KB, and about 475 KB of Captain Joulz drawings | 0 | 0 | low to medium | Joe's yes, and changed check lines for most |
+| 3 | Two developer pages that shipped by mistake | 2 lines to change | 50,967 B (about 15.6 KB compressed) | about 52 KB | low | Done |
+| 4 | Style rules for elements no code draws | about 96 KB | about 72 KB (11.7 KB compressed); 59,096 B of it (8.6 KB compressed) is in the stylesheet **the first page waits for** | 0 | medium | Joe's yes, a screen check after |
+| 5 | Old components, looks and helpers that only checks or drawing tools still open | about 125 KB, and about 475 KB of Captain Joulz drawings | 0 | 0 | low to medium | Joe's yes, and changed check lines for most |
 | 6 | Unused exports, imports and local names | about 151 KB (exports) | 0 | 0 | not worth it as a sweep | nothing now |
 
 **All of groups 1 to 4 together** take a new player's full offline download from 44.13 MB to 43.23 MB of files
 (894,587 B less, 2.0%), and the Worker from 36.20 MB to 36.12 MB. That is measured from two production builds, not
-added up. So this is tidying, not a speed fix: the one part a player could notice is group 4, on the first page.
+added up (on 24 Dec, with all 14 files of group 1). So this is tidying, not a speed fix: the one part a player could notice is group 4, on the first page.
 
 **Which download?** The app files (code, styles and all art outside `sounds`, `tiles`, `identity`, `posters`) are fetched
 in the background for offline play once a device has finished a practice round. An unused image is therefore really
@@ -40,7 +50,7 @@ The tools were wrong often enough that no item rests on one alone. Examples: `kn
 (it cannot follow `@/design/components`), a name search calls Crowns' region colours dead (`cr-r${n}`), and Rainbow
 Bridge's two Captain images look unnamed but are drawn on every round.
 
-## Group 1: nothing uses it (lowest risk, the proposal branch)
+## Group 1: nothing uses it (lowest risk, removed 25 Dec)
 
 No importer, no stamp and no check. The code files are in none of the three bundles.
 
@@ -53,17 +63,26 @@ No importer, no stamp and no check. The code files are in none of the three bund
 | `src/components/puzzles/LogicDock.tsx` | 2,943 B | The Logic games' old Undo and Reset row | Its last users moved to their signed looks on 24 Dec (`7e6d676ca`, `50e7bb47f`, `e46098a5e`) |
 | `src/components/home/MatchSheet.tsx` | 3,755 B | Home's old "find a match" sheet | No importer |
 | `src/config/homeConfig.ts` | 416 B | `HOME_BELL`, off | Nothing reads the switch: the bell's code is already gone from Home |
-| `src/components/duel/DesktopControlsHint.tsx` | 4,001 B | The keys hint beside a live round on a computer | No importer; only comments name it |
 | `src/components/puzzles/number/StepChips.tsx` | 943 B | Old numbered moves in Brimful's and Checkout's answers | No importer. `number-overhaul-measure-numline-check` names it only to say Brimful must **not** use it |
-| `src/lib/levels/pictures/retro-action/skyline.tsx` | 3,801 B | High Rise's level picture | Not in the picture list (`retro-action.tsx`) |
 | `src/puzzles/logicArt.ts` | 1,043 B | Hands out the old Logic images (group 2) | No importer; the checks read `logicArt.data.ts`, which stays |
 
-**Left behind on purpose** (the proposal only removes files): comments in `threeConfig.ts`, `ballTrackBoard.ts`,
-`blueprintBoardGate.ts`, `codebreakerBoardTypes.ts` and `desktopKeys.ts` that name them, and `"balltrack"` and
+**Left behind on purpose** (the commit only removes files): comments in `threeConfig.ts`, `ballTrackBoard.ts`,
+`blueprintBoardGate.ts`, `codebreakerBoardTypes.ts`, `logic-dock.css` and `polish-nov3-number.css` that name them, and `"balltrack"` and
 `"codebreaker"` in `THREE_PUZZLE_GAMES`, which now switch nothing.
 
-**Two to think about before saying yes.** The computer keys hint and High Rise's level picture were each finished work
-that nothing connects. If either was dropped by accident, it should be reconnected, not deleted.
+## Built but not connected (for the desktop session)
+
+Finished work that no screen shows. **Joe, 25 Dec 2026: leave all four in place. Don't delete them, and don't connect them
+without a decision.** None adds a byte to a player's download except its few styles.
+
+| Piece | File | What it does | What to know before connecting it |
+|---|---|---|---|
+| The keys hint for computer players | `src/components/duel/DesktopControlsHint.tsx`, styles `.dk-controls-hint` in `desktop-layout.css` | On a live round, with a mouse, shows the game's keys and how the mouse plays beside the game for 8 seconds, where there is 150 px free | `docs/desktop-layout.md` and `docs/desktop-support.md` still say players see it. They don't |
+| High Rise's level picture | `src/lib/levels/pictures/retro-action/skyline.tsx` | Draws how wide the blocks are at each level | It needs a line in `LEVER_PICTURES` (`retro-action.tsx`), as the other games have. It reads today's levels (`skylineRev` 15). It would show beside High Rise's level on the results screen, where there is no picture now |
+| The "Level 12 reached" notice | `src/components/pass/PassLevelNotice.tsx`, style `.pass-level-toast` | A message above the tab bar when a pass level is reached | **Replaced on purpose:** the comment in `AppTabBar.tsx` says the Shop tab's dot took over from it (21 Nov 2026). Showing both would say it twice. `app-moments-check` reads the file |
+| The "back in the shop" notice | `src/components/shop/ShopBackNotice.tsx`, style `.shop-back-toast` | A message when an item on the player's wishlist is back, with its own sound (`moment.shop.backInShop`) | The Shop tab's dot covers this too, but nothing says the message was dropped on purpose. `docs/economy/shop.md` still describes it. `moments-group3-check` reads the file |
+
+The Pass and Shop are for testers only today.
 
 ## Group 2: replaced art that checks still ask for
 
@@ -80,26 +99,29 @@ draws them: an old round is drawn by the same boards, which no longer ask for th
 | `public/pattern-art/gravity/` | 19 | 68,208 B | Topsy's gallery marbles and tray | `pattern-overhaul-gravity-check`, `pattern-overhaul-gravity-levels-check` |
 | `public/pattern-art/flow/` | 16 | 43,784 B | Chroma's drawn jewels | `pattern-overhaul-flow-check`, `pattern-overhaul-flow-levels-check` |
 | `public/number/numline/` `card`, `pin`, `pin-placed`, `ruler-l`, `ruler-m`, `ruler-r` | 6 | 22,712 B | Ballpark's signed look (it uses `steel.webp` only) | `number-overhaul-measure-numline-check` |
-| `public/sports/pool/arm.webp` | 1 | 11,064 B | Cue Ball's newer look | `sports-sprites-check`, `pool-overhaul-check` |
+| `public/sports/pool/arm.webp` | 1 | 11,064 B | Cue Ball's newer look | `sports-sprites-check` (`pool-overhaul-check` names it in a comment only) |
 
 The gravity and pipes stylesheets say their images "stay on disk", so an earlier session kept them on purpose. The cost of
-that is every player's download. If Joe says yes, the exact before and after of each check line comes first, as always.
-**Middle way with no check change:** keep the files in the repo and leave them out of the offline list, as the 68 kept
+that is every player's download. The exact check lines, before and after, are at the end of this report.
+**Middle way, with no check change:** keep the files in the repo and leave them out of the offline list, as the 68 kept
 sounds already are. That saves the download but not the deploy.
 
-## Group 3: developer pages that ship to players
+## Group 3: developer pages that shipped to players (fixed 25 Dec)
 
 `/dev-design` (43,601 B plus 317 B of CSS) and `/dev-crash` (1,386 B) are for development only and answer "not found" on
-the live site. Their own comments say the build drops them. It does not: the page's code is still built, installed for
-offline play and put on the server. `/replay-lab` does it right (435 B left), because its component also returns early.
+the live site. Their own comments said the build drops them. It did not: the page's code was still built, installed for
+offline play and put on the server. `/replay-lab` did it right (435 B left), because its component also returns early.
 
-The change, one line in each file: `component: DevDesign` becomes
-`component: import.meta.env.DEV ? DevDesign : () => null`. Measured: 50,967 B less code for the phone.
-The design gallery still works with `bun run dev`.
+The change, one line in each file: `component: DevDesign` is now
+`component: import.meta.env.DEV ? DevDesign : () => null` (and the same for `DevCrash`). Each page's file in the build is now
+127 B. In development both pages still open and draw as before.
+
+Measured on the 25 Dec code, groups 1 and 3 together: **82,859 B less to download (48 KB compressed)**, of which 51,337 B is
+code, and 54,650 B less on the server. No page loads more than before; most load about 1 KB less.
 
 ## Group 4: styles for elements nothing draws
 
-97,509 B of source rules need a class or attribute that no code writes any more. About three quarters of it is in the
+About 96,300 B of source rules need a class or attribute that no code writes any more. About three quarters of it is in the
 main stylesheet (1,001,662 B built), which every first visit waits for.
 
 | Stylesheet | Dead | Of | What it styled |
@@ -112,13 +134,16 @@ main stylesheet (1,001,662 B built), which every first visit waits for.
 | `src/polish-layout/profile.css` | 4,093 B | 17,725 B | Profile's old badges, friends and mastery strips |
 | `src/polish-layout/polish-nov3-logic.css` | 4,089 B | 5,589 B | Old Logic HUD pills and camps |
 | `src/polish-layout/nav.css` | 3,863 B | 26,981 B | The old More page's list (`jz-nav-*`) |
-| `src/polish-layout/shop.css` | 3,815 B | 17,106 B | The Shop's old hero and section heads |
+| `src/polish-layout/shop.css` | 3,606 B | 17,106 B | The Shop's old hero and section heads |
 | `src/polish-layout/cosmetics.css` | 2,604 B | 5,527 B | The old Plus page |
 | `src/components/results/results.css` | 2,586 B | 13,499 B | The old opening beat |
-| `src/polish-layout/desktop-layout.css` | 2,340 B | 22,050 B | The controls hint (group 1), the practice switch |
+| `src/polish-layout/desktop-layout.css` | 1,383 B | 22,050 B | The practice switch |
 | `src/polish-number/redesign.css` | 2,046 B | 26,161 B | A recording mode that is never set |
 | `src/polish-layout/app-pages.css` | 2,004 B | 20,265 B | The first-time card |
-| 36 more sheets | 20,332 B | | under 1,400 B each: `polish-nov3-number`, `logic-dock`, `identity`, `depth4`, `room-screens`, `home-play`, `styles` and others |
+| 36 more sheets | 20,296 B | | under 1,400 B each: `polish-nov3-number`, `logic-dock`, `identity`, `depth4`, `room-screens`, `home-play`, `styles` and others |
+
+**Not in these figures, and must stay:** `.dk-controls-hint`, `.shop-back-toast` and `.pass-level-toast` (1,202 B). A scan calls
+them dead, but they style the pieces that are built but not connected.
 
 **Risk: medium**, because CSS fails silently and one class name built in code is enough to break a screen. Three attributes
 (`data-solve-flourish` and two like it) were first counted dead and are not: the code sets them under another spelling. Some names are also read by checks:
@@ -153,13 +178,7 @@ Metres, replaced `c0a7cf75f`), `src/puzzles/cupsScene.ts` (16,089 B, Three Cups,
 | `profile/ProfileBadges.tsx` | 2,521 B | `profile-pages-check` |
 | `app/IntroCard.tsx` | 2,352 B | `onboarding-check` (a comment only) |
 | `pass/PassHomeCard.tsx` | 2,067 B | `pass-screens-check` |
-| `pass/PassLevelNotice.tsx` | 1,732 B | `app-moments-check` |
-| `shop/ShopBackNotice.tsx` | 1,500 B | `moments-group3-check` |
 | `leaderboards/ProfileBoards.tsx` | 1,427 B | `leaderboards-ui-check`, `profile-pages-check` |
-
-**These two may be mistakes, not leftovers:** `PassLevelNotice` (the "Level 12 reached" notice) and `ShopBackNotice` (a
-wishlisted item is back) are never put on a screen, though both have sounds and checks. The Pass and Shop are testers-only
-today, so nobody would have noticed. Decide before Season 1 whether they should show.
 
 **Also:** `pattern/topsyArt.tsx` (2,338 B, goes with the gravity art), `design/art/captainRig.data.ts` (1,088 B,
 `captain-rig-check`), and the 23 large and 3 small unused Captain Joulz drawings in `src/lib/arcade/captain2d/`
@@ -188,8 +207,8 @@ today, so nobody would have noticed. Decide before Season 1 whether they should 
 
 | Switch | State | Advice |
 |---|---|---|
-| `HOME_BELL` | off, read by nothing | Group 1 |
-| `THREE_PUZZLE_GAMES`: `balltrack`, `codebreaker` | on, read by nothing after group 1 | Tidy when the file is next edited |
+| `HOME_BELL` | off, read by nothing | Removed with group 1 |
+| `THREE_PUZZLE_GAMES`: `balltrack`, `codebreaker` | on, read by nothing now | Tidy when the file is next edited |
 | `NEW_GAME_SOUNDS` | on since 18 Nov | Could be fixed on; six checks and the sound build read it. Low gain |
 | `FX_CELEBRATIONS` | on since 23 Oct | Keep: `celebrations-check` proves the off state, a quick way back |
 | `ARENA_CABINET_LEFT`, `ARENA_HUD_IN_PANEL` | on since 22 and 27 Nov | Could be fixed on, with three geometry checks. Low gain |
@@ -244,6 +263,7 @@ Do not remove any of these because a tool, or "nothing imports it", says so.
 
 | What | Why it stays |
 |---|---|
+| `DesktopControlsHint.tsx`, `retro-action/skyline.tsx`, `PassLevelNotice.tsx`, `ShopBackNotice.tsx` and their styles | Joe's decision, 25 Dec 2026. See "Built but not connected" |
 | Older deal lists and banks that are never built: `ballTrackBank.server.ts` (about 390 KB), `ballTrackBankTall`, `bombBank`, `swingBankV4`, `tiltBank`, `curlingBank` to `V3`, `poolBank` and `V2`, `minigolfBank`, `freekickDeal` to `V5`, `homerunDeal` to `V3`, `racingDeal` and `V2`, `swerveDealV2`, `blockfallDeal`, `standard/queens.server.ts`, `laserGlassSolve`, `levels/codeword*` | Older stamps. The legacy and identity checks deal from them to prove old rounds still replay and score the same |
 | Every older stamp's rules, graders, renderers and intro examples (`LegacyIntroExample`, `ClassicIntroExample`, `…V1`, `…Rev3`), and every retired game | Stored rounds, replays and practice still draw and score them |
 | Attention's drawn sprites (`eagle-`, `token-`, `symbol-`, `wire-`, `cap-`, `reef-`, `sweet-`) and the racing `car-`, `brake-` and `mask-` frames | File names built in code; older stamps draw them |
@@ -263,9 +283,34 @@ Do not remove any of these because a tool, or "nothing imports it", says so.
 | Splash images, `fonts/OFL-*.txt`, `word-art/manifest.json`, app icons | Named in code by size, required by the font licence, or read by `word-overhaul-check` |
 | `supabase/migrations/`, `scripts/fixtures/`, every `*-check.ts` | Never removed |
 
-## Checks run with group 1 removed, by name
+## Checks run on 25 Dec, on the finished change
 
-Run on the proposal branch's files. Any check that failed was then run on the untouched code, to see whether the removal
+On the merged code (`f2a7da671` with groups 1 and 3 applied). Each failure was run again without the change. **None comes from
+the change.**
+
+**Build:** the production build passes, and so does `tsc --noEmit`. The developer pages' code is gone from the phone's files and
+the server's. On a production server both addresses show the same "Nothing here" page as an address that doesn't exist. In
+development both still open.
+
+**Self-replay and older rounds: pass.** `arcade-self-replay-check` (all 24 parts), `deal-identity-check` (parts 1 to 3 of 4),
+`action-gameplay-legacy-check`, `arcade-room-identity-check`, `comebacks-legacy-check`, `comebacks2-legacy-check`, `d5-remodels-legacy-check`, `d6-legacy-check`, `game-identity-check`, `instant-replay-check`, `logic-agreed-b-legacy-check`, `orbit-legacy-replay-check`, `orbit-rev3-replay-check`, `ranking-identity-check`, `replay-check`, `replay-flow-check`, `skins-replay-check`, `sports-2-controls-legacy-check`, `sports-controls-legacy-check`, `sports-gameplay-legacy-check`, `sports-six-legacy-check`, `standard-legacy-check`, `strategy-intro-replay-check`, `word-play-legacy-check`.
+
+**Also pass (65):** app-moments-check, attention-box-lines-check, attention-demos-check, attention-play-check, attention-redesign-check, balltrack-agreed-check, balltrack-check, balltrack-deal-check, balltrack-levels-check, balltrack-logic-check, beta-extras-check, blueprint-check, captain-joulz-check, category-pool-check, ci-shards-check, codebreaker-agreed-check, codebreaker-check, crash-reporting-live-check, depth-matchmaker-check, design-lint-check, difficulty-check, game-catalogue-check, hills-check, home-hero-check, home-today-check, icons-check, intro-demo-check, kakuro-check, logic-art-check, logic-polish-check, moments-group4-check, nav-check, no-side-effect-imports-check, nonogram-pair-flood-check, number-completion-check, number-gameplay-check, number-levels-checkout-kakuro-check, number-levels-ladder-check, number-overhaul-checkout-kakuro-check, number-overhaul-measure-numline-check, offline-media-refresh-check, phone-notes-check, practice-goals-check, puzzle-surface-check, race-strip-check, retirement-check, reveal-score-check, ringer3-check, room-formats-check, round-end-check, round-max-check, server-task-check, show-kit-check, six-game-scoring-check, sound-manifest-check, sound-review-fixes-check, standard-attention-check, strategy-demos-check, strategy-overhaul-check, three-curling-check, three-minigolf-check, three-pool-check, three-racing-check, three-sports-check, three-tilt-check. `nav-check` and `crash-reporting-live-check` use a real browser; the second
+makes its own production build.
+
+**Fail the same with and without the change (13):** `deal-identity-check` (part 4), `attention-levels-check`, `attention-overhaul-check`,
+`d6-strategy-levels-check`, `desktop-buttons-check`, `logic-overhaul-1-check`, `logic-overhaul-2-check`, `presentation-geometry-check`,
+`replay-access-check`, `replay-sound-check`, `room-settings-check`, `scoring-bands-check`, `scoring-targets-check`.
+
+**Comes and goes:** `server-functions-check` failed 2 of 5 runs with the change and 1 of 5 without it, each time where a finished
+round is turned into a challenge ("That result can't be turned into a challenge"). It needs its own look; it is not from this
+change.
+
+**Not run again on 25 Dec:** the slow browser checks of 24 Dec (next section) and the full suite, which is Joe's.
+
+## Checks run on 24 Dec with all 14 files of group 1 removed, by name
+
+Run on the first proposal's files (`claude/unused-code-removal-dec24`). Any check that failed was then run on the untouched code, to see whether the removal
 caused it. **No failure comes from the removal:** each one below also fails without it, on the same lines except where
 noted. The machine was busy, so some checks needed longer than their usual limit or were run in parts.
 
@@ -311,9 +356,261 @@ to open.
 
 **Not run:** `arcade-play-check`, `no-wrap-check`, `replay-play-check`, `replay-board-check`, `standard-live-check`,
 `landscape-check`, `number-demos-check`, `demo-intro-check`, `moments-intro-check`, `pattern-redesign-gravity-browser-check`,
-and the full suite. The identical phone build is why I judged them unnecessary for group 1. **They are needed for groups 3
-and 4.**
+and the full suite. The identical phone build is why I judged them unnecessary for group 1. **They are needed for group 4.**
 
 The base moved by one commit during this work (`31d546b69`, four check files, no app code). It is merged in. The runs above
 were on `34e73d090`, except the browser checks from `retro-overhaul-check` and the `desktop-` ones on, which had it.
 `celebrations-check`, whose stored screens that commit changed, was not run.
+## Group 2's check lines, before and after (nothing changed yet)
+
+For Joe's yes, after his full suite. Lines starting `-` are today's; lines starting `+` replace them. Each game can be accepted
+alone. Every rule taken out only tests the image files themselves (present, WebP, see-through, small enough). In its place
+goes a rule that the old images are gone, so they can't creep back.
+
+**Tried, not kept:** all of this was made in a throwaway copy, with the 133 images removed. The type check passes. Every check
+below then passed or failed exactly as it does today, with the same failure lines; five of them already fail on the base for
+other reasons. `ci-shards-check` passes.
+
+### Polypotions (23 images): `scripts/logic-overhaul-1-check.tsx`
+
+No other change. Rules checked: 215 checks before, 196 after.
+
+```diff
+@@ -453,3 +453 @@ const press = (el: Element | null | undefined) =>
+-const POTIONS = ["red", "blue", "green", "purple", "pink", "orange", "brown", "yellow", "teal", "pearl"];
+-const SPRITES = ["box-tile", "box-tile-given", "flask-glass", "potion-meniscus", "cork",
+-  ...POTIONS.flatMap((c) => [`potion-${c}`, `potion-${c}-bottom`]),
++const SPRITES = ["box-tile", "box-tile-given",
+@@ -463 +461 @@ const SPRITES = ["box-tile", "box-tile-given", "flask-glass", "potion-meniscus",
+-    "Box Six": (n) => n.startsWith("box-"), Polypotions: (n) => n.startsWith("potion-") || n === "flask-glass" || n === "cork",
++    "Box Six": (n) => n.startsWith("box-"),
+@@ -472,0 +471 @@ for (const s of SPRITES) ok(existsSync(`public/logic-art/${s}.webp`), `art: ${s}
++for (const s of ["flask-glass", "cork", "potion-meniscus", "potion-red", "potion-red-bottom"]) ok(!existsSync(`public/logic-art/${s}.webp`), `art: Polypotions' replaced ${s}.webp is gone`);
+```
+
+### Pipeline (33 images): `scripts/pattern-overhaul-pipes-check.ts`
+
+In `pipesArt.tsx`, `PIPE_ART_BASE`, `PIPE_TURNS`, `pipeSpriteUrl` and `pipeArtUrls` go; nothing in the app reads them. Rules checked: 1,654 before, 1,587 after.
+
+```diff
+@@ -32 +32 @@
+-import { readFileSync, statSync } from "node:fs";
++import { existsSync, readFileSync } from "node:fs";
+@@ -57 +57 @@ const { PipesBoard, pipesPuzzle, networkLeakArms, pipesRevealView, PIPES_LONG_PR
+-const { pipeArtUrls, pipeSprite } = await import("../src/components/puzzles/pattern/pipesArt");
++const { pipeSprite } = await import("../src/components/puzzles/pattern/pipesArt");
+@@ -158,20 +158 @@ for (const seed of SEEDS) {
+-  let total = 0;
+-  for (const url of pipeArtUrls()) {
+-    const path = new URL(`../public${url}`, import.meta.url);
+-    let buf: Buffer | null = null;
+-    try {
+-      buf = readFileSync(path);
+-    } catch {
+-      failures.push(`sprite: ${url} missing`);
+-      continue;
+-    }
+-    total += statSync(path).size;
+-    const webp = buf.subarray(0, 4).toString() === "RIFF" && buf.subarray(8, 12).toString() === "WEBP";
+-    // An alpha channel: VP8X with the alpha flag, or a lossless VP8L.
+-    const kind = buf.subarray(12, 16).toString();
+-    const alpha = (kind === "VP8X" && (buf[20]! & 0x10) !== 0) || kind === "VP8L";
+-    check(webp && alpha, `sprite: ${url} isn't WebP with alpha (${kind})`);
+-    check(buf.length <= 25_000, `sprite: ${url} is ${buf.length} bytes`);
+-  }
+-  check(total <= 400_000, `sprites: ${total} bytes for the game`);
+-  check(pipeArtUrls().length === 33, `sprites: expected 33, ${pipeArtUrls().length}`);
++  check(!existsSync(new URL("../public/pattern-art/pipes", import.meta.url)), "sprites: the replaced pipe images are still in the app");
+```
+
+### The other Logic games (35 images): `scripts/logic-overhaul-2-check.ts` and `scripts/logic-art-check.ts`
+
+`src/puzzles/logicArt.data.ts` and `scripts/logic-art.ts` go. The Blender originals in `docs/design/logic-art/source/` stay.
+Rules checked: 168 both times.
+
+```diff
+@@ -21 +21 @@
+-import { existsSync, readFileSync, statSync } from "node:fs";
++import { existsSync, readFileSync } from "node:fs";
+@@ -53 +52,0 @@ import { FillominoBoard } from "../src/puzzles/fillomino";
+-import { LOGIC_ART_URLS } from "../src/puzzles/logicArt.data";
+@@ -222,11 +221,3 @@ function trailRuns(p: TrailPuzzleData, undos: number) {
+-  // Every sprite a board names exists.
+-  const missing = Object.entries(LOGIC_ART_URLS).filter(([, url]) => !existsSync(join(import.meta.dir, "..", "public", url.split("?")[0]!)));
+-  ok(missing.length === 0, `every Logic sprite is on disk (${missing.map(([n]) => n).join(", ")})`);
+-  // Image budget (Joe, 15 Nov 2026): each game's art and tile under about 400 KB.
+-  const prefixes: Record<string, string[]> = { tents: ["tents-"], shikaku: ["shikaku-", "logic-cell"], lightup: ["lightup-", "logic-cell"], trail: ["trail-"], fences: ["fences-"], fillomino: ["fillomino-"], bridges: ["bridges-"] };
+-  for (const [game, pre] of Object.entries(prefixes)) {
+-    const bytes = Object.entries(LOGIC_ART_URLS)
+-      .filter(([n]) => pre.some((x) => n.startsWith(x)))
+-      .reduce((sum, [, url]) => sum + statSync(join(import.meta.dir, "..", "public", url.split("?")[0]!)).size, 0) + statSync(join(import.meta.dir, "..", "public", "tiles", `${game}.webp`)).size;
+-    ok(bytes < 400 * 1024, `${game}: art and tile ${Math.round(bytes / 1024)} KB, under 400 KB`);
+-  }
++  // The replaced Blender pieces are out of the app: the boards draw their own.
++  for (const n of ["tents-turf", "shikaku-pane-ruby", "lightup-lamp", "trail-stone", "fences-slate", "fillomino-tile-1", "bridges-coin", "logic-cell"])
++    ok(!existsSync(join(import.meta.dir, "..", "public/logic-art", `${n}.webp`)), `the replaced ${n}.webp is gone`);
+```
+
+**One whole check would go:** `scripts/logic-art-check.ts`. All it does is run `scripts/logic-art.ts --check`, which proves these
+35 images match their originals, so nothing would be left for it to test. Its only working lines today:
+
+```diff
+-const run = spawnSync("bun", ["scripts/logic-art.ts", "--check"], { stdio: "inherit" });
+-if (run.status !== 0) {
+-  console.log("logic-art-check: FAIL");
+-  process.exit(1);
+-}
+-console.log("logic-art-check: 1 passed, 0 failed");
+```
+
+`CLAUDE.md` names `logic-art.ts` in its list of art builders; that word would go too. If Joe would rather not lose a check,
+leave these 35 images (100,494 B) and do the rest.
+
+### Topsy (19 images), first check: `scripts/pattern-overhaul-gravity-check.ts`
+
+`topsyArt.tsx` goes. Rules checked: passes both times.
+
+```diff
+@@ -70 +69,0 @@ const { TopsyStage, TopsyBoardView, topsyTiltSounds, stopTopsyRumble } = await i
+-const { TOPSY_SPRITES, TOPSY_BLOCK_URL, TOPSY_FLOOR_URL, TOPSY_FRAME_URL, topsyHoleUrl, topsyMarbleUrl } = await import("../src/components/puzzles/pattern/topsyArt");
+@@ -271,32 +270 @@ const asV8 = (p: GravityPuzzleData): GravityPuzzleData => ({ ...p, gravityRev: 8
+-  const webpInfo = (url: string) => {
+-    const buf = readFileSync(new URL(`../public${url}`, import.meta.url));
+-    const riff = buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP";
+-    const chunk = buf.toString("ascii", 12, 16);
+-    let alpha = false;
+-    let w = 0;
+-    if (chunk === "VP8X") {
+-      alpha = (buf[20]! & 0x10) !== 0;
+-      w = 1 + (buf[24]! | (buf[25]! << 8) | (buf[26]! << 16));
+-    } else if (chunk === "VP8L") {
+-      const bits = buf.readUInt32LE(21);
+-      w = (bits & 0x3fff) + 1;
+-      alpha = ((bits >> 28) & 1) === 1;
+-    }
+-    return { riff, alpha, w, bytes: buf.length };
+-  };
+-  // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Pattern overhaul, stage 3: Expert's eight balls
+-  // add a lime green and a pearl white marble and cup).
+-  check(TOPSY_SPRITES.length === 19, `${TOPSY_SPRITES.length} sprites listed, not 19 (8 marbles, 8 cups, block, floor, frame)`);
+-  let total = 0;
+-  for (const url of TOPSY_SPRITES) {
+-    if (!existsSync(new URL(`../public${url}`, import.meta.url))) {
+-      failures.push(`${url} is missing`);
+-      continue;
+-    }
+-    const info = webpInfo(url);
+-    total += info.bytes;
+-    check(info.riff && info.alpha, `${url} isn't a WebP with alpha`);
+-    check(info.bytes <= 25_000, `${url} is ${info.bytes} bytes (over 25 KB)`);
+-    check(info.w >= 96, `${url} is ${info.w} px wide (under 2× a ~45 px cell)`);
+-  }
+-  check(total <= 400_000, `the Topsy-Turvy sprites total ${total} bytes (over 400 KB)`);
++  check(!existsSync(new URL("../public/pattern-art/gravity", import.meta.url)), "the replaced Topsy images are still in the app");
+@@ -317 +284,0 @@ const asV8 = (p: GravityPuzzleData): GravityPuzzleData => ({ ...p, gravityRev: 8
+-  check(topsyMarbleUrl(0).endsWith("marble-yellow.webp") && topsyHoleUrl(5).endsWith("hole-orange.webp"), "the sprite colours aren't in ball order");
+```
+
+### Topsy, second check: `scripts/pattern-overhaul-gravity-levels-check.ts`
+
+Rules checked: 259 before, 242 after.
+
+```diff
+@@ -36 +36 @@
+-import { existsSync, readFileSync, statSync } from "node:fs";
++import { readFileSync } from "node:fs";
+@@ -71 +70,0 @@ const { TopsyStage, TOPSY_COLOURS } = await import("../src/components/puzzles/pa
+-const { TOPSY_ART_COLOURS, TOPSY_SPRITES, topsyHoleUrl, topsyMarbleUrl } = await import("../src/components/puzzles/pattern/topsyArt");
+@@ -257 +256 @@ const dealt: Partial<Record<Banked, Leveled>> = {};
+-  check(TOPSY_COLOURS.length === 8 && new Set(TOPSY_COLOURS).size === 8 && TOPSY_ART_COLOURS.length === 8, "eight ball colours aren't defined (Expert's eight balls)");
++  check(TOPSY_COLOURS.length === 8 && new Set(TOPSY_COLOURS).size === 8, "eight ball colours aren't defined (Expert's eight balls)");
+@@ -261,15 +259,0 @@ const dealt: Partial<Record<Banked, Leveled>> = {};
+-  check(TOPSY_SPRITES.length === 19, `${TOPSY_SPRITES.length} sprites (8 marbles, 8 cups, block, floor, frame)`);
+-  for (let i = 0; i < 8; i++) {
+-    for (const url of [topsyMarbleUrl(i), topsyHoleUrl(i)]) {
+-      const path = new URL(`../public${url}`, import.meta.url);
+-      if (!existsSync(path)) {
+-        failures.push(`${url} is missing`);
+-        continue;
+-      }
+-      const buf = readFileSync(path);
+-      const riff = buf.subarray(0, 4).toString("latin1") === "RIFF" && buf.subarray(8, 12).toString("latin1") === "WEBP";
+-      const chunk = buf.subarray(12, 16).toString("latin1");
+-      const alpha = chunk === "VP8X" ? (buf[20]! & 0x10) !== 0 : chunk === "VP8L" ? ((buf.readUInt32LE(21) >> 28) & 1) === 1 : false;
+-      check(riff && alpha && statSync(path).size <= 25_000, `${url}: not a WebP with alpha within 25 KB`);
+-    }
+-  }
+```
+
+### Chroma (16 images), first check: `scripts/pattern-overhaul-flow-check.ts`
+
+In `flowArt.tsx`, `flowBeadUrl`, `FlowBead`, `FLOW_WALL_URL` and `FLOW_CELL_URL` go. Rules checked: 403 before, 355 after.
+
+```diff
+@@ -29 +29 @@
+-import { readFileSync, statSync } from "node:fs";
++import { existsSync, readFileSync } from "node:fs";
+@@ -188,21 +188 @@ const COLOURS: FlowColour[] = ["RED", "BLUE", "GREEN", "PURPLE", "PINK", "ORANGE
+-  let total = 0;
+-  const sprites = [...COLOURS.map((c) => `bead-${c.toLowerCase()}`), "wall", "cell"];
+-  for (const name of sprites) {
+-    const file = `public/pattern-art/flow/${name}.webp`;
+-    let bytes: Buffer;
+-    try {
+-      bytes = readFileSync(file);
+-    } catch {
+-      check(false, `${file} exists`);
+-      continue;
+-    }
+-    total += statSync(file).size;
+-    const webp = bytes.subarray(0, 4).toString() === "RIFF" && bytes.subarray(8, 12).toString() === "WEBP";
+-    check(webp, `${name}: a WebP`);
+-    const chunk = bytes.subarray(12, 16).toString();
+-    // Alpha: an extended WebP with the alpha flag, or a lossless one whose header says alpha is used.
+-    const alpha = chunk === "VP8X" ? (bytes[20]! & 0x10) !== 0 : chunk === "VP8L" ? ((bytes.readUInt32LE(21) >>> 28) & 1) === 1 : false;
+-    check(alpha, `${name}: has an alpha channel (${chunk})`);
+-    check(bytes.length <= 25_000, `${name}: ${bytes.length} bytes, within 25 KB`);
+-  }
+-  check(total <= 400_000, `the game's sprites total ${total} bytes, within 400 KB`);
++  check(!existsSync("public/pattern-art/flow"), "the replaced bead, wall and cell images are out of the app");
+```
+
+### Chroma, second check: `scripts/pattern-overhaul-flow-levels-check.ts`
+
+Rules checked: 196 before, 195 after.
+
+```diff
+@@ -230 +229,0 @@ check(new Set(Object.values(FLOW_SYMBOL_PATH)).size === 14 && ALL.every((c) => !
+-check(ALL.every((c) => existsSync(`public/pattern-art/flow/bead-${c.toLowerCase()}.webp`)), "every colour has its bead sprite");
+```
+
+### Ballpark (6 images): `scripts/number-overhaul-measure-numline-check.ts`
+
+No other change. Rules checked: 871 before, 872 after.
+
+```diff
+@@ -167,2 +167,2 @@ const between = (text: string, from: string, to: string) => {
+-  for (const f of ["measure/jug-front", "measure/shelf", "numline/ruler-l", "numline/ruler-m", "numline/ruler-r", "numline/card", "numline/pin", "numline/pin-placed"])
+-    ok(existsSync(`public/number/${f}.webp`), `art: public/number/${f}.webp`);
++  for (const f of ["measure/jug-front", "measure/shelf", "numline/steel"]) ok(existsSync(`public/number/${f}.webp`), `art: public/number/${f}.webp`);
++  for (const f of ["ruler-l", "ruler-m", "ruler-r", "card", "pin", "pin-placed"]) ok(!existsSync(`public/number/numline/${f}.webp`), `art: Ballpark's replaced ${f}.webp is gone`);
+```
+
+### Cue Ball (1 image): `scripts/sports-sprites-check.ts`
+
+The arm's size stays in `sportsSprites.data.ts`: `poolArmPlacement` reads it. Rules checked: passes both times.
+
+```diff
+@@ -47 +47 @@ const FILES: Record<string, string[]> = {
+-  pool: ["arm", "table"],
++  pool: ["table"],
+@@ -93,4 +93,4 @@ clearSportsSpritesForShots();
+-ok(sportsSprite("pool", "arm", true) === null, "the loader answers null where there is no Image (the painted fallback is drawn)");
+-const img = await loadImage(readFileSync(join(ROOT, "pool/arm.webp")));
+-setSportsSpriteForShots("pool", "arm", img);
+-ok(sportsSprite("pool", "arm", true) === (img as unknown), "a script's image is handed back to the renderer");
++ok(sportsSprite("pool", "table", true) === null, "the loader answers null where there is no Image (the painted fallback is drawn)");
++const img = await loadImage(readFileSync(join(ROOT, "pool/table.webp")));
++setSportsSpriteForShots("pool", "table", img);
++ok(sportsSprite("pool", "table", true) === (img as unknown), "a script's image is handed back to the renderer");
+```
