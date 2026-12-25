@@ -85,6 +85,8 @@ export interface TvRoundScore {
   place: number;
   /** The place is shared ("=2"). */
   shared: boolean;
+  /** A race the room ran together: the final time, or how far they got ("11.24 s", "82 m"). */
+  mark?: string;
 }
 
 export interface TvView {

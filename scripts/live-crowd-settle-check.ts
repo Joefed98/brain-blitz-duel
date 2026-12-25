@@ -7,13 +7,22 @@
  *  2. The call: a race run by four scripted players is stored once, one row each, graded as ordinary Hundred Metres answers;
  *     the room moves on; a second call changes nothing; a void match stores nothing.
  *  3. Refused: unsigned, stale, malformed, altered, or for another deal, room or round. A failing database is tried again.
- *  4. First across the line wins the round, on a lower score or a level one, and the totals stay the scores'.
+ *  4. First across the line wins the round, and the scores are handed out in finishing order: nobody behind has more points
+ *     than somebody ahead, a shared place shares the higher, every row still adds up, and the TV shows the final times.
  *  5. A phone can't answer such a round itself.
  *
  * Without PostgreSQL's programs this prints a NOTE locally and fails on CI.
  *
  *   bun scripts/live-crowd-settle-check.ts
  */
+import { boxValues } from "../src/components/roundEnd/boxValues";
+import { roundClockMs } from "../src/lib/duel/buzzer";
+import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
+import { scorePartsText, storedScoreParts } from "../src/lib/duel/puzzleScoreRev";
+import { elapsedMs } from "../src/lib/duel/resultPresentation";
+import { puzzlePartRows } from "../src/lib/duel/revealBreakdown";
+import { STANDARD_FINISH } from "../src/lib/duel/standard/shape";
+import { tvRoundScores } from "../src/lib/tv/tv.server";
 import { roundTopSlots } from "../src/lib/duel/roundRank";
 import { standings } from "../src/lib/duel/scoring";
 import type { DuelPlayerRow, PuzzleData, RoundResultRow } from "../src/lib/duel/types";
@@ -23,13 +32,14 @@ import { decodeCrowdRecord, encodeCrowdRecord, type AnyCrowdGame } from "../src/
 import { CrowdHost, type CrowdRow } from "../src/lib/live/crowd/host";
 import { verifyCrowdTicket } from "../src/lib/live/crowd/protocol";
 import { dealtCrowd } from "../src/lib/live/crowd/round";
+import { raceMarks, scoresInOrder } from "../src/lib/live/crowd/scores";
 import { crowdSettleBody } from "../src/lib/live/crowd/settle";
 import type { CrowdExtra } from "../src/lib/live/crowd/settle.server";
 import { sprintDeal, sprintLiveGame, type RaceState } from "../src/lib/live/games/sprint/race";
 import { LIVE_SIGNATURE_HEADER, signBody } from "../src/lib/live/match/sign";
 import { MemoryCrowd, playCrowd, type SimCrowd } from "./live-crowd-sim";
 import { checker, same } from "./live-field-prove";
-import { SIM_SECRET } from "./live-field-sim";
+import { SIM_SECRET, simRandom } from "./live-field-sim";
 import { SprintBot, sprintField } from "./live-sprint-bot";
 import { ANON_KEY, callServerFn, installServerFnPlugin, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, userToken, type LocalDb } from "./server-fn-harness";
 
@@ -164,8 +174,12 @@ async function inRooms(db: LocalDb): Promise<void> {
   const kept = rows(first, 1);
   check(same(kept.map((r) => r.player_slot), [1, 2, 3]), "stored: a row for each who ran, and none for the one who never came");
   const { gradeAnswer } = await import("../src/lib/duel/gradeAnswer.server");
+  const crowdPuzzle = dealtCrowd(dealt[0] as unknown as PuzzleData, game);
+  const waited = puzzleTimeLimitMs(crowdPuzzle) - puzzleTimeLimitMs(dealt[0] as unknown as PuzzleData);
   const solo = kept.map((r) => gradeAnswer(dealt[0] as unknown as PuzzleData, r.answer!, 0));
-  check(same(kept.map((r) => [r.score, r.is_correct, r.ms_remaining]), solo.map((g) => [g.score, g.isCorrect, g.storedMs])), `stored: each row is an ordinary Hundred Metres answer and grades to its own score (${kept.map((r) => r.score).join(", ")})`);
+  const ownOf = (r: RoundResultRow): number => (r.extra as unknown as { crowd: CrowdExtra }).crowd.own;
+  check(same(kept.map((r) => [ownOf(r), r.is_correct, r.ms_remaining]), solo.map((g) => [g.score, g.isCorrect, g.storedMs + waited])), `stored: each row is an ordinary Hundred Metres answer, kept with the score it grades to (${kept.map(ownOf).join(", ")})`);
+  check(same(kept.map((r) => elapsedMs(r, puzzleTimeLimitMs(crowdPuzzle), roundClockMs(crowdPuzzle), "sprint")), solo.map((g) => 25_000 - g.storedMs)), "stored: the time used is the race's, not the wait for everybody");
   const facts = kept.map((r) => (r.extra as unknown as { crowd: CrowdExtra; raceMs: number }));
   check(same(facts.map((f) => f.crowd.place), kept.map((r) => played.row.done!.result!.places[r.player_slot - 1])) && facts.every((f) => f.crowd.id === "sprintlive" && f.raceMs > 0), `stored: with the place each came in (${facts.map((f) => f.crowd.place).join(", ")})`);
   check(phase(first) === "1 reveal" && q(`SELECT reason FROM public.room_events WHERE duel_id = '${first}' AND event = 'round_ended'`) === "all_answered", `stored: the room moves on (${phase(first)})`);
@@ -188,12 +202,47 @@ async function inRooms(db: LocalDb): Promise<void> {
     const [total, placed] = [standings(players, stored, 1), standings(players, stored, 1, undefined, undefined, "placings")];
     const { places } = ran.row.done!.result!;
     const scores = stored.map((r) => r.score);
-    return { first: places.indexOf(1) + 1, places: places.slice(0, 4), scores, top: roundTopSlots(total), leads: total.filter((r) => r.position === 1).map((r) => r.slot), totals: total.every((r) => r.total === scores[r.slot - 1]), byPlace: [1, 2, 3, 4].map((slot) => placed.find((r) => r.slot === slot)!.position) };
+    const shown = tvRoundScores(stored, 1, new Map(players.map((p) => [p.player_slot, p.display_name])), crowdPuzzle)!;
+    return { stored, shown, first: places.indexOf(1) + 1, places: places.slice(0, 4), scores, top: roundTopSlots(total), leads: total.filter((r) => r.position === 1).map((r) => r.slot), totals: total.every((r) => r.total === scores[r.slot - 1]), byPlace: [1, 2, 3, 4].map((slot) => placed.find((r) => r.slot === slot)!.position) };
   };
   const slow = (seed: number, gap: number) => new SprintBot(seed, { gap, wobble: 4, aim: 60 });
   const tripped = await winners([slow(1, 186), new SprintBot(2, { gap: 145, wobble: 4, aim: 60, trip: true }), slow(3, 191), slow(4, 196)]);
-  check(tripped.first === 2 && tripped.scores[1]! < Math.max(...tripped.scores) && same(tripped.top, [2]), `winner: first across the line wins the round on a lower score (places ${tripped.places.join(", ")}; scores ${tripped.scores.join(", ")})`);
-  check(same(tripped.byPlace, tripped.places) && tripped.totals && !tripped.leads.includes(2), "winner: Placings rooms go by that order, and Total score rooms still add up the scores");
+  const ran = tripped.stored.map(ownOf);
+  check(tripped.first === 2 && ran[1]! < Math.max(...ran) && same(tripped.top, [2]), `winner: first across the line wins the round, though it ran for fewer points (places ${tripped.places.join(", ")}; ran for ${ran.join(", ")})`);
+  const inOrder = tripped.places.map((_, i) => tripped.scores[tripped.places.indexOf(i + 1)]!);
+  check(same(inOrder, [...ran].sort((a, b) => b - a)), `winner: the scores go out in finishing order (${inOrder.join(", ")})`);
+  check(same(tripped.byPlace, tripped.places) && tripped.totals && tripped.leads.includes(2), "winner: Placings rooms go by that order, and in Total score rooms nobody passes the winner in the round");
+  for (const r of tripped.stored) {
+    const parts = storedScoreParts(r.extra as Record<string, unknown>)!;
+    const listed = puzzlePartRows(parts, r.score, STANDARD_FINISH);
+    const box = boxValues(crowdPuzzle, { score: r.score, correct: r.is_correct, msRemaining: r.ms_remaining, answer: r.answer ?? "", extra: r.extra as Record<string, unknown> } as never, undefined);
+    const moved = r.score !== ownOf(r);
+    const figures = scorePartsText(parts).replace(/−\s/g, "-").match(/-?\d+/g)!.map(Number);
+    check(
+      listed.filter((x) => x.kind !== "total").reduce((sum, x) => sum + x.points!, 0) === r.score && listed.some((x) => x.name === "Finishing order") === moved && !listed.some((x) => x.name === "Rounding") &&
+        box.parts.reduce((sum, x) => sum + (x.value ?? 0), 0) === r.score && figures.reduce((sum, n) => sum + n, 0) === r.score,
+      `winner: player ${r.player_slot}'s parts add up to ${r.score}${moved ? `, the order's ${r.score - ownOf(r)} named` : ""} (${scorePartsText(parts)})`,
+    );
+  }
+  const seconds = tripped.shown.map((r) => Number(r.mark?.replace(" s", "")));
+  check(same(tripped.shown.map((r) => r.place), [1, 2, 3, 4]) && seconds.every((s, i) => s > (seconds[i - 1] ?? 0)) && tripped.shown.every((r) => /^\d+\.\d\d s$/.test(r.mark ?? "")), `TV: the final times, in order (${tripped.shown.map((r) => r.mark).join(", ")})`);
+  check(tvRoundScores(tripped.stored.map((r) => ({ ...r, extra: { ...(r.extra as object), crowd: undefined } }) as unknown as RoundResultRow), 1, new Map([[1, "A"]]), crowdPuzzle)!.every((r) => !("mark" in r)), "TV: an ordinary room's race is shown as before");
+  {
+    const race = (at: number | null, mm = 0) => ({ crowd: {}, distanceMm: mm, placeFact: { by: "race", at } });
+    check(same(raceMarks([race(11_243), race(11_244), race(null, 82_900), race(12_000)]), ["11.243 s", "11.244 s", "82 m", "12.000 s"]), "TV: times that would read alike are given to the thousandth, and a runner short of the line has their metres");
+    check(same(raceMarks([race(11_243), race(11_243), null]), ["11.24 s", "11.24 s", null]), "TV: a dead heat reads as one");
+    check(same(scoresInOrder([200, 198, 199, 90], [2, 1, 2, 4]), [199, 200, 199, 90]), "order: a shared place shares the higher score");
+    const below = simRandom(77);
+    let wrong = 0;
+    for (let i = 0; i < 3_000; i++) {
+      const own = Array.from({ length: 1 + below(16) }, () => below(201));
+      const marks = own.map(() => below(12));
+      const places = marks.map((m) => 1 + marks.filter((o) => o > m).length);
+      const given = scoresInOrder(own, places);
+      if (places.some((a, x) => places.some((b, y) => (a < b && given[x]! < given[y]!) || (a === b && given[x] !== given[y])))) wrong++;
+    }
+    check(wrong === 0, `order: in 3,000 made-up rounds of 1 to 16 nobody behind has more, and level players have the same (${wrong} wrong)`);
+  }
   const level = await winners(sprintField(4, 4));
   check(new Set(level.scores).size === 1 && same(level.top, [level.first]) && same(level.byPlace, level.places), `winner: level on ${level.scores[0]}, the line still decides (places ${level.places.join(", ")})`);
 

@@ -165,6 +165,17 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
+  /* A race's final time (the dip in it), beside the score it brought. */
+  .tv-mark {
+    width: 124px;
+    flex: none;
+    font-size: 28px;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--jz-text-2);
+  }
   .tv-row[data-first] .tv-score {
     color: var(--jz-gold);
   }

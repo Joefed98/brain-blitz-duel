@@ -4,6 +4,8 @@
  * the app's own grades are stored, all in one insert; then the room moves on. A void match stores nothing. 2xx is final;
  * anything else is tried again.
  *
+ * The scores are handed out in finishing order (scores.ts); each row keeps what its player ran for themselves.
+ *
  * A seat that never came has no row, like anybody who doesn't answer. One that left keeps what it had done.
  */
 import { adminDb, asJson, UNIQUE_VIOLATION, type Db } from "@/lib/data/db.server";
@@ -13,6 +15,8 @@ import { insertRoundResults } from "@/lib/data/results.server";
 import { readPrivatePuzzles, readRoom } from "@/lib/data/rooms.server";
 import { acceptsAnswers } from "@/lib/duel/answerWindow";
 import { gameIndexOf, recordRoomEvent } from "@/lib/duel/betaRecord.server";
+import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
+import type { Graded } from "@/lib/duel/resultShape";
 import { setPhase } from "@/lib/duel/roomPhase.server";
 import { mergePuzzle } from "@/lib/duel/secrets";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -20,7 +24,8 @@ import { resultColumns } from "@/lib/round/result";
 import { bodySigned, LIVE_SIGNATURE_HEADER } from "../match/sign";
 import { replayCrowdRecord } from "./game";
 import { crowdAppGameFor, type CrowdAppLookup } from "./games.server";
-import { crowdFieldOf } from "./round";
+import { crowdFieldOf, ownPuzzle } from "./round";
+import { scoresInOrder } from "./scores";
 import { CROWD_SETTLE_FRESH_MS, CROWD_SETTLE_MAX_CHARS, readCrowdSettleBody, type CrowdSettleBody } from "./settle";
 
 export type StoredCrowd = { stored: true; again?: true } | { stored: false; why: string };
@@ -30,6 +35,8 @@ export interface CrowdExtra {
   id: string;
   rev: number;
   place: number;
+  /** The score of their own play, before the scores were handed out in finishing order. */
+  own: number;
   points: number;
   seats: number;
   endTick: number;
@@ -64,15 +71,19 @@ export async function storeCrowdMatch(client: Db, body: CrowdSettleBody, games: 
   if (replay.flagged) return no(`the record does not replay: ${replay.reason ?? "changed"}`);
   const players = must(await readPlayers(client, room.id)) ?? [];
   // A player who left the room during the match has no seat in it now, and no row to add; the others keep theirs.
-  const graded = replay.result.seats.flatMap((seat) => {
+  const own = replay.result.seats.flatMap((seat) => {
     const player = players.find((p) => p.player_slot === seat + 1);
     return player ? [{ player, seat, g: app.grade(puzzle, replay, seat) }] : [];
   });
-  if (!graded.length) return no("nobody in it is in the room");
-  const crowdOf = (seat: number): CrowdExtra => ({ ...{ id: stamp.id, rev: stamp.rev }, place: replay.result.places[seat]!, points: replay.result.points[seat]!, seats: replay.result.seats.length, endTick: replay.result.endTick });
+  if (!own.length) return no("nobody in it is in the room");
+  // The time left on the round's clock, which also holds the wait for everybody: so the time used reads as the game's own.
+  const waitMs = puzzleTimeLimitMs(puzzle) - puzzleTimeLimitMs(ownPuzzle(puzzle));
+  const scores = scoresInOrder(own.map(({ g }) => g.score), own.map(({ seat }) => replay.result.places[seat]!));
+  const graded = own.map(({ player, seat, g }, i) => ({ player, seat, own: g.score, g: inOrder({ ...g, storedMs: g.storedMs + waitMs }, scores[i]!) }));
+  const crowdOf = (seat: number, own: number): CrowdExtra => ({ ...{ id: stamp.id, rev: stamp.rev }, own, place: replay.result.places[seat]!, points: replay.result.points[seat]!, seats: replay.result.seats.length, endTick: replay.result.endTick });
   const { error } = await insertRoundResults(
     client,
-    graded.map(({ g, seat }) => ({ duel_id: room.id, player_slot: seat + 1, round_number: body.round, ...resultColumns(g), extra: asJson({ ...((g.extra ?? {}) as object), crowd: crowdOf(seat) }) })),
+    graded.map(({ g, seat, own }) => ({ duel_id: room.id, player_slot: seat + 1, round_number: body.round, ...resultColumns(g), extra: asJson({ ...((g.extra ?? {}) as object), crowd: crowdOf(seat, own) }) })),
   );
   if (error && error.code !== UNIQUE_VIOLATION) throw new Error("crowd settle: the result was not stored", { cause: error });
   if (!error)
@@ -89,6 +100,12 @@ export async function storeCrowdMatch(client: Db, body: CrowdSettleBody, games: 
     const at = await setPhase(client, body.room, body.round, "puzzle", "reveal");
     if (at) await recordRoomEvent(client, { duel_id: body.room, game_index: body.gi, round_number: body.round, event: "round_ended", reason, at });
   }
+}
+
+/** A grade with the score its place brought. The parts it was made of stay, with what the place added or took. */
+function inOrder(g: Graded, score: number): Graded {
+  const parts = g.extra?.["parts"] as object | undefined;
+  return score === g.score ? g : { ...g, score, ...(parts ? { extra: { ...g.extra, parts: { ...parts, order: score - g.score } } } : {}) };
 }
 
 const answer = (status: number, body: unknown): Response => Response.json(body, { status, headers: { "cache-control": "no-store" } });

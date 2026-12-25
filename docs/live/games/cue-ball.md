@@ -80,7 +80,7 @@ A match on the slowest test line sent at most 2,303 messages (135 billed request
 
 ## For Joe to settle
 
-- **A casual pair usually still plays to time**, and the points decide it. Three before the black would finish more of them.
+- **A casual pair usually still plays to time**, and the points decide it. Three before the black would finish more of them. Joe, 25 December 2026: it stays at four until he has played it.
 - **The break is struck at 180%** of the hardest normal shot. At 100% the pack hardly opened and nothing was ever potted.
 - **The winner of the lag breaks.** Winner chooses would need one more screen.
 

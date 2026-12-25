@@ -22,8 +22,8 @@ const SPRINT: CrowdAppGame = {
   // The race has no chance in it, so the seed only has to be the same for everybody.
   deal: (puzzle) => (isSprintPuzzle(puzzle) && puzzle.sprintRev === 2 ? { seed: 0, deal: sprintDeal(puzzle) } : null),
   // The replay of the log says when they finished, so there is no time left to pass on.
-  // First across the line wins the round, even on a lower score (Joe, 25 Dec 2026): the finish time is stored as the race's
-  // placing fact, which every screen places the round by (lib/duel/placeRule.ts). Scores and totals don't change.
+  // First across the line wins the round (Joe, 25 Dec 2026): the finish time, a dip's saving in it, is stored as the race's
+  // placing fact, which every screen places the round by (lib/duel/placeRule.ts). The scores then follow the order (scores.ts).
   grade: (puzzle, { record }, seat) => {
     const [own, answer] = [ownPuzzle(puzzle), sprintAnswer(record.logs[seat]!)];
     const g = gradeAnswer(own, answer, 0);

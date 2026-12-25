@@ -522,42 +522,35 @@ It is the solo game's race walked a step at a time. `live-sprint-check` holds th
 hurdles on 768 logs. So a runner's log is an ordinary Hundred Metres answer: the app grades and stores it as one, and
 today's reveal, replay and race placing work on it. The solo game's file isn't changed and no old round is touched.
 
-**First across the line wins the round, even on a lower score** (Joe, 25 December 2026). Each stored result carries the finish time
-as the race's placing fact (`src/lib/duel/placeRule.ts`), as an ordinary room's Hundred Metres does. So the reveal, the TV and a
-Placings room all go by the line. A Total score room still adds up the scores. Good runners all score 200, so without it most
-races would be a draw. Two details:
+**First across the line wins the round** (Joe, 25 December 2026). Each stored result carries the finish time as the race's placing
+fact (`src/lib/duel/placeRule.ts`), as an ordinary room's Hundred Metres does. So the reveal, the TV and a Placings room all go by
+the line, also when several runners score 200. Two details:
 
-- **The dip counts.** The time is the agreed one, with up to half a second off for a dip at the line. So a runner who dips well can
-  beat one whose feet crossed just before.
+- **The dip counts, and can win the race** (Joe, 25 December 2026). The time is the agreed one, with up to half a second off for a dip
+  at the line. So a runner who dips well can beat one whose feet crossed just before. **The TV shows the final times** beside the
+  scores, so the room can see why. Times that would read alike are shown to the thousandth. A runner short of the line has their metres.
 - **If nobody gets home**, the round goes by score, which is the distance to about 77 cm. Two runners closer than that draw, though
   the TV shows one ahead.
 
-### Proposed, not built: scores that agree with the line
+### Scores follow the finishing order
 
-Joe, 25 December 2026: nobody who finished behind may end the round with more points than someone ahead of them. Today they can.
-In 200 scripted races of eight mixed runners, 142 had at least one such pair, by 6 points at most, and in 7 the winner had fewer
-points than someone behind. Among eight good runners it never happened in 200 races: three in four of them scored 200.
-The cause is the 20 points for clearing hurdles and running clean, which someone slower can hold on to.
+Joe, 25 December 2026: nobody who finished behind may end the round with more points than someone ahead of them. Everybody is
+graded on their own run. Then the server hands the scores out in finishing order: the highest to first, the next to second, and so on
+(`crowd/scores.ts`). In finishing order, 200 200 200 197 197 197 195 197 becomes 200 200 200 197 197 197 197 195. It is the rule a two-seat match
+has (`liveScores`), and it holds for every game played on one field.
 
-| | A. Faults cost time | **B. The line hands out the scores (recommended)** |
-|---|---|---|
-| How | The points come from the finish time alone. A knock or a stumble costs time, not points | Everybody is scored as now. Then the scores are given out in finishing order: the highest to first, the next to second, and so on |
-| Example, in finishing order | Whatever the times say | 200 200 200 197 197 197 195 197 becomes 200 200 200 197 197 197 **197 195** |
-| Agrees with what people saw | Only if the time lost is lost on the track, as now. Seconds added afterwards would put the first across the line behind | Always |
-| Changes | The 20 points go, so live and solo score the same run differently, and every level's speed line needs setting again | Nobody's points by more than 6 in those races. Three runners in ten by any at all |
-| Against it | Good runners still nearly all score 200 | A clean run can get a point or two less than it earned because somebody faster was untidy |
-| Same as the other live games | No | Yes: a two-seat match already gives the winner the higher of the two scores (`liveScores`) |
-
-How B treats the rest:
-
+- **How often it matters**: before it, 142 of 200 scripted races of eight mixed runners had somebody behind on more points, by 6 at most.
+  Among eight good runners it never happened in 200.
 - **A knock still costs time on the track**, as now: the runner slows. That is what people see.
 - **A shared place shares a score**: the higher one.
-- **Runners who don't get home** come after everybody who did, by distance, as now. Their scores (130 at most) are always below a
-  finisher's (150 at least), so nothing moves between the two.
-- **The dip** counts in the finish time, so it can change the order. If Joe wants feet alone to decide, the dip should then be worth
-  points, not time.
-- **Each runner's own score stays in the record**, and the reveal can say "197, for third" where the two differ.
-- It is worked out once, on the server, when the match is stored. Solo and ordinary rounds don't change.
+- **Runners who don't get home** come after everybody who did, by distance. Their scores (130 at most) are always below a finisher's
+  (150 at least), so nothing moves between the two.
+- **Each runner's own score is kept** (`extra.crowd.own`). Where the order changed it, the reveal's parts have a row, "Finishing order",
+  so they still add up.
+- Solo and ordinary rounds don't change. No live race has ever been dealt, so it needs no stamp.
+
+Faults costing time instead was turned down: the 20 points for hurdles and clean running would go, live and solo would score one run
+differently, and good runners would still nearly all score 200.
 
 The trial start, late entry and drop-out times stay until Joe has played it.
 

@@ -38,6 +38,7 @@ import {
   TV_REPLAY_UPTO,
   TV_SCORES_BESIDE_REPLAY_W,
   TV_LOBBY_BOARD_W,
+  TV_MARK_W,
   TV_QR_PX,
   tvBoardLayout,
   tvPodiumLandMs,
@@ -500,7 +501,7 @@ function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () 
   const msLeft = view.phaseStartedAtMs === null ? undefined : Math.max(0, NEXT_ROUND_AUTO_MS - (now() - view.phaseStartedAtMs));
   return (
     <section data-tv-moment="round" className="tv-moment tv-round" data-replay={replay ? "" : undefined}>
-      <Board kind="scores" count={scores.length} {...(replay ? { width: TV_SCORES_BESIDE_REPLAY_W } : {})}>
+      <Board kind="scores" count={scores.length} rowExtra={scores.some((r) => r.mark) ? TV_MARK_W : 0} {...(replay ? { width: TV_SCORES_BESIDE_REPLAY_W } : {})}>
         {scores.map((r, i) => (
           <li
             key={r.slot}
@@ -511,6 +512,7 @@ function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () 
           >
             <span className="tv-place">{r.score > 0 ? `${r.shared ? "=" : ""}${r.place}` : ""}</span>
             <Plate player={player(r.slot, r.name)} />
+            {r.mark ? <span className="tv-mark" data-tv-mark="">{r.mark}</span> : null}
             <span className="tv-score">
               <CountUp from={0} to={r.score} delayMs={i * 60} />
             </span>
@@ -586,8 +588,8 @@ function Plate({ player }: { player: CardPlayer }) {
 }
 
 /** A board: rows laid out at the band's own size and scaled up as far as the stage allows (tvBoardLayout). */
-function Board({ kind, count, width, children }: { kind: TvBoardKind; count: number; width?: number; children: ReactNode }) {
-  const layout = tvBoardLayout(count, kind, width);
+function Board({ kind, count, width, rowExtra, children }: { kind: TvBoardKind; count: number; width?: number; rowExtra?: number; children: ReactNode }) {
+  const layout = tvBoardLayout(count, kind, width, rowExtra);
   const outerW = layout.cols * layout.colW + (layout.cols - 1) * TV_COL_GAP;
   const style = {
     width: outerW / layout.scale,

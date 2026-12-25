@@ -39,6 +39,7 @@ import { photoFinishRows, cleanSweepSlot } from "@/lib/fx/roomVoices";
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
+import { raceMarks } from "@/lib/live/crowd/scores";
 import { lookingOnDark } from "@/lib/live/lastRound";
 import { liveScoreMax } from "@/lib/live/packet";
 import { liveTopic } from "@/lib/live/topics";
@@ -175,14 +176,18 @@ export function tvRoundScores(
     times,
   );
   const marks = tieMarks(roundPlaces(ordered, times));
+  const raced = raceMarks(rows.map((r) => r.extra));
+  const markOf = new Map(rows.map((r, i) => [r.player_slot, raced[i]]));
   return ordered.map((r) => {
     const mark = marks.get(r.slot);
+    const ran = markOf.get(r.slot);
     return {
       slot: r.slot,
       name: nameOf.get(r.slot)!,
       score: r.roundScore,
       place: mark ? Number(mark.label.replace("=", "")) : 0,
       shared: mark?.shared ?? false,
+      ...(ran ? { mark: ran } : {}),
     };
   });
 }
