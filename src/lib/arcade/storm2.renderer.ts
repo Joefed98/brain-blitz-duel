@@ -24,8 +24,8 @@ import { courseGhostsNow } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import {
-  additive, boltMark, boltPath, clamp, clamp01, dash, drawSprite, easeIn, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, polygon, pulse, radial, rgba, ringPath, screenScale, screenScaleY, shards, span, strokeLight, TAU, trace,
-  type Ctx, type Rgb,
+  additive, boltMark, boltPath, clamp, clamp01, dash, drawSprite, easeIn, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, polygon, pulse, radial, rgba, ringPath, screenScale, screenScaleY, shards, softLight, span, strokeLight, TAU, trace,
+  type Ctx, type Rgb, type Stops,
 } from "./joulzArt.renderer";
 import {
   stormClear, stormLaneBand, stormLive, stormThreatAt, stormWindowFrom, STORM_BOLT, STORM_CELL_R, STORM_CLOSE, STORM_DODGE_TICKS, STORM_F_SPENT, STORM_GHOST_OUT, STORM_H, STORM_LANES, STORM_LANE_COUNT, STORM_ORB, STORM_ORB_R,
@@ -47,7 +47,7 @@ const GOLD_HEX = "#FFD98A";
 const LINE_RED = "#FF8E96";
 const EDGE_RED = "#F2546C";
 
-/** The finishes' lengths, ms. */
+/** The finishes' lengths, ms: the signed clips' own, whose beats the finishes below keep. */
 export const STORM_FINISH_WIN_MS = 3600;
 export const STORM_FINISH_LOSS_MS = 3200;
 
@@ -80,37 +80,46 @@ function paintField(c: Ctx, x0: number, x1: number, y0: number, y1: number): voi
   c.fillRect(x0, y0, x1 - x0, y1 - y0);
   c.fillStyle = radial(c, 112, 268, 0, 330, [[0, "rgba(10,46,55,0.92)"], [0.3, "rgba(10,40,48,0.74)"], [0.65, "rgba(8,26,33,0.4)"], [1, "rgba(6,11,17,0)"]]);
   c.fillRect(x0, y0, x1 - x0, y1 - y0);
-  c.fillStyle = radial(c, 338, 636, 0, 270, [[0, "rgba(11,36,53,0.95)"], [0.4, "rgba(10,30,45,0.68)"], [0.75, "rgba(7,18,27,0.3)"], [1, "rgba(6,11,17,0)"]]);
+  c.fillStyle = radial(c, 330, 624, 0, 300, [[0, "rgba(11,36,53,0.95)"], [0.4, "rgba(10,31,46,0.74)"], [0.72, "rgba(8,21,31,0.44)"], [1, "rgba(6,11,17,0)"]]);
   c.fillRect(x0, y0, x1 - x0, y1 - y0);
-  c.fillStyle = linear(c, 0, 0, 0, 74, [[0, "rgba(2,6,11,0.72)"], [1, "rgba(2,6,11,0)"]]);
+  c.fillStyle = linear(c, 0, 0, 0, 74, [[0, "rgba(2,6,11,0.4)"], [1, "rgba(2,6,11,0)"]]);
   c.fillRect(x0, y0, x1 - x0, 74 - y0);
 }
 
-/** The shade the HUD stands on. */
+/** The shade the HUD stands on: whatever runs up behind the lives and the count greys away under it. */
+const SHADE = 76;
 function paintHudShade(c: Ctx, x0: number, x1: number): void {
-  c.fillStyle = linear(c, 0, 0, 0, 58, [[0, "rgba(3,8,14,0.78)"], [0.55, "rgba(3,8,14,0.4)"], [1, "rgba(3,8,14,0)"]]);
-  c.fillRect(x0, 0, x1 - x0, 58);
+  c.fillStyle = linear(c, 0, 0, 0, SHADE, [[0, "rgba(4,9,16,0.78)"], [0.42, "rgba(4,9,16,0.62)"], [0.6, "rgba(4,9,16,0.5)"], [0.76, "rgba(4,9,16,0.34)"], [0.9, "rgba(4,9,16,0.1)"], [1, "rgba(4,9,16,0)"]]);
+  c.fillRect(x0, 0, x1 - x0, SHADE);
 }
 
+/** The rain's three depths: far drops are short and dim, near ones long and bright. One stroke a depth, however many fall. */
+const RAIN = [
+  { share: 0.5, ink: "rgba(58,124,142,0.34)", wide: 0.8, len: 4, fall: 130 },
+  { share: 0.32, ink: "rgba(70,148,168,0.42)", wide: 0.95, len: 7, fall: 210 },
+  { share: 0.18, ink: "rgba(110,196,212,0.6)", wide: 1.15, len: 9.5, fall: 300 },
+] as const;
 /** Slanting rain, each streak on its own fall (`t` in seconds). */
 function paintRain(c: Ctx, x0: number, x1: number, y1: number, t: number, share: number): void {
-  const n = Math.round(((x1 - x0) * y1 * share) / 3300);
+  const wide = x1 - x0 + 40;
+  const tall = y1 + 60;
+  const n = ((x1 - x0) * y1 * share) / 1450;
   const col0 = Math.floor(x0 / 60);
-  c.lineCap = "round";
-  for (let i = 0; i < n; i++) {
-    const h1 = hash(i, 11 + col0);
-    const speed = 150 + 170 * hash(i, 13);
-    const len = 5 + 8 * hash(i, 17);
-    const y = ((hash(i, 19) * (y1 + 60) + t * speed) % (y1 + 60)) - 30;
-    const x = x0 + ((h1 * (x1 - x0) + 40 - t * speed * 0.2) % (x1 - x0 + 40) + (x1 - x0 + 40)) % (x1 - x0 + 40) - 20;
-    const near = hash(i, 23);
-    c.strokeStyle = `rgba(${Math.round(60 + 50 * near)},${Math.round(150 + 40 * near)},${Math.round(165 + 40 * near)},${(0.16 + 0.42 * near * near).toFixed(2)})`;
-    c.lineWidth = near > 0.8 ? 1.3 : 0.9;
+  c.lineCap = "butt";
+  RAIN.forEach((layer, d) => {
+    c.strokeStyle = layer.ink;
+    c.lineWidth = layer.wide;
     c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(x - len * 0.24, y + len);
+    for (let i = 0; i < n * layer.share; i++) {
+      const fall = t * layer.fall * (0.85 + 0.3 * hash(i, 13 + d));
+      const len = layer.len * (0.35 + 0.95 * hash(i, 17 + d));
+      const y = ((hash(i, 19 + d) * tall + fall) % tall) - 30;
+      const x = x0 + ((((hash(i, 11 + col0 + d * 5) * wide - fall * 0.2) % wide) + wide) % wide) - 20;
+      c.moveTo(x, y);
+      c.lineTo(x - len * 0.25, y + len);
+    }
     c.stroke();
-  }
+  });
 }
 
 /** The scene beside and below the world: the same field and rain, so the arena reads as one picture to the screen's edges. */
@@ -176,33 +185,50 @@ function paintLiveBand(c: Ctx, len: number, w: number, seed: number, spill: numb
   c.rect(0, -half, len, w);
   c.save();
   c.clip();
-  c.fillStyle = "#C90F33";
+  c.fillStyle = "#FF2049";
   c.fillRect(0, -half, len, w);
-  for (let i = 0; i < len / 44; i++) {
-    const x = (i + hash(seed, i)) * 44;
-    const y = (hash(seed + 1, i) - 0.5) * w;
-    const lit = hash(seed + 2, i) < 0.66;
-    const r = 34 + 30 * hash(seed + 3, i);
-    c.fillStyle = radial(c, x, y, 0, r, lit ? [[0, "rgba(255,30,68,0.95)"], [1, "rgba(255,30,68,0)"]] : [[0, "rgba(120,4,32,0.55)"], [1, "rgba(120,4,32,0)"]]);
+  // Darker, cooler patches along its edges: the heat gathers round the bolt.
+  for (let i = 0; i < len / 30; i++) {
+    const x = (i + hash(seed, i)) * 30;
+    const dir = hash(seed + 1, i) < 0.5 ? -1 : 1;
+    const r = Math.min(half * 1.15, 17 + 16 * hash(seed + 3, i));
+    c.fillStyle = radial(c, x, dir * half * 1.06, 0, r, [[0, "rgba(116,8,40,0.62)"], [0.55, "rgba(140,10,44,0.3)"], [1, "rgba(150,10,46,0)"]]);
     c.fillRect(x - r, -half, r * 2, w);
   }
-  // Its branches: thin violet-pink forks from the bolt to the edges and back.
-  for (let i = 0; i < len / 46; i++) {
-    const x = (i + hash(seed + 4, i)) * 46;
-    const up = hash(seed + 5, i) < 0.5 ? -1 : 1;
-    const run = 40 + 70 * hash(seed + 6, i);
-    const pts = boltPath(x, up * half * 0.15, x + run, up * half * (0.72 + 0.25 * hash(seed + 7, i)), 9, seed * 31 + i, 5);
+  // The bolt: long crooked runs with a hard tremble on them.
+  const sway = Math.min(half - 6, 17);
+  const main: [number, number][] = [[-4, 0]];
+  for (let x = 0, i = 0; x < len; i++) {
+    const x1 = Math.min(len + 4, x + 17 + 30 * hash(seed + 8, i));
+    const y1 = (i % 2 ? 1 : -1) * (0.25 + 0.75 * hash(seed + 9, i)) * sway;
+    const last = main[main.length - 1]!;
+    for (const q of boltPath(last[0], last[1], x1, y1, 6, seed * 7 + i, 4).slice(1)) {
+      const k = main.length;
+      main.push([q[0], clamp(q[1] + (hash(seed + 10, k) - 0.5) * 2.6, -half + 5, half - 5)]);
+    }
+    x = x1;
+  }
+  // Its branches: hair-thin forks that leave it, reach an edge and run on along it.
+  for (let i = 0; i < len / 74; i++) {
+    const from = main[Math.floor(hash(seed + 4, i) * (main.length - 1))]!;
+    const up = i % 2 ? -1 : 1;
+    const out = 9 + 16 * hash(seed + 5, i);
+    const run = 18 + 46 * hash(seed + 6, i);
+    const rim = up * (half - 3 - 3 * hash(seed + 7, i));
+    const pts = [...boltPath(from[0], from[1], from[0] + out, rim, 6, seed * 31 + i, 4), ...boltPath(from[0] + out, rim, from[0] + out + run, up * (half - 2 - 7 * hash(seed + 12, i)), 5, seed * 37 + i, 4).slice(1)];
     trace(c, pts);
-    c.strokeStyle = "rgba(255,92,226,0.32)";
-    c.lineWidth = 3;
+    c.strokeStyle = "rgba(255,96,190,0.3)";
+    c.lineWidth = 2.8;
     c.stroke();
-    c.strokeStyle = "rgba(255,128,236,0.92)";
-    c.lineWidth = 1;
+    c.strokeStyle = i % 3 ? "rgba(255,150,232,0.9)" : "rgba(255,190,240,0.95)";
+    c.lineWidth = 0.9;
     c.stroke();
   }
+  trace(c, main);
+  softLight(c, [255, 104, 196], "#FFFFFF", 2.7, 7, 1.5, 5);
   c.restore();
-  // Pale edges just inside the band, and the brackets that ride along them.
-  c.fillStyle = "rgba(255,160,160,0.95)";
+  // Pale edges just inside the band, and the brackets that ride along them, each on its own ember.
+  c.fillStyle = "rgba(255,134,148,0.98)";
   c.fillRect(0, -half, len, 1.5);
   c.fillRect(0, half - 1.5, len, 1.5);
   c.strokeStyle = "rgba(255,120,128,0.85)";
@@ -210,25 +236,16 @@ function paintLiveBand(c: Ctx, len: number, w: number, seed: number, spill: numb
   c.lineCap = "butt";
   for (let x = 62; x < len; x += 61) {
     for (const dir of [-1, 1] as const) {
+      // One edge wears its bracket outside, the other inside, as signed.
+      const out = dir * half + 3.6;
+      glow(c, x + 1, dir * half, 11, RED, 0.62);
       c.beginPath();
       c.moveTo(x - 3, dir * half);
-      c.lineTo(x + 1, dir * (half + 3.6));
-      c.lineTo(x + 13, dir * (half + 3.6));
+      c.lineTo(x + 1, out);
+      c.lineTo(x + 13, out);
       c.stroke();
     }
   }
-  // The bolt itself: long crooked runs with a fine tremble on them.
-  const sway = Math.min(half - 7, 15);
-  const main: [number, number][] = [[-4, 0]];
-  for (let x = 0, i = 0; x < len; i++) {
-    const x1 = Math.min(len + 4, x + 22 + 34 * hash(seed + 8, i));
-    const y1 = (hash(seed + 9, i) * 2 - 1) * sway;
-    const last = main[main.length - 1]!;
-    for (const q of boltPath(last[0], last[1], x1, y1, 7, seed * 7 + i, 5).slice(1)) main.push([q[0], clamp(q[1], -half + 5, half - 5)]);
-    x = x1;
-  }
-  trace(c, main);
-  strokeLight(c, [255, 120, 220], "#FFFFFF", 2.9, 0.95, 5);
   c.restore();
 }
 
@@ -239,7 +256,7 @@ function drawLiveBand(c: Ctx, b: Band, seed: number, tick: number, fade: number,
   c.globalAlpha = was * fade;
   inBand(c, b, () => {
     const h = w + BAND_PAD * 2;
-    drawSprite(c, `storm-live:${Math.round(b.len)}:${w}:${variant}:${spill}`, 0, -h / 2, b.len, h, (g) => paintLiveBand(g, b.len, w, 101 + variant * 17, spill));
+    drawSprite(c, `storm-live3:${Math.round(b.len)}:${w}:${variant}:${spill}`, 0, -h / 2, b.len, h, (g) => paintLiveBand(g, b.len, w, 101 + variant * 17, spill));
   });
   c.globalAlpha = was;
 }
@@ -254,16 +271,20 @@ function drawWarnBand(c: Ctx, b: Band, k: number, tick: number, still: boolean):
   c.globalAlpha = was * clamp01(0.35 + k * 5);
   inBand(c, b, () => {
     const w = Math.round(b.w * 2) / 2;
-    c.fillStyle = `rgba(150,18,44,${(0.3 * on + near * 0.2 * beat).toFixed(3)})`;
+    c.fillStyle = `rgba(130,16,40,${(0.27 * on + near * 0.2 * beat).toFixed(3)})`;
     c.fillRect(0, -half, b.len, b.w);
-    drawSprite(c, `storm-hatch:${Math.round(b.len)}:${w}:${b.rows ? 1 : 0}`, 0, -half, b.len, b.w, (g) => {
+    drawSprite(c, `storm-hatch2:${Math.round(b.len)}:${w}:${b.rows ? 1 : 0}`, 0, -half, b.len, b.w, (g) => {
       g.beginPath();
       g.rect(0, 0, b.len, b.w);
       g.clip();
-      g.strokeStyle = "rgba(226,62,88,0.62)";
-      g.lineWidth = 4.6;
-      const slant = b.w * 0.55;
-      for (let x = -40; x < b.len + 40; x += 34) {
+      for (let x = 30; x < b.len; x += 150) {
+        g.fillStyle = radial(g, x, b.w / 2, 0, 58, [[0, "rgba(190,24,52,0.3)"], [1, "rgba(190,24,52,0)"]]);
+        g.fillRect(x - 58, 0, 116, b.w);
+      }
+      g.strokeStyle = "rgba(214,60,86,0.58)";
+      g.lineWidth = 4.4;
+      const slant = b.w * 0.6;
+      for (let x = -48; x < b.len + 40; x += 24.4) {
         g.beginPath();
         g.moveTo(x, -2);
         g.lineTo(x + slant, b.w + 2);
@@ -271,8 +292,8 @@ function drawWarnBand(c: Ctx, b: Band, k: number, tick: number, still: boolean):
       }
     });
     c.strokeStyle = EDGE_RED;
-    c.lineWidth = 2;
-    dash(c, [13, 8]);
+    c.lineWidth = 2.3;
+    dash(c, [10.6, 6.2]);
     for (const y of [-half + 1, half - 1]) {
       c.beginPath();
       c.moveTo(0, y);
@@ -306,9 +327,9 @@ function paintSign(c: Ctx, x: number, y: number, a: number): void {
 
 /** The way through: cyan corners round it. */
 function paintWay(c: Ctx, x0: number, y0: number, x1: number, y1: number, a: number): void {
-  const k = Math.min(11, (x1 - x0) / 3, (y1 - y0) / 3);
+  const k = Math.min(10, (x1 - x0) / 3, (y1 - y0) / 3);
   c.strokeStyle = rgba(CYAN, 0.95 * a);
-  c.lineWidth = 2.4;
+  c.lineWidth = 2.1;
   c.lineCap = "butt";
   c.lineJoin = "miter";
   for (const [x, y, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x1, y1, -1, -1], [x0, y1, 1, -1]] as const) {
@@ -354,8 +375,14 @@ function paintBar(c: Ctx, a: number, b: number, cap: "a" | "b", seed: number, a0
   if (b - a < 1) return;
   const half = STORM_WALL_TH / 2;
   for (const dir of [-1, 1] as const) {
-    c.fillStyle = linear(c, 0, dir * half, 0, dir * (half + 22), [[0, rgba(RED, 0.55 * a0)], [0.4, rgba(RED, 0.18 * a0)], [1, rgba(RED, 0)]]);
-    c.fillRect(a, dir < 0 ? -half - 22 : half, b - a, 22);
+    const stops: Stops = [[0, rgba(RED, 0.62 * a0)], [0.45, rgba(RED, 0.22 * a0)], [1, rgba(RED, 0)]];
+    const top = dir < 0 ? -half - 20 : half;
+    const turn = cap === "a" ? a + 8 : b - 8;
+    c.fillStyle = linear(c, 0, dir * half, 0, dir * (half + 20), stops);
+    c.fillRect(cap === "a" ? turn : a, top, b - a - 8, 20);
+    // It turns the corner at the gap, so the light has no cut edge.
+    c.fillStyle = radial(c, turn, dir * half, 0, 20, stops);
+    c.fillRect(cap === "a" ? turn - 20 : turn, top, 20, 20);
   }
   c.fillStyle = linear(c, 0, -half, 0, half, [[0, "#FF2A50"], [0.5, "#E31240"], [1, "#FF2A50"]]);
   c.fillRect(a, -half, b - a, half * 2);
@@ -378,10 +405,16 @@ function paintBar(c: Ctx, a: number, b: number, cap: "a" | "b", seed: number, a0
   c.restore();
   c.strokeStyle = LINE_RED;
   c.lineWidth = 1.3;
-  c.strokeRect(a - 4, -half + 0.65, b - a + 8, half * 2 - 1.3);
-  const cx = cap === "b" ? b - 4 : a;
+  c.strokeRect(a, -half + 0.65, b - a, half * 2 - 1.3);
+  // Its end at the gap: a white cap in its own red light.
+  const end = cap === "b" ? b : a;
+  glow(c, cap === "b" ? end - 9 : end + 9, 0, 28, RED, 0.66 * a0);
+  glow(c, end, 0, 16, RED, 0.6 * a0);
   c.fillStyle = "#FFF1F1";
-  c.fillRect(cx, -half, 4, half * 2);
+  c.fillRect(cap === "b" ? b - 3 : a, -half, 3, half * 2);
+  c.strokeStyle = "rgba(255,70,104,0.9)";
+  c.lineWidth = 1.2;
+  c.strokeRect(cap === "b" ? b - 3 : a, -half + 0.6, 3, half * 2 - 1.2);
 }
 function paintWallChevrons(c: Ctx, a: number, b: number, tick: number, still: boolean, a0: number): void {
   const beat = still ? 0 : (tick % 30) / 30;
@@ -419,8 +452,17 @@ function drawWall(c: Ctx, th: StormThreat, tick: number, still: boolean): void {
   else c.translate(0, live ? at.y / 256 : TOP + 10);
   if (live) {
     const seed = 41 + (still ? 0 : Math.floor(tick / 4) % 5) * 13;
-    paintBar(c, -8, g0, "b", seed, 1);
-    paintBar(c, g1, end + 8, "a", seed + 5, 1);
+    // Each bar is a kept picture hung from its end at the gap; what is left of it runs off the arena.
+    const long = end + 8;
+    const room = STORM_WALL_TH / 2 + 24;
+    drawSprite(c, `storm-bar:b:${long}:${seed}`, g0 - long, -room, long + 20, room * 2, (g) => {
+      g.translate(0, room);
+      paintBar(g, 0, long, "b", seed, 1);
+    });
+    drawSprite(c, `storm-bar:a:${long}:${seed}`, g1 - 20, -room, long + 20, room * 2, (g) => {
+      g.translate(20, room);
+      paintBar(g, 0, long, "a", seed + 5, 1);
+    });
     paintWallChevrons(c, 0, g0 - 2, tick, still, 1);
     paintWallChevrons(c, g1 + 2, end, tick, still, 1);
   } else {
@@ -441,7 +483,7 @@ function drawWall(c: Ctx, th: StormThreat, tick: number, still: boolean): void {
   const a0 = live ? 1 : easeOut(k * 3);
   glow(c, g0 + 12, 0, 24, [40, 150, 190], 0.5 * a0);
   glow(c, g1 - 12, 0, 24, [40, 150, 190], 0.5 * a0);
-  paintWay(c, g0 + 6, live ? -20 : -8, g1 - 6, live ? 20 : 22, a0);
+  paintWay(c, g0 + 5, live ? -20 : -8, g1 - 5, live ? 20 : 22, a0);
   c.restore();
 }
 
@@ -470,7 +512,7 @@ function paintTripleRing(c: Ctx, x: number, y: number, r: number, a: number): vo
     c.stroke();
   }
 }
-/** The shockwave's band: three crackling rings that cross inside its thickness. */
+/** The shockwave's band: three crackling rings that cross inside its thickness (they wander at most 4.6 px either way: the band is 4). */
 function paintShockRing(c: Ctx, x: number, y: number, r: number, tick: number, a: number): void {
   if (r <= 1) return;
   c.strokeStyle = rgba(RED, 0.14 * a);
@@ -482,7 +524,7 @@ function paintShockRing(c: Ctx, x: number, y: number, r: number, tick: number, a
   c.lineWidth = STORM_RING_TH;
   c.stroke();
   for (let j = 0; j < 3; j++) {
-    const pts = ringPath(x, y, r, 2.3, 60 + j * 9 + Math.floor(tick / 3) * 5, 0, TAU, Math.max(7, r / 12));
+    const pts = ringPath(x, y, r, 4.6, 60 + j * 9 + Math.floor(tick / 3) * 5, 0, TAU, Math.max(7, r / 11));
     trace(c, pts);
     c.lineJoin = "round";
     c.strokeStyle = rgba([255, 40, 96], 0.55 * a);
@@ -584,31 +626,34 @@ function drawClosing(c: Ctx, th: StormThreat, tick: number, still: boolean): voi
 
 /** The projectile's arrow, pointing along +x. */
 function paintArrow(c: Ctx, r: number): void {
-  polygon(c, [[r * 0.72, 0], [-r * 0.56, -r * 0.6], [-r * 0.2, 0], [-r * 0.56, r * 0.6]]);
+  polygon(c, [[r * 0.84, 0], [-r * 0.74, -r * 0.55], [-r * 0.4, 0], [-r * 0.74, r * 0.55]]);
 }
+/** A comet's tail, its head at x = `len`: a solid flame with a hot heart, threads fraying off it and embers behind. */
 function paintTail(c: Ctx, seed: number, rgb: Rgb, core: string, len: number, half: number): void {
   c.translate(0, half + 4);
-  for (const [k, a] of [[1, 0.3], [0.7, 0.5], [0.4, 0.6]] as const) {
-    c.fillStyle = linear(c, len, 0, len * (1 - k) * 0.6, 0, [[0, rgba(rgb, a)], [0.45, rgba(rgb, a * 0.6)], [1, rgba(rgb, 0)]]);
+  const flame = (from: number, wide: number, fill: string | CanvasGradient) => {
+    c.fillStyle = fill;
     c.beginPath();
-    c.moveTo(len, -half * 0.8 * k);
-    c.quadraticCurveTo(len * 0.55, -half * 0.55 * k, 0, 0);
-    c.quadraticCurveTo(len * 0.55, half * 0.55 * k, len, half * 0.8 * k);
+    c.moveTo(len, -wide);
+    c.quadraticCurveTo(lerp(from, len, 0.5), -wide * 0.72, from, 0);
+    c.quadraticCurveTo(lerp(from, len, 0.5), wide * 0.72, len, wide);
     c.fill();
-  }
-  for (let i = 0; i < 7; i++) {
-    const y1 = (hash(seed, i) - 0.5) * half * 1.5;
-    c.strokeStyle = linear(c, len, 0, len * 0.12, 0, [[0, i % 3 ? rgba(rgb, 0.8) : core], [1, rgba(rgb, 0)]]);
-    c.lineWidth = i % 3 ? 0.8 : 1.1;
-    trace(c, boltPath(len - 2, y1 * 0.3, len * (0.1 + 0.4 * hash(seed + 1, i)), y1, 5, seed + i * 3, 5));
+  };
+  for (const [from, wide, a] of [[0, 1, 0.16], [0.08, 0.8, 0.24], [0.14, 0.62, 0.5], [0.22, 0.46, 0.85]] as const)
+    flame(len * from, half * wide, linear(c, len, 0, len * from, 0, [[0, rgba(rgb, a)], [0.5, rgba(rgb, a * 0.72)], [1, rgba(rgb, 0)]]));
+  flame(len * 0.42, half * 0.3, linear(c, len, 0, len * 0.42, 0, [[0, core], [0.45, core], [1, rgba(rgb, 0)]]));
+  for (let i = 0; i < 6; i++) {
+    const y1 = (hash(seed, i) - 0.5) * half * 1.9;
+    c.strokeStyle = linear(c, len, 0, len * 0.1, 0, [[0, rgba(rgb, 0.75)], [0.55, rgba(rgb, 0.6)], [1, rgba(rgb, 0)]]);
+    c.lineWidth = 0.7;
+    trace(c, boltPath(len - 5, y1 * 0.45, len * (0.08 + 0.36 * hash(seed + 1, i)), y1, 3.4, seed + i * 3, 4));
     c.stroke();
   }
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 30; i++) {
     const k = hash(seed + 2, i);
-    c.fillStyle = rgba(rgb, 0.25 + 0.65 * k);
-    const r = 0.5 + 0.9 * hash(seed + 3, i);
+    c.fillStyle = rgba(rgb, 0.2 + 0.7 * k);
     c.beginPath();
-    c.arc(len * k * 0.95, (hash(seed + 4, i) - 0.5) * half * 2 * (0.9 - 0.3 * k), r, 0, TAU);
+    c.arc(len * k * 0.86, (hash(seed + 4, i) - 0.5) * half * 2.1 * (1 - 0.3 * k), 0.4 + 0.75 * hash(seed + 3, i), 0, TAU);
     c.fill();
   }
 }
@@ -618,7 +663,7 @@ function drawTail(c: Ctx, x: number, y: number, angle: number, seed: number, nam
   c.translate(x, y);
   c.rotate(angle);
   c.globalAlpha *= a;
-  drawSprite(c, `storm-tail:${name}:${seed}`, -len, -half - 4, len, half * 2 + 8, (g) => paintTail(g, seed, rgb, core, len, half));
+  drawSprite(c, `storm-tail2:${name}:${seed}`, -len, -half - 4, len, half * 2 + 8, (g) => paintTail(g, seed, rgb, core, len, half));
   c.restore();
 }
 
@@ -629,9 +674,9 @@ function drawOrb(c: Ctx, th: StormThreat, tick: number, i: number, still: boolea
   const angle = Math.atan2(th.vy, th.vx);
   c.save();
   c.globalAlpha *= a;
-  glow(c, x, y, 30, RED, 0.62);
-  drawTail(c, x, y, angle, 3 + (still ? 0 : (i + Math.floor(tick / 4)) % 4), "red", [255, 34, 84], "rgba(255,120,235,0.8)", 54, 9);
-  c.fillStyle = "#8E0A22";
+  glow(c, x, y, 29, RED, 0.85);
+  drawTail(c, x, y, angle, 3 + (still ? 0 : (i + Math.floor(tick / 4)) % 4), "red", [255, 36, 82], "rgba(255,84,184,0.95)", 58, 9);
+  c.fillStyle = "#A00421";
   c.beginPath();
   c.arc(x, y, STORM_ORB_R, 0, TAU);
   c.fill();
@@ -695,26 +740,25 @@ function paintHex(c: Ctx, r: number): void {
 function drawCell(c: Ctx, x: number, y: number, life: number, a: number): void {
   c.save();
   c.globalAlpha *= a;
-  glow(c, x, y, 34, [120, 190, 190], 0.5);
+  glow(c, x, y, 35, [104, 202, 212], 0.72);
   c.translate(x, y);
-  drawSprite(c, "storm-cell", -14, -14, 28, 28, (g) => {
+  drawSprite(c, "storm-cell2", -14, -14, 28, 28, (g) => {
     g.translate(14, 14);
-    paintHex(g, STORM_CELL_R + 1.4);
+    paintHex(g, STORM_CELL_R + 0.6);
     g.fillStyle = "#FFF0BF";
     g.fill();
-    paintHex(g, STORM_CELL_R);
+    paintHex(g, STORM_CELL_R - 0.6);
     g.fillStyle = linear(g, -8, -9, 8, 10, [[0, "#F6DC97"], [0.5, "#D9B163"], [1, "#B08838"]]);
     g.fill();
     boltMark(g, 0, 0, 13.5);
     g.fillStyle = "#1B160C";
     g.fill();
+    // A glint where the light catches its shoulder.
+    glow(g, 5.4, -5.8, 6, [255, 250, 226], 0.75);
+    flare(g, 5.4, -5.8, 7, 2.6, 1, "#FFFFFF", 0.9);
   });
   c.lineCap = "round";
-  c.strokeStyle = "rgba(243,226,160,0.2)";
   c.lineWidth = 2;
-  c.beginPath();
-  c.arc(0, 0, 15.6, 0, TAU);
-  c.stroke();
   c.strokeStyle = "#F3E2A8";
   c.beginPath();
   c.arc(0, 0, 15.6, -Math.PI / 2, -Math.PI / 2 + TAU * clamp01(life));
@@ -734,52 +778,92 @@ function trailOf(s: StormState): [number, number][] {
   return out;
 }
 
-/** The flowing tail: a pale ribbon that narrows to threads, along where the spark has just been. */
+/** The flowing tail: a solid comet of ivory light that narrows to gold threads and grains, along where the spark has been. */
 function drawFlow(c: Ctx, x: number, y: number, trail: readonly (readonly [number, number])[], tick: number): void {
   const pts: (readonly [number, number])[] = [...trail, [x, y]];
   let run = 0;
   for (let i = 1; i < pts.length; i++) run += Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]);
   if (run < 6) return;
   const a = clamp01(run / 40);
+  const n = pts.length - 1;
+  // Each point's way across the ribbon, so every layer is one smooth shape and never a row of overlapping dabs.
+  const across = pts.map((_, i) => {
+    const q = pts[Math.min(n, i + 1)]!;
+    const o = pts[Math.max(0, i - 1)]!;
+    const l = Math.hypot(q[0] - o[0], q[1] - o[1]);
+    return l > 0.01 ? ([-(q[1] - o[1]) / l, (q[0] - o[0]) / l] as const) : null;
+  });
+  let was: readonly [number, number] = across.find((v) => v) ?? [1, 0];
+  const side = across.map((v) => (was = v ?? was));
+  const [tx, ty] = pts[0]!;
+  // A trail that doubles back on itself has no length to shade along: it keeps the middle of its light.
+  const straight = Math.hypot(x - tx, y - ty) > run * 0.35;
+  const along = (stops: Stops): string | CanvasGradient => (straight ? linear(c, x, y, tx, ty, stops) : stops[1]![1]);
+  /** One layer, from `from` (0 the tail's end, 1 the spark) to the spark, `wide` across at the spark. */
+  const ribbon = (from: number, wide: number, bow: number, fill: string | CanvasGradient) => {
+    const first = Math.min(n - 1, Math.floor(from * n));
+    const out: [number, number][] = [];
+    const back: [number, number][] = [];
+    for (let i = first; i <= n; i++) {
+      const k = (i - first) / (n - first);
+      const w = (wide / 2) * k ** bow;
+      const p = pts[i]!;
+      const s = side[i]!;
+      out.push([p[0] + s[0] * w, p[1] + s[1] * w]);
+      back.push([p[0] - s[0] * w, p[1] - s[1] * w]);
+    }
+    const ring = [...out, ...back.reverse()];
+    c.beginPath();
+    ring.forEach((p, i) => {
+      const q = ring[Math.min(ring.length - 1, i + 1)]!;
+      if (i) c.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+      else c.moveTo(p[0], p[1]);
+    });
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+  };
   c.save();
   c.lineCap = "round";
   c.lineJoin = "round";
-  const n = pts.length - 1;
-  for (const [wide, rgb, alpha] of [[25, [170, 170, 120], 0.12], [16, CREAM, 0.26], [11, [232, 242, 226], 0.6]] as const) {
-    for (let i = 1; i <= n; i++) {
-      const k = i / n;
-      c.strokeStyle = rgba(rgb as Rgb, alpha * a * k);
-      c.lineWidth = Math.max(0.6, wide * (0.12 + 0.88 * k));
-      c.beginPath();
-      c.moveTo(pts[i - 1]![0], pts[i - 1]![1]);
-      c.lineTo(pts[i]![0], pts[i]![1]);
-      c.stroke();
-    }
+  // The gold haze it flies in: soft rounds laid along it, never an edge.
+  for (let i = 1; i <= 5; i++) {
+    const k = i / 5;
+    const p = pts[Math.round(n * k)]!;
+    glow(c, p[0], p[1], 12 + 15 * k, [214, 176, 80], (0.1 + 0.16 * k) * a);
   }
-  // The threads and grains in it.
-  for (let j = 0; j < 4; j++) {
-    c.strokeStyle = rgba(CREAM, 0.5 * a);
-    c.lineWidth = 0.8;
+  ribbon(0.08, 19, 0.85, along([[0, rgba([214, 226, 188], 0.34 * a)], [0.45, rgba([226, 206, 128], 0.24 * a)], [1, rgba([226, 190, 110], 0)]]));
+  ribbon(0.2, 13.5, 0.9, along([[0, rgba([222, 238, 232], a)], [0.3, rgba([246, 240, 206], 0.96 * a)], [0.52, rgba([255, 230, 136], 0.8 * a)], [0.8, rgba([255, 206, 92], 0)]]));
+  ribbon(0.36, 7.4, 0.7, along([[0, rgba([255, 255, 250], a)], [0.36, rgba([255, 246, 206], 0.95 * a)], [0.6, rgba([255, 226, 142], 0)]]));
+  // The threads it frays into, each from its own length back, and the grains shed along it.
+  for (let j = 0; j < 6; j++) {
+    const first = Math.floor(n * 0.3 * hash(j, 61));
+    const spread = (j - 2.5) * 2.1;
+    c.strokeStyle = along([[0, rgba([255, 240, 190], 0.15 * a)], [0.35, rgba([255, 228, 130], 0.9 * a)], [0.75, rgba([240, 200, 96], 0.5 * a)], [1, rgba([226, 184, 96], 0)]]);
+    c.lineWidth = 0.75;
     c.beginPath();
-    for (let i = 0; i <= n; i++) {
+    for (let i = first; i <= n; i++) {
+      const k = i / n;
       const p = pts[i]!;
-      const q = pts[Math.min(n, i + 1)]!;
-      const o = pts[Math.max(0, i - 1)]!;
-      const l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1;
-      const off = (j - 1.5) * (2.6 - (1.4 * i) / n) + Math.sin(i * 0.9 + j * 1.7 + tick * 0.18) * 1.2;
-      const px = p[0] - ((q[1] - o[1]) / l) * off;
-      const py = p[1] + ((q[0] - o[0]) / l) * off;
-      if (i) c.lineTo(px, py);
-      else c.moveTo(px, py);
+      const s = side[i]!;
+      const off = spread * (1.5 - 0.9 * k) + Math.sin(i * 0.8 + j * 1.7 + tick * 0.18) * 1.1;
+      if (i > first) c.lineTo(p[0] + s[0] * off, p[1] + s[1] * off);
+      else c.moveTo(p[0] + s[0] * off, p[1] + s[1] * off);
     }
     c.stroke();
   }
-  for (let i = 0; i < 14; i++) {
-    const at = hash(i, 71) * n;
-    const p = pts[Math.floor(at)]!;
-    c.fillStyle = rgba(CREAM, (0.3 + 0.6 * hash(i, 73)) * a);
+  // Grains, in three strengths so each strength is one fill.
+  for (let g = 0; g < 3; g++) {
+    c.fillStyle = rgba([255, 230, 156], (0.75 - g * 0.22) * a);
     c.beginPath();
-    c.arc(p[0] + (hash(i, 79 + (tick >> 2)) - 0.5) * 13, p[1] + (hash(i, 83 + (tick >> 2)) - 0.5) * 13, 0.7 + 0.5 * hash(i, 89), 0, TAU);
+    for (let i = g; i < 20; i += 3) {
+      const at = (1 - hash(i, 71) * (0.4 + 0.26 * g)) * n * 0.92;
+      const p = pts[Math.floor(at)]!;
+      const s = side[Math.floor(at)]!;
+      const off = (hash(i, 79 + (tick >> 2)) - 0.5) * 19;
+      const r = 0.5 + 0.7 * hash(i, 89);
+      c.rect(p[0] + s[0] * off - r, p[1] + s[1] * off - r, r * 2, r * 2);
+    }
     c.fill();
   }
   c.restore();
@@ -789,26 +873,32 @@ function drawFlow(c: Ctx, x: number, y: number, trail: readonly (readonly [numbe
 function drawSpark(c: Ctx, x: number, y: number, tick: number, still: boolean, a = 1): void {
   c.save();
   c.globalAlpha *= a;
-  c.fillStyle = radial(c, x, y, 0, 37, [[0, "rgba(232,234,200,0.8)"], [0.45, "rgba(186,196,172,0.62)"], [0.74, "rgba(122,136,126,0.32)"], [1, "rgba(70,90,96,0)"]]);
-  c.fillRect(x - 37, y - 37, 74, 74);
+  drawSprite(c, "storm-halo2", x - 47, y - 47, 94, 94, (g) => {
+    g.fillStyle = radial(g, 47, 47, 0, 47, [[0, "rgba(255,240,190,0.95)"], [0.2, "rgba(240,238,200,0.84)"], [0.3, "rgba(196,214,184,0.68)"], [0.42, "rgba(172,204,188,0.5)"], [0.54, "rgba(150,192,184,0.36)"], [0.68, "rgba(120,166,160,0.16)"], [0.84, "rgba(100,140,140,0.05)"], [1, "rgba(80,140,150,0)"]]);
+    g.fillRect(0, 0, 94, 94);
+  }, 1);
   const f = still ? 0 : Math.floor(tick / 3);
   const turn = still ? 0 : (f % 40) * 0.16;
   c.lineCap = "round";
   c.lineJoin = "round";
   for (let j = 0; j < 3; j++) {
     const from = turn + j * (TAU / 3) + hash(f, j) * 0.5;
-    const pts = ringPath(x, y, 17.5, 1.7, f * 3 + j, from, from + 1.15 + 0.4 * hash(f, j + 9), 3.4);
+    const pts = ringPath(x, y, 16.8, 1.9, f * 3 + j, from, from + 1.1 + 0.4 * hash(f, j + 9), 2.8);
     trace(c, pts);
-    c.strokeStyle = "rgba(255,244,200,0.28)";
-    c.lineWidth = 4;
+    c.strokeStyle = "rgba(255,240,186,0.34)";
+    c.lineWidth = 4.6;
     c.stroke();
-    c.strokeStyle = "#FFFBEA";
-    c.lineWidth = 1.5;
+    c.strokeStyle = "#FFFDF0";
+    c.lineWidth = 1.9;
     c.stroke();
-    const b = from + 1.7;
-    trace(c, ringPath(x, y, 13.5, 1.5, f * 5 + j, b, b + 0.5, 3));
-    c.strokeStyle = "rgba(120,208,240,0.95)";
-    c.lineWidth = 1.4;
+    // Between them, a blue spur: one hard bend of light.
+    const b = from + 1.72;
+    c.beginPath();
+    c.moveTo(x + Math.cos(b - 0.2) * 11.5, y + Math.sin(b - 0.2) * 11.5);
+    c.lineTo(x + Math.cos(b + 0.1) * (16 + hash(f, j + 20)), y + Math.sin(b + 0.1) * (16 + hash(f, j + 20)));
+    c.lineTo(x + Math.cos(b + 0.42) * 12.8, y + Math.sin(b + 0.42) * 12.8);
+    c.strokeStyle = "rgba(118,206,242,0.98)";
+    c.lineWidth = 1.8;
     c.stroke();
   }
   c.fillStyle = linear(c, x - 26, y, x + 26, y, [[0, "rgba(255,214,130,0)"], [0.5, "rgba(255,226,160,0.8)"], [1, "rgba(255,214,130,0)"]]);
@@ -885,19 +975,17 @@ function drawRivals(c: Ctx, list: readonly Rival[], x: number, y: number, now: n
       glow(c, r.x, r.y, 24, CYAN, 0.7 * (1 - k));
       shards(c, r.x, r.y, 12, 34, Math.max(0.01, k), 311 + i, [CYAN_HEX, "#BFF6FF"], 0.6);
     } else {
-      glow(c, r.x, r.y, 17, CYAN, 0.42);
-      drawTail(c, r.x, r.y, r.angle, 1 + (still ? i % 3 : (i + Math.floor(tick / 6)) % 3), "cyan", [40, 214, 240], "rgba(150,240,255,0.7)", 27, 6, 0.9);
-      c.fillStyle = "rgba(40,190,220,0.55)";
+      glow(c, r.x, r.y, 20, CYAN, 0.42);
+      c.fillStyle = "rgba(30,150,178,0.6)";
       c.beginPath();
-      c.arc(r.x, r.y, 5, 0, TAU);
+      c.arc(r.x, r.y, 4.6, 0, TAU);
       c.fill();
-      c.strokeStyle = "#4FE6FF";
+      c.strokeStyle = "rgba(70,214,238,0.85)";
       c.lineWidth = 1;
       c.stroke();
-      c.fillStyle = "#C9F8FF";
-      c.beginPath();
-      c.arc(r.x, r.y, 2.3, 0, TAU);
-      c.fill();
+      // Its light runs back out of its heart, so it reads as a small comet and not a ring with a tail.
+      drawTail(c, r.x + Math.cos(r.angle) * 1.6, r.y + Math.sin(r.angle) * 1.6, r.angle, 1 + (still ? i % 3 : (i + Math.floor(tick / 6)) % 3), "cyan", [36, 214, 242], "rgba(122,244,255,0.98)", 29, 6);
+      glow(c, r.x, r.y, 5, [190, 248, 255], 0.85);
     }
     c.restore();
   });
@@ -1068,13 +1156,13 @@ export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: C
 
   paintHudShade(c, 0, W);
   const since = tick - s.hitTick;
-  const fresh = still ? 0 : ended === 2 ? 1 - span(p, 0.1, 0.3) : since >= 0 && since < 36 ? 1 - since / 36 : 0;
+  const fresh = still ? 0 : ended === 2 ? 1 - span(p, 0, 0.1) : since >= 0 && since < 36 ? 1 - since / 36 : 0;
   if (red > 0) paintEdges(c, RED, red, foot && !watched ? H + footTall() : H);
   c.save();
   // In screen px whichever way the world is fitted (a short phone draws it wider than tall: fillSlot).
   c.scale(1 / sp, 1 / screenScaleY(c));
   // The last life goes as the blow lands.
-  const early = ended === 2 && p < 0.1 ? 1 : 0;
+  const early = ended === 2 && p < 0.02 ? 1 : 0;
   paintHud(c, W * sp, Math.max(0, s.lv.hits - s.hits) + early, s.lv.hits, early ? 0 : fresh, alive === null ? null : alive + early, low);
   c.restore();
   c.restore();
@@ -1122,27 +1210,6 @@ function paintMoments(c: Ctx, s: StormState, still: boolean): void {
 
 /* ============================== The finishes ============================== */
 
-/** The storm's own arcs high over the arena: the finishes open on them. */
-function paintSkyArcs(c: Ctx, a: number, beat: number, gold: number, spread: number): void {
-  if (a <= 0.01) return;
-  glow(c, W / 2, 84, 130, [24, 120, 170], 0.6 * a);
-  glow(c, W / 2 - 90, 80, 80, [20, 80, 120], 0.35 * a);
-  glow(c, W / 2 + 90, 80, 80, [20, 80, 120], 0.35 * a);
-  for (let j = 0; j < 4; j++) {
-    const w = spread * (0.75 + 0.25 * hash(j, 3));
-    const lift = 24 + 8 * j;
-    const seed = 70 + j * 11 + Math.floor(beat / 5) * 3;
-    const left = boltPath(W / 2 - w, 96 - j * 3, W / 2, 96 - lift, 12 + 9 * gold, seed);
-    const right = boltPath(W / 2, 96 - lift, W / 2 + w, 98 - j * 4, 12 + 9 * gold, seed + 1);
-    trace(c, [...left, ...right]);
-    const rgb: Rgb = gold > 0 && j % 2 ? GOLD : CYAN;
-    // At the opening they run white and thick.
-    const full = pulse(gold, 0.05, 0.6, 1, 1.01) || (gold >= 1 ? 1 : 0);
-    strokeLight(c, rgb, "rgba(236,254,255,0.97)", (j ? 1 : 1.6) + 1.3 * full, a * (j ? 0.75 + 0.25 * full : 1), 4 + 3 * full);
-  }
-  if (gold > 0) glow(c, W / 2, 74, 74, [214, 250, 255], 0.5 * a * gold);
-}
-
 /** Round things stay round about a point, however the slot stretches the world (a short phone squashes it: fillSlot). */
 function roundAbout(c: Ctx, x: number, y: number, draw: () => void): void {
   c.save();
@@ -1166,11 +1233,11 @@ function paintHalo(c: Ctx, x: number, y: number, r: number, a: number): void {
 function drawStar(c: Ctx, x: number, y: number, a: number, across: number): void {
   if (a <= 0.01) return;
   const was = c.globalAlpha;
-  glow(c, x, y, 78, [255, 206, 112], 0.6 * a);
+  glow(c, x, y, across > 0 ? 78 : 46, [255, 200, 90], 0.6 * a);
   c.fillStyle = linear(c, x - 128, 0, x + 128, 0, [[0, "rgba(255,244,226,0)"], [0.5, rgba([255, 246, 228], 0.55 * a * across)], [1, "rgba(255,244,226,0)"]]);
   c.fillRect(x - 128, y - 3, 256, 6);
   c.globalAlpha = was * a;
-  for (const [w, h, col] of [[11, 46, "rgba(255,218,128,0.55)"], [7.4, 42, "#FFF6DC"]] as const) {
+  for (const [w, h, col] of [[11, 46, "rgba(255,218,128,0.55)"], [7.4, 43, "#FFFBE6"]] as const) {
     c.fillStyle = col;
     polygon(c, [[x, y - h], [x + w, y], [x, y + h], [x - w, y]]);
     c.fill();
@@ -1190,63 +1257,102 @@ function drawStar(c: Ctx, x: number, y: number, a: number, across: number): void
   }
   c.stroke();
   c.globalAlpha = was;
-  glow(c, x, y, 42, [255, 232, 176], a);
-  glow(c, x, y, 25, [255, 255, 255], a);
-  glow(c, x, y + 16, 15, [255, 255, 255], 0.8 * a);
+  if (across <= 0) {
+    glow(c, x, y, 24, [255, 252, 224], a);
+    glow(c, x, y, 13, [255, 255, 255], a);
+    return;
+  }
+  glow(c, x, y, 46, [255, 226, 130], a);
+  glow(c, x, y + 4, 31, [255, 250, 214], a);
+  glow(c, x, y, 24, [255, 255, 255], a);
+  glow(c, x, y + 15, 18, [255, 255, 248], a);
 }
 
-/** Outlasted: the sky opens on a gold star, its light comes down on the spark, the spark takes it and blazes. */
+/** A blade of light lying across a point: full at its middle, thinning to nothing at both ends (a kept picture, stretched). */
+function drawBlade(c: Ctx, x: number, y: number, reach: number, thick: number, rgb: Rgb, a: number): void {
+  if (a <= 0.004) return;
+  const was = c.globalAlpha;
+  c.globalAlpha = was * clamp01(a);
+  drawSprite(c, `storm-blade:${rgb.join(",")}`, x - reach, y - thick / 2, reach * 2, thick, (g) => {
+    g.save();
+    g.scale(reach / 60, thick / 24);
+    for (let i = 0; i < 60; i++) {
+      const k = 1 - i / 60;
+      const half = 0.6 + 11 * k ** 2.4;
+      const col = linear(g, 0, 12 - half, 0, 12 + half, [[0, rgba(rgb, 0)], [0.5, rgba(rgb, Math.min(1, 1.5 * k))], [1, rgba(rgb, 0)]]);
+      g.fillStyle = col;
+      g.fillRect(60 + i, 12 - half, 1.05, half * 2);
+      g.fillRect(59 - i, 12 - half, 1.05, half * 2);
+    }
+    g.restore();
+  });
+  c.globalAlpha = was;
+}
+
+/** Outlasted: the storm opens on a gold star, its light comes down on the spark, the spark takes it and blazes. */
 function paintWin(c: Ctx, x: number, y: number, p: number, beat: number, still: boolean): void {
   const star = 73;
-  const open = span(p, 0.12, 0.24);
-  const hit = span(p, 0.36, 0.42);
-  const wave = span(p, 0.44, 0.8);
-  const settle = easeInOut(span(p, 0.62, 0.9));
-  paintSkyArcs(c, (1 - span(p, 0.44, 0.56)) * span(p, 0, 0.08), beat, open, lerp(66, 180, span(p, 0.16, 0.42)));
-  paintHalo(c, x, y, 166, span(p, 0.02, 0.12) * (1 - 0.35 * pulse(p, 0.44, 0.5, 0.6, 0.7)) * lerp(1, 0.62, settle));
+  const open = span(p, 0.02, 0.12);
+  const hit = span(p, 0.27, 0.33);
+  const wave = span(p, 0.42, 0.88);
+  const settle = easeInOut(span(p, 0.6, 0.84));
+  paintHalo(c, x, y, 166, span(p, 0, 0.06) * (1 - 0.35 * pulse(p, 0.42, 0.5, 0.66, 0.8)) * lerp(1, 0.75, settle));
 
   c.save();
   additive(c, true);
-  // The searching beams: the inner ones close into the column, the outer two go last.
-  const search = open * (1 - span(p, 0.4, 0.5));
-  const edge = open * (1 - span(p, 0.58, 0.72));
+  // The searching beams: they close on the spark as the star falls; the outer two come again with the wave.
+  const search = lerp(0.5, 1, span(p, 0.1, 0.2)) * open * (1 - span(p, 0.22, 0.31));
+  const edge = Math.max(search, pulse(p, 0.45, 0.5, 0.6, 0.73));
   if (edge > 0) {
+    const close = easeInOut(span(p, 0.1, 0.31));
     for (let k = 0; k < 7; k++) {
       const off = (k - 3) / 3;
-      const a = Math.abs(off) === 1 ? edge : search;
+      const outer = Math.abs(off) === 1;
+      const a = outer ? edge : search;
       if (a <= 0.01) continue;
-      const foot = lerp(118, 60, easeInOut(span(p, 0.36, 0.5)) * (Math.abs(off) === 1 ? 0 : 1)) * off;
-      const half = 8.5 - Math.abs(off) * 1.2;
-      c.fillStyle = linear(c, 0, star, 0, y + 136, [[0, rgba([214, 180, 128], 0.3 * a)], [0.6, rgba([184, 152, 112], 0.36 * a)], [1, rgba([184, 152, 112], 0.3 * a)]]);
+      const foot = (p > 0.4 ? 132 : lerp(132, 74, close)) * off;
+      const half = outer ? 10.5 : 5.5 + 3 * hash(k, 47);
+      c.fillStyle = linear(c, 0, star, 0, y + 136, [[0, rgba([255, 206, 130], 0.32 * a)], [0.6, rgba([226, 172, 100], 0.34 * a)], [1, rgba([226, 172, 100], 0.32 * a)]]);
       polygon(c, [[x + off * 9 - 1.2, star], [x + off * 9 + 1.2, star], [x + foot + half, y + 136], [x + foot - half, y + 136]]);
       c.fill();
     }
   }
-  // The column of light down on the spark: a bright heart, paler leaves outside it.
-  const col = easeOut(hit) * (0.94 + (still ? 0 : 0.06 * Math.sin(beat * 0.5)));
+  // The column of light down on the spark: paired leaves round a fine dark seam, paler ones outside them.
+  const col = Math.max(easeOut(hit), lerp(0.24, 0.52, span(p, 0.1, 0.2)) * open) * (0.95 + (still ? 0 : 0.05 * Math.sin(beat * 0.5)));
   if (col > 0) {
-    const foot = y + 30;
-    // As it settles the outer leaves close in and the heart gathers the light.
-    for (const [top, base, a] of [[5, 21, lerp(0.06, 0.26, settle)], [9, 40, 0.24], [15, 47, lerp(0.06, 0.16, settle)], [lerp(23, 19, settle), lerp(70, 58, settle), 0.24], [lerp(33, 22, settle), lerp(94, 66, settle), lerp(0.15, 0.1, settle)]] as const) {
-      c.fillStyle = linear(c, 0, star, 0, foot, [[0, rgba([255, 232, 176], a * 1.25 * col)], [0.32, rgba([212, 172, 104], a * 1.15 * col)], [0.72, rgba([164, 130, 72], a * col)], [1, rgba([196, 156, 86], a * 1.1 * col)]]);
+    const foot = y + 36;
+    const lit = lerp(1.35, 1, settle);
+    for (const [top, base, a] of [[36, 100, 0.07], [23, 70, 0.13], [14.5, 47, 0.2]] as const) {
+      c.fillStyle = linear(c, 0, star, 0, foot, [[0, rgba([255, 200, 116], a * 1.7 * lit * col)], [0.3, rgba([255, 190, 104], a * 1.2 * lit * col)], [0.72, rgba([255, 188, 104], a * 1.05 * lit * col)], [0.9, rgba([255, 200, 104], a * 1.2 * lit * col)], [1, rgba([255, 200, 104], 0)]]);
       polygon(c, [[x - top, star], [x + top, star], [x + base, foot], [x - base, foot]]);
       c.fill();
     }
-    for (let yy = star + 60, j = 0; yy < y - 50; yy += 61, j++) {
-      c.fillStyle = linear(c, x - 17, 0, x + 17, 0, [[0, rgba(CREAM, 0)], [0.5, rgba([255, 240, 176], 0.42 * col)], [1, rgba(CREAM, 0)]]);
-      c.fillRect(x - 17, yy - 1.4, 34, 2.8);
+    for (const dir of [-1, 1]) {
+      c.fillStyle = linear(c, 0, star, 0, foot, [[0, rgba([255, 226, 156], 0.44 * lit * col)], [0.3, rgba([255, 204, 118], 0.25 * lit * col)], [0.72, rgba([255, 200, 112], 0.18 * lit * col)], [1, rgba([255, 206, 112], 0.26 * lit * col)]]);
+      polygon(c, [[x + dir * 0.7, star], [x + dir * 7, star], [x + dir * 21, foot], [x + dir * 0.7, foot]]);
+      c.fill();
+    }
+    // The glints it passes, one of them under the spark.
+    for (let j = 0; j < 8; j++) {
+      const yy = star + 49 + j * 61.3;
+      if (yy > y + 100) break;
+      if (Math.abs(yy - y) < 40) continue;
+      if (hit <= 0) continue;
+      glow(c, x, yy, 13, [255, 214, 120], 0.34 * col);
+      c.fillStyle = linear(c, x - 38, 0, x + 38, 0, [[0, rgba(CREAM, 0)], [0.3, rgba([255, 214, 130], 0.24 * col)], [0.5, rgba([255, 236, 176], 0.6 * col)], [0.7, rgba([255, 214, 130], 0.24 * col)], [1, rgba(CREAM, 0)]]);
+      c.fillRect(x - 38, yy - 1.1, 76, 2.2);
     }
   }
-  // Rungs of light on the ground below, each its own length.
-  const rungs = Math.max(col, open * 0.35);
+  // Rungs of light running out below it: at their brightest as the wave goes over, faint when it has settled.
+  const rungs = Math.max(open * 0.22, col * lerp(0.42, 0.34, settle)) + 0.62 * pulse(p, 0.42, 0.52, 0.66, 0.84);
   if (rungs > 0) {
     for (let j = 0; j < 40; j++) {
       const yy = y + 46 + j * 14.7;
       if (yy > H) break;
-      const half = 8 + j * 3.6 + Math.min(34, 10 + j * 5) * hash(j, 41);
-      const a = clamp01((0.42 + 0.3 * hash(j, 43) + 0.6 * pulse(p, 0.44, 0.52, 0.6, 0.74)) * rungs * Math.max(0.42, 1 - j * 0.03));
+      const half = 8 + j * 3.4 + Math.min(34, 10 + j * 5) * hash(j, 41);
+      const a = clamp01((0.62 + 0.38 * hash(j, 43)) * rungs * Math.max(0.55, 1 - j * 0.02));
       c.fillStyle = linear(c, x - half, 0, x + half, 0, [[0, rgba([214, 172, 96], 0.15 * a)], [0.12, rgba([226, 190, 118], a)], [0.88, rgba([226, 190, 118], a)], [1, rgba([214, 172, 96], 0.15 * a)]]);
-      c.fillRect(x - half, yy - 0.9, half * 2, 1.8);
+      c.fillRect(x - half, yy - 0.8, half * 2, 1.6);
     }
   }
   c.restore();
@@ -1255,9 +1361,9 @@ function paintWin(c: Ctx, x: number, y: number, p: number, beat: number, still: 
   const shine = easeOut(open);
   if (shine > 0) {
     drawStar(c, x, star, shine, shine);
-    const down = pulse(p, 0.18, 0.22, 0.34, 0.38);
+    const down = pulse(p, 0.07, 0.11, 0.28, 0.32);
     if (down > 0) {
-      const fy = lerp(star + 40, y, easeIn(span(p, 0.2, 0.37)));
+      const fy = lerp(star + 24, y - 14, span(p, 0.08, 0.3) ** 1.35);
       c.fillStyle = linear(c, x - 66, 0, x + 66, 0, [[0, rgba(CREAM, 0)], [0.3, rgba(CREAM, 0.7 * down)], [0.7, rgba(CREAM, 0.7 * down)], [1, rgba(CREAM, 0)]]);
       c.fillRect(x - 66, fy - 1.2, 132, 2.4);
       drawStar(c, x, fy, down, 0);
@@ -1268,34 +1374,43 @@ function paintWin(c: Ctx, x: number, y: number, p: number, beat: number, still: 
   const blaze = easeOut(hit);
   if (blaze < 1) drawSpark(c, x, y, beat, still, 1);
   if (blaze > 0) {
-    const flash = 1 - span(p, 0.44, 0.66);
+    const flash = 1 - span(p, 0.44, 0.72);
     additive(c, true);
-    glow(c, x, y, 210, [214, 190, 138], (0.5 + 0.3 * flash) * blaze);
+    glow(c, x, y, 140, [160, 134, 78], (0.62 + 0.3 * flash) * blaze);
+    glow(c, x, y, 92, [255, 186, 70], lerp(0.5, 0.8, flash) * blaze);
+    glow(c, x, y, 60, [255, 214, 100], lerp(0.7, 0.95, flash) * blaze);
     additive(c, false);
-    glow(c, x, y, 84, [255, 212, 112], 0.85 * blaze);
-    glow(c, x, y, 62, [255, 240, 176], blaze);
-    glow(c, x, y, 50, [255, 252, 224], blaze);
-    for (const [r, h, a] of [[166, 4, 0.34], [130, 1.6, 0.8]] as const) {
-      c.fillStyle = linear(c, x - r, 0, x + r, 0, [[0, "rgba(255,240,214,0)"], [0.5, rgba([255, 246, 224], a * blaze)], [1, "rgba(255,240,214,0)"]]);
-      c.fillRect(x - r, y - h, r * 2, h * 2);
-    }
-    c.fillStyle = linear(c, 0, y + 30, 0, y + 96, [[0, rgba([255, 244, 220], 0.5 * blaze)], [1, "rgba(255,244,220,0)"]]);
-    c.fillRect(x - 1.8, y + 30, 3.6, 66);
-    c.fillStyle = rgba([255, 226, 140], 0.9 * blaze);
-    for (const [w, h] of [[58, 5], [5, 62]] as const) {
-      polygon(c, [[x - w, y], [x, y - h], [x + w, y], [x, y + (h > w ? 36 : h)]]);
-      c.fill();
-    }
+    glow(c, x, y, 52, [255, 250, 206], blaze);
+    // The long blade across it, soft-edged, and the short bright arms that taper off the bloom.
+    for (const [r, h, rgb, a] of [[160, 13, [255, 232, 190], 0.3], [150, 5, [255, 246, 224], 0.75], [88, 24, [255, 226, 130], 0.9], [74, 12, [255, 255, 240], 1]] as const) drawBlade(c, x, y, r, h, rgb, a * blaze);
+    c.save();
+    c.translate(x, y);
+    c.rotate(-Math.PI / 2);
+    for (const [r, h, rgb, a] of [[104, 10, [255, 236, 180], 0.55], [76, 18, [255, 232, 140], 0.95]] as const) drawBlade(c, 0, 0, r, h, rgb, a * blaze);
+    c.restore();
     drawBloom(c, x, y, lerp(33, 38, flash), beat, still, blaze);
     if (flash > 0) {
       additive(c, true);
-      glow(c, x, y, 104, [255, 206, 104], 0.8 * flash * blaze);
-      glow(c, x, y, 66, [255, 246, 216], flash * blaze);
-      glow(c, x, y, 44, [255, 255, 255], flash * blaze);
+      glow(c, x, y, 104, [255, 190, 84], 0.8 * flash * blaze);
+      // The blow itself: a ragged white-gold burst, its points longest while it lands.
+      const land = pulse(p, 0.28, 0.35, 0.4, 0.56);
+      if (land > 0) {
+        for (let j = 0; j < 40; j++) {
+          const ang = (j + hash(j, 401)) * (TAU / 40);
+          const far = lerp(34, 48 + 58 * hash(j, 403) ** 1.6, land);
+          const wide = 0.05 + 0.05 * hash(j, 405);
+          c.fillStyle = rgba(j % 3 ? [255, 226, 130] : [255, 250, 206], 0.75 * land);
+          polygon(c, [[x + Math.cos(ang - wide) * 26, y + Math.sin(ang - wide) * 26], [x + Math.cos(ang) * far, y + Math.sin(ang) * far], [x + Math.cos(ang + wide) * 26, y + Math.sin(ang + wide) * 26]]);
+          c.fill();
+        }
+      }
+      glow(c, x, y, 66, [255, 240, 190], flash * blaze);
+      glow(c, x, y, 46, [255, 255, 255], flash * blaze);
       additive(c, false);
     }
+    c.globalAlpha = Math.max(settle, 1 - flash) * blaze;
     paintPointers(c, x, y, 26);
-    c.globalAlpha = Math.max(settle, 0.4 * (1 - flash)) * blaze;
+    c.globalAlpha = Math.max(settle, 1 - flash) * blaze;
     glow(c, x, y, 13, [255, 255, 255], 1);
     c.strokeStyle = "#FFB93C";
     c.lineWidth = 3;
@@ -1308,40 +1423,45 @@ function paintWin(c: Ctx, x: number, y: number, p: number, beat: number, still: 
   roundAbout(c, x, y, () => paintWinWave(c, x, y, p, wave, beat));
 }
 function paintWinWave(c: Ctx, x: number, y: number, p: number, wave: number, beat: number): void {
-  // Rays off the blow, long and straight.
-  const rays = pulse(p, 0.37, 0.4, 0.44, 0.52);
-  if (rays > 0) {
+  // Splinters of light off the blow: long and straight, each its own way and length, running out and gone.
+  const burst = span(p, 0.3, 0.6);
+  if (burst > 0 && burst < 1) {
     c.save();
-    additive(c, true);
-    for (let j = 0; j < 34; j++) {
-      const ang = ((j + 0.7 * hash(j, 61)) / 34) * TAU;
-      const far = (70 + 96 * hash(j, 63)) * easeOut(span(p, 0.37, 0.46));
-      const from = far * (0.2 + 0.4 * hash(j, 65));
-      c.strokeStyle = rgba(j % 3 ? [255, 226, 140] : [255, 252, 232], (0.55 + 0.45 * hash(j, 67)) * rays);
-      c.lineWidth = 0.9 + 1.4 * hash(j, 69);
+    c.lineCap = "butt";
+    for (let j = 0; j < 62; j++) {
+      // They fly in loose sheaves, thickest along the blade across it.
+      const ang = (Math.floor(hash(j, 60) * 17) + 0.5 * hash(j, 61)) * (TAU / 17);
+      const speed = 0.35 + 0.65 * hash(j, 63);
+      const head = 26 + 214 * speed * easeOut(burst * 1.15);
+      const len = Math.min(head - 18, (12 + 62 * hash(j, 65)) * (1 - burst * 0.45));
+      c.globalAlpha = clamp01((1 - burst) * 2.6) * (0.5 + 0.5 * hash(j, 67));
+      c.strokeStyle = j % 4 ? "#FFE9A8" : "#FFFDEA";
+      c.lineWidth = 0.8 + 1.1 * hash(j, 69);
       c.beginPath();
-      c.moveTo(x + Math.cos(ang) * from, y + Math.sin(ang) * from);
-      c.lineTo(x + Math.cos(ang) * far, y + Math.sin(ang) * far);
+      c.moveTo(x + Math.cos(ang) * (head - len), y + Math.sin(ang) * (head - len));
+      c.lineTo(x + Math.cos(ang) * head, y + Math.sin(ang) * head);
       c.stroke();
     }
     c.restore();
   }
-  shards(c, x, y, 30, 168, span(p, 0.385, 0.6), 501, ["#FFF6D8", "#FFE29A", "#FFFFFF"], 1.2);
-  shards(c, x, y, 30, 260, span(p, 0.46, 0.86), 517, ["#FFD98A", "#E8B65A"], 0.8, 60);
+  shards(c, x, y, 26, 280, span(p, 0.4, 0.86), 517, ["#FFD98A", "#E8B65A"], 0.8, 60);
   if (wave > 0 && wave < 1) {
-    const a = pulse(wave, 0, 0.1, 0.46, 0.8);
+    const a = pulse(wave, 0, 0.06, 0.7, 1);
     for (let j = 0; j < 2; j++) {
-      const r = (j ? 204 : 160) * lerp(0.3, 1.04, easeOut(span(wave, 0, 0.55)));
-      // Lying on the ground: wide, and half as deep.
-      trace(c, ringPath(x, y, r, 7, 90 + j * 7 + Math.floor(beat / 4) * 3, 0, TAU, 12).map(([px, py]) => [px, y + (py - y) * 0.47] as [number, number]));
-      strokeLight(c, GOLD, "#FFFBEA", j ? 2.2 : 1.9, a, 6);
+      const r = j ? 46 + 236 * wave : 26 + 250 * Math.max(0, wave - 0.1);
+      const seen = j ? a * span(wave, 0.03, 0.1) : a * span(wave, 0.16, 0.24);
+      if (seen <= 0) continue;
+      // Lying down: wide, and half as deep, rising as it runs out.
+      const deep = lerp(0.45, 0.62, wave);
+      trace(c, ringPath(x, y, r, 5.5, 90 + j * 7 + Math.floor(beat / 4) * 3, 0, TAU, 9).map(([px, py]) => [px, y + (py - y) * deep] as [number, number]));
+      strokeLight(c, GOLD, "#FFFBEA", j ? 2.2 : 1.9, seen, 6);
     }
     for (let j = 0; j < 4; j++) {
       const side = j % 2 ? 1 : -1;
       const up = j < 2;
-      const k = easeOut(span(wave, 0.04, 0.4));
+      const k = easeOut(span(wave, 0.14, 0.5));
       trace(c, boltPath(x + side * 96 * k, y + (up ? -62 : 80) * k, x + side * 178 * k, y + (up ? -144 : 118) * k, 18, 130 + j + Math.floor(beat / 5)));
-      strokeLight(c, GOLD, "#FFFBEA", 1.9, a, 5);
+      strokeLight(c, GOLD, "#FFFBEA", 1.9, a * span(wave, 0.14, 0.24), 5);
     }
   }
 }
@@ -1350,12 +1470,12 @@ function drawBloom(c: Ctx, x: number, y: number, r: number, beat: number, still:
   c.save();
   c.globalAlpha *= a;
   const f = still ? 0 : Math.floor(beat / 5) % 4;
-  drawSprite(c, `storm-bloom2:${f}`, x - r - 9, y - r - 9, r * 2 + 18, r * 2 + 18, (g) => {
+  drawSprite(c, `storm-bloom4:${f}`, x - r - 9, y - r - 9, r * 2 + 18, r * 2 + 18, (g) => {
     g.translate(r + 9, r + 9);
     const n = 92;
     const rim: [number, number][] = [];
     for (let j = 0; j < n; j++) {
-      const at = r * (0.88 + 0.16 * hash(Math.floor(j / 6), 303 + f) + (j % 2 ? -0.06 : 0.08) * hash(j, 305 + f));
+      const at = r * (0.84 + 0.24 * hash(Math.floor(j / 5), 303 + f) + (j % 2 ? -0.09 : 0.1) * hash(j, 305 + f));
       const ang = (j / n) * TAU;
       rim.push([Math.cos(ang) * at, Math.sin(ang) * at]);
     }
@@ -1419,19 +1539,18 @@ function paintKiller(c: Ctx, killer: { th: StormThreat; i: number } | null, s: S
     }
   } else if (cause === "lightning") {
     if (on > 0) drawLiveBand(c, columnOf(th), i, still ? 0 : beat, on * (1 - 0.45 * span(p, 0.16, 0.3)));
-    const a = on > 0 ? pulse(p, 0.03, 0.07, 0.36, 0.5) : 0;
+    const a = on > 0 ? pulse(p, 0, 0.03, 0.36, 0.5) : 0;
     for (let j = 0; j < 3; j++) {
-      const pts = boltPath(x + (j - 1) * 16, 0, x + (j - 1) * 5, y - 6, 30, 601 + j + Math.floor(beat / 4) * 3);
+      const pts = boltPath(x + (j - 1) * 40, 0, x + (j - 1) * 5, y - 6, 46, 601 + j + Math.floor(beat / 4) * 3);
       if (a > 0) {
         trace(c, pts);
         strokeLight(c, PINK, "#FFFFFF", j === 1 ? 3 : 2, a, 6);
       }
     }
     if (trace_ > 0) {
-      trace(c, boltPath(x + 4, 0, x, y - 44, 26, 640));
-      c.strokeStyle = rgba([196, 40, 70], trace_ * 1.5);
-      c.lineWidth = 1.8;
-      c.stroke();
+      trace(c, boltPath(x + 4, 0, x, y - 44, 44, 640));
+      const left = trace_ * (1 - 0.6 * span(p, 0.62, 0.95));
+      strokeLight(c, RED, rgba([226, 60, 92], 0.95), 2.2, left * 2, 4);
     }
   } else if (cause === "projectile") {
     const angle = Math.atan2(th.vy, th.vx);
@@ -1455,6 +1574,10 @@ function paintKiller(c: Ctx, killer: { th: StormThreat; i: number } | null, s: S
     const rad = stormThreatAt(th, s.endTick).rad / 256 + ((p * STORM_FINISH_LOSS_MS) / 1000) * 170;
     const a = 1 - span(p, 0.6, 0.82);
     if (a > 0) paintShockRing(c, th.x / 256, th.y / 256, rad, beat, a);
+    // Where it broke from, one last flash.
+    const heart = pulse(p, 0, 0.03, 0.12, 0.26);
+    flare(c, th.x / 256, th.y / 256, 46, 32, 3, "#FF6E96", 0.9 * heart);
+    flare(c, th.x / 256, th.y / 256, 16, 15, 2.6, "#FFFFFF", heart);
   } else if (th.k === STORM_WALL || th.k === STORM_SWEEP) {
     const a = 1 - span(p, 0.62, 0.8);
     if (a > 0) {
@@ -1468,18 +1591,40 @@ function paintKiller(c: Ctx, killer: { th: StormThreat; i: number } | null, s: S
 
 /** The crackle each cause throws off as the spark breaks. */
 function paintLossArcs(c: Ctx, cause: StormCause | null, x: number, y: number, p: number, beat: number): void {
-  const a = pulse(p, 0.24, 0.3, 0.46, 0.62);
+  const a = pulse(p, 0.12, 0.17, 0.46, 0.62);
   if (a <= 0) return;
-  const run = easeOut(span(p, 0.24, 0.6));
+  const run = span(p, 0.14, 0.62);
   const seed = 700 + Math.floor(beat / 4) * 3;
   const arc = (x0: number, y0: number, x1: number, y1: number, id: number, width = 2.2) => {
-    trace(c, boltPath(x0, y0, x1, y1, 15, seed + id));
+    const l = Math.max(1, Math.hypot(x1 - x0, y1 - y0));
+    const n = Math.max(2, Math.round(l / 17));
+    const [dx, dy] = [(x1 - x0) / l, (y1 - y0) / l];
+    const pts: [number, number][] = [];
+    for (let i = 0; i <= n; i++) {
+      const off = (hash(seed + id, i) * 2 - 1) * 9 + (hash(seed + id + 40, i >> 1) * 2 - 1) * 7;
+      const at = (i / n) * l + (i % n ? (hash(seed + id + 80, i) - 0.5) * 10 : 0);
+      pts.push([x0 + dx * at - dy * off, y0 + dy * at + dx * off]);
+    }
+    trace(c, pts);
     strokeLight(c, PINK, "#FFD9E4", width, a, 5);
+    // Hair forks off it, each a hard zigzag.
+    c.strokeStyle = rgba([255, 70, 110], 0.75 * a);
+    c.lineWidth = 0.9;
+    for (let j = 0; j < 3; j++) {
+      const from = pts[1 + Math.floor(hash(seed + id, 60 + j) * (n - 1))]!;
+      const out = (j % 2 ? 1 : -1) * (12 + 14 * hash(seed + id, 70 + j));
+      c.beginPath();
+      c.moveTo(from[0], from[1]);
+      c.lineTo(from[0] + dx * 12 - dy * out * 0.4, from[1] + dy * 12 + dx * out * 0.4);
+      c.lineTo(from[0] + dx * 7 - dy * out * 0.7, from[1] + dy * 7 + dx * out * 0.7);
+      c.lineTo(from[0] + dx * 19 - dy * out * 1.3, from[1] + dy * 19 + dx * out * 1.3);
+      c.stroke();
+    }
   };
   if (cause === "row") {
-    for (const d of [-1, 1]) arc(x + d * lerp(40, 176, run), y - 112, x + d * lerp(40, 176, run), y + 112, d + 2);
+    for (const d of [-1, 1]) arc(x + d * lerp(14, 230, run), y - 112, x + d * lerp(14, 230, run), y + 112, d + 2);
   } else if (cause === "column") {
-    for (const d of [-1, 1]) arc(x - 112, y + d * lerp(60, 250, run) - 20 * d, x + 112, y + d * lerp(60, 250, run) - 20 * d, d + 2);
+    for (const d of [-1, 1]) arc(x - 112, y + d * lerp(14, 400, run), x + 112, y + d * lerp(14, 400, run), d + 2);
   } else if (cause === "projectile") {
     for (const d of [-1, 0, 1]) arc(x + d * 14, y + 26, x + d * 108, y + 60 + 148 * run, d + 5, 2.6);
   } else if (cause === "lightning") {
@@ -1493,30 +1638,40 @@ function paintLossArcs(c: Ctx, cause: StormCause | null, x: number, y: number, p
 /** Struck down: the blow lands, the gold ring breaks and rolls out, and what is left of it settles where the spark was. */
 function paintLoss(c: Ctx, s: StormState, killer: { th: StormThreat; i: number } | null, x: number, y: number, p: number, beat: number, still: boolean): void {
   const cause = killer ? stormThreatCause(killer.th) : null;
-  paintSkyArcs(c, 0.8 * span(p, 0.04, 0.14) * (1 - span(p, 0.86, 1) * 0.25), beat, 0, 66);
   paintKiller(c, killer, s, x, y, p, beat, still);
-  const broken = span(p, 0.2, 0.26);
+  const broken = span(p, 0.05, 0.12);
   if (broken < 1) drawSpark(c, x, y, beat, still, 1 - broken);
   paintLossArcs(c, cause, x, y, p, beat);
   roundAbout(c, x, y, () => paintBreak(c, x, y, p));
 }
 /** The blow and what the ring breaks into. */
 function paintBreak(c: Ctx, x: number, y: number, p: number): void {
-  const blow = pulse(p, 0.03, 0.08, 0.2, 0.32);
+  const blow = pulse(p, 0, 0.04, 0.12, 0.25);
   if (blow > 0) {
+    // White hot as it lands, then violet-pink as it dies, stood on end where the blow came through.
+    const cool = span(p, 0.07, 0.14);
     glow(c, x, y, 90, RED, 0.6 * blow);
-    glow(c, x, y, 36, [255, 244, 224], blow);
+    additive(c, true);
+    c.save();
+    c.translate(x, y);
+    c.rotate(-Math.PI / 2);
+    drawBlade(c, 0, 0, 96, 40, [255, 70, 130], 0.9 * blow);
+    drawBlade(c, 0, 0, 66, 34, [255, 150, 226], blow);
+    c.restore();
+    glow(c, x, y, 44, [255, 232, 214], blow * (1 - cool));
+    additive(c, false);
+    glow(c, x, y, 30, [255, 255, 255], blow * (1 - 0.8 * cool));
+    glow(c, x, y, 13, [255, 236, 255], blow);
     c.fillStyle = linear(c, x - 130, 0, x + 130, 0, [[0, rgba(RED, 0)], [0.5, rgba([255, 90, 120], 0.9 * blow)], [1, rgba(RED, 0)]]);
     c.fillRect(x - 130, y - 1.2, 260, 2.4);
-    flare(c, x, y, 34, 84, 9, "#E83A5E", blow);
-    flare(c, x, y, 26, 34, 7, "#FFF3E4", blow);
   }
-  shards(c, x, y, 58, 210, span(p, 0.22, 0.62), 811, ["#FFE7A8", "#FFD27A", "#E9BE68"], 1.25, 50);
-  shards(c, x, y, 26, 150, span(p, 0.22, 0.6), 823, ["#FF3F68", "#FF7C98"], 1);
-  shards(c, x, y, 16, 240, span(p, 0.34, 0.9), 829, ["#C23150", "#8E2440"], 0.8, 120);
+  shards(c, x, y, 66, 210, span(p, 0.03, 0.56), 811, ["#FFF0B4", "#FFDD84", "#F2CC70"], 1.35, 50);
+  shards(c, x, y, 44, 130, span(p, 0.03, 0.42), 853, ["#FFF6CE", "#FFE69C"], 1.1, 30);
+  shards(c, x, y, 26, 150, span(p, 0.12, 0.6), 823, ["#FF3F68", "#FF7C98"], 1);
+  shards(c, x, y, 16, 240, span(p, 0.26, 0.86), 829, ["#C23150", "#8E2440"], 0.8, 120);
 
   // Two broken rings roll out; a third, small one, stays.
-  const roll = span(p, 0.24, 0.74);
+  const roll = span(p, 0.15, 0.78);
   if (roll > 0 && roll < 1) {
     const a = pulse(roll, 0, 0.08, 0.6, 1);
     for (const [r0, r1, from, to, w, dim] of [[60, 140, -2.86, 0.86, 2.4, 1], [90, 176, 2.0, 5.6, 1.6, 0.42], [48, 90, 1.95, 5.35, 2, 0.8 * (1 - span(roll, 0.25, 0.5))]] as const) {
@@ -1529,16 +1684,16 @@ function paintBreak(c: Ctx, x: number, y: number, p: number): void {
       c.stroke();
     }
     // The cracks it leaves.
-    const crack = pulse(p, 0.36, 0.46, 0.6, 0.76);
+    const crack = pulse(p, 0.42, 0.52, 0.66, 0.82);
     for (let j = 0; j < 6 && crack > 0; j++) {
       const ang = (j / 6) * TAU;
       trace(c, boltPath(x + Math.cos(ang) * 54, y + Math.sin(ang) * 54, x + Math.cos(ang) * 128, y + Math.sin(ang) * 128, 9, 860 + j, 5));
       strokeLight(c, GOLD, "rgba(255,228,150,0.95)", 1.2, crack * 0.85, 3);
     }
   }
-  const left = span(p, 0.26, 0.4);
+  const left = span(p, 0.2, 0.36);
   if (left > 0) {
-    const swell = pulse(p, 0.4, 0.52, 0.62, 0.78);
+    const swell = pulse(p, 0.34, 0.52, 0.68, 0.9);
     const r = lerp(40, 59, easeInOut(swell));
     glow(c, x, y, r + 26, [150, 128, 70], 0.3 * left);
     for (const [a0, a1] of [[-2.92, -0.65], [0.26, 2.4]] as const) {

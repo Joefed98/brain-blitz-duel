@@ -167,7 +167,7 @@ function TvPage() {
   return (
     <form
       data-tv-entry=""
-      className="tv-entry"
+      className="tv-entry jz-results-bg"
       onSubmit={(e) => {
         e.preventDefault();
         submit();

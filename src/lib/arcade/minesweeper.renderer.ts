@@ -162,28 +162,52 @@ export const MINES_SPRITES = ["mine-raised", "mine-open", "mine-mine", "mine-fla
 
 /** The covers' stone grain, drawn once (the same on every square, as signed). Null where there is no canvas to make it. */
 let grainTile: HTMLCanvasElement | null | undefined;
-/** The stone's mottling, measured from the signed picture: 18 x 20 levels round the tile's own shade (8), a hex digit each. */
+/** The stone's mottling, measured from the signed picture: levels round the tile's own shade (8), a hex digit each. */
 const STONE = [
-  "aba67abaaaa9aaa899",
-  "9898789aa878aa7667",
-  "889989887667797557",
-  "99899a889a8768a747",
-  "9878aa8798a8668768",
-  "787799677886545566",
-  "ab87579b8888555585",
-  "99a9579b9898687686",
-  "75ab679985876a9557",
-  "85568a897688566558",
-  "a88a889b9898779779",
-  "ab8ba7aca8987aa566",
-  "a989babc97867b8466",
-  "9746869dd9a9697679",
-  "8769c98aeb878a9779",
-  "946cbd949765afa897",
-  "b7998c9689bcbc7797",
-  "a8755b8459cda869bb",
-  "98877a9577a846679a",
-  "78ca87559997168502",
+  "acdddc95679bcddefeffedccbdeffffcbaa9bdb",
+  "8bbaaba7668aabbcdddcba999beeeee878769b9",
+  "9a9569aa97689978abb9777669bccab867669b8",
+  "897478ab98798877787545555889cb987756aba",
+  "7a87aaa9999ba988776455555988bc9896459aa",
+  "6999998a9aaca87a9688898889779cbbb8535a9",
+  "8a88889abaaca87898accca8788779deda525aa",
+  "99899889aa9bba888bbbbb9a766569cefc868a8",
+  "9999989899abba766ab999bda87547aadc77aca",
+  "988865878acca864588778cba998677899556aa",
+  "7477546679cc8532556778a9776766556745799",
+  "7468775777ab65366469a988764232256758996",
+  "a8ac97676656888bb778a989775133357659985",
+  "bbdd978744347bbcdb878999ba725545557a875",
+  "acdd9796114699acdc96789abb837767558cb95",
+  "99ab89b93146769acd97889b99667aa8577aa96",
+  "88777cdea31289bbceb89aaa88556deb7659a88",
+  "96349dffd5027aa9bd9548b867669dfda756888",
+  "76337aed952579999b6215888877addb96457a8",
+  "76511488568977668a633579a954699776436a8",
+  "8763114346bc9758956655798863676564537bb",
+  "8983333315ab989c9556569a7665665666769cc",
+  "ab857689779876bda77877ab9677666aa7879db",
+  "cb8898bda776569db9ba879a988789acc879ac9",
+  "cdba97bfc95435adebba99aba9857bcdc758ab6",
+  "abbda79eba9635cfdba9889a79868dcda645686",
+  "aaca98bb89b966cfc98756a84678bdcb7413565",
+  "9ac998889ccb98cfa87636774447dea85403765",
+  "acb76658edaa78ddca8644465558bec74316877",
+  "9b842235996647ccfeb8667987569ca6444789a",
+  "8a7521126533137bfffc9aabaa536a7548788ab",
+  "9b9633237a764459fffeccb86983588876697ac",
+  "88762576becb8766affc9ba357977aba977758c",
+  "9775139efffdcba639db6970057afffb988758b",
+  "b93003affeeeeb9115a84850037bfffb9799866",
+  "bc5016bca7afea70148656634589ffe869aaa64",
+  "cf9349c8879ed97435a999989bdaffa53589884",
+  "bfb76ac6868cfd9534869deeefdabb654687793",
+  "8ba74685647aeb7432336beffeccc84479aaed5",
+  "8c973652005ce97210148ddefc9b95548999ddb",
+  "8da75621005bd96310279b9ac97664028878ddc",
+  "7c8565333249cd630344248b750053133447ddb",
+  "698679888889ad62368636ada50044455565695",
+  "6868cd99a988851138bdbaabb81014577750030",
 ] as const;
 function stoneGrain(): HTMLCanvasElement | null {
   if (grainTile !== undefined) return grainTile;
@@ -196,9 +220,9 @@ function stoneGrain(): HTMLCanvasElement | null {
   if (!ctx) return null;
   STONE.forEach((line, y) => {
     for (let x = 0; x < line.length; x++) {
-      const level = (parseInt(line[x]!, 16) - 8) * 1.2;
+      const level = (parseInt(line[x]!, 16) - 8) * 0.8;
       // A light speck lifts towards white, a dark one sinks towards sand.
-      ctx.fillStyle = level > 0 ? `rgb(255 255 246 / ${Math.min(1, level / 16)})` : `rgb(190 176 148 / ${Math.min(1, -level / 62)})`;
+      ctx.fillStyle = level > 0 ? `rgb(255 255 250 / ${Math.min(1, level / 17)})` : `rgb(186 172 148 / ${Math.min(1, -level / 44)})`;
       ctx.fillRect(x, y, 1, 1);
     }
   });
@@ -206,52 +230,99 @@ function stoneGrain(): HTMLCanvasElement | null {
   return canvas;
 }
 
-/**
- * A covered square (the signed look, Dec 2026): a pale stone tile, sand along its left edge and a cool shade along its right
- * and its foot. `h` defaults to the width (the live board's squares may be a little taller). Inside its own square.
- */
-export function paintMinesCover(ctx: CanvasRenderingContext2D, x: number, y: number, size = MINES_CELL, h = size): void {
-  const w = size;
-  const u = w / 47.75;
-  const x0 = x + 0.8 * u;
-  const y0 = y + 0.8 * u;
-  const w0 = w - 1.6 * u;
-  const h0 = h - 1.6 * u;
-  ctx.save();
-  roundRect(ctx, x0, y0, w0, h0, 4.6 * u);
-  ctx.clip();
-  const g = ctx.createLinearGradient(0, y0, 0, y0 + h0);
+/** The tile's colours across its whole box; the caller cuts them to the tile's rounded shape. */
+function coverFace(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, u: number): void {
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
   g.addColorStop(0, "#f6f1e6");
   g.addColorStop(0.05, MINES_ART.coverHi);
-  g.addColorStop(0.45, MINES_ART.cover);
+  g.addColorStop(0.42, MINES_ART.cover);
   g.addColorStop(1, MINES_ART.coverLo);
   ctx.fillStyle = g;
-  ctx.fillRect(x0, y0, w0, h0);
+  ctx.fillRect(x, y, w, h);
   const grain = stoneGrain();
   if (grain) {
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(grain, x + w * 0.09, y + h * 0.083, w * 0.82, h * 0.834);
+    ctx.drawImage(grain, x + w * 0.07, y + h * 0.09, w * 0.86, h * 0.82);
   }
-  const sand = ctx.createLinearGradient(0, y0, 0, y0 + h0);
-  sand.addColorStop(0.2, "rgba(222,206,176,0)");
-  sand.addColorStop(0.75, "rgba(222,206,176,0.75)");
-  sand.addColorStop(1, "rgba(222,206,176,0.4)");
+  // Sand gathers along the left edge, a cool shade along the right and the foot.
+  const sand = ctx.createLinearGradient(x + 0.8 * u, 0, x + 4.2 * u, 0);
+  sand.addColorStop(0, "rgba(214,204,186,0.95)");
+  sand.addColorStop(0.4, "rgba(222,210,186,0.6)");
+  sand.addColorStop(1, "rgba(226,214,190,0)");
   ctx.fillStyle = sand;
-  ctx.fillRect(x0, y0, 2.6 * u, h0);
-  ctx.fillStyle = "rgba(226,218,204,0.9)";
-  ctx.fillRect(x0, y0, 1 * u, h0);
-  const side = ctx.createLinearGradient(x0 + w0 - 4.4 * u, 0, x0 + w0 - 1.6 * u, 0);
-  side.addColorStop(0, "rgba(206,208,204,0)");
-  side.addColorStop(1, "rgba(206,208,204,0.95)");
+  ctx.fillRect(x, y + 2 * u, 4.2 * u, h - 3 * u);
+  const side = ctx.createLinearGradient(x + w - 4.6 * u, 0, x + w - 1 * u, 0);
+  side.addColorStop(0, "rgba(200,199,195,0)");
+  side.addColorStop(0.55, "rgba(200,199,195,0.5)");
+  side.addColorStop(1, "rgba(172,170,168,1)");
   ctx.fillStyle = side;
-  ctx.fillRect(x0 + w0 - 4.4 * u, y0, 4.4 * u, h0);
-  const foot = ctx.createLinearGradient(0, y0 + h0 - 5 * u, 0, y0 + h0 - 1.8 * u);
-  foot.addColorStop(0, "rgba(192,194,190,0)");
-  foot.addColorStop(1, "rgba(192,194,190,1)");
+  ctx.fillRect(x + w - 4.6 * u, y + 2 * u, 4.6 * u, h - 3 * u);
+  const foot = ctx.createLinearGradient(0, y + h - 5 * u, 0, y + h - 1 * u);
+  foot.addColorStop(0, "rgba(196,196,191,0)");
+  foot.addColorStop(0.55, "rgba(196,196,191,0.5)");
+  foot.addColorStop(1, "rgba(166,165,163,1)");
   ctx.fillStyle = foot;
-  ctx.fillRect(x0, y0 + h0 - 5 * u, w0, 5 * u);
-  ctx.fillStyle = "rgba(214,210,204,0.9)";
-  ctx.fillRect(x0, y0 + h0 - 1 * u, w0, 1 * u);
+  ctx.fillRect(x + u, y + h - 5 * u, w - 2 * u, 5 * u);
+  // The worn rim: one light line round the whole tile.
+  ctx.strokeStyle = "rgba(230,226,218,0.96)";
+  ctx.lineWidth = u;
+  roundRect(ctx, x + 0.5 * u, y + 0.5 * u, w - u, h - u, 3.9 * u);
+  ctx.stroke();
+}
+
+/** Tiles already drawn, by their size in the canvas's own pixels: a clip leaves the corners jagged, so each is cut once with a soft edge. */
+const coverTiles = new Map<string, HTMLCanvasElement | null>();
+function coverTile(w: number, h: number): HTMLCanvasElement | null {
+  const key = `${w}x${h}`;
+  const known = coverTiles.get(key);
+  if (known !== undefined) return known;
+  if (coverTiles.size > 24) coverTiles.clear();
+  let canvas: HTMLCanvasElement | null = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const u = w / 47.75;
+    const at = 0.55 * u;
+    coverFace(ctx, at, at, w - 2 * at, h - 2 * at, u);
+    ctx.globalCompositeOperation = "destination-in";
+    roundRect(ctx, at, at, w - 2 * at, h - 2 * at, 4.4 * u);
+    ctx.fillStyle = "black";
+    ctx.fill();
+  } else canvas = null;
+  coverTiles.set(key, canvas);
+  return canvas;
+}
+
+/** How many of the canvas's own pixels one unit is drawn over (0 where the canvas cannot say). */
+const pixelsPerUnit = (ctx: CanvasRenderingContext2D): number => (typeof ctx.getTransform === "function" ? ctx.getTransform().a : 0);
+
+/**
+ * A covered square (the signed look, Dec 2026): a pale speckled stone tile with a worn light rim, sand along its left edge
+ * and a cool shade along its right and its foot. `h` defaults to the width (the live board's squares may be a little
+ * taller). Inside its own square, its edges on whole pixels. `moving`: the still board's pixels per unit, for a cover
+ * drawn smaller as it lifts, which then reuses the still one's tile.
+ */
+export function paintMinesCover(ctx: CanvasRenderingContext2D, x: number, y: number, size = MINES_CELL, h = size, moving = 0): void {
+  const w = size;
+  const scale = moving || pixelsPerUnit(ctx);
+  if (typeof document !== "undefined" && scale > 0) {
+    if (moving) {
+      const tile = coverTile(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)));
+      if (tile) return ctx.drawImage(tile, x, y, w, h);
+    }
+    const m = ctx.getTransform();
+    const left = Math.round(m.a * x + m.e);
+    const top = Math.round(m.d * y + m.f);
+    const tile = m.b || m.c || m.d <= 0 ? null : coverTile(Math.max(1, Math.round(m.a * (x + w) + m.e) - left), Math.max(1, Math.round(m.d * (y + h) + m.f) - top));
+    if (tile) return ctx.drawImage(tile, (left - m.e) / m.a, (top - m.f) / m.d, tile.width / m.a, tile.height / m.d);
+  }
+  const u = w / 47.75;
+  const at = 0.55 * u;
+  ctx.save();
+  roundRect(ctx, x + at, y + at, w - 2 * at, h - 2 * at, 4.4 * u);
+  ctx.clip();
+  coverFace(ctx, x + at, y + at, w - 2 * at, h - 2 * at, u);
   ctx.restore();
 }
 
@@ -656,13 +727,14 @@ function paintMoment(ctx: CanvasRenderingContext2D, s: MinesState, cell: number,
     const k = Math.max(0, age) / len;
     ctx.save();
     ctx.globalAlpha = 1 - (still ? k : ease(k));
+    const sharp = pixelsPerUnit(ctx);
     if (!still) {
       const z = 1 - 0.22 * ease(k);
       ctx.translate(r.x + r.w / 2, r.y + r.h / 2);
       ctx.scale(z, z);
       ctx.translate(-(r.x + r.w / 2), -(r.y + r.h / 2));
     }
-    paintMinesCover(ctx, r.x, r.y, r.w, r.h);
+    paintMinesCover(ctx, r.x, r.y, r.w, r.h, sharp);
     ctx.restore();
     return true;
   }

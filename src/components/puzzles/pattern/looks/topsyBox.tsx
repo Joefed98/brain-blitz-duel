@@ -21,14 +21,14 @@ export function TopsyBox() {
           ))}
           <p className="topsy-box-score" data-words={score.shown === null ? "" : undefined}>{score.text}</p>
           <div className="topsy-box-rows">
-            {parts.map((part) => (
-              <p key={part.name}>
-                <span style={{ fontSize: boxTextSize(part.name, 15, 20) }}>{part.name}</span>
-                <b><BoxFigure part={part} /></b>
+            {parts.map((part, i) => (
+              <p key={part.name} style={{ "--i": i } as React.CSSProperties}>
+                <span className="box-fill" style={{ fontSize: boxTextSize(part.name, 15, 20) }}>{part.name}</span>
+                <b className="box-fill"><BoxFigure part={part} /></b>
               </p>
             ))}
           </div>
-          <p className="topsy-box-line" style={{ fontSize: boxTextSize(line, 15, 25) }}>{line}</p>
+          <p className="topsy-box-line box-fill--line" style={{ fontSize: boxTextSize(line, 15, 25) }}>{line}</p>
           <button type="button" onClick={button.onPress}>{button.label}</button>
         </div>
       </div>

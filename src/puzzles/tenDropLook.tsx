@@ -63,14 +63,17 @@ export function TdClear({ disabled, onClear }: { disabled: boolean; onClear: () 
 /** The target on the falling tile that becomes the box: the round's last one in play (the stage sets it as it ends). */
 export const tdBoxTile = { target: "" };
 
-/** The box's timber: lines down the face that fan out round five hearts at the top and straighten towards the foot. */
-const BOX_GRAIN = Array.from({ length: 62 }, (_, i) => {
-  const x = 11 + i * 4.55;
-  const heart = 26 + Math.floor((x - 0.001) / 60) * 62;
-  const off = Math.sin((Math.PI * (x - heart)) / 62);
-  const at = (y: number) => (x + off * 7 * Math.exp(-y / 38) - off * 6 * Math.exp(-(((y - 80) / 60) ** 2)) + 1.6 * Math.sin(y / 34 + i * 0.35)).toFixed(1);
-  return `M${at(0)} 24${Array.from({ length: 21 }, (_, k) => `L${at((k + 1) * 12)} ${24 + (k + 1) * 12}`).join("")}`;
-}).join("");
+/** The box's timber, thin lines and broad ones: even across the top, drawn in towards a heart every 27 px, then parting again. */
+const BOX_GRAIN = [0, 1].map((broad) =>
+  Array.from({ length: 84 }, (_, i) => {
+    const rough = (k: number) => ((Math.sin((i + 1) * k) * 43758.5453) % 1 + 1) % 1;
+    if ((rough(5.13) > 0.52 ? 1 : 0) !== broad) return "";
+    const x = 10 + i * 3.36 + (rough(12.99) - 0.5) * 1.2;
+    const heart = 23.7 + Math.round((x - 23.7) / 27.2) * 27.2;
+    const at = (y: number) => (heart + (x - heart) * (1 - 0.36 * Math.exp(-(((y - 84) / (y < 84 ? 38 : 90)) ** 2))) + 0.5 * Math.sin(y / (34 + 16 * rough(7.7)) + 6 * rough(2.3))).toFixed(1);
+    return `M${at(24)} 24${Array.from({ length: 14 }, (_, k) => `L${at(24 + (k + 1) * 18)} ${24 + (k + 1) * 18}`).join("")}`;
+  }).join(""),
+);
 
 const TD_PARTS: PartWords = [["Targets", "Targets"], ["Speed", "Speed"], ["Efficiency", "Efficiency"]];
 
@@ -80,7 +83,8 @@ export function TenDropBox() {
   const rows = boxRows(box, TD_PARTS);
   return (
     <section className="tdl-box" data-still={box.still || undefined} data-ready={box.stage === "ready" || undefined} data-result={box.outcome.result} aria-label="Your round">
-      <svg className="tdl-box-grain" viewBox="0 0 300 300" aria-hidden="true"><path d={BOX_GRAIN} /></svg>
+      <svg className="tdl-box-grain" viewBox="0 0 300 300" aria-hidden="true"><path d={BOX_GRAIN[0]} />
+        <path d={BOX_GRAIN[1]} strokeWidth={2.6} /></svg>
       {box.still ? null : <span className="tdl-box-was" aria-hidden="true">{tdBoxTile.target}</span>}
       <strong className="tdl-box-score" data-words={/^\d*$/.test(box.score.text) ? undefined : ""}>{box.score.text}</strong>
       <ul className="tdl-box-wells" data-count={rows.length}>
