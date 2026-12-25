@@ -11,8 +11,8 @@ if [ "${1:-}" = "vite" ] && [ "${2:-}" = "dev" ]; then
   while [ "$dir" != "/" ] && [ ! -e "$dir/node_modules/.bin/vite" ]; do dir="$(dirname "$dir")"; done
   if [ -e "$dir/node_modules/.bin/vite" ]; then
     shift
-    # room-e2e-check keeps two phones open beside a server of its own: 4.6 GB in all at the usual heap limit, 4.3 GB at
-    # 2048 MB, of which it uses 1.4 GB (24 Dec 2026, docs/checks/suite-speed-dec24.md). A lower limit set by hand stands.
+    # room-e2e-check keeps two phones open beside a server of its own: 4.6 to 4.9 GB in all at the usual heap limit,
+    # 4.3 to 4.5 GB at 2048 MB, of which it uses 1.4 GB (24 Dec 2026, docs/checks/suite-speed-dec24.md). A lower limit set by hand stands.
     if tr '\0' ' ' 2>/dev/null < "/proc/$PPID/cmdline" | grep -q "scripts/room-e2e-check\.ts" && [ "${JOULZ_VITE_HEAP_MB:-0}" -gt 2048 ]; then
       export JOULZ_VITE_HEAP_MB=2048
     fi
