@@ -89,9 +89,10 @@ Everything under "Safe to build now" is built. Items 1 and 2 are **switched off*
 
 Working out the score takes under 0.1 s on this server for every game but Outpost (0.28 s). A phone will be a few times slower.
 
-Four bugs found on the way, all fixed with no switch:
+Five bugs found on the way, all fixed with no switch:
 
 - **The app could freeze on its launch screen with no signal.** Now and then the browser stops the offline worker while the app is still loading; every file on its way fails at once and is never asked for again. It was caught three times in well over a thousand opens here, on a busy machine; how often a phone does it is unknown. The app now opens itself again, once, when its start-up file fails, or after 12 s with no signal.
+- **Apex and Top Bins logged an error on every offline round.** Their 3D files are asked for as the intro begins, and with no signal nothing caught the failure. The player saw nothing wrong. Now it fails quietly, for every 3D game.
 - **A game could fail to open when its files were cut off once.** With no signal, two opens in ten full passes ended in "Couldn't get a … game" and Try again, though the phone held everything: the browser had stopped the offline worker while it was handing a file over. A room already keeps trying; Practice now asks once more by itself.
 - **Hover: Continue could not be tapped** on its performance box, online or offline, because an invisible layer covered it.
 - **Saved bests were missing when the app was opened after about an hour with no signal.** The sign-in had run out, and the app tried to renew it for about 25 s (measured) and then treated the player as nobody. It now reads the player from the saved sign-in.
@@ -392,11 +393,12 @@ A player on today's live version gets the update fixes from the release after th
 
 1. **3D games offline.** A 3D game that has never been opened with a signal now plays offline in its flat view. (It did before too, because of finding 1.) Once opened with a signal it is in 3D offline as well. Fetching all the models ahead would add 8.7 MB and break the 64 MB limit.
 2. **Room to grow is 0.4 MB, and turning the phone's scores on uses all of it.** The 25 Dec batch already went over once, and the next one will too. About 9 MB of what is fetched ahead is music for single games. Keeping it only once played, as most games' music already is, would free that, at the cost of silence offline in those games until they have been played once with a signal.
-3. **The menu and intro music** are 2.7 MB of the 8.8 MB a new player downloads.
+3. **Four games' new flat view, offline.** The 25 Dec batch gave Apex, Top Bins, Slipstream and Downhill flat views cut from their signed 3D figures. Those pictures (1.5 MB) sit with the 3D models, so they too are kept only once the game has been opened with a signal. Until then the game plays offline in its earlier, simpler flat drawing: complete and playable, but not the new look. Fetching them ahead is a small change and would take the download to about 65.1 MB, so it needs the music in 2 to wait first.
+4. **The menu and intro music** are 2.7 MB of the 8.8 MB a new player downloads.
 
 ## Checks, by name
 
-All run on the server, on this branch with the batch branch merged in: at b04046f21 for the full list, then again after the 25 Dec batch (209795d84) for the checks marked †.
+All run on the server, on this branch with the batch branch merged in: at b04046f21 for the full list, then again after the 25 Dec batch (2db42f011) for the checks marked †.
 
 **Pass, new here, ten times each:** `offline-phone-grade-check`†, `offline-art-check`†, `offline-start-check`†.
 
