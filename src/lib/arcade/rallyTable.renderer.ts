@@ -289,7 +289,8 @@ function pad(c: Ctx, v: View, l: Lamp): void {
   c.fillRect(l.x0, y0, w, 2);
   c.fillStyle = "#FF8CF0";
   c.fillRect(l.x0 - 1, y1 - 2, w + 2, 2);
-  const r = Math.min(w / 2, (y1 - y0) / 2 - 3);
+  // Never under nothing: on a phone turned on its side the far wall is a few px tall, and a ring under 0 threw.
+  const r = Math.max(0, Math.min(w / 2, (y1 - y0) / 2 - 3));
   if (l.hit > 0) halo(c, cx, cy, 44, "#FF50E0", l.hit * 0.8);
   for (const [k, ink] of [[1, inkMix(l.ink, "#FFFFFF", l.hit)], [0.7, inkMix("#C432B4", "#FF9CF4", l.hit)], [0.5, inkMix("#FF60F0", "#FFFFFF", l.hit)], [0.26, "#FFFFFF"]] as const) {
     c.fillStyle = ink;
