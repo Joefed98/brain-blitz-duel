@@ -133,13 +133,13 @@ def brush():
     w, h = 200, 100
     rng = np.random.default_rng(17)
     v = np.zeros((h, w), "float32")
-    for _ in range(420):
-        y, x, n = rng.integers(0, h), rng.integers(0, w), rng.integers(14, 90)
-        v[y, np.arange(x, x + n) % w] += rng.normal(0, 1)
+    for _ in range(620):
+        y, x, n = rng.integers(0, h), rng.integers(0, w), rng.integers(30, 150)
+        v[y, np.arange(x, x + n) % w] += rng.normal(0, 1) * np.sin(np.linspace(0, np.pi, n))
     v += rng.normal(0, 1, (h, 1)) * 0.5
     out = np.zeros((h, w, 4), "uint8")
     out[..., :3] = np.where(v[..., None] > 0, 255, 0)
-    out[..., 3] = np.clip(np.abs(v) * 13, 0, 44)
+    out[..., 3] = np.clip(np.abs(v) * 10, 0, 36)
     Image.fromarray(out).save(OUT + "target/brush.webp", quality=20, alpha_quality=30, method=6)
 
 
