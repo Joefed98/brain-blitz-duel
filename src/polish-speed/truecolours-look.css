@@ -48,6 +48,8 @@
 .tcl-box p { position: absolute; inset: 214px 40px auto; height: 48px; margin: 0; display: grid; place-items: center; text-align: center; color: #fff0cc; font: 850 17.5px / 19px var(--jz-font); }
 .tcl-box button { position: absolute; inset: 266px 71px auto; height: 38px; border: 0; border-radius: 18px; background: #df7304; box-shadow: inset 0 1px 0 #f7a04a, 0 3px 0 #8d3d05; color: #1a1a30; font: 850 17.5px / 1 var(--jz-font); }
 .tcl-box button:active { translate: 0 2px; }
+/* 44 px to the thumb, drawn as before. */
+.tcl-box button::before { content: ""; position: absolute; inset: -3px 0; }
 
 .tcl-box:not([data-still]) .tcl-lamp { animation: tcl-in 140ms both; }
 .tcl-box:not([data-still]) .tcl-shade { transform-origin: 171px 86px; animation: tcl-tip 420ms 160ms cubic-bezier(0.35, 0.7, 0.25, 1) both; }
