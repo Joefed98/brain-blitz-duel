@@ -20,6 +20,7 @@ import { SONG_BLUE, SONG_GOLD, SONG_OPEN, SONG_RUN_TICKS, SONG_TRACKS, beatSongP
 import { SONG_FEVER } from "./beatSongTuning";
 import { noteHud } from "./hudPlacement";
 import { bankedSign, boxDim, signedEnd, type SignedEnd } from "./signedEnd.renderer";
+import { neon, star } from "./signedNeon.renderer";
 import { ditherWash, fillShape, halo, inkAt, inkMix, pixelStage, wash, type PixelPass, type Point } from "./pixelStage.renderer";
 
 type Ctx = CanvasRenderingContext2D;
@@ -33,14 +34,14 @@ interface LaneInk {
   floor: string;
 }
 const INKS: readonly LaneInk[] = [
-  { line: "#3FE3C6", face: "#35F0DC", foot: "#2BD9A0", floor: "#13414A" },
-  { line: "#F2C93A", face: "#FFE12E", foot: "#FFB52A", floor: "#413521" },
-  { line: "#B892FF", face: "#CBA6FF", foot: "#A581FA", floor: "#302A56" },
-  { line: "#4FB9FF", face: "#66DDFF", foot: "#43AEF2", floor: "#1A3657" },
-  { line: "#FF76B4", face: "#FF97C9", foot: "#EE5C9C", floor: "#47233F" },
-  { line: "#FF9A4A", face: "#FFB46A", foot: "#EE7C30", floor: "#4A2E1E" },
+  { line: "#3FE3C6", face: "#2FE8DA", foot: "#22BE94", floor: "#103842" },
+  { line: "#F2C93A", face: "#FFDC1E", foot: "#F2A51C", floor: "#362B1A" },
+  { line: "#B892FF", face: "#B98CFF", foot: "#8E68F0", floor: "#282349" },
+  { line: "#4FB9FF", face: "#4CD0FF", foot: "#2F9BE4", floor: "#152D49" },
+  { line: "#FF76B4", face: "#FF7DBB", foot: "#DE4A8C", floor: "#3B1D35" },
+  { line: "#FF9A4A", face: "#FFA24E", foot: "#DE6C22", floor: "#3E2618" },
 ];
-const GOLD: LaneInk = { line: "#FFD02E", face: "#FFE12E", foot: "#FFB52A", floor: "#523C12" };
+const GOLD: LaneInk = { line: "#FFD02E", face: "#FFE12E", foot: "#FFB52A", floor: "#46320E" };
 const GREY: LaneInk = { line: "#6E7088", face: "#8E90AA", foot: "#55576E", floor: "#12162A" };
 const inkOf = (lane: number): LaneInk => INKS[lane % INKS.length]!;
 
@@ -111,16 +112,16 @@ function laneSeen(ctx: Ctx, state: BeatState): LaneSeen[] {
 
 function backdrop(c: Ctx, cam: SignalCam, gold: boolean): void {
   const { w, h, hit } = cam;
-  c.fillStyle = wash(c, 0, 0, 0, h, gold ? [[0, "#331D10"], [0.45, "#3A2412"], [0.75, "#1A1220"], [1, "#0B0B1E"]] : [[0, "#2A1450"], [0.32, "#30185C"], [0.5, "#251654"], [0.72, "#131334"], [1, "#0A0F26"]]);
+  c.fillStyle = wash(c, 0, 0, 0, h, gold ? [[0, "#2A170E"], [0.45, "#2C1A10"], [0.75, "#15101C"], [1, "#0A0A1A"]] : [[0, "#1C1038"], [0.32, "#1E1244"], [0.5, "#19123E"], [0.72, "#10102C"], [1, "#090D22"]]);
   c.fillRect(0, 0, w, h);
   // A wide glow down each side, where the spotlights land.
-  for (const x of [w * 0.06, w * 0.94]) halo(c, x, hit * 0.42, hit * 0.42, gold ? "#C98A2A" : "#5A3CB4", 0.42);
+  for (const x of [w * 0.06, w * 0.94]) halo(c, x, hit * 0.42, hit * 0.42, gold ? "#B07A24" : "#4A30A0", 0.34);
 }
 
 /** The city's shape at a column: how far down its top stands (0 to 1 of the highway). */
-function cityTop(i: number, n: number): number {
+function cityTop(i: number, n: number, tall: number): number {
   const edge = Math.min(i, n - 1 - i) / (n / 2);
-  return 0.035 + 0.2 * Math.min(1, edge * 1.5) + ((artHash(i, 5) % 100) / 100 - 0.5) * 0.11;
+  return 0.06 + 0.055 * tall + 0.2 * Math.min(1, edge * 1.5) + ((artHash(i, 5) % 100) / 100 - 0.5) * 0.11;
 }
 const CITY = ["#2FB9B4", "#2FB9B4", "#38C4BE", "#5AA8E8", "#D287C6", "#8F68E0", "#C98645", "#C98645", "#4F7CD8"] as const;
 const CITY_GOLD = ["#F0B429", "#F6C033", "#E8A52C", "#FFD23E", "#E39A2C", "#D98A2C"] as const;
@@ -134,9 +135,9 @@ function cityFull(c: Ctx, cam: SignalCam, g: number, gold: boolean): void {
     const ink = inks[artHash(i - (i % 2), 23) % inks.length]!;
     for (let y = 0; y < foot; y += pitch) {
       const fade = Math.min(1, (1 - y / foot) * 1.7);
-      c.fillStyle = inkAt(ink, 0.75 * fade);
+      c.fillStyle = inkAt(ink, 0.42 * fade);
       c.fillRect(i * pitch, y, g * 3, g * 3);
-      c.fillStyle = inkAt(inkMix(ink, "#FFFFFF", 0.12), fade);
+      c.fillStyle = inkAt(ink, 0.82 * fade);
       c.fillRect(i * pitch, y, g * 2, g * 2);
     }
   }
@@ -151,19 +152,20 @@ function city(pass: PixelPass, cam: SignalCam, state: BeatState, gold: boolean, 
   const beat = Math.floor(state.tick / step);
   const into = reducedMotion() ? 0.5 : (state.tick % step) / step;
   const n = Math.ceil(grid.cols / 4);
+  // The tall phone's city stands lower, clear of the header, as signed.
+  const tall = Math.max(0, Math.min(1, (cam.hit - 550) / 160));
   const footRow = Math.ceil((cam.hit * 0.46) / grid.g / 4);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   for (let i = 0; i < n; i++) {
-    const jump = ((artHash(i, beat) % 100) / 100) * (1 - into) * 0.075 + ((artHash(i, beat + 1) % 100) / 100) * into * 0.03;
-    const top = Math.max(0, Math.round(((cityTop(i, n) - (reducedMotion() ? 0.03 : jump) + quiet) * cam.hit) / grid.g / 4));
+    const jump = ((artHash(i, beat) % 100) / 100) * (1 - into) * 0.06 + ((artHash(i, beat + 1) % 100) / 100) * into * 0.03;
+    const top = Math.max(0, Math.round(((cityTop(i, n, tall) - (reducedMotion() ? 0.03 : jump) + quiet) * cam.hit) / grid.g / 4));
     if (top >= footRow) continue;
     c.globalAlpha = alpha;
     c.drawImage(sheet as CanvasImageSource, i * 4, top * 4, 3, (footRow - top) * 4, i * 4, top * 4, 3, (footRow - top) * 4);
-    c.globalAlpha = alpha * 0.55;
+    c.globalAlpha = alpha * 0.42;
     c.fillStyle = "#FFFFFF";
     c.fillRect(i * 4, top * 4, 3, 3);
-    c.fillRect(i * 4, top * 4 + 4, 3, 3);
   }
   c.restore();
 }
@@ -199,10 +201,13 @@ function laneLine(c: Ctx, cam: SignalCam, i: number, lanes: number, colour: stri
   const half = g / 2;
   const x0 = signalX(cam, i, lanes, 0);
   const x1 = Math.max(half, Math.min(cam.w - half, signalX(cam, i, lanes, cam.hit)));
-  c.globalAlpha = alpha * 0.22;
-  fillShape(c, [[x0 - g * 1.5, 0], [x0 + g * 1.5, 0], [x1 + g * 1.5, cam.hit], [x1 - g * 1.5, cam.hit]], colour);
+  // A pale wire with its light close round it; the bloom carries the light on.
+  for (const [wide, k] of [[g * 3, 0.08], [g * 1.5, 0.24]] as const) {
+    c.globalAlpha = alpha * k;
+    fillShape(c, [[x0 - wide, 0], [x0 + wide, 0], [x1 + wide, cam.hit], [x1 - wide, cam.hit]], colour);
+  }
   c.globalAlpha = alpha;
-  fillShape(c, [[x0 - half, 0], [x0 + half, 0], [x1 + half, cam.hit], [x1 - half, cam.hit]], colour);
+  fillShape(c, [[x0 - half, 0], [x0 + half, 0], [x1 + half, cam.hit], [x1 - half, cam.hit]], inkMix(colour, "#FFFFFF", 0.3));
   c.globalAlpha = 1;
 }
 
@@ -215,24 +220,27 @@ function tile(c: Ctx, points: readonly Point[], top: number, bottom: number, ink
   const deep = inkAt("#04050F", 0.75);
   const drop = g * 2;
   fillShape(c, points.map(([x, y]) => [x, y + drop] as const), deep);
-  const edge = inkMix(ink.face, "#FFFFFF", 0.72 * lit + 0.1);
+  const edge = inkMix(ink.face, "#FFFFFF", 0.52 * lit + 0.1);
   fillShape(c, points, edge);
-  // Inside its edge: a white band, a pale one, its face, its foot.
+  // Inside its edge, in whole squares: a white band, a pale one, its face, its foot and a dark seam along the bottom.
   const cx = points.reduce((n, p) => n + p[0], 0) / points.length;
   const span = Math.max(1, bottom - top);
-  const inner = points.map(([x, y]) => [x + Math.sign(cx - x) * g, y <= top + 0.1 ? y + g : y >= bottom - 0.1 ? y - g : y] as const);
-  const cap = Math.min(0.2, (g * 4) / span);
-  const pale = Math.min(0.42, (g * 8) / span);
-  const foot = 1 - Math.min(0.32, (g * 7) / span);
+  const inner = points.map(([x, y]) => [x + Math.sign(cx - x) * g, y <= top + 0.1 ? y : y >= bottom - 0.1 ? y - g : y] as const);
+  const cap = Math.min(0.16, (g * 3) / span);
+  const pale = Math.min(0.34, (g * 6) / span);
+  const foot = 1 - Math.min(0.32, (g * 6) / span);
+  const seam = 1 - Math.min(0.1, (g * 2) / span);
   const pick: [number, string][] = [
-    [0, "#FFFFFF"],
-    [cap * 0.7, "#FFFFFF"],
-    [cap * 0.72, inkMix(ink.face, "#FFFFFF", 0.62)],
-    [pale, inkMix(ink.face, "#FFFFFF", 0.45)],
-    [pale + 0.01, inkMix(ink.face, "#FFFFFF", 0.06)],
+    [0, inkMix(ink.face, "#FFFFFF", 0.94)],
+    [cap, inkMix(ink.face, "#FFFFFF", 0.9)],
+    [cap + 0.01, inkMix(ink.face, "#FFFFFF", 0.52)],
+    [pale, inkMix(ink.face, "#FFFFFF", 0.34)],
+    [pale + 0.01, ink.face],
     [foot, ink.face],
-    [Math.min(0.99, foot + 0.01), ink.foot],
-    [1, ink.foot],
+    [Math.min(0.97, foot + 0.01), ink.foot],
+    [seam, ink.foot],
+    [Math.min(0.99, seam + 0.01), inkMix(ink.foot, "#04050F", 0.3)],
+    [1, inkMix(ink.foot, "#04050F", 0.3)],
   ];
   fillShape(c, inner, wash(c, 0, top, 0, bottom, lit < 0.5 ? pick.map(([k, v]) => [k, inkMix(v, "#20222E", 0.35)] as const) : pick));
 }
@@ -328,8 +336,8 @@ function drawTile(c: Ctx, cam: SignalCam, t: Tile, g: number): void {
     if (t.link !== null) {
       const a = Math.min(t.y, t.link);
       const b = Math.max(t.y, t.link);
-      fillShape(c, slab(cam, t.lane, t.lanes, a, b, gap, 0.35, 0.65), inkMix(ink.face, "#FFFFFF", 0.7));
-      fillShape(c, slab(cam, t.lane, t.lanes, a, b, gap, 0.38, 0.62), inkMix(ink.face, "#FFFFFF", 0.2));
+      fillShape(c, slab(cam, t.lane, t.lanes, a, b, gap, 0.35, 0.65), inkMix(ink.face, "#FFFFFF", 0.62));
+      fillShape(c, slab(cam, t.lane, t.lanes, a, b, gap, 0.38, 0.62), inkMix(ink.face, "#FFFFFF", 0.3));
     }
     tile(c, slab(cam, t.lane, t.lanes, t.y - half, t.y + half, gap), t.y - half, t.y + half, ink, g, lit);
   }
@@ -338,7 +346,7 @@ function drawTile(c: Ctx, cam: SignalCam, t: Tile, g: number): void {
 
 /* ------------------------------------------------------------------ the keys, the light on a lane */
 
-function key(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: LaneInk, lit: number, dark: number, g: number, glow = "#FFFFFF"): void {
+function key(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: LaneInk, lit: number, dark: number, g: number, glow = inkMix(ink.face, "#FFFFFF", 0.55)): void {
   const w = cam.w / lanes;
   const x = Math.round((lane * w + 4) / g) * g;
   const r = Math.round(((lane + 1) * w - 4) / g) * g;
@@ -355,7 +363,7 @@ function key(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: LaneInk, 
     c.fillRect(x + inset, y + inset + g, wide - 2 * inset, tall - 2 * (inset + g));
   };
   plate(0, inkMix(line, "#FFFFFF", lit * 0.5));
-  plate(g, inkMix(line, "#FFFFFF", 0.38 * (1 - dark) + lit * 0.3));
+  plate(g, inkMix(line, "#FFFFFF", 0.46 * (1 - dark) + lit * 0.3));
   plate(g * 2, inkMix(line, "#05070F", 0.62 * (1 - lit)));
   const top = inkMix(inkMix(line, "#05070F", 0.24), glow, lit);
   const low = inkMix(inkMix(line, "#05070F", 0.74), ink.face, lit);
@@ -369,12 +377,14 @@ function laneBeam(c: Ctx, cam: SignalCam, lane: number, lanes: number, colour: s
   if (alpha <= 0) return;
   const { hit } = cam;
   c.save();
-  c.globalCompositeOperation = "lighter";
   c.globalAlpha = alpha;
   const from = Math.max(0, Math.min(hit - 1, top));
-  const deep = inkMix(colour, "#A84A00", 0.25);
-  fillShape(c, slab(cam, lane, lanes, from, hit, 0, 0.13, 0.87), wash(c, 0, from, 0, hit, [[0, inkAt(deep, 0.14)], [0.4, inkAt(deep, 0.5)], [0.75, inkAt(colour, 0.85)], [1, inkAt(inkMix(colour, "#FFFFFF", 0.5), 1)]]));
-  fillShape(c, slab(cam, lane, lanes, from, hit, 0, 0.485, 0.515), wash(c, 0, from, 0, hit, [[0, inkAt(colour, 0.3)], [0.5, inkAt(inkMix(colour, "#FFFFFF", 0.6), 0.9)], [1, "#FFFFFF"]]));
+  // Laid over the floor, not added to it, so its colour stays pure: deep where it starts, full by the key.
+  const deep = colour === GOLD.line ? "#C68A1E" : inkMix(colour, "#0A1030", 0.3);
+  const full = colour === GOLD.line ? "#FFF23A" : colour;
+  fillShape(c, slab(cam, lane, lanes, from, hit, 0, 0.13, 0.87), wash(c, 0, from, 0, hit, [[0, inkAt(deep, 0.34)], [0.35, inkAt(deep, 0.72)], [0.62, inkAt(inkMix(deep, full, 0.4), 0.95)], [0.8, full], [1, inkMix(full, "#FFFFFF", 0.25)]]));
+  c.globalCompositeOperation = "lighter";
+  fillShape(c, slab(cam, lane, lanes, from, hit, 0, 0.485, 0.515), wash(c, 0, from, 0, hit, [[0, inkAt(colour, 0.3)], [0.5, inkAt(inkMix(colour, "#FFFFFF", 0.4), 0.8)], [1, "#FFFFFF"]]));
   c.restore();
 }
 
@@ -389,6 +399,8 @@ function strikeBurst(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: L
   c.globalAlpha = 1 - k;
   halo(c, x, y, w * 0.72, ink.face, 0.9);
   halo(c, x, y, w * 0.42, "#FFFFFF", 1);
+  c.fillStyle = inkAt("#FFFFFF", 0.7);
+  c.fillRect(x - w * 0.36, y - g, w * 0.72, g * 2);
   for (let i = 0; i < 7; i++) {
     const a = Math.PI + ((i + 0.5) / 7) * Math.PI;
     const long = w * (i === 3 ? 0.72 : 0.34 + 0.12 * (i % 2)) * (0.6 + 0.6 * k);
@@ -404,7 +416,9 @@ function strikeBurst(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: L
 function word(ctx: Ctx, cam: SignalCam, lane: number, lanes: number, text: string, alpha: number, lift: number): void {
   const px = Math.round(20 * Math.min(1.25, Math.max(0.8, Math.min(cam.w / 390, cam.h / 700))));
   ctx.save();
-  ctx.font = `800 ${px}px Archivo, sans-serif`;
+  // The signed word is the app's font at its widest; a lane too narrow for that takes the plain width.
+  ctx.font = `800 expanded ${px * 0.95}px Archivo, sans-serif`;
+  if ((ctx.measureText?.(text)?.width ?? 0) > cam.w / lanes - 7) ctx.font = `800 ${px}px Archivo, sans-serif`;
   // Five and six lanes are narrower than "Perfect": the word shrinks to its lane, so two never touch.
   const wide = ctx.measureText?.(text)?.width ?? 0;
   const room = cam.w / lanes - 7;
@@ -515,36 +529,73 @@ function laneLit(lane: number, lanes: number, keep: number, ms: number): number 
   return 1 - ease((ms - 450 - ((order - 1) * 1400) / Math.max(1, lanes - 2)) / 420);
 }
 
-function arches(c: Ctx, cam: SignalCam, x: number, colour: string, radii: readonly number[], alpha: number, g: number): void {
+/* The finishes' light is drawn smooth, over the pixel stage (`c` is the play area's own canvas, CSS px), as signed. */
+
+/** A line of coloured light: its own colour to the middle, where `neon` is white hot. */
+function beam(c: Ctx, ink: string, alpha: number, w: number, path: () => void): void {
+  if (alpha <= 0.01) return;
+  c.strokeStyle = ink;
+  for (const [wide, a] of arcadeReducedEffects() ? ([[1.3, 0.95]] as const) : ([[5, 0.1], [2.6, 0.24], [1, 0.95]] as const)) {
+    c.globalAlpha = alpha * a;
+    c.lineWidth = w * wide;
+    c.beginPath();
+    path();
+    c.stroke();
+  }
+  c.globalAlpha = 1;
+}
+
+/** Half rings standing on the line. `tall` over 1 draws them as arches. */
+function arches(c: Ctx, cam: SignalCam, x: number, colour: string, radii: readonly number[], alpha: number, tall = 1): void {
   c.save();
   c.globalCompositeOperation = "lighter";
-  c.strokeStyle = colour;
   for (const r of radii) {
     if (r <= 2) continue;
-    c.globalAlpha = alpha * Math.max(0.12, 1 - r / (cam.hit * 0.85));
-    c.lineWidth = g * 1.2;
-    c.beginPath();
-    c.arc(x, cam.hit, r, Math.PI, Math.PI * 2);
-    c.stroke();
+    const a = alpha * Math.max(0.12, 1 - (r * tall) / (cam.hit * 0.95));
+    beam(c, colour, a, 2, () => c.ellipse(x, cam.hit, r, r * tall, 0, Math.PI, Math.PI * 2));
   }
   c.restore();
 }
 
-function winLight(c: Ctx, cam: SignalCam, lanes: number, ms: number, g: number, still: boolean): void {
+/** The bright wire up a lane's middle, from the line to `top`. */
+function laneWire(c: Ctx, cam: SignalCam, lane: number, lanes: number, colour: string, alpha: number, top: number): void {
+  const x = (y: number) => (signalX(cam, lane, lanes, y) + signalX(cam, lane + 1, lanes, y)) / 2;
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  c.lineCap = "round";
+  neon(c, colour, alpha, 3, () => {
+    c.moveTo(x(cam.hit), cam.hit);
+    c.lineTo(x(top), top);
+  });
+  c.restore();
+}
+
+function winLight(c: Ctx, cam: SignalCam, lanes: number, ms: number, still: boolean): void {
   const { w, hit } = cam;
   const settle = still ? 1 : ease((ms - 2500) / 600);
+  const top = hit * 0.02;
   for (let lane = 0; lane < lanes; lane++) {
     const rise = still ? 1 : ease((ms - 120 - lane * 160) / 1100);
     if (rise <= 0) continue;
-    laneBeam(c, cam, lane, lanes, "#FFC21E", 0.6 - settle * 0.24, hit * (1 - rise));
-    // The lane's floor turns gold, and the bright wire runs up its middle.
+    const y0 = Math.max(top, hit * (1 - rise));
+    // The lane's floor turns gold, brighter near the line.
+    fillShape(c, slab(cam, lane, lanes, y0, hit, 1), wash(c, 0, 0, 0, hit, [[0, "rgba(214,160,30,0.2)"], [0.55, "rgba(222,170,34,0.26)"], [1, "rgba(255,206,60,0.42)"]]));
     c.save();
     c.globalCompositeOperation = "lighter";
-    fillShape(c, slab(cam, lane, lanes, hit * (1 - rise), hit, 0), "rgba(255,186,30,0.2)");
-    fillShape(c, slab(cam, lane, lanes, hit * (1 - rise), hit, 0, 0.42, 0.58), "rgba(255,190,40,0.32)");
-    fillShape(c, slab(cam, lane, lanes, hit * (1 - rise), hit, 0, 0.47, 0.53), "rgba(255,214,70,0.85)");
+    // Its light climbs in a cone that closes as it settles.
+    if (settle < 1) {
+      const pulse = (ms - 260 - lane * 190) / 1500;
+      const tip = hit * (1 - Math.max(0, Math.min(1, pulse)));
+      if (tip < hit - 8) {
+        const mid = (y: number) => (signalX(cam, lane, lanes, y) + signalX(cam, lane + 1, lanes, y)) / 2;
+        const foot = (w / lanes) * 0.36;
+        c.globalAlpha = 1 - settle;
+        fillShape(c, [[mid(tip) - 3, tip], [mid(tip) + 3, tip], [mid(hit) + foot, hit], [mid(hit) - foot, hit]], wash(c, 0, tip, 0, hit, [[0, "rgba(255,240,90,0.75)"], [0.5, "rgba(255,226,50,0.5)"], [1, "rgba(255,240,90,0.85)"]]));
+      }
+    }
     c.restore();
-    // The notes' light, rising up the lane.
+    laneWire(c, cam, lane, lanes, "#FFE44A", 0.9, y0);
+    // The notes' light, rising up the lane: a bar its lane's width with a glint across it.
     if (!still)
       for (let n = 0; n < 5; n++) {
         const p = (ms - 260 - lane * 190 - n * 520) / 1500;
@@ -552,12 +603,19 @@ function winLight(c: Ctx, cam: SignalCam, lanes: number, ms: number, g: number, 
         const y = hit * (1 - p);
         const l = signalX(cam, lane, lanes, y);
         const r = signalX(cam, lane + 1, lanes, y);
+        const a = (1 - p * 0.55) * (1 - settle);
+        const wide = (r - l) / 2 - 2;
+        const x = (l + r) / 2;
         c.save();
         c.globalCompositeOperation = "lighter";
-        c.globalAlpha = (1 - p * 0.55) * (1 - settle);
-        c.fillStyle = "#FFF6D0";
-        c.fillRect(l + 2, y - g, r - l - 4, g * 2);
-        halo(c, (l + r) / 2, y, (r - l) * 0.45, "#FFE680", 0.9);
+        halo(c, x, y, wide * 0.8, "#FFE22E", 0.9 * a);
+        c.globalAlpha = a;
+        fillShape(c, [[x - wide, y], [x, y - 1.8], [x + wide, y], [x, y + 1.8]], "#FFFFFF");
+        fillShape(c, [[x - 1.6, y], [x, y - wide * 0.62], [x + 1.6, y], [x, y + wide * 0.62]], "#FFF6A8");
+        neon(c, "#FFEB6A", a * 0.7, 1.4, () => {
+          c.moveTo(l + 2, y);
+          c.lineTo(r - 2, y);
+        });
         c.restore();
       }
   }
@@ -566,94 +624,142 @@ function winLight(c: Ctx, cam: SignalCam, lanes: number, ms: number, g: number, 
   if (cross > 0) {
     c.save();
     c.globalCompositeOperation = "lighter";
-    c.globalAlpha = cross * 0.5;
+    c.globalAlpha = cross * 0.42;
     const swing = Math.sin(ms / 700) * w * 0.08;
     for (const side of [-1, 1]) {
       const topX = w / 2 - side * (w * 0.34 + swing);
       const lowX = w / 2 + side * (w * 0.22 - swing);
-      fillShape(c, [[topX - 8, 0], [topX + 8, 0], [lowX + w * 0.13, hit], [lowX - w * 0.13, hit]], wash(c, 0, 0, 0, hit, [[0, "rgba(255,244,200,0.95)"], [0.5, "rgba(255,206,90,0.5)"], [1, "rgba(255,180,40,0.35)"]]));
+      fillShape(c, [[topX - 8, 0], [topX + 8, 0], [lowX + w * 0.13, hit], [lowX - w * 0.13, hit]], wash(c, 0, 0, 0, hit, [[0, "rgba(255,244,190,0.7)"], [0.5, "rgba(255,216,80,0.45)"], [1, "rgba(255,206,50,0.4)"]]));
     }
     c.restore();
   }
   const ring = still ? 1 : ease((ms - 150) / 500);
-  arches(c, cam, w / 2, "#FFC63A", [0.2, 0.28, 0.36].map((k) => k * w * 0.62 * (0.6 + 0.4 * ring) * ring), 0.85, g);
-  if (!still && ms < 2700) arches(c, cam, w / 2, "#FFD24E", [0, 1, 2, 3].map((n) => (((ms - n * 480) / 1900) * hit) * (ms > n * 480 ? 1 : 0)), 0.6 * (1 - settle), g);
-}
-
-function waveform(c: Ctx, cam: SignalCam, colour: string, y: number, ms: number, g: number, still: boolean): void {
-  const swell = still ? 0 : ease((ms - 420) / 700) * (1 - ease((ms - 2000) / 900));
-  if (swell <= 0.01) return;
+  arches(c, cam, w / 2, "#FFCF45", [0.154, 0.21, 0.264].map((k) => k * w * (0.6 + 0.4 * ring) * ring), 0.95);
+  // Tall arches open over the whole highway, one after another.
+  if (!still && ms < 2900) arches(c, cam, w / 2, "#FFC93E", [0, 1, 2, 3].map((n) => (ms > n * 520 + 200 ? ((ms - n * 520 - 200) / 1900) * w * 0.62 : 0)), 0.75 * (1 - settle), 1.75);
+  // The line itself burns: a low yellow fog, and each key's own light through it.
+  const on = (lane: number) => (still ? 1 : ease((ms - lane * 140) / 260));
+  const fog = on(lanes - 1);
   c.save();
   c.globalCompositeOperation = "lighter";
-  c.globalAlpha = 0.85 * Math.min(1, swell * 1.4);
-  const pitch = g * 4;
-  for (let i = 0, x = 0; x < cam.w; i++, x += pitch) {
-    const u = x / cam.w;
-    const hump = Math.sin(Math.PI * u) ** 1.2 * (0.45 + 0.55 * Math.abs(Math.sin(u * 13 + ms / 520)));
-    const a = Math.max(g * 2, cam.hit * 0.22 * hump * swell * (0.72 + 0.28 * Math.sin(i * 1.9 + ms / 130)));
-    c.fillStyle = colour;
-    c.fillRect(x, y - a, g * 2, a * 2);
-    c.fillStyle = inkAt(inkMix(colour, "#FFFFFF", 0.3), 0.5);
-    c.fillRect(x, y - a, g, a * 2);
+  c.fillStyle = wash(c, 0, hit - 74, 0, cam.h, [[0, "rgba(255,220,40,0)"], [0.45, `rgba(255,222,44,${(0.3 * fog).toFixed(3)})`], [0.62, `rgba(255,232,70,${(0.42 * fog).toFixed(3)})`], [1, `rgba(255,220,40,${(0.12 * fog).toFixed(3)})`]]);
+  c.fillRect(0, hit - 74, w, cam.h - hit + 74);
+  for (let lane = 0; lane < lanes; lane++) {
+    const x = ((lane + 0.5) * w) / lanes;
+    halo(c, x, hit, (w / lanes) * 0.62, "#FFE23A", 0.62 * on(lane));
+    halo(c, x, hit, (w / lanes) * 0.24, "#FFFFF0", 0.85 * on(lane));
+  }
+  c.restore();
+}
+
+function waveform(c: Ctx, cam: SignalCam, colour: string, y: number, ms: number, still: boolean): void {
+  const swell = still ? 0 : ease((ms - 420) / 700) * Math.min(1, Math.max(0, (2960 - ms) / 620));
+  if (swell <= 0.01) return;
+  c.save();
+  const pitch = cam.w / 45;
+  const wide = pitch * 0.44;
+  const bars: [number, number][] = [];
+  for (let i = 0; i < 45; i++) {
+    const u = (i + 0.5) / 45;
+    // A swell across the board with seven beats in it, as signed.
+    const hump = (0.2 + 0.8 * Math.sin(Math.PI * u) ** 0.8) * (0.4 + 0.6 * Math.abs(Math.sin(u * Math.PI * 7 + ms / 1400)));
+    bars.push([i * pitch + (pitch - wide) / 2, Math.max(2, cam.hit * 0.235 * hump * swell * (0.94 + 0.06 * Math.sin(i * 1.9 + ms / 150)))]);
+  }
+  const a = Math.min(1, swell * 1.4);
+  for (const [grow, ink, k] of [[3, colour, 0.12], [1.2, colour, 0.3], [0, inkMix(colour, "#FFFFFF", 0.22), 0.95], [-1.1, inkMix(colour, "#0B1030", 0.3), 0.7]] as const) {
+    if (grow > 0 && arcadeReducedEffects()) continue;
+    c.globalAlpha = a * k;
+    c.fillStyle = ink;
+    for (const [x, tall] of bars) if (tall + grow > 0) c.fillRect(x - grow, y - tall - grow, wide + 2 * grow, 2 * (tall + grow));
   }
   c.restore();
 }
 
 /** The string of a hold let go: it swings, wider and slower, and its light goes out. */
-function brokenString(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: LaneInk, ms: number, g: number, still: boolean): void {
-  const alive = still ? 0.16 : 1 - ease((ms - 1900) / 1000) * 0.84;
-  const swing = still ? 0.2 : ease((ms - 350) / 700) * (0.75 + 0.25 * Math.sin(ms / 90)) * (1 - 0.5 * ease((ms - 1500) / 1200));
+function brokenString(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: LaneInk, ms: number, still: boolean): void {
+  const alive = still ? 0 : Math.min(1, Math.max(0, (3150 - ms) / 750));
+  const swing = still ? 0.2 : ease((ms - 350) / 700) * (0.75 + 0.25 * Math.sin(ms / 90)) * (1 - 0.3 * ease((ms - 2000) / 1100));
   const mid = (y: number) => (signalX(cam, lane, lanes, y) + signalX(cam, lane + 1, lanes, y)) / 2;
   const top = cam.hit * 0.12;
+  const wide = cam.w / lanes;
   c.save();
   c.globalCompositeOperation = "lighter";
   for (const side of [-1, 1])
-    for (const [wide, alpha] of [[g * 3, 0.25], [g * 1.1, 1]] as const) {
-      c.globalAlpha = alpha * alive;
-      c.strokeStyle = wide > g * 2 ? ink.line : inkMix(ink.face, "#FFFFFF", 0.35);
-      c.lineWidth = wide;
-      c.beginPath();
-      for (let k = 0; k <= 32; k++) {
-        const y = top + ((cam.hit * 0.99 - top) * k) / 32;
-        const off = Math.sin((k / 32) * Math.PI) * (0.7 + 0.45 * Math.sin((k / 32) * Math.PI * 3 + ms / 260)) * (cam.w / lanes) * 0.88 * swing;
-        const x = mid(y) + side * off;
+    beam(c, inkMix(ink.line, "#FFFFFF", 0.32), alive, 2.4, () => {
+      for (let k = 0; k <= 40; k++) {
+        const y = top + ((cam.hit * 0.99 - top) * k) / 40;
+        const off = 0.08 + Math.sin((k / 40) * Math.PI) * (0.7 + 0.45 * Math.sin((k / 40) * Math.PI * 3 + ms / 260)) * 0.88 * swing;
+        const x = mid(y) + side * off * wide;
         if (k) c.lineTo(x, y);
         else c.moveTo(x, y);
       }
-      c.stroke();
-    }
+    });
+  // The spring it hung on, at the foot of its lane.
+  const spring = Math.max(0.14, alive) * (still ? 1 : ease((ms - 250) / 400));
+  for (let i = 0; i < 6; i++) {
+    const y = cam.hit - 5 - i * 11;
+    beam(c, ink.line, spring * (1 - i * 0.12), 1.3, () => {
+      c.moveTo(mid(y) - wide * 0.32, y);
+      c.lineTo(mid(y) + wide * 0.32, y);
+    });
+  }
   // The snap.
-  const flash = still ? 0 : Math.max(0, Math.min(1, (ms - 420) / 120)) * (1 - ease((ms - 1700) / 1100));
+  const flash = still ? 0 : Math.max(0, Math.min(1, (ms - 420) / 120)) * Math.min(1, Math.max(0, (3150 - ms) / 750));
   if (flash > 0) {
     const y = cam.hit * 0.84;
     const x = mid(y);
-    const beat = 0.85 + 0.15 * Math.sin(ms / 60);
+    const beat = 0.9 + 0.1 * Math.sin(ms / 60);
+    halo(c, x, y, cam.w * 0.36, "#D0449C", 0.62 * flash);
+    halo(c, x, y, cam.w * 0.13, "#FFB4F0", 0.6 * flash);
     c.globalAlpha = flash;
-    halo(c, x, y, cam.w * 0.24, "#E070D8", 0.75);
-    halo(c, x, y, cam.w * 0.07, "#FFFFFF", 1);
-    for (const [rx, ry] of [[cam.w * 0.24, g], [g, cam.hit * 0.13]] as const) fillShape(c, [[x - rx * beat, y], [x, y - ry], [x + rx * beat, y], [x, y + ry]], "#FFFFFF");
-    for (const d of [-1, 1]) fillShape(c, [[x - 14 * beat, y - 14 * d * beat], [x + g, y], [x + 14 * beat, y + 14 * d * beat], [x - g, y]], "#FFFFFF");
+    for (const [rx, ry] of [[cam.w * 0.26, 1.7], [2.4, cam.hit * 0.14]] as const) fillShape(c, [[x - rx * beat, y], [x, y - ry * beat], [x + rx * beat, y], [x, y + ry * beat]], "#FFFFFF");
+    star(c, x, y, cam.w * 0.075 * beat, "#FFFFFF", flash);
   }
   c.restore();
 }
 
 /** The lines that run down a lane as it goes out. */
-function lastPulse(c: Ctx, cam: SignalCam, lane: number, lanes: number, keep: number, ms: number, g: number): void {
+function lastPulse(c: Ctx, cam: SignalCam, lane: number, lanes: number, keep: number, ms: number): void {
   if (lane === keep) return;
   const order = (lane - keep + lanes) % lanes;
   const p = (ms - 380 - ((order - 1) * 1200) / Math.max(1, lanes - 2)) / 1250;
-  if (p <= 0 || p >= 1) return;
-  const y = cam.hit * p;
+  if (p <= 0) return;
+  // It comes to rest on the line and stays there, its lane's last light.
+  const y = Math.min(cam.hit - 1, cam.hit * p);
   c.save();
   c.globalCompositeOperation = "lighter";
-  c.globalAlpha = 0.95 - p * 0.3;
-  fillShape(c, slab(cam, lane, lanes, y - g, y + g, 0), inkMix(inkOf(lane).face, "#FFFFFF", 0.3));
+  const colour = inkOf(lane).line;
+  beam(c, inkMix(colour, "#FFFFFF", 0.25), p < 1 ? 0.95 : 0.8, 2.2, () => {
+    c.moveTo(signalX(cam, lane, lanes, y) + 2, y);
+    c.lineTo(signalX(cam, lane + 1, lanes, y) - 2, y);
+  });
   c.restore();
+}
+
+/** A loss's light: the lane kept lit, its rings, the lines that put the others out, the wave and the string. */
+function lossLight(c: Ctx, cam: SignalCam, lanes: number, keep: number, snapped: number, ms: number, still: boolean): void {
+  if (keep >= 0) {
+    const up = still ? 1 : ease((ms - 150) / 900);
+    const ink = inkOf(keep);
+    const x = ((keep + 0.5) * cam.w) / lanes;
+    const throb = still ? 0 : (ms % 900) / 900;
+    laneWire(c, cam, keep, lanes, inkMix(ink.face, "#FFFFFF", 0.1), 0.9 * up, cam.hit * (1 - 0.43 * up));
+    arches(c, cam, x, ink.line === "#F2C93A" ? "#C6A6FF" : ink.line, [0.15, 0.21, 0.27].map((r) => cam.w * (r + 0.02 * throb) * up), 0.9 * up);
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    halo(c, x, cam.hit, (cam.w / lanes) * 0.62, ink.face, 0.8 * up);
+    halo(c, x, cam.hit, (cam.w / lanes) * 0.22, "#FFFFFF", 0.5 * up);
+    c.restore();
+  }
+  for (let lane = 0; lane < lanes; lane++) lastPulse(c, cam, lane, lanes, keep, still ? 9999 : ms);
+  waveform(c, cam, snapped >= 0 ? inkOf(snapped).line : "#46D3F5", cam.hit * (snapped >= 0 ? 0.483 : 0.557), ms, still);
+  if (snapped >= 0) brokenString(c, cam, snapped, lanes, inkOf(snapped), ms, still);
 }
 
 /* ------------------------------------------------------------------ the frame */
 
-function frame(pass: PixelPass, state: BeatState, cam: SignalCam, end: SignedEnd | null, seen: LaneSeen[]): void {
+/** Paints the pixels, and hands back the finish's smooth light to lay over them. */
+function frame(pass: PixelPass, state: BeatState, cam: SignalCam, end: SignedEnd | null, seen: LaneSeen[]): ((over: Ctx) => void) | null {
   const { c, grid } = pass;
   const g = grid.g;
   const song = state.song!;
@@ -731,22 +837,11 @@ function frame(pass: PixelPass, state: BeatState, cam: SignalCam, end: SignedEnd
     const s = seen[lane];
     const age = s && good(s.judge) ? state.tick - s.tick : 99;
     const held = (state.holding[lane] ?? -1) >= 0;
-    struck[lane] = held ? 1 : Math.max(0, 1 - age / 16);
-    if (!end && struck[lane]! > 0) laneBeam(c, cam, lane, lanes, beamInk(lane), struck[lane]! * (held ? 0.75 : 0.9));
+    struck[lane] = held ? 1 : Math.min(1, Math.max(0, 1.5 - age / 12));
+    if (!end && struck[lane]! > 0) laneBeam(c, cam, lane, lanes, beamInk(lane), struck[lane]!);
   }
 
-  if (won) winLight(c, cam, lanes, ms, g, end!.still);
-  if (lost) {
-    if (keep >= 0) {
-      const up = end!.still ? 1 : ease((ms - 150) / 900);
-      const ink = inkOf(keep);
-      laneBeam(c, cam, keep, lanes, ink.line, 0.8 * up, 0);
-      const x = ((keep + 0.5) * cam.w) / lanes;
-      const throb = end!.still ? 0 : (ms % 900) / 900;
-      arches(c, cam, x, inkMix(ink.face, "#FFFFFF", 0.35), [0.14, 0.2, 0.26].map((r) => cam.w * (r + 0.03 * throb) * up), 0.9 * up, g);
-    }
-    if (!end!.still) for (let lane = 0; lane < lanes; lane++) lastPulse(c, cam, lane, lanes, keep, ms, g);
-  }
+  if (lost && keep >= 0) laneBeam(c, cam, keep, lanes, inkOf(keep).line, 0.82 * (end!.still ? 1 : ease((ms - 150) / 900)), 0);
 
   // The tiles, the far ones first. After the end whatever was still falling slides on past the line.
   const tiles = tilesOf(state, cam);
@@ -762,11 +857,6 @@ function frame(pass: PixelPass, state: BeatState, cam: SignalCam, end: SignedEnd
       shown += 1;
     }
   }
-  if (lost) {
-    if (snapped >= 0) brokenString(c, cam, snapped, lanes, inkOf(snapped), ms, g, end!.still);
-    waveform(c, cam, snapped >= 0 ? inkOf(snapped).line : "#46D3F5", cam.hit * (snapped >= 0 ? 0.483 : 0.557), ms, g, end!.still);
-  }
-
   // The line and the keys.
   c.fillStyle = "#080B1C";
   c.fillRect(0, cam.hit, cam.w, cam.h - cam.hit);
@@ -774,24 +864,18 @@ function frame(pass: PixelPass, state: BeatState, cam: SignalCam, end: SignedEnd
   c.fillRect(0, cam.hit - g / 2, cam.w, g);
   for (let lane = 0; lane < lanes; lane++) {
     const on = won ? (end!.still ? 1 : ease((ms - lane * 140) / 260)) : lost ? (lane === keep ? 0.75 : 0) : Math.min(1, struck[lane]! * 1.2);
-    key(c, cam, lane, lanes, won ? { ...inkOf(lane), face: "#FFF04A" } : inkOf(lane), on, lost || lit(lane) < 0.99 ? (1 - lit(lane)) * (lost ? 0.22 : 0.9) : 0, g, won ? "#FFF58A" : undefined);
+    key(c, cam, lane, lanes, won ? { ...inkOf(lane), face: "#FFF04A" } : inkOf(lane), on, lost || lit(lane) < 0.99 ? (1 - lit(lane)) * (lost ? 0.1 : 0.9) : 0, g, won ? "#FFF26A" : undefined);
     const s = seen[lane];
     if (!end && s && good(s.judge)) strikeBurst(c, cam, lane, lanes, inkOf(lane), (state.tick - s.tick) / 18, g);
     else if (!end && (state.holding[lane] ?? -1) >= 0) strikeBurst(c, cam, lane, lanes, inkOf(lane), 0.35 + 0.15 * (reducedMotion() ? 0 : Math.sin(state.tick / 3)), g);
-    if (won && on > 0) {
-      c.save();
-      c.globalCompositeOperation = "lighter";
-      halo(c, ((lane + 0.5) * cam.w) / lanes, cam.hit, (cam.w / lanes) * 0.7, "#FFD040", 0.6 * on);
-      halo(c, ((lane + 0.5) * cam.w) / lanes, cam.hit, (cam.w / lanes) * 0.24, "#FFFBE0", 0.6 * on);
-      c.restore();
-    }
-    if (lost && lane === keep) halo(c, ((lane + 0.5) * cam.w) / lanes, cam.hit, (cam.w / lanes) * 0.7, inkOf(lane).face, 0.8);
   }
 
   if (!end) {
     const choice = pillsOf(state, cam);
     if (choice) for (const p of choice.pills) pillArt(c, p, choice.from, choice.to, choice.lanes, g);
+    return null;
   }
+  return won ? (over) => winLight(over, cam, lanes, ms, end.still) : (over) => lossLight(over, cam, lanes, keep, snapped, ms, end.still);
 }
 
 /** A beatRev 16 round in the box's CSS px. */
@@ -802,7 +886,8 @@ export function drawBeatSignal(ctx: Ctx, state: BeatState, size: CanvasSize): vo
   const seen = laneSeen(ctx, state);
   noteHud({ label: "COMBO", value: String(state.combo), main: true });
   noteHud({ label: "CHOICES", value: `+${beatSongPoints(state).choices}`, gold: true });
-  pixelStage(ctx, "beat", size.width, size.height, arcadeReducedEffects() ? 0 : 0.34, (pass) => frame(pass, state, cam, end, seen));
+  let light: ((over: Ctx) => void) | null = null;
+  pixelStage(ctx, "beat", size.width, size.height, arcadeReducedEffects() ? 0 : 0.5, (pass) => void (light = frame(pass, state, cam, end, seen)));
 
   if (!end) {
     const lanes = songLanes(state.song!, state.tick + 1);
@@ -825,6 +910,11 @@ export function drawBeatSignal(ctx: Ctx, state: BeatState, size: CanvasSize): vo
         ctx.restore();
       }
     return;
+  }
+  if (light) {
+    ctx.save();
+    (light as (over: Ctx) => void)(ctx);
+    ctx.restore();
   }
   boxDim(ctx, end, size.width, size.height);
   bankedSign(ctx, end, size.width, size.height);
