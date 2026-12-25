@@ -1,5 +1,8 @@
 # Practice with no clock (plan, 24 December 2026)
 
+**Accepted by Joe, 25 December 2026: all 16 recommendations as they stand. Not to be built until the current gameplay batch has
+shipped.** The proof Joe asked for first is done: [all 47 puzzles pass](#the-proof), with one small fix to make in five of them.
+
 A plan and pictures only. No app code is changed on this branch. Read against `claude/gameplay-batch-dec22` at `31d546b69`.
 
 ## In short
@@ -16,11 +19,13 @@ A plan and pictures only. No app code is changed on this branch. Read against `c
   5. **An uncounted Practice row still leaks.** The season pass reads every row to decide which games you have played, so an
      untimed round should save no row at all.
 - **Name:** "No clock", beside "Timed", straight under the levels.
+- **Proved:** the server's grader marks all 47 as solved after 2 hours, at every level. After about 2 h 46 min, five of them
+  would lose the solve unless one small thing is fixed first (see [the proof](#the-proof)).
 - **Cost:** four pull requests. The biggest part is not the clock: it is fitting "Solved" into 47 different boxes.
 
 ## The pictures
 
-Drawn on the live screens of this branch: real deals, solved through the real buttons and graded by the server, with the
+Drawn on the live screens of this branch: real deals, solved through the real buttons and graded by the server's code, with the
 changes laid over them. The times and "Slips 2" are sample figures.
 
 | | 375 × 667 | 390 × 844 |
@@ -184,19 +189,42 @@ the time, the facts and the answer. The grader still works out a number inside, 
 **What is saved:** no Practice result. Only the usual fingerprint that stops a deal being answered twice, and one analytics
 event of its own kind.
 
-### The test
+### The proof
 
-I tried the idea outside the app, on one Normal deal of each puzzle. A scripted player solved it far too slowly, mostly taking
-between 10 minutes and 2 hours, and the server's own grader marked it twice.
+Run on 25 December 2026, outside the app and with no app code changed. Real Practice deals were solved far too slowly by scripted
+players and marked by the server's own grader. "Solved" means the grader itself called it a correct finish.
 
-| | Result |
-| --- | --- |
-| With the 24-hour limit | **38 of the 47 came back solved** |
-| With today's limit | 5 of those 38 lost the solve: Lightbender, Blueprint, Untangle and Codebreaker scored 0, Labyrinth 34 |
-| Pipeline | Late moves were ignored with today's limit and read with the long one, but my scripted answer wasn't a full solve either way |
-| Not proved | Trio, Ball Tracker, Crowns, Round Trip (no scripted player), Turntable, Safe Cracker, Lamplighter (the scripted player fails today's version even at full speed), Topsy-Turvy (solved, but the scripted player took only 45 seconds) |
+**Result: all 47 come back solved under the long limit, at Easy, Normal, Hard and Expert.**
 
-So the approach is sound, and the build must prove the other nine. This tested the grader, not the play screens.
+The nine that were still open, on five deals at each level (20 deals a puzzle, 180 in all):
+
+| Puzzle | Solved at 30 min | 2 hours | 3 hours | 23 hours | Same solve at 30 min with today's limit |
+| --- | --- | --- | --- | --- | --- |
+| Trio | 20 of 20 | 20 | 20 | 20 | 0: moves dropped |
+| Ball Tracker | 20 of 20 | 20 | **0** | **0** | 20 |
+| Crowns | 20 of 20 | 20 | 20 | 20 | 20 |
+| Round Trip | 20 of 20 | 20 | 20 | 20 | 0: moves dropped |
+| Turntable | 20 of 20 | 20 | **0** | **0** | 20 |
+| Safe Cracker | 20 of 20 | 20 | 20 | 20 | 20 |
+| Lamplighter | 20 of 20 | 20 | 20 | 20 | 20 |
+| Topsy-Turvy | 20 of 20 | 20 | 20 | 20 | 20 |
+| Pipeline | 20 of 20 | 20 | 20 | 20 | 0: moves dropped |
+
+- Each deal was also solved quickly on today's timed round, to show that the scripted player was right: 180 of 180.
+- Each was also sent in unfinished, to show that the long limit doesn't pass everything: 0 of 180 came back solved.
+- The earlier misses were the scripted players' fault, not the grader's: they didn't know the newest rules of these games.
+
+The other 38 were run again for longer: 36 on one deal at each level, and Gridlock and Chroma Lines on five. All were solved at
+about 2 hours (Forage, at 3 to 5 hours). At 20 hours or more, 35 were still solved; Blueprint, Untangle and Codebreaker were not.
+
+**The one fix needed.** Ball Tracker, Turntable, Blueprint, Untangle and Codebreaker read the time of each move as at most seven
+digits, which runs out at 2 hours 46 minutes. Any later move is silently thrown away, so a player who left the puzzle open for
+an afternoon would come back, solve it, and be told they hadn't. The fix is to allow eight digits. I tried that in a throwaway copy, and all
+five were then solved at 20 hours or more, at every level. It should apply to no-clock rounds only, so that every stored round reads
+exactly as before. Word Thief has the same limit, if it ever follows.
+
+**What this doesn't prove.** It tests the grader, not the play screens. The screens' own written-in clocks (Pipeline's
+especially), phones going to sleep, and very long move lists still need testing in the build.
 
 **Long move lists.** Several games cap how many moves they send. A person taking an hour could reach that
 in Polypotions (300), Turntable, Ball Tracker, Trio and Untangle (400 each), Pipeline (450) or Heave (800). The build must test
@@ -235,7 +263,7 @@ One new check would play an untimed round and prove that none of these changed.
 
 | Step | What | Size |
 | --- | --- | --- |
-| 1. Server | The mark, the long limit, the reply with no score, recording nothing, the new check, and proof for all 47 | Medium |
+| 1. Server | The mark, the long limit, eight-digit move times in five puzzles, the reply with no score, recording nothing, and a check that keeps all 47 proved | Medium |
 | 2. The way in, and a first six puzzles | The switch, still ring, Show answer, the answer screen without a score; Gridlock, Box Six, Kakuro, Crowns, Hanoi, Heave | Medium |
 | 3. The other 41 | "Solved" and facts in each box; Done for Forage and Trio; Pipeline's written-in clock; Bomb Defusal's resting face; Ballpark's wording | **Large** |
 | 4. Optional: carry on later | Save an unfinished board on the phone | Medium |
@@ -246,9 +274,11 @@ One new check would play an untimed round and prove that none of these changed.
 - **Online only at first.** Saved offline puzzles are sealed in advance as timed ones. Offline would need its own packs.
 - **Not in this build:** Word Thief and Minefield.
 
-## Decisions for Joe
+## Decisions
 
-| # | Decision | Recommendation |
+Joe accepted every recommendation on 25 December 2026.
+
+| # | Decision | Accepted |
 | --- | --- | --- |
 | 1 | Build it at all? | **Yes**, after the current gameplay batch has shipped, so the boxes have stopped moving |
 | 2 | Which puzzles? | **The 47.** Never the 11. Word Thief and Minefield later, if asked for |
