@@ -255,3 +255,8 @@ One shared line is waiting too: **has one life left**, in the arcade games with 
 | Round Trip | closed the loop | Their first closed loop. They can still open it and look for a shorter one until they press Finish | The stage already knows it |
 | Codebreaker | has one try left | One try left and the code not cracked | The stage already knows it |
 | Hanoi | placed the biggest ring | The largest ring lands on the gold post for the first time: the turning point, since every other ring stacks on it | The stage already knows it; not in the stored result, only in a replay |
+
+## Pictures
+
+`bun scripts/shots/event-ticker-shots.ts --out=<folder>` draws the signed sheets' own scenes in the real room screens (`--clips`: the
+busy rooms of 16, and one with Reduce Motion on). The build beside the signed sheets, and the clips: `screenshots/event-ticker-dec25/`.
