@@ -121,10 +121,15 @@ Nothing in this part has been changed. The option I would pick comes first.
 
 ## For the intro demos session
 
-`claude/intro-demos-dec24` was not on GitHub when this was written, and no staged demo captions were found on this branch. These are for it:
+The staged demo captions are on `claude/intro-demos-dec24` (read at 6882293dd): 106 games, all but Downhill and Slipstream. They were read against the corrected help, not replayed. No wrong rule or name was found. These are for that session:
+
+- **Straight apostrophes** where the app uses curly ones: Rummy Rush ("you're out"), Don’t Break the Chain ("charm's match"), Untangle ("can't" twice, "you're done").
+- **Codebreaker:** "Red: right place. Yellow: wrong". The help calls the yellow mark a ring and the red one a pin; the last caption says "All red pins".
+- **Skid:** "Arrows turn you". The help calls those tiles chevrons.
+- **Ball Tracker:** "Tap a paddle to turn it", then "Each marble flips the paddles". One word for both would be clearer.
 
 - **Checkout's saved demo** shows buttons reading "Undo dart" and "Reset round" (`src/puzzles/checkoutDemoView.tsx:117` and `:120`). The game's keys are arrows with no words.
-- **Hundred Metres:** the shorter intro line "Tap left, right, left, right." leaves out the jump, so it waits for a demo that teaches it (`src/lib/duel/instructions.ts:3148`).
+- **Hundred Metres:** the shorter intro line "Tap left, right, left, right." leaves out the jump, so it waits for a demo that teaches it (`src/lib/duel/instructions.ts:3148`). The new demo does ("Swipe up on gold to jump"), so the shorter line can go in once that branch lands.
 - **Crazy Golf's demo plan** (`docs/build-dec-2026/intro-guide/minigolf.md`) still uses the aim dots and the stroke count. Neither is drawn.
 - **Curl Champ's plan** (`intro-guide/curling.md`) mentions a gold arrow that was taken out on 24 December.
 - **Two bundled demos are on older deals** than the games use: `bubble-v15.json` (Coral Pop) and `inkbridge-v18.json` (Rainbow Bridge).
@@ -145,6 +150,10 @@ These describe the new looks in #876, so they are wrong until it merges. Change 
 | Downhill | Swipe down as the rings meet to push. | Swipe down as the two blue rings meet round your boots to push. |
 | Slipstream | Swipe up in a bend to climb the banking, then swipe down as you leave it to swoop: on the gold chevrons for a perfect swoop. | The same, ending "to dive: at the gold arrows on the high boards for the biggest burst." (see question 25) |
 | Slipstream | The mark on your energy is what a sprint held from here to the line would take. The bell rings for the last lap. | The bar at the bottom is your energy. The white mark is what a sprint held from here to the line would take; the bar turns amber when you have less than that. The bell rings for the last lap. |
+
+## Straight apostrophes in the help
+
+On top of the lines counted above, 24 live help lines used a straight apostrophe where the other 152 use a curly one: Landing Lights, Pipeline, Lightbender, Polypotions, Topsy-Turvy, Top Bins, Apex, Crazy Golf, The Divide, Downhill, Slipstream, Puck Rush, Vertigo, The Reactor, Night Shift, Coral Pop, Iron Wall, Fission, True Colours and Trio. Corrected, except The Reactor's score list, whose wording a check reads digit by digit.
 
 ## Cut text, small text and overflow
 

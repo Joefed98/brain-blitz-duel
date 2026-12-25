@@ -2117,7 +2117,7 @@ export const BUB_V16_STD_SPEC: StdSpec = {
   field: "bubbleRev",
   rev: BUB_REV_ROOTS,
   parts: [
-    { key: "core", label: "Bubbles cleared", max: BUB_V16_CORE_MAX, how: "an equal share for each of the reef's own bubbles, popped or dropped; your shots never add" },
+    { key: "core", label: "Bubbles cleared", max: BUB_V16_CORE_MAX, how: "an equal share for each of the reef’s own bubbles, popped or dropped; your shots never add" },
     { key: "chests", label: "Treasure", max: BUB_V16_CHESTS_MAX, how: `${BUB_V16_CHEST_EACH} for each of the ${BUB_V8_CHESTS} chests that falls` },
     { key: "shots", label: "Shots", max: BUB_V16_SHOTS_MAX, how: `clear the reef in ${BUB_V16_LEVELS.normal.par} shots on Normal for all of it, falling to 0 at ${BUB_V16_LEVELS.normal.none}` },
   ],

@@ -67,7 +67,7 @@ export function potionsAgreedInstructions(): PuzzleInstructions {
       { action: "The vial", detail: `is the spare with studs on its gold cap. It takes one pour in all game (${easy.uses} on Easy), so save it. Each bright stud is a pour left.` },
       { action: "Pouring out of the vial", detail: "is a normal pour, but emptying it gives no use back.", helpOnly: true },
       { action: "As many matching layers as fit", detail: "move together, as one pour. A refused pour costs nothing.", helpOnly: true },
-      { action: "Undo and Reset", detail: "are free: they take back the pour, the vial's use and the count, even after your last pour. The clock runs on.", helpOnly: true },
+      { action: "Undo and Reset", detail: "are free: they take back the pour, the vial’s use and the count, even after your last pour. The clock runs on.", helpOnly: true },
       { action: "Par", detail: `is the fewest pours that sort the rack, vial and all. You get ${POTIONS_AGREED.spare} more than par.`, helpOnly: true },
       { action: "Levels:", detail: `Easy is ${easy.flasks} flasks and a vial that takes ${easy.uses} pours, ${s(easy.timeLimitMs)}; Normal ${normal.flasks} flasks and one pour, ${s(normal.timeLimitMs)}; Hard ${hard.flasks} flasks of ${hard.capacity} layers, ${s(hard.timeLimitMs)}; Expert the same, but the second spare takes only the colour on its cap, ${s(expert.timeLimitMs)}.`, helpOnly: true },
     ],

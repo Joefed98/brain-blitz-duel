@@ -43,22 +43,22 @@ export const PATTERN_DEC22_HELP = {
   laser: puzzleScoreList({
     finish: "light all six gems in one shot that meets no bomb",
     speed: { max: LASER_GLASS_STD.speed, fullByS: LASER_REV4_FULL_BY_S, note: laserLevelTimes() || undefined },
-    bonuses: [{ label: "Mirrors", how: "the fewest mirrors the board can be lit with (par, shown) on the winning shot, less for each one over, nothing at twice that; the splitter isn't counted", max: LASER_GLASS_STD.mirrors }],
+    bonuses: [{ label: "Mirrors", how: "the fewest mirrors the board can be lit with (par, shown) on the winning shot, less for each one over, nothing at twice that; the splitter isn’t counted", max: LASER_GLASS_STD.mirrors }],
     unfinished: `your best single shot that met no bomb, ${LASER_GLASS_STD.perGem} a gem and up to ${LASER_GLASS_STD.earlyPerGem} more a gem for firing it early; a layout you never fired earns nothing`,
     total,
   }),
   gravity: puzzleScoreList({
     finish: "clear every board",
     speed: { max: PAR_MOVES_STD.speed, fullByS: TOPSY_SWITCH_LEVELS.normal.fullByS, note: `Easy ${TOPSY_SWITCH_LEVELS.easy.fullByS} s, Hard ${TOPSY_SWITCH_LEVELS.hard.fullByS} s, Expert ${TOPSY_SWITCH_LEVELS.expert.fullByS} s` },
-    bonuses: [{ label: "Tilts", how: "clear every board in the fewest tilts (par, shown), less for each one over, nothing at one and a half times that; the marbles' own rolls after a tray turn aren't counted", max: PAR_MOVES_STD.par }],
+    bonuses: [{ label: "Tilts", how: "clear every board in the fewest tilts (par, shown), less for each one over, nothing at one and a half times that; the marbles' own rolls after a tray turn aren’t counted", max: PAR_MOVES_STD.par }],
     unfinished: "the share of the marbles home, more for doing it early; wasted tilts take it down",
     total,
   }),
   pipes: puzzleScoreList({
     finish: "fill every pipe with water, every opening joined",
     speed: { max: PIPES_VALVE_STD.speed, fullByS: PIPES_VALVE_LEVELS.normal.fullByS, note: `Easy ${PIPES_VALVE_LEVELS.easy.fullByS} s, Hard ${PIPES_VALVE_LEVELS.hard.fullByS} s, Expert ${PIPES_VALVE_LEVELS.expert.fullByS} s; the last pipe filling stops the clock` },
-    bonuses: [{ label: "Turns", how: "the fewest quarter turns, either way (par, shown) for all of it, less for each one over, nothing at twice that; the valve isn't a turn, and turning back counts", max: PIPES_VALVE_STD.turns }],
-    unfinished: "the share of the pipes joined to the valve with every opening answered, beyond the deal's; water alone earns nothing",
+    bonuses: [{ label: "Turns", how: "the fewest quarter turns, either way (par, shown) for all of it, less for each one over, nothing at twice that; the valve isn’t a turn, and turning back counts", max: PIPES_VALVE_STD.turns }],
+    unfinished: "the share of the pipes joined to the valve with every opening answered, beyond the deal’s; water alone earns nothing",
     total,
   }),
   push: puzzleScoreList({

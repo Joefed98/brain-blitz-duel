@@ -99,7 +99,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // "speed points" for the brief's "speed bonus": the intro wording check rejects "speed bonus".
     numline: standardNumberIntro("numline"),
     kakuro: gridStandardIntro("kakuro"),
-    trio: `Find the goal's trios; bonuses for speed and extra trios. Up to ${roundMaxFor("trio")}.`,
+    trio: `Find the goal’s trios; bonuses for speed and extra trios. Up to ${roundMaxFor("trio")}.`,
     snap: `Catch the matches; bonuses for quick, clean taps. Up to ${roundMaxFor("snap")}.`,
     roundtrip: "Close the loop for 150, more for a short loop and a quick close. Up to {max}.",
     // Codebreaker (Dec 2026): standard/codebreakerRules.ts.
