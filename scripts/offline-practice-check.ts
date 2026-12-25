@@ -122,12 +122,45 @@ interface Shown {
 const REVEAL = "[data-answer-reveal]";
 const WAITING = "[data-offline-result]";
 
+/** A game that did not start: which of the phone's stores and the offline worker still answer (printed only, never asserted). */
+const whatAnswers = (page: Page) =>
+  Promise.race([
+    new Promise<string>((done) => setTimeout(() => done("the page itself does not"), 40_000)),
+    page
+      .evaluate(async () => {
+        const ask = (what: string, asked: Promise<unknown>) =>
+          Promise.race([
+            asked.then(() => `${what} yes`, (e) => `${what} fails (${String(e)})`),
+            new Promise<string>((done) => setTimeout(() => done(`${what} NO`), 5_000)),
+          ]);
+        const db = new Promise<IDBDatabase>((done, fail) => {
+          const open = indexedDB.open("joulz-offline");
+          open.onsuccess = () => done(open.result);
+          open.onerror = () => fail(open.error);
+        });
+        const use = (store: string, mode: IDBTransactionMode) =>
+          db.then((d) => new Promise<void>((done, fail) => {
+            const tx = d.transaction(store, mode);
+            tx.objectStore(store).count();
+            tx.oncomplete = () => done();
+            tx.onabort = () => fail(tx.error);
+          }));
+        const answers = [await ask("database", db)];
+        for (const store of ["packs", "runs"]) for (const mode of ["readonly", "readwrite"] as const) answers.push(await ask(`${store} ${mode}`, use(store, mode)));
+        answers.push(await ask("caches", caches.keys()), await ask("worker", fetch("/tiles/tower.webp")));
+        const files = (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).filter((r) => r.responseEnd === 0).map((r) => new URL(r.name).pathname);
+        return `${answers.join(", ")}; files still coming: ${files.join(" ") || "none"}`;
+      })
+      .catch((e) => String(e).slice(0, 200)),
+  ]);
+
 /** Opens a game and plays it to its end screen. */
 async function play(ph: Phone, game: PuzzleType, seed: number): Promise<Shown> {
   const { page } = ph;
   await page.goto(`${ph.origin}/practice?game=${game}&quick=1`, { waitUntil: "commit" });
   const started = await page.locator("[data-game-stage], [data-arcade-play]").first().waitFor({ timeout: 30_000 }).then(() => true, () => false);
   if (!started) {
+    console.log(`  what answers: ${await whatAnswers(page)}`);
     console.log(`  ${game} did not start: ${page.url()} "${(await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 240)}"`);
     return { started, end: null, score: null };
   }

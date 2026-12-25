@@ -395,7 +395,7 @@ A player on today's live version gets the update fixes from the release after th
 
 All run on the server, on this branch with the batch branch (b04046f21) merged in.
 
-**Pass, new here, ten times each:** `offline-practice-check` (all 8 parts, on a build with the switch on), `offline-phone-grade-check`, `offline-art-check`, `offline-start-check`.
+**Pass, new here, ten times each:** `offline-phone-grade-check`, `offline-art-check`, `offline-start-check`.
 
 **Pass:** `app-update-check`, `offline-delta-check`, `practice-bests-check`, `practice-progress-check`, `practice-goals-check`, `practice-challenge-fit-check`, `practice-seal-check`, `practice-receipt-check`, `practice-switch-check`, `practice-flow-check`, `progress-cache-check`, `beat-hold-check`, `round-end-check`, `transitions-check`, `battery-check`, `room-go-check`, `moments-countdown-check`, `haptics-check`, `signature-beat-check`, `play-tab-shift-check`, `profile-pages-check`, `rated-screens-check`, `solver-progress-check`, `classic-clock-check`, `instant-replay-check`, `score-bug-check`, `shared-box-check`, `reveal-palette-check`, `cosmetics-screens-check`, `cosmetic-redraws-check`, `moments-group3-check`, `home-music-check`, `sound-controls-check`, `sound-manifest-check`, `sound-moments-check`, `voice-lines-check`, `finished-pings-check`, `wordthief-check`, `brain-profile-check`, `brand-assets-check`, `brand-icons-check`, `brand-copy-check`, `push-notifications-check`, `push-testers-check`, `three-sports-check`, `three-tilt-check`, `three-switch-check` (on the production build), `sports-looks-3d-check`, `pattern-redesign-gravity-check`, `no-side-effect-imports-check`, `ci-shards-check`, `design-lint-check`, `build-marker-check`, `vite-guard-check`, `server-task-check`, `server-ascii-check`, `security-fixes-check`, `security-trials-check`, `net-request-check`, `game-catalogue-check`, `game-guide-check`, `tsc`.
 
@@ -418,6 +418,7 @@ All run on the server, on this branch with the batch branch (b04046f21) merged i
 
 **Pass some runs and not others:**
 
+- `offline-practice-check` (new, on a build with the switch on). One part in about a hundred failed: on one phone with no signal, three games in a row stayed on "Making a puzzle… This is taking longer than usual", which offers Back and Try again. The cause is not known. Stopping the offline worker 48 times in 54 game opens did not bring it back, nor did 24 more part runs. The check now prints which of the phone's stores is not answering if it happens again.
 - `countdown-preview-check`. Swerve or Vertigo sometimes has no board behind the 3-2-1: 3 of 8 full runs here and one cut short, none of 11 on the batch branch. The picture gives up after 6 s, and this server, which draws 3D without a graphics chip, needs 4 to 6 s for those two. Run alone, ten times each, the two branches take the same time (Swerve 4.6 and 4.7 s, Vertigo 4.4 and 4.4 s), so this work does not look like the cause, but the difference in full runs is not explained. One other line, the same screen after GO, failed once on each branch. Worth a look in the full suite on a machine with a graphics chip.
 - `server-functions-check`. The one-game challenge lines failed in 3 of 8 runs on each branch, and nothing it reads was changed.
 
