@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Joulz icon E, built</title>
+<meta name="claude:search" content="Review page for an app icon: a gold lightning bolt on black running down to navy. Shows the icon before and after a fix at every size from 1024 down to 16 px, eleven iPhone launch images, and filmstrips of the opening animation at two phone sizes, settling from navy to black.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#262F45;--panel:#171D2B;--ink:#EEF2FF;--ink2:#B5C6DD;--ink3:#A9B4D2;--gold:#E2C07A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:36px 20px 56px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;font-weight:800;font-stretch:115%;margin:0 0 12px;max-width:24ch}
+h2{font-size:24px;line-height:1.2;font-weight:800;font-stretch:110%;margin:44px 0 8px}
+h3{font-size:17px;margin:20px 0 8px}
+p{max-width:68ch;margin:0 0 12px;color:var(--ink2)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair>div>img{width:100%;display:block;border-radius:22.5%}
+.pair b{display:block;margin:0 0 8px}.pair .new b{color:var(--gold)}
+.sizes{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:16px}
+.sizes img{border-radius:22.5%;display:block}
+.zoom{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.zoom img{width:100%;display:block;image-rendering:pixelated}
+figure{margin:0}figcaption{font-size:13px;line-height:18px;color:var(--ink3);margin-top:4px}
+.round{border-radius:50%!important}
+.scroll{overflow-x:auto;display:flex;gap:10px;padding-bottom:12px}
+.scroll figure{flex:none}.scroll img{display:block;border-radius:10px}
+table{border-collapse:collapse;width:100%;max-width:560px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid #3A4663}th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--ink3);font-weight:600}
+td.n{color:var(--gold);font-weight:700}
+</style>
+</head>
+<body><main>
+<h1>Icon E now reads down to 16 px</h1>
+<p>The foot’s gold is lifted and the navy is deeper, at every size. At 32 px and under, the tail is lifted a little more. The bolt’s outline has not moved.</p>
+<div class="pair" id="pair"></div>
+<h2>How clearly the bolt’s foot stands off the navy</h2>
+<p>Average contrast over the lowest third of the bolt. Higher is clearer. C3 is the icon you signed before.</p>
+<table><thead><tr><th>Size</th><th>C3</th><th>E before</th><th>E now</th></tr></thead><tbody>
+<tr><td>29 px</td><td>7.4</td><td>5.1</td><td class="n">7.5</td></tr>
+<tr><td>16 px</td><td>7.5</td><td>4.2</td><td class="n">7.2</td></tr></tbody></table>
+<h2>The opening settles from navy to black</h2>
+<p>The page starts on the same picture as the launch image. The navy holds for a moment, then fades as the bolt charges, and is gone before Home appears. The biggest change between two frames is 4 levels out of 255. Home still arrives at 1.11 seconds.</p>
+<div id="film"></div>
+<h2>The 11 iPhone launch images</h2>
+<div class="scroll" id="launch" tabindex="0" aria-label="Launch images"></div>
+<p>Shown reduced. These frames come from a production build in a browser, not from a phone.</p>
+<script>
+{
+const fig=(src,w,cap,x="")=>`<figure><img src="${src}" width="${w}" alt="" ${x}><figcaption>${cap}</figcaption></figure>`;
+document.getElementById("pair").innerHTML=[["before","Before","The E you picked"],["after","Now",""]].map(([d,n])=>`<div class="${d==="after"?"new":""}"><b>${n}</b><img src="${d}/1024.png" alt="${n}, 1024 px"><div class="sizes">${[180,120,60,32,29,16].map(z=>fig(`${d}/${z}.png`,z,z)).join("")}${fig(`${d}/round.png`,96,"Android",'class="round"')}</div><div class="zoom">${[32,29,16].map(z=>fig(`${d}/${z}.png`,z,z+" enlarged")).join("")}</div></div>`).join("");
+const F=[["0","Start"],["170","170 ms"],["340","340 ms"],["510","510 ms"],["680","Charged"],["leave-60","Leaving, 60 ms"],["leave-130","130 ms"],["leave-165","165 ms"],["home","Home"]];
+document.getElementById("film").innerHTML=["375x667","390x844"].map(s=>`<h3>${s.replace("x"," × ")}</h3><div class="scroll" tabindex="0" aria-label="Filmstrip at ${s}">${F.map(([f,c])=>fig(`film/${s}-${f}.webp`,124,c)).join("")}</div>`).join("");
+document.getElementById("launch").innerHTML=["750x1334","828x1792","1125x2436","1242x2688","1170x2532","1284x2778","1179x2556","1290x2796","1206x2622","1320x2868","1260x2736"].map(s=>fig(`launch/${s}.webp`,120,s.replace("x"," × "))).join("");
+}
+</script>
+</main></body></html>

@@ -4,7 +4,7 @@ import { dealt, ending } from "./_logicB";
 import type { Recipes } from "./recipe";
 
 /** The shortest tour drawn with one drag from the start town, for `legs` of its legs; `finish` presses Finish. */
-async function drive(page: Page, legs: (towns: number) => number, finish = false) {
+export async function drive(page: Page, legs: (towns: number) => number, finish = false) {
   const p = await dealt<RoundTripPuzzleData>(page, "[data-lb='roundtrip']");
   const { tour } = heldKarp(roundTripCosts(p));
   const from = tour.indexOf(0);

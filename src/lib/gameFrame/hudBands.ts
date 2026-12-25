@@ -49,10 +49,10 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // drawn to 15.6 from the top (hud-bands-check), less 3 units; the pad's shadow runs to 14 from the foot, so nothing is
   // cut there. Cut with the panels hidden too. (tiltRev 13's band was 118 and 175, the bare oak round its disc.)
   tilt: { top: 12, hidden: true, stamp: ["tiltRev", 15] },
-  // Mahjong: a matched pair lifting to 42.3.
-  // mahjongRev 4 (Overcharge, stage 12 O4) draws mahjongRev 2's and 3's worlds exactly (the window is the DOM feel layer)
-  // and every level dealt it, so its band is theirs. mahjongRev 6 (the bridges, 22 Dec 2026): the same highest draw, 42.3.
-  mahjong: { top: 39, stamp: ["mahjongRev", 6] },
+  // Mahjong: the signed table (24 Dec 2026) stands its back row 12.6 from the world's top, a picked tile's glow above it,
+  // so only the baize's edge is cut. The old table's band, 39, cut that row of tiles in half on a computer. (hud-bands-check
+  // can't see it: the signed table is painted as one full-width layer, which it takes for the backdrop.)
+  mahjong: { top: 4, stamp: ["mahjongRev", 6] },
 };
 
 /**

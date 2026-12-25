@@ -445,7 +445,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
   const data: ChainPuzzleData | null = puzzle.type === "chain" ? puzzle : null;
   const [taps, setTaps] = useStageState<ChainTap[]>(stateKey, "chainTaps2", () => []);
   const [ended, setEnded] = useStageState<ChainBreak | null>(stateKey, "chainEnded", () => null);
-  useGoalText(data?.chainLevel ? `Tap ${chainRules(data).length} charms, following the cycle` : null);
+  useGoalText(data?.chainLevel ? `Tap ${chainRules(data).length} charms in the order shown` : null);
   const calibrated = data?.chainClockRev === 1;
   // A foreground clock correction must never rewind the drain or reorder a restored log (including spare taps).
   const latest = useRef(taps.at(-1)?.t ?? 0);

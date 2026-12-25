@@ -724,12 +724,12 @@ export async function challengeFinalBoard(
   const { room, meta } = found;
   const fresh = (await attemptFor(client, room.id, attempt.user_id)) ?? attempt;
   const { attempt: current } = await attemptView(client, room, fresh, nowMs);
-  if (!current.finished_at && nowMs < msOf(room.closes_at))
+  // Closed at the end of its week, or early because it holds a game retired since: no more rounds can be played.
+  const closed = nowMs >= msOf(room.closes_at) || retiredClosed(room);
+  if (!current.finished_at && !closed)
     return { ok: false, message: "Finish your rounds first." };
   const all = slotted(await boardAttemptsIn(client, room));
-  const people = all.filter(
-    (a) => a.finished_at !== null || a.id === attempt.id || nowMs >= msOf(room.closes_at),
-  );
+  const people = all.filter((a) => a.finished_at !== null || a.id === attempt.id || closed);
   const data = orThrow(await readAsyncRoomResults(client, room.id), "challenge");
   const privs = await privateHalves(client, room.id);
   const rows = boardRows(
@@ -766,6 +766,7 @@ export async function challengeFinalBoard(
       isCreator: attempt.user_id === meta.created_by,
       creatorName: all.find((a) => a.user_id === meta.created_by)?.display_name ?? null,
       expiresAt: msOf(room.closes_at),
+      ...(closed ? { closed } : {}),
     },
   };
 }

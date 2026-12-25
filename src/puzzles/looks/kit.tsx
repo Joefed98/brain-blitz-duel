@@ -40,6 +40,15 @@ export function Spark({ className = "", style }: { className?: string; style?: C
   );
 }
 
+/** A slim star, as the signed finishes throw it: a long level ray, a short upright one and a small bright heart. */
+export function Glint({ className = "" }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="-50 -50 100 100" className={`wk-spark ${className}`}>
+      <path d="M-50 0Q-8 -1.600 -3.800 -3.800Q-1.600 -7 0 -23Q1.600 -7 3.800 -3.800Q8 -1.600 50 0Q8 1.600 3.800 3.800Q1.600 7 0 23Q-1.600 7 -3.800 3.800Q-8 1.600 -50 0Z" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** The signed box's own word for a stored part ("Finish" reads "Grid"): the name only, never the figure beside it. */
 export const partLabel = (labels: Readonly<Record<string, string>>, part: BoxPart): string => labels[part.name] ?? part.name;
 

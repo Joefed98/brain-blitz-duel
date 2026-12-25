@@ -10,6 +10,7 @@ import {
 import { UnblockCarArt, UnblockExitFx, UnblockLot, useUnblockShape, type UnblockLook } from "@/components/puzzles/pattern/unblockArt";
 
 import { GridlockLot, MARK_NAMES, lotGates } from "@/components/puzzles/pattern/looks/GridlockLot";
+import { useStageGoal } from "@/components/duel/GameFrame";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { PlayActions, PlayCount } from "@/components/frame/Placement";
 import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
@@ -291,6 +292,8 @@ export function UnblockPuzzle({
   const N = lot.cols;
   // unblockRev 6: Normal and above, every marked car home at once (Easy: the gold car alone, no gates).
   const gates = puzzle.gates;
+  // The goal line (read out on a phone, drawn in a computer's side panel) names what this board needs.
+  useStageGoal("unblock", gates ? "Every marked car to its gate at once" : null);
   const free = usesPatternDec22(puzzle, "unblock");
   const look = unblockLook(puzzle);
   const lit = look === "lit";
@@ -350,6 +353,7 @@ export function UnblockPuzzle({
   const ending = useLookFinish("unblock", !free);
   const drag = useDragSnap<number>({
     disabled: locked || escaping || ending !== null,
+    onAbandon: () => setGhost(null),
     onMove: (info) => {
       const vehicle = vehicles.find((v) => v.id === info.item);
       if (!vehicle) return;

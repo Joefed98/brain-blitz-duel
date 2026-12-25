@@ -77,6 +77,8 @@ type Item = { id: string; kind: string; animated?: boolean };
 const catalogue = [
   ...(JSON.parse(readFileSync(join(ROOT, "docs/art/wave-2/catalogue.json"), "utf8")).items as Item[]),
   ...(JSON.parse(readFileSync(join(ROOT, "docs/art/wave-4/catalogue.json"), "utf8")).items as Item[]),
+  // The shop art build's four new items (24 Dec 2026, pre-approved by Joe with the build).
+  ...(JSON.parse(readFileSync(join(ROOT, "docs/art/wave-5/catalogue.json"), "utf8")).items as Item[]),
 ];
 const byId = new Map(catalogue.map((i) => [i.id, i]));
 const ids = Object.keys(REDRAWN_ART_ON);

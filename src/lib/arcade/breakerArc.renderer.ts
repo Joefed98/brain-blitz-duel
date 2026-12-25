@@ -7,6 +7,7 @@
  * projected (`arcView`), so every edge drawn stays within 2 px of what collides. Light, rings and debris are extra.
  * Display only: it reads the state and never writes to it.
  */
+import { cutSince } from "./demoFeed";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import {
@@ -1029,7 +1030,7 @@ export function drawBreakerArc(ctx: Ctx, s: BrkState, size: FootSize): void {
   });
   const key = `${W}x${H}:${pixelsPerUnit(ctx)}`;
   let m = memos.get(ctx);
-  if (!m || s.tick < m.tick || m.size !== key || m.bricks.length !== s.bricks.length) {
+  if (!m || cutSince(m) || s.tick < m.tick || m.size !== key || m.bricks.length !== s.bricks.length) {
     m = { tick: s.tick, size: key, bricks: s.bricks.slice(), rows: [], moments: [], turns: [], losses: s.losses, powerUps: s.powerUps, last: null, ball: null };
     memos.set(ctx, m);
   }

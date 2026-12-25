@@ -177,7 +177,7 @@ export const NIGHTSHIFT_STD_SPEC_HEIST: StdSpec = {
   rev: SHIFT_REV_HEIST,
   parts: [
     { key: "core", label: "Gold and escapes", max: NS_CORE_MAX, of: NS_CORE_UNITS, item: "step", how: "10 for each gold bar held or carried out, 20 for each floor escaped with its gold" },
-    { key: "time", label: "Speed", max: NS_TIME_MAX, of: 1, item: "clear", how: "all three floors escaped; full by the deal's target time, nothing at the buzzer" },
+    { key: "time", label: "Speed", max: NS_TIME_MAX, of: 1, item: "clear", how: "all three floors escaped; full by the deal’s target time, nothing at the buzzer" },
     { key: "unseen", label: "Unseen", max: NS_UNSEEN_MAX, of: NS_FLOORS, item: "floor", how: `${NS_UNSEEN_FLOOR} for each floor escaped without being spotted, ${NS_UNSEEN_ALL} more for a perfect heist, all three` },
   ],
 };

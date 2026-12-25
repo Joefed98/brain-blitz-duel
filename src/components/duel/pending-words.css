@@ -1,0 +1,74 @@
+/* A word on its way to the server (PendingWords.tsx): outlined while it is only sent, red once it is refused. */
+.pw-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+.pw-word {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 144px;
+  transform: translate(-50%, calc(-100% - 40px));
+  animation: pw-lift 140ms ease-out;
+}
+.pw-text {
+  max-width: 100%;
+  padding: 4px 12px;
+  border: 2px dashed var(--jz-cyan);
+  border-radius: 8px;
+  background: var(--jz-surface);
+  color: var(--jz-text);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+.pw-why {
+  margin-top: 4px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--jz-surface);
+  color: var(--jz-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+/* Refused: it says so, then drops back to where it was sent from (REFUSED_MS). */
+.pw-word[data-pending-word="refused"] {
+  animation: pw-return 700ms ease-in both;
+}
+.pw-word[data-pending-word="refused"] .pw-text {
+  border-style: solid;
+  border-color: var(--jz-loss);
+}
+/* A word already found is no mistake: it goes back without the red. */
+.pw-word[data-pending-known] .pw-text {
+  border-color: var(--jz-text-3);
+}
+@keyframes pw-lift {
+  from {
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  to {
+    transform: translate(-50%, calc(-100% - 40px));
+  }
+}
+@keyframes pw-return {
+  0%,
+  60% {
+    transform: translate(-50%, calc(-100% - 40px));
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pw-word,
+  .pw-word[data-pending-word="refused"] {
+    animation: none;
+  }
+}

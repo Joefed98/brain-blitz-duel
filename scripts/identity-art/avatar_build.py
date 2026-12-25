@@ -242,24 +242,95 @@ def colour_mat(colour, role="fill"):
 
 
 def carbon(name):
-    """Carbon fibre: a fine diagonal weave under a deep clear coat."""
+    """Carbon fibre (24 Dec 2026, the shop art build: the weave now reads at the card's size): a real 2 x 2 twill, each
+    tow a rounded band of fine threads that shines along its own direction, under a deep clear coat."""
     m, nt, p = ia._principled(name)
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
     mp.inputs["Rotation"].default_value = (0, 0, math.radians(45))
-    mp.inputs["Scale"].default_value = (16, 16, 16)
-    ck = nt.nodes.new("ShaderNodeTexChecker")
-    ck.inputs["Color1"].default_value = ia.hexc("#15181F")
-    ck.inputs["Color2"].default_value = ia.hexc("#4A5163")
+    mp.inputs["Scale"].default_value = (1 / (4.6 * ia.S),) * 3
     nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
-    nt.links.new(mp.outputs["Vector"], ck.inputs["Vector"])
-    nt.links.new(ck.outputs["Color"], p.inputs["Base Color"])
-    p.inputs["Metallic"].default_value = 0.35
-    p.inputs["Roughness"].default_value = 0.32
-    p.inputs["Anisotropic"].default_value = 0.6
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(mp.outputs["Vector"], sep.inputs[0])
+
+    def f(op, x, y=None):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        for i, v in enumerate((x, y)):
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            elif v is not None:
+                nt.links.new(v, n.inputs[i])
+        return n.outputs[0]
+
+    x, y = sep.outputs[0], sep.outputs[1]
+    # A 2 x 2 twill: the warp is on top where (column + row) mod 4 is under 2.
+    over = f("LESS_THAN", f("FLOORED_MODULO", f("ADD", f("FLOOR", x), f("FLOOR", y)), 4.0), 2.0)
+    bow = lambda t: f("SUBTRACT", 1.0, f("POWER", f("ABSOLUTE", f("SUBTRACT", f("MULTIPLY", f("FRACT", t), 2.0), 1.0)), 2.6))
+    thread = lambda t: f("MULTIPLY_ADD", f("SINE", f("MULTIPLY", t, 44.0)), 0.10)
+    pick = lambda a_, b_: f("ADD", f("MULTIPLY", over, a_), f("MULTIPLY", f("SUBTRACT", 1.0, over), b_))
+    h = pick(bow(x), bow(y))
+    shade = f("ADD", f("MULTIPLY", h, pick(1.0, 0.42)), f("MULTIPLY", pick(f("SINE", f("MULTIPLY", x, 44.0)), f("SINE", f("MULTIPLY", y, 44.0))), 0.07))
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    el = ramp.color_ramp.elements
+    el[0].position, el[0].color = 0.05, ia.hexc("#020308")
+    el[1].position, el[1].color = 1.0, ia.hexc("#46506A")
+    nt.links.new(shade, ramp.inputs[0])
+    nt.links.new(ramp.outputs[0], p.inputs["Base Color"])
+    bm = nt.nodes.new("ShaderNodeBump")
+    bm.inputs["Strength"].default_value = 0.35
+    bm.inputs["Distance"].default_value = 0.6 * ia.S
+    nt.links.new(h, bm.inputs["Height"])
+    nt.links.new(bm.outputs["Normal"], p.inputs["Normal"])
+    p.inputs["Metallic"].default_value = 0.6
+    p.inputs["Roughness"].default_value = 0.30
     p.inputs["Coat Weight"].default_value = 1.0
-    p.inputs["Coat Roughness"].default_value = 0.03
+    p.inputs["Coat Roughness"].default_value = 0.02
+    # The visor's cyan caught along every edge that turns away: the body stands out of its dark disc.
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.5
+    p.inputs["Emission Color"].default_value = ia.hexc("#12C8FF")
+    nt.links.new(f("MULTIPLY", f("POWER", lw.outputs["Facing"], 3.2), 1.5), p.inputs["Emission Strength"])
     return m
+
+
+def light_trail(name, colour, a0, tilt, turn, r=45.0, sweep=300.0, width=2.5, z0=0.12, z1=0.80):
+    """Neon Glow's trail: a ribbon of light flying round the figure, thick and white-hot at its head, thinning to
+    nothing behind it; low over the well at the back, above the figure at the front, so it really goes round."""
+    n = 90
+    frame = ia.Frame(50, 50)
+    pts, radii = [], []
+    for i in range(n):
+        t = i / (n - 1)
+        q = math.radians(a0 + sweep * t)
+        x, y = r * math.cos(q), r * tilt * math.sin(q)
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        px, py = 50 + x * c - y * s, 50 + x * s + y * c
+        front = 0.5 + 0.5 * math.sin(q)  # 1 at the near side
+        X, Y = frame.xy((px, py))
+        pts.append((X, Y, z0 + (z1 - z0) * front))
+        radii.append(max(0.04, t ** 1.4))
+    out = []
+    for k, (w, m) in enumerate(((1.0, ia.glow(f"{name}.c", colour, 1.8)), (0.36, emit(f"{name}.h", "#FFFFFF", 1.4)))):
+        cu = bpy.data.curves.new(name, "CURVE")
+        cu.dimensions = "3D"
+        cu.bevel_depth = width * w * ia.S
+        cu.bevel_resolution = 4
+        cu.use_fill_caps = True
+        sp = cu.splines.new("POLY")
+        sp.points.add(n - 1)
+        for i, ((X, Y, Z), rd) in enumerate(zip(pts, radii)):
+            sp.points[i].co = (X, Y, Z + k * width * 0.7 * ia.S, 1.0)
+            sp.points[i].radius = rd
+        ob = bpy.data.objects.new(name, cu)
+        bpy.context.collection.objects.link(ob)
+        cu.materials.append(m)
+        out.append(ob)
+    return out
+
+
+def light_trails():
+    return light_trail("trail.cyan", "#10D4FF", 200, 0.80, -24, sweep=285) + light_trail("trail.pink", "#FF1FA8", 5, 0.86, 30, sweep=205) + light_trail("trail.cyan2", "#10D4FF", 95, 0.34, 58, sweep=125) + light_trail("trail.pink2", "#FF1FA8", 275, 0.34, -62, sweep=112)
 
 
 def comic(name):
@@ -675,6 +746,12 @@ def apply_variant(b, v, gems):
         set_mat(b.main, emit("mask", "#FFFFFF", 4.0))
         set_mat(others, black())
         bpy.context.scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.0
+    if v == "trail-light":
+        # Not published: the trails alone, their light on black (neon_halo lays its glow into the gloss).
+        set_mat(others + b.main, black())
+        b.extras += light_trails()
+        bpy.context.scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.0
+        return
     if v == "figure-mask":
         # Not published: every part of the figure white, the disc black (neon_halo keeps the halo off the figure).
         white = emit("fig", "#FFFFFF", 4.0)
@@ -691,6 +768,12 @@ def apply_variant(b, v, gems):
             set_mat(b.main, m)
         line = emit("neon", "#FFFFFF", 3.0) if v == "neon-base" else black()
         b.extras += main_outline_tubes(b, 0.65 * ia.S, line, lift=0.006)
+        # Two trails of light round the player's colour (24 Dec 2026, the shop art build): cyan one way, magenta the
+        # other. They keep their own colours: black in the mask and the gloss, so the app never tints them.
+        trails = light_trails()
+        if v != "neon-base":
+            set_mat(trails, black())
+        b.extras += trails
         # The halo is added after the render, from the mask (neon_halo): a soft glow can't be a solid in Blender.
     elif v == "chrome":
         set_mat(b.main, ia.chrome("chrome"))
@@ -698,6 +781,14 @@ def apply_variant(b, v, gems):
         set_mat(b.main, ia.holographic("holo"))
     elif v == "carbon":
         set_mat(b.main, carbon("carbon"))
+        # A polished silver edge on the body and round the disc, and every cyan light turned up (the visor burns).
+        silver = ia.metal("carbon.silver", ("#FFFFFF", "#DCE4F0", "#8E9AB0", "#F2F6FF"), "polished")
+        b.extras += main_outline_tubes(b, 1.7 * ia.S, silver, lift=0.006, field_top=False)
+        b.extras.append(ia.tube("carbon.rim", ia.circle(47.6, 50, 50), ia.Frame(50, 50), 0.10, 1.5 * ia.S, silver))
+        hot = ia.glow("carbon.cyan", "#1FE6FF", 5.0, glass="#0BA8C8")
+        for ob in b.rest:
+            if ob.data and ob.data.materials and ob.data.materials[0] and ob.data.materials[0].name.startswith("cyan"):
+                set_mat([ob], hot)
     elif v == "lightning-core":
         set_mat(b.main, ia.lightning_core("core"))
         b.extras += ia.current_ring(ia.Frame(50, 50)) if hasattr(ia, "current_ring") else [
@@ -790,7 +881,7 @@ def neon_halo(folder, px):
     mask = Image.open(folder / "neon-mask.png").convert("L")
     figure = Image.open(folder / "figure-mask.png").convert("L")
     glow = mask.filter(ImageFilter.GaussianBlur(px * 0.05))
-    halo = ImageChops.multiply(glow, ImageChops.invert(figure)).point(lambda v: min(255, int(v * 1.6)))
+    halo = ImageChops.multiply(glow, ImageChops.invert(figure)).point(lambda v: min(255, int(v * 2.3)))
     rgb = ImageChops.add(base.convert("RGB"), Image.merge("RGB", (halo, halo, halo)))
     alpha = ImageChops.lighter(base.getchannel("A"), halo)
     out = rgb.copy()
@@ -798,6 +889,14 @@ def neon_halo(folder, px):
     out.save(folder / "neon-base.png")
     ImageChops.lighter(mask, halo).convert("RGBA").save(folder / "neon-mask.png")
     (folder / "figure-mask.png").unlink()
+    # The trails' own glow, in their colours: screened with the gloss, so it falls on the figure and the disc alike.
+    trail = Image.open(folder / "trail-light.png").convert("RGB")
+    gloss = Image.open(folder / "neon-gloss.png").convert("RGBA")
+    soft = ImageChops.add(trail.filter(ImageFilter.GaussianBlur(px * 0.012)).point(lambda v: int(v * 0.8)), trail.filter(ImageFilter.GaussianBlur(px * 0.04)).point(lambda v: min(255, int(v * 1.7))))
+    lit = ImageChops.screen(gloss.convert("RGB"), soft)
+    lit.putalpha(ImageChops.lighter(gloss.getchannel("A"), soft.convert("L")))
+    lit.save(folder / "neon-gloss.png")
+    (folder / "trail-light.png").unlink()
 
 
 # ----------------------------------------------------------------------------------- jewellery (Joe, 28 Nov 2026)
@@ -1182,12 +1281,13 @@ def main():
             (out / rec["id"] / "figure-mask.gem.png").unlink(missing_ok=True)
             (out / rec["id"] / "main-mask.gem.png").unlink(missing_ok=True)
         if "neon-mask" in variants:
-            apply_variant(b, "figure-mask", gems)
-            tmp = out / rec["id"] / "figure-mask.full.png"
-            ia.render(tmp)
-            Image.open(tmp).resize((px, px), Image.LANCZOS).save(out / rec["id"] / "figure-mask.png")
-            tmp.unlink()
-            restore(b, saved)
+            for extra in ("figure-mask", "trail-light"):
+                apply_variant(b, extra, gems)
+                tmp = out / rec["id"] / f"{extra}.full.png"
+                ia.render(tmp)
+                Image.open(tmp).resize((px, px), Image.LANCZOS).save(out / rec["id"] / f"{extra}.png")
+                tmp.unlink()
+                restore(b, saved)
             neon_halo(out / rec["id"], px)
 
 

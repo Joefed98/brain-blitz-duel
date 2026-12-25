@@ -429,7 +429,8 @@ export const minesweeperPuzzle: PuzzleDefinition = {
     finishMs: MINEFIELD_FINISH_MS,
     Box: DetectorBox,
     // The signed line, from the stored safe squares and hits; on a loss the count still covered is not stored, so the reveal's stands.
-    line: ({ correct, extra: { safe, hits } }) => (correct && typeof safe === "number" ? `${safe} safe squares, ${hits === 0 ? "no hits" : hits === 1 ? "1 hit" : `${String(hits)} hits`}` : null),
+    // Counted beyond the free opening, as the reveal and the breakdown count them ("49 of 49").
+    line: ({ correct, extra: { safe, opening, hits } }) => (correct && typeof safe === "number" ? `${safe - (typeof opening === "number" ? opening : 0)} safe squares, ${hits === 0 ? "no hits" : hits === 1 ? "1 hit" : `${String(hits)} hits`}` : null),
   }),
 };
 

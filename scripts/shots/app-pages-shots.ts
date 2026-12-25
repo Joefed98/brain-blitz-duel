@@ -85,7 +85,7 @@ try {
   // The app icon at its home-screen size and large, on a dark and a light background.
   const context = await browser.newContext({ viewport: { width: 560, height: 300 }, deviceScaleFactor: SCALE });
   const page = await context.newPage();
-  const icon = `data:image/png;base64,${readFileSync("public/app-icon-c3-512.png").toString("base64")}`;
+  const icon = `data:image/png;base64,${readFileSync("public/app-icon-e-512.png").toString("base64")}`;
   await page.setContent(`<body style="margin:0;display:flex;gap:40px;align-items:center;justify-content:center;height:100vh;background:linear-gradient(90deg,#0D0D0F 50%,#E9E6E0 50%)">
     <img src="${icon}" style="width:180px;height:180px;border-radius:40px">
     <img src="${icon}" style="width:60px;height:60px;border-radius:13px">

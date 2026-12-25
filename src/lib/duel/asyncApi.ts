@@ -24,7 +24,10 @@ import { ensureSession } from "./session";
 
 export async function dailyStatus(): Promise<DailyStatus> {
   // No session is started for this: a visitor who never plays stays signed out.
-  return (await dailyStatusFn()) as DailyStatus;
+  const status = (await dailyStatusFn()) as DailyStatus;
+  // The server couldn't tell: a failed load, as a lost connection is (the Daily's Try again; Home keeps its last card).
+  if (status.failed) throw new Error("The Daily couldn't be read");
+  return status;
 }
 
 export async function startDaily(

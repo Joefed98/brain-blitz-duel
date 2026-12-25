@@ -34,9 +34,9 @@ same("spot, an older round", shown(spotLine, spot, true, { found: [6, 6] }), nul
 const pair = deal("pairmatch");
 same("pair win", shown(pairLine, pair, true, { pairs: 12 }), "All 12 pairs matched");
 same("ground win", shown(groundLine, deal("commonground"), true, { pairs: 22, wrong: 0 }), "22 pairs found");
-same("ground loss", shown(groundLine, deal("commonground"), false, { pairs: 21, wrong: 1 }), "21 pairs, 1 wrong pick");
-same("ground loss, two wrong", shown(groundLine, deal("commonground"), false, { pairs: 1, wrong: 2 }), "1 pair, 2 wrong picks");
-same("cups", shown(cupsLine, deal("cups"), true, { correct: 11, rounds: 12 }), "11 of 12 shuffles won");
+same("ground loss", shown(groundLine, deal("commonground"), false, { pairs: 21, wrong: 1 }), "21 pairs, 1 wrong tap");
+same("ground loss, two wrong", shown(groundLine, deal("commonground"), false, { pairs: 1, wrong: 2 }), "1 pair, 2 wrong taps");
+same("cups", shown(cupsLine, deal("cups"), true, { correct: 11, rounds: 12 }), "11 of 12 shuffles right");
 const landing = deal("landing") as Extract<PuzzleData, { type: "landing" }>;
 same("landing, every arrival down", shown(landingLine, landing, true, { landed: landing.arrivals.length, pts: landing.arrivals.length }), `All ${landing.arrivals.length} aircraft landed`);
 same("landing, some still up", shown(landingLine, landing, true, { landed: 15, pts: 15 }), "15 aircraft landed");

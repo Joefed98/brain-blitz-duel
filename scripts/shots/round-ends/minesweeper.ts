@@ -24,7 +24,7 @@ async function field(page: Page, easy: boolean) {
 }
 
 /** Flags beside the opened ground and some squares opened, as a player has it half way. */
-async function mid(page: Page, easy: boolean) {
+export async function mid(page: Page, easy: boolean) {
   const { s, v, tap, mode, mines, safe } = await field(page, easy);
   const near = (cell: number) =>
     [-1, 0, 1].some((dx) =>
@@ -44,8 +44,8 @@ async function mid(page: Page, easy: boolean) {
 }
 
 /** Every safe square opened but `left` that no empty square's spread would open by itself. */
-async function clear(page: Page, left: number) {
-  const { s, v, tap, mode, mines, safe } = await field(page, true);
+export async function clear(page: Page, left: number, easy = true) {
+  const { s, v, tap, mode, mines, safe } = await field(page, easy);
   const around = (cell: number) =>
     Array.from({ length: v.cells }, (_, n) => n).filter((n) => n !== cell && Math.abs((n % v.cols) - (cell % v.cols)) <= 1 && Math.abs(Math.floor(n / v.cols) - Math.floor(cell / v.cols)) <= 1);
   const empty = (cell: number) => !s.mines[cell] && around(cell).every((n) => !s.mines[n]);

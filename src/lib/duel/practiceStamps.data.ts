@@ -126,7 +126,7 @@ export const PRACTICE_STAMPS = {
   "wavefront": "puzzleScoreRev=3 speedPar=1 wavRev=19",
   "whack": "puzzleScoreRev=3 speedPar=1 whackRev=8",
   "wordfall": "puzzleScoreRev=3 speedPar=1 wordfallRev=3",
-  "wordhunt": "puzzleScoreRev=3 speedPar=1 wordHuntRev=7",
+  "wordhunt": "puzzleScoreRev=3 speedPar=1 wordHuntRev=8",
   "wordsearch": "puzzleScoreRev=3 speedPar=1 wordSearchRev=8",
   "wordslide": "puzzleScoreRev=3 speedPar=1 wordSlideRev=8",
   "wordsmith": "puzzleScoreRev=3 speedPar=1 wordsmithRev=8",

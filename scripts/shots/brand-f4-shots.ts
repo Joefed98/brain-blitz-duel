@@ -20,8 +20,8 @@ const CHROMIUM = CHROMIUM_PATHS.find((path): path is string => Boolean(path && e
 mkdirSync(OUT, { recursive: true });
 
 const COPIES: [string, string][] = [
-  ["public/app-icon-c3-512.png", "app-icon-512.png"],
-  ["public/app-icon-c3-maskable-512.png", "app-icon-maskable-512.png"],
+  ["public/app-icon-e-512.png", "app-icon-512.png"],
+  ["public/app-icon-e-maskable-512.png", "app-icon-maskable-512.png"],
   ["public/icon-512.png", "solve-burst-logo-512.png"],
   ["public/splash/splash-828x1792.png", "splash-828x1792.png"],
   ["public/splash/splash-1179x2556.png", "splash-1179x2556.png"],

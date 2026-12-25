@@ -10,13 +10,26 @@ import type { ReactNode } from "react";
 
 export type RevealFact = { label: string; value: ReactNode; tone?: "good" | "bad" | "gold" | undefined };
 
+/** The letters in a fact's longest word, 0 for a figure: a name ("Leaning tower") is set smaller than a number, in a wider tile. */
+function longestWord(value: ReactNode): number {
+  if (typeof value !== "string") return 0;
+  const longest = Math.max(0, ...(value.match(/[A-Za-z]+/g) ?? []).map((word) => word.length));
+  return longest >= 5 ? longest : 0;
+}
+
 export function RevealFacts({ items }: { items: readonly (RevealFact | null | false)[] }) {
   const shown = items.filter(Boolean) as RevealFact[];
   if (!shown.length) return null;
+  const columns = shown.map((item) => (longestWord(item.value) ? "minmax(0, 1.3fr)" : "minmax(0, 1fr)")).join(" ");
   return (
-    <dl data-reveal-facts="" className="logic-reveal-facts" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
+    <dl data-reveal-facts="" className="logic-reveal-facts" style={{ gridTemplateColumns: columns }}>
       {shown.map((item) => (
-        <div key={item.label} className="logic-reveal-fact" data-tone={item.tone}>
+        <div
+          key={item.label}
+          className="logic-reveal-fact"
+          data-tone={item.tone}
+          data-words={longestWord(item.value) ? (longestWord(item.value) > 8 ? "long" : "") : undefined}
+        >
           <dd>{item.value}</dd>
           <dt>{item.label}</dt>
         </div>

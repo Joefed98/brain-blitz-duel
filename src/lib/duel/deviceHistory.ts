@@ -15,7 +15,7 @@ import { roomScoringMode } from "./scoringMode";
 import { useEffect } from "react";
 
 import { forfeitOutcome } from "./roomFlow";
-import { placingPointsThrough, standings, totalScore } from "./scoring";
+import { placingPointsThrough, standings, totalScore, type TieRounds } from "./scoring";
 import { roomTieRounds } from "./tieBreak";
 import { TOTAL_ROUNDS, type DuelPlayerRow, type DuelRow, type RoundResultRow } from "./types";
 
@@ -105,10 +105,10 @@ export function roomStats(history: readonly RoomRecord[]): RoomStats {
   };
 }
 
-/** One player's placing points through a round, among the players still in the room (and themselves, if they left). */
-export function placingFor(results: RoundResultRow[], inRoom: readonly DuelPlayerRow[], slot: number, throughRound: number): number {
+/** One player's placing points through a round, among the players still in the room (and themselves, if they left). `tie`: the room's roomTieRounds. */
+export function placingFor(results: RoundResultRow[], inRoom: readonly DuelPlayerRow[], slot: number, throughRound: number, tie?: TieRounds): number {
   const slots = [...new Set([...inRoom.map((p) => p.player_slot), slot])].map((s) => ({ slot: s }));
-  return placingPointsThrough(results, slots, throughRound).get(slot) ?? 0;
+  return placingPointsThrough(results, slots, throughRound, tie).get(slot) ?? 0;
 }
 
 /** The place and points this device's player finished a game with (as the final screen shows). */
@@ -148,7 +148,7 @@ export function gameRecord(
     players: Math.max(inRoom.length, forfeit ? 1 : 0),
     place,
     points: totalScore(results, me.player_slot),
-    ...(mode === "placings" ? { placing: placingFor(results, inRoom, me.player_slot, rounds) } : {}),
+    ...(mode === "placings" ? { placing: placingFor(results, inRoom, me.player_slot, rounds, roomTieRounds(duel.puzzles_public)) } : {}),
   };
 }
 

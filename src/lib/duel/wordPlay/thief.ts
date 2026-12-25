@@ -51,16 +51,16 @@ export const THIEF_PLAY_INTRO = "Reach the goal; bonuses for speed and for point
 
 /** The "?" help and the round intro (thiefRev 2). */
 export const THIEF_PLAY_INSTRUCTIONS: PuzzleInstructions = {
-  goal: "Make words from the letters as they arrive, then grow them into longer ones.",
+  goal: "Make words as letters arrive, then grow them longer.",
   how: [
-    { action: "Tap letters,", detail: `then Enter, to bank a word of ${N.minLen} or more letters.` },
+    { action: "Tap letters,", detail: `then Enter, to bank a word of ${N.minLen} or more letters (${H.minLen} on Hard and Expert).` },
     { action: "Tap a banked word", detail: "to grow it: use all its letters and new ones, mixed up (CAT → CART → TRACE)." },
     { action: "Longer words", detail: "are worth more: 3 letters 1, 4 letters 2, 5 letters 4, 6 letters 6, 7 letters 9." },
     { action: "Before you Enter,", detail: "you see what the word adds. A grown word takes the old one’s place.", helpOnly: true },
     { action: "A grow must mix the letters:", detail: "adding to the end (TRACE → TRACED) doesn’t count; TRACE → CRATER does.", helpOnly: true },
     { action: "Each word counts once,", detail: "even after it has been grown into another.", helpOnly: true },
     { action: "A wrong word", detail: `costs no points: Enter only waits ${THIEF_PLAY_LOCK_MS / 1000} seconds.`, helpOnly: true },
-    { action: "Past the goal,", detail: `keep going: ${N.bonusSpan} more points on Normal fill the extra points. Done stops early.`, helpOnly: true },
+    { action: "Past the goal,", detail: `keep going: ${N.bonusSpan} more points fill the extra points (${H.bonusSpan} on Hard and Expert). Done stops early.`, helpOnly: true },
     { action: "Everyone gets", detail: "the same letters at the same moments.", helpOnly: true },
     {
       action: "Levels:",
@@ -70,9 +70,9 @@ export const THIEF_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   ],
   score: playScoreHelp({
     finish: "reach the goal",
-    fullByMs: N.fullByMs,
+    levels: THIEF_PLAY,
     what: "reach it",
-    skill: { label: "Extra points", how: `your points past the goal, all of it at ${N.bonusSpan} more on Normal` },
+    skill: { label: "Extra points", how: `your points past the goal, all of it at ${N.bonusSpan} more (${H.bonusSpan} on Hard and Expert)` },
     unfinished: "your points against the goal",
   }),
 };

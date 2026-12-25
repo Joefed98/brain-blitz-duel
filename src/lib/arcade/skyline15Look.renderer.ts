@@ -9,6 +9,7 @@
  * lives are the crane's three warning lamps. Nothing here is read by the sim, a grader or the server; the memory below holds
  * only what was last drawn.
  */
+import { cutSince } from "./demoFeed";
 import { kept } from "./actionFlat.renderer";
 import { actionArtVersion, actionCanvas, actionGlow, actionHash, actionImage, clamp01, mix, ramp, type ActionArtName } from "./actionArt";
 import { actionFoot, sceneBottom } from "./actionFoot.renderer";
@@ -795,7 +796,7 @@ function remember(ctx: Ctx, s: SkylineState, cam: Sk15Cam): Sk15Memory {
   let m = memories.get(ctx);
   const lost = s.livesLost ?? 0;
   const mid = (s.x + s.w / 2) / P;
-  if (!m || s.tick < m.tick || s.placed < m.placed || lost < m.lost) {
+  if (!m || cutSince(m) || s.tick < m.tick || s.placed < m.placed || lost < m.lost) {
     memories.set(ctx, (m = { tick: s.tick, placed: s.placed, lost, x: s.x, w: s.w, landAt: -999, lostAt: -999, hangAt: -999, from: mid, trolley: mid, up: s.placed, sock: 0.22, perfect: false, pieces: [] }));
   }
   const gone = s.tick - m.tick;

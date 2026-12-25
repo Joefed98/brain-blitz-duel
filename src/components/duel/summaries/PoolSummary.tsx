@@ -18,7 +18,7 @@ export function poolSummaryStats(ev: PoolRunEvents, rev: number): { label: strin
     { label: `Your ${set} potted`, value: `${ev.spots} of ${POOL_SPOTS}`, ...(ev.spots >= POOL_SPOTS ? { tone: "good" as const } : {}) },
     {
       label: "The black",
-      value: ev.black === "down" ? (ev.clearedAt !== null ? `Down at ${ev.clearedAt.toFixed(1)} s` : "Down") : ev.black === "early" ? "Too soon" : "Not down",
+      value: ev.black === "down" ? (ev.clearedAt !== null ? `Down at ${ev.clearedAt.toFixed(1)}\u00a0s` : "Down") : ev.black === "early" ? "Too soon" : "Not down",
       ...(ev.black === "down" ? { tone: "good" as const } : ev.black === "early" ? { tone: "bad" as const } : {}),
     },
     { label: "Best streak", value: ev.streakBest === 1 ? "1 pot" : `${ev.streakBest} pots` },

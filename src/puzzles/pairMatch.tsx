@@ -153,6 +153,13 @@ function pairFaces(cards: readonly PairCard[], kind: PaintedKind): PairFace[] {
   const pictures = pairPicturesOf(cards);
   return cards.map((card, i) => ({ picture: pictures[i]!, kind, drawn: <CardFace card={card} size={64} clear /> }));
 }
+/** Boards this phone played with the drawn symbols (the pictures came too late): their reveal shows the same symbols. */
+const playedDrawn = new Set<string>();
+const boardKey = (cards: readonly PairCard[]) => cards.map((c) => `${c.shape}-${c.colour}`).join();
+function useRevealFaces(puzzle: PuzzleData): PaintedKind {
+  const kind = usePaintedSet(pairPictureSet);
+  return puzzle.type === "pairmatch" && playedDrawn.has(boardKey(puzzle.cards)) ? "drawn" : kind;
+}
 const medallionOf = (face: PairFace | undefined) => (face ? face.kind === "painted" ? <img src={pairPictureUrl(face.picture)} alt="" /> : face.drawn : null);
 
 /** pairRev 4's board: five columns (30 cards in six rows). */
@@ -265,7 +272,7 @@ function IntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
       <PairStill cols={2} faces={faces} found={EXAMPLE_FOUND} width={150} />
-      <p className="text-center text-xs text-muted-foreground">Match all fifteen pairs. Tap another card to skip a miss’s wait.</p>
+      <p className="text-center text-xs text-muted-foreground">Match every pair. Tap another card to skip a miss’s wait.</p>
     </div>
   );
 }
@@ -332,6 +339,11 @@ function Stage({
   const table = !!pairPlay(data);
   const kind = usePaintedSet(pairPictureSet);
   const faces = useMemo(() => (table && data ? pairFaces(data.cards, kind) : []), [table, data, kind]);
+  useEffect(() => {
+    if (!table || !data) return;
+    if (kind === "drawn") playedDrawn.add(boardKey(data.cards));
+    else playedDrawn.delete(boardKey(data.cards));
+  }, [table, data, kind]);
   const end = useLooksEnd(
     "pairmatch",
     PAIR_FINISH_MS,
@@ -604,7 +616,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
 }
 
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleRevealProps) {
-  const kind = usePaintedSet(pairPictureSet);
+  const kind = useRevealFaces(puzzle);
   const faces = useMemo(() => (puzzle.type === "pairmatch" ? pairFaces(puzzle.cards, kind) : []), [puzzle, kind]);
   if (puzzle.type !== "pairmatch") return null;
   const replay = replayPairs(puzzle.cards, decodePairFlips(myAnswer ?? "", pairCardsOf(puzzle)), pairsOf(puzzle));
@@ -656,7 +668,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
       <RevealStats
         game="pairmatch"
         items={[
-          { id: "pairs", label: "Pairs", value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
+          { id: "pairs", label: "Pairs", long: play !== null && pairsOf(puzzle) >= 10, value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
           { id: "flips", label: "Flips", value: replay.flips },
           play ? { id: "mismatches", label: "Mismatches", minLabelPx: 11, value: mismatches } : null,
           play ? { id: "memory", label: "Memory mistakes", minLabelPx: 11, value: memoryMistakes, tone: memoryMistakes === 0 ? "good" : undefined } : null,

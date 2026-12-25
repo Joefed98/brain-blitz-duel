@@ -26,6 +26,9 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { Button, Icon, LoadingLine } from "@/design/components";
 import { DailyGrid } from "@/components/async/DailyGrid";
 
+/** A round the player never began before the room closed. */
+const notPlayed = (round: AsyncAttemptView["rounds"][number]) => round.startedAt === null && round.score === null;
+
 /**
  * An async room's results for the player who has finished it (21 Oct 2026; the daily challenge):
  * their total and place, then every round as the round leaderboard's rows draw them (game, time ·
@@ -148,8 +151,13 @@ export function AsyncResults({
               See the reveal
             </Button>
           </>
-        ) : (
+        ) : reveal === undefined ? (
           <LoadingLine label="Loading" size={24} />
+        ) : (
+          // Nothing stored to show: a game never started (the day or week closed first), or an answer that didn't come.
+          <p className="jz-text-caption text-muted-foreground" data-async-no-reveal="">
+            {notPlayed(round) ? "Not played" : "Couldn’t load this game"}
+          </p>
         )}
       </>
     );
@@ -194,7 +202,7 @@ export function AsyncResults({
 
   return (
     <PhoneShell skin="play">
-      <div data-async-results className="flex flex-1 flex-col gap-4 animate-phase-in" {...enter}>
+      <div data-async-results className="flex flex-1 flex-col gap-4" data-motion-settle="" {...enter}>
         <header className="flex flex-col items-center gap-1 text-center">
           <p className="jz-kicker">{title}, results</p>
           <p className="jz-score jz-text-moment tabular-nums text-foreground">
@@ -235,7 +243,9 @@ export function AsyncResults({
               ? round.missed
                 ? "No answer"
                 : summaryWithoutTime(reveal.summary)
-              : "";
+              : notPlayed(round)
+                ? "Not played"
+                : "";
             const expanded = open === round.round;
             return (
               <li key={round.round} data-async-round={round.round} className="rs-row block p-0">
@@ -324,7 +334,7 @@ export function AsyncResults({
         ) : null}
         {/* The Joules this Daily or challenge earned (the Season pass, wave 2 D2): its finish was stored moments ago;
             reopened later, nothing new shows. Nothing is drawn where the pass is off. */}
-        {view.finished ? <JoulesLine sinceMs={joulesSince} /> : null}
+        {view.finished ? <JoulesLine sinceMs={joulesSince} deviceClock /> : null}
         {footer}
       </div>
     </PhoneShell>

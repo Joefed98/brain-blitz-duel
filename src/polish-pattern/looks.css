@@ -88,7 +88,8 @@
   z-index: 2;
   left: 12px;
   right: 12px;
-  bottom: 2px;
+  /* 16 px above the bottom of the screen, as signed (the column ends 9 px above it). */
+  bottom: 7px;
   flex-wrap: nowrap;
   align-items: flex-end;
   justify-content: space-between;
@@ -2259,7 +2260,9 @@
   height: 30px;
   margin-block: -1px;
   border-radius: 15px;
-  font-size: 13.5px;
+  /* "120 s of 120" on one line: at 13.5 px it took two and ran out of its pill. */
+  font-size: 12px;
+  white-space: nowrap;
   letter-spacing: 0;
 }
 .us-box-line {

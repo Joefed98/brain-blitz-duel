@@ -281,14 +281,14 @@ const fixture = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/pattern-o
   const how = () => PUZZLE_INSTRUCTIONS.iceslide.how.map((l) => `${l.action} ${l.detail}`).join(" | ");
   const live = how();
   check(/Undo and Reset give the slide back/.test(live), `the live help doesn't say Undo gives the slide back: ${live}`);
-  check(/game menu \(⋮\)/.test(live) && /Settings → Game controls/.test(live), "the live help doesn't say where the arrow pad / swipe choice lives");
+  check(!/arrow pad|tap an arrow/i.test(live), "the live help still names the arrow pad, which is gone");
   check(/Fewest slides/.test(live), "the help lost the par line");
   const before = pinPrePatternNov15(true);
   const pinned = how();
   pinPrePatternNov15(before);
   check(!/give the slide back/.test(pinned), "the pinned help says Undo gives the slide back");
   // Joe's additions (15 Nov 2026): the pad's arrows named apart from the chevron tiles; the intro example says the same.
-  check(/Swipe or tap an arrow/.test(live) && /Chevron tiles turn you/.test(live) && /holes send you back to the start/.test(live), `the live help doesn't name the arrow pad and the chevron tiles: ${live}`);
+  check(/Swipe to slide until something stops you/.test(live) && /Chevron tiles turn you/.test(live) && /holes send you back to the start/.test(live), `the live help doesn't name the swipe, the chevron tiles and the holes: ${live}`);
   check(/Arrows turn you;/.test(pinned) && !/Chevron tiles/.test(pinned), "the pinned help changed its older lines");
   const example = renderToStaticMarkup(React.createElement(iceSlidePuzzle.IntroExample!));
   check(/Swipe or tap an arrow/.test(example) && /Undo gives a slide back/.test(example) && /par slides/.test(example), "the intro example's text doesn't describe the new play");

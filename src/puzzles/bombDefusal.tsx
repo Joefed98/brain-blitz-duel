@@ -311,7 +311,7 @@ function IntroExample() {
       <PhraseCard clue={INTRO_CLUE} text="Step 1: cut wire 2." wires={INTRO_WIRES} steps={4} style={{ width: 186, height: 46 }} />
       <BombCase wires={INTRO_WIRES} buttons={INTRO_BUTTONS} switchPosition="MID" cut={INTRO_CUT} pressed={[]} time="01:30" status="live" width={290} height={204} snug />
       <p className="text-xs text-muted-foreground">
-        Clue: “Step 1: cut wire 2.” So wire 2 is cut first. Work out the six steps and their order, then tap DEFUSE: nothing reacts before that.
+        Clue: “Step 1: cut wire 2.” So wire 2 is cut first. Work out every step and its order, then tap Defuse.
       </p>
     </div>
   );

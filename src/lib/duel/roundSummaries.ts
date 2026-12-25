@@ -520,7 +520,7 @@ function numberHuntSummary(result: RoundResultRow, puzzle: PuzzleData): BuiltDet
     const total = puzzle.type === "numhunt" && puzzle.spots.length ? puzzle.spots.length : NUMHUNT_COUNT;
     if (result.is_correct || reached >= total) {
       const time = typeof at === "number" ? at : elapsedMs(result, puzzle);
-      return { summary: `Finished, ${result.errors ?? 0} errors, ${seconds(time)}`, detail: [] };
+      return { summary: `Finished, ${result.errors ?? 0} wrong tap${result.errors === 1 ? "" : "s"}, ${seconds(time)}`, detail: [] };
     }
     return { summary: `Reached ${reached} of ${total}`, detail: [] };
   }
@@ -616,8 +616,8 @@ const unblockSummary: SummaryBuilder = (result, puzzle) => {
   const min = Number(extra["minMoves"] ?? puzzle.minMoves ?? 0);
   if (!result.is_correct) return { summary: "Not solved", detail: [`${moves} moves made`] };
   return {
-    summary: `Solved, ${moves} moves (min ${min}), ${seconds(elapsedMs(result, puzzle))}`,
-    detail: [moves === min ? "Fewest moves possible" : `${moves - min} more than the minimum`],
+    summary: `Solved, ${moves} moves (par ${min}), ${seconds(elapsedMs(result, puzzle))}`,
+    detail: [moves === min ? "Fewest moves possible" : `${moves - min} over par`],
   };
 };
 
@@ -759,11 +759,11 @@ const slideSummary: SummaryBuilder = (result, puzzle) => {
   const min = Number(result.extra?.["minMoves"] ?? puzzle.minMoves ?? 0);
   if (result.is_correct) {
     return {
-      summary: `Solved, ${moves} move${moves === 1 ? "" : "s"} (min ${min}), ${seconds(elapsedMs(result, puzzle))}`,
+      summary: `Solved, ${moves} slide${moves === 1 ? "" : "s"} (par ${min}), ${seconds(elapsedMs(result, puzzle))}`,
       detail: [
         moves <= min
-          ? "Reached the exit in the fewest moves"
-          : `${moves - min} more than the minimum`,
+          ? "Reached the exit in the fewest slides"
+          : `${moves - min} over par`,
       ],
     };
   }
@@ -773,8 +773,8 @@ const slideSummary: SummaryBuilder = (result, puzzle) => {
     summary: "Not solved",
     detail: [
       distance === null
-        ? `${moves} move${moves === 1 ? "" : "s"} made`
-        : `${distance} move${distance === 1 ? "" : "s"} from the exit`,
+        ? `${moves} slide${moves === 1 ? "" : "s"} made`
+        : `${distance} slide${distance === 1 ? "" : "s"} from the exit`,
     ],
   };
 };
@@ -816,11 +816,11 @@ const laserSummary: SummaryBuilder = (result, puzzle) => {
   if (puzzle.type !== "laser") return { summary: "—", detail: [] };
   const gems = Number(result.extra?.["gemsLit"] ?? 0);
   const fires = Math.max(1, Number(result.extra?.["fires"] ?? 1));
-  const ordinal = fires === 1 ? "1st" : fires === 2 ? "2nd" : "3rd";
+  const ordinal = ["1st", "2nd", "3rd"][fires - 1] ?? `${fires}th`;
   if (result.is_correct) {
     return {
       summary: `${puzzle.gems.length} / ${puzzle.gems.length} gems, ${ordinal} shot, ${seconds(elapsedMs(result, puzzle))}`,
-      detail: [`All ${puzzle.mirrors + (puzzle.splitterPieces ?? 0)} pieces in place`],
+      detail: ["Every gem lit in one shot"],
     };
   }
   if (gems >= 1) {
@@ -851,12 +851,12 @@ const towerSummary: SummaryBuilder = (result, puzzle) => {
   const home = Number(result.extra?.["discsHome"] ?? 0);
   if (result.is_correct) {
     return {
-      summary: `Solved, ${moves} moves (min ${min}), ${seconds(elapsedMs(result, puzzle))}`,
+      summary: `Solved, ${moves} moves (par ${min}), ${seconds(elapsedMs(result, puzzle))}`,
       detail: [moves <= min ? "Built in the fewest moves" : `${moves - min} more than the minimum`],
     };
   }
   return {
-    summary: `${home} / ${puzzle.discs} discs`,
+    summary: `${home} / ${puzzle.discs} rings`,
     detail: [`${moves} move${moves === 1 ? "" : "s"} made`],
   };
 };
@@ -901,14 +901,14 @@ const tubesSummary: SummaryBuilder = (result, puzzle) => {
   const sorted = Number(result.extra?.["sorted"] ?? 0);
   if (result.is_correct) {
     return {
-      summary: `Solved, ${moves} moves (min ${min}), ${seconds(elapsedMs(result, puzzle))}`,
+      summary: `Solved, ${moves} pours (par ${min}), ${seconds(elapsedMs(result, puzzle))}`,
       detail: [
         moves <= min ? "Sorted in the fewest pours" : `${moves - min} more than the minimum`,
       ],
     };
   }
   return {
-    summary: `${sorted} / ${puzzle.type === "tubes" ? new Set(puzzle.tubes.flat()).size || TUBES_COLOURS : TUBES_COLOURS} tubes`,
+    summary: `${sorted} / ${puzzle.type === "tubes" ? new Set(puzzle.tubes.flat()).size || TUBES_COLOURS : TUBES_COLOURS} flasks`,
     detail: [`${moves} pour${moves === 1 ? "" : "s"} made`],
   };
 };
@@ -1026,7 +1026,7 @@ const chainSummary: SummaryBuilder = (result, puzzle) => {
     const n = (key: string) => Number(result.extra?.[key] ?? 0);
     return {
       summary: `${links} / ${rules.length} links, ${seconds(elapsedMs(result, puzzle))}`,
-      detail: [reason === "complete" ? "Full chain" : "Time ran out", `Best chain ${n("bestRun")}, wrong charms ${n("wrongCharms")}, windows that ran out ${n("lapses")}`],
+      detail: [reason === "complete" ? "Full chain" : "Time ran out", `Best chain ${n("bestRun")}, wrong charms ${n("wrongCharms")}, rings that ran out ${n("lapses")}`],
     };
   }
   const ending =
@@ -1082,7 +1082,7 @@ const floodSummary: SummaryBuilder = (result, puzzle) => {
   return {
     summary: result.is_correct
       ? `Solved, ${moves} moves (par ${par}), ${seconds(elapsedMs(result, puzzle))}`
-      : `${region} / ${floodPlayable(puzzle.grid) || FLOOD_CELLS} cells`,
+      : `${region} / ${floodPlayable(puzzle.grid) || FLOOD_CELLS} squares`,
     detail: [result.is_correct && moves <= par ? "Flooded in par" : `${moves} moves made`],
   };
 };
@@ -1216,7 +1216,7 @@ const binTossSummary: SummaryBuilder = (result) => {
   if (result.extra?.["doubles"] !== undefined) {
     const called = Number(result.extra["called"] ?? 0);
     const doubles = Number(result.extra["doubles"]);
-    return { summary: `${baskets} in, ${called} called`, detail: [doubles > 0 ? `${doubles} off two items` : called > 0 ? "Off the item called" : "No calls sunk"] };
+    return { summary: `${baskets} in, ${called} called`, detail: [doubles > 0 ? `${doubles} off two objects` : called > 0 ? "Off the object called" : "No calls sunk"] };
   }
   return {
     summary: `${baskets} / ${total} in`,
@@ -1548,7 +1548,7 @@ const alleyRollSummary: SummaryBuilder = (result) => {
       : n("alleyRollRev") >= 2
       ? `${n("rings")} ring points, ${n("gold")} gold, ${n("pockets")} pocket${n("pockets") === 1 ? "" : "s"}`
       : `${n("rings")} ring points, ${n("pockets")} pocket${n("pockets") === 1 ? "" : "s"}`,
-    detail: [`${n("balls")} of 9 balls, ${n("streak")} in a row`],
+    detail: [n("alleyRollRev") >= 4 ? `${n("balls")} of 9 balls` : `${n("balls")} of 9 balls, ${n("streak")} in a row`],
   };
 };
 
@@ -1664,7 +1664,7 @@ const minigolfSummary: SummaryBuilder = (result) => {
   return {
     summary: `${n("holed")} of 5 holed, ${n("strokes")} strokes, ${n("atPar")} at par or better`,
     detail: [
-      partsLine(result, [["corePts", "Holes"], ["parPts", "Par"], ["underPts", "Under par"], ["speedPts", "Speed"]]),
+      partsLine(result, n("golfRev") >= 6 ? [["corePts", "Holes"], ["parPts", "Par"]] : [["corePts", "Holes"], ["parPts", "Par"], ["underPts", "Under par"], ["speedPts", "Speed"]]),
       ...(n("waters") > 0 ? [`${n("waters")} in the water`] : []),
     ],
   };
@@ -1672,6 +1672,15 @@ const minigolfSummary: SummaryBuilder = (result) => {
 
 const poolSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  if (n("poolRev") >= 8) {
+    return {
+      summary: `${n("spots")} of your balls potted${n("black") ? ", the black" : ""}`,
+      detail: [
+        partsLine(result, [["corePts", "Your balls"], ["blackPts", "Black"], ["positionPts", "Position"]]),
+        ...(n("fouls") > 0 ? [`${n("fouls")} foul${n("fouls") === 1 ? "" : "s"}`] : []),
+      ],
+    };
+  }
   return {
     summary: `${n("spots")} of 7 spots potted${n("black") ? ", the black" : ""}, best run ${n("streakBest")}`,
     detail: [
@@ -2083,6 +2092,8 @@ const inkBridgeSummary: SummaryBuilder = (result, puzzle) => {
   };
 };
 
+/** Orbit's course points: a straight line from the start to the sun (orbitRace.ts ORBIT_RACE_STD_SPEC). */
+const ORBIT_COURSE_POINTS = 150;
 const orbitSummary: SummaryBuilder = (result) => {
   const passed = Number(result.extra?.["passed"] ?? result.extra?.["captured"] ?? 0);
   const total = Number(result.extra?.["total"] ?? 0);
@@ -2093,7 +2104,10 @@ const orbitSummary: SummaryBuilder = (result) => {
   // orbitRev 20 (the race to the sun): the time to the sun, or how far.
   if (result.extra?.["finishTick"] !== undefined) {
     const at = Number(result.extra["finishTick"]);
-    return { summary: at > 0 ? `Sun in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s` : `${head} at the buzzer`, detail: ["Same course for everyone"] };
+    // The points count part of a flight too: two players on the same planets, one ahead, need to see why.
+    const partWay = passed < total && Number(result.score ?? 0) > Math.ceil((ORBIT_COURSE_POINTS * passed) / Math.max(1, total));
+    const furthest = partWay ? `Part way to planet ${passed + 1} of ${total}` : head;
+    return { summary: at > 0 ? `Sun in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s` : `${furthest} at the buzzer`, detail: ["Same course for everyone"] };
   }
   if (result.extra?.["finished"] === true)
     return { summary: `${passed} / ${total}, finished with ${left.toFixed(1)}s left`, detail: ["Same planets for everyone"] };
@@ -2232,7 +2246,7 @@ const codebreakerSummary: SummaryBuilder = (result, puzzle) => {
   const pegs = puzzle.type === "codebreaker" ? puzzle.pegs : 0;
   const par = Number(result.extra?.["par"] ?? (puzzle.type === "codebreaker" ? puzzle.par : 0));
   const on = result.extra?.["crackedOn"];
-  if (result.extra?.["cracked"] && typeof on === "number") return { summary: `Cracked on try ${on}`, detail: [`par ${par}`] };
+  if (result.extra?.["cracked"] && typeof on === "number") return { summary: `Cracked on try ${on}`, detail: [`target ${par}`] };
   const rows = Array.isArray(result.extra?.["rows"]) ? (result.extra!["rows"] as { beads: number }[]) : [];
   const best = rows.reduce((m, r) => Math.max(m, Number(r.beads) || 0), 0);
   return { summary: "Not cracked", detail: pegs ? [`best row ${best} of ${pegs} in place`] : [] };
@@ -2316,7 +2330,7 @@ const lightUpSummary: SummaryBuilder = (result, puzzle) => {
   const clashing = Number(result.extra?.["clashing"] ?? 0);
   return {
     summary: `${lit} / ${whites} lit`,
-    detail: clashing ? [`${clashing} bulb${clashing === 1 ? "" : "s"} shining on another`] : [],
+    detail: clashing ? [`${clashing} lamp${clashing === 1 ? "" : "s"} shining on another`] : [],
   };
 };
 

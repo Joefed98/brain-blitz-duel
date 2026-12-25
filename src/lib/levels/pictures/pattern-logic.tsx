@@ -19,6 +19,7 @@ import { LIGHTUP_SIZE } from "@/lib/duel/lightUp";
 import { SHIKAKU_SIZE } from "@/lib/duel/shikaku";
 import { TENTS_SIZE } from "@/lib/duel/tents";
 import { TR_SIZE } from "@/lib/duel/trail";
+import { TRAIL_LEVELS } from "@/lib/duel/logicDec22/trailRules";
 import { dealsAgreed } from "@/lib/duel/agreed/deals";
 import { FLOOD_AGREED } from "@/lib/duel/agreed/flood";
 import { LOOPLINE_AGREED } from "@/lib/duel/agreed/loopline";
@@ -123,18 +124,17 @@ export type LeverNumbers =
  */
 /**
  * What the agreed December games deal where it is not what the level registry's row says (22 Dec 2026): the fewest of
- * each count a level deals (Trail's are exact). Read only while those rules are dealt; proved at every level by
+ * each count a level deals. Read only while those rules are dealt; proved at every level by
  * pattern-logic-pictures-check.
  */
-const DEC22_LOWS: Readonly<Record<"unblock" | "flow" | "iceslide" | "shikaku" | "trail", Readonly<Record<Level, number>>>> = {
+const DEC22_LOWS: Readonly<Record<"unblock" | "flow" | "iceslide" | "shikaku", Readonly<Record<Level, number>>>> = {
   unblock: { easy: 6, normal: 9, hard: 13, expert: 14 },
   flow: { easy: 5, normal: 9, hard: 10, expert: 12 },
   iceslide: { easy: 0, normal: 2, hard: 3, expert: 4 },
   shikaku: { easy: 10, normal: 16, hard: 18, expert: 21 },
-  trail: { easy: 9, normal: 7, hard: 12, expert: 10 },
 };
 const dec22Low = (type: keyof typeof DEC22_LOWS, level: Level): number | null =>
-  (type === "shikaku" || type === "trail" ? logicDec22Live() : !prePatternDec22Pinned()) ? DEC22_LOWS[type][level] : null;
+  (type === "shikaku" ? logicDec22Live() : !prePatternDec22Pinned()) ? DEC22_LOWS[type][level] : null;
 
 export const NORMAL_NUMBERS = {
   unblock: { cols: UNBLOCK_COLS, get cars() { return dec22Low("unblock", "normal") ?? 10; } },
@@ -158,7 +158,8 @@ export const NORMAL_NUMBERS = {
   tents: { rows: 9, trees: 12 },
   shikaku: { rows: 11, get rects() { return dec22Low("shikaku", "normal") ?? 17; } },
   lightup: { rows: 10, walls: 20 },
-  trail: { size: TR_SIZE, get givens() { return dec22Low("trail", "normal") ?? 10; } },
+  // trailRev 1 (22 Dec 2026): fewer numbers, the rest found from the regions (logicDec22/trailRules.ts).
+  trail: { size: TR_SIZE, get givens() { return logicDec22Live() ? TRAIL_LEVELS.normal.givens : 10; } },
   fences: { size: FENCES_SIZE, get clues() { return dealsAgreed("fences") ? LOOPLINE_AGREED.levels.normal.minClues : 15; } },
   fillomino: { size: FILLOMINO_SIZE, get givens() { return dealsAgreed("fillomino") ? REGIONS_NUMBERS_FROM.normal : 16; } },
   bridges: { size: BRIDGES_SIZE, islands: 10 },
@@ -224,7 +225,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
     const s = settingsOf("gravity", level);
     const balls = s?.balls ?? N.gravity.balls;
     const boards = s?.boards ?? N.gravity.boards;
-    return row(boards, balls, `${boards} boards of ${balls} balls`);
+    return row(boards, balls, `${boards} boards of ${balls} marbles`);
   },
   /** Box Six: the numbers given at the start. */
   sudoku: (level) => {
@@ -261,9 +262,9 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   safe: (level) => {
     const s = settingsOf("safe", level);
     const dials = s?.dials ?? N.safe.dials;
-    if (N.safe.tries === Infinity) return row(dials, SAFE_TRIES, `${dials} dials, as many tries as you like`);
+    if (N.safe.tries === Infinity) return row(dials, SAFE_TRIES, `${dials} dials`);
     const tries = s?.tries ?? N.safe.tries;
-    return row(dials, tries, `${dials} dials, ${tries} ${tries === 1 ? "try" : "tries"}`);
+    return row(dials, tries, `${dials} dials`);
   },
   /** Mosaic: the picture's size. */
   nonogram: (level) => {
@@ -316,8 +317,9 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   /** Trail: the board and the numbers shown. */
   trail: (level) => {
     const s = settingsOf("trail", level);
-    const n = s?.size ?? N.trail.size;
-    const givens = dec22Low("trail", level) ?? s?.givens ?? N.trail.givens;
+    const now = logicDec22Live() ? TRAIL_LEVELS[level] : null;
+    const n = now?.size ?? s?.size ?? N.trail.size;
+    const givens = now?.givens ?? s?.givens ?? N.trail.givens;
     return board(n, n, givens, "gold", `1 to ${n * n}, ${givens} numbers shown`);
   },
   /** Loopline: the grid and its numbered squares. */

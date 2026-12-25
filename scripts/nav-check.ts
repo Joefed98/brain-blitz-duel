@@ -259,6 +259,7 @@ try {
     // Above the home bar / gesture bar: the row ends at least the inset above the screen's bottom.
     const row = await box(page, "[data-app-tabbar] .app-tabbar-row");
     const vh = await page.evaluate(() => window.innerHeight);
+    const vw = await page.evaluate(() => window.innerWidth);
     const inset = await page.evaluate(() => {
       const p = document.createElement("div");
       p.style.cssText = "position:fixed;padding-bottom:env(safe-area-inset-bottom,0px)";
@@ -270,7 +271,7 @@ try {
     check(!!row && row.y + row.height <= vh - inset + 0.5, `the tab bar sits above the home bar (row ends ${row && row.y + row.height}, inset ${inset}, screen ${vh})`);
     check((await page.locator("[data-nav-play]").count()) === 0, "no floating Play bar"); // Changed with Joe's approval, 21 Nov 2026
     const avatar = await box(page, "[data-app-header] [data-nav-avatar]");
-    check(!!avatar && avatar.x < 40 && avatar.y < 80 && avatar.width >= 44 && avatar.height >= 44, `the avatar is top left and 44 px (${JSON.stringify(avatar)})`);
+    check(!!avatar && avatar.x + avatar.width <= vw && avatar.x > vw / 2 && avatar.y < 80 && avatar.width >= 44 && avatar.height >= 44, `the avatar is top right and 44 px (${JSON.stringify(avatar)})`);
     check(!!(await page.locator("[data-app-header] [data-nav-avatar]").getAttribute("aria-label")), "the avatar has a screen-reader label");
 
     // Changed with Joe's approval, 21 Nov 2026 (P1: the Play page folded into Home): /play redirects to Home, and Home's

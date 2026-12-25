@@ -82,6 +82,13 @@ if (!named.length || named.includes("laser")) {
   cases.push({ key: "laser (action log)", puzzle: laser, answer: encodeActionLog(actions), isCorrect: true, score: 141 });
 }
 
+// Topsy-Turvy as it is dealt now, on its solved boards: the stored rounds above are from before its tray, which drew nothing
+// in a replay panel (docs/audit-dec24/room-playthrough.md finding 5).
+if (!named.length || named.includes("gravity")) {
+  const topsy = withSeededRandom(41, () => generatePuzzle("gravity"));
+  cases.push({ key: "gravity (as dealt now)", puzzle: topsy, answer: (topsy as unknown as { boardSolutions: string[] }).boardSolutions.join(""), isCorrect: true, score: 197 });
+}
+
 // The four grid puzzles born on the standard (1 Nov 2026): a finished room round of each (seeded deal, the solved board
 // as the phone sends it); no stored rounds of them exist yet, so they are built here.
 for (const type of GRID_GAMES) {
@@ -198,6 +205,8 @@ const WATCH = `(() => {
       for (let i = 0; i < shape.length; i++) hash = (hash * 31 + shape.charCodeAt(i)) | 0;
       html = String(hash);
     }
+    // Topsy-Turvy's own tray, apart from the labels round it (they alone passed for a board).
+    const tray = board && [...board.querySelectorAll(".grav-reveal-square *")].map((el) => el.getBoundingClientRect()).find((r) => r.width >= 60 && r.height >= 60);
     const lapse = document.querySelector("[data-timelapse]");
     const cont = [...document.querySelectorAll("button")].find((b) => /continue/i.test(b.textContent || ""));
     samples.push({
@@ -207,6 +216,7 @@ const WATCH = `(() => {
       counter: (document.querySelector("[data-timelapse-counter]") || document.querySelector("[data-replay-unavailable]") || {}).textContent || null,
       board: boardBox,
       inner,
+      tray: !!tray,
       html,
       continueBottom: cont ? cont.getBoundingClientRect().bottom : null,
     });
@@ -221,6 +231,7 @@ interface Sample {
   counter: string | null;
   board: { x: number; y: number; w: number; h: number } | null;
   inner: number;
+  tray: boolean;
   html: string;
   continueBottom: number | null;
 }
@@ -296,6 +307,7 @@ try {
           const last = frames[frames.length - 1];
           const big = frames.filter((s) => s.board && s.board.w >= 60 && s.board.h >= 60);
           if (big.length < frames.length * 0.9) fails.push(`the board is not drawn (${frames.length - big.length} of ${frames.length} samples under 60 px: ${JSON.stringify(frames[0]?.board)})`);
+          if (c.key === "gravity (as dealt now)" && frames.filter((s) => s.tray).length < frames.length * 0.9) fails.push("Topsy-Turvy's tray is not drawn, only the labels round it");
           if (new Set(frames.map((s) => s.html)).size < 2) fails.push("the board never changes along the moves");
           if (!last || last.frame !== plan!.frames.length - 1) fails.push(`ended on frame ${last?.frame}, want ${plan!.frames.length - 1}`);
           if (!last?.counter?.includes(`${c.score} pts`)) fails.push(`no stored score at the end ("${last?.counter}")`);

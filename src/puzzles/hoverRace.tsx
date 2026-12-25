@@ -59,7 +59,7 @@ export function HoverRaceIntroExample() {
       seed={5}
       ticks={HR_START_TICKS + 330}
       input={introInput}
-      caption="Race to the line. Cross each barrier rising, falling or level, as its arrows ask, to build speed."
+      caption="Race to the line. Cross each barrier rising, falling or level, as its arrow asks, to build speed."
     />
   );
 }

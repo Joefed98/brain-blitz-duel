@@ -173,7 +173,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Lamplighter (lightup): 150 + speed 40 (45 s) + clean board 10.
   ch("lightup", "No dark corners", "Light every square.", "C", "finish", false, all(FIN)),
   ch("lightup", "Bright spark", "Score 190 or more.", "C", "bigscore", false, score(190)),
-  ch("lightup", "Lighthouse keeper", "Light an Expert board with no wrong bulbs.", "E", "clean", false, all(FIN, f("mistakes", "eq", 0))),
+  ch("lightup", "Lighthouse keeper", "Light an Expert board with no wrong lamps.", "E", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   // Trail (trail): 150 + speed 40 (60 s) + clean path 10.
   ch("trail", "No backtracking", "Draw the whole path without undoing a step.", "C", "clean", false, all(FIN, f("cleanPath", "eq", 1))),
   ch("trail", "Trailblazer", "Finish the path within 60 s.", "C", "speed", false, speed(40, 60)),
@@ -196,8 +196,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
 
   /* ================================================================ Pattern */
   // Gridlock (unblock): 150 + speed 30 (40 s) + moves 20 (par).
-  ch("unblock", "Clear road", "Clear the lot in par moves.", "C", "par", false, bonus(20), "unblock.par"),
-  ch("unblock", "Rush hour", "Clear the lot within 40 s.", "C", "speed", false, speed(30, 40), "unblock.speed"),
+  ch("unblock", "Clear road", "Bring every glowing car home in par moves.", "C", "par", false, bonus(20), "unblock.par"),
+  ch("unblock", "Rush hour", "Bring every glowing car home within 40 s.", "C", "speed", false, speed(30, 40), "unblock.speed"),
   ch("unblock", "Green wave", "Score 200 on an Expert jam.", "E", "perfect", true, score(200)),
   // Tessellate (blockparty): 150 + speed 30 (40 s) + clean fit 20 (blockRev 5, 22 Dec 2026: 5 less for each drop that
   // makes a clash; moving a piece and a refused drop are free).
@@ -207,8 +207,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("iceslide", "Ice cool", "Reach the exit in par slides.", "C", "par", false, all(FIN, f("slides", "lte", "@parSlides"))),
   ch("iceslide", "Black ice", "Score 200 on a Hard rink.", "H", "perfect", false, score(200)),
   // Topsy-Turvy (gravity): 150 + speed 30 (40 s, gravityRev 9) + tilts 20 (par).
-  ch("gravity", "Right way up", "Sink every ball in par tilts.", "C", "par", false, bonus(20)),
-  ch("gravity", "Head rush", "Sink every ball within 40 s.", "C", "speed", false, speed(30, 40)),
+  ch("gravity", "Right way up", "Send every marble home in par tilts.", "C", "par", false, bonus(20)),
+  ch("gravity", "Head rush", "Send every marble home within 40 s.", "C", "speed", false, speed(30, 40)),
   // Gradient (tiles): 150 + speed 35 (30 s) + swaps 15 (par).
   ch("tiles", "Smooth blend", "Rebuild the gradient in par swaps.", "C", "par", false, bonus(15), "tiles.par"),
   ch("tiles", "Colour rush", "Rebuild the gradient within 30 s.", "C", "speed", false, speed(35, 30), "tiles.speed"),
@@ -219,7 +219,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("rings", "Spin doctor", "Line every jewel up in par turns.", "C", "par", false, bonus(20)),
   ch("rings", "Smooth operation", "Line every jewel up within 25 s.", "C", "speed", false, speed(30, 25), "rings.quick-hands"),
   // Lightbender (laser): 150 + speed 30 (30 s) + mirrors 20 on laserRev 5.
-  ch("laser", "One shot", "Light all six gems with your first FIRE.", "C", "clean", false, all(FIN, f("fires", "eq", 1))),
+  ch("laser", "One shot", "Light all six gems with your first shot.", "C", "clean", false, all(FIN, f("fires", "eq", 1))),
   ch("laser", "Hall of mirrors", "Light all six on the first shot with par mirrors.", "C", "par", false, all(FIN, eff(20), f("fires", "eq", 1))),
   // 15 s → 30 s (16 Nov 2026): laserRev 4 gives full speed by 30 s on Normal (patternRules.ts LASER_REV4_FULL_BY_S). Changed with Joe's approval, 16 Nov 2026 (Normal eased on new stamp).
   ch("laser", "Speed of light", "Light all six within 30 s.", "C", "speed", true, speed(30, 30)),
@@ -257,7 +257,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("chain", "Iron links", "Tap all 48 on Hard.", "H", "finish", false, all(FIN)),
   // Bonk (whack): hits 180 + quick hits 20 (whackRev 8).
   ch("whack", "Hedgehog friendly", "Bonk 30 or more without a wrong hat or a hedgehog.", "C", "clean", false, all(f("hits", "gte", 30), f("wrong", "eq", 0), f("bombs", "eq", 0))),
-  ch("whack", "Diamond geezer", "Bonk every gopher that wears the banner’s hat.", "C", "fullset", false, all(f("hits", "gte", "@totalTargets"), f("totalTargets", "gte", 1))),
+  ch("whack", "Diamond geezer", "Bonk every gopher that wears the hat under Now.", "C", "fullset", false, all(f("hits", "gte", "@totalTargets"), f("totalTargets", "gte", 1))),
   ch("whack", "Combo king", "Bonk 60 or more without one mistake.", "C", "combo", true, all(f("hits", "gte", 60), f("wrong", "eq", 0), f("bombs", "eq", 0), f("empty", "eq", 0))),
   // Pull! (clayshoot): clays 110 + quick hits 40 + doubles 14 + streak 36. clayRev 10 (the Speed overhaul, 15 Nov 2026): a
   // quick hit is full within 0.4 s (was a quarter second). clayRev 14 (22 Dec 2026): no streak or double points, so Dead
@@ -292,7 +292,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("countup", "Head count", "Get all four trays right.", "C", "finish", false, all(FIN, f("exactTrays", "gte", 4))),
   ch("countup", "Quick count", "Get all four right within 30 s.", "C", "speed", false, speed(50, 30)),
   // Labyrinth (maze): 150 + speed 30 (32 s) + moves 20 (par).
-  ch("maze", "Shortest way out", "Reach the exit in par moves.", "C", "par", false, all(FIN, f("steps", "lte", "@parSteps"))),
+  ch("maze", "Shortest way out", "Reach the flag in no more steps than the fastest way out.", "C", "par", false, all(FIN, f("steps", "lte", "@parSteps"))),
   ch("maze", "Minotaur", "Score 200 on a Hard maze.", "H", "perfect", true, score(200)),
   // Matchmaker (pairmatch, pairRev 6 since 22 Dec 2026): 150 + speed 30 (50 s after the 6 s look) + memory 20.
   ch("pairmatch", "Golden couple", "Finish with at most two memory mistakes.", "C", "target", false, all(FIN, f("parts.efficiency", "gte", 16))),
@@ -307,7 +307,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("commonground", "Spitting image", "Clear all 22 pairs without a wrong tap.", "C", "clean", false, all(FIN, f("wrong", "eq", 0))),
   ch("commonground", "Snap judgement", "Clear all 22 pairs within 36 s.", "C", "speed", false, all(FIN, spd(30))),
   // Trio (24 Dec 2026): 150 + speed 30 (40 s) + extra trios 20.
-  ch("trio", "No odd one out", "Find ten trios without a wrong claim.", "C", "clean", false, all(FIN, f("wrong", "eq", 0))),
+  ch("trio", "No odd one out", "Find ten trios without a wrong pick.", "C", "clean", false, all(FIN, f("wrong", "eq", 0))),
   ch("trio", "Treble time", "Find ten trios within 40 s.", "C", "speed", false, all(FIN, f("goalAt", "lte", 40000))),
   ch("trio", "Extra, extra", "Find 16 trios.", "C", "maxout", false, all(f("found", "gte", 16))),
   // True Colours (24 Dec 2026): 150 + speed 30 (0.7 s a card) + accuracy 20.
@@ -391,7 +391,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("numline", "Fifteen bulls", "Place all 15 close enough to score in full.", "C", "maxout", true, all(f("withinFull", "gte", 15))),
   // Tenfall (tendrop): 150 + speed 30 (70 s) + fewest tiles 20.
   ch("tendrop", "Ten out of ten", "Hit all ten targets.", "C", "finish", false, all(f("cleared", "gte", 10))),
-  ch("tendrop", "No overshoot", "Hit all ten without a reset.", "C", "clean", false, all(f("cleared", "gte", 10), f("resets", "eq", 0))),
+  ch("tendrop", "No overshoot", "Hit all ten without going over.", "C", "clean", false, all(f("cleared", "gte", 10), f("resets", "eq", 0))),
   ch("tendrop", "Nothing wasted", "Hit all ten targets for the full 200.", "C", "maxout", false, all(f("cleared", "gte", 10), sc("gte", 200)), "tendrop.gold-tens"),
   // Kakuro (kakuro): 150 + speed 40 (60 s) + clean grid 10.
   ch("kakuro", "Sum total", "Fill the grid without breaking a rule.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
@@ -399,7 +399,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("kakuro", "Human calculator", "Fill the grid within 60 s.", "C", "speed", false, speed(40, 60)),
   // Three Cups (cups): 150 + speed 30 (quick picks) + clean picks 20.
   ch("cups", "Shell game", "Finish a run of Three Cups.", "C", "finish", false, all(FIN)),
-  ch("cups", "Never fooled", "Pick the right cup in every round.", "C", "clean", false, all(FIN, f("wrong", "eq", 0), f("missed", "eq", 0))),
+  ch("cups", "Never fooled", "Pick the right cup in every shuffle.", "C", "clean", false, all(FIN, f("wrong", "eq", 0), f("missed", "eq", 0))),
   // Codebreaker (codebreaker): 150 + speed 30 + tries 20 (full at par). Its name clashes with Cryptogrid's
   // "Codebreaker" challenge above (codeword.speed); that title is left as it is (Joe, 18 Dec 2026), noted in the PR.
   ch("codebreaker", "Lock picked", "Crack the code.", "C", "finish", false, all(FIN)),
@@ -477,13 +477,13 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   /* ================================================================ Retro */
   // Tempo (beat, beatRev 16): shared notes 150 + five choices up to 10 each.
   ch("beat", "Fever pitch", "Start four fevers.", "C", "fullset", false, all(f("fevers", "gte", 4))),
-  ch("beat", "Golden ear", "Choose gold all five times.", "C", "maxout", false, all(f("advanced", "gte", 5)), "beat.gold"),
+  ch("beat", "Golden ear", "Choose Advanced all five times.", "C", "maxout", false, all(f("advanced", "gte", 5)), "beat.gold"),
   ch("beat", "Encore", "Score 185 or more.", "C", "bigscore", true, score(185), "beat.score180"), // Changed with Joe's approval, 26 Nov 2026 (question 2: Tempo's Encore 180 → 185, D5's beatRev 13)
   // Blockzone (blockfall): one part, the rows cleared, 200 (blockfallRev 6, 22 Dec 2026): the last two read the run's own
   // numbers, since the Low stack and Multi-line clears parts they read went with it.
-  ch("blockfall", "Thirty lines", "Clear 30 lines.", "C", "target", false, all(f("lines", "gte", 30))),
-  ch("blockfall", "Low rider", "Clear 10 lines and finish within the bottom four rows.", "C", "clean", false, all(f("height", "lte", 4), f("lines", "gte", 10)), "blockfall.low"),
-  ch("blockfall", "Multi-tasker", "Clear four lines at once twice.", "C", "combo", false, all(f("quads", "gte", 2)), "blockfall.multi"),
+  ch("blockfall", "Thirty rows", "Clear 30 rows.", "C", "target", false, all(f("lines", "gte", 30)), "blockfall.thirty-lines"),
+  ch("blockfall", "Low rider", "Clear 10 rows and finish within the bottom four rows.", "C", "clean", false, all(f("height", "lte", 4), f("lines", "gte", 10)), "blockfall.low"),
+  ch("blockfall", "Multi-tasker", "Clear four rows at once twice.", "C", "combo", false, all(f("quads", "gte", 2)), "blockfall.multi"),
   // Breaker (breaker): bricks 140 + clear 10 + speed 20 + gold bricks 30.
   ch("breaker", "Twenty-four carat", "Break every gold brick.", "C", "fullset", false, all(f("goldBroken", "gte", "@goldDealt"), f("goldDealt", "gte", 1))),
   ch("breaker", "No drops", "Break 55 bricks without losing a ball.", "C", "clean", false, all(f("bricks", "gte", 55), f("losses", "eq", 0))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the bricks themselves on brkRev 13)
@@ -510,7 +510,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("pinball", "Jackpot", "Hit three jackpots.", "C", "fullset", true, all(f("jackpots", "gte", 3))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the jackpots themselves on pinRev 9)
   // Rally (rally, rallyRev 17): finishes 80 + gold returns 50 + setups 40 + blue returns 30.
   ch("rally", "Pink pong", "Strike pink pads five times.", "C", "target", false, all(f("targetHits", "gte", 5))), // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
-  ch("rally", "Target practice", "Score four difficult finishes.", "C", "fullset", false, all(f("difficults", "gte", 4))),
+  ch("rally", "Target practice", "Score four narrow finishes.", "C", "fullset", false, all(f("difficults", "gte", 4))),
   // rallyRev 17 (22 Dec 2026): the run ends at 200, so the goal is inside what a full run needs.
   ch("rally", "Rally king", "Return 15 gold balls on Hard.", "H", "target", false, all(f("goldHits", "gte", 15))),
   // Meteor (snake; snakeRev 18, the bright tail and its loops: stars 140 + gold stars 40 + enclosed stars 20). Rounds on an
@@ -541,7 +541,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // hot streak 20. New names (the rev 2 challenges named the gold cup and the pocket hits, which rev 3 has not).
   // alleyRollRev 4 (22 Dec 2026) has one part (ring points), so each reads the stored count: the same feat on both stamps.
   ch("alleyroll", "Off the cushion", "Score four bank shots off the back cushion.", "C", "fullset", false, all(f("banks", "gte", 4))),
-  ch("alleyroll", "Hot hand", "Land six balls in a row in the tower’s 6 or better.", "C", "streak", false, all(f("streak", "gte", 5))),
+  ch("alleyroll", "Hot hand", "Land six balls in a row on 6 points or better.", "C", "streak", false, all(f("streak", "gte", 5))),
   ch("alleyroll", "Called it", "Land in the gold cup five times on Hard.", "H", "fullset", false, all(f("called", "gte", 5))),
   // Swish (bintoss; binRev 11, 22 Dec 2026): one part, so its goals read the run's stored counts (a run ends at 200, so
   // eight in is the most a run of two-item calls holds).
@@ -561,7 +561,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, all({ c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Par", 40) })),
   ch("minigolf", "Quick round", "Hole all five within 53 s.", "C", "speed", false, all({ c: "since", path: "golfRev", from: 6, then: f("holed", "gte", 5), before: full("Speed", 20) }, { c: "since", path: "golfRev", from: 6, then: f("finishS", "lte", 53), before: full("Speed", 20) })),
   // golfRev 3 (15 Nov 2026): Hard's par is the best route, so its under-par bonus is for holing in par.
-  ch("minigolf", "Under, under", "Hole all five in par on Hard, where par is the best route.", "H", "par", true, all({ c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Under par", 20) })),
+  ch("minigolf", "Under, under", "Hole all five in par or better on Hard.", "H", "par", true, all({ c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Under par", 20) })),
   // Cue Ball (pool): your balls 140 + black 10 + pots in a row 30 + speed 20 (69 s).
   // poolRev 8 (22 Dec 2026): the black pays 30 and pots in a row no longer score, so Run out reads the stored count.
   ch("pool", "Behind the eight", "Pot the black.", "C", "finish", false, all({ c: "since", path: "poolRev", from: 8, then: full("Black", 30), before: full("Black", 10) }), "pool.black"),

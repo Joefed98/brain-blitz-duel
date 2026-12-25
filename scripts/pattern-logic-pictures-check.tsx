@@ -143,7 +143,7 @@ const RANGE: Record<string, Readonly<Record<string, readonly [string, string]>>>
       check(exact ? dealt.every((v) => v === drawn) : drawn <= lo && drawn >= lo - Math.max(2, Math.round(lo * 0.15)), `${game} ${level}: ${count} drawn ${drawn}, dealt ${lo}–${Math.max(...dealt)}`);
     }
   }
-  for (const level of levelsOf("safe")) check(/as many tries as you like/.test(LEVER_NUMBERS.safe!(level).label), `safe ${level}: the picture still counts tries`);
+  for (const level of levelsOf("safe")) check(/^\d+ dials$/.test(LEVER_NUMBERS.safe!(level).label), `safe ${level}: the picture still counts tries`);
 }
 
 /* 3. A level's picture reads its own settings. */

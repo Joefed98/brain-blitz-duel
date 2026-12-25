@@ -1,0 +1,31 @@
+import type { Play } from "../lib";
+
+export default (async (d) => {
+  /** A brick by its pyramid (0 the top one) and its place from the top. */
+  const brick = (side: 0 | 1, cell: number) => `[data-np-pair-cell="${side}:${cell}"]`;
+  /** The tray's nth stone, in the order dealt. */
+  const stone = (i: number) => `[data-np-stone="${i}"]`;
+  const check = d.text(/^Check$/);
+  const put = (i: number, side: 0 | 1, cell: number) => d.drag([stone(i), brick(side, cell)], 90, { after: 90 });
+  await d.wait(500);
+  await d.clip("Two bricks add to the one above", async () => {
+    await d.wait(900);
+    await d.drag([stone(0), brick(0, 8)], 1300, { hold: 200, end: 200, after: 1700 });
+  });
+  await d.clip("Joined bricks are one stone", async () => {
+    await d.wait(700);
+    await d.drag([stone(13), brick(0, 11)], 1500, { hold: 250, end: 200, after: 2300 });
+  });
+  // The rest, the bottom pyramid's 8 and 7 the wrong way round.
+  for (const [i, side, cell] of [[2, 0, 3], [1, 0, 1], [3, 0, 5], [5, 0, 2], [6, 0, 0], [7, 1, 0], [8, 1, 2], [10, 1, 6], [9, 1, 7], [12, 1, 9]] as const) await put(i, side, cell);
+  await d.wait(400);
+  await d.clip("A failed Check costs points", async () => {
+    await d.wait(1200);
+    await d.tap(check, { after: 2600 });
+  });
+  await d.clip("Drag one onto another to swap", async () => {
+    await d.wait(400);
+    await d.drag([brick(1, 7), brick(1, 6)], 900, { hold: 200, end: 200, after: 900 });
+    await d.tap(check, { after: 2800 });
+  });
+}) satisfies Play;

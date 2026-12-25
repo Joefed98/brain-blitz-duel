@@ -11,6 +11,7 @@ import { actionGlow, actionHash, clamp01, mix } from "./actionArt";
 import { drawActionCaptain } from "./actionCaptain.renderer";
 import { disc, type Ctx, type Pt } from "./actionFlat.renderer";
 import { actionFoot, sceneBottom } from "./actionFoot.renderer";
+import { noteHud } from "./hudPlacement";
 import { reducedMotion } from "./art.renderer";
 import type { CaptainDrawing } from "./captain2d.renderer";
 import { coil } from "./captain2d/coil.data";
@@ -24,7 +25,7 @@ import type { CanvasSize } from "./engine";
 import {
   SW_RIVER, SW_W, swCanopy, swDeck, swFar, swFlag, swHung, swLeaf, swLog, swNear, swPtero, swRail, swReeds, swRing, swRiver, swRock, swRoof, swSplash, swStrut, swTrail, swTree, swVine, swWay,
 } from "./swing21Parts.renderer";
-import { raceBeakOf, raceBodyOf, raceRingAt, raceTarget, SR, type SwingRaceState } from "./swingRace";
+import { raceBeakOf, raceBodyOf, raceRingAt, raceTarget, SR, swingRaceShare, type SwingRaceState } from "./swingRace";
 import { ANG_PER_RAD } from "./trig";
 
 const FP = 256;
@@ -437,6 +438,9 @@ export function swChase(g: Ctx, f: SwFrame, s: SwingRaceState, clock: number, aw
 export function swPlay(c: Ctx, s: SwingRaceState, size: CanvasSize): void {
   const m = swMemory(c, s);
   const clock = s.tick / 60;
+  // For the framed desktop screen's side board.
+  noteHud({ label: "Course", value: `${swingRaceShare(s, 100)}%`, desk: true });
+  noteHud({ label: "Falls", value: String(s.race.falls), desk: true });
   swStage(c, size, s, s.camX / FP, (g, f) => {
     const pose = swPose(f, s);
     swScene(g, s, {

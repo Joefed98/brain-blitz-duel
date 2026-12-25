@@ -78,6 +78,9 @@ for (const [w, h] of SCREENS) {
   ok(fh.button.y >= fh.discard.y + fh.discard.h, `${w}x${h} Five Hands: Poker hands runs into the discard`);
 }
 
+// A phone turned on its side (24 Dec 2026): the cards are cut there, but one under 6 units wide cannot be drawn at all and threw.
+for (const h of [120, 156, 189, 225]) ok(fiveHandsTable(h, 1).square(0).w > 6, `Five Hands, a table ${h} units tall: its cards cannot be drawn`);
+
 for (const f of failures.slice(0, 40)) console.log(`FAIL ${f}`);
 console.log(failures.length ? `FAIL card-table-foot-check: ${failures.length} of ${passes + failures.length}` : `PASS card-table-foot-check: ${passes} boxes on ${SCREENS.length} screens, nothing tappable in the last ${FOOT_PX} px`);
 process.exit(failures.length ? 1 : 0);

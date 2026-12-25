@@ -123,7 +123,7 @@ export const entry: StdEntry = {
     { label: "an untouched init(12)", score: game2.score(game2.init(12)) },
     { label: "a whole run with no input", score: replayReactorRun(5, reactorRaw2(5, "normal", []), RC_REV_PEAK, "normal").score },
   ],
-  help: { terms: ["band", "Peak Demand", "gold stripe", "alarm", "meltdown"] },
+  help: { terms: ["range", "Peak Demand", "gold stripe", "alarm", "meltdown"] },
   core: {
     fullAt: RC_TUNE_V2.outFull,
     at: (v: number) => ({ ...game2.init(3), acted: 1, out: v }),

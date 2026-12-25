@@ -45,7 +45,7 @@ Strategy · 90 s clock · Easy, Normal, Hard, Expert · written for `bubbleRev` 
    - New: "Shots: clear the reef in few shots, up to 20. All of it in 16 shots on Easy, 20 Normal, 24 Hard, 26 Expert, falling to 0 at 40, 45, 48 and 48."
 5. How line 1: says how to shoot.
    - Old: "Drag to aim; drag further for a faster shot."
-   - New: "Drag to aim, let go to shoot; drag further for a faster shot."
+   - New: "Drag to aim, further for speed; lift to shoot."
 
 **Checked against:** `src/lib/arcade/bubble.ts`, `src/puzzles/bubble.tsx`; the look branch's `bubbleReef.renderer.ts`. The game deals the rules page's Stage 1 today: no swinging sections and no earned special shots.
 

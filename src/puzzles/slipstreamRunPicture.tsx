@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { popcount, slipstreamGameFor, SS_M, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
+import { popcount, slipstreamGameFor, SLIPSTREAM_REV_2, SS_M, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { ordinal, paintSlipstreamRevealFlat, type SlipstreamRaceLine } from "@/lib/arcade/slipstream.renderer";
 import { slipstreamRideE } from "@/lib/arcade/slipstreamView";
 import { decodeSlipstreamRun, slipstreamDealOf } from "@/lib/duel/slipstream";
@@ -44,7 +44,7 @@ export function traceSlipstreamRace(seed: number, raw: string, level: Slipstream
     if (s.passes > was) passes.push(here);
     if (s.tick % 6 === 0 || game.isOver(s)) line.push({ ...here, kind: kindOf(s) });
   }
-  return { state: s, race: { line, passes } };
+  return { state: s, race: { line, passes, day: s.rev >= SLIPSTREAM_REV_2 } };
 }
 
 export function SlipstreamRunPicture({ puzzle, myAnswer }: RunPictureProps) {
@@ -73,7 +73,8 @@ export function SlipstreamRunPicture({ puzzle, myAnswer }: RunPictureProps) {
         paintSlipstreamRevealFlat(ctx, trace.race, w, h);
       }
     }
-    if (threeViewWanted("slipstream") && threeConditionsHold() && gl.current) {
+    // The signed look (slipstreamRev 2) is drawn flat in its own daylight; the 3D oval is the first stamp's night hall.
+    if (!trace.race.day && threeViewWanted("slipstream") && threeConditionsHold() && gl.current) {
       const canvas = gl.current;
       void import("@/lib/three/games/slipstream3d")
         .then((m) => m.paintSlipstreamReveal(canvas, trace.state, trace.race, { width: w, height: h }, ratio))

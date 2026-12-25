@@ -247,7 +247,7 @@ const between = (text: string, from: string, to: string) => {
     ok(pairs.length === 5 && pairs.every((g) => g.querySelectorAll("line").length === 2), `Ballpark ${label}: each of the five markers is joined to its true spot`);
     const rows = [...host.querySelectorAll(".nl-reveal-row")];
     ok(rows.length === 5 && rows.every((r) => /4\.0% off/.test(r.textContent ?? "")), `Ballpark ${label}: each number says how far off it was (${rows.map((r) => r.textContent).join(" | ")})`);
-    ok(/Average off/.test(host.textContent ?? "") && /Worst miss/.test(host.textContent ?? ""), `Ballpark ${label}: the average and the worst miss explain the score`);
+    ok(/Average error/.test(host.textContent ?? "") && /Worst miss/.test(host.textContent ?? ""), `Ballpark ${label}: the average and the worst miss explain the score`);
     ok(/Bullseyes/.test(host.textContent ?? "") === !era, `Ballpark ${label}: bullseyes counted where the stamp scores them`);
     await act(async () => (tabs(host)[2] as unknown as HTMLButtonElement)?.click());
     ok(host.querySelectorAll("[data-reveal-pair] circle").length >= 5 && [...host.querySelectorAll(".nl-reveal-row")].filter((r) => /Not placed/.test(r.textContent ?? "")).length === 3, `Ballpark ${label}: unplaced numbers say so and draw no marker`);

@@ -11,6 +11,7 @@
  *  - The sun: a bloom of light from the sun, "ALL 40 PLANETS!" and the planets counting up (orbit.sunBloom).
  * The out-of-fuel sputter (cough, fizzle, drift) is in orbit.renderer.ts beside the fuel meter it shares a clock with.
  */
+import { cutSince } from "./demoFeed";
 import { ORBIT_TOTAL, type Planet } from "./orbit";
 import { isRaceState, OR } from "./orbitRace";
 import { ORBIT_GRACE_HOLD_TICKS, orbitTankOf, type OrbitRev3State } from "./orbitRev3";
@@ -94,7 +95,7 @@ const lockMemories = new WeakMap<object, LockMemory>();
 /** Remembers the moment of each catch (presentation only); a rewind or a canvas's first frame never fires. */
 function observeLock(ctx: object, s: OrbitRev3State): LockMemory {
   let m = lockMemories.get(ctx);
-  if (!m || s.tick < m.tick) {
+  if (!m || cutSince(m) || s.tick < m.tick) {
     m = { tick: s.tick, captured: s.captured, at: -Infinity, planet: s.cur };
     lockMemories.set(ctx, m);
     return m;
@@ -213,7 +214,7 @@ const bloomMemories = new WeakMap<object, BloomMemory>();
 /** The sun's bloom's age (ms) on this canvas, or null before the sun is reached (or if this canvas opened on it). */
 export function orbitBloomAge(ctx: object, s: OrbitRev3State): number | null {
   let m = bloomMemories.get(ctx);
-  if (!m || s.tick < m.tick) {
+  if (!m || cutSince(m) || s.tick < m.tick) {
     m = { tick: s.tick, finished: s.finished, at: s.finished ? -Infinity : 0 };
     bloomMemories.set(ctx, m);
   }

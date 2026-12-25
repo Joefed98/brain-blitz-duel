@@ -1728,3 +1728,4 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **Iron Wall and Orbit in 3D** (view only, no stamp): the signed mockups' own models, cut down (`scripts/three-art/action_models.py`),
   under the 2D painter's own light layer (`bastionValley3d.ts`, `orbitSun3d.ts`). The painter lists each model's place and size
   and leaves it out, so both views draw everything where the sim has it.
+- **Arcade playthrough audit** (24-25 Dec 2026, display only, no stamp): all 48 games played in the real app with the tools in `scripts/audit/playthrough/` (not checks); faults, pictures and what was left in `docs/audit-dec24/playthrough-arcade.md`.

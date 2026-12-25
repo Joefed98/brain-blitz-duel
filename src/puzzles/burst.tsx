@@ -74,7 +74,7 @@ function IntroExample() {
       worldH={burstWorldHFor(BURST_REV_FUSION)}
       ticks={150}
       input={null}
-      caption="Aim each split: atoms marked with a white ring fuse with others of their size."
+      caption="Aim each split: atoms in a broken ring fuse with others of their size."
     />
   );
 }

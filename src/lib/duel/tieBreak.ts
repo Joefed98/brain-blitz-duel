@@ -18,6 +18,7 @@
  * played before rank exactly as they did.
  */
 import { puzzleRunMs, puzzleTimeLimitMs } from "./catalogue";
+import { placeSeatsOf } from "./placeRule";
 import type { TieRound } from "./scoring";
 import type { PuzzleData } from "./types";
 
@@ -35,7 +36,8 @@ export function stampTieRev<T extends PuzzleData>(puzzle: T): T {
 export function tieRoundFor(puzzle: PuzzleData): TieRound {
   const phaseLimitMs = puzzleTimeLimitMs(puzzle);
   const runMs = puzzleRunMs(puzzle);
-  return { limitMs: runMs ?? phaseLimitMs, phaseLimitMs, flash: puzzle.type === "reaction" };
+  const seats = placeSeatsOf(puzzle);
+  return { limitMs: runMs ?? phaseLimitMs, phaseLimitMs, flash: puzzle.type === "reaction", ...(seats !== undefined ? { seats } : {}) };
 }
 
 /** The room's tie-break rounds, or null when the room predates the stamp. */

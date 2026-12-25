@@ -172,16 +172,17 @@ function StrikeLines({ strike }: { strike: Live }) {
  */
 function Crackle({ w, h, top, keep }: { w: number; h: number; top: boolean; keep: Keep | null }) {
   const [strikes, setStrikes] = useState<Live[]>([]);
+  /** Counts on through a restart (the callout's word moving), so no two strikes ever share a key. */
+  const ids = useRef(0);
   const keepKey = keep ? `${Math.round(keep.x)},${Math.round(keep.y)},${Math.round(keep.w)},${Math.round(keep.h)}` : "";
   useEffect(() => {
     const step = top ? CRACKLE_STEPS.lightning : CRACKLE_STEPS.overload;
     const base = Math.floor(Math.random() * 0x7fffffff);
-    let n = 1;
     let side: number | null = null;
     let timer = 0;
     const timers = new Set<number>();
     const strike = () => {
-      const id = n++;
+      const id = ++ids.current;
       const seed = (base + id * 7919) | 0;
       side = crackleSide(seed, side);
       const s = crackleStrike(seed, w, h, side, step, keep);
@@ -198,6 +199,8 @@ function Crackle({ w, h, top, keep }: { w: number; h: number; top: boolean; keep
     return () => {
       window.clearTimeout(timer);
       timers.forEach((t) => window.clearTimeout(t));
+      // Their timers are gone, so the strikes still up go with them.
+      setStrikes([]);
     };
   }, [w, h, top, keepKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return (

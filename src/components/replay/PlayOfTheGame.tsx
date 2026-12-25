@@ -61,6 +61,12 @@ export function PlayOfTheGameView({ rounds }: { rounds: ReplayRound[] }) {
   const [done, setDone] = useState(false);
   // The final screen allows the stale-version reload too: once it starts, the play simply ends.
   const updating = useAppUpdateStatus() === "updating";
+  // One plan for the time-lapse: its timers start over with every new plan, and the final screen redraws several times a
+  // second, so a plan made while drawing held it on its first frame for good (the room playthrough, 24 Dec 2026).
+  const lapse = useMemo(() => {
+    const winner = chosen?.candidate.kind === "timelapse" ? chosen.round.winner : null;
+    return winner ? planTimelapse(chosen!.round.puzzle, winner.answer, winner.isCorrect) : null;
+  }, [chosen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,7 +163,7 @@ export function PlayOfTheGameView({ rounds }: { rounds: ReplayRound[] }) {
   if (chosen.candidate.kind === "card" && chosen.card)
     return <CardPlay heading={heading} card={chosen.card} onSkip={skip} onEnd={finish} />;
   if (chosen.candidate.kind === "timelapse") {
-    const plan = planTimelapse(chosen.round.puzzle, w.answer, w.isCorrect)!;
+    if (!lapse) return null;
     return (
       <ReplayFrame
         heading={heading}
@@ -167,7 +173,7 @@ export function PlayOfTheGameView({ rounds }: { rounds: ReplayRound[] }) {
       >
         <PuzzleTimelapse
           puzzle={chosen.round.puzzle}
-          plan={plan}
+          plan={lapse}
           isCorrect={w.isCorrect}
           height={220}
           onEnd={() => window.setTimeout(finish, 1500)}

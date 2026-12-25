@@ -1046,7 +1046,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       <PolishStyle id="numline" css={NUMLINE_CSS} />
       <RevealFacts
         facts={[
-          { label: "Average off", value: avg === null ? "–" : `${(avg * 100).toFixed(1)}%` },
+          { label: "Average error", value: avg === null ? "–" : `${(avg * 100).toFixed(1)}%` },
           bullseyes && { label: "Bullseyes", value: <FxCountUp value={all.filter((r) => r.bull).length} /> },
           worst && worst.error !== null && !worst.bull && { label: "Worst miss", value: `${worst.item}, ${(worst.error * 100).toFixed(1)}%`, tone: worst.close ? undefined : "miss" },
         ]}

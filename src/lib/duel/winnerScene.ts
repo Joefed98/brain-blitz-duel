@@ -47,8 +47,10 @@ export function winnerRevealMsFor(
   results: RoundResultRow[],
   roundCount: number,
   mode: ScoringMode = "total",
+  /** The room's roomTieRounds: a `placeRev: 2` room's points read it (placeRule.ts); older rooms' lengths don't. */
+  tie?: TieRounds,
 ): number {
-  return winnerScene(players, results, roundCount, mode).ms;
+  return winnerScene(players, results, roundCount, mode, { tie }).ms;
 }
 
 /**

@@ -85,6 +85,7 @@ export function span(p: number, from: number, to: number): number {
 
 /**
  * True in the intro's recorded demo (PuzzleDemo.tsx's own state key). Its saved touches are places on the screen they were
- * recorded on, so a game draws that older layout there until its demo is recorded again.
+ * recorded on, so a game draws that older layout there until its demo is recorded again. A staged demo (StagedDemo.tsx) is
+ * recorded on today's screen and plays on it.
  */
-export const inIntroDemo = (stateKey: string | undefined): boolean => stateKey?.startsWith("intro-demo-") === true;
+export const inIntroDemo = (stateKey: string | undefined): boolean => stateKey?.startsWith("intro-demo-") === true && !stateKey.startsWith("intro-demo-staged-");

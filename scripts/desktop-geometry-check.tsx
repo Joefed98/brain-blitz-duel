@@ -25,6 +25,9 @@
  *  - while one arcade round is resized through every size (and down to a 1000×768 window, where
  *    the phone's game layout returns, and back; 1024×768 until 31 Oct 2026, now the desktop layout's
  *    narrowest) any of the above fails at any step;
+ *  - the framed game screen (24 Dec 2026, signed; lib/deskFrame/): a game that is turned on is not on it where its side boards fit;
+ *    its column is not the signed box in the middle of the window, a side board is not beside it, the one timer is not in the
+ *    groove, or the game's fill is not the board's box; the world, canvas, control and scroll rules above hold as they stand;
  *  - the intro does not show the game's keys (DESKTOP_KEYS) with READY on screen;
  *  - keys do not drive a game through its own handlers (Nucleus: a typed letter taps its tile and
  *    Backspace takes it off; Gemstone: an arrow shows the board cursor);
@@ -46,6 +49,8 @@ import { splitPuzzle } from "../src/lib/duel/secrets";
 import { DESKTOP_KEYS } from "../src/lib/desktopKeys";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { DESKTOP_MODES } from "../src/lib/duel/desktopModes";
+import { deskFrameOf } from "../src/lib/deskFrame/frames";
+import { deskGeometry } from "../src/lib/deskFrame/geometry";
 import { DESKTOP_LAYOUT_QUERY } from "../src/lib/layoutMode";
 import { ARENA_CABINET_LEFT } from "../src/lib/gameFrame/arena";
 
@@ -232,6 +237,18 @@ function playProbe() {
   const slotStyle = slot ? getComputedStyle(slot) : null;
   return {
     arcade: shell?.hasAttribute("data-arcade-play") ?? false,
+    // The framed game screen (24 Dec 2026, signed): its side boards and the timer's groove take the rail's and the panels' places.
+    framed: shell?.hasAttribute("data-desk-frame")
+      ? {
+          rail: document.querySelector("[data-app-rail]") !== null,
+          left: box(document.querySelector("[data-desk-board='left']")),
+          right: box(document.querySelector("[data-desk-board='right']")),
+          groove: box(document.querySelector("[data-desk-groove='timer']")),
+          timers: document.querySelectorAll("[role='timer']").length,
+          timerIn: document.querySelector("[data-desk-groove='timer'] [role='timer']") !== null,
+          timerLabel: document.querySelector("[data-desk-groove='timer'] [role='timer']")?.getAttribute("aria-label") ?? null,
+        }
+      : null,
     shell: box(shell),
     column: box(column),
     stage: box(stage),
@@ -286,6 +303,12 @@ function judgePage(m: ReturnType<typeof pageProbe>, problems: string[]) {
 function judgePlay(m: ReturnType<typeof playProbe>, arcade: boolean, problems: string[], type?: PuzzleType) {
   if (!m.column || !m.stage) return void problems.push("no live round");
   const mode = type ? DESKTOP_MODES[type].mode : "wide";
+  // The framed game screen (24 Dec 2026, signed; lib/deskFrame/geometry.ts): a game that is turned on is on it in every window its
+  // side boards fit. Its column is the signed box in the middle of the window; everything after the column is judged as before.
+  const spec = deskFrameOf(type);
+  const at = spec ? deskGeometry(m.innerW, m.innerH, spec.ratio) : null;
+  if (Boolean(at) !== Boolean(m.framed)) problems.push(m.framed ? "framed, where it should not be" : "not on the framed game screen");
+  const f = at ? m.framed : null;
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the game frame restyle): the column sits between
   // the rail and the arena's side panel (which carries the header's timer, score and menu), centred there.
   const right = m.innerW - (m.arenaPanel ? m.arenaPanel.w : ARENA_PANEL);
@@ -294,12 +317,20 @@ function judgePlay(m: ReturnType<typeof playProbe>, arcade: boolean, problems: s
   const maxW = arcade ? arcadeMaxW(type, mode) : puzzleMaxW(m.innerH); // Changed with Joe's approval, 3 Dec 2026
   const maxH = arcade ? m.innerH : PUZZLE_MAX_H;
   if (m.arcade !== arcade) problems.push(`arcade play screen ${m.arcade}, expected ${arcade}`);
-  if (m.column.w > maxW + 0.5) problems.push(`column ${m.column.w.toFixed(1)}px wide (max ${maxW})`);
-  if (m.column.w < Math.min(maxW, space) - 0.5) problems.push(`column ${m.column.w.toFixed(1)}px wide (should be ${Math.min(maxW, space)})`);
-  if (m.column.h > maxH + 0.5) problems.push(`column ${m.column.h.toFixed(1)}px tall (max ${maxH})`);
-  if (!m.arenaPanel || !near(m.arenaPanel.r, m.innerW)) problems.push(`no arena panel down the right edge (${fmt(m.arenaPanel)})`);
-  // Changed with Joe's approval, 22 Nov 2026 (K18): centred between the Cabinet's left panel (or the rail) and the panel.
-  if (!near(m.column.x - left, right - m.column.r)) problems.push(`column not centred between the ${m.arenaPanelLeft ? "Cabinet's left panel" : "rail"} and the panel (${(m.column.x - left).toFixed(1)} | ${(right - m.column.r).toFixed(1)})`);
+  if (f && at) {
+    if (!near(m.column.x, at.board.x) || !near(m.column.y, at.board.y) || !near(m.column.w, at.board.w) || !near(m.column.h, at.board.h)) problems.push(`column ${fmt(m.column)}, want the framed board ${JSON.stringify(at.board)}`);
+    if (at.sides === "two" && !near(m.column.x, m.innerW - m.column.r)) problems.push(`the framed board is not centred (${m.column.x.toFixed(1)} | ${(m.innerW - m.column.r).toFixed(1)})`);
+    if (f.rail || m.arenaPanel || m.arenaPanelLeft) problems.push("the rail or an arena panel beside the framed board");
+    // Two side boards, one each side; in a squarer window both parts are on the one on the right.
+    if (!f.left || !f.right || f.left.x < -0.5 || (at.sides === "two" ? f.left.r > m.column.x : f.left.x < m.column.r) || f.right.x < m.column.r || f.left.r > m.innerW + 0.5 || f.right.r > m.innerW + 0.5) problems.push(`the side boards are not beside the board (${fmt(f.left)}, ${fmt(f.right)})`);
+  } else {
+    if (m.column.w > maxW + 0.5) problems.push(`column ${m.column.w.toFixed(1)}px wide (max ${maxW})`);
+    if (m.column.w < Math.min(maxW, space) - 0.5) problems.push(`column ${m.column.w.toFixed(1)}px wide (should be ${Math.min(maxW, space)})`);
+    if (m.column.h > maxH + 0.5) problems.push(`column ${m.column.h.toFixed(1)}px tall (max ${maxH})`);
+    if (!m.arenaPanel || !near(m.arenaPanel.r, m.innerW)) problems.push(`no arena panel down the right edge (${fmt(m.arenaPanel)})`);
+    // Changed with Joe's approval, 22 Nov 2026 (K18): centred between the Cabinet's left panel (or the rail) and the panel.
+    if (!near(m.column.x - left, right - m.column.r)) problems.push(`column not centred between the ${m.arenaPanelLeft ? "Cabinet's left panel" : "rail"} and the panel (${(m.column.x - left).toFixed(1)} | ${(right - m.column.r).toFixed(1)})`);
+  }
   if (!near(m.column.y, m.innerH - m.column.b)) problems.push(`column not centred down (${m.column.y.toFixed(1)} | ${(m.innerH - m.column.b).toFixed(1)})`);
   if (m.column.y < -0.5 || m.column.b > m.innerH + 0.5) problems.push(`column off screen (${fmt(m.column)})`);
   if (m.scrollX > 0 || m.scrollY > 0) problems.push(`page scrolls (${m.scrollX}, ${m.scrollY})`);
@@ -313,21 +344,27 @@ function judgePlay(m: ReturnType<typeof playProbe>, arcade: boolean, problems: s
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the game frame restyle): in the arena the header is
   // not drawn; the one timer is in the side panel (its seconds at least the phone's 15 px), never beside a header copy.
   if (m.header) problems.push("a header drawn in the arena (the panel carries it; no doubled timer)");
-  // Changed with Joe's approval, 22 Nov 2026 (K18): an arcade round outside a room has the Cabinet's left panel once it is on.
-  // Changed with Joe's approval, 22 Nov 2026 (K18): the Cabinet wherever it draws the world no smaller, and never where it would.
-  const roomForLeft = m.worldW > 0 && m.innerW - RAIL_COMPACT - ARENA_PANEL - 280 >= Math.min(arcadeMaxW(type, mode), m.innerW - RAIL_COMPACT - ARENA_PANEL, (m.innerH * m.worldW) / m.worldH);
-  if (arcade && ARENA_CABINET_LEFT && mode !== "rotate" && roomForLeft && !m.arenaPanelLeft) problems.push("no Cabinet left panel on an arcade round outside a room");
-  if (arcade && m.arenaPanelLeft && !roomForLeft) problems.push("the Cabinet's left panel where it would draw the world smaller");
-  // Changed with Joe's approval, 22 Nov 2026 (K18): the timer is in the Cabinet's left panel where there is one, else the arena panel.
-  const timerPanel = m.arenaPanelLeft ?? m.arenaPanel;
-  if (!m.timer || !timerPanel || m.timer.x < timerPanel.x - 0.5 || m.timer.r > timerPanel.r + 0.5) problems.push(`the timer is not in the ${m.arenaPanelLeft ? "Cabinet's left" : "arena"} panel (${fmt(m.timer)})`);
-  // Changed with Joe's approval, 15 Nov 2026 (timer bar only by default): the default bar shows its seconds only in the
-  // last 10 s, so it may instead show the bar with its accessible label ("N seconds remaining"); the ring and chip keep
-  // their seconds (at least 15 px). Exactly one timer still.
-  if (m.timerLook === "bar") {
-    if (!m.timerLabel || !/\d+ seconds? remaining/.test(m.timerLabel)) problems.push(`the timer bar has no accessible label (${m.timerLabel})`);
-    if (!m.timerBar || m.timerBar.w < 100 || m.timerBar.h < 4) problems.push(`the timer bar is not drawn (${fmt(m.timerBar)})`);
-  } else if (m.seconds < 15 - 0.5) problems.push(`timer seconds ${m.seconds}px (at least 15)`);
+  if (f) {
+    // The one timer runs in the groove left of the board, with its seconds in its label.
+    if (f.timers !== 1 || !f.timerIn || !f.groove || f.groove.r > m.column.x || f.groove.h < m.column.h * 0.9) problems.push(`not one timer in the groove beside the board (${f.timers}, ${fmt(f.groove)})`);
+    if (!f.timerLabel || !/\d+ seconds? remaining/.test(f.timerLabel)) problems.push(`the groove's timer has no accessible label (${f.timerLabel})`);
+  } else {
+    // Changed with Joe's approval, 22 Nov 2026 (K18): an arcade round outside a room has the Cabinet's left panel once it is on.
+    // Changed with Joe's approval, 22 Nov 2026 (K18): the Cabinet wherever it draws the world no smaller, and never where it would.
+    const roomForLeft = m.worldW > 0 && m.innerW - RAIL_COMPACT - ARENA_PANEL - 280 >= Math.min(arcadeMaxW(type, mode), m.innerW - RAIL_COMPACT - ARENA_PANEL, (m.innerH * m.worldW) / m.worldH);
+    if (arcade && ARENA_CABINET_LEFT && mode !== "rotate" && roomForLeft && !m.arenaPanelLeft) problems.push("no Cabinet left panel on an arcade round outside a room");
+    if (arcade && m.arenaPanelLeft && !roomForLeft) problems.push("the Cabinet's left panel where it would draw the world smaller");
+    // Changed with Joe's approval, 22 Nov 2026 (K18): the timer is in the Cabinet's left panel where there is one, else the arena panel.
+    const timerPanel = m.arenaPanelLeft ?? m.arenaPanel;
+    if (!m.timer || !timerPanel || m.timer.x < timerPanel.x - 0.5 || m.timer.r > timerPanel.r + 0.5) problems.push(`the timer is not in the ${m.arenaPanelLeft ? "Cabinet's left" : "arena"} panel (${fmt(m.timer)})`);
+    // Changed with Joe's approval, 15 Nov 2026 (timer bar only by default): the default bar shows its seconds only in the
+    // last 10 s, so it may instead show the bar with its accessible label ("N seconds remaining"); the ring and chip keep
+    // their seconds (at least 15 px). Exactly one timer still.
+    if (m.timerLook === "bar") {
+      if (!m.timerLabel || !/\d+ seconds? remaining/.test(m.timerLabel)) problems.push(`the timer bar has no accessible label (${m.timerLabel})`);
+      if (!m.timerBar || m.timerBar.w < 100 || m.timerBar.h < 4) problems.push(`the timer bar is not drawn (${fmt(m.timerBar)})`);
+    } else if (m.seconds < 15 - 0.5) problems.push(`timer seconds ${m.seconds}px (at least 15)`);
+  }
   if (!m.slot || !m.arena || !m.worldW) return void problems.push("no arena slot / world");
   // A rotate game's world is turned in its rotor (desktop-layout-check and desktop-fairness-check judge it).
   if (mode === "rotate") return;
@@ -341,7 +378,10 @@ function judgePlay(m: ReturnType<typeof playProbe>, arcade: boolean, problems: s
     const wantW = Math.round(m.canvas.css!.w * Math.min(m.dpr, 2) * m.canvas.scale);
     if (Math.abs(m.canvas.w - wantW) > 1) problems.push(`canvas backing store ${m.canvas.w}px wide for ${m.canvas.css!.w}px CSS at DPR ${m.dpr} (want ${wantW})`);
   }
-  if (m.scene && (m.scene.w < m.innerW - 0.5 || m.scene.h < m.innerH - 0.5)) problems.push(`fill ${fmt(m.scene)} does not cover the screen`);
+  // The fill covers the screen; on the framed game screen the board's box, and nothing past it (the picture is behind the frame).
+  if (f) {
+    if (m.scene && (!near(m.scene.x, m.column.x) || !near(m.scene.y, m.column.y) || !near(m.scene.w, m.column.w) || !near(m.scene.h, m.column.h))) problems.push(`fill ${fmt(m.scene)} is not the framed board's box`);
+  } else if (m.scene && (m.scene.w < m.innerW - 0.5 || m.scene.h < m.innerH - 0.5)) problems.push(`fill ${fmt(m.scene)} does not cover the screen`);
 }
 
 /* ------------------------------------------------------------------ the run */

@@ -19,6 +19,7 @@ import { reducedMotion } from "./art.renderer";
 import { deviceLayer } from "./cache.renderer";
 import type { CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
+import { noteHud } from "./hudPlacement";
 import {
   additive, boltMark, boltPath, clamp, clamp01, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, needles, polygon, pulse, radial, rgba, ringPath, rrect, screenScale, sprite, drawSprite, softLight, span, TAU,
   trace, type Ctx, type Rgb,
@@ -833,6 +834,9 @@ const pct = (v: number) => `${Math.round((100 * v) / RC_FULL)}%`;
 function plates(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, twice: boolean): void {
   const out = `${Math.min(100, Math.floor((100 * s.out) / rcTune(s.rev).outFull))}%`;
   const wide = 129;
+  // For the framed desktop screen's side board; the plates below stay on the board.
+  noteHud({ label: "Output", value: out, desk: true });
+  if (L.turb) noteHud({ label: "Demand", value: pct(s.demand), desk: true });
   if (L.turb) pill(c, clamp(L.turb.x - 55, 4, L.W), L.pillY, 111, null, [["Demand", 12, "#B9CAD6", 11], [pct(s.demand), 15, "#FFD584", 0]]);
   if (m.red > 0.5) return;
   const x = L.core.x - wide / 2 + (L.turb ? 1 : 0);

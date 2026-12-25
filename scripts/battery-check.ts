@@ -138,6 +138,7 @@ interface Screen {
 const playPuzzle = async (page: Page) => {
   // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue, phase 2 step 3): a game's tile
   // opens its page, whose Play opens the round's intro already counting down (no Ready to press).
+  await showPracticeSide(page, "sudoku");
   await page.getByRole("button", { name: "Box Six", exact: true }).first().click();
   await page.locator("[data-game-page-play]").first().click({ timeout: 30_000 });
   await page.locator("[data-game-stage]").first().waitFor({ timeout: 30_000 });
@@ -192,7 +193,7 @@ async function open(screen: { mode: Screen["mode"]; room?: () => unknown }, dpr 
   page.on("pageerror", (e) => failures.push(`page error: ${String(e.message).split("\n")[0]}`));
   await page.goto(`${server.origin}/safe-area.html?mode=${screen.mode}`, { timeout: 180_000 });
   if (screen.mode === "practice")
-    await page.getByRole("button", { name: "Box Six", exact: true }).first().waitFor({ timeout: 60_000 });
+    await page.locator("[data-games-catalogue][data-hydrated]").first().waitFor({ timeout: 60_000 });
   else await page.waitForSelector("#root *", { timeout: 60_000 });
   await emulateDevice(page, DEVICE);
   return { context, page };

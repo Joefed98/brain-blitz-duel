@@ -456,7 +456,7 @@ function IntroExample() {
         </div>
       </div>
       <p className="max-w-[270px] text-center text-xs text-muted-foreground">
-        One word at a time; S and N were showing. E and R fill every match, Z is a strike. Three vowel guesses per word.
+        S and N were showing. E and R fill every match, Z is a strike. Three vowel guesses per word.
       </p>
     </div>
   );

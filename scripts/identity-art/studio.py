@@ -290,6 +290,11 @@ def scene_camera(location, target, lens=62.0):
     return ob
 
 
+# Optional: a function (linear h x w x 3 or 4 array) -> a PIL image, which develops the raw light itself (the shop art
+# build's second pass, shop_kit.develop). None keeps the AgX view and the glow pass below, as everything signed has.
+DEVELOP = None
+
+
 def render(path):
     """Render to `path` (PNG), then add the soft glow round what glows (_glow_pass(), _apply_glow()). The scene is
     spent afterwards (the glow pass rewrites its materials)."""
@@ -297,6 +302,23 @@ def render(path):
     from pathlib import Path
 
     s = bpy.context.scene
+    if DEVELOP:
+        import numpy as np
+        import OpenEXR
+
+        st = s.render.image_settings
+        st.file_format, st.color_mode, st.color_depth = "OPEN_EXR", "RGBA", "32"
+        with tempfile.TemporaryDirectory() as tmp:
+            exr = Path(tmp) / "raw.exr"
+            s.render.filepath = str(exr)
+            bpy.ops.render.render(write_still=True)
+            with OpenEXR.File(str(exr), separate_channels=True) as f:
+                ch = f.channels()
+                key = next(k for k in ch if k.endswith("R"))
+                raw = np.stack([ch[key[:-1] + c].pixels for c in "RGBA"], axis=-1).astype(np.float32)
+        raw = np.nan_to_num(np.maximum(raw, 0.0))
+        DEVELOP(raw if s.render.film_transparent else raw[..., :3]).save(path)
+        return
     s.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
     with tempfile.TemporaryDirectory() as tmp:
