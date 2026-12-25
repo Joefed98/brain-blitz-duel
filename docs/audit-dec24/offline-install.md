@@ -400,6 +400,8 @@ A player on today's live version gets the update fixes from the release after th
 
 "Needs your decision": 3, 5 and 6 wait until after the deploy; 4 stays as it is.
 
+**Order of work (Joe, later the same day).** This branch (#966) goes in with the phone's scores still off. The new music, the 62 small effects, the four flat pictures and turning the scores on follow as one small draft PR after the deploy, once Joe has listened to the four tracks and tried the scores on his phone.
+
 ## For Joe to decide
 
 (As asked on 25 Dec; the answers are above.)
@@ -454,7 +456,7 @@ All run on the server, on this branch with the batch branch merged in: at b04046
 
 **Not run:** `app-shell-check` (it needs the live database) and the full suite.
 
-## New check lines, for Joe's yes (not made)
+## New check lines for the follow-up PR (not made, waiting for Joe's yes)
 
 These follow from answer 2. Tried in a scratch copy on a build with the scores on: 74 of 75 pass, and the 75th is the storage limit, which the new music brings under.
 
