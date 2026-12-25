@@ -19,6 +19,7 @@ import {
 import { Button, Icon, LoadingLine } from "@/design/components";
 import { FirstRunStart, MakingPuzzle } from "@/components/practice/MakingPuzzle";
 import { useIntroClock } from "@/components/practice/introClock";
+import { threeViewWanted } from "@/lib/three/gate";
 import { whenStarted } from "@/components/moments/startGate";
 import { CatalogueHeaderTools, GamesCatalogue, tileDescriptionId } from "@/components/games/GamesCatalogue";
 import { readGamesView, rememberGamesView, type GamesView } from "@/components/games/gamesView";
@@ -462,7 +463,7 @@ function PracticeScreen() {
     if (stage === "list") void preloadGameData("wordfall");
   }, [stage]);
   const ticked = useTicker(stage === "puzzle" || stage === "reveal");
-  const intro = useIntroClock(stage === "intro" && !firstRun.current, useArcadeScreenTickMs(100));
+  const intro = useIntroClock(stage === "intro" && !firstRun.current, useArcadeScreenTickMs(100), type !== null && threeViewWanted(type));
   // The intro runs on its own clock (introClock.ts), so its numbers are never skipped.
   const now = stage === "intro" ? startedAt + intro.elapsed : ticked;
   useEffect(() => {

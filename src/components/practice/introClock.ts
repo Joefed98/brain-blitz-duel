@@ -10,6 +10,8 @@ import { INTRO_COUNTDOWN_MS, INTRO_MS } from "@/lib/duel/types";
  * number is seen:
  *
  *  - the loading screen stays, as a picture, until the intro under it has been drawn and the phone is keeping up;
+ *  - a 3D game straight into the count also waits, within the same limit, for the board behind the count (CountdownPreview)
+ *    to be drawn: building its scene would otherwise freeze the 3 for as long as it takes;
  *  - then the clock starts, on a fresh 3;
  *  - during the count a stuck frame adds one tick, never a number's worth.
  */
@@ -19,6 +21,8 @@ export const COUNT_STEP_MS = 250;
 /** The loading screen's picture stays at least this long over the intro, and at most HOLD_MAX_MS. */
 const HOLD_MIN_MS = 150;
 const HOLD_MAX_MS = 2_500;
+/** The board behind the count is not on its picture yet. */
+const PREVIEW_COMING = '[data-countdown-preview="wait"], [data-countdown-preview="drawing"]';
 /** Two frames this close together: the phone is keeping up. */
 const SMOOTH_MS = 100;
 
@@ -39,15 +43,17 @@ export interface IntroClock {
   begin: (counting: boolean) => void;
 }
 
-export function useIntroClock(active: boolean, tickMs: number): IntroClock {
+export function useIntroClock(active: boolean, tickMs: number, threeD: boolean): IntroClock {
   const [elapsed, setElapsed] = useState(0);
   const [held, setHeld] = useState(false);
   const hold = useRef<ScreenHold | null>(null);
+  const straight = useRef(false);
 
   const begin = useCallback((counting: boolean) => {
     hold.current?.release();
     const shown = screenOnShow();
     hold.current = shown ? holdScreen(shown, "loader") : null;
+    straight.current = counting;
     setElapsed(counting ? COUNT_FROM : 0);
     setHeld(true);
   }, []);
@@ -87,7 +93,8 @@ export function useIntroClock(active: boolean, tickMs: number): IntroClock {
       smooth = last && time - last < SMOOTH_MS ? smooth + 1 : 0;
       last = time;
       const waited = performance.now() - since;
-      if ((smooth >= 2 && waited >= HOLD_MIN_MS) || waited >= HOLD_MAX_MS) return open();
+      const drawing = threeD && straight.current && document.querySelector(PREVIEW_COMING) !== null;
+      if ((smooth >= 2 && waited >= HOLD_MIN_MS && !drawing) || waited >= HOLD_MAX_MS) return open();
       frame = requestAnimationFrame(look);
     };
     frame = requestAnimationFrame(look);
@@ -100,7 +107,7 @@ export function useIntroClock(active: boolean, tickMs: number): IntroClock {
       cancelAnimationFrame(frame);
       window.clearTimeout(late);
     };
-  }, [active, held, tickMs]);
+  }, [active, held, tickMs, threeD]);
 
   useEffect(
     () => () => {

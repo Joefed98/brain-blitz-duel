@@ -540,14 +540,18 @@ function useStandaloneShortfall(active: boolean) {
 const HOLD_STABLE_FRAMES = 3;
 const HOLD_MAX_MS = 400;
 
-function geometryReading(): { key: string; insets: boolean } {
+/** The element the geometry is read from: one for the whole hold, as adding and removing one every frame restyles the page each time. */
+function geometryProbe(): HTMLElement {
   const probe = document.createElement("div");
   probe.style.cssText = "position:fixed;left:0;top:0;width:1px;height:100dvh;box-sizing:content-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);visibility:hidden;pointer-events:none";
   document.body.appendChild(probe);
+  return probe;
+}
+
+function geometryReading(probe: HTMLElement): { key: string; insets: boolean } {
   const cs = getComputedStyle(probe);
   const insets = [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map((v) => parseFloat(v) || 0);
   const dvh = parseFloat(cs.height) || 0;
-  probe.remove();
   // The puzzle frame placing its board (components/frame/PuzzleFrame.tsx): unsettled until its placement is confirmed.
   const region = document.querySelector("[data-game-region]");
   const placing = region ? `:${region.hasAttribute("data-frame-pending") ? "placing" : (region.getAttribute("data-frame-placed") ?? "")}` : "";
@@ -561,11 +565,12 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
     el.dataset["geometryHold"] = "";
     // Counted from the round's first frame, not from here: on a slow phone that frame alone could use the time up.
     let started: number | null = null;
-    let last = geometryReading().key;
+    const probe = geometryProbe();
+    let last = geometryReading(probe).key;
     let stable = 0;
     let frame = requestAnimationFrame(function check() {
       started ??= performance.now();
-      const reading = geometryReading();
+      const reading = geometryReading(probe);
       if (reading.key === last) stable++;
       else {
         last = reading.key;
@@ -573,12 +578,14 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
       }
       if ((reading.insets && stable >= HOLD_STABLE_FRAMES) || performance.now() - started >= HOLD_MAX_MS) {
         delete el.dataset["geometryHold"];
+        probe.remove();
         return;
       }
       frame = requestAnimationFrame(check);
     });
     return () => {
       cancelAnimationFrame(frame);
+      probe.remove();
       delete el.dataset["geometryHold"];
     };
   }, [active]);

@@ -2,7 +2,7 @@
  * Practice's flow round a game (the practice and countdown flow fixes, 24 Dec 2026), in the running app on two phones:
  * what is on screen frame by frame (scripts/round-flow/trace.ts) while the server's answers are held back.
  *
- *   start    Play: the loader stays until a full 3, 2, 1, never the instructions or an empty screen; GO on the arena's first frame.
+ *   start    Play (a 3D game): the loader stays until a full 3, 2, 1, about a second each, never the instructions or an empty screen; GO on the arena's first frame.
  *   calm     the same with Reduce Motion, with Battery saver, and in an installed app (its board is hidden while the phone settles).
  *   intro    the full intro: Ready starts at once, left alone it ends in the whole count; a first game opens straight on its board.
  *   stale    a deal that comes back after Back and another game changes nothing.
@@ -114,8 +114,10 @@ const timeUp = (page: Page) => page.evaluate(() => void ((window as unknown as {
 
 /* ------------------------------------------------------------------ the scenarios */
 
-function startFrames(frames: FlowFrame[], what: string, o: { word?: boolean; intro?: boolean } = {}): void {
+function startFrames(frames: FlowFrame[], what: string, o: { word?: boolean; intro?: boolean; slowed?: boolean } = {}): void {
   const minDigit = 700;
+  /** A number stuck while something heavy is built behind it (a 3D board) is as wrong as one skipped; a slowed CPU is only judged on the first. */
+  const maxDigit = 1800;
   const dump = printFlow(frames);
   const span = (i: number) => (frames[i + 1]?.at ?? frames[i]!.at) - frames[i]!.at;
   ok(frames.some((f) => f.instructions) === Boolean(o.intro), o.intro ? `${what}: the full intro opens first` : `${what}: the instructions never show on a quick start`, dump);
@@ -135,6 +137,7 @@ function startFrames(frames: FlowFrame[], what: string, o: { word?: boolean; int
   }
   ok(order.join() === "3,2,1", `${what}: 3, 2, 1 in order (${order.join(", ") || "none"})`, dump);
   for (const [d, ms] of shown) ok(ms >= minDigit, `${what}: ${d} is on screen long enough to read (${ms} ms)`, dump);
+  if (!o.slowed) for (const [d, ms] of shown) ok(ms <= maxDigit, `${what}: ${d} doesn't stick (${ms} ms)`, dump);
   // Battery saver has no GO! word: the arena itself is the start.
   if (o.word === false) return ok(!frames.slice(0, end).some((f) => f.play && !f.drawn), `${what}: the round opens on a drawn arena`, dump);
   const go = frames.findIndex((f) => f.go);
@@ -151,7 +154,7 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
       await clearFlow(p.page);
       await play(p.page, "flip");
       await p.page.waitForTimeout(300);
-      startFrames(await flowFrames(p.page), `${tag} CPU ${cpu}x`);
+      startFrames(await flowFrames(p.page), `${tag} CPU ${cpu}x`, { slowed: cpu > 1 });
       await p.context.close();
     }
   },
