@@ -289,7 +289,7 @@ function field(c: Ctx, cab: SignedCabinet, h: number, t: number): void {
 /** A star bumper. `hit` is 1 as it is struck, falling to 0. */
 function bumper(c: Ctx, x: number, y: number, R: number, hit: number): void {
   const mix = (a: string, b: string) => (hit > 0.15 ? b : a);
-  pool(c, x, y, R * 2.25, hit > 0.15 ? `rgba(150,190,255,${(0.35 + 0.4 * hit).toFixed(2)})` : "rgba(255,96,170,.7)");
+  pool(c, x, y, R * 1.95, hit > 0.15 ? `rgba(150,190,255,${(0.35 + 0.4 * hit).toFixed(2)})` : "rgba(255,96,170,.7)");
   c.fillStyle = "rgba(6,0,20,0.5)";
   c.beginPath();
   c.arc(x + 3, y + 5, R, 0, TAU);
@@ -558,14 +558,17 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
     if (calm > 0.02 && !still) {
       // The lowest one's beams go out as the upper two take over.
       const beams = n === 0 ? 1 - from(t, 1000, 1250) : n < 3 ? 1 : 0;
-      if (beams > 0) for (let i = 0; i < (low ? 1 : 3); i++) {
+      // Near the end each keeps one, and its outer two go.
+      for (let i = 0; i < 3; i++) {
+        const part = beams * (i === 1 ? 1 : low ? 0 : 1 - from(t, 2200, 2550));
+        if (part <= 0) continue;
         const a = -Math.PI / 2 + (i - 1) * 0.62 + Math.sin(t / 380 + n * 2 + i) * 0.35;
         const len = 210;
         const g = c.createLinearGradient(x, v, x + Math.cos(a) * len, v + Math.sin(a) * len);
         const ink = ["255,226,170", "150,190,255", "255,190,150"][i]!;
         g.addColorStop(0, `rgba(${ink},0.95)`);
         g.addColorStop(1, `rgba(${ink},0)`);
-        c.globalAlpha = on * calm * beams;
+        c.globalAlpha = on * calm * part;
         c.fillStyle = g;
         c.beginPath();
         c.moveTo(x, v);
