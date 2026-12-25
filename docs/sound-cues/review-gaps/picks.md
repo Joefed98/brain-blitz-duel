@@ -107,4 +107,26 @@ Files are `wave2/<slot>.take<n>.mp3`, or a sound already in `public/sounds/` whe
 | `wordthief.goal` | take 1 | |
 | `wordthief.letter` | reuse `wordsmith.letter.mp3` | |
 
-`trio.pick` is made new as wave 2b.
+`trio.pick` was made new as wave 2b. This pick replaces the row above.
+
+| Slot | Pick |
+|---|---|
+| `trio.pick` | take 3 (`wave2b/trio.pick.take3.mp3`) |
+
+## Wave 3 (picked 25 Dec 2026)
+
+Files are `wave3/<slot>.take<n>.mp3`.
+
+| Slot | Pick | Joe's note |
+|---|---|---|
+| `rated.search` | take 2 | |
+| `rated.found.echo` | take 3 | |
+| `rated.forge.crack` | take 2 | |
+| `rated.promote` | take 2 | Should we not have a different sound depending on the tier name and level? |
+| `rated.promoteSweep` | take 2 | |
+| `rated.demote` | take 1 | |
+| `rated.match.won` | take 1 | |
+| `rated.match.lost` | take 1 | |
+| `rated.match.draw` | take 3 | |
+| `card.open` | take 3 | |
+| `card.close` | take 3 | |

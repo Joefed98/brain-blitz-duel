@@ -12,9 +12,9 @@ from waves import EARLIER, LOOPS, WAVES  # noqa: E402
 ROOT = os.path.join(HERE, "..", "..")
 REVIEW = os.path.join(ROOT, "docs", "sound-cues", "review-gaps")
 FAULTS = {"quiet": "quiet", "blip": "very short", "chopped": "cut off at the end", "boomy": "low, so it may be weak on a phone speaker", "off key": "out of key"}
-INTRO = ("<b>Wave 3: ranked, start to finish.</b> Searching, finding a rival, winning, losing, going up a tier and dropping one, and the player card. "
-         "The searching sound plays round and round until you tap it again. First comes Trio's card pick, made new from your note.")
-SHOW = ["2b", "3"]  # waves 1 and 2 are picked (docs/sound-cues/review-gaps/picks.md)
+INTRO = ("<b>Wave 4: the five Joulz games.</b> The Storm, Charge &amp; Bank, Circuit Duel, The Divide and The Reactor. "
+         "Use Show to do one game at a time. Circuit Duel's Overdrive plays round and round until you tap it again.")
+SHOW = ["4"]  # waves 1 to 3 are picked (docs/sound-cues/review-gaps/picks.md)
 
 
 def group(wave, name):
@@ -33,7 +33,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joulz sound gaps</title>
-<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing Trio's card pick made new, and wave 3: searching for a match, match found, win, loss and draw, promotion, dropping a tier, and the player card opening and closing. Dark, one column, made for a phone. Also: sound picker, audio takes.">
+<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing wave 4, the five Joulz games: The Storm, Charge &amp; Bank, Circuit Duel, The Divide and The Reactor. Dark, one column, made for a phone. Also: sound picker, audio takes.">
 <style>
 :root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
 * { box-sizing: border-box; }

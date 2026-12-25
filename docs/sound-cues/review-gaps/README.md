@@ -13,7 +13,7 @@ wave at a time with a stop for his picks after each. Nothing is wired and no slo
 
 ## Credits
 
-By listed prices. The account meter agrees: it moved from 3,173 to about 3,500 over the same work.
+By listed prices. The account meter agrees: it moved from 3,173 to 3,665 over the same work.
 
 | Made | Takes | Credits |
 |---|---|---|
@@ -22,7 +22,8 @@ By listed prices. The account meter agrees: it moved from 3,173 to about 3,500 o
 | Wave 2 | 108 | 112.5 |
 | Trio's card pick, made new | 3 | 3 |
 | Wave 3 | 39 | 82 |
-| **So far, of the 2,500 allowed** | **249** | **334** |
+| Wave 4 | 135 | 151.5 |
+| **So far, of the 2,500 allowed** | **384** | **485.5** |
 
 ElevenLabs' own estimate before a run reads three times too high.
 
@@ -51,3 +52,18 @@ Picked on 25 December: 49 of the 50 settled. Trio's card pick was "not a nice so
 - **Four have no slot in the app yet:** `rated.search`, `rated.match.won`, `rated.match.lost` and `rated.match.draw`. They need a little code when they are wired.
 - **The searching sound** is one ring, 2.4 s long, made to loop. That is the length of the rings on the search screen, so the two stay in step if they start together.
 - **Reworded:** the search loop (its rings came unevenly) and dropping a tier (all bass and out of key).
+
+Picked on 25 December: all 11, and Trio's card pick. Joe also asked whether each tier should have its own promotion sound (`picks.md`).
+Nothing is made for that yet; it is outside the six waves.
+
+## Wave 4: the five Joulz games
+
+38 sounds with three takes each: The Storm 9, Charge & Bank 7, Circuit Duel 6, The Divide 9, The Reactor 7. They are measured, not listened to.
+
+- **Overdrive** in Circuit Duel is a two-second loop. The page plays it round and round.
+- **Reworded:** six sounds whose first three takes all measured badly (the Storm's warning and hit, Charge & Bank's two banks, Circuit
+  Duel's refused tile, The Divide's leaving your land). The Storm's warning took two goes.
+- **Longer than the slot says:** the Storm's warning runs up to 500 ms, not 300. The warnings themselves last about 0.7 s or more.
+  A few others run 20 to 100 ms over. The slot lengths are set when they are wired.
+- **Marked on the page:** 22 of the 114 takes measure quiet, off key or cut off. Every sound has at least one take without a mark.
+- **"Cut off"** no longer counts a sound that stops crisply with silence after it. Wave 4 is measured this way; earlier waves are as they were.

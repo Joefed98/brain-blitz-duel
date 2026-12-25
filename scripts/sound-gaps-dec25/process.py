@@ -61,11 +61,14 @@ def take(job):
         return loop(slot, gen, x, path)
     peak = np.abs(x).max()
     x = x[max(0, np.nonzero(np.abs(x) > 0.02 * peak)[0][0] - SR // 1000):]
+    whole = len(x)
     x = x[:np.nonzero(np.abs(x) > peak * 10 ** (-45 / 20))[0][-1] + 1]
+    finished = whole - len(x) > 0.1 * SR  # silence follows, so a loud ending is how the sound ends
     level = lambda: np.array([np.sqrt((x[i:i + 441] ** 2).mean()) for i in range(0, max(1, len(x) - 440), 441)])
     env = level()
     if (late := np.nonzero(env > env.max() / 8)[0][0]) > 10 and late * 10 < 0.4 * asked * 1000:  # a faint lead-in
         x = x[(late - 4) * 441:]
+    finished = finished and len(x) <= int(most / 1000 * SR)
     x = x[:int(most / 1000 * SR)]
     env = level()
     end_db = 20 * np.log10(env[-6:].mean() / env.max() + 1e-6)
@@ -89,7 +92,7 @@ def take(job):
     P.level(x, path, False, max_short=3)
     lufs, tp = B2.fix.ebur(B2.fix.load(path)[0], SR)
     target = P.target_lufs(len(x) / SR, False)
-    faults = [n for n, bad in (("quiet", target - lufs > 3.5), ("blip", ms < 0.3 * asked * 1000 and asked > 0.5), ("chopped", end_db > -8 and slot not in ENDS_LOUD),
+    faults = [n for n, bad in (("quiet", target - lufs > 3.5), ("blip", ms < 0.3 * asked * 1000 and asked > 0.5), ("chopped", end_db > -8 and not finished and slot not in ENDS_LOUD),
                                ("boomy", low > 0.7), ("off key", reward and in_c < 0.8)) if bad]
     return {"slot": slot, "ms": round(ms), "lufs": round(float(lufs), 1), "target_lufs": round(float(target), 1), "true_peak": round(float(tp), 1),
             "end_db": round(float(end_db), 1), "low": round(float(low), 2), "in_c": round(float(in_c), 2) if reward else "", "moved": moved,

@@ -1990,5 +1990,1085 @@
   "seconds": 0.6802494331065759,
   "credits": 1.1666666666666665,
   "prompt": "Chin up, you will be back: two clear mid-high notes on a soft marimba and glassy bell, stepping gently down, G5 then E5, pure and in tune, with a small warm glow after. Kind, brief, hopeful. C major. Bright enough for a phone speaker, no bass, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.warn",
+  "id": "gikV8bswTCVoKW65B28h",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Lightning about to strike: a quick rising static prickle with a thin electric whine, tense, like hair standing on end. Light and clear so it can repeat often. Very short, instant start, no hit, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.warn",
+  "id": "RsjuAkUBGTpPM62cgBfn",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Lightning about to strike: a quick rising static prickle with a thin electric whine, tense, like hair standing on end. Light and clear so it can repeat often. Very short, instant start, no hit, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.warn",
+  "id": "bAlSYCApvUk1LiaM5Uzz",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Lightning about to strike: a quick rising static prickle with a thin electric whine, tense, like hair standing on end. Light and clear so it can repeat often. Very short, instant start, no hit, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.bolt",
+  "id": "rRivIxo2ZdNIp54xJwZg",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One lightning bolt striking the ground close by: a razor-sharp bright crack and a fast sizzling snap. Dangerous, thrilling, tight. Mid and high frequencies, no long thunder, instant start, short crackling end, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.bolt",
+  "id": "yCiXgzuNbbyuZYucv8vZ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One lightning bolt striking the ground close by: a razor-sharp bright crack and a fast sizzling snap. Dangerous, thrilling, tight. Mid and high frequencies, no long thunder, instant start, short crackling end, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.bolt",
+  "id": "OKJJWKgtItSIzRhfpqpZ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One lightning bolt striking the ground close by: a razor-sharp bright crack and a fast sizzling snap. Dangerous, thrilling, tight. Mid and high frequencies, no long thunder, instant start, short crackling end, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.lanes",
+  "id": "rxVUZU7AhUO4KViRlDj5",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Several lightning bolts slamming down side by side at once: a wide bright electric crash, layered cracks and tearing sizzle. Bigger than a single bolt, overwhelming, exciting. Clear on a small speaker, instant start, quick crackling end, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.lanes",
+  "id": "ElydZ9hDqjlTpL2vv7Bs",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Several lightning bolts slamming down side by side at once: a wide bright electric crash, layered cracks and tearing sizzle. Bigger than a single bolt, overwhelming, exciting. Clear on a small speaker, instant start, quick crackling end, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.lanes",
+  "id": "3UPU3VZ52mkz82KKwLP6",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Several lightning bolts slamming down side by side at once: a wide bright electric crash, layered cracks and tearing sizzle. Bigger than a single bolt, overwhelming, exciting. Clear on a small speaker, instant start, quick crackling end, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.closingRing",
+  "id": "APacWdxPDXufaAKSyEd8",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "A ring of electricity closing in around you: a humming buzz tightening and rising in pitch, crackling, squeezing in. Tense, urgent. Mid-high electric tone, instant start, short clean ending, no hit, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.closingRing",
+  "id": "vbpJU3UJAfbLd8lNjBcK",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "A ring of electricity closing in around you: a humming buzz tightening and rising in pitch, crackling, squeezing in. Tense, urgent. Mid-high electric tone, instant start, short clean ending, no hit, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.closingRing",
+  "id": "Y9O0LZ2Oaq7HSrTSG5eR",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "A ring of electricity closing in around you: a humming buzz tightening and rising in pitch, crackling, squeezing in. Tense, urgent. Mid-high electric tone, instant start, short clean ending, no hit, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.sweep",
+  "id": "0bEAx1znKP5kdM8endQE",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A blade of electricity sweeping past from one side to the other: a fast crackling whoosh with a hot buzzing edge. Sharp, dangerous, in motion. Instant start, clean ending, no hit, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.sweep",
+  "id": "iYhdQRh77YuG1Ua7ieCc",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A blade of electricity sweeping past from one side to the other: a fast crackling whoosh with a hot buzzing edge. Sharp, dangerous, in motion. Instant start, clean ending, no hit, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.sweep",
+  "id": "HiPzl1nUFkq7KXxjseyM",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A blade of electricity sweeping past from one side to the other: a fast crackling whoosh with a hot buzzing edge. Sharp, dangerous, in motion. Instant start, clean ending, no hit, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.close",
+  "id": "HQNIZlJQmWRbyi013EFY",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "That was close, and you got away with it: a quick electric zip past the ear with a bright cheeky rising ping. A rush of adrenaline, daring, rewarding. Very short, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.close",
+  "id": "XHYnUKeN6cxD7L57ZR7C",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "That was close, and you got away with it: a quick electric zip past the ear with a bright cheeky rising ping. A rush of adrenaline, daring, rewarding. Very short, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.close",
+  "id": "rKt1RhAifhwQwGI8cBnI",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "That was close, and you got away with it: a quick electric zip past the ear with a bright cheeky rising ping. A rush of adrenaline, daring, rewarding. Very short, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.hit",
+  "id": "nFXdFeOkcl7zS0ijD71z",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "You are zapped: a harsh electric jolt with a short punchy thump and power stuttering out. A painful shock, serious but not game over. Clear on a small speaker, instant start, short end, no buzzer, no voice, no scream."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.hit",
+  "id": "DPwfmPu4NpDFwAEpG760",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "You are zapped: a harsh electric jolt with a short punchy thump and power stuttering out. A painful shock, serious but not game over. Clear on a small speaker, instant start, short end, no buzzer, no voice, no scream."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.hit",
+  "id": "TKi2PwAes3tUrFYL0IRk",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "You are zapped: a harsh electric jolt with a short punchy thump and power stuttering out. A painful shock, serious but not game over. Clear on a small speaker, instant start, short end, no buzzer, no voice, no scream."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.cell",
+  "id": "w0gn6oOOTKdYPvvcHzsQ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A little golden prize snatched in the middle of danger: a bright sparkling ping leaping G to C with a warm electric glint. Instant delight. C major. Premium game reward sound, very short, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.cell",
+  "id": "qamEes0WP5y50Hbh62wd",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A little golden prize snatched in the middle of danger: a bright sparkling ping leaping G to C with a warm electric glint. Instant delight. C major. Premium game reward sound, very short, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.cell",
+  "id": "zy66Zr9H8klCwh3PPv7o",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A little golden prize snatched in the middle of danger: a bright sparkling ping leaping G to C with a warm electric glint. Instant delight. C major. Premium game reward sound, very short, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.rise",
+  "id": "QfLJnC2nZi5TsjBekxJ9",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "The storm just got stronger: a fierce wind and electric charge swelling up together into a bright crackling peak. Rising danger, excitement, brace yourself. Mid and high frequencies, instant start, clean ending, no thunder boom, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.rise",
+  "id": "RXGqtco89CrJn7IkldwK",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "The storm just got stronger: a fierce wind and electric charge swelling up together into a bright crackling peak. Rising danger, excitement, brace yourself. Mid and high frequencies, instant start, clean ending, no thunder boom, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.rise",
+  "id": "1Z3MvmQyR29qHKBTvQeE",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "The storm just got stronger: a fierce wind and electric charge swelling up together into a bright crackling peak. Rising danger, excitement, brace yourself. Mid and high frequencies, instant start, clean ending, no thunder boom, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.charge",
+  "id": "5aOwtZq1KhCWdu4cJ38t",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One tiny charged tap: a crisp electric tick with a small warm buzz of power going in. Punchy and satisfying when tapped very fast. One single hit, extremely short and dry, instant start, no tail, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.charge",
+  "id": "ue0NX1rPPfkUHSMLPu9E",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One tiny charged tap: a crisp electric tick with a small warm buzz of power going in. Punchy and satisfying when tapped very fast. One single hit, extremely short and dry, instant start, no tail, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.charge",
+  "id": "OXWt7FHsoVfzAS7Adm1b",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One tiny charged tap: a crisp electric tick with a small warm buzz of power going in. Punchy and satisfying when tapped very fast. One single hit, extremely short and dry, instant start, no tail, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.bank",
+  "id": "EM67VZl8b3rR5m3l2YEF",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Safe, it is yours now: a quick rush of energy pouring in and locking shut with a warm golden chime, C and E together. Relief and satisfaction. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.bank",
+  "id": "q3KWcaxbhQGgJmUcNHI4",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Safe, it is yours now: a quick rush of energy pouring in and locking shut with a warm golden chime, C and E together. Relief and satisfaction. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.bank",
+  "id": "dMXZUf207Dua3HvnNhOt",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Safe, it is yours now: a quick rush of energy pouring in and locking shut with a warm golden chime, C and E together. Relief and satisfaction. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.clutch",
+  "id": "5QSAQD64TxzGoPeRNCq6",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Saved at the very last instant, huge: a surge of electric power slamming shut then a brilliant golden burst rising C E G C, sparks flying. Heart-pounding triumph, you legend. C major. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.clutch",
+  "id": "xLwUGx294a0WWp62Tao5",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Saved at the very last instant, huge: a surge of electric power slamming shut then a brilliant golden burst rising C E G C, sparks flying. Heart-pounding triumph, you legend. C major. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.clutch",
+  "id": "Yxmux2fCG4MeHKvuMQ6D",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Saved at the very last instant, huge: a surge of electric power slamming shut then a brilliant golden burst rising C E G C, sparks flying. Heart-pounding triumph, you legend. C major. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.light",
+  "id": "hx57HUq85VkVspziwAiL",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A warning lamp snapping on: one clear bright electric beep with a sharp relay click at the front. Tense, alert, one single steady note. Short, dry, instant start, clean ending, no siren, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.light",
+  "id": "BidEXzJlQxiwEf8OgstH",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A warning lamp snapping on: one clear bright electric beep with a sharp relay click at the front. Tense, alert, one single steady note. Short, dry, instant start, clean ending, no siren, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.light",
+  "id": "rwgNDm5DqlN5kKwEUoNm",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A warning lamp snapping on: one clear bright electric beep with a sharp relay click at the front. Tense, alert, one single steady note. Short, dry, instant start, clean ending, no siren, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.fizzle",
+  "id": "4KQrR6QkCtKJirGsSaZL",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "False alarm: an electric threat fizzling out, a sputtering spark drooping down to nothing with a tiny soft pop. A little funny, relief. Light, no bass, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.fizzle",
+  "id": "NgZsZIWS8rWVi3QDGekA",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "False alarm: an electric threat fizzling out, a sputtering spark drooping down to nothing with a tiny soft pop. A little funny, relief. Light, no bass, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.fizzle",
+  "id": "pnZHeklPRHhglKiwvWUb",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "False alarm: an electric threat fizzling out, a sputtering spark drooping down to nothing with a tiny soft pop. A little funny, relief. Light, no bass, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.surge",
+  "id": "pkohRlZ9Fm68YcH3eOGZ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A power surge ripping past and missing you: a loud electric rush that buzzes by and is gone. Powerful but harmless, you were ready for it. Mid and high frequencies, instant start, quick fade, no explosion, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.surge",
+  "id": "mXzGzf7nGRw7edJQmJhF",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A power surge ripping past and missing you: a loud electric rush that buzzes by and is gone. Powerful but harmless, you were ready for it. Mid and high frequencies, instant start, quick fade, no explosion, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.surge",
+  "id": "iSzJNiL68Q3vdPlgN0nn",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A power surge ripping past and missing you: a loud electric rush that buzzes by and is gone. Powerful but harmless, you were ready for it. Mid and high frequencies, instant start, quick fade, no explosion, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.wipe",
+  "id": "N6M4o7Qj9MTXGgsbIOzl",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "All that power lost in a flash: a violent electric blast, then everything you were holding draining away in a fast falling whine and scattered sparks. Gut-punch, dramatic. Clear on a small speaker, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.wipe",
+  "id": "Qdx4OskNtpofIp4wqELO",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "All that power lost in a flash: a violent electric blast, then everything you were holding draining away in a fast falling whine and scattered sparks. Gut-punch, dramatic. Clear on a small speaker, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.wipe",
+  "id": "1rZETWkE4LHN9V7ZTNmp",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "All that power lost in a flash: a violent electric blast, then everything you were holding draining away in a fast falling whine and scattered sparks. Gut-punch, dramatic. Clear on a small speaker, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.turn",
+  "id": "t1SAF9JAepQwdzCPDp0M",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A small metal circuit tile turning a quarter and snapping into place: a crisp precise click-clack with a tiny electric contact tick. Neat, tactile, satisfying. Very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.turn",
+  "id": "5Ar4HL6pKcvR1uoZlP2w",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A small metal circuit tile turning a quarter and snapping into place: a crisp precise click-clack with a tiny electric contact tick. Neat, tactile, satisfying. Very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.turn",
+  "id": "MZXGdhnoAERiOurpHYty",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A small metal circuit tile turning a quarter and snapping into place: a crisp precise click-clack with a tiny electric contact tick. Neat, tactile, satisfying. Very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.refused",
+  "id": "jtIljYTFiNUq07444KNw",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A tile that will not turn because it is live: a short muted metal clunk with a small electric buzz. Firm but polite, not a fail buzzer. Very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.refused",
+  "id": "N9LcW02V94tJpyKFbkke",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A tile that will not turn because it is live: a short muted metal clunk with a small electric buzz. Firm but polite, not a fail buzzer. Very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.refused",
+  "id": "LE0qI1KiiZgqud3MABjP",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A tile that will not turn because it is live: a short muted metal clunk with a small electric buzz. Firm but polite, not a fail buzzer. Very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.fresh",
+  "id": "ACLSN1E9gPzJZPEgj7Ht",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "New ground lights up: one small bright glassy electric ping on C, warm and sparkling, pleasing when it repeats fast and climbs. One single note, very short, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.fresh",
+  "id": "jrWGqBmKAfkDRsG7R6tc",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "New ground lights up: one small bright glassy electric ping on C, warm and sparkling, pleasing when it repeats fast and climbs. One single note, very short, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.fresh",
+  "id": "p6zN8bexj2vRBUexahay",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "New ground lights up: one small bright glassy electric ping on C, warm and sparkling, pleasing when it repeats fast and climbs. One single note, very short, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.overdrive",
+  "id": "2QWhlZY2PbTehFWf5BW6",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Running at full power: a steady charged electric hum with a fast revving pulse and light crackle, eager and exciting, held at the same level throughout. Even, seamless, mid-range, no heavy bass, no melody, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.overdrive",
+  "id": "4EP4f1kJzfzFOfNF6g3M",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Running at full power: a steady charged electric hum with a fast revving pulse and light crackle, eager and exciting, held at the same level throughout. Even, seamless, mid-range, no heavy bass, no melody, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.overdrive",
+  "id": "MflqglGB1OSXrtoxn8me",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Running at full power: a steady charged electric hum with a fast revving pulse and light crackle, eager and exciting, held at the same level throughout. Even, seamless, mid-range, no heavy bass, no melody, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.burn",
+  "id": "KiHqqJIAMmQQutGla6GW",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "A live wire burning out: a sharp electrical short, a bright pop and sizzle, then the power dropping away. A costly mistake, but the fight goes on. Clear on a small speaker, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.burn",
+  "id": "yRSL1VU3BRJEKSAcCzP8",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "A live wire burning out: a sharp electrical short, a bright pop and sizzle, then the power dropping away. A costly mistake, but the fight goes on. Clear on a small speaker, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.burn",
+  "id": "UtzPyHqlSjjl3v43WVJC",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "A live wire burning out: a sharp electrical short, a bright pop and sizzle, then the power dropping away. A costly mistake, but the fight goes on. Clear on a small speaker, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.launch",
+  "id": "oAbdpgx8UtIMAEuM30lK",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The pulse is off and running: a tight electric charge released with a bright springy zap shooting forward. Go, energy, momentum. Instant start, quick clean ending, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.launch",
+  "id": "EVGe0gVpcLY4S42okek9",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The pulse is off and running: a tight electric charge released with a bright springy zap shooting forward. Go, energy, momentum. Instant start, quick clean ending, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.launch",
+  "id": "5UXyHT5uU6fBHjZ4ZeFZ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The pulse is off and running: a tight electric charge released with a bright springy zap shooting forward. Go, energy, momentum. Instant start, quick clean ending, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.turn",
+  "id": "Y4vA62Gyvcqjs6OLberD",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A spark flicking round a corner: one tiny light electric tick, soft and quick, pleasant when heard over and over. One single hit, extremely short, dry, instant start, no tail, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.turn",
+  "id": "iKwSuzaCN5fOhMrHQ9VH",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A spark flicking round a corner: one tiny light electric tick, soft and quick, pleasant when heard over and over. One single hit, extremely short, dry, instant start, no tail, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.turn",
+  "id": "I2IYKjpi5MsUwkOL7cDj",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A spark flicking round a corner: one tiny light electric tick, soft and quick, pleasant when heard over and over. One single hit, extremely short, dry, instant start, no tail, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.leave",
+  "id": "z6txZ6TgoV0CpcEPgy6H",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Stepping out into danger: a live wire sparking to life, a quick thin electric zing with a slight nervous rise. Brave, exposed. Short, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.leave",
+  "id": "tBObywi5SFEb9jX9CCS3",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Stepping out into danger: a live wire sparking to life, a quick thin electric zing with a slight nervous rise. Brave, exposed. Short, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.leave",
+  "id": "iSTDsf1BgBVXoeFYU28e",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Stepping out into danger: a live wire sparking to life, a quick thin electric zing with a slight nervous rise. Brave, exposed. Short, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.claim",
+  "id": "yo3oVyVjceG6Wri5kvDy",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "All of this is mine now: a warm golden wave of energy rolling outward and filling the space, rising through C major into a bright glowing finish. Powerful, greedy delight. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.claim",
+  "id": "BLcQwRE1jiy1W4EUbEd8",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "All of this is mine now: a warm golden wave of energy rolling outward and filling the space, rising through C major into a bright glowing finish. Powerful, greedy delight. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.claim",
+  "id": "49SPmsVqGN6TCTa1oN1P",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "All of this is mine now: a warm golden wave of energy rolling outward and filling the space, rising through C major into a bright glowing finish. Powerful, greedy delight. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.chain",
+  "id": "hwKcT0fv4wwOZJsECXiy",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "You are on a roll: two fast bright golden electric notes jumping up, C then G, with a hot spark on top. Momentum building, hungry for more. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.chain",
+  "id": "ZCv4xBzfQnb7pEVOynne",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "You are on a roll: two fast bright golden electric notes jumping up, C then G, with a hot spark on top. Momentum building, hungry for more. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.chain",
+  "id": "K0BZvbnPUss60tj8CQYd",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "You are on a roll: two fast bright golden electric notes jumping up, C then G, with a hot spark on top. Momentum building, hungry for more. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.beacon",
+  "id": "j4gzSbbbBUWAtmJmSMYH",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A golden bonus captured: a bright shining bell-like flash, E and G and C together, sparkling wide open. A lucky treasure, pure delight. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.beacon",
+  "id": "rQ0ARsIOK3xnbFNoyEIT",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A golden bonus captured: a bright shining bell-like flash, E and G and C together, sparkling wide open. A lucky treasure, pure delight. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.beacon",
+  "id": "LQ1TsLRM1ibSL0uF95eL",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A golden bonus captured: a bright shining bell-like flash, E and G and C together, sparkling wide open. A lucky treasure, pure delight. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.close",
+  "id": "AsK4dhjV05RgMkQv4zws",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A near miss: an enemy spark buzzing right past, a fast electric fizz whipping close then away, with a light thrilling ting. Heart skips a beat. Very short, instant start, no hit, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.close",
+  "id": "tpy6dMBs5ODKAjorBSBq",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A near miss: an enemy spark buzzing right past, a fast electric fizz whipping close then away, with a light thrilling ting. Heart skips a beat. Very short, instant start, no hit, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.close",
+  "id": "lYjcSqfpKs4auqgnpbh5",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A near miss: an enemy spark buzzing right past, a fast electric fizz whipping close then away, with a light thrilling ting. Heart skips a beat. Very short, instant start, no hit, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.cut",
+  "id": "S5iNV5fnQXpRHrFGuHI0",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Your live wire is cut: a sharp snap like a taut cable breaking, a shower of sparks and the current dying away. Sudden, sore. Clear on a small speaker, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.cut",
+  "id": "J7O5gwcQKad4VoINwVNr",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Your live wire is cut: a sharp snap like a taut cable breaking, a shower of sparks and the current dying away. Sudden, sore. Clear on a small speaker, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.cut",
+  "id": "KgtzsaLyhpyOKyBpeOxS",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Your live wire is cut: a sharp snap like a taut cable breaking, a shower of sparks and the current dying away. Sudden, sore. Clear on a small speaker, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.target",
+  "id": "Hwlo6nFGAIzMFXdMcv6h",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Goal reached, you did it: a proud golden electric chord blooming, C E G rising to a high shining C, warm and glittering. Triumph with more still to play for. C major. Premium game reward sound, instant start, clean ending, no fanfare, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.target",
+  "id": "6EiGa956YtXQ5DO8kmXz",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Goal reached, you did it: a proud golden electric chord blooming, C E G rising to a high shining C, warm and glittering. Triumph with more still to play for. C major. Premium game reward sound, instant start, clean ending, no fanfare, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.target",
+  "id": "NlXD7q702mHnstBJMSY2",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Goal reached, you did it: a proud golden electric chord blooming, C E G rising to a high shining C, warm and glittering. Triumph with more still to play for. C major. Premium game reward sound, instant start, clean ending, no fanfare, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.patrol",
+  "id": "p3Q2d3Mz3A3oiD92e7iR",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "A new threat powers up: a menacing electric engine revving awake with a short metallic snarl, rising. Danger, the last seconds are on. Mid-range, clear on a small speaker, instant start, clean ending, no siren, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.patrol",
+  "id": "61NEoIQ4dvGCAf5BCamh",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "A new threat powers up: a menacing electric engine revving awake with a short metallic snarl, rising. Danger, the last seconds are on. Mid-range, clear on a small speaker, instant start, clean ending, no siren, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.patrol",
+  "id": "EmGMLodh0iWyuWxetNB8",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "A new threat powers up: a menacing electric engine revving awake with a short metallic snarl, rising. Danger, the last seconds are on. Mid-range, clear on a small speaker, instant start, clean ending, no siren, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.alarm",
+  "id": "3Hkhn6YsBTyGuB8hGXQG",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Control room emergency: two urgent bright alarm tones, high then low, with a metallic buzz behind them. Act now, tense but not painful. Clear on a small speaker, instant start, clean ending, no long siren, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.alarm",
+  "id": "tnNZFMJ8ac4wTnqzI6FO",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Control room emergency: two urgent bright alarm tones, high then low, with a metallic buzz behind them. Act now, tense but not painful. Clear on a small speaker, instant start, clean ending, no long siren, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.alarm",
+  "id": "abz1VTDcIbqyNaDTgKF7",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Control room emergency: two urgent bright alarm tones, high then low, with a metallic buzz behind them. Act now, tense but not painful. Clear on a small speaker, instant start, clean ending, no long siren, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.step",
+  "id": "7BmBpMy2jWrGqV8Uum14",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Correct switch: one heavy control panel button clicking down with a small bright electronic confirm blip. Precise, satisfying. One single press, very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.step",
+  "id": "wtozW5aMJWhboZ0Bu9Kt",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Correct switch: one heavy control panel button clicking down with a small bright electronic confirm blip. Precise, satisfying. One single press, very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.step",
+  "id": "IIp6sSMEzSCdOxT1sXiE",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Correct switch: one heavy control panel button clicking down with a small bright electronic confirm blip. Precise, satisfying. One single press, very short, dry, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.slip",
+  "id": "oWbSUUv6bP1LACHP0U3A",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Wrong switch: a dull metal clack and a short glitchy electronic stutter falling slightly. A slip, start again. Quick, dry, not harsh, no buzzer, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.slip",
+  "id": "5F9EwBqeI1h8LiGtPpjz",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Wrong switch: a dull metal clack and a short glitchy electronic stutter falling slightly. A slip, start again. Quick, dry, not harsh, no buzzer, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.slip",
+  "id": "uAaPtrmvfqrWSn6do3pQ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Wrong switch: a dull metal clack and a short glitchy electronic stutter falling slightly. A slip, start again. Quick, dry, not harsh, no buzzer, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.cleared",
+  "id": "YB0ub5UdXg2dcM1xAFL0",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Danger over, everything under control: a bright clean two-note resolve, G up to C, as the machine settles into a warm steady glow. Cool relief, proud. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.cleared",
+  "id": "jfi1btUfjYRyo6yeVxsj",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Danger over, everything under control: a bright clean two-note resolve, G up to C, as the machine settles into a warm steady glow. Cool relief, proud. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.cleared",
+  "id": "d5QUOPHzYTtXHhnNB959",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Danger over, everything under control: a bright clean two-note resolve, G up to C, as the machine settles into a warm steady glow. Cool relief, proud. C major. Premium game reward sound, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.missed",
+  "id": "NG9mBwQHmwk3eqnil6HI",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Too late: a hot burst of steam and an electric crack as the heat jumps up. A sharp setback, pressure rising. Mid and high frequencies, clear on a small speaker, instant start, quick ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.missed",
+  "id": "3urFVg4OyCUgVv2KAxQN",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Too late: a hot burst of steam and an electric crack as the heat jumps up. A sharp setback, pressure rising. Mid and high frequencies, clear on a small speaker, instant start, quick ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.missed",
+  "id": "g8BFoqVNLDaDv4UP8xzn",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Too late: a hot burst of steam and an electric crack as the heat jumps up. A sharp setback, pressure rising. Mid and high frequencies, clear on a small speaker, instant start, quick ending, no buzzer, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.trip",
+  "id": "nb2TgfCnyGn3sS2vGMi6",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A generator cutting out: a loud breaker switch thrown with a hard metallic clack, then a motor whine sagging quickly. Uh-oh, sudden loss of power. Clear on a small speaker, instant start, no deep bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.trip",
+  "id": "XznkzGZL8stac1c7O1AN",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A generator cutting out: a loud breaker switch thrown with a hard metallic clack, then a motor whine sagging quickly. Uh-oh, sudden loss of power. Clear on a small speaker, instant start, no deep bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.trip",
+  "id": "rnZYM2bxFjb8rg1eYOCp",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A generator cutting out: a loud breaker switch thrown with a hard metallic clack, then a motor whine sagging quickly. Uh-oh, sudden loss of power. Clear on a small speaker, instant start, no deep bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.restart",
+  "id": "V0gci4nAtsYROnzO8i9A",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "It roars back to life: a motor catching and revving up fast into a bright confident electric hum. Yes, power restored, perfect timing. Energetic, mid-range, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.restart",
+  "id": "MAb42XQxrC1jfvG8NEvQ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "It roars back to life: a motor catching and revving up fast into a bright confident electric hum. Yes, power restored, perfect timing. Energetic, mid-range, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "reactor.restart",
+  "id": "YQov2W3TVWjBHIeEXzpX",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "It roars back to life: a motor catching and revving up fast into a bright confident electric hum. Yes, power restored, perfect timing. Energetic, mid-range, instant start, clean ending, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.warn",
+  "id": "DvfF8lCCFY3m3zIBfO55",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Danger here, look out: one quick bright electric chirp with a crackle of static, loudest at the very start and gone in a quarter of a second. Sharp, tense, light enough to hear often. Very short, no tail, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.warn",
+  "id": "NFQ3nlNt7ZHdJgYpH2gF",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Danger here, look out: one quick bright electric chirp with a crackle of static, loudest at the very start and gone in a quarter of a second. Sharp, tense, light enough to hear often. Very short, no tail, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.warn",
+  "id": "e6zW8IfRsOsY9gcyoMH5",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Danger here, look out: one quick bright electric chirp with a crackle of static, loudest at the very start and gone in a quarter of a second. Sharp, tense, light enough to hear often. Very short, no tail, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.hit",
+  "id": "J1sDlaTgrnr5BfD5OJwc",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Zapped: a sharp bright electric snap and a buzzing crackle that dies off fast. A sting, a shock, still standing. All mid and high frequencies, clear on a tiny phone speaker, no thump, no bass, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.hit",
+  "id": "tBPMKmyZiyyeK43u1mVv",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Zapped: a sharp bright electric snap and a buzzing crackle that dies off fast. A sting, a shock, still standing. All mid and high frequencies, clear on a tiny phone speaker, no thump, no bass, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.hit",
+  "id": "sTZqxK4JSaie0ZZVgPnB",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Zapped: a sharp bright electric snap and a buzzing crackle that dies off fast. A sting, a shock, still standing. All mid and high frequencies, clear on a tiny phone speaker, no thump, no bass, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.bank",
+  "id": "47FZ2XqTlvpW9V9UpqUl",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Safe, it is yours now: two bright golden bell notes, G5 up to C6, pure and in tune, ringing warm with a tiny electric sparkle. Relief and reward. C major. Premium game reward sound, instant start, clean ending, no bass, no noise, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.bank",
+  "id": "FbWkdFisE36hX8bhDcxP",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Safe, it is yours now: two bright golden bell notes, G5 up to C6, pure and in tune, ringing warm with a tiny electric sparkle. Relief and reward. C major. Premium game reward sound, instant start, clean ending, no bass, no noise, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.bank",
+  "id": "mse88tb9I0OfNJBYfT5y",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Safe, it is yours now: two bright golden bell notes, G5 up to C6, pure and in tune, ringing warm with a tiny electric sparkle. Relief and reward. C major. Premium game reward sound, instant start, clean ending, no bass, no noise, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.clutch",
+  "id": "kLrSTnPtpI3wAmb4ODI9",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Saved at the very last instant: a fast bright golden run, C5 E5 G5, bursting into a big shining C6 chord with electric sparkle. Huge relief, a thrilling prize. Pure and in tune, C major. Premium game reward sound, instant start, clean ending, no bass, no boom, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.clutch",
+  "id": "5Qt18ODe0yIY5p7izChX",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Saved at the very last instant: a fast bright golden run, C5 E5 G5, bursting into a big shining C6 chord with electric sparkle. Huge relief, a thrilling prize. Pure and in tune, C major. Premium game reward sound, instant start, clean ending, no bass, no boom, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "chargebank.clutch",
+  "id": "5knb3haNKQOdlB4dFdPM",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Saved at the very last instant: a fast bright golden run, C5 E5 G5, bursting into a big shining C6 chord with electric sparkle. Huge relief, a thrilling prize. Pure and in tune, C major. Premium game reward sound, instant start, clean ending, no bass, no boom, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.refused",
+  "id": "VH1GIVBnodny2XGcUY2z",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Locked, not that one: a quick double tick of a small metal latch with a tiny electric fizz. Light, dry, polite. All mid and high frequencies, no thud, no bass, no buzzer, very short, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.refused",
+  "id": "jHqlji8RCTNi8elWvzZK",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Locked, not that one: a quick double tick of a small metal latch with a tiny electric fizz. Light, dry, polite. All mid and high frequencies, no thud, no bass, no buzzer, very short, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "circuit.refused",
+  "id": "TsCt4RJSfADUwAVOSWHQ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Locked, not that one: a quick double tick of a small metal latch with a tiny electric fizz. Light, dry, polite. All mid and high frequencies, no thud, no bass, no buzzer, very short, instant start, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.leave",
+  "id": "BQFy2qH9OnXMcBspGnqX",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Out into the open: one quick electric spark catching, a bright zip loudest at the start that fades away at once. Brave, a little nervous. Over in a quarter of a second, no tail, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.leave",
+  "id": "zpVsOJ2uMsTgh7jh6ETy",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Out into the open: one quick electric spark catching, a bright zip loudest at the start that fades away at once. Brave, a little nervous. Over in a quarter of a second, no tail, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "divide.leave",
+  "id": "uU3NhR8zp30xh9CvtMy4",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Out into the open: one quick electric spark catching, a bright zip loudest at the start that fades away at once. Brave, a little nervous. Over in a quarter of a second, no tail, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.warn",
+  "id": "GulGJv0qVdmTlsf2SIEV",
+  "seconds": 1,
+  "credits": 1.6666666666666667,
+  "prompt": "Look out: one single bright electric alert blip with a snap of static, struck once like a plucked wire, then dying away quickly into complete silence. Sharp, tense, light enough to hear often. One hit only, no build-up, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.warn",
+  "id": "XRJ8cUD4Oh05kjMkMtGV",
+  "seconds": 1,
+  "credits": 1.6666666666666667,
+  "prompt": "Look out: one single bright electric alert blip with a snap of static, struck once like a plucked wire, then dying away quickly into complete silence. Sharp, tense, light enough to hear often. One hit only, no build-up, no bass, no voice."
+ },
+ {
+  "wave": "4",
+  "slot": "storm.warn",
+  "id": "nsPr3zJWEmyUa3Ejw7gF",
+  "seconds": 1,
+  "credits": 1.6666666666666667,
+  "prompt": "Look out: one single bright electric alert blip with a snap of static, struck once like a plucked wire, then dying away quickly into complete silence. Sharp, tense, light enough to hear often. One hit only, no build-up, no bass, no voice."
  }
 ]
