@@ -31,7 +31,7 @@ with the settings off (all three were read with Reduce Motion and with Battery s
 | # | Finding | Where | Now |
 | --- | --- | --- | --- |
 | 1 | The win crashes to the error page | Charge & Bank, 375x667 | fixed |
-| 2 | Large areas flash up to six times a second | Fission win and loss, Pinball loss | Battery saver fixed; settings off is Joe's, first |
+| 2 | Large areas flash up to six times a second | Fission win and loss, both Pinball losses | fixed for everyone |
 | 3 | Continue can't be pressed | Hover's box | fixed |
 | 4 | Text is fitted at the wrong size under Reduce Motion | the whole app | fixed |
 | 5 | The results page jumps up and down for ever | Bomb Defusal, 375x667 | fixed |
@@ -40,16 +40,17 @@ with the settings off (all three were read with Reduce Motion and with Battery s
 | 8 | The score counts up for a second under Reduce Motion | every arcade results page | fixed |
 | 9 | 30 finish and box pieces end hidden under Reduce Motion | 17 stylesheets | fixed |
 | 10 | Smooth scrolling under Reduce Motion | tab bar, rail, shop, tournaments, lobby | fixed |
-| 11 | Pieces told apart by colour alone | 9 games, and Downhill's map | fixed with Increase Contrast on; default is Joe's |
-| 12 | Text under 4.5:1 | 13 games | fixed with Increase Contrast on; default is Joe's |
+| 11 | Pieces told apart by colour alone | 9 games, and Downhill's map | fixed with Increase contrast on (Settings, Appearance), as Joe decided |
+| 12 | Text under 4.5:1 | 13 games | fixed with Increase contrast on (Settings, Appearance), as Joe decided |
 | 13 | Buttons under 44x44 | 11 games, 2 screens | fixed where the look doesn't change |
 | 14 | No label for a screen reader | Pull!, Downhill, Slipstream | fixed |
-| 15 | A part's points squashed into one letter a line | The Divide results | Joe |
-| 16 | Text under 10 px | 5 games' results | Joe |
-| 17 | The end of the results sits below the fold with no hint | 4 games' results | Joe |
-| 18 | Words written over each other | Snap, Blueprint and Hundred Metres results, any text size | Joe |
-| 19 | Words cut or hidden when text is larger | The Divide, Breaker and challenge results, daily board | fixed; challenge results at normal size are Joe's |
-| 20 | Smaller flashes over three a second | Slider and The Divide just over the limit; Turntable and others under it | Slider and The Divide: Joe |
+| 15 | A part's points squashed into one letter a line | The Divide results | fixed |
+| 16 | Text under 10 px | 8 games' results | fixed, but for Forage's tile points |
+| 17 | The end of the results sits below the fold with no hint | 4 games' results | fixed |
+| 18 | Words written over each other | Snap, Blueprint and Hundred Metres results, any text size | fixed |
+| 19 | Words cut or hidden when text is larger | The Divide, Breaker and challenge results, daily board | fixed |
+| 20 | Smaller flashes over three a second | Slider and The Divide just over the limit; Turntable and others under it | fixed: all under it |
+| 21 | The scorecard fades away and stays blank | Crazy Golf results, every setting | fixed |
 
 ### 1. Charge & Bank: winning crashes at 375x667
 
@@ -64,20 +65,25 @@ Thirteen rings of light leave the middle 96 ms apart, so every spot they cross g
 390x844 that is 46% of the screen with the settings off and 32% with Battery saver on. The safety rule (WCAG 2.3.1) is no more than
 three a second over more than about 148x148 px together: 9% of the smaller phone's screen, 7% of the larger one's. Under Reduce Motion the finish is a still picture, so nobody with that on sees it.
 
-With Battery saver on it now sends every fourth ring: 3% of the screen, the same end picture. With the settings off nothing is
-changed, because that is the signed look, but **I recommend Joe takes the same change for everyone**: in
-`src/lib/arcade/burstChamber.renderer.ts`, `const every = batterySaverOn() ? 4 : 1;` becomes `const every = 4;`.
+**Fixed for everyone (Joe, 25 December).** The rings leave further apart; nothing else in the finishes changes, and each ends on the
+picture it ended on. Every way each game can end was then measured, which found one more over the limit: Pinball's loss by draining.
+In these tables the limit is 218 squares of 10x10 px flashing more than three times in one second.
 
-![Fission's win, frames an eighth of a second apart](accessibility/26-fission-flash.jpg)
+| Finish, settings off, 390x844 | Before | Now | What changed |
+| --- | --- | --- | --- |
+| Fission win | 1522 | 136 | every fourth ring (what Battery saver already did) |
+| Fission loss, out of time | 499 | 12 | every second ring |
+| Pinball loss, out of time | 644 | 20 | every second ring |
+| Pinball loss, drained | 345 | 9 | every third ring |
+| Slider win | 311 | 107 | the gap between two letters on a spinning reel is pale green, not clear, so the reel stops blinking |
+| The Divide win | 263 | 11 | the bolts change shape every 0.17 s, not every 0.05 s |
 
-Two more pass the limit with the settings off only: **Pinball's loss, 20%** (eight rings closing in, 210 ms apart), and Fission's loss,
-12%. For Pinball the same kind of change works: in `clockFinish` (`src/lib/arcade/pinballSigned.renderer.ts`) `i < 8; i++` becomes
-`i < 8; i += 2`, a ring every 420 ms.
-
-The reading is on the careful side: it adds up every spot that flashes within one second, even if not all at the same moment, and thin
-moving rings may pass a formal test. That needs a proper flash analyser, which I don't have here.
-
-![Pinball's loss](accessibility/30-pinball-flash.jpg)
+![Fission's win](accessibility/32-fission-win.jpg)
+![Fission's loss](accessibility/33-fission-loss.jpg)
+![Pinball out of time](accessibility/34-pinball-clock.jpg)
+![Pinball drained](accessibility/35-pinball-drain.jpg)
+![Slider's win](accessibility/36-slider-win.jpg)
+![The Divide's win](accessibility/37-divide-win.jpg)
 
 ### 3. Hover: Continue can't be pressed
 
@@ -166,7 +172,7 @@ Each picture is as drawn, as a red-green colour-blind player sees it, and in gre
 - **Trio:** red and green tiles close up; the shapes don't say which colour.
 - **Downhill:** the results map marks gates made and missed in green and red (minor: the count is written beside it).
 
-With the phone's Increase Contrast on, each colour now carries one shape, the same in every game (Trio uses R, P, G). With it off
+With Increase contrast on (Settings, Appearance), each colour now carries one shape, the same in every game (Trio uses R, P, G). With it off
 nothing is drawn differently.
 
 ![Codebreaker](accessibility/06-colour-codebreaker.jpg)
@@ -175,7 +181,7 @@ nothing is drawn differently.
 ![Ball Tracker](accessibility/09-colour-ball-tracker.jpg)
 ![Topsy-Turvy, Landing Lights, Polypotions, Snap, Trio](accessibility/23-colour-more-games.jpg)
 
-The shapes, with Increase Contrast on:
+The shapes, with Increase contrast on:
 
 ![Nine games with their marks](accessibility/24-colour-marks-on.jpg)
 
@@ -238,36 +244,50 @@ Every button the tool met has a name.
 ### 15. The Divide's results
 
 "Deep capture chains" leaves no room for "20/20", which falls into one character a line (390) or off the edge (375). Settings on or
-off. The box already calls this part "Deep chains", which fits. `src/puzzles/divide.tsx`.
+off. The box already calls this part "Deep chains", which fits. **Fixed:** the results now call it that too. The part and its points are the
+stored ones. The map also draws at the size it is shown, so its words are no longer shrunk with it.
 
 ![The Divide's parts](accessibility/14-divide-row.jpg)
 
 ### 16. Text under 10 px
 
 Results pictures at 375: The Divide's map (6 px), Bomb Defusal's little bomb (6 to 10 px), Charge & Bank's chart (7.6 px), Curl Champ's
-stone numbers (8.6 px), Codebreaker's "Code" and "Free" (8.9 px). At 390 The Divide and Bomb Defusal stay under 10.
+stone numbers (8.6 px), Codebreaker's "Code" and "Free" (8.9 px). At 390 The Divide and Bomb Defusal stay under 10. Read again
+for the fix, four more were found: Checkout's ring numbers (8.7), The Reactor's chart (9.7), True Colours' words (9.6) and Nucleus's
+letters (9.2).
+
+**Fixed:** all are 10 px or more at both sizes, on the results only; the games in play are unchanged. **Left:** the small points in the corner of
+Forage's tiles (5 to 7 px). At 10 px they would cover the letters; each word's points are listed under the board.
+Also the hole's number on the little flag in Crazy Golf's map, which the line under the map repeats.
 
 ![Small text on five results pages](accessibility/17-small-text.jpg)
+![Five of them now](accessibility/40-small-text-after.jpg)
 
 ### 17. Results that run below the fold
 
 The last line sits under the buttons with nothing to say the page scrolls: Five Hands ("185 + 30 = 200"), Free Cell ("Cards home"),
 Mahjong Solitaire ("Pairs taken"), Crazy Golf (the map's key).
 
+**Fixed:** the table or the hole's map narrows until the last line is on screen (`src/components/duel/fitPicture.ts`). Where it already
+fitted, nothing changes. Bomb Defusal, Forage and Nucleus still scroll on the smaller phone: their lists fade out at the foot to say so.
+
 ![Four results pages](accessibility/15-cut-results.jpg)
+![The same four now](accessibility/39-results-fold-after.jpg)
 
 ### 18. Words over words
 
 Snap's "Mistakes by rule" writes its three long labels ("Number: 7 missed, 6 wrong") on one line each, across each other. Blueprint's
-"1 · 1 missed" runs out of its tile. Any text size. Letting the labels take two lines would fix both, in `speed-reveal.css`
-(`.sr-number-label` and `.sr-number-value`: `white-space: nowrap`).
+"1 · 1 missed" runs out of its tile. Any text size. **Fixed:** a label shrinks to 10 px, then takes two lines, and Snap's says the rule on
+one line and the count on the next. Snap's 21 bars, whose figures also touched, stand in two rows on a phone.
 
 ![Snap and Blueprint](accessibility/27-labels-collide.jpg)
 
 Hundred Metres at 375x667: the race picture is shrunk over its own colour key, so "off the beat" and "stumble / knock" can't be read,
-with a third of the panel empty below. At 390x844 it is right.
+with a third of the panel empty below. At 390x844 it is right. **Fixed:** the picture opens at the smaller height, instead of being fitted
+tall and then shrinking.
 
-![Hundred Metres at the two sizes](accessibility/29-hundred-metres-key.jpg)
+![Hundred Metres at the two sizes, before](accessibility/29-hundred-metres-key.jpg)
+![Snap, Blueprint and Hundred Metres now](accessibility/41-labels-after.jpg)
 
 ### 19. Cut or hidden with larger text
 
@@ -276,8 +296,7 @@ In The Divide the map lay over the parts and their points fell off the edge. The
 daily board. All four change only when the player's own text size is larger. Most sizes in the app are fixed in pixels, so the browser's
 text setting changes little else: nothing more was cut in the games and screens read.
 
-The challenge's round line is cut at the normal size too ("Hits 0 / 58, Wrong 0, …"), against the rule that no text is ever cut. Two
-lines there would change the look, so it is Joe's.
+The challenge's round line was cut at the normal size too ("Hits 0 / 58, Wrong 0, …"). **Fixed:** it takes a second line.
 
 ![The Divide](accessibility/28-divide-larger-text.jpg)
 
@@ -300,9 +319,15 @@ The share of the screen flashing more than three times in its worst second:
 | Breaker loss | under 1% | 4% |
 
 Every other finish is 3% or less. **Slider's win** (its letter reels spinning past) and, with the settings off, **The Divide's win** (its
-flickering lightning) read just over the limit; both are the signed look, so they are Joe's too. All stand still under Reduce Motion.
+flickering lightning) read just over the limit. **Both are fixed: see 2.** All stand still under Reduce Motion.
 
 ![Turntable solved](accessibility/20-flash-turntable.jpg)
+
+### 21. Crazy Golf: the scorecard goes blank
+
+On the results each hole under par faded out as it landed and never came back, so a good round showed an empty strip where the
+scorecard belongs; it is also how a player switches holes. It happens with every setting: the page asked the effects kit for "match",
+which clears a piece off a board. **Fixed:** it now asks for "combo", a small pop that stays. Found while fixing 17; the first pass missed it.
 
 ## Seen on the way, not accessibility
 
@@ -310,14 +335,27 @@ flickering lightning) read just over the limit; both are the signed look, so the
   Touchdown in this harness. It may be the
   harness's practice answer, not the app; worth one look on a phone.
 
-## For Joe to decide
+## Where the Increase contrast setting is
 
-1. **Fewer rings for everyone in Fission's win and Pinball's loss (2).** Both read over the safe limit for players with photosensitive
-   epilepsy who haven't set Reduce Motion. One line each, given above. Fission's loss, Slider's reels and The Divide's
-   lightning would each need a small redesign.
-2. **Colour marks and stronger contrast for everyone?** The looks are signed off, so both are drawn only when the phone asks for more
-   contrast (iOS: Increase Contrast). iOS's own "Differentiate Without Colour" can't be read by a web page. I recommend marks always on
-   in Codebreaker, Chroma Lines, Topsy-Turvy, Landing Lights and Polypotions, as a colour-blind player can't play those without them.
-3. The Divide's label (15), Snap's, Blueprint's and Hundred Metres' labels (18), the challenge's
-   cut line (19), small results text (16) and the fold (17) change how things look.
-4. The controls in 13 marked "no" need a layout change.
+**Settings, under Appearance: "Increase contrast".** It is on the first screen of Settings on both phone sizes, with "Shapes on coloured
+pieces, stronger words." under it. It is new: before, only the phone's own setting did this. It is off to begin with, is kept on the
+device, and nothing looks different while it is off. If the phone's own Increase Contrast is on, the switch shows on and says so.
+
+It draws the marks in finding 11 and the stronger words in finding 12. The signed looks carry no symbols inside coloured pieces
+otherwise (Joe, 23 December).
+
+![The switch](accessibility/38-contrast-setting.jpg)
+
+## Controls that cannot grow
+
+Left as they are, as Joe asked: each touches its neighbour, so a larger tap area would take taps meant for the next one.
+
+| Control | Size | Why |
+| --- | --- | --- |
+| Topsy-Turvy results: step chips | 22x22 | they touch each other |
+| Topsy-Turvy results: board tabs | 91x36 | the row above touches |
+| Regions at 375: number keys | 38x52 | eight in a row |
+| Circuit Duel at 375: the overdrive strip | 367x40 | the board above, the edge below |
+| Bomb Defusal at 375: clue cards | 182x43 | they touch each other |
+| Username: colour swatches | 39x40 | eight in a row |
+| Room settings and Brain: filter chips | 40 to 42 tall | rows 6 px apart |
