@@ -83,7 +83,7 @@
   border: 0;
   border-radius: 20px;
   /* A soft shade of the card's own colour under the words alone, so white reads at 4.5:1 on the bright corner. */
-  background: radial-gradient(ellipse 212px 96px at 104px 62px, var(--words, transparent) 60%, transparent), var(--card-wash, var(--jz-wl-puzzle));
+  background: radial-gradient(ellipse 320px 150px at 60px 46px, var(--words, transparent) 50%, transparent), var(--card-wash, var(--jz-wl-puzzle));
   box-shadow: 0 10px 22px -8px var(--jz-wl-drop);
   color: var(--jz-wl-ink);
   font-family: var(--jz-font);
@@ -273,7 +273,8 @@
   box-shadow: inset 0 1px 0 var(--jz-wl-bar-line);
   pointer-events: auto;
 }
-.wl-guide-goal.wl-guide-goal {
+/* Repeated classes: over the page skin's own heading rule (room-screens.css). */
+.wl-guide .wl-guide-goal.wl-guide-goal.wl-guide-goal {
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -362,7 +363,7 @@
 @keyframes wl-in {
   from { opacity: 0; }
 }
-.wl-ready h2 {
+.wl-guide .wl-ready.wl-ready.wl-ready h2 {
   margin: 0;
   color: var(--jz-wl-ink);
   font: 800 23px/1.1 var(--jz-font);
@@ -437,7 +438,7 @@
   font-stretch: 120%;
   font-variant-numeric: tabular-nums;
 }
-.wl-name-head h2 {
+.wl-name .wl-name-head.wl-name-head.wl-name-head h2 {
   margin: 0;
   color: var(--jz-wl-ink);
   font: 800 21px/1.15 var(--jz-font);

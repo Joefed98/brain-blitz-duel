@@ -51,7 +51,8 @@ export async function toChoice(page: Page, origin: string, path = "/"): Promise<
 }
 export async function pick(page: Page, kind: FirstKind): Promise<void> {
   await page.locator(`${at("choice")} [data-card="${kind}"]`).click();
-  await page.waitForSelector(guide("try"), { timeout: 60_000 });
+  // A cold dev server compiles every game's generator before its first deal.
+  await page.waitForSelector(guide("try"), { timeout: 150_000 });
   await page.waitForSelector(".wl-hand", { timeout: 20_000 });
 }
 
