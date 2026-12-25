@@ -214,6 +214,8 @@ export interface RatedResult {
    * null in placement, when nothing moved or the tier and division are unchanged.
    */
   tierMove?: TierMove | null;
+  /** The new tier had already been held this season: the promotion plays its short form. */
+  tierHeld?: boolean;
 }
 
 export type Refused = { ok: false; message: string };

@@ -411,6 +411,7 @@ export async function bindW3(): Promise<RatedBackend> {
         ending,
         // Stage 7 PR 3: the tier moment, from W3a's tier before and after (only once placed and a rating moved).
         tierMove: rating && change ? tierMove(change.tier.before, change.tier.after) : null,
+        ...(change?.heldBefore ? { tierHeld: true } : {}),
       } satisfies RatedResult;
     },
 

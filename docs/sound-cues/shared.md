@@ -66,7 +66,9 @@ before and after the match. Silent until Joe's recordings, except a division up,
 | Cue | Trigger | Length | Until recorded |
 |---|---|---|---|
 | `rated.promote` | The full-screen promotion opens (a new tier only, once per match): the emblem settles. Warm, rising, never a fanfare. | about 1.2 s | silent |
-| `rated.promoteSweep` | The slow light crosses the emblem, 0.7 s later (not under reduced motion or Battery saver). | about 0.9 s | silent |
+| `rated.promoteSweep` | The light opens round the new emblem, 1.45 s in (0.55 s for a tier already held this season). | about 0.9 s | silent |
+| `rated.forge.crack` | The old emblem cracks, seven times from 0.42 s, 0.11 s apart (not for a tier already held this season). | 0.16 s | silent |
+| `rated.found.echo` | A rated 1v1 is found: the search's last ring comes back, 0.26 s in (not in a rematch). | 0.4 s | silent |
 | `rated.divisionUp` | A division up within a tier: the quiet "Up from …" line on the result. | about 0.5 s | `shared.momentcard.mp3` |
 | `rated.demote` | The kind demotion line on the result. Soft, low and short; never a fail sound. | about 0.7 s | silent |
 
