@@ -337,41 +337,45 @@ function drawRiver(c: Ctx, v: ValleyView): void {
   c.strokeStyle = "rgba(28,58,20,0.45)";
   c.lineWidth = 13 * s;
   c.stroke();
-  c.strokeStyle = "#7C6A40"; // design-lint-ignore: game art
-  c.lineWidth = 8 * s;
+  c.strokeStyle = "#8C8450"; // design-lint-ignore: game art
+  c.lineWidth = 9 * s;
   c.stroke();
-  c.strokeStyle = "#A8935C"; // design-lint-ignore: game art
-  c.lineWidth = 3.4 * s;
-  c.setLineDash([4 * s, 2.4 * s, 7 * s, 2 * s]);
-  c.stroke();
-  c.setLineDash([]);
   // Dark under the far bank, bright turquoise near the near one.
-  const ink = [[18, 74, 104], [24, 112, 142], [34, 150, 168], [52, 182, 186], [86, 214, 200]];
-  const N = 14;
+  const ink = [[20, 78, 104], [28, 118, 138], [35, 153, 166], [56, 188, 184], [88, 226, 203], [90, 230, 204], [62, 196, 180]];
+  const N = 20;
   for (let i = 0; i < N; i++) {
     const t = (i / (N - 1)) * (ink.length - 1), j = Math.min(ink.length - 2, Math.floor(t)), f = t - j;
     const [r, g, b] = [0, 1, 2].map((q) => Math.round(lerp(ink[j]![q]!, ink[j + 1]![q]!, f)));
     band(-1 + (i / N) * 2, Math.min(1, -1 + ((i + 1) / N) * 2 + 0.06), `rgb(${r},${g},${b})`);
   }
-  for (let i = 0; i < mid.length * 1.7; i++) {
-    const q = mid[Math.floor(rand(i, 31) * mid.length)]!, f = -0.86 + 1.7 * rand(i, 32), l = (4 + 12 * rand(i, 33)) * s;
+  for (let i = 0; i < mid.length * 0.95; i++) {
+    const q = mid[Math.floor(rand(i, 31) * mid.length)]!, f = -0.86 + 1.7 * rand(i, 32), l = (4 + 9 * rand(i, 33)) * s;
     c.strokeStyle = f < -0.3 ? `rgba(150,220,236,${0.25 + 0.4 * rand(i, 34)})` : `rgba(226,255,248,${0.25 + 0.5 * rand(i, 34)})`;
     c.lineWidth = (0.7 + 0.8 * rand(i, 35)) * s;
     const y = q.y + f * q.h;
     c.beginPath();
     c.moveTo(q.x - l / 2, y);
-    c.quadraticCurveTo(q.x, y - 1.6 * s, q.x + l / 2, y);
+    c.lineTo(q.x + l / 2, y + (rand(i, 36) - 0.5) * 1.2 * s);
     c.stroke();
   }
+  // Foam where the water laps each bank.
+  for (const f of [-0.97, 0.97]) {
+    trace(c, line(f));
+    c.strokeStyle = f < 0 ? "rgba(206,240,240,0.55)" : "rgba(232,255,246,0.72)";
+    c.lineWidth = 1.3 * s;
+    c.setLineDash([3.2 * s, 1.5 * s, 5.4 * s, 2.2 * s]);
+    c.stroke();
+  }
+  c.setLineDash([]);
   c.restore();
 }
 
-const STONES = ["#E2BE80", "#CFA564", "#EBCB92", "#BE9455", "#D9B173"] as const; // design-lint-ignore: game art
+const STONES = ["#F0CE84", "#B4935A", "#E6BC74", "#A98A54", "#EBC67A"] as const; // design-lint-ignore: game art
 function drawRoads(c: Ctx, v: ValleyView, roads: readonly P2[][]): void {
   const s = v.s, half = 23 * s;
   c.save();
   c.lineJoin = c.lineCap = "round";
-  for (const [w, col] of [[half * 2 + 20 * s, "rgba(30,64,18,0.2)"], [half * 2 + 12 * s, "rgba(28,56,16,0.42)"], [half * 2 + 5 * s, "#6E5630"]] as const)
+  for (const [w, col] of [[half * 2 + 18 * s, "rgba(34,78,20,0.2)"], [half * 2 + 10 * s, "rgba(34,70,20,0.34)"], [half * 2 + 3.4 * s, "#85703F"]] as const)
     for (const r of roads) {
       trace(c, r);
       c.strokeStyle = col;
@@ -390,13 +394,15 @@ function drawRoads(c: Ctx, v: ValleyView, roads: readonly P2[][]): void {
         c.fillRect(0, -3.4 * s, L - 1.2 * s, 6.8 * s);
         c.fillStyle = "rgba(255,240,200,0.35)";
         c.fillRect(0, -3.4 * s, L - 1.2 * s, 1.4 * s);
+        c.fillStyle = "rgba(255,246,220,0.4)";
+        c.fillRect(0, -2.6 * s, 0.9 * s, 5.2 * s);
         c.restore();
       });
   });
   for (const r of roads) {
     trace(c, r);
-    c.strokeStyle = "#A97C41"; // design-lint-ignore: game art
-    c.lineWidth = half * 2 - 7.5 * s;
+    c.strokeStyle = "#C08F4E"; // design-lint-ignore: game art
+    c.lineWidth = half * 2 - 7.8 * s;
     c.stroke();
   }
   for (const r of roads) {
@@ -420,8 +426,8 @@ function drawRoads(c: Ctx, v: ValleyView, roads: readonly P2[][]): void {
         c.closePath();
         c.fillStyle = tone > 0.5 ? `rgba(255,222,160,${(tone - 0.5) * 0.3})` : `rgba(150,92,34,${(0.5 - tone) * 0.26})`;
         c.fill();
-        c.strokeStyle = "rgba(150,98,44,0.19)";
-        c.lineWidth = 0.8 * s;
+        c.strokeStyle = "rgba(150,98,44,0.08)";
+        c.lineWidth = 0.7 * s;
         c.stroke();
       }
       if (i % 2 === 0) {
@@ -437,15 +443,15 @@ function drawRoads(c: Ctx, v: ValleyView, roads: readonly P2[][]): void {
 /** The grass is one seamless square laid from the field's top left corner, so it runs on past the field unbroken. */
 const GRASS = 560;
 function paintGrass(c: Ctx): void {
-  c.fillStyle = "#559430"; // design-lint-ignore: game art
+  c.fillStyle = "#62A034"; // design-lint-ignore: game art
   c.fillRect(0, 0, GRASS, GRASS);
   // What crosses an edge comes in again at the other side.
   const wrap = (x: number, y: number, r: number, f: (x: number, y: number) => void) => {
     for (const dx of [-GRASS, 0, GRASS]) for (const dy of [-GRASS, 0, GRASS]) if (x + dx + r > 0 && x + dx - r < GRASS && y + dy + r > 0 && y + dy - r < GRASS) f(x + dx, y + dy);
   };
-  for (let i = 0; i < 124; i++) {
-    const r = 30 + 58 * rand(i, 3);
-    const [col, a] = i % 5 === 0 ? ["#B4D43E", 0.5] : i % 2 ? ["#1F7A2C", 0.5] : ["#8CC23A", 0.52]; // design-lint-ignore: game art
+  for (let i = 0; i < 190; i++) {
+    const r = 24 + 40 * rand(i, 3);
+    const [col, a] = i % 5 === 0 ? ["#B2D238", 0.55] : i % 2 ? ["#1F7A2C", 0.46] : ["#92C236", 0.6]; // design-lint-ignore: game art
     wrap(rand(i, 1) * GRASS, rand(i, 2) * GRASS, r, (x, y) => {
       const g = c.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, rgba(col as string, a as number));
@@ -457,7 +463,7 @@ function paintGrass(c: Ctx): void {
   c.lineCap = "round";
   for (let i = 0; i < 1300; i++) {
     const l = 1.4 + 2.2 * rand(i, 13), a = rand(i, 14) * TAU;
-    c.strokeStyle = i % 3 === 0 ? "rgba(30,84,24,0.3)" : i % 3 === 1 ? "rgba(206,226,110,0.24)" : "rgba(150,196,70,0.3)";
+    c.strokeStyle = i % 3 === 0 ? "rgba(30,84,24,0.24)" : i % 3 === 1 ? "rgba(226,238,150,0.5)" : "rgba(170,212,84,0.4)";
     c.lineWidth = 0.9;
     wrap(rand(i, 11) * GRASS, rand(i, 12) * GRASS, 4, (x, y) => {
       c.beginPath();
@@ -822,7 +828,7 @@ function heart(c: Ctx, x: number, y: number, r: number, full: boolean, pop: numb
   c.closePath();
   c.lineJoin = "round";
   c.strokeStyle = full ? "#5A2E10" : "#5E6A74"; // design-lint-ignore: game art
-  c.lineWidth = r * 0.5;
+  c.lineWidth = r * 0.72;
   c.stroke();
   if (full) {
     const g = c.createLinearGradient(0, y - q, 0, y + q);
@@ -835,7 +841,7 @@ function heart(c: Ctx, x: number, y: number, r: number, full: boolean, pop: numb
   if (full) {
     c.fillStyle = "rgba(255,255,255,0.75)";
     c.beginPath();
-    c.ellipse(x - q * 0.46, y - q * 0.42, q * 0.2, q * 0.14, -0.6, 0, TAU);
+    c.ellipse(x - q * 0.5, y - q * 0.46, q * 0.27, q * 0.19, -0.6, 0, TAU);
     c.fill();
   }
 }

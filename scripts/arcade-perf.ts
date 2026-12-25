@@ -237,14 +237,14 @@ function seeded(seed: number) {
   };
 }
 
-export async function startServer(url: string | undefined, port: number): Promise<{ origin: string; proc: ChildProcess | null }> {
+export async function startServer(url: string | undefined, port: number, heapMb = 4096): Promise<{ origin: string; proc: ChildProcess | null }> {
   if (url) return { origin: url.replace(/\/$/, ""), proc: null };
   // A 4 GB heap, as arcade-play-check's dev server (15 Nov 2026, the Sports overhaul): with Node's default heap the
   // first practice deal's compile ran out of memory here, so the page sat on "Making a puzzle" and never reached a game.
   const proc = spawn("npx", ["vite", "dev", "--port", String(port), "--host", "127.0.0.1", "--strictPort"], {
     stdio: "ignore",
     detached: true,
-    env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --max-old-space-size=4096`.trim() },
+    env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --max-old-space-size=${heapMb}`.trim() },
   });
   const origin = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 120; i++) {

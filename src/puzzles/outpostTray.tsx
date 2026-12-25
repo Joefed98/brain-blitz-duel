@@ -33,7 +33,7 @@ function Coin({ size = 14 }: { size?: number }) {
 
 /** The picture's own units, and the px it takes on the page (outpostTray.css `.op-tray__pic`). */
 const PIC = 58;
-const PIC_CSS = 44;
+const PIC_CSS = 36;
 /** A tower's own picture, painted once by the game's painter. */
 function TowerPicture({ kind }: { kind: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
