@@ -515,7 +515,7 @@ export function RoundIntro({
                 </>
               ) : (
                 <>
-                  {readyCount} of {activeCount} ready
+                  {readyCount} of {activeCount} ready{autoStart ? ", or it starts by itself" : ""}
                 </>
               )}
             </p>

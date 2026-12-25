@@ -450,7 +450,7 @@ function DailyScreen() {
         {header}
         <div className="dl-head">
           <h1 className="dl-title">Daily challenge</h1>
-          <p className="dl-sub">Same games for everyone. One go each. New at midnight UK time.</p>
+          <p className="dl-sub">Same games for everyone. One go each: a round starts when you tap Ready. New at midnight UK time.</p>
         </div>
 
         <DailySegmented

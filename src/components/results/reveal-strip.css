@@ -78,6 +78,21 @@
   color: var(--jz-text);
   white-space: nowrap;
 }
+/*
+ * "Challenge a friend" up here on a phone: the whole label left the game's name about 35 px, a letter a line. It says
+ * "Challenge" as practice's row does, and beside the Who's ahead button it is its icon. Screen readers get every word.
+ */
+@media (max-width: 479px) {
+  .reveal-head-right .challenge-friend-rest,
+  .reveal-head:has([data-race-lanes-toggle]) .challenge-friend-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 .reveal-head-seconds {
   display: inline-flex;
   align-items: center;

@@ -107,7 +107,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   junction: {"goal":"Keep traffic moving, no crashes.","how":["Tap a light to switch its road red or green.","Every 12 s a new diagonal road joins.","Cars from crossing roads must not meet."]},
   inkbridge: {"goal":"Roll the coin into the pot.","how":["Draw a line, then tap RELEASE to drop.","A long line bends and bounces the coin.","An anchor holds ink stiff where it crosses."]},
   burst: {"goal":"Split and fuse every atom in five waves.","how":["Hold bottom left or right to move, tap higher up to fire.","Hit the left side to send both halves right, the right side to send them left, the middle to part them.","White-ringed atoms fuse with another of their size. Both go."]},
-  orbit: {"goal":"First to the sun wins the race.","how":["Circle to charge up, then tap to launch.","More charge flies faster and further.","Hit a planet’s middle to charge faster."]},
+  orbit: {"goal":"First to the sun wins the race.","how":["Tap as the rocket faces the next planet.","Circle longer to charge up and fly further.","Hit a planet’s middle to charge faster."]},
   snip: {"goal":"Feed every fruit into the basket.","how":["Swipe a rope to cut it; crooks catch fruit.","Feed every fruit; golden ones within 7 s.","Par: fewest cuts, under the par time."]},
   swing: {"goal":"First through the jungle wins.","how":["Hold to catch the nearest vine. Let go to fly.","Swipe up or down for a shorter or longer vine.","Low vine or long flight: straight is faster."]},
   tilt: {"goal":"Roll each marble into its own cup.","how":["Drag the pad to lean the table.","Keys open gates; 3 mazes in 90 seconds.","Two marbles roll at once, each to its cup."]},

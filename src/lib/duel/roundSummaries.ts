@@ -2083,6 +2083,8 @@ const inkBridgeSummary: SummaryBuilder = (result, puzzle) => {
   };
 };
 
+/** Orbit's course points: a straight line from the start to the sun (orbitRace.ts ORBIT_RACE_STD_SPEC). */
+const ORBIT_COURSE_POINTS = 150;
 const orbitSummary: SummaryBuilder = (result) => {
   const passed = Number(result.extra?.["passed"] ?? result.extra?.["captured"] ?? 0);
   const total = Number(result.extra?.["total"] ?? 0);
@@ -2093,7 +2095,10 @@ const orbitSummary: SummaryBuilder = (result) => {
   // orbitRev 20 (the race to the sun): the time to the sun, or how far.
   if (result.extra?.["finishTick"] !== undefined) {
     const at = Number(result.extra["finishTick"]);
-    return { summary: at > 0 ? `Sun in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s` : `${head} at the buzzer`, detail: ["Same course for everyone"] };
+    // The points count part of a flight too: two players on the same planets, one ahead, need to see why.
+    const partWay = passed < total && Number(result.score ?? 0) > Math.ceil((ORBIT_COURSE_POINTS * passed) / Math.max(1, total));
+    const furthest = partWay ? `Part way to planet ${passed + 1} of ${total}` : head;
+    return { summary: at > 0 ? `Sun in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s` : `${furthest} at the buzzer`, detail: ["Same course for everyone"] };
   }
   if (result.extra?.["finished"] === true)
     return { summary: `${passed} / ${total}, finished with ${left.toFixed(1)}s left`, detail: ["Same planets for everyone"] };

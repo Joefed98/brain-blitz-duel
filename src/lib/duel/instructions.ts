@@ -2549,8 +2549,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     orbit: {
       goal: "First to the sun wins the race.",
       how: [
-        { action: "Circle to charge up,", detail: "then tap to launch." },
-        { action: "More charge", detail: "flies faster and further." },
+        { action: "Tap", detail: "as the rocket faces the next planet." },
+        { action: "Circle longer", detail: "to charge up and fly further." },
         { action: "Hit a planet’s middle", detail: "to charge faster." },
         { action: "The charge", detail: "shows in the rocket’s exhaust and in the trail along the orbit: longer and more gold as it fills. A quick launch reaches the next planet; a full charge can fly past one or two.", helpOnly: true },
         { action: "Any planet you reach catches you.", detail: "Fly in near the middle for a close orbit: you go round faster and charge faster, but have less time to aim. Clip the edge for a wide, slow orbit.", helpOnly: true },
