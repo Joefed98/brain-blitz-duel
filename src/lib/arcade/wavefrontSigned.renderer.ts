@@ -830,7 +830,7 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     wreck(c, i, bx + (w.at[0] - bx) * (0.72 + 0.28 * k), by + (y - by) * (0.7 + 0.3 * k), (i % 2 ? -1 : 1) * 0.5 * (1 - k), on);
   });
   const f = flight(n, t);
-  const beams = from(t, 420, 1000) * (1 - 0.6 * from(t, 2500, 3150));
+  const beams = from(t, 420, 1000) * (1 - from(t, 2620, 3180));
   for (const d of [-1, 1]) pillar(c, [W / 2 + d * 6, h * 0.152 + 34], [W / 2 + d * (W * 0.47), h + 10], 18, 40, "#54CCFF", beams * 1.15, 0.45);
   pillar(c, [W / 2, h * 0.152 + 40], [W / 2, h], 14, 46, "#7C6CFF", from(t, 420, 1000) * 0.75, 0.1);
   // The core goes, then the rest of it, one after another.
@@ -933,11 +933,11 @@ function lineNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   const run = ease(from(t, 120, 760));
   const [x0, x1] = [x - x * run, x + (W - x) * run];
   // Light stands up along the line.
-  const rise = from(t, 860, 1800) * (1 - 0.45 * from(t, 2300, 3000));
+  const rise = from(t, 860, 1800), dim = 1 - from(t, 2650, 3180);
   for (let i = 0; i < 14; i++) {
     const px = 12 + i * 28;
     const tall = (90 + ((i * 53) % 7) * 26) * ease(rise) * (n.h / 792);
-    if (tall > 4) fillShape(c, [[px - 6, ly], [px, ly - tall], [px + 6, ly]], wash(c, 0, ly, 0, ly - tall, [[0, inkAt("#FF5CF0", 0.85)], [1, inkAt("#FF5CF0", 0.05)]]));
+    if (tall > 4 && dim > 0) fillShape(c, [[px - 6, ly], [px, ly - tall], [px + 6, ly]], wash(c, 0, ly, 0, ly - tall, [[0, inkAt("#FF5CF0", 0.85 * dim)], [1, inkAt("#FF5CF0", 0.05 * dim)]]));
   }
   for (const [i, steps] of CRACKS.entries()) line(c, "#FF4868", 0.95, i < 4 ? 2 : 1.6, [[x, ly], ...steps.map(([dx, dy]): Point => [x + (x > W / 2 ? -dx : dx), ly + dy * (n.h / 792)])], from(t, 760 + i * 120, 1900 + i * 110));
   fillShape(c, [[x0, ly - 14], [x1, ly - 14], [x1, ly + 14], [x0, ly + 14]], wash(c, 0, ly - 14, 0, ly + 14, [[0, inkAt("#FF3C8C", 0)], [0.5, inkAt("#FF3C8C", 0.55)], [1, inkAt("#FF3C8C", 0)]]));
@@ -978,7 +978,7 @@ function shipNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   const t = e.ms;
   const { s, sx, sy, h } = n;
   // The formation's guns still burn down on the place.
-  const guns = from(t, 280, 900) * (1 - 0.45 * from(t, 2000, 3000));
+  const guns = from(t, 280, 900) * (1 - from(t, 2500, 3180));
   for (const [x, y0] of columns(n)) if (y0 < sy - 40) pillar(c, [x, y0], [x, Math.min(sy - 20, y0 + 380 * (h / 792))], 6, 5, "#FF3C78", guns * 1.15, 0.05);
   // What is left of the ship.
   const settle = ease(from(t, 500, 1700));
@@ -1047,7 +1047,7 @@ function clockNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   // Light comes down from every column to the line where the clock stops the field, the left one first.
   const smooth = (k: number) => k * k * (3 - 2 * k);
   const lit = from(t, 260, 800);
-  const last = 1 - 0.5 * from(t, 2300, 2950);
+  const last = 1 - from(t, 2450, 2980);
   const row = xs.map((x, i): Point => {
     const late = (400 * i) / Math.max(1, xs.length - 1);
     return [x, top + 40 + (stop - top - 40) * smooth(from(t, 250 + late, 1950 + late * 1.25))];
