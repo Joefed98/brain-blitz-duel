@@ -145,6 +145,7 @@ export function crownsFinish(board: () => CrownsEnd | null): FinishPainter {
       ctx.save();
       ctx.shadowColor = "rgb(40 24 20 / 0.5)"; /* design-lint-ignore: game art */
       ctx.shadowBlur = 3;
+      ctx.shadowOffsetX = c * 0.03;
       ctx.shadowOffsetY = c * 0.07 * (1 + up);
       drawCrown(ctx, { x: p.x, y, size, turn: lean, fine: lit, ruby: spring(span(ms, 40 + i * step * 0.5, 360 + i * step * 0.5)) });
       ctx.restore();
@@ -152,6 +153,7 @@ export function crownsFinish(board: () => CrownsEnd | null): FinishPainter {
       const sy = y - Math.cos(lean) * size * 0.44;
       glow(ctx, sx, sy, c * 0.24, "255 246 200", 0.8 * lit);
       star(ctx, sx, sy, c * (0.15 + 0.17 * up), 0.96 * lit);
+      star(ctx, sx, sy + c * 0.17, c * 0.09, 0.6 * lit * (1 - up));
     });
   };
 
@@ -219,7 +221,7 @@ export function crownsFinish(board: () => CrownsEnd | null): FinishPainter {
       glow(ctx, p.x, p.y, c * 0.98, "255 232 178", 0.62 * shown);
       ctx.save();
       if (clash) ctx.globalAlpha = 1 - 0.45 * night;
-      drawCrown(ctx, { x: p.x, y: p.y + c * CROWN_DROP, size: crownWidth(c), fine: dusk });
+      drawCrown(ctx, { x: p.x, y: p.y + c * CROWN_DROP, size: crownWidth(c), fine: dusk, rim: shown });
       ctx.restore();
       star(ctx, p.x + c * 0.32, p.y - c * 0.21, c * 0.17, 0.95 * shown);
     }

@@ -36,10 +36,10 @@ interface Rect { x: number; y: number; w: number; h: number }
 
 const GOLD: readonly Stops[] = [
   [[0, "#DDBB74"], [0.5, "#EACB88"], [1, "#F3DCA0"]],
-  [[0, "#C79F56"], [0.5, "#BE9348"], [1, "#D6B066"]],
+  [[0, "#CDA65C"], [0.5, "#B98C42"], [1, "#D3AA5E"]],
   [[0, "#D9AE66"], [0.5, "#E2BA74"], [1, "#F0D08E"]],
   [[0, "#D9B06A"], [0.5, "#E4BE7A"], [1, "#EFCF90"]],
-  [[0, "#CC9646"], [0.5, "#CF9A4A"], [1, "#DDAE62"]],
+  [[0, "#CE9540"], [0.5, "#D09A46"], [1, "#DEAC5C"]],
 ];
 
 /** One plate: its thick foot, bright rim, engraved line and the survey's ticks along its top and left. */
@@ -128,10 +128,10 @@ export function paintDivideBox(c: Ctx, f: JoulzBoxFrame): void {
   const lit = (i: number) => easeOut(span(f.t, 260 + i * 120, 520 + i * 120));
   plates.forEach((b, i) => {
     plate(c, b, GOLD[i]!, 10.4);
-    const warm = i === 4 ? "rgba(206,92,52," : i === 1 ? "rgba(70,128,110," : null;
+    const warm = i === 4 ? "rgba(206,92,52," : i === 1 ? "rgba(110,122,70," : null;
     if (warm) {
       cutRect(c, b.x + 1.6, b.y + 1.6, b.w - 3.2, b.h - 5, 5);
-      c.fillStyle = radial(c, i === 4 ? b.x + b.w : b.x, b.y, 2, b.w, [[0, `${warm}${i === 4 && f.win ? 0 : 0.34})`], [1, `${warm}0)`]]);
+      c.fillStyle = radial(c, i === 4 ? b.x + b.w : b.x, b.y, 2, b.w, [[0, `${warm}${i === 4 ? (f.win ? 0 : 0.34) : 0.22})`], [1, `${warm}0)`]]);
       c.fill();
     }
     shade(c, b, 1 - lit(i));

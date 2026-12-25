@@ -8,8 +8,12 @@ every end in the running app, Easy and Expert. Most visible first.
 2. **Finish, win.** At half way the last peg is landing or down; the picture's Peak has two still up (about 0.2 s earlier). The beams are
    about 5 % paler at the second shelf.
 3. **Finish, loss.** The three beams start about 6 px wider at the top.
-4. **Lift and Clear**, dimmed, are a shade greener than the picture's navy.
-5. **Cabinet corner screws** are flat discs with one slot; the picture's have a lit rim.
+
+Closed in the polish pass (25 December 2026): the case's light tube (2 px, brighter) and darker sides; the shelves' lit
+line, now one line round a cut corner, with the blue case showing between shelves; the corner screws; the pegs' larger
+glass, darker lower rim, fading glint and stronger shadow; the flat room; the 2 px rule over the notes; steel, gold and
+dimmed button colours; the thin window edge on the winning shelf; the reader's four gold-rimmed pegs, shaded balls, lit
+glass, shadow and brass Continue; the loss's paler closed counters and dimmer rows.
 
 ## Decided while building
 

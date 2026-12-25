@@ -23,7 +23,7 @@ export const CIRCUIT_BOX = {
   figure: "#FFF1CC",
 } as const;
 
-const PIN = [[0, "#FFF0C4"], [0.45, "#E9BC6C"], [1, "#7C4A1C"]] as const;
+const PIN = [[0, "#B9803C"], [0.34, "#FFEDBE"], [0.62, "#F0C678"], [1, "#8A5522"]] as const;
 
 /** Gold legs along an edge. */
 function pins(c: Ctx, x: number, y: number, w: number, h: number, n: number): void {
@@ -60,7 +60,7 @@ function sevenBar(c: Ctx, x: number, y: number, w: number, h: number, t: number,
   });
 }
 
-const CHIP_FACE = [[0, "#1F6478"], [0.35, "#123F50"], [1, "#0B2A38"]] as const;
+const CHIP_FACE = [[0, "#2A7488"], [0.3, "#1A5264"], [0.7, "#123F4F"], [1, "#1C5566"]] as const;
 
 function smallChip(c: Ctx, b: { x: number; y: number; w: number; h: number }, bar: Rgb, lit: number): void {
   pins(c, b.x + 12, b.y - 3.4, b.w - 24, 7, 11);
@@ -68,7 +68,7 @@ function smallChip(c: Ctx, b: { x: number; y: number; w: number; h: number }, ba
   cutRect(c, b.x, b.y, b.w, b.h, 13);
   c.fillStyle = linear(c, 0, b.y, 0, b.y + b.h, CHIP_FACE);
   c.fill();
-  c.strokeStyle = "#5F9DB2";
+  c.strokeStyle = "#7DBBCB";
   c.lineWidth = 1.1;
   c.stroke();
   pinsDown(c, b.x + 0.6, b.y + 26, 7, 32, 3);
@@ -76,8 +76,8 @@ function smallChip(c: Ctx, b: { x: number; y: number; w: number; h: number }, ba
   cutRect(c, b.x + 8.5, b.y + 8.5, b.w - 17, b.h - 17, 10);
   c.fillStyle = "#05070D";
   c.fill();
-  c.strokeStyle = "#05070D";
-  c.lineWidth = 2;
+  c.strokeStyle = "#5E8794";
+  c.lineWidth = 0.9;
   c.stroke();
   c.save();
   c.clip();
@@ -109,7 +109,7 @@ export function paintCircuitBox(c: Ctx, f: JoulzBoxFrame, figures: CircuitBoxFig
   c.fillRect(M.x + M.w - 2, 52, 56, 38);
   c.fillRect(M.x + M.w - 2, 142, 90, 40);
   for (let i = 0; i < 8; i++) {
-    c.fillStyle = i % 2 ? "#A97838" : "#E8BE74";
+    c.fillStyle = i % 2 ? "#C4924C" : "#F2CC86";
     const y = 56 + i * 4.6;
     c.fillRect(M.x + M.w - 1, y, 34 + Math.max(0, i - 5) * 8, 1.7);
     c.fillRect(M.x + M.w - 1, y + 92, i > 5 ? 92 : 18, 1.7);
@@ -172,15 +172,15 @@ export function paintCircuitBox(c: Ctx, f: JoulzBoxFrame, figures: CircuitBoxFig
     const red = i === 2 && zero;
     c.save();
     c.globalAlpha *= lit(i);
-    paintDigits(c, text, b.x + b.w / 2, b.y + 33, 23, red ? [255, 60, 92] : [120, 220, 240], red ? "#FF5473" : "#E6FAFF", 0.86);
+    paintDigits(c, text, b.x + b.w / 2, b.y + 33, 23, red ? [255, 60, 92] : [70, 130, 150], red ? "#FF5473" : "#E6FAFF", 0.86);
     c.restore();
   });
 
   // The big chip.
   pins(c, M.x + 22, M.y - 7, M.w - 44, 12, 25);
   pins(c, M.x + 22, M.y + M.h - 5, M.w - 44, 12, 25);
-  cutRect(c, M.x, M.y, M.w, M.h, 20);
-  c.fillStyle = linear(c, M.x, M.y, M.x + M.w * 0.4, M.y + M.h, [[0, "#2C6E86"], [0.3, "#154659"], [1, "#0D2F3E"]]);
+  cutRect(c, M.x, M.y, M.w, M.h, 22);
+  c.fillStyle = linear(c, M.x, M.y, M.x + M.w * 0.4, M.y + M.h, [[0, "#317389"], [0.26, "#174A5C"], [0.7, "#0F3546"], [1, "#1A5060"]]);
   c.fill();
   c.strokeStyle = "#6CA3B8";
   c.lineWidth = 1.3;
@@ -195,9 +195,9 @@ export function paintCircuitBox(c: Ctx, f: JoulzBoxFrame, figures: CircuitBoxFig
   c.strokeStyle = "#21485A";
   c.lineWidth = 1.2;
   c.stroke();
-  for (const [x, y] of [[9.6, 9.6], [M.w - 9.6, 9.6], [9.6, M.h - 9.6], [M.w - 9.6, M.h - 9.6]] as const) paintScrew(c, M.x + x, M.y + y, 3.6, 0.8);
+  for (const [x, y] of [[9.2, 16.8], [M.w - 9.2, 16.8], [9.2, M.h - 16.8], [M.w - 9.2, M.h - 16.8]] as const) paintScrew(c, M.x + x, M.y + y, 3.6, 0.8);
   const text = f.score === null ? "" : String(f.score);
-  if (text) glow(c, CIRCUIT_BOX.score.x + 20, CIRCUIT_BOX.score.y, 92, [255, 222, 150], 0.12);
+  if (text) glow(c, CIRCUIT_BOX.score.x + 20, CIRCUIT_BOX.score.y, 92, [255, 222, 150], 0.05);
   const w = 43;
   const pitch = 49;
   for (let i = 0; i < 3; i++) {

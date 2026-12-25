@@ -51,7 +51,7 @@ export const dotXY = (g: LoopGeo, dot: number): [number, number] => {
 };
 
 /** Whether a cell lies inside the closed loop: an odd number of upright lines to its left. */
-const insideLoop = (size: number, cell: number, lines: ReadonlySet<number>): boolean => {
+export const insideLoop = (size: number, cell: number, lines: ReadonlySet<number>): boolean => {
   const row = Math.floor(cell / size);
   let crossed = 0;
   for (let c = 0; c <= cell % size; c++) if (lines.has(vEdge(size, row, c))) crossed++;
@@ -124,6 +124,7 @@ function Wire({ s, wrong, litKey }: { s: { x1: number; y1: number; x2: number; y
   const tone = wrong ? "" : undefined;
   return (
     <g key={litKey ?? "still"} className="ll-wire" data-wrong={tone} data-lit={litKey !== null ? "" : undefined}>
+      <line className="ll-halo" {...s} />
       <line className="ll-soft" {...s} />
       <line className="fences-line" data-wrong={tone} {...s} />
       <line className="ll-core" {...s} />
@@ -234,8 +235,8 @@ export function FencesBoard({
           <stop offset="1" stopColor="#bcd2e3" />{/* design-lint-ignore: game art */}
         </radialGradient>
         <radialGradient id={`${uid}-peg-lit`} cx="0.34" cy="0.28" r="0.75">
-          <stop offset="0" stopColor="#f2fffb" />{/* design-lint-ignore: game art */}
-          <stop offset="0.38" stopColor="#a6ffe6" />{/* design-lint-ignore: game art */}
+          <stop offset="0.1" stopColor="#ffffff" />{/* design-lint-ignore: game art */}
+          <stop offset="0.34" stopColor="#b4ffea" />{/* design-lint-ignore: game art */}
           <stop offset="1" stopColor="#8ffcdc" />{/* design-lint-ignore: game art */}
         </radialGradient>
         <radialGradient id={`${uid}-peg-bad`} cx="0.34" cy="0.28" r="0.75">
