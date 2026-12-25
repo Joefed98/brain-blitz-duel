@@ -12,7 +12,7 @@
  * that has played rests too: cosmeticsArt's `.jzc[data-rest] *`). Confetti Pop is a still.
  *
  * Spotlight, Fireworks, Shockwave and Circuit Overload were built again on 24 Dec 2026 (Joe's shop art build): a dark
- * stage and its lights in layers (cel5.*, scripts/identity-art/shop_objects.py), so the light itself moves.
+ * stage and its lights in layers (cel7.*, scripts/identity-art/shop_objects.py), so the light itself moves.
  */
 const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
 
@@ -51,15 +51,15 @@ const lit = (piece: string, key: string, layers: string[]) =>
 export const V3_CELEBRATIONS: Record<string, { svg: string; sample: string }> = {
   // The shop art build, 24 Dec 2026 (scripts/identity-art/shop_objects.py): each a dark stage and its own light in
   // layers, added over it (see LIT below).
-  "celebration.spotlight": { svg: lit("cel5.spotlight", "sl", ["a", "b"]), sample: SAMPLE },
-  "celebration.shockwave": { svg: lit("cel5.shockwave", "sw", ["floor", "ring"]), sample: SAMPLE },
-  "celebration.circuit-overload": { svg: lit("cel5.circuit", "co", ["a", "b", "arc"]), sample: SAMPLE },
+  "celebration.spotlight": { svg: lit("cel7.spotlight", "sl", ["a", "b"]), sample: SAMPLE },
+  "celebration.shockwave": { svg: lit("cel7.shockwave", "sw", ["floor", "ring"]), sample: SAMPLE },
+  "celebration.circuit-overload": { svg: lit("cel7.circuit", "co", ["a", "b", "arc"]), sample: SAMPLE },
   "celebration.confetti-pop": {
     // Satin ribbons drifting down round him: a still (no confetti; stage 12's rule).
     svg: stage("cel4.confetti-pop", "", ""),
     sample: SAMPLE,
   },
-  "celebration.fireworks": { svg: lit("cel5.fireworks", "fw", ["a", "b", "c"]), sample: SAMPLE },
+  "celebration.fireworks": { svg: lit("cel7.fireworks", "fw", ["a", "b", "c"]), sample: SAMPLE },
   "celebration.gold-rush": {
     // Minted coins round the drum, a crown in his hands; a slow band of light crosses the stage now and then.
     svg: stage(

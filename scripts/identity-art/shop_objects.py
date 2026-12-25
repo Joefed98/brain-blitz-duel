@@ -4,7 +4,7 @@ stages, Captain's Calls' plates, the Neon Bolt pin, Circuit Trace's board and th
 
     <bpy venv>/bin/python scripts/identity-art/shop_objects.py [piece …] [--samples=N] [--scale=0.5] [--out=dir] [--check]
 
-The pin keeps its acc5.bolt master and publishes as acc6.bolt. For other pieces the key is the published name. Moving light is cut into layers
+A master keeps its key when a piece is redone; what the app loads takes a new name (PUBLISHED_AS): phones keep files. Moving light is cut into layers
 (<piece>.<layer>.webp, black where there is none, added by the app). Masters: docs/art/blender/shop-dec24/, the
 celebrations beside the others in docs/art/blender/celebrations/.
 """
@@ -24,6 +24,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import celebrations as C  # noqa: E402
 import shop_kit as K  # noqa: E402
+import shop_shine as shine  # noqa: E402
 import studio  # noqa: E402
 from shop_kit import ball, box, bsdf, bump, cyl, grid_mesh, hexc, link, meshw, mth, noise, off, pos_sep, prism, spot, wire  # noqa: E402
 
@@ -36,11 +37,16 @@ def master(key):
 
 
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
-SAMPLES = 48
-MORE = {k: 64 for k in ("cel5.spotlight", "emote6.call-0", "emote6.call-1", "emote6.call-2", "emote6.call-3", "tile5.circuit", "card-back.twin-currents")}  # what their masters were made with
+SAMPLES = 24
+MORE = {"cel5.spotlight": 80, "card-back.twin-currents": 32}  # what their masters were made with
+
+# The shine pass (25 Dec 2026) redid every piece: version 7 of each.
+PUBLISHED_AS = (("cel5.", "cel7."), ("emote6.", "emote7."), ("acc5.", "acc7."), ("tile5.", "tile7."), ("card-back.twin", "card-back7.twin"))
 
 
-MORE["acc5.bolt"] = 16
+def published_name(key):
+    a, b = next(p for p in PUBLISHED_AS if key.startswith(p[0]))
+    return b + key[len(a):]
 
 
 def samples_of(name):
@@ -108,9 +114,9 @@ def _beam(a, b, r0, r1, colour, k, name="beam"):
 def spotlight(layer=None):
     """Spotlight: four lamps on a truss, crossing on the winner: warm gold from the ends, white from the middle, and
     ribbons of gold foil turning in the light. Layers: "a" (the gold pair) and "b" (the white pair)."""
-    studio.world(0.12)
-    C.floor(studio.enamel("#0A0A14", 0.10, "stage"))
-    _stage(key=0.55, rim=0.9, fill=0.35)
+    studio.world(0.05)
+    C.floor(studio.enamel("#06060E", 0.06, "stage"))
+    _stage(key=0.5, rim=1.2, fill=0.2)
     blk, _, _ = bsdf("can", "#1A1C28", 0.8, 0.3, coat=0.5)
     steel, _, _ = bsdf("truss", "#50566E", 1.0, 0.3)
     for z in (2.50, 2.72):
@@ -126,10 +132,10 @@ def spotlight(layer=None):
         cyl(o + d * 0.06, 0.215, 0.08, steel, q, 48, 0.01)
         wire([o + Vector((-0.21, 0, 0)), o + Vector((-0.21, 0, 0.26)), o + Vector((0.21, 0, 0.26)), o + Vector((0.21, 0, 0))], 0.02, steel)
         on = layer == which
-        cyl(o + d * 0.095, 0.175, 0.02, lamp("lens" + c, c, 5.0, 1.6) if on else off("lens" + c, c), q, 48)
+        cyl(o + d * 0.095, 0.175, 0.02, lamp("lens" + c, "#FFC050" if which == "a" else "#F4F6FF", 9.0, 1.2) if on else off("lens" + c, c), q, 48)
         if on:
-            _beam(o + d * 0.12, o + d * 5.0, 0.17, 0.95, c, 0.36 if which == "a" else 0.24)
-            _beam(o + d * 0.12, o + d * 4.0, 0.10, 0.34, "#FFF0D0" if which == "a" else "#FFFFFF", 0.14)
+            _beam(o + d * 0.12, o + d * 5.0, 0.17, 0.70, "#FF9408" if which == "a" else c, 0.42 if which == "a" else 0.26)
+            _beam(o + d * 0.12, o + d * 4.0, 0.10, 0.24, "#FFD070" if which == "a" else "#FFFFFF", 0.55)
             spot(o + d * 0.2, aim, 620 if which == "a" else 380, c, 26, 0.5)
     # Two lamps on the floor at each side throwing gold straight back up, and rings of gold let into the stage.
     for s in (-1, 1):
@@ -146,7 +152,7 @@ def spotlight(layer=None):
         bpy.ops.object.shade_smooth()
         bpy.context.object.data.materials.append(lamp(f"inlay{r_}", "#FF9A14", k) if layer == "a" else bsdf("inlay", "#A86A14", 1.0, 0.25)[0])
     rng = np.random.default_rng(99)
-    foil, _, _ = bsdf("foil", "#FFB42C", 1.0, 0.16, emit="#FF9A10", emit_k=0.35)
+    foil, _, _ = bsdf("foil", "#FFB42C", 1.0, 0.12, emit="#FF9A10", emit_k=0.30 if layer else 0.45)
     for i in range(150):
         x, z = rng.uniform(-3.2, 3.2), rng.uniform(0.5, 3.0)
         if abs(x) < 0.75 and z < 2.1 or (-2.5 < x < -1.0 and z < 1.9):
@@ -167,7 +173,7 @@ def spotlight(layer=None):
 def fireworks(layer=None):
     """Fireworks: a red, a gold and a turquoise shell over the city across the water, each a sphere of falling threads
     with a bright bead at every end, the river giving them back. Layers: "a", "b", "c", one shell each."""
-    studio.world(0.14)
+    studio.world(0.07)
     water, nt, p = bsdf("river", "#03040E", rough=0.10, coat=1.0, spec=0.9)
     comb = nt.nodes.new("ShaderNodeMapping")
     comb.inputs["Scale"].default_value = (1.0, 5.0, 1.0)
@@ -198,16 +204,16 @@ def fireworks(layer=None):
     K.halo_wall(11.6, (4.4, 0.9), 2.0, "#0868A0", 0.26, flat=0.42)
     from shop_scenes import swarm
 
-    shells = {"a": ((-3.05, 7.2, 2.55), 1.55, ("#FF1830", "#FF6A50")), "b": ((0.15, 8.4, 3.05), 1.95, ("#FF9A10", "#FFDA70")), "c": ((3.3, 7.2, 2.35), 1.45, ("#00C8D8", "#80FFF0"))}
+    shells = {"a": ((-3.05, 7.2, 2.55), 1.55, ("#FF1830", "#FF6A50")), "b": ((0.15, 8.4, 3.05), 1.95, ("#FF6E04", "#FFB040")), "c": ((3.3, 7.2, 2.35), 1.45, ("#00C8D8", "#80FFF0"))}
     if layer:
         c0, R, (c1, c2) = shells[layer]
-        hot, tip = lamp("trail", c1, 1.6, 0.5), lamp("tip", c2, 4.0, 1.0)
-        core = lamp("heart", c2, 5.0)
+        hot, tip = lamp("trail", c1, 2.0, 0.5), lamp("tip", c2, 7.0, 1.0)
+        core = lamp("heart", c2, 11.0)
         for i in range(46):  # the heart: short, white-hot threads
             u = rng.normal(size=3)
             u /= np.linalg.norm(u)
             wire([tuple(np.array(c0) + u * R * q) for q in (0.02, 0.12, rng.uniform(0.2, 0.34))], 0.012, core, radii=[1.4, 1.0, 0.2], res=1)
-        K.halo_wall(c0[1] + 0.4, (c0[0], c0[2]), R * 0.75, c1, 0.35)
+        K.halo_wall(c0[1] + 0.4, (c0[0], c0[2]), R * 0.60, c1, 0.30)
         ends = []
         n = 210
         for i in range(n):
@@ -230,7 +236,7 @@ def shockwave(layer=None):
     """Shockwave: a ring of violet force stands open behind the winner, spun from hundreds of threads, slabs of the
     stage thrown up round it, and its pressure goes out over the black floor in ripples. Layers: "ring" (the great
     ring) and "floor" (the ripples)."""
-    studio.world(0.16)
+    studio.world(0.07)
     fl, nt, p = bsdf("glassfloor", "#05040E", rough=0.05, coat=1.0, spec=0.9)
     _, sep = pos_sep(nt)
     d = mth(nt, "SQRT", mth(nt, "ADD", mth(nt, "POWER", sep.outputs[0], 2.0), mth(nt, "POWER", sep.outputs[1], 2.0)))
@@ -243,7 +249,7 @@ def shockwave(layer=None):
     c = Vector((0.0, 1.35, 1.52))
     R = 1.98
     if on:
-        for col, k, n, sp, th in (("#7A08F0", 0.9, 90, 0.24, 0.009), ("#C814FF", 1.6, 40, 0.09, 0.011), ("#FF6AF0", 4.0, 9, 0.02, 0.018)):
+        for col, k, n, sp, th in (("#7A08F0", 1.1, 90, 0.24, 0.009), ("#C814FF", 2.4, 40, 0.09, 0.011), ("#FF9CF8", 8.0, 9, 0.02, 0.018)):
             m = lamp("ring" + col, col, k, 0.45)
             for _ in range(n):
                 a0, span = rng.uniform(0, math.tau), rng.uniform(1.0, 4.5)
@@ -252,7 +258,7 @@ def shockwave(layer=None):
                 t = np.linspace(0, 1, 60)
                 wob = 0.02 * np.sin(t * rng.uniform(4, 12) + a0)
                 wire([(c.x + (r + w + 0.10 * sp * 6 * q) * math.cos(a0 + span * q), c.y + y, c.z + (r + w + 0.10 * sp * 6 * q) * math.sin(a0 + span * q)) for q, w in zip(t, wob)], th, m, radii=np.sin(t * math.pi) + 0.03, res=1)
-        K.halo_wall(1.9, (c.x, c.z), 2.6, "#5A06B0", 0.55, rays=0.7, seed=3.0, power=3.0)
+        K.halo_wall(1.9, (c.x, c.z), 2.45, "#4A06A0", 0.34, rays=0.8, seed=3.0, power=4.0)
         for a, dr in ((0.25, 0.1), (math.pi - 0.25, 0.1), (-0.5, 0.2), (math.pi + 0.5, 0.2), (1.2, 0.0), (2.2, 0.05)):  # where it tears the air
             K.halo_wall(1.2, (c.x + (R + dr) * math.cos(a), c.z + (R + dr) * math.sin(a)), 0.75, "#D010D0", 0.5, rays=0.4, seed=a)
         for _ in range(260):  # force thrown off outwards
@@ -281,7 +287,7 @@ def circuit(layer=None):
     """Circuit Overload: the whole stage is a board. Blue-green current races in from the left and pink from the
     right, up the back wall and over the floor, and the two meet as an arc across the winner. Layers: "a" (left), "b"
     (right), "arc" (the discharge between the two coils)."""
-    studio.world(0.14)
+    studio.world(0.06)
     board = studio.enamel("#050810", 0.10, "board")
     C.floor(board)
     bpy.ops.mesh.primitive_plane_add(size=24, location=(0, 3.4, 0), rotation=(math.pi / 2, 0, 0))
@@ -314,7 +320,7 @@ def circuit(layer=None):
             a0 = math.pi / 2 if s < 0 else -math.pi / 2
             wire([(r_ * math.cos(q), r_ * math.sin(q), 0.015) for q in np.linspace(a0 + 0.05, a0 + math.pi - 0.05, 70)], 0.022, lamp(f"ring{name}{r_}", c1, k) if on else off(f"ring{name}{r_}", c1), res=2)
         if on:
-            K.halo_wall(3.3, (s * 2.9, 1.5), 1.9, c1, 0.13 if s < 0 else 0.07, power=1.6)
+            K.halo_wall(3.3, (s * 2.9, 1.5), 1.6, c1, 0.06 if s < 0 else 0.035, power=2.0)
         # The coil it feeds: a finned pillar with a ball on top.
         x = s * 1.92
         body, _, _ = bsdf("coil" + name, "#20263C", 0.8, 0.28, coat=0.6)
@@ -336,8 +342,8 @@ def circuit(layer=None):
         for k, (th, up) in enumerate(((0.030, 0.62), (0.020, 0.85), (0.018, 0.42), (0.012, 1.05))):
             a, mid, b = Vector((-1.92, 1.0, 1.9)), Vector((r2.uniform(-0.2, 0.2), 0.9, 1.95 + up)), Vector((1.92, 1.0, 1.9))
             left, right = _arc(a, mid, r2, 0.2), _arc(mid, b, r2, 0.2)
-            wire(left + right[:4], th, lamp("al", "#18D8FF", 7.0, 0.8), res=2)
-            wire(right[3:], th, lamp("ar", "#FF1CA0", 7.0, 0.8), res=2)
+            wire(left + right[:4], th, lamp("al", "#48E0FF", 12.0, 0.8), res=2)
+            wire(right[3:], th, lamp("ar", "#FF4CB4", 12.0, 0.8), res=2)
         for s, c in ((-1, "#20D8FF"), (1, "#FF2CA8")):
             for _ in range(5):
                 a = Vector((s * 1.92, 1.0, 1.75))
@@ -350,6 +356,7 @@ def circuit(layer=None):
 # ================================================================================================= Captain's Calls
 
 CALL_W = (102, 114, 96, 144)
+CALL_TOP = ("#FFC23C", "#48D0FF", "#FF62AE", "#3CF09C")
 CALL_LOOK = (("#F08C00", "#A85000", -4.0, 0.24), ("#00A0E4", "#045A98", 3.0, 0.72), ("#F0207E", "#9A0C4C", -3.0, 0.66), ("#06B864", "#046A3C", 3.0, 0.30))
 
 
@@ -380,7 +387,12 @@ def call(i):
 
         white, _, _ = bsdf("edge", "#FFFFFF", rough=0.16, coat=1.0)
         side, _, _ = bsdf("side", deep, rough=0.25, coat=0.6)
-        face, nt, p = bsdf("face", c, rough=0.42, coat=0.35, coat_rough=0.25, spec=0.3, emit=c, emit_k=0.10)
+        face, nt, p = bsdf("face", c, rough=0.45, coat=0.5, coat_rough=0.35, spec=0.25, emit=c, emit_k=0.16)
+        # Lit from its top edge down, as a glazed badge is.
+        _, sep = pos_sep(nt)
+        t_ = mth(nt, "ADD", 0.5, mth(nt, "DIVIDE", sep.outputs[2], 34 * U))
+        nt.links.new(K.ramp(nt, [(0.0, c), (0.55, c), (0.80, CALL_TOP[i]), (1.0, "#FFFFFF")], t_), p.inputs["Emission Color"])
+        nt.links.new(K.ramp(nt, [(0.0, "#303030"), (0.5, "#484848"), (0.80, "#8C8C8C"), (1.0, "#D0D0D0")], t_), p.inputs["Emission Strength"])
         for g, z0, z1, m, b, dy in ((3.4, 0.0, 0.10, side, 0.02, -2.6), (3.4, 0.06, 0.20, white, 0.03, 0.0), (-0.6, 0.18, 0.245, face, 0.022, 0.0)):
             ob = prism(shape(g), z0, z1, m, b)
             # Seen straight on by a camera along +y: the plate's flat faces the viewer.
@@ -399,7 +411,7 @@ def pin(layer=None):
     glass, kept apart by a gold wire, in a raised pale-gold rim with real thickness."""
     studio.world(0.8)
     S = 0.02
-    gold, _, _ = bsdf("rim", "#B8B0E8", 1.0, 0.14, coat=0.3)
+    gold = shine.metal("rim", "#C8C0F0", "#1C1440", "#FFFFFF", 0.10, edge=0.8, crease=0.2, grain=0.0)
     out = [(x * S, y * S) for x, y in ((13, 46), (-24, -7), (-5, -7), (-13, -47), (25, 11), (6, 11), (22, 46))]
     cx, cy = (sum(p[j] for p in out) / len(out) for j in (0, 1))
 
@@ -418,8 +430,8 @@ def pin(layer=None):
     s = 1 if area2 > 0 else -1
     turn = Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Rotation(math.radians(-9), 4, "Z")
     parts = [prism(grow(s * 0.054), 0.0, 0.26, gold, 0.05)]
-    pink, _, _ = bsdf("pink", "#600060", rough=0.2, coat=0.6, coat_rough=0.05, spec=0.3, emit="#FF00A0", emit_k=0.31)
-    blue, _, _ = bsdf("blue", "#001A77", rough=0.2, coat=0.6, coat_rough=0.05, spec=0.3, emit="#0090FF", emit_k=0.31)
+    pink, _, _ = bsdf("pink", "#600060", rough=0.2, coat=0.6, coat_rough=0.05, spec=0.3, emit="#FF0090", emit_k=0.42)
+    blue, _, _ = bsdf("blue", "#001A77", rough=0.2, coat=0.6, coat_rough=0.05, spec=0.3, emit="#0078FF", emit_k=0.42)
     inner = grow(-s * 0.018)
     # The glass, cut along a line from the top to the point: pink on its left, blue on its right.
     a, b = Vector((17.5 * S, 46 * S)), Vector((-13 * S, -47 * S))
@@ -440,7 +452,7 @@ def pin(layer=None):
     parts.append(glass)
     parts.append(wire([(a.x, a.y, 0.29), (b.x, b.y, 0.29)], 0.012, gold))
     # Lightning caught in the glass: a forked thread of light down each half.
-    pinkv, bluev = lamp("vein.pink", "#FFA0E0", 3.2, 0.0), lamp("vein.blue", "#A0F0FF", 3.2, 0.0)
+    pinkv, bluev = lamp("vein.pink", "#FF9CE4", 4.0, 0.0), lamp("vein.blue", "#8CF0FF", 4.0, 0.0)
     for m_, thread in ((pinkv, ((11, 40), (4, 27), (6, 21), (-6, 8), (-4, 3), (-14, -4))), (pinkv, ((6, 21), (9, 12), (5, 4))), (pinkv, ((-6, 8), (-13, 2))), (bluev, ((19, 9), (12, 3), (13, -3), (4, -14), (5, -20), (-8, -40))), (bluev, ((4, -14), (-1, -13), (-3, -22))), (bluev, ((12, 3), (6, 1), (5, -6)))):
         parts.append(wire([(x * S, y * S, 0.293) for x, y in thread], 0.029 if len(thread) > 4 else 0.018, m_, radii=np.linspace(1, 0.35, len(thread))))
     for ob in parts:
@@ -456,7 +468,7 @@ def trace_tile(layer=None):
     """Circuit Trace (tile style): the game's own art sits in the middle, so the middle is a sunk plate of dark glass
     and everything happens round it: a dozen luminous glass keys on the rim, tracks running from each to the plate's
     lit edge, blue-green on one side and pink on the other, in a bevelled metal case."""
-    studio.world(0.55)
+    studio.world(0.35)
     U = 0.02
     P = lambda x, y, z=0.0: Vector((x * U, -z * U, -y * U))
     face = Matrix.Rotation(math.pi / 2, 4, "X")
@@ -468,11 +480,11 @@ def trace_tile(layer=None):
 
     case, _, _ = bsdf("case", "#4A5A8C", 1.0, 0.26)
     board, nt, p = bsdf("board", "#050A24", rough=0.5, coat=0.5, coat_rough=0.25, spec=0.2)
-    plate, _, _ = bsdf("plate", "#04203A", rough=0.30, coat=0.5, coat_rough=0.3, emit="#0070B0", emit_k=0.10)
+    plate, _, _ = bsdf("plate", "#04203A", rough=0.30, coat=0.5, coat_rough=0.3, emit="#0088D8", emit_k=0.10)
     slab(_round(84, 84, 18, 16), -4, 0, board)
     ring = _round(81.5, 81.5, 16.8, 20)
     wire([P(x, y, 1.0) for x, y in ring], 2.1 * U, case, closed=True, res=6)
-    cy, pk = lamp("cy", "#00D0F0", 2.6), lamp("pk", "#FF1090", 2.4)
+    cy, pk = lamp("cy", "#10E0FF", 5.0), lamp("pk", "#FF1C9C", 5.0)
     slab(_round(55, 55, 12, 14), 0, 2.6, case, 0.8)
     slab(_round(51, 51, 10.4, 14), 1.0, 2.9, plate, 0.3)
     q = _round(52.6, 52.6, 11, 24)
@@ -483,7 +495,7 @@ def trace_tile(layer=None):
         half.sort(key=lambda t: math.atan2(t[1], t[0] * side))
         wire([P(x, y, 3.0) for x, y in half], 0.55 * U, m, res=3)
     keys = [(-34, -15), (-34, 0), (-34, 15), (34, -15), (34, 0), (34, 15), (-15, -34), (0, -34), (15, -34), (-15, 34), (0, 34), (15, 34)]
-    kc = {s: bsdf(f"key{s}", c, rough=0.14, coat=1.0, coat_rough=0.05, emit=e, emit_k=0.55, glow=0.2)[0] for s, c, e in ((-1, "#006CA0", "#00B4F0"), (1, "#A00058", "#FF0890"))}
+    kc = {s: bsdf(f"key{s}", c, rough=0.08, coat=1.0, coat_rough=0.02, emit=e, emit_k=0.95, glow=0.2)[0] for s, c, e in ((-1, "#006CA0", "#00B4F0"), (1, "#A00058", "#FF0890"))}
     for x, y in keys:
         s = -1 if x + 0.01 * y <= 0 else 1
         m = cy if s < 0 else pk
@@ -523,10 +535,10 @@ def koi_back(layer=None):
     U = 0.02
     P = lambda x, y, z=0.0: Vector((x * U, -z * U, -y * U))  # card units, 84 x 118, the middle at 0; y down
     face = Matrix.Rotation(math.pi / 2, 4, "X")
-    lacq, nt, p = bsdf("lacquer", "#D8061A", rough=0.16, coat=1.0, coat_rough=0.03, spec=0.6)
+    lacq, nt, p = bsdf("lacquer", "#E00418", rough=0.10, coat=1.0, coat_rough=0.02, spec=0.8, emit="#FF0818", emit_k=0.10)
     deep, _, _ = bsdf("deep", "#16030A", rough=0.6, coat=0.0, spec=0.15)  # flat: a gloss would mirror the lamps' edges
-    ag, _, _ = bsdf("silver", "#DCE4F2", 1.0, 0.17)
-    dk, _, _ = bsdf("silver.dark", "#8A94AC", 1.0, 0.28)
+    ag, _, _ = bsdf("silver", "#F0F5FF", 1.0, 0.10, coat=0.6)
+    dk, _, _ = bsdf("silver.dark", "#5C6888", 1.0, 0.22)
     ink, _, _ = bsdf("ink", "#14060A", rough=0.6, coat=0.0, spec=0.15)
     field, _, _ = bsdf("field", "#120206", rough=0.4, coat=0.3, spec=0.2)
 
@@ -665,7 +677,7 @@ def koi_back(layer=None):
             sd = np.array([-(tip - c)[1], (tip - c)[0]]) / L
             o = [c + sd * 0.2, (c + tip) / 2 + sd * 1.7, tip, (c + tip) / 2 - sd * 1.7]
             plate([(q[0], -q[1]) for q in o], 1.0, 2.4 - 0.2 * abs(k), ag if k % 2 == 0 else dk, 0.5)
-    studio.rig(scale=1.1, target=(0, 0, 0), key=0.9, rim=1.0, fill=0.7)
+    studio.rig(scale=1.1, target=(0, 0, 0), key=1.15, rim=1.4, fill=0.4)
     studio.ortho_box((-42, -59, 84, 118), U, origin=(0, 0), depth=10)
 
 
@@ -673,14 +685,14 @@ def koi_back(layer=None):
 
 # piece: (scene, width px, height px, see-through ground, light layers, how it is developed: K.develop)
 PIECES = {
-    "cel5.spotlight": (spotlight, 720, 450, False, ["a", "b"], {"star": 0.25}),
-    "cel5.fireworks": (fireworks, 720, 450, False, ["a", "b", "c"], {}),
-    "cel5.shockwave": (shockwave, 720, 450, False, ["ring", "floor"], {}),
-    "cel5.circuit": (circuit, 720, 450, False, ["a", "b", "arc"], {}),
-    **{f"emote6.call-{i}": (call(i), CALL_W[i] * 3, 138, True, [], {"bloom": 0.0}) for i in range(4)},
-    "acc5.bolt": (pin, 108, 144, True, [], {"ev": 0.0, "sat": 1.3, "bloom": 0.32, "start": 0.55, "deep": 1.5}),
-    "tile5.circuit": (trace_tile, 270, 270, False, [], {}),
-    "card-back.twin-currents": (koi_back, 336, 472, False, [], {"bloom": 0.1}),
+    "cel5.spotlight": (spotlight, 720, 450, False, ["a", "b"], {"bloom": 0.45, "start": 0.9, "sat": 1.08, "clarity": 0.2, "pop": 0.5}),
+    "cel5.fireworks": (fireworks, 720, 450, False, ["a", "b", "c"], {"bloom": 0.5, "start": 0.8, "sat": 1.15, "clarity": 0.2, "pop": 0.4}),
+    "cel5.shockwave": (shockwave, 720, 450, False, ["ring", "floor"], {"bloom": 0.6, "start": 0.7, "sat": 1.15, "clarity": 0.2, "pop": 0.4}),
+    "cel5.circuit": (circuit, 720, 450, False, ["a", "b", "arc"], {"bloom": 0.5, "start": 0.8, "sat": 1.15, "clarity": 0.25, "pop": 0.45}),
+    **{f"emote6.call-{i}": (call(i), CALL_W[i] * 3, 138, True, [], {"bloom": 0.0, "sat": 1.15, "clarity": 0.0, "pop": 0.25}) for i in range(4)},
+    "acc5.bolt": (pin, 108, 144, True, [], {"ev": 0.0, "sat": 1.25, "bloom": 0.42, "start": 0.7, "deep": 1.35, "clarity": 0.3, "pop": 0.6, "spread": (0.02, 0.06, 0.12)}),
+    "tile5.circuit": (trace_tile, 270, 270, False, [], {"bloom": 0.6, "start": 0.7, "sat": 1.2, "clarity": 0.3, "pop": 0.45}),
+    "card-back.twin-currents": (koi_back, 336, 472, False, [], {"bloom": 0.2, "start": 0.9, "sat": 1.15, "clarity": 0.4, "pop": 0.5}),
 }
 
 
@@ -693,7 +705,7 @@ def render(name, samples, scale=1.0, layer=None):
     fn(layer)
     with tempfile.TemporaryDirectory() as tmp:
         png = Path(tmp) / "piece.png"
-        studio.DEVELOP = lambda raw: K.develop(raw, **look)
+        studio.DEVELOP = lambda raw: shine.develop(raw, **look)  # the shine pass (25 Dec 2026)
         try:
             studio.render(png)
             img = Image.open(png)
@@ -734,8 +746,7 @@ def main():
                 continue
             master(key).write_bytes(webp(img, 92))
             data = webp(img, 72 if layer else 86)
-            filename = "acc6.bolt" if key == "acc5.bolt" else key
-            (PUBLISHED / f"{filename}.webp").write_bytes(data)
+            (PUBLISHED / f"{published_name(key)}.webp").write_bytes(data)
             print(f"{key}: {len(data) / 1024:.1f} KB", flush=True)
     if check:
         print("shop_objects --check: " + ("FAIL " + ", ".join(failed) if failed else "every piece renders as its master"))

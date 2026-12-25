@@ -22,7 +22,7 @@ def lava(layer=None):
     the crater, rivers that split round its spurs and meet again at the viewer's feet, and an ash sky lit from below.
     Layers: "crater" (the fountain and its light on the cloud), "a", "b", "c": the channels' upper, middle and lower
     runs, so the heat travels down to the front."""
-    lobes("#030102", [((0.2, 1.0, 0.25), 5.0, "#3A0C04", 0.7), ((-0.6, -0.5, 0.7), 8.0, "#6A5A80", 0.6)])
+    lobes("#030102", [((0.2, 1.0, 0.25), 5.0, "#3A0C04", 0.7), ((-0.6, -0.5, 0.7), 8.0, "#4A2A1C", 0.5)])
     cam((-1.4, -15.0, 5.4), (0.2, 0, 1.75), lens=31, at=(232, 56))
     crater = layer == "crater"
     rng = np.random.default_rng(9)
@@ -105,12 +105,14 @@ def lava(layer=None):
         q = rng.normal(size=(520, 3)) * np.array([2.1, 0.9, 1.0]) + np.array([0, 0, H + 0.9])
         swarm(q, rng.uniform(0.005, 0.018, 520), fire[keys[1]])
         lathe([(0.0, H + 1.3), (0.04, H + 0.9), (0.12, H + 0.3), (0.30, H - 0.3), (0.46, H - 0.8)], fire[keys[0]], seg=32)
-        point((0, -0.9, H + 0.7), 900, "#FF6A18", 0.4)
-        point((0.2, 0.2, H + 1.6), 1500, "#FF4A10", 0.6)
-    halo_wall(9.5, (0.1, H + 0.6), 3.0, "#E03000", 0.8 if crater else 0.25, 0.35, 3.0, 1.5, core="#FFB030")
+        point((0, -0.9, H + 0.7), 700, "#FF6A18", 0.03)
+        point((0.2, 0.2, H + 1.6), 1500, "#FF4A10", 0.03)
+        for x, z in ((-2.4, H - 0.6), (2.8, H - 0.8), (4.8, H - 0.2)):  # under the ash, so it glows from below
+            point((x, 1.6, z), 150, "#FF5A18", 0.5)
+    halo_wall(9.5, (0.1, H + 0.6), 3.0, "#C82800", 0.6 if crater else 0.2, 0.35, 3.0, 2.2, core="#FF8018")
     # The ash sky: billows of cloud banked behind the mountain, the fire showing in their undersides.
-    sky(26, [(0.0, "#050103"), (0.35, "#3A0C08"), (0.68, "#A82A08"), (1.0, "#FF7A18")], 0.13, 0.33, 3.2, 0.9 if crater else 0.45, -12, 1, 2.2, 2.0)
-    ash, ant, ap = bsdf("ash", "#2A1614", rough=1.0, spec=0.05)
+    sky(26, [(0.0, "#050103"), (0.35, "#3A0C08"), (0.68, "#A82A08"), (1.0, "#FF7A18")], 0.13, 0.28, 3.2, 1.3 if crater else 0.45, -12, 1, 2.2, 2.0)
+    ash, ant, ap = bsdf("ash", "#2E1A16", rough=1.0, spec=0.05)
     bump(ant, ap, noise(ant, pos_sep(ant)[0], 2.4, 8.0, 0.62), 1.0, 0.4)
     for i in range(46):
         t = rng.uniform(0, 1) ** 0.8
@@ -123,8 +125,8 @@ def lava(layer=None):
         tx.noise_depth = 5
         d = b.modifiers.new("puff", "DISPLACE")
         d.texture, d.strength, d.texture_coords = tx, 0.6 * s, "GLOBAL"
-    area((-7, 2.0, 6.0), (0, -2.5, 0.8), 1500, 1.0, "#8078B8")
-    area((8, 3.5, 5.5), (0.5, -1.5, 1.0), 5200, 1.2, "#FF6A30")
+    area((-7, 2.0, 6.0), (0, -2.5, 0.8), 420, 1.0, "#8A4A30")
+    area((8, 3.5, 5.5), (0.5, -1.5, 1.0), 2600, 1.2, "#FF4A18")
 
 
 # ================================================================================================= Neon City
@@ -222,7 +224,7 @@ def city(layer=None):
                 point(Vector(cu[i]) + Vector((0, 0, 0.35)), 14, "#FF2AA0", 0.25)
     pool(-0.02, "#04030E", 0.10, 0.28, 3.4)
     sky(40, [(0.0, "#04021A"), (0.5, "#220A5A"), (1.0, "#7A1CB0")], 0.05, 0.36, 3.2, 0.8 if glass else 0.3, -26, 14, 0.9, 1.0)
-    halo_wall(17, (1.8, 1.6), 4.6, "#6A10C8", 0.9 if glass else 0.15, 0.5, 5.0, 1.4, core="#FF2CC0")
+    halo_wall(17, (1.8, 1.6), 4.6, "#6A10C8", 1.2 if glass else 0.15, 0.85, 5.0, 1.4, core="#FF2CC0")
     halo_wall(6.2, (1.2, 0.6), 2.6, "#B0108C", 0.30 if glass else 0.0, 0.0, core="#FF4CC0")
     area((-6, -7, 7), (0, 0, 2), 160, 3.0, "#9C9CFF")
     area((0, 9, 3.0), (0, 0, 2), 500 if glass else 160, 6.0, "#B02CFF")
@@ -276,16 +278,16 @@ def maple(layer=None):
     disc, dnt, dp = bsdf("sun", "#3A0A0A", rough=1.0, spec=0.0, emit="#FF3414", emit_k=1.0)
     _, sep = pos_sep(dnt)
     h = mth(dnt, "DIVIDE", sep.outputs[2], 8.0)
-    dnt.links.new(ramp(dnt, [(0.0, "#90061C"), (0.35, "#E01410"), (0.8, "#FF3E10"), (1.0, "#FF6420")], h), dp.inputs["Emission Color"])
+    dnt.links.new(ramp(dnt, [(0.0, "#80041C"), (0.35, "#C80814"), (0.8, "#F02410"), (1.0, "#FF3414")], h), dp.inputs["Emission Color"])
     # Long bars of cloud across its face, thicker towards the hills.
     band = dnt.nodes.new("ShaderNodeCombineXYZ")
     dnt.links.new(mth(dnt, "MULTIPLY", sep.outputs[0], 0.10), band.inputs[0])
     dnt.links.new(mth(dnt, "MULTIPLY", sep.outputs[2], 1.0), band.inputs[2])
     streak = noise(dnt, band.outputs[0], 1.5, 6.0, 0.6, 0.4)
     clouds = mth(dnt, "MINIMUM", mth(dnt, "MAXIMUM", mth(dnt, "MULTIPLY", mth(dnt, "SUBTRACT", mth(dnt, "SUBTRACT", streak, mth(dnt, "MULTIPLY", h, 0.10)), 0.47), 9.0), 0.0), 0.82)
-    dnt.links.new(mth(dnt, "MULTIPLY", mth(dnt, "SUBTRACT", 1.0, clouds), 1.15 if sun else 0.16), dp.inputs["Emission Strength"])
+    dnt.links.new(mth(dnt, "MULTIPLY", mth(dnt, "SUBTRACT", 1.0, clouds), 0.95 if sun else 0.12), dp.inputs["Emission Strength"])
     if sun:
-        studio._glow(disc, "#FF3A18", 0.5)
+        studio._glow(disc, "#FF2010", 0.12)
     halo_wall(27, (3.0, 5.0), 9.0, "#8A1420", 0.55 if sun else 0.08, 0.0, core="#D82A18")
     cyl((3.1, 24, 5.0), 5.3, 0.05, disc, (math.pi / 2, 0, 0), 160)
     # The hills, one behind another, each paler with the mist in front of it.
@@ -390,9 +392,9 @@ def _facade(name, body, lights, k, seed):
     nt.links.new(tc.outputs["Vector"], s.inputs[0])
     U, V, T = s.outputs[0], s.outputs[1], s.outputs[2]
     fu, fv = mth(nt, "FRACT", U), mth(nt, "FRACT", V)
-    pane = mth(nt, "MULTIPLY", mth(nt, "MULTIPLY", mth(nt, "GREATER_THAN", fu, 0.16), mth(nt, "LESS_THAN", fu, 0.86)), mth(nt, "MULTIPLY", mth(nt, "GREATER_THAN", fv, 0.24), mth(nt, "LESS_THAN", fv, 0.80)))
+    pane = mth(nt, "MULTIPLY", mth(nt, "MULTIPLY", mth(nt, "GREATER_THAN", fu, 0.10), mth(nt, "LESS_THAN", fu, 0.92)), mth(nt, "MULTIPLY", mth(nt, "GREATER_THAN", fv, 0.24), mth(nt, "LESS_THAN", fv, 0.80)))
     comb = nt.nodes.new("ShaderNodeCombineXYZ")
-    nt.links.new(mth(nt, "FLOOR", U), comb.inputs[0])
+    nt.links.new(mth(nt, "FLOOR", mth(nt, "DIVIDE", U, 4.0)), comb.inputs[0])  # offices, not single windows
     nt.links.new(mth(nt, "FLOOR", V), comb.inputs[1])
     comb.inputs[2].default_value = seed
     wn = nt.nodes.new("ShaderNodeTexWhiteNoise")
@@ -401,13 +403,13 @@ def _facade(name, body, lights, k, seed):
     row.noise_dimensions = "1D"
     nt.links.new(mth(nt, "ADD", mth(nt, "FLOOR", V), seed * 7.3), row.inputs["W"])
     lit_ = mth(nt, "MULTIPLY", mth(nt, "GREATER_THAN", wn.outputs["Value"], 0.42), mth(nt, "MULTIPLY_ADD", mth(nt, "GREATER_THAN", row.outputs["Value"], 0.30), 0.9, 0.1))
-    amp = mth(nt, "MULTIPLY", mth(nt, "MULTIPLY", pane, lit_), mth(nt, "POWER", wn.outputs["Value"], 1.6))
-    foot = mth(nt, "MULTIPLY", mth(nt, "POWER", mth(nt, "MAXIMUM", mth(nt, "SUBTRACT", 1.0, T), 0.0), 3.0), 0.30)
+    amp = mth(nt, "MULTIPLY", mth(nt, "MULTIPLY", pane, lit_), mth(nt, "POWER", wn.outputs["Value"], 1.3))
+    foot = mth(nt, "MULTIPLY", mth(nt, "POWER", mth(nt, "MAXIMUM", mth(nt, "SUBTRACT", 1.0, T), 0.0), 2.0), 0.55)
     nt.links.new(ramp(nt, [(0.0, lights[0]), (0.6, lights[1]), (1.0, lights[2])], wn.outputs["Value"]), p.inputs["Emission Color"])
     x_ = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(pos_sep(nt)[0], x_.inputs[0])
     calm = mth(nt, "MAXIMUM", mth(nt, "MINIMUM", mth(nt, "DIVIDE", mth(nt, "ADD", x_.outputs[0], 6.5), 5.0), 1.0), 0.05)
-    nt.links.new(mth(nt, "MULTIPLY", mth(nt, "MULTIPLY", mth(nt, "ADD", mth(nt, "MULTIPLY", amp, 1.25), mth(nt, "MULTIPLY", foot, 1.6)), calm), k), p.inputs["Emission Strength"])
+    nt.links.new(mth(nt, "MULTIPLY", mth(nt, "MULTIPLY", mth(nt, "ADD", mth(nt, "MULTIPLY", amp, 0.85), mth(nt, "MULTIPLY", foot, 1.6)), calm), k), p.inputs["Emission Strength"])
     return m
 
 

@@ -11,6 +11,7 @@ import { racingEnd, type RacingEnd } from "@/lib/arcade/racing6End";
 import { racingSetback } from "@/lib/roundEnd/setbacks";
 import { drawRacing6Hud, type Racing6Hud } from "@/lib/arcade/racing6Hud.renderer";
 import type { HudBox } from "@/lib/arcade/racing3dHud.renderer";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { RACING_LAP, RACING_LAPS, RACING_LAP_SEGS, RACING_SEG, RACING_V6_TRIAL, RACING_WORLD_W, racingAltMouth, racingAltOf, racingAltZone, racingIsOver, racingKmh, racingLightsOn, racingTrackOf, type RacingState } from "@/lib/arcade/racing";
 import { nearestRacingGhosts, racingGhostsNow, type RacingGhostView } from "@/lib/arcade/racing.renderer";
 import { setRacingSteerLive } from "@/lib/arcade/racingSteer";
@@ -25,6 +26,7 @@ import { FAR_PIECE, farPiecesHidden, headingAt, LAT_M, pointAt, racingCamera, ra
 import { Car6 } from "./racing6Car";
 import { CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Pose, end6Rival, RACING6_FINISH_MS } from "./racing6Layout";
 import { Racing6World } from "./racing6World";
+import { isMoltenGold, isNeonPaint, isRacingStripes } from "./skins3d";
 
 const REAR = 1.72 * CAR6_SCALE, TRACK = 0.82 * CAR6_SCALE;
 /** The camera turns this far left on Ridge Loop, so the braking board on the left verge stands whole (m at the target). */
@@ -75,7 +77,7 @@ export class Racing6View implements ThreeView<RacingState> {
   private readonly lanes: RacingLanes;
   private readonly chunks = new Map<number, Group>();
   private readonly far: Group[] = [];
-  private readonly car: Car6;
+  private car: Car6;
   private readonly rivals: Car6[] = [];
   private readonly smoke: Puffs;
   private readonly dust: Puffs;
@@ -92,7 +94,7 @@ export class Racing6View implements ThreeView<RacingState> {
   private lastTick = -1;
   private endAt: number | null = null;
 
-  constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement | null, state: Readonly<RacingState>, props: PropSet | null) {
+  constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement | null, state: Readonly<RacingState>, private readonly props: PropSet | null) {
     this.path = racingPath(racingTrackOf(state));
     this.lanes = racingLanes(state.lv);
     this.world = new Racing6World(host, this.path, state);
@@ -133,6 +135,17 @@ export class Racing6View implements ThreeView<RacingState> {
       this.hud2d.style.pointerEvents = "none";
       canvas.parentElement.insertBefore(this.hud2d, canvas.nextSibling);
     }
+  }
+
+  /** The player's own paint (skins3d.ts): the same car in the same place, so the same bounds; rivals keep theirs. */
+  setLook(look: GameLook): void {
+    const livery = isRacingStripes(look.skin) ? "stripes" : isMoltenGold(look.skin) ? "gold" : isNeonPaint(look.skin) ? "neon" : "red";
+    if (livery === this.car.livery) return;
+    const s = this.host.scene;
+    s.remove(this.car.root, ...this.car.wakes.map((w) => w.mesh));
+    this.car.dispose();
+    this.car = new Car6(this.props, livery, this.host.software);
+    s.add(this.car.root, ...this.car.wakes.map((w) => w.mesh));
   }
 
   /** The world box's place in the 3D canvas (the stage writes it as data-box = "ox,oy" when the canvas fills the play area). */
