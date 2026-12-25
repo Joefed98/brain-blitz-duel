@@ -2,6 +2,8 @@
  * Lightbender's performance box (docs/build-dec-2026/, signed): a cut glass plate, the score's light split into one
  * diamond a part, cyan for a win and amber for a loss. Every figure is the shared hook's; nothing is worked out here.
  */
+import type { CSSProperties } from "react";
+
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
@@ -16,10 +18,15 @@ export function LightBox() {
   const loss = useRoundEnd("laser")?.outcome.result === "loss";
   const n = Math.max(1, parts.length), gap = n > 3 ? 62 : 79, xs = parts.map((_, i) => 150 + (i - (n - 1) / 2) * gap), half = n > 3 ? 29 : 34;
   return (
+    <div className="light-box-host" data-loss={loss ? "" : undefined} data-still={still ? "" : undefined}>
+      {/* The light that cuts the plate open: gone once it stands. */}
+      <svg className="light-box-rays" width="300" height="268" viewBox="0 0 300 268" fill="none" stroke="var(--light-ink)" strokeLinecap="round" aria-hidden="true">
+        {[[14, 0.08], [9, 0.16], [3.6, 1]].map(([wide, see]) => <path key={wide} d="M150 102 6 198M150 102 294 198M1 60 150 102 299 60" strokeWidth={wide} strokeOpacity={see} />)}
+      </svg>
     <div className="light-box" data-loss={loss ? "" : undefined} data-still={still ? "" : undefined}>
       <svg width="300" height="268" viewBox="0 0 300 268" fill="none" strokeLinejoin="round" aria-hidden="true">
         <defs>
-          <linearGradient id="light-plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2f7f97" /><stop offset="0.36" stopColor="#0c2442" /><stop offset="0.72" stopColor="#0c2644" /><stop offset="1" stopColor="#154a6d" /></linearGradient>
+          <linearGradient id="light-plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#33879e" /><stop offset="0.14" stopColor="#256a85" /><stop offset="0.38" stopColor="#0d2745" /><stop offset="0.72" stopColor="#0c2644" /><stop offset="1" stopColor="#154a6d" /></linearGradient>
           <clipPath id="light-plate-in"><path d={INNER} /></clipPath>
         </defs>
         <path d={PLATE} fill="url(#light-plate)" />
@@ -38,15 +45,16 @@ export function LightBox() {
       </svg>
       <p className="light-box-score" data-words={score.shown === null ? "" : undefined}>{score.text}</p>
       <div className="light-box-parts" style={{ gridTemplateColumns: `repeat(${n}, ${gap}px)` }}>
-        {parts.map((part) => (
-          <p key={part.name}>
-            <b><BoxFigure part={part} /></b>
-            <span style={{ fontSize: boxTextSize(part.name, 13, 16) }}>{part.name}</span>
+        {parts.map((part, i) => (
+          <p key={part.name} style={{ "--i": i } as CSSProperties}>
+            <b className="box-fill"><BoxFigure part={part} /></b>
+            <span className="box-fill" style={{ fontSize: boxTextSize(part.name, 13, 16) }}>{part.name}</span>
           </p>
         ))}
       </div>
-      <p className="light-box-line" style={{ fontSize: boxTextSize(line, 15, 29) }}>{line}</p>
+      <p className="light-box-line box-fill--line" style={{ fontSize: boxTextSize(line, 15, 29) }}>{line}</p>
       <button type="button" onClick={button.onPress}>{button.label}</button>
+    </div>
     </div>
   );
 }
