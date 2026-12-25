@@ -27,3 +27,9 @@ D is the stronger A/C blend. E asks for a tap to recover the score context. D ke
 Home is already premium. One small story leaves Rooms and Today in reach. On Compete, a challenge and a promotion have equal weight. “7 more” can send a player expecting to accept straight into another list.
 
 **Pick — 02. Put the score to beat on Home and open that challenge directly. Leave All events on Compete for browsing.**
+
+## [05   Career and match report](05.png)
+
+C earns its space. The rating, crest and promotion gap read as one object. The 2–1 report is also premium at first glance. But after reading the two names I have to remember which column is mine, and on the short phone the pinned buttons cover the best moment.
+
+**Pick — 01. Keep the rating in charge, label both columns and put the margin beside each game. That tells me why I won before I hit Rematch.**
