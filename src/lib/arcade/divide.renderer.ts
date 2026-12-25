@@ -2046,6 +2046,18 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
     c.stroke();
     c.restore();
   });
+  // The near misses' rings, under the loop numbers.
+  for (const m of d.nearMarks) {
+    const [x, y] = markAt(L, m);
+    c.save();
+    c.strokeStyle = WARN;
+    c.lineWidth = 2;
+    c.setLineDash([3, 3]);
+    c.beginPath();
+    c.arc(x, y, Math.max(L.cw, L.ch) * 1.3, 0, TAU);
+    c.stroke();
+    c.restore();
+  }
   // Labels already placed (loop numbers and gains), so a "Close!" is set beside them, not over them.
   const taken: { x0: number; y0: number; x1: number; y1: number }[] = [];
   const free = (b: { x0: number; y0: number; x1: number; y1: number }) =>
@@ -2061,7 +2073,7 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
     const mid = (y0 + y1) / 2 - (big ? 8 : 0);
     // On a short map two loops' middles can meet: the later number and its gain move clear of the earlier ones.
     const half = big ? Math.max(r, 16) : r;
-    const clear = (y: number) => free({ x0: cx - half, x1: cx + half, y0: y - r + 3, y1: y + r + (big ? 15 : -3) });
+    const clear = (y: number) => free({ x0: cx - half, x1: cx + half, y0: y - r - 1, y1: y + r + (big ? 15 : 1) });
     const cy = Array.from({ length: 25 }, (_, n) => mid + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 5).find(clear) ?? mid;
     c.fillStyle = NAVY;
     c.strokeStyle = GOLD2;
@@ -2086,14 +2098,6 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
   for (const m of d.nearMarks) {
     const [x, y] = markAt(L, m);
     const r = Math.max(L.cw, L.ch) * 1.3;
-    c.save();
-    c.strokeStyle = WARN;
-    c.lineWidth = 2;
-    c.setLineDash([3, 3]);
-    c.beginPath();
-    c.arc(x, y, r, 0, TAU);
-    c.stroke();
-    c.restore();
     c.save();
     c.font = `800 12px ${FONT}`;
     const tw = c.measureText("Close!").width;
