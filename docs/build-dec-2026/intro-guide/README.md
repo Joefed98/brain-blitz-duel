@@ -53,7 +53,7 @@ These are about single games. Joe has not answered them yet.
 - **Word Thief:** `src/lib/duel/wordDemoStamps.ts` leaves it out, so an old demo could still play.
 - **Safe Cracker:** its demo is still drawn on the old board.
 - **Ball Tracker:** `src/lib/desktopKeys.ts` still lists the old arcade game's keys.
-- **Downhill and Slipstream:** record after the final 3D Captain lands. **Crazy Golf and Cue Ball:** record again if their 3D views are turned on.
+- **3D games:** a staged demo keeps only the touches and draws today's art, so a new 3D look (the final Captain, for one) needs no new recording. Record again only when a game's stamp or controls change.
 - **Colour only:** the rules lines for True Colours, Landing Lights, Codebreaker and Topsy-Turvy are in their files. Gridlock and Chroma Lines need the same change and have it too.
 
 ## All games

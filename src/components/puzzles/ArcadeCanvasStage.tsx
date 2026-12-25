@@ -670,7 +670,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const bleedThree = (size: CanvasSize) => {
     const node = threeRef.current.canvas?.current;
     const box = wrap.current;
-    if (!node || !box) return;
+    // The fill (view3dFill) already spans the play screen: clearing its left and width here let it grow to its buffer's size.
+    if (!node || !box || fillHostRef.current) return;
     const host = box.closest<HTMLElement>("[data-arcade-play]:not([data-layout])");
     const turned = Boolean(box.closest("[data-arena-rotor]"));
     const hostW = host?.clientWidth ?? 0;
@@ -678,9 +679,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     if (key === bleedKey.current) return;
     bleedKey.current = key;
     let l = 0, r = 0;
-    // A canvas that fills the play area (view3dFill) is full width already: no bleed, and its own style stays.
-    const fills = "threeFill" in node.dataset;
-    if (!fills && host && !turned && hostW <= 600) {
+    if (host && !turned && hostW <= 600) {
       const s = host.getBoundingClientRect();
       const w = box.getBoundingClientRect();
       l = Math.max(0, Math.round(w.left - s.left));
@@ -689,11 +688,9 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     }
     node.dataset["bleedL"] = String(l);
     node.dataset["bleedR"] = String(r);
-    if (!fills) {
-      node.style.left = l ? `${-l}px` : "";
-      node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
-      node.style.borderRadius = l || r ? "0" : "";
-    }
+    node.style.left = l ? `${-l}px` : "";
+    node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
+    node.style.borderRadius = l || r ? "0" : "";
     box.style.overflow = l || r || propsRef.current.overlayBelowWorld ? "visible" : "";
     if (shadeL.current) shadeL.current.style.width = `${l}px`;
     if (shadeR.current) shadeR.current.style.width = `${r}px`;

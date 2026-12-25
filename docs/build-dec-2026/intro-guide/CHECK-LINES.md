@@ -1,0 +1,338 @@
+# Check lines that need Joe's yes
+
+The agreed how to play words changed what these checks read. **None of these edits are on the branch**: until they are approved, the checks below fail on it.
+Each edit keeps its assertion and only follows the new words. They were tried in a throwaway copy of the branch; the result is beside each one.
+
+## `scripts/alleyroll-check.ts`
+
+The help now says the side pockets pay 20. Tried: pass.
+
+Line 149, before:
+
+```ts
+ok(/Swipe up/.test(how) && /pocket for 20/.test(how), "help: the swipe up and the corner pockets are named");
+```
+
+After:
+
+```ts
+ok(/Swipe up/.test(how) && /side pockets/.test(how) && /pay 20/.test(how), "help: the swipe up and the corner pockets are named");
+```
+
+## `scripts/arcade-tuning-f-check.ts`
+
+The help now gives both bumper times. Tried: pass, run for Rally only (116).
+
+Line 541, before:
+
+```ts
+if (want("rally")) ok(/second bumper/.test(help("rally")) && /45 s/.test(help("rally")) && PUZZLE_INSTRUCTIONS.rally.score.includes(liveStdHelp("rally")) && /Setups/.test(PUZZLE_INSTRUCTIONS.rally.score) && !/counts 6|5 a hit/.test(help("rally")), "Rally: the second bumper from 45 s, the standard's parts new rooms score on (rallyRev 17, setups on the pink pads)"); // rallyRev 17 since 22 Dec 2026 (was a pink pad worth RALLY_V16_PAD_PTS); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); 21 Dec 2026 (full-suite fallout: #761's rallyRev 16 help)
+```
+
+After:
+
+```ts
+if (want("rally")) ok(/one comes at 30 seconds and another at 45/.test(help("rally")) && PUZZLE_INSTRUCTIONS.rally.score.includes(liveStdHelp("rally")) && /Setups/.test(PUZZLE_INSTRUCTIONS.rally.score) && !/counts 6|5 a hit/.test(help("rally")), "Rally: the second bumper from 45 s, the standard's parts new rooms score on (rallyRev 17, setups on the pink pads)"); // rallyRev 17 since 22 Dec 2026 (was a pink pad worth RALLY_V16_PAD_PTS); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); 21 Dec 2026 (full-suite fallout: #761's rallyRev 16 help)
+```
+
+## `scripts/ink-flex-entry.ts`
+
+"Ink par" is now "ink target". Tried: NOT RUN on its own (release-standard.ts reads it).
+
+Line 37, before:
+
+```ts
+help: { terms: ["40 s", "12", "ink par"] },
+```
+
+After:
+
+```ts
+help: { terms: ["40 s", "12", "ink target"] },
+```
+
+## `scripts/ink-v13-check.ts`
+
+"Ink par" is now "ink target". Tried: pass (80).
+
+Line 135, before:
+
+```ts
+ok(!/star|silver|wind|three failed/i.test(how) && !/clover/i.test(how) && /ink par/i.test(how) && !/trick shot/i.test(how) && /anchor/i.test(how) && /bounces the coin/i.test(how), "the help names the ink par, the anchors and the bounce, and no clovers, trick shots, stars, silver coins, wind or a three-miss limit");
+```
+
+After:
+
+```ts
+ok(!/star|silver|wind|three failed/i.test(how) && !/clover/i.test(how) && /ink target/i.test(how) && !/trick shot/i.test(how) && /anchor/i.test(how) && /bounces the coin/i.test(how), "the help names the ink par, the anchors and the bounce, and no clovers, trick shots, stars, silver coins, wind or a three-miss limit");
+```
+
+Line 138, before:
+
+```ts
+ok(/* Changed 22 Dec 2026 (routine consequence of inkRev 19): its three parts */ ["12 for each level’s coin in the pot", "Coins potted", "Ink efficiency", "Completion speed", "ink par", /* Changed with Joe's approval, 27 Nov 2026 (D6): Normal's speed is full with 40 s left on inkRev 16 */ "40 s", "Total 200."].every((w) => help.score.includes(w)) && hasScorePart(help.score, "Coins potted", 120) && hasScorePart(help.score, "Ink efficiency", 50) && hasScorePart(help.score, "Completion speed", 30), `the help's SCORE states every part and its maximum (${help.score})`);
+```
+
+After:
+
+```ts
+ok(/* Changed 22 Dec 2026 (routine consequence of inkRev 19): its three parts */ ["12 for each level’s coin in the pot", "Coins potted", "Ink efficiency", "Completion speed", "ink target", /* Changed with Joe's approval, 27 Nov 2026 (D6): Normal's speed is full with 40 s left on inkRev 16 */ "40 s", "Total 200."].every((w) => help.score.includes(w)) && hasScorePart(help.score, "Coins potted", 120) && hasScorePart(help.score, "Ink efficiency", 50) && hasScorePart(help.score, "Completion speed", 30), `the help's SCORE states every part and its maximum (${help.score})`);
+```
+
+## `scripts/ink-v14-check.ts`
+
+The screen shows a rainbow bar, not the "Ink 18 · par 54" readout. Tried: pass (51).
+
+Line 151, before:
+
+```ts
+ok(how.includes("Ink 18 · par 54") && !how.includes("Ink 84 / par 90"), "the help quotes the new readout (\"Ink 18 · par 54\")");
+```
+
+After:
+
+```ts
+ok(/the rainbow bar at the top is the ink you have left/.test(how) && !how.includes("Ink 84 / par 90"), "the help names the ink bar the screen shows");
+```
+
+## `scripts/number-word-review-fixes-check.ts`
+
+The words follow what the screens show: holes, coral, a coloured band. Tried: pass (127).
+
+Line 81, before:
+
+```ts
+ok(/notch/i.test(help), "Counterweight: the help names the notches");
+```
+
+After:
+
+```ts
+ok(/a hole on any scale/i.test(help), "Counterweight: the help names the holes");
+```
+
+Line 301, before:
+
+```ts
+ok(!/Red runs need fixing/.test(help) && /After Done/.test(help) && /flash red/.test(help), "Interlock: the help says bad runs flash red after Done");
+```
+
+After:
+
+```ts
+ok(!/Red runs need fixing/.test(help) && /after Done/.test(help) && /turns coral/.test(help), "Interlock: the help says bad runs turn coral, on Expert only after Done");
+```
+
+Line 340, before:
+
+```ts
+ok(!/is struck through/.test(help) && /turns gold on the grid/.test(help), "Lookout: the help describes the found word as the screen shows it");
+```
+
+After:
+
+```ts
+ok(!/is struck through/.test(help) && /gets a coloured band on the grid/.test(help), "Lookout: the help describes the found word as the screen shows it");
+```
+
+## `scripts/pattern-attention-speed-review-fixes-check.ts`
+
+The screen has a Defuse button and a round arrow, no "Reset". Tried: pass (78).
+
+Line 173, before:
+
+```ts
+check(/Reset/.test(help) && /DEFUSE/.test(help), "Bomb Defusal: the help doesn't say Reset and DEFUSE");
+```
+
+After:
+
+```ts
+check(/Tap Defuse/.test(help) && /round arrow puts the panel back/.test(help), "Bomb Defusal: the help doesn't say Defuse and the round arrow");
+```
+
+## `scripts/pattern-overhaul-flow-check.ts`
+
+The signed look has marbles, not beads with symbols. Tried: this line passes; 9 other failures stay, all about old stamps, not words.
+
+Line 171, before:
+
+```ts
+check(/symbol/i.test(now), "the help mentions the beads' symbols");
+```
+
+After:
+
+```ts
+check(/from a marble to its match/i.test(now), "the help says to join a marble to its match");
+```
+
+## `scripts/pattern-overhaul-iceslide-check.ts`
+
+The arrow pad is gone from the game, so the help no longer names it. Tried: these lines pass; 3 other failures stay ("slideRev 5 deals a different board"), not words.
+
+Line 281, before:
+
+```ts
+check(/game menu \(⋮\)/.test(live) && /Settings → Game controls/.test(live), "the live help doesn't say where the arrow pad / swipe choice lives");
+```
+
+After:
+
+```ts
+check(!/arrow pad|tap an arrow/i.test(live), "the live help still names the arrow pad, which is gone");
+```
+
+Line 288, before:
+
+```ts
+check(/Swipe or tap an arrow/.test(live) && /Chevron tiles turn you/.test(live) && /holes send you back to the start/.test(live), `the live help doesn't name the arrow pad and the chevron tiles: ${live}`);
+```
+
+After:
+
+```ts
+check(/Swipe to slide until something stops you/.test(live) && /Chevron tiles turn you/.test(live) && /holes send you back to the start/.test(live), `the live help doesn't name the swipe, the chevron tiles and the holes: ${live}`);
+```
+
+## `scripts/pattern-overhaul-pipes-check.ts`
+
+The agreed new goal. Tried: pass (1654).
+
+Line 347, before:
+
+```ts
+check(PUZZLE_INSTRUCTIONS.pipes.goal === "Connect every pipe to the source.", "intro: the GOAL changed");
+```
+
+After:
+
+```ts
+check(PUZZLE_INSTRUCTIONS.pipes.goal === "Join every pipe to the red valve and fill them all.", "intro: the GOAL changed");
+```
+
+## `scripts/practice-challenge-numbers.ts`
+
+The ten is now in the goal, not in the "targets" line. Tried: pass, through practice-goals-check (8301).
+
+Line 214, before:
+
+```ts
+"tendrop.ten-out-of-ten": { th: [[10, helpCount("tendrop", "targets")]] },
+"tendrop.no-overshoot": { th: [[10, helpCount("tendrop", "targets")]] },
+"tendrop.gold-tens": { th: [[10, helpCount("tendrop", "targets")]] },
+```
+
+After:
+
+```ts
+"tendrop.ten-out-of-ten": { th: [[10, numbersIn(PUZZLE_INSTRUCTIONS.tendrop.goal)[0] ?? NaN]] },
+"tendrop.no-overshoot": { th: [[10, numbersIn(PUZZLE_INSTRUCTIONS.tendrop.goal)[0] ?? NaN]] },
+"tendrop.gold-tens": { th: [[10, numbersIn(PUZZLE_INSTRUCTIONS.tendrop.goal)[0] ?? NaN]] },
+```
+
+## `scripts/ringer-check.ts`
+
+Same words as alleyroll-check. Tried: pass.
+
+Line 229, before:
+
+```ts
+ok(/Swipe up/.test(how) && /gold cup/i.test(how) && /pocket for 20/.test(how) && !/Slide the ball/.test(how), "help: the swipe, the gold cup and the pockets are named; no slide step");
+```
+
+After:
+
+```ts
+ok(/Swipe up/.test(how) && /gold cup/i.test(how) && /side pockets/.test(how) && /pay 20/.test(how) && !/Slide the ball/.test(how), "help: the swipe, the gold cup and the pockets are named; no slide step");
+```
+
+## `scripts/ringer3-check.ts`
+
+"Spin" and "Bank" are now said in plain words. Tried: pass (55).
+
+Line 193, before:
+
+```ts
+ok(/Swipe up/.test(how) && /spin/.test(how) && /gold cup/.test(how) && /Speed lanes/.test(how) && /Bank/.test(how), "help: the swipe, spin, the gold cup, the speed lanes and banks are named");
+```
+
+After:
+
+```ts
+ok(/Swipe up/.test(how) && /a bend in the swipe bends the ball/.test(how) && /gold cup/.test(how) && /Speed lanes/.test(how) && /bounce off the pink cushion/.test(how), "help: the swipe, spin, the gold cup, the speed lanes and banks are named");
+```
+
+## `scripts/roundabout-play-check.ts`
+
+Same fact, plainer words. Tried: pass (3992).
+
+Line 83, before:
+
+```ts
+ok(!/jar|bonus word/i.test(help) && /how many unsolved words it crosses/.test(help), "the help says the new rules and no jar");
+```
+
+After:
+
+```ts
+ok(!/jar|bonus word/i.test(help) && /give letters to the words they cross/.test(help), "the help says the new rules and no jar");
+```
+
+## `scripts/server-input-check.ts`
+
+An added entry for the new save function; nothing is removed. Tried: pass (1203).
+
+After line 313, added:
+
+```ts
+{
+file: PR,
+name: "saveStagedDemoFn",
+good: { puzzle: PUZZLE, sealed: "x", log: { clips: [] }, dev: false, key: "k" },
+fields: { puzzle: "object", sealed: "text", log: "object", dev: "bool", key: "text" },
+},
+```
+
+## `scripts/swerve4-check.ts`
+
+The Lance is the blue button on the screen; the help names it so. Tried: pass (56).
+
+Line 154, before:
+
+```ts
+ok(/tap Lance/.test(how) && /Orange rocks/.test(how) && /final storm/.test(how) && /never spends the charge/.test(how), "help: the Lance's own tap, orange rocks and the final storm are explained");
+```
+
+After:
+
+```ts
+ok(/tap the blue button/.test(how) && /Orange rocks/.test(how) && /final storm/.test(how) && /never spends the charge/.test(how), "help: the Lance's own tap, orange rocks and the final storm are explained");
+```
+
+## `scripts/whack-agreed-check.ts`
+
+The help now names the Next box, where the countdown shows. Tried: pass (6257).
+
+Line 197, before:
+
+```ts
+ok(!/overcharge|diamond|combo/i.test(help) && /counted down/.test(help) && /pointed cone/.test(help), "the help drops Overcharge, diamonds and the combo, and names the countdown and the two hats");
+```
+
+After:
+
+```ts
+ok(!/overcharge|diamond|combo/i.test(help) && /Next shows the hat to come and the seconds left/.test(help) && /pointed cone/.test(help), "the help drops Overcharge, diamonds and the combo, and names the countdown and the two hats");
+```
+
+## A limit that clashes with the agreed words (Joe to choose)
+
+`scripts/arcade-batch5-check.ts` holds six games to one phone line each, a limit from an older intro layout. The plan allows a goal of 60 characters. Five agreed lines are over the old limits. No edit is proposed as settled, because this changes a limit:
+
+| Line | Limit today | Over it |
+|---|---|---|
+| 484, goal | 34 | Swish 46, Flightpath 43 |
+| 483, intro lines | 46 | Rhythm 54 and 75, Rainbow Bridge 55 |
+
+Either raise line 484 from `34` to `60` and line 483 from `46` to `80` (long lines wrap onto two), or shorten those five lines. Not run to the end here: it gave no result within 500 s, so the failures above were worked out from the words.
