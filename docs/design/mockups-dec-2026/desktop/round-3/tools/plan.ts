@@ -93,6 +93,6 @@ for (const g of groups) {
   for (const [h, t, n] of all)
     if (h === g)
       console.log(
-        `| ${n} | \`${t}\` | ${shape(t)} | ${kind(t)} | ${t === "ricochet" || t === "minigolf" ? "Its own" : HERO[t] ? "Its own (proposed)" : "Family"} |`,
+        `| ${n} | \`${t}\` | ${shape(t)} | ${kind(t)} | ${HERO[t] ? "Its own" : "Family"} |`,
       );
 }

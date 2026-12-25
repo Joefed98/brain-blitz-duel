@@ -214,9 +214,9 @@ One still picture behind everything, covering the window, dimmed to 86%.
 
 All 12 Sports games end up with their own, so the stadium is only a stand-in until those are made.
 
-## 9. Games with their own frame (proposal)
+## 9. Games with their own frame
 
-At most two per category. Eleven in all, nine of them new. There is no play data in the repo, so these are chosen by how much a game's own place would add over its family frame. Swap any for a game people play more.
+**Joe agreed this list on 25 Dec 2026.** Eleven games, at most two per category. Moon Climb and Crazy Golf are drawn; the other nine are still to be designed, and until then each uses its family frame.
 
 | Category | Game | The frame, in a line |
 | --- | --- | --- |
@@ -243,11 +243,16 @@ At most two per category. Eleven in all, nine of them new. There is no play data
 2. The board's box: 96% of the window's height at the board's own shape. Today's columns (puzzles up to 760 × 1100, tall arcade 640, cards 960) go.
 3. **Crazy Golf and Cue Ball** must stop drawing past the board's shape, which today shows a desktop player more than a phone player. Cue Ball stands upright instead of turning on its side.
 4. **Apex** keeps its 340 × 634 world, scaled up to the board's box, because that cap is what holds 60 frames a second.
-5. **Meteor, Orbit and Crazy Golf** offer a landscape board today. It doesn't fit between two side boards. I'd drop it; that is Joe's call.
+5. **Drop the landscape board for Meteor (`snake`), Orbit (`orbit`) and Crazy Golf (`minigolf`).** Joe agreed this on 25 Dec 2026, so that a desktop player sees the same board as a phone player. Today a computer player can turn these three boards on their side.
+   - **The change:** take the `landscape` field off the three entries in `src/lib/duel/desktopModes.ts`, and the landscape wording out of their `why` lines. From reading the code, that hides the choice in the game menu and the side panel, stands the board and its keys upright, and ignores a choice already saved on a device (`duelz-landscape:v1`).
+   - **What must not change:** the sims, stamps, deals, scoring and stored runs. The setting only ever turned the picture and the keys, so every old run replays as before.
+   - **Fairness:** `desktop-fairness-check` must still pass: the same gestures give the same inputs and the same result on a computer and a phone. It doesn't cover these three games today, so add them, upright, when this is built.
+   - **Its own check:** `landscape-check` asserts that exactly these three games offer the board, and tests each one turned. Those lines will fail once it goes. Show Joe the old and new lines first; don't delete them to get green.
+   - **Crazy Golf needs item 3 as well.** Dropping landscape alone does not stop it showing more of the course than a phone does.
 6. Standings between rounds loses its top bar, as passed in round 2.
 7. The sound, full-screen and menu buttons need keyboard focus and labels, as they have now.
 
-**Checks this will touch:** `desktop-fairness-check`, `desktop-geometry-check`, `arcade-play-check`, `arcade-device-bottom-check`, `bottom-clearance-check`, `theme-check`, `no-wrap-check`, `battery-check`. Some of their desktop lines describe today's columns, so Joe will need to see the old and new lines first.
+**Checks this will touch:** `desktop-fairness-check` (its turned-board proofs use Cue Ball, which item 3 stands upright), `landscape-check`, `desktop-geometry-check`, `arcade-play-check`, `arcade-device-bottom-check`, `bottom-clearance-check`, `theme-check`, `no-wrap-check`, `battery-check`. Some of their desktop lines describe today's columns, so Joe will need to see the old and new lines first.
 
 **A good order:** the layout with the eleven undressed frames and the family worlds in slate, which covers all 108 games at once. Then each game's colours. Then the worlds that can be photographed. Then the heroes.
 
@@ -292,7 +297,7 @@ The board column is the shape of the game's world for arcade games. For puzzles 
 | Counterweight | `balance` | 760 × 1040 | Family | Family |
 | Exact | `target` | 760 × 1040 | Family | Family |
 | Integer Pyramid | `numpyramid` | 760 × 1040 | Family | Family |
-| Checkout | `checkout` | 760 × 1040 | Family, own later | Its own (proposed) |
+| Checkout | `checkout` | 760 × 1040 | Family, own later | Its own |
 | Ballpark | `numline` | 760 × 1040 | Family | Family |
 | Kakuro | `kakuro` | 760 × 1040 | Family | Family |
 
@@ -303,7 +308,7 @@ The board column is the shape of the game's world for arcade games. For puzzles 
 | Box Six | `sudoku` | 760 × 1040 | Family | Family |
 | Hanoi | `tower` | 760 × 1040 | Family | Family |
 | Polypotions | `tubes` | 760 × 1040 | Own, drawn | Family |
-| Safe Cracker | `safe` | 760 × 1040 | Family, own later | Its own (proposed) |
+| Safe Cracker | `safe` | 760 × 1040 | Family, own later | Its own |
 | Mosaic | `nonogram` | 760 × 1040 | Family | Family |
 | Colour Flood | `flood` | 760 × 1040 | Family | Family |
 | Minefield | `minesweeper` | 760 × 1040 | Family | Family |
@@ -323,7 +328,7 @@ The board column is the shape of the game's world for arcade games. For puzzles 
 
 | Game | Id | Board | World picture | Frame |
 | --- | --- | --- | --- | --- |
-| Gridlock | `unblock` | 760 × 1040 | Family, own later | Its own (proposed) |
+| Gridlock | `unblock` | 760 × 1040 | Family, own later | Its own |
 | Tessellate | `blockparty` | 760 × 1040 | Family | Family |
 | Pipeline | `pipes` | 760 × 1040 | Family | Family |
 | Chroma Lines | `flow` | 760 × 1040 | Family | Family |
@@ -358,7 +363,7 @@ The board column is the shape of the game's world for arcade games. For puzzles 
 | Bomb Defusal | `bomb` | 760 × 1040 | Family, own later | Family |
 | Matchmaker | `pairmatch` | 760 × 1040 | Family | Family |
 | Common Ground | `commonground` | 760 × 1040 | Family | Family |
-| Three Cups | `cups` | 760 × 1040 | Own, from its art | Its own (proposed) |
+| Three Cups | `cups` | 760 × 1040 | Own, from its art | Its own |
 | Landing Lights | `landing` | 360 × 640 | Family | Family |
 
 **Retro**
@@ -367,7 +372,7 @@ The board column is the shape of the game's world for arcade games. For puzzles 
 | --- | --- | --- | --- | --- |
 | Hover | `hover` | 390 × 727 | Own, from its art | Family |
 | Breaker | `breaker` | 420 × 784 | Family | Family |
-| Pinball | `pinball` | 390 × 776 | Family | Its own (proposed) |
+| Pinball | `pinball` | 390 × 776 | Family | Its own |
 | Blockzone | `blockfall` | 390 × 790 | Family | Family |
 | Touchdown | `touchdown` | 390 × 610 | Family, own later | Family |
 | Rally | `rally` | from its code | Family | Family |
@@ -387,7 +392,7 @@ The board column is the shape of the game's world for arcade games. For puzzles 
 | Vertigo | `vertigo` | 390 × 730 | Own, from its art | Family |
 | The Reactor | `reactor` | 390 × 660 | Family | Family |
 | Moon Climb | `ricochet` | 390 × 730 | Own, drawn | Its own |
-| Iron Wall | `bastion` | 390 × 720 | Own, from its art | Its own (proposed) |
+| Iron Wall | `bastion` | 390 × 720 | Own, from its art | Its own |
 | Roofbound | `flip` | 390 × 730 | Own, from its art | Family |
 | Orbit | `orbit` | 450 × 862 | Own, from its art | Family |
 | Grappler | `swing` | 480 × 844 | Own, drawn | Family |
@@ -402,7 +407,7 @@ The board column is the shape of the game's world for arcade games. For puzzles 
 | --- | --- | --- | --- | --- |
 | Swish | `bintoss` | 390 × 792 | Own, from its art | Family |
 | Flightpath | `bullseye` | 390 × 792 | Own, from its art | Family |
-| Home Run | `homerun` | 390 × 656 | Own, from its art | Its own (proposed) |
+| Home Run | `homerun` | 390 × 656 | Own, from its art | Its own |
 | Top Bins | `freekick` | 390 × 682 | Own, from its art | Family |
 | Apex | `racing` | 390 × 727 | Own, from its art | Family |
 | Crazy Golf | `minigolf` | 390 × 720 | Own, drawn | Its own |
@@ -417,7 +422,7 @@ The board column is the shape of the game's world for arcade games. For puzzles 
 
 | Game | Id | Board | World picture | Frame |
 | --- | --- | --- | --- | --- |
-| Mahjong Solitaire | `mahjong` | 390 × 792 | Family | Its own (proposed) |
+| Mahjong Solitaire | `mahjong` | 390 × 792 | Family | Its own |
 | Free Cell | `freecell` | 390 × 792 | Family | Family |
 | Summit | `tripeaks` | 390 × 792 | Family | Family |
 | Five Hands | `fivehands` | from its code | Family | Family |
@@ -429,7 +434,7 @@ The board column is the shape of the game's world for arcade games. For puzzles 
 | --- | --- | --- | --- | --- |
 | Gemstone | `matchup` | 390 × 760 | Family | Family |
 | Outpost | `outpost` | 359 × 471 | Family | Family |
-| Coral Pop | `bubble` | 344 × 646 | Own, drawn | Its own (proposed) |
+| Coral Pop | `bubble` | 344 × 646 | Own, drawn | Its own |
 | Rainbow Bridge | `inkbridge` | 390 × 730 | Own, from its art | Family |
 | Tilt | `tilt` | 440 × 820 | Family | Family |
 | Circuit Duel | `circuit` | 384 × 640 | Family | Family |
