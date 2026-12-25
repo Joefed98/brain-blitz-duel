@@ -21,3 +21,9 @@ The sweep has real broadcast quality. Reserving the only blip for an actual riva
 D is the stronger A/C blend. E asks for a tap to recover the score context. D keeps the ball large and both scores visible, but the tiny moving board splits attention and the eye is easy to miss. A viewer could cheer the wrong save. Close to premium.
 
 **Pick — 01. Label the selected player and the switch explicitly. Give up the postage-stamp replay so both names stay readable and only one game needs to run.**
+
+## [04   The wire](04.png)
+
+Home is already premium. One small story leaves Rooms and Today in reach. On Compete, a challenge and a promotion have equal weight. “7 more” can send a player expecting to accept straight into another list.
+
+**Pick — 02. Put the score to beat on Home and open that challenge directly. Leave All events on Compete for browsing.**
