@@ -3,7 +3,7 @@
 .kbox {
   box-sizing: border-box;
   width: 292px;
-  padding: 10px 10px 16px;
+  padding: 5.5px 5.5px 12.5px;
   border-radius: 24px;
   border: 4px solid transparent;
   background:
@@ -22,22 +22,22 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  margin-bottom: 3px;
+  gap: 3px;
+  margin-bottom: 2px;
 }
 /* Two parts (a loss): two of the same sockets, centred. */
 .kbox-row[data-slots="1"],
 .kbox-row[data-slots="2"] {
-  grid-template-columns: repeat(auto-fit, calc((100% - 8px) / 3));
+  grid-template-columns: repeat(auto-fit, calc((100% - 6px) / 3));
   justify-content: center;
 }
 .kbox-slot {
   position: relative;
   display: grid;
   place-items: center;
-  height: 92px;
-  border-radius: 11px;
-  border: 1.5px solid #8c5c4c; /* design-lint-ignore: game art */
+  height: 93px;
+  border-radius: 9px;
+  border: 2px solid #80564f; /* design-lint-ignore: game art */
   background:
     radial-gradient(circle at 50% 50%, #17304c 0 36px, #0d1626 37px 38px, transparent 39px),
     #221a2a; /* design-lint-ignore: game art */
@@ -57,7 +57,7 @@
   background:
     radial-gradient(circle, transparent 0 78%, rgb(90 40 0 / 0.0) 78%),
     linear-gradient(135deg, #f6a81e, #ffdf73 34%, #ffeb95 44%, #fdb92f 62%, #ee9412) content-box,
-    linear-gradient(160deg, #f0bf4d, #a9640f 40%, #d99a2c 60%, #7a3f07) border-box; /* design-lint-ignore: game art */
+    conic-gradient(#a06a2b, #8a5a24 30deg, #f3cf74 85deg, #8b5215 125deg, #e3b657 175deg, #a0651c 215deg, #f0c964 265deg, #8a5a24 320deg, #a06a2b) border-box; /* design-lint-ignore: game art */
   background-clip: content-box, content-box, border-box;
   padding: 7px;
   box-shadow:
@@ -72,9 +72,19 @@
   inset: 0;
   border-radius: 50%;
   /* The milled dots round the rim, and the line inside it. */
-  background: repeating-conic-gradient(rgb(74 34 2 / 0.75) 0deg 2deg, transparent 2deg 12deg);
-  -webkit-mask: radial-gradient(closest-side, transparent 90%, black 91% 94%, transparent 95%);
-  mask: radial-gradient(closest-side, transparent 90%, black 91% 94%, transparent 95%);
+  background: repeating-conic-gradient(rgb(94 48 6 / 0.7) 0deg 1.7deg, transparent 1.7deg 12deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 91%, black 92% 94%, transparent 95%);
+  mask: radial-gradient(closest-side, transparent 91%, black 92% 94%, transparent 95%);
+}
+/* The turned line where the rim meets the face. */
+.kbox-coin::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  border-radius: 50%;
+  border: 1.75px solid #a5650f; /* design-lint-ignore: game art */
+  border-color: #8a5010 #c98a2a #b87418 #9a5c14; /* design-lint-ignore: game art */
 }
 .kbox-coin {
   isolation: isolate;
@@ -89,15 +99,15 @@
   text-shadow: 0 1px 0 rgb(255 240 170 / 0.8);
 }
 .kbox-coin:not(.kbox-coin-big) > b {
-  font-size: 22px;
+  font-size: 23.5px;
   font-weight: 900;
   line-height: 23px;
 }
 .kbox-name {
   max-width: 66px;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
-  line-height: 15px;
+  line-height: 16px;
 }
 .kbox-name[data-long] {
   max-width: 54px;
@@ -130,17 +140,17 @@
 }
 .kbox-line {
   min-height: 20px;
-  margin: 7px 4px 11px;
+  margin: 6.5px 4px 13px;
   color: #ffdb84; /* design-lint-ignore: game art */
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 800;
   line-height: 20px;
   animation: kbox-in 220ms ease-out 780ms 1 backwards;
 }
 .kbox-go {
   width: 172px;
-  height: 47px;
-  border: 1.5px solid #f0bf62; /* design-lint-ignore: game art */
+  height: 46px;
+  border: 2px solid #f0bf62; /* design-lint-ignore: game art */
   border-radius: 10px;
   background: linear-gradient(180deg, #964a5e, #6a2a3e); /* design-lint-ignore: game art */
   box-shadow: 0 3px 0 rgb(30 10 18 / 0.5);

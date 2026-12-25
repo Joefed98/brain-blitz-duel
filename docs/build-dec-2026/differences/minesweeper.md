@@ -39,5 +39,17 @@ The background fades to the app's black behind the notch and the home bar, as ev
    covered is not stored, so the line is the answer screen's ("57 of 60 safe squares").
 3. In Practice the header's timer reads a red 0 through the finish, on a win too; the picture keeps the green ring. That is
    the shared Practice screen (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : ...}`), not this game.
-4. In the sheet the chosen button is a brighter yellow because the tool's mouse is resting on it; on a touch screen it is
-   the picture's colour.
+4. ~~In the sheet the chosen button is a brighter yellow.~~ Fixed 25 December: the tool moves its mouse away first.
+
+## The polish pass (25 December 2026)
+
+Before and after beside the signed picture: `docs/design/build-sheets-dec-2026/minesweeper/polish-before-after.jpg`.
+
+1. ~~The stone's grain was blurred and its corners jagged.~~ Closed: a finer grain read off the picture, soft edges, and each
+   cover set on whole screen pixels.
+2. ~~The stone's foot and right side were too light.~~ Closed.
+3. ~~The loss's glints washed the flags white.~~ Closed: a gold ring and a warm light from the star, as drawn.
+4. ~~The win's rings passed under the covers.~~ Closed.
+5. ~~The box's words were still fading in when the score began to count.~~ Closed: up by 0.35 s.
+6. Left: a small mint disc can show for a moment as the finish ends. It comes from the app's shared celebration layer
+   (`src/components/fx/CelebrationLayer.tsx`), not from this game.

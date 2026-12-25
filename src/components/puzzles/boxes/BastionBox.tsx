@@ -12,6 +12,8 @@ const GOLD = "#FFD05F";
 const TYPE = "'JetBrains Mono', ui-monospace, monospace";
 const W = 332;
 const H = 236;
+/** The cast steel's grain: one still tile of noise, drawn once by the browser as a picture. */
+const GRAIN = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.05  0 0 0 0 0.06  0 0 0 0 0.04  1.5 0 0 0 -0.52"/></filter><rect width="192" height="192" filter="url(#n)"/></svg>')}`;
 /** The plate's outline: a cab on top, a corner cut away, the foot narrower than the body. */
 const PLATE = "M4 28H45L60 4H162L180 23H310L327 40V160H299V214H57V179H4Z";
 const SCREWS = [[15, 43], [315, 39], [15, 169], [315, 149], [71, 204], [285, 204]] as const;
@@ -45,10 +47,13 @@ export function BastionBox() {
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", filter: "drop-shadow(0 7px 7px rgba(6,8,6,0.55))" }}>
         <defs>
           <linearGradient id="bastion-box-steel" x1="0" y1="0" x2="0.35" y2="1">
-            <stop offset="0" stopColor="#5D6B58" />
-            <stop offset="0.45" stopColor="#4A594B" />
-            <stop offset="1" stopColor="#3E4B40" />
+            <stop offset="0" stopColor="#585F4C" />
+            <stop offset="0.45" stopColor="#47524A" />
+            <stop offset="1" stopColor="#40473D" />
           </linearGradient>
+          <pattern id="bastion-box-grain" width="96" height="96" patternUnits="userSpaceOnUse">
+            <image href={GRAIN} width="96" height="96" />
+          </pattern>
         </defs>
         <path d={PLATE} fill="none" stroke="#141A24" strokeWidth="7" strokeLinejoin="miter" />
         <path d={PLATE} fill="url(#bastion-box-steel)" stroke="#D9D3BC" strokeWidth="3" />
@@ -57,6 +62,7 @@ export function BastionBox() {
           <path key={y} d={`M${14 + ((i * 37) % 40)} ${y}h${120 + ((i * 53) % 90)}`} stroke={i % 2 ? "#E8E0C4" : "#1C241C"} strokeWidth="0.6" opacity="0.13" />
         ))}
         <path d="M29 60H158L168 70V125L158 135H29L19 125V70Z" fill="#18201B" />
+        <path d={PLATE} fill="url(#bastion-box-grain)" />
         <path d="M29 60H158L168 70" fill="none" stroke="#0C120E" strokeWidth="1.6" />
         {[107, 247].map((x) => (
           <g key={x}>
@@ -79,13 +85,13 @@ export function BastionBox() {
       >
         {box.score.text}
       </strong>
-      <p style={{ position: "absolute", left: 19, width: 149, top: 146, margin: 0, textAlign: "center", fontWeight: 700, fontSize: 15, lineHeight: "20px", minHeight: 20, ...show(260) }}>{line}</p>
+      <p style={{ position: "absolute", left: 19, width: 149, top: 146, margin: 0, textAlign: "center", fontWeight: 700, fontSize: 16, lineHeight: "20px", minHeight: 20, ...show(260) }}>{line}</p>
       {box.parts.map((part, i) => {
         const full = part.value !== null && part.shown !== null && part.max ? Math.max(0, Math.min(10, Math.round((part.shown / part.max) * 10))) : 0;
         return (
           <div key={part.name} style={{ position: "absolute", left: 187, width: 114, top: 40 + i * 61 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", height: 25, ...show(180) }}>
-              <span style={{ fontWeight: 700, fontSize: 14 }}>{LETTERED[part.name] ?? part.name}</span>
+              <span style={{ fontWeight: 700, fontSize: 14.5 }}>{LETTERED[part.name] ?? part.name}</span>
               <span style={{ font: `700 21px/25px ${TYPE}`, color: GOLD }}>{part.shown ?? ""}</span>
             </div>
             <div aria-hidden="true" style={{ display: "grid", gridTemplateColumns: "repeat(10, 1fr)", gap: 2, marginTop: 2 }}>

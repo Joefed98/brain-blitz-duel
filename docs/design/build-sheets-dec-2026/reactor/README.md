@@ -12,4 +12,6 @@ Made by `bun scripts/shots/signed-compare.ts reactor`. Every difference, however
 | [look-expert.jpg](look-expert.jpg) | shown beside the Normal picture; see expert-layout.jpg; dial arc (2) | shown beside the Normal picture; see expert-layout.jpg; dial arc (2) |
 | [expert-layout.jpg](expert-layout.jpg) | dial arc (2) | dial arc (2) |
 
+[before-after.jpg](before-after.jpg) puts signed moments beside the build before and after the 25 December polish pass.
+
 Numbers in brackets: `docs/build-dec-2026/differences/reactor.md`.

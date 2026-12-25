@@ -46,6 +46,8 @@ export function star(c: Ctx, x: number, y: number, r: number, ink: string, alpha
   c.restore();
 }
 
+/** A blast's ragged edge, a turn round: long tongues, short ones and notches. */
+const RAGGED = [1, 0.66, 0.82, 0.58, 0.9, 0.7, 1.02, 0.6, 0.74, 0.94, 0.62, 0.84, 0.72, 1, 0.58, 0.78, 0.88, 0.62, 0.96, 0.68, 0.76, 0.9, 0.6] as const;
 export function fireball(c: Ctx, x: number, y: number, r: number, alpha: number, turn: number): void {
   if (r <= 1 || alpha <= 0) return;
   c.save();
@@ -53,9 +55,9 @@ export function fireball(c: Ctx, x: number, y: number, r: number, alpha: number,
   ([[1, "#FF4A36"], [0.8, "#FF9A2E"], [0.6, "#FFE65A"], [0.36, "#FFFFFF"]] as const).forEach(([k, ink], layer) => {
     c.fillStyle = ink;
     c.beginPath();
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * TAU + turn + layer * 0.17;
-      const d = r * k * (i % 2 ? 0.74 : 0.92 + ((i * 7) % 5) * 0.04);
+    for (let i = 0; i < RAGGED.length; i++) {
+      const a = (i / RAGGED.length) * TAU + turn + layer * 0.05;
+      const d = r * k * RAGGED[i]! * 1.06;
       c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
     }
     c.closePath();

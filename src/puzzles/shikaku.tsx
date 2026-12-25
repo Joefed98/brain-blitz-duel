@@ -219,7 +219,6 @@ export function Board({
         <div
           key={at}
           className="shikaku-sq rounded-sm min-h-0 min-w-0"
-          data-last-col={at % shownCols === shownCols - 1 ? "" : undefined}
           style={{ gridRow: Math.floor(at / shownCols) + 1, gridColumn: (at % shownCols) + 1 }}
         />
       ))}
@@ -296,8 +295,8 @@ export function Board({
 
 /**
  * One tile in the finish, drawn over its card. A win: a slab that turns over where it lies (a tall one about its upright
- * middle, a wide one about its level middle) from the pastel face to a polished one in a gold bevel, its thick gold side
- * seen on the way. A loss: a light that skims down the tile with a star at its tip. Look in src/polish-logic/shikaku-dec24.css.
+ * middle, a wide one about its level middle) from the pastel face to a polished one in a gold rim, its thick gold side
+ * always towards the light on its right (or foot). A loss: a light that skims down the tile with a star at its tip. Look in src/polish-logic/shikaku-dec24.css.
  */
 function FinishTile({ finish, fill, rect, at, n, nRow, nCol, style }: { finish: "win" | "loss"; fill: number; rect: ShikakuRect; at: number; n: number | undefined; nRow: number; nCol: number; style: CSSProperties }) {
   const h = rect.r1 - rect.r0 + 1;
@@ -324,20 +323,21 @@ function FinishTile({ finish, fill, rect, at, n, nRow, nCol, style }: { finish: 
       aria-hidden="true"
       className="shk-tile pointer-events-none"
       data-trim={fill}
-      data-axis={h > w ? "y" : "x"}
-      style={{ ...style, zIndex: 5, "--shk-at": `${at}ms` } as CSSProperties}
+      data-axis={h >= w ? "y" : "x"}
+      style={{ ...style, zIndex: 5, "--shk-at": `${at}ms`, "--shk-lean": `${(Math.atan(0.15 / Math.min(h, w)) * 57.3).toFixed(2)}deg` } as CSSProperties}
     >
       <i className="shk-tile-bed" />
-      <span className="shk-tile-slab">
-        <span className="shk-tile-face" data-side="old">
-          {number}
-        </span>
-        <span className="shk-tile-face" data-side="new">
-          {number}
-          <i className="shk-tile-glass" />
-        </span>
-        <i className="shk-tile-edge" data-edge="a" />
-        <i className="shk-tile-edge" data-edge="b" />
+      <span className="shk-tile-face" data-side="old">
+        <i className="shk-tile-fill" />
+        {number}
+      </span>
+      <span className="shk-tile-face" data-side="new">
+        <i className="shk-tile-fill" />
+        {number}
+        <i className="shk-tile-glass" />
+      </span>
+      <span className="shk-tile-side">
+        <i />
       </span>
       <i className="shk-star" />
     </div>
@@ -551,7 +551,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       game="shikaku"
       solved={solving}
       end={end}
-      count={`Covered ${coveredNow} / ${cells}`}
+      count={
+        <>
+          <span>Covered</span> <span>{`${coveredNow} / ${cells}`}</span>
+        </>
+      }
       easy={turn ? { cols: shownCols, rows: shownRows, maxCell: 54, around: [2, 1] } : undefined}
       actions={
         <LookActions dock="shikaku" data-game-controls="actions">

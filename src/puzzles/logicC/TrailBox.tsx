@@ -42,13 +42,14 @@ export function TrailBox() {
           <path className="trs-bed" d="M0 0H300V307H0Z" />
           {[-1, 0, 1, 2].flatMap((row) =>
             [0, 1, 2, 3, 4].map((col) => (
-              <rect key={`${row}:${col}`} x={col * 60 + 1} y={78.5 + row * 77 + 1} width={58} height={75} rx={6} fill={col < 3 ? "url(#trs-plum)" : "url(#trs-pine)"} />
+              <rect key={`${row}:${col}`} x={col * 60 + 1} y={76 + row * 77 + 1} width={58} height={75} rx={6} fill={col < 3 ? "url(#trs-plum)" : "url(#trs-pine)"} />
             )),
           )}
           <path className="trs-seam" d="M180 24V284" />
         </g>
         <path className="trs-rim" d="M0 24H225V0L300 154 225 307V284H0L22.5 154Z" />
         <path className="trs-way trs-way-glow" d={EDGE} pathLength={100} />
+        <path className="trs-way trs-way-glow trs-way-mid" d={EDGE} pathLength={100} />
         <path className="trs-way trs-way-glow trs-way-near" d={EDGE} pathLength={100} />
         <path className="trs-way" d={EDGE} pathLength={100} />
         <path className="trs-link" data-bed="" d={`M${places.map((p) => p.join(" ")).join("L")}`} />

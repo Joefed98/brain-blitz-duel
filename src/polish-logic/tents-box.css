@@ -18,15 +18,15 @@
 .tbox-beam {
   position: absolute;
   background:
-    linear-gradient(90deg, rgb(60 26 10 / 0.55), transparent 30% 60%, rgb(50 20 8 / 0.6)),
-    repeating-linear-gradient(91deg, transparent 0 3px, rgb(60 24 8 / 0.35) 3.5px 4.5px, transparent 5px 7px),
-    linear-gradient(180deg, #b3683a, #8f4d2b 30%, #6d3620 60%, #a55a35); /* design-lint-ignore: game art (timber) */
+    linear-gradient(90deg, rgb(74 34 14 / 0.4), transparent 14% 84%, rgb(60 26 10 / 0.4)),
+    repeating-linear-gradient(90.6deg, transparent 0 2px, rgb(66 28 10 / 0.26) 2.5px 3.2px, transparent 3.8px 5.5px),
+    linear-gradient(180deg, #a5662f, #96562e 24%, #55301f 56%, #7a4627 72%, #a0622f); /* design-lint-ignore: game art (timber) */
   box-shadow: 0 6px 10px rgb(10 14 12 / 0.45);
 }
 .tbox-pole {
   top: 18px;
   bottom: 0;
-  width: 15px;
+  width: 14px;
 }
 .tbox-pole[data-side="l"] { left: 0; animation: tbox-l 620ms cubic-bezier(0.3, 0.9, 0.35, 1) 260ms 1 backwards; }
 .tbox-pole[data-side="r"] { right: 0; animation: tbox-r 620ms cubic-bezier(0.3, 0.9, 0.35, 1) 260ms 1 backwards; }
@@ -35,7 +35,7 @@
   left: 0;
   right: 0;
   height: 15px;
-  background: linear-gradient(180deg, #b0663a, #7d4227); /* design-lint-ignore: game art (timber) */
+  background: linear-gradient(180deg, #a86a34, #8a4f2a); /* design-lint-ignore: game art (timber) */
   animation: tbox-taut 620ms cubic-bezier(0.3, 0.9, 0.35, 1) 260ms 1 backwards;
 }
 @keyframes tbox-l { 0% { transform: translateX(var(--spread)); } }
@@ -96,7 +96,7 @@
   width: 118px;
   height: 118px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 224 120 / 0.75), rgb(250 206 90 / 0.3) 48%, transparent); /* design-lint-ignore: game art (lantern light) */
+  background: radial-gradient(closest-side, rgb(255 230 128 / 0.92), rgb(250 212 96 / 0.36) 46%, transparent); /* design-lint-ignore: game art (lantern light) */
   animation: tbox-in 420ms ease-out var(--lit-at) 1 backwards;
 }
 
@@ -108,9 +108,10 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 25px;
+  top: 26px;
   color: #ffdf83; /* design-lint-ignore: game art */
-  font-size: 51px;
+  font-size: 53px;
+  font-stretch: 108%;
   line-height: 51px;
   font-weight: 900;
   letter-spacing: -0.5px;
@@ -155,18 +156,16 @@
   content: "";
   position: absolute;
   inset: 0;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  background:
-    linear-gradient(#ffd98a, #ffd98a) 0 100% / 100% 1.5px no-repeat,
-    conic-gradient(from 147deg at 50% 0, #b9601d 0 13deg, #ffdf6c 13deg 30deg, #fcc843 46deg, #cf8d2b 54deg 66deg); /* design-lint-ignore: game art (the gold tents) */
+  background: url("@/assets/looks-dec24/camp-gold.svg") 0 0 / 100% 100%;
 }
 .tbox-tent > b {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 9px;
-  color: #3a1c06; /* design-lint-ignore: game art */
-  font-size: 16px;
+  color: #2e1f06; /* design-lint-ignore: game art */
+  font-size: 16.5px;
+  font-stretch: 110%;
   line-height: 16px;
   font-weight: 900;
 }
@@ -194,7 +193,7 @@
   align-items: center;
   justify-content: center;
   color: #ffdf83; /* design-lint-ignore: game art */
-  font-size: 15px;
+  font-size: 15.75px;
   line-height: 17px;
   font-weight: 800;
   text-wrap: balance;
@@ -209,11 +208,12 @@
   margin-left: -74px;
   border: 0;
   border-radius: 11px;
-  background: linear-gradient(180deg, #ffdf8a, #ffd777); /* design-lint-ignore: game art */
-  box-shadow: inset 0 0 0 1.5px #ffe6a2, 0 3px 6px rgb(4 16 12 / 0.45); /* design-lint-ignore: game art */
+  background: #fdd97a; /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 1px #fdd97a, inset 0 0 0 2px #ffe59c, 0 3px 6px rgb(4 16 12 / 0.55); /* design-lint-ignore: game art */
   color: #2a2508; /* design-lint-ignore: game art */
   font-family: inherit;
-  font-size: 16px;
+  font-size: 16.5px;
+  font-stretch: 112%;
   font-weight: 800;
   animation: tbox-in 240ms ease-out 760ms 1 backwards;
 }
@@ -257,6 +257,7 @@
 .tbox-tent > b[data-words] {
   bottom: 2px;
   padding: 0 8px;
+  font-stretch: 100%;
   white-space: normal;
   font-size: 12px;
   line-height: 12px;

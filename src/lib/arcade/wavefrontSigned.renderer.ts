@@ -211,7 +211,7 @@ function flame(c: Ctx, x: number, y: number, w: number, len: number, inks: reado
 function hero(c: Ctx, g: number, s: WavState, x: number, y: number, t: number): void {
   const still = reducedMotion();
   // Under protection after a hit it blinks.
-  if (s.invuln > 0 && !s.ended) c.globalAlpha = still ? 0.6 : Math.floor(s.tick / 5) % 2 ? 0.35 : 1;
+  if (s.invuln > 0 && !s.ended && s.lives > 0) c.globalAlpha = still ? 0.6 : Math.floor(s.tick / 5) % 2 ? 0.35 : 1;
   const beat = still ? 0 : Math.sin(t / 45) * 3;
   halo(c, x, y + 26, 30, "#FF8A2C", 0.45);
   flame(c, x, y + 18, 13, 26 + beat, ["#E8702A", "#FFB03C", "#FFF6CC"]);
@@ -357,8 +357,8 @@ function boss(c: Ctx, s: WavState, y: (v: number) => number, memo: Memo, t: numb
   // The field that closes the gaps along its foot, where a bolt stops.
   const struck = memo.wall > 0 ? Math.max(0, 1 - (s.tick - memo.wall) / 10) : 0;
   const deep = big ? 34 : 14;
-  box(c, b.x + 4, foot - deep, w - 8, deep, wash(c, 0, foot - deep, 0, foot, [[0, "rgba(140,90,255,0)"], [1, `rgba(170,110,255,${(0.3 + struck * 0.35).toFixed(2)})`]]));
-  box(c, b.x + 4, foot - 2, w - 8, 2, inkAt("#C89CFF", 0.7 + struck * 0.3));
+  if (!s.bossKilled) box(c, b.x + 4, foot - deep, w - 8, deep, wash(c, 0, foot - deep, 0, foot, [[0, "rgba(140,90,255,0)"], [1, `rgba(170,110,255,${(0.3 + struck * 0.35).toFixed(2)})`]]));
+  if (!s.bossKilled) box(c, b.x + 4, foot - 2, w - 8, 2, inkAt("#C89CFF", 0.7 + struck * 0.3));
   c.save();
   c.translate(mid, foot);
   let k = 1;
@@ -536,7 +536,7 @@ function fleet(c: Ctx, g: number, s: WavState, y: (v: number) => number, t: numb
       c.restore();
       ship(c, g, "dart", p.x, cy, { turn });
     } else {
-      halo(c, p.x, cy, 30, "#FF3C9C", 0.26);
+      halo(c, p.x, cy, 30, "#FF3C9C", 0.17);
       ship(c, g, "strike", p.x, cy + 1, { tall });
     }
     if (fleetGift(s, i) === LEAD_SHIELD) {
@@ -630,9 +630,10 @@ function bursts(c: Ctx, s: WavState, y: (v: number) => number): void {
     if (k >= 1 || k < 0) continue;
     const [x, cy] = [e.x, y(e.y)];
     const big = e.c === 4 ? 3.4 : 1;
-    halo(c, x, cy, 62 * big, "#FF9A2C", 0.7 * (1 - k));
-    fireball(c, x, cy, (still ? 20 : 11 + 15 * ease(k * 2)) * big, 1 - k ** 2, e.t);
-    if (k > 0.2) disc(c, x, cy, (6 * k + 2) * big, inkAt("#C8361C", 1 - k));
+    halo(c, x, cy, 48 * big, "#FF9A2C", 0.75 * (1 - k));
+    fireball(c, x, cy, (still ? 22 : 13 + 15 * ease(k * 2)) * big, 1 - k ** 2, e.t);
+    halo(c, x, cy, 24 * big, "#FFE65A", 0.9 * (1 - k));
+    if (k > 0.45) disc(c, x, cy, (6 * k + 2) * big, inkAt("#FF9A2E", 1 - k));
     if (still) continue;
     // The hull's halves and splinters fly.
     for (const d of [-1, 1]) {
@@ -641,8 +642,9 @@ function bursts(c: Ctx, s: WavState, y: (v: number) => number): void {
       c.globalAlpha = 1 - k ** 3;
       c.translate(x + dx, cy + dy);
       c.rotate(d * (0.4 + k * 2));
-      fillShape(c, [[-9, -5], [8, -7], [11, 2], [2, 7], [-7, 4]], e.c === 3 ? "#8E8EC0" : "#FF5CA8");
-      fillShape(c, [[-9, -5], [8, -7], [4, -1], [-6, 0]], e.c === 3 ? "#D8D8F4" : "#FFC0DC");
+      fillShape(c, [[-13, -6], [10, -9], [14, 2], [3, 10], [-10, 5]], e.c === 3 ? "#D8D8F4" : "#FFA8D4");
+      fillShape(c, [[-10, -4], [8, -7], [11, 1], [2, 7], [-8, 3]], e.c === 3 ? "#8E8EC0" : "#FF3C96");
+      fillShape(c, [[-10, -4], [8, -7], [3, -2]], e.c === 3 ? "#D8D8F4" : "#FFD0E8");
       c.restore();
     }
     for (let i = 0; i < 7; i++) {
@@ -778,28 +780,62 @@ interface Scene {
 }
 /** The fighter's flight up through the break: where it is, and how large. */
 function flight(n: Scene, t: number): { x: number; y: number; k: number } {
-  const k = ease(from(t, 260, 1250));
+  const k = from(t, 180, 620) ** 2;
   return { x: n.sx + (W / 2 - n.sx) * k, y: n.sy + (n.h * 0.152 - n.sy) * k, k: 0.72 + 0.8 * k };
+}
+/** How much of the ship's own blast is up. */
+const blast = (t: number) => from(t, 40, 480) * (1 - from(t, 1300, 1800));
+/** The finishes' wide light, painted in the pixels under the crisp lines: it costs little there. */
+function glow(c: Ctx, n: Scene, e: SignedEnd): void {
+  const t = e.ms;
+  const { bx, by, sx, sy, h } = n;
+  if (e.won) {
+    const glare = from(t, 120, 620) * (1 - from(t, 1650, 2300));
+    const wide = from(t, 800, 1200);
+    halo(c, bx, by, 118 + 92 * wide, "#FFB02C", 0.95 * glare);
+    if (glare > 0) disc(c, bx, by, 178 * ease(from(t, 60, 620)), inkAt("#FF7A5C", 0.16 * glare));
+    halo(c, bx, by, 80 + 40 * wide, "#FFF0A0", 0.8 * glare);
+    // Tongues of red light stand up out of the break.
+    for (const [i, dx] of [-68, -34, 0, 34, 68].entries()) {
+      const tall = (150 - Math.abs(dx) * 0.7) * glare;
+      fillShape(c, [[bx + dx * 0.5 - 14, by], [bx + dx * 1.3, by - tall], [bx + dx * 0.5 + 14, by]], wash(c, 0, by, 0, by - tall, [[0, "rgba(255,150,60,0.7)"], [1, i % 2 ? "rgba(255,70,50,0.06)" : "rgba(255,90,60,0.2)"]]));
+    }
+    const f = flight(n, t);
+    halo(c, bx, by, 96 + 74 * wide, "#FFD860", 0.95 * from(t, 420, 900) * (1 - from(t, 1450, 2150)));
+    halo(c, f.x, f.y, 90, "#FFF4B0", 0.9 * from(t, 700, 1200) * (1 - from(t, 1600, 2300)));
+    halo(c, W / 2, h * 0.7, 130, "#D04CC0", 0.3 * from(t, 900, 1700));
+  } else if (e.cause === "ship") {
+    const wreckage = from(t, 420, 800);
+    halo(c, sx, sy, 96, "#FF4CB4", wreckage);
+    halo(c, sx, sy - 6, 78, "#FF5AA4", 0.9 * wreckage);
+    halo(c, sx + 2, sy - 6, 58, "#FFB82C", wreckage);
+    const blow = blast(t);
+    if (blow <= 0) return;
+    const r = 158 * ease(from(t, 40, 520));
+    disc(c, sx, sy, r, inkAt("#B070FF", 0.16 * blow));
+    disc(c, sx, sy, r * 0.62, inkAt("#FF6A9C", 0.22 * blow));
+    halo(c, sx, sy, 175, "#FF8A2C", 0.95 * blow);
+    halo(c, sx, sy, 110, "#FFD84A", 0.8 * blow);
+    halo(c, sx, sy, 84, "#FFE24C", blow * from(t, 420, 1000));
+  }
 }
 function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   const t = e.ms;
   const { bx, by, h } = n;
   // Pieces of the hull fall away below.
   WRECKS.forEach((w, i) => {
-    const on = from(t, 700 + i * 90, 1300 + i * 90);
+    const on = from(t, 700 + i * 60, 1250 + i * 60);
     const k = ease(from(t, 600, 2600));
     const y = w.at[1] * (h / 792);
     wreck(c, i, bx + (w.at[0] - bx) * (0.72 + 0.28 * k), by + (y - by) * (0.7 + 0.3 * k), (i % 2 ? -1 : 1) * 0.5 * (1 - k), on);
   });
   const f = flight(n, t);
-  const beams = from(t, 260, 900) * (1 - from(t, 2650, 3150));
-  for (const d of [-1, 1]) pillar(c, [f.x + d * 6, f.y + 22], [W / 2 + d * (W * 0.47), h + 10], 18, 40, "#5CC8FF", beams * 0.95, 0.35);
-  pillar(c, [f.x, f.y + 30], [W / 2, h], 14, 46, "#7C6CFF", from(t, 260, 1000) * 0.75, 0.1);
+  const beams = from(t, 420, 1000) * (1 - from(t, 2620, 3180));
+  for (const d of [-1, 1]) pillar(c, [W / 2 + d * 6, h * 0.152 + 34], [W / 2 + d * (W * 0.47), h + 10], 18, 40, "#54CCFF", beams * 1.15, 0.45);
+  pillar(c, [W / 2, h * 0.152 + 40], [W / 2, h], 14, 46, "#7C6CFF", from(t, 420, 1000) * 0.75, 0.1);
   // The core goes, then the rest of it, one after another.
-  const glare = from(t, 120, 620) * (1 - from(t, 1850, 2600));
-  halo(c, bx, by, 210, "#FFB02C", 0.95 * glare);
-  if (glare > 0) disc(c, bx, by, 178 * ease(from(t, 60, 620)), inkAt("#FF7A3C", 0.2 * glare));
-  halo(c, bx, by, 120, "#FFF0A0", 0.8 * glare);
+  const glare = from(t, 120, 620) * (1 - from(t, 1650, 2300));
+  const wide = from(t, 800, 1200);
   ring(c, "#FFC8A0", 0.8 * glare, 1.8, bx, by, 178 * ease(from(t, 60, 620)));
   const blasts: readonly (readonly [number, number, number, number])[] = [[0, 10, 62, 120], [-112, -8, 36, 60], [112, -10, 38, 240], [-66, 26, 30, 420], [66, 20, 26, 560], [-20, -22, 40, 760], [128, 30, 24, 900], [-130, 32, 24, 980], [48, 2, 34, 1100]];
   for (const [i, [dx, dy, r, at]] of blasts.entries()) {
@@ -809,8 +845,8 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     halo(c, bx + dx, by + dy, r * 2.6, "#FFD23C", 0.8 * a);
     for (let q = 0; q < 14; q++) {
       const an = (q / 14) * TAU + i;
-      const len = r * (1.2 + ((q * 5 + i) % 4) * 0.4) * ease(k * 2.4);
-      c.globalAlpha = 0.55 * a;
+      const len = r * (1.5 + ((q * 5 + i) % 4) * 0.4) * ease(k * 2.4);
+      c.globalAlpha = 0.75 * a;
       fillShape(c, [[bx + dx + Math.cos(an - 0.05) * 8, by + dy + Math.sin(an - 0.05) * 8], [bx + dx + Math.cos(an) * len, by + dy + Math.sin(an) * len], [bx + dx + Math.cos(an + 0.05) * 8, by + dy + Math.sin(an + 0.05) * 8]], "#FFF0A8");
     }
     c.globalAlpha = 1;
@@ -819,7 +855,7 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     ring(c, "#FFF2B0", 0.6 * a, 1.2, bx + dx, by + dy, r * (0.6 + 0.8 * ease(k)));
   }
   // Long spokes and a white heart while it all goes.
-  const spokes = from(t, 420, 1000) * (1 - from(t, 1950, 2650));
+  const spokes = from(t, 420, 1000) * (1 - from(t, 1500, 2200));
   if (spokes > 0) {
     for (let i = 0; i < 44; i++) {
       const an = (i / 44) * TAU + 0.05;
@@ -830,15 +866,14 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     c.globalAlpha = 1;
     halo(c, bx, by, 96, "#FFFFFF", 0.7 * spokes);
   }
-  for (const [i, at] of [900, 1150, 1400, 1650].entries()) {
-    const k = from(t, at, at + 1500);
-    if (k > 0 && k < 1) ring(c, i % 2 ? GOLD : "#48E4FF", Math.min(1, (1 - k) * 1.8), 2, bx, by + 30, 40 + 190 * ease(k), 50 + 310 * ease(k));
+  // Rings leave the break at one speed, one behind another.
+  for (const [i, at] of [640, 880, 1120, 1360].entries()) {
+    const d = 0.15 * (t - at);
+    if (d > 0 && d < 215) ring(c, i % 2 ? GOLD : "#48E4FF", Math.min(1, d / 20) * (1 - from(d, 130, 215)), 2, bx, by + 30, d, d * 1.42);
   }
-  halo(c, f.x, f.y, 90, "#FFF4B0", 0.9 * from(t, 700, 1200) * (1 - from(t, 1800, 2600)));
   // The hull's middle burns white, with long spokes, and the ship comes up out of it.
-  const hot = from(t, 420, 900) * (1 - from(t, 1950, 2600));
+  const hot = from(t, 420, 900) * (1 - from(t, 1450, 2150));
   if (hot > 0) {
-    halo(c, bx, by, 170, "#FFD860", 0.95 * hot);
     for (let q = 0; q < 30; q++) {
       const an = (q / 30) * TAU + 0.08;
       const len = (84 + ((q * 37) % 90)) * ease(from(t, 420, 1100));
@@ -847,11 +882,18 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     }
     c.globalAlpha = 1;
   }
-  flagship(c, f.x, f.y, f.k, from(t, 260, 900));
+  // The ship goes in through the break, and stands out of the light above it.
+  const seen = Math.max(1 - from(t, 480, 620), from(t, 980, 1400));
+  if (seen > 0) {
+    c.save();
+    c.globalAlpha = seen;
+    flagship(c, f.x, f.y, f.k, from(t, 180, 500));
+    c.restore();
+  }
   if (hot <= 0) return;
   c.save();
   c.globalCompositeOperation = "lighter";
-  halo(c, f.x, f.y + 34, 130, "#FFB43C", 0.6 * hot);
+  halo(c, f.x, f.y + 34, 80 + 50 * wide, "#FFB43C", 0.6 * hot);
   for (let q = 0; q < 26; q++) {
     const an = (q / 26) * TAU + 0.12;
     const len = 70 + ((q * 41) % 96);
@@ -891,14 +933,15 @@ function lineNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   const run = ease(from(t, 120, 760));
   const [x0, x1] = [x - x * run, x + (W - x) * run];
   // Light stands up along the line.
-  const rise = from(t, 700, 1700) * (1 - from(t, 2300, 3000));
+  const rise = from(t, 860, 1800), dim = 1 - from(t, 2650, 3180);
   for (let i = 0; i < 14; i++) {
     const px = 12 + i * 28;
     const tall = (90 + ((i * 53) % 7) * 26) * ease(rise) * (n.h / 792);
-    if (tall > 4) fillShape(c, [[px - 6, ly], [px, ly - tall], [px + 6, ly]], wash(c, 0, ly, 0, ly - tall, [[0, inkAt("#FF5CF0", 0.85)], [1, inkAt("#FF5CF0", 0.05)]]));
+    if (tall > 4 && dim > 0) fillShape(c, [[px - 6, ly], [px, ly - tall], [px + 6, ly]], wash(c, 0, ly, 0, ly - tall, [[0, inkAt("#FF5CF0", 0.85 * dim)], [1, inkAt("#FF5CF0", 0.05 * dim)]]));
   }
-  for (const [i, steps] of CRACKS.entries()) line(c, "#FF4868", 0.95, i < 4 ? 2 : 1.6, [[x, ly], ...steps.map(([dx, dy]): Point => [x + (x > W / 2 ? -dx : dx), ly + dy * (n.h / 792)])], from(t, 640 + i * 110, 1700 + i * 130));
-  line(c, "#FF3C64", 1, 4, [[x0, ly], [x1, ly]]);
+  for (const [i, steps] of CRACKS.entries()) line(c, "#FF4868", 0.95, i < 4 ? 2 : 1.6, [[x, ly], ...steps.map(([dx, dy]): Point => [x + (x > W / 2 ? -dx : dx), ly + dy * (n.h / 792)])], from(t, 760 + i * 120, 1900 + i * 110));
+  fillShape(c, [[x0, ly - 14], [x1, ly - 14], [x1, ly + 14], [x0, ly + 14]], wash(c, 0, ly - 14, 0, ly + 14, [[0, inkAt("#FF3C8C", 0)], [0.5, inkAt("#FF3C8C", 0.55)], [1, inkAt("#FF3C8C", 0)]]));
+  line(c, "#FF3C74", 1, 4, [[x0, ly], [x1, ly]]);
   // Sparks thrown up the field.
   for (let i = 0; i < 7; i++) {
     const k = from(t, 420 + i * 130, 1700 + i * 170);
@@ -910,7 +953,8 @@ function lineNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     star(c, px, py, 20, "#FF80F0", Math.min(1, (1 - k) * 3));
   }
   const pop = from(t, 60, 360);
-  halo(c, x, ly, 80, "#FF3C74", 0.85 * pop);
+  halo(c, x, ly, 96, "#FF3CA0", 0.95 * pop);
+  halo(c, x, ly, 40, "#FFC0E8", 0.8 * pop);
   ring(c, "#FF7098", 0.9 * pop, 2, x, ly, 42 * ease(pop));
   neon(c, "#FF7098", 0.55 * pop, 1.2, () => {
     for (let i = 0; i < 16; i++) {
@@ -934,12 +978,11 @@ function shipNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   const t = e.ms;
   const { s, sx, sy, h } = n;
   // The formation's guns still burn down on the place.
-  const guns = from(t, 280, 900) * (1 - from(t, 2400, 3000));
-  for (const [x, y0] of columns(n)) if (y0 < sy - 40) pillar(c, [x, y0], [x, Math.min(sy - 20, y0 + 380 * (h / 792))], 7, 6, "#FF2C64", guns * 1.3, 0.05);
+  const guns = from(t, 280, 900) * (1 - from(t, 2500, 3180));
+  for (const [x, y0] of columns(n)) if (y0 < sy - 40) pillar(c, [x, y0], [x, Math.min(sy - 20, y0 + 380 * (h / 792))], 6, 5, "#FF3C78", guns * 1.15, 0.05);
   // What is left of the ship.
   const settle = ease(from(t, 500, 1700));
   const wreckage = from(t, 420, 800);
-  halo(c, sx, sy, 88, "#FF4CA0", 0.75 * wreckage);
   if (wreckage > 0) {
     c.save();
     c.globalAlpha = wreckage;
@@ -957,24 +1000,19 @@ function shipNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     }
     piece(18, -40, 0.7, [["#241A34", [[-8, 8], [-6, -8], [0, -20], [7, -8], [8, 8]]], ["#FFFFFF", [[-5, 6], [-4, -6], [0, -15], [3, -6], [3, 6]]]]);
     const b = e.still ? 0 : Math.sin(performance.now() / 90) * 3;
-    for (let i = 0; i < 2; i++) halo(c, sx, sy, 84, "#FF5AA4", 1);
-    halo(c, sx + 2, sy - 6, 58, "#FFB82C", 1);
-    disc(c, sx + 2, sy + 2, 26, "rgba(255,190,50,0.85)");
-    disc(c, sx + 3, sy + 1, 17, "#FFE66A");
+
+    fireball(c, sx + 2, sy + 1, 30, 0.6, 1.1);
+    halo(c, sx + 3, sy + 1, 30, "#FFE66A", 1);
     flame(c, sx - 5, sy + 14, 24, -(50 + b), ["#FFB02C", "#FFE24C", "#FFFFF0"]);
     flame(c, sx + 11, sy + 12, 18, -(40 - b), ["#FFB02C", "#FFE24C", "#FFFFF0"]);
     piece(-14, 24, -0.45, [["#5C3420", [[-13, -14], [13, -14], [10, 13], [-10, 13]]], ["#E4DCF4", [[-9, -11], [8, -11], [6, 8], [-6, 8]]], ["#FFC848", [[-8, 7], [8, 7], [7, 13], [-7, 13]]]]);
     c.restore();
   }
   // The blast, inside its bubble.
-  const blow = from(t, 40, 480) * (1 - from(t, 1250, 1900));
+  const blow = blast(t);
   if (blow > 0) {
     const r = 158 * ease(from(t, 40, 520));
-    disc(c, sx, sy, r, inkAt("#B070FF", 0.16 * blow));
     ring(c, "#FFD8E8", 0.75 * blow, 2, sx, sy, r);
-    disc(c, sx, sy, r * 0.62, inkAt("#FF6A9C", 0.22 * blow));
-    halo(c, sx, sy, 175, "#FF8A2C", 0.95 * blow);
-    halo(c, sx, sy, 110, "#FFD84A", 0.8 * blow);
     c.save();
     c.globalCompositeOperation = "lighter";
     for (let i = 0; i < 26; i++) {
@@ -985,7 +1023,12 @@ function shipNeon(c: Ctx, n: Scene, e: SignedEnd): void {
       fillShape(c, [at(30, -0.05), at(len * 0.55, -0.045), at(len, 0), at(len * 0.55, 0.045), at(30, 0.05)], i % 2 ? "#FF9A4C" : "#FF6A8C");
     }
     c.restore();
+    for (const [q, at] of [[0.52, 160], [0.78, 420]] as const) ring(c, "#FF9A4C", 0.8 * blow * from(t, at, at + 300), 2, sx, sy, r * q);
     fireball(c, sx, sy, 66 * ease(blow), blow, 0.4);
+    // The heart of it turns white gold.
+    const heart = blow * from(t, 420, 1000);
+    halo(c, sx, sy, 40, "#FFFFE0", heart);
+    star(c, sx, sy, 58, "#FFE65A", heart);
   }
   for (const at of [320, 620, 920, 1220]) {
     const k = from(t, at, at + 1750);
@@ -1001,21 +1044,27 @@ function clockNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   const xs = cols.map(([x]) => x);
   const top = cols[0]![1];
   const stop = h * 0.731;
-  // Light comes down from every column to the line where the clock stops the field.
-  const down = ease(from(t, 320, 2200));
-  const lit = from(t, 260, 800) * (1 - from(t, 2300, 2950));
-  for (const [i, x] of xs.entries()) {
-    const at = top + 40 + (stop - top - 40) * Math.min(1, down * (1.12 - 0.12 * (i / Math.max(1, xs.length - 1)) * (1 - down) * 3));
-    pillar(c, [x, top], [x, at], 14, 26, "#A060FF", lit * 1.1, 0.25);
-    halo(c, x, at, 46, "#40C8FF", 0.5 * lit);
-    line(c, "#58D8FF", 0.4 * lit, 1.4, [[x - 26, at + 2], [x + 26, at - 2]]);
-    star(c, x, at, 25, "#A0F0FF", from(t, 260, 700) * (1 - from(t, 2300, 2950)));
+  // Light comes down from every column to the line where the clock stops the field, the left one first.
+  const smooth = (k: number) => k * k * (3 - 2 * k);
+  const lit = from(t, 260, 800);
+  const last = 1 - from(t, 2450, 2980);
+  const row = xs.map((x, i): Point => {
+    const late = (400 * i) / Math.max(1, xs.length - 1);
+    return [x, top + 40 + (stop - top - 40) * smooth(from(t, 250 + late, 1950 + late * 1.25))];
+  });
+  for (const [x, at] of row) {
+    pillar(c, [x, top], [x, at], 14, 28, "#A868FF", lit * last * 1.15, 0.2);
+    halo(c, x, at, 58, "#40C8FF", 0.6 * lit * last);
   }
-  const close = ease(from(t, 200, 1500));
+  line(c, "#6CDCFF", 0.5 * lit * last, 1.6, [[0, row[0]![1] * 1.5 - row[1]![1] * 0.5], ...row, [W, row.at(-1)![1] * 1.5 - row.at(-2)![1] * 0.5]]);
+  for (const [x, at] of row) star(c, x, at, 30, "#A0F0FF", lit * last);
+  const close = from(t, 440, 1720);
   for (const d of [0, 1]) {
     const x = d ? W - (W / 2) * close : (W / 2) * close;
-    line(c, "#38C8FF", 0.95, 3, [[d ? W : 0, stop], [x, stop]]);
-    if (close > 0 && close < 1) star(c, x, stop, 24, "#90ECFF", 1);
+    const from0 = d ? W : 0;
+    fillShape(c, [[from0, stop - 12], [x, stop - 12], [x, stop + 12], [from0, stop + 12]], wash(c, 0, stop - 12, 0, stop + 12, [[0, "rgba(40,170,255,0)"], [0.5, "rgba(40,170,255,0.5)"], [1, "rgba(40,170,255,0)"]]));
+    line(c, "#38C8FF", 1, 3.4, [[from0, stop], [x, stop]]);
+    if (close > 0 && close < 1) star(c, x, stop, 28, "#90ECFF", 1);
   }
 }
 
@@ -1040,12 +1089,28 @@ export function drawSignedFleet(ctx: Ctx, s: WavState, size: { width: number; he
   ctx.save();
   ctx.scale(scale, scale);
   sky(ctx, h, f.stage, s.enter ?? 0, t);
-  pixelStage(ctx, "wavefront-fleet", W, h, 0.34, (pass) => {
+  pixelStage(ctx, "wavefront-fleet", W, h, 0.26, (pass) => {
     const { c, grid } = pass;
     if (!end) redLine(c, s, y);
     if (end?.cause === "ship") box(c, 0, y(LINE_Y) - 1, W, 2, inkAt("#FF5C8C", 0.6 * from(ms, 300, 900)));
-    boss(c, s, y, memo, t, end?.won ? 1 - from(ms, 420, 1000) : 1);
+    if (!end?.won || ms <= 300) boss(c, s, y, memo, t, 1);
+    else if (ms < 1250) {
+      // The hull tears down the middle and its halves part.
+      const tear = ease(from(ms, 300, 950));
+      for (const d of [-1, 1]) {
+        c.save();
+        c.translate(n.bx + d * 40 * tear, n.by + 14 * tear);
+        c.rotate(d * 0.2 * tear);
+        c.translate(-n.bx, -n.by);
+        c.beginPath();
+        c.rect(d < 0 ? -60 : n.bx, -200, n.bx + 60, h + 200);
+        c.clip();
+        boss(c, s, y, memo, t, 1 - from(ms, 850, 1250));
+        c.restore();
+      }
+    }
     if (!end?.won) fleet(c, grid.g, s, y, t, marks);
+    if (end) glow(c, n, end);
     if (s.saucerDir) {
       const x = s.saucerX / 256;
       halo(c, x, y(62), 34, "#9C4CFF", 0.5);
