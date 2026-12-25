@@ -20,10 +20,10 @@ import { deviceLayer } from "./cache.renderer";
 import type { CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import {
-  additive, boltMark, boltPath, clamp, clamp01, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, needles, polygon, pulse, radial, rgba, ringPath, rrect, screenScale, softLight, span, TAU,
+  additive, boltMark, boltPath, clamp, clamp01, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, needles, polygon, pulse, radial, rgba, ringPath, rrect, screenScale, sprite, drawSprite, softLight, span, TAU,
   trace, type Ctx, type Rgb,
 } from "./joulzArt.renderer";
-import { boltsIn, newBolts, stamp } from "./joulzKept.renderer";
+import { boltsIn, keepIn, lay, newBolts, stamp } from "./joulzKept.renderer";
 import {
   RC_ALARM_TITLES, RC_FULL, RC_HEAT, RC_KEY_COOL, RC_KEY_REFILL, RC_KEY_RODS, RC_KEY_START, RC_KEY_STEAM, RC_KEY_VENT, RC_KEY_NAMES, RC_POWER, RC_PRESS, RC_STEP_NAMES, RC_TANK, RC_TURB,
   rcBand, rcBit, rcDoubling, rcInBand, rcKeyChip, rcPeak, rcRules, rcTune, type RcState,
@@ -543,11 +543,8 @@ function pipes(c: Ctx, L: Rc2Layout, m: Mood): void {
 const DIAL = (Math.PI * 200) / 180;
 const dialAt = (v: number) => -Math.PI / 2 + (v / RC_FULL - 0.5) * DIAL;
 
-function turbine(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, turn: number): void {
-  const T = L.turb;
-  if (!T) return;
-  const { x, y, r } = T;
-  const col = mix(CYAN, GOLD, m.gold);
+/** The turbine's steel round its dark well. */
+function turbineRim(c: Ctx, x: number, y: number, r: number, col: Rgb): void {
   c.fillStyle = "rgba(0,0,0,0.72)";
   c.beginPath();
   c.ellipse(x, y + 4.5, r * 1.03, r * 1.02, 0, 0, TAU);
@@ -565,19 +562,17 @@ function turbine(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, turn: number): void 
   c.beginPath();
   c.arc(x, y, r * 0.83, 0, TAU);
   c.stroke();
-  // Twelve blades, bright at the tip.
+}
+
+/** Twelve curved silver scoops round 0,0: they catch the hub's light at the root and shade off along one edge. */
+function turbineBlades(c: Ctx, R: number, col: Rgb, won: boolean): void {
   const n = 12;
-  const R = r * 0.77;
-  c.save();
-  c.translate(x, y);
-  // Curved silver scoops: they catch the hub's light at the root and shade off along one edge.
-  const won = m.over && m.gold > 0.4;
   const blade = radial(c, 0, 0, R * 0.2, R, won
     ? [[0, "#1C140A"], [0.16, "#4A3718"], [0.3, "#EBCB88"], [0.48, "#D9C191"], [0.7, "#A9B3B2"], [0.92, "#EEF3F2"], [1, "#9FB2B8"]]
     : [[0, "#06141C"], [0.2, "#0A2C3A"], [0.36, rgba(col, 0.95)], [0.46, rgba(col, 1)], [0.6, "#6E97A8"], [0.76, "#B7C7CF"], [0.92, "#F1F6F8"], [1, "#A9B8C0"]]);
   for (let i = 0; i < n; i++) {
     c.save();
-    c.rotate(turn + (i / n) * TAU);
+    c.rotate((i / n) * TAU);
     c.beginPath();
     c.moveTo(R * 0.27, R * 0.02);
     c.bezierCurveTo(R * 0.5, -R * 0.2, R * 0.78, -R * 0.14, R * 0.99, R * 0.12);
@@ -593,6 +588,25 @@ function turbine(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, turn: number): void 
     c.stroke();
     c.restore();
   }
+}
+
+function turbine(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, turn: number): void {
+  const T = L.turb;
+  if (!T) return;
+  const { x, y, r } = T;
+  const col = mix(CYAN, GOLD, m.gold);
+  const won = m.over && m.gold > 0.4;
+  const tint = mix(CYAN, GOLD, twelfth(m.gold));
+  const half = r * 1.14;
+  const look = `${r}:${twelfth(m.gold)}:${won}`;
+  stamp(c, `reactor2-rim:${look}:${unit}`, x - half, y - half, half * 2, half * 2, (g) => turbineRim(g, half, half, r, tint), unit);
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn);
+  drawSprite(c, `reactor2-blades:${look}`, -half, -half, half * 2, half * 2, (g) => {
+    g.translate(half, half);
+    turbineBlades(g, r * 0.77, tint, won);
+  });
   c.restore();
   additive(c, true);
   glow(c, x, y, r * 0.66, col, won ? 0.26 : 0.4);
@@ -682,7 +696,8 @@ function coreArcs(c: Ctx, L: Rc2Layout, seed: number, col: Rgb, core: string, wi
   }
 }
 
-function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
+/** The core's still parts: its light on the room, the steel, the collar and the glass. */
+function drumBase(c: Ctx, L: Rc2Layout, m: Mood): void {
   const { x, y, r } = L.core;
   const col = lightOf(m);
   glow(c, x, y, r * (1.6 + 0.4 * m.wild), col, clamp01(0.74 + 0.26 * Math.max(m.gold, m.red)));
@@ -743,13 +758,32 @@ function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
     ? [[0, rgba(mix(mix(CYAN, [255, 246, 214], m.gold), RED, m.red), 0.55 + 0.4 * hot)], [0.6, rgba(col, 0.55 + 0.35 * hot)], [1, rgba(col, 0.42 + 0.4 * m.red)]]
     : [[0, "#8AF8FF"], [0.22, "#35DDFE"], [0.48, "#1794BE"], [0.76, "#0F506A"], [1, "#0C2F40"]]);
   c.fillRect(x - g, y - g, g * 2, g * 2);
+  const pitch = g * 0.238;
+  for (let i = 0; i <= 7; i++) {
+    c.fillStyle = `rgba(4,20,30,${0.42 * (1 - m.gold)})`;
+    c.fillRect(x + (i - 3.5) * pitch - 0.7, y - g, 1.4, g * 2);
+  }
+  c.restore();
+}
+
+/** A share in twelfths, so a slow fade is a dozen pictures and not one a frame. */
+const twelfth = (v: number) => Math.round(clamp01(v) * 12) / 12;
+
+function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
+  const { x, y, r } = L.core;
+  const col = lightOf(m);
+  const g = r * 0.78;
+  const q: Mood = { ...m, gold: twelfth(m.gold), red: twelfth(m.red), wild: twelfth(m.wild) };
+  const box = { x: x - r * 2.05, y: y - r * 2.05, w: r * 4.1, h: r * 4.1 };
+  const look = `${q.gold}:${q.red}:${q.wild}:${m.over}`;
+  keepIn(c, box, "reactor2-drum", `${look}:${x}:${y}:${r}`, 1, unit, (k) => drumBase(k, L, q));
+  c.save();
+  c.beginPath();
+  c.arc(x, y, g, 0, TAU);
+  c.clip();
   const out = clamp01(s.out / rcTune(s.rev).outFull) * m.bars;
   const n = 7;
   const pitch = g * 0.238;
-  for (let i = 0; i <= n; i++) {
-    c.fillStyle = `rgba(4,20,30,${0.42 * (1 - m.gold)})`;
-    c.fillRect(x + (i - n / 2) * pitch - 0.7, y - g, 1.4, g * 2);
-  }
   for (let i = 0; i < n; i++) {
     const bx = x + (i - (n - 1) / 2) * pitch;
     const off = Math.abs(i - (n - 1) / 2) / ((n - 1) / 2);
@@ -766,15 +800,19 @@ function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
   c.fillRect(x - g, y - g, g * 2, g * 2);
   c.restore();
   const seed = Math.floor(s.tick / (low ? 30 : 5)) + 3;
-  coreArcs(c, L, seed, m.over && m.gold > 0.4 ? [255, 238, 184] : col, m.red > 0.4 ? "#FFE1E8" : m.gold > 0.4 ? "#FFFFF2" : "#E8FEFF", m.wild);
   if (m.gold > 0.05 && m.over) {
-    // Held to the buzzer: the core blazes pale gold and crackles all round its glass.
+    // Held to the buzzer: the core blazes pale gold.
     additive(c, true);
     glow(c, x, y, r * 1.45, [255, 236, 186], 0.2 * m.gold);
     additive(c, false);
-    crackle(c, L, seed, [255, 240, 190], "#FFFFFF", m.gold);
   }
-  if (m.red > 0.05 && m.over) crackle(c, L, seed, [255, 70, 110], "#FFE6EC", m.red);
+  boltsIn(c, box, "reactor2-arcs", `${seed}:${look}:${x}:${y}:${r}`, 1, unit, (k) => {
+    const qc = lightOf(q);
+    coreArcs(k, L, seed, q.over && q.gold > 0.4 ? [255, 238, 184] : qc, q.red > 0.4 ? "#FFE1E8" : q.gold > 0.4 ? "#FFFFF2" : "#E8FEFF", q.wild);
+    // Over: it crackles all round its glass.
+    if (q.over && q.gold > 0.05) crackle(k, L, seed, [255, 240, 190], "#FFFFFF", q.gold);
+    if (q.over && q.red > 0.05) crackle(k, L, seed, [255, 70, 110], "#FFE6EC", q.red);
+  });
 }
 
 /* ============================== The words over the columns ============================== */
@@ -908,30 +946,44 @@ function column(c: Ctx, L: Rc2Layout, s: RcState, gi: number, m: Mood, low: bool
   // The light in the tube, and what it throws on the plate behind it.
   if (!low) {
     glow(c, x, y - 2, 50, col, 0.34 + 0.3 * hot);
-    c.fillStyle = linear(c, x - 44, 0, x + 44, 0, [[0, rgba(col, 0)], [0.24, rgba(col, 0.09)], [0.5, rgba(col, 0.16)], [0.76, rgba(col, 0.09)], [1, rgba(col, 0)]]);
-    c.fillRect(x - 44, y, 88, (L.foot - y) * 0.6);
-    for (let i = 0; i < 5; i++) {
-      c.globalAlpha *= 0.72;
-      c.fillRect(x - 44, y + (L.foot - y) * (0.6 + i * 0.09), 88, (L.foot - y) * 0.09);
-    }
-    c.globalAlpha /= 0.72 ** 5;
+    // Thrown light: even down most of the tube, then dying away to its foot.
+    drawSprite(c, `reactor2-throw:${gi}`, x - 44, y, 88, Math.max(1, L.foot - y), (g) => {
+      const tall = 100;
+      g.save();
+      g.scale(1, Math.max(1, L.foot - y) / tall);
+      g.fillStyle = linear(g, 0, 0, 88, 0, [[0, rgba(col, 0)], [0.24, rgba(col, 0.09)], [0.5, rgba(col, 0.16)], [0.76, rgba(col, 0.09)], [1, rgba(col, 0)]]);
+      g.fillRect(0, 0, 88, 60);
+      for (let i = 0; i < 10; i++) {
+        g.globalAlpha = 1 - (i + 1) / 11;
+        g.fillRect(0, 60 + i * 4, 88, 4);
+      }
+      g.restore();
+    });
   }
   const H = L.foot - L.top;
-  const n = 32;
-  const step = H / n;
-  c.save();
-  c.beginPath();
-  c.rect(x - 19, y, 38, L.foot - y + 1);
-  c.clip();
-  c.fillStyle = gi === RC_HEAT
-    ? linear(c, x - 19, 0, x + 19, 0, [[0, "#B81A3A"], [0.12, "#FA2B4C"], [0.27, "#FF4564"], [0.38, "#FF6F86"], [0.5, "#FFA2AF"], [0.62, "#FF6F86"], [0.73, "#FF4564"], [0.88, "#FA2B4C"], [1, "#B81A3A"]])
+  const fill = (g: Ctx) => {
+    const n = 32;
+    const step = H / n;
+    g.fillStyle = gi === RC_HEAT
+    ? linear(g, 0, 0, 38, 0, [[0, "#B81A3A"], [0.12, "#FA2B4C"], [0.27, "#FF4564"], [0.38, "#FF6F86"], [0.5, "#FFA2AF"], [0.62, "#FF6F86"], [0.73, "#FF4564"], [0.88, "#FA2B4C"], [1, "#B81A3A"]])
     : gi === RC_POWER
-      ? linear(c, x - 19, 0, x + 19, 0, [[0, "#D88E35"], [0.12, "#FBB750"], [0.27, "#FFDD72"], [0.38, "#FFF894"], [0.5, "#FFFFBB"], [0.62, "#FFF894"], [0.73, "#FFDD72"], [0.88, "#FBB750"], [1, "#D88E35"]])
-      : linear(c, x - 19, 0, x + 19, 0, [[0, "#0584AC"], [0.12, "#0CB6DE"], [0.27, "#12E4FD"], [0.38, "#48FAFF"], [0.5, "#A2FFFF"], [0.62, "#48FAFF"], [0.73, "#12E4FD"], [0.88, "#0CB6DE"], [1, "#0584AC"]]);
-  c.fillRect(x - 18.5, y, 37, L.foot - y);
-  c.fillStyle = "rgba(8,10,16,0.62)";
-  for (let r = 1; r < n; r++) c.fillRect(x - 19, L.top + r * step - 0.7, 38, Math.min(1.3, step * 0.24));
-  c.restore();
+      ? linear(g, 0, 0, 38, 0, [[0, "#D88E35"], [0.12, "#FBB750"], [0.27, "#FFDD72"], [0.38, "#FFF894"], [0.5, "#FFFFBB"], [0.62, "#FFF894"], [0.73, "#FFDD72"], [0.88, "#FBB750"], [1, "#D88E35"]])
+      : linear(g, 0, 0, 38, 0, [[0, "#0584AC"], [0.12, "#0CB6DE"], [0.27, "#12E4FD"], [0.38, "#48FAFF"], [0.5, "#A2FFFF"], [0.62, "#48FAFF"], [0.73, "#12E4FD"], [0.88, "#0CB6DE"], [1, "#0584AC"]]);
+    g.fillRect(0.5, 0, 37, H);
+    g.fillStyle = "rgba(8,10,16,0.62)";
+    for (let r = 1; r < n; r++) g.fillRect(0, r * step - 0.7, 38, Math.min(1.3, step * 0.24));
+  };
+  const art = sprite(`reactor2-fill:${gi}:${H.toFixed(1)}:${unit}`, 38, H, fill, unit);
+  if (art && typeof c.drawImage === "function") lay(c, art, x - 19, L.top, unit, [{ x: 0, y: y - L.top, w: 38, h: L.foot - y }]);
+  else {
+    c.save();
+    c.beginPath();
+    c.rect(x - 19, y, 38, L.foot - y);
+    c.clip();
+    c.translate(x - 19, L.top);
+    fill(c);
+    c.restore();
+  }
   c.fillStyle = linear(c, 0, y - 22, 0, y, [[0, rgba(col, 0)], [1, rgba(col, 0.34)]]);
   c.fillRect(x - 18.5, Math.max(L.top, y - 22), 37, y - Math.max(L.top, y - 22));
 
@@ -1290,6 +1342,14 @@ function crack(c: Ctx, x: number, y: number, reach: number, seed: number, k: num
     }
 }
 
+/** A crack as a picture, painted again only as it grows. */
+function keptCrack(c: Ctx, slot: string, x: number, y: number, reach: number, seed: number, k: number, arms: number, squash: number): void {
+  const at = Math.round(clamp01(k) * 24) / 24;
+  if (at <= 0) return;
+  const far = reach * 1.6;
+  keepIn(c, { x: x - far, y: y - far, w: far * 2, h: far * 2 }, slot, `${at}:${x}:${y}:${reach}`, 1, unit, (g) => crack(g, x, y, reach, seed, at, arms, squash));
+}
+
 const WHITE_GOLD = "#FFF8DC";
 
 /** A slim star: a tall blade, a long thin line across and four fine rays. */
@@ -1315,7 +1375,8 @@ function spike(c: Ctx, x: number, y: number, across: number, down: number, core:
 function finishWin(c: Ctx, L: Rc2Layout, s: RcState, p: number, low: boolean): void {
   const { core, turb } = L;
   const beat = Math.floor(p * 45) + s.finishTick;
-  const whole = { x: 0, y: 0, w: L.W, h: L.A };
+  const sky = Math.max(0, core.y - core.r * 1.3);
+  const whole = { x: 0, y: sky, w: L.W, h: L.top + 44 - sky };
   const burst = pulse(p, 0.03, 0.09, 0.24, 0.46);
   if (burst > 0) {
     additive(c, true);
@@ -1408,7 +1469,8 @@ function finishHeat(c: Ctx, L: Rc2Layout, s: RcState, p: number, low: boolean): 
   const hy = L.top + 14;
   const beat = Math.floor(p * 45) + s.finishTick;
   const still = p >= 0.8 ? 5 : beat;
-  const whole = { x: 0, y: 0, w: L.W, h: L.A };
+  const sky = Math.max(0, core.y - core.r * 1.2);
+  const whole = { x: 0, y: sky, w: L.W, h: (L.top + L.foot) / 2 + 90 - sky };
   // The fire at the head of the column.
   const blaze = pulse(p, 0.02, 0.08, 0.24, 0.46);
   additive(c, true);
@@ -1418,7 +1480,7 @@ function finishHeat(c: Ctx, L: Rc2Layout, s: RcState, p: number, low: boolean): 
   needles(c, hx, hy, low ? 24 : 92, 168, span(p, 0.03, 0.62), 5, ["#FF3E62", "#FF6F92", "#FFA0B6"], 90);
   // What is left behind: the column split and black, with a hot edge.
   const split1 = easeOut(span(p, 0.1, 0.4));
-  crack(c, hx + 2, hy + 4, Math.min(86, (L.foot - L.top) * 0.32), 41, split1, 9, 0.95);
+  keptCrack(c, "reactor2-crack-a", hx + 2, hy + 4, Math.min(86, (L.foot - L.top) * 0.32), 41, split1, 9, 0.95);
   // Black pieces of its cap, thrown a little way and left there.
   if (split1 > 0)
     for (let i = 0; i < 6; i++) {
@@ -1482,7 +1544,7 @@ function finishHeat(c: Ctx, L: Rc2Layout, s: RcState, p: number, low: boolean): 
     c.closePath();
     light(c, [255, 50, 140], "#FF86BC", 2.8, a, 9);
   }
-  crack(c, core.x, core.y, core.r * 1.14, 77, easeOut(span(p, 0.42, 0.6)), 9);
+  keptCrack(c, "reactor2-crack-b", core.x, core.y, core.r * 1.14, 77, easeOut(span(p, 0.42, 0.6)), 9, 1);
   const flash = pulse(p, 0.29, 0.36, 0.43, 0.54);
   if (flash > 0) {
     additive(c, true);
