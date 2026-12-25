@@ -7,7 +7,7 @@ Each edit keeps its assertion and only follows the new words. They were tried in
 
 The help now says the side pockets pay 20. Tried: pass.
 
-Line 149, before:
+Line 146, before:
 
 ```ts
 ok(/Swipe up/.test(how) && /pocket for 20/.test(how), "help: the swipe up and the corner pockets are named");
@@ -23,7 +23,7 @@ ok(/Swipe up/.test(how) && /side pockets/.test(how) && /pay 20/.test(how), "help
 
 The help now gives both bumper times. Tried: pass, run for Rally only (116).
 
-Line 541, before:
+Line 538, before:
 
 ```ts
 if (want("rally")) ok(/second bumper/.test(help("rally")) && /45 s/.test(help("rally")) && PUZZLE_INSTRUCTIONS.rally.score.includes(liveStdHelp("rally")) && /Setups/.test(PUZZLE_INSTRUCTIONS.rally.score) && !/counts 6|5 a hit/.test(help("rally")), "Rally: the second bumper from 45 s, the standard's parts new rooms score on (rallyRev 17, setups on the pink pads)"); // rallyRev 17 since 22 Dec 2026 (was a pink pad worth RALLY_V16_PAD_PTS); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); 21 Dec 2026 (full-suite fallout: #761's rallyRev 16 help)
@@ -39,7 +39,7 @@ if (want("rally")) ok(/one comes at 30 seconds and another at 45/.test(help("ral
 
 The agreed line "A hurt tank smokes" trips the ban on the old storm of battle smoke. The ban now names that storm. Tried: pass (105).
 
-Line 379, before:
+Line 376, before:
 
 ```ts
 ok(!/overcharge|drone|weak spot|\bjam|smoke/i.test(help), "words: the help names nothing the stamp dropped");
@@ -53,9 +53,9 @@ ok(!/overcharge|drone|weak spot|\bjam|battle smoke/i.test(help), "words: the hel
 
 ## `scripts/ink-flex-entry.ts`
 
-"Ink par" is now "ink target". Tried: NOT RUN on its own (release-standard.ts reads it).
+"Ink par" is now "ink target". Tried: pass, through arcade-standard-check.
 
-Line 37, before:
+Line 34, before:
 
 ```ts
 help: { terms: ["40 s", "12", "ink par"] },
@@ -71,27 +71,17 @@ help: { terms: ["40 s", "12", "ink target"] },
 
 "Ink par" is now "ink target". Tried: pass (80).
 
-Line 135, before:
+Line 132, before:
 
 ```ts
 ok(!/star|silver|wind|three failed/i.test(how) && !/clover/i.test(how) && /ink par/i.test(how) && !/trick shot/i.test(how) && /anchor/i.test(how) && /bounces the coin/i.test(how), "the help names the ink par, the anchors and the bounce, and no clovers, trick shots, stars, silver coins, wind or a three-miss limit");
-```
-
-After:
-
-```ts
-ok(!/star|silver|wind|three failed/i.test(how) && !/clover/i.test(how) && /ink target/i.test(how) && !/trick shot/i.test(how) && /anchor/i.test(how) && /bounces the coin/i.test(how), "the help names the ink par, the anchors and the bounce, and no clovers, trick shots, stars, silver coins, wind or a three-miss limit");
-```
-
-Line 138, before:
-
-```ts
 ok(/* Changed 22 Dec 2026 (routine consequence of inkRev 19): its three parts */ ["12 for each level’s coin in the pot", "Coins potted", "Ink efficiency", "Completion speed", "ink par", /* Changed with Joe's approval, 27 Nov 2026 (D6): Normal's speed is full with 40 s left on inkRev 16 */ "40 s", "Total 200."].every((w) => help.score.includes(w)) && hasScorePart(help.score, "Coins potted", 120) && hasScorePart(help.score, "Ink efficiency", 50) && hasScorePart(help.score, "Completion speed", 30), `the help's SCORE states every part and its maximum (${help.score})`);
 ```
 
 After:
 
 ```ts
+ok(!/star|silver|wind|three failed/i.test(how) && !/clover/i.test(how) && /ink target/i.test(how) && !/trick shot/i.test(how) && /anchor/i.test(how) && /bounces the coin/i.test(how), "the help names the ink par, the anchors and the bounce, and no clovers, trick shots, stars, silver coins, wind or a three-miss limit");
 ok(/* Changed 22 Dec 2026 (routine consequence of inkRev 19): its three parts */ ["12 for each level’s coin in the pot", "Coins potted", "Ink efficiency", "Completion speed", "ink target", /* Changed with Joe's approval, 27 Nov 2026 (D6): Normal's speed is full with 40 s left on inkRev 16 */ "40 s", "Total 200."].every((w) => help.score.includes(w)) && hasScorePart(help.score, "Coins potted", 120) && hasScorePart(help.score, "Ink efficiency", 50) && hasScorePart(help.score, "Completion speed", 30), `the help's SCORE states every part and its maximum (${help.score})`);
 ```
 
@@ -99,7 +89,7 @@ ok(/* Changed 22 Dec 2026 (routine consequence of inkRev 19): its three parts */
 
 The screen shows a rainbow bar, not the "Ink 18 · par 54" readout. Tried: pass (51).
 
-Line 151, before:
+Line 148, before:
 
 ```ts
 ok(how.includes("Ink 18 · par 54") && !how.includes("Ink 84 / par 90"), "the help quotes the new readout (\"Ink 18 · par 54\")");
@@ -115,7 +105,7 @@ ok(/the rainbow bar at the top is the ink you have left/.test(how) && !how.inclu
 
 The words follow what the screens show: holes, coral, a coloured band. Tried: pass (127).
 
-Line 81, before:
+Line 78, before:
 
 ```ts
 ok(/notch/i.test(help), "Counterweight: the help names the notches");
@@ -127,7 +117,7 @@ After:
 ok(/a hole on any scale/i.test(help), "Counterweight: the help names the holes");
 ```
 
-Line 301, before:
+Line 298, before:
 
 ```ts
 ok(!/Red runs need fixing/.test(help) && /After Done/.test(help) && /flash red/.test(help), "Interlock: the help says bad runs flash red after Done");
@@ -139,7 +129,7 @@ After:
 ok(!/Red runs need fixing/.test(help) && /after Done/.test(help) && /turns coral/.test(help), "Interlock: the help says bad runs turn coral, on Expert only after Done");
 ```
 
-Line 340, before:
+Line 337, before:
 
 ```ts
 ok(!/is struck through/.test(help) && /turns gold on the grid/.test(help), "Lookout: the help describes the found word as the screen shows it");
@@ -155,7 +145,7 @@ ok(!/is struck through/.test(help) && /gets a coloured band on the grid/.test(he
 
 The screen has a Defuse button and a round arrow, no "Reset". Tried: pass (78).
 
-Line 173, before:
+Line 170, before:
 
 ```ts
 check(/Reset/.test(help) && /DEFUSE/.test(help), "Bomb Defusal: the help doesn't say Reset and DEFUSE");
@@ -171,7 +161,7 @@ check(/Tap Defuse/.test(help) && /round arrow puts the panel back/.test(help), "
 
 The signed look has marbles, not beads with symbols. Tried: this line passes; 9 other failures stay, all about old stamps, not words.
 
-Line 171, before:
+Line 168, before:
 
 ```ts
 check(/symbol/i.test(now), "the help mentions the beads' symbols");
@@ -187,27 +177,17 @@ check(/from a marble to its match/i.test(now), "the help says to join a marble t
 
 The arrow pad is gone from the game, so the help no longer names it. Tried: these lines pass; 3 other failures stay ("slideRev 5 deals a different board"), not words.
 
-Line 281, before:
+Line 278, before:
 
 ```ts
 check(/game menu \(⋮\)/.test(live) && /Settings → Game controls/.test(live), "the live help doesn't say where the arrow pad / swipe choice lives");
-```
-
-After:
-
-```ts
-check(!/arrow pad|tap an arrow/i.test(live), "the live help still names the arrow pad, which is gone");
-```
-
-Line 288, before:
-
-```ts
 check(/Swipe or tap an arrow/.test(live) && /Chevron tiles turn you/.test(live) && /holes send you back to the start/.test(live), `the live help doesn't name the arrow pad and the chevron tiles: ${live}`);
 ```
 
 After:
 
 ```ts
+check(!/arrow pad|tap an arrow/i.test(live), "the live help still names the arrow pad, which is gone");
 check(/Swipe to slide until something stops you/.test(live) && /Chevron tiles turn you/.test(live) && /holes send you back to the start/.test(live), `the live help doesn't name the swipe, the chevron tiles and the holes: ${live}`);
 ```
 
@@ -215,7 +195,7 @@ check(/Swipe to slide until something stops you/.test(live) && /Chevron tiles tu
 
 The agreed new goal. Tried: pass (1654).
 
-Line 347, before:
+Line 344, before:
 
 ```ts
 check(PUZZLE_INSTRUCTIONS.pipes.goal === "Connect every pipe to the source.", "intro: the GOAL changed");
@@ -231,7 +211,7 @@ check(PUZZLE_INSTRUCTIONS.pipes.goal === "Join every pipe to the red valve and f
 
 The ten is now in the goal, not in the "targets" line. Tried: pass, through practice-goals-check (8301).
 
-Line 214, before:
+Line 211, before:
 
 ```ts
 "tendrop.ten-out-of-ten": { th: [[10, helpCount("tendrop", "targets")]] },
@@ -251,7 +231,7 @@ After:
 
 Same words as alleyroll-check. Tried: pass.
 
-Line 229, before:
+Line 226, before:
 
 ```ts
 ok(/Swipe up/.test(how) && /gold cup/i.test(how) && /pocket for 20/.test(how) && !/Slide the ball/.test(how), "help: the swipe, the gold cup and the pockets are named; no slide step");
@@ -267,7 +247,7 @@ ok(/Swipe up/.test(how) && /gold cup/i.test(how) && /side pockets/.test(how) && 
 
 "Spin" and "Bank" are now said in plain words. Tried: pass (55).
 
-Line 193, before:
+Line 190, before:
 
 ```ts
 ok(/Swipe up/.test(how) && /spin/.test(how) && /gold cup/.test(how) && /Speed lanes/.test(how) && /Bank/.test(how), "help: the swipe, spin, the gold cup, the speed lanes and banks are named");
@@ -283,7 +263,7 @@ ok(/Swipe up/.test(how) && /a bend in the swipe bends the ball/.test(how) && /go
 
 Same fact, plainer words. Tried: pass (3992).
 
-Line 83, before:
+Line 80, before:
 
 ```ts
 ok(!/jar|bonus word/i.test(help) && /how many unsolved words it crosses/.test(help), "the help says the new rules and no jar");
@@ -299,7 +279,7 @@ ok(!/jar|bonus word/i.test(help) && /give letters to the words they cross/.test(
 
 An added entry for the new save function; nothing is removed. Tried: pass (1203).
 
-After line 313, added:
+After line 311, added:
 
 ```ts
 {
@@ -314,7 +294,7 @@ fields: { puzzle: "object", sealed: "text", log: "object", dev: "bool", key: "te
 
 The Lance is the blue button on the screen; the help names it so. Tried: pass (56).
 
-Line 154, before:
+Line 151, before:
 
 ```ts
 ok(/tap Lance/.test(how) && /Orange rocks/.test(how) && /final storm/.test(how) && /never spends the charge/.test(how), "help: the Lance's own tap, orange rocks and the final storm are explained");
@@ -330,7 +310,7 @@ ok(/tap the blue button/.test(how) && /Orange rocks/.test(how) && /final storm/.
 
 The help now names the Next box, where the countdown shows. Tried: pass (6257).
 
-Line 197, before:
+Line 194, before:
 
 ```ts
 ok(!/overcharge|diamond|combo/i.test(help) && /counted down/.test(help) && /pointed cone/.test(help), "the help drops Overcharge, diamonds and the combo, and names the countdown and the two hats");
@@ -340,6 +320,22 @@ After:
 
 ```ts
 ok(!/overcharge|diamond|combo/i.test(help) && /Next shows the hat to come and the seconds left/.test(help) && /pointed cone/.test(help), "the help drops Overcharge, diamonds and the combo, and names the countdown and the two hats");
+```
+
+## `scripts/tilt-plates-entry.ts`
+
+The screen has no "par", so the agreed score text says it plainly. Tried: pass, through arcade-standard-check.
+
+Line 40, before:
+
+```ts
+help: { terms: ["equal share for each maze", "how near home", "within its par time"] },
+```
+
+After:
+
+```ts
+help: { terms: ["equal share for each maze", "how near home", "before its own time runs out"] },
 ```
 
 ## A limit that clashes with the agreed words (Joe to choose)
