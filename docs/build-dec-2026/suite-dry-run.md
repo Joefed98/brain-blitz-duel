@@ -76,7 +76,7 @@ The head has since moved to `9b81fe99` (placings, accessibility, intro demos; 19
 | f | skyline-overhaul-check.ts | fail | 23 s | FAIL: 1 of 1895 High Rise overhaul checks | 1 of 1895; only the summary read. Not confirmed. | listed there as fixed |
 | f | sound-on-demand-check.ts | fail | 59 s | FAIL the intro's Ready waits for the game's sounds | The intro Ready button should wait for the game sounds (1 of 1414). Could be a real fault from the looks merges. Not confirmed. | no |
 | f | wordhunt-levels-check.ts | fail | 2 s | AssertionError: hard 6101: a 6 × 6 board | Hard seed 6101 does not deal the 6 x 6 board the check expects. Not confirmed. | no |
-| f | attention-redesign-ladder-check.ts@1/3 | fail | 258 s | FAIL maze: the elite reaches 200 on expert (0) no less often than on hard (0) | not read yet | no |
+| f | attention-redesign-ladder-check.ts@1/3 | fail | 258 s | FAIL maze: the elite reaches 200 on expert (0) no less often than on hard (0) | The elite bot never reaches 200 on Maze at hard or expert (0 and 0), and the check wants fewer on each harder level. Could mean those levels can't be finished for 200 in practice; needs a look. | no |
 | g | arcade-review-fixes-check.ts | fail | 5 s | FAIL arcade-review-fixes-check: 1 failed, 97 passed | Hover HUD should name the gold stars it counts; likely the looks changed the HUD. Not confirmed. | still failing there |
 | g | arcade-tuning-g1-check.ts | fail | 2 s | FAIL arcade-tuning-g1: 1 of 2098 checks failed | Likely stale stamp: Breaker demo stamps the check names are older than the dealt one. Not confirmed. | no |
 | g | arcade-tuning-g2-check.ts | fail | 4 s | FAIL arcade-tuning-g2: 6 of 187892 checks failed | Likely stale stamp: rooms deal a newer beatRev (and stage sizes follow it). | no |
