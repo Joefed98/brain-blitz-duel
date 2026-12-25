@@ -1045,7 +1045,7 @@
   place-items: center;
   border-radius: 10px;
   background: radial-gradient(110% 95% at 25% 24%, #fffef6 0%, #fff8ea 30%, #fff3df 52%, #f0e5cb 88%, #ece0c4 100%);
-  box-shadow: 0 -0.5px 0 0.5px #fffdf4, inset 0 -2px 2px -1px rgb(150 122 80 / 0.5), 0 3px 0 #a18a6c, 0 5px 5px 1px rgb(2 28 22 / 0.7);
+  box-shadow: inset 0 1px 0.5px #fffdf4, inset 0 -1px 1px rgb(168 142 100 / 0.45), 0 1.5px 0 #b9a68a, 0 3px 0 #98826a, 0 5px 5px rgb(2 28 22 / 0.75), 0 2px 7px rgb(2 28 22 / 0.4);
 }
 .tr-marks {
   --m: min(38px, 25cqh, 40cqw);
@@ -1067,8 +1067,8 @@
 .tr-tile::after {
   content: "";
   position: absolute;
-  inset: -1.5px -1.5px -2.5px;
-  border: 3px solid #ffab2e;
+  inset: -1.5px -1.5px -1px;
+  border: 3px solid #ffae35;
   border-radius: 12px;
   opacity: 0;
   pointer-events: none;
@@ -1088,6 +1088,10 @@
 }
 .tr-tile:active .tr-face {
   transform: translateY(2px);
+}
+/* Ivory is near white already: a pointer over it lifts the tile only a little. */
+.look[data-look="trio"] .tr-tile[data-trio-card]:not(:disabled):hover {
+  filter: brightness(1.02);
 }
 .tr-tile:focus-visible {
   outline: 2px solid #fff;
@@ -1117,8 +1121,22 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(110% 95% at 25% 24%, rgb(255 255 250 / 0.7), rgb(255 244 210 / 0.6) 50%, rgb(255 222 146 / 0.75) 100%);
+  background: radial-gradient(110% 95% at 25% 24%, rgb(255 255 250 / 0.7), rgb(255 246 214 / 0.65) 46%, rgb(255 226 152 / 0.85) 100%);
   animation: tr-warm 900ms ease-out both;
+}
+/* The marks sink into the light a little; the gilt frame stands over it. */
+.tr-table[data-ending="win"] .tr-marks {
+  opacity: 0.82;
+  animation: tr-fade 900ms ease-out;
+}
+.tr-table[data-ending="win"] .tr-tile[data-turn] .tr-face::before {
+  inset: 4px;
+  border-radius: 7px;
+}
+@keyframes tr-fade {
+  from {
+    opacity: 1;
+  }
 }
 .tr-face .tr-marks {
   position: relative;
@@ -1148,7 +1166,7 @@
 .tr-flip .tr-face {
   backface-visibility: hidden;
   transform: translateZ(4px);
-  box-shadow: inset 0 0 0 4px #ffbd2e, inset 0 0 0 5px #fff0b4;
+  box-shadow: inset 0 0 0 4px #ffba24, inset 0 0 0 5px #fff0b4;
 }
 /* The tile that stood there turns away; the claimed one comes round. */
 .tr-was {
@@ -1199,6 +1217,30 @@
   border-radius: 11px;
   border: 2px solid #d9a63d;
   background: radial-gradient(circle, rgb(108 150 92 / 0.9), rgb(24 100 76 / 0.6) 75%);
+}
+/* Two strokes of its turn beside the tile while it is in the air. */
+.tr-socket::after {
+  content: "";
+  position: absolute;
+  inset: 26% -3% 22% 40%;
+  border: solid #f3dc92;
+  border-width: 0 2px 0 0;
+  border-radius: 50%;
+  box-shadow: 5px 0 0 -3px #f3dc92;
+  opacity: 0;
+  animation: tr-swish 1650ms var(--at) linear both;
+}
+@keyframes tr-swish {
+  0%,
+  16%,
+  92%,
+  100% {
+    opacity: 0;
+  }
+  34%,
+  72% {
+    opacity: 0.9;
+  }
 }
 @keyframes tr-turn {
   0% {
@@ -1359,14 +1401,14 @@
   place-items: start center;
   padding-top: 7px;
   border-radius: 20px;
-  background: linear-gradient(180deg, #ffe478, #fcc22f 48%, #cf7d12);
+  background: linear-gradient(180deg, #ffe981, #fdc52f 52%, #cd7612);
   color: #4b210b;
   font-size: 48px;
   line-height: 52px;
   font-weight: 900;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 4px 6px rgb(30 14 0 / 0.35);
+  box-shadow: 0 3px 7px rgb(30 14 0 / 0.45);
 }
 .tr-box-score[data-pending] {
   font-size: 18px;
@@ -1419,20 +1461,20 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 30px;
+  top: 33px;
   text-align: center;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  text-shadow: 0 1.5px 0.5px rgb(20 14 44 / 0.7);
 }
 .tr-box-piece[data-piece="wedge"] p {
-  top: 64px;
+  top: 66px;
 }
 .tr-box-piece[data-piece="bolt"] p {
-  top: 27px;
+  top: 39px;
   right: 6px;
 }
 .tr-box-piece b {
   display: block;
-  font-size: 23px;
+  font-size: 24px;
   line-height: 25px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
@@ -1444,9 +1486,9 @@
 }
 .tr-box-piece span {
   display: block;
-  font-size: 12.5px;
-  line-height: 18px;
-  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 800;
 }
 @keyframes tr-box-snap {
   from {
@@ -1470,13 +1512,13 @@
   place-items: center;
   padding: 2px 14px;
   border-radius: 12px;
-  background: linear-gradient(180deg, #0a5a4a, #04382f);
+  background: linear-gradient(180deg, #0b6150, #053b32 90%);
   color: #fff3c4;
   text-align: center;
-  font-size: 13.5px;
-  line-height: 15px;
-  font-weight: 700;
-  box-shadow: 0 2px 3px rgb(0 0 0 / 0.35);
+  font-size: 15px;
+  line-height: 17px;
+  font-weight: 800;
+  box-shadow: inset 0 1px 0 rgb(90 190 160 / 0.35), 0 3px 5px rgb(0 0 0 / 0.45);
 }
 .tr-box-button {
   position: relative;
@@ -1486,11 +1528,11 @@
   margin-top: -1px;
   border: 0;
   border-radius: 9px;
-  background: linear-gradient(180deg, #ffe07c, #fdc647);
+  background: linear-gradient(180deg, #ffe07c, #ffcf58 55%, #f2b640);
   color: #4b210b;
-  font-size: 16px;
+  font-size: 17.5px;
   font-weight: 800;
-  box-shadow: 0 4px 0 #b4710f, 0 7px 7px rgb(10 10 0 / 0.4);
+  box-shadow: inset 0 0 0 1px #ffeaa0, 0 4px 0 #b4710f, 0 7px 7px rgb(10 10 0 / 0.45);
 }
 .tr-box-button::after {
   content: "";
@@ -1501,7 +1543,8 @@
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .tr-glint {
+  .tr-glint,
+  .tr-socket::after {
     animation: none;
   }
   .tr-box-piece,

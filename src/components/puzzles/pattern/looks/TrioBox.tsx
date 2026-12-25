@@ -1,7 +1,7 @@
 /** Trio's performance box: a red crest, a green wedge and a violet bolt of enamel snap onto gold rails under the score. */
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
-const CREST = "M3 3h100v66c0 28-28 46-50 55C31 115 3 97 3 69z";
+const CREST = "M3 3h100v70l-8 17-21 20-21 13-21-13-21-20-8-17z";
 const WEDGE = "M56 4 110 126H2z";
 const BOLT = "M36 3h72L84 51h24L18 128l20-50H4z";
 
@@ -27,12 +27,13 @@ export function TrioBox() {
             <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true">
               <defs>
                 <linearGradient id={`tr-${name}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop stopColor={["#ee3f5e", "#0fb59f", "#a565ff"][i]} />
+                  <stop stopColor={["#ee3c5b", "#04b3a2", "#a35cff"][i]} />
                   <stop offset="1" stopColor={["#93102d", "#035c52", "#51249f"][i]} />
                 </linearGradient>
               </defs>
-              <path d={d} fill={`url(#tr-${name})`} stroke="#6d4312" strokeWidth="6" strokeLinejoin="round" />
-              <path d={d} fill="none" stroke="#ffe08a" strokeWidth="3" strokeLinejoin="round" />
+              <path d={d} fill={`url(#tr-${name})`} stroke="#6d4312" strokeWidth="5.6" strokeLinejoin="round" />
+              <path d={d} fill="none" stroke="#f0b94c" strokeWidth="4" strokeLinejoin="round" />
+              <path d={d} fill="none" stroke="#ffe79b" strokeWidth="2.4" strokeLinejoin="round" />
               {!part ? <path d={name === "wedge" ? "M40 84h32M38 92h36M36 100h40" : "M48 38h34M45 46h34M42 54h34"} stroke="#fff" strokeOpacity=".45" strokeWidth="1.5" /> : null}
             </svg>
             {part ? (
