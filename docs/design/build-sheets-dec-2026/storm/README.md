@@ -11,4 +11,6 @@ Made by `bun scripts/shots/signed-compare.ts storm`. Every difference, however s
 | [finish-loss-struck.jpg](finish-loss-struck.jpg) | no cloud bank or paving (2); the spark is where the run left it | no cloud bank or paving (2); the spark is where the run left it |
 | [finish-win.jpg](finish-win.jpg) | no cloud bank or paving (2); the spark is where the run left it | no cloud bank or paving (2); the spark is where the run left it |
 
+[before-after.jpg](before-after.jpg) puts four signed moments beside the build before and after the 25 December polish pass.
+
 Numbers in brackets: `docs/build-dec-2026/differences/storm.md`.

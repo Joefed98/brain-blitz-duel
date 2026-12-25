@@ -15,4 +15,6 @@ Sheets: `docs/design/build-sheets-dec-2026/circuit/`. Most visible first.
 
 **Struck on 24 December, seen on the sheets:** the win (thin gold wave, pale outlines on the trail, slim stars, the two rim stars to the sparks and the Overdrive bar); the break (dark ember plate, wide cracks edged red, slimmer flare); "Sparks retained" for "Sparks kept"; the box 12 px high at 375x667; the three stored parts in their chips; "All three sparks intact." on a win, or "108 fresh tiles at the buzzer." when a spark was lost on the way.
 
+**Struck on 25 December (the polish pass), seen on the sheets and beside the signed pictures:** the live wire's soft light and white core, and its spark's fine needles; the red spark at the break, which was missing from the marked route; the flat, evenly lit tiles without a hard rim; the burnt trail's red wash; the Overdrive bar's cradle and soft edge; the win, the break and the lost pulse at their signed beats, with needles for splinters, the running star, the long bolt and the thin angular cracks; the box chips' gold pins and teal rims. Before, after and signed side by side: `before-after.jpg` in the sheets' folder.
+
 Lengths: win 3,600 ms, losses 3,400 ms. Reduced motion shows the settled last frame.

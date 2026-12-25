@@ -11,4 +11,6 @@ Made by `bun scripts/shots/signed-compare.ts chargebank`. Every difference, howe
 | [look-easy.jpg](look-easy.jpg) | figures and lamps are the run's own (3); "+320" shows only as a gain lands | figures and lamps are the run's own (3); "+320" shows only as a gain lands |
 | [look-expert.jpg](look-expert.jpg) | figures and lamps are the run's own (3); "+320" shows only as a gain lands | figures and lamps are the run's own (3); "+320" shows only as a gain lands |
 
+[before-after.jpg](before-after.jpg) puts four signed moments beside the build before and after the 25 December polish pass.
+
 Numbers in brackets: `docs/build-dec-2026/differences/chargebank.md`.
