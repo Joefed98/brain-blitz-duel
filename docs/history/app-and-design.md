@@ -706,6 +706,24 @@
   Sheets and what is left: `docs/build-dec-2026/differences/app-screens.md`; `scripts/shots/app-screens-shots.ts` and
   `loading-mark-shots.ts` take the frames.
 
+- **Practice's flow and an honest GO (24 Dec 2026, Joe's brief on the audit's findings 1-5, 7, 10-13).** Display and flow only; no
+  room phase, clock, deal, score, stamp or stored data changed.
+  *GO* comes on the round's first drawn frame that takes taps, in rooms and Practice, never on a timer
+  (`src/components/moments/startGate.ts`): the 3-2-1's last picture stays over the play screen until then
+  (`screenHold.ts`, at most 1.5 s, and it takes every tap), then the word, the strike, the haptic and Practice's own clock start
+  together. An arcade run's first frame counts no time (`arcadeDelta`, `src/lib/arcade/clock.ts`).
+  *The count* is shown whole or without its numbers: Practice's runs on its own clock (`components/practice/introClock.ts`), which waits
+  for the screen under the loader and adds at most 250 ms a tick; a room phone that joins it late sees the bolt and "Get ready".
+  *A room* whose step was missed reads the room again 300 ms after the leader's own request, 1 s after GO for the others (was 3 s).
+  *Practice*: every load has its own number and a stale answer changes nothing; "Making a puzzle" offers Back and Try again after 4 s;
+  a slow score says so after 0.5 s and gives way to the result screen after 4 s; Back leaves a finished game; "First go" only
+  when the server says so; the offline banner promises Practice only with a game saved.
+  *Growing nodes* (finding 13) came from the measuring script's element handles, not the app: with none held, ten rounds stay flat.
+  *3D games*: a quick start keeps the loading picture until the board behind the count is drawn (at most 2.5 s), and in Practice the
+  run's first frame, with GO on it, is the 3D world's (`startCanWait`, at most 1.4 s of waiting). Never in a room: its clock is
+  running and has 3 s to spare after the run, so there GO comes on the 2D stand-in and the 3D world follows.
+  *An installed app's* board is hidden until the phone's geometry settles (PhoneShell): GO waits for that too.
+  Checks: `practice-flow-check`, `room-go-check`; frames `scripts/shots/round-flow-frames.ts`.
 - **Results and leaderboards to the signed mockups (24 Dec 2026, branch `claude/results-build-dec24`)**: standings, head
   to head, the winner reveal, the match finish and the leaderboards rebuilt to `docs/design/room-finish/final` (PR 846)
   with Joe's changes of 24 Dec. One slate background (`.jz-results-bg`, `PhoneShell results`) behind the whole page. The
