@@ -287,6 +287,30 @@ export function shards(c: Ctx, x: number, y: number, n: number, reach: number, k
   c.globalAlpha = was;
 }
 
+/** Fine straight needles thrown out from a point, long at first and thinner as they go. `k` 0 to 1 is how far they have run. */
+export function needles(c: Ctx, x: number, y: number, n: number, reach: number, k: number, seed: number, colours: readonly string[], sink: number): void {
+  if (k <= 0 || k >= 1) return;
+  const was = c.globalAlpha;
+  c.lineCap = "butt";
+  for (let i = 0; i < n; i++) {
+    const h = (j: number) => hash(seed + 3, i * 7 + j);
+    const ang = h(0) * TAU;
+    const far = reach * (0.3 + 0.7 * h(1));
+    const r = far * easeOut(k);
+    const len = (12 + 58 * h(2) ** 1.6) * (1 - 0.72 * k);
+    const px = x + Math.cos(ang) * (r + 8);
+    const py = y + Math.sin(ang) * (r + 8) + sink * k * k;
+    c.globalAlpha = was * clamp01((1 - k) * 2.2) * (0.62 + 0.38 * h(3));
+    c.strokeStyle = colours[Math.floor(h(4) * colours.length)]!;
+    c.lineWidth = 0.9 + 1.7 * h(5) ** 2;
+    c.beginPath();
+    c.moveTo(px, py);
+    c.lineTo(px + Math.cos(ang) * len, py + Math.sin(ang) * len);
+    c.stroke();
+  }
+  c.globalAlpha = was;
+}
+
 /** The Joulz bolt mark, centred, `s` px tall. */
 export function boltMark(c: Ctx, x: number, y: number, s: number): void {
   const k = s / 20;
