@@ -13,8 +13,6 @@ import { PIPES_VALVE_LEVELS } from "@/lib/levels/pattern/pipes.levels";
 import { BLOCK_JOIN_STD, FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, LASER_REV4_FULL_BY_S, PATTERN_STD, PIPES_VALVE_STD, PUSH_PLATE_STD, PUSH_STD } from "./patternRules";
 import { settingsFullByS } from "./plLevelSpeed";
 import { flowLevelTimes, laserLevelTimes } from "./patternText";
-import { gameLevelSettings } from "@/lib/levels/gameLevels";
-import { LEVEL_LABEL } from "@/lib/levels/levels";
 
 /** The levels whose full-speed time is not Normal's, from the level tables the grader reads. */
 function otherTimes(type: "unblock" | "blockparty" | "iceslide", normalS: number): string {
