@@ -51,7 +51,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // with main d9ceebcf0 (6 Dec 2026: up to 2,365 draws took every part to 40–43; 64 parts give about 37 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 64 → 80 parts on the full-suite batch of 6 Dec
   // 2026 (2,842 draws took every part to 44–45; 80 parts give about 36 a part), jobs unchanged.
-  "theme-check.tsx": { parts: 80, jobs: 8, prefix: "play-theme", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 80 → 96 parts on the looks batch's merges
+  // (25 Dec 2026: 3,234 draws took parts to 41; 96 parts give about 34 a part), jobs unchanged.
+  "theme-check.tsx": { parts: 96, jobs: 8, prefix: "play-theme", ceiling: 40 },
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts on the Number overhaul's
   // reveal screens (1,442 draws, about 34 a part).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts (the Word overhaul's level
@@ -129,7 +131,7 @@ export const SHARDS: Record<string, string[]> = {
   play8: ["bottom-clearance-check.ts@3/8", "arcade-device-bottom-check.ts@7/8", "arcade-room-practice-check.ts@3/3", "countdown-frames-check.ts@2/12"],
   // standard-live-check (29 Oct 2026: a production build of the app, then real practice rounds of nine standard puzzles
   // in Chromium, ~4 min) needs Chromium, so it rides on one of the lightest play jobs. In thirds since 25 Dec 2026: ~7.5 min
-  // whole now, past the 300 s limit per check.
+  // whole now, close to its 600 s limit.
   play9: ["bottom-clearance-check.ts@4/8", "arcade-device-bottom-check.ts@8/8", "standard-live-check.ts@1/3", "standard-live-check.ts@2/3", "standard-live-check.ts@3/3", "countdown-frames-check.ts@3/12"],
   // countdown-frames-check (24 Dec 2026: every frame up to GO, every way into a countdown and every live game at 375x667 and 390x844, ~2 min
   // a part with its dev server) is in twelfths on play7 to 14, 17, 18, 19 and 24.
