@@ -106,7 +106,8 @@ export function balanceLayout(width: number, height: number, n: number, pegs: re
     height,
     k,
     cx,
-    bars: tops.map((t) => ({ y: t, h: barH })),
+    // Ink only (nothing is pressed on a bar): the lower ones stand a hair further down, as painted.
+    bars: tops.map((t, i) => ({ y: t + (three ? i * (0.8 + 0.8 * short) : i * 0.7), h: barH })),
     scales: tops.map((t, i) => geometry(pegs[i]!, cx, k, t, zone)),
     tray: { y: trayY, h: trayH, x: cx - 186 * k, w: 372 * k },
     slot: (w) => ({ x: cx + (w - (cups - 1) / 2) * pitch, y: trayY + trayH / 2 + 3, r: slotR }),
@@ -123,9 +124,14 @@ export function lookTilt(pegs: number, left: number, right: number): number {
 
 const dip = (g: ScaleGeometry, tilt: number, peg: number) => Math.tan((tilt * Math.PI) / 180) * (g.holeX(peg) - g.cx);
 
+/** The drawing's own hair's breadth: the beams and plates are painted this far under the places the buttons use. */
+const INK = 0.7;
+/** The sun in the sky stands this share of the way down it (`.nl-sunset`). */
+const SUN = 0.391;
+
 const FACES = {
-  mine: { light: "#d9fff0", mid: "#7fefcf", dark: "#2fa58c", rim: "#69bfab", edge: "#1f6f60", ring: "#7f8f35", band: "#aebb66", shine: "#e4ebb4" },
-  fixed: { light: "#ffffff", mid: "#e3e5ea", dark: "#9aa2b2", rim: "#a7abad", edge: "#6d7377", ring: "#85898c", band: "#b7babc", shine: "#f1f2f3" },
+  mine: { light: "#d3fff1", mid: "#74ecc8", dark: "#239783", rim: ["#1d7f72", "#86cfba"], edge: "#2c7466", ringEdge: "#75851f", ring: ["#e2e6b6", "#b6bd80", "#a9b071"], shine: "#f7f8df" },
+  fixed: { light: "#fffdf9", mid: "#dadce4", dark: "#8f98ab", rim: ["#7d8284", "#a3a6a8"], edge: "#555d62", ringEdge: "#74777a", ring: ["#d9dbdc", "#a9abad", "#9b9da0"], shine: "#ffffff" },
 } as const;
 
 /** The scene's paints, one set to a drawing (`id` keeps two drawings on one page apart). */
@@ -133,104 +139,154 @@ function Paints({ id }: { id: string }) {
   return (
     <defs>
       {(["mine", "fixed"] as const).map((kind) => (
-        <linearGradient key={kind} id={`${id}-${kind}`} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0" stopColor={FACES[kind].light} />
-          <stop offset="0.45" stopColor={FACES[kind].mid} />
-          <stop offset="1" stopColor={FACES[kind].dark} />
-        </linearGradient>
+        <g key={kind}>
+          <linearGradient id={`${id}-${kind}`} x1="0.22" y1="0" x2="0.78" y2="1">
+            <stop offset="0" stopColor={FACES[kind].light} />
+            <stop offset="0.46" stopColor={FACES[kind].mid} />
+            <stop offset="1" stopColor={FACES[kind].dark} />
+          </linearGradient>
+          <linearGradient id={`${id}-${kind}-rim`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0.35" stopColor={FACES[kind].rim[0]} />
+            <stop offset="1" stopColor={FACES[kind].rim[1]} />
+          </linearGradient>
+          <linearGradient id={`${id}-${kind}-lip`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0.15" stopColor={FACES[kind].edge} stopOpacity="0.15" />
+            <stop offset="0.7" stopColor={FACES[kind].edge} />
+          </linearGradient>
+          <linearGradient id={`${id}-${kind}-ring`} x1="0" y1="0.2" x2="1" y2="0.6">
+            <stop offset="0" stopColor={FACES[kind].ring[0]} />
+            <stop offset="0.55" stopColor={FACES[kind].ring[1]} />
+            <stop offset="1" stopColor={FACES[kind].ring[2]} />
+          </linearGradient>
+        </g>
       ))}
       <linearGradient id={`${id}-tube`} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#ffeaa0" />
-        <stop offset="0.28" stopColor="#f2c56b" />
-        <stop offset="0.62" stopColor="#c57d35" />
-        <stop offset="0.86" stopColor="#8a4a1d" />
-        <stop offset="1" stopColor="#b9803f" />
+        <stop offset="0" stopColor="#ffeda6" />
+        <stop offset="0.18" stopColor="#fbd98a" />
+        <stop offset="0.45" stopColor="#dd9d4c" />
+        <stop offset="0.66" stopColor="#a75c26" />
+        <stop offset="0.82" stopColor="#87461b" />
+        <stop offset="1" stopColor="#c08a47" />
       </linearGradient>
-      <linearGradient id={`${id}-lit`} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#fff39a" />
-        <stop offset="0.45" stopColor="#ffd04a" />
-        <stop offset="0.72" stopColor="#ffb224" />
-        <stop offset="1" stopColor="#ffdf62" />
+      <linearGradient id={`${id}-lit`} x1="0.3" y1="0" x2="0.62" y2="1">
+        <stop offset="0" stopColor="#fff8b4" />
+        <stop offset="0.36" stopColor="#ffe063" />
+        <stop offset="0.7" stopColor="#ffb22b" />
+        <stop offset="1" stopColor="#ffe063" />
       </linearGradient>
-      <linearGradient id={`${id}-under`} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#4a2018" stopOpacity="0.5" />
-        <stop offset="1" stopColor="#4a2018" stopOpacity="0" />
+      <linearGradient id={`${id}-stem`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#7c541f" /><stop offset="0.24" stopColor="#8a6128" /><stop offset="0.3" stopColor="#ffe88e" />
+        <stop offset="0.5" stopColor="#f3d67c" /><stop offset="0.56" stopColor="#a86c2c" /><stop offset="1" stopColor="#6f3f16" />
       </linearGradient>
       <radialGradient id={`${id}-shade`}>
-        <stop offset="0.7" stopColor="#3a1a18" stopOpacity="0.55" />
-        <stop offset="1" stopColor="#3a1a18" stopOpacity="0" />
+        <stop offset="0.82" stopColor="#3a1614" stopOpacity="0.62" />
+        <stop offset="1" stopColor="#3a1614" stopOpacity="0" />
       </radialGradient>
-      <radialGradient id={`${id}-halo`}>
-        <stop offset="0.45" stopColor="#ffd45e" stopOpacity="0.75" />
-        <stop offset="1" stopColor="#ffc53a" stopOpacity="0" />
+      <radialGradient id={`${id}-pick`}>
+        <stop offset="0.5" stopColor="#ffb84a" stopOpacity="0" />
+        <stop offset="0.72" stopColor="#ffb84a" stopOpacity="0.55" />
+        <stop offset="0.82" stopColor="#ff9f3a" stopOpacity="0.2" />
+        <stop offset="1" stopColor="#ff9f3a" stopOpacity="0" />
       </radialGradient>
-      <pattern id={`${id}-links`} width="8" height="5.4" patternUnits="userSpaceOnUse" x="-4">
-        {[-5.4, 0, 5.4].map((y) => (
-          <g key={y}>
-            <path d={`M1.7 ${y + 6.4}V${y + 3.2}a2.3 2.5 0 0 1 4.6 0V${y + 6.4}`} fill="none" stroke="#4e2f10" strokeWidth="3" />
-            <path d={`M1.7 ${y + 6.4}V${y + 3.2}a2.3 2.5 0 0 1 4.6 0V${y + 6.4}`} fill="none" stroke="#f3d98b" strokeWidth="1.35" />
-          </g>
-        ))}
+      <pattern id={`${id}-links`} width="6" height="5" patternUnits="userSpaceOnUse" x="-3">
+        <rect width="6" height="5" fill="#5f401f" />
+        <path d="M0.4 0V5M5.6 0V5" stroke="#7b5629" strokeWidth="0.8" />
+        <path d="M1.55 4.5V2a1.45 1.35 0 0 1 2.9 0V4.5" fill="none" stroke="#f3e1a2" strokeWidth="1.1" />
       </pattern>
     </defs>
   );
 }
 
+/** A soft-edged shadow or glow of a plain shape: a few thin layers, so nothing on a moving scene needs a filter. */
+function Soft({ x, y, w, h, r, grow, fill, opacity }: { x: number; y: number; w: number; h: number; r: number; grow: number; fill: string; opacity: number }) {
+  const layers = 5;
+  const each = 1 - (1 - opacity) ** (1 / layers);
+  return (
+    <g fill={fill} fillOpacity={each}>
+      {Array.from({ length: layers }, (_, i) => {
+        const out = grow * ((i + 0.5) / layers);
+        return <rect key={i} x={x - out} y={y - out} width={w + out * 2} height={h + out * 2} rx={r + out} />;
+      })}
+    </g>
+  );
+}
+
+/** The chain from a hole down to a weight's ring: its last link closes round the ring. */
+function Chain({ id, length }: { id: string; length: number }) {
+  return (
+    <>
+      <rect x="-3" y="0" width="6" height={length} rx="1.4" fill={`url(#${id}-links)`} />
+      <path d={`M-2.6 ${length - 4}V${length - 1.4}a2.6 2.4 0 0 0 5.2 0V${length - 4}`} fill="#5f401f" stroke="#4e2f10" strokeWidth="0.8" />
+      <path d={`M-1.5 ${length - 4.4}V${length - 1.6}a1.5 1.5 0 0 0 3 0V${length - 4.4}`} fill="none" stroke="#e8d496" strokeWidth="1.1" />
+    </>
+  );
+}
+
 /** A cast weight: its ring, its rim and its number. */
 export function LookWeight({ id, x, y, r, value, mine, marked = false }: { id: string; x: number; y: number; r: number; value: number; mine: boolean; marked?: boolean }) {
-  const face = FACES[mine ? "mine" : "fixed"];
-  const ringY = y - 1.06 * r;
+  const kind = mine ? "mine" : "fixed";
+  const face = FACES[kind];
+  const ringY = y - 1.09 * r;
+  const band = r * 0.565;
   return (
     <g>
-      <circle cx={x} cy={y + r * 0.2} r={r * 1.18} fill={`url(#${id}-shade)`} />
-      <circle cx={x} cy={ringY} r={r * 0.6} fill="none" stroke={face.edge} strokeWidth={r * 0.36} />
-      <circle cx={x} cy={ringY} r={r * 0.6} fill="none" stroke={face.ring} strokeWidth={r * 0.31} />
-      <circle cx={x} cy={ringY} r={r * 0.6} fill="none" stroke={face.band} strokeWidth={r * 0.2} />
-      <circle cx={x - r * 0.05} cy={ringY - r * 0.05} r={r * 0.6} fill="none" stroke={face.shine} strokeWidth={r * 0.07} strokeOpacity="0.85" />
-      <circle cx={x} cy={y + r * 0.07} r={r} fill={face.rim} stroke={face.edge} strokeOpacity="0.55" strokeWidth="0.6" />
-      <circle cx={x} cy={y - r * 0.03} r={r * 0.94} fill={`url(#${id}-${mine ? "mine" : "fixed"})`} stroke={face.edge} strokeWidth="0.7" />
-      <circle cx={x} cy={y - r * 0.03} r={r * 0.9} fill="none" stroke="#ffffff" strokeOpacity="0.5" strokeWidth="0.7" />
+      <circle cx={x + 0.6} cy={ringY + r * 0.09} r={band} fill="none" stroke="#3a1614" strokeOpacity="0.28" strokeWidth={r * 0.46} />
+      <circle cx={x + 0.4} cy={y + r * 0.16} r={r * 1.09} fill={`url(#${id}-shade)`} />
+      <circle cx={x} cy={ringY} r={band} fill="none" stroke={face.ringEdge} strokeWidth={r * 0.37} />
+      <circle cx={x} cy={ringY} r={band} fill="none" stroke={`url(#${id}-${kind}-ring)`} strokeWidth={r * 0.23} />
+      <path d={`M${x - band * 0.97} ${ringY + band * 0.42}A${band * 1.06} ${band * 1.06} 0 0 1 ${x + band * 0.25} ${ringY - band * 1.02}`} fill="none" stroke={face.shine} strokeOpacity="0.85" strokeWidth={r * 0.07} strokeLinecap="round" />
+      <circle cx={x} cy={y + r * 0.05} r={r} fill={`url(#${id}-${kind}-rim)`} stroke={face.edge} strokeOpacity="0.5" strokeWidth="0.5" />
+      <circle cx={x} cy={y - r * 0.045} r={r * 0.93} fill={`url(#${id}-${kind})`} stroke={`url(#${id}-${kind}-lip)`} strokeWidth="1.1" />
       {marked ? <circle cx={x} cy={y} r={r * 1.12} fill="none" stroke="var(--jz-gold)" strokeWidth="3" /> : null}
-      <text x={x} y={y - r * 0.03} dy="0.36em" textAnchor="middle" fontSize={r * 1.2} fontWeight="900" fill="#10232b">{value}</text>
+      <text x={x} y={y - r * 0.01} dy="0.36em" textAnchor="middle" fontSize={r * 1.23} fontWeight="900" fill="#10232b">{value}</text>
     </g>
   );
 }
 
 function Plate({ id, x, y, w, h, lit, value }: { id: string; x: number; y: number; w: number; h: number; lit: boolean; value: number }) {
+  const left = x - w / 2;
+  const top = y - h / 2;
   return (
     <g>
+      <Soft x={left + 0.8} y={top + 2.4} w={w - 1.2} h={h - 1.2} r={3} grow={2.6} fill="#4a1c12" opacity={0.4} />
       {lit ? (
         <>
-          <ellipse cx={x} cy={y} rx={w * 0.78} ry={h * 0.86} fill={`url(#${id}-halo)`} />
-          <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx="3" fill="#fff7c4" stroke="#8a6222" strokeWidth="0.7" />
-          <rect x={x - w / 2 + 2.2} y={y - h / 2 + 2.2} width={w - 4.4} height={h - 4.4} rx="1.6" fill={`url(#${id}-lit)`} />
+          <Soft x={left} y={top} w={w} h={h} r={3} grow={6} fill="#ffab2e" opacity={0.42} />
+          <rect x={left + 0.4} y={top + 0.3} width={w - 0.8} height={h - 0.6} rx="2.8" fill="#fff3ae" stroke="#94702a" strokeWidth="0.7" />
+          <rect x={left + 2.2} y={top + 2} width={w - 4.4} height={h - 4} rx="1.4" fill={`url(#${id}-lit)`} />
+          <rect x={left + 3.2} y={top + 1.9} width={w - 8} height="1.9" rx="0.9" fill="#ffffff" fillOpacity="0.85" />
         </>
       ) : (
         <image href={numberArt("balance", "tag")} x={x - w * 0.556} y={y - h * 0.567} width={w * 1.111} height={h * 1.133} preserveAspectRatio="none" />
       )}
-      <text x={x} y={y} dy="0.36em" textAnchor="middle" fontSize={h * 0.68} fontWeight="900" fill="#10232b">{value}</text>
+      <text x={x} y={y} dy="0.37em" textAnchor="middle" fontSize={h * 0.7} fontWeight="900" fill="#10232b">{value}</text>
     </g>
   );
 }
 
 /** One scale: its column and foot, the beam tipped by its forces, the plates over the holes and the weights on chains. */
 export const LookScale = memo(function LookScale({ id, view, g, still, dropped, marks }: { id: string; view: ScaleView; g: ScaleGeometry; still: boolean; /** The weight just hung: it swings as it lands. */ dropped?: number | null; marks?: ReadonlySet<number> }) {
-  const { cx, k, beamY, footY } = g;
+  const { cx, k, footY } = g;
+  const beamY = g.beamY + INK;
   const tilt = lookTilt(view.pegs, view.left, view.right);
   const move = still ? undefined : "nl-tip";
   const tube = 14 * Math.min(1, k * 1.02);
-  const footW = 96 * k;
+  const footW = 99 * k;
+  // Ten holes: the plates stand in two level rows on brass stems, and only the beam tips under them.
+  const rows = view.pegs === 10;
+  const plate = (peg: number) => <Plate id={id} x={g.holeX(peg)} y={(rows ? g.beamY : beamY) - g.rise(peg)} w={32 * k} h={26 * k} lit={view.on.has(peg)} value={pegDistance(peg, view.pegs)} />;
   return (
     <g>
-      <ellipse cx={cx} cy={footY - 1} rx={footW * 0.56} ry="4" fill="#2a1016" opacity="0.4" />
-      <image href={numberArt("balance", "column")} x={cx - 8.1 * k} y={beamY - 6} width={16.2 * k} height={(footY - beamY) * 1.03} preserveAspectRatio="none" />
+      <Soft x={cx - footW / 2 + 3.4} y={footY - 8} w={footW - 5.6} h={8.4} r={1} grow={3.4} fill="#3f1a14" opacity={0.6} />
+      <Soft x={cx - 5.4 * k} y={beamY} w={11.6 * k} h={footY - beamY - 18} r={1} grow={2.6} fill="#4a2214" opacity={0.34} />
+      <image href={numberArt("balance", "column")} x={cx - 10 * k} y={beamY - 6} width={20 * k} height={(footY - beamY) * 1.03} preserveAspectRatio="none" />
       <image href={numberArt("balance", "foot")} x={cx - footW / 2 - 2} y={footY - 21} width={footW + 4} height="23" preserveAspectRatio="none" />
       <g className={move} style={{ transform: `rotate(${tilt}deg)`, transformOrigin: `${cx}px ${beamY}px` }}>
-        <rect x={cx - g.half + 5} y={beamY + 6} width={g.half * 2 - 10} height="9" fill={`url(#${id}-under)`} />
+        <Soft x={cx - g.half + 2.5} y={beamY - 4} w={g.half * 2 - 4} h={14.5} r={3} grow={4} fill="#3f1512" opacity={0.66} />
         <image href={numberArt("balance", "beam")} x={cx - g.half} y={beamY - 11.4} width={g.half * 2} height="23" preserveAspectRatio="none" />
         <rect x={cx - g.half + 7.5} y={beamY - tube / 2 - 0.6} width={g.half * 2 - 15} height={tube} rx="5" fill={`url(#${id}-tube)`} />
         {Array.from({ length: view.pegs }, (_, peg) => (
-          <circle key={peg} cx={g.holeX(peg)} cy={beamY} r="3.7" fill="#3b2118" stroke="#f5dca0" strokeWidth="1.1" />
+          <circle key={peg} cx={g.holeX(peg)} cy={beamY} r="3.6" fill="#3f2116" stroke="#ffe7a8" strokeWidth="1.1" />
         ))}
       </g>
       <image href={numberArt("balance", "pivot")} x={cx - 15.9 * k} y={beamY - 15.9 * k} width={31.8 * k} height={31.8 * k} />
@@ -238,18 +294,19 @@ export const LookScale = memo(function LookScale({ id, view, g, still, dropped, 
         const item = view.on.get(peg);
         const x = g.holeX(peg);
         const rise = g.rise(peg);
-        const drop = g.drop(peg);
-        const ring = beamY + drop - 1.06 * g.r;
+        const weightY = g.beamY + g.drop(peg) + (rows && pegDistance(peg, view.pegs) % 2 ? 1.2 : 0);
         return (
-          <g key={peg} className={move} style={{ transform: `translateY(${dip(g, tilt, peg)}px)` }}>
-            {rise > 26 ? <rect x={x - 0.9} y={beamY - rise + 10} width="1.8" height={rise - 14} fill="#5a3a18" stroke="#c99a50" strokeWidth="0.5" /> : null}
-            <Plate id={id} x={x} y={beamY - rise} w={32 * k} h={26 * k} lit={!!item} value={pegDistance(peg, view.pegs)} />
-            {item ? (
-              <g className={!still && item.w !== undefined && item.w === dropped ? "nl-hang" : undefined} style={{ transformOrigin: `${x}px ${beamY}px` }}>
-                <g transform={`translate(${x} ${beamY - 1})`}><rect x="-4" y="0" width="8" height={ring - beamY + g.r * 0.2} fill={`url(#${id}-links)`} /></g>
-                <LookWeight id={id} x={x} y={beamY + drop} r={g.r} value={item.value} mine={item.w !== undefined} marked={item.w !== undefined && !!marks?.has(item.w)} />
-              </g>
-            ) : null}
+          <g key={peg}>
+            <g className={move} style={{ transform: `translateY(${dip(g, tilt, peg)}px)` }}>
+              {rows ? <rect x={x - 2} y={beamY - rise} width="4" height={rise - 2.4} fill={`url(#${id}-stem)`} /> : plate(peg)}
+              {item ? (
+                <g className={!still && item.w !== undefined && item.w === dropped ? "nl-hang" : undefined} style={{ transformOrigin: `${x}px ${beamY}px` }}>
+                  <g transform={`translate(${x} ${beamY + 2})`}><Chain id={id} length={weightY - 1.42 * g.r - beamY + 3} /></g>
+                  <LookWeight id={id} x={x} y={weightY} r={rows ? g.r * 1.02 : g.r} value={item.value} mine={item.w !== undefined} marked={item.w !== undefined && !!marks?.has(item.w)} />
+                </g>
+              ) : null}
+            </g>
+            {rows ? plate(peg) : null}
           </g>
         );
       })}
@@ -268,7 +325,7 @@ function ForceBar({ letter, view, y, h, k, cx }: { letter: string; view: ScaleVi
   const met = view.left === view.right && view.left > 0;
   return (
     <g data-met={met ? "" : undefined}>
-      <rect x={at(14)} y={y} width={362 * k} height={h} rx="6.5" fill="#3f2830" fillOpacity="0.92" stroke="#ffd9a8" strokeOpacity="0.16" />
+      <rect x={at(14)} y={y} width={362 * k} height={h} rx="6.5" fill="#2c1d27" fillOpacity="0.855" stroke="#ffd9a8" strokeOpacity="0.27" />
       <text x={at(27)} y={mid} dy="0.36em" textAnchor="middle" fontSize="16" fontWeight="900" fill="#fff0cf">{letter}</text>
       {view.hide ? null : (
         <>
@@ -298,14 +355,19 @@ export const BalanceScene = memo(function BalanceScene({ layout, views, tray, pi
   const { width, height, k, cx, tray: rack } = layout;
   // From the first bar down: the count stands above it, over the sky alone.
   const top = layout.bars[0]!.y;
+  // The cups are painted a touch under the middle of their buttons, and a weight sits a little low in its cup.
+  const low = views.length > 2 ? 0.2 : 1.4;
+  const cup = (w: number) => ({ x: layout.slot(w).x, y: layout.slot(w).y + low, r: Math.min(30 * k, layout.slot(w).r - 0.3) });
   return (
-    <svg className="nl-layer" style={{ top, height: height - top }} viewBox={`0 ${top} ${width} ${height - top}`} aria-hidden="true" data-balance-scene="">
+    <svg className="nl-layer" style={{ top, height: height - top, overflow: "visible" }} viewBox={`0 ${top} ${width} ${height - top}`} aria-hidden="true" data-balance-scene="">
       <Paints id={id} />
-      <rect x={rack.x} y={rack.y} width={rack.w} height={rack.h} rx="14" fill="#4a2a32" fillOpacity="0.9" />
+      <FinishLight layout={layout} views={views} on="sky" />
+      <rect x={rack.x} y={rack.y + low * 0.55} width={rack.w} height={rack.h} rx="14" fill="#4a2a32" fillOpacity="0.9" />
       {tray.map((_, w) => {
-        const s = layout.slot(w);
-        return <circle key={w} cx={s.x} cy={s.y} r={s.r - 1} fill="#22101c" fillOpacity="0.88" stroke="#9a6340" strokeOpacity="0.65" strokeWidth="1" />;
+        const s = cup(w);
+        return <circle key={w} cx={s.x} cy={s.y} r={s.r} fill="#22171c" fillOpacity="0.88" stroke="#9a6340" strokeOpacity="0.65" strokeWidth="1" />;
       })}
+      <FinishLight layout={layout} views={views} on="scales" />
       {/* From the foot up, each bar over its own scale: a plate raised by a tipped beam never covers the bar's letter, and a hung weight still lies over the next bar. */}
       {views
         .map((view, i) => (
@@ -317,32 +379,32 @@ export const BalanceScene = memo(function BalanceScene({ layout, views, tray, pi
         .reverse()}
       {tray.map((t, w) => {
         if (t.hung) return null;
-        const s = layout.slot(w);
+        const s = cup(w);
         return (
           <g key={w}>
             {picked === w ? (
               <>
-                <circle cx={s.x} cy={s.y} r={s.r - 2} fill="none" stroke="#ffc65a" strokeOpacity="0.28" strokeWidth="8" />
-                <circle cx={s.x} cy={s.y} r={s.r - 2} fill="none" stroke="#ffd98c" strokeWidth="2.4" />
+                <circle cx={s.x} cy={s.y} r={(s.r - 0.5) * 1.36} fill={`url(#${id}-pick)`} />
+                <circle cx={s.x} cy={s.y} r={s.r - 0.5} fill="none" stroke="#ffcf73" strokeWidth="1.9" />
               </>
             ) : null}
-            <LookWeight id={id} x={s.x} y={s.y} r={layout.trayR} value={t.value} mine />
+            <LookWeight id={id} x={s.x} y={s.y + low} r={layout.trayR} value={t.value} mine />
           </g>
         );
       })}
-      {picked !== null && tray[picked]?.hung ? <PickedRing layout={layout} views={views} w={picked} /> : null}
+      {picked !== null && tray[picked]?.hung ? <PickedRing id={id} layout={layout} views={views} w={picked} /> : null}
     </svg>
   );
 });
 
 /** A hung weight picked up again: the tray's gold ring round it. */
-function PickedRing({ layout, views, w }: { layout: BalanceLayout; views: readonly ScaleView[]; w: number }) {
+function PickedRing({ id, layout, views, w }: { id: string; layout: BalanceLayout; views: readonly ScaleView[]; w: number }) {
   for (const [i, view] of views.entries()) {
     for (const [peg, item] of view.on) {
       if (item.w !== w) continue;
       const { x, y } = weightAt(layout.scales[i]!, view, peg);
       const r = layout.scales[i]!.r + 3.5;
-      return <g><circle cx={x} cy={y} r={r} fill="none" stroke="#ffc65a" strokeOpacity="0.35" strokeWidth="8" /><circle cx={x} cy={y} r={r} fill="none" stroke="#ffd98c" strokeWidth="2.6" /></g>;
+      return <g><circle cx={x} cy={y} r={r * 1.36} fill={`url(#${id}-pick)`} /><circle cx={x} cy={y} r={r} fill="none" stroke="#ffcf73" strokeWidth="2.1" /></g>;
     }
   }
   return null;
@@ -374,27 +436,101 @@ export function levellingHang(views: readonly ScaleView[], tray: readonly TrayWe
   return null;
 }
 
-/** Light from behind a pivot: thin rays that open out as the finish runs. */
-function Rays({ id, x, y, reach, turn, opacity }: { id: string; x: number; y: number; reach: number; turn: number; opacity: number }) {
-  if (opacity <= 0) return null;
-  const rays: string[] = [];
-  for (let i = 0; i < 26; i++) {
-    const a = ((i * 360) / 26 + (i % 3) * 4 + turn) * (Math.PI / 180);
-    const wide = (0.35 + (i % 4) * 0.22) * (Math.PI / 180);
-    rays.push(`M${x} ${y}L${x + Math.cos(a - wide) * reach} ${y + Math.sin(a - wide) * reach}L${x + Math.cos(a + wide) * reach} ${y + Math.sin(a + wide) * reach}Z`);
+const ringPath = (x: number, y: number, r: number, sides: number) =>
+  `M${Array.from({ length: sides }, (_, i) => { const a = ((i + 0.5) * 2 * Math.PI) / sides; return `${(x + Math.cos(a) * r).toFixed(1)} ${(y + Math.sin(a) * r).toFixed(1)}`; }).join("L")}Z`;
+
+/** Soft rays round a point, each a wide faint wedge with a finer one inside it. */
+function rayPath(x: number, y: number, count: number, from: number, to: number, turn: number, share: number): string {
+  let d = "";
+  for (let i = 0; i < count; i++) {
+    const a = ((i + (i % 3) * 0.16) * 2 * Math.PI) / count + turn;
+    const wide = (Math.PI / count) * share * (0.55 + (i % 4) * 0.2);
+    const at = (r: number, angle: number) => `${(x + Math.cos(angle) * r).toFixed(1)} ${(y + Math.sin(angle) * r).toFixed(1)}`;
+    d += `M${at(from, a - wide)}L${at(to, a - wide)}L${at(to, a + wide)}L${at(from, a + wide)}Z`;
   }
+  return d;
+}
+
+/** The light round a pivot, kept to the pivot's own part of the screen. */
+function Rays({ id, x, y, r, clip, turn, opacity }: { id: string; x: number; y: number; r: number; clip: string; turn: number; opacity: number }) {
+  if (opacity <= 0) return null;
   return (
-    <g opacity={opacity}>
-      <ellipse cx={x} cy={y + reach * 0.24} rx={reach * 0.42} ry={reach * 0.5} fill={`url(#${id}-burst)`} />
-      <path d={rays.join("")} fill={`url(#${id}-ray)`} />
+    <g clipPath={`url(#${clip})`} opacity={opacity}>
+      <g fill={`url(#${id})`}>
+        <path d={rayPath(x, y, 32, 0, r, turn, 0.44)} opacity="0.3" />
+        <path d={rayPath(x, y, 32, 0, r, turn, 0.24)} opacity="0.3" />
+      </g>
+    </g>
+  );
+}
+
+/** The parts of the screen the scales stand in, foot to foot; the first has the count over it too. */
+function parts(layout: BalanceLayout): { top: number; bottom: number }[] {
+  return layout.scales.map((g, i) => ({ top: i === 0 ? -60 : layout.scales[i - 1]!.footY + 2, bottom: i === layout.scales.length - 1 ? layout.height + 60 : g.footY + 2 }));
+}
+
+/** The light that stands behind the scales while the finish runs: the sun over the sky, and rays from each level pivot. */
+function FinishLight({ layout, views, on }: { layout: BalanceLayout; views: readonly ScaleView[]; on: "sky" | "scales" | "bars" }) {
+  const id = `bg${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const clock = useFinishClock("balance");
+  if (!clock) return null;
+  const { p } = clock;
+  const over = on === "bars";
+  const { width, height, k, cx } = layout;
+  const burst = span(p, 0.08, 0.4);
+  const settle = span(p, 0.72, 1);
+  const reach = 330 * k * (0.35 + 0.65 * burst);
+  const sun = height * SUN;
+  return (
+    <g>
+      <defs>
+        <radialGradient id={`${id}-sun`}>
+          <stop offset="0" stopColor="#fff8e4" stopOpacity="0.56" /><stop offset="0.27" stopColor="#fff8e4" stopOpacity="0.5" /><stop offset="0.31" stopColor="#fff6de" stopOpacity="0.4" />
+          <stop offset="0.62" stopColor="#fff4d8" stopOpacity="0.2" /><stop offset="1" stopColor="#fff2d0" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}-beam`} gradientUnits="userSpaceOnUse" cx={cx} cy={sun} r={250 * k}>
+          <stop offset="0.25" stopColor="#fff6d8" stopOpacity="0.16" /><stop offset="0.6" stopColor="#fff6d8" stopOpacity="0.1" /><stop offset="1" stopColor="#fff6d8" stopOpacity="0" />
+        </radialGradient>
+        {parts(layout).map((part, i) => (
+          <clipPath key={i} id={`${id}-part${i}`}>
+            {over ? <rect x={cx - 181 * k} y={layout.bars[i]!.y} width={362 * k} height={layout.bars[i]!.h} rx="7" /> : <rect y={part.top} width={width} height={part.bottom - part.top} />}
+          </clipPath>
+        ))}
+        {layout.scales.map((g, i) => (
+          <radialGradient key={i} id={`${id}-ray${i}`} gradientUnits="userSpaceOnUse" cx={g.cx} cy={g.beamY} r={reach}>
+            <stop offset="0" stopColor="#ffeeb4" stopOpacity="0.5" /><stop offset="0.2" stopColor="#fff0c4" stopOpacity="0.4" />
+            <stop offset="0.6" stopColor="#fff2cf" stopOpacity="0.25" /><stop offset="1" stopColor="#fff2cf" stopOpacity="0" />
+          </radialGradient>
+        ))}
+        <radialGradient id={`${id}-pivot`}>
+          <stop offset="0" stopColor="#fff0b4" stopOpacity="0.8" /><stop offset="0.3" stopColor="#ffe08a" stopOpacity="0.42" /><stop offset="1" stopColor="#ffd676" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      {on === "sky" && clock.outcome.result === "win" ? (
+        <g opacity={burst}>
+          <circle cx={cx} cy={sun} r={232 * k} fill={`url(#${id}-sun)`} />
+          <path d={rayPath(cx, sun, 26, 62 * k, 250 * k, 0.05, 0.4)} fill={`url(#${id}-beam)`} />
+        </g>
+      ) : null}
+      {views.map((view, i) => {
+        if (on === "sky" || view.left !== view.right) return null;
+        const g = layout.scales[i]!;
+        return (
+          <g key={i}>
+            <Rays id={`${id}-ray${i}`} x={g.cx} y={g.beamY} r={reach} clip={`${id}-part${i}`} turn={i * 0.05 + p * 0.1} opacity={burst * (over ? 0.9 : 1) * (1 - 0.62 * settle)} />
+            {over ? null : <circle cx={g.cx} cy={g.beamY} r={78 * k * (0.4 + 0.6 * burst)} fill={`url(#${id}-pivot)`} opacity={burst * (1 - 0.94 * settle)} />}
+          </g>
+        );
+      })}
     </g>
   );
 }
 
 /**
- * The finish, as one function of how far it has run. A win: every beam turns to light, rays open from the pivots, the
- * light runs down the chains and the weights glow, then settle rimmed in gold. A loss: the level beams light, the tipped
- * scale falls into shadow, and a gold line runs from the weight left on the tray to the hole it belonged in.
+ * The finish, as one function of how far it has run. A win: every beam turns to light, rays open from behind the pivots
+ * (`FinishLight`), the light runs down the chains and the weights glow, then settle rimmed in gold. A loss: the level
+ * scale keeps a shaft of light, the tipped one falls into shadow, and a gold line runs from the weight left on the tray to
+ * the hole it belonged in.
  */
 export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; views: readonly ScaleView[]; tray: readonly TrayWeight[] }) {
   const id = `bf${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -404,109 +540,146 @@ export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; 
   const won = clock.outcome.result === "win";
   const { width, height, k } = layout;
   const lock = span(p, 0.02, 0.2);
-  const burst = span(p, 0.08, 0.4);
   const settle = span(p, 0.72, 1);
   const chain = span(p, 0.22, 0.5);
-  const glow = span(p, 0.4, 0.56);
+  const glow = span(p, 0.4, 0.5);
+  const dark = span(p, 0.1, 0.4);
+  const lit = 1 - settle;
   const hang = won ? null : levellingHang(views, tray);
   const left = tray.flatMap((t, w) => (t.hung ? [] : [w]));
   const waiting = won || views.every((v) => v.left === v.right) ? [] : hang ? [hang.w] : left;
   const line = span(p, 0.3, 0.68);
+  const zones = parts(layout);
   return (
-    <svg className="nl-layer" style={{ zIndex: 3 }} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" data-balance-finish={clock.outcome.result}>
+    <svg className="nl-layer" style={{ zIndex: 3, overflow: "visible" }} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" data-balance-finish={clock.outcome.result}>
       <defs>
         <radialGradient id={`${id}-burst`}>
           <stop offset="0" stopColor="#fff6cf" stopOpacity="0.95" />
-          <stop offset="0.25" stopColor="#ffe28a" stopOpacity="0.5" />
+          <stop offset="0.25" stopColor="#ffeeb6" stopOpacity="0.72" />
+          <stop offset="0.6" stopColor="#ffe08e" stopOpacity="0.34" />
           <stop offset="1" stopColor="#ffd36a" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id={`${id}-ray`} gradientUnits="objectBoundingBox">
-          <stop offset="0" stopColor="#fff3bd" stopOpacity="0.8" /><stop offset="0.6" stopColor="#ffe9a8" stopOpacity="0.32" />
-          <stop offset="1" stopColor="#ffe08a" stopOpacity="0" />
-        </radialGradient>
         <linearGradient id={`${id}-bar`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffe9a0" />
-          <stop offset="0.45" stopColor="#fffdf0" />
-          <stop offset="1" stopColor="#ffd569" />
+          <stop offset="0" stopColor="#fff0a8" stopOpacity="0.9" />
+          <stop offset="0.5" stopColor="#fff2b4" stopOpacity="0.8" />
+          <stop offset="0.56" stopColor="#fbeec2" stopOpacity="0.62" />
+          <stop offset="1" stopColor="#f3e4c4" stopOpacity="0.55" />
+        </linearGradient>
+        <linearGradient id={`${id}-warm`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffeb94" stopOpacity="0.85" />
+          <stop offset="0.5" stopColor="#ffeea0" stopOpacity="0.75" />
+          <stop offset="0.6" stopColor="#dba44c" stopOpacity="0.4" />
+          <stop offset="1" stopColor="#c98f42" stopOpacity="0.25" />
+        </linearGradient>
+        <linearGradient id={`${id}-side`}>
+          <stop offset="0" stopColor="#ffd35c" stopOpacity="0" /><stop offset="0.3" stopColor="#ffd35c" stopOpacity="0.16" /><stop offset="0.5" stopColor="#ffd35c" stopOpacity="0.55" />
+          <stop offset="0.7" stopColor="#ffd35c" stopOpacity="0.16" /><stop offset="1" stopColor="#ffd35c" stopOpacity="0" />
         </linearGradient>
         <radialGradient id={`${id}-mint`}>
-          <stop offset="0.6" stopColor="#5dffdc" stopOpacity="0.2" />
-          <stop offset="0.67" stopColor="#5dffdc" stopOpacity="0.7" />
-          <stop offset="1" stopColor="#5dffdc" stopOpacity="0" />
+          <stop offset="0.58" stopColor="#6ff5d2" stopOpacity="0" /><stop offset="0.6" stopColor="#6ff5d2" stopOpacity="0.62" /><stop offset="0.76" stopColor="#6ff5d2" stopOpacity="0.26" /><stop offset="1" stopColor="#6ff5d2" stopOpacity="0" />
         </radialGradient>
+        <radialGradient id={`${id}-gold`}>
+          <stop offset="0.61" stopColor="#ffd35c" stopOpacity="0" /><stop offset="0.63" stopColor="#ffd35c" stopOpacity="0.62" /><stop offset="0.76" stopColor="#ffd35c" stopOpacity="0.26" /><stop offset="1" stopColor="#ffd35c" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}-mint-in`}><stop offset="0" stopColor="#8bffe2" stopOpacity="0.14" /><stop offset="0.5" stopColor="#8bffe2" stopOpacity="0.24" /><stop offset="1" stopColor="#8bffe2" stopOpacity="0.55" /></radialGradient>
+        <radialGradient id={`${id}-gold-in`}><stop offset="0" stopColor="#ffe9a0" stopOpacity="0.1" /><stop offset="0.5" stopColor="#ffe9a0" stopOpacity="0.24" /><stop offset="1" stopColor="#ffe38a" stopOpacity="0.62" /></radialGradient>
+        <radialGradient id={`${id}-pale`}>
+          <stop offset="0.52" stopColor="#fff6d8" stopOpacity="0" /><stop offset="0.54" stopColor="#fff6d8" stopOpacity="0.62" /><stop offset="0.7" stopColor="#fff6d8" stopOpacity="0.24" /><stop offset="1" stopColor="#fff6d8" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`${id}-dim`}>
+          {[[0, 1], [0.18, 0.86], [0.36, 0.42], [0.45, 0.16], [0.5, 0.02], [0.55, 0.16], [0.64, 0.42], [0.82, 0.86], [1, 1]].map(([at, share]) => <stop key={at} offset={at} stopColor="#04060c" stopOpacity={share} />)}
+        </linearGradient>
         <linearGradient id={`${id}-dark`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#140a1c" stopOpacity="0" />
-          <stop offset="0.12" stopColor="#140a1c" stopOpacity="1" />
-          <stop offset="1" stopColor="#140a1c" stopOpacity="1" />
+          <stop offset="0" stopColor="#04060c" stopOpacity="0" />
+          <stop offset="0.12" stopColor="#04060c" stopOpacity="0.62" />
+          <stop offset="0.24" stopColor="#04060c" stopOpacity="1" />
+          <stop offset="1" stopColor="#04060c" stopOpacity="1" />
         </linearGradient>
       </defs>
-      {won ? null : <rect width={width} height={height} fill="#140a1c" opacity={0.16 * lock} />}
       {views.map((view, i) => {
-        const g = layout.scales[i]!;
-        const level = view.left === view.right;
-        if (!level) {
-          return won ? null : <rect key={i} x="0" y={layout.bars[i]!.y - 8} width={width} height={g.footY - layout.bars[i]!.y + (i === views.length - 1 ? height : 12)} fill={`url(#${id}-dark)`} opacity={0.46 * span(p, 0.1, 0.4)} />;
+        const zone = zones[i]!;
+        if (view.left === view.right) {
+          if (won) return null;
+          const share = dark * (0.26 - 0.08 * settle);
+          return (
+            <g key={i} fill={`url(#${id}-dim)`}>
+              <rect y={zone.top} width={width} height={zone.bottom - zone.top} opacity={share} />
+              {/* It fades out under the foot, where the next scale's own light or shade takes over. */}
+              {Array.from({ length: 14 }, (_, n) => <rect key={n} y={zone.bottom + n * 5} width={width} height="5" opacity={share * (1 - (n + 0.5) / 14)} />)}
+            </g>
+          );
         }
-        return (
-          <g key={i}>
-            <circle cx={g.cx} cy={g.beamY} r={190 * k * (0.4 + 0.6 * burst)} fill={`url(#${id}-burst)`} opacity={burst * (0.72 - 0.2 * settle)} />
-            <Rays id={id} x={g.cx} y={g.beamY} reach={420 * k * (0.35 + 0.65 * burst)} turn={i * 7 + p * 9} opacity={burst * (0.44 - 0.2 * settle)} />
-          </g>
-        );
+        return won ? null : <rect key={i} y={zone.top - 8} width={width} height={zone.bottom - zone.top + 8} fill={`url(#${id}-dark)`} opacity={0.47 * dark} />;
       })}
+      <FinishLight layout={layout} views={views} on="bars" />
       {views.map((view, i) => {
         const g = layout.scales[i]!;
         if (view.left !== view.right) return null;
         const star = Math.max(0, lock - settle);
+        const x0 = g.cx - g.half;
+        const at = g.beamY + INK;
         return (
           <g key={i}>
-            <rect x={g.cx - g.half} y={g.beamY - 13} width={g.half * 2} height="26" rx="13" fill="#ffdf85" opacity={0.3 * lock * (1 - 0.6 * settle)} />
-            <rect x={g.cx - g.half + 5} y={g.beamY - 7.5} width={g.half * 2 - 10} height="15" rx="5" fill={`url(#${id}-bar)`} opacity={lock * (0.95 - 0.35 * settle)} />
-            {Array.from({ length: view.pegs }, (_, peg) => <circle key={peg} cx={g.holeX(peg)} cy={g.beamY} r="3.4" fill="#7a6a3c" opacity={lock * 0.8} />)}
-            {star > 0 ? <path d={`M${g.cx - 40 * star} ${g.beamY}H${g.cx + 40 * star}M${g.cx} ${g.beamY - 16 * star}V${g.beamY + 16 * star}`} stroke="#ffffff" strokeWidth="2" opacity={star} /> : null}
+            <rect x={x0 - 1} y={at - 12} width={g.half * 2 + 2} height="24" rx="10" fill="#ffe9a0" opacity={lock * (0.2 - 0.06 * settle)} />
+            <rect x={x0 + 1} y={at - 10} width={g.half * 2 - 2} height="20" rx="8" fill="#ffe9a0" opacity={lock * (0.24 - 0.08 * settle)} />
+            <rect x={x0 + 3} y={at - 6} width={g.half * 2 - 6} height="13.2" rx="3" fill={`url(#${id}-bar)`} opacity={lock * lit} />
+            <rect x={x0 + 3} y={at - 6} width={g.half * 2 - 6} height="13.2" rx="3" fill={`url(#${id}-warm)`} opacity={lock * settle} />
+            {Array.from({ length: view.pegs }, (_, peg) => <circle key={peg} cx={g.holeX(peg)} cy={g.beamY} r="3" fill="#5a4320" opacity={lock * 0.6} />)}
+            <rect x={x0 + 4} y={at - 0.8} width={g.half * 2 - 8} height="3.8" fill="#fffaea" opacity={lock * lit} />
+            <rect x={x0 + 4} y={at + 0.9} width={g.half * 2 - 8} height="1.9" fill="#ffd469" opacity={lock * settle} />
+            {star > 0 ? (
+              <g opacity={star}>
+                <circle cx={g.cx} cy={at + 1} r={62 * k} fill={`url(#${id}-burst)`} />
+                <path d={`M${g.cx - 40 * star} ${at + 1}H${g.cx + 40 * star}M${g.cx} ${at + 1 - 15.5 * star}V${at + 1 + 15.5 * star}`} stroke="#fffdf4" strokeWidth="1.9" />
+              </g>
+            ) : null}
             {[...view.on].map(([peg]) => {
               const x = g.holeX(peg);
               const y = g.beamY + g.drop(peg);
-              const run = (g.drop(peg) - 1.6 * g.r) * chain;
+              const run = Math.max(0, (g.drop(peg) - 1.8 * g.r) * chain);
               return (
                 <g key={peg}>
-                  <rect x={x - 6} y={g.beamY + 4} width="12" height={Math.max(0, run)} rx="6" fill="#ffd35c" opacity={0.3 * (1 - settle)} />
-                  <rect x={x - 2.6} y={g.beamY + 4} width="5.2" height={Math.max(0, run)} rx="2" fill="#ffe071" opacity={0.85 * (1 - settle)} />
-                  <circle cx={x} cy={y} r={g.r * 1.5} fill={`url(#${id}-mint)`} opacity={glow * (1 - settle)} />
-                  <circle cx={x} cy={y} r={g.r} fill="none" stroke="#5dffdc" strokeWidth="2.4" opacity={glow * (1 - settle)} />
-                  <circle cx={x} cy={y} r={g.r - 1} fill="#fff0b4" opacity={0.36 * settle} />
-                  <circle cx={x} cy={y} r={g.r + 4} fill="none" stroke="#ffd35c" strokeWidth="8" opacity={0.26 * settle} />
-                  <circle cx={x} cy={y} r={g.r} fill="none" stroke="#ffdc73" strokeWidth="2.8" opacity={settle} />
+                  <rect x={x - 17} y={g.beamY + 4} width="34" height={run} fill={`url(#${id}-side)`} opacity={lit} />
+                  <rect x={x - 1.8} y={g.beamY + 1} width="3.6" height={run + 2} fill="#ffd56c" opacity={chain > 0 ? lit : 0} />
+                  <circle cx={x} cy={y} r={g.r * 1.62} fill={`url(#${id}-mint)`} opacity={glow * lit} />
+                  <circle cx={x} cy={y} r={g.r} fill={`url(#${id}-mint-in)`} opacity={glow * lit} />
+                  <circle cx={x} cy={y} r={g.r - 0.4} fill="none" stroke="#66ffdf" strokeWidth="2" opacity={glow * lit} />
+                  <circle cx={x} cy={y} r={g.r * 1.55} fill={`url(#${id}-gold)`} opacity={settle} />
+                  <circle cx={x} cy={y} r={g.r} fill={`url(#${id}-gold-in)`} opacity={settle} />
+                  <circle cx={x} cy={y} r={g.r - 0.4} fill="none" stroke="#ffdb78" strokeWidth="2" opacity={settle} />
                 </g>
               );
             })}
           </g>
         );
       })}
+      {hang ? <LossLine glow={`${id}-burst`} layout={layout} views={views} hang={hang} run={line} fade={span(p, 0.8, 1)} /> : null}
       {waiting.map((w) => {
         const s = layout.slot(w);
-        const on = span(p, 0.18, 0.34);
+        const r = layout.trayR + 3.4;
         return (
-          <g key={w} opacity={on}>
-            <circle cx={s.x} cy={s.y} r={layout.trayR + 7} fill="none" stroke="#fff3c9" strokeOpacity="0.32" strokeWidth="10" />
-            <circle cx={s.x} cy={s.y} r={layout.trayR + 3} fill="none" stroke="#fffdf2" strokeWidth="2.2" strokeDasharray="3.6 1.6" />
+          <g key={w} opacity={span(p, 0.18, 0.34)}>
+            <circle cx={s.x} cy={s.y + 1} r={r * 1.8} fill={`url(#${id}-pale)`} />
+            <circle cx={s.x} cy={s.y + 1} r={r} fill="#fff6d8" opacity="0.24" />
+            <circle cx={s.x} cy={s.y + 1} r={r} fill="none" stroke="#fffbea" strokeWidth="1.5" />
+            <circle cx={s.x} cy={s.y + 1} r={r} fill="none" stroke="#fffbea" strokeWidth="2.4" strokeDasharray="3 1.6" />
           </g>
         );
       })}
-      {hang ? <LossLine glow={`${id}-burst`} layout={layout} views={views} hang={hang} run={line} fade={span(p, 0.8, 1)} /> : null}
     </svg>
   );
 }
 
+/** The gold line from a weight left on the tray to the hole that would have levelled the scale, and the light in the hole. */
 function LossLine({ glow, layout, views, hang, run, fade }: { glow: string; layout: BalanceLayout; views: readonly ScaleView[]; hang: { scale: number; peg: number; w: number }; run: number; fade: number }) {
   const from = layout.slot(hang.w);
   const to = holeAt(layout.scales[hang.scale]!, views[hang.scale]!, hang.peg);
   const up = to.y < layout.tray.y;
-  const rail = up ? layout.tray.y - 8 : layout.tray.y + 14;
+  const rail = up ? layout.tray.y - 8 : layout.tray.y + 16.5;
   const side = Math.sign(to.x - from.x) || 1;
   const points = [
-    [from.x + side * (layout.trayR + 3), from.y],
-    [from.x + side * (layout.trayR + 16), rail],
+    [from.x + side * (layout.trayR + 3.4), from.y],
+    [from.x + side * (layout.trayR + 23), rail],
     [to.x, rail],
     [to.x, to.y],
   ] as const;
@@ -527,16 +700,21 @@ function LossLine({ glow, layout, views, hang, run, fade }: { glow: string; layo
   return (
     <g>
       {run > 0 ? (
-        <g opacity={1 - fade}>
-          <path d={d} fill="none" stroke="#ffd35c" strokeOpacity="0.35" strokeWidth="9" strokeLinejoin="round" />
-          <path d={d} fill="none" stroke="#ffe694" strokeWidth="2.2" strokeLinejoin="round" />
-          {there ? null : <path d={`M${head[0] - 18} ${head[1]}h36M${head[0]} ${head[1] - 8}v16`} stroke="#ffffff" strokeWidth="1.8" />}
+        <g opacity={1 - fade} fill="none" strokeLinejoin="round">
+          {[[34, 0.03], [29, 0.035], [24, 0.04], [19, 0.05], [14, 0.07], [10, 0.09], [6, 0.13]].map(([wide, share]) => <path key={wide} d={d} stroke="#ffdc7a" strokeOpacity={share} strokeWidth={wide} />)}
+          <path d={d} stroke="#ffd56c" strokeWidth="1.9" />
+          {there ? null : (
+            <g>
+              <circle cx={head[0]} cy={head[1]} r="34" fill={`url(#${glow})`} opacity="0.75" />
+              <path d={`M${head[0] - 20} ${head[1]}h40M${head[0]} ${head[1] - 9}v16`} stroke="#fffaea" strokeWidth="1.9" />
+            </g>
+          )}
         </g>
       ) : null}
       {there ? (
         <g>
-          <circle cx={to.x} cy={to.y} r="34" fill={`url(#${glow})`} opacity="0.8" />
-          <circle cx={to.x} cy={to.y} r="10" fill="#ffe9ad" fillOpacity="0.3" stroke="#fffdf2" strokeWidth="2.2" />
+          <circle cx={to.x} cy={to.y} r="50" fill={`url(#${glow})`} opacity="0.7" />
+          <path d={ringPath(to.x, to.y + INK, 10.6, 8)} fill="#fff0c4" fillOpacity="0.3" stroke="#fffbea" strokeWidth="2.1" strokeLinejoin="round" />
         </g>
       ) : null}
     </g>
@@ -585,6 +763,8 @@ export function BalanceSky({ children }: { children?: ReactNode }) {
   return <div className="nl-sunset" aria-hidden="true">{children}</div>;
 }
 
+const FRAME = "M86 34.5H212L238 48L297 244V268L285 281H13L1 268V244L60 48Z";
+
 /**
  * The performance box: a cast weight hung from the first scale's pivot, its score struck into the enamel and the parts on
  * small brass bells. It swings in and settles; the same weight for a win and a loss.
@@ -612,39 +792,57 @@ export function BalanceBox() {
           <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#fff0ae" /><stop offset="0.5" stopColor="#dfa955" /><stop offset="1" stopColor="#a86a27" />
           </linearGradient>
+          <linearGradient id={`${id}-frame`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#d89f4b" /><stop offset="0.2" stopColor="#fff2c2" /><stop offset="0.55" stopColor="#f6d48a" /><stop offset="0.85" stopColor="#d79b48" /><stop offset="1" stopColor="#a86a27" />
+          </linearGradient>
+          <linearGradient id={`${id}-bell`} x1="0.2" y1="0" x2="0.6" y2="1">
+            <stop offset="0" stopColor="#f5cd6c" /><stop offset="0.32" stopColor="#f0c365" /><stop offset="0.62" stopColor="#dd9d43" /><stop offset="0.8" stopColor="#efc262" /><stop offset="1" stopColor="#d79a45" />
+          </linearGradient>
           <linearGradient id={`${id}-base`} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#c98f3f" /><stop offset="0.17" stopColor="#ffeeb0" /><stop offset="0.5" stopColor="#a9672a" /><stop offset="0.8" stopColor="#ffe7a2" /><stop offset="1" stopColor="#b97a33" />
           </linearGradient>
           <linearGradient id={`${id}-enamel`} x1="0.2" y1="0" x2="0.8" y2="1">
             <stop offset="0" stopColor="#a9f3c4" /><stop offset="0.55" stopColor="#86d6ae" /><stop offset="1" stopColor="#46a28c" />
           </linearGradient>
-          <pattern id={`${id}-brush`} width="298" height="3" patternUnits="userSpaceOnUse"><rect width="298" height="1" fill="#ffffff" fillOpacity="0.13" /></pattern>
+          <pattern id={`${id}-brush`} width="298" height="3" patternUnits="userSpaceOnUse"><rect width="298" height="1" fill="#ffffff" fillOpacity="0.09" /></pattern>
         </defs>
+        {/* Its shadow on the evening behind, soft at the edges without a filter. */}
+        <g fill="none" stroke="#1c0a14" strokeLinejoin="round" transform="translate(1 4)">
+          {[14, 10, 6, 3].map((wide) => <path key={wide} d={FRAME} strokeWidth={wide} strokeOpacity="0.13" />)}
+        </g>
+        <circle cx="149" cy="25" r="14" fill="#4a2a16" fillOpacity="0.3" />
         {/* The chain up to the screw at the pivot. */}
+        <g transform="translate(149 0)"><g transform={`translate(0 ${-chain}) scale(1.35)`}><Chain id={id} length={(chain + 24) / 1.35} /></g></g>
         <g transform="translate(149 0)">
-          <rect x="-4" y={-chain} width="8" height={chain + 26} fill={`url(#${id}-links)`} />
           <circle cx="0" cy={-chain} r="11.5" fill="#fff4d0" /><circle cx="0" cy={-chain} r="9" fill={`url(#${id}-gold)`} stroke="#6b3d16" strokeWidth="1.6" />
           <path d={`M-4.6 ${-chain + 3.4}L4.6 ${-chain - 3.4}`} stroke="#5a3210" strokeWidth="2" />
         </g>
-        <path d="M20 282H278L298 268V244L240 48L213 34H85L58 48L0 244V268Z" fill="#1c0a14" opacity="0.32" transform="translate(0 6)" />
-        <circle cx="149" cy="25" r="20" fill="none" stroke="#6b3d16" strokeWidth="13" />
-        <circle cx="149" cy="25" r="20" fill="none" stroke={`url(#${id}-gold)`} strokeWidth="10.5" />
-        <circle cx="149" cy="25" r="17.4" fill="none" stroke="#fff3bf" strokeWidth="2" />
-        <path d="M112 34q4 -5 14 -5h46q10 0 14 5z" fill={`url(#${id}-base)`} />
-        <path d="M86 34.5H212L238 48L297 244V268L285 281H13L1 268V244L60 48Z" fill={`url(#${id}-gold)`} stroke="#6b3d16" strokeWidth="2.2" strokeLinejoin="round" />
-        <path d="M87 42.5H211L230 55L290 246V262H8V246L68 55Z" fill={`url(#${id}-enamel)`} stroke="#6b3d16" strokeWidth="1.3" strokeLinejoin="round" />
+        <circle cx="149" cy="27" r="20" fill="none" stroke="#5f3513" strokeWidth="12" />
+        <circle cx="149" cy="27" r="20" fill="none" stroke={`url(#${id}-gold)`} strokeWidth="9.6" />
+        <circle cx="149" cy="27" r="19.4" fill="none" stroke="#a4682a" strokeWidth="2.6" />
+        <circle cx="149" cy="27" r="16.4" fill="none" stroke="#fff3bf" strokeWidth="2" />
+        <path d="M110 35q5 -5.4 16 -5.4h46q11 0 16 5.4z" fill={`url(#${id}-base)`} />
+        <path d={FRAME} fill={`url(#${id}-frame)`} stroke="#6b3d16" strokeWidth="2.2" strokeLinejoin="round" />
+        <path d="M86.4 35.6H211.6L211 41.6H87Z" fill={`url(#${id}-base)`} />
+        <path d="M87 42.5H211L230 55L290 246V262H8V246L68 55Z" fill={`url(#${id}-enamel)`} stroke="#6b3d16" strokeWidth="1.5" strokeLinejoin="round" />
         <path d="M87 42.5H211L230 55L290 246V262H8V246L68 55Z" fill={`url(#${id}-brush)`} />
-        <path d="M2.4 261H295.6V268L284.6 280H13.4L2.4 268Z" fill={`url(#${id}-base)`} />
-        <path d="M48 96.4H250" stroke="#fff0b0" strokeWidth="1.6" /><path d="M48 98H250" stroke="#2f7a5f" strokeWidth="1.2" />
-        <path d="M41 181H257" stroke="#2c6a56" strokeOpacity="0.75" strokeWidth="1.2" />
+        <path d="M2.4 262H295.6V268L284.6 280H13.4L2.4 268Z" fill={`url(#${id}-base)`} />
+        <path d="M13.4 280.4H284.6" stroke="#5f3513" strokeWidth="1.6" />
+        {box.parts.map((part, i) => {
+          // The bells hang on the line: the loop of each goes in behind it.
+          const wide = box.parts.length === 2 ? 182 : 212;
+          const x = 149 - wide / 2 + (wide * (i + 0.5)) / box.parts.length;
+          return <path key={part.name} d={`M${x - 6.2} 109V106a6.2 6.2 0 0 1 12.4 0V109`} fill="#e9bd62" stroke="#7a5a1c" strokeWidth="2.2" />;
+        })}
+        <path d="M46 98H252" stroke="#f6dc92" strokeWidth="1.5" /><path d="M46 99.6H252" stroke="#2b5a48" strokeWidth="1.7" />
+        <path d="M40 183.6H258" stroke="#2c6a56" strokeOpacity="0.85" strokeWidth="1.2" />
       </svg>
       <div className="blb-score" data-long={scoreLength(box.score)}>{box.score.text}</div>
       <ul className="blb-parts" data-count={box.parts.length}>
         {box.parts.map((part) => (
           <li key={part.name}>
             <span className="blb-bell"><svg viewBox="0 0 48 56" aria-hidden="true">
-              <circle cx="24" cy="6.5" r="5" fill="none" stroke="#7a4b1c" strokeWidth="4.6" /><circle cx="24" cy="6.5" r="5" fill="none" stroke="#f3cd72" strokeWidth="2.6" />
-              <circle cx="24" cy="32.6" r="22.6" fill="#7a4b1c" /><circle cx="24" cy="31.4" r="21.4" fill={`url(#${id}-gold)`} /><circle cx="24" cy="31.4" r="20.6" fill="none" stroke="#fff3bf" strokeOpacity="0.75" strokeWidth="1.1" />
+              <circle cx="24" cy="32" r="21.8" fill={`url(#${id}-bell)`} stroke="#7a5a1c" strokeWidth="2" /><path d="M8.4 21.6A18.8 18.8 0 0 1 39.6 21.6" fill="none" stroke="#fff0b4" strokeOpacity="0.55" strokeWidth="1.2" />
             </svg><b data-words={part.text.length > 3 ? "" : undefined}>{part.text}</b></span>
             <em>{part.name}</em>
           </li>
