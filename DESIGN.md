@@ -391,6 +391,12 @@ No emoji in app chrome; emoji stay in chat reactions only.
 | `--jz-dur-toast-in` / `-out` | 240 / 200 ms | Toasts (held 3 s by their owner) |
 | `--jz-dur-reduced` | 120 ms | Reduce motion: every movement becomes this crossfade to the final state |
 
+**Page motion** (24 Dec 2026, `src/design/motion/README.md`): one small kit says how a page, a dialog and a list arrive. Tab to
+tab `fade` 140 ms, into a page `forward` 200 ms, out of it `back` 160 ms, a dialog `rise` on the sheets' 280 / 200 ms, a
+list `settle` within 240 ms. Transform and opacity only, never past 250 ms on a repeated path (the sheets' and the tile's
+280 ms is the agreed exception), a tap lands from the first frame, and **the button a player wants (Continue, Play again)
+is there whole from the first frame, never part of an entrance**. New screens use the kit, not an entrance of their own.
+
 Keep the existing signature solve burst and room moments (Prepare to Duel, round titles, winner reveal). They are
 the only places motion gets theatrical. No bounce easing on app chrome. Reduced motion: hard rule 8.
 

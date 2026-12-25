@@ -110,7 +110,7 @@ export function RoundResultsTable({
   useGameFxOnce("win", myRow, iTopped, { silent: true, noHaptic: true });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in" {...enter}>
+    <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left" data-motion-settle="" {...enter}>
       <header className="flex shrink-0 flex-col gap-0.5">
         <div className="rs-head">
           <h1 className="rs-title">{finalRound ? "Final round" : "Round results"}</h1>

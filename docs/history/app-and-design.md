@@ -743,3 +743,10 @@
   On for every live game: six with a frame and world of their own (Nucleus, Polypotions, Meteor, Cue Ball, Moon Climb, Crazy Golf), 18 in
   their category's frame in their own colours, the rest in their category's undressed one (eleven families). How it works and its rules: `docs/desktop-layout.md` "The framed game screen". Presentation only: no sim, input,
   score or stamp changed; phones, tablets and every page as they were.
+
+- **Page motion (24 Dec 2026, Joe; replaces "no animation on every page swap" of 29 Nov).** Pages, plain dialogs and lists
+  arrive by one kit, `src/design/motion/`: `fade` between tabs, `forward` into a page, `back` out of it, `rise` for the
+  report and confirm dialogs, `settle` for lists and the results
+  screens, whose Continue and Play again are whole on the first frame. Named on the arriving column from the app's history, so no page was
+  edited; off with Reduce Motion and Battery saver. Sheets and the tile's flight keep 280 ms (agreed). Check
+  `page-motion-check`; clips `screenshots/page-motion-dec24/`; report and what each screen adopts `docs/page-motion/README.md`.

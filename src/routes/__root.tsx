@@ -19,6 +19,7 @@ import { noteShareArrival } from "../lib/share/shareRef";
 import { PLAY_CARDS_BOOT } from "../lib/playCards";
 import { installSoundCueBridge, installSoundUnlock } from "../lib/sound";
 import { installPressFeel } from "../lib/pressFeel";
+import { installPageMotion } from "../design/motion";
 import { batterySaverOn } from "../lib/battery";
 import { BRAND_INK } from "../components/brand/logoGeometry";
 import { APP_DESCRIPTION, APP_ICONS, APP_NAME, APP_SPLASHES, APP_TITLE, canonicalUrl, LINK_PREVIEW } from "../lib/brand";
@@ -220,6 +221,9 @@ function RootComponent() {
     () => installAppUpdater((path) => router.history.replace(path, router.history.location.state)),
     [router],
   );
+
+  // Page motion (design/motion): how the next page arrives, from the app's own history.
+  useEffect(() => installPageMotion(router.history), [router]);
 
   // Offline practice (lib/offline): the service worker, the queued runs' grading and the practice packs.
   useEffect(() => installOfflinePractice(), []);
