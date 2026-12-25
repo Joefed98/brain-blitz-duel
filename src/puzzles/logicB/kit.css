@@ -25,11 +25,12 @@
 }
 /* The app's edge rule (polish-layout/bottom.css): behind a notch and a home bar the screen meets the page's own black, so
    no line shows past it. The top one
-   ends behind the header; neither shows on a phone without a notch or a home bar. */
+   ends behind the header; neither shows on a phone without a notch or a home bar. --lb-foot: how many insets tall the foot's
+   fade is. */
 [data-puzzle-play]:has([data-lb]) > .screen-background::after {
   background:
     linear-gradient(to bottom, var(--screen-edge) env(safe-area-inset-top, 0px), transparent) top / 100% calc(env(safe-area-inset-top, 0px) + 48px) no-repeat,
-    linear-gradient(to top, var(--screen-edge) calc(env(safe-area-inset-bottom, 0px) * 0.6), transparent) left 0 bottom -1px / 100% calc(env(safe-area-inset-bottom, 0px) * 3) no-repeat;
+    linear-gradient(to top, var(--screen-edge) calc(env(safe-area-inset-bottom, 0px) * 0.6), transparent) left 0 bottom -1px / 100% calc(env(safe-area-inset-bottom, 0px) * var(--lb-foot, 3)) no-repeat;
 }
 .lb-scene {
   position: absolute;
@@ -40,7 +41,7 @@
 .lb-finish {
   position: absolute;
   /* The foot fades as the play screen's does, so it does not jump as the finish starts. */
-  mask-image: linear-gradient(to top, transparent calc(env(safe-area-inset-bottom, 0px) * 0.6), black calc(env(safe-area-inset-bottom, 0px) * 3));
+  mask-image: linear-gradient(to top, transparent calc(env(safe-area-inset-bottom, 0px) * 0.6), black calc(env(safe-area-inset-bottom, 0px) * var(--lb-foot, 3)));
   z-index: 6;
   pointer-events: none;
 }

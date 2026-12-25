@@ -32,7 +32,8 @@
  *    phone's game layout: the desktop rules must never reach a touch device (its pages take the tablet
  *    layout since 31 Oct 2026; its game screens are the phone's).
  *
- *   bun scripts/desktop-geometry-check.tsx [--verbose] [--shots=<dir>]
+ *   bun scripts/desktop-geometry-check.tsx [--verbose] [--shots=<dir>] [--part=k/n]
+ *   (--part, 25 Dec 2026: every n-th page and game from the k-th; the resize, keys and touch runs go round the parts in turn)
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import type { Browser, Page } from "playwright";
@@ -50,6 +51,13 @@ import { ARENA_CABINET_LEFT } from "../src/lib/gameFrame/arena";
 
 const args = process.argv.slice(2);
 const VERBOSE = args.includes("--verbose");
+const [PART, PARTS] = (args.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
+if (!(PART >= 1 && PART <= PARTS)) {
+  console.log("FAIL: bad --part");
+  process.exit(1);
+}
+/** Whether the i-th of a list is this part's (all of them without --part). */
+const mine = (i: number): boolean => i % PARTS === PART - 1;
 const SHOTS = args.find((a) => a.startsWith("--shots="))?.slice(8);
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find(
   (path): path is string => Boolean(path && existsSync(path)),
@@ -417,7 +425,7 @@ try {
     { name: "standings, 10 players", mode: "room", room: () => roomNow("in_progress", "standings") },
     { name: "podium, 10 players", mode: "room", room: () => roomNow("finished", "result") },
   ];
-  for (const p of pages) {
+  for (const p of pages.filter((_, i) => mine(i))) {
     const { page, close } = await open(p.mode, { room: p.room?.(), size: SIZES[0] });
     try {
       await page.waitForTimeout(p.mode === "room" ? 2500 : 300);
@@ -434,7 +442,7 @@ try {
   }
 
   // Live rounds, each at every size (one page per game, resized), puzzles at DPR 1, arcade at DPR 1 and 2.
-  for (const type of [...PUZZLES, ...ARCADE]) {
+  for (const type of [...PUZZLES, ...ARCADE].filter((_, i) => mine(i))) {
     const arcade = ARCADE.includes(type);
     for (const dpr of arcade && HIGH_DPI.includes(type) ? [1, 2] : [1]) {
       const { page, close } = await open("practice", { size: SIZES[0], dpr, game: type });
@@ -456,7 +464,7 @@ try {
   }
 
   // Resizing one arcade round through every size, a phone-layout window and back, frame by frame.
-  {
+  if (mine(0)) {
     const { page, close } = await open("practice", { size: [1920, 1080], game: "burst" });
     try {
       await startRound(page, "burst", []);
@@ -478,7 +486,7 @@ try {
   }
 
   // Keys drive the games through their own handlers: Nucleus's letters and Backspace, Gemstone's cursor.
-  {
+  if (mine(1 % PARTS)) {
     const { page, close } = await open("practice", { size: [1440, 900], game: "wordsmith" });
     const problems: string[] = [];
     try {
@@ -509,7 +517,7 @@ try {
 
   // A touch screen of the same size: changed with Joe's approval, 15 Nov 2026 (sideways tablets get the arena): its live
   // round is the arena (no header; the column beside the panel; the timer in the panel) and it still takes no keys.
-  {
+  if (mine(2 % PARTS)) {
     const { page, close } = await open("practice", { size: [1440, 900], touch: true, game: "matchup" });
     try {
       const problems: string[] = [];

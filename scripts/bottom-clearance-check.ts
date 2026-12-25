@@ -64,7 +64,7 @@ import type { PuzzleType } from "../src/lib/duel/types";
 import { freezeClock, gotoRetried, warmUp } from "./browser-load";
 import { BROWSER, DEVICE_INIT, IPHONE11_APP, emulateDevice, type Clip } from "./device-emulation";
 import { columnFoot } from "./full-table-lib";
-import { practiceGameUrl, showPracticeSide } from "./practice-side-lib";
+import { practiceGameUrl, warmRound } from "./practice-side-lib";
 
 const args = process.argv.slice(2);
 const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -726,18 +726,8 @@ async function main() {
   try {
     // Compile the app once, unmeasured, so the first game's load does not race the cold dev server.
     if (games.length)
-      await warmUp(
-        browser,
-        `${origin}/practice`,
-        (page) =>
-          showPracticeSide(page, games[0]!, 180_000).then(() =>
-            page
-              .getByRole("button", { name: gameDisplayName(games[0]!), exact: true })
-              .first()
-              .waitFor({ timeout: 180_000 }),
-          ),
-        { verbose: VERBOSE },
-      );
+      // Changed 25 Dec 2026 (as arcade-play-check since 1 Dec): warm the first game's round, not just its tile.
+      await warmUp(browser, practiceGameUrl(origin, games[0]!), (page) => warmRound(page), { verbose: VERBOSE });
     for (const game of games) {
       const definition = puzzleDef(game);
       const arcade = Boolean(definition.arcadeRun || definition.category === "arcade");

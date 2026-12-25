@@ -30,6 +30,17 @@ export function practiceGameUrl(origin: string, game: string): string {
   return `${origin}/practice?game=${encodeURIComponent(game)}`;
 }
 
+/**
+ * For a warm-up (browser-load.ts warmUp, on practiceGameUrl): the round dealt, its Ready pressed and its play screen up, so the
+ * dev server has compiled what the first measured load needs (the dealing code too, not just the catalogue).
+ */
+export async function warmRound(page: Page, timeout = 180_000): Promise<void> {
+  const ready = page.getByRole("button", { name: /^Ready/ }).first();
+  await ready.waitFor({ timeout });
+  await ready.click();
+  await page.locator("[data-game-stage]").first().waitFor({ timeout });
+}
+
 /** From the catalogue: the game's tile, then its page's Play; the intro opens counting down (no Ready). */
 export async function playFromCatalogue(page: Page, game: string, timeout = 60_000): Promise<void> {
   await showPracticeSide(page, game, timeout);

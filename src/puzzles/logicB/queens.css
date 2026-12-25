@@ -12,6 +12,10 @@
   --lb-btn-ledge: #40305f; /* design-lint-ignore: game art */
   --lb-btn-ink: white;
 }
+/* The wallpaper's rows step more than the other games' grounds, so its foot fades over a longer reach (no line shows). */
+[data-puzzle-play]:has([data-lb="queens"]) {
+  --lb-foot: 4;
+}
 [data-lb="queens"] .lb-btn[data-on] {
   --lb-btn-face: linear-gradient(180deg, #ffdb8a, #ffd572 46%, #fcd06a 66%, #f1c868); /* design-lint-ignore: game art */
   --lb-btn-light: #ffecc0; /* design-lint-ignore: game art */
