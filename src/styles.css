@@ -77,6 +77,8 @@
 @import "./polish-layout/profile.css";
 @import "./polish-layout/you.css";
 @import "./polish-layout/career.css";
+@import "./polish-layout/daily-card.css";
+@import "./polish-layout/rated-radar.css";
 @import "./polish-layout/games.css";
 @import "./polish-layout/games-poster.css";
 @import "./polish-layout/tournaments-pages.css";

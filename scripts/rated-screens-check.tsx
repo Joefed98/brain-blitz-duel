@@ -12,7 +12,7 @@
  *     tier, rating, Puzzles and Arcade and the bar.
  *  3. The picker shows only what is switched on (the launch set: Mixed, All puzzles, All arcade; best of 3 draws no
  *     control); a wider switch draws exactly its options; Play records play_card_tapped and opens /rated.
- *  4. Searching (your card pulsing, the clock, the range), VS (live and recorded with its real age, both cards, the
+ *  4. Searching (the radar, 25 Dec 2026: your card, the clock, the range, its long wait, Cancel, found and failed), VS (live and recorded with its real age, both cards, the
  *     tier emblems, the record, vs_shown), the live header (the opponent's "?" from exactly 20 % left; the existing
  *     score box), the result (won and lost; rating change, bar, Puzzles and Arcade, each game won or lost with a tick
  *     or a cross, Joules, the star, the near miss, Next match, Rematch's 8 s, Challenge for friends only), placement
@@ -76,7 +76,7 @@ const ratedApi = await import("../src/lib/rated/ratedApi");
 const rules = await import("../src/lib/rated/rules");
 const tiers = await import("../src/lib/rated/tierDisplay");
 const { RatedHome } = await import("../src/components/rated/RatedHome");
-const { Searching, VsScreen, MatchResult, PlacementReveal } = await import("../src/components/rated/RatedMatchScreens");
+const { SearchFailed, Searching, VsScreen, MatchResult, PlacementReveal } = await import("../src/components/rated/RatedMatchScreens");
 const { RatedFrameScore } = await import("../src/components/rated/RatedFrameScore");
 const { TierLadder } = await import("../src/components/rated/TierLadder");
 const { ProfileCard, ProfileRatings, ProfileStrongest } = await import("../src/components/identity/ProfileCard");
@@ -441,12 +441,51 @@ async function render(el: React.ReactElement) {
 }
 {
   const root = await render(React.createElement(Searching, { me: ME_PLACED, pickText: "Mixed, best of 3", progress: { elapsedMs: 4200, range: 60, recordedAfterMs: 8000 }, onCancel: () => calls.push("cancel") }));
-  check(!!$("[data-pulse] [data-player-card]"), "searching: your player card, pulsing");
-  check(text("[data-search-clock]") === "0:04" && text("[data-search-range]") === "±60", "searching: the clock and the range");
-  check(/Mixed, best of 3, near your 1,278/.test(document.body.textContent ?? ""), "searching: what and near what");
+  // Changed 25 Dec 2026 (Joe's pick B, the radar): your card stands in its place on the match found page.
+  check($$("[data-player-card]").length === 1 && !!$("[data-vs-side='me'] [data-player-card]"), "searching: your player card, and nobody else's");
+  check(text("[data-search-clock]") === "0:04" && text("[data-search-range]") === "Rated 1,218 to 1,338", "searching: the clock and the range");
+  check(/SearchingMixed, best of 3/.test(document.body.textContent ?? ""), "searching: what for");
   await click($("[data-search-cancel]"));
   check(calls.includes("cancel"), "searching: Cancel");
+  check($("[data-search-state]")?.getAttribute("data-search-state") === "stopping" && !!$("[data-search-cancel][disabled]"), "searching: after Cancel the radar shuts down, and Cancel can't be tapped twice");
   root.unmount();
+}
+{
+  // The radar's other states (25 Dec 2026).
+  const search = (extra: object) => render(React.createElement(Searching, { me: ME_PLACED, pickText: "Mixed, Best of 3", progress: { elapsedMs: 12_000, range: 200, recordedAfterMs: 8000 }, onCancel: () => false, ...extra } as never));
+  const state = () => $("[data-search-state]")?.getAttribute("data-search-state");
+  let root = await search({ progress: null });
+  check(text("[data-search-clock]") === "0:00" && text("[data-search-range]") === "Rated 1,228 to 1,328" && /free by 0:08, you play a recorded run/.test(document.body.textContent ?? ""), "searching: before the first answer, the range every search starts at and when a recorded run comes");
+  await click($("[data-search-cancel]"));
+  check(state() === "searching", "searching: a Cancel the route refuses (the match is made) leaves the radar on");
+  root.unmount();
+  root = await search({ progress: { elapsedMs: 12_000, range: 200, recordedAfterMs: 8000, noRecorded: true } });
+  check(/no recorded run in range. Still looking/.test(text("[data-no-recorded]") ?? ""), "searching: a long wait says so once the server has no recorded run");
+  root.unmount();
+  root = await search({ me: { ...ME_PLACED, rank: null } });
+  check(text("[data-search-range]") === "Within 200 of your rating", "searching: in placement there is no rating to show");
+  root.unmount();
+  root = await search({ landing: { match: { ...MATCH, source: { kind: "live" } }, startedAt: Date.now() + 60_000, ms: 1500 } });
+  check($$("[data-player-card]").length === 2 && state() === "found" && !!$("[data-search-cancel][disabled]"), "found: the opponent's card is on the page only once there is a match, and Cancel is off");
+  root.unmount();
+  const done: string[] = [];
+  root = await render(React.createElement(SearchFailed, { me: ME_PLACED, message: "Couldn’t find a match. Try again.", onRetry: () => done.push("retry"), onHome: () => done.push("home") }));
+  check(!!$("[data-rated-screen='error']") && /No match this time/.test(document.body.textContent ?? "") && /Couldn’t find a match/.test(document.body.textContent ?? "") && !$("[data-search-clock]"), "failed: says so, with no clock running");
+  await click($("[data-search-retry]"));
+  await click($("[data-search-home]"));
+  check(done.join() === "retry,home", "failed: Try again and Back home");
+  root.unmount();
+  const radar = await import("../src/lib/rated/radar");
+  check(radar.ringsAway(1482, 1559, 3) === 1.54 && radar.ringsAway(1482, 1405, 3) === 1.54 && radar.ringsAway(1482, 1482, 3) === 0.35 && radar.ringsAway(1482, 1900, 4) === 4 && radar.ringsAway(null, 1559, 3) === 3, "the blip is the opponent's real distance, 50 rating a ring");
+  const full = Math.PI * 2;
+  const meets = [0, 1, 2.5, 4, 6].every((from) =>
+    [220, 700, 1220].every((ms) => {
+      const by = radar.armTurn(from, ms);
+      const past = (((from + by + 1.05) % full) + full) % full;
+      return by > 0 && Math.min(past, full - past) < 1e-6;
+    }),
+  );
+  check(meets, "the arm turns forwards onto the opponent wherever it was");
 }
 for (const source of [{ kind: "live" }, { kind: "recorded", label: "Recorded run · 2 h ago" }] as const) {
   sent.length = 0;

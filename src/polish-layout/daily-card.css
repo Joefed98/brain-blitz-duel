@@ -1,0 +1,226 @@
+/*
+ * The Daily Puzzle's results card (25 Dec 2026; Joe's pick A, DailyCardPage.tsx): the total, two chips, six rows of five
+ * squares, Share and the board, in one phone screen. Tokens only. Timeline: the total counts up (FxCountUp), each row's
+ * squares fill left to right (420 ms + 70 ms a row, 520 ms), the buttons settle at 900 ms. Every animation ends in place,
+ * so reduced motion draws the whole card at once.
+ */
+[data-shell-column="page"]:has(> .dc-page) {
+  padding: max(6px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+}
+.dc-page {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  font-variant-numeric: tabular-nums;
+}
+.dc-page :is(h1, p, ol) {
+  margin: 0;
+  padding: 0;
+  letter-spacing: 0;
+  list-style: none;
+  text-transform: none;
+}
+/* The first screen: the rows take the space the rest leaves, to 460 px; Send feedback sits under it. */
+.dc-screen {
+  display: flex;
+  width: 100%;
+  max-width: 480px;
+  min-height: calc(100dvh - max(6px, env(safe-area-inset-top)));
+  flex-direction: column;
+  margin: 0 auto;
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+.dc-page .dc-total {
+  font-size: 68px;
+  font-stretch: 122%;
+  font-weight: var(--jz-weight-black);
+  line-height: 66px;
+  text-align: center;
+}
+.dc-total[data-perfect] > span {
+  background: linear-gradient(180deg, var(--jz-day-gold-1), var(--jz-day-gold-2) 60%, var(--jz-day-gold-3));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.dc-chips {
+  display: flex;
+  min-height: 27px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+  margin: 6px 0 12px;
+}
+.dc-chip {
+  padding: 4px 12px;
+  border-radius: var(--jz-round);
+  background: linear-gradient(180deg, var(--jz-day-place-1), var(--jz-day-place-2));
+  box-shadow: inset 0 0 0 1px var(--jz-day-place-line);
+  font-size: 14px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 19px;
+  white-space: nowrap;
+}
+.dc-chip[data-daily-streak] {
+  background: linear-gradient(180deg, var(--jz-day-streak-1), var(--jz-day-streak-2));
+  box-shadow: inset 0 0 0 1px var(--jz-day-streak-line);
+  color: var(--jz-day-streak-ink);
+}
+
+/* ------------------------------------------------------------------ the rows */
+.dc-page .dc-rows {
+  display: grid;
+  max-height: 460px;
+  flex: 1;
+  grid-auto-rows: minmax(52px, 1fr);
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: linear-gradient(168deg, var(--jz-lit-1), var(--jz-lit-2));
+  box-shadow:
+    inset 0 0 0 1px var(--jz-lit-line),
+    inset 0 1px 0 var(--jz-lit-edge),
+    0 8px 18px -8px var(--jz-lit-drop);
+}
+/* A row open on its breakdown: the panel grows and the page scrolls. */
+.dc-page .dc-rows[data-open] {
+  max-height: none;
+  flex: none;
+  grid-auto-rows: auto;
+}
+.dc-row {
+  display: grid;
+  min-width: 0;
+}
+.dc-row + .dc-row {
+  border-top: 1px solid var(--jz-lit-line);
+}
+.dc-row-face {
+  display: grid;
+  min-height: 52px;
+  grid-template-columns: 92px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.dc-row-face:focus-visible {
+  border-radius: 8px;
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: -3px;
+}
+.dc-names {
+  min-width: 0;
+}
+.dc-names > b {
+  display: block;
+  color: color-mix(in srgb, var(--c) 72%, var(--jz-text));
+  font-size: 16px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 19px;
+}
+.dc-names > small {
+  display: block;
+  color: color-mix(in srgb, var(--jz-text) 55%, var(--jz-text-2));
+  font-size: 12px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 15px;
+}
+.dc-sq {
+  display: grid;
+  width: 100%;
+  /* A square stays inside its row (52 px at least), however wide the screen. */
+  max-width: 236px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  justify-self: end;
+}
+.dc-sq > i {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--c) 13%, var(--jz-lit-2));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 34%, var(--jz-lit-line));
+}
+.dc-sq > i > u {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 78%, var(--jz-art-sheen)), var(--c) 45%, color-mix(in srgb, var(--c) 78%, var(--jz-navy)));
+  transform-origin: left center;
+  animation: dc-fill 104ms linear both;
+  animation-delay: calc(420ms + var(--i, 0) * 70ms + var(--k, 0) * 104ms);
+}
+.dc-score {
+  font-size: 19px;
+  font-stretch: 112%;
+  font-weight: var(--jz-weight-black);
+  text-align: right;
+}
+.dc-score[data-missed] {
+  color: var(--jz-text-2);
+  font-size: 13px;
+  font-stretch: 100%;
+  font-weight: 700;
+}
+.dc-score[data-max] {
+  color: var(--jz-day-gold-2);
+}
+.dc-detail {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+
+/* ------------------------------------------------------------------ the buttons */
+.dc-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+.dc-page [data-daily-actions] {
+  animation-delay: 900ms;
+}
+.dc-page > [data-feedback-link] {
+  margin-bottom: 16px;
+}
+@media (max-height: 700px) {
+  .dc-page .dc-total {
+    font-size: 48px;
+    line-height: 46px;
+  }
+  .dc-chips {
+    margin: 4px 0 6px;
+  }
+  .dc-page .dc-rows {
+    max-height: none;
+  }
+  .dc-row-face {
+    grid-template-columns: 88px minmax(0, 1fr) 46px;
+  }
+  .dc-sq {
+    max-width: 168px;
+  }
+  .dc-actions {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding-top: 8px;
+  }
+}
+@keyframes dc-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}

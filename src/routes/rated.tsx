@@ -5,7 +5,8 @@ import { FinishedGameCounter } from "@/components/account/SaveProgress";
 import { MatchReport } from "@/components/career/MatchReport";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { FoundMoment, openInDark, useWakeAt } from "@/components/moments/stage/moments";
-import { PlacementReveal, VsScreen } from "@/components/rated/RatedMatchScreens";
+import { PlacementReveal, SearchFailed, VsScreen } from "@/components/rated/RatedMatchScreens";
+import { SEARCH_STOP_MS } from "@/components/rated/SearchRadar";
 import { formatKind, screensFor } from "@/components/rated/formatScreens";
 import { Button, EmptyState, SkeletonPage } from "@/design/components";
 import { APP_URL } from "@/config/appUrl";
@@ -16,6 +17,7 @@ import { formatOf, isAborted, type BestOf, type RatedAborted, type RatedMatch, t
 import { isRatedFormat, type RatedFormat } from "@/lib/rated/matchmaking";
 import { backendNow, refreshRated, useRatedStatus } from "@/lib/rated/ratedApi";
 import { backOrHome } from "@/lib/nav/appBack";
+import { prefersReducedMotion } from "@/lib/motion";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
 import { foundLine, ratedSeat } from "@/lib/rated/momentSeat";
 import { noteRatedRoom } from "@/lib/rated/ratedRoom";
@@ -54,11 +56,11 @@ export const Route = createFileRoute("/rated")({
   component: RatedScreen,
 });
 
-/** "best of 3", "4 players": the search screen's words for a format. */
+/** "Best of 3", "4 players": the search screen's words for a format. */
 function formatText(format: RatedFormat): string {
   if (format === "ffa4") return "4 players";
   if (format === "ffa8") return "8 players";
-  return bestOfLabel(format === "bo5" ? 5 : format === "bo7" ? 7 : 3).toLowerCase();
+  return bestOfLabel(format === "bo5" ? 5 : format === "bo7" ? 7 : 3);
 }
 
 /** How long VS holds before the first game (mockup 04's moment). */
@@ -133,7 +135,16 @@ function RatedScreen() {
   const foundUp = foundAt !== null && serverNow() >= foundAt;
   useWakeAt([foundAt]);
   const foundSeats = useMemo(() => (found ? { me: ratedSeat(1, found.me), them: ratedSeat(2, found.them), line: foundLine(found) } : null), [found]);
-  useEffect(() => () => window.clearTimeout(enterTimer.current), []);
+  const landing = useMemo(() => (found?.opens ? { match: found, startedAt: found.opens.atMs - foundMomentMs(found.opens.rematch), ms: foundMomentMs(found.opens.rematch) } : null), [found]);
+  /** Going back after Cancel, once the radar has shut down. */
+  const leaveTimer = useRef(0);
+  useEffect(
+    () => () => {
+      window.clearTimeout(enterTimer.current);
+      window.clearTimeout(leaveTimer.current);
+    },
+    [],
+  );
 
   const startSearch = useCallback(async (p: RatedPick, n: RatedFormat) => {
     abortRef.current?.abort();
@@ -218,11 +229,15 @@ function RatedScreen() {
         pick={pick ?? null}
         pickText={pick && format ? `${pickLabel(pick)}, ${formatText(format)}` : ""}
         progress={phase.kind === "searching" ? phase.progress : null}
+        landing={landing}
         onCancel={() => {
           // The match is made and about to open: nothing left to cancel.
-          if (found) return;
+          if (found) return false;
+          // The queue is left at once; the page goes back when the radar has shut down.
           abortRef.current?.abort();
-          router.history.back();
+          window.clearTimeout(leaveTimer.current);
+          leaveTimer.current = window.setTimeout(() => router.history.back(), formatKind(format) === "duel" && !prefersReducedMotion() ? SEARCH_STOP_MS : 0);
+          return true;
         }}
       />
     ) : (
@@ -336,7 +351,11 @@ function RatedScreen() {
       </EmptyState>
     );
   } else if (phase.kind === "error") {
-    body = (
+    // A 1v1's search that failed keeps its radar, unlit, and can be tried again; a result still on its way does not.
+    const retry = !search.match && status && pick && format && formatKind(format) === "duel" ? { me: status.me, pick, format } : null;
+    body = retry ? (
+      <SearchFailed me={retry.me} message={phase.message} onRetry={() => void startSearch(retry.pick, retry.format)} onHome={() => void navigate({ to: "/" })} />
+    ) : (
       <EmptyState
         layout="page"
         tone="alert"
@@ -350,13 +369,15 @@ function RatedScreen() {
     );
   }
 
+  // A match found while searching lands on the radar itself (SearchRadar.tsx); a rematch has its own moment.
+  const onRadar = phase.kind === "searching" && !!format && formatKind(format) === "duel";
   const reportOpen = phase.kind === "result" && !!search.report;
   return (
     <PhoneShell skin="profile" bare results={phase.kind === "vs" || reportOpen} slate={reportOpen}>
       <div className="rt-page" data-rated-phase={phase.kind}>
         {body}
       </div>
-      {found && foundUp && foundSeats ? <FoundMoment startedAt={foundAt!} rematch={found.opens!.rematch} {...foundSeats} /> : null}
+      {found && foundUp && foundSeats && !onRadar ? <FoundMoment startedAt={foundAt!} rematch={found.opens!.rematch} {...foundSeats} /> : null}
     </PhoneShell>
   );
 }

@@ -4,8 +4,7 @@ import { useCelebrationsOn } from "@/components/fx/useCelebration";
  * The rated match from search to result (wave 3, session W3c; mockups 03, 04, 07, 12 and 13 in docs/mockups/wave-3/).
  * Every figure comes from the server's answer (backend.ts); nothing here works out a result, a rating or a tier.
  *
- * - Searching (03): your player card pulsing over widening rings, the clock and the range, the recorded-run note,
- *   Cancel.
+ * - Searching: the radar (SearchRadar.tsx), on the face-off's own page (VsFace.tsx).
  * - VS (04): both player cards slam in from opposite sides (theirs from the right, yours from the left), each pill
  *   with tier and rating (or the player number during placement), the tier emblems, your record against each other,
  *   and the Live tag or W3b's "Recorded run · 2 h ago" from the run's real time. The slam plays the room's flash sound.
@@ -23,7 +22,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChallengeShareButton } from "@/components/challenge/ChallengeShare";
 import { Button, Icon, LiveTag, Panel } from "@/design/components";
 import { soundCue } from "@/lib/fx/soundCues";
-import { FitName, PlayerCard } from "@/design/identity";
+import { FitName } from "@/design/identity";
 import { puzzleName } from "@/lib/duel/catalogue";
 import { cueHasFile, loadSoundGroup, playCueSlot } from "@/lib/sound";
 import { celebrationsOn, goStrike } from "@/lib/fx/celebrations";
@@ -44,85 +43,12 @@ import { FROZEN_LINES, forfeitLine } from "@/lib/rated/rules";
 import { usePass } from "@/lib/pass/passApi";
 import type { PuzzleType } from "@/lib/duel/types";
 
-import { stakesText } from "./RatedMatchHeader";
 import { DivisionBarView, GameRow, JoulesLine, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
 import { RankStep, TierMoment } from "./TierMoment";
+import { VsFace } from "./VsFace";
 
-/** A player's card as the rated screens draw it: their look, title and, once placed, tier and rating in the pill. */
-export function RatedCard({ player, label }: { player: RatedPlayer; label?: string }) {
-  return (
-    <PlayerCard
-      look={player.look}
-      name={player.username}
-      playerNumber={player.playerNumber}
-      title={player.title}
-      badges={player.badges}
-      rank={player.guest || player.deleted ? null : player.rank}
-      guest={player.guest}
-      label={label}
-    />
-  );
-}
-
-/* ------------------------------------------------------------------ searching (mockup 03) */
-
-export function Searching({
-  me,
-  pickText,
-  progress,
-  onCancel,
-}: {
-  me: RatedPlayer;
-  /** "Mixed, best of 3". */
-  pickText: string;
-  progress: SearchProgress | null;
-  onCancel: () => void;
-}) {
-  const elapsed = progress?.elapsedMs ?? 0;
-  const until = progress?.recordedAfterMs ?? 8000;
-  const fraction = Math.max(0, Math.min(1, elapsed / Math.max(1, until)));
-  return (
-    <div className="rt-screen rt-search" data-rated-screen="searching">
-      <div className="rt-search-stage" aria-hidden="true">
-        <span className="rt-ring rt-ring-1" />
-        <span className="rt-ring rt-ring-2" />
-        <span className="rt-ring rt-ring-3" />
-      </div>
-      <div className="rt-search-card rt-pulse" data-pulse>
-        <RatedCard player={me} label="Your card" />
-      </div>
-      <div className="rt-search-text" role="status" aria-live="polite">
-        <h1 className="jz-title rt-search-title">Finding an opponent</h1>
-        <p className="rt-search-sub">
-          {pickText}
-          {me.rank ? `, near your ${ratingText(me.rank.rating)}` : ""}
-        </p>
-      </div>
-      <div className="rt-search-clock">
-        <span className="rt-search-time" data-search-clock>
-          {clockText(elapsed)}
-        </span>
-        <span className="rt-search-bar" aria-hidden="true">
-          <span style={{ width: `${Math.round(fraction * 100)}%` }} />
-        </span>
-        {progress ? <span className="rt-search-range" data-search-range>±{progress.range}</span> : null}
-      </div>
-      <Panel pad className="rt-note">
-        <Icon name="info" size={22} tone="cyan" />
-        {progress?.noRecorded ? (
-          <p data-no-recorded>Nobody free yet, and no recorded run to play right now. We’ll keep looking for a live player.</p>
-        ) : (
-          <p>Nobody free after {Math.round(until / 1000)} seconds? You’ll play a recorded run by a real player near your rating. It’s always labelled.</p>
-        )}
-      </Panel>
-      <div className="rt-foot">
-        <Button variant="secondary" size={52} block onClick={onCancel} data-search-cancel>
-          Cancel
-        </Button>
-      </div>
-    </div>
-  );
-}
+export { SearchFailed, Searching } from "./SearchRadar";
+export { RatedCard } from "./VsFace";
 
 /* ------------------------------------------------------------------ VS (mockup 04) */
 
@@ -142,88 +68,8 @@ export function VsScreen({ match, nowMs }: { match: RatedMatch; nowMs: number })
     }, 750);
     return () => window.clearTimeout(t);
   }, [match.source.kind]);
-  // W3b's own label from the run's real time ("Recorded run · 2 h ago", recordedAgeLabel).
-  const recorded = match.source.kind === "recorded" ? match.source.label : null;
   void nowMs;
-  const record = headToHeadLine(match.headToHead, match.them.username);
-  return (
-    <div className="rt-screen rt-vs" data-rated-screen="vs" data-source={match.source.kind} style={{ ...vsTint(match.them, "--vs-them"), ...vsTint(match.me, "--vs-me") }}>
-      <div className="rt-vs-top">
-        <span className="rt-vs-kind">Rated match</span>
-        {recorded ? (
-          <span className="rt-recorded" data-vs-tag="recorded">
-            {recorded}
-          </span>
-        ) : (
-          <span data-vs-tag="live">
-            <LiveTag />
-          </span>
-        )}
-        <div className="rt-vs-title">
-          <h1>Match found</h1>
-          <p data-match-facts>{[pickLabel(match.pick), bestOfLabel(match.bestOf)].concat(match.placement ? [`Placement ${match.placement} of ${PLACEMENT_MATCHES}`] : []).join(", ")}</p>
-        </div>
-      </div>
-      <VsSide
-        player={match.them}
-        side="them"
-      />
-      <div className="rt-vs-rail" aria-hidden="true">
-        <span className="rt-vs-line" />
-        <span className="rt-vs-mark" data-one-line>
-          VS
-        </span>
-        <span className="rt-vs-line" />
-      </div>
-      <VsSide player={match.me} side="me" under={<StakesChips stakes={match.stakes} />} />
-      <div className="rt-vs-foot">
-        {record ? (
-          <p className="rt-vs-record" data-head-to-head data-one-line>
-            {record}
-          </p>
-        ) : null}
-        <p className="rt-vs-next">Round 1 is up next</p>
-      </div>
-    </div>
-  );
-}
-
-/** Each half of the page is lit in its player's colour (their avatar's colour; the player wheel, tokens --jz-player-N). */
-function vsTint(player: RatedPlayer, name: "--vs-them" | "--vs-me"): Record<string, string> {
-  const colour = player.look.avatar?.colour;
-  return { [name]: typeof colour === "number" && colour >= 0 && colour < 32 ? `var(--jz-player-${colour})` : "var(--jz-surface-3)" };
-}
-
-/**
- * The 26 Nov canvas's stakes under your card (stage 8 PR 2): "+14 win" and "−11 loss" as two chips, the same figures as
- * the line they replace (the server's stakes; none in placement).
- */
-function StakesChips({ stakes }: { stakes: RatedMatch["stakes"] }) {
-  if (!stakes) return null;
-  return (
-    <span className="rt-vs-stakes" data-stakes-line aria-label={`Ranked. ${stakesText(stakes)}`}>
-      <span className="jz-show-chip" data-win>+{stakes.win} win</span>
-      <span className="jz-show-chip" data-loss>−{Math.abs(stakes.loss)} loss</span>
-    </span>
-  );
-}
-
-function VsSide({ player, side, under }: { player: RatedPlayer; side: "me" | "them"; under?: ReactNode }) {
-  return (
-    <div className={`rt-vs-side rt-vs-${side}`} data-vs-side={side}>
-      <div className="rt-vs-label">
-        <span className="rt-vs-who">{side === "me" ? "You" : "Opponent"}</span>
-        <span className="rt-vs-emblem">
-          {player.rank ? <RankEmblem rank={player.rank} size={28} /> : <UnplacedEmblem />}
-          <span className="rt-vs-tier" data-one-line>{player.deleted ? "" : player.guest ? "Guest" : player.rank ? player.rank.label : "Placement"}</span>
-        </span>
-      </div>
-      <div className="rt-vs-card">
-        <RatedCard player={player} label={side === "me" ? "Your card" : `${player.username}’s card`} />
-      </div>
-      {under ? <div className="rt-vs-under">{under}</div> : null}
-    </div>
-  );
+  return <VsFace me={match.me} match={match} screen="vs" />;
 }
 
 /* ------------------------------------------------------------------ the result (mockups 07 and 12) */
