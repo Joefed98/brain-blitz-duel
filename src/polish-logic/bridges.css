@@ -240,11 +240,11 @@
   stroke-width: 1.2;
 }
 .il-dusk {
-  fill: #021a30; /* design-lint-ignore: game art (nightfall) */
-  fill-opacity: 0.4;
+  fill: #010617; /* design-lint-ignore: game art (nightfall) */
+  fill-opacity: 0.17;
 }
 .il-ember {
-  opacity: 0.42;
+  opacity: 0.7;
 }
 @keyframes il-run {
   from {

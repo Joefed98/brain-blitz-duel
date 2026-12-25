@@ -179,8 +179,9 @@ function Rings({ r, n, name, start, length = 900 }: { r: number; n: number; name
   );
 }
 
-const BEAMS_WIN = [0.03, 0.2, 0.38, 0.56, 0.74];
-const BEAMS_LOSS = [0.43, 0.56, 0.68, 0.79, 0.88];
+// Where each beam leaves the top, as a share of the sea's width (measured from the signed picture).
+const BEAMS_WIN = [0.013, 0.192, 0.372, 0.551, 0.731];
+const BEAMS_LOSS = [0.428, 0.523, 0.618, 0.713, 0.81];
 
 export function IslandFinish({
   g,
@@ -247,9 +248,9 @@ export function IslandFinish({
   const sail = { x0: water.x + Math.min(water.w * 0.34, 74 * boat + 6), x1: water.x + water.w - Math.min(water.w * 0.3, 36 * boat), y: water.y + water.h / 2 + 18 * boat };
   const beams = (win ? BEAMS_WIN : BEAMS_LOSS).map((f, k) => {
     const x = area.x + area.w * f;
-    const top = win ? 10 : 9;
-    const lean = win ? area.w * 0.42 : area.w * (0.06 + k * 0.1);
-    const foot = win ? 40 : 46 + k * 9;
+    const top = 9;
+    const lean = area.w * (win ? 0.332 : 0.08 + k * 0.098);
+    const foot = area.w * (win ? 0.147 : 0.302);
     return `M${x} ${area.y}h${top}L${x + lean + foot} ${area.y + area.h}h${-foot}Z`;
   });
 
@@ -257,9 +258,9 @@ export function IslandFinish({
     <g className={`il-fin ${win ? "il-fin-win" : "il-fin-loss"}`} aria-hidden="true" pointerEvents="none">
       <defs>
         <linearGradient id={`${uid}-beam`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={win ? "#CFE8CE" : "#8CC6E4"} stopOpacity={win ? 0.46 : 0.5} />{/* design-lint-ignore: game art (light) */}
-          <stop offset="0.6" stopColor={win ? "#B9DAC8" : "#5E9CC4"} stopOpacity={win ? 0.24 : 0.22} />{/* design-lint-ignore: game art (light) */}
-          <stop offset="1" stopColor={win ? "#9CC8C0" : "#3C7CA8"} stopOpacity="0" />{/* design-lint-ignore: game art (light) */}
+          <stop offset="0" stopColor={win ? "#F3E6C3" : "#98DEFE"} stopOpacity={win ? 0.25 : 0.39} />{/* design-lint-ignore: game art (light) */}
+          <stop offset="0.12" stopColor={win ? "#F3E6C3" : "#98DEFE"} stopOpacity={win ? 0.37 : 0.337} />{/* design-lint-ignore: game art (light) */}
+          <stop offset="0.88" stopColor={win ? "#F3E6C3" : "#98DEFE"} stopOpacity={win ? 0.026 : 0} />{/* design-lint-ignore: game art (light) */}
         </linearGradient>
         <radialGradient id={`${uid}-glow`}>
           <stop offset="0" stopColor="#FFF3C0" stopOpacity="0.9" />{/* design-lint-ignore: game art (lantern light) */}
@@ -361,7 +362,9 @@ export function IslandFinish({
             );
           })}
           <g className="il-beams la-fin" style={anim("il-beams", 1_750, 1_300)}>
-            <path d={beams.join("")} fill={`url(#${uid}-beam)`} />
+            {beams.map((d, k) => (
+              <path key={k} d={d} fill={`url(#${uid}-beam)`} />
+            ))}
           </g>
         </>
       ) : (
@@ -392,7 +395,9 @@ export function IslandFinish({
             </g>
           </g>
           <g className="il-beams la-fin" style={anim("il-beams", 1_500, 1_500)}>
-            <path d={beams.join("")} fill={`url(#${uid}-beam)`} />
+            {beams.map((d, k) => (
+              <path key={k} d={d} fill={`url(#${uid}-beam)`} />
+            ))}
           </g>
         </>
       )}
