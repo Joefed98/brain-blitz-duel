@@ -1138,6 +1138,9 @@ export interface TickRun {
   reminded: number;
 }
 
+/** How long a reminder that couldn't be sent is tried again (an Arena's or a cup's lead: never past its start). */
+const REMIND_RETRY_MS = ARENA_REMIND_LEAD_MS;
+
 /** When an event's reminder goes out. */
 export function reminderDueAt(ev: Pick<ScheduledEvent, "kind" | "startsAt">): number {
   // The Arena, the Category Cup and the Joulz Championship (W4c): before the start; the all-day Score Attack: midday.
@@ -1185,7 +1188,9 @@ export async function runTournamentTick(client: Db, nowMs: number, switches: Tou
       const sent: string[] = [];
       for (const user of users) {
         try {
-          await notifyTournamentStarting(client, user, `${row.title} (${KIND_LABEL[ev.kind]})`, ev.id, { nowMs });
+          const outcome = await notifyTournamentStarting(client, user, `${row.title} (${KIND_LABEL[ev.kind]})`, ev.id, { nowMs });
+          // Not sent: tried again by the next ticks while the reminder is still worth having (before the start).
+          if (outcome === "failed" && nowMs < due + REMIND_RETRY_MS) continue;
         } catch (err) {
           console.error("[tournaments] reminder", err instanceof Error ? err.message : err);
         }

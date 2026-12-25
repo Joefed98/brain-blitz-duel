@@ -100,6 +100,7 @@ import {
 } from "@/lib/practice/useProgress";
 import { ChallengeMoments } from "@/components/app/PracticeChallenges";
 import { queueChallengeMoments, useServerChallenges } from "@/lib/challenges/challengesClient";
+import { notePracticeSent } from "@/lib/pass/practiceSent";
 import { APP_NAME } from "@/lib/brand";
 import { boardWinHoldUntil, finishHoldUntil, noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
@@ -775,6 +776,7 @@ function PracticeScreen() {
         return;
       }
       let result: Awaited<ReturnType<typeof practiceGradeFn>>;
+      notePracticeSent();
       setChecking({ key: stateKey, step: "sent", provisional: isArcadeScreenType(puzzle.type) ? provisionalScore(answer) : null });
       // The start token, if it has come (never waited on for long: the grade bounds the claim without it too).
       const start = startToken.current ? await withTimeout(startToken.current, 1_500).catch(() => null) : null;

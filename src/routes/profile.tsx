@@ -10,14 +10,13 @@ import { goToTab } from "@/components/app/AppTabBar";
 import { PlaceDisc } from "@/components/app/TabIcons";
 import { readRoomHistory, type RoomRecord } from "@/lib/duel/deviceHistory";
 import { rememberedLook, type PlayerLook } from "@/lib/duel/playerLook";
-import { bestOf, starTotalLine } from "@/lib/practice/progress";
+import { starTotalLine } from "@/lib/practice/progress";
 import { STAR_TOTAL_MAX } from "@/lib/practice/progressRules";
 import { usePracticeProgress } from "@/lib/practice/useProgress";
-import { ACTIVE_PUZZLE_TYPES, PUZZLE_REGISTRY, gameCounts } from "@/lib/duel/catalogue";
+import { ACTIVE_PUZZLE_TYPES, gameCounts } from "@/lib/duel/catalogue";
 import { getStoredName } from "@/lib/duel/session";
 import { ordinal } from "@/lib/duel/ordinal";
 import { ptsLabel } from "@/lib/duel/resultPresentation";
-import type { PuzzleType } from "@/lib/duel/types";
 import { ukDay } from "@/lib/publicSchedule";
 import { APP_NAME } from "@/lib/brand";
 import { Button, EmptyState, Icon, SectionHeader } from "@/design/components";
@@ -90,13 +89,8 @@ function ProfileScreen() {
   }, []);
   // Practice stars and bests are the account's (the server's: useProgress.ts), the same on every device.
   const progress = usePracticeProgress();
-  const bests = useMemo(
-    () =>
-      ACTIVE_PUZZLE_TYPES.map((type) => ({ type, best: bestOf(progress, type) }))
-        .filter((row): row is { type: PuzzleType; best: number } => row.best !== null)
-        .sort((a, b) => b.best - a.best || PUZZLE_REGISTRY[a.type].name.localeCompare(PUZZLE_REGISTRY[b.type].name)),
-    [progress],
-  );
+  // A best on any level ("Set a practice best"): Easy, Normal, Hard or Expert.
+  const hasBest = ACTIVE_PUZZLE_TYPES.some((type) => Object.values(progress?.games[type] ?? {}).some((level) => typeof level?.best === "number"));
   // The Daily's streak (the server's for an account, this device's otherwise: useDailyRecord).
   const daily = useDailyRecord();
   const streakBest = useMemo(() => Math.max(bestStreak(daily?.days ?? []), daily?.streak ?? 0), [daily]);
@@ -125,7 +119,7 @@ function ProfileScreen() {
   const steps = [
     { id: "room", title: "Play your first room", sub: "Rooms, wins and podiums start counting", done: history.length > 0 },
     { id: "daily", title: "Do today’s daily", sub: "Starts your streak", done: (daily?.days.length ?? 0) > 0 },
-    { id: "practice", title: "Set a practice best", sub: `Any of the ${ACTIVE_GAMES} games`, done: bests.length > 0 },
+    { id: "practice", title: "Set a practice best", sub: `Any of the ${ACTIVE_GAMES} games`, done: hasBest },
   ] as const;
   const doneCount = steps.filter((step) => step.done).length;
   // A tablet or computer draws the card column as the page's side column (PhoneShell's aside); a phone heads the page with it.

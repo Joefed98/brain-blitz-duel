@@ -4,6 +4,7 @@ import { FactTiles, RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbov
 import { LEVEL_LABEL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { gameFx } from "@/lib/fx/kit";
 import { JoulesLine } from "@/components/pass/JoulesLine";
+import { practiceSentAt } from "@/lib/pass/practiceSent";
 import { scorePartsText, storedScoreParts } from "@/lib/duel/puzzleScoreRev";
 import { partialProgressNote } from "@/lib/duel/partialCredit";
 import { bestOf } from "@/lib/practice/progress";
@@ -212,12 +213,12 @@ function PracticeRevealActions({
 }
 
 /**
- * Practice's Joules line (the Season pass, wave 2 D2): the run is graded and stored just before the reveal shows, so
- * the Joules from half a minute before it opened are this run's. Nothing is drawn where the pass is off.
+ * Practice's Joules line (the Season pass, wave 2 D2): the Joules from when this run's answer was sent. Nothing is
+ * drawn where the pass is off.
  */
 function PracticeJoules() {
-  const [since] = useState(() => Date.now() - 30_000);
-  return <JoulesLine sinceMs={since} />;
+  const [since] = useState(() => practiceSentAt());
+  return <JoulesLine sinceMs={since} deviceClock />;
 }
 
 /** Dev-only (?dev=1): what the server did with this arcade run. */

@@ -334,7 +334,7 @@ export function AsyncResults({
         ) : null}
         {/* The Joules this Daily or challenge earned (the Season pass, wave 2 D2): its finish was stored moments ago;
             reopened later, nothing new shows. Nothing is drawn where the pass is off. */}
-        {view.finished ? <JoulesLine sinceMs={joulesSince} /> : null}
+        {view.finished ? <JoulesLine sinceMs={joulesSince} deviceClock /> : null}
         {footer}
       </div>
     </PhoneShell>
