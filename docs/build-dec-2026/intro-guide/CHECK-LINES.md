@@ -2,11 +2,11 @@
 
 Joe approved these edits on 25 December 2026. The agreed how to play words changed what these checks read; each edit keeps its assertion and only follows the new words. Eighteen are on the branch as listed below. The nineteenth, for Chroma Lines, turned out not to be needed.
 
-Each changed check is being run 10 times; the results will be added at the foot of this page when they are in.
+Each changed check was run 10 times; the results are at the foot of this page.
 
 ## `scripts/alleyroll-check.ts`
 
-The help now says the side pockets pay 20. Tried: pass.
+The help now says the side pockets pay 20.
 
 Line 146, before:
 
@@ -22,7 +22,7 @@ ok(/Swipe up/.test(how) && /side pockets/.test(how) && /pay 20/.test(how), "help
 
 ## `scripts/arcade-tuning-f-check.ts`
 
-The help now gives both bumper times. Tried: pass, run for Rally only (116).
+The help now gives both bumper times.
 
 Line 538, before:
 
@@ -38,7 +38,7 @@ if (want("rally")) ok(/one comes at 30 seconds and another at 45/.test(help("ral
 
 ## `scripts/bastion-valley-check.ts`
 
-The agreed line "A hurt tank smokes" trips the ban on the old storm of battle smoke. The ban now names that storm. Tried: pass (105).
+The agreed line "A hurt tank smokes" trips the ban on the old storm of battle smoke. The ban now names that storm.
 
 Line 376, before:
 
@@ -54,7 +54,7 @@ ok(!/overcharge|drone|weak spot|\bjam|battle smoke/i.test(help), "words: the hel
 
 ## `scripts/ink-flex-entry.ts`
 
-"Ink par" is now "ink target". Tried: pass, through arcade-standard-check.
+"Ink par" is now "ink target".
 
 Line 34, before:
 
@@ -70,7 +70,7 @@ help: { terms: ["40 s", "12", "ink target"] },
 
 ## `scripts/ink-v13-check.ts`
 
-"Ink par" is now "ink target". Tried: pass (80).
+"Ink par" is now "ink target".
 
 Line 132, before:
 
@@ -88,7 +88,7 @@ ok(/* Changed 22 Dec 2026 (routine consequence of inkRev 19): its three parts */
 
 ## `scripts/ink-v14-check.ts`
 
-The screen shows a rainbow bar, not the "Ink 18 · par 54" readout. Tried: pass (51).
+The screen shows a rainbow bar, not the "Ink 18 · par 54" readout.
 
 Line 148, before:
 
@@ -104,7 +104,7 @@ ok(/the rainbow bar at the top is the ink you have left/.test(how) && !how.inclu
 
 ## `scripts/number-word-review-fixes-check.ts`
 
-The words follow what the screens show: holes, coral, a coloured band. Tried: pass (127).
+The words follow what the screens show: holes, coral, a coloured band.
 
 Line 78, before:
 
@@ -144,7 +144,7 @@ ok(!/is struck through/.test(help) && /gets a coloured band on the grid/.test(he
 
 ## `scripts/pattern-attention-speed-review-fixes-check.ts`
 
-The screen has a Defuse button and a round arrow, no "Reset". Tried: pass (78).
+The screen has a Defuse button and a round arrow, no "Reset".
 
 Line 170, before:
 
@@ -164,7 +164,7 @@ An earlier copy of this page said the edited line passed. It did not. The check 
 
 ## `scripts/pattern-overhaul-iceslide-check.ts`
 
-The arrow pad is gone from the game, so the help no longer names it. Tried: these lines pass; 3 other failures stay ("slideRev 5 deals a different board"), not words.
+The arrow pad is gone from the game, so the help no longer names it.
 
 Line 278, before:
 
@@ -182,7 +182,7 @@ check(/Swipe to slide until something stops you/.test(live) && /Chevron tiles tu
 
 ## `scripts/pattern-overhaul-pipes-check.ts`
 
-The agreed new goal. Tried: pass (1654).
+The agreed new goal.
 
 Line 344, before:
 
@@ -198,7 +198,7 @@ check(PUZZLE_INSTRUCTIONS.pipes.goal === "Join every pipe to the red valve and f
 
 ## `scripts/practice-challenge-numbers.ts`
 
-The ten is now in the goal, not in the "targets" line. Tried: pass, through practice-goals-check (8301).
+The ten is now in the goal, not in the "targets" line.
 
 Line 211, before:
 
@@ -218,7 +218,7 @@ After:
 
 ## `scripts/ringer-check.ts`
 
-Same words as alleyroll-check. Tried: pass.
+Same words as alleyroll-check.
 
 Line 226, before:
 
@@ -234,7 +234,7 @@ ok(/Swipe up/.test(how) && /gold cup/i.test(how) && /side pockets/.test(how) && 
 
 ## `scripts/ringer3-check.ts`
 
-"Spin" and "Bank" are now said in plain words. Tried: pass (55).
+"Spin" and "Bank" are now said in plain words.
 
 Line 190, before:
 
@@ -250,7 +250,7 @@ ok(/Swipe up/.test(how) && /a bend in the swipe bends the ball/.test(how) && /go
 
 ## `scripts/roundabout-play-check.ts`
 
-Same fact, plainer words. Tried: pass (3992).
+Same fact, plainer words.
 
 Line 80, before:
 
@@ -266,7 +266,7 @@ ok(!/jar|bonus word/i.test(help) && /give letters to the words they cross/.test(
 
 ## `scripts/server-input-check.ts`
 
-An added entry for the new save function; nothing is removed. Tried: pass (1203).
+An added entry for the new save function; nothing is removed.
 
 After line 311, added:
 
@@ -281,7 +281,7 @@ fields: { puzzle: "object", sealed: "text", log: "object", dev: "bool", key: "te
 
 ## `scripts/swerve4-check.ts`
 
-The Lance is the blue button on the screen; the help names it so. Tried: pass (56).
+The Lance is the blue button on the screen; the help names it so.
 
 Line 151, before:
 
@@ -297,7 +297,7 @@ ok(/tap the blue button/.test(how) && /Orange rocks/.test(how) && /final storm/.
 
 ## `scripts/whack-agreed-check.ts`
 
-The help now names the Next box, where the countdown shows. Tried: pass (6257).
+The help now names the Next box, where the countdown shows.
 
 Line 194, before:
 
@@ -313,7 +313,7 @@ ok(!/overcharge|diamond|combo/i.test(help) && /Next shows the hat to come and th
 
 ## `scripts/tilt-plates-entry.ts`
 
-The screen has no "par", so the agreed score text says it plainly. Tried: pass, through arcade-standard-check.
+The screen has no "par", so the agreed score text says it plainly.
 
 Line 40, before:
 
@@ -340,3 +340,27 @@ Its limits stay at 34 characters for a goal and 46 for an intro line. Five lines
 | Rainbow Bridge | Draw a line, then tap the gold button to drop the coin. | Draw a line, then tap the gold button to drop. | 46 of 46 |
 
 Rainbow Bridge's help also said "the two round arrows", which this check reads as calling its levels rounds. It now says "the two curved arrows".
+
+## Ten runs of each changed check
+
+| Check | Passed |
+|---|---|
+| `alleyroll-check` | 10 of 10 |
+| `arcade-standard-check` for Rainbow Bridge (reads `ink-flex-entry.ts`) | 10 of 10 |
+| `arcade-standard-check` for Tilt (reads `tilt-plates-entry.ts`) | 10 of 10 |
+| `arcade-tuning-f-check` | 10 of 10 |
+| `bastion-valley-check` | 10 of 10 |
+| `ink-v13-check` | 10 of 10 |
+| `ink-v14-check` | 10 of 10 |
+| `number-word-review-fixes-check` | 10 of 10 |
+| `pattern-attention-speed-review-fixes-check` | 10 of 10 |
+| `pattern-overhaul-flow-check` | 0 of 10: 8 older assertions fail in every run, the same on the batch without this work; the words pass |
+| `pattern-overhaul-iceslide-check` | 0 of 10: 3 older assertions fail in every run ("slideRev 5 deals a different board"), the same on the batch without this work; the changed lines pass |
+| `pattern-overhaul-pipes-check` | 10 of 10 |
+| `practice-goals-check` (reads `practice-challenge-numbers.ts`) | 10 of 10 |
+| `ringer-check` | 10 of 10 |
+| `ringer3-check` | 10 of 10 |
+| `roundabout-play-check` | 10 of 10 |
+| `server-input-check` | 10 of 10 |
+| `swerve4-check` | 10 of 10 |
+| `whack-agreed-check` | 10 of 10 |
