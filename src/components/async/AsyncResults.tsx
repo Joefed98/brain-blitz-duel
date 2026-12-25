@@ -255,7 +255,7 @@ export function AsyncResults({
                     <span
                       data-ellipsis
                       data-row-line
-                      className="block truncate jz-text-caption leading-tight text-muted-foreground"
+                      className="block truncate jz-text-caption leading-tight text-muted-foreground max-[19.9em]:whitespace-normal"
                     >
                       {reveal === undefined ? (
                         "…"
