@@ -247,6 +247,14 @@ function cardGestures(size: { width: number; height: number }, W: number, H: num
   return { strokes, payloads };
 }
 
+/**
+ * 24 Dec 2026: the cue is played in real time (poolCue.ts: held still for 120 ms on the way forward is a new, softer power). A
+ * computer busy enough to hold a scripted step back this long has not made the scripted gesture, so the round is opened
+ * again and played afresh, up to HAND_TRIES times; whatever the last one sent is judged as it stands.
+ */
+const HAND_STILL_MS = 100;
+const HAND_TRIES = 4;
+
 async function play(page: Page, type: string): Promise<Captured> {
   // Where each presentation draws the world: its arena's screen box, turned or not.
   const geo = await page.evaluate(() => {
@@ -304,6 +312,7 @@ async function play(page: Page, type: string): Promise<Captured> {
   // Cue Ball from poolRev 9 (23 Dec 2026): no power control. A tap sets the aim, then the cue is pulled back from behind
   // the white, on past full power, and pushed through, so the same shot leaves every presentation.
   const cue: { x: number; y: number }[] = [];
+  let stalled = false;
   if (await page.locator("[data-slot-touch]").count()) {
     const white = poolGameForPuzzle(POOL_DEAL).init(POOL_DEAL.seed).balls.find((b) => b.id === 0)!;
     const w = { x: white.x / 256, y: white.y / 256 };
@@ -311,6 +320,11 @@ async function play(page: Page, type: string): Promise<Captured> {
     const len = Math.hypot(dir.x, dir.y);
     const back = (px: number) => ({ x: Math.round(w.x - (dir.x / len) * px), y: Math.round(w.y - (dir.y / len) * px) });
     const tap = toScreen({ x: 180, y: 300 });
+    await page.evaluate(() => {
+      const w = window as unknown as { __hand: { type: string; at: number }[] };
+      w.__hand = [];
+      for (const type of ["pointerdown", "pointermove", "pointerup"]) window.addEventListener(type, () => w.__hand.push({ type, at: performance.now() }), { capture: true });
+    });
     await page.mouse.move(tap.x, tap.y);
     await page.mouse.down();
     await page.mouse.up();
@@ -325,12 +339,15 @@ async function play(page: Page, type: string): Promise<Captured> {
     }
     await page.mouse.up();
     await page.waitForTimeout(400);
+    const hand = await page.evaluate(() => (window as unknown as { __hand: { type: string; at: number }[] }).__hand);
+    const push = hand.slice(hand.map((e) => e.type).lastIndexOf("pointerdown"));
+    stalled = hand[1]!.at - hand[0]!.at >= HAND_STILL_MS || push.some((e, i) => i > 0 && e.at - push[i - 1]!.at >= HAND_STILL_MS);
   }
   const got = await page.evaluate(() => {
     const w = window as unknown as { __duelzWorldPoints: ({ x: number; y: number } | null)[]; __duelzPayloads: unknown[] };
     return { points: w.__duelzWorldPoints, payloads: w.__duelzPayloads };
   });
-  return { ...got, cue, strokes, wantPayloads: cards?.payloads ?? null, rotated: geo.rotated, mode: geo.mode, scale: own.w / geo.W, ...{ W: geo.W, H: geo.H } } as Captured;
+  return { ...got, stalled, cue, strokes, wantPayloads: cards?.payloads ?? null, rotated: geo.rotated, mode: geo.mode, scale: own.w / geo.W, ...{ W: geo.W, H: geo.H } } as Captured;
 }
 
 /** The world points each gesture should reach the stage as: down, every move, then up at the last point. */
@@ -357,13 +374,21 @@ const recorded: Record<string, { at: string; payloads: unknown[]; points: string
 try {
   for (const game of GAMES) {
     recorded[game.type] = [];
-    for (const viewport of [...DESKTOPS, ...PHONES]) {
+    let tries = 0;
+    for (let v = 0; v < DESKTOPS.length + PHONES.length; v++) {
+      const viewport = [...DESKTOPS, ...PHONES][v]!;
       const at = `${game.type} ${viewport.name}`;
       const { context, page } = await openThemeScreen(browser, server.origin, roomRound(game.type, true), viewport, game.type === "pool" ? flatTable : undefined);
       page.on("pageerror", (e) => fail(`${at}: page error: ${String(e.message ?? e).slice(0, 160)}`));
       try {
         await page.locator("[data-arcade-play] [data-game-arena]").first().waitFor({ timeout: 30_000 });
-        const got = (await play(page, game.type)) as Captured & { W: number; H: number; cue: { x: number; y: number }[]; strokes: { x: number; y: number }[][]; wantPayloads: unknown[] | null };
+        const got = (await play(page, game.type)) as Captured & { stalled: boolean; W: number; H: number; cue: { x: number; y: number }[]; strokes: { x: number; y: number }[][]; wantPayloads: unknown[] | null };
+        if (got.stalled && ++tries < HAND_TRIES) {
+          if (VERBOSE) console.log(`${at}: the hand was held up; played again`);
+          v--;
+          continue;
+        }
+        tries = 0;
         const desktop = Boolean(viewport.desktop);
         if (desktop && got.mode !== game.mode) fail(`${at}: desktop mode ${got.mode}, want ${game.mode}`);
         if (!desktop && got.mode !== null) fail(`${at}: a phone shows desktop mode ${got.mode}`);
