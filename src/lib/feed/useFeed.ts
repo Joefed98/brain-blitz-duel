@@ -50,7 +50,7 @@ function ask(account: string): Promise<Feed | null> {
       return before;
     }
   })().finally(() => {
-    asking = null;
+    if (asking?.promise === promise) asking = null;
   });
   asking = { account, promise };
   return promise;

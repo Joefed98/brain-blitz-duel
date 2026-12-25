@@ -160,6 +160,12 @@
   outline-offset: -3px;
 }
 
+/* Compete's short "All" is still a 44 px target. */
+[data-feed-panel] .jz-more-link {
+  min-width: 44px;
+  justify-content: flex-end;
+}
+
 /* ------------------------------------------------------------------ the page */
 /* The tab pages' margins (slate.css): the page opens from two of them. */
 .pad-safe:has(> .fd-page) {
@@ -204,7 +210,7 @@
 .fd-pill {
   background: linear-gradient(180deg, color-mix(in srgb, var(--jz-level-normal) 50%, var(--jz-navy)), color-mix(in srgb, var(--jz-level-normal) 34%, var(--jz-navy)));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-level-normal) 70%, var(--jz-navy));
-  color: var(--jz-white);
+  color: var(--jz-art-sheen);
 }
 .fd-end {
   margin: 0;

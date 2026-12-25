@@ -167,7 +167,7 @@ export function feedWords(row: FeedRow, nowMs: number, gameName: (type: string) 
     case "near":
       return {
         name,
-        text: [{ t: "is " }, { t: `${n(row.ahead)} ahead`, b: true }, { t: " of you" }],
+        text: [{ t: "is " }, { t: `${n(row.ahead)} ahead of you` }],
         sub: `${row.next ? "Next above you on" : "Above you on"} the ${row.country ? countryName(row.country) : "Global"} board`,
       };
     case "event": {
