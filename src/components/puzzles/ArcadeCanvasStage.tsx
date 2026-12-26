@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
-import { demoCut, demoFeedOn } from "@/lib/arcade/demoFeed";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import {
   inputAt,
@@ -461,7 +461,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     };
     document.addEventListener("visibilitychange", onVisibility);
     const sendTiming = () => {
-      if (timed || runStartedAt === null || demoFeedOn()) return;
+      if (timed || runStartedAt === null) return;
       timed = true;
       const now = performance.now();
       if (hiddenSince !== null) hiddenMs += now - hiddenSince;
@@ -527,6 +527,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         wanted.current = null;
         sent.current = "";
         submitted.current = false;
+        // A demo's run is never timed: the feed is already off when the intro closes, so it is settled here.
+        timed = true;
       }
       const waiting = warming || runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
       if (!game.isOver(state.current) && !propsRef.current.locked && !waiting) {
