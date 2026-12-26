@@ -73,7 +73,7 @@ CREATE TRIGGER duels_note_round_play
 
 -- Stores one commit, timed from the round's start, while the round is on and the player still owes its answer.
 -- p_latest: only the newest is kept (an arcade run's log grows, and its replay needs only the last). Otherwise at
--- most 300 a round and 2 million characters in all, far above what a phone sends.
+-- most 300 of each kind a round and 2 million characters, far above what a phone sends.
 -- False: nothing stored (the round is over, not theirs, or not a stamped one).
 CREATE OR REPLACE FUNCTION public.commit_play(
   p_duel uuid, p_user uuid, p_round integer, p_seq integer, p_at timestamptz, p_answer text, p_kind text, p_latest boolean
@@ -104,10 +104,41 @@ BEGIN
   INSERT INTO public.round_commits (duel_id, game_index, round_number, player_slot, seq, at_ms, answer, kind)
   SELECT p_duel, v_game, p_round, v_slot, p_seq, v_ms, p_answer, p_kind
    WHERE (SELECT count(*) < 300 AND coalesce(sum(length(c.answer)), 0) + length(p_answer) < 2000000 FROM public.round_commits c
-           WHERE c.duel_id = p_duel AND c.game_index = v_game AND c.round_number = p_round AND c.player_slot = v_slot)
+           WHERE c.duel_id = p_duel AND c.game_index = v_game AND c.round_number = p_round AND c.player_slot = v_slot AND c.kind = p_kind)
   ON CONFLICT DO NOTHING;
   RETURN FOUND;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.commit_play(uuid, uuid, integer, integer, timestamptz, text, text, boolean) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.commit_play(uuid, uuid, integer, integer, timestamptz, text, text, boolean) TO service_role;
+
+-- Stores the attempts a player asks a verdict on (Strikeout, Swapword, Codebreaker, Safe Cracker, Word Thief), before the
+-- verdict goes back. p_moves: every attempt so far, each ended by a comma, so one list extends another exactly when it
+-- starts with it. A list that extends the last one kept, or repeats part of it (a retry), is accepted; one that goes back
+-- on it is refused, unless p_any (Word Thief, whose wrong tries are counted one by one). One at a time per player.
+CREATE OR REPLACE FUNCTION public.commit_moves(
+  p_duel uuid, p_user uuid, p_round integer, p_at timestamptz, p_moves text, p_any boolean
+) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_last text;
+  v_rows integer;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('commit_moves:' || p_duel::text || ':' || p_user::text, 0));
+  SELECT c.answer, c.seq INTO v_last, v_rows
+    FROM public.round_commits c
+    JOIN public.duels d ON d.id = c.duel_id AND c.game_index = coalesce(jsonb_array_length(d.tournament_history), 0)
+    JOIN public.duel_players p ON p.duel_id = d.id AND p.user_id = p_user AND p.player_slot = c.player_slot
+   WHERE c.duel_id = p_duel AND c.round_number = p_round AND c.kind = 'moves'
+   ORDER BY c.seq DESC LIMIT 1;
+  IF v_last IS NOT NULL THEN
+    IF starts_with(v_last, p_moves) THEN
+      RETURN true;
+    ELSIF NOT p_any AND NOT starts_with(p_moves, v_last) THEN
+      RETURN false;
+    END IF;
+  END IF;
+  RETURN public.commit_play(p_duel, p_user, p_round, coalesce(v_rows, 0) + 1, p_at, p_moves, 'moves', false);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.commit_moves(uuid, uuid, integer, timestamptz, text, boolean) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.commit_moves(uuid, uuid, integer, timestamptz, text, boolean) TO service_role;

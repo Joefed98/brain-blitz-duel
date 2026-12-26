@@ -4,7 +4,7 @@
  */
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import type { Db } from "@/lib/data/db.server";
-import { commitPlay, readCommits, readRoundStart } from "@/lib/data/fairPlay.server";
+import { commitMoves, commitPlay, readCommits, readRoundStart } from "@/lib/data/fairPlay.server";
 import { readStoredResultId } from "@/lib/data/results.server";
 import { arcadeEarlyArrival } from "@/lib/round/wallClock";
 
@@ -24,11 +24,15 @@ export interface SentAnswer {
 
 export interface FairAnswer extends SentAnswer {
   receipt: RoomReceipt;
-  /** Arrived after the deadline: this is the last play sent in time, whatever the answer brought. */
+  /** Arrived after the deadline, or with nothing in it: this is the last play sent in time, whatever the answer brought. */
   late: boolean;
   startMs: number;
   /** When what is graded reached the server. */
   arrivedMs: number;
+  /** The play the server had seen by then, which the answer's own account of itself is held to (fairHistory.server.ts). */
+  seen: Commit[];
+  /** The attempts it had asked a verdict on (attempts.server.ts), each list ended by a comma. */
+  asked: Commit[];
 }
 
 type Room = Pick<DuelRow, "id"> & Partial<Pick<DuelRow, "tournament_history">>;
@@ -41,9 +45,10 @@ export async function roundStartMs(client: Db, room: Room, round: number): Promi
   return Number.isFinite(at) ? at : null;
 }
 
-async function commitsOf(client: Db, room: Room, round: number, slot: number, kind: "draft" | "moves"): Promise<Commit[]> {
+async function commitsOf(client: Db, room: Room, round: number, slot: number): Promise<{ drafts: Commit[]; asked: Commit[] }> {
   const rows = orThrow(await readCommits(client, { duelId: room.id, gameIndex: gameIndexOf(room), round, slot }), "round commits") ?? [];
-  return rows.filter((r) => r.kind === kind).map((r) => ({ seq: r.seq, atMs: r.at_ms, answer: r.answer }));
+  const of = (kind: "draft" | "moves") => rows.filter((r) => r.kind === kind).map((r) => ({ seq: r.seq, atMs: r.at_ms, answer: r.answer }));
+  return { drafts: of("draft"), asked: of("moves") };
 }
 
 /** What to grade for an answer that reached the server at `arrivedMs`; null: as every room always has. */
@@ -53,11 +58,16 @@ export async function fairAnswer(client: Db, room: Room, slot: number, round: nu
   if (startMs === null) return null;
   // Timed from the round's own start, in the reveal too: the room's stamp is the reveal's by then.
   const receipt = (nowMs: number): RoomReceipt => ({ phase: "puzzle", phaseStartedAt: new Date(startMs).toISOString(), nowMs });
-  if (arrivedMs - startMs <= playCutoffMs(puzzle)) return { ...sent, receipt: receipt(arrivedMs), late: false, startMs, arrivedMs };
-  const kept = lastInTime(puzzle, await commitsOf(client, room, round, slot, "draft"));
+  const { drafts, asked } = await commitsOf(client, room, round, slot);
+  const kept = lastInTime(puzzle, drafts);
+  const seen = drafts.filter((c) => c.atMs <= playCutoffMs(puzzle));
+  // Nothing in the answer, and play on record: a phone that came back without its board (another device, storage gone)
+  // keeps what it had done.
+  const emptied = !sent.answer && !!kept?.answer;
+  if (arrivedMs - startMs <= playCutoffMs(puzzle) && !emptied) return { ...sent, receipt: receipt(arrivedMs), late: false, startMs, arrivedMs, seen, asked };
   const at = startMs + (kept ? kept.atMs : playCutoffMs(puzzle));
   // A draft claims no time left, as the time-out's own answer does.
-  return { answer: kept?.answer ?? "", msRemaining: 0, receipt: receipt(at), late: true, startMs, arrivedMs: at };
+  return { answer: kept?.answer ?? "", msRemaining: 0, receipt: receipt(at), late: true, startMs, arrivedMs: at, seen, asked };
 }
 
 /**
@@ -81,6 +91,20 @@ export async function maySeeSolution(client: Db, room: Room, slot: number, round
   if (orThrow(await readStoredResultId(client, room.id, slot, round), "stored result")) return true;
   const startMs = await roundStartMs(client, room, round);
   return startMs === null || nowMs - startMs > playCutoffMs(puzzle);
+}
+
+/**
+ * Keeps the attempts a verdict is asked on, before the verdict (attempts.server.ts). False: this list goes back on
+ * attempts already answered, or the round is over, so it gets none.
+ */
+export async function keepAttempts(client: Db, c: { duelId: string; userId: string; round: number; puzzle: PuzzleData; moves: string; arrivedMs: number }): Promise<boolean> {
+  if (!puzzleUsesFairRev(c.puzzle)) return true;
+  const { attemptList, attemptsMayRestart, attemptsOf } = await import("./attempts.server");
+  const moves = attemptList(attemptsOf(c.puzzle, c.moves) ?? []);
+  if (!moves) return true;
+  const saved = await commitMoves(client, { duelId: c.duelId, userId: c.userId, round: c.round, at: new Date(c.arrivedMs).toISOString(), moves, any: attemptsMayRestart(c.puzzle) });
+  if (saved.error && isMissingRelation(saved.error)) return true;
+  return orThrow(saved, "round attempts") === true;
 }
 
 /** Keeps what a phone has played so far; false when the round takes none. */

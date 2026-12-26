@@ -3429,6 +3429,7 @@ export type Database = {
         Returns: boolean
       }
       commit_play: { Args: { p_duel: string; p_user: string; p_round: number; p_seq: number; p_at: string; p_answer: string; p_kind: string; p_latest: boolean }; Returns: boolean }
+      commit_moves: { Args: { p_duel: string; p_user: string; p_round: number; p_at: string; p_moves: string; p_any: boolean }; Returns: boolean }
       record_analytics_events: { Args: { p_events: Json }; Returns: number }
       take_rate_limit: {
         Args: {

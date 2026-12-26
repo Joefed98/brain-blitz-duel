@@ -1305,13 +1305,10 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
     const { fairAnswer, runStillOwesMs } = await import("./fairPlay.server");
     const fair = await fairAnswer(client, room, player.player_slot, data.roundNumber, puzzle, data, arrivedAt);
     const receivedAt = Date.now();
-    let grade = gradeRoomAnswer(
-      puzzle,
-      fair?.receipt ?? { phase: room.phase, phaseStartedAt: room.phase_started_at ?? room.round_started_at, nowMs: receivedAt },
-      fair ? fair.answer : data.answer,
-      fair ? fair.msRemaining : data.msRemaining,
-      fair ? fair.extra : data.extra,
-    );
+    const { gradeSeen } = await import("./fairHistory.server");
+    let grade = fair
+      ? gradeSeen(puzzle, { ...fair, arrivedMs: fair.arrivedMs - fair.startMs }, fair.seen, fair.asked)
+      : gradeRoomAnswer(puzzle, { phase: room.phase, phaseStartedAt: room.phase_started_at ?? room.round_started_at, nowMs: receivedAt }, data.answer, data.msRemaining, data.extra);
     // The arcade wall-clock trial (log only, src/lib/round/wallClock.ts): an answer in the puzzle phase, timed from it.
     if (room.phase === "puzzle") {
       const { noteSlowArcadeRun } = await import("@/lib/round/wallClock.server");
@@ -2007,6 +2004,10 @@ export const checkMovesFn = createServerFn({ method: "POST" })
     // The round's clock on the server (Word Thief's dripped letters): the puzzle phase's own start, as the phone's clock.
     const stamp = room.phase_started_at ?? room.round_started_at;
     const startMs = stamp ? Date.parse(stamp) : NaN;
-    return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, Number.isFinite(startMs) ? Date.now() - startMs : null);
+    const puzzle = mergePuzzle(pub, priv);
+    // Under the fair-play rule the attempts are kept before the answer goes back (attempts.server.ts).
+    const { keepAttempts } = await import("./fairPlay.server");
+    if (!(await keepAttempts(client, { duelId: room.id, userId: context.userId, round: data.roundNumber, puzzle, moves: data.moves, arrivedMs: Date.now() }))) return null;
+    return checkPuzzleMoves(puzzle, data.moves, Number.isFinite(startMs) ? Date.now() - startMs : null);
   });
 

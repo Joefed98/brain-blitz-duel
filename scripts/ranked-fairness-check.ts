@@ -7,6 +7,9 @@
  *    already sent; a slow phone, a lost last packet and a brief disconnect grade as they did.
  * 2. early: an arcade run sent before its own length has passed isn't stored; the same run sent again on time is, whole.
  *    A crash counts at once, in every arcade game.
+ * 3. tie: the same play is a draw, live or recorded, whenever it was sent; time really saved still decides a level match.
+ * 4. history: a solution nobody saw being played earns no clean credit and no opening time; play seen as it went grades
+ *    as it did, through a 20 s dropout and a reload.
  */
 import { installServerFnPlugin, postgresBin, SERVICE_KEY, ANON_KEY, callServerFn as call, startLocalDb, startRestServer, userToken, type LocalDb, type RestServer } from "./server-fn-harness";
 import { phoneToken, ratedPhones } from "./rated-phones";
@@ -336,6 +339,174 @@ async function matches(db: LocalDb): Promise<void> {
       check(outcome === "draw", `tie: ${label} against a recorded run dealt ${src === "old" ? "before" : "with"} the rule is a draw, as it is live (${outcome})`);
       const facts = JSON.parse(q(`SELECT jsonb_agg(g->'extra' ? 'placeFact') FROM public.mm_matches, jsonb_array_elements(recorded_games->'games') g WHERE id = '${m.id}'`)) as boolean[];
       check(facts.every(Boolean) && !!extraOf(m.room, 1).placeFact, `tie: ${label}: both sides of a recorded match carry the facts that place a game (${facts.join()})`);
+    }
+  });
+
+  await section("history", async () => {
+    const { perfectAnswer } = await import("./rated-play-answers");
+    const { encodeFlowPaths } = await import("../src/lib/duel/flow");
+    const { stampLogRev } = await import("../src/lib/duel/brokenLog");
+    const { stampPlaceRev, placeFactOf } = await import("../src/lib/duel/placeRule");
+    const { encodeTimeline, stripTimeline } = await import("../src/lib/duel/standard/timeline");
+    const fairness = (await import("../src/lib/duel/fairHistory.server").catch(() => null)) as null | typeof import("../src/lib/duel/fairHistory.server");
+    const { buildRoomPuzzles } = await import("../src/lib/duel/generate.server");
+    /** What the match stores for this answer, and what today's grade gives the same one. The seen drafts are the record of play. */
+    const gradeOf = (puzzle: PuzzleData, sent: string, arrivedMs: number, claim: number, seen: readonly { atMs: number; answer: string }[]) => {
+      const receipt = { phase: "puzzle" as const, phaseStartedAt: new Date(1_000_000).toISOString(), nowMs: 1_000_000 + arrivedMs };
+      const old = gradeRoomAnswer(puzzle, receipt, sent, claim).graded;
+      if (!fairness) return { now: old, old };
+      return { now: fairness.gradeSeen(puzzle, { answer: sent, msRemaining: claim, receipt, arrivedMs }, seen.map((c, i) => ({ ...c, seq: i }))).graded, old };
+    };
+    const dealt = (type: PuzzleType, seed = 41): PuzzleData => stampLogRev(stampPlaceRev(buildRoomPuzzles({ seed, roundOrder: [type], recent: [], recentBankKeys: new Set() }).puzzles[0]!));
+    const line = (drafts: readonly (readonly [number, string])[]) => drafts.at(-1)![1] + encodeTimeline(drafts.map(([t, draft]) => ({ t, draft })));
+
+    // The audit's table: a right answer for each game, sent whole at the opening and whole at the buzzer.
+    const boards = ["tents", "lightup", "shikaku", "trail", "bridges", "kakuro", "fillomino", "nonogram", "flow", "blockparty", "sudoku"] as const;
+    const lists = ["tower", "unblock", "push", "tubes", "iceslide", "pairmatch"] as const;
+    for (const type of [...boards, ...lists]) {
+      const p = dealt(type);
+      const limit = puzzleTimeLimitMs(p);
+      const right = p.type === "flow" ? encodeFlowPaths(p.solution!) : stripTimeline(perfectAnswer(p) ?? "");
+      const bare = gradeOf(p, right, limit, 0, []);
+      if (!check(bare.old.isCorrect, `history: ${type}: there is a right answer to send (${bare.old.score})`)) continue;
+      const at0 = gradeOf(p, line([[0, right]]), 0, limit, []);
+      check((placeFactOf(at0.now.extra)?.at ?? limit) >= 1_000, `history: ${type}: a whole answer at 0 ms isn't placed at ${placeFactOf(at0.now.extra)?.at} ms`);
+      if (!(boards as readonly string[]).includes(type)) continue;
+      const one = gradeOf(p, line([[limit, right]]), limit, 0, []);
+      check(one.now.score === bare.now.score, `history: ${type}: one snapshot earns nothing for a clean history (${one.now.score} v ${bare.now.score} with none)`);
+      // Honest: the same board filled over the round, the phone's record arriving as it goes.
+      const steps: [number, string][] = [[40, ""], [limit * 0.2, `${right.slice(0, Math.floor(right.length / 2))}`], [limit * 0.4, right.slice(0, -1)], [limit * 0.6, right]];
+      const seen = steps.slice(0, -1).map((_, i) => ({ atMs: steps[i]![0] + 300, answer: line(steps.slice(0, i + 1)) })).slice(1);
+      const played = gradeOf(p, line(steps), limit * 0.6 + 200, limit * 0.4, seen);
+      check(played.now.score === played.old.score && Bun.deepEquals(placeFactOf(played.now.extra), placeFactOf(played.old.extra)), `history: ${type}: a board filled in view grades as today (${played.now.score} v ${played.old.score})`);
+      // Honest: the connection drops for the middle 20 s of it, and comes back.
+      const dropped = [[limit * 0.3, right.slice(0, -2)], [limit * 0.3 + 8_000, right.slice(0, -1)], [limit * 0.3 + 19_000, right]] as [number, string][];
+      const back = gradeOf(p, line([steps[0]!, ...dropped]), limit * 0.3 + 20_000, limit * 0.7 - 19_000, [{ atMs: limit * 0.3 + 100, answer: line([steps[0]!, dropped[0]!]) }]);
+      check(back.now.score === back.old.score, `history: ${type}: finished through a 20 s dropout grades as today (${back.now.score} v ${back.old.score})`);
+    }
+
+    // A wrong entry the server saw stays in the history, whatever the last one says; and a reload that lost the phone's own record loses nothing.
+    {
+      const p = dealt("sudoku");
+      const limit = puzzleTimeLimitMs(p);
+      const right = stripTimeline(perfectAnswer(p)!);
+      const swap = (i: number) => { const c = right.split(""); c[i] = c[i] === "1" ? "2" : "1"; return c.join(""); };
+      const given = (p as unknown as { givens: number[] }).givens;
+      const cell = given.findIndex((g) => !g);
+      const wrong = right.includes(",") ? right.split(",").map((d, i) => (i === cell ? (d === "1" ? "2" : "1") : d)).join(",") : swap(cell);
+      const seen = [{ atMs: 20_100, answer: line([[50, "x"], [20_000, wrong]]) }];
+      const hidden = gradeOf(p, line([[50, "x"], [60_000, right]]), 60_200, limit - 60_000, seen);
+      const shown = gradeOf(p, line([[50, "x"], [20_000, wrong], [60_000, right]]), 60_200, limit - 60_000, seen);
+      check(hidden.now.score === shown.now.score && shown.now.score === shown.old.score, `history: a wrong entry left out of the last history still counts (${hidden.now.score} v ${shown.old.score} with it; ${hidden.old.score} today)`);
+      const reloaded = gradeOf(p, line([[40_000, right.slice(0, -1)], [60_000, right]]), 60_200, limit - 60_000, [{ atMs: 20_100, answer: line([[50, "x"], [20_000, right.slice(0, -2)]]) }]);
+      check(reloaded.now.score === reloaded.old.score, `history: a phone that lost its own history in a reload keeps its clean credit (${reloaded.now.score} v ${reloaded.old.score})`);
+    }
+
+    // The same words sent at the buzzer: dating them at the start buys nothing.
+    for (const type of ["wordsmith", "wordhunt", "wordsearch"] as const) {
+      const p = dealt(type);
+      const limit = puzzleTimeLimitMs(p);
+      const words = stripTimeline(perfectAnswer(p)!);
+      const early = gradeOf(p, line([[0, words]]), limit, 0, []);
+      const end = gradeOf(p, line([[limit, words]]), limit, 0, []);
+      const window = gradeOf(p, line([[limit - 22_500, words]]), limit, 0, []);
+      check(early.old.score > end.old.score && early.now.score === window.old.score, `history: ${type}: words first seen at the buzzer aren't dated at the start (${early.now.score}; ${early.old.score} today, ${end.old.score} at the buzzer)`);
+    }
+    // Round Trip: every join dated at zero, first seen at 74 of 75 s.
+    {
+      const p = dealt("roundtrip");
+      const sent = perfectAnswer(p)!;
+      const zero = sent.replace(/@\d+/g, "@0");
+      const r = gradeOf(p, zero, 74_000, 1_000, []);
+      check((placeFactOf(r.now.extra)?.at ?? 0) >= 50_000 && r.now.score < r.old.score, `history: roundtrip: joins first seen at 74 s aren't placed at 0 (${placeFactOf(r.now.extra)?.at} ms, ${r.now.score}; ${r.old.score} today)`);
+      const last = Number(sent.split("@").at(-1));
+      const live = gradeOf(p, sent, last + 200, 75_000 - last, [{ atMs: 300, answer: sent.split(",").slice(0, 1).join(",") }]);
+      check(live.now.score === live.old.score, `history: roundtrip: a loop drawn in view grades as today (${live.now.score} v ${live.old.score})`);
+    }
+    // One millisecond more of delay never costs a step: the claim is held to the allowance, not dropped to the receipt.
+    {
+      const p = dealOf("tower")!;
+      const sent = p.answer;
+      const limit = puzzleTimeLimitMs(p.puzzle);
+      const at = (ms: number) => gradeOf(p.puzzle, sent, ms, limit - 45_000, [{ atMs: 200, answer: "" }]).now;
+      const [on, over, slow] = [at(46_500), at(46_501), at(47_500)];
+      const placed = (g: typeof on) => placeFactOf((g.extra)) ?? null;
+      check(on.score === over.score && Math.abs(on.storedMs - over.storedMs) <= 1 && over.storedMs - slow.storedMs <= 1_000, `history: 1 ms more delay moves a finish by 1 ms (${on.score}/${on.storedMs} v ${over.score}/${over.storedMs}; ${JSON.stringify(placed(over))})`);
+    }
+  });
+
+  await section("attempts", async () => {
+    const ask = async (room: string, who: string, moves: string) => (await call(duel.checkMovesFn, { roomId: room, roundNumber: 1, moves }, userToken(who))) as Record<string, unknown> | null;
+    /** The code with the fewest slips opened that settle it: the log of a player who had read them all on the side. */
+    const safeBest = (p: PuzzleData): string => {
+      const code = `T${(p as { combination?: number[] }).combination!.map((d) => String(d).padStart(2, "0")).join("")}|`;
+      const sets = Array.from({ length: 32 }, (_, k) => [..."abcde"].filter((_, i) => k & (1 << i)).join("") + code);
+      const score = (log: string) => today(p, log, "puzzle", 40_000, 0).score;
+      return sets.reduce((best, log) => (score(log) > score(best) ? log : best));
+    };
+    // What a player could learn on the side, and the answer it would then send as if it had known all along.
+    const cases: { type: PuzzleType; probe: (p: PuzzleData) => string; right: (p: PuzzleData, answer: string) => string }[] = [
+      { type: "codebreaker", probe: () => "cb1:1111@5000,2222@9000,3333@13000", right: (_p, answer) => answer },
+      { type: "swapword", probe: () => "0-1,1-2,2-3", right: (_p, answer) => answer },
+      { type: "strikeout", probe: () => "0Z,0Q,0J,1Z", right: (_p, answer) => answer },
+      { type: "safe", probe: () => "abcde", right: (p) => safeBest(p) },
+    ];
+    for (const { type, probe, right } of cases) {
+      const deal = dealOf(type)!;
+      const limit = puzzleTimeLimitMs(deal.puzzle);
+      const sent = right(deal.puzzle, deal.answer);
+      const clean = today(deal.puzzle, sent, "puzzle", 40_000, limit - 40_000);
+      const asked = today(deal.puzzle, probe(deal.puzzle), "puzzle", 40_000, limit - 40_000);
+      const m = await begin([type, "maze", "tower"]);
+      at(m.room, 15_000);
+      check((await ask(m.room, m.a, probe(deal.puzzle))) !== null, `attempts: ${type}: the marks come back for the first tries`);
+      at(m.room, 20_000);
+      const elsewhere = await ask(m.room, m.a, sent);
+      check(elsewhere === null, `attempts: ${type}: a list that leaves those tries out gets no marks`);
+      at(m.room, 40_000);
+      await submit(m.room, m.a, sent, limit - 40_000);
+      const got = scoreOf(m.room, 1, 1);
+      if (type === "safe") check(got < clean.score && Number(extraOf(m.room, 1).extraKeys ?? -1) >= 2, `attempts: safe: an answer that leaves out slips it opened pays for their keys (${got}, ${JSON.stringify(extraOf(m.room, 1).extraKeys)} extra; ${clean.score} for the answer alone)`);
+      else check(got === asked.score && got < clean.score, `attempts: ${type}: an answer that leaves them out is graded on the tries kept (${got}; ${clean.score} for the answer alone)`);
+
+      // Honest: each step asked as it is played, one asked twice, one arriving late; then the finish.
+      const h = await begin([type, "maze", "tower"]);
+      const steps = type === "codebreaker" ? ["cb1:1111@5000", `cb1:1111@5000,${deal.answer.slice(4)}`.replace(/@\d+$/, "@30000")]
+        : type === "safe" ? ["a", "ab", "abc", "abcd", deal.answer]
+        : (deal.answer.includes("\u001e") ? deal.answer.split("\u001e")[0]! : deal.answer).split(",").map((_, i, all) => all.slice(0, i + 1).join(","));
+      at(h.room, 25_000);
+      for (const s of steps) check((await ask(h.room, h.a, s)) !== null && (await ask(h.room, h.a, s)) !== null && (await ask(h.room, h.a, steps[0]!)) !== null, `attempts: ${type}: each try is answered, and so are a retry and a late one`);
+      at(h.room, 40_000);
+      await submit(h.room, h.a, steps.at(-1)!, limit - 40_000);
+      const want = today(deal.puzzle, steps.at(-1)!, "puzzle", 40_000, limit - 40_000).score;
+      check(scoreOf(h.room, 1, 1) === want, `attempts: ${type}: played in view, it grades as today (${scoreOf(h.room, 1, 1)} v ${want})`);
+    }
+    // Strikeout takes a word that isn't one back out of its list: that is no other list.
+    {
+      const m = await begin(["strikeout", "maze", "tower"]);
+      const len = (dealOf("strikeout")!.puzzle as unknown as { words: string[] }).words[1]!.length;
+      at(m.room, 10_000);
+      await ask(m.room, m.a, "0Z");
+      const refused = await ask(m.room, m.a, `0Z,1${"X".repeat(len)}`);
+      const on = await ask(m.room, m.a, "0Z,0Q");
+      check(refused?.["last"] === "notword" && on !== null, `attempts: strikeout: a refused word taken back out of the list changes nothing (${JSON.stringify(refused?.["last"])}, ${on !== null})`);
+    }
+    // Word Thief: words tried on the side and left out of the log still cost their lock.
+    {
+      const deal = dealOf("wordthief")!;
+      const limit = puzzleTimeLimitMs(deal.puzzle);
+      const moves = deal.answer.slice(4).split(",");
+      const firstMs = Number(moves[0]!.split("@")[1]);
+      const m = await begin(["wordthief", "maze", "tower"]);
+      at(m.room, 60_000);
+      const side = `wt1:QQQ@${firstMs - 300}`;
+      check((await ask(m.room, m.a, side)) !== null, "attempts: wordthief: a wrong word is answered");
+      check((await ask(m.room, m.a, deal.answer)) !== null, "attempts: wordthief: its board still comes back after a reload emptied the phone's list");
+      await submit(m.room, m.a, deal.answer, limit - 60_000);
+      const both = today(deal.puzzle, `${side},${moves.join(",")}`, "puzzle", 60_000, limit - 60_000);
+      const alone = today(deal.puzzle, deal.answer, "puzzle", 60_000, limit - 60_000);
+      const kept = Number(q(`SELECT errors FROM public.round_results WHERE duel_id = '${m.room}' AND player_slot = 1 AND round_number = 1`));
+      check(kept > 0 && (alone.errors ?? 0) === 0 && scoreOf(m.room, 1, 1) <= alone.score, `attempts: wordthief: a wrong word left out of the log is still in it (${kept} refused, ${scoreOf(m.room, 1, 1)}; ${both.score}, and ${alone.score} without)`);
     }
   });
 }

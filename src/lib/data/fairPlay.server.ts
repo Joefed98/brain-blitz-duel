@@ -32,6 +32,12 @@ export async function commitPlay(client: Db, c: CommitInput): Promise<Result<boo
   return { data, error };
 }
 
+/** Stores the attempts a verdict is asked on (each ended by a comma); false when they go back on ones already kept. `any`: never refused for that. */
+export async function commitMoves(client: Db, c: { duelId: string; userId: string; round: number; at: string; moves: string; any: boolean }): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("commit_moves", { p_duel: c.duelId, p_user: c.userId, p_round: c.round, p_at: c.at, p_moves: c.moves, p_any: c.any });
+  return { data, error };
+}
+
 export interface RoundKey {
   duelId: string;
   gameIndex: number;
@@ -67,6 +73,6 @@ export async function readCommits(client: Db, k: RoundKey & { slot: number }): P
     .eq("round_number", k.round)
     .eq("player_slot", k.slot)
     .order("seq", { ascending: true })
-    .limit(600);
+    .limit(700);
   return { data, error };
 }
