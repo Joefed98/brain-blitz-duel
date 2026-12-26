@@ -147,7 +147,7 @@ Not a check's assertion, but in the same build: `scripts/score-row-build.ts` gai
 
 ## Checks
 
-Run one at a time on a very busy machine. Home Run's own server replay prints "client/server desync" lines during `homerun-v9-check`: those are its tampering tests, as before.
+Run on the game's own branch, one at a time on a very busy machine; the merged branch's results are in this folder's `README.md`. Home Run's own server replay prints "client/server desync" lines during `homerun-v9-check`: those are its tampering tests, as before.
 
 | Check | Result |
 | --- | --- |
@@ -175,5 +175,5 @@ Run one at a time on a very busy machine. Home Run's own server replay prints "c
 
 ## Not certain
 
-- The new intro demo passes its check and its first clip was seen playing in the intro, but it was not watched to the end.
+- The new intro demo passes its check and was watched through all five clips in the app's real intro.
 - The deal was proved with a flawless batter, and the scores above are bots'. Whether nine pitches in 25 seconds feels brisk or rushed is for Joe's thumb.
