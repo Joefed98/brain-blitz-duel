@@ -33,7 +33,7 @@ import { markOnboardingSeen } from "@/lib/onboarding";
 import { placingFor, useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
 import { roomUsesPlaceRev } from "@/lib/duel/placeRule";
 import { DuelStart } from "@/components/duel/DuelStart";
-import { RoundTitle } from "@/components/duel/RoundTitle";
+import { ROUND_WAIT_AFTER_MS, RoundOnItsWay, RoundTitle } from "@/components/duel/RoundTitle";
 import { handMs, LEAD_SHORT_MS, leadChange, momentsOf, prepareMs, revealPhaseMs, samePeopleAgain, standingsPhaseMs, startMomentMs, TITLE_SHORT_MS, titleMs } from "@/lib/duel/momentTimings";
 import { DarkRoom, FinalMoment, HandMoment, LeadMoment, momentSeats, opensInDark, PrepareMoment, SealMoment, StartGate, TitleMoment, useCaptainReady, useCardPictures, useHand, useWakeAt } from "@/components/moments/stage/moments";
 import { FINAL_MUSIC_MS } from "@/components/moments/stage/cues";
@@ -1423,8 +1423,18 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const heldTitleStart =
     titleStart ?? (phase === "intro" && phaseStart !== null ? phaseStart - phaseTitleMs : null);
   if (duel.status === "in_progress" && !puzzle && roundType && heldTitleStart !== null && (phase === "starting" || phase === "round_title" || phase === "intro") && !startUp) {
-    if (moments) return titleOf(heldTitleStart);
-    return <RoundTitle key={`${stateKey}-${heldTitleStart}`} startedAt={heldTitleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} note={knockoutNote} />;
+    const title = moments ? (
+      titleOf(heldTitleStart)
+    ) : (
+      <RoundTitle key={`${stateKey}-${heldTitleStart}`} startedAt={heldTitleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} note={knockoutNote} />
+    );
+    // Its last frame is an empty hall: a game still on its way says so (the whole-app audit's finding 3).
+    return (
+      <>
+        {title}
+        {now >= heldTitleStart + phaseTitleMs + ROUND_WAIT_AFTER_MS ? <RoundOnItsWay round={round} connection={unanswered} /> : null}
+      </>
+    );
   }
 
   const winnerScreen = (startedAt: number) => {

@@ -13,11 +13,30 @@ import { roundMusicFor } from "@/lib/fx/theme";
 import { songSoundFor } from "@/lib/arcade/beatSongTuning";
 import { playVoice, prepareBeatTrack, prepareRoundMusic, stopMusicExcept, type VoiceId } from "@/lib/sound";
 import { useMomentElapsed } from "@/lib/fx/useRoomMoments";
+import { Dots } from "./Dots";
 import { RoomMomentFx } from "./RoomMomentFx";
 import { GameMotif } from "@/design/components/GameMotif";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { RoundStrip } from "@/components/moments/RoundStrip";
 import { isFinalRound } from "@/components/moments/lastRoundSignal";
+
+/** A round's title may outlive itself this long before the screen says why (an ordinary hand-over never shows it). */
+export const ROUND_WAIT_AFTER_MS = 600;
+
+/**
+ * Over a round's title that has played out while its game is still on the way (the whole-app audit's finding 3, 26 Dec
+ * 2026): the title's own last frame is an empty hall, so a slow or lost read left nothing on the screen at all.
+ */
+export function RoundOnItsWay({ round, connection }: { round: number; /** This phone's own connection is the trouble. */ connection: boolean }) {
+  return (
+    <div role="status" data-round-waiting={connection ? "connection" : "game"} className="round-waiting">
+      <p className="round-waiting-title">{connection ? "Connection trouble" : `Round ${round}`}</p>
+      <p className="round-waiting-line">
+        {connection ? "Reconnecting" : "Getting your game ready"} <Dots className="bg-foreground/70" />
+      </p>
+    </div>
+  );
+}
 
 /** Room-only, shell-free title; presentation and cues use the shared clock. */
 export function RoundTitle({

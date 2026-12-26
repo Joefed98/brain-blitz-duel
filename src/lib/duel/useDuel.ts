@@ -42,6 +42,9 @@ export interface DuelState {
   refresh: () => Promise<void>;
 }
 
+/** How often a phone whose round has begun without its puzzle asks for it again. */
+export const PUZZLE_AGAIN_MS = 1_500;
+
 /** Ticking clock so timers and deadlines re-render smoothly. */
 export function useNow(intervalMs = 100): number {
   const [now, setNow] = useState(() => serverNow());
@@ -372,6 +375,25 @@ export function useDuel(roomCode: string): DuelState {
   const unanswered = askingSinceRef.current !== null && now - Math.max(answeredRef.current, askingSinceRef.current) > UNANSWERED_MS;
   // The TV as the show (5 Dec 2026): out of the room, this phone plays every sound again (the heartbeat sets it in one).
   useEffect(() => () => setRoomSoundsOnTv(false), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A round that has begun without its puzzle on this phone: ask again until it comes (the whole-app audit's finding 3,
+  // 26 Dec 2026). It was asked for once a phase, so one lost or early read left the round's title empty for the whole intro.
+  const awaitingPuzzle =
+    !!row && needsReleased(row) && (row.phase === "intro" || row.phase === "puzzle") && (released.key !== gameKey(row) || released.list.length < row.current_round);
+  useEffect(() => {
+    if (!awaitingPuzzle || hidden) return;
+    let asking = false;
+    const id = window.setInterval(() => {
+      const room = duelRef.current;
+      if (asking || !room) return;
+      asking = true;
+      void fetchReleasedRounds(room.id).then((list) => {
+        asking = false;
+        noteReleased(room, list);
+      });
+    }, PUZZLE_AGAIN_MS);
+    return () => window.clearInterval(id);
+  }, [awaitingPuzzle, hidden, noteReleased]);
 
   // Safety net against a missed realtime event, only while the live channel is down (it reloads the
   // room each time it (re)connects, and the phase-change and foreground reads above catch the rest).
