@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `cc1efa80`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 38 of 53 parts finished. So far 1126 check entries: 942 pass, 179 fail, 5 timeout.**
+**Progress: 40 of 53 parts finished. So far 1146 check entries: 960 pass, 181 fail, 5 timeout.**
 
 ## This pass
 
@@ -208,10 +208,12 @@ The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibi
 | play28 | small-text-check.ts | fail | 152 s | FAIL small-text-check: 2 problem(s) in 602 texts | Matchmaker reveal: 30 s page waits; likely slowness here. Not confirmed. | no |
 | play29 | answer-board-size-check.ts | fail | 889 s | FAIL tilegrid 375x667: answer board below 280.29×280.29 (board 0×0, stage 343×504, main board 280.29×280.29 r 5.395–5.395, stage 343×427) | Only dev-server log lines read, including Minesweeper client/server desync messages; worth reading. Not confirmed. | still failing there |
 | play-page-1 | hud-contrast-check.ts | fail | 204 s | FAIL hud-contrast-check: 1 problem(s) in 2 texts | 1 contrast problem in 2 texts; only the summary read. Not confirmed. | no |
-| play-theme-1 | theme-check.tsx@25/80 | fail | 294 s | FAIL journeys: game page, the deal failed (414x896 home-screen app): 1 problem(s), first: click: Timeout 30000ms exceeded. | The 'deal failed' screen: the Play button could not be clicked within 30 s. Cause not traced; re-run alone. | no |
-| play-theme-1 | theme-check.tsx@57/80 | fail | 265 s | FAIL light: speed: game page at Expert, reaction (414x896 home-screen app): 1 problem(s), first: waitFor: Timeout 20000ms exceeded. | Reaction's game page at Expert: a wait ran out after 20 s. The same screen also failed in the first attempt at another size, so likely not just slowness; cause not traced. | no |
+| play-theme-1 | theme-check.tsx@25/80 | fail | 294 s | FAIL journeys: game page, the deal failed (414x896 home-screen app): 1 problem(s), first: click: Timeout 30000ms exceeded. | The 'deal failed' screen: the Play button could not be clicked within 30 s. It fails in both the dark and light themes, so it is consistent; cause not traced. | no |
+| play-theme-1 | theme-check.tsx@57/80 | fail | 265 s | FAIL light: speed: game page at Expert, reaction (414x896 home-screen app): 1 problem(s), first: waitFor: Timeout 20000ms exceeded. | Reaction's game page at Expert: a wait ran out after 20 s. It has now failed at two sizes in this pass and another in the first attempt, so not just slowness; cause not traced. | no |
 | play-theme-1 | theme-check.tsx@65/80 | fail | 240 s | FAIL identity: lobby, 10 players with cards (desktop 1920x1080): 1 problem(s), first: contrast 1.00:1 under 4.5 for "Me with a long name" <span.jzcard-fit.jzcard-chip-name.jz-name> (rgba(0, 0, 0, 0.000)) | The lobby name wears a painted (gradient) style, so its text colour is see-through. The check only measures painted names inside '.pcard', and this chip is '.jzcard-chip', so it reads 1.00:1. Likely an out-of-date selector in the check, not an unreadable name; confirm on screen. | no |
 | play-theme-2 | theme-check.tsx@26/80 | fail | 251 s | FAIL identity: lobby, 10 players with cards (414x896 home-screen app): 1 problem(s), first: contrast 1.00:1 under 4.5 for "Me with a long name" <span.jzcard-fit.jzcard-chip-name.jz-name> (rgba(0, 0, 0, 0.000)) | The lobby name wears a painted (gradient) style, so its text colour is see-through. The check only measures painted names inside '.pcard', and this chip is '.jzcard-chip', so it reads 1.00:1. Likely an out-of-date selector in the check, not an unreadable name; confirm on screen. | no |
+| play-theme-3 | theme-check.tsx@27/80 | fail | 262 s | FAIL speed: game page at Expert, reaction (414x896 home-screen app): 1 problem(s), first: waitFor: Timeout 20000ms exceeded. | Reaction's game page at Expert: a wait ran out after 20 s. It has now failed at two sizes in this pass and another in the first attempt, so not just slowness; cause not traced. | no |
+| play-theme-3 | theme-check.tsx@35/80 | fail | 270 s | FAIL light: journeys: game page, the deal failed (414x896 home-screen app): 1 problem(s), first: click: Timeout 30000ms exceeded. | The 'deal failed' screen: the Play button could not be clicked within 30 s. It fails in both the dark and light themes, so it is consistent; cause not traced. | no |
 
 ## Ten slowest checks
 
@@ -1546,11 +1548,37 @@ The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibi
 | theme-check.tsx@66/80 | pass | 252.6 s |
 | theme-check.tsx@74/80 | pass | 251.1 s |
 
-### play-theme-3 (running)
+### play-theme-3 (finished, 10 entries, 42.4 min)
 
-### play-theme-4 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@3/80 | pass | 244.0 s |
+| theme-check.tsx@11/80 | pass | 249.2 s |
+| theme-check.tsx@19/80 | pass | 251.5 s |
+| theme-check.tsx@27/80 | fail | 262.5 s |
+| theme-check.tsx@35/80 | fail | 269.9 s |
+| theme-check.tsx@43/80 | pass | 265.0 s |
+| theme-check.tsx@51/80 | pass | 246.3 s |
+| theme-check.tsx@59/80 | pass | 268.1 s |
+| theme-check.tsx@67/80 | pass | 242.3 s |
+| theme-check.tsx@75/80 | pass | 245.0 s |
 
-### play-theme-5 (not started)
+### play-theme-4 (finished, 10 entries, 41.6 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@4/80 | pass | 246.5 s |
+| theme-check.tsx@12/80 | pass | 257.4 s |
+| theme-check.tsx@20/80 | pass | 239.4 s |
+| theme-check.tsx@28/80 | pass | 244.6 s |
+| theme-check.tsx@36/80 | pass | 257.8 s |
+| theme-check.tsx@44/80 | pass | 262.8 s |
+| theme-check.tsx@52/80 | pass | 254.5 s |
+| theme-check.tsx@60/80 | pass | 244.9 s |
+| theme-check.tsx@68/80 | pass | 246.9 s |
+| theme-check.tsx@76/80 | pass | 243.5 s |
+
+### play-theme-5 (running)
 
 ### play-theme-6 (not started)
 
