@@ -2,7 +2,21 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `cc1efa80`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 51 of 53 parts finished. So far 1270 check entries: 1064 pass, 201 fail, 5 timeout.**
+**Progress: 53 of 53 parts finished. So far 1294 check entries: 1086 pass, 203 fail, 5 timeout.**
+
+## This pass is finished
+
+All 53 parts ran on `cc1efa80`. A second pass on the newer head `580bb7ee` is running and is written up in [suite-dry-run-580bb7ee.md](suite-dry-run-580bb7ee.md).
+
+Worth looking at first, as read from the output (none confirmed on a phone):
+
+- Word Hunt's intro demo was recorded on an older rules stamp, so the intro refuses it.
+- The lobby while rounds are dealt: in the light theme it measures dark text on a dark ground, for host and guest.
+- On computer screens, Tilt's live canvas and some small Touchdown canvases are drawn below their shown size.
+- Downhill and Mini Golf show no board behind the countdown.
+- `practice-flow-check` never finds Practice's Maze button, in all five parts.
+- The elite bot never reaches 200 on Maze hard or expert (`attention-redesign-ladder-check`).
+- Reaction's Expert game page and the 'deal failed' Play button time out in several sizes and themes.
 
 ## This pass
 
@@ -234,6 +248,8 @@ The head has since moved on to `87c831bf` and then `580bb7ee` (first `9b81fe99`:
 | play-nowrap-5 | no-wrap-check.tsx@104/108 | fail | 221 s | FAIL challenge a friend light: room reveal, every answer in (375x667): 2 problem(s), first: "Challenge" is cut off by <span.challenge-friend-label> (73px of text in 1px) | At phone widths the 'Challenge' label is deliberately hidden to a 1px screen-reader-only box (reveal-strip.css), and the check counts it as cut text. No player sees cut text; likely the check needs to skip hidden labels (or the label hidden another way). | no |
 | play-nowrap-6 | no-wrap-check.tsx@51/108 | fail | 234 s | FAIL room moments: prepare, 16 players (desktop 1920x1080): 1 problem(s), first: no single-line text found to judge | Room 'prepare' screen with 16 players (desktop 1920x1080): the check found no single-line text to judge, though the same screen passed on a tablet. Either it had not drawn or it has none at this size; cause not traced. | no |
 | play-nowrap-7 | no-wrap-check.tsx@70/108 | fail | 256 s | FAIL journeys: game page, the deal failed (375x667): 1 problem(s), first: click: Timeout 30000ms exceeded. | The 'deal failed' screen: the Play button could not be clicked within 30 s. It fails in both the dark and light themes, so it is consistent; cause not traced. | no |
+| play-nowrap-8 | no-wrap-check.tsx@17/108 | fail | 230 s | FAIL challenge a friend light: room reveal, every answer in (390x844): 2 problem(s), first: "Challenge" is cut off by <span.challenge-friend-label> (73px of text in 1px) | At phone widths the 'Challenge' label is deliberately hidden to a 1px screen-reader-only box (reveal-strip.css), and the check counts it as cut text. No player sees cut text; likely the check needs to skip hidden labels (or the label hidden another way). | no |
+| play-nowrap-8 | no-wrap-check.tsx@89/108 | fail | 238 s | FAIL speed: game page at Expert, reaction (desktop 1440x900): 1 problem(s), first: waitFor: Timeout 20000ms exceeded. | Reaction's game page at Expert: a wait ran out after 20 s. It has now failed at two sizes in this pass and another in the first attempt, so not just slowness; cause not traced. | no |
 
 ## Ten slowest checks
 
@@ -1777,6 +1793,36 @@ The head has since moved on to `87c831bf` and then `580bb7ee` (first `9b81fe99`:
 | no-wrap-check.tsx@97/108 | pass | 212.1 s |
 | no-wrap-check.tsx@106/108 | pass | 215.9 s |
 
-### play-nowrap-8 (running)
+### play-nowrap-8 (finished, 12 entries, 44.4 min)
 
-### play-nowrap-9 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| no-wrap-check.tsx@8/108 | pass | 250.4 s |
+| no-wrap-check.tsx@17/108 | fail | 229.9 s |
+| no-wrap-check.tsx@26/108 | pass | 213.0 s |
+| no-wrap-check.tsx@35/108 | pass | 210.0 s |
+| no-wrap-check.tsx@44/108 | pass | 216.8 s |
+| no-wrap-check.tsx@53/108 | pass | 214.0 s |
+| no-wrap-check.tsx@62/108 | pass | 209.0 s |
+| no-wrap-check.tsx@71/108 | pass | 236.7 s |
+| no-wrap-check.tsx@80/108 | pass | 223.3 s |
+| no-wrap-check.tsx@89/108 | fail | 237.5 s |
+| no-wrap-check.tsx@98/108 | pass | 208.1 s |
+| no-wrap-check.tsx@107/108 | pass | 214.0 s |
+
+### play-nowrap-9 (finished, 12 entries, 41.7 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| no-wrap-check.tsx@9/108 | pass | 226.9 s |
+| no-wrap-check.tsx@18/108 | pass | 217.3 s |
+| no-wrap-check.tsx@27/108 | pass | 215.0 s |
+| no-wrap-check.tsx@36/108 | pass | 221.3 s |
+| no-wrap-check.tsx@45/108 | pass | 218.8 s |
+| no-wrap-check.tsx@54/108 | pass | 205.3 s |
+| no-wrap-check.tsx@63/108 | pass | 200.7 s |
+| no-wrap-check.tsx@72/108 | pass | 206.7 s |
+| no-wrap-check.tsx@81/108 | pass | 190.1 s |
+| no-wrap-check.tsx@90/108 | pass | 206.2 s |
+| no-wrap-check.tsx@99/108 | pass | 193.3 s |
+| no-wrap-check.tsx@108/108 | pass | 202.2 s |
