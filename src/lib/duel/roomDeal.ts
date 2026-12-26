@@ -9,18 +9,22 @@
  *     rounds running wherever the shares allow it (a seeded greedy order when no shuffle of them can).
  *  3. Games: within a pick no game repeats until every one of its games has been played in this room;
  *     the host's last three rooms' games are weighted down and the last room's skipped while a pick has
- *     enough others (selection.ts' rule). Two games of the same kind never follow each other (gameKinds.ts, rooms dealt
- *     since 26 Dec 2026).
+ *     enough others (selection.ts' rule).
+ *  4. The Joulz final round (25 Dec 2026; roomSettings.ts `joulz`): with the switch on and any arcade pick, 1–3 deal one
+ *     round fewer from the picks without their Joulz games, and the last round is a Joulz game drawn on its own stream of
+ *     the room seed (3's rule for the host's recent rooms). Off: 1–3 from the picks without them. A room saved before
+ *     the switch (none stored) deals 1–3 as it always did. `roomPreJoulzFinal` (dealEra.ts) deals every room that way.
  */
-import { PUZZLE_REGISTRY } from "./catalogue";
-import { withDealOptions, type DealOptions } from "./dealEra";
-import { inRankedPool } from "./dealPool";
-import { apartFrom, dealApart } from "./gameKinds";
+import { PUZZLE_REGISTRY, isRanked } from "./catalogue";
+import { dealPinned } from "./dealEra";
 import { shuffled, weightedPick, withSeededRandom } from "./random";
 import {
   clampRounds,
+  endsOnJoulz,
+  joulzFinalTypes,
   orderPicks,
   pickTypes,
+  roomPickTypes,
   type RoomPick,
   type RoomSettings,
 } from "./roomSettings";
@@ -37,12 +41,13 @@ import type { PuzzleType } from "./types";
 const SHARE_SALT = 0x3c0f_fe11;
 const ORDER_SALT = 0x6e4d_a1c3;
 const GAME_SALT = 0x1b5e_77a9;
+const JOULZ_SALT = 0x52c7_0f3d;
 /** Shuffles tried before the greedy order. */
 const SHUFFLE_TRIES = 4000;
 
 export interface RoomDeal {
-  /** Each round's pick, in play order. */
-  picks: RoomPick[];
+  /** Each round's pick, in play order ("joulz" for a Joulz final round). */
+  picks: (RoomPick | "joulz")[];
   /** Each round's game. */
   types: PuzzleType[];
 }
@@ -52,14 +57,14 @@ export function dealShares(
   picks: readonly RoomPick[],
   rounds: number,
   seed: number,
-  /** How many games a pick holds for this deal (a ranked match may leave some out). */
-  gamesIn: (pick: RoomPick) => number = (p) => pickTypes(p, picks).length,
+  /** How many games a pick has to give. */
+  gamesOf: (pick: RoomPick) => number = (p) => pickTypes(p, picks).length,
 ): Map<RoomPick, number> {
   const rng = seededRng((seed ^ SHARE_SALT) >>> 0);
   const shares = new Map<RoomPick, number>(picks.map((p) => [p, 0]));
   let left = rounds;
   while (left > 0) {
-    const open = picks.filter((p) => shares.get(p)! < gamesIn(p));
+    const open = picks.filter((p) => shares.get(p)! < gamesOf(p));
     if (!open.length) break;
     const low = Math.min(...open.map((p) => shares.get(p)!));
     const lowest = open.filter((p) => shares.get(p) === low);
@@ -117,48 +122,82 @@ export function dealOrder(shares: ReadonlyMap<RoomPick, number>, seed: number): 
 /** The room's rounds from its settings. */
 export function dealRoomRounds(
   settings: RoomSettings,
-  options: { seed: number; recent?: RecentRounds; deal?: DealOptions },
+  options: { seed: number; recent?: RecentRounds },
 ): RoomDeal {
-  return withDealOptions(options.deal, () => drawRoomRounds(settings, options));
+  const joulz = dealPinned("roomPreJoulzFinal") ? undefined : settings.joulz;
+  const picks = orderPicks(settings.picks);
+  if (joulz === undefined) return dealPicks(settings, undefined, clampRounds(settings.rounds, livePicks(settings, undefined)), options);
+  return dealWithJoulz({ ...settings, picks, joulz }, clampRounds(settings.rounds, picks, joulz), options);
 }
 
-function drawRoomRounds(settings: RoomSettings, options: { seed: number; recent?: RecentRounds }): RoomDeal {
+/** A room under the Joulz switch, at exactly `rounds` rounds (exported for joulz-finale-check's one-round room). */
+export function dealWithJoulz(
+  settings: RoomSettings & { joulz: boolean },
+  rounds: number,
+  options: { seed: number; recent?: RecentRounds },
+): RoomDeal {
+  if (rounds < 1 || !endsOnJoulz(settings.picks, settings.joulz)) return dealPicks(settings, settings.joulz, rounds, options);
+  const before = dealPicks(settings, settings.joulz, rounds - 1, options);
+  const recent = (options.recent ?? []).slice(0, RECENT_WEIGHTS.length);
+  const all = joulzFinalTypes();
+  const rested = all.filter((t) => !(recent[0]?.includes(t) && all.length - 1 >= EXCLUDE_MIN_ALTERNATIVES));
+  const last = withSeededRandom((options.seed ^ JOULZ_SALT) >>> 0, () => weightedPick(rested.length ? rested : all, (t) => recencyWeight(t, recent)));
+  return { picks: [...before.picks, "joulz"], types: [...before.types, last] };
+}
+
+/** A pick's games in this room: its pool's (rated play), under the room's Joulz switch. */
+function gamesIn(settings: RoomSettings, joulz: boolean | undefined) {
   // A rated pool (roomSettings.ts `pool`) keeps a pick's games to that pool; without one, every game as before.
   const pool = settings.pool;
-  const inPool = (t: PuzzleType) =>
-    (!pool || (PUZZLE_REGISTRY[t].category === "arcade") === (pool === "arcade")) && (!settings.ranked || inRankedPool(t));
-  const typesOf = (p: RoomPick, ps: readonly RoomPick[]) => pickTypes(p, ps).filter(inPool);
-  const picks = orderPicks(settings.picks).filter((p) => typesOf(p, settings.picks).length > 0);
+  const inPool = (t: PuzzleType) => !pool || (PUZZLE_REGISTRY[t].category === "arcade") === (pool === "arcade");
+  // A ranked match leaves out the games Ranked doesn't deal (catalogue.ts RANKED_OUT_TYPES).
+  const typesOf = (p: RoomPick, ps: readonly RoomPick[]) =>
+    roomPickTypes(p, ps, joulz).filter((t) => inPool(t) && (!settings.ranked || isRanked(t)));
+  return typesOf;
+}
+
+/** The picks with a game to deal, in their stored order. */
+function livePicks(settings: RoomSettings, joulz: boolean | undefined): RoomPick[] {
+  const typesOf = gamesIn(settings, joulz);
+  return orderPicks(settings.picks).filter((p) => typesOf(p, settings.picks).length > 0);
+}
+
+/** Steps 1–3: exactly `rounds` rounds from the picks. */
+function dealPicks(
+  settings: RoomSettings,
+  joulz: boolean | undefined,
+  rounds: number,
+  options: { seed: number; recent?: RecentRounds },
+): RoomDeal {
+  const typesOf = gamesIn(settings, joulz);
+  const picks = livePicks(settings, joulz);
   if (!picks.length) return { picks: [], types: [] };
-  const rounds = clampRounds(settings.rounds, picks);
   const recent = (options.recent ?? []).slice(0, RECENT_WEIGHTS.length);
-  const order = dealOrder(dealShares(picks, rounds, options.seed, (p) => typesOf(p, picks).length), options.seed);
+  const order = dealOrder(dealShares(picks, rounds, options.seed, (p) => roomPickTypes(p, picks, joulz).length), options.seed);
   const lastRoom = recent[0] ?? [];
-  const types = dealApart(options.seed, (drawSeed, apart) =>
-    withSeededRandom((drawSeed ^ GAME_SALT) >>> 0, () => {
-      const used = new Map<RoomPick, PuzzleType[]>();
-      const out: PuzzleType[] = [];
-      for (const pick of order) {
-        const all = typesOf(pick, picks);
-        let taken = used.get(pick) ?? [];
-        // Every game of the pick played: it starts over (not with its last game, when it has others).
-        if (taken.length >= all.length) taken = all.length > 1 ? taken.slice(-1) : [];
-        // No-repeat is per game (3 Nov 2026, alsoIn.ts): a game another pick already dealt in this room is never dealt
-        // again while this pick has others. Picks share no game today (a game listed also in a pick joins it only when
-        // its main pick wasn't chosen), so every deal is as before; this is the guard.
-        const elsewhere = new Set(out.filter((t) => !taken.includes(t)));
-        const own = shuffled(all).filter((t) => !taken.includes(t));
-        const fresh = own.some((t) => !elsewhere.has(t)) ? own.filter((t) => !elsewhere.has(t)) : own;
-        const skipLast = fresh.filter(
-          (t) => !(lastRoom.includes(t) && fresh.length - 1 >= EXCLUDE_MIN_ALTERNATIVES),
-        );
-        const options = skipLast.length ? skipLast : fresh;
-        const type = weightedPick(apart ? apartFrom(out.at(-1), options, fresh) : options, (t) => recencyWeight(t, recent));
-        used.set(pick, [...taken, type]);
-        out.push(type);
-      }
-      return out;
-    }),
-  );
+  const types = withSeededRandom((options.seed ^ GAME_SALT) >>> 0, () => {
+    const used = new Map<RoomPick, PuzzleType[]>();
+    const out: PuzzleType[] = [];
+    for (const pick of order) {
+      const all = typesOf(pick, picks);
+      let taken = used.get(pick) ?? [];
+      // Every game of the pick played: it starts over (not with its last game, when it has others).
+      if (taken.length >= all.length) taken = all.length > 1 ? taken.slice(-1) : [];
+      // No-repeat is per game (3 Nov 2026, alsoIn.ts): a game another pick already dealt in this room is never dealt
+      // again while this pick has others. Picks share no game today (a game listed also in a pick joins it only when
+      // its main pick wasn't chosen), so every deal is as before; this is the guard.
+      const elsewhere = new Set(out.filter((t) => !taken.includes(t)));
+      const own = shuffled(all).filter((t) => !taken.includes(t));
+      const fresh = own.some((t) => !elsewhere.has(t)) ? own.filter((t) => !elsewhere.has(t)) : own;
+      const skipLast = fresh.filter(
+        (t) => !(lastRoom.includes(t) && fresh.length - 1 >= EXCLUDE_MIN_ALTERNATIVES),
+      );
+      const options = skipLast.length ? skipLast : fresh;
+      const type = weightedPick(options, (t) => recencyWeight(t, recent));
+      used.set(pick, [...taken, type]);
+      out.push(type);
+    }
+    return out;
+  });
   return { picks: order, types };
 }

@@ -23,7 +23,7 @@ import { roundTimeUsedMs } from "@/lib/duel/scoring";
 import { ukDayKey, ukDayWindow } from "@/lib/duel/daily";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { asJson, UNIQUE_VIOLATION, type Db, type Json } from "@/lib/data/db.server";
-import { dbError, isMissingRelation, orThrow } from "@/lib/duel/dbError";
+import { dbError, orThrow } from "@/lib/duel/dbError";
 import { recordEvents } from "@/lib/data/events.server";
 import { insertRoom, readDealOrigins, readRoom, startDealtRoom } from "@/lib/data/rooms.server";
 import { readPlayers } from "@/lib/data/players.server";
@@ -135,7 +135,10 @@ import { liveDark } from "@/lib/live/finalRound";
 import { ghostTrack } from "./ghostTrack.server";
 import { recordedGhostPart, type StoredGhostTrack } from "./recordedGhost";
 import { gradeFlagged } from "./practiceDeals.server";
+import { isRatedRoom, matchOfRoom } from "./ratedRoom.server";
 import { guestEnergyName, ratedNameOf } from "./guestName.server";
+
+export { isRatedRoom };
 
 /* ------------------------------------------------------------------ shapes the phone gets */
 
@@ -1507,19 +1510,6 @@ async function clinchedBy(client: Db, room: { id: string; round_count: number; p
     });
   }
   return matchClinched(games, room.round_count);
-}
-
-/** A room's rated match, or null when it has none (a database without the rated tables has none). A failed read throws. */
-async function matchOfRoom(client: Db, roomId: string): Promise<RatedMatchRow | null> {
-  const { readMatchByRoom } = await import("@/lib/data/rated.server");
-  const answer = await readMatchByRoom(client, roomId);
-  if (isMissingRelation(answer.error)) return null;
-  return orThrow(answer, "rated match by room") ?? null;
-}
-
-/** A rated room (Play again and settings are refused there). */
-export async function isRatedRoom(client: Db, roomId: string): Promise<boolean> {
-  return (await matchOfRoom(client, roomId)) !== null;
 }
 
 /* ------------------------------------------------------------------ W3c: head to head, a room's match */

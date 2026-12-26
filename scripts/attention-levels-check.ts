@@ -31,6 +31,7 @@
  *   bun scripts/attention-levels-check.ts        (CHECKS_FULL=1: more seeds and every bank entry)
  */
 import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -70,6 +71,8 @@ const FULL = process.env["CHECKS_FULL"] === "1";
 const SEEDS = Array.from({ length: FULL ? 40 : 10 }, (_, i) => 7_100 + i * 13);
 // 22 Dec 2026: the Attention gameplay build deals one stamp later (attention-play-check); this check reads the stamps before it.
 pinPreAttentionPlay(true);
+// Changed 24 Dec 2026 (Joe's standing rule): nor the Attention redesign's levels (14 Dec 2026, attention-redesign-*-checks). No assertion changed.
+setDealPin("preAttentionRedesign", true);
 
 const GAMES = ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch"] as const;
 const OFF = ["easy", "hard", "expert"] as const;

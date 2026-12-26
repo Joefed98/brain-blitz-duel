@@ -1,4 +1,4 @@
-# Roster moves and room dealing (26 Dec 2026)
+# Roster moves (26 Dec 2026)
 
 For the batch after `claude/gameplay-batch-dec22`. Part 1 was written before any code changed.
 
@@ -22,8 +22,6 @@ never touches one.
 
 1. A practice only list, which every deal reads and Practice does not.
 2. A list of games Ranked leaves out.
-3. A rule about which games follow each other. Rooms only avoided the same *category* twice running, and could not even do
-   that in a room with one category.
 
 ## 2. What was built
 
@@ -35,7 +33,7 @@ never touches one.
 | Retired | `RETIRED_TYPES`, as before. 24 games. |
 
 To move a game later, add or remove its id in one of those lists. Every deal reads its games from
-`src/lib/duel/dealPool.ts`; Practice, the Games page, stars and bests still read every playable game.
+`dealtTypesInCategory` (`catalogue.ts`) or `pickTypes` (`roomSettings.ts`); Practice, the Games page, stars and bests still read every playable game.
 
 ## 3. The moves, and where a player notices
 
@@ -51,7 +49,7 @@ To move a game later, add or remove its id in one of those lists. Every deal rea
 What follows from the moves:
 
 - **The room screen's counts.** A room of one category offers fewer games, so its most rounds change for Word (9 to 8),
-  Speed (8 to 7) and Cards & Board (7 to 6). Logic goes from 18 games to 17 and Sports from 13 to 12; both still allow 12 rounds.
+  Speed (8 to 7) and Cards & Board (8 to 7 with the Joulz final round, 7 to 6 without). Logic goes from 18 games to 17 and Sports from 13 to 12; both still allow 12 rounds.
 - **Stars.** The total goes from 324 to 321 and the All-Rounder badge asks for 107 games, not 108, because Slider is gone.
   Practice only games still count.
 - **Old challenges and Daily days with Slider.** As with every retired game, a friend challenge holding it takes no new
@@ -63,99 +61,30 @@ What follows from the moves:
 - A practice only game can still be the game of the day or week, a King of the Hill game, or a one-game challenge sent from
   a Practice result. Those come from Practice, not from a deal.
 
-## 4. The kind rule
+## 4. Dealing is otherwise what the batch does
 
-A room never deals two games of the same kind back to back. It covers rooms, Ranked, tournaments, the Daily and multi-game
-friend challenges, because they all choose games in the same two places.
+How a room is dealt has not changed: only the lists of games it draws from. No era, stamp, rule, generator or grader changed,
+and a room stores the games and puzzles it was dealt, so stored rounds open, replay and score as they did. One exception, as
+with any retirement: a Daily or Score Attack room whose saving was cut off half-way is dealt again before anyone can play it.
 
-How it works: the games are drawn from the room seed as before. If two neighbours share a kind, they are drawn again from a
-seed made from the room's, so the same seed always gives the same room. If the rule clashes with "don't repeat a game from
-the last room", the kind rule wins. The order of the categories does not change.
+(A rule that two games of the same kind never follow each other was built here first and taken out: Joe, 26 Dec 2026.)
 
-It does not look at the last game of one room and the first game of the next.
+Compared with the batch at 13eddb49c, on 76,446 deals: every set of room picks at 3, 6, 9 and 12 rounds, one pick and the
+presets at every count, each with the Joulz final round on, off and unset, rooms saved before room settings, two years of each
+Daily, friend challenges, every ranked format and tournament duels, with recent rooms counted.
 
-### The kinds, for Joe to correct
-
-A game's kind is what it asks the player to do. To move a game, change its line in `src/lib/duel/gameKinds.ts` and here
-(`roster-moves-check` compares the two). Practice only and retired games have no kind.
-
-| Kind | Games |
+| Compared | Same |
 |---|---|
-| Find words in a grid | Forage, Lookout |
-| Make words from loose letters | Roundabout, Nucleus, Word Thief |
-| Fit words into a crossword | Swapword, Interlock |
-| Guess hidden words | Strikeout |
-| Make an exact total | Counterweight, Exact, Tenfall |
-| Fill a number grid | Kakuro, Integer Pyramid, Box Six |
-| Estimate | Ballpark |
-| Tap things in order | Don’t Break the Chain, Ascend |
-| Tap only the right one, fast | Snap, Bonk |
-| Spot the match or difference | Common Ground, Double Take, Trio |
-| Clear matching pairs | Mahjong Solitaire, Matchmaker |
-| Follow with your eyes | Three Cups |
-| Keep several things going | Landing Lights, The Reactor |
-| Work out the order of steps | Bomb Defusal |
-| Guide a ball through a course | Labyrinth, Tilt, Vertigo |
-| Crack a code | Codebreaker, Safe Cracker |
-| Place pieces by rule | Lamplighter, Crowns, Tents and Trees |
-| Mark squares from number clues | Minefield, Mosaic |
-| Divide a grid into areas | Regions, Shikaku |
-| Draw lines on a grid | Island Link, Loopline, Chroma Lines, Round Trip, Trail |
-| Spread a colour | Colour Flood |
-| Sort by pouring | Polypotions |
-| Set it up, then let it run | Ball Tracker, Rainbow Bridge, Lightbender |
-| Slide things in few moves | Topsy-Turvy, Skid, Heave, Gridlock |
-| Turn pieces into line | Circuit Duel, Pipeline, Turntable |
-| Fit or build a shape | Tessellate, Blueprint |
-| Untangle lines | Untangle |
-| Patience | Free Cell, Summit |
-| Build card hands | Five Hands, Rummy Rush |
-| Aim and shoot | Iron Wall, Swish, Coral Pop, Flightpath, Checkout, Pull!, Top Bins, Puck Rush |
-| Line up a shot and judge its power | Curl Champ, Crazy Golf, Cue Ball |
-| Race to the line | Downhill, Apex, Slipstream, Hundred Metres |
-| Time the tap or swing | Tempo, Charge & Bank, Home Run, High Rise |
-| Keep a ball in play | Breaker, Pinball, Rally |
-| Move and shoot | Fission, Swerve, Wavefront |
-| Pick a safe way past danger | Spacewalk, Night Shift, The Storm |
-| Fly or leap through a course | Roofbound, Hover, Orbit, Moon Climb, Grappler |
-| Pilot a gentle landing | Touchdown |
-| Loop round with your trail | The Divide, Meteor |
-| Dig and carry home | Gold Rush |
-| Clear blocks in lines | Blockzone, Gemstone |
-| Build defences | Outpost |
+| This branch with its three lists emptied, against the batch | 76,446 of 76,446 |
+| This branch as it is, against the batch with only these games taken off its own list | 76,346 of 76,446 |
 
-The choices most worth a look:
+The 100 that differ are ranked best of 7 on Cards & Board alone, a choice that is off today: Ranked has five games there, so
+this branch plays six rounds with one game twice, where the batch would play five. Look at it before that choice is opened.
 
-- **Pool, golf and curling are apart from aiming.** Sports has six aiming games out of twelve. With those three added it
-  would have nine, and a 12-round Sports room could not keep them apart.
-- **Common Ground, Double Take and Trio** are one kind (look and spot), though Common Ground is a race and Double Take is not.
-- **The five one-touch action games** (Roofbound, Hover, Orbit, Moon Climb, Grappler) are one kind, though they feel different.
-- **Slipstream** is with the races, not with the dodging games.
-- **Charge & Bank** is with the timing games, not with the shooting ones.
+`roster-moves-check` keeps the shelves: 21,272 deals never hold a practice only or retired game, and 10,500 ranked matches never
+hold Rummy Rush.
 
-## 5. Proof that older rooms deal the same
-
-A room stores the games and puzzles it was dealt, so no stored room is dealt again. One exception: a Daily or Score Attack room
-whose saving was cut off half-way is dealt again before anyone can play it. That already happened with new content.
-
-The era before the moves is `preRosterMoves` in `DEAL_PINS`, passed through `DealOptions`. In it Slider and the practice
-only games are dealt, Rummy Rush is in Ranked, and there is no kind rule.
-
-Before any code changed, `scripts/roster-moves-record.ts` recorded 21,638 deals on commit 580bb7eef: every set of room picks,
-every round count for one pick and for the presets, rooms saved before room settings, two years of each Daily, friend
-challenges and every ranked format, with recent rooms counted. `bun scripts/roster-moves-check.ts` deals them again in that
-era and all 21,638 are the same. As a second proof, 200 whole older rooms (games, stamps and the content of every puzzle)
-were dealt on that commit and on this branch in the old era, and all 200 match. The check also proves the shelves and that no live deal puts two of a kind together.
-
-No game's rules, stamps, generator or grader changed, so stored rounds replay and score as they did.
-
-## 6. For later
-
-- If Ranked ever opens Cards & Board alone at best of 7, it has only five games, so games would repeat. That choice is off today.
-- Format rooms (knockout and the vetoes) are off. When a veto removes a game, the two either side could be the same kind, so
-  look at that before turning them on.
-
-## 7. Every check line changed
+## 5. Every check line changed
 
 Old lines start with `-` and new ones with `+`. No assertion was removed and no limit loosened. Comments that only name the counts are included.
 
@@ -168,7 +97,7 @@ Old lines start with `-` and new ones with `+`. No assertion was removed and no 
 -if (ACTIVE_PUZZLE_TYPES.length !== 108) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 108`);
 +if (ACTIVE_PUZZLE_TYPES.length !== 107) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 107`);
 # scripts/challenge-check.ts
-+import { dealtTypesInCategory } from "../src/lib/duel/dealPool";
++import { dealtTypesInCategory } from "../src/lib/duel/catalogue";
 -  const speed = typesInCategory("speed").length;
 +  const speed = dealtTypesInCategory("speed").length;
 -      const pool = cats.reduce((n, c) => n + typesInCategory(c).length, 0);
@@ -180,9 +109,12 @@ Old lines start with `-` and new ones with `+`. No assertion was removed and no 
 +  const live = PUZZLE_TYPES.filter((t: string) => isDealt(t as never)).length;
 -  check(seen.puzzle.size + seen.arcade.size === live, `every live game can come up (${seen.puzzle.size} puzzles and ${seen.arcade.size} arcade of ${live})`);
 +  check(seen.puzzle.size + seen.arcade.size === live, `every dealt game can come up (${seen.puzzle.size} puzzles and ${seen.arcade.size} arcade of ${live})`);
-# scripts/deal-identity-check.ts
--    ok(names.size === 219, `219 era switches (${names.size})`); // Changed under Joe's rule of 24 Dec 2026 (was 106; 215 before swingPreHero, ricoPreHero and clayPreBody; 218 before orbitPreCraft)
-+    ok(names.size === 220, `220 era switches (${names.size})`); // Changed under Joe's rule of 24 Dec 2026 (was 106; 215 before swingPreHero, ricoPreHero and clayPreBody; 218 before orbitPreCraft; 219 before preRosterMoves)
+# scripts/first-paint-check.ts
+-  "wordslide",
+-const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan"];
++const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan", "wordslide"];
+# scripts/phone-gap-check.ts
+-  "wordslide",
 # scripts/practice-goals-check.ts
 -check(PRACTICE_CHALLENGES.filter(challengeLive).length === 256 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 256 Classic ones on live games are live; Hard and Expert wait");
 +check(PRACTICE_CHALLENGES.filter(challengeLive).length === 254 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 254 Classic ones on live games are live; Hard and Expert wait");
@@ -192,6 +124,9 @@ Old lines start with `-` and new ones with `+`. No assertion was removed and no 
 # scripts/puzzle-finish-check.ts
 -ok(allPuzzleTypes.length === 60, `60 active puzzle-category games (${allPuzzleTypes.length})`);
 +ok(allPuzzleTypes.length === 59, `59 active puzzle-category games (${allPuzzleTypes.length})`);
+# scripts/puzzle-frame-check.ts
+-const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "swapword", "wordhunt", "maze", "flow", "nonogram", "unblock", "numhunt"];
++const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "swapword", "wordhunt", "maze", "flow", "nonogram", "unblock", "numhunt"];
 # scripts/puzzle-surface-check.tsx
 -assert.equal(active.length, 55);
 +assert.equal(active.length, 54);
@@ -221,40 +156,41 @@ Old lines start with `-` and new ones with `+`. No assertion was removed and no 
 +const migration = readFileSync("supabase/migrations/20261226120000_slider_retired.sql", "utf8");
 -    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === `23:${FINAL_STARS}`, `the mirror holds 23 games and ${FINAL_STARS} stars`);
 +    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === `24:${FINAL_STARS}`, `the mirror holds 24 games and ${FINAL_STARS} stars`);
-# scripts/deal-identity-lib.ts (two long lists: "preRosterMoves" is added at the start of each)
--export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", …
-+export const POST_RECORDING_PINS: readonly DealPin[] = ["preRosterMoves", "minesPreLogic", …
--  return withPostRecordingPins(() => roomDigestsNow(seeds), ["preGameReviewNov15", …
-+  return withPostRecordingPins(() => roomDigestsNow(seeds), ["preRosterMoves", "preGameReviewNov15", …
+# scripts/screens/word.ts
+-    { name: "word: game page, Slider Expert", mode: "practice", plain: true, search: { page: "wordslide" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("expert") }, // Added with Joe's approval, 22 Nov 2026
++    { name: "word: retired Slider link, Games list", mode: "practice", plain: true, search: { page: "wordslide" }, sizes: ALL_SIZES, waitMs: 900, go: (page) => retiredGameLanding(page, "wordslide") }, // Added with Joe's approval, 22 Nov 2026
+# scripts/standard-live-check.ts
+-const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordslide", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
++const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
 ```
 
 The lines that are not plain counts:
 
 - `challenge-check` and `daily-tournaments-play-check` count the games that can be *dealt* where they counted the *playable*
   ones, which are no longer the same number.
-- `deal-identity` pins the new era with the others newer than its recording, as each new era has done.
+- The five sample lists that opened Slider from Practice (`first-paint`, `phone-gap`, `puzzle-frame`, `standard-live` and the
+  word screens read by `theme-check` and `no-wrap-check`): approved by Joe as written, 26 Dec 2026.
 
-New: `scripts/roster-moves-check.ts` with its record `scripts/fixtures/roster-moves-deals.json`. It passed 10 runs out of 10.
+New: `scripts/roster-moves-check.ts`, the shelves.
 
-## 8. Check lines that need Joe's yes (not changed)
+## 6. Waiting for Joe's yes: one fixture (not changed)
 
-These browser checks open Slider from Practice as one of their sample games, and it is no longer there. They fail on Slider
-until the lines change. They are not counts, so they are left as they were. Every other game in the lists stays.
+`joulz-finale-check` holds digests of what older-style rooms, the Daily, Ranked and tournaments dealt before the Joulz final
+round. Its header says to record them again when a game is retired, because the games to draw from are then different. With this
+branch's three lists emptied it still gives the six recorded digests exactly. With the moves it gives these, so the check fails on six
+lines until the fixture (`scripts/fixtures/joulz-finale-old-deals.json`) is recorded again:
 
 ```diff
-# scripts/phone-gap-check.ts
--  "wordslide",
-# scripts/puzzle-frame-check.ts
--const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "swapword", "wordhunt", "maze", "flow", "nonogram", "unblock", "numhunt"];
-+const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "swapword", "wordhunt", "maze", "flow", "nonogram", "unblock", "numhunt"];
-# scripts/first-paint-check.ts (Slider moves from the Practice list to the room list, as Cryptogrid did)
--  "wordslide",
--const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan"];
-+const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan", "wordslide"];
-# scripts/standard-live-check.ts
--const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordslide", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
-+const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
-# scripts/screens/word.ts (read by theme-check and no-wrap-check: the old link lands on the Games list, as Cryptogrid's does)
--    { name: "word: game page, Slider Expert", mode: "practice", plain: true, search: { page: "wordslide" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("expert") },
-+    { name: "word: retired Slider link, Games list", mode: "practice", plain: true, search: { page: "wordslide" }, sizes: ALL_SIZES, waitMs: 900, go: (page) => retiredGameLanding(page, "wordslide") },
+-  "rooms": "bec264a84b81da7dc1d94b0389ba4a884a6f3517f7379c08c8b185f025d2d705"
++  "rooms": "53bd818ff7125c77030ac269add3e8b5777fc1e37a85279aebe8a3d69e8a88d5"
+-  "legacy": "9c715391409945edaeeda2124dd82c8dbd3fc9459182f8c8a0f358f764208953"
++  "legacy": "73a9efe4d3b5fe7ba4c9d631af49439ec9ed3e3880c07f2361af13d87ea27b2f"
+-  "daily": "b9c161c794ea8dd80edd9ef933c2d7f5e308096a21b1713da88de6f4b7331591"
++  "daily": "15ee09879a877ac6c18a4d03f7c1368a454b62364852e0d74f43e723a817a95b"
+-  "ranked": "d4cc96180393e9c492103aec9babcaee889bd0cd9e8ddfc0bfb1a1f2042f7751"
++  "ranked": "e62b0f2ba2fb6b76c5f138cfbb58fd9def02464eda110235bfe27f2ac3d61bda"
+-  "tournaments": "d0f7fff446d134bc366a71bb380509091e5cdfce0f30e86318480298b75d003a"
++  "tournaments": "ec4d543212ec6f0c218c503086b8844c0dcc5bdffe84d3833f9086ff8befaf47"
+-  "ratingCategories": "74832b8c9b719dab812954ff28c5353e5b54db2e9f436b80d6fd39579f6b49f5"
++  "ratingCategories": "851935461d95b220512b71f2442cacc45f339176d17ec7151be504bf7cb498b4"
 ```

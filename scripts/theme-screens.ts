@@ -220,7 +220,7 @@ export const room =
 
 export interface ThemeScreen {
   name: string;
-  mode: "home" | "practice" | "tournaments" | "profile" | "room" | "daily" | "challenge" | "terms" | "notfound" | "error" | "firstopen" | "account" | "saveprogress" | "friends" | "customise" | "rated" | "leaderboards" | "dailyboard" | "pass" | "more" | "launch" | "components" | "shop" | "badges" | "card" | "challenges" | "tournament" | "tournamentrules" | "dailyarchive" | "play" | "rooms" | "settings" | "onboarding" | "onegame" | "practicereveal" | "career";
+  mode: "home" | "practice" | "tournaments" | "profile" | "room" | "daily" | "challenge" | "terms" | "notfound" | "error" | "welcome" | "account" | "saveprogress" | "friends" | "customise" | "rated" | "leaderboards" | "dailyboard" | "pass" | "more" | "launch" | "components" | "shop" | "badges" | "card" | "challenges" | "tournament" | "tournamentrules" | "dailyarchive" | "play" | "rooms" | "settings" | "onboarding" | "onegame" | "practicereveal" | "career";
   /** Window globals set before the page loads (wave 1: `__harnessPreview`, a room link's preview). */
   globals?: Record<string, unknown>;
   /** false: a brand-new device, with no room history, practice bests or public games (wave 1's empty states). */
@@ -335,8 +335,8 @@ export function ROOM_16_SCREENS(): ThemeScreen[] {
 
 /**
  * Wave 1's first impressions (10 Nov 2026; docs/mockups/wave-1/): the empty states on a brand-new device,
- * the not-found screens, the offline screen, the error boundary and the first-open onboarding's three screens
- * (off until wave 3; drawn here directly). Appended last, so every earlier screen keeps its place in the parts.
+ * the not-found screens, the offline screen and the error boundary (the first-open onboarding's three screens went with
+ * it, 25 Dec 2026: the welcome's own are scripts/screens/welcome.ts). Appended last, so every earlier screen keeps its place in the parts.
  */
 /** A signed-in player's account, as the account screens draw it (wave 1 sign-up screens). */
 export const ACCOUNT_FIXTURE = {
@@ -514,17 +514,6 @@ export const WAVE1_SCREENS = (): ThemeScreen[] => [
     },
   },
   { name: "error boundary", mode: "error", plain: true },
-  ...[1, 2, 3].map(
-    (n): ThemeScreen => ({
-      name: `first open, screen ${n}`,
-      mode: "firstopen",
-      plain: true,
-      go: async (page) => {
-        for (let i = 1; i < n; i++) await page.locator("[data-first-open-next]").click();
-        await page.waitForTimeout(450);
-      },
-    }),
-  ),
 ];
 
 /**

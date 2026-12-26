@@ -4,6 +4,8 @@
  */
 /* The column keeps its foot (bottom.css); the lawn alone runs through it to the edge of the screen. */
 [data-arcade-play] [data-game-region]:has([data-bonk-fair]) { margin-bottom: -16px; }
+/* A computer's framed screen has no gap under the board to reach into. */
+[data-arcade-play][data-desk-frame] [data-game-region]:has([data-bonk-fair]) { margin-bottom: 0; }
 .game-column [data-stage-column][data-bonk-fair] { --stage-gap: 0px; gap: 0; }
 
 /* One unit is a pixel of the 390 px picture; the banner's height never changes. */

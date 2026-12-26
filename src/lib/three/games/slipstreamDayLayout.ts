@@ -16,8 +16,8 @@ export const DAY_W = 7;
 /** The painted lines up the banking: the black line, the red sprinters' line, the blue stayers' line. */
 export const DAY_LINES = [0.2, 0.9, 2.4] as const;
 /** The bell's stand and its judge: metres past the line and inside the track. */
-export const DAY_BELL = { s: 22, d: -2.9 } as const;
-export const DAY_JUDGE = { s: 25, d: -2.4 } as const;
+export const DAY_BELL = { s: 28.5, d: -3.3 } as const;
+export const DAY_JUDGE = { s: 30.2, d: -1.95 } as const;
 
 interface Station { o: P3; flat: ReturnType<typeof ss3dFrame>; bank: ReturnType<typeof ss3dFrame> }
 const stations = new Map<number, Station>();
@@ -59,6 +59,8 @@ export const DAY_CAM = {
   back: 4.2, up: 3.6, ahead: 9, fov: 62, short: 0.9, near: 0.1, far: 900,
   /** Signed with him 2.75 m up the banking; the camera follows a climb, and most of a lane change. */
   at: 2.75, follow: 0.78, look: 0.45, curve: 0.35, x0: 0.68, x1: 0.81, xEnd: 0.75,
+  /** In the finish the camera swings this far up the banking and looks this much higher (m): the bell and the open track lie beside him, the roof over them. */
+  out: 1.25, raise: 0.75,
 } as const;
 
 /** What the lens does with his effort (0…1 each, eased by the view): opens a touch as he sprints and as he swoops. */
@@ -76,9 +78,10 @@ export function dayPose(s: number, e: number, aspect: number, ease: DayEase = { 
   const o = ss3dP(s, a), f = ss3dFrame(s, a), way = dayOn(s + c.ahead, Math.max(0.05, a + c.look - c.at), 0);
   const at = (x: number, u: number, h: number): P3 => [0, 1, 2].map((i) => o[i]! + f.fwd[i]! * x + f.across[i]! * u + f.normal[i]! * h) as P3;
   const straight = at(c.ahead, c.look - c.at, 0), k = c.curve * bend, target = straight.map((v, i) => v + (way[i]! - v) * k) as P3;
-  target[1] -= tall ? 0.9 + 0.35 * bend : 1.4 + 0.7 * bend;
-  const r = 0.12 + 0.36 * bend, n = f.normal;
-  const pose: CameraPose = { eye: at(-c.back + ease.tow * 0.25, 0.05, c.up), target, up: [n[0] * r, 1 - r + n[1] * r, n[2] * r], fovY: c.fov * (tall ? 1 : c.short) + 3.5 * ease.sprint + 4 * ease.swoop, near: c.near, far: c.far };
+  target[1] -= tall ? 0.9 - 0.08 * bend : 1.4 - 0.02 * bend;
+  target[1] += c.raise * (tall ? 1 : 1.5) * (ease.end ?? 0);
+  const r = 0.1 + 0.1 * bend, n = f.normal;
+  const pose: CameraPose = { eye: at(-c.back + ease.tow * 0.25, 0.05 + c.out * (ease.end ?? 0), c.up), target, up: [n[0] * r, 1 - r + n[1] * r, n[2] * r], fovY: c.fov * (tall ? 1 : c.short) + 3.5 * ease.sprint + 4 * ease.swoop, near: c.near, far: c.far };
   // He holds his place across the picture: the look turns until he does. On a picture wider than any phone's (the computer
   // layout) that place is measured in a phone's width about the middle, clear of the panels at its sides.
   const inner = Math.min(1, DAY_WIDEST / aspect), place = c.x0 + (c.x1 - c.x0) * Math.min(1, Math.max(0, (e - SV_IN_E) / (c.at - SV_IN_E))), rides = 0.5 + (place - 0.5) * inner, want = rides + (0.5 + (Math.min(place, c.xEnd) - 0.5) * inner - rides) * (ease.end ?? 0), me = dayOn(s, e, 0.9);

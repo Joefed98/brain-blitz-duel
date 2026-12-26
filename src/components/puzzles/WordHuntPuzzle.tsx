@@ -1,3 +1,4 @@
+import { inLongRound } from "@/lib/duel/longRound";
 import { FitText } from "@/components/app/FitText";
 import { useGameKeys } from "@/lib/desktop";
 import { playWrong } from "@/lib/sound";
@@ -619,6 +620,8 @@ export function WordHuntPuzzle({
     const traced = path.length ? wordOf(path) : "";
     const banked = traced !== "" && found.some((entry) => entry.word === traced);
     const last = found[0];
+    // No clock to end the round: once the target is reached the empty plaque is Done.
+    const canEnd = inLongRound() && shownPoints >= (puzzle.target ?? Infinity);
     return (
       <WordScene game="wordhunt" attrs={scene.attrs} style={scene.style}>
         {({ w, h }) => {
@@ -641,8 +644,17 @@ export function WordHuntPuzzle({
                   style={{ inset: 0 }}
                 />
               </div>
-              <ForagePlaque y={at.word} end={scene.end} words={found.map((entry) => entry.path)} disabled={locked || runEnded || path.length === 0} onClick={() => void finish()}>
-                {traced ? (
+              <ForagePlaque
+                y={at.word}
+                end={scene.end}
+                words={found.map((entry) => entry.path)}
+                disabled={locked || runEnded || (path.length === 0 && !canEnd)}
+                {...(canEnd && !traced ? { "aria-label": "Done", "data-fg-done": "" } : null)}
+                onClick={() => (canEnd && !traced ? lockIn() : void finish())}
+              >
+                {canEnd && !traced && !message ? (
+                  <span className="min-w-0" data-fg-word-text="">Done</span>
+                ) : traced ? (
                   <>
                     <FitText as="span" className="min-w-0" data-fg-word-text="">{traced}</FitText>
                     {traced.length >= wordHuntMinLength(puzzle) ? <span data-fg-word-value="" data-tone={banked ? "banked" : undefined}>{banked ? "Banked" : `+${worthOf(path).value}`}</span> : null}

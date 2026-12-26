@@ -121,7 +121,7 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
 /**
  * Practice only (Joe, 26 Dec 2026; docs/roster-moves-dec26.md): playable in Practice, where its stars, bests, challenges and
  * packs count as any game's, but never dealt in new rooms, Ranked, the Daily, tournaments or multi-game friend challenges.
- * Deals read it through dealPool.ts. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
+ * Deals read it through `dealtTypesInCategory`. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
  * comments in RETIRED_TYPES that say "practice only" mean retired.)
  */
 export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours"]);
@@ -222,7 +222,7 @@ export function isPlayable(type: unknown): type is PuzzleType {
   return isLiveType(type) && !isRetired(type);
 }
 
-/** True for a playable game that new rounds are dealt from: not retired and not practice only (deals ask dealPool.ts). */
+/** True for a playable game that new rounds are dealt from: not retired and not practice only. */
 export function isDealt(type: PuzzleType): boolean {
   return isPlayable(type) && !PRACTICE_ONLY_TYPES.has(type);
 }
@@ -248,9 +248,14 @@ export function puzzleCategories(): PuzzleCategory[] {
   return Array.from(new Set(ACTIVE_PUZZLE_TYPES.map((t) => PUZZLE_CATALOGUE[t].category)));
 }
 
-/** Non-retired types in a category, practice only games included: what every list reads. A deal reads dealPool.ts. */
+/** Non-retired types in a category, practice only games included: what every list reads (a deal: dealtTypesInCategory). */
 export function typesInCategory(category: PuzzleCategory): PuzzleType[] {
   return ACTIVE_PUZZLE_TYPES.filter((t) => PUZZLE_CATALOGUE[t].category === category);
+}
+
+/** The games of a category new rounds are dealt from: what every draw reads, in the same order. */
+export function dealtTypesInCategory(category: PuzzleCategory): PuzzleType[] {
+  return typesInCategory(category).filter(isDealt);
 }
 
 /** Includes retired types; for practice listings only. */

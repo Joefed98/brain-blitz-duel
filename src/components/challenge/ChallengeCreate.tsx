@@ -3,7 +3,7 @@ import { useMemo } from "react";
 
 import { CATEGORY_ORDER, PUZZLE_CATEGORIES, STANDARD_CATEGORIES } from "@/lib/duel/categories";
 import { challengeRoundChoices } from "@/lib/duel/challenge";
-import { dealtTypesInCategory } from "@/lib/duel/dealPool";
+import { dealtTypesInCategory } from "@/lib/duel/catalogue";
 import type { PuzzleCategory } from "@/lib/duel/types";
 import { Button, Chip, Input, LoadingMark, Panel, Segmented } from "@/design/components";
 import { GUEST_NAME_MAX } from "@/lib/names/username";

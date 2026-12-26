@@ -15,6 +15,7 @@
  * Live racing (later): other players' bikes would be drawn on the track from their stored runs on this seed (display
  * only, as Apex's ghost cars); the rivals stay scripted and the sim never sees another player.
  */
+import { showToChecks } from "@/lib/checkOverride";
 import { useEffect, useMemo, useRef } from "react";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import {
@@ -72,7 +73,7 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
     () => (): ReturnType<typeof slipstreamSounds> => {
       const inner = slipstreamSounds();
       if (!import.meta.env?.DEV) return inner;
-      return { ...inner, frame: (state, running) => (((window as unknown as { __DUELZ_SLIPSTREAM_STATE__?: SlipstreamState }).__DUELZ_SLIPSTREAM_STATE__ = state), inner.frame(state, running)) };
+      return { ...inner, frame: (state, running) => (showToChecks("__DUELZ_SLIPSTREAM_STATE__", state), inner.frame(state, running)) };
     },
     [],
   );

@@ -73,6 +73,7 @@ const part = <K extends keyof Parts & string>(key: K): Parts[K] => partOf<Parts,
 const revealPart = <K extends keyof RevealParts & string>(key: K): RevealParts[K] => partOf<RevealParts, K>(() => revealParts, loadPracticeReveal, key);
 
 export const AnswerReveal = revealPart("AnswerReveal");
+export const NoClockReveal = revealPart("NoClockReveal");
 const Intro = part("RoundIntro");
 /** How long an instructions screen is up, and a round is being played, before what follows the round starts loading. */
 const REVEAL_AFTER_INTRO_MS = 2500;
@@ -114,7 +115,6 @@ export function PracticeGameStage(props: Omit<ComponentProps<Parts["SteadyOrPlai
 }
 export const PuzzleHelp = part("PuzzleHelp");
 export const TimerBar = part("TimerBar");
-export const FirstGameWin = revealPart("FirstGameWin");
 export const SaveDemoButton = revealPart("SaveDemoButton");
 export const OfflineRunResult = revealPart("OfflineRunResult");
 export const ChallengeAFriendButton = revealPart("ChallengeAFriendButton");

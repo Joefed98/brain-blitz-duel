@@ -753,12 +753,39 @@
   (`tierHeld`: the short form when that tier was reached earlier in the season). 22 new cue slots, `url: null`
   (`docs/sound-cues/room.md`). Tools: `scripts/moment-stage/` (`compare.ts` beside the signed scenes frame by frame, `pace.ts`
   for the frame rate, `film.ts` for before / signed / built clips), `scripts/shots/room-moments-shots.ts`.
+- **The Joulz group and final round** (25 Dec 2026, Joe; a dealing change, no game stamp): The Storm, Charge & Bank, The
+  Divide and The Reactor (from Action) and Circuit Duel (from Strategy) are the sixth arcade group, `--group-joulz`
+  #C08400 (deep bolt, picked from three swatches; chip text keeps the deep colour, as the usual lighter tint comes out
+  as the act gold). Joulz is the finale, not a share of the rounds: with the "Joulz final round" switch on (the default)
+  and any arcade group ticked, the last round is a Joulz game drawn from the room seed on its own salt and no earlier
+  round is one; off, or puzzles only, none is dealt. Stored as `joulz:final` / `joulz:off` in `selected_categories`; a
+  room without either was saved before it and deals exactly as it did (`roomGroupTypes` keeps the old lists in the old
+  order), as do the Daily, ranked matches and tournaments. Deal pin `roomPreJoulzFinal`. joulz-finale-check holds the
+  digests recorded on 9aeb52df0. The final-round moment, intro, music and live hiding read only the round's position
+  (`isFinalRound`), so nothing there knows or needs to know it is a Joulz game. Later jobs: a Joulz rating (the rating
+  tables' CHECK constraints allow eleven categories, so it needs a migration), and how the room formats (switched off)
+  meet the final round (they deal no Joulz game for now).
+- **The room and match moments, round 2** (25 Dec 2026, Joe's signed second look; presentation only: every length, cue, stamp
+  and rule is as it was). One hall for them all: sharp slats and a slate floor drawn at the screen's own sharpness. The wall
+  doesn't move, so it is drawn once into a kept picture; the beams and glows are drawn at half size and laid over it
+  (`src/components/moments/stage/engine.ts`: HALL, SOFT, STAGE). Cards stand lit (`LIFT`, `.mstage-lit`, `--jz-lit-*`): the lift is
+  a still filter on a live card and is painted into the group's pictures (`paintCard`'s `lit`), so nothing filters while it
+  moves. The round title is the number alone, white into its category's colour (DESIGN.md hard rule 5's named exception). A lead
+  change shows the margin, the rounds played, and keeps the old leader's card and score lit. "Round over" is said on the hall.
+  The Captain's entrance is still the final's alone. `docs/design/room-moments/README.md` has the sheets, the clips and every
+  difference.
+  theme-check judges the number as text painted through its background, by the pixels drawn for it, at the same 4.5:1
+  (`paintedName` takes `.mstage-num` too).
+- **The in-game event ticker** (25 Dec 2026, `docs/live/ticker.md`): a 30 px strip under the live header saying what the other
+  players are doing (`src/lib/live/ticker/`, `src/components/live/EventTicker.tsx`), after the signed "standing still" mockup.
+  It reads only what phones already send, plus one packet flag, `o`: the sender's own stored result says the run ended early
+  ("is out"). In 21 of the 108 games: the others fill the phone and would shrink. Off with one row of `public.app_switches`, no
+  deploy. event-ticker-check, event-ticker-room-check, event-ticker-frames-check. No stamps; no stored round or result changes.
 
-## Practice only games, Rummy Rush out of Ranked, and the kind rule (26 Dec 2026)
+## Practice only games, and Rummy Rush out of Ranked (26 Dec 2026)
 
-- Every deal reads its games from `src/lib/duel/dealPool.ts`: no retired game, no practice only game, and in Ranked none of
-  `RANKED_OUT_TYPES` (Rummy Rush). A tournament's duels are not Ranked, so they still deal it.
-- **The kind rule** (`src/lib/duel/gameKinds.ts`): no two games of the same kind back to back in a room, a Ranked or
-  tournament match, a Daily or a multi-game challenge. A clash is drawn again on a seed made from the room's own.
-- The era before both is `preRosterMoves` in `DEAL_PINS`. roster-moves-check deals 21,638 recorded rooms in it and gets every one
-  back (`scripts/fixtures/roster-moves-deals.json`, recorded on 580bb7eef). Page: `docs/roster-moves-dec26.md`.
+- Every deal reads its games from `dealtTypesInCategory` / `pickTypes`: no retired game, no practice only game, and in Ranked
+  none of `RANKED_OUT_TYPES` (Rummy Rush). A tournament's duels are not Ranked, so they still deal it. How a deal draws from
+  those lists is unchanged. Page: `docs/roster-moves-dec26.md`.
+- A rule that no two games of the same kind follow each other was built and taken out before it shipped (Joe, 26 Dec 2026:
+  the kinds were too broad, cut across categories and left a one-category room too little to deal).

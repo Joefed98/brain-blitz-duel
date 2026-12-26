@@ -29,10 +29,13 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { Window } from "happy-dom";
+import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
 import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
 
 // These are the stamps before unblockRev 6 (22 Dec 2026), which has gridlock-joint-check.ts.
 pinPrePatternDec22(true);
+// unblockRev 5 (14 Dec 2026, the tall lots) has pattern-redesign-unblock-check.ts; this check was written for the stamps before them.
+pinPrePatternDec14(true);
 
 const win = new Window({ url: "http://localhost/", width: 390, height: 700 });
 const g = globalThis as Record<string, unknown>;
@@ -338,7 +341,8 @@ const fixture = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/pattern-o
   check(/if \(blocked\) soundCue\("unblock\.blocked"\)/.test(stage), "the knock fires on a tap that tried to go nowhere");
   // The lot's size rides along since the difficulty levels (stage 3: `, N`). Changed with Joe's approval, 15 Nov 2026
   // (routine consequence of the Pattern overhaul).
-  check(/!isSolved\(next, N\) && goldLaneClear\(next, N\) && !goldLaneClear\(vehicles, N\)/.test(stage), "the glint isn't limited to a move that opens the lane short of the solve");
+  // Changed 24 Dec 2026 (Joe's standing rule): `lot` where it was `N`, since the tall lots (14 Dec 2026).
+  check(/!isSolved\(next, lot\) && goldLaneClear\(next, lot\) && !goldLaneClear\(vehicles, lot\)/.test(stage), "the glint isn't limited to a move that opens the lane short of the solve");
   const blocked: UnblockVehicle[] = [
     { id: 0, axis: "h", len: 2, row: 2, col: 0 },
     { id: 1, axis: "v", len: 2, row: 1, col: 4 },

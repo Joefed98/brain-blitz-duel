@@ -11,6 +11,7 @@
  * The stage records every claim on the round clock ("log1:a.b.c@t,…"), walks them through the same `replayTrio` the
  * server grades with to draw the table, and submits the log when the clock ends or no trio is left to find.
  */
+import { inLongRound, roomFor } from "@/lib/duel/longRound";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { serverNow } from "@/lib/duel/clock";
@@ -35,6 +36,7 @@ import {
   type TrioClaim,
   type TrioPuzzleData,
 } from "@/lib/duel/trio";
+import { useAnswerAsked } from "@/lib/duel/noClockAnswer";
 import { trioFull, trioRule } from "@/lib/duel/standard/trioRules";
 import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
@@ -44,7 +46,7 @@ import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { RevealBars, RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { PlayActions, PlayCount } from "@/components/frame/Placement";
+import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement";
 import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
 import { TrioBox } from "@/components/puzzles/pattern/looks/TrioBox";
 import { TrioExtras, TrioRail, TrioTable, trioWhyNot, useStill, type TrioTurn } from "@/components/puzzles/pattern/looks/TrioTable";
@@ -296,6 +298,13 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
     onSubmit(encodeTrioClaims(claims));
   }, [t, dry, locked, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Done (a no-clock round only, once the goal is reached): the log as it stands. */
+  const finishRound = () => {
+    if (!deal || locked || submitted.current === key) return;
+    submitted.current = key;
+    onSubmit(encodeTrioClaims(claims));
+  };
+
   // The goal reached: one cue, once a round.
   const goalCue = useRef("");
   const foundN = replay?.found.length ?? 0;
@@ -374,7 +383,7 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
     }
     // The third card claims: stamped on the round clock, never earlier than the claim before.
     const stamp = Math.max(Math.round(clock()), lastClaim?.t ?? 0);
-    if (stamp < 0 || claims.length >= TRIO_LOG_MAX) return;
+    if (stamp < 0 || claims.length >= roomFor(TRIO_LOG_MAX)) return;
     const sorted = [...next].sort((a, b) => a - b) as [number, number, number];
     const nextLog = [...claims, { slots: sorted, t: stamp }];
     const after = replayTrio(deal, nextLog);
@@ -436,6 +445,8 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
           ) : (
             <PlayActions>
               <CornerButton icon="undo" label="Put back the last tile" disabled={idle} onClick={() => setPicked((p) => p.slice(0, -1))} />
+              {/* No clock to end the round: once the goal is reached the player ends it. */}
+              {inLongRound() && reached ? <PlayButton tone="gold" data-trio-done="" disabled={locked || over || lockLeft > 0} onClick={finishRound}>Done</PlayButton> : null}
               <CornerButton icon="reset" label="Put all tiles back" disabled={idle} onClick={() => setPicked([])} />
             </PlayActions>
           )
@@ -563,10 +574,27 @@ function TrioIntroExample() {
   );
 }
 
+/** The answer of a no-clock round: the table as the player left it with one trio on it picked out, as a timed loss shows one. */
+function TrioAnswer({ puzzle, answer }: { puzzle: TrioPuzzleData; answer: string }) {
+  const dims = trioDims(puzzle);
+  const { table } = replayTrio(puzzle, answer.startsWith("log1:") ? decodeTrioClaims(answer, trioTimeLimitMs(puzzle)).claims : []).state;
+  const trio: readonly number[] = findTrios(table, dims)[0] ?? [];
+  return (
+    <div data-trio-answer={trio.join(",")} style={{ width: "100%" }}>
+      <div style={{ width: "100%", maxWidth: 300, marginInline: "auto", aspectRatio: "3 / 4" }}>
+        <TrioTable table={table} easy={puzzle.level === "easy"} still stateOf={(slot) => (trio.includes(slot) ? "picked" : undefined)} />
+      </div>
+      <RevealCaption>{trio.length ? "One trio on your table" : "No trio was left on your table"}</RevealCaption>
+    </div>
+  );
+}
+
 function TrioReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
+  const asked = useAnswerAsked();
   const puzzle = trioDealOf(stored);
   if (!puzzle) return null;
   const rule = trioRule(puzzle.level);
+  if (asked) return <TrioAnswer puzzle={puzzle} answer={myAnswer ?? ""} />;
   let foundAt = myExtra?.["foundAt"] as number[] | undefined;
   let wrongAt = myExtra?.["wrongAt"] as number[] | undefined;
   if (!Array.isArray(foundAt) || !Array.isArray(wrongAt)) {

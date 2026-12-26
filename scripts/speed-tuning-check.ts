@@ -1,8 +1,12 @@
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { buildReaction } from "../src/puzzles/reaction";
 import { buildStopWatch, markerState, targetCentre } from "../src/puzzles/stopWatch";
 import { scoreStopWatch } from "../src/lib/duel/scoring";
 import { REACTION_DECOY_MS, REACTION_FLASH_MS, REACTION_MAX_FLASHES, REACTION_MIN_FLASHES, REACTION_ROUND_MS } from "../src/lib/duel/types";
 
+// Changed 24 Dec 2026 (Joe's standing rule): Flash deals tapRev 9 since the Speed redesign (14 Dec 2026, speed-redesign-check); this check proves
+// the timing before it, so it deals Flash as rooms did then. No assertion changed.
+setDealPin("speedPreRedesign", true);
 let reactionRounds = 0;
 for (let run = 0; run < 1_000; run++) {
   const puzzle = buildReaction();

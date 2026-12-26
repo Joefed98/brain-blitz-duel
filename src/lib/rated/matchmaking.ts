@@ -7,8 +7,7 @@
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { RATED_CHOICES_ON, RATED_FORMATS_ON } from "@/config/matchmakingConfig";
 import { RATED_PLAY_FOR_EVERYONE } from "@/config/ratedConfig";
-import { isPlayable, puzzleInfo } from "@/lib/duel/catalogue";
-import { inRankedPool } from "@/lib/duel/dealPool";
+import { isPlayable, isRanked, puzzleInfo } from "@/lib/duel/catalogue";
 import { stampSignature, dealtSignature } from "@/lib/duel/dealSignature";
 import {
   ARCADE_PICKS,
@@ -124,7 +123,7 @@ export function typeFitsChoice(type: string, choice: RatedChoice): boolean {
   const picks = choicePicks(choice);
   const pool = choicePool(choice);
   if (pool && isPlayable(type) && (puzzleInfo(type).category === "arcade") !== (pool === "arcade")) return false;
-  if (!inRankedPool(type as PuzzleType)) return false;
+  if (!isRanked(type as PuzzleType)) return false;
   return picks.some((pick) => (pickTypes(pick, picks) as string[]).includes(type));
 }
 

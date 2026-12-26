@@ -277,7 +277,8 @@ for (const type of games) {
 /* 6. The wiring. */
 {
   const intro = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
-  check(/const soundsReady = useGameSoundsReady\(type\);/.test(intro) && /disabled=\{ready \|\| !dataReady \|\| !soundsReady\}/.test(intro), "the intro's Ready waits for the game's sounds");
+  // Changed 25 Dec 2026 (Joe's standing rule): the button's loading state holds it for the words (a loading Button is disabled) and `disabled` for the sounds; before: disabled={ready || !dataReady || !soundsReady}.
+  check(/const soundsReady = useGameSoundsReady\(type\);/.test(intro) && /loading=\{!dataReady\}\s*disabled=\{ready \|\| !soundsReady\}/.test(intro) && /disabled=\{disabled \|\| loading \|\| undefined\}/.test(readFileSync("src/design/components/Button.tsx", "utf8")), "the intro's Ready waits for the game's sounds");
   check(/loadGameSounds\(type\);/.test(intro), "the intro asks for the game's sounds as it opens");
   const parts = readFileSync("src/components/duel/GameParts.tsx", "utf8");
   check(/useEffect\(\(\) => loadGameSounds\(props\.puzzle\.type\), \[props\.puzzle\.type\]\)/.test(parts), "the stage asks for them too (a reload mid-round)");

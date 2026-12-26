@@ -112,7 +112,7 @@ const CASES: Case[] = [
     rev: MOON_OC_REV,
     before: 5,
     pin: "ricoPreOvercharge",
-    after: { pin: "ricoPreVines", rev: 9, dropped: true },
+    after: { pin: "ricoPreVines", rev: 10, dropped: true }, // Changed 25 Dec 2026 (Joe's standing rule): rooms deal ricoRev 10 (the bigger Captain, 24 Dec 2026); before: rev: 9.
     gameFor: (p, rev) => moonGameFor(rev, lvl(p)) as never,
     units: (s) => ninjaMetres(s as never),
     core: (s) => coreOf(moonStdParts(s as never)),
@@ -148,7 +148,8 @@ const CASES: Case[] = [
     rev: ORBIT_REV_OC,
     before: 17,
     pin: "orbitPreOvercharge",
-    after: { pin: "orbitPreChase", rev: 20, dropped: true }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+    // Changed 25 Dec 2026 (Joe's standing rule): rooms deal orbitRev 21 (the bigger craft, 24 Dec 2026); before: rev: 20.
+    after: { pin: "orbitPreChase", rev: 21, dropped: true }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
     gameFor: (p, rev) => ({ ...orbitRev3Game, init: orbitStartForPuzzle({ ...(p as never), orbitRev: rev })! }) as never,
     units: (s) => orbitOcUnits(s as never),
     core: (s) => [orbitStdScore(s as never).core, 130],

@@ -31,7 +31,7 @@ import { prepareGroup, preparePair, preparePictures } from "./scenes/prepare";
 import { sealScene } from "./scenes/seal";
 import { START_AGAIN_HOLD_MS, START_HOLD_MS, startScene, type StartRow } from "./scenes/start";
 import { titleScene } from "./scenes/title";
-import { leadWords, type FinalWords } from "./words";
+import { leadWords, marginWords, type FinalWords } from "./words";
 
 /** Redraws the caller at each of `times` (server clock), so a screen changes on the moment's own beat, not on the page's next tick. */
 export function useWakeAt(times: readonly (number | null)[]): void {
@@ -260,7 +260,7 @@ export function HandMoment({ plan, type }: { plan: HandPlan; type: PuzzleType })
 
 const pointsOf = (r: Standing) => r.points ?? r.total;
 
-export function LeadMoment({ startedAt, lead, short, seats, onSkip }: { startedAt: number; lead: LeadChange; short: boolean; seats: readonly MomentSeat[]; onSkip: () => void }) {
+export function LeadMoment({ startedAt, lead, short, round, rounds, seats, onSkip }: { startedAt: number; lead: LeadChange; short: boolean; round: number; rounds: number; seats: readonly MomentSeat[]; onSkip: () => void }) {
   const level = lead.to.length > 1;
   // The light leaves the old leader (the lowest seat, where the lead was shared) for the new one.
   const old = [...lead.from].sort((a, b) => a.slot - b.slot)[0]!;
@@ -274,11 +274,11 @@ export function LeadMoment({ startedAt, lead, short, seats, onSkip }: { startedA
   };
   const sides = useSteady({ was: side(old.slot), now: side(taker.slot) });
   const data = useMemo(
-    () => (sides.was && sides.now ? { was: sides.was, now: sides.now, level, headline: leadWords(sides.now.seat.name, sides.was.seat.name, level) } : null),
-    [sides, level],
+    () => (sides.was && sides.now ? { was: sides.was, now: sides.now, level, headline: leadWords(sides.now.seat.name, sides.was.seat.name, level), margin: level ? null : marginWords(sides.now.to - sides.was.to), round, rounds } : null),
+    [sides, level, round, rounds],
   );
   if (!data) return null;
-  return <MomentStage scene={leadScene} data={data} startedAt={startedAt} short={short} label={data.headline} onTap={onSkip} />;
+  return <MomentStage scene={leadScene} data={data} startedAt={startedAt} short={short} label={data.margin ? `${data.headline}, ${data.margin}` : data.headline} onTap={onSkip} />;
 }
 
 /* ------------------------------------------------------------------ the last scores, hidden */

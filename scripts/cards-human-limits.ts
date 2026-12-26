@@ -57,9 +57,10 @@ function freecellDecider(): Decide {
 
 function mahjongDecider(): Decide {
   return (s: MJ.MahjongState) => {
-    const moves = MJ.mahjongMoves(s.face);
+    // The deal's own layout: Mahjong Solitaire deals the turtle since mahjongRev 5, and mahjongRev 6 lays bridges on it (22 Dec 2026).
+    const lay = MJ.mahjongLayoutFor(s);
+    const moves = MJ.mahjongMoves(s.face, lay);
     if (!moves.length) return [ev(MJ.MAHJONG_INPUT_SHUFFLE, MJ.MAHJONG_BUTTON_SHUFFLE)];
-    const lay = MJ.mahjongLayoutOf(s.face);
     let best = moves[0]!;
     let bestV = -1;
     for (const m of moves) {
@@ -67,7 +68,7 @@ function mahjongDecider(): Decide {
       after[m[0]] = -1;
       after[m[1]] = -1;
       let freed = 0;
-      for (let i = 0; i < after.length; i++) if (after[i]! >= 0 && !MJ.mahjongFree(s.face, i) && MJ.mahjongFree(after, i)) freed++;
+      for (let i = 0; i < after.length; i++) if (after[i]! >= 0 && !MJ.mahjongFree(s.face, i, lay) && MJ.mahjongFree(after, i, lay)) freed++;
       const v = freed * 4 + lay.slots[m[0]]!.z + lay.slots[m[1]]!.z;
       if (v > bestV) {
         bestV = v;

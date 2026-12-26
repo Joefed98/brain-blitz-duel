@@ -13,30 +13,35 @@ import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import type { ArcadeRoundEnd } from "@/lib/roundEnd/types";
 import { RACING6_FINISH_MS } from "@/lib/three/games/racing6Layout";
 
+import { BoxVeil } from "./boxVeil";
+
 export function RacingBox() {
   const box = usePerformanceBox();
   const figures = /^\d{1,3}$/.test(box.score.text);
   return (
-    <section className="apex-box" data-still={box.still || undefined} aria-label="Trackside boards">
-      <span className="apex-box-posts" aria-hidden="true">
-        <i />
-        <i />
-      </span>
-      <div className="apex-box-board apex-box-top">
-        <i className="apex-box-flag" aria-hidden="true" />
-        <b data-wait={figures ? undefined : ""}>{box.score.text}</b>
-      </div>
-      {box.parts.map((part, i) => (
-        <p key={part.name} className="apex-box-board apex-box-part" data-side={i % 2 ? "left" : "right"}>
-          <b data-words={part.value === null || undefined}>{part.text}</b>
-          <span>{part.name}</span>
-        </p>
-      ))}
-      <p className="apex-box-board apex-box-line">{box.line}</p>
-      <button type="button" className="apex-box-go" onClick={box.button.onPress}>
-        {box.button.label}
-      </button>
-    </section>
+    <>
+      <BoxVeil still={box.still} />
+      <section className="apex-box" data-still={box.still || undefined} aria-label="Trackside boards">
+        <span className="apex-box-posts" aria-hidden="true">
+          <i />
+          <i />
+        </span>
+        <div className="apex-box-board apex-box-top">
+          <i className="apex-box-flag" aria-hidden="true" />
+          <b data-wait={figures ? undefined : ""}>{box.score.text}</b>
+        </div>
+        {box.parts.map((part, i) => (
+          <p key={part.name} className="apex-box-board apex-box-part" data-side={i % 2 ? "left" : "right"}>
+            <b data-words={part.value === null || undefined}>{part.text}</b>
+            <span>{part.name}</span>
+          </p>
+        ))}
+        <p className="apex-box-board apex-box-line">{box.line}</p>
+        <button type="button" className="apex-box-go" onClick={box.button.onPress}>
+          {box.button.label}
+        </button>
+      </section>
+    </>
   );
 }
 

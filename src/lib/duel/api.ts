@@ -176,6 +176,7 @@ export async function setRoomSettings(roomId: string, settings: RoomSettings, sc
       // Sent only for a format other than Classic with no extras (stage 9), so today's requests are unchanged.
       ...(settings.format ? { mode: settings.format.mode, extras: [...settings.format.extras] } : {}),
       ...(scoring ? { scoring } : {}),
+      ...(settings.joulz !== undefined ? { joulz: settings.joulz } : {}),
     },
   });
   if (!result.ok) throw new DuelError(result.message);

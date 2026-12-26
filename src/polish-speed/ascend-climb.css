@@ -19,8 +19,13 @@
 .ascend-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* On a computer the night carries on past the board's sides. */
 [data-puzzle-surface="numhunt"]:has(.ascend-field:not(.is-picture)) .screen-background { background: linear-gradient(180deg, #1e2d47, #18263f 45%, #0b1125); }
-[data-puzzle-surface="numhunt"]:has(.ascend-field:not(.is-picture)) .screen-background::before,
-[data-puzzle-surface="numhunt"]:has(.ascend-field:not(.is-picture)) .screen-background::after { content: none; }
+[data-puzzle-surface="numhunt"]:has(.ascend-field:not(.is-picture)) .screen-background::before { content: none; }
+/* The page's black runs in behind a notch and a home bar and fades out past them; a screen without either keeps the night to its edges, as signed. */
+[data-puzzle-play][data-puzzle-surface="numhunt"]:has(.ascend-field:not(.is-picture)) > .screen-background::after {
+  background:
+    linear-gradient(to bottom, var(--screen-edge) calc(env(safe-area-inset-top, 0px) + 6px), transparent) top / 100% calc(env(safe-area-inset-top, 0px) + 46px) no-repeat,
+    linear-gradient(to top, var(--screen-edge) env(safe-area-inset-bottom, 0px), transparent) bottom / 100% min(calc(env(safe-area-inset-bottom, 0px) * 3), calc(env(safe-area-inset-bottom, 0px) + 60px)) no-repeat;
+}
 .ascend-spot { position: absolute; left: 0; top: 0; display: grid; place-items: center; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
 .ascend-coin { position: relative; isolation: isolate; display: grid; place-items: center; border-radius: 50%; color: #131c36; font-weight: 850; line-height: 1; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
 .ascend-coin::before { content: ""; position: absolute; z-index: -1; inset: -10% -10% -22%; background: var(--coin) center / 100% 100% no-repeat; }

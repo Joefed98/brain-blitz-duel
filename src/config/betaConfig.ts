@@ -67,18 +67,8 @@ export const HERO_GRAND_SCORE = 200;
 export const ROOM_SETTINGS_PLUS_ONLY = false;
 
 /**
- * The first-open onboarding (wave 1, 10 Nov 2026; docs/mockups/wave-1/O1–O3; src/lib/firstOpen.ts): three
- * swipeable screens, Skip on each, shown once on a phone's very first open.
- *
- * false (until wave 3, when the rated match they describe exists): nothing shows, nothing is loaded and
- * nothing is stored. true: a phone's first open on a tab page shows it once.
+ * The first-time welcome (signed by Joe, 25 Dec 2026; src/lib/firstOpen.ts, src/components/welcome/): a brand new device
+ * that opens the app at its front door chooses a puzzle or an arcade game, plays it on Easy, then picks a name. false:
+ * nothing is read, stored or shown, and a new device opens on Home.
  */
-export const FIRST_OPEN_ONBOARDING = false;
-
-/**
- * The first game on a new phone (P2, 22 Nov 2026; the polish plan's section 3.4, Joe's decision 4): a device with no
- * play history that opens the app online, on no link, goes from the splash straight to Ascend on Easy with one coach
- * line over the board, then a win screen, then Home (src/lib/firstOpen.ts decideFirstGame). It takes the place of the
- * three screens above. false until Joe has played it: nothing is read, stored or shown.
- */
-export const FIRST_GAME_ON_OPEN = false;
+export const FIRST_GAME_ON_OPEN = true;

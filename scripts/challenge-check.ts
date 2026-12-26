@@ -67,8 +67,8 @@ import {
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { podiumAwards } from "../src/lib/duel/podiumAwards";
 import { withSeededRandom } from "../src/lib/duel/random";
+import { dealtTypesInCategory } from "../src/lib/duel/catalogue";
 import { ACTIVE_PUZZLE_TYPES, isPlayable, puzzlePrepMs, puzzleTimeLimitMs, typesInCategory } from "../src/lib/duel/registry";
-import { dealtTypesInCategory } from "../src/lib/duel/dealPool";
 import { mergePuzzle, splitPuzzle } from "../src/lib/duel/secrets";
 import { standings } from "../src/lib/duel/scoring";
 import { stampTieRev } from "../src/lib/duel/tieBreak";

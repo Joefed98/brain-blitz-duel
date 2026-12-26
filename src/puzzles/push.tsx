@@ -1,3 +1,4 @@
+import { roomFor } from "@/lib/duel/longRound";
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
@@ -225,7 +226,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   // The Pattern redesign (pushRev 4): Undo is kept in the log as a `Z` and costs a move (older stamps: a move list).
   const undoCosts = pushUndoCosts(puzzle);
   const [moves, setMoves] = useStageState<SlideDir[]>(stateKey, "pushMoves", () => []);
-  const full = puzzle.type === "push" && puzzle.patternTimingRev === 1 && moves.length >= PATTERN_ACTION_LIMIT;
+  const full = puzzle.type === "push" && puzzle.patternTimingRev === 1 && moves.length >= roomFor(PATTERN_ACTION_LIMIT);
   const submitted = useRef(false);
   // Stage 2 (display only): a new key dims the gold mark (a push took the gold crate off it).
   const [goldOff, setGoldOff] = useState(0);

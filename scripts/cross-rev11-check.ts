@@ -31,6 +31,8 @@ import { bot } from "./arcade-skill-bands/bots/cross";
 import { playRevOf } from "./scoring-targets-revs";
 import { crossCeilingRun, crossingPath } from "./cross-ceiling";
 import { digest, stateDigest, type CrossLegacyRecord } from "./cross-rev11-legacy";
+import { CROSS_REV_CARGO } from "../src/lib/arcade/crossCargo";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { ROUND_MAX } from "../src/lib/duel/roundMax";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -178,8 +180,9 @@ function scriptedRun(seed: number, waits: readonly number[]): ArcadeInputEvent[]
   // The scoring audit (Nov 2026): rooms deal crossRev 12, crossRev 11's play and parts (scoring-audit-arcade-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal crossRev 13 (crossRev 12's rules on lighter traffic) since stage 3.
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15 is crossRev 13's Normal play with Overcharge.
-  ok((generatePuzzle("cross") as any).crossRev === CROSS_REV_FLOW + 4 && CROSS_REV_FLOW === CROSS_REV_STD + 1, "rooms deal crossRev 15, crossRev 13's play with Overcharge on crossRev 12's rules (crossRev 10 before 3 Nov 2026)");
-  ok(LIVE_BANDS.cross.rev === CROSS_REV_FLOW + 4 && LIVE_BANDS.cross.curve === CROSS_V11_BAND_CURVE, "LIVE_BANDS deals crossRev 15 on crossRev 11's core line");
+  // Changed 24 Dec 2026 (Joe's standing rule): rooms deal crossRev 18, the cargo run (22 Dec 2026; cross18-check); under its era pin they still deal crossRev 15.
+  ok((generatePuzzle("cross") as any).crossRev === CROSS_REV_CARGO && withDealOptions({ pins: ["crossPreRedesign"] }, () => (generatePuzzle("cross") as any).crossRev) === CROSS_REV_FLOW + 4 && CROSS_REV_FLOW === CROSS_REV_STD + 1, "rooms deal crossRev 18, the cargo run (crossRev 15, crossRev 13's play with Overcharge on crossRev 12's rules, under its era pin)");
+  ok(LIVE_BANDS.cross.rev === CROSS_REV_CARGO && bandPoints(LIVE_BANDS.cross.curve, 5) === 100, "LIVE_BANDS deals crossRev 18 on its own core line (five cargoes, 100)"); // Changed 24 Dec 2026 (Joe's standing rule): before: crossRev 15 on crossRev 11's core line
   ok(bandPoints(CROSS_V11_BAND_CURVE, 0) === 0 && bandPoints(CROSS_V11_BAND_CURVE, CROSS_V11_CORE_FULL) === CROSS_V11_CORE_MAX && bandPoints(CROSS_V11_BAND_CURVE, 38) === 75, "the core line: 0 → 0, 38 → 75, 76 → 150");
   ok(CROSS_FLOW_STD.parts.reduce((a, p) => a + p.max, 0) === 200 && ROUND_MAX.cross === 200, "the parts add up to 200, the round maximum");
   ok(CROSS_FLOW_STD.parts.map((p) => `${p.key}:${p.max}`).join(" ") === "core:150 streak:40 close:10", "parts: core 150, no-stop streak 40, close calls 10");
@@ -190,9 +193,10 @@ function scriptedRun(seed: number, waits: readonly number[]): ArcadeInputEvent[]
   // bonuses in one plain sentence (no internal figures).
   // The gameplay build, 22 Dec 2026: the help reads crossRev 18, the cargo run (no streak, no charge for a hit).
   ok(/damage-free/i.test(help.score) && hasScorePart(help.score, "Deliveries", 100) && help.score.endsWith("Total 200.") && !/hit costs/.test(help.score), `the help's score: the core line, damage-free deliveries, no hit cost, 200 (${help.score})`);
-  ok(help.how.some((l) => l.action.startsWith("No-stop streak") && l.detail.includes("0.5 s") && l.detail.includes(`adds ${CROSS_V11_FLOW_EACH}, up to ${CROSS_V11_FLOW_MAX}`)), "the help states the no-stop rule: half a second, 10 each, up to 40");
+  // Changed 24 Dec 2026 (Joe's standing rule): crossRev 18 has no streak; its help states the order of the bays and what a hit costs.
+  ok(help.how.some((l) => l.action.startsWith("Pick your order") && l.detail.includes("five bays")) && help.how.some((l) => /^A hit/.test(l.action) && l.detail.includes("costs a life")) && !help.how.some((l) => /streak/i.test(l.action + l.detail)), "the help states the order of the five bays and what a hit costs, and no streak");
   const intro = INTRO_SCORE.cross;
-  ok(intro.length <= 90 && /no-stop/.test(intro) && !/coin/i.test(intro) && /close calls/.test(intro) && /hits cost/.test(intro) && intro.endsWith("Up to 200."), `the intro line (${intro.length} characters): ${intro}`);
+  ok(intro.length <= 90 && /five cargoes/.test(intro) && !/coin/i.test(intro) && /clean trips/.test(intro) && /speed/.test(intro) && /* Changed 24 Dec 2026 (Joe's standing rule): crossRev 18's line; before: no-stop, close calls, hits cost */ intro.endsWith("Up to 200."), `the intro line (${intro.length} characters): ${intro}`);
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (intro demos accept the previous stamp): the intro-demo stop rule accepts the
   // dealt stamp and the stamp whose play it keeps, SAME_PLAY_DEMO_REVS; arcade-review-fixes-check proves older demos stay stopped).

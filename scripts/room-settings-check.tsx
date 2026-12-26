@@ -29,7 +29,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
-import { arcadeGroupOf } from "../src/lib/duel/arcadeGroups";
+import { arcadeGroupOf, roomGroupOf } from "../src/lib/duel/arcadeGroups";
 import { alsoInOf } from "../src/lib/duel/alsoIn";
 import { categoryOrderFor, pickRoundOrder } from "../src/lib/duel/selection";
 import { puzzleDef } from "../src/lib/duel/registry";
@@ -106,10 +106,15 @@ for (let seed = 1; seed <= 400; seed++) {
     });
   }
 }
-check(
-  Array.from({ length: 200 }, (_, s) => dealRoomRounds({ picks: ["sports"], rounds: roundCap(["sports"]) }, { seed: s + 1 }).types.includes("clayshoot")).every(Boolean),
-  "Sports alone at its cap deals Pull! (it is in the pool)",
-);
+// Changed 25 Dec 2026 (Joe's standing rule): Sports has 13 games since the new ones (the cap is 12 rounds), so a room at the cap leaves out exactly one, and no
+// game may be left out more than twice its fair share of 200 rooms; before: every room at the cap dealt Pull!.
+{
+  const sportsPool = pickTypes("sports");
+  const rooms = Array.from({ length: 200 }, (_, s) => dealRoomRounds({ picks: ["sports"], rounds: roundCap(["sports"]) }, { seed: s + 1 }).types);
+  const without = (t: PuzzleType) => rooms.filter((types) => !types.includes(t)).length;
+  check(rooms.every((types) => new Set(types).size === Math.min(roundCap(["sports"]), sportsPool.length)), "Sports alone at its cap deals as many different games as it has rounds");
+  check(sportsPool.includes("clayshoot") && without("clayshoot") <= (2 * 200 * (sportsPool.length - Math.min(roundCap(["sports"]), sportsPool.length))) / sportsPool.length, `Sports alone at its cap deals Pull! (it is in the pool; left out of ${without("clayshoot")} rooms of 200)`);
+}
 // High Rise is back in Action (3 Nov 2026); Bomb Defusal is an Attention puzzle.
 check(arcadeGroupOf("skyline") === "action" && pickTypes("action").includes("skyline") && !pickTypes("strategy").includes("skyline"), "High Rise: in Action, not Strategy");
 check(pickTypes("attention").includes("bomb") && !pickTypes("logic").includes("bomb"), "Bomb Defusal: in Attention, not Logic");
@@ -121,8 +126,9 @@ for (const pick of ROOM_PICKS) {
   for (const t of games) {
     const def = puzzleDef(t);
     check(!def.retired, `${pick}: ${t} is retired but eligible`);
+    // Changed 25 Dec 2026 (Joe: the Joulz group and final round): a pick holds the room group's games, the Joulz games in their old ones.
     // Its main pick, or (alsoIn.ts, 3 Nov 2026) listed also in it: Pull! (Speed) in Sports.
-    const main = ARCADE_PICKS.includes(pick as never) ? def.category === "arcade" && arcadeGroupOf(t) === pick : def.category === pick;
+    const main = ARCADE_PICKS.includes(pick as never) ? def.category === "arcade" && roomGroupOf(t) === pick : def.category === pick;
     check(main || alsoInOf(t) === pick, `${pick}: ${t} is not in it`);
   }
   check(roundCap([pick]) === Math.min(MAX_ROUNDS, games.length), `${pick}: cap ${roundCap([pick])}, want min(12, ${games.length})`);
@@ -145,7 +151,8 @@ const bad: [unknown, string][] = [
   [{ picks: ["word", "logic"], rounds: 13 }, "13 rounds"],
   [{ picks: ["word"], rounds: 6.5 }, "6.5 rounds"],
   [{ picks: ["word"], rounds: "6" }, "rounds as text"],
-  [{ picks: ["cards"], rounds: roundCap(["cards"]) + 1 }, "rounds over the picks' cap"],
+  // Changed 25 Dec 2026 (Joe: the Joulz group and final round): a new room's cap counts its Joulz final round.
+  [{ picks: ["cards"], rounds: roundCap(["cards"], true) + 1 }, "rounds over the picks' cap"],
   [null, "nothing"],
 ];
 for (const [input, label] of bad) check(!validateRoomSettings(input).ok, `validation refuses ${label}`);
@@ -190,7 +197,7 @@ try {
     const result = await changeRoomSettings(fakeClient([r]), r.id, user, input);
     console.log = quiet;
     check(result.ok === ok, `server: ${label} is ${ok ? "stored" : "refused"} (${result.ok ? "stored" : (result as { message: string }).message})`);
-    if (ok) check(JSON.stringify(r.selected_categories) === JSON.stringify(encodeRoomSettings({ picks: ["logic", "retro"], rounds: 9 })), `server: ${label}: stored as picks then rounds:N (${JSON.stringify(r.selected_categories)})`);
+    if (ok) check(JSON.stringify(r.selected_categories) === JSON.stringify(encodeRoomSettings({ picks: ["logic", "retro"], rounds: 9, joulz: true })), `server: ${label}: stored as picks then rounds:N (${JSON.stringify(r.selected_categories)})`);
     else check(JSON.stringify(r.selected_categories) === before, `server: ${label}: the room's settings are unchanged`);
     console.log = () => {};
   }
@@ -221,15 +228,15 @@ const restarts = readdirSync("supabase/migrations").sort().map((f) => readFileSy
 const lastRestart = restarts[restarts.length - 1] ?? "";
 const restartBody = /FUNCTION public\.restart_duel_room[\s\S]*?\$\$;/.exec(lastRestart.slice(lastRestart.lastIndexOf("CREATE OR REPLACE FUNCTION public.restart_duel_room")))?.[0] ?? "";
 check(restartBody.length > 0 && !/selected_categories/.test(restartBody), "Play again (restart_duel_room) keeps the settings");
-// Remembered settings.
+// Remembered settings. Changed 25 Dec 2026 (Joe: the Joulz group and final round): a new room stores the Joulz switch, on.
 check(JSON.stringify(rememberedSettings(undefined)) === JSON.stringify(encodeRoomSettings(DEFAULT_SETTINGS)), "a host's first room is Mixed, 6 rounds");
-const v2 = encodeRoomSettings({ picks: ["number", "cards"], rounds: 5 });
+const v2 = encodeRoomSettings({ picks: ["number", "cards"], rounds: 5, joulz: true });
 check(JSON.stringify(rememberedSettings(v2)) === JSON.stringify(v2), "the host's last settings carry to the next room");
 check(JSON.stringify(rememberedSettings(["logic", "pattern", "speed", "attention", "word", "arcade"])) === JSON.stringify(encodeRoomSettings(DEFAULT_SETTINGS)), "an older room's Standard mix carries over as Mixed, 6 rounds");
-check(JSON.stringify(rememberedSettings(["logic", "pattern", "speed", "attention", "word", "number", "arcade"])) === JSON.stringify(encodeRoomSettings({ picks: [...ROOM_PICKS], rounds: 7 })), "an older room with all seven categories carries over as all ten picks, 7 rounds");
+check(JSON.stringify(rememberedSettings(["logic", "pattern", "speed", "attention", "word", "number", "arcade"])) === JSON.stringify(encodeRoomSettings({ picks: [...ROOM_PICKS], rounds: 7, joulz: true })), "an older room with all seven categories carries over as all ten picks, 7 rounds");
 
 /* ------------------------------------------------------------------ 4. deals */
-const pickOf = (t: PuzzleType): RoomPick => (puzzleDef(t).category === "arcade" ? arcadeGroupOf(t)! : (puzzleDef(t).category as RoomPick));
+const pickOf = (t: PuzzleType): RoomPick => (puzzleDef(t).category === "arcade" ? roomGroupOf(t)! : (puzzleDef(t).category as RoomPick));
 let rng = 12345;
 const rand = () => ((rng = (Math.imul(rng, 1103515245) + 12345) >>> 0) / 2 ** 32);
 const SETS: RoomPick[][] = [
@@ -284,8 +291,10 @@ for (const picks of SETS) {
       check(new Set(deal.types).size === deal.types.length, `${tag}: a game repeats in the room`);
       const last = recent[0] ?? [];
       for (const p of picks) {
-        const mine = deal.types.filter((t) => pickOf(t) === p);
-        const fresh = pickTypes(p).filter((t) => !last.includes(t)).length;
+        // Changed 25 Dec 2026 (Joe's standing rule): the pick each round was dealt under and the pool the dealer uses, as Snap and True Colours are
+        // also in Cards (alsoIn.ts); before: the game's main pick, which counted two of a Cards room's rounds under Speed.
+        const mine = deal.types.filter((_, i) => deal.picks[i] === p);
+        const fresh = pickTypes(p, picks).filter((t) => !last.includes(t)).length;
         // Skipped while the pick has enough others (3, the room rule) for every round it plays.
         if (fresh >= mine.length + 3) for (const t of mine) check(!last.includes(t), `${tag}: replayed ${t} from the previous room despite alternatives`);
       }
@@ -324,8 +333,10 @@ check(same(picksFromCategories(["arcade"]), [...ARCADE_PICKS]), "the old Arcade 
 // The Strategy split (1 Nov 2026): a settings room saved before it (no groups:2 token) chose Action when Action held
 // Strategy's six games too, so it reads as both groups and keeps exactly the games it had.
 const PRE_SPLIT_ACTION = ["slice", "tilt", "matchup", "skyline", "bubble", "flip", "inkbridge", "balltrack", "swing"].filter(
-  (t) => !puzzleDef(t as PuzzleType).retired,
+  (t) => !puzzleDef(t as PuzzleType).retired && t !== "balltrack",
 );
+// Changed 25 Dec 2026 (Joe's standing rule): Ball Tracker is a Logic puzzle since btRev 11, so an arcade group can't hold it; before: it was one of the nine.
+check(puzzleDef("balltrack").category === "logic" && pickTypes("logic").includes("balltrack") && !ARCADE_PICKS.some((p) => pickTypes(p).includes("balltrack")), "Ball Tracker is Logic's, in no arcade group");
 for (const stored of [["action", "rounds:6"], ["word", "action", "rounds:9"], ["retro", "sports", "cards", "action", "rounds:12"]]) {
   const read = readRoomSettings(stored);
   const games = new Set(read.settings.picks.filter(isArcadePick).flatMap(pickTypes));
@@ -343,7 +354,7 @@ check(postSplit.includes(GROUPS_TOKEN) && same(readRoomSettings(postSplit).setti
 // same day (Joe's audit).
 check(!pickTypes("retro").includes("orbit" as never), "Orbit is no longer a Retro game");
 // Changed with Joe's approval, 13 Nov 2026: Slice retired, so Action deals the other six.
-check(same(pickTypes("action"), ["flip", "swing", "ricochet", "bastion", "skyline", "orbit"]) && same(pickTypes("strategy"), ["tilt", "matchup", "bubble", "inkbridge", "balltrack"]), "Action keeps Slice, Roofbound, Grappler (and Ricochet, back on 1 Nov 2026, High Rise, back on 3 Nov 2026, and Orbit, from Retro on 3 Nov 2026); Strategy is the five moved games");
+check(same(pickTypes("action"), ["flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "storm", "chargebank", "vertigo", "swerve", "divide", "reactor"]) && same(pickTypes("strategy"), ["tilt", "matchup", "bubble", "inkbridge", "circuit", "outpost"]), /* Changed 25 Dec 2026 (Joe's standing rule): the new games join both lists, Ball Tracker went to Logic */ "Action keeps Slice, Roofbound, Grappler (and Ricochet, back on 1 Nov 2026, High Rise, back on 3 Nov 2026, and Orbit, from Retro on 3 Nov 2026); Strategy is the five moved games");
 check(same(readRoomSettings(["word", "memory", "arcade"]).categories, ["word", "arcade"]), "an older room keeps its categories for its deal");
 const start = /export const startRoomFn[\s\S]*?\n {2}\}\);/.exec(fns)?.[0] ?? "";
 // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's format rooms deal their own build first, so the legacy test
@@ -421,18 +432,18 @@ check(sliderValue() === 9 && pressedRounds().join() === "9", `sheet: the slider 
 const minutes9 = $("[data-room-rounds-value]")?.textContent ?? "";
 await click($("[data-room-rounds='3']"));
 check(($("[data-room-rounds-value]")?.textContent ?? "") !== minutes9 && /^3 rounds, about \d+ min$/.test($("[data-room-rounds-value]")?.textContent ?? ""), `sheet: the estimate updates live (${minutes9} → ${$("[data-room-rounds-value]")?.textContent})`);
-// The cap: Cards & Board alone.
+// The cap: Cards & Board alone. Changed 26 Dec 2026 (the Joulz final round, #970): the switch is on, so the cap counts its last round.
 await click($("[data-room-rounds='12']"));
 await click($("[data-room-preset='arcade']"));
 for (const p of ["retro", "sports", "action", "strategy"]) await click($(`[data-room-pick='${p}']`));
-const cardsCap = roundCap(["cards"]);
+const cardsCap = roundCap(["cards"], true);
 check(sliderValue() === cardsCap, `sheet: the count drops to the picks' cap (${sliderValue()}, cap ${cardsCap})`);
 const quick = $$("[data-room-rounds]") as HTMLButtonElement[];
 check(
   quick.length > 0 && quick.every((b) => b.disabled === Number(b.dataset.roomRounds) > cardsCap) && quick.some((b) => b.disabled) && quick.some((b) => !b.disabled),
   `sheet: quick buttons above the cap are disabled (cap ${cardsCap}: ${quick.map((b) => `${b.dataset.roomRounds}${b.disabled ? " off" : " on"}`).join(", ")})`,
 );
-check($("[data-room-cap-note]")?.textContent?.startsWith(`Only ${pickTypes("cards").length} games in your picks`) === true, `sheet: the cap note (${$("[data-room-cap-note]")?.textContent})`);
+check($("[data-room-cap-note]")?.textContent?.startsWith(`Only ${cardsCap} games in your picks`) === true, `sheet: the cap note (${$("[data-room-cap-note]")?.textContent})`);
 await act(async () => void thumb().dispatchEvent(new (win as unknown as { KeyboardEvent: typeof KeyboardEvent }).KeyboardEvent("keydown", { key: "End", bubbles: true }) as unknown as Event));
 check(sliderValue() === cardsCap, `sheet: the slider stops at the cap (${sliderValue()})`);
 await click($("[data-room-settings-save]"));

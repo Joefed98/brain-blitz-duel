@@ -82,9 +82,12 @@ export function fk8CameraAt(sx: number, sz: number, h = fk8View.h): CameraMatric
  * the same good size on every kick, big enough to choose where to strike it. The goal still spans the width.
  */
 export const FK10_CAM_BACK = 0.4;
-/** The camera's height (m): what puts the ball at BALL_AT with the bar at BAR_AT for the slot, within these. */
+/** The camera's height (m): what puts the ball at FK10_BALL_AT with the bar at FK10_BAR_AT for the slot, within these. */
 export const FK10_CAM_UP_MIN = 1.9;
 export const FK10_CAM_UP_MAX = 3.4;
+/** Where the ball and the bar sit (shares of the height), as signed: clear of the two buttons, a little higher on a short screen. */
+const FK10_BALL_AT = { tall: 0.82, short: 0.8 } as const;
+const FK10_BAR_AT = { tall: 0.255, short: 0.22 } as const;
 export function fk10CameraAt(sx: number, sz: number, h = fk8View.h): CameraMatrices {
   const key = `10:${sx}:${sz}:${Math.round(h)}`;
   const hit = cams.get(key);
@@ -95,11 +98,12 @@ export function fk10CameraAt(sx: number, sz: number, h = fk8View.h): CameraMatri
   const ux = x / d;
   const uz = z / d;
   const back = d * FK10_CAM_BACK;
+  const shape = h < 680 ? "short" : "tall", ballAt = FK10_BALL_AT[shape], barAt = FK10_BAR_AT[shape];
   const f = (GOAL_SHARE * FK8_W * (d + back)) / 7.32;
-  const want = ((BALL_AT - BAR_AT) * h) / f + 0.11 / back - FK8_GOAL_H / 1000 / (d + back);
+  const want = ((ballAt - barAt) * h) / f + 0.11 / back - FK8_GOAL_H / 1000 / (d + back);
   const up = Math.max(FK10_CAM_UP_MIN, Math.min(FK10_CAM_UP_MAX, want / (1 / back - 1 / (d + back))));
   const bar = Math.atan((up - FK8_GOAL_H / 1000) / (d + back));
-  const pitch = bar + Math.atan(((0.5 - BAR_AT) * h) / f);
+  const pitch = bar + Math.atan(((0.5 - barAt) * h) / f);
   const eye: Vec3 = [x + ux * back, up, z + uz * back];
   const fovY = (2 * Math.atan(h / 2 / f) * 180) / Math.PI;
   const target: Vec3 = [eye[0] - ux * 10 * Math.cos(pitch), up - 10 * Math.sin(pitch), eye[2] - uz * 10 * Math.cos(pitch)];
