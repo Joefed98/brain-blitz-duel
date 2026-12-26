@@ -130,7 +130,7 @@ import { flushQueue, provisionalScore, queueRun } from "@/lib/offline/queue";
 import { OPEN_DEAL_TYPES, phoneScores } from "@/config/offlineScoresConfig";
 import { swapScreen } from "@/components/transitions/screenSwap";
 import { HillPanel } from "@/components/leaderboards/Hills";
-import { HILL_LEVEL, hasHill, hillRule, type HillRunOutcome } from "@/lib/leaderboards/hills";
+import { HILL_LEVEL, HILL_TEXT, hasHill, hillRule, type HillRunOutcome } from "@/lib/leaderboards/hills";
 
 /** How long a live deal may take before practice falls back to a saved pack deal (a weak signal underground). */
 const LIVE_DEAL_TIMEOUT_MS = 10_000;
@@ -208,6 +208,8 @@ interface Graded {
   errors?: number | null;
   /** What a run on this week's hill deal did (Stage 7 PR 6); null for any other deal. */
   hill?: HillRunOutcome | null;
+  /** This week's hill: its solution stays on the server until the week closes, so the reveal says so in its place. */
+  solutionLocked?: boolean;
   /** The counted play's id (its deal kept for a one-game challenge, stage 8 PR 8); null when it wasn't counted. */
   playId?: number | null;
 }
@@ -1009,7 +1011,7 @@ function PracticeScreen() {
   const roundEnd = useRoundEndSequence({
     key: stage === "puzzle" ? stateKey : null,
     puzzle,
-    answered: graded?.puzzle,
+    answered: graded?.solutionLocked ? undefined : graded?.puzzle,
     playing: stage === "puzzle" && roundEndResult === null,
     result: roundEndResult,
     needsResult: true,
@@ -1337,6 +1339,7 @@ function PracticeScreen() {
             practice
             puzzle={graded.puzzle}
             answersReady
+            solutionLock={graded.solutionLocked ? HILL_TEXT.locked : null}
             myAnswer={graded.answer || null}
             myCorrect={graded.isCorrect}
             myReactionAvgMs={graded.reactionAvgMs}

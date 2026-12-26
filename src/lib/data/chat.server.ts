@@ -44,7 +44,7 @@ export async function readRoomMessageId(
 /** Stores a chat message (the text already cleaned and censored). */
 export async function insertRoomMessage(
   client: Db,
-  row: { duel_id: string; sender_user_id: string; sender_name: string; text: string; audience: "phrase" | "friends" | "adults" },
+  row: { duel_id: string; sender_user_id: string; sender_name: string; text: string; audience: "phrase" | "room" | "friends" | "adults" },
 ): Promise<Result<null>> {
   const { error } = await client.from("room_messages").insert(row);
   return { data: null, error };

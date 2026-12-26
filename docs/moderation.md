@@ -95,17 +95,18 @@ or a user id). Only a network over 200 in the hour is refused. To look:
 
 ## 2. Chat rules
 
-Changed 26 Dec 2026 (security fixes): a room no longer counts as friends. A code, a link or a public room can bring anyone.
-
-- **Who may type**, worked out on the server for every message from who is in the room then
+- **Private rooms** (every room joined by a code or a link; the app has no public ones): everyone types, guests and
+  under-18s included. Joe's decision, 26 Dec 2026, on the audit's finding 1, which stays open for these rooms: a code or a
+  link proves no friendship.
+- **Matches with strangers** (rated and tournaments), worked out on the server for every message
   (`src/lib/duel/chatAudience.server.ts`):
   - every other player there is this account's friend, with no block between them: they type, under-18s included;
-  - a rated or tournament match whose players are all adults with accounts: they type;
-  - anything else (a guest in the room, an account nobody added, a recorded opponent): quick phrases.
-  One person who isn't a friend turns the whole room to phrases until they leave. Who counts as a friend is Joe's to decide.
+  - everyone there is an adult with an account: they type;
+  - anything else (a guest or an under-18 in the match, a recorded opponent): quick phrases, both ways.
 - **The policy**: `chatPolicy(context, player, company)` in `src/lib/safety/chatPolicy.ts`, the one place that decides.
 - **Who reads a message**: each is stored with its audience (`room_messages.audience`), and the database's read rule
-  (`can_read_room_message`) keeps typed messages from anyone they weren't for, even someone who joins later.
+  (`can_read_room_message`) keeps typed messages from anyone they weren't for: someone who joins a private room later reads
+  the quick phrases, but nothing typed before they came.
 - **The words** go through the filter on the server (`sendRoomMessageFn`: `cleanChatText`, then `censorChat` on what is
   stored). Only that server function writes messages.
 - **Quick phrases**: `src/lib/safety/quickPhrases.ts`, 20 phrases with stable ids plus the room's six reactions. The chat

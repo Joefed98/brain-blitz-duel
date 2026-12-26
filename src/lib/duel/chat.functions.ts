@@ -77,7 +77,7 @@ export const sendRoomMessageFn = createServerFn({ method: "POST" })
     const { cleanChatText, censorChat } = await import("./displayName.server");
     let text = cleanChatText(data.text, MESSAGE_MAX_LENGTH);
     if (!text) return { ok: false as const, message: "Type a message first." };
-    // Who is here decides what may be sent (chatAudience.server.ts): friends type, everyone else picks quick phrases.
+    // The kind of room decides what may be sent (chatAudience.server.ts): a private room types; strangers matched together may not.
     const { roomChatText } = await import("./chatAudience.server");
     const allowed = await roomChatText(await admin(), data.roomId, context.userId, text, Date.now());
     if (!allowed.ok) return { ok: false as const, message: allowed.message, phrases: true as const };

@@ -3,13 +3,14 @@
  * recording a graded run on it, and the reads the Games tab and a game's page make. The rules are hills.ts's; the data
  * calls are src/lib/data/hills.server.ts's.
  *
- * The deal: dealt once a week per game at Expert from `hill:<game>:<week>` and stored with both halves, so every player
- * gets the same deal whichever server deals it first. The phone gets the public half and the private half sealed with
+ * The deal: dealt once a week per game at Expert, from a secret seed (hillSeed's salt), and stored with both halves, so
+ * every player gets the same deal whichever server deals it first. The phone gets the public half and the private half sealed with
  * the hill mark (practice.functions.ts), as for any Practice deal; the mark can't be made or changed outside the seal.
  */
 import type { Db } from "@/lib/data/db.server";
 import { readHillBoard, readHillDeal, readHillKings, recordHillRun, storeHillDeal } from "@/lib/data/hills.server";
 import { withinRateLimit } from "@/lib/duel/rateLimit.server";
+import { sealedKeysOf } from "@/lib/duel/secrets";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
 
 import { LEADERBOARD_READ_LIMIT, attachCards, refusal, type Answer } from "./leaderboards.server";
@@ -51,7 +52,7 @@ export async function weekHillDeal(
     const { dealOne } = await import("@/lib/duel/generate.server");
     const { withSeededRandom } = await import("@/lib/duel/random");
     const { splitPuzzle } = await import("@/lib/duel/secrets");
-    const seed = hillSeed(type, week);
+    const seed = hillSeed(type, week, crypto.randomUUID());
     const made = withSeededRandom(seed, () => dealOne(type, { bankSeed: seed, level: HILL_LEVEL }));
     const { pub, priv } = splitPuzzle(made);
     const saved = await storeHillDeal(client, type, week, { pub: pub as unknown as Record<string, unknown>, priv: priv as Record<string, unknown> });
@@ -59,6 +60,20 @@ export async function weekHillDeal(
     deal = saved.data;
   }
   return { pub: deal.pub as unknown as PuzzleData, priv: deal.priv, mark: hillMark(type, week) };
+}
+
+/**
+ * The answer of a hill deal while its week is open (26 Dec 2026): its sealed fields, which no phone may be sent, the
+ * player who has just finished it included, since the same deal is everyone's until Monday. Null once the week has closed,
+ * for any other deal, and for a game with nothing to hide (arcade). A mark that can't be read stays locked.
+ */
+export function lockedHillAnswer(mark: unknown, puzzle: PuzzleData, nowMs: number = Date.now()): Record<string, unknown> | null {
+  if (mark === undefined) return null;
+  const week = parseHillMark(mark)?.week;
+  if (week && nowMs >= hillWeekWindow(week).closesAt) return null;
+  const full = puzzle as unknown as Record<string, unknown>;
+  const secrets = sealedKeysOf(puzzle).filter((key) => full[key] !== undefined);
+  return secrets.length ? Object.fromEntries(secrets.map((key) => [key, full[key]])) : null;
 }
 
 /**

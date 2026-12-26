@@ -1,7 +1,7 @@
 /**
  * The security fixes' screens (26 Dec 2026; docs/moderation.md, docs/accounts/README.md): the chat sheet with quick
- * phrases in a room whose players aren't all friends, the lobby's locked row, a room link into a locked room, and
- * Settings' "Clear this phone". Drawn by theme-check and no-wrap-check (scripts/area-screens.ts finds this file).
+ * phrases in a match with strangers, a King of the Hill reveal with its solution hidden, the lobby's locked row, a room
+ * link into a locked room, and Settings' "Clear this phone". Drawn by theme-check and no-wrap-check (scripts/area-screens.ts finds this file).
  */
 import type { Page } from "playwright";
 
@@ -41,6 +41,8 @@ export default function securityRoomsScreens(): ThemeScreen[] {
   return [
     { name: "security: chat, quick phrases", mode: "room", room: room("waiting", "starting", { players: 4 }), globals: chat, waitMs: 1500 },
     { name: "security: chat, quick phrases, light", mode: "room", room: room("waiting", "starting", { players: 4 }), globals: { ...chat, ...light }, waitMs: 1500 },
+    { name: "security: hill reveal, solution hidden", mode: "practicereveal", plain: true, globals: { __harnessHillLocked: true }, waitMs: 1500 },
+    { name: "security: hill reveal, solution hidden, light", mode: "practicereveal", plain: true, globals: { __harnessHillLocked: true, ...light }, waitMs: 1500 },
     { name: "security: lobby, locked", mode: "room", room: lockedRoom, go: toLock, waitMs: 1500 },
     {
       name: "security: room link, locked",

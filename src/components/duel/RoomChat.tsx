@@ -305,7 +305,7 @@ export function RoomChat({
         </p>
       ) : null}
       {phrasesOnly ? (
-        // Not everyone here is a friend (chatPolicy.ts): tap a phrase to send it.
+        // Matched with strangers (chatPolicy.ts): tap a phrase to send it.
         <div className="chat-phrases chat-scroll" data-chat-phrases data-scrollable role="group" aria-label="Quick phrases">
           {QUICK_PHRASES.map((phrase) => (
             <Chip key={phrase.id} disabled={chat.sending} onClick={() => void chat.send(phrase.id)}>

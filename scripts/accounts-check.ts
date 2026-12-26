@@ -325,7 +325,7 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     await call(duel.setRoomModesFn, { roomId, categories: ["word"] }, tok.gia);
     const started = await call(duel.startRoomFn, { roomId }, tok.gia);
     check(started.ok === true, "guest: she starts the room");
-    const sent = await call(chat.sendRoomMessageFn, { roomId, text: "Good luck!" }, tok.gia);
+    const sent = await call(chat.sendRoomMessageFn, { roomId, text: "good luck" }, tok.gia);
     check(sent.ok === true, `guest: she sends a chat message (${JSON.stringify(sent).slice(0, 120)})`);
     const day = await call(daily.dailyStartFn, { kind: "puzzle", displayName: "Gia" }, tok.gia);
     check(day.ok === true, "guest: she starts today's Daily");
@@ -404,7 +404,7 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     const players = await deviceDb(giaToken).from("duel_players").select("public_id").eq("duel_id", roomId);
     const herId = (await deviceDb(giaToken).rpc("my_public_id")).data;
     check(!!herId && (players.data ?? []).some((p) => p.public_id === herId), "keep: her room's players read as hers through RLS");
-    const msg = await call(chat.sendRoomMessageFn, { roomId, text: "Hello!" }, giaToken);
+    const msg = await call(chat.sendRoomMessageFn, { roomId, text: "still me" }, giaToken);
     check(msg.ok === true || /wait|slow|second/i.test(JSON.stringify(msg)), "keep: she is still a member of her room");
   });
 

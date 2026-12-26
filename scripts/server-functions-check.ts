@@ -30,7 +30,6 @@
  * prints a NOTE locally. No browser.
  */
 
-import { befriend } from "./befriend-fixture";
 import {
   ANON_KEY,
   callServerFn,
@@ -809,7 +808,6 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
       outsider.ok === false && /not in this room/.test(outsider.message),
       "chat: an outsider can't send",
     );
-    const typist = befriend(q, BO, q(`SELECT string_agg(user_id::text, ',') FROM public.duel_players WHERE duel_id = '${roomId}'`).split(","));
     const sent = await call(chat.sendRoomMessageFn, { roomId, text: "  good   game  " }, tok.bo);
     check(
       sent.ok === true &&
@@ -823,7 +821,6 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
       fast.ok === false && /Slow down/.test(fast.message),
       "chat: a second message straight after is refused",
     );
-    typist.undo();
     const messageId = q(`SELECT id FROM public.room_messages WHERE duel_id = '${roomId}' LIMIT 1`);
     const report = await call(chat.reportMessageFn, { roomId, messageId }, tok.ali);
     check(

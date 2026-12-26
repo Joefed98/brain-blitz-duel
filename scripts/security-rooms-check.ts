@@ -273,7 +273,7 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
   }
 
   /* ---------------------------------------------------------- chat history, before anyone leaves */
-  await call(chat.sendRoomMessageFn, { roomId, text: "Hello!" }, tok(BO));
+  await call(chat.sendRoomMessageFn, { roomId, text: "hello all" }, tok(BO));
   const reads = async (u: string) => {
     const { data } = await userClient(u).from("room_messages").select("id").eq("duel_id", roomId);
     return (data ?? []).length;

@@ -139,7 +139,7 @@ await withRoomHarness(t, "public-ids-check", [ALI, BO, CY, OUT, GONE], async (h)
     const { adminDb } = await import("../src/lib/data/db.server");
     const equipped = (await (await adminDb()).rpc("economy_equip", { p_user_id: ALI, p_slot: "reaction-1", p_item_id: "reaction.banter" })).data;
     check(equipped === "equipped", `Ali equips a reaction pack (${equipped})`);
-    const say = await call(chat.sendRoomMessageFn, { roomId, text: "Good luck!" }, token(BO));
+    const say = await call(chat.sendRoomMessageFn, { roomId, text: "good luck" }, token(BO));
     check(say.ok === true, "a chat message is sent");
     const messages = await h.device(ALI).from("room_messages").select("id, duel_id, sender_name, text, created_at, sender_public_id").eq("duel_id", roomId);
     check(!messages.error && (messages.data ?? []).length === 1 && !!(messages.data?.[0] as { sender_public_id?: string })?.sender_public_id, "the chat read answers with the sender's public id");

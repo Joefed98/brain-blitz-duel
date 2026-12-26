@@ -1,7 +1,7 @@
 /**
  * Quick phrases (safety, 10 Nov 2026; docs/moderation.md "Chat rules"): what under-18s and guests send where strangers
  * meet (rated matches in wave 3, tournaments in wave 4; chatPolicy.ts), with the room's existing reactions. **For Joe
- * to review.** Since 26 Dec 2026 rooms show them too, unless every player there is a friend (chatAudience.server.ts).
+ * to review.** Private rooms type freely; the chat sheet shows these in a match with strangers (chatAudience.server.ts).
  *
  * Rules for the list: short, friendly, nothing a stranger could use to ask for contact, a place or a picture; ids
  * never change once shipped (the server will store and send the id, never free text).

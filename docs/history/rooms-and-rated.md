@@ -782,10 +782,12 @@
   ("is out"). In 21 of the 108 games: the others fill the phone and would shrink. Off with one row of `public.app_switches`, no
   deploy. event-ticker-check, event-ticker-room-check, event-ticker-frames-check. No stamps; no stored round or result changes.
 - **Security fixes before strangers** (26 Dec 2026, from `docs/audit-dec26/security-and-privacy.md`; no stamps, no stored round,
-  result or message changed): chat's audience is worked out on the server for every message (`chatAudience.server.ts`,
-  `room_messages.audience`); every table's access is granted by operation and new tables start closed; a removal locks the room
+  result or message changed): who each chat message is for is worked out on the server (`chatAudience.server.ts`,
+  `room_messages.audience`): private rooms type for everyone (Joe, 26 Dec 2026) and a newcomer reads nothing typed before they
+  came, matches with strangers keep the quick phrases; every table's access is granted by operation and new tables start closed; a removal locks the room
   and ends its TV code, and wrong room codes are counted per network; signing out finishes before a guest shows
   (`devicePerson.ts`); rooms, joins, chat, starts and emails wait for guards that can't be read; answers asked for through
   "check my moves" are kept on the server and grade the round (`asked_moves`), and a player who left can't move, answer or read
-  the game. Migrations `20261226200000` to `20261226200300`. Checks: security-table-access, security-authority, security-door,
-  security-room-audience, security-logout, security-outage.
+  the game; King of the Hill's answer stays hidden until its week closes (`lockedHillAnswer`) and its seed is secret.
+  Migrations `20261226200000` to `20261226200300`. Checks: security-table-access, security-authority, security-door,
+  security-room-audience, security-logout, security-outage, security-hill-answer.

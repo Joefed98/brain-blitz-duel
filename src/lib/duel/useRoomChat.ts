@@ -62,7 +62,8 @@ export interface RoomChatState {
   notice: string | null;
   /**
    * Whether this player types or picks quick phrases here (26 Dec 2026, chatPolicy.ts): the server's answer, asked as the
-   * room opens, when its players change and as the sheet opens; null until the first. The server decides every send.
+   * room opens, when its players change and as the sheet opens; null (the text box) until it is known. The server decides
+   * every send, and a refused one switches this to the phrases.
    */
   mode?: ChatMode | null;
   send: (text: string) => Promise<void>;
@@ -119,8 +120,8 @@ export function useRoomChat(
     if (!roomId) return;
     let live = true;
     roomChatModeFn({ data: { roomId } })
-      .then((answer) => live && setMode(answer?.mode ?? "quick_phrases"))
-      .catch(() => live && setMode((now) => now ?? "quick_phrases"));
+      .then((answer) => live && answer && setMode(answer.mode))
+      .catch(() => undefined);
     return () => {
       live = false;
     };
