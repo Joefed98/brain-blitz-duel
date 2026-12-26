@@ -17,8 +17,8 @@ import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { plateName, type PlateView } from "@/lib/identity/plates";
 import { ukTime } from "@/lib/publicSchedule";
 import { playCueSlot } from "@/lib/sound";
-import { SCORE_ATTACK_ROUNDS } from "@/config/tournamentConfig";
-import { KIND_LABEL, placeLabel, scoreAttackMaximum, UNDER_REVIEW_LINE } from "@/lib/tournaments/rules";
+import { ARENA_PAIR_DUELS, SCORE_ATTACK_ROUNDS } from "@/config/tournamentConfig";
+import { KIND_LABEL, placeLabel, scoreAttackMaximum, smallestPaidField, UNDER_REVIEW_LINE } from "@/lib/tournaments/rules";
 import { noteTournamentRoom } from "@/lib/tournaments/tournamentRoom";
 import { countdown, enterTournament, entryLabel, tournamentsBackend, useTournamentEvent } from "@/lib/tournaments/tournamentsApi";
 import type { ArenaBoard, ArenaPoll, EntryOption, ScoreAttackBoard, TournamentEventView } from "@/lib/tournaments/types";
@@ -36,14 +36,16 @@ export function howItWorks(ev: Pick<TournamentEventView, "kind" | "rounds" | "pi
     return [
       "For 45 minutes, play back-to-back best-of-3 duels against other entrants near your level.",
       "Win 2 points a duel. After two wins in a row, each win counts double until the streak breaks.",
-      "Most points takes it. It starts with 4 or more entrants.",
+      `Your first ${ARENA_PAIR_DUELS} duels against the same player count.`,
+      "Most points takes it. It starts with 4 or more entrants, and prizes need 4 who play.",
       "Doesn’t change your rating.",
     ];
   const rounds = ev.rounds ?? SCORE_ATTACK_ROUNDS;
   return [
     `Everyone plays the same ${rounds} ${ev.pickLabel} games once each. The maximum is ${scoreAttackMaximum(rounds)} points.`,
     "Highest total wins; the faster total time breaks a tie.",
-    "Any number of players. Doesn’t change your rating.",
+    `Any number of players, but with fewer than ${smallestPaidField("score_attack")} there are no prizes and every entry is given back.`,
+    "Doesn’t change your rating.",
   ];
 }
 
@@ -190,6 +192,11 @@ export function ArenaLive({ ev, now }: { ev: TournamentEventView; now: number })
           </span>
         </div>
         <p className="tn-rule">Win 2 points a duel. After two wins in a row, each win counts double.</p>
+        {board?.uncounted ? (
+          <p className="tn-rule" data-arena-uncounted={board.uncounted}>
+            {`${board.uncounted} ${board.uncounted === 1 ? "duel" : "duels"} didn’t count: only your first ${ARENA_PAIR_DUELS} against the same player do.`}
+          </p>
+        ) : null}
         {board?.underReview ? (
           <p className="tn-rule" data-under-review>
             {UNDER_REVIEW_LINE}

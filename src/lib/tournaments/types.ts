@@ -26,6 +26,8 @@ export interface EntryView {
   coins: number;
   enteredAt: number;
   refunded: boolean;
+  /** Finished with too few entrants for any prize: the entry was given back (Joe, 26 Dec 2026). */
+  entryBack?: boolean;
   status: EventStatus;
   /** Final place once the event has finished (null: not ranked, or not finished). */
   place: number | null;
@@ -134,6 +136,8 @@ export interface ArenaBoard {
   players: number;
   rows: ArenaBoardRow[];
   me: ArenaBoardRow | null;
+  /** The caller's duels that didn't count: past the first three against the same player (Joe, 26 Dec 2026). */
+  uncounted?: number;
   /** The caller has a run the server flagged in this Arena: no points, the result under review. */
   underReview: boolean;
 }

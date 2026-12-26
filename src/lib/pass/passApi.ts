@@ -16,7 +16,7 @@ import { refreshIdentity } from "@/lib/identity/identityApi";
 
 import type { RoundResultRow } from "@/lib/duel/types";
 
-import type { PassActionResult, PassClosed, PassView } from "./types";
+import type { PassActionResult, PassClosed, PassSeasonRef, PassView } from "./types";
 
 const PASS_KEY = "duelz-pass:v1";
 
@@ -133,18 +133,36 @@ export function usePass(ask: boolean = true): PhonePass {
   return currentFor === userId ? state : { state: "none" };
 }
 
-/** A claim or the premium track paid out (coins, an item): the shared balance and the owned items are read again. */
-function paidOut(out: PassActionResult): PassActionResult {
+/**
+ * A claim or the premium track paid out (coins, an item): the shared balance and the owned items are read again. The answer
+ * is put in place of the shared pass, unless it is an `earlier` season's (only the pass screen shows that one).
+ */
+function paidOut(out: PassActionResult, earlier = false): PassActionResult {
   if (out.ok) {
-    showView(out.view);
+    if (!earlier) showView(out.view);
     void refreshIdentity();
   }
   return out;
 }
 
-export async function claimReward(track: "free" | "premium", level: number): Promise<PassActionResult> {
+/**
+ * Claims a reward in the season on the screen. The answer is that season's pass: put in place of the shared one only when
+ * it is the season shown now (`earlier`: a season before it, still open for claiming, which only the pass screen shows).
+ */
+export async function claimReward(track: "free" | "premium", level: number, season: PassSeasonRef, earlier = false): Promise<PassActionResult> {
   const { claimPassRewardFn } = await import("./pass.functions");
-  return paidOut((await claimPassRewardFn({ data: { track, level } })) as PassActionResult);
+  return paidOut((await claimPassRewardFn({ data: { track, level, season } })) as PassActionResult, earlier);
+}
+
+/** An earlier season's pass, while it can still be claimed in (null: closed since, or not reached). */
+export async function earlierPass(season: PassSeasonRef): Promise<PassView | null> {
+  try {
+    const { earlierPassFn } = await import("./pass.functions");
+    const answer = (await earlierPassFn({ data: { season } })) as PassView | PassClosed;
+    return answer.open ? answer : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function testPremium(): Promise<PassActionResult> {

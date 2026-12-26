@@ -8,13 +8,14 @@ import { PhoneShell } from "@/components/duel/PhoneShell";
 import { Panel, SectionHeader } from "@/design/components";
 import {
   ARENA_MIN_ENTRANTS,
+  ARENA_PAIR_DUELS,
   ARENA_TIMES_UK,
   ARENA_WINDOW_MIN,
   SCORE_ATTACK_COINS,
   SCORE_ATTACK_ROUNDS,
 } from "@/config/tournamentConfig";
 import { pickLabel, ROOM_PICKS } from "@/lib/duel/roomSettings";
-import { KIND_LABEL, placeLabel, prizeLines, scoreAttackMaximum, scoreAttackRounds, type TournamentKind } from "@/lib/tournaments/rules";
+import { KIND_LABEL, placeLabel, prizeLines, scoreAttackMaximum, scoreAttackRounds, smallestPaidField, type TournamentKind } from "@/lib/tournaments/rules";
 import { CHAMPIONSHIP_RULES, CUP_RULES } from "@/lib/tournaments/eventRules";
 import { KIND_ART, TournamentArt } from "./TournamentArt";
 
@@ -49,8 +50,10 @@ export function rulesFor(kind: TournamentKind): { title: string; lines: string[]
           `Every day at ${ARENA_TIMES_UK.map(time12).join(" and ")} UK time. Free to enter.`,
           `For ${ARENA_WINDOW_MIN} minutes you can start back-to-back best-of-3 duels against other entrants near your level. A duel started in time is played to its end.`,
           "Win 2 points a duel. After two wins in a row, each win counts double until the streak breaks. A loss or a draw scores nothing and ends the streak.",
+          `Only your first ${ARENA_PAIR_DUELS} duels against the same player count: a later one scores no points, streak or Joules.`,
           "Most points wins. Level on points: more duel wins, then the higher total score, then whoever got there first.",
           `It starts only with ${ARENA_MIN_ENTRANTS} or more entrants; otherwise it’s called off and we tell you when the next one is.`,
+          `Prizes are paid only when ${ARENA_MIN_ENTRANTS} or more players have each played a duel.`,
         ],
       },
       ...common,
@@ -70,6 +73,7 @@ export function rulesFor(kind: TournamentKind): { title: string; lines: string[]
           return `${days} have ${n} games worth up to ${scoreAttackMaximum(n)} points in total.`;
         }),
         "Highest total wins; a faster total time breaks a tie. Any number of players.",
+        `With fewer than ${smallestPaidField("score_attack")} entrants there are no prizes, and every entry, coins or ticket, is given back when it closes. Places still stand.`,
         "If it doesn’t run, every entry is refunded in full.",
       ],
     },

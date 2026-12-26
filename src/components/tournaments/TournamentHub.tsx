@@ -224,6 +224,8 @@ function EntryRow({ entry, now }: { entry: EntryView; now: number }) {
     ? `${when}, ${UNDER_REVIEW_LINE.toLowerCase().replace(/\.$/, "")}`
     : entry.refunded
     ? `${when}, called off, entry refunded`
+    : entry.entryBack
+    ? `${entry.place !== null ? `${ordinal(entry.place)}, ` : ""}${when}, entry given back`
     : entry.place !== null
       ? `${ordinal(entry.place)}, ${when}`
       : entry.status === "finished"

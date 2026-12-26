@@ -5,7 +5,9 @@
  * results, prizes and trophies are W4b's (src/lib/data/tournaments.server.ts). Server only (service role), typed.
  */
 import type { Db, Tables, TablesInsert, TablesUpdate } from "./db.server";
+import { PAGE_ROWS, readAll } from "./paging";
 import type { Result } from "./rooms.server";
+import { readResults } from "./tournaments.server";
 
 export type TournamentRoundsRow = Tables<"tournament_rounds">;
 export type TournamentSeedRow = Tables<"tournament_seeds">;
@@ -45,8 +47,14 @@ export async function unlockRounds(client: Db, eventId: string): Promise<Result<
 /* ------------------------------------------------------------------ seeds */
 
 export async function readSeeds(client: Db, eventId: string): Promise<Result<TournamentSeedRow[]>> {
-  const { data, error } = await client.from("tournament_seeds").select("*").eq("event_id", eventId).order("seed", { ascending: true });
-  return { data: data ?? [], error };
+  const { data, error } = await readAll<TournamentSeedRow>(
+    (after) => {
+      const page = client.from("tournament_seeds").select("*").eq("event_id", eventId).order("user_id", { ascending: true }).limit(PAGE_ROWS);
+      return after === null ? page : page.gt("user_id", after);
+    },
+    (r) => r.user_id,
+  );
+  return { data: data.sort((a, b) => a.seed - b.seed), error };
 }
 
 export async function insertSeeds(client: Db, rows: TablesInsert<"tournament_seeds">[]): Promise<Result<null>> {
@@ -58,13 +66,14 @@ export async function insertSeeds(client: Db, rows: TablesInsert<"tournament_see
 /* ------------------------------------------------------------------ matches */
 
 export async function readMatches(client: Db, eventId: string): Promise<Result<TournamentMatchRow[]>> {
-  const { data, error } = await client
-    .from("tournament_matches")
-    .select("*")
-    .eq("event_id", eventId)
-    .order("round", { ascending: true })
-    .order("slot", { ascending: true });
-  return { data: data ?? [], error };
+  const { data, error } = await readAll<TournamentMatchRow>(
+    (after) => {
+      const page = client.from("tournament_matches").select("*").eq("event_id", eventId).order("id", { ascending: true }).limit(PAGE_ROWS);
+      return after === null ? page : page.gt("id", after);
+    },
+    (r) => r.id,
+  );
+  return { data: data.sort((a, b) => a.round - b.round || a.slot - b.slot), error };
 }
 
 /** A round's matches, once (the unique stage, round and slot keeps a racing second writer out). */
@@ -143,9 +152,9 @@ export async function readMonthScoreAttackResults(client: Db, month: string): Pr
     .gte("id", `score_attack:${month}-01`)
     .lte("id", `score_attack:${month}-31`);
   if (error || !events?.length) return { data: [], error };
-  const { data, error: e2 } = await client
-    .from("tournament_results")
-    .select("event_id, user_id, place, total")
-    .in("event_id", events.map((e) => e.id));
-  return { data: (data ?? []) as ScoreAttackResult[], error: e2 };
+  // A day at a time, each in pages: a month of results is past one request's rows on quite an ordinary field.
+  const days = await Promise.all(events.map((e) => readResults(client, e.id)));
+  const failed = days.find((d) => d.error);
+  if (failed) return { data: [], error: failed.error };
+  return { data: days.flatMap((d) => (d.data ?? []).map(({ event_id, user_id, place, total }) => ({ event_id, user_id, place, total }))), error: null };
 }

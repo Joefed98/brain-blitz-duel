@@ -36,6 +36,7 @@ import type {
   RatedPlayer,
   RatedResult,
   RatedStatus,
+  RevealSide,
   RematchAnswer,
   SideRating,
 } from "./backend";
@@ -100,6 +101,34 @@ export function standingOf(r: PlayerRatings): RatedStatus["standing"] {
     puzzles: sideOf(r.pools?.puzzles),
     arcade: sideOf(r.pools?.arcade),
     categories,
+  };
+}
+
+/**
+ * The placement reveal as it was when placement ended (R11, 26 Dec 2026). A side this match moved is its stored rating
+ * after the match; today's ratings and the ladder's shares join only while the rating is still the one this match left:
+ * after another match or a standings run they would describe some other moment, so they are left out.
+ */
+export function revealOf(
+  change: RatedPlayerChange,
+  now: PlayerRatings | null,
+  rungs: TierLadderRung[] | null,
+  score: { won: number | null; lost: number | null },
+): RatedResult["reveal"] {
+  if (!change.tier.after || change.joulz.after === null) return null;
+  // The rating shown now is a whole number (ratings.server.ts).
+  const still = now?.joulz === Math.round(change.joulz.after);
+  const side = (key: "puzzles" | "arcade"): RevealSide | null => {
+    if (still) return sideOf(now?.pools?.[key]);
+    const c = change.changes.find((x) => x.key === key);
+    return c ? { rating: c.after, matches: null } : null;
+  };
+  return {
+    rank: { ...change.tier.after, rating: change.joulz.after },
+    betterThan: still && rungs ? betterThan(change.tier.after.tier, rungs) : null,
+    puzzles: side("puzzles"),
+    arcade: side("arcade"),
+    ...score,
   };
 }
 
@@ -380,15 +409,11 @@ export async function bindW3(): Promise<RatedBackend> {
       if (change?.placement.justFinished && change.tier.after && change.joulz.after !== null) {
         const [now, rungs] = await Promise.all([myRatings(), ladder().catch(() => null)]);
         const known = placementSoFar ?? [];
-        const all = known.length === 5;
-        reveal = {
-          rank: { ...change.tier.after, rating: change.joulz.after },
-          betterThan: rungs ? betterThan(change.tier.after.tier, rungs) : null,
-          puzzles: sideOf(now?.pools?.puzzles),
-          arcade: sideOf(now?.pools?.arcade),
+        const all = known.length === change.placement.of;
+        reveal = revealOf(change, now, rungs, {
           won: all ? known.filter((x) => x === "won").length : null,
           lost: all ? known.filter((x) => x === "lost").length : null,
-        };
+        });
       }
 
       const { practiceProgressNow } = await import("@/lib/practice/useProgress");
@@ -406,7 +431,7 @@ export async function bindW3(): Promise<RatedBackend> {
         placementResults: placing ? placementSoFar : null,
         ...(placing && change ? { placementOf: change.placement.of } : {}),
         reveal,
-        joules: change && change.joules > 0 ? { amount: change.joules, passLevel: null } : null,
+        joules: change && (change.joules > 0 || change.joulesOwed) ? { amount: change.joules, passLevel: null, ...(change.joulesOwed ? { owed: true } : {}) } : null,
         // C1a's stars are earned by Practice runs only: a rated game earns none, so there is never one to show here.
         star: null,
         nearMiss,

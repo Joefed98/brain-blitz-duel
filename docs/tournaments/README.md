@@ -42,6 +42,9 @@ The pairing rating is W3a's (`ratingsReady()` binds the real engine; read only: 
 nothing and breaks it. Standings: points, then duel wins, then the total score, then who got there first. A live
 leaderboard on the event page. A duel still playing 30 minutes after the window closes is void.
 
+**The same two players** score points and Joules from their first three duels in an Arena (`ARENA_PAIR_DUELS`; Joe, 26 Dec
+2026). A later one is stored with its winner and `counted = false`: no points, win, streak, Arena Ace run or Joules.
+
 ## The daily Score Attack
 
 One a UK day, 24 hours from midnight; 50 coins or a Score Attack ticket. Everyone plays the same 5 games from the
@@ -56,11 +59,15 @@ and the entry are one transaction, so an entry exists exactly when it was paid; 
 doesn't run (an Arena under 4 entrants, or one Joe calls off) refunds every entry in full, once: coins through
 `economy_refund`, tickets back through `economy_grant_consumable` (reason `refund`). Banned players can't enter.
 
+A finished Score Attack too small for any prize (under 5 entrants) also gives every entry back, once
+(`tournament_refund_small`; Joe, 26 Dec 2026). Places and the Joules for finishing stay. Entry is checked again once the
+event's row is held, so nobody is charged after the field is set.
+
 ## Prizes, trophies, badges, Joules
 
 Fixed by Joulz, never pooled: Arena 100 / 60 / 30 coins; Score Attack 300 / 200 / 100, 4th–10th 60. Safeguard: 1st
-pays with at least 4 entrants (Arena) or 5 (Score Attack), 2nd with 8+, 3rd with 12+, Score Attack 4th–10th with
-50+; trophies (gold, silver, bronze) follow the same rule. Each payout is one ledger line (reason `tournament_prize`,
+pays with at least 4 players (Arena) or 5 entrants (Score Attack), 2nd with 8+, 3rd with 12+, Score Attack 4th–10th with
+50+; an Arena counts the players who played a duel (`tournament_events.played`), not its entries (Joe, 26 Dec 2026); trophies (gold, silver, bronze) follow the same rule. Each payout is one ledger line (reason `tournament_prize`,
 key `tournament_prize:<event>:<user>`) and one `tournament_prizes` row, in one transaction: paid once, logged.
 Trophies show in Profile's trophy cabinet (F5's trophy art as the placeholder until the canvas art is drawn); the
 cabinet isn't drawn without a trophy.
@@ -69,6 +76,15 @@ Badges through C2's `badge_award`: Entrant (a place in any tournament), Trophy H
 across duels: four straight 2–0 duels earn it; a game lost or drawn breaks the run; Joe, 11 Nov 2026), Champion (a gold trophy), Arena Champion, Score Attack Champion (gold in that
 kind), Serial Winner (10 gold trophies). Joules through D2's `creditTournamentJoules`: 100 to each player of a
 settled Arena duel, 150 for finishing a Score Attack.
+
+The table that is paid is the one `tournament_finish` stored in the transaction that closed the event. An Arena duel's
+Joules and Arena Ace are written to `owed_rewards` with its result, and an event counts as paid only once every prize,
+trophy and badge is in; the tick keeps trying until then (ops-watch says so after 6 hours).
+
+## Bans (Joe, 26 Dec 2026)
+
+A ban in force when an event finishes takes the player off the final table, prizes included, as a flagged run does, and
+everyone below moves up. A banned player can't enter, find a duel or start a Score Attack attempt.
 
 ## Flagged runs (Joe, 11 Nov 2026)
 

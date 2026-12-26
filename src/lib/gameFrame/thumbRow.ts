@@ -110,7 +110,6 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   whack: "none",
   wordhunt: "buttons",
   wordsearch: "buttons",
-  wordslide: "buttons",
   wordsmith: "buttons",
   // Word Thief (Dec 2026): Clear / Done / Enter under the pool.
   wordthief: "buttons",
