@@ -9,6 +9,10 @@
  * The alarm panel is under the keys, then Steam; from Hard the Reserve's card and Refill join them, on Expert the backup, its
  * sweep and Start. Easy has no turbine: the core stands in the middle and the columns take Steam's room.
  *
+ * reactorRev 3 (26 Dec 2026) adds only what its rules need, in the same steel and light: the gold stripe burns all round under
+ * a red cut-out line, a cut output puts the core and its pipes out, the gauge a Peak Demand strains has rising chevrons, the
+ * turbine wears a draining ring while it holds its own speed, and Steam's draw on pressure runs as light up the side.
+ *
  * `reactor2Layout` places both the picture and the touches. Display only: read from the state and the round end's moment,
  * with every flicker a hash of the tick. Never imported by the sim or the server replay.
  */
@@ -27,7 +31,7 @@ import {
 import { boltsIn, keepIn, lay, newBolts, stamp } from "./joulzKept.renderer";
 import {
   RC_ALARM_TITLES, RC_FULL, RC_HEAT, RC_KEY_COOL, RC_KEY_REFILL, RC_KEY_RODS, RC_KEY_START, RC_KEY_STEAM, RC_KEY_VENT, RC_KEY_NAMES, RC_POWER, RC_PRESS, RC_STEP_NAMES, RC_TANK, RC_TURB,
-  rcBand, rcBit, rcDoubling, rcInBand, rcKeyChip, rcPeak, rcRules, rcTune, type RcState,
+  RC_REV_BET, rcBand, rcBit, rcCalm, rcDoubling, rcInBand, rcKeyChip, rcOutFull, rcPeak, rcRate, rcRules, rcStrain, rcStripe, rcTune, type RcState,
 } from "./reactor";
 
 export const REACTOR_FINISH_WIN_MS = 3600;
@@ -478,12 +482,16 @@ interface Mood {
   /** The lower keys' and the words' light. */
   dim: number;
   lamps: "play" | "gold" | "red";
+  /** reactorRev 3: the output is cut, so the core and its pipes are out. */
+  cut?: boolean;
 }
 const PLAY: Mood = { gold: 0, red: 0, bars: 1, wild: 0, over: false, dim: 1, lamps: "play" };
+/** What a cut output leaves of the core's light. */
+const ASH: Rgb = [52, 76, 90];
 
 const mix = (a: Rgb, b: Rgb, k: number): Rgb => [Math.round(lerp(a[0], b[0], k)), Math.round(lerp(a[1], b[1], k)), Math.round(lerp(a[2], b[2], k))];
 const PALE: Rgb = [246, 220, 164];
-const lightOf = (m: Mood): Rgb => (m.red > 0 ? mix(CYAN, RED, m.red) : mix(CYAN, m.over ? PALE : GOLD, m.gold));
+const lightOf = (m: Mood): Rgb => (m.cut ? ASH : m.red > 0 ? mix(CYAN, RED, m.red) : mix(CYAN, m.over ? PALE : GOLD, m.gold));
 
 function pipes(c: Ctx, L: Rc2Layout, m: Mood): void {
   const col = lightOf(m);
@@ -523,13 +531,13 @@ function pipes(c: Ctx, L: Rc2Layout, m: Mood): void {
     c.strokeStyle = rgba(col, 0.95);
     c.lineWidth = 4.6;
     c.stroke();
-    c.strokeStyle = m.red > 0.5 ? "#7C1830" : m.gold > 0.5 ? "#8A6428" : "#0A7E98";
+    c.strokeStyle = m.cut ? "#1B2C38" : m.red > 0.5 ? "#7C1830" : m.gold > 0.5 ? "#8A6428" : "#0A7E98";
     c.lineWidth = 1.5;
     c.stroke();
   }
   if (turb && !card) {
     // The collar where the core's pipe turns down.
-    for (const [w, line] of [[9.6, "#2B4152"], [7, "#07121B"], [4.6, rgba(col, 0.95)], [1.5, m.red > 0.5 ? "#7C1830" : m.gold > 0.5 ? "#8A6428" : "#0A7E98"]] as const) {
+    for (const [w, line] of [[9.6, "#2B4152"], [7, "#07121B"], [4.6, rgba(col, 0.95)], [1.5, m.cut ? "#1B2C38" : m.red > 0.5 ? "#7C1830" : m.gold > 0.5 ? "#8A6428" : "#0A7E98"]] as const) {
       c.strokeStyle = line;
       c.lineWidth = w;
       c.lineCap = "round";
@@ -757,7 +765,9 @@ function drumBase(c: Ctx, L: Rc2Layout, m: Mood): void {
   const hot = Math.max(m.gold, m.red);
   c.fillStyle = radial(c, x, y + g * (hot > 0.02 ? 0.1 : 0.3), 0, g * 1.15, hot > 0.02
     ? [[0, rgba(mix(mix(CYAN, [255, 246, 214], m.gold), RED, m.red), 0.55 + 0.4 * hot)], [0.6, rgba(col, 0.55 + 0.35 * hot)], [1, rgba(col, 0.42 + 0.4 * m.red)]]
-    : [[0, "#8AF8FF"], [0.22, "#35DDFE"], [0.48, "#1794BE"], [0.76, "#0F506A"], [1, "#0C2F40"]]);
+    : m.cut
+      ? [[0, "#22343F"], [0.48, "#16242E"], [1, "#0A141C"]]
+      : [[0, "#8AF8FF"], [0.22, "#35DDFE"], [0.48, "#1794BE"], [0.76, "#0F506A"], [1, "#0C2F40"]]);
   c.fillRect(x - g, y - g, g * 2, g * 2);
   const pitch = g * 0.238;
   for (let i = 0; i <= 7; i++) {
@@ -776,13 +786,13 @@ function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
   const g = r * 0.78;
   const q: Mood = { ...m, gold: twelfth(m.gold), red: twelfth(m.red), wild: twelfth(m.wild) };
   const box = { x: x - r * 2.05, y: y - r * 2.05, w: r * 4.1, h: r * 4.1 };
-  const look = `${q.gold}:${q.red}:${q.wild}:${m.over}`;
+  const look = `${q.gold}:${q.red}:${q.wild}:${m.over}${m.cut ? ":cut" : ""}`;
   keepIn(c, box, "reactor2-drum", `${look}:${x}:${y}:${r}`, 1, unit, (k) => drumBase(k, L, q));
   c.save();
   c.beginPath();
   c.arc(x, y, g, 0, TAU);
   c.clip();
-  const out = clamp01(s.out / rcTune(s.rev).outFull) * m.bars;
+  const out = clamp01(s.out / rcOutFull(s)) * m.bars;
   const n = 7;
   const pitch = g * 0.238;
   for (let i = 0; i < n; i++) {
@@ -792,8 +802,8 @@ function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
     const h = g * 2 * clamp(lerp(0.07 + 0.92 * out * (1 - 0.42 * off * (1 - out)) + wave * (out > 0.02 ? 1 : 0.4), 0.94, m.gold), 0, 0.96) * (m.red > 0.4 ? 0.4 : 1);
     if (m.bars <= 0.01 || h < 2) continue;
     const top = y + g * 0.86 - h * 0.88;
-    c.fillStyle = m.gold > 0.4 ? "#FFFBE8" : m.red > 0.4 ? "rgba(255,190,200,0.4)" : "#EFFEFF";
-    if (!low) glow(c, bx, top + 3, pitch * 1.1, col, 0.55);
+    c.fillStyle = m.cut ? "#4E6776" : m.gold > 0.4 ? "#FFFBE8" : m.red > 0.4 ? "rgba(255,190,200,0.4)" : "#EFFEFF";
+    if (!low && !m.cut) glow(c, bx, top + 3, pitch * 1.1, col, 0.55);
     rrect(c, bx - pitch * 0.17, top, pitch * 0.34, h + 4, pitch * 0.17);
     c.fill();
   }
@@ -807,6 +817,7 @@ function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
     glow(c, x, y, r * 1.45, [255, 236, 186], 0.2 * m.gold);
     additive(c, false);
   }
+  if (m.cut) return;
   boltsIn(c, box, "reactor2-arcs", `${seed}:${look}:${x}:${y}:${r}`, 1, unit, (k) => {
     const qc = lightOf(q);
     coreArcs(k, L, seed, q.over && q.gold > 0.4 ? [255, 238, 184] : qc, q.red > 0.4 ? "#FFE1E8" : q.gold > 0.4 ? "#FFFFF2" : "#E8FEFF", q.wild);
@@ -831,27 +842,33 @@ function pill(c: Ctx, x: number, y: number, w: number, lit: Rgb | null, parts: r
 
 const pct = (v: number) => `${Math.round((100 * v) / RC_FULL)}%`;
 
-function plates(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, twice: boolean): void {
-  const out = `${Math.min(100, Math.floor((100 * s.out) / rcTune(s.rev).outFull))}%`;
+/** `rate`: what a tick makes now, said beside the output. */
+function plates(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, rate: number): void {
+  const twice = rate > 1;
+  const out = `${Math.min(100, Math.floor((100 * s.out) / rcOutFull(s)))}%`;
   const wide = 129;
   // For the framed desktop screen's side board; the plates below stay on the board.
   noteHud({ label: "Output", value: out, desk: true });
   if (L.turb) noteHud({ label: "Demand", value: pct(s.demand), desk: true });
-  if (L.turb) pill(c, clamp(L.turb.x - 55, 4, L.W), L.pillY, 111, null, [["Demand", 12, "#B9CAD6", 11], [pct(s.demand), 15, "#FFD584", 0]]);
+  const calm = m.over ? 0 : rcCalm(s);
+  if (L.turb && calm > 0) pill(c, clamp(L.turb.x - 55, 4, L.W), L.pillY, 111, CYAN, [["Steady", 12, "#B9CAD6", 13], [`${Math.ceil(calm / 60)} s`, 15, "#9BF1F8", 0]]);
+  else if (L.turb) pill(c, clamp(L.turb.x - 55, 4, L.W), L.pillY, 111, null, [["Demand", 12, "#B9CAD6", 11], [pct(s.demand), 15, "#FFD584", 0]]);
   if (m.red > 0.5) return;
   const x = L.core.x - wide / 2 + (L.turb ? 1 : 0);
-  const [a, b] = twice ? ["#FFFFFF", "#FFFFFF"] : ["#9BF1F8", INK];
+  const [a, b] = twice ? ["#FFFFFF", "#FFFFFF"] : rate === 0 ? ["#9BF1F8", "#FF7086"] : ["#9BF1F8", INK];
   c.font = `800 15px ${JZ_FONT}`;
-  pill(c, x, L.pillY, wide, twice ? GOLD : null, [["Output", 12, twice ? INK : "#B9CAD6", 8 + Math.max(0, 33 - c.measureText(out).width)], [out, 15, a!, 8.5], [twice ? "×2" : "×1", 13.5, b!, 0]]);
+  pill(c, x, L.pillY, wide, twice ? GOLD : rate === 0 ? RED : null, [["Output", 12, twice ? INK : "#B9CAD6", 8 + Math.max(0, 33 - c.measureText(out).width)], [out, 15, a!, 8.5], [`×${rate}`, 13.5, b!, 0]]);
 }
 
 function peaks(c: Ctx, L: Rc2Layout, s: RcState, m: Mood): void {
   const peak = m.over ? null : rcPeak(s);
   const K = rcTune(s.rev);
-  const text = peak && !peak.on ? `Peak in ${(Math.max(1, peak.left) / 60).toFixed(1)} s` : "";
+  // A cut output says how long is left of it, over the next Peak's countdown.
+  const cut = m.cut ? (s.cut ?? 0) : 0;
+  const text = cut > 0 ? `Cut out ${(cut / 60).toFixed(1)} s` : peak && !peak.on ? `Peak in ${(Math.max(1, peak.left) / 60).toFixed(1)} s` : "";
   c.font = `800 15px ${JZ_FONT}`;
   // Room for the widest figure, so the row doesn't shuffle as it counts.
-  const tw = text ? c.measureText("Peak in 5.0 s").width + 15 : 0;
+  const tw = text ? c.measureText(cut > 0 ? "Cut out 3.0 s" : "Peak in 5.0 s").width + 15 : 0;
   const x0 = L.W / 2 - (54 + tw) / 2;
   for (let i = 0; i < 3; i++) {
     const from = K.peaks[i] ?? Infinity;
@@ -875,7 +892,7 @@ function peaks(c: Ctx, L: Rc2Layout, s: RcState, m: Mood): void {
       c.stroke();
     }
   }
-  if (text) words(c, text, x0 + 54 + 27, L.lampY, 15, INK, "left");
+  if (text) words(c, text, x0 + 54 + 27, L.lampY, 15, cut > 0 ? "#FF7086" : INK, "left");
 }
 
 function reserve(c: Ctx, L: Rc2Layout, s: RcState, m: Mood): void {
@@ -923,6 +940,112 @@ function lamp2(c: Ctx, x: number, y: number, col: Rgb, a: number): void {
 
 /* ============================== The columns ============================== */
 
+/** The top of power's range is the cut-out: a red line across the tube, brighter as power nears it and beating once it is hit. */
+function cutLine(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, x: number, y: number, low: boolean): void {
+  const room = rcBand(s, RC_POWER)[1] - s.v[RC_POWER]!;
+  const near = m.cut ? 0.7 + 0.3 * Math.sin(s.tick * 0.3) : clamp01(1 - room / rcStripe(s));
+  c.fillStyle = rgba(RED, 0.8 + 0.2 * near);
+  c.fillRect(x - 23.5, y - 1.2, 47, 2.4);
+  if (!low && near > 0.02) for (const side of [-1, 1]) glow(c, x + side * 23, y, 13, RED, 0.8 * near);
+}
+
+/** The gauge a Peak Demand strains: three chevrons climbing beside its tube to the foot of its range, faint while it is only announced. */
+function strain(c: Ctx, L: Rc2Layout, s: RcState, gi: number, x: number): void {
+  const on = rcPeak(s)?.on === true;
+  const foot = L.foot - 6;
+  const climb = foot - gaugeY(L, s, gi, rcBand(s, gi)[0]) - 10;
+  const still = reducedMotion();
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  c.lineWidth = 2.2;
+  for (let i = 0; i < 3; i++) {
+    const u = still ? (i + 0.5) / 3 : (s.tick / 54 + i / 3) % 1;
+    const y = foot - u * climb;
+    c.strokeStyle = rgba(GAUGE[gi]!, (on ? 0.95 : 0.5) * Math.min(1, u * 5, (1 - u) * 5));
+    c.beginPath();
+    for (const side of [-1, 1]) {
+      const cx = x + side * 45;
+      c.moveTo(cx - 5, y + 3);
+      c.lineTo(cx, y - 3);
+      c.lineTo(cx + 5, y + 3);
+    }
+    c.stroke();
+  }
+}
+
+/** How long Steam's first pull is shown on its way to Pressure (ticks of 1/60 s), and how often it runs again while it hurts. */
+const LINK = 90;
+const LINK_AGAIN = 60;
+/** A route as points a few pixels apart, so light can run along it evenly. */
+function evenly(way: readonly [number, number][]): [number, number][] {
+  const out: [number, number][] = [way[0]!];
+  for (let i = 1; i < way.length; i++) {
+    const [ax, ay] = way[i - 1]!;
+    const [bx, by] = way[i]!;
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 4));
+    for (let j = 1; j <= n; j++) out.push([lerp(ax, bx, j / n), lerp(ay, by, j / n)]);
+  }
+  return out;
+}
+/** Steam's draw on pressure: a run of light from its key, up the side of the room and into the Pressure gauge. */
+function link(c: Ctx, L: Rc2Layout, s: RcState): void {
+  const from = L.keys.find((k) => k.key === RC_KEY_STEAM);
+  if (!from || !s.steamAt) return;
+  const since = s.tick - s.steamAt;
+  let k = since / LINK;
+  if (since >= LINK) {
+    // Again while Steam is held with pressure near the foot of its range, where the turbine starts to starve.
+    const [lo, hi] = rcBand(s, RC_PRESS);
+    if (!(s.held & rcBit(RC_KEY_STEAM)) || s.v[RC_PRESS]! > lo + (hi - lo) * 0.15) return;
+    k = (s.tick % LINK_AGAIN) / LINK_AGAIN;
+  }
+  const b = L.cols[2]!;
+  const y0 = from.y - 5;
+  const y1 = gaugeY(L, s, RC_PRESS, s.v[RC_PRESS]!);
+  const side = L.W - 6;
+  const way = evenly([[from.x + from.w * 0.7, from.y + 1], [from.x + from.w * 0.7, y0], [side - 5, y0], [side, y0 - 5], [side, y1 + 5], [side - 5, y1], [b.x + b.w / 2 + 39, y1]]);
+  const pull = clamp01(k / 0.62);
+  const fade = 1 - span(k, 0.72, 1);
+  trace(c, way);
+  light(c, CYAN, "rgba(120,232,246,0.55)", 1.4, 0.55 * fade, 3);
+  if (reducedMotion()) {
+    trace(c, way);
+    light(c, CYAN, "#E8FEFF", 2.6, fade, 6);
+  } else if (pull < 1) {
+    trace(c, way, Math.max(0, pull - 0.3), pull);
+    light(c, CYAN, "#E8FEFF", 3.2, 1, 7);
+  }
+  // It lands on the gauge it draws from.
+  const hit = pulse(k, 0.56, 0.64, 0.74, 1);
+  if (hit > 0) {
+    additive(c, true);
+    glow(c, b.x + b.w / 2, y1, 58, CYAN, 0.8 * hit);
+    additive(c, false);
+    rrect(c, b.x + 1, b.y + 1, b.w - 2, b.h - 2, 8);
+    light(c, CYAN, "#A8F6FF", 1.8, hit, 6);
+  }
+}
+
+/** The turbine holding its own speed: a ring round it that drains to the moment it goes live, then one flash as it does. */
+function calmRing(c: Ctx, L: Rc2Layout, s: RcState): void {
+  const whole = rcRules(s.level, s.rev).calm ?? 0;
+  if (!L.turb || !whole) return;
+  const { x, y, r } = L.turb;
+  const left = rcCalm(s);
+  if (left > 0) {
+    c.beginPath();
+    c.arc(x, y, r + 2.5, -Math.PI / 2, -Math.PI / 2 + (TAU * left) / whole);
+    c.lineCap = "butt";
+    light(c, CYAN, "#A8F6FF", 2.2, 0.9, 4);
+    return;
+  }
+  const live = clamp01((s.tick - whole) / 48);
+  if (live >= 1) return;
+  c.beginPath();
+  c.arc(x, y, r + 2 + 9 * easeOut(live), 0, TAU);
+  light(c, CYAN, "#FFFFFF", 2.6 * (1 - live) + 0.4, 1 - live, 6);
+}
+
 function column(c: Ctx, L: Rc2Layout, s: RcState, gi: number, m: Mood, low: boolean, v = s.v[gi]!): void {
   const b = L.cols[gi]!;
   const x = b.x + b.w / 2;
@@ -936,14 +1059,16 @@ function column(c: Ctx, L: Rc2Layout, s: RcState, gi: number, m: Mood, low: bool
   const held = m.over && inside;
   const hot = gi === RC_HEAT && v > hi ? clamp01((v - hi) / (RC_FULL - hi)) : 0;
 
+  if (!m.over && rcStrain(s) === gi) strain(c, L, s, gi, x);
   // The safe range: a faint pane, a hairline at each edge and four corners.
   c.fillStyle = held ? "rgba(40,206,196,0.14)" : inside ? "rgba(172,214,216,0.1)" : "rgba(160,200,210,0.075)";
   c.fillRect(b.x + 4, yHi, b.w - 8, yLo - yHi);
   // Power's stripe at the top of its range: the only part that ever pays double.
   if (gi === RC_POWER) {
     const live = rcPeak(s)?.on === true && !m.over;
-    const ys = gaugeY(L, s, gi, hi - rcTune(s.rev).od);
-    c.fillStyle = live ? "rgba(255,212,110,0.75)" : "rgba(214,170,74,0.5)";
+    const ys = gaugeY(L, s, gi, hi - rcStripe(s));
+    // reactorRev 3 pays it all round: lit all round, and out while the output is cut.
+    c.fillStyle = m.cut ? "rgba(120,104,70,0.4)" : live ? "rgba(255,212,110,0.75)" : s.rev === RC_REV_BET ? "rgba(236,190,88,0.62)" : "rgba(214,170,74,0.5)";
     c.fillRect(x - 18.5, yHi, 37, ys - yHi);
   }
 
@@ -1019,6 +1144,8 @@ function column(c: Ctx, L: Rc2Layout, s: RcState, gi: number, m: Mood, low: bool
   c.lineWidth = 1.8;
   c.stroke();
 
+  if (gi === RC_POWER && s.rev === RC_REV_BET && !m.over) cutLine(c, L, s, m, x, yHi, low);
+
   // Out of its range: a red line up both sides, from the range's edge to where the gauge stands.
   if (!inside) {
     const from = v > hi ? yHi - 4 : yLo + 4;
@@ -1053,7 +1180,10 @@ function key(c: Ctx, L: Rc2Layout, s: RcState, b: Rc2Rect & { key: number }, m: 
   const held = !m.over && (s.held & rcBit(b.key)) !== 0;
   const upper = b.key === RC_KEY_COOL || b.key === RC_KEY_RODS || b.key === RC_KEY_VENT;
   // Start answers only while the backup is down; Coolant runs dry with the reserve.
-  const asleep = (b.key === RC_KEY_START && s.gen === 1) || rcKeyChip(s, b.key) === 2;
+  // Steam rests while the turbine holds its own speed.
+  const calm = b.key === RC_KEY_STEAM && !m.over && (rcRules(s.level, s.rev).calm ?? 0) > 0;
+  const asleep = (b.key === RC_KEY_START && s.gen === 1) || rcKeyChip(s, b.key) === 2 || (calm && !held && rcCalm(s) > 0);
+  const waking = calm && !held && rcCalm(s) === 0 ? 1 - clamp01((s.tick - rcRules(s.level, s.rev).calm!) / 90) : 0;
   const called = !m.over && !held && b.key === RC_KEY_START && !s.gen;
   const y = b.y + (held ? 2 : 0);
   const a = upper ? 1 : m.dim;
@@ -1087,6 +1217,10 @@ function key(c: Ctx, L: Rc2Layout, s: RcState, b: Rc2Rect & { key: number }, m: 
     const k = 0.6 + 0.4 * Math.sin(s.tick * 0.2);
     rrect(c, b.x + 1, y + 1, b.w - 2, b.h - 4, 6.4);
     light(c, GOLD, "#FFDF9A", 1.8, k, 5);
+  }
+  if (waking > 0) {
+    rrect(c, b.x + 1, y + 1, b.w - 2, b.h - 4, 6.4);
+    light(c, CYAN, "#8FF6FF", 1.8, waking * (0.65 + 0.35 * Math.cos(s.tick * 0.21)), 6);
   }
   const lone = b.w > 130;
   const ix = b.x + (lone ? 31 : 20);
@@ -1580,8 +1714,10 @@ export function drawReactor2(ctx: CanvasRenderingContext2D, s: RcState, size: Ca
   c.rect(0, 0, L.W, L.A);
   c.clip();
   deviceLayer(c, ground(L), (g) => paintRoom(g, L));
-  const doubling = !s.ended && rcDoubling(s);
-  let m: Mood = doubling ? { ...PLAY, gold: 1, wild: 0.55 } : PLAY;
+  const rate = rcRate(s);
+  // The core burns gold while output doubles; on reactorRev 3 that is kept for Peak Demand's own rate.
+  const doubling = !s.ended && (s.rev === RC_REV_BET ? rate === rcTune(s.rev).peakGold : rcDoubling(s));
+  let m: Mood = doubling ? { ...PLAY, gold: 1, wild: 0.55 } : !s.ended && (s.cut ?? 0) > 0 ? { ...PLAY, cut: true } : PLAY;
   let how: Reactor2End | null = null;
   let p = 0;
   if (s.ended) {
@@ -1603,12 +1739,14 @@ export function drawReactor2(ctx: CanvasRenderingContext2D, s: RcState, size: Ca
   // The blades turn with the turbine's speed; a held picture keeps the last angle.
   const speed = 0.4 + s.v[RC_TURB]! / RC_FULL;
   turbine(c, L, s, m, s.tick * 0.05 * speed + (how ? easeOut(p) * 3 : 0));
+  if (!m.over) calmRing(c, L, s);
   peaks(c, L, s, m);
   for (let gi = 0; gi < 3; gi++) column(c, L, s, gi, m, low);
-  plates(c, L, s, m, how === "win" ? true : doubling);
+  plates(c, L, s, m, s.rev === RC_REV_BET ? (how === "win" ? rcTune(s.rev).peakGold! : rate) : how === "win" || doubling ? 2 : 1);
   for (const b of L.keys) key(c, L, s, b, m);
   panel(c, L, s, m, how === "win" ? pulse(p, 0.56, 0.62, 0.68, 0.84) : 0);
   sweeper(c, L, s, m);
+  if (!m.over) link(c, L, s);
   if (how === "win") finishWin(c, L, s, p, low);
   else if (how === "heat") finishHeat(c, L, s, p, low);
   c.restore();

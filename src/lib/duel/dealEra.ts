@@ -508,6 +508,8 @@ export const DEAL_PINS = {
   snakePreLoops: { texts: false },
   /** goldrush.server.ts: Gold Rush goldrushRev 2 (the surface depot), before goldrushRev 3 (the deep dig, 23 Dec 2026). */
   goldrushPreDeep: { texts: false },
+  /** arcade.server.ts: The Reactor reactorRev 2 (Peak Demand alone paid the gold stripe), before reactorRev 3's bet and calm start (26 Dec 2026). */
+  reactorPreBet: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

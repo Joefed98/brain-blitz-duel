@@ -135,8 +135,9 @@ import { PY_REV, PY_REV_OC, PY_REV_ROWS, PY_REV_SHARE, PY_REV_UNDO_OUT } from "@
 import { GS_REV } from "@/lib/arcade/cards/golfSol";
 import { GS_DEALS } from "@/lib/arcade/cards/golfSolDeals.data";
 import { MG_REV } from "@/lib/arcade/cards/muggins";
-import { rcDeal, RC_REV, RC_REV_DEALT } from "@/lib/arcade/reactor";
+import { rcDeal, RC_REV, RC_REV_DEALT, RC_REV_PEAK } from "@/lib/arcade/reactor";
 import { REACTOR_DEALS_V2 } from "./reactor2Deal.server";
+import { REACTOR_DEALS_V3 } from "./reactor3Deal.server";
 import { BLOCKFALL_REV_CASCADE, BLOCKFALL_REV_CHAIN, BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
 import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfall6DealSeed } from "./blockfallDealV6.server";
@@ -317,8 +318,8 @@ export function generateGolfSol(): GolfSolPuzzleData {
 }
 
 /**
- * The Reactor (reactorRev 2, 22 Dec 2026): a seed from the level's proved list, on each of which a player with two thumbs
- * reaches 200 through the server's replay (scripts/reactor2-deal.ts). The drift, alarms, demand and trips come from the
+ * The Reactor (reactorRev 3, 26 Dec 2026): a seed from the level's proved list, on each of which a player with two thumbs
+ * reaches 200 through the server's replay (scripts/reactor3-deal.ts). The drift, alarms, demand and trips come from the
  * seed; Peak Demand is at the same times in every round. The deal stamps the level itself.
  */
 export function generateReactor(level?: Level): ReactorPuzzleData {
@@ -329,7 +330,11 @@ export function generateReactor(level?: Level): ReactorPuzzleData {
     }
     return { type: "reactor", seed: RC_FALLBACK_SEED, reactorRev: RC_REV };
   }
-  const seeds = REACTOR_DEALS_V2[level ?? "normal"];
+  if (dealPinned("reactorPreBet")) {
+    const old = REACTOR_DEALS_V2[level ?? "normal"];
+    return { type: "reactor", seed: old[randomBelow(old.length)]!, reactorRev: RC_REV_PEAK };
+  }
+  const seeds = REACTOR_DEALS_V3[level ?? "normal"];
   return { type: "reactor", seed: seeds[randomBelow(seeds.length)]!, reactorRev: RC_REV_DEALT };
 }
 /** reactorRev 1's fallback: a seed proved at every level (reactor-check). Dealt only under joulzPreDec22. */

@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { STORM_DEAL } from "../src/lib/duel/stormDeal.server";
-import REACTOR_PROOFS from "./fixtures/reactor2-proofs.json";
+import REACTOR_PROOFS from "./fixtures/reactor3-proofs.json";
 import { proofOf } from "./reactor2-lib";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { dealLanding } from "../src/lib/arcade/landingDeal";
@@ -39,7 +39,7 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   reactor: () => {
     const [seed, pc] = REACTOR_PROOFS.normal[7] as [number, number[]];
-    return { seed, raw: proofOf(seed, "normal", pc).raw, label: "two-thumb run" };
+    return { seed, raw: proofOf(seed, "normal", pc, 3).raw, label: "two-thumb run" };
   },
   touchdown: () => {
     const seed = TOUCHDOWN2_DEALS.normal[7]!;

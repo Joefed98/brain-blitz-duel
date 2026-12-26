@@ -1732,3 +1732,6 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **The next gameplay batch, Arcade A** (26 Dec 2026, from the outside review in `docs/design/roster-review-dec26/`): six games whose safe
   way of playing had become the best one. **Roofbound flipRev 17** (the paired gates; deal pin `flipPrePairs`, flip-pairs-check): a gold
   landing turns the gate behind it, 3 a clean gate and 4 a gold landing (120 and 80), twenty of twenty-four pay.
+  **The Reactor reactorRev 3** (the gold stripe as a bet; deal pin `reactorPreBet`, reactor3-check): the stripe at the top of power's
+  range pays double all round and four times in Peak Demand, the line above it cuts the output for three seconds, each Peak strains
+  one gauge, and Normal's turbine holds steady for the first eight seconds (`docs/arcade-standard/reactor.md`).

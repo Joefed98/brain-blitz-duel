@@ -111,7 +111,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   vertigo: async (_p, l, s) => ({ events: full(((await import("../../vertigo-drag-deal")).vertigoDragProof(s, l, "drag") as any).events) }),
   swerve: async (p, l, s) => ({ events: full((await import("../../swerve2-oracle")).swerve2OracleRun(s, l, p.swerveRev).events) }),
   divide: async (_p, l, s) => { const r: any = (await import("../../divide2-lib")).deepRun(s, l); return { events: full(r.events) }; },
-  reactor: async (_p, l, s) => ({ events: full((await import("../../reactor2-lib")).provedRun(s, l).events) }),
+  reactor: async (p, l, s) => ({ events: full((await import("../../reactor2-lib")).provedRun(s, l, 400, p.reactorRev).events) }),
   tilt: (_p, l, s) => bank("../../tilt-plates-deal", "TILT_PLATES_BANK", l, s),
   matchup: (_p, l, s) => bank("../../gemstone-queue-deal", "GEM_BANK", l, s),
   bubble: (_p, l, s) => bank("../../coral-roots-deal", "CORAL_BANK", l, s),

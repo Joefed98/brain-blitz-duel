@@ -1313,6 +1313,8 @@ export function reactorSounds(): GameSounds<RcState> {
           else if (state.flash === 4) sfx("reactor.restart", "arc_fair_bell", 0.5);
           else if (state.flash === 5) sfx("reactor.trip", "arc_clank", 0.7);
         }
+        // reactorRev 3: power over the top cuts the output (the breaker's own clank).
+        if ((state.cuts ?? 0) > (prev.cuts ?? 0)) sfx("reactor.trip", "arc_clank", 0.7);
         if (state.ended === 2 && prev.ended === 0) { sfx("reactor.meltdown", "arc_crash"); feel("impact"); }
         else if (state.ended === 1 && prev.ended === 0) sfx("reactor.held", "stage_complete");
       }

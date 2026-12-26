@@ -12,6 +12,6 @@ const hold = async ({ page, wait }: DriverCtx) => {
 export default {
   easy: { level: "easy", play: hold },
   expert: { level: "expert", play: hold },
-  win: { audit: (p) => ({ events: provedRun(p.seed as number, "normal").events }) },
-  "loss-meltdown": { audit: (p) => ({ events: provedRun(p.seed as number, "normal").events.filter((e) => e.t < 2400) }) },
+  win: { audit: (p) => ({ events: provedRun(p.seed as number, "normal", 400, p.reactorRev as number).events }) },
+  "loss-meltdown": { audit: (p) => ({ events: provedRun(p.seed as number, "normal", 400, p.reactorRev as number).events.filter((e) => e.t < 2400) }) },
 } satisfies Recipes;

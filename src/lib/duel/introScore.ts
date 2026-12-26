@@ -207,7 +207,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     goldrush: "A point for every point of gem value you bring back to the depot. Up to {max}.",
     touchdown: "Land all five pads, slow, level and central; then save fuel and time. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",
-    reactor: "Make electricity; bonuses for steady systems, clean alarms, no meltdown. Up to {max}.",
+    reactor: "Make power, most in the gold; steady systems, clean alarms, no meltdown. Up to {max}.",
     // Changed 22 Dec 2026 (outpostRev 2): enemies, hearts and early waves.
     outpost: "Destroy every enemy, keep your hearts and win waves you called early. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
