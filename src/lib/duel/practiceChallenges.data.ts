@@ -373,8 +373,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Counterweight (balance, balanceRev 6): 150 + speed 30 (60 s) + hangs 20 (par).
   ch("balance", "Perfectly balanced", "Balance all four scales in par hangs.", "C", "par", false, all(FIN, f("hangsUsed", "lte", "@parHangs"))),
   ch("balance", "Heavyweight", "Balance all four within 60 s.", "C", "speed", false, speed(35, 60)),
-  // Integer Pyramid (numpyramid, depthRev 4): 150 + speed 30 (75 s) + clean Checks 20.
-  ch("numpyramid", "Solid base", "Build all four pyramids with no failed Check.", "C", "clean", false, all(FIN, f("cleanPyramids", "gte", 4))),
+  // Integer Pyramid (numpyramid, depthRev 5): 150 + speed 30 (45 s) + clean Checks 20.
+  ch("numpyramid", "Solid base", "Build every pyramid with no failed Check.", "C", "clean", false, all(FIN, f("failedChecks", "eq", 0))),
   // Changed with Joe's approval, 16 Nov 2026 (gentler Normal).
   ch("numpyramid", "Pharaoh", "Score 180 on Expert.", "E", "perfect", true, score(180)),
   // Brimful (measure): 150 + speed 35 (60 s) + pours 15 (par).
@@ -385,10 +385,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("checkout", "Game shot", "Check out all five targets.", "C", "finish", false, all(FIN)),
   ch("checkout", "Fewest darts", "Check out all five in the fewest darts.", "C", "par", false, all(FIN, f("darts", "lte", "@fewestDarts"))),
   ch("checkout", "Big fish", "Finish the round with a target checked out on the inner bull.", "C", "maxout", false, all(FIN, f("bigFinishes", "gte", "@bigBoards"), f("bigBoards", "gte", 1))),
-  // Ballpark (numline, ballparkRev 2): accuracy 150 + speed 30 (60 s) + 20 for the share inside the full-credit band.
-  ch("numline", "In the ballpark", "Place all 15 with none wildly off.", "C", "clean", false, all(FIN, f("wild", "eq", 0))),
-  ch("numline", "Bullseye", "Place eight numbers close enough to score in full.", "C", "target", false, all(f("withinFull", "gte", 8))),
-  ch("numline", "Fifteen bulls", "Place all 15 close enough to score in full.", "C", "maxout", true, all(f("withinFull", "gte", 15))),
+  // Ballpark (numline, ballparkRev 3): accuracy 150 + speed 30 (45 s) + 20 for the share inside the full-credit band.
+  ch("numline", "In the ballpark", "Mark all 15 with no number wildly off.", "C", "clean", false, all(FIN, f("wild", "eq", 0))),
+  ch("numline", "Bullseye", "Get eight marks close enough to score in full.", "C", "target", false, all(f("withinFull", "gte", 8))),
+  ch("numline", "Fifteen bulls", "Get all 15 marks close enough to score in full.", "C", "maxout", true, all(f("withinFull", "gte", 15))),
   // Tenfall (tendrop): 150 + speed 30 (70 s) + fewest tiles 20.
   ch("tendrop", "Ten out of ten", "Hit all ten targets.", "C", "finish", false, all(f("cleared", "gte", 10))),
   ch("tendrop", "No overshoot", "Hit all ten without going over.", "C", "clean", false, all(f("cleared", "gte", 10), f("resets", "eq", 0))),

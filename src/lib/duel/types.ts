@@ -3402,6 +3402,12 @@ export interface NumlineValue {
   root: number;
 }
 
+/** ballparkRev 3 (ballparkNames.ts): a marked spot to name, 0 to 10,000 along the line, and the four values offered. */
+export interface NumlineName {
+  at: number;
+  choices: number[];
+}
+
 export interface NumlineStageData {
   /** Line end values; ticks are labelled only at the ends (and 0 when it lies inside). */
   lo: number;
@@ -3420,6 +3426,8 @@ export interface NumlineStageData {
    */
   marks?: number;
   markLabels?: boolean;
+  /** ballparkRev 3: by step, the mark to name (its `items` text is empty), or null where a number is placed. */
+  names?: (NumlineName | null)[];
 }
 
 export interface NumlinePuzzleData {
@@ -3434,7 +3442,8 @@ export interface NumlinePuzzleData {
   /** Exact value of every item, stage by stage — private until the reveal. */
   values?: NumlineValue[][];
   /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = full credit within 3 %, nothing at 20 %, bullseye 1.5 %.
-   * 2 (ballparkLines.ts, 22 Dec 2026) = the same dashes on every line, no bullseyes, 20 for the share inside the band. */
+   * 2 (ballparkLines.ts, 22 Dec 2026) = the same dashes on every line, no bullseyes, 20 for the share inside the band.
+   * 3 (ballparkNames.ts, 26 Dec 2026) = placing a number and naming a marked one take turns; 70 s. */
   ballparkRev?: number;
   /** Fixed inter-line clock and decimal threshold comparisons. Absent on the original ruler. */
   numberClockRev?: number;

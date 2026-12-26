@@ -2354,6 +2354,13 @@ const ballTrackSummary: SummaryBuilder = (result, puzzle) => {
 
 const numberPyramidSummary: SummaryBuilder = (result, puzzle) => {
   const completed = Number(result.extra?.["completed"] ?? 0);
+  // depthRev 5 (pyramidPairs.ts): one linked pair, told by its stones.
+  if (result.extra?.["pairsOf"] === 1) {
+    const failed = Number(result.extra?.["failedChecks"] ?? 0);
+    const detail = failed ? [`${failed} failed ${failed === 1 ? "Check" : "Checks"}`] : [];
+    if (result.is_correct) return { summary: `Both pyramids built, ${seconds(elapsedMs(result, puzzle))}`, detail };
+    return { summary: `${Number(result.extra?.["right"] ?? 0)} / ${Number(result.extra?.["stones"] ?? 0)} stones right`, detail };
+  }
   if (result.is_correct) return { summary: `4 / 4 complete, ${seconds(elapsedMs(result, puzzle))}`, detail: [] };
   return { summary: `${completed} / 4 pyramids complete`, detail: [] };
 };
@@ -2389,6 +2396,9 @@ const numlineSummary: SummaryBuilder = (result) => {
   const band = result.extra?.["fullBand"];
   const within = typeof band === "number" ? `${Math.round(band * 100)}%` : Number(result.extra?.["numlineRev"] ?? 1) >= 2 ? "1%" : "2%";
   const off = result.extra?.["averageError"];
+  // ballparkRev 3: of the 15 marks, how many earned all of theirs, and the names among them.
+  const named = result.extra?.["named"];
+  if (typeof named === "number") return { summary: `${close} / 15 marks in full`, detail: [`${named} named right`, ...(typeof off === "number" ? [`${(off * 100).toFixed(1)}% off on average`] : [])] };
   if (typeof off === "number") return { summary: `${placed} / 15 placed, ${close} within ${within}`, detail: [`${(off * 100).toFixed(1)}% off on average`] };
   return { summary: `${placed} / 15 placed, ${close} within ${within}`, detail: [] };
 };

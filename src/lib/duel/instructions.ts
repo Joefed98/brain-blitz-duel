@@ -2921,7 +2921,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         },
       ),
     },
-    numline: {
+    numline: puzzlesALive() ? {
+      goal: "Place a number, then name a marked one, turn about.",
+      how: [
+        { action: "Drag the marker", detail: "to where the number sits, then tap Place." },
+        { action: "Name the next mark:", detail: "tap the value it stands at." },
+        { action: "A right name stays on the ruler.", detail: "Judge the next numbers from it." },
+        { action: "The dashes", detail: "split the line evenly; the longer one is halfway." },
+        { action: "After five marks,", detail: "see how close you were.", helpOnly: true },
+        { action: "Estimate:", detail: "no calculator needed.", helpOnly: true },
+        { action: "A wrong name", detail: "scores nothing and leaves no value to judge from.", helpOnly: true },
+        { action: "Marks are locked.", detail: "Five on each of three lines: eight numbers to place, seven marks to name.", helpOnly: true },
+        { action: "Numbers include", detail: "fractions, percentages, powers and roots.", helpOnly: true },
+        { action: "On a computer,", detail: "↑ and ↓ move the marker, Enter places it and keys 1 to 4 pick a name.", helpOnly: true },
+        { action: "Levels:", detail: "Easy numbers the dash at every tenth; Normal has the same dashes without numbers; Hard has three dashes, harder fractions and a line from −100 to 100; Expert has one dash halfway, a line to 10,000 and 65 s.", helpOnly: true },
+      ],
+      score: standardNumberHelp("numline"),
+    } : {
       goal: "Place each number on the line.",
       how: [
         { action: "Drag the marker,", detail: "then tap Place." },
@@ -2940,7 +2956,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: standardNumberHelp("numline"),
     },
-    numpyramid: numberDec22Dealt() ? {
+    numpyramid: puzzlesALive() ? {
+      goal: "Each brick is the sum of the two below it, in two linked pyramids.",
+      how: [
+        { action: "Drag a stone", detail: "from its tray into an empty brick." },
+        { action: "A linked brick", detail: "is one stone in both pyramids. What one pyramid tells you about it settles the other." },
+        { action: "Go back and forth:", detail: "each pyramid settles a link the other needs." },
+        { action: "Press Check", detail: "when every brick is filled. Changing stones is free until then." },
+        { action: "The dot on a linked brick", detail: "has the colour of the tray its stone comes from. Clearing it in either pyramid puts it back once.", helpOnly: true },
+        { action: "Double-tap a placed stone", detail: "to put it back; drag it onto another brick to swap.", helpOnly: true },
+        { action: "A failed Check", detail: "marks the sums that don’t add up in red. Not every stone in a tray is used.", helpOnly: true },
+        { action: "For example,", detail: "if 4 plus the linked stone makes 7 in one pyramid, it is a 3 in the other too, even if a 6 would fit there.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is two four-row pyramids with one linked brick and no spare stones; Normal a five-row and a four-row with two linked bricks; Hard has more empty bricks and bigger numbers; Expert adds one tray for both.", helpOnly: true },
+      ],
+      score: standardNumberHelp("numpyramid"),
+    } : numberDec22Dealt() ? {
       goal: "Each brick is the sum of the two below it, in two linked pyramids.",
       how: [
         { action: "Drag a stone", detail: "from its tray into an empty brick. Tap the arrows to enlarge a pyramid." },

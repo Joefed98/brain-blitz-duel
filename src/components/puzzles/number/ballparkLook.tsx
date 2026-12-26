@@ -66,6 +66,8 @@ export interface BallparkPin {
   /** How far off, as the line's own check measures it (null where the item's value can't be read). */
   error: number | null;
   close: boolean;
+  /** ballparkRev 3: a mark that was named. Its value stands on its badge once it is known: at once when right. */
+  named?: { right: boolean; value: string };
 }
 
 /** The scale's lines and numbers on the steel. */
@@ -102,6 +104,7 @@ function PinInks() {
         <linearGradient id="nbp-badge" x1="0.35" y1="0" x2="0.5" y2="1"><stop offset="0" stopColor="#14aac4" /><stop offset="0.45" stopColor="#077b9a" /><stop offset="0.8" stopColor="#04506e" /><stop offset="1" stopColor="#033552" /></linearGradient>
         <radialGradient id="nbp-gloss" cx="0.3" cy="0.2" r="0.42"><stop offset="0" stopColor="#d2f6fc" stopOpacity="0.62" /><stop offset="1" stopColor="#9fe6f2" stopOpacity="0" /></radialGradient>
         <radialGradient id="nbp-true" cx="0.35" cy="0.26" r="0.9"><stop offset="0" stopColor="#8af7cf" /><stop offset="0.34" stopColor="#17c48e" /><stop offset="0.7" stopColor="#079368" /><stop offset="1" stopColor="#035842" /></radialGradient>
+        <linearGradient id="nbp-named" x1="0.35" y1="0" x2="0.5" y2="1"><stop offset="0" stopColor="#1fbf8d" /><stop offset="0.45" stopColor="#088a62" /><stop offset="0.8" stopColor="#045c43" /><stop offset="1" stopColor="#033d2f" /></linearGradient>
         <linearGradient id="nbp-ring" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#dcf6fa" /><stop offset="0.36" stopColor="#8fc2cf" /><stop offset="0.62" stopColor="#4d7590" /><stop offset="0.86" stopColor="#9ccbd8" /><stop offset="1" stopColor="#d5f3f7" /></linearGradient>
     </>
   );
@@ -148,6 +151,7 @@ export function BallparkRuler({
   pins,
   opened,
   marker,
+  held = false,
   clock,
   spread,
 }: {
@@ -162,6 +166,8 @@ export function BallparkRuler({
   /** 0 to 1: how far the true spots stand out beside the pins (after a line, and at the end). */
   opened: number;
   marker: number | null;
+  /** The marker stands on a mark to name, so it has no handle to drag. */
+  held?: boolean;
   clock: FinishClock | null;
   spread: Spread;
 }) {
@@ -235,7 +241,8 @@ export function BallparkRuler({
           const ty = pin.truth === null ? py : y(pin.truth);
           const tx = cx + (seatX - cx) * open;
           const atY = py + (ty - py) * open;
-          const seen = pin.truth !== null && open > 0.02;
+          const seen = pin.truth !== null && !pin.named && open > 0.02;
+          const value = pin.named && (pin.named.right || open > 0.5) ? pin.named.value : null;
           return (
             <g key={i} className={clock || opened > 0 ? undefined : "nbp-in"} data-numline-placed={i}>
               {shot > 0.05 ? (
@@ -266,9 +273,9 @@ export function BallparkRuler({
                   {shot > 0.1 ? <Star x={tx + 11} y={atY - 11} r={13} opacity={grow} /> : null}
                 </g>
               ) : null}
-              <circle cx={bx} cy={by} r={21.2 * (1 + 0.15 * grow)} fill={win ? "url(#nbp-badge-win)" : "url(#nbp-badge)"} stroke={win ? "url(#nbp-ring-gold)" : "url(#nbp-ring)"} strokeWidth={2 + grow} />
+              <circle cx={bx} cy={by} r={21.2 * (1 + 0.15 * grow)} fill={win ? "url(#nbp-badge-win)" : pin.named?.right ? "url(#nbp-named)" : "url(#nbp-badge)"} stroke={win ? "url(#nbp-ring-gold)" : pin.named && !pin.named.right ? "#ff8f6a" : "url(#nbp-ring)"} strokeWidth={2 + grow} />
               <circle cx={bx} cy={by} r={19.6 * (1 + 0.15 * grow)} fill="url(#nbp-gloss)" />
-              <text x={bx} y={by + 7.8} textAnchor="middle" fontSize={21.5} fontWeight={win ? 900 : 800} fill="#fff">{i + 1}</text>
+              <text x={bx} y={by + 7.8} textAnchor="middle" fontSize={value ? Math.min(20, Math.floor(64 / value.length)) : 21.5} fontWeight={win ? 900 : 800} fill="#fff" data-numline-landmark={pin.named?.right ? "" : undefined}>{value ?? i + 1}</text>
               {seen && pin.error !== null && open > (win ? 0.9 : 0.6) ? (
                 <text x={Math.min(width - 3, right + 13)} y={atY + 6} data-ruler-off={i} fontSize={width - right < 74 ? 16.5 : 18.5} fontWeight={700} fill={pin.close ? "#7cf5e0" : "#ffae7e"} opacity={span(open, win ? 0.9 : 0.6, 1)}>
                   {`${(pin.error * 100).toFixed(1)}%`}
@@ -298,7 +305,7 @@ export function BallparkRuler({
                 <path d={`M-20 -0.4H${right}`} stroke="#ffa044" strokeWidth={2.4} />
                 <circle cx={cx} cy={2} r={19.4} fill="#0a2236" opacity={0.3} />
                 <circle cx={cx} cy={0.2} r={17.9} fill="url(#nbp-ball)" stroke="url(#nbp-ring)" strokeWidth={2.4} />
-                <Handle x={Math.min(width - 14, right + 61) - layout.width * 0.43} w={layout.width * 0.43} />
+                {held ? null : <Handle x={Math.min(width - 14, right + 61) - layout.width * 0.43} w={layout.width * 0.43} />}
               </g>
             ) : null}
           </g>

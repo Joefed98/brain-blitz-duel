@@ -260,7 +260,8 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // "Game changes, Puzzles A" (26 Dec 2026, puzzlesA.ts): each game's shorter Normal clock.
   numhunt: 45_000,
   cups: 74_000,
-  numline: 90_000,
+  numpyramid: 70_000,
+  numline: 70_000,
   gravity: 120_000,
   spotdiff: 60_000,
   // Matchmaker's play (pairPlay, 22 Dec 2026) deals Normal on a 96 s clock.

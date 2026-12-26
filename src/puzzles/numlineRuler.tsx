@@ -36,6 +36,7 @@ import {
 } from "@/lib/duel/numline";
 import { numlineTenthsCrossed } from "@/lib/duel/numlineFx";
 import { ballparkLinesDealt } from "@/lib/duel/ballparkLines";
+import { nameAt, nameSpot, nameText, nameValueText } from "@/lib/duel/ballparkNames";
 import { ballparkBands, ballparkItemValue } from "@/lib/duel/numberRedesign";
 import { BALLPARK_STD_BULLSEYE, BALLPARK_STD_FULL, BALLPARK_STD_ZERO } from "@/lib/duel/standard/number";
 import type { NumlinePuzzleData, NumlineStageData } from "@/lib/duel/types";
@@ -198,13 +199,21 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   const ease = 1 - (1 - dropT) ** 3;
   const busy = locked || submitted.current || placements.length >= NUMLINE_TOTAL || view !== null || finish !== null;
   const item = stage.items[placedHere.length % NUMLINE_ITEMS] ?? "";
+  // ballparkRev 3 (ballparkNames.ts): this step's mark to name, or null where a number is placed.
+  const naming = placements.length < NUMLINE_TOTAL ? nameAt(stage, placedHere.length % NUMLINE_ITEMS) : null;
 
   const marks = placedHere.map((p, i) => {
+    const name = nameAt(stage, i);
+    if (name) {
+      const right = p === name.at;
+      // The mark stands where it was dealt; a right name's value stays with it, a wrong one's shows once the line is done.
+      return { you: name.at / NUMLINE_SCALE, truth: name.at / NUMLINE_SCALE, error: null, band: right ? ("full" as const) : ("none" as const), text: "", named: { right, value: nameValueText(stage, name) } };
+    }
     const you = p / NUMLINE_SCALE;
     const truth = rulerTruth(stage, stage.items[i] ?? "");
     const error = truth === null ? null : ballparkError(you, truth, data.numberClockRev);
     const band = error === null ? null : gapBand(error, bands);
-    return { you, truth, error, band, text: stage.items[i] ?? "" };
+    return { you, truth, error, band, text: stage.items[i] ?? "", named: undefined };
   });
   const within = marks.filter((m) => m.band === "bull" || m.band === "full").length;
 
@@ -231,7 +240,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
     setMarker(Math.round(share * NUMLINE_SCALE));
   };
   const down = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (busy) return;
+    if (busy || naming) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     const s = shareAt(event.clientY);
@@ -253,6 +262,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
       const rows = placementsRef.current.slice(s * NUMLINE_ITEMS, s * NUMLINE_ITEMS + NUMLINE_ITEMS);
       const st = data.stages[s]!;
       const got = rows.map((p, i) => {
+        if (nameAt(st, i)) return null;
         const t = rulerTruth(st, st.items[i] ?? "");
         return t === null ? null : gapBand(ballparkError(p / NUMLINE_SCALE, t, data.numberClockRev), bands);
       });
@@ -264,16 +274,26 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   placementsRef.current = placements;
 
   const place = () => {
-    if (busy || submitted.current || marker === null) return;
+    if (marker !== null && !naming) mark(marker);
+  };
+  /** Name the marked spot: sent as the picked value's own spot on the line. */
+  const pickName = (value: number) => {
+    if (!naming || busy) return;
+    const spot = nameSpot(stage, value);
+    soundCue(spot === naming.at ? "numline.bullseye" : "numline.wideMiss");
+    mark(spot);
+  };
+  const mark = (spot: number) => {
+    if (busy || submitted.current) return;
     setDragging(false);
-    const next = [...placements, marker];
+    const next = [...placements, spot];
     setPlacements(next);
     setMarker(null);
     const at = (next.length - 1) % NUMLINE_ITEMS;
     requestAnimationFrame(() =>
       gameFx("drop", box.current?.querySelector(`[data-numline-placed="${at}"]`) ?? null, { silent: true }),
     );
-    soundCue("numline.place");
+    if (!naming) soundCue("numline.place");
     visualFx("onPlace");
     if (next.length % NUMLINE_ITEMS === 0) dropLine(Math.floor((next.length - 1) / NUMLINE_ITEMS));
     if (next.length >= NUMLINE_TOTAL) {
@@ -284,6 +304,11 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
 
   // Desktop: ↑ ↓ (W/S) move the gold line 1 % (0.1 % with Shift), from the middle; Enter places.
   useGameKeys((kind, key, event) => {
+    if (naming) {
+      const choice = /^[1-4]$/.test(key) ? naming.choices[Number(key) - 1] : undefined;
+      if (choice !== undefined && kind === "down" && !busy && !event.repeat) pickName(choice);
+      return choice !== undefined || key === "Enter";
+    }
     const dir = directionOf(key);
     const vertical = dir === "up" ? 1 : dir === "down" ? -1 : 0;
     const used = vertical !== 0 || key === "Enter";
@@ -335,11 +360,13 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
     // Between lines the title is that line's own average; at the end, every number placed (the reveal's "Average off").
     const all = over ? placements.map((q, i) => {
       const line = data.stages[Math.floor(i / NUMLINE_ITEMS)]!;
+      if (nameAt(line, i % NUMLINE_ITEMS)) return null;
       const truth = rulerTruth(line, line.items[i % NUMLINE_ITEMS] ?? "");
       return truth === null ? null : ballparkError(q / NUMLINE_SCALE, truth, data.numberClockRev);
     }).filter((e): e is number => e !== null) : known.map((m) => m.error!);
     const average = all.length ? `${((all.reduce((a, b) => a + b, 0) / all.length) * 100).toFixed(1)}%` : null;
     const lost = clock !== null && clock.outcome.result !== "win";
+    const pick = naming && !busy ? naming : null;
     const short = size.height < 700;
     const placeTop = look.place.top;
     return (
@@ -356,9 +383,10 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
               minor={minor}
               labels={stage.markLabels ? (s) => fmt(stage.lo + s * (stage.hi - stage.lo)) : null}
               ends={endLabel}
-              pins={marks.map((m) => ({ you: m.you, truth: m.truth, error: m.error, close: m.band === "bull" || m.band === "full" }))}
+              pins={marks.map((m) => ({ you: m.you, truth: m.truth, error: m.error, close: m.band === "bull" || m.band === "full", named: m.named }))}
               opened={lost ? span(clock.p, 0.06, 0.4) : dropped ? ease : 0}
-              marker={markerShare !== null && (lost || !busy) ? markerShare : null}
+              marker={naming && (lost || !busy) ? naming.at / NUMLINE_SCALE : markerShare !== null && (lost || !busy) ? markerShare : null}
+              held={naming !== null}
               clock={clock}
               spread={spreadLabels}
             />
@@ -366,7 +394,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
           <div className="nbp-head" data-short={short ? "" : undefined} data-numline-item="">
             {dropped || over ? (
               average ? <p className="nbp-average"><b>{average}</b><span>Average error</span></p> : null
-            ) : <BallparkTitle key={placements.length} text={item} width={size.width} />}
+            ) : <BallparkTitle key={placements.length} text={naming ? "Name this mark" : item} width={size.width} />}
             <BallparkDots placed={placedHere.length} total={NUMLINE_ITEMS} at={busy ? null : placedHere.length} />
           </div>
           {lost ? (
@@ -377,7 +405,9 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
           ) : null}
           <NoInstructions />
           <PlayActions>
-            <PlayButton tone="amber" className="nbp-place" style={look.place} disabled={busy || marker === null} onClick={place}>Place</PlayButton>
+            {pick ? pick.choices.map((value, i) => (
+              <PlayButton key={`${placements.length}-${i}`} tone="amber" className="nbp-place nbp-name" data-numline-name={value} style={{ left: 11 + (i * (size.width - 22 + 8)) / pick.choices.length, top: look.place.top, width: (size.width - 22 - 8 * (pick.choices.length - 1)) / pick.choices.length, height: look.place.height }} onClick={() => pickName(value)}>{nameText(value)}</PlayButton>
+            )) : <PlayButton tone="amber" className="nbp-place" style={look.place} disabled={busy || marker === null} onClick={place}>Place</PlayButton>}
           </PlayActions>
           <p className="sr-only" role="status" data-numline-count="">
             Line {shownStage + 1} of {NUMLINE_STAGES}, {placedHere.length} of {NUMLINE_ITEMS} placed
