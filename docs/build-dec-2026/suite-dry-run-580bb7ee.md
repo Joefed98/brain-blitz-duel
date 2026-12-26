@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `580bb7ee`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 3 of 53 parts complete. So far 138 check entries: 18 pass, 119 fail, 1 timeout.**
+**Progress: 3 of 53 parts complete. So far 175 check entries: 28 pass, 143 fail, 4 timeout.**
 
 ## This pass
 
@@ -12,11 +12,11 @@ Order: first the entries that failed on `cc1efa80` and the checks that are new o
 
 The first page, for `cc1efa80`, is [suite-dry-run.md](suite-dry-run.md).
 
-The head has since moved again, to `af088b35`. This pass stays on `580bb7ee`.
+The head has since moved again, to `13eddb49` (810 files changed since `580bb7ee`). This pass stays on `580bb7ee`, so a failure here may already be fixed there.
 
 ## Early answer
 
-Of the first 120 entries re-run here (earlier failures and new checks), 16 pass and 104 still fail or time out. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8).
+Of 175 entries re-run so far (earlier failures and new checks first), 147 fail or time out and the other 28 pass. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
@@ -145,11 +145,40 @@ Of the first 120 entries re-run here (earlier failures and new checks), 16 pass 
 | play11 | arcade-fill-check.ts@1/3 | fail | 281 s | FAIL hover (Hover): 1 problem(s) | Killed at the time limit after 90 s page waits and listed layout problems; likely slowness, layout lines unconfirmed. | no | same first line |
 | play12 | bottom-clearance-check.ts@7/8 | fail | 318 s | FAIL spotdiff (Double Take): 1 problem(s) | Lists layout problems (may be real) besides a 90 s page wait that is likely slowness here. Not confirmed. | no | same first line |
 | play12 | arcade-fill-check.ts@2/3 | fail | 281 s | FAIL breaker (Breaker): 1 problem(s) | Killed at the time limit after a 90 s page wait; likely slowness here. Not confirmed. | no | same first line |
+| play13 | bottom-clearance-check.ts@8/8 | fail | 283 s | FAIL wordhunt (Forage): 1 problem(s) | Lists layout problems (may be real) besides a 90 s page wait that is likely slowness here. Not confirmed. | no | same first line |
+| play13 | arcade-fill-check.ts@3/3 | fail | 250 s | FAIL flip (Roofbound): 1 problem(s) | Roofbound at 390x844 leaves 3 rows of black strip below the world. A different failure from cc1efa80; reads as a small real layout gap, worth a look on a phone. | no | failed, differently |
+| play13 | celebrations-check.tsx | fail | 214 s | FAIL: 2 of 92 browser checks failed | 1 of 91 browser checks; only the summary read. Not confirmed. | no | same first line |
+| play14 | room-extras-check.ts | fail | 184 s | FAIL ping puzzle Box Six, 2 players, iphone11-app: ping overlaps play area ({"x":4,"y":100,"w":406,"h":705,"what":"play area"}) | The ping button overlaps the play area in the home-screen app (Box Six, Double Take). Could be a real layout fault; worth reading. | no | same first line |
+| play14 | desktop-geometry-check.tsx | fail | 237 s | FAIL tilt live 1366x768 DPR 1: canvas backing store 280px wide for 400px CSS at DPR 1 (want 400) | Tilt's live canvas is drawn at a lower resolution than it is shown on computer screens (for example 280 px for 400 px). Looks like a real fault, the same family as desktop-layout-check found earlier. | listed there as fixed | same first line |
+| play15 | arcade-room-practice-check.ts@1/3 | fail | 175 s | FAIL: 24 problems | 24 problems; only the summary read. Not confirmed. | no | same first line |
+| play15 | fission-repeat-check.ts | fail | 44 s | FAIL: 3 problems | 3 problems; only the summary read. Not confirmed. | no | same first line |
+| play15 | app-shell-check.ts | fail | 114 s | 59155 \|   if (error.error.name === "TimeoutError") | Playwright threw a timeout while reading a value; likely slowness here. Not confirmed. | still failing there | same first line |
+| play15 | practice-flow-check.ts@4/5 | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 6 other process(es) that carried its token) | Ran past the 300 s limit here. It failed on cc1efa80 too; the log shows no failing line, so most likely this container being slow or a step that never appears. Not settled. | no | failed, differently |
+| play17 | goal-line-check.ts@1/3 | fail | 116 s | FAIL lightup 320x568: no goal line drawn | Same Lamplighter missing goal line. | listed there as fixed | same first line |
+| play17 | goal-line-check.ts@2/3 | fail | 122 s | FAIL lightup 320x568: no goal line drawn | Same Lamplighter missing goal line. | listed there as fixed | same first line |
+| play17 | goal-line-check.ts@3/3 | fail | 118 s | FAIL lightup 320x568: no goal line drawn | Same Lamplighter missing goal line. | listed there as fixed | same first line |
+| play19 | arcade-device-bottom-check.ts@4/8 | fail | 232 s | FAIL bintoss (Swish): 1 problem(s) | Swish, Tempo, Wavefront layout problems listed, with a 90 s page wait. Not confirmed. | still failing there | same first line |
+| play20 | number-demos-check.ts@2/2 | fail | 91 s | FAIL kakuro: the intro's demo never submitted | The Kakuro intro demo never submits. Not confirmed. | no | same first line |
+| play21 | moments-intro-check.ts | fail | 167 s | FAIL swerve at 375×667: squeezed to 230 px the chips stay on one line (1), none of the 4 drops its word (the text shrinks to fit) | Intro layout: Swerve's chips drop no word, Vertigo's demo box is too short, and Box Six's framed demo leaves a 28 px empty band. Real layout differences from the check's limits. | still failing there | same first line |
+| play21 | cards-offline-stamps-check.ts | fail | 3 s | AssertionError: Expected values to be strictly equal: | A strictEqual on Cards offline stamps; likely newer Cards stamps. Not confirmed. | no | same first line |
+| play21 | landscape-check.ts | fail | 1 s | AssertionError: Meteor's turned frames drew text to check | Meteor turned sideways draws no text to check; likely the signed look removed it. Not confirmed. | listed there as fixed | same first line |
+| play21 | reveal-beat-check.ts | fail | 53 s | FAIL Box Six 390x844: the settled board is main's size ({"w":324,"h":324,"rMin":7.5600000000000005}, main {"sw":358,"sh":576,"w":328,"h":328,"boards":1,"rMin":7.14,"rMax":7.42}) | Box Six settled board is 324 px against main's 328 (1 of 3781). Not confirmed. | no | same first line |
+| play21 | three-switch-check.ts | fail | 315 s | error: goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5196/practice?game=tilt | Tilt never rendered and the dev server then refused connections; likely no 3D graphics or slowness here. Not confirmed. | no | same first line |
+| play22 | desktop-layout-check.ts@1/3 | fail | 558 s | FAIL Swish (bintoss, tall) 1440x900: canvas 296px wide for 424px CSS at pixel ratio 1 | Game canvases are drawn at lower resolution than their CSS size on desktop, and Cue Ball takes the tall layout, not rotate. Looks like a real fault; worth reading. | still failing there | same first line |
+| play22 | desktop-fairness-check.ts | fail | 162 s | FAIL: desktop fairness: 5 problem(s) | 6 problems; only the summary read. Not confirmed. | still failing there | same first line |
+| play22 | arena-world-check.ts@1/4 | fail | 242 s | FAIL: arena-world-check (part 1/4): 5 problem(s) | 2 problems; only the summary read. Not confirmed. | still failing there | same first line |
+| play23 | desktop-layout-check.ts@2/3 | fail | 246 s | FAIL Flightpath (bullseye, tall) 1440x900: canvas 296px wide for 424px CSS at pixel ratio 1 | Same desktop canvas size fault on other games. | still failing there | same first line |
+| play23 | desktop-layout-check.ts@3/3 | fail | 241 s | FAIL Bomb Defusal (bomb, wide) 1440x900: canvas 537px wide for 460px CSS at pixel ratio 1 | Same desktop canvas size fault; Cue Ball takes the tall layout, not rotate. | still failing there | same first line |
+| play26 | pattern-overhaul-iceslide-levels-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 6 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | no | same first line |
+| play26 | pattern-redesign-gravity-browser-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 3 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | no | same first line |
+| play26 | three-tilt-browser-check.ts | fail | 317 s | error: goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5192/practice?game=tilt | Tilt never rendered and the dev server then refused connections; likely no 3D graphics or slowness here. Not confirmed. | no | same first line |
 
 ## Ten slowest checks
 
 | Check | Part | Result | Time |
 | --- | --- | --- | --- |
+| offline-check.ts | play20 | pass | 741 s |
+| desktop-layout-check.ts@1/3 | play22 | fail | 558 s |
 | arcade-play-check.ts@2/5 | play2 | fail | 511 s |
 | arcade-play-check.ts@4/5 | play4 | fail | 502 s |
 | arcade-play-check.ts@1/5 | play1 | fail | 491 s |
@@ -158,8 +187,6 @@ Of the first 120 entries re-run here (earlier failures and new checks), 16 pass 
 | bottom-clearance-check.ts@2/8 | play7 | fail | 343 s |
 | bottom-clearance-check.ts@7/8 | play12 | fail | 318 s |
 | bottom-clearance-check.ts@4/8 | play9 | fail | 317 s |
-| bottom-clearance-check.ts@3/8 | play8 | fail | 308 s |
-| d3-attention-ladder-check.ts | g | timeout | 300 s |
 
 ## Every check by name
 
@@ -396,31 +423,101 @@ Of the first 120 entries re-run here (earlier failures and new checks), 16 pass 
 | bottom-clearance-check.ts@7/8 | fail | 317.7 s |
 | arcade-fill-check.ts@2/3 | fail | 281.4 s |
 
-### play13 (0 of 5 run)
+### play13 (3 of 5 run, 3 entries, 12.5 min)
 
-### play14 (0 of 5 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| bottom-clearance-check.ts@8/8 | fail | 283.4 s |
+| arcade-fill-check.ts@3/3 | fail | 249.6 s |
+| celebrations-check.tsx | fail | 214.2 s |
 
-### play15 (0 of 7 run)
+### play14 (3 of 5 run, 3 entries, 9.2 min)
 
-### play17 (0 of 8 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| room-extras-check.ts | fail | 184.4 s |
+| desktop-geometry-check.tsx | fail | 237.2 s |
+| countdown-preview-check.ts@2/2 | pass | 132.2 s |
 
-### play18 (0 of 6 run)
+### play15 (5 of 7 run, 5 entries, 14.0 min)
 
-### play19 (0 of 4 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| arcade-room-practice-check.ts@1/3 | fail | 175.2 s |
+| fission-repeat-check.ts | fail | 43.6 s |
+| app-shell-check.ts | fail | 113.8 s |
+| practice-flow-check.ts@1/5 | pass | 206.6 s |
+| practice-flow-check.ts@4/5 | timeout | 300.1 s |
 
-### play20 (0 of 6 run)
+### play17 (4 of 8 run, 4 entries, 9.3 min)
 
-### play21 (0 of 30 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| goal-line-check.ts@1/3 | fail | 116.1 s |
+| goal-line-check.ts@2/3 | fail | 121.7 s |
+| goal-line-check.ts@3/3 | fail | 117.8 s |
+| practice-flow-check.ts@3/5 | pass | 204.4 s |
 
-### play22 (0 of 5 run)
+### play18 (1 of 6 run, 1 entries, 2.3 min)
 
-### play23 (0 of 5 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| demo-intro-check.ts@1/6 | pass | 137.0 s |
+
+### play19 (1 of 4 run, 1 entries, 3.9 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| arcade-device-bottom-check.ts@4/8 | fail | 231.9 s |
+
+### play20 (5 of 6 run, 5 entries, 23.4 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| offline-check.ts | pass | 741.1 s |
+| arcade-device-bottom-check.ts@5/8 | pass | 225.3 s |
+| number-demos-check.ts@2/2 | fail | 90.7 s |
+| practice-flow-check.ts@2/5 | pass | 198.9 s |
+| practice-flow-check.ts@5/5 | pass | 147.0 s |
+
+### play21 (7 of 30 run, 7 entries, 9.1 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| moments-intro-check.ts | fail | 166.6 s |
+| cards-offline-stamps-check.ts | fail | 2.5 s |
+| landscape-check.ts | fail | 1.0 s |
+| offline-start-check.ts | pass | 3.9 s |
+| reveal-beat-check.ts | fail | 53.2 s |
+| staged-demos-check.ts | pass | 3.1 s |
+| three-switch-check.ts | fail | 315.2 s |
+
+### play22 (3 of 5 run, 3 entries, 16.0 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| desktop-layout-check.ts@1/3 | fail | 557.7 s |
+| desktop-fairness-check.ts | fail | 162.4 s |
+| arena-world-check.ts@1/4 | fail | 241.7 s |
+
+### play23 (2 of 5 run, 2 entries, 8.1 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| desktop-layout-check.ts@2/3 | fail | 245.7 s |
+| desktop-layout-check.ts@3/3 | fail | 241.1 s |
 
 ### play24 (0 of 5 run)
 
 ### play25 (0 of 4 run)
 
-### play26 (0 of 9 run)
+### play26 (3 of 9 run, 3 entries, 15.3 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| pattern-overhaul-iceslide-levels-check.ts | timeout | 300.1 s |
+| pattern-redesign-gravity-browser-check.ts | timeout | 300.1 s |
+| three-tilt-browser-check.ts | fail | 316.8 s |
 
 ### play27 (0 of 4 run)
 
