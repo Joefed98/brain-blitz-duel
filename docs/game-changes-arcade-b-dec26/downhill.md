@@ -25,6 +25,8 @@ the target time.
 - **The tilt button is back.** It has stood behind the header on a real phone screen since it moved to the corner of the play area
   (`src/lib/deskFrame/playCorner.ts` measured from the top of the screen, not from under the header), so nobody could see or tap
   it. The flags stand beside it, so both now measure from under the header. This shows on `downhillRev` 3 rounds too; it is drawing only.
+  `src/puzzles/racing.tsx` (Apex) uses the same helper for its push button, but only its right and bottom, which did not change,
+  so that button should stay where it is. Worth a glance on the merged branch: Apex was not opened here.
 
 Not taken: 50 for the clean gates and 50 for the time (the starting point). At 60 and 40, a clean gate on Normal is 2 points and
 so is a second, which is easy to say and makes one lost gate worth exactly a second of speed.
@@ -38,10 +40,10 @@ so is a second, which is easy to say and makes one lost gate worth exactly a sec
 | Gates (before) | 25 (40) | 30 (48) | 33 (54) | 36 (60) |
 | Linked runs of four | 0 | 2 | 3 | 4 |
 | Target time, about | 56 s | 50 s | 47 s | 44 s |
-| No push and no tuck, clean | 59 s | 53 s | | |
+| Clean, but no push and no tuck | not timed | 51 to 54 s | not timed | not timed |
 
 Bots held to a person's reactions on Normal (middle of six courses): weak 122, average 148, good 166, very good 183. On the old
-stamp the same bots all scored 150 to 166. (These ran with the target about 1.5 seconds tighter than it now is.)
+stamp the same six kinds of bot all scored between 150 and 166, and the weak and the average one both got 150. (These ran with the target about 1.5 seconds tighter than it now is.)
 
 ## 4. Round length
 
@@ -50,7 +52,8 @@ stamp the same bots all scored 150 to 166. (These ran with the target about 1.5 
 | The run's clock | 120 s | 75 s |
 | Average bot on Normal, on the hill | 103 s | 63 s |
 | Weak bot on Normal | 112 s | 70 s |
-| The proved run's slowest finish, on Easy | 81.6 s | @NEWSLOW |
+| The proved run's slowest finish, on Easy | 81.6 s (4 courses) | 50.9 s (all 60 courses) |
+| The same on Normal | 73.9 s (4 courses) | 46.5 s (all 60 courses) |
 
 ## 5. Trial numbers
 
@@ -116,13 +119,56 @@ compared with `DOWNHILL_REV` (both mean "down the mountain"); the oracle also ha
 
 ## 7. Checks
 
-@CHECKS
+All run locally, on this branch. `tsc --noEmit` passes. eslint on the changed files finds only the errors already there at the base.
+
+| Check | Result |
+|---|---|
+| arcade-b-check, downhill, all four levels | pass (56 of 56 checks a level) |
+| arcade-b-check --full, Easy and Normal | pass (60 of 60 courses at 200 on each) |
+| arcade-b-check --full, Hard and Expert | not finished (stopped to free memory). The deal builder kept only courses its proof took to 200 through the same grade: 60 and 54 |
+| arcade-b-legacy-check, downhill | pass (40 of 40 frozen runs) |
+| arcade-standard-check, downhill | pass (the first run failed: the new part stated no item count; stated, run again) |
+| arcade-self-replay-check, downhill's seven entries, 10 rounds each | pass |
+| replay-check | pass (421 runs in replay-runs.json) |
+| downhill-check | pass (the first run failed on the same item count) |
+| downhill-looks-check | pass |
+| three-downhill-check | pass |
+| three-tilt-check, vertigo-tilt-check | pass |
+| sports-controls-check, downhill | pass |
+| sports-gameplay-check, downhill | pass |
+| sports-2-controls-legacy-check | pass |
+| staged-demos-check, downhill | pass |
+| slipstream-check | pass |
+| score-row-check, score-bug-check, round-end-check | pass |
+| reveal-score-check | pass |
+| game-guide-check | pass |
+| game-catalogue-check | pass (the first run failed: the catalogue was not rebuilt; rebuilt, run again) |
+| practice-bests-check, no-overcharge-check, no-run-check, round-max-check, arcade-batch4-check | pass |
+| intro-score-text-check, arcade-help-bands-check, clock-display-check, design-lint-check, ink-live-bottom-check | pass |
+| arcade-fx-check | not finished (stopped to free memory; it had printed nothing yet) |
+| arcade-play-check, downhill | **fail, twice, before play began**: the page did not open in 60 s, then the browser tab crashed. Memory was short both times, but nothing was judged, so this is still to be proved |
+| practice-challenges-check | fail, the same two lines as at the base (Sudoku speed, Countdown speed); nothing of Downhill's |
+| score-row-other-check | fail, the same line as at the base (three games with more than four parts) |
+| presentation-geometry-check | fail, the same line as at the base (Mini Sudoku's grids) |
+| practice-switch-check | timeout: a page reload passed 30 s; no assertion had failed before it |
+| moments-intro-check | not finished (stopped part way): it had failed on Gravity, Swerve and Vertigo, with nothing said of Downhill. Not compared with the base |
+| small-text-check, d6-sports-levels-check | not finished (stopped); neither plays Downhill |
 
 ## 8. Pictures
 
-`downhill-before.png` and `downhill-after.png`: Normal, 390 × 844, real play at the same tick (21.7 s), each with gates missed on
-the way. Before, nothing on the screen says so.
+`downhill-before.png` and `downhill-after.png`: Normal, 390 × 844, the same moment (21.7 s) of a scripted run with gates missed on
+the way. Before, nothing on the screen says so. They come from the screenshot tool, which leaves out the app's header; in the app the
+flags and the tilt button stand just under it (looked at in a built copy of the app at 390 × 844 and 375 × 667).
 
 ## 9. Not done, or not certain
 
-@OPEN
+- **Still to run on the merged branch**: arcade-play-check (downhill), arcade-fx-check, arcade-b-check --full on Hard and Expert,
+  practice-switch-check, moments-intro-check, arcade-device-bottom-check, bottom-clearance-check, no-wrap-check and theme-check.
+- **Not tried on a phone**, nor on the computer layout. The flags' size and the moment one blows off are the things to look at.
+- Expert has 54 proved courses, one short of the 55 aimed for (40 is the floor).
+- The bots were measured before the target time was made about 3 % kinder; their Time points are a little low here.
+- The bots are weaker than a good player on Hard and Expert (the best planning bots miss five or six gates), so how hard those
+  levels feel is for Joe's thumb to say.
+- The finish board with three pennants was looked at on its own page, at 375 px wide, not at the end of a played round.
+- In the intro check one tool noted that the flags' boxes differ from the play screen's. It pairs them by whether they are lit; their
+  places and sizes are the same.
