@@ -32,6 +32,7 @@ import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import studio  # noqa: E402
+import shop_print  # noqa: E402
 from studio import hexc  # noqa: E402
 
 MASTERS = ROOT / "docs/art/blender/card-arts"
@@ -1534,7 +1535,7 @@ def published_name(item, layer=None):
     showpieces()
     import shop_arts
 
-    version = 7 if item in shop_arts.SHINE or item in shop_arts.NAMES else 6 if item in shop_arts.POLISH else 5
+    version = 8 if item in shop_print.CARDS else 7 if item in shop_arts.SHINE or item in shop_arts.NAMES else 6 if item in shop_arts.POLISH else 5
     if item in shop_arts.NAMES:
         return f"nc{version}.{item.removeprefix('name-colour.')}.webp"
     if item in shop_arts.ARTS:
@@ -1572,6 +1573,7 @@ PUBLIC_Q = {
 def publish(item, layer, im):
     key = f"{item}.{layer}" if layer else item
     im.info.pop("webp_quality", None)
+    im = shop_print.finish(item, im)
     q = PUBLIC_Q.get(key, 86)
     while len(data := webp(im, q)) > 78 * 1024:  # the limit is 80 KB a piece (cosmetic-redraws-check)
         q -= 4

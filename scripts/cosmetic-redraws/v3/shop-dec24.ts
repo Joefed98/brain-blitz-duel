@@ -1,6 +1,6 @@
 /**
  * The shop art build (Joe, 24 Dec 2026; docs/design/shop-art-dec24/): forty weak items built again as modelled, lit
- * scenes, and four new ones. Each item listed here draws its new render (card-art7 / frame7 / nc7: a new file name, so
+ * scenes, and four new ones. Each item listed here draws its new render (card-art7/8, frame7/8, nc7: a new file name, so
  * no phone keeps the old picture) through the third pass's composers. Its scene is in scripts/identity-art/shop_*.py.
  */
 import type { Showpiece } from "./showpieces";
@@ -57,6 +57,11 @@ export const SHOP_NAMES: readonly string[] = ["name-colour.chrome", "name-colour
 
 // The shine pass (25 Dec 2026, docs/design/shop-art-dec24/shine/) redid every one of them: colour, light and gleam.
 const VERSION = 7;
-export const shopArtPiece = (id: string): string | null => (SHOP_CARD_ARTS[id] ? `card-art${VERSION}.${short(id)}` : null);
-export const shopFramePiece = (id: string): string | null => (SHOP_FRAMES[id] ? `frame${VERSION}.${short(id)}` : null);
+// Give the remodelled pieces fresh URLs without invalidating unrelated wearables.
+const remodelled = new Set([
+  "card-art.tier.charge", "card-art.lava", "card-art.maple-dusk", "card-art.frost",
+  "frame.s1-surge", "frame.championship", "frame.firebird", "frame.gold",
+]);
+export const shopArtPiece = (id: string): string | null => (SHOP_CARD_ARTS[id] ? `card-art${remodelled.has(id) ? 8 : VERSION}.${short(id)}` : null);
+export const shopFramePiece = (id: string): string | null => (SHOP_FRAMES[id] ? `frame${remodelled.has(id) ? 8 : VERSION}.${short(id)}` : null);
 export const shopNamePiece = (id: string): string | null => (SHOP_NAMES.includes(id) ? `nc${VERSION}.${short(id)}` : null);
