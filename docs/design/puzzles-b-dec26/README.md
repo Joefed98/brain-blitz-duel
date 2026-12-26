@@ -190,3 +190,12 @@ Old lines start with `-`, new ones with `+`. No assertion was removed and no lim
 +pinPrePuzzlesB(true);
 +
 ```
+## Checks (all run locally, none by Actions)
+
+**New, 10 of 10 runs each:** blueprint-kept, turntable-trains, pipeline-auto, push-walk, codebreaker-probes, trail-excursion.
+
+**Pass:** tsc, puzzles-b-legacy (all six), blueprint, blueprint-checked, turntable-gears, turntable-turns, rings5, pipeline-valve, pipes, pipes-undo, speed-pipes-nov7, pattern-overhaul-pipes, pattern-overhaul-pipes-levels, push-plate, pattern-overhaul-push, pattern-redesign-push, codebreaker, codebreaker-agreed, trail, logic-agreed-b-legacy, logic-review-fixes, logic-current, logic-overhaul-2, logic-dec22 (Trail only; the whole check ran past 100 s), staged-demos, intro-demo, pattern-demos, logic-demos, logic2-demos, demo-intro (in parts), intro-score-text, intro-category-line, game-guide, game-catalogue, level-clocks, clock-display, difficulty, category-pool, round-max, puzzle-bands-depth, practice-goals, practice-challenge-fit, practice-bests, score-row, puzzle-notes, partial-credit, comebacks2-legacy, depth4, expansion-e9, attention-redesign, pattern-attention-speed-review-fixes, phone-notes, app-moments, play-control-clearance, puzzle-surface, haptics, sound-moments, design-lint, ci-shards, no-side-effect-imports, server-input, public-ids, server-task, offline-phone-grade, first-paint, reveal-score, theme and no-wrap (the screens of these games).
+
+**Fail, with the same failures on the base branch:** practice-challenges, scoring-bands, standard-pattern, standard-logic, standard-live (its own player has no answer for Blueprint, Turntable or Codebreaker), deal-identity (the "16 whole rooms" line), pattern-logic-pictures (Safe), pattern-overhaul-demos, pattern-overhaul-push-levels, puzzle-frame, puzzle-input-tuning, desktop-buttons, stage-state-reload, depth-topup, scoring-rev3, standard-number, logic-levels, moments-intro, goal-line (Lamplighter), small-text (Matchmaker), hud-contrast.
+
+**Built production server:** 20 room seeds of each game on Normal deal exactly as the source does. Perfect play scores 200 on Blueprint, Heave, Pipeline, Turntable and Codebreaker; Trail scores 180 there because that run sends no recorded drafts, and 200 with them in trail-excursion-check.
