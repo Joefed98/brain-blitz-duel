@@ -13,10 +13,13 @@
 import { blueprintShadows, encodeBlueprintLog, replayBlueprint, type BlueprintEvent, type BlueprintPuzzleData } from "../src/lib/duel/blueprint";
 import { BLUEPRINT_HARD_PEAKS } from "../src/lib/duel/blueprint.server";
 import { blueprintLevelOf } from "../src/lib/duel/blueprintLevels";
+import { pinPrePuzzlesB } from "../src/lib/duel/puzzlesB";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { DEC22_LEVELS, FULL, checker, is200, partsOf, practiceGrade, roomDeal, roomGrade } from "./pattern-dec22-lib";
 
 const c = checker("blueprint-checked-check");
+// This check pins the stamp before Puzzles B (blueprint-kept-check proves blueprintRev 3).
+pinPrePuzzlesB(true);
 const SEEDS = FULL ? 1_000 : 300;
 const STEP = 1_500;
 

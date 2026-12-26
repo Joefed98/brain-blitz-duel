@@ -355,7 +355,7 @@ function Bulb({ x, y, lit }: { x: number; y: number; lit: boolean }) {
   );
 }
 
-function BluePanel({ X, i, view, deal, mine, cells, lamp, out = false, lost = false }: { X: BlueLayout; i: number; view: BlueprintView; deal: BlueDeal; mine: readonly number[] | null; cells: Cells; lamp: "lit" | "free" | null; out?: boolean; lost?: boolean }) {
+function BluePanel({ X, i, view, deal, mine, cells, lamp, matched = false, out = false, lost = false }: { X: BlueLayout; i: number; view: BlueprintView; deal: BlueDeal; mine: readonly number[] | null; cells: Cells; lamp: "lit" | "free" | null; matched?: boolean; out?: boolean; lost?: boolean }) {
   const lit = cells === "live";
   const x = blueCardX(X, i), head = X.cardH < 160 ? 33 : 36;
   const goal = blueprintViewGrid(view, { front: deal.front, side: deal.side, top: deal.top }, deal.n, deal.hm);
@@ -379,7 +379,7 @@ function BluePanel({ X, i, view, deal, mine, cells, lamp, out = false, lost = fa
             <path d={`M${at.x + 1.5} ${at.y + at.height - 1.5}L${at.x + at.width - 1.5} ${at.y + 1.5}`} stroke={INK.wantRim} strokeWidth={1} opacity={0.85} />
           </g>,
         );
-      } else if (want) squares.push(<rect key={key} data-blu-cell="cast" {...at} fill={lit ? INK.cast : INK.match} stroke={INK.white} strokeWidth={1.2} opacity={cells === "stale" ? 0.5 : 1} />);
+      } else if (want) squares.push(<rect key={key} data-blu-cell="cast" {...at} fill={matched ? INK.gold : lit ? INK.cast : INK.match} stroke={INK.white} strokeWidth={1.2} opacity={cells === "stale" ? 0.5 : 1} />);
       else
         squares.push(
           <g key={key} data-blu-cell="extra" opacity={cells === "stale" ? 0.5 : 1}>
@@ -445,9 +445,13 @@ export interface BlueBoardProps {
   onPick?: ((c: number) => void) | undefined;
   onLamp?: ((v: BlueprintView) => void) | undefined;
   onTurn?: ((by: number) => void) | undefined;
+  /** A flick down on a stack takes its top cube (blueprintRev 3). */
+  onTake?: ((c: number) => void) | undefined;
+  /** The stack standing matches every shadow and is kept: the cast squares turn gold (blueprintRev 3). */
+  matched?: boolean;
 }
 
-export function BlueBoard({ X, deal, heights, atCheck, stale, lamp, lamps, picked, spare = null, turn, dropped, clock, onPick, onLamp, onTurn }: BlueBoardProps) {
+export function BlueBoard({ X, deal, heights, atCheck, stale, lamp, lamps, picked, spare = null, turn, dropped, clock, onPick, onLamp, onTurn, onTake, matched = false }: BlueBoardProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const goldCanvas = useRef<HTMLCanvasElement>(null);
   /** Where the platform stands now, and the finger's own turn while it drags. */
@@ -533,7 +537,13 @@ export function BlueBoard({ X, deal, heights, atCheck, stale, lamp, lamps, picke
       paint.current();
       return;
     }
-    if (Math.hypot(dx, e.clientY - d.y) > 14) return;
+    const dy = e.clientY - d.y;
+    if (onTake && dy > 22 && Math.abs(dx) < dy * 0.6) {
+      const c = bluePick(X, turn, heights, d.x - r.left, d.y - r.top);
+      if (c >= 0) onTake(c);
+      return;
+    }
+    if (Math.hypot(dx, dy) > 14) return;
     const c = bluePick(X, turn, heights, e.clientX - r.left, e.clientY - r.top);
     if (c >= 0) onPick?.(c);
   };
@@ -554,7 +564,7 @@ export function BlueBoard({ X, deal, heights, atCheck, stale, lamp, lamps, picke
         </defs>
         {views.map((v, i) => {
           const live = deal.live || (lamp === v && clock?.outcome.result !== "loss");
-          return <BluePanel key={v} X={X} i={i} view={v} deal={deal} mine={live || clock ? (clock?.outcome.result === "loss" && !deal.live ? atCheck : heights) : atCheck} cells={live ? "live" : stale && !clock ? "stale" : atCheck ? "checked" : "goal"} lamp={deal.live || lamp === v || (won && lamps) ? "lit" : lamps ? "free" : null} out={clock?.outcome.result === "loss" && v !== (lamp ?? 0)} lost={clock?.outcome.result === "loss"} />;
+          return <BluePanel key={v} X={X} i={i} view={v} deal={deal} mine={live || clock ? (clock?.outcome.result === "loss" && !deal.live ? atCheck : heights) : atCheck} cells={live ? "live" : stale && !clock ? "stale" : atCheck ? "checked" : "goal"} matched={matched} lamp={deal.live || lamp === v || (won && lamps) ? "lit" : lamps ? "free" : null} out={clock?.outcome.result === "loss" && v !== (lamp ?? 0)} lost={clock?.outcome.result === "loss"} />;
         })}
       </svg>
       {clock ? <BlueBeams X={X} clock={clock} views={views} heights={heights} turn={turn} keep={lamp ?? 0} /> : null}

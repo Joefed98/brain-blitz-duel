@@ -510,6 +510,8 @@ export const DEAL_PINS = {
   roomPreJoulzFinal: { texts: false },
   /** puzzlesA.ts: Ballpark, Integer Pyramid, Ascend, Lookout and Three Cups before "Game changes, Puzzles A" (26 Dec 2026). */
   prePuzzlesA: { texts: true },
+  /** puzzlesB.ts: Blueprint, Heave, Pipeline, Turntable, Codebreaker and Trail before the roster review's changes (26 Dec 2026). */
+  prePuzzlesB: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

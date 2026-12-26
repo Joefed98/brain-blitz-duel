@@ -9,6 +9,7 @@ import { decodePushSolution, encodePushMoves, movePusher, pushShutters, replayPu
 import { replayPushAnswer } from "../src/lib/duel/pushAnswer";
 import { PUSH_PLATE_BANK } from "../src/lib/duel/pushPlateBank.server";
 import { readPlateBoard } from "../src/lib/duel/pushPlates.server";
+import { pinPrePuzzlesB } from "../src/lib/duel/puzzlesB";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import type { PushPuzzleData, SlideDir } from "../src/lib/duel/types";
 import { PUSH_PLATE_FULL_BY_S, PUSH_PLATE_LEVELS } from "../src/lib/levels/pattern/push.levels";
@@ -17,6 +18,7 @@ import { routeFacts, sectionOf } from "./push-plate-bank";
 import { solvePlates, type PlateBoard } from "./push-plate-solve";
 
 const c = checker("push-plate-check");
+pinPrePuzzlesB(true); // 26 Dec 2026: rooms deal pushRev 6 (push-walk-check proves it); this check stays on pushRev 5.
 const enc = (steps: readonly PushLogStep[]) => encodePushMoves(steps as SlideDir[]);
 const plate = (p: PushPuzzleData): PlateBoard => ({ walls: p.walls, targets: p.targets, crates: p.crates, pusher: p.pusher, gold: p.goldCrate!, gates: p.gates! });
 const walk = (p: PushPuzzleData) => walkPushSolution(p.walls, p.pusher, p.crates, decodePushSolution(p.solution!), pushShutters(p));

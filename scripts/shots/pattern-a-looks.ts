@@ -48,9 +48,9 @@ async function shoot(game: string, level: string, [w, h]: [number, number], scen
   const { page, errors, look, close } = await openLook(browser, server.origin, game, level, w, h, { seed: SEED, dpr: DPR, reduced: REDUCED });
   try {
     if (scene === "start") await page.screenshot({ path: `${base}-start.png` });
-    else if (scene === "play") {
-      const ok = await look("mid");
-      await page.screenshot({ path: `${base}-play.png` });
+    else if (scene === "play" || scene === "kept") {
+      const ok = await look(scene === "play" ? "mid" : "kept");
+      await page.screenshot({ path: `${base}-${scene}.png` });
       if (!ok) console.log(`${game}: no look hook`);
     } else {
       const kind = scene.endsWith("win") ? "win" : "loss";

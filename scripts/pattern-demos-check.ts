@@ -54,6 +54,8 @@ const { mergePuzzle, splitPuzzle } = await import("../src/lib/duel/secrets");
 const { practiceTrustedMs } = await import("../src/lib/duel/practiceReceipt");
 const { PATTERN_DEC22_STAMPS } = await import("../src/lib/duel/patternDec22");
 const { UNBLOCK_BANK } = await import("../src/lib/duel/unblockBank.server");
+// 26 Dec 2026: rooms deal pipesRev 7, whose intro is the staged demo (staged-demos-check); the bundled demos stay on pipesRev 6.
+(await import("../src/lib/duel/puzzlesB")).pinPrePuzzlesB(true);
 const { INTRO_MS } = await import("../src/lib/duel/types");
 const { puzzlePrepMs, puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
 const { decodeMoves } = await import("../src/lib/duel/unblock");

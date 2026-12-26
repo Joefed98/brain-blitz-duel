@@ -28,7 +28,7 @@ import { isTopsy, replayTopsyPuzzle, topsyLevelSettings } from "../topsy";
 import { TOPSY_NORMAL_FULL_BY_S, usesTopsyLine } from "../topsyLine";
 import { JUMBLED_MOVABLE, jumbledInPlace, replayGradientAnswer } from "../jumbled";
 import { decodeRingTaps, freshOffsets, replayRings, ringColour, ringsApply } from "../rings";
-import { GEAR_FULL_BY_MS, GEAR_STD, GEAR_STD_TURNS, gearDealOf, gearOnMarks, gearPar, gearTrain, gearTurnsCredit, gearTurnsRules, gearUnfinishedCredit, replayGear } from "../ringsGear";
+import { GEAR_FULL_BY_MS, GEAR_STD, GEAR_STD_TURNS, gearDealOf, gearOnMarks, gearPar, gearTrainOf, gearTurnsCredit, gearTurnsRules, gearUnfinishedCredit, replayGear } from "../ringsGear";
 import { decodeFlowPaths, flowCellCount, flowFillTotal, flowGrid, flowSquares, verifyFlow } from "../flow";
 import { decodeSides, pipesDims, rotateMask, tileOpenings } from "../logic";
 import { usesPipesPlaced } from "../speedPipesNov7";
@@ -540,7 +540,7 @@ const turntable: StandardGame = {
   },
   parts: (puzzle, draft) => {
     const gear = gearDealOf(puzzle as Of<"rings">);
-    if (gear && gearTurnsRules(puzzle as Of<"rings">)) return Math.max(0, gear.par - (gearPar(gearTrain(gear.level), replayGear(gear, draft).pos) ?? gear.par));
+    if (gear && gearTurnsRules(puzzle as Of<"rings">)) return Math.max(0, gear.par - (gearPar(gearTrainOf(gear), replayGear(gear, draft).pos) ?? gear.par));
     if (gear) return Math.max(0, replayGear(gear, draft).onMarks - gearOnMarks(gear.start));
     return ringsSolvedSegments(puzzle as Of<"rings">, draft).done;
   },

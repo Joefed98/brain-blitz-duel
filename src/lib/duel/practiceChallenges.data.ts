@@ -231,7 +231,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Pipeline (pipes): 150 + speed 30 (52 s) + turns 20 (par) (pipesRev 6, 22 Dec 2026: the released water).
   ch("pipes", "No leaks", "Connect every pipe.", "C", "finish", false, all(FIN)),
   ch("pipes", "Plumber’s par", "Connect every pipe in par turns.", "C", "par", false, bonus(20)),
-  ch("pipes", "Mains pressure", "Fill a Hard network within 72 s.", "H", "speed", false, speed(30, 72)),
+  ch("pipes", "Mains pressure", "Fill a Hard network within 56 s.", "H", "speed", false, speed(30, 56)),
   // Heave (push): 150 + speed 25 (45 s) + gold crate 10 + pushes 15 (par).
   ch("push", "Gold standard", "Score 200 in the warehouse.", "C", "perfect", false, score(200)),
   ch("push", "Heavy lifting", "Finish in par moves.", "C", "par", false, all(FIN, eff(20))),

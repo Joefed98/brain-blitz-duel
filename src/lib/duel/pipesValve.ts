@@ -7,12 +7,17 @@
  * `drainMs` (the wet pipes stay locked while it does), every pipe keeping its turn. Water with nowhere left to go before
  * every pipe is wet shuts and drains the same way. Water moves before a turn made at the same millisecond.
  * The source is the valve: it is dealt as it lies in the solution and never turns.
+ *
+ * pipesRev 7 (26 Dec 2026): a board with `autoOpenMs` opens by itself then, if the player hasn't. From then on the water
+ * also comes back by itself `restMs` after every drain, so an open end left near the valve buys no dry time, and each
+ * spill counts as `spillTurns` turns. A board without them runs exactly as before.
  */
-import { roomFor, timeDigits } from "./longRound";
+import { inLongRound, roomFor, timeDigits } from "./longRound";
 import { pipesDims, rotateMask, tileOpenings, PIPE_BITS, PIPE_E, PIPE_N, PIPE_S, PIPE_W } from "./logic";
 import type { PipesPuzzleData, PipeTile } from "./types";
 
 export const PIPES_REV_VALVE = 6;
+export const PIPES_REV_AUTO = 7;
 /** How far a log may run past the time the server measured (a slow connection or clock). */
 export const PIPES_CLOCK_SLACK_MS = 2_000;
 /** Most events a log keeps (an answer stays inside the grader's 4,000 characters). */
@@ -44,11 +49,13 @@ export interface PipesWater {
   /** Each wet pipe and when the water reached it. */
   wet: Map<number, number>;
   water: "off" | "on" | "drain";
-  /** When the water next moves on, or the drain ends. */
+  /** When the water next moves on, or the drain ends; while it is off, when it opens by itself (null: only by hand). */
   nextAt: number | null;
   /** The dry pipes it reaches then. */
   front: number[];
   turns: number;
+  /** What par counts: the turns, and pipesRev 7's `spillTurns` for each spill. */
+  counted: number;
   spills: number;
   /** Where the last spill was, while it drains. */
   spilled: number[];
@@ -63,7 +70,11 @@ export function runPipes(puzzle: PipesPuzzleData, events: readonly PipesEvent[],
   const { cols, rows } = pipesDims(puzzle);
   const dealt = puzzle.tiles.map((t) => tileOpenings(t));
   const layer = Math.max(1, puzzle.layerMs ?? 1_000), drain = Math.max(1, puzzle.drainMs ?? 3_000);
-  const s: PipesWater = { sides: [...dealt], wet: new Map(), water: "off", nextAt: null, front: [], turns: 0, spills: 0, spilled: [], filledAt: null, openedAt: null };
+  // Practice with no clock (longRound.ts): nothing comes on a timer, so the valve opens by hand only, as on pipesRev 6.
+  const auto = inLongRound() ? null : (puzzle.autoOpenMs ?? null);
+  // Water that comes back by itself would run for ever: it stops with the clock.
+  if (auto !== null) until = Math.min(until, puzzle.timeLimitMs ?? 120_000);
+  const s: PipesWater = { sides: [...dealt], wet: new Map(), water: "off", nextAt: auto, front: [], turns: 0, counted: 0, spills: 0, spilled: [], filledAt: null, openedAt: null };
   let edge: number[] = [];
   let resetNext = false;
   /** What the water at the edge meets: the pipes it can enter and the pipes with an opening nothing answers. */
@@ -86,13 +97,21 @@ export function runPipes(puzzle: PipesPuzzleData, events: readonly PipesEvent[],
     s.nextAt = at + drain;
     edge = [];
   };
+  const letIn = (at: number) => {
+    s.water = "on";
+    s.openedAt ??= at;
+    s.wet.set(puzzle.source, at);
+    edge = [puzzle.source];
+    s.nextAt = at + layer;
+  };
   const move = () => {
     const at = s.nextAt!;
+    if (s.water === "off") return letIn(at);
     if (s.water === "drain") {
       s.wet.clear();
       s.spilled = [];
       s.water = "off";
-      s.nextAt = null;
+      s.nextAt = auto === null ? null : Math.max(auto, at + (puzzle.restMs ?? 0));
       if (resetNext) turnBack();
       resetNext = false;
       return;
@@ -120,12 +139,7 @@ export function runPipes(puzzle: PipesPuzzleData, events: readonly PipesEvent[],
     run(e.t);
     if (s.filledAt !== null) break;
     if (e.k === "open") {
-      if (s.water !== "off") continue;
-      s.water = "on";
-      s.openedAt ??= e.t;
-      s.wet.set(puzzle.source, e.t);
-      edge = [puzzle.source];
-      s.nextAt = e.t + layer;
+      if (s.water === "off") letIn(e.t);
     } else if (e.k === "reset") {
       if (s.water === "off") turnBack();
       else {
@@ -138,6 +152,7 @@ export function runPipes(puzzle: PipesPuzzleData, events: readonly PipesEvent[],
     }
   }
   run(until);
+  s.counted = s.turns + s.spills * (puzzle.spillTurns ?? 0);
   s.front = s.water === "on" && s.filledAt === null ? ahead().into : [];
   return s;
 }

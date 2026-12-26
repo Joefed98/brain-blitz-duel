@@ -1,12 +1,12 @@
 import type { Page } from "playwright";
-import { gearDealOf, gearSolution, gearTrain } from "../../../src/lib/duel/ringsGear";
+import { gearDealOf, gearSolution, gearTrainOf } from "../../../src/lib/duel/ringsGear";
 import type { RingsPuzzleData } from "../../../src/lib/duel/types";
 import { centre, dealt, end } from "./_patternB";
 import type { Recipes } from "./recipe";
 
 /** The shortest solution, `left` turns short: tap a wheel, then its arrow. */
 async function turn(page: Page, left: (n: number) => number): Promise<void> {
-  const deal = gearDealOf(await dealt<RingsPuzzleData>(page))!, all = gearSolution(gearTrain(deal.level), deal.start)!;
+  const deal = gearDealOf(await dealt<RingsPuzzleData>(page))!, all = gearSolution(gearTrainOf(deal), deal.start)!;
   let picked = -1;
   for (const { ring, dir } of all.slice(0, all.length - left(all.length))) {
     if (ring !== picked) {

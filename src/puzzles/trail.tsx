@@ -11,7 +11,8 @@ const STEP_SCALE = [0, 2, 4, 5, 7, 9, 11];
 export function trailStepRate(step: number): number {
   return 2 ** (STEP_SCALE[(Math.max(1, step) - 1) % STEP_SCALE.length]! / 12);
 }
-import { trCanStep, trComplete, trCrossingsUsed, trCorrectPrefix, trCorrectTiles, trCountSolutions, trDecode, trDragPath, trEncode, trRules, trSide, trTapPath, trUndoPlayer, trSlots, TR_SIZE, type TrailRules } from "@/lib/duel/trail";
+import { trCanStep, trComplete, trCrossingsUsed, trCorrectPrefix, trCorrectTiles, trCountSolutions, trDecode, trDragPath, trEncode, trRules, trSide, trTapPath, trUndoPlayer, trSlots, type TrailRules } from "@/lib/duel/trail";
+import { usesPuzzlesB } from "@/lib/duel/puzzlesB";
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
 import { TRAIL_TIME_MS, type TrailPuzzleData } from "@/lib/duel/types";
@@ -74,12 +75,13 @@ function CrossingCounts({ rules, path, preview }: { rules: TrailRules; path: rea
 }
 
 /**
- * A 6×6 board with ten fixed numbers and one solution, the path drawn once a step at a time. It is never dealt (Logic
- * review, 15 Nov 2026: it used to be the bank's first board): made by the bank's own method from a seed of its own,
- * and logic-review-fixes-check proves it is no bank board and has exactly one path.
+ * A 5×5 board with six fixed numbers, three regions and one solution, the path drawn once a step at a time. It is never
+ * dealt (Logic review, 15 Nov 2026: it used to be the bank's first board): made by the bank's own method from a seed of its
+ * own (tryTrailTurns("normal") on seed 26122605), and logic-review-fixes-check proves it is no bank board and has exactly one path.
  */
-export const EX_GIVENS: (number | null)[] = [null,null,null,null,null,null,null,null,null,null,18,17,null,26,28,23,null,null,null,null,null,null,31,null,null,6,1,null,36,34,null,null,null,null,null,null];
-export const EX_PATH = [26,33,32,31,30,25,24,18,12,6,0,1,2,3,4,5,11,10,17,23,16,9,15,8,7,13,19,14,20,21,22,27,34,29,35,28];
+export const EX_GIVENS: (number | null)[] = [null, null, null, null, 8, null, null, 25, 6, null, null, null, null, null, null, null, null, 22, 1, null, null, null, null, null, 2];
+export const EX_PATH = [18, 24, 23, 19, 14, 8, 3, 4, 9, 13, 12, 6, 2, 1, 0, 5, 10, 15, 20, 21, 22, 17, 16, 11, 7];
+export const EX_RULES: TrailRules = { regions: [1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 2, 2, 2, 0, 0, 2, 2, 2, 0, 0], crossings: [1, 3, 2] };
 
 function IntroExample() {
   const [n, setN] = useState(1);
@@ -90,9 +92,12 @@ function IntroExample() {
   }, [n]);
   return (
     <div className="flex flex-col items-center gap-2">
-      <Grid size={TR_SIZE} givens={EX_GIVENS} path={EX_PATH.slice(0, n)} cell={30} />
+      <div className="trb-reveal-counts">
+        <CrossingCounts rules={EX_RULES} path={EX_PATH.slice(0, n)} />
+      </div>
+      <Grid size={5} givens={EX_GIVENS} path={EX_PATH.slice(0, n)} cell={36} rules={EX_RULES} />
       <p className="max-w-[260px] text-center text-xs text-muted-foreground">
-        Diagonal steps count, and the path must reach each fixed number on its own step.
+        Diagonal steps count. Reach each fixed number on its own step, and match each region’s crossings.
       </p>
     </div>
   );
@@ -216,7 +221,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   if (!data) return null;
   const busy = locked || complete;
-  // The board's own size (a level's 5 × 5 or 7 × 7; Normal's 6 × 6).
+  // The board's own size (5 × 5 to 7 × 7).
   const side = trSide(data.givens.length);
 
   const refuse = (c: number) => {
@@ -442,7 +447,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
         tally={hasSolution ? { right, wrong: placed - right, missed: toPlace - placed, unit: "squares" } : null}
         facts={[
           ...(myCorrect || !hasSolution ? [] : [{ label: "Path right up to", value: String(Math.max(1, prefix)) }]),
-          ...(taken !== null ? [{ label: "Squares taken back", value: String(taken) }] : []),
+          ...(taken !== null ? [{ label: usesPuzzlesB(puzzle, "trail") ? "Times turned back" : "Squares taken back", value: String(taken) }] : []),
           ...(undos !== null ? [{ label: "Undos", value: String(undos) }] : []),
         ]}
       />

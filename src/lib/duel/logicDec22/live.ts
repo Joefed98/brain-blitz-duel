@@ -5,8 +5,8 @@
  */
 import { activeDealPins } from "../dealEra";
 
-/** Switches none of these games read: Ball Tracker's old marble run (arcade checks) and the change after this one (puzzlesA.ts). */
-const UNRELATED: readonly string[] = ["balltrackPreLogic", "prePuzzlesA"];
+/** Switches none of these games read (Ball Tracker's old marble run, for the arcade checks; puzzlesA.ts), and puzzlesB.ts's, whose pin deals exactly these stamps. */
+const UNRELATED: readonly string[] = ["balltrackPreLogic", "prePuzzlesA", "prePuzzlesB"];
 
 /** True while new deals carry the agreed changes: no older era pinned. */
 export function logicDec22Live(): boolean {
@@ -31,8 +31,8 @@ export const LOGIC_DEC22_STAMPS: Readonly<Record<string, readonly [field: string
   sudoku: ["sudokuRev", 3],
   safe: ["safeRev", 1],
 };
-/** False for a saved intro demo played on a game's older rules while the new ones are dealt: it shows the still instead. */
+/** False for a saved intro demo played on a game's rules before this build while its own (or later ones) are dealt: it shows the still instead. */
 export function logicDec22DemoPlays(type: string, puzzle: object | null | undefined): boolean {
   const stamp = LOGIC_DEC22_STAMPS[type];
-  return !stamp || !puzzle || !logicDec22Live() || (puzzle as Record<string, unknown>)[stamp[0]] === stamp[1];
+  return !stamp || !puzzle || !logicDec22Live() || Number((puzzle as Record<string, unknown>)[stamp[0]]) >= stamp[1];
 }

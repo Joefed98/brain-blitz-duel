@@ -157,7 +157,7 @@ import { acceptedRects, decodeShikaku, scoreShikaku, shikakuCovered, shikakuHeig
 import { decodeBulbs, lightUpStatus, scoreLightUp } from "./lightUp";
 import { decodeBallTrackRun, replayBallTrackRun } from "./ballTrack";
 import { btlDealOf, replayBtl } from "./ballTrackLogic";
-import { gearDealOf, gearPar, gearTrain, gearTurnsRules, replayGear } from "./ringsGear";
+import { gearDealOf, gearPar, gearTrainOf, gearTurnsRules, replayGear } from "./ringsGear";
 import { scoreTrail, trComplete, trCorrectPrefix, trCorrectTiles, trDecode } from "./trail";
 import { npComplete, npCorrectCells, npDecode, npDecodeRound, scoreNumberPyramid } from "./numberPyramid";
 import { gradeMeasureBoards, scoreMeasure } from "./measure";
@@ -818,7 +818,7 @@ function gradeUnderRev(
         isCorrect = run.filledAt !== null;
         correctCount = sealed;
         score = scorePipes(isCorrect, joined.size, ms, timeLimitMs, 0);
-        extraDetail = { solved: isCorrect, connected: joined.size, sealed, wet: run.wet.size, spills: run.spills, turns: run.turns, par: puzzle.par ?? 0, openedAt: run.openedAt };
+        extraDetail = { solved: isCorrect, connected: joined.size, sealed, wet: run.wet.size, spills: run.spills, turns: run.counted, par: puzzle.par ?? 0, openedAt: run.openedAt };
         break;
       }
       // Connectivity and leaks are worked out here, so any valid layout counts.
@@ -1337,7 +1337,7 @@ function gradeUnderRev(
       const gear = gearDealOf(puzzle);
       if (gear) {
         const r = replayGear(gear, answer, latestTapMs(timeLimitMs, receivedMsRemaining));
-        const rings = gearTrain(gear.level).rings.length;
+        const rings = gearTrainOf(gear).rings.length;
         isCorrect = r.solved;
         correctCount = r.onMarks;
         // Speed counts from the solving turn's own time (the finish never costs time), held to the receipt.
@@ -1352,7 +1352,7 @@ function gradeUnderRev(
           dealOnMarks: r.dealOnMarks,
           rings,
           landedAt: r.landedAt,
-          ...(gearTurnsRules(puzzle) ? { turnsLeft: gearPar(gearTrain(gear.level), r.pos) } : {}),
+          ...(gearTurnsRules(puzzle) ? { turnsLeft: gearPar(gearTrainOf(gear), r.pos) } : {}),
         };
         break;
       }
@@ -3724,7 +3724,9 @@ function gradeUnderRev(
       correctCount = r.finished ? puzzle.views : 0;
       errors = r.missed;
       score = r.finished ? 150 : Math.round(130 * r.bestShare);
-      storedMs = r.finished && r.finishMs !== null ? clamp(timeLimitMs - r.finishMs, 0, timeLimitMs) : 0;
+      // blueprintRev 3 keeps matches: the time stored is the scoring match's (`finishMs` is the first one's, for speed).
+      const doneMs = "kept" in r && r.kept ? (r.kept as { t: number }).t : r.finishMs;
+      storedMs = r.finished && doneMs !== null ? clamp(timeLimitMs - doneMs, 0, timeLimitMs) : 0;
       extraDetail = { matched: r.finished, cubes, par: puzzle.par, checks: r.checks.length, missed: r.missed, inputs: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped } };
       break;
     }

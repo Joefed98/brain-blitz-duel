@@ -10,7 +10,7 @@ import { COMMON_GROUND_LOCK_MS, commonSymbol, encodeCommonGroundTaps, type Commo
 import { dealLanding } from "../src/lib/arcade/landingDeal";
 import { opCrossingDeal } from "../src/lib/arcade/outpost";
 import { decodeQueens, encodeQueens } from "../src/lib/duel/queens";
-import { encodeGear, gearDealOf, gearSolution, gearTrain, type GearAction } from "../src/lib/duel/ringsGear";
+import { encodeGear, gearDealOf, gearSolution, gearTrainOf, type GearAction } from "../src/lib/duel/ringsGear";
 import { encodeFlowPaths } from "../src/lib/duel/flow";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { encodeRoundTrip, heldKarp, roundTripCosts, type RoundTripEvent } from "../src/lib/duel/roundTrip";
@@ -165,7 +165,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   },
   rings: (p, by) => {
     const d = gearDealOf(p)!;
-    const turns = gearSolution(gearTrain(d.level), d.start)!;
+    const turns = gearSolution(gearTrainOf(d), d.start)!;
     const gap = by === "best" ? 2500 : 6000;
     // The slip: the first ring turned the wrong way and back.
     const all = by === "best" ? turns : [{ ring: turns[0]!.ring, dir: -turns[0]!.dir }, turns[0]!, ...turns];

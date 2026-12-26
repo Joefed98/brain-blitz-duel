@@ -30,9 +30,13 @@ export interface HeaveBoardProps {
   missed?: { crates: readonly number[]; marks: readonly number[] } | undefined;
   /** Bare: only the room, no wall beyond it (the reveal, the intro). */
   bare?: boolean | undefined;
+  /** pushRev 6: the squares of the last tapped walk, the start first, so the worker is seen walking it. */
+  walked?: readonly number[] | undefined;
 }
 
 const SLIDE_MS = 120, ROLL_MS = 240, TALLEST = 1.4;
+/** A tapped walk's pace, a square, and the longest a walk may take to show (the next push never waits for it). */
+const WALK_STEP_MS = 45, WALK_MS = 320;
 const TURN: Record<string, number> = { U: 0, R: Math.PI / 2, D: Math.PI, L: -Math.PI / 2 };
 
 /** The part of the grid the room stands in: its floor and one square of wall round it. */
@@ -50,10 +54,30 @@ export function heaveRoom(p: Pick<HeaveBoardProps, "walls" | "cols"> & { rows: n
   return { x: x0 - 1, y: y0 - 1, w: x1 - x0 + 3, h: y1 - y0 + 3 };
 }
 
+/** Where the room's squares stand on a canvas of this size (any unit): the painter's layout, and a tap's. */
+export function heaveLayout(p: Pick<HeaveBoardProps, "walls" | "cols" | "square">, w: number, h: number) {
+  const room = heaveRoom({ walls: p.walls, cols: p.cols, rows: p.cols });
+  // The largest square cell the space holds; other levels then stand taller.
+  const cw = squareBoard(room.w, room.h, { width: w, height: h }, Infinity).cell;
+  const ch = p.square ? cw : Math.floor(Math.min(h / room.h, cw * TALLEST));
+  return { room, cw, ch, ox: Math.round((w - cw * room.w) / 2) - room.x * cw, oy: Math.round((h - ch * room.h) / 2) - room.y * ch };
+}
+
+/** The square under a point on the drawn room (screen pixels), or null outside it. */
+export function heaveCellAt(canvas: HTMLCanvasElement, p: Pick<HeaveBoardProps, "walls" | "cols" | "square">, clientX: number, clientY: number): number | null {
+  const box = canvas.getBoundingClientRect();
+  if (!box.width || !box.height) return null;
+  const { cw, ch, ox, oy } = heaveLayout(p, canvas.width, canvas.height);
+  const x = Math.floor((((clientX - box.left) / box.width) * canvas.width - ox) / cw), y = Math.floor((((clientY - box.top) / box.height) * canvas.height - oy) / ch);
+  return x < 0 || y < 0 || x >= p.cols || y >= p.cols ? null : y * p.cols + x;
+}
+
 interface Slide {
   dx: number;
   dy: number;
   at: number;
+  /** A tapped walk: its squares and how long it takes to show. */
+  walk?: { cells: readonly number[]; ms: number };
 }
 
 class Painter implements LookPainter<HeaveBoardProps> {
@@ -76,14 +100,7 @@ class Painter implements LookPainter<HeaveBoardProps> {
     if (w === this.w && h === this.h) return false;
     this.w = w;
     this.h = h;
-    const { cols, walls, square } = this.props;
-    this.room = heaveRoom({ walls, cols, rows: cols });
-    // The largest square cell the space holds; other levels then stand taller.
-    const cw = squareBoard(this.room.w, this.room.h, { width: w, height: h }, Infinity).cell;
-    this.cw = cw;
-    this.ch = square ? cw : Math.floor(Math.min(h / this.room.h, cw * TALLEST));
-    this.ox = Math.round((w - cw * this.room.w) / 2) - this.room.x * cw;
-    this.oy = Math.round((h - this.ch * this.room.h) / 2) - this.room.y * this.ch;
+    ({ room: this.room, cw: this.cw, ch: this.ch, ox: this.ox, oy: this.oy } = heaveLayout(this.props, w, h));
     for (const c of [this.canvas, this.still]) {
       c.width = w;
       c.height = h;
@@ -94,7 +111,7 @@ class Painter implements LookPainter<HeaveBoardProps> {
   }
 
   busy(now: number): boolean {
-    for (const [k, s] of this.slides) if (now - s.at >= SLIDE_MS) this.slides.delete(k);
+    for (const [k, s] of this.slides) if (now - s.at >= (s.walk?.ms ?? SLIDE_MS)) this.slides.delete(k);
     for (const [k, r] of this.rolls) if (now - r.at >= ROLL_MS) this.rolls.delete(k);
     const f = this.props.finish;
     return this.slides.size > 0 || this.rolls.size > 0 || Boolean(f && f.progress(now) < 1);
@@ -109,6 +126,9 @@ class Painter implements LookPainter<HeaveBoardProps> {
       else if (dx || dy) this.slides.delete(key);
     };
     slide("worker", before.pusher, this.props.pusher);
+    const cells = this.props.walked;
+    if (cells && cells.length > 2 && before.pusher !== this.props.pusher && cells[0] === before.pusher && cells.at(-1) === this.props.pusher)
+      this.slides.set("worker", { dx: 0, dy: 0, at: now, walk: { cells, ms: Math.min(WALK_MS, (cells.length - 1) * WALK_STEP_MS) } });
     this.props.crates.forEach((cell, i) => slide(i, before.crates[i] ?? cell, cell));
     for (const g of gates) {
       const was = gateOpen(g, before.crates, goldCrate), is = gateOpen(g, this.props.crates, goldCrate);
@@ -211,6 +231,14 @@ class Painter implements LookPainter<HeaveBoardProps> {
     const [x, y] = this.at(cell), s = this.slides.get(key), left = s ? 1 - easeOut((now - s.at) / SLIDE_MS) : 0;
     return [x + (s?.dx ?? 0) * left * this.cw, y + (s?.dy ?? 0) * left * this.ch];
   }
+  /** Where a walking worker is and which way it faces, or null when it isn't on a tapped walk. */
+  private walking(now: number): { x: number; y: number; dir: string } | null {
+    const s = this.slides.get("worker"), walk = s?.walk;
+    if (!s || !walk || now - s.at >= walk.ms) return null;
+    const along = ((now - s.at) / walk.ms) * (walk.cells.length - 1), i = Math.floor(along), part = along - i;
+    const a = walk.cells[i]!, b = walk.cells[i + 1]!, [ax, ay] = this.at(a), [bx, by] = this.at(b);
+    return { x: ax + (bx - ax) * part, y: ay + (by - ay) * part, dir: b === a + 1 ? "R" : b === a - 1 ? "L" : b > a ? "D" : "U" };
+  }
   private ring(ctx: art.Ctx, x: number, y: number, colour: string, dashed = false): void {
     const m = Math.min(this.cw, this.ch), e = m * 0.04;
     ctx.save();
@@ -276,8 +304,8 @@ class Painter implements LookPainter<HeaveBoardProps> {
   }
 
   private worker(ctx: art.Ctx, now: number): void {
-    const { cw, ch, props } = this, dir = props.facing ?? "U", side = dir === "L" || dir === "R";
-    const [x, y] = this.offset("worker", props.pusher, now);
+    const { cw, ch, props } = this, walk = this.walking(now), dir = walk?.dir ?? props.facing ?? "U", side = dir === "L" || dir === "R";
+    const [x, y] = walk ? [walk.x, walk.y] : this.offset("worker", props.pusher, now);
     const along = (side ? cw : ch) * 1.06, wide = Math.min(cw * 0.95, side ? ch * 0.95 : 99999);
     ctx.save();
     ctx.translate(x + cw / 2, y + ch / 2);

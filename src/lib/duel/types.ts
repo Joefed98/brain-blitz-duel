@@ -1353,6 +1353,13 @@ export interface PipesPuzzleData {
   drainMs?: number;
   /** pipesRev 6: the fill time, in seconds, that earns full speed. */
   fillByS?: number;
+  /** pipesRev 7 (26 Dec 2026): when the water opens by itself, and how long after a drain it comes back from then on. */
+  autoOpenMs?: number;
+  restMs?: number;
+  /** pipesRev 7: what a spill adds to the turns counted against par. */
+  spillTurns?: number;
+  /** pipesRev 7: the round's own clock. */
+  timeLimitMs?: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1622,6 +1629,8 @@ export interface PushPuzzleData {
   goldCrate?: number;
   gates?: { cell: number; plate: number; gold?: true }[];
   par?: number;
+  /** pushRev 6 (26 Dec 2026): the level's own clock. */
+  timeLimitMs?: number;
   /** Generator figures for the dev readout. */
   stats?: PushStats;
   /** Server-side only: the fewest pushes the layout can be finished in. */
@@ -2411,6 +2420,8 @@ export interface RingsPuzzleData {
    * on its mark). The train is the deal's `level`'s; `pattern` and `segments` are unused (0 and []).
    */
   start?: number[];
+  /** ringsRev 7 (26 Dec 2026): which of the level's trains the round has (ringsGear.ts GEAR_TRAINS_ALL). */
+  train?: number;
 }
 
 /* ================================= Hover ================================ */
@@ -3300,7 +3311,10 @@ export interface TrailPuzzleData {
   givens: (number | null)[];
   /** Cell index for each step 1–36 — private until the reveal. */
   solution?: number[];
-  /** Rules revision (logicDec22/trailRules.ts, 22 Dec 2026): 1 = regions with crossing counts. Absent = the older rules. */
+  /**
+   * Rules revision: 1 = regions with crossing counts (logicDec22/trailRules.ts, 22 Dec 2026), 2 = a smaller grid and the
+   * clean path charged once a turn back (puzzlesB/trail.ts, 26 Dec 2026). Absent = the older rules.
+   */
   trailRev?: number;
   /** trailRev 1: the region of each square, and the crossings each region needs (-1 = shown as "?"). */
   regions?: number[];

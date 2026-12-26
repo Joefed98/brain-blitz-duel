@@ -60,3 +60,13 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## Mode fit
 
 **Trial** · **Ranked** · Strong  /  **Best fit** · Daily  /  Parallel minimum-cube construction.
+
+## Later decision: Puzzles B (26 December 2026)
+
+**Trial** · `blueprintRev` 3, for Joe to play. Where it differs from the above, this is what is dealt:
+
+- A match is kept the moment it stands, with no Check, and nothing takes it away. The shadows turn gold and stay live. Check becomes Done. A match at par ends the round.
+- Speed counts from the first match. The 20 is for the fewest cubes in any match: all of it at par, none for the fullest stack.
+- The shadows are dealt so that the fullest stack stands well above par (Normal about 19 against 14; before, both were about 9) and few ways of thinning it out reach par.
+- Clocks 75, 90, 105 and 110 s (before 90, 120, 120, 120). Full speed by 25, 40, 50 and 55 s.
+- Unfinished: the better of the last Check and what stands at the end.
