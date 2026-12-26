@@ -38,7 +38,7 @@ import { PATTERN_LEVELS } from "./pattern";
 const LOGIC1_PROOF = "scripts/logic-1-levels-check.tsx";
 import { WORD_LEVELS } from "./word";
 import { CUPS_LEVELS } from "@/lib/duel/cupsLevels";
-import { CODEBREAKER_LEVELS } from "@/lib/duel/codebreakerLevels";
+import { CODEBREAKER_PROBES_LEVELS } from "@/lib/duel/puzzlesB/codebreaker";
 import { BLUEPRINT_LEVELS } from "@/lib/duel/blueprintLevels";
 import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
 import { SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
@@ -452,13 +452,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // Kakuro (numberLevels.ts): Joe's decision of 15 Nov 2026, today's 6 × 6 game is Hard; Normal (kakuroRev 3,
   // KAKURO_NORMAL there) is 6 × 6 with 16–19 white squares, grade 0–4, Easy 5 × 5, Expert 7 × 7. Every board has
   // exactly one solution (the solver's search) and, at every new level, the person-like solver completes it.
-  // Codebreaker (Dec 2026, codebreakerRev 1; plain data in codebreakerLevels.ts). Levers: pegs, colours, repeats, tries,
-  // the clock. Every code has one answer (itself); the par is proved for every code by the oracle (codebreaker-check).
+  // Codebreaker (codebreakerRev 3, 26 Dec 2026; plain data in puzzlesB/codebreaker.ts). Levers: pegs, colours, repeats,
+  // tries, the codes the two free rows leave, the clock. Every code has one answer (itself); the target is proved for every
+  // code a deal leaves possible (codebreaker-probes-check).
   codebreaker: {
     levels: {
-      easy: { settings: { ...CODEBREAKER_LEVELS.easy }, oneSolution: { proof: "scripts/codebreaker-check.ts" } },
-      hard: { settings: { ...CODEBREAKER_LEVELS.hard }, oneSolution: { proof: "scripts/codebreaker-check.ts" } },
-      expert: { settings: { ...CODEBREAKER_LEVELS.expert }, oneSolution: { proof: "scripts/codebreaker-check.ts" } },
+      easy: { settings: { ...CODEBREAKER_PROBES_LEVELS.easy }, oneSolution: { proof: "scripts/codebreaker-probes-check.ts" } },
+      hard: { settings: { ...CODEBREAKER_PROBES_LEVELS.hard }, oneSolution: { proof: "scripts/codebreaker-probes-check.ts" } },
+      expert: { settings: { ...CODEBREAKER_PROBES_LEVELS.expert }, oneSolution: { proof: "scripts/codebreaker-probes-check.ts" } },
     },
   },
   // Blueprint (Dec 2026, blueprintRev 1; plain data in blueprintLevels.ts). Levers: the base, the tallest, the views shown,

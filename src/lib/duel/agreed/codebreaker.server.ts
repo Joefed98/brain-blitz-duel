@@ -4,6 +4,7 @@ import { ORACLE_OPENING } from "../codebreakerOracle";
 import type { CodebreakerLevelName } from "../codebreakerLevels";
 import { generateCodebreaker } from "../codebreaker.server";
 import type { Graded } from "../grade";
+import { codebreakerFreeRows } from "../puzzlesB/codebreaker";
 import { saltSeed, seededRng } from "../seededRng";
 import { parPoints, speedPoints } from "../standard/shape";
 import { CODEBREAKER_AGREED, CODEBREAKER_REV_AGREED, codebreakerCodesLeft, codebreakerNarrowed, type CodebreakerProbe } from "./codebreaker";
@@ -58,7 +59,9 @@ export function gradeCodebreakerAgreed(run: AgreedRun<CodebreakerPuzzleData>): G
       facts,
     });
   }
-  const seen = r.rows.length && p.probe ? codebreakerCodesLeft(p, [p.probe, ...r.rows]) : null;
+  // The codes left are counted from every free row: one (codebreakerRev 2) or two (3).
+  const free = codebreakerFreeRows(p);
+  const seen = r.rows.length && free.length ? codebreakerCodesLeft(p, [...free, ...r.rows], free.length) : null;
   return agreedUnfinished(run, {
     credit: seen ? codebreakerNarrowed(seen.afterFirst, seen.left) : 0,
     correctCount: beads,

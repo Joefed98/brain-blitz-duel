@@ -1,35 +1,35 @@
 # Codebreaker (`codebreaker`)
 
-Logic · 120 s clock (Easy 90 s) · Easy, Normal, Hard, Expert · written for `codebreakerRev` 2 and the signed December look
+Logic · 75 s clock (Easy 60 s, Hard 90 s, Expert 110 s) · Easy, Normal, Hard, Expert · written for `codebreakerRev` 3 (26 December 2026) and the signed December look
 
 ## 1. How to play
 
 **Goal:** Crack the hidden colour code in as few tries as you can.
 
-**Intro line:** Fill a row with colours, then press Check.
+**Intro:** Two rows are marked for you. Crack the code. Fill a row, then press Check.
 
 **Controls**
+- Two Free rows are already marked and use no tries. Read them together first.
 - Tap colours to fill the gold row, then press Check. Tap a peg to lift it out.
 - A red pin: a right colour in the right place. A yellow ring: a right colour in the wrong place.
-- The Free row is already marked and uses no try. Start from what it tells you.
 
 **Score well**
 - Pick each row so it could be the code, given every mark so far.
 - The pins and rings never say which pegs they mean, so compare rows to work it out.
 - Tap the key under a colour to cross it out, again to tick it. Only you see these notes.
-- Reach the Target number of tries, or fewer, for all the tries points.
+- Reach the Target number of tries, or fewer, for all the tries points. The marks alone are always enough for it.
 
-**Scoring:** Finish 150. Speed up to 30, all of it within 40 s on Normal. Tries 20 at the target, falling to 0 on the last try. Not cracked: up to 130 for how far your tries narrowed the code down.
+**Scoring:** Finish 150. Speed up to 30, all of it within 30 s on Normal. Tries 20 at the target, falling to 0 on the last try. Not cracked: up to 130 for how far your tries narrowed the code down after the Free rows.
 
 **Levels**
-- Easy: 3 pegs, 4 colours, no colour twice, 7 tries, target 4.
-- Normal: 4 pegs, 6 colours, colours can repeat, 8 tries, target 5.
-- Hard: 5 pegs, 7 colours, 9 tries, target 7.
-- Expert: 6 pegs, 8 colours, 9 tries, target 8.
+- Easy: 3 pegs, 6 colours, no colour twice, 5 tries, target 3.
+- Normal: 4 pegs, 6 colours, colours can repeat, 6 tries, target 3.
+- Hard: 5 pegs, 7 colours, 7 tries, target 4.
+- Expert: 6 pegs, 8 colours, 8 tries, target 5.
 
 **On a computer:** 1 to 8 pick colours, Backspace lifts the last peg, Escape clears the row, Enter checks.
 
-**Lines that change in the app** (`src/lib/duel/agreed/codebreaker.ts`)
+**Lines that changed for `codebreakerRev` 2** (`src/lib/duel/agreed/codebreaker.ts`; the words now are `src/lib/duel/puzzlesB/codebreaker.ts`)
 
 1. Out of date: how line 3. The marks are red pins and yellow rings now.
    - Old: "A gold bead is a right colour in the right place; a gold ring a right colour in the wrong place."
@@ -69,21 +69,21 @@ Logic · 120 s clock (Easy 90 s) · Easy, Normal, Hard, Expert · written for `c
 
 ## 2. Intro demo
 
-Normal deal (the fixed example), about 19 s, then loops.
+Normal deal (the fixed example), about 21 s, then loops.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
-| 1. Free row | The teal Free row lights: purple, purple, green, green, with one yellow ring | A free clue to start from | 3 |
-| 2. Fill | A finger taps green, red, blue, red. The gold row fills from the left, then it presses Check | Fill the row, press Check | 5 |
-| 3. Marks | One red pin drops in and the blue peg glows. One yellow ring follows and the green peg glows | Red: right place. Yellow: wrong | 4 |
-| 4. Note | Cut to a later row: it taps the key under purple and a red cross appears | Cross out what can’t be in it | 3 |
-| 5. Crack | It fills orange, green, blue, orange and presses Check: four red pins, and the board wins | All red pins: cracked | 4 |
+| 1. Free rows | Both teal Free rows light, one after the other | Two rows are already marked | 3 |
+| 2. No marks | The first Free row (blue, red, blue, red) has a dash: the finger crosses out red, then blue | No marks: cross both colours out | 4 |
+| 3. Fill | A finger taps green, green, yellow, yellow. The gold row fills from the left, then it presses Check | Fill the row, press Check | 4 |
+| 4. Marks | Two red pins and two yellow rings drop in. A pin and the peg it means glow, then a ring and its peg | Red: right place. Yellow: wrong | 4 |
+| 5. Crack | It fills yellow, green, green, yellow and presses Check: four red pins, and the board wins | All red pins: cracked | 5 |
 
 Hard and Expert add: nothing new, only longer rows and more colours. Easy never repeats a colour.
 
-**Needs:** one new recording on `codebreakerRev` 2, cut into clips. The glow on the pegs in stage 3 is drawn over the demo only: in play the marks never say which peg, so the caption must be read as an explanation. No demo is bundled with the app.
+**Needs:** one recording on `codebreakerRev` 3, cut into clips. The glow on the pegs in stage 4 is drawn over the demo only: in play the marks never say which peg, so the caption must be read as an explanation. No demo is bundled with the app.
 
-## 3. Rules page lines (`docs/gameplay/games/codebreaker.md`)
+## 3. Rules page lines (`docs/gameplay/games/codebreaker.md`; `codebreakerRev` 2, kept as the record)
 
 1. Controls: the colour-only line. Joe's decision takes the symbols off the pegs, and each colour has a note key.
    - Old: "**Trial** · 120 seconds on Normal. Select coloured, symbol-marked pegs or use number keys. Lift, clear, make private notes and submit a complete row with Check."
