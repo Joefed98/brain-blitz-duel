@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Five games to try</title>
+<meta name="claude:search" content="Five rough playable phone games in plain shapes: a rocket bike flip game, a wave surfing game, a bomb countdown number game, a chain reaction logic game and a word game. Pick a level, play a round of about a minute and see a score out of 200. A prototype page for testing controls.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+:root{color-scheme:dark;--bg:#04060c;--panel:#101a33;--line:#223058;--ink:#eef2ff;--soft:#b5c6dd;--gold:#e2c07a;--cyan:#22e4ff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:600 16px/1.4 Archivo,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:520px;margin:auto}
+header{display:flex;align-items:center;gap:12px;height:52px;flex:none;padding:0 6px 0 12px}
+header b{flex:1;font-weight:800;font-size:19px}
+#score{color:var(--gold);font-weight:900;font-size:24px;font-stretch:120%;font-variant-numeric:tabular-nums}
+#clock{height:4px;background:#1c2a52;flex:none}#clock i{display:block;height:4px;background:#2fbf71;width:100%}
+header button{width:44px;height:44px;border-radius:10px;font-size:15px;color:var(--soft)}
+#stage{position:relative;flex:1;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.sheet{position:absolute;inset:0;overflow-y:auto;background:rgb(4 6 12/.9);padding:20px 20px 28px;display:none;touch-action:pan-y}
+.sheet.on{display:block}
+h1{font-size:28px;line-height:1.1;font-weight:900;font-stretch:115%;margin:4px 0 8px}
+h2{font-size:26px;line-height:1.1;font-weight:900;font-stretch:115%;margin:0 0 6px}
+p{margin:0 0 14px;color:var(--soft);font-weight:500}
+.pick{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 16px;margin-bottom:10px}
+.pick b{display:block;font-size:19px;font-weight:800}.pick span{color:var(--soft);font-weight:500;font-size:15px}
+.lv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 16px}
+.lv button{height:46px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:15px}
+.lv button[aria-pressed=true]{background:#eef2ff;color:#04060c}
+.go{display:block;width:100%;height:58px;background:linear-gradient(165deg,#fbedc4,#e6c67e 34%,#d2ac5e 68%,#eed79c);color:#04060c;font-weight:800;font-size:18px;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);margin-bottom:10px}
+.alt{display:block;width:100%;height:50px;border-radius:12px;background:#1c2a52;font-weight:700;margin-bottom:10px}
+.how{list-style:none;padding:0;margin:0 0 18px}.how li{padding:9px 0;border-top:1px solid var(--line);color:var(--ink);font-weight:600}
+.total{font-size:72px;line-height:1;font-weight:900;font-stretch:120%;color:var(--gold);font-variant-numeric:tabular-nums;margin:4px 0 12px}
+.total small{font-size:22px;color:var(--soft)}
+.part{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line)}
+.part i{grid-column:1/3;height:5px;background:#1c2a52;border-radius:3px;overflow:hidden}.part i u{display:block;height:5px;background:var(--cyan)}
+.note{font-size:14px;margin:14px 0}
+#tools{position:absolute;left:12px;right:12px;bottom:16px;display:none;gap:10px}#tools.on{display:flex}
+#tools button{flex:1;height:52px;border-radius:12px;background:#1c2a52;font-weight:700}#tools button:disabled{opacity:.35}
+</style>
+</head>
+<body>
+<div id="app">
+<header><b id="name">Five games to try</b><span id="score"></span><button id="snd" aria-label="Sound">Sound</button><button id="menu" aria-label="All games">All</button></header>
+<div id="clock"><i></i></div>
+<div id="stage"><canvas id="c"></canvas>
+<div id="tools"><button id="back">Put it back</button><button id="skip">Next sign</button></div>
+<div class="sheet" id="sheet"></div></div>
+</div>
+<script src="kit.js"></script>
+<script src="flip.sim.js"></script>
+<script src="surf.sim.js"></script>
+<script src="bombs.sim.js"></script>
+<script src="match.sim.js"></script>
+<script src="words.data.js"></script>
+<script src="words.sim.js"></script>
+<script src="draw.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
