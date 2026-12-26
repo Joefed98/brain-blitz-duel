@@ -283,11 +283,11 @@ added, 420 kept).
 ## 7. Checks
 
 **Pass:** mahjong-two-check (new; also `--full` and 10 runs in a row), arcade-b-check `--type=mahjong --full` (38 of 38),
-arcade-b-legacy-check `--type=mahjong` (200 of 200 older runs identical), arcade-standard-check `mahjong`, arcade-self-replay-check
+arcade-b-legacy-check `--type=mahjong` (200 of 200 older runs identical), arcade-standard-check (the whole roster), arcade-self-replay-check
 (the four new entries and `mahjong/bridges-normal`), replay-check, reveal-score-check, arcade-fx-check (Mahjong's two parts),
 mahjong-bridges-check, cards-levels-check, cards-demos-check, card-table-foot-check, cards-board-stamps-check,
 no-overcharge-check, round-max-check, category-pool-check, d6-normal-stamps-check, moments-group4-check, practice-goals-check,
-practice-bests-check, practice-challenge-fit-check, score-row-check, level-clocks-check, clock-display-check, hud-bands-check,
+practice-bests-check, practice-challenge-fit-check, practice-challenge-numbers-check, practice-stamps-check, score-row-check, level-clocks-check, clock-display-check, hud-bands-check,
 hills-check, brain-profile-check, game-catalogue-check, game-guide-check, arcade-help-bands-check, intro-score-text-check,
 arcade-room-identity-check, sound-manifest-check, haptics-check, design-lint-check, staged-demos-check `mahjong`,
 ci-shards-check, type-check.
@@ -298,5 +298,6 @@ and cards-levels-order-check (crash), cards-offline-stamps-check (stops at FreeC
 with revision 7, passes), room-practice-parity-check (source match), practice-challenges-check (2, Sudoku and Target),
 arcade-tuning-c-check (1, the corridor intro). eslint: one `prefer-const` error in `practiceChallenges.ts`, there before.
 
-**No result:** arcade-play-check `mahjong`, tap-mapping-check and practice-switch-check need a browser and a dev server; the
-page crashed or timed out on the shared machine (practice-switch-check does the same at base).
+**Still to run on the merged branch:** arcade-play-check `mahjong`, tap-mapping-check and practice-switch-check. They were tried
+here and gave no verdict: the machine ran out of memory and killed the browser (practice-switch-check crashed at base too). The
+real app was looked at instead, from a production build at 390 × 844 and 375 × 667, with no page errors.
