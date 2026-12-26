@@ -4,7 +4,8 @@ The trophy, medal, podium, award and Captain Joulz renders into the app (S5 lane
     python scripts/identity-art/publish_trophies.py <renders dir> [--close=bolts|gauge] [--check] [--awards-only | --captain-only]
 
 Reads <renders>/trophy/trophy-<kind>.png, medal/medal-<metal>.png, podium/podium-<place>.png, award/award-*.png and
-captain/captain-<pose>.png (trophy_build.py) and writes, as WebP (quality 88):
+the signed Cycles portraits in docs/design/captain-shop-dec26/joe. Copies those WebPs
+without a second lossy encode and writes the other renders as WebP (quality 88):
 
     public/identity/trophies/<bronze|silver|gold|championship>.webp   the approved boxes (TROPHY_BOX), 2x the draw width
     public/identity/medals/<gold|silver|bronze>.webp                   MEDAL_BOX, 128 px wide (2x the largest, 64)
@@ -32,6 +33,8 @@ PODIUM_W = 640
 # award id (podiumAwards.ts) -> the approved option's render
 AWARD_FILES = {"fastest": "award-fastest-a", "perfect": "award-perfectionist-a", "comeback": "award-comeback-b"}
 QUALITY = 88
+PORTRAITS = ROOT / "docs/design/captain-shop-dec26/joe"
+CAPTAIN_FILES = {"ready": "ready-b.webp", "win": "win-a.webp"}
 
 
 def encode(img):
@@ -51,7 +54,9 @@ def main():
     files, tables, sizes = {}, {k: {} for k in ("trophies", "medals", "podium", "awards", "captain")}, {}
 
     def put(kind, name, img):
-        data = encode(img)
+        put_bytes(kind, name, encode(img))
+
+    def put_bytes(kind, name, data):
         files[OUT / kind / f"{name}.webp"] = data
         tables[kind][name] = hashlib.sha256(data).hexdigest()[:10]
 
@@ -72,7 +77,7 @@ def main():
             sizes[str(p)] = im.size
         for pose in ("ready", "win"):
             if captain_only:
-                put("captain", pose, Image.open(src / "captain" / f"captain-{pose}.png"))
+                put_bytes("captain", pose, (PORTRAITS / CAPTAIN_FILES[pose]).read_bytes())
             else:
                 put_published("captain", pose)
         if captain_only and not close:
@@ -96,7 +101,7 @@ def main():
     for aid, stem in awards.items():
         put("awards", aid, Image.open(src / "award" / f"{stem}.png"))
     for pose in ("ready", "win"):
-        put("captain", pose, Image.open(src / "captain" / f"captain-{pose}.png"))
+        put_bytes("captain", pose, (PORTRAITS / CAPTAIN_FILES[pose]).read_bytes())
     write(files, tables, sizes, check)
 
 

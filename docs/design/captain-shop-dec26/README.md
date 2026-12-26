@@ -1,5 +1,7 @@
 # Captain Joulz and the shop · 26 December
 
+**26 Dec update** · [Joe’s approved Ready B and Win A, plus the post-merge measurements](joe/README.md). The first-pass comparisons below are historical.
+
 Review against `580bb7eef` on `claude/gameplay-batch-dec22`. The Captain reference is [the signed master](../../build-dec-2026/README.md#captain-joulz). For the shop I used [the final Blender notes](../shop-art-dec24/build/README.md), [the shine review](../shop-art-dec24/shine/README.md) and the build and shine commits `d6b3e473e` and `c8c3c6f20`. Concept pictures stayed in the reference folder. All new scenes, geometry and light passes come from Blender.
 
 | Review | 375 × 667 | 390 × 844 | Motion |

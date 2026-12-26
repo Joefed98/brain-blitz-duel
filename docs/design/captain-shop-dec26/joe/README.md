@@ -1,6 +1,6 @@
-# Captain Joulz · Joe’s review
+# Captain Joulz · approved portraits
 
-Today is the base at `580bb7eef`. First pass is `c12d04f4e`. The revised 3D materials and motion are on the draft branch. The new portraits and the two revised landing frames are review renders. The public Ready, Win and finish atlas still contain the first pass. The approved shop is unchanged.
+Today is the base at `580bb7eef`. First pass is `c12d04f4e`. Joe selected [Ready B](ready-b.webp) and [Win A](win-a.webp). The two public portraits are byte-for-byte copies of those Cycles renders. Ready A and Win B stay only in review material. The two revised landing frames remain studies. The finish atlas and approved shop are unchanged in this update.
 
 ## 3D
 
@@ -23,7 +23,7 @@ Each option is a transparent 300 × 400 Cycles render from the same helmet, armo
 | Ready | [Glove raised](ready-a.webp) · shoulders turned, bolt facing the player | [Sprint start](ready-b.webp) · low stance with the cape flying back |
 | Win | [Victory punch](win-a.webp) · planted boots and a single raised fist | [Leaping V](win-b.webp) · raised knee, both arms high, trailing cape |
 
-I’d choose Ready A for the clear face and chest at small sizes, then Win B for the change in height and energy.
+The shipped poses are the sprint start and the planted victory punch. The run and dance sheets are unchanged.
 
 ## Collision and outline measurements
 
@@ -36,11 +36,11 @@ Each pair shares its camera, origin and scale. Gold strokes sit just outside tod
 | Game | Largest edge shift at 375 | At 390 | Contact in the sim |
 |---|---:|---:|---|
 | Roofbound | 1.27 px | 1.73 px | Face and tick determine contact. There is no rectangular body collider. |
-| Downhill | 0.24 px | 0.25 px | The skier disc keeps its radius of 8 sim units (0.4 m). |
+| Downhill | 0.55 px | 0.57 px | The skier disc keeps its radius of 8 sim units (0.4 m). |
 | Slipstream | 0.00 px | 0.00 px | Lane and wheel gap determine contact. |
 | Crazy Golf | 0.00 px | 0.00 px | The Captain appears in the opening sweep. The ball collides. |
 
-**Downhill’s 2 px rule** applies to the upright body’s lateral reach in standing and tuck. At 100 m, the standing overhang went from 1.95 to 1.72 px at 375 and from 2.02 to 1.79 px at 390. Tuck measured 0.33 and 0.34 px. Only the standing elbow guide moved inward, from 0.50 to 0.46. Grips, feet and equipment stayed put. The unchanged full carve reaches as much as 31.71 and 32.99 px beyond the disc. The [existing bounds definition](../../../../scripts/three-downhill-check.ts#L11) treats carve lean and ski length separately. An absolute 2 px claim across every pose would be incorrect.
+**Downhill’s 2 px rule** applies to the upright body’s lateral reach in standing and tuck. The overlays use the merged batch’s cameras for both models. At 100 m, the standing overhang went from 1.58 to 1.04 px at 375 and from 1.64 to 1.09 px at 390. Tuck stayed inside the disc width at both sizes. The merge retained the batch’s 0.44 standing elbow guide. Full carve reaches as much as 45.81 and 47.66 px beyond the disc in these cameras, identical for both models. The [existing bounds definition](../../../../scripts/three-downhill-check.ts#L11) treats carve lean and ski length separately. An absolute 2 px claim across every pose would be incorrect.
 
 **Scope.** The edge shift is the greatest absolute change in left, right, top or bottom relative to today. It measures outer size and position. Interior contours can move farther in animation. The measurements cover the visible body and cape, excluding light, shadows and separate equipment. No collision constants, sims or game rules changed.
 
@@ -50,7 +50,7 @@ Each pair shares its camera, origin and scale. Gold strokes sit just outside tod
 
 ## Reproduction and checks
 
-Run `bash scripts/shots/captain-shop/joe.sh` from the repository root with Bun, Blender bpy, NumPy, SciPy, Pillow and the two historical commits available. The script writes review files only.
+Run `bash scripts/shots/captain-shop/joe.sh` from the repository root with Bun, Blender bpy, NumPy, SciPy, Pillow and the two historical commits available. The script writes review files only. Publish the selected pair with `python scripts/identity-art/publish_trophies.py . --captain-only`. The separate rig masters use the same Blender poses through `render_all.py` and its standard master encoding.
 
 | Check | Result |
 |---|---|

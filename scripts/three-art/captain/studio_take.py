@@ -142,4 +142,7 @@ with tempfile.TemporaryDirectory() as tmp:
             image = develop(image, portraits, gold)
             if portraits:
                 stem = ["ready-a", "ready-b", "win-a", "win-b"][i]
-        image.save(out / (stem + ".webp"), quality=93, method=6)
+        if portraits and "--png" in sys.argv:
+            image.save(out / (stem + ".png"))
+        else:
+            image.save(out / (stem + ".webp"), quality=93, method=6)
