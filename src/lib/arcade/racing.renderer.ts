@@ -57,7 +57,7 @@ import {
 import { lookKey, NO_LOOK, type GameLook } from "./skins/look";
 import { skinReducedMotion, skinTime } from "./skins/motion.renderer";
 import { drawRacing6Flat, racing6Backdrop, type FlatRival } from "./racing6Flat.renderer";
-import { end6Rival } from "@/lib/three/games/racing6Layout";
+import { end6Rival, RIVAL6_SIZE } from "@/lib/three/games/racing6Layout";
 import { LAT_M, S_M } from "@/lib/three/games/racing3dLayout";
 import {
   carGoldSparkles,
@@ -1968,7 +1968,7 @@ function drawFlat6(ctx: Ctx2D, run: RacingState, fin: ReturnType<typeof racing6F
     });
     if (fin) {
       const e = end6Rival(run, fin.how, fin.t, lanes);
-      rivals.push({ s: state.s + e.gap / S_M, x: e.x, alpha: 1, paint: null });
+      rivals.push({ s: state.s + e.gap / S_M, x: e.x, alpha: 1, size: RIVAL6_SIZE[fin.how], paint: null });
     }
     lay(shake.dx, shake.dy);
     const out = drawRacing6Flat(g, state, v, rivals, { over: !!fin, coarse, still, paint: racingCarPaint(SK) });
@@ -1979,7 +1979,7 @@ function drawFlat6(ctx: Ctx2D, run: RacingState, fin: ReturnType<typeof racing6F
     // Its smoke, sparks and tail light are at the rear wheels, this far down the picture from its middle.
     if (fin) drawRacing6Finish(g, fin, v.w, v.h, out.horizon, out.carY + out.carW * 0.72, out.carW, out.carX);
     const tags = near.flatMap((q, n) => (out.tags[n] && out.tags[n].x > -90 ? [{ name: q.name, colour: q.colour, ...out.tags[n] }] : []));
-    drawRacing6Hud(g, { width: v.w, height: v.h, ox: v.ox, oy: v.oy, k: 1 }, fin ? { ...run, steer: 0, pedal: 0 } : run, { kmh: racingKmh(state.v), tags, racing: !fin && stickShown, shade: fin?.shade ?? 0 });
+    drawRacing6Hud(g, { width: v.w, height: v.h, ox: v.ox, oy: v.oy, k: 1 }, fin ? { ...run, steer: 0, pedal: 0 } : run, { kmh: racingKmh(run.v), tags, racing: !fin && stickShown, shade: fin?.shade ?? 0 });
     if (here) return true;
     flat6 = { c, key, state, wide: !!b };
   }
@@ -2032,7 +2032,7 @@ function drawRacingWorld(ctx: CanvasRenderingContext2D, run: RacingState, size: 
   drawCountdown(ctx, state);
   if (v6) {
     if (fin) drawRacing6Finish(ctx, fin, W, H, HORIZON, RACING_CAR_Y, carW);
-    drawRacing6Hud(ctx, { width: W, height: H, ox: 0, oy: 0, k: 1 }, fin ? { ...run, steer: 0, pedal: 0 } : run, { kmh: racingKmh(state.v), tags: [], racing: !fin && stickShown, shade: fin?.shade ?? 0 });
+    drawRacing6Hud(ctx, { width: W, height: H, ox: 0, oy: 0, k: 1 }, fin ? { ...run, steer: 0, pedal: 0 } : run, { kmh: racingKmh(run.v), tags: [], racing: !fin && stickShown, shade: fin?.shade ?? 0 });
     ctx.restore();
     return;
   }

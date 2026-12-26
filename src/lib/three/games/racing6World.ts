@@ -193,7 +193,7 @@ const AIR: readonly Air[] = [
         const du = (((u - 0.79 + 1.5) % 1) - 0.5) * 6.283;
         // The cloud wraps round the seam behind the start.
         const c = (X: number) => fbm(N, X / 35, y / 4.5, 5), w = lerp(c(x), c(x - 1024), smooth(0.8, 1, u)), m = smooth(0.47, 0.6, w) * Math.exp(-((hh - 0.26) ** 2) * 14);
-        const lit = mixc([255, 190, 128], [150, 70, 118], hh * 2.4), sg = Math.exp(-(du * du + (hh - 0.15) ** 2 * 3.2) * 26), dsk = smooth(0.0016, 0.001, du * du + (hh - 0.15) ** 2 * 2.47), q = mixc(base, lit, m * 0.8);
+        const lit = mixc([255, 190, 128], [150, 70, 118], hh * 2.4), dv = (((u - 0.08 + 1.5) % 1) - 0.5) * 6.283, sg = Math.exp(-(du * du + (hh - 0.15) ** 2 * 3.2) * 26) + 0.8 * Math.exp(-(dv * dv * 0.6 + (hh - 0.1) ** 2 * 3.2) * 14), dsk = smooth(0.0016, 0.001, du * du + (hh - 0.15) ** 2 * 2.47), q = mixc(base, lit, m * 0.8);
         return [Math.min(255, q[0]! + sg * 90 + dsk * 255), Math.min(255, q[1]! + sg * 80 + dsk * 255), Math.min(255, q[2]! + sg * 36 + dsk * 120)];
       }),
   },
@@ -314,6 +314,10 @@ export class Racing6World {
     this.glowMat = new PointsMaterial({ map: spot.map, color: this.lampColour(), size: 2.1, transparent: true, opacity: 0.75, blending: AdditiveBlending, depthWrite: false, fog: false });
 
     const s = host.scene, A = AIR[this.place]!;
+    // The signed look is drawn at the fork, so Harbour Run's and Ridge Loop's light and sky come from where they stand there. Sunset
+    // Park's is signed at the line too, where its sun already falls as drawn.
+    const turn = this.place ? this.forkHeading() : 0, ct = Math.cos(turn), st = Math.sin(turn), about = ([x, y, z]: V3): V3 => [x * ct - z * st, y, x * st + z * ct];
+    this.sky.rotation.y = -turn;
     const t = A.sky();
     this.sky.add(dome(t, 900));
     A.ridges.forEach(([r, h, a, b, k, j], i) => this.sky.add(this.ridge(r, h, a, b, k, j, -6 + i)));
@@ -321,15 +325,16 @@ export class Racing6World {
     if (this.place === 2) this.sky.add(this.city());
     s.add(this.sky);
     s.fog = new Fog(...A.fog);
-    if (host.renderer) this.free.push(envFrom(host.renderer, s, ...A.env));
+    if (host.renderer) this.free.push(envFrom(host.renderer, s, A.env[0], A.env[1], A.env[2], A.env[3].map((p) => ({ ...p, dir: about(p.dir as V3) })), A.env[4]));
     s.add(new HemisphereLight(...A.hemi));
-    this.sun = sun(s, A.sun.colour, A.sun.power, A.sun.from.map((v) => v * 2.4) as unknown as V3, [0, 0, 0], host.software ? 0 : 30, 2048, 3);
+    this.sun = sun(s, A.sun.colour, A.sun.power, about(A.sun.from).map((v) => v * 2.4) as unknown as V3, [0, 0, 0], host.software ? 0 : 30, 2048, 3);
     this.base = this.floor();
     s.add(this.base);
     if (this.place === 1) {
       this.ships();
       this.forkCrane();
     }
+    if (this.place === 2) this.forkRock();
     this.gantry = this.buildGantry();
     s.add(this.gantry.group);
     if (this.place === 2 && !host.software) {
@@ -1044,6 +1049,8 @@ export class Racing6World {
       if (busy(i, side, d) || d + 3 > this.reach(ri, side as 1 | -1)) continue;
       const p = pointAt(this.path, i * RACING_SEG, U(side * d));
       if (this.close(i, p, wall + 4.6)) continue;
+      // No tree shades the car at Sunset Park's fork: the signed road there is in full sun.
+      if (this.place === 0 && this.shadesFork(p)) continue;
       const h = this.place === 0 ? 8 + R() * 8 : 5 + R() * 7;
       spots.push({ p: [p[0] - o[0], p[1] - o[1] - 0.15, p[2] - o[2]], h });
     }
@@ -1065,6 +1072,11 @@ export class Racing6World {
       g.add(im);
     });
   }
+  private shadesFork(p: V3): boolean {
+    const f = (this.lit ??= pointAt(this.path, (this.fork + 2) * RACING_SEG, 0)), [x, , z] = AIR[0]!.sun.from, L = Math.hypot(x, z), dx = p[0] - f[0], dz = p[2] - f[2], along = (dx * x + dz * z) / L;
+    return along > 0 && along < 34 && Math.abs(dx * z - dz * x) / L < 13;
+  }
+  private lit: V3 | null = null;
   private close(i: number, p: V3, r: number): boolean {
     for (let j = Math.floor(i) - 8; j <= i + 8; j++) {
       const q = pointAt(this.path, j * RACING_SEG, 0);
@@ -1084,7 +1096,9 @@ export class Racing6World {
         if (R() < (r === 0 ? 0.3 : 0.12) || x + 3 > this.reach(i, side)) continue;
         const p = pointAt(this.path, i * RACING_SEG, U(side * x));
         if (this.close(i, p, this.wall + 2.2)) continue;
-        for (let n = 1 + Math.floor(R() * (r === 0 ? 2.4 : 4)), l = 0; l < n; l++) spots.push({ p: [p[0] - o[0], p[1] - o[1] + 1.29 + l * 2.62, p[2] - o[2]], h, k: R() });
+        // The signed fork has the yard's stacks standing high on the outside of the road.
+        const high = side === this.lane?.side && r < 2 && Math.abs(lapSeg(i) - this.fork - 44) < 34;
+        for (let n = 1 + Math.floor(R() * (high ? 2 : r === 0 ? 2.4 : 4)) + (high ? 2 : 0), l = 0; l < n; l++) spots.push({ p: [p[0] - o[0], p[1] - o[1] + 1.29 + l * 2.62, p[2] - o[2]], h, k: R() });
       }
     }
     if (spots.length) {
@@ -1116,23 +1130,63 @@ export class Racing6World {
     G.rotation.y = -headingAt(this.path, i * RACING_SEG) + (side > 0 ? 0 : Math.PI);
     g.add(G);
   }
+  /** The node the signed picture stands on: a little before the other road opens. */
+  private get fork(): number {
+    if (this.forkAt !== null) return this.forkAt;
+    let from = 0;
+    while (from < RACING_LAP_SEGS && this.lane && this.lane.zone(from) === 0) from++;
+    return (this.forkAt = this.lane ? from - 24 : 0);
+  }
+  private forkAt: number | null = null;
+  private forkHeading(): number {
+    return headingAt(this.path, this.fork * RACING_SEG);
+  }
+  /** The first spot ahead of the fork that stands `need` metres clear of every road. */
+  private aheadOfFork(need: number, near: number, across: readonly number[]): { x: number; z: number; h: number } | null {
+    if (!this.lane) return null;
+    const p = pointAt(this.path, this.fork * RACING_SEG, 0), h = this.forkHeading(), f = [Math.sin(h), -Math.cos(h)] as const;
+    for (let d = near; d <= near + 108; d += 6) for (const r of across) {
+      const x = p[0] + f[0] * d - f[1] * r, z = p[2] + f[1] * d + f[0] * r;
+      let gap = Infinity;
+      for (let i = 0; i < RACING_LAP_SEGS; i += 2) gap = Math.min(gap, Math.hypot(this.path.px[i + NODES_BEFORE]! - x, this.path.pz[i + NODES_BEFORE]! - z));
+      if (gap >= need) return { x, z, h };
+    }
+    return null;
+  }
   /** One crane stands ahead of the fork, where the signed picture has it, on the first spot clear of every road. */
   private forkCrane(): void {
-    if (!this.lane) return;
-    let from = 0;
-    while (from < RACING_LAP_SEGS && this.lane.zone(from) === 0) from++;
-    const s = (from - 24) * RACING_SEG, p = pointAt(this.path, s, 0), h = headingAt(this.path, s), f: V3 = [Math.sin(h), 0, -Math.cos(h)], need = this.wall + 15;
-    for (let d = 112; d <= 220; d += 6) for (const r of [-6, 4, -16, 14, 24, -28]) {
-      const x = p[0] + f[0] * d - f[2] * r, z = p[2] + f[2] * d + f[0] * r;
-      let near = Infinity;
-      for (let i = 0; i < RACING_LAP_SEGS; i += 2) near = Math.min(near, Math.hypot(this.path.px[i + NODES_BEFORE]! - x, this.path.pz[i + NODES_BEFORE]! - z));
-      if (near < need) continue;
-      const G = this.craneModel();
-      G.position.set(x, this.base.position.y, z);
-      G.rotation.y = -h + 0.5;
-      this.host.scene.add(G);
-      return;
+    const at = this.aheadOfFork(this.wall + 15, 112, [-6, 4, -16, 14, 24, -28]);
+    if (!at) return;
+    const G = this.craneModel();
+    G.position.set(at.x, this.base.position.y, at.z);
+    G.rotation.y = -at.h + 0.5;
+    this.host.scene.add(G);
+  }
+  /** Ridge Loop's rock face, standing over the trees ahead of the fork as it is signed. */
+  private forkRock(): void {
+    const R = 34, at = this.aheadOfFork(this.wall + R + 3, 84, [-14, -22, -6, -32, 2, 12, -42]);
+    if (!at) return;
+    const nu = 56, nv = 18, H = 66, P: number[] = [], T: number[] = [], I: number[] = [];
+    for (let v = 0; v <= nv; v++) for (let u = 0; u <= nu; u++) {
+      const a = (u / nu) * 6.28319, t = v / nv, cx = Math.cos(a), cz = Math.sin(a);
+      const big = fbm(N, cx * 1.7 + 20, cz * 1.7 + 20 + t * 1.6, 3) - 0.47, small = fbm(N, cx * 6 + 60, cz * 6 + 60 + t * 9, 4) - 0.47;
+      // Steep sides under a broken crown; it leans in as it climbs and never reaches past its own foot.
+      const r = Math.min(R, R * (0.93 - 0.34 * t * t - 0.5 * smooth(0.82, 1, t)) * (1 + big * 0.5) + small * 7), y = H * t * (0.86 + (fbm(N, cx * 2.3 + 80, cz * 2.3 + 80, 3) - 0.3) * 0.7 * t);
+      P.push(cx * r, y - 6, cz * r);
+      T.push((u / nu) * 22, y / 9);
+      if (v && u) {
+        const q = (v - 1) * (nu + 1) + u - 1;
+        I.push(q, q + nu + 1, q + 1, q + 1, q + nu + 1, q + nu + 2);
+      }
     }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(P, 3));
+    g.setAttribute("uv", new Float32BufferAttribute(T, 2));
+    g.setIndex(I);
+    g.computeVertexNormals();
+    const m = new Mesh(g, this.m.rock);
+    m.position.set(at.x, this.base.position.y + 9, at.z);
+    this.host.scene.add(m);
   }
   private craneModel(): Group {
     const G = new Group(), red = this.mat({ color: "#d23a2e", rough: 0.45 }), w = this.mat({ color: "#f2efe8", rough: 0.45 }); // design-lint-ignore: 3D game art (cranes)

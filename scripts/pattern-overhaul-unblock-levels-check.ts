@@ -28,10 +28,13 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { Window } from "happy-dom";
+import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
 import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
 
 // These are the stamps before unblockRev 6 (22 Dec 2026), which has gridlock-joint-check.ts.
 pinPrePatternDec22(true);
+// unblockRev 5 (14 Dec 2026, the tall lots) has pattern-redesign-unblock-check.ts; this check was written for the stamps before them.
+pinPrePatternDec14(true);
 
 const win = new Window({ url: "http://localhost/", width: 390, height: 844 });
 const g = globalThis as Record<string, unknown>;

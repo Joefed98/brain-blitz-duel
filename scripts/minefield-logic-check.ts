@@ -17,7 +17,7 @@
  *
  *   bun scripts/minefield-logic-check.ts [--full] [--record]
  */
-import { MINES_REV_HARD_D4, MINES_REV_NORMAL } from "../src/lib/arcade/minesweeper"; // Changed with Joe's approval, 22 Nov 2026
+import { MINES_REV_HARD_D4, MINES_REV_NORMAL_ACC } from "../src/lib/arcade/minesweeper"; // Changed with Joe's approval, 22 Nov 2026
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -183,12 +183,14 @@ function ok(cond: unknown, label: string): void {
   ok("minesweeper" in ENGINE_GAME_WORLDS && !(ACTIVE_ARCADE_GAMES as readonly string[]).includes("minesweeper"), "Minefield's world is an engine game's, not an active arcade game's");
   ok(PUZZLE_REVEAL_ENGINE_TYPES.has("minesweeper"), "Minefield takes the puzzle reveal with its breakdown");
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Hard): practice's Normal deals minesRev 3.
-  ok(PRACTICE_STAMPS.minesweeper?.includes(`minesRev=${MINES_REV_NORMAL}`) === true, `practice stamps name minesRev ${MINES_REV_NORMAL} (${PRACTICE_STAMPS.minesweeper})`);
+  // Changed 25 Dec 2026 (Joe's standing rule): Normal deals minesRev 9, the accuracy part (22 Dec 2026); before: MINES_REV_NORMAL (3).
+  ok(PRACTICE_STAMPS.minesweeper?.split(" ").includes(`minesRev=${MINES_REV_NORMAL_ACC}`) === true, `practice stamps name minesRev ${MINES_REV_NORMAL_ACC} (${PRACTICE_STAMPS.minesweeper})`);
   const ten = PUZZLE_CATALOGUE.tendrop;
   ok(ten.category === "speed" && ten.arcadeRun === true && typesInCategory("speed").includes("tendrop") && !typesInCategory("number").includes("tendrop"), "Tenfall is a Speed game, out of Number");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Speed overhaul): Tenfall deals tenRev 6.
   // Changed with Joe's approval, 22 Nov 2026 (D3): Tenfall deals tenRev 7.
-  ok(PRACTICE_STAMPS.tendrop === "puzzleScoreRev=3 speedPar=1 tenRev=7", `Tenfall's stamps are unchanged (${PRACTICE_STAMPS.tendrop})`);
+  // Changed 25 Dec 2026 (Joe's standing rule): Tenfall deals tenRev 9; before: tenRev=7.
+  ok(PRACTICE_STAMPS.tendrop === "puzzleScoreRev=3 speedPar=1 tenRev=9", `Tenfall's stamps are unchanged (${PRACTICE_STAMPS.tendrop})`);
 }
 
 console.log(`minefield-logic-check: ${passes} passed, ${failures.length} failed`);

@@ -9,6 +9,7 @@ import {
   ROOM_PRESETS,
   clampRounds,
   eligibleCount,
+  endsOnJoulz,
   estimateRoomMinutes,
   isArcadePick,
   orderPicks,
@@ -43,7 +44,8 @@ import { soundCue } from "@/lib/fx/soundCues";
 
 /**
  * The host's room settings (31 Oct 2026; rules in src/lib/duel/roomSettings.ts): three presets over a grid of
- * eleven colour chips (the six puzzle categories, then the five arcade groups; at least one stays on), the round
+ * eleven colour chips (the six puzzle categories, then the five arcade groups; at least one stays on) and the Joulz final
+ * round's switch (25 Dec 2026: on by default, greyed out with only puzzles ticked), the round
  * count as quick buttons 3 / 6 / 9 / 12 over a 3–12 slider (linked both ways, capped at the picks' games with a
  * note), and the room's estimated length, live; then (6 Nov 2026, once the room row has the column) Scoring: Total
  * score or Placings (scoringMode.ts). Save stores them on the server (setRoomSettingsFn); the ✕ or a tap outside
@@ -68,7 +70,9 @@ export function RoomSettingsSheet({
   }, []);
   const [scoring, setScoring] = useState<ScoringMode | undefined>(initialScoring);
   const [picks, setPicks] = useState<RoomPick[]>(() => orderPicks(initial.picks));
-  const [rounds, setRounds] = useState(() => clampRounds(initial.rounds, initial.picks));
+  /** The Joulz final round (roomSettings.ts `joulz`): on unless the host turned it off; a room from before it opens on. */
+  const [joulz, setJoulz] = useState(() => initial.joulz ?? true);
+  const [rounds, setRounds] = useState(() => clampRounds(initial.rounds, initial.picks, initial.joulz ?? true));
   /** The preset last tapped; editing a chip clears it. Opens on the preset the picks match. */
   const [preset, setPreset] = useState<PresetId | null>(() => presetOf(initial.picks));
   /** The room's level (difficulty framework): every player's rounds at it; Normal for a game without it. */
@@ -78,21 +82,29 @@ export function RoomSettingsSheet({
   const [format, setFormat] = useState<RoomFormat>(() => initial.format ?? CLASSIC);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const cap = roundCap(picks);
-  const games = eligibleCount(picks);
+  const cap = roundCap(picks, joulz);
+  const games = eligibleCount(picks, joulz);
+  const hasArcade = picks.some(isArcadePick);
+  const joulzOn = endsOnJoulz(picks, joulz);
 
   const choosePicks = (next: RoomPick[], fromPreset: PresetId | null) => {
     const ordered = orderPicks(next);
     setPicks(ordered);
     setPreset(fromPreset);
     // The count follows a smaller cap down (never up on its own).
-    setRounds((n) => Math.min(n, roundCap(ordered)));
+    setRounds((n) => Math.min(n, roundCap(ordered, joulz)));
     setError(null);
   };
   const toggle = (pick: RoomPick) => {
     const on = picks.includes(pick);
     if (on && picks.length === 1) return;
     choosePicks(on ? picks.filter((p) => p !== pick) : [...picks, pick], null);
+  };
+  const toggleJoulz = () => {
+    if (!hasArcade) return;
+    setJoulz(!joulz);
+    setRounds((n) => Math.min(n, roundCap(picks, !joulz)));
+    setError(null);
   };
   const chooseRounds = (n: number) => {
     setRounds(Math.max(Math.min(MIN_ROUNDS, cap), Math.min(cap, Math.round(n))));
@@ -104,7 +116,7 @@ export function RoomSettingsSheet({
     try {
       // An extra that no longer fits these picks or rounds is dropped on save (the sheet shows it greyed out).
       const kept: RoomFormat = { mode: format.mode, extras: fittingExtras(format, rounds, games) };
-      await onSave(withRoomFormat(withRoomLevel({ picks, rounds }, level), formatsOn ? kept : initial.format), scoring);
+      await onSave(withRoomFormat(withRoomLevel({ picks, rounds, joulz }, level), formatsOn ? kept : initial.format), scoring);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn’t save the settings. Try again.");
@@ -112,7 +124,7 @@ export function RoomSettingsSheet({
       setSaving(false);
     }
   };
-  const minutes = estimateRoomMinutes({ picks, rounds });
+  const minutes = estimateRoomMinutes({ picks, rounds, joulz });
   /** Why an extra can't be on (null when it can), and the extras that fit together as the sheet stands. */
   const fitting = fittingExtras(format, rounds, games);
   const extraBlock = (extra: RoomExtra) => extraUnavailable(format, extra, rounds, games);
@@ -177,7 +189,25 @@ export function RoomSettingsSheet({
                   </Chip>
                 );
               })}
+              <Chip
+                cat="joulz"
+                tint
+                data-room-joulz=""
+                selected={joulzOn}
+                aria-disabled={hasArcade ? undefined : true}
+                aria-describedby="rss-joulz-note"
+                onClick={toggleJoulz}
+              >
+                Joulz final round
+              </Chip>
             </div>
+            <p id="rss-joulz-note" data-room-joulz-note className="rss-note" aria-live="polite">
+              {!hasArcade
+                ? "Tick an arcade group to end on a Joulz game."
+                : joulzOn
+                  ? "The last round is a Joulz game."
+                  : "No Joulz games in this room."}
+            </p>
             <p className="rss-note">Keep at least one category.</p>
           </section>
 

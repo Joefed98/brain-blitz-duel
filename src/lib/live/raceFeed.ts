@@ -14,6 +14,8 @@
  *  - Course games (stage 3 PR 4, ghosts.ts): the packet also carries this player's position (`gx` / `gy`, the sim's own
  *    units) and progress along the course (`pr`), which the stage publishes (liveGhost.ts); the others' positions become
  *    their ghosts, and on the strip every course racer, this phone's own dot included, races on progress, not score.
+ *  - The event ticker (ticker/) is handed every packet kept, and this phone's packet says when its own stored result ended
+ *    early (`o`).
  *
  * The opener, the clock and the score source are injected, so live-feed-check drives it with no network.
  */
@@ -29,6 +31,7 @@ import { decodePacket, newerThan, PROGRESS_MAX, type LivePacket, type PacketCont
 import { setLiveSeats, type LiveSeats } from "./liveSeats";
 import { readFollowing, setWatchedBy } from "./follow/state";
 import { FOLLOW_LINGER_MS } from "./budget";
+import { readTickerOut, tickerHear } from "./ticker/store";
 import { liveTopic } from "./topics";
 
 export interface RaceSeat {
@@ -82,6 +85,10 @@ export interface RaceFeedDeps {
   publishSeats?(seats: LiveSeats | null): void;
   /** The seat this phone follows, sent in its packet (follow/state.ts by default; stage 3 PR 8). */
   readFollowing?(): number | null;
+  /** Every packet kept, for the event ticker (ticker/store.ts by default). */
+  onPacket?(packet: LivePacket, nowMs: number): void;
+  /** Whether this phone's own stored result says its run ended early (ticker/store.ts by default). */
+  readOut?(): boolean;
   /** Where the seats following this phone go, for its Follow stream (follow/state.ts by default; stage 3 PR 8). */
   publishWatchers?(seats: readonly string[]): void;
 }
@@ -155,6 +162,8 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
   const publishSeats = deps.publishSeats ?? setLiveSeats;
   const readFollow = deps.readFollowing ?? readFollowing;
   const publishWatchers = deps.publishWatchers ?? setWatchedBy;
+  const onPacket = deps.onPacket ?? tickerHear;
+  const readOut = deps.readOut ?? readTickerOut;
   const dark = liveDark(input.round, input.roundCount);
   const release = deps.wantScore();
   const heard = new Map<string, { packet: LivePacket; at: number }>();
@@ -189,6 +198,7 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
             const packet = decodePacket(raw, ctx);
             if (!packet || !newerThan(heard.get(packet.k)?.packet, packet)) return;
             heard.set(packet.k, { packet, at: deps.clock.now() });
+            onPacket(packet, deps.clock.now());
             const seat = seatOf.get(packet.k);
             if (book && seat && packet.gx !== undefined && packet.gy !== undefined) {
               book.hear({ key: seat.key, name: seat.name ?? "", colour: seat.colour }, packet.gx, packet.gy, deps.clock.now());
@@ -212,11 +222,13 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
       book?.clear();
       publishGhosts(null);
     }
-    if (channel && (score !== null || ghost)) {
+    const out = readOut();
+    if (channel && (score !== null || ghost || out)) {
       const packet: LivePacket = { k: input.me.key, t: deps.serverNow() };
       if (score !== null) packet.sc = score;
       const atRisk = deps.readRisk?.() ?? null;
       if (score !== null && atRisk !== null) packet.rk = atRisk;
+      if (out) packet.o = 1;
       if (ghost) {
         if (course) {
           packet.gx = ghost.gx;

@@ -19,6 +19,7 @@
  * needed-elsewhere marks come from the server, which holds the solution.
  */
 
+import { roomFor } from "./longRound";
 import { finishParts, partialParts, scoreRev1, PUZZLE_SPEED_POINTS } from "./puzzleScoreRev";
 import { movesPoints, speedPoints } from "./scoring";
 import type { ParBonusCurve } from "./parBonus";
@@ -218,7 +219,7 @@ export type SwSwap = [number, number];
 /** The swap list a phone sent, read for a board of `tiles` tiles (today's 21 unless the puzzle's lattice says). */
 export function decodeSwapword(answer: string, tiles: number = SW_TILES): SwSwap[] {
   const out: SwSwap[] = [];
-  for (const raw of String(answer ?? "").split(",").slice(0, SW_MAX_ACTIONS)) {
+  for (const raw of String(answer ?? "").split(",").slice(0, roomFor(SW_MAX_ACTIONS))) {
     const m = /^(\d{1,2})-(\d{1,2})$/.exec(raw.trim());
     if (!m) continue;
     const a = Number(m[1]), b = Number(m[2]);

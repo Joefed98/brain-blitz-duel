@@ -25,6 +25,7 @@
  *    tap without flooding scores 0, credit falls from full at par to 0 at the limit.
  */
 import { pinD5LegacyDeal } from "../src/lib/duel/d5Remodels";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
@@ -168,7 +169,8 @@ for (let seed = 1; seed <= 60; seed++) {
 }
 console.log(`Box Six sudokuRev 1: 60 boards, givens ${[...givens].sort((a, b) => a[0] - b[0]).map(([k, v]) => `${k}×${v}`).join(" ")}, each with exactly one solution`);
 
-const bomb = withSeededRandom(7, () => generatePuzzle("bomb")) as BombPuzzleData;
+// Changed 24 Dec 2026 (Joe's standing rule): Bomb Defusal deals bombVersion 4 since 22 Dec 2026 (attentionPlay/); version 3 is dealt under its era pin.
+const bomb = withDealOptions({ pins: ["preAttentionPlay"] }, () => withSeededRandom(7, () => generatePuzzle("bomb"))) as BombPuzzleData;
 if (bomb.bombVersion !== 3) fail("new bombs are not version 3");
 
 // 3. Older stamps unchanged.

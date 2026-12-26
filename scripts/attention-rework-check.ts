@@ -26,6 +26,8 @@ import {
   puzzleInputDemoCompatible,
   ATTENTION_REWORK_PRESENTATION,
   ATTENTION_OVERHAUL_PRESENTATION,
+  ATTENTION_REDESIGN_DEMOS,
+  ATTENTION_REDESIGN_PRESENTATION,
   SPEED_POLISH_PRESENTATION,
 } from "../src/components/puzzles/wordInput";
 import {
@@ -384,9 +386,17 @@ for (const type of ["symscan", "spotdiff", "countup"]) {
     !puzzleInputDemoCompatible(type, { presentation: ATTENTION_REWORK_PRESENTATION }),
     `${type}: a rework demo still plays`,
   );
+  // Changed 25 Dec 2026 (Joe's standing rule): the redesign of 14 Dec 2026 moved Double Take's controls again,
+  // so its overhaul demos stop too and only one on the redesign's presentation plays; before: the overhaul's played for all three.
+  const redesigned = ATTENTION_REDESIGN_DEMOS.has(type);
+  ok(redesigned === (type === "spotdiff"), `${type}: of the three only Double Take was redesigned`);
   ok(
-    puzzleInputDemoCompatible(type, { presentation: ATTENTION_OVERHAUL_PRESENTATION }),
-    `${type}: an overhaul demo is rejected`,
+    puzzleInputDemoCompatible(type, { presentation: ATTENTION_OVERHAUL_PRESENTATION }) === !redesigned,
+    `${type}: ${redesigned ? "an overhaul demo still plays" : "an overhaul demo is rejected"}`,
+  );
+  ok(
+    puzzleInputDemoCompatible(type, { presentation: ATTENTION_REDESIGN_PRESENTATION }) === redesigned,
+    `${type}: ${redesigned ? "a redesign demo is rejected" : "a redesign demo plays"}`,
   );
 }
 

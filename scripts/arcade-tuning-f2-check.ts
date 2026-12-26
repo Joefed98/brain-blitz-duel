@@ -176,7 +176,7 @@ section("New rounds carry the Tuning F stamps; runs on them replay unchanged");
   // Six goals and six treasures (Nov 2026) moved Gemstone on from matchupRev 11 to 12; gemstone-rev12-check covers it.
   // Changed with Joe's approval, 16 Nov 2026 (routine: arcade train combine): the Action overhaul's swingRev 18 with the
   // Strategy overhaul's bubbleRev 12 and matchupRev 13.
-  const movedOn: Record<string, number> = { slice: SLICE_REV_BIG + 2 /* sliceRev 12 (3 Nov 2026, bigger food; slice-food-check) */, bubble: BUB_REV_TORPEDO + 12 /* bubbleRev 16, coral roots; changed 22 Dec 2026 (routine consequence of bubbleRev 16); before: + 8, bubbleRev 12, the Strategy overhaul (15 Nov 2026); changed with Joe's approval (routine consequence) */, swing: SWING_REV_SPREAD + 11 /* swingRev 19, D5's ladder (23 Nov 2026; Changed with Joe's approval, 26 Nov 2026, routine consequence of D5's swingRev 19) */, matchup: 16 /* matchupRev 16, planned refills; changed 22 Dec 2026 (routine consequence of matchupRev 16); before: 14, matchupRev 14, D6 (Normal's parts, the colours lever); Changed with Joe's approval, 27 Nov 2026 */, snip: SNIP_REV_EXPAND, cross: CROSS_REV_STD };
+  const movedOn: Record<string, number> = { slice: SLICE_REV_BIG + 2 /* sliceRev 12 (3 Nov 2026, bigger food; slice-food-check) */, bubble: BUB_REV_TORPEDO + 12 /* bubbleRev 16, coral roots; changed 22 Dec 2026 (routine consequence of bubbleRev 16); before: + 8, bubbleRev 12, the Strategy overhaul (15 Nov 2026); changed with Joe's approval (routine consequence) */, swing: SWING_REV_SPREAD + 14 /* swingRev 22, the race with the bigger Captain (Changed 24 Dec 2026 (Joe's standing rule); action-hero-check); before: + 11, swingRev 19, D5's ladder (23 Nov 2026; Changed with Joe's approval, 26 Nov 2026, routine consequence of D5's swingRev 19) */, matchup: 16 /* matchupRev 16, planned refills; changed 22 Dec 2026 (routine consequence of matchupRev 16); before: 14, matchupRev 14, D6 (Normal's parts, the colours lever); Changed with Joe's approval, 27 Nov 2026 */, snip: SNIP_REV_EXPAND, cross: CROSS_REV_STD };
   for (const [type, field, got, rev] of stamps) {
     if (!want(type)) continue;
     ok(got === (movedOn[type] ?? rev), `${type}: new rounds stamped ${movedOn[type] ?? rev} (got ${got})`);
@@ -211,7 +211,8 @@ if (want("cross")) {
   // The figure's arms reach 6 + 2 + 3 px plus half the 5.5 px outline: within 2 px of the 13 px box (bounds rule).
   ok(Math.abs(6 + 2 + 3 + 5.5 / 2 - 13) <= 2, "the drawn walker sits within 2 px of the new hit box");
   // Jaywalk is shown as Spacewalk since 4 Nov 2026 (display only, #255): the help's figure is the astronaut.
-  ok(PUZZLE_INSTRUCTIONS.cross.how.some((h) => /astronaut/.test(h.action) && /touch/.test(h.detail)), "the \"?\" help says only the astronaut itself is hit");
+  // Changed 24 Dec 2026 (Joe's standing rule): crossRev 18's help (the cargo run) says what is hit and what it costs.
+  ok(PUZZLE_INSTRUCTIONS.cross.how.some((h) => /^A hit/.test(h.action) && /costs a life/.test(h.detail)), "the \"?\" help says what a hit is and what it costs");
   // 150 through the server replay.
   let best = 0;
   for (let n = 0; n < 6 && best < 150; n++) {

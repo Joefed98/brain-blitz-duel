@@ -163,7 +163,7 @@ const gameBlock = /:root\[data-theme="light"\] :is\(\.game-screen, \[data-skin-o
 const valueOf = (block: string, name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(block)?.[1]?.trim() ?? null;
 const darkBg = valueOf(rootBlock, "--jz-bg") ?? "#04060C";
 for (const family of MOTIF_FAMILIES) {
-  const source = ["retro", "action", "sports", "cards", "strategy"].includes(family) ? `--group-${family}` : `--category-${family}`;
+  const source = ["retro", "action", "sports", "cards", "strategy", "joulz"].includes(family) ? `--group-${family}` : `--category-${family}`;
   check(valueOf(rootBlock, `--jz-motif-${family}`) === `var(${source})`, `--jz-motif-${family} is ${source} on dark`);
   check(valueOf(gameBlock, `--jz-motif-${family}`) === `var(${source})`, `--jz-motif-${family} is ${source} again on light-theme game screens`);
   let bright = valueOf(rootBlock, source);

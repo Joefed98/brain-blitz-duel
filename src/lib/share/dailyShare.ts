@@ -11,7 +11,8 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { bragLine } from "./brag";
 import type { DailyCard } from "./cards";
 import { dailyGridText } from "./cards/daily";
-import { shortLink } from "./cards/frame";
+import { type DailyCategory, dailyCategoryRows, squaresText } from "./dailySquares";
+import { fmt, shortLink } from "./cards/frame";
 
 /** The query a daily link carries. */
 export const DAILY_REF = "daily";
@@ -30,7 +31,11 @@ export function dailyShareLink(origin: string, kind: DailyKind): string {
 export interface DailyShareRound {
   type: string;
   score: number | null;
+  round?: number;
+  missed?: boolean;
 }
+
+const CATEGORY_NAMES: Record<DailyCategory, string> = { word: "Word", number: "Number", speed: "Speed", attention: "Attention", pattern: "Pattern", logic: "Logic" };
 
 function dayDate(day: string | null | undefined): Date {
   const d = day ? new Date(`${day}T12:00:00Z`) : new Date();
@@ -55,6 +60,16 @@ function dailyBrag(kind: DailyKind, total: number, rounds: readonly DailyShareRo
 /** The Daily's share card: the bragging line, the title and total, the day, and the grid (spoiler-free). */
 export function dailyShareCard(input: { kind: DailyKind; total: number; rounds: readonly DailyShareRound[]; streak: number; day?: string | null | undefined; link: string }): DailyCard {
   return {
+    ...(input.kind === "puzzle"
+      ? {
+          picture: {
+            head: `${DAILY_TITLE.puzzle}, ${dailyDayLine(input.day, "text")}`,
+            rows: dailyCategoryRows(input.rounds).map((r) => ({ category: r.category, name: CATEGORY_NAMES[r.category], score: r.score })),
+            dare: `Can you beat ${fmt(input.total)}?`,
+            link: shortLink(input.link),
+          },
+        }
+      : null),
     kind: "daily",
     brag: dailyBrag(input.kind, input.total, input.rounds, input.streak),
     title: DAILY_TITLE[input.kind],
@@ -66,21 +81,32 @@ export function dailyShareCard(input: { kind: DailyKind; total: number; rounds: 
 }
 
 /**
- * The Daily's share text with the grid (shareResult adds the link on its own line):
+ * The Daily Arcade's share text with the grid (shareResult adds the link on its own line):
  *
- *   Joulz Daily Puzzle 30 Nov · 730
+ *   Joulz Daily Arcade 30 Nov · 412
  *   Day 12 streak
  *
  *   🟨🟨🟨🟧⬛
  *   …
  *
- *   Can you beat 730?
+ *   Can you beat 412?
  *
  * A square per 40 points (gold full, orange half, black none), one row a game; no names, answers or boards.
  */
 export function dailyShareGrid(input: { kind: DailyKind; total: number; rounds: readonly DailyShareRound[]; streak: number; day?: string | null | undefined }): string {
+  if (input.kind === "puzzle") return puzzleShareText(input);
   const head = `${APP_NAME} ${DAILY_TITLE[input.kind]} ${dailyDayLine(input.day, "text")} · ${input.total}`;
   const brag = dailyBrag(input.kind, input.total, input.rounds, input.streak);
   const grid = dailyGridText(input.rounds.map((r) => ({ score: r.score ?? 0 })));
   return `${head}\n${brag}\n\n${grid}\n\nCan you beat ${input.total}?`;
+}
+
+/**
+ * The Daily Puzzle's share text (Joe's pick A, 25 Dec 2026): "Joulz Daily Puzzle 25 Dec, 836", the streak, then a row a
+ * category in its own colour, a square per 40 points and a circle for the part-filled one. No game, answer or name.
+ */
+function puzzleShareText(input: { total: number; rounds: readonly DailyShareRound[]; streak: number; day?: string | null | undefined }): string {
+  const head = `${APP_NAME} ${DAILY_TITLE.puzzle} ${dailyDayLine(input.day, "text")}, ${fmt(input.total)}`;
+  const streak = input.streak >= 1 ? `\nDay ${input.streak} streak` : "";
+  return `${head}${streak}\n\n${squaresText(dailyCategoryRows(input.rounds))}\n\nCan you beat ${fmt(input.total)}?`;
 }

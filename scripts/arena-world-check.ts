@@ -128,7 +128,8 @@ try {
           failures.push(`${where}: no world drawn (${s.worldW}×${s.worldH})`);
           continue;
         }
-        const wantRotate = device.arena && DESKTOP_MODES[type].mode === "rotate";
+        // Changed 24 Dec 2026 (Joe's standing rule): Cue Ball is played in its signed 3D view, which stands upright on every screen (its flat table is still turned: desktop-fairness-check); before: device.arena && DESKTOP_MODES[type].mode === "rotate".
+        const wantRotate = device.arena && DESKTOP_MODES[type].mode === "rotate" && type !== "pool";
         if (s.turned !== wantRotate) failures.push(`${where}: world ${s.turned ? "turned" : "upright"}, want ${wantRotate ? "turned" : "upright"}`);
         if (s.turned && (s.crop !== 0 || s.cropB !== 0)) failures.push(`${where}: a turned game may not declare a cut band`); // Changed with Joe's approval, 28 Nov 2026
         // The visible area is exactly the world: the box's ratio is the world's (swapped when turned).

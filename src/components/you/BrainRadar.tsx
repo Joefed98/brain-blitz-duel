@@ -1,6 +1,6 @@
 /**
  * A profile's radar (stage 10 PR 10.6; the gallery's "Brain profile: both, in family colours"): one point a family
- * round the circle in the families' own order (the six puzzle categories, or the five arcade groups), the player's
+ * round the circle in the families' own order (the six puzzle categories, or the six arcade groups), the player's
  * filled shape with a faint gold outline, each point a dot in its family's colour, and the UK median dashed (a closed
  * line when every family has one, else a dashed mark on each spoke that has one).
  *

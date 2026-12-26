@@ -35,7 +35,8 @@
  *    phone's game layout: the desktop rules must never reach a touch device (its pages take the tablet
  *    layout since 31 Oct 2026; its game screens are the phone's).
  *
- *   bun scripts/desktop-geometry-check.tsx [--verbose] [--shots=<dir>]
+ *   bun scripts/desktop-geometry-check.tsx [--verbose] [--shots=<dir>] [--part=k/n]
+ *   (--part, 25 Dec 2026: every n-th page and game from the k-th; the resize, keys and touch runs go round the parts in turn)
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import type { Browser, Page } from "playwright";
@@ -55,6 +56,13 @@ import { ARENA_CABINET_LEFT } from "../src/lib/gameFrame/arena";
 
 const args = process.argv.slice(2);
 const VERBOSE = args.includes("--verbose");
+const [PART, PARTS] = (args.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
+if (!(PART >= 1 && PART <= PARTS)) {
+  console.log("FAIL: bad --part");
+  process.exit(1);
+}
+/** Whether the i-th of a list is this part's (all of them without --part). */
+const mine = (i: number): boolean => i % PARTS === PART - 1;
 const SHOTS = args.find((a) => a.startsWith("--shots="))?.slice(8);
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find(
   (path): path is string => Boolean(path && existsSync(path)),
@@ -212,6 +220,14 @@ function playProbe() {
   const slot = stage?.querySelector("[data-arena-slot]") ?? null;
   const arena = slot?.querySelector(":scope > [data-game-arena]") ?? stage?.querySelector("[data-game-arena]") ?? null;
   const canvas = arena?.querySelector("canvas") ?? null;
+  // Changed 25 Dec 2026 (Joe's standing rule): Tilt and Orbit are live 3D views now; the 3D host draws at exactly SOFTWARE_RATIO (0.7,
+  // src/lib/three/host.ts) of the ratio on a software renderer, as desktop-layout-check already reads it; before: 1 for every canvas.
+  const softwareScale = (c: HTMLCanvasElement): number => {
+    const gl = c.matches("canvas[data-three-view]") && (window as unknown as { __DUELZ_3D_FULL__?: boolean }).__DUELZ_3D_FULL__ !== true ? c.getContext("webgl2") : null;
+    if (!gl) return 1;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    return /swiftshader|llvmpipe|softpipe|software/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) ? 0.7 : 1;
+  };
   const header = document.querySelector("[data-arcade-header]");
   // The arena (15 Nov 2026): the timer is in the side panel, the header not drawn.
   // Changed with Joe's approval, 22 Nov 2026 (K18, the Cabinet): the timer may be in the Cabinet's left panel.
@@ -243,7 +259,7 @@ function playProbe() {
     crop: slot ? Number(getComputedStyle(slot).getPropertyValue("--arena-crop").trim() || 0) : 0, // Changed with Joe's approval, 28 Nov 2026
     cropB: slot ? Number(getComputedStyle(slot).getPropertyValue("--arena-crop-b").trim() || 0) : 0, // Changed with Joe's approval, 28 Nov 2026
     arena: box(arena),
-    canvas: canvas ? { css: box(canvas), w: canvas.width, h: canvas.height } : null,
+    canvas: canvas ? { css: box(canvas), w: canvas.width, h: canvas.height, scale: softwareScale(canvas) } : null,
     header: box(header),
     arenaPanel: box(document.querySelector("[data-arena-panel]") ?? document.querySelector(".dk-room-panel")),
     // Changed with Joe's approval, 22 Nov 2026 (K18): the Cabinet's left panel, where there is one.
@@ -359,7 +375,7 @@ function judgePlay(m: ReturnType<typeof playProbe>, arcade: boolean, problems: s
   if (Math.abs(m.arena.w / m.arena.h - m.worldW / m.worldH) * m.arena.h > 2) problems.push(`world shape ${m.arena.w}×${m.arena.h} is not ${m.worldW}:${m.worldH}`);
   if ([m.arena.x, m.arena.y, m.arena.w, m.arena.h].some((v) => v !== Math.round(v))) problems.push(`world ${fmt(m.arena)} not on whole CSS pixels`);
   if (m.canvas) {
-    const wantW = Math.round(m.canvas.css!.w * Math.min(m.dpr, 2));
+    const wantW = Math.round(m.canvas.css!.w * Math.min(m.dpr, 2) * m.canvas.scale);
     if (Math.abs(m.canvas.w - wantW) > 1) problems.push(`canvas backing store ${m.canvas.w}px wide for ${m.canvas.css!.w}px CSS at DPR ${m.dpr} (want ${wantW})`);
   }
   // The fill covers the screen; on the framed game screen the board's box, and nothing past it (the picture is behind the frame).
@@ -449,7 +465,7 @@ try {
     { name: "standings, 10 players", mode: "room", room: () => roomNow("in_progress", "standings") },
     { name: "podium, 10 players", mode: "room", room: () => roomNow("finished", "result") },
   ];
-  for (const p of pages) {
+  for (const p of pages.filter((_, i) => mine(i))) {
     const { page, close } = await open(p.mode, { room: p.room?.(), size: SIZES[0] });
     try {
       await page.waitForTimeout(p.mode === "room" ? 2500 : 300);
@@ -466,7 +482,7 @@ try {
   }
 
   // Live rounds, each at every size (one page per game, resized), puzzles at DPR 1, arcade at DPR 1 and 2.
-  for (const type of [...PUZZLES, ...ARCADE]) {
+  for (const type of [...PUZZLES, ...ARCADE].filter((_, i) => mine(i))) {
     const arcade = ARCADE.includes(type);
     for (const dpr of arcade && HIGH_DPI.includes(type) ? [1, 2] : [1]) {
       const { page, close } = await open("practice", { size: SIZES[0], dpr, game: type });
@@ -488,7 +504,7 @@ try {
   }
 
   // Resizing one arcade round through every size, a phone-layout window and back, frame by frame.
-  {
+  if (mine(0)) {
     const { page, close } = await open("practice", { size: [1920, 1080], game: "burst" });
     try {
       await startRound(page, "burst", []);
@@ -510,7 +526,7 @@ try {
   }
 
   // Keys drive the games through their own handlers: Nucleus's letters and Backspace, Gemstone's cursor.
-  {
+  if (mine(1 % PARTS)) {
     const { page, close } = await open("practice", { size: [1440, 900], game: "wordsmith" });
     const problems: string[] = [];
     try {
@@ -541,7 +557,7 @@ try {
 
   // A touch screen of the same size: changed with Joe's approval, 15 Nov 2026 (sideways tablets get the arena): its live
   // round is the arena (no header; the column beside the panel; the timer in the panel) and it still takes no keys.
-  {
+  if (mine(2 % PARTS)) {
     const { page, close } = await open("practice", { size: [1440, 900], touch: true, game: "matchup" });
     try {
       const problems: string[] = [];

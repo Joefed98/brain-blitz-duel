@@ -16,6 +16,7 @@ import type { RatedFormat } from "@/lib/rated/matchmaking";
 
 import { MultiBetween, MultiResult, MultiSearch } from "./multi/MultiFormat";
 import { MatchResult, Searching } from "./RatedMatchScreens";
+import type { SearchLanding } from "./SearchRadar";
 
 export type FormatKind = "duel" | "placings";
 
@@ -33,7 +34,10 @@ export interface SearchScreenProps {
   /** For display only: "Mixed, 8 players". */
   pickText: string;
   progress: SearchProgress | null;
-  onCancel: () => void;
+  /** A 1v1's match, once made: the radar lands it (SearchRadar.tsx). */
+  landing?: SearchLanding | null;
+  /** Leaves the queue; false once the match is made. */
+  onCancel: () => boolean | void;
 }
 
 /** What every result screen is given (MatchResult's props). */

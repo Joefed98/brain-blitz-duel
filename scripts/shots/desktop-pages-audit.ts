@@ -24,7 +24,7 @@ const NAMED = [
   "games s10: shelves", "games s10: All", "practice list, arcade side", "compete s10: the standing", "compete s10: the week", "compete s10: not open",
   "shop s10: the front", "shop s10: try-on, a game skin", "you s10: the card", "you s10: stars by game", "nav: more", "settings sheet", "settings, sound",
   "friends, list", "leaderboards, joulz rating", "daily, before playing", "daily results", "daily board, today", "pass, premium", "challenge, round leaderboard",
-  "customise, games", "rated, home", "rated, searching", "rated, vs live", "rated, result won", "account, sign in", "first open, screen 1", "tournaments",
+  "customise, games", "rated, home", "rated, searching", "rated, vs live", "rated, result won", "account, sign in", "welcome: puzzle or arcade", "tournaments",
 ];
 const ROOM_PHASES: [string, string, string, Record<string, unknown>?][] = [
   ["lobby", "waiting", "starting"], ["prepare", "in_progress", "starting"], ["title", "in_progress", "round_title"], ["intro", "in_progress", "intro"],

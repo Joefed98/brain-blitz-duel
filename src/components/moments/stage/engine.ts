@@ -36,6 +36,11 @@ export interface Light {
   beams: Beam[];
   glows: Glow[];
   line: { x: number; hw: number; c: string; c2?: string; i: number };
+  /** The hall (round 2, 25 Dec 2026: a curved wall of tall panels and a polished floor): 1 the hall, 0 or missing the slate. */
+  stage?: number;
+  /** The colour pooled on the hall's back wall (cyan where it isn't said), and how strong it is. */
+  tone?: string;
+  toneI?: number;
 }
 /** The light's own colours (canvas art, matched to the signed clips; a player's or category's colour is passed in). */
 export const HUE = {
@@ -106,34 +111,68 @@ export const rand = (n: number) => {
 };
 
 /* ------------------------------------------------------------------ the light rig */
-const FRAG = `precision highp float;
-uniform vec2 R; uniform vec4 V; uniform float T, dim, floorY, floorK, wall, haze; uniform vec4 B[10]; uniform vec4 BW[10]; uniform vec4 G[22]; uniform vec4 GC[22]; uniform vec4 L; uniform vec3 LC; uniform vec3 LD;
-varying vec2 v;
+/**
+ * Three small programs. HALL: the wall, which never moves, drawn sharp once and kept (its own light in rgb, how much of
+ * the pool's colour each place takes in a). SOFT: the beams and glows, drawn at half size. STAGE: the two put together
+ * at the screen's own sharpness, with the floor, the floor line and the live screen above a line.
+ */
+const HEAD = `precision highp float;
+varying vec2 v; uniform vec2 R; uniform float floorY;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+float slats(float x){ float px=mod(x,R.x/13.)/(R.x/13.); return smoothstep(0.,.06,px)*smoothstep(1.,.94,px); }
+`;
+/** Kept in 8 bits: nothing on the wall is brighter than .72, so it is stored as a share of that. */
+const HALL = `${HEAD}
+void main(){
+  vec2 p=vec2(v.x*R.x,v.y*floorY);
+  float u=(p.x/R.x-.5)*2., y=v.y, a=asin(clamp(u*.93,-1.,1.))/1.5708, q=a*4.5+.5, f=fract(q);
+  float pw=R.x*.5/.93*1.5708/4.5*sqrt(max(.02,1.-.8649*u*u)), dl=f*pw, dr=(1.-f)*pw;
+  vec3 c=mix(vec3(.071,.106,.216),vec3(.133,.208,.392),smoothstep(0.,.72,y));
+  c=mix(c,vec3(.094,.145,.286),smoothstep(.8,1.,y)*.8);
+  c*=mix(.86,1.12,f)*(1.-.34*u*u);
+  float seam=1.-.62*(1.-smoothstep(.5,1.7,dr)), edge=(.35+.65*smoothstep(.02,.5,y))*(1.-.5*u*u)*.4*(1.-smoothstep(.4,1.3,abs(dl-.7)));
+  float pool=exp(-(u*u*1.5+pow((y-.6)/.42,2.)*1.1))*(.2+.06*f)*seam+.35*edge;
+  gl_FragColor=vec4(c*seam+vec3(.30,.42,.66)*edge,pool)/.72+(h(gl_FragCoord.xy)-.5)*.004;
+}`;
+const SOFT = `${HEAD}
+uniform vec4 V; uniform float T, floorK, wall, haze; uniform vec4 B[10]; uniform vec4 BW[10]; uniform vec4 G[22]; uniform vec4 GC[22];
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 vec3 glows(vec2 p, float soft){ vec3 s=vec3(0); for(int k=0;k<22;k++){ if(GC[k].a<=0.) continue; vec2 d=(p-G[k].xy)/(G[k].zw*soft); s+=GC[k].rgb*GC[k].a*exp(-dot(d,d)*2.2); } return s; }
 void main(){
-  vec2 q0=v*R; vec2 p=vec2(q0.x-V.x,q0.y); float y=p.y/R.y;
-  vec3 base=mix(vec3(.0902,.1137,.1686),vec3(.0706,.0941,.1451),clamp(y/.88,0.,1.));
-  vec2 e=vec2((q0.x/R.x-.5)/1., y/.6); base+=vec3(.886,.753,.478)*.07*max(0.,1.-length(e)/.78)*(1.-base);
-  float below=step(floorY,p.y);
-  float slat=0., px=mod(q0.x,R.x/13.)/(R.x/13.); slat=smoothstep(0.,.06,px)*smoothstep(1.,.94,px);
-  float w=wall*(1.-below);
-  base=mix(base, base*(.72+.36*slat)*(1.-.35*pow(clamp(p.y/floorY,0.,1.),3.)), w);
-  base=mix(base, base*(.62+.5*exp(-(p.y-floorY)/90.)), below*floorK);
-  vec3 lit=glows(p,1.)*mix(1.,.62+.5*slat,w);
+  vec2 q0=v*R; vec2 p=vec2(q0.x-V.x,q0.y); float below=step(floorY,p.y);
+  vec3 lit=glows(p,1.)*mix(1.,.62+.5*slats(q0.x),wall*(1.-below));
   if(below>.5){ vec2 m=vec2(p.x, 2.*floorY-p.y); lit+=glows(m,1.35)*.42*floorK*exp(-(p.y-floorY)/150.); }
   float hz=.55+.75*n2(vec2(p.x*.011+T*.05,p.y*.008-T*.09))*n2(vec2(p.x*.03-T*.04,p.y*.02+T*.03)+7.);
   for(int k=0;k<10;k++){ if(BW[k].a<=0.) continue; vec2 o=B[k].xy, q=B[k].zw-o; float len=length(q); vec2 d=q/len; float a=dot(p-o,d), c=abs(dot(p-o,vec2(-d.y,d.x)));
     float u=a/len; float ww=mix(BW[k].x,BW[k].y,clamp(u,0.,1.3)); float edge=exp(-pow(c/ww,2.)*2.6); float core=exp(-pow(c/(ww*.42),2.)*2.);
     float along=step(0.,a)*mix(1.,.34,clamp(u,0.,1.))*(1.-smoothstep(.94,1.16,u)); float tint=BW[k].z; vec3 col=vec3(floor(tint/65536.),mod(floor(tint/256.),256.),mod(tint,256.))/255.;
     lit+=col*BW[k].a*along*(edge*.46+core*.3)*mix(1.,hz,haze); }
+  gl_FragColor=vec4(clamp(lit,0.,1.)+(h(gl_FragCoord.xy)-.5)*.004,1.);
+}`;
+const STAGE = `${HEAD}
+uniform vec4 V; uniform float dim, floorK, wall, stage; uniform vec4 L; uniform vec3 LC; uniform vec3 LD; uniform vec4 ST; uniform sampler2D hallT; uniform sampler2D softT;
+vec3 hall(vec2 q){ float u=(q.x/R.x-.5)*2.; vec4 s=texture2D(hallT,vec2(q.x/R.x,1.-clamp(q.y/floorY,0.,1.)))*.72;
+  return s.rgb+ST.rgb*ST.a*s.a+mix(vec3(.3,.5,.75),ST.rgb,.6)*.2*exp(-(floorY-q.y)/26.)*(1.-.5*u*u); }
+void main(){
+  vec2 q0=v*R; vec2 p=vec2(q0.x-V.x,q0.y); float y=p.y/R.y;
+  vec3 base=mix(vec3(.0902,.1137,.1686),vec3(.0706,.0941,.1451),clamp(y/.88,0.,1.));
+  vec2 e=vec2((q0.x/R.x-.5)/1., y/.6); base+=vec3(.886,.753,.478)*.07*max(0.,1.-length(e)/.78)*(1.-base);
+  float below=step(floorY,p.y);
+  if(stage>0.){ vec3 s=hall(vec2(q0.x,min(p.y,floorY)));
+    if(below>.5){ float d=p.y-floorY, z=d/(R.y-floorY); vec3 m=hall(vec2(q0.x,floorY-d*1.25)); vec3 fl=mix(vec3(.075,.118,.243),vec3(.039,.063,.137),smoothstep(0.,.9,z));
+      s=fl+m*(.62*exp(-d/70.)+.1*(1.-z)); }
+    base=mix(base,s,stage); }
+  base=mix(base, base*(.72+.36*slats(q0.x))*(1.-.35*pow(clamp(p.y/floorY,0.,1.),3.)), wall*(1.-below));
+  base=mix(base, base*(.62+.5*exp(-(p.y-floorY)/90.)), below*floorK);
+  vec3 lit=texture2D(softT,vec2(v.x,1.-v.y)).rgb;
   if(L.w>0.){ float dx=abs(p.x-L.x); float ends=1.-smoothstep(L.y-14.,L.y+2.,dx); float dy=abs(p.y-L.z); vec3 lc=mix(LC,LD,smoothstep(L.x-6.,L.x+6.,p.x));
     lit+=lc*L.w*ends*(exp(-dy*dy/1.3)*1.2+exp(-dy/7.)*.34+exp(-dy/38.)*.13); }
   vec3 b=base*dim; vec3 o=1.-(1.-b)*(1.-clamp(lit,0.,1.));
   o+=(h(gl_FragCoord.xy)-.5)*.007;
   float a=q0.y<V.y?V.z:1.; gl_FragColor=vec4(o*(q0.y<V.y?V.w:1.),a);
 }`;
+/** The soft light's own size, CSS px to its pixels: it has no edge a phone could show, and at half size costs a quarter. */
+const SOFT_SCALE = 0.5;
 /** A live screen left showing above a line: `alpha` of black over it, and `light` of the hall's own light (Room starting). */
 export interface Cover {
   y: number;
@@ -145,48 +184,86 @@ export interface Rig {
   /** False once the graphics context is gone: the caller falls back to the still backdrop. */
   draw(l: Light, t: number, box: { W: number; H: number; ox: number; scale: number }, cover?: Cover): boolean;
 }
+/** A picture the chip keeps between its programs. */
+interface Kept {
+  frame: WebGLFramebuffer;
+  texture: WebGLTexture;
+  w: number;
+  h: number;
+}
 function makeRig(): Rig | null {
   const canvas = document.createElement("canvas");
   const g = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
   if (!g) return null;
-  const sh = (type: number, src: string) => {
-    const s = g.createShader(type)!;
-    g.shaderSource(s, src);
-    g.compileShader(s);
-    return s;
+  const program = (frag: string, names: string[]) => {
+    const pr = g.createProgram()!;
+    for (const [type, src] of [[g.VERTEX_SHADER, "attribute vec2 a; varying vec2 v; void main(){ v=vec2(a.x*.5+.5,.5-a.y*.5); gl_Position=vec4(a,0,1); }"], [g.FRAGMENT_SHADER, frag]] as const) {
+      const s = g.createShader(type)!;
+      g.shaderSource(s, src);
+      g.compileShader(s);
+      g.attachShader(pr, s);
+    }
+    g.bindAttribLocation(pr, 0, "a");
+    g.linkProgram(pr);
+    if (!g.getProgramParameter(pr, g.LINK_STATUS)) return null;
+    return { pr, at: Object.fromEntries(names.map((n) => [n, g.getUniformLocation(pr, n)])) as Record<string, WebGLUniformLocation | null> };
   };
-  const pr = g.createProgram()!;
-  g.attachShader(pr, sh(g.VERTEX_SHADER, "attribute vec2 a; varying vec2 v; void main(){ v=vec2(a.x*.5+.5,.5-a.y*.5); gl_Position=vec4(a,0,1); }"));
-  g.attachShader(pr, sh(g.FRAGMENT_SHADER, FRAG));
-  g.bindAttribLocation(pr, 0, "a");
-  g.linkProgram(pr);
-  if (!g.getProgramParameter(pr, g.LINK_STATUS)) return null;
-  g.useProgram(pr);
+  const hall = program(HALL, ["R", "floorY"]);
+  const soft = program(SOFT, ["R", "V", "T", "floorY", "floorK", "wall", "haze", "B[0]", "BW[0]", "G[0]", "GC[0]"]);
+  const stage = program(STAGE, ["R", "V", "dim", "floorY", "floorK", "wall", "stage", "L", "LC", "LD", "ST", "hallT", "softT"]);
+  if (!hall || !soft || !stage) return null;
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
   g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
   g.enableVertexAttribArray(0);
   g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
-  const U = Object.fromEntries(["R", "V", "T", "dim", "floorY", "floorK", "wall", "haze", "B[0]", "BW[0]", "G[0]", "GC[0]", "L", "LC", "LD"].map((n) => [n, g.getUniformLocation(pr, n)]));
+  const keep = (unit: number): Kept => {
+    const frame = g.createFramebuffer()!, texture = g.createTexture()!;
+    g.activeTexture(g.TEXTURE0 + unit);
+    g.bindTexture(g.TEXTURE_2D, texture);
+    for (const [k, to] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]] as const) g.texParameteri(g.TEXTURE_2D, k, to);
+    g.bindFramebuffer(g.FRAMEBUFFER, frame);
+    g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, texture, 0);
+    return { frame, texture, w: 0, h: 0 };
+  };
+  const hallKept = keep(0), softKept = keep(1);
+  /** Draws the next program into one of the two, at this size. */
+  const into = (unit: number, k: Kept, w: number, h: number) => {
+    if (k.w !== w || k.h !== h) {
+      g.activeTexture(g.TEXTURE0 + unit);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+      k.w = w;
+      k.h = h;
+    }
+    g.bindFramebuffer(g.FRAMEBUFFER, k.frame);
+    g.viewport(0, 0, w, h);
+  };
+  const px = (n: number) => Math.max(1, Math.round(n));
   const pack = (c: string) => parseInt(c.slice(1), 16);
   const B = new Float32Array(40), BW = new Float32Array(40), G = new Float32Array(88), GC = new Float32Array(88);
+  let hallKey = "";
   return {
     canvas,
     draw(l, t, { W, H, ox, scale }, cover) {
       if (g.isContextLost()) return false;
-      const full = W + ox * 2, w = Math.max(1, Math.round(full * scale)), h = Math.max(1, Math.round(H * scale));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
+      const full = W + ox * 2, w = px(full * scale), h = px(H * scale);
+      const key = `${full}|${l.floorY}|${scale}`;
+      if ((l.stage ?? 0) > 0 && key !== hallKey) {
+        hallKey = key;
+        g.useProgram(hall.pr);
+        into(0, hallKept, w, px(l.floorY * scale));
+        g.uniform2f(hall.at["R"]!, full, H);
+        g.uniform1f(hall.at["floorY"]!, l.floorY);
+        g.drawArrays(g.TRIANGLES, 0, 3);
       }
-      g.viewport(0, 0, w, h);
-      g.uniform2f(U["R"]!, full, H);
-      g.uniform4f(U["V"]!, ox, cover?.y ?? -1, cover?.alpha ?? 1, cover?.light ?? 1);
-      g.uniform1f(U["T"]!, t / 1000);
-      g.uniform1f(U["dim"]!, l.dim);
-      g.uniform1f(U["floorY"]!, l.floorY);
-      g.uniform1f(U["floorK"]!, l.floor);
-      g.uniform1f(U["wall"]!, l.wall);
-      g.uniform1f(U["haze"]!, l.haze);
+      g.useProgram(soft.pr);
+      into(1, softKept, px(full * SOFT_SCALE), px(H * SOFT_SCALE));
+      g.uniform2f(soft.at["R"]!, full, H);
+      g.uniform4f(soft.at["V"]!, ox, 0, 0, 0);
+      g.uniform1f(soft.at["T"]!, t / 1000);
+      g.uniform1f(soft.at["floorY"]!, l.floorY);
+      g.uniform1f(soft.at["floorK"]!, l.floor);
+      g.uniform1f(soft.at["wall"]!, l.wall);
+      g.uniform1f(soft.at["haze"]!, l.haze);
       for (const a of [B, BW, G, GC]) a.fill(0);
       l.beams.slice(0, 10).forEach((b, i) => {
         B.set([b.x, b.y, b.tx, b.ty], i * 4);
@@ -196,14 +273,33 @@ function makeRig(): Rig | null {
         G.set([b.x, b.y, b.rx, b.ry], i * 4);
         GC.set([...rgb(b.c), Math.max(0, b.i)], i * 4);
       });
-      g.uniform4fv(U["B[0]"]!, B);
-      g.uniform4fv(U["BW[0]"]!, BW);
-      g.uniform4fv(U["G[0]"]!, G);
-      g.uniform4fv(U["GC[0]"]!, GC);
+      g.uniform4fv(soft.at["B[0]"]!, B);
+      g.uniform4fv(soft.at["BW[0]"]!, BW);
+      g.uniform4fv(soft.at["G[0]"]!, G);
+      g.uniform4fv(soft.at["GC[0]"]!, GC);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      g.useProgram(stage.pr);
+      g.bindFramebuffer(g.FRAMEBUFFER, null);
+      g.viewport(0, 0, w, h);
+      g.uniform1i(stage.at["hallT"]!, 0);
+      g.uniform1i(stage.at["softT"]!, 1);
+      g.uniform2f(stage.at["R"]!, full, H);
+      g.uniform4f(stage.at["V"]!, ox, cover?.y ?? -1, cover?.alpha ?? 1, cover?.light ?? 1);
+      g.uniform1f(stage.at["dim"]!, l.dim);
+      g.uniform1f(stage.at["floorY"]!, l.floorY);
+      g.uniform1f(stage.at["floorK"]!, l.floor);
+      g.uniform1f(stage.at["wall"]!, l.wall);
+      g.uniform1f(stage.at["stage"]!, l.stage ?? 0);
+      g.uniform4f(stage.at["ST"]!, ...rgb(l.tone ?? HUE.cyan), l.toneI ?? 1);
       // On a screen wider than a phone the floor line still runs to its edges.
-      g.uniform4f(U["L"]!, l.line.x, (l.line.hw * full) / W, l.floorY, l.line.i);
-      g.uniform3fv(U["LC"]!, rgb(l.line.c));
-      g.uniform3fv(U["LD"]!, rgb(l.line.c2 ?? l.line.c));
+      g.uniform4f(stage.at["L"]!, l.line.x, (l.line.hw * full) / W, l.floorY, l.line.i);
+      g.uniform3fv(stage.at["LC"]!, rgb(l.line.c));
+      g.uniform3fv(stage.at["LD"]!, rgb(l.line.c2 ?? l.line.c));
       g.drawArrays(g.TRIANGLES, 0, 3);
       return true;
     },
@@ -487,8 +583,8 @@ export interface Scene<D> {
   short?: readonly (readonly [number, number])[];
   /** The short form's held states: [from in the short form, the full form's time whose picture shows]. */
   shortHolds?: readonly (readonly [number, number])[];
-  /** Plain black in place of the lit hall: the graphics chip is left to the game still on screen. */
-  plain?: boolean;
+  /** Black stands behind the light: over a live screen, a phone that can't draw the light still goes dark. */
+  dark?: boolean;
   /** Held pictures that are the live screen itself (nothing of the moment's own): faded away to, not over. */
   clear?: readonly number[];
   render: (e: Env, d: D) => ReactNode;
@@ -510,6 +606,9 @@ export const lerpLight = (a: Light, b: Light, k: number): Light => ({
   floor: mix(a.floor, b.floor, k),
   wall: mix(a.wall, b.wall, k),
   haze: 0,
+  stage: mix(a.stage ?? 0, b.stage ?? 0, k),
+  tone: k < 0.5 ? (a.tone ?? HUE.cyan) : (b.tone ?? HUE.cyan),
+  toneI: mix(a.toneI ?? 1, b.toneI ?? 1, k),
   line: { ...b.line, hw: mix(a.line.hw, b.line.hw, k), i: mix(a.line.i, b.line.i, k) },
   beams: [...a.beams.map((x) => ({ ...x, i: x.i * (1 - k) })), ...b.beams.map((x) => ({ ...x, i: x.i * k }))],
   glows: [...a.glows.map((x) => ({ ...x, i: x.i * (1 - k) })), ...b.glows.map((x) => ({ ...x, i: x.i * k }))],

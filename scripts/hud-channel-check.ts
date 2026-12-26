@@ -136,6 +136,11 @@ for (const type of RETRO_TYPES) {
   const paint = (ctx: Ctx) => draw(ctx, state, { width: w, height: h });
   const before = pixels(paint, w, h);
   const scoped = pixels((ctx) => withHudInWorld(true, () => paint(ctx)), w, h);
+  takeHud();
+  // Changed 24 Dec 2026 (Joe's standing rule): the signed Retro pictures draw no counts on the play screen; the games note
+  // them only while a computer's side panel lists them (retroFoot.renderer.ts sidePanel), so the items are read off the
+  // world, as that panel reads them. Before: read from the draw in the world.
+  pixels((ctx) => withHudInWorld(false, () => paint(ctx)), w, h);
   const items = takeHud();
   const after = pixels(paint, w, h);
   assert.ok(after.equals(before), `${type}: the renderer draws the same frame twice (the comparison is sound)`);

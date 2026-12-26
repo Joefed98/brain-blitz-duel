@@ -52,6 +52,11 @@ const React = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { act } = React;
 const { generatePuzzle, gradeAnswer } = await import("../src/lib/duel/generate.server");
+// Changed 24 Dec 2026 (Joe's standing rule): Box Six became Killer Sudoku on 14 Dec 2026 (killer-sudoku-*-checks) and the
+// Logic games took new stamps on 22 Dec 2026 (logic-dec22-*-checks); this check proves the levels before them, so it deals
+// them as rooms did then. No assertion changed.
+const { setDealPin } = await import("../src/lib/duel/dealEra");
+for (const pin of ["preKiller", "tubesPreAgreed", "towerPreAgreed", "preTowerScatter", "floodPreAgreed", "floodPreWide"] as const) setDealPin(pin, true);
 const { withSeededRandom } = await import("../src/lib/duel/random");
 const { puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
 const { gameLevelSettings, levelsOf } = await import("../src/lib/levels/gameLevels");

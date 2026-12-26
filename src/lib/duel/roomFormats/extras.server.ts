@@ -11,7 +11,7 @@ import { readRoom } from "@/lib/data/rooms.server";
 import { readRoomResults } from "@/lib/data/results.server";
 import { closeRoomUnderdog, readFormatPrivate, roomFormatStep, roomKnockoutDrop } from "@/lib/data/roomChoices.server";
 import { puzzleTimeLimitMs } from "../catalogue";
-import { pickTypes, readRoomSettings } from "../roomSettings";
+import { readRoomSettings, roomPickTypes } from "../roomSettings";
 import { standings } from "../scoring";
 import { roomScoringMode } from "../scoringMode";
 import { roomTieRounds } from "../tieBreak";
@@ -61,8 +61,8 @@ export async function formatStepFromStandings(client: Db, roomId: string, round:
     const game = held[next - 1]?.type as PuzzleType | undefined;
     if (!game) return false;
     const { seed } = await formatPrivate(client, roomId);
-    const picks = readRoomSettings(room.selected_categories).settings.picks;
-    const picksTypes = [...new Set(picks.flatMap((p) => pickTypes(p, picks)))];
+    const { picks, joulz } = readRoomSettings(room.selected_categories).settings;
+    const picksTypes = [...new Set(picks.flatMap((p) => roomPickTypes(p, picks, joulz)))];
     // A draft's decider spins on the two games the draft left; any other Mystery round on the game and two decoys.
     const wheel = mystery.decider && mystery.wheel?.includes(game) ? mystery.wheel : mysteryWheel(game, picksTypes, held.map((p) => String(p.type)), seed);
     await roomFormatStep(client, {
