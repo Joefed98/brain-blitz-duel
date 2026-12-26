@@ -611,10 +611,18 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
         if (isCutWire) {
           const ex = si ? a : b;
           ctx.strokeStyle = "#E89A4A";
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(ex, y + sag * 0.9);
-          ctx.lineTo(ex + (si ? -5 : 5), y + sag * 0.9 + 4);
+          // Frayed copper, with a narrow glint on one strand. Keep the cut open.
+          const tip = y + sag * 0.9;
+          const dir = si ? -1 : 1;
+          ctx.lineWidth = 1.4;
+          for (const offset of [-2, 0, 2]) {
+            ctx.beginPath();
+            ctx.moveTo(ex - dir, tip + offset * 0.4);
+            ctx.quadraticCurveTo(ex + dir * 3, tip + offset, ex + dir * (offset ? 5 : 6), tip + 3 + offset);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = "cornsilk";
+          ctx.lineWidth = 0.7;
           ctx.stroke();
         }
         ctx.restore();

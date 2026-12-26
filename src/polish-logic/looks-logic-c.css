@@ -5,31 +5,33 @@
  *   --look-bg            the play screen's background, top to bottom
  *   --look-btn-top / -mid / -foot / -ledge / -rim / -ink   the buttons
  */
-[data-puzzle-play]:has([data-look]) > .screen-background {
+/* Word also uses data-look. Leave its sky, safe areas and board placement to its own scene.
+   Preserve the shared Pattern .look styling without raising specificity. */
+[data-puzzle-play]:has([data-look]:where(.look-stage, .look)) > .screen-background {
   background: var(--look-screen, #152137); /* design-lint-ignore: game art (the signed background) */
   transition: filter 600ms ease-out;
 }
 /* The home bar's own strip still ends in the screen edge's colour, each row within 2 of the next (a light background takes a longer
    fade, --look-foot); nothing without one. */
-[data-puzzle-play]:has([data-look]) > .screen-background::after {
+[data-puzzle-play]:has([data-look]:where(.look-stage, .look)) > .screen-background::after {
   background:
     linear-gradient(to bottom, var(--screen-edge) env(safe-area-inset-top, 0px), transparent) top / 100% calc(env(safe-area-inset-top, 0px) * 2.6) no-repeat,
     linear-gradient(to top, var(--screen-edge) 1px, transparent) 0 calc(100% + 1px) / 100% calc(env(safe-area-inset-bottom, 0px) * var(--look-foot, 1.5) + 1px) no-repeat;
 }
-[data-puzzle-play]:has([data-look]) > .screen-background::before {
+[data-puzzle-play]:has([data-look]:where(.look-stage, .look)) > .screen-background::before {
   display: none;
 }
 [data-puzzle-play]:has([data-look-end="loss"]) > .screen-background {
   filter: brightness(0.86);
 }
 /* The board stands on the game's own background: the frame's tray keeps its box (the frame measures it), undrawn. */
-[data-game-region]:has([data-look]) > [data-game-tray][data-game-tray] {
+[data-game-region]:has([data-look]:where(.look-stage, .look)) > [data-game-tray][data-game-tray] {
   background: none;
   border: 0;
   box-shadow: none;
 }
 /* 3 px lower than other puzzles' play space, for the buttons' ledge (still 13 px clear of the screen's foot). */
-[data-frame="puzzle"]:has([data-look]) > [data-game-region] {
+[data-frame="puzzle"]:has([data-look]:where(.look-stage, .look)) > [data-game-region] {
   margin-top: 0;
   margin-bottom: -3px;
   /* The buttons' own shadow falls past the play space's foot, never cut off there. */
@@ -208,7 +210,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .lc-actions .lc-btn,
-  [data-puzzle-play]:has([data-look]) > .screen-background {
+  [data-puzzle-play]:has([data-look]:where(.look-stage, .look)) > .screen-background {
     transition: none;
   }
 }

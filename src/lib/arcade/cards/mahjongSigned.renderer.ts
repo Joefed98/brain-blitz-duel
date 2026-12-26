@@ -47,6 +47,7 @@ import {
   signedEnd,
   signedStar,
   signedView,
+  SIGNED_BG,
   SIGNED_W,
   TAP_FOOT,
   type SignedBox,
@@ -437,7 +438,15 @@ function tileFace(
   roundRect(ctx, 2.4, BODY, w, h, 6);
   ctx.fill();
   ctx.restore();
-  ctx.fillStyle = "#167250";
+  // The exposed jade rail catches the table light at its rounded corners.
+  const rail = ctx.createLinearGradient(2.4, 0, w + 2.4, 0);
+  rail.addColorStop(0, SIGNED_BG);
+  rail.addColorStop(0.09, "seagreen");
+  rail.addColorStop(0.17, "#167250");
+  rail.addColorStop(0.85, SIGNED_BG);
+  rail.addColorStop(0.94, "seagreen");
+  rail.addColorStop(1, SIGNED_BG);
+  ctx.fillStyle = rail;
   roundRect(ctx, 2.4, 4, w, h + BODY - 4, 6);
   ctx.fill();
   ctx.fillStyle = "#DDCBA0";
