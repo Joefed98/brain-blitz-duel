@@ -432,18 +432,18 @@ check(sliderValue() === 9 && pressedRounds().join() === "9", `sheet: the slider 
 const minutes9 = $("[data-room-rounds-value]")?.textContent ?? "";
 await click($("[data-room-rounds='3']"));
 check(($("[data-room-rounds-value]")?.textContent ?? "") !== minutes9 && /^3 rounds, about \d+ min$/.test($("[data-room-rounds-value]")?.textContent ?? ""), `sheet: the estimate updates live (${minutes9} → ${$("[data-room-rounds-value]")?.textContent})`);
-// The cap: Cards & Board alone.
+// The cap: Cards & Board alone. Changed 26 Dec 2026 (the Joulz final round, #970): the switch is on, so the cap counts its last round.
 await click($("[data-room-rounds='12']"));
 await click($("[data-room-preset='arcade']"));
 for (const p of ["retro", "sports", "action", "strategy"]) await click($(`[data-room-pick='${p}']`));
-const cardsCap = roundCap(["cards"]);
+const cardsCap = roundCap(["cards"], true);
 check(sliderValue() === cardsCap, `sheet: the count drops to the picks' cap (${sliderValue()}, cap ${cardsCap})`);
 const quick = $$("[data-room-rounds]") as HTMLButtonElement[];
 check(
   quick.length > 0 && quick.every((b) => b.disabled === Number(b.dataset.roomRounds) > cardsCap) && quick.some((b) => b.disabled) && quick.some((b) => !b.disabled),
   `sheet: quick buttons above the cap are disabled (cap ${cardsCap}: ${quick.map((b) => `${b.dataset.roomRounds}${b.disabled ? " off" : " on"}`).join(", ")})`,
 );
-check($("[data-room-cap-note]")?.textContent?.startsWith(`Only ${pickTypes("cards").length} games in your picks`) === true, `sheet: the cap note (${$("[data-room-cap-note]")?.textContent})`);
+check($("[data-room-cap-note]")?.textContent?.startsWith(`Only ${cardsCap} games in your picks`) === true, `sheet: the cap note (${$("[data-room-cap-note]")?.textContent})`);
 await act(async () => void thumb().dispatchEvent(new (win as unknown as { KeyboardEvent: typeof KeyboardEvent }).KeyboardEvent("keydown", { key: "End", bubbles: true }) as unknown as Event));
 check(sliderValue() === cardsCap, `sheet: the slider stops at the cap (${sliderValue()})`);
 await click($("[data-room-settings-save]"));
