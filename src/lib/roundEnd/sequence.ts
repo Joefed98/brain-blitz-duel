@@ -49,7 +49,7 @@ export interface RoundEndFactsNow {
   offline: boolean;
   /** A room: when its reveal phase closes, or null while the round is still being played. Undefined: not a room. */
   closesAt: number | null | undefined;
-  /** Practice shows nothing until the grade is back, so the button waits for it there. */
+  /** Practice, the Daily and challenges show nothing until the grade is back, so the button waits for it there. */
   needsResult: boolean;
   tapped: boolean;
 }
@@ -78,7 +78,10 @@ function outcomeOf(f: RoundEndFactsNow): RoundOutcome | null {
 function boxLeavesAt(s: RoundEndState, f: RoundEndFactsNow): number {
   if (f.closesAt === undefined) return Infinity;
   const least = s.from + ROOM_BOX_MIN_MS;
-  if (f.closesAt === null) return s.from + ROOM_BOX_WAIT_MS;
+  // The round still open: only once the score is in (and read). Without it the box is all there is to see, and leaving it
+  // uncovered the finished board under "Nobody's finished yet" (the whole-app audit's finding 4, 26 Dec 2026).
+  if (f.closesAt === null)
+    return s.landedAt === null ? Infinity : Math.max(s.from + ROOM_BOX_WAIT_MS, s.landedAt + ROOM_BOX_MS);
   const read = s.landedAt === null ? Infinity : s.landedAt + ROOM_BOX_MS;
   return Math.max(least, Math.min(read, f.closesAt - ROOM_REVEAL_MIN_MS));
 }
@@ -122,7 +125,11 @@ function once(s: RoundEndState, f: RoundEndFactsNow): RoundEndState {
       return f.now >= s.from + (f.run?.marqueeMs ?? 0) ? to("box") : s;
     case "box": {
       if (f.landed && s.landedAt === null) return { ...s, landedAt: f.now };
-      if (f.tapped && (f.landed || !f.needsResult)) return to("done");
+      const open = f.closesAt === null;
+      // The clock ended it for everyone, so the reveal is next: a tap goes straight there, never by way of the old board
+      // (no longer than the box waits by itself).
+      const revealNext = open && f.ended?.by === "clock";
+      if (f.tapped && !revealNext && (f.landed || !(f.needsResult || open))) return to("done");
       return f.now >= boxLeavesAt(s, f) ? to("done") : s;
     }
   }

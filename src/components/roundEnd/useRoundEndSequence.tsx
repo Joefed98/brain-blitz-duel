@@ -52,7 +52,7 @@ export interface RoundEndInput {
   result: RoundEndResult | null;
   /** A room: what is left of its reveal phase, or null while the round is still being played. Left out: not a room. */
   revealLeftMs?: number | null;
-  /** Practice: its reveal needs the grade, so the box's button waits for it. */
+  /** Practice, the Daily and challenges: the reveal needs the grade, so the box's button waits for it (a room's always does). */
   needsResult?: boolean;
   /** What the round's own clock has left now, ms (`arcadeTimeLeft` for a run): held on the timer through the finish and box. */
   msLeft?: number;
@@ -202,6 +202,7 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
             outcome={state.outcome}
             result={result}
             still={still}
+            asked={tapped.current}
             onNext={() => {
               if (input.onContinue) return input.onContinue();
               tapped.current = true;

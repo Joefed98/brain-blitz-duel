@@ -349,6 +349,7 @@ export function AsyncRun({
     answered: ending?.reveal?.puzzle,
     playing: step.kind === "puzzle",
     result: roundEndResult,
+    needsResult: true,
     msLeft: runMs !== null ? arcadeTimeLeft(runMs) : msRemaining,
   });
   useEffect(() => {
