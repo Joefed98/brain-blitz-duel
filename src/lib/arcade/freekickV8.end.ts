@@ -5,6 +5,7 @@
  */
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import { scoreOutcome, type RoundOutcome } from "@/lib/roundEnd/types";
+import { FK10_KEEPER_Z } from "./freekickV10";
 import { FK8_GOAL_HALF_W, FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_SAVED, FK8_OUT_UNTAKEN, FK8_OVER, FK8_SETTLE, FREEKICK_REV_10, fk8Score, fk8StrikePoint, type Fk8State } from "./freekickV8";
 
 export type Fk8LossCause = "clock" | "save" | "woodwork";
@@ -61,9 +62,12 @@ export function fk10BallPlace(
     x = clamp(x, -W + 0.2, W - 0.2);
     y = Math.max(r, (s.at[kk * 2 + 1] ?? 0) / 1000 - 4.9 * drop * drop);
   } else y = Math.max(y, r);
-  if (settled && out === FK8_OUT_SAVED && s.phase === FK8_SETTLE) {
-    y = Math.max(r, y - 4.9 * t * t);
-    z += 0.9 * t;
+  if (settled && out === FK8_OUT_SAVED && s.fly) {
+    // Off his gloves and down in front of him, where he can gather it.
+    const u = Math.min(t, 0.9);
+    x = (s.at[kk * 2] ?? 0) / 1000;
+    y = Math.max(r, (s.at[kk * 2 + 1] ?? 0) / 1000 - 4.9 * u * u);
+    z = FK10_KEEPER_Z / 1000 + r + 0.9 * u;
   }
   if (claim) (x = lerp(x, claim.x, claim.k)), (y = lerp(y, claim.y, claim.k)), (z = lerp(z, claim.z, claim.k));
   const p = fk8StrikePoint(s as Fk8State), back = end && !end.win && end.cause === "woodwork" && out !== FK8_OUT_GOAL && out !== FK8_OUT_SAVED ? end.p : 0;

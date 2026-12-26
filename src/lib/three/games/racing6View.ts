@@ -4,7 +4,7 @@
  * weight, tyres and push-to-pass do, and the two finishes. racingRev 5 keeps the view it was played in (racing3d.ts).
  */
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, Color, Fog, Group, LineBasicMaterial, LineSegments, type ShaderMaterial, type Mesh, type Sprite, type SpriteMaterial,
+  AdditiveBlending, BufferAttribute, BufferGeometry, Color, Fog, Group, LineBasicMaterial, LineSegments, Points, PointsMaterial, type ShaderMaterial, type Mesh, type Sprite, type SpriteMaterial,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { racingEnd, type RacingEnd } from "@/lib/arcade/racing6End";
@@ -24,7 +24,7 @@ import type { V3 } from "./athleteRig";
 import { aimSun, beam, freeTextures, glow, lerp, Puffs, smooth } from "./nightKit";
 import { FAR_PIECE, farPiecesHidden, headingAt, LAT_M, pointAt, racingCamera, racingChunksShown, racingLanes, racingPath, S_M, speedMs, type RacingLanes, type RacingPath } from "./racing3dLayout";
 import { Car6 } from "./racing6Car";
-import { CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Pose, end6Rival, RACING6_FINISH_MS } from "./racing6Layout";
+import { CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Pose, end6Rival, RIVAL6_SIZE, RACING6_FINISH_MS } from "./racing6Layout";
 import { Racing6World } from "./racing6World";
 import { isMoltenGold, isNeonPaint, isRacingStripes } from "./skins3d";
 
@@ -32,7 +32,7 @@ const REAR = 1.72 * CAR6_SCALE, TRACK = 0.82 * CAR6_SCALE;
 /** The camera turns this far left on Ridge Loop, so the braking board on the left verge stands whole (m at the target). */
 const RIDGE_TURN = -0.4;
 
-const SPARKS = 84;
+const SPARKS = 130, BANK = 18;
 /** Two fans of sparks off the rear wheels as the car crosses the line. */
 class Sparks {
   readonly lines: LineSegments<BufferGeometry, LineBasicMaterial>;
@@ -49,7 +49,7 @@ class Sparks {
   }
   /** Sparks `t` seconds after the line, off the wheels at `at`, thrown back along (bx, bz). */
   set(t: number, at: readonly [V3, V3], bx: number, bz: number): void {
-    const on = t > 0 && t < 1.5;
+    const on = t > 0 && t < 1.8;
     this.lines.visible = on;
     if (!on) return;
     for (let i = 0; i < SPARKS; i++) {
@@ -57,7 +57,7 @@ class Sparks {
         const v = Math.sin((i + 1) * n) * 43758.5453;
         return v - Math.floor(v);
       };
-      const w = at[i & 1]!, s = i & 1 ? 1 : -1, from = f(3.1) * 0.55, L = 0.35 + f(5.7) * 0.45, u = t - from, k = u < 0 || u > L ? 0 : 1 - u / L;
+      const w = at[i & 1]!, s = i & 1 ? 1 : -1, from = f(3.1) * 0.6, L = 0.35 + f(5.7) * 0.5, u = t - from, k = u < 0 || u > L ? 0 : 1 - u / L;
       const out = s * (0.3 + f(9.3) * 1.7), up = 1.6 + f(2.3) * 2.4, back = 1 + f(7.9) * 3.4;
       const q = (v: number): V3 => {
         const y = Math.max(0.03, up * v - 5.2 * v * v);
@@ -85,6 +85,7 @@ export class Racing6View implements ThreeView<RacingState> {
   private readonly flare: Sprite;
   private readonly shine = new Group();
   private readonly beams: Mesh[] = [];
+  private readonly bank: Points;
   private readonly hud2d: HTMLCanvasElement | null;
   private readonly mem = rigMemory();
   private readonly lane: { side: 1 | -1; zone: (i: number) => 0 | 1 | 2; mid: number } | null;
@@ -118,13 +119,22 @@ export class Racing6View implements ThreeView<RacingState> {
     this.dust = new Puffs(["#c9a071", "#c4bfae", "#8d8aa0"][this.world.place]!, px); // design-lint-ignore: 3D game art (dust)
     this.flare = glow("#fff0b4", 1, 0); // design-lint-ignore: 3D game art (the line's flash)
     (this.flare.material as SpriteMaterial).depthTest = false;
-    for (const [x, turn] of [[-3.2, 2.6], [1.8, -3.4], [5.4, -5]] as const) {
-      const b = beam([x, 7.5, -26], [x + turn, 0, 1], 0.3, 2.6, "#ffd76a", 0); // design-lint-ignore: 3D game art (the line's lights)
-      (b.material as ShaderMaterial).depthTest = false; // light in the air: the road never cuts it to an edge
+    for (const [x, y, to, z, wide] of [[0.5, 5.7, -2.1, -1, 0.8], [1.5, 5.8, -0.2, -2.4, 1.1], [-0.9, 5.6, -2.5, -2.2, 0.7]] as const) {
+      const b = beam([x, y, -6.5], [to, 0, z], 0.12, wide, "#ffd76a", 0); // design-lint-ignore: 3D game art (the line's lights)
+      b.material.fragmentShader = b.material.fragmentShader.replace("pow(1.-u.y,1.5)", "(1.-u.y)*(.2+.8*u.y)*1.6"); // even down its length, as signed
+      b.material.depthTest = false; // light in the air: the road never cuts it to an edge
       this.beams.push(b);
       this.shine.add(b);
     }
     this.shine.visible = false;
+    // The finish's lamps: one row along the trees, seen as points of light in the flash.
+    const row = new BufferGeometry();
+    row.setAttribute("position", new BufferAttribute(new Float32Array(BANK * 3), 3));
+    this.bank = new Points(row, new PointsMaterial({ map: (this.flare.material as SpriteMaterial).map, color: "#fff3c8", size: 3.4, transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: false, fog: false })); // design-lint-ignore: 3D game art (the line's lamps)
+    this.bank.frustumCulled = false;
+    this.bank.visible = false;
+    this.bank.renderOrder = 8;
+    s.add(this.bank);
     s.add(this.smoke.points, this.dust.points, this.sparks.lines, this.flare, this.shine);
     this.hud2d = canvas && typeof document !== "undefined" ? document.createElement("canvas") : null;
     if (this.hud2d && canvas?.parentElement) {
@@ -263,7 +273,8 @@ export class Racing6View implements ThreeView<RacingState> {
     this.marks(state, { over, win, t, s, x, h, yaw, speed, slide, brake, at }, pose.eye as V3, now, dt / 1000);
     const tags = this.others(state, over, end, t, s, cam);
     const shade = over && !win ? 0.5 * smooth(0.35, 1.7, t) : 0;
-    this.hud = { kmh: over ? Math.round(speed * 3.6) : racingKmh(state.v), tags, racing: !over, shade };
+    // The dial holds the speed play ended on, as the clock and the score do.
+    this.hud = { kmh: racingKmh(state.v), tags, racing: !over, shade };
     if (import.meta.env?.DEV && typeof window !== "undefined" && (window as unknown as { __DUELZ_3D_SKIP__?: boolean }).__DUELZ_3D_SKIP__) return;
     this.host.render(box.width, box.height, ratio);
     this.paintHud(state, ratio);
@@ -275,8 +286,8 @@ export class Racing6View implements ThreeView<RacingState> {
     const fx = Math.sin(c.h + c.yaw), fz = -Math.cos(c.h + c.yaw);
     const wheel = (q: number): V3 => [c.at[0] - fx * REAR - fz * q * TRACK, c.at[1] + 0.06, c.at[2] - fz * REAR + fx * q * TRACK];
     const W = [wheel(-1), wheel(1)] as const, back: V3 = [-fx * c.speed * 0.05, 0, -fz * c.speed * 0.05];
-    const lockUp = c.over && !c.win && c.speed > 2, bite = c.slide > 0.04 && c.speed > 4 ? Math.min(1, c.slide * 1.5) : 0;
-    const puff = Math.max(bite, lockUp ? 0.5 : 0, c.win && c.over && c.t < 0.8 ? 0.8 : 0);
+    const bite = c.slide > 0.04 && c.speed > 4 ? Math.min(1, c.slide * 1.5) : 0;
+    const puff = bite;
     if (puff > 0) for (const w of W) this.smoke.emit(w, back, 42 * puff, dt, now, { big: 1.0 + puff * 0.6 });
     if (!c.over && state.off && c.speed > 4) for (const w of W) this.dust.emit(w, back, 30, dt, now, { big: 1.3, life: 0.9 });
     this.smoke.update(now, dt);
@@ -292,19 +303,26 @@ export class Racing6View implements ThreeView<RacingState> {
       }
       this.car.wakes[k]!.set(pts, eye, quick);
     });
-    // Over the line: a flash of the finish's lights ahead, their beams on the road, sparks at the wheels.
+    // Over the line: a wide flash of the finish's lights ahead, their beams on the road, sparks at the wheels.
     const on = c.over && c.win ? smooth(0.08, 0.3, c.t) * (1 - smooth(0.7, 2.6, c.t)) : 0;
-    this.shine.visible = this.flare.visible = on > 0.004;
+    this.shine.visible = this.flare.visible = this.bank.visible = on > 0.004;
     if (on > 0.004) {
-      const p = pointAt(this.path, c.s + 34 / S_M, 0, 3.6);
+      const p = pointAt(this.path, c.s + 40 / S_M, 0, 4.6);
       this.flare.position.set(...p);
-      this.flare.scale.set(46, 13, 1);
+      this.flare.scale.set(66, 9, 1);
+      const L = this.bank.geometry.getAttribute("position") as BufferAttribute;
+      for (let k = 0; k < BANK; k++) {
+        const q = pointAt(this.path, c.s + 46 / S_M, ((k + 0.5) / BANK - 0.5) * (52 / LAT_M), 3.7 + 0.5 * Math.sin(k * 2.4));
+        L.setXYZ(k, q[0], q[1], q[2]);
+      }
+      L.needsUpdate = true;
+      (this.bank.material as PointsMaterial).opacity = Math.min(1, on * 1.5);
       (this.flare.material as SpriteMaterial).opacity = Math.min(1, on * 1.15);
       this.shine.position.set(...pointAt(this.path, c.s, c.x));
       this.shine.rotation.y = -c.h;
-      for (const b of this.beams) (b.material as ShaderMaterial).uniforms["a"]!.value = 1.35 * on;
+      for (const b of this.beams) (b.material as ShaderMaterial).uniforms["a"]!.value = 0.42 * on;
     }
-    this.sparks.set(c.over && c.win ? c.t - 0.12 : -1, W, -fx, -fz);
+    this.sparks.set(c.over && c.win ? c.t - 0.04 : -1, W, -fx, -fz);
   }
 
   /** The other players' cars; in a finish, the signed blue car alone. */
@@ -322,7 +340,7 @@ export class Racing6View implements ThreeView<RacingState> {
       r.root.visible = !!g;
       if (!g) return;
       const f = car6Fit(0);
-      r.place(pointAt(this.path, g.s, g.x), headingAt(this.path, g.s), f.k, { steer: 0, dist: g.s * S_M, brake: 0 });
+      r.place(pointAt(this.path, g.s, g.x), headingAt(this.path, g.s), f.k, { size: over ? RIVAL6_SIZE[how] : 1, steer: 0, dist: g.s * S_M, brake: 0 });
       // Cars of other players never collide: one that shares the player's place is drawn through.
       const dz = Math.abs((g.s - state.s) * S_M), dx = Math.abs(g.x - state.x) * LAT_M;
       r.fade(over ? 1 : 0.45 + 0.55 * Math.max(smooth(3.4, 6.4, dz), smooth(1.9, 2.5, dx)));

@@ -39,11 +39,14 @@ function sheet(haze: number): HTMLCanvasElement | null {
 }
 
 /** One of them, its foot at `p`, `size` times its own size in metres. */
-export function drawLand(ctx: Ctx, name: Land, p: Projected, haze: number, size = 1, lift = 0): boolean {
+export function drawLand(ctx: Ctx, name: Land, p: Projected, haze: number, size = 1, lift = 0, see?: { x0: number; y0: number; x1: number; y1: number }): boolean {
   const img = sheet(haze);
   if (!img) return false;
   const [sx, sy, w, h, ax, ay, m] = DOWNHILL_FLAT.land[name] as FlatCut as readonly [number, number, number, number, number, number, number], k = (p.k * size) / m;
-  ctx.drawImage(img, sx, sy, w, h, p.x - ax * k, p.y - ay * k - lift, w * k, h * k);
+  const x = p.x - ax * k, y = p.y - ay * k - lift;
+  // Beside the camera a chalet is drawn many times the picture's size, all of it out of sight.
+  if (see && (x > see.x1 || x + w * k < see.x0 || y > see.y1 || y + h * k < see.y0)) return true;
+  ctx.drawImage(img, sx, sy, w, h, x, y, w * k, h * k);
   return true;
 }
 

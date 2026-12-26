@@ -82,15 +82,18 @@
 .dh-box-board > b {
   flex: 1;
   color: #c2faff; /* design-lint-ignore: game art (lit figures) */
-  font-size: 47px;
+  font-size: 53px;
   font-weight: 700;
   line-height: 1;
+  /* Signed high on the board, its tops up among the icicles. */
+  margin: -10px 0 2px -4px;
   letter-spacing: 0.03em;
   text-align: center;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 9px #35c8ff; /* design-lint-ignore: game art (lit figures) */
 }
 .dh-box-board > b[data-wait] {
+  margin: 0;
   font-size: 16px;
   letter-spacing: 0;
 }
