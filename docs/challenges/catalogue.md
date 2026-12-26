@@ -823,7 +823,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Shot stone | Finish holding shot. | Classic | Target | `holding` = 1 |  | `curling.shot-stone` |
 | House party | Finish with four stones nearer than every red. | Classic | Max-out | line “Final house” = 80 of 80 |  | `curling.house-clearance` |
-| Red ring circus | Stop all eight stones in the red ring. | Classic | Full set | `inFourFoot` = 8 | ● | `curling.red-ring-circus` |
+| Red ring circus | Stop all four stones in the red ring. | Classic | Full set | from `curlRev` 8: `inFourFoot` = 4; before: `inFourFoot` = 8 | ● | `curling.red-ring-circus` |
 
 #### Home Run (`homerun`)
 
@@ -854,7 +854,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Between the poles | Reach the finish without missing a gate. | Classic | Clean | `finished` = 1, `missed` = 0 |  | `downhill.between-the-poles` |
-| Racing line | Finish at par time or faster. | Classic | Speed | line “Time” = 50 of 50 |  | `downhill.racing-line` |
+| Racing line | Finish at par time or faster. | Classic | Speed | from `downhillRev` 4: line “Time” = 40 of 40; before: line “Time” = 50 of 50 |  | `downhill.racing-line` |
 | Black run | Reach the finish on Expert. | Expert | Finish | `finished` = 1 | ● | `downhill.black-run` |
 
 #### Slipstream (`slipstream`)

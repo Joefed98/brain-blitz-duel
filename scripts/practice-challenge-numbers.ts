@@ -13,6 +13,7 @@
  * generated from those constants). A retune that moves a number fails here.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { curlStonesFor, CURLING_REV, CURLING_REV_V7 } from "../src/lib/arcade/curling";
 import { MAHJONG_STD_SPEC, MAHJONG_TWO_SECONDS } from "../src/lib/arcade/mahjong";
 import { TP_LEVEL_RULES_V4, TP_V4_PAR_SLACK } from "../src/lib/arcade/cards/tripeaks";
 import { RACING_SECTORS } from "../src/lib/arcade/racing";
@@ -282,6 +283,8 @@ function expectations(): Record<string, Expect> {
     "homerun.homers": {},
     "homerun.streak": { say: [[10, of("homerun", "Perfect streak")]] },
     "curling.house-clearance": { say: [[4, of("curling", "Final house")]] },
+    // curlRev 8 (26 Dec 2026) throws four stones; the goal's older rule reads the eight of the stamps before.
+    "curling.red-ring-circus": { say: [[4, curlStonesFor(CURLING_REV)]], th: [[4, curlStonesFor(CURLING_REV)], [8, curlStonesFor(CURLING_REV_V7)]] },
     "freekick.five-alive": { say: [[5, 5]] },
     "freekick.pass-master": { say: [[5, 5]] },
     "freekick.top-bins": { say: [[4, of("freekick", "Top corners")]] },

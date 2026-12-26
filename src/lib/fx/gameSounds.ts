@@ -2024,7 +2024,7 @@ function inningsSound(prev: HomerunState, state: HomerunState, catchAt: { t: num
   }
   // homerunRev 10: the bell of each innings.
   if (inn.kept && was.kept) {
-    if (inn.kept.length > was.kept.length) sfx("homerun.inningsEnd", "arc_fair_bell", 0.9, 0.75);
+    if (inn.kept.length > was.kept.length) effectCue("homerun.inningsEnd");
   } else if (inn.endAt > 0 && was.endAt === 0) effectCue("homerun.inningsEnd");
 }
 

@@ -3328,7 +3328,7 @@ Grouped by game or screen.
 | `homerun.umpBall` | Home Run: homerunRev 5: a pitch outside the zone left alone (ball one to three) [home-run-top-bins-elevenlabs.md] |  | 0–15 | recorded sound | `homerun.umpBall` | 600 | game event | `homerun.umpBall` |
 | `homerun.footsteps` | Home Run: homerunRev 5: a hit or fielder's choice, as the runners set off [home-run-top-bins-elevenlabs.md] |  | 0–25 | recorded sound | `homerun.footsteps` | 900 | game event | `homerun.footsteps` |
 | `homerun.aimThunk` | Home Run: homerunRev 5: the swipe's aim line drops onto the field as the swing starts [home-run-top-bins-elevenlabs.md] |  | 0–30 | recorded sound | `homerun.aimThunk` | 250 | UI tap | `homerun.aimThunk` |
-| `homerun.inningsEnd` | Home Run: homerunRev 5: the third out or the clock (the innings summary appears) [home-run-top-bins-elevenlabs.md] |  | 1 | recorded sound | `homerun.inningsEnd` | 2500 | game event | `homerun.inningsEnd` |
+| `homerun.inningsEnd` | Home Run: homerunRev 5: the third out or the clock (the innings summary appears); homerunRev 10: the bell of each innings [home-run-top-bins-elevenlabs.md] |  | 1 | recorded sound | `homerun.inningsEnd` | 2500 | game event | `homerun.inningsEnd` |
 | `music.homerun` | Home Run: music_homerun |  | loop | recorded sound | `music_homerun` | 52000 | music | `music_homerun` |
 
 ### Hover

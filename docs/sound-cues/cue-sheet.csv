@@ -2005,7 +2005,7 @@ homerun.umpStrike,Home Run,Home Run: homerunRev 5: strike one or two (swinging o
 homerun.umpBall,Home Run,Home Run: homerunRev 5: a pitch outside the zone left alone (ball one to three) [home-run-top-bins-elevenlabs.md],,0–15,recorded sound,homerun.umpBall,600,game event,homerun.umpBall,
 homerun.footsteps,Home Run,"Home Run: homerunRev 5: a hit or fielder's choice, as the runners set off [home-run-top-bins-elevenlabs.md]",,0–25,recorded sound,homerun.footsteps,900,game event,homerun.footsteps,
 homerun.aimThunk,Home Run,Home Run: homerunRev 5: the swipe's aim line drops onto the field as the swing starts [home-run-top-bins-elevenlabs.md],,0–30,recorded sound,homerun.aimThunk,250,UI tap,homerun.aimThunk,
-homerun.inningsEnd,Home Run,Home Run: homerunRev 5: the third out or the clock (the innings summary appears) [home-run-top-bins-elevenlabs.md],,1,recorded sound,homerun.inningsEnd,2500,game event,homerun.inningsEnd,
+homerun.inningsEnd,Home Run,Home Run: homerunRev 5: the third out or the clock (the innings summary appears); homerunRev 10: the bell of each innings [home-run-top-bins-elevenlabs.md],,1,recorded sound,homerun.inningsEnd,2500,game event,homerun.inningsEnd,
 music.homerun,Home Run,Home Run: music_homerun,,loop,recorded sound,music_homerun,52000,music,music_homerun,
 hover.newZone,Hover,Every 7th barrier passed (a new zone) [arcade-effects.md],The arena border flashes in the next zone colour with a STREAK banner,3–8,recorded sound,hover.newZone,480,game event,hover.newZone,
 hover.twoGap,Hover,Through a two-gap barrier (hoverRev 2+) [arcade-effects.md],"A +1 pop over the barrier, cyan glow",2–8,recorded sound,hover.twoGap,300,game event,hover.twoGap,
