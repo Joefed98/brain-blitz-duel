@@ -580,11 +580,11 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 /* ============================ Breaker brkRev 12 ============================ */
 {
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's brkRev 13): this line and the help's below.
-  ok((generatePuzzle("breaker") as any).brkRev === BRK_REV_CLEAR + 4 && BRK_REV_CLEAR === BRK_REV_STD + 1, "breaker: rooms deal brkRev 16 (brkRev 12 four below it)"); // Changed under Joe's rule of 24 Dec 2026 (brkRev 16 is dealt; was + 2) // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
+  ok((generatePuzzle("breaker") as any).brkRev === BRK_REV_CLEAR + 5 && BRK_REV_CLEAR === BRK_REV_STD + 1, "breaker: rooms deal brkRev 17 (brkRev 12 five below it)"); // 26 Dec 2026 (the last launch; was + 4) // Changed under Joe's rule of 24 Dec 2026 (brkRev 16 is dealt; was + 2) // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
   pinPreRetro(true);
   ok((generatePuzzle("breaker") as any).brkRev === BRK_REV_STD, "breaker: preRetro deals brkRev 11");
   pinPreRetro(false);
-  ok(LIVE_BANDS.breaker.rev === BRK_REV_CLEAR + 4, "breaker: the help reads brkRev 16"); // Changed under Joe's rule of 24 Dec 2026 (was + 2) // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
+  ok(LIVE_BANDS.breaker.rev === BRK_REV_CLEAR + 5, "breaker: the help reads brkRev 17"); // 26 Dec 2026 (the last launch; was + 4) // Changed under Joe's rule of 24 Dec 2026 (was + 2) // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
   // The stage's arena and its tap mapping read the stamp's world (brkRev 12 plays brkRev 11's 420 × 784 court).
   ok(breakerWorldWFor(BRK_REV_CLEAR) === breakerWorldWFor(BRK_REV_STD) && breakerWorldHFor(BRK_REV_CLEAR) === breakerWorldHFor(BRK_REV_STD) && breakerWorldWFor(BRK_REV_CLEAR) === 420, "breaker: brkRev 12's arena is brkRev 11's 420 × 784 world");
   ok(/multi-ball/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.breaker)) && /9 rows/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.breaker)), "breaker: the help describes the 9-row wall and the multi-ball");

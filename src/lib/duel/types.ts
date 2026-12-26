@@ -2557,7 +2557,7 @@ export interface BreakerPuzzleData {
   type: "breaker";
   /** Draws the wall and which bricks are solid — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = sliding rows, one ×2, weaker laser and ×3, Fireball; 3 = rev 2 on the score bands; 4 = 3.5 s Fireball, Tuning B; 5 = 2.5 s Fireball, Tuning F; 6 = the taller 390 × 730 court); absent = original rules. */
+  /** Rules revision (2 = sliding rows, one ×2, weaker laser and ×3, Fireball; 3 = rev 2 on the score bands; 4 = 3.5 s Fireball, Tuning B; 5 = 2.5 s Fireball, Tuning F; 6 = the taller 390 × 730 court; 16 = charged returns, 22 Dec 2026; 17 = the charge paid and the last launch, 26 Dec 2026); absent = original rules. */
   brkRev?: number;
 }
 

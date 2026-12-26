@@ -484,7 +484,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("blockfall", "Thirty rows", "Clear 30 rows.", "C", "target", false, all(f("lines", "gte", 30)), "blockfall.thirty-lines"),
   ch("blockfall", "Low rider", "Clear 10 rows and finish within the bottom four rows.", "C", "clean", false, all(f("height", "lte", 4), f("lines", "gte", 10)), "blockfall.low"),
   ch("blockfall", "Multi-tasker", "Clear four rows at once twice.", "C", "combo", false, all(f("quads", "gte", 2)), "blockfall.multi"),
-  // Breaker (breaker): bricks 140 + clear 10 + speed 20 + gold bricks 30.
+  // Breaker (breaker; brkRev 17, 26 Dec 2026): bricks 100 + charged hits 60 + clear 20 + speed 20.
   ch("breaker", "Twenty-four carat", "Break every gold brick.", "C", "fullset", false, all(f("goldBroken", "gte", "@goldDealt"), f("goldDealt", "gte", 1))),
   ch("breaker", "No drops", "Break 55 bricks without losing a ball.", "C", "clean", false, all(f("bricks", "gte", 55), f("losses", "eq", 0))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the bricks themselves on brkRev 13)
   ch("breaker", "Wall breaker", "Clear the whole wall on Hard.", "H", "finish", false, all(f("cleared", "eq", 1))),

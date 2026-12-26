@@ -1368,7 +1368,8 @@ const breakerSummary: SummaryBuilder = (result) => {
     const n = (key: string) => Number(result.extra?.[key] ?? 0);
     return {
       summary: result.extra["cleared"] === true ? `Cleared at ${n("endedSeconds").toFixed(1)}s` : `${n("bricks")} of ${n("bricksAll")} bricks`,
-      detail: [`${n("charged")} charged ${n("charged") === 1 ? "return" : "returns"}, ${n("losses")} ${n("losses") === 1 ? "ball" : "balls"} lost`],
+      // brkRev 17: the hits a charged ball made.
+      detail: [`${result.extra["rode"] !== undefined ? `${n("rode")} charged ${n("rode") === 1 ? "hit" : "hits"}, ${n("losses")} ${n("losses") === 1 ? "ball" : "balls"} lost` : `${n("charged")} charged ${n("charged") === 1 ? "return" : "returns"}, ${n("losses")} ${n("losses") === 1 ? "ball" : "balls"} lost`}`],
     };
   }
   const hits = Number(result.extra?.["hits"] ?? 0);

@@ -67,7 +67,7 @@ import { GOLDRUSH3_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { DIVIDE_LEVELS_V2 } from "@/lib/arcade/divideLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
-import { BLOCKFALL6_LEVELS, BREAKER16_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
+import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
 import { SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
 
 /** How a level's boards are proven to have exactly one solution. */
@@ -716,8 +716,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
     },
   },
   // The Retro overhaul, stage 3 (16 Nov 2026): the Retro games' levels, plain data from retroLevels.ts.
-  // brkRev 16 (22 Dec 2026): the wall, the lives, the paddle, the ball and the sliding rows, from its own table.
-  breaker: retroGameLevels(BREAKER16_LEVELS),
+  // brkRev 17 (26 Dec 2026): the wall, the lives, the paddle, the ball, the sliding rows and the charge, from its own table.
+  breaker: retroGameLevels(BREAKER17_LEVELS),
   // hoverRev 16 (22 Dec 2026): the shields, the openings, level flight's tolerance and the currents, from the race's own table.
   hover: retroGameLevels(HOVER_RACE_LEVELS),
   // pinRev 11 (22 Dec 2026): the calls' levels (pinballCallTuning.ts).

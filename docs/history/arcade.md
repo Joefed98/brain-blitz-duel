@@ -1732,3 +1732,6 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **The next gameplay batch, Arcade A** (26 Dec 2026, from the outside review in `docs/design/roster-review-dec26/`): six games whose safe
   way of playing had become the best one. **Roofbound flipRev 17** (the paired gates; deal pin `flipPrePairs`, flip-pairs-check): a gold
   landing turns the gate behind it, 3 a clean gate and 4 a gold landing (120 and 80), twenty of twenty-four pay.
+  **Breaker brkRev 17** (the last launch; deal pin `breakerPreLaunch`, breaker-launch-check): hits by a charged ball are a part of
+  their own (Bricks 100, Charged hits 60, Wall cleared 20, Speed 20), so plain returns stop at 140, the charge takes a longer stand
+  and does more, and with the last three bricks standing for five seconds a still catch holds the ball for an aimed shot.

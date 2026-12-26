@@ -1,5 +1,5 @@
 /**
- * Breaker's look for brkRev 16 (docs/arcade-standard/breaker.md "brkRev 16"; the signed December 2026 pictures): a blue
+ * Breaker's look for brkRev 16 and 17 (docs/arcade-standard/breaker.md "brkRev 16"; the signed December 2026 pictures): a blue
  * court between two cyan rails, four pixel bricks (glass, steel window, chrome slot, gold window) for one, two, three and
  * four hits, a striped paddle set higher with the stored powers riding on it, and hearts top left.
  *
@@ -11,7 +11,7 @@ import { cutSince } from "./demoFeed";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import {
-  BRK16_LASER, BRK16_SETTLE_TICKS, BRK16_TRIPLE, brk16Bricks, brk16Next, BRK_BALL_R, BRK_BRICK_H, BRK_BRICK_W, BRK_CAPSULE_H, BRK_CAPSULE_W, BRK_HUD_H, BRK_PADDLE_H,
+  BRK16_LASER, BRK16_TRIPLE, BRK17_HOLD_TICKS, brk17Flight, brk17Ready, brkSettleOf, brk16Bricks, brk16Next, BRK_BALL_R, BRK_BRICK_H, BRK_BRICK_W, BRK_CAPSULE_H, BRK_CAPSULE_W, BRK_HUD_H, BRK_PADDLE_H,
   BRK_ROW_PITCH, BRK_RUN_TICKS, BRK_WALL, BRK_WALL_Y, brkCols, brkGoldDealt, brkIsGold, brkPaddleWOf, brkPaddleY, brkRowOffset, brkWallXOf, brkWorldW, type BrkState,
 } from "./breaker";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
@@ -484,6 +484,66 @@ function orbs(ctx: Ctx, s: BrkState, x: number, y: number, u: number): void {
     }
   });
 }
+/** brkRev 17: the next still catch will keep the ball. Two lights stand up at the paddle's ends, gold once it is still enough. */
+function catcher(ctx: Ctx, s: BrkState, x: number, y: number, w: number, still: boolean, u: number): void {
+  const beat = reducedMotion() ? 0.8 : 0.65 + 0.35 * Math.sin(s.tick / 7);
+  const col = still ? GOLD : CYAN;
+  const top = y - 7 * u;
+  const tall = 30 * u;
+  for (const d of [-1, 1]) {
+    const px = x + d * (w / 2 - 2 * u);
+    const g = ctx.createLinearGradient(0, top, 0, top - tall);
+    g.addColorStop(0, css(col, 0.95 * beat));
+    g.addColorStop(1, css(col, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(px - 1.5 * u, top - tall, 3 * u, tall);
+    glow(ctx, px, top - 4 * u, 22 * u, col, 0.7 * beat);
+  }
+}
+let flight: { key: string; path: { x: number; y: number }[] } = { key: "", path: [] };
+/**
+ * brkRev 17: where the held ball will go, as the sim itself will play it: gold beads up to its first bounce, smaller and
+ * fainter after it, up to the next, where a ring of light marks what it meets.
+ */
+function aimLine(ctx: Ctx, s: BrkState, v: View): void {
+  // Played out again when the aim turns, a brick goes or a tenth of a second has passed (the rows slide).
+  const key = `${s.rng}|${s.paddleX}|${s.aimX}|${s.hits}|${s.shots}|${Math.trunc(s.tick / 6)}`;
+  if (flight.key !== key) flight = { key, path: brk17Flight(s) };
+  const { path } = flight;
+  const { k, u } = v;
+  const at = path.map((p) => [p.x * k, flightY(v, p.y, BRK_BALL_R)] as const);
+  if (at.length < 3) return;
+  // The bounce: the first tick the flight turns.
+  let turn = at.length;
+  for (let i = 2; i < path.length; i++) {
+    const [a, b, c] = [path[i - 2]!, path[i - 1]!, path[i]!];
+    if (Math.sign(c.x - b.x) !== Math.sign(b.x - a.x) || Math.sign(c.y - b.y) !== Math.sign(b.y - a.y)) {
+      turn = i;
+      break;
+    }
+  }
+  const gap = 15 * u;
+  let run = gap - (reducedMotion() ? 0 : ((s.tick % 30) / 30) * gap) + 10 * u;
+  ctx.save();
+  for (let i = 1; i < at.length; i++) {
+    const [x0, y0] = at[i - 1]!;
+    const [x1, y1] = at[i]!;
+    const L = Math.hypot(x1 - x0, y1 - y0);
+    for (; run <= L; run += gap) {
+      const f = L ? run / L : 0;
+      const after = i >= turn;
+      const r = (after ? 1.7 : 2.6) * u;
+      ctx.fillStyle = css(GOLD, after ? 0.6 : 0.95);
+      ctx.beginPath();
+      ctx.arc(lerp(x0, x1, f), lerp(y0, y1, f), r, 0, TAU);
+      ctx.fill();
+    }
+    run -= L;
+  }
+  ctx.restore();
+  const hit = at[Math.min(turn, at.length) - 1]!;
+  glow(ctx, hit[0], hit[1], 24 * u, GOLD, 0.75);
+}
 /** A falling power: a small capsule carrying its sign, within 2 px of the sim's own. */
 function capsule(ctx: Ctx, x: number, y: number, power: number, k: number, u: number): void {
   const col = POWER[power]!;
@@ -548,7 +608,7 @@ function watch(s: BrkState, v: View, m: Memo): void {
     const x = b.x / 256;
     const y = b.y / 256;
     if (!t || Math.sign(t.vx) !== Math.sign(b.vx) || Math.sign(t.vy) !== Math.sign(b.vy)) {
-      if (t && t.vy > 0 && b.vy < 0 && y > brkPaddleY(s) - 50) log({ kind: "paddle", x: x * v.k, y: v.pad - 7 * v.u, col: (b.c ?? 0) > 0 ? GOLD : CYAN, big: (b.c ?? 0) > 0 });
+      if (t && (t.vy > 0 || b.l) && b.vy < 0 && y > brkPaddleY(s) - 50) log({ kind: "paddle", x: x * v.k, y: v.pad - 7 * v.u, col: (b.c ?? 0) > 0 ? GOLD : CYAN, big: (b.c ?? 0) > 0 });
       m.turns[i] = { x: x - b.vx / 256, y: y - b.vy / 256, vx: b.vx, vy: b.vy };
     }
   });
@@ -1020,7 +1080,7 @@ export function drawBreakerArc(ctx: Ctx, s: BrkState, size: FootSize): void {
   if (size.strip) {
     court(ctx, v);
     if (end && latest?.state === s) finish(ctx, s, v, latest.memo, end);
-    else if (!end) paddle(ctx, s.paddleX * k, v.pad, brkPaddleWOf(s) * k, (s.settle ?? 0) >= BRK16_SETTLE_TICKS ? GOLD : CYAN, u);
+    else if (!end) paddle(ctx, s.paddleX * k, v.pad, brkPaddleWOf(s) * k, (s.settle ?? 0) >= brkSettleOf(s) ? GOLD : CYAN, u);
     return;
   }
   sidePanel(size, () => {
@@ -1072,25 +1132,28 @@ export function drawBreakerArc(ctx: Ctx, s: BrkState, size: FootSize): void {
   for (const c of s.capsules) capsule(ctx, (c.x / 256) * k, flightY(v, c.y / 256, BRK_CAPSULE_H / 2), c.kind, k, u);
 
   const x = s.paddleX * k;
-  const full = (s.settle ?? 0) >= BRK16_SETTLE_TICKS;
+  const full = (s.settle ?? 0) >= brkSettleOf(s);
   const y = v.pad;
   paddle(ctx, x, y, brkPaddleWOf(s) * k, full ? GOLD : CYAN, u);
   // The settle: gold runs out from the paddle's middle, and the whole of it turns gold once a landing ball will leave charged.
   if (!full && s.settle) {
-    const w = (brkPaddleWOf(s) * k - 24 * u) * (s.settle / BRK16_SETTLE_TICKS);
+    const w = (brkPaddleWOf(s) * k - 24 * u) * (s.settle / brkSettleOf(s));
     ctx.fillStyle = GOLD;
     ctx.fillRect(x - w / 2, y + 2.2 * u, w, 2.2 * u);
   }
   orbs(ctx, s, x, y, u);
+  if (!ended && brk17Ready(s)) catcher(ctx, s, x, y, brkPaddleWOf(s) * k, full, u);
+  if (!ended && s.hold) aimLine(ctx, s, v);
 
   if (!ended) s.balls.forEach((b, i) => {
     const bx = (b.x / 256) * k;
     const by = flightY(v, b.y / 256, BRK_BALL_R);
-    const charged = (b.c ?? 0) > 0;
+    const held = Boolean(s.hold) && b.vx === 0 && b.vy === 0;
+    const charged = (b.c ?? 0) > 0 || held;
     const col = charged ? GOLD : CYAN;
-    if (s.pause > 0) {
+    if (s.pause > 0 || held) {
       // Waiting on the paddle: its ring runs out as it goes to launch itself.
-      const left = s.pause / 180;
+      const left = held ? s.hold! / BRK17_HOLD_TICKS : s.pause / 180;
       ctx.strokeStyle = css(WHITE, 0.75);
       ctx.lineWidth = 1.6 * u;
       ctx.beginPath();

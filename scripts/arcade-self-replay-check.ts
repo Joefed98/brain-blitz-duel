@@ -250,6 +250,7 @@ import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL6_DEALS } from "@/lib/duel/blockfallDealV6.server";
 import { BREAKER16_DEALS } from "../src/lib/duel/breakerDealV16.server";
+import { BREAKER17_DEALS } from "../src/lib/duel/breakerDealV17.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { minigolfCheckpoint, minigolfGameFor } from "@/lib/arcade/minigolf";
@@ -1830,6 +1831,8 @@ const GAMES: Game[] = [
   })),
   // flipRev 17 (26 Dec 2026, the next gameplay batch): the paired gates, at every level on its proved deal.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flip/pairs-${level}`, game: flipGameFor(17, level), checkpoint: flipCheckpoint, mode: "events" as const, rate: 50, encode: encodeFlipRun, replay: (seed: number, raw: string) => replayFlipRun(seed, raw, 17, level), seedFor: (n: number) => FLIP_V17_DEAL[level][n % FLIP_V17_DEAL[level].length]! })),
+  // Breaker brkRev 17 (26 Dec 2026, the last launch): the same at each level on its proved seeds.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `breaker/launch-${lv}`, game: breakerGameFor(17, lv), checkpoint: brkCheckpoint, mode: "events" as const, rate: 240, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, 17, lv), seedFor: (n: number) => BREAKER17_DEALS[lv][n % BREAKER17_DEALS[lv].length]! })),
 ];
 
 /** The same for orbitRev 21's course. */

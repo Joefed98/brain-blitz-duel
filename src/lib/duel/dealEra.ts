@@ -490,6 +490,8 @@ export const DEAL_PINS = {
   blockfallPreCascade: { texts: false },
   /** arcade.server.ts: Breaker brkRev 15 (and older, by their own pins), before brkRev 16's charged returns (22 Dec 2026). */
   breakerPreCharge: { texts: false },
+  /** arcade.server.ts: Breaker brkRev 16, before the paid charge and the last launch (brkRev 17, 26 Dec 2026). */
+  breakerPreLaunch: { texts: false },
   /** hover.server.ts: Hover hoverRev 14 (and older, by their own pins), before hoverRev 16's flight race (22 Dec 2026). */
   hoverPreRace: { texts: false },
   /**

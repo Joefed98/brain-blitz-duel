@@ -10,7 +10,7 @@ export const PRACTICE_STAMPS = {
   "blockparty": "blockRev=5 puzzleScoreRev=3 speedPar=1",
   "blueprint": "blueprintRev=2 puzzleScoreRev=3 speedPar=1",
   "bomb": "bombVersion=4 depthRev=2 puzzleScoreRev=3 speedPar=1",
-  "breaker": "brkRev=16 puzzleScoreRev=3 speedPar=1",
+  "breaker": "brkRev=17 puzzleScoreRev=3 speedPar=1",
   "bridges": "bridgesRev=2 notesRev=1 puzzleScoreRev=3 speedPar=1",
   "bubble": "bubbleRev=16 puzzleScoreRev=3 speedPar=1",
   "bullseye": "bullRev=11 puzzleScoreRev=3 speedPar=1",

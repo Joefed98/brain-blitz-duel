@@ -17,7 +17,7 @@ const won = (list: readonly Win[], seed: number) => list.find((w) => w.seed === 
 
 const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
   hover: { field: "hoverRev", rev: 16, run: async (seed) => (await import("./hoverRace-oracle")).hoverRaceOracleRun(seed, "normal")?.raw },
-  breaker: { field: "brkRev", rev: 16, run: async (seed) => (await import("./breaker16-oracle")).breaker16Oracle(seed, "normal").raw },
+  breaker: { field: "brkRev", rev: 17, run: async (seed) => (await import("./breaker17-oracle")).breaker17Oracle(seed, "normal").raw },
   blockfall: { field: "blockfallRev", rev: 6, run: async (seed) => (await import("./blockzone6-oracle")).blockzone6OracleRun(seed, "normal").raw },
   rally: { field: "rallyRev", rev: 17, run: async (seed) => won((await import("./rally17-deal")).readWins().normal, seed) },
   wavefront: { field: "wavRev", rev: 19, run: async (seed) => won((await import("./wavefront19-deal")).readWins().normal, seed) },
