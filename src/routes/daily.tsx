@@ -12,7 +12,7 @@ import { dailyStreakLine } from "@/components/async/DailyGrid";
 import { RunLeaseGate } from "@/components/async/RunLeaseGate";
 import { DailyYou } from "@/components/daily/DailyYou";
 import { DailyShareButton } from "@/components/daily/DailyShareButton";
-import { DAILY_REF } from "@/lib/share/dailyShare";
+import { DAILY_REF, dailyDayLine } from "@/lib/share/dailyShare";
 import { noteLinkArrival } from "@/lib/share/shareRef";
 import { sendChallengeFollowup } from "@/lib/duel/challengeApi";
 import { takeChallengeFollowup } from "@/lib/duel/challengeRecord";
@@ -58,7 +58,7 @@ import { NameSuggestions } from "@/components/account/AccountParts";
 import { useAccount, useAccountName } from "@/lib/account/accountApi";
 import { initServerClock } from "@/lib/duel/clock";
 import { roundLoadsDone } from "@/lib/loadLane";
-import { dailyTopPlaceLine, useDailyTopPlace, type DailyTopPlace } from "@/lib/leaderboards/dailyPlace";
+import { dailyPlaceOf, dailyTopPlaceLine, useDailyTopPlace, type DailyTopPlace } from "@/lib/leaderboards/dailyPlace";
 
 /** The streak on these counted and freeze-covered days (the server's rule, no new freezes used). */
 const dailyStreak = (played: string[], frozen: string[], today: string): number =>
@@ -411,7 +411,8 @@ function DailyScreen() {
     );
   }
   if (mode.kind === "results") {
-    const me = board?.day === status?.day ? board?.me : null;
+    const isToday = mode.day === status?.day;
+    const streak = dailyView?.streak ?? 0;
     return (
       <Suspense fallback={<DailyLoading />}>
       {streakShown !== null ? <StreakCelebration days={streakShown} onDone={() => setStreakShown(null)} /> : null}
@@ -421,12 +422,18 @@ function DailyScreen() {
         view={mode.view}
         title={DAILY_TITLE[kind]}
         // Cut short by midnight: the games not reached can't be played any more, so it says why they are 0.
-        placeLine={mode.view.finished ? (topPlace?.rank && mode.day === status?.day ? dailyTopPlaceLine(topPlace.rank) : null) : "Closed at midnight"}
+        placeLine={mode.view.finished ? (topPlace?.rank && isToday ? dailyTopPlaceLine(topPlace.rank) : null) : "Closed at midnight"}
         onBoard={openTop100}
-        boardLabel="Leaderboard"
-        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} rounds={mode.view.rounds} streak={dailyView?.streak ?? 0} day={mode.day} variant="gold" /> : undefined}
+        boardLabel={kind === "puzzle" && isToday ? "Today’s board" : "Leaderboard"}
+        // The Daily Puzzle's card (25 Dec 2026): the signed page; the Daily Arcade keeps its tiles.
+        card={
+          kind === "puzzle"
+            ? { day: dailyDayLine(mode.day, "text"), place: !mode.view.finished ? "Closed at midnight" : isToday ? dailyPlaceOf(topPlace) : null, streak, onBack: back }
+            : null
+        }
+        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} rounds={mode.view.rounds} streak={streak} day={mode.day} variant="gold" plain={kind === "puzzle"} /> : undefined}
         grid
-        streakLine={dailyStreakLine(dailyView?.streak ?? 0)}
+        streakLine={dailyStreakLine(streak)}
         footer={<FeedbackLink small />}
         onHome={() => void router.navigate({ to: "/" })}
         // Stage 8 PR 8: once the day has closed, a round's reveal offers "Challenge a friend".

@@ -65,6 +65,19 @@
   --jz-lit-edge: rgb(214 226 255 / 0.2);
   --jz-lit-drop: rgb(2 4 12 / 0.45);
   --jz-lit-glow: 34%; /* how much of a card's own colour lights its corner */
+  /* The Daily's results card (Joe's pick A, 25 Dec 2026): a full row's 200 and the perfect total's gold from top to foot,
+     and the place and streak chips. */
+  --jz-day-name: 72%; /* how much of its category's colour a row's name keeps */
+  --jz-day-gold-1: #FFF0BE;
+  --jz-day-gold-2: #F2C14E;
+  --jz-day-gold-3: #D69A28;
+  --jz-day-place-1: #2F4480;
+  --jz-day-place-2: #1E2C5A;
+  --jz-day-place-line: #41558F;
+  --jz-day-streak-1: #7A5A1E;
+  --jz-day-streak-2: #4B3A24;
+  --jz-day-streak-line: #B98A33;
+  --jz-day-streak-ink: #FFE3A0;
 
   /* ------------------------------------------------ accents (section 2) */
   --jz-gold: #E2C07A;
@@ -77,6 +90,7 @@
   --jz-gold-ledge: #A8843E;
   /* Navy: the second control colour beside the champagne gold (the game overhauls, 15 Nov 2026). */
   --jz-navy: #142454;
+  --jz-radar-shade: #121B38; /* the ranked search's lower shade, the same in both themes */
   --jz-navy-edge: #2F4A94;
   /* The app icon (E, picked by Joe, 25 Dec 2026): the bolt's gold from tip to foot, and the navy its black runs down to
      (--jz-bg, -mid at 35 %, then -navy). The icon, the iPhone launch images and the opening's first moment only. */
@@ -499,6 +513,17 @@
   --jz-lit-edge: rgb(255 255 255 / 0.9);
   --jz-lit-drop: rgb(24 36 72 / 0.14);
   --jz-lit-glow: 16%;
+  --jz-day-name: 48%;
+  --jz-day-gold-1: #94701F;
+  --jz-day-gold-2: #7A5C1C;
+  --jz-day-gold-3: #5E4512;
+  --jz-day-place-1: #FFFFFF;
+  --jz-day-place-2: #E8EDF8;
+  --jz-day-place-line: #BCC8E0;
+  --jz-day-streak-1: #FCF1D4;
+  --jz-day-streak-2: #F3DFAC;
+  --jz-day-streak-line: #CDA24E;
+  --jz-day-streak-ink: #5E4512;
   --jz-line: #DCE0EA;
   --jz-ledge-2: #BFC6D6;
   --jz-text: #0B1020;

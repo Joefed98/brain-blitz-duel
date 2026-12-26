@@ -25,7 +25,7 @@ export function useGameFxOnce(kind: GameFxKind, ref: { current: Element | null }
  * A number that counts up to `value` (the kit's count-up: textContent only, ticking, a pop when it lands). The markup
  * holds the final number; the count starts before the first paint, so the starting number is the first one drawn.
  */
-export function FxCountUp({ value, from = 0, className, silent = false, cue, ...rest }: { value: number; from?: number; className?: string; silent?: boolean; cue?: string } & Record<`data-${string}`, unknown>) {
+export function FxCountUp({ value, from = 0, className, silent = false, cue, format, ...rest }: { value: number; from?: number; className?: string; silent?: boolean; cue?: string; format?: (n: number) => string } & Record<`data-${string}`, unknown>) {
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef<number | null>(null);
   useIsoLayoutEffect(() => {
@@ -37,11 +37,11 @@ export function FxCountUp({ value, from = 0, className, silent = false, cue, ...
     // in place of the kit's ticks and landing pop; until its file has decoded the kit's own sounds play as before.
     const own = cue !== undefined && start !== value && cueHasFile(cue);
     if (own) playCueSlot(cue);
-    return countUpText(el, start, value, { silent: silent || own });
+    return countUpText(el, start, value, { silent: silent || own, ...(format ? { format } : null) });
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <span ref={ref} className={className} {...rest}>
-      {value}
+      {format ? format(value) : value}
     </span>
   );
 }

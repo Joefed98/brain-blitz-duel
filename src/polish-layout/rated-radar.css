@@ -1,0 +1,239 @@
+/*
+ * Finding a ranked match (Joe's pick B, 25 Dec 2026; components/rated/SearchRadar.tsx): the radar is the page, over the
+ * match found page (.rt-vs, rooms-lobby.css) with your card in its place. The found moment's pieces read the variables
+ * the radar's own clock sets, so nothing here keeps time. Always the dark set (.game-screen): the glass is dark.
+ */
+.rt-radar {
+  --away: 1;
+  --land: 0;
+  --size: 0.12;
+  --words: 0;
+  --rail: 0;
+  --tail: 0;
+  --flash: 0;
+  --dark: 0;
+  --radar-shadow: color-mix(in srgb, var(--jz-bg) 80%, transparent);
+  position: relative;
+  color: var(--jz-text);
+}
+.rt-page:has(> .rt-radar) {
+  padding-bottom: 0;
+}
+.rt-radar::before {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  /* The match found page's slate (.jz-results-bg), seen as the glass clears. */
+  background:
+    radial-gradient(ellipse 100% 60% at 50% 0%, var(--jz-results-sheen), transparent 78%),
+    linear-gradient(180deg, var(--jz-results-top), var(--jz-results-bottom) 88%);
+  content: "";
+}
+.rt-radar-canvas,
+.rt-radar-light,
+.rt-radar-shade,
+.rt-radar-dark {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.rt-radar-canvas {
+  width: 100%;
+  height: 100%;
+}
+.rt-radar-light[data-side="me"] {
+  background: radial-gradient(ellipse 120% 46% at 50% 76%, color-mix(in srgb, var(--side) 46%, transparent), transparent 74%);
+}
+.rt-radar-light[data-side="them"] {
+  background: radial-gradient(ellipse 120% 46% at 50% 26%, color-mix(in srgb, var(--side) 52%, transparent), transparent 74%);
+  opacity: var(--land);
+}
+.rt-radar-shade {
+  inset: auto 0 0;
+  height: 34%;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--jz-radar-shade) 50%, transparent) 40%, color-mix(in srgb, var(--jz-radar-shade) 66%, transparent));
+  opacity: var(--away);
+}
+.rt-radar-dark {
+  z-index: 3;
+  background: var(--jz-bg);
+  opacity: var(--dark);
+}
+
+/* The match found page under it: no light, no slam of its own. */
+.rt-radar > .rt-vs::before {
+  content: none;
+}
+.rt-radar :is(.rt-vs, .rt-vs-top, .rt-vs-side, .rt-vs-line, .rt-vs-mark, .rt-vs-record, .rt-vs-stakes) {
+  animation: none;
+  transform: none;
+  opacity: 1;
+}
+.rt-radar .rt-vs-top > [data-vs-tag] {
+  opacity: var(--words);
+}
+/* The same rows with and without an opponent, whatever their tag or emblem, so nothing moves when they land. */
+.rt-radar .rt-vs-top {
+  grid-template-rows: 30px auto;
+}
+.rt-radar .rt-vs-label {
+  height: 33px;
+}
+.rt-radar .rt-vs-title {
+  display: grid;
+}
+.rt-radar .rt-vs-title > * {
+  grid-area: 1 / 1;
+}
+.rt-radar .rt-vs-found {
+  opacity: var(--words);
+  transform: scale(calc(1.18 - 0.18 * var(--words)));
+}
+.rt-radar .rt-vs-them .rt-vs-label {
+  opacity: var(--tail);
+}
+.rt-radar .rt-vs-them .rt-vs-card {
+  opacity: min(1, calc(var(--land) * 6));
+  transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--size));
+  filter: brightness(calc(1 + var(--flash) * 0.9));
+}
+.rt-radar [data-vs-empty] .rt-vs-card {
+  /* A player card's own shape. */
+  aspect-ratio: 8 / 3;
+}
+.rt-radar .rt-vs-mark {
+  opacity: var(--rail);
+  transform: scale(calc(1.5 - 0.5 * var(--rail)));
+}
+.rt-radar .rt-vs-line {
+  opacity: var(--rail);
+  transform: scaleX(var(--rail));
+}
+.rt-radar .rt-vs-line:first-child {
+  transform-origin: 100% 50%;
+}
+.rt-radar .rt-vs-line:nth-of-type(3) {
+  transform-origin: 0 50%;
+}
+.rt-radar :is(.rt-vs-under, .rt-vs-foot) {
+  opacity: var(--tail);
+}
+.rt-vs-chip-space {
+  visibility: hidden;
+}
+.rt-radar .rt-vs-record {
+  min-height: var(--jz-line-heading);
+}
+.rt-radar .rt-vs-next {
+  min-height: var(--jz-line-caption);
+}
+
+/* The search's own words. */
+.rt-radar-title {
+  opacity: var(--away);
+}
+.rt-radar .rt-radar-title :is(h1, p) {
+  text-shadow: 0 2px 14px var(--radar-shadow);
+}
+.rt-radar .rt-radar-title h1 {
+  font-weight: var(--jz-weight-black);
+}
+/* "No match this time" on one line of a phone. */
+.rt-radar[data-search-state="failed"] .rt-radar-title h1 {
+  font-size: 26px;
+}
+.rt-radar .rt-vs-kind {
+  white-space: nowrap;
+}
+.rt-radar .rt-vs-rail {
+  position: relative;
+}
+.rt-radar-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  opacity: var(--away);
+  transform: translate(-50%, -50%);
+}
+.rt-radar-hub > i {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--jz-round);
+  background: color-mix(in srgb, var(--jz-cyan) 12%, var(--jz-art-sheen));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--jz-cyan) 35%, transparent),
+    0 0 22px 6px color-mix(in srgb, var(--jz-cyan) 55%, transparent);
+}
+.rt-radar-hub > span {
+  position: absolute;
+  top: 24px;
+  color: color-mix(in srgb, var(--jz-text) 80%, transparent);
+  font: var(--jz-type-label);
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.rt-radar .rt-vs-me .rt-vs-card {
+  position: relative;
+}
+.rt-radar-foot {
+  position: absolute;
+  top: calc(100% + 18px);
+  right: 0;
+  left: 0;
+  z-index: 2;
+  text-align: center;
+  opacity: var(--away);
+}
+.rt-radar[data-search-state="found"] .rt-radar-foot {
+  pointer-events: none;
+}
+.rt-radar-foot > strong {
+  display: block;
+  font: var(--jz-type-label);
+  font-weight: var(--jz-weight-bold);
+}
+.rt-radar-foot > p {
+  max-width: 310px;
+  margin: var(--jz-space-4) auto 14px;
+  color: color-mix(in srgb, var(--jz-text) 55%, var(--jz-text-2));
+  font: var(--jz-type-label);
+  text-shadow: 0 1px 6px var(--radar-shadow);
+  text-wrap: balance;
+}
+.rt-radar-foot > .jz-btn + .jz-btn {
+  margin-top: var(--jz-space-8);
+}
+
+/* A search that failed: no light in the middle. */
+.rt-radar[data-search-state="failed"] .rt-radar-hub > i {
+  background: var(--jz-text-3);
+  box-shadow: none;
+}
+
+@media (max-height: 700px) {
+  /* The shell's own room under the page: the search fits a short phone without scrolling. */
+  .rt-radar {
+    margin-bottom: calc(-1 * var(--jz-space-12));
+  }
+  /* A short phone: the words closer together, Cancel at the 44 px a thumb needs. */
+  .rt-radar .rt-radar-title h1 {
+    font-size: 26px;
+  }
+  .rt-radar .rt-vs-foot {
+    padding-top: 0;
+  }
+  .rt-radar-foot {
+    top: calc(100% + 5px);
+  }
+  .rt-radar-foot > p {
+    margin: 0 auto 6px;
+    font: var(--jz-type-caption);
+    line-height: 16px;
+  }
+  .rt-radar-foot > .jz-btn {
+    height: 44px;
+  }
+}

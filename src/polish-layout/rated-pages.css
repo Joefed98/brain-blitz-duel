@@ -74,11 +74,6 @@
   white-space: nowrap;
 }
 
-/* ------------------------------------------------------------------ searching: Cancel at the foot */
-.rt-search .rt-foot {
-  padding-top: var(--jz-space-16);
-}
-
 /* ------------------------------------------------------------------ VS: the two cards centred on the screen */
 .rt-vs .rt-vs-them {
   margin-top: auto;

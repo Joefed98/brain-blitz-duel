@@ -471,101 +471,6 @@
   color: var(--jz-text-3);
 }
 
-/* ------------------------------------------------------------------ searching (mockup 03) */
-.rt-search {
-  align-items: stretch;
-}
-.rt-search-stage {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 360px;
-  pointer-events: none;
-}
-.rt-ring {
-  position: absolute;
-  top: 180px;
-  left: 50%;
-  border: 1px solid var(--jz-cyan-panel);
-  border-radius: var(--jz-round);
-  transform: translate(-50%, -50%);
-}
-.rt-ring-1 { width: 220px; height: 220px; }
-.rt-ring-2 { width: 300px; height: 300px; }
-.rt-ring-3 { width: 380px; height: 380px; }
-.rt-search-card {
-  position: relative;
-  margin: 96px 0 var(--jz-space-32);
-}
-.rt-pulse {
-  animation: rt-pulse 1.6s var(--jz-ease) infinite;
-}
-@keyframes rt-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.025); opacity: 0.92; }
-}
-.rt-ring {
-  animation: rt-ring 2.4s var(--jz-ease) infinite;
-}
-.rt-ring-2 { animation-delay: 0.4s; }
-.rt-ring-3 { animation-delay: 0.8s; }
-@keyframes rt-ring {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
-.rt-search-text {
-  text-align: center;
-}
-.rt-search-title {
-  margin: 0;
-}
-.rt-search-sub {
-  margin: var(--jz-space-8) 0 0;
-  font-size: var(--jz-size-label);
-  color: var(--jz-text-2);
-}
-.rt-search-clock {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--jz-space-12);
-}
-.rt-search-time {
-  font-size: var(--jz-size-heading);
-  font-weight: var(--jz-weight-bold);
-  font-variant-numeric: tabular-nums;
-  color: var(--jz-cyan);
-}
-.rt-search-bar {
-  display: block;
-  width: 140px;
-  height: 4px;
-  overflow: hidden;
-  border-radius: var(--jz-round);
-  background: var(--jz-surface-2);
-}
-.rt-search-bar > span {
-  display: block;
-  height: 100%;
-  background: var(--jz-cyan);
-  transition: width var(--jz-slow) var(--jz-ease);
-}
-.rt-search-range {
-  font-size: var(--jz-size-caption);
-  font-variant-numeric: tabular-nums;
-  color: var(--jz-text-3);
-}
-.rt-note {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--jz-space-12);
-}
-.rt-note p {
-  margin: 0;
-  font-size: var(--jz-size-label);
-  line-height: var(--jz-line-label);
-  color: var(--jz-text-2);
-}
-
 /* ------------------------------------------------------------------ VS (mockup 04) */
 .rt-vs {
   gap: var(--jz-space-24);
@@ -1072,11 +977,6 @@
 
 /* ------------------------------------------------------------------ Reduce Motion: no motion at all */
 @media (prefers-reduced-motion: reduce) {
-  .rt-ring {
-    animation: none;
-    opacity: 1;
-  }
-  .rt-pulse,
   .rt-vs-them,
   .rt-vs-me,
   .rt-vs-line,
@@ -1091,7 +991,7 @@
     transform: none;
     opacity: 1;
   }
-  .rt-search-bar > span {
+  .rt-page .rt-moment-actions[data-shown] {
     transition: none;
   }
 }

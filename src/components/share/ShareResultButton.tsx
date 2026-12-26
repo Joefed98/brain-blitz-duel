@@ -13,7 +13,7 @@ import {
 } from "@/lib/share/shareResult";
 import { noteShareFinish, sendShareEvent, type ShareRecorder } from "@/lib/share/shareRef";
 import type { DuelPlayerRow, DuelRow, RoundResultRow } from "@/lib/duel/types";
-import { Button } from "@/design/components";
+import { Button, type ButtonSize } from "@/design/components";
 import { playCueSlot } from "@/lib/sound";
 
 import { ShareSheet, type ShareFormat } from "./ShareSheet";
@@ -58,6 +58,8 @@ export function useShareCardFile(card: ShareCard | null | undefined, name: strin
   return image;
 }
 
+const PLAIN: { size: ButtonSize; block: boolean } = { size: 44, block: true };
+
 /**
  * A Share button for any result (shareResult): "Copied" after the clipboard fallback. The skin's teal button,
  * uppercase, one line, 48 px tall. `onTap` is told which route the share takes before it opens (the beta count).
@@ -75,6 +77,7 @@ export function ShareResultButton({
   linkPrefix,
   fitLabel = false,
   variant = "secondary",
+  plain = false,
 }: {
   input: ShareResultInput;
   /** The share card (opens the share sheet). */
@@ -91,6 +94,8 @@ export function ShareResultButton({
   fitLabel?: boolean;
   /** The button's face: secondary everywhere but the Daily's results grid, where Share is the gold action. */
   variant?: "gold" | "secondary" | undefined;
+  /** A full-width action that is its word alone (the Daily Puzzle's card, 25 Dec 2026). */
+  plain?: boolean | undefined;
 }) {
   const [copied, setCopied] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -118,12 +123,13 @@ export function ShareResultButton({
     <>
       <Button
         variant={variant}
+        {...(plain ? PLAIN : null)}
         data-share-button
         data-share-image={image ? "ready" : "none"}
         onClick={() => (card ? setSheet(true) : send(true))}
         className={`min-w-0 flex-1 ${className}`}
       >
-        <ShareGlyph />
+        {plain ? null : <ShareGlyph />}
         {fitLabel ? (
           <span aria-live="polite" className="jz-fit-live">
             <FitName className="jz-fit-label" text={copied && !card ? "Copied" : label} />
