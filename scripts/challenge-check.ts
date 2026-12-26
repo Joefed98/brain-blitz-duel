@@ -67,6 +67,7 @@ import {
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { podiumAwards } from "../src/lib/duel/podiumAwards";
 import { withSeededRandom } from "../src/lib/duel/random";
+import { dealtTypesInCategory } from "../src/lib/duel/catalogue";
 import { ACTIVE_PUZZLE_TYPES, isPlayable, puzzlePrepMs, puzzleTimeLimitMs, typesInCategory } from "../src/lib/duel/registry";
 import { mergePuzzle, splitPuzzle } from "../src/lib/duel/secrets";
 import { standings } from "../src/lib/duel/scoring";
@@ -160,7 +161,7 @@ async function playAll(
   check(challengeCodeFrom(` ${code.toLowerCase()} `) === code && challengeCodeFrom("I0O1LZ") === null, "codes are read case-blind; ambiguous characters are refused");
   check(challengeLink("https://x.app/", code) === `https://x.app/challenge?code=${code}&ref=challenge`, "the shared link is the challenge's own page with ?ref=challenge");
   check(JSON.stringify(challengeRoundChoices(STANDARD)) === "[3,6,10]" && JSON.stringify(challengeRoundChoices(["logic", "pattern", "speed", "attention", "word", "number", "arcade"])) === "[3,7,10]", "rounds offered: 3, the lobby's own count (6, or 7 with all seven), 10");
-  const speed = typesInCategory("speed").length;
+  const speed = dealtTypesInCategory("speed").length;
   check(Math.max(...challengeRoundChoices(["speed"])) === Math.min(10, speed), `one category never offers more rounds than it has games (speed: ${speed})`);
   check((await challengesAvailable(db.client)) === true, "status: available once the table exists");
   const missing = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: { code: "42P01", message: "relation does not exist" } }) }) }) }) };
@@ -175,7 +176,7 @@ async function playAll(
     const cats = [STANDARD, ["arcade"], ["word", "number"], ["speed"]][seed % 4] as PuzzleCategory[];
     for (const rounds of [3, 6, 10]) {
       const order = challengeRoundOrder(cats, rounds, seed);
-      const pool = cats.reduce((n, c) => n + typesInCategory(c).length, 0);
+      const pool = cats.reduce((n, c) => n + dealtTypesInCategory(c).length, 0);
       if (order.length !== Math.min(rounds, pool)) bad++;
       if (new Set(order).size !== order.length) repeats++;
       if (order.some((t) => !ACTIVE_PUZZLE_TYPES.includes(t))) bad++;

@@ -17,3 +17,9 @@ export async function purgeRateLimitHits(client: Db): Promise<Result<number>> {
   const { data, error } = await client.rpc("purge_rate_limit_hits");
   return { data: typeof data === "number" ? data : 0, error };
 }
+
+/** Earned rewards and finished tournaments still unpaid after `older` (a Postgres interval): how many, since when. */
+export async function readRewardsWaiting(client: Db, older: string): Promise<Result<Json | null>> {
+  const { data, error } = await client.rpc("rewards_waiting", { p_older: older });
+  return { data: data ?? null, error };
+}

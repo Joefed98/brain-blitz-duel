@@ -2,7 +2,7 @@
  * no-clock-grade-check (25 Dec 2026; docs/build-dec-2026/no-clock/README.md): every puzzle that offers "No clock" is
  * proved to be finishable with no clock, by the server's own grader, before a player can be offered it.
  *
- *  1. The list: 47 puzzles, each live, none of them an arcade game, none of the ones the signed plan leaves out.
+ *  1. The list: 46 puzzles, each live, none of them an arcade game, none of the ones the signed plan leaves out.
  *  2. Each at Easy, Normal, Hard and Expert, on two deals: solved on today's timed round (the scripted player is right),
  *     and solved with no clock when the last move lands at 30 minutes, 2 hours, 3 hours and 23 hours. Given up part way
  *     it is never solved, and nor is an empty answer.
@@ -41,7 +41,7 @@ const TIMES = [["30 minutes", HOUR / 2], ["2 hours", 2 * HOUR], ["3 hours", 3 * 
 const deal = (type: PuzzleType, level: Level, seed: number): PuzzleData => withSeededRandom(seed, () => dealOne(type, { unblockRow: null as never, bankSeed: seed, level }));
 
 /* 1. The list. */
-ok(NO_CLOCK_TYPES.length === 47 && new Set(NO_CLOCK_TYPES).size === 47, `47 puzzles offer no clock (${NO_CLOCK_TYPES.length})`);
+ok(NO_CLOCK_TYPES.length === 46 && new Set(NO_CLOCK_TYPES).size === 46, `46 puzzles offer no clock (${NO_CLOCK_TYPES.length})`);
 for (const type of NO_CLOCK_TYPES) ok(isPlayable(type) && puzzleInfo(type).category !== "arcade" && !puzzleInfo(type).arcadeRun, `${type} is a live puzzle, not an arcade game`);
 for (const type of ["numhunt", "chain", "tendrop", "snap", "sprint", "truecolours", "commonground", "cups", "wordthief", "minesweeper", "swing", "orbit"]) ok(!offersNoClock(type), `${type} offers no no-clock round`);
 
@@ -123,5 +123,5 @@ if (failures.length) {
   console.log("FAIL");
   process.exit(1);
 }
-console.log("PASS: all 47 puzzles are solved with no clock at every level, as late as 23 hours in.");
+console.log("PASS: all 46 puzzles are solved with no clock at every level, as late as 23 hours in.");
 process.exit(0);

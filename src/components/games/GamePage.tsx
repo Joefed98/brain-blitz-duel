@@ -7,6 +7,7 @@ import { loadPracticeRound } from "@/components/practice/practiceRound";
 import { LevelIntro } from "@/components/levels/LevelIntro";
 import { Button, Icon, LevelCrown, LevelMark, Stars } from "@/design/components";
 import type { ServerChallenges } from "@/lib/challenges/challengesClient";
+import { isRanked } from "@/lib/duel/catalogue";
 import { preloadGame } from "@/lib/duel/gameLoader";
 import type { PuzzleType } from "@/lib/duel/types";
 import { levelsOf, resolveLevel } from "@/lib/levels/gameLevels";
@@ -229,7 +230,7 @@ export function GamePage({
             <span className="gm-poster-level-name">
               <LevelMark level={level} label />
               {level === chosen && levels.length > 1 ? <span className="gm-page-now-yours"> · Your level</span> : null}
-              {level === NORMAL ? <span className="gm-page-now-yours"> · The ranked game</span> : null}
+              {level === NORMAL && isRanked(type) ? <span className="gm-page-now-yours"> · The ranked game</span> : null}
             </span>
             {words ? (
               <span

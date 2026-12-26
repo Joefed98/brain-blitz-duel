@@ -110,7 +110,6 @@ export const SCORE_ROW: Record<string, RowEntry> = {
   "whack": {"total":200,"parts":[{"label":"Hits","short":"Hits","kind":"main","amount":180},{"label":"Quick hits","short":"Quick hits","kind":"speed","amount":20}],"more":0,"rest":0},
   "wordhunt": {"total":200,"parts":[{"label":"Finish","short":"Finish","kind":"finish","amount":150},{"label":"Speed","short":"Speed","kind":"speed","amount":30},{"label":"Coverage","short":"Coverage","kind":"bonus","amount":20}],"more":0,"rest":0},
   "wordsearch": {"total":200,"parts":[{"label":"Finish","short":"Finish","kind":"finish","amount":150},{"label":"Speed","short":"Speed","kind":"speed","amount":30},{"label":"Message","short":"Message","kind":"bonus","amount":20}],"more":0,"rest":0},
-  "wordslide": {"total":200,"parts":[{"label":"Finish","short":"Finish","kind":"finish","amount":150},{"label":"Speed","short":"Speed","kind":"speed","amount":30},{"label":"Moves","short":"Moves","kind":"bonus","amount":20}],"more":0,"rest":0},
   "wordsmith": {"total":200,"parts":[{"label":"Finish","short":"Finish","kind":"finish","amount":150},{"label":"Speed","short":"Speed","kind":"speed","amount":30},{"label":"Letter uses","short":"Letter uses","kind":"bonus","amount":20}],"more":0,"rest":0},
   "wordthief": {"total":200,"parts":[{"label":"Finish","short":"Finish","kind":"finish","amount":150},{"label":"Speed","short":"Speed","kind":"speed","amount":30},{"label":"Extra points","short":"Extra points","kind":"bonus","amount":20}],"more":0,"rest":0},
 };

@@ -15,7 +15,7 @@ import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { placeSeatsOf, stampPlaceSeats } from "./placeRule";
 import { scoringModeFor } from "./roomScoring.server";
 import { DEFAULT_SCORING_MODE, roomScoringMode } from "./scoringMode";
-import { typesInCategory } from "./catalogue";
+import { dealtTypesInCategory } from "./catalogue";
 import { puzzleCloseReason } from "./roomClose";
 import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/knockout";
 import { generateRoomCode } from "./puzzles";
@@ -639,7 +639,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     // category rule exactly (roomRoundCount rounds shared between the selected categories).
     const stored = readRoomSettings(room.selected_categories);
     const categories = stored.legacy ? normaliseCategories(room.selected_categories) : stored.categories;
-    if (!categories.some((category) => typesInCategory(category).length > 0)) {
+    if (!categories.some((category) => dealtTypesInCategory(category).length > 0)) {
       await releaseRoomDeal(client, room.id, claim.claimed_at);
       return {
         ok: false as const,
@@ -1604,10 +1604,11 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     // last-seen times instead (presence.server.ts), and only to a player of the room.
     if (!isUuid(data.roomId)) return { ok: true as const };
     const client = await db();
-    const seen = await recordHeartbeat(client, data.roomId, context.userId, nowIso());
-    // A rated match's leavers are found on every heartbeat (W3b, Joe 12 Nov 2026); ordinary rooms: nothing.
+    // A rated match's leavers are found on every heartbeat (W3b, Joe 12 Nov 2026); ordinary rooms: nothing. Looked at
+    // before this beat is stored (26 Dec 2026): if both phones had gone, the first one back doesn't win by being first.
     const { reviewRatedRoom } = await import("@/lib/rated/rated.server");
     await reviewRatedRoom(client, data.roomId, Date.now());
+    const seen = await recordHeartbeat(client, data.roomId, context.userId, nowIso());
     if (!seen) return { ok: true as const };
     // Keyed by each player's public id for the phone (Security C1b): never an account id.
     const { seenForPhone } = await import("./presence.server");

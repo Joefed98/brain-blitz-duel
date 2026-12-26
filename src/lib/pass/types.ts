@@ -37,9 +37,34 @@ export interface PassWeekly {
   completed: boolean;
 }
 
+/** Which season a call is about (left out by an older phone: the one it is shown). */
+export interface PassSeasonRef {
+  id: string;
+  epoch: number;
+}
+
+export interface PassOtherSeason extends PassSeasonRef {
+  name: string;
+  claimable: number;
+  claimBy: string | null;
+}
+
 export interface PassView {
   open: true;
-  season: { id: string; name: string; test: boolean; endsAt: string | null; daysLeft: number | null; ended: boolean };
+  season: {
+    id: string;
+    /** This account's start in the season: sent back with a claim, so it is the season on the screen that is claimed. */
+    epoch: number;
+    name: string;
+    test: boolean;
+    endsAt: string | null;
+    daysLeft: number | null;
+    ended: boolean;
+    /** The last moment its rewards can be claimed (null: no end set). */
+    claimBy: string | null;
+  };
+  /** Other seasons still open for claiming that have something to claim, newest first. */
+  others: PassOtherSeason[];
   joules: number;
   level: number;
   /** Joules into the current level, and its size. */
@@ -61,11 +86,12 @@ export interface PassClosed {
   reason: PassClosedReason;
 }
 
-export type PassRefusal = "not_open" | "not_reached" | "needs_premium" | "no_reward" | "withdrawn" | "not_tester" | "already" | "busy" | "error";
+export type PassRefusal = "not_open" | "season_closed" | "not_reached" | "needs_premium" | "no_reward" | "withdrawn" | "not_tester" | "already" | "busy" | "error";
 export type PassActionResult = { ok: true; view: PassView } | { ok: false; reason: PassRefusal; message: string };
 
 export const PASS_MESSAGES: Record<PassRefusal, string> = {
   not_open: "The pass isn’t open right now.",
+  season_closed: "That season’s rewards have closed.",
   not_reached: "Reach that level first.",
   needs_premium: "That reward is on the premium track.",
   no_reward: "There’s no reward there.",

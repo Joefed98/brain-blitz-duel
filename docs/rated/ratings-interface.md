@@ -49,7 +49,7 @@ What it does, in one transaction per match (retried on a concurrent change to an
    run came from a rated game, and not past `RUN_USES_PER_DAY` (5) uses of that run in a UK day (W3b enforces the 5;
    every use is recorded here, in `rated_run_uses`, read back by `rated_state`'s `runs`). Room, Daily and Practice runs never move their owner. From the
    4th rated match between the same two live players in a UK day, the match plays but neither moves against the other
-   (`frozen: "same_opponent_today"`).
+   (`frozen: "same_opponent_today"`), and neither earns Joules (Joe, 26 Dec 2026).
 4. **Glicko-2** per rating (`src/lib/rated/glicko2.ts`), with the match as the rating period, the RD floor schedule,
    idle time and the 100 floor (README).
 5. **Placement, Joulz Rating, tier, history, events, Joules, badges** (below).

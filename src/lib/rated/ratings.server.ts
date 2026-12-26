@@ -33,6 +33,7 @@ import type {
 import { RATED_CATEGORIES, RATED_POOLS } from "@/lib/data/ratings";
 import {
   applyRatedMatch,
+  readRatedRecord,
   readRatedState,
   readRatedTierCounts,
   recomputeRatedStandings,
@@ -41,6 +42,7 @@ import {
   type TierWrite,
 } from "@/lib/data/ratings.server";
 import type { Db } from "@/lib/data/db.server";
+import { readRatedMatch } from "@/lib/data/rated.server";
 import { recordEvents, type AnalyticsEvent } from "@/lib/data/events.server";
 
 import type { GlickoState } from "./glicko2";
@@ -216,8 +218,22 @@ export async function previewRatedMatch(
  * stored changes with status "duplicate" and moves nothing.
  */
 export async function recordRatedMatch(client: Db, input: unknown, nowMs: number = Date.now()): Promise<RatedMatchOutcome> {
-  const checked = checkMatch(input, nowMs);
-  if (!checked.ok) return refuse(checked.reason);
+  let checked = checkMatch(input, nowMs);
+  if (!checked.ok) {
+    // A match already recorded answers what it recorded, however late it is asked for or whatever has changed since
+    // (its finish is more than a day old, a game has been retired).
+    const matchId = (input as Partial<RatedMatchResult> | null)?.matchId;
+    if (!isUuid(matchId)) return refuse(checked.reason);
+    const stored = await readRatedRecord(client, matchId);
+    if (stored.error) return refuse("error");
+    if (stored.data) return storedOutcome(matchId, stored.data.outcome);
+    if (checked.oldFinishMs === undefined) return refuse(checked.reason);
+    // Settled late (an outage, or nobody's phone asking): the finish time must be the one the match engine stored.
+    const row = await readRatedMatch(client, matchId);
+    if (row.error) return refuse("error");
+    checked = checkMatch(input, nowMs, row.data?.finished_at ? Date.parse(row.data.finished_at) : null);
+    if (!checked.ok) return refuse(checked.reason);
+  }
   const { match, finishedMs } = checked;
   const ids = match.players.map((p) => p.playerId);
 

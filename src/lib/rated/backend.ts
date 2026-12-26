@@ -52,6 +52,9 @@ export interface SideRating {
   matches: number;
 }
 
+/** A side on the placement reveal: `matches` is null when only the rating of that moment is known. */
+export type RevealSide = Omit<SideRating, "matches"> & { matches: number | null };
+
 /** One category's or arcade group's rating (Profile's strongest categories, the picker's figures). */
 export interface CategoryRating {
   pick: RatedPick;
@@ -204,13 +207,14 @@ export interface RatedResult {
     rank: RankView;
     /** "Better than N% of players" from the ladder's real shares; null when there are none yet. */
     betterThan: number | null;
-    puzzles: SideRating;
-    arcade: SideRating;
+    /** Null: not known as it was then. */
+    puzzles: RevealSide | null;
+    arcade: RevealSide | null;
     won: number | null;
     lost: number | null;
   } | null;
-  /** Joules this match paid (W3a's amount, credited by D2), with the pass level when known. */
-  joules: { amount: number; passLevel: number | null } | null;
+  /** Joules the pass credited for this match, with the pass level when known; `owed`: not credited yet (`amount` is 0). */
+  joules: { amount: number; passLevel: number | null; owed?: boolean } | null;
   /** A practice star earned in this match (C1a: only Practice runs earn one today), or null. */
   star: { type: string } | null;
   /** The game closest to the player's practice best, when within reach. */

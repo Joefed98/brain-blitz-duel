@@ -57,7 +57,10 @@ export interface RatedSettlement {
   players: SettledPlayer[];
   /** Each game: its type, its dealt version (gameVersionOf) and its winner (a: slot 1; b: slot 2 or the recorded run). */
   games: { type: string; signature: string; winner: Side }[];
+  /** Who won, as it is rated: level on games won is a draw. (A match from before 26 Dec 2026 broke it on points here.) */
   winner: Side;
+  /** Level on games won: who the points, then the time used, put ahead. Shown, never rated. */
+  tiebreak?: Side;
   /** A recorded match: the run played against. */
   recorded: {
     ownerId: string;

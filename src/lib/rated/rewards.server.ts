@@ -102,6 +102,20 @@ export async function finishRatedMatch(client: Db, result: unknown, nowMs: numbe
   return outcome;
 }
 
+/**
+ * What the pass really credited one player for one match (E6, 26 Dec 2026), read when the result is asked for: less than
+ * the match's own amount past the day's soft cap, 0 with no pass open to them, and `owed` while a credit that failed
+ * waits to be made again. Null when it can't be read: the result then says nothing about Joules.
+ */
+export async function creditedJoules(client: Db, userId: string, matchId: string): Promise<{ amount: number; owed: boolean } | null> {
+  const key = ratedJoulesKey(matchId, userId);
+  const { readJoulesOf } = await import("@/lib/data/pass.server");
+  const { readOwes } = await import("@/lib/data/owedRewards.server");
+  const [credited, owed] = await Promise.all([readJoulesOf(client, { userId, key }), readOwes(client, { userId, kind: "joules", key })]);
+  if (credited.error || owed.error) return null;
+  return { amount: credited.data ?? 0, owed: credited.data === null && owed.data };
+}
+
 /** Whether a promotion is back to a tier this season has seen (RatedPlayerChange.heldBefore). Never fails the match. */
 async function noteHeldBefore(client: Db, p: RatedPlayerChange, at: string): Promise<void> {
   const { before, after } = p.tier;
@@ -147,7 +161,7 @@ export async function runStandingsAndBadges(client: Db, nowMs: number = Date.now
     await noteSeason(client, { kind: "season_tier", what: { userId: c.playerId, at, tier: c.to, tierLabel: c.label } }, `standings:${c.playerId}:${at}`).catch((err: unknown) => void (failed ??= err));
   for (const c of job.changed) if (tierRank(c.to) >= tierRank("storm")) await awardRatedBadges(client, c.playerId, nowMs);
   // Whatever an earlier failure left owed to anyone. The job's own work is done, so a failure is said last.
-  await payOwedRewards(client, { kinds: ["joules", ...SEASON_KINDS] }).catch((err: unknown) => void (failed ??= err));
+  await payOwedRewards(client, { kinds: ["joules", "badge", ...SEASON_KINDS] }).catch((err: unknown) => void (failed ??= err));
   if (failed) throw failed;
   return job;
 }

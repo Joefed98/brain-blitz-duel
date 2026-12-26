@@ -166,6 +166,9 @@ Leave, else their last heartbeat.
   `docs/rated/ratings-interface.md`). The games fully played count (at least the first). It counts as a placement match;
   the leaver earns no Joules, the stayer the normal win Joules. A match already decided (a best of N's majority) ends on
   its result instead. Analytics `rated_match_forfeited` (props.format, props.games_played).
+- **Both gone from an undecided 1v1** (Joe, 26 Dec 2026): no result. It ends as an abort with nobody named, and neither is
+  queued. If exactly one of them pressed Leave, that player forfeits. Decided or played out, it ends on its games. With no
+  phone left to ask, the 5-minute sweep does it (README "Settling with nobody there").
 - **A flagged run still comes first** in a match made before 25 Dec 2026: nobody's rating moves (W3a's rule). In a newer
   one the forfeit is rated as any other and the flag is kept (section 6).
 - **4 and 8 players**: a leaver is marked gone (`mm_match_players.gone_at`, their departure time) and the rest play on;

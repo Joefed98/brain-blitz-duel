@@ -15,7 +15,7 @@
  *     the room seed (3's rule for the host's recent rooms). Off: 1–3 from the picks without them. A room saved before
  *     the switch (none stored) deals 1–3 as it always did. `roomPreJoulzFinal` (dealEra.ts) deals every room that way.
  */
-import { PUZZLE_REGISTRY } from "./catalogue";
+import { PUZZLE_REGISTRY, isRanked } from "./catalogue";
 import { dealPinned } from "./dealEra";
 import { shuffled, weightedPick, withSeededRandom } from "./random";
 import {
@@ -150,7 +150,9 @@ function gamesIn(settings: RoomSettings, joulz: boolean | undefined) {
   // A rated pool (roomSettings.ts `pool`) keeps a pick's games to that pool; without one, every game as before.
   const pool = settings.pool;
   const inPool = (t: PuzzleType) => !pool || (PUZZLE_REGISTRY[t].category === "arcade") === (pool === "arcade");
-  const typesOf = (p: RoomPick, ps: readonly RoomPick[]) => (pool ? roomPickTypes(p, ps, joulz).filter(inPool) : roomPickTypes(p, ps, joulz));
+  // A ranked match leaves out the games Ranked doesn't deal (catalogue.ts RANKED_OUT_TYPES).
+  const typesOf = (p: RoomPick, ps: readonly RoomPick[]) =>
+    roomPickTypes(p, ps, joulz).filter((t) => inPool(t) && (!settings.ranked || isRanked(t)));
   return typesOf;
 }
 

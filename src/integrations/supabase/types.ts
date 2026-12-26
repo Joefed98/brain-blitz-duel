@@ -1312,6 +1312,7 @@ export type Database = {
           breakdown: Json | null
           level: string | null
           progress_counted_at: string | null
+          timing: string | null
         }
         Insert: {
           created_at?: string
@@ -1331,6 +1332,7 @@ export type Database = {
           breakdown?: Json | null
           level?: string | null
           progress_counted_at?: string | null
+          timing?: string | null
         }
         Update: {
           created_at?: string
@@ -1350,6 +1352,7 @@ export type Database = {
           breakdown?: Json | null
           level?: string | null
           progress_counted_at?: string | null
+          timing?: string | null
         }
         Relationships: []
       }
@@ -1589,6 +1592,7 @@ export type Database = {
           recorded_owner: string | null
           recorded_owner_rating: number | null
           recorded_source: string | null
+          rematch_claimed_at: string | null
           rematch_match_id: string | null
           rematch_of: string | null
           result: Json | null
@@ -1618,6 +1622,7 @@ export type Database = {
           recorded_owner?: string | null
           recorded_owner_rating?: number | null
           recorded_source?: string | null
+          rematch_claimed_at?: string | null
           rematch_match_id?: string | null
           rematch_of?: string | null
           result?: Json | null
@@ -1647,6 +1652,7 @@ export type Database = {
           recorded_owner?: string | null
           recorded_owner_rating?: number | null
           recorded_source?: string | null
+          rematch_claimed_at?: string | null
           rematch_match_id?: string | null
           rematch_of?: string | null
           result?: Json | null
@@ -1731,6 +1737,7 @@ export type Database = {
           match_id: string | null
           placement: boolean
           rating: number
+          seen_at: string
           user_id: string
         }
         Insert: {
@@ -1741,6 +1748,7 @@ export type Database = {
           match_id?: string | null
           placement?: boolean
           rating: number
+          seen_at?: string
           user_id: string
         }
         Update: {
@@ -1751,6 +1759,7 @@ export type Database = {
           match_id?: string | null
           placement?: boolean
           rating?: number
+          seen_at?: string
           user_id?: string
         }
         Relationships: []
@@ -2594,12 +2603,16 @@ export type Database = {
           created_at: string
           ends_at: string
           entrants: number
+          entries_refunded_at: string | null
+          entries_closed_at: string | null
           finished_at: string | null
           id: string
           kind: string
           level: string
           paid_at: string | null
+          pay_tracked: boolean
           pick: string
+          played: number | null
           starts_at: string
           status: string
           title: string
@@ -2611,12 +2624,16 @@ export type Database = {
           created_at?: string
           ends_at: string
           entrants?: number
+          entries_refunded_at?: string | null
+          entries_closed_at?: string | null
           finished_at?: string | null
           id: string
           kind: string
           level?: string
           paid_at?: string | null
+          pay_tracked?: boolean
           pick: string
+          played?: number | null
           starts_at: string
           status?: string
           title: string
@@ -2628,12 +2645,16 @@ export type Database = {
           created_at?: string
           ends_at?: string
           entrants?: number
+          entries_refunded_at?: string | null
+          entries_closed_at?: string | null
           finished_at?: string | null
           id?: string
           kind?: string
           level?: string
           paid_at?: string | null
+          pay_tracked?: boolean
           pick?: string
+          played?: number | null
           starts_at?: string
           status?: string
           title?: string
@@ -2726,6 +2747,7 @@ export type Database = {
           b_points: number
           b_score: number
           b_user: string
+          counted: boolean
           created_at: string
           duel_id: string | null
           event_id: string
@@ -2742,6 +2764,7 @@ export type Database = {
           b_points?: number
           b_score?: number
           b_user: string
+          counted?: boolean
           created_at?: string
           duel_id?: string | null
           event_id: string
@@ -2758,6 +2781,7 @@ export type Database = {
           b_points?: number
           b_score?: number
           b_user?: string
+          counted?: boolean
           created_at?: string
           duel_id?: string | null
           event_id?: string
@@ -2932,6 +2956,7 @@ export type Database = {
     }
     Functions: {
       // Ratings (wave 3, W3a; supabase/migrations/20261114100000_ratings.sql): service role only.
+      rated_match_record: { Args: { p_match: string }; Returns: Json }
       rated_state: {
         Args: {
           p_match_id: string | null
@@ -3113,6 +3138,18 @@ export type Database = {
       mm_purge_practice_deals: { Args: Record<PropertyKey, never>; Returns: number }
       mm_is_tester: { Args: { p_user_id: string }; Returns: boolean }
       mm_claim_settle: { Args: { p_finished_at: string; p_lease_seconds: number; p_match: string }; Returns: string | null }
+      mm_last_recorded_owner: { Args: { p_user: string }; Returns: string | null }
+      mm_matches_between: { Args: { p_other: string; p_user: string }; Returns: Json }
+      mm_matches_left: { Args: { p_limit: number; p_quiet_seconds: number }; Returns: string[] }
+      mm_matches_to_settle: { Args: { p_lease_seconds: number; p_limit: number; p_quiet_seconds: number }; Returns: string[] }
+      mm_open_matches: { Args: { p_user: string }; Returns: string[] }
+      mm_queue_near: {
+        Args: { p_band: number; p_choice: string; p_format: string; p_limit: number; p_placement: boolean; p_rating: number }
+        Returns: Database["public"]["Tables"]["mm_queue"]["Row"][]
+      }
+      mm_queue_seen: { Args: { p_user: string }; Returns: undefined }
+      mm_rematch_release: { Args: { p_match: string; p_rematch: string; p_stale_seconds?: number }; Returns: boolean }
+      mm_rematch_reserve: { Args: { p_match: string; p_rematch: string }; Returns: string }
       mm_queue_claim: {
         Args: { p_choice: string; p_format: string; p_match: string; p_users: string[] }
         Returns: boolean
@@ -3270,6 +3307,7 @@ export type Database = {
       practice_claim_deal: { Args: { p_deal_key: string; p_answer_key: string }; Returns: string }
       practice_store_play: { Args: { p_deal_key: string; p_play: Json }; Returns: Json }
       practice_keep_challenges: { Args: { p_play_id: number; p_challenges: Json }; Returns: undefined }
+      practice_challenges_owed: { Args: { p_user_id: string; p_from: string; p_to: string; p_limit: number }; Returns: Json }
       practice_play_outcome: { Args: { p_play_id: number }; Returns: Json }
       ops_watch: { Args: { p_expected: string[] }; Returns: Json }
       async_attempts_behind: { Args: { p_room_id: string }; Returns: string[] }
@@ -3371,6 +3409,10 @@ export type Database = {
       tournament_rounds_lock: { Args: { p_event: string; p_ms: number }; Returns: boolean }
       tournament_rounds_unlock: { Args: { p_event: string }; Returns: undefined }
       tournament_enter: { Args: { p_event: string; p_user_id: string; p_entry: string; p_coins: number }; Returns: Json }
+      tournament_enter_before: { Args: { p_event: string; p_user_id: string; p_entry: string; p_coins: number; p_closes: string }; Returns: Json }
+      tournament_close_entries: { Args: { p_event: string }; Returns: string[] }
+      tournament_cancel_short: { Args: { p_event: string; p_min: number; p_reason: string }; Returns: Json }
+      rewards_waiting: { Args: { p_older: string }; Returns: Json }
       tournament_cancel: { Args: { p_event: string; p_reason: string }; Returns: Json }
       tournament_remind: { Args: { p_event: string; p_user_id: string; p_on: boolean }; Returns: boolean }
       tournament_mark_paid: { Args: { p_event: string }; Returns: boolean }
@@ -3381,7 +3423,10 @@ export type Database = {
       tournament_arena_set_room: { Args: { p_duel: string; p_room: string }; Returns: undefined }
       tournament_arena_void: { Args: { p_duel: string }; Returns: boolean }
       tournament_arena_settle: { Args: { p_duel: string; p_winner: string; p_a_score: number; p_b_score: number; p_games: Json }; Returns: Json }
+      tournament_arena_settle_owed: { Args: { p_duel: string; p_winner: string; p_a_score: number; p_b_score: number; p_games: Json; p_owed: Json; p_pair_limit: number }; Returns: Json }
       tournament_finish: { Args: { p_event: string; p_rows: Json }; Returns: boolean }
+      tournament_refund_small: { Args: { p_event: string; p_min: number }; Returns: number }
+      banned_among: { Args: { p_user_ids: string[] }; Returns: string[] }
       tournament_flag: { Args: { p_event: string; p_player: string; p_source: string; p_source_id: string; p_game_idx: number; p_game: string; p_reason: string }; Returns: boolean }
       tournament_flagged_players: { Args: { p_event: string }; Returns: string[] }
       tournament_pay_prize: { Args: { p_event: string; p_user_id: string; p_place: number; p_coins: number; p_medal: string | null; p_title: string | null }; Returns: Json }
