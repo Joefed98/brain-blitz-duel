@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Joulz six new games to try</title>
-<meta name="claude:search" content="Six rough, playable mini games in plain shapes for trying out new Joulz game ideas on a phone: One Bolt, Bring It Down, Echo Squad, Fragile, No Chute and Stampede. Pick a game, pick Easy to Expert, play a round of up to 75 seconds and see the score out of 200.">
+<meta name="claude:search" content="Six rough, playable mini games in plain shapes for trying out new Joulz game ideas on a phone: One Bolt, Fragile, Bring It Down, No Chute, Echo Squad and Stampede. Pick a game, pick Easy to Expert, play a round of up to 75 seconds and see the score out of 200.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -33,8 +33,8 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 6px;font-weight:800}#menu p{color
 </script>
 <script>
 {
-const ORDER = ["bolt", "bringdown", "fragile", "nochute", "echo", "stampede"], LABEL = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
-const DO = { bolt: "Drag to bend the bolt. Lift to strike straight: only a strike cracks a dome. Hit every robot before the charge runs out.", bringdown: "Swipe a tower to drop it. What it hits rocks: swipe that one on before it settles. Swipe the way it leans for extra reach. Steel only goes with the lean.", fragile: "Flick the next globe up from the rack. Keep them all in the air. Gold means full: flick it through the ring.", nochute: "Hold and drag to dive and steer. Lift to spread and brake. Green gaps give speed. Stay on the parachute to catch it, then lift to open it low.", echo: "Drag to fly; you fire while you hold. Every eleven seconds you start again, beside your earlier selves.", stampede: "Hold and drag to run in a tight pack. Lift to fan out. Each gate only counts the ones who go through it, so split them." };
+const ORDER = ["bolt", "fragile", "bringdown", "nochute", "echo", "stampede"], LABEL = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+const DO = { bolt: "Drag to bend the bolt. Lift to strike straight: only a strike cracks a dome. Hit every robot before the charge runs out.", bringdown: "Swipe a tower to drop it. What it hits rocks: swipe that one on before it settles. Swipe the way it leans for extra reach. Steel only goes with the lean.", fragile: "Flick the next globe up from the rack. Keep them all in the air. Gold means full: flick it through the ring.", nochute: "Hold and drag to dive and steer. Lift to spread and brake. Gaps edged in blue give speed. Stay on the parachute to catch it, then lift to open it low.", echo: "Drag to fly; you fire while you hold. Every eleven seconds you start again, beside your earlier selves.", stampede: "Hold and drag to run in a tight pack. Lift to fan out. Each gate only counts the ones who go through it, so split them." };
 const SHOT = { bolt: 620, bringdown: 900, fragile: 700, nochute: 500, echo: 2300, stampede: 980 }; const $ = id => document.getElementById(id), cv = $("cv"), x = cv.getContext("2d"); let g, s, level = "normal", seed = 1, raf = 0, last = 0, acc = 0, scale = 1, inp = K.idle(), pt = null, run = false, fx = [], shake = 0, ac = null, thumb = null;
 try { level = localStorage.getItem("joulz-try:level") || "normal"; if (!LABEL[level]) level = "normal"; } catch (e) {}
 const best = (v) => { const k = "joulz-try:" + g.id + ":" + level; try { const b = +(localStorage.getItem(k) || 0); if (v > b) localStorage.setItem(k, v); return Math.max(b, v); } catch (e) { return v; } };

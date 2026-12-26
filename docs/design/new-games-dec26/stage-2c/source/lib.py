@@ -4,7 +4,7 @@ from mathutils import Vector, Matrix, noise
 W, H = 390, 792
 def reset(samples=40, scale=2, transparent=True, w=W, h=H):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
-    sc.render.engine = "CYCLES"; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .1
+    sc.render.engine = "CYCLES"; q_ = os.environ.get("QUICK"); scale = 1 if q_ else scale; sc.cycles.samples = 9 if q_ else samples; sc.cycles.use_denoising = True; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .1
     sc.cycles.max_bounces = 6; sc.cycles.transmission_bounces = 6; sc.cycles.transparent_max_bounces = 8; sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False
     sc.render.resolution_x, sc.render.resolution_y = w * scale, h * scale; sc.render.film_transparent = transparent; sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
     sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"; sc.render.threads_mode = "FIXED"; sc.render.threads = int(os.environ.get("THREADS", "4"))
@@ -100,7 +100,7 @@ def text(s, size, m, loc=(0, 0, 0), ext=.05, font=None, par=None, rot=None, beve
     return o
 def proj(pts):
     from bpy_extras.object_utils import world_to_camera_view as w; bpy.context.view_layer.update(); sc = bpy.context.scene; r = []
-    for p in pts: q = w(sc, sc.camera, Vector(p)); r.append([q.x * sc.render.resolution_x / 2, (1 - q.y) * sc.render.resolution_y / 2])
+    for p in pts: q = w(sc, sc.camera, Vector(p)); r.append([q.x * 390, (1 - q.y) * 792])
     return r
 def quick(n=16):
     """many small lamps: let them glow without each one being a light source"""

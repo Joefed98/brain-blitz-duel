@@ -24,5 +24,10 @@ A.bloom = (cv, k = .5, r = 9) => { const c = A.cv(cv.width / 4, cv.height / 4), 
 A.lives = (x, n, m, icon, a = 18, b = 20, step = 19) => { for (let k = 0; k < m; k++) { x.save(); x.translate(a + k * step, b); x.globalAlpha = k < n ? 1 : .28; icon(x, k < n); x.restore(); } };
 A.shield = (col) => (x, on) => { x.beginPath(); x.moveTo(0, -7.5); x.quadraticCurveTo(4, -5.5, 6.5, -5.5); x.quadraticCurveTo(7, 3.5, 0, 8); x.quadraticCurveTo(-7, 3.5, -6.5, -5.5); x.quadraticCurveTo(-4, -5.5, 0, -7.5); x.fillStyle = on ? col : "#33405f"; x.fill(); x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 1; x.stroke(); };
 A.dots = (x, n, m, col, b = 20) => { const st = Math.min(12, 190 / m), z = Math.min(3.4, st * .33); for (let k = 0; k < m; k++) { const a = 376 - (m - 1 - k) * st; if (k < n) A.add(x, () => A.glow(x, a, b, z * 3, col, .6)); x.beginPath(); x.arc(a, b, z, 0, 7); x.fillStyle = k < n ? col : "rgba(120,135,180,.4)"; x.fill(); } };
+/* a small bar for the top row */
+A.bar = (x, a, b, w, f, col) => { x.fillStyle = "rgba(10,14,30,.7)"; x.beginPath(); x.roundRect(a - 2, b - 5, w + 4, 10, 5); x.fill(); if (f > 0) { A.add(x, () => A.glow(x, a + w * f, b, 16, col, .7)); x.fillStyle = col; x.beginPath(); x.roundRect(a, b - 3, Math.max(6, w * f), 6, 3); x.fill(); } };
+A.say = (x, s, a, b, z, col, k = 1) => { x.save(); x.font = `850 ${z}px Archivo`; x.textAlign = "center"; x.textBaseline = "middle"; x.globalAlpha = k; x.shadowColor = "rgba(2,4,14,.9)"; x.shadowBlur = z * .3; x.fillStyle = col; x.fillText(s, a, b); x.fillText(s, a, b); x.restore(); };
+A.done = (x, i, k = .4, b = .4) => { A.bloom(i.cv, b, 10); x.setTransform(2, 0, 0, 2, 0, 0); A.vig(x, 390, 792, k); };
+A.tint = (x, col, k, m = "multiply") => { x.save(); x.globalCompositeOperation = m; x.globalAlpha = k; x.fillStyle = col; x.fillRect(0, 0, 390, 792); x.restore(); };
 A.img = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("no picture " + src)); i.src = src; });
-globalThis.DIR = "/home/user/brain-blitz-duel/docs/design/new-games-dec26/stage-2/source/"; globalThis.A = A; globalThis.L = {};
+globalThis.DIR = "/home/user/brain-blitz-duel/docs/design/new-games-dec26/stage-2c/source/"; globalThis.A = A; globalThis.L = {};

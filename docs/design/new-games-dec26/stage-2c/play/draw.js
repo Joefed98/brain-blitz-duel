@@ -42,7 +42,7 @@ G.nochute.draw = (x, s) => {
     if (!chute && s.c.z > L.z) drawC(); const [a, b, k] = P(L.x, L.y, L.z), al = K.clamp((k - .16) * 2.4, .12, 1), near = L === ls[ls.length - 1], fc = near ? "#46557f" : "#2a3553", ln = near ? "#b6c3ea" : "#5b6a96"; x.save(); x.globalAlpha = al; x.translate(a, b); x.scale(k, k); const lw = 3 / k ** .5;
     if (L.k === "R") { x.beginPath(); x.arc(0, 0, L.out, 0, 7); x.arc(0, 0, L.g, 0, 7, true); x.fillStyle = fc; x.fill(); D.c(x, 0, 0, L.g, null, C.good, lw * 1.6); D.c(x, 0, 0, L.out, null, ln, lw); }
     if (L.k === "W" || L.k === "P") { const n = L.k === "W" ? 2 : L.n; for (let q = 0; q < n; q++) { x.save(); x.rotate(L.a + L.w * s.t + q * 6.283 / n); D.rr(x, 0, -L.wd / 2, L.len, L.wd, 12, fc, ln, lw); x.restore(); } if (L.k === "P") D.c(x, 0, 0, 24, ln); }
-    if (L.k === "H") { x.beginPath(); const xo = L.side ? -105 : 105; x.rect(L.side ? xo : -700, -900, 700 + 105, 1800); x.arc(0, 0, L.g, 0, 7, true); x.fillStyle = fc; x.fill("evenodd"); D.l(x, xo, -900, xo, 900, ln, lw); D.c(x, 0, 0, L.g, null, C.good, lw * 1.6); }
+    if (L.k === "H") { x.beginPath(); const xo = L.side ? -105 : 105; x.rect(L.side ? xo : -700, -900, 700 + 105, 1800); x.moveTo(L.g, 0); x.arc(0, 0, L.g, 0, 7, true); x.fillStyle = fc; x.fill("evenodd"); D.l(x, xo, -900, xo, 900, ln, lw); D.c(x, 0, 0, L.g, null, C.good, lw * 1.6); }
     if (L.k === "S") { x.rotate(L.a); for (const q of [-1, 1]) { D.rr(x, -700, q > 0 ? L.gapw / 2 : -150, 1400, 150 - L.gapw / 2, 0, fc, ln, lw); D.l(x, -700, q * L.gapw / 2, 700, q * L.gapw / 2, C.good, lw * 1.6); } }
     if (L.k === "B") for (const [cx, cy, cr] of L.ch) D.p(x, [0, 1, 2, 3, 4, 5].map(q => { const w = q * 1.047 + cx, rr = cr * (.8 + ((q * 7 + cx) % 3) * .13); return [cx - L.x + Math.cos(w) * rr, cy - L.y + Math.sin(w) * rr]; }), fc, ln, lw);
     x.restore(); if (near) { const q = P(me.x, me.y, L.z), hit = g.test(L, me.x, me.y, 13, s.t) === 1; D.c(x, q[0], q[1], 5 + 8 * q[2], null, hit ? C.bad : C.you, 2.5); }
@@ -65,7 +65,7 @@ G.stampede.draw = (x, s) => {
   const nw = s.rows.slice(s.ri).find(q => q.t === "wall"); if (nw) D.t(x, "Wall " + (nw.leg + 1) + " needs " + nw.need, 195, 18, 16, s.n >= nw.need ? C.green : C.text);
 };
 G.bringdown.draw = (x, s) => {
-  const g = G.bringdown, B = g.B(s), CX = 195, CY = 400, CAM = 620, P = (X, Y, z) => { const k = CAM / (CAM - z); return [CX + (X - CX) * k, CY + (Y - CY) * k, k]; };
+  const g = G.bringdown, B = g.B(s), CX = 195, CY = 396, CAM = 620, P = (X, Y, z) => { const k = CAM / (CAM - z); return [CX + (X - CX) * k, CY + (Y - CY) * k, k]; };
   D.rr(x, 14, 84, 362, 640, 10, "#0e1528", C.dim, 2); for (let k = 1; k < 4; k++) D.l(x, 14 + k * 90, 84, 14 + k * 90, 724, "#18223d", 8); for (let k = 1; k < 7; k++) D.l(x, 14, 84 + k * 91, 376, 84 + k * 91, "#18223d", 8);
   for (const h of B.H) { const q = 13; D.rr(x, h.x - q, h.y - q, 2 * q, 2 * q, 3, h.hit ? "#4a2431" : "#1d4a34", h.hit ? C.bad : C.green, 3); D.p(x, [[h.x - q, h.y - 2], [h.x, h.y - q], [h.x + q, h.y - 2]], h.hit ? C.bad : C.green); }
   const rk = B.T.some(q => q.st === "rock");

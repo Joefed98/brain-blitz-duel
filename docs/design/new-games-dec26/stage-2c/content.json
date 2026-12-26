@@ -1,0 +1,606 @@
+[
+ {
+  "id": "bolt",
+  "n": 31,
+  "name": "One Bolt",
+  "cat": "Action",
+  "one": "You’re the lightning. Wire up every robot in the hall in one go, and they all blow at once.",
+  "why": "The bolt never stops, and every robot you hit makes it faster. The last three are always the frightening ones.",
+  "rules": [
+   "The bolt never stops. Drag and it turns that way.",
+   "Lift your thumb and it strikes: dead straight and much faster. Only a strike cracks a glass dome.",
+   "Its charge is always running out. Each robot tops it up and makes the bolt faster, so it turns wider.",
+   "Walls and purple rubber posts bounce it and cost charge.",
+   "Nothing drops until the last robot is wired in. Run out first and that bolt is gone, and the hall starts again."
+  ],
+  "thumb": [
+   [
+    "0 to 1 s",
+    "Drag up and to the right. The bolt leaves the floor and curls towards the first robot."
+   ],
+   [
+    "1 to 5 s",
+    "Keep dragging in short curves. A robot about every second, each one a bit faster."
+   ],
+   [
+    "5 s",
+    "Line up on a dome, then lift. The bolt shoots straight and the glass breaks."
+   ],
+   [
+    "5.3 s",
+    "Thumb down again at once, or you hit the wall."
+   ],
+   [
+    "6 to 9 s",
+    "Charge is low and you’re quick. Two robots left, on opposite sides."
+   ],
+   [
+    "9 s",
+    "The last one goes in. Your thumb rests for a second while they all blow. Next hall."
+   ]
+  ],
+  "story": [
+   [
+    "Drag to steer.",
+    "The bolt leaves the floor. Five robots, plenty of time."
+   ],
+   [
+    "Short drags.",
+    "Three wired in. The thin line shows the order you took them."
+   ],
+   [
+    "Thumb up.",
+    "Lined up on a dome. Lift, and it strikes straight at the glass."
+   ],
+   [
+    "A bad turn.",
+    "Too wide. It clips the wall and loses charge."
+   ],
+   [
+    "Tight, fast drags.",
+    "Last hall, nine of twelve, and the bolt is half as fast again."
+   ],
+   [
+    "Nothing to do but watch.",
+    "Twelve of twelve. The blast runs down the line you drew."
+   ]
+  ],
+  "deal": "The seed places the robots, domes and posts for every hall, with space round each one. Everyone gets the same halls. Whether one bolt can always reach them all is only shown by the scripted players so far.",
+  "score": [
+   [
+    "Robots",
+    130,
+    "an even share for each robot in a cleared hall, plus your best try at the one you’re stuck on"
+   ],
+   [
+    "First go",
+    40,
+    "an even share for each hall cleared with its first bolt"
+   ],
+   [
+    "Speed",
+    30,
+    "full at 50 seconds on Normal, nothing at 75, only if you clear every hall"
+   ]
+  ],
+  "levels": [
+   "5 halls, up to 8 robots. One dome, no posts, 5 spare bolts, and a line shows where the bolt is heading.",
+   "6 halls, up to 12 robots. Two domes, two posts, 4 spare bolts, a shorter line.",
+   "Three domes, three posts, more robots that move, 3 spare bolts, no line.",
+   "Up to 13 robots, four domes, four posts, a faster bolt and less charge."
+  ],
+  "skill": [
+   "Goes for the nearest robot every time, ends up fast in a corner and bounces the charge away.",
+   "Cuts a clean curve through the first half, but forgets the bolt will be too quick to turn at the end.",
+   "Reads the whole hall first. Takes the awkward corner while the bolt is slow, saves a straight run for the end, and uses strikes to cross the hall as well as to crack domes."
+  ],
+  "changed": "The pitch was one room of twelve. Now it’s six halls that grow, because one room is over in ten seconds. I added the strike, so lifting your thumb is a choice and not a rest. I added domes and charge, so you need a route and not just a chase.",
+  "weak": "It’s hard. The good test player only got 75 on Normal, and losing bolt after bolt in the same hall feels bad. The great test player cleared Expert 9 times in 12. The good one did better on Hard than on Normal, so the levels need more work.",
+  "overlap": "Meteor and Swerve steer the same way. The difference is the strike, and that you’re planning one line through everything."
+ },
+ {
+  "id": "fragile",
+  "n": 39,
+  "name": "Fragile",
+  "cat": "Speed",
+  "one": "Keep glass globes in the air with one thumb. They fill with light faster the more you’ve got up.",
+  "why": "You choose how much trouble you’re in. Five up feels like madness, and it’s the only way to a big score. It also has the widest gap between a beginner and an expert.",
+  "rules": [
+   "Flick a globe from the rack at the bottom to send it up. You choose when.",
+   "Flick a globe in the air and it goes the way you flicked.",
+   "In the air it fills with light. The more globes are up, the faster they all fill.",
+   "A full globe turns gold. Flick it through the ring at the top to bank it.",
+   "Two globes that hit hard crack. Two cracks or the floor, and it’s gone. Lose four and you can’t win the round."
+  ],
+  "thumb": [
+   [
+    "0 to 2 s",
+    "Flick two globes up from the rack, one each way."
+   ],
+   [
+    "2 to 4 s",
+    "Flick a third, then catch the first on its way down with a small flick."
+   ],
+   [
+    "4 to 7 s",
+    "A flick every half second, low and gentle, to keep them apart. Send the fourth up."
+   ],
+   [
+    "7 s",
+    "One’s gold. The ring is sliding left, so aim where it’s going to be."
+   ],
+   [
+    "7.3 s",
+    "Hard flick up. It’s through. Your eyes are already back on the lowest one."
+   ],
+   [
+    "8 s on",
+    "Reload from the rack between two saves, and keep the count up."
+   ]
+  ],
+  "story": [
+   [
+    "Flick up from the rack.",
+    "The first globe goes up empty."
+   ],
+   [
+    "A flick for each one.",
+    "Four up already. They fill twice as fast as one would."
+   ],
+   [
+    "Keep saving.",
+    "Four gold and one still filling. Now you’ve got to get them out."
+   ],
+   [
+    "Hard flicks at the ring.",
+    "Three go through almost together."
+   ],
+   [
+    "A flick too close.",
+    "Two hit hard and both crack. One more knock and they’re gone."
+   ],
+   [
+    "One last flick.",
+    "Eighteen of eighteen, and not one on the floor."
+   ]
+  ],
+  "deal": "The seed picks the size and colour of every globe and how the ring moves. Everyone gets the same rack in the same order.",
+  "score": [
+   [
+    "Banked",
+    140,
+    "an even share for each globe through the ring"
+   ],
+   [
+    "All up at once",
+    40,
+    "keep four up for four seconds on Normal (three on Easy, five on Hard and Expert)"
+   ],
+   [
+    "Unbroken",
+    20,
+    "five off for each globe lost, and you must bank at least half"
+   ]
+  ],
+  "levels": [
+   "14 globes, light and slow to fall, a wide ring, and they can’t crack.",
+   "18 globes, heavier. The ring moves further and hard knocks crack the glass.",
+   "22 globes, a smaller ring, and full marks needs five up.",
+   "25 globes in the same 60 seconds, the heaviest, with the smallest ring."
+  ],
+  "skill": [
+   "Keeps two up and chases them. Runs out of time with half the rack left.",
+   "Juggles three, banks each as it fills, and drops one when the ring’s far away.",
+   "Holds four or five in a low fan so none can touch, reloads between saves and sends two gold ones through on the same pass."
+  ],
+  "changed": "The pitch was only keeping them up, which has no end and no goal. Now globes fill, turn gold and have to be got out through a moving ring. You also bring in each globe yourself, so the danger is your choice.",
+  "weak": "Small fast targets under a thumb. On a 375-wide phone your thumb may cover the globe you’re trying to save, and only a real phone will tell us. The scripted players can’t miss-tap the way people do.",
+  "overlap": "Some of Rally, Bonk and Coral Pop. They’re one ball or one tap at a time. This is one thumb looking after five things."
+ },
+ {
+  "id": "bringdown",
+  "n": 19,
+  "name": "Bring It Down",
+  "cat": "Strategy",
+  "one": "One charge, eleven towers. Swipe each one as it rocks and send it into the next.",
+  "why": "A tower is always about to settle, and you have a second to pick where it goes. When the last one drops, the whole block has gone in one chain.",
+  "rules": [
+   "You’re looking straight down at a city block. Swipe a tower and it falls that way. The first swipe costs a charge.",
+   "Whatever it hits doesn’t fall. It rocks, and you have about two seconds to swipe it on.",
+   "A rocking tower leans round in a circle. Swipe the way it’s leaning and it reaches further.",
+   "Steel towers only go the way they’re leaning.",
+   "Don’t land on the green homes. Five blocks. Let a chain die and the next swipe costs another charge."
+  ],
+  "thumb": [
+   [
+    "0 to 1 s",
+    "Look for the end of the chain. Swipe the corner tower towards its neighbour."
+   ],
+   [
+    "1 to 2 s",
+    "The neighbour rocks. Find the next tower and swipe."
+   ],
+   [
+    "2 to 5 s",
+    "A swipe every half second to a second. Two towers rock at once, so you choose which goes first."
+   ],
+   [
+    "5 s",
+    "The next one’s too far. Hold on and watch it lean round."
+   ],
+   [
+    "5.8 s",
+    "It leans the right way. Swipe now and it just reaches."
+   ],
+   [
+    "7 s",
+    "Last tower. Next block straight away, with one more tower in it."
+   ]
+  ],
+  "story": [
+   [
+    "A short swipe.",
+    "The one charge. The corner tower goes into its neighbour."
+   ],
+   [
+    "Swipe again.",
+    "The neighbour’s rocking. Send it on before it settles."
+   ],
+   [
+    "Wait, then swipe.",
+    "The gold ring is running out, but the tower is leaning the right way."
+   ],
+   [
+    "Swipe past the home.",
+    "Six in the chain. The straight road goes through someone’s house, so you bend it."
+   ],
+   [
+    "Two quick swipes.",
+    "The last block, eleven towers. Pick the wrong way and you’re cut off."
+   ],
+   [
+    "Nothing left.",
+    "Eleven in one chain, one charge used, and the home’s still there."
+   ]
+  ],
+  "deal": "The seed builds each block backwards from one chain that reaches every tower, so there’s always a one-charge answer. Homes are kept off that chain. Everyone gets the same five blocks.",
+  "score": [
+   [
+    "Towers",
+    110,
+    "an even share for each tower you bring down"
+   ],
+   [
+    "One charge",
+    50,
+    "ten for each block cleared with one charge, three if it took two"
+   ],
+   [
+    "Homes safe",
+    20,
+    "five off for each home hit, and you need more than 60% of the towers down"
+   ],
+   [
+    "Speed",
+    20,
+    "full at 52 seconds on Normal, nothing at 75, only if every tower is down"
+   ]
+  ],
+  "levels": [
+   "4 to 8 towers a block, 4 charges, no homes, and a rocking tower gives you 2.6 seconds.",
+   "6 to 11 towers, 3 charges, one home, 2 seconds.",
+   "7 to 12 towers, two homes, one steel tower, 1.8 seconds.",
+   "8 to 13 towers, two homes, two steel towers, 1.6 seconds."
+  ],
+  "skill": [
+   "Swipes at the nearest tower and gets cut off halfway, so every block takes two or three charges.",
+   "Finds most of the chain and keeps it alive, but misses the long reaches.",
+   "Sees the whole chain before the first swipe, waits for the lean to make the long ones, and clears every block with one charge."
+  ],
+  "changed": "The pitch was to place three charges, press go and watch. That’s working it out and waiting, which is what the last 24 games got wrong. Now it’s played live: you send every tower on by hand. The lean, steel and homes are new.",
+  "weak": "The good and great test players are close, 181 and 200 on Normal, so the top may be too easy to reach, even on Expert. And you look straight down, so a tower falling looks flatter than it would from the street.",
+  "overlap": "Fission is a chain reaction too, but you start it and watch. Here you’re swiping the whole way through."
+ },
+ {
+  "id": "nochute",
+  "n": 3,
+  "name": "No Chute",
+  "cat": "Action",
+  "one": "You’ve fallen out of a ship and your parachute fell first. Dive through the wreckage and catch it.",
+  "why": "The tight gaps are the fast ones, so you only catch it by flying through the places that scare you. Then you wait as long as you dare to open it.",
+  "rules": [
+   "You’re falling, seen from above. Hold to dive, and drag to steer.",
+   "Lift to spread out and brake.",
+   "Tight gaps are edged in blue. Dive through one and you get a kick of speed.",
+   "Your parachute’s falling ahead. Get level and stay on it for under a second to grab it.",
+   "Now lifting opens it. The lower you open, the more it’s worth, but it has to be above 60 metres."
+  ],
+  "thumb": [
+   [
+    "0 to 2 s",
+    "Hold to dive. The ring under you shows where you’ll meet the next bit of wreckage."
+   ],
+   [
+    "2 to 6 s",
+    "Drag about once a second: round a wing, between the propeller blades."
+   ],
+   [
+    "6 s",
+    "A window in the hull, off to the left. A long drag, and you’re through with a kick."
+   ],
+   [
+    "8 s",
+    "Too far off line. Lift to brake for half a second, slide across, hold again."
+   ],
+   [
+    "30 s",
+    "The parachute’s right below. Small drags to stay on it until the ring fills."
+   ],
+   [
+    "50 s",
+    "Still diving. 300 metres, 200. Lift."
+   ]
+  ],
+  "story": [
+   [
+    "Hold to dive.",
+    "A propeller’s coming up. The red ring means you’d hit it."
+   ],
+   [
+    "Drag right.",
+    "Past the end of the wing, still diving."
+   ],
+   [
+    "Lifted too late.",
+    "Clipped the hull. You tumble and lose speed, and the parachute gets away."
+   ],
+   [
+    "Small drags.",
+    "Level with it, inside a ring of fuselage. The gold circle fills as you grab it."
+   ],
+   [
+    "Still holding.",
+    "You could open it now. You keep diving, for the points."
+   ],
+   [
+    "Lift.",
+    "Open at the last moment, over the lights."
+   ]
+  ],
+  "deal": "The seed builds one path down through the wreckage and puts a gap on it at every layer. The parachute falls along the same path. Everyone gets the same sky.",
+  "score": [
+   [
+    "Wreckage",
+    60,
+    "an even share for each layer you get past, less one for each you hit"
+   ],
+   [
+    "Tight gaps",
+    60,
+    "dive through 80% of the blue ones for full marks"
+   ],
+   [
+    "The catch",
+    40,
+    "all of it when you grab the parachute"
+   ],
+   [
+    "Nerve",
+    40,
+    "full if you open at 170 metres or lower, nothing at 1,100, and nothing below 60"
+   ]
+  ],
+  "levels": [
+   "4,200 metres, wide gaps, slow wreckage, and the parachute isn’t far ahead.",
+   "4,700 metres, with gaps a fifth smaller and hull plates with one window.",
+   "5,100 metres, split decks, four-bladed propellers, and the parachute further off.",
+   "5,500 metres, more split decks and the smallest gaps, at the highest speed."
+  ],
+  "skill": [
+   "Steers round everything the wide way and brakes a lot. Catches it late and opens it straight away.",
+   "Takes most of the tight gaps, but opens at 600 metres to be safe.",
+   "Never lifts until the end. Lines up two gaps ahead, chains the kicks, and opens at 150 metres."
+  ],
+  "changed": "In the pitch the catch was the end. Now the catch is the middle, and then the same thumb does the opposite job: letting go opens it. I added the tight gaps, because without them the best way down was to stay out of trouble.",
+  "weak": "The ceiling’s too low as it stands: the great test player got 200 on every deal at every level. A real build needs tighter gaps or a harder catch at the top. And looking down, it’s hard to tell how far away things are, so the marker under you has to do a lot of work.",
+  "overlap": "Downhill, Spacewalk and Tight Fit are all steering through gaps. The catch, the brake and the opening are what’s different."
+ },
+ {
+  "id": "echo",
+  "n": 30,
+  "name": "Echo Squad",
+  "cat": "Action",
+  "one": "One machine, six goes of eleven seconds. Your earlier selves fight beside you, doing exactly what you did.",
+  "why": "You’re your own team. By go five you know where every one of you will be, and you all hit the core in the same second.",
+  "rules": [
+   "Drag to fly. You shoot while your thumb’s down, and shots hurt more close up.",
+   "A go is eleven seconds. Then time rewinds and you go again, with your last self beside you.",
+   "The machine’s health comes back every go. You win when one go, all of you together, beats it.",
+   "Two shields cover the core. Break them early and every later self gets a clean shot.",
+   "The core flares three times a go for triple damage. Fire, beams and slams stun you, and that self stays stunned every time after."
+  ],
+  "thumb": [
+   [
+    "0 to 2 s",
+    "Drag up under the left shield. Get close."
+   ],
+   [
+    "2 to 3 s",
+    "A fan of shots. Drag round the end of it and back."
+   ],
+   [
+    "3.5 s",
+    "The core flares. Get under it now and stay there."
+   ],
+   [
+    "5 s",
+    "An orange ring means a slam. Drag back out, then in again."
+   ],
+   [
+    "6 to 9 s",
+    "A red column. Slide out of it without leaving the core."
+   ],
+   [
+    "11 s",
+    "Rewind. The same eleven seconds, but one of you is already on the left shield, so take the right."
+   ]
+  ],
+  "story": [
+   [
+    "Drag up close.",
+    "Go one, on your own. The left shield first."
+   ],
+   [
+    "Too slow.",
+    "Caught by the beam. That self will be hit there every time now."
+   ],
+   [
+    "Take the other side.",
+    "Go two. The green one’s doing the left shield, so you go right."
+   ],
+   [
+    "Weave under the core.",
+    "Go four. Both shields go early, and three of you are already firing."
+   ],
+   [
+    "Hold still, close up.",
+    "Go five. The core flares and everyone’s on it."
+   ],
+   [
+    "Thumb up.",
+    "It breaks with a second left on the clock and one go to spare."
+   ]
+  ],
+  "deal": "The seed fixes how the machine moves, when it shoots, when it flares and where the beams land. It does the same thing every go, so you can learn it. Everyone gets the same machine. Your squad is your own.",
+  "score": [
+   [
+    "Damage",
+    130,
+    "your best go’s share of the machine’s health and shields"
+   ],
+   [
+    "Together",
+    40,
+    "the share of your squad that hits the core in one flare, from go three on"
+   ],
+   [
+    "Time to spare",
+    30,
+    "full if you win with six seconds or more to spare, counting any goes you didn’t need"
+   ]
+  ],
+  "levels": [
+   "900 health, thin shields, few shots, and flares last a second.",
+   "1,180 health and more shots. Flares are a little shorter.",
+   "Thicker shields, a quarter more shots, and longer stuns.",
+   "Half as many shots again, a faster machine and the shortest flares."
+  ],
+  "skill": [
+   "Stays at the back where it’s safe, does very little damage, and records six weak selves.",
+   "Gets close and breaks both shields, but gets hit in the first two goes and is stuck with it.",
+   "Gives each self a job: left shield, right shield, then the core. Has learnt every flare by go three, and wins with a go left."
+  ],
+  "changed": "Goes are eleven seconds, not twelve, so that six of them and the rewinds fit in a round. The health comes back each go, or six careless goes would win. Shields, flares and stuns are new, so each self has a job.",
+  "weak": "The best spot is always under the core, so your selves pile up there and you can’t see who’s who. It’s also a big drop for a beginner: 26 on Normal, with no win. It needs jobs that keep the squad apart.",
+  "overlap": "Past Lives has the same trick: your old runs come back. Build one of them, not both. I’d pick Past Lives."
+ },
+ {
+  "id": "stampede",
+  "n": 14,
+  "name": "Stampede",
+  "cat": "Number",
+  "one": "Five of you run at the gates. Split the squad so one man takes the plus and the rest take the times.",
+  "why": "The sum changes every two seconds and the crowd shows you if you got it right. Five men turn into hundreds.",
+  "rules": [
+   "Drag to steer the squad.",
+   "Hold for a tight pack. Lift and they fan out to pick up the men waiting on the road.",
+   "A gate only works on the ones who go through it. +20 gives twenty even if one man goes, and ×3 needs the crowd.",
+   "Tight past the saws and the red mobs. Anyone who touches them is gone.",
+   "Three walls. Each one costs you men, and whoever’s left runs on."
+  ],
+  "thumb": [
+   [
+    "0 to 2 s",
+    "Read the first gate: +5 or +6. Drag so the squad straddles the line and gets both."
+   ],
+   [
+    "2 to 3 s",
+    "Lift. They fan out and pick up five waiting men."
+   ],
+   [
+    "3.5 s",
+    "Hold to pull them in before a saw. Drag round it."
+   ],
+   [
+    "5 s",
+    "−10 or ÷2. With thirty men you want the minus. With twelve you want the ÷2. Work it out while you steer."
+   ],
+   [
+    "7 to 14 s",
+    "A gate every couple of seconds, with men or a saw between them."
+   ],
+   [
+    "15 s",
+    "The wall. Too few and they slide off. Enough, and they go over."
+   ]
+  ],
+  "story": [
+   [
+    "Drag to the line.",
+    "Five men, +5 and +6. Straddle it and get both."
+   ],
+   [
+    "Lift to fan out.",
+    "They spread across the road and pick up the ones waiting."
+   ],
+   [
+    "Hold and slide left.",
+    "Tight, past the saw. The next gate takes 30 or halves you."
+   ],
+   [
+    "Straight at it.",
+    "187 at a wall that needs 145. They pile up and go over."
+   ],
+   [
+    "A small drag.",
+    "A thin gap for +85, and the rest through ×3."
+   ],
+   [
+    "Nothing to do but watch.",
+    "657 over the last wall."
+   ]
+  ],
+  "deal": "The seed deals every gate, saw, mob and waiting man, then sets each wall from what good splits would bring. Everyone runs the same road.",
+  "score": [
+   [
+    "Gates",
+    100,
+    "an even share for each gate, by how close you got to its best split"
+   ],
+   [
+    "Walls",
+    70,
+    "an even share for each wall, by how many you brought against how many it needs"
+   ],
+   [
+    "Traps dodged",
+    30,
+    "an even share for each saw and mob you pass without losing anyone"
+   ]
+  ],
+  "levels": [
+   "Three legs of 5 or 6 gates, a slow run, and gates that show what you’ll get.",
+   "6 or 7 gates a leg, faster, and a few gates off centre. They still show what you’ll get.",
+   "Up to 8 gates, ×3 more often, some gates slide, and no help.",
+   "The fastest run, ×4, and most gates slide or are off centre."
+  ],
+  "skill": [
+   "Sends everyone through the bigger number and never splits. Loses men to saws because the squad’s too wide.",
+   "Picks the right side nearly every time and splits when it’s easy.",
+   "Splits every gate to the man, fans out between them and pulls in just before each saw."
+  ],
+  "changed": "The pitch was to pick a gate. That’s one guess every few seconds. Now each gate only counts the men who go through it, so where you put the line is the skill. Fanning out is new, and so are three walls in place of one. The pictures sit behind the squad, but the rough version looks straight down.",
+  "weak": "Everyone has seen this in phone adverts, so it may look cheap whatever we do. A random thumb also gets 74 on Normal, over a third of the marks. It’s the one I’d drop first.",
+  "overlap": "No game in the app is like it, but it’s a well-known kind of phone game. The split is the only part that’s ours."
+ }
+]

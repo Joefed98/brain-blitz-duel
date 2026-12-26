@@ -1,0 +1,146 @@
+{
+ "bolt-easy": {
+  "lv": "easy",
+  "seed": 1003,
+  "t": 1010,
+  "g": "bolt"
+ },
+ "bolt-expert": {
+  "lv": "expert",
+  "seed": 1001,
+  "t": 2391,
+  "g": "bolt"
+ },
+ "bolt-win": {
+  "lv": "normal",
+  "seed": 1008,
+  "t": 2777,
+  "g": "bolt"
+ },
+ "bolt-loss": {
+  "lv": "normal",
+  "seed": 1005,
+  "sk": 0,
+  "g": "bolt"
+ },
+ "bringdown-easy": {
+  "lv": "easy",
+  "seed": 1003,
+  "t": 751,
+  "g": "bringdown"
+ },
+ "bringdown-expert": {
+  "lv": "expert",
+  "seed": 1001,
+  "t": 1279,
+  "g": "bringdown"
+ },
+ "bringdown-win": {
+  "lv": "normal",
+  "seed": 1003,
+  "t": 2166,
+  "g": "bringdown"
+ },
+ "bringdown-loss": {
+  "lv": "normal",
+  "seed": 1003,
+  "sk": 0,
+  "g": "bringdown",
+  "t": 3062
+ },
+ "fragile-easy": {
+  "lv": "easy",
+  "seed": 1003,
+  "t": 971,
+  "g": "fragile"
+ },
+ "fragile-expert": {
+  "lv": "expert",
+  "seed": 1001,
+  "t": 1241,
+  "g": "fragile"
+ },
+ "fragile-win": {
+  "lv": "normal",
+  "seed": 1005,
+  "t": 2637,
+  "g": "fragile"
+ },
+ "fragile-loss": {
+  "lv": "expert",
+  "seed": 1001,
+  "sk": 0,
+  "g": "fragile"
+ },
+ "nochute-easy": {
+  "lv": "easy",
+  "seed": 1003,
+  "t": 505,
+  "g": "nochute"
+ },
+ "nochute-expert": {
+  "lv": "expert",
+  "seed": 1001,
+  "t": 1645,
+  "g": "nochute"
+ },
+ "nochute-win": {
+  "lv": "normal",
+  "seed": 1008,
+  "g": "nochute"
+ },
+ "nochute-loss": {
+  "lv": "expert",
+  "seed": 1003,
+  "sk": 0,
+  "g": "nochute"
+ },
+ "echo-easy": {
+  "lv": "easy",
+  "seed": 1003,
+  "t": 1501,
+  "g": "echo"
+ },
+ "echo-expert": {
+  "lv": "expert",
+  "seed": 1001,
+  "t": 2978,
+  "g": "echo"
+ },
+ "echo-win": {
+  "lv": "normal",
+  "seed": 1010,
+  "g": "echo"
+ },
+ "echo-loss": {
+  "lv": "normal",
+  "seed": 1004,
+  "sk": 1,
+  "g": "echo"
+ },
+ "stampede-easy": {
+  "lv": "easy",
+  "seed": 1003,
+  "t": 691,
+  "g": "stampede"
+ },
+ "stampede-expert": {
+  "lv": "expert",
+  "seed": 1001,
+  "t": 1800,
+  "g": "stampede"
+ },
+ "stampede-win": {
+  "lv": "normal",
+  "seed": 1004,
+  "t": 3160,
+  "g": "stampede"
+ },
+ "stampede-loss": {
+  "lv": "normal",
+  "seed": 1003,
+  "sk": 0,
+  "t": 3036,
+  "g": "stampede"
+ }
+}

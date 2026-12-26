@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Joulz six new games to try</title>
-<meta name="claude:search" content="Six rough, playable mini games in plain shapes for trying out new Joulz game ideas on a phone: One Bolt, Bring It Down, Echo Squad, Fragile, No Chute and Stampede. Pick a game, pick Easy to Expert, play a round of up to 75 seconds and see the score out of 200.">
+<meta name="claude:search" content="Six rough, playable mini games in plain shapes for trying out new Joulz game ideas on a phone: One Bolt, Fragile, Bring It Down, No Chute, Echo Squad and Stampede. Pick a game, pick Easy to Expert, play a round of up to 75 seconds and see the score out of 200.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -155,7 +155,7 @@ G.bringdown = {
   /* is q hit by a tower at p of length h falling along a? */
   strip(p, a, h, q) { const dx = q.x - p.x, dy = q.y - p.y, u = dx * Math.cos(a) + dy * Math.sin(a), v = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); return u > 20 && u < h + 13 && v < 27; },
   /* how far a finger is from the tower as it is drawn, foot to roof */
-  off(q, g) { const f = q.h / (620 - q.h), ax = (q.x - 195) * f, ay = (q.y - 400) * f, L = Math.max(1, ax * ax + ay * ay), u = K.clamp(((g.x - q.x) * ax + (g.y - q.y) * ay) / L, 0, 1); return Math.hypot(q.x + ax * u - g.x, q.y + ay * u - g.y); },
+  off(q, g) { const f = q.h / (620 - q.h), ax = (q.x - 195) * f, ay = (q.y - 396) * f, L = Math.max(1, ax * ax + ay * ay), u = K.clamp(((g.x - q.x) * ax + (g.y - q.y) * ay) / L, 0, 1); return Math.hypot(q.x + ax * u - g.x, q.y + ay * u - g.y); },
   B: s => s.blocks[Math.min(s.bi, s.blocks.length - 1)],
   /* a rocking tower leans round in a circle, so every direction comes up once a turn */
   lean: (s, q) => q.ra + q.tm / s.o.T * 6.283 * (q.id % 2 ? 1 : -1),
@@ -496,7 +496,7 @@ G.nochute.draw = (x, s) => {
     if (!chute && s.c.z > L.z) drawC(); const [a, b, k] = P(L.x, L.y, L.z), al = K.clamp((k - .16) * 2.4, .12, 1), near = L === ls[ls.length - 1], fc = near ? "#46557f" : "#2a3553", ln = near ? "#b6c3ea" : "#5b6a96"; x.save(); x.globalAlpha = al; x.translate(a, b); x.scale(k, k); const lw = 3 / k ** .5;
     if (L.k === "R") { x.beginPath(); x.arc(0, 0, L.out, 0, 7); x.arc(0, 0, L.g, 0, 7, true); x.fillStyle = fc; x.fill(); D.c(x, 0, 0, L.g, null, C.good, lw * 1.6); D.c(x, 0, 0, L.out, null, ln, lw); }
     if (L.k === "W" || L.k === "P") { const n = L.k === "W" ? 2 : L.n; for (let q = 0; q < n; q++) { x.save(); x.rotate(L.a + L.w * s.t + q * 6.283 / n); D.rr(x, 0, -L.wd / 2, L.len, L.wd, 12, fc, ln, lw); x.restore(); } if (L.k === "P") D.c(x, 0, 0, 24, ln); }
-    if (L.k === "H") { x.beginPath(); const xo = L.side ? -105 : 105; x.rect(L.side ? xo : -700, -900, 700 + 105, 1800); x.arc(0, 0, L.g, 0, 7, true); x.fillStyle = fc; x.fill("evenodd"); D.l(x, xo, -900, xo, 900, ln, lw); D.c(x, 0, 0, L.g, null, C.good, lw * 1.6); }
+    if (L.k === "H") { x.beginPath(); const xo = L.side ? -105 : 105; x.rect(L.side ? xo : -700, -900, 700 + 105, 1800); x.moveTo(L.g, 0); x.arc(0, 0, L.g, 0, 7, true); x.fillStyle = fc; x.fill("evenodd"); D.l(x, xo, -900, xo, 900, ln, lw); D.c(x, 0, 0, L.g, null, C.good, lw * 1.6); }
     if (L.k === "S") { x.rotate(L.a); for (const q of [-1, 1]) { D.rr(x, -700, q > 0 ? L.gapw / 2 : -150, 1400, 150 - L.gapw / 2, 0, fc, ln, lw); D.l(x, -700, q * L.gapw / 2, 700, q * L.gapw / 2, C.good, lw * 1.6); } }
     if (L.k === "B") for (const [cx, cy, cr] of L.ch) D.p(x, [0, 1, 2, 3, 4, 5].map(q => { const w = q * 1.047 + cx, rr = cr * (.8 + ((q * 7 + cx) % 3) * .13); return [cx - L.x + Math.cos(w) * rr, cy - L.y + Math.sin(w) * rr]; }), fc, ln, lw);
     x.restore(); if (near) { const q = P(me.x, me.y, L.z), hit = g.test(L, me.x, me.y, 13, s.t) === 1; D.c(x, q[0], q[1], 5 + 8 * q[2], null, hit ? C.bad : C.you, 2.5); }
@@ -519,7 +519,7 @@ G.stampede.draw = (x, s) => {
   const nw = s.rows.slice(s.ri).find(q => q.t === "wall"); if (nw) D.t(x, "Wall " + (nw.leg + 1) + " needs " + nw.need, 195, 18, 16, s.n >= nw.need ? C.green : C.text);
 };
 G.bringdown.draw = (x, s) => {
-  const g = G.bringdown, B = g.B(s), CX = 195, CY = 400, CAM = 620, P = (X, Y, z) => { const k = CAM / (CAM - z); return [CX + (X - CX) * k, CY + (Y - CY) * k, k]; };
+  const g = G.bringdown, B = g.B(s), CX = 195, CY = 396, CAM = 620, P = (X, Y, z) => { const k = CAM / (CAM - z); return [CX + (X - CX) * k, CY + (Y - CY) * k, k]; };
   D.rr(x, 14, 84, 362, 640, 10, "#0e1528", C.dim, 2); for (let k = 1; k < 4; k++) D.l(x, 14 + k * 90, 84, 14 + k * 90, 724, "#18223d", 8); for (let k = 1; k < 7; k++) D.l(x, 14, 84 + k * 91, 376, 84 + k * 91, "#18223d", 8);
   for (const h of B.H) { const q = 13; D.rr(x, h.x - q, h.y - q, 2 * q, 2 * q, 3, h.hit ? "#4a2431" : "#1d4a34", h.hit ? C.bad : C.green, 3); D.p(x, [[h.x - q, h.y - 2], [h.x, h.y - q], [h.x + q, h.y - 2]], h.hit ? C.bad : C.green); }
   const rk = B.T.some(q => q.st === "rock");
@@ -544,8 +544,8 @@ globalThis.C = C; globalThis.D = D;
 </script>
 <script>
 {
-const ORDER = ["bolt", "bringdown", "fragile", "nochute", "echo", "stampede"], LABEL = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
-const DO = { bolt: "Drag to bend the bolt. Lift to strike straight: only a strike cracks a dome. Hit every robot before the charge runs out.", bringdown: "Swipe a tower to drop it. What it hits rocks: swipe that one on before it settles. Swipe the way it leans for extra reach. Steel only goes with the lean.", fragile: "Flick the next globe up from the rack. Keep them all in the air. Gold means full: flick it through the ring.", nochute: "Hold and drag to dive and steer. Lift to spread and brake. Green gaps give speed. Stay on the parachute to catch it, then lift to open it low.", echo: "Drag to fly; you fire while you hold. Every eleven seconds you start again, beside your earlier selves.", stampede: "Hold and drag to run in a tight pack. Lift to fan out. Each gate only counts the ones who go through it, so split them." };
+const ORDER = ["bolt", "fragile", "bringdown", "nochute", "echo", "stampede"], LABEL = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+const DO = { bolt: "Drag to bend the bolt. Lift to strike straight: only a strike cracks a dome. Hit every robot before the charge runs out.", bringdown: "Swipe a tower to drop it. What it hits rocks: swipe that one on before it settles. Swipe the way it leans for extra reach. Steel only goes with the lean.", fragile: "Flick the next globe up from the rack. Keep them all in the air. Gold means full: flick it through the ring.", nochute: "Hold and drag to dive and steer. Lift to spread and brake. Gaps edged in blue give speed. Stay on the parachute to catch it, then lift to open it low.", echo: "Drag to fly; you fire while you hold. Every eleven seconds you start again, beside your earlier selves.", stampede: "Hold and drag to run in a tight pack. Lift to fan out. Each gate only counts the ones who go through it, so split them." };
 const SHOT = { bolt: 620, bringdown: 900, fragile: 700, nochute: 500, echo: 2300, stampede: 980 }; const $ = id => document.getElementById(id), cv = $("cv"), x = cv.getContext("2d"); let g, s, level = "normal", seed = 1, raf = 0, last = 0, acc = 0, scale = 1, inp = K.idle(), pt = null, run = false, fx = [], shake = 0, ac = null, thumb = null;
 try { level = localStorage.getItem("joulz-try:level") || "normal"; if (!LABEL[level]) level = "normal"; } catch (e) {}
 const best = (v) => { const k = "joulz-try:" + g.id + ":" + level; try { const b = +(localStorage.getItem(k) || 0); if (v > b) localStorage.setItem(k, v); return Math.max(b, v); } catch (e) { return v; } };

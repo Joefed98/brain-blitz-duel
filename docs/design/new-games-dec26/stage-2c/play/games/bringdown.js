@@ -26,7 +26,7 @@ G.bringdown = {
   /* is q hit by a tower at p of length h falling along a? */
   strip(p, a, h, q) { const dx = q.x - p.x, dy = q.y - p.y, u = dx * Math.cos(a) + dy * Math.sin(a), v = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); return u > 20 && u < h + 13 && v < 27; },
   /* how far a finger is from the tower as it is drawn, foot to roof */
-  off(q, g) { const f = q.h / (620 - q.h), ax = (q.x - 195) * f, ay = (q.y - 400) * f, L = Math.max(1, ax * ax + ay * ay), u = K.clamp(((g.x - q.x) * ax + (g.y - q.y) * ay) / L, 0, 1); return Math.hypot(q.x + ax * u - g.x, q.y + ay * u - g.y); },
+  off(q, g) { const f = q.h / (620 - q.h), ax = (q.x - 195) * f, ay = (q.y - 396) * f, L = Math.max(1, ax * ax + ay * ay), u = K.clamp(((g.x - q.x) * ax + (g.y - q.y) * ay) / L, 0, 1); return Math.hypot(q.x + ax * u - g.x, q.y + ay * u - g.y); },
   B: s => s.blocks[Math.min(s.bi, s.blocks.length - 1)],
   /* a rocking tower leans round in a circle, so every direction comes up once a turn */
   lean: (s, q) => q.ra + q.tm / s.o.T * 6.283 * (q.id % 2 ? 1 : -1),
