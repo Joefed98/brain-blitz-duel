@@ -9,7 +9,7 @@
  */
 import { TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { FIELD_SETUP, fieldChecksum, type FieldGame, type FieldResult, type FieldSetup } from "./game";
-import { FIELD_MAX_EVENTS, readFieldServerMessage, type FieldClientMessage, type FieldServerMessage, type FieldWireEvent } from "./protocol";
+import { FIELD_MAX_EVENTS, FIELD_STILL_MS, readFieldServerMessage, type FieldClientMessage, type FieldServerMessage, type FieldWireEvent, type LiveKept } from "./protocol";
 
 const unwire = ([t, k, a, b, c, d]: readonly number[]): ArcadeInputEvent => ({ t: t!, k: k!, a: a!, b: b!, c: c!, d: d! });
 /** Round trips remembered for the clock: the quickest of them is the truest. */
@@ -22,8 +22,11 @@ export class FieldPhone<S extends { tick: number }> {
   seat = -1;
   phase: "joining" | "waiting" | "playing" | "done" | "refused" = "joining";
   setup: FieldSetup = FIELD_SETUP;
-  /** The stored record and its result, once over (null for a void match). */
-  done: { record: string | null; result: FieldResult | null } | null = null;
+  /**
+   * The record and its result, once over (null for a void match). `kept`: the main app's word on it. Until that is "stored"
+   * the round isn't won or lost: only the reveal's stored score says so.
+   */
+  done: { record: string | null; result: FieldResult | null; kept: LiveKept } | null = null;
   refusal = "";
   /** The settled game, the last of `past`. */
   settled: S | null = null;
@@ -43,6 +46,8 @@ export class FieldPhone<S extends { tick: number }> {
   /** This player's inputs the server hasn't answered for, oldest first, and how many of them are not sent yet. */
   private mine: ArcadeInputEvent[] = [];
   private unsent = 0;
+  /** How many of this player's inputs the server has answered for in this match: the next of `mine` is one more. */
+  private counted = 0;
   private acked = 0;
   private lastSent = -Infinity;
   /** The guess so far, one state a tick after the settled one; emptied when anything it was made from changes. */
@@ -100,15 +105,21 @@ export class FieldPhone<S extends { tick: number }> {
    * of 50 ms or less, or on every frame.
    */
   outgoing(now: number): FieldClientMessage | null {
+    // Waiting for the other player: a word now and then, so the server knows this one is there and not only connected.
+    if (this.phase === "waiting" && this.seat >= 0 && now - this.lastSent >= FIELD_STILL_MS - 5) {
+      this.lastSent = now;
+      return { v: 1, m: "again", c: Math.floor(now) };
+    }
     if (this.phase !== "playing" || this.seat < 0) return null;
     const urgent = this.unsent > 0 && this.game.late === "queue";
     // A timer that fires a hair early still counts.
     if (!urgent && now - this.lastSent < this.game.sendMs - 5) return null;
     this.lastSent = now;
+    const n = this.counted + this.mine.length - this.unsent + 1;
     const fresh = this.unsent ? this.mine.slice(-this.unsent).slice(0, FIELD_MAX_EVENTS) : [];
     this.unsent -= fresh.length;
     const ev = fresh.map((e): FieldWireEvent => [e.t, e.k, e.a, e.b, e.c, e.d]);
-    return { v: 1, m: "in", e: this.epoch, tk: Math.max(0, Math.floor(this.time(now))), ev, c: Math.floor(now) };
+    return { v: 1, m: "in", e: this.epoch, tk: Math.max(0, Math.floor(this.time(now))), ev, c: Math.floor(now), n };
   }
 
   /** Something for the others to see and nothing else (a cue as it is aimed): at most 16 whole numbers, a few times a second. */
@@ -123,7 +134,9 @@ export class FieldPhone<S extends { tick: number }> {
     if ("held" in msg) this.sync(msg, now);
     switch (msg.m) {
       case "wait":
+        if (this.phase !== "waiting") this.lastSent = now;
         this.phase = "waiting";
+        this.seat = msg.seat;
         return null;
       case "start":
         this.restart(msg);
@@ -133,8 +146,9 @@ export class FieldPhone<S extends { tick: number }> {
         return null;
       case "f": {
         if (this.phase !== "playing") return null;
-        for (const [seat, ...e] of msg.ev) if (e[0] > this.settled!.tick) this.ahead[seat]!.set(e[0], unwire(e));
-        if (this.seat >= 0) this.mine.splice(0, msg.ack - this.acked);
+        for (const [seat, ...e] of [...msg.ev, ...(msg.on ?? [])]) if (e[0] > this.settled!.tick) this.ahead[seat]!.set(e[0], unwire(e));
+        for (const t of msg.no ?? []) this.ahead[this.seat]?.delete(t);
+        if (this.seat >= 0) this.counted += this.mine.splice(0, msg.ack - this.acked).length;
         this.acked = msg.ack;
         this.known = msg.tk;
         this.settle(msg.thr);
@@ -144,7 +158,7 @@ export class FieldPhone<S extends { tick: number }> {
       }
       case "done":
         this.phase = "done";
-        this.done = { record: msg.record, result: msg.result };
+        this.done = { record: msg.record, result: msg.result, kept: msg.kept };
         return null;
       case "err":
         this.phase = "refused";
@@ -167,8 +181,14 @@ export class FieldPhone<S extends { tick: number }> {
     this.setup = msg.setup;
     this.epoch = msg.now;
     this.clock = { at: msg.at, tick: msg.tick };
-    this.mine = [];
-    this.unsent = this.acked = 0;
+    // Presses the server never answered for go again, under their own numbers: made when they were, or as play resumes when
+    // the server has gone back to before them. A position says nothing once it is old.
+    const kept = this.game.late === "queue" ? this.mine.slice(Math.max(0, msg.seq - this.counted)) : [];
+    const wentBack = msg.tick > 0 && msg.tick >= msg.thr;
+    this.mine = kept.map((e) => (wentBack ? { ...e, t: Math.min(e.t, msg.tick + 1) } : e));
+    this.counted = msg.seq;
+    this.unsent = this.mine.length;
+    this.acked = 0;
     this.known = msg.logs.map(() => msg.thr);
     this.ahead = msg.logs.map((log) => new Map(log.map((e) => [e[0], unwire(e)])));
     this.settled = this.game.init(msg.seed, msg.setup);

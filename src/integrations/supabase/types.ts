@@ -1893,6 +1893,57 @@ export type Database = {
         }
         Relationships: []
       }
+      live_attempts: {
+        Row: {
+          asked: number[]
+          duel_id: string
+          game_index: number
+          held: string | null
+          join_by: string
+          manifest: Json
+          opened_at: string
+          play_by: string
+          reason: string | null
+          record: string | null
+          record_sum: string | null
+          round_number: number
+          settled_at: string | null
+          state: string
+        }
+        Insert: {
+          asked?: number[]
+          duel_id: string
+          game_index: number
+          held?: string | null
+          join_by: string
+          manifest: Json
+          opened_at: string
+          play_by: string
+          reason?: string | null
+          record?: string | null
+          record_sum?: string | null
+          round_number: number
+          settled_at?: string | null
+          state?: string
+        }
+        Update: {
+          asked?: number[]
+          duel_id?: string
+          game_index?: number
+          held?: string | null
+          join_by?: string
+          manifest?: Json
+          opened_at?: string
+          play_by?: string
+          reason?: string | null
+          record?: string | null
+          record_sum?: string | null
+          round_number?: number
+          settled_at?: string | null
+          state?: string
+        }
+        Relationships: []
+      }
       room_events: {
         Row: {
           at: string
@@ -3268,6 +3319,12 @@ export type Database = {
       friends_profile: { Args: { p_viewer: string; p_target: string }; Returns: Json }
       moderation_status: { Args: { p_user_id: string }; Returns: Json }
       practice_claim_deal: { Args: { p_deal_key: string; p_answer_key: string }; Returns: string }
+      open_live_attempt: { Args: { p_attempt: Json; p_asked?: number }; Returns: Json }
+      settle_live_attempt: { Args: { p: Json }; Returns: string }
+      hold_live_evidence: {
+        Args: { p_room: string; p_game: number; p_round: number; p_why: string; p_body: Json; p_final: boolean }
+        Returns: undefined
+      }
       practice_store_play: { Args: { p_deal_key: string; p_play: Json }; Returns: Json }
       practice_keep_challenges: { Args: { p_play_id: number; p_challenges: Json }; Returns: undefined }
       practice_play_outcome: { Args: { p_play_id: number }; Returns: Json }

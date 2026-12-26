@@ -5,10 +5,11 @@
  */
 import type { CrowdGame, CrowdSetup } from "../src/lib/live/crowd/game";
 import { replayCrowdRecord, type AnyCrowdGame } from "../src/lib/live/crowd/game";
-import { CrowdHost, type CrowdOut, type CrowdRow, type CrowdStore } from "../src/lib/live/crowd/host";
+import { CrowdHost, CrowdRows, type CrowdOut, type CrowdRow } from "../src/lib/live/crowd/host";
 import { CrowdPhone } from "../src/lib/live/crowd/phone";
 import { signCrowdTicket, type CrowdTicket } from "../src/lib/live/crowd/protocol";
 import type { FieldClientMessage } from "../src/lib/live/field/protocol";
+import { MemoryRows } from "../src/lib/live/field/rows";
 import type { Checker } from "./live-field-prove";
 import { SIM_ROOM, SIM_SECRET, simRandom, type Link } from "./live-field-sim";
 
@@ -22,17 +23,19 @@ export function crowdTicket<S extends { tick: number }>(game: CrowdGame<S>, seed
   return signCrowdTicket({ kind: "crowd", room: SIM_ROOM, gi: 0, round: 1, game: game.id, rev: game.rev, seed, ...setup, t0: 0, role: "player", slot: 1, slots: [1], dark: false, exp: 8e15, ...over }, secret);
 }
 
-export class MemoryCrowd implements CrowdStore {
-  body: string | null = null;
-  saves = 0;
-  chars = 0;
-  load(): CrowdRow | null {
-    return this.body === null ? null : (JSON.parse(this.body) as CrowdRow);
+/** A match in memory, in the same rows the Durable Object keeps in SQLite. */
+export class MemoryCrowd extends CrowdRows {
+  readonly kept: MemoryRows;
+  constructor() {
+    const kept = new MemoryRows();
+    super(kept);
+    this.kept = kept;
   }
-  save(row: CrowdRow): void {
-    this.body = JSON.stringify(row);
-    this.saves++;
-    this.chars = Math.max(this.chars, this.body.length);
+  get saves(): number {
+    return this.kept.writes;
+  }
+  get chars(): number {
+    return this.kept.widest;
   }
 }
 
@@ -56,7 +59,8 @@ export interface SimCrowd<S extends { tick: number }> {
 }
 
 export interface CrowdSimResult<S extends { tick: number }> {
-  row: CrowdRow;
+  /** The match as stored, and the state its record replays to. */
+  row: CrowdRow & { state: S };
   store: MemoryCrowd;
   phones: readonly CrowdPhone<S>[];
   tv: CrowdPhone<S> | null;
@@ -146,8 +150,9 @@ export async function playCrowd<S extends { tick: number }>(m: SimCrowd<S>): Pro
       const e = events.shift()!;
       const restart = e.seat === undefined && !e.tv;
       for (const who of restart ? screens.map((_, i) => i) : [e.tv ? TV : e.seat!]) {
-        if (!restart && who !== TV && conn[who]) host.leave(who);
+        const gone = !restart && who !== TV && conn[who];
         drop(who);
+        if (gone) deliver(host.leave(who, now), now);
         openAt[who] = Math.max(ms + e.forMs + (restart ? who * 90 : 0), restart && openAt[who]! > ms ? openAt[who]! : 0);
       }
       if (restart) {
@@ -204,8 +209,11 @@ export async function playCrowd<S extends { tick: number }>(m: SimCrowd<S>): Pro
   counts.ms = ms;
   const row = store.load()!;
   const undone = screens.map(() => 0);
+  let state = m.game.init(m.seed, m.setup);
   if (row.done?.record) {
-    const { record } = replayCrowdRecord(m.game, m.seed, m.setup, row.done.record);
+    const replay = replayCrowdRecord(m.game, m.seed, m.setup, row.done.record);
+    const { record } = replay;
+    state = replay.state as S;
     const truth = new Map<number, string>();
     const logs = record.logs.map((log) => new Map(log.map((e) => [e.t, e])));
     let s = m.game.init(m.seed, m.setup);
@@ -213,7 +221,7 @@ export async function playCrowd<S extends { tick: number }>(m: SimCrowd<S>): Pro
     for (truth.set(0, m.game.marks(s).join()); s.tick < record.endTick; truth.set(s.tick, m.game.marks(s).join())) s = crowdTick(m.game, s, (seat, t) => logs[seat]!.get(t) ?? null, record.moves);
     for (const [who, shown] of seen.entries()) for (const [tick, marks] of shown) if (truth.get(tick) !== marks) undone[who]!++;
   }
-  return { row, store, phones: m.bots.map((b) => b.phone), tv, undone, counts, tvGap };
+  return { row: { ...row, state }, store, phones: m.bots.map((b) => b.phone), tv, undone, counts, tvGap };
 }
 
 /** What every finished match must be, whatever happened to it. `told`: the seats still there at the end. */

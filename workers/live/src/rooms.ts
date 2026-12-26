@@ -1,184 +1,140 @@
 /**
  * The Durable Objects for a whole room: its shared field (docs/live/server-plan.md section 12), one a match, beside the
- * two-seat one (field.ts); and its show channel (section 13, at the end), one a room. Cloudflare plumbing only: hibernating sockets, two SQLite rows, one alarm, and the signed call to the main
- * app. Everything that decides anything is CrowdHost (src/lib/live/crowd/host.ts), which the checks run in Bun. It keeps
+ * two-seat one (field.ts); and its show channel (section 13, at the end), one a room. Cloudflare plumbing only: hibernating sockets, small SQLite rows (store.ts), one alarm, and
+ * the signed call to the main app. Everything that decides anything is CrowdHost (src/lib/live/crowd/host.ts), which the checks run in Bun. It keeps
  * the same cost rules: `ctx.acceptWebSocket`, and no timers.
  */
 import { DurableObject } from "cloudflare:workers";
 import { crowdGameFor } from "@/lib/live/crowd/games";
-import { CrowdHost, type CrowdOut, type CrowdRow, type CrowdStore } from "@/lib/live/crowd/host";
+import { CrowdHost, CrowdRows, type CrowdOut } from "@/lib/live/crowd/host";
 import { CROWD_MAX_TVS, type CrowdServerMessage } from "@/lib/live/crowd/protocol";
 import { CROWD_SETTLE_PATH, crowdSettleBody } from "@/lib/live/crowd/settle";
 import { decodeFieldMessage } from "@/lib/live/field/protocol";
 import { ENDED, PING, PONG, readShowClient, REFUSED, ShowHost, SILENT_MS, verifyShowTicket, type ShowOut, type ShowScreen } from "@/lib/live/show/host";
 import type { ShowAnswer, ShowRace, ShowServerMessage } from "@/lib/live/show/protocol";
+import { newErrand, settleUrl, tellApp, type Errand } from "@/lib/live/match/tell";
 import type { Env } from "./object";
 import { LIVE_SIGNATURE_HEADER, signBody } from "./sign";
+import { FULL, HELLO_MS, Sockets } from "./sockets";
+import { SqlRows } from "./store";
 
-/** A socket's match name, and its seat once its ticket is taken (-1 for a TV). */
-interface Attachment {
-  name: string;
-  seat: number | null;
-}
-
-/** A finished match is kept this long for a phone or TV that comes back late, then erased. Tickets must expire sooner. */
-const KEEP_MS = 60 * 60 * 1000;
-/** How long before the main app is told again after a call that failed. */
-const TELL_AGAIN_MS = 30_000;
 /** How often the show channel is told how a match stands; and while no TV is watching the room. */
 const SHOW_EVERY_MS = 1_000;
 const SHOW_UNWATCHED_MS = 10_000;
 
-/** A finished match's errand: tell the main app, then erase everything at `until`. */
-interface Ending {
-  until: number;
-  told: boolean;
-}
-
-/** One JSON value a row. */
-export class Rows {
-  constructor(private readonly sql: SqlStorage) {
-    sql.exec("CREATE TABLE IF NOT EXISTS rows (id INTEGER PRIMARY KEY, body TEXT NOT NULL)");
-  }
-  read<T>(id: number): T | null {
-    const row = this.sql.exec("SELECT body FROM rows WHERE id = ?", id).toArray()[0];
-    return row ? (JSON.parse(String(row["body"])) as T) : null;
-  }
-  write(id: number, body: unknown): void {
-    this.sql.exec("INSERT OR REPLACE INTO rows (id, body) VALUES (?, ?)", id, JSON.stringify(body));
-  }
-}
-
-const attached = (ws: WebSocket): Attachment => ws.deserializeAttachment() as Attachment;
-
 export class LiveCrowdMatch extends DurableObject<Env> {
-  private readonly rows: Rows;
+  private readonly rows: SqlRows;
   private readonly host: CrowdHost;
+  private readonly sockets: Sockets;
   private alarmAt: number | null = null;
-  private ending: Ending | null;
+  private errand: Errand | null;
   /** When the room's show channel is next told how the match stands, and the marks it was last told. */
   private showAt = 0;
   private showMarks = "";
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.rows = new Rows(ctx.storage.sql);
-    const store: CrowdStore = { load: () => this.rows.read<CrowdRow>(1), save: (row) => this.rows.write(1, row) };
-    const present = ctx.getWebSockets().flatMap((ws) => attached(ws).seat ?? []).filter((seat) => seat >= 0);
-    this.host = new CrowdHost({ secret: env.LIVE_HMAC_KEY ?? "", store, games: crowdGameFor, present, now: Date.now() });
-    this.ending = this.rows.read<Ending>(2);
+    this.sockets = new Sockets(ctx);
+    this.rows = new SqlRows(ctx.storage.sql, "rows");
+    this.host = new CrowdHost({ secret: env.LIVE_HMAC_KEY ?? "", store: new CrowdRows(this.rows), games: crowdGameFor, ...this.sockets.seated(), now: Date.now() });
+    this.errand = this.rows.errand();
     void ctx.blockConcurrencyWhile(async () => {
       this.alarmAt = await ctx.storage.getAlarm();
     });
   }
 
   override async fetch(request: Request): Promise<Response> {
-    const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
-    this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ name: ["room", "gi", "round"].map((k) => new URL(request.url).searchParams.get(k)).join(":"), seat: null } satisfies Attachment);
+    const query = new URL(request.url).searchParams;
+    const client = this.sockets.open(["room", "gi", "round"].map((k) => query.get(k)).join(":"), Date.now());
+    if (!client) return FULL();
+    await this.alarmBy(Date.now() + HELLO_MS);
     return new Response(null, { status: 101, webSocket: client });
   }
 
   async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
-    const { name, seat } = attached(ws);
+    const { name, seat } = this.sockets.at(ws);
     if (seat === null) return this.hello(ws, name, data);
     if (seat < 0) return ws.close(4400, "watching only");
     const out = this.host.receive(seat, data, Date.now());
     if (out === "flood") return ws.close(4429, "too many messages");
+    this.sockets.heard(ws, this.host.heardAt(seat));
     await this.deliver(out);
   }
 
   private async hello(ws: WebSocket, name: string, data: unknown): Promise<void> {
     const decoded = decodeFieldMessage(data);
     const admitted = decoded.ok && decoded.msg.m === "hello" ? await this.host.admit(decoded.msg.ticket, name, Date.now()) : { ok: false as const, why: "say hello first" };
-    const full = admitted.ok && admitted.seat < 0 && this.sockets((seat) => seat === -1).length >= CROWD_MAX_TVS;
+    const full = admitted.ok && admitted.seat < 0 && this.sockets.of(-1).length >= CROWD_MAX_TVS;
     if (!admitted.ok || full) {
       const why = admitted.ok ? "too many screens" : admitted.why;
-      this.send(ws, JSON.stringify({ v: 1, m: "err", why } satisfies CrowdServerMessage));
+      this.sockets.send(ws, JSON.stringify({ v: 1, m: "err", why } satisfies CrowdServerMessage));
       return ws.close(4401, why);
     }
     const { seat } = admitted;
-    if (seat >= 0)
-      for (const old of this.sockets((s) => s === seat)) {
-        old.serializeAttachment({ name, seat: null } satisfies Attachment);
-        old.close(4000, "replaced");
-      }
-    ws.serializeAttachment({ name, seat } satisfies Attachment);
     const now = Date.now();
+    this.sockets.seat(ws, name, seat, now);
     if (seat >= 0) return this.deliver(this.host.join(seat, now));
-    this.send(ws, JSON.stringify(this.host.watch(now)));
+    this.sockets.send(ws, JSON.stringify(this.host.watch(now)));
     await this.deliver([]);
   }
 
-  webSocketClose(ws: WebSocket): void {
-    const { seat } = attached(ws);
-    if (seat !== null && seat >= 0) this.host.leave(seat);
+  async webSocketClose(ws: WebSocket): Promise<void> {
+    const { seat } = this.sockets.at(ws);
+    this.sockets.gone(ws);
+    if (seat !== null && seat >= 0) await this.deliver(this.host.leave(seat, Date.now()));
   }
 
-  webSocketError(ws: WebSocket): void {
-    this.webSocketClose(ws);
+  webSocketError(ws: WebSocket): Promise<void> {
+    return this.webSocketClose(ws);
   }
 
   override async alarm(): Promise<void> {
     this.alarmAt = null;
     const now = Date.now();
-    if (!this.host.done || !this.ending) return this.deliver(this.host.wake(now));
-    if (now >= this.ending.until) return this.ctx.storage.deleteAll();
-    if (!this.ending.told && (await this.tell(now))) this.rows.write(2, (this.ending = { ...this.ending, told: true }));
-    await this.setAlarm(this.ending.told ? this.ending.until : now + TELL_AGAIN_MS);
-  }
-
-  /** The signed call (settle.ts). True once the main app has given its final answer, or when nobody is to be told. */
-  private async tell(now: number): Promise<boolean> {
-    const row = this.host.finished();
-    if (!this.env.APP_SETTLE_URL || !row) return true;
-    const body = crowdSettleBody(row, now);
-    try {
-      const signature = await signBody(body, this.env.LIVE_HMAC_KEY ?? "");
-      const response = await fetch(new URL(CROWD_SETTLE_PATH, this.env.APP_SETTLE_URL), { method: "POST", headers: { "content-type": "application/json", [LIVE_SIGNATURE_HEADER]: signature }, body });
-      if (!response.ok) console.error("[crowd] the main app did not take a match", { status: response.status, room: row.room, round: row.round });
-      return response.ok;
-    } catch {
-      return false;
+    this.sockets.sweep(now);
+    if (!this.host.done || !this.errand) return this.deliver(this.host.wake(now));
+    if (now >= this.errand.next) {
+      if (this.errand.told) return this.ctx.storage.deleteAll();
+      const row = this.host.finished()!;
+      this.errand = await tellApp(this.errand, {
+        url: settleUrl(this.env.APP_SETTLE_URL, CROWD_SETTLE_PATH), secret: this.env.LIVE_HMAC_KEY ?? "", match: `${row.room}:${row.gi}:${row.round}`, record: row.done!.record, body: crowdSettleBody(row, now), now: Date.now,
+      });
+      this.rows.saveErrand(this.errand);
+      if (this.errand.told) this.sendAll(this.host.told(this.errand.told));
     }
+    await this.alarmBy(this.errand.next);
   }
 
-  private sockets(which: (seat: number) => boolean): WebSocket[] {
-    return this.ctx.getWebSockets().filter((ws) => {
-      const { seat } = attached(ws);
-      return seat !== null && which(seat);
-    });
+  private async alarmBy(at: number | null): Promise<void> {
+    const due = Math.min(at ?? Infinity, this.sockets.nextSweep() ?? Infinity);
+    if (due === Infinity || (this.alarmAt !== null && this.alarmAt <= due)) return;
+    this.alarmAt = due;
+    await this.ctx.storage.setAlarm(due);
   }
 
-  private send(ws: WebSocket, text: string): void {
-    try {
-      ws.send(text);
-    } catch {
-      // The socket closed meanwhile: the screen comes back and says hello.
+  private sendAll(out: readonly CrowdOut[]): void {
+    for (const { to, msg } of out) {
+      const text = JSON.stringify(msg);
+      for (const ws of to === "all" ? this.sockets.everybody() : this.sockets.of(to === "tv" ? -1 : to)) this.sockets.send(ws, text);
     }
   }
 
   private async deliver(out: readonly CrowdOut[]): Promise<void> {
-    for (const { to, msg } of out) {
-      const text = JSON.stringify(msg);
-      for (const ws of this.sockets((seat) => (to === "all" ? true : to === "tv" ? seat < 0 : seat === to))) this.send(ws, text);
-    }
+    this.sendAll(out);
     const now = Date.now();
     this.show(now);
-    if (this.host.done) {
-      if (this.ending) return;
+    if (this.host.done && !this.errand) {
       // Just over. The alarm does the telling, so a restart now loses nothing.
-      this.rows.write(2, (this.ending = { until: now + KEEP_MS, told: false }));
-      return this.setAlarm(now);
+      this.rows.saveErrand((this.errand = newErrand(now)));
+      return this.alarmBy(now);
     }
     // Each setAlarm is a row written, and while anybody speaks the wake only moves later, so the one already set does.
-    const wake = this.host.nextWake(now);
-    if (wake !== null && (this.alarmAt === null || this.alarmAt > wake)) await this.setAlarm(wake);
+    await this.alarmBy(this.errand ? this.errand.next : this.host.nextWake(now));
   }
 
   /** Tells the room's show channel how the match stands: once a second, at each finish and at the end. Rarely while no TV is there. */
   private show(now: number): void {
-    if (this.env.LIVE_SHOW !== "on" || this.ending) return;
+    if (this.env.LIVE_SHOW !== "on" || this.errand) return;
     const at = this.host.standing();
     const row = this.host.room;
     if (!at || !row) return;
@@ -196,11 +152,6 @@ export class LiveCrowdMatch extends DurableObject<Env> {
         () => undefined,
       ),
     );
-  }
-
-  private async setAlarm(at: number): Promise<void> {
-    this.alarmAt = at;
-    await this.ctx.storage.setAlarm(at);
   }
 }
 

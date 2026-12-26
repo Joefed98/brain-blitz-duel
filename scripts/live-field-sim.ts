@@ -5,9 +5,10 @@
  */
 import { rngBelow } from "../src/lib/arcade/engine";
 import { FIELD_SETUP, type AnyFieldGame, type FieldGame, type FieldSetup } from "../src/lib/live/field/game";
-import { FIELD_WATCHERS, FieldHost, fieldMatchName, type FieldOut, type FieldRow, type FieldStore } from "../src/lib/live/field/host";
+import { FIELD_WATCHERS, FieldHost, fieldMatchName, type FieldOut, type FieldRow } from "../src/lib/live/field/host";
 import { FieldPhone } from "../src/lib/live/field/phone";
 import type { FieldClientMessage, FieldServerMessage } from "../src/lib/live/field/protocol";
+import { FieldRows, MemoryRows } from "../src/lib/live/field/rows";
 import { signLiveTicket, type LiveTicket } from "../src/lib/live/match/ticket";
 
 export const SIM_SECRET = "live-field-check-secret-0123456789abcdef";
@@ -34,16 +35,19 @@ export function simRandom(seed: number): (n: number) => number {
   };
 }
 
-/** A match row in memory, serialised as SQLite would keep it. */
-export class MemoryRow implements FieldStore {
-  body: string | null = null;
-  saves = 0;
-  load(): FieldRow | null {
-    return this.body === null ? null : (JSON.parse(this.body) as FieldRow);
+/** A match in memory, in the same rows the Durable Object keeps in SQLite. */
+export class MemoryRow extends FieldRows {
+  readonly kept: MemoryRows;
+  constructor() {
+    const kept = new MemoryRows();
+    super(kept);
+    this.kept = kept;
   }
-  save(row: FieldRow): void {
-    this.body = JSON.stringify(row);
-    this.saves++;
+  get body(): string {
+    return JSON.stringify([...this.kept.map]);
+  }
+  get saves(): number {
+    return this.kept.writes;
   }
 }
 

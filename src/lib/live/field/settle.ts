@@ -9,7 +9,7 @@ import type { FieldPlace } from "./host";
 export const LIVE_SETTLE_PATH = "/api/live/settle";
 /** A call is refused when its own time (`at`, inside the signed body) is further than this from the main app's. */
 export const LIVE_SETTLE_FRESH_MS = 5 * 60_000;
-/** Two full logs and room to spare (a record is under 100 KB). */
+/** Two full logs and room to spare: the widest any live game's record can be is measured against this (live-log-check). */
 export const LIVE_SETTLE_MAX_CHARS = 1_000_000;
 
 export interface FieldSettlement extends FieldPlace {
@@ -18,9 +18,12 @@ export interface FieldSettlement extends FieldPlace {
   seed: number;
   setup: FieldSetup;
   ranked: boolean;
-  /** Null for a void match: somebody never came to a friendly one. */
+  /** Null for a void match: somebody never came to a friendly one, or it ran out of time (`why`). */
   record: string | null;
   result: FieldResult | null;
+  why?: string;
+  /** How many of each seat's inputs came later than the settling delay allows; left out when none did. */
+  late?: number[];
 }
 
 export type FieldSettleBody = FieldSettlement & { v: 1; kind: "field"; at: number };
@@ -45,6 +48,7 @@ export function readSettleBody(raw: string): FieldSettleBody | null {
     Array.isArray(b.slots) && b.slots.length > 0 && new Set(b.slots).size === b.slots.length && b.slots.every((s) => whole(s, 1, 16)) &&
     typeof b.game === "string" && whole(b.rev, 0, 1000) && whole(b.seed, -0x80000000, 0xffffffff) && typeof b.ranked === "boolean" &&
     !!setup && typeof setup === "object" && typeof setup.decider === "boolean" && (!("mustWin" in setup) || setup.mustWin === true) && (LEVELS as readonly unknown[]).includes(setup.level) &&
+    (b.why === undefined || (typeof b.why === "string" && b.why.length <= 80)) && (b.late === undefined || (Array.isArray(b.late) && b.late.every((n) => whole(n, 0, 1_000_000)))) &&
     (b.record === null ? b.result === null : typeof b.record === "string" && !!b.result && typeof b.result === "object");
   return ok ? (b as FieldSettleBody) : null;
 }

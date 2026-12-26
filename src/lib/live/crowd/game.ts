@@ -13,8 +13,9 @@
  *
  * The record and its replay are here too. Pure: no React, no Supabase, no Cloudflare.
  */
-import { checkInputEvents, decodeInputEvents, encodeInputEvents, type ArcadeInputEvent, type InputRange } from "@/lib/arcade/engine";
+import { checkInputEvents, decodeInputEvents, type ArcadeInputEvent, type InputRange } from "@/lib/arcade/engine";
 import type { Level } from "@/lib/levels/levels";
+import { decodeLiveLog, encodeLiveLog, liveLogCap, liveLogFault } from "../field/codec";
 import { fieldChecksum } from "../field/game";
 
 /** The room's own limit (MAX_PLAYERS). A seat is the player's slot less one, so it never moves. */
@@ -55,6 +56,13 @@ export interface CrowdGame<S extends { tick: number }> {
   /** What becomes of a later one. "latest": the newest takes the next open tick. "queue": each takes the next open tick in turn. */
   late: "latest" | "queue";
   inputRanges: readonly InputRange[];
+  /** The most inputs one player's log may hold, when whatever grades it reads fewer than a live match may have. The server refuses the rest before they are played. */
+  logMax?: number;
+  /**
+   * Nobody's play can touch anybody else's, so the others may see an input the moment it is in. Left out: they see it once it
+   * is settled, never while they could still answer it in time.
+   */
+  apart?: true;
   /** The field with nobody in it. Seats come in by `enter`, those there at the start on tick 1. */
   init: (seed: number, setup: CrowdSetup) => S;
   step: (state: S, turn: CrowdTurn) => S;
@@ -95,6 +103,11 @@ export function crowdTick<S extends { tick: number }>(game: CrowdGame<S>, state:
   });
 }
 
+/** `field`, the seats in it, brought on to tick `tick`. */
+export function crowdField(field: Set<number>, moves: readonly CrowdMove[], tick: number): void {
+  for (const [t, seat, here] of moves) if (t === tick) here ? field.add(seat) : field.delete(seat);
+}
+
 /* ------------------------------ The stored record ------------------------------ */
 
 /** A checkpoint every five seconds, as the two-seat games'. */
@@ -110,24 +123,34 @@ export interface CrowdRecord {
   logs: ArcadeInputEvent[][];
   /** [tick, checksum]. */
   checkpoints: [number, number][];
+  final?: { checksum: number; places: number[] };
 }
 
-/** `crowd1|seed|endTick|stopped|t.seat.here,…|seat=log;…|tick:sum,…`: the same string for every player. */
+/** How many inputs one player may make in a match. */
+export const crowdLogCap = ({ logMax = Infinity, runTicks }: Pick<AnyCrowdGame, "logMax" | "runTicks">): number => Math.min(logMax, liveLogCap(runTicks));
+
+/**
+ * `crowd2|seed|endTick|stopped|t.seat.here,…|seat=log;…|tick:sum,…|final|place.place…`: the same string for every player. The
+ * last two are the checksum of the state it ended in and each seat's place. `crowd1` (before 26 Dec 2026, never stored) had
+ * neither, and is read as it always was.
+ */
 export function encodeCrowdRecord(r: CrowdRecord): string {
-  const logs = r.logs.flatMap((log, seat) => (log.length ? [`${seat}=${encodeInputEvents(log)}`] : [])).join(";");
-  return ["crowd1", r.seed, r.endTick, r.stopped ? 1 : 0, r.moves.map((m) => m.join(".")).join(","), logs, r.checkpoints.map((c) => c.join(":")).join(",")].join("|");
+  const logs = r.logs.flatMap((log, seat) => (log.length ? [`${seat}=${encodeLiveLog(log)}`] : [])).join(";");
+  const parts = [r.seed, r.endTick, r.stopped ? 1 : 0, r.moves.map((m) => m.join(".")).join(","), logs, r.checkpoints.map((c) => c.join(":")).join(",")];
+  return (r.final ? ["crowd2", ...parts, r.final.checksum, r.final.places.join(".")] : ["crowd1", ...parts]).join("|");
 }
 
 const int = (text: string | undefined): number => Number.parseInt(text ?? "", 10) || 0;
 
 /** Never throws: anything unreadable comes back empty, and the replay flags it. */
-export function decodeCrowdRecord(raw: string): CrowdRecord {
-  const [, seed, endTick, stopped, moves = "", events = "", checkpoints = ""] = String(raw ?? "").split("|");
+export function decodeCrowdRecord(raw: string, runTicks = Number.MAX_SAFE_INTEGER): CrowdRecord {
+  const [version, seed, endTick, stopped, moves = "", events = "", checkpoints = "", checksum, places = ""] = String(raw ?? "").split("|");
+  const two = version === "crowd2";
   const logs: ArcadeInputEvent[][] = Array.from({ length: CROWD_SEATS }, () => []);
   for (const part of events.split(";")) {
     const cut = part.indexOf("=");
     const seat = int(part.slice(0, cut));
-    if (cut > 0 && seat >= 0 && seat < CROWD_SEATS) logs[seat] = decodeInputEvents(part.slice(cut + 1));
+    if (cut > 0 && seat >= 0 && seat < CROWD_SEATS) logs[seat] = two ? decodeLiveLog(part.slice(cut + 1), runTicks) : decodeInputEvents(part.slice(cut + 1));
   }
   return {
     seed: int(seed),
@@ -136,6 +159,7 @@ export function decodeCrowdRecord(raw: string): CrowdRecord {
     moves: moves.split(",").filter(Boolean).map((m) => m.split(".").map(int)).filter((m): m is CrowdMove => m.length === 3 && m[0]! > 0 && m[1]! >= 0 && m[1]! < CROWD_SEATS && (m[2] === 0 || m[2] === 1)),
     logs,
     checkpoints: checkpoints.split(",").filter(Boolean).map((c) => [int(c.split(":")[0]), int(c.split(":")[1]) >>> 0]),
+    ...(two ? { final: { checksum: int(checksum) >>> 0, places: places.split(".").map(int) } } : {}),
   };
 }
 
@@ -151,23 +175,38 @@ export interface CrowdReplay<S> {
 
 /** The match replayed from the stored seed and setup and the record's inputs. The arbiter, here as everywhere. */
 export function replayCrowdRecord<S extends { tick: number }>(game: CrowdGame<S>, seed: number, setup: CrowdSetup, raw: string): CrowdReplay<S> {
-  const record = decodeCrowdRecord(raw);
-  const checked = record.logs.map((log) => checkInputEvents(log, game.runTicks, game.inputRanges));
-  const byTick = checked.map((c) => new Map(c.events.map((e) => [e.t, e])));
+  const record = decodeCrowdRecord(raw, game.runTicks);
+  const { final } = record;
+  const checked = final ? null : record.logs.map((log) => checkInputEvents(log, game.runTicks, game.inputRanges));
+  const logs = checked ? checked.map((c) => c.events) : record.logs;
+  const byTick = logs.map((log) => new Map(log.map((e) => [e.t, e])));
+  const fault = checked
+    ? checked.some((c) => !c.ok) ? "input log repaired" : logs.some((log, i) => byTick[i]!.size !== log.length) ? "two inputs on one tick" : null
+    : (logs.map((log) => (log.length > crowdLogCap(game) ? "more inputs than a match can take" : liveLogFault(log, game.runTicks, game.inputRanges))).find(Boolean) ?? null);
   const stop = record.stopped ? Math.min(Math.max(0, record.endTick), game.runTicks) : game.runTicks;
   let state = game.init(seed, setup);
   const checkpoints: [number, number][] = [];
+  const field = new Set<number>();
+  let outside = false;
   while (!game.isOver(state) && state.tick < stop) {
-    state = crowdTick(game, state, (seat, tick) => byTick[seat]!.get(tick) ?? null, record.moves);
+    crowdField(field, record.moves, state.tick + 1);
+    state = crowdTick(game, state, (seat, tick) => {
+      const e = byTick[seat]!.get(tick) ?? null;
+      outside ||= !!e && !field.has(seat);
+      return e;
+    }, record.moves);
     if (state.tick % CROWD_CHECKPOINT_TICKS === 0) checkpoints.push([state.tick, fieldChecksum(game.sums(state))]);
   }
+  const result = crowdResult(game, state, record.moves);
   const why =
-    !String(raw).startsWith("crowd1|") ? "not a crowd record"
+    !/^crowd[12]\|/.test(String(raw)) ? "not a crowd record"
     : record.seed !== seed ? "another seed"
-    : checked.some((c) => !c.ok) ? "input log repaired"
-    : checked.some((c, i) => byTick[i]!.size !== c.events.length) ? "two inputs on one tick"
+    : fault ? fault
+    : final && outside ? "an input from outside the field"
     : record.endTick !== state.tick ? "another end tick"
     : JSON.stringify(record.checkpoints) !== JSON.stringify(checkpoints) ? "checkpoints did not match the replay"
+    : final && final.checksum !== fieldChecksum(game.sums(state)) ? "it ended in another state"
+    : final && final.places.join() !== result.places.join() ? "another finishing order"
     : null;
-  return { result: crowdResult(game, state, record.moves), state, record: { ...record, logs: checked.map((c) => c.events) }, flagged: why !== null, ...(why ? { reason: why } : {}) };
+  return { result, state, record: { ...record, logs }, flagged: why !== null, ...(why ? { reason: why } : {}) };
 }

@@ -12,7 +12,7 @@
  */
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  SPRINT_AIR_MS, SPRINT_DIP_ZONE_MM, SPRINT_DISTANCE_MM, SPRINT_FRESH_TARGET, SPRINT_JUMP_MISS_KEEP, SPRINT_KNOCK_KEEP, SPRINT_MASH_MS, SPRINT_RHYTHM_MAX_MS, SPRINT_STALL_DECAY, SPRINT_STALL_MS,
+  SPRINT_AIR_MS, SPRINT_DIP_ZONE_MM, SPRINT_DISTANCE_MM, SPRINT_FRESH_TARGET, SPRINT_JUMP_MISS_KEEP, SPRINT_KNOCK_KEEP, SPRINT_LOG_MAX, SPRINT_MASH_MS, SPRINT_RHYTHM_MAX_MS, SPRINT_STALL_DECAY, SPRINT_STALL_MS,
   SPRINT_STEP_GAIN, SPRINT_STUMBLE_KEEP, SPRINT_STUMBLE_MS, SPRINT_TICK_MS, encodeSprintLog, sprintDipSaving, sprintStepTarget, type SprintInputKind, type SprintPuzzleData,
 } from "@/lib/duel/sprint";
 import { CROWD_SEATS, type CrowdGame, type CrowdSetup } from "../../crowd/game";
@@ -203,6 +203,10 @@ export const sprintLiveGame: CrowdGame<RaceState> = {
   enterTicks: Math.floor(((3_000 + SPRINT_LIVE.enterAfterGoMs) * 60) / 1000),
   delayTicks: SPRINT_LIVE.delayTicks,
   late: "queue",
+  // The grader reads this many presses (forty a second, all race), so the race plays no more either.
+  logMax: SPRINT_LOG_MAX,
+  // Lanes: nobody can touch anybody, so there is nothing to learn from a rival's press.
+  apart: true,
   inputRanges: [1, 2, 3, 4].map((k) => ({ k, a: [0, 16], b: [0, 0], c: [0, 0], d: [0, 0] })),
   init,
   step,

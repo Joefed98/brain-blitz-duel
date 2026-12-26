@@ -1,0 +1,68 @@
+/**
+ * A live round's attempt (docs/live/audit-fixes-dec26.md; supabase/migrations/20261226120000_live_attempts.sql): opened
+ * once, decided once, and what the live server said when it could not be stored. Server only. Used only while a room plays
+ * a live round.
+ */
+import type { LiveManifest } from "@/lib/live/attempt/round";
+import type { ResultColumns } from "@/lib/round/result";
+
+import { asJson, type Db } from "./db.server";
+import type { Result } from "./rooms.server";
+
+export interface LiveAttemptKey {
+  duel_id: string;
+  game_index: number;
+  round_number: number;
+}
+/** What is fixed when the round's play opens. */
+export interface LiveAttemptTerms extends LiveAttemptKey {
+  manifest: LiveManifest;
+  opened_at: string;
+  join_by: string;
+  play_by: string;
+}
+export interface LiveAttemptRow extends LiveAttemptTerms {
+  asked: number[];
+  held: string | null;
+  state: "open" | "stored" | "void";
+  reason: string | null;
+  record_sum: string | null;
+}
+
+export async function readLiveAttempt(client: Db, { duel_id, game_index, round_number }: LiveAttemptKey): Promise<Result<LiveAttemptRow | null>> {
+  const { data, error } = await client
+    .from("live_attempts")
+    .select("duel_id, game_index, round_number, manifest, opened_at, join_by, play_by, asked, held, state, reason, record_sum")
+    .eq("duel_id", duel_id)
+    .eq("game_index", game_index)
+    .eq("round_number", round_number)
+    .maybeSingle();
+  return { data: data as unknown as LiveAttemptRow | null, error };
+}
+
+/** The round's attempt, opened on these terms if nobody had. `asked`: the slot asking for a ticket. Null: the room is not in that round's play. */
+export async function openLiveAttempt(client: Db, terms: LiveAttemptTerms, asked?: number): Promise<Result<LiveAttemptRow | null>> {
+  const { data, error } = await client.rpc("open_live_attempt", { p_attempt: asJson(terms), ...(asked === undefined ? {} : { p_asked: asked }) });
+  return { data: data as unknown as LiveAttemptRow | null, error };
+}
+
+export interface LiveDecision {
+  attempt: LiveAttemptTerms;
+  state: "stored" | "void";
+  reason: string | null;
+  record: string | null;
+  results: (ResultColumns & { player_slot: number })[];
+  at: string;
+}
+
+/** Decides it, in one transaction: results, record, the room's move to the reveal and the round's end. What each answer means is in the migration. */
+export async function settleLiveAttempt(client: Db, decision: LiveDecision): Promise<Result<"stored" | "void" | "again" | "conflict" | "over" | null>> {
+  const { data, error } = await client.rpc("settle_live_attempt", { p: asJson(decision) });
+  return { data: data as "stored" | "void" | "again" | "conflict" | "over" | null, error };
+}
+
+/** `final`: it was about this very attempt, so the round can end without a result. */
+export async function holdLiveEvidence(client: Db, { duel_id, game_index, round_number }: LiveAttemptKey, why: string, body: unknown, final: boolean): Promise<Result<null>> {
+  const { error } = await client.rpc("hold_live_evidence", { p_room: duel_id, p_game: game_index, p_round: round_number, p_why: why, p_body: asJson(body), p_final: final });
+  return { data: null, error };
+}

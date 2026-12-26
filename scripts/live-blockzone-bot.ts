@@ -100,8 +100,10 @@ export class BlockzoneBot implements SimBot<BlockzoneLiveState> {
   private readonly thumb: BotThumb;
   private last: BlockzoneSeat | null = null;
   private tick = 0;
+  private readonly buzzer: number;
 
   constructor(seed: number, skill: BotSkill, tuning: BlockzoneLiveTuning = BLOCKZONE_LIVE_TUNING) {
+    this.buzzer = tuning.seconds * 60;
     this.phone = new FieldPhone(blockzoneLiveWith(tuning));
     this.thumb = new BotThumb(seed * 7 + 1, skill);
   }
@@ -116,6 +118,8 @@ export class BlockzoneBot implements SimBot<BlockzoneLiveState> {
     this.last = mine;
     // One look a tick; before tick 0 there is nothing to press.
     if (s.tick < 1 || s.tick <= this.tick) return;
+    // Nothing on the buzzer's own tick: whether this phone thinks play goes on there hangs on what it has heard of the other.
+    if (s.tick === this.buzzer) return;
     this.tick = s.tick;
     const p = this.thumb.press(mine.well, s.tick);
     if (p) phone.input(p.k, [p.a], now);

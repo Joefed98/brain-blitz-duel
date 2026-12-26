@@ -255,7 +255,7 @@ export function cueBallLiveWith(t: CueBallLiveTuning): FieldGame<CueBallLiveStat
     score: (result, seat) => result.points[seat]!,
     sums: (table) => [
       table.tick, table.until, table.breaking ? 1 : 0, table.reracks, table.hand, table.blackTo ?? -1, table.timeUp ? 1 : 0,
-      ...(table.shot ? [table.shot.ticks, table.shot.firstHit, table.shot.sideLeft, ...table.shot.dropped] : [-1]),
+      ...(table.shot ? [table.shot.ticks, table.shot.firstHit, table.shot.topBack, table.shot.side, table.shot.sideLeft, ...table.shot.dropped] : [-1]),
       ...table.seats.flatMap((s) => [s.positions, s.fouls, s.acted ? 1 : 0]),
       ...table.balls.flatMap((b) => [b.id, b.x, b.y, b.vx, b.vy, b.down]),
     ],

@@ -81,6 +81,8 @@ export function cueBallLag(t: CueBallLiveTuning = CUE_BALL_LIVE_TUNING): OpenerS
       return { ...now, last, first };
     },
     first: (s) => s.first,
-    sums: (s) => [s.since, s.retakes, ...s.struck, ...s.whites.flatMap((b) => [b.x, b.y, b.vy]), ...s.far.map(Number), s.first ?? -1],
+    sums: (s) => [s.since, s.retakes, ...s.struck, ...s.whites.flatMap((b) => [b.x, b.y, b.vy]), ...s.far.map(Number), ...s.still.map(Number), s.first ?? -1],
+    since: (s) => s.since,
+    sealed: (s) => s.first === null && s.struck.some((at) => !at) && s.tick - s.since < window,
   };
 }

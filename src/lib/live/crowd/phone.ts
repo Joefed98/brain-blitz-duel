@@ -8,7 +8,7 @@
  */
 import { TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { fieldChecksum } from "../field/game";
-import { FIELD_MAX_EVENTS, type FieldClientMessage, type FieldSeatEvent, type FieldWireEvent } from "../field/protocol";
+import { FIELD_MAX_EVENTS, FIELD_STILL_MS, type FieldClientMessage, type FieldSeatEvent, type FieldWireEvent, type LiveKept } from "../field/protocol";
 import { CROWD_SEATS, crowdTick, type CrowdGame, type CrowdMove, type CrowdResult, type CrowdSetup } from "./game";
 import { CROWD_IDLE_MS, CROWD_SEND_MS, readCrowdMessage, type CrowdServerMessage } from "./protocol";
 
@@ -24,11 +24,13 @@ export class CrowdPhone<S extends { tick: number }> {
   /** In the field, as the server last said. False: watching this one, or away for so long that the seat left it. */
   playing = false;
   phase: "joining" | "waiting" | "playing" | "done" | "refused" = "joining";
-  /** The seats that are here, while the match gathers, and when it starts at the latest (server ms). */
+  /** The seats that are here, while the match gathers; and when it starts at the latest (server ms) if they are `enough`, or else is called off. */
   here: number[] = [];
+  enough = false;
   by = 0;
   setup: CrowdSetup | null = null;
-  done: { record: string | null; result: CrowdResult | null } | null = null;
+  /** `kept`: the main app's word on the record. Until it is "stored" nobody has won or lost by it. */
+  done: { record: string | null; result: CrowdResult | null; kept: LiveKept } | null = null;
   refusal = "";
   settled: S | null = null;
   readonly shown: (readonly number[] | undefined)[] = [];
@@ -47,6 +49,8 @@ export class CrowdPhone<S extends { tick: number }> {
   private moves: CrowdMove[] = [];
   private mine: ArcadeInputEvent[] = [];
   private unsent = 0;
+  /** How many of this player's inputs the server is done with in this match: the next of `mine` is one more. */
+  private counted = 0;
   private acked = 0;
   private lastSent = -Infinity;
   private guess: S[] = [];
@@ -98,12 +102,18 @@ export class CrowdPhone<S extends { tick: number }> {
 
   /** The message to send now, if one is due. Call it on every frame, or on a timer of 50 ms or less. Always null on a TV. */
   outgoing(now: number): FieldClientMessage | null {
+    if (this.phase === "waiting" && this.seat >= 0 && now - this.lastSent >= FIELD_STILL_MS - 5) {
+      // Only so the server knows this player is there, and not only connected.
+      this.lastSent = now;
+      return { v: 1, m: "again", c: Math.floor(now) };
+    }
     if (this.phase !== "playing" || this.seat < 0) return null;
     if (now - this.lastSent < (this.unsent ? CROWD_SEND_MS : CROWD_IDLE_MS) - 5) return null;
     this.lastSent = now;
+    const n = this.counted + this.mine.length - this.unsent + 1;
     const fresh = this.unsent ? this.mine.slice(-this.unsent).slice(0, FIELD_MAX_EVENTS) : [];
     this.unsent -= fresh.length;
-    return { v: 1, m: "in", e: this.epoch, tk: Math.max(0, Math.floor(this.time(now))), ev: fresh.map((e): FieldWireEvent => [e.t, e.k, e.a, e.b, e.c, e.d]), c: Math.floor(now) };
+    return { v: 1, m: "in", e: this.epoch, tk: Math.max(0, Math.floor(this.time(now))), ev: fresh.map((e): FieldWireEvent => [e.t, e.k, e.a, e.b, e.c, e.d]), c: Math.floor(now), n };
   }
 
   /** Something for the others to see and nothing else: at most 16 whole numbers, a few times a second. */
@@ -117,9 +127,14 @@ export class CrowdPhone<S extends { tick: number }> {
     if (!msg) return null;
     switch (msg.m) {
       case "wait":
+        if (this.phase !== "waiting") this.lastSent = now;
         this.phase = "waiting";
         this.here = msg.in;
+        this.enough = msg.enough;
         this.by = msg.by;
+        return null;
+      case "you":
+        this.seat = msg.seat;
         return null;
       case "t":
         this.sample(Math.max(0, now - msg.c - msg.held), msg.now, now);
@@ -134,7 +149,7 @@ export class CrowdPhone<S extends { tick: number }> {
         return this.phase === "playing" && msg.g === this.g ? this.frame(msg, now) : null;
       case "done":
         this.phase = "done";
-        this.done = { record: msg.record, result: msg.result };
+        this.done = { record: msg.record, result: msg.result, kept: msg.kept };
         return null;
       case "err":
         this.phase = "refused";
@@ -152,7 +167,7 @@ export class CrowdPhone<S extends { tick: number }> {
     if (this.seat < 0) this.sample(0, msg.now, now);
     this.learn(msg.ev, msg.mv);
     const ack = msg.ack[this.seat] ?? 0;
-    this.mine.splice(0, Math.max(0, ack - this.acked));
+    this.counted += this.mine.splice(0, Math.max(0, ack - this.acked)).length;
     this.acked = Math.max(this.acked, ack);
     this.settle(msg.thr);
     if (fieldChecksum(this.game.sums(this.settled!)) === msg.sum) return null;
@@ -181,8 +196,13 @@ export class CrowdPhone<S extends { tick: number }> {
     this.clock = { at: msg.at, tick: msg.tick };
     // Until a round trip has been timed, the start's own time will do; it is thrown away for a phone's first true one.
     if (!this.samples.length) this.sample(this.seat < 0 ? 0 : 60_000, msg.now + (this.seat < 0 ? 0 : -30_000), now);
-    this.mine = [];
-    this.unsent = this.acked = 0;
+    // Presses the server never answered for go again, under their own numbers (../field/phone.ts).
+    const kept = this.game.late === "queue" && msg.playing ? this.mine.slice(Math.max(0, msg.seq - this.counted)) : [];
+    const wentBack = msg.tick > 0 && msg.tick >= msg.thr;
+    this.mine = kept.map((e) => (wentBack ? { ...e, t: Math.min(e.t, msg.tick + 1) } : e));
+    this.counted = msg.seq;
+    this.unsent = this.mine.length;
+    this.acked = 0;
     this.ahead = Array.from({ length: CROWD_SEATS }, () => new Map());
     this.moves = [];
     this.guess = [];

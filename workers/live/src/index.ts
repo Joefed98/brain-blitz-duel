@@ -18,6 +18,7 @@ import { CROWD_SUPPORTED } from "@/lib/live/crowd/games";
 import { FIELD_SUPPORTED } from "@/lib/live/field/games";
 import { fieldMatchName } from "@/lib/live/field/host";
 import { FIELD_PROTOCOL_VERSION } from "@/lib/live/field/protocol";
+import { settleUrl } from "@/lib/live/match/tell";
 import type { Env } from "./object";
 
 export { LiveRoomObject } from "./object";
@@ -29,6 +30,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
+
+/** A match may begin: its switch is on, and there is a secret to sign with and a main app to tell how it ended. */
+const ready = (env: Env, on: string | undefined): boolean => on === "on" && (env.LIVE_HMAC_KEY ?? "").length >= 32 && settleUrl(env.APP_SETTLE_URL) !== null;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -49,13 +53,13 @@ export default {
         return stub.fetch(request);
       }
       case "/live/field/supported":
-        return json({ v: FIELD_PROTOCOL_VERSION, on: env.LIVE_FIELD === "on", games: FIELD_SUPPORTED });
+        return json({ v: FIELD_PROTOCOL_VERSION, on: ready(env, env.LIVE_FIELD), games: FIELD_SUPPORTED });
       case "/live/crowd/supported":
-        return json({ v: FIELD_PROTOCOL_VERSION, on: env.LIVE_CROWD === "on", games: CROWD_SUPPORTED });
+        return json({ v: FIELD_PROTOCOL_VERSION, on: ready(env, env.LIVE_CROWD), games: CROWD_SUPPORTED });
       case "/live/field/ws":
       case "/live/crowd/ws": {
         const crowd = url.pathname === "/live/crowd/ws";
-        if ((crowd ? env.LIVE_CROWD : env.LIVE_FIELD) !== "on" || (env.LIVE_HMAC_KEY ?? "").length < 32) return new Response("off", { status: 503 });
+        if (!ready(env, crowd ? env.LIVE_CROWD : env.LIVE_FIELD)) return new Response("off", { status: 503 });
         if ((request.headers.get("upgrade") ?? "").toLowerCase() !== "websocket") return new Response("expected a WebSocket", { status: 426 });
         const [room, gi, round] = ["room", "gi", "round"].map((k) => url.searchParams.get(k) ?? "") as [string, string, string];
         if (!UUID.test(room) || ![gi, round].every((n) => /^(0|[1-9][0-9]{0,5})$/.test(n))) return new Response("bad match", { status: 400 });

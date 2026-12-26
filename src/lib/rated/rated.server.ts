@@ -21,6 +21,7 @@ import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
 import { tieRoundFor } from "@/lib/duel/tieBreak";
 import { liveSide } from "@/lib/duel/roundRank";
 import { roundTimeUsedMs } from "@/lib/duel/scoring";
+import { isLiveRound } from "@/lib/live/attempt/round";
 import { liveFieldOf } from "@/lib/live/field/round";
 import { ukDayKey, ukDayWindow } from "@/lib/duel/daily";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
@@ -1676,6 +1677,11 @@ export async function reviewDepartures(client: Db, matchId: string, nowMs: numbe
   if (match.status !== "playing") return { state: "none" };
   const room = orThrow(await readRoom(client, match.duel_id), "rated room");
   if (!room || room.status !== "in_progress") return { state: "none" };
+  // A round played live is decided by its match first, which has its own rule for who has gone; then this looks.
+  if (room.phase === "puzzle" && isLiveRound(room.puzzles_public[room.current_round - 1])) {
+    await (await import("@/lib/live/attempt/attempt.server")).liveRoundPending(client, room, nowMs);
+    return { state: "none" };
+  }
   const roster = orThrow(await readMatchPlayers(client, matchId), "rated match players");
   const seen = await seenPlayers(client, room.id);
   const players: DeparturePlayer[] = roster.map((p) => {

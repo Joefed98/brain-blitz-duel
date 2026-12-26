@@ -9,7 +9,7 @@
  */
 import { LEVELS } from "@/lib/levels/levels";
 import { bodySigned, signBody } from "../match/sign";
-import { FIELD_PROTOCOL_VERSION, type FieldEcho, type FieldSeatEvent } from "../field/protocol";
+import { FIELD_PROTOCOL_VERSION, type FieldEcho, type FieldSeatEvent, type LiveKept } from "../field/protocol";
 import { CROWD_SEATS, type CrowdMove, type CrowdResult, type CrowdSetup } from "./game";
 
 /** The server answers the room at most this often. */
@@ -35,21 +35,29 @@ export const CROWD_MSG_RATE = 60;
 export const CROWD_MAX_TVS = 20;
 
 export type CrowdServerMessage =
-  /** The seats that are here. The match starts at `by` (server ms) at the latest if enough have come. */
-  | { v: 1; m: "wait"; in: number[]; by: number; now: number }
+  /**
+   * The seats that are here. `enough`: so many that the match starts at `by` (server ms) at the latest. Else `by` is when it
+   * is called off unless somebody else comes. Sent again whenever that changes.
+   */
+  | { v: 1; m: "wait"; in: number[]; enough: boolean; by: number; now: number }
+  /** To one phone that has come while the match gathers: which seat it is. */
+  | { v: 1; m: "you"; seat: number }
   /**
    * The match as it stands (`seat` -1: this screen only watches; `playing` false: came too late, so watches this one).
    * Tick `tick` falls at server time `at`. `state` is settled to `thr`; `ev` and `mv` are what is known beyond it. `g` names
-   * this server's run: a frame from another belongs to another start.
+   * this server's run: a frame from another belongs to another start. `seq`: the number of this player's last input it has.
    */
-  | { v: 1; m: "start"; g: number; e: number; seat: number; playing: boolean; seed: number; setup: CrowdSetup; at: number; tick: number; thr: number; state: unknown; ev: FieldSeatEvent[]; mv: CrowdMove[]; now: number }
-  /** To everybody alike: settled to `thr` (checksum `sum`), what came in since the last, and how many of each seat's inputs are in since its `start`. */
+  | { v: 1; m: "start"; g: number; e: number; seat: number; playing: boolean; seed: number; setup: CrowdSetup; at: number; tick: number; thr: number; state: unknown; ev: FieldSeatEvent[]; mv: CrowdMove[]; seq: number; now: number }
+  /**
+   * To everybody alike: settled to `thr` (checksum `sum`); the inputs settled since the last (in a game whose players can't
+   * touch each other, `apart`, those that came in); and how many of each seat's inputs since its `start` are done with.
+   */
   | { v: 1; m: "f"; g: number; thr: number; sum: number; ev: FieldSeatEvent[]; mv: CrowdMove[]; ack: number[]; now: number }
   /** One phone's clock answered. */
   | ({ v: 1; m: "t" } & FieldEcho)
   | { v: 1; m: "show"; seat: number; d: number[] }
   /** The stored record. Null when the match was void (nobody came to play against). */
-  | { v: 1; m: "done"; record: string | null; result: CrowdResult | null }
+  | { v: 1; m: "done"; record: string | null; result: CrowdResult | null; kept: LiveKept }
   | { v: 1; m: "err"; why: string };
 
 /** A server message on the phone or the TV. The server is trusted; this only survives a broken frame. */
@@ -84,6 +92,9 @@ export interface CrowdTicket extends CrowdSetup {
   dark: boolean;
   /** It stops working at this server ms. */
   exp: number;
+  /** The round's own deadlines, server ms (../attempt/): the first player is in by the first, and no match is still on after the second. Both or neither. */
+  joinBy?: number;
+  playBy?: number;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -96,7 +107,7 @@ export function isCrowdTicket(value: unknown): value is CrowdTicket {
   const t = value as Record<string, unknown>;
   const { deal, slots } = t;
   return (
-    Object.keys(t).length === KEYS.length && KEYS.every((k) => k in t) &&
+    Object.keys(t).length === KEYS.length + ("joinBy" in t ? 2 : 0) && (!("joinBy" in t) || (whole(t["joinBy"], 0, TIME_MAX) && whole(t["playBy"], t["joinBy"], TIME_MAX))) && KEYS.every((k) => k in t) &&
     t["kind"] === "crowd" && typeof t["room"] === "string" && UUID.test(t["room"]) && whole(t["gi"], 0, 1_000_000) && whole(t["round"], 1, 99) &&
     typeof t["game"] === "string" && /^[a-z][a-z0-9]{1,31}$/.test(t["game"]) && whole(t["rev"], 0, 1000) && whole(t["seed"], -0x80000000, 0xffffffff) &&
     (LEVELS as readonly unknown[]).includes(t["level"]) && Array.isArray(deal) && deal.length <= 64 && deal.every((n) => whole(n, -1_000_000_000, 1_000_000_000)) &&
@@ -107,7 +118,7 @@ export function isCrowdTicket(value: unknown): value is CrowdTicket {
 }
 
 /** What every ticket for one match must agree on. */
-export const crowdKey = (t: CrowdTicket): string => [t.room, t.gi, t.round, t.game, t.rev, t.seed, t.level, t.deal.join(","), t.t0].join("|");
+export const crowdKey = (t: CrowdTicket): string => [t.room, t.gi, t.round, t.game, t.rev, t.seed, t.level, t.deal.join(","), t.t0, ...(t.joinBy === undefined ? [] : [t.joinBy, t.playBy])].join("|");
 
 /** A signed token: the payload in base64url, a dot, and its signature. Shared by the field's tickets and the show's. */
 export async function signToken(payload: unknown, secret: string): Promise<string> {

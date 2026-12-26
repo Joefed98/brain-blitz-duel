@@ -74,5 +74,8 @@ export function curlOpener(t: CurlChampLiveTuning = CURL_CHAMP_LIVE_TUNING): Ope
     },
     first: (s) => s.first,
     sums: (s) => [s.since, s.retakes, s.winner ?? -1, s.wonAt, s.first ?? -1, ...s.stage, ...s.sheets.flatMap(sheetSums)],
+    since: (s) => s.since,
+    // Until both stones have stopped: a stone still sliding can be brushed, and should not be brushed to beat one already seen.
+    sealed: (s) => s.winner === null && s.first === null,
   };
 }

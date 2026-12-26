@@ -75,6 +75,14 @@ export interface FieldGame<S extends { tick: number }> {
   score: (result: FieldResult, seat: number) => number;
   /** Every number that decides play, for the checksum two sims compare. */
   sums: (state: S) => number[];
+  /**
+   * Whether an input about to be played on `state` still counts, given the tick its player made it on: a turn's shot never
+   * lands in a later turn, and nobody is heard out of turn. One that doesn't is dropped before the sim and the record see
+   * it. Left out: every input counts.
+   */
+  counts?: (state: S, seat: number, input: ArcadeInputEvent, made: number) => boolean;
+  /** While true, neither player may learn what the other has done (an opener both play at once): the server keeps it. */
+  sealed?: (state: S) => boolean;
 }
 
 /** Any live game, its state opaque to the framework and the wire. */

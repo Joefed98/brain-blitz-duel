@@ -2,9 +2,9 @@
  * Who goes first, settled by play: a short opening contest both players take at the same moment, then a turn-taking game
  * (../field/turns.ts) that its winner starts. Cue Ball's lag and Curl Champ's closest stone are both one of these.
  *
- * Each player plays the opener alone and the two never touch, so neither can spoil the other's. A phone keeps the other
- * player's to itself until its own player has played, so nobody learns from watching. When it is settled the result stays up
- * for `showTicks` before the first turn's clock starts.
+ * Each player plays the opener alone and the two never touch, so neither can spoil the other's. The server keeps each
+ * player's to itself until both have played or their time is up (`sealed`), so nobody learns from the other's. When it is
+ * settled the result stays up for `showTicks` before the first turn's clock starts.
  */
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import type { FieldGame } from "../field/game";
@@ -29,6 +29,10 @@ export interface OpenerSpec<O> {
   /** Who goes first, or null while it isn't settled. */
   first: (opener: O) => number | null;
   sums: (opener: O) => number[];
+  /** The tick this try begins after: an input made before it belongs to the last one. */
+  since: (opener: O) => number;
+  /** Somebody has still to play this try: neither may learn what the other has done in it. */
+  sealed: (opener: O) => boolean;
 }
 /** A game whose clock counts the opener too: told on which tick of the match its first turn begins. */
 export interface OpenedSpec<T> extends TurnsSpec<T> {
@@ -53,6 +57,10 @@ export function openedTurnsGame<O, T>(opener: OpenerSpec<O>, spec: OpenedSpec<T>
     isOver: (s) => s.openedAt > 0 && s.tick > s.openedAt && game.isOver(s.play),
     standing: (s) => game.standing(s.play),
     sums: (s) => [s.tick, s.openedAt, ...opener.sums(s.opener), ...game.sums(s.play)],
+    counts: (s, seat, input, made) =>
+      !s.openedAt ? s.tick >= opener.since(s.opener) && made > opener.since(s.opener)
+      : s.tick >= s.openedAt && made > s.openedAt && game.counts!(s.play, seat, input, made - s.openedAt),
+    sealed: (s) => !s.openedAt && s.tick >= opener.since(s.opener) && opener.sealed(s.opener),
   };
 }
 

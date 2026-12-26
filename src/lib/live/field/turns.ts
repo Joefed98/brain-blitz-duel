@@ -58,5 +58,7 @@ export function turnsGame<T>(spec: TurnsSpec<T>): FieldGame<TurnsState<T>> {
     isOver: (s) => s.tick >= spec.runTicks || spec.isOver(s.table),
     standing: (s) => spec.standing(s.table),
     sums: (s) => [s.tick, s.turn, s.turns, s.since, s.moving ? 1 : 0, ...spec.sums(s.table)],
+    // Only the player at the table, and only for this turn: a shot made too late never opens a later one.
+    counts: (s, seat, _input, made) => seat === s.turn && made > s.since,
   };
 }

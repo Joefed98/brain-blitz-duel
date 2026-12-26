@@ -24,6 +24,7 @@ import { mergePuzzle, splitPuzzle } from "./secrets";
 import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
 import { crowdFieldOf } from "@/lib/live/crowd/round";
 import { liveFieldOf } from "@/lib/live/field/round";
+import { isLiveRound } from "@/lib/live/attempt/round";
 import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, roomLeadKey } from "./roomFlow";
 import { isSeat } from "./seatKey";
 import { duelOutcome } from "./scoring";
@@ -1188,7 +1189,16 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
               props: { round, level: puzzleLevel(puzzle) },
             })),
           );
+        // A round played live: who plays it, on what terms and by when is fixed now (live/attempt/).
+        if (at && isLiveRound(puzzle))
+          await (await import("@/lib/live/attempt/attempt.server")).attemptOf(client, { ...room, phase: "puzzle", phase_started_at: at });
       }
+      return { ok: true };
+    }
+
+    // A round played live ends with its match, or once no result can come any more; never on this clock (live/attempt/).
+    if (room.phase === "puzzle" && isLiveRound(puzzle)) {
+      await (await import("@/lib/live/attempt/attempt.server")).liveRoundPending(client, room, Date.now());
       return { ok: true };
     }
 

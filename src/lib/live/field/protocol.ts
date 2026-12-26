@@ -23,8 +23,15 @@ export const FIELD_RESUME_MS = 2_000;
 export const FIELD_WAIT_MS = 15_000;
 /** How long a player may be away or silent in a match that has begun, a server restart included, before they forfeit. */
 export const FIELD_AWAY_MS = 10_000;
-/** When one player forfeits, the other must have been heard this lately to win by it; else both had gone. */
+/**
+ * Heard this lately is there. When one player's time runs out and the other hasn't been heard for longer than this, the
+ * match stands still until the other speaks (and wins) or their own ten seconds run out too (both had gone).
+ */
 export const FIELD_HERE_MS = 3_000;
+/** How often a phone says it is still there while it waits for the other player. */
+export const FIELD_STILL_MS = 1_000;
+/** A seat's aim is passed on at most this often. */
+export const FIELD_SHOW_MS = 45;
 /** The match is stored this often, and at every point: the most a server restart can take back. */
 export const FIELD_STORE_TICKS = 2 * TICKS_PER_SECOND;
 /** Limits on what a phone may send; past the rate (several times what a phone sends) its socket is closed. */
@@ -46,12 +53,13 @@ export type FieldClientMessage =
   | { v: 1; m: "hello"; ticket: string; c: number }
   /**
    * `e`: the `now` of the `start` this follows, so nothing sent before a new start is counted after it. `tk`: the tick the
-   * phone is on, every input up to it sent. `c`: the phone's own clock, echoed back.
+   * phone is on, every input up to it sent. `c`: the phone's own clock, echoed back. `n`: the number of the first input in
+   * `ev`, counted from 1 through the whole match, so one sent again after a lost line is taken once.
    */
-  | { v: 1; m: "in"; e: number; tk: number; ev: FieldWireEvent[]; c: number }
+  | { v: 1; m: "in"; e: number; tk: number; ev: FieldWireEvent[]; c: number; n?: number }
   /** Something only to be seen by the others (a cue swinging as it is aimed). Never stored, never in the game. */
   | { v: 1; m: "show"; d: number[]; c: number }
-  /** "My copy differs from yours: send the match again." */
+  /** "My copy differs from yours: send the match again." While the match waits to begin: "still here". */
   | { v: 1; m: "again"; c: number };
 
 /** The phone's clock as last heard, and how long the server held it, so every answer times the round trip. */
@@ -61,18 +69,31 @@ export interface FieldEcho {
   held: number;
 }
 
+/** The main app's word on a finished match: not heard yet, stored, no contest, or held back to be looked at. */
+export type LiveKept = "pending" | "stored" | "void" | "held";
+
 export type FieldServerMessage =
-  | ({ v: 1; m: "wait"; in: number[] } & FieldEcho)
-  /** The whole match so far (`seat` -1: this phone only watches): tick `tick` falls at server time `at`; `logs` are every input taken, settled to `thr`. */
-  | ({ v: 1; m: "start"; seat: number; seed: number; setup: FieldSetup; at: number; tick: number; thr: number; logs: FieldWireEvent[][] } & FieldEcho)
+  /** Who is in, and this phone's own seat (-1: it only watches). */
+  | ({ v: 1; m: "wait"; in: number[]; seat: number } & FieldEcho)
   /**
-   * Settled to `thr` (checksum `sum`); the inputs taken since the last frame; how many of this phone's are in since its
-   * `start`; and the tick each seat's inputs are known to (-1: that player is away).
+   * The whole match so far (`seat` -1: this phone only watches): tick `tick` falls at server time `at`; `logs` are this
+   * player's own inputs as taken and everybody else's up to `thr`, the settled tick. `seq`: the number of this player's
+   * last input the server has.
    */
-  | ({ v: 1; m: "f"; thr: number; sum: number; ev: FieldSeatEvent[]; ack: number; tk: number[] } & FieldEcho)
+  | ({ v: 1; m: "start"; seat: number; seed: number; setup: FieldSetup; at: number; tick: number; thr: number; logs: FieldWireEvent[][]; seq: number } & FieldEcho)
+  /**
+   * Settled to `thr` (checksum `sum`). `ev`: this phone's own inputs taken since the last frame. `on`: the other player's
+   * that have settled since, never before: nobody learns of an input while it could still be answered in time. `no`: ticks of
+   * this phone's own inputs that turned out not to count. `ack`: how many of this phone's inputs are in since its `start`. `tk`:
+   * the tick each seat's inputs are known to (-1: that player is away).
+   */
+  | ({ v: 1; m: "f"; thr: number; sum: number; ev: FieldSeatEvent[]; on?: FieldSeatEvent[]; no?: number[]; ack: number; tk: number[] } & FieldEcho)
   | { v: 1; m: "show"; seat: number; d: number[] }
-  /** The stored record. `record` is null when the match was void (a player never came). */
-  | { v: 1; m: "done"; record: string | null; result: FieldResult | null }
+  /**
+   * The match is over. `record` is null when it was void (a player never came, or it ran out of time). `kept`: what the main
+   * app has said of it, which alone decides the round (`LiveKept`); until then the result is not to be announced as won.
+   */
+  | { v: 1; m: "done"; record: string | null; result: FieldResult | null; kept: LiveKept }
   | { v: 1; m: "err"; why: string };
 
 export type FieldDecoded = { ok: true; msg: FieldClientMessage } | { ok: false; why: string };
@@ -108,15 +129,15 @@ export function decodeFieldMessage(raw: unknown): FieldDecoded {
     case "again":
       return { ok: true, msg: { v: 1, m: "again", c } };
     case "in": {
-      const { e, tk, ev } = b;
-      if (!isInt(e, 0, TIME_MAX) || !isInt(tk, 0, MAX)) return no("e or tk is out of range");
+      const { e, tk, ev, n } = b;
+      if (!isInt(e, 0, TIME_MAX) || !isInt(tk, 0, MAX) || (n !== undefined && !isInt(n, 1, MAX))) return no("e, tk or n is out of range");
       if (!Array.isArray(ev) || ev.length > FIELD_MAX_EVENTS) return no("events are not a short list");
       const out: FieldWireEvent[] = [];
       for (const x of ev as unknown[]) {
         if (!Array.isArray(x) || x.length !== 6 || !isInt(x[0], 0, MAX) || !isInt(x[1], 0, 1000) || !x.slice(2).every((p) => isInt(p, -MAX, MAX))) return no("an event is malformed");
         out.push(x as FieldWireEvent);
       }
-      return { ok: true, msg: { v: 1, m: "in", e, tk, ev: out, c } };
+      return { ok: true, msg: { v: 1, m: "in", e, tk, ev: out, c, ...(n === undefined ? {} : { n }) } };
     }
     default:
       return no("unknown message kind");
