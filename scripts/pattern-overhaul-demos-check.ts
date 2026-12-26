@@ -39,9 +39,11 @@ import { PIPES_LONG_PRESS_MS } from "../src/puzzles/pipes";
 import { DOUBLE_TAP_MS } from "../src/components/puzzles/BlockPartyPuzzle";
 import type { BlockPlacement, GravityDir, PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+import { pinPrePuzzlesB } from "../src/lib/duel/puzzlesB";
 
 // // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
 pinPrePatternDec22(true);
+pinPrePuzzlesB(true); // 26 Dec 2026: Pipeline and Heave deal later stamps now (puzzlesB.ts); this check stays on its own.
 
 const failures: string[] = [];
 let passes = 0;

@@ -60,6 +60,7 @@ import { preNumberRedesignPinned } from "./numberRedesign";
 import { prePatternNov15Pinned } from "./patternNov15";
 import { prePatternDec14Pinned } from "./patternDec14";
 import { PATTERN_DEC22_HELP } from "./standard/patternDec22Text";
+import { PIPES_B_HELP, PIPES_B_HOW, pipesPushBLive, PUSH_B_HELP, PUSH_B_HOW } from "./puzzlesB/pipesPushText";
 import { PARTIAL_PATTERN_HELP, PATTERN_STD_HELP, PUSH_DEC14_HELP, flowRev3Help, laserRev4Help, parMovesPatternHelp, pipesPatternHelp } from "./standard/patternText";
 import { partialCreditDealt } from "./partialCredit";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
@@ -673,8 +674,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     pipes: {
       goal: "Join every pipe to the red valve and fill them all.",
       // pipesRev 5 (the Pattern overhaul, patternNov15.ts): turns both ways, leaks shown live.
-      // pipesRev 6 (22 Dec 2026): the water is let in by hand.
-      how: !prePatternDec22Pinned()
+      // pipesRev 6 (22 Dec 2026): the water is let in by hand. pipesRev 7 (26 Dec 2026): it opens by itself at 35 s.
+      how: pipesPushBLive() ? PIPES_B_HOW : !prePatternDec22Pinned()
         ? [
             { action: "Tap a pipe’s right half", detail: "to turn it clockwise, its left half to turn it back." },
             { action: "Tap the red valve", detail: "to let the water in. It runs through the joined pipes a step at a time." },
@@ -705,7 +706,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
             { action: "Levels:", detail: "Easy is 5 × 5; Hard 8 × 8 with nearly every tile turned; Expert 8 × 11 with the spills hidden.", helpOnly: true },
           ],
       // pipesRev 4 (7 Nov 2026, speedPipesNov7.ts): the tiles turned to fit.
-      score: prePatternDec22Pinned() ? pipesPatternHelp() : PATTERN_DEC22_HELP.pipes,
+      score: prePatternDec22Pinned() ? pipesPatternHelp() : pipesPushBLive() ? PIPES_B_HELP : PATTERN_DEC22_HELP.pipes,
     },
     // The Logic redesign (14 Dec 2026, killerSudoku.ts): Box Six is Killer Sudoku on sudokuRev 2.
     sudoku: preKillerPinned()
@@ -818,7 +819,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     push: !prePatternDec22Pinned() ? {
       // pushRev 5 (22 Dec 2026): plates and shutters.
       goal: "Push every crate onto a marked square.",
-      how: [
+      // pushRev 6 (26 Dec 2026): a tap walks there, and Undo takes back a push with its walking.
+      how: pipesPushBLive() ? PUSH_B_HOW : [
         { action: "Swipe to walk one square.", detail: "Walk into a crate to push it; crates can’t be pulled." },
         { action: "The gold crate", detail: "on the gold plate holds a shutter open." },
         { action: "Send crates through", detail: "before you move the gold one." },
@@ -832,7 +834,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A crate cornered", detail: "off every mark gets an amber ring and a “!”: it can never leave, so undo it.", helpOnly: true },
         { action: "Levels:", detail: "Easy has 3 crates and one guarded mark; Normal 5 and two sections; Hard 6, and the gold crate has to open the shutter twice; Expert 7, with a second shutter whose blue plate any crate can hold.", helpOnly: true },
       ],
-      score: PATTERN_DEC22_HELP.push,
+      score: pipesPushBLive() ? PUSH_B_HELP : PATTERN_DEC22_HELP.push,
     } : {
       goal: "Push every crate onto a marked square.",
       how: [
@@ -3183,7 +3185,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   numhunt: { how: "Tap the lowest number left." },
   countup: { how: "A shape, a colour, or both." },
   iceslide: { how: "Swipe to slide until something stops you." },
-  pipes: { how: "Turn the pipes. Tap the red valve for water." },
+  pipes: { how: "Turn the pipes. The water comes at 35 seconds." },
   flow: { how: "Drag from a marble to its match." },
   blockparty: { goal: "Fill every free square with the pieces.", how: "Drag to fit. Tap to turn, double-tap to flip." },
   tower: { how: "Tap a post to lift its ring, then tap another." },
@@ -3256,7 +3258,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   letterwheel: { how: "Drag across the letters and let go." },
   matchup: { how: "Swap two gems to line up three of a colour." },
   puckrush: { how: "Slide the stick and strike the puck." },
-  push: { how: "Swipe to walk. Walk into a crate to push it." },
+  push: { how: "Tap to walk. Swipe to push a crate." },
   rings: { how: "Tap a ring. Hold an arrow to look, let go to turn." },
   rummy: { how: "Draw a card, then throw one away." },
   safe: { how: "Tap a clue with a key on it to open it." },

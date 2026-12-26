@@ -1351,6 +1351,13 @@ export interface PipesPuzzleData {
   drainMs?: number;
   /** pipesRev 6: the fill time, in seconds, that earns full speed. */
   fillByS?: number;
+  /** pipesRev 7 (26 Dec 2026): when the water opens by itself, and how long after a drain it comes back from then on. */
+  autoOpenMs?: number;
+  restMs?: number;
+  /** pipesRev 7: what a spill adds to the turns counted against par. */
+  spillTurns?: number;
+  /** pipesRev 7: the round's own clock. */
+  timeLimitMs?: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1620,6 +1627,8 @@ export interface PushPuzzleData {
   goldCrate?: number;
   gates?: { cell: number; plate: number; gold?: true }[];
   par?: number;
+  /** pushRev 6 (26 Dec 2026): the level's own clock. */
+  timeLimitMs?: number;
   /** Generator figures for the dev readout. */
   stats?: PushStats;
   /** Server-side only: the fewest pushes the layout can be finished in. */

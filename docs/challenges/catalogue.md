@@ -216,7 +216,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | No leaks | Connect every pipe. | Classic | Finish | finish |  | `pipes.no-leaks` |
 | Plumber’s par | Connect every pipe in par turns. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `pipes.plumbers-par` |
-| Mains pressure | Fill a Hard network within 72 s. | Hard | Speed | finish, `parts.speed` ≥ 30 (by 72 s) |  | `pipes.mains-pressure` |
+| Mains pressure | Fill a Hard network within 56 s. | Hard | Speed | finish, `parts.speed` ≥ 30 (by 56 s) |  | `pipes.mains-pressure` |
 
 #### Heave (`push`)
 

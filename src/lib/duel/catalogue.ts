@@ -271,6 +271,9 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   balltrack: 60_000,
   // Blueprint's blueprintRev 3 (26 Dec 2026, puzzlesB.ts), Normal's clock.
   blueprint: 90_000,
+  // Pipeline's pipesRev 7 and Heave's pushRev 6 (26 Dec 2026, puzzlesB.ts), Normal's clocks.
+  pipes: 75_000,
+  push: 90_000,
   // Downhill's downhillRev 3 (the long mountain, 23 Dec 2026) deals every level on a 120 s run.
   downhill: DOWNHILL3_TIME_MS,
 };

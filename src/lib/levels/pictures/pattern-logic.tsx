@@ -14,6 +14,8 @@ import { killerDealt } from "@/lib/duel/killerSudoku";
 import { KILLER_LEVELS } from "@/lib/duel/killerSudokuLevels";
 import type { JSX, ReactNode } from "react";
 import { gameLevelSettings } from "../gameLevels";
+import { prePuzzlesBPinned } from "@/lib/duel/puzzlesB";
+import { PIPES_AUTO_LEVELS } from "../pattern/pipes.levels";
 import type { Level } from "../levels";
 import { LIGHTUP_SIZE } from "@/lib/duel/lightUp";
 import { SHIKAKU_SIZE } from "@/lib/duel/shikaku";
@@ -124,7 +126,8 @@ export type LeverNumbers =
 export const NORMAL_NUMBERS = {
   unblock: { cols: UNBLOCK_COLS, cars: 9 },
   blockparty: { cols: 7, pieces: 9, pegs: 16 },
-  pipes: { cols: 7, rows: 7, scrambled: 0.8 },
+  // pipesRev 7 (26 Dec 2026): smaller boards at every level but Easy.
+  pipes: { get cols() { return prePuzzlesBPinned() ? 7 : PIPES_AUTO_LEVELS.normal.cols; }, get rows() { return prePuzzlesBPinned() ? 7 : PIPES_AUTO_LEVELS.normal.rows; }, scrambled: 0.8 },
   flow: { cols: 9, rows: 9, pairs: 9 },
   iceslide: { cols: SLIDE_COLS, rows: SLIDE_COLS, holes: 2 },
   push: { crates: 5 },
@@ -171,7 +174,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Pipeline: the tiles on the board. */
   pipes: (level) => {
-    const s = settingsOf("pipes", level);
+    const s = prePuzzlesBPinned() ? settingsOf("pipes", level) : PIPES_AUTO_LEVELS[level];
     const cols = s?.cols ?? N.pipes.cols;
     const rows = s?.rows ?? N.pipes.rows;
     return board(cols, rows, Math.round(cols * rows * (s?.scrambled ?? N.pipes.scrambled)), "ink", `${cols * rows} tiles`);
