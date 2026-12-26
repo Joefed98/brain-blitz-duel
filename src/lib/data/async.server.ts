@@ -7,7 +7,7 @@
 import type { AsyncAttemptRow, AsyncResultRow, AsyncRoomRow } from "@/lib/duel/asyncRoom.server";
 
 import { asJson, type Db, type Json, type TablesUpdate } from "./db.server";
-import { PAGE_ROWS, readAll } from "./paging";
+import { readAll } from "./paging";
 import type { Result } from "./rooms.server";
 
 /* ------------------------------------------------------------------ rooms */
@@ -96,7 +96,8 @@ export async function readAttempt(
 export async function readAttempts(client: Db, roomId: string): Promise<Result<AsyncAttemptRow[] | null>> {
   const { data, error } = await readAll(
     (after) => {
-      const page = client.from("async_attempts").select("*").eq("room_id", roomId).order("id", { ascending: true }).limit(PAGE_ROWS);
+      // As many as the server gives at once (readAll asks again after any page of PAGE_ROWS or more).
+      const page = client.from("async_attempts").select("*").eq("room_id", roomId).order("id", { ascending: true });
       return after === null ? page : page.gt("id", after);
     },
     (r) => r.id,

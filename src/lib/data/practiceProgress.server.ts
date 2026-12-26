@@ -7,8 +7,17 @@
  */
 
 import { asJson, type Db, type Tables, type TablesInsert } from "./db.server";
+
 import { syncRetirement } from "./retirement.server";
 import type { Result } from "./rooms.server";
+
+/** A Normal run's time as the server trusted it (the challenges' ClassicClock). */
+export interface PlayClock {
+  rev: 1;
+  elapsedMs: number;
+  exactPar: boolean;
+  correct: boolean;
+}
 
 export type PracticeProgressRow = Tables<"practice_progress">;
 
@@ -46,6 +55,53 @@ export async function insertPracticePlayWithBreakdown(
   return { data: (data as { id: number } | null)?.id ?? null, error };
 }
 
+/** The graded facts of a run that its challenges read and practice_plays doesn't keep (practice_deal_plays.run). */
+export interface ChallengeRunFacts {
+  reactionAvgMs: number | null;
+  classicClock?: PlayClock | undefined;
+}
+
+/** A stored play whose challenges were never finished being checked. */
+export interface OwedChallengePlay {
+  playId: number;
+  dealKey: string;
+  run: ChallengeRunFacts;
+  game: string;
+  level: string | null;
+  score: number;
+  isCorrect: boolean;
+  breakdown: Record<string, unknown> | null;
+  storedAt: string;
+}
+
+/** One player's plays whose challenges are still owed (public.practice_challenges_owed), oldest first. */
+export async function readChallengesOwed(
+  client: Db,
+  input: { userId: string; fromIso: string; toIso: string; limit: number },
+): Promise<Result<OwedChallengePlay[]>> {
+  const { data, error } = await client.rpc("practice_challenges_owed", {
+    p_user_id: input.userId,
+    p_from: input.fromIso,
+    p_to: input.toIso,
+    p_limit: input.limit,
+  });
+  const rows = (Array.isArray(data) ? data : []) as Record<string, unknown>[];
+  return {
+    data: rows.map((r) => ({
+      playId: Number(r["play_id"]),
+      dealKey: String(r["deal_key"]),
+      run: r["run"] as ChallengeRunFacts,
+      game: String(r["game_id"]),
+      level: (r["level"] as string | null) ?? null,
+      score: Number(r["score"]) || 0,
+      isCorrect: r["is_correct"] === true,
+      breakdown: (r["breakdown"] as Record<string, unknown> | null) ?? null,
+      storedAt: String(r["created_at"]),
+    })),
+    error,
+  };
+}
+
 /** What public.practice_store_play answers: the stored play, whether this run was stored before, and its challenges. */
 export interface StoredPlay {
   playId: number;
@@ -64,7 +120,12 @@ export interface StoredPlay {
 export async function storePracticePlayOnce(
   client: Db,
   dealKey: string,
-  row: Omit<TablesInsert<"practice_plays">, "revision" | "breakdown"> & { revision: unknown; breakdown: unknown },
+  row: Omit<TablesInsert<"practice_plays">, "revision" | "breakdown"> & {
+    revision: unknown;
+    breakdown: unknown;
+    /** What its challenges read that the row doesn't hold (null: a run whose challenges are never checked). */
+    run?: ChallengeRunFacts | null;
+  },
 ): Promise<Result<StoredPlay | null> & { missing: boolean }> {
   const { data, error } = await client.rpc("practice_store_play", { p_deal_key: dealKey, p_play: asJson(row) });
   const said = data as { play_id?: unknown; repeat?: unknown; challenges?: unknown; grade?: Record<string, unknown> | null } | null;
@@ -153,10 +214,10 @@ export async function markRefreshNoteSeen(client: Db, userId: string): Promise<R
 export async function readPracticePlayBreakdown(
   client: Db,
   playId: number,
-): Promise<Result<Pick<Tables<"practice_plays">, "id" | "user_id" | "game_id" | "level" | "score" | "breakdown"> | null>> {
+): Promise<Result<Pick<Tables<"practice_plays">, "id" | "user_id" | "game_id" | "level" | "score" | "breakdown" | "created_at"> | null>> {
   const { data, error } = await client
     .from("practice_plays")
-    .select("id, user_id, game_id, level, score, breakdown")
+    .select("id, user_id, game_id, level, score, breakdown, created_at")
     .eq("id", playId)
     .maybeSingle();
   return { data: data ?? null, error };
