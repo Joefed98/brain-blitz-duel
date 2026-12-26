@@ -63,8 +63,8 @@ const sorted = (list: readonly string[]) => JSON.stringify([...list].sort());
     numbers: ["number"],
     shapes: ["pattern"],
     words: ["word"],
-    reflex: ["retro", "action"],
-    steady: ["cards", "strategy"],
+    reflex: ["retro", "action", "joulz"],
+    steady: ["cards", "strategy", "joulz"],
     gamenight: ["sports"],
   };
   for (const mood of MOODS) {

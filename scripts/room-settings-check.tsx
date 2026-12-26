@@ -29,7 +29,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
-import { arcadeGroupOf } from "../src/lib/duel/arcadeGroups";
+import { arcadeGroupOf, roomGroupOf } from "../src/lib/duel/arcadeGroups";
 import { alsoInOf } from "../src/lib/duel/alsoIn";
 import { categoryOrderFor, pickRoundOrder } from "../src/lib/duel/selection";
 import { puzzleDef } from "../src/lib/duel/registry";
@@ -121,8 +121,9 @@ for (const pick of ROOM_PICKS) {
   for (const t of games) {
     const def = puzzleDef(t);
     check(!def.retired, `${pick}: ${t} is retired but eligible`);
+    // Changed 25 Dec 2026 (Joe: the Joulz group and final round): a pick holds the room group's games, the Joulz games in their old ones.
     // Its main pick, or (alsoIn.ts, 3 Nov 2026) listed also in it: Pull! (Speed) in Sports.
-    const main = ARCADE_PICKS.includes(pick as never) ? def.category === "arcade" && arcadeGroupOf(t) === pick : def.category === pick;
+    const main = ARCADE_PICKS.includes(pick as never) ? def.category === "arcade" && roomGroupOf(t) === pick : def.category === pick;
     check(main || alsoInOf(t) === pick, `${pick}: ${t} is not in it`);
   }
   check(roundCap([pick]) === Math.min(MAX_ROUNDS, games.length), `${pick}: cap ${roundCap([pick])}, want min(12, ${games.length})`);
@@ -145,7 +146,8 @@ const bad: [unknown, string][] = [
   [{ picks: ["word", "logic"], rounds: 13 }, "13 rounds"],
   [{ picks: ["word"], rounds: 6.5 }, "6.5 rounds"],
   [{ picks: ["word"], rounds: "6" }, "rounds as text"],
-  [{ picks: ["cards"], rounds: roundCap(["cards"]) + 1 }, "rounds over the picks' cap"],
+  // Changed 25 Dec 2026 (Joe: the Joulz group and final round): a new room's cap counts its Joulz final round.
+  [{ picks: ["cards"], rounds: roundCap(["cards"], true) + 1 }, "rounds over the picks' cap"],
   [null, "nothing"],
 ];
 for (const [input, label] of bad) check(!validateRoomSettings(input).ok, `validation refuses ${label}`);
@@ -190,7 +192,7 @@ try {
     const result = await changeRoomSettings(fakeClient([r]), r.id, user, input);
     console.log = quiet;
     check(result.ok === ok, `server: ${label} is ${ok ? "stored" : "refused"} (${result.ok ? "stored" : (result as { message: string }).message})`);
-    if (ok) check(JSON.stringify(r.selected_categories) === JSON.stringify(encodeRoomSettings({ picks: ["logic", "retro"], rounds: 9 })), `server: ${label}: stored as picks then rounds:N (${JSON.stringify(r.selected_categories)})`);
+    if (ok) check(JSON.stringify(r.selected_categories) === JSON.stringify(encodeRoomSettings({ picks: ["logic", "retro"], rounds: 9, joulz: true })), `server: ${label}: stored as picks then rounds:N (${JSON.stringify(r.selected_categories)})`);
     else check(JSON.stringify(r.selected_categories) === before, `server: ${label}: the room's settings are unchanged`);
     console.log = () => {};
   }
@@ -221,15 +223,15 @@ const restarts = readdirSync("supabase/migrations").sort().map((f) => readFileSy
 const lastRestart = restarts[restarts.length - 1] ?? "";
 const restartBody = /FUNCTION public\.restart_duel_room[\s\S]*?\$\$;/.exec(lastRestart.slice(lastRestart.lastIndexOf("CREATE OR REPLACE FUNCTION public.restart_duel_room")))?.[0] ?? "";
 check(restartBody.length > 0 && !/selected_categories/.test(restartBody), "Play again (restart_duel_room) keeps the settings");
-// Remembered settings.
+// Remembered settings. Changed 25 Dec 2026 (Joe: the Joulz group and final round): a new room stores the Joulz switch, on.
 check(JSON.stringify(rememberedSettings(undefined)) === JSON.stringify(encodeRoomSettings(DEFAULT_SETTINGS)), "a host's first room is Mixed, 6 rounds");
-const v2 = encodeRoomSettings({ picks: ["number", "cards"], rounds: 5 });
+const v2 = encodeRoomSettings({ picks: ["number", "cards"], rounds: 5, joulz: true });
 check(JSON.stringify(rememberedSettings(v2)) === JSON.stringify(v2), "the host's last settings carry to the next room");
 check(JSON.stringify(rememberedSettings(["logic", "pattern", "speed", "attention", "word", "arcade"])) === JSON.stringify(encodeRoomSettings(DEFAULT_SETTINGS)), "an older room's Standard mix carries over as Mixed, 6 rounds");
-check(JSON.stringify(rememberedSettings(["logic", "pattern", "speed", "attention", "word", "number", "arcade"])) === JSON.stringify(encodeRoomSettings({ picks: [...ROOM_PICKS], rounds: 7 })), "an older room with all seven categories carries over as all ten picks, 7 rounds");
+check(JSON.stringify(rememberedSettings(["logic", "pattern", "speed", "attention", "word", "number", "arcade"])) === JSON.stringify(encodeRoomSettings({ picks: [...ROOM_PICKS], rounds: 7, joulz: true })), "an older room with all seven categories carries over as all ten picks, 7 rounds");
 
 /* ------------------------------------------------------------------ 4. deals */
-const pickOf = (t: PuzzleType): RoomPick => (puzzleDef(t).category === "arcade" ? arcadeGroupOf(t)! : (puzzleDef(t).category as RoomPick));
+const pickOf = (t: PuzzleType): RoomPick => (puzzleDef(t).category === "arcade" ? roomGroupOf(t)! : (puzzleDef(t).category as RoomPick));
 let rng = 12345;
 const rand = () => ((rng = (Math.imul(rng, 1103515245) + 12345) >>> 0) / 2 ** 32);
 const SETS: RoomPick[][] = [

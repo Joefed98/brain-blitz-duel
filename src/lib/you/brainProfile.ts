@@ -1,7 +1,7 @@
 /**
  * You's brain profile and game profile (stage 10 PR 10.6, 5 Dec 2026; docs/stage10-tab-pages/README.md): how the
  * player does in each family (a puzzle category or an arcade group, the Games page's home shelves) against the UK
- * median. Joe split it in two: the Brain profile for the six puzzle categories and the Game profile for the five
+ * median. Joe split it in two: the Brain profile for the six puzzle categories and the Game profile for the six
  * arcade groups, each its own radar and bars (PROFILE_SIDES), never one combined radar. Shared by the phone and the
  * server; presentation only, never imported by grading, scoring or replay code.
  *

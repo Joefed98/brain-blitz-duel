@@ -27,7 +27,7 @@ import type {
   TierView,
 } from "@/lib/data/ratings";
 import { RATED_CATEGORIES, RATED_CHOICES, RATED_POOLS, RATED_VERSIONS, RATING_KEYS, RUN_SOURCES } from "@/lib/data/ratings";
-import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
+import { roomGroupOf } from "@/lib/duel/arcadeGroups";
 import { scoredZeroForLog } from "@/lib/duel/brokenLog";
 import { ARCADE_CATEGORY, isLiveType, isRetired, puzzleInfo } from "@/lib/duel/catalogue";
 import { ukDayKey } from "@/lib/duel/daily";
@@ -61,7 +61,7 @@ export function gamePool(type: string): RatedPool | null {
 export function gameCategory(type: string): RatedCategory | null {
   if (!isLiveType(type)) return null;
   const cat = puzzleInfo(type).category;
-  const key = cat === ARCADE_CATEGORY ? arcadeGroupOf(type) : cat;
+  const key = cat === ARCADE_CATEGORY ? roomGroupOf(type) : cat;
   return key && (RATED_CATEGORIES as readonly string[]).includes(key) ? (key as RatedCategory) : null;
 }
 

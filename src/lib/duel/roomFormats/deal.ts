@@ -44,15 +44,18 @@ export interface FormatDeal {
 }
 
 export function dealFormat(
-  settings: RoomSettings,
+  room: RoomSettings,
   format: RoomFormat,
   options: { seed: number; players: number; recent?: RecentRounds },
 ): FormatDeal {
+  // Formats choose their own final (the veto, the underdog's three), so a room under the Joulz switch plays no Joulz game
+  // in one until formats are switched on and Joe says how the two meet.
+  const settings: RoomSettings = room.joulz === undefined ? room : { ...room, joulz: false };
   const played = formatAtStart(format, options.players);
   const seed = (options.seed ^ SALT.deal) >>> 0;
   const deal = (n: number) =>
     dealRoomRounds({ ...settings, rounds: n }, { seed, ...(options.recent ? { recent: options.recent } : {}) }).types;
-  const eligible = eligibleCount(settings.picks);
+  const eligible = eligibleCount(settings.picks, settings.joulz);
 
   if (hasExtra(played, "draft")) {
     return {
@@ -66,7 +69,7 @@ export function dealFormat(
     };
   }
 
-  const rounds = played.mode === "knockout" ? knockoutRounds(options.players, clampRounds(settings.rounds, settings.picks)) : clampRounds(settings.rounds, settings.picks);
+  const rounds = played.mode === "knockout" ? knockoutRounds(options.players, clampRounds(settings.rounds, settings.picks, settings.joulz)) : clampRounds(settings.rounds, settings.picks, settings.joulz);
   const before = roundsBeforeFinal(played, rounds);
   const veto = hasExtra(played, "veto");
   const underdog = hasExtra(played, "underdog");

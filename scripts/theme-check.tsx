@@ -639,6 +639,8 @@ async function introColours() {
     { name: "arcade-engine intro (Minefield, Logic)", opts: { arcade: true, arcadeType: "minesweeper" }, accent: "logic", token: "--category-logic" },
     { name: "arcade intro (Slice, Action)", opts: { arcade: true, arcadeType: "slice" }, accent: "action", token: "--group-action" },
     { name: "arcade intro (Gemstone, Strategy)", opts: { arcade: true }, accent: "strategy", token: "--group-strategy" },
+    // Joe, 25 Dec 2026: the Joulz group.
+    { name: "arcade intro (The Storm, Joulz)", opts: { arcade: true, arcadeType: "storm" }, accent: "joulz", token: "--group-joulz" },
   ];
   for (const viewport of VIEWPORTS.slice(0, 2))
     for (const intro of INTROS) {

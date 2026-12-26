@@ -22,6 +22,8 @@ colours kept on game screens, art drawn in-house (no paid commissions).
 3. **One font: Archivo.** In app screens and game chrome (intro, frame, reveal). Game art inside the play area
    is the exception (section 9): Press Start 2P for Retro art and JetBrains Mono where canvas art names it. No Space Grotesk, Inter, Saira, Manrope or JetBrains Mono in new work.
 4. **Gold means act, you, or first place.** Nothing else is gold. At most one gold button per screen.
+   The Joulz group's `--group-joulz` (#C08400, Joe, 25 Dec 2026) is a deep bolt, not this gold: it marks that group's
+   games like any other `--group-*` and is never used for act, you or first. Its chip text stays that deep.
 5. **Gradients only on metal.** Gold buttons, the podium, medals, trophies and rank emblems. No gradient text, no
    glow or sheen on app chrome. Game worlds may glow; the frame around them may not. **The current texture on metal
    only:** the faint drifting lines (`Current`, section 7) go on those same metal surfaces and nowhere else, never on
