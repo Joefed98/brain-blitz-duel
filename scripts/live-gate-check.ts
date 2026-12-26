@@ -338,6 +338,10 @@ check(!/\bCURLING_REV\b/.test(source("curlchamp/sheet.ts")) && !/\bPOOL_REV\b/.t
   const joins = (seat: number, from: number) => Array.from({ length: 40 }, (_, i) => s?.mayJoin?.(seat, from + i * 100)).filter(Boolean).length;
   check(joins(0, 0) === 12 && joins(1, 0) === 12 && joins(0, 20_000) === 12, "a seat may come back twelve times in ten seconds, whoever else does");
 }
+const read = (f: string): string => readFileSync(join(ROOT, f), "utf8");
+const switches = ["src/config/liveFieldConfig.ts", "src/config/livePuckRushConfig.ts", "src/config/liveRoomConfig.ts", "src/config/partyRoomsConfig.ts", "src/lib/live/games/blockzone/switch.ts"].flatMap((f) => [...read(f).matchAll(/export const ([A-Z_]+)(?:: boolean)? = (\w+)/g)].map((m) => `${m[1]}=${m[2]}`));
+check(switches.length === 6 && switches.every((x) => x.endsWith("=false")), `everything is switched off in the app (${switches.join(", ")})`);
+check(/"vars": \{ "APP_SETTLE_URL": "", "LIVE_FIELD": "off", "LIVE_CROWD": "off", "LIVE_SHOW": "off" \}/.test(read("workers/live/wrangler.jsonc")), "and in the live server");
 check(/"head_sampling_rate": 0\.1\b/.test(readFileSync(join(ROOT, "workers/live/wrangler.jsonc"), "utf8")), "one visit in ten is logged");
 check.report();
 process.exit(0);
