@@ -2,8 +2,8 @@
 const P = __dirname + "/../play/"; require(P + "kit.js"); const G = globalThis.JZ; require(P + "words.data.js"); ["flip", "surf", "bombs", "match", "words"].forEach((g) => require(P + g + ".sim.js"));
 const out = {}, copy = (o) => JSON.parse(JSON.stringify(o));
 // play one round; `picks` are [name, test] pairs, taken in order; act(s, bot) may change what the player does
-function film(game, seed, level, skill, picks, act, extra) {
-  const g = G.games[game], d = g.deal(seed, level), s = g.init(d), b = g.bot(d, skill, seed * 31 + 7), got = {}; let k = 0, last = null;
+function film(game, seed, level, skill, picks, act, extra, who) {
+  const g = G.games[game], d = g.deal(seed, level), s = g.init(d), b = g.bot(d, skill, who || seed * 31 + 7), got = {}; let k = 0, last = null;
   while (!s.over) {
     let a = b(s); if (act) a = act(s, a, d); g.step(d, s, a);
     if (k < picks.length && picks[k][1](s, a, d)) { got[picks[k][0]] = { t: s.t, act: a, score: g.score(d, s).total, s: { ...copy({ ...s, burn: undefined }), burn: s.burn ? copy(s.burn) : null }, x: extra ? extra(d, s) : null }; k++; }
@@ -39,9 +39,9 @@ out.bombsWin = film("bombs", 7, 1, "great", [["a", (s) => has(s, "end")]], null,
 // ---- One Match
 const peak = (r) => { let m = 0, at = 1; r.beats.forEach((q, i) => { const n = (q.shots || []).filter((z) => z[2] >= 0).length + (i > 1 ? 0.5 : 0); if (i && n > m) { m = n; at = i; } }); return at; };
 const M = G.games.match, lit = (d, s) => ({ bd: { ...d.boards[s.i], all: undefined }, mask: M.mask(d, s) });
-out.matchStory = film("match", 6, 1, "perfect", [["1", (s) => s.t === 40], ["2", (s) => s.t === 100], ["3", (s) => s.i === 0 && s.burn && s.burn.t === peak(s.burn.run) * 15 + 7], ["4", (s) => s.i === 2 && s.burn && s.burn.t === peak(s.burn.run) * 15 + 7], ["5", (s) => s.i === 3 && s.burn && s.burn.t > s.burn.run.beats.length * 15 + 5], ["6", (s) => s.i === 4 && s.burn && s.burn.t === peak(s.burn.run) * 15 + 7]],
-  (s, a, d) => { if (s.i === 3 && !s.burn && a && a.type === "light") { const o = d.boards[3].all.filter((q) => q.count === d.boards[3].n - 2 || q.count === d.boards[3].n - 1)[0]; return o ? { type: "light", cell: o.i } : a; } return a; }, lit);
-out.matchEasy = film("match", 2, 0, "perfect", [["a", (s) => s.i === 3 && s.burn && s.burn.t === peak(s.burn.run) * 15 + 7]], null, lit); out.matchExpert = film("match", 3, 3, "perfect", [["a", (s) => s.i === 4 && s.burn && s.burn.t === peak(s.burn.run) * 15 + 7]], null, lit);
+out.matchStory = film("match", 11, 1, "great", [["1", (s) => s.t === 40], ["2", (s) => s.i === 0 && s.left <= 560], ["3", (s) => s.i === 0 && s.burn && s.burn.t === peak(s.burn.run) * 15 + 7], ["4", (s) => s.i === 2 && s.burn && s.burn.t === peak(s.burn.run) * 15 + 7], ["5", (s) => s.i === 3 && s.burn && s.burn.t > s.burn.run.beats.length * 15 + 5], ["6", (s) => s.i === 4 && s.burn && s.burn.t === peak(s.burn.run) * 15 + 7]],
+  null, lit, 15);
+out.matchEasy = film("match", 2, 0, "great", [["a", (s) => s.i === 3 && s.burn && s.burn.t === peak(s.burn.run) * 15 + 7]], null, lit, 9); out.matchExpert = film("match", 3, 3, "great", [["a", (s) => s.i === 4 && s.burn && s.burn.t === peak(s.burn.run) * 15 + 7]], null, lit, 9);
 out.matchWin = film("match", 6, 1, "great", [["a", (s) => s.i === 4 && s.burn && s.burn.t === s.burn.run.beats.length * 15 - 4]], null, lit); out.matchLoss = film("match", 9, 1, "beginner", [["a", (s) => s.i === 4 && s.burn && s.burn.t > s.burn.run.beats.length * 15 + 5]], null, lit);
 // ---- Knock One Out
 const W = G.games.words, sign = (d, s) => ({ from: d.signs[s.i], par: d.par[s.i], kids: W.kids(s.w), way: W.wayDown(d.signs[s.i]), dead: W.stuck(d, s) });

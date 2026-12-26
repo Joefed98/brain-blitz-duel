@@ -2,8 +2,8 @@
 
 Mockups only, for Joe to choose from. No app code, no game registered, never to be merged.
 
-- **The gallery**: `index.html` (open it here, or use the link in the pull request). Five games in order of confidence: One More Flip, Who Blows First, Solar Surf, One Match, Knock One Out. Each has a six-frame storyboard with the thumb under each frame, the design page, the look, and an honest note.
-- **The rough playable page**: `play/index.html`. All five controls in plain shapes, four levels each. `#flip`, `#bombs`, `#surf`, `#match` and `#words` open a game straight away.
+- **The gallery**: `index.html` (or on a phone: https://claude.ai/artifact/HcvsJd82VcPEFxib8gJvqC). Five games in order of confidence: One More Flip, Who Blows First, Solar Surf, One Match, Knock One Out. Each has a six-frame storyboard with the thumb under each frame, the design page, the look, and an honest note.
+- **The rough playable page**: `play/index.html`. All five controls in plain shapes, four levels each. `#flip`, `#bombs`, `#surf`, `#match` and `#words` open a game straight away. On a phone: https://claude.ai/artifact/NJ7ebXE1ea8EF5tAWnncNE.
 
 The pitches are numbers 34, 6, 33, 36 and 26 in `docs/design/new-games-dec26/README.md` on `claude/new-game-ideas-dec26`.
 
