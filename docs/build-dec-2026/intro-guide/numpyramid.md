@@ -62,6 +62,17 @@ Normal deal, about 19 s, then loops. It uses the first pair of the fixed intro e
 
 **Needs:** one new recording on `depthRev` 4 with the new look, played in clips (a cut before stage 3). Today's saved demo is on `depthRev` 4 but plays on the old screen, which still has an Undo button. Hard and Expert add: a second joined pair (pink), and on Expert one shared tray. Neither needs a stage of its own.
 
+### On `depthRev 5` (26 Dec 2026)
+
+This replaces the table above; recorded in `scripts/staged-demos/games/numpyramid.ts`.
+
+| What the demo does | Caption |
+|---|---|
+| 17 is dragged above 8 and 9 | Two bricks add to the one above |
+| 18 is dragged to a joined brick and shows in both pyramids | Joined bricks share one stone |
+| Check with 7 and 11 the wrong way round | A failed Check costs points |
+| The two are swapped and Check passes | Drag one onto another to swap |
+
 ## 3. Rules page lines (`docs/gameplay/games/numpyramid.md`)
 
 1. Controls: both pyramids now show alike and the arrows enlarge one.

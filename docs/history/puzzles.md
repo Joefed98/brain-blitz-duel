@@ -668,3 +668,24 @@ second. From `wordHuntRev 8` the phone sends them (`forageTimesTarget`, `Feedbac
 
 Check: `scripts/forage-clock-check.tsx` (700 grades recorded on 7 before the change, `scripts/forage-rev7-record.ts`; the
 same boards; the phone's own wrapper; every banked board at 200, ended early and at the buzzer).
+
+## Game changes, Puzzles A (26 Dec 2026, the batch after gameplay-batch-dec22)
+
+Five games that played well for ten seconds and then went flat or ran long, after the roster review
+(branch `codex/roster-review-dec26`, `docs/design/roster-review-dec26/README.md`, "Change · 25"). Each is on its game's next stamp; the numbers are Trial. Rules per
+game: the "Next batch" section of its page in `docs/gameplay/games/`.
+
+- **Ascend** `ascendRev 3` (`ascendRows.ts`): lit rows of unclaimed numbers slide one place along their arrows, announced a whole
+  slide ahead; gold numbers stand still. 45 s on Normal (was 60), 40 on Easy (was 60).
+- **Three Cups** `cupsRev 3` (`attentionPlay/cupsHeats.ts`): eight nine-second heats on a fixed beat, finish on seven, two pairs at
+  once later on. 74 s (was up to 120).
+- **Ballpark** `ballparkRev 3` (`ballparkNames.ts`): place a number, then name a marked one, in turn; a right name stays as a
+  landmark. 70 s (was 90; Expert 65, was 75).
+- **Integer Pyramid** `depthRev 5` (`pyramidPairs.ts`): one linked pair, a shared stone shown in both pyramids while it is held.
+  70 s (was 120).
+- **Lookout** `wordSearchRev 9` (`wordPlay/lookoutClues.ts`): each found word lights letters and sets a space of the message, which can
+  be read early for a word uncovered. 90 s (was 120).
+
+One pin deals the older stamps: `prePuzzlesA` (`puzzlesA.ts`, `dealEra.ts`). Check: `scripts/puzzles-a-check.ts` (320 older deals and
+1,184 grades recorded on the base before the change, `scripts/puzzles-a/record.ts`; each new deal's rules; every deal at 200 through
+the server's grade).

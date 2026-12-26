@@ -66,6 +66,18 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Validation** — Give rivals identical lines and markings. Check the dash counts, labels and locked answers on all three lines, including on small screens and across negative ranges. A zero crossing must not add a duplicate dash. Check the tolerance boundaries, zero-error placements, partially completed rounds and a human-feasible 200 at each level. Use a new gameplay version for the change (gallery proposal ballparkRev 2). Preserve old rounds and scoring. Review the outstanding Easy difficulty check separately with Joe before any change.
 
+## Next batch: place and name in turn (`ballparkRev` 3)
+
+> **Next batch** · 26 December 2026 · Joe agreed the direction after the roster review (branch `codex/roster-review-dec26`, `docs/design/roster-review-dec26/README.md`); the numbers below are Trial until Joe has played them on his phone. Older rounds keep their own stamp's rules (`scripts/puzzles-a-check.ts`).
+
+**Trial** · The same three lines of five marks, but the steps take turns: **place** a number, then **name** one already marked, from four choices. Eight to place, seven to name.
+
+**Trial** · A right name is worth a perfect mark and stays on the ruler with its value, a landmark for the numbers still to place on that line. A wrong one earns nothing and leaves no landmark.
+
+**Trial** · The four choices sit 8%, 5%, 7% and 9% of the line apart (Easy to Expert), always wider than the full-credit band. 70 seconds, full speed by 45 (Expert 65 and 42); it was 90 and 60 (Expert 75 and 45). Lines, dashes, tolerance and the 150 + 30 + 20 are `ballparkRev` 2's.
+
+Numbers in `src/lib/duel/ballparkNames.ts`.
+
 ## Mode fit
 
 **Trial** · **Ranked** · Reserve  /  **Best fit** · Score Attack  /  Parallel estimation on identical lines.
