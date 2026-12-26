@@ -58,7 +58,7 @@ The fixed intro shadows (4 × 4, up to 3 high, as on Normal, par 14), about 17 s
 | 2. Lamp | A thumb taps the Front panel. Its lamp lights, and the next cube fills a square of that shadow | Light one shadow to follow it | 3 |
 | 3. Turn | A swipe turns the platform a quarter, and a tap adds a cube at the back | Swipe to see the other sides | 3 |
 | 4. Match | The last cube the shadows need drops in: every shadow turns gold, "Kept 16" | Every shadow matched: it is kept | 3 |
-| 5. Fewer | Remove takes two cubes off, the shadows stay gold, and par ends the round | Take cubes off, down to par | 5 |
+| 5. Fewer | Two flicks down take a cube off each, the shadows stay gold, and par ends the round | Flick cubes off, down to par | 5 |
 
 Hard and Expert add: no lamp and no Top panel on Expert, so leave stage 2 out there. On Easy all three shadows follow the build, so leave stage 2 out there too.
 
