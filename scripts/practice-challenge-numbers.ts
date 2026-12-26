@@ -243,8 +243,8 @@ function expectations(): Record<string, Expect> {
     "burst.sharpshooter": { say: [[20, FUSION_ACCURACY_POINTS * FUSION_WAVES]], th: [[20, FUSION_ACCURACY_POINTS * FUSION_WAVES]] },
     "burst.meltdown": { say: [[5, FUSION_WAVES]], th: [[1, 1]] },
     "cross.near-miss": { say: [[10, CROSS_V11_CLOSE_MAX]] },
-    // crossRev 19 (26 Dec 2026): the open bays docked at are counted themselves.
-    "cross.express-delivery": { say: [[4, 4]], th: [[4, 4]] },
+    // crossRev 19 (26 Dec 2026): the open bays docked at are counted themselves; 20 is the rule crossRev 18's rounds were played under.
+    "cross.express-delivery": { say: [[4, 4]], th: [[4, 4], [20, 20]] },
     "cross.keep-moving": { say: [[5, helpCount("cross", "deliveries")]] },
     "hover.tight-squeeze": { say: [[4, HR_FORKS]], th: [[5, 5]] },
     "hover.chain-gang": { say: [[10, 10]], th: [[5, 5]] }, // Changed with Joe's approval, 26 Nov 2026: the unread th entry dropped (the goal counts starChains >= 5 on hoverRev 12)
