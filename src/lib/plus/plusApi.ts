@@ -4,6 +4,8 @@
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { coinsMoved, rewardsMoved } from "@/lib/identity/identityApi";
+
 import type { ArchiveDay } from "./archive.server";
 import type { PlusStatus } from "./plus.server";
 
@@ -38,6 +40,8 @@ export function refreshPlus(): Promise<PlusStatus | null> {
     try {
       const f = await fns();
       status = (await f.plusStatusFn()) as PlusStatus;
+      // The answer pays a member's due months first, so their coins may just have arrived.
+      if (status?.member) rewardsMoved();
     } catch {
       status = null;
     }
@@ -70,6 +74,8 @@ export async function testPurchasePlus(plan: "monthly" | "yearly"): Promise<{ ok
     if (!answer.ok) return { ok: false, message: answer.message };
     status = answer.status;
     publish();
+    // The first month's coins came with it.
+    void coinsMoved();
     return { ok: true };
   } catch {
     return { ok: false, message: "That didn’t go through. Check your connection and try again." };

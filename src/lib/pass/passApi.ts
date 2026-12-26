@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 
 import { useAccount } from "@/lib/account/accountApi";
 import { checkOverride } from "@/lib/checkOverride";
+import { refreshIdentity } from "@/lib/identity/identityApi";
 
 import type { RoundResultRow } from "@/lib/duel/types";
 
@@ -132,18 +133,23 @@ export function usePass(ask: boolean = true): PhonePass {
   return currentFor === userId ? state : { state: "none" };
 }
 
+/** A claim or the premium track paid out (coins, an item): the shared balance and the owned items are read again. */
+function paidOut(out: PassActionResult): PassActionResult {
+  if (out.ok) {
+    showView(out.view);
+    void refreshIdentity();
+  }
+  return out;
+}
+
 export async function claimReward(track: "free" | "premium", level: number): Promise<PassActionResult> {
   const { claimPassRewardFn } = await import("./pass.functions");
-  const out = (await claimPassRewardFn({ data: { track, level } })) as PassActionResult;
-  if (out.ok) showView(out.view);
-  return out;
+  return paidOut((await claimPassRewardFn({ data: { track, level } })) as PassActionResult);
 }
 
 export async function testPremium(): Promise<PassActionResult> {
   const { testPremiumFn } = await import("./pass.functions");
-  const out = (await testPremiumFn()) as PassActionResult;
-  if (out.ok) showView(out.view);
-  return out;
+  return paidOut((await testPremiumFn()) as PassActionResult);
 }
 
 export async function markLevelSeen(level: number): Promise<void> {

@@ -20,7 +20,7 @@ import { playCueSlot } from "@/lib/sound";
 import { SCORE_ATTACK_ROUNDS } from "@/config/tournamentConfig";
 import { KIND_LABEL, placeLabel, scoreAttackMaximum, UNDER_REVIEW_LINE } from "@/lib/tournaments/rules";
 import { noteTournamentRoom } from "@/lib/tournaments/tournamentRoom";
-import { countdown, entryLabel, tournamentsBackend, useTournamentEvent } from "@/lib/tournaments/tournamentsApi";
+import { countdown, enterTournament, entryLabel, tournamentsBackend, useTournamentEvent } from "@/lib/tournaments/tournamentsApi";
 import type { ArenaBoard, ArenaPoll, EntryOption, ScoreAttackBoard, TournamentEventView } from "@/lib/tournaments/types";
 
 import { dayLabel, inMinutes } from "./TournamentHub";
@@ -368,7 +368,7 @@ export function TournamentEventScreen({
     setBusy(true);
     setMessage(null);
     try {
-      const out = await b.enter(ev.id, o.entry);
+      const out = await enterTournament(b, ev.id, o.entry);
       if (!out.ok) setMessage(out.message);
       // N129 (Lane D, group 3): entered. (A prize paid shows as the trophy moment, which has its own sound.)
       else playCueSlot("moment.tournament.entered");
