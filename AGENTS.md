@@ -61,7 +61,7 @@ Read `CLAUDE.md` first: it has the full rules, the "When you change…" list and
 - The signature beat (src/lib/fx/signature.ts) fires only from the common points (rooms/practice verdict via useSignatureVerdict, arcade run end via arcadeFeedback), never from a game; why: one learned moment, presentation only.
 - RoundIntro renders optional definition `introLine(puzzle)`; why: fixed examples stay fixed while puzzle-specific facts still show.
 - TimerBar is the only countdown: accent ring in its existing 20px slot (on arcade play screens, centred in the 44px header with 18px seconds); PhoneShell owns 4px side safety (arcade play screens: none, edge to edge); why: preserve board space.
-- Room settings/draws exclude RETIRED_TYPES; practice retains them via allTypesInCategory. Why: retirement must not remove practice access.
+- Three shelves (catalogue.ts): RETIRED_TYPES are out of the app; PRACTICE_ONLY_TYPES are in Practice but never dealt; RANKED_OUT_TYPES are dealt but not in Ranked. A deal reads its games from dealPool.ts, never typesInCategory, and two games of a kind never follow each other (gameKinds.ts). Why: one switch per shelf, so every deal and list agree (docs/roster-moves-dec26.md).
 - gameNames owns display names; PuzzleType keys all logic. Why: renames cannot change saved rounds, assets, inputs or IDs.
 - Square puzzle arenas use container-sized squares and SVG viewBoxes with coordinate conversion for scaled input; why: boards must remain centred, square and correctly tappable at every arena size.
 - AnswerReveal's StoredScore alone prints scores ("Scoring…" while pending); reveal-score-check guards it. Why: local maths drifted from server scoring.

@@ -80,7 +80,7 @@ TanStack Start (React 19, file routes in `src/routes/`, server functions via `cr
 
 ## When you change…
 
-- **register or retire a game** → `bun scripts/game-catalogue.ts` (game-catalogue-check fails until it's run); a retired game goes in `RETIRED_TYPES` (`catalogue.ts`); category-pool-check pins the counts, so a registration or retirement updates its expected counts.
+- **register or retire a game** → `bun scripts/game-catalogue.ts` (game-catalogue-check fails until it's run); a retired game goes in `RETIRED_TYPES` (`catalogue.ts`), a practice only one in `PRACTICE_ONLY_TYPES`, and every dealt game has one kind in `gameKinds.ts` (roster-moves-check; `docs/roster-moves-dec26.md`); category-pool-check pins the counts, so a registration or retirement updates its expected counts.
 - **a new arcade game** → a line in `src/lib/duel/arcadeGroups.ts` and in `src/lib/duel/desktopModes.ts`, a `LIVE_BANDS` entry (`src/lib/arcade/liveBands.ts`), an arcade-standard entry (`scripts/arcade-standard/<type>.ts`, `STANDARD_ROSTER`, a page in `docs/arcade-standard/`) and sound cues in `src/lib/fx/manifest.ts` (`url: null` until a file exists, then `bun scripts/sound-cue-sheet.ts`).
 - **any new game** → a motif (`docs/design/game-motifs/motifs.py`, then `bun scripts/game-motifs-build.ts`), a `GAME_IDENTITY` entry (`src/lib/gameIdentity/games.data.ts`), a moment name (`src/lib/words/moments.ts`), a mood (`src/lib/games/moods.ts`); a name with a 9+ letter word needs a line in `TILE_NAME_BREAKS`.
 - **a game's look** → `bun scripts/shots/tile-scenes.ts <type>`; after re-exporting a tile `bun scripts/reveal-palette.ts`; posters `TILE_POSTER=1 bun scripts/shots/tile-scenes.ts`.

@@ -63,7 +63,7 @@ const cupFns = await import("../src/lib/tournaments/tournaments.functions");
 const passFns = await import("../src/lib/pass/pass.functions");
 const badgeFns = await import("../src/lib/badges/badges.functions");
 const { ukDayKey, ukDayWindow } = await import("../src/lib/duel/daily");
-const { isPlayable, PUZZLE_TYPES, puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
+const { isDealt, isPlayable, PUZZLE_TYPES, puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
 const { puzzleDef } = await import("../src/lib/duel/registry");
 const { gradeSubmission } = await import("../src/lib/duel/grade");
 const { perfectAnswer } = await import("./daily-tournaments-play-answers");
@@ -113,14 +113,14 @@ await section("daily: retired games", async () => {
       const order = dailyRoundOrder(kind, (i * 7919 + 17) & 0x7fffffff, last.length ? [last] : []);
       for (const t of order) {
         seen[kind].add(t);
-        if (!isPlayable(t)) bad++;
+        if (!isDealt(t)) bad++;
       }
       last = order;
     }
   }
-  const live = PUZZLE_TYPES.filter((t: string) => isPlayable(t)).length;
-  check(bad === 0, `4,000 days of each Daily: no retired game (${bad})`);
-  check(seen.puzzle.size + seen.arcade.size === live, `every live game can come up (${seen.puzzle.size} puzzles and ${seen.arcade.size} arcade of ${live})`);
+  const live = PUZZLE_TYPES.filter((t: string) => isDealt(t as never)).length;
+  check(bad === 0, `4,000 days of each Daily: no retired or practice only game (${bad})`);
+  check(seen.puzzle.size + seen.arcade.size === live, `every dealt game can come up (${seen.puzzle.size} puzzles and ${seen.arcade.size} arcade of ${live})`);
 });
 
 const DAYS = ["2026-12-24", "2026-12-25", "2026-12-27", "2027-03-28"];

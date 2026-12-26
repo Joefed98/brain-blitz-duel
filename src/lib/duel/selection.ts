@@ -1,19 +1,23 @@
 /**
  * Round selection for a room.
  *
- * Categories are host-selected in the lobby. Retired types are never drawn.
+ * Categories are host-selected in the lobby. Retired and practice only types
+ * are never drawn.
  * Spread six rounds evenly, or play all seven categories once when selected.
  * A single category is capped at its live pool to avoid duplicate games. The
  * room seed fixes which categories get the extras, the order (no category
  * twice in a row where possible) and every game drawn, so one seed always
- * deals the same room.
+ * deals the same room. Two games of the same kind never follow each other
+ * (gameKinds.ts, rooms dealt since 26 Dec 2026).
  *
  * The draw is weighted against what the host's group has just played, so four
  * rooms in a row come close to twenty-four different games.
  */
 
 import { randomBelow, shuffled, weightedPick, withSeededRandom } from "./random";
-import { typesInCategory } from "./catalogue";
+import { dealtTypesInCategory } from "./dealPool";
+import { withDealOptions, type DealOptions } from "./dealEra";
+import { apartFrom, dealApart } from "./gameKinds";
 import type { PuzzleCategory, PuzzleType, StoredPuzzleType } from "./types";
 import { normaliseCategories } from "./categories";
 
@@ -42,6 +46,8 @@ export interface RoundSelectionOptions {
   recent?: RecentRounds;
   /** Room seed for the category order; drawn fresh when omitted. */
   seed?: number;
+  /** An explicit era to deal in (checks and tools; dealEra.ts). Left out: the live deal. */
+  deal?: DealOptions;
 }
 
 /** Room seeds are 31-bit non-negative integers. */
@@ -75,12 +81,12 @@ export function roomRoundCount(categories: readonly PuzzleCategory[]): number {
 /** A legacy room cannot use more distinct games than its sole category holds. */
 function playableRoundCount(chosen: readonly PuzzleCategory[]): number {
   const rounds = roundCountFor(chosen.length);
-  return chosen.length === 1 ? Math.min(rounds, typesInCategory(chosen[0]!).length) : rounds;
+  return chosen.length === 1 ? Math.min(rounds, dealtTypesInCategory(chosen[0]!).length) : rounds;
 }
 
 /** Selected categories that have active games, in the standard order. */
 function playableCategories(categories: readonly PuzzleCategory[]): PuzzleCategory[] {
-  return normaliseCategories(categories).filter((category) => typesInCategory(category).length > 0);
+  return normaliseCategories(categories).filter((category) => dealtTypesInCategory(category).length > 0);
 }
 
 /** Keeps the game draw's random stream separate from the category-order stream. */
@@ -133,8 +139,9 @@ function pickType(
   category: PuzzleCategory,
   taken: readonly PuzzleType[],
   recent: RecentRounds,
+  apart: boolean,
 ): PuzzleType | null {
-  const all = shuffled(typesInCategory(category)).filter((type) => !taken.includes(type));
+  const all = shuffled(dealtTypesInCategory(category)).filter((type) => !taken.includes(type));
   if (all.length === 0) return null;
   const lastRoom = recent[0] ?? [];
   // A type played in the previous room is out — provided enough remain.
@@ -142,7 +149,7 @@ function pickType(
     (type) => !(lastRoom.includes(type) && all.length - 1 >= EXCLUDE_MIN_ALTERNATIVES),
   );
   const options = eligible.length > 0 ? eligible : all;
-  return weightedPick(options, (type) => recencyWeight(type, recent));
+  return weightedPick(apart ? apartFrom(taken.at(-1), options, all) : options, (type) => recencyWeight(type, recent));
 }
 
 /**
@@ -151,15 +158,21 @@ function pickType(
  * same seed and history always give the same rounds.
  */
 export function pickRoundOrder(options: RoundSelectionOptions = {}): PuzzleType[] {
+  return withDealOptions(options.deal, () => drawRoundOrder(options));
+}
+
+function drawRoundOrder(options: RoundSelectionOptions): PuzzleType[] {
   const recent = (options.recent ?? []).slice(0, RECENT_WEIGHTS.length);
   const seed = options.seed ?? newRoomSeed();
   const order = categoryOrderFor(options.categories ?? [], seed);
-  return withSeededRandom((seed ^ GAME_DRAW_SALT) >>> 0, () => {
-    const types: PuzzleType[] = [];
-    for (const category of order) {
-      const type = pickType(category, types, recent);
-      if (type) types.push(type);
-    }
-    return types;
-  });
+  return dealApart(seed, (drawSeed, apart) =>
+    withSeededRandom((drawSeed ^ GAME_DRAW_SALT) >>> 0, () => {
+      const types: PuzzleType[] = [];
+      for (const category of order) {
+        const type = pickType(category, types, recent, apart);
+        if (type) types.push(type);
+      }
+      return types;
+    }),
+  );
 }

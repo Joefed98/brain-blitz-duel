@@ -753,3 +753,12 @@
   (`tierHeld`: the short form when that tier was reached earlier in the season). 22 new cue slots, `url: null`
   (`docs/sound-cues/room.md`). Tools: `scripts/moment-stage/` (`compare.ts` beside the signed scenes frame by frame, `pace.ts`
   for the frame rate, `film.ts` for before / signed / built clips), `scripts/shots/room-moments-shots.ts`.
+
+## Practice only games, Rummy Rush out of Ranked, and the kind rule (26 Dec 2026)
+
+- Every deal reads its games from `src/lib/duel/dealPool.ts`: no retired game, no practice only game, and in Ranked none of
+  `RANKED_OUT_TYPES` (Rummy Rush). A tournament's duels are not Ranked, so they still deal it.
+- **The kind rule** (`src/lib/duel/gameKinds.ts`): no two games of the same kind back to back in a room, a Ranked or
+  tournament match, a Daily or a multi-game challenge. A clash is drawn again on a seed made from the room's own.
+- The era before both is `preRosterMoves` in `DEAL_PINS`. roster-moves-check deals 21,638 recorded rooms in it and gets every one
+  back (`scripts/fixtures/roster-moves-deals.json`, recorded on 580bb7eef). Page: `docs/roster-moves-dec26.md`.

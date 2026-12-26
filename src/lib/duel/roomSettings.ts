@@ -25,7 +25,8 @@ import { typesAlsoIn } from "./alsoIn";
 import { CLASSIC, checkFormat, encodeFormat, isClassic, readFormat, roomFormatsOn, validateFormat, type RoomFormat } from "./roomFormats/format";
 import { arcadeGroupInfo, arcadeGroupOf, arcadeGroupTypes, type ArcadeGroup } from "./arcadeGroups";
 import { normaliseCategories } from "./categories";
-import { puzzleDef, shownTimeLimitMs, typesInCategory } from "./catalogue";
+import { puzzleDef, shownTimeLimitMs } from "./catalogue";
+import { dealtTypesInCategory, inDealPool } from "./dealPool";
 import { roomRoundCount } from "./selection";
 import type { PuzzleCategory, PuzzleType } from "./types";
 
@@ -58,6 +59,8 @@ export interface RoomSettings {
    * (Pull!, a Speed puzzle also in Sports) never joins an "All arcade" match. Rooms leave it out and deal as before.
    */
   pool?: "puzzles" | "arcade";
+  /** Ranked matches only (never stored): leaves out the games Ranked doesn't deal (catalogue.ts RANKED_OUT_TYPES). */
+  ranked?: boolean;
   /**
    * The room's level (phase 2 step 4, docs/design/difficulty/README.md): every player's rounds are dealt at it; a game
    * that doesn't offer it plays Normal. Left out (and never stored) at Normal, so every room saved before levels reads
@@ -126,17 +129,17 @@ export function mainPickOf(type: PuzzleType): RoomPick | null {
 }
 
 /**
- * A pick's room-eligible games (active, not retired), in registry / group order, then the games listed also in it
+ * A pick's room-eligible games (dealPool.ts: not retired, not practice only), in registry / group order, then the games listed also in it
  * (alsoIn.ts, 3 Nov 2026) whose main pick is not among `picks` (a room with both counts such a game once, under
  * its main category). `picks` defaults to this pick alone.
  */
 export function pickTypes(pick: RoomPick, picksIn?: readonly RoomPick[]): PuzzleType[] {
   // Callers may pass pickTypes straight to map / flatMap (an index arrives here): anything but a list is "this pick alone".
   const picks: readonly RoomPick[] = Array.isArray(picksIn) ? picksIn : [pick];
-  const main = isArcadePick(pick) ? arcadeGroupTypes(pick) : typesInCategory(pick);
+  const main = isArcadePick(pick) ? arcadeGroupTypes(pick).filter(inDealPool) : dealtTypesInCategory(pick);
   const also = typesAlsoIn(pick).filter((t) => {
     const home = mainPickOf(t);
-    return home !== null && !picks.includes(home) && !main.includes(t);
+    return inDealPool(t) && home !== null && !picks.includes(home) && !main.includes(t);
   });
   return [...main, ...also];
 }

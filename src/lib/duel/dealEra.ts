@@ -506,6 +506,11 @@ export const DEAL_PINS = {
   snakePreLoops: { texts: false },
   /** goldrush.server.ts: Gold Rush goldrushRev 2 (the surface depot), before goldrushRev 3 (the deep dig, 23 Dec 2026). */
   goldrushPreDeep: { texts: false },
+  /**
+   * dealPool.ts and gameKinds.ts: which games a set of rounds holds, before the roster moves and the kind rule (26 Dec 2026).
+   * Slider and the practice only games are dealt, Rummy Rush is in Ranked, and two games of a kind may follow each other.
+   */
+  preRosterMoves: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

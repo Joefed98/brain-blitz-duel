@@ -3,7 +3,7 @@ import { useMemo } from "react";
 
 import { CATEGORY_ORDER, PUZZLE_CATEGORIES, STANDARD_CATEGORIES } from "@/lib/duel/categories";
 import { challengeRoundChoices } from "@/lib/duel/challenge";
-import { typesInCategory } from "@/lib/duel/catalogue";
+import { dealtTypesInCategory } from "@/lib/duel/dealPool";
 import type { PuzzleCategory } from "@/lib/duel/types";
 import { Button, Chip, Input, LoadingMark, Panel, Segmented } from "@/design/components";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
@@ -103,7 +103,7 @@ export function ChallengeCreate({
               tint
               selected={categories.includes(category)}
               disabled={
-                (!typesInCategory(category).length && !categories.includes(category)) ||
+                (!dealtTypesInCategory(category).length && !categories.includes(category)) ||
                 (categories.length === 1 && categories.includes(category))
               }
               onClick={() =>

@@ -607,7 +607,7 @@ export async function createDealtMatchRoom(
   input: { format: RatedFormat; choice: RatedChoice; userIds: readonly string[]; displayNames?: readonly (string | null)[]; rated?: boolean; waitMs?: number },
   nowMs: number,
 ): Promise<{ id: string; code: string }> {
-  const settings = matchSettings(input.format, input.choice);
+  const settings = matchSettings(input.format, input.choice, input.rated === true);
   const { newRoomSeed } = await import("@/lib/duel/selection");
   const { buildRoomPuzzles } = await import("@/lib/duel/generate.server");
   const { drawUnblockRow } = await import("@/lib/duel/unblock.server");

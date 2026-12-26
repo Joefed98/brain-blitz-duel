@@ -64,6 +64,7 @@ import { randomBelow } from "./random";
 import { isPlayable, puzzleDef, puzzlePrepMs, puzzleTimeLimitMs } from "./registry";
 import { mergePuzzle } from "./secrets";
 import { newRoomSeed, pickRoundOrder } from "./selection";
+import { dealApart, sameKind } from "./gameKinds";
 import { isSettingsRoom, readRoomSettings } from "./roomSettings";
 import { roomTieRounds } from "./tieBreak";
 import type { UnblockBankRow } from "./unblock.server";
@@ -133,16 +134,20 @@ export function challengeRoundOrder(
   rounds: number,
   seed: number,
 ): PuzzleType[] {
-  const order = pickRoundOrder({ categories, seed }).slice(0, rounds);
-  for (let k = 1; order.length < rounds && k <= 12; k++) {
-    const more = pickRoundOrder({
-      categories,
-      seed: (seed + k * 0x9e37_79b1) & 0x7fff_ffff,
-      recent: [order],
-    });
-    for (const type of more) if (order.length < rounds && !order.includes(type)) order.push(type);
-  }
-  return order;
+  // The joins between the draws keep to the kind rule too (gameKinds.ts).
+  return dealApart(seed, (drawSeed, apart) => {
+    const order = pickRoundOrder({ categories, seed: drawSeed }).slice(0, rounds);
+    for (let k = 1; order.length < rounds && k <= 12; k++) {
+      const more = pickRoundOrder({
+        categories,
+        seed: (drawSeed + k * 0x9e37_79b1) & 0x7fff_ffff,
+        recent: [order],
+      });
+      for (const type of more)
+        if (order.length < rounds && !order.includes(type) && !(apart && sameKind(order.at(-1), type))) order.push(type);
+    }
+    return order;
+  });
 }
 
 /** Deals one challenge: the order, then every puzzle on the challenge's seed, as a room's start does. */

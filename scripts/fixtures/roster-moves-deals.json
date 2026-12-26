@@ -1,0 +1,364 @@
+{
+ "commit": "580bb7eef",
+ "groups": {
+  "room, 1 picks": {
+   "rooms": 62,
+   "sha": "233d7e0d5f957f89291195c7",
+   "first": [
+    "wordsearch",
+    "tilegrid",
+    "wordslide"
+   ]
+  },
+  "room, 2 picks": {
+   "rooms": 330,
+   "sha": "121245a62e71e0c1a3ca6fd4",
+   "first": [
+    "numpyramid",
+    "letterwheel",
+    "numline"
+   ]
+  },
+  "room, 3 picks": {
+   "rooms": 990,
+   "sha": "07874eb4a188d4093cac1971",
+   "first": [
+    "strikeout",
+    "numpyramid",
+    "chain"
+   ]
+  },
+  "room, 4 picks": {
+   "rooms": 1980,
+   "sha": "59b51ca2fe841d81d41d3625",
+   "first": [
+    "numhunt",
+    "checkout",
+    "swapword"
+   ]
+  },
+  "room, 5 picks": {
+   "rooms": 2772,
+   "sha": "f63c17a7255ef19538d95d52",
+   "first": [
+    "chain",
+    "cups",
+    "kakuro"
+   ]
+  },
+  "room, 6 picks": {
+   "rooms": 2772,
+   "sha": "35cd8cf447ea76d34b473f1a",
+   "first": [
+    "iceslide",
+    "tilegrid",
+    "kakuro"
+   ]
+  },
+  "room, 7 picks": {
+   "rooms": 1980,
+   "sha": "73120ceabba4a8d5291bb4a9",
+   "first": [
+    "snake",
+    "whack",
+    "wordsmith"
+   ]
+  },
+  "room, 8 picks": {
+   "rooms": 990,
+   "sha": "9531cc7e03632d8e6f838576",
+   "first": [
+    "touchdown",
+    "pairmatch",
+    "fillomino"
+   ]
+  },
+  "room, 9 picks": {
+   "rooms": 330,
+   "sha": "42e3f30819d987e263549fb5",
+   "first": [
+    "untangle",
+    "bullseye",
+    "minesweeper"
+   ]
+  },
+  "room, 10 picks": {
+   "rooms": 66,
+   "sha": "e08787a0d988edb7d7232b9a",
+   "first": [
+    "swing",
+    "numpyramid",
+    "wavefront"
+   ]
+  },
+  "room, 11 picks": {
+   "rooms": 6,
+   "sha": "2a0f2700eee67b916f1ba174",
+   "first": [
+    "rummy",
+    "safe",
+    "checkout"
+   ]
+  },
+  "room, word": {
+   "rooms": 168,
+   "sha": "47cf3e170697510e00d669b8",
+   "first": [
+    "wordthief",
+    "swapword",
+    "wordsearch"
+   ]
+  },
+  "room, number": {
+   "rooms": 96,
+   "sha": "1812c0ddf18e7f7c4c6c8dfc",
+   "first": [
+    "kakuro",
+    "target",
+    "numline"
+   ]
+  },
+  "room, speed": {
+   "rooms": 144,
+   "sha": "6e86d7db6659d663435e0c94",
+   "first": [
+    "snap",
+    "chain",
+    "tendrop"
+   ]
+  },
+  "room, attention": {
+   "rooms": 120,
+   "sha": "5dfe916c6da7cbd825e4a267",
+   "first": [
+    "maze",
+    "spotdiff",
+    "bomb"
+   ]
+  },
+  "room, pattern": {
+   "rooms": 240,
+   "sha": "71c82e152f2ba8614d12de64",
+   "first": [
+    "push",
+    "blockparty",
+    "trio"
+   ]
+  },
+  "room, logic": {
+   "rooms": 240,
+   "sha": "8f0554700939a1d88e48be5a",
+   "first": [
+    "shikaku",
+    "lightup",
+    "codebreaker"
+   ]
+  },
+  "room, retro": {
+   "rooms": 240,
+   "sha": "0ff4258c43c718bca74b1506",
+   "first": [
+    "goldrush",
+    "burst",
+    "rally"
+   ]
+  },
+  "room, sports": {
+   "rooms": 240,
+   "sha": "66efa7d34a0b5a9ef39407a2",
+   "first": [
+    "racing",
+    "slipstream",
+    "bintoss"
+   ]
+  },
+  "room, cards": {
+   "rooms": 120,
+   "sha": "20481c28651e71b014487de9",
+   "first": [
+    "fivehands",
+    "tripeaks",
+    "mahjong"
+   ]
+  },
+  "room, action": {
+   "rooms": 240,
+   "sha": "bd22025119c9c9c2cd754577",
+   "first": [
+    "divide",
+    "skyline",
+    "reactor"
+   ]
+  },
+  "room, strategy": {
+   "rooms": 96,
+   "sha": "ddfc73c15434d4cd7e119bbd",
+   "first": [
+    "circuit",
+    "bubble",
+    "tilt"
+   ]
+  },
+  "room, mixed": {
+   "rooms": 240,
+   "sha": "2f55f240cea9c4f983e1a041",
+   "first": [
+    "blueprint",
+    "swapword",
+    "inkbridge"
+   ]
+  },
+  "room, puzzles": {
+   "rooms": 240,
+   "sha": "4323ca19e16ffa1dc9bd4090",
+   "first": [
+    "maze",
+    "numline",
+    "wordsearch"
+   ]
+  },
+  "room, arcade": {
+   "rooms": 240,
+   "sha": "57c8e843c0b1c0312d0d9370",
+   "first": [
+    "blockfall",
+    "homerun",
+    "bubble"
+   ]
+  },
+  "room, old settings": {
+   "rooms": 1016,
+   "sha": "0b69ec08901a75fe916d61ac",
+   "first": [
+    "strikeout",
+    "wordhunt",
+    "wordsearch",
+    "tilegrid",
+    "wordthief",
+    "letterwheel"
+   ]
+  },
+  "daily, puzzle": {
+   "rooms": 730,
+   "sha": "a6d47f3b5435721114bef039",
+   "first": [
+    "checkout",
+    "untangle",
+    "spotdiff",
+    "minesweeper",
+    "wordsmith",
+    "snap"
+   ]
+  },
+  "daily, arcade": {
+   "rooms": 730,
+   "sha": "38042fafbe9daf99e91093d2",
+   "first": [
+    "racing",
+    "downhill",
+    "minigolf"
+   ]
+  },
+  "challenge, 3 rounds": {
+   "rooms": 254,
+   "sha": "b6613fdbfd31d5ae073b35aa",
+   "first": [
+    "wordthief",
+    "swapword",
+    "strikeout"
+   ]
+  },
+  "challenge, 5 rounds": {
+   "rooms": 254,
+   "sha": "1d3ac27329af2063b91ef702",
+   "first": [
+    "wordslide",
+    "wordsmith",
+    "wordthief",
+    "swapword",
+    "wordsearch"
+   ]
+  },
+  "challenge, 10 rounds": {
+   "rooms": 254,
+   "sha": "8d4fddde07f4fe73929b680b",
+   "first": [
+    "letterwheel",
+    "wordslide",
+    "wordhunt",
+    "wordsearch",
+    "tilegrid",
+    "wordthief",
+    "swapword",
+    "wordsmith",
+    "strikeout"
+   ]
+  },
+  "match, bo3 (3)": {
+   "rooms": 280,
+   "sha": "b08862e419906a679b115a86",
+   "first": [
+    "swapword",
+    "flip",
+    "wavefront"
+   ]
+  },
+  "match, bo5 (5)": {
+   "rooms": 280,
+   "sha": "b567cd802dfcfa48200b789a",
+   "first": [
+    "bomb",
+    "slipstream",
+    "nightshift",
+    "fivehands",
+    "fences"
+   ]
+  },
+  "match, bo7 (7)": {
+   "rooms": 280,
+   "sha": "36be9b049941d4a8c2d8f3d8",
+   "first": [
+    "circuit",
+    "breaker",
+    "downhill",
+    "rummy",
+    "vertigo",
+    "lightup",
+    "truecolours"
+   ]
+  },
+  "match, ffa4 (3)": {
+   "rooms": 280,
+   "sha": "23cb9133c64d155c05878216",
+   "first": [
+    "homerun",
+    "inkbridge",
+    "touchdown"
+   ]
+  },
+  "match, ffa8 (3)": {
+   "rooms": 280,
+   "sha": "b9b0c642a289801ca8b2762b",
+   "first": [
+    "inkbridge",
+    "numhunt",
+    "fivehands"
+   ]
+  },
+  "the picks' games": {
+   "rooms": 2058,
+   "sha": "d9b0572a05561aaaa344ba0c",
+   "first": [
+    "wordsmith",
+    "tilegrid",
+    "wordslide",
+    "wordhunt",
+    "wordsearch",
+    "letterwheel",
+    "strikeout",
+    "swapword",
+    "wordthief"
+   ]
+  }
+ }
+}

@@ -15,7 +15,6 @@ export interface MomentWord {
 export const PERFECT_MOMENTS = {
   wordsmith: { name: "Every tile", kept: false },
   tilegrid: { name: "Locked in", kept: false },
-  wordslide: { name: "On par", kept: false },
   wordhunt: { name: "Long trace", kept: false },
   wordsearch: { name: "Sharp eye", kept: false },
   letterwheel: { name: "Full wheel", kept: false },

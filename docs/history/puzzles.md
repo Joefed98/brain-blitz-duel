@@ -668,3 +668,11 @@ second. From `wordHuntRev 8` the phone sends them (`forageTimesTarget`, `Feedbac
 
 Check: `scripts/forage-clock-check.tsx` (700 grades recorded on 7 before the change, `scripts/forage-rev7-record.ts`; the
 same boards; the phone's own wrapper; every banked board at 200, ended early and at the buzzer).
+
+## Slider retired; Hanoi, Ringer and True Colours practice only (26 Dec 2026)
+
+- **Slider** (`wordslide`) is out of all new play: it is in `RETIRED_TYPES`, with migration `20261226120000_slider_retired.sql`
+  for the database's list and star total (321, 107 playable games). Stored rounds, stars, bests and completed challenges are
+  kept and still replay and grade. No stamp changed.
+- **Hanoi, Ringer and True Colours** are the first practice only games (`PRACTICE_ONLY_TYPES`): in Practice as before, never
+  dealt. The shelves, the kinds and the proof are in `docs/roster-moves-dec26.md`.

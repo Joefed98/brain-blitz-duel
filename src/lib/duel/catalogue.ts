@@ -114,7 +114,20 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   // Joe's decision (22 Dec 2026, docs/gameplay/games/reaction.md; made 24 Dec): Flash is out of all new play now Hundred Metres
   // and True Colours are in. Its stored rounds replay and grade as before.
   "reaction",
+  // Joe's decision (26 Dec 2026, docs/roster-moves-dec26.md): Slider. Its stored rounds replay and grade as before.
+  "wordslide",
 ]);
+
+/**
+ * Practice only (Joe, 26 Dec 2026; docs/roster-moves-dec26.md): playable in Practice, where its stars, bests, challenges and
+ * packs count as any game's, but never dealt in new rooms, Ranked, the Daily, tournaments or multi-game friend challenges.
+ * Deals read it through dealPool.ts. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
+ * comments in RETIRED_TYPES that say "practice only" mean retired.)
+ */
+export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours"]);
+
+/** Dealt everywhere but Ranked (Joe, 26 Dec 2026). A practice only game needs no line here. */
+export const RANKED_OUT_TYPES = new Set<PuzzleType>(["rummy"]);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
 export const ARCADE_PHASE_SLACK_MS = 3000;
@@ -195,7 +208,7 @@ export function isLiveType(type: unknown): type is PuzzleType {
   return typeof type === "string" && Object.prototype.hasOwnProperty.call(PUZZLE_CATALOGUE, type);
 }
 
-/** True for types kept only for practice. */
+/** True for a retired game: out of the app, Practice included (practice only games are PRACTICE_ONLY_TYPES). */
 export function isRetired(type: PuzzleType): boolean {
   // Read from the set itself (the one switch), so nothing can disagree with it.
   return RETIRED_TYPES.has(type);
@@ -207,6 +220,16 @@ export function isRetired(type: PuzzleType): boolean {
  */
 export function isPlayable(type: unknown): type is PuzzleType {
   return isLiveType(type) && !isRetired(type);
+}
+
+/** True for a playable game that new rounds are dealt from: not retired and not practice only (deals ask dealPool.ts). */
+export function isDealt(type: PuzzleType): boolean {
+  return isPlayable(type) && !PRACTICE_ONLY_TYPES.has(type);
+}
+
+/** True for a game Ranked deals. */
+export function isRanked(type: PuzzleType): boolean {
+  return isDealt(type) && !RANKED_OUT_TYPES.has(type);
 }
 
 /** Every type still in rotation. */
@@ -225,7 +248,7 @@ export function puzzleCategories(): PuzzleCategory[] {
   return Array.from(new Set(ACTIVE_PUZZLE_TYPES.map((t) => PUZZLE_CATALOGUE[t].category)));
 }
 
-/** Non-retired types in a category — what every draw and list reads. */
+/** Non-retired types in a category, practice only games included: what every list reads. A deal reads dealPool.ts. */
 export function typesInCategory(category: PuzzleCategory): PuzzleType[] {
   return ACTIVE_PUZZLE_TYPES.filter((t) => PUZZLE_CATALOGUE[t].category === category);
 }
