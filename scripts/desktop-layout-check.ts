@@ -245,9 +245,9 @@ function probe() {
       let softwareVault = false;
       // Changed for the comebacks (#767, 18 Dec 2026): Turntable's and Ball Tracker's 3D canvases (rg-3d, bt-3d) are three.js canvases like
       // the Safe vault's, drawn by the host at SOFTWARE_RATIO (0.7, src/lib/three/host.ts) of the ratio on a software renderer.
-      // Changed 25 Dec 2026 (Joe's standing rule): so are the arcade stages' (data-three-view, data-arena-3d), in 3D for everyone since
-      // 24 December; before: only those three.
-      if (c.matches("canvas.sc-canvas, canvas.rg-3d, canvas.bt-3d, canvas[data-three-view], canvas[data-arena-3d]")) {
+      // Changed with Joe's approval, 26 Dec 2026: so are the arcade stages' (data-three-view), in 3D for everyone since 24 December;
+      // before: only those three.
+      if (c.matches("canvas.sc-canvas, canvas.rg-3d, canvas.bt-3d, canvas[data-three-view]")) {
         const gl = c.getContext("webgl2");
         if (gl) {
           const info = gl.getExtension("WEBGL_debug_renderer_info");
