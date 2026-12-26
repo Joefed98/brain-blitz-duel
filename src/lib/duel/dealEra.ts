@@ -511,7 +511,7 @@ export const DEAL_PINS = {
    * homerunRev 9, Rainbow Bridge inkRev 19 and Mahjong Solitaire mahjongRev 6, before curlRev 8, downhillRev 4, homerunRev 10,
    * inkRev 20 and mahjongRev 7. Checks written for those stamps pin it.
    */
-  arcadePreB: { texts: false },
+  arcadePreB: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

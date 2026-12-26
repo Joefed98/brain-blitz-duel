@@ -13,7 +13,7 @@
  * generated from those constants). A retune that moves a number fails here.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { MAHJONG_BRIDGE_RULES, MAHJONG_STD_SPEC } from "../src/lib/arcade/mahjong";
+import { MAHJONG_STD_SPEC, MAHJONG_TWO_SECONDS } from "../src/lib/arcade/mahjong";
 import { TP_LEVEL_RULES_V4, TP_V4_PAR_SLACK } from "../src/lib/arcade/cards/tripeaks";
 import { RACING_SECTORS } from "../src/lib/arcade/racing";
 import { readFileSync } from "node:fs";
@@ -295,7 +295,8 @@ function expectations(): Record<string, Expect> {
     "freecell.card-sharp": { say: [[32, withinS("freecell", "Speed")]] },
     // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): Tile rush is a Hard goal, so its number is
     // Hard's own speed rule, not Normal's 65 s. Since 22 Dec 2026 (mahjongRev 6): full by 75 s, MAHJONG_BRIDGE_RULES.hard.
-    "mahjong.tile-rush": { say: [[75, MAHJONG_BRIDGE_RULES.hard.speedFullS]] },
+    // Since 26 Dec 2026 (mahjongRev 7): the whole clock, MAHJONG_TWO_SECONDS.
+    "mahjong.tile-rush": { say: [[75, MAHJONG_TWO_SECONDS]] },
     // Changed with Joe's approval, 13 Nov 2026: Minefield's minesRev 2 is full by 37 s (the near-perfect median clear on 20 mines).
     // Changed with Joe's approval, 13 Nov 2026: Minefield's minesRev 2 is full by 37 s (the near-perfect median clear on 20 mines).
     // Joe, 16 Nov 2026: Normal (minesRev 3) keeps 37 s too, so the number is unchanged.

@@ -1729,3 +1729,7 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   under the 2D painter's own light layer (`bastionValley3d.ts`, `orbitSun3d.ts`). The painter lists each model's place and size
   and leaves it out, so both views draw everything where the sim has it.
 - **Arcade playthrough audit** (24-25 Dec 2026, display only, no stamp): all 48 games played in the real app with the tools in `scripts/audit/playthrough/` (not checks); faults, pictures and what was left in `docs/audit-dec24/playthrough-arcade.md`.
+- **Mahjong Solitaire mahjongRev 7** (26 Dec 2026, "Game changes, Arcade B"; `docs/arcade-standard/mahjong.md`): 24 pairs round
+  two bridges in 75 s at every level (mahjongRev 6: 56 to 88 tiles, 120 s), Pairs 144 + Speed 56. Three 48-tile stacks; either
+  bridge can go first and one is quicker; a tap under a bridge shows its gold-capped pair and what is on it. Own proved deals
+  (`mahjongTwoDeals.server.ts`); mahjong-two-check; the pin `arcadePreB` deals mahjongRev 6.

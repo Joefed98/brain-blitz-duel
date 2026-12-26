@@ -11,7 +11,7 @@
 import { signedView, SIGNED_W, type SignedBox } from "../src/lib/arcade/cards/signedDeck.renderer";
 import { freecellGameAt, FC_REV_COSTS, type FcState } from "../src/lib/arcade/cards/freecell";
 import { fcSignedButtons, fcSignedLayout } from "../src/lib/arcade/cards/freecellSigned.renderer";
-import { mahjongGameAt, mahjongLayoutFor, MAHJONG_REV_BRIDGES } from "../src/lib/arcade/mahjong";
+import { mahjongGameAt, mahjongLayoutFor, MAHJONG_REV_BRIDGES, MAHJONG_TWO_STACKS } from "../src/lib/arcade/mahjong";
 import { mahjongSignedButtons, mahjongSignedRect, mahjongSignedTable } from "../src/lib/arcade/cards/mahjongSigned.renderer";
 import { TP_CARDS } from "../src/lib/arcade/cards/tripeaks";
 import { summitCardBox, summitTable } from "../src/lib/arcade/cards/tripeaksSigned.renderer";
@@ -56,6 +56,11 @@ for (const [w, h] of SCREENS) {
     const mt = mahjongSignedTable(table.h, table.u);
     lay.slots.forEach((_, i) => clear(`Mahjong ${level}, tile ${i}`, mahjongSignedRect(i, lay, mt)));
     for (const b of mahjongSignedButtons(mj, table.h, table.u)) clear(`Mahjong ${level}, ${b.label}`, b.box);
+    // mahjongRev 7 (26 Dec 2026): each of its three stacks.
+    MAHJONG_TWO_STACKS.forEach(({ layout }, n) => {
+      const at = mahjongSignedTable(table.h, table.u, layout);
+      layout.slots.forEach((_, i) => clear(`Mahjong stack ${n + 1}, tile ${i}`, mahjongSignedRect(i, layout, at)));
+    });
 
     const dealt = rummyGameAt(level, RUMMY_REV_PAR).init(7);
     for (const [name, state] of [["seven cards", dealt], ["eight cards", rummyApplyDraw(dealt, RUMMY_FROM_STOCK)!]] as const) {

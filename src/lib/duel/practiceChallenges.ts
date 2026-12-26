@@ -77,8 +77,8 @@ export interface GradedRun {
 const STD_PART_LINE = /^([^:→]+): .* → (-?\d+) of (\d+)$/;
 
 function partLine(extra: Record<string, unknown> | null | undefined, label: string): { points: number; max: number } | null {
-  // mahjongRev 6 (22 Dec 2026) has no Shuffle part: "Clean sweep" (id mahjong.no-shuffle) reads the pairs on the scale it was set on (150 and 20).
-  if (extra?.["mahjongRev"] === 6 && (label === "Pairs" || label === "No shuffles")) {
+  // mahjongRev 6 (22 Dec 2026) and 7 have no Shuffle part: "Clean sweep" (id mahjong.no-shuffle) reads the pairs on the scale it was set on (150 and 20).
+  if ((extra?.["mahjongRev"] === 6 || extra?.["mahjongRev"] === 7) && (label === "Pairs" || label === "No shuffles")) {
     const max = label === "Pairs" ? 150 : 20;
     const pairs = Number(extra["pairs"]);
     const of = Number(extra["of"]);
@@ -260,6 +260,8 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
     const seconds = extra["clearedSeconds"];
     return extra["cleared"] === true && typeof seconds === "number" ? falling(30, Math.ceil(seconds), 75, 120) : 0;
   }
+  // mahjongRev 7 (26 Dec 2026) runs 75 s in all, so any Hard clear is one "within 75 s".
+  if (extra["mahjongRev"] === 7 && label === "Speed") return extra["cleared"] === true ? 30 : 0;
   if (extra["freecellRev"] === 7 || extra["freecellRev"] === 8) {
     if (label === "Cards") {
       const home = count("home");

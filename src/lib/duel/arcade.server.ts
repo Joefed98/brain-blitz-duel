@@ -55,7 +55,7 @@ import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, B
 import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_REFILL, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
-import { MAHJONG_BRIDGE_RULES, mahjongBridgeLevel, MAHJONG_REV_BRIDGES, mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_TURTLE_DEALS } from "@/lib/arcade/mahjong";
+import { MAHJONG_BRIDGE_RULES, mahjongBridgeLevel, MAHJONG_REV_BRIDGES, MAHJONG_REV_TWO, mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_TURTLE_DEALS } from "@/lib/arcade/mahjong";
 import { SNIP_REV_TARGET, SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS } from "@/lib/arcade/skyline";
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, TILT_REV_PLATES, isTiltLevel } from "@/lib/arcade/tilt";
@@ -129,6 +129,7 @@ import { FH_DRAFT_SECONDS, FH_REV_DRAFT, fhDraftLevelOf } from "@/lib/arcade/car
 import { FH_DRAFT_DECKS } from "./fiveHandsDraftDecks.server";
 import { MAHJONG_EXPERT_DEALS, MAHJONG_HARD_DEALS } from "./mahjongExpertDeals.server";
 import { MAHJONG_BRIDGE_DEALS } from "./mahjongBridgeDeals.server";
+import { MAHJONG_TWO_DEALS } from "./mahjongTwoDeals.server";
 import { ARCADE_PHASE_SLACK_MS } from "./catalogue";
 import { PY_REV, PY_REV_OC, PY_REV_ROWS, PY_REV_SHARE, PY_REV_UNDO_OUT } from "@/lib/arcade/cards/pyramid";
 import { GS_REV } from "@/lib/arcade/cards/golfSol";
@@ -141,6 +142,7 @@ import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfall6DealSeed } from "./blockfallDealV6.server";
 import { breaker16DealSeed } from "./breakerDealV16.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
+import { MAHJONG_TWO_TIME_MS } from "./types";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, FP_RUN_TICKS } from "@/lib/arcade/flight10";
@@ -661,6 +663,12 @@ export function generateMahjong(level?: Level): MahjongPuzzleData {
   // level on its own proved deals. Checks written for the stamps before pin mahjongPreBridges (or an older Mahjong pin).
   if (!(["mahjongPreBridges", "mahjongPreTurtle", "mahjongPreOvercharge", "d6PreLevels"] as const).some((pin) => dealPinned(pin))) {
     const name = mahjongBridgeLevel(level);
+    // mahjongRev 7 (26 Dec 2026, "Game changes, Arcade B"): 24 pairs round two bridges on a 75 s clock, on its own proved
+    // deals. Checks written for mahjongRev 6 pin arcadePreB.
+    if (!dealPinned("arcadePreB")) {
+      const two = MAHJONG_TWO_DEALS[name];
+      return { type: "mahjong", seed: two[randomBelow(two.length)]!, mahjongRev: MAHJONG_REV_TWO, timeLimitMs: MAHJONG_TWO_TIME_MS };
+    }
     const deals = MAHJONG_BRIDGE_DEALS[name];
     return { type: "mahjong", seed: deals[randomBelow(deals.length)]!, mahjongRev: MAHJONG_REV_BRIDGES, timeLimitMs: MAHJONG_BRIDGE_RULES[name].seconds * 1000 + ARCADE_PHASE_SLACK_MS } as MahjongPuzzleData;
   }

@@ -1342,8 +1342,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("minesweeper", `Each mine hit costs ${MINES_HIT_COST}.`),
     },
-    // mahjongRev 6 (22 Dec 2026, docs/gameplay/games/mahjong.md): keystones and bridges, no Shuffle, no Overcharge; the rounds before keep their help.
-    mahjong: !(["mahjongPreBridges", "mahjongPreTurtle", "mahjongPreOvercharge", "d6PreLevels"] as const).some((pin) => dealPinned(pin)) ? {
+    // mahjongRev 7 (26 Dec 2026, docs/arcade-standard/mahjong.md): 24 pairs round two bridges in 75 s.
+    mahjong: !(["arcadePreB", "mahjongPreBridges", "mahjongPreTurtle", "mahjongPreOvercharge", "d6PreLevels"] as const).some((pin) => dealPinned(pin)) ? {
+      goal: "Lift both bridges and clear all 24 pairs.",
+      how: [
+        { action: "Tap two matching tiles", detail: "to take them away. Only free tiles go: nothing on top, and open on the left or right." },
+        { action: "Two gold bridges", detail: "hold down half the stack. Take the two gold-capped tiles with a bridge’s mark to lift it." },
+        { action: "Which bridge first?", detail: "Look at the tiles under each bar. Lift the one whose tiles you can match straight away." },
+        { action: "Tap under a bridge", detail: "to see its two gold-capped tiles and what is in their way. Hold the second tile of a pair to see what taking it would free." },
+        { action: "Undo and Reset", detail: "are free and as often as you like; the clock keeps running.", helpOnly: true },
+        { action: "Either bridge can go first.", detail: "Both ways can clear the stack, but one is quicker. The other leaves you short of pairs.", helpOnly: true },
+        { action: "Gold-capped tiles", detail: "match only each other. Once a bridge is up, the tiles under it are ordinary tiles.", helpOnly: true },
+        { action: "Four of the same face?", detail: "Take the two that free the most tiles.", helpOnly: true },
+        { action: "No free pair left?", detail: "Undo and try another way. There is no Shuffle, and every stack can be cleared.", helpOnly: true },
+        { action: "Undo a gold-capped pair", detail: "and its bridge comes back down. A pair counts while it is off the board, so taking it again earns nothing more.", helpOnly: true },
+        { action: "At the buzzer", detail: "you keep the points for the pairs you have taken away.", helpOnly: true },
+        { action: "Faces:", detail: "dots, bamboo and characters 1–9, the four winds and three dragons; a face matches only itself.", helpOnly: true },
+        { action: "Levels:", detail: "Every level has 48 tiles, two bridges and 75 seconds. Easy starts with all four gold-capped tiles free, and hints cost nothing. On Normal one of each two has something in its way. On Hard all four do. Expert buries them deepest, and more faces appear four times.", helpOnly: true },
+      ],
+      score: liveStdHelp("mahjong"),
+    } : !(["mahjongPreBridges", "mahjongPreTurtle", "mahjongPreOvercharge", "d6PreLevels"] as const).some((pin) => dealPinned(pin)) ? {
+      // mahjongRev 6 (22 Dec 2026, docs/gameplay/games/mahjong.md): keystones and bridges, no Shuffle, no Overcharge; the rounds before keep their help.
       goal: "Release the bridges and clear every matching pair.",
       how: [
         { action: "Tap two matching tiles", detail: "to take them away." },

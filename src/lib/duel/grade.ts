@@ -2717,7 +2717,7 @@ function gradeUnderRev(
         mahjongRev: puzzle.mahjongRev ?? 1,
         pairs: run.pairs,
         ...(mjLevel ? { level: mjLevel, hints: run.state.hints ?? 0, of: run.state.face.length / 2 } : {}),
-        // mahjongRev 6: no Shuffle; the bridges lifted of the deal's, and the undos.
+        // mahjongRev 6 and 7: no Shuffle; the bridges lifted of the deal's, and the undos.
         ...(run.state.bridges ? { of: run.state.face.length / 2, bridges: run.state.bridges.length, bridgesLifted: run.state.bridges.length - mahjongBridgesLeft(run.state), undos: run.state.undos ?? 0 } : { shuffles: run.shuffles }),
         misses: run.misses,
         cleared: run.cleared,
