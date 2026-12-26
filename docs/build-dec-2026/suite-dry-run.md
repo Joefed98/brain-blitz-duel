@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `cc1efa80`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 42 of 53 parts finished. So far 1166 check entries: 977 pass, 184 fail, 5 timeout.**
+**Progress: 44 of 53 parts finished. So far 1186 check entries: 993 pass, 188 fail, 5 timeout.**
 
 ## This pass
 
@@ -217,6 +217,10 @@ The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibi
 | play-theme-6 | theme-check.tsx@62/80 | fail | 255 s | FAIL identity: lobby, 10 players with cards (390x844): 1 problem(s), first: contrast 1.00:1 under 4.5 for "Me with a long name" <span.jzcard-fit.jzcard-chip-name.jz-name> (rgba(0, 0, 0, 0.000)) | The lobby name wears a painted (gradient) style, so its text colour is see-through. The check only measures painted names inside '.pcard', and this chip is '.jzcard-chip', so it reads 1.00:1. Likely an out-of-date selector in the check, not an unreadable name; confirm on screen. | no |
 | play-theme-6 | theme-check.tsx@70/80 | fail | 253 s | FAIL light: identity: lobby, 10 players with cards (414x896 home-screen app): 1 problem(s), first: contrast 1.00:1 under 4.5 for "Me with a long name" <span.jzcard-fit.jzcard-chip-name.jz-name> (rgba(0, 0, 0, 0.000)) | The lobby name wears a painted (gradient) style, so its text colour is see-through. The check only measures painted names inside '.pcard', and this chip is '.jzcard-chip', so it reads 1.00:1. Likely an out-of-date selector in the check, not an unreadable name; confirm on screen. | no |
 | play-theme-6 | theme-check.tsx@78/80 | fail | 267 s | FAIL light: lobby, dealing the rounds (host) (414x896 home-screen app): 19 problem(s), first: contrast 1.01:1 under 4.5 for "Lobby" <h1.rl-title> (rgba(11, 16, 32, 1.000)) | Light theme, host's lobby while the rounds are dealt (414x896): 19 texts, the dark 'Lobby' title first, measure 1.01:1, as if dark text sat on a dark screen. It failed the same way in the first attempt at an earlier head, so it repeats. Likely a real light-theme fault or a dark overlay during dealing; look at it on screen. | no |
+| play-theme-7 | theme-check.tsx@15/80 | fail | 253 s | FAIL lobby, dealing the rounds (host) (tablet 820x1180): 1 problem(s), first: contrast 4.17:1 under 4.5 for "Guest" <span.rs-sub.jz-text-caption.leading-tight> (rgba(143, 155, 191, 1.000)) | Host's lobby while rounds are dealt (tablet 820x1180): the 'Guest' line measures 4.17:1 against 4.5. Same screen family as the light-theme dealing failures, possibly the dealing overlay dimming the text; look at it on screen. | no |
+| play-theme-7 | theme-check.tsx@63/80 | fail | 240 s | FAIL identity: lobby, 10 players with cards (tablet 820x1180): 1 problem(s), first: contrast 1.00:1 under 4.5 for "Me with a long name" <span.jzcard-fit.jzcard-chip-name.jz-name> (rgba(0, 0, 0, 0.000)) | The lobby name wears a painted (gradient) style, so its text colour is see-through. The check only measures painted names inside '.pcard', and this chip is '.jzcard-chip', so it reads 1.00:1. Likely an out-of-date selector in the check, not an unreadable name; confirm on screen. | no |
+| play-theme-7 | theme-check.tsx@79/80 | fail | 245 s | FAIL light: lobby, dealing the rounds (guest) (414x896 home-screen app): 19 problem(s), first: contrast 1.01:1 under 4.5 for "Lobby" <h1.rl-title> (rgba(11, 16, 32, 1.000)) | Light theme, guest's lobby while rounds are dealt (414x896): 19 texts measure 1.01:1, the dark 'Lobby' title first. The host's version fails the same way, so this repeats: likely a real light-theme fault or a dark overlay during dealing. Look at it on screen. | no |
+| play-theme-8 | theme-check.tsx@64/80 | fail | 258 s | FAIL identity: lobby, 10 players with cards (desktop 1366x768): 1 problem(s), first: contrast 1.00:1 under 4.5 for "Me with a long name" <span.jzcard-fit.jzcard-chip-name.jz-name> (rgba(0, 0, 0, 0.000)) | The lobby name wears a painted (gradient) style, so its text colour is see-through. The check only measures painted names inside '.pcard', and this chip is '.jzcard-chip', so it reads 1.00:1. Likely an out-of-date selector in the check, not an unreadable name; confirm on screen. | no |
 
 ## Ten slowest checks
 
@@ -1611,11 +1615,37 @@ The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibi
 | theme-check.tsx@70/80 | fail | 253.2 s |
 | theme-check.tsx@78/80 | fail | 267.1 s |
 
-### play-theme-7 (running)
+### play-theme-7 (finished, 10 entries, 41.2 min)
 
-### play-theme-8 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@7/80 | pass | 259.4 s |
+| theme-check.tsx@15/80 | fail | 252.7 s |
+| theme-check.tsx@23/80 | pass | 257.0 s |
+| theme-check.tsx@31/80 | pass | 253.2 s |
+| theme-check.tsx@39/80 | pass | 246.9 s |
+| theme-check.tsx@47/80 | pass | 239.6 s |
+| theme-check.tsx@55/80 | pass | 243.1 s |
+| theme-check.tsx@63/80 | fail | 239.7 s |
+| theme-check.tsx@71/80 | pass | 234.8 s |
+| theme-check.tsx@79/80 | fail | 245.0 s |
 
-### play-nowrap-1 (not started)
+### play-theme-8 (finished, 10 entries, 43.0 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@8/80 | pass | 255.6 s |
+| theme-check.tsx@16/80 | pass | 261.7 s |
+| theme-check.tsx@24/80 | pass | 259.6 s |
+| theme-check.tsx@32/80 | pass | 265.9 s |
+| theme-check.tsx@40/80 | pass | 274.5 s |
+| theme-check.tsx@48/80 | pass | 259.0 s |
+| theme-check.tsx@56/80 | pass | 260.2 s |
+| theme-check.tsx@64/80 | fail | 258.2 s |
+| theme-check.tsx@72/80 | pass | 242.4 s |
+| theme-check.tsx@80/80 | pass | 240.3 s |
+
+### play-nowrap-1 (running)
 
 ### play-nowrap-2 (not started)
 
