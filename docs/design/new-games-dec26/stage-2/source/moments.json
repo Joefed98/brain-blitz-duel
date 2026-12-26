@@ -1,0 +1,198 @@
+{
+"pastlives-easy": {
+"g": "pastlives",
+"lv": "easy",
+"seed": 1077,
+"t": 1211
+},
+"pastlives-expert": {
+"g": "pastlives",
+"lv": "expert",
+"seed": 1077,
+"t": 2261
+},
+"pastlives-win": {
+"g": "pastlives",
+"lv": "normal",
+"seed": 1077
+},
+"pastlives-loss": {
+"g": "pastlives",
+"lv": "normal",
+"seed": 1009,
+"sk": 2
+},
+"swallow-easy": {
+"g": "swallow",
+"lv": "easy",
+"seed": 1000,
+"t": 1150
+},
+"swallow-expert": {
+"g": "swallow",
+"lv": "expert",
+"seed": 1000,
+"t": 2312
+},
+"swallow-win": {
+"g": "swallow",
+"lv": "normal",
+"seed": 1000
+},
+"swallow-loss": {
+"g": "swallow",
+"lv": "hard",
+"seed": 1003,
+"sk": 0
+},
+"sender-easy": {
+"g": "sender",
+"lv": "easy",
+"seed": 1077,
+"t": 2561
+},
+"sender-expert": {
+"g": "sender",
+"lv": "expert",
+"seed": 1154,
+"t": 1501
+},
+"sender-win": {
+"g": "sender",
+"lv": "normal",
+"seed": 1000
+},
+"sender-loss": {
+"g": "sender",
+"lv": "normal",
+"seed": 1077,
+"sk": 1
+},
+"hitme-easy": {
+"g": "hitme",
+"lv": "easy",
+"seed": 1077,
+"sk": 0,
+"t": 1500
+},
+"hitme-expert": {
+"g": "hitme",
+"lv": "expert",
+"seed": 1077,
+"sk": 1,
+"t": 1981,
+"hand": [
+1,
+[
+12,
+24
+]
+]
+},
+"hitme-win": {
+"g": "hitme",
+"lv": "normal",
+"seed": 1077
+},
+"hitme-loss": {
+"g": "hitme",
+"lv": "normal",
+"seed": 1015,
+"sk": 0
+},
+"zerohour-easy": {
+"g": "zerohour",
+"lv": "easy",
+"seed": 1077,
+"sk": 1,
+"t": 411
+},
+"zerohour-expert": {
+"g": "zerohour",
+"lv": "expert",
+"seed": 1154,
+"sk": 1,
+"t": 561
+},
+"zerohour-win": {
+"g": "zerohour",
+"lv": "normal",
+"seed": 1000
+},
+"zerohour-loss": {
+"g": "zerohour",
+"lv": "normal",
+"seed": 1077,
+"sk": 0
+},
+"flail-easy": {
+"g": "flail",
+"lv": "easy",
+"seed": 1077,
+"t": 1301
+},
+"flail-expert": {
+"g": "flail",
+"lv": "expert",
+"seed": 1019,
+"t": 1454
+},
+"flail-win": {
+"g": "flail",
+"lv": "easy",
+"seed": 1077
+},
+"flail-loss": {
+"g": "flail",
+"lv": "normal",
+"seed": 1077
+},
+"thunder-easy": {
+"g": "thunder",
+"lv": "easy",
+"seed": 1006,
+"t": 1484
+},
+"thunder-expert": {
+"g": "thunder",
+"lv": "expert",
+"seed": 1004,
+"t": 1933
+},
+"thunder-win": {
+"g": "thunder",
+"lv": "normal",
+"seed": 1005
+},
+"thunder-loss": {
+"g": "thunder",
+"lv": "normal",
+"seed": 1005,
+"sk": 0
+},
+"tightfit-easy": {
+"g": "tightfit",
+"lv": "easy",
+"seed": 1077,
+"sk": 1,
+"t": 705
+},
+"tightfit-expert": {
+"g": "tightfit",
+"lv": "expert",
+"seed": 1006,
+"sk": 1,
+"t": 3945
+},
+"tightfit-win": {
+"g": "tightfit",
+"lv": "normal",
+"seed": 1000
+},
+"tightfit-loss": {
+"g": "tightfit",
+"lv": "normal",
+"seed": 1005,
+"sk": 0
+}
+}
