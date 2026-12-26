@@ -5,7 +5,7 @@
  * through the server path; at quick depth 24 of the deal (spread through it), at full depth all of them and every level's.
  *
  * Changed on 26 Dec 2026 (the outside review, listed for Joe in the PR): the entry follows the dealt stamp, homerunRev 10.
- * Rev 9's entry is in git history; homerun-v9-check still proves rev 9's deal and scoring.
+ * Everything asserted about rev 9 still runs, as `earlier` (scripts/homerun-v9-entry.ts); homerun-v9-check proves its deal too.
  *
  * Changed on 23 Dec 2026 (the swipe is the swing): the entry follows the dealt stamp, homerunRev 9: the same innings and
  * parts, the flawless batter playing full swipes alone and smooth swipes alone (scripts/homerun-v9-oracle.ts). Rev 8's
@@ -25,7 +25,11 @@ import { hr5InitInn, HR_LEVELS, HR9_INPUT_START, HR9_INPUT_SWING, HR10_ON_BASE_F
 import { HOMERUN10_DEAL } from "../../src/lib/duel/homerunDealV10.server";
 import { HR_STYLES, type HrStyle } from "../homerun-v8-oracle";
 import { oracleRunV10, playLogV10, storedScoreV10 } from "../homerun-v10-oracle";
+import { homerunV9Entry } from "../homerun-v9-entry";
 import type { StdEntry, StdRun } from "./entry";
+
+/** The stamp before, homerunRev 9: its own entry, still proved. */
+export const earlier: StdEntry = homerunV9Entry;
 
 const FULL = process.env["CHECKS_FULL"] === "1";
 const REV = HOMERUN_REV_10;

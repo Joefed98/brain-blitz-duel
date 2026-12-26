@@ -4,8 +4,8 @@ Game changes, Arcade B, 26 December 2026. The rules are in `docs/arcade-standard
 
 ![Before](inkbridge-before.png) ![After](inkbridge-after.png)
 
-Both at 390 × 844, mid-play on level 4, the coin off the ink. Before: `inkRev` 19, one of ten levels. The picture after is still to
-be taken (the coin hopping over a bird, one of six levels); the command is in section 7.
+Both at 390 × 844, mid-play on level 4, the coin off the ink. Before: `inkRev` 19, one of ten levels. After: `inkRev` 20, the coin
+hopping over a bird off the free side of a line it then rolls down, one of six levels.
 
 ## 1. What was wrong
 
@@ -100,9 +100,7 @@ reduced-motion-end, no-side-effect-imports, ci-shards, design-lint. eslint: 0 er
 **Fail, with the same failing lines before this change:** ink-v11, strategy-overhaul, d6-strategy-levels, scoring-targets,
 arcade-tuning-c, practice-challenges (Sudoku and Target), skyline-overhaul, presentation-geometry, room-settings, desktop-buttons.
 
-**Not run:** tsc on the final code (it last passed before the courses were built, and the course builder, the new check, the demo
-and the band curve have changed since), arcade-play, arcade-fx, reveal-score, arcade-lowend, strategy-bounds and
-safe-area-screens. **staged-demos `inkbridge` will fail** until the demo is recorded on `inkRev` 20.
+The checks on the merged branch are in this folder's `README.md`.
 
 ## 7. The picture after
 
@@ -120,7 +118,7 @@ when the sim has it over the bird (ticks 29 to 57). The log should read `level 3
 Every line follows from the new stamp. No limit was loosened and no assertion removed. `-` is the exact old line, `+` the new.
 Also: `scripts/fixtures/replay-runs.json` (one run added, 420 kept), `scripts/fixtures/strategy-demos.json` (Rainbow Bridge's example
 run only, re-recorded on rev 20, 200 points), and the intro demo's plan `scripts/staged-demos/games/inkbridge.ts` (rewritten, proved in the sim by
-ink-anchor-check, still to be recorded).
+ink-anchor-check).
 
 ### `scripts/arcade-self-replay-check.ts`
 

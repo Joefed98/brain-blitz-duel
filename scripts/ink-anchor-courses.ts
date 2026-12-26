@@ -363,7 +363,7 @@ export function tryLevel(name: InkFlexLevel, index: number, r: Rand): Built | nu
     spot = spots[r(0, spots.length - 1)]!;
     spec.potY = Math.round(spot.p.y);
     spec.potX = Math.round(spot.p.x) - spot.lean;
-    const miss = nearLines(name, index, open(), strokes).find((n) => works(n.lvl, n.strokes, 6)); 
+    const miss = nearLines(name, index, open(), strokes).find((n) => works(n.lvl, n.strokes, 6));
     clean = !miss;
   }
   if (!clean && kind !== "both") return no(kind, "a near miss pots");
