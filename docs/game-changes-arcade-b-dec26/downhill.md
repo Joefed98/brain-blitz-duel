@@ -156,14 +156,14 @@ All run locally, on this branch. `tsc --noEmit` passes. eslint on the changed fi
 
 ## 8. Pictures
 
-`downhill-before.png` and `downhill-after.png`: Normal, 390 × 844, the same moment (21.7 s) of a scripted run with gates missed on
-the way. Before, nothing on the screen says so. They come from the screenshot tool, which leaves out the app's header; in the app the
+`downhill-before.png` and `downhill-after.png`: Normal, 390 × 844, the same moment (21.7 s) of a scripted run, on the batch branch's
+look of 26 December. Before, two gates are already missed and nothing on the screen says so; after, each loss shows on the strip. They come from the screenshot tool, which leaves out the app's header; in the app the
 flags and the tilt button stand just under it (looked at in a built copy of the app at 390 × 844 and 375 × 667).
 
 ## 9. Not done, or not certain
 
-- **Still to run on the merged branch**: arcade-play-check (downhill), arcade-fx-check, arcade-b-check --full on Hard and Expert,
-  practice-switch-check, moments-intro-check, arcade-device-bottom-check, bottom-clearance-check, no-wrap-check and theme-check.
+The checks on the merged branch are in this folder's `README.md`.
+
 - **Not tried on a phone**, nor on the computer layout. The flags' size and the moment one blows off are the things to look at.
 - Expert has 54 proved courses, one short of the 55 aimed for (40 is the floor).
 - The bots were measured before the target time was made about 3 % kinder; their Time points are a little low here.
