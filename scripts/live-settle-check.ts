@@ -79,7 +79,7 @@ const rowOf = (result: FieldResult, seat: number, round = 1, slot = seat + 1) =>
   type Row = { slot: number; score: number; extra: unknown };
   const oldRank = (row: Row): number | undefined => {
     const e = row.extra as { stormRev?: unknown; survived?: unknown } | null;
-    if (!e || typeof e !== "object" || typeof e.stormRev !== "number" || e.stormRev < 2 || typeof e.survived !== "number") return undefined;
+    if (!e || typeof e !== "object" || typeof e.stormRev !== "number" || e.stormRev !== 2 /* stormRev 3 (26 Dec 2026) places on its score; was < 2 */ || typeof e.survived !== "number") return undefined;
     return row.score > 0 ? e.survived : 0;
   };
   const oldTop = (rows: Row[]): number[] => {
