@@ -183,6 +183,12 @@
 }
 .lk-letter > b { font-weight: 750; }
 .lk-letter[data-gap] { margin-right: var(--pitch); }
+/* wordSearchRev 9: a letter not lit yet is a short bar on its line; one that lights fades up gold. */
+.lk-letter > b[data-dark] { width: calc(var(--pitch) * 0.62); height: 2.5px; border-radius: 2px; background: color-mix(in srgb, var(--cream) 42%, transparent); translate: 0 9px; }
+.lk[data-clued] .lk-letter > b:not([data-dark]) { animation: lk-lit 420ms ease-out; }
+@keyframes lk-lit { from { opacity: 0; transform: scale(1.35); } }
+:is([data-battery-saver], [data-reduced-effects]) .lk[data-clued] .lk-letter > b:not([data-dark]) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lk[data-clued] .lk-letter > b:not([data-dark]) { animation: none; } }
 /* A run that carries on to the next row: the hyphen a book would set. */
 .lk-letter[data-joins]::after { content: ""; position: absolute; right: calc(var(--pitch) * -0.42); width: calc(var(--pitch) * 0.34); height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--cream) 55%, transparent); }
 .lk-letter > button {

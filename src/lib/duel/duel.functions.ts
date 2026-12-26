@@ -1917,11 +1917,13 @@ export const checkWordFn = createServerFn({ method: "POST" })
       const puzzle = mergePuzzle(pub, priv);
       if (puzzle.type !== "wordsearch") return { valid: false as const, points: 0, word: "" };
       const { checkLookoutSpacing, LOOKOUT_SPACE } = await import("./wordPlay/lookout");
+      const { checkLookoutClues, LOOKOUT_CLUE, usesLookoutClues, withLookoutClue } = await import("./wordPlay/lookoutClues");
+      if (usesLookoutClues(puzzle) && (data.word === LOOKOUT_SPACE || data.word === LOOKOUT_CLUE)) return checkLookoutClues(puzzle, data.word, found, Array.isArray(data.path) ? data.path.map(Number) : []);
       if (data.word === LOOKOUT_SPACE) return checkLookoutSpacing(puzzle, found, Array.isArray(data.path) ? data.path.map(Number) : []);
       const { checkWordSearchPath, wsRowsOf, checkLookoutHint, LOOKOUT_HINT } = await import("./wordSearch");
       if (data.word === LOOKOUT_HINT) return checkLookoutHint(puzzle, found);
       const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
-      return checkWordSearchPath(puzzle.placements ?? [], puzzle.size, path, found, puzzle.bonus, wsRowsOf(puzzle));
+      return withLookoutClue(puzzle, found, checkWordSearchPath(puzzle.placements ?? [], puzzle.size, path, found, puzzle.bonus, wsRowsOf(puzzle)));
     }
     if (pub?.type === "wordhunt") {
       const { checkWordHuntPath } = await import("./wordHunt.server");

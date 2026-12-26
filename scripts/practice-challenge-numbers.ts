@@ -202,7 +202,7 @@ function expectations(): Record<string, Expect> {
     "equation.smooth-operator": {},
     "balance.perfectly-balanced": { say: [[4, helpCount("balance", "scales")]] },
     "balance.heavyweight": { say: [[4, helpCount("balance", "scales")]] },
-    "numpyramid.solid-base": { say: [[4, /both pairs/.test(help("numpyramid")) ? 4 : NaN]], th: [[4, /both pairs/.test(help("numpyramid")) ? 4 : NaN]] },
+    "numpyramid.solid-base": { say: [[2, /both pyramids/.test(help("numpyramid")) ? 2 : NaN]], th: [[2, /both pyramids/.test(help("numpyramid")) ? 2 : NaN]] }, // depthRev 5 (26 Dec 2026): one pair of pyramids
     "measure.fill-her-up": { say: [[4, helpCount("measure", "puzzles")]] },
     "measure.not-a-drop-spilt": { say: [[4, helpCount("measure", "puzzles")]] },
     "measure.quick-pint": { say: [[4, helpCount("measure", "puzzles")]] },

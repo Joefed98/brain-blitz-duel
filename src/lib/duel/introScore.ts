@@ -1,7 +1,7 @@
 import { attentionPlayDealt } from "./attentionPlay/pin";
 import { BOMB_PLAY_INTRO } from "./attentionPlay/bombDefusal";
 import { COMMON_GROUND_PLAY_INTRO } from "./attentionPlay/commonGround";
-import { CUPS_PLAY_INTRO } from "./attentionPlay/threeCups";
+import { cupsPlayIntro } from "./attentionPlay/threeCups";
 import { SPOT_PLAY_INTRO } from "./attentionPlay/doubleTake";
 import { MAZE_PLAY_INTRO } from "./attentionPlay/labyrinth";
 import { PAIR_PLAY_INTRO } from "./attentionPlay/matchmaker";
@@ -21,6 +21,8 @@ import { FORAGE_PLAY_INTRO } from "./wordPlay/forage";
 import { INTERLOCK_PLAY_INTRO } from "./wordPlay/interlock";
 import { STRIKEOUT_PLAY_INTRO } from "./wordPlay/strikeout";
 import { LOOKOUT_PLAY_INTRO } from "./wordPlay/lookout";
+import { puzzlesALive } from "./puzzlesA";
+import { LOOKOUT_CLUES_INTRO } from "./wordPlay/lookoutClues";
 import { ROUNDABOUT_PLAY_INTRO } from "./wordPlay/roundabout";
 import { wordPlayDealt } from "./wordPlay/stamps";
 import { WORD_STANDARD_INTRO } from "./standard/word";
@@ -79,7 +81,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // The scoring standard (standard/word.ts); a check that pins the standard off reads the texts of the stamps before it.
     tilegrid: wordPlayDealt("tilegrid") ? INTERLOCK_PLAY_INTRO : preStandardPinned() ? stretchIntro("tilegrid", TILEGRID_STRETCH_TOPUP) : WORD_STANDARD_INTRO.tilegrid,
     wordslide: preStandardPinned() ? parBonusIntro("wordslide", "moves") : WORD_STANDARD_INTRO.wordslide,
-    wordsearch: wordPlayDealt("wordsearch") ? LOOKOUT_PLAY_INTRO : preStandardPinned() ? wordSearchBonusIntro() : WORD_STANDARD_INTRO.wordsearch,
+    wordsearch: wordPlayDealt("wordsearch") ? (puzzlesALive() ? LOOKOUT_CLUES_INTRO : LOOKOUT_PLAY_INTRO) : preStandardPinned() ? wordSearchBonusIntro() : WORD_STANDARD_INTRO.wordsearch,
     letterwheel: wordPlayDealt("letterwheel") ? ROUNDABOUT_PLAY_INTRO : preStandardPinned() ? letterWheelJarIntro() : WORD_STANDARD_INTRO.letterwheel,
     strikeout: wordPlayDealt("strikeout") ? STRIKEOUT_PLAY_INTRO : preStandardPinned() ? strikeoutDepthIntro() : WORD_STANDARD_INTRO.strikeout,
     codeword: preStandardPinned() ? stretchIntro("codeword", CODEWORD_STRETCH) : WORD_STANDARD_INTRO.codeword,
@@ -127,7 +129,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pairmatch: attentionPlayDealt() ? PAIR_PLAY_INTRO : STANDARD_ATTENTION_INTRO.pairmatch,
     commonground: attentionPlayDealt() ? COMMON_GROUND_PLAY_INTRO : "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
     // Three Cups (Dec 2026): standard/cupsRules.ts.
-    cups: attentionPlayDealt() ? CUPS_PLAY_INTRO : CUPS_INTRO_SCORE,
+    cups: attentionPlayDealt() ? cupsPlayIntro() : CUPS_INTRO_SCORE,
     landing: "Land planes for 120, fly the 75 s without a touch for 50, keep clear for 30. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
     maze: attentionPlayDealt() ? MAZE_PLAY_INTRO : parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,

@@ -7,7 +7,7 @@
 import type { JSX, ReactNode } from "react";
 import { gameLevelSettings } from "../gameLevels";
 import type { Level } from "../levels";
-import { PYRAMID_PAIR_LEVELS } from "@/lib/duel/pyramidPairs";
+import { pyramidPairLevels } from "@/lib/duel/pyramidPairs";
 import { BALANCE_SHARED_LEVELS } from "@/lib/duel/balanceShared";
 import { CHECKOUT_WEDGES_LEVELS } from "@/lib/duel/checkoutWedges";
 import { KAKURO_NORMAL, type KakuroLevelSettings } from "@/lib/duel/numberLevels";
@@ -102,9 +102,9 @@ const equation: Picture = ({ level, size }) => {
   );
 };
 
-/** Integer Pyramid: a pair's two pyramids (given stones filled, empty ones outlined) and the links between them. */
+/** Integer Pyramid: the two pyramids (given stones filled, empty ones outlined) and the links between them. */
 const numpyramid: Picture = ({ level, size }) => {
-  const l = PYRAMID_PAIR_LEVELS[level];
+  const l = pyramidPairLevels()[level];
   const cell = 9.5;
   const stones: JSX.Element[] = [];
   ([0, 1] as const).forEach((side) => {

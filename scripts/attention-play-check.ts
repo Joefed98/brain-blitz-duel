@@ -12,6 +12,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { dealAt, gradeAnswer, norm, type Fail } from "./attention-play/lib";
 import { checkBomb } from "./attention-play/bomb";
@@ -22,7 +23,8 @@ import { checkMaze } from "./attention-play/maze";
 import { checkPair } from "./attention-play/pairmatch";
 import { checkSpot } from "./attention-play/spotdiff";
 
-const SECTIONS: Partial<Record<PuzzleType, (fail: Fail) => string>> = { spotdiff: checkSpot, pairmatch: checkPair, maze: checkMaze, bomb: checkBomb, commonground: checkGround, cups: checkCups, landing: checkLanding };
+const SECTIONS: Partial<Record<PuzzleType, (fail: Fail) => string>> = { spotdiff: checkSpot, pairmatch: checkPair, maze: checkMaze, bomb: checkBomb, commonground: checkGround, cups: (f) => withDealOptions({ pins: ["prePuzzlesA"] }, () => checkCups(f)), landing: checkLanding };
+// Three Cups is held on cupsRev 2: cupsRev 3 (26 Dec 2026) is puzzles-a-check's.
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith("-"));
 const wanted = (type: string) => only.length === 0 || only.includes(type);

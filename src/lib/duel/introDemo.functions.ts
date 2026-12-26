@@ -45,6 +45,7 @@ import { TEN_DROP_STREAM_REV } from "@/lib/arcade/tenDrop";
 import { pinIsExpanded } from "@/lib/arcade/pinball";
 import { PIN_REV_PLUNGER } from "@/lib/arcade/pinball";
 import { ASCEND_LAYOUT_REV, TAP_REV_FLASH_GALLERY } from "./speedRedesign";
+import { ASCEND_REV_ROWS } from "./ascendRows";
 import { chainDemoCompatible } from "./chain";
 import { pairUsesDepth } from "./depth/matchmaker";
 import { STRIKEOUT_REV4 } from "./strikeout";
@@ -158,8 +159,8 @@ export const NUMBER_DEMO_GAMES = ["balance", "target", "equation", "numpyramid",
 export const NUMBER_DEMO_REV = 1;
 export const NUMBER_DEMO_MIN_STAMPS: Partial<Record<(typeof NUMBER_DEMO_GAMES)[number], { field: string; min: number }>> = {
   balance: { field: "balanceRev", min: 6 },
-  numpyramid: { field: "depthRev", min: 4 },
-  numline: { field: "ballparkRev", min: 2 },
+  numpyramid: { field: "depthRev", min: 5 },
+  numline: { field: "ballparkRev", min: 3 },
   target: { field: "exactParRev", min: 2 },
   equation: { field: "gapsRev", min: 2 },
   measure: { field: "measureRev", min: 5 },
@@ -366,7 +367,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
     const p = demo.puzzle;
     if (p.type !== type || puzzleLevel(p) !== NORMAL) return null;
     if (p.type === "reaction" && p.tapRev !== TAP_REV_FLASH_GALLERY) return null;
-    if (p.type === "numhunt" && (p.layoutRev !== ASCEND_LAYOUT_REV || (p.ascendRev !== 1 && p.ascendRev !== 2))) return null;
+    if (p.type === "numhunt" && (p.layoutRev !== ASCEND_LAYOUT_REV || p.ascendRev !== ASCEND_REV_ROWS)) return null;
     if (p.type === "chain" && (p.chainClockRev !== 1 || !chainDemoCompatible(p))) return null;
     if (p.type === "clayshoot" && p.clayRev !== CLAY_REV_BODY) return null;
     if (p.type === "whack" && p.whackRev !== WHACK_REV_AGREED) return null;

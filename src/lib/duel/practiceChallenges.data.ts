@@ -247,10 +247,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("stopwatch", "In the zone", "Stop all ten watches in the gold zone.", "C", "fullset", false, all({ c: "all", path: "depth.zone" }, len("depth.zone", "eq", 10))),
   ch("stopwatch", "Bang on", "Hit dead centre five times.", "C", "target", false, all(f("depth.centreHits", "gte", 5))),
   ch("stopwatch", "Ten in a row", "Stop all ten in the zone without a break.", "H", "streak", false, all(f("depth.bestStreak", "gte", 10))),
-  // Ascend (numhunt): 150 + speed 30 (40 s) + accuracy 20.
+  // Ascend (numhunt, ascendRev 3): 150 + speed 30 (30 s) + accuracy 20.
   ch("numhunt", "No slips", "Tap all 24 without a wrong tap.", "C", "clean", false, all(FIN, f("wrongTaps", "eq", 0))),
   ch("numhunt", "In the flow", "Tap all 24 in one unbroken run of right taps.", "C", "streak", false, all(FIN, f("bestRun", "gte", 24))),
-  ch("numhunt", "Stairway", "Tap all 24 within 40 s.", "C", "speed", false, speed(30, 40)),
+  ch("numhunt", "Stairway", "Tap all 24 within 30 s.", "C", "speed", false, speed(30, 30)),
   // Don't Break the Chain (chain): 150 + speed 30 (33 s) + accuracy 20.
   ch("chain", "Unbroken", "Tap all 40 charms.", "C", "finish", false, all(FIN)),
   ch("chain", "Chain reaction", "Tap all 40 within 33 s.", "C", "speed", false, speed(30, 33)),
@@ -336,7 +336,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Slider (wordslide), wordSlideRev 8: 150 + speed 30 (33 s) + moves 20 (par).
   ch("wordslide", "Slick", "Make all five words in par moves.", "C", "par", false, bonus(20), "wordslide.par"),
   ch("wordslide", "Slide rule", "Make all five words within 33 s.", "C", "speed", false, speed(30, 33), "wordslide.speed"),
-  // Lookout (wordsearch): wordSearchRev 8: 150 + speed 30 (40 s) + message 20.
+  // Lookout (wordsearch): wordSearchRev 9: 150 + speed 30 (40 s) + message 20.
   ch("wordsearch", "Between the lines", "Find every word and read the message with no wrong Check.", "C", "fullset", false, bonus(20)),
   ch("wordsearch", "Eagle-eyed", "Find all six within 40 s.", "C", "speed", false, speed(30, 40)),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 200 → 195.
@@ -373,8 +373,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Counterweight (balance, balanceRev 6): 150 + speed 30 (60 s) + hangs 20 (par).
   ch("balance", "Perfectly balanced", "Balance all four scales in par hangs.", "C", "par", false, all(FIN, f("hangsUsed", "lte", "@parHangs"))),
   ch("balance", "Heavyweight", "Balance all four within 60 s.", "C", "speed", false, speed(35, 60)),
-  // Integer Pyramid (numpyramid, depthRev 4): 150 + speed 30 (75 s) + clean Checks 20.
-  ch("numpyramid", "Solid base", "Build all four pyramids with no failed Check.", "C", "clean", false, all(FIN, f("cleanPyramids", "gte", 4))),
+  // Integer Pyramid (numpyramid, depthRev 5): 150 + speed 30 (45 s) + clean Checks 20.
+  ch("numpyramid", "Solid base", "Build the two pyramids with no failed Check.", "C", "clean", false, all(FIN, f("cleanPyramids", "gte", 2))),
   // Changed with Joe's approval, 16 Nov 2026 (gentler Normal).
   ch("numpyramid", "Pharaoh", "Score 180 on Expert.", "E", "perfect", true, score(180)),
   // Brimful (measure): 150 + speed 35 (60 s) + pours 15 (par).
@@ -385,10 +385,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("checkout", "Game shot", "Check out all five targets.", "C", "finish", false, all(FIN)),
   ch("checkout", "Fewest darts", "Check out all five in the fewest darts.", "C", "par", false, all(FIN, f("darts", "lte", "@fewestDarts"))),
   ch("checkout", "Big fish", "Finish the round with a target checked out on the inner bull.", "C", "maxout", false, all(FIN, f("bigFinishes", "gte", "@bigBoards"), f("bigBoards", "gte", 1))),
-  // Ballpark (numline, ballparkRev 2): accuracy 150 + speed 30 (60 s) + 20 for the share inside the full-credit band.
-  ch("numline", "In the ballpark", "Place all 15 with none wildly off.", "C", "clean", false, all(FIN, f("wild", "eq", 0))),
-  ch("numline", "Bullseye", "Place eight numbers close enough to score in full.", "C", "target", false, all(f("withinFull", "gte", 8))),
-  ch("numline", "Fifteen bulls", "Place all 15 close enough to score in full.", "C", "maxout", true, all(f("withinFull", "gte", 15))),
+  // Ballpark (numline, ballparkRev 3): accuracy 150 + speed 30 (45 s) + 20 for the share inside the full-credit band.
+  ch("numline", "In the ballpark", "Mark all 15 with no number wildly off.", "C", "clean", false, all(FIN, f("wild", "eq", 0))),
+  ch("numline", "Bullseye", "Get eight marks close enough to score in full.", "C", "target", false, all(f("withinFull", "gte", 8))),
+  ch("numline", "Fifteen bulls", "Get all 15 marks close enough to score in full.", "C", "maxout", true, all(f("withinFull", "gte", 15))),
   // Tenfall (tendrop): 150 + speed 30 (70 s) + fewest tiles 20.
   ch("tendrop", "Ten out of ten", "Hit all ten targets.", "C", "finish", false, all(f("cleared", "gte", 10))),
   ch("tendrop", "No overshoot", "Hit all ten without going over.", "C", "clean", false, all(f("cleared", "gte", 10), f("resets", "eq", 0))),
@@ -397,9 +397,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("kakuro", "Sum total", "Fill the grid without breaking a rule.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("kakuro", "Mental arithmetic", "Fill a Hard grid.", "H", "finish", false, all(FIN)),
   ch("kakuro", "Human calculator", "Fill the grid within 60 s.", "C", "speed", false, speed(40, 60)),
-  // Three Cups (cups): 150 + speed 30 (quick picks) + clean picks 20.
+  // Three Cups (cups, cupsRev 3): 150 + speed 30 (quick picks) + clean picks 20.
   ch("cups", "Shell game", "Finish a run of Three Cups.", "C", "finish", false, all(FIN)),
-  ch("cups", "Never fooled", "Pick the right cup in every shuffle.", "C", "clean", false, all(FIN, f("wrong", "eq", 0), f("missed", "eq", 0))),
+  ch("cups", "Never fooled", "Pick the right cup in every heat.", "C", "clean", false, all(FIN, f("wrong", "eq", 0), f("missed", "eq", 0))),
   // Codebreaker (codebreaker): 150 + speed 30 + tries 20 (full at par). Its name clashes with Cryptogrid's
   // "Codebreaker" challenge above (codeword.speed); that title is left as it is (Joe, 18 Dec 2026), noted in the PR.
   ch("codebreaker", "Lock picked", "Crack the code.", "C", "finish", false, all(FIN)),

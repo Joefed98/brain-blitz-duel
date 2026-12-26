@@ -508,6 +508,8 @@ export const DEAL_PINS = {
   goldrushPreDeep: { texts: false },
   /** roomDeal.ts: rooms before the Joulz final round (25 Dec 2026), the Joulz games in Action's and Strategy's rounds. */
   roomPreJoulzFinal: { texts: false },
+  /** puzzlesA.ts: Ballpark, Integer Pyramid, Ascend, Lookout and Three Cups before "Game changes, Puzzles A" (26 Dec 2026). */
+  prePuzzlesA: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

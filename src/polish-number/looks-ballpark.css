@@ -39,6 +39,7 @@
 .play-button.nbp-place:active:not(:disabled) { box-shadow: 0 2px 0 #bd4207, inset 0 1.5px 0 #ffe0ae; }
 .play-button.nbp-place:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 2px; }
 .play-button.nbp-place:disabled { opacity: 1; color: rgb(20 32 43 / 0.75); filter: saturate(0.55) brightness(0.72); }
+.play-button.nbp-name { font-size: 19px; font-variant-numeric: tabular-nums; }
 [data-ballpark-look][data-over="win"] .play-button.nbp-place { filter: none; color: #14202b; }
 [data-ballpark-look][data-over="loss"] .play-button.nbp-place { filter: none; color: #3c4a57; background: linear-gradient(#152736, #0e1c2a); box-shadow: 0 2px 0 #06101a, inset 0 1px 0 #24384a; transition: background 400ms; }
 .nbp-foot { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background: rgb(3 12 26 / 0.6); }

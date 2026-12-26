@@ -17,6 +17,7 @@
  *
  *   bun scripts/speed-levels-check.ts
  */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -70,11 +71,14 @@ for (const type of SPEED_LEVEL_GAMES) {
   }
 }
 
+/** Sections 2 and 3 hold Ascend on ascendRev 2, whose settings speedLevels.ts keeps: ascendRev 3 (26 Dec 2026) is puzzles-a-check's. */
+const agreedDeal: typeof deal = (type, level, n) => (type === "numhunt" ? withDealOptions({ pins: ["prePuzzlesA"] }, () => deal(type, level, n)) : deal(type, level, n));
+
 section("2. Normal is today's game");
 for (const type of SPEED_LEVEL_GAMES) {
   for (let n = 0; n < SAMPLES; n++) {
-    const plain = deal(type, null, n);
-    const normal = deal(type, "normal", n);
+    const plain = agreedDeal(type, null, n);
+    const normal = agreedDeal(type, "normal", n);
     ok(JSON.stringify(plain) === JSON.stringify(normal), `${type} #${n}: Normal deals exactly the deal with no level asked`);
     ok(STAMPS.every((k) => !(k in loose(normal))), `${type} #${n}: Normal carries no level stamp`);
     ok(puzzleLevel(normal) === "normal", `${type} #${n}: read as Normal`);
@@ -105,7 +109,7 @@ for (let n = 0; n < SAMPLES; n++) {
     }
     // Ascend
     {
-      const p = deal("numhunt", level, n);
+      const p = agreedDeal("numhunt", level, n);
       const s = ASCEND_LEVELS[level];
       if (p.type !== "numhunt") throw new Error("numhunt");
       const ns = p.spots.map((x) => x.n);

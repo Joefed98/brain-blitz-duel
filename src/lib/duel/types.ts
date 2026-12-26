@@ -496,8 +496,10 @@ export interface NumberHuntPuzzleData {
   fullByS?: number;
   /** The Speed redesign (14 Dec 2026, speedRedesign.ts): 1 = no two discs ever overlap, proved in the deal. */
   layoutRev?: number;
-  /** Ascend 1 hides the next number during play. Absent on assisted deals. 2: the agreed gameplay (standard/attention.ts). */
+  /** Ascend 1 hides the next number during play. Absent on assisted deals. 2: the agreed gameplay (standard/attention.ts). 3: lit rows slide (ascendRows.ts). */
   ascendRev?: number;
+  /** ascendRev 3: the rows, the place each number starts in and the slides to come (absent on a board that never moves). */
+  rows?: { sizes: number[]; cells: number[]; shifts: { rows: number[]; dir: 1 | -1 }[] };
 }
 
 // Rummy Rush (Dec 2026; rummyRev 2 since 22 Dec 2026): its stored puzzle lives beside its replay.
@@ -3400,6 +3402,12 @@ export interface NumlineValue {
   root: number;
 }
 
+/** ballparkRev 3 (ballparkNames.ts): a marked spot to name, 0 to 10,000 along the line, and the four values offered. */
+export interface NumlineName {
+  at: number;
+  choices: number[];
+}
+
 export interface NumlineStageData {
   /** Line end values; ticks are labelled only at the ends (and 0 when it lies inside). */
   lo: number;
@@ -3418,6 +3426,8 @@ export interface NumlineStageData {
    */
   marks?: number;
   markLabels?: boolean;
+  /** ballparkRev 3: by step, the mark to name (its `items` text is empty), or null where a number is placed. */
+  names?: (NumlineName | null)[];
 }
 
 export interface NumlinePuzzleData {
@@ -3432,7 +3442,8 @@ export interface NumlinePuzzleData {
   /** Exact value of every item, stage by stage — private until the reveal. */
   values?: NumlineValue[][];
   /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = full credit within 3 %, nothing at 20 %, bullseye 1.5 %.
-   * 2 (ballparkLines.ts, 22 Dec 2026) = the same dashes on every line, no bullseyes, 20 for the share inside the band. */
+   * 2 (ballparkLines.ts, 22 Dec 2026) = the same dashes on every line, no bullseyes, 20 for the share inside the band.
+   * 3 (ballparkNames.ts, 26 Dec 2026) = placing a number and naming a marked one take turns; 70 s. */
   ballparkRev?: number;
   /** Fixed inter-line clock and decimal threshold comparisons. Absent on the original ruler. */
   numberClockRev?: number;
@@ -3684,6 +3695,14 @@ export interface WordSearchPuzzleData {
   messageLengths?: number[];
   messageWords?: number;
   fullByMs?: number;
+  /**
+   * wordSearchRev 9 (wordPlay/lookoutClues.ts): how many letters the message has and how many found words set one space
+   * (both shown), and, private, the order its letters light in and the spaces the words set, first to last.
+   */
+  messageLetters?: number;
+  clueEvery?: number;
+  clueLetters?: number[];
+  clueGaps?: number[];
 }
 
 export interface ShikakuPuzzleData {

@@ -6,6 +6,8 @@
  * Shared by phone and server, pure.
  */
 import type { Level } from "@/lib/levels/levels";
+import { puzzlesALive } from "../puzzlesA";
+import { CUPS_HEAT, CUPS_HEAT_NEED, CUPS_HEATS, cupsHeatLine, type CupsHeat } from "./cupsHeats";
 import { CUPS_PICK_MS, type CupsPuzzleData, type CupsReplay, type CupsRound } from "../cups";
 import { CUPS_LEVELS } from "../cupsLevels";
 import { puzzleScoreList } from "../scoreList";
@@ -23,6 +25,8 @@ export interface CupsPlayRules {
    * It moves no score, so it sits here and not in `cupsRev`: a practice best keeps its place.
    */
   closeRev?: number;
+  /** cupsRev 3 (cupsHeats.ts): the run's fixed beat. */
+  heat?: CupsHeat;
 }
 
 export const CUPS_CLOSE_REV = 1;
@@ -90,10 +94,11 @@ export function scoreCupsPlay(puzzle: CupsPuzzleData, rules: CupsPlayRules, r: C
   const n = puzzle.rounds.length;
   if (!r.complete || errors > puzzle.allowedErrors) return { finished: false, ...standardUnfinished((std.share * Math.max(0, r.correct - r.wrong)) / Math.max(1, n)) };
   const deciding = cupsDecidingMs(r);
+  const window = rules.heat?.pickMs ?? CUPS_PICK_MS;
   return {
     finished: true,
     ...standardFinish({
-      speed: speedPoints(std.speed, n * CUPS_PICK_MS - deciding, n * CUPS_PICK_MS, n * rules.fullPickMs),
+      speed: speedPoints(std.speed, n * window - deciding, n * window, n * rules.fullPickMs),
       bonus: cleanPoints(std.accuracy, std.perMiss, errors),
       measure: "accuracy",
     }),
@@ -124,6 +129,7 @@ const lv = (l: Level) => {
 export function cupsPlayHelp(level: Level, total: number, levelsLine: boolean) {
   const row = CUPS_LEVELS[level];
   const std = CUPS_PLAY_STD;
+  if (puzzlesALive()) return cupsHeatsHelp(level, total, levelsLine);
   const need = row.rounds - row.allowedErrors;
   return {
     goal: `Follow the charge. Get ${need} of ${row.rounds} shuffles right.`,
@@ -151,4 +157,35 @@ export function cupsPlayHelp(level: Level, total: number, levelsLine: boolean) {
   };
 }
 
+/** cupsRev 3's help. */
+function cupsHeatsHelp(level: Level, total: number, levelsLine: boolean) {
+  const std = CUPS_PLAY_STD;
+  return {
+    goal: `Follow the charge. Get ${CUPS_HEAT_NEED} of ${CUPS_HEATS} heats right.`,
+    how: [
+      { action: "Watch the charge,", detail: "then tap its cup." },
+      { action: "Keep your eyes on the cup", detail: "the charge went under as the cups swap.", helpOnly: true },
+      { action: "Tap the cup", detail: `when they stop. You have ${CUPS_HEAT.pickMs / 1000} seconds.` },
+      { action: `Every heat lasts ${CUPS_HEAT.heatMs / 1000} seconds,`, detail: "however soon you pick. A miss costs that heat only." },
+      { action: "Each heat is faster,", detail: "with more swaps, and more cups join.", helpOnly: true },
+      ...(level === "easy" ? [] : [{ action: "Two pairs at once:", detail: "later on, four cups can swap together. Stay with yours.", helpOnly: true }]),
+      { action: "Fake swaps:", detail: "two cups start to swap, then both go back. Don’t be fooled.", helpOnly: true },
+      { action: "Taps before the cups stop", detail: "do nothing. No tap in time is a miss.", helpOnly: true },
+      { action: "On a computer,", detail: "keys 1 to 5 pick the cups from the left.", helpOnly: true },
+      { action: "This level:", detail: `${cupsHeatLine(level)}.`, helpOnly: true },
+      ...(levelsLine ? [{ action: "Levels:", detail: `Easy ${cupsHeatLine("easy")}; Hard ${cupsHeatLine("hard")}; Expert ${cupsHeatLine("expert")}.`, helpOnly: true }] : []),
+    ],
+    score: puzzleScoreList({
+      finish: `get ${CUPS_HEAT_NEED} or more of the ${CUPS_HEATS} right`,
+      bonuses: [
+        { label: "Speed", how: `pick within ${std.fullPickMs / 1000} s of the cups stopping on average for all of it (the swaps never count)`, max: std.speed },
+        { label: "Accuracy", how: `less ${std.perMiss} for each wrong or late pick`, max: std.accuracy },
+      ],
+      unfinished: `right picks less wrong ones, as a share of ${CUPS_HEATS}`,
+      total,
+    }),
+  };
+}
+
+export const cupsPlayIntro = (): string => (puzzlesALive() ? "Track the charge for eight heats; bonuses for quick picks and no misses. Up to {max}." : CUPS_PLAY_INTRO);
 export const CUPS_PLAY_INTRO = "Track the charge for twelve shuffles; bonuses for quick picks and no misses. Up to {max}.";

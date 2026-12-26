@@ -3768,7 +3768,7 @@ function gradeUnderRev(
         correctCount = right;
         errors = run.failed.reduce((a, b) => a + b, 0);
         score = 0;
-        extraDetail = { completed: run.passed * 2, pairs: run.passed, failedChecks: errors, right, stones: total };
+        extraDetail = { completed: run.passed * 2, pairs: run.passed, failedChecks: errors, right, stones: total, ...(puzzle.pairs.length === 1 ? { pairsOf: 1 } : {}) };
         break;
       }
       // Each placement map is checked against its stored tray and private solution.

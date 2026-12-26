@@ -10,6 +10,9 @@
 import { activeDealPins, dealPinned, setDealPin } from "./dealEra";
 import { STANDARD_FINISH, STANDARD_MAX } from "./standard/shape";
 
+/** The change after this one (puzzlesA.ts): the deal before it is this one's. */
+const LATER = "prePuzzlesA";
+
 /** Checks written for the deals before 22 Dec 2026 pin them (returns the previous setting). */
 export function pinPreNumberDec22(on: boolean): boolean {
   return setDealPin("preNumberDec22", on);
@@ -17,12 +20,12 @@ export function pinPreNumberDec22(on: boolean): boolean {
 
 /** True while new rounds are dealt on the agreed gameplay (the help and intro texts follow it). */
 export function numberDec22Dealt(): boolean {
-  return !dealPinned("preNumberDec22") && activeDealPins().length === 0;
+  return !dealPinned("preNumberDec22") && activeDealPins().every((pin) => pin === LATER);
 }
 
 /** Any era pinned other than this change's own: the level switches from November read this. */
 export function olderEraPinned(): boolean {
-  return activeDealPins().some((pin) => pin !== "preNumberDec22");
+  return activeDealPins().some((pin) => pin !== "preNumberDec22" && pin !== LATER);
 }
 
 /**

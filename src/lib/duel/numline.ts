@@ -112,6 +112,8 @@ export interface NumlineItemResult {
   truth: number;
   /** Placement 0–10,000; null when unplaced. */
   placement: number | null;
+  /** ballparkRev 3: a mark that was named; its error is 0 (right) or 1. */
+  named?: boolean;
 }
 
 export const BALLPARK_LINE_MS = 1500;
@@ -142,6 +144,13 @@ export function gradeNumlineItems(
       const placement = placements[index];
       if (placement === undefined || !Number.isFinite(share)) {
         out.push({ placed: false, error: null, points: 0, truth, placement: null });
+        return;
+      }
+      // ballparkRev 3: a name is right or it earns nothing, however near the value picked (and never in between two).
+      const name = stage.names?.[i];
+      if (name) {
+        const right = placement === truth && name.choices.some((c) => Math.round(numlineShare(stage, c) * NUMLINE_SCALE) === placement);
+        out.push({ placed: true, error: right ? 0 : 1, points: right ? NUMLINE_ITEM_POINTS : 0, truth, placement, named: true });
         return;
       }
       const error = ballparkError(placement / NUMLINE_SCALE, share, timingRev);
