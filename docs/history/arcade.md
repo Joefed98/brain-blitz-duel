@@ -1729,3 +1729,6 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   under the 2D painter's own light layer (`bastionValley3d.ts`, `orbitSun3d.ts`). The painter lists each model's place and size
   and leaves it out, so both views draw everything where the sim has it.
 - **Arcade playthrough audit** (24-25 Dec 2026, display only, no stamp): all 48 games played in the real app with the tools in `scripts/audit/playthrough/` (not checks); faults, pictures and what was left in `docs/audit-dec24/playthrough-arcade.md`.
+- **The next gameplay batch, Arcade A** (26 Dec 2026, from the outside review in `docs/design/roster-review-dec26/`): six games whose safe
+  way of playing had become the best one. **Roofbound flipRev 17** (the paired gates; deal pin `flipPrePairs`, flip-pairs-check): a gold
+  landing turns the gate behind it, 3 a clean gate and 4 a gold landing (120 and 80), twenty of twenty-four pay.

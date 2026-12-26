@@ -10,7 +10,7 @@ import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
 import { MOON_REV_HERO } from "@/lib/arcade/moonRace";
 import { SWING_REV_HERO } from "@/lib/arcade/swingRace";
-import { FLIP_REV_CAVE } from "@/lib/arcade/flipCave";
+import { FLIP_REV_PAIRS } from "@/lib/arcade/flipCave";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
 import { INK_REV_FLEX } from "@/lib/arcade/inkBridge";
@@ -133,7 +133,7 @@ export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: num
  */
 export const ACTION_DEMO_REVS = {
   // 22 Dec 2026: the December gameplay batch's stamps, with the demos re-recorded on them.
-  flip: FLIP_REV_CAVE,
+  flip: FLIP_REV_PAIRS,
   swing: SWING_REV_HERO,
   ricochet: MOON_REV_HERO,
   bastion: BASTION_REV_VALLEY,
@@ -425,7 +425,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // flipRev 13 (15 Nov 2026, the Action overhaul's grace): a crash respawns on the spot and costs 10 s of clean time, on
   // new parts its HUD shows, so only a demo recorded on flipRev 13 plays (scripts/action-demos-save.ts records one).
   // flipRev 16 (22 Dec 2026) is a new game on new courses (the cave of forty gates): only a demo recorded on it plays.
-  if (data.type === "flip" && demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_CAVE) return null;
+  // flipRev 17 (26 Dec 2026, the paired gates) has its own courses and scoring: only a demo recorded on it plays.
+  if (data.type === "flip" && demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_PAIRS) return null;
   // The 200-point expansion (26 Oct 2026, docs/expansions/x200-hover.md): Hover hoverRev 9 plays in a 390 × 727 world with
   // tight gates, centre lines, star chains and shields, so its demo stays stopped until one is recorded there. hoverRev 10
   // (the arcade scoring standard, 29 Oct 2026) keeps hoverRev 9's play on new scoring (its HUD's centre figure is the

@@ -422,9 +422,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bastion", "Hold the wall", "Keep the base untouched.", "C", "clean", false, part("Base health", 50), "bastion.base"),
   ch("bastion", "Quick hands", "Make ten fast reloads.", "C", "maxout", false, all(f("fast", "gte", 10))),
   ch("bastion", "Stopped cold", "Cut the tracks of six tanks.", "C", "target", true, all(f("cut", "gte", 6)), "bastion.weak-at-the-knees"),
-  // Roofbound (flip; the cave of gates, flipRev 16, 22 Dec 2026): 40 gates, 12 of them with a gold landing (`sweets`).
+  // Roofbound (flip; the paired gates, flipRev 17, 26 Dec 2026): 40 gates, 12 of them with a gold landing and a second at the turned gate after it (`sweets`).
   ch("flip", "Through the needle", "Get through the cave without a crash.", "C", "clean", false, all(f("saves", "eq", 0)), "flip.double-or-nothing"),
-  ch("flip", "Solid gold", "Make ten gold landings.", "C", "fullset", false, all(f("sweets", "gte", 10)), "flip.sweet-spot"),
+  ch("flip", "Solid gold", "Make twenty gold landings.", "C", "fullset", false, all(f("sweets", "gte", 20)), "flip.sweet-spot"),
   ch("flip", "Cave runner", "Crash no more than twice on Hard.", "H", "clean", true, all(f("saves", "lte", 2)), "flip.flow-rider"),
   // Grappler (swing; the race, swingRev 21, 22 Dec 2026): the whole course, falls, and runs of eight clean catches.
   ch("swing", "Dry feet", "Cross the line without a fall.", "C", "clean", false, all(f("permille", "gte", 1000), f("restarts", "eq", 0)), "swing.gatecrasher"),

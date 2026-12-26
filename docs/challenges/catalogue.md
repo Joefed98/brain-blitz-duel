@@ -572,7 +572,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Through the needle | Get through the cave without a crash. | Classic | Clean | `saves` = 0 |  | `flip.double-or-nothing` |
-| Solid gold | Make ten gold landings. | Classic | Full set | `sweets` ≥ 10 |  | `flip.sweet-spot` |
+| Solid gold | Make twenty gold landings. | Classic | Full set | `sweets` ≥ 20 |  | `flip.sweet-spot` |
 | Cave runner | Crash no more than twice on Hard. | Hard | Clean | `saves` ≤ 2 | ● | `flip.flow-rider` |
 
 #### Grappler (`swing`)

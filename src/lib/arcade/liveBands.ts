@@ -13,7 +13,7 @@ import { roundMaxFor } from "../duel/roundMax";
 import { BT_V9_BAND_CURVE, BT_REV_OC, BT_REV_STRICT } from "./ballTrack";
 import { LANDING_REV, LL_BAND_CURVE, LL_STD_SPEC } from "./landing";
 import { FLIP_REV_STRICT } from "./flip";
-import { CAVE_STD_SPEC, FLIP_REV_CAVE } from "./flipCave";
+import { FLIP_REV_PAIRS, PAIRS_STD_SPEC } from "./flipCave";
 import { INK_REV_FLEX, INK_REV_STRICT, INK_V13_BAND_CURVE } from "./inkBridge";
 import { INK_V19_STD } from "./inkFlex";
 import { MATCHUP_REV_REFILL, MATCHUP_REV_STRICT, MATCHUP_V16_BAND_CURVE } from "./matchup";
@@ -137,7 +137,8 @@ export const LIVE_BANDS = {
   // flipRev 12 (3 Nov 2026): flipRev 11's game and core line, dealt from the proved courses.
   // flipRev 13 (15 Nov 2026, the Action overhaul): grace (no crash ends the run, each costs 10 s); the core full at 55 s.
   // flipRev 16 (22 Dec 2026, docs/arcade-standard/flip.md "flipRev 16"): the cave of forty gates, 4 a clean one and 40 for gold.
-  flip: { field: "flipRev", rev: FLIP_REV_CAVE, curve: stdCoreCurve(CAVE_STD_SPEC), strictRev: FLIP_REV_STRICT, std: CAVE_STD_SPEC },
+  // flipRev 17 (26 Dec 2026, "flipRev 17"): the paired gates, 3 a clean one and 80 for gold.
+  flip: { field: "flipRev", rev: FLIP_REV_PAIRS, curve: stdCoreCurve(PAIRS_STD_SPEC), strictRev: FLIP_REV_STRICT, std: PAIRS_STD_SPEC },
   // inkRev 14 (3 Nov 2026: inkRev 13's rules and parts with a bigger coin, clovers and birds; inkRev 13 before it, clovers,
   // ink par, more birds): levels on a straight line to 120; ink par, trick shots, clovers and speed add up to 80 more.
   // D6 (27 Nov 2026): inkRev 16, inkRev 15's world on each level's own figures (the levels line unchanged).

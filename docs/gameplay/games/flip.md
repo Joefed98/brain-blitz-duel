@@ -56,6 +56,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Scoring
 
+**Changed, 26 Dec 2026 (flipRev 17, the paired gates; for Joe's play test)** · Each of the twelve gold landings is tied to the gate behind it. Left alone, that gate is one long open wall. Touch the gold and it turns: that wall shuts, another opens in each row and the last row is a second gold landing. A crash at the first gate turns it back. Clean gates pay 3 each (120) and gold landings 4 each (80, twenty of twenty-four paying). The figures below are flipRev 16's.
+
 **Trial** · 60 seconds, 40 gates. Twelve gates offer alternative passages. Score the gate once and add the difficult-route points only for a successful difficult passage.
 
 | Status | Achievement | Award | Maximum |

@@ -237,6 +237,7 @@ const newer: Partial<Record<Id, { entry: StdEntry; pin: string }>> = {
   ricochet: { entry: ricochetArchive, pin: "ricoPreRace" },
   swing: { entry: swingArchive, pin: "swingPreRace" },
 };
+const archivedOnce = new Set<StdEntry>();
 export function currentEntry(old: StdEntry): StdEntry {
   const archived = moved[old.type];
   if (archived && archived !== old) {
@@ -247,8 +248,12 @@ export function currentEntry(old: StdEntry): StdEntry {
   if (old.type === "orbit" && old !== orbitArchive) historicalEntries.push(orbitArchive);
   const past = newer[old.type as Id];
   if (past && past.entry !== old) {
-    // The dealt stamp's own entry proves the live game; the archived one keeps every assertion it had.
-    historicalEntries.push(currentEntry(past.entry));
+    // The dealt stamp's own entry proves the live game; the archived one keeps every assertion it had (once: a game's
+    // `earlier` entry, flipRev 16's, comes through here too).
+    if (!archivedOnce.has(past.entry)) {
+      archivedOnce.add(past.entry);
+      historicalEntries.push(currentEntry(past.entry));
+    }
     return old;
   }
   if (

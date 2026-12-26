@@ -765,14 +765,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   burst: retroGameLevels(FUSION_LEVELS),
   // rallyRev 17 (22 Dec 2026): setups and finishes' levels (rallyAttackTuning.ts).
   rally: retroGameLevels(RALLY_ATTACK_LEVELS),
-  // Roofbound (flipRev 16, 22 Dec 2026, docs/arcade-standard/flip.md "flipRev 16"): the sim's CAVE_LEVELS, mirrored
+  // Roofbound (flipRev 17, 26 Dec 2026, docs/arcade-standard/flip.md "flipRev 17"): the sim's CAVE_LEVELS, mirrored
   // (flip-cave-check): a spike row's ticks, how often (per cent) a row leaves two walls clear, the changes of wall inside
-  // gates, the beds of spikes, the crumbling stretches and a gold landing's ticks.
+  // gates (turned ones too), the beds of spikes, the crumbling stretches and a gold landing's ticks.
   flip: {
     levels: {
-      easy: { settings: { row: 10, twoClear: 100, changes: 6, beds: 0, crumbling: 0, gold: 44 } },
-      hard: { settings: { row: 13, twoClear: 0, changes: 21, beds: 4, crumbling: 4, gold: 30 } },
-      expert: { settings: { row: 14, twoClear: 0, changes: 30, beds: 4, crumbling: 4, gold: 27 } },
+      easy: { settings: { row: 10, twoClear: 100, changes: 14, beds: 0, crumbling: 0, gold: 44 } },
+      hard: { settings: { row: 13, twoClear: 0, changes: 24, beds: 3, crumbling: 2, gold: 30 } },
+      expert: { settings: { row: 14, twoClear: 0, changes: 39, beds: 3, crumbling: 3, gold: 27 } },
     },
   },
   // High Rise (skylineRev 15, 22 Dec 2026, docs/arcade-standard/skyline.md "skylineRev 15"): the sim's SKYLINE_PAIR_RULES,

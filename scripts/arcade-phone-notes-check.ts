@@ -180,7 +180,7 @@ lifts("Tilt skill pay", TILT_X_SKILL_PAY, TILT_V9_SKILL_PAY);
 // And on 3 Nov 2026 (tiltRev 11: no gold stars, par times and a clean run; tilt-rev11-check).
 // And on 3 Nov 2026 again (tiltRev 12: tiltRev 11 with bigger marbles and keys; tilt-rev12-check).
 ok((generatePuzzle("tilt") as { tiltRev?: number }).tiltRev === TILT_REV_BIG, "rooms deal tiltRev 12 (tiltRev 11's successor)");
-ok(LIVE_BANDS.flip.rev === FLIP_REV_FLOW + 5 && LIVE_BANDS.flip.std?.rev === FLIP_REV_FLOW + 5, "LIVE_BANDS: Roofbound on flipRev 16's own spec (the cave)");
+ok(LIVE_BANDS.flip.rev === FLIP_REV_FLOW + 6 && LIVE_BANDS.flip.std?.rev === FLIP_REV_FLOW + 6, "LIVE_BANDS: Roofbound on flipRev 17's own spec (the paired gates)");
 // Changed with Joe's approval, 23 Nov 2026 (D6): LIVE_BANDS and the standard entry name the dealt tiltRev 13 (tiltRev 12's first three mazes, on tiltRev 11's core line).
 ok(LIVE_BANDS.tilt.rev === TILT_REV_THREE + 2 && LIVE_BANDS.tilt.std?.rev === TILT_REV_THREE + 2, "LIVE_BANDS: Tilt tiltRev 15 on its own spec (the plates)");
 ok(roundMaxFor("flip") === 200 && roundMaxFor("tilt") === 200, "both round maximums stay 200");
@@ -202,7 +202,7 @@ ok(tiltGameFor(TILT_REV_LIFT).init(7).lift === 1 && !tiltGameFor(TILT_REV_EXPAND
   );
   const demos = read("src/lib/duel/introDemo.functions.ts");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
-  ok(/flipRev !== FLIP_REV_CAVE\) return null/.test(demos) && /tiltRev !== TILT_REV_PLATES\) return null/.test(demos), "intro demos play only when recorded on the dealt stamps (Roofbound flipRev 16, Tilt tiltRev 15)"); // Changed with Joe's approval, 23 Nov 2026
+  ok(/flipRev !== FLIP_REV_PAIRS\) return null/.test(demos) && /tiltRev !== TILT_REV_PLATES\) return null/.test(demos), "intro demos play only when recorded on the dealt stamps (Roofbound flipRev 17, Tilt tiltRev 15)"); // Changed with Joe's approval, 23 Nov 2026
 }
 
 /* 4. Ball Tracker's counts. */

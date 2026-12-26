@@ -2049,7 +2049,7 @@ const flipSummary: SummaryBuilder = (result) => {
     const crashes = Number(result.extra["saves"] ?? 0);
     return {
       summary: `${Number(result.extra["clean"])} of ${CV.gates} gates clean`,
-      detail: [`${golds === 1 ? "1 gold landing" : `${golds} gold landings`}, ${crashes === 1 ? "1 crash" : `${crashes} crashes`}, best streak ${Number(result.extra["streak"] ?? 0)}`],
+      detail: [`${golds === 1 ? "1 gold landing" : `${golds} gold landings`}, ${crashes === 1 ? "1 crash" : `${crashes} crashes`}, ${result.extra["runs"] === undefined ? `best streak ${Number(result.extra["streak"] ?? 0)}` : `${Number(result.extra["runs"])} of ${CV.choices} turned gates`}`],
     };
   }
   const survived = result.extra?.["survived"] !== false;

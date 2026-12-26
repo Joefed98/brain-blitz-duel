@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
-import { CAVE_STD_SPEC, CV } from "../src/lib/arcade/flipCave";
+import { CVP, PAIRS_STD_SPEC } from "../src/lib/arcade/flipCave";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
 import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
@@ -109,8 +109,8 @@ function helpCount(type: string, noun: string): number {
 /** A live arcade spec's part (ARCADE_STANDARD, LIVE_BANDS std, or the reveal's own specs). */
 function specPart(type: string, label: string): { max: number; of?: number; how?: string } | null {
   const specs: any[] = type === "mahjong" ? [MAHJONG_STD_SPEC] : [ARCADE_STANDARD[type]?.spec, (LIVE_BANDS as any)[type]?.std];
-  // The live spec is flipRev 16's (22 Dec 2026).
-  if (type === "flip") specs.push(CAVE_STD_SPEC);
+  // The live spec is flipRev 17's (26 Dec 2026).
+  if (type === "flip") specs.push(PAIRS_STD_SPEC);
   if (type === "balltrack") specs.push(BT_STD);
   if (type === "orbit") specs.push(ORBIT_RACE_STD_SPEC);
   if (type === "inkbridge") specs.push(inkStdSpecFor(19));
@@ -217,8 +217,8 @@ function expectations(): Record<string, Expect> {
     // Arcade: counts from the spec parts' `of`.
     // bastionRev 8 (22 Dec 2026): Iron Wall's goals read the counts themselves (silenced, fast, cut).
     // Changed with Joe's approval, 26 Nov 2026: "bastion.weak-at-the-knees" removed (the goal counts weak >= 30 itself on bastionRev 5).
-    // flipRev 16 (22 Dec 2026): the gold landings that pay in full; the crashes are counted themselves.
-    "flip.sweet-spot": { say: [[10, CV.hardCap]] },
+    // flipRev 17 (26 Dec 2026): the gold landings that pay in full; the crashes are counted themselves.
+    "flip.sweet-spot": { say: [[20, CVP.hardCap]] },
     "swing.gatecrasher": { th: [[1000, SWING_RACE_OF]] },
     "swing.king-of-the-swingers": { th: [[1000, SWING_RACE_OF]] },
     "swing.vine-time": { say: [[24, 3 * SWING_V17_STREAK_BLOCK]], th: [[3, 24 / SWING_V17_STREAK_BLOCK]] },

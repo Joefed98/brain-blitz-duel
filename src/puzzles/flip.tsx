@@ -21,7 +21,7 @@ import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { flipArenaSceneFor, flipArtGameFor } from "@/lib/arcade/flipArt.renderer";
 import { captainRunSheet } from "@/lib/arcade/captainRunSheet";
-import { caveCourseShare, FLIP_REV_CAVE, type CaveState } from "@/lib/arcade/flipCave";
+import { caveCourseShare, FLIP_REV_CAVE, FLIP_REV_PAIRS, type CaveState } from "@/lib/arcade/flipCave";
 import { flipCaveArtVersion, onFlipCaveArt, preloadFlipCaveArt } from "@/lib/arcade/flipCaveArt.renderer";
 import { FLIP_FINISH_MS, flipOutcome } from "@/lib/arcade/flipFinish.renderer";
 import { FlipBox } from "@/components/puzzles/boxes/FlipBox";
@@ -51,7 +51,7 @@ function IntroExample() {
   return (
     <ArtStill
       key={art}
-      game={flipArtGameFor(FLIP_REV_CAVE)}
+      game={flipArtGameFor(FLIP_REV_PAIRS)}
       worldW={FLIP_WORLD_W}
       worldH={flipWorldHFor(FLIP_REV_GRACE)}
       seed={FLIP_STILL_SEED}
@@ -79,14 +79,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   captainRunSheet();
   useCaveArt();
   // flipRev 16's cave draws no score of its own (the older courses' HUD has a SCORE chip), so the header does.
-  const scoreless = data?.flipRev === FLIP_REV_CAVE;
+  const scoreless = (data?.flipRev ?? 0) >= FLIP_REV_CAVE;
   useEffect(() => (scoreless ? scoreInHeader() : undefined), [scoreless]);
   return (
     <ArcadeCanvasStage
       // flipRev 16 shows no other runners: where they are would give a gate’s way through away. Only how far along the cave
       // he is goes out, for the header's strip.
       view3d="flip"
-      ghost={data?.flipRev === FLIP_REV_CAVE ? caveProgress : COURSE_GHOSTS.flip.read}
+      ghost={scoreless ? caveProgress : COURSE_GHOSTS.flip.read}
       diagKey="flip"
       label={gameDisplayName("flip")}
       background={FLIP_BG}

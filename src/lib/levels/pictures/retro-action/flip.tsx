@@ -1,5 +1,5 @@
 /**
- * Roofbound's lever picture (flipRev 16, the cave of forty gates, 22 Dec 2026; docs/arcade-standard/flip.md "flipRev 16").
+ * Roofbound's lever picture (flipRev 17, the paired gates, 26 Dec 2026; docs/arcade-standard/flip.md "flipRev 17").
  * Drawn from the level's own settings (GAME_LEVELS.flip, the display copy of flipCave.ts CAVE_LEVELS); Normal is mirrored
  * here, so the Games page never loads the sim. The cave's four walls as four lanes: rows of spikes as long as the level's,
  * the clear walls between them (two on Easy), more changes of wall as the level goes up, and the gold landing's length.
@@ -24,7 +24,7 @@ interface FlipLook {
 }
 
 /** Normal (flipCave.ts CAVE_LEVELS.normal). */
-export const FLIP_NORMAL: FlipLook = { row: 12, twoClear: 20, changes: 8, beds: 4, crumbling: 4, gold: 34 };
+export const FLIP_NORMAL: FlipLook = { row: 12, twoClear: 20, changes: 17, beds: 3, crumbling: 3, gold: 34 };
 
 const settingsAt = (level: Level): FlipLook => (level === "normal" ? null : gameLevelSettings<FlipLook>("flip", level)) ?? FLIP_NORMAL;
 
@@ -33,8 +33,8 @@ export function FlipPicture({ level, size }: FlipPictureProps) {
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const lane = (H - 12) / 4;
-  // One row for every four changes of wall, on top of three plain gates.
-  const rows = 3 + Math.round(lv.changes / 6);
+  // One row for every six changes of wall, on top of two plain gates.
+  const rows = 2 + Math.round(lv.changes / 6);
   const step = (W - 60) / rows;
   const long = Math.min(step - 3, lv.row * 0.7);
   const parts = [];

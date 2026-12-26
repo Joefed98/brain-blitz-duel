@@ -37,7 +37,8 @@ import { pinballPlungerDealSeed } from "./pinballPlungerDeals.server";
 import { burstDealSeedV14 } from "./burstLevelDeals.server";
 import { flipDealSeedV13 } from "./flipDealV13.server";
 import { flipDealSeedV16 } from "./flipDealV16.server";
-import { caveLevelOf, FLIP_REV_CAVE } from "@/lib/arcade/flipCave";
+import { flipDealSeedV17 } from "./flipDealV17.server";
+import { caveLevelOf, FLIP_REV_CAVE, FLIP_REV_PAIRS } from "@/lib/arcade/flipCave";
 import { skylineDealSeedV15 } from "./skylineDealV15.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
 import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE, CROSS_REV_FAST, CROSS_REV_RETRO } from "@/lib/arcade/cross";
@@ -937,8 +938,11 @@ export function generateFlip(level?: Level): FlipPuzzleData {
   // flipRev 13 (15 Nov 2026, the Action overhaul): grace, dealt from its own proved courses (flipDealV13.server.ts).
   // Checks written for flipRev 12 pin it (pinFlipPreGrace).
   // flipRev 16 (22 Dec 2026, docs/gameplay/games/flip.md): the cave of forty gates, from its own proved deal (flipDealV16.server.ts).
+  // flipRev 17 (26 Dec 2026): the paired gates (a gold landing turns the next gate), from its own proved deal (flipDealV17.server.ts).
   if (!(["flipPreCave", "flipPreCorridor", "flipPreLadder", "flipPreGrace"] as const).some((p) => dealPinned(p)))
-    return { type: "flip", seed: flipDealSeedV16(caveLevelOf(level), arcadeSeed()), flipRev: FLIP_REV_CAVE };
+    return !dealPinned("flipPrePairs")
+      ? { type: "flip", seed: flipDealSeedV17(caveLevelOf(level), arcadeSeed()), flipRev: FLIP_REV_PAIRS }
+      : { type: "flip", seed: flipDealSeedV16(caveLevelOf(level), arcadeSeed()), flipRev: FLIP_REV_CAVE };
   if (dealPinned("flipPreGrace")) return { type: "flip", seed: flipDealSeed(arcadeSeed()), flipRev: FLIP_REV_DEAL };
   // Levels (15 Nov 2026, docs/arcade-standard/flip.md "Levels"): Easy, Hard and Expert dealt flipRev 13 from their own
   // proved deals (flipLevelDeals.server.ts; the deal stamps `level`); Normal exactly as before.
@@ -949,6 +953,11 @@ export function generateFlip(level?: Level): FlipPuzzleData {
   if (!dealPinned("flipPreCorridor") && !dealPinned("flipPreLadder")) return { type: "flip", seed: arcadeSeed(), flipRev: 15 };
   if (isFlipLevel(level)) return { type: "flip", seed: flipLadderDealSeed(level, arcadeSeed()), flipRev: FLIP_REV_LADDER };
   return { type: "flip", seed: flipDealSeedV13(arcadeSeed()), flipRev: FLIP_REV_GRACE };
+}
+
+/** Checks written for flipRev 16: deal the cave of forty gates as before the paired gates (returns the previous setting). */
+export function pinFlipPrePairs(on: boolean): boolean {
+  return setDealPin("flipPrePairs", on);
 }
 
 /** Checks written for flipRev 15 and before: deal Roofbound as before the cave of forty gates (returns the previous setting). */

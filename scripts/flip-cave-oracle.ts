@@ -3,12 +3,14 @@
  * which the rest can still be run clean (`caveCan`), then plays forward: at each choice it takes the crossing with the
  * widest run of ticks and presses in the middle of it. A bot or a test can start it from any landed state.
  */
-import { caveGameFor, caveSurface, caveTouches, CAVE_CRUMBLE, CV, type CaveFields, type CaveLevel, type CaveSpan, type CaveState } from "../src/lib/arcade/flipCave";
+import { caveGameFor, caveSurface, caveTouches, CAVE_CRUMBLE, GATE_TURNED, CV, FLIP_REV_CAVE, type CaveFields, type CaveLevel, type CaveSpan, type CaveState } from "../src/lib/arcade/flipCave";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 
 type Course = Pick<CaveFields, "gates" | "patches">;
 const CR = CV.crumble + 1;
 export interface CavePlan {
+  /** The course it was made for (flipRev 17: turned where its golds turn it). */
+  course: Course;
   /** Can the rest be run clean, landed on `w` at the end of tick `t` with `c` ticks on crumbling rock? */
   can(t: number, w: number, c: number): boolean;
   /** Would a crossing to `to` launched on tick `t` from there leave the rest clean? */
@@ -19,8 +21,23 @@ export const caveInput = (from: number, to: number): number => {
   return d === 2 ? 0 : d === 1 ? 1 : -1;
 };
 
+/**
+ * flipRev 17: the course as it stands for a run that takes the golds in `golds`: a taken gold has turned the gate tied to
+ * it, and one left alone is kept clear of (touching it would turn the next gate). flipRev 16's course is itself.
+ */
+export function turnedCourse(course: Course, golds: (gate: number) => boolean): Course {
+  if (!course.gates.some((g) => g.turned || g.kind === GATE_TURNED)) return course;
+  return {
+    patches: course.patches,
+    gates: course.gates.map((g, i) => {
+      if (g.turned && golds(i - 1)) return golds(i) ? g.turned : { ...g.turned, gold: null };
+      return course.gates[i + 1]?.turned && g.gold && !golds(i) ? { ...g, gold: null, haz: [...g.haz, g.gold] } : g;
+    }),
+  };
+}
 /** Everything that can still be won, with the gold landings of the gates in `golds` (all of them by default). */
-export function cavePlan(course: Course, golds: (gate: number) => boolean = () => true): CavePlan {
+export function cavePlan(dealt: Course, golds: (gate: number) => boolean = () => true): CavePlan {
+  const course = turnedCourse(dealt, golds);
   const end = course.gates[course.gates.length - 1]!.until;
   const N = end + 1;
   const bad = [0, 1, 2, 3].map(() => new Uint8Array(N + 64));
@@ -67,7 +84,7 @@ export function cavePlan(course: Course, golds: (gate: number) => boolean = () =
         if (ok) V[w]![t * CR + c] = 1;
       }
     }
-  return { can, go };
+  return { course, can, go };
 }
 
 export interface CaveChoice {
@@ -129,15 +146,15 @@ export function caveNext(course: Course, plan: CavePlan, t0: number, w: number, 
 }
 
 /** A whole clean run with every gold landing asked for: its inputs and its tightest crossing, or null if there is none. */
-export function caveSolve(seed: number, level: CaveLevel, golds?: (gate: number) => boolean): { events: ArcadeInputEvent[]; least: number; rooms: number[] } | null {
-  const g = caveGameFor(level);
+export function caveSolve(seed: number, level: CaveLevel, golds: (gate: number) => boolean = () => true, rev = FLIP_REV_CAVE): { events: ArcadeInputEvent[]; least: number; rooms: number[] } | null {
+  const g = caveGameFor(level, rev);
   let s = g.init(seed) as CaveState;
   const plan = cavePlan(s.cave, golds);
   const events: ArcadeInputEvent[] = [];
   const rooms: number[] = [];
   if (!plan.can(0, 0, 0)) return null;
   while (!s.ended) {
-    const next = s.flipT === 0 ? caveNext(s.cave, plan, s.tick, s.side, s.cave.crumb) : null;
+    const next = s.flipT === 0 ? caveNext(plan.course, plan, s.tick, s.side, s.cave.crumb) : null;
     if (!next) {
       s = g.step(s, null) as CaveState;
       continue;

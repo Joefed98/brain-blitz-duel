@@ -545,6 +545,8 @@ export function flipSounds(): GameSounds<FlipState> {
           else if (streak > was) effectCue("flip.flowTick", 0, 1 + (streak % 10) * 0.06);
           else if (streak === 0 && was >= 3) effectCue("flip.flowBreak");
           if (cave.now.goldAt > cave.was.goldAt) effectCue("flip.sweetGold");
+          // flipRev 17: the next gate grinds round.
+          if ((cave.now.turnAt ?? 0) > (cave.was.turnAt ?? 0)) effectCue("flip.crackStart");
           if (cave.now.crumb > 0 && cave.was.crumb === 0) effectCue("flip.crackStart");
         }
         if (state.flow && state.ended === 0) {

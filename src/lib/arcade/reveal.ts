@@ -955,7 +955,8 @@ const BUILDERS: Record<string, Builder> = {
     tiles: [
       { label: "Crashes", value: String(n(r, "saves")) },
       { label: "Gold landings", value: `${n(r, "golds")} / ${n(r, "sweetsTotal")}` },
-      { label: "Best streak", value: String(n(r, "streak")) },
+      // flipRev 17: the turned gates got through, in the streak's place.
+      r["runs"] === undefined ? { label: "Best streak", value: String(n(r, "streak")) } : { label: "Turned gates", value: `${n(r, "runs")} / 12` },
     ],
     outcome: "finish",
   } : b(r, "flow") ? {

@@ -3274,7 +3274,7 @@ function gradeUnderRev(
         // flipRev 8 (the expansion): the features' counts and the skill points paid.
         ...(run.sweetsTotal > 0 ? { trailStars: run.trailStars, trailTotal: run.trailTotal, combos: run.combos, saves: run.saves, sweets: run.sweets, sweetsTotal: run.sweetsTotal, skill: run.skill } : {}),
         // flipRev 16 (the cave of gates): the clean gates, the gold landings and the longest run of clean gates.
-        ...(run.cave ? { clean: run.clean, golds: run.golds, streak: run.streak } : {}),
+        ...(run.cave ? { clean: run.clean, golds: run.golds, streak: run.streak, ...(run.runs !== undefined ? { runs: run.runs } : {}) } : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,
