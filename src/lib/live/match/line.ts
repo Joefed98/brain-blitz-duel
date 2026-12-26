@@ -1,6 +1,6 @@
 /**
  * A player's one line to their live match, for a pair (../field/phone.ts) or a room (../crowd/phone.ts); docs/live/server-plan.md
- * section 14. It owns the socket and nothing else does: it asks for the ticket, says hello, sends what the phone has to say,
+ * section 16. It owns the socket and nothing else does: it asks for the ticket, says hello, sends what the phone has to say,
  * notices a dead line, comes back by itself, and tells the screen where things stand. The socket, the clock and the ticket are
  * the caller's (matchLine.browser.ts gives the real ones), so a check runs it with no network.
  *

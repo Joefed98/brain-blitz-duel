@@ -33,7 +33,7 @@ function json(body: unknown, status = 200): Response {
 
 /**
  * A match may be played: its switch is "on" or "drain", and there is a secret to sign with and a main app to tell how it ended.
- * "drain" is the way back (docs/live/server-plan.md section 14): rounds already dealt live are still played, and `supported`
+ * "drain" is the way back (docs/live/server-plan.md section 16): rounds already dealt live are still played, and `supported`
  * says "off", so the app deals no more.
  */
 const ready = (env: Env, on: string | undefined): boolean => (on === "on" || on === "drain") && (env.LIVE_HMAC_KEY ?? "").length >= 32 && settleUrl(env.APP_SETTLE_URL) !== null;

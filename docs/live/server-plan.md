@@ -143,8 +143,8 @@ shows points later (decision 5). The score on screen always comes from the settl
 | A phone drops and returns | The match goes on, with that paddle where it was. On return it gets the whole match and carries on. |
 | A phone is away or silent for 10 s | That player forfeits: the other wins, whatever the points. |
 | Both have gone | The match ends as it stood. The alarm does it, even if the object was asleep. |
-| The server restarts | The match is stored every 2 s and at every point, before anyone hears of the point. Both phones reconnect, and the match resumes from the stored tick after a 2 s count. At most 2 s of play is replayed, for both alike. |
-| A player never arrives | After 15 s: void in a friendly room, a win for the other in ranked. |
+| The server restarts | The match is stored every 2 s and at every point, before anyone hears of the point, and an input is stored before its phone is told it was taken. Both phones reconnect, and the match resumes from the stored tick after a 2 s count. At most 2 s of play is replayed, for both alike. |
+| A player never arrives | After 15 s from the first arrival: void in a friendly room, a win for the other in ranked. The first arrival has 15 s from the round's start; after that the round ends with no result. |
 | A player doesn't return after a restart | They have the same 10 s, then forfeit. |
 
 Cloudflare holds a deploy back for up to 5 minutes by default while objects are busy, so most matches finish first.
@@ -180,13 +180,18 @@ answer with a list of two in the middle fields, about 55,000 characters for a bu
 (`dealtLive` in `field/round.ts`). A puzzle without the stamp is an ordinary round, and none of this touches it. Nothing deals
 the stamp yet.
 
-**The call.** The object's alarm posts the match to `/api/live/settle`, signed with the shared secret, and tries again every 30
-seconds for an hour until the app answers. The app then:
+**The attempt** (26 December; `docs/live/audit-fixes-dec26.md`, findings 1, 2, 3 and 9). When a live round's play opens, the app
+writes one row, `live_attempts`: who plays in which seat, the terms, the deal and the deadlines. Every ticket and the result are held
+to it, and the room waits for its decision. If no decision can come any more, the app ends the round with no result.
 
-1. checks the signature, the time (5 minutes), and that the room is on that round, with that stamp and that seed;
-2. replays the record on the seed it dealt itself, and refuses one that doesn't replay. The result in the call is never used;
-3. writes both players' rows in one insert, so there are always two or none. A second call finds them there and changes nothing;
-4. moves the room to its reveal, as when everybody has answered. A void match writes no rows and moves the room on.
+**The call.** The object's alarm posts the match to `/api/live/settle`, signed with the shared secret, until the app answers with a
+signed receipt for that very record: after 30 seconds, then twice as long each time, to an hour. Until then nothing is erased. The app:
+
+1. checks the signature, the time (5 minutes), and that the match is the attempt's, term for term;
+2. replays the record on the seed it dealt itself. The result in the call is never used;
+3. in one database transaction, writes the decision, every player's row and the room's move to its reveal. The same call again
+   gets the same receipt and changes nothing; a different result for a decided round changes nothing and is kept;
+4. keeps what it can't store in `live_quarantine`, for a person to look at. A void match has a decision and no rows.
 
 **The two rows** hold the same record in `answer`. `score` is that seat's (see "The scores"), and `extra.live` holds the match's result, the
 seats and the setup: with the stored puzzle, all a replay needs.
@@ -476,14 +481,22 @@ Cloudflare's documentation, read on 24 December 2026.
    `joulz.uk/live/*`, **Add route**. The app keeps every other address.
 8. **Look.** `https://joulz.uk/live/health` should say `ok`, and `https://joulz.uk/live/field/supported` should list the games with
    `"on":false`. Open the app and check it is as before.
-9. **Before the app is next deployed**, the new database file (`20261224170000_party_last_round.sql`) goes up with the others. It
-   changes no answer until a party room exists.
-10. **Switching on is a separate yes.** A session changes three settings for you to deploy: `LIVE_FIELD_ENABLED` in the app (deployed
+9. **Before the app is next deployed**, three new database files go up with the others:
+   `20261224170000_party_last_round.sql`, `20261226120000_live_attempts.sql` and `20261226121000_event_feed_live.sql`. They change no
+   answer until a party room or a live round exists.
+   **This is as far as the current branch goes.** The app deals no live round: no game has a player's screen yet (section 16).
+10. **Switching on is a separate yes**, once a game's screen is built and tried. A session changes three settings for you to deploy: `LIVE_FIELD_ENABLED` in the app (deployed
    first, so the address is there), then `APP_SETTLE_URL` (`https://joulz.uk/api/live/settle`) and `LIVE_FIELD: "on"` in
    `workers/live/wrangler.jsonc`. A whole room's match and the show channel each have a pair of their own, for later:
    `LIVE_CROWD_ENABLED` with `LIVE_CROWD`, and `SHOW_CHANNEL_ENABLED` with `LIVE_SHOW`.
 
-**To undo it:** delete the route in step 7. No phone can then reach the live server, and the app is untouched.
+   Without `APP_SETTLE_URL` and the secret the live server opens no match, whatever `LIVE_FIELD` says.
+
+**To stop gently:** set `LIVE_FIELD` (or `LIVE_CROWD`) to `"drain"` and deploy the live Worker. Rounds already dealt live are played to
+the end and the app deals no more. When nobody is playing, set it to `"off"`.
+
+**To undo it at once:** delete the route in step 7. No phone can then reach the live server. A live round being played ends without a result
+within a few minutes, and the app is otherwise untouched.
 
 ## 12. A whole room on one field
 
@@ -742,3 +755,32 @@ December 2026: the TV needs its finale). A party room is one its host marks as s
   `live-show-app-check` asks the old and new database rules the same questions, and only a party room's last round differs.
 
 There is no switch for it on any screen yet. The two-seat games' tickets follow the same rule (section 2.2).
+
+## 16. The player's line, and what may be dealt
+
+26 December 2026 (`docs/live/audit-fixes-dec26.md`, finding 11).
+
+**The line** (`src/lib/live/match/line.ts`; on a real page, `matchLine.browser.ts`) is a player's one connection to a match, for a pair or
+a whole room. A game's screen gives it a `FieldPhone` or a `CrowdPhone` and draws what the phone knows.
+
+| State | What the screen shows |
+|---|---|
+| `connecting` | Getting in |
+| `live` | The match, or the wait for the others (the phone's own `phase` says which) |
+| `lost` | Coming back. It tries after 0.2, 0.5, 1 and then every 2 seconds, and gives up on a silent connection after 2.5 |
+| `hidden` | Nothing: the page isn't in view. It is silent, so the player's ten seconds run |
+| `elsewhere` | "You're playing on another screen", with a button that calls `again()` |
+| `pending` | The match is over and its result isn't stored yet. Never say who won |
+| `settled` | `phone.done.kept` is the app's word: `stored`, `void` or `held` |
+| `refused` | There is no match here for this player, and why |
+
+**The gate** (`match/gate.ts`). `mayDealLive` is asked before a round is dealt live, because a stamped round can't be played any other way.
+It says no unless all of these hold: the app's switches and the game's are on, this build has a player's screen for the game, the live server
+answers that it is on and has that game at that version, the number of players fits, and every player's phone says it can play it.
+**`LIVE_STAGES`, the list of games with a screen, is empty.** Nothing can be dealt until a game's own change adds its screen, its replay, its TV
+view and its line there. Whoever builds the first one also has to have each phone send its list, and call the gate where rooms are dealt.
+
+**The rules stay put.** A live game names the solo rules it is made of (`CURL_SHEET_REV`, `CUE_BALL_POOL_REV`, Blockzone's own numbers), and
+`scripts/fixtures/live-golden.json` holds a fixed match of every game at every level. A change to a solo game that would change a live one fails
+`live-gate-check`: give the live game a new revision and keep the old one, and add the new one's runs with `--record`, which never changes a
+recorded one. A game that plays one level only says so (`oneLevel`), and its rounds are dealt as Normal.

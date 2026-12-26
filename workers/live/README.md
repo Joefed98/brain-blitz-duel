@@ -19,7 +19,10 @@ PR 3 (the app side) and PR 4 (the phone side).
 | `src/index.ts` | The Worker. It serves `GET /live/health`, `GET /live/supported` and `GET /live/ws?room=<uuid>&gi=<n>`, which hands a WebSocket to that room game's object; and for live matches `GET /live/field/supported` and `GET /live/field/ws?room=<uuid>&gi=<n>&round=<n>`. Anything else is 404. |
 | `src/object.ts` | The Durable Object. It handles the hibernating sockets, the SQLite rows, the one alarm and the signed call to the main app. |
 | `src/host.ts` | Everything that decides anything, with no Cloudflare code, so checks run it in Bun. It holds:<ul><li>The journal: one row at most every 5 s, or once it reaches 1 MB.</li><li>"Acknowledged means stored": `ok.n` never counts an unstored event.</li><li>The settle, the outbox and the rate window.</li></ul> |
-| `src/field.ts` | The live match's Durable Object: hibernating sockets, two SQLite rows, one alarm, and the signed call. Everything that decides anything is `src/lib/live/field/host.ts`. |
+| `src/field.ts` | The live match's Durable Object: hibernating sockets, one alarm, and the signed call. Everything that decides anything is `src/lib/live/field/host.ts`. |
+| `src/rooms.ts` | A whole room's match (`LiveCrowdMatch`) and the show channel to its TV (`LiveShow`). |
+| `src/sockets.ts` | Who is at each socket: 10 seconds to show a ticket, 24 waiting at most, one a player, and 12 returns in ten seconds. |
+| `src/store.ts` | The matches' SQLite rows: a small state row, and the inputs in pieces, so no row nears Cloudflare's 2 MB. |
 | `src/sign.ts` | The HMAC-SHA-256 signature on the settle call (`x-live-signature`), from `src/lib/live/match/sign.ts`, which the app shares. |
 | `src/env.d.ts` | The few Workers runtime types the code uses, so no types package is added. |
 
@@ -41,8 +44,10 @@ Wrangler is fetched by `bunx` at a pinned version (Joe, 13 Dec 2026), so `bun.lo
 | Name | Kind | What |
 |---|---|---|
 | `LIVE_HMAC_KEY` | Secret (`wrangler secret put LIVE_HMAC_KEY`) | Signs and checks phone tickets (the main app makes them in PR 3) and signs the settle call. At least 32 characters, and the same value as the app's own `LIVE_HMAC_KEY` (PR 3). Without it, `/live/ws` answers 503. |
-| `LIVE_FIELD` | Variable | `on` lets live matches in. Anything else refuses every one with 503. It is `off`. |
-| `APP_SETTLE_URL` | Variable | Where a settled round is posted (PR 3's route, for example `https://joulz.uk/api/live/settle`). While it is empty, settled rounds are kept in the object's outbox and nobody is told. |
+| `LIVE_FIELD` | Variable | `on` lets live matches in. `drain` plays those already dealt and tells the app to deal no more. Anything else refuses every one with 503. It is `off`. |
+| `LIVE_CROWD` | Variable | The same for a whole room's match. It is `off`. |
+| `LIVE_SHOW` | Variable | `on` opens the show channel. It is `off`. |
+| `APP_SETTLE_URL` | Variable | Where a settled round is posted (PR 3's route, for example `https://joulz.uk/api/live/settle`). While it is empty, no live match opens, and Wave 0's settled rounds are kept in the object's outbox. |
 
 ## Before the first deploy (Joe, in the dashboard; PR 3 adds the deploy job)
 

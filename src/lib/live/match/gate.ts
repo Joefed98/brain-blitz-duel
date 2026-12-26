@@ -1,5 +1,5 @@
 /**
- * May this round be dealt live? (docs/live/server-plan.md section 14.) Asked before a room or a rated match is dealt, never
+ * May this round be dealt live? (docs/live/server-plan.md section 16.) Asked before a room or a rated match is dealt, never
  * after: a stamped round can't be played as an ordinary one, so it is dealt only where everything it needs is there. Every
  * doubt is a no, and a no deals the ordinary round. Pure; `liveSupport` is its one question to the live server.
  */
