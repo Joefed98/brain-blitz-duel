@@ -384,26 +384,12 @@ interface PracticeRunInput {
 }
 
 /**
- * Grades a practice run and answers what the phone may be sent, the same for a live deal and a pack deal. `dealMark` is
- * the deal's own hill mark, whether or not this run may count there (`hillMark`): while that hill's week is open the
- * phone keeps the half it was dealt, and the run's figures come without anything sealed.
+ * Grades a practice run on its full puzzle (practice's own grading, the same for a live deal and a pack deal). `dealMark` is
+ * the deal's own hill mark, whether or not this run may count there (`hillMark`): while that hill's week is open, the
+ * answer goes back to nobody.
  */
 async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, example: boolean, received?: number, hillMark?: unknown, classicClockRev?: 1, dealMark: unknown = hillMark) {
   const locked = dealMark === undefined ? null : (await import("@/lib/leaderboards/hills.server")).lockedHillAnswer(dealMark, puzzle);
-  const { extra, ...run } = await gradeFullRun(data, puzzle, example, received, hillMark, classicClockRev, locked !== null);
-  const shown = locked ? (await import("./asyncRoom.server")).lockedExtra(extra, locked) : extra;
-  return {
-    ...run,
-    ...(locked ? { puzzle: splitPuzzle(puzzle).pub } : {}),
-    // Serialised as JSON text so the RPC boundary sees a plain string.
-    extraJson: shown ? JSON.stringify(shown) : null,
-    /** This week's hill: its solution stays hidden (HILL_TEXT.locked) until the week closes. */
-    solutionLocked: locked !== null,
-  };
-}
-
-/** Practice's own grading, on the full puzzle; server only (gradePracticeRun decides what leaves). `locked`: a hill's answer is held. */
-async function gradeFullRun(data: PracticeRunInput, puzzle: PuzzleData, example: boolean, received: number | undefined, hillMark: unknown, classicClockRev: 1 | undefined, locked: boolean) {
   // Speed fix 7: practice keeps reading gradeAnswer through generate.server (its deal loads that chunk anyway), which
   // also keeps the built generate.server chunk exporting gradeAnswer by name (standard-live-check grades with it).
   const { gradeAnswer } = await import("./generate.server");
@@ -501,6 +487,13 @@ async function gradeFullRun(data: PracticeRunInput, puzzle: PuzzleData, example:
     // Sent again: its first send already took the try, which is what the phone is told (as when it was a second play).
     if (repeat && hill?.reason === "already" && hillRule(puzzle.type) === "first") hill = { counted: false, reason: "not_first" };
   }
+  // This week's hill: the phone keeps the half it was dealt, and the run's figures without anything sealed.
+  const held: { puzzle?: PuzzleData; extraJson?: string | null; solutionLocked: boolean } = { solutionLocked: locked !== null };
+  if (locked) {
+    const shown = (await import("./asyncRoom.server")).lockedExtra((graded.extra ?? null) as Record<string, unknown> | null, locked);
+    held.puzzle = splitPuzzle(puzzle).pub;
+    held.extraJson = shown ? JSON.stringify(shown) : null;
+  }
   return {
     puzzle,
     isCorrect: graded.isCorrect,
@@ -512,7 +505,8 @@ async function gradeFullRun(data: PracticeRunInput, puzzle: PuzzleData, example:
     correctCount: graded.correctCount,
     errors: graded.errors,
     answer: graded.answer,
-    extra: (graded.extra ?? null) as Record<string, unknown> | null,
+    // Serialised as JSON text so the RPC boundary sees a plain string.
+    extraJson: graded.extra ? JSON.stringify(graded.extra) : null,
     // What the run did to the player's stars and bests (`pending`: stored, not counted yet; null: no database or player).
     progress: progress as PracticeRunProgress | null,
     // The challenges this run completed ({ id, coins, paid }); the phone shows its small moment from these alone.
@@ -523,6 +517,7 @@ async function gradeFullRun(data: PracticeRunInput, puzzle: PuzzleData, example:
     playId: countedPlay && !example && !locked ? countedPlay.playId : null,
     // This run had been stored before (it was sent again).
     repeat: repeat !== null,
+    ...held,
   };
 }
 
@@ -675,7 +670,9 @@ export const practiceGradeQueuedFn = createServerFn({ method: "POST" })
     const { practiceReceiptMsRemaining, practiceTrustedMs } = await import("./practiceReceipt");
     const received = opened.dealtAt === undefined ? undefined : practiceReceiptMsRemaining(puzzle, { dealtAt: opened.dealtAt, nowMs: Date.now() });
     const timed = received !== undefined && !practiceTrustedMs(puzzle, data.msRemaining, received).clamped;
-    const graded = await gradePracticeRun({ ...data, answer: await practiceAskedAnswer(data.sealed, puzzle, data.answer) }, puzzle, opened.example !== undefined, undefined, timed ? opened.hill : undefined, opened.classicClockRev, opened.hill);
+    // Graded on what its live check was asked, if anything was (askedMoves.server.ts).
+    data = { ...data, answer: await practiceAskedAnswer(data.sealed, puzzle, data.answer) };
+    const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined, undefined, timed ? opened.hill : undefined, opened.classicClockRev, opened.hill);
     return { status: "graded" as const, ...graded };
   });
 
