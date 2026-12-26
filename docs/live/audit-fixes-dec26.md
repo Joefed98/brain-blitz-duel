@@ -131,6 +131,22 @@ What it leaves out: drafts, tournaments and full rated matches, which are covere
 were not compared pixel by pixel. Two extra tables and one changed database function (the event feed's, which adds two empty fields) are there
 while off.
 
+## The checks run
+
+Run in the cloud session on 26 December, one by one, not as the full suite. No check timed out.
+
+**Pass:** `beta-recording-check`, `ci-shards-check`, `cups-server-check`, `daily-tournaments-play-check`, `design-lint-check`, `event-feed-check`, `final-hold-check`, `final-round-check`, `follow-check`, `game-catalogue-check`, `live-art-motion-check`, `live-attempt-check`, `live-blockzone-check`, `live-bundle-check`, `live-channel-check`, `live-crowd-check`, `live-crowd-settle-check`, `live-crowd-worker-check`, `live-cueball-check`, `live-curlchamp-check`, `live-feed-check`, `live-field-check`, `live-field-worker-check`, `live-gate-check`, `live-host-check`, `live-judge-check`, `live-legal-check`, `live-log-check`, `live-protocol-check`, `live-rally-check`, `live-reactions-check`, `live-score-publisher-check`, `live-secret-check`, `live-settle-check`, `live-show-app-check`, `live-show-check`, `live-show-line-check`, `live-show-tv-check`, `live-show-worker-check`, `live-silence-check`, `live-sprint-check`, `live-standings-check`, `live-verdict-check`, `live-wake-check`, `live-worker-check`, `migrations-check`, `no-side-effect-imports-check`, `place-rule-check`, `place-seats-check`, `public-ids-check`, `puzzle-score-rev-check`, `rated-broken-log-check`, `rated-honest-log-check`, `rated-matchmaking-check`, `rated-multi-check`, `rated-multi-server-check`, `rated-play-check`, `rated-server-check`, `rated-win-count-check`, `replay-access-check`, `reveal-score-check`, `room-16-check`, `room-draft-check`, `room-formats-check`, `room-late-run-check`, `room-moments-check`, `room-rounds-check`, `room-scoring-check`, `room-scoring-default-check`, `room-start-check`, `room-veto-check`, `rooms-tv-fixes-check`, `score-row-check`, `security-fixes-check`, `security-rooms-check`, `server-input-check`, `server-task-check`, `sound-moments-check`, `storm-check`, `tie-break-check`, `tie-display-check`, `tournament-events-check`, `tournament-events-server-check`, `tournaments-check`, `tournaments-screens-check`, `tv-check`, `tv-connect-check`, `winner-name-fit-check`, and the type checks of the app and of `workers/live`.
+
+**Fail:**
+
+| Check | Why | On the batch without this branch |
+|---|---|---|
+| `live-puck-rush-check` | One line: the seed under "Waiting for Joe" | The check isn't on it |
+| `room-settings-check` | Its rounds slider isn't found | Fails the same |
+| `room-extras-check` | Eight lines: the ping overlaps the play area in Box Six and Double Take | Fails the same |
+| `security-hardening-check` | One line: six modules read a window stand-in directly | Fails the same |
+| `server-functions-check` | Two lines, now and then: the random game it deals can't always be made into a challenge. Failed once here, then passed six times out of six | Fails the same way now and then: 2 of 21 runs |
+
 ## Changed outside the fixes
 
 - `scripts/live-blockzone-bot.ts`: the scripted player no longer presses on the buzzer's own tick, which the server now refuses.
