@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `cc1efa80`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 32 of 53 parts finished. So far 1092 check entries: 916 pass, 171 fail, 5 timeout.**
+**Progress: 36 of 53 parts finished. So far 1106 check entries: 926 pass, 175 fail, 5 timeout.**
 
 ## This pass
 
@@ -204,11 +204,16 @@ The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibi
 | play26 | pattern-overhaul-iceslide-levels-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 6 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | no |
 | play26 | pattern-redesign-gravity-browser-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 3 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | no |
 | play26 | three-tilt-browser-check.ts | fail | 319 s | error: goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5192/practice?game=tilt | Tilt never rendered and the dev server then refused connections; likely no 3D graphics or slowness here. Not confirmed. | no |
+| play28 | puzzle-frame-check.ts | fail | 239 s | FAIL: puzzle-frame-check: 28 problem(s) | 29 problems; only the summary read. Not confirmed. | still failing there |
+| play28 | small-text-check.ts | fail | 152 s | FAIL small-text-check: 2 problem(s) in 602 texts | Matchmaker reveal: 30 s page waits; likely slowness here. Not confirmed. | no |
+| play29 | answer-board-size-check.ts | fail | 889 s | FAIL tilegrid 375x667: answer board below 280.29×280.29 (board 0×0, stage 343×504, main board 280.29×280.29 r 5.395–5.395, stage 343×427) | Only dev-server log lines read, including Minesweeper client/server desync messages; worth reading. Not confirmed. | still failing there |
+| play-page-1 | hud-contrast-check.ts | fail | 204 s | FAIL hud-contrast-check: 1 problem(s) in 2 texts | 1 contrast problem in 2 texts; only the summary read. Not confirmed. | no |
 
 ## Ten slowest checks
 
 | Check | Part | Result | Time |
 | --- | --- | --- | --- |
+| answer-board-size-check.ts | play29 | fail | 889 s |
 | arcade-play-desktop-check.ts@2/2 | play25 | fail | 746 s |
 | arcade-play-desktop-check.ts@1/2 | play24 | fail | 662 s |
 | desktop-layout-check.ts@1/3 | play22 | fail | 543 s |
@@ -218,7 +223,6 @@ The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibi
 | arcade-play-check.ts@1/5 | play1 | fail | 474 s |
 | arcade-play-check.ts@4/5 | play4 | fail | 464 s |
 | arcade-play-check.ts@3/5 | play3 | fail | 453 s |
-| safe-area-screens-check.tsx | play4 | fail | 344 s |
 
 ## Every check by name
 
@@ -1471,21 +1475,44 @@ The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibi
 | three-tilt-browser-check.ts | fail | 319.4 s |
 | transitions-check.tsx | pass | 72.4 s |
 
-### play27 (running, 3 entries, 10.0 min)
+### play27 (finished, 4 entries, 13.1 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | strip-fit-check.ts@1/4 | pass | 228.8 s |
 | strip-fit-check.ts@2/4 | pass | 179.7 s |
 | strip-fit-check.ts@3/4 | pass | 188.6 s |
+| strip-fit-check.ts@4/4 | pass | 189.5 s |
 
-### play28 (not started)
+### play28 (finished, 6 entries, 15.5 min)
 
-### play29 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| battery-check.ts | pass | 164.1 s |
+| live-art-motion-check.tsx | pass | 90.1 s |
+| phone-gap-check.ts | pass | 194.3 s |
+| practice-switch-check.ts | pass | 88.6 s |
+| puzzle-frame-check.ts | fail | 239.5 s |
+| small-text-check.ts | fail | 151.6 s |
 
-### play-page-1 (not started)
+### play29 (finished, 1 entries, 14.8 min)
 
-### play-theme-1 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| answer-board-size-check.ts | fail | 888.8 s |
+
+### play-page-1 (finished, 6 entries, 16.9 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| first-impressions-screens-check.ts | pass | 241.3 s |
+| hud-contrast-check.ts | fail | 204.0 s |
+| intro-category-line-check.ts | pass | 93.6 s |
+| leaderboards-daily-fit-check.ts | pass | 209.3 s |
+| reveal-reduced-fit-check.ts | pass | 179.5 s |
+| winner-name-fit-check.ts | pass | 83.7 s |
+
+### play-theme-1 (running)
 
 ### play-theme-2 (not started)
 
