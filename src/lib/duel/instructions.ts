@@ -1,4 +1,5 @@
 import { speedPreRedesignPinned } from "./speedRedesign";
+import { puzzlesALive } from "./puzzlesA";
 import { speedPreAgreedPinned } from "./speedGameplay";
 import { sprintHelp } from "./standard/sprintRules";
 import { stdHelp } from "@/lib/arcade/arcadeStandard";
@@ -447,16 +448,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         // Speed review fixes (15 Nov 2026): tapped numbers stay (gold), and every number moves.
         { action: "Tap the lowest number", detail: "left." },
         { action: "Keep going", detail: "until every number is gold." },
-        { action: "All the numbers", detail: "move every 15 seconds." },
+        ...(puzzlesALive()
+          ? [
+              { action: "Lit rows slide", detail: "when the dial runs out: each number moves one place the way the arrows point." },
+              { action: "Gold numbers stay put:", detail: "the others slide past them, and the one at the end comes round to the other end.", helpOnly: true },
+            ]
+          : [{ action: "All the numbers", detail: "move every 15 seconds." }]),
         ...(speedPreAgreedPinned()
           ? [{ action: "Flow:", detail: "right taps in a row, with no wrong tap, build a bonus." }]
           : [
               { action: "Wrong taps", detail: "cost accuracy points; play carries on." },
-              { action: "Just after a shuffle", detail: "the board takes no taps for a third of a second, so a number that moved under your thumb never counts.", helpOnly: true },
+              puzzlesALive()
+                ? { action: "Just after a slide", detail: "a number that has moved takes no taps for a third of a second, so one that moved under your thumb never counts.", helpOnly: true }
+                : { action: "Just after a shuffle", detail: "the board takes no taps for a third of a second, so a number that moved under your thumb never counts.", helpOnly: true },
             ]),
-        { action: "The dial at the top", detail: "counts the seconds to the next shuffle.", helpOnly: true },
+        { action: "The dial at the top", detail: puzzlesALive() ? "counts the seconds to the next slide." : "counts the seconds to the next shuffle.", helpOnly: true },
         { action: "The arrow at the top", detail: "shows the order: up for lowest first, down for highest first.", helpOnly: true },
-        { action: "Levels:", detail: "Easy 16 numbers from 1 to 16 that never move; Hard 32 numbers in 42 seconds, moving every 10 seconds; Expert 40 numbers from highest to lowest in 55 seconds, moving every 8 seconds.", helpOnly: true },
+        puzzlesALive()
+          ? { action: "Levels:", detail: "Easy 16 numbers from 1 to 16 that never move, in 40 seconds; Normal 24 in 45 seconds, two or three rows sliding every 5 seconds; Hard 32 in 42 seconds, three or four rows every 4 seconds; Expert 40 from highest to lowest in 55 seconds, four or five rows every 4 seconds.", helpOnly: true }
+          : { action: "Levels:", detail: "Easy 16 numbers from 1 to 16 that never move; Hard 32 numbers in 42 seconds, moving every 10 seconds; Expert 40 numbers from highest to lowest in 55 seconds, moving every 8 seconds.", helpOnly: true },
       ],
       // The scoring standard (tapRev 6): standard/attentionTexts.ts.
       score: STANDARD_ATTENTION_HELP.numhunt(),

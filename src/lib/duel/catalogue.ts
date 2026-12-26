@@ -257,6 +257,8 @@ export function typeTimeLimitMs(type: PuzzleType): number {
  * (review docs/design/game-reviews/); clock-display-check deals each game and fails if this map drifts.
  */
 export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
+  // "Game changes, Puzzles A" (26 Dec 2026, puzzlesA.ts): each game's shorter Normal clock.
+  numhunt: 45_000,
   numline: 90_000,
   gravity: 120_000,
   spotdiff: 60_000,

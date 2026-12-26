@@ -496,8 +496,10 @@ export interface NumberHuntPuzzleData {
   fullByS?: number;
   /** The Speed redesign (14 Dec 2026, speedRedesign.ts): 1 = no two discs ever overlap, proved in the deal. */
   layoutRev?: number;
-  /** Ascend 1 hides the next number during play. Absent on assisted deals. 2: the agreed gameplay (standard/attention.ts). */
+  /** Ascend 1 hides the next number during play. Absent on assisted deals. 2: the agreed gameplay (standard/attention.ts). 3: lit rows slide (ascendRows.ts). */
   ascendRev?: number;
+  /** ascendRev 3: the rows, the place each number starts in and the slides to come (absent on a board that never moves). */
+  rows?: { sizes: number[]; cells: number[]; shifts: { rows: number[]; dir: 1 | -1 }[] };
 }
 
 // Rummy Rush (Dec 2026; rummyRev 2 since 22 Dec 2026): its stored puzzle lives beside its replay.

@@ -9,7 +9,9 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
 
-import { ascendField, ascendLine } from "./ascendField";
+import type { AscendRows, AscendRowState } from "@/lib/duel/ascendRows";
+
+import { ascendField, ascendLine, ascendPlaces } from "./ascendField";
 import { ascendLineUp, drawAscendLossBack, drawAscendWinBack, drawAscendWinFront, type FinishScene } from "./ascendFinish.renderer";
 
 export interface ClimbSpot {
@@ -28,10 +30,10 @@ export function AscendCoin({ n, state, size }: { n: number; state: "todo" | "don
 }
 
 /** The seconds until the coins move, and the way to count: an arrow up, or down on Expert. */
-function Dial({ at, seconds, left, down }: { at: { x: number; y: number; r: number; arrow: number }; seconds: number; left: number; down: boolean }) {
+function Dial({ at, seconds, left, down, slides }: { at: { x: number; y: number; r: number; arrow: number }; seconds: number; left: number; down: boolean; slides: boolean }) {
   const ring = 2 * Math.PI * 30, tall = at.r * 0.88;
   return (
-    <div data-ascend-dial="" className="ascend-dial" role="img" aria-label={`${down ? "Highest to lowest" : "Lowest to highest"}. ${seconds} seconds until the numbers move`} style={{ inset: 0 }}>
+    <div data-ascend-dial="" className="ascend-dial" role="img" aria-label={`${down ? "Highest to lowest" : "Lowest to highest"}. ${seconds} seconds until the ${slides ? "lit rows slide" : "numbers move"}`} style={{ inset: 0 }}>
       <svg style={{ position: "absolute", left: at.arrow - tall / 2, top: at.y + at.r * 0.11 - tall / 2 }} width={tall} height={tall} viewBox="0 0 33 33" aria-hidden="true">
         <path d="M16.5 32V4M10 9.5l6.5-8 6.5 8" transform={down ? "rotate(180 16.5 16.5)" : undefined} fill="none" stroke="#59f1ff" strokeWidth="3.8" strokeLinejoin="round" />
       </svg>
@@ -46,7 +48,28 @@ function Dial({ at, seconds, left, down }: { at: { x: number; y: number; r: numb
   );
 }
 
-export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, moveMs, down, onTap, arenaRef }: {
+/** The rows that slide next, lit, with arrows between the places the way they will go. Brighter in the last two seconds. */
+function LitRows({ rows, state, found, places, size, soon }: { rows: AscendRows; state: AscendRowState; found: number; places: readonly { x: number; y: number }[]; size: number; soon: boolean }) {
+  const shift = rows.shifts[state.landed];
+  if (!shift) return null;
+  return shift.rows.map((row) => {
+    const from = rows.sizes.slice(0, row).reduce((a, b) => a + b, 0), at = places.slice(from, from + rows.sizes[row]!);
+    // A row with one number left (or none) has nowhere to slide it, so it isn't lit.
+    if (state.cells.filter((cell, i) => i >= found && cell >= from && cell < from + rows.sizes[row]!).length < 2) return null;
+    const top = Math.min(...at.map((p) => p.y)) - size / 2 - 3, bottom = Math.max(...at.map((p) => p.y)) + size / 2 + 5;
+    return (
+      <div key={`${state.landed}-${row}`} data-ascend-lit={shift.dir > 0 ? "right" : "left"} data-soon={soon ? "" : undefined} aria-hidden="true" className="ascend-lit" style={{ top, height: bottom - top }}>
+        {at.slice(1).map((p, i) => (
+          <svg key={i} width="12" height="18" viewBox="0 0 12 18" style={{ left: (p.x + at[i]!.x) / 2 - 6, top: (p.y + at[i]!.y) / 2 - top - 9 }}>
+            <path d={shift.dir > 0 ? "M3 3l6 6-6 6" : "M9 3L3 9l6 6"} fill="none" stroke="#59f1ff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        ))}
+      </div>
+    );
+  });
+}
+
+export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, moveMs, slides = null, down, onTap, arenaRef }: {
   spots: readonly ClimbSpot[];
   next: number;
   flash: number | null;
@@ -54,6 +77,8 @@ export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, move
   elapsed: number;
   limitMs: number;
   moveMs: number;
+  /** ascendRev 3: the rows, and where every number stands now. */
+  slides?: { rows: AscendRows; state: AscendRowState } | null;
   down: boolean;
   onTap: (index: number, disc: Element | null) => void;
   arenaRef: RefObject<HTMLDivElement | null>;
@@ -70,18 +95,22 @@ export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, move
     return () => watch.disconnect();
   }, [arenaRef]);
   const moves = moveMs > 0;
-  const field = useMemo(() => (box.w > 0 && box.h > 0 ? ascendField(spots, box.w, box.h, moves) : null), [spots, box.w, box.h, moves]);
+  // In rows the places are the board's and the numbers move between them; everywhere else a number is its place.
+  const start = slides?.rows.cells;
+  const field = useMemo(() => (box.w > 0 && box.h > 0 ? ascendField(start ? ascendPlaces(spots, start) : spots, box.w, box.h, moves) : null), [spots, start, box.w, box.h, moves]);
+  const cells = slides?.state.cells, cellKey = cells?.join() ?? "";
+  const at = useMemo(() => (field ? spots.map((_, i) => field.places[cells ? cells[i]! : i]!) : []), [field, spots, cellKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const end = useRoundEnd("numhunt");
   // The dial counts to the next move, and on the last board to the round's own end.
   const t = Math.min(Math.max(0, elapsed), limitMs), cycle = moves ? Math.floor(Math.min(t, limitMs - 1) / moveMs) : 0;
   const left = moves ? Math.max(0, Math.min((cycle + 1) * moveMs, limitMs) - t) : 0;
   const [landed, setLanded] = useState(false);
   useEffect(() => {
-    if (cycle === 0) return;
+    if (cycle === 0 || start) return;
     setLanded(true);
     const id = setTimeout(() => setLanded(false), 260);
     return () => clearTimeout(id);
-  }, [cycle]);
+  }, [cycle, start]);
 
   const back = useRef<HTMLCanvasElement | null>(null), front = useRef<HTMLCanvasElement | null>(null);
   const [lined, setLined] = useState(false);
@@ -106,7 +135,7 @@ export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, move
       if (!a || !b) return;
       a.clearRect(0, 0, w, h);
       b.clearRect(0, 0, w, h);
-      const coins = field.places.map((at, i) => {
+      const coins = at.map((at, i) => {
         const go = result === "loss" ? ascendLineUp(p, i, spots.length) : 0, to = line[i]!;
         return { x: at.x + (to.x - at.x) * go, y: at.y + (to.y - at.y) * go, found: i < found };
       });
@@ -132,7 +161,7 @@ export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, move
     };
     loop();
     return () => cancelArenaFrame(loop, frame);
-  }, [result, end?.phase, field, box, found, spots, arenaRef]);
+  }, [result, end?.phase, field, box, found, spots, at, arenaRef]);
 
   // A keyboard or screen reader must not walk the solution in the page's order: the coins stand in it from the top down.
   const order = useMemo(() => spots.map((_, index) => index).sort((a, b) => spots[a]!.y - spots[b]!.y || spots[a]!.x - spots[b]!.x), [spots]);
@@ -142,7 +171,8 @@ export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, move
       <p className="sr-only" data-ascend-count="">{`Found ${next}/${spots.length}`}</p>
       <div ref={arenaRef} data-game-arena="tall" data-end={result ?? undefined} data-lined={lined ? "" : undefined} data-landed={landed && !end ? "" : undefined} className="ascend-field">
         <canvas ref={back} aria-hidden="true" hidden={!result} />
-        {field?.dial ? <Dial at={field.dial} seconds={Math.ceil(left / 1000)} left={Math.ceil((left / moveMs) * 120) / 120} down={down} /> : null}
+        {field?.dial ? <Dial at={field.dial} seconds={Math.ceil(left / 1000)} left={Math.ceil((left / moveMs) * 120) / 120} down={down} slides={!!slides} /> : null}
+        {field && slides && !result ? <LitRows rows={slides.rows} state={slides.state} found={next} places={field.places} size={field.size} soon={left <= 1_600} /> : null}
         {field ? order.map((index) => (
           <button
             key={index}
@@ -152,7 +182,8 @@ export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, move
             disabled={locked}
             onClick={(e) => onTap(index, e.currentTarget.querySelector(".ascend-coin"))}
             className="ascend-spot"
-            style={{ width: hit, height: hit, transform: `translate(${field.places[index]!.x - hit / 2}px, ${field.places[index]!.y - hit / 2}px)` }}
+            data-slides={slides && !result ? (slides.state.round[index] ? "round" : "along") : undefined}
+            style={{ width: hit, height: hit, transform: `translate(${at[index]!.x - hit / 2}px, ${at[index]!.y - hit / 2}px)` }}
           >
             <AscendCoin n={spots[index]!.n} state={flash === index ? "wrong" : index < found ? "done" : "todo"} size={field.size} />
           </button>
