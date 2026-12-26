@@ -301,6 +301,13 @@ WAVES = {
             "tendrop.refused": ("Tenfall: a refused tile", "You tap a tile that cannot be used.", "trail.refused.mp3"),
         },
     },
+    "6b": {
+        "title": "Wave 6 again, from Joe's notes",
+        "sounds": {
+            "ricochet.fallWhistle": ("Moon Climb: knocked down", "A blade or throwing star hits you and you tumble. It plays with the hit. You asked for a light windy noise, nothing too emphatic.", "A light breath of night wind slipping past as you drop a little way: one soft airy whoosh, gentle and smooth, rising quietly then fading to nothing. Subtle, calm, barely there. Just air, no whistle, no tone, no flapping, no impact, no bass rumble, no voice.", 0.9, 900, False),
+        },
+        "free": {},
+    },
 }
 
 # Sounds whose first three takes all measured badly, asked for again in other words. The best three of the six go to review.
@@ -357,6 +364,7 @@ REWORDED = {
     "5/outpost.mortar": "Toy cannon pop: one crisp bright cork-like thwop with a quick puff of air. Punchy, playful, light enough to repeat often. One single hit, all mid and high frequencies, clear on a tiny phone speaker, no bass, no boom, no explosion, instant start, no voice.",
     # Never faded, so it was cut off.
     "5/landing.contact": "Signal lost: one short crackle of radio static at the very start, then a single clear electronic tone sinking gently down in pitch and fading to complete silence well before the end. Heart sinks, sombre, restrained. Mid frequencies, instant start, no crash, no explosion, no buzzer, no bass, no voice.",
+    "6b/ricochet.fallWhistle": "Soft airy swish of a light breeze: a thin, bright, breathy hiss of air like silk brushing past, high frequencies only, swelling gently and fading away. Delicate, smooth, quick. No low end, no rumble, no whistle tone, no impact, no voice.",
 }
 # A reverse sound stops at its loudest on purpose.
 ENDS_LOUD = {"room.over.drain"}

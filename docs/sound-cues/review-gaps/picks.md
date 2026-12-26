@@ -258,3 +258,50 @@ Files are `wave5/<slot>.take<n>.mp3`. The ones sent back are made again as wave 
 | `landing.warn` | take 1 |  |
 | `landing.divert` | take 3 |  |
 | `landing.contact` | take 1 |  |
+
+## Promotion, all electricity (picked 26 Dec 2026)
+
+Files are `wave3d/<slot>.take<n>.mp3`. All settled: these replace `rated.promote.storm`, `.lightning` and `.top500` from the earlier sets.
+
+| Slot | Pick | Joe's note |
+|---|---|---|
+| `rated.promote.storm` | take 1 |  |
+| `rated.promote.lightning` | take 3 |  |
+| `rated.promote.top500` | take 4 |  |
+
+## Wave 5 again (picked 26 Dec 2026)
+
+Files are `wave5b/<slot>.take<n>.mp3`. All settled.
+
+| Slot | Pick | Joe's note |
+|---|---|---|
+| `puckrush.shot` | take 1 |  |
+| `puckrush.goal` | take 1 |  |
+| `vertigo.hum` | take 1 |  |
+| `vertigo.hop` | take 1 |  |
+| `vertigo.land` | take 1 |  |
+| `outpost.upgrade` | take 1 |  |
+| `outpost.heart` | take 2 |  |
+
+## Wave 6 (picked 26 Dec 2026)
+
+Files are `wave6/<slot>.take<n>.mp3`. The one sent back is made again as wave 6b.
+
+| Slot | Pick | Joe's note |
+|---|---|---|
+| `ricochet.scuff` | take 2 |  |
+| `ricochet.fallWhistle` | neither, made again | should be a light windy noise, nothing too emphatic |
+| `ricochet.lanternSway` | take 1 |  |
+| `bintoss.basket` | take 3 |  |
+| `bintoss.missBounce` | take 1 |  |
+| `bintoss.wobble` | take 2 |  |
+| `bullseye.thud` | take 2 |  |
+| `bullseye.bull` | take 1 |  |
+| `maze.gateShut` | take 1 |  |
+| `maze.gatePass` | take 3 |  |
+| `flip.sweetGold` | take 1 |  |
+| `laser.gem` | take 1 |  |
+| `pipes.valve` | take 2 |  |
+| `pairmatch.turnOver` | take 3 |  |
+| `bomb.clueDone` | take 1 |  |
+| `tendrop.refused` | use it: `public/sounds/trail.refused.mp3` |  |

@@ -18,7 +18,8 @@ REVIEW = os.path.join(HERE, "..", "..", "docs", "sound-cues", "review-gaps")
 FIELDS = ["file", "slot", "take", "ms", "lufs", "target_lufs", "true_peak", "end_db", "low", "in_c", "moved", "faults", "generation", "credits", "prompt"]
 
 KEEP = 3
-LOUDER = {("3c", "rated.promote.top500"): 1.5, ("3d", "rated.promote.lightning"): 1.5, ("3d", "rated.promote.top500"): 2.5}  # wave, slot: LU over the house level, so each promotion lands above the tier below it
+LOUDER = {("3c", "rated.promote.top500"): 1.5, ("3d", "rated.promote.lightning"): 1.5, ("3d", "rated.promote.top500"): 2.5,
+          ("6b", "ricochet.fallWhistle"): -4}  # wave, slot: LU over or under the house level. Each promotion lands above the tier below it; the fall is a light breath under the hit.
 
 
 def notes(power, f):

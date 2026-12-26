@@ -13,7 +13,7 @@ wave at a time with a stop for his picks after each. Nothing is wired and no slo
 
 ## Credits
 
-By listed prices. The account meter agrees: it moved from 3,173 to 4,172 over the same work.
+By listed prices. The account meter agrees: it moved from 3,173 to 4,184 over the same work.
 
 | Made | Takes | Credits |
 |---|---|---|
@@ -30,7 +30,8 @@ By listed prices. The account meter agrees: it moved from 3,173 to 4,172 over th
 | Promotion a third time: three tiers, all electricity | 9 | 54.5 |
 | Wave 5 again: seven sounds from Joe's notes | 21 | 28 |
 | Wave 6 | 45 | 42.5 |
-| **So far, of the 2,500 allowed** | **669** | **1,000** |
+| Wave 6 again: Moon Climb's fall | 6 | 9 |
+| **So far, of the 2,500 allowed** | **675** | **1,009** |
 
 ElevenLabs' own estimate before a run reads three times too high.
 
@@ -91,6 +92,8 @@ Picked on 25 December: Volt settled. Lightning take 2 is the fallback, but witho
 - **The climb:** lengths and measured energy rise from Storm to Lightning to Top 500, except that Lightning take 1 measures smaller than Storm.
   Lightning is set 1.5 LU over the house level and Top 500 2.5 (`LOUDER` in `process.py`), since the storm is dense and the lightning is sharp.
 
+Picked on 26 December: all three. Storm 1, Lightning 3, Top 500 4.
+
 ## Wave 4: the five Joulz games
 
 38 sounds with three takes each: The Storm 9, Charge & Bank 7, Circuit Duel 6, The Divide 9, The Reactor 7. They are measured, not listened to.
@@ -137,3 +140,10 @@ each game's look on `claude/gameplay-batch-dec22`: Flightpath is archery, Swish 
 - **Lightbender's gem** already plays an older sound directly (`pz_laser_gem` in `laser.tsx`). Filling the slot would play both, so the wiring has to choose one.
 - **Marked on the page:** two takes, one quiet and one out of key.
 - **Longer than the slot says:** Swish's three, Flightpath's arrow and Labyrinth's gates run up to 350 ms. The slot lengths are set when they are wired.
+
+Picked on 26 December: all but one of wave 6, and all seven of wave 5's remakes.
+
+- **Again (`wave6b`):** Moon Climb's fall, as a light breath of wind. It is set 4 LU under the house level, because it plays under the hit.
+  Reworded once: the first takes were nearly all low rumble.
+- **Before wiring:** draft PRs 989, 990 and 991 change the rules of The Storm, The Reactor, Swerve, Three Cups, Codebreaker, Blueprint, Pipeline and Roofbound for the next batch.
+  Check that each cue still marks the same moment there.

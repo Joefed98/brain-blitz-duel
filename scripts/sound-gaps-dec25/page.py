@@ -12,11 +12,8 @@ from waves import EARLIER, LOOPS, WAVES  # noqa: E402
 ROOT = os.path.join(HERE, "..", "..")
 REVIEW = os.path.join(ROOT, "docs", "sound-cues", "review-gaps")
 FAULTS = {"quiet": "quiet", "blip": "very short", "chopped": "cut off at the end", "boomy": "low, so it may be weak on a phone speaker", "off key": "out of key"}  # "crackle" in the csv is no fault: those sounds are meant to be electric
-INTRO = ("<b>Promotion, all electricity:</b> Storm, Lightning and Top 500 again, with no fanfare, choir or orchestra. "
-         "<b>Wave 5 again, from your notes:</b> Puck Rush, Vertigo's metal ball and Outpost. "
-         "<b>Wave 6, the last one:</b> loose ends in ten games. "
-         "Use Show to do one game at a time. Vertigo's ball rolling and Moon Climb's sliding play round and round until you tap them again.")
-SHOW = ["3d", "5b", "6"]  # earlier waves are picked (docs/sound-cues/review-gaps/picks.md)
+INTRO = "<b>One sound left:</b> Moon Climb's fall, made again as a light breath of wind. Everything else in waves 1 to 6 is picked."
+SHOW = ["6b"]  # earlier waves are picked (docs/sound-cues/review-gaps/picks.md)
 
 
 def group(wave, name):
@@ -30,6 +27,8 @@ def group(wave, name):
         return "Promotion, from your notes"
     if wave == "3d":
         return "Promotion, all electricity"
+    if wave == "6b":
+        return "Wave 6 again, from your notes"
     if wave == "5b":
         return "Wave 5 again, from your notes"
     if wave == "4b":
@@ -45,7 +44,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joulz sound gaps</title>
-<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing three promotion sounds and seven game sounds made again from notes, and wave 6, loose ends in ten games from Moon Climb to Bomb Defusal. Dark, one column, made for a phone. Also: sound picker, audio takes.">
+<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing the last one, Moon Climb's fall made again from notes. Dark, one column, made for a phone. Also: sound picker, audio takes.">
 <style>
 :root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
 * { box-sizing: border-box; }
