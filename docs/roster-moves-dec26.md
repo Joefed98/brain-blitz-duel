@@ -158,10 +158,10 @@ Old lines start with `-` and new ones with `+`. No assertion was removed and no 
 +check(ACTIVE_PUZZLE_TYPES.length === 107 && PUZZLE_TYPES.length === ACTIVE_PUZZLE_TYPES.length + retired.length, `107 live games (${ACTIVE_PUZZLE_TYPES.length})`);
 -// The star total (108 live games × 3): the last migration sets it with the list (20261224150000_flash_retired.sql).
 -const FINAL_STARS = 324;
-+// The star total (107 live games × 3): the last migration sets it with the list (20261226120000_slider_retired.sql).
++// The star total (107 live games × 3): the last migration sets it with the list (20261226115900_slider_retired.sql).
 +const FINAL_STARS = 321;
 -const migration = readFileSync("supabase/migrations/20261224150000_flash_retired.sql", "utf8");
-+const migration = readFileSync("supabase/migrations/20261226120000_slider_retired.sql", "utf8");
++const migration = readFileSync("supabase/migrations/20261226115900_slider_retired.sql", "utf8");
 -    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === `23:${FINAL_STARS}`, `the mirror holds 23 games and ${FINAL_STARS} stars`);
 +    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === `24:${FINAL_STARS}`, `the mirror holds 24 games and ${FINAL_STARS} stars`);
 # scripts/screens/word.ts

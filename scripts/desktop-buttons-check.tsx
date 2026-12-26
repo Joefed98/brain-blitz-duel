@@ -101,7 +101,7 @@ const SAMPLE_TEXT: Record<string, string[]> = {
   tubes: ["Undo", "Reset"], checkout: ["Undo", "Throw"], kakuro: ["8", "Pencil", "Clear"],
   numline: ["Place"], blockparty: ["Undo", "Reset"], laser: ["Fire", "Reset"], unblock: ["Undo", "Reset"],
   letterwheel: ["Submit", "Clear letters", "Shuffle letters"], strikeout: ["Delete", "Solve"], tilegrid: ["Done"], wordhunt: ["Submit"],
-  wordsearch: ["Done"], wordslide: ["Undo", "Reset"], wordsmith: ["Enter", "Clear"],
+  wordsearch: ["Done"], wordsmith: ["Enter", "Clear"],
   // Changed 25 Dec 2026 (Joe's standing rule): Tally, Operator, Brimful and Eagle Eye's buttons are retired with their games; the December games' buttons are read.
   circuit: ["Hold for overdrive"], flow: ["Undo", "Undo, free", "Reset"], rings: ["Undo", "Reset", "Turn left", "Turn right"],
   bintoss: ["Drag here to cancel"], numpyramid: ["Undo", "Skip"], trio: ["Undo", "Reset"],
