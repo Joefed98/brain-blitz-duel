@@ -284,7 +284,7 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // Rainbow Bridge
   fx("inkbridge", 0, "clear", "level", 35, "Level cleared"),
   fx("inkbridge", 1, "perfect", "gold-star", 45, "Coin through the gold star"),
-  fx("inkbridge", 2, "final", "all-levels", 95, "All 10 levels", "finish"),
+  fx("inkbridge", 2, "final", "all-levels", 95, "Every level cleared", "finish"),
   fx("inkbridge", 3, "combo", "trick-shot", 50, "Trick shot off a bounce cloud"),
   fx("inkbridge", 4, "perfect", "shamrock-moment", 60, "Coin through the shamrock"),
   // Slice

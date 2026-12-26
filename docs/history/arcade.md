@@ -1749,3 +1749,10 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   still in hand at a bell, in an innings with a swing in it). A ball chased and hit fair is a pop-up. The clock is stamped on the
   deal (`HOMERUN10_TIME_MS`, 83 s). `docs/arcade-standard/homerun.md` "homerunRev 10", `docs/gameplay/games/homerun.md`; proof
   `scripts/arcade-b/homerun.ts`; the pin `arcadePreB` deals `homerunRev 9`.
+- **Rainbow Bridge `inkRev` 20** (six anchor puzzles in 75 s): a review of every game with an outside critic found ten drops over 120 s stretched the game past its best decision, where to
+  hold the ink. inkRev 20 plays six levels in 75 s, each asking inkRev 19's flexible ink for something else (a free spring, a
+  stiff ramp, half a spring, one line used twice, a way past an anchor, two lines); its ink, coin, preview and drawing are
+  unchanged. Coins potted 120 (20 each), ink efficiency 48 (8 each), completion speed 32. Easy's pot is 88 px (110 before).
+  80 deals a level with a stored run each (`scripts/ink-anchor-courses.ts`, ink-anchor-check); the dealt seed is 1 to 80.
+  The live entry of arcade-standard-check is `scripts/ink-anchor-entry.ts`; inkRev 19's runs on as a historical one. The pin
+  `arcadePreB` deals inkRev 19. Details: `docs/arcade-standard/inkbridge.md`, "inkRev 20".

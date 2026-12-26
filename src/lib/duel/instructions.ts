@@ -162,7 +162,8 @@ function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: st
   return scoreList(spec.parts.map((p) => ({ label: p.label, how: hows[p.key] ?? "", max: p.max })), { penalties, total: stdSpecMax(spec) });
 }
 import { HR_BOOST_TICKS, HR_GO_TICKS, HR_RACE_TICKS, HR_STALL_TICKS } from "@/lib/arcade/hoverRace";
-import { INK_FLEX, INK_FLEX_LEVELS, INK_V19_STD } from "@/lib/arcade/inkFlex";
+import { INK_FLEX } from "@/lib/arcade/inkFlex";
+import { INK_ANCHOR_LEVELS, INK_ANCHOR_LEVELS_N, INK_ANCHOR_RUN_S, INK_V20_STD } from "@/lib/arcade/inkAnchors";
 import { LOOP_BRIGHT, LOOP_GROUP_MAX, LOOP_GROUP_MIN, LOOP_GROWTH, LOOP_HOLD_TICKS, SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
 import { BEAT_V9_CAPS, BEAT_V9_SKILL_PAY } from "@/lib/arcade/beat";
 import {
@@ -1346,10 +1347,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     mahjong: !(["arcadePreB", "mahjongPreBridges", "mahjongPreTurtle", "mahjongPreOvercharge", "d6PreLevels"] as const).some((pin) => dealPinned(pin)) ? {
       goal: "Lift both bridges and clear all 24 pairs.",
       how: [
-        { action: "Tap two matching tiles", detail: "to take them away. Only free tiles go: nothing on top, and open on the left or right." },
-        { action: "Two gold bridges", detail: "hold down half the stack. Take the two gold-capped tiles with a bridge’s mark to lift it." },
-        { action: "Which bridge first?", detail: "Look at the tiles under each bar. Lift the one whose tiles you can match straight away." },
-        { action: "Tap under a bridge", detail: "to see its two gold-capped tiles and what is in their way. Hold the second tile of a pair to see what taking it would free." },
+        { action: "Tap two matching tiles", detail: "with nothing on top and an open left or right side." },
+        { action: "Two gold bridges", detail: "hold down half the stack. Take a bridge’s two gold-capped tiles to lift it." },
+        { action: "Which bridge first?", detail: "Lift the one whose tiles you can match straight away." },
+        { action: "Tap under a bridge", detail: "to see its two gold-capped tiles and what is in their way." },
+        { action: "Hold the second tile", detail: "of a pair to see what taking it would free.", helpOnly: true },
         { action: "Undo and Reset", detail: "are free and as often as you like; the clock keeps running.", helpOnly: true },
         { action: "Either bridge can go first.", detail: "Both ways can clear the stack, but one is quicker. The other leaves you short of pairs.", helpOnly: true },
         { action: "Gold-capped tiles", detail: "match only each other. Once a bridge is up, the tiles under it are ordinary tiles.", helpOnly: true },
@@ -2560,24 +2562,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveBandHelp("junction", "Each car counts 2 units and each bus 3; an ambulance through adds 4 units and one stopped takes 4 off; a driver who gives up takes 1 unit off (never below 0 units).", { more: "More traffic through", good: (u) => `counts ${u} units`, finish: "Lasting the minute adds 10." }),
     },
-    // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026; docs/gameplay/games/inkbridge.md).
+    // inkRev 20 (six anchor puzzles, 26 Dec 2026; docs/arcade-standard/inkbridge.md "inkRev 20") on inkRev 19's flexible ink.
     inkbridge: {
       goal: "Roll the coin into the pot.",
       how: [
         { action: "Draw a line,", detail: "then tap the gold button to drop." },
         { action: "A long line", detail: "bends and bounces the coin." },
         { action: "An anchor", detail: "holds ink stiff where it crosses." },
+        { action: "Six levels in " + INK_ANCHOR_RUN_S + " seconds,", detail: "and each wants something else from the ink: a spring, a stiff ramp, half a spring, a line used twice, a way past an anchor, then two lines.", helpOnly: true },
         { action: "Flexible ink:", detail: `ink is held at both ends of a line and wherever it crosses an anchor. Within ${INK_FLEX.rigid} px of a hold it is stiff and the coin rolls. Further away it gives, and springs the coin back harder; past ${INK_FLEX.full} px it springs all it can. Lines that run on from one another count as one long line.`, helpOnly: true },
         { action: "White dashes", detail: "under your ink show where it will bend, and how deep, before you release. No dashes, no bounce.", helpOnly: true },
-        { action: "The birds", detail: "stop the coin. Draw around them, or bounce over them; you can’t draw through one.", helpOnly: true },
-        { action: "The pot moves", detail: "between levels, and on some it never stands still: time the release so the coin drops in.", helpOnly: true },
-        { action: "On the last few levels:", detail: "draw one short line, drop the coin, then keep drawing as it falls. Faded ink turns solid when you lift your finger; you can’t draw near the coin.", helpOnly: true },
+        { action: "The birds", detail: "stop the coin. Roll under them or bounce over them; you can’t draw through one.", helpOnly: true },
+        { action: "The pot moves", detail: "between levels, and on one level from Normal up it never stands still: time the release so the coin drops in.", helpOnly: true },
+        { action: "On the last level or two from Normal up:", detail: "draw one short line, drop the coin, then keep drawing as it falls. Faded ink turns solid when you lift your finger; you can’t draw near the coin.", helpOnly: true },
         { action: "Ink target:", detail: "the rainbow bar at the top is the ink you have left. Pot the coin with the bar still at or above its gold notch for the level’s full ink points; a little under still pays some. The two curved arrows give the ink back.", helpOnly: true },
         { action: "A failed drop", detail: "clears your lines: try again until the clock runs out. A coin still falling as time runs out counts if it lands in the pot.", helpOnly: true },
         { action: "The clouds", detail: "are only scenery.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has a wide pot that never moves, plenty of ink, no drawing as the coin falls and two anchors to bridge on the first level; Normal a ${INK_FLEX_LEVELS.normal.potW} px pot that moves from level 5 and live levels 9–10; Hard a ${INK_FLEX_LEVELS.hard.potW} px pot, more birds, double bounces, less ink and live levels 8–10; Expert birds that sway, the least ink and live levels 7–10.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy has a wide pot that never moves, plenty of ink, no drawing as the coin falls and two anchors to bridge on the first level; Normal a ${INK_ANCHOR_LEVELS.normal.potW} px pot that moves on level 5, and draws level ${INK_ANCHOR_LEVELS_N} as the coin falls; Hard a ${INK_ANCHOR_LEVELS.hard.potW} px pot that moves on level 3, more birds, less ink and levels 5 and 6 drawn as the coin falls; Expert birds that sway and the least ink.`, helpOnly: true },
       ],
-      score: listFromSpec(INK_V19_STD, Object.fromEntries(INK_V19_STD.parts.map((p) => [p.key, p.how ?? ""]))),
+      score: listFromSpec(INK_V20_STD, Object.fromEntries(INK_V20_STD.parts.map((p) => [p.key, p.how ?? ""]))),
     },
 
     burst: {

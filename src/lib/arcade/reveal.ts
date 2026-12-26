@@ -1012,14 +1012,14 @@ const BUILDERS: Record<string, Builder> = {
     const current = levels < total ? levels + 1 : total;
     let phase = "";
     // Which kind of level the run stopped on, in plain words.
-    if (rev >= 19 && levels < total) phase = `, stopped on level ${current}`; // inkRev 19: which levels move or play live differs by level
+    if (rev >= 19 && levels < total) phase = `, stopped on level ${current}`; // inkRev 19 on: which levels move or play live differs by level
     else if (rev >= 3 && levels < total) {
       phase = current <= 4 ? `, stopped on level ${current}: still pot` : current <= 8 ? `, stopped on level ${current}: moving pot` : `, stopped on level ${current}: live drawing`;
     }
     const starLevels = n(r, "starLevels");
     const bonus = 2 * n(r, "stars");
     return {
-      axis: { value: levels, max: 10, label: "Levels" },
+      axis: { value: levels, max: total, label: "Levels" },
       lines:
         starLevels > 0
           ? [
