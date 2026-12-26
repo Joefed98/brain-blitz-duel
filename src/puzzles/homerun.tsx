@@ -607,10 +607,12 @@ function inningsLostTo(inn: Hr5Inn): "clock" | "catch" | "strikeout" {
 }
 
 /** The box's line, from the stored counts: who made the last out, and how, is not stored. */
-function homerunResultLine({ score, extra }: StoredRun): string | null {
+function homerunResultLine({ puzzle, score, extra }: StoredRun): string | null {
   if (extra["flagged"]) return null;
   const homers = Number(extra["homers"]);
-  if (score >= WIN_SCORE) return homers > 0 ? `${homers} over the wall` : null;
+  // homerunRev 10 always runs to its last bell, so the clock says nothing: the home runs do.
+  const innings = puzzle.type === "homerun" && (puzzle.homerunRev ?? 1) >= HOMERUN_REV_10;
+  if (score >= WIN_SCORE || innings) return homers > 0 ? `${homers} over the wall` : null;
   return Number(extra["endedSeconds"]) >= HR5_RUN_TICKS / 60 ? "Time ran out at the plate" : null;
 }
 

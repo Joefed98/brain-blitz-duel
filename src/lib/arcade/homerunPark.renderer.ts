@@ -417,7 +417,7 @@ function boardState10(inn: Hr5Inn, tick: number): BoardState {
   if (n > 0 && (n === HR10_INNINGS || tick < hr10Bell(n - 1) + HR10_BREAK + LINE_TICKS)) {
     const left = kept[n - 1]!;
     const swung = inn.hits.slice((n - 1) * HR10_PITCHES, n * HR10_PITCHES).some((h) => h.st >= 0);
-    return { ...base, line: [swung ? `${left} out${left === 1 ? "" : "s"} left: +${left * HR10_OUT_EACH}` : "No swing: +0", n === HR10_INNINGS ? `In all: ${hr10Kept(inn)} of ${HR10_OUTS * HR10_INNINGS}` : `Innings ${n + 1} of ${HR10_INNINGS}`] };
+    return { ...base, line: [swung ? `${left} out${left === 1 ? "" : "s"} left: +${left * HR10_OUT_EACH}` : "No swing: +0", n === HR10_INNINGS ? `Outs left: ${hr10Kept(inn)} of ${HR10_OUTS * HR10_INNINGS}` : `Innings ${n + 1} of ${HR10_INNINGS}`] };
   }
   if (tick < HR10_LEAD + LINE_TICKS) return { ...base, line: [`Innings 1 of ${HR10_INNINGS}`, "25 seconds each"] };
   return { ...base, innings: { n: k + 1, left: Math.max(0, Math.min(25, Math.ceil((hr10Bell(k) - Math.max(tick, hr10Start(k))) / 60))) } };
