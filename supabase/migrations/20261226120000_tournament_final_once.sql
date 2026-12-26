@@ -10,7 +10,7 @@
 --
 -- tournament_events.played: how many players had played a duel when an Arena finished, stored by that transaction too
 -- (T4): its prizes need that many real players, not that many entries. entries_refunded_at: when a finished Score Attack
--- too small for any prize gave its entries back (T10; tournament_refund_small in 20261226100900).
+-- too small for any prize gave its entries back (T10; tournament_refund_small in 20261226120900).
 --
 -- No stored result, prize, trophy or ledger line is changed.
 

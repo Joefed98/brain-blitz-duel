@@ -95,7 +95,7 @@ export async function readEventsBetween(client: Db, fromIso: string, toIso: stri
 }
 
 /**
- * Events whose paying never completed, for the tick to pay: every one finished since migration 20261226100000 (it marks
+ * Events whose paying never completed, for the tick to pay: every one finished since migration 20261226120000 (it marks
  * them `pay_tracked`), however long ago, and any older one finished since `sinceIso`.
  */
 export async function readUnpaidEvents(client: Db, sinceIso: string): Promise<Result<TournamentEventRow[]>> {

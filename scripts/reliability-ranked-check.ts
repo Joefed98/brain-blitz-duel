@@ -40,7 +40,7 @@ await runReliability("reliability-ranked-check", "ranked matches finish, pair an
   const { adminDb } = await import("../src/lib/data/db.server");
   const client = await adminDb();
 
-  const PLAYERS = Array.from({ length: 90 }, (_, i) => uid(i + 1));
+  const PLAYERS = Array.from({ length: 120 }, (_, i) => uid(i + 1));
   q(`INSERT INTO auth.users (id) SELECT ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid FROM generate_series(1, 700) n`);
   q(`SET session_replication_role = replica; INSERT INTO public.profiles (user_id, username, username_key, colour, date_of_birth, player_number) VALUES
     ${PLAYERS.map((u, i) => `('${u}', 'Rank${i}', 'rank${i}', ${i % 32}, DATE '1990-01-01', ${i + 40})`).join(", ")}`);
@@ -410,6 +410,17 @@ await runReliability("reliability-ranked-check", "ranked matches finish, pair an
     const level = await liveMatch([[150, 60], [60, 150], [100, 100]], 3, "reveal", [100, 130]);
     await settle(level.id);
     check(status(level.id) === "settled", `every game played and level: it ends on its games (${status(level.id)})`);
+  });
+
+  await section("R6: one pressed Leave, then the other's phone went quiet", async () => {
+    // b dropped out first and a pressed Leave after: a is the one seen last, and the one who chose to go.
+    const m = await liveMatch([[150, 60]], 2, "puzzle", [40, 70]);
+    q(`UPDATE public.mm_match_players SET left_at = now() - interval '40 seconds' WHERE match_id = '${m.id}' AND user_id = '${m.a}'`);
+    const s = await settle(m.id);
+    check(s.state === "settled" && s.result.ending?.leavers.join() === m.a, `the one who pressed Leave loses, though the other went quiet first (${s.state === "settled" ? s.result.ending?.leavers.join() === m.a : s.state})`);
+    const both = await liveMatch([[150, 60]], 2, "puzzle", [40, 70]);
+    q(`UPDATE public.mm_match_players SET left_at = now() - interval '40 seconds' WHERE match_id = '${both.id}'`);
+    check((await settle(both.id)).state === "aborted" && unmoved(both), "both pressed Leave: no result");
   });
 
   await section("R6: a result that can't be read", async () => {

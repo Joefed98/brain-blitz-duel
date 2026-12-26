@@ -366,7 +366,7 @@ function check(ok: boolean, label: string): void {
   const leaveAfter = departureVerdict({ nowMs: intro + 25_000, introAtMs: intro, players: [P("a", intro + 25_000), P("b", intro + 25_000, intro + 3_000)], decided: false });
   check(leaveAfter.kind === "forfeit" && leaveAfter.leavers[0]!.atMs === intro + 3_000, "a Leave after the intro starts the 20 s too, then forfeits");
   const both = departureVerdict({ nowMs: intro + 60_000, introAtMs: intro, players: [P("a", intro + 30_000), P("b", intro + 10_000)], decided: false });
-  check(both.kind === "forfeit" && both.leavers.map((l) => l.userId).join() === "b", "both away: the player seen last stays");
+  check(both.kind === "nobody", "both away: no result, whoever was seen last (Joe, 26 Dec 2026)");
   const four = departureVerdict({ nowMs: intro + 41_000, introAtMs: intro, players: [P("a", intro + 41_000), P("b", intro + 41_000), P("c", intro + 41_000), P("d", intro + 20_000)], decided: false });
   check(four.kind === "gone" && four.leavers.map((l) => l.userId).join() === "d", "4 players: a leaver is gone for good and the rest play on");
   const lastTwo = departureVerdict({

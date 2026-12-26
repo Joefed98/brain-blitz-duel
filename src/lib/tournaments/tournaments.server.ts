@@ -1218,7 +1218,7 @@ export async function payEvent(client: Db, eventId: string, _nowMs: number): Pro
 
 /**
  * How long after an event finished the tick still looks for one whose paying was cut short, for those finished before
- * migration 20261226100000. Every later one is looked for until it is paid.
+ * migration 20261226120000. Every later one is looked for until it is paid.
  */
 export const UNPAID_LOOKBACK_MS = 3 * 86_400_000;
 
