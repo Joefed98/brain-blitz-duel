@@ -2611,6 +2611,8 @@ export interface MahjongPuzzleData {
 
 /** homerunRev 5's 117-second innings plus three of slack (15 Nov 2026); older 60-second runs still end at their own 60 s. */
 export const HOMERUN_TIME_MS = 120_000;
+/** homerunRev 10's three 25-second innings (an 80-second run), plus three of slack: stamped on the deal (26 Dec 2026). */
+export const HOMERUN10_TIME_MS = 83_000;
 /** Top Bins' 90-second, ten-kick run (freekickRev 3 and 4; rev 1 and 2 runs end at 75 s), plus three of slack. */
 export const FREEKICK_TIME_MS = 93_000;
 /**
@@ -2630,6 +2632,8 @@ export interface HomerunPuzzleData {
    * before levels), else "easy" | "hard" | "expert" (the difficulty framework's stored form).
    */
   level?: string;
+  /** The dealt clock (homerunRev 10, 26 Dec 2026); absent before it, when the game's own applies. */
+  timeLimitMs?: number;
 }
 
 export interface FreekickPuzzleData {

@@ -1743,3 +1743,9 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   one still adds 2 s, because rooms place finishers by the adjusted time. Open stretches and linked runs come in a dealt order,
   and the hill opens on a pitch or a glide. One flag a gate along the top of the play shows each loss as it happens. Pin
   `arcadePreB`; `arcade-b-check` and `arcade-b-legacy-check`.
+- **Home Run `homerunRev` 10**: one innings of 117 s or three outs became three innings of exactly 25 s, nine
+  pitches in each on the same fixed ticks for the whole room, with the bases, the count and the outs starting again at each bell.
+  The third out clears the bases and the batting goes on. Runs 110 (10 each), hits and walks 45 (3 each), outs left 45 (5 for each
+  still in hand at a bell, in an innings with a swing in it). A ball chased and hit fair is a pop-up. The clock is stamped on the
+  deal (`HOMERUN10_TIME_MS`, 83 s). `docs/arcade-standard/homerun.md` "homerunRev 10", `docs/gameplay/games/homerun.md`; proof
+  `scripts/arcade-b/homerun.ts`; the pin `arcadePreB` deals `homerunRev 9`.

@@ -187,7 +187,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pool: dealPinned("poolPreAgreed") ? "Pot your balls; bonuses for the black, pots in a row and speed; fouls cost. Up to {max}." : "Pot your balls, then the black; more for leaving a next pot; fouls cost. Up to {max}.",
     curling: "Every stone by closeness, then four nearer than every red. Up to {max}.",
     pinball: "Ramps called and combined, letters, drops, multiball, jackpots. Up to {max}.",
-    homerun: dealPinned("homerunPreV7") ? "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}." : dealPinned("homerunPreV8") ? "Score runs; bonuses for home runs, gap hits, a good eye and perfect contact. Up to {max}." : "Every run pays, and so does every hit or walk. Up to {max}.",
+    homerun: dealPinned("homerunPreV7") ? "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}." : dealPinned("homerunPreV8") ? "Score runs; bonuses for home runs, gap hits, a good eye and perfect contact. Up to {max}." : "Every run, hit and walk pays, and so does every out you have left. Up to {max}.",
     freekick: dealPinned("freekickPreV8") ? "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}." : dealPinned("sportsPreGameplay") ? "Score goals; bonuses for top bins, under the wall, passes and five in a row. Up to {max}." : "16 a goal, and 10 more for each of the first four in a top corner. Up to {max}.",
     racing: dealPinned("racingPreAgreed") || dealPinned("racingPreFive") ? "Keep your average speed high; a bonus for each clean sector. Up to {max}." : "Up to 149 for how far you get, 150 for finishing, then up to 50 more for a fast time.",
     // Cards & Board (the arcade scoring standard from their first revision).

@@ -1398,23 +1398,26 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("mahjong", `Each Shuffle costs ${MAHJONG_SHUFFLE_COST}.`),
     },
     // The Sports group (30 Oct 2026; docs/arcade-standard/homerun.md, freekick.md, racing.md).
-    // homerunRev 9 (23 Dec 2026, the swipe is the swing; docs/gameplay/games/homerun.md). The words of the revisions below
-    // stay for the checks that pin them.
+    // homerunRev 10 (26 Dec 2026, three innings of 25 seconds; docs/gameplay/games/homerun.md). The swing is homerunRev 9's.
+    // The words of the revisions below stay for the checks that pin them.
     homerun: !dealPinned("homerunPreV7") && !dealPinned("homerunPreV8") && !dealPinned("homerunPreSwipe") ? {
-      goal: "Score runs before three outs.",
+      goal: "Score runs in three innings of 25 seconds, and keep your outs.",
       how: [
         { action: "Your swipe is the swing:", detail: "swipe as the ball arrives, towards a lit gap to place it. Leave it alone to take." },
         { action: "Swipe faster to hit further:", detail: "a full swing carries over the wall but must be timed closely. A smooth one is easier to time and hits line drives." },
-        { action: "Leave balls outside the zone:", detail: "four are a walk. Take a strike or swing and miss three times and you’re out." },
-        { action: "Gaps:", detail: "the pale blue gaps between the fielders are hits; a ball into a fielder is caught. From Normal up the fielders move for each batter." },
+        { action: "Leave balls outside the zone:", detail: "four are a walk. Chase one and it pops up for an out." },
+        { action: "Outs:", detail: "a catch or three strikes is one. The third clears the bases, and so does every out after it. You bat on to the bell." },
+        { action: "At the bell", detail: "the outs you have left pay, then the bases, the count and the outs start again.", helpOnly: true },
+        { action: "The outs pay", detail: "only in an innings you swung in.", helpOnly: true },
+        { action: "Gaps:", detail: "the pale blue gaps between the fielders are hits; a ball into a fielder is caught. From Normal up the fielders move for each batter.", helpOnly: true },
+        { action: "Each innings", detail: "is nine pitches, thrown at the same moments for everyone. The last is decided just before the bell, so no hit is ever cut off.", helpOnly: true },
         { action: "Read the pitch:", detail: "each kind leaves its own coloured trail (fastball white, curveball red, slider cyan, changeup green, splitter gold).", helpOnly: true },
         { action: "The strike zone:", detail: "the box between the four white corners. A ball that touches it is a strike if you leave it; four wholly outside it are a walk.", helpOnly: true },
         { action: "Timing:", detail: "the bat starts with your swipe and meets the plate a tenth of a second later. A perfect swing goes exactly where you aimed; early pulls it, late pushes it, and either takes some distance off.", helpOnly: true },
         { action: "Runners:", detail: "run by themselves. They move up by the hit’s bases, a runner on second scores on a single, and a walk pushes them on.", helpOnly: true },
         { action: "The wall:", detail: "from Normal up the centre fielder climbs it and catches a ball that only just clears it. Aim away from him.", helpOnly: true },
-        { action: "The innings ends", detail: "at three outs, when the clock runs out, or once you have ten runs and ten hits or walks.", helpOnly: true },
         { action: "Levels:", detail: "Easy throws fastballs and changeups and closes a white ring on the ball; Normal adds curveballs, sliders, splitters, a low throwing arm, moving fielders and a centre fielder who climbs the wall; Hard has pitches that look alike at first and tighter timing; Expert is quicker again, with deeper fielders and the tightest timing.", helpOnly: true },
-        { action: "In Practice,", detail: "look back at any pitch of your innings after it ends.", helpOnly: true },
+        { action: "In Practice,", detail: "look back at any pitch of your run after it ends.", helpOnly: true },
         { action: "Everyone", detail: "faces the same pitches and shifts in the same order.", helpOnly: true },
       ],
       score: liveStdHelp("homerun"),
@@ -3218,7 +3221,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   pinball: { goal: "Light every goal on the table.", how: "Pull down to launch, hold to flip." },
   reactor: { goal: "Keep every gauge in its range and clear the alarms.", how: "Hold a key to move its gauge." },
   minesweeper: { how: "Tap to reveal; numbers count mines." },
-  homerun: { goal: "Score runs before three outs.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe as the ball arrives to swing." },
+  homerun: { goal: "Score runs in three short innings.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe as the ball arrives to swing." },
   freekick: { goal: "Score ten free kicks past the wall and keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : "Flick through the ball to shoot." },
   racing: { goal: "Finish two laps before everyone else.", how: "Go when the lights go out. Push up to drive." },
   downhill: { goal: "Ski through the gates to the finish, fast.", how: "Drag to lean, swipe down to push, hold to tuck." },
