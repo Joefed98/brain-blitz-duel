@@ -173,7 +173,8 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   check(!/<ArcMeter/.test(arcade) && /\.reveal-strip-row \{[^}]*height: 44px;/.test(stripCss) && /@media \(min-height: 721px\) and \(max-width: 600px\) \{\s*\.reveal-strip-row \{\s*height: 55px;/.test(stripCss), "the room's folded reveal has a fixed-height score row (44 px, 55 px on a taller phone), no arc to fit");
   check(/calc\(var\(--arc-size, 208px\) \* 0\.29\)/.test(read("src/components/results/results.css")), "the arcade number shrinks with a fitted arc, 60 px at the full one");
   // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knocked-out screen takes the round results' 0.25).
-  check((route.match(/backdrop=\{0\.25\}/g) ?? []).length === 3 && (route.match(/backdrop=\{0\.3\}/g) ?? []).length === 1, "round results and the knocked-out screen at warmth 0.25, standings at 0.3");
+  // Changed with Joe's approval, 24 Dec 2026 (rooms and lobby redraw): 3 to 4, the lobby stands on the results slate too.
+  check((route.match(/backdrop=\{0\.25\}/g) ?? []).length === 3 && (route.match(/<PhoneShell skin="room" results/g) ?? []).length === 4, "round results and the knocked-out screen at warmth 0.25, standings and both finishes on the results slate");
 }
 
 /* 5. The arc's colour by score, and the words under 150. */
@@ -328,7 +329,8 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   check(Math.min(arcadeRoom, puzzleRoom) - LANE_COUNT_MS >= 1_500, "the lanes' count ends with at least 1.5 s of Room left");
   const server = read("src/lib/duel/duel.functions.ts");
   const phone = read("src/routes/duel.$code.tsx");
-  check(/if \(room\.phase === "reveal"\) \{[\s\S]{0,200}elapsed >= roomRevealMs\(puzzle\)/.test(server) && /else if \(phase === "reveal"\) due = elapsed >= roomRevealMs\(puzzle\);/.test(phone) && /revealMs=\{roomRevealMs\(/.test(phone), "the server and the room's phone move on, and count down, on the same room reveal length");
+  // Changed with Joe's approval, 25 Dec 2026 (the signed room moments): both move on after "Round over" and the reveal's own length, one function.
+  check(/if \(room\.phase === "reveal"\) \{[\s\S]{0,200}elapsed >= revealPhaseMs\(room, puzzle\)/.test(server) && /else if \(phase === "reveal"\) due = elapsed >= revealPhaseMs\(duel, puzzle\);/.test(phone) && /revealMs=\{roomRevealMs\(/.test(phone) && /export function revealPhaseMs\([^)]*\): number \{\s*return handMs\(room\) \+ roomRevealMs\(puzzle\);/.test(read("src/lib/duel/momentTimings.ts")), "the server and the room's phone move on, and count down, on the same room reveal length");
   check(/puzzleRevealMs\(step\.puzzle\)/.test(read("src/components/async/AsyncRun.tsx")) && /puzzleRevealMs\(puzzle\)/.test(read("src/lib/round/window.ts")) && puzzleRevealMs({ type: "sudoku" } as never) === 8_000 && puzzleRevealMs({ type: "chain" } as never) === 5_000, "the Daily, challenges and async rooms keep their reveal lengths");
   check(/const revealLength = revealMs \?\? puzzleRevealMs\(puzzle\);/.test(read("src/components/duel/AnswerReveal.tsx")), "the reveal's countdown and its beat's time check read the length it is given");
   // The slow count: one eased front; the leader lands last, everyone else on the way; the order in doubt until late.

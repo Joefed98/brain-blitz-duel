@@ -23,3 +23,44 @@ export const GOLDRUSH_LEVELS_PLAIN: Readonly<Record<"easy" | "hard" | "expert", 
 
 /** Normal, as rooms deal it (the picture's yardstick). */
 export const GOLDRUSH_NORMAL_PLAIN: GoldrushLevelPlain = { cols: 12, rows: 18, gems: 8, rocks: 14, beetles: 2, loops: 0, beetleTicks: 20, lamp: [1500, 1440, 1380], parLamp: 360 };
+
+/**
+ * goldrushRev 2's levels (22 Dec 2026, the surface depot; docs/arcade-standard/goldrush.md "goldrushRev 2"): a mirror of
+ * src/lib/arcade/goldrush2.ts GOLDRUSH2_LEVELS (goldrush2-check proves the two agree). `gems` counts the gems worth
+ * 1, 3, 5 and 10; `vaults` are the pockets walled in rock, `thick` of them double walled.
+ */
+export interface Goldrush2LevelPlain {
+  rows: number;
+  gems: readonly [number, number, number, number];
+  rocks: number;
+  hung: number;
+  routes: number;
+  vaults: number;
+  thick: number;
+  tnt: number;
+  crates: number;
+  crateTnt: number;
+}
+
+export const GOLDRUSH2_LEVELS_PLAIN: Readonly<Record<"easy" | "hard" | "expert", Goldrush2LevelPlain>> = {
+  easy: { rows: 28, gems: [14, 18, 16, 14], rocks: 10, hung: 0, routes: 5, vaults: 1, thick: 0, tnt: 5, crates: 3, crateTnt: 2 },
+  hard: { rows: 32, gems: [10, 14, 14, 6], rocks: 32, hung: 12, routes: 2, vaults: 5, thick: 2, tnt: 3, crates: 3, crateTnt: 1 },
+  expert: { rows: 34, gems: [10, 14, 14, 6], rocks: 42, hung: 16, routes: 1, vaults: 6, thick: 3, tnt: 2, crates: 3, crateTnt: 1 },
+};
+
+/** Normal, as rooms deal it. */
+export const GOLDRUSH2_NORMAL_PLAIN: Goldrush2LevelPlain = { rows: 30, gems: [12, 16, 16, 10], rocks: 22, hung: 8, routes: 3, vaults: 3, thick: 0, tnt: 3, crates: 3, crateTnt: 1 };
+
+/**
+ * goldrushRev 3's levels (23 Dec 2026, the deep dig; docs/arcade-standard/goldrush.md "goldrushRev 3"): a mirror of
+ * src/lib/arcade/goldrush2.ts GOLDRUSH3_LEVELS (goldrush3-check proves the two agree). `gems` counts the gems worth
+ * 2, 6, 15 and 30.
+ */
+export const GOLDRUSH3_LEVELS_PLAIN: Readonly<Record<"easy" | "hard" | "expert", Goldrush2LevelPlain>> = {
+  easy: { rows: 60, gems: [7, 7, 6, 4], rocks: 16, hung: 0, routes: 3, vaults: 1, thick: 0, tnt: 5, crates: 3, crateTnt: 2 },
+  hard: { rows: 90, gems: [7, 7, 6, 3], rocks: 54, hung: 7, routes: 1, vaults: 3, thick: 1, tnt: 3, crates: 3, crateTnt: 1 },
+  expert: { rows: 100, gems: [7, 7, 6, 3], rocks: 72, hung: 9, routes: 1, vaults: 3, thick: 1, tnt: 2, crates: 3, crateTnt: 1 },
+};
+
+/** Normal, as rooms deal it. */
+export const GOLDRUSH3_NORMAL_PLAIN: Goldrush2LevelPlain = { rows: 80, gems: [7, 7, 6, 4], rocks: 36, hung: 5, routes: 2, vaults: 2, thick: 0, tnt: 3, crates: 3, crateTnt: 1 };

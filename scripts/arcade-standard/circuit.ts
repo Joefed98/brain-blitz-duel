@@ -7,12 +7,16 @@
  * Perfect runs are the oracle's logs on deal seeds at every level through the server's replay; the core is fresh tiles
  * on a straight line, full at the level's figure (Normal 120); 1 for each fresh tile in overdrive up to 30; the best
  * streak on a straight line, full at 24; Sparks kept 20, 10 after one burn-out, 0 after two.
+ *
+ * circuitRev 2 (22 Dec 2026) is the dealt entry (`entry`): Fresh wire 150, Best streak 30, Sparks retained 20, nothing for
+ * Overdrive; its perfect runs are the paced player's (circuit2-lib.ts). circuitRev 1's entry stays as `entryV1`.
  */
 import {
-  CIRCUIT_REV, CIRCUIT_STD_SPEC, CIRCUIT_LEVELS, CT_OD_MAX, CT_SPARKS_MAX, CT_STREAK_FULL, CT_STREAK_MAX, circuitGame, circuitGameFor, circuitStdParts, ctInit, type CtState,
+  CIRCUIT_LEVELS_V2, CIRCUIT_REV, CIRCUIT_REV_WIRE, CIRCUIT_STD_SPEC, CIRCUIT_STD_SPEC_V2, CIRCUIT_LEVELS, CT_OD_MAX, CT_SPARKS_MAX, CT_STREAK_FULL, CT_STREAK_MAX, circuitGame, circuitGameFor, circuitStdParts, ctInit, type CtState,
 } from "../../src/lib/arcade/circuit";
 import { CIRCUIT_DEALS } from "../../src/lib/duel/circuitDeal.server";
 import type { Level } from "../../src/lib/levels/levels";
+import { pacedRun } from "../circuit2-lib";
 import { circuitOracleRun } from "../circuit-oracle";
 import type { StdEntry } from "./entry";
 
@@ -35,7 +39,8 @@ export function circuitPerfectSeeds(): { level: Level; seed: number }[] {
   return out;
 }
 
-export const entry: StdEntry = {
+/** circuitRev 1 (stored rounds): its entry as it was, run by circuit-check. */
+export const entryV1: StdEntry = {
   type: "circuit",
   field: "circuitRev",
   rev: CIRCUIT_REV,
@@ -70,6 +75,44 @@ export const entry: StdEntry = {
       const full = CIRCUIT_LEVELS[level].coreFull;
       const st: CtState = { ...ctInit(5, level), acted: 1, ended: 1, burns: 2 };
       ok(part({ ...st, fresh: full }, "core") === 120 && part({ ...st, fresh: full - 1 }, "core") === Math.floor((120 * (full - 1)) / full), `circuit: ${level}'s core is full at ${full} fresh tiles`);
+    }
+  },
+};
+
+const spec2 = CIRCUIT_STD_SPEC_V2;
+const game2 = circuitGameFor("normal", CIRCUIT_REV_WIRE);
+const init2 = (seed: number, level: Level = "normal") => ctInit(seed, level, CIRCUIT_REV_WIRE);
+
+/** circuitRev 2, dealt from 22 Dec 2026. */
+export const entry: StdEntry = {
+  type: "circuit",
+  field: "circuitRev",
+  rev: CIRCUIT_REV_WIRE,
+  parts: spec2.parts,
+  spec: spec2,
+  perfect: () =>
+    circuitPerfectSeeds().map(({ level, seed }) => {
+      const r = pacedRun(seed, level).result;
+      return { label: `${level} deal seed ${seed}'s paced run through the server replay`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+    }),
+  played: () => [
+    { label: "a turn, nothing wired, every spark burnt", score: game2.score({ ...init2(4), acted: 1, burns: 3, ended: 2 }), want: 1 },
+    { label: "overdrive held for 90 tiles' worth, nothing fresh, two burn-outs", score: game2.score({ ...init2(9), acted: 1, burns: 2, odFresh: 90, odTicks: 4000, ended: 1, tick: 4500 }), want: 1 },
+  ],
+  idle: () => [{ label: "an untouched init(12)", score: game2.score(init2(12)) }],
+  core: { fullAt: CIRCUIT_LEVELS_V2.normal.coreFull, at: (fresh) => ({ ...init2(3), fresh, odFresh: 0, best: 0, burns: 2, acted: 1, ended: 1, tick: 4500 }), parts: circuitStdParts },
+  help: { terms: ["fresh tile", "burn-out"] },
+  extra(ok) {
+    const s: CtState = { ...init2(5), acted: 1, ended: 1, burns: 2 };
+    const part = (st: CtState, key: string) => circuitStdParts(st)!.find((p) => p.key === key)?.points;
+    ok(circuitStdParts(s)!.length === 3 && part(s, "overdrive") === undefined, "circuit rev 2: three parts, none for Overdrive");
+    ok(game2.score({ ...s, fresh: 60, best: 12, odFresh: 0 }) === game2.score({ ...s, fresh: 60, best: 12, odFresh: 60 }), "circuit rev 2: the same tiles score the same with Overdrive or without it");
+    ok(part({ ...s, best: CT_STREAK_FULL }, "streak") === CT_STREAK_MAX && part({ ...s, best: 12 }, "streak") === 15 && part({ ...s, best: 99 }, "streak") === CT_STREAK_MAX, "circuit rev 2: the best streak a straight line, full at 24");
+    ok(part({ ...s, burns: 0 }, "sparks") === CT_SPARKS_MAX && part({ ...s, burns: 1 }, "sparks") === 10 && part({ ...s, burns: 2 }, "sparks") === 0 && part({ ...s, burns: 3 }, "sparks") === 0, "circuit rev 2: Sparks retained 20 / 10 / 0");
+    for (const level of ["easy", "normal", "hard", "expert"] as Level[]) {
+      const full = CIRCUIT_LEVELS_V2[level].coreFull;
+      const st: CtState = { ...init2(5, level), acted: 1, ended: 1, burns: 2 };
+      ok(part({ ...st, fresh: full }, "core") === 150 && part({ ...st, fresh: full - 1 }, "core") === Math.floor((150 * (full - 1)) / full) && part({ ...st, fresh: full * 2 }, "core") === 150, `circuit rev 2: ${level}'s Fresh wire is 150 at ${full} tiles, and no more`);
     }
   },
 };

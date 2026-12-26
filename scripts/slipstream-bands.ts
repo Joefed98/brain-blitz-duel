@@ -4,13 +4,16 @@
  * scored through the server replay. Prints min / p25 / median / p75 / max per skill and level, plus the share of runs
  * that finished the race, the median rivals beaten and the runs that beat all five (won outright). Figures only: nothing is tuned toward them (Joe tunes the levels).
  *
- *   bun scripts/slipstream-bands.ts [--seeds=12] [--levels=easy,normal,hard,expert] [--skills=weak,…] [--limits] [--json=<file>]
+ *   bun scripts/slipstream-bands.ts [--seeds=12] [--levels=easy,normal,hard,expert] [--skills=weak,…] [--rev=2] [--limits] [--nodraft] [--json=<file>]
  *
+ * `--rev=2` plays slipstreamRev 2 (1 when absent). `--nodraft` plays the same races with the slipstream saving and giving
+ * nothing, scored from the end state (no server replay: no dealt race is like that), to see what drafting is worth.
  * `--limits` plays the bots under the human limits (0.25 s to react, 0.15 s to move; HUMAN_LIMITS).
  */
 import { writeFileSync } from "node:fs";
 import type { Level } from "../src/lib/levels/levels";
 import { SLIPSTREAM_DEALS } from "../src/lib/duel/slipstreamDeal.server";
+import { popcount, slipstreamGameFor } from "../src/lib/arcade/slipstream";
 import { ALL_LEVELS, HUMAN_LIMITS, Human, LEVEL_LABEL, type SkillLevel } from "./arcade-skill-bands/human";
 import { slipstreamBotEvents } from "./slipstream-bots";
 import { slipstreamEncodeAndReplay } from "./slipstream-oracle";
@@ -20,6 +23,9 @@ const SEEDS = Number(arg("seeds") ?? 12);
 const LEVELS = (arg("levels") ?? "easy,normal,hard,expert").split(",") as Level[];
 const SKILLS = (arg("skills") ?? ALL_LEVELS.join(",")).split(",") as SkillLevel[];
 const LIMITS = process.argv.includes("--limits");
+
+const REV = Number(arg("rev") ?? 1);
+const NO_DRAFT = process.argv.includes("--nodraft");
 
 const q = (sorted: number[], p: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(p * (sorted.length - 1))))]!;
 
@@ -35,8 +41,10 @@ for (const level of LEVELS) {
     const beaten: number[] = [];
     for (const seed of seeds) {
       const human = new Human("slipstream", seed, skill, LIMITS ? HUMAN_LIMITS : null);
-      const { events } = slipstreamBotEvents(seed, level, skill, human);
-      const r = slipstreamEncodeAndReplay(seed, events, level).result;
+      const { events, state } = slipstreamBotEvents(seed, level, skill, human, REV, NO_DRAFT);
+      const r = NO_DRAFT
+        ? { score: slipstreamGameFor(level, REV).score(state), finished: state.ended === 1, beaten: popcount(state.beaten) }
+        : slipstreamEncodeAndReplay(seed, events, level, REV).result;
       scores.push(r.score);
       if (r.finished) finished++;
       beaten.push(r.beaten);

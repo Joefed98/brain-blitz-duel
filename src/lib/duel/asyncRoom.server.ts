@@ -24,6 +24,7 @@ import { mergePuzzle, splitPuzzle } from "./secrets";
 import { DAILY_ARCHIVE_KIND, asyncReceipt, asyncRoundWindow, isArchiveKind, solutionLockKind, type AsyncAttemptView, type SolutionLock } from "./asyncRoom";
 import { recordAsyncEvent, recordRoundRecordsFor, roundRecords } from "./betaRecord.server";
 import { asyncMode, playedMs, recordEvents } from "@/lib/data/events.server";
+import { dropLogRev } from "./brokenLog";
 import { isPlayable, puzzleDef, puzzleTimeLimitMs } from "./registry";
 import { roundTimeUsedMs, type TieRound } from "./scoring";
 import { tieRoundFor } from "./tieBreak";
@@ -32,7 +33,7 @@ import { resultColumns } from "@/lib/round/result";
 import { noteEarlyArcadeRun } from "@/lib/round/wallClock.server";
 import type { SubmitExtra } from "./grade";
 import type { PuzzleData, RoundResultRow } from "./types";
-import { dbError } from "./dbError";
+import { dbError, isMissingRelation, orThrow } from "./dbError";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { UNIQUE_VIOLATION, type Db, type DbError } from "@/lib/data/db.server";
 import {
@@ -45,6 +46,9 @@ import {
   readAsyncRoomByKey,
   readAttempt,
   readAttemptResults,
+  readAttemptsBehind,
+  readAsyncSecretsStored,
+  repairAsyncRoomRow,
   readAttempts,
   updateAttempt,
   updateOpenAsyncResult,
@@ -154,7 +158,7 @@ export async function createAsyncRoom(
     createdBy: string | null;
   },
 ): Promise<AsyncRoomRow> {
-  const split = input.puzzles.map(splitPuzzle);
+  const split = input.puzzles.map((p) => splitPuzzle(dropLogRev(p)));
   const id = crypto.randomUUID();
   const row = {
     id,
@@ -175,16 +179,29 @@ export async function createAsyncRoom(
   if (error) {
     if (error.code === UNIQUE_VIOLATION) {
       const existing = await roomByKey(client, input.key);
-      if (existing) return existing;
+      // The first caller may still be storing its private half: a room is only ever answered whole.
+      for (let wait = 0; existing && wait < CREATE_WAITS; wait++) {
+        const whole = await wholeRoom(client, existing.id);
+        if (whole) return whole;
+        await new Promise((done) => setTimeout(done, CREATE_WAIT_MS));
+      }
     }
     throw dbError(error, "asyncRoom");
   }
+  // A failure here leaves a room with no private half: it is answered as an error, never as a room, and whoever asks
+  // for it next finishes it (completeAsyncRoom).
   const { error: secretError } = await insertAsyncRoomSecrets(
     client,
     id,
     JSON.parse(JSON.stringify(split.map((s) => s.priv))),
   );
-  if (secretError && secretError.code !== UNIQUE_VIOLATION) throw dbError(secretError, "asyncRoom");
+  if (secretError) {
+    if (secretError.code !== UNIQUE_VIOLATION) throw dbError(secretError, "asyncRoom");
+    // Another caller finished the room first: the stored rounds are the room's.
+    const finished = await roomById(client, id);
+    if (!finished) throw dbError(secretError, "asyncRoom");
+    return finished;
+  }
   // Beta recording: each round's effective clock and stamps, as rooms store them (best-effort).
   await recordRoundRecordsFor(
     client,
@@ -198,13 +215,80 @@ export async function createAsyncRoom(
   return row as AsyncRoomRow;
 }
 
+/** Whether a room can be played: its private half is stored (a half-made room's isn't). Throws when it can't be read. */
+async function roomPlayable(client: Db, roomId: string): Promise<boolean> {
+  return orThrow(await readAsyncSecretsStored(client, roomId), "asyncRoom") === true;
+}
+
+/** How long a caller that lost the race to make a room waits for the winner to finish storing it. */
+const CREATE_WAITS = 20;
+const CREATE_WAIT_MS = 150;
+
+/**
+ * The room as stored, once it can be played, else null. Read after its private half is seen: from then on its rounds
+ * never change, while a copy read before may be the unfinished room's older ones (async_room_repair replaces both halves).
+ */
+async function wholeRoom(client: Db, roomId: string): Promise<AsyncRoomRow | null> {
+  return (await roomPlayable(client, roomId)) ? roomById(client, roomId) : null;
+}
+
+/**
+ * A room as it can be played: as it is once its private half is stored, else finished from `redeal`, the room dealt
+ * again from its own seed. Many games draw fresh content for the same seed, so the second deal is usually not the first:
+ * async_room_repair keeps the stored rounds when it is, replaces them when nobody has started a round (so nobody has
+ * seen one), and refuses otherwise. Throws when the room can't be finished, so no attempt starts on it.
+ */
+export async function completeAsyncRoom(
+  client: Db,
+  room: AsyncRoomRow,
+  redeal: () => Promise<PuzzleData[]>,
+): Promise<AsyncRoomRow> {
+  const whole = await wholeRoom(client, room.id);
+  if (whole) return whole;
+  const puzzles = await redeal();
+  const split = puzzles.map((p) => splitPuzzle(dropLogRev(p)));
+  const outcome = orThrow(
+    await repairAsyncRoomRow(client, {
+      roomId: room.id,
+      puzzlesPublic: JSON.parse(JSON.stringify(split.map((s) => s.pub))),
+      roundOrder: puzzles.map((p) => p.type),
+      puzzlesPrivate: JSON.parse(JSON.stringify(split.map((s) => s.priv))),
+    }),
+    "asyncRoom",
+  );
+  if (outcome !== "repaired" && outcome !== "complete")
+    throw dbError({ message: `half-made room ${room.id} (${room.room_key}) can't be finished: ${outcome}` }, "asyncRoom");
+  console.warn(`[async-room] half-made room ${room.id} (${room.room_key}): ${outcome}`);
+  if (outcome === "repaired")
+    await recordRoundRecordsFor(
+      client,
+      "async_room_secrets",
+      "room_id",
+      room.id,
+      roundRecords(puzzles as unknown as (Record<string, unknown> & { type: string })[], (p) =>
+        puzzleTimeLimitMs(p as unknown as PuzzleData),
+      ),
+    );
+  const stored = await roomById(client, room.id);
+  if (!stored) throw dbError({ message: `room ${room.id} is gone` }, "asyncRoom");
+  return stored;
+}
+
+/** A round's private half, or null when the room has none. Throws when it can't be read. */
 async function privateHalf(
   client: Db,
   roomId: string,
   round: number,
 ): Promise<Record<string, unknown> | null> {
-  const { data: list } = await readAsyncPrivate(client, roomId);
+  const list = orThrow(await readAsyncPrivate(client, roomId), "asyncRoom");
   return list?.[round - 1] ?? null;
+}
+
+/** A round's private half for grading: every stored round has one, so a missing one is an error, never an empty answer. */
+async function gradingHalf(client: Db, roomId: string, round: number): Promise<Record<string, unknown>> {
+  const priv = await privateHalf(client, roomId, round);
+  if (!priv) throw dbError({ message: `room ${roomId} round ${round} has no private half` }, "asyncRoom");
+  return priv;
 }
 
 /* --------------------------------------------------------------- attempts */
@@ -332,7 +416,8 @@ export async function startAttempt(
  * finished room, challenge.server.ts): the room's own stored results, copied as they are (never
  * regraded), each round's start set so the time from start to receipt is what that player used,
  * and a round with no stored answer stored as missed (0). Its board columns are computed exactly as
- * a played attempt's are. Records no beta event (nobody played it here).
+ * a played attempt's are. Records no beta event (nobody played it here). Asking again finishes a copy that stopped part
+ * way (the attempt, then its rounds, then its board line) and changes nothing once it is whole.
  */
 export async function importFinishedAttempt(
   client: Db,
@@ -341,7 +426,7 @@ export async function importFinishedAttempt(
   rounds: readonly (Omit<AsyncResultRow, "id" | "room_id" | "attempt_id" | "user_id"> | null)[],
   nowMs: number,
 ): Promise<AsyncAttemptRow> {
-  const attempt: AsyncAttemptRow = {
+  let attempt: AsyncAttemptRow = {
     id: crypto.randomUUID(),
     room_id: room.id,
     user_id: who.userId,
@@ -356,7 +441,12 @@ export async function importFinishedAttempt(
     round_scores: Array.from({ length: room.round_count }, () => null),
   };
   const { error } = await insertAttemptRow(client, attempt);
-  if (error) throw dbError(error, "asyncRoom");
+  if (error) {
+    const earlier = error.code === UNIQUE_VIOLATION ? await attemptFor(client, room.id, who.userId) : null;
+    if (!earlier) throw dbError(error, "asyncRoom");
+    if (earlier.finished_at) return earlier;
+    attempt = earlier;
+  }
   const rows: AsyncResultRow[] = Array.from({ length: room.round_count }, (_, i) => {
     const stored = rounds[i];
     const base = {
@@ -385,8 +475,10 @@ export async function importFinishedAttempt(
         };
   });
   const { error: resultError } = await insertAsyncResults(client, rows);
-  if (resultError) throw dbError(resultError, "asyncRoom");
-  return refreshAttempt(client, room, attempt, rows, nowMs, false);
+  // Rounds already stored for the attempt stand (the copy's own, or ones the player has started here).
+  if (resultError && resultError.code !== UNIQUE_VIOLATION) throw dbError(resultError, "asyncRoom");
+  const stored = resultError ? await resultsOf(client, attempt.id) : rows;
+  return refreshAttempt(client, room, attempt, stored, nowMs, false);
 }
 
 /** The tie-break rounds of an async room (every round dealt is stamped tieRev; tieBreak.ts). */
@@ -405,7 +497,51 @@ function tieTotal(room: AsyncRoomRow, rows: readonly AsyncResultRow[]): number {
 /** A round is done once graded or missed. */
 const done = (row: AsyncResultRow | undefined) => !!row && (row.answered || row.missed);
 
-/** Recomputes the attempt's board columns from its stored results (the only writer of them). */
+/** Whether an attempt's board line counts fewer rounds than are stored for it: a write of the line failed. */
+const behind = (attempt: AsyncAttemptRow, rows: readonly AsyncResultRow[]) =>
+  !attempt.finished_at && attempt.rounds_done < rows.filter((r) => done(r)).length;
+
+/** When a round stopped: its answer's receipt, or the moment a missed round stopped taking answers. */
+function roundEndedAt(room: AsyncRoomRow, row: AsyncResultRow): number {
+  if (row.answered_at) return msOf(row.answered_at);
+  const puzzle = room.puzzles_public[row.round_number - 1];
+  return puzzle ? asyncRoundWindow(puzzle, msOf(row.started_at)).closesAt : msOf(row.started_at);
+}
+
+/**
+ * Brings an attempt whose board line fell behind up to its stored rounds, finished when its last round was; the stored
+ * rounds are only read. An attempt that is up to date is returned as it is.
+ */
+async function catchUpAttempt(
+  client: Db,
+  room: AsyncRoomRow,
+  attempt: AsyncAttemptRow,
+  rows: readonly AsyncResultRow[],
+): Promise<AsyncAttemptRow> {
+  if (!behind(attempt, rows)) return attempt;
+  console.warn(`[async-room] attempt ${attempt.id}: board line behind its stored rounds, brought up to date`);
+  return refreshAttempt(client, room, attempt, rows, Math.max(...rows.filter((r) => done(r)).map((r) => roundEndedAt(room, r))));
+}
+
+/**
+ * Every attempt in a room for a board, each line first brought up to its stored rounds, so a finished attempt whose line
+ * failed to store is never missing (whoever is looking). Throws when that can't be read or written.
+ */
+export async function boardAttemptsIn(client: Db, board: AsyncRoomRow | { id: string }): Promise<AsyncAttemptRow[]> {
+  // Asked before the attempts are read, so a line another look brings up to date in between is read as it now is.
+  const found = await readAttemptsBehind(client, board.id);
+  // Before its migration there is nothing to find them with: the board as it was.
+  const ids = new Set(found.error && isMissingRelation(found.error) ? [] : (orThrow(found, "asyncRoom") ?? []));
+  const attempts = await attemptsIn(client, board.id);
+  if (ids.size === 0) return attempts;
+  const room = "puzzles_public" in board ? board : await roomById(client, board.id);
+  if (!room) throw dbError({ message: `room ${board.id} is gone` }, "asyncRoom");
+  return Promise.all(
+    attempts.map(async (a) => (ids.has(a.id) ? catchUpAttempt(client, room, a, await resultsOf(client, a.id)) : a)),
+  );
+}
+
+/** Recomputes the attempt's board columns from its stored results (the only writer of them); throws unless they are stored. */
 async function refreshAttempt(
   client: Db,
   room: AsyncRoomRow,
@@ -427,7 +563,14 @@ async function refreshAttempt(
     round_scores: scores,
     finished_at: attempt.finished_at ?? (finished ? iso(nowMs) : null),
   };
-  await updateAttempt(client, attempt.id, attempt.user_id, next);
+  const stored = orThrow(await updateAttempt(client, attempt.id, attempt.user_id, attempt.rounds_done, next), "asyncRoom");
+  if (!stored) {
+    // Another call moved the line since this attempt was read: theirs stands unless rounds are still missing from it.
+    const current = await attemptFor(client, room.id, attempt.user_id);
+    if (!current || current.rounds_done === attempt.rounds_done)
+      throw dbError({ message: `attempt ${attempt.id}: board line not stored` }, "asyncRoom");
+    return behind(current, rows) ? refreshAttempt(client, room, current, rows, nowMs, record) : current;
+  }
   if (record && finished && !attempt.finished_at)
     await recordAsyncEvent(client, {
       room_id: room.id,
@@ -468,14 +611,22 @@ async function closeMissedRounds(
     if (done(row)) continue;
     const puzzle = room.puzzles_public[row.round_number - 1];
     if (asyncReceipt(puzzle, msOf(row.started_at), nowMs) !== "closed") continue;
-    const { data } = await updateOpenAsyncResult(client, attempt.id, row.round_number, {
-      missed: true,
-      score: 0,
-      is_correct: false,
-      ms_remaining: 0,
-      extra: { missed: true },
-    });
-    if (!data) continue;
+    const data = orThrow(
+      await updateOpenAsyncResult(client, attempt.id, row.round_number, {
+        missed: true,
+        score: 0,
+        is_correct: false,
+        ms_remaining: 0,
+        extra: { missed: true },
+      }),
+      "asyncRoom",
+    );
+    if (!data) {
+      // Answered or closed by another call since the rows were read: what it stored is what counts.
+      const stored = (await resultsOf(client, attempt.id)).find((r) => r.round_number === row.round_number);
+      if (stored) Object.assign(row, stored);
+      continue;
+    }
     Object.assign(row, {
       missed: true,
       score: 0,
@@ -509,6 +660,7 @@ export async function attemptView(
   let current = attempt;
   if (await closeMissedRounds(client, room, attempt, rows, nowMs))
     current = await refreshAttempt(client, room, attempt, rows, nowMs);
+  else current = await catchUpAttempt(client, room, attempt, rows);
   const view: AsyncAttemptView = {
     roomId: room.id,
     attemptId: attempt.id,
@@ -544,20 +696,25 @@ export async function startAsyncRound(
   round: number,
   nowMs: number,
 ): Promise<{ ok: true; puzzle: PuzzleData; startedAt: number } | { ok: false; message: string }> {
-  const pub = room.puzzles_public[round - 1];
-  if (!pub || !Number.isInteger(round)) return { ok: false, message: "That round doesn’t exist." };
+  const held = room.puzzles_public[round - 1];
+  if (!held || !Number.isInteger(round)) return { ok: false, message: "That round doesn’t exist." };
   const rows = await resultsOf(client, attempt.id);
   if (await closeMissedRounds(client, room, attempt, rows, nowMs))
     await refreshAttempt(client, room, attempt, rows, nowMs);
+  else await catchUpAttempt(client, room, attempt, rows);
   const mine = rows.find((r) => r.round_number === round);
   if (mine) {
     if (done(mine)) return { ok: false, message: "You’ve played that round." };
-    return { ok: true, puzzle: pub, startedAt: msOf(mine.started_at) };
+    return { ok: true, puzzle: held, startedAt: msOf(mine.started_at) };
   }
   for (let earlier = 1; earlier < round; earlier++)
     if (!done(rows.find((r) => r.round_number === earlier)))
       return { ok: false, message: "Play the earlier rounds first." };
   if (nowMs >= msOf(room.closes_at) || retiredClosed(room)) return { ok: false, message: "This challenge has closed." };
+  // Never a clock on a round the server couldn't grade: a half-made room is an error until it is finished.
+  // The puzzle sent is the stored room's own, whatever copy of it the caller holds.
+  const pub = (await wholeRoom(client, room.id))?.puzzles_public[round - 1];
+  if (!pub) throw dbError({ message: `half-made room ${room.id} (${room.room_key}): round ${round} not started` }, "asyncRoom");
   const row: AsyncResultRow = {
     id: crypto.randomUUID(),
     room_id: room.id,
@@ -649,7 +806,11 @@ export async function submitAsyncAnswer(
   const rows = await resultsOf(client, attempt.id);
   const row = rows.find((r) => r.round_number === input.round);
   if (!row) return { ok: false, message: "That round hasn’t started." };
-  if (done(row)) return { ok: true, alreadySubmitted: true };
+  if (done(row)) {
+    // The answer is stored; its board line may not be (a send tried again after that write failed).
+    await catchUpAttempt(client, room, attempt, rows);
+    return { ok: true, alreadySubmitted: true };
+  }
   const pub = room.puzzles_public[input.round - 1];
   if (!pub) return { ok: false, message: "That round doesn’t exist." };
   const startedAt = msOf(row.started_at);
@@ -658,7 +819,7 @@ export async function submitAsyncAnswer(
     await refreshAttempt(client, room, attempt, rows, nowMs);
     return { ok: false, message: "That round is over." };
   }
-  const puzzle = mergePuzzle(pub, (await privateHalf(client, room.id, input.round)) ?? undefined);
+  const puzzle = mergePuzzle(pub, await gradingHalf(client, room.id, input.round));
   const { receipt, graded, clamped, serverMs, msLeft } = await gradeAsyncAnswer(
     puzzle,
     startedAt,
@@ -678,8 +839,16 @@ export async function submitAsyncAnswer(
     ...resultColumns(graded),
     extra: graded.extra ?? null,
   };
-  const { data } = await updateOpenAsyncResult(client, attempt.id, input.round, values);
-  if (!data) return { ok: true, alreadySubmitted: true };
+  // Saved means saved: an answer whose write failed is an error (the phone sends it again), and one that found the round
+  // no longer open is answered by what is stored there.
+  const saved = orThrow(await updateOpenAsyncResult(client, attempt.id, input.round, values), "asyncRoom");
+  if (!saved) {
+    const current = await resultsOf(client, attempt.id);
+    const now = current.find((r) => r.round_number === input.round);
+    if (!done(now)) throw dbError({ message: `attempt ${attempt.id} round ${input.round}: answer not stored` }, "asyncRoom");
+    await catchUpAttempt(client, room, attempt, current);
+    return now!.missed ? { ok: false, message: "That round is over." } : { ok: true, alreadySubmitted: true };
+  }
   // The early-arrival trial (L8, log only): an arcade run that arrived before its own play could have finished.
   noteEarlyArcadeRun({
     mode: asyncMode(room.kind),

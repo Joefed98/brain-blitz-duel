@@ -1,8 +1,8 @@
 /**
- * Circuit Duel's stage, reveal and intro example (circuitRev 1, Dec 2026; docs/arcade-standard/circuit.md), in the look
+ * Circuit Duel's stage, reveal and intro example (circuitRev 1, Dec 2026; circuitRev 2, 22 Dec 2026; docs/arcade-standard/circuit.md), in the look
  * Joe signed off (docs/mockups/joulz-games-gallery/circuit/, 14 Dec 2026; built 18 Dec 2026).
  *
- * The stage draws at the canvas's own size and fills its slot (portraitFill, renderAtCanvasSize): the HUD, the 6 × 8
+ * The stage draws at the canvas's own size and fills its slot (fillSlot, renderAtCanvasSize): the HUD, the 6 × 8
  * board full width with tiles as tall as the height allows, and the slim OVERDRIVE strip at the foot
  * (circuit.renderer.ts `ctLayout`). Input: a tap on a tile turns it (kind 1, its column and row), mapped through the same
  * layout the board is drawn with (`ctCellAt`); the OVERDRIVE strip is held (kind 2, 1 on, 0 off) by its own touch area
@@ -12,13 +12,14 @@
  * run's finish plays in the world before the submit (circuitEndHoldMs; display only).
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { revealOverflow } from "@/components/duel/revealOverflow";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  CT_CHECKPOINT_INTERVAL, CT_COLS, CT_DX, CT_DY, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_OPP, CT_ROWS, ctAccepts, ctAhead, ctCheckpoint, ctExitFor, ctIndex, ctOnBoard,
+  CIRCUIT_REV_DEALT, CIRCUIT_REV_WIRE, CT_CHECKPOINT_INTERVAL, CT_COLS, CT_DX, CT_DY, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_OPP, CT_ROWS, ctAccepts, ctAhead, ctCheckpoint, ctExitFor, ctIndex, ctOnBoard,
   type CtState,
 } from "@/lib/arcade/circuit";
 import {
@@ -28,6 +29,10 @@ import {
 import { circuitTraceOf, type CircuitTrace } from "@/lib/duel/circuitTrace";
 import { CIRCUIT_TIME_MS, circuitDealOf, encodeCircuitRun, type CircuitResult } from "@/lib/duel/circuit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
+import { CIRCUIT_FINISH_LOSS_MS, CIRCUIT_FINISH_WIN_MS } from "@/lib/arcade/circuit2.renderer";
+import { CircuitBox } from "@/components/joulz/CircuitBox";
+import { circuitBoxLine } from "@/components/joulz/lines";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import type { CircuitPuzzleData } from "@/lib/duel/types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { circuitSounds } from "@/lib/fx/gameSounds";
@@ -46,7 +51,7 @@ function stillPilot(s: CtState): ArcadeInputEvent | null {
 }
 
 function IntroExample() {
-  const game = useMemo(() => circuitArtGame(), []);
+  const game = useMemo(() => circuitArtGame(undefined, undefined, CIRCUIT_REV_DEALT), []);
   return (
     <ArtStill
       game={game}
@@ -55,13 +60,13 @@ function IntroExample() {
       seed={7}
       ticks={420}
       input={stillPilot}
-      caption="Tap a tile to turn it. Keep the pulse on the wire; hold OVERDRIVE to run it faster."
+      caption="Tap a tile to turn it. Keep the pulse on fresh wire; hold Overdrive to fit more in."
     />
   );
 }
 
 /** The OVERDRIVE strip's own touch area, laid over the strip as the canvas draws it (its arena box's layout). */
-function OverdriveTouch({ locked, want }: { locked: boolean; want: React.MutableRefObject<boolean> }) {
+function OverdriveTouch({ locked, want, rev }: { locked: boolean; want: React.MutableRefObject<boolean>; rev: number }) {
   const node = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   useLayoutEffect(() => {
@@ -71,15 +76,18 @@ function OverdriveTouch({ locked, want }: { locked: boolean; want: React.Mutable
       const w = Math.round(arena.clientWidth);
       const h = Math.round(arena.clientHeight);
       if (w < 1 || h < 1) return;
-      const od = ctLayout(w, h).od;
-      setBox((b) => (b && b.left === od.x && b.top === od.y && b.width === od.w && b.height === od.h ? b : { left: od.x, top: od.y, width: od.w, height: od.h }));
+      const { od, by, bh } = ctLayout(w, h, rev);
+      // A finger's 44 px where the strip is drawn slimmer (375x667): the touch area grows up into the gap under the board.
+      const up = Math.max(0, Math.min(44 - od.h, od.y - (by + bh)));
+      const [top, height] = [od.y - up, od.h + up];
+      setBox((b) => (b && b.left === od.x && b.top === top && b.width === od.w && b.height === height ? b : { left: od.x, top, width: od.w, height }));
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(measure);
     watch.observe(arena);
     return () => watch.disconnect();
-  }, []);
+  }, [rev]);
   return (
     <div
       ref={node}
@@ -111,8 +119,9 @@ function OverdriveTouch({ locked, want }: { locked: boolean; want: React.Mutable
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = circuitDealOf(puzzle);
   const level: Level = puzzleLevel(data);
-  const view = useMemo(() => ctNewView(), []);
-  const game = useMemo(() => circuitArtGame(view, level), [view, level]);
+  const rev = data?.circuitRev ?? CIRCUIT_REV_DEALT;
+  const view = useMemo(() => ctNewView(rev), [rev]);
+  const game = useMemo(() => circuitArtGame(view, level, rev), [view, level, rev]);
   /** The overdrive the player is holding (touch area, the canvas strip or a key); the tick sends it when the sim's differs. */
   const wantOd = useRef(false);
   const lastOdSend = useRef(-100);
@@ -146,10 +155,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeCanvasStage
       sounds={circuitSounds}
       diagKey="circuit"
-      label={`${CIRCUIT_NAME}: tap a tile to turn it, hold the overdrive strip to run the pulse faster`}
+      label={`${CIRCUIT_NAME}: tap a tile to turn it, hold the Overdrive bar to run the pulse faster`}
       background={CT_BG}
       fitWorld
-      portraitFill
       fillSlot
       renderAtCanvasSize
       scene={circuitScene}
@@ -167,7 +175,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       inputKind={CT_INPUT_TURN}
       pointer={pointer}
       discreteTick={discreteTick}
-      overlay={<OverdriveTouch locked={locked} want={wantOd} />}
+      overlay={<OverdriveTouch locked={locked} want={wantOd} rev={rev} />}
       keys={(kind, key, send) => {
         if (key === "Shift" || key === "o" || key === "O") {
           wantOd.current = kind === "down";
@@ -197,9 +205,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 }
 
 /** The reveal's headline for a replayed run (screen readers and the picture's label). */
-export function circuitLine(r: Pick<CircuitResult, "fresh" | "odFresh" | "best" | "burns" | "dead">): string {
+export function circuitLine(r: Pick<CircuitResult, "fresh" | "odFresh" | "best" | "burns" | "dead">, rev = 1): string {
   const end = r.dead ? "circuit dead" : r.burns === 0 ? "no burn-outs" : `${r.burns} burn-out${r.burns === 1 ? "" : "s"}`;
-  return `${r.fresh} fresh tiles · ${r.odFresh} in overdrive · best streak ${r.best} · ${end}`;
+  return `${r.fresh} fresh tiles${rev >= 2 ? "" : ` · ${r.odFresh} in overdrive`} · best streak ${r.best} · ${end}`;
 }
 
 /** The nearest ancestor that scrolls (the reveal's column), else the page. */
@@ -230,8 +238,8 @@ function KeyDot({ colour, ring }: { colour: string; ring?: boolean }) {
 }
 
 /**
- * Circuit Duel's picture of a run (the signed gallery's reveal, 14 Dec 2026): four big numbers (fresh tiles the main one,
- * in gold), then the final board as large as the space allows in the game's own panels and copper with every tile the
+ * Circuit Duel's picture of a run (the signed gallery's reveal, 14 Dec 2026): the big numbers (fresh tiles the main one,
+ * in gold; circuitRev 2 drops Overdrive's, which scores nothing: its stretches still show on the board and in the key), then the final board as large as the space allows in the game's own panels and copper with every tile the
  * pulse ran lit along its wire (fresh gold, overdrive white-hot, loops cyan), the sources numbered in order, each
  * burn-out a red tile with a cross and, if the run was still live at the buzzer, the pulse where it ended, from the
  * stored run replayed tick by tick through the real sim (circuitTraceOf); then the key. No score is worked out here:
@@ -252,7 +260,7 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
     if (!width) return;
     const scroller = scrollerOf(box.current);
     if (!scroller) return;
-    const over = scroller.scrollHeight - scroller.clientHeight;
+    const over = revealOverflow(scroller);
     if (over > 0 && width > RUN_PICTURE_MIN_W) {
       const h = Math.round((CT_RUN_H * width) / CT_RUN_W) - over - 1;
       setWidth(Math.max(RUN_PICTURE_MIN_W, Math.floor((h * CT_RUN_W) / CT_RUN_H)));
@@ -289,15 +297,17 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
   const r = trace.result;
   const s = trace.state;
   const loops = trace.steps.some((st) => !st.fresh);
+  /** circuitRev 2's picture is in the December 2026 look: the wire that ran is cyan, a loop gold. */
+  const look2 = s.rev >= 2;
   const stats: { key: string; value: string; label: string; main?: boolean }[] = [
     { key: "fresh", value: `${r.fresh}`, label: r.fresh === 1 ? "Fresh tile" : "Fresh tiles", main: true },
     { key: "streak", value: `${r.best}`, label: "Best streak" },
-    { key: "overdrive", value: `${r.odFresh}`, label: "Overdrive" },
-    { key: "sparks", value: `${s.sparks}/${s.lv.sparks}`, label: "Sparks kept" },
+    ...(s.rev >= 2 ? [] : [{ key: "overdrive", value: `${r.odFresh}`, label: "Overdrive" }]),
+    { key: "sparks", value: `${s.sparks}/${s.lv.sparks}`, label: s.rev >= 2 ? "Sparks left" : "Sparks kept" },
   ];
   return (
     <div ref={box} data-circuit-run="" style={{ display: "flex", width: "100%", flexDirection: "column", alignItems: "center", gap: 10 }}>
-      <div data-reveal-stats="" style={{ display: "grid", width: "100%", gridTemplateColumns: "1.3fr 1fr 1fr 1fr", gap: 6 }}>
+      <div data-reveal-stats="" style={{ display: "grid", width: "100%", gridTemplateColumns: s.rev >= 2 ? "1.3fr 1fr 1fr" : "1.3fr 1fr 1fr 1fr", gap: 6 }}>
         {stats.map((stat) => (
           <div
             key={stat.key}
@@ -318,7 +328,7 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
         className="reveal-run-picture"
         style={{ display: "block", width: cssW, height: cssH, flexShrink: 0 }}
         role="img"
-        aria-label={`Your board at the end: ${circuitLine(r)}`}
+        aria-label={`Your board at the end: ${circuitLine(r, s.rev)}`}
         data-circuit-steps={trace.steps.length}
         data-circuit-burns={trace.burns.length}
       />
@@ -327,11 +337,11 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
         style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 14, rowGap: 4, fontFamily: "var(--jz-font)", fontSize: 13, lineHeight: "18px", fontWeight: 600, color: "var(--jz-text-2)" }}
       >
         <span style={KEY_ITEM}>
-          <KeyDot colour="var(--jz-gold)" ring />
+          <KeyDot colour={look2 ? "var(--jz-cyan)" : "var(--jz-gold)"} ring />
           Source
         </span>
         <span style={KEY_ITEM}>
-          <KeyLine colour="var(--jz-gold)" />
+          <KeyLine colour={look2 ? "var(--jz-cyan)" : "var(--jz-gold)"} />
           Fresh wire
         </span>
         {r.odFresh > 0 ? (
@@ -342,7 +352,7 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
         ) : null}
         {loops ? (
           <span style={KEY_ITEM}>
-            <KeyLine colour="var(--jz-cyan)" />
+            <KeyLine colour={look2 ? "var(--jz-gold)" : "var(--jz-cyan)"} />
             Loop
           </span>
         ) : null}
@@ -361,7 +371,7 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
 export function CircuitRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const data = circuitDealOf(puzzle);
   const level = puzzleLevel(data);
-  const trace = useMemo(() => (data && myAnswer ? circuitTraceOf(data.seed, myAnswer, level) : null), [data?.seed, level, myAnswer]);
+  const trace = useMemo(() => (data && myAnswer ? circuitTraceOf(data.seed, myAnswer, level, data.circuitRev) : null), [data?.seed, data?.circuitRev, level, myAnswer]);
   return trace ? <CircuitRunView trace={trace} /> : null;
 }
 
@@ -372,7 +382,7 @@ const PARTS_MIN_H = 640;
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = circuitDealOf(puzzle);
   const level = puzzleLevel(data);
-  const trace = useMemo(() => (data ? circuitTraceOf(data.seed, myAnswer ?? "", level) : null), [data?.seed, level, myAnswer]);
+  const trace = useMemo(() => (data ? circuitTraceOf(data.seed, myAnswer ?? "", level, data.circuitRev) : null), [data?.seed, data?.circuitRev, level, myAnswer]);
   const frame = useRef<HTMLDivElement>(null);
   const [roomy, setRoomy] = useState(true);
   useLayoutEffect(() => {
@@ -414,6 +424,13 @@ export const circuitPuzzleParts = {
   /** Graded from the replayed run, so any answer "passes" check(); the score is the server's. */
   check: () => false,
   revealHeading: "Your run",
+  /** The finish is drawn by circuit2.renderer.ts on the round end's moment; circuitRev 1's rounds end as they did. */
+  roundEnd: arcadeRoundEnd<CtState>({
+    outcome: (s) => (s.rev < CIRCUIT_REV_WIRE ? null : s.ended === 2 ? { result: "loss", cause: "burnout" } : { result: "win" }),
+    finishMs: { win: CIRCUIT_FINISH_WIN_MS, loss: CIRCUIT_FINISH_LOSS_MS },
+    Box: CircuitBox,
+    line: circuitBoxLine,
+  }),
   IntroExample,
   Stage,
   Reveal,
@@ -426,7 +443,7 @@ export const circuitPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...circuitPuzzleParts,
   name: gameDisplayName("circuit"),
-  generate: () => ({ type: "circuit", seed: 1, circuitRev: 1 }) satisfies CircuitPuzzleData,
+  generate: () => ({ type: "circuit", seed: 1, circuitRev: CIRCUIT_REV_DEALT }) satisfies CircuitPuzzleData,
 };
 
 export { Stage as CircuitStage, Reveal as CircuitReveal, IntroExample as CircuitIntroExample };

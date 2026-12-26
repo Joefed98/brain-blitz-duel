@@ -18,6 +18,8 @@
  *     iPhone 11 home-screen app at 414×896 and at 375×667 (the phone's): the same scripted gestures, given in
  *     world units and pressed with real pointer events where each presentation draws them, must reach the
  *     stage as exactly those world points and queue exactly the same input payloads on every presentation.
+ *     Free Cell's signed table is drawn at each screen's own shape, so its gestures name cards, not fixed points:
+ *     each is pressed in the middle of its visible face as that screen draws it, and must be the card that is sent.
  *  4. Identical sim results: the payloads recorded under the desktop presentation, fed to the game's sim on
  *     the same ticks as the phone's, end in the same state, score and checksum (the game's own engine).
  *
@@ -33,6 +35,19 @@ import { DESKTOP_MODES } from "../src/lib/duel/desktopModes";
 import { startSafeAreaServer } from "./safe-area-server";
 import { CHROMIUM_PATHS, VIEWPORTS, fixThemeClock, openThemeScreen, type ThemeViewport } from "./theme-screens";
 import { roomRound } from "./desktop-layout-screens";
+import { poolGameForPuzzle } from "../src/lib/arcade/pool";
+import { splitPuzzle } from "../src/lib/duel/secrets";
+import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { withSeededRandom } from "../src/lib/duel/random";
+import { FC_INPUT_MOVE, FC_INPUT_TAP, FC_PILE_CELL, freecellGameAt, type FcState } from "../src/lib/arcade/cards/freecell";
+import { columnBox } from "../src/lib/arcade/cards/freecell.renderer";
+import { fcSignedLayout } from "../src/lib/arcade/cards/freecellSigned.renderer";
+import { signedView } from "../src/lib/arcade/cards/signedDeck.renderer";
+/** The layout the harness's Cue Ball round deals (theme-screens.ts room()). */
+const POOL_DEAL = splitPuzzle(withSeededRandom(41, () => generatePuzzle("pool"))).pub as { seed: number; poolRev?: number; level?: unknown };
+
+/** The table the harness's Free Cell round deals (theme-screens.ts room()). */
+const CARD_DEAL = splitPuzzle(withSeededRandom(41, () => generatePuzzle("freecell"))).pub as { seed: number; freecellRev: number; level?: string | null };
 
 const VERBOSE = process.argv.includes("--verbose");
 const failures: string[] = [];
@@ -183,7 +198,56 @@ function gestures(W: number, H: number): { x: number; y: number }[][] {
   return out;
 }
 
-async function play(page: Page): Promise<Captured> {
+/**
+ * Free Cell's gestures (approved by Joe, 24 Dec 2026): the signed table moves its cards with the screen's shape, so each
+ * names its card (pile, index) and where it goes: four taps and three drags, as many points as `gestures`. Moves that
+ * are allowed, refused (a buried card) and to a free cell.
+ */
+const CARD_GESTURES: readonly { card: readonly [number, number]; to?: number; points: number }[] = [
+  { card: [3, 4], points: 1 },
+  { card: [2, 2], points: 1 },
+  { card: [6, 4], points: 1 },
+  { card: [7, 3], points: 1 },
+  { card: [4, 4], to: 3, points: 4 },
+  { card: [2, 1], to: 5, points: 5 },
+  { card: [0, 4], to: FC_PILE_CELL, points: 3 },
+];
+
+/** Those gestures in world units on a table drawn `size` CSS px, and the payload each must queue. */
+function cardGestures(size: { width: number; height: number }, W: number, H: number): { strokes: { x: number; y: number }[][]; payloads: unknown[] } {
+  const { h, u } = signedView({ width: Math.round(size.width), height: Math.round(size.height) });
+  const game = freecellGameAt(CARD_DEAL.freecellRev, CARD_DEAL.level);
+  let state = game.init(CARD_DEAL.seed) as FcState;
+  const strokes: { x: number; y: number }[][] = [];
+  const payloads: unknown[] = [];
+  for (const [n, { card, to, points }] of CARD_GESTURES.entries()) {
+    const layout = fcSignedLayout(state, h, u);
+    // The middle of what shows of a card: the next column covers its right side, the next card its foot.
+    const face = (pile: number, index: number) => {
+      const count = state.cols[pile]!.length;
+      if (index < 0 || index >= count) throw new Error(`Free Cell gesture ${n + 1}: no card ${index} in pile ${pile}`);
+      const b = columnBox(layout, pile, index, count);
+      const showsW = columnBox(layout, 1, 0, 1).x - columnBox(layout, 0, 0, 1).x;
+      const showsH = index < count - 1 ? Math.min(b.h, columnBox(layout, pile, index + 1, count).y - b.y) : b.h;
+      return { x: b.x + showsW / 2, y: b.y + showsH / 2 };
+    };
+    const from = face(card[0], card[1]);
+    const end = to === undefined ? from
+      : to >= FC_PILE_CELL ? { x: layout.row.cellX(to - FC_PILE_CELL) + layout.row.w / 2, y: layout.signed!.cellY + layout.row.h / 2 }
+      : face(to, state.cols[to]!.length - 1);
+    // Table units to the stage's world: the stage maps the whole table, however tall, onto H.
+    strokes.push(Array.from({ length: points }, (_, i) => {
+      const at = points > 1 ? i / (points - 1) : 0;
+      return { x: Math.round(((from.x + (end.x - from.x) * at) / 390) * W), y: Math.round(((from.y + (end.y - from.y) * at) / h) * H) };
+    }));
+    const payload = { k: to === undefined ? FC_INPUT_TAP : FC_INPUT_MOVE, a: card[0], b: card[1], c: to ?? 0 };
+    payloads.push(payload);
+    state = game.step(state, { t: state.tick + 1, ...payload, d: 0 } as never) as FcState;
+  }
+  return { strokes, payloads };
+}
+
+async function play(page: Page, type: string): Promise<Captured> {
   // Where each presentation draws the world: its arena's screen box, turned or not.
   const geo = await page.evaluate(() => {
     const arena = document.querySelector("[data-arcade-play] [data-game-arena]") as HTMLElement;
@@ -210,7 +274,9 @@ async function play(page: Page): Promise<Captured> {
     }
     return { x: geo.rect.left + lx, y: geo.rect.top + ly };
   };
-  for (const stroke of gestures(geo.W, geo.H)) {
+  const cards = type === "freecell" ? cardGestures({ width: own.w, height: own.h }, geo.W, geo.H) : null;
+  const strokes = cards?.strokes ?? gestures(geo.W, geo.H);
+  for (const stroke of strokes) {
     const [first, ...rest] = stroke;
     const a = toScreen(first!);
     await page.mouse.move(a.x, a.y);
@@ -235,16 +301,41 @@ async function play(page: Page): Promise<Captured> {
     await page.mouse.up();
     await page.waitForTimeout(200);
   }
+  // Cue Ball from poolRev 9 (23 Dec 2026): no power control. A tap sets the aim, then the cue is pulled back from behind
+  // the white, on past full power, and pushed through, so the same shot leaves every presentation.
+  const cue: { x: number; y: number }[] = [];
+  if (await page.locator("[data-slot-touch]").count()) {
+    const white = poolGameForPuzzle(POOL_DEAL).init(POOL_DEAL.seed).balls.find((b) => b.id === 0)!;
+    const w = { x: white.x / 256, y: white.y / 256 };
+    const dir = { x: 180 - w.x, y: 300 - w.y };
+    const len = Math.hypot(dir.x, dir.y);
+    const back = (px: number) => ({ x: Math.round(w.x - (dir.x / len) * px), y: Math.round(w.y - (dir.y / len) * px) });
+    const tap = toScreen({ x: 180, y: 300 });
+    await page.mouse.move(tap.x, tap.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    const path = [20, 50, 80, 110, 140, 170, 200, 160, 120, 80, 40, 20].map(back);
+    cue.push({ x: 180, y: 300 }, { x: 180, y: 300 }, ...path, path[path.length - 1]!);
+    await page.mouse.move(toScreen(path[0]!).x, toScreen(path[0]!).y);
+    await page.mouse.down();
+    for (const p of path.slice(1)) {
+      await page.mouse.move(toScreen(p).x, toScreen(p).y);
+      await page.waitForTimeout(40);
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+  }
   const got = await page.evaluate(() => {
     const w = window as unknown as { __duelzWorldPoints: ({ x: number; y: number } | null)[]; __duelzPayloads: unknown[] };
     return { points: w.__duelzWorldPoints, payloads: w.__duelzPayloads };
   });
-  return { ...got, rotated: geo.rotated, mode: geo.mode, scale: own.w / geo.W, ...{ W: geo.W, H: geo.H } } as Captured;
+  return { ...got, cue, strokes, wantPayloads: cards?.payloads ?? null, rotated: geo.rotated, mode: geo.mode, scale: own.w / geo.W, ...{ W: geo.W, H: geo.H } } as Captured;
 }
 
 /** The world points each gesture should reach the stage as: down, every move, then up at the last point. */
-function expected(W: number, H: number): { x: number; y: number }[] {
-  return gestures(W, H).flatMap((stroke) => [...stroke, stroke[stroke.length - 1]!]);
+function expected(strokes: { x: number; y: number }[][]): { x: number; y: number }[] {
+  return strokes.flatMap((stroke) => [...stroke, stroke[stroke.length - 1]!]);
 }
 
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-desktop-fairness", buildId: "desktop-fairness-check" });
@@ -261,12 +352,12 @@ try {
       page.on("pageerror", (e) => fail(`${at}: page error: ${String(e.message ?? e).slice(0, 160)}`));
       try {
         await page.locator("[data-arcade-play] [data-game-arena]").first().waitFor({ timeout: 30_000 });
-        const got = (await play(page)) as Captured & { W: number; H: number };
+        const got = (await play(page, game.type)) as Captured & { W: number; H: number; cue: { x: number; y: number }[]; strokes: { x: number; y: number }[][]; wantPayloads: unknown[] | null };
         const desktop = Boolean(viewport.desktop);
         if (desktop && got.mode !== game.mode) fail(`${at}: desktop mode ${got.mode}, want ${game.mode}`);
         if (!desktop && got.mode !== null) fail(`${at}: a phone shows desktop mode ${got.mode}`);
         if (got.rotated !== (desktop && game.mode === "rotate")) fail(`${at}: ${got.rotated ? "turned" : "upright"}, want ${desktop && game.mode === "rotate" ? "turned" : "upright"}`);
-        const want = expected(got.W, got.H);
+        const want = [...expected(got.strokes), ...got.cue];
         const points = got.points.map((p) => (p ? `${p.x},${p.y}` : "null")).join(" ");
         const wanted = want.map((p) => `${p.x},${p.y}`).join(" ");
         // A phone draws the world at under 1 CSS px a unit in places; there a pressed point may land a unit off
@@ -290,7 +381,18 @@ try {
         })))
           fail(`${at}: the stage received world points ${points.slice(0, 160)}… that are not the scripted ${wanted.slice(0, 160)}… in order`);
         if (got.points.length < 4) fail(`${at}: only ${got.points.length} pointer positions mapped`);
-        recorded[game.type]!.push({ at, payloads: got.payloads, points, scale: got.scale });
+        // Free Cell: every screen, the smallest phone too, sends the very cards the script named. Its points differ from
+        // screen to screen by design, so the sizes are compared below by which point of the script each one is.
+        let spots = points;
+        if (got.wantPayloads) {
+          if (JSON.stringify(got.payloads) !== JSON.stringify(got.wantPayloads)) fail(`${at}: sent ${JSON.stringify(got.payloads)}, not the cards pressed ${JSON.stringify(got.wantPayloads)}`);
+          let j = 0;
+          spots = got.points.map((p) => {
+            while (j < want.length && (!p || want[j]!.x !== p.x || want[j]!.y !== p.y)) j++;
+            return j < want.length ? `#${j++}` : "none";
+          }).join(" ");
+        }
+        recorded[game.type]!.push({ at, payloads: got.payloads, points: spots, scale: got.scale });
         if (VERBOSE) console.log(`${at}: ${got.points.length} points, ${got.payloads.length} payloads, scale ${got.scale.toFixed(2)}${got.rotated ? ", turned" : ""}`);
         proofs++;
       } catch (e) {

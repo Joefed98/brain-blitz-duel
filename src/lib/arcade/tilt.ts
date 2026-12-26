@@ -18,6 +18,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdFinal, stdLine } from "./arcadeStandard";
+import { stepPlates, TILT_PLATE, tiltDishOffset, tiltDishPull, tiltPlateBandParts, tiltPlatesGame } from "./tiltPlates";
 import { icos, isin, TRIG_ONE } from "./trig";
 import { speedBonusCurve } from "../duel/speedPar";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
@@ -38,6 +39,7 @@ const INSIDE_R = 180;
 /** 0.5° in angle units (65536 per turn). */
 const ANG_PER_PX = 91;
 const GRAVITY = 58;
+export { GRAVITY as TILT_GRAVITY };
 const SPEED_CAP = Math.trunc(3.6 * FP);
 export const TILT_MAX_MAZES = 4;
 /** Grid sizes per level: about 1.5× the wall segments of the previous layout (OLD_SIZES). */
@@ -94,6 +96,8 @@ export interface Maze {
   quickAt?: number[];
   /** tiltRev 12 only: how near (FP, each axis) a rolling marble's centre must come to a key's cell centre to take it (cs / 3 on older stamps). */
   keyReach?: number;
+  /** tiltRev 15 only: the pressure plates' cells. Plate k's gate is gate (keys + k) of `gates`. */
+  plates?: number[];
 }
 
 function buildMaze(level: number, draw: (n: number) => number): Maze {
@@ -329,6 +333,14 @@ export interface TiltState extends BandFields {
   lean?: number;
   lx?: number;
   ly?: number;
+  /**
+   * tiltRev 15 only (22 Dec 2026; tiltPlates.ts): 1. In the maze being played, the plate gates locked open and the plates
+   * with a marble in their dish (a bit each), and the tick a gate last locked (render only). In the checksum, last.
+   */
+  plate?: number;
+  plateLock?: number;
+  plateDown?: number;
+  plateTick?: number;
   /**
    * Levels (stage 3, 15 Nov 2026; tiltRev 12 only): the level a non-Normal round was dealt at, whose mazes, pars and
    * speed line (TILT_LEVELS) it plays; absent on every Normal round. In the checkpoint checksum.
@@ -635,6 +647,8 @@ export function tiltCheckpoint(state: TiltState): TiltCheckpoint {
   if (state.lv13) values.push(1300);
   // tiltRev 14 adds its marker and lean last, so every tiltRev 13 checksum is unchanged.
   if (state.lean) values.push(1400, state.lx ?? 0, state.ly ?? 0);
+  // tiltRev 15 adds its marker and plates last, so every tiltRev 14 checksum is unchanged.
+  if (state.plate) values.push(1500, state.plateLock ?? 0, state.plateDown ?? 0);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -1098,6 +1112,7 @@ export function tiltCellCentre(m: Maze, c: number): { x: number; y: number } {
 
 export const tiltRev2Game: ArcadeGame<TiltState, ArcadeInputEvent | null> = { ...tiltGame, init: initRev2, step: bandStep(stepRev2, tiltTrack), score: bandScoreOf(scoreRev2, scoreBand) };
 export function tiltGameFor(rev?: number | null): ArcadeGame<TiltState, ArcadeInputEvent | null> {
+  if (rev === TILT_REV_PLATES) return tiltPlatesGame();
   if (rev === TILT_REV_LEAN) return tiltLeanGame;
   if (rev === TILT_REV_THREE) return tiltThreeGame;
   if (rev === TILT_REV_BIG) return tiltBigGame;
@@ -1985,7 +2000,7 @@ export function tiltMazesX(seed: number): readonly Maze[] {
 
 function enterMazeX(s: TiltState, level: number): TiltState {
   const m = s.list[level]!;
-  return { ...enterMaze(s, level), keysGot: 0, quickGot: (m.quick ?? []).map(() => 0), mazeAt: s.tick, holdA: 0, holdB: 0 };
+  return { ...enterMaze(s, level), keysGot: 0, quickGot: (m.quick ?? []).map(() => 0), mazeAt: s.tick, holdA: 0, holdB: 0, ...(s.plate ? { plateLock: 0, plateDown: 0 } : {}) };
 }
 
 function initX(seed: number): TiltState {
@@ -2004,11 +2019,14 @@ function moveBodyG(m: Maze, b: { x: number; y: number; vx: number; vy: number },
   const r = m.br;
   const c0 = cellOf(m, b.x, b.y);
   const ice = c0 >= 0 && m.ice?.[c0] === 1;
-  b.vx += gx;
-  b.vy += gy;
+  // tiltRev 15: a pressure plate's dish draws the marble back to its centre and settles it.
+  const dish = m.plates ? tiltDishOffset(m, b.x, b.y) : null;
+  b.vx += dish ? gx - tiltDishPull(dish.ox) : gx;
+  b.vy += dish ? gy - tiltDishPull(dish.oy) : gy;
   const cap = ice ? TILT_X_ICE_CAP : SPEED_CAP;
-  b.vx = clampInt(ice ? b.vx : b.vx - Math.trunc(b.vx / 64), -cap, cap);
-  b.vy = clampInt(ice ? b.vy : b.vy - Math.trunc(b.vy / 64), -cap, cap);
+  const drag = dish ? TILT_PLATE.damp : 64;
+  b.vx = clampInt(ice ? b.vx : b.vx - Math.trunc(b.vx / drag), -cap, cap);
+  b.vy = clampInt(ice ? b.vy : b.vy - Math.trunc(b.vy / drag), -cap, cap);
   let c = c0;
   if (c >= 0) {
     const i = c % m.n;
@@ -2130,6 +2148,8 @@ function stepX(state: TiltState, input: ArcadeInputEvent | null): TiltState {
     s.keysTaken = (s.keysTaken ?? 0) + 1;
     s.keyTick = tick;
   });
+  // tiltRev 15: the dishes and their gates, once the marbles have moved.
+  if (m.plates) stepPlates(s, m, live);
   // Gold stars, as tiltRev 4.
   const stars = m.stars ?? [];
   if (stars.length && live.length) {
@@ -2352,7 +2372,7 @@ export const tiltLiftGame: ArcadeGame<TiltState, ArcadeInputEvent | null> = {
 
 /** True for the revisions that play the expansion's mazes (tiltRev 8, and tiltRev 9 on its lifted curves; tiltRev 13, D6, plays tiltRev 12's). */
 export function tiltIsExpand(rev?: number | null): boolean {
-  return rev === TILT_REV_EXPAND || rev === TILT_REV_LIFT || rev === TILT_REV_STD || rev === TILT_REV_PAR || rev === TILT_REV_BIG || rev === TILT_REV_THREE || rev === TILT_REV_LEAN;
+  return rev === TILT_REV_EXPAND || rev === TILT_REV_LIFT || rev === TILT_REV_STD || rev === TILT_REV_PAR || rev === TILT_REV_BIG || rev === TILT_REV_THREE || rev === TILT_REV_LEAN || rev === TILT_REV_PLATES;
 }
 
 /* ================= tiltRev 10 (29 Oct 2026): the arcade scoring standard ================= */
@@ -2698,6 +2718,7 @@ export function tiltParParts(state: TiltState): { core: number; par: number; cle
 }
 
 export function tiltParBandParts(state: TiltState): BandParts {
+  if (state.plate) return tiltPlateBandParts(state);
   const p = tiltParParts(state);
   // A level's run counts its own mazes (stage 3), as does tiltRev 13's Normal (three); every tiltRev 11 and 12 Normal run has TILT_S_MAZES.
   const all = state.lvl || state.three ? state.list.length : TILT_S_MAZES;
@@ -3007,6 +3028,8 @@ export function tiltGameForLevel(rev?: number | null, level?: unknown): ArcadeGa
   if (rev === TILT_REV_THREE && isTiltLevel(level)) return tiltLevelGameV13(level);
   // tiltRev 14 (the Strategy redesign build): a level plays TILT_LEVELS_V13's mazes, leaned.
   if (rev === TILT_REV_LEAN && isTiltLevel(level)) return tiltLeanLevelGame(level);
+  // tiltRev 15 (tiltPlates.ts): each level's own mazes, plates at Hard and Expert.
+  if (rev === TILT_REV_PLATES && isTiltLevel(level)) return tiltPlatesGame(level);
   return rev === TILT_REV_BIG && isTiltLevel(level) ? tiltLevelGame(level) : tiltGameFor(rev);
 }
 
@@ -3297,3 +3320,27 @@ export function tiltLeanLevelGame(level: TiltLevel): ArcadeGame<TiltState, Arcad
 export function tiltLeanDealable(seed: number, level?: TiltLevel): boolean {
   return level ? tiltLevelDealableV13(seed, level) : true;
 }
+
+/* ================= tiltRev 15 (22 Dec 2026): pressure plates (tiltPlates.ts) ================= */
+
+export const TILT_REV_PLATES = 15;
+
+/** What tiltPlates.ts builds with. */
+export const tiltCellOf = cellOf;
+export const tiltCellStep = cellStep;
+export const tiltPathX = pathX;
+export const tiltEnterMaze = enterMazeX;
+export const tiltOpenNeighbour = (m: Maze, c: number, d: number): number => openNeighbour(m.n, m.inside, m.wallR, m.wallD, c, d);
+/** The first way off the disc from a rim cell, or -1. */
+export function tiltWayOut(m: Maze, c: number): number {
+  for (let d = 0; d < 4; d++) {
+    const i = (c % m.n) + DX[d]!;
+    const j = Math.trunc(c / m.n) + DY[d]!;
+    if (i < 0 || j < 0 || i >= m.n || j >= m.n || !m.inside[j * m.n + i]) return d;
+  }
+  return -1;
+}
+/** One tiltRev 8 carve at a given shape. */
+export const tiltCarve = (draw: (n: number) => number, spec: TiltMazeShape): Maze => buildMazeX(0, draw, spec);
+/** tiltRev 8's cups, keys, gate and ice on a carve, with or without the amber marble. */
+export const tiltDecorate = (m: Maze, two: boolean, draw: (n: number) => number, spec: { patches: number; quick: number }): Maze => decorateX(decorateV4(m, two ? TILT_TWO_FROM - 1 : 0, draw), draw, 0, spec);

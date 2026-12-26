@@ -65,6 +65,10 @@ import { pinDealtPuzzleScoreRev } from "../src/lib/duel/puzzleScoreRev";
 import { standardNumberIntro } from "../src/lib/duel/standard/numberText";
 import { fillMax } from "../src/lib/duel/roundMax";
 import { pinPrePhoneNotes } from "../src/lib/duel/phoneNotes";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 // Written for Brimful measureRev 2: new deals stay on the stamps before Joe's phone notes (27 Oct 2026) here;
 // phone-notes-check proves the stamps rooms deal now.
@@ -121,9 +125,9 @@ const rev1Numline = <T extends object>(puzzle: T): T => {
 };
 for (const type of TYPES) {
   const def = puzzleDef(type);
-  ok(ACTIVE_PUZZLE_TYPES.includes(type), `${type}: not active`);
+  ok(ACTIVE_PUZZLE_TYPES.includes(type) === (type !== "measure"), `${type}: active only if not retired`);
   ok(def.category === "number", `${type}: category ${def.category}`);
-  ok(typesInCategory("number").includes(type), `${type}: not in the number room draw`);
+  ok(typesInCategory("number").includes(type) === (type !== "measure"), `${type}: in the number room draw only if not retired`);
   ok(def.timeLimitMs === LIMIT[type], `${type}: time limit ${def.timeLimitMs}`);
   ok(
     INTRO_SCORE[type] === SCORE_LINES[type] && SCORE_LINES[type].length <= 90,

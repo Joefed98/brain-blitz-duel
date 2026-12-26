@@ -28,10 +28,26 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    a panel, a button face, text or a game world. **The one named exception: `LiveWord`** (section 5; stage 4, 30 Nov
    2026, Joe): its arrival runs a band of light clipped to the letters, then soft pulses, and rests in a flat colour.
    No other text in app chrome may carry a gradient.
+   **The tab pages are lit (Joe, 24 Dec 2026):** Home, Games, Compete, Shop, You and the lobby sit on the slate page and
+   their cards, pills and switches carry a gradient, a light top edge and a drop shadow (section 8, "The slate page").
+   Every other screen keeps the rule above.
    **The second named exception: the reveal arc's glow** (answer reveal redesign, 4 Dec 2026, Joe): the arc round
    the score on the answer reveal may glow in its own colour (`--jz-arc-1`…`--jz-arc-5`, by the score reached; the
    strongest on gold, which always means a star), over a thin dark edge (`--jz-arc-edge`). Only that arc; nothing else
    on the reveal or in app chrome glows.
+   **The results screens' named exception** (24 Dec 2026, Joe's signed mockups, `docs/design/room-finish/final` on PR 846):
+   standings, head to head, the winner reveal, the match finish and the leaderboards all sit on one slate gradient with
+   a soft sheen at the top (`.jz-results-bg`: `--jz-results-top`, `--jz-results-bottom`, `--jz-results-sheen`; ask for
+   it with `PhoneShell results`, never copy it). On the reveal and the finish, light may also cross the trophy and the
+   winner's card once (a sweep), stand behind the trophy (rays) and settle as a glow, and the winner's card lands with
+   one cyan burst. These lights only watch the show: they start on its beats and change no timing. Reduce Motion and
+   Battery saver show the settled look.
+   **The opening's named exception** (25 Dec 2026, Joe's icon E): the launch images and the opening's first moment lie on the
+   app icon's black-to-navy gradient (`--jz-icon-navy-mid`, `--jz-icon-navy`), which fades to `--jz-bg` as the bolt charges,
+   and its bolt takes the icon's gold (`--jz-icon-gold-1`, `-3`, `-5`). The `--jz-icon-*` tokens are for the icon and the opening only.
+   **The slate on the room screens** (24 Dec 2026, Joe): Rooms, the lobby, Match found, finished early and the TV stand
+   on the results screens' slate and soft sheen (`.jz-results-bg`; ask for it with `PhoneShell results`, never copy it).
+   Match found also lights each half of the page in its player's colour, meeting in cyan. Nothing else there glows.
 6. **Sentence case.** Capitals only for the JOULZ wordmark, room codes and the LIVE tag, set with
    `text-transform: uppercase` (not typed in capitals) so screen readers read words, not letters.
 7. **Curly apostrophes and quotes** in every string players read: ’ “ ”.
@@ -201,7 +217,8 @@ A panel has one bright thing; everything else steps down, so the eye lands on wh
 4. **Colour carries meaning, not brightness:** gold for yours or being won, cyan for live and positive, red for
    down or wrong (section 2, Accents).
 5. **Cut lines that repeat what the screen already shows.** No " · " separators in meta lines: use a comma or
-   chips.
+   chips. (The signed results and leaderboard screens of 24 Dec 2026 keep the few in their mockups: "Next · Round 4",
+   "12,318th of 41,208 · Top 30%".)
 
 ---
 
@@ -216,8 +233,8 @@ A panel has one bright thing; everything else steps down, so the eye lands on wh
 | `--jz-cut-lg` | 14 px angled corners, top-left and bottom-right | Gold and other primary buttons, feature cards (daily, challenge, head-to-head), game cards, the podium blocks |
 | `--jz-cut-sm` | 8 px angled corners | Small primary buttons (Play on a daily card), the LIVE tag |
 | `--jz-radius-sm` | 8 px | Avatars and tags, a segment inside its control |
-| `--jz-radius-md` | 12 px | Rows, secondary and mode buttons, inputs, toasts, the segmented control |
-| `--jz-radius-lg` | 16 px | Panels, tiles, stat tiles, game tile art inside its 3 px category border |
+| `--jz-radius-md` | 12 px | Game tile cards (frame B), rows, secondary and mode buttons, inputs, toasts, the segmented control |
+| `--jz-radius-lg` | 16 px | Panels, stat tiles, game tile art inside its 3 px category border |
 | `--jz-radius-sheet` | 20 px top corners | Bottom sheets |
 | `--jz-round` | 999 px | Avatars, medals, pills, chips, status dots |
 
@@ -246,6 +263,7 @@ component gallery, `/dev-design` (development builds only).
 | Component | Variants | Replaces |
 |---|---|---|
 | `Button` / `ButtonLink` | `gold` (since the components step, 14 Nov 2026: the flat champagne face `--jz-button-gold-face` on a solid 4 px `--jz-gold-ledge`, inside the cut-lg; `small` takes cut-sm; the metal is for medals and emblems only), `secondary` (`--jz-surface-2` on a 4 px `--jz-ledge-2`, 12 px radius), `quiet` (text only), `icon` (a 44 × 44 bare icon; `raised` the guide's surface-2 square on its ledge); `size` is the height (60 / 48 / 36 the guide's, 44–58 kept for today's screens), `block` fills the width, `loading` disables it with a spinner | `.th-btn-*`, `.ap-btn-*`, `.rs-btn*` (deleted), shadcn `Button` in app chrome |
+| `LoadingMark` / `LoadingLine` | the one loading mark (Dec 2026): the slim bolt filling with a cyan arc turning round it, 32 px (24 in a status line, 20 in a button), 800 ms a turn; still, half full, under Reduce motion. `LoadingLine` adds the words. Every wait for the app uses it, `Button`'s `loading` too. Waits for **other players** keep the three stepping dots (`Dots`) | the per-screen spinners and "Loading…" words (24 Dec 2026) |
 | `Panel` / `Row` | panel (16 px corners, elevation 0; `pad`, `striped`, `tone="cyan"`), row with divider, 62 px, pressed surface 3 (`as="button"` / `"a"` is interactive; `leading`, `title`, `sub`) | `.th-card` (its uses are Panels since the components step; the class stays as a tint marker, flat), `.ap-panel` / `.ap-row` (now `.jz-panel` / `.jz-row`), `ui/card` |
 | `ModeButton` | the guide's mode button: secondary, 64 px plus its ledge, art 44, label, a quiet detail and a chevron | (new, 14 Nov 2026) |
 | `StatTile` | the rating or stat tile: art, value (Title role, tabular), caption label | (new, 14 Nov 2026) |
@@ -258,13 +276,14 @@ component gallery, `/dev-design` (development builds only).
 | `Toast` | info, live, error (a 3 px edge in the tone); `as="button"` when the toast opens something | the four toast and banner patterns |
 | `Skeleton` | text line, row, card, tile; `SkeletonPage` for a loading page of known shape | `Dots` where a layout is known (rooms, the daily, challenges loading); dots stay for short waits ("Scoring…") |
 | `LiveTag` | LIVE (red), NEXT (cyan) | the public game's live dot |
-| `GameTile` | S 56, M 100, L full width; with best score and charge bar; `card` the guide's tile (art, name bottom left, `stars` bottom right) | Practice rows' icon, Warm up tiles |
+| `GameTile` | S 56, M 100, L full width; with best score and charge bar; `card` the framed tile (the picture at full colour down to a name plate in the category colour at 30 %, `--jz-tile-plate`; stars on its tab, motif at the right) | Practice rows' icon, Warm up tiles |
 | `Nameplate` | strip (standings, lobby), full, mini; the avatar disc (PlayerBadge) inside | `PlayerBadge` layouts |
 | `Medal` | the approved medal art (docs/art) for 1st–3rd, no numbers; the plain number from 4th; a shared place adds an "=" tag; S 22, M 36, L 64 wide | `Medal.tsx`'s placeholder discs (F5) |
 | `TabBar` | phone bar and desktop rail from one list (`TABS`) | the two copies in `AppTabBar` and `AppRail` |
 | `EmptyState` | `layout="page"` (a whole screen: Captain Joulz over a soft halo, title, one line, the gold action and an optional secondary; `tone="cool"` for an empty list or a missing page, `"alert"` for offline and errors) and `layout="card"` (inside a list's section: the figure small on the left, title, line, one action); `pose` `ready` or `win`; `data-*` pass through (wave 1, 10 Nov 2026; docs/mockups/wave-1/ E1–E3, X1–X3) | the old `ErrorState` mark, `.ap-empty-card`, the ghost-disc results panel |
 | `LiveWord` | a word that arrives with a charge: a band of light runs through the letters left to right (30 ms a letter), then two soft gold pulses (`strength` 1–2) or three (3–4), then it rests still in `--jz-gold-ink`; `crackle` adds the app's one crackle (`src/lib/feel/crackle.ts`, lane C's); reduced motion only fades it in, Battery saver drops the crackle. The only gradient text in app chrome (hard rule 5). Tier words (stage 4), stage 8's moments, the combo callouts, the Overcharge header (stage 4 PR 4.1, 30 Nov 2026) | — |
-| `StageBackdrop` | the stage's navy depth and soft light (stage 8's option A; stage 4 PR 4.1, 30 Nov 2026; `src/design/backdrop.css`): `mode` spotlight (one gold light from above), depth (over a game's own reveal gradient: a soft white light and the vignette, no new colour) or versus (each player's colour from their side, the category band); one `warmth` 0–1, easing over 450 ms, in quarters under reduced motion and Battery saver, which also drops the vignette; `rated` adds the fine gold edge. Colours are the six `--jz-stage-*` tokens. Round results (warmth 0.25), standings (0.3) and every answer reveal (depth) use it, and stage 8's versus, lineup and winner reveal | the screen backgrounds between rounds |
+| `StageBackdrop` | the stage's navy depth and soft light (stage 8's option A; stage 4 PR 4.1, 30 Nov 2026; `src/design/backdrop.css`): `mode` spotlight (one gold light from above), depth (over a game's own reveal gradient: a soft white light and the vignette, no new colour) or versus (each player's colour from their side, the category band); one `warmth` 0–1, easing over 450 ms, in quarters under reduced motion and Battery saver, which also drops the vignette; `rated` adds the fine gold edge. Colours are the six `--jz-stage-*` tokens. Round results (warmth 0.25) and every answer reveal (depth) use it, and stage 8's versus and lineup; standings, the winner reveal, the finish and the leaderboards use the results screens' slate (rule 5) | the screen backgrounds between rounds |
+| `SeatRing`, `.rl-strip` (24 Dec 2026, `src/components/duel/LobbyParts.tsx`, `src/polish-layout/rooms-lobby.css`) | the lobby's sixteen seats in a ring round the room code (up to 10 players); a strip with one slanted cyan part a player for who is in (lobby) or finished (roll call). Lobby and roll-call rows show the avatar and name alone, my own outlined in gold; the full card opens on a tap | the lobby's code panel and card bands |
 | `Icon` | the Joulz icons (section 6): `name`, `size` 18 / 20 / 22 / 24, `tone` (`text`, `text-2`, `text-3`, `gold`, `red`, `cyan`), `label` | `lucide-react` in app chrome |
 
 Every interactive component has hover (fine pointer), pressed and focus-visible states (style guide round 2, the
@@ -336,6 +355,9 @@ the approved poses exist, so a screen whose mockup shows another pose uses the c
   the podium's lower rows) draw `PlayerBand`, and `PlayerChip` in a room of 11 or more; a tap opens the `FullCard` in a sheet, the
   podium and the two-player final draw `MiniPlayerCard` (1st at 96 px, the rest at 56 px), and chat, awards, pings,
   the reveal and the lineup draw `PlayerDisc`.
+- **On the podium's and winner's step cards** (`StepCard`; Joe, 25 Dec 2026) the player's frame and name colour show too,
+  at the signed sizes: the frame is cut from its own picture (card.css), the avatar gives way before a name is cut, and
+  a player on the plain frame keeps the plain card.
 - **Tier pills** read "Tier 1"–"Tier 7" while the tier names are under review.
 - **The blank card** (`blank`) is stage 8's neutral card. `landing` lands the name and avatar with a settle; reduced
   motion and Battery saver use one crossfade instead.
@@ -378,6 +400,12 @@ No emoji in app chrome; emoji stay in chat reactions only.
 | `--jz-dur-toast-in` / `-out` | 240 / 200 ms | Toasts (held 3 s by their owner) |
 | `--jz-dur-reduced` | 120 ms | Reduce motion: every movement becomes this crossfade to the final state |
 
+**Page motion** (24 Dec 2026, `src/design/motion/README.md`): one small kit says how a page, a dialog and a list arrive. Tab to
+tab `fade` 140 ms, into a page `forward` 200 ms, out of it `back` 160 ms, a dialog `rise` on the sheets' 280 / 200 ms, a
+list `settle` within 240 ms. Transform and opacity only, never past 250 ms on a repeated path (the sheets' and the tile's
+280 ms is the agreed exception), a tap lands from the first frame, and **the button a player wants (Continue, Play again)
+is there whole from the first frame, never part of an entrance**. New screens use the kit, not an entrance of their own.
+
 Keep the existing signature solve burst and room moments (Prepare to Duel, round titles, winner reveal). They are
 the only places motion gets theatrical. No bounce easing on app chrome. Reduced motion: hard rule 8.
 
@@ -393,6 +421,13 @@ Electricity is Joulz's motion language. Four motifs and one texture, in `src/des
 | **Spark** | Eight strokes bursting from a point, about 300 ms | Taps, correct moves, finished pings |
 | **Surge** | A full-screen gold flash, about 400 ms in and 600 ms out, at most once a second | GO, wins, promotion |
 | **The current** | Faint thin lines drifting slowly over metal | Metal surfaces only (hard rule 5) |
+
+- **One bolt** (Dec 2026, signed): the slim bolt of the app's icon (C3) is the only bolt shape: `LOGO_PATHS.bolt` and
+  `CHARGE_BOLT` in `src/components/brand/logoGeometry.ts`. The icon files are the signed exports in
+  `docs/design/app-icon/C3`, copied by `scripts/brand-icons.ts`; a new picture takes new file names.
+- **The 3-2-1** (Dec 2026, signed): three gold rings with dial marks, the bolt filling a third a second, the digit in the
+  category's colour, over the game's own board at 10 % (`CountdownPreview.tsx`: a still copy, nothing in it runs;
+  countdown-preview-check). The level, the chat button and the points parts of the intro have no background.
 
 - Transforms and opacity only; each motif pauses while off screen.
 - Gold follows hard rule 4. On a light surface a motif's gold is `--jz-gold-ink`; on dark surfaces (game screens,
@@ -411,6 +446,23 @@ Electricity is Joulz's motion language. Four motifs and one texture, in `src/des
 - **Room screens:** no tab bar; footer with chat button and the gold action, on `--jz-bg-raised`.
 - **Lists:** your row is pinned and outlined in gold; long lists show top rows, your row, then "See all".
 - **Desktop:** the existing rail and right column; same tokens and components.
+
+### The slate page (Joe, 24 Dec 2026)
+
+The platform Final's layouts with colour and depth: `src/design/slate.css`, on the tokens `--jz-slate-*` and `--jz-lit-*`.
+
+- **`.jz-results-bg`** is the background: the one slate gradient and soft sheen the results screens use too
+  (`src/design/backdrop.css`, `--jz-results-*`). PhoneShell puts it on the tab pages and, with its `slate` prop, on the
+  lobby; never copy it.
+- **`.jz-lit`** is a box: a gradient face, a light top edge, a hairline and a drop shadow; `data-lit` (or `--lit`) lights
+  one corner in the box's own colour. On a tab page every `Panel`, `Segmented` and `Chip` is lit already.
+- **A section's way onward** is `MoreLink`: a cyan word or count and a chevron, 44 px tall.
+- **The fronts are short.** Games, Shop and You open on a front; their longer lists open in the same page with a way back
+  ("Back to Games", "Back to Shop", "Back to You"), and the tab always opens on the front.
+- **The Shop is the richest screen.** An item is drawn as itself, edge to edge (`scripts/shop-previews.ts` renders each
+  from the app's own art), tinted by its rarity, with a sweep of light and a slow glow (`shop-shine.css`). The motion is
+  finite: two passes each time an item scrolls into view, then nothing, so an idle Shop draws nothing (battery-check);
+  none under Reduce Motion or Battery saver.
 
 ### Tab pages (stage 10, Dec 2026)
 

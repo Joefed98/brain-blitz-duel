@@ -1,17 +1,32 @@
 /**
- * Prints the one run replay-check needs on outpostRev 1 (Outpost, 19 Dec 2026), for appending once at the end of
- * scripts/fixtures/replay-runs.json's `runs` (never rebuilding the file): the oracle (scripts/outpost-oracle.ts) on a
- * fixed seed at Normal, graded by gradeAnswer. Deterministic.
+ * Prints the one run replay-check needs on Outpost's stamp of the day, for appending once at the end of
+ * scripts/fixtures/replay-runs.json's `runs` (never rebuilding the file), graded by gradeAnswer. Deterministic.
+ * outpostRev 1 (19 Dec 2026) was the oracle on seed 191226; outpostRev 2 (22 Dec 2026) is the proved deal's first
+ * Normal run.
  *
- *   bun scripts/outpost-replay-entry.ts
+ *   bun scripts/outpost-replay-entry.ts            (prints it)
+ *   bun scripts/outpost-replay-entry.ts --append   (adds it at the end of the list, unless it is there)
  */
+import { readFileSync, writeFileSync } from "node:fs";
+import { decodeInputEvents } from "../src/lib/arcade/engine";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
-import { outpostOracleRun } from "./outpost-oracle";
+import { crossingRunString, OUTPOST_CROSSING_BANK } from "./outpost-crossing-deal";
+import { candidateSeed, readWitnesses } from "./strategy-deal-lib";
 
-const SEED = 191226;
+const w = readWitnesses(OUTPOST_CROSSING_BANK.witness).witnesses.find((v) => v.level === "normal")!;
+const seed = candidateSeed(w.i);
 const live = generatePuzzle("outpost") as unknown as Record<string, unknown>;
-const puzzle = { ...live, type: "outpost", seed: SEED } as unknown as Parameters<typeof gradeAnswer>[0];
-const run = outpostOracleRun(SEED, "normal");
-const graded = gradeAnswer(puzzle, run.raw, 0);
-const entry = { type: "outpost", label: "oracle run, today's revision (added 2026-12-19)", puzzle, answer: run.raw, score: graded.score };
-console.log(JSON.stringify(entry));
+const puzzle = { ...live, type: "outpost", seed } as unknown as Parameters<typeof gradeAnswer>[0];
+const answer = crossingRunString(seed, "normal", decodeInputEvents(w.log));
+const entry = { type: "outpost", label: "proved run, today's revision (added 2026-12-22)", puzzle, answer, score: gradeAnswer(puzzle, answer, 0).score };
+const file = new URL("./fixtures/replay-runs.json", import.meta.url);
+const text = readFileSync(file, "utf8");
+const line = JSON.stringify(entry);
+if (!process.argv.includes("--append")) console.log(line);
+else if (text.includes(line)) console.log("already there");
+else {
+  const end = text.indexOf('],"puzzles":[');
+  if (end < 0) throw new Error("the runs list has no end");
+  writeFileSync(file, `${text.slice(0, end)},${line}${text.slice(end)}`);
+  console.log(`added: outpostRev ${String(live["outpostRev"])}, score ${entry.score}`);
+}

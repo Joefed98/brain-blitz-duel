@@ -37,6 +37,8 @@ import {
 import { canonicalJson, comparablePuzzle, loadPatternDemos, PATTERN_DEMO_GAMES, samePuzzle, type PatternDemo } from "./pattern-demos-lib";
 import { readSettings, saveDemos, type DemoCall, type DemoFn } from "./pattern-demos-save";
 
+// 22 Dec 2026: the demos are recorded on the agreed gameplay's stamps (patternDec22.ts), the ones rooms deal now.
+
 // Server functions run as the server bundle runs them (the harness's plugin), so install it before any import of one.
 await installServerFnPlugin();
 
@@ -50,12 +52,11 @@ const { bankedIntroExample } = await import("../src/lib/duel/puzzleBank.server")
 const { withSeededRandom } = await import("../src/lib/duel/random");
 const { mergePuzzle, splitPuzzle } = await import("../src/lib/duel/secrets");
 const { practiceTrustedMs } = await import("../src/lib/duel/practiceReceipt");
-const { PATTERN_NOV15_STAMPS } = await import("../src/lib/duel/patternNov15");
+const { PATTERN_DEC22_STAMPS } = await import("../src/lib/duel/patternDec22");
 const { UNBLOCK_BANK } = await import("../src/lib/duel/unblockBank.server");
 const { INTRO_MS } = await import("../src/lib/duel/types");
 const { puzzlePrepMs, puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
 const { decodeMoves } = await import("../src/lib/duel/unblock");
-const { TOPSY_LINE_REV } = await import("../src/lib/duel/topsyLine"); // Changed with Joe's approval, 22 Nov 2026
 
 type Row = Parameters<typeof acceptIntroDemo>[1] & {};
 
@@ -114,9 +115,9 @@ for (const demo of demos) {
   ok(!REVISED_PUZZLE_DEMOS.has(game) || row.input_log.presentation === puzzlePresentation(game), `${game}: today's presentation (${row.input_log.presentation})`);
   ok(puzzleInputDemoCompatible(game, row.input_log as never), `${game}: the phone's presentation rule accepts it`);
   ok(!JSON.stringify(row).includes("__"), `${game}: no sealed-only fields`);
-  const st = PATTERN_NOV15_STAMPS[game as never] as { key: string; from: number; to: number } | undefined;
-  // Changed with Joe's approval, 22 Nov 2026: Topsy-Turvy's demo is on gravityRev 9, the stamp Normal deals since D4 (gravityRev 8's play, Normal's line 40 s).
-  ok(st && st.key === stamp.key && stamp.rev === (game === "gravity" ? TOPSY_LINE_REV : st.to), `${game}: the fixture's stamp is the one Normal deals today (${stamp.key} ${stamp.rev})`); // Changed with Joe's approval, 22 Nov 2026
+  // 22 Dec 2026: recorded on the agreed gameplay's stamps (patternDec22.ts).
+  const st = PATTERN_DEC22_STAMPS[game];
+  ok(st && st.key === stamp.key && stamp.rev === st.rev, `${game}: the fixture's stamp is the one Normal deals today (${stamp.key} ${stamp.rev})`);
   ok(row.puzzle[stamp.key] === stamp.rev, `${game}: recorded on ${stamp.key} ${stamp.rev}`);
 
   // 2. Today's intro example (worked out as practiceGenerateFn does).
@@ -236,18 +237,19 @@ function cutLastMove(game: string, answer: string): string | null {
   const solution = (splitPuzzle(introExample("laser")).priv as { solution: unknown[] }).solution;
   ok(places === solution.length, `laser: one placement a piece (${places} of ${solution.length})`);
   ok(count(/^f$/) === 1 && acts.at(-1) === "f", "laser: one Fire, last");
-  // Undo of a turn turns it back (a second r on the same cell in a row); Undo of a move moves it back.
+  // A turn put right is a second r on the same cell in a row; a move put right is the same move back.
   const turnedBack = acts.some((a, k) => k > 0 && a.startsWith("r") && acts[k - 1] === a);
   const moves = acts.filter((a) => a.startsWith("m"));
   const ends = moves.map((a) => a.slice(1).split("-").map(Number));
   const movedBack = moves.length === 2 && ends[0]![0] === ends[1]![1] && ends[0]![1] === ends[1]![0];
-  ok(turnedBack, "laser: the run turns a mirror and Undo turns it back");
-  ok(movedBack, `laser: the run moves a mirror and Undo moves it back (${moves.join(", ")})`);
+  ok(turnedBack, "laser: the run turns a mirror the wrong way and turns it back");
+  ok(movedBack, `laser: the run moves a mirror and moves it back (${moves.join(", ")})`);
   const touches = demo.row.input_log.actions;
   const taps = touches.filter((a) => a.action === "tap").length;
   const drags = touches.filter((a) => a.action === "drag").length;
-  // Every tap: a placement, a turn by tap (all but Undo's), the two Undos, the tray's two picks (splitter, then mirror), Fire.
-  ok(drags === 1 && taps === places + (turns - 1) + 2 + 2 + 1, `laser: the touches are the answer's actions (${taps} taps, ${drags} drag)`);
+  // laserRev 5 has no Undo (a change costs nothing): the wrong turn and the wrong move are each put right by hand. Every
+  // tap: a placement, a turn, the tray's two picks (splitter, then mirror), Fire; every move a drag.
+  ok(drags === moves.length && taps === places + turns + 2 + 1, `laser: the touches are the answer's actions (${taps} taps, ${drags} drags)`);
 }
 
 /* ------------------------------------------------------------------ 5. the real functions on PostgreSQL */

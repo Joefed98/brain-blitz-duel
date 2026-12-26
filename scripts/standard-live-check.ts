@@ -42,10 +42,13 @@ import { resolve } from "node:path";
 
 import type { Browser, Page } from "playwright";
 
+import { usesPatternDec22 } from "../src/lib/duel/patternDec22";
+import { encodePipesLog, quarterTurns, runPipes, type PipesEvent } from "../src/lib/duel/pipesValve";
 import { decodeSides, rotateMask, tileOpenings } from "../src/lib/duel/logic";
 import { encodePipesTapAnswer, pipesAfterTaps } from "../src/lib/duel/depth4/pipesTaps";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
+import { encodeLamps } from "../src/lib/duel/lightUp";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { encodeGradient } from "../src/lib/duel/jumbled";
 import { gradientRoute } from "../src/lib/duel/jumbled.server";
@@ -60,7 +63,9 @@ import type { Driver } from "./shots/driver";
 import { DRIVERS } from "./shots/drivers";
 import { wordAnswer } from "./shots/word-answers";
 import { playTenDropPerfect } from "./tendrop-depth-player";
+import { tenStagesOf } from "../src/lib/duel/tenDrop";
 import { playFromCatalogue } from "./practice-side-lib";
+import { pressBoxContinue, waitThroughBox } from "./round-end-lib";
 
 const args = process.argv.slice(2);
 const ALL = args.includes("--all");
@@ -142,6 +147,18 @@ function pipesTapAnswer(p: Extract<PuzzleData, { type: "pipes" }>, sidesAnswer: 
   return encodePipesTapAnswer(pipesAfterTaps(p.tiles, taps), taps);
 }
 
+/** Pipeline on pipesRev 6: every turn of the solution, one each 100 ms, then the valve. */
+function pipesValveAnswer(p: Extract<PuzzleData, { type: "pipes" }>): string {
+  const log: PipesEvent[] = [];
+  let t = 0;
+  p.tiles.forEach((tile, cell) => {
+    const from = tileOpenings(tile), q = quarterTurns(from, p.solution![cell]!), dir = rotateMask(from, q) === p.solution![cell] ? 1 : -1;
+    for (let k = 0; k < q; k++) log.push({ t: (t += 100), k: "turn", cell, dir });
+  });
+  log.push({ t: t + 100, k: "open" });
+  return encodePipesLog(runPipes(p, log, Infinity).sides, log);
+}
+
 /** Topsy-Turvy (gravityRev 3+): each board's shortest tilt route, boards one after another (as standard-pattern-check). */
 function topsyAnswer(p: Extract<PuzzleData, { type: "gravity" }>): string {
   const tokens: string[] = [];
@@ -163,7 +180,12 @@ function fullAnswer(type: PuzzleType, p: PuzzleData): string | null {
   if (word) return word;
   // The D5 remodels: the kits play the legacy boards, so today's Gradient and Topsy-Turvy answers are built here.
   if (p.type === "tiles" && p.frame) return encodeGradient(gradientRoute(p.frame).map((n) => ({ a: Math.floor(n / 100), b: n % 100 })));
+  // The Pattern games' 22 Dec 2026 stamps: switch cups play par's stored routes; the released water plays its timed log.
+  if (p.type === "gravity" && usesPatternDec22(p, "gravity")) return (p.boardSolutions ?? []).join("");
+  if (p.type === "pipes" && usesPatternDec22(p, "pipes")) return pipesValveAnswer(p);
   if (p.type === "gravity" && p.boards) return topsyAnswer(p);
+  // Lamplighter lampRev 1 (22 Dec 2026): a corner lamp is sent with its facing, as the stage sends it.
+  if (p.type === "lightup" && p.brackets) return encodeLamps(p.solution ?? [], []);
   const kit = KITS[type];
   if (!kit) return null;
   const steps = kit.play(p, makeRng(1), PERFECT, puzzleTimeLimitMs(p)).steps;
@@ -276,7 +298,10 @@ const REVEAL_SCORE = "[data-reveal-score]:not([data-reveal-score='pending'])";
 /** The buzzer: jump the page clock past the round, stepping it for games whose loop needs frames. */
 async function timeUp(page: Page) {
   await page.clock.fastForward(300_000);
-  for (let i = 0; i < 400 && !(await page.locator(REVEAL_SCORE).count()); i++) await page.clock.runFor(500);
+  for (let i = 0; i < 400 && !(await page.locator(REVEAL_SCORE).count()); i++) {
+    await pressBoxContinue(page);
+    await page.clock.runFor(500);
+  }
 }
 
 /** The stored parts in a grade response (the result's extraJson, escaped inside the seroval body): kind, base, standard. */
@@ -298,7 +323,7 @@ async function playOne(browser: Browser, game: PuzzleType, ui: boolean): Promise
   let answer: string | null = null;
   // A page clock jump cannot advance a trusted server receipt. Keep the normal
   // round duration and the original 30 s reveal wait for these live deals.
-  const realRound = ["maze", "target", "wordsearch"].includes(game);
+  const realRound = ["maze", "target", "wordsearch", "pipes"].includes(game);
   const run = await openRound(browser, game, !ui && !realRound, ui ? null : () => answer);
   const full = run.deal;
   if (!ui) {
@@ -341,7 +366,7 @@ async function playOne(browser: Browser, game: PuzzleType, ui: boolean): Promise
     }
     step = "reveal";
     const scoreEl = run.page.locator(REVEAL_SCORE).first();
-    await scoreEl.waitFor({ timeout: 30_000 });
+    await waitThroughBox(run.page, REVEAL_SCORE, 30_000);
     await run.page.waitForTimeout(600);
     const score = Number(await scoreEl.getAttribute("data-reveal-score"));
     const text = ((await run.page.locator("body").innerText()) || "").replace(/\s+/g, " ");
@@ -406,7 +431,7 @@ async function roomRounds(): Promise<number> {
   // graded by the built room grader, must be a finish of 150 or more and match the source.
   for (const type of ["stroop", "tendrop"] as const) {
     const p = withSeededRandom(6100, () => generatePuzzle(type, { bankSeed: 6100 }));
-    const answer = type === "tendrop" ? playTenDropPerfect((p as unknown as { seed: number }).seed, (p as unknown as { tenRev: number }).tenRev).raw : fullAnswer(type, p);
+    const answer = type === "tendrop" ? playTenDropPerfect((p as unknown as { seed: number }).seed, (p as unknown as { tenRev: number }).tenRev, undefined, tenStagesOf(p as never)).raw : fullAnswer(type, p);
     if (answer === null) {
       failures.push(`${type}: no finished run to grade`);
       continue;

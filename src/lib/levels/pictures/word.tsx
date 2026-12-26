@@ -23,6 +23,15 @@ import { TG_SIZE, TG_TILES } from "@/lib/duel/tileGrid";
 import { TILEGRID_LEVEL_SETTINGS } from "../word/tilegrid";
 import { WS_SIZE as SLIDE_SIZE } from "@/lib/duel/wordSlide";
 import { WORDSLIDE_LEVEL_SETTINGS } from "../word/wordslide";
+// The Word gameplay build (22 Dec 2026): its games' levels live in one Trial table a game; pinned checks still get the older ones.
+import { wordPlayDealt } from "@/lib/duel/wordPlay/stamps";
+import { FORAGE_PLAY } from "@/lib/duel/wordPlay/forage";
+import { INTERLOCK_PLAY } from "@/lib/duel/wordPlay/interlock";
+import { LOOKOUT_PLAY } from "@/lib/duel/wordPlay/lookout";
+import { NUCLEUS_PLAY } from "@/lib/duel/wordPlay/nucleus";
+import { ROUNDABOUT_PLAY } from "@/lib/duel/wordPlay/roundabout";
+import { STRIKEOUT_PLAY } from "@/lib/duel/wordPlay/strikeout";
+import { SWAPWORD_PLAY } from "@/lib/duel/wordPlay/swapword";
 
 export interface LeverPictureProps {
   level: Level;
@@ -57,7 +66,7 @@ function MinBadge({ n }: { n: number }): JSX.Element {
 
 /** Nucleus: the ring's letters and the shortest word that counts. */
 const wordsmith: Picture = ({ level, size }) => {
-  const s = gameLevelSettings<WordsmithLevelSettings>("wordsmith", level);
+  const s = wordPlayDealt("wordsmith") ? NUCLEUS_PLAY[level] : gameLevelSettings<WordsmithLevelSettings>("wordsmith", level);
   const letters = s ? s.sizes[s.sizes.length - 1]! : 9;
   const min = s?.minLength ?? WORDSMITH_MIN_LENGTH;
   const outer = letters - 1;
@@ -75,7 +84,7 @@ const wordsmith: Picture = ({ level, size }) => {
 
 /** Forage: the 6 × 6 board and the shortest word that counts. */
 const wordhunt: Picture = ({ level, size }) => {
-  const s = gameLevelSettings<WordHuntLevelSettings>("wordhunt", level);
+  const s = wordPlayDealt("wordhunt") ? FORAGE_PLAY[level] : gameLevelSettings<WordHuntLevelSettings>("wordhunt", level);
   const min = s?.minLength ?? WORDHUNT_MIN_LENGTH;
   const n = 6;
   const cell = 76 / n;
@@ -91,7 +100,7 @@ const wordhunt: Picture = ({ level, size }) => {
 
 /** Lookout: the grid's columns and rows and one chip a word to find. */
 const wordsearch: Picture = ({ level, size }) => {
-  const s = level === "normal" ? null : WORDSEARCH_LEVEL_SETTINGS[level];
+  const s = wordPlayDealt("wordsearch") ? LOOKOUT_PLAY[level] : level === "normal" ? null : WORDSEARCH_LEVEL_SETTINGS[level];
   const cols = s?.cols ?? WS_SIZE;
   const rows = s?.rows ?? WS_SIZE;
   const words = s?.words ?? WS_WORDS;
@@ -112,9 +121,10 @@ const wordsearch: Picture = ({ level, size }) => {
 /** Roundabout: the wheel's letters and one bar a crossword word. */
 const letterwheel: Picture = ({ level, size }) => {
   const lim = level === "normal" ? null : LW_LEVEL_LIMITS[level];
-  const letters = lim?.letters ?? 7;
-  const words = lim?.maxWords ?? LW_REV5_LIMITS.maxWords;
-  const s = gameLevelSettings<LetterWheelLevelSettings>("letterwheel", level);
+  const play = wordPlayDealt("letterwheel") ? ROUNDABOUT_PLAY[level] : null;
+  const letters = play?.letters ?? lim?.letters ?? 7;
+  const words = play?.slots[1] ?? lim?.maxWords ?? LW_REV5_LIMITS.maxWords;
+  const s = play ? null : gameLevelSettings<LetterWheelLevelSettings>("letterwheel", level);
   return (
     <Frame size={size} label={`${letters} letters, up to ${words} words${s?.freeMisses !== undefined ? `, ${s.freeMisses} free misses` : ""}`}>
       {Array.from({ length: words }, (_, i) => (
@@ -132,7 +142,8 @@ const letterwheel: Picture = ({ level, size }) => {
 /** Strikeout: five seven-letter words with their starting letters showing. */
 const strikeout: Picture = ({ level, size }) => {
   const s = level === "normal" ? STRIKEOUT_NORMAL_GIVENS : STRIKEOUT_LEVEL_SETTINGS[level];
-  const shown = [0, 1, 2, 3, 4].map((w) => (w < 3 ? s.givensFirst : s.givensRest)[0]);
+  const play = wordPlayDealt("strikeout") ? STRIKEOUT_PLAY[level] : null;
+  const shown = [0, 1, 2, 3, 4].map((w) => (play ? play.givens[w < 3 ? 0 : 1] : (w < 3 ? s.givensFirst : s.givensRest)[0]));
   return (
     <Frame size={size} label={`Starting letters ${shown.join(", ")}`}>
       {shown.map((given, w) =>
@@ -151,7 +162,7 @@ export const SWAPWORD_NORMAL_IN_PLACE = 5;
 const swapword: Picture = ({ level, size }) => {
   const s = level === "normal" ? null : SWAPWORD_LEVEL_SETTINGS[level];
   const lattice: SwLattice = s?.lattice === "hard" ? SW_HARD_LATTICE : s?.lattice === "expert" ? SW_EXPERT_LATTICE : SW_NORMAL_LATTICE;
-  const inPlace = s ? s.inPlace[1] : SWAPWORD_NORMAL_IN_PLACE;
+  const inPlace = wordPlayDealt("swapword") ? lattice.cells.length - SWAPWORD_PLAY[level].moved[0] : s ? s.inPlace[1] : SWAPWORD_NORMAL_IN_PLACE;
   const cell = 92 / Math.max(lattice.cols, lattice.rows);
   return (
     <Frame size={size} label={`${lattice.cells.length} tiles, ${inPlace} in place`}>
@@ -181,7 +192,7 @@ const codeword: Picture = ({ level, size }) => {
 
 /** Interlock: the board's side and the tray's tiles under it. */
 const tilegrid: Picture = ({ level, size }) => {
-  const s = level === "normal" ? null : TILEGRID_LEVEL_SETTINGS[level];
+  const s = wordPlayDealt("tilegrid") ? INTERLOCK_PLAY[level] : level === "normal" ? null : TILEGRID_LEVEL_SETTINGS[level];
   const side = s?.size ?? TG_SIZE;
   const tiles = s?.tiles ?? TG_TILES;
   const cell = 64 / side;

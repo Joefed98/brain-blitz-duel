@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { Human } from "./arcade-skill-bands/human";
-import { entry, flipTakesAll } from "./arcade-standard/flip";
+import { entry, flipTakesAll } from "./arcade-standard-archive/flip";
 import { buildFlipDeal, flipDealSource, FLIP_DEAL_FILE } from "./flip-deal";
 import { encodeFlipLog, FLIP_WITNESS_FIXTURE, type FlipWitness } from "./flip-x200-record";
 import { flipTap } from "./flip-x200-plan";
@@ -49,12 +49,12 @@ section("1. wiring");
   }
   pinFlipPreGrace(was);
   ok(new Set(Array.from({ length: 4000 }, (_, n) => flipDealSeed(n * 7919 + 3))).size === FLIP_DEAL.length, "room seeds reach every course in the deal");
-  ok(LIVE_BANDS.flip.rev === FLIP_REV_GRACE && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "LIVE_BANDS reads flipRev 13 on its core line (flipRev 12 on flipRev 11's until 15 Nov 2026)");
+  ok(LIVE_BANDS.flip.rev === 16 && LIVE_BANDS.flip.std?.rev === 16, "LIVE_BANDS reads flipRev 16 (the cave) on its own spec");
   ok(entry.rev === FLIP_REV_GRACE && entry.before === FLIP_REV_DEAL, "the arcade-standard entry is flipRev 13, after 12");
   ok(playRevOf("flip", FLIP_REV_DEAL) === playRevOf("flip", FLIP_REV_FLOW) && playRevOf("flip", FLIP_REV_DEAL) === 8, "playRevOf maps flipRev 12 to flipRev 11's play (flipRev 8's)");
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
-  ok(/demo\?\.puzzle\.type === "flip" && demo\.puzzle\.flipRev !== FLIP_REV_GRACE\) return null/.test(demo), "the intro demo plays one recorded on flipRev 13 (the stamp rooms deal)");
+  ok(/demo\?\.puzzle\.type === "flip" && demo\.puzzle\.flipRev !== FLIP_REV_CAVE\) return null/.test(demo), "the intro demo plays one recorded on flipRev 16 (the stamp rooms deal)");
 }
 
 section("2. the same game as flipRev 11");

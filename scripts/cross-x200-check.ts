@@ -196,7 +196,8 @@ for (let n = 0; n < 6; n++) {
   // The no-stop streak (3 Nov 2026) moved them on to crossRev 11 (crossRev 10's courses without coins); cross-rev11-check covers it.
   // The scoring audit (Nov 2026): crossRev 12, crossRev 11's play (scoring-audit-arcade-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal crossRev 13 since stage 3.
-  ok(generateCross().crossRev === CROSS_REV_FLOW + 6, "rooms deal crossRev 17");
+  // The gameplay build, 22 Dec 2026: rooms deal crossRev 18, the cargo run (cross18-check covers it).
+  ok(generateCross().crossRev === CROSS_REV_FLOW + 7, "rooms deal crossRev 18");
 }
 
 /* 4. Features through every recorded and fresh run, tick by tick. */

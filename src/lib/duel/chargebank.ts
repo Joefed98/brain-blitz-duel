@@ -3,12 +3,13 @@
  * input log; the server replays it on the STORED seed (a seed from the level's proved deal, chargebankDeal.server.ts) and
  * keeps its own score (makeArcadeRun). Registered in the second half (18 Dec 2026); the stage still reads a stored puzzle
  * defensively through `chargebankDealOf`.
+ *
+ * bankRev 2 (22 Dec 2026): timed pulses, true and false warnings and one scoring measure (src/lib/arcade/chargebank2.ts);
+ * the same wire format. Every function takes the stamp, bankRev 1's rules when none is given.
  */
 import { isLevel, type Level } from "@/lib/levels/levels";
-import {
-  BANK_REV, CB_CHECKPOINT_INTERVAL, CB_CHECKPOINT_KEYS, CB_RUN_TICKS, cbCheckpoint, chargebankGameFor, chargebankStdParts, cbLevelOf,
-  type CbCheckpoint, type CbState,
-} from "@/lib/arcade/chargebank";
+import { BANK_REV, CB_CHECKPOINT_INTERVAL, CB_CHECKPOINT_KEYS, cbLevelOf, type CbCheckpoint, type CbState } from "@/lib/arcade/chargebank";
+import { BANK_REV_PULSE, bankRevOf, chargebankCheckpointOf, chargebankGameOf, chargebankPartsOf } from "@/lib/arcade/chargebank2";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
@@ -22,28 +23,29 @@ export { CHARGEBANK_TIME_MS } from "./types";
 export function chargebankDealOf(puzzle: unknown): ChargebankPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "chargebank" || p["bankRev"] !== BANK_REV) return null;
+  if (p["type"] !== "chargebank" || (p["bankRev"] !== BANK_REV && p["bankRev"] !== BANK_REV_PULSE)) return null;
   const seed = p["seed"];
   if (typeof seed !== "number" || !Number.isInteger(seed)) return null;
   const level = p["level"];
   if (level !== undefined && (!isLevel(level) || level === "normal")) return null;
-  return { type: "chargebank", seed, bankRev: BANK_REV, ...(level ? { level } : {}) };
+  return { type: "chargebank", seed, bankRev: p["bankRev"], ...(level ? { level } : {}) };
 }
 
-const runs = new Map<Level, ReturnType<typeof makeArcadeRun<CbState, CbCheckpoint>>>();
-function runFor(level?: Level | null) {
+const runs = new Map<string, ReturnType<typeof makeArcadeRun<CbState, CbCheckpoint>>>();
+function runFor(level?: Level | null, rev: number = BANK_REV) {
   const name = cbLevelOf(level);
-  let r = runs.get(name);
+  const key = `${name}:${bankRevOf(rev)}`;
+  let r = runs.get(key);
   if (!r) {
     r = makeArcadeRun<CbState, CbCheckpoint>({
-      tag: "chargebank", game: chargebankGameFor(name), checkpoint: cbCheckpoint, keys: CB_CHECKPOINT_KEYS, interval: CB_CHECKPOINT_INTERVAL,
+      tag: "chargebank", game: chargebankGameOf(name, rev), checkpoint: chargebankCheckpointOf, keys: CB_CHECKPOINT_KEYS, interval: CB_CHECKPOINT_INTERVAL,
     });
-    runs.set(name, r);
+    runs.set(key, r);
   }
   return r;
 }
 
-/** The wire format is the same at every level. */
+/** The wire format is the same at every level and stamp. */
 export const encodeChargebankRun = runFor("normal").encode;
 export const decodeChargebankRun = runFor("normal").decode;
 
@@ -62,12 +64,12 @@ export interface ChargebankResult extends FlatReplay<CbState, CbCheckpoint> {
   parts: StdPart[];
 }
 
-/** The single place a Charge & Bank score is worked out. */
-export function replayChargebankRun(seed: number, raw: string, level?: Level | null, observe?: (state: CbState) => void): ChargebankResult {
-  const r = runFor(level).replay(seed, raw, observe);
+/** The single place a Charge & Bank score is worked out (on the stored round's own stamp). */
+export function replayChargebankRun(seed: number, raw: string, level?: Level | null, observe?: (state: CbState) => void, rev: number = BANK_REV): ChargebankResult {
+  const r = runFor(level, rev).replay(seed, raw, observe);
   const s = r.state;
   return {
     ...r, banked: s.banked, deposits: s.deposits, clutches: s.clutches, pressured: s.pressured, biggest: s.biggest, wipes: s.wipes, lostWiped: s.lostWiped,
-    lostEnd: s.lostEnd, taps: s.taps, surges: s.surges, parts: chargebankStdParts(s),
+    lostEnd: s.lostEnd, taps: s.taps, surges: s.surges, parts: chargebankPartsOf(s),
   };
 }

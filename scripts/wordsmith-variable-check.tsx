@@ -6,6 +6,10 @@ import { WORDSMITH_CENTRE_INDEX, WORDSMITH_SIZES, WORDSMITH_WORD_RANGES, wordsmi
 import { INTRO_EXAMPLE_SEED } from "../src/lib/duel/puzzleDemo";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { WordsmithRing } from "../src/components/puzzles/WordsmithRing";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 function check(ok: unknown, label: string): asserts ok { if (!ok) throw new Error(label); }
 const distribution = new Map<number, number>();

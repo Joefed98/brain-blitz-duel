@@ -19,55 +19,62 @@ The card games draw Undo / Reset / Hint in their canvas (not DOM buttons), so th
 | Skid (`iceslide`) | pattern | always on a computer | ← → ↑ ↓ / WASD slide; or drag-flick on the board |
 | Heave (`push`) | pattern | always on a computer | ← → ↑ ↓ / WASD step; or drag-flick on the board |
 
-## Keep with key hints (43 games)
+## Keep with key hints (52 games)
 
 A hint is a small badge at the button's top-right corner, drawn in a layer over the board (never on the button), so the button keeps its own label, size and markup and the mouse plays exactly as before. A button with no key shows none, and neither does a button whose label already is its key (the digits, the operators, Enter, ⌫).
 
 | Game | Category | Hints (button → key) | Note |
 |---|---|---|---|
 | Curl Champ (`curling`) | arcade | In → I; Out → O; throw → Enter |  |
-| Home Run (`homerun`) | arcade | contact → C; power → P | Contact / Power exist on homerunRev 3 only |
-| Rainbow Bridge (`inkbridge`) | arcade | undo → Z; reset → R; release → Enter; drop again → D |  |
-| Mahjong Solitaire (`mahjong`) | arcade | undo → Z; reset → R; shuffle → S |  |
+| Home Run (`homerun`) | arcade | none | no buttons since homerunRev 9 (23 Dec 2026): the swipe is the swing |
+| Rainbow Bridge (`inkbridge`) | arcade | undo → Z; reset(\s*\(?free\)?)? → R; release → Enter; drop again → D |  |
+| Mahjong Solitaire (`mahjong`) | arcade | undo( \u00B7 free)? → Z; reset( \u00B7 free)? → R |  |
 | Crazy Golf (`minigolf`) | arcade | (putt|chip) → C | C switches between putt and chip |
-| Orbit (`orbit`) | arcade | checkpoint → C |  |
+| Orbit (`orbit`) | arcade | none |  |
 | Outpost (`outpost`) | arcade | Bolt(?! II) → 1; Frost(?! II) → 2; Mortar(?! II) → 3; II: (Arc|Glacier|Cluster) → 1; II: (Lance|Shatter|Skyburst) → 2; Send early → Space |  |
-| Cue Ball (`pool`) | arcade | spin → WASD |  |
-| Bomb Defusal (`bomb`) | attention | defuse → Enter; reset → R | the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint |
+| Cue Ball (`pool`) | arcade | spin → WASD; where the tip strikes → WASD; (up to|down behind) → V |  |
+| Vertigo (`vertigo`) | arcade | none | the strip is a thumb's own; the keys are in the Controls list (← → / A D, Space, Shift) |
+| Bomb Defusal (`bomb`) | attention | defuse → Enter; reset(\s*\(?free\)?)? → R | the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint |
 | Tally (`countup`) | attention | none | every key is the label on its button (0–9, ⌫, Enter): no hint |
 | Double Take (`spotdiff`) | attention | next → N |  |
 | Eagle Eye (`symscan`) | attention | submit → Enter |  |
-| Island Link (`bridges`) | logic | none | Undo / Reset have no key (mouse only) |
-| Loopline (`fences`) | logic | none | Undo / Reset have no key (mouse only) |
+| Island Link (`bridges`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
+| Codebreaker (`codebreaker`) | logic | lift → ⌫; check → Enter | 1–8 pick a colour on the tray, which is not a pad: no hint |
+| Loopline (`fences`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
 | Regions (`fillomino`) | logic | eraser → 0 | 1–9 are the labels on their buttons: no hint |
 | Colour Flood (`flood`) | logic | pots → 1–5 |  |
-| Lamplighter (`lightup`) | logic | none | Undo / Reset have no key (mouse only) |
+| Lamplighter (`lightup`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
 | Minefield (`minesweeper`) | logic | reveal|flag → F | F switches between Reveal and Flag |
-| Mosaic (`nonogram`) | logic | none | Fill / Cross, Undo and Reset have no key (mouse only) |
+| Mosaic (`nonogram`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R | Fill / Cross have no key: Space turns a cell through both |
+| Crowns (`queens`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
+| Round Trip (`roundtrip`) | logic | undo( leg)? → Z; clear → R |  |
 | Safe Cracker (`safe`) | logic | try → Enter | the ▲ ▼ buttons act on one drum: ← → pick it, ↑ ↓ turn it |
-| Shikaku (`shikaku`) | logic | none | Undo / Reset have no key (mouse only) |
+| Shikaku (`shikaku`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
 | Box Six (`sudoku`) | logic | pencil → P; clear → ⌫ | 1–6 are the labels on their buttons: no hint |
-| Tents and Trees (`tents`) | logic | undo → Z; reset → R |  |
-| Hanoi (`tower`) | logic | undo → Z; reset → R |  |
-| Trail (`trail`) | logic | undo → Z; reset → R |  |
-| Polypotions (`tubes`) | logic | undo → Z; reset → R |  |
-| Checkout (`checkout`) | number | undo → Z; throw → Enter |  |
+| Tents and Trees (`tents`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
+| Hanoi (`tower`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
+| Trail (`trail`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
+| Polypotions (`tubes`) | logic | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
+| Checkout (`checkout`) | number | undo(\s*\(?free\)?)? → Z |  |
 | Operator (`equation`) | number | (next|submit) → Enter | + − × ÷ are the labels on their buttons: no hint |
 | Kakuro (`kakuro`) | number | pencil → P; clear → ⌫ | 1–9 are the labels on their buttons: no hint |
-| Brimful (`measure`) | number | fill → F; empty → E; reset → R |  |
+| Brimful (`measure`) | number | fill → F; empty → E; reset(\s*\(?free\)?)? → R |  |
 | Ballpark (`numline`) | number | place → Enter |  |
-| Tessellate (`blockparty`) | pattern | undo → Z; reset → R |  |
-| Lightbender (`laser`) | pattern | fire → Space; undo → Z; reset → R |  |
+| Tessellate (`blockparty`) | pattern | reset(\s*\(?free\)?)? → R | no Undo since the connector pieces: a piece is lifted off the board instead |
+| Blueprint (`blueprint`) | pattern | undo(\s*\(?free\)?)? → Z; remove → ⌫; check → Enter |  |
+| Lightbender (`laser`) | pattern | fire → Space; reset(\s*\(?free\)?)? → R |  |
 | Pipeline (`pipes`) | pattern | undo → Z; reset → R |  |
-| Gridlock (`unblock`) | pattern | undo → Z; reset → R |  |
+| Gridlock (`unblock`) | pattern | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
+| Untangle (`untangle`) | pattern | undo(\s*\(?free\)?)? → Z; reset(\s*\(?free\)?)? → R |  |
 | Snap (`snap`) | speed | tap → Space |  |
+| Hundred Metres (`sprint`) | speed | none | the two thumb halves draw nothing: the keys are in the Controls list (F / J or ← →, Space, S) |
 | Cryptogrid (`codeword`) | word | none | the keypad's keys are the letters themselves |
 | Roundabout (`letterwheel`) | word | submit → Enter; clear → Esc; shuffle → Space |  |
 | Strikeout (`strikeout`) | word | delete → ⌫; solve → Enter | the keypad's keys are the letters themselves |
 | Interlock (`tilegrid`) | word | done → Enter |  |
 | Forage (`wordhunt`) | word | submit → Enter |  |
 | Lookout (`wordsearch`) | word | done → Enter |  |
-| Slider (`wordslide`) | word | undo → Z; reset → R |  |
+| Slider (`wordslide`) | word | reset(\s*\(?free\)?)? → R |  |
 | Nucleus (`wordsmith`) | word | clear → Esc | Enter is the label on its button: no hint |
 | Word Thief (`wordthief`) | word | clear → Esc | Enter is the label on its button: no hint |
 

@@ -15,7 +15,7 @@ function check(id: string, extra: Record<string, unknown>, met: boolean, value?:
   assert(result.value <= challengeTarget(c.goal));
   if (value !== undefined) assert.equal(result.value, value, id);
 }
-for (const tripeaksRev of [6, 7]) {
+for (const tripeaksRev of [6, 7, 8]) {
   const s = { tripeaksRev, finished: true, stockPar: 8 };
   check("tripeaks.peak-bagger", { ...s, peaks: 2 }, false, 20);
   check("tripeaks.peak-bagger", { ...s, peaks: 3 }, true, 30);
@@ -24,6 +24,12 @@ for (const tripeaksRev of [6, 7]) {
   check("tripeaks.base-camp", { ...s, stockTurns: 16 }, true, 20);
   check("tripeaks.base-camp", { ...s, stockTurns: 17 }, false);
   check("tripeaks.base-camp", { ...s, stockTurns: 8, finished: false }, false, 0);
+  if (tripeaksRev === 8) {
+    // Hard challenges are not live yet, so this one reads its progress alone.
+    check("tripeaks.summit-sprint", { ...s, finishSeconds: 31 }, false, 25);
+    check("tripeaks.summit-sprint", { ...s, finishSeconds: 31 + 1 / 60 }, false, 23);
+    check("tripeaks.summit-sprint", { ...s, finishSeconds: 20, finished: false }, false, 0);
+  }
 }
 const f = { freecellRev: 7, finished: true, par: 40 };
 check("freecell.all-home", { ...f, home: 39, sorted: 0, finished: false }, false);

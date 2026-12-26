@@ -37,6 +37,8 @@ export interface CodebreakerPuzzleData {
   code?: number[];
   /** Absent: Normal. */
   level?: "easy" | "hard" | "expert";
+  /** codebreakerRev 2 (agreed/codebreaker.ts): the free opening row everyone starts from, already marked. */
+  probe?: { pegs: number[]; beads: number; rings: number };
 }
 
 export function isCodebreakerPuzzle(p: unknown): p is CodebreakerPuzzleData {
@@ -122,9 +124,10 @@ export interface CodebreakerLogDiag {
 
 /**
  * Reads a try log against the puzzle's shape, repairing what it can and counting what it drops; never trusts it. A try
- * of the wrong length or with a colour outside the tray is dropped; tries past the board's last row are dropped.
+ * of the wrong length or with a colour outside the tray is dropped; tries past the board's last row are dropped. On a
+ * deal with an opening row (codebreakerRev 2) a row already tried, that one included, is dropped: the phone refuses it.
  */
-export function decodeCodebreakerLog(answer: string, p: Pick<CodebreakerPuzzleData, "pegs" | "colours" | "tries">, latestMs: number): { tries: CodebreakerTry[]; diag: CodebreakerLogDiag } {
+export function decodeCodebreakerLog(answer: string, p: Pick<CodebreakerPuzzleData, "pegs" | "colours" | "tries" | "probe">, latestMs: number): { tries: CodebreakerTry[]; diag: CodebreakerLogDiag } {
   const diag: CodebreakerLogDiag = { received: 0, clamped: 0, dropped: 0, first: null };
   const tries: CodebreakerTry[] = [];
   const text = typeof answer === "string" ? answer.trim() : "";
@@ -153,6 +156,11 @@ export function decodeCodebreakerLog(answer: string, p: Pick<CodebreakerPuzzleDa
     if (pegs.some((c) => c >= p.colours)) {
       diag.dropped++;
       note("a colour outside the tray");
+      continue;
+    }
+    if (p.probe && [p.probe, ...tries].some((x) => x.pegs.join("") === m[1])) {
+      diag.dropped++;
+      note("a row already tried");
       continue;
     }
     if (tries.length >= p.tries) {
@@ -233,13 +241,16 @@ export function checkCodebreakerMoves(p: CodebreakerPuzzleData, moves: string, o
   };
 }
 
-/** Every code of a shape, in canonical order (colour index per peg, first peg most significant). */
-export function allCodebreakerCodes(pegs: number, colours: number, repeats: boolean): number[][] {
-  const out: number[][] = [];
+/**
+ * Calls `visit` with every code of a shape, in canonical order (colour index per peg, first peg most significant). The
+ * array is the same one each time: a visitor that keeps a code copies it. Expert's 262,144 codes held at once take 31 MB,
+ * a quarter of a Worker's memory (docs/build-dec-2026/server-cost-size.md), so a count never lists them.
+ */
+export function eachCodebreakerCode(pegs: number, colours: number, repeats: boolean, visit: (code: readonly number[]) => void): void {
   const c = new Array<number>(pegs).fill(0);
   const rec = (i: number) => {
     if (i === pegs) {
-      out.push(c.slice());
+      visit(c);
       return;
     }
     for (let v = 0; v < colours; v++) {
@@ -249,6 +260,12 @@ export function allCodebreakerCodes(pegs: number, colours: number, repeats: bool
     }
   };
   rec(0);
+}
+
+/** Every code of a shape, in canonical order. */
+export function allCodebreakerCodes(pegs: number, colours: number, repeats: boolean): number[][] {
+  const out: number[][] = [];
+  eachCodebreakerCode(pegs, colours, repeats, (code) => out.push(code.slice()));
   return out;
 }
 

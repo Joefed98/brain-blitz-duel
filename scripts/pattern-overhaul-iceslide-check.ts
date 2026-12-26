@@ -29,6 +29,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { Window } from "happy-dom";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are the stamps before slideRev 6 (22 Dec 2026), which has skid-save-check.ts.
+pinPrePatternDec22(true);
 
 const win = new Window({ url: "http://localhost/", width: 390, height: 700 });
 const g = globalThis as Record<string, unknown>;
@@ -274,6 +278,7 @@ const fixture = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/pattern-o
   const how = () => PUZZLE_INSTRUCTIONS.iceslide.how.map((l) => `${l.action} ${l.detail}`).join(" | ");
   const live = how();
   check(/Undo and Reset give the slide back/.test(live), `the live help doesn't say Undo gives the slide back: ${live}`);
+  // Changed with Joe's approval, 25 Dec 2026: this help is the older rounds', which still draw the pad; the next line and the swipe line below are as they were.
   check(/game menu \(⋮\)/.test(live) && /Settings → Game controls/.test(live), "the live help doesn't say where the arrow pad / swipe choice lives");
   check(/Fewest slides/.test(live), "the help lost the par line");
   const before = pinPrePatternNov15(true);

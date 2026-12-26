@@ -12,6 +12,7 @@ import { chips, finishProgress, bank } from "./retroRound.renderer";
  * colours are our own (ice, aqua, sky, mint, violet-blue, cobalt, pale lilac), not the classic set.
  * `blockfallScene` carries the cabinet's dark glow out to the screen's edges (painted per size, never per frame).
  */
+import { drawBlockzoneNeon } from "./blockzoneNeon.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
 import type { Level } from "@/lib/levels/levels";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
@@ -31,6 +32,9 @@ import {
   BF_W,
   BF_ZONE_MULTI_MAX,
   BF_ZONE_PIECES_MAX,
+  BF6_CORE_MAX,
+  BF6_START_SQUARE,
+  BLOCKFALL_REV_CASCADE,
   BLOCKFALL_REV_ZONE,
   bfCells,
   bfCoreFullOf,
@@ -46,6 +50,9 @@ import {
 
 export const BF_VIEW = { width: 390, height: 790 };
 const wide = { cell:37, bx:10, by:45, bw:370, bh:740, nextX:0, sideW:0, pads:false };
+/** The wide cabinet (BF_VIEW): blockfallRev 5 and 6. */
+const isWide = (s: Pick<BfState, "rev" | "backToBack">): boolean => s.backToBack !== undefined || s.rev === BLOCKFALL_REV_CASCADE;
+
 export const BF_WORLD_W = 414;
 export const BF_WORLD_H = 744;
 export const BF_BG = "#050B16";
@@ -106,6 +113,10 @@ export const BF_COLOURS: readonly { rim: string; core: string }[] = [
   { rim: "#A57CFF", core: "#25135A" }, // hook left: violet
   { rim: "#FFFFFF", core: "#6C7896" }, // hook right: pearl white
 ];
+
+/** blockfallRev 6's starting squares (Hard and Expert): plain steel, no shape's colour. */
+const START_COLOUR = { rim: "#8FA3BF", core: "#2C3950" };
+const colourOf = (shape: number) => (shape === BF6_START_SQUARE - 1 ? START_COLOUR : (BF_COLOURS[shape] ?? BF_COLOURS[1]!));
 
 /** The pad under a world point (half the gap round each), or null; the held piece's box counts as HOLD too. */
 export function bfPadAt(x: number, y: number): BfPadId | null {
@@ -168,7 +179,7 @@ function drawPad(ctx: CanvasRenderingContext2D, p: (typeof BF_PADS)[number], on:
  * inner highlight (our own look, 3 Nov 2026).
  */
 export function drawBfSquare(ctx: CanvasRenderingContext2D, shape: number, x: number, y: number, size: number, alpha = 1, finish?: {rim:string; core:string}): void {
-  const c = finish ?? BF_COLOURS[shape] ?? BF_COLOURS[1]!;
+  const c = finish ?? colourOf(shape);
   const inset = Math.max(1, Math.round(size * 0.05));
   const x0 = x + inset;
   const y0 = y + inset;
@@ -288,25 +299,27 @@ export const BLOCKFALL_FX: ArcadeFxSpec<BfState> = {
       kind: "pop",
       count: (s) => s.lines,
       at: (s) => {
-        const L = s.backToBack !== undefined ? wide : bfLayout(s.rev);
+        const L = isWide(s) ? wide : bfLayout(s.rev);
         return { x: L.bx + L.bw / 2, y: L.by + ((s.cleared[0] ?? BF_HIDDEN + BF_H - 1) - BF_HIDDEN) * L.cell };
       },
       label: (_s, _c, delta) => (delta >= 2 ? `${delta} LINES!` : "+1"),
       textScale: 1,
     },
-    { kind: "combo", count: (s) => s.backToBack ?? (s.triples + s.quads), label: (s) => (s.backToBack ? "BACK-TO-BACK!" : s.cleared.length >= 4 ? "FOUR AT ONCE!" : "THREE AT ONCE!"), neon: true },
-    { kind: "final", count: (s) => (s.lines >= bfCoreFullOf(s) ? 1 : 0), label: () => "FULL LINES!" },
+    { kind: "combo", count: (s) => (s.backToBack ?? (s.triples + s.quads)) + (s.chained ?? 0), label: (s) => (s.chain?.link ? "CASCADE!" : s.backToBack ? "BACK-TO-BACK!" : s.cleared.length >= 4 ? "FOUR AT ONCE!" : "THREE AT ONCE!"), neon: true },
+    { kind: "final", count: (s) => ((s.pts === undefined ? s.lines >= bfCoreFullOf(s) : s.pts >= BF6_CORE_MAX) ? 1 : 0), label: (s) => (s.pts === undefined ? "FULL LINES!" : "FULL SCORE!") },
   ],
   misses: [{ count: (s) => (s.ended === 2 ? 1 : 0), at: (s) => {
-    const layout = s.backToBack === undefined ? bfLayout(s.rev) : wide;
+    const layout = isWide(s) ? wide : bfLayout(s.rev);
     return { x: layout.bx + layout.bw / 2, y: layout.by + 30 };
   } }],
 };
 
 const wideFx = {...BLOCKFALL_FX,...BF_VIEW};
 export function drawBlockfall(ctx: CanvasRenderingContext2D, state: BfState, size: CanvasSize, view?: BfView): void {
+  // blockfallRev 6: the signed December 2026 look.
+  if (state.rev === BLOCKFALL_REV_CASCADE) return drawBlockzoneNeon(ctx, state, size);
   // The on-screen text floor for this world (the Retro overhaul, retroScale.ts).
-  const fx = state.backToBack === undefined ? BLOCKFALL_FX : wideFx;
+  const fx = isWide(state) ? wideFx : BLOCKFALL_FX;
   withRetroTextFloor(fx.width, fx.height, () =>
     arcadeFx(ctx, fx, state, () => {
       drawBlockfallWorld(ctx, state, size, view);
@@ -323,8 +336,8 @@ export function drawBlockfall(ctx: CanvasRenderingContext2D, state: BfState, siz
 function drawBlockfallFinish(ctx: CanvasRenderingContext2D, state: BfState, size: CanvasSize): void {
   const k = finishProgress(ctx, "blockfall", state.tick, !!state.ended);
   if (k === null) return;
-  const { width: W, height: H } = state.backToBack === undefined ? BLOCKFALL_FX : BF_VIEW;
-  const L = state.backToBack === undefined ? bfLayout(state.rev) : wide;
+  const { width: W, height: H } = isWide(state) ? BF_VIEW : BLOCKFALL_FX;
+  const L = isWide(state) ? wide : bfLayout(state.rev);
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
   const won = state.ended === 1;
@@ -366,10 +379,10 @@ function drawBlockfallFinish(ctx: CanvasRenderingContext2D, state: BfState, size
     true,
     W,
     H,
-    won ? "TIME! STACK HELD" : "",
+    won ? (state.pts !== undefined && state.pts >= BF6_CORE_MAX ? "FULL SCORE!" : "TIME! STACK HELD") : "",
     [
       { label: "LINES", value: state.lines },
-      { label: "MULTI-CLEARS", value: state.doubles + state.triples + state.quads },
+      state.pts === undefined ? { label: "MULTI-CLEARS", value: state.doubles + state.triples + state.quads } : { label: "CASCADES", value: state.chained ?? 0 },
     ],
     "#36E2F5",
   );
@@ -377,7 +390,7 @@ function drawBlockfallFinish(ctx: CanvasRenderingContext2D, state: BfState, size
 }
 
 function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size: CanvasSize, view?: BfView): void {
-  const redesign = state.backToBack !== undefined;
+  const redesign = isWide(state);
   const {width:W,height:H} = redesign ? BF_VIEW : BLOCKFALL_FX;
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
@@ -498,7 +511,7 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
   // outline while every face (drawn after) stays crisp. Under reduced effects, none.
   if (!arcadeReducedEffects()) {
     const halo = (shape: number, x: number, y: number) => {
-      const c = BF_COLOURS[shape] ?? BF_COLOURS[1]!;
+      const c = colourOf(shape);
       ctx.fillStyle = c.rim;
       ctx.globalAlpha = 0.07;
       ctx.fillRect(x - 5, y - 5, cell + 10, cell + 10);
@@ -510,7 +523,7 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
         const v = state.board[y * BF_W + x]!;
         if (v) halo(v - 1, bx + x * cell, by + (y - BF_HIDDEN) * cell);
       }
-    if (state.ended === 0)
+    if (state.ended === 0 && !state.chain)
       for (const [cx, cy] of bfCells(state.piece.shape, state.piece.turn)) {
         const row = state.piece.y + cy - BF_HIDDEN;
         if (row >= 0) halo(state.piece.shape, bx + (state.piece.x + cx) * cell, by + row * cell);
@@ -532,8 +545,8 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
     }
   }
 
-  // The ghost, then the falling piece.
-  if (state.ended === 0) {
+  // The ghost, then the falling piece (blockfallRev 6: none while a cascade plays).
+  if (state.ended === 0 && !state.chain) {
     const p = state.piece;
     const gy = bfGhostY(state.board, p);
     if (gy !== p.y) {
@@ -727,7 +740,7 @@ function blockzoneEffects(ctx: CanvasRenderingContext2D, state: BfState, bx: num
   fx.set("turn", p.turn);
   fx.set("ghost", state.ended === 0 ? bfGhostY(state.board, p) : p.y);
   fx.rise("reject", state.rejects, () => ({ x: 0, y: 0, n: 0 }));
-  if (state.ended === 0) {
+  if (state.ended === 0 && !state.chain) {
     const turn = fx.latest("turn", 6);
     if (turn) outline(p.shape, p.turn, p.x, p.y, "#FFFFFF", turn.age);
     const reject = fx.latest("reject", 8);

@@ -3,8 +3,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { TermsScreen } from "@/components/beta/TermsScreen";
-import { Dots } from "@/components/duel/Dots";
-import { Button, CodeInput, Icon, Input, Panel, SectionHeader } from "@/design/components";
+import { Button, CodeInput, Icon, Input, LoadingMark, Panel, SectionHeader } from "@/design/components";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { PublicGameCard } from "@/components/app/PublicGameCard";
 import { ChallengeCard } from "@/components/challenge/ChallengeCard";
@@ -30,7 +29,7 @@ import { APP_NAME } from "@/lib/brand";
 import { useHomeBed } from "@/lib/useScreenMusic";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { useAccountName } from "@/lib/account/accountApi";
-import { useRoomStart } from "@/lib/home/useRoomStart";
+import { useRoomStart, type RoomStartMode } from "@/lib/home/useRoomStart";
 
 /**
  * Rooms (phase 2 step 3, 14 Nov 2026; Joe: reached from Play → Rooms): everything for playing with friends in a room,
@@ -109,78 +108,79 @@ function Rooms() {
     setEditingName(true);
     requestAnimationFrame(() => nameRef.current?.focus());
   };
-  const start = (mode: "create" | "join") => void room.start(mode, accountName ?? name, code, focusName);
+  // The path last tapped: its own panel shows what went wrong.
+  const [tried, setTried] = useState<RoomStartMode>("join");
+  const start = (mode: RoomStartMode) => {
+    setTried(mode);
+    void room.start(mode, accountName ?? name, code, focusName);
+  };
+  const problem = room.error ? (
+    <p role="alert" className="text-sm text-warn">
+      {room.error}
+    </p>
+  ) : null;
 
   if (room.termsFor) return <TermsScreen onAgree={room.agree} />;
 
   return (
-    <PhoneShell skin="play">
-      <div className="jz-page-stack hp-page" data-rooms-page>
+    <PhoneShell skin="play" results>
+      <div className="jz-page-stack hp-page rl-rooms" data-rooms-page>
         <SubPageHeader title="Rooms" />
-        <p className="hp-lead" data-wrap-ok>
-          Up to {MAX_PLAYERS} players. Same games, same moment.
-        </p>
+        {/* The final Captain Joulz in a ring of sixteen lit seats, one in each player's colour (24 Dec 2026; baked once from
+            the Captain's 3D model, docs/design/rooms-lobby/). Its room is held from the first paint. */}
+        <div className="rl-hero">
+          <img src="/rooms/captain-seats.webp" alt="" width={836} height={696} decoding="async" fetchPriority="high" />
+          <p className="rl-hero-line">Up to {MAX_PLAYERS} players</p>
+        </div>
 
-        {/* Quick play: create a room, or join one with its code. */}
-        <Panel as="section" pad aria-label="Quick play" className="flex flex-col gap-3">
-          {/* Its height is set before the first paint from whether a name is stored (app-shell.css). */}
-          <div data-name-row data-editing={mounted ? String(editingName && !accountName) : undefined}>
-            {editingName && !accountName ? (
-              <Input
-                id="name"
-                aria-label="Display name"
-                ref={nameRef}
-                value={name}
-                maxLength={GUEST_NAME_MAX}
-                placeholder="Your name"
-                autoComplete="nickname"
-                onChange={(e) => {
-                  room.clearError();
-                  setName(e.target.value);
-                }}
-              />
-            ) : (
-              <p className="flex h-11 items-center justify-between gap-2.5 text-muted-foreground jz-body">
-                <MyMiniCard guestLook={look} guestName={accountName ?? name} size={28} />
-                <FitText className="min-w-0 flex-1">
-                  Playing as <span className="jz-name font-semibold jz-em-name">{accountName ?? name}</span>
-                </FitText>
-                {accountName ? null : (
-                  <button type="button" onClick={focusName} className="jz-link press h-11 shrink-0 px-1">
-                    Change
+        {/* Join with a code: the page's one gold button. */}
+        <Panel as="section" pad aria-label="Quick play" className="rl-panel">
+          <div className="rl-field">
+            <label htmlFor="name" className="rl-label">
+              {accountName ? "Playing as" : "Display name"}
+            </label>
+            {/* Its height is set before the first paint from whether a name is stored (app-shell.css). */}
+            <div data-name-row data-editing={mounted ? String(editingName && !accountName) : undefined}>
+              <div className="rl-name">
+                <MyMiniCard guestLook={look} guestName={accountName ?? name} size={40} />
+                {editingName && !accountName ? (
+                  <Input
+                    id="name"
+                    aria-label="Display name"
+                    ref={nameRef}
+                    value={name}
+                    maxLength={GUEST_NAME_MAX}
+                    placeholder="Your name"
+                    autoComplete="nickname"
+                    onChange={(e) => {
+                      room.clearError();
+                      setName(e.target.value);
+                    }}
+                  />
+                ) : accountName ? (
+                  <FitText className="rl-name-text jz-name">{accountName}</FitText>
+                ) : (
+                  <button type="button" onClick={focusName} aria-label={`Change your name, ${name}`} className="rl-name-box press">
+                    <FitText className="rl-name-text jz-name">{name}</FitText>
+                    <Icon name="edit" size={22} />
                   </button>
                 )}
-              </p>
-            )}
+              </div>
+            </div>
           </div>
-          <Button
-            variant="gold"
-            size={58}
-            block
-            onClick={() => {
-              // Celebrations: the signature zap (lib/fx/celebrations.ts; silent while they're off or muted).
-              if (celebrationsOn()) {
-                unlockAudio();
-                celebrationSound("zap");
-              }
-              start("create");
+          <NameSuggestions
+            names={room.suggestions}
+            onPick={(picked) => {
+              setName(picked);
+              room.clearError();
+              room.clearSuggestions();
             }}
-            disabled={room.busy !== null}
-          >
-            {room.busy === "create" ? (
-              <>
-                <span>Making your room</span>
-                <Dots className="bg-primary-foreground" />
-              </>
-            ) : (
-              <span>Create a room</span>
-            )}
-          </Button>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="code" className="jz-label text-muted-foreground">
+          />
+          <div className="rl-field">
+            <label htmlFor="code" className="rl-label">
               Room code
             </label>
-            <div key={room.shake} className={`flex gap-2 ${room.error ? "animate-shake" : ""}`}>
+            <div key={room.shake} className={`rl-code ${room.error && tried === "join" ? "animate-shake" : ""}`}>
               <CodeInput
                 id="code"
                 value={code}
@@ -195,35 +195,54 @@ function Rooms() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") start("join");
                 }}
-                className="flex-1"
               />
-              <Button
-                variant="secondary"
-                size={50}
-                onClick={() => {
-                  if (code.trim().length === 0 && typeof performance !== "undefined" && performance.now() - arrivedAt.current < JOIN_ARRIVAL_GUARD_MS) return;
-                  start("join");
-                }}
-                disabled={room.busy !== null}
-                className="w-22 shrink-0"
-              >
-                {room.busy === "join" ? <Dots className="bg-foreground" /> : "Join"}
-              </Button>
             </div>
           </div>
-          {room.error && (
-            <p role="alert" className="text-sm text-warn">
-              {room.error}
-            </p>
-          )}
-          <NameSuggestions
-            names={room.suggestions}
-            onPick={(picked) => {
-              setName(picked);
-              room.clearError();
-              room.clearSuggestions();
+          {tried === "join" ? problem : null}
+          <Button
+            variant="gold"
+            size={58}
+            block
+            onClick={() => {
+              if (code.trim().length === 0 && typeof performance !== "undefined" && performance.now() - arrivedAt.current < JOIN_ARRIVAL_GUARD_MS) return;
+              start("join");
             }}
-          />
+            disabled={room.busy !== null}
+          >
+            {room.busy === "join" ? <LoadingMark label="Loading" /> : "Join a room"}
+          </Button>
+        </Panel>
+
+        {/* Or host one: the quiet path. */}
+        <Panel as="section" pad aria-label="Create a room" className="rl-panel">
+          <div>
+            <h2 className="rl-h2">Starting your own game?</h2>
+            <p className="rl-note">Invite up to {MAX_PLAYERS - 1} friends by link or code.</p>
+          </div>
+          {tried === "create" ? problem : null}
+          <Button
+            variant="secondary"
+            size={48}
+            block
+            onClick={() => {
+              // Celebrations: the signature zap (lib/fx/celebrations.ts; silent while they're off or muted).
+              if (celebrationsOn()) {
+                unlockAudio();
+                celebrationSound("zap");
+              }
+              start("create");
+            }}
+            disabled={room.busy !== null}
+          >
+            {room.busy === "create" ? (
+              <>
+                <span>Making your room</span>
+                <LoadingMark />
+              </>
+            ) : (
+              <span>Create a room</span>
+            )}
+          </Button>
         </Panel>
 
         <PlaySlot id="rejoin" state={slotState(lastRoom.settled, lastRoom.open)}>

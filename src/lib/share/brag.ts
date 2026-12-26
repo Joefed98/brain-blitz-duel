@@ -5,14 +5,14 @@
  *  1. You beat a friend, or a challenger, by a margin worth saying (stage 4's margin rule: 1–5, the photo-finish
  *     margin), or any win over a named challenger: "Beat Sam by 2".
  *  2. A new personal best on the game: "New best on Breaker: 188".
- *  3. A tier 3 or 4 result (stage 4's result tiers, Overload 190 and Lightning 200; the tier words are under review,
- *     so the line names the tier by number as the player card's pill does): "Tier 4 on Breaker".
+ *  3. A tier 3 or 4 result (stage 4's result tiers, Overload 190 and Lightning 200; named by the
+ *     answer screen's own word, as a rank is also a tier; Joe, 25 Dec 2026): "Lightning on Breaker".
  *  4. Rated: a weekly rank in the top 500, or the top 10 % of a board: "Top 500 this week" / "Top 10 % this week".
  *  5. A room podium place, naming who you beat next: "Beat Priya by 78".
  *  6. A Daily streak of 3 or more ("Day 12 streak"), or a star (175 or more) on a Daily game ("A star on Labyrinth").
  *  7. Otherwise the result itself: "194 on Gemstone".
  */
-import { PHOTO_FINISH_POINTS } from "@/lib/fx/roomVoices";
+import { PHOTO_FINISH_PLACING, PHOTO_FINISH_POINTS } from "@/lib/fx/roomVoices";
 import { TIERS, topTier } from "@/lib/results/tiers";
 
 /** A star on a game: 175 or more (practice's star, the Daily grid's ★). */
@@ -22,7 +22,8 @@ const BRAG_TIERS = TIERS.slice(2);
 
 export interface BragFacts {
   /** Who this result beat and by how much (a friend, or a challenger by name). */
-  beat?: { name: string; by: number; challenger?: boolean } | null;
+  /** `placing`: the margin is in placing points (a position points room), where only 1 is a photo finish. */
+  beat?: { name: string; by: number; challenger?: boolean; placing?: boolean } | null;
   /** A new personal best on the game. */
   newBest?: { game: string; score: number } | null;
   /** One game's stored score (rules 3 and 7). */
@@ -39,19 +40,19 @@ export interface BragFacts {
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
 
-/** Whether a margin is worth saying: stage 4's margin rule (1–5). */
-export function marginWorthSaying(by: number): boolean {
-  return by >= 1 && by <= PHOTO_FINISH_POINTS;
+/** Whether a margin is worth saying: stage 4's margin rule (1–5; 1 on placing points). */
+export function marginWorthSaying(by: number, placing = false): boolean {
+  return by >= 1 && by <= (placing ? PHOTO_FINISH_PLACING : PHOTO_FINISH_POINTS);
 }
 
 /** The rule that applies (1–7), with its line. */
 export function bragRule(f: BragFacts): { rule: number; line: string } {
   const beat = f.beat;
-  if (beat && beat.by > 0 && (beat.challenger || marginWorthSaying(beat.by)))
+  if (beat && beat.by > 0 && (beat.challenger || marginWorthSaying(beat.by, beat.placing)))
     return { rule: 1, line: `Beat ${beat.name} by ${fmt(beat.by)}` };
   if (f.newBest) return { rule: 2, line: `New best on ${f.newBest.game}: ${fmt(f.newBest.score)}` };
   const tier = f.game ? topTier(f.game.score) : null;
-  if (f.game && tier && BRAG_TIERS.includes(tier)) return { rule: 3, line: `Tier ${TIERS.indexOf(tier) + 1} on ${f.game.game}` };
+  if (f.game && tier && BRAG_TIERS.includes(tier)) return { rule: 3, line: `${tier.word} on ${f.game.game}` };
   const w = f.weekly;
   if (w && w.rank !== null && w.rank <= 500) return { rule: 4, line: "Top 500 this week" };
   if (w && w.topPercent !== null && w.topPercent !== undefined && w.topPercent <= 10) return { rule: 4, line: "Top 10 % this week" };

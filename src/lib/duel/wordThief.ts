@@ -38,7 +38,10 @@ export interface WordThiefPuzzleData {
   minLen: number;
   goal: number;
   bonusSpan: number;
-  freeRejects: number;
+  /** thiefRev 1: rejected tries that cost nothing (each later one a point). thiefRev 2 charges none. */
+  freeRejects?: number;
+  /** thiefRev 2 (wordPlay/thief.ts): a refused word locks Enter for this long; no word counts twice. */
+  lockMs?: number;
   /** Speed is full when the goal is reached by this round-clock ms (the deal's proved goal time + the level's slack). */
   fullByMs: number;
   /** Absent for Normal (the difficulty framework's form). */
@@ -183,7 +186,7 @@ export function decodeThiefLog(answer: string, latestMs: number): { moves: Thief
 // ── The replay ───────────────────────────────────────────────────────────────
 
 /** Why a try was refused (or "ok"). */
-export type ThiefVerdict = "ok" | "word" | "letters" | "short" | "long" | "again" | "grow" | "rearrange" | "slot" | "bad";
+export type ThiefVerdict = "ok" | "word" | "letters" | "short" | "long" | "again" | "grow" | "rearrange" | "slot" | "bad" | "wait";
 
 export interface ThiefReplay {
   verdicts: ThiefVerdict[];
@@ -200,7 +203,7 @@ export interface ThiefReplay {
 }
 
 export function thiefRejectCost(p: Pick<WordThiefPuzzleData, "freeRejects">, rejects: number): number {
-  return Math.max(0, rejects - p.freeRejects);
+  return p.freeRejects === undefined ? 0 : Math.max(0, rejects - p.freeRejects);
 }
 
 /**
@@ -215,10 +218,20 @@ export function replayThief(p: WordThiefPuzzleData, moves: readonly ThiefMove[],
   let points = 0;
   let rejects = 0;
   let reachedMs: number | null = null;
+  let lockedUntil = -1;
   for (const mv of moves) {
-    const v = judge(p, bank, mv, isWord);
+    // thiefRev 2: nothing is read while a refused word's lock runs, and a word made once never counts again.
+    if (p.lockMs !== undefined && mv.ms < lockedUntil) {
+      verdicts.push("wait");
+      continue;
+    }
+    const spent = p.lockMs !== undefined && made.some((m) => m.word === mv.word);
+    const v = spent ? "again" : judge(p, bank, mv, isWord);
     verdicts.push(v);
-    if (v !== "ok") rejects += 1;
+    if (v !== "ok") {
+      rejects += 1;
+      if (p.lockMs !== undefined) lockedUntil = mv.ms + p.lockMs;
+    }
     else if (mv.slot === null) {
       bank.push(mv.word);
       made.push({ slot: bank.length - 1, word: mv.word, from: null, ms: mv.ms });
@@ -291,4 +304,5 @@ export const THIEF_VERDICT_TEXT: Record<ThiefVerdict, string> = {
   rearrange: "Mix the letters: adding to the end doesn’t count",
   slot: "That word isn’t in your bank",
   bad: "Not a word",
+  wait: "Too soon after a wrong word",
 };

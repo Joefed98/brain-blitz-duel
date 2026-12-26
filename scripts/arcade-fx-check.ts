@@ -94,6 +94,7 @@ const { beatArtGame } = await import("../src/lib/arcade/beat.renderer");
 const { beatRev2Game } = await import("../src/lib/arcade/beat");
 const { snakeArtGame } = await import("../src/lib/arcade/snake.renderer");
 const { snakeRev3Game } = await import("../src/lib/arcade/snake");
+const { snakeLoopsFor } = await import("../src/lib/arcade/snakeLoops");
 const { burstArtGameFor } = await import("../src/lib/arcade/burst.renderer");
 const { wavefrontArtGameFor } = await import("../src/lib/arcade/wavefront.renderer");
 const { orbitArtGame } = await import("../src/lib/arcade/orbit.renderer");
@@ -217,7 +218,7 @@ const GAMES: Record<string, AnyGame> = {
   pyramid: pyramidArt as AnyGame,
   golfsol: golfSolArt as AnyGame,
   // Night Shift (shiftRev 1, Dec 2026): its moments are drawn in the world (spotted, the finishes), no success-layer events.
-  nightshift: nightshiftArtGame() as AnyGame,
+  nightshift: nightshiftArtGame(null, undefined, 2) as AnyGame,
   muggins: mugginsArt as AnyGame,
   // Rummy Rush (rummyRev 1, Dec 2026): the table's own finishes, no success-layer events (a refused tap puffs).
   rummy: rummyArtGame() as AnyGame,
@@ -246,7 +247,7 @@ const GAMES: Record<string, AnyGame> = {
   // Puck Rush (Dec 2026): the arena table's 2D renderer through its success layer, at Normal.
   puckrush: puckRushArtGame(null, "normal") as AnyGame,
   // Vertigo (Dec 2026): the sky course's 2D renderer through its success layer, at Normal.
-  vertigo: vertigoArtGame(null, "normal") as AnyGame,
+  vertigo: vertigoArtGame(null, "normal", 2) as AnyGame,
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field's own art through its success layer.
   swerve: (() => {
     const art = swerveArtGame(svNewView("normal"));
@@ -420,6 +421,10 @@ if (FIRST_PART) {
       (s) => ({ ...s, chainsDone: (s.chainsDone ?? 0) + 1 }),
       (s) => ({ ...s, pickupsTaken: [...(s.pickupsTaken ?? []), 0] }),
       (s) => ({ ...s, ctrLog: [...(s.ctrLog ?? []), 4 * 4 + 3], ctrPts: (s.ctrPts ?? 0) + 3 }),
+      // hoverRev 16 (the flight race): a flying start, a boost, the finish line.
+      (s) => ({ ...s, race16: 1, flying: 1 }),
+      (s) => ({ ...s, race16: 1, boosts: 1 }),
+      (s) => ({ ...s, race16: 1, ended: 1 }),
     ],
     // brkRev 9: a 9-column wall (gold bricks apart), then the gold-brick and combo moments.
     breaker: [
@@ -450,6 +455,11 @@ if (FIRST_PART) {
       (s) => ({ ...s, dead: false, showerDone: 1, showerWarn: [...(s.showerCells ?? [])], showerLandTick: s.tick + 120 }),
       (s) => ({ ...s, dead: false, showerDone: 1, rocks: [...(s.rocks ?? []), ...(s.showerCells ?? [])] }),
       (s) => ({ ...s, eaten: s.queue.length }),
+      // snakeRev 18 (the bright tail): a loop closed round stars.
+      (s) => {
+        const loops = snakeLoopsFor("normal").init(5) as import("../src/lib/arcade/snakeLoops").SnakeLoopsState;
+        return { ...loops, tick: s.tick, lp: { ...loops.lp, captures: 1 } };
+      },
     ],
     burst: [
       (s) => ({ ...s, cleared: s.cleared + 1 }),
@@ -458,6 +468,8 @@ if (FIRST_PART) {
       // burstRev 8: a golden atom taken, a clean wave.
       (s) => ({ ...s, goldHit: (s.goldHit ?? 0) | 1, goldAt: s.tick + 1 }),
       (s) => ({ ...s, cleanWaves: (s.cleanWaves ?? 0) + 1 }),
+      // burstRev 18: a fusion.
+      (s) => ({ ...s, fu: { ...s.fu, fusions: (s.fu?.fusions ?? 0) + 1, fuseX: 195 * 256, fuseY: 200 * 256 } }),
     ],
     wavefront: [
       (s) => ({ ...s, saucers: s.saucers + 1 }),
@@ -607,7 +619,7 @@ if (FIRST_PART) {
       (s) => ({ ...s, black: 1 }),
     ],
     curling: [
-      (s) => ({ ...s, thrown: 1, pts: [15] }),
+      (s) => ({ ...s, thrown: 1, pts: [20] }), // curlRev 6 (22 Dec 2026): a stone on the button is 20 (15 before)
       (s) => ({ ...s, live: s.live.map((v: number, i: number) => (i === 0 ? 0 : v)) }),
       (s) => ({ ...s, thrown: 8, over: 1, x: [...s.x, 0], y: [...s.y, 0], vx: [...s.vx, 0], vy: [...s.vy, 0], team: [...s.team, 0], live: [...s.live.map(() => 0), 1], curl: [...s.curl, 1] }),
     ],
@@ -785,6 +797,7 @@ if (FIRST_PART) {
       );
       clock += 1000 / 60;
       game.draw(ctx, bumped, { width: 390, height: 620 });
+      if (name === "snake" && i === 5) return void assert.equal(JSON.stringify(base), frozen, "snake: drawing changed state");
       const stats = fx.arcadeFxStats(ctx, spec.game);
       assert.ok(
         stats.particles + stats.pops + stats.rings > 0 || !!stats.bulbs,

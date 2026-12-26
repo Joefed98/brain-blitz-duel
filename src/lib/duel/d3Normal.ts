@@ -21,6 +21,8 @@ import { WHACK_REV_LAWN, WHACK_REV_NOTES, WHACK_REV_OC, WHACK_REV_QUICK } from "
 import { CLAY_REV_BARREL, CLAY_REV_FULL, CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
 import { CHAIN_DEPTH_REV_D3 } from "./standard/attention";
 import { TEN_DROP_LANE_REV, TEN_DROP_REACH_REV, TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
+import { CHAIN_DEPTH_REV_RECOVER } from "./chain";
+import { speedPreAgreedPinned } from "./speedGameplay";
 import { speedPreRedesignPinned } from "./speedRedesign";
 
 /** Checks written for the stamps before D3's Normal stamps deal them; returns the previous setting. */
@@ -54,7 +56,10 @@ export function dealD3Speed<T extends { type: string }>(puzzle: T): T {
     if (p.chainDepthRev !== CHAIN_DEPTH_REV_D3 - 1) return puzzle;
     const chain = { ...puzzle, chainDepthRev: CHAIN_DEPTH_REV_D3 };
     // Keep the finish-bonus stamp independent of the live clock used to record taps.
-    return speedPreRedesignPinned() ? chain : { ...chain, chainClockRev: 1 };
+    if (speedPreAgreedPinned()) return speedPreRedesignPinned() ? chain : { ...chain, chainClockRev: 1 };
+    // chainDepthRev 5 (the agreed gameplay, 22 Dec 2026): breaks restart the board; Easy's forgiven tap goes with it.
+    const { spare: _spare, ...level } = (chain as { chainLevel?: { spare?: number } }).chainLevel ?? {};
+    return { ...chain, chainDepthRev: CHAIN_DEPTH_REV_RECOVER, chainClockRev: 1, ...("chainLevel" in chain ? { chainLevel: level } : {}) };
   }
   if (puzzle.type === "tendrop") {
     const p = puzzle as { tenRev?: number };

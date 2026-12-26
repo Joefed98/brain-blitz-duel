@@ -500,3 +500,9 @@
   height: min(calc(100cqw + 2px), calc(100cqh - 64px));
   margin-inline: -1px;
 }
+
+/* flowRev 5 (22 Dec 2026), drawn plainly: a bridge lane nobody uses yet, the way into an arrow, a finished line about to be cut. */
+.flow-track { stroke: var(--jz-text); stroke-width: 3; stroke-dasharray: 5 4; opacity: 0.75; }
+.flow-oneway { overflow: visible; }
+.flow-oneway-cue { fill: var(--jz-text); stroke: none; }
+.flow-dot[data-flow-warn] { outline: 3px solid var(--jz-loss); outline-offset: 2px; }

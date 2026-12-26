@@ -1,6 +1,9 @@
 import { banked, progress } from "./strategyFrame.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
-import { INK_REV_RIBBON, INK_RIBBON_HALF, INK_RIBBON_BIRD_W, INK_RIBBON_BIRD_H, inkSkyWorld, INK_SKY_H } from "./inkBridge";
+import { INK_FLEX, inkBendDepth, inkFlexGiveAt, inkFlexReach } from "./inkFlex";
+import { INK_REV_FLEX, INK_REV_RIBBON, INK_RIBBON_HALF, INK_RIBBON_BIRD_W, INK_RIBBON_BIRD_H, inkSkyWorld, INK_SKY_H } from "./inkBridge";
+import { bowSky, drawBowPlay } from "./inkRainbow.renderer";
+import { seaDeviceScale, seaLayer } from "./seas.renderer";
 import { island, skyBackdrop, sideBird, skyPot, skyPotDepth, flightBird, cloudBank } from "./inkSky.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
@@ -233,6 +236,8 @@ export function inkFailedOnBlock(state: InkState): boolean {
     return dx*dx+dy*dy<=r*r;
   });
 }
+/** inkRev 18 and 19 share the ribbon, its coin and its sky. */
+const ribbonRev = (rev?: number | null) => rev === INK_REV_RIBBON || rev === INK_REV_FLEX;
 export function rainbow(c: CanvasRenderingContext2D, x0:number,y0:number,x1:number,y1:number,offset:number,len:number): CanvasGradient {
   const gradient=c.createLinearGradient(x0,y0,x1,y1);
   const colour=(d:number)=>INK_RAINBOW[((Math.floor(d/3)%7)+7)%7] ?? INK_RAINBOW[0];
@@ -241,7 +246,7 @@ export function rainbow(c: CanvasRenderingContext2D, x0:number,y0:number,x1:numb
   gradient.addColorStop(1,colour(offset+len)); return gradient;
 }
 export function paintBridge(c: CanvasRenderingContext2D,state:InkState):void {
-  if(state.rev===INK_REV_RIBBON){
+  if(ribbonRev(state.rev)){
     // Parallel colour lanes follow the logged polyline. Round joins keep tight bends inside the capsule.
     c.save();c.lineJoin="round";c.lineCap="round";
     for(const [index,start] of state.strokeStarts.entries()){
@@ -288,7 +293,78 @@ export function paintBridge(c: CanvasRenderingContext2D,state:InkState):void {
 }
 type BridgeCache={surface:ArtCanvas|null;segs:InkState['segs'];starts:InkState['strokeStarts'];k:number;h:number};
 const bridges=new WeakMap<CanvasRenderingContext2D,BridgeCache>();
+/**
+ * inkRev 19: the ink bent under the coin, from the sim's own bend: as deep as the coin has sunk where it stands, and less
+ * and less towards the nearest hold. Null when no ink is bending.
+ */
+export function inkBentSegs(state:InkState):InkState["segs"]|null {
+  const on=state.ball.on,bend=state.bend,holds=state.holds;
+  const seg=state.segs[on];
+  if(!bend||!holds||!seg)return null;
+  const depth=inkBendDepth(bend)/FP,far=Math.max(1,inkFlexReach(state.segs,holds,on,state.ball.u/FP));
+  const side=seg.x1>seg.x0?1:-1,nx=side*(seg.y0-seg.y1)/seg.len,ny=side*(seg.x1-seg.x0)/seg.len;
+  let from=0,to=state.segs.length;
+  for(const start of state.strokeStarts){if(start<=on)from=start;else {to=start;break;}}
+  const out=state.segs.slice();
+  const push=(i:number,u:number)=>depth*Math.min(1,inkFlexReach(state.segs,holds,i,u)/far);
+  // Outwards from the coin each way, as far as the first hold.
+  for(const step of [1,-1]){
+    for(let i=on;i>=from&&i<to;i+=step){
+      const s=state.segs[i]!,a=push(i,0),b=push(i,s.len);
+      out[i]={...s,x0:s.x0+nx*a,y0:s.y0+ny*a,x1:s.x1+nx*b,y1:s.y1+ny*b};
+      if((step>0?b:a)<.2)break;
+    }
+  }
+  return out;
+}
+/**
+ * inkRev 19, before Release: a dashed line under the ink, as far below it as the coin would push it landing there at full
+ * speed (inkFlex.ts's own give and dip). No dashes where the ink is stiff.
+ */
+export function drawInkGive(c:CanvasRenderingContext2D,state:InkState):void {
+  const holds=state.holds;
+  if(!holds||holds.a.length!==state.segs.length)return;
+  c.save();c.lineCap="round";c.lineJoin="round";
+  const path=new Path2D();
+  let open=false;
+  for(const [i,s] of state.segs.entries()){
+    if(state.strokeStarts.includes(i))open=false;
+    if(s.x0===s.x1){open=false;continue;}
+    const side=s.x1>s.x0?1:-1,nx=side*(s.y0-s.y1)/s.len,ny=side*(s.x1-s.x0)/s.len;
+    for(const u of [0,s.len]){
+      const give=inkFlexGiveAt(state.segs,holds,i,u);
+      if(!give){open=false;continue;}
+      const d=INK_RIBBON_HALF+2+INK_FLEX.dip*give/256,k=u/s.len;
+      const x=s.x0+(s.x1-s.x0)*k+nx*d,y=s.y0+(s.y1-s.y0)*k+ny*d;
+      if(open)path.lineTo(x,y);else path.moveTo(x,y);
+      open=true;
+    }
+  }
+  c.setLineDash([5,6]);
+  c.strokeStyle="rgba(38,30,84,.75)";c.lineWidth=5;c.stroke(path);
+  c.strokeStyle="#FFFFFF";c.lineWidth=2.5;c.stroke(path);
+  c.restore();
+}
+/** inkRev 19 (plain until its look is built): the anchors, each ring exactly as far as it holds ink, and Easy's marked bridge. */
+function drawInkAnchors(c:CanvasRenderingContext2D,lvl:InkState["list"][number],state:InkState):void {
+  const anchors=lvl.anchors??[];
+  c.save();
+  const [a,b]=anchors;
+  if(lvl.guide&&a&&b&&!state.segs.length){
+    c.setLineDash([10,9]);c.lineCap="round";
+    for(const [colour,width] of [["rgba(38,30,84,.6)",7],["#FFFFFF",4]] as const){c.strokeStyle=colour;c.lineWidth=width;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
+    c.setLineDash([]);
+  }
+  for(const p of anchors){
+    c.fillStyle="rgba(38,30,84,.55)";c.strokeStyle="#FFFFFF";c.lineWidth=2;
+    c.beginPath();c.arc(p.x,p.y,INK_FLEX.anchor-1,0,Math.PI*2);c.fill();c.stroke();
+    c.fillStyle="#FFFFFF";c.beginPath();c.arc(p.x,p.y,4.5,0,Math.PI*2);c.fill();
+  }
+  c.restore();
+}
 function drawBridge(c:CanvasRenderingContext2D,state:InkState):void {
+  const bent=inkBentSegs(state);
+  if(bent){paintBridge(c,{...state,segs:bent});return;}
   let cache=bridges.get(c);
   const k=layerScale(c,INK_WORLD_W);
   const H=inkWorldH(state);
@@ -460,6 +536,16 @@ function drawInkGround(c: CanvasRenderingContext2D, base: number, x: number, H =
 
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawInkBridgeArt(c: CanvasRenderingContext2D, state: InkState, size: CanvasSize, introDock = 0): void {
+  // inkRev 19 (flexible ink): the December 2026 look, its sky drawn here only where no arena is behind.
+  if (state.rev === INK_REV_FLEX) {
+    if (introDock || !c.canvas?.closest?.("[data-arcade-play]")) {
+      const w = size.width, h = size.height + introDock;
+      seaLayer(c, "bow-sky", w, h, seaDeviceScale(c), (q) => bowSky(q, { left: 0, right: w, bottom: h }));
+    } else c.clearRect(0, 0, size.width, size.height);
+    // Its own moments replace the shared layer's words and rings (no labels over the play).
+    drawBowPlay(c, state, size);
+    return;
+  }
   arcadeFx(c, inkBridgeFxFor(state), state, () => drawInkBridgeArtWorld(c, state, size, introDock), size);
   if (inkShowsFinish(state)) drawInkFinish(c, state, size);
 }
@@ -540,7 +626,7 @@ function drawInkFinish(c: CanvasRenderingContext2D, state: InkState, size: Canva
       ms,
       won,
       won ? "All ten levels complete" : `Time up on level ${state.level + 1}`,
-      `${n} potted · ${state.parLevels ?? 0} under par · ${state.tricks ?? 0} trick shots`,
+      state.rev === INK_REV_FLEX ? `${n} potted · ${state.parLevels ?? 0} within par` : `${n} potted · ${state.parLevels ?? 0} under par · ${state.tricks ?? 0} trick shots`,
     );
     return;
   }
@@ -695,9 +781,9 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
   const lvl=state.list[Math.min(state.level,state.list.length-1)];if(!lvl)return;
   const H=inkWorldH(state);
   const scale=Math.min(size.width/INK_WORLD_W,size.height/H);
-  const panorama=state.rev===INK_REV_RIBBON && !!c.canvas?.closest?.("[data-arcade-play]");
+  const panorama=ribbonRev(state.rev) && !!c.canvas?.closest?.("[data-arcade-play]");
   c.save();
-  if (introDock && state.rev === INK_REV_RIBBON) {
+  if (introDock && ribbonRev(state.rev)) {
     inkArenaScene(c, { worldW: INK_WORLD_W, worldH: H, left: 0, right: size.width,
       top: 0, bottom: H + introDock, scale }, inkSceneGround(state), H, inkSunset(state));
   } else if(panorama)c.clearRect(0,0,size.width,size.height);
@@ -731,7 +817,7 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
   c.drawImage(captain,capX-w/2,base+2-h-jump,w,h);c.restore();}
   else stamp(c,"leprechaun",22,30,lx,base-27,leprechaun);
   if(sky){
-    c.save();if(state.rev===INK_REV_RIBBON)c.translate(0,27);
+    c.save();if(ribbonRev(state.rev))c.translate(0,27);
     const brass=c.createLinearGradient(lvl.spoutX-18,0,lvl.spoutX+18,0);
     brass.addColorStop(0,"#8A6420");brass.addColorStop(.45,"#F2C75C");brass.addColorStop(1,"#855412");
     c.fillStyle=brass;c.fillRect(lvl.spoutX-16,16,32,19);c.fillRect(lvl.spoutX-20,32,40,8);c.restore();
@@ -780,6 +866,7 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
   if(lvl.star){ if(!state.starGot) stamp(c,'star',INK_STAR_R*2,INK_STAR_R*2,lvl.star.x-INK_STAR_R,lvl.star.y-INK_STAR_R,goldStar); else { c.save();c.globalAlpha=0.5;c.strokeStyle=GOLD;c.lineWidth=2;c.beginPath();c.arc(state.ball.x/FP,state.ball.y/FP,BALL_R+4,0,Math.PI*2);c.stroke();c.restore(); } }
   // inkRev 10: silver coins and the shamrock, until the coin in flight takes them.
   drawPickups(c,lvl,state);
+  if(state.rev===INK_REV_FLEX){drawInkAnchors(c,lvl,state);if(!state.dropping&&!state.ended)drawInkGive(c,state);}
   drawBridge(c,state);
   if(state.dropping) {
     const trail=state.positions.slice(-5);c.strokeStyle=GOLD;c.lineWidth=2;c.lineCap='round';

@@ -17,10 +17,11 @@ import {
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { encodeMoonRun } from "../src/lib/duel/ricochet";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
-import { skylineGameFor, skylineStdParts } from "../src/lib/arcade/skyline";
-import { liveStdHelp } from "../src/lib/arcade/liveBands";
+import { skylineGameFor, skylineStdParts, SKYLINE_STD_SPEC_V14 } from "../src/lib/arcade/skyline";
+import { stdHelp } from "../src/lib/arcade/arcadeStandard";
 
-const help = liveStdHelp("skyline");
+// skylineRev 14's own words (rooms deal skylineRev 15, with no gold floors, since 22 Dec 2026).
+const help = stdHelp(SKYLINE_STD_SPEC_V14);
 match(help, /Easy awards 3 points for the first trim or 6 for a first perfect/);
 match(help, /3, 6, 10, 13, 16, 20/);
 match(help, /Normal, Hard and Expert give 5 points for a trim or 10 for a perfect/);

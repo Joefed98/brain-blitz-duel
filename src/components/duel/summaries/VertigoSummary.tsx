@@ -4,12 +4,15 @@
  * and over it the run in plain words. Built by watching the server's own replay of this player's stored log
  * (vgSummaryCollector); nothing is sent or stored.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { RunSummaryProps } from "@/components/duel/runSummary";
 import { canvasRatio } from "@/lib/battery";
 import { drawVertigoSummary, vgSummaryHeight } from "@/lib/arcade/vertigoSummary.renderer";
+import { onVertigoArt, preloadVertigoArt, vertigoArtVersion } from "@/lib/arcade/vertigoArt.renderer";
 import { vgSummaryCollector, vgSummaryWords } from "@/lib/arcade/vertigoSummary";
 import { replayVertigoRun } from "@/lib/duel/vertigo";
+
+const noArt = () => 0;
 
 export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
   const data = puzzle.type === "vertigo" ? puzzle : null;
@@ -24,6 +27,9 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
       return null;
     }
   }, [data, myAnswer]);
+  const race = Boolean(sum?.falls);
+  useEffect(() => (race ? preloadVertigoArt() : undefined), [race]);
+  const art = useSyncExternalStore(onVertigoArt, vertigoArtVersion, noArt);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [w, setW] = useState(0);
@@ -47,19 +53,21 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     drawVertigoSummary(ctx, w, h, sum);
-  }, [sum, w, h]);
+  }, [sum, w, h, art]);
   if (!sum) return null;
   const words = vgSummaryWords(sum);
   const total = sum.got.length;
-  const label = `The course unrolled: ${words.title.toLowerCase()}, ${sum.gems} of ${total} gems, ${words.sub.toLowerCase()}`;
+  // vertigoRev 2 is a race: the finish time in the gems' place.
+  const time = sum.falls ? (sum.ended === 1 ? `${(Math.floor((sum.state.endTick * 100) / 60) / 100).toFixed(2)} s` : "No finish") : null;
+  const label = `The course unrolled: ${words.title.toLowerCase()}, ${time ? time.toLowerCase() : `${sum.gems} of ${total} gems`}, ${words.sub.toLowerCase()}`;
   return (
     <div data-vertigo-summary="" className="flex w-full flex-col gap-2">
       <div className="flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg bg-black/30 px-3 py-2">
         <span data-run-stat="run" className="text-sm font-bold text-foreground">
           {`${words.title}, ${words.sub.charAt(0).toLowerCase()}${words.sub.slice(1)}`}
         </span>
-        <span data-run-stat="gems" className="text-sm font-bold" style={{ color: "var(--jz-gold-ink)" }}>
-          {`${sum.gems}/${total} gems`}
+        <span data-run-stat={time ? "time" : "gems"} className="text-sm font-bold" style={{ color: "var(--jz-gold-ink)" }}>
+          {time ?? `${sum.gems}/${total} gems`}
         </span>
       </div>
       <div ref={box} className="w-full overflow-hidden rounded-xl">

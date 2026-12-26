@@ -7,7 +7,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ArrowPad, useSwipe } from "@/components/puzzles/GridDrag";
 import { WarehouseBoard, pushRoomSettleEnd } from "@/components/puzzles/pattern/pushArt";
+import { HeaveBoard } from "@/components/puzzles/pattern/looks/HeaveBoard";
+import { HeaveBox } from "@/components/puzzles/pattern/looks/HeaveBox";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { PlayActions, PlayCount } from "@/components/frame/Placement";
+import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
+import { useLookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { BOARD_FINISH_REDUCED_MS, BOARD_WIN_MS } from "@/lib/frame/puzzleFrame";
 import { gameFx } from "@/lib/fx/kit";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -21,15 +27,18 @@ import {
   decodePushSolution,
   encodePushMoves,
   movePusher,
+  pushShutters,
   pushSolutionFrames,
   replayPush,
   replayPushLog,
   PUSH_RESET,
   PUSH_UNDO,
   walkPushSolution,
+  type PushGate,
   type PushLogStep,
 } from "@/lib/duel/push";
 import { pushParFor } from "@/lib/duel/pushPar";
+import { prePatternDec22Pinned } from "@/lib/duel/patternDec22";
 import { pushCornerSquares, pushDeadSquares, stuckCrates } from "@/lib/duel/pushStuck";
 import { stuckHintOn } from "@/lib/duel/pushLevels";
 import { useGameKeys } from "@/lib/desktop";
@@ -68,7 +77,13 @@ function Board({
   finish,
   doomed,
   crop,
+  gates,
+  goldCrate,
+  held,
 }: {
+  gates?: readonly PushGate[] | undefined;
+  goldCrate?: number | undefined;
+  held?: "worker" | number | null;
   crop?: boolean;
   look?: "warehouse" | "room";
   finish?: { kind: "win" | "loss"; reduced: boolean; step: number } | null;
@@ -107,9 +122,24 @@ function Board({
       finish={finish ?? null}
       doomed={doomed}
       crop={crop ?? false}
+      gates={gates}
+      goldCrate={goldCrate}
+      held={held ?? null}
     />
   );
 }
+
+/** The December 2026 look (pushRev 5, the shutters) outside play: the intro and the reveal. Older stamps keep Board. */
+function HeavePicture({ puzzle, crates, pusher, facing, missed }: { puzzle: PushPuzzleData; crates: readonly number[]; pusher: number; facing?: SlideDir | undefined; missed?: { crates: readonly number[]; marks: readonly number[] } | undefined }) {
+  return <HeaveBoard walls={puzzle.walls} targets={puzzle.targets} crates={crates} pusher={pusher} cols={PUSH_COLS} gates={puzzle.gates ?? []} goldCrate={puzzle.goldCrate ?? 0} facing={facing} missed={missed} square bare />;
+}
+
+const INTRO_ROOM = {
+  walls: [0, 1, 2, 3, 4, 5, 6, 9, 11, 12, 17, 18, 21, 23, 24, 27, 29, 30, 31, 32, 33, 34, 35],
+  targets: [8, 16],
+  crates: [14, 20],
+  gates: [{ cell: 15, plate: 20, gold: true }] satisfies PushGate[],
+};
 
 /** Fixed intro example — never randomised. */
 function IntroExample() {
@@ -117,6 +147,23 @@ function IntroExample() {
   const redesign = !prePatternDec14Pinned();
   // A playable example. Right twice puts the first crate home, then Down
   // puts the second one home. The worker must have room behind each crate.
+  // pushRev 5 (22 Dec 2026): the gold crate holds the shutter open. Right twice, then back round and Up twice.
+  if (!prePatternDec22Pinned()) return (
+    <div style={{ width: 264, maxWidth: "100%" }}>
+      <HeaveBoard
+        cols={6}
+        walls={INTRO_ROOM.walls}
+        targets={INTRO_ROOM.targets}
+        crates={INTRO_ROOM.crates}
+        gates={INTRO_ROOM.gates}
+        goldCrate={1}
+        pusher={13}
+        facing="R"
+        square
+        bare
+      />
+    </div>
+  );
   if (redesign) return (
     <div style={{ width: 264, maxWidth: "100%" }}>
       <Board
@@ -161,14 +208,20 @@ function IntroExample() {
 
 /** The room's win ends with every mark glowing and the worker's two hops (ms after the last crate settles). */
 const PUSH_ROOM_HOP_MS = 360;
+/** How long the thing in a shutter's way stays ringed after a refused push. */
+const PUSH_HELD_MS = 900;
 /** The room's loss: the lost crates turn red and pulse, the worker sags. */
 const PUSH_ROOM_LOSS_MS = 900;
+/** The signed finishes' lengths from pushRev 5 (Dec 2026 looks build). */
+const HEAVE_FINISH_MS = { win: 3800, loss: 3200 };
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: PuzzleStageProps) {
   const walls = puzzle.type === "push" ? puzzle.walls : [];
   const targets = puzzle.type === "push" ? puzzle.targets : [];
   const startCrates = puzzle.type === "push" ? puzzle.crates : [];
   const startPusher = puzzle.type === "push" ? puzzle.pusher : 0;
+  // pushRev 5 (22 Dec 2026): the shutters and the gold crate that holds one open.
+  const shutters = useMemo(() => (puzzle.type === "push" ? pushShutters(puzzle) : undefined), [puzzle]);
   // The Pattern redesign (pushRev 4): Undo is kept in the log as a `Z` and costs a move (older stamps: a move list).
   const undoCosts = pushUndoCosts(puzzle);
   const [moves, setMoves] = useStageState<SlideDir[]>(stateKey, "pushMoves", () => []);
@@ -180,8 +233,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   const [moveFx, setMoveFx] = useState(false);
 
   const log = useMemo(
-    () => (undoCosts ? replayPushLog(walls, targets, startPusher, startCrates, moves as PushLogStep[]) : null),
-    [undoCosts, walls, targets, startPusher, startCrates, moves],
+    () => (undoCosts ? replayPushLog(walls, targets, startPusher, startCrates, moves as PushLogStep[], shutters) : null),
+    [undoCosts, walls, targets, startPusher, startCrates, moves, shutters],
   );
   const replay = useMemo(
     () => log ?? replayPush(walls, targets, startPusher, startCrates, moves),
@@ -198,7 +251,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
     goldHome ? `${replay.cratesOnTargets} / ${targets.length} home · Gold crate on its mark` : undefined,
   );
   // The Pattern overhaul (15 Nov 2026, display only): par, the fewest pushes, looked up from the dealt layout.
-  const par = useMemo(() => (puzzle.type === "push" ? pushParFor(puzzle) : null), [puzzle]);
+  const par = useMemo(() => (puzzle.type === "push" ? (puzzle.par ?? pushParFor(puzzle)) : null), [puzzle]);
   // Stage 3 (display only, no stamp): the stuck hint on the levels that have it (Easy, Normal): a crate on a square
   // it can never leave for a mark is tinted, and the push that put it there plays push.stuck.
   // The Pattern redesign (pushRev 4, display only): a crate cornered off every mark is stuck for good at every level.
@@ -222,10 +275,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
     onSubmit(encodePushMoves(moves));
   }, [replay.solved, full, moves, locked, onSubmit]);
 
+  const [held, setHeld] = useState<"worker" | number | null>(null);
+  const heldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (heldTimer.current && clearTimeout(heldTimer.current)), []);
+  const ending = useLookFinish("push", !shutters);
   const step = (dir: SlideDir) => {
-    if (locked || submitted.current || full || replay.solved) return;
-    const result = movePusher(replay.state, dir, new Set(walls));
-    if (!result.moved) return puzzleReject();
+    if (locked || submitted.current || full || replay.solved || ending) return;
+    const result = movePusher(replay.state, dir, new Set(walls), shutters);
+    if (!result.moved) {
+      // The push would shut a shutter on something: ring what is in the way for a moment.
+      if (result.heldBy !== undefined) {
+        setHeld(result.heldBy);
+        if (heldTimer.current) clearTimeout(heldTimer.current);
+        heldTimer.current = setTimeout(() => setHeld(null), PUSH_HELD_MS);
+      }
+      return puzzleReject();
+    }
+    setHeld(null);
     const home = cratesOnTargets(result.state.crates, targets);
     soundCue(result.pushed ? "push.push" : "push.step");
     if (home > replay.cratesOnTargets && home < targets.length) soundCue("push.home");
@@ -245,7 +311,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
     setMoves((current) => [...current, dir]);
   };
 
-  const swipe = useSwipe(step, { disabled: locked || full || replay.solved });
+  const swipe = useSwipe(step, { disabled: locked || full || replay.solved || ending !== null });
 
   const undo = () => setMoves((current) => current.slice(0, -1));
   // pushRev 4: an Undo puts the last step back and is logged, costing a move (the "+1 move" chip pops).
@@ -277,7 +343,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   useGameKeys((kind, key, event) => {
     const used = key === "z" || key === "Backspace" || key === "r";
     if (!used || kind !== "down" || event.repeat) return used;
-    if (locked || full || replay.solved || !moves.length) return true;
+    if (locked || full || replay.solved || ending || !moves.length) return true;
     if (undoCosts && !log?.kept.length) return true;
     if (key === "r") resetMoves();
     else undoMove();
@@ -311,10 +377,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   );
   // The win plays from the solve itself (the frame's handler then only says how long is left), so it plays on any screen.
   useEffect(() => {
-    if (undoCosts && replay.solved) startWin(prefersReducedMotion());
-  }, [undoCosts, replay.solved, startWin]);
+    if (undoCosts && !shutters && replay.solved) startWin(prefersReducedMotion());
+  }, [undoCosts, shutters, replay.solved, startWin]);
   useBoardFinish(
-    undoCosts
+    undoCosts && !shutters
       ? {
           win: (ctx) => {
             startWin(ctx.reduced);
@@ -341,12 +407,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
       const solution = decodePushSolution(priv?.solution ?? "");
       const pushes = kind === "win" ? solution : solution.slice(0, Math.max(0, solution.length - 2));
       setMoveFx(false);
-      setMoves(walkPushSolution(walls, startPusher, startCrates, pushes));
+      setMoves(walkPushSolution(walls, startPusher, startCrates, pushes, shutters));
     };
     return () => {
       delete w.__duelzFinishSetup;
     };
-  }, [undoCosts, walls, startPusher, startCrates, setMoves]);
+  }, [undoCosts, walls, startPusher, startCrates, setMoves, shutters]);
   // The loss marks the cornered crates (crossed through); with none cornered, every crate off a mark.
   const doomed = useMemo(() => {
     if (finish?.kind !== "loss") return undefined;
@@ -356,6 +422,58 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   }, [finish?.kind, replay.state.crates, targets, dead]);
 
   if (puzzle.type !== "push") return null;
+
+  const idle = locked || full || replay.solved || ending !== null;
+  if (shutters)
+    return (
+      <LookStage
+        look="push"
+        polish="push"
+        data-push-level={puzzleLevel(puzzle)}
+        data-ending={ending?.kind}
+        wall={<div className="hv-wall" />}
+        count={
+          <PlayCount>
+            <span>{counted} {counted === 1 ? "move" : "moves"}</span>
+            {par ? <span>Par {par}</span> : null}
+          </PlayCount>
+        }
+        spoken={
+          <p className="sr-only" role="status" aria-live="polite" data-push-home={replay.cratesOnTargets}>
+            {replay.cratesOnTargets} of {targets.length} crates home
+          </p>
+        }
+        actions={
+          <>
+            {/* The arrow keys, and arrows for a screen reader: the signed screen is played by swipe alone. */}
+            <div className="look-spoken">
+              <ArrowPad modeSwitch={false} onPress={step} disabled={idle} />
+            </div>
+            <PlayActions>
+              <CornerButton icon="undo" label="Undo" disabled={idle || !log?.kept.length} onClick={undoMove} data-push-dock="undo" />
+              <CornerButton icon="reset" label="Reset" disabled={idle || !log?.kept.length} onClick={resetMoves} data-push-dock="reset" />
+            </PlayActions>
+          </>
+        }
+      >
+        <div className="hv-play" ref={arenaRef} style={{ touchAction: "none" }} {...swipe}>
+          <HeaveBoard
+            walls={walls}
+            targets={targets}
+            crates={replay.state.crates}
+            pusher={replay.state.pusher}
+            cols={PUSH_COLS}
+            gates={shutters.gates}
+            goldCrate={shutters.gold}
+            facing={log?.kept.at(-1) as SlideDir | undefined}
+            square={puzzleLevel(puzzle) === "easy"}
+            stuck={stuck}
+            held={held}
+            finish={ending}
+          />
+        </div>
+      </LookStage>
+    );
 
   return (
     <div
@@ -532,7 +650,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
   const emptyMarks = mine ? puzzle.targets.filter((cell) => !mine.state.crates.includes(cell)) : [];
 
   // The key numbers, from the stored grade.
-  const par = storedNumber(myExtra, "minPushes") ?? puzzle.minPushes ?? (solution.length || null);
+  const par = storedNumber(myExtra, "minPushes") ?? puzzle.par ?? puzzle.minPushes ?? (solution.length || null);
   const pushes: number | null = redesign
     ? (storedNumber(myExtra, "movesCounted") ?? (mine && "counted" in mine ? (mine.counted as number) : null))
     : (storedNumber(myExtra, "pushes") ?? mine?.pushes ?? null);
@@ -547,24 +665,36 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
   const solutionBoard = (
     <div className="push-reveal-space">
       <div ref={shown === "solution" ? boardRef : undefined} className="push-reveal-board" data-push-reveal-step={at} style={fitStyle}>
-        <Board walls={puzzle.walls} targets={puzzle.targets} crates={crates} pusher={pusherCell} facing={lastPush?.dir} gold={gold} look={look} />
+        {pushShutters(puzzle) ? (
+          <>
+            <HeavePicture puzzle={puzzle} crates={crates} pusher={pusherCell} facing={lastPush?.dir} />
+            {/* A new node each step: the reveal fits its boards again when one lands, and a canvas adds none itself. */}
+            <span key={at} hidden />
+          </>
+        ) : (
+          <Board walls={puzzle.walls} targets={puzzle.targets} crates={crates} pusher={pusherCell} facing={lastPush?.dir} gold={gold} look={look} />
+        )}
       </div>
     </div>
   );
   const yoursBoard = mine ? (
     <div className="push-reveal-space">
       <div ref={shown === "yours" || !available ? boardRef : undefined} className="push-reveal-board" data-push-yours-board={myCorrect ? "solved" : "unfinished"} style={fitStyle}>
-        <WarehouseBoard
-          walls={puzzle.walls}
-          targets={puzzle.targets}
-          crates={mine.state.crates}
-          pusher={mine.state.pusher}
-          cols={PUSH_COLS}
-          cells={PUSH_CELLS}
-          gold={gold}
-          missed={myCorrect ? undefined : { crates: missedCrates, marks: emptyMarks }}
-          look={look}
-        />
+        {pushShutters(puzzle) ? (
+          <HeavePicture puzzle={puzzle} crates={mine.state.crates} pusher={mine.state.pusher} missed={myCorrect ? undefined : { crates: missedCrates, marks: emptyMarks }} />
+        ) : (
+          <WarehouseBoard
+            walls={puzzle.walls}
+            targets={puzzle.targets}
+            crates={mine.state.crates}
+            pusher={mine.state.pusher}
+            cols={PUSH_COLS}
+            cells={PUSH_CELLS}
+            gold={gold}
+            missed={myCorrect ? undefined : { crates: missedCrates, marks: emptyMarks }}
+            look={look}
+          />
+        )}
       </div>
     </div>
   ) : null;
@@ -607,7 +737,11 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
       ) : (
         <div className="push-reveal-space">
           <div ref={boardRef} className="push-reveal-board" style={fitStyle}>
-            <Board walls={puzzle.walls} targets={puzzle.targets} crates={puzzle.crates} pusher={puzzle.pusher} gold={gold} look={look} />
+            {pushShutters(puzzle) ? (
+              <HeavePicture puzzle={puzzle} crates={puzzle.crates} pusher={puzzle.pusher} />
+            ) : (
+              <Board walls={puzzle.walls} targets={puzzle.targets} crates={puzzle.crates} pusher={puzzle.pusher} gold={gold} look={look} />
+            )}
           </div>
         </div>
       )}
@@ -658,4 +792,5 @@ export const pushPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: HEAVE_FINISH_MS, Box: HeaveBox }),
 };

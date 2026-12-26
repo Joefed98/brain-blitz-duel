@@ -3,6 +3,8 @@
  * reef starts with 86 bubbles on every seed (9 rows of 10 and 9, chests included), so the core is full at 86 bubbles
  * cleared. bubbleRev 11's 95-bubble reef is still proved below (older stamps replay exactly).
  * Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): the case follows the dealt stamp.
+ * Changed 22 Dec 2026 (routine consequence of bubbleRev 16): the case is bubbleRev 16's (coral roots, Stage 1); every
+ * assertion about bubbleRev 12's play, the mine and bubbleRev 10 and 11 still runs in `extra`.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
@@ -27,8 +29,12 @@ import {
   BUB_V11_MINE_POPS,
   BUB_V11_REEF,
   BUB_V11_SPEED_FULL_LEFT,
+  BUB_REV_LAGOON,
+  BUB_REV_ROOTS,
+  BUB_V16_LEVELS,
   type BubState,
 } from "../../src/lib/arcade/bubble";
+import { BUBBLE_DEAL_V16 } from "../../src/lib/duel/bubbleDealV16.server";
 import { TICKS_PER_SECOND } from "../../src/lib/arcade/engine";
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { caseEntry, type StdCase } from "./entry";
@@ -55,16 +61,27 @@ function shrunk(v: number): BubState {
 const clearedAt = (endedTick: number, patch: Partial<BubState> = {}): BubState =>
   played({ grid: played().grid.map(() => 0), cleared: true, endedTick, tick: endedTick, popped: BUB_V11_REEF, ...patch });
 
+const game16 = bubbleGameFor(BUB_REV_ROOTS);
+const start16 = game16.init(BUBBLE_DEAL_V16.normal[0]!) as BubState;
+const TOTAL16 = start16.origTotal!;
+const played16 = (patch: Partial<BubState> = {}): BubState => ({ ...start16, acted: 1, tick: 600, ...patch });
+
 export const stdCase: StdCase = {
-  game,
-  fullAt: REEF,
-  perfect: () => clearedAt(BUB_RUN_TICKS - BUB_V11_SPEED_FULL_LEFT, { chests: 6, banks: BUB_V11_BANK_PER * BUB_V11_BANK_MAX, combos: 15 }),
-  idle: () => played(),
-  // Below the whole reef: its net shrink. From the whole reef on (a check-only state, no clear bonus): a quarter of the
-  // bubbles burst, 4v popped with the reef as it started.
-  core: (v) => (v < REEF ? shrunk(v) : played({ popped: 4 * v })),
+  game: game16,
+  fullAt: TOTAL16,
+  perfect: () => played16({ cleared: true, origCleared: TOTAL16, chests: 6, shots: BUB_V16_LEVELS.normal.par }),
+  idle: () => played16(),
+  core: (v) => played16({ origCleared: Math.min(TOTAL16, v) }),
   older: () => bubbleGameFor(BUB_REV_BLAST).init(SEED),
   extra(ok) {
+    // bubbleRev 15 (dealt before): its own six parts, still 200 in all.
+    const old15 = bubbleGameFor(BUB_REV_LAGOON).init(SEED) as BubState;
+    ok(bubbleStdParts(old15)!.length === 6 && bubbleStdParts(old15)!.reduce((n, p) => n + p.max, 0) === 200, "bubbleRev 15 keeps its six parts to 200");
+    ok(game.score(clearedAt(BUB_RUN_TICKS - BUB_V11_SPEED_FULL_LEFT, { chests: 6, banks: BUB_V11_BANK_PER * BUB_V11_BANK_MAX, combos: 15 })) === 200, "bubbleRev 12's perfect run is 200");
+    for (let v = 0; v <= REEF + 4; v++) {
+      const s = v < REEF ? shrunk(v) : played({ popped: 4 * v });
+      ok(part(s, "core") === Math.floor((120 * Math.min(v, REEF)) / REEF), `bubbleRev 12's core at ${v} bubbles`);
+    }
     ok(game.init(SEED).startCount === REEF, `the reef starts with ${REEF} bubbles`);
     for (let seed = 1; seed <= 200; seed++) {
       const s = game.init(seed) as BubState;

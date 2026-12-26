@@ -1,0 +1,214 @@
+/*
+ * The December 2026 looks build, Logic part C: what the six play screens share (src/puzzles/logicC/LookStage.tsx). The stage
+ * fills the play space; the count stands in bold white straight on the background, 21 px under the header; the board fills
+ * the space down to the buttons, which are never full width. Each game's own sheet sets the tokens:
+ *   --look-bg            the play screen's background, top to bottom
+ *   --look-btn-top / -mid / -foot / -ledge / -rim / -ink   the buttons
+ */
+[data-puzzle-play]:has([data-look]) > .screen-background {
+  background: var(--look-screen, #152137); /* design-lint-ignore: game art (the signed background) */
+  transition: filter 600ms ease-out;
+}
+/* The home bar's own strip still ends in the screen edge's colour, each row within 2 of the next (a light background takes a longer
+   fade, --look-foot); nothing without one. */
+[data-puzzle-play]:has([data-look]) > .screen-background::after {
+  background:
+    linear-gradient(to bottom, var(--screen-edge) env(safe-area-inset-top, 0px), transparent) top / 100% calc(env(safe-area-inset-top, 0px) * 2.6) no-repeat,
+    linear-gradient(to top, var(--screen-edge) 1px, transparent) 0 calc(100% + 1px) / 100% calc(env(safe-area-inset-bottom, 0px) * var(--look-foot, 1.5) + 1px) no-repeat;
+}
+[data-puzzle-play]:has([data-look]) > .screen-background::before {
+  display: none;
+}
+[data-puzzle-play]:has([data-look-end="loss"]) > .screen-background {
+  filter: brightness(0.86);
+}
+/* The board stands on the game's own background: the frame's tray keeps its box (the frame measures it), undrawn. */
+[data-game-region]:has([data-look]) > [data-game-tray][data-game-tray] {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+/* 3 px lower than other puzzles' play space, for the buttons' ledge (still 13 px clear of the screen's foot). */
+[data-frame="puzzle"]:has([data-look]) > [data-game-region] {
+  margin-top: 0;
+  margin-bottom: -3px;
+  /* The buttons' own shadow falls past the play space's foot, never cut off there. */
+  overflow: visible;
+  clip-path: inset(0 0 -13px);
+}
+
+.look-stage[data-look],
+.game-column .look-stage[data-look][data-stage-column] {
+  --stage-gap: 0px;
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-family: var(--jz-font, inherit);
+}
+/* The older solve glow has no place on these looks: each finish has its own still last frame. */
+.look-stage[data-look] > .logic-calm-glow {
+  display: none;
+}
+.look-scenery {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* The shared count (components/frame/Placement.tsx), 3 px lower than its strip as the signed sheets have it. */
+.look-stage[data-look] > .play-count {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+.look-count {
+  position: relative;
+  top: 2.5px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--jz-white);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 800;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45); /* design-lint-ignore: the count over a game's background */
+}
+.game-column .look-stage[data-stage-column] > [data-game-arena="logic"].look-arena,
+.look-arena {
+  position: absolute;
+  top: var(--look-arena-top, 36px);
+  bottom: var(--look-arena-bottom, 56px);
+  left: var(--look-arena-x, 0);
+  right: var(--look-arena-x, 0);
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+.game-column .look-stage[data-stage-column] > .look-actions,
+.look-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--look-actions-bottom, 4px);
+  height: var(--look-btn-h, 49px);
+  margin: 0;
+  padding: 0;
+}
+.look-actions > .play-actions {
+  height: 100%;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--look-actions-gap, 16px);
+  padding-inline: 0;
+}
+/* The shared button's own colours, from the game's tokens; its amber is the shared gold. */
+.look-actions .look-btn {
+  --pb-top: var(--look-btn-top);
+  --pb-foot: var(--look-btn-foot);
+  --pb-lip: var(--look-btn-ledge);
+  --pb-ink: var(--look-btn-ink, #ffffff); /* design-lint-ignore: game art */
+}
+.look-actions .look-btn,
+[data-puzzle-surface] .look-actions .look-btn[data-puzzle-action] {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--look-btn-w, 108px);
+  min-width: 0;
+  height: 100%;
+  min-height: 0 !important;
+  max-width: none;
+  padding: 0;
+  border: 0 !important;
+  border-radius: var(--look-btn-r, 8px) !important;
+  /* A bright line along its top and down most of its left side, joined by a facet cut across that corner, a darker facet
+     cut across the opposite one, over the button's own fall of colour. */
+  background:
+    linear-gradient(135deg, transparent 5.8px, color-mix(in srgb, var(--look-btn-rim, #83a2b6), white 14%) 6.3px 6.9px, transparent 7.3px) 0 0 / 10px 10px no-repeat,
+    linear-gradient(315deg, transparent 5.7px, color-mix(in srgb, var(--look-btn-ledge, #244964) 70%, transparent) 6px 6.9px, transparent 7.2px) 100% 100% / 10px 10px no-repeat,
+    linear-gradient(var(--look-btn-rim, #83a2b6) 0 0) 9.5px 0 / calc(100% - 18.5px) 2px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--look-btn-rim, #83a2b6) 64%, transparent) 0 0) 0 9px / 2px 57% no-repeat,
+    linear-gradient(180deg, var(--look-btn-top, #55809c), var(--look-btn-mid, #346889) 45%, color-mix(in srgb, var(--look-btn-mid, #346889), white 2%) 64%, var(--look-btn-foot, #336484)) !important; /* design-lint-ignore: game art (the signed buttons) */
+  box-shadow:
+    inset 0 -1px 0 color-mix(in srgb, var(--look-btn-ledge, #244964) 38%, transparent),
+    inset -1px 0 0 color-mix(in srgb, var(--look-btn-ledge, #244964) 72%, transparent),
+    inset -2px 0 0 color-mix(in srgb, var(--look-btn-ledge, #244964) 34%, transparent),
+    0 1px 0 var(--look-btn-ledge, #244964),
+    0 2px 0 color-mix(in srgb, var(--look-btn-ledge, #244964), black 22%),
+    0 3px 0 color-mix(in srgb, var(--look-btn-ledge, #244964), black 10%),
+    0 4px 0 color-mix(in srgb, var(--look-btn-ledge, #244964), black 22%),
+    0 6px 6px rgb(0 0 0 / 0.35) !important; /* design-lint-ignore: game art (the signed buttons) */
+  color: var(--look-btn-ink, #ffffff) !important; /* design-lint-ignore: game art */
+  font-family: var(--jz-font, inherit);
+  font-size: 15.6px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 200ms ease-out, transform 80ms ease-out;
+}
+/* A mode switched on: the same button in amber with dark words. */
+.look-actions .look-btn[data-on] {
+  --look-btn-top: #ffdb84; /* design-lint-ignore: game art (the signed amber button) */
+  --look-btn-mid: #ffd26e; /* design-lint-ignore: game art */
+  --look-btn-foot: #edc567; /* design-lint-ignore: game art */
+  --look-btn-ledge: #a38b4f; /* design-lint-ignore: game art */
+  --look-btn-rim: #ffe9b8; /* design-lint-ignore: game art */
+  --look-btn-ink: #16213a; /* design-lint-ignore: game art */
+}
+.look-btn > .look-btn-face {
+  position: relative;
+  top: 1.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+/* The words stay words (the shared puzzle surface draws Undo and Reset as icons). */
+[data-puzzle-surface] .look-btn[data-puzzle-action][data-puzzle-icon] {
+  -webkit-text-fill-color: currentColor;
+}
+[data-puzzle-surface] .look-btn[data-puzzle-action][data-puzzle-icon]::before {
+  display: none;
+}
+.look-actions .look-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+/* Nothing to undo yet: the same button in full white, as the signed start pictures draw it; it is quieter only under a loss. */
+.look-actions .look-btn:disabled {
+  cursor: default;
+  opacity: 1;
+}
+[data-look-end="loss"] .look-actions .look-btn:disabled > .look-btn-face {
+  opacity: 0.62;
+}
+[data-look-end="loss"] .look-actions .look-btn {
+  filter: brightness(0.58) saturate(1.15);
+}
+[data-look-end="win"] .look-actions .look-btn > .look-btn-face {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .look-actions .look-btn,
+  [data-puzzle-play]:has([data-look]) > .screen-background {
+    transition: none;
+  }
+}

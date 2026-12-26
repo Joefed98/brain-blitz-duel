@@ -20,6 +20,7 @@ import {
 import { stdFinal } from "./arcadeStandard";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
 import { ANG_PER_RAD, iatan2, icos, isin, isqrt, TRIG_ONE } from "./trig";
+import { isSwingRace, isSwingRaceState, SR, swingRaceCount, swingRaceGameFor, type SwingRaceFields } from "./swingRace";
 
 /* ============================== Constants ============================== */
 
@@ -552,6 +553,8 @@ export interface SwingState extends Body, BandFields {
   lvl?: SwingLevel;
   /** swingRev 19 only (the ladder, D5 23 Nov 2026): the marker; the level's rev-19 rules (SWING_V19_LEVELS) apply. */
   ladder?: number;
+  /** swingRev 21 only (the race through the jungle, 22 Dec 2026): its own fields (swingRace.ts, its whole sim). */
+  race?: SwingRaceFields;
   tick: number;
   rng: number;
   camX: number;
@@ -861,7 +864,8 @@ function stepHazards(s: SwingState, tick: number): number {
 }
 
 export function swingMetres(s: SwingState): number {
-  return Math.max(0, Math.trunc((s.maxX - START_X) / METRE));
+  // (swingRev 21: from its own start.)
+  return Math.max(0, Math.trunc((s.maxX - (s.race ? s.race.startX : START_X)) / METRE));
 }
 
 /** swingRev 4: 120 × metres ÷ 500 + a point a star (130 max unfinished); reaching 500 m adds 20. */
@@ -885,6 +889,7 @@ function score(state: SwingState): number {
 
 export function swingExtra(s: SwingState) {
   return {
+    ...(isSwingRaceState(s) ? { race: swingRaceCount(s) } : {}),
     metres: swingMetres(s),
     survived: s.ended !== 2,
     survivedSeconds: s.tick / 60,
@@ -892,7 +897,7 @@ export function swingExtra(s: SwingState) {
     ...(s.rev === SWING_REV ? { stars: s.stars ?? 0, starTotal: swingStarTotal(s), cause: s.cause ?? 0 } : {}),
     ...(s.expand ? swingFeatureCounts(s) : {}),
     ...(s.assault ? swingAssaultCounts(s) : {}),
-    ...(s.slide ? swingSlideCounts(s) : {}),
+    ...(s.slide && !s.race ? swingSlideCounts(s) : {}),
   };
 }
 
@@ -964,6 +969,11 @@ export function swingCheckpoint(state: SwingState): SwingCheckpoint {
   if (state.slide) values.push(state.slide, state.slideLock ?? 0, state.streak ?? 0, state.streakAt ?? 0, state.streakPaid ?? 0, state.bestHook ?? -1, ...state.anchors.filter((_, i) => (state.sliders ?? []).some((sl) => sl.i === i)).map((a) => a.x));
   // swingRev 19 (the ladder): its marker, after every earlier value (so every older checksum is unchanged).
   if (state.ladder) values.push(state.ladder);
+  // swingRev 21 (the race): its own values, last.
+  if (state.race) {
+    const r = state.race;
+    values.push(21, state.vx, state.vy, state.len, state.reelLeft, state.ledgeOn ?? -1, state.ledgeHold ?? 0, state.respawn ?? 0, state.restarts ?? 0, state.caught ?? 0, state.chaseX ?? 0, state.chaseY ?? 0, state.slideLock ?? 0, r.home.ring, r.home.ledge, r.best, r.finishTick ?? 0, r.want, r.safeTo, r.camV);
+  }
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -1126,6 +1136,8 @@ const dragonGameV2 = { ...swingGame, init: initDragonsV2 };
 const dragonGameV3 = { ...swingGame, init: initDragonsV3 };
 const chaseGameV4 = { ...swingGame, init: initV4 };
 export function swingGameFor(rev?: number, level?: unknown): typeof swingGame {
+  // (swingRev 21, the race through the jungle: swingRace.ts.)
+  if (isSwingRace(rev)) return swingRaceGameFor(level, rev) as typeof swingGame;
   // (swingRev 19, the ladder: the puzzle's stored level, Normal when absent.)
   if (rev === 20) {
     const game = swingLadderGame(swingLadderLevel(level));
@@ -1473,6 +1485,7 @@ export function swingWorldH(state: { worldH?: number }): number {
 }
 /** The world height (px) a stored round's swingRev plays in. */
 export function swingWorldHFor(rev?: number | null): number {
+  if (isSwingRace(rev)) return SR.worldH;
   if (rev === SWING_REV_EXPAND || rev === SWING_REV_ASSAULT || rev === SWING_REV_REWORK || rev === SWING_REV_DARK || rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === 20 || rev === SWING_REV_LADDER) return SWING_V13_H;
   return rev === SWING_REV_TALL || rev === SWING_REV_TARGET || rev === SWING_REV_STRICT ? SWING_TALL_H : SWING_WORLD_H;
 }
@@ -1853,6 +1866,7 @@ export function swingWorldW(state: { worldW?: number }): number {
 }
 /** The world width (px) a stored round's swingRev plays in. */
 export function swingWorldWFor(rev?: number | null): number {
+  if (isSwingRace(rev)) return SR.viewW;
   return rev === SWING_REV_EXPAND || rev === SWING_REV_ASSAULT || rev === SWING_REV_REWORK || rev === SWING_REV_DARK || rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === 20 || rev === SWING_REV_LADDER ? SWING_V13_W : SWING_WORLD_W;
 }
 /**
@@ -1860,6 +1874,7 @@ export function swingWorldWFor(rev?: number | null): number {
  * world's own height, or for swingRev 13's 450-wide view the height that keeps its shape (731).
  */
 export function swingRevealHFor(rev?: number | null): number {
+  if (isSwingRace(rev)) return Math.round((SR.worldH * SWING_WORLD_W) / SR.viewW);
   return rev === SWING_REV_EXPAND || rev === SWING_REV_ASSAULT || rev === SWING_REV_REWORK || rev === SWING_REV_DARK || rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === 20 || rev === SWING_REV_LADDER ? Math.round((SWING_V13_H * SWING_WORLD_W) / SWING_V13_W) : swingWorldHFor(rev);
 }
 
@@ -4437,6 +4452,7 @@ export function swingStall(s: Pick<SwingState, "lvl">): number {
 }
 
 export function swingStreakNow(s: SwingState): number {
+  if (s.race) return s.streak ?? 0;
   if (!s.slide || s.tick - (s.streakAt ?? 0) > swingStall(s)) return 0;
   return s.streak ?? 0;
 }

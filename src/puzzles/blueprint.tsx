@@ -8,13 +8,14 @@
  * the clue, so nothing here is secret; the phone never sends a score.
  *
  * Easy draws the player's own shadows live. From Normal up they show the last Check and go stale after a move; a missed
- * Check costs 5. On Normal and Hard one lamp a puzzle: a tap on a shadow card lights it and that view stays live.
+ * Check costs 5 (blueprintRev 1 only; time alone from blueprintRev 2). On Normal and Hard one lamp a puzzle: a tap on a shadow card lights it and that view stays live.
  *
  * The look is Joe's signed round-3 mockup (PR 752): the shadow cards over a drafting sheet, the lit cubes on a navy plate
  * on a walnut block, drawn in 3D on src/lib/three (games/blueprint3d.ts) where the device allows and in 2D otherwise
  * (blueprintScene.ts), the same picture by the same isometric camera; the cards, labels, column outline and readout are
  * SVG and DOM over it. The figure is the cubes used with par at its right.
  */
+import { CostLabel } from "@/components/puzzles/CostLabel";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 
 import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
@@ -51,6 +52,13 @@ import { blueprintBoardWanted, loadBlueprintBoard } from "@/lib/three/blueprintB
 import { BP_MARGIN, BP_PLATE, BP_PLINTH, bpIso, type BlueprintBoardView } from "@/lib/three/blueprintBoardTypes";
 import { markWebglFailed } from "@/lib/three/gate";
 import { blueprintLayout, blueprintPick, blueprintSpec, bpCardX, drawBlueprintBuild, drawBlueprintSheet, type BpBuildState, type BpLayout } from "./blueprintScene";
+import { BLUEPRINT_FINISH_MS, BlueBoard, blueLayout } from "@/components/puzzles/pattern/looks/blueprintLook";
+import { blueprintLine } from "@/components/puzzles/pattern/looks/boxLines";
+import { BlueprintBox } from "@/components/puzzles/pattern/looks/blueprintBox";
+import { PlayCount } from "@/components/frame/Placement";
+import { clockOutcome, LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
+import { blueprintCheckedRules } from "@/lib/duel/blueprint";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./blueprint.css";
 
@@ -513,6 +521,10 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   const [, setTick] = useState(0);
   const submitted = useRef(false);
   const framed = usePuzzleFrameOn();
+  /** The December 2026 look: blueprintRev 2's live round. The platform's quarter turns are the camera's alone. */
+  const look = Boolean(deal && blueprintCheckedRules(deal)) && framed;
+  const [turn, setTurn] = useState(0);
+  const clock = useFinishClock("blueprint", BLUEPRINT_FINISH_MS);
 
   const encoded = encodeBlueprintLog(events);
   useEffect(() => {
@@ -575,6 +587,16 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     const ok = blueprintMatches(heights, deal).every(Boolean);
     bpSound(ok ? "blueprint.match" : deal.live ? "blueprint.check" : "blueprint.miss", 0.55);
   };
+  /** Every cube off, each as its own move, so the log reads as it always has; Undo puts them back one at a time. */
+  const reset = () => {
+    if (!playing || !deal || cubes === 0) return;
+    const t = at();
+    const off: Move[] = heights.flatMap((h, c) => Array.from({ length: h }, () => ({ k: "-" as const, c })));
+    setEvents([...events, ...off.map((m) => ({ ...m, t }))]);
+    setHist([...hist, ...off]);
+    setSel(null);
+    bpSound("blueprint.lift", 0.5);
+  };
   const light = (v: BlueprintView) => {
     if (!playing || !deal || !deal.lamp || walk?.lamp != null) return;
     setEvents([...events, { k: "l", v, t: at() }]);
@@ -610,7 +632,7 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   const nowMs = performance.now();
   const dropK = drop ? (nowMs - drop.at) / DROP_MS : 1;
   const finishLive = !!finish && nowMs - finish.at < (finish.kind === "win" ? WIN_MS : LOSS_MS) + 200;
-  const moving = dropK < 1 || finishLive;
+  const moving = !look && (dropK < 1 || finishLive);
   useEffect(() => {
     if (!moving) return;
     let raf = 0;
@@ -645,7 +667,8 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     return () => ro.disconnect();
   }, [framed]);
 
-  useBoardFinish({
+  // The look's own finish is the shared round end's (`clock`).
+  useBoardFinish(look ? {} : {
     win: (fin) => {
       lightBoardFinish(fin);
       setFinish({ kind: "win", at: performance.now(), reduced: fin.reduced });
@@ -660,8 +683,26 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   });
 
   const lost = finish?.kind === "loss";
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    // The looks build's own frames (scripts/shots/pattern-a-looks.ts): a stack part way, one column short, or full.
+    const w = window as unknown as { __joulzLook?: (scene: string, full: { stack?: number[] }) => void };
+    w.__joulzLook = (scene, full) => {
+      const stack = full.stack ?? [];
+      const adds = stack.flatMap((h, c) => Array.from({ length: h }, () => c));
+      const lastCol = adds[adds.length - 1]!;
+      const put = scene === "solved" ? adds : scene === "near" ? adds.filter((c) => c !== lastCol) : adds.slice(0, Math.ceil(adds.length * 0.65));
+      const t = at();
+      setEvents([...(deal?.lamp && scene !== "start" ? [{ k: "l" as const, v: 0 as const, t }] : []), ...put.map((c) => ({ k: "+" as const, c, t })), ...(scene === "near" ? [{ k: "c" as const, t }] : [])]);
+      setHist(put.map((c) => ({ k: "+" as const, c })));
+      setSel(scene === "mid" ? put[put.length - 1]! : null);
+    };
+    return () => {
+      delete w.__joulzLook;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useFrameFigure(
-    deal
+    deal && !look
       ? {
           value: cubes,
           unit: cubes === 1 ? "cube" : "cubes",
@@ -672,6 +713,12 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
       : null,
   );
 
+  const lookX = useMemo(() => {
+    if (!look || !box || !deal) return null;
+    const region = space.current;
+    if (!region) return null;
+    return blueLayout(deal.n, deal.hm, deal.views, Math.min(460, box.w + 24), region.clientHeight);
+  }, [look, box, deal?.n, deal?.hm, deal?.views]); // eslint-disable-line react-hooks/exhaustive-deps
   const X = useMemo(() => (box && deal ? blueprintLayout(deal.n, deal.hm, deal.views, box.w, box.h) : null), [box, deal?.n, deal?.hm, deal?.views]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!deal || !walk) return null;
 
@@ -681,6 +728,66 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   const canRemove = sel !== null && (heights[sel] ?? 0) > 0;
   const stale = mode === "stale";
   const status = won ? "Shadows match" : lost ? "Not matched" : `${cubes} ${cubes === 1 ? "cube" : "cubes"}, par ${deal.par}`;
+  if (look)
+    return (
+      <div className="blue-stage" data-blu-look="dec24" data-stage-column="0" data-blu-stage="" data-level={deal.level ?? "normal"} data-small={lookX && lookX.w < 384 ? "" : undefined} data-blu-cubes={cubes} data-blu-checks={walk.checks}>
+        <PlayCount>
+          <span>
+            {cubes} {cubes === 1 ? "cube" : "cubes"}
+          </span>
+          <span>Par {deal.par}</span>
+        </PlayCount>
+        <div ref={space} className="blue-space" data-game-arena="fixed">
+          {lookX ? (
+            <div className="blue-place">
+              <BlueBoard
+                X={lookX}
+                deal={deal}
+                heights={heights}
+                atCheck={walk.atCheck}
+                stale={walk.moves > 0}
+                lamp={walk.lamp}
+                lamps={deal.lamp}
+                picked={playing && !clock ? sel : null}
+                turn={turn}
+                dropped={drop}
+                clock={clock}
+                onPick={playing ? pick : undefined}
+                onLamp={playing ? light : undefined}
+                onTurn={(by) => setTurn((q) => q + by)}
+              />
+              {clock || !playing
+                ? null
+                : ([-1, 1] as const).map((by) => (
+                    <LookButton key={by} className="blue-turn" data-puzzle-action="" data-blu-turn={by} aria-label={by < 0 ? "Turn the platform left" : "Turn the platform right"} style={{ top: Math.min(lookX.foot - (deal.n <= 3 ? 15 : 27), lookX.h - 57), ...(by < 0 ? { left: 19 } : { right: 19 }) }} onClick={() => setTurn((q) => q + by)}>
+                      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={by > 0 ? { transform: "scaleX(-1)" } : undefined}>
+                        <path d="M6 12.500c.4-3.200 5-5.300 10.500-5.300" stroke="#8fd0f7" strokeWidth="2.6" />
+                        <path d="M21.500 7.900c4.300 1 7 3.300 7 6 0 3.700-5 6.200-11.500 6.200h-6.500M14.600 14.800l-5.200 5.300 5.800 5.200" strokeWidth="3" />
+                      </svg>
+                    </LookButton>
+                  ))}
+            </div>
+          ) : null}
+        </div>
+        <LookActions className="blue-actions" data-blu-dock="" hidden={Boolean(clock)}>
+          <span className="sr-only" role="status">
+            {status}
+          </span>
+          <LookButton data-puzzle-action="" data-puzzle-icon="undo" data-blu-undo="" aria-label="Undo" disabled={!playing || hist.length === 0} onClick={undo}>
+            <LookIcon name="undo" size={27} />
+          </LookButton>
+          <LookButton className="blue-remove" data-puzzle-action="" data-blu-remove="" disabled={!playing || !canRemove} onClick={remove}>
+            Remove
+          </LookButton>
+          <LookButton className="blue-check" data-puzzle-action="" data-blu-check="" disabled={!playing || cubes === 0} onClick={check}>
+            Check
+          </LookButton>
+          <LookButton data-puzzle-action="" data-puzzle-icon="reset" data-blu-reset="" aria-label="Reset" disabled={!playing || cubes === 0} onClick={reset}>
+            <LookIcon name="back" size={27} />
+          </LookButton>
+        </LookActions>
+      </div>
+    );
   return (
     <div className="blu-stage" data-stage-column="2" data-blu-stage="" data-level={deal.level ?? "normal"} data-blu-finish={finish?.kind ?? (won ? "win" : undefined)} data-blu-cubes={cubes} data-blu-checks={walk.checks}>
       <div ref={space} className="blu-space">
@@ -712,7 +819,7 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
           <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M7 5 3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          Undo
+          <CostLabel word="Undo" cost="free" />
         </Button>
         <Button variant="secondary" size={50} className="blu-btn" data-blu-remove="" disabled={!playing || !canRemove} onClick={remove}>
           <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
@@ -804,6 +911,8 @@ function BlueprintReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
     return { heights: deal.stack ?? rp.heights, spare: null };
   }, [deal, rp]);
   const X = useMemo(() => (deal && w > 0 ? blueprintLayout(deal.n, deal.hm, deal.views, w, Math.round(Math.min(440, Math.max(320, w * 1.05)))) : null), [deal, w]);
+  // The December 2026 look's rounds show their own board, front to the viewer.
+  const lookX = useMemo(() => (deal && blueprintCheckedRules(deal) && w > 0 ? blueLayout(deal.n, deal.hm, deal.views, w, Math.round(Math.min(440, Math.max(320, w * 1.05)))) : null), [deal, w]);
   if (!deal || !rp || !shown) return null;
   const cubes = rp.heights.reduce((a, b) => a + b, 0);
   const secs = rp.finishMs != null ? Math.round(rp.finishMs / 1000) : null;
@@ -821,7 +930,9 @@ function BlueprintReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
       />
       <RevealPanel title={rp.finished ? "Your stack" : "A par stack"} testId="blueprint">
         <div ref={el} className="blu-reveal-board" data-blu-reveal="">
-          {X ? <BlueprintBoard X={X} deal={deal} heights={shown.heights} atCheck={shown.heights} mode="reveal" lamp={rp.lamp} lampFree={false} sel={null} spare={spareN > 0 ? shown.spare : null} three={false} /> : null}
+          {lookX ? (
+            <BlueBoard X={lookX} deal={{ ...deal, live: false }} heights={shown.heights} atCheck={shown.heights} stale={false} lamp={null} lamps={false} picked={null} spare={spareN > 0 ? shown.spare : null} turn={0} />
+          ) : X ? <BlueprintBoard X={X} deal={deal} heights={shown.heights} atCheck={shown.heights} mode="reveal" lamp={rp.lamp} lampFree={false} sel={null} spare={spareN > 0 ? shown.spare : null} three={false} /> : null}
         </div>
         <RevealCaption>{`${deal.n} × ${deal.n} base · par ${deal.par} cubes${spareN > 0 ? ` · ${spareN} spare` : ""} · same shadows for everyone`}</RevealCaption>
       </RevealPanel>
@@ -862,6 +973,7 @@ export const blueprintPuzzle: PuzzleDefinition = {
   Stage: BlueprintStage,
   Reveal: BlueprintReveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: BLUEPRINT_FINISH_MS, outcome: clockOutcome, Box: BlueprintBox, line: blueprintLine, boxParts: ["Finish", "Speed", "Par"] }),
 };
 
 /** The definition's parts with its help words (blueprintText.ts), as the first half's checks read them. */

@@ -9,9 +9,9 @@
  * solution, and its grade (search beyond deduction) sits in GRADE band. Every draw comes from the seeded PRNG, so the
  * same seed always gives the same board.
  */
-import { bridgePairs, bridgesProgressCounts, crossingTable, encodeBridges, islandDegrees, type BridgePair } from "./bridges";
+import { bridgePairs, bridgesProgressCounts, crossingTable, encodeBridges, islandDegrees, reefTable, type BridgePair } from "./bridges";
 import { seededRng, type SeededRng } from "./seededRng";
-import { BRIDGES_SIZE, type BridgesIsland, type BridgesPuzzleData } from "./types";
+import { BRIDGES_SIZE, type BridgesIsland, type BridgesPuzzleData, type BridgesReef } from "./types";
 import type { BridgesLevel } from "./logicLevels";
 
 export const BRIDGES_MIN_ISLANDS = 10;
@@ -42,7 +42,7 @@ const BITS = [0, 1, 1, 2, 1, 2, 2, 3];
  * The solver's deductions (counts on each island, crossings and connectivity) as a person-style model
  * (logicHuman.server.ts): a domain bitmask per pair (bit v = v bridges possible), propagated to a fixed point.
  */
-export function bridgesDeductions(size: number, islands: readonly BridgesIsland[]) {
+export function bridgesDeductions(size: number, islands: readonly BridgesIsland[], reefs: readonly BridgesReef[] = []) {
   const pairs = bridgePairs(islands, size);
   const crosses = crossingTable(pairs);
   const at: number[][] = islands.map(() => []);
@@ -50,6 +50,8 @@ export function bridgesDeductions(size: number, islands: readonly BridgesIsland[
     at[p.a]!.push(i);
     at[p.b]!.push(i);
   });
+  // Each island's number, then each reef's planks (bridgesRev 2): the same sum over a list of pairs.
+  const sums = [...islands.map((isl, k) => ({ n: isl.n, list: at[k]! })), ...reefTable(pairs, islands, size, reefs).map((list, r) => ({ n: reefs[r]!.need, list }))];
   const propagate = (dom: number[]): boolean => {
     let changed = true;
     while (changed) {
@@ -66,16 +68,15 @@ export function bridgesDeductions(size: number, islands: readonly BridgesIsland[
           }
         }
       }
-      for (let k = 0; k < islands.length; k++) {
-        const n = islands[k]!.n;
+      for (const { n, list } of sums) {
         let lo = 0;
         let hi = 0;
-        for (const i of at[k]!) {
+        for (const i of list) {
           lo += MIN_OF[dom[i]!]!;
           hi += MAX_OF[dom[i]!]!;
         }
         if (lo > n || hi < n) return false;
-        for (const i of at[k]!) {
+        for (const i of list) {
           const d = dom[i]!;
           const vmin = n - (hi - MAX_OF[d]!);
           const vmax = n - (lo - MIN_OF[d]!);
@@ -122,8 +123,8 @@ export function bridgesDeductions(size: number, islands: readonly BridgesIsland[
  * candidate pairs with propagation: crossing pairs exclude each other, each island's sum bounds every pair at it, and a
  * group of islands joined by bridges whose numbers are all used up must be every island.
  */
-export function solveBridges(size: number, islands: readonly BridgesIsland[], limit = 2): BridgesSolveResult {
-  const { pairs, at, propagate } = bridgesDeductions(size, islands);
+export function solveBridges(size: number, islands: readonly BridgesIsland[], limit = 2, reefs: readonly BridgesReef[] = []): BridgesSolveResult {
+  const { pairs, at, propagate } = bridgesDeductions(size, islands, reefs);
   const result: BridgesSolveResult = { count: 0, first: null, branches: 0 };
   if (islands.length === 0) return result;
   // A lone island can never be connected to the rest.
@@ -159,8 +160,8 @@ export function solveBridges(size: number, islands: readonly BridgesIsland[], li
   return result;
 }
 
-export function countBridgesSolutions(size: number, islands: readonly BridgesIsland[], limit = 2): number {
-  return solveBridges(size, islands, limit).count;
+export function countBridgesSolutions(size: number, islands: readonly BridgesIsland[], limit = 2, reefs: readonly BridgesReef[] = []): number {
+  return solveBridges(size, islands, limit, reefs).count;
 }
 
 /* ------------------------------------------------------------------------------------------------ the generator */

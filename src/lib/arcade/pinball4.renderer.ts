@@ -1,6 +1,13 @@
+import { cutSince } from "./demoFeed";
 import * as G from "./galleryTable.renderer";
 import {light,unlight,portrait,pool as halo} from "./gallery.renderer";
 import { chips, finishProgress, bank } from "./retroRound.renderer";
+import { pinCallDone, pinCallLetters, pinCallPoints } from "./pinballCalls";
+import { PIN_CALL_MAX } from "./pinballCallTuning";
+import { noteHud } from "./hudPlacement";
+import { P12_INSERTS } from "./pinballTallTuning";
+import { drawSignedPinball, type SignedCabinet } from "./pinballSigned.renderer";
+import { PLUNGER_GLOW, PLUNGER_TWITCH } from "./pinballPlungerTuning";
 /**
  * Pinball pinRev 4 art (the world expansion, docs/expansions/e4.md): the taller table in the same Retro
  * look as pinball.renderer.ts (Polish A2: neon rails, chrome, the purple plastics, gold flippers), whose
@@ -16,7 +23,7 @@ import { chips, finishProgress, bank } from "./retroRound.renderer";
  * reduced motion holds every blink and pulse still.
  */
 import type { Level } from "@/lib/levels/levels";
-import { arcadeFx, arcadeFxNoteMoment, arcadeFxNow, type ArcadeFxSpec } from "./arcadeFx.renderer";
+import { arcadeFx, arcadeFxNoteMoment, arcadeFxNow, type ArcadeFxPoint, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { PINBALL_BULBS } from "./arcadeFxGames.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
@@ -95,6 +102,9 @@ import {
   P4_RAMP_Y,
   P4_RIDE_LOCK,
   P4_SEGS,
+  P4_TABLE,
+  P12_TABLE,
+  p4TableOf,
   P4_SHIFT,
   P4_SPINNER_Y,
   P4_TARGET_XS,
@@ -113,16 +123,24 @@ import {
   pinFlipLenOf,
   PIN_REV_LADDER,
   PIN_REV_OVERCHARGE,
+  PIN_REV_CALLS,
+  pinball11For,
+  PIN_REV_TALL,
+  PIN_REV_PLUNGER,
+  pinball12For,
+  pinball13For,
+  p4Multiball,
   pinBallsOf,
   pinball7Game,
   type P4Ball,
+  type P4Table,
   type Pin4State,
 } from "./pinball4";
 import { retroBloom, retroClock, retroScreen, retroText, retroTrail } from "./retro.renderer";
 import { reducedMotion } from "./art.renderer";
 import { fxRing, fxSparks, retroFx } from "./retroFx.renderer";
 import { flipperPath } from "./pinball.renderer";
-import { PIN_FLIP_PIVOTS, PIN_FLIP_R, pinFlipAngle } from "./pinball";
+import { PIN_FLIP_PIVOTS, PIN_FLIP_R, PIN_PULL_MAX, pinFlipAngle } from "./pinball";
 import { arcadeReducedEffects } from "../fx/lowEnd";
 
 type Ctx = CanvasRenderingContext2D;
@@ -337,11 +355,14 @@ function paintInlays(c: Ctx): void {
 }
 
 /** The two slingshots' corners (from the sim's kicker faces), for their chrome posts. */
-const SLING_TRIS: [number, number][][] = SEG_SLINGS.map((face) => {
-  const side = SEG_WALLS.find((s) => s.a[0] === face.a[0] && s.a[1] === face.a[1] && !(s.b[0] === face.b[0] && s.b[1] === face.b[1]));
+function slingTris(walls: readonly PinSegDef[], slings: readonly PinSegDef[]): [number, number][][] {
+  return slings.map((face) => {
+  const side = walls.find((s) => s.a[0] === face.a[0] && s.a[1] === face.a[1] && !(s.b[0] === face.b[0] && s.b[1] === face.b[1]));
   const corner: [number, number] = side ? [side.b[0], side.b[1]] : [face.a[0], face.b[1]];
   return [[face.a[0], face.a[1]], corner, [face.b[0], face.b[1]]];
-});
+  });
+}
+const SLING_TRIS: [number, number][][] = slingTris(SEG_WALLS, SEG_SLINGS);
 
 function paintTable(c: Ctx, detail: boolean): void {
   c.save();
@@ -404,10 +425,10 @@ function linePath(c: Ctx, pts: readonly (readonly [number, number])[]): void {
 /** The plunge rail round the inside of the arch: from the shooter lane's top (u 0) to above lane J (u 1). */
 const RAIL_A0 = 0.15;
 const RAIL_A1 = Math.PI * 0.7;
-function railPoint(u: number): [number, number] {
+function railPoint(u: number, table: P4Table = P4_TABLE): [number, number] {
   // 16 px inside the arch, from just above the gate round to over lane J.
   const a = RAIL_A0 + u * (RAIL_A1 - RAIL_A0);
-  return [P4_ARCH.cx + (P4_ARCH.rx - 16) * Math.cos(a), P4_ARCH.cy - (P4_ARCH.ry - 16) * Math.sin(a)];
+  return [P4_ARCH.cx + (P4_ARCH.rx - 16) * Math.cos(a), table.archCy - (P4_ARCH.ry - 16) * Math.sin(a)];
 }
 
 /**
@@ -626,27 +647,28 @@ function drawJackpot(ctx: Ctx, s: Pin4State, t: number): void {
 /** Where a ball is drawn: on the playfield, or along its ramp, the lock path or the plunge rail. */
 function ballPoint(s: Pin4State, b: P4Ball): { x: number; y: number; raised: boolean } {
   if (!b.ride) return { x: b.x / 256, y: b.y / 256, raised: false };
+  const table = p4TableOf(s);
   if (b.ride === P4_RAIL) {
     // Up from the gate onto the rail, round the arch to over its lane, then the drop point.
     const k = Math.min(1, b.rideT / Math.max(1, p4RailTicks(s.railX)));
     const end = railFor(s.railX);
-    const pts: (readonly [number, number])[] = [[P4_LANE_X, 150]];
-    for (let i = 0; i <= 16; i++) pts.push(railPoint((end * i) / 16));
-    pts.push([s.railX, P4_RAIL_DROP_Y]);
+    const pts: (readonly [number, number])[] = [[P4_LANE_X, table.gateY]];
+    for (let i = 0; i <= 16; i++) pts.push(railPoint((end * i) / 16, table));
+    pts.push([s.railX, table.railDropY]);
     return { ...along(pts, k), raised: true };
   }
   const lockRide = b.ride > P4_RIDE_LOCK;
   const side = (lockRide ? b.ride - P4_RIDE_LOCK : b.ride) - 1;
-  const pts = s.oc ? (lockRide ? CABINET_LOCKS : CABINET_RIDES)[side]! : lockRide ? LOCK_PATHS[side]! : RIDE_PATHS[side]!;
+  const pts = s.oc || s.call ? (lockRide ? cabinetOf(s).locks : cabinetOf(s).rides)[side]! : lockRide ? LOCK_PATHS[side]! : RIDE_PATHS[side]!;
   const k = Math.min(1, b.rideT / (lockRide ? P4_LOCK_RIDE_TICKS : P4_RAMP_TICKS));
   return { ...along(pts, k), raised: true };
 }
 
 /** The rail's points from x0 to x1 (px; the rail runs right to left as u rises). */
-function railBetween(x0: number, x1: number): [number, number][] {
+function railBetween(x0: number, x1: number, table: P4Table = P4_TABLE): [number, number][] {
   const a = railFor(Math.max(x0, x1)), b = railFor(Math.min(x0, x1));
   const out: [number, number][] = [];
-  for (let i = 0; i <= 12; i++) out.push(railPoint(a + ((b - a) * i) / 12));
+  for (let i = 0; i <= 12; i++) out.push(railPoint(a + ((b - a) * i) / 12, table));
   return x0 <= x1 ? out.reverse() : out;
 }
 
@@ -673,14 +695,36 @@ const CABINET_RAMPS: (readonly [number, number])[][] = [
     [29, 330],
   ],
 ];
-const CABINET_RIDES = [
-  [...CABINET_RAMPS[0]!, ...railBetween(62, 186), [186, P4_RAIL_DROP_Y] as const],
-  CABINET_RAMPS[1]!,
-];
-const CABINET_LOCKS = [
-  [...CABINET_RAMPS[0]!, ...railBetween(62, 296), [P4_LOCK_X, P4_LOCK_Y] as const],
-  [...CABINET_RAMPS[1]!.slice(0, 3), [P4_LOCK_X, P4_LOCK_Y] as const],
-];
+/** The cabinet's drawing of one table (pinRev 10 on): its walls and slingshots from the sim's own segments, its ramp tubes and the rides along them. */
+interface Cabinet {
+  table: P4Table;
+  walls: readonly PinSegDef[];
+  slings: [number, number][][];
+  ramps: (readonly [number, number])[][];
+  rides: (readonly [number, number])[][];
+  locks: (readonly [number, number])[][];
+}
+function cabinet(table: P4Table, ramps: Cabinet["ramps"]): Cabinet {
+  const walls = table.segs.filter((s) => s.kind !== PIN_TARGET && s.kind !== PIN_SLING && s.kind !== PIN_GATE && s.kind !== P4_JACKPOT_KIND);
+  return {
+    table,
+    walls: [...walls, ...table.segs.filter((s) => s.kind === PIN_GATE)],
+    slings: slingTris(walls, table.segs.filter((s) => s.kind === PIN_SLING)),
+    ramps,
+    rides: [[...ramps[0]!, ...railBetween(62, 186, table), [186, table.railDropY] as const], ramps[1]!],
+    locks: [
+      [...ramps[0]!, ...railBetween(62, 296, table), [P4_LOCK_X, table.lockY] as const],
+      [...ramps[1]!.slice(0, 3), [P4_LOCK_X, table.lockY] as const],
+    ],
+  };
+}
+const CABINET = cabinet(P4_TABLE, CABINET_RAMPS);
+/** pinRev 12's: each tube's mouth end moves with the ramps, its top with the arch (as the sim's own paths, P12_TABLE). */
+const CABINET_TALL = cabinet(
+  P12_TABLE,
+  CABINET_RAMPS.map((path) => path.map(([x, v]) => [x, v + (v >= 240 ? P12_TABLE.rampY - P4_TABLE.rampY : P12_TABLE.lockY - P4_TABLE.lockY)] as const)),
+);
+const cabinetOf = (s: Pin4State): Cabinet => (s.tall ? CABINET_TALL : CABINET);
 const RIDE_PATHS: (readonly [number, number])[][] = [
   [...P4_RAMP_PATHS[0]!, ...railBetween(84, 186), [186, P4_RAIL_DROP_Y]],
   [...P4_RAMP_PATHS[1]!],
@@ -766,6 +810,7 @@ const METER_TOP = 520 + S - 60;
 const METER_BOTTOM = 652 + S - 22;
 function drawMeter(ctx: Ctx, s: Pin4State, t: number): void {
   if (s.live || s.charge < 0) return;
+  if (s.plunge) return drawPull(ctx, s, t);
   const x0 = P4_LANE_INNER + 4;
   const w = P4_LANE_OUTER - P4_LANE_INNER - 8;
   const h = METER_BOTTOM - METER_TOP;
@@ -792,8 +837,175 @@ function drawMeter(ctx: Ctx, s: Pin4State, t: number): void {
   if (blink(t, 300)) retroText(ctx, "TAP!", P4_LANE_X, METER_TOP - 14, 8, LOCK_GOLD, "center");
 }
 
+/**
+ * pinRev 13: the same five lanes the way the plunger goes, the shortest pull (Z) at the top and a full one (J) at the
+ * bottom, with a marker at the pull now (none while it rests, or inside the cancel distance). Nothing moves by itself.
+ */
+function drawPull(ctx: Ctx, s: Pin4State, t: number): void {
+  const x0 = P4_LANE_INNER + 4;
+  const w = P4_LANE_OUTER - P4_LANE_INNER - 8;
+  const h = METER_BOTTOM - METER_TOP;
+  const at = (pull: number) => METER_TOP + (pull * h) / PIN_PULL_MAX;
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  ctx.fillRect(x0 - 1, METER_TOP - 1, w + 2, h + 2);
+  let from = 0;
+  for (let lane = P4_LANE_COUNT - 1; lane >= 0; lane--) {
+    // The powers that drop into this lane, exactly.
+    let to = from;
+    while (to <= P4_POWER_MAX && p4PlungeLane(to) === lane) to += 1;
+    const gold = lane === s.skillLane;
+    ctx.fillStyle = gold ? (blink(t, 180) ? "rgba(255,216,74,0.75)" : "rgba(255,216,74,0.45)") : lane % 2 ? "rgba(75,255,122,0.16)" : "rgba(75,255,122,0.1)";
+    ctx.fillRect(x0, at(from) + 1, w, at(to) - at(from) - 2);
+    retroText(ctx, P4_LETTERS[lane]!, x0 + w / 2, (at(from) + at(to)) / 2 - 5, 9, gold ? "#2B1A00" : "#F0FFF4", "center");
+    from = to;
+  }
+  const { pull } = s.plunge!;
+  if (pull < 1) return;
+  const y = at(pull - 0.5);
+  if (p4PlungeLane(pull - 1) === s.skillLane) {
+    ctx.fillStyle = "rgba(255,248,214,0.35)";
+    ctx.fillRect(x0 - 3, y - 4, w + 6, 8);
+  }
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(x0 - 3, y - 1.5, w + 6, 3);
+}
+
+/** pinRev 13: the ramp a thumb on the plunger is naming (1 left, 2 right), 0 when none is or a sequence is kept. */
+export function plungeNames(s: Pin4State): number {
+  const sides = s.plunge && !s.live && !s.call?.lit && !s.call?.last ? s.plunge.sides : 0;
+  return sides === 1 || sides === 2 ? sides : 0;
+}
+
+/** pinRev 13: the half of the table the thumb landed on glows softly under its parts, fading out before the middle. */
+function drawHalfGlow(c: Ctx, s: Pin4State, h: number): void {
+  const side = plungeNames(s);
+  if (!side) return;
+  const [edge, middle] = side === 1 ? [0, P4_WORLD_W / 2] : [P4_WORLD_W, P4_WORLD_W / 2];
+  const glow = c.createLinearGradient(edge, 0, middle, 0);
+  glow.addColorStop(0, `rgba(75,255,122,${PLUNGER_GLOW})`);
+  glow.addColorStop(0.7, `rgba(75,255,122,${PLUNGER_GLOW * 0.6})`);
+  glow.addColorStop(1, "rgba(75,255,122,0)");
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  c.fillStyle = glow;
+  c.fillRect(Math.min(edge, middle), 0, P4_WORLD_W / 2, h);
+  c.restore();
+}
+
+/**
+ * pinRev 13: how far (table px) an idle plunger has dipped in its twitch, two quick dips every few seconds to say "pull
+ * me". Read from the state's own wait and drawn only: the ball the simulation holds does not move. Reduced motion: none,
+ * the spring lights up instead.
+ */
+export function plungerTwitch(s: Pin4State): number {
+  if (!s.plunge || s.live || s.charge < 0 || s.plunge.pull || s.plunge.sides) return 0;
+  const { everyTicks, forTicks, px } = PLUNGER_TWITCH;
+  const k = (s.charge % everyTicks) - (everyTicks - forTicks);
+  return k < 0 ? 0 : px * Math.abs(Math.sin((2 * Math.PI * k) / forTicks));
+}
+
+/** The eight objectives: a label, its progress and whether it is finished, in the order they are shown. */
+interface Goal { label: string; value: string; key: keyof typeof PIN_CALL_MAX; done: boolean }
+function goals(s: Pin4State): Goal[] {
+  const c = s.call!;
+  const p = pinCallPoints(s);
+  const goal = (label: string, value: string, key: keyof typeof PIN_CALL_MAX): Goal => ({ label, value, key, done: p[key] >= PIN_CALL_MAX[key] });
+  const letters = [..."JOULZ"].map((ch, i) => (s.laneSets || s.joulz & (1 << i) ? ch : "·")).join("");
+  let drops = 0;
+  for (let i = 0; i < 4; i++) drops += (c.drops >> i) & 1;
+  return [
+    goal("TABLE", `${p.table}`, "table"),
+    goal("DROP", `${drops}/4`, "drops"),
+    goal("COMBO", `${Math.min(1, c.lr) + Math.min(1, c.rl)}/2`, "combinations"),
+    goal("", pinCallLetters(s) === 5 ? "JOULZ" : letters, "letters"),
+    goal("CALL", `${Math.min(3, c.called)}/3`, "called"),
+    goal("SKILL", `${Math.min(3, s.skills)}/3`, "skills"),
+    goal("MULTI", s.multiballs ? "1" : "0", "multiball"),
+    goal("JACK", `${Math.min(3, s.jackpots)}/3`, "jackpots"),
+  ];
+}
+
+/** pinRev 11: the eight objectives' progress, always in view. A finished one turns gold. */
+function drawObjectives(ctx: Ctx, s: Pin4State): void {
+  const chip = (g: Goal): [string, string, string] => [g.label, g.value, g.done ? LOCK_GOLD : "#FBF4FF"];
+  const all = goals(s).map(chip);
+  // 28 letters a row at most: the strip's smallest type fills the width with that.
+  chips(ctx, P4_WORLD_W, all.slice(0, 2), all.slice(2, 4), 0, 2);
+  chips(ctx, P4_WORLD_W, all.slice(4, 6), all.slice(6, 8), 0, 30);
+}
+
+/**
+ * pinRev 12: the same eight as lit inserts set into the table, two rows of four in the open field between the drop targets
+ * and the slingshots (P12_INSERTS). They are flat under the ball and collide with nothing. An insert fills with light as
+ * its goal does; a finished one is gold. A wide layout's column reads the same figures (noteHud), as it did the chips'.
+ */
+function drawInserts(c: Ctx, s: Pin4State, y: (v: number) => number, front: (v: number) => boolean): void {
+  const p = pinCallPoints(s);
+  const { x, y: rows, pitch, w } = P12_INSERTS;
+  // On a short phone the rows close up, so an insert gives up height, never its two 11 px lines.
+  const h = Math.min(P12_INSERTS.h, y(rows[1]) - y(rows[0]) - 3);
+  goals(s).forEach((g, i) => {
+    noteHud({ label: g.label, value: g.value, main: i === 0 });
+    const cx = x + (i % 4) * pitch;
+    const cy = y(rows[i >> 2]!);
+    const gold = g.done || front(rows[i >> 2]!);
+    const full = Math.min(1, p[g.key] / PIN_CALL_MAX[g.key]);
+    const box = () => {
+      c.beginPath();
+      if (typeof c.roundRect === "function") c.roundRect(cx - w / 2, cy - h / 2, w, h, 8);
+      else c.rect(cx - w / 2, cy - h / 2, w, h);
+    };
+    if (gold) light(c, LOCK_GOLD, 14);
+    box();
+    c.fillStyle = gold ? "#8A5A12" : "#160A30";
+    c.fill();
+    unlight(c);
+    if (full > 0 && !gold) {
+      c.save();
+      box();
+      c.clip();
+      c.fillStyle = "rgba(75,255,122,.34)";
+      c.fillRect(cx - w / 2, cy - h / 2, w * full, h);
+      c.restore();
+    }
+    box();
+    c.strokeStyle = gold ? LOCK_GOLD : full > 0 ? PIN_COLOURS.laneOn : "rgba(196,150,250,.62)";
+    c.lineWidth = 1.5;
+    c.stroke();
+    // The letters' own row is by the lanes, so this one counts them.
+    const [top, value] = g.key === "letters" ? ["JOULZ", `${pinCallLetters(s)}/5`] : [g.label, g.value];
+    retroText(c, top, cx, cy - 10, 11, gold ? "#FFF3C4" : "#E6D7FF", "center");
+    retroText(c, value, cx, cy + 3, 11, gold ? "#FFFFFF" : full > 0 ? "#B9FFD0" : "#FBF4FF", "center");
+  });
+}
+
+/**
+ * pinRev 11: the lit ramp's lamp by its mouth, with the time left for a combination under it. Before a launch that names
+ * a ramp both lamps blink. The LOCK words are bright while the lock is lit.
+ */
+function drawCalls(c: Ctx, s: Pin4State, t: number, y: (v: number) => number, at: number): void {
+  const call = s.call!;
+  // pinRev 13: the lamp of the half the thumb landed on, from the moment it lands (both halves name neither).
+  const named = plungeNames(s);
+  const choosing = !s.live && s.charge >= 0 && !call.lit && !call.last && !s.plunge?.sides;
+  const rest = p4Multiball(s);
+  for (const [i, x] of [106, 286].entries()) {
+    const on = !rest && (choosing ? blink(t, 260) : (named || call.lit) === i + 1);
+    if (on) halo(c, x, y(at + 42), 22, "rgba(75,255,122,.5)");
+    G.tri(c, x, y(at + 42), 7, PIN_COLOURS.laneOn, on);
+    const combo = !rest && call.lit === i + 1 && call.clock > 0;
+    retroText(c, combo ? "COMBO" : "LOCK", x, y(at + 59), 11, combo ? PIN_COLOURS.laneOn : s.lockLit ? LOCK_GOLD : "#8A7A4A", "center", combo || s.lockLit ? 6 : 0);
+    if (combo) {
+      c.fillStyle = PIN_COLOURS.laneOn;
+      c.fillRect(x - 20, y(at + 76), 40 * Math.min(1, call.clock / Math.max(1, s.comboTicks ?? 1)), 3);
+    }
+  }
+}
+
 /** The table goals are counts, independent of the server's points curve. */
 function drawHud(ctx: Ctx, s: Pin4State): void {
+  if (s.tall) return;
+  if (s.call) return drawObjectives(ctx, s);
   const letters = [..."JOULZ"].map((ch,i)=>s.laneSets||s.joulz&(1<<i)?ch:"·").join("");
   chips(ctx,P4_WORLD_W,[["RAMPS",Math.min(3,s.ramps)+"/3","#FF79DC"]],[["",letters,"#FFD45A"]],0,2);
   const targets=s.banks?4:s.targets.toString(2).replaceAll("0","").length;
@@ -884,7 +1096,7 @@ const STRONG = { ...RIPPLE, strong: true } as const;
 function lastBumper(s: Pin4State): { x: number; y: number } {
   let best = 0;
   for (let i = 1; i < P4_BUMPERS.length; i++) if ((s.bumperAt[i] ?? -999) > (s.bumperAt[best] ?? -999)) best = i;
-  const [x, y] = P4_BUMPERS[best]!;
+  const [x, y] = p4TableOf(s).bumpers[best]!;
   return { x, y };
 }
 
@@ -901,19 +1113,19 @@ export const PINBALL4_FX: ArcadeFxSpec<Pin4State> = {
   fit: "world",
   events: [
     { kind: "pop", count: (s) => s.bumps, at: lastBumper, label: () => null, textOnly: true, bulbs: RIPPLE },
-    { kind: "perfect", count: (s) => s.drops, at: () => ({ x: 190, y: P4_TARGET_Y }), label: () => "TARGET!", textOnly: true, bulbs: RIPPLE },
-    { kind: "clear", count: (s) => s.banks, at: () => ({ x: 190, y: P4_TARGET_Y }), label: () => "BANK DOWN!", textOnly: true, neon: true, bulbs: STRONG },
-    { kind: "pop", count: (s) => s.laneLights, at: () => ({ x: 186, y: P4_LANE_SENSOR_Y + 40 }), label: () => null, textOnly: true, bulbs: RIPPLE },
+    { kind: "perfect", count: (s) => s.drops, at: (s) => ({ x: 190, y: p4TableOf(s).targetY }), label: () => "TARGET!", textOnly: true, bulbs: RIPPLE },
+    { kind: "clear", count: (s) => s.banks, at: (s) => ({ x: 190, y: p4TableOf(s).targetY }), label: () => "BANK DOWN!", textOnly: true, neon: true, bulbs: STRONG },
+    { kind: "pop", count: (s) => s.laneLights, at: (s) => ({ x: 186, y: p4TableOf(s).laneSensorY + 40 }), label: () => null, textOnly: true, bulbs: RIPPLE },
     // J-O-U-L-Z completed (1 Nov 2026): the same banner as before, in gold (PIN_JOULZ_GOLD); its border flashes gold
     // three times (drawJoulz, below) in place of the shared layer's neon border.
-    { kind: "streak", count: (s) => s.laneSets, at: () => ({ x: 186, y: P4_LANE_SENSOR_Y + 70 }), label: (s) => (s.rev6 ? "J-O-U-L-Z!" : `J-O-U-L-Z! x${s.mult}`), colour: () => PIN_JOULZ_GOLD, textOnly: true, bulbs: STRONG },
-    { kind: "combo", count: (s) => s.spins, minDelta: 8, at: () => ({ x: ORBIT_MID + 30, y: P4_SPINNER_Y }), label: () => "SPINNER!", textOnly: true, bulbs: RIPPLE },
-    { kind: "combo", count: (s) => s.ramps, at: (s) => ({ x: s.rampSide === 2 ? 270 : 110, y: P4_RAMP_Y + 60 }), label: (s) => (s.rev6 ? (s.combo > 1 ? "COMBO!" : "RAMP!") : s.combo > 1 ? `COMBO x${s.combo}!` : `RAMP! x${s.mult}`), textOnly: true, bulbs: RIPPLE },
-    { kind: "perfect", count: (s) => s.locksMade, at: () => ({ x: P4_MID_X, y: 236 }), label: (s) => (s.locks === 0 ? "MULTIBALL!" : null), textOnly: true, neon: true, bulbs: STRONG },
-    { kind: "clear", count: (s) => s.jackpots, at: () => ({ x: P4_MID_X, y: P4_JACKPOT.a[1] - 30 }), label: () => "JACKPOT!", textOnly: true, neon: true, sweep: true, bulbs: STRONG },
-    { kind: "perfect", count: (s) => s.skills, at: (s) => ({ x: laneCentre(Math.max(0, s.skillLane)), y: P4_LANE_SENSOR_Y + 50 }), label: () => "SKILL SHOT!", textOnly: true, neon: true, bulbs: STRONG },
+    { kind: "streak", count: (s) => s.laneSets, at: (s) => ({ x: 186, y: p4TableOf(s).laneSensorY + 70 }), label: (s) => (s.rev6 ? "J-O-U-L-Z!" : `J-O-U-L-Z! x${s.mult}`), colour: () => PIN_JOULZ_GOLD, textOnly: true, bulbs: STRONG },
+    { kind: "combo", count: (s) => s.spins, minDelta: 8, at: (s) => ({ x: ORBIT_MID + 30, y: p4TableOf(s).spinnerY }), label: () => "SPINNER!", textOnly: true, bulbs: RIPPLE },
+    { kind: "combo", count: (s) => s.ramps, at: (s) => ({ x: s.rampSide === 2 ? 270 : 110, y: p4TableOf(s).rampY + 60 }), label: (s) => (s.rev6 ? (s.combo > 1 ? "COMBO!" : s.call?.calledAt === s.rampAt ? "CALLED!" : "RAMP!") : s.combo > 1 ? `COMBO x${s.combo}!` : `RAMP! x${s.mult}`), textOnly: true, bulbs: RIPPLE },
+    { kind: "perfect", count: (s) => s.locksMade, at: (s) => ({ x: P4_MID_X, y: p4TableOf(s).lockY + 52 }), label: (s) => (s.locks === 0 ? "MULTIBALL!" : null), textOnly: true, neon: true, bulbs: STRONG },
+    { kind: "clear", count: (s) => s.jackpots, at: (s) => ({ x: P4_MID_X, y: p4TableOf(s).jackpot.a[1] - 30 }), label: () => "JACKPOT!", textOnly: true, neon: true, sweep: true, bulbs: STRONG },
+    { kind: "perfect", count: (s) => s.skills, at: (s) => ({ x: laneCentre(Math.max(0, s.skillLane)), y: p4TableOf(s).laneSensorY + 50 }), label: () => "SKILL SHOT!", textOnly: true, neon: true, bulbs: STRONG },
   ],
-  misses: [{ count: (s) => s.lost, at: () => ({ x: P4_WORLD_W / 2, y: P4_WORLD_H - 24 }) }],
+  misses: [{ count: (s) => s.lost, at: (s) => ({ x: P4_WORLD_W / 2, y: p4TableOf(s).h - 24 }) }],
 };
 
 /**
@@ -937,7 +1149,7 @@ export function pinJoulzBorderOn(age: number): boolean {
 function drawJoulz(c: Ctx, s: Pin4State, key: object): void {
   const sets = s.laneSets ?? 0;
   let m = joulzMemory.get(key);
-  if (!m || s.tick < m.tick || sets < m.sets) {
+  if (!m || cutSince(m) || s.tick < m.tick || sets < m.sets) {
     m = { sets, tick: s.tick, at: -Infinity };
     joulzMemory.set(key, m);
   }
@@ -951,23 +1163,59 @@ function drawJoulz(c: Ctx, s: Pin4State, key: object): void {
   const age = joulzNow() - m.at;
   if (!(age >= 0 && age < PIN_JOULZ_FLASH_MS * 2 * PIN_JOULZ_FLASHES)) return;
   const still = reducedMotion();
+  const { h } = p4TableOf(s);
   c.save();
   // The border: three gold flashes (one steady glow under reduced motion), inside the world's edge.
   if (still ? age < PIN_JOULZ_FLASH_MS * 3 : pinJoulzBorderOn(age)) {
     c.strokeStyle = PIN_JOULZ_GOLD;
     c.globalAlpha = 0.35;
     c.lineWidth = 12;
-    c.strokeRect(6, 6, P4_WORLD_W - 12, P4_WORLD_H - 12);
+    c.strokeRect(6, 6, P4_WORLD_W - 12, h - 12);
     c.globalAlpha = 1;
     c.lineWidth = 4;
-    c.strokeRect(2, 2, P4_WORLD_W - 4, P4_WORLD_H - 4);
+    c.strokeRect(2, 2, P4_WORLD_W - 4, h - 4);
   }
   c.restore();
 }
 
+/** pinRev 12: the same events at their places on the taller table, projected with it to the box's height. */
+let tallFxAt: ArcadeFxSpec<Pin4State> | null = null;
+function tallFx(h: number): ArcadeFxSpec<Pin4State> {
+  if (tallFxAt?.height === h) return tallFxAt;
+  const { y } = tableView(h, P12_TABLE);
+  const put = (p: ArcadeFxPoint | null | undefined) => (p ? { ...p, y: y(p.y) } : p);
+  tallFxAt = {
+    ...PINBALL4_FX,
+    height: h,
+    events: PINBALL4_FX.events.map((e) => (e.at ? { ...e, at: (s: Pin4State) => put(e.at!(s)) } : e)),
+    misses: (PINBALL4_FX.misses ?? []).map((m) => (m.at ? { ...m, at: (s: Pin4State, before: Pin4State | null) => put(m.at!(s, before)) } : m)),
+  };
+  return tallFxAt;
+}
+
+/** pinRev 13's cabinet for the signed look: the same shapes, projection and rides as the one below. */
+function signedCabinet(s: Pin4State, h: number): SignedCabinet {
+  const { table, walls, slings, ramps } = cabinetOf(s);
+  return {
+    table, walls, slings, ramps,
+    view: tableView(h, table),
+    ballPoint: (b) => ballPoint(s, b),
+    names: plungeNames(s),
+    twitch: plungerTwitch(s),
+    note: () => goals(s).forEach((g, i) => noteHud({ label: g.label || "JOULZ", value: g.value, main: i === 0 })),
+  };
+}
+
 function draw(ctx: Ctx, state: PinState, size: CanvasSize): void {
   const s = state as Pin4State;
-  if(s.oc)return portrait(ctx,size,390,h=>arcadeFx(ctx,{...PINBALL4_FX,height:h},s,()=>playTable(ctx,s,h)));
+  // pinRev 13: the signed December 2026 table; older stamps keep the cabinet they were played on.
+  if (s.plunge) return drawSignedPinball(ctx, s, size, (h) => signedCabinet(s, h), (c, h) => {
+    c.save();
+    c.scale(1, h / p4TableOf(s).h);
+    drawJoulz(c, s, c);
+    c.restore();
+  });
+  if(s.oc||s.call)return portrait(ctx,size,390,h=>arcadeFx(ctx,s.tall?tallFx(h):{...PINBALL4_FX,height:h},s,()=>playTable(ctx,s,h)));
   retroScreen(ctx, size, P4_WORLD_W, P4_WORLD_H, "fit", (c) => {
     arcadeFx(c, PINBALL4_FX, s, () => drawWorld(c, s, ctx));
     drawJoulz(c, s, ctx);
@@ -989,6 +1237,27 @@ const pinball8ArtGames = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent 
 /** pinRev 9 (D5's ladder): pinRev 8's table and art, a level's flippers drawn at their own length (from the state). */
 const pinball9ArtGames = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
 export function pinballArtGameForAny(rev?: number | null, level?: Level | null): ArcadeGame<PinState, ArcadeInputEvent | null> {
+  // pinRev 12 (the taller table, 22 Dec 2026): pinRev 11's cabinet drawn on P12_TABLE, the objectives set into it.
+  // pinRev 13 (the plunger, 23 Dec 2026) is the same table with a plunger to pull.
+  if (rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER) {
+    const key = `${rev === PIN_REV_PLUNGER ? "plunger" : "tall"}:${level ?? "normal"}`;
+    let game = pinball9ArtGames.get(key);
+    if (!game) {
+      game = { ...(rev === PIN_REV_PLUNGER ? pinball13For(level) : pinball12For(level)), draw: (ctx, state, size) => draw(ctx, state, size) };
+      pinball9ArtGames.set(key, game);
+    }
+    return game as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
+  }
+  // pinRev 11 (the calls, 22 Dec 2026): pinRev 10's cabinet with the call lamps and the objectives.
+  if (rev === PIN_REV_CALLS) {
+    const key = `call:${level ?? "normal"}`;
+    let game = pinball9ArtGames.get(key);
+    if (!game) {
+      game = { ...pinball11For(level), draw: (ctx, state, size) => draw(ctx, state, size) };
+      pinball9ArtGames.set(key, game);
+    }
+    return game as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
+  }
   // pinRev 10 (Overcharge, stage 12 O2): pinRev 9's art on its Overcharge game.
   if (rev === PIN_REV_OVERCHARGE) {
     const key = `oc:${level ?? "normal"}`;
@@ -1031,7 +1300,7 @@ export function drawPinballAny(ctx: Ctx, state: PinState, size: CanvasSize): voi
 
 /** The world size a stored pinRev draws in. */
 export function pinballWorldHFor(rev?: number | null): number {
-  return pinIsExpanded(rev) ? P4_WORLD_H : 700;
+  return rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER ? P12_TABLE.h : pinIsExpanded(rev) ? P4_WORLD_H : 700;
 }
 
 /**
@@ -1081,20 +1350,21 @@ function pinballFlipperFlash(ctx: Ctx, s: Pin4State): void {
  */
 function pinballEffects(ctx: Ctx, s: Pin4State): void {
   const fx = retroFx(ctx, "pinball", s.tick);
-  fx.rise("lock", s.locksMade ?? 0, () => ({ x: P4_LOCK_X, y: P4_LOCK_Y, n: s.locked }));
+  const { lockY } = p4TableOf(s);
+  fx.rise("lock", s.locksMade ?? 0, () => ({ x: P4_LOCK_X, y: lockY, n: s.locked }));
   fx.each("lock", 30, (e, age) => fxRing(fx, ctx, e.x, e.y, 10, 30, age, LOCK_GOLD, 2));
   const lock = fx.latest("lock", 60);
   if (lock && lock.e.n > 0) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, 3 * (1 - lock.age));
-    retroText(ctx, `BALL ${lock.e.n} LOCKED`, P4_WORLD_W / 2 - 12, P4_LOCK_Y - 44, 12, LOCK_GOLD, "center", 4);
+    retroText(ctx, `BALL ${lock.e.n} LOCKED`, P4_WORLD_W / 2 - 12, lockY - 44, 12, LOCK_GOLD, "center", 4);
     ctx.restore();
   }
   // A ball riding a ramp: three gold lamps chase ahead of it up the tube.
   const riders: P4Ball[] = [...(s.live ? [s as unknown as P4Ball] : []), ...s.extras];
   for (const b of riders) {
     if (!b.ride || b.ride === P4_RAIL || b.ride > P4_RIDE_LOCK) continue;
-    const pts = RIDE_PATHS[b.ride - 1];
+    const pts = s.tall ? CABINET_TALL.rides[b.ride - 1] : RIDE_PATHS[b.ride - 1];
     if (!pts) continue;
     const k = Math.min(1, b.rideT / P4_RAMP_TICKS);
     for (let i = 1; i <= 3; i++) {
@@ -1118,21 +1388,27 @@ function pinballEffects(ctx: Ctx, s: Pin4State): void {
     retroText(ctx, "SAVED!", Math.max(40, Math.min(P4_WORLD_W - 52, save.e.x)), save.e.y - 26, 12, LOCK_GOLD, "center", 4);
     ctx.restore();
   }
-  fx.rise("multi", s.multiballs ?? 0, () => ({ x: P4_LOCK_X, y: P4_LOCK_Y, n: 0 }));
+  fx.rise("multi", s.multiballs ?? 0, () => ({ x: P4_LOCK_X, y: lockY, n: 0 }));
   fx.each("multi", 30, (e, age) => fxSparks(fx, ctx, e.x, e.y, age, "#FFFFFF", { n: 12, spread: 30, seed: e.tick }));
 }
 
 // The length between contacts changes with the viewport. A short table keeps
 // extra room around the three domes so their circular outlines still agree
 // with both axes of the projected 20-unit collision disc.
-export function tableView(h: number) {
-  const middle = Math.max(0.95, h / P4_WORLD_H);
-  const rest = (h - 122 * middle) / (P4_WORLD_H - 122);
-  const y = (v: number) => v * rest + Math.min(122, Math.max(0, v - 288)) * (middle - rest);
+export function tableView(h: number, table: P4Table = P4_TABLE) {
+  const middle = Math.max(0.95, h / table.h);
+  const rest = (h - 122 * middle) / (table.h - 122);
+  // The domes' stretch of the table starts 32 above the upper pair.
+  const from = table.bumpers[0]![1] - 32;
+  const y = (v: number) => v * rest + Math.min(122, Math.max(0, v - from)) * (middle - rest);
   return { y, radius: Math.min(21, 20 * middle + 1.45), ball: Math.min(8, 8 * rest + 1.85) };
 }
 function playTable(c: Ctx, s: Pin4State, h: number) {
-  const { y, radius, ball } = tableView(h);
+  const cab = cabinetOf(s);
+  const { table } = cab;
+  const { y, radius, ball } = tableView(h, table);
+  // Each group's height, so its marks keep their places beside it on either table.
+  const letters = table.laneSensorY, ramps = table.rampY, targets = table.targetY;
   const t = reducedMotion() ? 0 : retroClock();
   const over = p4IsOver(s),
     won = s.lost < pinBallsOf(s);
@@ -1145,7 +1421,7 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
   bg.addColorStop(1, "#0E0828");
   c.fillStyle = bg;
   c.fillRect(0, 0, 390, h);
-  const cy = y(355);
+  const cy = y(table.bumpers[2]![1] - 27);
   const pf = c.createRadialGradient(181, cy, 10, 181, cy, 340);
   pf.addColorStop(0, "#8238BD");
   pf.addColorStop(0.54, "#491D88");
@@ -1160,15 +1436,16 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
     c.arc(181, cy, h, a, a + Math.PI / 20);
     c.fill();
   }
+  if (s.plunge) drawHalfGlow(c, s, h);
   c.save();
   c.lineJoin = "round";
   c.lineCap = "round";
   // Follow the actual arch facets. Their short joins are rounded by the rail.
-  for (const seg of [...SEG_WALLS, ...SEG_GATE]) {
+  for (const seg of cab.walls) {
     const [x1, v1] = seg.a,
       [x2, v2] = seg.b;
     const col = ink((v1 + v2) / 2, seg.kind === PIN_GATE ? "#4BFFAA" : "#36E2F5");
-    const outer = v1 <= 160 || x1 === 10 || x1 === 382;
+    const outer = v1 <= table.archCy || x1 === 10 || x1 === 382;
     light(c, col, outer ? 13 : 6);
     G.capsule(c, x1, y(v1), x2, y(v2), seg.r, col);
     unlight(c);
@@ -1178,44 +1455,46 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
   for (let i = 0; i < 5; i++) {
     const x = P4_LANE_POSTS[i]! + 20,
       made = !!(s.joulz & (1 << i));
-    if (made) halo(c, x, y(126), 18, "rgba(75,255,122,.45)");
-    G.tri(c, x, y(126), 6, ink(126, "#4BFF7A"), made);
-    retroText(c, P4_LETTERS[i]!, x, y(145) - 6, 13, ink(141, made ? gold : "#72EFAB"), "center", made ? 10 : 3);
+    if (made) halo(c, x, y(letters + 27), 18, "rgba(75,255,122,.45)");
+    G.tri(c, x, y(letters + 27), 6, ink(letters + 27, "#4BFF7A"), made);
+    retroText(c, P4_LETTERS[i]!, x, y(letters + 46) - 6, 13, ink(letters + 42, made ? gold : "#72EFAB"), "center", made ? 10 : 3);
   }
-  for (const [i, path] of CABINET_RAMPS.entries()) {
-    const edge = ink(240, i ? "#FF60E3" : "#3DFFE0");
+  for (const [i, path] of cab.ramps.entries()) {
+    const edge = ink(ramps - 60, i ? "#FF60E3" : "#3DFFE0");
     G.tube(
       c,
       path.map(([x, v]) => [x, y(v)]),
-      lit(240) ? "#98622A" : i ? "#5D196C" : "#125258",
+      lit(ramps - 60) ? "#98622A" : i ? "#5D196C" : "#125258",
       edge,
       i ? 20 : 23,
     );
     const ramp = P4_RAMPS[i]!;
-    halo(c, (ramp.x0 + ramp.x1) / 2, y(300), 35, i ? "rgba(255,70,224,.42)" : "rgba(49,255,246,.42)");
-    for (const x of ramp.posts) G.mouthPost(c, x, y(286), y(318));
+    halo(c, (ramp.x0 + ramp.x1) / 2, y(ramps), 35, i ? "rgba(255,70,224,.42)" : "rgba(49,255,246,.42)");
+    for (const x of ramp.posts) G.mouthPost(c, x, y(table.rampPostTop), y(table.rampPostBottom));
   }
-  G.spinner(c, 14, 44, y(420), t, s.tick < s.spinLit);
-  G.tri(c, 29, y(458), 6, ink(458, gold), s.tick < s.spinLit);
+  G.spinner(c, 14, 44, y(table.spinnerY), t, s.tick < s.spinLit);
+  G.tri(c, 29, y(table.spinnerY + 38), 6, ink(table.spinnerY + 38, gold), s.tick < s.spinLit);
   // Keep the ramp count and arrows together beyond the left orbit rail.
   const rampX = 75;
-  for (let i = 0; i < 3; i++) G.tri(c, rampX, y(364 + i * 19), 6, ink(369, "#FF72EB"), i < s.ramps);
-  retroText(c, Math.min(3, s.ramps) + "/3", rampX, y(418), 11, "#FFB2F2", "center", 5);
+  const made = s.call ? s.call.called : s.ramps;
+  for (let i = 0; i < 3; i++) G.tri(c, rampX, y(ramps + 64 + i * 19), 6, ink(ramps + 69, "#FF72EB"), i < made);
+  retroText(c, Math.min(3, made) + "/3", rampX, y(ramps + 118), 11, "#FFB2F2", "center", 5);
   light(c, gold, 13);
   c.strokeStyle = gold;
   c.lineWidth = 3;
   c.fillStyle = "#090419";
   c.beginPath();
-  c.arc(P4_LOCK_X, y(P4_LOCK_Y), 11, 0, Math.PI * 2);
+  c.arc(P4_LOCK_X, y(table.lockY), 11, 0, Math.PI * 2);
   c.fill();
   c.stroke();
   unlight(c);
-  retroText(c, "LOCK", P4_LOCK_X, y(142), 11, gold, "center", 8);
-  for (const x of [106, 286]) {
-    G.tri(c, x, y(342), 6, gold, !!s.lockLit);
-    retroText(c, "LOCK", x, y(359), 11, gold, "center", 6);
+  retroText(c, "LOCK", P4_LOCK_X, y(table.lockY - 42), 11, gold, "center", 8);
+  if (s.call) drawCalls(c, s, t, y, ramps);
+  else for (const x of [106, 286]) {
+    G.tri(c, x, y(ramps + 42), 6, gold, !!s.lockLit);
+    retroText(c, "LOCK", x, y(ramps + 59), 11, gold, "center", 6);
   }
-  P4_BUMPERS.forEach(([x, v], i) => {
+  table.bumpers.forEach(([x, v], i) => {
     halo(c, x, y(v), radius * 1.95, lit(v) ? "rgba(255,186,26,.38)" : "rgba(255,23,207,.50)");
     G.bumper(c, x, y(v), radius, s.tick - (s.bumperAt[i] ?? -100) < 12);
     if (lit(v)) {
@@ -1236,25 +1515,25 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
     c,
     "JACKPOT",
     190,
-    (y(382) + radius + y(440) - 3) / 2 - 6,
+    (y(table.bumpers[2]![1]) + radius + y(table.jackpot.a[1]) - 3) / 2 - 6,
     12,
-    ink(416, jackpot ? "#FFFFFF" : "#FFABE8"),
+    ink(table.jackpot.a[1] - 24, jackpot ? "#FFFFFF" : "#FFABE8"),
     "center",
     jackpot ? 12 : 6,
   );
-  G.capsule(c, 166, y(440), 214, y(440), PIN_WALL_R, ink(440, "#FF72DF"));
+  G.capsule(c, 166, y(table.jackpot.a[1]), 214, y(table.jackpot.b[1]), PIN_WALL_R, ink(table.jackpot.a[1], "#FF72DF"));
   P4_TARGET_XS.forEach((x, i) => {
     const up = !(s.targets & (1 << i));
-    G.dropTarget(c, x, y(470), up, false);
-    if (!up) halo(c, x, y(485), 12, "rgba(255,148,50,.52)");
+    G.dropTarget(c, x, y(targets), up, false);
+    if (!up) halo(c, x, y(targets + 15), 12, "rgba(255,148,50,.52)");
     c.fillStyle = up ? "#371D23" : "#FFB77A";
     c.beginPath();
-    c.arc(x, y(485), 3, 0, Math.PI * 2);
+    c.arc(x, y(targets + 15), 3, 0, Math.PI * 2);
     c.fill();
-    retroText(c, "×" + (i + 2), x, y(568), 11, ink(568, s.mult >= i + 2 ? gold : "#AC9460"), "center", 3);
+    if (!s.call) retroText(c, "×" + (i + 2), x, y(targets + 98), 11, ink(targets + 98, s.mult >= i + 2 ? gold : "#AC9460"), "center", 3);
   });
   for (let j = 0; j < 3; j++) {
-    const yy = y(535) - j * 8;
+    const yy = (s.tall ? y(table.sling[0]![1]) - 4 : y(table.sling[0]![1] - 25)) - j * 8;
     c.strokeStyle = (Math.floor(t / 200) + j) % 3 === 0 ? "#FFA154" : "#9A5C58";
     c.lineWidth = 2;
     c.beginPath();
@@ -1263,15 +1542,16 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
     c.lineTo(200, yy);
     c.stroke();
   }
-  SLING_TRIS.forEach((tri, i) =>
+  if (s.tall) drawInserts(c, s, y, lit);
+  cab.slings.forEach((tri, i) =>
     G.sling(
       c,
       tri.map(([x, v]) => [x, y(v)]),
-      lit(615) || s.tick - (s.slingAt[i] ?? -100) < 10,
+      lit(table.sling[0]![1] + 55) || s.tick - (s.slingAt[i] ?? -100) < 10,
     ),
   );
   for (const side of [0, 1]) {
-    const [x, v] = P4_FLIP_PIVOTS[side]!;
+    const [x, v] = table.pivots[side]!;
     const a = (pinFlipAngle(side, s.flips[side] ?? 0) * Math.PI) / 32768;
     const len = pinFlipLenOf(s),
       tx = x + len * Math.cos(a),
@@ -1293,14 +1573,24 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
     );
   }
   c.fillStyle = "#8A93B8";
-  c.fillRect(360, h - 36, 14, 32);
+  // The plunger's spring, under the waiting ball (pinRev 12's waits lower on its table, over a shorter one).
+  // pinRev 13: it goes down with the pull, as the ball on it does, and an idle one twitches.
+  const twitch = plungerTwitch(s);
+  const dip = reducedMotion() ? 0 : twitch;
+  const rest = s.plunge && !s.live ? s.y / 256 + dip : table.laneY;
+  const spring = s.tall ? h - y(rest) - ball - 2 : 36;
+  if (twitch && reducedMotion()) c.fillStyle = "#FFD45A";
+  c.fillRect(360, h - spring, 14, spring - 4);
   c.fillStyle = "#D5D9F9";
-  for (let j = 0; j < 7; j++) c.fillRect(360, h - 34 + j * 4, 14, 2);
+  for (let j = 0; j * 4 + 2 < spring - 6; j++) c.fillRect(360, h - spring + 2 + j * 4, 14, 2);
   c.restore();
   if (!over) {
     c.save();
-    c.scale(1, h / 820);
+    c.scale(1, h / table.h);
+    c.save();
+    c.translate(0, table.laneY - P4_TABLE.laneY);
     drawMeter(c, s, t);
+    c.restore();
     pinballEffects(c, s);
     drawJoulz(c, s, c);
     c.restore();
@@ -1340,7 +1630,7 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
     c.arc(x, yy, ball - 0.5, 0, 7);
     c.stroke();
   }
-  if (over && !won) chrome(181, 680 + 175 * k * k);
+  if (over && !won) chrome(181, table.guideBottom - 54 + (table.h - table.guideBottom + 89) * k * k);
   else {
     const balls = [...(s.live ? [s as unknown as P4Ball] : []), ...s.extras];
     balls.forEach((b, i) => {
@@ -1354,8 +1644,8 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
       });
       chrome(p.x, p.y);
     });
-    if (!s.live && s.lost < pinBallsOf(s)) chrome(s.x / 256, s.y / 256);
-    for (let i = 0; i < s.locked; i++) chrome(P4_LOCK_X + 22 + i * 17, P4_LOCK_Y + 4);
+    if (!s.live && s.lost < pinBallsOf(s)) chrome(s.x / 256, s.y / 256 + dip);
+    for (let i = 0; i < s.locked; i++) chrome(P4_LOCK_X + 22 + i * 17, table.lockY + 4);
   }
   drawHud(c, s);
   bank(
@@ -1366,8 +1656,12 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
     over,
     390,
     h,
-    won ? "TABLE LIT" : "",
-    [
+    (s.call ? pinCallDone(s) : won) ? "TABLE LIT" : "",
+    s.call ? [
+      { label: "CALLED", value: s.call.called },
+      { label: "COMBOS", value: s.call.lr + s.call.rl },
+      { label: "JACKPOTS", value: s.jackpots },
+    ] : [
       { label: "POINTS", value: s.points },
       { label: "RAMPS", value: s.ramps },
       { label: "TARGETS", value: s.drops },

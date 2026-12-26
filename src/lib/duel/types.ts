@@ -237,6 +237,11 @@ export interface WordsmithPuzzleData {
   minLength?: number;
   /** Levels (D1, 21 Nov 2026): word points at which the words part is full (Hard 80, Expert 70); absent = the stamp's curve. */
   wordsFullAt?: number;
+  /** The Word gameplay build (wordsmithRev 8, wordPlay/nucleus.ts): the word value that ends the run, and par for outer letters used. */
+  target?: number;
+  usesPar?: number;
+  /** wordsmithRev 8: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /** One combining step: two values and an operator, giving a new value. */
@@ -272,7 +277,7 @@ export interface TargetNumberPuzzleData {
   timeLimitMs?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
-  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = the fewest-steps par bonus in place of elegance. */
+  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = the fewest-steps par bonus in place of elegance; 2 = better deals, one par for the round (exactParRounds.ts). */
   exactParRev?: number;
   /** exactParRev 1, one target: its par, the fewest steps any exact answer needs (public). */
   par?: number;
@@ -332,6 +337,8 @@ export interface SpotPuzzleData {
   mirror?: 1;
   /** spotRev 5 (doubleTakePainted.ts): the two painted scenes and the changes drawn in each lower panel. */
   painted?: import("./doubleTakePainted").PaintedPicture[];
+  /** spotRev 6 (attentionPlay/doubleTake.ts): the numbers this round is played and graded on. */
+  play?: import("./attentionPlay/doubleTake").SpotPlayRules;
 }
 
 export interface ReactionPuzzleData {
@@ -489,14 +496,14 @@ export interface NumberHuntPuzzleData {
   fullByS?: number;
   /** The Speed redesign (14 Dec 2026, speedRedesign.ts): 1 = no two discs ever overlap, proved in the deal. */
   layoutRev?: number;
-  /** Ascend 1 hides the next number during play. Absent on assisted deals. */
+  /** Ascend 1 hides the next number during play. Absent on assisted deals. 2: the agreed gameplay (standard/attention.ts). */
   ascendRev?: number;
 }
 
-// Rummy Rush (Dec 2026, rummyRev 1): its stored puzzle lives beside its replay.
+// Rummy Rush (Dec 2026; rummyRev 2 since 22 Dec 2026): its stored puzzle lives beside its replay.
 import type { RummyPuzzleData } from "./rummy";
 export type { RummyPuzzleData };
-// Night Shift (Dec 2026, shiftRev 1): its stored puzzle lives beside its replay.
+// Night Shift (Dec 2026, shiftRev 1; the bank heist, shiftRev 2): its stored puzzle lives beside its replay.
 import type { NightshiftPuzzleData } from "./nightshift";
 export type { NightshiftPuzzleData };
 
@@ -665,6 +672,8 @@ export interface TournamentEntry {
   round_order: StoredPuzzleType[];
   /** Word Match prompts, stored by restart_duel_room; no longer read (Word Match was deleted on 14 Oct 2026). */
   word_match_words?: string[];
+  /** The players who shared first place, two or more: a drawn game (since 25 Dec 2026; older entries name `winner` only). */
+  drawn?: string[];
   /** The game ended through "Finish now": the winner was the last player still in it. */
   forfeit?: boolean;
   /** Who had left or dropped out when it was finished. */
@@ -706,7 +715,7 @@ export interface DuelRow {
   created_at: string;
   /**
    * Room scoring (scoringMode.ts): 'total' or 'placings'. Missing until migration
-   * 20261106120000_room_scoring_mode.sql is applied; read through roomScoringMode (missing = 'total').
+   * 20261108120000_room_scoring_mode.sql is applied; read through roomScoringMode (missing = 'total').
    */
   scoring_mode?: string | null;
   /** A format room's public state (stage 9; roomFormats/veto.ts), null for every room without a format. */
@@ -1107,6 +1116,11 @@ export interface WordHuntPuzzleData {
   extraFullAt?: number;
   /** The Word redesign (wordHuntRev 6): letter-value points at which the words part is full (from the deal's witness). */
   valueFullAt?: number;
+  /** The Word gameplay build (wordHuntRev 7, wordPlay/forage.ts): the word value that finishes, and the tiles lit that earn all the coverage points. */
+  target?: number;
+  lightFor?: number;
+  /** wordHuntRev 7: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1157,6 +1171,17 @@ export interface UnblockPuzzleData {
   rows?: number;
   /** The exit's row, the gold car's (unblockRev 5's tall lots: the middle row). Absent = UNBLOCK_EXIT_ROW (2). Public. */
   exitRow?: number;
+  /**
+   * unblockRev 6 (22 Dec 2026), Normal and above: every marked vehicle's gate, the gold car's (id 0) first. The round is
+   * won only when every one stands at its gate at the same time. Absent = the gold car alone. Public.
+   */
+  gates?: UnblockGate[];
+}
+
+/** A marked vehicle's gate: the far end of its own lane (1 = right or bottom, -1 = left or top). */
+export interface UnblockGate {
+  id: number;
+  side: 1 | -1;
 }
 
 /** A Gridlock puzzle's lot size: its own `cols`, else 7 (every deal before levels). */
@@ -1170,6 +1195,8 @@ export interface UnblockLot {
   cols: number;
   rows: number;
   exit: number;
+  /** unblockRev 6's gates (the puzzle's own); absent = the gold car's exit alone. */
+  gates?: readonly UnblockGate[];
 }
 
 /**
@@ -1184,13 +1211,13 @@ export function lotOf(lot: UnblockLotArg = UNBLOCK_COLS): UnblockLot {
 }
 
 /** A Gridlock puzzle's lot: `cols`, `rows` (else the columns) and `exitRow` (else row 2). */
-export function unblockLot(puzzle: { cols?: number; rows?: number; exitRow?: number } | null | undefined): UnblockLot {
+export function unblockLot(puzzle: { cols?: number; rows?: number; exitRow?: number; gates?: UnblockGate[] } | null | undefined): UnblockLot {
   const cols = unblockCols(puzzle);
   const r = puzzle?.rows;
   const rows = typeof r === "number" && Number.isInteger(r) && r >= 5 && r <= 9 ? r : cols;
   const e = puzzle?.exitRow;
   const exit = typeof e === "number" && Number.isInteger(e) && e >= 0 && e < rows ? e : UNBLOCK_EXIT_ROW;
-  return { cols, rows, exit };
+  return { cols, rows, exit, ...(puzzle?.gates?.length ? { gates: puzzle.gates } : {}) };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1212,9 +1239,25 @@ export interface BlockPlacement {
   /** Index into the tray piece list. */
   piece: number;
   cells: number[];
+  /** blockRev 5: the piece's pose, quarter turns 0-3, +4 flipped over (its connectors turn with it). */
+  pose?: number;
+}
+
+/** blockRev 5: a stud or socket on one side of a piece's own square (its shape as named, unturned). blockJoins.ts. */
+export interface BlockConnector {
+  piece: number;
+  r: number;
+  c: number;
+  dr: number;
+  dc: number;
+  /** Which shape and colour (BLOCK_JOIN_KINDS). */
+  kind: number;
+  stud: boolean;
 }
 
 export interface BlockPartyPuzzleData {
+  /** blockRev 5: the studs and sockets, a stud and its socket next to each other in the list. */
+  connectors?: BlockConnector[];
   /** Puzzle score shape stamp (puzzleScoreRev.ts; set by generatePuzzle, kept on the banked intro example). */
   puzzleScoreRev?: number;
   type: "blockparty";
@@ -1303,6 +1346,11 @@ export interface PipesPuzzleData {
   rows?: number;
   /** Expert: no live spill marks at the network's open ends during play (the reveal still shows them). */
   hideLeaks?: boolean;
+  /** pipesRev 6: how long the water takes over each layer of pipes, and how long a spill drains (pipesValve.ts). */
+  layerMs?: number;
+  drainMs?: number;
+  /** pipesRev 6: the fill time, in seconds, that earns full speed. */
+  fillByS?: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1331,9 +1379,10 @@ export interface SudokuPuzzleData {
   givens: number[];
   /**
    * Generation revision: 1 = 13–15 givens (14 Oct 2026); absent = 14–16. Grading reads only the givens, so it is the same
-   * either way. 2 = Killer Sudoku (the Logic redesign, 14 Dec 2026, killerSudoku.ts): `cages` with their sums.
+   * either way. 2 = Killer Sudoku (the Logic redesign, 14 Dec 2026, killerSudoku.ts): `cages` with their sums. 3 = a wider
+   * set of Killer grids and the 30 + 20 score (logicDec22/boxRules.ts, 22 Dec 2026).
    */
-  sudokuRev?: 1 | 2;
+  sudokuRev?: 1 | 2 | 3;
   /** Killer Sudoku (sudokuRev 2): the cages covering the grid, each with its squares and sum (public). */
   cages?: { cells: number[]; sum: number }[];
   /** Killer Sudoku (sudokuRev 2): speed is full when solved within this many seconds (the level's own). */
@@ -1567,6 +1616,10 @@ export interface PushPuzzleData {
   pushRev?: number;
   /** pushRev 1: the gold crate (an index into `crates`) and its gold mark (a cell in `targets`). */
   gold?: { crate: number; target: number };
+  /** pushRev 5 (22 Dec 2026): the gold crate (an index into `crates`), the shutters with their plates, and par. */
+  goldCrate?: number;
+  gates?: { cell: number; plate: number; gold?: true }[];
+  par?: number;
   /** Generator figures for the dev readout. */
   stats?: PushStats;
   /** Server-side only: the fewest pushes the layout can be finished in. */
@@ -1623,7 +1676,8 @@ export const LASER_BEAM_MS = 600;
 export const LASER_FADE_MS = 1_500;
 
 /** Diagonal mirrors and splitters with a vertical/horizontal input axis. */
-export type MirrorKind = "/" | "\\" | "S|" | "S-";
+/** GL and GR (laserRev 5): the glass splitter, whose beam goes straight on and sends a copy to its own left or right. */
+export type MirrorKind = "/" | "\\" | "S|" | "S-" | "GL" | "GR";
 
 /** Up, down, left, right — the direction a beam travels. */
 export type BeamDir = "U" | "D" | "L" | "R";
@@ -1733,6 +1787,8 @@ export interface TowerPuzzleData {
   timeLimitMs: number;
   /** Level stamp (TOWER_REV_LEVELS): 1 = dealt on the levels' settings. Absent = today's deal. */
   towerRev?: number;
+  /** Full speed by this many seconds (towerRev 3 on every level). */
+  levelFullByS?: number;
   /** Generator figures for the dev readout. */
   stats?: TowerStats;
   /** Server-side only: one shortest sequence of moves. */
@@ -1790,6 +1846,8 @@ export interface MazePuzzleData {
   keys?: number[];
   /** mazeRev 7 (the Attention redesign, mazeGates.ts): rhythm gates on the best route, each with a bypass; absent: none. */
   gates?: { cell: number; offsetMs: number }[];
+  /** mazeRev 8 (attentionPlay/labyrinth.ts): the walking pace and the numbers the round is graded on. */
+  play?: { stepMs: number; fullByS: number; parZeroAt: number };
 }
 
 /* ============================ Sort the Tubes ============================ */
@@ -1835,6 +1893,12 @@ export interface TubesPuzzleData {
   tubesRev?: number;
   /** Pours allowed (tubesRev 1); public, rounded so it never shows the minimum. */
   pourLimit?: number;
+  /** tubesRev 4 (agreed/potions.ts): the marked spare and the incoming pours it takes all game. */
+  vial?: { flask: number; uses: number };
+  /** tubesRev 4, Expert: the second spare takes only this colour. */
+  only?: { flask: number; colour: number };
+  /** tubesRev 4: full speed by this many seconds. */
+  levelFullByS?: number;
 }
 
 /* ============================= Safe Cracker ============================= */
@@ -1862,6 +1926,16 @@ export interface SafePuzzleData {
   timeLimitMs?: number;
   /** Server-side only: the digits that open the safe. */
   combination?: number[];
+  /** 1: sealed clue slips opened with keys (logicDec22/safeRules.ts, 22 Dec 2026). `clues` are the ones shown from the start. */
+  safeRev?: number;
+  /** safeRev 1: what each sealed slip is about (public; its value is not). */
+  slips?: import("./logicDec22/safeRules").SafeSlip[];
+  /** safeRev 1: the free keys. */
+  keys?: number;
+  /** safeRev 1: speed is full by this many seconds. */
+  fullByS?: number;
+  /** safeRev 1, server-side only: what each slip says, sent one at a time as it is opened (moves.server.ts). */
+  slipValues?: number[];
 }
 
 /* ============================ Bomb Defusal ============================= */
@@ -1930,7 +2004,9 @@ export interface BombPuzzleData {
   /** How many actions the plan needs — the "actions 2 / 6" counter. */
   stepCount: number;
   /** 2 for six-step rounds, 3 for six-step rounds with the plain-language card (14 Oct 2026); absent on stored four-step rounds. */
-  bombVersion?: 2 | 3;
+  bombVersion?: 2 | 3 | 4;
+  /** bombVersion 4 (attentionPlay/bombDefusal.ts): what the round is played and graded on. */
+  play?: import("./attentionPlay/bombDefusal").BombPlayRules;
   /** Version 2 carries its own clock; version 1 uses BOMB_TIME_MS. */
   timeLimitMs?: number;
   /**
@@ -1995,6 +2071,8 @@ export interface GravityPuzzleData {
   timeLimitMs?: number;
   /** gravityRev 3: each board's tilt limit (public; topsyTiltLimit of its minimum). */
   tiltLimits?: number[];
+  /** gravityRev 10 (22 Dec 2026): each board's par, shown in play (there are no tilt limits). */
+  boardPars?: number[];
   /** Server-side only (gravityRev 3): each board's fewest tilts to get every ball home. */
   boardMins?: number[];
   /** Server-side only (gravityRev 3): each board's fewest tilts home with every star. */
@@ -2146,6 +2224,12 @@ export interface NonoPuzzleData {
   timeLimitMs?: number;
   /** Easy: a row or column whose filled squares match its numbers locks (display and input only). */
   lockLines?: boolean;
+  /** 1: drawn pictures and the 30 + 20 score (logicDec22/mosaicRules.ts, 22 Dec 2026). */
+  mosaicRev?: number;
+  /** mosaicRev 1: speed is full by this many seconds. */
+  fullByS?: number;
+  /** mosaicRev 1, server-side only until the reveal: what the picture shows. */
+  picture?: string;
 }
 
 /* ============================== Pair Match ============================== */
@@ -2167,7 +2251,10 @@ export const PAIR_SHAPES = ["circle", "square", "triangle", "star"] as const;
 /** Matchmaker pairRev 4 (attentionOverhaul.ts) adds the hexagon and the diamond; older boards never hold them. */
 export const PAIR_SHAPES_CLEAR = ["circle", "square", "triangle", "star", "hexagon", "diamond"] as const;
 
-export type PairShape = (typeof PAIR_SHAPES_CLEAR)[number];
+/** Matchmaker pairRev 6 (attentionPlay/matchmaker.ts) adds four more card pictures; older boards never hold them. */
+export const PAIR_SHAPES_PLAY = [...PAIR_SHAPES_CLEAR, "heart", "moon", "drop", "cross"] as const;
+
+export type PairShape = (typeof PAIR_SHAPES_PLAY)[number];
 
 export interface PairCard {
   shape: PairShape;
@@ -2182,6 +2269,8 @@ export interface PairPuzzleData {
   pairRev?: number;
   /** pairRev 1: the gold pair's face (one of the fifteen), dealt on the server. */
   gold?: PairCard;
+  /** pairRev 6 (attentionPlay/matchmaker.ts): the numbers this round is played and graded on. */
+  play?: import("./attentionPlay/matchmaker").PairPlayRules;
   /** A level's own clock (attentionLevels.data.ts); absent at Normal (the game's 90 s). */
   timeLimitMs?: number;
 }
@@ -2221,6 +2310,10 @@ export interface FloodPuzzleData {
   moveSpare?: number;
   colours?: number;
   timeLimitMs?: number;
+  /** floodRev 4 (agreed/flood.ts): two fronts, whether the other front's colour is locked, and Expert's matching join. */
+  fronts?: { lock: boolean; match: boolean };
+  /** floodRev 4: full speed by this many seconds. */
+  levelFullByS?: number;
   /** The redesign's 10-wide boards (floodWide.ts, 14 Dec 2026): 1 = a 10-wide board from the wide bank. Absent = today's. */
   floodWideRev?: number;
 }
@@ -2320,8 +2413,10 @@ export interface RingsPuzzleData {
 
 /* ================================= Hover ================================ */
 
-/** The run is a fixed 60 seconds; the round clock adds three seconds of slack. */
+/** The run is a fixed 60 seconds; the round clock adds three seconds of slack (hoverRev 1 to 14). */
 export const HOVER_TIME_MS = 63_000;
+/** hoverRev 16's race: three lights, 90 s, and the three seconds of slack; stored on each round (`timeLimitMs`). */
+export const HOVER_RACE_TIME_MS = 96_000;
 /** How long the crash sits on screen before the run is submitted. */
 export const HOVER_CRASH_FREEZE_MS = 800;
 
@@ -2329,8 +2424,12 @@ export interface HoverPuzzleData {
   type: "hover";
   /** Drives every pillar of the run — identical for everyone in the room. */
   seed: number;
-  /** Course revision (2 = gold stars, two-gap and moving barriers; 3 = score bands; 4 = about 10% lower, Tuning C; 5 = taller world; 6 = scoring targets; 7 = score bands; 9 = the 200 expansion: tight gates, centre lines, star chains, shields); absent = original course. */
+  /** Course revision (2 = gold stars, two-gap and moving barriers; 3 = score bands; 4 = about 10% lower, Tuning C; 5 = taller world; 6 = scoring targets; 7 = score bands; 9 = the 200 expansion: tight gates, centre lines, star chains, shields; 16 = the flight race, src/lib/arcade/hoverRace.ts); absent = original course. */
   hoverRev?: number;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+  /** hoverRev 16: the race's own clock (HOVER_RACE_TIME_MS). */
+  timeLimitMs?: number;
 }
 
 /* ============================ Swerve / Skyline =========================== */
@@ -2345,7 +2444,7 @@ export interface SwervePuzzleData {
   type: "swerve";
   /** Drives every row of the course — identical for everyone in the room. */
   seed: number;
-  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); absent = the five-lane runner. */
+  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); 3 = its busy field (19 Dec 2026); 4 = the Lance's own input, orange rocks and the final storm (22 Dec 2026); absent = the five-lane runner. */
   swerveRev?: number;
   /** The level the comeback's field was dealt at (absent = Normal). */
   level?: "easy" | "hard" | "expert";
@@ -2355,7 +2454,7 @@ export interface SkylinePuzzleData {
   type: "skyline";
   /** Decides which side the first block slides in from. */
   seed: number;
-  /** Rules revision (2 = wind gusts from block 20 and the perfect-streak bonus); absent = original rules. */
+  /** Rules revision (2 = wind gusts from block 20 and the perfect-streak bonus; 15 = the planned pairs of floors, 22 Dec 2026); absent = original rules. */
   skylineRev?: number;
 }
 
@@ -2376,6 +2475,8 @@ export interface BinTossPuzzleData {
   binRev?: number;
   /** binRev 10 off Normal: the deal's level (the deal stamps it; the sim's set-ups read it). */
   level?: "easy" | "hard" | "expert";
+  /** binRev 11 and 12: the calls each throw offers (sw11Candidates' bits), every one proved possible when the seed was dealt. */
+  swCalls?: number[];
 }
 
 export interface BullseyePuzzleData {
@@ -2417,7 +2518,7 @@ export interface SnakePuzzleData {
   type: "snake";
   /** Draws the whole star queue (and rock schedule) — identical for everyone in the room. */
   seed: number;
-  /** Rule revision (2 = asteroids; 3 = shower; 4 = score bands; 5 = taller grid, Tuning E; 6 = more rocks, Tuning F); absent = original rules. */
+  /** Rule revision (2 = asteroids; 3 = shower; 4 = score bands; 5 = taller grid, Tuning E; 6 = more rocks, Tuning F; 18 = the bright tail and its loops, 22 Dec 2026); absent = original rules. */
   snakeRev?: number;
 }
 
@@ -2427,6 +2528,8 @@ export interface CrossPuzzleData {
   seed: number;
   /** Course revision (2 = fair early gaps, cyclists, roadworks); absent = original traffic. */
   crossRev?: number;
+  /** crossRev 18: the cargo run's own 90 s clock (3 s of grace added); absent = the type's 63 s. */
+  timeLimitMs?: number;
 }
 
 export interface DualPuzzleData {
@@ -2439,7 +2542,7 @@ export interface RicoPuzzleData {
   type: "ricochet";
   /** Lays out the whole shaft of spikes (or, on ricoRev 2, the whole tower) — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts); absent = the original ball-and-spikes shaft. */
+  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts; 9 = the race to the summit, 22 Dec 2026; moonRace.ts); absent = the original ball-and-spikes shaft. */
   ricoRev?: number;
 }
 
@@ -2529,7 +2632,7 @@ export interface FreekickPuzzleData {
   type: "freekick";
   /** A proved seed (freekickDeal.server.ts): every kick's spot, wall, keeper, wind and the targets. */
   seed: number;
-  /** Rules revision (1 = the first run, on the arcade scoring standard). */
+  /** Rules revision (1 = the first run, on the arcade scoring standard; 9 since 22 Dec 2026, the agreed gameplay). */
   freekickRev?: number;
   /**
    * The difficulty level it was dealt at (15 Nov 2026, freekickRev 5): absent for Normal (the rated level and every round
@@ -2545,12 +2648,13 @@ export interface RacingPuzzleData {
    * kerb and wall, tighter hairpins, the display aids and the level's par pace (src/lib/arcade/racing.ts
    * RacingLevelSettings). The sim and the server replay read this stored copy, never the registry.
    */
-  racingLevel?: { keep: number; road: number; kerb: number; wall: number; tight: number; tightBy?: number[]; aids: number; pace?: number[]; spread?: number; cleanFull?: number };
+  racingLevel?: { keep: number; road: number; kerb: number; wall: number; tight: number; tightBy?: number[]; aids: number; pace?: number[]; spread?: number; cleanFull?: number; time?: number[]; mouth?: number };
   /** A proved seed (racingDealV3.server.ts; racingDealV2.server.ts on rev 2, racingDeal.server.ts on rev 1): the track, identical for everyone. */
   seed: number;
   /**
    * Rules revision (1 = the first race, on the arcade scoring standard; 2 = the F1 lights start and the softer joystick;
-   * 3 = the softer gravel, corner speed signs and the pace score).
+   * 3 = the softer gravel, corner speed signs and the pace score; 4 and 5 = the three circuits; 6 = push-to-pass, the
+   * lanes and the finish-time score).
    */
   racingRev?: number;
 }
@@ -2565,6 +2669,8 @@ export const TRIPEAKS_TIME_MS = 63_000;
 export const POKERSQUARES_TIME_MS = 63_000;
 /** Five Hands: a 60-second run. */
 export const FIVEHANDS_TIME_MS = 63_000;
+/** Five Hands' draft (fiveHandsRev 5, 22 Dec 2026): Normal's 90 s run with its slack. */
+export const FIVEHANDS_DRAFT_TIME_MS = 93_000;
 /** Pyramid: a 90-second run. */
 export const PYRAMID_TIME_MS = 93_000;
 /** Golf Solitaire: a 75-second run. */
@@ -2594,7 +2700,7 @@ export interface ReactorPuzzleData {
   type: "reactor";
   /** The run's seed: the deal (drift, alarms, the grid's demand, the backup's trips) comes from it with the level. */
   seed: number;
-  /** Rules revision (1 = the first rules, born on the arcade scoring standard). */
+  /** Rules revision (1 = the first rules, born on the arcade scoring standard; 2 = Peak Demand, 22 Dec 2026). */
   reactorRev?: number;
   /** The level it was dealt at (none: Normal). */
   level?: "easy" | "hard" | "expert";
@@ -2614,10 +2720,11 @@ export interface AlleyRollPuzzleData {
   seed: number;
   /**
    * Rules revision (1 = the first rules, on the arcade scoring standard; 2 = Ringer: the cup stack and the gold cup;
-   * 3 = Ringer's comeback, 18 Dec 2026: spin, speed lanes, the turning ring of cups with a called cup, banks and levels).
+   * 3 = Ringer's comeback, 18 Dec 2026: spin, speed lanes, the turning ring of cups with a called cup, banks and levels;
+   * 4 = 22 Dec 2026: the values a fifth of the size, summed to 200 with nothing on top; no dead panels).
    */
   alleyRollRev?: number;
-  /** alleyRollRev 3 off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
+  /** alleyRollRev 3 and 4 off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
   level?: "easy" | "hard" | "expert";
 }
 
@@ -2625,8 +2732,8 @@ export interface AlleyRollPuzzleData {
 export interface StormPuzzleData {
   type: "storm";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  stormRev: 1;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 22 Dec 2026 = survival 140, no close-call points). */
+  stormRev: 1 | 2;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -2634,8 +2741,8 @@ export interface StormPuzzleData {
 export interface ChargebankPuzzleData {
   type: "chargebank";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  bankRev: 1;
+  /** Rules revision (1 = the first rules; 2, 22 Dec 2026 = timed pulses, true and false warnings, one scoring measure). */
+  bankRev: 1 | 2;
   /** Absent at Normal (every Normal deal carries no level). */
   level?: Level;
 }
@@ -2644,7 +2751,8 @@ export interface CircuitPuzzleData {
   type: "circuit";
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  circuitRev: 1;
+  /** 1: the first rounds; 2 (22 Dec 2026): no points for Overdrive, Fresh wire 150. */
+  circuitRev: 1 | 2;
   /** Absent: Normal. */
   level?: Level;
 }
@@ -2660,14 +2768,14 @@ export interface PuckRushPuzzleData {
   /** The level it was dealt at (none: Normal); the sim plays this level's table (src/lib/arcade/puckrush.ts PR_LEVELS). */
   level?: "easy" | "hard" | "expert";
 }
-/** Vertigo: a run of about 30 s (at most 45; it ends at the gate or over the edge), plus three of slack. */
+/** Vertigo: a race of about 30 s (at most 45; it ends at the gate, on vertigoRev 1 also over the edge), plus three of slack. */
 export const VERTIGO_TIME_MS = 48_000;
 
 export interface VertigoPuzzleData {
   type: "vertigo";
   /** The run's seed: the course's pieces, turns, weak tiles, platform timing, strips and gems (each course proved). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40; 2 = the race, 22 Dec 2026: split routes, a fall costs two seconds, Course 150, Speed 50; 3 = the race steered by dragging anywhere on the play area, 23 Dec 2026). */
   vertigoRev?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's course (src/lib/arcade/vertigo.ts VG_LEVELS). */
   level?: "easy" | "hard" | "expert";
@@ -2678,7 +2786,8 @@ export interface DividePuzzleData {
   type: "divide";
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  divideRev: 1;
+  /** 1: any loop of 5 % or more joined the chain (stored rounds); 2 (22 Dec 2026): only a deep one does. */
+  divideRev: 1 | 2;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -2690,9 +2799,9 @@ export interface OutpostPuzzleData {
   type: "outpost";
   /** The run's seed: the waves' orbs, their order, spacing and paths (each deal proved at 200 by the oracle). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Waves held 110, Outpost intact 40, Coins 25, Sent early 25). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Waves held 110, Outpost intact 40, Coins 25, Sent early 25; 2 = The Crossing: Enemies destroyed 120, Hearts kept 40, Early waves defended 40). */
   outpostRev?: number;
-  /** The level it was dealt at (none: Normal); the sim plays this level's map and waves (src/lib/arcade/outpost.ts OP_LEVEL_RULES). */
+  /** The level it was dealt at (none: Normal); the sim plays this level's map and waves (src/lib/arcade/outpost.ts OP_LEVEL_RULES; outpostRev 2: outpostCrossing.ts OP_X_LEVELS). */
   level?: "easy" | "hard" | "expert";
 }
 
@@ -2724,8 +2833,10 @@ export interface FiveHandsPuzzleData {
   type: "fivehands";
   /** Shuffles the deck and proves its witness in the sim: the same 45 cards in the same order for everyone. */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard; 5 = the draft, 22 Dec 2026). */
   fiveHandsRev?: number;
+  /** The round's clock (level deals, and every fiveHandsRev 5 deal). */
+  timeLimitMs?: number;
 }
 
 export interface PyramidPuzzleData {
@@ -2798,6 +2909,8 @@ export interface TenDropPuzzleData {
    * a later change to the level never changes a stored round). Absent: today's ten targets.
    */
   tenLevel?: { stages: TenDropLevelStage[] };
+  /** tenRev 9 at Normal: the ten stages with the deal's proved par (a level's stand in `tenLevel`). Read by tenStagesOf. */
+  tenStages?: TenDropLevelStage[];
 }
 
 /** One Tenfall stage as a level stores it (tenDrop.ts TenDropStage). */
@@ -2833,11 +2946,11 @@ export interface WordfallPuzzleData {
 
 export interface ClayShootPuzzleData {
   /** The Speed overhaul's levels (15 Nov 2026): the level's clays (clayShoot.ts ClayLevel); absent = today's 25. */
-  pullLevel?: { clays: number; singles: number; groups: number[]; golds: number; birds: number; speedPct: number; overlap: boolean };
+  pullLevel?: { clays: number; singles: number; groups: number[]; golds: number; birds: number; speedPct: number; overlap: boolean; fly?: { offset: number; offsetSpan: number; cross: boolean; heightGap: number } };
   type: "clayshoot";
   /** Draws the whole launch schedule — identical for everyone. */
   seed: number;
-  /** 2 = seeded white birds and bird-hit penalties; 3 = 10–12 birds; 4 = empty shots cost beyond 30; 5 = 14–16 birds; 6 = the taller 360 × 680 sky; 7 score bands; 8 quick shots; 9 depth to 200 (doubles and the hit streak). Absent = original clay-only run. */
+  /** 2 = seeded white birds and bird-hit penalties; 3 = 10–12 birds; 4 = empty shots cost beyond 30; 5 = 14–16 birds; 6 = the taller 360 × 680 sky; 7 score bands; 8 quick shots; 9 depth to 200 (doubles and the hit streak); 14 the agreed gameplay (CLAY_AGREED: mixed launches, fixed windows). Absent = original clay-only run. */
   clayRev?: number;
 }
 
@@ -2845,7 +2958,7 @@ export interface WhackPuzzleData {
   type: "whack";
   /** Draws the whole pop schedule — identical for everyone. */
   seed: number;
-  /** Scoring targets (18 Oct 2026): 1 = the score lifted through WHACK_TARGET_LIFT; 2 score bands; 3 depth to 200 (the gold combo and diamonds); absent = the original score. */
+  /** Scoring targets (18 Oct 2026): 1 = the score lifted through WHACK_TARGET_LIFT; 2 score bands; 3 depth to 200 (the gold combo and diamonds); 8 the agreed gameplay (22 Dec 2026, WHACK_AGREED: hits 180 and quickness 20); absent = the original score. */
   whackRev?: number;
   /** The Speed overhaul's levels (15 Nov 2026): the level's schedule (whack.ts WhackLevel); absent = today's schedule. */
   bonkLevel?: { lifeStart: number; lifeEnd: number; maxUp: number; flips: [number, number]; hedgehogPct: number; gapPct?: number };
@@ -2863,6 +2976,14 @@ export interface TentsPuzzleData {
   trees: number[];
   rowCounts: number[];
   colCounts: number[];
+  /** Rules revision (logicDec22/tentsRules.ts, 22 Dec 2026): 1 = every tent needs a way to a gate. Absent = the older rules. */
+  tentsRev?: number;
+  /** tentsRev 1: the gates, each on an edge square. */
+  gates?: { cell: number; side: "n" | "e" | "s" | "w" }[];
+  /** tentsRev 1, Expert: the edges between two squares a hedge closes to walking. */
+  hedges?: [number, number][];
+  /** tentsRev 1: speed is full by this many seconds. */
+  fullByS?: number;
   /** The unique tent layout — private until the reveal. */
   solution?: number[];
 }
@@ -2908,6 +3029,10 @@ export interface TileGridPuzzleData {
   tiles?: number;
   /** Levels (D1, tileGridRev 5, Expert): words light and bad runs show only on Done; absent = live, as today. */
   lightsOnDone?: boolean;
+  /** The Word gameplay build (tileGridRev 6): the required crossings, each with its letter on Hard (wordPlay/interlock.ts). */
+  crossings?: { cell: number; letter?: string }[];
+  /** tileGridRev 6: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /* ============================== Word Slide ============================== */
@@ -2932,6 +3057,10 @@ export interface WordSlidePuzzleData {
    */
   parFullAt?: number;
   parZeroAt?: number;
+  /** wordSlideRev 8 (wordPlay/slider.ts): locks for the round (absent: no limit), Expert's linked column pairs, and the finish time that still earns all the speed points. */
+  padlocks?: number;
+  links?: [number, number][];
+  fullByMs?: number;
 }
 
 /* ================================ Balance =============================== */
@@ -2945,6 +3074,16 @@ export interface BalanceScale {
   pegs?: number;
 }
 
+/** balanceRev 6 (balanceShared.ts): the next `scales` of the puzzle's scales share this tray. */
+export interface BalanceGroup {
+  scales: number;
+  tray: number[];
+  /** Hangs the group allows. */
+  limit: number;
+  /** One weight has to stay on the tray (which one is the player's to find). */
+  spare?: boolean;
+}
+
 export interface BalancePuzzleData {
   /** Shared buzzer owns expiry (no stage auto-submit 400 ms early). */
   numberClockRev?: number;
@@ -2952,7 +3091,9 @@ export interface BalancePuzzleData {
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
   scales: BalanceScale[];
-  /** Server-side only until reveal: one balanced peg per tray weight, per scale. */
+  /** balanceRev 6: the shared trays, each over the next few of `scales` (whose own trays are empty). */
+  groups?: BalanceGroup[];
+  /** Server-side only until reveal: one balanced peg per tray weight, per scale (balanceRev 6: a spot code per weight, per group). */
   solutions?: number[][];
   /** Placement limit revision (moveLimits.ts, 13 Oct 2026): 1 = harder small scales, `placeLimits` hangs per scale, the hang counts recorded in the answer. 2 (14 Oct 2026) = as 1, plus a fourth 10-notch scale, 120 s and the rev-2 scale points (balance.ts). Absent = no limit. */
   balanceRev?: number;
@@ -2986,7 +3127,8 @@ export interface BastionPuzzleData {
   seed: number;
   /**
    * Rules revision: absent = the original shapes turret (60 s, practice only since Oct 2026); 2 = the first-person
-   * tank-defence shooter on the arcade scoring standard (1 Nov 2026, src/lib/arcade/bastionTank.ts), dealt in rooms.
+   * tank-defence shooter on the arcade scoring standard (1 Nov 2026, src/lib/arcade/bastionTank.ts); 8 = River Valley
+   * (22 Dec 2026, src/lib/arcade/bastionValley.ts): winding roads, tracks, turret and hull, dealt in rooms.
    */
   bastionRev?: number;
 }
@@ -3007,7 +3149,7 @@ export interface FlipPuzzleData {
   type: "flip";
   /** Draws the whole corridor — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C); absent = original. */
+  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C; 16 = the cave of forty gates, 22 Dec 2026; flipCave.ts); absent = original. */
   flipRev?: number;
 }
 
@@ -3065,12 +3207,12 @@ export interface OrbitPuzzleData {
   type: "orbit";
   /** Draws the planet course — identical for everyone. */
   seed: number;
-  /** 3 = wider zig-zag world with a scrolling camera; 4 = black holes; 5 = score bands; 6 = fly-in (Tuning A); 7 = swept black holes (Tuning F); 8 = rev 7 in a taller 390 × 650 view; 12 = the expansion to 200 (450 × 782 view, extras); 13 = rev 12 scored on the arcade standard; 14 = the fuel meter on the fuel bank's zigzag courses; absent = legacy fixed-camera course. */
+  /** 3 = wider zig-zag world with a scrolling camera; 4 = black holes; 5 = score bands; 6 = fly-in (Tuning A); 7 = swept black holes (Tuning F); 8 = rev 7 in a taller 390 × 650 view; 12 = the expansion to 200 (450 × 782 view, extras); 13 = rev 12 scored on the arcade standard; 14 = the fuel meter on the fuel bank's zigzag courses; 20 = the race to the sun (orbitRace.ts) on its own courses (orbitRaceBank.server.ts); 21 = rev 20 with a bigger craft (orbitCraftBank.server.ts); absent = legacy fixed-camera course. */
   orbitRev?: number;
   /** Rev3 only: the proved 0..ORBIT_TOTAL planet layout, shipped so client play, reveal and grading never re-prove the course. */
   planets?: OrbitRev3CompactPlanet[];
   /**
-   * Levels (orbitRev 16 only; stamped by the deal, never present at Normal): the level the course was dealt at, from
+   * Levels (orbitRev 16 and later; stamped by the deal, never present at Normal): the level the course was dealt at, from
    * that level's proved bank; the sim reads its rules (orbitLevelFields). Absent = Normal.
    */
   level?: "easy" | "hard" | "expert";
@@ -3082,7 +3224,7 @@ export interface OrbitPuzzleData {
 
 export interface SwingPuzzleData {
   type: "swing";
-  /** 4 = dragon chase; 5 = score bands; 6 = touch stars (Tuning A); 7 = about 10% lower (Tuning C); 8 = stars spread evenly (Tuning F); 9 = the taller 390 × 730 cavern; 13 = the 200 expansion; 14 = the assault course (sections of ledges, hooks and squeezes); 15 = the swinging course (mostly hook-to-hook swinging, short ledge runs); 16 = its dark ledge runs over 90 s (a longer course); 17 = sliding hooks and the clean-swing streak (no gems or stars). */
+  /** 4 = dragon chase; 5 = score bands; 6 = touch stars (Tuning A); 7 = about 10% lower (Tuning C); 8 = stars spread evenly (Tuning F); 9 = the taller 390 × 730 cavern; 13 = the 200 expansion; 14 = the assault course (sections of ledges, hooks and squeezes); 15 = the swinging course (mostly hook-to-hook swinging, short ledge runs); 16 = its dark ledge runs over 90 s (a longer course); 17 = sliding hooks and the clean-swing streak (no gems or stars); 21 = the race through the jungle, 22 Dec 2026 (swingRace.ts). */
   swingRev?: number;
   /** Draws the cavern — identical for everyone. */
   seed: number;
@@ -3134,6 +3276,13 @@ export interface NumberPyramidPuzzleData {
   solutions?: number[][];
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
+  /**
+   * depthRev 4 (pyramidPairs.ts, 22 Dec 2026): the four pyramids are two pairs. A link is one stone standing in both of
+   * a pair's pyramids (its cell in each, and whose tray it comes from); `common` = one tray for the pair, on the first.
+   */
+  pairs?: { links: { a: number; b: number; from: 0 | 1 }[]; common?: true }[];
+  /** The deal's own clock (depthRev 4). */
+  timeLimitMs?: number;
 }
 
 /** Trail: a 6×6 king-move path from 1 to 36. */
@@ -3149,6 +3298,13 @@ export interface TrailPuzzleData {
   givens: (number | null)[];
   /** Cell index for each step 1–36 — private until the reveal. */
   solution?: number[];
+  /** Rules revision (logicDec22/trailRules.ts, 22 Dec 2026): 1 = regions with crossing counts. Absent = the older rules. */
+  trailRev?: number;
+  /** trailRev 1: the region of each square, and the crossings each region needs (-1 = shown as "?"). */
+  regions?: number[];
+  crossings?: number[];
+  /** trailRev 1: speed is full by this many seconds. */
+  fullByS?: number;
 }
 
 /** Brimful: four pouring puzzles in one round (120 s is a first guess, to tune after testing). */
@@ -3218,8 +3374,10 @@ export interface CheckoutPuzzleData {
   type: "checkout";
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
-  /** Rules revision; 1 = the first rules. */
+  /** Rules revision; 1 = the first rules. 5: every target in order on one board whose wedges close (checkoutWedges.ts). */
   checkoutRev: number;
+  /** checkoutRev 5: what a dart closes (checkoutWedges.ts CheckoutClosing). */
+  closing?: "finish" | "treble" | "every";
   stages: CheckoutStageData[];
   /** Fewest darts per stage (exhaustive search) — private until the reveal. */
   minDarts?: number[];
@@ -3273,7 +3431,8 @@ export interface NumlinePuzzleData {
   stages: NumlineStageData[];
   /** Exact value of every item, stage by stage — private until the reveal. */
   values?: NumlineValue[][];
-  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = full credit within 3 %, nothing at 20 %, bullseye 1.5 %. */
+  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = full credit within 3 %, nothing at 20 %, bullseye 1.5 %.
+   * 2 (ballparkLines.ts, 22 Dec 2026) = the same dashes on every line, no bullseyes, 20 for the share inside the band. */
   ballparkRev?: number;
   /** Fixed inter-line clock and decimal threshold comparisons. Absent on the original ruler. */
   numberClockRev?: number;
@@ -3386,6 +3545,8 @@ export interface LetterWheelPuzzleData {
    * seconds; absent = the stamp's own line (wheelRev 6: 55 s; before: 40 s).
    */
   speedFullByS?: number;
+  /** wheelRev 7 (wordPlay/roundabout.ts): the round-clock time by which a finish earns every speed point. */
+  fullByMs?: number;
 }
 
 /** Strikeout: reveal five hidden five-letter words a letter at a time; five strikes end it. */
@@ -3420,6 +3581,8 @@ export interface StrikeoutPuzzleData {
   strikeFree?: number;
   /** A level's own clock (puzzleTimeLimitMs reads it); absent: the game's 100 s. */
   timeLimitMs?: number;
+  /** The Word gameplay build (strikeoutRev 10): the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /** Cryptogrid: a filled 7 × 7 crossword with a number in every white cell. */
@@ -3462,6 +3625,10 @@ export interface SwapwordPuzzleData {
   maxSwaps: number;
   /** Solved letters in tile order — private until the reveal. */
   solution?: string;
+  /** The Word gameplay build (swapwordRev 9): one shortest repair, a swap list of minSwaps swaps; private until the reveal. */
+  repair?: string;
+  /** swapwordRev 9: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
   /** The level's own clock (the Word overhaul's levels, 15 Nov 2026); absent: the game's 120 s. */
   timeLimitMs?: number;
   /**
@@ -3508,6 +3675,15 @@ export interface WordSearchPuzzleData {
    * the index of the bonus word among them (private until every listed path is verified).
    */
   line?: { lengths: number[]; bonusAt: number };
+  /**
+   * The Word gameplay build (wordSearchRev 8, wordPlay/lookout.ts): the message the unused letters spell, every spacing a
+   * Check accepts, its own first (private until the reveal); the guide Easy (its word lengths) and Normal (how many words)
+   * show; and the time the speed points are full by.
+   */
+  messages?: string[];
+  messageLengths?: number[];
+  messageWords?: number;
+  fullByMs?: number;
 }
 
 export interface ShikakuPuzzleData {
@@ -3518,6 +3694,10 @@ export interface ShikakuPuzzleData {
   /** Rows when taller than wide (the depth revision's bigger board, 25 Oct 2026); absent = `size` rows. */
   height?: number;
   type: "shikaku";
+  /** 1: boards graded by depth of deduction, and the 30 + 20 score (logicDec22/shikakuRules.ts, 22 Dec 2026). */
+  shikakuRev?: number;
+  /** shikakuRev 1: speed is full by this many seconds. */
+  fullByS?: number;
   size: number;
   clues: { cell: number; n: number }[];
   /** The unique partition — private until the reveal. */
@@ -3538,6 +3718,12 @@ export interface LightUpPuzzleData {
   walls: number[];
   /** Parallel to walls: the number, or -1 for a plain wall. */
   wallNumbers: number[];
+  /** Rules revision (logicDec22/lampRules.ts, 22 Dec 2026): 1 = brackets hold corner lamps. Absent = the older rules. */
+  lampRev?: number;
+  /** lampRev 1: the bracket squares. */
+  brackets?: number[];
+  /** lampRev 1: speed is full by this many seconds. */
+  fullByS?: number;
   /** The unique bulb layout — private until the reveal. */
   solution?: number[];
 }
@@ -3590,9 +3776,14 @@ export interface CurlingPuzzleData {
    * bar and Throw button, three red stones a sheet and curling's count (only stones nearer the button than every red
    * in the house score their closeness), the same parts. curlRev 5 (Dec 2026, the signed Sports redesign, dealt from
    * curlingBankV5.server.ts): sweep taps ahead of the stone and the red team's throws between yours; two parts,
-   * Stones 150 and Takeouts 50 (docs/arcade-standard/curling.md "curlRev 5").
+   * Stones 150 and Takeouts 50 (docs/arcade-standard/curling.md "curlRev 5"). curlRev 6 (22 Dec 2026, the agreed
+   * gameplay, dealt from curlingDealV6.server.ts): two reds and three scheduled red throws at every level, the player's
+   * own 120 s, Stones 120 (the best six deliveries) and Final house 80. curlRev 7 (23 Dec 2026, natural controls): the same
+   * sheets and scoring, each stone pushed up the ice in one delivery (the slide out is off the player's clock).
    */
   curlRev?: number;
+  /** curlRev 6: how long the player's clock can stand still while the red team throws (ms; the round lasts that much longer, puzzleDurationMs). */
+  pauseMs?: number;
   /**
    * The level it was dealt at (the Sports overhaul's levels, 15 Nov 2026; stamped by the deal, only when it isn't
    * Normal): Easy 2 reds 60–130 cm, Hard 4 reds 30–90 cm, Expert 5 reds 20–70 cm, each from its own proved bank
@@ -3624,6 +3815,10 @@ export interface FencesPuzzleData {
   clues: number[];
   /** The solver's difficulty grade (search nodes beyond pure deduction), public. */
   grade?: number;
+  /** fencesRev 2 (agreed/loopline.ts): pairs of tagged edges, both used or both left out (`opposite`: exactly one). */
+  ties?: { a: number; b: number; opposite?: true }[];
+  /** fencesRev 2: full speed by this many seconds. */
+  levelFullByS?: number;
   /** The loop's edges (fences.ts edge ids), sorted — private until the reveal. */
   solution?: number[];
 }
@@ -3641,6 +3836,10 @@ export interface FillominoPuzzleData {
   size: number;
   /** One per cell, row by row: the given number, or 0 for a blank. */
   givens: number[];
+  /** fillominoRev 4 (agreed/regions.ts): each link's cells hold the same number in different regions. */
+  links?: number[][];
+  /** fillominoRev 4: full speed by this many seconds. */
+  levelFullByS?: number;
   grade?: number;
   /** Every cell's number — private until the reveal. */
   solution?: number[];
@@ -3655,12 +3854,25 @@ export interface BridgesIsland {
   n: number;
 }
 
+/** A line of buoys between rows `line` and `line + 1` (across) or columns (down), over lanes `from` to `to`. */
+export interface BridgesReef {
+  across: boolean;
+  line: number;
+  from: number;
+  to: number;
+  need: number;
+}
+
 export interface BridgesPuzzleData {
   /** A level's own clock (src/lib/duel/logicLevels.ts); absent = the game's clock (Normal). */
   timeLimitMs?: number;
   type: "bridges";
-  /** 1: the first rules, on the scoring standard. */
+  /** 1: the first rules, on the scoring standard. 2: reefs (logicDec22/bridgesRules.ts, 22 Dec 2026). */
   bridgesRev?: number;
+  /** bridgesRev 2: the reefs, each with the exact planks that cross it (none on Easy). */
+  reefs?: BridgesReef[];
+  /** bridgesRev 2: speed is full by this many seconds. */
+  fullByS?: number;
   size: number;
   /** In cell order. */
   islands: BridgesIsland[];
@@ -3682,15 +3894,25 @@ export interface KakuroClue {
   right: number;
 }
 
+/** kakuroRev 4: a digit with an exact number of copies in the finished grid (0 = it can't appear). */
+export interface KakuroSupply {
+  digit: number;
+  copies: number;
+}
+
 export interface KakuroPuzzleData {
   type: "kakuro";
-  /** 1: the first rules, on the scoring standard. */
+  /** 1: the first rules, on the scoring standard. 4: some digits have an exact supply (kakuroSupply.ts). */
   kakuroRev?: number;
   size: number;
   /** The white cells, ascending. */
   white: number[];
   /** Every black cell that starts a run. */
   clues: KakuroClue[];
+  /** kakuroRev 4: the digits with an exact supply, public. */
+  supply?: KakuroSupply[];
+  /** kakuroRev 4, Expert: the clue helper lists every set of digits, whatever the supply. */
+  plainSets?: boolean;
   grade?: number;
   /** One per cell, row by row: the digit, 0 on black cells — private until the reveal. */
   solution?: number[];
@@ -3709,11 +3931,16 @@ export interface KakuroPuzzleData {
  */
 /** Downhill's round clock: the 60 s run + 3 s, as the other arcade games. */
 export const DOWNHILL_TIME_MS = 63_000;
+/** downhillRev 3's (23 Dec 2026, the long mountain): the 120 s run + 3 s, carried by the dealt puzzle. */
+export const DOWNHILL3_TIME_MS = 123_000;
 
 export interface DownhillPuzzleData {
   type: "downhill";
   seed: number;
-  downhillRev: 1;
+  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain; downhillDealV3.server.ts). */
+  downhillRev: 1 | 2 | 3;
+  /** The round's own clock (downhillRev 3); absent, DOWNHILL_TIME_MS. */
+  timeLimitMs?: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
@@ -3729,13 +3956,17 @@ export const SLIPSTREAM_TIME_MS = 78_000;
 export interface SlipstreamPuzzleData {
   type: "slipstream";
   seed: number;
-  slipstreamRev: 1;
+  /** 2 since 22 Dec 2026 (ranked by finish time; Normal's energy on Hard and Expert). */
+  slipstreamRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
 /**
  * Gold Rush (Retro, Dec 2026; docs/arcade-standard/goldrush.md): a seeded three-depth dig on the arcade standard. The
  * seed is one of the level's proved deal seeds (goldrushDeal.server.ts); the server replays the move log on it.
+ * goldrushRev 2 (22 Dec 2026, the gameplay record): one cave under a surface depot, only banked value scores
+ * (src/lib/arcade/goldrush2.ts; seeds from goldrushDealV2.server.ts). Rev 1 rounds replay on their own sim.
+ * goldrushRev 3 (23 Dec 2026, the deep dig): the same sim on its own rules (GOLDRUSH3_RULES; goldrushDealV3.server.ts).
  */
 /** Gold Rush's round clock: the 90 s run + 3 s. */
 export const GOLDRUSH_TIME_MS = 93_000;
@@ -3743,7 +3974,7 @@ export const GOLDRUSH_TIME_MS = 93_000;
 export interface GoldrushPuzzleData {
   type: "goldrush";
   seed: number;
-  goldrushRev: 1;
+  goldrushRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
@@ -3757,7 +3988,7 @@ export const TOUCHDOWN_TIME_MS = 78_000;
 export interface TouchdownPuzzleData {
   type: "touchdown";
   seed: number;
-  touchdownRev: 1;
+  touchdownRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

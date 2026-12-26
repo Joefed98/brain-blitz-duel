@@ -1,4 +1,5 @@
 import { brushes } from "./actionBrushes.renderer.js";
+import { drawSwing21 } from "./swing21End.renderer";
 import { actionFoot, actionPill, finishAction } from "./action.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
@@ -77,6 +78,7 @@ import { ANG_PER_RAD } from "./trig";
 import { ACTION_HUD_EDGE, ACTION_HUD_TOP, ACTION_ROW_STEP, ACTION_CHIP_H, actionChipWidth, drawActionHud, type ActionChip } from "./actionHud.renderer";
 import { drawPteroShadow, drawSpeedStreak, drawStreakMeter, drawSwingEnd, swingGrabFlex } from "./swingEffects.renderer";
 import { swingOutOfReach } from "./swingPress";
+import { isSwingRace, isSwingRaceState } from "./swingRace";
 import {
   JUNGLE,
   drawJungleBackdrop,
@@ -117,7 +119,10 @@ function lerpAt(arr: readonly number[], x: number): number {
 
 /** The game's drawing through the shared success layer (presentation only). */
 const jungleFx = { ...SWING_FX_V14, events: [] };
-export function drawSwingArt(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
+/** `live`: the stage, where a finish plays; anywhere else an ended run is its settled last frame. */
+export function drawSwingArt(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize, live = false): void {
+  // The race through the jungle (swingRev 21) has its own look and finishes (December 2026).
+  if (isSwingRaceState(state)) return drawSwing21(ctx, state, size, live);
   if(state.dark===2 && state.ended){
     const counts=swingAssaultCounts(state);
     return finishAction(ctx,state,size.width,size.height,"grap",counts.sections===counts.sectionTotal);
@@ -1084,9 +1089,17 @@ const slideArtGameV17 = { ...swingGameFor(SWING_REV_SLIDE), draw: drawSwingArt }
 /** swingRev 18 (the bigger hero): the jungle with the hero and the held vine drawn 1.4× (display reads the state's `big`). */
 const bigArtGameV18 = { ...swingGameFor(SWING_REV_BIG), draw: drawSwingArt };
 const levelArtGames = new Map<string, typeof swingArtGame>();
+const liveGames = new Map<object, typeof swingArtGame>();
+/** The art game for the live stage: the race's finishes play. */
+export function swingLiveGameFor(rev?: number, level?: unknown): typeof swingArtGame {
+  const game = swingArtGameFor(rev, level);
+  let g = liveGames.get(game);
+  if (!g) liveGames.set(game, (g = { ...game, draw: (ctx, s, size) => drawSwingArt(ctx, s, size, true) }));
+  return g;
+}
 export function swingArtGameFor(rev?: number, level?: unknown): typeof swingArtGame {
-  // (swingRev 19, the ladder: the stored level's course and rules, Normal when absent, drawn by swingRev 18's art.)
-  if (rev === 20 || rev === SWING_REV_LADDER) {
+  // (swingRev 19, the ladder: the stored level's course and rules, Normal when absent, drawn by swingRev 18's art; 21, the race.)
+  if (isSwingRace(rev) || rev === 20 || rev === SWING_REV_LADDER) {
     const key = `${rev}:ladder:${swingLadderLevel(level)}`;
     let g = levelArtGames.get(key);
     if (!g) levelArtGames.set(key, (g = { ...swingGameFor(rev, level), draw: drawSwingArt }));
@@ -1758,6 +1771,7 @@ export function drawGrapCaptain(
   y: number,
   held: boolean,
   t: number,
+  sy: (y: number) => number = grapHeight,
 ) {
   const frame = Math.floor(t * 24) % 24;
   const key = (held ? "hang" : "jump") + frame;
@@ -1789,8 +1803,8 @@ export function drawGrapCaptain(
     captains.set(key, sprite);
   }
   const r = SWING_V18_RADIUS / FP;
-  const top = grapHeight(y - r),
-    height = grapHeight(y + r) - top;
+  const top = sy(y - r),
+    height = sy(y + r) - top;
   const width = 2 * r - 2; // One world pixel of side clearance in either pose.
   ctx.drawImage(
     sprite.canvas,
@@ -1925,7 +1939,7 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
-  const cam = state.dark===2 ? heldView(ctx,state,W) : state.camX / FP;
+  const cam = live ? heldView(ctx,state,W) : state.camX / FP;
   const sx = (x: number) => x / FP - cam;
   const first = Math.max(0, Math.min(state.ceil.length - 2, Math.trunc(cam*FP / COL) - 1));
   const last = Math.min(state.ceil.length - 1, first + Math.ceil(W / 40) + 2);
@@ -1965,14 +1979,14 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     drawJungleGate(ctx, live ? { ...g, y0: sy(g.y0/FP)*FP, y1: sy(g.y1/FP)*FP } : g, x, ((state.gatesLit ?? 0) & (1 << i)) !== 0, i, state.tick, still, lite);
   });
   // Tree platforms: the stretch in play's start carries the arrow, the last the flag, those reached gold.
-  const k = Math.min(state.sec ?? 0, state.sections!.length - 1);
-  const cur = state.sections![k]!;
-  const reached = (i: number) => i === cur.from || state.sections!.some((sec, j) => j < (state.sec ?? 0) && sec.to === i);
+  const sections = state.sections ?? [];
+  const cur = sections[Math.min(state.sec ?? 0, sections.length - 1)];
+  const reached = (i: number) => i === cur?.from || sections.some((sec, j) => j < (state.sec ?? 0) && sec.to === i);
   (state.ledges ?? []).forEach((l, i) => {
     const x = sx(l.x);
     const half = l.half / FP;
     if (x < -half - 40 || x > W + half + 40) return;
-    const kind = i === state.ledges!.length - 1 ? 2 : i === cur.from ? 0 : 1;
+    const kind = i === state.ledges!.length - 1 ? 2 : i === cur?.from ? 0 : 1;
     if (live) {
       const top=sy(l.top/FP);
       const thickness=sy((l.top+SWING_LEDGE_THICK)/FP)-top;
@@ -2091,7 +2105,7 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   const blink = (state.respawn ?? 0) > 0 && !still && Math.floor(state.tick / 4) % 2 === 1;
   if (blink) ctx.globalAlpha = 0.35;
   ctx.save();
-  if (live) drawGrapCaptain(ctx,fx,state.y/FP,!!anchor,t);
+  if (live) drawGrapCaptain(ctx,fx,state.y/FP,!!anchor,t,sy);
   else {
     const radius=state.big?14:10;
     ctx.beginPath();ctx.rect(fx-radius-2,fy-radius-2,radius*2+4,radius*2+4);ctx.clip();

@@ -19,6 +19,8 @@ import { noteShareArrival } from "../lib/share/shareRef";
 import { PLAY_CARDS_BOOT } from "../lib/playCards";
 import { installSoundCueBridge, installSoundUnlock } from "../lib/sound";
 import { installPressFeel } from "../lib/pressFeel";
+import { installPageMotion } from "../design/motion";
+import { installTabPreload } from "../lib/nav/tabPreload";
 import { batterySaverOn } from "../lib/battery";
 import { BRAND_INK } from "../components/brand/logoGeometry";
 import { APP_DESCRIPTION, APP_ICONS, APP_NAME, APP_SPLASHES, APP_TITLE, canonicalUrl, LINK_PREVIEW } from "../lib/brand";
@@ -35,6 +37,7 @@ import { installOfflinePractice } from "../lib/offline/install";
 import { pushPublicKey } from "../config/pushConfig";
 import { OFFLINE_BOOT } from "../lib/offline/online";
 import { APPEARANCE_BOOT, installAppearance } from "../lib/appearance";
+import { installContrast } from "../lib/motion";
 import { FIRST_GAME, decideFirstGame, decideFirstOpen } from "../lib/firstOpen";
 
 /** The first-open onboarding (lib/firstOpen.ts), loaded only on the open that shows it. */
@@ -113,7 +116,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         crossOrigin: "anonymous" as const,
       })),
       // No Google Fonts (speed fix F16): Retro's Press Start 2P is self-hosted with the game art's fonts (gameArtFonts.css).
-      // The app's icons (Prompt R; F4): the black logo mark on the ring-gold metal (scripts/brand-icons.ts).
+      // The app's icons: E, the glowing gold bolt on black and navy (scripts/brand-icons.ts).
       ...APP_ICONS.filter((icon) => icon.use === "favicon").map((icon) => ({
         rel: "icon",
         href: icon.href,
@@ -121,7 +124,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         sizes: `${icon.size}x${icon.size}`,
       })),
       { rel: "apple-touch-icon", href: APP_ICONS.find((icon) => icon.use === "apple-touch-icon")!.href, sizes: "180x180" },
-      // The home-screen app's launch screens (F4): the gold bolt on --jz-bg, one per iPhone screen.
+      // The home-screen app's launch screens (F4): the opening's first frame, one per iPhone screen.
       ...APP_SPLASHES.map((splash) => ({ rel: "apple-touch-startup-image", href: splash.href, media: splash.media })),
       { rel: "manifest", href: "/manifest.webmanifest" },
       // The canonical address: this page's path on APP_URL (src/config/appUrl.ts), never a query
@@ -183,6 +186,11 @@ function RootComponent() {
     installAppearance();
   }, []);
 
+  // Increase contrast (lib/motion.ts): the switch in Settings, Appearance, or the phone's own setting.
+  useEffect(() => {
+    installContrast();
+  }, []);
+
   // Every device signs in anonymously so it has a real identity of its own.
   useEffect(() => {
     void ensureSession().catch(() => {
@@ -221,6 +229,12 @@ function RootComponent() {
     [router],
   );
 
+  // Page motion (design/motion): how the next page arrives, from the app's own history.
+  useEffect(() => installPageMotion(router.history), [router]);
+
+  // The other tabs' code, fetched in idle moments and as a finger goes down on a tab (lib/nav/tabPreload.ts).
+  useEffect(() => installTabPreload(router), [router]);
+
   // Offline practice (lib/offline): the service worker, the queued runs' grading and the practice packs.
   useEffect(() => installOfflinePractice(), []);
 
@@ -228,12 +242,20 @@ function RootComponent() {
   // subscription kept fresh and a tap that opened the app recorded.
   useEffect(() => {
     if (!pushPublicKey()) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
     void (async () => {
-      const { syncPushOnOpen } = await import("../lib/push/pushClient");
+      const { listenForNotificationOpen, syncPushOnOpen } = await import("../lib/push/pushClient");
+      if (gone) return;
+      stop = listenForNotificationOpen();
       const { refreshAccount } = await import("../lib/account/accountApi");
       const account = await refreshAccount();
       await syncPushOnOpen(account.kind === "account" ? account.playerNumber : null);
     })().catch(() => {});
+    return () => {
+      gone = true;
+      stop?.();
+    };
   }, []);
 
   // Celebrations' shared overlay (lib/fx/celebrations.ts), only while FX_CELEBRATIONS is on.

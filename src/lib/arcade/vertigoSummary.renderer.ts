@@ -8,6 +8,7 @@
  */
 import { VG_FINISH, VG_GAP, VG_GLASS, VG_MOVER, VG_MOVER_PW, VG_START, VG_TILE_COLS, VG_TILES, VG_U, type VgPiece } from "./vertigo";
 import type { VgSummary, VgSummaryPoint } from "./vertigoSummary";
+import { KIT, vgGround, vgImage } from "./vertigoArt.renderer";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -19,6 +20,8 @@ const AMBER = "#ffb547";
 const GEM = "#5fe4ff";
 const MISS = "#ff8a9a";
 const GOLD_PALE = "#ffe3a0";
+/** The race's own board (24 Dec 2026): the signed stone road over the valley. */
+const STONE = { edge: "#5E5341", light: "#EFE0BC", plain: "#CDB98F", line: "#1FA7E8", case: "#0E2A3A", air: "#FFFFFF", boost: "#F28A12", ink: "#FFF6E0", dark: "#12303A" } as const;
 const N_COL = 3;
 const PAD_X = 12;
 const GAP_X = 10;
@@ -48,7 +51,8 @@ function mapFor(sum: VgSummary, w: number, h: number): BoardMap {
   const lenCol = (sB - sA) / N_COL;
   const cw = (w - 2 * PAD_X - (N_COL - 1) * GAP_X) / N_COL;
   const colH = h - TOP - BOT;
-  const maxHw = Math.floor((d.rules.hw * 5) / 4);
+  // vertigoRev 2: room for both roads of a split side by side.
+  const maxHw = d.routes ? 2 * d.rules.hw : Math.floor((d.rules.hw * 5) / 4);
   return { sA, lenCol, cw, colH, ky: colH / lenCol, kx: (cw * 0.5) / (maxHw + 0.45 * VG_U), maxHw };
 }
 
@@ -71,7 +75,7 @@ function spans(m: BoardMap, a: number, b: number): [number, number, number][] {
   return out;
 }
 
-function box(m: BoardMap, a: number, b: number, c: number, u0: number, u1: number): [number, number, number, number] {
+function boxAt(m: BoardMap, a: number, b: number, c: number, u0: number, u1: number): [number, number, number, number] {
   const p = at(m, a, u0, c), q = at(m, b, u1, c);
   return [Math.min(p[0], q[0]), q[1], Math.abs(q[0] - p[0]), p[1] - q[1]];
 }
@@ -80,6 +84,9 @@ function drawPiece(ctx: Ctx, m: BoardMap, sum: VgSummary, p: VgPiece): void {
   const a = Math.max(p.s1, m.sA), b = p.s2;
   if (b <= a) return;
   const hw = Math.min(p.hw, m.maxHw);
+  // vertigoRev 2: a route's (or an apron's) own middle in the shared course's frame.
+  const mid = (p.route ? sum.deal.routes![p.route - 1]!.c : 0) + (p.cx ?? 0);
+  const box = (bm: BoardMap, x: number, y: number, c: number, u0: number, u1: number) => boxAt(bm, x, y, c, u0 + mid, u1 + mid);
   for (const [x, y, c] of spans(m, a, b)) {
     if (p.kind === VG_GAP) {
       // The drop between two pieces: a faint shaft of the clouds below.
@@ -139,9 +146,9 @@ function drawPiece(ctx: Ctx, m: BoardMap, sum: VgSummary, p: VgPiece): void {
       }
     });
   }
-  if (p.turn) {
+  if (p.turn && !p.route) {
     // A turn arrow beside the deck, on the outside, curling the way the course bends.
-    const q = at(m, (a + b) / 2, -p.turn * (hw + 0.28 * VG_U)), rr = 6, sd = p.turn;
+    const q = at(m, (a + b) / 2, mid - p.turn * (hw + 0.28 * VG_U)), rr = 6, sd = p.turn;
     ctx.strokeStyle = GOLD_PALE;
     ctx.lineWidth = 2;
     ctx.lineCap = "round";
@@ -167,11 +174,12 @@ function strokeRuns(ctx: Ctx, m: BoardMap, pts: VgSummaryPoint[], c: number, pic
       open = false;
       continue;
     }
+    if (p.cut) open = false;
     const q = at(m, p.s, p.u, c);
     if (!open) {
       // Start from the previous point (when it is in this column) so the runs join up.
       const prev = pts[i - 1];
-      if (prev && colOf(m, prev.s) === c) {
+      if (prev && !p.cut && colOf(m, prev.s) === c) {
         const r = at(m, prev.s, prev.u, c);
         ctx.moveTo(r[0], r[1]);
         ctx.lineTo(q[0], q[1]);
@@ -183,7 +191,217 @@ function strokeRuns(ctx: Ctx, m: BoardMap, pts: VgSummaryPoint[], c: number, pic
   ctx.stroke();
 }
 
+/** A block of the race's road: its paving (the play screen's own picture), its glass or its boards, and a kerb each side. */
+function stonePiece(ctx: Ctx, m: BoardMap, sum: VgSummary, p: VgPiece): void {
+  const a = Math.max(p.s1, m.sA);
+  const b = p.s2;
+  if (b <= a || p.kind === VG_GAP) return;
+  const hw = Math.min(p.hw, m.maxHw);
+  const mid = (p.route ? sum.deal.routes![p.route - 1]!.c : 0) + (p.cx ?? 0);
+  const paving = vgGround("paving");
+  const kit = vgImage("kit");
+  const slab = (x: number, y: number, w: number, h: number, piece: "slab" | "weak0" | "weak1", plain: string) => {
+    ctx.fillStyle = plain;
+    ctx.fillRect(x, y, w, h);
+    const [sx, sy, sw, sh] = KIT[piece];
+    if (kit) ctx.drawImage(kit, sx, sy, sw, sh, x, y, w, h);
+  };
+  for (const [s1, s2, c] of spans(m, a, b)) {
+    if (p.kind === VG_MOVER) {
+      const pw = Math.floor((sum.deal.rules.hw * VG_MOVER_PW) / 100);
+      const q = at(m, (s1 + s2) / 2, mid, c);
+      ctx.strokeStyle = "rgba(255,246,224,0.75)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(q[0] - (p.swing + pw) * m.kx, q[1]);
+      ctx.lineTo(q[0] + (p.swing + pw) * m.kx, q[1]);
+      ctx.stroke();
+      const [x, y, w, h] = boxAt(m, s1 + VG_U * 0.15, s2 - VG_U * 0.15, c, mid - pw, mid + pw);
+      slab(x, y, w, h, "slab", STONE.plain);
+      ctx.strokeStyle = STONE.edge;
+      ctx.strokeRect(x, y, w, h);
+      continue;
+    }
+    const [x, y, w, h] = boxAt(m, s1, s2, c, mid - hw, mid + hw);
+    if (p.kind === VG_TILES && p.rowLen > 0) continue;
+    // The shade it throws on the valley, then the road.
+    ctx.fillStyle = "rgba(10,28,30,0.35)";
+    ctx.fillRect(x + 3, y + 3, w, h);
+    if (p.kind === VG_GLASS) {
+      ctx.fillStyle = "rgba(186,232,240,0.62)";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "#E9FBFF";
+    } else {
+      ctx.fillStyle = STONE.plain;
+      ctx.fillRect(x, y, w, h);
+      if (paving) {
+        // Two units of road to the picture's width, as on the course.
+        const level = 2;
+        const k = (m.kx * VG_U * paving.unitsW) / (paving.w >> level);
+        ctx.save();
+        ctx.translate(x, TOP + m.colH);
+        ctx.scale(k, k);
+        ctx.fillStyle = paving.levels[level]!;
+        ctx.fillRect(0, (y - TOP - m.colH) / k, w / k, h / k);
+        ctx.restore();
+      }
+      ctx.strokeStyle = STONE.light;
+    }
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const e of [x, x + w]) {
+      ctx.moveTo(e, y);
+      ctx.lineTo(e, y + h);
+    }
+    ctx.stroke();
+    if (p.strip) {
+      const [sx, sy, sw, sh] = boxAt(m, s1, s2, c, mid + (p.strip > 0 ? hw * 0.66 : -hw * 0.94), mid + (p.strip > 0 ? hw * 0.94 : -hw * 0.66));
+      ctx.fillStyle = STONE.boost;
+      ctx.fillRect(sx, sy, sw, sh);
+      ctx.strokeStyle = STONE.ink;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let g = sy + sh - 3; g > sy + 3; g -= 7) {
+        ctx.moveTo(sx + 1.2, g);
+        ctx.lineTo(sx + sw / 2, g - 3);
+        ctx.lineTo(sx + sw - 1.2, g);
+      }
+      ctx.stroke();
+    }
+  }
+  if (p.kind !== VG_TILES || p.rowLen <= 0) return;
+  const tw = (2 * p.hw) / VG_TILE_COLS;
+  const inset = VG_U * 0.03;
+  p.rows.forEach((bits, k) => {
+    const s1 = p.s1 + k * p.rowLen;
+    const s2 = s1 + p.rowLen;
+    const c = colOf(m, (s1 + s2) / 2);
+    for (let i = 0; i < VG_TILE_COLS; i++) {
+      const weak = ((bits >> i) & 1) === 1;
+      const u0 = mid - p.hw + tw * i;
+      const [x, y, w, h] = boxAt(m, s1 + inset, s2 - inset, c, u0 + inset, u0 + tw - inset);
+      slab(x, y, w, h, weak ? (k & 1 ? "weak0" : "weak1") : "slab", weak ? "#9A4A2A" : STONE.plain);
+    }
+  });
+}
+
+/** The race's board: the same three columns and the same line, on the signed stone road. */
+function drawStoneSummary(ctx: Ctx, w: number, h: number, sum: VgSummary): void {
+  const m = mapFor(sum, w, h);
+  const d = sum.deal;
+  const land = vgImage("valley");
+  const back = ctx.createLinearGradient(0, 0, 0, h);
+  back.addColorStop(0, "#8FB6B4");
+  back.addColorStop(1, "#4F7A48");
+  ctx.fillStyle = back;
+  ctx.fillRect(0, 0, w, h);
+  if (land) {
+    const k = Math.min(land.width / w, land.height / h);
+    ctx.drawImage(land, (land.width - w * k) / 2, (land.height - h * k) / 2, w * k, h * k, 0, 0, w, h);
+  }
+  ctx.fillStyle = "rgba(20,52,58,0.42)";
+  ctx.fillRect(0, 0, w, h);
+  // The way over from the head of one column to the foot of the next.
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = "rgba(255,246,224,0.7)";
+  ctx.lineWidth = 1.4;
+  for (let c = 0; c < N_COL - 1; c++) {
+    const x = PAD_X + c * (m.cw + GAP_X) + m.cw / 2;
+    ctx.beginPath();
+    ctx.moveTo(x, TOP - 9);
+    ctx.quadraticCurveTo(x + (m.cw + GAP_X) / 2, TOP - 21, x + m.cw + GAP_X, TOP - 9);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (const p of d.pieces) stonePiece(ctx, m, sum, p);
+  // The start line, and the gate as its two piers and gold line.
+  for (const [s, gate] of [[d.s0, false], [d.gate, true]] as const) {
+    const A = at(m, s, -d.rules.hw * 1.15);
+    const B = at(m, s, d.rules.hw * 1.15);
+    ctx.strokeStyle = gate ? "#FFCF5C" : STONE.ink;
+    ctx.lineWidth = gate ? 4 : 3;
+    ctx.beginPath();
+    ctx.moveTo(A[0], A[1]);
+    ctx.lineTo(B[0], B[1]);
+    ctx.stroke();
+    if (!gate) continue;
+    for (const [x] of [A, B]) {
+      ctx.fillStyle = STONE.plain;
+      ctx.strokeStyle = STONE.edge;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.rect(x - 5, A[1] - 6, 10, 12);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (let c = 0; c < N_COL; c++) {
+    const run = (pick: (p: VgSummaryPoint) => boolean, col: string, wide: number, dash: number[] = []) => {
+      ctx.setLineDash(dash);
+      strokeRuns(ctx, m, sum.line, c, pick, () => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = wide;
+      });
+    };
+    run((p) => !p.air, STONE.case, 5.6);
+    run((p) => p.air, "rgba(14,42,58,0.65)", 5);
+    run((p) => !p.air, STONE.line, 3);
+    run((p) => p.boost, STONE.boost, 4);
+    run((p) => p.air, STONE.air, 2.4, [3, 4]);
+    ctx.setLineDash([]);
+  }
+  for (const f of sum.falls ?? []) {
+    const q = at(m, f.s, Math.max(-m.maxHw, Math.min(m.maxHw, f.u)));
+    for (const [col, wide] of [[STONE.ink, 6], ["#D3263A", 3]] as const) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = wide;
+      ctx.beginPath();
+      ctx.moveTo(q[0] - 5, q[1] - 5);
+      ctx.lineTo(q[0] + 5, q[1] + 5);
+      ctx.moveTo(q[0] + 5, q[1] - 5);
+      ctx.lineTo(q[0] - 5, q[1] + 5);
+      ctx.stroke();
+    }
+  }
+  const word = (x: number, y: number, text: string, col: string, size: number, align: CanvasTextAlign) => {
+    ctx.font = `800 ${size}px ${FONT}`;
+    ctx.textAlign = align;
+    ctx.textBaseline = "alphabetic";
+    ctx.lineWidth = 3.4;
+    ctx.strokeStyle = STONE.dark;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = col;
+    ctx.fillText(text, x, y);
+  };
+  const from = at(m, m.sA, 0, 0);
+  const to = at(m, m.sA + N_COL * m.lenCol, 0, N_COL - 1);
+  word(from[0], from[1] + 18, "Start", STONE.ink, 12, "center");
+  word(to[0], to[1] - 8, "Finish", "#FFDD85", 12, "center");
+  const keys = [[STONE.line, "Your line", false], [STONE.air, "Hop", true], [STONE.boost, "Boost", false]] as const;
+  ctx.font = `800 11px ${FONT}`;
+  const widths = keys.map(([, text]) => 26 + ctx.measureText(text).width);
+  let x = w - PAD_X - widths.reduce((a, b) => a + b, 0) + 8;
+  const y = h - 9;
+  keys.forEach(([col, text, dash], i) => {
+    for (const [c, wide] of [[STONE.dark, 5.4], [col, 2.8]] as const) {
+      ctx.setLineDash(dash && c === col ? [3, 4] : []);
+      ctx.strokeStyle = c;
+      ctx.lineWidth = wide;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 4);
+      ctx.lineTo(x + 14, y - 4);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    word(x + 19, y, text, STONE.ink, 11, "left");
+    x += widths[i]!;
+  });
+}
+
 export function drawVertigoSummary(ctx: Ctx, w: number, h: number, sum: VgSummary): void {
+  if (sum.falls) return drawStoneSummary(ctx, w, h, sum);
   const m = mapFor(sum, w, h);
   const d = sum.deal;
   const fin = d.pieces[d.pieces.length - 1]!;
@@ -266,7 +484,7 @@ export function drawVertigoSummary(ctx: Ctx, w: number, h: number, sum: VgSummar
     ctx.lineTo(q[0] - 5, q[1] + 5);
     ctx.stroke();
   }
-  // The gems: taken cyan, missed hollow red.
+  // The gems: taken cyan, missed hollow red (vertigoRev 1).
   d.gems.forEach((gm, i) => {
     if (gm.s > fin.s1) return;
     const q = at(m, gm.s, gm.u), r = 4.6, got = sum.got[i];

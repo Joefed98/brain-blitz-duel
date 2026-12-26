@@ -89,6 +89,19 @@ true spot, falling evenly to 0 at 15 %).
 
 ### Speed and Attention
 
+Since 22 Dec 2026 six of these games deal the Attention gameplay build's stamps (`docs/history/puzzles.md`, "The Attention
+gameplay build"); the rows below are the stamps before:
+
+| Game | Stamp | Unfinished | Speed | Bonus |
+| --- | --- | --- | --- | --- |
+| Double Take (`spotdiff`) | `spotRev` 6 | 10 per difference, + up to 0.8 each early, less 4 a wrong tap (Normal's twelve; other levels share the same total) | 30, full by 25 / 40 / 60 / 80 s by level | accuracy 20, less 5 a wrong tap |
+| Matchmaker (`pairmatch`) | `pairRev` 6 | 130 × share of pairs | 30, full by 35 / 50 / 65 / 80 s of play | memory 20, less 2 a memory mistake |
+| Labyrinth (`maze`) | `mazeRev` 8 | 130 × share of the least walk | 30, full by 20 / 34 / 74 / 112 s | steps 20 |
+| Bomb Defusal (`bomb`) | `bombVersion` 4 | 130 × (best right start − failed attempts) ÷ steps | 30, full by 25 / 30 / 32 / 32 s | accuracy 20, less 5 a failed attempt |
+| Common Ground (`commonground`) | `commonGroundRev` 2 | 130 × (pairs − wrong taps) ÷ goal | 30, full by 34 / 36 / 38 / 40 s | accuracy 20, less 4 a wrong tap |
+| Three Cups (`cups`) | `cupsRev` 2 | 130 × (right − wrong) ÷ 12 | 30, on deciding time alone | accuracy 20, less 8 a wrong or late pick |
+
+
 | Game | Stamp | Unfinished | Speed | Bonus |
 | --- | --- | --- | --- | --- |
 | Ascend (`numhunt`) | `tapRev` 6 | up to 120 by share of numbers reached, + up to 10 early | 40, full by 40 s | flow streak up to 10 |
@@ -673,3 +686,18 @@ deal's own maximum, so the dealt solution reaches 200; unfinished tiles counted 
 it), Slider `wordSlideRev 5` (unfinished credit from the solver distance to the dealt words, rising with every slide of
 a shortest line) and Lookout `wordSearchRev 5` (the miss penalty taken after the bonus word is added). The Word table
 above describes the stamps before, which grade exactly as it says.
+
+## Number games since 22 Dec 2026
+
+These rows replace the ones above for new rounds of these games; older stamps keep theirs. The Trial numbers are in the
+file named. Every total is rounded once, and 200 needs every full-credit condition met (`roundFinishOnce`,
+`src/lib/duel/numberGameplay.ts`).
+
+| Game | Stamp | Speed | Bonus | Unfinished | Numbers in |
+|---|---|---|---|---|---|
+| Ballpark (`numline`) | `ballparkRev` 2 | 30, full by 60 s (Expert 45), × average accuracy | consistency 20: the share of numbers inside the full-credit band | 8 a number × its accuracy, + up to 10 early | `ballparkLines.ts` |
+| Exact (`target`) | `exactParRev` 2 | 30, full by 30 s (Hard 55, Expert 88) | steps 20: the round's steps against its summed pars, 0 at twice | 130 × (targets hit + the current one's share) ÷ targets | `exactParRounds.ts` |
+| Kakuro (`kakuro`) | `kakuroRev` 4 | 30, full by 60 s (Expert 77) | accuracy 20, less 5 a rule-breaking digit entered | 120 × (right − wrong) ÷ squares, + up to 10 early | `kakuroSupply.ts` |
+| Checkout (`checkout`) | `checkoutRev` 5 | 30, full by 60 s | fewest darts 15 (nothing at 1½ times), no busts 5 less 2½ each | 24 a target, + up to 2 each early | `checkoutWedges.ts` |
+| Counterweight (`balance`) | `balanceRev` 6 | 30, full by 60 s (Hard 75, Expert 86) | par hangs 20: the round's hangs against its summed pars, 0 at twice | 120 × scales level ÷ scales, + up to 10 early | `balanceShared.ts` |
+| Integer Pyramid (`numpyramid`) | `depthRev` 4 | 30, full by 75 s (Hard, Expert 90) | clean Checks 20, less 5 a failed Check | 130 × right stones ÷ all stones, a linked stone once | `pyramidPairs.ts` |

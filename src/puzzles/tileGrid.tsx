@@ -40,6 +40,15 @@ import "@/polish-word/interlock.css";
 import { BoardPair, RevealChips, RevealNumbers, cellCss, cellFont, dropEndsMs, stageCell, type CellSize } from "@/components/puzzles/WordReveal";
 import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 import { HudPills } from "@/components/puzzles/HudPills";
+import { Cross } from "lucide-react";
+import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
+import { encodeInterlock, filledCrossings, INTERLOCK_PLAY_MISS, type Crossing } from "@/lib/duel/wordPlay/interlock";
+import { PlayActions, WordButton } from "@/components/frame/Placement";
+import { easyDeal, WordScene } from "@/components/puzzles/wordScene/WordScene";
+import { timed, useSceneEnd, wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
+import { interlockLine } from "@/components/puzzles/wordScene/lines";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { INTERLOCK_FINISH_MS, InterlockBoard, interlockPlace, KeystoneDominoBox, RackFront, rackLayout } from "./tileGridLook";
 
 const GAP = 2;
 /** The oak tray's padding top and bottom together (the redesign; interlock.css's 6 px each side, border-box). */
@@ -72,6 +81,15 @@ function MiniGrid({ cells, cell = 20, font, gold }: { cells: string[]; cell?: Ce
         </span>
       ))}
     </div>
+  );
+}
+
+/** tileGridRev 6: a required crossing's hollow cross, filled once a real word runs each way through it (in the corner of a tile, or of the letter Hard asks for). */
+function CrossMark({ filled, small }: { filled: boolean; small: boolean }) {
+  return (
+    <span className={`pointer-events-none absolute flex items-center justify-center ${small ? "right-0.5 top-0.5" : "inset-0"}`}>
+      <Cross aria-label={filled ? "Cross filled" : "Cross to fill"} className={small ? "h-2.5 w-2.5 text-background" : "h-3/4 w-3/4 text-background"} fill={filled ? "currentColor" : "none"} strokeWidth={small ? 2.5 : 1.5} />
+    </span>
   );
 }
 
@@ -110,6 +128,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const [placed, setPlaced] = useStageState<(number | null)[]>(stateKey, "placed", () =>
     Array.from({ length: tileGridSize(data) ** 2 }, () => null),
   );
+  /** tileGridRev 6 (wordPlay/interlock.ts): the full grids whose Done failed, sent with the answer. */
+  const [failed, setFailed] = useStageState<string[]>(stateKey, "tgFailed", () => []);
   const [verdicts, setVerdicts] = useState<Record<string, boolean>>({});
   const [flash, setFlash] = useState<Set<number>>(new Set());
   const [selected, setSelected] = useState<number | null>(null);
@@ -126,6 +146,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const [cellSize, setCellSize] = useState(40);
   const [cellHeight, setCellHeight] = useState(40);
   const [finished, setFinished] = useState(false);
+  /** The empty square the tile in hand is over (the December 2026 look). */
+  const [aim, setAim] = useState<number | null>(null);
+  const scene = useSceneEnd("tilegrid");
 
   useBeforePaint(() => {
     const space = boardSpace.current;
@@ -150,7 +173,13 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const bigTray = tileGridTiles(data) > 16;
   const cells = useMemo(() => placed.map((t) => (t === null ? "" : (tray[t] ?? ""))), [placed, tray]);
   const runs = useMemo(() => tileGridRuns(cells), [cells]);
-  const encoded = encodeTileGrid(cells, tileGridSize(data));
+  const gridText = encodeTileGrid(cells, tileGridSize(data));
+  const play = !!data && usesWordPlay(data, "tilegrid");
+  const encoded = play ? encodeInterlock(gridText, failed) : gridText;
+  const crossings: readonly Crossing[] = data?.crossings ?? [];
+  // Words light as they are built; on Expert only on Done, and (tileGridRev 6) while the board it checked stands.
+  const lit = !data?.lightsOnDone || finished || (play && failed[failed.length - 1] === gridText);
+  const holds = lit ? filledCrossings(cells, runs, crossings, (word) => verdicts[word] === true) : crossings.map(() => false);
   const runsRef = useRef(runs);
   runsRef.current = runs;
 
@@ -217,17 +246,17 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   }, [now, phaseStartedAt, locked, data, encoded, onSubmit]);
 
   const goodCells = useMemo(
-    () => (data?.lightsOnDone && !finished ? new Set<number>() : tileGridWordCells(cells, (word) => verdicts[word] === true)),
-    [cells, verdicts, data, finished],
+    () => (!lit ? new Set<number>() : tileGridWordCells(cells, (word) => verdicts[word] === true)),
+    [cells, verdicts, lit],
   );
   // The Word overhaul: a run the server says is no word stays faintly red while it stands (it used to show only for
   // 0.7 s after Done). Cells also in a good word stay good.
   const badCells = useMemo(() => {
     const out = new Set<number>();
-    for (const run of runs) if (!data?.lightsOnDone && run.word.length >= 3 && verdicts[run.word] === false) run.cells.forEach((c) => out.add(c));
+    for (const run of runs) if (lit && !finished && run.word.length >= 3 && verdicts[run.word] === false) run.cells.forEach((c) => out.add(c));
     for (const c of goodCells) out.delete(c);
     return out;
-  }, [runs, verdicts, goodCells, data]);
+  }, [runs, verdicts, goodCells, lit, finished]);
 
   // A valid grid on Done: its words light up one after another (display only).
   useWordFinish(finished, () => {
@@ -254,12 +283,13 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const wordsBuilt = runs.filter((run) => run.word.length >= 3 && verdicts[run.word] === true).length;
   // The figure row (Joe's Word gallery, round 3): words built at the left (the answer's word count stays on the server,
   // so no "of"), tiles placed as a pill on the right. Expert, whose words light only on Done, counts them from Done on.
+  // tileGridRev 6 draws no figure: the board, the rack and the crosses say it (the December 2026 look).
   const figureShown = useFrameFigure(
-    data
+    data && !play
       ? {
           layout: "row",
-          value: data.lightsOnDone && !finished ? 0 : wordsBuilt,
-          unit: "words",
+          // tileGridRev 6: the required crosses filled, in place of the words built.
+          ...(crossings.length ? { value: holds.filter(Boolean).length, of: crossings.length, unit: crossings.length === 1 ? "cross" : "crosses" } : { value: !lit ? 0 : wordsBuilt, unit: "words" }),
           side: [{ label: "Placed", value: `${placedCount(cells)}/${tileGridTiles(data)}` }],
         }
       : null,
@@ -271,7 +301,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const latestVerdicts = useRef(verdicts);
   latestVerdicts.current = verdicts;
   const cellEl = (cell: number) => boardSpace.current?.querySelector(`[data-tg-cell="${cell}"]`);
-  useWordBoardFinish({
+  // The December 2026 look ends with its own signed finish (its roundEnd), which plays in place of these.
+  useWordBoardFinish(play ? {} : {
     win: () => latestRuns.current.filter((run) => run.word.length >= 2).map((run) => run.cells.map(cellEl)),
     loss: () => {
       const bad = latestRuns.current.filter((run) => run.word.length >= 3 && latestVerdicts.current[run.word] !== true).map((run) => run.cells.map(cellEl));
@@ -341,7 +372,10 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     const d = { tile, x: event.clientX, y: event.clientY, moved: false };
     drag.current = d;
     const move = (e: PointerEvent) => {
-      if (d.moved || Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+      if (d.moved || Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) {
+        if (d.moved && play) setAim(emptyAt(e.clientX, e.clientY));
+        return;
+      }
       d.moved = true;
       setSelected(d.tile);
     };
@@ -350,6 +384,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       drag.current = null;
+      setAim(null);
       if (!d.moved || e.type === "pointercancel") return;
       swallowClick.current = true;
       window.setTimeout(() => { swallowClick.current = false; }, 0);
@@ -358,6 +393,10 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
+  };
+  const emptyAt = (x: number, y: number): number | null => {
+    const at = document.elementFromPoint(x, y)?.closest?.("[data-tg-cell]")?.getAttribute("data-tg-cell");
+    return at === null || at === undefined || placedRef.current[Number(at)] !== null ? null : Number(at);
   };
   const dropAt = (tile: number, hit: Element | null) => {
     if (frozen || lockedNow.current || submitted.current) return;
@@ -384,6 +423,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     });
     const connected = tileGridConnected(cells);
     if (!connected) cells.forEach((c, i) => c && bad.add(i));
+    // tileGridRev 6: a required crossing without its two words (or its letter) fails the Done too.
+    const real = new Set(runs.filter((_, i) => results[i]).map((run) => run.word));
+    filledCrossings(cells, runs, crossings, (word) => real.has(word)).forEach((on, i) => on || bad.add(crossings[i]!.cell));
     if (bad.size === 0 && runs.length > 0 && placedCount(cells) === tileGridTiles(data)) {
       submitted.current = true;
       playLock();
@@ -391,10 +433,86 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       onSubmit(encoded);
       return;
     }
+    if (play) setFailed([...failed, gridText]);
     playWrong();
     setFlash(bad.size ? bad : new Set(cells.map((c, i) => (c ? i : -1)).filter((i) => i >= 0)));
     window.setTimeout(() => setFlash(new Set()), 700);
   };
+
+  if (play) {
+    const size = tileGridSize(data);
+    const tapCell = (i: number) => {
+      if (frozen || swallowClick.current) return;
+      const tile = placed[i];
+      if (tile !== null && tile !== undefined) tapPlaced(tile);
+      else if (selected !== null) { setAim(null); place(selected, i); }
+    };
+    return (
+      <WordScene game="tilegrid" attrs={scene.attrs} style={scene.style}>
+        {({ w, h }) => {
+          const at = interlockPlace(w, h, tileGridTiles(data), easyDeal(puzzle) ? size : undefined);
+          const rack = rackLayout(at.w, at.rackH, inTray.length);
+          return (
+            <>
+              <div ref={boardSpace} data-game-arena="board" data-tg-finished={finished ? "" : undefined} className="absolute" style={{ left: at.boardX, top: at.top, width: at.boardW, height: at.boardH }}>
+                <InterlockBoard
+                  cells={cells}
+                  size={size}
+                  looks={cells.map((letter, i) => !letter ? undefined : selected !== null && placed[i] === selected ? "picked" : flash.has(i) || badCells.has(i) ? "bad" : goodCells.has(i) ? "word" : undefined)}
+                  aim={frozen || selected === null ? null : aim}
+                  crossings={crossings}
+                  holds={holds}
+                  style={{ width: "100%", height: "100%" }}
+                  onCellDown={(i, event) => { const tile = placed[i]; if (tile !== null && tile !== undefined) startDrag(tile, event); }}
+                  onCell={tapCell}
+                  onHover={setAim}
+                  end={scene.end}
+                  runs={runs}
+                />
+              </div>
+              <div
+                data-game-controls="tray"
+                className="il-rack"
+                style={{ left: at.x, top: at.rack, width: at.w, height: at.rackH }}
+                onClick={(event) => {
+                  if (frozen || selected === null || (event.target as Element).closest("[data-tg-loose]") || placed.indexOf(selected) < 0) return;
+                  returnToTray(selected);
+                }}
+              >
+                <RackFront end={scene.end} tiles={tileGridTiles(data)}>
+                  <span aria-hidden="true" className="il-well" style={rack.well} />
+                  {inTray.map((tile, i) => (
+                    <span
+                      key={tile}
+                      data-tg-loose={tile}
+                      data-bw-selected={selected === tile ? "" : undefined}
+                      className="il-loose"
+                      style={{ ...rack.at(i), fontSize: rack.font }}
+                      onPointerDown={(event) => startDrag(tile, event)}
+                      onClick={() => {
+                        if (frozen || swallowClick.current) return;
+                        if (selected !== tile) wordFx("pickUp", null, "tilegrid.pick");
+                        setSelected((current) => current === tile ? null : tile);
+                      }}
+                    >
+                      <span className="word-cap"><span>{tray[tile]}</span></span>
+                    </span>
+                  ))}
+                </RackFront>
+              </div>
+              <div className="il-actions" style={{ top: at.buttons }}>
+                <PlayActions>
+                  <WordButton tone="walnut" disabled={frozen || placedCount(cells) === 0} onClick={clearAll}>Clear</WordButton>
+                  <WordButton tone="amber" data-face="amber" disabled={frozen || checking || !allPlaced} title={allPlaced ? undefined : `Place all ${tileGridTiles(data)} tiles`} onClick={() => void done()}>Done</WordButton>
+                </PlayActions>
+                {scene.end && (scene.end.result === "loss" || scene.end.boxed) ? <span aria-hidden="true" data-t="" className="il-dusk" style={timed(300, 700)} /> : null}
+              </div>
+            </>
+          );
+        }}
+      </WordScene>
+    );
+  }
 
   return (
     <div data-polish="tilegrid" data-word-polish="tilegrid" data-tg-row={figureShown ? "" : undefined} data-stage-column="1" className="flex min-h-0 flex-1 flex-col items-center gap-1">
@@ -407,10 +525,12 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       >
         {placed.map((tile, i) => {
           const letter = cells[i];
+          const cross = crossings.findIndex((c) => c.cell === i);
           return (
             <span
               key={i}
               data-tg-cell={i}
+              data-tg-cross={cross < 0 ? undefined : holds[cross] ? "filled" : "open"}
               data-word-cell={letter && goodCells.has(i) ? "true" : undefined}
               data-bw-slot={letter ? undefined : selected !== null ? "open" : "empty"}
               data-bw-selected={selected === tile && tile !== null ? "" : undefined}
@@ -423,7 +543,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
                 if (tile !== null) tapPlaced(tile);
                 else if (selected !== null) place(selected, i);
               }}
-              className={`word-letter-tile interlock-cell flex items-center justify-center rounded-md font-display text-xl font-bold transition-colors ${
+              className={`word-letter-tile interlock-cell relative flex items-center justify-center rounded-md font-display text-xl font-bold transition-colors ${
                 letter
                   ? flash.has(i)
                     ? "bg-warn text-foreground"
@@ -432,7 +552,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
               } ${selected === tile && tile !== null ? "ring-2 ring-primary shadow-[0_0_16px_var(--primary)]" : ""}`}
               style={{ height: cellHeight }}
             >
-              {letter}
+              {cross >= 0 ? <CrossMark filled={!!holds[cross]} small={!!letter || !!crossings[cross]!.letter} /> : null}
+              {letter || (cross >= 0 && crossings[cross]!.letter ? <span className="text-background/60">{crossings[cross]!.letter}</span> : null)}
             </span>
           );
         })}
@@ -475,6 +596,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
             items={[
               { id: "placed", label: "Placed", value: `${placedCount(cells)}/${tileGridTiles(data)}` },
               { id: "words", label: "In words", value: goodCells.size, tone: "gold" },
+              crossings.length > 0 ? { id: "crosses", label: "Crosses", value: `${holds.filter(Boolean).length}/${crossings.length}` } : null,
               badCells.size > 0 ? { id: "bad", label: "Not words", value: badCells.size, tone: "warn" } : null,
             ]}
           />
@@ -495,9 +617,11 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
           title={allPlaced ? undefined : `Place all ${tileGridTiles(data)} tiles`}
           onClick={() => void done()}
           data-wa-btn="gold"
-          className="h-11 w-24 shrink-0 font-display font-bold uppercase tracking-widest"
+          className={`h-11 w-24 shrink-0 font-display font-bold uppercase tracking-widest ${play ? "flex-col gap-0" : ""}`}
         >
           Done
+          {/* tileGridRev 6: what a Done that fails costs, on the control. */}
+          {play ? <span className="text-xs font-semibold normal-case tracking-normal">Fail: −{INTERLOCK_PLAY_MISS}</span> : null}
         </Button>
       </div>
     </div>
@@ -514,7 +638,9 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   const mine = decodeTileGrid(myAnswer ?? "", tileGridSize(puzzle));
   const num = (k: string) => (typeof myExtra?.[k] === "number" ? (myExtra[k] as number) : null);
   const bigWords = Array.isArray(myExtra?.["bigWords"]) ? (myExtra["bigWords"] as unknown[]).map(String) : [];
-  const bigCells = new Set(tileGridRuns(mine).filter((r) => bigWords.includes(r.word)).flatMap((r) => r.cells));
+  // tileGridRev 6: the words of the group that counted, instead of the big ones.
+  const goldWords = Array.isArray(myExtra?.["groupWords"]) ? (myExtra["groupWords"] as unknown[]).map(String) : bigWords;
+  const bigCells = new Set(tileGridRuns(mine).filter((r) => goldWords.includes(r.word)).flatMap((r) => r.cells));
   const inWords = num("countedTiles") ?? num("wordTiles");
   // G2 (21 Nov 2026): the cell from the stage's width (seven columns, 1 px gaps, the grid's 2 px padding and 1 px edge);
   // a level's own board side (D1: 6 or 8) in place of Normal's seven.
@@ -529,12 +655,19 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
           { id: "placed", label: "Tiles placed", value: `${placedCount(mine)}/${tileGridTiles(puzzle)}` },
           inWords !== null ? { id: "in-words", label: "Tiles in words", value: inWords, tone: inWords === tileGridTiles(puzzle) ? "gold" : undefined } : null,
           num("bigWordPoints") !== null ? { id: "big", label: "Big-word points", value: num("bigWordPoints"), tone: (num("bigWordPoints") ?? 0) > 0 ? "gold" : undefined } : null,
+          num("crossings") !== null ? { id: "crosses", label: "Crosses filled", value: `${num("crossings")}/${puzzle.crossings?.length ?? 0}`, tone: num("crossings") === puzzle.crossings?.length ? "gold" : undefined } : null,
         ]}
       />
-      <BoardPair
+      {usesWordPlay(puzzle, "tilegrid") ? (
+        // The December 2026 look carried into the reveal: the same bench, mint under the words that counted.
+        <BoardPair
+          solution={<InterlockBoard cells={solution} size={side} looks={solution.map((letter) => (letter ? "word" : undefined))} crossings={puzzle.crossings ?? []} holds={(puzzle.crossings ?? []).map(() => true)} style={{ width: stageCell(1, 0, 340), aspectRatio: "1 / 1.06" }} />}
+          yours={<InterlockBoard cells={mine} size={side} looks={mine.map((letter, i) => (letter && bigCells.has(i) ? "word" : undefined))} crossings={puzzle.crossings ?? []} holds={filledCrossings(mine, tileGridRuns(mine), puzzle.crossings ?? [], (word) => goldWords.includes(word))} style={{ width: stageCell(1, 0, 340), aspectRatio: "1 / 1.06" }} />}
+        />
+      ) : <BoardPair
         solution={<MiniGrid cells={solution} cell={cell} gold={new Set(solution.map((l, i) => (l ? i : -1)).filter((i) => i >= 0))} />}
         yours={<MiniGrid cells={mine} cell={cell} gold={bigCells} />}
-      />
+      />}
       {bigWords.length > 0 ? <RevealChips id="big-words" items={bigWords.map((w) => ({ text: w, kind: "longest" as const }))} drop /> : null}
     </div>
   );
@@ -601,5 +734,6 @@ export const tileGridPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), line: interlockLine, finishMs: INTERLOCK_FINISH_MS, Box: KeystoneDominoBox }),
 };
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = SILENT_CHECKS;

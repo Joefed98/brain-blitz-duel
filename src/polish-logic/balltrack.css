@@ -1,60 +1,44 @@
-/* Ball Tracker, the Logic puzzle (btRev 11, comebacks build 2, 18 Dec 2026; the signed gallery
-   docs/mockups/retired-return-dec-2026/balltrack): the walnut board fills the play space from under the figure down to
-   the controls, full width; Undo, Reset and one gold Go under it with the hint line. A win lights a gold edge round the
-   play space and "All home!", a loss a red edge and "Out of time" (Joe's sign-off: gold for every win, red for every
-   loss). Board art is game art (src/components/puzzles/balltrack/art.ts); page chrome takes tokens only. */
+/* Ball Tracker, the Logic puzzle (btRev 11 on; the signed December 2026 look): a workbench behind, the brass-framed board
+   from the screen's one side to the other, the count above it and three buttons under it. Board art is game art
+   (src/components/puzzles/balltrack/art.ts); the shared pieces are look-a.css. */
 
-[data-logic-stage="balltrack"] {
-  --bt-teal: #2ED3B7; /* design-lint-ignore: game art (changed and flipped paddles, the gallery's teal) */
-  --bt-tag-bg: rgb(8 12 26 / 0.86); /* design-lint-ignore: game art (tags over the walnut) */
-  --bt-finish-shade: rgb(20 8 2 / 0.75); /* design-lint-ignore: game art (the finish words' shadow on walnut) */
-  min-height: 0;
-  user-select: none;
-  -webkit-user-select: none;
+/* The bench: planks lit from above, darkening to the foot. */
+[data-puzzle-play]:has([data-look-a="balltrack"]) > .screen-background {
+  --la-foot: #5a2d20; /* design-lint-ignore: game art (the bench's near edge) */
+  background:
+    var(--la-edges),
+    var(--bt-foot-shade, linear-gradient(transparent, transparent)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='90'%3E%3Cg fill='none'%3E%3Cpath stroke='%2341201b' stroke-width='1.7' d='M0 6.6Q65 4.9 130 4.8T260 5.1T390 6.0T520 6.6M0 11.8Q65 12.4 130 11.5T260 10.9T390 11.5T520 11.8M0 15.8Q65 15.6 130 14.7T260 15.2T390 16.2T520 15.8M0 23.4Q65 25.4 130 24.9T260 24.9T390 24.4T520 23.4M0 26.6Q65 25.6 130 27.1T260 28.2T390 27.2T520 26.6M0 33.2Q65 35.2 130 34.5T260 34.2T390 33.9T520 33.2M0 38.5Q65 37.2 130 37.7T260 37.6T390 37.7T520 38.5M0 44.4Q65 46.4 130 45.0T260 42.9T390 43.3T520 44.4M0 49.0Q65 47.6 130 48.9T260 49.3T390 48.7T520 49.0M0 55.3Q65 53.5 130 55.5T260 56.2T390 55.1T520 55.3M0 60.7Q65 58.7 130 58.7T260 59.0T390 60.0T520 60.7M0 67.6Q65 66.1 130 65.8T260 66.6T390 67.6T520 67.6M0 72.0Q65 74.2 130 72.3T260 71.2T390 72.1T520 72.0M0 79.1Q65 78.7 130 79.9T260 80.1T390 79.0T520 79.1M0 83.2Q65 82.8 130 82.0T260 82.0T390 83.0T520 83.2' opacity='.55'/%3E%3Cpath stroke='%23a67a52' stroke-width='1.1' d='M0 2.5Q65 0.6 130 1.3T260 1.4T390 1.6T520 2.5M0 7.7Q65 7.3 130 8.5T260 9.5T390 8.5T520 7.7M0 14.7Q65 13.4 130 14.2T260 14.3T390 14.2T520 14.7M0 19.1Q65 17.3 130 17.5T260 19.5T390 20.2T520 19.1M0 26.1Q65 27.5 130 27.5T260 26.0T390 25.3T520 26.1M0 30.6Q65 31.2 130 31.5T260 32.0T390 31.5T520 30.6M0 37.4Q65 35.4 130 36.6T260 38.0T390 37.8T520 37.4M0 42.2Q65 40.7 130 41.4T260 41.2T390 41.2T520 42.2M0 48.7Q65 50.4 130 49.7T260 48.3T390 48.2T520 48.7M0 54.2Q65 54.6 130 55.3T260 56.0T390 55.1T520 54.2M0 59.0Q65 58.6 130 59.0T260 59.1T390 58.9T520 59.0M0 63.9Q65 63.0 130 64.2T260 63.6T390 62.8T520 63.9M0 69.3Q65 69.9 130 69.1T260 68.8T390 69.4T520 69.3M0 75.7Q65 75.0 130 76.6T260 76.2T390 75.0T520 75.7M0 81.2Q65 79.8 130 80.8T260 81.0T390 80.7T520 81.2M0 86.7Q65 87.9 130 86.9T260 86.4T390 86.9T520 86.7' opacity='.62'/%3E%3C/g%3E%3C/svg%3E") 0 100% / 520px 90px repeat-x, /* design-lint-ignore: game art (the bench's near edge) */
+    linear-gradient(180deg, transparent 0, transparent 90px, rgb(44 16 16 / 0.5) 560px, rgb(44 18 20 / 0.52) 100%) no-repeat, /* design-lint-ignore: game art (the bench's shade) */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='44'%3E%3Cpath fill='%23b77648' d='M0 0h520v44H0z'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23d79a63' stroke-width='1.3' d='M-9 3q130 3 260 0t270 1M30 11q90-3 190 1M290 9q110 3 240 0M-9 19q160-3 330 1M350 21q90-2 180 0M10 29q120 3 270 0M320 31q90-3 200 0M-9 39q190 3 350-1M400 40q60-2 130 0' opacity='.62'/%3E%3Cpath stroke='%23855032' stroke-width='1.2' d='M-9 7q110-2 230 1M250 6q130-2 280 1M60 15q160 3 330 0M430 16q50-2 100 0M-9 24q100 2 210 0M230 25q140-3 300 0M-9 34q180-2 340 1M360 36q90 2 170 0M70 42.5q200-2 420 0' opacity='.66'/%3E%3C/g%3E%3C/svg%3E") 0 var(--la-top) / 520px 44px, /* design-lint-ignore: game art (the bench's grain) */
+    #8a5233; /* design-lint-ignore: game art (the bench) */
 }
 
+[data-logic-stage="balltrack"] {
+  --la-btn-top: #9c6349; /* design-lint-ignore: game art (walnut buttons) */
+  --la-btn-mid: #863f20; /* design-lint-ignore: game art (walnut buttons) */
+  --la-btn-foot: #7d3f25; /* design-lint-ignore: game art (walnut buttons) */
+  --la-btn-ledge: #4a261b; /* design-lint-ignore: game art (walnut buttons) */
+}
 .bt-arena {
   width: 100%;
   min-height: 0;
-  position: relative;
-}
-/* The finish edge: round the play space (the gallery's 04b-wingold and 05-loss). */
-.bt-arena::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: 2px;
-  opacity: 0;
-  transition: opacity 240ms var(--jz-ease);
-}
-[data-bt-finish="win"] .bt-arena::after {
-  opacity: 1;
-  box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 18px 2px color-mix(in srgb, var(--jz-gold) 45%, transparent);
-}
-[data-bt-finish="loss"] .bt-arena::after {
-  opacity: 1;
-  box-shadow: inset 0 0 0 2px var(--jz-loss), 0 0 14px 1px color-mix(in srgb, var(--jz-loss) 40%, transparent);
-}
-
-.bt-figure-twin {
-  font: var(--jz-type-label);
-  color: var(--jz-text-2);
-  text-align: center;
-  padding: 4px 0;
 }
 
 .bt-board-wrap {
   position: relative;
   flex: none;
 }
-.bt-3d {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
 .bt-board {
   touch-action: manipulation;
+}
+.bt-frame-shade {
+  opacity: 0.55;
+  filter: blur(1.3px);
+}
+.bt-order {
+  font: 800 12px/1 var(--jz-font);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Each paddle's round target (at least 44 px): transparent over the art, a gold ring for the keyboard. */
@@ -75,109 +59,170 @@
   outline-offset: 2px;
 }
 
-/* Tags in the world: "First", "Changed", "Flipped", "Linked", "Bridge", "✓ home", "✕ green marble". */
-.bt-tag {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-  pointer-events: none;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--bt-tag-bg);
-  color: var(--jz-text);
-  font: 700 12px/16px var(--jz-font);
+/* The finish (3.8 s): the last marble drops, its rail lights and rings rise, then light climbs from every full cup. */
+.bt-fin-now {
+  --a: la-in;
+  --t: 300ms;
 }
-.bt-tag[data-tone="teal"] {
-  color: var(--bt-teal);
+.bt-fin-drop {
+  --a: bt-drop;
+  --t: 380ms;
+  --d: 420ms;
+  --e: cubic-bezier(0.5, 0, 0.9, 0.6);
 }
-.bt-tag[data-tone="red"] {
-  color: var(--jz-text);
+.bt-fin-late {
+  --a: la-in;
+  --t: 260ms;
+  --d: 780ms;
 }
-.bt-tag[data-tone="red"]::first-letter {
-  color: var(--jz-loss);
+.bt-fin-rail {
+  --a: bt-rail;
+  --t: 2600ms;
+  --d: 760ms;
+  opacity: 0.85;
+  stroke-width: calc(var(--gap) * 0.3px);
 }
-
-/* The finish words over the board's top (the gallery's "All home!" and "Out of time"). */
-.bt-finish {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 2%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  pointer-events: none;
-  animation: bt-finish-in 420ms var(--jz-ease) both;
+.bt-fin-ring {
+  --a: bt-ring;
+  --t: 1500ms;
+  --d: calc(820ms + var(--k) * 160ms);
+  opacity: 0;
 }
-.bt-finish-big {
-  font: italic 900 44px/48px var(--jz-font);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  -webkit-text-stroke: 1.5px var(--jz-text);
-  text-shadow: 0 3px 10px var(--bt-finish-shade);
+/* The light adds to the board, so a gold rail in it goes pale and never grey. (On the clipped group: a clip isolates.) */
+.bt-fin-light {
+  mix-blend-mode: screen;
 }
-.bt-finish[data-kind="win"] .bt-finish-big {
-  color: var(--jz-gold);
+.bt-fin-beams {
+  --a: bt-beams;
+  --t: 1100ms;
+  --d: 2000ms;
 }
-.bt-finish[data-kind="loss"] .bt-finish-big {
-  color: var(--jz-loss);
+.bt-fin-dim {
+  --a: la-in;
+  --t: 1200ms;
+  --d: 1400ms;
+  opacity: 0.12;
 }
-.bt-finish-small {
-  font: 700 14px/18px var(--jz-font);
-  color: var(--jz-text);
-  white-space: nowrap;
-  text-shadow: 0 2px 6px var(--bt-finish-shade);
+/* The buttons and the bench under them go dark for the finish. */
+[data-puzzle-play]:has([data-bt-end]) > .screen-background {
+  --bt-foot-shade: linear-gradient(rgb(8 0 6 / 0.36), rgb(8 0 6 / 0.36)) 0 100% / 100% 67px no-repeat; /* design-lint-ignore: game art (the bench's shade at the finish) */
 }
-@keyframes bt-finish-in {
+[data-puzzle-play]:has([data-bt-end="loss"]) > .screen-background {
+  filter: brightness(0.88);
+  transition: filter 1200ms ease-out 1400ms;
+}
+.bt-fin-out {
+  --a: la-in;
+  --t: 700ms;
+  --d: calc(300ms + var(--k) * 220ms);
+  opacity: 0.72;
+}
+@keyframes bt-drop {
+  from {
+    transform: translateY(var(--drop));
+  }
+}
+@keyframes bt-rail {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  45% {
+    opacity: 0.95;
+    stroke-width: calc(var(--gap) * 0.8px);
+  }
+}
+@keyframes bt-ring {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  20%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bt-beams {
   from {
     opacity: 0;
-    scale: 0.92;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bt-finish {
-    animation: none;
+    transform: scaleY(0.3);
   }
 }
 
-/* Undo, Reset and Go, then the hint. */
-.bt-controls {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 12px 6px;
+/* The performance box: the marble tray (BallTrackBox.tsx). Each marble rolls across, then down, into its pocket. */
+.bt-tray-shadow {
+  fill: rgb(20 6 2 / 0.45); /* design-lint-ignore: game art (the tray's shadow) */
+  filter: blur(5px);
 }
-.bt-controls-row {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  gap: 8px;
-  width: 100%;
-  max-width: 420px;
+.bt-tray-plate {
+  fill: rgb(62 12 6 / 0.9); /* design-lint-ignore: game art (the tray's line plate) */
 }
-.ldock[data-logic-dock] > .ldock-btn.bt-ctl,
-[data-puzzle-surface] .ldock[data-logic-dock] > .ldock-btn.bt-ctl[data-puzzle-action] {
-  flex: none;
-  min-width: 72px;
-  padding-inline: 14px;
+.bt-tray-title,
+.bt-tray-line {
+  color: #ffe08e; /* design-lint-ignore: game art (the tray's gilt words) */
+  font: 800 15.5px/18px var(--jz-font);
+  text-shadow: 0 1px 1px rgb(40 8 4 / 0.8); /* design-lint-ignore: game art (words on the tray) */
 }
-.bt-go {
-  gap: 8px;
+.bt-tray-name {
+  font-stretch: 108%;
 }
-.bt-hint {
-  font: var(--jz-type-caption);
-  color: var(--jz-text-2);
-  text-align: center;
-  min-height: 18px;
+.bt-tray-title {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.bt-tray-score {
+  color: #fff3c9; /* design-lint-ignore: game art (the tray's figure) */
+  font: 800 52.5px/52px var(--jz-font);
+  text-shadow: 1px 1px 1px rgb(40 8 4 / 0.9); /* design-lint-ignore: game art (words on the tray) */
+}
+.bt-tray-wait {
+  font-size: 17px;
+}
+.bt-tray-points {
+  font: 800 20px/22px var(--jz-font);
+  text-shadow: 0 1px 1px rgb(20 10 30 / 0.55); /* design-lint-ignore: game art (figures on the marbles) */
+}
+.bt-tray-fact {
+  font: 800 12px/12px var(--jz-font);
+  white-space: pre;
+}
+.bt-tray-name {
+  color: #fff3c9; /* design-lint-ignore: game art (the tray's words) */
+  font: 800 15px/16px var(--jz-font);
+  text-shadow: 0 1px 2px rgb(40 12 6 / 0.8); /* design-lint-ignore: game art (words on walnut) */
+}
+.bt-tray .bt-tray-button {
+  font-size: 16.5px;
+  font-stretch: var(--jz-width-title);
+}
+.bt-tray-button {
+  border-radius: 999px;
+  color: #452303; /* design-lint-ignore: game art (the tray's button words) */
+  background: linear-gradient(180deg, #fff2ba 0, #ffdf7a 24%, #f0a12b 52%, #f9bf49 74%, #ffe07a 100%); /* design-lint-ignore: game art (the tray's button) */
+  box-shadow: 0 0 0 1.5px #5a270f, 0 2px 1px 2px rgb(42 14 6 / 0.72); /* design-lint-ignore: game art (the tray's button) */
+}
+.bt-tray:not([data-still]) .bt-tray-roll-x {
+  animation: bt-roll-x 560ms ease-in-out calc(140ms + var(--k) * 110ms) both;
+}
+.bt-tray:not([data-still]) .bt-tray-roll-y {
+  animation: bt-roll-y 560ms cubic-bezier(0.5, 0, 0.8, 0.7) calc(140ms + var(--k) * 110ms) both;
+}
+.bt-tray:not([data-still]) .bt-tray-points {
+  animation: la-in 160ms ease-out calc(620ms + var(--k) * 110ms) both;
+}
+@keyframes bt-roll-x {
+  from {
+    transform: translateX(var(--fx));
+  }
+}
+@keyframes bt-roll-y {
+  from {
+    transform: translateY(var(--fy)) scale(0.72);
+  }
 }
 
-/* The reveal: the board fills, the pills under it (the gallery's 06-reveal). */
+/* The reveal: the board fills, the pills under it (as before; the board in its new look). */
 .bt-reveal {
   display: flex;
   flex: 1;

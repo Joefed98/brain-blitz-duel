@@ -1,7 +1,9 @@
+import { usesWordPlay, wordPlayDealt } from "./wordPlay/stamps";
 import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION } from "@/lib/arcade/orbit";
 import { wordSlideSize } from "./wordSlide";
 import { ANSWER_MAX, COUNT_MAX, EXTRA_MAX, FOUND_MAX, KEY_MAX, LIST_MAX, NUMBER_MAX, PATH_MAX, PUZZLE_MAX, SEALED_MAX, SHORT_MAX, WORD_MAX } from "./inputLimits";
 import { bool, compact, listOf, maybe, numIn, oneOf, optional, record, sizedRecord, text, whole } from "@/lib/validate";
+import { SONG_KEYS, type SongKey } from "@/lib/arcade/beatSongTuning";
 import { LEVELS, NORMAL, levelOrNormal, type Level } from "@/lib/levels/levels";
 import { modeLevel } from "@/lib/levels/modes";
 import { createServerFn } from "@tanstack/react-start";
@@ -124,12 +126,12 @@ async function heldBack(type: string): Promise<boolean> {
  * A practice deal at a level (the difficulty framework, 15 Nov 2026): Normal is dealPractice exactly (kept as it was,
  * round-engine-parity-check reads it); another level the same deal with the level in its context.
  */
-async function dealPracticeAt(type: PuzzleType, unblockRow: unknown, level: Level): Promise<{ pub: PuzzleData; priv: Loose; seed: number }> {
-  if (level === NORMAL) return dealPractice(type, unblockRow);
+async function dealPracticeAt(type: PuzzleType, unblockRow: unknown, level: Level, track?: SongKey): Promise<{ pub: PuzzleData; priv: Loose; seed: number }> {
+  if (level === NORMAL && !track) return dealPractice(type, unblockRow);
   const { dealOne } = await import("./generate.server");
   const { newRoomSeed } = await import("./selection");
   const seed = newRoomSeed();
-  const { pub, priv } = splitPuzzle(dealOne(type, { unblockRow: unblockRow as never, bankSeed: seed, level }));
+  const { pub, priv } = splitPuzzle(dealOne(type, { unblockRow: unblockRow as never, bankSeed: seed, level, track }));
   return { pub: pub as PuzzleData, priv: priv as Loose, seed };
 }
 
@@ -152,7 +154,7 @@ async function weekHill(type: PuzzleType) {
 }
 
 export const practiceGenerateFn = createServerFn({ method: "POST" })
-  .inputValidator((input: { type: string; example?: boolean; level?: string; hill?: boolean }) => {
+  .inputValidator((input: { type: string; example?: boolean; level?: string; hill?: boolean; track?: string }) => {
     const b = record(input);
     return compact({
       type: text(b["type"], SHORT_MAX, "type"),
@@ -161,6 +163,8 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
       hill: optional(b["hill"], (x) => bool(x, "hill")),
       // The level asked for (src/lib/levels/): any of the four; the deal plays a level the game doesn't offer as Normal.
       level: optional(b["level"], (x) => oneOf(x, LEVELS, "level")),
+      // Tempo's track (beatRev 16); left out is a shuffle, and no other game reads it.
+      track: optional(b["track"], (x) => oneOf(x, SONG_KEYS, "track")),
     });
   })
   .handler(async ({ data }) => {
@@ -189,7 +193,7 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
       // Practice offers every level the game has, all open from the start (src/lib/levels/modes.ts).
       // King of the Hill (Stage 7 PR 6): this week's shared hill deal, at Expert, sealed with its hill mark.
       const hill = data.hill === true ? await weekHill(type) : null;
-      const { pub, priv } = hill ?? (await dealPracticeAt(type, unblockRow, modeLevel("practice", data.level ?? null)));
+      const { pub, priv } = hill ?? (await dealPracticeAt(type, unblockRow, modeLevel("practice", data.level ?? null), type === "beat" ? data.track : undefined));
       const tags = hill ? { __hill: hill.mark } : {};
       return { puzzle: pub, sealed: await sealDeal(pub, priv, { ...tags, __dealtAt: Date.now() }) };
     }
@@ -211,9 +215,27 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
     const liveFromBank = LIVE_INTRO_EXAMPLE_TYPES.has(type);
     const made = liveFromBank
       ? withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type, { bankSeed: INTRO_EXAMPLE_SEED }))
-      : bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" ? dealWordRedesign(dealWordStar(dealWordOverhaul(generateWordsmithExample()))) : generatePuzzle(type, { unblockRow }));
+      : bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" && !wordPlayDealt("wordsmith") ? dealWordRedesign(dealWordStar(dealWordOverhaul(generateWordsmithExample()))) : generatePuzzle(type, { unblockRow }));
     const { pub, priv } = splitPuzzle(made);
     return { puzzle: pub as PuzzleData, sealed: await sealDeal(pub as PuzzleData, priv as Loose, { __example: INTRO_EXAMPLE_ID, __dealtAt: Date.now() }) };
+  });
+
+/**
+ * The deal just played, sealed again for another go at it (practiceSameDeal.ts). Marked as an example is, so its run
+ * never counts; a hill's deal is refused.
+ */
+export const practiceSameDealFn = createServerFn({ method: "POST" })
+  .inputValidator((input: { puzzle: PuzzleData; sealed: string }) => {
+    const b = record(input);
+    return { puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed") };
+  })
+  .handler(async ({ data }) => {
+    if (!(await practiceLimit("deal"))) throw new Error(PRACTICE_BUSY);
+    const { SAME_DEAL_ID, SAME_DEAL_TYPES } = await import("./practiceSameDeal");
+    const type = playableType(String(data.puzzle?.type ?? ""));
+    const { pub, priv, hill } = await openDealOrThrow(data.sealed, data.puzzle);
+    if (!SAME_DEAL_TYPES.has(type) || hill !== undefined) throw new Error("That game deals a new round each time.");
+    return { puzzle: pub, sealed: await sealDeal(pub, priv, { __example: SAME_DEAL_ID, __dealtAt: Date.now() }) };
   });
 
 /**
@@ -286,6 +308,8 @@ export const practiceGradeFn = createServerFn({ method: "POST" })
     const startAt = await (await sealing()).startAtFor(data.start, String(data.sealed ?? ""));
     const received = practiceReceiptMsRemaining(puzzle, { dealtAt, startAt, nowMs });
     const result = await gradePracticeRun(data, puzzle, example !== undefined, received, hill, classicClockRev);
+    // Sent again: its first time was logged and recorded.
+    if (result.repeat) return result;
     // The arcade wall-clock trial (log only, src/lib/round/wallClock.ts): timed from the server's start for the round.
     const { practiceStartMs } = await import("./practiceReceipt");
     const { noteSlowArcadeRun } = await import("@/lib/round/wallClock.server");
@@ -338,15 +362,17 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
   // Practice progress (wave 2 C1a): the row also stores the grade's breakdown and level, and is counted towards the
   // player's stars and bests on the server (never the intro example; see the migration for what never counts).
   let progress: PracticeRunProgress | null = null;
-  // The counted play (its player and stored row), once practice_record_play has counted it.
+  // The counted play (its player and stored row), or one stored and still to be counted (progress.pending).
   let counted: CountedPlay | null = null;
   // The stored play's id, whatever the count said (King of the Hill reads the stored row by it).
   let storedPlayId: number | null = null;
+  // The same run sent again (a lost reply, the offline queue): its first play is answered, nothing is counted twice.
+  let again: RunAgain | null = null;
   // Beta recording (practice_plays): the outcome only, best-effort, never blocks the answer.
   // Skipped where there is no database (local dev servers in checks).
   if (process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
     const { practicePlayRow, recordPracticePlay } = await import("./betaRecord.server");
-    const { runProgressOf, recordProgressEvents } = await import("@/lib/practice/progress.server");
+    const { PENDING_RUN, runProgressOf, recordProgressEvents } = await import("@/lib/practice/progress.server");
     const { puzzleTimeLimitMs } = await import("./catalogue");
     const supabaseAdmin = await (await import("@/lib/data/db.server")).adminDb();
     await recordPracticePlay(supabaseAdmin, (userId) =>
@@ -363,11 +389,22 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
       {
         breakdown: graded.extra ?? null,
         level: levelOf((puzzle as unknown as Loose)["level"]),
-        onCounted: (outcome, userId, playId) => {
+        dealKey: data.sealed ? await hex(data.sealed) : null,
+        onStored: (userId, playId, stored) => {
           storedPlayId = playId;
+          if (stored.repeat) again = stored;
+          // Stored and due to count (its own player's, not the example, not flagged): until the count answers, the
+          // phone is told the run is still being saved, and its challenges are checked on the stored row all the same.
+          if (example || graded.extra?.["flagged"] === true) return;
+          progress = PENDING_RUN(levelOf((puzzle as unknown as Loose)["level"]));
+          counted = { userId, playId };
+        },
+        onCounted: (outcome, userId, playId) => {
           progress = runProgressOf(outcome);
+          counted = outcome.counted ? { userId, playId } : null;
+          // Sent again: its events, deal and badges were its first time's (a tab page's sync catches a missed badge).
+          if (again) return;
           void recordProgressEvents(outcome, userId);
-          if (outcome.counted) counted = { userId, playId };
           // Rated matchmaking (wave 3 W3b): a counted play's deal is kept, so it can be a recorded-run fallback
           // (src/lib/rated/practiceDeals.server.ts; best effort, never awaited by the grade).
           if (outcome.counted && !example)
@@ -385,15 +422,24 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
   // Practice challenges (wave 2 C1b): the server's checker on a play C1a counted (never the intro example, a flagged
   // run, a play with no player or one graded before the fresh start), read from that play's stored breakdown.
   const countedPlay = counted as CountedPlay | null;
-  const challenges = countedPlay && !example ? await practiceChallengesFor(countedPlay, graded, data.sealed ?? "", classicClock) : [];
+  const repeat = again as RunAgain | null;
+  if (repeat?.grade) {
+    // The stored grade is the run's: a second send never reads the clock again (rule 7).
+    const { score, isCorrect, msRemaining, breakdown } = repeat.grade;
+    Object.assign(graded, { score, isCorrect, storedMs: msRemaining, extra: breakdown });
+  }
+  const challenges = countedPlay && !example ? await practiceChallengesFor(countedPlay, graded, data.sealed ?? "", classicClock, repeat) : [];
   // King of the Hill (Stage 7 PR 6): a run on the sealed hill deal is recorded from its stored row (the SQL decides
   // what counts: accounts only, the week still on, the game's rule). Never fails the grade.
   const playId = storedPlayId as number | null;
   let hill: HillRunOutcome | null = null;
   if (hillMark !== undefined && playId !== null && !example) {
     const { recordHillOutcome } = await import("@/lib/leaderboards/hills.server");
+    const { hillRule } = await import("@/lib/leaderboards/hills");
     const admin = await (await import("@/lib/data/db.server")).adminDb();
     hill = await recordHillOutcome(admin, { playId, mark: hillMark, game: puzzle.type });
+    // Sent again: its first send already took the try, which is what the phone is told (as when it was a second play).
+    if (repeat && hill?.reason === "already" && hillRule(puzzle.type) === "first") hill = { counted: false, reason: "not_first" };
   }
   return {
     puzzle,
@@ -402,10 +448,13 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     msRemaining: graded.storedMs,
     ...(classicClock ? { classicClock } : {}),
     reactionAvgMs: graded.reactionAvgMs,
+    // The stored counts the performance box may show (the play's own row holds the same two).
+    correctCount: graded.correctCount,
+    errors: graded.errors,
     answer: graded.answer,
     // Serialised as JSON text so the RPC boundary sees a plain string.
     extraJson: graded.extra ? JSON.stringify(graded.extra) : null,
-    // What the run did to the player's stars and bests (null when it couldn't be counted: no database or player).
+    // What the run did to the player's stars and bests (`pending`: stored, not counted yet; null: no database or player).
     progress: progress as PracticeRunProgress | null,
     // The challenges this run completed ({ id, coins, paid }); the phone shows its small moment from these alone.
     challenges,
@@ -413,6 +462,8 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     hill,
     // The counted play (its deal kept for 15 days): the reveal's "Challenge a friend" names it (stage 8 PR 8).
     playId: countedPlay && !example ? countedPlay.playId : null,
+    // This run had been stored before (it was sent again).
+    repeat: repeat !== null,
   };
 }
 
@@ -421,6 +472,9 @@ interface CountedPlay {
   userId: string;
   playId: number;
 }
+
+/** A run whose play an earlier send stored: the challenges that send completed (null: never checked) and its grade. */
+type RunAgain = Pick<import("@/lib/data/practiceProgress.server").StoredPlay, "challenges" | "grade">;
 
 /**
  * Checks a counted Practice play against its game's challenges (src/lib/challenges/challenges.server.ts): the play's
@@ -432,10 +486,13 @@ async function practiceChallengesFor(
   graded: { isCorrect: boolean; reactionAvgMs: number | null },
   sealed: string,
   classicClock?: import("./practiceChallenges").ClassicClock,
+  again: RunAgain | null = null,
 ): Promise<{ id: string; coins: number; paid: boolean }[]> {
+  // Sent again: the challenges it completed the first time, as they were answered then.
+  if (again?.challenges) return again.challenges as { id: string; coins: number; paid: boolean }[];
   try {
     const admin = await (await import("@/lib/data/db.server")).adminDb();
-    const { readPracticePlayBreakdown } = await import("@/lib/data/practiceProgress.server");
+    const { keepPlayChallenges, readPracticePlayBreakdown } = await import("@/lib/data/practiceProgress.server");
     const stored = await readPracticePlayBreakdown(admin, play.playId);
     if (stored.error || !stored.data || stored.data.user_id !== play.userId) {
       console.warn(`[challenges] not checked: ${stored.error?.message ?? "no stored play"}`);
@@ -449,7 +506,7 @@ async function practiceChallengesFor(
       ? (row.breakdown as Record<string, unknown>)
       : null;
     const { challengeDealKey, checkPracticeChallenges } = await import("@/lib/challenges/challenges.server");
-    return await checkPracticeChallenges(
+    const completed = await checkPracticeChallenges(
       admin,
       play.userId,
       row.game_id,
@@ -457,7 +514,12 @@ async function practiceChallengesFor(
       await challengeDealKey(String(sealed ?? "")),
       level,
       classicClock,
+      // The first send stopped before its challenges were kept: this is still the deal's first run.
+      again !== null,
     );
+    const kept = await keepPlayChallenges(admin, play.playId, completed);
+    if (kept.error) console.warn(`[challenges] not kept: ${kept.error.message}`);
+    return completed;
   } catch (err) {
     console.warn(`[challenges] not checked: ${err instanceof Error ? err.message : String(err)}`);
     return [];
@@ -583,6 +645,8 @@ async function checkPracticeWord(data: { puzzle: PuzzleData; word: string; found
     if (priv["type"] !== "wordsearch") throw new Error("That puzzle didn’t load. Try another.");
     const puzzle = mergePuzzle(pub, priv);
     if (puzzle.type !== "wordsearch") return { valid: false as const, points: 0, word: "" };
+    const { checkLookoutSpacing, LOOKOUT_SPACE } = await import("./wordPlay/lookout");
+    if (data.word === LOOKOUT_SPACE) return checkLookoutSpacing(puzzle, found, Array.isArray(data.path) ? data.path.map(Number) : []);
     const { checkWordSearchPath, wsRowsOf, checkLookoutHint, LOOKOUT_HINT } = await import("./wordSearch");
     if (data.word === LOOKOUT_HINT) return checkLookoutHint(puzzle, found);
     const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
@@ -594,6 +658,7 @@ async function checkPracticeWord(data: { puzzle: PuzzleData; word: string; found
     return checkWordHuntPath(data.puzzle.grid, path, found, wordHuntMinLength(data.puzzle));
   }
   if (data.puzzle.type === "tilegrid") {
+    if (usesWordPlay(data.puzzle, "tilegrid")) return (await import("./wordPlay/interlock.server")).checkInterlockWord(data.puzzle, String(data.word ?? ""));
     const { checkTileGridWord } = await import("./tileGrid.server");
     return checkTileGridWord(String(data.word ?? ""));
   }
@@ -604,6 +669,7 @@ async function checkPracticeWord(data: { puzzle: PuzzleData; word: string; found
   if (data.puzzle.type !== "wordsmith") {
     return { valid: false as const, points: 0, word: "", reason: "Not this round." };
   }
+  if (usesWordPlay(data.puzzle, "wordsmith")) return (await import("./wordPlay/nucleus.server")).checkNucleusWord(data.puzzle, String(data.word ?? ""), found);
   const { checkWordsmithWord } = await import("./wordsmith.server");
   return checkWordsmithWord(data.puzzle.letters, String(data.word ?? ""), found, data.puzzle.wordsmithRev, wordsmithMinLength(data.puzzle));
 }
@@ -616,7 +682,7 @@ export const practiceCheckMovesFn = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const type = data.puzzle?.type;
-    if (type !== "strikeout" && type !== "codeword" && type !== "swapword" && type !== "wordthief" && type !== "codebreaker" && !(type === "bomb" && data.puzzle.bombInstant)) return null;
+    if (type !== "strikeout" && type !== "codeword" && type !== "swapword" && type !== "wordthief" && type !== "codebreaker" && !(type === "bomb" && data.puzzle.bombInstant) && !(type === "safe" && data.puzzle.safeRev)) return null;
     // Speed fix F10: the limit alongside the moves' replay, the answer withheld over it, as practiceCheckWordFn.
     const allowed = practiceLimit("check");
     allowed.catch(() => undefined);
@@ -685,6 +751,7 @@ export const saveIntroDemoFn = createServerFn({ method: "POST" })
     const run = String(data.answer ?? "");
     if (!run || run.length > DEMO_MAX_CHARS) throw new Error("Run log is empty or too long.");
     const { pub } = await openDealOrThrow(data.sealed, data.puzzle);
+    await refuseOverStaged(type);
     const { adminDb } = await import("@/lib/data/db.server");
     const { upsertIntroDemo } = await import("@/lib/data/practice.server");
     const { error } = await upsertIntroDemo(await adminDb(), {
@@ -699,6 +766,16 @@ export const saveIntroDemoFn = createServerFn({ method: "POST" })
     if (error) throw new Error("Could not save the demo.");
     return { ok: true };
   });
+
+/**
+ * A saved staged demo that still plays is never replaced by a one-take demo: the older save scripts run from the same
+ * places as the staged one, so running them all in any order leaves the staged demos in place.
+ */
+async function refuseOverStaged(type: string): Promise<void> {
+  const [{ adminDb }, { readIntroDemo }, { isStagedDemo, stagedDemoPlays }] = await Promise.all([import("@/lib/data/db.server"), import("@/lib/data/practice.server"), import("@/lib/demo/staged")]);
+  const { data: row } = await readIntroDemo(await adminDb(), type);
+  if (row && isStagedDemo(row.input_log) && stagedDemoPlays(type, row.puzzle)) throw new Error("A staged demo is saved for this game and still plays.");
+}
 
 /**
  * Dev-only save of a puzzle intro demo: the touches from a practice run on the
@@ -724,6 +801,7 @@ export const savePuzzleDemoFn = createServerFn({ method: "POST" })
     if (example !== INTRO_EXAMPLE_ID) throw new Error("Only the fixed intro example can be saved.");
     const log = JSON.parse(text) as { actions: { t: number }[] };
     const lengthMs = Math.max(0, ...log.actions.map((a) => Number(a.t) || 0));
+    await refuseOverStaged(type);
     const { adminDb } = await import("@/lib/data/db.server");
     const { upsertIntroDemo } = await import("@/lib/data/practice.server");
     const { error } = await upsertIntroDemo(await adminDb(), {
@@ -733,6 +811,42 @@ export const savePuzzleDemoFn = createServerFn({ method: "POST" })
       input_log: log,
       start_tick: 0,
       length_ticks: Math.round(lengthMs),
+      example_id: INTRO_EXAMPLE_ID,
+      recorded_at: new Date().toISOString(),
+    });
+    if (error) throw new Error("Could not save the demo.");
+    return { ok: true };
+  });
+
+/**
+ * Dev-only save of a staged intro demo (24 Dec 2026, src/lib/demo/staged.ts), for every game: the clips recorded on the
+ * fixed intro example (scripts/staged-demos-save.ts sends them). Same private key and same example tag as the two above; it
+ * is refused unless the intro would play it (today's stamps, on Normal).
+ */
+export const saveStagedDemoFn = createServerFn({ method: "POST" })
+  .inputValidator((input: { puzzle: PuzzleData; sealed: string; log: unknown; dev: boolean; key: string }) => {
+    const b = record(input);
+    return { puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed"), log: sizedRecord(b["log"], ANSWER_MAX, "log"), dev: bool(b["dev"], "dev"), key: text(b["key"], KEY_MAX, "key") };
+  })
+  .handler(async ({ data }) => {
+    if (data.dev !== true || !(await demoSavesAllowed())) throw new Error(DEMO_SAVES_CLOSED);
+    if (!(await demoKeyOk(data.key))) throw new Error("Forbidden");
+    const [{ INTRO_EXAMPLE_ID, PUZZLE_DEMO_MAX_CHARS }, { isStagedDemo, stagedDemoPlays, stagedMs }] = await Promise.all([import("./puzzleDemo"), import("@/lib/demo/staged")]);
+    const type = validType(String(data.puzzle?.type ?? ""));
+    if (!isStagedDemo(data.log)) throw new Error("No recorded clips.");
+    if (JSON.stringify(data.log).length > PUZZLE_DEMO_MAX_CHARS) throw new Error("Demo is too long.");
+    const { pub, example } = await openDealOrThrow(data.sealed, data.puzzle);
+    if (example !== INTRO_EXAMPLE_ID) throw new Error("Only the fixed intro example can be saved.");
+    if (!stagedDemoPlays(type, pub)) throw new Error("Its stamps are not the ones this game deals today.");
+    const { adminDb } = await import("@/lib/data/db.server");
+    const { upsertIntroDemo } = await import("@/lib/data/practice.server");
+    const { error } = await upsertIntroDemo(await adminDb(), {
+      game_type: type,
+      seed: 0,
+      puzzle: pub,
+      input_log: data.log,
+      start_tick: 0,
+      length_ticks: Math.round(stagedMs(data.log)),
       example_id: INTRO_EXAMPLE_ID,
       recorded_at: new Date().toISOString(),
     });

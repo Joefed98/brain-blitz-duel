@@ -55,6 +55,10 @@ import { flowPuzzle } from "../src/puzzles/flow";
 import type { FlowColour, FlowPuzzleData, PuzzleData } from "../src/lib/duel/types";
 import { hashText, makeRng, SKILLS } from "./puzzle-fairness/kit";
 import { KITS } from "./puzzle-fairness/kits";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are the stamps before flowRev 5 (22 Dec 2026), which has chroma-lanes-check.ts.
+pinPrePatternDec22(true);
 
 let failures = 0;
 let passes = 0;

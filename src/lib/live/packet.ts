@@ -30,6 +30,8 @@ export interface LivePacket {
   t: number;
   /** Live run score, 0 to the game's maximum (liveScoreMax; arcade only, puzzles never send one: rule 7). */
   sc?: number;
+  /** Points a run would lose if it went wrong now, on top of `sc` (Charge & Bank, 22 Dec 2026): the TV shows it, nothing else does. */
+  rk?: number;
   /** Progress along a course, 0–PROGRESS_MAX. */
   pr?: number;
   /** A course game's ghost position, in the sim's own units. */
@@ -74,6 +76,8 @@ export function encodePacket(p: LivePacket, scoreMax: number): LivePacket {
   const out: LivePacket = { k: p.k, t: Math.round(p.t) };
   const sc = whole(p.sc, 0, scoreMax);
   if (sc !== undefined) out.sc = sc;
+  const rk = whole(p.rk, 0, scoreMax);
+  if (rk !== undefined) out.rk = rk;
   const pr = whole(p.pr, 0, PROGRESS_MAX);
   if (pr !== undefined) out.pr = pr;
   const gx = whole(p.gx, -GHOST_LIMIT, GHOST_LIMIT);
@@ -110,6 +114,7 @@ export function decodePacket(raw: unknown, ctx: PacketContext): LivePacket | nul
   const k = r["k"];
   const t = r["t"];
   const sc = r["sc"];
+  const rk = r["rk"];
   const pr = r["pr"];
   const gx = r["gx"];
   const gy = r["gy"];
@@ -120,13 +125,14 @@ export function decodePacket(raw: unknown, ctx: PacketContext): LivePacket | nul
   if (t < ctx.roundStartMs - PACKET_CLOCK_SLACK_MS || t > ctx.roundEndMs + PACKET_CLOCK_SLACK_MS) return null;
   const inRange = (v: unknown, lo: number, hi: number): v is number | undefined =>
     v === undefined || (typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi);
-  if (!inRange(sc, 0, ctx.scoreMax) || !inRange(pr, 0, PROGRESS_MAX)) return null;
+  if (!inRange(sc, 0, ctx.scoreMax) || !inRange(rk, 0, ctx.scoreMax) || !inRange(pr, 0, PROGRESS_MAX)) return null;
   if (!inRange(gx, -GHOST_LIMIT, GHOST_LIMIT) || !inRange(gy, -GHOST_LIMIT, GHOST_LIMIT)) return null;
   if ((gx === undefined) !== (gy === undefined)) return null;
   if (m !== undefined && !(MOMENT_CODES as readonly unknown[]).includes(m)) return null;
   if (!inRange(f, 1, MAX_PLAYERS)) return null;
   const p: LivePacket = { k, t };
   if (sc !== undefined) p.sc = sc;
+  if (rk !== undefined) p.rk = rk;
   if (pr !== undefined) p.pr = pr;
   if (gx !== undefined && gy !== undefined) {
     p.gx = gx;

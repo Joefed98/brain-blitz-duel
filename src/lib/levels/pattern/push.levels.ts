@@ -92,3 +92,33 @@ export const LEVELS_PUSH: GameLevels<PushLevelSettings> = {
     },
   },
 };
+
+/**
+ * pushRev 5 (22 Dec 2026, docs/gameplay/games/push.md; the crates are agreed, every other number a trial): plates and
+ * shutters. A section across the wall holds `far` marks and `farCrates` crates to start with, so the rest must come through
+ * a shutter; Expert's loading bay holds one more mark behind a second shutter. Boards: scripts/push-plate-bank.ts.
+ */
+export interface PushPlateLevel {
+  crates: number;
+  /** Marks across the main shutter, and the crates already there. */
+  far: number;
+  farCrates: number;
+  /** Marks in Expert's bay, reached only through the second shutter. */
+  bay: number;
+  pushes: readonly [number, number];
+  /** Par's route opens the first shutter between these pushes, and parks a first crate within this time at PUSH_PLATE_PACE. */
+  openWithin?: readonly [number, number];
+  homeWithinMs?: number;
+  /** The gold crate has to go back to its plate. */
+  twice?: true;
+  bank: number;
+}
+export const PUSH_PLATE_LEVELS: Record<"easy" | "normal" | "hard" | "expert", PushPlateLevel> = {
+  easy: { crates: 3, far: 1, farCrates: 0, bay: 0, pushes: [8, 16], bank: 100 },
+  normal: { crates: 5, far: 3, farCrates: 2, bay: 0, pushes: [14, 26], openWithin: [4, 8], homeWithinMs: 20_000, bank: 120 },
+  hard: { crates: 6, far: 3, farCrates: 1, bay: 0, pushes: [18, 34], twice: true, bank: 130 },
+  expert: { crates: 7, far: 3, farCrates: 2, bay: 1, pushes: [20, 40], bank: 120 },
+};
+/** Full speed at every level (seconds), and the strong player it is checked against: ms to read the room, for each step, and to line up each crate. */
+export const PUSH_PLATE_FULL_BY_S = 45;
+export const PUSH_PLATE_PACE = { readMs: 6_000, stepMs: 180, lineUpMs: 700 } as const;

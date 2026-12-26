@@ -52,3 +52,33 @@ export const LEVELS_PIPES: GameLevels<PipesLevelSettings> = {
     expert: { settings: { cols: 8, rows: 11, scrambled: 0.95, leaks: false, speedFullByS: 96 }, oneSolution: PROOF },
   },
 };
+
+/**
+ * pipesRev 6 (22 Dec 2026, docs/gameplay/games/pipes.md; every number a trial): the water's pace and each level's shape.
+ * `trunk` is the longest run from the source, in pipes. `fullByS` is the fill time that earns full speed. It is set so
+ * the pace in PIPES_PACE earns it by opening the valve while still turning, and misses it by turning everything first;
+ * every bank board (scripts/pipeline-valve-bank.ts) is kept only if that holds on it.
+ */
+export type PipesValveLevel = "easy" | "normal" | "hard" | "expert";
+export interface PipesValveSettings {
+  cols: number;
+  rows: number;
+  layerMs: number;
+  drainMs: number;
+  /** The least share of the tiles dealt turned (Easy: exactly this share). */
+  scrambled: number;
+  exact?: true;
+  trunk?: { min: number; max: number };
+  /** Branches off the trunk: the fewest, how many different depths their ends are at, and the tallest. */
+  branches?: { min: number; ends: number; tallest: number };
+  fullByS: number;
+  bank: number;
+}
+export const PIPES_VALVE_LEVELS: Record<PipesValveLevel, PipesValveSettings> = {
+  easy: { cols: 5, rows: 5, layerMs: 2_000, drainMs: 1_000, scrambled: 0.6, exact: true, fullByS: 24, bank: 160 },
+  normal: { cols: 7, rows: 7, layerMs: 1_000, drainMs: 3_000, scrambled: 0.8, fullByS: 52, bank: 240 },
+  hard: { cols: 8, rows: 8, layerMs: 1_000, drainMs: 3_000, scrambled: 0.9, trunk: { min: 16, max: 24 }, branches: { min: 4, ends: 4, tallest: 12 }, fullByS: 72, bank: 160 },
+  expert: { cols: 8, rows: 11, layerMs: 1_000, drainMs: 3_000, scrambled: 0.9, trunk: { min: 28, max: 36 }, branches: { min: 8, ends: 1, tallest: 5 }, fullByS: 98, bank: 120 },
+};
+/** The strong player the full-speed times are set for: ms to see and turn a tile, for each quarter turn after the first, and the margin left before the water. */
+export const PIPES_PACE = { tileMs: 1_000, extraTurnMs: 150, marginMs: 500 } as const;

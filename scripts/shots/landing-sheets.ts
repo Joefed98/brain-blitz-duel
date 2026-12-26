@@ -46,7 +46,7 @@ mkdirSync(OUT, { recursive: true });
 /* The rounds and their logs (Node, the real sim) --------------------------------------------------------------------- */
 const deals = new Map<LandingLevel, ReturnType<typeof dealLanding>>();
 const dealOf = (level: LandingLevel) => {
-  if (!deals.has(level)) deals.set(level, dealLanding(1, level));
+  if (!deals.has(level)) deals.set(level, dealLanding(1, level, LANDING_REV));
   return deals.get(level)!;
 };
 const puzzleOf = (level: LandingLevel): LandingPuzzleData => ({ type: "landing", landingRev: LANDING_REV, ...(level === "normal" ? {} : { level }), seed: 1, arrivals: dealOf(level).arrivals });

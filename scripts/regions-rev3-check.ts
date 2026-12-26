@@ -29,7 +29,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
 import { DEAL_LAYERS, generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
-import { DEAL_PIN_NAMES } from "../src/lib/duel/dealEra";
+import { setDealPin, DEAL_PIN_NAMES } from "../src/lib/duel/dealEra";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { encodeFillomino } from "../src/lib/duel/fillomino";
 import { FILLOMINO_GRADE_BAND, solveFillomino } from "../src/lib/duel/fillomino.server";
@@ -48,6 +48,8 @@ import {
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import type { FillominoPuzzleData } from "../src/lib/duel/types";
 import { sentAnswer } from "./standard-lib";
+
+setDealPin("fillominoPreAgreed", true); // Regions fillominoRev 4 (22 Dec 2026) is regions-agreed-check's
 
 const SEEDS = Number(process.argv.find((a) => a.startsWith("--seeds="))?.slice(8) ?? 12);
 let passed = 0;

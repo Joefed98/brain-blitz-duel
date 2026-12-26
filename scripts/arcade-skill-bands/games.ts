@@ -20,6 +20,7 @@ import { encodeWavefrontRun, replayWavefrontRun } from "../../src/lib/duel/wavef
 import { flipCheckpoint, flipGameFor, FLIP_REV, FLIP_REV_BAND, FLIP_REV_TUNEC } from "../../src/lib/arcade/flip";
 import { encodeFlipRun, replayFlipRun } from "../../src/lib/duel/flip";
 import { moonCheckpoint, MOON_REV, ninjaCheckpoint, ninjaGameFor, NINJA_REV, type NinjaState } from "../../src/lib/arcade/ricochetNinja";
+import { moonAnyGameFor } from "../../src/lib/arcade/moonRace";
 import { encodeMoonRun, encodeNinjaRun, replayMoonRun, replayNinjaRun } from "../../src/lib/duel/ricochet";
 import { inkBridgeGameFor, inkCheckpoint, INK_REV4, INK_REV_BAND, INK_REV_TUNEC } from "../../src/lib/arcade/inkBridge";
 import { encodeInkBridgeRun, replayInkBridgeRun } from "../../src/lib/duel/inkBridge";
@@ -72,14 +73,15 @@ import { bullseyeCheckpoint, bullseyeGameFor, bullseyeInitFor, bullseyeWinds, BU
 import { encodeBullseyeRun, replayBullseyeRun } from "../../src/lib/duel/bullseye";
 import { BULLSEYE_REV_COMEBACK, FP_MARK, flightGame, fpCheckpoint, fpLevelOf } from "../../src/lib/arcade/flight10";
 import { encodeFlight10Run, replayFlight10Run } from "../../src/lib/duel/flight10";
-import { SWERVE_REV_COMEBACK, SWERVE_REV_FIELD, svCheckpoint, svLevelOf, swerveGame2 } from "../../src/lib/arcade/swerve2";
+import { SWERVE_REV_COMEBACK, SWERVE_REV_LANCE, svCheckpoint, svLevelOf, swerveGame2 } from "../../src/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "../../src/lib/duel/swerve2";
 import { PIN_REV } from "../../src/lib/arcade/pinball";
 import { pinballGameForAny, pinCheckpointAny } from "../../src/lib/arcade/pinball4";
 import { encodePinballRun, replayPinballRun } from "../../src/lib/duel/pinball";
 import { minesCheckpoint, minesweeperGameFor, MINES_REV_LOGIC } from "../../src/lib/arcade/minesweeper";
 import { encodeMinesweeperRun, replayMinesweeperRun } from "../../src/lib/duel/minesweeper";
-import { mahjongCheckpoint, mahjongGameAt, mahjongGameFor, MAHJONG_REV_STD } from "../../src/lib/arcade/mahjong";
+import { mahjongCheckpoint, mahjongGameAt, mahjongGameFor, MAHJONG_REV_BRIDGES } from "../../src/lib/arcade/mahjong";
+import { MAHJONG_BRIDGE_DEALS } from "../../src/lib/duel/mahjongBridgeDeals.server";
 import { encodeMahjongRun, replayMahjongRun } from "../../src/lib/duel/mahjong";
 import { homerunCheckpoint, homerunGameFor, HOMERUN_REV_DEALT } from "../../src/lib/arcade/homerun";
 import { encodeHomerunRun, replayHomerunRun } from "../../src/lib/duel/homerun";
@@ -94,11 +96,11 @@ import { freekickDealSeedV6 } from "../../src/lib/duel/freekickDealV6.server";
 import { racingCheckpoint, racingGameFor, racingLevelOf, RACING_REV_DEALT } from "../../src/lib/arcade/racing";
 import { encodeRacingRun, replayRacingRun } from "../../src/lib/duel/racing";
 import { racingDealSeedV3 } from "../../src/lib/duel/racingDealV3.server";
-import { fcCheckpoint, freecellGameAt, freecellGameFor, FC_REV } from "../../src/lib/arcade/cards/freecell";
+import { fcCheckpoint, freecellGameAt, FC_REV_COSTS } from "../../src/lib/arcade/cards/freecell";
 import { levelOfPuzzle } from "../../src/lib/levels/levels";
 import { FC_DEALS_V4 } from "../../src/lib/arcade/cards/freecellDealsV4.data";
-import { tpCheckpoint, tripeaksGameAt, tripeaksGameFor, TP_REV } from "../../src/lib/arcade/cards/tripeaks";
-import { TP_DEALS } from "../../src/lib/arcade/cards/tripeaksDeals.data";
+import { tpCheckpoint, tripeaksGameAt, tripeaksGameFor, TP_REV_PARK } from "../../src/lib/arcade/cards/tripeaks";
+import { SUMMIT_PARK_DEALS } from "../../src/lib/arcade/cards/summitParkDeals.data";
 import { psCheckpoint, pokerSquaresGameFor, PS_REV } from "../../src/lib/arcade/cards/pokerSquares";
 import { fhCheckpoint, fiveHandsGameAt, fiveHandsGameFor, FH_REV } from "../../src/lib/arcade/cards/fiveHands";
 import { pyCheckpoint, pyramidGameAt, pyramidGameFor, PY_REV } from "../../src/lib/arcade/cards/pyramid";
@@ -111,7 +113,8 @@ import { blockfallDealSeedV2 } from "../../src/lib/duel/blockfallDealV2.server";
 import { alleyRollGameFor, arCheckpoint, ALLEYROLL_REV_DEALT } from "../../src/lib/arcade/alleyroll";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "../../src/lib/duel/alleyroll";
 import { bastionTankCheckpoint, bastionTankGameFor, BASTION_REV_IRON, BASTION_REV_TANK } from "../../src/lib/arcade/bastionTank";
-import { encodeBastionTankRun, replayBastionTankRun } from "../../src/lib/duel/bastion";
+import { bastionValleyGameFor, valleyCheckpoint } from "../../src/lib/arcade/bastionValley";
+import { encodeBastionTankRun, encodeBastionValleyRun, isBastionValley, replayBastionTankRun, replayBastionValleyRun } from "../../src/lib/duel/bastion";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "../../src/lib/duel/cards";
 import { encodeGolfSolRun, encodeMugginsRun, encodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun } from "../../src/lib/duel/cards";
 import { minigolfCheckpoint, minigolfGameFor, MINIGOLF_REV, MINIGOLF_REV_CLASSIC } from "../../src/lib/arcade/minigolf";
@@ -124,6 +127,7 @@ import { poolBankV2SeedFor } from "../../src/lib/duel/poolBankV2.server";
 import { poolBankV3SeedFor } from "../../src/lib/duel/poolBankV3.server";
 import { poolBankV6SeedFor } from "../../src/lib/duel/poolBankV6.server";
 import { poolBankV7SeedFor } from "../../src/lib/duel/poolBankV7.server";
+import { poolBankV8SeedFor } from "../../src/lib/duel/poolBankV8.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "../../src/lib/arcade/curling";
 import { encodeCurlingRun, replayCurlingRun } from "../../src/lib/duel/curling";
 import { curlingBankSeedFor } from "../../src/lib/duel/curlingBank.server";
@@ -131,6 +135,7 @@ import { curlingBankV2SeedFor } from "../../src/lib/duel/curlingBankV2.server";
 import { curlingBankV3SeedFor } from "../../src/lib/duel/curlingBankV3.server";
 import { curlingBankV4SeedFor } from "../../src/lib/duel/curlingBankV4.server";
 import { curlingBankV5SeedFor } from "../../src/lib/duel/curlingBankV5.server";
+import { curlingDealSeed } from "../../src/lib/duel/curlingDealV6.server";
 
 export interface GameSpec {
   type: PuzzleType;
@@ -344,12 +349,12 @@ export const GAMES: GameSpec[] = [
     current: BULLSEYE_REV_TUNED,
     seedFor: plain,
     // bullRev 10 (Flightpath's comeback, archery, 18 Dec 2026): its own sim at the puzzle's level (Normal without one).
-    gameFor: (rev, seed) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame("normal") as never) : { ...bullseyeGameFor(rev), init: () => bullseyeInitFor(seed, bullseyeWinds(seed), rev) }),
-    gameForPuzzle: (p) => (p.type === "bullseye" && (p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame(fpLevelOf(p.level)) as never) : ({ ...bullseyeGameFor(p.type === "bullseye" ? p.bullRev : undefined), init: () => bullseyeInitFor(p.seed, bullseyeWinds(p.seed), p.type === "bullseye" ? p.bullRev : undefined) }) as never),
+    gameFor: (rev, seed) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame("normal", rev) as never) : { ...bullseyeGameFor(rev), init: () => bullseyeInitFor(seed, bullseyeWinds(seed), rev) }),
+    gameForPuzzle: (p) => (p.type === "bullseye" && (p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame(fpLevelOf(p.level), p.bullRev) as never) : ({ ...bullseyeGameFor(p.type === "bullseye" ? p.bullRev : undefined), init: () => bullseyeInitFor(p.seed, bullseyeWinds(p.seed), p.type === "bullseye" ? p.bullRev : undefined) }) as never),
     checkpoint: (s: never) => ((s as { fp?: number }).fp === FP_MARK ? (fpCheckpoint(s) as never) : bullseyeCheckpoint(s)),
     // A bullRev 10 run's checkpoints are tick and checksum only (encodeFlight10Run); the rest of the run is laid out alike.
     encode: (run) => ((run.checkpoints ?? []).some((c) => !("arrowIndex" in (c as object))) ? encodeFlight10Run(run as never) : encodeBullseyeRun(run)),
-    replay: (seed, raw, rev) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (replayFlight10Run(seed, raw) as never) : replayBullseyeRun(seed, raw, bullseyeWinds(seed), rev)),
+    replay: (seed, raw, rev) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (replayFlight10Run(seed, raw, null, rev) as never) : replayBullseyeRun(seed, raw, bullseyeWinds(seed), rev)),
   },
   // Pinball (dealt in rooms since 14 Oct 2026): born on the bands, so its one revision is both `live` and `next`.
   // pinRev 4 (E4, 25 Oct 2026): the taller table's game and checkpoint (pinball4.ts) through the same replay path.
@@ -357,7 +362,7 @@ export const GAMES: GameSpec[] = [
   // Cards & Board (30 Oct 2026): born on the arcade scoring standard (one revision each, measured with --rev=now).
   // minesRev 2 (13 Nov 2026): Minefield in Logic with 20 mines.
   simple("minesweeper", MINES_REV_LOGIC, MINES_REV_LOGIC, minesweeperGameFor, minesCheckpoint, encodeMinesweeperRun, replayMinesweeperRun),
-  { ...simple("mahjong", MAHJONG_REV_STD, MAHJONG_REV_STD, mahjongGameFor, mahjongCheckpoint, encodeMahjongRun, replayMahjongRun), gameForPuzzle: (p) => mahjongGameAt(p.mahjongRev, levelOfPuzzle(p)) },
+  { ...simple("mahjong", MAHJONG_REV_BRIDGES, MAHJONG_REV_BRIDGES, mahjongGameFor, mahjongCheckpoint, encodeMahjongRun, replayMahjongRun), seedFor: (n) => MAHJONG_BRIDGE_DEALS.normal[roomSeed(n) % MAHJONG_BRIDGE_DEALS.normal.length]!, gameForPuzzle: (p) => mahjongGameAt(p.mahjongRev, levelOfPuzzle(p)) },
   // The Sports group (30 Oct 2026): born on the arcade scoring standard (rev 1 is live and next); rooms deal a seed from
   // each game's proved deal (the oracle took it to 200 through the server replay), picked by the room seed.
   // homerunRev 3 (1 Nov 2026): the swing choice and the pitcher's tell, on rev 3's own proved deal.
@@ -368,8 +373,8 @@ export const GAMES: GameSpec[] = [
   // Cards & Board (30 Oct 2026): born on the arcade standard, one revision each. FreeCell and TriPeaks deal a bank
   // index (the room seed modulo the bank); Poker Squares any seed.
   // The difficulty levels (15 Nov 2026): a level deal plays its level's game (level-tune.ts reads gameForPuzzle).
-  { ...simple("freecell", FC_REV, FC_REV, freecellGameFor, fcCheckpoint, encodeFreecellRun, replayFreecellRun), seedFor: (n) => roomSeed(n) % FC_DEALS_V4.length, gameForPuzzle: (p) => freecellGameAt(p.freecellRev, levelOfPuzzle(p)) },
-  { ...simple("tripeaks", TP_REV, TP_REV, tripeaksGameFor, tpCheckpoint, encodeTripeaksRun, replayTripeaksRun), seedFor: (n) => roomSeed(n) % TP_DEALS.length, gameForPuzzle: (p) => tripeaksGameAt(p.tripeaksRev, levelOfPuzzle(p)) },
+  { ...simple("freecell", FC_REV_COSTS, FC_REV_COSTS, (rev) => freecellGameAt(rev, null), fcCheckpoint, encodeFreecellRun, replayFreecellRun), seedFor: (n) => roomSeed(n) % FC_DEALS_V4.length, gameForPuzzle: (p) => freecellGameAt(p.freecellRev, levelOfPuzzle(p)) },
+  { ...simple("tripeaks", TP_REV_PARK, TP_REV_PARK, tripeaksGameFor, tpCheckpoint, encodeTripeaksRun, replayTripeaksRun), seedFor: (n) => roomSeed(n) % SUMMIT_PARK_DEALS.normal.length, gameForPuzzle: (p) => tripeaksGameAt(p.tripeaksRev, levelOfPuzzle(p)) },
   simple("pokersquares", PS_REV, PS_REV, pokerSquaresGameFor, psCheckpoint, encodePokerSquaresRun, replayPokerSquaresRun),
   // Five Hands (31 Oct 2026): born on the arcade standard; any seed (the sim deals the deck and proves its witness).
   { ...simple("fivehands", FH_REV, FH_REV, fiveHandsGameFor, fhCheckpoint, encodeFiveHandsRun, replayFiveHandsRun), gameForPuzzle: (p) => fiveHandsGameAt(p.fiveHandsRev, levelOfPuzzle(p)) },
@@ -390,21 +395,24 @@ export const GAMES: GameSpec[] = [
       "ricochet",
       MOON_REV,
       NINJA_REV,
-      ninjaGameFor,
+      (rev) => moonAnyGameFor(rev),
       (s: NinjaState) => (s.rev >= MOON_REV ? moonCheckpoint(s as never) : ninjaCheckpoint(s)),
       encodeMoonRun,
       (seed, raw, rev) => ((rev ?? 2) >= MOON_REV ? replayMoonRun(seed, raw, rev) : replayNinjaRun(seed, raw)),
     ),
     encode: (run, rev) => ((rev ?? 2) >= MOON_REV ? encodeMoonRun(run) : encodeNinjaRun(run)),
-    // The difficulty levels (15 Nov 2026): the dealt puzzle's stamp and stored level (ricoRev 4).
-    gameForPuzzle: (p) => ninjaGameFor(p.ricoRev, p.level),
+    // The difficulty levels (15 Nov 2026): the dealt puzzle's stamp and stored level (ricoRev 4; ricoRev 9 the race to the summit).
+    gameForPuzzle: (p) => moonAnyGameFor(p.ricoRev, p.level),
   },
   // Iron Wall (id bastion): the tank-defence shooter, born on the arcade scoring standard at bastionRev 2 (1 Nov 2026);
   // bastionRev 3 (3 Nov 2026) eases waves 4–5 and adds the drones; any seed. "live" is rev 2, "next" rev 3.
   // bastionRev 4 (15 Nov 2026, the levels): the level tuning plays each level's own game from the dealt puzzle.
   {
-    ...simple("bastion", BASTION_REV_TANK, BASTION_REV_IRON, (rev) => bastionTankGameFor(rev), bastionTankCheckpoint, encodeBastionTankRun, (seed, raw, rev) => replayBastionTankRun(seed, raw, rev)),
-    gameForPuzzle: (puzzle: { bastionRev?: number; level?: unknown }) => bastionTankGameFor(puzzle.bastionRev, puzzle.level),
+    // bastionRev 8 (River Valley, 22 Dec 2026): its own game, log, checkpoints and replay.
+    ...simple("bastion", BASTION_REV_TANK, BASTION_REV_IRON, (rev) => (isBastionValley(rev) ? bastionValleyGameFor(undefined) : bastionTankGameFor(rev)), bastionTankCheckpoint, encodeBastionTankRun, (seed, raw, rev) => (isBastionValley(rev) ? replayBastionValleyRun(seed, raw) : replayBastionTankRun(seed, raw, rev))),
+    checkpoint: (s) => (isBastionValley(s.rev) ? valleyCheckpoint(s) : bastionTankCheckpoint(s)),
+    encode: (run, rev) => (isBastionValley(rev) ? encodeBastionValleyRun(run) : encodeBastionTankRun(run)),
+    gameForPuzzle: (puzzle: { bastionRev?: number; level?: unknown }) => (isBastionValley(puzzle.bastionRev) ? bastionValleyGameFor(puzzle.level) : bastionTankGameFor(puzzle.bastionRev, puzzle.level)),
   },
   // The Sports group (30 Oct 2026): Minigolf deals a bank course (seed and pars); golfRev 2 (crazy golf, 31 Oct 2026)
   // from its own bank, golfRev 1 (`seedForRev`) from the first.
@@ -416,7 +424,7 @@ export const GAMES: GameSpec[] = [
     gameFor: (rev, seed) => minigolfGameFor(minigolfParsOf(seed), minigolfRevOf(rev, seed)),
     // golfRev 3 (the Crazy Golf overhaul): the dealt holes, pars and level (the level tool, scripts/level-tune.ts).
     // D6 (27 Nov 2026): golfRev 4 plays golfRev 3's holes on its own figures.
-    gameForPuzzle: (p) => (p.golfRev === 3 || p.golfRev === 4 || p.golfRev === 5 ? minigolfGameFor(p.pars, p.golfRev, { holes: p.holes, level: p.level ?? "normal" }) : minigolfGameFor(p.pars ?? minigolfParsOf(p.seed), minigolfRevOf(p.golfRev ?? null, p.seed))),
+    gameForPuzzle: (p) => (p.golfRev === 3 || p.golfRev === 4 || p.golfRev === 5 || p.golfRev === 6 ? minigolfGameFor(p.pars, p.golfRev, { holes: p.holes, level: p.level ?? "normal" }) : minigolfGameFor(p.pars ?? minigolfParsOf(p.seed), minigolfRevOf(p.golfRev ?? null, p.seed))),
     checkpoint: minigolfCheckpoint,
     encode: (run) => encodeMinigolfRun(run),
     replay: (seed, raw, rev) => replayMinigolfRun(seed, raw, minigolfParsOf(seed), minigolfRevOf(rev ?? null, seed)),
@@ -426,9 +434,10 @@ export const GAMES: GameSpec[] = [
     type: "pool",
     live: POOL_REV,
     // poolRev 7 (19 Dec 2026, the gallery's bigger ball) deals its own re-proved bank (poolRev 3's layouts, 59 of 60).
-    seedFor: poolBankV7SeedFor,
+    // poolRev 8 (22 Dec 2026, the agreed gameplay decisions): Normal's bank.
+    seedFor: (n) => poolBankV8SeedFor(n),
     // poolRev 2, 3, 4, 5 and 6 measure on their own banks' layouts.
-    seedForRev: (n, rev) => (rev === 2 ? poolBankV2SeedFor(n) : rev === 3 || rev === 4 || rev === 5 ? poolBankV3SeedFor(n) : rev === 6 ? poolBankV6SeedFor(n) : undefined),
+    seedForRev: (n, rev) => (rev === 2 ? poolBankV2SeedFor(n) : rev === 3 || rev === 4 || rev === 5 ? poolBankV3SeedFor(n) : rev === 6 ? poolBankV6SeedFor(n) : rev === 7 ? poolBankV7SeedFor(n) : undefined),
     gameFor: (rev) => poolGameFor(rev),
     // The level (stage 3): the dealt puzzle's level rides on the state, so the bot sees its preview and fouls cost its level's.
     gameForPuzzle: (puzzle) => poolGameForPuzzle(puzzle),
@@ -438,13 +447,14 @@ export const GAMES: GameSpec[] = [
   },
   // Curling deals a bank sheet (opponent stones the oracle took out with every stone on the button), curlRev 2 since 31
   // Oct 2026, curlRev 3 since 1 Nov 2026, curlRev 4 (three reds, curling's count) since 3 Nov 2026, curlRev 5 (the red
-  // team's throws, taps to sweep; the signed Sports redesign) since Dec 2026.
+  // team's throws, taps to sweep; the signed Sports redesign) since Dec 2026, curlRev 6 (the agreed gameplay) from its own
+  // proved deal since 22 Dec 2026.
   {
     type: "curling",
     live: CURLING_REV,
-    seedFor: curlingBankV5SeedFor,
-    // curlRev 1 to 4 measure on their own banks' sheets.
-    seedForRev: (n, rev) => (rev === 1 ? curlingBankSeedFor(n) : rev === 2 ? curlingBankV2SeedFor(n) : rev === 3 ? curlingBankV3SeedFor(n) : rev === 4 ? curlingBankV4SeedFor(n) : undefined),
+    seedFor: (n) => curlingDealSeed("normal", roomSeed(n)),
+    // curlRev 1 to 5 measure on their own banks' sheets.
+    seedForRev: (n, rev) => (rev === 1 ? curlingBankSeedFor(n) : rev === 2 ? curlingBankV2SeedFor(n) : rev === 3 ? curlingBankV3SeedFor(n) : rev === 4 ? curlingBankV4SeedFor(n) : rev === 5 ? curlingBankV5SeedFor(n) : undefined),
     gameFor: (rev) => curlingGameFor(rev ?? 1),
     // The levels (16 Nov 2026): a dealt puzzle's level plays its own reds (Normal: the stamp's game as above).
     gameForPuzzle: (p) => curlingGameFor(p.curlRev ?? 1, p.level),
@@ -452,18 +462,18 @@ export const GAMES: GameSpec[] = [
     encode: (run) => encodeCurlingRun(run),
     replay: (seed, raw, rev) => replayCurlingRun(seed, raw, rev),
   },
-  // Swerve's comeback (swerveRev 2, 18 Dec 2026; swerveRev 3, the busy field, live since 19 Dec 2026): the rock field at the puzzle's level (Normal without one); the
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026; swerveRev 3, the busy field, 19 Dec 2026; swerveRev 4, the Lance's own input and the final storm, live since 22 Dec 2026): the rock field at the puzzle's level (Normal without one); the
   // unstamped lane runner has no engine replay and no bot.
   {
     type: "swerve",
-    live: SWERVE_REV_FIELD,
-    next: SWERVE_REV_FIELD,
+    live: SWERVE_REV_LANCE,
+    next: SWERVE_REV_LANCE,
     seedFor: plain,
-    gameFor: () => swerveGame2("normal", SWERVE_REV_FIELD),
+    gameFor: () => swerveGame2("normal", SWERVE_REV_LANCE),
     gameForPuzzle: (p) => swerveGame2(svLevelOf(p.level), p.swerveRev ?? SWERVE_REV_COMEBACK),
     checkpoint: svCheckpoint,
     encode: (run) => encodeSwerve2Run(run),
-    replay: (seed, raw, rev) => replaySwerve2Run(seed, raw, null, rev ?? SWERVE_REV_FIELD),
+    replay: (seed, raw, rev) => replaySwerve2Run(seed, raw, null, rev ?? SWERVE_REV_LANCE),
   },
 ];
 

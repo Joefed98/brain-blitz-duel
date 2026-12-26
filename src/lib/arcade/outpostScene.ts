@@ -80,6 +80,24 @@ export const OP_LAY: Readonly<Record<OpLevel, { roads: readonly (readonly UV[])[
 /** The roads that start at a gate (portal), per level. */
 export const OP_GATES: Readonly<Record<OpLevel, readonly number[]>> = { easy: [0], normal: [0], hard: [0, 1], expert: [0, 1] };
 
+/**
+ * The Crossing (outpostRev 2, 22 Dec 2026; docs/gameplay/games/outpost.md Stage 1), in the same coordinates: the west road,
+ * the east road, their shared road from the junction to the core, and Expert's branch off the east road that misses the
+ * junction. `pads` are every socket the map can have; the sim deals one of OP_CROSSING_SETS (outpostCrossing.ts).
+ */
+export const OP_CROSSING_LAY: { roads: readonly (readonly UV[])[]; pads: readonly UV[] } = {
+  roads: [
+    [[0.07, 0.07], [0.25, 0.06], [0.35, 0.16], [0.27, 0.29], [0.1, 0.34], [0.08, 0.45], [0.24, 0.53], [0.5, 0.55]],
+    [[0.93, 0.07], [0.75, 0.06], [0.65, 0.16], [0.73, 0.29], [0.9, 0.34], [0.92, 0.45], [0.76, 0.53], [0.5, 0.55]],
+    [[0.5, 0.55], [0.5, 0.65], [0.34, 0.72], [0.16, 0.77], [0.14, 0.88], [0.3, 0.96], [0.55, 0.95], [0.78, 0.88]],
+    [[0.92, 0.45], [0.96, 0.6], [0.94, 0.76], [0.78, 0.88]],
+  ],
+  pads: [
+    [0.5, 0.125], [0.5, 0.385], [0.15, 0.195], [0.28, 0.41], [0.85, 0.195], [0.72, 0.41],
+    [0.09, 0.64], [0.7, 0.67], [0.9, 0.65], [0.41, 0.82], [0.6, 0.79],
+  ],
+};
+
 /** The reference field the world is laid out in: the 375 × 667 play field. */
 export const OP_REF = { w: 359, h: 471, kind: "play" as OpKind };
 
@@ -249,17 +267,26 @@ function sampleRoad(P: readonly (readonly [number, number])[], cam: OpCam, w: nu
 }
 
 /** A level's layout on the ground (metres, floats), under the reference camera: roads, gates, core and sockets. */
-export function opLayout(level: OpLevel): { roads: [number, number][][]; pads: [number, number][]; core: [number, number]; gates: [number, number][] } {
+export function opLayout(level: OpLevel): OpGroundLayout {
+  return opLayoutOf(OP_LAY[level], OP_GATES[level]);
+}
+export interface OpGroundLayout {
+  roads: [number, number][][];
+  pads: [number, number][];
+  core: [number, number];
+  gates: [number, number][];
+}
+/** Any layout in the play area's own coordinates, on the ground (outpostRev 2's maps too); the last road ends at the core. */
+export function opLayoutOf(lay: { roads: readonly (readonly UV[])[]; pads: readonly UV[] }, gateRoads: readonly number[], coreRoad = lay.roads.length - 1): OpGroundLayout {
   const { w, h, kind } = OP_REF;
   const cam = OP_REF_CAM;
   const [top, bot] = OP_INSET[kind];
   const sd = OP_INSET.side;
   const S = (q: UV): [number, number] => [sd + q[0] * (w - 2 * sd), top + q[1] * (h - top - bot)];
-  const lay = OP_LAY[level];
   const roads = lay.roads.map((R) => sampleRoad(R.map(S), cam, w, h));
-  const last = roads[roads.length - 1]!;
+  const last = roads[coreRoad]!;
   const core = last[last.length - 1]!;
-  const gates = OP_GATES[level].map((i) => roads[i]![0]!);
+  const gates = gateRoads.map((i) => roads[i]![0]!);
   const pads = lay.pads.map((q) => {
     const p = S(q);
     return opUnproject(cam, w, h, p[0], p[1]);

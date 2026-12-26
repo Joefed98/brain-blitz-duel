@@ -38,7 +38,13 @@ export const DRAIN_MS = FEEL_TIMINGS.comboDrainMs;
 /** The callout keeps this far, px, from the game's scoreboard rows and the play area's edges. */
 export const CALLOUT_CLEAR = 4;
 
-type Box = { x: number; y: number; w: number; h: number };
+/**
+ * A play area that asks for the small callout (`data-small-callout="<share of its height>"`): the least size, on one
+ * line, at its own anchor. Gemstone's December 2026 look, whose board and tray leave no plain ground for a big word.
+ */
+export const CALLOUT_LEAST = 18;
+
+type Box = { x: number; y: number; w: number; h: number; small?: number | undefined };
 
 function arenaBox(layer: HTMLElement | null): Box | null {
   if (!layer) return null;
@@ -49,7 +55,8 @@ function arenaBox(layer: HTMLElement | null): Box | null {
   const a = arena.getBoundingClientRect();
   const l = layer.getBoundingClientRect();
   if (a.width < 40 || a.height < 40) return null;
-  return { x: a.left - l.left, y: a.top - l.top, w: a.width, h: a.height };
+  const small = Number(arena.dataset["smallCallout"]) || undefined;
+  return { x: a.left - l.left, y: a.top - l.top, w: a.width, h: a.height, small };
 }
 
 /** The burst's widest scale (a capital's width in ems, CALLOUT_EM_PER_LETTER, is CalloutWord's). */
@@ -80,11 +87,11 @@ export {
  * game's scoreboard rows.
  */
 export function calloutPlace(box: Box, word: string, look: PilotLook = pilotLook(null), level = 1): { x: number; y: number; size: number } {
-  const size = Math.floor(Math.max(18, Math.min(46, (box.w - 32) / (word.length * CALLOUT_EM_PER_LETTER * CALLOUT_PEAK_SCALE))));
+  const size = Math.floor(Math.max(CALLOUT_LEAST, Math.min(box.small ? CALLOUT_LEAST : 46, (box.w - 32) / (word.length * CALLOUT_EM_PER_LETTER * CALLOUT_PEAK_SCALE))));
   const half = (size * (CALLOUT_EM_HIGH + 2 * (CALLOUT_AURA_EM[level] ?? 0))) / 2;
   const top = box.y + box.h * look.hudTop + CALLOUT_CLEAR + half;
   const bottom = box.y + box.h * (1 - look.hudBottom) - CALLOUT_CLEAR - half;
-  const y = Math.max(top, Math.min(bottom, box.y + box.h * look.calloutAt));
+  const y = Math.max(top, Math.min(bottom, box.y + box.h * (box.small ?? look.calloutAt)));
   return { x: box.x + box.w / 2, y, size };
 }
 
@@ -165,16 +172,17 @@ function StrikeLines({ strike }: { strike: Live }) {
  */
 function Crackle({ w, h, top, keep }: { w: number; h: number; top: boolean; keep: Keep | null }) {
   const [strikes, setStrikes] = useState<Live[]>([]);
+  /** Counts on through a restart (the callout's word moving), so no two strikes ever share a key. */
+  const ids = useRef(0);
   const keepKey = keep ? `${Math.round(keep.x)},${Math.round(keep.y)},${Math.round(keep.w)},${Math.round(keep.h)}` : "";
   useEffect(() => {
     const step = top ? CRACKLE_STEPS.lightning : CRACKLE_STEPS.overload;
     const base = Math.floor(Math.random() * 0x7fffffff);
-    let n = 1;
     let side: number | null = null;
     let timer = 0;
     const timers = new Set<number>();
     const strike = () => {
-      const id = n++;
+      const id = ++ids.current;
       const seed = (base + id * 7919) | 0;
       side = crackleSide(seed, side);
       const s = crackleStrike(seed, w, h, side, step, keep);
@@ -191,6 +199,8 @@ function Crackle({ w, h, top, keep }: { w: number; h: number; top: boolean; keep
     return () => {
       window.clearTimeout(timer);
       timers.forEach((t) => window.clearTimeout(t));
+      // Their timers are gone, so the strikes still up go with them.
+      setStrikes([]);
     };
   }, [w, h, top, keepKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
@@ -288,7 +298,7 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
         </div>,
         document.body,
       )}
-      <div ref={callout} key={burst?.n} className="feel-callout" data-word={burst?.word} data-level={burst?.level}>
+      <div ref={callout} key={burst?.n} className="feel-callout" data-small={box.small ? "" : undefined} data-word={burst?.word} data-level={burst?.level}>
         <span className="feel-callout-times">{burst ? `×${burst.at}` : ""}</span>
         {/* The word with its level's fire, crackle and flash: one piece, shared with the answer reveal (CalloutWord). */}
         <CalloutWord word={burst?.word ?? ""} level={burst?.level ?? 0} seed={burst?.n ?? 0} reduced={reduced} />

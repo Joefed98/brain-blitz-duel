@@ -1,4 +1,126 @@
-# Gold Rush (`goldrush`, `goldrushRev` 1), a Retro game
+# Gold Rush (`goldrush`), a Retro game
+
+Rooms deal **`goldrushRev` 3**, the deep dig, since 23 Dec 2026 (the gameplay record, `docs/gameplay/games/goldrush.md`).
+`goldrushRev` 2 (the same sim on its own numbers) and `goldrushRev` 1 (a separate sim) are below: their stored rounds
+replay and score exactly as before.
+
+## `goldrushRev` 3: the deep dig (23 Dec 2026)
+
+How deep to go is the decision: the cave goes a long way down, the finds are few and far apart, the rich ones lie deep, and
+each layer of ground is slower to dig than the one above. Everything not listed here is `goldrushRev` 2's, below: moving,
+TNT, falls, damage, recovery, crates, the depot, 90 seconds, the input format, one point a point banked, up to 200.
+
+Files: the numbers are `GOLDRUSH3_LEVELS` and `GOLDRUSH3_RULES` in `src/lib/arcade/goldrush2.ts`, the one place to tune them
+(then rebuild the deal and `src/lib/levels/goldrushLevels.data.ts`). Deal `src/lib/duel/goldrushDealV3.server.ts` (built by
+`scripts/goldrush3-deal.ts`), oracle `scripts/goldrush2-oracle.ts` with `rev` 3, check `scripts/goldrush3-check.ts`, stand-in
+player `scripts/goldrush3-standin.ts`. The era pin `goldrushPreDeep` deals revision 2 for older checks.
+
+| Level | Rows | Loose gems worth 2 / 6 / 15 / 30 | Rocks + resting on a gem | Open routes | Walled pockets (double walled) | TNT + crates |
+| --- | --- | --- | --- | --- | --- | --- |
+| Easy | 60 | 7 / 7 / 6 / 4 | 16 + 0 | 3 | 1 (0) | 5 + 3 × 2 |
+| Normal | 80 | 7 / 7 / 6 / 4 | 36 + 5 | 2 | 2 (0) | 3 + 3 × 1 |
+| Hard | 90 | 7 / 7 / 6 / 3 | 54 + 7 | 1 | 3 (1) | 3 + 3 × 1 |
+| Expert | 100 | 7 / 7 / 6 / 3 | 72 + 9 | 1 | 3 (1) | 2 + 3 × 1 |
+
+- **Layers.** Four, a quarter of the depth each. A tile digs in 12, 18, 28 and 40 ticks, top to bottom; a tunnel takes 6
+  everywhere. Loose gems of each value lie in their own layer.
+- **Spacing.** A loose gem is placed 5, 6, 8 and 8 tiles (across plus down) from every other, by layer, a tile less at a time
+  where there is no room (never under 4 on a dealt cave). A pocket holds two worth 30, side by side, from 55 % down.
+- **Open routes** end between 15 % and 35 % of the way down.
+- **The top half** holds 56 on every cave: the first two gem counts times their values.
+- **What is shown.** "Depth 43 of 80"; four kinds of earth (a colour and a mark each) with a line where harder ground
+  starts; a gauge in its own strip down the right edge with the layers and the digger, and nothing of what is in the cave.
+  The hero is a digger with a spiral drill, drawn plainly within 2 px of its cell until the look is built.
+
+**The deal and the proof.** 120 seeds a level, none of the candidates dropped. The oracle's log on every one banks exactly 200
+through `replayGoldrush3Run` and the server's grader, unflagged, with at least 6 s left (goldrush3-check, every run).
+The slowest finishes at 57.3 s (Easy), 69.1 s (Normal), 77.5 s (Hard) and 82.9 s (Expert).
+
+### The controls (23 Dec 2026)
+
+Input mapping only: the sim, the replay and the stamp are goldrushRev 3's, and the log holds the same inputs whichever way
+it was played (kind 10, `a` 0 to 7). Mapping `src/lib/arcade/goldrushSwipe.ts`, stage `src/puzzles/goldrush2.tsx`.
+
+- **A flick anywhere** on the play area, once the finger has gone 18 px (`GR2_FLICK_PX`, Trial), sends its direction;
+  lifting sends the release. Lifted within 150 ms it is one tile, in a tunnel or any layer. Kept down, the digger goes on.
+- **A hold ends** when the finger lifts or the digger is blocked by rock, bedrock or the edge; going on takes a new flick,
+  so a held finger never drives on by itself once a rock falls away. A finger that wanders never turns the digger.
+- **TNT** is bottom right with a dot a charge (hollow: used), **Recover** small at the bottom left, both over the mine.
+  Three rows of bedrock are drawn under the last row so a short phone's buttons never cover the bottom of the cave.
+- **The four-way pad** is a switch in Settings → Game controls, off by default, kept on the device, in its band under the
+  mine. Keys are unchanged.
+
+**The proof at a swipe's pace** (goldrush-swipe-check, every run): the oracle plays by flicks, directions at least 150 ms
+apart, the finger down 50 ms before it lifts and up 50 ms before the next flick. 120 of 120 dealt caves a level bank exactly
+200 through the server replay with at least 6 s left; the slowest finish at 58.4 s (Easy), 71.6 s (Normal), 77.2 s (Hard)
+and 83.7 s (Expert).
+
+**How deep pays.** `bun scripts/goldrush3-standin.ts 40` measures a stand-in player that sees only the screen, waits before
+every choice (0.3 s quick, 0.67 s slow), uses no TNT and turns back at a set depth. Mean score on the first 40 dealt caves:
+
+| Turning back at | 25 % | 40 % | 55 % | 70 % | 85 % | The bottom |
+| --- | --- | --- | --- | --- | --- | --- |
+| Easy, quick | 15 | 38 | 72 | 126 | 180 | 200 |
+| Easy, slow | 15 | 39 | 73 | 128 | 184 | 200 |
+| Normal, quick | 14 | 38 | 71 | 120 | 171 | 185 |
+| Normal, slow | 14 | 39 | 70 | 119 | 160 | 179 |
+| Hard, quick | 14 | 38 | 69 | 112 | 131 | 151 |
+| Hard, slow | 15 | 37 | 68 | 109 | 117 | 102 |
+| Expert, quick | 13 | 34 | 66 | 108 | 147 | 103 |
+| Expert, slow | 13 | 33 | 59 | 96 | 106 | 85 |
+
+## `goldrushRev` 2: the surface depot (22 Dec 2026)
+
+Dealt on this branch for a day, before `goldrushRev` 3; the era pin `goldrushPreDeep` still deals it.
+
+Bring the most valuable haul back to the depot before time runs out. One cave under a surface depot, 90 seconds; only
+banked value scores.
+
+Files: sim `src/lib/arcade/goldrush2.ts` (every Trial value is a named constant at its top), plain art
+`src/lib/arcade/goldrush2.renderer.ts`, stage `src/puzzles/goldrush2.tsx`, round plumbing `src/lib/duel/goldrush2.ts`,
+deal `src/lib/duel/goldrushDealV2.server.ts` (built by `scripts/goldrush2-deal.ts`), oracle `scripts/goldrush2-oracle.ts`,
+check `scripts/goldrush2-check.ts`. The era pin `goldrushPreDepot` (`dealEra.ts`) deals revision 1 for older checks.
+
+- **Moving.** Four ways, whole tiles. A tap moves one tile; held, the vehicle keeps moving and digs. A press during a
+  move is the queued turn. Digging a tile takes 12 ticks, a tunnel 6, and tunnels stay. Rock and bedrock stop it.
+- **Gems** are worth 1, 3, 5 and 10, in four bands of depth. They go aboard unbanked. Arriving at the depot banks the
+  load and repairs the vehicle. There is no limit on the load.
+- **TNT** goes down at the vehicle's own tile: a 3 s fuse, then the square one tile each way. Every charge in reach goes
+  off with it. Soil and rock go; bedrock, gems and crates stay.
+- **Falls.** A rock, gem or crate with nothing under it shakes for 33 ticks, then falls a tile every 6. A falling rock
+  destroys the vehicle; a falling gem or crate is collected on contact, keeps its value, stacks, and can end up under
+  rocks. The vehicle holds up a rock resting on it.
+- **Damage.** One blast damages the vehicle (25 % slower until repaired), a second destroys it; two charges going off
+  together are two blasts. Destroyed, or after emergency recovery (held 2 s): the load is lost, the bank kept, 3 s until it is
+  back at the depot, and no TNT is given back.
+- **Supply crates** hold more TNT, once each.
+- **The end.** 200 banked ends the run. At the buzzer whatever is aboard is lost.
+- **The order of a tick**, the same on the phone and the server: input, recovery, respawn, move and pickups, fuses and
+  blasts, falls (bottom row first), the depot, the clock.
+
+**Input**: kind 10, `a` = 0 release, 1 up, 2 right, 3 down, 4 left, 5 TNT, 6 recovery pressed, 7 recovery let go.
+
+| Level | Rows | Gems worth 1 / 3 / 5 / 10 | Rocks (resting on a gem) | Open routes | Walled pockets (double walled) | TNT + crates |
+| --- | --- | --- | --- | --- | --- | --- |
+| Easy | 28 | 14 / 18 / 16 / 14 | 10 (0) | 5 | 1 (0) | 5 + 3 × 2 |
+| Normal | 30 | 12 / 16 / 16 / 10 | 22 (8) | 3 | 3 (0) | 3 + 3 × 1 |
+| Hard | 32 | 10 / 14 / 14 / 6 | 32 (12) | 2 | 5 (2) | 3 + 3 × 1 |
+| Expert | 34 | 10 / 14 / 14 / 6 | 42 (16) | 1 | 6 (3) | 2 + 3 × 1 |
+
+Each pocket holds two more gems worth 10. A double-walled one has bedrock over and under it, so only its ends can be
+blasted, a wall at a time or with charges that chain.
+
+**Scoring**: Banked 200, a point for a point of value. No points for digging, TNT, depth or surviving.
+
+**The deal and the proof.** 120 seeds a level; the oracle's log on every one banks exactly 200 through
+`replayGoldrush2Run`, unflagged, with at least 6 s left (goldrush2-check, every run). The slowest finishes at 39.8 s
+(Easy), 44.8 s (Normal), 52.6 s (Hard) and 59.1 s (Expert).
+
+**Shallow loops and recovery** (the page's open detail): on every dealt cave checked the top half holds under 100, so
+shallow loops cannot reach 200; recovery banks nothing, so it only saves time with an empty vehicle.
+
+## `goldrushRev` 1 (Dec 2026)
+
 
 Dig down through three seeded caves for gems, under falling rocks and patrolling beetles, by the light of a lamp that
 runs down, and climb out with the pack. Built to the signed round-3 mockup (#752, `docs/mockups/new-games-dec-2026/`,

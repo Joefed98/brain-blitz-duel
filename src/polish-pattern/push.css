@@ -524,3 +524,14 @@
   .push-board[data-finish] [data-push-crate] .push-room-ring,
   .push-board[data-finish] .push-room-worker { animation: push-room-fade 240ms ease-out both; }
 }
+
+/* pushRev 5 (22 Dec 2026): what stood in a shutter's way when a push was refused, ringed for a moment. */
+.push-piece[data-push-held] { z-index: 3; }
+.push-piece[data-push-held]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18%;
+  border: 3px solid var(--destructive);
+  pointer-events: none;
+}

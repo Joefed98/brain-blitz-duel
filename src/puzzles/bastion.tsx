@@ -11,13 +11,19 @@ import {
   BAS_WORLD_H,
   BAS_WORLD_W,
 } from "@/lib/arcade/bastion";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 
 import { BAS_TURRET_X, BAS_TURRET_Y, BAS_STEP_DEG_X256, type BasState } from "@/lib/arcade/bastion";
-import { encodeBastionRun, encodeBastionTankRun, isBastionTank, replayBastionRun, replayBastionTankRun } from "@/lib/duel/bastion";
+import { encodeBastionRun, encodeBastionTankRun, encodeBastionValleyRun, isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun, replayBastionValleyRun } from "@/lib/duel/bastion";
+import { valleyArmour, valleyCheckpoint, valleyTankCount, BASTION_REV_VALLEY, VALLEY, VALLEY_CHECKPOINT_INTERVAL, type ValleyState } from "@/lib/arcade/bastionValley";
+import { BASTION_FINISH_MS, bastionOutcome } from "@/lib/arcade/bastionFinish.renderer";
+import { fieldArtVersion, onFieldArt, preloadFieldArt } from "@/lib/arcade/bastionField.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { BastionBox } from "@/components/puzzles/boxes/BastionBox";
+import { bastionValleyArtGames, paintValleySummary, valleyEndHoldMs, valleyScene, valleySceneKey, valleySummaryRows, VALLEY_SUMMARY_H, VALLEY_SUMMARY_W } from "@/lib/arcade/bastionValley.renderer";
 import {
+  bastionLadderLevelOf,
   bastionTankCheckpoint,
-  BASTION_REV_DEALT,
   BT2_BASE,
   BT2_CHECKPOINT_INTERVAL,
   BT2_INPUT_AIM,
@@ -35,7 +41,7 @@ import { BASTION_REV_LADDER, bastionBaseMax, bastionPlanOf, bastionTotalHp, BT2_
 import { bastionTankLedger } from "@/lib/duel/bastionLedger";
 import { canvasRatio } from "@/lib/battery";
 import { ArtStill } from "@/components/puzzles/ArtStill";
-import { bastionTankSounds } from "@/lib/fx/gameSounds";
+import { bastionTankSounds, bastionValleySounds } from "@/lib/fx/gameSounds";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { BASTION_TIME_MS, type BastionPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
@@ -192,21 +198,26 @@ function LegacyReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 
 /* ============================== bastionRev 2 ============================== */
 
-/**
- * The intro still (Action overhaul, 15 Nov 2026): Iron Wall's own art (the dealt stamp at Normal: bastionRev 4 since the
- * levels, 15 Nov 2026) on a fixed seed a few seconds in
- * with no input, so the intro shows the real road, tanks and panel rather than a drawing of them.
- */
+const noArt = () => 0;
+/** The field's pictures: asked for at once; the number changes as they arrive, so a picture drawn once draws again. */
+function useFieldArt(): number {
+  useEffect(preloadFieldArt, []);
+  return useSyncExternalStore(onFieldArt, fieldArtVersion, noArt);
+}
+
+/** The intro still: the dealt game's own art (bastionRev 8's River Valley at Normal) on a proved seed a few seconds in. */
 function IntroExample() {
+  const art = useFieldArt();
   return (
     <ArtStill
-      game={bastionTankArtGameFor(BASTION_REV_DEALT)}
+      game={bastionValleyArtGames.normal}
+      key={art}
       worldW={BT2_WORLD_W}
       worldH={BT2_WORLD_H}
       seed={7}
-      ticks={640}
+      ticks={900}
       input={null}
-      caption="Drag to aim and lift to fire. Far tanks wear S, M or H badges; hit the glowing weak spot for double damage. The battlefield turns from a clear evening to dust, then battle smoke."
+      caption="Drag to aim and lift to fire. Tracks stop a tank, the turret silences it, the hull destroys it."
     />
   );
 }
@@ -232,15 +243,17 @@ interface Gesture {
   aimY: number;
 }
 
-function TankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
-  const data: BastionPuzzleData | null = puzzle.type === "bastion" ? puzzle : null;
-  const rev = data?.bastionRev;
-  // bastionRev 4: the puzzle's stored level picks the game (the deal stamps it; none = Normal).
-  const level = (data as { level?: unknown } | null)?.level;
-  const game = useMemo(() => bastionTankArtGameFor(rev, level), [rev, level]);
-  const live = useRef<BastionTankState | null>(null);
+/** What the gun's input reads of a run: whether it is reloading. */
+type GunState = { reloadAt: number };
+/**
+ * The gun's controls, the same for every tank game: drag, lift, swipe and tap, or the mouse and keys. The tank games
+ * before bastionRev 8 are drawn through bastionView.ts, so what is sent goes back through it; River Valley (`flat`) is
+ * drawn where it is played.
+ */
+function useGun(flat: boolean) {
+  const live = useRef<GunState | null>(null);
   // The crosshair in the view (bastionView.ts: what the player sees); the aim sent is its exact world point.
-  const aim = useRef({ x: 195, y: btViewY(470) });
+  const aim = useRef({ x: 195, y: flat ? 470 : btViewY(470) });
   const actions = useRef<PointerPayload[]>([]);
   const gesture = useRef<Gesture | null>(null);
   const mouse = useRef(false);
@@ -248,12 +261,84 @@ function TankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps
   const clampAim = (x: number, y: number) => {
     aim.current = { x: Math.max(0, Math.min(BT2_WORLD_W, x)), y: Math.max(0, Math.min(BT2_WORLD_H, y)) };
   };
-  const worldAim = () => ({ a: Math.round(Math.max(0, Math.min(BT2_WORLD_W, btWorldX(aim.current.x, aim.current.y)))), b: Math.round(Math.max(0, Math.min(BT2_WORLD_H, btWorldY(aim.current.y)))) });
+  const worldAim = () => {
+    const x = flat ? aim.current.x : btWorldX(aim.current.x, aim.current.y);
+    const y = flat ? aim.current.y : btWorldY(aim.current.y);
+    return { a: Math.round(Math.max(0, Math.min(BT2_WORLD_W, x))), b: Math.round(Math.max(0, Math.min(BT2_WORLD_H, y))) };
+  };
   const aimPayload = (down: boolean): PointerPayload => ({ k: BT2_INPUT_AIM, ...worldAim(), c: down ? 1 : 0 });
   // Every action gets its own `c` (clamped to 0 when recorded) so two alike in a row are both sent.
   const act = (k: number) => {
     if (actions.current.length < 4) actions.current.push({ k, ...worldAim(), c: k === BT2_INPUT_AIM ? 0 : seq.current++ });
   };
+  return {
+    tickInput: (state: GunState): PointerPayload | null => {
+      live.current = state;
+      return actions.current.shift() ?? null;
+    },
+    hover: (x: number, y: number): PointerPayload | null => {
+      // A mouse: the crosshair sits on the pointer.
+      mouse.current = true;
+      clampAim(x, y);
+      return aimPayload(false);
+    },
+    keys: (kind: "down" | "up", key: string): boolean => {
+      if (kind !== "down") return key === "r" || key === "R" || key === " ";
+      if (key === "r" || key === "R") act(BT2_INPUT_RELOAD);
+      else if (key === " ") act(BT2_INPUT_TAP);
+      else return false;
+      return true;
+    },
+    pointer: (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+      const now = performance.now();
+      if (kind === "down") {
+        gesture.current = { x0: x, y0: y, t0: now, lastX: x, lastY: y, lastT: now, aimX: aim.current.x, aimY: aim.current.y };
+        clampAim(x, mouse.current ? y : y - FINGER_LIFT);
+        return aimPayload(true);
+      }
+      const g = gesture.current;
+      if (!g) return null;
+      if (kind === "move") {
+        if (mouse.current) clampAim(x, y);
+        else {
+          // Small, slow movements move the crosshair less than the finger (fine aim); quick ones one to one.
+          const dx = x - g.lastX;
+          const dy = y - g.lastY;
+          const speed = Math.hypot(dx, dy) / Math.max(1, now - g.lastT);
+          const gain = Math.max(0.45, Math.min(1, 0.4 + speed * 0.9));
+          clampAim(aim.current.x + dx * gain, aim.current.y + dy * gain);
+        }
+        g.lastX = x;
+        g.lastY = y;
+        g.lastT = now;
+        return aimPayload(true);
+      }
+      gesture.current = null;
+      const dx = x - g.x0;
+      const dy = y - g.y0;
+      const ms = now - g.t0;
+      const state = live.current;
+      const reloading = !!state && state.reloadAt >= 0;
+      if (!mouse.current && dy > SWIPE_DOWN_PX && Math.abs(dx) < dy * 0.6 && ms < SWIPE_MS) {
+        // A swipe down: reload early, and the crosshair goes back where it was.
+        clampAim(g.aimX, g.aimY);
+        act(BT2_INPUT_AIM);
+        act(BT2_INPUT_RELOAD);
+      } else if (reloading && !mouse.current) {
+        if (ms < TAP_MS && Math.hypot(dx, dy) < TAP_PX) act(BT2_INPUT_TAP);
+      } else act(BT2_INPUT_FIRE);
+      return null;
+    },
+  };
+}
+
+function TankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const data: BastionPuzzleData | null = puzzle.type === "bastion" ? puzzle : null;
+  const rev = data?.bastionRev;
+  // bastionRev 4: the puzzle's stored level picks the game (the deal stamps it; none = Normal).
+  const level = (data as { level?: unknown } | null)?.level;
+  const game = useMemo(() => bastionTankArtGameFor(rev, level), [rev, level]);
+  const gun = useGun(false);
   return (
     <ArcadeCanvasStage
       diagKey="bastion"
@@ -276,63 +361,49 @@ function TankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps
       interval={BT2_CHECKPOINT_INTERVAL}
       encodeRun={encodeBastionTankRun}
       endHoldMs={bastionEndHoldMs}
-      tickInput={(state) => {
-        live.current = state;
-        return actions.current.shift() ?? null;
-      }}
-      hover={(x, y) => {
-        // A mouse: the crosshair sits on the pointer.
-        mouse.current = true;
-        clampAim(x, y);
-        return aimPayload(false);
-      }}
-      keys={(kind, key) => {
-        if (kind !== "down") return key === "r" || key === "R" || key === " ";
-        if (key === "r" || key === "R") act(BT2_INPUT_RELOAD);
-        else if (key === " ") act(BT2_INPUT_TAP);
-        else return false;
-        return true;
-      }}
-      pointer={(kind, x, y) => {
-        const now = performance.now();
-        if (kind === "down") {
-          gesture.current = { x0: x, y0: y, t0: now, lastX: x, lastY: y, lastT: now, aimX: aim.current.x, aimY: aim.current.y };
-          clampAim(x, mouse.current ? y : y - FINGER_LIFT);
-          return aimPayload(true);
-        }
-        const g = gesture.current;
-        if (!g) return null;
-        if (kind === "move") {
-          if (mouse.current) clampAim(x, y);
-          else {
-            // Small, slow movements move the crosshair less than the finger (fine aim); quick ones one to one.
-            const dx = x - g.lastX;
-            const dy = y - g.lastY;
-            const speed = Math.hypot(dx, dy) / Math.max(1, now - g.lastT);
-            const gain = Math.max(0.45, Math.min(1, 0.4 + speed * 0.9));
-            clampAim(aim.current.x + dx * gain, aim.current.y + dy * gain);
-          }
-          g.lastX = x;
-          g.lastY = y;
-          g.lastT = now;
-          return aimPayload(true);
-        }
-        gesture.current = null;
-        const dx = x - g.x0;
-        const dy = y - g.y0;
-        const ms = now - g.t0;
-        const state = live.current;
-        const reloading = !!state && state.reloadAt >= 0;
-        if (!mouse.current && dy > SWIPE_DOWN_PX && Math.abs(dx) < dy * 0.6 && ms < SWIPE_MS) {
-          // A swipe down: reload early, and the crosshair goes back where it was.
-          clampAim(g.aimX, g.aimY);
-          act(BT2_INPUT_AIM);
-          act(BT2_INPUT_RELOAD);
-        } else if (reloading && !mouse.current) {
-          if (ms < TAP_MS && Math.hypot(dx, dy) < TAP_PX) act(BT2_INPUT_TAP);
-        } else act(BT2_INPUT_FIRE);
-        return null;
-      }}
+      tickInput={gun.tickInput}
+      hover={gun.hover}
+      keys={gun.keys}
+      pointer={gun.pointer}
+      onSubmit={(answer) => onSubmit(answer)}
+      onDraftAnswer={onDraftAnswer}
+    />
+  );
+}
+
+/** bastionRev 8 (22 Dec 2026): River Valley, drawn on the sim's own screen places, so a touch is the point it hits. */
+function ValleyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const data: BastionPuzzleData | null = puzzle.type === "bastion" ? puzzle : null;
+  const game = bastionValleyArtGames[bastionLadderLevelOf((data as { level?: unknown } | null)?.level)];
+  const gun = useGun(true);
+  useEffect(preloadFieldArt, []);
+  return (
+    <ArcadeCanvasStage
+      diagKey="bastion"
+      label={gameDisplayName("bastion")}
+      background="transparent"
+      // The signed look in 3D (bastionValley3d.ts) where the 3D engine draws; today's 2D painter otherwise.
+      view3d="bastion"
+      // Its canvas runs on to the screen's foot, where the gun stands.
+      view3dFill
+      fitWorld
+      scene={valleyScene}
+      sceneKey={valleySceneKey}
+      seed={data?.seed ?? 1}
+      enabled={data !== null}
+      locked={locked}
+      worldW={BT2_WORLD_W}
+      worldH={BT2_WORLD_H}
+      game={game}
+      sounds={bastionValleySounds}
+      checkpoint={valleyCheckpoint}
+      interval={VALLEY_CHECKPOINT_INTERVAL}
+      encodeRun={encodeBastionValleyRun}
+      endHoldMs={valleyEndHoldMs}
+      tickInput={gun.tickInput}
+      hover={gun.hover}
+      keys={gun.keys}
+      pointer={gun.pointer}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -341,19 +412,21 @@ function TankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps
 
 function Stage(props: PuzzleStageProps) {
   const rev = props.puzzle.type === "bastion" ? props.puzzle.bastionRev : undefined;
-  return isBastionTank(rev) ? <TankStage {...props} /> : <LegacyStage {...props} />;
+  return isBastionValley(rev) ? <ValleyStage {...props} /> : isBastionTank(rev) ? <TankStage {...props} /> : <LegacyStage {...props} />;
 }
 
 function Reveal(props: PuzzleRevealProps) {
   const { puzzle, myAnswer } = props;
   if (puzzle.type !== "bastion") return null;
   if (!isBastionTank(puzzle.bastionRev)) return <LegacyReveal {...props} />;
+  if (isBastionValley(puzzle.bastionRev)) return <ValleyReveal seed={puzzle.seed} answer={myAnswer ?? ""} level={(puzzle as { level?: unknown }).level} />;
   return <TankReveal seed={puzzle.seed} answer={myAnswer ?? ""} rev={puzzle.bastionRev} level={(puzzle as { level?: unknown }).level} />;
 }
 
 /** The arcade reveal's run picture (PuzzleDefinition.RunPicture): the tank shooter's only; the original turret has none. */
 function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
   if (puzzle.type !== "bastion" || !isBastionTank(puzzle.bastionRev)) return null;
+  if (isBastionValley(puzzle.bastionRev)) return <ValleyReveal seed={puzzle.seed} answer={myAnswer} level={(puzzle as { level?: unknown }).level} />;
   return <TankReveal seed={puzzle.seed} answer={myAnswer} rev={puzzle.bastionRev} level={(puzzle as { level?: unknown }).level} />;
 }
 
@@ -379,21 +452,47 @@ export function bastionSummaryOf(seed: number, answer: string, rev?: number | nu
  */
 function TankReveal({ seed, answer, rev, level }: { seed: number; answer: string; rev?: number | null | undefined; level?: unknown }) {
   const run = useMemo(() => bastionSummaryOf(seed, answer, rev, level), [seed, answer, rev, level]);
+  const paint = useMemo(() => (ctx: CanvasRenderingContext2D) => paintBastionSummary(ctx, run.data), [run]);
+  const stats: { value: string; label: string }[] = [
+    { value: `${run.destroyedHp} / ${run.totalHp}`, label: "Armour knocked out" },
+    { value: `${run.weak}`, label: run.weak === 1 ? "Weak-spot hit" : "Weak-spot hits" },
+    { value: `${run.fast}`, label: run.fast === 1 ? "Fast reload" : "Fast reloads" },
+  ];
+  if (run.data.rev >= 3) stats.push({ value: `${run.drones} / ${BT3_DRONES}`, label: "Drones down" });
+  const rows = bastionSummaryRows(run.data);
+  return <RunSummary stats={stats} rows={rows} paint={paint} w={BT_SUMMARY_W} h={bastionSummaryHeight(run.data.rev)} />;
+}
+
+/** bastionRev 8's: the armour, the tanks and the base's health, then the five waves in one picture. */
+function ValleyReveal({ seed, answer, level }: { seed: number; answer: string; level?: unknown }) {
+  const state: ValleyState = useMemo(() => replayBastionValleyRun(seed, answer, level).state, [seed, answer, level]);
+  const art = useFieldArt();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- painted again as each picture arrives
+  const paint = useMemo(() => (ctx: CanvasRenderingContext2D) => paintValleySummary(ctx, state), [state, art]);
+  const stats = [
+    { value: `${state.destroyedHp} / ${valleyArmour(state.lvl)}`, label: "Armour destroyed" },
+    { value: `${state.kills} / ${valleyTankCount(state.lvl)}`, label: "Tanks destroyed" },
+    { value: `${state.health} / ${VALLEY.health}`, label: "Base health" },
+  ];
+  return <RunSummary stats={stats} rows={valleySummaryRows(state)} paint={paint} w={VALLEY_SUMMARY_W} h={VALLEY_SUMMARY_H} />;
+}
+
+/** The numbers, big, over the run's picture (`paint` draws it w × h, scaled to the column). */
+function RunSummary({ stats, rows, paint, w, h: height }: { stats: readonly { value: string; label: string }[]; rows: readonly string[]; paint: (ctx: CanvasRenderingContext2D) => void; w: number; h: number }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [width, setWidth] = useState(BT_SUMMARY_W);
-  const height = bastionSummaryHeight(run.data.rev);
+  const [width, setWidth] = useState(w);
   useLayoutEffect(() => {
     const node = box.current;
     if (!node) return;
-    const measure = () => setWidth(Math.max(240, Math.round(node.clientWidth || BT_SUMMARY_W)));
+    const measure = () => setWidth(Math.max(240, Math.round(node.clientWidth || w)));
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(measure);
     watch.observe(node);
     return () => watch.disconnect();
-  }, []);
-  const cssH = Math.round((height * width) / BT_SUMMARY_W);
+  }, [w]);
+  const cssH = Math.round((height * width) / w);
   useLayoutEffect(() => {
     const node = canvas.current;
     const ctx = node?.getContext("2d");
@@ -403,17 +502,10 @@ function TankReveal({ seed, answer, rev, level }: { seed: number; answer: string
     node.height = Math.round(cssH * ratio);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, node.width, node.height);
-    const k = (width * ratio) / BT_SUMMARY_W;
+    const k = (width * ratio) / w;
     ctx.setTransform(k, 0, 0, k, 0, 0);
-    paintBastionSummary(ctx, run.data);
-  }, [run, width, cssH]);
-  const stats: { value: string; label: string }[] = [
-    { value: `${run.destroyedHp} / ${run.totalHp}`, label: "Armour knocked out" },
-    { value: `${run.weak}`, label: run.weak === 1 ? "Weak-spot hit" : "Weak-spot hits" },
-    { value: `${run.fast}`, label: run.fast === 1 ? "Fast reload" : "Fast reloads" },
-  ];
-  if (run.data.rev >= 3) stats.push({ value: `${run.drones} / ${BT3_DRONES}`, label: "Drones down" });
-  const rows = bastionSummaryRows(run.data);
+    paint(ctx);
+  }, [paint, width, cssH, w]);
   return (
     <div ref={box} data-bastion-run="" className="reveal-run">
       <div className="reveal-stats" data-reveal-stats="">
@@ -436,11 +528,13 @@ export const bastionPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: BASTION_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "bastion", seed: 1, bastionRev: BASTION_REV_DEALT }) satisfies BastionPuzzleData,
+  generate: () => ({ type: "bastion", seed: 1, bastionRev: BASTION_REV_VALLEY }) satisfies BastionPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,
   Stage,
   Reveal,
   RunPicture,
+  // River Valley's (every round dealt now). The older stamps are never dealt, and their states read the same `ended`.
+  roundEnd: arcadeRoundEnd<ValleyState>({ outcome: bastionOutcome, finishMs: BASTION_FINISH_MS, Box: BastionBox, boxParts: ["Armour", "Base health"] }),
 };

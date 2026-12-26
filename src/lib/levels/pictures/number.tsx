@@ -7,10 +7,12 @@
 import type { JSX, ReactNode } from "react";
 import { gameLevelSettings } from "../gameLevels";
 import type { Level } from "../levels";
-import { BALANCE_NORMAL, type BalanceLevelSettings } from "@/lib/duel/balanceLevels";
-import { CHECKOUT_NORMAL, KAKURO_NORMAL, type CheckoutLevelSettings, type KakuroLevelSettings } from "@/lib/duel/numberLevels";
+import { PYRAMID_PAIR_LEVELS } from "@/lib/duel/pyramidPairs";
+import { BALANCE_SHARED_LEVELS } from "@/lib/duel/balanceShared";
+import { CHECKOUT_WEDGES_LEVELS } from "@/lib/duel/checkoutWedges";
+import { KAKURO_NORMAL, type KakuroLevelSettings } from "@/lib/duel/numberLevels";
 import { MEASURE_NORMAL, type MeasureLevelSettings } from "@/lib/duel/measureLevels";
-import type { NpLevelSettings } from "@/lib/duel/numberPyramidLevels";
+import { BALLPARK_LINES_LEVELS } from "@/lib/duel/ballparkLines";
 
 export interface LeverPictureProps {
   level: Level;
@@ -34,26 +36,26 @@ function Frame({ size = 64, label, children }: { size?: number | undefined; labe
   );
 }
 
-/** Counterweight: the first scale's beam and notches, the weights already hung (gold) and those to hang. */
+/** Counterweight: a group's scales with their notches, over the one tray they share (a gold weight stays on it). */
 const balance: Picture = ({ level, size }) => {
-  const s = (level === "normal" ? BALANCE_NORMAL : gameLevelSettings<BalanceLevelSettings>("balance", level)) ?? BALANCE_NORMAL;
-  const scale = (s.scales ?? BALANCE_NORMAL.scales!)[0]!;
-  const notches = scale.pegs;
-  const step = 86 / notches;
+  const l = BALANCE_SHARED_LEVELS[level];
+  const step = 86 / l.pegs;
+  const gap = 66 / l.scales;
+  const w = 88 / l.tray;
   return (
-    <Frame size={size} label={`${notches} notches, ${scale.fixed} hung, ${scale.loose} to hang${s.hide ? ", no readout" : ""}`}>
-      <rect x={6} y={40} width={88} height={5} rx={2} fill={INK} />
-      <polygon points="50,46 42,62 58,62" fill={DIM} />
-      {Array.from({ length: notches }, (_, i) => (
-        <rect key={i} x={7 + i * step + step / 2 - 1} y={36} width={2} height={4} fill={DIM} />
+    <Frame size={size} label={`${l.scales} scales of ${l.pegs} holes sharing ${l.tray} weights${l.spare ? ", one stays on the tray" : ""}${l.hide ? ", totals hidden" : ""}`}>
+      {Array.from({ length: l.scales }, (_, s) => (
+        <g key={s}>
+          <rect x={6} y={14 + s * gap} width={88} height={4} rx={2} fill={INK} />
+          <polygon points={`50,${16 + s * gap} 45,${26 + s * gap} 55,${26 + s * gap}`} fill={DIM} />
+          {Array.from({ length: l.pegs }, (_, i) => (
+            <rect key={i} x={7 + i * step + step / 2 - 1} y={10 + s * gap} width={2} height={4} fill={DIM} />
+          ))}
+        </g>
       ))}
-      {Array.from({ length: scale.fixed }, (_, i) => (
-        <rect key={`f${i}`} x={7 + (i * 3 + 1) * step} y={46} width={step - 1} height={9} rx={2} fill={GOLD} />
+      {Array.from({ length: l.tray }, (_, i) => (
+        <rect key={`t${i}`} x={6 + i * w} y={80} width={w - 3} height={13} rx={2} fill={l.spare && i === l.tray - 1 ? GOLD : INK} />
       ))}
-      {Array.from({ length: scale.loose }, (_, i) => (
-        <rect key={`l${i}`} x={8 + i * 13} y={76} width={10} height={14} rx={2} fill={INK} />
-      ))}
-      {s.hide ? null : <rect x={36} y={8} width={28} height={14} rx={4} fill={DIM} />}
     </Frame>
   );
 };
@@ -100,27 +102,27 @@ const equation: Picture = ({ level, size }) => {
   );
 };
 
-/** Integer Pyramid: the first pyramid's rows, the stones given (ink) and empty (outline), and how many pyramids. */
+/** Integer Pyramid: a pair's two pyramids (given stones filled, empty ones outlined) and the links between them. */
 const numpyramid: Picture = ({ level, size }) => {
-  const s = level === "normal" ? null : gameLevelSettings<NpLevelSettings>("numpyramid", level);
-  // Normal's first board (numberPyramidBank.server.ts): five rows, six or seven empty; four boards.
-  const stage = s?.stages[0] ?? { rows: 5, minEmpty: 7 };
-  const boards = s?.stages.length ?? 4;
-  const rows = stage.rows;
-  const cells = (rows * (rows + 1)) / 2;
-  const cell = 70 / rows;
-  let n = 0;
+  const l = PYRAMID_PAIR_LEVELS[level];
+  const cell = 9.5;
   const stones: JSX.Element[] = [];
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c <= r; c++, n++) {
-      const empty = (n * 7) % cells < stage.minEmpty;
-      stones.push(<rect key={n} x={50 - ((r + 1) * cell) / 2 + c * cell} y={4 + r * cell} width={cell - 1.5} height={cell - 1.5} rx={1.5} fill={empty ? "none" : INK} stroke={empty ? GOLD : "none"} strokeWidth={1.5} />);
-    }
+  ([0, 1] as const).forEach((side) => {
+    const rows = l.rows[side];
+    const cells = (rows * (rows + 1)) / 2;
+    const top = side ? 56 : 4;
+    let n = 0;
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c <= r; c++, n++) {
+        const empty = (n * 7) % cells < l.empty[side] + l.links;
+        stones.push(<rect key={`${side}:${n}`} x={50 - ((r + 1) * cell) / 2 + c * cell} y={top + r * cell} width={cell - 1.5} height={cell - 1.5} rx={1.5} fill={empty ? "none" : INK} stroke={empty ? GOLD : "none"} strokeWidth={1.2} />);
+      }
+  });
   return (
-    <Frame size={size} label={`${boards} pyramids of ${rows} rows, ${stage.minEmpty} empty`}>
+    <Frame size={size} label={`Pyramids of ${l.rows[0]} and ${l.rows[1]} rows, ${l.links === 1 ? "one linked brick" : "two linked bricks"}${l.common ? ", one tray" : ""}`}>
       {stones}
-      {Array.from({ length: boards }, (_, i) => (
-        <circle key={`b${i}`} cx={50 - (boards - 1) * 6 + i * 12} cy={90} r={4} fill={i === 0 ? GOLD : DIM} />
+      {Array.from({ length: l.links }, (_, i) => (
+        <path key={`l${i}`} d={i ? "M82 30 C96 45 96 70 78 84" : "M18 30 C4 45 4 70 22 84"} fill="none" stroke={GOLD} strokeWidth={2.5} />
       ))}
     </Frame>
   );
@@ -141,22 +143,22 @@ const measure: Picture = ({ level, size }) => {
   );
 };
 
-/** Checkout: the first board's wedges (odd numbers drawn uneven), its minus wedges red and its darts. */
+/** Checkout: the board's wedges (uneven numbers drawn uneven), its minus wedges red, a closed one dark, and its targets. */
 const checkout: Picture = ({ level, size }) => {
-  const s = (level === "normal" ? CHECKOUT_NORMAL : gameLevelSettings<CheckoutLevelSettings>("checkout", level)) ?? CHECKOUT_NORMAL;
-  const plan = (s.boards ?? CHECKOUT_NORMAL.boards!)[0]!;
-  const odd = plan.wedges === "uneven";
+  const l = CHECKOUT_WEDGES_LEVELS[level];
+  const odd = l.wedges !== "standard";
+  const targets = l.limits[0]!;
   return (
-    <Frame size={size} label={`${odd ? "odd numbers" : plan.wedges === "shuffled" ? "shuffled numbers" : "a standard board"}${plan.negatives ? ", minus wedges" : ""}${plan.exact ? `, exactly ${plan.maxDarts} darts` : ""}`}>
+    <Frame size={size} label={`${targets.length} targets on ${l.wedges === "standard" ? "a standard board" : l.wedges === "negative" ? "uneven numbers with minus wedges" : "uneven numbers"}${l.exact ? ", exact dart counts" : ""}`}>
       {Array.from({ length: 20 }, (_, i) => {
         const a0 = (2 * Math.PI * i) / 20 - Math.PI / 2;
         const a1 = a0 + (2 * Math.PI) / 20;
         const r = odd ? 26 + ((i * 7) % 5) * 3 : 34;
-        const minus = plan.negatives && (i === 3 || i === 12);
+        const minus = l.wedges === "negative" && (i === 3 || i === 12);
         return <path key={i} d={`M50 44 L${50 + r * Math.cos(a0)} ${44 + r * Math.sin(a0)} L${50 + r * Math.cos(a1)} ${44 + r * Math.sin(a1)} Z`} fill={minus ? RED : i % 2 ? INK : DIM} />;
       })}
-      {Array.from({ length: plan.maxDarts }, (_, i) => (
-        <rect key={`d${i}`} x={50 - plan.maxDarts * 7 + i * 14} y={86} width={10} height={10} rx={2} fill={plan.exact ? GOLD : INK} />
+      {targets.map((_, i) => (
+        <rect key={`d${i}`} x={50 - targets.length * 7 + i * 14} y={86} width={10} height={10} rx={2} fill={l.exact ? GOLD : INK} />
       ))}
     </Frame>
   );
@@ -164,17 +166,17 @@ const checkout: Picture = ({ level, size }) => {
 
 /** Ballpark: the ruler and the marks across it (numbered on Easy). */
 const numline: Picture = ({ level, size }) => {
-  const s = level === "normal" ? null : gameLevelSettings<{ marks?: number; markLabels?: boolean }>("numline", level);
-  const marks = s?.marks ?? 0;
+  const s = BALLPARK_LINES_LEVELS[level];
+  const marks = s.marks ?? 0;
   return (
-    <Frame size={size} label={marks ? `${marks - 1} marks${s?.markLabels ? ", each numbered" : ""}` : "no marks between the ends"}>
+    <Frame size={size} label={marks ? `${marks - 1} dash${marks === 2 ? "" : "es"}${s.markLabels ? ", each numbered" : ""}` : "no dashes between the ends"}>
       <rect x={6} y={46} width={88} height={8} rx={3} fill={INK} />
       <rect x={6} y={40} width={3} height={20} fill={GOLD} />
       <rect x={91} y={40} width={3} height={20} fill={GOLD} />
       {Array.from({ length: Math.max(0, marks - 1) }, (_, i) => (
         <g key={i}>
-          <rect x={6 + ((i + 1) * 88) / marks - 1} y={42} width={2} height={14} fill={GOLD} />
-          {s?.markLabels ? <rect x={6 + ((i + 1) * 88) / marks - 2.5} y={62} width={5} height={7} rx={1} fill={DIM} /> : null}
+          <rect x={6 + ((i + 1) * 88) / marks - 1} y={(i + 1) * 2 === marks ? 38 : 42} width={2} height={(i + 1) * 2 === marks ? 22 : 14} fill={GOLD} />
+          {s.markLabels ? <rect x={6 + ((i + 1) * 88) / marks - 2.5} y={62} width={5} height={7} rx={1} fill={DIM} /> : null}
         </g>
       ))}
     </Frame>

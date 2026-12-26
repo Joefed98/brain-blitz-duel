@@ -5,7 +5,7 @@
  * replay any other way. The database client is passed in, so
  * scripts/replay-access-check.ts can drive this exact code with a stub.
  */
-import { dbError, isUuid } from "@/lib/duel/dbError";
+import { dbError, isUuid, orThrow } from "@/lib/duel/dbError";
 import { mergePuzzle } from "@/lib/duel/secrets";
 import { isRemovedType } from "@/lib/duel/removedGames";
 import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/duel/types";
@@ -58,11 +58,9 @@ async function load(client: Db, roomId: string, userId: string) {
 }
 
 async function buildRounds(client: Db, room: DuelRow, rounds: number[]): Promise<ReplayRound[]> {
-  const { data: playerRows } = await readPlayers(client, room.id);
-  const players: DuelPlayerRow[] = playerRows ?? [];
-  const secrets = (await readPrivatePuzzles(client, room.id)).data;
-  const { data: resultRows } = await readResultsOfRounds(client, room.id, rounds);
-  const results: RoundResultRow[] = resultRows ?? [];
+  const players: DuelPlayerRow[] = orThrow(await readPlayers(client, room.id), "replay players") ?? [];
+  const secrets = orThrow(await readPrivatePuzzles(client, room.id), "replay puzzles");
+  const results: RoundResultRow[] = orThrow(await readResultsOfRounds(client, room.id, rounds), "replay results") ?? [];
   const out: ReplayRound[] = [];
   for (const round of rounds) {
     const pub = room.puzzles_public[round - 1];

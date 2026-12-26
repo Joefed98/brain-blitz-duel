@@ -8,6 +8,10 @@ import { speedArtCss, speedArtUrl, type SpeedArtName } from "@/lib/fx/speedArt";
 
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
 import { RevealCaption, RevealNumbers, RevealPanel, RevealPips } from "@/components/puzzles/SpeedRevealKit";
+import { ChainBox } from "@/components/puzzles/chain/ChainBox";
+import { ChainCharms, ChainHead, ChainLinks, chainTilt, LINK_DEFS } from "@/components/puzzles/chain/ChainCharms";
+import { charmBox, charmUrl } from "@/components/puzzles/chain/charmArt";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { fireChainFinish } from "@/components/puzzles/chainFx";
 import { pointerElementIndex } from "@/components/puzzles/GridDrag";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
@@ -19,6 +23,7 @@ import {
   chainCycleAt,
   chainCycleIndex,
   chainLongCycles,
+  chainRecovers,
   chainRequiredAt,
   chainReversedAt,
   chainReverseStarts,
@@ -282,7 +287,7 @@ function RealChain({ links, total, broken, won }: { links: number; total: number
  * highlight walks from the last charm to the first. `active` is the cycle index the
  * next tap needs.
  */
-function RuleStrip({ cycle, active, compact, highlight = false, reversed = false }: { cycle: ChainRuleItem[]; active: number; compact?: boolean; highlight?: boolean; reversed?: boolean }) {
+function RuleStrip({ cycle, active, compact, highlight = false, reversed = false, left, warn = false }: { cycle: ChainRuleItem[]; active: number; compact?: boolean; highlight?: boolean; reversed?: boolean; /** chainDepthRev 5: the window's share left, drawn round the next charm. */ left?: number; warn?: boolean }) {
   const long = cycle.length > 3;
   const size = compact ? 32 : long ? 36 : 40;
   // Fit the full Expert sequence, including the six arrows, on narrow phones.
@@ -298,11 +303,16 @@ function RuleStrip({ cycle, active, compact, highlight = false, reversed = false
         <span key={`${item.shape}-${item.colour}`} className={`flex items-center ${long ? "gap-1" : "gap-1.5"}`}>
           {reversed && index > 0 && arrow}
           <span
-            className={`chain-rule-slot flex items-center justify-center rounded-full border-2 transition-transform ${
+            className={`chain-rule-slot relative flex items-center justify-center rounded-full border-2 transition-transform ${
               index === active ? `is-now ${reversed ? "border-warn" : "border-primary"}` : "border-transparent"
             }`}
             style={{ width: slot, height: slot }}
           >
+            {left !== undefined && index === active && (
+              <span data-chain-countdown="" className="pointer-events-none absolute -inset-1 flex items-center justify-center">
+                <MomentumRing left={left} size={48} warn={warn} fill />
+              </span>
+            )}
             <NodeGlyph shape={item.shape} colour={GLYPH_COLOURS[item.colour]} size={size} bare />
           </span>
           {!reversed && (!long || index < cycle.length - 1) && arrow}
@@ -314,11 +324,11 @@ function RuleStrip({ cycle, active, compact, highlight = false, reversed = false
 }
 
 /** Gold ring that drains clockwise; `left` is the remaining share 0–1. */
-function MomentumRing({ left, size, warn }: { left: number; size: number; warn?: boolean }) {
+function MomentumRing({ left, size, warn, fill = false }: { left: number; size: number; warn?: boolean; /** Drawn to its box's size. */ fill?: boolean }) {
   const r = size / 2 - 3;
   const c = 2 * Math.PI * r;
   return (
-    <svg width={size} height={size} className="pointer-events-none absolute -rotate-90" aria-hidden="true">
+    <svg width={fill ? "100%" : size} height={fill ? "100%" : size} viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute -rotate-90" aria-hidden="true">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-border)" strokeWidth="3" />
       <circle
         cx={size / 2}
@@ -335,6 +345,12 @@ function MomentumRing({ left, size, warn }: { left: number; size: number; warn?:
   );
 }
 
+/** The chain broke or snapped: a wrong tap buzzes (lib/haptics.ts), a stall is no wrong answer; a recorded file on chain.breakTone replaces the tone. */
+function breakFeedback(wrong: boolean): void {
+  if (wrong) haptic("error", { inGame: true });
+  if (!playCueSlot("chain.breakTone")) playTone(220, 380, "sawtooth", 0.3, 70);
+}
+
 const EXAMPLE_CYCLE: ChainRuleItem[] = [
   { shape: "circle", colour: "RED" },
   { shape: "square", colour: "BLUE" },
@@ -343,28 +359,24 @@ const EXAMPLE_CYCLE: ChainRuleItem[] = [
   { shape: "square", colour: "RED" },
 ];
 
+const EXAMPLE_CHARMS: readonly { shape: ChainShape; colour: ChainNode["colour"]; x: number; y: number }[] = [
+  { shape: "circle", colour: "RED", x: 14, y: 56 },
+  { shape: "square", colour: "BLUE", x: 38, y: 34 },
+  { shape: "triangle", colour: "GREEN", x: 64, y: 60 },
+  { shape: "triangle", colour: "YELLOW", x: 87, y: 36 },
+];
+
 function IntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <ChainDefs />
-      <RuleStrip cycle={EXAMPLE_CYCLE} active={2} compact />
-      <div className="speed-felt relative h-28 w-full max-w-[280px]">
-        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <line x1="15" y1="60" x2="45" y2="35" stroke={GLYPH_COLOURS.GOLD} strokeWidth="3" strokeLinecap="round" />
-        </svg>
-        <span className="absolute flex size-10 items-center justify-center" style={{ left: "calc(15% - 20px)", top: "calc(60% - 20px)" }}>
-          <NodeGlyph shape="circle" colour={GLYPH_COLOURS.RED} size={36} bare />
-        </span>
-        <span className="absolute flex size-12 items-center justify-center" style={{ left: "calc(45% - 24px)", top: "calc(35% - 24px)" }}>
-          <MomentumRing left={0.6} size={48} />
-          <NodeGlyph shape="square" colour={GLYPH_COLOURS.BLUE} size={36} bare />
-        </span>
-        <span className="absolute flex size-10 items-center justify-center" style={{ left: "calc(75% - 20px)", top: "calc(62% - 20px)" }}>
-          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.GREEN} size={36} bare />
-        </span>
-        <span className="absolute flex size-10 items-center justify-center opacity-80" style={{ left: "calc(90% - 20px)", top: "calc(22% - 20px)" }}>
-          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.YELLOW} size={36} bare />
-        </span>
+      <div className="chain-stage is-picture w-full max-w-[290px]">
+        <ChainHead cycle={EXAMPLE_CYCLE} active={2} reversed={false} left={0.6} warn={false} soon={false} made={12} total={40} height={104} />
+        <div className="relative h-32">
+          {EXAMPLE_CHARMS.map((c) => {
+            const box = charmBox(48);
+            return <img key={`${c.x}`} src={charmUrl(c.shape, c.colour)} alt="" aria-hidden="true" draggable={false} className="absolute max-w-none" style={{ width: box.w, height: box.h, left: `calc(${c.x}% - ${box.cx}px)`, top: `calc(${c.y}% - ${box.cy}px)`, transform: `rotate(${chainTilt(c)}deg)` }} />;
+          })}
+        </div>
       </div>
       <p className="text-center font-mono text-[11px] text-muted-foreground">
         Tap the green triangle charm before the ring empties – not the yellow one. Each right tap adds a link.
@@ -433,7 +445,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
   const data: ChainPuzzleData | null = puzzle.type === "chain" ? puzzle : null;
   const [taps, setTaps] = useStageState<ChainTap[]>(stateKey, "chainTaps2", () => []);
   const [ended, setEnded] = useStageState<ChainBreak | null>(stateKey, "chainEnded", () => null);
-  useGoalText(data?.chainLevel ? `Tap ${chainRules(data).length} charms, following the cycle` : null);
+  useGoalText(data?.chainLevel ? `Tap ${chainRules(data).length} charms in the order shown` : null);
   const calibrated = data?.chainClockRev === 1;
   // A foreground clock correction must never rewind the drain or reorder a restored log (including spare taps).
   const latest = useRef(taps.at(-1)?.t ?? 0);
@@ -469,7 +481,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
   const previewRef = useRef<{ path: { x: number; y: number }[]; length: number }>({ path: [], length: 0 });
   useEffect(() => registerFxPreview("chain", () => fireChainFinish(rootRef.current, previewRef.current.path, previewRef.current.length)), []);
 
-  const replay = data ? replayChain(data, { taps, reason: ended ?? "timer" }) : null;
+  // chainDepthRev 5: a break restarts the board, so the replay runs to the clock on screen (a window can run out untapped).
+  const recovers = chainRecovers(data);
+  const replay = data ? replayChain(data, { taps, reason: ended ?? "timer" }, recovers && !locked ? Math.max(clock, latest.current) : undefined) : null;
   const encoded = encodeChainAnswer({ taps, reason: ended ?? "timer" });
 
   useEffect(() => onDraftAnswer?.(encoded), [encoded, onDraftAnswer]);
@@ -483,10 +497,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
       onDraftAnswer?.(answer);
       if (reason === "complete") onSubmit(answer);
       else {
-        // Haptics (lib/haptics.ts): a wrong tap broke the chain (a stall is no wrong answer).
-        if (reason === "wrong") haptic("error", { inGame: true });
-        // A recorded file on chain.breakTone replaces the placeholder tone.
-        if (!playCueSlot("chain.breakTone")) playTone(220, 380, "sawtooth", 0.3, 70);
+        breakFeedback(reason === "wrong");
         setTimeout(() => onSubmit(answer), BREAK_HOLD_MS);
       }
     },
@@ -500,7 +511,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
     const loop = () => {
       const t = elapsed();
       setClock(t);
-      if (replay.lastT !== null) {
+      // chainDepthRev 5: a window that runs out snaps the chain in the replay, never the round.
+      if (replay.lastT !== null && !(recovers && t - replay.lastT > chainWindowMs(replay.links + 1, data ?? undefined))) {
         const windowMs = chainWindowMs(replay.links + 1, data ?? undefined);
         const left = windowMs - (t - replay.lastT);
         if (calibrated ? left < 0 : left <= 0) {
@@ -532,14 +544,29 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
     win: ({ reduced }) => (reduced ? 240 : Math.min(1_600, 400 + totalLinks * CHAIN_GLOW_STEP_MS)),
   });
 
+  // chainDepthRev 5: each break's shake and tone once, as it happens (not again for the breaks a rejoin restores).
+  const snaps = replay?.recover?.snaps ?? [];
+  const lastSnap = snaps.at(-1);
+  const snapsShown = useRef(snaps.length);
+  useEffect(() => {
+    if (snaps.length > snapsShown.current && !locked) {
+      breakFeedback(lastSnap?.kind === "wrong");
+    }
+    snapsShown.current = snaps.length;
+  }, [snaps.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!data || !replay) return null;
+  const snapping = !ended && !locked && lastSnap !== undefined && clock < (replay.recover?.lockedUntil ?? 0) ? lastSnap : null;
   const links = replay.links;
   const rules = chainRules(data);
   const boardIndex = chainBoardIndex(links, data);
   const board = data.boards[boardIndex] ?? [];
-  const used = new Set(replay.used[boardIndex] ?? []);
-  const path = replay.used[boardIndex] ?? [];
-  const broken = ended === "wrong" || ended === "momentum";
+  const path = snapping ? snapping.path : (replay.used[boardIndex] ?? []);
+  const used = new Set(path);
+  const broken = ended === "wrong" || ended === "momentum" || snapping !== null;
+  /** The link the chain broke at, and why (the strip's line). */
+  const brokeAt = snapping ? snapping.link : links;
+  const brokeSlow = snapping ? snapping.kind === "momentum" : ended === "momentum";
   const over = Boolean(ended) || locked;
   // The Speed overhaul (15 Nov 2026; sound only): a soft whoosh as the board reshuffles every 5 links, and a heartbeat
   // under the link tones for the last 5 links, quickening as the end nears.
@@ -574,9 +601,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
     const t = Math.max(0, Math.round(elapsed()));
     if (calibrated && t > chainTimeLimitMs(data)) return;
     const next = { node: nodeId, t };
-    const verdict = chainTapVerdict(data, replay, next);
     const nextTaps = [...taps, next];
-    setTaps(nextTaps);
+    let verdict: ReturnType<typeof chainTapVerdict>;
+    if (recovers) {
+      // chainDepthRev 5: the replay judges the tap; one that did nothing is not sent, and a break carries on.
+      const after = replayChain(data, { taps: nextTaps, reason: "timer" }, t);
+      const did = after.recover?.outcomes.at(-1);
+      setClock(t);
+      if (did !== "ok" && did !== "wrong") return;
+      setTaps(nextTaps);
+      if (did === "wrong") return;
+      verdict = "ok";
+    } else {
+      verdict = chainTapVerdict(data, replay, next);
+      setTaps(nextTaps);
+    }
     // D3's spare link (Easy): a forgiven wrong tap is kept in the log and the chain goes on.
     if (verdict === "spare") return;
     if (verdict !== "ok") {
@@ -584,7 +623,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
       return;
     }
     // Polish batch S: the shared right-move glow on the charm just linked (display only).
-    rightMoveFlash(charm);
+    if (!recovers) rightMoveFlash(charm);
     // Pitch climbs a semitone per link (a recorded chain.linkTone climbs the same way).
     const climb = Math.pow(2, links / 12);
     if (!playCueSlot("chain.linkTone", 1, climb)) playTone(440 * climb, 110, "triangle", 0.22);
@@ -616,7 +655,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
     if (made >= rules.length) {
       // Finish effect fires synchronously, then the chain is submitted exactly as before.
       const finalPath = [...path, nodeId].map((id) => board[id]).filter((n): n is ChainNode => Boolean(n));
-      fireChainFinish(rootRef.current, finalPath, rules.length);
+      // The signed look (chainDepthRev 5) plays its registered finish instead (roundEnd).
+      if (!recovers) fireChainFinish(rootRef.current, finalPath, rules.length);
       finish("complete", nextTaps);
     }
   };
@@ -628,7 +668,51 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
    // The levels (the Speed overhaul): the next reversed run's start (today's link 20, or each of a level's runs).
    const reverseNext = chainReverseStarts(data).find((at) => links < at) ?? null;
    const reverseSoon = !over && reverseNext !== null && links >= reverseNext - (CHAIN_REVERSE_AT - CHAIN_REVERSE_WARN_AT) && links < reverseNext;
-   const changedAt = taps[boardIndex * chainBlockOf(data) - 1]?.t;
+   const changedAt = recovers ? (links === boardIndex * chainBlockOf(data) ? (replay.lastT ?? undefined) : undefined) : taps[boardIndex * chainBlockOf(data) - 1]?.t;
+   // The signed look (December 2026): the rounds whose chain recovers from a break, the ones dealt today.
+   if (recovers) {
+     const won = links >= rules.length, at = won ? links - 1 : snapping ? snapping.link : links, lastTap = taps.at(-1);
+     const banner = won || over ? null : reversed ? "Reverse: last to first" : reverseSoon ? `Reverse after link ${reverseNext}` : null;
+     return (
+       <div ref={rootRef} data-polish="chain" data-chain-signed="" data-stage-column="1.5" data-chain-tier={tier} className="relative flex min-h-0 flex-1 flex-col">
+         <p className="sr-only" data-chain-count={links}>{won ? (snaps.length ? "Full chain" : "Unbroken") : `Links ${links}/${rules.length}`}</p>
+         {banner ? <p data-chain-reverse-banner={reversed ? "on" : "soon"} role="status" className="sr-only">{banner}</p> : null}
+         {snapping ? <p data-chain-broken="" role="status" className="sr-only">{`Chain broken at link ${snapping.link + 1}, ${snapping.kind === "momentum" ? "too slow" : "wrong charm"}, back to ${snapping.backTo}`}</p> : null}
+         <ChainCharms
+           nodes={won ? (data.boards[chainBoardIndex(links - 1, data)] ?? board) : board}
+           path={won ? (replay.used[chainBoardIndex(links - 1, data)] ?? []) : path}
+           bad={snapping?.kind === "wrong" ? (lastTap?.node ?? null) : null}
+           locked={over || snapping !== null}
+           pulse={pulse}
+           shaking={snapping !== null}
+           made={links}
+           total={rules.length}
+           onTap={(event) => {
+             event.preventDefault();
+             const hit = pointerElementIndex(event.currentTarget);
+             if (hit !== null) tap(hit, event.currentTarget);
+           }}
+           head={(height, ended) => (
+             <ChainHead
+               cycle={chainCycleAt(data, at)}
+               active={won ? null : chainCycleIndex(data, at)}
+               reversed={chainReversedAt(data, at)}
+               left={over || snapping ? 0 : left}
+               ringless={over || ended}
+               warn={replay.lastT !== null && left * windowMs <= CHAIN_WARN_MS}
+               soon={reverseSoon}
+               made={snapping ? snapping.backTo : links}
+               falling={snapping ? snapping.link - snapping.backTo : 0}
+               total={rules.length}
+               height={height}
+               over={won}
+             />
+           )}
+         />
+         {need && !over ? <span className="sr-only">Next: {need.colour.toLowerCase()} {need.shape}</span> : null}
+       </div>
+     );
+   }
    const cycleHighlight = boardIndex > 0 && changedAt !== undefined && clock - changedAt < CYCLE_HIGHLIGHT_MS && !over;
 
   return (
@@ -641,13 +725,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
     >
       <ChainDefs />
       <p className="speed-count relative">
-        {ended === "complete" ? "Unbroken" : `Links ${links}/${rules.length}`}
+        {ended === "complete" ? (snaps.length ? "Full chain" : "Unbroken") : `Links ${links}/${rules.length}`}
         {depth && <span className="absolute inset-y-0 right-1 flex items-center"><MilestonePips reached={milestones} /></span>}
       </p>
       {/* The Speed overhaul (15 Nov 2026): "Chain broken" sits on the chain strip at the top, never over the board
           while the round still runs. Display only. */}
       <div data-chain-strip="" className="relative shrink-0">
-        <RealChain links={links} total={rules.length} broken={broken} won={ended === "complete"} />
+        <RealChain links={brokeAt} total={rules.length} broken={broken} won={ended === "complete"} />
         {sweep ? (
           <div key={sweep} data-chain-reverse-flash="" data-chain-sweep="" className="chain-sweep" aria-hidden="true">
             <span />
@@ -658,13 +742,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
             <p className="chain-broken-strip flex h-6 items-center gap-2 whitespace-nowrap rounded-full border-2 border-warn bg-background px-3 text-xs animate-scale-in">
               <span className="font-display font-black uppercase tracking-wider text-warn">Chain broken</span>
               <span className="font-mono text-foreground">
-                at link {links + 1} · {ended === "momentum" ? "too slow" : "wrong tap"}
+                at link {brokeAt + 1} · {brokeSlow ? "too slow" : snapping ? "wrong charm" : "wrong tap"}
+                {snapping ? ` · back to ${snapping.backTo}` : null}
               </span>
             </p>
           </div>
         )}
       </div>
-      <RuleStrip cycle={cycle} active={chainCycleIndex(data, links)} highlight={cycleHighlight && !reversed} reversed={reversed} />
+      <RuleStrip cycle={cycle} active={chainCycleIndex(data, links)} highlight={cycleHighlight && !reversed} reversed={reversed} {...(recovers && !over ? { left, warn: replay.lastT !== null && left * windowMs <= CHAIN_WARN_MS } : {})} />
       {(reverseSoon || reversed) && (
         <p data-chain-reverse-banner={reversed ? "on" : "soon"} role="status" className={`chain-reverse-tag mx-auto shrink-0 rounded-full px-3 py-0.5 text-center font-display text-sm font-black tracking-wide ${reversed ? "is-on" : ""}`}>
           {reversed ? "Reverse: last to first" : `Reverse after link ${reverseNext ?? CHAIN_REVERSE_AT}`}
@@ -681,7 +766,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
             <button
               key={index}
               type="button"
-              disabled={over || isUsed}
+              disabled={over || isUsed || snapping !== null}
               aria-label={`${node.colour.toLowerCase()} ${node.shape}`}
               data-pointer-index={index}
               onPointerDown={(event) => {
@@ -741,12 +826,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
 /** Stage 12's shared finish: the links made ("20 of 40 links"), the reveal's own count. */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "chain") return null;
-  return count(replayChain(puzzle, decodeChainAnswer(answer)).links, chainRules(puzzle).length, "links");
+  return count(replayChain(puzzle, decodeChainAnswer(answer, puzzle)).links, chainRules(puzzle).length, "links");
 }
 
 function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "chain") return null;
-  const answer = decodeChainAnswer(myAnswer ?? "");
+  const answer = decodeChainAnswer(myAnswer ?? "", puzzle);
   const replay = replayChain(puzzle, answer);
   const total = chainRules(puzzle).length;
   const elapsed =
@@ -770,11 +855,16 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining, myExtra }: Puzzl
     <div data-polish-reveal="chain" className="flex w-full flex-col items-center gap-3 pt-1">
       <ChainDefs />
       <RevealPanel title="Your chain" testId="chain">
-        <RevealPips
+        {chainRecovers(puzzle) ? (
+          <svg className="chain-reveal-links" viewBox="8 104 374 40" role="img" aria-label={`${replay.links} of ${total} links`}>
+            <defs dangerouslySetInnerHTML={LINK_DEFS} />
+            <ChainLinks made={replay.links} falling={0} total={total} />
+          </svg>
+        ) : <RevealPips
           testId="chain"
           label={`${replay.links} of ${total} links`}
           pips={Array.from({ length: total }, (_, i) => (i < replay.links ? "gold" : i === replay.links && broken ? "break" : "empty"))}
-        />
+        />}
         <p data-chain-reveal-links="" className="sr-caption">
           {replay.links} of {total} links
         </p>
@@ -807,6 +897,10 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining, myExtra }: Puzzl
         items={[
           { id: "links", label: "Links", value: `${replay.links}/${total}`, tone: "gold" },
           elapsed !== null ? { id: "time", label: "Time", value: `${elapsed.toFixed(1)} s` } : null,
+          // chainDepthRev 5: the longest uninterrupted chain, and the breaks by kind.
+          replay.recover ? { id: "best", label: "Best chain", value: replay.recover.best } : null,
+          replay.recover ? { id: "wrong", label: "Wrong charms", value: replay.recover.wrong } : null,
+          replay.recover ? { id: "slow", label: "Ran out", value: replay.recover.lapses } : null,
           milestones ? { id: "streaks", label: "Milestones", value: milestones.length } : null,
         ]}
       />
@@ -842,4 +936,17 @@ export const chainTapPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The signed round end (December 2026): won when the whole chain is linked; the one loss is the clock.
+  roundEnd: puzzleRoundEnd({
+    outcome: ({ puzzle, answer }) =>
+      puzzle.type !== "chain" ? null : replayChain(puzzle, decodeChainAnswer(answer, puzzle)).links >= chainRules(puzzle).length ? { result: "win" } : { result: "loss", cause: "clock" },
+    finishMs: { win: 3_800, loss: 3_600 },
+    Box: ChainBox,
+    boxParts: ["Finish", "Speed", "Clean", "Progress"],
+    line: ({ puzzle, correct, extra: { links, wrongCharms, lapses } }) => {
+      if (puzzle.type !== "chain" || typeof links !== "number") return null;
+      if (!correct) return `${links} of ${chainRules(puzzle).length} links made`;
+      return wrongCharms || lapses ? `All ${links} links made` : `${links} links without a break`;
+    },
+  }),
 };

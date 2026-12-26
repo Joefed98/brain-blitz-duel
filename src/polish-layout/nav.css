@@ -13,9 +13,9 @@
 
 /* ------------------------------------------------------------------ the tab bar */
 [data-tab-screen] .app-tabbar.jz-nav-bar {
-  background: var(--jz-raised);
-  border-top: 1px solid var(--jz-line);
-  box-shadow: none;
+  background: linear-gradient(180deg, var(--jz-lit-2), var(--jz-raised));
+  border-top: 1px solid var(--jz-lit-line);
+  box-shadow: inset 0 1px 0 var(--jz-sheen);
   font-family: var(--jz-font);
   /* Above the home bar and Android's gesture bar: the inset is padding, painted the bar's own colour. */
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -47,8 +47,7 @@
 .jz-nav-tab > .jz-nav-art,
 .jz-nav-rail-tab > .jz-nav-art {
   flex: none;
-  opacity: 0.62;
-  filter: saturate(0.3);
+  opacity: 0.9;
   transition:
     opacity var(--jz-dur-select) var(--jz-ease-out),
     filter var(--jz-dur-select) var(--jz-ease-out);
@@ -56,7 +55,20 @@
 [data-tab-screen] .jz-nav-bar .app-tabbar-row > a.jz-nav-tab[aria-current="page"] {
   color: var(--jz-gold-ink);
 }
+/* The current tab: a champagne line along the bar's top edge. */
+.jz-nav-bar .jz-nav-tab[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 0 0 2px 2px;
+  background: var(--jz-gold-metal);
+  pointer-events: none;
+}
 [data-tab-screen] .jz-nav-bar .app-tabbar-row > a.jz-nav-tab[aria-current="page"] > span {
+  color: var(--jz-gold-ink);
   font-weight: 800;
 }
 :is(.jz-nav-tab, .jz-nav-rail-tab)[aria-current="page"] > .jz-nav-art {
@@ -233,6 +245,20 @@
 }
 .jz-nav-rail[data-app-rail="full"] .dk-rail-tab.jz-nav-rail-tab {
   height: 44px;
+}
+/* A short window (1280 × 720) holds every item, Settings included, without a scroll (24 Dec 2026). */
+@media (max-height: 760px) {
+  .dk-rail.jz-nav-rail[data-app-rail="full"] {
+    gap: 4px;
+    padding-block: 8px;
+  }
+}
+/* The same with a mouse and a full account (Shop, Notifications and the coins line too): its rows are a mouse's, not a thumb's. */
+@media (max-height: 760px) and (hover: hover) and (pointer: fine) {
+  .jz-nav-rail[data-app-rail="full"] .dk-rail-tab.jz-nav-rail-tab,
+  .jz-nav-rail[data-app-rail="full"] .jz-rail-more-row.jz-rail-more-row {
+    height: 36px;
+  }
 }
 .jz-rail-plate {
   display: flex;
@@ -549,101 +575,447 @@
 }
 
 /* ------------------------------------------------------------------ the launch screen */
-/* P1, 21 Nov 2026 (earlier row A1, Joe's U1a): the vector bolt on --jz-bg filling bottom to top, sparks off its tip,
-   the wordmark fading in; at least SPLASH_MIN_MS, then a SPLASH_FADE_MS fade (LaunchSplash.tsx). */
+/* The opening (the front door, signed by Joe, Dec 2026; LaunchSplash.tsx): the slim bolt fills from its foot inside a dial
+   while a cyan arc runs round it, shakes harder as it charges, sparks off its tips, then shrinks into the avatar as Home
+   fades up. Everything that runs while the app is starting is a transform or an opacity on its own layer, so the
+   browser can move it while the main thread is busy. The charge is --launch-charge long from the first paint; the page
+   leaves at SPLASH_MIN_MS at the earliest, over SPLASH_FADE_MS (200 ms). */
 .jz-launch {
+  --launch-charge: 680ms;
+  --launch-bolt-h: 194px;
   position: fixed;
   inset: 0;
   z-index: 200;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
+}
+.jz-launch-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+/* The page behind, on a layer of its own: Home fades up from under it. Over the app's black lies the icon's navy (the
+   launch image's ground, scripts/brand-icons.ts), held for a moment and then settling away by the time the bolt is full. */
+.jz-launch-ground,
+.jz-launch-navy {
+  position: absolute;
+  inset: 0;
+}
+.jz-launch-ground {
   background: var(--jz-bg);
-  transition: opacity 200ms ease;
 }
-.jz-launch-name {
-  display: inline-flex;
-  white-space: nowrap;
-  animation: jz-launch-name 420ms 300ms ease-out both;
+.jz-launch-navy {
+  background: linear-gradient(180deg, var(--jz-bg), var(--jz-icon-navy-mid) 35%, var(--jz-icon-navy));
+  animation: jz-launch-settle var(--launch-charge) ease-in-out both;
 }
-:root[data-theme="light"] .jz-launch .jz-wordmark-text {
-  color: var(--jz-text);
+/* In the middle, on a whole pixel: a moving layer is snapped to one, and the launch image (scripts/brand-icons.ts) rounds the
+   same way, so the dial doesn't shift by half a pixel between them on a screen of odd width or height. */
+.jz-launch-dial {
+  position: absolute;
+  top: calc(50% - 150px);
+  top: round(up, calc(50% - 150px), 1px);
+  left: calc(50% - 150px);
+  left: round(up, calc(50% - 150px), 1px);
+  width: 300px;
+  height: 300px;
 }
+.jz-launch-meter,
+.jz-launch-meter > .jz-launch-face,
+.jz-launch-sparks,
+.jz-launch-head {
+  position: absolute;
+  inset: 0;
+}
+.jz-launch-face,
+.jz-launch-sparks {
+  display: block;
+  width: 300px;
+  height: 300px;
+  fill: none;
+}
+.jz-launch-ring,
+.jz-launch-minor {
+  stroke: var(--jz-line);
+}
+.jz-launch-major {
+  stroke: var(--jz-text-3);
+}
+.jz-launch-face[data-lit] > * {
+  stroke: var(--jz-cyan);
+}
+/* The sweep. The right half's window turns through the first half of the charge, the left half's through the second;
+   the cyan dial inside turns back by the same amount, so only the uncovered part shows and nothing on it moves. */
+.jz-launch-half {
+  position: absolute;
+  top: 0;
+  width: 150px;
+  height: 300px;
+  overflow: hidden;
+}
+.jz-launch-half[data-half="right"] {
+  left: 150px;
+}
+.jz-launch-half[data-half="left"] {
+  left: 0;
+}
+.jz-launch-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: 0 50%;
+  animation: jz-launch-sweep calc(var(--launch-charge) / 2) linear both;
+}
+.jz-launch-unsweep {
+  position: absolute;
+  top: 0;
+  left: -150px;
+  width: 300px;
+  height: 300px;
+  animation: jz-launch-unsweep calc(var(--launch-charge) / 2) linear both;
+}
+.jz-launch-half[data-half="left"] .jz-launch-sweep {
+  transform-origin: 100% 50%;
+}
+.jz-launch-half[data-half="left"] .jz-launch-unsweep {
+  left: 0;
+}
+.jz-launch-half[data-half="left"] :is(.jz-launch-sweep, .jz-launch-unsweep) {
+  animation-delay: calc(var(--launch-charge) / 2);
+}
+/* The dot at the arc's head. */
+.jz-launch-head {
+  animation: jz-launch-sweep-head var(--launch-charge) linear both;
+}
+.jz-launch-head > i {
+  position: absolute;
+  top: -3px;
+  left: 146px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--jz-cyan);
+  border-radius: var(--jz-round);
+  background: var(--jz-white);
+}
+/* The bolt: its outline cuts the gold and the bright line at the gold's top. The shake builds from a third of the way in. */
 .jz-launch-bolt {
-  position: relative;
-  display: inline-flex;
+  position: absolute;
+  top: calc(50% - var(--launch-bolt-h) / 2);
+  left: calc(50% - var(--launch-bolt-h) * 26 / 34 / 2);
+  width: calc(var(--launch-bolt-h) * 26 / 34);
+  height: var(--launch-bolt-h);
+  clip-path: polygon(76.15% 1.47%, 27.69% 53.24%, 51.15% 53.24%, 32.31% 98.53%, 80% 44.41%, 58.46% 44.41%);
+  animation: jz-launch-shake var(--launch-charge) linear both;
 }
-.jz-launch-bolt-dim {
-  fill: var(--jz-surface-2);
+.jz-launch-bolt-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.jz-launch-bolt-edge {
+  fill: color-mix(in srgb, var(--jz-text-3) 20%, var(--jz-bg));
+}
+.jz-launch-bolt-face {
+  fill: color-mix(in srgb, var(--jz-text-3) 32%, var(--jz-bg));
+}
+.jz-launch-bolt-art[data-gold] .jz-launch-bolt-edge {
+  fill: var(--jz-art-gold-deep);
+}
+.jz-launch-bolt-art[data-gold] .jz-launch-bolt-face {
+  fill: url("#jz-launch-metal");
+}
+.jz-launch-metal-1 {
+  stop-color: var(--jz-icon-gold-1);
+}
+.jz-launch-metal-2 {
+  stop-color: var(--jz-icon-gold-3);
+}
+.jz-launch-metal-3 {
+  stop-color: var(--jz-icon-gold-5);
+}
+.jz-launch-bolt-shine {
+  fill: none;
+  stroke: var(--jz-metal-gold-1);
+  stroke-width: 0.6;
+}
+.jz-launch-bolt-fill,
+.jz-launch-bolt-held {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 .jz-launch-bolt-fill {
-  fill: var(--jz-gold);
-  animation: jz-launch-fill 600ms cubic-bezier(0.35, 0, 0.25, 1) both;
+  animation: jz-launch-rise var(--launch-charge) cubic-bezier(0.4, 0.1, 0.7, 0.95) both;
 }
-/* The sparks leave from the tip (the bolt's top right) once the fill reaches it. */
+.jz-launch-bolt-held {
+  animation: jz-launch-sink var(--launch-charge) cubic-bezier(0.4, 0.1, 0.7, 0.95) both;
+}
+.jz-launch-level {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--jz-white);
+  animation: jz-launch-level-out 120ms var(--launch-charge) linear both;
+}
+.jz-launch-step {
+  display: none;
+}
+/* The sparks: the tip's as the gold reaches it, the rest at the release; on a slow start they come again while it waits. */
 .jz-launch-sparks {
-  position: absolute;
-  top: 6px;
-  left: 62%;
-  width: 0;
-  height: 0;
-}
-.jz-launch-sparks > span {
-  position: absolute;
-  left: -2px;
-  top: -2px;
-  width: 4px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--jz-gold);
+  overflow: visible;
   opacity: 0;
-  transform: rotate(var(--a)) translateY(0);
-  animation: jz-launch-spark 520ms calc(480ms + var(--i) * 20ms) ease-out both;
+  animation: jz-launch-spark 620ms calc(var(--launch-charge) * 0.78) linear infinite;
 }
+.jz-launch-sparks[data-when="1"] {
+  animation-delay: calc(var(--launch-charge) * 0.92);
+}
+.jz-launch-sparks > path {
+  stroke: var(--jz-white);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.jz-launch-sparks > path[data-tone="cyan"] {
+  stroke: var(--jz-cyan);
+}
+/* Leaving: the bolt shrinks into the avatar (or simply fades, where the screen has none), Home fading up in place. */
 .jz-launch[data-leaving] {
-  opacity: 0;
   pointer-events: none;
+}
+.jz-launch[data-leaving] .jz-launch-ground {
+  opacity: 0;
+  transition: opacity 140ms 60ms ease-out;
+}
+.jz-launch[data-leaving] .jz-launch-dial {
+  opacity: 0;
+  transition:
+    transform 170ms cubic-bezier(0.45, 0, 0.3, 1),
+    opacity 60ms 140ms linear;
+}
+.jz-launch[data-to-avatar][data-leaving] .jz-launch-dial {
+  transform: translate(var(--launch-x), var(--launch-y)) scale(var(--launch-scale));
+}
+.jz-launch[data-to-avatar][data-leaving] .jz-launch-meter {
+  opacity: 0;
+  transition: opacity 120ms 40ms linear;
+}
+.jz-launch[data-leaving] .jz-launch-sparks {
+  display: none;
 }
 /* Gone once it has faded. */
 .jz-launch[data-done] {
   display: none;
 }
-@keyframes jz-launch-fill {
-  from {
-    clip-path: inset(100% 0 0 0);
+@keyframes jz-launch-settle {
+  0%,
+  25% {
+    opacity: 1;
   }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes jz-launch-name {
-  from {
+  100% {
     opacity: 0;
   }
+}
+@keyframes jz-launch-sweep {
+  from {
+    transform: rotate(-180deg);
+  }
   to {
-    opacity: 1;
+    transform: rotate(0deg);
+  }
+}
+@keyframes jz-launch-unsweep {
+  from {
+    transform: rotate(180deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@keyframes jz-launch-sweep-head {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes jz-launch-rise {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes jz-launch-sink {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes jz-launch-level-out {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes jz-launch-shake {
+  0%,
+  34% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  40% {
+    transform: translate(1px, 0) rotate(0.5deg);
+  }
+  46% {
+    transform: translate(-1.5px, 0.5px) rotate(-0.8deg);
+  }
+  52% {
+    transform: translate(2px, -1px) rotate(1deg);
+  }
+  58% {
+    transform: translate(-2.5px, 1px) rotate(-1.4deg);
+  }
+  64% {
+    transform: translate(3px, 1px) rotate(1.8deg);
+  }
+  70% {
+    transform: translate(-3.5px, -1px) rotate(-2.2deg);
+  }
+  76% {
+    transform: translate(4px, 1.5px) rotate(2.4deg);
+  }
+  82% {
+    transform: translate(-4px, -1.5px) rotate(-2.4deg);
+  }
+  88% {
+    transform: translate(4px, 1px) rotate(2deg);
+  }
+  94% {
+    transform: translate(-2.5px, 0) rotate(-1.2deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg);
   }
 }
 @keyframes jz-launch-spark {
   0% {
-    opacity: 1;
-    transform: rotate(var(--a)) translateY(0) scale(1);
+    opacity: 0;
   }
+  6%,
+  18% {
+    opacity: 1;
+  }
+  24% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 1;
+  }
+  52%,
   100% {
     opacity: 0;
-    transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(0.4);
   }
 }
+@keyframes jz-launch-step {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* Reduce motion (opening-calm): the bolt stands still and the gold and the arc arrive in four steps, no shake, no sparks;
+   a 120 ms cross-fade to Home. Steps, not movement, so they keep their time (!important, and .jz-nav.jz-launch to outrank the app-wide
+   reduced-motion cut in styles.css). */
 @media (prefers-reduced-motion: reduce) {
-  .jz-launch-bolt-fill,
-  .jz-launch-name {
+  /* Its steps are its calm charge: not the header mark's fade (celebrations.css, [data-logo-charge]). */
+  .jz-nav.jz-launch .jz-launch-bolt {
     animation: none;
   }
-  .jz-launch-sparks > span {
-    display: none;
+  .jz-launch-bolt,
+  .jz-launch-bolt-fill,
+  .jz-launch-bolt-held,
+  .jz-launch-level,
+  .jz-launch-sparks {
     animation: none;
+  }
+  .jz-launch-sparks,
+  .jz-launch-bolt-fill {
+    display: none;
+  }
+  /* A fade, not a movement: the navy settles over the same time. */
+  .jz-nav.jz-launch .jz-launch-navy {
+    animation-duration: var(--launch-charge) !important;
+  }
+  .jz-nav.jz-launch :is(.jz-launch-sweep, .jz-launch-unsweep) {
+    animation-duration: calc(var(--launch-charge) / 2) !important;
+    animation-timing-function: steps(2, end) !important;
+  }
+  .jz-nav.jz-launch .jz-launch-half[data-half="left"] :is(.jz-launch-sweep, .jz-launch-unsweep) {
+    animation-delay: calc(var(--launch-charge) / 2) !important;
+  }
+  .jz-nav.jz-launch .jz-launch-head {
+    animation-duration: var(--launch-charge) !important;
+    animation-timing-function: steps(4, end) !important;
+  }
+  .jz-nav.jz-launch .jz-launch-step {
+    position: absolute;
+    inset: 0;
+    display: block;
+    animation: jz-launch-step 1ms linear both !important;
+  }
+  /* The bright line at the gold's top. */
+  .jz-launch-step::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 75%;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: var(--jz-white);
+  }
+  .jz-launch-step[data-step="2"]::before {
+    top: 50%;
+  }
+  .jz-launch-step[data-step="3"]::before {
+    top: 25%;
+  }
+  .jz-launch-step[data-step="4"]::before {
+    content: none;
+  }
+  .jz-nav.jz-launch .jz-launch-step[data-step="1"] {
+    clip-path: inset(75% 0 0 0);
+    animation-delay: calc(var(--launch-charge) / 4) !important;
+  }
+  .jz-nav.jz-launch .jz-launch-step[data-step="2"] {
+    clip-path: inset(50% 0 0 0);
+    animation-delay: calc(var(--launch-charge) / 2) !important;
+  }
+  .jz-nav.jz-launch .jz-launch-step[data-step="3"] {
+    clip-path: inset(25% 0 0 0);
+    animation-delay: calc(var(--launch-charge) * 0.75) !important;
+  }
+  .jz-nav.jz-launch .jz-launch-step[data-step="4"] {
+    animation-delay: var(--launch-charge) !important;
+  }
+  .jz-nav.jz-launch[data-leaving] .jz-launch-dial,
+  .jz-nav.jz-launch[data-leaving] .jz-launch-ground {
+    transition: opacity 120ms linear !important;
+  }
+  .jz-nav.jz-launch[data-to-avatar][data-leaving] .jz-launch-dial {
+    transform: none;
+    transition: opacity 120ms linear !important;
+  }
+  .jz-nav.jz-launch[data-to-avatar][data-leaving] .jz-launch-meter {
+    opacity: 1;
   }
 }
 /* No script, no app to wait for: never show it. */

@@ -5,11 +5,12 @@ import type { TvView } from "@/lib/tv/tv";
 import { startTvLive } from "@/lib/tv/tvLive";
 
 /**
- * The TV's live scores while the server's view names the round's live topic (tvLive.ts): slot → live score for the
+ * The TV's live scores (and, where a game sends them, the points each player is holding at risk) while the server's view names the round's live topic (tvLive.ts): slot → live score for the
  * players still playing; empty otherwise. Under browser automation no channel opens unless a page stands one in
  * (`__DUELZ_LIVE_OPENER__`) or allows it (`__DUELZ_ALLOW_LIVE__`), as the race feed and Follow.
  */
-export function useTvLive(view: TvView): Record<number, number> {
+export function useTvLive(view: TvView): { scores: Record<number, number>; risks: Record<number, number> } {
+  const [risks, setRisks] = useState<Record<number, number>>({});
   const [scores, setScores] = useState<Record<number, number>>({});
   const playing = useRef<ReadonlySet<number>>(new Set());
   playing.current = new Set(view.players.filter((p) => !p.finished).map((p) => p.slot));
@@ -18,6 +19,7 @@ export function useTvLive(view: TvView): Record<number, number> {
   const key = live ? `${live.topic}|${live.startMs}|${live.endMs}|${live.scoreMax}|${seats}` : "";
   useEffect(() => {
     if (!live) {
+      setRisks({});
       setScores({});
       return;
     }
@@ -29,15 +31,17 @@ export function useTvLive(view: TvView): Record<number, number> {
         opener,
         clock: { now: () => Date.now(), setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) },
         publish: setScores,
+        publishRisks: setRisks,
       });
     });
     return () => {
       cancelled = true;
       stop?.();
+      setRisks({});
       setScores({});
     };
     // `key` carries every field of `live` and the seats the feed reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return scores;
+  return { scores, risks };
 }

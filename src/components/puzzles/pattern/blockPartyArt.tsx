@@ -111,6 +111,7 @@ export function BlockArtDefs({ children }: { children: React.ReactNode }) {
             <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
           </radialGradient>
           {lit ? <LitDefs id={ids.lit} cell={lit.cell} shelf={lit.shelf} /> : null}
+          {lit?.jewel ? <JewelDefs id={ids.lit} /> : null}
         </defs>
       </svg>
       {children}
@@ -389,7 +390,7 @@ export function BlockGapsFx({ gaps }: { gaps: number[] }) {
    provides BlockLitContext); reveals, intros and tiles keep the sprites. Display only. */
 
 /** The lit look is on, with a board square's size in CSS px (the gallery gives its hairlines in px). */
-export const BlockLitContext = createContext<{ cell: number; shelf?: boolean } | null>(null);
+export const BlockLitContext = createContext<{ cell: number; shelf?: boolean; /** The December 2026 look: jewel connectors. */ jewel?: boolean } | null>(null);
 
 /** Today's eleven lacquers, by sprite colour: the lit face, the body, the bevel in shade, the deepest edge (gallery GLOSS). */
 const LACQUER: Record<(typeof BLOCK_SPRITE_COLOURS)[number], readonly [string, string, string, string]> = {
@@ -534,3 +535,204 @@ const LitPiece = memo(function LitPiece({ cells, piece, id, cell }: { cells: Pt[
     </g>
   );
 });
+
+/**
+ * Studs and sockets (blockRev 5, 22 Dec 2026), drawn plainly: a stud is a solid shape standing out over its edge, a
+ * socket the same shape cut into its own square, so a joined stud fills its socket. Each kind has its own shape and
+ * colour. `clashing`: the ones to ring in red.
+ */
+const JOIN_COLOURS = ["#FFFFFF", "#22E4FF", "#FF8A3D"] as const;
+export function JoinArt({ joins, rows, cols, clashing, joined }: {
+  joins: readonly { id: number; r: number; c: number; dr: number; dc: number; kind: number; stud: boolean }[];
+  rows: number;
+  cols: number;
+  clashing?: ReadonlySet<number> | undefined;
+  /** The connectors that meet their half: the stud stands on the seam and its socket is filled. */
+  joined?: ReadonlySet<number> | undefined;
+}) {
+  const lit = useContext(BlockLitContext);
+  const ids = useContext(IdsContext);
+  if (lit?.jewel && ids) return <JewelJoins joins={joins} rows={rows} cols={cols} clashing={clashing} joined={joined} id={ids.lit} />;
+  const shape = (kind: number, x: number, y: number, size: number, way: number) =>
+    kind === 0 ? <circle cx={x} cy={y} r={size} />
+      : kind === 1 ? <path d={`M${x - size} ${y - size}L${x + size * 1.1} ${y}L${x - size} ${y + size}Z`} transform={`rotate(${way} ${x} ${y})`} />
+      : <rect x={x - size * 0.9} y={y - size * 0.9} width={size * 1.8} height={size * 1.8} />;
+  return (
+    <svg className="pointer-events-none absolute inset-0 z-[2] h-full w-full overflow-visible" viewBox={`0 0 ${cols * U} ${rows * U}`} aria-hidden="true">
+      {[...joins].sort((a, b) => Number(a.stud) - Number(b.stud)).map((k) => {
+        const out = (k.stud ? 0.6 : 0.4) * U;
+        const x = (k.c + 0.5) * U + k.dc * out, y = (k.r + 0.5) * U + k.dr * out;
+        // A wedge points the way its stud points, on both halves.
+        const way = (Math.atan2(k.dr, k.dc) * 180) / Math.PI + (k.stud ? 0 : 180);
+        const colour = JOIN_COLOURS[k.kind] ?? JOIN_COLOURS[0];
+        return (
+          <g key={k.id} data-bp-join={k.stud ? "stud" : "socket"} data-bp-join-kind={k.kind} data-bp-clash={clashing?.has(k.id) ? "" : undefined}>
+            <g fill={k.stud ? colour : "#0B1020"} stroke={k.stud ? "#0B1020" : colour} strokeWidth={U * (k.stud ? 0.03 : 0.05)} strokeLinejoin="round">{shape(k.kind, x, y, U * 0.16, way)}</g>
+            {clashing?.has(k.id) ? <circle cx={x} cy={y} r={U * 0.28} fill="none" stroke="var(--jz-loss)" strokeWidth={U * 0.07} /> : null}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/* ---- The December 2026 look's connectors (docs/build-dec-2026/, signed): a cyan glass ball, a gold cut diamond and a
+   steel block, each its own shape and colour. A stud stands out over its edge (on the seam once joined); a socket is
+   the same shape cut into its own square, rimmed in the same colour. */
+const JEWEL = [
+  { face: ["#d2fdff", "#5ff2fb", "#0ae2f3", "#08d3e6"], side: ["#07a3b7", "#045c6b"], neck: ["#19d5e8", "#0893a6"], rim: ["#0b8fa1", "#35dcec", "#f4ffff"], hole: ["#04505d", "#0889a0", "#14cfe0"] },
+  { face: ["#ffeb9a", "#ffd021", "#ffc412", "#ef9a0a"], side: ["#a24b00", "#6a2a00"], neck: ["#ffa31a", "#c85e00"], rim: ["#a85a04", "#ffc21c", "#fff8d8"], hole: ["#6b2a00", "#a85200", "#f7b10a"] },
+  { face: ["#ffffff", "#e6ebf4", "#ccd5e4", "#a9b4c9"], side: ["#717c94", "#434c61"], neck: ["#b9c3d6", "#76819a"], rim: ["#7d889f", "#cfd7e6", "#ffffff"], hole: ["#232a3a", "#4b5568", "#8a95aa"] },
+] as const;
+
+const stops = (colours: readonly string[]) => colours.map((c, i) => <stop key={i} offset={i / (colours.length - 1)} stopColor={c} />);
+
+function JewelDefs({ id }: { id: string }) {
+  return (
+    <>
+      {JEWEL.map((j, k) => (
+        <g key={k}>
+          <linearGradient id={`${id}-jf${k}`} x1="0.3" y1="0" x2="0.6" y2="1">{stops(j.face)}</linearGradient>
+          <linearGradient id={`${id}-js${k}`} x1="0" y1="0" x2="0" y2="1">{stops(j.side)}</linearGradient>
+          <linearGradient id={`${id}-jn${k}`} x1="0" y1="0" x2="0" y2="1">{stops(j.neck)}</linearGradient>
+          <linearGradient id={`${id}-jr${k}`} x1="0.2" y1="0" x2="0.6" y2="1">{stops(j.rim)}</linearGradient>
+          <linearGradient id={`${id}-jh${k}`} x1="0.3" y1="0" x2="0.6" y2="1">{stops(j.hole)}</linearGradient>
+        </g>
+      ))}
+    </>
+  );
+}
+
+const diamond = (r: number) => `M0 ${-r}L${r} 0L0 ${r}L${-r} 0Z`;
+/** How deep a stud stands off its piece (art units): its side shows this far below its face, as the blocks' own do. */
+const JEWEL_DEPTH = 11;
+
+/**
+ * One stud, centred on the origin (art units): a thick cut shape lit from the top left, its side below it, on the short
+ * neck that joins it to its piece (`dr`, `dc`: the way it points, away from the piece).
+ */
+export function JewelStud({ kind, id, dr = 0, dc = 0 }: { kind: number; id: string; dr?: number; dc?: number }) {
+  const k = kind in JEWEL ? kind : 0;
+  const face = `url(#${id}-jf${k})`;
+  const side = `url(#${id}-js${k})`;
+  const neck = (
+    <g transform={`translate(${-dc * 15} ${-dr * 15 + 5})`}>
+      <rect x="-13" y="-12" width="26" height="28" rx="6" fill="#120a1c" opacity="0.28" />
+      <rect x="-13" y="-14" width="26" height="28" rx="6" fill={`url(#${id}-jn${k})`} />
+    </g>
+  );
+  if (k === 1) {
+    const r = 23;
+    return (
+      <g strokeLinejoin="round">
+        <path d={diamond(r)} transform={`translate(3 ${JEWEL_DEPTH + 5})`} fill="#1a1020" opacity="0.32" />
+        {neck}
+        <path d={`M${-r} 0L0 ${-r}L${r} 0V${JEWEL_DEPTH}L0 ${r + JEWEL_DEPTH}L${-r} ${JEWEL_DEPTH}Z`} fill={side} stroke={side} strokeWidth="4" />
+        <path d={diamond(r)} fill={face} stroke={face} strokeWidth="4" />
+        <path d={`M${-r + 1.5} -1L-1 ${-r + 1.5}`} stroke="#fffdf0" strokeWidth="4.5" strokeLinecap="round" opacity="0.95" />
+        <path d={`M1.500 ${-r + 1.5}L${r - 2} -1.500`} stroke="#fff3b8" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
+      </g>
+    );
+  }
+  if (k === 2) {
+    const r = 20;
+    return (
+      <g>
+        <rect x={-r + 3} y={-r + JEWEL_DEPTH + 5} width={2 * r} height={2 * r} rx="7" fill="#101426" opacity="0.32" />
+        {neck}
+        <rect x={-r} y={-r} width={2 * r} height={2 * r + JEWEL_DEPTH} rx="7" fill={side} />
+        <rect x={-r} y={-r} width={2 * r} height={2 * r} rx="7" fill={face} />
+        <path d={`M${-r + 3.5} ${r - 10}V${-r + 7}Q${-r + 3.5} ${-r + 3.5} ${-r + 7} ${-r + 3.5}H${r - 8}`} stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" opacity="0.95" />
+      </g>
+    );
+  }
+  const r = 23.5;
+  return (
+    <g>
+      <circle cx="3" cy={JEWEL_DEPTH + 4} r={r} fill="#0b1430" opacity="0.3" />
+      {neck}
+      <path d={`M${-r} 0V${JEWEL_DEPTH - 1}A${r} ${r} 0 0 0 ${r} ${JEWEL_DEPTH - 1}V0Z`} fill={side} />
+      <circle r={r} fill={face} />
+      <path d={`M${-r * 0.8} ${-r * 0.18}A${r * 0.82} ${r * 0.82} 0 0 1 ${-r * 0.12} ${-r * 0.81}`} stroke="#fff" strokeWidth="4.5" fill="none" strokeLinecap="round" opacity="0.95" />
+    </g>
+  );
+}
+
+/** The same shape cut into its square: dark at the lit edge, the light caught on the far one. */
+function JewelSocket({ kind, id }: { kind: number; id: string }) {
+  const k = kind in JEWEL ? kind : 0;
+  const rim = `url(#${id}-jr${k})`;
+  const hole = `url(#${id}-jh${k})`;
+  if (k === 1)
+    return (
+      <g strokeLinejoin="round">
+        <path d={diamond(23)} fill={rim} stroke={rim} strokeWidth="3" />
+        <path d={diamond(18.5)} fill={hole} stroke={hole} strokeWidth="1.5" />
+        <path d="M-18.500 0L0 -18.500L18.500 0L13 2L0 -11L-13 2Z" fill="#4a1b00" opacity="0.55" />
+      </g>
+    );
+  if (k === 2)
+    return (
+      <g>
+        <rect x="-22" y="-22" width="44" height="44" rx="8" fill={rim} />
+        <rect x="-17" y="-17" width="34" height="34" rx="5" fill={hole} />
+        <path d="M-17 -17H17V-11H-11V17H-17Z" fill="#141a27" opacity="0.45" />
+      </g>
+    );
+  return (
+    <g>
+      <circle r="24" fill={rim} />
+      <circle r="18.500" fill={hole} />
+      <path d="M-18.500 0A18.500 18.500 0 0 1 18.500 0A18.500 16 0 0 0 -18.500 0Z" transform="rotate(-18)" fill="#023a45" opacity="0.5" />
+    </g>
+  );
+}
+
+function JewelJoins({ joins, rows, cols, clashing, joined, id }: {
+  joins: Parameters<typeof JoinArt>[0]["joins"];
+  rows: number;
+  cols: number;
+  clashing?: ReadonlySet<number> | undefined;
+  joined?: ReadonlySet<number> | undefined;
+  id: string;
+}) {
+  return (
+    <svg className="pointer-events-none absolute inset-0 z-[2] h-full w-full overflow-visible" viewBox={`0 0 ${cols * U} ${rows * U}`} aria-hidden="true">
+      {[...joins].sort((a, b) => Number(a.stud) - Number(b.stud)).map((k) => {
+        const out = (k.stud ? (joined?.has(k.id) ? 0.5 : 0.45) : 0.21) * U;
+        const x = (k.c + 0.5) * U + k.dc * out;
+        const y = (k.r + 0.5) * U + k.dr * out;
+        const filled = !k.stud && joined?.has(k.id);
+        return (
+          <g key={k.id} data-bp-join={k.stud ? "stud" : "socket"} data-bp-join-kind={k.kind} data-bp-clash={clashing?.has(k.id) ? "" : undefined} transform={`translate(${x} ${y})`}>
+            {filled ? null : k.stud ? <JewelStud kind={k.kind} id={id} dr={k.dr} dc={k.dc} /> : <JewelSocket kind={k.kind} id={id} />}
+            {clashing?.has(k.id) ? <circle r={U * 0.34} fill="none" stroke="var(--jz-loss)" strokeWidth={U * 0.07} /> : null}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** One lit piece on its own (the finish draws the pieces itself, to lift them). Inside a lit BlockArtDefs only. */
+export function LitBlocks({ cells, piece, cell }: { cells: Pt[]; piece: number; cell: number }) {
+  const ids = useContext(IdsContext);
+  return ids ? <LitPiece cells={cells} piece={piece} id={ids.lit} cell={cell} /> : null;
+}
+
+/** The board's brass stud on its own, centred on the origin (the finish pops each one). Inside a lit BlockArtDefs only. */
+export function LitStud() {
+  const ids = useContext(IdsContext);
+  return (
+    <>
+      <ellipse cx={U * 0.04} cy={U * 0.1} rx={U * 0.2} ry={U * 0.12} fill="#5a3d10" opacity="0.4" />
+      <circle r={U * 0.19} fill={ids ? `url(#${ids.lit}-brass)` : "#e2b552"} stroke="#5b3c08" strokeOpacity="0.6" strokeWidth="2" />
+      <ellipse cx={-U * 0.06} cy={-U * 0.07} rx={U * 0.07} ry={U * 0.045} fill="#fffbe6" opacity="0.95" />
+    </>
+  );
+}
+/** A connector's stud on its own, on the same defs (the finish carries it with its piece). */
+export function LitJewel({ kind, dr, dc }: { kind: number; dr?: number; dc?: number }) {
+  const ids = useContext(IdsContext);
+  return ids ? <JewelStud kind={kind} id={ids.lit} dr={dr ?? 0} dc={dc ?? 0} /> : null;
+}

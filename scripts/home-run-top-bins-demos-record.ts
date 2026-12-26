@@ -7,26 +7,26 @@
  *   bun scripts/home-run-top-bins-demos-record.ts
  */
 import { writeFileSync } from "node:fs";
-import { homerunGameFor, HOMERUN_REV_DEALT } from "../src/lib/arcade/homerun";
-import { freekickGameFor, FREEKICK_REV_DEALT } from "../src/lib/arcade/freekick";
+import { homerunGameFor } from "../src/lib/arcade/homerun";
 import { DEMO_LENGTH_TICKS, DEMO_START_TICK } from "../src/lib/arcade/introDemo";
 import { Human } from "./arcade-skill-bands/human";
 import { botV5 as hrBot } from "./arcade-skill-bands/bots/homerun";
-import { botV5 as fkBot } from "./arcade-skill-bands/bots/freekick";
-import { DEMOS_FIXTURE, demoMoments, exampleDeal, encodeDemoRun, serverReplay, type DemoGame, type DemoRow } from "./home-run-top-bins-demos-lib";
+import { proofDemoRun } from "./gameplay-demos-lib";
+import { DEMOS_FIXTURE, dealtRev, demoMoments, exampleDeal, encodeDemoRun, serverReplay, type DemoGame, type DemoRow } from "./home-run-top-bins-demos-lib";
 
-const SKILLS = ["great", "near", "good"] as const;
 
 async function record(game: DemoGame): Promise<DemoRow> {
   let best: { row: DemoRow; worth: number } | null = null;
   const puzzle = await exampleDeal(game);
   const seed = puzzle.seed;
+  const SKILLS = game === "homerun" ? (["great", "near", "good", "proof"] as const) : (["proof"] as const);
+  const rev = dealtRev(game);
   for (const SKILL of SKILLS) {
-    const events =
-      game === "homerun"
-        ? hrBot({ game: homerunGameFor(HOMERUN_REV_DEALT, "normal"), seed, rev: HOMERUN_REV_DEALT, human: new Human("homerun", seed, SKILL) }).events
-        : fkBot({ game: freekickGameFor(FREEKICK_REV_DEALT, "normal"), seed, rev: FREEKICK_REV_DEALT, human: new Human("freekick", seed, SKILL) }).events;
-    const run = encodeDemoRun(game, seed, events);
+    // The proof player's run on the December 2026 stamps (Top Bins' skill-band bot can't kick on freekickRev 9).
+    const run =
+      SKILL === "proof"
+        ? (await proofDemoRun(game, puzzle as never))!
+        : encodeDemoRun(game, seed, hrBot({ game: homerunGameFor(rev, "normal"), seed, rev, human: new Human("homerun", seed, SKILL) }).events);
     const { score, flagged } = serverReplay(game, seed, run);
     if (flagged) continue;
     const m = demoMoments(game, seed, run);
@@ -41,5 +41,5 @@ async function record(game: DemoGame): Promise<DemoRow> {
 }
 
 const rows = [await record("homerun"), await record("freekick")];
-writeFileSync(DEMOS_FIXTURE, JSON.stringify({ recordedOn: "homerunRev 5 / freekickRev 5, Normal, the intro example deal", rows }, null, 1) + "\n");
+writeFileSync(DEMOS_FIXTURE, JSON.stringify({ recordedOn: "homerunRev 8 / freekickRev 9, Normal, the intro example deal", rows }, null, 1) + "\n");
 console.log(`wrote ${rows.length} demos`);

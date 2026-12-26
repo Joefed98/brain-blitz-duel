@@ -1,5 +1,5 @@
 /**
- * The Divide's round plumbing (divideRev 1, Joulz, Dec 2026; docs/arcade-standard/divide.md): the phone sends its swipe
+ * The Divide's round plumbing (divideRev 1 and 2, Joulz, Dec 2026; docs/arcade-standard/divide.md): the phone sends its swipe
  * log; the server replays it on the STORED seed (a seed from the level's proved deal, divideDeal.server.ts) at the
  * stored level and keeps its own score (makeArcadeRun). `divideDealOf` reads a stored puzzle defensively (the stage and
  * reveal accept any puzzle).
@@ -7,7 +7,7 @@
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
 import {
-  divideCheckpoint, divideGameFor, divideLevelOf, divideStdParts, divideWon, dividePct, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_CHECKPOINT_KEYS, DIVIDE_REV,
+  divideCheckpoint, divideGameFor, divideGridAt, divideLevelOf, divideStdParts, divideWon, dividePct, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_CHECKPOINT_KEYS, DIVIDE_REV, DIVIDE_REV_DEEP,
   type DivideCheckpoint, type DivideLoop, type DivideState,
 } from "@/lib/arcade/divide";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -23,18 +23,19 @@ export { DIVIDE_TIME_MS } from "./types";
 export function divideDealOf(puzzle: unknown): DividePuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "divide" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || p["divideRev"] !== DIVIDE_REV) return null;
+  if (p["type"] !== "divide" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["divideRev"] !== DIVIDE_REV && p["divideRev"] !== DIVIDE_REV_DEEP)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as DividePuzzleData;
 }
 
-const runs = new Map<Level, ReturnType<typeof makeArcadeRun<DivideState, DivideCheckpoint>>>();
-function runFor(level?: Level | null) {
-  const key = divideLevelOf(level);
+const runs = new Map<string, ReturnType<typeof makeArcadeRun<DivideState, DivideCheckpoint>>>();
+function runFor(level?: Level | null, rev: number = DIVIDE_REV) {
+  const lv = divideLevelOf(level);
+  const key = `${rev}:${lv}`;
   let r = runs.get(key);
   if (!r) {
-    r = makeArcadeRun<DivideState, DivideCheckpoint>({ tag: "divide", game: divideGameFor(key), checkpoint: divideCheckpoint, keys: DIVIDE_CHECKPOINT_KEYS, interval: DIVIDE_CHECKPOINT_INTERVAL });
+    r = makeArcadeRun<DivideState, DivideCheckpoint>({ tag: "divide", game: divideGameFor(lv, rev), checkpoint: divideCheckpoint, keys: DIVIDE_CHECKPOINT_KEYS, interval: DIVIDE_CHECKPOINT_INTERVAL });
     runs.set(key, r);
   }
   return r;
@@ -57,12 +58,12 @@ export interface DivideResult extends FlatReplay<DivideState, DivideCheckpoint> 
 }
 
 /** The single place a Divide score is worked out. `observe` (display only) sees every state the replay steps to. */
-export function replayDivideRun(seed: number, raw: string, level?: Level | null, observe?: (state: DivideState) => void): DivideResult {
-  const r = runFor(level).replay(seed, raw, observe);
+export function replayDivideRun(seed: number, raw: string, level?: Level | null, observe?: (state: DivideState) => void, rev: number = DIVIDE_REV): DivideResult {
+  const r = runFor(level, rev).replay(seed, raw, observe);
   const s = r.state;
   return {
     ...r,
-    pct: dividePct(s.land),
+    pct: dividePct(s.land, divideGridAt(s.rev).field),
     land: s.land,
     won: divideWon(s),
     cuts: s.cuts,
@@ -87,7 +88,7 @@ export interface DivideRunSummary extends DivideResult {
 }
 
 /** The stored run replayed through the real sim for the reveal's board. Never a grade: the score is the replay's. */
-export function divideRunSummary(seed: number, raw: string, level?: Level | null): DivideRunSummary {
+export function divideRunSummary(seed: number, raw: string, level?: Level | null, rev: number = DIVIDE_REV): DivideRunSummary {
   const nearMarks: DivideNearMark[] = [];
   const cutMarks: DivideNearMark[] = [];
   let nears = 0;
@@ -100,6 +101,6 @@ export function divideRunSummary(seed: number, raw: string, level?: Level | null
     if (s.cuts > cuts && s.cut) cutMarks.push({ tick: s.tick, x: s.cut.x, y: s.cut.y });
     nears = s.nears;
     cuts = s.cuts;
-  });
+  }, rev);
   return { ...r, nearMarks, cutMarks };
 }

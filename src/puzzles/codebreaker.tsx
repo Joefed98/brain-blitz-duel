@@ -1,28 +1,34 @@
 /**
  * Codebreaker (Logic, Dec 2026, codebreakerRev 1): the stage, the reveal and the intro picture.
  *
- * The player fills the lit row from the glass-peg tray (a tap places a colour in the next hole; a tap on a placed peg
+ * The player fills the gold row from the glass-peg tray (a tap places a colour in the next hole; a tap on a placed peg
  * lifts it; keys 1–8, Backspace and Enter on a computer) and presses Check. The try is logged on the round clock and the
- * whole log goes to the server's live check (moves.server.ts), which answers only each try's marks: a gold bead a peg in
- * the right place, a gold ring a right colour in the wrong place (codebreaker.ts). The phone never holds the code: it
+ * whole log goes to the server's live check (moves.server.ts), which answers only each try's marks: a red pin a peg in
+ * the right place, a yellow ring a right colour in the wrong place (codebreaker.ts). The phone never holds the code: it
  * learns it only once cracked (or, in practice, once every row is used). The stage submits the log when the code is
  * cracked or the rows run out; the server grades the same log (standard/codebreaker.server.ts). The phone never sends a
  * score.
  *
- * Tray notes: a long-press on a colour strikes it out, again ticks it in, again clears it (the player's own notes,
- * display only, never sent).
+ * codebreakerRev 2 (22 Dec 2026, agreed/codebreaker.ts) starts from a free opening row, already marked: it is drawn as
+ * row 0 above the player's own, and a row already on the board cannot be checked again (the button says "Tried").
  *
- * The look is Joe's signed round-3 mockup (PR 752): the brass ledger in its walnut case (codebreakerScene.ts), drawn in
- * 3D on src/lib/three (games/codebreaker3d.ts) where the device allows and in 2D otherwise, the same picture both ways;
- * the row numbers, key words and tap targets are DOM over it. The figure is tries used with par at its right.
+ * Tray notes: the key under a colour (or a long-press on it) strikes it out, again ticks it in, again clears it (the
+ * player's own notes, display only, never sent).
+ *
+ * The look is the signed December 2026 cabinet (components/puzzles/codebreaker/): the board, its win and loss, and the
+ * peg reader that shows the stored score. The count over it is tries used and the target.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
-import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
+import { CB_GLASS, CodeBoard, codeGeometry, pegX, rowMid, TrayPeg, type CodeGeometry, type CodeRow } from "@/components/puzzles/codebreaker/CodeBoard";
+import { CodebreakerBox } from "@/components/puzzles/codebreaker/CodebreakerBox";
+import { CodeFinish } from "@/components/puzzles/codebreaker/CodeFinish";
+import { setLastRow } from "@/components/puzzles/codebreaker/lastRow";
+import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement";
+import { codebreakerLine } from "@/components/puzzles/looksA/lines";
+import { useLookFinish } from "@/components/puzzles/looksA/play";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
-import { Button } from "@/design/components/Button";
-import { canvasRatio } from "@/lib/battery";
 import { serverNow } from "@/lib/duel/clock";
 import {
   codebreakerDealOf,
@@ -39,252 +45,23 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useStageState } from "@/lib/duel/stageState";
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
-import { BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
 import type { SoundId } from "@/lib/fx/manifest";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { playSound } from "@/lib/sound";
-import { loadCodebreakerBoard, codebreakerBoardWanted } from "@/lib/three/codebreakerBoardGate";
-import { CB_PEG_ART, type CbBoardSpec, type CodebreakerBoardView } from "@/lib/three/codebreakerBoardTypes";
-import { markWebglFailed } from "@/lib/three/gate";
-import {
-  cbPegX,
-  cbRowY,
-  codebreakerKeyWords,
-  codebreakerLayout,
-  codebreakerSpec,
-  drawCbPeg,
-  drawCodebreakerBoard,
-  type CbBoardRow,
-  type CbBoardState,
-  type CbLayout,
-} from "./codebreakerScene";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./codebreaker.css";
 
-/** The win and loss on the board (ms), and their calm versions. */
-const WIN_MS = 1_500;
-const LOSS_MS = 1_100;
-const FINISH_REDUCED_MS = 240;
-/** A long-press on a tray key (ms) cycles its note. */
+/** A long-press on a tray peg (ms) cycles its note, as its key does. */
 const NOTE_PRESS_MS = 450;
-/** A mark lands this long after the one before (ms). */
-const MARK_STEP_MS = 110;
-/** A peg drops into its hole over this long (ms). */
-const PEG_DROP_MS = 200;
 /** With every row used and no answer from the server, lock in after this long (ms). */
 const OUT_WAIT_MS = 2_000;
-/** The board's least height (px). */
-const MIN_BOARD_H = 260;
+/** The widest the cabinet is drawn (px): a computer's board stays a cabinet. */
+const MAX_W = 520;
 
 type Note = "out" | "in";
 
 function cbSound(cue: SoundId, volume = 0.6): void {
   playSound(cue, volume);
-}
-
-/* ================================ The board ================================ */
-
-/** A tray key's glass peg (a small canvas, drawn once per colour and size). */
-function PegPicture({ c, size, dim }: { c: number; size: number; dim?: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ratio = typeof window === "undefined" ? 1 : canvasRatio();
-    const px = Math.round(size * ratio);
-    if (el.width !== px) el.width = px;
-    if (el.height !== px) el.height = px;
-    const ctx = el.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, size, size);
-    drawCbPeg(ctx, { x: size / 2, y: size / 2, d: size - 4, c, k: 1, smoky: false });
-  }, [c, size]);
-  return <canvas ref={ref} className="cb-peg-pic" data-dim={dim ? "" : undefined} style={{ width: size, height: size }} aria-hidden="true" />;
-}
-
-/**
- * The board, `X.bw` × `X.bh`: the 3D view when the device allows it (three: true), else the 2D painter; the row numbers,
- * key words, lid marks and the current row's tap targets in DOM over it.
- */
-function CodebreakerBoard({
-  X,
-  st,
-  three,
-  arena,
-  onLift,
-  result,
-}: {
-  X: CbLayout;
-  st: CbBoardState;
-  three: boolean;
-  arena?: boolean;
-  onLift?: ((slot: number) => void) | undefined;
-  /** The finish's result pill over the board (the live round's win or loss), with how far in it is (0 … 1). */
-  result?: CbResultPill | null;
-}) {
-  const spec: CbBoardSpec = useMemo(() => codebreakerSpec(X, st), [X, st]);
-  const canvas2d = useRef<HTMLCanvasElement>(null);
-  const canvas3d = useRef<HTMLCanvasElement>(null);
-  const [view, setView] = useState<CodebreakerBoardView | null>(null);
-  const [want3d, setWant3d] = useState(false);
-  useEffect(() => {
-    if (three) setWant3d(codebreakerBoardWanted());
-    else setWant3d(false);
-  }, [three]);
-  useEffect(() => {
-    if (!want3d) return;
-    const canvas = canvas3d.current;
-    if (!canvas) return;
-    let alive = true;
-    let made: CodebreakerBoardView | null = null;
-    void loadCodebreakerBoard().then((mod) => {
-      if (!alive || !mod) {
-        if (alive) setWant3d(false);
-        return;
-      }
-      try {
-        made = mod.create(canvas, () => {
-          markWebglFailed();
-          setWant3d(false);
-        });
-      } catch {
-        made = null;
-      }
-      if (!made) {
-        setWant3d(false);
-        return;
-      }
-      setView(made);
-    });
-    return () => {
-      alive = false;
-      setView(null);
-      try {
-        made?.dispose();
-      } catch {
-        /* display only */
-      }
-    };
-  }, [want3d]);
-  const threeOn = want3d && view !== null;
-  useLayoutEffect(() => {
-    const ratio = typeof window === "undefined" ? 1 : canvasRatio();
-    if (threeOn && view) {
-      try {
-        if (!codebreakerBoardWanted()) {
-          setWant3d(false);
-          return;
-        }
-        view.draw(spec, ratio);
-        return;
-      } catch {
-        markWebglFailed();
-        setWant3d(false);
-      }
-    }
-    const c = canvas2d.current;
-    if (!c) return;
-    const dw = Math.max(1, Math.round(spec.w * ratio));
-    const dh = Math.max(1, Math.round(spec.h * ratio));
-    if (c.width !== dw) c.width = dw;
-    if (c.height !== dh) c.height = dh;
-    const ctx = c.getContext("2d");
-    if (ctx) drawCodebreakerBoard(ctx, spec, ratio);
-  });
-  const lit = spec.hi ? Math.round((spec.hi.y0 - X.y0 - X.rh) / X.rh) : -1;
-  const curRow = st.rows.length;
-  const words = codebreakerKeyWords(X);
-  const fs = Math.max(11, Math.min(18, Math.round(X.rh * 0.36)));
-  return (
-    <div
-      className="cb-board"
-      data-game-arena={arena ? "codebreaker" : undefined}
-      data-cb-board=""
-      data-cb-3d={threeOn ? "" : undefined}
-      data-cb-light={spec.light}
-      data-cb-edge={result ? result.kind : undefined}
-      style={{ width: X.bw, height: X.bh, ["--cb-fs" as string]: `${fs}px` }}
-    >
-      <canvas ref={canvas3d} className="cb-canvas" data-cb-layer="3d" hidden={!want3d} style={{ width: X.bw, height: X.bh }} aria-hidden="true" />
-      <canvas ref={canvas2d} className="cb-canvas" data-cb-layer="2d" hidden={threeOn} style={{ width: X.bw, height: X.bh }} aria-hidden="true" />
-      {Array.from({ length: st.tries }, (_, t) => (
-        <span key={t} className="cb-rownum" data-cb-row={t + 1} data-lit={t === lit ? spec.hi?.kind : undefined} style={{ left: X.padX, width: X.idxW, top: cbRowY(X, t) }} aria-hidden="true">
-          {t + 1}
-        </span>
-      ))}
-      {spec.lid.open < 0.5
-        ? Array.from({ length: st.pegs }, (_, i) => (
-            <span key={i} className="cb-lidmark" style={{ left: cbPegX(X, i), top: cbRowY(X, -1) }} aria-hidden="true">
-              ?
-            </span>
-          ))
-        : null}
-      {spec.lid.open > 0.5 ? (
-        <span className="cb-codeword" data-tone={st.finish === "loss" ? "warn" : undefined} style={{ right: X.padX + 2, top: cbRowY(X, -1) }} aria-hidden="true">
-          CODE
-        </span>
-      ) : null}
-      {words.map((w) => (
-        <span key={w.text} className="cb-keyword" style={{ left: w.x, top: w.y }} aria-hidden="true">
-          {w.text}
-        </span>
-      ))}
-      {onLift && curRow < st.tries
-        ? st.cur.map((c, i) =>
-            c === null ? null : (
-              <button
-                key={i}
-                type="button"
-                className="cb-lift"
-                data-cb-slot={i}
-                aria-label={`Lift peg ${i + 1}`}
-                style={{ left: cbPegX(X, i) - X.d / 2, top: cbRowY(X, curRow) - X.rh / 2, width: X.d, height: X.rh }}
-                onClick={() => onLift(i)}
-              />
-            ),
-          )
-        : null}
-      {result ? <ResultPill pill={result} X={X} /> : null}
-    </div>
-  );
-}
-
-/** The finish's words on the board (Joe's mockup): "Cracked on try 5 / level with par +196", "Out of tries / the code was under the lid +38". */
-export interface CbResultPill {
-  kind: "win" | "loss";
-  title: string;
-  sub: string;
-  /** The server's stored score from the verdict; absent at the buzzer (no verdict yet), when no figure is shown. */
-  score?: number;
-  /** 0 … 1: the pill's fade and rise in. */
-  k: number;
-}
-
-/** The win's line under "Cracked on try n": the tries used against par. */
-export function cbParWords(used: number, par: number): string {
-  const d = used - par;
-  return d === 0 ? "level with par" : d < 0 ? `${-d} under par` : `${d} over par`;
-}
-
-function ResultPill({ pill, X }: { pill: CbResultPill; X: CbLayout }) {
-  const top = Math.round(X.bh * (pill.kind === "win" ? 0.78 : 0.62));
-  return (
-    <div className="cb-result" data-cb-result={pill.kind} style={{ top, opacity: pill.k, transform: `translate(-50%, calc(-50% + ${Math.round((1 - pill.k) * 10)}px))` }}>
-      <span className="cb-result-badge" aria-hidden="true">
-        <svg viewBox="0 0 24 24">{pill.kind === "win" ? <path d="M6.5 12.4 10.2 16 17.5 8.4" /> : <path d="M8 8l8 8M16 8l-8 8" />}</svg>
-      </span>
-      <span className="cb-result-words">
-        <b>{pill.title}</b>
-        <small>{pill.sub}</small>
-      </span>
-      {pill.score !== undefined ? <span className="cb-result-score">+{pill.score}</span> : null}
-    </div>
-  );
-}
-
-/** A board's size that fits `w` × `h` (the layout's own width cap and row height). */
-function boardLayout(pegs: number, tries: number, w: number, h: number): CbLayout {
-  return codebreakerLayout(pegs, tries, w, h);
 }
 
 /* ================================ The tray ================================ */
@@ -293,7 +70,7 @@ function TrayKey({ c, notes, onPlace, onNote, disabled }: { c: number; notes: Pa
   const timer = useRef<number | null>(null);
   const noted = useRef(false);
   const note = notes[c];
-  const art = CB_PEG_ART[c]!;
+  const name = CB_GLASS[c]?.[2] ?? "colour";
   const down = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (disabled || e.button > 0) return;
     noted.current = false;
@@ -313,7 +90,7 @@ function TrayKey({ c, notes, onPlace, onNote, disabled }: { c: number; notes: Pa
       data-cb-key={c}
       data-note={note}
       disabled={disabled}
-      aria-label={`${art.name} ${art.glyph}${note === "out" ? ", struck out" : note === "in" ? ", ticked in" : ""}`}
+      aria-label={`${name}${note === "out" ? ", struck out" : note === "in" ? ", ticked in" : ""}`}
       onPointerDown={down}
       onPointerUp={cancel}
       onPointerLeave={cancel}
@@ -327,25 +104,35 @@ function TrayKey({ c, notes, onPlace, onNote, disabled }: { c: number; notes: Pa
         onPlace(c);
       }}
     >
-      <PegPicture c={c} size={40} dim={note === "out"} />
-      {note === "out" ? (
-        <svg className="cb-note-out" viewBox="0 0 44 44" aria-hidden="true">
-          <path d="M9 35 35 9" />
+      <TrayPeg c={c} size={44} />
+    </button>
+  );
+}
+
+/** The key under a colour: a pencil, then a cross, then a tick. */
+function NoteKey({ c, note, onNote, disabled }: { c: number; note: Note | undefined; onNote: (c: number) => void; disabled: boolean }) {
+  const name = CB_GLASS[c]?.[2] ?? "colour";
+  return (
+    <button type="button" className="cb-note" data-cb-note={c} data-note={note} disabled={disabled} aria-label={`Note on ${name}: ${note === "out" ? "struck out" : note === "in" ? "ticked in" : "none"}`} onClick={() => onNote(c)}>
+      <span>
+        <svg width="24" height="24" viewBox="-12 -12 24 24" fill="none" strokeLinecap="round" aria-hidden="true">
+          {note === "out" ? (
+            <path d="M-7.4 -7.4L7.4 7.4M7.4 -7.4L-7.4 7.4" stroke="#ff6f66" strokeWidth="3" /> // design-lint-ignore: game art (the player's own cross)
+          ) : note === "in" ? (
+            <path d="M-7.6 1.2L-2.2 6.6L8 -8" stroke="#58e6b4" strokeWidth="2.2" strokeLinejoin="round" /> // design-lint-ignore: game art (the player's own tick)
+          ) : (
+            <>
+              <path d="M-4.2 4.8L6.6 -6" stroke="#cfd9ea" strokeWidth="4" />{/* design-lint-ignore: game art (a pencil) */}
+              <circle cx="-7.4" cy="8" r="1.7" fill="#fff" />{/* design-lint-ignore: game art (a pencil) */}
+            </>
+          )}
         </svg>
-      ) : null}
-      {note === "in" ? (
-        <svg className="cb-note-in" viewBox="0 0 18 18" aria-hidden="true">
-          <circle cx="9" cy="9" r="8" />
-          <path d="M5 9.2 7.8 12 13 6.4" />
-        </svg>
-      ) : null}
+      </span>
     </button>
   );
 }
 
 /* ================================ The stage ================================ */
-
-type Finish = { kind: "win" | "loss"; at: number; reduced: boolean; score?: number };
 
 interface CbResult {
   marks: [number, number][];
@@ -362,14 +149,13 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
   const [result, setResult] = useStageState<CbResult>(key, "cbResult", () => ({ marks: [], cracked: false, out: false, code: null }));
   const [cur, setCur] = useStageState<(number | null)[]>(key, "cbCur", () => new Array<number | null>(pegs).fill(null));
   const [notes, setNotes] = useStageState<Partial<Record<number, Note>>>(key, "cbNotes", () => ({}));
-  const [finish, setFinish] = useState<Finish | null>(null);
-  const [, setTick] = useState(0);
   const submitted = useRef(false);
-  const framed = usePuzzleFrameOn();
-  /** When each placed draft peg and each row's marks arrived (performance.now ms), for the drop-in and the landing. */
-  const placedAt = useRef<number[]>([]);
-  const markedAt = useRef<number[]>([]);
-  const lastMotion = useRef(0);
+  const end = useLookFinish("codebreaker");
+  // The board's own end cues, once, as the finish starts.
+  const ended = end ? (end.win ? "win" : "loss") : null;
+  useEffect(() => {
+    if (ended) cbSound(ended === "win" ? "codebreaker.unlock" : "codebreaker.locked", ended === "win" ? 0.7 : 0.6);
+  }, [ended]);
 
   const encoded = encodeCodebreakerLog(tries);
   useEffect(() => {
@@ -381,12 +167,7 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
   const sync = useMoveSync(checkMoves, "codebreaker", (view, sent) => {
     if (sent !== encodeCodebreakerLog(latestTries.current)) return;
     setResult((prev) => {
-      const now = performance.now();
-      for (let t = prev.marks.length; t < view.marks.length; t++) markedAt.current[t] = now + (t - prev.marks.length) * 200;
-      if (view.marks.length > prev.marks.length) {
-        lastMotion.current = now + MARK_STEP_MS * pegs + 400;
-        cbSound("codebreaker.mark", 0.5);
-      }
+      if (view.marks.length > prev.marks.length) cbSound("codebreaker.mark", 0.5);
       return { marks: view.marks, cracked: view.cracked, out: view.out, code: view.code ?? prev.code };
     });
   });
@@ -419,7 +200,10 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
     return undefined;
   }, [over, rowsLeft, locked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const playing = !!deal && !locked && !over && !finish && rowsLeft > 0;
+  const playing = !!deal && !locked && !over && !end && rowsLeft > 0;
+
+  /** The filled row is already on the board (codebreakerRev 2 refuses it). */
+  const tried = !!deal?.probe && [deal.probe, ...tries].some((x) => x.pegs.join("") === cur.join(""));
 
   const place = (c: number) => {
     if (!playing || !deal || c >= deal.colours) return;
@@ -428,8 +212,6 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
     if (!deal.repeats && cur.includes(c)) return;
     const next = cur.slice();
     next[i] = c;
-    placedAt.current[i] = performance.now();
-    lastMotion.current = performance.now() + PEG_DROP_MS + 50;
     setCur(next);
     cbSound("codebreaker.place", 0.45);
   };
@@ -448,7 +230,7 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
     setCur(new Array<number | null>(pegs).fill(null));
   };
   const check = () => {
-    if (!playing || waiting || cur.some((c) => c === null)) return;
+    if (!playing || waiting || cur.some((c) => c === null) || tried) return;
     const at = Math.max(Math.round(serverNow() - phaseStartedAt), tries[tries.length - 1]?.t ?? 0);
     const next = [...tries, { pegs: cur.map((c) => c!), t: at }];
     setTries(next);
@@ -489,185 +271,159 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
     return () => window.removeEventListener("keydown", onKey);
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A frame clock only while something moves (a peg dropping, marks landing, the finish).
-  const finishLive = !!finish && performance.now() - finish.at < (finish.kind === "win" ? WIN_MS : LOSS_MS) + 200;
-  const moving = performance.now() < lastMotion.current || finishLive;
-  useEffect(() => {
-    if (!moving) return;
-    let raf = 0;
-    const frame = () => {
-      setTick((v) => v + 1);
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  });
-
-  // The board's size: the play space less the tray and, in the frame, the figure's slot above.
+  // The board fills the space between the count and the tray.
   const space = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = space.current;
     if (!el) return;
-    const region = el.closest<HTMLElement>("[data-game-stage]") ?? el;
-    const controls = region.querySelector<HTMLElement>("[data-cb-tray]");
     const read = () => {
-      const w = Math.floor(el.clientWidth) || 360;
-      const slot = framed ? FIGURE_SLOT_H + 2 * FIGURE_GAP + 2 * BOARD_TRAY_PAD : 0;
-      const h = Math.floor(Math.max(MIN_BOARD_H, region.clientHeight - (controls?.offsetHeight ?? 120) - 8 - slot));
+      const w = Math.min(MAX_W, Math.max(240, el.clientWidth - 8));
+      const h = Math.max(200, el.clientHeight - 2);
       setBox((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
     };
     read();
     const ro = new ResizeObserver(read);
-    ro.observe(region);
     ro.observe(el);
-    if (controls) ro.observe(controls);
     return () => ro.disconnect();
-  }, [framed]);
-
-  useBoardFinish({
-    win: (fin) => {
-      setFinish({ kind: "win", at: performance.now(), reduced: fin.reduced, ...(fin.score !== undefined ? { score: fin.score } : {}) });
-      cbSound("codebreaker.unlock", 0.7);
-      return fin.reduced ? FINISH_REDUCED_MS : WIN_MS;
-    },
-    loss: (fin) => {
-      setFinish({ kind: "loss", at: performance.now(), reduced: fin.reduced, ...(fin.score !== undefined ? { score: fin.score } : {}) });
-      cbSound("codebreaker.locked", 0.6);
-      return fin.reduced ? FINISH_REDUCED_MS : LOSS_MS;
-    },
-    // Out of tries ends the round before the clock: the loss plays as that wrong verdict lands.
-    lossOnVerdict: true,
-  });
+  }, []);
 
   const used = result.marks.length;
-  const lost = finish?.kind === "loss" || (result.out && !result.cracked);
-  useFrameFigure(
-    deal
-      ? {
-          value: used,
-          unit: used === 1 ? "try" : "tries",
-          layout: "row",
-          side: [{ kind: "big", label: "par", value: deal.par }],
-          ...(finish?.kind === "win" || result.cracked ? { tone: "gold" as const } : lost ? { tone: "warn" as const } : rowsLeft === 1 && !waiting ? { tone: "caution" as const } : {}),
-        }
-      : null,
-  );
+  const probe = deal?.probe;
+  const boardRows = (deal?.tries ?? 0) + (probe ? 1 : 0);
+  const g = useMemo(() => (box && boardRows ? codeGeometry(pegs, boardRows, box.w, box.h) : null), [box, pegs, boardRows]);
 
-  const X = useMemo(() => (box && deal ? boardLayout(deal.pegs, deal.tries, box.w, box.h) : null), [box, deal?.pegs, deal?.tries]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The last checked row's marks, for the peg reader's pins.
+  const lastMarks = result.marks[used - 1];
+  useEffect(() => {
+    setLastRow(lastMarks ? { marks: lastMarks, pegs } : null);
+  }, [lastMarks, pegs]);
+
   if (!deal) return null;
 
-  const nowMs = performance.now();
-  const rows: CbBoardRow[] = tries.map((x, t) => {
-    const m = result.marks[t] ?? null;
-    const since = m ? nowMs - (markedAt.current[t] ?? 0) : 0;
-    return { pegs: x.pegs, marks: m, shown: m ? Math.max(0, since / MARK_STEP_MS) : 0 };
-  });
-  // Until a try's marks are back it shows as checked with empty pits; the draft row waits below it.
-  const won = result.cracked;
-  const lidK = finish ? (finish.reduced ? 1 : Math.min(1, Math.max(0, (nowMs - finish.at - 250) / 600))) : 0;
-  const st: CbBoardState = {
-    pegs: deal.pegs,
-    tries: deal.tries,
-    code: result.code,
-    rows,
-    cur: rows.length < deal.tries && !won ? cur : new Array<number | null>(deal.pegs).fill(null),
-    curK: cur.map((_, i) => Math.min(1, (nowMs - (placedAt.current[i] ?? 0)) / PEG_DROP_MS)),
-    finish: finish?.kind ?? (won ? "win" : null),
-    reveal: false,
-    lid: (finish?.kind === "win" || won) && finish ? lidK : finish?.kind === "loss" && result.code ? lidK : 0,
-  };
+  // A try waiting for its marks shows as checked with an empty window; the draft row waits below it.
+  const at = tries.length;
+  const rows: CodeRow[] = [
+    ...(probe ? [{ kind: "free" as const, label: "Free", pegs: probe.pegs, marks: [probe.beads, probe.rings] as const }] : []),
+    ...Array.from({ length: deal.tries }, (_, t): CodeRow => {
+      const label = String(t + 1);
+      const tryRow = tries[t];
+      if (tryRow) return { kind: "try", label, pegs: tryRow.pegs, marks: result.marks[t] ?? null };
+      if (t === at && !over) return { kind: "now", label, pegs: cur, marks: null };
+      return { kind: "blank", label, pegs: new Array<null>(pegs).fill(null), marks: null };
+    }),
+  ];
   const full = !cur.some((c) => c === null);
-  // The finish's pill: in after the lid has begun to move (at once under reduced motion).
-  const pillK = finish ? (finish.reduced ? 1 : Math.min(1, Math.max(0, (nowMs - finish.at - 450) / 300))) : 0;
-  const outOfTries = result.out || tries.length >= deal.tries;
-  const resultPill: CbResultPill | null = finish
-    ? {
-        kind: finish.kind,
-        title: finish.kind === "win" ? `Cracked on try ${Math.max(1, used)}` : outOfTries ? "Out of tries" : "Out of time",
-        sub: finish.kind === "win" ? cbParWords(used, deal.par) : result.code ? "the code was under the lid" : "the code stays locked",
-        ...(finish.score !== undefined ? { score: finish.score } : {}),
-        k: pillK,
-      }
-    : null;
-  const perRow = deal.colours > 7 ? 4 : deal.colours;
-  const keyRows: number[][] = [];
-  for (let r0 = 0; r0 < deal.colours; r0 += perRow) keyRows.push(Array.from({ length: Math.min(perRow, deal.colours - r0) }, (_, i) => r0 + i));
-  const twoRows = keyRows.length > 1;
-  const clearBtn = (
-    <Button variant="secondary" size={50} className="cb-clear" data-cb-clear="" disabled={!playing || cur.every((c) => c === null)} onClick={clear}>
-      Clear
-    </Button>
-  );
-  const checkBtn = (
-    <Button variant="gold" size={50} className="cb-check" data-cb-check="" disabled={!playing || !full || waiting} onClick={check}>
-      Check
-    </Button>
-  );
-  const status = won ? "Cracked" : lost ? "Out of tries" : waiting ? "Checking" : `Try ${Math.min(tries.length + 1, deal.tries)} of ${deal.tries}`;
+  const empty = cur.every((c) => c === null);
+  const won = result.cracked;
+  const lost = end?.win === false || (result.out && !won);
+  const colours = Array.from({ length: deal.colours }, (_, c) => c);
+  const status = tried ? "You have already tried this row" : won ? "Cracked" : lost ? "Out of tries" : waiting ? "Checking" : `Try ${Math.min(tries.length + 1, deal.tries)} of ${deal.tries}`;
   return (
-    <div className="cb-stage" data-stage-column="2" data-cb-stage="" data-level={deal.level ?? "normal"} data-cb-finish={finish?.kind} data-cb-tries={tries.length} data-cb-marks={used}>
-      <div ref={space} className="cb-space">
-        {X ? <CodebreakerBoard X={X} st={st} three arena onLift={playing ? lift : undefined} result={resultPill} /> : null}
+    <div
+      className="cb-stage"
+      data-look-a="codebreaker"
+      data-stage-column="2"
+      data-cb-stage=""
+      data-level={deal.level ?? "normal"}
+      data-cb-finish={end ? (end.win ? "win" : "loss") : undefined}
+      data-cb-tries={tries.length}
+      data-cb-marks={used}
+      style={end?.style}
+    >
+      <PlayCount>
+        <span>
+          {used} / {deal.tries} tries
+        </span>
+        <span>Target {deal.par}</span>
+      </PlayCount>
+      <div ref={space} data-game-arena="codebreaker" className="cb-space">
+        {g ? (
+          <CodeBoard g={g} rows={rows} drop finish={end ? (id) => <CodeFinish id={id} g={g} rows={rows} win={end.win} /> : undefined}>
+            {playing
+              ? cur.map((c, i) =>
+                  c === null ? null : (
+                    <button
+                      key={i}
+                      type="button"
+                      className="cb-lift"
+                      data-cb-slot={i}
+                      aria-label={`Lift peg ${i + 1}`}
+                      style={{ left: pegX(g, i) - g.col / 2, top: rowMid(g, at + (probe ? 1 : 0)) - g.pitch / 2, width: g.col, height: g.pitch }}
+                      onClick={() => lift(i)}
+                    />
+                  ),
+                )
+              : null}
+          </CodeBoard>
+        ) : null}
       </div>
-      <div className="cb-tray" data-cb-tray="" data-game-controls="buttons" data-two-rows={twoRows ? "" : undefined}>
+      <div className="cb-tray" data-cb-tray="" data-game-controls="buttons">
         <span className="sr-only" role="status">
           {status}
         </span>
-        {keyRows.map((row, ri) => (
-          <div key={ri} className="cb-tray-row">
-            {row.map((c) => (
-              <TrayKey key={c} c={c} notes={notes} onPlace={place} onNote={note} disabled={!playing || (!deal.repeats && cur.includes(c))} />
-            ))}
-            {twoRows ? (ri === 0 ? clearBtn : checkBtn) : null}
-          </div>
-        ))}
-        {!twoRows ? (
-          <div className="cb-tray-actions">
-            {clearBtn}
-            {checkBtn}
-          </div>
-        ) : null}
+        <div className="cb-tray-row">
+          {colours.map((c) => (
+            <TrayKey key={c} c={c} notes={notes} onPlace={place} onNote={note} disabled={!playing} />
+          ))}
+        </div>
+        <div className="cb-rule" />
+        <div className="cb-tray-row">
+          {colours.map((c) => (
+            <NoteKey key={c} c={c} note={notes[c]} onNote={note} disabled={!playing} />
+          ))}
+        </div>
       </div>
+      <PlayActions>
+        <PlayButton tone="steel" className="la-btn" data-cb-lift-last="" disabled={!playing || empty} onClick={liftLast}>
+          Lift
+        </PlayButton>
+        <PlayButton tone="steel" className="la-btn" data-cb-clear="" disabled={!playing || empty} onClick={clear}>
+          Clear
+        </PlayButton>
+        <PlayButton tone="gold" className="la-btn" data-cb-check="" disabled={!playing || !full || waiting || tried} onClick={check}>
+          {tried ? "Tried" : "Check"}
+        </PlayButton>
+      </PlayActions>
     </div>
   );
 }
 
 /* ================================ The intro picture ================================ */
 
-/** A fixed picture for the round intro: Normal's board two tries in (the mockup's Play 1). */
-function CodebreakerIntroExample() {
+/** The board's width to its box, for the views that are not the play screen. */
+function useWidth() {
   const el = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
   useLayoutEffect(() => {
     const d = el.current;
     if (!d) return;
-    const read = () => setW(Math.floor(d.clientWidth) || 320);
+    const read = () => setW(Math.min(MAX_W, Math.floor(d.clientWidth) || 320));
     read();
     const ro = new ResizeObserver(read);
     ro.observe(d);
     return () => ro.disconnect();
   }, []);
-  const X = useMemo(() => (w > 0 ? codebreakerLayout(4, 4, w, Math.round(Math.min(300, Math.max(220, w * 0.7)))) : null), [w]);
-  const st = useMemo<CbBoardState>(
-    () => ({
-      pegs: 4,
-      tries: 4,
-      code: null,
-      rows: [
-        { pegs: [1, 1, 3, 5], marks: [1, 1] },
-        { pegs: [5, 5, 3, 4], marks: [1, 0] },
-      ],
-      cur: [5, 1, null, null],
-      finish: null,
-      reveal: false,
-      lid: 0,
-    }),
-    [],
-  );
+  return [el, w] as const;
+}
+
+/** The reveal's word for each peg against the code. */
+const TRUTH = { bead: "right", ring: "place", none: "out" } as const;
+
+const EXAMPLE_ROWS: CodeRow[] = [
+  { kind: "free", label: "Free", pegs: [0, 0, 1, 2], marks: [0, 1] },
+  { kind: "try", label: "1", pegs: [1, 1, 3, 5], marks: [1, 1] },
+  { kind: "try", label: "2", pegs: [5, 5, 3, 4], marks: [1, 0] },
+  { kind: "now", label: "3", pegs: [5, 1, null, null], marks: null },
+];
+
+/** A fixed picture for the round intro: Normal's board two tries in. */
+function CodebreakerIntroExample() {
+  const [el, w] = useWidth();
+  const g = useMemo(() => (w > 0 ? codeGeometry(4, 4, w, Math.round(Math.min(300, Math.max(200, w * 0.7)))) : null), [w]);
   return (
     <div ref={el} className="cb-example" data-cb-example="">
-      {X ? <CodebreakerBoard X={X} st={st} three={false} /> : null}
+      {g ? <CodeBoard g={g} rows={EXAMPLE_ROWS} /> : null}
     </div>
   );
 }
@@ -676,39 +432,36 @@ function CodebreakerIntroExample() {
 
 function CodebreakerReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
   const deal = codebreakerDealOf(stored);
-  const el = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(0);
-  useLayoutEffect(() => {
-    const d = el.current;
-    if (!d) return;
-    const read = () => setW(Math.floor(d.clientWidth) || 340);
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(d);
-    return () => ro.disconnect();
-  }, []);
+  const [el, w] = useWidth();
   const replay = useMemo(() => {
     if (!deal || !deal.code) return null;
     const limit = codebreakerTimeLimitMs(deal);
     return replayCodebreaker(deal.code, decodeCodebreakerLog(myAnswer ?? "", deal, limit).tries, deal.tries);
   }, [deal, myAnswer]);
-  const X = useMemo(() => {
-    if (!deal || w <= 0) return null;
-    const rh = 44;
-    return codebreakerLayout(deal.pegs, deal.tries, w, Math.round((deal.tries + 1.3) * rh + 14 + 26 + 6));
-  }, [deal, w]);
   if (!deal) return null;
   const code = deal.code ?? null;
-  const st: CbBoardState = {
-    pegs: deal.pegs,
-    tries: deal.tries,
-    code,
-    rows: (replay?.rows ?? []).map((r) => ({ pegs: r.pegs, marks: [r.beads, r.rings], ...(code ? { truth: codebreakerPegMarks(code, r.pegs) } : {}) })),
-    cur: new Array<number | null>(deal.pegs).fill(null),
-    finish: replay?.cracked ? "win" : null,
-    reveal: true,
-    lid: code ? 1 : 0,
-  };
+  const blank = new Array<null>(deal.pegs).fill(null);
+  const row = (kind: "free" | "try", label: string, r: { pegs: readonly number[]; beads: number; rings: number }): CodeRow => ({
+    kind,
+    label,
+    pegs: r.pegs,
+    marks: [r.beads, r.rings],
+    ...(code ? { truth: codebreakerPegMarks(code, [...r.pegs]).map((m) => TRUTH[m]) } : {}),
+  });
+  // The code on the gold shelf, the free row if the deal has one, then the player's tries.
+  const rows: CodeRow[] = [
+    ...(code ? [{ kind: "code" as const, label: "Code", pegs: code, marks: null }] : []),
+    ...(deal.probe ? [row("free", "Free", deal.probe)] : []),
+    ...Array.from({ length: deal.tries }, (_, t): CodeRow => {
+      const r = replay?.rows[t];
+      return r ? row("try", String(t + 1), r) : { kind: "blank", label: String(t + 1), pegs: blank, marks: null };
+    }),
+  ];
+  // On a short phone the shelves close up (never under 31 px) before the reveal's fit shrinks the board, so the shelf
+  // names stay 10 px or more; with room to spare they stand as tall as in play. 210 px: the figures, title and line.
+  const room = el.current?.closest<HTMLElement>("[data-reveal-stage]")?.clientHeight ?? 0;
+  const shelf = room ? Math.max(31, Math.min(46, (room - 210) / rows.length)) : 44;
+  const g: CodeGeometry | null = w > 0 ? codeGeometry(deal.pegs, rows.length, w, Math.round(rows.length * shelf + 14)) : null;
   const used = replay?.rows.length ?? 0;
   const secs = replay?.crackMs != null ? Math.round(replay.crackMs / 1000) : null;
   return (
@@ -717,13 +470,13 @@ function CodebreakerReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
         testId="codebreaker"
         items={[
           { id: "tries", label: replay?.cracked ? "Cracked in" : "Tries", value: `${used} of ${deal.tries}`, tone: replay?.cracked ? "gold" : "warn" },
-          { id: "par", label: "Par", value: deal.par, ...(replay?.cracked && used <= deal.par ? { tone: "good" as const } : {}) },
+          { id: "par", label: "Target", value: deal.par, ...(replay?.cracked && used <= deal.par ? { tone: "good" as const } : {}) },
           secs !== null ? { id: "time", label: "Time", value: `${secs} s` } : null,
         ]}
       />
       <RevealPanel title="The code" testId="codebreaker">
         <div ref={el} className="cb-reveal-board" data-cb-reveal="">
-          {X ? <CodebreakerBoard X={X} st={st} three={false} /> : null}
+          {g ? <CodeBoard g={g} rows={rows} /> : null}
         </div>
         <RevealCaption>{`${deal.pegs} pegs · ${deal.colours} colours${deal.repeats ? "" : " · no repeats"} · same code for everyone`}</RevealCaption>
       </RevealPanel>
@@ -760,6 +513,20 @@ export const codebreakerPuzzle: PuzzleDefinition = {
   Stage: CodebreakerStage,
   Reveal: CodebreakerReveal,
   achieved,
+  // The round's end (December 2026 looks): the pegs lock or the rack goes dark (CodeFinish.tsx), then the peg reader. The
+  // stored verdict decides it; a wrong one with every row used was lost on tries, otherwise on the clock.
+  roundEnd: puzzleRoundEnd({
+    outcome: (end) => {
+      if (end.correct === null) return null;
+      if (end.correct) return { result: "win" };
+      const deal = codebreakerDealOf(end.puzzle);
+      const used = deal ? decodeCodebreakerLog(end.answer, deal, codebreakerTimeLimitMs(deal)).tries.length : 0;
+      return { result: "loss", cause: deal && used >= deal.tries ? "tries" : "clock" };
+    },
+    finishMs: { win: 3_700, loss: 3_800 },
+    Box: CodebreakerBox,
+    line: codebreakerLine,
+  }),
 };
 
 /** The definition's parts with its help words (codebreakerText.ts), as the first half's checks read them. */

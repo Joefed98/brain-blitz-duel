@@ -174,10 +174,10 @@ const smooth = (k: number) => {
 /**
  * The win's replay camera (the gallery's): from the play view (`move` 0) to low behind the black's line to its pocket
  * (`move` 1), pushing in towards the pocket as the black drops (`push` 0 → 1). World px in: the cue ball's start, the
- * black's start and the pocket.
+ * black's start and the pocket. `start` is poolRev 9's: from behind the white as the last shot was struck.
  */
-export function pool3dReplayCamera(frame: PoolFrame, cueFrom: { x: number; y: number }, lastFrom: { x: number; y: number }, pocket: { x: number; y: number }, move: number, push: number): CameraMatrices {
-  const play = pool3dPlayCamera(frame);
+export function pool3dReplayCamera(frame: PoolFrame, cueFrom: { x: number; y: number }, lastFrom: { x: number; y: number }, pocket: { x: number; y: number }, move: number, push: number, start?: CameraMatrices): CameraMatrices {
+  const play = start ?? pool3dPlayCamera(frame);
   const p0 = play.pose.eye;
   const look0 = play.pose.target;
   const P1 = pool3dPoint(pocket.x, pocket.y);
@@ -196,7 +196,7 @@ export function pool3dReplayCamera(frame: PoolFrame, cueFrom: { x: number; y: nu
   const ghost: Vec3 = [B0[0] - dx * 2 * FIT_BALL_R, 0, B0[2] - dz * 2 * FIT_BALL_R];
   const L = lerp3(L0, lerp3(ghost, P1, 0.55), ps * 0.7);
   const k = smooth(move);
-  const pose: CameraPose = { eye: lerp3(p0, p2, k), target: lerp3(look0, L, k), up: [0, 1, 0], fovY: lerp(FOV, 44, k), near: 0.05, far: 40 };
+  const pose: CameraPose = { eye: lerp3(p0, p2, k), target: lerp3(look0, L, k), up: [0, 1, 0], fovY: lerp(play.pose.fovY, 44, k), near: 0.05, far: 40 };
   return cameraMatrices(pose, frame.w, frame.h);
 }
 
@@ -223,4 +223,85 @@ export function pool3dSphereBox(cam: CameraMatrices, c: Vec3, r: number): { left
       bottom = Math.max(bottom, q.y);
     }
   return { left, top, right, bottom };
+}
+
+/* ============================== poolRev 9: behind the white, and above ============================== */
+
+/**
+ * poolRev 9's two views (Trial figures): behind the white along the aim, high up (the final mockup, camera B, sports
+ * direction-fix, 23 Dec 2026; fitted to its pockets, baulk line and white within 1 px), and straight down on the whole table. `back` and `up` place the eye from the white's centre (m), `whiteAt` is where the white
+ * stands down the frame (a share of its height).
+ */
+export const POOL9_VIEW = { back: 0.215, up: 1.1, fov: 78, whiteAt: 0.68, aboveFov: 24, aboveHalfW: 0.75, aboveHalfL: 1.365, margin: 4 } as const;
+
+/** Where a shot's pocket must stand on the screen for the camera to stay as it is (shares of the frame), and where it is turned to. */
+const POOL9_SEEN = { x: 0.03, top: 0.02, foot: 0.72 };
+const POOL9_TURNED = { x: 0.16, top: 0.03, foot: 0.6 };
+/**
+ * How far (radians) the camera behind the white must turn about it for a pocket (world px) to be on the screen: nothing if
+ * it is there already, else the least turn that brings it well in, so the finish plays from behind the white, as signed.
+ */
+export function pool3dTurnTo(frame: { w: number; h: number }, white: { x: number; y: number }, yaw: number, pocket: { x: number; y: number }, ballY: number): number {
+  const p = pool3dPoint(pocket.x, pocket.y, 0);
+  const shows = (turn: number, box: { x: number; top: number; foot: number }) => {
+    const q = project(pool3dCueCamera(frame, white, yaw + turn, 0, ballY), p);
+    return q.x > box.x * frame.w && q.x < (1 - box.x) * frame.w && q.y > box.top * frame.h && q.y < box.foot * frame.h;
+  };
+  if (shows(0, POOL9_SEEN)) return 0;
+  for (let i = 1; i <= 60; i++) for (const side of [1, -1]) if (shows((side * i * Math.PI) / 60, POOL9_TURNED)) return (side * i * Math.PI) / 60;
+  return 0;
+}
+
+/** A view as an orbit about a point: the look-at point, the way it faces (radians, the aim's own angle), how far down it tips. */
+interface Orbit {
+  at: Vec3;
+  yaw: number;
+  tip: number;
+  dist: number;
+  fov: number;
+}
+function orbitPose(o: Orbit): CameraPose {
+  const fx = Math.cos(o.yaw);
+  const fz = Math.sin(o.yaw);
+  const c = Math.cos(o.tip);
+  const s = Math.sin(o.tip);
+  return { eye: [o.at[0] - fx * c * o.dist, o.at[1] + s * o.dist, o.at[2] - fz * c * o.dist], target: o.at, up: [s * fx, c, s * fz], fovY: o.fov, near: 0.05, far: 40 };
+}
+
+/**
+ * poolRev 9's camera: `k` 0 behind the white (world px) facing along the aim (`yaw`), 1 above the whole table, in between the
+ * mockup's rise: it draws back and up first, then turns the table upright.
+ */
+export function pool3dCueCamera(frame: { w: number; h: number }, white: { x: number; y: number }, yaw: number, k: number, ballY: number): CameraMatrices {
+  const V = POOL9_VIEW;
+  const half = Math.tan((V.fov * Math.PI) / 360);
+  // The white's angle under the lens's middle, for its place down the frame; and under the level, from where the eye is.
+  const tip = Math.atan2(V.up, V.back) - Math.atan((V.whiteAt - 0.5) * 2 * half);
+  const w = pool3dPoint(white.x, white.y, ballY);
+  const D = 1;
+  const eye: Vec3 = [w[0] - Math.cos(yaw) * V.back, w[1] + V.up, w[2] - Math.sin(yaw) * V.back];
+  const low: Orbit = { at: [eye[0] + Math.cos(yaw) * Math.cos(tip) * D, eye[1] - Math.sin(tip) * D, eye[2] + Math.sin(yaw) * Math.cos(tip) * D], yaw, tip, dist: D, fov: V.fov };
+  if (k <= 0) return cameraMatrices(orbitPose(low), frame.w, frame.h);
+  const t = Math.tan((V.aboveFov * Math.PI) / 360);
+  const share = 1 - (2 * V.margin) / frame.h;
+  const dist = Math.max(V.aboveHalfL / (t * share), V.aboveHalfW / ((t * frame.w) / frame.h));
+  const n = clamp01(k);
+  // Upright: facing up the table (−z). The shorter way round.
+  let turn = -Math.PI / 2 - yaw;
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+  const rise = 1 - (1 - n) * (1 - n);
+  // The picture's size grows evenly: the lens narrows from wide to long on the way, and the eye draws back to suit.
+  const fov = lerp(V.fov, V.aboveFov, n);
+  const size = lerp(D * half, dist * t, rise);
+  return cameraMatrices(
+    orbitPose({
+      at: lerp3(low.at, [0, 0, 0], rise),
+      yaw: yaw + turn * smooth((n - 0.25) / 0.75),
+      tip: lerp(tip, Math.PI / 2, rise),
+      dist: size / Math.tan((fov * Math.PI) / 360),
+      fov,
+    }),
+    frame.w,
+    frame.h,
+  );
 }

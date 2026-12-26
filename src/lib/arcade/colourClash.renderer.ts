@@ -310,7 +310,7 @@ function draw(ctx: CanvasRenderingContext2D, state: ClashState, size: CanvasSize
   const still = reducedMotion() || arcadeReducedEffects();
 
   const transition = state.tick % (15 * TICKS_PER_SECOND);
-  const flash = transition < CLASH_FLASH_TICKS && state.tick > 0 && Math.trunc(state.tick / 5) % 2 === 0;
+  const flash = transition < CLASH_FLASH_TICKS && state.tick > 0 && (reducedMotion() || Math.trunc(state.tick / 5) % 2 === 0);
   const rule = clashRuleAt(state, state.tick);
   if (!blit(ctx, `banner-${flash ? 1 : 0}`, 65, 10, 260, 44, (c) => paintBanner(c, flash))) { ctx.fillStyle = flash ? "#F5B82E" : "#23232C"; ctx.fillRect(65, 10, 260, 44); }
   ctx.fillStyle = flash ? BG : "#F5B82E"; ctx.font = "bold 21px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";

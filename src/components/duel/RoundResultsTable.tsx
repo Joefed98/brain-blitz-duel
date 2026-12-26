@@ -14,6 +14,7 @@ import {
 } from "@/lib/duel/resultPresentation";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { Standing } from "@/lib/duel/scoring";
+import { placedOffScore, roundTopSlots } from "@/lib/duel/roundRank";
 import { roundPlaces, tieMarks } from "@/lib/duel/tieDisplay";
 import { soundCue } from "@/lib/fx/soundCues";
 import { cueDurationMs, playCueSlot, playRoundWon, playVoice } from "@/lib/sound";
@@ -69,24 +70,25 @@ export function RoundResultsTable({
 }: RoundResultsTableProps) {
   const enter = useMomentEnter("rise");
   const ordered = roundResultOrder(rows, times);
-  const topScore = Math.max(0, ...ordered.map((row) => row.roundScore));
+  // Best score, or in The Storm the longest survival (roundRank.ts).
+  const topSlots = roundTopSlots(ordered);
+  const tied = topSlots.length > 1;
+  const iTopped = mySlot !== null && topSlots.includes(mySlot);
   const [expanded, setExpanded] = useState<number | null>(null);
   const cued = useRef(false);
 
   useEffect(() => {
     if (cued.current) return;
     cued.current = true;
-    const mine = ordered.find((row) => row.slot === mySlot);
-    if (mine && mine.roundScore > 0 && mine.roundScore === topScore) {
+    if (iTopped) {
       playRoundWon();
       // A shared top score in a 3+ room is a tie: the players sharing it hear "tie" instead.
-      const tied = ordered.filter((row) => row.roundScore === topScore).length > 1;
       playVoice(tied ? "voice.tie" : "roundTaken", cueDurationMs("round_won"));
       return;
     }
     // Everyone else hears the screen's own sting (the top scorer hears round_won instead, never both).
     soundCue("shared.roundResults");
-  }, [mySlot, ordered, topScore]);
+  }, [iTopped, tied]);
   // Joe's decision of 6 Dec 2026 (N024): the scores' count-up sound, on top of the sting, once as the results open.
   useEffect(() => {
     playCueSlot("moment.round.scoresCount");
@@ -95,7 +97,9 @@ export function RoundResultsTable({
   // Places: the round score, then the time used; level on both shares the place (tieDisplay.ts).
   const marks = tieMarks(roundPlaces(ordered, times));
   // Margins only within 5 (stage 4 PR 4.4, margins.ts): the winner's "by N", my own gap, "Level".
-  const margins = roundMargins(ordered.map((row) => ({ slot: row.slot, name: row.name, score: row.roundScore })), mySlot);
+  // A round placed on something else (survival, a race’s order, the earlier 200) has none: a gap in points isn’t what
+  // separated the players.
+  const margins = placedOffScore(ordered) ? new Map<number, string>() : roundMargins(ordered.map((row) => ({ slot: row.slot, name: row.name, score: row.roundScore })), mySlot);
   const plateOf = useRoomNameplate();
   const openCard = useOpenRoomCard();
   const listRef = useScrollMore<HTMLOListElement>();
@@ -103,11 +107,10 @@ export function RoundResultsTable({
   const compact = isCompactRoom(ordered.length);
   // The kit's payoff on my row when I took the round (silent: round_won already plays).
   const myRow = useRef<HTMLLIElement>(null);
-  const iTopped = ordered.some((row) => row.slot === mySlot && row.roundScore > 0 && row.roundScore === topScore);
   useGameFxOnce("win", myRow, iTopped, { silent: true, noHaptic: true });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in" {...enter}>
+    <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left" data-motion-settle="" {...enter}>
       <header className="flex shrink-0 flex-col gap-0.5">
         <div className="rs-head">
           <h1 className="rs-title">{finalRound ? "Final round" : "Round results"}</h1>
@@ -122,7 +125,7 @@ export function RoundResultsTable({
       <ol ref={listRef} className="rs-list rs-scroll min-h-0 shrink" data-compact={compact ? "" : undefined} data-pin={compact ? "" : undefined}>
         {ordered.map((row) => {
           const isMe = row.slot === mySlot;
-          const won = row.roundScore > 0 && row.roundScore === topScore;
+          const won = topSlots.includes(row.slot);
           const open = expanded === row.slot;
           const verdict = roundVerdict(row, scoreOnly);
           const summary = summaryWithoutTime(row.summary);

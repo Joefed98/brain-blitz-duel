@@ -11,9 +11,13 @@ import { levelOfPuzzle } from "@/lib/levels/levels";
 import { ARCADE_REVEAL_RENDERERS, revealWorldH } from "@/lib/arcade/revealRenderers";
 
 import { hoverArtGame } from "@/lib/arcade/hover.renderer";
+import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
+import { drawHoverRace } from "@/lib/arcade/hoverRace.renderer";
 import { skylineArtGame } from "@/lib/arcade/skyline.renderer";
 import { binTossArtGame } from "@/lib/arcade/binTossArt.renderer";
 import { drawBullseye } from "@/lib/arcade/bullseye.renderer";
+import { FP_MARK, fpLevelOf, type FpState } from "@/lib/arcade/flight10";
+import { drawFlight, fpNewView } from "@/lib/arcade/flight10.renderer";
 import { matchupArtGame } from "@/lib/arcade/matchup.renderer";
 import { breakerArtGameFor } from "@/lib/arcade/breaker.renderer";
 import { pinballArtGameForAny } from "@/lib/arcade/pinball4.renderer";
@@ -22,6 +26,7 @@ import { drawMahjong } from "@/lib/arcade/mahjong.renderer";
 import { homerunArtGame } from "@/lib/arcade/homerun.renderer";
 import { bastionGame } from "@/lib/arcade/bastion";
 import { bastionTankArtGameFor } from "@/lib/arcade/bastionTank.renderer";
+import { BASTION_REV_VALLEY, drawValley } from "@/lib/arcade/bastionValley.renderer";
 import { freekickArtGame, withFreekickLook } from "@/lib/arcade/freekick.renderer";
 import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
 import { NO_LOOK, type GameLook } from "@/lib/arcade/skins/look";
@@ -64,9 +69,24 @@ import { orbitRewardObserve } from "@/lib/arcade/orbitRewards.renderer";
 import { swingArtGame } from "@/lib/arcade/swing.renderer";
 import { drawSnipArt } from "@/lib/arcade/snip.renderer";
 import { snipCamera, snipWorldH, SNIP_CONFIG, type SnipState } from "@/lib/arcade/snip";
+import { drawStormWatched, STORM_WORLD_H, STORM_WORLD_W } from "@/lib/arcade/storm.renderer";
+import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame } from "@/lib/arcade/touchdown.renderer";
+import { touchdownRevOf } from "@/lib/arcade/touchdown";
+import { downhillArtGame } from "@/lib/arcade/downhill.renderer";
+import { slipstreamArtGame } from "@/lib/arcade/slipstream.renderer";
+import { goldrushArtGame } from "@/lib/arcade/goldrush.renderer";
+import { isGoldrush2 } from "@/lib/arcade/goldrush2";
+import { drawGoldrush2 } from "@/lib/arcade/goldrush2.renderer";
+import { CB_WORLD_H, CB_WORLD_W, chargebankArtGame } from "@/lib/arcade/chargebank.renderer";
+import { circuitArtGame, CT_WORLD_H, CT_WORLD_W } from "@/lib/arcade/circuit.renderer";
+import { divideArtGame, divideWorldAt } from "@/lib/arcade/divide.renderer";
+import { drawLanding } from "@/lib/arcade/landing.renderer";
+import { LL_H, LL_W } from "@/lib/arcade/landing";
 import { tiltArtGame } from "@/lib/arcade/tiltArt.renderer";
 import { btArtDraw } from "@/lib/arcade/ballTrackArt.renderer";
 import { whackArtGame } from "@/lib/arcade/whack.renderer";
+import { WHACK_REV_AGREED } from "@/lib/arcade/whack";
+import { whackFairArtGame } from "@/lib/arcade/whackFair.renderer";
 import { clayArtGameFor } from "@/lib/arcade/clayShoot.renderer";
 import { drawTenDrop } from "@/lib/arcade/tenDrop.renderer";
 import { wordfallArtGame } from "@/lib/arcade/wordfall.renderer";
@@ -93,17 +113,21 @@ export interface PlaybackDrawer {
 }
 
 const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
-  hover: () => hoverArtGame.draw as Draw,
+  hover: (p) => (rev(p, "hoverRev") === HOVER_REV_RACE ? drawHoverRace : hoverArtGame.draw) as Draw,
   skyline: () => skylineArtGame.draw as Draw,
   bintoss: () => binTossArtGame.draw as Draw,
-  bullseye: () => drawBullseye as Draw,
+  // bullRev 10 on is another game (flight10.ts): its own live picture, on a view of its own (24 Dec 2026: it drew nothing here).
+  bullseye: (p) => {
+    const view = fpNewView(fpLevelOf(levelOfPuzzle(p)));
+    return (ctx, state, size) => ((state as FpState).fp === FP_MARK ? drawFlight(ctx, state, size, view) : drawBullseye(ctx, state, size));
+  },
   matchup: () => matchupArtGame.draw as Draw,
   breaker: (p) => breakerArtGameFor(rev(p, "brkRev")).draw as Draw,
   pinball: (p) => pinballArtGameForAny(rev(p, "pinRev")).draw as Draw,
   minesweeper: () => drawMinesweeper as Draw,
   mahjong: () => drawMahjong as Draw,
   homerun: () => homerunArtGame.draw as Draw,
-  bastion: (p) => (((p as { bastionRev?: number }).bastionRev ?? 1) >= 2 ? bastionTankArtGameFor((p as { bastionRev?: number }).bastionRev, (p as { level?: unknown }).level).draw : bastionGame.draw) as Draw,
+  bastion: (p) => (((p as { bastionRev?: number }).bastionRev ?? 1) >= BASTION_REV_VALLEY ? drawValley : ((p as { bastionRev?: number }).bastionRev ?? 1) >= 2 ? bastionTankArtGameFor((p as { bastionRev?: number }).bastionRev, (p as { level?: unknown }).level).draw : bastionGame.draw) as Draw,
   freekick: (_p, look) => ((ctx, s, size) => withFreekickLook(look, () => freekickArtGame.draw(ctx, s, size))) as Draw,
   racing: (_p, look) => ((ctx, s, size) => drawRacingArt(ctx, s, size, look)) as Draw,
   freecell: () => freecellArt.draw as Draw,
@@ -114,7 +138,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   pyramid: (_p, look) => ((ctx, s, size) => withCardsLook(look, () => pyramidArt.draw(ctx, s, size))) as Draw,
   golfsol: () => golfSolArt.draw as Draw,
   rummy: (_p, look) => ((ctx, s, size) => withCardsLook(look, () => drawRummy(ctx, s as never, size))) as Draw,
-  nightshift: (p) => nightshiftArtGame(levelOfPuzzle(p)).draw as Draw,
+  nightshift: (p) => nightshiftArtGame(levelOfPuzzle(p), undefined, p.type === "nightshift" ? p.shiftRev : undefined).draw as Draw,
   muggins: () => mugginsArt.draw as Draw,
   curling: (_p, look) => ((ctx, s) => drawCurling(ctx, s, null, look)) as Draw,
   blockfall: () => blockfallArt.draw as Draw,
@@ -127,6 +151,13 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   rally: () => rallyArtGame.draw as Draw,
   slice: () => sliceArtGame.draw as Draw,
   reactor: () => reactorArtGame.draw as Draw,
+  touchdown: (p) => touchdownArtGame(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))).draw as Draw,
+  downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev")).draw as Draw,
+  slipstream: (p) => slipstreamArtGame(levelOfPuzzle(p), rev(p, "slipstreamRev")).draw as Draw,
+  goldrush: (p) => {
+    const first = goldrushArtGame(levelOfPuzzle(p)).draw as Draw;
+    return (ctx, state, size) => (isGoldrush2(state) ? drawGoldrush2(ctx, state, size) : first(ctx, state, size));
+  },
   bubble: () => bubbleArtGame.draw as Draw,
   beat: () => beatArtGame.draw as Draw,
   snake: () => snakeArtGame.draw as Draw,
@@ -138,7 +169,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   burst: (p) => burstArtGameFor(rev(p, "burstRev")).draw as Draw,
   swing: () => swingArtGame.draw as Draw,
   tilt: () => tiltArtGame.draw as Draw,
-  whack: () => whackArtGame.draw as Draw,
+  whack: (p) => (rev(p, "whackRev") === WHACK_REV_AGREED ? whackFairArtGame : whackArtGame).draw as Draw,
   clayshoot: (p) => clayArtGameFor(rev(p, "clayRev"), p.type === "clayshoot" ? p.pullLevel : undefined).draw as Draw,
   // Number polish (#47): the live Tenfall board draws through drawTenDrop on the presentation clock.
   tendrop: () =>
@@ -155,11 +186,36 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   stroop: (p) => colourClashArtGameFor(clashVariantOf(p as never)).draw as Draw,
 };
 
+/** The games whose reveal is their own run picture (24 Dec 2026): no arcade reveal entry, so each names its world here. */
+function ownWorldDrawer(puzzle: PuzzleData): PlaybackDrawer | null {
+  const at = (worldW: number, worldH: number, accent: string, draw: Draw): PlaybackDrawer => {
+    const size = { width: worldW, height: worldH };
+    return { worldW, worldH, accent, draw: (ctx, state) => draw(ctx, state, size) };
+  };
+  const gold = "#F2C75C";
+  if (puzzle.type === "chargebank") return at(CB_WORLD_W, CB_WORLD_H, gold, chargebankArtGame(levelOfPuzzle(puzzle), puzzle.bankRev).draw as Draw);
+  if (puzzle.type === "circuit") return at(CT_WORLD_W, CT_WORLD_H, gold, circuitArtGame(undefined, levelOfPuzzle(puzzle), puzzle.circuitRev).draw as Draw);
+  if (puzzle.type === "divide") {
+    const world = divideWorldAt(puzzle.divideRev);
+    return at(world.w, world.h, gold, divideArtGame(levelOfPuzzle(puzzle), puzzle.divideRev).draw as Draw);
+  }
+  if (puzzle.type === "landing") return at(LL_W, LL_H, gold, (ctx, state) => drawLanding(ctx, state));
+  return null;
+}
+
 /**
  * `look` (wave 2 skins, display only): the replayed player's own skin and card back with the viewer's world theme
  * (useRoundAnalysis builds it from the stored result's look); the default for everything else.
  */
 export function makePlaybackDrawer(puzzle: PuzzleData, look: GameLook = NO_LOOK): PlaybackDrawer | null {
+  // The Storm (stormRev 2) keeps its own run picture for the reveal, so it has no arcade reveal entry: Follow and the
+  // highlights draw it through its own renderer.
+  if (puzzle.type === "storm") {
+    const size = { width: STORM_WORLD_W, height: STORM_WORLD_H };
+    return { worldW: STORM_WORLD_W, worldH: STORM_WORLD_H, accent: "#F2C75C", draw: (ctx, state) => drawStormWatched(ctx, state, size) };
+  }
+  const own = ownWorldDrawer(puzzle);
+  if (own) return own;
   const reveal = ARCADE_REVEAL_RENDERERS[puzzle.type];
   if (!reveal) return null;
   const worldW = reveal.worldW;

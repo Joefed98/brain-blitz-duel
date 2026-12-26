@@ -5,8 +5,8 @@
  */
 import { checkInputEvents, decodeInputEvents, encodeInputEvents, TICKS_PER_SECOND, type ArcadeInputEvent, type InputDiag } from "@/lib/arcade/engine";
 import {
-  flightGame, fpCheckpoint, fpLevelOf, fpTotals, FP_ARROWS, FP_CHECKPOINT_INTERVAL, FP_INPUT_RANGES, FP_RUN_TICKS,
-  type FpCheckpoint, type FpState,
+  flightGame, fpCheckpoint, fpLevelOf, fpSets, BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, fpTotals, FP_ARROWS, FP_CHECKPOINT_INTERVAL, FP_INPUT_RANGES, FP_RUN_TICKS,
+  type FpCheckpoint, type FpSet, type FpState,
 } from "@/lib/arcade/flight10";
 
 export interface Flight10Run {
@@ -46,6 +46,8 @@ export interface Flight10Result {
   xs: number;
   hoops: number;
   calm: number;
+  /** bullRev 11: each set's rings out of 30, X count and grouping. */
+  sets?: Omit<FpSet, "arrows">[];
   finished: boolean;
   endedSeconds: number;
   score: number;
@@ -62,8 +64,8 @@ export interface Flight10Result {
 }
 
 /** The single place a bullRev 10 score is worked out. */
-export function replayFlight10Run(seed: number, raw: string, level?: string | null): Flight10Result {
-  const game = flightGame(fpLevelOf(level));
+export function replayFlight10Run(seed: number, raw: string, level?: string | null, rev: number = BULLSEYE_REV_COMEBACK): Flight10Result {
+  const game = flightGame(fpLevelOf(level), rev);
   const run = decodeFlight10Run(raw);
   const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, FP_RUN_TICKS) : 0;
   const clientLag = endTick > 0 && endTick < FP_RUN_TICKS;
@@ -96,6 +98,7 @@ export function replayFlight10Run(seed: number, raw: string, level?: string | nu
     xs: t.xs,
     hoops: t.hoops,
     calm: t.calm,
+    ...(rev >= BULLSEYE_REV_SETS ? { sets: fpSets(state).map(({ rings, xs, group }) => ({ rings, xs, group })) } : {}),
     finished: state.ended === 1,
     endedSeconds: Math.round((reached / TICKS_PER_SECOND) * 10) / 10,
     score,

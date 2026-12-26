@@ -248,7 +248,8 @@ section("The help and intro say what changed");
     const h = PUZZLE_INSTRUCTIONS[type as keyof typeof PUZZLE_INSTRUCTIONS] as { goal: string; how: { action: string; detail: string }[] };
     return `${h.goal} ${h.how.map((x) => `${x.action} ${x.detail}`).join(" ")}`;
   };
-  ok(/drag further for a faster shot/i.test(text("bubble")) && /same path/.test(text("bubble")) && /86 bubbles/.test(text("bubble")), "Coral Pop's help explains the fast shot and the 86-bubble reef");
+  // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): the reef hangs from roots, its size the seed's own.
+  ok(/drag further for a faster shot/i.test(text("bubble")) && /same path/.test(text("bubble")) && /Coral roots on the ceiling hold the reef up/.test(text("bubble")), "Coral Pop's help explains the fast shot and the coral roots");
   ok(/pot moves between levels/i.test(text("inkbridge")), "Rainbow Bridge's help says the pot moves between levels");
   ok(/treasure chest/i.test(text("matchup")) && /Bring chests down/.test(text("matchup")) && /swap it with a neighbour/.test(text("matchup")), "Gemstone's intro and help explain how to bring the treasure chest down");
   const intro = (type: string) => (PUZZLE_INSTRUCTIONS[type as keyof typeof PUZZLE_INSTRUCTIONS] as { how: { helpOnly?: boolean }[] }).how.filter((x) => !x.helpOnly).length;

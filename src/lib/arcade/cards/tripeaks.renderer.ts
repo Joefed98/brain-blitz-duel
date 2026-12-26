@@ -12,11 +12,13 @@ import { arcadeFx, type ArcadeFxSpec } from "../arcadeFx.renderer";
 import { finishPlaqueAge } from "../finishPlaque.renderer";
 import { reducedMotion } from "../art.renderer";
 import { tableFinish, tableStats, tableSlot } from "./table.renderer";
+import { cardLabel } from "./cards";
 import { CARD_FONT } from "./cards.renderer";
 import { CardLayer, CardMotion, drawRealCard, drawTableFelt } from "./realArt.renderer";
 import { arcPoint, drawSparks, FxTimeline } from "./cardsFx.renderer";
 import { roundRect } from "./cards.renderer";
-import { TP_CARDS, TP_INPUT_HINT, TP_INPUT_TAP, TP_INPUT_UNDO, TP_LV_EASY, TP_STOCK, TP_STOCK_PILE, tpFree, tpGlows, tpHintButtonOn, tpHintsLeft, tpPack, tpPlayable, tpUndosLeft, tripeaksGameAt, type TpState } from "./tripeaks";
+import { summitCanPark, summitPark, summitParkPlays, TP_CARDS, TP_INPUT_HINT, TP_INPUT_PARK, TP_INPUT_TAP, TP_INPUT_UNDO, TP_LV_EASY, TP_PARK_PILE, TP_REV_PARK, TP_STOCK, TP_STOCK_PILE, tpFree, tpGlows, tpHintButtonOn, tpHintsLeft, tpPack, tpPlayable, tpUndosLeft, tripeaksGameAt, type TpState } from "./tripeaks";
+import { drawTripeaksSigned, type SummitTable } from "./tripeaksSigned.renderer";
 import { tpHintMove } from "./tripeaksSolver";
 import { drawCardButton, inButton, type CardButtonBox } from "./cardButtons.renderer";
 
@@ -64,8 +66,20 @@ export function tpCardBox(i: number, w = TP_CARD_W) {
   return { x: MARGIN + u * pitch, y: ROW_Y0 + row * (PEAK_HEIGHT - h) / 3, w, h, row };
 }
 
+/** tripeaksRev 8's parked card, in the margin beside the stock (its art, and a hit area of 44 px on a 375 px phone). */
+export const TP_PARK_BOX = { x: 4, y: TP_PILE_Y + 48, w: 50, h: 74 } as const;
+/** The park's button, under the pair. */
+export const TP_PARK_BUTTON: CardButtonBox = { x: TP_WORLD_W / 2 - 105, y: BTN_Y, w: 210, h: 46 };
+const overPark = (x: number, y: number) => x <= TP_PARK_BOX.x + TP_PARK_BOX.w + 4 && y >= TP_PARK_BOX.y - 14 && y <= TP_PARK_BOX.y + TP_PARK_BOX.h + 14;
+/** Whether a card of the peaks (or the parked card) can be picked up. */
+export function tpHolds(state: TpState, hit: number): boolean {
+  return hit === TP_PARK_PILE ? (state.parked ?? -1) >= 0 : hit >= 0 && hit < TP_CARDS && tpFree(state, hit);
+}
+const tpHeldBox = (i: number, width?: number) => (i === TP_PARK_PILE ? TP_PARK_BOX : tpCardBox(i, width));
+
 /** What a tap at a point hits: a peak card's index, TP_STOCK_PILE, or -1 (covered cards are under the ones drawn over them). */
 export function tpHit(state: TpState, x: number, y: number, width = TP_CARD_W): number {
+  if (summitPark(state) && (state.parked ?? -1) >= 0 && overPark(x, y)) return TP_PARK_PILE;
   for (let i = TP_CARDS - 1; i >= 0; i--) {
     if (state.cleared[i]) continue;
     const b = tpCardBox(i, width);
@@ -95,6 +109,12 @@ export interface TpView {
   lastTry?: number;
   /** The difficulty levels: the level button held (its input kind), 0 for none. */
   button?: number;
+  /** tripeaksRev 8: the next exposed card tapped is parked. */
+  parking?: boolean;
+  /** tripeaksRev 8's signed table as last drawn, when things on it changed, and whether a frame has been drawn. */
+  table?: SummitTable;
+  marks?: Map<string, { value: number; at: number }>;
+  drawn?: boolean;
   seen?: { run: number; turns: number; peaks: number; rejects: number; ended: number; tick: number; top: number };
 }
 
@@ -109,12 +129,20 @@ export function tpCancelPointer(view: TpView): void {
   view.button = 0;
 }
 
+/** tripeaksRev 8's button pressed: start or stop parking, or play the parked card (its input), else null. */
+export function tpParkPress(state: TpState, view: TpView): { k: number; a: number; b: number; c: number } | null {
+  if (!summitPark(state) || state.ended !== 0) return null;
+  if (!state.parkUsed) view.parking = !view.parking;
+  else if (summitParkPlays(state)) return { k: TP_INPUT_TAP, a: TP_PARK_PILE, b: 0, c: 0 };
+  return null;
+}
+
 /** Resolve a table gesture against the last painted layout. */
 export function tpCardPointer(state: TpState, view: TpView, kind: "down" | "move" | "up", x: number, y: number) {
   if (kind === "down") {
     const hit = tpHit(state, x, y, view.peakWidth);
     // A covered back consumes the hit. Never select it or search through it.
-    if (hit !== TP_STOCK_PILE && (hit < 0 || !tpFree(state, hit))) {
+    if (hit !== TP_STOCK_PILE && !tpHolds(state, hit)) {
       tpCancelPointer(view);
       return null;
     }
@@ -125,14 +153,14 @@ export function tpCardPointer(state: TpState, view: TpView, kind: "down" | "move
   const s = view.start;
   if (!s) return null;
   // A queued action (e.g. Undo) can cover the card between pointer events.
-  if (s.hit !== TP_STOCK_PILE && !tpFree(state, s.hit)) {
+  if (s.hit !== TP_STOCK_PILE && !tpHolds(state, s.hit)) {
     tpCancelPointer(view);
     return null;
   }
   if (kind === "move") {
     if (!s.moved && s.hit !== TP_STOCK_PILE && Math.hypot(x - s.x, y - s.y) > 10) {
       s.moved = true;
-      const b = tpCardBox(s.hit, view.peakWidth);
+      const b = tpHeldBox(s.hit, view.peakWidth);
       view.drag = { index: s.hit, x, y, ox: s.x - b.x, oy: s.y - b.y };
     }
     if (view.drag) {
@@ -146,6 +174,11 @@ export function tpCardPointer(state: TpState, view: TpView, kind: "down" | "move
   view.drag = null;
   // The card tried (stage 2: a refused one leans to the discard and back; display only).
   view.lastTry = s.hit;
+  // tripeaksRev 8: a card tapped while parking, or dropped on the park, is parked.
+  if (summitPark(state) && summitCanPark(state, s.hit) && (s.moved ? overPark(x, y) : view.parking)) {
+    view.parking = false;
+    return { k: TP_INPUT_PARK, a: s.hit, b: 0, c: 0 };
+  }
   // A tap plays (or turns the stock); a drag plays only when dropped on the discard.
   if (!s.moved || tpOverDiscard(x, y)) return { k: TP_INPUT_TAP, a: s.hit, b: 0, c: 0 };
   return null;
@@ -176,6 +209,12 @@ export const TRIPEAKS_FX: ArcadeFxSpec<TpState> = {
 };
 
 export function drawTripeaks(ctx: CanvasRenderingContext2D, state: TpState, size: CanvasSize, view?: TpView): void {
+  // tripeaksRev 8 is drawn to the signed look (24 Dec 2026); every older stamp keeps the table below.
+  if (summitPark(state)) {
+    drawTripeaksSigned(ctx, state, size, view);
+    if (view) view.drawn = true;
+    return;
+  }
   arcadeFx(ctx, TRIPEAKS_FX, state, () => drawTripeaksWorld(ctx, state, size, view), size);
   // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
   if (view && tripeaksShowsFinish(state)) drawTripeaksFinish(ctx, state, size);
@@ -207,13 +246,14 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   const W = TP_WORLD_W;
   ctx.save();
   ctx.scale(size.width / W, size.height / TP_WORLD_H);
-  drawTableFelt(ctx, W, TP_WORLD_H, state.lv ? BTN_Y - 8 : TP_WORLD_H - 7);
+  drawTableFelt(ctx, W, TP_WORLD_H, state.lv || summitPark(state) ? BTN_Y - 8 : TP_WORLD_H - 7);
   const cards = new CardLayer(ctx, view?.motion ?? null);
   noticeTripeaks(state, view);
   const nudge = view?.fx?.at<number>("nudge") ?? null;
 
-  const left = TP_STOCK - state.stockPos;
-  tableStats(ctx, W, [["CLEARED", `${state.clearedCount}/${TP_CARDS}`], ["STOCK", String(left)],
+  const park = summitPark(state);
+  const left = (park ? state.stock.length : TP_STOCK) - state.stockPos;
+  tableStats(ctx, W, park ? [["CLEARED", `${state.clearedCount}/${TP_CARDS}`], ["DRAWN", String(state.turns)], ["STOCK PAR", String(state.stockPar)]] : [["CLEARED", `${state.clearedCount}/${TP_CARDS}`], ["STOCK", String(left)],
     state.stockPar === undefined ? ["PEAKS", `${state.peaks}/3`] : ["PAR", String(state.stockPar)]]);
 
   // Show the full stock tap and discard drop regions, including their existing padding.
@@ -234,11 +274,17 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   ctx.font = `700 14px ${CARD_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(`STOCK ${left}`, TP_STOCK_X + TP_PILE_W / 2, TP_PILE_Y - 23);
+  ctx.fillText(park && left > 0 ? `NEXT · ${left} left` : `STOCK ${left}`, TP_STOCK_X + TP_PILE_W / 2, TP_PILE_Y - 23);
   ctx.fillText("DISCARD", TP_DISCARD_X + TP_PILE_W / 2, TP_PILE_Y - 14);
 
   // The stock: up to three backs; the next card is noted at the stock so a turn slides it from there.
-  if (left > 0) {
+  if (park && left > 0) {
+    // tripeaksRev 8: the next stock card can be read, dimmed; the rest are backs under it.
+    const next = state.stock[state.stockPos]!;
+    for (let k = Math.min(3, left) - 1; k >= 1; k--) cards.card(-100 - k, -1, stockX + k * 2, pileY - k * 2, pileW, pileH, { down: true });
+    const held = view?.pressed === TP_STOCK_PILE;
+    cards.card(next, next, stockX, pileY, pileW, pileH, { dim: state.ended === 0 ? TP_NEXT_DIM : 0.58, glow: held ? 1 : 0, lift: held ? 0.6 : 0 });
+  } else if (left > 0) {
     for (let k = Math.min(3, left) - 1; k >= 0; k--) cards.card(-100 - k, -1, stockX + k * 2, pileY - k * 2, pileW, pileH, { down: true, glow: k === 0 && view?.pressed === TP_STOCK_PILE ? 1 : 0, lift: k === 0 && view?.pressed === TP_STOCK_PILE ? 0.6 : 0 });
     view?.motion?.seed(state.stock[state.stockPos]!, stockX, pileY, true);
   } else tableSlot(ctx, stockX, pileY, pileW, pileH, -1, "EMPTY");
@@ -266,7 +312,7 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   if (d && d.under >= 0 && d.under !== state.top) cards.card(d.under, d.under, discardX, pileY, pileW, pileH);
   const fresh = state.lastTick > 0 ? Math.max(0, 1 - (state.tick - state.lastTick) / 16) : 0;
 
-  const drag = view?.drag && tpFree(state, view.drag.index) ? view.drag : null;
+  const drag = view?.drag && tpHolds(state, view.drag.index) ? view.drag : null;
   const hint = tpHintShown(state, view);
   if (hint && hint.move === TP_STOCK_PILE) drawHintRing(ctx, TP_STOCK_X - 4, TP_PILE_Y - 10, TP_PILE_W + 14, TP_PILE_H + 14, hint.glow);
   ctx.save();
@@ -299,13 +345,16 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
       nx = (dx / d) * push;
       ny = (dy / d) * push;
     }
+    const parkable = park && view?.parking && summitCanPark(state, i);
     cards.card(state.tab[i]!, state.tab[i]!, b.x + nx, b.y + ny, b.w, b.h, {
-      down: !free,
-      dim: tripeaksShowsFinish(state) ? 0.58 : 0,
-      glow: up ? 1 : Math.max(playable ? 0.7 : 0, hint && hint.move === i ? hint.glow : 0),
+      // tripeaksRev 8: a covered card lies face up, dimmed, so its rank can be read.
+      down: !free && !park,
+      dim: tripeaksShowsFinish(state) ? 0.58 : free ? 0 : park ? TP_COVERED_DIM : 0,
+      glow: up || parkable ? 1 : Math.max(playable ? 0.7 : 0, hint && hint.move === i ? hint.glow : 0),
       lift: up ? 1 : 0,
     }, nx !== 0 || ny !== 0);
   }
+  if (park) drawPark(ctx, cards, state, view, drag?.index === TP_PARK_PILE);
   cards.card(state.top, state.top, discardX, pileY, pileW, pileH, { glow: fresh * 0.9 });
   cards.flush();
   if (view?.fx) drawTripeaksFx(ctx, state, view.fx, width);
@@ -337,17 +386,50 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   }
 
   if (drag) {
-    const b = tpCardBox(drag.index, width);
+    const b = tpHeldBox(drag.index, width);
+    const card = state.tab[drag.index === TP_PARK_PILE ? state.parked! : drag.index]!;
     const lifted = new CardLayer(ctx, view?.motion ?? null);
-    lifted.card(state.tab[drag.index]!, state.tab[drag.index]!, drag.x - drag.ox, drag.y - drag.oy - 4, b.w, b.h, { glow: 1, lift: 1 }, true);
+    lifted.card(card, card, drag.x - drag.ox, drag.y - drag.oy - 4, b.w, b.h, { glow: 1, lift: 1 }, true);
   }
   ctx.restore();
   if (state.lv) drawLevelButtons(ctx, state, view);
+  if (park) drawParkButton(ctx, state, view);
   ctx.restore();
 }
 
+/** tripeaksRev 8: how far a covered peak card and the next stock card are dimmed; their ranks stay readable. */
+const TP_COVERED_DIM = 0.42;
+const TP_NEXT_DIM = 0.3;
+
+/** tripeaksRev 8's park: the parked card, or its empty place. */
+function drawPark(ctx: CanvasRenderingContext2D, cards: CardLayer, state: TpState, view: TpView | undefined, dragged: boolean): void {
+  const b = TP_PARK_BOX;
+  ctx.fillStyle = "rgba(246,235,208,0.75)";
+  ctx.font = `700 13px ${CARD_FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("PARK", b.x + b.w / 2, b.y - 11);
+  tableSlot(ctx, b.x, b.y, b.w, b.h);
+  if ((state.parked ?? -1) < 0 || dragged) return;
+  const card = state.tab[state.parked!]!;
+  const held = view?.pressed === TP_PARK_PILE;
+  const glow = held ? 1 : state.ended === 0 && summitParkPlays(state) && tpGlows(state) ? 0.7 : 0;
+  cards.card(card, card, b.x, b.y, b.w, b.h, { dim: tripeaksShowsFinish(state) ? 0.58 : 0, glow, lift: held ? 1 : 0 });
+}
+
+/** The words on the park's button. */
+export function tpParkText(state: TpState, parking = false): string {
+  if (!state.parkUsed) return parking ? "Tap a card to park" : "Park a card (1 left)";
+  return (state.parked ?? -1) >= 0 ? `Play parked ${cardLabel(state.tab[state.parked!]!)}` : "Park used";
+}
+
+function drawParkButton(ctx: CanvasRenderingContext2D, state: TpState, view?: TpView): void {
+  const live = state.ended === 0 && (!state.parkUsed || summitParkPlays(state));
+  drawCardButton(ctx, TP_PARK_BUTTON, "none", tpParkText(state, view?.parking), { wood: true, live, held: view?.button === TP_INPUT_PARK || Boolean(view?.parking) });
+}
+
 /** Starts stage 2's effects from what changed since the last frame (display only; the live stage's view alone). */
-function noticeTripeaks(state: TpState, view?: TpView): void {
+export function noticeTripeaks(state: TpState, view?: TpView): void {
   const fx = view?.fx;
   if (!view || !fx) return;
   const seen = view.seen;
@@ -358,6 +440,7 @@ function noticeTripeaks(state: TpState, view?: TpView): void {
   if (state.turns > seen.turns && seen.run >= 2) fx.start("crumble", 520, Math.min(10, seen.run));
   // A peak's top card: it flies up from its peak with a sparkle (the card itself still lands on the discard).
   if (state.peaks > seen.peaks && state.lastPlay >= 0 && state.lastPlay < 3) fx.start("peak", 700, { index: state.lastPlay, card: state.top });
+  if (state.parkUsed || state.ended) view.parking = false;
   if (state.rejects > seen.rejects && (view.lastTry ?? -1) >= 0 && (view.lastTry ?? -1) < TP_CARDS) fx.start("nudge", 300, view.lastTry);
   if (state.ended === 1 && seen.ended !== 1) for (let p = 0; p < 3; p++) fx.start(`light${p}`, 800, p, p * 260);
 }
@@ -419,6 +502,7 @@ export function tpLevelButtons(state: Pick<TpState, "lv"> & { rev?: number }): r
 }
 /** The level button under a point (its input kind), 0 for none. */
 export function tpButtonHit(state: Pick<TpState, "lv"> & { rev?: number }, x: number, y: number): number {
+  if (state.rev === TP_REV_PARK) return inButton(TP_PARK_BUTTON, x, y) ? TP_INPUT_PARK : 0;
   for (const b of tpLevelButtons(state)) if (inButton(b.box, x, y)) return b.kind;
   return 0;
 }

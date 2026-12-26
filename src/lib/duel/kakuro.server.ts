@@ -16,7 +16,7 @@
  */
 import { seededRng, type SeededRng } from "./seededRng";
 import { kakuroRuns, kakuroSolvedGrid, type KakuroRun } from "./kakuro";
-import { KAKURO_SIZE, type KakuroClue, type KakuroPuzzleData } from "./types";
+import { KAKURO_SIZE, type KakuroClue, type KakuroPuzzleData, type KakuroSupply } from "./types";
 import type { KakuroLevelSettings } from "./numberLevels";
 
 export const KAKURO_WHITE_MIN = 19;
@@ -78,7 +78,7 @@ interface Solver {
   white: number[];
 }
 
-function solverOf(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "clues">): Solver {
+export function solverOf(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "clues">): Solver {
   const runs = kakuroRuns(puzzle);
   const cellRuns = new Map<number, number[]>();
   runs.forEach((run, i) => {
@@ -179,6 +179,38 @@ export function searchKakuro(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "
   };
   walk(values, masks);
   return out;
+}
+
+/** Every solution, or null past `limit` of them (kakuroRev 4's deals pick the supply that leaves one). */
+export function kakuroSolutions(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "clues">, limit: number): number[][] | null {
+  const s = { runs: kakuroRuns(puzzle) };
+  const out: number[][] = [];
+  const walk = (vals: number[], ms: number[]): boolean => {
+    if (!propagate(s, vals, ms)) return true;
+    let best = -1;
+    let bestN = 10;
+    for (const c of puzzle.white) {
+      if (vals[c]) continue;
+      const n = popcount(ms[c]!);
+      if (n < bestN) {
+        bestN = n;
+        best = c;
+      }
+    }
+    if (best < 0) {
+      out.push(vals);
+      return out.length <= limit;
+    }
+    for (let d = 1; d <= 9; d++) {
+      if (!(ms[best]! & (1 << d))) continue;
+      const v2 = [...vals];
+      v2[best] = d;
+      if (!walk(v2, [...ms])) return false;
+    }
+    return true;
+  };
+  const n = puzzle.size * puzzle.size;
+  return walk(new Array<number>(n).fill(0), new Array<number>(n).fill(FULL)) ? out : null;
 }
 
 /** Solutions up to `limit` (2 proves uniqueness). */
@@ -289,14 +321,14 @@ const LOW = [1, 1, 1, 2, 2, 2, 3, 3, 4, 5];
 const HIGH = [9, 9, 9, 8, 8, 8, 7, 7, 6, 5];
 
 /** Digits already in a cell's runs (bitmask, digits as bits 1–9), the cell itself left out. */
-function usedAround(s: Solver, values: readonly number[], cell: number): number {
+export function usedAround(s: Solver, values: readonly number[], cell: number): number {
   let used = 0;
   for (const ri of s.cellRuns.get(cell) ?? []) for (const c of s.runs[ri]!.cells) if (c !== cell && values[c]) used |= 1 << values[c]!;
   return used;
 }
 
 /** A fill with no digit twice in any run, each run leaning low or high at random; null after a dead end. */
-function leaningFill(rng: SeededRng, s: Solver, size: number): number[] | null {
+export function leaningFill(rng: SeededRng, s: Solver, size: number): number[] | null {
   const lean = s.runs.map(() => rng.below(2));
   const values = new Array<number>(size * size).fill(0);
   for (const cell of s.white) {
@@ -314,7 +346,7 @@ function leaningFill(rng: SeededRng, s: Solver, size: number): number[] | null {
 }
 
 /** Runs read from the layout alone (every run, sums unknown), for filling before the clues exist. */
-function layoutPuzzle(size: number, white: number[]): Pick<KakuroPuzzleData, "size" | "white" | "clues"> {
+export function layoutPuzzle(size: number, white: number[]): Pick<KakuroPuzzleData, "size" | "white" | "clues"> {
   const ones = new Array<number>(size * size).fill(1);
   return { size, white, clues: kakuroClueCells(size, white, ones) };
 }
@@ -368,7 +400,7 @@ export function generateKakuro(seed: number): KakuroPuzzleData {
 /* ------------------------------------------------------------------ levels (stage 3, 15 Nov 2026) */
 
 /** kakuroLayoutWhite with the level's own white band (and, D2, its own rows down: the rows past them black). */
-function levelLayoutWhite(size: number, black: ReadonlySet<number>, min: number, max: number, rows = size): number[] | null {
+export function levelLayoutWhite(size: number, black: ReadonlySet<number>, min: number, max: number, rows = size): number[] | null {
   const isWhite = (r: number, c: number) => r > 0 && c > 0 && r < rows && c < size && !black.has(r * size + c);
   const white: number[] = [];
   for (let r = 1; r < rows; r++)
@@ -410,6 +442,40 @@ function levelLayout(rng: SeededRng, settings: FullKakuroLevel): number[] {
   throw new Error(`Kakuro: no ${size} × ${size} layout found`);
 }
 
+/** One restricted digit weighed over the open squares (see kakuroPersonSolve); true when it narrowed one. */
+function weighSupply(x: KakuroSupply, white: readonly number[], values: readonly number[], masks: Map<number, number>, needs: readonly { open: number[]; always: number }[]): boolean {
+  const bit = 1 << x.digit;
+  const left = x.copies - white.filter((c) => values[c] === x.digit).length;
+  const can = white.filter((c) => !values[c] && masks.get(c)! & bit);
+  let changed = false;
+  const drop = (cells: readonly number[]) => {
+    for (const c of cells) {
+      masks.set(c, masks.get(c)! & ~bit);
+      changed = true;
+    }
+  };
+  if (left <= 0) {
+    drop(can);
+    return changed;
+  }
+  if (can.length === left) {
+    for (const c of can) if (masks.get(c) !== bit) {
+      masks.set(c, bit);
+      changed = true;
+    }
+    return changed;
+  }
+  const must = needs.filter((n) => n.always & bit).map((n) => n.open.filter((c) => masks.get(c)! & bit));
+  if (left === 1) for (const run of must) drop(can.filter((c) => masks.get(c)! & bit && !run.includes(c)));
+  if (left === 2)
+    for (let i = 0; i < must.length; i++)
+      for (let j = i + 1; j < must.length; j++) {
+        if (must[i]!.some((c) => must[j]!.includes(c))) continue;
+        drop(can.filter((c) => masks.get(c)! & bit && !must[i]!.includes(c) && !must[j]!.includes(c)));
+      }
+  return changed;
+}
+
 /**
  * The person-like solver (Joe's rule: Expert must be humanly possible): no guessing, only what a person reads off the
  * board, run by run. For each run it lists the ways the run's open squares can still be filled with distinct digits
@@ -417,15 +483,23 @@ function levelLayout(rng: SeededRng, settings: FullKakuroLevel): number[] {
  * (a unique combination, a digit only one square can take, a single candidate), and places a square left with one
  * digit; it repeats until nothing changes. `round` is the pass each square was placed in (1 = straight off the clues),
  * which the fairness kit reads as how long a person takes to see it.
+ *
+ * kakuroRev 4 (a supply): an unavailable digit is out from the start, and after each pass the supply is weighed as a
+ * person would: a digit whose copies are all placed goes from every open square; when only as many squares can still
+ * take it as copies are left, they do; and when the runs that can't do without it need every copy, no other square has it.
  */
-export function kakuroPersonSolve(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "clues">): { solved: boolean; values: number[]; round: number[] } {
+export function kakuroPersonSolve(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "clues" | "supply">): { solved: boolean; values: number[]; round: number[] } {
   const s = solverOf(puzzle);
   const values = new Array<number>(puzzle.size * puzzle.size).fill(0);
   const round = new Array<number>(puzzle.size * puzzle.size).fill(0);
-  const masks = new Map<number, number>(s.white.map((c) => [c, FULL]));
+  const supply = puzzle.supply ?? [];
+  const none = supply.reduce((m, x) => (x.copies === 0 ? m & ~(1 << x.digit) : m), FULL);
+  const masks = new Map<number, number>(s.white.map((c) => [c, none]));
   for (let pass = 1; pass <= 200; pass++) {
     let changed = false;
     const placedThisPass: number[] = [];
+    /** Each run's open squares and the digits every way to fill them uses. */
+    const needs: { open: number[]; always: number }[] = [];
     for (const run of s.runs) {
       const open = run.cells.filter((c) => !values[c]);
       if (!open.length) continue;
@@ -437,9 +511,11 @@ export function kakuroPersonSolve(puzzle: Pick<KakuroPuzzleData, "size" | "white
       }
       const seen = open.map(() => 0);
       const pick = new Array<number>(open.length).fill(0);
+      let always = FULL;
       const walk = (i: number, left: number, usedNow: number): boolean => {
         if (i === open.length) {
           if (left !== 0) return false;
+          always &= usedNow & ~used;
           for (let k = 0; k < open.length; k++) seen[k]! |= 1 << pick[k]!;
           return true;
         }
@@ -460,7 +536,9 @@ export function kakuroPersonSolve(puzzle: Pick<KakuroPuzzleData, "size" | "white
           changed = true;
         }
       });
+      if (supply.length) needs.push({ open, always });
     }
+    for (const x of supply) if (weighSupply(x, s.white, values, masks, needs)) changed = true;
     for (const c of s.white) {
       if (values[c]) continue;
       const m = masks.get(c)!;

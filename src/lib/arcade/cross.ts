@@ -25,6 +25,7 @@ import {
 import { BAND_STRICT_MARK, bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 import { roundMaxFor } from "../duel/roundMax";
 import { stdBandParts, stdCappedPenalty, stdLine, stdLivesCharged, stdTotal, type StdBreakdown, type StdSpec } from "./arcadeStandard";
+import { cargoBandParts, crossCargoGameFor, CROSS_REV_CARGO, type CargoFields } from "./crossCargo";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 
 /* ============================== Constants ============================== */
@@ -245,6 +246,8 @@ export interface CrossLane {
   closed?: number[];
   /** crossRev 3 cyclists (and crossRev 9 motorbikes) only: each rider's start within the period (blockW wide each). */
   offsets?: number[];
+  /** crossRev 18 only: the bay (0–4) each ship in the cycle carries cargo for (crossCargo.ts). */
+  syms?: number[];
   /** +1 moves right, −1 moves left. */
   dir: number;
   /** Fixed-point units a tick. */
@@ -824,6 +827,8 @@ export interface CrossState extends BandFields {
   /** crossRev 15 (Overcharge, stage 12 O2): the run's seeded window and the rows and crossings it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
+  /** crossRev 18 only: the cargo run (crossCargo.ts). */
+  cargo?: CargoFields;
 }
 
 function init(seed: number): CrossState {
@@ -1191,6 +1196,10 @@ export function crossCheckpoint(state: CrossState): CrossCheckpoint {
   }
   if(state.retro) for(const n of [state.retro,state.riding,state.drift,state.fast,state.lastFast,state.dock])
     checksum=Math.imul(checksum ^ (n??0),0x01000193)>>>0;
+  // crossRev 18 folds the cargo run in last, so every earlier checksum is unchanged.
+  if (state.cargo)
+    for (const n of Object.values(state.cargo))
+      checksum = Math.imul(checksum ^ n, 0x01000193) >>> 0;
   if (state.fastPar !== undefined)
     for (const n of [state.fastPar, state.fastPool, state.fastHitWait, state.tripHitWait])
       checksum = Math.imul(checksum ^ (n ?? 0), 0x01000193) >>> 0;
@@ -1405,6 +1414,7 @@ const crossRev3Game: ArcadeGame<CrossState, ArcadeInputEvent | null> = {
 
 /** Takes puzzle.crossRev (2 or 3); anything else is the original traffic. */
 export function crossGameFor(rev?: number | null, level?: Level | null): ArcadeGame<CrossState, ArcadeInputEvent | null> {
+  if (rev === CROSS_REV_CARGO) return crossCargoGameFor(level);
   if (isCrossDockRev(rev)) {
     return crossDockGame(level, rev === CROSS_REV_FAST);
   }
@@ -1445,6 +1455,7 @@ export const CROSS_REV_BAND = 4;
 export const CROSS_BAND_CURVE = bandCurve([0, 41, 50, 59, 66, 77], [0, 70, 100, 125, 145, 150]);
 
 export function crossBandParts(state: CrossState): BandParts {
+  if (state.cargo) return cargoBandParts(state);
   if (state.flow) return crossFlowParts(state);
   if (state.std) return crossStdParts(state);
   if (state.wide) return crossExpandParts(state);
@@ -2013,7 +2024,7 @@ function crossOverchargeFor(level?: Level | null): ArcadeGame<CrossState, Arcade
 export const CROSS_REV_RETRO = 16;
 export const CROSS_REV_FAST = 17;
 export function isCrossDockRev(rev?: number | null) {
-  return rev === CROSS_REV_RETRO || rev === CROSS_REV_FAST;
+  return rev === CROSS_REV_RETRO || rev === CROSS_REV_FAST || rev === CROSS_REV_CARGO;
 }
 
 // One point per started second past par. Never debit another scoring pool.

@@ -12,6 +12,7 @@ import { useClock } from "@/components/app/useClock";
 import { betaValue } from "@/lib/beta/betaValues";
 import { readRoomHistory, type RoomRecord } from "@/lib/duel/deviceHistory";
 import { ordinal } from "@/lib/duel/ordinal";
+import { ptsLabel } from "@/lib/duel/resultPresentation";
 import {
   publicRoomCodes,
   scheduledGames,
@@ -33,7 +34,10 @@ import { CompeteBoards } from "@/components/leaderboards/CompeteBoards";
 import { useTournamentsAccess } from "@/components/nav/navigation";
 import { useRatedStatus } from "@/lib/rated/ratedApi";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
-import { Button } from "@/design/components";
+import { FeedPanel } from "@/components/feed/FeedRows";
+import { useAccount } from "@/lib/account/accountApi";
+import { useFeed } from "@/lib/feed/useFeed";
+import { MoreLink } from "@/components/app/MoreLink";
 
 export const Route = createFileRoute("/tournaments")({
   ssr: false,
@@ -197,9 +201,10 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
                   </FitText>
                   <FitText className="jz-row-sub">
                     {ukDay(r.at, now)}, {place}
+                    {r.placing === undefined ? "" : `, ${r.points.toLocaleString("en-GB")} on score`}
                   </FitText>
                 </span>
-                <span className="jz-points">{r.points.toLocaleString("en-GB")}</span>
+                <span className="jz-points">{r.placing === undefined ? r.points.toLocaleString("en-GB") : ptsLabel(r.placing)}</span>
               </li>
             );
           })}
@@ -211,6 +216,9 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
   const rated = useRatedStatus();
   // Stage 10 PR 10.4: the page's soft wash in a placed player's tier colour; none in placement or without ranked play.
   const tier = washTier(rated?.standing);
+  // The event feed's newest four (docs/event-feed.md), under the standing.
+  const account = useAccount();
+  const { feed } = useFeed(account.kind === "unknown" ? undefined : account.kind === "account" ? account.userId : null);
   const section = tournamentsSection(!soon, hub !== null);
   const openTiers = () => {
     recordRatedEvent({ event: "tier_ladder_viewed", from: "home" });
@@ -236,9 +244,9 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
       title="Compete"
       headerAction={
         rated ? (
-          <Button variant="secondary" size={44} onClick={openTiers} data-compete-tiers>
+          <MoreLink onClick={openTiers} data-compete-tiers="">
             Tiers
-          </Button>
+          </MoreLink>
         ) : hub ? (
           <span className="jz-beta-pill">Beta</span>
         ) : undefined
@@ -249,17 +257,20 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
         {/* 1. The standing (stage 10 PR 10.4): the rated ladder where rated play is open, else the calm panel. */}
         <StandingPanel rated={rated} />
 
+        <FeedPanel feed={feed} now={now} />
+
         {/* 2. Tournaments: for a player with tournaments the strip of live and coming events (the week's rows under
             "All n"), else the calm card; any scheduled public game follows as before. */}
         {hub ? <TournamentHubSections hub={hub}
             heading="Tournaments"
             headingRight={<ScheduleToggle count={scheduleCount(hub)} open={scheduleOpen} onToggle={() => setScheduleOpen((o) => !o)} />}
-            strip={<TournamentsStrip hub={hub} onOpen={openEvent} />}
+            strip={<TournamentsStrip hub={hub} onOpen={openEvent} scheduleOpen={scheduleOpen} onSchedule={scheduleCount(hub) > 0 ? () => setScheduleOpen((o) => !o) : undefined} />}
             scheduleOpen={scheduleOpen}
             compact={!!rated}
             onOpen={openEvent}
             onRemind={(id, on) => void remind(id, on)}
-            upcoming={<>{nextSection}{laterSection}{noneSection}</>}
+            // The "no public games" card belongs to the full week, not the front (the platform Final).
+            upcoming={<>{nextSection}{laterSection}{noneSection ? <div hidden={!scheduleOpen && scheduleCount(hub) > 0}>{noneSection}</div> : null}</>}
             results={resultsList}
             resultsEmpty={hub.entries.length === 0 ? resultsEmpty : undefined}
           /> : section === "calm" ? (

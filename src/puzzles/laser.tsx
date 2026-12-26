@@ -1,7 +1,8 @@
+import { usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { Button } from "@/components/ui/button";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 
@@ -14,6 +15,7 @@ import {
   decodeLaserAnswer,
   encodeLaserAnswer,
   flipMirror,
+  isGlass,
   isSplitter,
   laserShotsOf,
   traceBeam,
@@ -66,6 +68,12 @@ import {
   useLaserPieceFx,
 } from "@/components/puzzles/pattern/laserFx";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
+import { PlayCount } from "@/components/frame/Placement";
+import { clockOutcome, LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
+import { LIGHT_FINISH_MS, LightFit, LightTool } from "@/components/puzzles/pattern/looks/lightLook";
+import { lightLine } from "@/components/puzzles/pattern/looks/boxLines";
+import { LightBox } from "@/components/puzzles/pattern/looks/lightBox";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { LaserFinishLayer, LaserFinishTiles, laserBeamPoints, laserFinishMs, useLaserFinishFx, type LaserFinish } from "@/components/puzzles/pattern/laserFinish";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { useSolveMoment } from "@/lib/fx/patternFx";
@@ -75,6 +83,7 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 
 const GOLD = "var(--primary)";
+const NO_CELLS: number[] = [];
 
 export { directionalChevronPoints };
 
@@ -186,7 +195,10 @@ export function LaserBoard({
   marks = null,
   beamDrawing = false,
   finish = null,
+  last = null,
 }: {
+  /** laserRev 5: the last shot's beam, kept faintly until the next one. */
+  last?: BeamTrace | null;
   source: number;
   dir: BeamDir;
   gems: number[];
@@ -281,7 +293,7 @@ export function LaserBoard({
         {Array.from({ length: cols * rows }, (_, cell) => {
           if (wall.has(cell)) return <div key={cell} aria-label="Wall" className="laser-block rounded-md bg-foreground/60" />;
           const piece = mirrorAt.get(cell);
-          if (piece && isSplitter(piece)) return <div key={cell} data-laser-cell={cell} aria-label={`Splitter ${piece === "S|" ? "vertical" : "horizontal"} input`} className="laser-piece-cell flex items-center justify-center"><LaserSplitter kind={piece} /></div>;
+          if (piece && isSplitter(piece)) return <div key={cell} data-laser-cell={cell} aria-label={isGlass(piece) ? `Glass splitter, copy to the ${piece === "GL" ? "left" : "right"}` : `Splitter ${piece === "S|" ? "vertical" : "horizontal"} input`} className="laser-piece-cell flex items-center justify-center"><LaserSplitter kind={piece} /></div>;
           if (splitters.includes(cell)) return <div key={cell} data-laser-cell={cell} aria-label="Splitter" className="laser-piece-cell flex items-center justify-center"><LaserSplitter /></div>;
           if (gemSet.has(cell)) {
             const directional = directionalGems.find((gem) => gem.cell === cell);
@@ -337,6 +349,10 @@ export function LaserBoard({
                 skip={new Set([source, ...bombs, ...splitters, ...placed.filter((piece) => isSplitter(piece.kind)).map((piece) => piece.cell), ...directionalGems.map((gem) => gem.cell)])}
               />
             ) : null}
+            {last && !beam && !finish ? last.paths.filter((path) => path.length > 1).map((path, i) => (
+              <polyline key={`last${i}`} data-laser-last="" points={path.map((cell) => `${at(cell).x.toFixed(1)},${at(cell).y.toFixed(1)}`).join(" ")}
+                fill="none" stroke={last.hitBomb ? "var(--jz-loss)" : "#5FF0FF"} strokeOpacity={0.6} strokeWidth={Math.max(1.5, unit * 0.07)} strokeDasharray="3 4" />
+            )) : null}
             {liveBeam ? (
               <LaserBeam
                 branches={liveBeam.lines}
@@ -419,7 +435,7 @@ function IntroExample() {
         <LaserBoard source={40} dir="R" gems={gems} bombs={[]} blocks={[]}
           placed={solution} beam={trace.paths} litGems={trace.gemsLit} />
       </div>
-      <p className="text-xs text-muted-foreground">Tap a placed piece to turn it. Three shots.</p>
+      <p className="text-xs text-muted-foreground">Tap a placed piece to turn it, then tap Fire.</p>
     </div>
   );
 }
@@ -438,6 +454,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   // The round's shots: 3, or a level's own (laser.levels.ts: Easy 5, Expert 2).
   const shotsGiven = laserShotsOf(isLaser ? puzzle : null);
   const [selected, setSelected] = useState<MirrorKind>("/");
+  // laserRev 5 (22 Dec 2026): the glass splitter; the last shot stays drawn; no Undo (a change costs nothing).
+  const glass = usesPatternDec22(puzzle, "laser");
+  const splitterKind: MirrorKind = glass ? "GL" : "S-";
+  const [last, setLast] = useState<BeamTrace | null>(null);
+  // The pieces that shot was fired with (its beam fades once they change), and the best safe shot so far (its loss finish).
+  const [lastPlaced, setLastPlaced] = useState<MirrorPlacement[] | null>(null);
+  const [safe, setSafe] = useStageState<{ placed: MirrorPlacement[]; gems: number } | null>(stateKey, "safeShot", () => null);
+  const clock = useFinishClock("laser", LIGHT_FINISH_MS);
 
   // Practice starts on the device clock. Room starts include the synchronised offset.
   const actionNow = stateKey.startsWith("practice-") ? Date.now : serverNow;
@@ -468,12 +492,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   const [nearMiss, setNearMiss] = useState<{ gem: number; at: number } | null>(null);
   // The round's in-world finish on the board (the puzzle frame; the Pattern redesign, 14 Dec 2026): display only.
   const [finish, setFinish] = useState<LaserFinish | null>(null);
+  // laserRev 5's own finish is the shared round end's (`clock`).
   useBoardFinish({
     win: ({ reduced }) => {
+      if (glass) return 0;
       setFinish({ kind: "win", reduced, id: Date.now() });
       return laserFinishMs("win", reduced);
     },
     loss: ({ reduced }) => {
+      if (glass) return 0;
       setFinish({ kind: "loss", reduced, id: Date.now() });
       return laserFinishMs("loss", reduced);
     },
@@ -643,12 +670,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
 
   const fire = useCallback(() => {
     if (locked || submitted.current || firesLeft === 0 || shot) return;
-    const verdict = verifyLaser({ source, dir, gems, bombs, blocks, mirrors: total, splitterPieces: splitterTotal, splitters, directionalGems }, placed);
+    const verdict = verifyLaser({ source, dir, gems, bombs, blocks, mirrors: total, splitterPieces: splitterTotal, splitters, directionalGems, ...(glass ? { laserRev: 5 } : {}) }, placed);
     const attempt = fires + 1;
     setFires(attempt);
     const firedLog = logged ? appendAction(log, laserAction.fire(), actionNow() - phaseStartedAt) : log;
     if (logged) setLog(firedLog);
     clearTimers();
+    setLast(null);
+    setLastPlaced(placed);
+    if (glass && !verdict.trace.hitBomb && verdict.gemsLit >= (safe?.gems ?? 0)) setSafe({ placed, gems: verdict.gemsLit });
     setNearMiss(null);
     setShot({ trace: verdict.trace, step: 0, done: false });
 
@@ -704,6 +734,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
           timers.current.push(
             window.setTimeout(() => {
               setShot(null);
+              if (glass) setLast(verdict.trace);
               if (overhaul && attempt >= shotsGiven) soundCue("laser.outOfShots");
             }, LASER_FADE_MS),
           );
@@ -735,6 +766,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
     phaseStartedAt,
     actionNow,
     overhaul,
+    glass,
+    safe,
+    setSafe,
   ]);
 
   const onBoardDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -795,7 +829,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   // Desktop keys: Enter or Space = Fire, Z or Backspace = Undo, R = Reset, M = mirror, S = splitter.
   useGameKeys((kind, key, event) => {
     if (!isLaser) return false;
-    const piece: MirrorKind | null = key === "m" ? "/" : key === "s" && splitterTotal > 0 ? "S-" : null;
+    const piece: MirrorKind | null = key === "m" ? "/" : key === "s" && splitterTotal > 0 ? splitterKind : null;
     const used = piece !== null || key === "Enter" || key === " " || key === "z" || key === "Backspace" || key === "r";
     if (!used || kind !== "down" || event.repeat) return used;
     if (piece !== null) {
@@ -807,7 +841,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
       if (!(locked || solved || firesLeft === 0 || Boolean(shot))) fire();
     } else if (key === "r") {
       if (!(locked || solved || !placed.length || Boolean(shot) || outOfShots)) reset();
-    } else if (!(locked || solved || !canUndo || Boolean(shot) || outOfShots)) undo();
+    } else if (!glass && !(locked || solved || !canUndo || Boolean(shot) || outOfShots)) undo();
     return true;
   });
 
@@ -828,7 +862,126 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
       : null,
   );
 
+  useEffect(() => {
+    if (!import.meta.env.DEV || !glass || !isLaser) return;
+    // The looks build's own frames (scripts/shots/pattern-a-looks.ts): a shot that lit most, one gem short, or the solve.
+    const w = window as unknown as { __joulzLook?: (scene: string, full: { solution?: MirrorPlacement[] }) => void };
+    w.__joulzLook = (scene, full) => {
+      submitted.current = scene !== "mid";
+      const best = full.solution ?? [];
+      const shotOf = (pieces: MirrorPlacement[]) => ({ pieces, trace: verifyLaser(puzzle, pieces).trace });
+      // A piece or two fewer, or one mirror turned: the safe shots short of the solve, the fullest first.
+      const short = best
+        .filter((p) => !isSplitter(p.kind))
+        .flatMap((p) => [...best.map((x) => shotOf(best.filter((q) => q !== p && q !== x))), shotOf(best.map((q) => (q === p ? { ...q, kind: flipMirror(q.kind) } : q)))])
+        .filter((s) => !s.trace.hitBomb && !s.trace.litAll)
+        .sort((a, b) => b.trace.gemsLit.length - a.trace.gemsLit.length);
+      const pick = scene === "solved" ? shotOf(best) : (short[0] ?? shotOf([]));
+      setPlaced(pick.pieces);
+      setLastPlaced(pick.pieces);
+      setFires(1);
+      setSafe({ placed: pick.pieces, gems: pick.trace.gemsLit.length });
+      if (scene === "solved") setShot({ trace: pick.trace, step: 999, done: true });
+      else setLast(pick.trace);
+    };
+    return () => {
+      delete w.__joulzLook;
+    };
+  }, [glass, isLaser, puzzle, setPlaced, setFires, setSafe]);
+
+  const won = clock?.outcome.result === "win";
+  // The shot a finish shows: the one that solved it, or the best safe one with the pieces it was fired with.
+  const ending = useMemo(() => {
+    if (!glass || !isLaser || !clock) return null;
+    const pieces = won ? placed : safe?.placed;
+    if (!pieces) return { pieces: placed, trace: null, order: [] };
+    const { trace } = verifyLaser(puzzle, pieces);
+    return { pieces, trace, order: gemsInBeamOrder(trace.paths, beamBranchOffsets(trace.paths), trace.gemsLit) };
+  }, [glass, isLaser, clock, won, placed, safe, puzzle]);
+
   if (!isLaser) return null;
+
+  if (glass) {
+    const stale = Boolean(last && lastPlaced !== placed);
+    const kinds: MirrorKind[] = splitterTotal > 0 ? ["/", splitterKind] : ["/"];
+    return (
+      <div data-stage-column="0" data-polish="lightbender" data-light-look="dec24" className="light-stage">
+        <PlayCount>
+          {won ? (
+            <span>
+              {gems.length} of {gems.length} gems
+            </span>
+          ) : (
+            <>
+              <span>
+                {mirrorsPlaced} {mirrorsPlaced === 1 ? "mirror" : "mirrors"}
+              </span>
+              {elegantPar > 0 ? <span>Par {elegantPar}</span> : null}
+              <span>
+                {firesLeft} {firesLeft === 1 ? "shot" : "shots"}
+              </span>
+            </>
+          )}
+        </PlayCount>
+        <span className="sr-only" role="status">{outOfShots ? "Out of shots" : nearMiss ? "1 gem dark" : `Gems ${gemsShown} / ${gems.length}`}</span>
+        <div data-game-arena="fixed" className="light-space">
+          <LightFit
+            data={puzzle}
+            placed={ending?.pieces ?? placed}
+            beam={revealed ?? last?.paths ?? null}
+            done={shot ? shot.done : true}
+            stale={!shot && stale}
+            seen={shot ? shot.trace.paths : (last?.paths ?? null)}
+            lit={shot ? litGems : last && !stale ? last.gemsLit : NO_CELLS}
+            hitBomb={shot ? bombFlash : Boolean(last?.hitBomb && !stale)}
+            firing={Boolean(shot)}
+            ghost={dragRef.current && ghost !== null && ghost !== dragRef.current.from ? { cell: ghost, kind: dragRef.current.piece ?? placed.find((p) => p.cell === dragRef.current?.from)?.kind ?? selected } : null}
+            live
+            solved={solved}
+            gridRef={gridRef}
+            onPointerDown={onBoardDown}
+            clock={clock}
+            trace={ending?.trace ?? null}
+            order={ending?.order ?? NO_CELLS}
+          />
+        </div>
+        <LookActions className="light-actions" hidden={Boolean(clock)}>
+          <span className="light-tools" data-many={kinds.length > 1 ? "" : undefined}>
+            {kinds.map((kind) => {
+              const left = isSplitter(kind) ? splitterTotal - splitterPlaced : total - mirrorsPlaced, on = isSplitter(selected) === isSplitter(kind);
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  data-light-tool={isSplitter(kind) ? "splitter" : "mirror"}
+                  aria-label={`${isSplitter(kind) ? "Select splitter" : "Select mirror"}, ${left} left`}
+                  aria-pressed={on}
+                  disabled={left <= 0 || busyRef.current}
+                  onClick={() => setSelected(kind)}
+                  onPointerDown={(event) => {
+                    if (left <= 0 || busyRef.current) return;
+                    event.preventDefault();
+                    setSelected(kind);
+                    dragRef.current = { kind: "tray", from: null, piece: kind };
+                    trackDrag(event.clientX, event.clientY);
+                  }}
+                >
+                  <LightTool splitter={isSplitter(kind)} />
+                  {left}
+                </button>
+              );
+            })}
+          </span>
+          <LookButton className="light-fire" data-puzzle-action="" data-light-dock="fire" disabled={locked || solved || firesLeft === 0 || Boolean(shot)} onClick={fire}>
+            Fire
+          </LookButton>
+          <LookButton data-puzzle-action="" data-puzzle-icon="reset" data-light-dock="reset" aria-label="Reset, free" disabled={locked || solved || !placed.length || Boolean(shot) || outOfShots} onClick={reset}>
+            <LookIcon name="back" size={27} />
+          </LookButton>
+        </LookActions>
+      </div>
+    );
+  }
 
   return (
     <div data-stage-column="2" data-polish="laser" className="flex min-h-0 flex-1 flex-col gap-2">
@@ -861,6 +1014,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
           solved={solved}
           outOfShots={outOfShots}
           finish={finish}
+          last={last}
         />
       </div>
 
@@ -884,7 +1038,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
             ]}
       />}
       <div data-game-controls="pieces" className="flex shrink-0 items-center gap-2">
-        {(["/", ...(splitterTotal > 0 ? ["S-"] : [])] as MirrorKind[]).map((kind) => {
+        {(["/", ...(splitterTotal > 0 ? [splitterKind] : [])] as MirrorKind[]).map((kind) => {
           const left = isSplitter(kind) ? splitterTotal - splitterPlaced : total - mirrorsPlaced;
           return (
             <Button key={kind} variant="outline" aria-label={isSplitter(kind) ? "Select splitter" : "Select mirror"}
@@ -924,7 +1078,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
         >
           Fire
         </Button>
-        <Button
+        {glass ? null : <Button
           type="button"
           aria-label="Undo"
           disabled={locked || solved || !canUndo || Boolean(shot) || outOfShots}
@@ -934,7 +1088,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
         >
           <LaserActionIcon kind="undo" />
           Undo
-        </Button>
+        </Button>}
         <Button
           type="button"
           aria-label="Reset"
@@ -944,7 +1098,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
           className="laser-secondary h-12 flex-1 gap-1.5 rounded-md border border-border px-3 text-sm font-bold disabled:opacity-40"
         >
           <LaserActionIcon kind="reset" />
-          Reset
+          Reset{glass ? <small className="text-[11px] font-semibold opacity-80" data-control-cost="free">free</small> : null}
         </Button>
       </div>
     </div>
@@ -1087,7 +1241,7 @@ export function laserRevealView(
   const finalGems = numberOf(extra, "gemsLit") ?? replay.gemsLit;
   const finalHitBomb = extra?.["hitBomb"] === true || replay.hitBomb;
   // The grader also counts the layout at the buzzer when a shot was left (laserBestGems).
-  if (used < laserShotsOf(puzzle) && !finalHitBomb && finalGems > bestGems) return finish(replay.layout, null, finalGems, used, storedShots);
+  if (!usesPatternDec22(puzzle, "laser") && used < laserShotsOf(puzzle) && !finalHitBomb && finalGems > bestGems) return finish(replay.layout, null, finalGems, used, storedShots);
   if (best >= 0) return finish(layoutAtShot(best + 1), best + 1, bestGems, used, storedShots);
   // Every shot hit a bomb, or none was fired: the last shot's board (else the board at the buzzer).
   return finish(used ? layoutAtShot(used) : replay.layout, used || null, 0, used, storedShots);
@@ -1121,7 +1275,7 @@ function LaserRevealMarks({ marks, at, unit }: { marks: LaserMarks; at: (cell: n
   );
 }
 
-const ORDINAL = ["1st", "2nd", "3rd"];
+const ORDINAL = ["1st", "2nd", "3rd", "4th", "5th"];
 
 /** One shot as a chip: its gems as dots (lit gold, dark grey), a bomb marked. */
 function ShotChip({ index, gems, bomb, total, best }: { index: number; gems: number; bomb: boolean; total: number; best: boolean }) {
@@ -1179,7 +1333,9 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
   const total = puzzle.gems.length;
   const timeLeft = myCorrect && myMsRemaining !== undefined ? Math.round(myMsRemaining / 1000) : null;
   const solutionMirrors = solution.filter((m) => !isSplitter(m.kind)).length;
-  const board = (layout: MirrorPlacement[], trace: BeamTrace, marks: LaserMarks | null) => (
+  const board = (layout: MirrorPlacement[], trace: BeamTrace, marks: LaserMarks | null) => usesPatternDec22(puzzle, "laser") ? (
+    <LightFit flat data={puzzle} placed={layout} beam={trace.paths.some((path) => path.length > 1) ? trace.paths : null} lit={trace.gemsLit} hitBomb={trace.hitBomb} marks={marks} />
+  ) : (
     <LaserBoard
       source={puzzle.source}
       dir={puzzle.dir}
@@ -1277,4 +1433,5 @@ export const laserPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: LIGHT_FINISH_MS, outcome: clockOutcome, Box: LightBox, line: lightLine, boxParts: ["Finish", "Speed", "Par"] }),
 };

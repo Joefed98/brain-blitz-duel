@@ -348,7 +348,7 @@ const dist = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - 
   const stage = readFileSync(new URL("../src/puzzles/bastion.tsx", import.meta.url), "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Expert): the intro still is drawn on the
   // dealt stamp (bastionRev 4 at Normal), as it was on bastionRev 3 while rooms dealt it.
-  ok(/<ArtStill\s+game=\{bastionTankArtGameFor\(BASTION_REV_DEALT\)\}/.test(stage), "the intro still is the game's own art on the dealt stamp");
+  ok(/<ArtStill\s+game=\{bastionValleyArtGames\.normal\}/.test(stage), "the intro still is the game's own art on the dealt stamp");
   const manifest = readFileSync(new URL("../src/lib/fx/manifest.ts", import.meta.url), "utf8");
   const sounds = readFileSync(new URL("../src/lib/fx/gameSounds.ts", import.meta.url), "utf8");
   for (const slot of ["weakTing", "shellIn", "jamGrind", "debris", "nearMiss", "panelCrack", "wallHeld", "tip", "dustWind", "stormFire"]) {

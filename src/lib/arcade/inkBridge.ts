@@ -29,6 +29,7 @@ import {
 } from "./engine";
 import { BAND_STRICT_MARK, bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
 import { isin, TRIG_ONE } from "./trig";
+import { INK_V19_STD, inkFlexGame, type InkFlexState } from "./inkFlex";
 import { stdBandParts, stdCore, stdLine, stdPartLine, stdSpecPart, stdSpeed, stdTotal, type StdBreakdown, type StdSpec, type StdSpecPart } from "./arcadeStandard";
 
 /* ============================== Constants ============================== */
@@ -161,7 +162,9 @@ export const INK_RIBBON_COIN = 18;
 export const INK_RIBBON_BIRD_W = 52;
 export const INK_RIBBON_BIRD_H = 32;
 export const INK_RIBBON_SPOUT_Y = 84;
-export const inkSkyWorld = (rev?:number|null) => rev === INK_REV_SKY || rev === INK_REV_RIBBON;
+/** inkRev 19 (flexible ink, Stage 1, 22 Dec 2026): inkRev 18's world on its own courses, rules and score (inkFlex.ts). */
+export const INK_REV_FLEX = 19;
+export const inkSkyWorld = (rev?:number|null) => rev === INK_REV_SKY || rev === INK_REV_RIBBON || rev === INK_REV_FLEX;
 
 export const INK_SKY_H = 730;
 /**
@@ -349,6 +352,9 @@ export const INK_INPUT_RANGES: readonly InputRange[] = [
 /** inkRev 10: strokes reach the taller world's bottom. */
 export const INK_TALL_INPUT_RANGES: readonly InputRange[] = [inputRange(INK_INPUT_STROKE, [0, INK_WORLD_W], [0, 674], [0, 1]), ...INK_INPUT_RANGES.slice(1)];
 
+/** inkRev 17 on: strokes reach the sky world's bottom. */
+export const INK_FLEX_INPUT_RANGES: readonly InputRange[] = [inputRange(INK_INPUT_STROKE, [0, INK_WORLD_W], [0, INK_SKY_H], [0, 1]), ...INK_INPUT_RANGES.slice(1)];
+
 /** Ink for a level (0-based), px: 500 at level 1 rising to 1,400 at level 10. */
 export function inkBudget(level: number): number {
   return 500 + Math.trunc((900 * clampInt(level, 0, INK_LEVELS - 1)) / (INK_LEVELS - 1));
@@ -366,7 +372,9 @@ export function inkLiveNow(state: Pick<InkState, "level" | "rev" | "diff">): boo
 }
 
 /** The run's current level's ink, px (its own level's rules). */
-export function inkBudgetNow(state: Pick<InkState, "level" | "rev" | "diff">): number {
+export function inkBudgetNow(state: Pick<InkState, "level" | "rev" | "diff"> & { list?: readonly InkLevel[] }): number {
+  const own = state.list?.[state.level]?.ink;
+  if (own !== undefined) return own;
   return withLevelDiff(state.diff, () => inkBudgetFor(state.level, state.rev));
 }
 
@@ -449,6 +457,10 @@ export interface InkLevel {
   liveHand?: { start: number; pts: number[] }[];
   /** inkRev 13 only: the level's ink par, px (potting the level with at most this much ink pays the ink-par part in full). */
   inkPar?: number;
+  /** inkRev 19 only: the level's own ink (px), the anchors that hold a stroke, and 1 where the bridge to draw is marked. */
+  ink?: number;
+  anchors?: { x: number; y: number }[];
+  guide?: number;
   /** Stage 3: the pot's width on this level, px (absent = INK_BUCKET_W). */
   potW?: number;
   /** inkRev 14 only: the coin's radius and the clover's pickup radius on this level, px (absent = INK_BALL_R, INK_SHAMROCK_R). */
@@ -887,6 +899,15 @@ function moveBall(
 function spoutBall(lvl: InkLevel): InkBall {
   return { x: lvl.spoutX * FP, y: (lvl.ballR === INK_RIBBON_COIN ? INK_RIBBON_SPOUT_Y : outletY()) * FP, vx: 0, vy: 0, on: -1, u: 0, sp: 0, stall: 0 };
 }
+
+/* inkRev 19's own rules (inkFlex.ts) are built on these, unchanged. */
+export const inkSpoutBall = spoutBall;
+export const inkMoveBall = (ball: InkBall, segs: readonly InkSeg[], lvl: InkLevel, tick: number) => moveBall(ball, segs, lvl, tick);
+export const inkPlaceOn = placeOn;
+export const inkAddStroke = (pen: Pen, x: number, y: number, start: boolean) => addStroke(pen, x, y, start);
+export const inkSized = <T>(lvl: InkLevel, fn: () => T): T => withLevelSizes(lvl, fn);
+/** Is the coin on any of the level's birds on this tick? */
+export const inkHitsBird = (ball: InkBall, lvl: InkLevel, tick: number) => lvl.blocks.some((b) => touchesBlock(ball, b, b.sway ? inkBirdDx(lvl, b, tick) : 0));
 
 /** Pen state for stroke building, shared by the sim and the generator. */
 interface Pen {
@@ -3260,7 +3281,7 @@ export function inkReferenceCheck(seed: number, rev?: number): {
 
 /* ================================ State ================================ */
 
-export interface InkState extends BandFields {
+export interface InkState extends BandFields, Partial<InkFlexState> {
   /** inkRev 16 (D6): 1 on a run scored on its level's D6 figures (INK_D6_FIGURES; outside the checksum, its world is inkRev 15's). */
   d6?: number;
   tick: number;
@@ -3735,6 +3756,8 @@ export function inkCheckpoint(state: InkState): InkCheckpoint {
   if (inkX(state.rev)) values.push(state.stars ?? 0, state.starGot ?? 0, state.tricks ?? 0, state.cloudHit ?? 0, state.cloudTick ?? 0, state.cloudIdx ?? 0, state.worldH ?? 0, state.silver ?? 0, state.silverGot ?? 0, state.shamrocks ?? 0, state.shamrockGot ?? 0);
   // inkRev 13 folds its ink-par counters in after them; no older state has rev 13, so their sums are unchanged.
   if (inkClover(state.rev)) values.push(state.inkPar ?? 0, state.parLevels ?? 0, state.lastInk ?? 0);
+  // inkRev 19 folds in the bend under the coin; no older state has one, so their sums are unchanged.
+  if (state.rev === INK_REV_FLEX) values.push(state.bend?.t ?? -1, state.bend?.dip ?? 0, state.bend?.out ?? 0);
   // inkRev 6 (Tuning C) adds its marker before the segments only when present, so older sums are unchanged.
   if (state.tunec) values.push(state.tunec);
   for (const seg of state.segs) values.push(seg.x0, seg.y0, seg.x1, seg.y1);
@@ -3918,6 +3941,7 @@ export const inkBridgeBirdsGame: ArcadeGame<InkState, ArcadeInputEvent | null> =
 export const inkBridgeInkRev3Game: ArcadeGame<InkState, ArcadeInputEvent | null> = { ...inkBridgeGame, init: (seed) => initWith(seed, INK_REV3) };
 export const inkBridgeInkRev4Game: ArcadeGame<InkState, ArcadeInputEvent | null> = { ...inkBridgeGame, init: (seed) => initWith(seed, INK_REV4) };
 export function inkBridgeGameFor(rev?: number | null, level?: unknown): ArcadeGame<InkState, ArcadeInputEvent | null> {
+  if (rev === INK_REV_FLEX) return inkFlexGame(level);
   // D6: inkRev 16 plays inkRev 15's world at every level, scored on the level's D6 figures.
   if (inkSkyWorld(rev)) {
     const diff = isInkDiff(level) ? level : null;
@@ -4249,7 +4273,7 @@ export const INK_V14_STD: StdSpec = { ...INK_V13_STD, rev: INK_REV_BIG };
 export const INK_V15_STD: StdSpec = { ...INK_V13_STD, rev: INK_REV_HILLS };
 /** The standard spec a clover revision (13 or 14) scores on. */
 export function inkStdSpecFor(rev?: number | null): StdSpec {
-  return rev === INK_REV_RIBBON ? INK_V18_STD : inkSkyWorld(rev) ? INK_V17_STD : rev === INK_REV_D6 ? INK_V16_STD : rev === INK_REV_HILLS ? INK_V15_STD : rev === INK_REV_BIG ? INK_V14_STD : INK_V13_STD;
+  return rev === INK_REV_FLEX ? INK_V19_STD : rev === INK_REV_RIBBON ? INK_V18_STD : inkSkyWorld(rev) ? INK_V17_STD : rev === INK_REV_D6 ? INK_V16_STD : rev === INK_REV_HILLS ? INK_V15_STD : rev === INK_REV_BIG ? INK_V14_STD : INK_V13_STD;
 }
 
 /** inkRev 14: inkRev 13's rules and parts with the bigger coin, clovers and birds (INK_V14_*). */

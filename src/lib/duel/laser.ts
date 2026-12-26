@@ -15,6 +15,9 @@ import {
   type MirrorPlacement,
 } from "./types";
 
+/** laserRev 5 (22 Dec 2026): the glass splitter. */
+export const LASER_REV_GLASS = 5;
+
 export const BEAM_DIRS: BeamDir[] = ["U", "D", "L", "R"];
 
 export function laserRow(cell: number): number {
@@ -48,7 +51,16 @@ export function reflect(dir: BeamDir, kind: MirrorKind): BeamDir {
   return "L";
 }
 
+/** The heading to the left or right of a beam's own. */
+export function sideOf(dir: BeamDir, kind: "GL" | "GR"): BeamDir {
+  const left: Record<BeamDir, BeamDir> = { U: "L", L: "D", D: "R", R: "U" };
+  const right: Record<BeamDir, BeamDir> = { U: "R", R: "D", D: "L", L: "U" };
+  return (kind === "GL" ? left : right)[dir];
+}
+
 export function flipMirror(kind: MirrorKind): MirrorKind {
+  if (kind === "GL") return "GR";
+  if (kind === "GR") return "GL";
   if (kind === "S|") return "S-";
   if (kind === "S-") return "S|";
   return kind === "/" ? "\\" : "/";
@@ -60,8 +72,18 @@ export function laserShotsOf(puzzle: { shots?: number | undefined } | null | und
   return typeof own === "number" && Number.isInteger(own) && own >= 1 && own <= 9 ? own : LASER_MAX_FIRES;
 }
 
+/** laserRev 5's glass splitter. */
+export function isGlass(kind: MirrorKind): kind is "GL" | "GR" {
+  return kind === "GL" || kind === "GR";
+}
+
+/** The kinds a puzzle's tray can give: glass on laserRev 5, the older forking splitter before it. */
+export function laserKindAllowed(puzzle: { laserRev?: number | undefined }, kind: MirrorKind): boolean {
+  return !isSplitter(kind) || isGlass(kind) === (puzzle.laserRev ?? 0) >= LASER_REV_GLASS;
+}
+
 export function isSplitter(kind: MirrorKind): boolean {
-  return kind === "S|" || kind === "S-";
+  return kind === "S|" || kind === "S-" || isGlass(kind);
 }
 
 export interface BeamTrace {
@@ -117,6 +139,11 @@ export function traceBeam(
       if (bombAt.has(cell)) { hitBomb = true; break; }
       if (gemAt.has(cell) && !gemsLit.includes(cell) && (!required.has(cell) || required.get(cell) === heading)) gemsLit.push(cell);
       const piece = mirrorAt.get(cell);
+      if (piece && isGlass(piece)) {
+        // Glass: straight on, and a copy to the beam's own left or right. A beam state already followed is not followed again.
+        queue.push({ cell, heading: sideOf(heading, piece), path: [cell] });
+        continue;
+      }
       if (splitterAt.has(cell) || (piece && isSplitter(piece))) {
         const vertical = heading === "U" || heading === "D";
         // A rotated splitter accepts only its marked input axis.
@@ -208,6 +235,7 @@ export function verifyLaser(
     mirrors: number;
     splitterPieces?: number;
     shots?: number;
+    laserRev?: number;
   },
   placements: MirrorPlacement[],
   fires = laserShotsOf(puzzle),
@@ -217,7 +245,7 @@ export function verifyLaser(
   let mirrors = 0; let splitters = 0;
   for (const piece of placements) {
     if (!Number.isInteger(piece.cell) || piece.cell < 0 || piece.cell >= LASER_CELLS || taken.has(piece.cell)) continue;
-    if (!["/", "\\", "S|", "S-"].includes(piece.kind)) continue;
+    if (!["/", "\\", "S|", "S-", "GL", "GR"].includes(piece.kind) || !laserKindAllowed(puzzle, piece.kind)) continue;
     if (isSplitter(piece.kind)) {
       if (splitters >= (puzzle.splitterPieces ?? 0)) continue;
       splitters++;

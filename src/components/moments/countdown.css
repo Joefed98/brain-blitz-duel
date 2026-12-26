@@ -3,6 +3,40 @@
    small below it. On GO the number's place is taken by "GO!" as the bolt bursts (goRelease.ts). Gold is --jz-gold-ink
    (the same gold on dark, darker on a light surface; DESIGN.md "Bolt motifs"). Transforms and opacity only. */
 
+/* The still held over a play screen until its first frame (screenHold.ts): it takes every tap, so none lands early. */
+.start-hold {
+  position: fixed;
+  z-index: 940;
+  overflow: hidden;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* The count is being drawn under the loading screen (nothing of it has begun), or this phone missed part of it. */
+.intro-count[data-held] .animate-countdown-number {
+  animation: none;
+}
+.intro-count[data-held],
+.intro-count[data-part] .intro-countdown-number {
+  visibility: hidden;
+}
+/* Reduce Motion's near-zero transitions (styles.css) would hand the change down one element a frame: the 3 came 50 ms late. */
+@media (prefers-reduced-motion: reduce) {
+  .intro-count,
+  .intro-count * {
+    transition-property: none !important;
+  }
+}
+.intro-count-note {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--jz-space-24);
+  margin: 0;
+  text-align: center;
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+}
+
 .countdown-block {
   display: flex;
   flex-direction: column;
@@ -14,9 +48,12 @@
 .countdown-stage {
   position: relative;
   display: grid;
+  grid-template: 100% / 100%;
   place-items: center;
-  width: min(86vw, 50vh, 24rem);
-  aspect-ratio: 1;
+  --dial: min(86vw, 50vh, 24rem);
+  width: var(--dial);
+  /* Not aspect-ratio: the shade is wider than the dial and would stretch it. */
+  height: var(--dial);
   /* The stage is decoration; the number below it announces itself (aria-live on the parent). */
   pointer-events: none;
 }
@@ -24,10 +61,19 @@
   grid-area: 1 / 1;
 }
 
-/* The bolt: solid gold filling from the bottom, its empty part a faint silhouette, so the steps read at a glance. */
+/* A soft dark pool under the dial keeps the bolt and rings clear of the board behind them. */
+.countdown-shade {
+  width: calc(var(--dial) * 1.12);
+  height: calc(var(--dial) * 1.12);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--jz-bg) 48%, transparent) 0%, color-mix(in srgb, var(--jz-bg) 40%, transparent) 62%, transparent 71%);
+}
+
+/* The bolt: smooth gold filling from the bottom, its empty part a dark gold, so the steps read at a glance. */
 .countdown-bolt {
-  height: 72%;
-  aspect-ratio: 24 / 34;
+  position: relative;
+  width: calc(var(--dial) * 0.72 * 24 / 34);
+  height: calc(var(--dial) * 0.72);
   display: flex;
 }
 .countdown-bolt > .jz-charge,
@@ -38,21 +84,60 @@
 .countdown-bolt > .jz-charge {
   color: var(--jz-gold-ink);
 }
+.countdown-bolt .jz-charge-fill {
+  fill: url(#countdown-gold);
+}
 .countdown-bolt .jz-charge-outline {
   fill: currentColor;
-  fill-opacity: 0.14;
-  stroke-width: 0.8;
-  stroke-opacity: 0.8;
+  fill-opacity: 0;
+  stroke: var(--jz-metal-gold-1);
+  stroke-width: 0.35;
+  stroke-opacity: 0.7;
+}
+.countdown-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Under the fill: the dark edge that lifts the bolt off the board, and the empty bolt's dark gold. */
+.countdown-edge {
+  fill: color-mix(in srgb, color-mix(in srgb, var(--jz-gold-ink) 28%, var(--jz-bg)) 88%, transparent);
+  stroke: color-mix(in srgb, var(--jz-ink-gold) 80%, transparent);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.countdown-gold-1 { stop-color: var(--jz-metal-gold-1); }
+.countdown-gold-2 { stop-color: var(--jz-metal-gold-2); }
+.countdown-gold-3 { stop-color: var(--jz-metal-gold-3); }
+/* The bright line on the fill's top edge, rising with it. */
+.countdown-line {
+  fill: var(--jz-art-sheen);
+  transform: translateY(calc((1 - var(--countdown-level, 0)) * 34px));
+  transition: transform var(--jz-dur-count) var(--jz-ease);
 }
 
-/* The glow behind the bolt grows with the fill (opacity only; the light itself is static). */
+/* The glow round the bolt grows with the fill (opacity only; the blurred shape itself is still). */
 .countdown-halo {
-  width: 88%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--jz-gold-ink) 50%, transparent) 0%, color-mix(in srgb, var(--jz-gold-ink) 18%, transparent) 45%, transparent 70%);
-  opacity: calc(var(--countdown-level, 0) * 0.8);
+  width: calc(var(--dial) * 0.72 * 24 / 34);
+  height: calc(var(--dial) * 0.72);
+  overflow: visible;
+  fill: var(--jz-gold-ink);
+  filter: blur(11px);
+  opacity: calc(0.2 + var(--countdown-level, 0) * 0.6);
   transition: opacity var(--jz-dur-count) var(--jz-ease);
+}
+
+/* The dial: twelve long marks and the short ones between them, inside the outer ring. */
+.countdown-marks {
+  fill: none;
+  stroke: color-mix(in srgb, var(--jz-gold-ink) 40%, var(--jz-text));
+  stroke-width: 0.5;
+}
+.countdown-marks[data-short] {
+  stroke-width: 0.25;
+  opacity: 0.4;
 }
 
 /* The rings: one a second, outermost first. Dim until lit, then full and in place. */
@@ -60,15 +145,16 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--jz-gold-ink) 55%, transparent));
 }
 .countdown-ring {
   fill: none;
   stroke: var(--jz-gold-ink);
-  stroke-width: 0.8;
+  stroke-width: 1.15;
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0.16;
-  transform: scale(0.95);
+  transform: scale(0.98);
   transition:
     opacity var(--jz-dur-reward) var(--jz-ease),
     transform var(--jz-dur-reward) var(--jz-ease);
@@ -77,18 +163,29 @@
   opacity: 1;
   transform: scale(1);
 }
+/* A lit ring's point of light. */
+.countdown-light {
+  fill: var(--jz-art-sheen);
+  stroke: var(--jz-gold-ink);
+  stroke-width: 0.5;
+  opacity: 0;
+  transition: opacity var(--jz-dur-reward) var(--jz-ease);
+}
+.countdown-light[data-on] {
+  opacity: 1;
+}
 
-/* The final round (PR 4): heavier gold rings (lit ones thicker and a touch larger) and a wider, stronger halo; the bolt also
-   crackles from the first second (CountdownCharge). Static: opacity and stroke only, nothing moves. */
+/* The final round (PR 4): a bigger dial, heavier gold rings and a stronger glow; the bolt also crackles from the first
+   second (CountdownCharge). Static: nothing moves. */
+.countdown-stage[data-final] {
+  --dial: min(92.5vw, 52vh, 25.5rem);
+}
 .countdown-stage[data-final] .countdown-ring {
   stroke-width: 1.4;
 }
-.countdown-stage[data-final] .countdown-ring[data-lit] {
-  transform: scale(1.03);
-}
 .countdown-stage[data-final] .countdown-halo {
   width: 100%;
-  opacity: calc(0.35 + var(--countdown-level, 0) * 0.65);
+  opacity: calc(0.3 + var(--countdown-level, 0) * 0.65);
 }
 
 /* GO! hides the number the moment it appears (goRelease.ts sets the attribute), so nothing of it shows behind the word. */
@@ -99,6 +196,42 @@
 /* The number: modest, below the bolt, never over it. It keeps its role and animation (styles.css, room-screens.css). */
 .countdown-block > .countdown-digit {
   font-size: clamp(3.25rem, 11vh, 5rem);
+  /* A dark edge under the category colour, so it reads over the board behind. */
+  -webkit-text-stroke: 0.09em var(--jz-bg);
+  paint-order: stroke fill;
+  text-shadow: 0 0.05em 0 var(--jz-bg);
+}
+
+/* ------------------------------------------------------------------ the board behind the count (CountdownPreview.tsx)
+   In the intro's own background layer. The picture is held unseen until the count, then drawn at a tenth of its strength,
+   fading out under the intro's title so there is never a second header. The copy runs nothing. */
+.countdown-preview {
+  position: absolute;
+  inset: 0;
+}
+.countdown-preview > div {
+  position: absolute;
+  inset: 0;
+}
+.countdown-preview > [data-preview-drawing] {
+  opacity: 0;
+}
+.countdown-preview > [data-preview-still] {
+  /* Both: a game's own canvas may say "visible" for itself, which a hidden parent does not undo. */
+  visibility: hidden;
+  opacity: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent calc(env(safe-area-inset-top, 0px) + 84px), black calc(env(safe-area-inset-top, 0px) + 116px));
+  mask-image: linear-gradient(to bottom, transparent calc(env(safe-area-inset-top, 0px) + 84px), black calc(env(safe-area-inset-top, 0px) + 116px));
+}
+.countdown-preview[data-shown] > [data-preview-still] {
+  visibility: visible;
+  opacity: 0.1;
+}
+.countdown-preview > [data-preview-still] *,
+.countdown-preview > [data-preview-still] *::before,
+.countdown-preview > [data-preview-still] *::after {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* ------------------------------------------------------------------ GO! (goRelease.ts)
@@ -121,7 +254,9 @@
 .go-release-bolt {
   height: calc(var(--go-stage) * 0.72);
   aspect-ratio: 24 / 34;
-  fill: var(--jz-gold-ink);
+  fill: url(#go-gold);
+  overflow: visible;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--jz-gold-ink) 60%, transparent));
   opacity: 1;
 }
 .go-release[data-phase="1"] .go-release-bolt,
@@ -137,8 +272,8 @@
 .go-release[data-final][data-phase="2"] .go-release-bolt {
   transform: translate(-50%, -50%) scale(2.6);
 }
-/* White with a gold edge and a dark ink under it: legible on a dark game and on a light one. --jz-art-sheen is the
-   fixed white (--jz-white turns dark on the light theme). */
+/* Cream with a gold edge and a dark drop under it, as signed (24 Dec 2026): legible on a dark game and on a light one.
+   --jz-metal-gold-1 is the gold metal's lightest stop, the same in both themes. */
 .go-release-word {
   margin: 0;
   font-family: var(--jz-font);
@@ -147,10 +282,10 @@
   font-size: clamp(4rem, 13vh, 6.5rem);
   line-height: 1;
   letter-spacing: 0.02em;
-  color: var(--jz-art-sheen);
+  color: var(--jz-metal-gold-1);
   -webkit-text-stroke: 0.09em var(--jz-gold-ink);
   paint-order: stroke fill;
-  text-shadow: 0 0.04em 0 var(--jz-ink-gold);
+  text-shadow: 0.02em 0.09em 0 var(--jz-ink-gold);
   opacity: 0;
   transform: translate(-50%, -50%) scale(1.6);
 }

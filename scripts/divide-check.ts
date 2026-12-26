@@ -25,7 +25,7 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   divideCell, divideCentre, divideChecksum, divideClaim, divideGameFor, divideHazardAt, divideInit, divideIsBorder, dividePlan, divideScore, divideStdParts,
   divideStep, divideTargetCells, DIVIDE_BEACONS, DIVIDE_CELL, DIVIDE_CHAIN_FLOOR, DIVIDE_COLS, DIVIDE_CU, DIVIDE_FIELD, DIVIDE_HIT, DIVIDE_INPUT,
-  DIVIDE_LEVELS, DIVIDE_LIVES, DIVIDE_REV, DIVIDE_ROWS, DIVIDE_RUN_TICKS, DIVIDE_SPARK_R, DIVIDE_STD_SPEC, DIVIDE_TAP, DIVIDE_TRAIL_W, DIVIDE_UP,
+  DIVIDE_LEVELS, DIVIDE_LIVES, DIVIDE_REV_DEALT, DIVIDE_ROWS, DIVIDE_RUN_TICKS, DIVIDE_SPARK_R, DIVIDE_STD_SPEC, DIVIDE_TAP, DIVIDE_TRAIL_W, DIVIDE_UP,
   DIVIDE_DOWN, DIVIDE_LEFT, DIVIDE_RIGHT, type DivideState,
 } from "../src/lib/arcade/divide";
 import { divideDealOf, replayDivideRun } from "../src/lib/duel/divide";
@@ -222,7 +222,7 @@ function steps(s: DivideState, events: Record<number, number>, n: number): Divid
   }
   ok(!crashed, "garbage logs never crash the replay");
   ok(divideDealOf({ type: "divide", seed: 5, divideRev: 1 }) !== null, "a divideRev 1 puzzle reads");
-  ok(divideDealOf({ type: "divide", seed: 5 }) === null && divideDealOf({ type: "divide", seed: 5, divideRev: 2 }) === null, "a puzzle off divideRev 1 is not read as The Divide's");
+  ok(divideDealOf({ type: "divide", seed: 5 }) === null && divideDealOf({ type: "divide", seed: 5, divideRev: 2 })?.divideRev === 2 && divideDealOf({ type: "divide", seed: 5, divideRev: 3 }) === null, "a divideRev 2 puzzle reads; one with no stamp or an unknown one is not read as The Divide's");
   ok(divideDealOf({ type: "storm", seed: 5, divideRev: 1 }) === null, "another game's puzzle is not read");
 }
 
@@ -237,7 +237,7 @@ function steps(s: DivideState, events: Record<number, number>, n: number): Divid
       ok(!r.flagged && r.score === 200, `${level} seed ${seed}: 200 through the server replay`);
     }
     const g = generateDivide(12345, level);
-    ok(g.divideRev === DIVIDE_REV && list.includes(g.seed) && (level === "normal" ? !("level" in g) : g.level === level), `${level}: generateDivide deals from the list, level stored only off Normal`);
+    ok(g.divideRev === DIVIDE_REV_DEALT && list.includes(g.seed) && (level === "normal" ? !("level" in g) : g.level === level), `${level}: generateDivide deals from the list, level stored only off Normal`);
   }
 }
 

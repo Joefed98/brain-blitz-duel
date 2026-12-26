@@ -1,23 +1,31 @@
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { heldHorizontal, useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
+import { rallyOutcome, RALLY_FINISH_MS } from "@/lib/arcade/rallyTable.renderer";
+import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
+import { RallyBox } from "@/components/roundEnd/retro/RallyBox";
+import { rallyBoxLine } from "@/components/roundEnd/retro/lines";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { RALLY_REV_PLACE } from "@/lib/arcade/rally";
+import { rallyAttackParts, RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
 import { WORLD_END_MS } from "@/lib/arcade/retroFx.renderer";
 import { drawRallyCourtOverlay } from "@/lib/arcade/rallyCourt.renderer";
 import { useArenaThreeView } from "@/components/puzzles/useArenaThreeView";
 import { threeConditionsHold } from "@/lib/three/gate";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { rallyArtGame, rallyScene } from "@/lib/arcade/rally.renderer";
+import { rallySides } from "@/lib/arcade/signedSides.renderer";
 import { rallySounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState, useMemo } from "react";
 
 import {
@@ -55,6 +63,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still (rallyRev 10): the pink pads, a gold bonus target with its countdown ring, a return aimed at it. */
 /**
@@ -62,16 +71,16 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
  * stamp's own renderer a few seconds into a fixed seed's run, with no input, the first balls in play.
  */
 function IntroExample() {
-  // rallyRev 16 (the Retro redesign): the dealt stamp's neon table.
-  const game = { ...rallyGameFor(RALLY_REV_PLACE), draw: rallyArtGame.draw };
+  // The dealt stamp's neon table (rallyRev 17: the pink pads, the two finish panels, blue in play).
+  const game = { ...rallyGameFor(RALLY_REV_ATTACK), draw: rallyArtGame.draw };
   return (
     <ArtStill
       game={game}
-      worldW={rallyWorldWFor(RALLY_REV_PLACE)}
-      worldH={rallyWorldHFor(RALLY_REV_PLACE)}
+      worldW={rallyWorldWFor(RALLY_REV_ATTACK)}
+      worldH={rallyWorldHFor(RALLY_REV_ATTACK)}
       ticks={150}
       input={null}
-      caption="Place every return: a far corner 3, a pink pad 2, a gold target 5 more. Keep the streak going."
+      caption="Hit pink with gold to light a finish, then hit a finish panel. Keep blue alive."
     />
   );
 }
@@ -91,8 +100,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<RallyState>(rallyGame.init(seed));
   // rallyRev 16 (the Retro redesign): the world fills the slot, and the 3D table draws it where the device allows.
-  const placing = data?.rallyRev === RALLY_REV_PLACE;
-  const three = useArenaThreeView<RallyState>(placing ? "rally" : undefined, !!data, state);
+  // rallyRev 17's signed look (Dec 2026) is drawn in 2D.
+  const placing = data?.rallyRev === RALLY_REV_PLACE || data?.rallyRev === RALLY_REV_ATTACK;
+  const three = useArenaThreeView<RallyState>(data?.rallyRev === RALLY_REV_PLACE ? "rally" : undefined, !!data, state);
   const threeRef = useRef(three);
   threeRef.current = three;
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
@@ -164,8 +174,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as RallyState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!rallyGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
@@ -241,7 +258,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (deadAt.current === null) {
           deadAt.current = time;
           // rallyRev 16: its in-world finish plays before the marquee (WORLD_END_MS).
-          endHold = retroFinishHoldMs("rally") + (state.current.place && !reducedMotion() ? WORLD_END_MS : 0);
+          // rallyRev 17: its signed finish, then RUN BANKED.
+          endHold = holdRoundEnd(state.current, state.current.atk ? signedEndHoldMs(rallyOutcome(state.current), RALLY_FINISH_MS) : retroFinishHoldMs("rally") + (state.current.place && !reducedMotion() ? WORLD_END_MS : 0));
           draftRef.current?.(encode());
         } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
           finish();
@@ -291,7 +309,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot portraitFill={placing} width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={rallyScene(RALLY_WORLD_W, rallyWorldHFor(data.rallyRev))}>
+    <ArcadeArenaSlot portraitFill={placing} width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={data.rallyRev === RALLY_REV_ATTACK ? rallySides : rallyScene(RALLY_WORLD_W, rallyWorldHFor(data.rallyRev))}>
       <div
         ref={wrap}
         data-fill-slot={placing ? "" : undefined}
@@ -323,7 +341,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "rally") return null;
-  const result = replayRallyRun(puzzle.seed, myAnswer ?? "", puzzle.rallyRev);
+  const result = replayRallyRun(puzzle.seed, myAnswer ?? "", puzzle.rallyRev, puzzleLevel(puzzle));
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
@@ -336,7 +354,9 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       </div>
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
         {/* The values the scorer uses: band revisions (rallyRev 3+) count 5 a gold hit and 6 a pad on the band curve. */}
-        {(puzzle.rallyRev ?? 0) >= RALLY_REV_PLACE
+        {(puzzle.rallyRev ?? 0) >= RALLY_REV_ATTACK
+          ? rallyAttackParts(result.state)!.map((p) => `${p.label} ${p.points}`).join(" · ")
+          : (puzzle.rallyRev ?? 0) >= RALLY_REV_PLACE
           ? `${result.state.placePts ?? 0} points: ${result.state.corners ?? 0} corner${result.state.corners === 1 ? "" : "s"} · ${result.targetHits} pad${result.targetHits === 1 ? "" : "s"} · gold targets ${rallyBonusCount(result.state)}/${RALLY_V10_BONUS_COUNT} · best streak ${result.state.bestStreak ?? 0}`
           : (puzzle.rallyRev ?? 0) >= RALLY_REV_STD
           ? `${result.goldHits} gold hit${result.goldHits === 1 ? "" : "s"} · ${result.targetHits} pad${result.targetHits === 1 ? "" : "s"} · gold targets ${rallyBonusCount(result.state)}/${RALLY_V10_BONUS_COUNT}`
@@ -367,4 +387,12 @@ export const rallyPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: arcadeRoundEnd<RallyState>({
+    outcome: (s) => (s.atk ? rallyOutcome(s) : null),
+    finishMs: RALLY_FINISH_MS,
+    Box: RallyBox,
+    boxParts: ["Blue returns", "Gold returns", "Setups", "Finishes"],
+    marquee: true,
+    line: rallyBoxLine,
+  }),
 };

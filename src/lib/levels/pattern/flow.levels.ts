@@ -64,3 +64,15 @@ export const LEVELS_FLOW: GameLevels<FlowLevelSettings> = {
     },
   },
 };
+
+/**
+ * flowRev 5 (22 Dec 2026, docs/gameplay/games/flow.md; every number a trial): how many bridges and one-ways a board has,
+ * how many colours a short line of another colour can strand at the only way into their lane, and (Expert) that one of
+ * those stranded colours can itself strand another. Easy keeps its plain boards. Boards: scripts/flow-lanes-bank.ts.
+ */
+export type FlowLaneLevel = "normal" | "hard" | "expert";
+export const FLOW_LANE_LEVELS: Record<FlowLaneLevel, { bridges: number; oneways: number; stranded: number; chained: boolean; bank: number }> = {
+  normal: { bridges: 1, oneways: 2, stranded: 1, chained: false, bank: 240 },
+  hard: { bridges: 2, oneways: 2, stranded: 2, chained: false, bank: 160 },
+  expert: { bridges: 2, oneways: 2, stranded: 2, chained: true, bank: 120 },
+};

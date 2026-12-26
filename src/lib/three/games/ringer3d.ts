@@ -40,12 +40,16 @@ import {
 } from "@/lib/arcade/alleyroll";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import {
-  ALLEYROLL_REV_COMEBACK, AR3_LANES, AR3_LANE_Y0, AR3_LANE_Y1, AR3_PANEL_EDGE, AR3_PIN_R, AR3_PIN_Y, AR3_RING_CUPS, AR3_RING_CX,
+  ALLEYROLL_REV_COMEBACK, arBoardPoints, AR3_LANES, AR3_LANE_Y0, AR3_LANE_Y1, AR3_PANEL_EDGE, AR3_PIN_R, AR3_PIN_Y, AR3_RING_CUPS, AR3_RING_CX,
   AR3_RING_CY, AR3_RING_H, ar3Cups, ar3LaneLit, type Ar3State,
 } from "@/lib/arcade/ringer3";
 import { drawNight, drawRinger3Overlay, r3BallPoint, r3BarHeight, r3Live, r3NewView, r3WorldCamera } from "@/lib/arcade/ringer3.renderer";
 import { R3_BOARD_O, R3_HK, R3_LAMPS, R3_LEAN, r3Board, r3Lane, r3LampOn, type R3Lamp } from "@/lib/arcade/ringer3Layout";
 import { createHost, type ThreeHost } from "../host";
+import { loadLook } from "./lookKit3d";
+import { RINGHALL_3D } from "./ringhall3d.data";
+import { ringHallOn } from "./ringhall3d";
+import { rlSignedLook } from "@/lib/arcade/ringerLook.renderer";
 import { applyLighting, liteMaterials } from "../lighting";
 import { mul, type CameraMatrices } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
@@ -222,7 +226,7 @@ class Ringer3dView implements ThreeView<ArState> {
   private disposeLights: () => void;
   private builtFor = -1;
 
-  constructor(private host: ThreeHost) {
+  constructor(private host: ThreeHost, private rev: number = ALLEYROLL_REV_COMEBACK) {
     const scene = host.scene;
     scene.background = new Color("#0b0716");
     this.disposeLights = applyLighting(host.renderer, scene, "studio", 1400, { centre: [0, 0, -500], half: 520, mapSize: 1024, radius: 4 });
@@ -291,7 +295,7 @@ class Ringer3dView implements ThreeView<ArState> {
       const lip = new Mesh(new TorusGeometry(cup.r, 1.2, 8, 64), brass());
       lip.position.set(cup.cx, cup.cy, h);
       b.add(lip);
-      const lt = labelTexture(String(cup.points), top);
+      const lt = labelTexture(String(arBoardPoints(this.rev, cup.points)), top);
       if (lt) {
         const label = new Mesh(new PlaneGeometry(20, 10), new MeshBasicMaterial({ map: lt, transparent: true }));
         label.position.set(0, top ? cup.cy : cup.cy - cup.r + 7, h + 0.3);
@@ -453,12 +457,19 @@ class Ringer3dView implements ThreeView<ArState> {
 }
 
 export const threeView: ThreeViewModule<ArState> = {
+  // Today's stamp plays in the signed cabinet (ringhall3d.ts); alleyRollRev 3 keeps the cabinet above.
   supports: (state) => (state.rev ?? 1) >= ALLEYROLL_REV_COMEBACK,
-  preload: () => Promise.resolve(),
+  preload: () =>
+    loadLook(RINGHALL_3D).then(
+      () => undefined,
+      () => undefined,
+    ),
   async create(canvas, state, onLost) {
     if ((state.rev ?? 1) < ALLEYROLL_REV_COMEBACK) return null;
+    const signed = rlSignedLook(state);
+    const parts = signed ? await loadLook(RINGHALL_3D) : null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
-    return new Ringer3dView(host);
+    return parts ? ringHallOn(host, parts, state as Ar3State) : new Ringer3dView(host, state.rev);
   },
 };

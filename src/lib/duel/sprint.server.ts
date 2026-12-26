@@ -13,10 +13,12 @@ import {
   SPRINT_GO_MS,
   SPRINT_HURDLE_GAP_MM,
   SPRINT_REV,
+  SPRINT_REV_AGREED,
   SPRINT_TIME_MS,
   sprintDealProblems,
   type SprintPuzzleData,
 } from "./sprint";
+import { speedPreAgreedPinned } from "./speedGameplay";
 import { sprintLevelOf, type SprintLevelName } from "./sprintLevels";
 
 export function generateSprint(seed: number, levelName?: SprintLevelName | null): SprintPuzzleData {
@@ -47,4 +49,10 @@ export function generateSprint(seed: number, levelName?: SprintLevelName | null)
   const problems = sprintDealProblems(puzzle);
   if (problems.length) throw new Error(`sprint deal broke its rules: ${problems.join("; ")}`);
   return puzzle;
+}
+
+/** The live deal: the same race stamped sprintRev 2 (the agreed gameplay), or sprintRev 1 with the older era pinned. */
+export function generateSprintLive(seed: number, levelName?: SprintLevelName | null): SprintPuzzleData {
+  const puzzle = generateSprint(seed, levelName);
+  return speedPreAgreedPinned() ? puzzle : { ...puzzle, sprintRev: SPRINT_REV_AGREED };
 }

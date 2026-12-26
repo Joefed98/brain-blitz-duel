@@ -1,8 +1,58 @@
-# Minigolf, shown as Crazy Golf (`minigolf`, `golfRev` 5; `golfRev` 1 to 4 replay)
+# Minigolf, shown as Crazy Golf (`minigolf`, `golfRev` 7; `golfRev` 1 to 6 replay)
 
-Rooms deal **golfRev 5** (the signed Sports redesign, Dec 2026; the section "golfRev 5" at the top). golfRev 4 (D6,
+Rooms deal **golfRev 7** (the club strikes the ball, 23 Dec 2026; the next section). golfRev 6 (the agreed gameplay
+decisions, 22 Dec 2026), golfRev 5 (the signed Sports
+redesign, Dec 2026; "golfRev 5" below), golfRev 4 (D6,
 27 Nov 2026; "D6 levels" at the end), golfRev 3 (the overhaul, 15 Nov 2026), golfRev 2 (crazy golf, 31 Oct 2026) and
 golfRev 1 (everything from "Play" to "Proofs") still replay and score exactly as before.
+
+## golfRev 7: a club strikes the ball (23 Dec 2026)
+
+Joe: show a golf club striking the ball on each shot, the club only. golfRev 6's holes, routes, levels, parts and stroke
+limits; the pin `minigolfPreClub` deals golfRev 6, which replays and scores exactly as before (sports-controls-legacy-check).
+
+- **The strike.** The stroke is let go on one tick (`MG_SWING`: it is counted, the ball waits) and the club meets the ball
+  `MG7_STRIKE_TICKS` (6 ticks, 0.1 s; Trial) later. From there the ball runs tick for tick as golfRev 6's struck on that
+  tick. Nothing can be played while the club comes down. The input log is golfRev 6's: putt or chip, direction and power on
+  the tick it was let go.
+- **The club** (`src/lib/arcade/golfClub.ts`, display only; the figures in `GOLF_CLUB` are Trial). A gold putter, or a steel
+  wedge for a chip, in both the view from above and the low 3D view: back with the pull, down to the ball's edge exactly on
+  the strike tick, through and away. No golfer. The camera stays low behind the ball until the strike.
+- **Pars.** Only a windmill reads the tick, so only a windmill hole's par can move. `scripts/minigolf-pars-v7.ts` plays every
+  windmill hole again at every level with golfRev 6's own rule (the human-limited elite bot's median), and checks each one
+  that moved with more runs on both stamps; the changed pars are in `src/lib/duel/minigolfParsV7.server.ts`, old and new.
+  Of 712 windmill holes and levels, 16 changed (level, bank hole, old → new):
+  Normal: 613 5 → 6, 617 5 → 4, 1110 4 → 3, 1513 3 → 4.
+  Hard: 1107 5 → 4.
+  Expert: 610 5 → 6, 613 6 → 5, 909 3 → 4, 1000 4 → 5, 1011 3 → 4, 1107 4 → 6, 1108 6 → 5, 1114 5 → 6, 1207 3 → 5, 1211 5 → 4, 1816 4 → 3.
+- **At the buzzer** a stroke already let go is struck, rolls out and counts once, even with the club still coming down.
+- **Proofs**: `minigolf-v7-check` (tick for tick against golfRev 6, every bank hole at every level and 60 deals a level at
+  200 through the server replay, the buzzer, the club shown).
+
+## golfRev 6: the agreed gameplay decisions (22 Dec 2026)
+
+`docs/gameplay/games/minigolf.md`. Five holes in 90 s, putt or chip, with golfRev 5's holes, landing pads and shortcuts.
+The pin `minigolfPreAgreed` deals golfRev 5, which replays and scores exactly as before (sports-six-legacy-check).
+
+| Part         |     Max | How it pays                                                                                       |
+| ------------ | ------: | ------------------------------------------------------------------------------------------------- |
+| Holes (core) |     120 | 24 a hole holed; an unfinished hole pays up to 20 by how close the ball lies instead, rounded once |
+| Par          |      80 | 16 a hole at its target or better, 4 less for each stroke over                                    |
+| **Total**    | **200** | nothing for time, shortcuts or hazards                                                            |
+
+- **The target (par)** is the human-limited elite bot's median strokes on that hole at that level, never below the proved
+  route: golfRev 5's rule, worked out again for the changed Hard and Expert holes.
+- **Stroke limits against the target**: par +4/+3/+3/+2 (Trial). Easy's last allowed stroke is the one where the target's 16
+  has run out, so a hole finished there pays the floor of 24. A hole not finished within the limit pays its closeness.
+- **The levels** (`MG_V6_TRIAL`, `minigolfHolesV3.ts` `V3_LEVEL_BUILD`): the ground pulls the same at every level, where
+  golfRev 5 made Hard and Expert steeper; the harder levels have smaller landing pads (18/18/15/13 px), a shorter aim line,
+  more hazards, and at Expert quicker sails. Easy and Normal are golfRev 5's holes to the unit.
+- **The deal**: one hole from each slot of `minigolfHolesBankV6.server.ts`. A Normal course's five holes hold every surface,
+  obstacle and shortcut between them. The slowest hole of every slot together fit the 90 s with a person's 0.75 s pause before
+  every stroke, so any course reaches 200.
+- **At the buzzer** a stroke already played rolls out and counts; nothing new is played.
+- **Proofs**: `minigolf-v6-check` (every bank hole at every level through the server replay, and 60 dealt courses a level at
+  200). `bun scripts/minigolf-holes-bank-v6.ts` rebuilds the bank, `--check` compares it.
 
 ## golfRev 5: the signed Sports redesign (Dec 2026, gallery #715 round 3)
 

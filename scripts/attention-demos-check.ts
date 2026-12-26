@@ -16,16 +16,14 @@
 import { readFileSync } from "node:fs";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { isPuzzleDemoLog } from "../src/lib/duel/puzzleDemo";
-import { ATTENTION_OVERHAUL_PRESENTATION, ATTENTION_REWORK_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
+import { ATTENTION_OVERHAUL_PRESENTATION, ATTENTION_REDESIGN_DEMOS, ATTENTION_REDESIGN_PRESENTATION, ATTENTION_REWORK_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
 import { attentionDemoPlays } from "../src/lib/duel/attentionDemoRules";
 import { puzzleLevel } from "../src/lib/levels/levels";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { DEMO_GAMES, DEMOS_FIXTURE, exampleDeal, exampleDealFull, type DemoRow } from "./attention-demos-lib";
-import { pinPreD3Maze } from "../src/lib/duel/d3Attention";
 
-// Changed with Joe's approval, 22 Nov 2026 (D3): the stored demos are on mazeRev 5, so this check deals it.
-pinPreD3Maze(true);
-
+// 22 Dec 2026: the demos are recorded on the Attention gameplay build's stamps, so this check deals what rooms deal
+// (the older-stamp pins it held while the stored demos were older are gone).
 const failures: string[] = [];
 let passes = 0;
 const ok = (cond: boolean, message: string) => (cond ? passes++ : failures.push(message));
@@ -37,6 +35,7 @@ const OLDER: Record<string, Record<string, unknown>> = {
   countup: { countRev: 6 },
   pairmatch: { pairRev: 3 },
   bomb: { bombVersion: 2 },
+  maze: { mazeRev: 7 },
 };
 for (const game of DEMO_GAMES) {
   const rows = file.rows.filter((r) => r.game_type === game);
@@ -46,7 +45,7 @@ for (const game of DEMO_GAMES) {
   ok(JSON.stringify(row.puzzle) === JSON.stringify(await exampleDeal(game)), `${game}: the puzzle is the intro example deal's public half exactly`);
   ok(puzzleLevel(row.puzzle) === "normal" && !("level" in row.puzzle), `${game}: recorded on Normal`);
   ok(isPuzzleDemoLog(row.input_log), `${game}: the touches are a demo log the app saves`);
-  ok(row.input_log.presentation === ATTENTION_OVERHAUL_PRESENTATION && puzzlePresentation(game) === ATTENTION_OVERHAUL_PRESENTATION, `${game}: on the overhaul's presentation`);
+  ok(row.input_log.presentation === puzzlePresentation(game) && puzzlePresentation(game) === (ATTENTION_REDESIGN_DEMOS.has(game) ? ATTENTION_REDESIGN_PRESENTATION : ATTENTION_OVERHAUL_PRESENTATION), `${game}: on today's presentation`);
   ok(puzzleInputDemoCompatible(game, row.input_log), `${game}: the phone plays the touches`);
   ok(!puzzleInputDemoCompatible(game, { ...row.input_log, presentation: ATTENTION_REWORK_PRESENTATION }), `${game}: an older presentation still plays`);
   ok(row.input_log.actions.length > 0, `${game}: no touches`);

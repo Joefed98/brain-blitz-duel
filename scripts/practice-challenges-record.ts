@@ -6,6 +6,7 @@
  * graded runs carry. Re-record after a game's stored extra changes shape.
  *
  *   bun scripts/practice-challenges-record.ts [types…]
+ *   bun scripts/practice-challenges-record.ts --add <types…>   (a new stamp: every stored run stays, the new ones follow)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -18,7 +19,9 @@ import { gradeAnswer, generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { puzzleTimeLimitMs, ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/registry";
 import type { PuzzleType } from "../src/lib/duel/types";
+import { proofDemoRun } from "./gameplay-demos-lib";
 import { GAMES } from "./arcade-skill-bands/games";
+import { KIT_PUZZLES, kitAnswer } from "./challenge-kits";
 import { Human } from "./arcade-skill-bands/human";
 import { KITS } from "./puzzle-fairness/kits";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
@@ -62,6 +65,13 @@ async function arcadeRun(type: string, level: string, seed: number): Promise<Rec
   const rev = field && typeof puzzle[field] === "number" ? puzzle[field] : null;
   const s = Number(puzzle.seed);
   const game: any = type === "balltrack" && puzzle.course ? makeBallTrackGame(puzzle.course, rev) : spec.gameFor(rev, s);
+  // The December 2026 gameplay stamps the skill-band bot can't play: the game's own proof player's one run (22 Dec 2026).
+  const proof = await proofDemoRun(type, puzzle);
+  if (proof) {
+    if (level !== "elite") return null;
+    const g = gradeAnswer(puzzle, proof, 0);
+    return { type, level, seed, score: g.score, isCorrect: g.isCorrect, reactionAvgMs: g.reactionAvgMs, extra: slim(g.extra) };
+  }
   const out = bot({ game, seed: s, rev, human: new Human(type as any, s, level as any), fixes: true });
   let state = game.init(s);
   const checkpoints: unknown[] = [];
@@ -88,13 +98,28 @@ function puzzleRun(type: PuzzleType, level: "great" | "near", seed: number): Rec
   return { type, level, seed, score: r.score, isCorrect: r.isCorrect, reactionAvgMs: r.graded.reactionAvgMs, extra: slim(r.graded.extra) };
 }
 
+/** A run by the game's own kit (challenge-kits.ts): the best player on two deals, and for a puzzle a careful one on a third. */
+async function kitRuns(type: PuzzleType): Promise<RecordedRun[] | null> {
+  const out: RecordedRun[] = [];
+  for (const [by, seed] of [["best", 6100], ["best", 6107], ["careful", 6114]] as const) {
+    if (by === "careful" && !KIT_PUZZLES.has(type)) continue;
+    const puzzle = deal(type, seed);
+    const a = await kitAnswer(puzzle, by, seed);
+    if (!a) return null;
+    const g = gradeAnswer(puzzle, a.answer, a.left, undefined, a.left);
+    out.push({ type, level: by, seed, score: g.score, isCorrect: g.isCorrect, reactionAvgMs: g.reactionAvgMs, extra: slim(g.extra) });
+  }
+  return out;
+}
+
 export function readRecordedRuns(): RecordedRun[] {
   return (JSON.parse(gunzipSync(readFileSync(PRACTICE_CHALLENGE_RUNS)).toString()) as { runs: RecordedRun[] }).runs;
 }
 
 if (import.meta.main) {
-  const only = process.argv.slice(2);
-  const keep = only.length && existsSync(PRACTICE_CHALLENGE_RUNS) ? readRecordedRuns().filter((r) => !only.includes(r.type)) : [];
+  const add = process.argv.includes("--add");
+  const only = process.argv.slice(2).filter((t) => t !== "--add");
+  const keep = only.length && existsSync(PRACTICE_CHALLENGE_RUNS) ? readRecordedRuns().filter((r) => add || !only.includes(r.type)) : [];
   const runs: RecordedRun[] = [...keep];
   const arcade = new Set(GAMES.map((g) => g.type as string));
   const quiet = console.error;
@@ -102,7 +127,9 @@ if (import.meta.main) {
   for (const type of ACTIVE_PUZZLE_TYPES) {
     if (only.length && !only.includes(type)) continue;
     try {
-      if (arcade.has(type)) {
+      const kit = await kitRuns(type);
+      if (kit) runs.push(...kit);
+      else if (arcade.has(type)) {
         for (const [level, seed] of [["near", 6100], ["elite", 6107], ["good", 6114]] as const) {
           const r = await arcadeRun(type, level, seed);
           if (r) runs.push(r);

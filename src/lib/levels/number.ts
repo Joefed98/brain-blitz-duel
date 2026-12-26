@@ -7,9 +7,9 @@ import type { Level } from "./levels";
 
 export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<Level, "normal">, string>>>> = {
   balance: {
-    easy: "Three short scales of six notches, with two or three light weights to hang on each.",
-    hard: "Every scale is ten notches long from the first, with two weights already hung on each.",
-    expert: "Ten-notch scales with three to six weights to hang, fewer spare hangs and no readout.",
+    easy: "Two short scales of six holes, sharing four weights.",
+    hard: "Three ten-hole scales, all in view, share seven weights.",
+    expert: "Three ten-hole scales that hide their totals, and one of the eight weights has to stay on the tray.",
   },
   target: {
     easy: "A two-digit target that two or three of the numbers make, with two large numbers.",
@@ -22,9 +22,9 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
     expert: "Every sign is missing on every line, numbers go up to 30, two tries each, in 78 seconds.",
   },
   numpyramid: {
-    easy: "Three small pyramids, the first of only three rows, and no spare tiles in the tray.",
-    hard: "Five-row pyramids almost empty, with bigger numbers and three spare tiles in the tray.",
-    expert: "Three six-row pyramids with only three stones given, and sums into three digits.",
+    easy: "Pairs of four-row pyramids with one linked brick, and no spare stones in the trays.",
+    hard: "Two linked bricks a pair: each pyramid settles one that the other needs.",
+    expert: "Two linked bricks, bigger numbers and one tray for both pyramids, with three spare stones.",
   },
   measure: {
     easy: "Three short puzzles with two jugs and the tap.",
@@ -32,18 +32,18 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
     expert: "No tap on any puzzle, the big jug starts full, and fewer pours are allowed.",
   },
   checkout: {
-    easy: "Three standard boards with small targets, any dart finishes, in 120 seconds.",
-    hard: "Odd numbers from the first board, then a x4 ring, minus wedges and an exact dart count.",
-    expert: "Five boards of odd numbers, each with two minus wedges and an exact dart count.",
+    easy: "Three targets with three darts each, and any dart can finish. Only finishing wedges close.",
+    hard: "Uneven, shuffled numbers. A scoring treble closes that treble ring, and two or more finishes are traps.",
+    expert: "Two minus wedges and exact dart counts, and every scoring dart closes its wedge.",
   },
   numline: {
-    easy: "Every tenth of the ruler is marked with its number.",
-    hard: "Harder fractions, a line from −100 to 100 and one from 0 to 1,000.",
-    expert: "A line to 10,000 first, then Hard's fractions and negatives, in 75 seconds.",
+    easy: "A dash at every tenth of each line, each with its number.",
+    hard: "Only three dashes a line, harder fractions and a line from −100 to 100.",
+    expert: "One dash halfway, a line to 10,000, harder fractions and negatives, in 75 seconds.",
   },
   kakuro: {
-    easy: "A small 5 × 5 grid with about ten white squares.",
-    hard: "A wider grid, seven squares across by six down, with 20 to 23 white squares.",
-    expert: "The full 7 × 7 grid with 26 to 28 white squares and longer chains of reasoning.",
+    easy: "A small 5 × 5 grid with about ten squares to fill and one digit you can’t use.",
+    hard: "Seven squares across by six down, with two digits in short supply.",
+    expert: "The full 7 × 7 grid with three digits in short supply and no help from the clue sets.",
   },
 };

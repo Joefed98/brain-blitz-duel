@@ -18,6 +18,7 @@
  *
  *   bun scripts/ink-levels-check.ts            (~1–2 min)
  */
+import { INK_FLEX_LEVELS } from "../src/lib/arcade/inkFlex";
 import { createHash } from "node:crypto";
 import { createCanvas } from "@napi-rs/canvas";
 import { drawPot } from "../src/lib/arcade/inkBridge.renderer";
@@ -77,7 +78,7 @@ const deal = (level: string | undefined, n: number) => withSeededRandom(1000 + n
 section("1. the registry and Normal's figures");
 {
   ok(levelsOf("inkbridge").join() === "easy,normal,hard,expert", `inkbridge offers ${levelsOf("inkbridge").join()}`);
-  for (const d of DIFFS) ok(JSON.stringify(GAME_LEVELS.inkbridge?.levels[d]?.settings) === JSON.stringify(INK_LEVEL_SETS[d]), `${d}: gameLevels.ts settings mirror INK_LEVEL_SETS.${d}`);
+  for (const d of DIFFS) ok(JSON.stringify(GAME_LEVELS.inkbridge?.levels[d]?.settings) === JSON.stringify(INK_FLEX_LEVELS[d]), `${d}: gameLevels.ts settings mirror INK_FLEX_LEVELS.${d}`); // Changed 22 Dec 2026 (routine consequence of inkRev 19): the registry mirrors the dealt stamp's levels
   ok(INK_LEVEL_NORMAL.inkPct === 125 && INK_LEVEL_NORMAL.liveFrom === 8 && INK_LEVEL_NORMAL.parMarginPct === INK_V13_PAR_MARGIN_PCT && INK_LEVEL_NORMAL.parMarginPct === 10, "Normal's documented figures: 125 %, live from level 9, 10 %");
   ok(Array.from({ length: INK_LEVELS }, (_, i) => i).every((i) => inkBudgetFor(i, INK_REV_HILLS) === (i >= 8 ? Math.trunc((Math.trunc((tall(i) * 5) / 4) * 384) / 256) : Math.trunc((tall(i) * 5) / 4))), "today's inkRev 15 ink is inkRev 10's × 1.25 (× 1.5 on live levels)");
   ok(!inkIsLive(7, INK_REV_HILLS) && inkIsLive(8, INK_REV_HILLS), "today's live levels start at level 9");

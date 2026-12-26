@@ -8,10 +8,13 @@
  *    of SPRINT_HURDLES_MAX for each hurdle cleared, and SPRINT_CLEAN_MAX less SPRINT_CLEAN_PER_SLIP a stumble or
  *    mistimed jump). The dip counts only through the race time (replaySprint takes its saving off raceMs).
  *  - Otherwise up to SPRINT_UNFINISHED_MAX by the distance run in rhythm (replaySprint's rhythmMm).
+ *  - sprintRev 2: the clean points are docked for stumbles and mistimed dips (sprintSlips), and the unfinished credit
+ *    counts the distance run.
  */
-import { decodeSprintLog, replaySprint, sprintLegs, sprintTimeLimitMs, type SprintPuzzleData, type SprintReplay } from "../sprint";
+import { decodeSprintLog, replaySprint, sprintAgreed, sprintLegs, sprintSlips, sprintTimeLimitMs, type SprintPuzzleData, type SprintReplay } from "../sprint";
 import { standardFinish, standardUnfinished, type StandardScore } from "./shape";
-import { sprintBonusPoints, sprintSpeedPoints, sprintUnfinishedCredit } from "./sprintRules";
+import { fullOnlyWhenEarned } from "../speedGameplay";
+import { SPRINT_SPEED_MAX, sprintBonusPoints, sprintSpeedPoints, sprintUnfinishedCredit } from "./sprintRules";
 
 export interface SprintGrade {
   finished: boolean;
@@ -31,9 +34,11 @@ export function gradeSprintLog(puzzle: SprintPuzzleData, answer: string, latestM
   const { inputs, diag } = decodeSprintLog(answer, latestMs);
   const replay = replaySprint(puzzle, inputs);
   const finished = replay.raceMs !== null;
-  const speed = finished ? sprintSpeedPoints(replay.raceMs!, puzzle.speedFullMs, puzzle.speedZeroMs) : 0;
-  const bonus = finished ? sprintBonusPoints(replay.cleared, puzzle.hurdles.length, replay.stumbles + replay.mistimed) : 0;
-  const credit = finished ? 0 : sprintUnfinishedCredit(replay.rhythmMm);
+  const raw = finished ? sprintSpeedPoints(replay.raceMs!, puzzle.speedFullMs, puzzle.speedZeroMs) : 0;
+  // sprintRev 2: all of the speed only for a time that earned it (never rounded up to 200).
+  const speed = sprintAgreed(puzzle) ? fullOnlyWhenEarned(raw, SPRINT_SPEED_MAX) : raw;
+  const bonus = finished ? sprintBonusPoints(replay.cleared, puzzle.hurdles.length, sprintSlips(puzzle, replay)) : 0;
+  const credit = finished ? 0 : sprintUnfinishedCredit(sprintAgreed(puzzle) ? replay.distanceMm : replay.rhythmMm);
   const s: StandardScore = finished ? standardFinish({ speed, bonus, measure: "clean" }) : standardUnfinished(credit);
   return { finished, score: s.score, parts: s.parts, speed, bonus, credit, replay, inputs: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped, first: diag.first } };
 }

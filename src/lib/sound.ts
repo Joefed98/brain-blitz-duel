@@ -35,6 +35,7 @@ import {
   SOUND_SETTINGS_EVENT,
 } from "./soundSettings";
 import { installUiSounds } from "./sound/uiSounds";
+import { loadsFirst, codeLoading, roundLoadsDone } from "./loadLane";
 import { finalRoundTrack } from "./sound/finalRound";
 import { COMMENTARY_VOICE_IDS, type CommentaryVoiceId } from "./sound/commentaryLines";
 
@@ -290,30 +291,47 @@ export const onMuteChange = onSoundSettingsChange;
 /** Every URL decoded once: shared by every slot naming it, released when no kept slot names it. */
 const urlBuffers = new Map<string, Promise<{ buffer: AudioBuffer; exact: boolean } | null>>();
 const requested = new Set<string>();
-let decodesRunning = 0;
-const decodeQueue: (() => void)[] = [];
-function decodeSlot(): Promise<() => void> {
-  return new Promise((resolve) => {
-    const start = () => {
-      decodesRunning++;
-      resolve(() => {
-        decodesRunning--;
-        decodeQueue.shift()?.();
-      });
-    };
-    if (decodesRunning < DECODE_CONCURRENCY) start();
-    else decodeQueue.push(start);
-  });
+/** A queue that lets `most()` run at a time: resolves with the turn's own release. */
+function turns(most: () => number): () => Promise<() => void> {
+  let running = 0;
+  const queue: (() => void)[] = [];
+  const next = () => {
+    while (queue.length > 0 && running < most()) {
+      running++;
+      queue.shift()!();
+    }
+  };
+  return () =>
+    new Promise((resolve) => {
+      queue.push(() =>
+        resolve(() => {
+          running--;
+          next();
+        }),
+      );
+      next();
+    });
 }
+const decodeSlot = turns(() => DECODE_CONCURRENCY);
+/**
+ * Files on the line at once (speed pass, Dec 2026). A game's start sounds are many and small (snake: 89 files, 460 KB) and
+ * its intro's Ready waits for them, so once an intro is up they come this many at a time rather than as fast as they
+ * decode; the decoding keeps its own limit (memory). Before that, and while the round's code is still on its way
+ * (loadLane.ts), sounds keep to DECODE_CONCURRENCY and leave the line to it.
+ */
+const FETCHES_AT_ONCE = 16;
+const fetchSlot = turns(() => (keptGames.length > 0 && !codeLoading() ? FETCHES_AT_ONCE : DECODE_CONCURRENCY));
 function fetchDecoded(url: string): Promise<{ buffer: AudioBuffer; exact: boolean } | null> {
   let pending = urlBuffers.get(url);
   if (!pending) {
     pending = (async () => {
-      const done = await decodeSlot();
+      let done = await fetchSlot();
       try {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`${response.status}`);
         const bytes = await response.arrayBuffer();
+        done();
+        done = await decodeSlot();
         const context = ctx;
         if (!context) return null;
         return await decodeExact(context, url, bytes);
@@ -450,6 +468,18 @@ export function loadGameSounds(type: string | null | undefined): void {
   keptGames.push(type);
   while (!keepEverySound && keptGames.length > KEPT_GAMES) releaseGameSounds(keptGames.shift()!);
   if (ctx && unlocked) void loadSlots(gameSoundSlots(type));
+  // The files its first moments play hold back any music asked for from here on (loadLane.ts).
+  if (gameSoundsReady(type)) return;
+  void loadsFirst(
+    new Promise<void>((resolve) => {
+      const off = onSoundsLoaded(() => {
+        if (!gameSoundsReady(type) && keptGames.includes(type)) return;
+        off();
+        resolve();
+      });
+    }),
+    "sounds",
+  );
 }
 
 /**
@@ -657,7 +687,7 @@ export function unlockAudio(): void {
     resumeContext();
     unlocked = true;
     if (pendingRoundMusic) prepareRoundMusic(pendingRoundMusic);
-    if (pendingBeatTrack) prepareBeatTrack();
+    if (pendingBeatTrack) prepareBeatTrack(pendingBeatTrack);
     // The first tap's fetches start just after the tap's own task (speed fix F12, Dec 2026): starting 129 fetches
     // inside it held the tap's response (Home's Daily card ≈170 ms at 4×). The context is still unlocked in the gesture.
     loading ??= new Promise<void>((resolve) => afterNextPaint(resolve)).then(preload);
@@ -1401,6 +1431,8 @@ export function queueVoice(id: VoiceId, delayMs = 0): void {
   attempt(Math.max(delayMs, busy > 0 ? busy + VOICE_GAP_MS : 0));
 }
 const VOICE_GAP_MS = 250;
+/** Whether a voice line is playing or about to. */
+export const voiceBusy = (): boolean => voiceBusyUntil > Date.now();
 /** Length of a voice line in ms: decoded file when loaded, else the manifest figure. */
 export function voiceDurationMs(id: VoiceId): number {
   const buffer = buffers.get(id);
@@ -1542,7 +1574,7 @@ export const BEAT_TRACK_BOOST = 1.6;
 const BEAT_TRACK_FADE_MS = 300;
 let beatTrack: { source: AudioBufferSourceNode; gain: GainNode; at: number; offset: number; loop: { from: number; period: number } | null } | null = null;
 let beatLevel = 0;
-let pendingBeatTrack = false;
+let pendingBeatTrack: SoundId | null = null;
 
 /** True once Tempo's own track is decoded and can play: the synthesised beat then stays quiet. */
 export function beatTrackReady(): boolean {
@@ -1563,15 +1595,15 @@ export function beatTrackLoops(): boolean {
   return !!buffer && beatTrackReady() && !!beatTrackLoop(buffer);
 }
 
-/** Starts fetching and decoding Tempo's track (its intro, title or Prepare to Duel): a no-op once loaded. */
-export function prepareBeatTrack(): void {
-  if (!SOUND_MANIFEST[BEAT_TRACK]?.url) return;
+/** Starts fetching and decoding Tempo's track (its intro, title or Prepare to Duel): a no-op once loaded. A beatRev 16 round names its own. */
+export function prepareBeatTrack(id: SoundId = BEAT_TRACK): void {
+  if (!SOUND_MANIFEST[id]?.url) return;
   if (!ctx) {
-    pendingBeatTrack = true;
+    pendingBeatTrack = id;
     return;
   }
-  pendingBeatTrack = false;
-  if (!musicBuffers.has(BEAT_TRACK) && !musicLoads.has(BEAT_TRACK)) void loadMusicBuffer(BEAT_TRACK);
+  pendingBeatTrack = null;
+  if (!musicBuffers.has(id) && !musicLoads.has(id)) void loadMusicBuffer(id);
 }
 
 /** Tempo's level for the time left: BEAT_TRACK_LEVEL_FLOOR, rising with the arcade ramp to 1. */
@@ -1676,6 +1708,82 @@ export function stopBeatTrack(release = false, fadeMs = 0): void {
       }
   }
   if (release) releaseMusicBuffer(BEAT_TRACK);
+}
+
+/* ------------------------------------------- Tempo's own tracks (beatRev 16) */
+
+/*
+ * beatRev 16 plays a whole track from the run's first tick (scripts/tempo-tracks/render.ts: the file's first sample is
+ * tick 0 and a tick is a whole number of samples), so its place in the file is the sim's tick, put right whenever the two
+ * are more than 40 ms apart, as Tempo's bed is above. The file holds two layers, the band on the left channel and the
+ * lead on the right: both play in the middle, the lead at the level the stage asks for. The chart, judging, input log and
+ * score never read any of this.
+ */
+let songTrack: { id: SoundId; source: AudioBufferSourceNode; gain: GainNode; lead: GainNode; at: number; offset: number } | null = null;
+
+/** True once a track is decoded and can play: the synthesised beat then stays quiet. */
+export function songTrackReady(id: SoundId): boolean {
+  return !!SOUND_MANIFEST[id]?.url && musicBuffers.has(id) && ready() && !demoHushed();
+}
+
+/** Called every frame by Tempo's stage: the run's seconds (null once it is over), the time left and the lead's level. */
+export function syncSongTrack(id: SoundId, seconds: number | null, remainingMs: number, lead: number): void {
+  if (!SOUND_MANIFEST[id]?.url) return;
+  // Intro demos stay silent and never fetch the track.
+  if (demoHushed()) {
+    stopSongTrack();
+    return;
+  }
+  prepareBeatTrack(id);
+  if (seconds === null || !songTrackReady(id) || !ctx || !masterGain) {
+    stopSongTrack(null, seconds === null ? BEAT_TRACK_FADE_MS : 0);
+    return;
+  }
+  const buffer = musicBuffers.get(id)!;
+  const want = (loopPoints.get(id)?.start ?? 0) + seconds;
+  const level = isMusicMuted() ? 0 : beatTrackLevel(remainingMs) * musicVolume() * entryVolume(id);
+  if (songTrack && (songTrack.id !== id || Math.abs(songTrack.offset + (ctx.currentTime - songTrack.at) - want) > BEAT_TRACK_DRIFT_S)) stopSongTrack();
+  try {
+    if (!songTrack) {
+      if (want >= buffer.duration) return;
+      // A screen bed still up from the intro gives way, as it does for a round track.
+      if (currentTrack) dropCurrentTrack(150);
+      desiredTrack = null;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const gain = ctx.createGain();
+      const leadGain = ctx.createGain();
+      const layers = ctx.createChannelSplitter(2);
+      source.connect(layers);
+      layers.connect(gain, 0);
+      layers.connect(leadGain, 1);
+      leadGain.connect(gain);
+      gain.connect(masterGain);
+      source.start(ctx.currentTime, want);
+      songTrack = { id, source, gain, lead: leadGain, at: ctx.currentTime, offset: want };
+    }
+    songTrack.gain.gain.setValueAtTime(level, ctx.currentTime);
+    songTrack.lead.gain.setValueAtTime(lead, ctx.currentTime);
+  } catch (error) {
+    warnOnce("song track failed", error);
+  }
+}
+
+/** Stops Tempo's track, over `fadeMs` or at once; `release` also drops that track's decoded file (the stage went away). */
+export function stopSongTrack(release: SoundId | null = null, fadeMs = 0): void {
+  const track = songTrack;
+  songTrack = null;
+  if (track) {
+    if (fadeMs > 0 && ctx) fadeOut(track, fadeMs);
+    else
+      try {
+        track.source.stop();
+        track.source.disconnect();
+      } catch {
+        /* already stopped */
+      }
+  }
+  if (release) releaseMusicBuffer(release);
 }
 
 /* ------------------------------------------------------------------- music */
@@ -1932,7 +2040,15 @@ function loadMusicBuffer(id: SoundId): Promise<void> {
   musicTokens.set(id, token);
   const load = (async () => {
     try {
-      const response = await fetch(url);
+      // Behind whatever a round is waiting for (loadLane.ts), and at a low priority on the line after that.
+      // A screen that asks for both in one go may ask for its music first: looked at once every ask is in.
+      await null;
+      const wait = roundLoadsDone();
+      if (wait) {
+        await wait;
+        if (musicTokens.get(id) !== token) return;
+      }
+      const response = await fetch(url, { priority: "low" });
       if (!response.ok) throw new Error(`${response.status}`);
       const { buffer: decoded, exact } = await decodeExact(context, url, await response.arrayBuffer());
       // Released while decoding (round moved on): drop it.
@@ -2155,6 +2271,9 @@ function applyRoundPlan(): void {
   startRoundTrack(track);
 }
 
+/** How long a round track that arrives mid-round takes to come in. */
+export const ROUND_LATE_FADE_S = 1.2;
+
 function startRoundTrack(id: SoundId): void {
   if (SOUND_MANIFEST[id]?.channel !== "music") return;
   if (roomSoundsOnTv()) return;
@@ -2181,6 +2300,8 @@ function startRoundTrack(id: SoundId): void {
     }
     return;
   }
+  // Its file arrived after the round began: it comes in over ROUND_LATE_FADE_S, never all at once mid-play.
+  const late = wantedRound === id;
   wantedRound = null;
   roundBegan = true;
   const level = roundMusicRamp(roundArcade, plan.remainingMs ?? Infinity);
@@ -2193,10 +2314,9 @@ function startRoundTrack(id: SoundId): void {
   try {
     const source = loopingSource(id, buffer);
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(
-      isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(id),
-      ctx.currentTime,
-    );
+    const target = isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(id);
+    gain.gain.setValueAtTime(late ? 0 : target, ctx.currentTime);
+    if (late) gain.gain.linearRampToValueAtTime(target, ctx.currentTime + ROUND_LATE_FADE_S);
     source.connect(gain).connect(masterGain);
     source.start(0, source.loopStart);
     roundTrack = { id, source, gain };

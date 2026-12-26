@@ -21,6 +21,18 @@ const KEY_ITEM = { display: "inline-flex", alignItems: "center", gap: 6 } as con
 const ROCK_LIT = "#34343E"; // design-lint-ignore: the game's basalt
 const ROCK_DEEP = "#121216"; // design-lint-ignore: the game's bedrock
 
+/** The cave of forty gates (flipRev 16), in its signed look: warm basalt slabs between two running rivers. */
+const SLAB_LIT = "#4A2E28"; // design-lint-ignore: the cave's lamp-lit basalt
+const SLAB_DEEP = "#1F1318"; // design-lint-ignore: the cave's dark basalt
+const SLAB_EDGE = "#8A4A30"; // design-lint-ignore: the slabs' lit edges
+const MELT = "#FFC04A"; // design-lint-ignore: the river's hot middle
+/** The slabs' joints along the strip: always the same, off no clock. */
+const JOINTS = Array.from({ length: 16 }, (_, i) => {
+  const x = X0 + 10 + i * 18.4;
+  const y = TOP + 7 + ((i * 5) % 8);
+  return `M${x} ${TOP + 2}l${((i * 7) % 5) - 2} ${y - TOP - 2}l${4 + (i % 3)} ${TOP + BAND - 2 - y}M${x + (((i * 7) % 5) - 2)} ${y}h${11 + (i % 4)}`;
+}).join("");
+
 const at = (tick: number, total: number) => X0 + ((X1 - X0) * Math.max(0, Math.min(total, tick))) / total;
 
 /** The four numbers that explain the score, in big type with short plain labels. */
@@ -53,14 +65,14 @@ export function FlipRunPicture({ timeline }: { timeline: FlipTimeline }) {
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
         role="img"
-        aria-label={`Your run: best flow ${t.best.count}, ${t.perfects.length} perfect landings, ${t.doubles.length} double flips, ${t.crashes.length} crashes`}
+        aria-label={t.cave ? `Your run: ${t.cave.clean} of ${t.cave.gates} clean gates, ${t.cave.golds} gold landings, best streak ${t.best.count}, ${t.crashes.length} crashes` : `Your run: best flow ${t.best.count}, ${t.perfects.length} perfect landings, ${t.doubles.length} double flips, ${t.crashes.length} crashes`}
         style={{ display: "block", fontFamily: "var(--jz-font)" }}
       >
         <defs>
           <linearGradient id={`${id}-rock`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={ROCK_LIT} />
-            <stop offset="0.5" stopColor={ROCK_DEEP} />
-            <stop offset="1" stopColor={ROCK_LIT} />
+            <stop offset="0" stopColor={t.cave ? SLAB_LIT : ROCK_LIT} />
+            <stop offset="0.5" stopColor={t.cave ? SLAB_DEEP : ROCK_DEEP} />
+            <stop offset="1" stopColor={t.cave ? SLAB_LIT : ROCK_LIT} />
           </linearGradient>
           <linearGradient id={`${id}-flow`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="var(--jz-gold)" stopOpacity="0.95" />
@@ -69,8 +81,10 @@ export function FlipRunPicture({ timeline }: { timeline: FlipTimeline }) {
         </defs>
         {/* The cave: a strip of rock between two lava rails, the minute from left to right. */}
         <rect x={X0} y={TOP} width={X1 - X0} height={BAND} rx={5} fill={`url(#${id}-rock)`} />
+        {t.cave ? <path d={JOINTS} fill="none" stroke={SLAB_EDGE} strokeWidth={1} opacity={0.7} /> : null}
         <line x1={X0 + 3} x2={X1 - 3} y1={TOP} y2={TOP} stroke={LAVA} strokeWidth={2} strokeLinecap="round" />
         <line x1={X0 + 3} x2={X1 - 3} y1={TOP + BAND} y2={TOP + BAND} stroke={LAVA} strokeWidth={2} strokeLinecap="round" />
+        {t.cave ? <path d={`M${X0 + 5} ${TOP}H${X1 - 5}M${X0 + 5} ${TOP + BAND}H${X1 - 5}`} stroke={MELT} strokeWidth={0.8} strokeLinecap="round" /> : null}
         {/* A run that ended early (flipRev 11 and 12) leaves the rest of the minute dark. */}
         {end < X1 - 1 ? <rect data-flip-run-unplayed="" x={end} y={TOP - 2} width={X1 - end} height={BAND + 4} fill="var(--jz-bg)" opacity={0.75} /> : null}
         {/* The best flow streak, lit gold where it ran. */}
@@ -78,7 +92,7 @@ export function FlipRunPicture({ timeline }: { timeline: FlipTimeline }) {
           <g data-flip-run-best={t.best.count}>
             <rect x={at(t.best.from, total)} y={TOP + 4} width={bestW} height={BAND - 8} rx={4} fill={`url(#${id}-flow)`} />
             <text x={bestMid} y={TOP - 12} textAnchor="middle" fontSize={14} fontWeight={800} fill="var(--jz-gold)">
-              Best flow {t.best.count}
+              {t.cave ? "Best streak" : "Best flow"} {t.best.count}
             </text>
           </g>
         ) : null}
@@ -109,24 +123,35 @@ export function FlipRunPicture({ timeline }: { timeline: FlipTimeline }) {
       <div data-flip-run-key="" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 18, rowGap: 4, fontSize: 13, fontWeight: 600, color: "var(--jz-text-2)" }}>
         <span style={KEY_ITEM}>
           <svg width="12" height="14" viewBox="-6 -7 12 14" aria-hidden="true"><Diamond x={0} y={0} /></svg>
-          Perfect landing
+          {t.cave ? "Gold landing" : "Perfect landing"}
         </span>
-        <span style={KEY_ITEM}>
+        {t.cave ? null : <span style={KEY_ITEM}>
           <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true"><circle r={4.5} fill="var(--jz-bg)" stroke="var(--jz-white)" strokeWidth={2} /></svg>
           Double flip
-        </span>
+        </span>}
         {t.crashes.length > 0 ? (
           <span style={KEY_ITEM}>
             <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><circle r={6} fill="var(--jz-red)" /></svg>
-            Crash (−{t.crashCostSeconds} s)
+            {t.cave ? "Crash" : `Crash (−${t.crashCostSeconds} s)`}
           </span>
         ) : null}
       </div>
       <div data-flip-run-stats="" style={{ display: "grid", width: "100%", gridTemplateColumns: "1fr 1fr", columnGap: 12, rowGap: 14 }}>
-        <Stat testId="clean" value={`${t.cleanSeconds} s`} label="Clean time" />
-        <Stat testId="perfect" value={String(t.perfects.length)} label="Perfect landings" />
-        <Stat testId="double" value={String(t.doubles.length)} label="Double flips" />
-        <Stat testId="flow" value={String(t.best.count)} label="Best flow" />
+        {t.cave ? (
+          <>
+            <Stat testId="gates" value={`${t.cave.clean} / ${t.cave.gates}`} label="Clean gates" />
+            <Stat testId="gold" value={String(t.cave.golds)} label="Gold landings" />
+            <Stat testId="streak" value={String(t.best.count)} label="Best streak" />
+            <Stat testId="crashes" value={String(t.crashes.length)} label="Crashes" />
+          </>
+        ) : (
+          <>
+            <Stat testId="clean" value={`${t.cleanSeconds} s`} label="Clean time" />
+            <Stat testId="perfect" value={String(t.perfects.length)} label="Perfect landings" />
+            <Stat testId="double" value={String(t.doubles.length)} label="Double flips" />
+            <Stat testId="flow" value={String(t.best.count)} label="Best flow" />
+          </>
+        )}
       </div>
     </div>
   );

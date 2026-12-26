@@ -58,6 +58,8 @@ export interface SkylineBlock {
 }
 
 export interface SkylineState extends BandFields, SkylineExpandFields {
+  /** skylineRev 15 only: the planned pairs of floors and their supports (SKYLINE_REV_PAIRS). */
+  pairs?: SkylinePairs;
   /** Rev 14 counts all landed golds, with a second unit for a perfect. */
   perfectGold?: number;
   tick: number;
@@ -253,6 +255,8 @@ export function skylineCheckpoint(state: SkylineState): SkylineCheckpoint {
   // skylineRev 13 (Overcharge): the window's start and the floors counted twice, last.
   if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
   if (state.perfectGold !== undefined) values.push(14, state.perfectGold);
+  // skylineRev 15: the level, the pair in progress and its supports, last.
+  if (state.pairs) values.push(15, state.pairs.lv, state.pairs.roof, state.pairs.bx, state.pairs.bw, state.pairs.flush);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -460,6 +464,7 @@ function initRev2(seed: number): SkylineState {
 
 export const skylineRev2Game: ArcadeGame<SkylineState> = { ...skylineGame, init: initRev2 };
 export function skylineGameFor(rev?: number | null, level?: string | null): ArcadeGame<SkylineState> {
+  if (rev === SKYLINE_REV_PAIRS) return skylinePairsGameFor(level);
   // Overcharge (29 Nov 2026): skylineRev 13, skylineRev 12's play at every level with one seeded 8 s window of double floors.
   if (rev === 14) {
     const game = skylineOverchargeGameFor(level);
@@ -521,7 +526,7 @@ export const skylineTallGame: ArcadeGame<SkylineState> = { ...skylineBandGame, i
 
 /** The view height (px) a stored round's skylineRev draws in. */
 export function skylineWorldHFor(rev?: number | null): number {
-  if (rev === SKYLINE_REV_EXPAND || rev === SKYLINE_REV_LIFT || rev === SKYLINE_REV_STD || rev === SKYLINE_REV_COUNT || rev === SKYLINE_REV_LIVES || rev === SKYLINE_REV_FLOORS || rev === 14 || rev === SKYLINE_REV_OVERCHARGE) return SKYLINE_SKY_H;
+  if (rev === SKYLINE_REV_EXPAND || rev === SKYLINE_REV_LIFT || rev === SKYLINE_REV_STD || rev === SKYLINE_REV_COUNT || rev === SKYLINE_REV_LIVES || rev === SKYLINE_REV_FLOORS || rev === 14 || rev === SKYLINE_REV_PAIRS || rev === SKYLINE_REV_OVERCHARGE) return SKYLINE_SKY_H;
   return rev === SKYLINE_REV_TALL || rev === SKYLINE_REV_TARGET || rev === SKYLINE_REV_STRICT ? SKYLINE_TALL_H : SKYLINE_WORLD_H;
 }
 
@@ -951,6 +956,7 @@ export function skylineShownMult(state: SkylineState, streak: number = state.str
 
 /** skylineRev 9's scored parts (null on every older revision). */
 export function skylineStdParts(state: SkylineState): StdPart[] | null {
+  if (state.pairs) return skylinePairParts(state);
   if (state.expandRev !== SKYLINE_REV_STD) return null;
   const placed = state.placed;
   const perfects = state.perfects;
@@ -1152,25 +1158,32 @@ function levelRulesOf(state: Pick<SkylineState, "lvl" | "ladder">): SkylineLevel
 }
 
 /** The slide speed on this state: its level's table, else skylineSpeed (every Normal and older round). */
-export function skylineSpeedOf(state: Pick<SkylineState, "placed" | "lvl" | "ladder">): number {
+export function skylineSpeedOf(state: Pick<SkylineState, "placed" | "lvl" | "ladder" | "pairs">): number {
+  const pair = skylinePairRulesOf(state);
+  if (pair) return Math.min(pair.speedMax, pair.speedStart + pair.speedStep * state.placed);
   const r = levelRulesOf(state);
   return r ? Math.min(r.speedMax, r.speedStart + r.speedStep * state.placed) : skylineSpeed(state.placed);
 }
 
 /** A perfect drop's tolerance on this state (SKYLINE_PERFECT_TOL at Normal). */
-export function skylineTolOf(state: Pick<SkylineState, "lvl" | "ladder">): number {
+export function skylineTolOf(state: Pick<SkylineState, "lvl" | "ladder" | "pairs">): number {
+  const pair = skylinePairRulesOf(state);
+  if (pair) return pair.snap;
   return levelRulesOf(state)?.tol ?? SKYLINE_PERFECT_TOL;
 }
 
 /** The blocks placed before gusts blow on this state (SKYLINE_WIND_FROM at Normal). */
-export function skylineWindFrom(state: Pick<SkylineState, "lvl" | "ladder">): number {
+export function skylineWindFrom(state: Pick<SkylineState, "lvl" | "ladder" | "pairs">): number {
+  const pair = skylinePairRulesOf(state);
+  if (pair) return pair.windFrom ?? Number.MAX_SAFE_INTEGER;
   const r = levelRulesOf(state);
   // skylineRev 12's Easy has no wind at all (windFrom null): no block count ever reaches it.
   return r ? (r.windFrom ?? Number.MAX_SAFE_INTEGER) : SKYLINE_WIND_FROM;
 }
 
 /** The lives a run on this state started with (SKYLINE_V11_LIVES at Normal). */
-export function skylineStartLives(state: Pick<SkylineState, "lvl" | "ladder">): number {
+export function skylineStartLives(state: Pick<SkylineState, "lvl" | "ladder" | "pairs">): number {
+  if (state.pairs) return SKY15.lives;
   return levelRulesOf(state)?.lives ?? SKYLINE_V11_LIVES;
 }
 
@@ -1433,3 +1446,283 @@ export const SKYLINE_STD_SPEC_V14: StdSpec = {
     }
   }),
 };
+
+/* ================= The pairs (skylineRev 15, 22 Dec 2026, Joe's agreed gameplay) ================= */
+
+/**
+ * skylineRev 15 (docs/gameplay/games/skyline.md; docs/arcade-standard/skyline.md "skylineRev 15"): the tallest tower in
+ * 60 seconds, on three lives. Older stamps never reach this section.
+ *
+ *  - Ordinary floors keep the overlap rule. A perfect one gives back some lost width, up to the level's first roof.
+ *  - A **pair** is a narrow floor (three quarters of the roof) with folded steel supports on one side, then a wide floor
+ *    as wide as the roof was. When the narrow floor lands, its supports unfold over the bare roof on their side only, as
+ *    far as an accurate drop would leave bare; the wide floor lands on the narrow floor and the supports together. So the
+ *    narrow floor flush to the other edge keeps the whole roof, centred it keeps seven windows of eight, and past the edge
+ *    what hangs over breaks off and the supports cannot make it up.
+ *  - An edge that lands within the level's `snap` of the edge under it is flush: the same tolerance at every width.
+ *  - A miss costs a life: the last supported roof stays, the supports stay, and the same floor comes again.
+ *  - Five points a landed floor. The run ends at 40 floors (200), on the last life, or at the buzzer (a drop on the last
+ *    tick counts).
+ *
+ * The plan (which floors are pairs, and their sides) is drawn once from the seed. No lean, streak points, gold blocks,
+ * rescue floors or Overcharge.
+ */
+export const SKYLINE_REV_PAIRS = 15;
+/** What a floor of the plan is. */
+export const SKYLINE_PLAN_FLOOR = 0;
+export const SKYLINE_PLAN_NARROW_L = 1;
+export const SKYLINE_PLAN_NARROW_R = 2;
+export const SKYLINE_PLAN_WIDE = 3;
+
+/** skylineRev 15's trial numbers that hold at every level. */
+export const SKY15 = {
+  floors: 40,
+  points: 5,
+  lives: 3,
+  /** Ticks after a lost life in which a tap is ignored, so a double tap can't lose two. */
+  rearm: 30,
+  /** A narrow floor's share of the roof, in quarters. */
+  narrowQuarters: 3,
+  /** Less than this resting on the floor below (2 px) is a miss. */
+  least: 512,
+  /** A perfect ordinary floor gives back this share of the lost width, and never less than cap ÷ growLeast. */
+  growShare: 8,
+  growLeast: 32,
+} as const;
+
+export interface SkylinePairRules {
+  /** The first roof's width, and the most the tower grows back to (8 windows). */
+  cap: number;
+  speedStart: number;
+  speedStep: number;
+  speedMax: number;
+  /** An edge within this of the one below is flush. */
+  snap: number;
+  /** Gusts blow once this many floors are up (null: never), and how hard they push. */
+  windFrom: number | null;
+  gust: number;
+  /** Ordinary floors before the first pair, and between pairs: the least, and how many more at most. */
+  first: number;
+  firstMore: number;
+  gap: number;
+  gapMore: number;
+}
+/** skylineRev 15's levels (trial values), frozen with the sim once dealt. */
+export const SKYLINE_PAIR_RULES: Readonly<Record<SkylineLevel | "normal", Readonly<SkylinePairRules>>> = {
+  easy: { cap: 61_440, speedStart: 512, speedStep: 14, speedMax: 1_024, snap: 1_024, windFrom: null, gust: 0, first: 3, firstMore: 1, gap: 4, gapMore: 1 },
+  normal: { cap: 51_200, speedStart: 704, speedStep: 20, speedMax: 1_472, snap: 896, windFrom: 12, gust: 320, first: 3, firstMore: 2, gap: 2, gapMore: 2 },
+  hard: { cap: 40_960, speedStart: 768, speedStep: 22, speedMax: 1_536, snap: 896, windFrom: 8, gust: 320, first: 2, firstMore: 1, gap: 1, gapMore: 1 },
+  expert: { cap: 35_840, speedStart: 832, speedStep: 24, speedMax: 1_664, snap: 896, windFrom: 2, gust: 448, first: 1, firstMore: 1, gap: 0, gapMore: 1 },
+};
+/** The level's code in a state's `pairs.lv`. */
+const SKYLINE_PAIR_LEVELS = ["normal", "easy", "hard", "expert"] as const;
+
+export interface SkylinePairs {
+  lv: number;
+  /** What each floor is, by its number (SKYLINE_PLAN_*). */
+  plan: readonly number[];
+  /** The roof a pair in progress started on (the wide floor's width). */
+  roof: number;
+  /** The unfolded supports the next floor can land on: left edge, width (0: none). */
+  bx: number;
+  bw: number;
+  /** Every pair's supports so far, for the picture: [floor, left edge, width] each. */
+  steel: readonly number[];
+  /** Narrow floors landed flush to their far edge, so their supports reached all the way. */
+  flush: number;
+}
+
+/** The rules a skylineRev 15 state plays on. */
+export function skylinePairRulesOf(state: Pick<SkylineState, "pairs">): Readonly<SkylinePairRules> | null {
+  return state.pairs ? SKYLINE_PAIR_RULES[SKYLINE_PAIR_LEVELS[state.pairs.lv]!] : null;
+}
+
+/** What floor `index` of the plan is (0 is the first dropped). */
+export function skylinePlanAt(state: Pick<SkylineState, "pairs">, index: number): number {
+  return state.pairs?.plan[index] ?? SKYLINE_PLAN_FLOOR;
+}
+
+/** A run's floors from its seed: pairs with their sides in turn, the first side drawn; the last floor is never half a pair. */
+export function skylinePlan(seed: number, r: SkylinePairRules): number[] {
+  let rng = (seed ^ 0x51d7_0f3b) | 0;
+  const draw = (bound: number) => {
+    const d = rngBelow(rng, bound);
+    rng = d.state;
+    return d.value;
+  };
+  const plan: number[] = [];
+  let left = draw(2) === 0;
+  let gap = r.first + draw(r.firstMore + 1);
+  while (plan.length < SKY15.floors) {
+    for (let i = 0; i < gap; i++) plan.push(SKYLINE_PLAN_FLOOR);
+    if (plan.length > SKY15.floors - 2) break;
+    plan.push(left ? SKYLINE_PLAN_NARROW_L : SKYLINE_PLAN_NARROW_R, SKYLINE_PLAN_WIDE);
+    left = !left;
+    gap = r.gap + draw(r.gapMore + 1);
+  }
+  while (plan.length < SKY15.floors) plan.push(SKYLINE_PLAN_FLOOR);
+  return plan.slice(0, SKY15.floors);
+}
+
+/** What the next floor would land on: the top floor, with the supports beside it when they are out. */
+export function skylineLandingOf(state: SkylineState): SkylineBlock {
+  const top = state.blocks[state.blocks.length - 1]!;
+  const p = state.pairs;
+  return p && p.bw > 0 ? { x: Math.min(p.bx, top.x), w: top.w + p.bw } : top;
+}
+
+/** The width floor `index` hangs at over a top floor `topW` wide. */
+function pairWidth(plan: readonly number[], index: number, topW: number, roof: number): number {
+  const kind = plan[index] ?? SKYLINE_PLAN_FLOOR;
+  if (kind === SKYLINE_PLAN_WIDE) return roof;
+  if (kind === SKYLINE_PLAN_FLOOR) return topW;
+  return Math.min(topW, Math.max(SKY15.least * 2, Math.trunc((topW * SKY15.narrowQuarters) / 4)));
+}
+
+/** Where a drop at `x` lands (null: a miss). `perfect`: flush at both edges, or a narrow floor flush to its far edge. */
+export function skylinePairDrop(state: SkylineState, x: number): { x: number; w: number; perfect: boolean; bx: number; bw: number } | null {
+  const r = skylinePairRulesOf(state)!;
+  const on = skylineLandingOf(state);
+  const kind = skylinePlanAt(state, state.placed);
+  const onR = on.x + on.w;
+  let l = Math.max(x, on.x);
+  let e = Math.min(x + state.w, onR);
+  if (kind === SKYLINE_PLAN_NARROW_L || kind === SKYLINE_PLAN_NARROW_R) {
+    // A narrow floor within the snap of either edge of the roof slides flush to it, whole.
+    if (Math.abs(x + state.w - onR) <= r.snap) [l, e] = [onR - state.w, onR];
+    else if (Math.abs(x - on.x) <= r.snap) [l, e] = [on.x, on.x + state.w];
+    if (e - l < SKY15.least) return null;
+    const reach = Math.max(0, on.w - state.w);
+    const left = kind === SKYLINE_PLAN_NARROW_L;
+    const bw = Math.min(reach, left ? l - on.x : onR - e);
+    return { x: l, w: e - l, perfect: left ? e === onR && e - l === state.w : l === on.x && e - l === state.w, bx: left ? l - bw : e, bw };
+  }
+  if (l - on.x <= r.snap) l = on.x;
+  if (onR - e <= r.snap) e = onR;
+  if (e - l < SKY15.least) return null;
+  const perfect = l === on.x && e === onR;
+  if (!perfect || kind === SKYLINE_PLAN_WIDE) return { x: l, w: e - l, perfect, bx: 0, bw: 0 };
+  // A perfect ordinary floor: some of the lost width back, on both sides.
+  const w = Math.min(r.cap, on.w + Math.max(Math.trunc(r.cap / SKY15.growLeast), Math.trunc((r.cap - on.w) / SKY15.growShare)));
+  return { x: Math.max(0, Math.min(SKYLINE_WORLD_RIGHT - w, on.x - ((w - on.w) >> 1))), w, perfect, bx: 0, bw: 0 };
+}
+
+function isOverPairs(state: SkylineState): boolean {
+  return isOver(state) || state.placed >= SKY15.floors;
+}
+
+function stepPairs(state: SkylineState, tapped: boolean): SkylineState {
+  if (isOverPairs(state)) return state;
+  const tick = state.tick + 1;
+  const end = (s: SkylineState): SkylineState => (tick >= SKYLINE_RUN_TICKS || s.placed >= SKY15.floors ? { ...s, endedTick: tick } : s);
+  const r = skylinePairRulesOf(state)!;
+  if (tapped && !(state.lostTick && tick - state.lostTick <= SKY15.rearm)) {
+    const drop = skylinePairDrop(state, state.x);
+    if (!drop) {
+      const lives = state.lives! - 1;
+      const lost: SkylineState = { ...state, tick, acted: 1, lives, livesLost: state.livesLost! + 1, streak: 0, lostTick: tick, lostX: state.x, lostW: state.w };
+      if (lives <= 0) return { ...lost, missed: true, endedTick: tick };
+      // The same floor again, from the side it came from.
+      return end({ ...lost, x: state.dir >= 0 ? 0 : SKYLINE_WORLD_RIGHT - state.w });
+    }
+    const p = state.pairs!;
+    const kind = skylinePlanAt(state, state.placed);
+    const narrow = kind === SKYLINE_PLAN_NARROW_L || kind === SKYLINE_PLAN_NARROW_R;
+    const placed = state.placed + 1;
+    const roof = narrow ? skylineLandingOf(state).w : p.roof;
+    const w = pairWidth(p.plan, placed, drop.w, roof);
+    const dir = state.dir >= 0 ? -1 : 1;
+    const streak = drop.perfect ? (state.streak ?? 0) + 1 : 0;
+    return end({
+      ...state,
+      tick,
+      acted: 1,
+      blocks: [...state.blocks, { x: drop.x, w: drop.w }],
+      placed,
+      perfects: state.perfects + (drop.perfect ? 1 : 0),
+      perfectTick: drop.perfect ? tick : state.perfectTick,
+      lastPerfect: drop.perfect ? tick : (state.lastPerfect ?? 0),
+      streak,
+      bestStreak: Math.max(state.bestStreak ?? 0, streak),
+      gustPerfects: (state.gustPerfects ?? 0) + (drop.perfect && skylineGustAt(state, tick) !== 0 ? 1 : 0),
+      pairs: { ...p, roof, bx: drop.bx, bw: drop.bw, steel: drop.bw > 0 ? [...p.steel, placed, drop.bx, drop.bw] : p.steel, flush: p.flush + (narrow && drop.perfect ? 1 : 0) },
+      dir,
+      w,
+      x: dir === 1 ? 0 : SKYLINE_WORLD_RIGHT - w,
+    });
+  }
+  let x = state.x + state.dir * skylineSpeedOf(state) + skylineGustAt(state, tick) * r.gust;
+  let dir = state.dir;
+  if (x <= 0) {
+    x = 0;
+    dir = 1;
+  } else if (x + state.w >= SKYLINE_WORLD_RIGHT) {
+    x = SKYLINE_WORLD_RIGHT - state.w;
+    dir = -1;
+  }
+  return end({ ...state, tick, x, dir });
+}
+
+/** Where the hanging floor's left edge should be for its best landing: flush to the far edge, or square on. */
+export function skylineAimOf(state: SkylineState): number {
+  const on = skylineLandingOf(state);
+  const kind = skylinePlanAt(state, state.placed);
+  if (kind === SKYLINE_PLAN_NARROW_L) return on.x + on.w - state.w;
+  if (kind === SKYLINE_PLAN_NARROW_R) return on.x;
+  return on.x + ((on.w - state.w) >> 1);
+}
+
+/** The run is over (any stamp): the tower missed for good, the buzzer, or skylineRev 15's last floor. */
+export function skylineEnded(state: SkylineState): boolean {
+  return state.pairs ? isOverPairs(state) : isOver(state);
+}
+
+/** The tower stands at the end: 40 floors up, or the buzzer with a life left. */
+export function skylineStands(state: SkylineState): boolean {
+  return state.pairs ? !state.missed && isOverPairs(state) : skylineSurvived(state);
+}
+
+export const SKYLINE_STD_SPEC_V15: StdSpec = {
+  field: "skylineRev",
+  rev: SKYLINE_REV_PAIRS,
+  parts: [{ key: "core", label: "Floors", max: 200, how: `${SKY15.points} for every floor that lands, trimmed or not, all of it at ${SKY15.floors} floors` }],
+};
+/** skylineRev 15's floors line: 200 at all 40. */
+export const SKYLINE_V15_BAND_CURVE = bandCurve([0, SKY15.floors], [0, 200]);
+function skylinePairParts(state: SkylineState): StdPart[] {
+  return [stdPart(SKYLINE_STD_SPEC_V15, "core", stdLine(200, state.placed, SKY15.floors), `${state.placed} of ${SKY15.floors} floors`)];
+}
+
+const skylinePairGames = new Map<string, ArcadeGame<SkylineState>>();
+/** skylineRev 15 at a level (Normal when none). */
+export function skylinePairsGameFor(level?: string | null): ArcadeGame<SkylineState> {
+  const key = isSkylineLevel(level) ? level : "normal";
+  let game = skylinePairGames.get(key);
+  if (!game) {
+    const r = SKYLINE_PAIR_RULES[key];
+    const lv = SKYLINE_PAIR_LEVELS.indexOf(key);
+    game = {
+      ...skylineGame,
+      init: (seed: number): SkylineState => {
+        const s = initRev2(seed);
+        const plan = skylinePlan(seed, r);
+        const w = pairWidth(plan, 0, r.cap, r.cap);
+        return {
+          ...s,
+          blocks: [{ x: (SKYLINE_WORLD_RIGHT - r.cap) >> 1, w: r.cap }],
+          w,
+          x: s.dir === 1 ? 0 : SKYLINE_WORLD_RIGHT - w,
+          worldH: SKYLINE_SKY_H,
+          lives: SKY15.lives,
+          livesLost: 0,
+          pairs: { lv, plan, roof: r.cap, bx: 0, bw: 0, steel: [], flush: 0 },
+        };
+      },
+      step: stepPairs,
+      isOver: isOverPairs,
+      score: (s) => stdScore(skylinePairParts(s), Boolean(s.acted)),
+    };
+    skylinePairGames.set(key, game);
+  }
+  return game;
+}

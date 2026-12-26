@@ -21,10 +21,12 @@ import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
 import type { ArcadeFxSpec } from "./arcadeFx.renderer";
 import {
-  NS_BEAT, NS_COLS, NS_FLOORS, NS_ROWS, NS_TILES, T_CRATE, T_FLOOR, T_WALL, nightshiftGameFor, nightshiftScore, nightshiftStdParts, nsBeat, nsCol,
-  nsGuardAt, nsLitTiles, nsRow,
+  NS_BEAT, NS_COLS, NS_DIRS, NS_FLOORS, NS_LIVE, NS_QUIET, NS_ROWS, NS_TILES, SHIFT_REV_HEIST, T_CRATE, T_FLOOR, T_WALL, nightshiftGameFor,
+  nightshiftScore, nightshiftStdParts, nsBeat, nsCol, nsCycleBeats, nsDoorOpen, nsGuardAt, nsLitBy, nsLitTiles, nsMode, nsRow, nsShutterOpen, nsWalkPath,
   type NsFloor, type NsLevel, type NsState,
 } from "./nightshift";
+import { drawNightshift2, nightshiftFinishMs } from "./nightshift2End.renderer";
+import { ns2TileAt, ns2TileRect } from "./nightshift2Look.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import { reducedMotion } from "./art.renderer";
 
@@ -47,8 +49,9 @@ export const NS_WIN_READ_S = 1.6;
 export const NS_LOSS_READ_S = 1.5;
 
 /** The finish's length on the live stage, ms (the stage holds its submit this long). */
-export function nightshiftEndHoldMs(s: Pick<NsState, "ended" | "fi">): number {
+export function nightshiftEndHoldMs(s: NsState): number {
   if (!s.ended) return 0;
+  if (s.rev >= SHIFT_REV_HEIST) return nightshiftFinishMs(s);
   return s.fi >= NS_FLOORS ? Math.round((NS_BANK_AT_S + NS_WIN_READ_S) * 1000) : Math.round((NS_LOSS_BANK_AT_S + NS_LOSS_READ_S) * 1000);
 }
 
@@ -196,8 +199,16 @@ const slideK = (s: NsState) => Math.min(1, (s.fTick % NS_BEAT) / (NS_BEAT - 2));
 /** The thief's drawn centre, world px. */
 function thiefAt(g: NsGeo, s: NsState): [number, number] {
   const k = slideK(s);
+  // shiftRev 2: onto the conveyor, then along it, in the same beat.
+  if (s.via !== undefined && s.via >= 0) {
+    const [a, b, kk] = k < 0.5 ? [s.from, s.via, k * 2] : [s.via, s.pos, k * 2 - 1];
+    return [lerp(gcx(g, a), gcx(g, b), kk), lerp(gcy(g, a), gcy(g, b), kk)];
+  }
   return [lerp(gcx(g, s.from), gcx(g, s.pos), k), lerp(gcy(g, s.from), gcy(g, s.pos), k)];
 }
+
+/** shiftRev 2's floors. */
+export const NS_FLOOR_NAMES = ["Bank lobby", "Security level", "Treasury"] as const;
 
 /** Ticks the camera holds on the spot where the thief was seen, and the pan back. */
 const SPOT_TICKS = 48;
@@ -251,6 +262,7 @@ export function nsNewView(): NsView {
  * The camera is a pure function of the state and the size, so this is the tile drawn under the point.
  */
 export function nsTileAtView(s: NsState, size: CanvasSize, x: number, y: number, fx: Finish = { win: null, loss: null }): { col: number; row: number } | null {
+  if (s.rev >= SHIFT_REV_HEIST) return ns2TileAt(s, size, x, y);
   const g = nsGeo(size);
   if (y < g.viewY || y > g.viewY + g.viewH) return null;
   const cam = cameraFor(g, s, fx);
@@ -262,6 +274,7 @@ export function nsTileAtView(s: NsState, size: CanvasSize, x: number, y: number,
 
 /** A tile's rectangle on the view (canvas px) for a state at a size: checks sample the drawn light through it. */
 export function nsTileRectOnView(s: NsState, size: CanvasSize, tile: number): { x: number; y: number; w: number; h: number; inView: boolean } {
+  if (s.rev >= SHIFT_REV_HEIST) return ns2TileRect(s, size, tile);
   const g = nsGeo(size);
   const cam = cameraFor(g, s, { win: null, loss: null });
   const x = gx(g, tile) - cam.x;
@@ -272,16 +285,16 @@ export function nsTileRectOnView(s: NsState, size: CanvasSize, tile: number): { 
 /* ---------------------------------------------------------------- Lit tiles (cached per floor and beat) */
 
 const litCache = new WeakMap<NsFloor, Map<number, number[]>>();
-function litAt(floor: NsFloor, lv: NsLevel, beat: number): number[] {
+function litAt(floor: NsFloor, lv: NsLevel, beat: number, mode = NS_QUIET): number[] {
   let m = litCache.get(floor);
   if (!m) {
     m = new Map();
     litCache.set(floor, m);
   }
-  const key = beat % (24 * lv.guardBeats);
+  const key = (beat % nsCycleBeats(lv)) * 3 + mode;
   let lit = m.get(key);
   if (!lit) {
-    lit = [...nsLitTiles(floor, lv, beat)];
+    lit = [...nsLitTiles(floor, lv, beat, mode)];
     m.set(key, lit);
   }
   return lit;
@@ -521,6 +534,8 @@ interface GuardDraw {
   dx: number;
   dy: number;
   tile: number;
+  kind?: "sentry" | "camera" | "light";
+  reach?: number;
 }
 function beamGlow(c: CanvasRenderingContext2D, g: NsGeo, lv: NsLevel, guards: readonly GuardDraw[], lit: readonly number[], a: number): void {
   if (!lit.length || a <= 0) return;
@@ -532,7 +547,7 @@ function beamGlow(c: CanvasRenderingContext2D, g: NsGeo, lv: NsLevel, guards: re
   c.fillStyle = rgb(TORCH, 0.13 * a);
   c.fillRect(0, 0, g.worldW, g.worldH);
   for (const gd of guards) {
-    const r = lv.reach * g.tw * 1.05;
+    const r = (gd.reach ?? lv.reach) * g.tw * 1.05;
     const ang = Math.atan2(gd.dy, gd.dx);
     const spread = 0.62;
     const gr = c.createRadialGradient(gd.x, gd.y, 2, gd.x, gd.y, r);
@@ -722,6 +737,113 @@ function playerSprite(c: CanvasRenderingContext2D, x: number, y: number, dir: re
   c.fill();
   c.restore();
 }
+/* shiftRev 2, drawn plainly until its look is built: the gold, the posts, doors, shutters and conveyors. */
+
+function goldSprite(c: CanvasRenderingContext2D, x: number, y: number, S: number): void {
+  c.save();
+  c.fillStyle = "#26304a";
+  c.fillRect(x - S * 0.62, y - S * 0.62, S * 1.24, S * 1.24);
+  c.strokeStyle = GOLD;
+  c.lineWidth = 2;
+  c.strokeRect(x - S * 0.62, y - S * 0.62, S * 1.24, S * 1.24);
+  c.fillStyle = GOLD;
+  c.beginPath();
+  c.moveTo(x - S * 0.28, y - S * 0.2);
+  c.lineTo(x + S * 0.28, y - S * 0.2);
+  c.lineTo(x + S * 0.44, y + S * 0.22);
+  c.lineTo(x - S * 0.44, y + S * 0.22);
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+/** A camera or a security light on its wall or crate, pointing the way it faces. */
+function postSprite(c: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, S: number, col: string, on: boolean): void {
+  c.save();
+  c.fillStyle = "#10162a";
+  c.strokeStyle = on ? col : hexA(col, 0.45);
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(x, y, S * 0.32, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.fillStyle = on ? col : hexA(col, 0.45);
+  c.beginPath();
+  c.moveTo(x + dx * S * 0.46, y + dy * S * 0.46);
+  c.lineTo(x - dy * S * 0.2, y + dx * S * 0.2);
+  c.lineTo(x + dy * S * 0.2, y - dx * S * 0.2);
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+/** A door or shutter across its tile: `shut` fills it, open leaves its posts; `soon` marks a shutter that will move. */
+function gateArt(c: CanvasRenderingContext2D, g: NsGeo, tile: number, col: string, shut: number, soon: boolean): void {
+  const x = gx(g, tile);
+  const y = gy(g, tile);
+  const w = g.tw;
+  c.save();
+  c.fillStyle = "#1b2440";
+  const half = (w / 2) * clamp(shut, 0, 1);
+  if (half > 0) {
+    c.fillRect(x, y + 1, half, w - 2);
+    c.fillRect(x + w - half, y + 1, half, w - 2);
+    c.fillStyle = hexA(col, 0.35);
+    for (let k = 1; k < 5; k++) {
+      c.fillRect(x, y + (k * w) / 5 - 1, half, 2);
+      c.fillRect(x + w - half, y + (k * w) / 5 - 1, half, 2);
+    }
+  }
+  c.strokeStyle = col;
+  c.lineWidth = 2.5;
+  if (soon) c.setLineDash([6, 5]);
+  c.strokeRect(x + 1.5, y + 1.5, w - 3, w - 3);
+  c.restore();
+}
+function beltArt(c: CanvasRenderingContext2D, g: NsGeo, tile: number, dir: number, move: number): void {
+  const [dx, dy] = NS_DIRS[dir]!;
+  const x = gx(g, tile);
+  const y = gy(g, tile);
+  c.save();
+  c.beginPath();
+  c.rect(x + 1, y + 1, g.tw - 2, g.tw - 2);
+  c.clip();
+  c.fillStyle = "rgba(20,30,58,.9)";
+  c.fillRect(x, y, g.tw, g.tw);
+  c.strokeStyle = "rgba(143,155,191,.8)";
+  c.lineWidth = 3;
+  const cx = x + g.tw / 2;
+  const cy = y + g.tw / 2;
+  const a = g.tw * 0.2;
+  for (const o of [-1, -0.5, 0, 0.5, 1]) {
+    const px = cx + dx * g.tw * (o + move / 2);
+    const py = cy + dy * g.tw * (o + move / 2);
+    c.beginPath();
+    c.moveTo(px - dx * a - dy * a, py - dy * a - dx * a);
+    c.lineTo(px, py);
+    c.lineTo(px - dx * a + dy * a, py - dy * a + dx * a);
+    c.stroke();
+  }
+  c.restore();
+}
+/** The dashed edge of some tiles: what will be lit next, or once the gold is taken. */
+function dashedEdge(c: CanvasRenderingContext2D, g: NsGeo, tiles: readonly number[], a: number): void {
+  const L = new Set(tiles);
+  c.save();
+  c.strokeStyle = rgb(TORCH, a);
+  c.lineWidth = 1.5;
+  c.setLineDash([5, 5]);
+  c.beginPath();
+  for (const t of tiles) {
+    const x = gx(g, t);
+    const y = gy(g, t);
+    for (const [n, x0, y0, x1, y1] of [[t - NS_COLS, 0, 0, 1, 0], [t + NS_COLS, 0, 1, 1, 1], [t - 1, 0, 0, 0, 1], [t + 1, 1, 0, 1, 1]] as const)
+      if (!L.has(n)) {
+        c.moveTo(x + x0 * g.tw, y + y0 * g.tw);
+        c.lineTo(x + x1 * g.tw, y + y1 * g.tw);
+      }
+  }
+  c.stroke();
+  c.restore();
+}
 function batterySprite(c: CanvasRenderingContext2D, x: number, y: number, S: number, t: number, dim: boolean): void {
   const pulse = 0.5 + 0.5 * Math.sin(t * 4);
   c.save();
@@ -758,7 +880,7 @@ function batterySprite(c: CanvasRenderingContext2D, x: number, y: number, S: num
   c.fill();
   c.restore();
 }
-function exitArt(c: CanvasRenderingContext2D, g: NsGeo, tile: number, open: boolean, k: number, t: number): void {
+function exitArt(c: CanvasRenderingContext2D, g: NsGeo, tile: number, open: boolean, k: number, t: number, word = "EXIT"): void {
   const x = gx(g, tile);
   const y = gy(g, tile);
   const w = g.tw;
@@ -786,7 +908,7 @@ function exitArt(c: CanvasRenderingContext2D, g: NsGeo, tile: number, open: bool
   c.strokeStyle = col;
   c.lineWidth = 3;
   c.strokeRect(x + m, y + m, w - 2 * m, h - 2 * m);
-  text(c, "EXIT", x + w / 2, y + h * 0.3, Math.max(12, w * 0.2), { color: col, weight: 900, shadow: col, blur: 8 });
+  text(c, word, x + w / 2, y + h * 0.3, Math.max(12, w * 0.2), { color: col, weight: 900, shadow: col, blur: 8 });
   c.strokeStyle = col;
   c.lineWidth = 2.5;
   c.beginPath();
@@ -862,6 +984,19 @@ function drawHud(c: CanvasRenderingContext2D, g: NsGeo, s: NsState, fx: Finish):
   const bx = 8 + w1 + 6;
   pill(c, bx, y, 48, h);
   const on = s.battery === 1 || fx.win !== null || s.fi >= NS_FLOORS;
+  if (s.rev >= SHIFT_REV_HEIST) {
+    // shiftRev 2: the gold bar, lit while carried.
+    c.save();
+    c.fillStyle = on ? T_GOLD : "rgba(238,242,255,0.3)";
+    c.beginPath();
+    c.moveTo(bx + 16, cy - 5);
+    c.lineTo(bx + 32, cy - 5);
+    c.lineTo(bx + 37, cy + 6);
+    c.lineTo(bx + 11, cy + 6);
+    c.closePath();
+    c.fill();
+    c.restore();
+  } else {
   const cx0 = bx + 10;
   const cw = 24;
   const ch = 13;
@@ -878,6 +1013,7 @@ function drawHud(c: CanvasRenderingContext2D, g: NsGeo, s: NsState, fx: Finish):
   c.fillStyle = on ? T_GOLD : "rgba(238,242,255,0.4)";
   c.fillRect(cx0 + cw + 2, cy - 2.5, 3, 5);
   if (on) c.fillRect(cx0 + 4, cy - ch / 2 + 4, cw - 8, ch - 8);
+  }
   // UNSEEN ●●● or SEEN ×n, on the right.
   const seen = s.seen > 0;
   const label = seen ? "SEEN" : "UNSEEN";
@@ -996,6 +1132,12 @@ let darkLayer: HTMLCanvasElement | null = null;
  * checks) a finished run shows its finish settled, without the card.
  */
 export function drawNightshift(c: CanvasRenderingContext2D, s: NsState, size: CanvasSize, view?: NsView): void {
+  if (s.rev >= SHIFT_REV_HEIST) {
+    // The bank heist has its signed December 2026 look (nightshift2Look.renderer.ts); this file draws shiftRev 1.
+    if (view) view.size = size;
+    drawNightshift2(c, s, size, view !== undefined);
+    return;
+  }
   const g = nsGeo(size);
   const fi = Math.min(s.fi, NS_FLOORS - 1);
   const F = s.floors[fi]!;
@@ -1020,7 +1162,10 @@ export function drawNightshift(c: CanvasRenderingContext2D, s: NsState, size: Ca
   const lightsOn = win !== null ? seg(win, 0.7, 2.4) : 0;
   const dawn = loss !== null ? easeOut(seg(loss, 0.1, 2.6)) : 0;
   const torchA = win !== null ? 1 - seg(win, 1.1, 1.5) : loss !== null ? 1 - seg(loss, 0.9, 1.3) : 1;
-  const lit = litAt(F, s.lv, beat);
+  const heist = s.rev >= SHIFT_REV_HEIST;
+  const mode = won ? NS_QUIET : nsMode(s);
+  const taken = s.battery === 1 || won;
+  const lit = litAt(F, s.lv, beat, mode);
 
   // Guards at this tick: on their tile, sliding in from the last one over the first ticks of the beat they stepped on.
   const k = slideK(s);
@@ -1028,7 +1173,7 @@ export function drawNightshift(c: CanvasRenderingContext2D, s: NsState, size: Ca
     const now = nsGuardAt(g0, beat, s.lv.guardBeats);
     const prev = beat > 0 ? nsGuardAt(g0, beat - 1, s.lv.guardBeats) : now;
     const kk = prev.tile !== now.tile ? k : 1;
-    return { x: lerp(gcx(g, prev.tile), gcx(g, now.tile), kk), y: lerp(gcy(g, prev.tile), gcy(g, now.tile), kk), dx: now.dx, dy: now.dy, tile: now.tile };
+    return { x: lerp(gcx(g, prev.tile), gcx(g, now.tile), kk), y: lerp(gcy(g, prev.tile), gcy(g, now.tile), kk), dx: now.dx, dy: now.dy, tile: now.tile, ...(g0.kind ? { kind: g0.kind } : {}), ...(g0.reach ? { reach: g0.reach } : {}) };
   });
   const [px, py] = thiefAt(g, s);
   // The way the thief faces: the step he is taking, else the way he last went.
@@ -1074,6 +1219,19 @@ export function drawNightshift(c: CanvasRenderingContext2D, s: NsState, size: Ca
   if (art.canvas) c.drawImage(art.canvas, 0, 0, g.worldW, g.worldH);
   else paintFloor(c, g, F, fi);
 
+  // shiftRev 2: the conveyors, the automatic doors and the shutters (dashed: it will move when the gold is taken).
+  for (const b of F.belts ?? []) beltArt(c, g, b.tile, b.dir, s.ended ? 0 : (s.fTick % NS_BEAT) / NS_BEAT);
+  for (const d of F.doors ?? []) {
+    const now = nsDoorOpen(d, beat) ? 0 : 1;
+    const was = beat > 0 ? (nsDoorOpen(d, beat - 1) ? 0 : 1) : now;
+    gateArt(c, g, d.tile, CYAN, lerp(was, now, k), false);
+  }
+  for (const x of F.shutters ?? []) {
+    const now = nsShutterOpen(x, taken) ? 0 : 1;
+    const moved = taken && !won && s.takenBeat === beat ? k : 1;
+    gateArt(c, g, x.tile, x.opens ? GREEN : RED, lerp(1 - now, now, moved), !taken);
+  }
+
   // Moonlight (or dawn) through the top windows, as long soft shafts on the floor.
   const shaft = lerp(0.11, 0.3, dawn) * (1 - lightsOn * 0.6);
   for (const w of art.windows) {
@@ -1094,7 +1252,7 @@ export function drawNightshift(c: CanvasRenderingContext2D, s: NsState, size: Ca
 
   // Darkness with its light holes (one offscreen layer, same camera), then the warm torch light on top.
   const holes: [number, number, number, number][] = [];
-  for (const gd of guards) holes.push([gd.x, gd.y, SG * 1.2, 0.6]);
+  for (const gd of guards) if (gd.kind !== "light" || mode === NS_LIVE) holes.push([gd.x, gd.y, SG * 1.2, 0.6]);
   holes.push([px, py, S * 1.6, 0.75]);
   holes.push([gcx(g, F.exit), gcy(g, F.exit), g.tw * 1.5, 0.8]);
   if (!s.battery && !won) holes.push([gcx(g, F.battery), gcy(g, F.battery), g.tw * 1.3, 0.8]);
@@ -1184,18 +1342,47 @@ export function drawNightshift(c: CanvasRenderingContext2D, s: NsState, size: Ca
         c.fill();
       }
   }
-  beamGlow(c, g, s.lv, guards, lit, torchA);
+  beamGlow(c, g, s.lv, heist ? guards.filter((q) => q.kind !== "light" || mode === NS_LIVE) : guards, lit, torchA);
   beamEdge(c, g, lit, torchA);
+
+  // shiftRev 2: a dashed edge round what a turning light is about to cover (its next step), and round what a security light
+  // points at while it is still off.
+  if (heist && !s.ended) {
+    const nextBeat = (Math.trunc(beat / s.lv.guardBeats) + 1) * s.lv.guardBeats;
+    for (const q of F.guards) {
+      if (!q.faces) continue;
+      const off = q.kind === "light" && mode !== NS_LIVE;
+      const a = nsGuardAt(q, beat, s.lv.guardBeats);
+      const b = nsGuardAt(q, nextBeat, s.lv.guardBeats);
+      if (off) dashedEdge(c, g, nsLitBy(F, s.lv, q, beat, NS_LIVE), mode === NS_QUIET ? 0.4 : beat % 2 ? 0.9 : 0.4);
+      else if (a.dx !== b.dx || a.dy !== b.dy) dashedEdge(c, g, nsLitBy(F, s.lv, q, nextBeat, mode), 0.55);
+    }
+  }
 
   // The exit and the battery.
   const open = s.battery === 1 || won;
   const openK = won ? 1 : open ? clamp(batAge / 20, 0, 1) : 0;
-  exitArt(c, g, F.exit, open, openK, clock);
+  exitArt(c, g, F.exit, open, openK, clock, heist && fi === NS_FLOORS - 1 ? "VAN" : "EXIT");
   if (!s.battery && !won) {
     const blink = loss !== null && loss > 1.6 ? (Math.floor(clock * 2.5) % 2 ? 0.35 : 1) : 1;
     c.save();
     c.globalAlpha = blink;
-    batterySprite(c, gcx(g, F.battery), gcy(g, F.battery), g.tw * 0.62, clock, loss !== null);
+    if (heist) goldSprite(c, gcx(g, F.battery), gcy(g, F.battery), g.tw * 0.62);
+    else batterySprite(c, gcx(g, F.battery), gcy(g, F.battery), g.tw * 0.62, clock, loss !== null);
+    c.restore();
+  }
+  // shiftRev 2: the way there, dotted (a shut automatic door on it is waited at).
+  if (heist && !s.ended && s.target !== s.pos) {
+    const way = nsWalkPath(F, s.battery === 1, s.pos, s.target);
+    c.save();
+    c.strokeStyle = hexA(CYAN, 0.55);
+    c.lineWidth = 3;
+    c.lineCap = "round";
+    c.setLineDash([0.1, 9]);
+    c.beginPath();
+    c.moveTo(px, py);
+    for (const t of way.slice(1)) c.lineTo(gcx(g, t), gcy(g, t));
+    c.stroke();
     c.restore();
   }
   // The tile being walked to.
@@ -1262,6 +1449,10 @@ export function drawNightshift(c: CanvasRenderingContext2D, s: NsState, size: Ca
 
   // Guards, with a "?" once their torches are off at the end of a win.
   for (const gd of guards) {
+    if (gd.kind === "camera" || gd.kind === "light") {
+      postSprite(c, gd.x, gd.y, gd.dx, gd.dy, g.tw, gd.kind === "camera" ? "#FF8A8D" : AMBER, torchA >= 0.5 && (gd.kind === "camera" || mode === NS_LIVE));
+      continue;
+    }
     guardSprite(c, gd.x, gd.y, gd.dx, gd.dy, SG, torchA < 0.5);
     if (win !== null && win > 1.5) {
       const a = seg(win, 1.5, 1.9);
@@ -1321,7 +1512,9 @@ export function drawNightshift(c: CanvasRenderingContext2D, s: NsState, size: Ca
   // Off-screen markers at the view's edge: the thief cyan, guards amber, the battery gold, the exit its door's colour.
   if (win === null) edgeMark(c, g, ...toS(px, py), CYAN);
   if (win === null && loss === null) {
-    for (const gd of guards) edgeMark(c, g, ...toS(gd.x, gd.y), AMBER);
+    for (const gd of guards) if (!gd.kind) edgeMark(c, g, ...toS(gd.x, gd.y), AMBER);
+    // Carrying the gold: the shortcut it opened.
+    if (heist && s.battery) for (const x of F.shutters ?? []) if (x.opens) edgeMark(c, g, ...toS(gcx(g, x.tile), gcy(g, x.tile)), CYAN);
     if (!s.battery) edgeMark(c, g, ...toS(gcx(g, F.battery), gcy(g, F.battery)), GOLD);
     edgeMark(c, g, ...toS(gcx(g, F.exit), gcy(g, F.exit)), open ? GREEN : RED);
   }
@@ -1332,10 +1525,10 @@ export function drawNightshift(c: CanvasRenderingContext2D, s: NsState, size: Ca
   };
   if (spotter) popAt("Spotted", spotter.x, spotter.y - SG * 0.95 - 26, seg(since, 0, SPOT_TICKS), { size: 16, color: "#FF8A8D", glow: "rgba(229,72,77,.6)", rise: 10 });
   // The battery's pop, from the tick the stage saw it taken.
-  if (s.battery && !s.ended && batAge < 50) popAt("Battery", px, py - S * 1.1, seg(batAge, 0, 50), { size: 16 });
-  if (!s.ended && s.fTick < 40 && s.fi > 0) popAt(`Floor ${s.fi + 1}`, px, py - S * 1.1, seg(s.fTick, 0, 40) * 0.8 + 0.1, { size: 18 });
+  if (s.battery && !s.ended && batAge < 50) popAt(heist ? "Gold" : "Battery", px, py - S * 1.1, seg(batAge, 0, 50), { size: 16 });
+  if (!s.ended && s.fTick < 40 && s.fi > 0) popAt(heist ? NS_FLOOR_NAMES[s.fi]! : `Floor ${s.fi + 1}`, px, py - S * 1.1, seg(s.fTick, 0, 40) * 0.8 + 0.1, { size: 18 });
   if (win !== null) {
-    const label = s.unseenFloors >= NS_FLOORS ? `Unseen ×${NS_FLOORS}` : "All clear";
+    const label = s.unseenFloors >= NS_FLOORS ? (heist ? "Perfect heist" : `Unseen ×${NS_FLOORS}`) : heist ? "Away with it" : "All clear";
     if (view) pop(c, label, g.W / 2, g.viewY + g.viewH * 0.52, seg(win, 1.9, 3.5), { size: 22 });
   }
   // A thin red pulse round the view while held after being seen.
@@ -1363,7 +1556,7 @@ export function drawNightshift(c: CanvasRenderingContext2D, s: NsState, size: Ca
   c.restore();
 }
 
-/** The game with its art, at a level (Normal when none); `view` on the live stage only. */
-export function nightshiftArtGame(level?: Level | null, view?: NsView): ArcadeGame<NsState, ArcadeInputEvent | null> {
-  return { ...nightshiftGameFor(level), draw: (ctx, state, size) => drawNightshift(ctx, state, size, view) };
+/** The game with its art, at a level (Normal when none) on a stamp (none: 1); `view` on the live stage only. */
+export function nightshiftArtGame(level?: Level | null, view?: NsView, rev?: number | null): ArcadeGame<NsState, ArcadeInputEvent | null> {
+  return { ...nightshiftGameFor(level, rev), draw: (ctx, state, size) => drawNightshift(ctx, state, size, view) };
 }

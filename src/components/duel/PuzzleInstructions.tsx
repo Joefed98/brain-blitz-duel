@@ -16,13 +16,13 @@ import { levelAbout, levelAbouts } from "@/lib/levels/levelAbout";
 import { speedLevelInstructions } from "@/lib/levels/speedLevels";
 import { CARD_LEVEL_TEXT } from "@/lib/levels/cardLevelText.data";
 import { LEVEL_LABEL, NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
-import { levelNote } from "@/lib/levels/levelNotes";
+import { levelNote, RACING_V6_NOTES } from "@/lib/levels/levelNotes";
 import { ScoreChips } from "@/components/moments/ScoreRow";
 import { parseScoreParts } from "@/components/moments/scoreRowParse";
 import { SCORE_ROW } from "@/components/moments/scoreRowParts.data";
 
-/** Bomb Defusal's clue key (the Attention redesign): the icon cards' art loads only when its help opens. */
-const BombHelpKey = lazy(() => import("@/puzzles/bombClueIcons").then((m) => ({ default: m.BombHelpKey })));
+/** Bomb Defusal's clue key (the Attention redesign): the cards load only when its help opens. */
+const BombHelpKey = lazy(() => import("@/puzzles/bombPhrases").then((m) => ({ default: m.BombHelpKey })));
 
 const LEVEL_NAME = { easy: "Easy", hard: "Hard", expert: "Expert" } as const;
 
@@ -49,14 +49,17 @@ interface PuzzleInstructionsProps {
   afterHow?: ReactNode;
   /** The short form's time chip (RoundIntro's `.round-intro-time`), on the score line's row so the line is one (lane B, PR 2). */
   timeLine?: ReactNode;
+  /** The short form's how line for the way this phone plays (Vertigo's tilt); absent: the game's own. */
+  howLine?: string | undefined;
 }
 
-export function PuzzleInstructions({ type, overlay = false, beforeScore, level = null, puzzle = null, short = false, afterHow, timeLine }: PuzzleInstructionsProps) {
+export function PuzzleInstructions({ type, overlay = false, beforeScore, level = null, puzzle = null, short = false, afterHow, timeLine, howLine }: PuzzleInstructionsProps) {
   const base = PUZZLE_INSTRUCTIONS[type] ?? removedDefinition(type).instructions;
   // A Speed level's own goal and lines (the Speed overhaul), from the round's puzzle.
   const attention = attentionInstructions(type, level ?? puzzleLevel(puzzle));
   const instructions =
-    attention ?? (puzzle ? speedLevelInstructions(type, puzzleLevel(puzzle), base) : base);
+    // The help is given the level without the puzzle: Ascend's Expert runs highest to lowest, so Normal's lines are wrong there.
+    attention ?? (puzzle ? speedLevelInstructions(type, puzzleLevel(puzzle), base) : overlay && level ? speedLevelInstructions(type, level, base) : base);
   const cardLevel: Exclude<Level, "normal"> | null = level && level !== "normal" ? level : null;
   const levelText = cardLevel ? (CARD_LEVEL_TEXT[type]?.[cardLevel] ?? null) : null;
   // A level's own lines first (marked), then Normal's lines that hold at every level; the intro keeps at most four.
@@ -64,7 +67,7 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
     ...(levelText ? levelText.how.map((detail, i) => ({ action: i === 0 ? `${LEVEL_NAME[cardLevel!]}:` : "", detail, level: true })) : []),
     ...instructions.how.filter((line) => (overlay || !line.helpOnly) && !(levelText && line.normalOnly)),
   ].slice(0, overlay ? undefined : 4);
-  const note = attention ? null : levelNote(type, level ?? NORMAL);
+  const note = attention ? null : type === "racing" && level && level !== "normal" ? RACING_V6_NOTES[level] : levelNote(type, level ?? NORMAL);
   // Levels (stage 3): the intro states this round's level; the help lists every level the game has.
   const shownLevel: Level = level ?? NORMAL;
   const about = overlay ? "" : levelAbout(type, shownLevel);
@@ -77,7 +80,7 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
     const shortText = own ? null : INTRO_SHORT[type];
     const goal = levelText ? levelText.goal : (shortText?.goal ?? instructions.goal);
     const first = how[0];
-    const line = shortText?.how ?? (first ? (first.action ? `${first.action} ${first.detail}` : first.detail) : "");
+    const line = howLine ?? shortText?.how ?? (first ? (first.action ? `${first.action} ${first.detail}` : first.detail) : "");
     // The score row (lane B, PR 3): a Normal round's parts are the checked data for the game; a level with its own score
     // text (the Cards & Board levels, a Speed level) is read from that text, so the row is always the level's real scoring.
     const scoreRow = own ? parseScoreParts(levelText ? levelText.score : instructions.score, roundMaxFor(type)) : (SCORE_ROW[type] ?? null);

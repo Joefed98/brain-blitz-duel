@@ -7,7 +7,7 @@
  * renderer draws from the next frame. Nothing is loaded for a game whose switch is off.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadThreeView, markWebglFailed, threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
+import { loadThreeView, markWebglFailed, noteViewFailed, threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
 import type { ThreeView } from "@/lib/three/view";
 
 export interface ArenaThreeView<S> {
@@ -17,9 +17,14 @@ export interface ArenaThreeView<S> {
   shown: boolean;
   /** The live view, read in the draw loop; null while it loads, after a fallback, or when not wanted. */
   view: React.RefObject<ThreeView<S> | null>;
+  /** The view is up, or it is known that none will come: what the stage's first frame waits for (THREE_FIRST_WAIT_MS). */
+  settled: React.RefObject<boolean>;
   /** Drops the view for the rest of the stage's life: the 2D renderer draws from the next frame. */
   fallback: () => void;
 }
+
+/** A run's first frame, and GO with it, waits at most this long for the 3D view in Practice (24 Dec 2026; startGate.ts startCanWait). */
+export const THREE_FIRST_WAIT_MS = 1_400;
 
 export function useArenaThreeView<S>(game: string | undefined, active: boolean, state: React.RefObject<S>): ArenaThreeView<S> {
   const [wanted, setWanted] = useState(false);
@@ -27,9 +32,11 @@ export function useArenaThreeView<S>(game: string | undefined, active: boolean, 
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const view = useRef<ThreeView<S> | null>(null);
   const gaveUp = useRef(false);
+  const settled = useRef(false);
 
   const fallback = useCallback(() => {
     gaveUp.current = true;
+    settled.current = true;
     const v = view.current;
     view.current = null;
     if (v) {
@@ -55,6 +62,7 @@ export function useArenaThreeView<S>(game: string | undefined, active: boolean, 
       const node = canvas.current;
       if (cancelled || !mod || !node || !threeConditionsHold() || !mod.supports(state.current as never)) {
         if (!cancelled && !mod) fallback();
+        if (!cancelled) settled.current = true;
         return;
       }
       try {
@@ -72,10 +80,11 @@ export function useArenaThreeView<S>(game: string | undefined, active: boolean, 
           return;
         }
         view.current = v;
+        settled.current = true;
         setShown(true);
-      } catch {
+      } catch (error) {
         if (!cancelled) {
-          markWebglFailed();
+          noteViewFailed(error);
           fallback();
         }
       }
@@ -84,10 +93,11 @@ export function useArenaThreeView<S>(game: string | undefined, active: boolean, 
       cancelled = true;
       const v = view.current;
       view.current = null;
+      settled.current = gaveUp.current;
       v?.dispose();
       setShown(false);
     };
   }, [wanted, game, fallback, state]);
 
-  return { canvas: wanted ? canvas : null, shown, view, fallback };
+  return { canvas: wanted ? canvas : null, shown, view, settled, fallback };
 }

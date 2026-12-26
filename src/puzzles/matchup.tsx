@@ -1,12 +1,19 @@
 import { matchupFill } from "@/lib/arcade/arenaFills.renderer";
+import { matchupCutFill } from "@/lib/arcade/matchupCut.renderer";
+import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
+import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
+import { MatchupBox, MATCHUP_BOX_PARTS } from "./matchupBox";
 import { FrameStill } from "@/components/puzzles/FrameStill";
 import { matchupCascadeFeel, playGameFinish } from "@/lib/fx/gameSounds";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -20,6 +27,7 @@ import {
   MATCHUP_REV_SIX,
   MATCHUP_REV_D6,
   MATCHUP_REV_OVERCHARGE,
+  MATCHUP_REV_REFILL,
   MATCHUP_REV_ICE2,
   matchupAnimationDuration,
   matchupBusy,
@@ -51,7 +59,7 @@ import { directionOf, useGameKeys } from "@/lib/desktop";
 import { decodeMatchupRun, encodeMatchupRun, replayMatchupRun } from "@/lib/duel/matchup";
 import {
   drawMatchupArt, drawMatchupArtAnimated, drawMatchupArtSelection, drawMatchupSwap,
-  matchupStepOffsets, matchupStepSound, MATCHUP_SWAP_MS, type MatchupSwapTween, matchupCellAtShown, gemLayout, matchupShowsFinish, MATCHUP_GOAL_TICK_FROM_MS, MATCHUP_GOAL_TICK_STEP_MS,
+  matchupStepOffsets, matchupStepSound, MATCHUP_SWAP_MS, type MatchupSwapTween, matchupCellAtShown, gemLayout, matchupShowsFinish, drawMatchupRoundEnd, MATCHUP_FINISH_MS, MATCHUP_GOAL_TICK_FROM_MS, MATCHUP_GOAL_TICK_STEP_MS,
 } from "@/lib/arcade/matchup.renderer";
 import { FINISH_PLAQUE_MS, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { playSlotOr, playSound } from "@/lib/sound";
@@ -68,13 +76,26 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
+import { useArenaMount } from "@/lib/gameFrame/arena";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** The run's end: the first goal ticks off this long after the buzzer, the rest this far apart. */
 // The goals' ticks after the buzzer: the renderer's plaque counts on the same steps.
 const GOAL_TICK_FROM_MS = MATCHUP_GOAL_TICK_FROM_MS;
 const GOAL_TICK_STEP_MS = MATCHUP_GOAL_TICK_STEP_MS;
+/** The December 2026 look: the combo word is small and stands on the seam between the refill tray and the board, off the gems. */
+const GEM_CALLOUT_AT = 0.157;
+
+/** The box's signed line, from the stored reveal's own chest count (six are dealt in every round). */
+function chestLine(run: StoredRun): string | null {
+  const tiles = (run.extra["reveal"] as { tiles?: readonly { label: string; value: string }[] } | undefined)?.tiles;
+  const home = parseInt(tiles?.find((tile) => tile.label === "Treasure")?.value ?? "", 10);
+  if (!Number.isFinite(home)) return null;
+  if (home >= 6) return "All 6 chests recovered.";
+  return home === 0 ? "No chests recovered." : `${home} chest${home === 1 ? "" : "s"} recovered.`;
+}
 
 /** The treasure cells within three rows of home (the renderer's "↓ n" chip, drawTreasureTrail). */
 function treasuresNearHome(cells: readonly number[]): number[] {
@@ -94,7 +115,11 @@ function IntroExample() {
   return <FrameStill type="matchup" ratio={1.8452} caption="Match gems for the colour goals; bring the treasure chest down." />;
 }
 
+/** The velvet round the board, past its canvas, takes the box's dusk with it. */
+const BOX_DUSK = { region: "all" as const, draw: (ctx: CanvasRenderingContext2D) => drawBoxDim(ctx, "matchup", performance.now()) };
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const ended = useRoundEnd("matchup") !== null;
   const hudDraw = useArenaHudDraw();
   const data: MatchupPuzzleData | null = puzzle.type === "matchup" ? puzzle : null;
   const seed = data?.seed ?? 1;
@@ -104,8 +129,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const MATCHUP_ROWS = matchupRowsFor(data?.matchupRev);
   /** matchupRev 12: its board is drawn zoomed (matchup.renderer SIX_ZOOM, display only). */
   // matchupRev 14 (D6) keeps matchupRev 12 and 13's six-goal board.
-  const six = data?.matchupRev === MATCHUP_REV_SIX || data?.matchupRev === MATCHUP_REV_ICE2 || data?.matchupRev === MATCHUP_REV_D6 || data?.matchupRev === MATCHUP_REV_OVERCHARGE;
+  const six = data?.matchupRev === MATCHUP_REV_SIX || data?.matchupRev === MATCHUP_REV_ICE2 || data?.matchupRev === MATCHUP_REV_D6 || data?.matchupRev === MATCHUP_REV_OVERCHARGE || data?.matchupRev === MATCHUP_REV_REFILL;
   const MATCHUP_WORLD_H = matchupWorldHFor(data?.matchupRev);
+  /** matchupRev 16 on: the December 2026 look, which fills the whole slot (matchupCut.renderer.ts). */
+  const cut = data?.matchupRev === MATCHUP_REV_REFILL;
+  /** On a phone or an upright tablet it fills the slot; the sideways arena keeps the world's own shape. */
+  const fills = !useArenaMount().arena && cut;
   /** matchupRev 2–4: keep swapping while gems clear and fall; each resolution step animates on its own. */
   const constantPlay = matchupConstantPlay(matchupGame.init(seed));
   /** matchupRev 5: the sim itself refuses swaps until the gems have fallen in. */
@@ -200,8 +229,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
     const loop = (time: number) => {
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as MatchupState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!matchupGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
@@ -290,7 +326,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         const met = matchupGoalsMet(state.current);
         // Stage 12 F5: the ticks follow the plaque's count, which waits for the game's own last banner (Joe's rule).
         const wait = matchupShowsFinish(state.current) ? Math.max(0, finishPlaqueHoldMs("matchup") - FINISH_PLAQUE_MS) : 0;
-        for (let k = 0; k < met; k++) timers.push(window.setTimeout(() => liveCue("matchup.goalTick"), wait + GOAL_TICK_FROM_MS + k * GOAL_TICK_STEP_MS));
+        if (!state.current.queue16) for (let k = 0; k < met; k++) timers.push(window.setTimeout(() => liveCue("matchup.goalTick"), wait + GOAL_TICK_FROM_MS + k * GOAL_TICK_STEP_MS));
         if (matchupShowsFinish(state.current)) timers.push(window.setTimeout(() => playGameFinish("matchup"), wait));
       }
       overSeen = over;
@@ -320,8 +356,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           const tween = swapTween.current;
           const elapsed = tween ? time - tween.startedAt : 0;
           const swapDuration = MATCHUP_SWAP_MS * (tween?.rejected ? 2 : 1);
+          const end = state.current.queue16 ? roundEndNow("matchup") : null;
           hudDraw(() => {
-            if (tween && elapsed < swapDuration) {
+            if (end) {
+              drawMatchupRoundEnd(ctx, state.current, size, end.outcome.result === "win", end.phase === "finish" ? roundEndProgress(end, time) : 1);
+            } else if (tween && elapsed < swapDuration) {
               drawMatchupSwap(ctx, state.current, size, tween, elapsed);
             } else if (constantPlay && time < animUntil.current) {
               drawMatchupArtAnimated(ctx, state.current, size, time - animStart.current);
@@ -340,6 +379,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             (!tween || elapsed >= swapDuration)) {
             drawMatchupArtSelection(ctx, size, pick.row, pick.col);
           }
+          if (end) drawBoxDim(ctx, "matchup", time);
         }
       }
 
@@ -362,7 +402,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         // rule), measured once at the end (display only).
         if (endedAt.current === null) {
           endedAt.current = time;
-          plaqueHold = matchupShowsFinish(state.current) ? finishPlaqueHoldMs("matchup") : 0;
+          plaqueHold = holdRoundEnd(state.current, matchupShowsFinish(state.current) ? finishPlaqueHoldMs("matchup") : 0);
         } else if (time - endedAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, plaqueHold)) finish();
       }
     };
@@ -460,8 +500,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={MATCHUP_WORLD_W} height={six ? 760 : MATCHUP_WORLD_H} scene={matchupFill} playCentre sceneUnderHeader>
-      <div ref={wrap} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden rounded-xl">
+    <ArcadeArenaSlot width={MATCHUP_WORLD_W} height={six ? 760 : MATCHUP_WORLD_H} scene={cut ? matchupCutFill : matchupFill} ambient={cut && ended ? BOX_DUSK : undefined} playCentre={!fills} sceneUnderHeader>
+      <div ref={wrap} data-fill-slot={fills ? "" : undefined} data-small-callout={cut ? GEM_CALLOUT_AT : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden rounded-xl">
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"
@@ -501,7 +541,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           rect={cursor.cell ? (() => {
             const {row,col}=cursor.cell;
             if (six && wrap.current) {
-              const size=wrap.current.getBoundingClientRect(),g=gemLayout(size);
+              const size=wrap.current.getBoundingClientRect(),g=gemLayout(size,MATCHUP_ROWS);
               const sx=MATCHUP_WORLD_W/size.width,sy=MATCHUP_WORLD_H/size.height;
               return { x:(g.x+col*g.w)*sx,y:(g.y+row*g.h)*sy,w:g.w*sx,h:g.h*sy };
             }
@@ -528,13 +568,17 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         ))}
       </svg>
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
-        {result.raw.toLocaleString("en-GB")} match points
+        {result.state.queue16 ? `${(result.state.gemsCleared ?? 0).toLocaleString("en-GB")} gems cleared` : `${result.raw.toLocaleString("en-GB")} match points`}
       </p>
       <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
         {result.swaps} swap{result.swaps === 1 ? "" : "s"} · best line {result.bestLine || "-"}
         {result.reshuffles > 0 ? ` · ${result.reshuffles} reshuffled` : ""}
       </p>
-      {result.state.std ? (
+      {result.state.queue16 ? (
+        <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
+          {matchupGoalsMet(result.state)} goals +{matchupStdParts(result.state).goals} · {result.state.treasures ?? 0} chests +{matchupStdParts(result.state).treasure} · {(result.state.gemsCleared ?? 0).toLocaleString("en-GB")} gems +{matchupStdParts(result.state).core} · {result.state.refills ?? 0} refills +{matchupStdParts(result.state).refills ?? 0}
+        </p>
+      ) : result.state.std ? (
         // matchupRev 11: the parts, each with its points (they add up to the score).
         <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
           {(result.state.gemsCleared ?? 0).toLocaleString("en-GB")} gems +{matchupStdParts(result.state).core} · {result.state.treasures ?? 0} treasure +{matchupStdParts(result.state).treasure} · {matchupGoalsMet(result.state)} goals +{matchupStdParts(result.state).goals} · {result.state.iceBroken ?? 0} ice +{matchupStdParts(result.state).ice} · {result.state.bigLines ?? 0} big lines +{matchupStdParts(result.state).big}
@@ -569,6 +613,14 @@ export const matchupPuzzle: PuzzleDefinition = {
   generate: () => ({ type: "matchup", seed: 1 }) satisfies MatchupPuzzleData,
   check: () => false,
   revealHeading: "Your board",
+  roundEnd: arcadeRoundEnd<MatchupState>({
+    // The page names no win, so 150 or more is one (Joe, 24 Dec 2026). An older deal keeps the end it always had.
+    outcome: (state) => (state.queue16 ? scoreOutcome(matchupGameFor(MATCHUP_REV_REFILL).score(state)) : null),
+    finishMs: MATCHUP_FINISH_MS,
+    Box: MatchupBox,
+    boxParts: MATCHUP_BOX_PARTS,
+    line: chestLine,
+  }),
   IntroExample,
   Stage,
   Reveal,

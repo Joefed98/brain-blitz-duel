@@ -4,12 +4,13 @@
  * waves held on a straight line, full at every wave; Outpost intact 40 less 10 a heart lost; Coins 25 on a held outpost
  * (full at the deal's par or under, none 150 over it); Sent early 25 on the share of waves 2 onward called early and held.
  */
-import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { OP_HEARTS, OP_LEVELS, opDeal, opInit, outpostGameFor, outpostStdParts, type OpState } from "../../src/lib/arcade/outpost";
 import { outpostOracleRun } from "../outpost-oracle";
 import type { StdEntry } from "./entry";
+import { OP_STD_SPEC } from "../../src/lib/arcade/outpost";
+import { outpostCrossingEntry } from "../outpost-crossing-entry";
 
-const spec = ARCADE_STANDARD.outpost!.spec!;
+const spec = OP_STD_SPEC;
 const rec = (s: OpState) => Object.fromEntries((outpostStdParts(s) ?? []).map((p) => [p.key, p.points]));
 const SEED = 1;
 const deal = opDeal(SEED, "normal");
@@ -36,13 +37,13 @@ const held = (hearts: number, coins: number, early = ((1 << N) - 1) & ~1): OpSta
   st: deal.orbs.map(() => 2),
 });
 
-export const entry: StdEntry = {
+/** outpostRev 1's entry; its proofs still run as an archived one (release-standard.ts). */
+export const firstEntry: StdEntry = {
   type: "outpost",
   field: "outpostRev",
   rev: 1,
   parts: spec.parts,
   spec,
-  liveSpec: true,
   perfect: () =>
     OP_LEVELS.flatMap((level) =>
       [1, 77].map((seed) => {
@@ -62,3 +63,6 @@ export const entry: StdEntry = {
     ok(rec(held(OP_HEARTS, deal.par)).core === 110, "outpost: every wave held fills the core");
   },
 };
+
+/** Changed 22 Dec 2026 (routine consequence of outpostRev 2): the entry moved to outpostRev 2. */
+export const entry: StdEntry = outpostCrossingEntry;

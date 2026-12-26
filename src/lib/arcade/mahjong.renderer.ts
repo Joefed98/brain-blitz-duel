@@ -13,8 +13,10 @@ import { deviceLayer } from "./cache.renderer";
 import { drawRealTile, mahjongTableImage, realArtReady } from "./cards/realArt.renderer";
 import { drawOutline, drawSparks, easeInOut, FxTimeline, shakeX } from "./cards/cardsFx.renderer";
 import { paintTable, tableFinish, tableStats } from "./cards/table.renderer";
+import { CARD_FONT } from "./cards/cards.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
+import { drawMahjongSigned, type MahjongTable } from "./cards/mahjongSigned.renderer";
 import { MAHJONG_FX } from "./arcadeFxGames.renderer";
 import { reducedMotion } from "./art.renderer";
 import { TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
@@ -24,7 +26,11 @@ import {
   MAHJONG_RUN_TICKS,
   mahjongFree,
   mahjongGameAt,
-  MAHJONG_REV_OC, MAHJONG_REV_TURTLE,
+  MAHJONG_REV_BRIDGES, MAHJONG_REV_OC, MAHJONG_REV_TURTLE,
+  mahjongBridgeDown,
+  mahjongBridgesLeft,
+  mahjongLayoutFor,
+  mahjongRelease,
   mahjongGameFor,
   mahjongHintPair,
   mahjongLayoutOf,
@@ -121,6 +127,11 @@ const G: Record<string, readonly Stroke[]> = {
 };
 
 function glyph(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, size: number, colour: string, weight: number): void {
+  mahjongStroke(ctx, key, x, y, size, size, colour, weight);
+}
+
+/** One character's strokes in a box (x, y, w, h). */
+export function mahjongStroke(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, w: number, h: number, colour: string, weight: number): void {
   const strokes = G[key];
   if (!strokes) return;
   ctx.save();
@@ -136,8 +147,8 @@ function glyph(ctx: CanvasRenderingContext2D, key: string, x: number, y: number,
         ctx.closePath();
         continue;
       }
-      const px = x + (p[0] / 10) * size;
-      const py = y + (p[1] / 10) * size;
+      const px = x + (p[0] / 10) * w;
+      const py = y + (p[1] / 10) * h;
       if (first) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
       first = false;
@@ -400,10 +411,32 @@ export interface MahjongView {
   fx: FxTimeline;
   face: readonly number[] | null;
   seen: { pairs: number; misses: number; blocked: number; shuffles: number; sel: number; cleared: boolean; tick: number } | null;
+  /** mahjongRev 6: the matching partner held down, and since when (performance.now): past MAHJONG_HOLD_MS what the pair frees shows. */
+  hold: { a: number; b: number; at: number } | null;
+  /** mahjongRev 6's signed table (cards/mahjongSigned.renderer.ts): its layout, the button under the finger and Reset's question. */
+  table?: MahjongTable;
+  button?: number | undefined;
+  confirm?: boolean;
+  confirmHeld?: "ok" | "cancel" | null;
+}
+
+/** Trial: a press on a matching partner shorter than this takes the pair; a longer one previews what it frees. */
+export const MAHJONG_HOLD_MS = 300;
+
+/** The preview showing now, or null (display only). */
+export function mahjongPreview(s: MahjongState, view?: MahjongView, now = performance.now()): { tiles: number[]; bridges: number[] } | null {
+  const h = view?.hold;
+  if (!h || s.rev !== MAHJONG_REV_BRIDGES || s.sel !== h.a || s.face[h.a]! < 0 || s.face[h.a] !== s.face[h.b] || now - h.at < MAHJONG_HOLD_MS) return null;
+  return mahjongRelease(s, h.a, h.b);
+}
+
+/** The matching open partner under a press, with a tile already picked (−1: an ordinary tap). */
+export function mahjongPartner(s: MahjongState, slot: number): boolean {
+  return s.rev === MAHJONG_REV_BRIDGES && s.sel >= 0 && slot >= 0 && slot !== s.sel && s.face[slot]! >= 0 && s.face[slot] === s.face[s.sel] && mahjongFree(s.face, slot, mahjongLayoutFor(s));
 }
 
 export function mahjongNewView(): MahjongView {
-  return { fx: new FxTimeline(), face: null, seen: null };
+  return { fx: new FxTimeline(), face: null, seen: null, hold: null };
 }
 
 /** One tile with its shadow (the real render, or the code tile until it loads). */
@@ -435,7 +468,7 @@ function paintBoard(ctx: CanvasRenderingContext2D, s: MahjongState, skip: Readon
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = "rgba(255,255,255,0.7)";
     ctx.stroke();
-    if (mahjongFree(s.face, slot, mahjongLayoutOf(s.face, s.rev))) {
+    if (mahjongFree(s.face, slot, mahjongLayoutFor(s))) {
       ctx.shadowColor = "rgba(255,220,140,0.75)";
       ctx.shadowBlur = 9;
       ctx.strokeStyle = "rgba(255,236,180,0.9)";
@@ -446,21 +479,100 @@ function paintBoard(ctx: CanvasRenderingContext2D, s: MahjongState, skip: Readon
     }
     ctx.restore();
   }
+  paintBridges(ctx, s);
+}
+
+const BRIDGE_MARKS = ["A", "B", "C", "D"];
+
+/** A bridge's plank box: across its row of tiles, inside them. */
+export function mahjongBridgeBox(s: MahjongState, b: number): { x: number; y: number; w: number; h: number } {
+  LAY = mahjongLayoutOf(s.face, s.rev);
+  const slots = s.bridges![b]!.slots;
+  const from = rect(slots[0]!);
+  const to = rect(slots[slots.length - 1]!);
+  return { x: from.x + 3, y: from.y + from.h * 0.37, w: to.x + to.w - from.x - 6, h: from.h * 0.26 };
+}
+
+/** One letter in a small round badge: a bridge's, and the same on each of its keystones. */
+function paintMark(ctx: CanvasRenderingContext2D, x: number, y: number, mark: string): void {
+  ctx.save();
+  ctx.fillStyle = MAHJONG_ART.wood;
+  ctx.strokeStyle = MAHJONG_ART.gold;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(x, y, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = MAHJONG_ART.text;
+  ctx.font = `800 12px ${CARD_FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(mark, x, y + 0.5);
+  ctx.restore();
+}
+
+/** A keystone's marks on a tile's top right corner: the letters of the bridges its pair lifts. */
+function paintKeystone(ctx: CanvasRenderingContext2D, s: MahjongState, slot: number, x: number, y: number, w: number): void {
+  const key = s.keys?.findIndex((k) => k.includes(slot)) ?? -1;
+  if (key < 0) return;
+  let at = x + w - 10;
+  s.bridges!.forEach((b, i) => {
+    if (b.key !== key) return;
+    paintMark(ctx, at, y + 11, BRIDGE_MARKS[i]!);
+    at -= 20;
+  });
+}
+
+/** mahjongRev 6: the bridges still lying on the board and the keystones' marks, drawn plainly over the tiles. */
+function paintBridges(ctx: CanvasRenderingContext2D, s: MahjongState): void {
+  if (!s.bridges || !s.keys) return;
+  const lay = mahjongLayoutFor(s);
+  s.bridges.forEach((_, i) => {
+    if (!mahjongBridgeDown(s.face, lay, i)) return;
+    const b = mahjongBridgeBox(s, i);
+    ctx.save();
+    ctx.fillStyle = MAHJONG_ART.wood;
+    ctx.globalAlpha = 0.75;
+    roundRect(ctx, b.x, b.y, b.w, b.h, 6);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = MAHJONG_ART.stitch;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+    paintMark(ctx, b.x + b.w / 2, b.y + b.h / 2, BRIDGE_MARKS[i]!);
+  });
+  // A keystone under a higher tile shows its mark once that tile is gone.
+  for (const k of s.keys) for (const slot of k) {
+    if (s.face[slot]! < 0 || lay.coverers[slot]!.some((c) => s.face[c]! >= 0)) continue;
+    const r = rect(slot);
+    paintKeystone(ctx, s, slot, r.x, r.y, r.w);
+  }
 }
 
 /** Moves left on the board, cached per board (the HUD's MOVES chip; 0 means only a Shuffle helps). */
 let movesKey: readonly number[] | null = null;
 let movesCount = 0;
-export function mahjongMovesShown(face: readonly number[], rev?: number): number {
+export function mahjongMovesShown(face: readonly number[], rev?: number, lay = mahjongLayoutOf(face, rev)): number {
   if (face !== movesKey) {
     movesKey = face;
-    movesCount = mahjongMoves(face, mahjongLayoutOf(face, rev)).length;
+    movesCount = mahjongMoves(face, lay).length;
   }
   return movesCount;
 }
 
-function paintHud(ctx: CanvasRenderingContext2D, s: MahjongState): void {
-  const moves = mahjongMovesShown(s.face, s.rev);
+function paintHud(ctx: CanvasRenderingContext2D, s: MahjongState, view?: MahjongView): void {
+  const moves = mahjongMovesShown(s.face, s.rev, mahjongLayoutFor(s));
+  if (s.rev === MAHJONG_REV_BRIDGES) {
+    // While a partner is held: what taking the pair frees.
+    const freed = mahjongPreview(s, view);
+    tableStats(ctx, MAHJONG_WORLD_W, [
+      ["PAIRS", `${s.pairs}/${s.face.length / 2}`],
+      freed ? ["FREES", String(freed.tiles.length)] : ["FREE PAIRS", String(moves)],
+      ["BRIDGES", String(mahjongBridgesLeft(s))],
+    ]);
+    return;
+  }
   tableStats(ctx, MAHJONG_WORLD_W, [
     ["PAIRS", `${s.pairs}/${s.face.length / 2}`],
     ["FREE PAIRS", String(moves)],
@@ -470,6 +582,10 @@ function paintHud(ctx: CanvasRenderingContext2D, s: MahjongState): void {
 
 /** The board, the HUD and the moving effects, under the shared success layer (MAHJONG_FX). */
 export function drawMahjong(ctx: CanvasRenderingContext2D, s: MahjongState, size: CanvasSize, view?: MahjongView): void {
+  if (s.rev === MAHJONG_REV_BRIDGES) {
+    drawMahjongSigned(ctx, s, size, view);
+    return;
+  }
   LAY = mahjongLayoutOf(s.face, s.rev);
   arcadeFx(ctx, MAHJONG_FX, s, () => drawMahjongWorld(ctx, s, view), size);
   // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
@@ -491,7 +607,7 @@ function drawMahjongFinish(ctx: CanvasRenderingContext2D, s: MahjongState, size:
       line: "PAIRS MATCHED",
       chips: [
         { label: "Tiles cleared", value: s.pairs * 2 },
-        { label: "Shuffles", value: s.shuffles },
+        s.rev === MAHJONG_REV_BRIDGES ? { label: "Bridges lifted", value: s.bridges!.length - mahjongBridgesLeft(s) } : { label: "Shuffles", value: s.shuffles },
       ],
     },
     reducedMotion(),
@@ -499,7 +615,7 @@ function drawMahjongFinish(ctx: CanvasRenderingContext2D, s: MahjongState, size:
 }
 
 /** Starts stage 2's effects from what changed since the last frame. */
-function noticeMahjong(s: MahjongState, view: MahjongView): void {
+export function noticeMahjong(s: MahjongState, view: MahjongView): void {
   const fx = view.fx;
   const before = view.face;
   const seen = view.seen;
@@ -513,7 +629,7 @@ function noticeMahjong(s: MahjongState, view: MahjongView): void {
   // A second tile that doesn't match: both shake once.
   if (s.misses > seen.misses) fx.start("wrong", 300, [seen.sel, s.sel].filter((x) => x >= 0));
   // A blocked tile: the tiles keeping it blocked flash.
-  if (s.blocked > seen.blocked && s.lastBlocked >= 0) fx.start("blockers", 520, mahjongBlockers(s.face, s.lastBlocked, mahjongLayoutOf(s.face, s.rev)));
+  if (s.blocked > seen.blocked && s.lastBlocked >= 0) fx.start("blockers", 520, mahjongBlockers(s.face, s.lastBlocked, mahjongLayoutFor(s)));
   if (s.shuffles > seen.shuffles) fx.start("spin", 620);
   if (mahjongCleared(s) && !seen.cleared) fx.start("shower", 1400, before[s.lastA]);
   const left = (s.face.length / 2 - s.pairs) * 2;
@@ -572,14 +688,19 @@ function drawMahjongWorld(ctx: CanvasRenderingContext2D, s: MahjongState, view?:
       const lifted = t === s.sel ? 3 : 0;
       const sx = wrong && wrong.data.includes(t) ? shakeX(wrong.k, 4) : 0;
       paintOneTile(ctx, s.face[t]!, r.x + sx - lifted * 0.6, r.y - lifted, r.w, r.h, 1.3);
-      if (!mahjongFree(s.face, t, mahjongLayoutOf(s.face, s.rev))) {
+      if (!mahjongFree(s.face, t, mahjongLayoutFor(s))) {
         ctx.fillStyle = "rgba(22, 18, 10, 0.46)";
         roundRect(ctx, r.x + sx - lifted * 0.6, r.y - lifted, r.w, r.h, Math.max(3, r.w * 0.1));
         ctx.fill();
       }
     }
   }
-  paintHud(ctx, s);
+  if (s.sel >= 0 && own.has(s.sel) && s.keys) {
+    const r = rect(s.sel);
+    paintKeystone(ctx, s, s.sel, r.x - 1.8, r.y - 3, r.w);
+  }
+  drawPreview(ctx, s, view);
+  paintHud(ctx, s, view);
   const still = reducedMotion();
   // The selected tile glows gold.
   if (s.sel >= 0 && s.face[s.sel]! >= 0) {
@@ -629,7 +750,7 @@ function drawMahjongWorld(ctx: CanvasRenderingContext2D, s: MahjongState, view?:
   }
   if (fx) drawMahjongFx(ctx, fx);
   if (mahjongShowsFinish(s)) {
-    const pair = mahjongHintPair(s.face, 3000, mahjongLayoutOf(s.face, s.rev));
+    const pair = mahjongHintPair(s.face, 3000, mahjongLayoutFor(s));
     ctx.fillStyle = "rgba(6,22,14,0.58)";
     ctx.fillRect(0, 38, MAHJONG_WORLD_W, MAHJONG_WORLD_H - 38);
     if (pair) for (const slot of pair) {
@@ -646,6 +767,26 @@ function drawMahjongWorld(ctx: CanvasRenderingContext2D, s: MahjongState, view?:
     ctx.fillStyle = MAHJONG_ART.gold;
     ctx.fillRect(MAHJONG_BOARD_X - 14, MAHJONG_BOARD_Y - 26, MAHJONG_BOARD_W + 22, MAHJONG_BOARD_H + 32);
     ctx.restore();
+  }
+}
+
+/** A matching partner held down: the tiles the pair frees outlined and the bridges it lifts outlined with them. */
+function drawPreview(ctx: CanvasRenderingContext2D, s: MahjongState, view?: MahjongView): void {
+  const p = mahjongPreview(s, view);
+  if (!p) return;
+  for (const slot of [view!.hold!.a, view!.hold!.b]) {
+    const r = rect(slot);
+    ctx.fillStyle = "rgba(242, 199, 92, 0.3)";
+    roundRect(ctx, r.x, r.y, r.w, r.h, 6);
+    ctx.fill();
+  }
+  for (const slot of p.tiles) {
+    const r = rect(slot);
+    drawOutline(ctx, r.x, r.y, r.w, r.h, 1, 6, "120,235,160");
+  }
+  for (const b of p.bridges) {
+    const r = mahjongBridgeBox(s, b);
+    drawOutline(ctx, r.x, r.y, r.w, r.h, 1, 6, "120,235,160");
   }
 }
 
@@ -701,7 +842,7 @@ function drawMahjongFx(ctx: CanvasRenderingContext2D, fx: FxTimeline): void {
 const MAHJONG_ART_GAME: ArcadeGame<MahjongState, ArcadeInputEvent | null> = { ...mahjongGameFor(1), draw: drawMahjong };
 const MAHJONG_ART_GAME_V2: ArcadeGame<MahjongState, ArcadeInputEvent | null> = { ...mahjongGameFor(2), draw: drawMahjong };
 export function mahjongArtGameFor(rev?: number | null, view?: MahjongView, level?: string | null): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
-  const base = rev === MAHJONG_REV_TURTLE ? levelArtGame(rev, level ?? "normal") : level ? levelArtGame(rev, level) : rev === MAHJONG_REV_OC ? mahjongOcArtGame() : (rev ?? 1) >= 2 ? MAHJONG_ART_GAME_V2 : MAHJONG_ART_GAME;
+  const base = rev === MAHJONG_REV_TURTLE || rev === MAHJONG_REV_BRIDGES ? levelArtGame(rev, level ?? "normal") : level ? levelArtGame(rev, level) : rev === MAHJONG_REV_OC ? mahjongOcArtGame() : (rev ?? 1) >= 2 ? MAHJONG_ART_GAME_V2 : MAHJONG_ART_GAME;
   return view ? { ...base, draw: (ctx, s, size) => drawMahjong(ctx, s, size, view) } : base;
 }
 
@@ -718,7 +859,7 @@ const LEVEL_ART = new Map<string, ArcadeGame<MahjongState, ArcadeInputEvent | nu
 function levelArtGame(rev: number | null | undefined, level: string): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
   // Keyed by revision too (D6: a mahjongRev 3 level deal plays other rules than a rev 2 one).
   // mahjongRev 4 (Overcharge): its own game object, rev 3's play with the window.
-  const key = `${level}:${rev === MAHJONG_REV_TURTLE ? rev : rev === MAHJONG_REV_OC ? MAHJONG_REV_OC : (rev ?? 0) >= 3 ? 3 : 2}`;
+  const key = `${level}:${rev === MAHJONG_REV_TURTLE || rev === MAHJONG_REV_BRIDGES ? rev : rev === MAHJONG_REV_OC ? MAHJONG_REV_OC : (rev ?? 0) >= 3 ? 3 : 2}`;
   let g = LEVEL_ART.get(key);
   if (!g) LEVEL_ART.set(key, (g = { ...mahjongGameAt(rev, level), draw: drawMahjong }));
   return g;
@@ -740,7 +881,7 @@ export function mahjongHintShown(s: MahjongState, view?: MahjongView): { pair: [
   const quiet = Math.max(s.lastPairTick, s.lastShuffleTick, s.lastUndoTick ?? 0, s.lastResetTick ?? 0, s.hintTick ?? 0);
   const idle = s.lv === MAHJONG_LV_EASY && s.tick - quiet >= IDLE_HINT_TICKS;
   if (!(asked < HINT_TICKS) && !idle) return null;
-  if (hintMemo?.face !== s.face) hintMemo = { face: s.face, pair: mahjongHintPair(s.face, 3000, mahjongLayoutOf(s.face, s.rev)) };
+  if (hintMemo?.face !== s.face) hintMemo = { face: s.face, pair: mahjongHintPair(s.face, 3000, mahjongLayoutFor(s)) };
   if (!hintMemo.pair) return null;
   const pulse = 0.55 + 0.35 * Math.sin((s.tick / 60) * Math.PI * 1.4);
   return { pair: hintMemo.pair, glow: asked < HINT_TICKS ? Math.min(1, (HINT_TICKS - asked) / 30) * pulse : pulse };

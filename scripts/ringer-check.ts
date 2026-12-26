@@ -222,14 +222,14 @@ function ok(cond: boolean, label: string): void {
   const dealt = generateAlleyRoll();
   pinAlleyRollPreComeback(false);
   ok(dealt.alleyRollRev === ALLEYROLL_REV_RINGER && ALLEYROLL_REV_DEALT === 2 && dealt.seed > 0, "rooms deal alleyRollRev 2 (Ringer) before the comeback (rev 3 since 18 Dec 2026; ringer3-check)");
-  ok(LIVE_BANDS.alleyroll.rev === 3 && LIVE_BANDS.alleyroll.std?.rev === 3, "LIVE_BANDS carries Ringer's comeback stamp and spec (rev 3; ringer3-check)");
+  ok(LIVE_BANDS.alleyroll.rev === 4 && LIVE_BANDS.alleyroll.std?.rev === 4, "LIVE_BANDS carries the stamp and spec rooms deal (rev 4; sports-gameplay-check)");
   ok(gameDisplayName("alleyroll") === "Ringer", "the game is shown as Ringer (id alleyroll)");
   const help = PUZZLE_INSTRUCTIONS.alleyroll!;
   const how = JSON.stringify(help.how);
-  ok(/Swipe up/.test(how) && /called cup/i.test(how) && /100/.test(how) && !/Slide the ball/.test(how), "help: the swipe, the called cup and the pockets are named; no slide step");
-  ok(/Called cups/.test(help.score) && /Hot streak/.test(help.score) && /Bank shots/.test(help.score) && /200/.test(help.score), `help: the four parts and 200: ${help.score}`);
+  ok(/Swipe up/.test(how) && /gold cup/i.test(how) && /side pockets/.test(how) && /pay 20/.test(how) && !/Slide the ball/.test(how), "help: the swipe, the gold cup and the pockets are named; no slide step");
+  ok(/Ring points/.test(help.score) && !/Called cups|Hot streak|Bank shots/.test(help.score) && /200/.test(help.score), `help: rev 4's one part and 200: ${help.score}`);
   const intro = INTRO_SCORE.alleyroll ?? "";
-  ok(intro.replace("{max}", "200").length <= 90 && /called cups/.test(intro), `intro: the score line names the called cups within 90 characters (${intro})`);
+  ok(intro.replace("{max}", "200").length <= 90 && /gold cup/.test(intro), `intro: the score line names the gold cup within 90 characters (${intro})`);
   ok(!/skee/i.test(JSON.stringify(help) + intro), "help: no borrowed names");
 }
 

@@ -6,6 +6,10 @@
  * d3-attention-ladder-check). `--part=k/3`: one game a part.
  */
 import { measure } from "./d3-ladder-lib";
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
+
+// The redesign's own stamps; the Attention gameplay build (22 Dec 2026) deals the next ones (attention-play-check).
+pinPreAttentionPlay(true);
 
 const GAMES = ["maze", "spotdiff", "pairmatch"] as const;
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;

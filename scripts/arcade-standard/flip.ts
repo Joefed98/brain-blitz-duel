@@ -1,76 +1,48 @@
 /**
- * Roofbound on the arcade scoring standard (docs/arcade-standard/flip.md). Rooms deal flipRev 13 since 15 Nov 2026 (the
- * Action overhaul, "flipRev 13": grace, no crash ends the run and each costs 10 s of clean time; clean time full at 55 s,
- * perfect landings full at 5 of the 8); its perfect runs below are the witness routes taking every flipRev 13 part's
- * maximum. Before that, flipRev 11 since 3 Nov 2026
- * ("flipRev 11": no star pickups, the flow streak): clean time 100 (the half seconds survived less 20 s for each crash a
- * checkpoint saved, full at the minute), perfect landings 60 (7.5 each of the 8 sweet spots), double flips 20 (2.5 each,
- * full at 8) and the flow streak 20 (the longest run of clean jumps, 0.4 each, full at 50). flipRev 10 (29 Oct 2026: time
- * survived 150, gold stars 15, star trails 15, sweet landings 10, double flips 10) stays proved by flip-rev11-check's
- * legacy runs and arcade-phone-notes-check.
- *
- * Perfect runs: the stored witness routes (scripts/fixtures/flip-x200-witness.json.gz, one per tuning and fresh room
- * seed, each proved to last the minute on flipRev 8's play, which flipRev 11 keeps) replayed through the server on
- * flipRev 11; every witness that lasts the minute with no crash saved, lands all eight sweet spots, makes at least eight
- * double flips and a flow streak of at least 50 must score 200 (nearly all do). One built state (a witness's end state)
- * is scored by the sim's own score function as well.
+ * arcade-standard-check's entry for `flip` (Roofbound, flipRev 16, the cave of forty gates, Action;
+ * docs/arcade-standard/flip.md "flipRev 16"). Perfect runs are the planner's (flip-cave-oracle.ts) through the server's grade
+ * on dealt seeds at every level; the core is 4 a clean gate on a straight line, gold landings 4 each and ten pay. The older
+ * stamps' entries (flipRev 13 and 15) are proved beside it (scripts/arcade-standard-archive/flip.ts, release-standard.ts).
  */
-import { readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
-import { flipGameFor, flipSweetsTaken, FLIP_REV_DEAL, FLIP_REV_GRACE, FLIP_V11_DOUBLES, FLIP_V11_STREAK_FULL, FLIP_V13, FLIP_V8_SWEETS, type FlipState } from "../../src/lib/arcade/flip";
-import { flipTakesAllV13 } from "../flip-deal";
-import { replayFlipRun } from "../../src/lib/duel/flip";
-import { encodeFlipLog, FLIP_WITNESS_FIXTURE, type FlipWitness } from "../flip-x200-record";
-import { flipTap } from "../flip-x200-plan";
-import type { StdEntry, StdRun } from "./entry";
+import { flipGameFor } from "../../src/lib/arcade/flip";
+import { CAVE_LEVELS_LIST, CAVE_STD_SPEC, caveGames, caveInit, caveStdParts, CV, FLIP_REV_CAVE, type CaveState } from "../../src/lib/arcade/flipCave";
+import { revealStdParts } from "../../src/lib/arcade/revealStdParts";
+import { FLIP_V16_DEAL } from "../../src/lib/duel/flipDealV16.server";
+import { caveProof } from "../flip-cave-deal";
+import { caveSolve } from "../flip-cave-oracle";
+import type { StdEntry } from "./entry";
 
-const witnesses = (): FlipWitness[] => JSON.parse(gunzipSync(readFileSync(FLIP_WITNESS_FIXTURE)).toString()) as FlipWitness[];
-/** A witness on flipRev 11 that takes every part's maximum. */
-export const flipTakesAll = (s: FlipState) =>
-  s.ended === 1 && !(s.saves ?? 0) && flipSweetsTaken(s) === FLIP_V8_SWEETS && (s.combos ?? 0) >= FLIP_V11_DOUBLES && (s.bestStreak ?? 0) >= FLIP_V11_STREAK_FULL;
+const rec = (s: CaveState) => Object.fromEntries(caveStdParts(s).map((p) => [p.key, p.points]));
+const maxes = (s: CaveState) => Object.fromEntries(caveStdParts(s).map((p) => [p.key, p.max]));
+/** Normal's cave with so many clean gates and gold landings. */
+const run = (clean: number, golds = 0): CaveState => {
+  const s = caveInit(1, "normal");
+  return { ...s, acted: 1, tick: CV.runTicks, ended: 1, cave: { ...s.cave, clean, golds } };
+};
 
-// Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal flipRev 13 (grace: no
-// crash ends the run, each costs 10 s of clean time; clean time full at 55 s, perfect landings at 5 of 8), so the entry
-// names flipRev 13 after flipRev 12, and its perfect runs are the witness routes taking every flipRev 13 part's maximum.
 export const entry: StdEntry = {
   type: "flip",
   field: "flipRev",
-  rev: FLIP_REV_GRACE,
-  before: FLIP_REV_DEAL,
-  parts: FLIP_V13.parts,
-  spec: FLIP_V13,
-  perfect() {
-    const out: StdRun[] = [];
-    let every = 0;
-    for (const w of witnesses()) {
-      const { raw, state } = encodeFlipLog(FLIP_REV_GRACE, w.seed, w.taps.map(flipTap));
-      if (!flipTakesAllV13(state)) continue;
-      every++;
-      const r = replayFlipRun(w.seed, raw, FLIP_REV_GRACE);
-      out.push({ label: `witness seed ${w.seed} (server replay${r.flagged ? ", FLAGGED" : ""})`, score: r.flagged ? -1 : r.score });
-      if (out.length === 1) out.push({ label: `witness seed ${w.seed}'s end state (the sim's score)`, score: flipGameFor(FLIP_REV_GRACE).score(state) });
-    }
-    console.log(`  flip: ${every} of ${witnesses().length} witness routes take every part's maximum on flipRev 13`);
-    if (every < 200) out.push({ label: `at least 200 witnesses take every part's maximum (${every})`, score: 0 });
-    return out;
+  rev: FLIP_REV_CAVE,
+  before: 15,
+  parts: CAVE_STD_SPEC.parts,
+  spec: CAVE_STD_SPEC,
+  liveSpec: true,
+  perfect: () =>
+    CAVE_LEVELS_LIST.flatMap((level) =>
+      FLIP_V16_DEAL[level].slice(0, 3).map((seed) => {
+        const r = caveProof(seed, level, caveSolve(seed, level)!.events);
+        return { label: `${level} seed ${seed}'s planned run through the server's grade`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+      }),
+    ),
+  played: () => [{ label: "a tap that won nothing", score: caveGames.normal.score(run(0)), want: 1 }],
+  idle: () => [{ label: "an untouched init(12)", score: caveGames.normal.score(caveInit(12, "normal")) }],
+  help: { terms: ["Clean gates", "Gold landings"] },
+  core: { fullAt: CV.gates, at: (v: number) => run(v), parts: (s: CaveState) => caveStdParts(s) },
+  extra(ok) {
+    ok(rec(run(40, 10)).gold === 40 && rec(run(40, 12)).gold === 40 && rec(run(40, 9)).gold === 36, "flip: gold landings 4 each, ten of the twelve pay");
+    // flipRev 15 (its stored rounds) keeps its own parts.
+    const old = revealStdParts("flip", { ...flipGameFor(15).init(1), acted: 1 });
+    ok(old?.map((p) => `${p.key} ${p.max}`).join() === "core 100,sweets 60,doubles 20,flow 20", "flip: a flipRev 15 state scores on flipRev 15's parts");
   },
-  played() {
-    const seed = witnesses()[0]!.seed;
-    // One flip at the start, then nothing: the runner rides the ceiling into the first hazard there.
-    const one = encodeFlipLog(FLIP_REV_GRACE, seed, [flipTap(1)]);
-    const r = replayFlipRun(seed, one.raw, FLIP_REV_GRACE);
-    // A state that has acted and earned nothing at all (tick 0): stdTotal's floor of 1.
-    const game = flipGameFor(FLIP_REV_GRACE);
-    const bare = { ...game.init(seed), acted: 1 };
-    return [
-      { label: `one flip at tick 1 (seed ${seed}, ${r.survivedSeconds.toFixed(1)} s)`, score: r.flagged ? 0 : r.score },
-      { label: "an acted state with nothing earned", score: game.score(bare) },
-    ];
-  },
-  idle() {
-    const seed = witnesses()[0]!.seed;
-    const r = replayFlipRun(seed, encodeFlipLog(FLIP_REV_GRACE, seed, []).raw, FLIP_REV_GRACE);
-    return [{ label: `no input (seed ${seed}, ${r.survivedSeconds.toFixed(1)} s)`, score: r.flagged ? -1 : r.score }];
-  },
-  help: { terms: ["Clean time", "half second", "up to 100", "10 s for each crash", "Perfect landings", "Flow streak"] },
 };

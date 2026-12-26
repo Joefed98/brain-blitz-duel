@@ -1,0 +1,140 @@
+/* Coral Pop's performance box (bubbleBox.tsx): the chest's layout and its one opening. Every animation ends as drawn. */
+.reef-box {
+  position: relative;
+  width: min(342px, 48vh, 92vw);
+  /* The box layer stops 16px short of the foot; the chest stands on the screen's own middle, as signed. */
+  translate: 0 10px;
+  aspect-ratio: 342 / 296;
+  margin-inline: auto;
+  font-family: Archivo, sans-serif;
+}
+.reef-box__art,
+.reef-box__shut {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.reef-box__art {
+  filter: drop-shadow(0 9px 11px rgb(2 14 44 / 0.6));
+}
+.reef-box__shut {
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+}
+.reef-box__score {
+  font-size: 66px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+.reef-box__coin {
+  fill: #4a2208;
+  font-size: 25px;
+  font-weight: 900;
+}
+.reef-box__label {
+  fill: #fbeccd;
+  font-size: 14px;
+  font-weight: 700;
+  font-stretch: 102%;
+}
+.reef-box__line {
+  fill: #f3d698;
+  font-size: 13.8px;
+  font-weight: 700;
+  font-stretch: 102%;
+}
+.reef-box__label,
+.reef-box__line {
+  paint-order: stroke;
+  stroke: #2a0e05;
+  stroke-width: 1.4px;
+  stroke-linejoin: round;
+}
+.reef-box__button {
+  position: absolute;
+  left: 23.1%;
+  top: 82.4%;
+  width: 53.8%;
+  height: 15.2%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #40200a;
+  font-family: Archivo, sans-serif;
+  font-size: clamp(16px, 4.6vw, 18px);
+  font-weight: 800;
+  text-shadow: 0 1px 0 #ffe9a6;
+  cursor: pointer;
+}
+.reef-box__button > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.reef-box__button > span {
+  position: relative;
+}
+.reef-box__button:active > * {
+  translate: 0 1px;
+}
+.reef-box__button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+/* The shut chest stands for a moment, gives a little, and its lid swings up into the open one. */
+.reef-box__shut {
+  transform-origin: 50% 92%;
+  animation: reef-box-shut 0.42s ease-in both;
+}
+.reef-box__art {
+  transform-origin: 50% 92%;
+  animation: reef-box-open 0.34s 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.12) both;
+}
+.reef-box__lid {
+  transform-origin: 171px 134px;
+  animation: reef-box-lid 0.36s 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.reef-box__stack {
+  animation: reef-box-stack 0.4s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.reef-box__words,
+.reef-box__button {
+  animation: reef-box-show 0.22s 0.72s ease-out both;
+}
+@keyframes reef-box-shut {
+  0% { opacity: 1; transform: scale(0.94); }
+  45% { opacity: 1; transform: scale(1); }
+  72% { opacity: 1; transform: scale(1.03, 0.95); }
+  100% { opacity: 0; transform: scale(1.03, 1.02); }
+}
+@keyframes reef-box-open {
+  from { opacity: 0; transform: scale(0.86, 0.9); }
+  40% { opacity: 1; }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes reef-box-lid {
+  from { transform: scaleY(0.12); }
+  to { transform: scaleY(1); }
+}
+@keyframes reef-box-stack {
+  from { transform: translateY(var(--rise)); }
+  to { transform: translateY(0); }
+}
+@keyframes reef-box-show {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.reef-box[data-still] * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reef-box *,
+  .reef-box__shut {
+    animation: none;
+  }
+}

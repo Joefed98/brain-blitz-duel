@@ -43,6 +43,7 @@ import { DIVIDE_FX } from "./divide.renderer";
 import { REACTOR_FX } from "./reactor.renderer";
 import { px } from "./engine";
 
+import { isHoverRace, type HoverRaceState } from "./hoverRace";
 import { HOVER_DISC_X, HOVER_EXPAND_H, HOVER_TALL_H, HOVER_WORLD_H, HOVER_WORLD_W, hoverWorldH, type HoverState } from "./hover";
 
 /** hoverRev 2: passed barriers of one kind (original courses have none, so these stay 0). */
@@ -83,6 +84,7 @@ function brkSlideDestroyed(s: BrkState): number {
   for (const row of s.slide ?? []) for (let c = 0; c < BRK_COLS; c++) if ((s.bricks[row * BRK_COLS + c] ?? 0) <= 0) n += 1;
   return n;
 }
+import { P12_WORLD_H } from "./pinballTallTuning";
 import { PIN_BUMPERS, PIN_LANE_POSTS, PIN_LANE_SENSOR_Y, PIN_LEFT_WALL, PIN_ORBIT_INNER, PIN_SPINNER_Y, PIN_TARGET_XS, PIN_TARGET_Y, PIN_WORLD_H, PIN_WORLD_W, type PinState } from "./pinball";
 import { rallyBonusCount, rallyBonusLife, rallyBonusPtsOf, rallyPaddleY, rallyWorldH,RALLY_V10_H, RALLY_V10_W, RALLY_SPEED_CAP, RALLY_SPEED_START, RALLY_TALL_H, RALLY_WORLD_H, RALLY_WORLD_W, type RallyState } from "./rally";
 import { BEAT_TALL_H, BEAT_WORLD_H, BEAT_WORLD_W, beatHitLineY, beatLaneXOf, beatLanesAt, beatWorldH, type BeatState } from "./beat";
@@ -433,6 +435,9 @@ export function rallyHeat(s: RallyState): number {
   return Math.max(0, Math.min(1, Math.max(length, pace)));
 }
 
+/** A count on hoverRev 16's own state (hoverRace.ts); 0 on every other round's. */
+const hoverRaceCount = (s: unknown, of: (r: HoverRaceState) => number): number => (isHoverRace(s) ? of(s) : 0);
+
 export const HOVER_FX: ArcadeFxSpec<HoverState> = {
   game: "hover",
   world: "retro",
@@ -443,7 +448,7 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
     // Polish G: every barrier passed flashes the border in the next colour of the cycle (very faintly since Tuning F).
     {
       kind: "pop",
-      count: (s) => s.gates,
+      count: (s) => s.gates ?? 0,
       label: () => null,
       textOnly: true,
       bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, level: HOVER_BARRIER_LIGHT },
@@ -451,7 +456,7 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
     // Every seventh barrier changes colour: a new "zone" reached (the border blinks its colour three times, at under half strength since Tuning F).
     {
       kind: "streak",
-      count: (s) => s.gates,
+      count: (s) => s.gates ?? 0,
       every: 7,
       at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }),
       label: (_s, n) => `ZONE ${Math.floor(n / 7) + 1}`,
@@ -532,11 +537,16 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
       colour: () => "#FFD84A",
       textOnly: true,
     },
+    // hoverRev 16 (22 Dec 2026, the flight race; counts stay 0 on every earlier round): a flying start, a boost, the line.
+    // Border light only: the race writes its own words by the saucer.
+    { kind: "pop", count: (s) => hoverRaceCount(s, (r) => r.flying), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#4BFF7A"], strong: true } },
+    { kind: "streak", count: (s) => hoverRaceCount(s, (r) => r.boosts), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
+    { kind: "final", count: (s) => hoverRaceCount(s, (r) => (r.ended === 1 ? 1 : 0)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, strong: true } },
   ],
   misses: [
     { count: (s) => (s.crashed ? 1 : 0), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
     // hoverRev 9: a shield breaking in place of a crash.
-    { count: (s) => s.shieldBreaks ?? 0, at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
+    { count: (s) => s.shieldBreaks ?? hoverRaceCount(s, (r) => r.used + r.wrecks), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
   ],
 };
 
@@ -667,7 +677,8 @@ export const RALLY_FX: ArcadeFxSpec<RallyState> = {
       kind: "perfect",
       count: (s) => s.targetHits ?? 0,
       at: (s) => ({ x: (s.struckLeft ?? RALLY_WORLD_W / 2) + 22, y: 70 }),
-      label: () => "TARGET!",
+      // rallyRev 17's court says SETUP itself.
+      label: (s) => (s.atk ? null : "TARGET!"),
       textOnly: true,
       bulbs: { pattern: "flash", colours: RALLY_GOLD_BULBS, heat: rallyHeat, strong: true },
     },
@@ -737,6 +748,14 @@ function snakeHead(s: SnakeState): { x: number; y: number } {
   };
 }
 
+/** Whether the rock that landed last is within `by` squares of the head. */
+function snakeRockNear(s: SnakeState, by: number): boolean {
+  const cols = snakeColsOf(s);
+  const rock = s.rocks?.[s.rocks.length - 1] ?? 0;
+  const head = s.body[0] ?? 0;
+  return Math.abs(snakeCol(rock, cols) - snakeCol(head, cols)) <= by && Math.abs(snakeRow(rock, cols) - snakeRow(head, cols)) <= by;
+}
+
 export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
   game: "snake",
   world: "retro",
@@ -756,7 +775,8 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
     {
       kind: "pop",
       count: (s) => s.rocks?.length ?? 0,
-      when: (s) => !s.dead,
+      // snakeRev 18 lands up to 25 rocks a round: only one within two squares of the head is a dodge.
+      when: (s) => !s.dead && (!s.lp || snakeRockNear(s, 2)),
       at: (s) => {
         const rock = s.rocks?.[s.rocks.length - 1] ?? 0;
         return { x: snakeBoardXOf(s) + snakeCol(rock, snakeColsOf(s)) * SNAKE_CELL + SNAKE_CELL / 2, y: SNAKE_BOARD_Y + snakeRow(rock, snakeColsOf(s)) * SNAKE_CELL - 6 };
@@ -780,10 +800,13 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
     },
     {
       kind: "final",
-      count: (s) => (s.queue.length > 0 && s.eaten >= s.queue.length ? 1 : 0),
+      // snakeRev 18: every star drawn is far more than a run eats; its end is all 200 points in.
+      count: (s) => ((s.queue.length > 0 && s.eaten >= s.queue.length) || s.lp?.done ? 1 : 0),
       at: snakeHead,
       label: () => null,
     },
+    // snakeRev 18 (22 Dec 2026): a loop closed round stars. Border light only: the board writes its own words.
+    { kind: "pop", count: (s) => s.lp?.captures ?? 0, at: snakeHead, label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
   ],
   misses: [{ count: (s) => (s.dead ? 1 : 0), at: snakeHead }],
 };
@@ -808,7 +831,8 @@ export const BURST_FX: ArcadeFxSpec<BurstState> = {
     // Mirrors the sim's own top-up condition (burstScoreOf): finished, no life lost, 4+ waves.
     {
       kind: "final",
-      count: (s) => (s.ended === 1 && s.lives === burstLivesOf(s) && s.cleared >= 4 ? 1 : 0),
+      // burstRev 18: every wave cleared with every life left.
+      count: (s) => (s.ended === 1 && s.lives === burstLivesOf(s) && (s.fu ? s.done === 1 : s.cleared >= 4) ? 1 : 0),
       label: () => "FLAWLESS!",
     },
   ],
@@ -842,7 +866,7 @@ export const WAVEFRONT_FX: ArcadeFxSpec<WavState> = {
       count: (s) => s.wavesCleared,
       at: (s) => ({ x: s.shipX, y: wavShipY(s) - 30 }),
       // wavRev 10: the gunship after wave 3 counts as a wave; its banner names it, and the waves after it keep their own numbers.
-      label: (s, n) => (s.x10 && s.midKilled ? (n === 4 ? "GUNSHIP DOWN!" : `WAVE ${n - 1} CLEARED`) : `WAVE ${n} CLEARED`),
+      label: (s, n) => (s.x10 && s.midKilled && !s.fleet ? (n === 4 ? "GUNSHIP DOWN!" : `WAVE ${n - 1} CLEARED`) : `WAVE ${n} CLEARED`),
       sweep: true,
     },
     // wavRev 2: a diver shot down mid-dive, boss hits every 6, the boss destroyed (the final moment).
@@ -965,7 +989,7 @@ export const CROSS_FX: ArcadeFxSpec<CrossState> = {
       kind: "clear",
       count: (s) => s.crossings,
       at: () => ({ x: CROSS_WORLD_W / 2, y: CROSS_HUD_H + 30 }),
-      label: (s) => (s.hitThisCrossing ? "ACROSS!" : "CLEAN CROSSING!"),
+      label: (s) => (s.cargo ? "DELIVERED!" : s.hitThisCrossing ? "ACROSS!" : "CLEAN CROSSING!"),
     },
     // crossRev 2: past a cyclist lane or through the roadworks (original courses have neither).
     {
@@ -991,7 +1015,7 @@ export const CROSS_FX: ArcadeFxSpec<CrossState> = {
       kind: "pop",
       count: (s) => (s.wide ? crossKindCrossed(s, CROSS_KIND_ISLAND) : 0),
       at: (s) => ({ x: px(crossColumnCentreFp(s.col)), y: crossLaneCentre(s.lane, crossGeomOf(s)) - 20 }),
-      label: () => "DOCKED!",
+      label: (s) => (s.cargo ? "SAFE DECK!" : "DOCKED!"),
     },
     {
       kind: "streak",
@@ -1777,6 +1801,8 @@ export const BURST_FX_CLEAN: ArcadeFxSpec<BurstState> = {
     ...BURST_FX_TALL.events,
     { kind: "perfect", count: (s) => burstGoldenCount(s), at: (s) => ({ x: s.popX / 256, y: s.popY / 256 }), label: () => null, textOnly: true, bulbs: { pattern: "flash", colours: COOL_LIGHTS } },
     { kind: "clear", count: (s) => (s.cleanWaves ?? 0) + (s.quickWaves ?? 0), at: (s) => ({ x: BURST_WORLD_W / 2, y: burstFloorY(s) / 2 }), label: () => null, textOnly: true, bulbs: { pattern: "flash", colours: COOL_LIGHTS, strong: true } },
+    // burstRev 18: two atoms fused.
+    { kind: "perfect", count: (s) => s.fu?.fusions ?? 0, at: (s) => ({ x: s.fu!.fuseX / 256, y: s.fu!.fuseY / 256 }), label: () => "FUSION!", textOnly: true },
   ],
 };
 /** Taller worlds batch 2 (Oct 2026): Tempo beatRev 6, Slice sliceRev 6, Coral Pop bubbleRev 5. */
@@ -1859,8 +1885,9 @@ const V14_EVENTS: ArcadeFxSpec<SwingState>["events"] = [
 export const SWING_FX_V14: ArcadeFxSpec<SwingState> = {
   ...SWING_FX_V13,
   events: [
-    ...SWING_FX_V13.events.map((e) => ({ ...e, count: (s: SwingState) => (s.assault ? 0 : e.count(s)) })),
-    ...V14_EVENTS.map((e) => ({ ...e, count: (s: SwingState) => (s.assault ? e.count(s) : 0) })),
+    ...SWING_FX_V13.events.map((e) => ({ ...e, count: (s: SwingState) => (s.assault || s.race ? 0 : e.count(s)) })),
+    // (swingRev 21, the race: only its finish.)
+    ...V14_EVENTS.map((e) => ({ ...e, count: (s: SwingState) => (s.race ? (e.kind === "final" && s.race.finishTick !== null ? 1 : 0) : s.assault ? e.count(s) : 0) })),
   ],
   misses: [...(SWING_FX_V13.misses ?? []), { count: (s) => s.restarts ?? 0, at: (s, before) => swingAt(before ?? s, 0) }],
 };
@@ -1869,7 +1896,7 @@ function bitCountFx(n: number): number {
   for (let b = n; b; b &= b - 1) c += 1;
   return c;
 }
-export const swingFxFor = (s: SwingState): ArcadeFxSpec<SwingState> => (s.assault ? SWING_FX_V14 : s.expand ? SWING_FX_V13 : fxSpecAt(SWING_FX, swingWorldH(s)));
+export const swingFxFor = (s: SwingState): ArcadeFxSpec<SwingState> => (s.assault || s.race ? SWING_FX_V14 : s.expand ? SWING_FX_V13 : fxSpecAt(SWING_FX, swingWorldH(s)));
 /** orbitRev 12's drawn height (orbit.renderer.ts ORBIT_XP_DRAW_H: 782 + 80 rows above the frame; not imported, the renderer imports this module). */
 const ORBIT_XP_DRAW_H_FX = 862;
 /** The live round's drawn view on orbitRev 12 (the expansion to 200; 862 tall since 27 Oct 2026), with ORBIT_FX's events (ARCADE_FX_SPECS). */
@@ -1968,6 +1995,12 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   homerun: { width: 390, height: HR7_VIEW_H },
   puckrush: { width: 390, height: 730 },
   vertigo: { width: 390, height: 730 },
+  // The signed card tables (24 Dec 2026): 390 × 792, a phone's own height where they fill their slot.
+  freecell: { width: 390, height: 792 },
+  mahjong: { width: 390, height: 792 },
+  tripeaks: { width: 390, height: 792 },
+  fivehands: { width: 390, height: 792 },
+  rummy: { width: 390, height: 792 },
   // Curl Champ's signed redesign (curlRev 5, Dec 2026): its 390 × 720 world. Its effects layer stays CURLING_FX_V4 here so
   // the moments rows keep their event order; the live round draws through curlingFxFor(rev).
   curling: { width: 390, height: 720 },
@@ -2004,7 +2037,8 @@ export const ARCADE_FX_SPECS = {
   balltrack: fxSpecAt(BALLTRACK_FX, BT_V7_H),
   matchup: fxSpecAt(MATCHUP_FX, MATCHUP_V9_WORLD_H),
 
-  pinball: fxSpecAt(PINBALL_FX, 820),
+  // pinRev 12's taller table (22 Dec 2026), the one rooms deal.
+  pinball: fxSpecAt(PINBALL_FX, P12_WORLD_H),
   mahjong: MAHJONG_FX,
   homerun: HOMERUN_FX,
   freekick: FREEKICK_FX,

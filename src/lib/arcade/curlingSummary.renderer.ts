@@ -16,6 +16,7 @@ import {
   STONE_R,
   TEAM_MINE,
   curlDist,
+  curlHouseStones,
   type CurlingState,
 } from "./curling";
 
@@ -61,11 +62,13 @@ export function curlingSummary(seed: number, answer: string, rev: number | null 
 
 export function curlingSummaryOf(s: CurlingState, takeouts: number, opponents: number): CurlSummary {
   const stones: CurlSummaryStone[] = [];
+  // curlRev 6 counts the final house: your stones nearer the button than every red in it.
+  const house = s.rev >= 6 ? new Set(curlHouseStones(s)) : null;
   for (let i = 0; i < s.x.length; i++) {
     if (!s.live[i]) continue;
     const mine = s.team[i] === TEAM_MINE;
     const n = mine ? i - s.theirs : -1;
-    const counting = mine && (s.pts[n] ?? 0) > 0;
+    const counting = mine && (house ? house.has(i) : (s.pts[n] ?? 0) > 0);
     const dist = curlDist(s.x[i]!, s.y[i]!) / CU;
     stones.push({
       x: s.x[i]! / CU,
@@ -73,7 +76,7 @@ export function curlingSummaryOf(s: CurlingState, takeouts: number, opponents: n
       mine,
       throw: mine ? n + 1 : null,
       counting,
-      nearMiss: mine && !counting && curlShortBy(s, i) <= CURL_NEAR_MISS_CM,
+      nearMiss: mine && !counting && !house && curlShortBy(s, i) <= CURL_NEAR_MISS_CM,
       dist,
     });
   }
@@ -82,7 +85,7 @@ export function curlingSummaryOf(s: CurlingState, takeouts: number, opponents: n
     rev: s.rev,
     stones,
     thrown: s.thrown,
-    counting: s.pts.filter((p) => p > 0).length,
+    counting: house ? house.size : s.pts.filter((p) => p > 0).length,
     takeouts,
     opponents,
     closestCm: mineDists.length ? Math.round(Math.min(...mineDists)) : null,
@@ -166,7 +169,8 @@ export function paintCurlingSummary(ctx: CanvasRenderingContext2D, size: number,
     ctx.fill();
     if (st.mine && st.throw !== null) {
       ctx.fillStyle = "#14100A";
-      ctx.font = `800 ${Math.round(sr * 0.95)}px Archivo, system-ui, sans-serif`;
+      // At least 10 px on a phone, 321 px wide on the smallest (a size share: the board is painted in device pixels).
+      ctx.font = `800 ${Math.round(Math.max(sr * 1.15, size * 0.034))}px Archivo, system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(String(st.throw), p.x, p.y + sr * 0.05);

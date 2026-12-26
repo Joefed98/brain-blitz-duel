@@ -1,8 +1,40 @@
-# Mahjong Solitaire on the arcade scoring standard (mahjongRev 1, 30 Oct 2026; mahjongRev 2, 31 Oct 2026)
+# Mahjong Solitaire on the arcade scoring standard (mahjongRev 6, 22 Dec 2026; mahjongRev 1, 30 Oct 2026; mahjongRev 2, 31 Oct 2026)
+
+## mahjongRev 6 (keystones and bridges, 22 Dec 2026, `docs/gameplay/games/mahjong.md`: what rooms deal)
+
+Clear a stack in matching pairs of free tiles. Some tiles lie under a bridge, which only its own marked pair lifts. No
+Shuffle, no Overcharge, no points for a keystone; Undo and Reset are free and unlimited while the clock runs.
+
+| Part | Max | How |
+| --- | --- | --- |
+| Pairs (core) | 160 | a straight line on the deal's pairs (28 / 36 / 40 / 44) |
+| Speed | 40 | a clear only: full by 70 / 65 / 75 / 80 s, 0 at the buzzer |
+
+- **The bridge:** a plank across two or three tiles side by side on one layer. It holds them down until its keystone pair is
+  taken; each pair lifts one bridge. Keystones are two tiles whose face appears nowhere else, so they match only
+  each other. Which bridges are up is read from the tiles left (`mahjongBridgeDown`), never stored, so Undo of a keystone
+  pair puts its bridges back too. Once a bridge lifts, the tiles under it are ordinary tiles.
+- **Score:** pairs off the board, so a pair undone and taken again counts once.
+- **Preview:** with a tile picked, press and hold its partner (`MAHJONG_HOLD_MS`, 300 ms) to see the tiles the pair would free
+  and the bridges it would lift; letting go takes nothing. A shorter press takes the pair. Both are on the phone only: the
+  run records the tap alone.
+- **Levels** (**Trial**, `MAHJONG_BRIDGE_RULES` in `src/lib/arcade/mahjong.ts`): 56 / 72 / 80 / 88 tiles; 120 s, Expert 110 s.
+  Easy one short bridge with its keystones open from the start, and free hints (Easy alone; keystones first). Normal one
+  bridge whose keystones are dug for. Hard three, the last one's keystones one under each of the others. Expert four, each
+  hiding a keystone of the next.
+- **The deals** (`src/lib/duel/mahjongBridgeDeals.server.ts`, 200 seeds a level, built by `scripts/mahjong-bridge-deals.ts`):
+  each is built backwards, so its build order clears it. The levels are cut by how often a line that takes what frees
+  most, with some noise and no Undo, still clears a deal (`mahjongBridgeForgiveness`): mean 100 %, 99 %, 70 %, 51 %.
+- **200 on every deal:** all 800 replay their build order to exactly 200 through `gradeSubmission`
+  (`scripts/mahjong-bridges-check.ts`, with Undo through interconnected releases, and the older stamps' runs unchanged).
+- **Bots** (60 deals a level; weak / average / good / great / near-perfect): Easy 99 / 133 / 169 / 190 / 196, Normal
+  71 / 101 / 141 / 169 / 188, Hard 56 / 84 / 118 / 155 / 163, Expert 45 / 67 / 97 / 115 / 148. Bots, not people.
+- **States** add `bridges` and `keys` on this stamp alone. The pin `mahjongPreBridges` deals mahjongRev 5 as before. An intro
+  demo of the older rules still plays under the pin but is not the intro's; a new one is to be recorded.
 
 ## mahjongRev 4 (Overcharge, stage 12 O4, 4 Dec 2026)
 
-Rooms, practice, rated play and the Daily deal **`mahjongRev 4`** (`MAHJONG_REV_OC`) at every level, Joe's rule for
+Rooms, practice, rated play and the Daily dealt **`mahjongRev 4`** (`MAHJONG_REV_OC`) at every level, Joe's rule for
 Overcharge (a new stamp per game, older rounds replay exactly, no score-band tuning). It is mahjongRev 2's game exactly at
 Normal and mahjongRev 3's at Easy, Hard and Expert (the same boards, built and proved on that play revision; the state keeps
 it in `rev`), with one **Overcharge** window a run:

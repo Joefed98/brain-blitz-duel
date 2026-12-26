@@ -4,6 +4,7 @@
  * Colour Flood, Tents and Trees, Shikaku, Lamplighter. Answers are built with
  * the same encoders the phone Stages use; nothing here scores.
  */
+import { bombPlay, encodeBombLog } from "../../src/lib/duel/attentionPlay/bombDefusal";
 import { sudokuLogicSolve } from "../../src/lib/duel/sudokuLogic";
 import { leveled } from "../../src/lib/duel/attentionLevels";
 import type {
@@ -40,6 +41,7 @@ import { clueHolds, encodeSafeDraft, encodeSafeTries, safeShapeOf, SAFE_SHAPE_TO
 import { puzzleScoreRevOf } from "../../src/lib/duel/puzzleScoreRev";
 import { canonicalBombOrder, decodeBombActions, decodeBombConstraints, encodeBombActions, bombPredecessors } from "../../src/lib/duel/bomb";
 import { encodeNonoCells, nonoCellsOf, nonoDimsOf, type NonoMarks } from "../../src/lib/duel/nonogram";
+import { usesFloodAgreed } from "../../src/lib/duel/agreed/flood";
 import { encodeFloodMoves, floodApply, floodColoursOf, floodColsOf, floodSolved } from "../../src/lib/duel/flood";
 import { encodeTents, orthNeighbours } from "../../src/lib/duel/tents";
 import { encodeShikaku, rectHas, rectValid, rectsOverlap, type ShikakuRect } from "../../src/lib/duel/shikaku";
@@ -663,6 +665,14 @@ const bombKit: PuzzleKit = {
     const pz = p as BombPuzzleData;
     const all = bombAll(pz);
     const steps = pz.stepCount || 4;
+    // bombVersion 4: blind orders sent one after another, as many as the restore's hold lets into the clock.
+    if (bombPlay(pz)) {
+      const tries = Array.from({ length: 16 }, () => rng.shuffle(all).slice(0, steps));
+      return [
+        { label: "blind-attempts", answer: encodeBombLog({ attempts: tries, draft: [] }) },
+        { label: "tap-all-in-order", answer: encodeBombLog({ attempts: [], draft: all.slice(0, steps) }) },
+      ];
+    }
     return [
       { label: "tap-all-in-order", answer: encodeBombActions(all) },
       { label: "tap-all-shuffled", answer: encodeBombActions(rng.shuffle(all)) },
@@ -671,6 +681,31 @@ const bombKit: PuzzleKit = {
   },
   play(p, rng, skill) {
     const pz = p as BombPuzzleData;
+    const rules = bombPlay(pz);
+    if (rules) {
+      // bombVersion 4: read every card, enter the order, and on a slip read the broken clue again and re-enter it.
+      const order = decodeBombActions(pz.sequence ?? "");
+      const out: Step[] = [];
+      const attempts: string[][] = [];
+      let at = pz.rules.reduce((sum) => sum + thinkMs(rng, BOMB_RULE, skill), 0);
+      while (attempts.length < 12) {
+        const slipAt = rng.chance(Math.min(0.6, skill.err * 3)) ? rng.int(0, order.length - 2) : -1;
+        const seq = [...order];
+        if (slipAt >= 0) [seq[slipAt], seq[slipAt + 1]] = [seq[slipAt + 1]!, seq[slipAt]!];
+        const draft: string[] = [];
+        for (const a of seq) {
+          at += thinkMs(rng, BOMB_ACT, skill);
+          draft.push(a);
+          out.push({ answer: encodeBombLog({ attempts, draft }), atMs: at });
+        }
+        at += thinkMs(rng, 1, skill);
+        attempts.push(seq);
+        out.push({ answer: encodeBombLog({ attempts, draft: [] }), atMs: at });
+        if (slipAt < 0) break;
+        at += rules.restoreMs + thinkMs(rng, BOMB_RULE, skill);
+      }
+      return { steps: out };
+    }
     const required = decodeBombActions(pz.required ?? pz.sequence ?? "");
     const constraints = decodeBombConstraints(pz.constraints ?? "");
     const plan = canonicalBombOrder(required, constraints) ?? required;
@@ -785,6 +820,20 @@ const nonoKit: PuzzleKit = {
 // BASE 3 s per colour tap: a good player weighs which colour swallows most (~12 taps in 40 s).
 const FLOOD_BASE = 3;
 
+/** Two fronts (floodRev 4, 22 Dec 2026): each move of the plan is a pot on one front's row; a slip costs the time to see it and Undo it, which is free. */
+function floodFrontsPlay(pz: FloodPuzzleData, rng: Rng, skill: Skill): { steps: Step[] } {
+  const base = FLOOD_BASE * (1 + Math.max(0, floodColoursOf(pz) - 5) * 0.2) * Math.sqrt(pz.grid.length / 196);
+  let t = 0;
+  const moves: number[] = [];
+  const steps = (pz.solution ?? []).map((move) => {
+    if (rng.chance(skill.err)) t += thinkMs(rng, base, skill);
+    t += thinkMs(rng, base, skill);
+    moves.push(move);
+    return { answer: encodeFloodMoves(moves), atMs: t };
+  });
+  return { steps };
+}
+
 const floodKit: PuzzleKit = {
   type: "flood",
   nothing: () => encodeFloodMoves([]),
@@ -812,6 +861,7 @@ const floodKit: PuzzleKit = {
   },
   play(p, rng, skill) {
     const pz = p as FloodPuzzleData;
+    if (usesFloodAgreed(pz)) return floodFrontsPlay(pz, rng, skill);
     let grid = pz.grid;
     const moves: number[] = [];
     const steps: Step[] = [];

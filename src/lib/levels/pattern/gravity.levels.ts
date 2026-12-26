@@ -60,3 +60,30 @@ export const LEVELS_GRAVITY: GameLevels<TopsyLevelSettings> = {
     expert: { settings: { balls: 8, boards: 3, minTilts: [7, 10], walls: [14, 22], spare: 5, timeLimitMs: 120_000, speedFullByS: 64, personSolvable: true }, oneSolution: OPEN },
   },
 };
+
+/**
+ * gravityRev 10 (22 Dec 2026, docs/gameplay/games/gravity.md; every number but the boards and balls a trial): switch cups
+ * and no tilt limits. `bar`: a wall on a pivot; `spins`: cups that turn the tray. `fullByS`: full speed. Each level deals
+ * from its own bank (scripts/topsy-switch-bank.ts).
+ */
+export interface TopsySwitchLevel {
+  boards: number;
+  balls: number;
+  minTilts: readonly [number, number];
+  walls: readonly [number, number];
+  bar: boolean;
+  spins: number;
+  fullByS: number;
+  bank: number;
+}
+export const TOPSY_SWITCH_LEVELS: Record<"easy" | "normal" | "hard" | "expert", TopsySwitchLevel> = {
+  easy: { boards: 2, balls: 3, minTilts: [2, 4], walls: [14, 22], bar: false, spins: 0, fullByS: 20, bank: 160 },
+  normal: { boards: 3, balls: 6, minTilts: [4, 7], walls: [12, 20], bar: true, spins: 0, fullByS: 40, bank: 240 },
+  hard: { boards: 3, balls: 7, minTilts: [5, 9], walls: [14, 22], bar: false, spins: 2, fullByS: 55, bank: 160 },
+  expert: { boards: 3, balls: 8, minTilts: [6, 10], walls: [12, 20], bar: true, spins: 2, fullByS: 64, bank: 120 },
+};
+/** The strong player those times are checked against: ms to read a new board, and to choose each tilt of its par. */
+export const TOPSY_PACE = { boardMs: 3_000, tiltMs: 1_100 } as const;
+/** How long the wall's turn and the tray's turn show (display only). */
+export const TOPSY_BAR_MS = 320;
+export const TOPSY_SPIN_MS = 480;

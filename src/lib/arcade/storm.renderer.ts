@@ -1,5 +1,5 @@
 /**
- * The Storm's art (stormRev 1; docs/arcade-standard/storm.md), built to Joe's signed gallery round
+ * The Storm's art (stormRev 1 and 2; docs/arcade-standard/storm.md), built to Joe's signed gallery round
  * (docs/mockups/joulz-games-gallery/storm/, 18 Dec 2026). Display only: drawn from the state alone (scenery, flicker,
  * rain and sparks from a hash of the tick or an index, never Math.random), so a still or a replay draws the same frame.
  * Never imported by the sim or the server replay.
@@ -22,15 +22,17 @@ import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
+import { courseGhostsNow, drawGhostTag, RECORDED_GHOST_COLOUR } from "./courseGhosts.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
   stormGameFor, stormClear, stormLive, stormScore, stormStage, stormSurvived, stormThreatAt, stormWindowFrom, STORM_BOLT, STORM_CELL_R, STORM_CELLS,
-  STORM_CLOSE_EACH, STORM_DODGE_TICKS, STORM_F_SPENT, STORM_H, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RISE_TICKS, STORM_RUN_TICKS,
+  STORM_CLOSE_EACH, STORM_DODGE_TICKS, STORM_GHOST_OUT, STORM_REV, STORM_REV_SURVIVAL, STORM_F_SPENT, STORM_H, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RISE_TICKS, STORM_RUN_TICKS,
   STORM_SPARK_R, STORM_TOP, STORM_W, STORM_WALL_TH, STORM_WALL_Y0, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, stormLaneBand, type StormState,
-  type StormThreat,
+  type StormRev, type StormThreat,
 } from "./storm";
+import { drawStorm2, paintStormCellMark, paintStormField, storm2Scene, STORM_FINISH_LOSS_MS, STORM_FINISH_WIN_MS } from "./storm2.renderer";
 
 export const STORM_WORLD_W = STORM_W;
 export const STORM_WORLD_H = STORM_H;
@@ -61,6 +63,7 @@ export const STORM_WIN_HOLD_MS = STORM_WIN_CARD_MS + STORM_CARD_READ_MS;
 export const STORM_LOSS_HOLD_MS = STORM_LOSS_CARD_MS + STORM_CARD_READ_MS;
 /** How long the stage holds an ended run's submit while its finish plays (display only). */
 export function stormEndHoldMs(s: StormState): number {
+  if (s.rev === STORM_REV_SURVIVAL) return s.ended === 1 ? STORM_FINISH_WIN_MS : s.ended === 2 ? STORM_FINISH_LOSS_MS : 0;
   return s.ended === 1 ? STORM_WIN_HOLD_MS : s.ended === 2 ? STORM_LOSS_HOLD_MS : 0;
 }
 
@@ -122,6 +125,7 @@ export function stormWarmStep(tick: number): number {
 }
 /** The scene's key: the warmth step while the storm runs, then the finish (the scene repaints for each). */
 export function stormSceneKey(s: StormState): number {
+  if (s.rev === STORM_REV_SURVIVAL) return 0;
   return s.ended ? 100 + s.ended : stormWarmStep(s.tick);
 }
 
@@ -439,6 +443,8 @@ function drawFrontLobes(c: Ctx, warmStep: number, t: number, still: boolean): vo
  * posts (the spark can't pass it).
  */
 export function stormScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: StormState): void {
+  // stormRev 2: the signed look (storm2.renderer.ts). No state is a stage before its first frame: today's rounds.
+  if (!state || state.rev === STORM_REV_SURVIVAL) return storm2Scene(ctx, view);
   const won = state?.ended === 1;
   const lost = state?.ended === 2;
   const step = (state ? stormWarmStep(state.tick) : 0) / 7;
@@ -1034,6 +1040,8 @@ interface HudView {
   secs: string;
   secsColour: string;
   stage: number;
+  /** Players still in, this one included (rooms only; null when nobody else has been heard). */
+  left: number | null;
 }
 
 /** The slim HUD on the storm front, in screen px across `bw`: hits left, the seconds survived (big), the stage chip. */
@@ -1073,6 +1081,13 @@ function paintHud(c: Ctx, bw: number, v: HudView, low: boolean): void {
     c.fillStyle = i < v.stage ? STAGE_COLS[i]! : "rgba(150,150,170,0.25)";
     rrect(c, cx + 10 + lw + 8 + i * pipW, cy + (ch - 10) / 2, pipW * 0.66, 10, 2);
     c.fill();
+  }
+  if (v.left !== null) {
+    // Players still in, under the chip (stormRev 2, 22 Dec 2026): plain until its look is designed.
+    c.font = `800 11px ${FONT}`;
+    c.textAlign = "right";
+    c.fillStyle = INK;
+    c.fillText(`${v.left} left`, bw - (narrow ? 10 : 14), cy + ch + 9);
   }
   // Seconds survived, centred, shrunk only if it would meet the pips or the chip.
   const left = (narrow ? 16 : 22) + (v.hitsMax - 1) * pipGap + 12;
@@ -1115,7 +1130,7 @@ function paintBanked(c: Ctx, bw: number, top: number, s: StormState, alpha: numb
   const rows: [string, string][] = [
     ["Survived", `${(Math.floor(stormSurvived(s) / 6) / 10).toFixed(1)} s`],
     ["Gold cells", `${s.cells} / ${STORM_CELLS}`],
-    ["Close calls", String(s.closes)],
+    ...(s.rev === STORM_REV_SURVIVAL ? [] : ([["Close calls", String(s.closes)]] as [string, string][])),
     ["Hits", win && s.hits === 0 ? "0 · untouched" : String(s.hits)],
   ];
   const ch = 18 + 18 + 2 + 36 + 10 + rows.length * 37 + 6 + 10 + 48 + 16;
@@ -1231,8 +1246,90 @@ function strikersAt(s: StormState): StormThreat[] {
   return out;
 }
 
-/** The whole frame. */
-export function drawStorm(ctx: CanvasRenderingContext2D, s: StormState, size: CanvasSize): void {
+/* ============================== The other players (display only) ============================== */
+
+/**
+ * The room's other sparks (22 Dec 2026; docs/gameplay/games/storm.md), from the shared ghost layer
+ * (courseGhosts.renderer.ts): where each was last heard, and when it was struck down. Nothing here collides or reaches the
+ * sim. In a big room positions come seconds apart, so a spark holds its last place until it is heard again, is struck down
+ * or has been silent for RIVAL_SILENT_MS.
+ */
+interface Rival {
+  x: number;
+  y: number;
+  colour: string;
+  name: string;
+  heardAt: number;
+  /** When it was struck down (ms), or 0. */
+  outAt: number;
+}
+const RIVAL_SILENT_MS = 10_000;
+const RIVAL_BURST_MS = 500;
+/** A rival fades out as it nears the player's spark (world px), so warnings there stay clear. */
+const RIVAL_FADE_NEAR = 40;
+const RIVAL_FADE_FAR = 130;
+const RIVAL_ALPHA = 0.5;
+const RIVAL_ALPHA_NEAR = 0.08;
+/** Names show once this few rivals are left, so 15 tags never cover the plain. */
+const RIVAL_NAMES_UPTO = 2;
+let rivals = new Map<string, Rival>();
+let rivalsPlan: StormState["plan"] | null = null;
+
+/** This frame's rivals: those still in and those bursting. Empty with no ghost source (practice, reveals, tiles). */
+function rivalsNow(s: StormState, now: number): Rival[] {
+  if (rivalsPlan !== s.plan) {
+    rivalsPlan = s.plan;
+    rivals = new Map();
+  }
+  const ghosts = courseGhostsNow();
+  for (const g of ghosts) {
+    const was = rivals.get(g.key);
+    if (g.gx <= STORM_GHOST_OUT / 2) {
+      if (was && !was.outAt) was.outAt = now;
+      continue;
+    }
+    rivals.set(g.key, { x: g.gx / 256, y: g.gy / 256, colour: g.recorded ? RECORDED_GHOST_COLOUR : g.colour, name: g.name, heardAt: now, outAt: 0 });
+  }
+  return [...rivals.values()].filter((r) => (r.outAt ? now - r.outAt < RIVAL_BURST_MS : now - r.heardAt < RIVAL_SILENT_MS));
+}
+
+/** The rivals under the player's own spark: a plain disc in each player's colour, exactly the spark's size. */
+function paintRivals(c: Ctx, list: readonly Rival[], x: number, y: number, now: number, sp: number): void {
+  const alive = list.filter((r) => !r.outAt);
+  for (const r of list) {
+    const d = Math.hypot(r.x - x, r.y - y);
+    const near = clamp01((d - RIVAL_FADE_NEAR) / (RIVAL_FADE_FAR - RIVAL_FADE_NEAR));
+    const alpha = lerp(RIVAL_ALPHA_NEAR, RIVAL_ALPHA, near);
+    c.save();
+    if (r.outAt) {
+      const k = clamp01((now - r.outAt) / RIVAL_BURST_MS);
+      c.globalAlpha = alpha * (1 - k);
+      c.strokeStyle = r.colour;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(r.x, r.y, STORM_SPARK_R + k * 16, 0, TAU);
+      c.stroke();
+    } else {
+      c.globalAlpha = alpha;
+      c.fillStyle = r.colour;
+      c.beginPath();
+      c.arc(r.x, r.y, STORM_SPARK_R, 0, TAU);
+      c.fill();
+    }
+    c.restore();
+    if (!r.outAt && alive.length <= RIVAL_NAMES_UPTO && near === 1) drawGhostTag(c, { key: "", name: r.name, colour: r.colour, gx: 0, gy: 0, recorded: false }, { x: r.x - STORM_SPARK_R, y: r.y - STORM_SPARK_R, w: STORM_SPARK_R * 2, h: STORM_SPARK_R * 2 }, W, sp);
+  }
+}
+
+/** The frame of a run watched on another phone (Follow): no rival sparks (the feed runs ahead of it), the count kept. */
+export function drawStormWatched(ctx: CanvasRenderingContext2D, s: StormState, size: CanvasSize): void {
+  drawStorm(ctx, s, size, true);
+}
+
+/** The whole frame. `watched`: another player's run being followed (its own spark is one of the rivals heard). */
+export function drawStorm(ctx: CanvasRenderingContext2D, s: StormState, size: CanvasSize, watched = false): void {
+  // stormRev 2 is drawn in the signed look (storm2.renderer.ts); everything below is stormRev 1's.
+  if (s.rev === STORM_REV_SURVIVAL) return drawStorm2(ctx, s, size, watched);
   const c = ctx;
   const still = reducedMotion();
   const low = arcadeReducedEffects();
@@ -1354,6 +1451,13 @@ export function drawStorm(ctx: CanvasRenderingContext2D, s: StormState, size: Ca
     }
   }
 
+  // The other players' sparks, under this one.
+  const nowMs = Date.now();
+  const others = rivalsNow(s, nowMs);
+  const heard = rivals.size > 0;
+  const stillIn = others.filter((r) => !r.outAt).length + (watched || loss ? 0 : 1);
+  if (!watched && !ended) paintRivals(c, others, sx, sy, nowMs, sp);
+
   // The spark.
   if (!loss) {
     const blink = s.cover > 0 && !still && Math.floor(s.cover / 4) % 2 === 0;
@@ -1380,7 +1484,8 @@ export function drawStorm(ctx: CanvasRenderingContext2D, s: StormState, size: Ca
           c.arc(p.x, p.y, r, 0, TAU);
           c.stroke();
         }
-        label(c, `CLOSE +${STORM_CLOSE_EACH}`, p.x + (p.x > W - 80 ? -48 : p.x < 80 ? 48 : 0), Math.max(TOP + 20, p.y - 42 - rise), 17, CYAN);
+        // stormRev 2: a dodge is shown and heard, and earns nothing.
+        label(c, s.rev === STORM_REV_SURVIVAL ? "DODGED" : `CLOSE +${STORM_CLOSE_EACH}`, p.x + (p.x > W - 80 ? -48 : p.x < 80 ? 48 : 0), Math.max(TOP + 20, p.y - 42 - rise), 17, CYAN);
       } else if (p.k === 3) {
         if (pa < 20) {
           c.strokeStyle = `rgba(242,199,92,${(1 - pa / 20).toFixed(3)})`;
@@ -1435,6 +1540,7 @@ export function drawStorm(ctx: CanvasRenderingContext2D, s: StormState, size: Ca
     secs: (Math.floor(stormSurvived(s) / 6) / 10).toFixed(1),
     secsColour: win ? GOLD : loss && !lossMoment ? "#FFB3BC" : GOLD_PALE,
     stage: stormStage(Math.max(0, stormSurvived(s) - (ended ? 1 : 0))),
+    left: heard ? stillIn : null,
   };
   c.save();
   c.scale(1 / sp, 1 / sp);
@@ -1676,8 +1782,8 @@ export const STORM_FX: ArcadeFxSpec<StormState> = {
 };
 
 /** The sim game with this art (what the stage and stills draw), through the shared miss effect. */
-export function stormArtGame(level?: Level | null): ArcadeGame<StormState, ArcadeInputEvent | null> {
-  return { ...stormGameFor(level), draw: withArcadeFx(STORM_FX, drawStorm) };
+export function stormArtGame(level?: Level | null, rev: StormRev = STORM_REV): ArcadeGame<StormState, ArcadeInputEvent | null> {
+  return { ...stormGameFor(level, rev), draw: withArcadeFx(STORM_FX, drawStorm) };
 }
 
 /* ============================ The reveal's run picture ============================ */
@@ -1697,10 +1803,33 @@ export interface StormRunPictureData {
   outlasted: boolean;
   survived: number;
   stage: number;
+  /** The replayed state's revision picks the picture's ground: stormRev 2's rounds are drawn on the field they were played on. */
+  state?: { rev: number };
 }
 
 /** The arena the picture shows (the world below the HUD band), world px. */
 export const STORM_ARENA_H = STORM_H - STORM_TOP;
+
+/**
+ * Where a numbered hit (drawn at `k` times its plain size) goes when others stand on its spot: the nearest free place
+ * inside the arena, or its own when none is free. It ends whatever is placed (three hits by the right edge once sent it
+ * stepping between two taken spots for ever, and the reveal froze the page).
+ */
+function clearOfHits(placed: readonly [number, number][], x: number, y: number, k: number): [number, number] {
+  let best: [number, number] = [x, y];
+  let far = Infinity;
+  for (let i = -4; i <= 4; i++) {
+    for (let j = -4; j <= 4; j++) {
+      const at: [number, number] = [x + i * 40 * k, y + j * 40 * k];
+      const d = Math.hypot(i, j);
+      if (d >= far || at[0] < 20 * k || at[0] > W - 20 * k || at[1] < TOP + 20 * k || at[1] > H - 20 * k) continue;
+      if (placed.some(([px, py]) => Math.abs(px - at[0]) < 36 * k && Math.abs(py - at[1]) < 36 * k)) continue;
+      best = at;
+      far = d;
+    }
+  }
+  return best;
+}
 
 /**
  * The reveal's picture of a run (display only), drawn on the game's own plain: the spark's path coloured by the storm
@@ -1722,9 +1851,13 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
   c.beginPath();
   c.rect(0, TOP, W, H - TOP);
   c.clip();
-  paintGroundStill(c, 0, W, H, d.outlasted ? 0.5 : 0.25);
-  c.fillStyle = "rgba(3,4,9,0.45)";
-  c.fillRect(0, TOP, W, H - TOP);
+  const signed = d.state?.rev === STORM_REV_SURVIVAL;
+  if (signed) paintStormField(c);
+  else {
+    paintGroundStill(c, 0, W, H, d.outlasted ? 0.5 : 0.25);
+    c.fillStyle = "rgba(3,4,9,0.45)";
+    c.fillRect(0, TOP, W, H - TOP);
+  }
   c.lineJoin = "round";
   c.lineCap = "round";
   c.globalAlpha = 0.8;
@@ -1740,6 +1873,10 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
   }
   c.globalAlpha = 1;
   for (const cell of d.cellMarks) {
+    if (signed) {
+      paintStormCellMark(c, cell.x, cell.y, cell.taken);
+      continue;
+    }
     c.save();
     c.translate(cell.x, cell.y);
     c.rotate(Math.PI / 4);
@@ -1765,22 +1902,22 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
     c.stroke();
   }
   const placed: [number, number][] = [];
+  // Larger on a small picture, so the number in it stays 10 px.
+  const hitK = Math.max(1, 10 / (17 * s));
   d.hitMarks.forEach((h, k) => {
-    let x = clamp(h.x, 20, W - 20);
-    const y = clamp(h.y, TOP + 20, H - 20);
-    while (placed.some(([px, py]) => Math.abs(px - x) < 36 && Math.abs(py - y) < 36)) x += x > W - 60 ? -40 : 40;
+    const [x, y] = clearOfHits(placed, clamp(h.x, 20 * hitK, W - 20 * hitK), clamp(h.y, TOP + 20 * hitK, H - 20 * hitK), hitK);
     placed.push([x, y]);
     c.fillStyle = RED;
     c.beginPath();
     for (let j = 0; j < 16; j++) {
-      const r = j % 2 ? 9 : 19;
+      const r = (j % 2 ? 9 : 19) * hitK;
       const a = (j / 16) * TAU;
       if (j) c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
       else c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
     }
     c.closePath();
     c.fill();
-    c.font = `900 17px ${FONT}`;
+    c.font = `900 ${17 * hitK}px ${FONT}`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillStyle = WHITE;
@@ -1804,7 +1941,7 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
     c.fill();
   }
   c.restore();
-  c.strokeStyle = "rgba(242,199,92,0.4)";
+  c.strokeStyle = signed ? "rgba(79,227,255,0.35)" : "rgba(242,199,92,0.4)";
   c.lineWidth = 1;
   c.strokeRect(ox + 0.5, oy + 0.5, W * s - 1, STORM_ARENA_H * s - 1);
   c.restore();

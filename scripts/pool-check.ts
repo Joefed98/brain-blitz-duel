@@ -66,6 +66,8 @@ import { POOL_BANK } from "../src/lib/duel/poolBank.server";
 import { POOL_BANK_V2 } from "../src/lib/duel/poolBankV2.server";
 import { POOL_BANK_V3 } from "../src/lib/duel/poolBankV3.server";
 import { generatePool } from "../src/lib/duel/sports.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
+import { POOL_BANK_V8 } from "../src/lib/duel/poolBankV8.server";
 
 let checks = 0;
 const failures: string[] = [];
@@ -79,7 +81,7 @@ const witnessV3 = JSON.parse(readFileSync(new URL("./fixtures/pool-witness-v3.js
 const witnessV4 = JSON.parse(readFileSync(new URL("./fixtures/pool-witness-v4.json", import.meta.url), "utf8")) as Record<string, string>;
 
 // Changed with Joe's approval, 23 Nov 2026 (D6): rooms deal poolRev 5; poolRev 4 kept.
-ok(POOL_REV === 7 && POOL_REV_V4 === 4 && POOL_REV_V1 === 1, `rooms deal poolRev 7 (${POOL_REV}); poolRev 6, 5 and 4 kept for stored rounds`);
+ok(POOL_REV === 9 && POOL_REV_V4 === 4 && POOL_REV_V1 === 1, `rooms deal poolRev 9 (${POOL_REV}); poolRev 8, 7, 6, 5 and 4 kept for stored rounds`);
 
 /* The bank (poolRev 1, stored rounds). */
 ok(POOL_BANK.length >= 40 && new Set(POOL_BANK).size === POOL_BANK.length, `at least 40 unique bank layouts (${POOL_BANK.length})`);
@@ -130,8 +132,13 @@ ok(POOL_BANK_V3.length >= 40 && new Set(POOL_BANK_V3).size === POOL_BANK_V3.leng
   ok(JSON.stringify(poolCheckpoint(r2.state)) !== JSON.stringify(poolCheckpoint(r3.state)), "a poolRev 3 witness rolls differently on poolRev 2 (the physics are the stamp's)");
 }
 for (let i = 0; i < 50; i++) {
+  // Since 22 Dec 2026 rooms deal poolRev 8's own banks (pool-v8-check); under poolPreAgreed poolRev 7's, which is in POOL_BANK_V3.
+  const live = generatePool();
+  ok(POOL_BANK_V8.normal.includes(live.seed) && live.poolRev === POOL_REV, `rooms deal a poolRev 8 bank layout (${live.seed})`);
+  setDealPin("poolPreAgreed", true);
   const p = generatePool();
-  ok(POOL_BANK_V3.includes(p.seed) && p.poolRev === POOL_REV, `rooms deal a bank layout (POOL_BANK_V3) on poolRev 4 (${p.seed})`);
+  setDealPin("poolPreAgreed", false);
+  ok(POOL_BANK_V3.includes(p.seed) && p.poolRev === 7, `pinned, rooms deal a bank layout (POOL_BANK_V3) on poolRev 7 (${p.seed})`);
 }
 
 /* poolRev 4: the seed's set, 90 s, its bank proved on both sets; poolRev 3 runs recorded on main replay as before. */
@@ -246,7 +253,7 @@ for (const seed of POOL_BANK) {
 
 /* The rules, on every revision (poolRev 1's encoding on its game, poolRev 2's on 2, 3 and 4; on poolRev 4 the sim's
    stripes are the other set, whichever the deal shows). */
-for (const REV of [POOL_REV_V1, 2, 3, POOL_REV]) {
+for (const REV of [POOL_REV_V1, 2, 3, 7, POOL_REV]) {
 const game = poolGameFor(REV);
 const BANK = REV >= 3 ? POOL_BANK_V3 : REV === 2 ? POOL_BANK_V2 : POOL_BANK;
 const W = REV === 4 ? witnessV4 : REV === 3 ? witnessV3 : REV === 2 ? witnessV2 : witness;
@@ -293,7 +300,8 @@ ok(tried >= 5 && fouled === tried, `${tag}a shot straight at a stripe is a foul 
   let played = settle(shoot(game.init(BANK[0]!), 4000, 1, 50));
   while (!played.over) played = game.step(played, null);
   ok(game.score(played) >= 1, `${tag}any shot scores at least 1 (${game.score(played)})`);
-  ok((poolStdParts(played) ?? []).length === 4, `${tag}the standard's four parts`);
+  // poolRev 8 (22 Dec 2026) has three parts: pots in a row no longer pay.
+  ok((poolStdParts(played) ?? []).length === (REV >= 8 ? 3 : 4), `${tag}the standard's ${REV >= 8 ? "three" : "four"} parts`);
 }
 
 /* Determinism and input repair. */

@@ -9,10 +9,11 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { stdHelp } from "../src/lib/arcade/arcadeStandard";
-import { FC_LEVEL_RULES_V6, FC_REV_TABLE, fcLevelSpec } from "../src/lib/arcade/cards/freecell";
-import { mahjongLevelRulesFor, MAHJONG_REV_TURTLE, mahjongLevelSpec } from "../src/lib/arcade/mahjong";
-import { TP_LEVEL_RULES_V4, TP_REV_STOCK, TP_STOCK_TURNS, tpLevelSpec } from "../src/lib/arcade/cards/tripeaks";
-import { FH_LEVEL_RULES_V4, FH_REV_128, FH_REV_FLAT, FH_TURNS, FH_V3_TABLE_TEXT, fhLevelSpec, fhTableText } from "../src/lib/arcade/cards/fiveHands";
+import { FC_V8_TABLE, fcV8Spec } from "../src/lib/arcade/cards/freecell";
+import { MAHJONG_BRIDGE_RULES, mahjongBridgeSpec } from "../src/lib/arcade/mahjong";
+import { SUMMIT_DRAWS, SUMMIT_SECONDS, SUMMIT_STD_SPEC } from "../src/lib/arcade/cards/tripeaks";
+import { FH_TURNS } from "../src/lib/arcade/cards/fiveHands";
+import { FH_DRAFT_SECONDS, FH_STD_SPEC_V5 } from "../src/lib/arcade/cards/fiveHandsDraft";
 import { PY_LEVEL_RULES_V4, PY_REV_ROWS, pyCardsIn, pyLevelSpec } from "../src/lib/arcade/cards/pyramid";
 
 const OUT = "src/lib/levels/cardLevelText.data.ts";
@@ -25,52 +26,50 @@ const hintLine = (cost: number, limit: number, idle: boolean) =>
 
 const text: Record<string, Record<L, Text>> = { freecell: {} as Record<L, Text>, mahjong: {} as Record<L, Text>, tripeaks: {} as Record<L, Text>, fivehands: {} as Record<L, Text>, pyramid: {} as Record<L, Text> };
 for (const l of LV) {
-  const fc = FC_LEVEL_RULES_V6[l];
+  const fc = FC_V8_TABLE[l];
   const cards = 4 * fc.topRank;
   text.freecell[l] = {
-    goal: `Get all ${cards} cards home, fast, in two minutes.`,
+    goal: `Get all ${cards} cards home in few moves, in two minutes.`,
     how: [
-      `${cards} cards (Ace to ${fc.topRank === 13 ? "King" : fc.topRank === 12 ? "Queen" : fc.topRank === 11 ? "Jack" : fc.topRank}), ${fc.cells} free cells${l === "expert" ? ", only the deals solved in 38 moves or fewer" : ""}.`,
-      fc.undoFree ? "Undo is free and unlimited." : fc.undoLimit > 0 ? `${fc.undoLimit} undos, each a move.` : "Undo counts as a move.",
-      ...(fc.hintLimit === 0 ? [] : [hintLine(fc.hintCost, fc.hintLimit, l === "easy")]),
+      `${cards} cards (Ace to ${fc.topRank === 13 ? "King" : fc.topRank === 12 ? "Queen" : fc.topRank === 11 ? "Jack" : fc.topRank}), ${fc.cells} free cells.`,
+      "Undo and Reset cost one move each, as often as you like.",
     ],
     intro: `Move all ${cards} cards home; bonuses for few moves and speed. Up to 200.`,
-    score: stdHelp(fcLevelSpec(l, FC_REV_TABLE)),
+    score: stdHelp(fcV8Spec(l)),
   };
-  const mj = mahjongLevelRulesFor(MAHJONG_REV_TURTLE, l);
+  // mahjongRev 6 (22 Dec 2026): keystones and bridges; no Shuffle, and hints on Easy alone.
+  const mj = MAHJONG_BRIDGE_RULES[l];
   text.mahjong[l] = {
-    goal: `Clear all ${mj.layout.tiles} tiles in pairs${mj.seconds ? ` in ${mj.seconds} seconds` : ""}.`,
+    goal: `Clear all ${mj.layout.tiles} tiles in pairs${mj.seconds !== 120 ? ` in ${mj.seconds} seconds` : ""}.`,
     how: [
-      `${mj.layout.tiles} tiles in ${mj.layout.layers} layers; ${mj.quads === 34 ? "every face appears" : `${mj.quads} faces appear`} four times, so pick which pair to take carefully.`,
-      `A shuffle costs ${mj.shuffleCost}.`,
-      ...(mj.hintLimit === 0 ? [] : [hintLine(mj.hintCost, mj.hintLimit, l === "easy")]),
+      l === "easy" ? "One short bridge, with its gold-capped tiles free from the start." : l === "hard" ? "Three bridges: the last one’s gold-capped tiles lie under the other two." : "Four bridges, each hiding a gold-capped tile of the next.",
+      `${mj.quads} faces appear four times, so pick which pair to take carefully.`,
+      mj.hints ? hintLine(0, -1, true).replace("move", "pair").replace("a move", "a pair") : "No hints. Undo and Reset are free.",
     ],
-    intro: `Clear pairs of the ${mj.layout.tiles} tiles; bonuses for no shuffles and speed. Up to 200.`,
-    score: stdHelp(mahjongLevelSpec(l, MAHJONG_REV_TURTLE)),
+    intro: `Release the bridges and clear all ${mj.layout.tiles} tiles, with a bonus for speed. Up to 200.`,
+    score: stdHelp(mahjongBridgeSpec(l)),
   };
-  const tp = TP_LEVEL_RULES_V4[l];
+  // tripeaksRev 8 (22 Dec 2026): the park; no undo, hints or speed at any level.
   text.tripeaks[l] = {
-    goal: `Clear the three peaks, one up or down from the discard, in ${tp.seconds} seconds.`,
+    goal: `Clear the three peaks, one up or down from the discard, in ${SUMMIT_SECONDS[l]} seconds.`,
     how: [
-      `${tp.seconds} seconds; ${tp.stockTurns === TP_STOCK_TURNS ? "the whole stock" : `the stock cut to ${tp.stockTurns} cards`}${l === "easy" ? "; the easiest deals" : ""}.`,
-      `${tp.glow ? "Playable cards glow" : "No glow: find the playable cards yourself"}; ${tp.wrap ? "Ace and King wrap" : "no wrap: an Ace never goes on a King or a King on an Ace"}.`,
-      tp.hintLimit === 0 ? (tp.undoLimit ? `${tp.undoLimit} undos; no hints.` : "No undo and no hints.") : `${tp.undoLimit ? `${tp.undoLimit} undos, back one play or stock card each. ` : ""}${hintLine(tp.hintCost, tp.hintLimit, l === "easy")}`,
+      `${SUMMIT_SECONDS[l]} seconds and ${SUMMIT_DRAWS[l]} stock cards; ${l === "easy" ? "the easiest deals" : l === "hard" ? "deals with fewer ways through" : "the deals with the fewest ways through"}.`,
+      `${l === "easy" ? "Playable cards glow" : "No glow: find the playable cards yourself"}; an Ace goes with a King and a Two.`,
+      "Park one card a game: your run carries on, and you play it back like any other card.",
     ],
-    intro: `Clear the peaks in long runs; speed full by ${tp.speedFullS} s. Up to 200.`,
-    score: stdHelp(tpLevelSpec(l, TP_REV_STOCK)),
+    intro: "Clear the peaks in long runs, with few stock cards. Up to 200.",
+    score: stdHelp(SUMMIT_STD_SPEC),
   };
-  // D6 (23 Nov 2026): the levels dealt today are fiveHandsRev 4's (FH_LEVEL_RULES_V4: 200 at the level's own hand points).
-  const fh = FH_LEVEL_RULES_V4[l];
-  const secs = (fh.seconds / (FH_TURNS + 1)).toFixed(1).replace(/\.0$/, "");
+  // fiveHandsRev 5 (22 Dec 2026): the draft; the clock, the decks and Easy's marked squares.
+  const secs = FH_DRAFT_SECONDS[l];
   text.fivehands[l] = {
-    goal: `Build five poker hands, then pick a column. ${fh.seconds} s, about ${secs} s a card.`,
+    goal: `Draft five poker hands, then pick a column, in ${secs} seconds.`,
     how: [
-      `${fh.seconds} seconds for your ${FH_TURNS} cards; 200 at ${fh.full} hand points${fh.tableRev === FH_REV_FLAT ? "" : `; ${fhTableText(fh.tableRev).split(", ").slice(0, 2).join(", ")} (bigger hands pay as Normal)`}.`,
-      ...(fh.preview ? [`The next ${fh.preview} cards show beside yours, and each column's value shows while you pick.`] : ["No preview of the next cards, no column values and no hints."]),
-      ...(fh.hintLimit === 0 ? [] : [hintLine(fh.hintCost, fh.hintLimit, l === "easy")]),
+      `${secs} seconds for your ${FH_TURNS} cards and the column; ${l === "easy" ? "decks where good hands come readily" : l === "hard" ? "decks whose cards pull between hands" : "decks that ask you to give hands up"}.`,
+      l === "easy" ? "Take up a card and the squares that suit it best are marked." : "No squares are marked; the hands are worth the same as on Normal.",
     ],
-    intro: `Make poker hands in five rows, then pick a column; 200 at ${fh.full} hand points. Up to 200.`,
-    score: stdHelp(fhLevelSpec(l, FH_REV_128)),
+    intro: "Make poker hands in five rows, then pick a column. Up to 200.",
+    score: stdHelp(FH_STD_SPEC_V5),
   };
   // D6 (23 Nov 2026): pyramidRev 4's rows, the stock left and the Kings.
   const py = PY_LEVEL_RULES_V4[l];
@@ -87,8 +86,6 @@ for (const l of LV) {
     score: stdHelp(pyLevelSpec(l, PY_REV_ROWS)),
   };
 }
-void FH_V3_TABLE_TEXT;
-
 const body = `/**
  * The Cards & Board levels' words (the overhaul's stage 3, 15 Nov 2026), written by scripts/cards-level-text.ts (do not
  * edit by hand): for each game and level, its goal, what changes (shown under HOW), the intro's SCORE line and the "?"

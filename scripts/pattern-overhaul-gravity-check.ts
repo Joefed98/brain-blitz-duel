@@ -38,6 +38,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { Window } from "happy-dom";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// gravityRev 10 (22 Dec 2026) deals switch cups and no tilt limits; this check pins the stamps before it (topsy-switch-check proves the new one).
+pinPrePatternDec22(true);
 
 const win = new Window({ url: "http://localhost/", width: 390, height: 700 });
 const g = globalThis as Record<string, unknown>;
@@ -96,7 +100,7 @@ const tiltsOf = (extra: unknown) => (extra as { tilts?: number } | null)?.tilts;
     const old = withSeededRandom(seed, () => generatePuzzle("gravity", { bankSeed: seed })) as GravityPuzzleData;
     pinPrePatternNov15(before);
     check(old.gravityRev === 7, `seed ${seed}: the pinned deal is gravityRev ${old.gravityRev}, not 7`);
-    check(same({ ...old, gravityRev: 8, tiltLimits: live.tiltLimits }, live), `seed ${seed}: gravityRev 8 deals a different puzzle from gravityRev 7 beyond the limits`);
+    check(same({ ...old, gravityRev: 8, tiltLimits: live.tiltLimits, patternTimingRev: 1 }, live), `seed ${seed}: gravityRev 8 deals a different puzzle from gravityRev 7 beyond the limits`);
     check((old.tiltLimits ?? []).every((l, i) => l > live.tiltLimits![i]!), `seed ${seed}: the old limits ${old.tiltLimits} weren't looser than the new ${live.tiltLimits}`);
     check(live.boards!.every((_, i) => topsyBoardPar(live, i) === live.boardMins![i]) && old.boards!.every((_, i) => topsyBoardPar(old, i) === null), `seed ${seed}: the board par shown is wrong`);
     // A tampered limit is refused by the verifier.

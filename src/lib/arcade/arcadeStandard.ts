@@ -247,3 +247,38 @@ export function stdFeaturesHelp(spec: StdSpec, extra?: Record<string, string>): 
   });
   return `${parts.join(", ")}. Core ${core.max} and the features ${stdSpecMax(spec) - core.max}: the parts total ${stdSpecMax(spec)}.`;
 }
+
+/* ---- Rounded once (22 Dec 2026, docs/gameplay/platform-rules.md: "Keep precision until the final score. Round once"). ---- */
+
+/** One part held exactly: `max` × `got` ÷ `of`, whole numbers (`got` is held to 0…of). */
+export interface StdExactPart {
+  max: number;
+  got: number;
+  of: number;
+}
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/**
+ * A run's parts rounded once: the exact shares are added on one common denominator and only their sum is rounded down
+ * (`total`). `points` are whole points for the breakdown that add up to that total exactly: each part's floor, then the
+ * points the sum still holds go to the parts with the largest remainders (the earlier part on a tie). A part is at its
+ * maximum when every item is taken, so 200 needs every part full. Integer maths only, as the rest of this file.
+ */
+export function stdRoundOnce(parts: readonly StdExactPart[]): { points: number[]; total: number } {
+  const held = parts.map((p) => ({ max: p.max, of: Math.max(1, Math.trunc(p.of)), got: p.of > 0 ? clampInt(Math.trunc(p.got), 0, Math.trunc(p.of)) : 0 }));
+  const den = held.reduce((d, p) => (d / gcd(d, p.of)) * p.of, 1);
+  const nums = held.map((p) => p.max * p.got * (den / p.of));
+  const total = Math.floor(nums.reduce((a, v) => a + v, 0) / den);
+  const points = nums.map((v) => Math.floor(v / den));
+  let left = total - points.reduce((a, v) => a + v, 0);
+  const order = nums.map((v, i) => ({ i, rest: v % den })).sort((a, b) => b.rest - a.rest || a.i - b.i);
+  for (const { i, rest } of order) {
+    if (left <= 0) break;
+    if (rest > 0) {
+      points[i]! += 1;
+      left -= 1;
+    }
+  }
+  return { points, total };
+}

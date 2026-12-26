@@ -329,7 +329,7 @@ if (want("hover")) {
   ok(game.init(5).rev === HOVER_REV, "rev-2 state carries the stamp");
   ok(JSON.stringify(game.init(77)) === JSON.stringify(game.init(77)), "rev-2 courses are seeded");
   ok(hoverGame.init(5).totalGates === 42 && HOVER_REACHABLE_GATES === 42 && hoverGame.init(5).pillars.length === 45, "45 barriers are built and a clean run reaches 42 (the text says 42)");
-  ok(/barrier/.test(INTRO_SCORE.hover) && PUZZLE_INSTRUCTIONS.hover.score.includes("42 barriers"), "intro names barriers; help says 42 barriers");
+  ok(/finish line/.test(INTRO_SCORE.hover) && PUZZLE_INSTRUCTIONS.hover.score.includes("finish line"), "intro and help name the finish line (hoverRev 16)");
   for (const seed of SEEDS(200, 7919)) {
     const s = game.init(seed);
     const legacy = hoverGame.init(seed);

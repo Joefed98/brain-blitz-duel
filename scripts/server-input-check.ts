@@ -270,7 +270,8 @@ const BATCH_1: Spec[] = [
   { file: DA, name: "dailyBoardFn", good: { kind: "puzzle", day: "today" }, fields: { kind: "text", day: "text" } },
   /* batch 1: practice and intro demos */
   { file: "src/lib/duel/introDemo.functions.ts", name: "getIntroDemoFn", good: { type: "reaction" }, fields: { type: "text" } },
-  { file: PR, name: "practiceGenerateFn", good: { type: "reaction", example: false }, fields: { type: "text", example: "bool" } },
+  { file: PR, name: "practiceGenerateFn", good: { type: "reaction", example: false }, fields: { type: "text", example: "bool", track: "text" } },
+  { file: PR, name: "practiceSameDealFn", good: { puzzle: PUZZLE, sealed: "x" }, fields: { puzzle: "object", sealed: "text" } },
   { file: PR, name: "practiceStartFn", good: { sealed: "x" }, fields: { sealed: "text" } },
   {
     file: PR,
@@ -308,6 +309,12 @@ const BATCH_1: Spec[] = [
     file: PR,
     name: "savePuzzleDemoFn",
     good: { puzzle: PUZZLE, sealed: "x", log: { actions: [] }, dev: false, key: "k" },
+    fields: { puzzle: "object", sealed: "text", log: "object", dev: "bool", key: "text" },
+  },
+  {
+    file: PR,
+    name: "saveStagedDemoFn",
+    good: { puzzle: PUZZLE, sealed: "x", log: { clips: [] }, dev: false, key: "k" },
     fields: { puzzle: "object", sealed: "text", log: "object", dev: "bool", key: "text" },
   },
   /* batch 1: share, replays, room cards and looks */

@@ -50,12 +50,14 @@ import {
   type SwingState,
 } from "../src/lib/arcade/swing";
 import { swingDragonLabelScale, SWING_DRAGON_LABEL_PX } from "../src/lib/arcade/swing.renderer";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { generateSwing } from "../src/lib/duel/arcade.server";
-import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { decodeSwingRun, encodeSwingRun, replaySwingRun } from "../src/lib/duel/swing";
 import { proveSwingSeedV4 } from "../src/lib/duel/swingProof.server";
 import { SWING_V4_BANK } from "../src/lib/duel/swingBankV4.server";
 import { playRevOf } from "./scoring-targets-revs";
+import { SWING_V20_HELP } from "./arcade-standard-archive/swing-help"; // swingRev 21 (22 Dec 2026): the live help is the race's (swing-race-check)
 
 const FP = 256;
 const FIXTURE = "scripts/fixtures/swing-rev8-runs.json";
@@ -118,7 +120,13 @@ section("New rounds are swingRev 8 on rev 7's curve");
   // Taller worlds batch 3 (16 Oct 2026) moved rooms on to swingRev 9 (rev 8 in a taller cavern); arcade-tuning-g3-check covers it.
   // Grappler's 200 expansion (26 Oct 2026) moved rooms on to swingRev 13 (swing-x200-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero; swing-overhaul-check).
+  // swingRev 20 (the lit platform runs) and 21 (the race, 22 Dec 2026) are later deals: this line reads the deal before them.
+  setDealPin("swingPreRace", true);
+  setDealPin("swingPreLight", true);
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
+  // swingRev 20 (the lit platform runs) and 21 (the race, 22 Dec 2026) are later deals: this line reads the deal before them.
+  setDealPin("swingPreRace", true);
+  setDealPin("swingPreLight", true);
   ok(playRevOf("swing", generateSwing().swingRev) === SWING_REV_SPREAD + 11 && SWING_REV_SPREAD === 8, "new Grappler rounds are stamped swingRev 19 (the ladder after the bigger hero after the sliding hooks, after rev 8, the taller cavern, the 200 expansion, the assault course, the swinging course and its dark ledge runs)");
   ok(puzzleUsesBands({ type: "swing", swingRev: SWING_REV_SPREAD }), "swingRev 8 scores on the bands");
   ok(v8 === swingSpreadGame && swingGameFor(SWING_REV_TUNEC) !== v8, "swingGameFor(8) is the spread game; rev 7 keeps its own");
@@ -284,7 +292,7 @@ section("Dragon label size; help text");
   ok(SWING_DRAGON_LABEL_PX * 0.55 >= 8, `its smallest size stays legible (${(SWING_DRAGON_LABEL_PX * 0.55).toFixed(1)} px)`);
   const art = readFileSync("src/lib/arcade/swing.renderer.ts", "utf8");
   ok(/swingDragonLabelScale\(behind\)[\s\S]{0,700}strokeText\(`DRAGON \$\{behind\} m`/.test(art), "the label is sized by distance and outlined for contrast");
-  const help = PUZZLE_INSTRUCTIONS.swing!;
+  const help = SWING_V20_HELP;
   // Since swingRev 17 (3 Nov 2026, swing-slide-check) the live help has no stars to describe (rev 8's spread is proved above on its stamp).
   ok(!help.how.some((h) => /stars/i.test(`${h.action} ${h.detail}`)), "the live help has no stars to spread (swingRev 17 has none)");
 }

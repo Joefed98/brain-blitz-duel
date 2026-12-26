@@ -1,8 +1,39 @@
-# Summit (`tripeaks`) on the arcade scoring standard (tripeaksRev 3, 7 Nov 2026; tripeaksRev 2, 3 Nov 2026; tripeaksRev 1, 30 Oct 2026)
+# Summit (`tripeaks`) on the arcade scoring standard (tripeaksRev 8, 22 Dec 2026; tripeaksRev 3, 7 Nov 2026; tripeaksRev 2, 3 Nov 2026; tripeaksRev 1, 30 Oct 2026)
+
+## tripeaksRev 8 (the park, 22 Dec 2026, `docs/gameplay/games/tripeaks.md`: what rooms deal)
+
+Three peaks of 28 cards. Play a card one higher or lower than the discard, changing direction freely; an Ace goes with a
+King and a Two on every level. No speed points, no Overcharge, no undo and no hints.
+
+| Part | Max | How |
+| --- | --- | --- |
+| Cards cleared (core) | 140 | 5 a card; a parked card counts once it is played |
+| Longest run | 30 | 3 a card in the longest run, full at ten |
+| Stock par | 30 | a clear only: full at the deal's stock par or fewer draws, 3 off for each draw over |
+
+- **The park:** once a game any exposed card can be parked (its own input, `TP_INPUT_PARK`). It leaves the peaks and opens
+  what it covered; the run is neither broken nor lengthened. It is played back from the park by the ordinary rule and must
+  be, for a clear. With no play, no stock and the park spent, the run ends.
+- **What can be read:** every covered card lies face up and dimmed, and so does the next stock card.
+- **Levels** (**Trial**, `SUMMIT_SECONDS`, `SUMMIT_DRAWS`): 90 / 60 / 45 / 32 s and 23 / 23 / 18 / 14 stock cards. Playable cards
+  glow on Easy and Normal.
+- **The deals** (`summitParkDeals.data.ts`, 200 a level, built by `scripts/summit-park-deals.ts`): a deal's stock par is the fewest draws
+  that clear it at all, every lower count searched out; a deal is kept only when a line at that same count also holds a run of
+  ten, so the best stock and the best run go together. The levels are cut by how often a careful player who sees only the
+  table clears a deal with the level's stock and no clock (24 tries a deal): Easy 94 %, Normal 70 %, Hard 61 %, Expert 44 %.
+  Mean par 5.99, 7.09, 6.79, 6.32.
+- **200 on every deal:** all 800 replay their stored line to exactly 200 through `gradeSubmission`, inside the clock
+  (summit-park-check).
+- Bots under human limits, mean score (60 deals a level), weak / average / good / great / near-perfect: Easy 125 161 171 174 175;
+  Normal 92 144 164 167 167; Hard 52 90 120 150 169; Expert 40 71 94 124 154. Near-perfect clears 95 / 83 / 73 / 8 %. Expert's 32 s asks for
+  about 35 actions, one every 0.9 s, so the clock leaves little time to plan. Bots, not people.
+  Hard 45 s and Expert 32 s stay until Joe has played them; the first thing to try then is Expert at 40 s.
+- Pin `tripeaksPrePark` deals tripeaksRev 7. Revisions 1 to 7 replay as before (the check compares a sum recorded on main).
+- **Intro demo:** the archived recording plays the old rules, so the intro shows its still until one is recorded on rev 8.
 
 ## tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026)
 
-Rooms, practice, rated play and the Daily deal **`tripeaksRev 5`** (`TP_REV_OC`) at every level: tripeaksRev 4's deals
+Rooms, practice, rated play and the Daily dealt **`tripeaksRev 5`** (`TP_REV_OC`) at every level: tripeaksRev 4's deals
 and play exactly (the state keeps `rev` 4), with one **Overcharge** window a run:
 
 - **The window:** 8 seconds from the puzzle's seed (`ocWindow`, overcharge.ts), inside 25 %–65 % of the level's run, the

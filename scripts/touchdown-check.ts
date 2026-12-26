@@ -22,7 +22,7 @@ import {
   TD_CHECKPOINT_INTERVAL, TD_COL_PX, TD_COLS, TD_FP, TD_HOLD_TICKS, TD_INPUT, TD_INPUT_RANGES, TD_LEAN_STEP, TD_RUN_TICKS, TD_SLIDER_LEVEL,
   TD_SPAWN_Y, TD_TURN, TD_WORLD_H, TD_WORLD_W, TOUCHDOWN_LEVELS, TOUCHDOWN_STD_SPEC, tdCos, tdSin, touchdownCellBox, touchdownChecksum,
   touchdownCheckpoint, touchdownCraftGrid, touchdownGameFor, touchdownGroundTop, touchdownInit, touchdownPad, touchdownPadSpan, touchdownScore,
-  touchdownStdParts, touchdownStep, touchdownWindAt, touchdownCentreBands, TD_FOOT_HALF, type TouchdownState,
+  touchdownStdParts, touchdownStep, touchdownWindAt, touchdownCentreBands, TD_FOOT_HALF, type TouchdownLanding, type TouchdownState,
 } from "../src/lib/arcade/touchdown";
 import { touchdownCraftArt, touchdownPadArt } from "../src/lib/arcade/touchdown.renderer";
 import { decodeTouchdownRun, encodeTouchdownRun, replayTouchdownRun } from "../src/lib/duel/touchdown";
@@ -30,6 +30,7 @@ import { generateTouchdown } from "../src/lib/duel/touchdown.server";
 import { TOUCHDOWN_DEALS, touchdownDealSeed } from "../src/lib/duel/touchdownDeal.server";
 import { TOUCHDOWN_LEVELS_PLAIN, TOUCHDOWN_NORMAL_PLAIN } from "../src/lib/levels/touchdownLevels.data";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { touchdownOracleRun } from "./touchdown-oracle";
 
 /** Seeds a level's deal list holds (scripts/touchdown-deal.ts). */
@@ -81,7 +82,7 @@ const fall = (tenths: number) => Math.floor((tenths * 4096) / 30);
     }
     console.log(`  ${level}: ${list.length} deal seeds, every one 200 through the server replay${worst < 200 ? ` (worst ${worst})` : ""}`);
     for (const room of [0, 1, 7, 12345, 0x7fffffff, -5]) {
-      const d = generateTouchdown(room, level);
+      const d = withDealOptions({ pins: ["touchdownPreOneTank"] }, () => generateTouchdown(room, level));
       ok(list.includes(d.seed) && d.seed === touchdownDealSeed(room, level) && d.touchdownRev === 1, `${level}: room seed ${room} deals one of the level's proved seeds`);
       ok(level === "normal" ? d.level === undefined : d.level === level, `${level}: the level is stored only off Normal`);
     }
@@ -241,6 +242,30 @@ for (const level of LEVELS) {
     const parts = touchdownStdParts({ ...s, acted: 1, ended: 2, why: 1 })!;
     ok(parts.reduce((a, p) => a + p.points, 0) === touchdownScore({ ...s, acted: 1, ended: 2, why: 1 }) || touchdownScore({ ...s, acted: 1, ended: 2, why: 1 }) === 1, `${level}: the score is the parts' sum (or the played floor)`);
   }
+}
+
+/* 5b. The revision 1 standard entry's own assertions, moved here on 22 Dec 2026 when STANDARD_ROSTER went to touchdownRev 2. */
+{
+  const s = touchdownInit(3, "normal");
+  const lv = s.lv;
+  const landing = (o: Partial<TouchdownLanding> = {}): TouchdownLanding => ({ vy: 0, off: 0, soft: 0, centre: 0, fuel: 0, tilt: 0, ...o });
+  const part = (st: TouchdownState, key: string) => touchdownStdParts(st)!.find((p) => p.key === key)!.points;
+  const all = (o: Partial<TouchdownLanding>) => ({ ...s, acted: 1, landings: Array.from({ length: lv.pads }, () => landing(o)) });
+  ok(TOUCHDOWN_STD_SPEC.parts.map((p) => p.max).join(" ") === "120 30 30 20", "120 + 30 + 30 + 20 = 200");
+  let line = true;
+  for (let n = 0; n <= lv.pads + 3; n++) {
+    const st = { ...s, acted: 1, ended: 2, why: 1, landings: Array.from({ length: n }, () => landing()) };
+    if (part(st, "core") !== Math.floor((120 * Math.min(n, lv.pads)) / lv.pads) || part(st, "soft") + part(st, "centre") + part(st, "fuel") !== 0) line = false;
+  }
+  ok(line, "the core is a straight line to 120 at every pad, with nothing else earned");
+  ok(part(all({ soft: 1000 }), "soft") === 30 && part(all({ soft: 500 }), "soft") === 15, "softness is each pad's share of 30");
+  ok(part(all({ centre: 1000 }), "centre") === 30 && part(all({ centre: 500 }), "centre") === 15, "centre full in the gold band, half in the green");
+  ok(part(all({ fuel: lv.parFuel }), "fuel") === 20 && part(all({ fuel: lv.tank }), "fuel") === 20, "fuel is full at the par left at every landing, held there");
+  ok(part(all({ fuel: lv.parFuel / 2 }), "fuel") === 10 && part(all({ fuel: 0 }), "fuel") === 0, "fuel falls on a straight line to 0");
+  ok(part({ ...s, acted: 1, landings: [landing({ soft: 1000, centre: 1000, fuel: lv.tank })] }, "soft") === Math.floor(30 / lv.pads), "one pad earns one pad's share");
+  ok(touchdownScore({ ...s, acted: 1, ended: 2, why: 1 }) === 1, "a lean, then a crash on the first pad, scores 1");
+  ok(touchdownScore({ ...s, acted: 1, ended: 2, why: 2, landings: [landing(), landing()] }) >= 1, "two pads landed hard on the edge, then dry, scores");
+  ok(touchdownStdParts({ ...s, rev: 0, acted: 1 }) === null, "a state before the standard has no standard parts");
 }
 
 /* 6. The levels and the art's bounds. */

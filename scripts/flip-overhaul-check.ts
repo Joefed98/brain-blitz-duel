@@ -57,13 +57,16 @@ const F = await import("../src/lib/arcade/flip");
 const { flipArtGameFor, flipArenaSceneFor, FLIP_DEEP, flipCaveHeat } = await import("../src/lib/arcade/flipArt.renderer");
 const { replayFlipRun } = await import("../src/lib/duel/flip");
 const { generatePuzzle } = await import("../src/lib/duel/generate.server");
+// Rooms deal flipRev 16 since 22 Dec 2026; this check reads the deals before it.
+(await import("../src/lib/duel/arcade.server")).pinFlipPreCave(true);
+(await import("../src/lib/duel/dealEra")).setDealPin("flipPreCorridor", true); // flipRev 15 (the corridor): flipRev 13 and 14 are the deals before it
 const { FLIP_DEAL_V13 } = await import("../src/lib/duel/flipDealV13.server");
 const { FLIP_TIME_MS } = await import("../src/lib/duel/types");
 const { LIVE_BANDS } = await import("../src/lib/arcade/liveBands");
 const { buildArcadeReveal } = await import("../src/lib/arcade/reveal");
 const { PRACTICE_CHALLENGES } = await import("../src/lib/duel/practiceChallenges");
 const { buildFlipDealV13, flipDealSourceV13, flipTakesAllV13, FLIP_DEAL_FILE_V13 } = await import("./flip-deal");
-const { entry } = await import("./arcade-standard/flip");
+const { entry } = await import("./arcade-standard-archive/flip");
 const { encodeFlipLog, FLIP_WITNESS_FIXTURE } = await import("./flip-x200-record");
 const { flipTap } = await import("./flip-x200-plan");
 const { bot } = await import("./arcade-skill-bands/bots/flip");
@@ -106,7 +109,7 @@ section("1. wiring");
   const built = buildFlipDealV13();
   ok(readFileSync(FLIP_DEAL_FILE_V13, "utf8") === flipDealSourceV13(built.kept, built.total), `${FLIP_DEAL_FILE_V13} is what scripts/flip-deal.ts --rev=13 builds`);
   ok(FLIP_DEAL_V13.length === 260 && built.dropped.length === 0, `all 260 witness courses dealt (${FLIP_DEAL_V13.length}; left out ${built.dropped.join(", ")})`);
-  ok(LIVE_BANDS.flip.rev === FLIP_REV_GRACE && LIVE_BANDS.flip.curve === F.FLIP_V13_BAND_CURVE, "LIVE_BANDS reads flipRev 13's core line");
+  ok(LIVE_BANDS.flip.rev === 16 && LIVE_BANDS.flip.std?.rev === 16, "LIVE_BANDS reads flipRev 16 (the cave) on its own spec");
   ok(entry.rev === FLIP_REV_GRACE && entry.before === FLIP_REV_DEAL && entry.spec === F.FLIP_V13, "the arcade-standard entry is flipRev 13, after 12");
   ok(F.FLIP_V13.parts.reduce((a, p) => a + p.max, 0) === 200, "flipRev 13's parts total 200");
   ok(JSON.stringify(F.FLIP_V13.parts.map((p) => [p.key, p.max, p.of])) === JSON.stringify([["core", 100, 110], ["sweets", 60, 5], ["doubles", 20, 8], ["flow", 20, 50]]), "parts: clean time 100 (of 110 half seconds), perfect landings 60 (of 5), double flips 20 (of 8), flow streak 20 (of 50)");
@@ -198,7 +201,8 @@ section("5. the challenges stay possible");
       ok(b.features[key] === part.max, `course ${seed}: ${label} full (${b.features[key]} of ${part.max})`);
     }
   }
-  ok(mine.some((c) => c.text === "Land five sweet spots."), "Sweet spot asks for five sweet spots (perfect landings are full at 5 on flipRev 13)");
+  // flipRev 16 (22 Dec 2026): the challenge is Gold rush, the ten gold landings that pay.
+  ok(mine.some((c) => c.id === "flip.sweet-spot" && /ten gold landings/.test(c.text)), "Gold rush asks for the ten gold landings that pay (flipRev 16)");
 }
 
 section("6. the reveal");

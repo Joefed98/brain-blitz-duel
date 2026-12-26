@@ -22,15 +22,22 @@
  *  - Quick out 40 (out only): full within the level's `quickFull` turns, nothing at `quickZero`, a straight line.
  *  - Speed 30 (out only): full by the level's `speedFullS`, nothing at the buzzer.
  * Any played run scores at least 1; no input scores 0.
+ *
+ * rummyRev 2 (22 Dec 2026, docs/gameplay/games/rummy.md): the same turns on its own deals (rummyDealsV2.data.ts), each
+ * with a turn par; every level may take the discard. Combined cards 140 (20 each) and Turn par 60 (going out within the
+ * deal's par, 5 less for each turn over it): 200. No speed or going-out award. Its trial values are in rummyLevels.ts.
  */
 import { inputRange, type ArcadeGame, type ArcadeInputEvent } from "../engine";
 import { stdLine, stdPart, stdScore, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "../arcadeStandard";
 import type { BandParts } from "../scoreBands";
 import { DECK, hashInts, rankOf, shuffledDeck, suitOf } from "./cards";
 import { RUMMY_DEALS } from "./rummyDeals.data";
-import { RUMMY_LEVELS, rummyLevelOf, type RummyLevel, type RummyLevelName } from "./rummyLevels";
+import { RUMMY_DEALS_V2 } from "./rummyDealsV2.data";
+import { RUMMY_LEVELS, RUMMY_LEVELS_V2, RUMMY_V2_PAR_SLACK, rummyLevelOf, type RummyLevel, type RummyLevelName, type RummyTableRules } from "./rummyLevels";
 
 export const RUMMY_REV = 1;
+/** rummyRev 2 (22 Dec 2026): combined cards and the deal's turn par, no speed or going-out award. */
+export const RUMMY_REV_PAR = 2;
 export const RUMMY_HAND = 7;
 /** The first discard card is dealt after the hand; the stock is the other 44, drawn in deck order. */
 export const RUMMY_STOCK = DECK - RUMMY_HAND - 1;
@@ -64,6 +71,25 @@ export const RUMMY_STD_SPEC: StdSpec = {
     { key: "speed", label: "Speed", max: RUMMY_SPEED_MAX, of: 1, how: "out: full by 40 s, nothing at the buzzer" },
   ],
 };
+
+/* ---- Scoring (rummyRev 2): fixed by docs/gameplay/games/rummy.md ---- */
+export const RUMMY_CARD_POINTS_V2 = 20;
+export const RUMMY_PAR_MAX = 60;
+export const RUMMY_PAR_TURN_COST = 5;
+
+export const RUMMY_STD_SPEC_V2: StdSpec = {
+  field: "rummyRev",
+  rev: RUMMY_REV_PAR,
+  parts: [
+    { key: "core", label: "Combined cards", max: RUMMY_CARD_POINTS_V2 * RUMMY_HAND, of: RUMMY_HAND, item: "card", how: `${RUMMY_CARD_POINTS_V2} for each of your seven cards in a set or run` },
+    { key: "par", label: "Turn par", max: RUMMY_PAR_MAX, of: 1, how: `out within the deal’s par in turns, ${RUMMY_PAR_TURN_COST} less for each turn over` },
+  ],
+};
+
+/** The turn-par points for going out in `turns` on a deal of `par`. */
+export function rummyParPoints(turns: number, par: number): number {
+  return Math.max(0, RUMMY_PAR_MAX - RUMMY_PAR_TURN_COST * Math.max(0, turns - par));
+}
 
 /* ================================ Melds ================================ */
 
@@ -196,13 +222,27 @@ export function rummyLevelDeals(level: RummyLevel): number[] {
 export function rummyDealOf(seed: number, level: RummyLevel = RUMMY_LEVELS.normal): { index: number; dealSeed: number } {
   const list = rummyLevelDeals(level);
   if (list.length === 0) throw new Error(`rummy: no bank deal for level ${level.name}`);
-  const n = list.length;
-  // A seed below the deal count picks that deal (the checks and tools reach "deal k" with seed k); a larger one (a room's)
-  // is mixed first, so seeds in a step that shares a factor with the deal count still spread over every deal.
+  const index = list[rummyPick(seed, list.length)]!;
+  return { index, dealSeed: RUMMY_DEALS[index]![0] };
+}
+
+/**
+ * The place a puzzle seed takes in a list of `n` deals. A seed below the deal count picks that deal (the checks and tools
+ * reach "deal k" with seed k); a larger one (a room's) is mixed first, so seeds in a step that shares a factor with the
+ * deal count still spread over every deal.
+ */
+function rummyPick(seed: number, n: number): number {
   const t = Math.trunc(seed) >>> 0;
   const mixed = Math.imul(t ^ (t >>> 16), 0x45d9f3b) >>> 0;
-  const index = list[t < n ? t : ((mixed ^ (mixed >>> 16)) >>> 0) % n]!;
-  return { index, dealSeed: RUMMY_DEALS[index]![0] };
+  return t < n ? t : ((mixed ^ (mixed >>> 16)) >>> 0) % n;
+}
+
+/** rummyRev 2: the level's deal a puzzle seed picks, with its turn par. */
+export function rummyDealOfV2(seed: number, level: RummyLevelName): { index: number; dealSeed: number; par: number } {
+  const list = RUMMY_DEALS_V2[level];
+  const index = rummyPick(seed, list.length);
+  const [dealSeed, par] = list[index]!;
+  return { index, dealSeed, par: par + RUMMY_V2_PAR_SLACK };
 }
 
 /* ================================ The run ================================ */
@@ -236,14 +276,18 @@ export interface RummyState {
   /** Display only: the last action's tick. */
   lastTick: number;
   std: number;
+  /** rummyRev 2 only: the deal's turn par. */
+  par?: number;
 }
 
 const LEVEL_INDEX: Record<RummyLevelName, number> = { easy: 0, normal: 1, hard: 2, expert: 3 };
 const LEVEL_BY_INDEX: readonly RummyLevelName[] = ["easy", "normal", "hard", "expert"];
 
-/** The level row a state plays. */
-export function rummyStateLevel(state: Pick<RummyState, "lv">): RummyLevel {
-  return RUMMY_LEVELS[LEVEL_BY_INDEX[state.lv] ?? "normal"];
+const stateLevelName = (state: Pick<RummyState, "lv">): RummyLevelName => LEVEL_BY_INDEX[state.lv] ?? "normal";
+
+/** The table rules a state plays, by its stamp and level. */
+export function rummyStateLevel(state: Pick<RummyState, "lv" | "rev">): RummyTableRules {
+  return (state.rev >= RUMMY_REV_PAR ? RUMMY_LEVELS_V2 : RUMMY_LEVELS)[stateLevelName(state)];
 }
 
 export function rummyInitFrom(dealSeed: number, deal: number, level: RummyLevel = RUMMY_LEVELS.normal): RummyState {
@@ -252,6 +296,12 @@ export function rummyInitFrom(dealSeed: number, deal: number, level: RummyLevel 
     tick: 0, rev: RUMMY_REV, lv: LEVEL_INDEX[level.name], deal, runTicks: level.runS * 60, hand: d.hand, rest: d.hand, stock: d.stock, stockPos: 0, pile: [d.discard],
     drew: -1, drawn: -1, turns: 0, pileDraws: 0, rejects: 0, acted: 0, ended: RUMMY_RUNNING, finishTick: 0, lastTick: 0, std: 1,
   };
+}
+
+/** rummyRev 2's opening: the same table on the level's own clock, carrying the deal's turn par. */
+export function rummyInitV2(dealSeed: number, deal: number, par: number, level: RummyLevelName): RummyState {
+  const base = rummyInitFrom(dealSeed, deal, RUMMY_LEVELS[level]);
+  return { ...base, rev: RUMMY_REV_PAR, runTicks: RUMMY_LEVELS_V2[level].runS * 60, par };
 }
 
 /** Can the player draw from `from` now? */
@@ -318,10 +368,17 @@ export function rummyMeldedForScore(state: Pick<RummyState, "ended" | "rest">): 
 
 export function rummyStdParts(state: RummyState): StdPart[] | null {
   if (!state || !state.std) return null;
-  const level = rummyStateLevel(state);
   const out = state.ended === RUMMY_OUT;
   const melded = rummyMeldedForScore(state);
   const turnsWord = `${state.turns} turn${state.turns === 1 ? "" : "s"}`;
+  if (state.rev >= RUMMY_REV_PAR) {
+    const par = state.par ?? 0;
+    return [
+      stdPart(RUMMY_STD_SPEC_V2, "core", RUMMY_CARD_POINTS_V2 * melded, `${melded} of ${RUMMY_HAND} combined`),
+      stdPart(RUMMY_STD_SPEC_V2, "par", out ? rummyParPoints(state.turns, par) : 0, out ? `out in ${turnsWord}, par ${par}` : "not out"),
+    ];
+  }
+  const level = RUMMY_LEVELS[stateLevelName(state)];
   return [
     stdPart(RUMMY_STD_SPEC, "core", stdLine(RUMMY_CORE_MAX, melded, RUMMY_HAND), `${melded} of ${RUMMY_HAND} in melds`),
     stdPart(RUMMY_STD_SPEC, "out", out ? RUMMY_OUT_MAX : 0, out ? "went out" : "not out"),
@@ -367,23 +424,29 @@ export interface RummyCheckpoint {
 export function rummyCheckpoint(state: RummyState): RummyCheckpoint {
   return {
     tick: state.tick, turns: state.turns, stockPos: state.stockPos, ended: state.ended,
-    checksum: hashInts([state.tick, state.lv, state.drew, state.drawn, state.turns, state.pileDraws, state.ended, state.finishTick, state.pile.length, ...state.hand, ...state.rest]),
+    checksum: hashInts([state.tick, state.lv, state.drew, state.drawn, state.turns, state.pileDraws, state.ended, state.finishTick, state.pile.length, ...state.hand, ...state.rest, ...(state.rev >= RUMMY_REV_PAR ? [state.rev, state.par ?? 0] : [])]),
   };
 }
 
 const RANGES = [inputRange(RUMMY_INPUT_DRAW, [0, 1]), inputRange(RUMMY_INPUT_DISCARD, [0, DECK - 1])] as const;
 
-const GAMES = new Map<RummyLevelName, ArcadeGame<RummyState, ArcadeInputEvent | null>>();
+const GAMES = new Map<string, ArcadeGame<RummyState, ArcadeInputEvent | null>>();
 
-/** The run at a level (absent: Normal). One game object a level; its runTicks are the level's. */
-export function rummyGameAt(levelName?: string | null): ArcadeGame<RummyState, ArcadeInputEvent | null> {
+/** The run at a level (absent: Normal) on a stamp (absent: rummyRev 1). One game object each; its runTicks are the level's. */
+export function rummyGameAt(levelName?: string | null, rev?: number | null): ArcadeGame<RummyState, ArcadeInputEvent | null> {
   const level = rummyLevelOf(levelName);
-  let game = GAMES.get(level.name);
+  const v2 = (rev ?? RUMMY_REV) >= RUMMY_REV_PAR;
+  const key = `${level.name}/${v2 ? RUMMY_REV_PAR : RUMMY_REV}`;
+  let game = GAMES.get(key);
   if (!game) {
     game = {
       key: "rummy",
-      runTicks: level.runS * 60,
+      runTicks: (v2 ? RUMMY_LEVELS_V2[level.name].runS : level.runS) * 60,
       init: (seed) => {
+        if (v2) {
+          const deal = rummyDealOfV2(seed, level.name);
+          return rummyInitV2(deal.dealSeed, deal.index, deal.par, level.name);
+        }
         const d = rummyDealOf(seed, level);
         return rummyInitFrom(d.dealSeed, d.index, level);
       },
@@ -393,7 +456,7 @@ export function rummyGameAt(levelName?: string | null): ArcadeGame<RummyState, A
       draw: () => {},
       inputRanges: RANGES,
     };
-    GAMES.set(level.name, game);
+    GAMES.set(key, game);
   }
   return game;
 }

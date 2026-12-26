@@ -43,6 +43,7 @@ import { BT2_HORIZON_Y, BT2_WORLD_H, BT2_WORLD_W } from "@/lib/arcade/bastionTan
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { BT_END_HOLD_MS } from "@/lib/arcade/bastionLook";
 import { ironBrushes, type IronNear } from "@/lib/arcade/ironBrushes.renderer.js";
+import { isBastionValley } from "@/lib/duel/bastion";
 import { createHost } from "../host";
 import { liteMaterials } from "../lighting";
 import type { CameraMatrices } from "../projection";
@@ -460,6 +461,8 @@ export const threeView: ThreeViewModule<BastionTankState> = {
     if (!bastion3dSupports(state)) return null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
+    // River Valley (bastionRev 8) has its own signed look, in a chunk only its rounds load.
+    if (isBastionValley(state.rev)) return (await import("./bastionValley3d")).createValleyView(host, canvas) as never;
     return new BastionView(host, state);
   },
 };

@@ -1,4 +1,75 @@
-# Grappler: the swinging course (swingRev 15; swingRev 18 rooms deal since 15 Nov 2026; swingRev 19, the ladder, since 23 Nov 2026)
+# Grappler: the race through the jungle (swingRev 21, since 22 Dec 2026; swingRev 22, the bigger Captain, since 24 Dec; swingRev 15 to 20, the swinging course, below)
+
+## swingRev 22 (the bigger Captain, 24 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`swingRev 22`** (`SWING_REV_HERO`, `src/lib/arcade/swingRace.ts`):
+swingRev 21's race with a bigger body, asked for by Joe so that the Captain can be drawn nearer his signed size.
+
+- **The body** is a box 44 px across and high, 28 on swingRev 21 (`SWING_HERO.body`, 22 half; `raceBodyOf`).
+- **What gives way to it, and nothing else:** a rock or trunk is 8 px narrower each side, a trunk's end 16 px higher (8 for
+  him and 8 for the rings), and rings and falls sit 8 px higher over the same river; the pterodactyl's beak reaches 8 px less.
+  Platforms, gaps, speeds, reach, targets, the clock and the score are swingRev 21's. So the same touches give the same
+  race on both stamps, tick for tick (`action-hero-check`), and level bands and the curve are unchanged.
+- **Why not bigger:** at 22 the narrowest rock is 8 px, the least that still reads as one, and the box is wider than
+  Expert's 40 px platform.
+- **The deal** (`scripts/swing-hero-deal.ts`, `src/lib/duel/swingDealV22.server.ts`): every one of swingRev 21's 779 dealt
+  courses, each proved again for exactly 200 through the server's grade.
+- Pinned (`swingPreHero`), rooms deal swingRev 21, which replays and scores exactly as before
+  (`scripts/fixtures/action-hero-legacy.json.gz`, 96 runs recorded before the change).
+
+## swingRev 21 (the race through the jungle, 22 Dec 2026)
+
+Rooms, practice, rated play and the Daily dealt **`swingRev 21`** until 24 Dec 2026 (`SWING_REV_RACE`, `src/lib/arcade/swingRace.ts`), built
+from `docs/gameplay/games/swing.md`. Speed gates, dark runs, stalling vines, pars and the paid streak are gone. Older
+stamps deal (`swingPreRace` and the earlier pins), replay and score exactly as before. All the trial values are in `SR` and
+`SWING_RACE_LEVELS`.
+
+- **The course:** the same for everyone, 90 seconds, about 50 to 60 vines, unevenly spaced, with rocks standing in the
+  river and trunks hanging from the canopy. Seven kinds of challenge, in a seeded order with an ordinary swing or two between:
+  a long crossing (build speed first), a high catch over a rock (let go late), a low tunnel under a trunk (let go early), a
+  rising sequence, a moving vine, a narrow landing (a platform section), and a shortcut.
+- **The swing:** the speed along the swing carries through a catch and a release. Each pass through the bottom adds a
+  little, so a hero hanging still can always build enough to go on. A swipe shortens or lengthens the vine by a fifth;
+  a shorter one swings quicker.
+- **The catch:** the nearest vine ahead in reach, or the nearest behind when none ahead is (`raceTarget`; the ring on screen
+  shows it). A press up to 8 ticks early still catches if it is held. A moving vine stops where it is caught.
+- **Shortcuts:** a low, safe vine waits before a long flight. A press before passing it takes it; a press past it takes the
+  far one. On every dealt course the straight flight saves 4 ticks or more on the safe one, both flown as well as they can be.
+- **A fall** (the river, a rock or a trunk) goes back to the last vine held, or to the platform a platform section set off
+  from: 24 ticks held still, protection for 90, the clock running on. Nobody is out and nothing is deducted. The
+  pterodactyl's catch is the same, and it falls back and waits. A vine flown past is never needed again.
+- **The buzzer:** a flight already in the air is flown out. The line is by the front of the last platform; crossing it or
+  landing there ends the run, and it counts before a fall on the same tick.
+- **The camera** is part of the state and is one spring all the way: at most 16 px and never a jump through catches,
+  releases, sections and landings; after a fall it pans back while he is held. The hero is about a third of the way across,
+  the next vine in view.
+- **Score:** Course 150 (to 149 for the furthest vine or platform held, 150 over the line) and Speed 50 (all of it at the
+  target or sooner, none at 90 s). Placing uses the replay's own finish tick (`raceTime.ts`). The streak is feedback only.
+
+| Level | Reach, px | Gaps, px | Long crossings | Moving vines | Narrow platform | Pterodactyl | Target |
+|---|---|---|---|---|---|---|---|
+| Easy | 165 | 180 to 215 | 250 to 270 | 0 | 80 px | none | 55 s |
+| Normal | 135 | 185 to 225 | 255 to 280 | 2 | 56 | the last quarter, 1.6 px a tick | 50 s |
+| Hard | 125 | 195 to 235 | 265 to 290 | 4 | 46 | from the start, 1.6 | 52 s |
+| Expert | 118 | 200 to 240 | 275 to 300 | 5 | 40 | from the start, 2.0 | 55 s |
+
+Easy has no high catches, low tunnels or moving vines; the others have every kind.
+
+- **The deal** (`scripts/swing-race-deal.ts`, `src/lib/duel/swingDealV21.server.ts`): 200 courses a level (179 on Expert),
+  kept when every vine has a way on from a standstill (a moving one wherever it was caught), every shortcut saves time, and a thumb-paced run (`scripts/swing-race-oracle.ts`)
+  crosses the line 1.5 s or more inside the target with no fall for exactly 200 through the server's grade. They are
+  the first 200 to pass out of 320 tried.
+- **On screen:** the shipped 2D view, with plain blocks for the rocks and trunks, on their own edges.
+- **Checks:** swing-race-check. Bands: `scripts/swing-race-bands.ts`.
+
+Median scores of the simulated players (24 courses a level; how many reach the line and their median time in brackets):
+
+| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless |
+|---|---|---|---|---|---|---|---|
+| Easy | 90 (0%, –) | 111 (4%, 87 s) | 172 (83%, 72 s) | 200 (100%, 45 s) | 200 (100%, 33 s) | 200 (100%, 30 s) | 200 (100%, 26 s) |
+| Normal | 78 (0%, –) | 116 (0%, –) | 150 (58%, 85 s) | 185 (100%, 61 s) | 200 (100%, 43 s) | 200 (100%, 40 s) | 200 (100%, 35 s) |
+| Hard | 71 (0%, –) | 92 (0%, –) | 132 (8%, 73 s) | 167 (88%, 76 s) | 189 (100%, 60 s) | 199 (100%, 52 s) | 200 (100%, 45 s) |
+| Expert | 58 (0%, –) | 79 (0%, –) | 118 (0%, –) | 159 (75%, 78 s) | 187 (100%, 64 s) | 195 (100%, 58 s) | 200 (100%, 48 s) |
 
 ## swingRev 19: the ladder (D5, 23 Nov 2026)
 

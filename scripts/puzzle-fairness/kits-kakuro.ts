@@ -5,6 +5,7 @@
  */
 import type { KakuroPuzzleData } from "../../src/lib/duel/types";
 import { encodeKakuro, kakuroRuns } from "../../src/lib/duel/kakuro";
+import { kakuroCanEnter } from "../../src/lib/duel/kakuroSupply";
 import { kakuroPersonSolve } from "../../src/lib/duel/kakuro.server";
 import { kakuroLevelsBoard } from "../../src/lib/duel/numberLevels";
 import { puzzleLevel } from "../../src/lib/levels/levels";
@@ -52,7 +53,7 @@ function placePlay(p: KakuroPuzzleData, order: [number, number][], rng: Rng, ski
     const [cell, digit] = next;
     t += thinkMs(rng, KAKURO_BASE * cost(cell), skill);
     if (rng.chance(skill.err)) {
-      const options = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => d !== digit);
+      const options = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => d !== digit && kakuroCanEnter(p, values, cell, d)); // kakuroRev 4: a used-up digit can't go in
       values[cell] = rng.pick(options);
       wrongs.push({ cell, fixAt: actions + rng.int(1, 5) });
     } else {

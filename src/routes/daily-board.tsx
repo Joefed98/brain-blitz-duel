@@ -26,7 +26,7 @@ export const Route = createFileRoute("/daily-board")({
   }),
   head: () => ({
     meta: [
-      { title: `${APP_NAME} Daily leaderboard` },
+      { title: `${APP_NAME} Daily top 100` },
       { name: "description", content: `The Daily’s top 100 on ${APP_NAME}.` },
       { name: "robots", content: "noindex" },
     ],
@@ -49,7 +49,7 @@ function DailyBoardRoute() {
   const today = useMemo(() => ukDayKey(Date.now()), []);
   const back = () => backOrHome(router as never, "/daily");
   return (
-    <PhoneShell skin="profile" bare>
+    <PhoneShell skin="profile" bare results>
       {account.kind === "unknown" ? (
         <SkeletonPage label="Loading the board" rows={6} />
       ) : (

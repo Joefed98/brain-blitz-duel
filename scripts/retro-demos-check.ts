@@ -39,13 +39,18 @@ const stopRules = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
 // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): an Overcharge game's demo stays on the stamp below
 // until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
 // against that stamp's example deal (the era pin) and LIVE_BANDS' stamp must keep that stamp's play.
-const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { breaker: "breakerPreOvercharge", snake: "snakePreOvercharge", blockfall: "blockfallPreOvercharge", hover: "hoverPreOvercharge", burst: "burstPreOvercharge", wavefront: "wavPreOvercharge", pinball: "pinballPreOvercharge", cross: "crossPreOvercharge" }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): the five, as Breaker's; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): the four, as Breaker's
+const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { snake: "snakePreOvercharge", pinball: "pinballPreTall" }; // 22 Dec 2026: the other nine were re-recorded on the stamps rooms deal (Joe, 22 Dec 2026)
 // Archive stamp, current stamp, archived recording accepted, current stamp eligible.
 // These pairs preserve the observed gates for review. A later recording change needs its own decision.
 const versions: Record<string, [number, number, boolean, boolean]> = {
-  hover: [12, 14, false, true], breaker: [13, 15, false, true], blockfall: [2, 5, false, true],
-  burst: [14, 17, false, true], wavefront: [16, 18, false, true], cross: [13, 17, false, true],
+  // 22 Dec 2026: re-recorded on the December gameplay stamps, so the recording is on the live stamp and plays.
+  // Pinball's was recorded on pinRev 11 and stops playing on pinRev 12's taller table (Joe, 22 Dec 2026: not re-recorded yet).
+  snake: [16, 18, false, true], hover: [16, 16, true, true], breaker: [16, 16, true, true], blockfall: [6, 6, true, true],
+  burst: [18, 18, true, true], wavefront: [19, 19, true, true], cross: [18, 18, true, true],
+  rally: [17, 17, true, true], beat: [16, 16, true, true], pinball: [11, 13, false, true],
 };
+/** The stamps those recordings replaced, and the stamp rooms dealt just before: a demo on either stays stopped. */
+const replaced: Record<string, number[]> = { hover: [12, 14], breaker: [13, 15], blockfall: [2, 5], burst: [14, 17], wavefront: [16, 18], cross: [13, 17], rally: [16], beat: [15], pinball: [9, 10] };
 for (const demo of fixture.demos) {
   const t = demo.type;
   const pin = OVERCHARGE_DEMO_PIN[t];
@@ -68,6 +73,7 @@ for (const demo of fixture.demos) {
       (live as any)[field] === current, t + ": independent archive, live room, band and example stamps");
     ok(eligible(pub) === allowOld && eligible(live) === allowLive, t + ": historical and current intro gates");
     ok(!eligible({ ...live, [field]: -1 }), t + ": never play an unknown stamp");
+    for (const old of replaced[t] ?? []) ok(!eligible({ ...live, [field]: old }), `${t}: a demo on ${field} ${old} stays stopped`);
   } else ok(listed === demo.rev || (!!pin && playRevOf(t, listed) === playRevOf(t, demo.rev)), `${t}: LIVE_BANDS lists the demo's stamp${pin ? " or an Overcharge stamp on its play" : ""}`);
   ok(runSeed(demo.run) === loose["seed"], `${t}: the run is on the deal's own seed (${runSeed(demo.run)})`);
   /* 4 */

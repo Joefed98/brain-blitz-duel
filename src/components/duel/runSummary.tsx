@@ -36,13 +36,18 @@ export const RUN_SUMMARIES: Partial<Record<string, SummaryComponent>> = {
   outpost: lazy(() => import("@/components/duel/summaries/OutpostSummary")),
 };
 
+/** Extras shown under the reveal in Practice only (never in a room): Home Run's pitch replay (homerunRev 8). */
+const PRACTICE_EXTRAS: Partial<Record<string, SummaryComponent>> = {
+  homerun: lazy(() => import("@/components/duel/summaries/HomerunPitchReplay")),
+};
+
 export function hasRunSummary(type: string): boolean {
   return Boolean(RUN_SUMMARIES[type]);
 }
 
 /** The game's run summary, or nothing (a game without one, or before its answer has arrived). */
 export function RunSummary(props: RunSummaryProps) {
-  const Summary = RUN_SUMMARIES[props.puzzle.type];
+  const Summary = RUN_SUMMARIES[props.puzzle.type] ?? (props.practice ? PRACTICE_EXTRAS[props.puzzle.type] : undefined);
   if (!Summary || !props.myAnswer) return null;
   return (
     <div data-run-summary={props.puzzle.type} className="run-summary w-full shrink-0">

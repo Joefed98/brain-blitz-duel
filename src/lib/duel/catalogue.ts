@@ -12,8 +12,9 @@
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
-import { gameTheme, type GameTheme } from "@/lib/fx/theme";
+import { DOWNHILL3_TIME_MS, FIVEHANDS_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+// A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
+import { gameTheme, type GameTheme } from "../fx/theme";
 
 /** One game's line as generated from its definition (catalogue.data.ts). */
 export interface CatalogueEntry {
@@ -110,6 +111,9 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   // Ball Tracker came back on 18 Dec 2026 (comebacks build 2) as a Logic puzzle (btRev 11); its arcade rounds (btRev
   // ≤ 10) replay and grade as before.
   "pyramid",
+  // Joe's decision (22 Dec 2026, docs/gameplay/games/reaction.md; made 24 Dec): Flash is out of all new play now Hundred Metres
+  // and True Colours are in. Its stored rounds replay and grade as before.
+  "reaction",
 ]);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
@@ -253,22 +257,32 @@ export function typeTimeLimitMs(type: PuzzleType): number {
  * (review docs/design/game-reviews/); clock-display-check deals each game and fails if this map drifts.
  */
 export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
-  balance: 120_000,
   numline: 90_000,
   gravity: 120_000,
   spotdiff: 60_000,
-  countup: 60_000,
-  bomb: 90_000,
-  // Eagle Eye's scanRev 5 (the Attention overhaul, 15 Nov 2026) deals every level on a 60 s clock.
-  symscan: 60_000,
+  // Matchmaker's play (pairPlay, 22 Dec 2026) deals Normal on a 96 s clock.
+  pairmatch: 96_000,
   // Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026) deals every level on a 120 s clock.
   sudoku: 120_000,
+  // Spacewalk's crossRev 18 (the cargo run, 22 Dec 2026) deals every level on a 90 s run.
+  cross: 93_000,
+  // Flightpath's live deal is a 60 s run and Ball Tracker's a 60 s round (24 Dec 2026, clock-display-check).
+  bullseye: 63_000,
+  balltrack: 60_000,
+  // Downhill's downhillRev 3 (the long mountain, 23 Dec 2026) deals every level on a 120 s run.
+  downhill: DOWNHILL3_TIME_MS,
 };
 
 /** The clock a game is described with before it is dealt: today's dealt clock, else the definition's. */
 export function shownTimeLimitMs(type: PuzzleType): number {
   return DEALT_CLOCK_MS[type] ?? typeTimeLimitMs(type);
 }
+
+/** Games whose clock grew with a new stamp: what a stored puzzle with no clock of its own was played on. */
+const STORED_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
+  // Before the draft (fiveHandsRev 5, 22 Dec 2026), whose every deal carries its clock.
+  fivehands: FIVEHANDS_TIME_MS,
+};
 
 /**
  * The clock length for a specific puzzle. A puzzle may carry its own limit —
@@ -278,7 +292,9 @@ export function puzzleTimeLimitMs(puzzle: PuzzleData | undefined): number {
   if (!puzzle) return ROUND_MS;
   const own = (puzzle as { timeLimitMs?: number }).timeLimitMs;
   if (typeof own === "number" && own > 0) return own;
-  return typeTimeLimitMs(puzzle.type);
+  // Hover before the flight race (hoverRev 16, 22 Dec 2026) stored no clock of its own: those rounds keep their 63 s.
+  if (puzzle.type === "hover") return 63_000;
+  return STORED_CLOCK_MS[puzzle.type] ?? typeTimeLimitMs(puzzle.type);
 }
 
 
@@ -309,10 +325,19 @@ export function puzzlePrepMs(puzzle: PuzzleData | undefined): number {
   return 0;
 }
 
+/**
+ * How long a puzzle's clock can stand still while the round goes on (its own `pauseMs`: Curl Champ's red throws, curlRev
+ * 6). The round lasts that much longer than its clock; the clock itself, its limit and its grading are unchanged.
+ */
+export function puzzlePauseMs(puzzle: PuzzleData | undefined): number {
+  const own = (puzzle as { pauseMs?: number } | undefined)?.pauseMs;
+  return typeof own === "number" && own > 0 ? own : 0;
+}
+
 /** How long the puzzle phase lasts for this puzzle (no definition sets durationMs). */
 export function puzzleDurationMs(puzzle: PuzzleData | undefined): number {
   if (!puzzle) return ROUND_MS;
-  return puzzlePrepMs(puzzle) + puzzleTimeLimitMs(puzzle);
+  return puzzlePrepMs(puzzle) + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle);
 }
 
 /** Arcade-category games plus any other type built on the arcade engine. */

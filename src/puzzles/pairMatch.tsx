@@ -1,11 +1,21 @@
+import { pairLine } from "@/components/puzzles/attention/signedLines";
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
 import { useGoalProgress, useGoalText, useLevelGoal } from "@/components/duel/GameFrame";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { pairPreviewMs } from "@/lib/duel/attentionRedesign";
 import { prefersReducedMotion } from "@/lib/motion";
 import "@/polish-attention/attention-redesign.css";
+import { LooksStage } from "@/components/puzzles/attention/LooksStage";
+import { useLooksEnd } from "@/components/puzzles/attention/looksEnd";
+import { revealWidth, shortScreen } from "@/components/puzzles/attention/revealSize";
+import { clockLoss } from "@/components/puzzles/attention/clockLoss";
+import { usePaintedSet, type PaintedKind } from "@/components/puzzles/attention/paintedSet";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { PairBox, showPairMedallion } from "./pairBox";
+import { pairPictureSet, pairPicturesOf, pairPictureUrl } from "./pairPictures";
+import { PAIR_FINISH_MS, PairStill, PairTable, type PairFace } from "./pairTable";
 
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
 import { firePairWave } from "@/components/puzzles/pairMatchFx";
@@ -29,6 +39,8 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { pairSprite } from "@/components/puzzles/attention/attentionArt";
 import { pairClear } from "@/lib/duel/attentionOverhaul";
+import { PAIR_ENAMEL } from "@/lib/duel/attentionPalette.data";
+import { pairPlay } from "@/lib/duel/attentionPlay/matchmaker";
 import { leveled, pairCardsOf, pairFlipBackMs, pairGoldWindowMs, pairLevelCols, pairsOf } from "@/lib/duel/attentionLevels";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { storedScoreParts } from "@/lib/duel/puzzleScoreRev";
@@ -45,8 +57,23 @@ function ClearFace({ card, size }: { card: PairCard; size: number }) {
   return <img src={pairSprite(card.shape, card.colour)} alt="" draggable={false} className="pairmatch-symbol pointer-events-none select-none" style={{ width: size, height: size }} />;
 }
 
+/** pairRev 6's four new card pictures, drawn plainly in the clear palette until they get rendered inlays. */
+const PLAIN_FACES: Partial<Record<PairCard["shape"], string>> = {
+  heart: "M12 21.5C5 16 1.8 12.4 1.8 8.2 1.8 5 4.2 2.8 7 2.8c2 0 3.8 1.1 5 3 1.2-1.9 3-3 5-3 2.8 0 5.2 2.2 5.2 5.4 0 4.2-3.2 7.8-10.2 13.3Z",
+  moon: "M15.5 2.2A10 10 0 1 0 21.8 15.4 8.2 8.2 0 0 1 15.5 2.2Z",
+  drop: "M12 1.6C15.8 7 19.6 11 19.6 15a7.6 7.4 0 0 1-15.2 0C4.4 11 8.2 7 12 1.6Z",
+  cross: "M8.3 1.9h7.4v6.4h6.4v7.4h-6.4v6.4H8.3v-6.4H1.9V8.3h6.4Z",
+};
+function PlainFace({ card, size }: { card: PairCard; size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="pairmatch-symbol pointer-events-none">
+      <path d={PLAIN_FACES[card.shape]} fill={PAIR_ENAMEL[card.colour as keyof typeof PAIR_ENAMEL]} stroke="var(--jz-gold)" strokeWidth={1.2} strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function CardFace({ card, size, clear = false }: { card: PairCard; size: number; clear?: boolean }) {
-  if (clear) return <ClearFace card={card} size={size} />;
+  if (clear) return card.shape in PLAIN_FACES ? <PlainFace card={card} size={size} /> : <ClearFace card={card} size={size} />;
   const fill = GLYPH_COLOURS[card.colour];
   const stroke = "var(--card-foreground, #0a0a0f)";
   return (
@@ -120,6 +147,20 @@ function LatticeBack() {
     </>
   );
 }
+
+/** The December 2026 cards' pictures, one a different card (pairPictures.ts), with the drawn symbol standing in. */
+function pairFaces(cards: readonly PairCard[], kind: PaintedKind): PairFace[] {
+  const pictures = pairPicturesOf(cards);
+  return cards.map((card, i) => ({ picture: pictures[i]!, kind, drawn: <CardFace card={card} size={64} clear /> }));
+}
+/** Boards this phone played with the drawn symbols (the pictures came too late): their reveal shows the same symbols. */
+const playedDrawn = new Set<string>();
+const boardKey = (cards: readonly PairCard[]) => cards.map((c) => `${c.shape}-${c.colour}`).join();
+function useRevealFaces(puzzle: PuzzleData): PaintedKind {
+  const kind = usePaintedSet(pairPictureSet);
+  return puzzle.type === "pairmatch" && playedDrawn.has(boardKey(puzzle.cards)) ? "drawn" : kind;
+}
+const medallionOf = (face: PairFace | undefined) => (face ? face.kind === "painted" ? <img src={pairPictureUrl(face.picture)} alt="" /> : face.drawn : null);
 
 /** pairRev 4's board: five columns (30 cards in six rows). */
 export const PAIR_CLEAR_COLS = 5;
@@ -224,26 +265,18 @@ const EXAMPLE_CARDS: PairCard[] = [
   { shape: "triangle", colour: "GREEN" },
 ];
 
-/** Fixed intro example — a 2×2 with one pair already matched. */
+/** Fixed intro example: a 2×2 with one pair already matched. */
 function IntroExample() {
+  const kind = usePaintedSet(pairPictureSet);
+  const faces = useMemo(() => (["strawberry", "cherry", "strawberry", "pineapple"] as const).map((picture, i): PairFace => ({ picture, kind, drawn: <CardFace card={EXAMPLE_CARDS[i]!} size={64} clear /> })), [kind]);
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <div style={{ width: 132 }}>
-        <Board
-          cards={EXAMPLE_CARDS}
-          faceUp={new Set()}
-          matched={new Set([0, 2])}
-          cols={2}
-          glyph={40}
-          compact
-          clear
-          gold={EXAMPLE_CARDS[0]}
-        />
-      </div>
-      <p className="text-center text-xs text-muted-foreground">Match all fifteen pairs. Tap another card to skip a miss’s wait.</p>
+      <PairStill cols={2} faces={faces} found={EXAMPLE_FOUND} width={150} />
+      <p className="text-center text-xs text-muted-foreground">Match every pair. Tap another card to skip a miss’s wait.</p>
     </div>
   );
 }
+const EXAMPLE_FOUND: ReadonlySet<number> = new Set([0, 2]);
 
 function Stage({
   puzzle,
@@ -302,7 +335,26 @@ function Stage({
   const total = pairsOf(data);
   const lattice = previewMs > 0;
   const pairsLeft = total - (replay?.pairs ?? 0);
-  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  // The December 2026 look (pairTable.tsx): every pairRev 6 round; older boards keep the look they were played on.
+  const table = !!pairPlay(data);
+  const kind = usePaintedSet(pairPictureSet);
+  const faces = useMemo(() => (table && data ? pairFaces(data.cards, kind) : []), [table, data, kind]);
+  useEffect(() => {
+    if (!table || !data) return;
+    if (kind === "drawn") playedDrawn.add(boardKey(data.cards));
+    else playedDrawn.delete(boardKey(data.cards));
+  }, [table, data, kind]);
+  const end = useLooksEnd(
+    "pairmatch",
+    PAIR_FINISH_MS,
+    (outcome) => {
+      if (outcome.result === "loss") attnSound("pairmatch.miss", { volume: 0.4 });
+    },
+    "clock",
+    table,
+  );
+  const [ownFinish, setFinish] = useState<"win" | "loss" | null>(null);
+  const finish = ownFinish ?? end?.outcome.result ?? null;
   const counter = previewing
     ? `Preview · ${Math.ceil(previewLeft / 1000)} s`
     : `Pairs left ${pairsLeft}`;
@@ -316,7 +368,7 @@ function Stage({
   const [fit, setFit] = useState<{ w: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = space.current;
-    if (!lattice || !el) return;
+    if (!lattice || table || !el) return;
     // The play space: the stage's own box (its column only grows as tall as what it holds), less the controls row.
     const region = el.closest<HTMLElement>("[data-game-stage]") ?? el;
     const hud = region.querySelector<HTMLElement>(".pairmatch-hud");
@@ -333,9 +385,9 @@ function Stage({
     if (hud) ro.observe(hud);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [lattice]);
+  }, [lattice, table]);
   useBoardFinish(
-    lattice
+    lattice && !table
       ? {
           win: (fin) => {
             lightBoardFinish(fin);
@@ -398,8 +450,8 @@ function Stage({
       setOpen([]);
       if (replayPairs(data.cards, nextFlips, pairsOf(data)).solved) {
         submitted.current = true;
-        // Finish effect fires synchronously, then the flips are submitted exactly as before.
-        firePairWave(boardRef.current, 6);
+        // Finish effect fires synchronously, then the flips are submitted exactly as before. The signed look has its own.
+        if (!table) firePairWave(boardRef.current, 6);
         onSubmit(encode(nextFlips, nextGoldMs));
       }
       return;
@@ -411,6 +463,22 @@ function Stage({
     wrongMoveFlash(card ?? null, false);
     timer.current = setTimeout(() => setOpen([]), pairFlipBackMs(data));
   };
+
+  if (table) {
+    // The box's medallion: the pair that finished the board, or one that was never found.
+    const last = replay.solved ? flips[flips.length - 1] : data.cards.findIndex((_, i) => !matched.has(i));
+    showPairMedallion(medallionOf(last === undefined ? undefined : faces[last]));
+    return (
+      <LooksStage className="pairs-stage" data-pair-stage="">
+        {({ w, h }) => (
+          <div ref={boardRef}>
+            <PairTable w={w} h={h} cols={cols} cards={data.cards} faces={faces} open={open} found={matched} showing={previewing} look={previewing ? Math.ceil(previewLeft / 1000) : null} end={end} onCard={end ? undefined : tap} />
+            <span className="sr-only" role="status">{`${counter}, ${Math.max(0, replay.tries - replay.pairs)} misses`}</span>
+          </div>
+        )}
+      </LooksStage>
+    );
+  }
 
   if (lattice) {
     const rows = Math.ceil(data.cards.length / cols);
@@ -548,6 +616,8 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
 }
 
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleRevealProps) {
+  const kind = useRevealFaces(puzzle);
+  const faces = useMemo(() => (puzzle.type === "pairmatch" ? pairFaces(puzzle.cards, kind) : []), [puzzle, kind]);
   if (puzzle.type !== "pairmatch") return null;
   const replay = replayPairs(puzzle.cards, decodePairFlips(myAnswer ?? "", pairCardsOf(puzzle)), pairsOf(puzzle));
   const depth = pairUsesDepth(puzzle) ? pairDepthReplay(puzzle, decodePairFlips(myAnswer ?? "", pairCardsOf(puzzle)), splitPairGoldTime(myAnswer).goldMs) : null;
@@ -569,6 +639,10 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
 
   const matched = new Set(replay.matched);
   const clear = pairClear(puzzle);
+  // pairRev 6: the three counts apart (the server's own when it stored them), and the time without the opening look.
+  const play = pairPlay(puzzle);
+  const mismatches = Number(myExtra?.["mismatches"] ?? Math.max(0, replay.tries - replay.pairs));
+  const memoryMistakes = Number(myExtra?.["memoryMisses"] ?? 0);
   const matchMs = typeof myExtra?.["goldMs"] === "number" ? myExtra["goldMs"] : depth?.goldMs;
   const goldText = depth
     ? depth.goldTry !== null && matchMs != null
@@ -582,7 +656,8 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
   return (
     <div className="attn-rv min-h-0 flex-1" data-attn-reveal="pairmatch">
       <div className={`pairmatch-reveal-board w-full shrink-0 ${clear ? "max-w-[360px]" : "max-w-[320px]"}`} data-pair-reveal-board="">
-        <Board cards={puzzle.cards} faceUp={everything} matched={matched} glyph={clear ? 40 : 28} cols={pairLevelCols(puzzle) ?? (clear ? PAIR_CLEAR_COLS : 6)} clear={clear} compact gold={depth ? puzzle.gold : undefined} />
+        {play ? <PairStill cols={pairLevelCols(puzzle) ?? PAIR_CLEAR_COLS} faces={faces} found={matched} width={revealWidth()} dimRest tall={shortScreen() ? 0.995 : 1.24} radius={9.1} /> : null}
+        {play ? null : <Board cards={puzzle.cards} faceUp={everything} matched={matched} glyph={clear ? 40 : 28} cols={pairLevelCols(puzzle) ?? (clear ? PAIR_CLEAR_COLS : 6)} clear={clear} compact gold={depth ? puzzle.gold : undefined} />}
       </div>
       <RevealLegend
         items={[
@@ -593,8 +668,10 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
       <RevealStats
         game="pairmatch"
         items={[
-          { id: "pairs", label: "Pairs", value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
+          { id: "pairs", label: "Pairs", long: play !== null && pairsOf(puzzle) >= 10, value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
           { id: "flips", label: "Flips", value: replay.flips },
+          play ? { id: "mismatches", label: "Mismatches", value: mismatches } : null,
+          play ? { id: "memory", label: "Memory mistakes", minLabelPx: 11, value: memoryMistakes, tone: memoryMistakes === 0 ? "good" : undefined } : null,
           depth
             ? {
                 id: "streak",
@@ -606,6 +683,11 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
           depth ? { id: "gold", label: "Gold", value: goldText, tone: depth.goldTry !== null ? "good" : undefined } : null,
         ]}
       />
+      {play && elapsed !== null && myCorrect ? (
+        <p data-pair-reveal-bonus="" className="text-center text-sm font-semibold text-muted-foreground">
+          Finished in {Math.max(0, elapsed - play.previewMs / 1000).toFixed(1)} s of play
+        </p>
+      ) : null}
       {depth ? (
         <p data-pair-reveal-bonus="" className="text-center text-sm font-semibold text-muted-foreground">
           {pairStandard(puzzle)
@@ -634,4 +716,5 @@ export const pairMatchPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: PAIR_FINISH_MS, outcome: clockLoss, Box: PairBox, line: pairLine }),
 };

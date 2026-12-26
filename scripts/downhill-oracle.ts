@@ -25,12 +25,12 @@
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  downhillCheckpoint, downhillGameFor, downhillPushGrade, downhillStep, DH_CHECKPOINT_INTERVAL, DH_GATES, DH_GOLD_R, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_POLE_R,
-  DH_PUSH, DH_SKIER_R, DH_TUCK, DOWNHILL_LEVELS, type DownhillState,
+  downhillCheckpoint, downhillGameFor, downhillGatePassed, downhillPushGrade, downhillStep, DH_CHECKPOINT_INTERVAL, DH_GATES, DH_GOLD_R, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_POLE_R,
+  DH_PUSH, DH_SKIER_R, DH_TUCK, DOWNHILL_LEVELS, DOWNHILL_REV, type DownhillState,
 } from "../src/lib/arcade/downhill";
 import { encodeDownhillRun, replayDownhillRun } from "../src/lib/duel/downhill";
 import type { Level } from "../src/lib/levels/levels";
-import { downhillCam, downhillSees } from "../src/lib/arcade/downhillView";
+import { downhillSees, downhillStateCam } from "../src/lib/arcade/downhillView";
 
 /** See the whole course (the pre-camera measurement): DH_SEE_ALL=1. */
 export const DH_SEE_ALL = process.env["DH_SEE_ALL"] === "1";
@@ -41,7 +41,7 @@ export const DH_SEE_ALL = process.env["DH_SEE_ALL"] === "1";
  */
 export function cameraSeen(s: DownhillState, objs: readonly Objective[], memory: Set<number>): Objective[] {
   if (DH_SEE_ALL) return objs as Objective[];
-  const cam = downhillCam(s.px, s.py, s.vx, s.vy, s.lv.lat);
+  const cam = downhillStateCam(s);
   const y = s.py / 256;
   for (let i = 0; i < objs.length; i++) {
     const ob = objs[i]!;
@@ -79,6 +79,8 @@ export interface LineOpts {
   bend: number;
   /** Lean gain on the sideways error. */
   gain: number;
+  /** Gates left out on purpose (the shortcut test on downhillRev 3): neither passing nor missing one counts in a rollout. */
+  free?: (gate: number) => boolean;
 }
 
 export const ORACLE_LINE: LineOpts = { gold: true, bend: 0.6, gain: 1.15 };
@@ -142,7 +144,10 @@ function rollout(s0: DownhillState, objs: readonly Objective[], lean: number, ho
     const act = downhillActFor(s, want, tucking || (s.tuck === 1 && want === s.lean), push);
     s = downhillStep(s, act ? { t: s.tick + 1, k: act.k, a: act.a, b: 0, c: 0, d: 0 } : null);
   }
-  return (s.passed - s0.passed) * 10_000 - (s.missed - s0.missed) * 20_000 + (o.gold ? (s.gold - s0.gold) * 6_000 : 0) - (s.poles - s0.poles) * 8_000 - (s.fences - s0.fences) * 3_000 + s.vy + (s.py - s0.py) / 64;
+  let passed = s.passed - s0.passed;
+  let missed = s.missed - s0.missed;
+  if (o.free) for (let g = s0.next; g < s.next; g++) if (o.free(g)) downhillGatePassed(s, g) ? passed-- : missed--;
+  return passed * 10_000 - missed * 20_000 + (o.gold ? (s.gold - s0.gold) * 6_000 : 0) - (s.poles - s0.poles) * 8_000 - (s.fences - s0.fences) * 3_000 + s.vy + (s.py - s0.py) / 64;
 }
 
 /** The planner's lean now: the best of the fan (and the line's own lean). */
@@ -197,15 +202,18 @@ export const ORACLE_MOVES: readonly OracleMoves[] = [
 ];
 
 /** The oracle's log on `seed` (it plans every `every` ticks on what the camera has shown). */
-export function downhillOracleEvents(seed: number, level?: Level | null, every = 2, moves: OracleMoves = ORACLE_MOVES[0]!): { events: ArcadeInputEvent[]; state: DownhillState } {
-  const game = downhillGameFor(level);
+export function downhillOracleEvents(seed: number, level?: Level | null, every = 2, moves: OracleMoves = ORACLE_MOVES[0]!, rev = 1, skip: (gate: number) => boolean = () => false): { events: ArcadeInputEvent[]; state: DownhillState } {
+  const game = downhillGameFor(level, rev);
   let s = game.init(seed);
-  const objs = downhillObjectives(s);
+  // `skip`: gates left out on purpose (the shortcut test, downhillRev 2).
+  const skipping = s.plan.gates.some((_, i) => skip(i));
+  const objs = downhillObjectives(s).filter((o) => o.kind !== "gate" || !skip(o.index));
+  const line: LineOpts = rev >= DOWNHILL_REV && skipping ? { ...ORACLE_LINE, free: skip } : ORACLE_LINE;
   const memory = new Set<number>();
   const events: ArcadeInputEvent[] = [];
   let plan = { lean: 0, tuck: false, push: true };
   while (!game.isOver(s)) {
-    if (s.tick % every === 0) plan = downhillPlan(s, cameraSeen(s, objs, memory), ORACLE_LINE, [4, 10, 20], 170, moves.tuck, moves.push);
+    if (s.tick % every === 0) plan = downhillPlan(s, cameraSeen(s, objs, memory), line, [4, 10, 20], 170, moves.tuck, moves.push);
     const act = downhillActFor(s, plan.lean, plan.tuck || (s.tuck === 1 && plan.lean === s.lean), plan.push);
     const ev = act ? recordInput(events, { t: s.tick + 1, k: act.k, a: act.a, b: 0, c: 0, d: 0 }, game.inputRanges) : null;
     s = game.step(s, ev);
@@ -213,9 +221,39 @@ export function downhillOracleEvents(seed: number, level?: Level | null, every =
   return { events, state: s };
 }
 
+/**
+ * The shortcut test (downhillRev 3): what leaving gate `gate` out on purpose saves. Both lines set off from the same
+ * moment, three gates above it on the oracle's own run (`from`), and are timed to the sixth gate below it; each is the best
+ * of several planning rhythms, so one clumsy plan is not read as a saving. Ticks saved, before the miss is paid for.
+ */
+export function downhillShortcutSaving(from: DownhillState, gate: number, rhythms: readonly number[] = [2, 3, 4, 5]): number {
+  const all = downhillObjectives(from);
+  const until = Math.min(from.plan.gates.length - 1, gate + 6);
+  const best = (free?: (g: number) => boolean): number => {
+    const objs = free ? all.filter((o) => !free(o.index)) : all;
+    const line: LineOpts = free ? { ...ORACLE_LINE, free } : ORACLE_LINE;
+    let out = Infinity;
+    for (const every of rhythms) {
+      let s = from;
+      let plan = { lean: 0, tuck: false, push: true };
+      const memory = new Set<number>();
+      while (!s.ended && s.next <= until) {
+        if ((s.tick - from.tick) % every === 0) plan = downhillPlan(s, cameraSeen(s, objs, memory), line);
+        const act = downhillActFor(s, plan.lean, plan.tuck || (s.tuck === 1 && plan.lean === s.lean), plan.push);
+        s = downhillStep(s, act ? { t: s.tick + 1, k: act.k, a: act.a, b: 0, c: 0, d: 0 } : null);
+      }
+      // Only a clean line counts: every gate but the one left out.
+      const missed = s.missed - from.missed;
+      if (missed <= (free ? 1 : 0)) out = Math.min(out, s.tick);
+    }
+    return out;
+  };
+  return best() - best((g) => g === gate);
+}
+
 /** A log played on the live sim, encoded as the phone encodes it, and replayed by the server. */
-export function downhillEncodeAndReplay(seed: number, events: ArcadeInputEvent[], level?: Level | null) {
-  const game = downhillGameFor(level);
+export function downhillEncodeAndReplay(seed: number, events: ArcadeInputEvent[], level?: Level | null, rev = 1) {
+  const game = downhillGameFor(level, rev);
   const at = new Map(events.map((e) => [e.t, e]));
   let s = game.init(seed);
   const checkpoints = [];
@@ -224,7 +262,7 @@ export function downhillEncodeAndReplay(seed: number, events: ArcadeInputEvent[]
     if (s.tick % DH_CHECKPOINT_INTERVAL === 0) checkpoints.push(downhillCheckpoint(s));
   }
   const raw = encodeDownhillRun({ seed, claimedScore: game.score(s), events, endTick: s.tick, checkpoints });
-  return { raw, live: s, result: replayDownhillRun(seed, raw, level) };
+  return { raw, live: s, result: replayDownhillRun(seed, raw, level, rev) };
 }
 
 /** The oracle's run on `seed`: the first of ORACLE_MOVES whose run scores 200 through the server replay (else the last). */

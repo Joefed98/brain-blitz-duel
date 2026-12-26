@@ -43,12 +43,8 @@ class Surface {
 Object.defineProperty(globalThis, "OffscreenCanvas", { configurable: true, value: Surface });
 if (typeof (globalThis as { Path2D?: unknown }).Path2D === "undefined") Object.defineProperty(globalThis, "Path2D", { configurable: true, value: NapiPath2D });
 
-// Only Iron Wall and Orbit still use their pre-Overcharge recordings.
-{
-  const { setDealPin } = await import("../src/lib/duel/dealEra");
-  setDealPin("bastionPreOvercharge", true);
-  setDealPin("orbitPreOvercharge", true);
-}
+// Every game is read on the stamp rooms deal: Iron Wall and Orbit were re-recorded with the rest on the December 2026
+// gameplay stamps (Joe, 22 Dec 2026), so their pre-Overcharge pins are gone.
 const H = await import("./server-fn-harness");
 const pg = H.postgresBin();
 // The harness's createServerFn must be in place before any *.functions.ts module loads (section 6 calls the handlers).
@@ -76,14 +72,14 @@ const file = JSON.parse(readFileSync(L.ACTION_DEMO_FIXTURE, "utf8")) as import("
 
 /** Older stamps whose demos must stay stopped (they show other rules), per game. Skyline's 10 plays (its play until a miss, SAME_PLAY_DEMO_REVS). */
 const STOPPED: Record<import("./action-demos-lib").ActionDemoType, (number | undefined)[]> = {
-  flip: [13, 12, 11, 10, 8, undefined],
-  swing: [19, 17, 16, 15, undefined],
-  ricochet: [5, 4, 3, 2, undefined], // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5: a ricoRev 4 demo stays stopped)
+  flip: [15, 13, 12, 11, 10, 8, undefined],
+  swing: [21, 20, 19, 17, 16, 15, undefined],
+  ricochet: [9, 8, 5, 4, 3, 2, undefined], // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5: a ricoRev 4 demo stays stopped)
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Expert): bastionRev 4's Normal is dealt, so
   // a demo recorded on rev 3 (today's game, now Expert) stays stopped too.
-  bastion: [3, 2, undefined],
-  skyline: [12, 9, 8, undefined],
-  orbit: [14, 13, 12],
+  bastion: [7, 5, 3, 2, undefined],
+  skyline: [14, 12, 9, 8, undefined],
+  orbit: [19, 17, 14, 13, 12],
 };
 
 const archived = JSON.parse(readFileSync("scripts/fixtures/archive/pre-consolidation/action-demos.json", "utf8")) as typeof file;

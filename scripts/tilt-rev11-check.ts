@@ -53,7 +53,8 @@ import {
   TILT_S_MAZES,
   TILT_V11_BAND_CURVE,
   TILT_X_H,
-  type TiltState, TILT_REV_LEAN } from "../src/lib/arcade/tilt";
+  type TiltState, TILT_REV_LEAN, TILT_REV_PLATES } from "../src/lib/arcade/tilt";
+import { TILT_V15_BAND_CURVE } from "../src/lib/arcade/tiltPlates";
 import { replayTiltRun } from "../src/lib/duel/tilt";
 import { TILT_BANK } from "../src/lib/duel/tiltBank.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
@@ -65,7 +66,7 @@ import { ROUND_MAX } from "../src/lib/duel/roundMax";
 import { tiltStateDigest } from "./tilt-expand-record";
 import { jsonDigest, randomLog, botLog, type Row } from "./tilt-rev11-record";
 import { roomIdentity } from "./room-identity/tilt";
-import { entry } from "./arcade-standard/tilt";
+import { leanEntry as entry } from "./arcade-standard/tilt"; // Changed 22 Dec 2026 (routine consequence of tiltRev 15): tiltRev 14's entry, kept whole under its own name
 import type { StdRun } from "./arcade-standard/entry";
 import { pinPreTiltThree } from "../src/lib/duel/d6Normal";
 
@@ -108,7 +109,8 @@ section("wiring: the deal, the help, the intro, the standard module, the demo an
   const live = LIVE_BANDS.tilt as { field: string; rev: number; curve: typeof TILT_V11_BAND_CURVE };
   // Changed with Joe's approval, 23 Nov 2026 (D6): LIVE_BANDS and the standard entry name the dealt tiltRev 13 (tiltRev 12's first three mazes, on tiltRev 11's core line).
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14).
-  ok(live.field === "tiltRev" && live.rev === TILT_REV_LEAN && live.curve === TILT_V11_BAND_CURVE, "LIVE_BANDS: the dealt tiltRev 14 on tiltRev 11's core line");
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
+  ok(live.field === "tiltRev" && live.rev === TILT_REV_PLATES && live.curve === TILT_V15_BAND_CURVE, "LIVE_BANDS: the dealt tiltRev 15 on its own core line");
   ok(TILT_V11_BAND_CURVE.units.join() === `0,${TILT_P_CORE_MAX}` && TILT_V11_BAND_CURVE.points.join() === `0,${TILT_P_CORE_MAX}`, "the core's line is straight, 0 → 0 and 140 → 140");
   ok(TILT_P_CORE_MAX === 140 && TILT_P_PAR_MAX === 24 && TILT_P_CLEAN_POINTS === 12 && TILT_P_SPEED_POINTS === 24, "parts: core 140, par 24, clean 12, speed 24");
   ok(TILT_P_CORE_MAX + TILT_P_PAR_MAX + TILT_P_CLEAN_POINTS + TILT_P_SPEED_POINTS === 200, "the parts' maxima add up to 200");
@@ -123,7 +125,8 @@ section("wiring: the deal, the help, the intro, the standard module, the demo an
   const how = PUZZLE_INSTRUCTIONS.tilt.how.map((h) => `${h.action} ${h.detail}`).join(" ");
   ok(/Par:/.test(how) && /Clean run:/.test(how) && !/gold star/i.test(how) && /maze 4/.test(how), `the HOW lines name par, the clean run and maze 4, and no gold stars: ${how}`);
   const intro = INTRO_SCORE.tilt;
-  ok(intro.length <= 90 && intro.includes("mazes") && intro.includes("beating each maze’s time") && intro.includes("a clean run") && !/star/i.test(intro), `the intro (${intro.length} chars): ${intro}`);
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
+  ok(intro.length <= 90 && intro.includes("mazes") && intro.includes("beating each maze’s time") && !intro.includes("a clean run") && !/star/i.test(intro), `the intro (${intro.length} chars): ${intro}`);
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14).
   ok(entry.type === "tilt" && entry.field === "tiltRev" && entry.rev === TILT_REV_LEAN, "the standard module names the dealt tiltRev 14 (tiltRev 11's parts on three mazes)");
   ok(entry.parts.reduce((t, p) => t + p.max, 0) === 200 && JSON.stringify(entry.parts.map((p) => [p.key, p.max])) === JSON.stringify([["core", 140], ["par", 24], ["clean", 12], ["speed", 24]]), "the standard module's parts: core 140, par 24, clean 12, speed 24");
@@ -131,7 +134,8 @@ section("wiring: the deal, the help, the intro, the standard module, the demo an
   ok(perfect.length >= 1 && perfect.every((r) => r.score === 200 && entry.parts.every((p) => r.parts?.[p.key] === p.max)), `the standard module's perfect runs: 200 with every part full (${JSON.stringify(perfect)})`);
   const demos = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14).
-  ok(/tiltRev !== TILT_REV_LEAN\) return null/.test(demos), "the intro demo plays only when recorded on the dealt tiltRev 14 (18 Dec 2026; 13 since D6)"); // Changed with Joe's approval, 23 Nov 2026
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
+  ok(/tiltRev !== TILT_REV_PLATES\) return null/.test(demos), "the intro demo plays only when recorded on the dealt tiltRev 15 (22 Dec 2026; 14 since 18 Dec 2026; 13 since D6)"); // Changed with Joe's approval, 23 Nov 2026
   const art = readFileSync("src/lib/arcade/tiltArt.renderer.ts", "utf8");
   ok(/if \(state\.parClean\)[\s\S]{0,400}`Par \$\{Math\.ceil\(left \/ 60\)\} s`[\s\S]{0,300}"Clean"/.test(art), "the HUD shows the par countdown and \"Clean\" on tiltRev 11 (no star count)");
   ok(/label: \(\) => "UNDER PAR!"/.test(art) && /if \(rev === TILT_REV_PAR\) return tiltParArtGame;/.test(art), "the success layer pops UNDER PAR! and tiltRev 11 has its own art game");

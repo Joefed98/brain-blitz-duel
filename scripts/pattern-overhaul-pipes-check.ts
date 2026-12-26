@@ -59,6 +59,10 @@ const { SOUND_MANIFEST } = await import("../src/lib/fx/manifest");
 const { PIPES_OVERHAUL_FIXTURE, pipesOverhaulAnswers } = await import("./pattern-overhaul-pipes-record");
 import type { PipesOverhaulFixture } from "./pattern-overhaul-pipes-record";
 import type { PipeTile, PuzzleData } from "../src/lib/duel/types";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// pipesRev 6 (22 Dec 2026) lets the water in by hand; this check pins the stamps before it (pipeline-valve-check proves the new one).
+pinPrePatternDec22(true);
 
 const failures: string[] = [];
 let passes = 0;
@@ -340,7 +344,7 @@ for (const seed of SEEDS) {
 /* 10. Intro, demos, challenges and stars. */
 {
   check(/data\.type === "pipes" && demo\?\.puzzle\.type === "pipes" && \(demo\.puzzle\.pipesRev \?\? 0\) < 5\) return null;/.test(src("src/lib/duel/introDemo.functions.ts")), "demos: a Pipeline demo recorded before pipesRev 5 would still play");
-  check(PUZZLE_INSTRUCTIONS.pipes.goal === "Connect every pipe to the source.", "intro: the GOAL changed");
+  check(PUZZLE_INSTRUCTIONS.pipes.goal === "Join every pipe to the red valve and fill them all.", "intro: the GOAL changed");
   // The live practice challenges: No leaks (finish) and Plumber's par (the par bonus in full) are met by a two-way par
   // solve and missed by a clockwise-only one (so par stays meaningful); the 175 star is met by the par solve at 60 s left.
   const p = live[1]!;
@@ -359,7 +363,7 @@ for (const seed of SEEDS) {
   const cwParts = (cwSolve.extra as { parts?: { efficiency?: number } } | null)?.parts;
   check(cwSolve.isCorrect && (cwParts?.efficiency ?? 0) < 10, `challenges: Plumber's par is met clockwise only (${JSON.stringify(cwParts)})`);
   const challenges = src("src/lib/duel/practiceChallenges.data.ts");
-  check(challenges.includes('ch("pipes", "No leaks", "Connect every pipe.", "C", "finish", false, all(FIN))') && challenges.includes('ch("pipes", "Plumber’s par", "Connect every pipe in par turns.", "C", "par", false, bonus(10))'), "challenges: Pipeline's live challenges changed");
+  check(challenges.includes('ch("pipes", "No leaks", "Connect every pipe.", "C", "finish", false, all(FIN))') && challenges.includes('ch("pipes", "Plumber’s par", "Connect every pipe in par turns.", "C", "par", false, bonus(20))'), "challenges: Pipeline's live challenges changed");
 }
 
 /* 11. The effects (stage 2, 15 Nov 2026; pipesFx.ts, the effects kit). */

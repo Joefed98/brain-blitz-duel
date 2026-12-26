@@ -25,7 +25,7 @@ import type { Plugin } from "vite";
 import { CIRCUIT_DEALS } from "../../src/lib/duel/circuitDeal.server";
 import { replayCircuitRun } from "../../src/lib/duel/circuit";
 import { circuitBotEvents } from "../circuit-bots";
-import { circuitRunThroughServer } from "../circuit-oracle";
+import { circuitRun2 } from "../circuit2-lib";
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const OUT = resolve(arg("out") ?? "screenshots/joulz-games-dec-2026/circuit");
@@ -124,11 +124,11 @@ const origin = `http://127.0.0.1:${typeof address === "object" && address ? addr
 console.log(`dev server ${origin}`);
 
 const seed = CIRCUIT_DEALS.normal[11]!;
-const puzzle = { type: "circuit", seed, circuitRev: 1 };
-const great = circuitBotEvents(seed, "normal", "great");
-const greatRun = circuitRunThroughServer(seed, great, "normal");
-const average = circuitBotEvents(seed, "normal", "average");
-const averageRun = circuitRunThroughServer(seed, average, "normal");
+const puzzle = { type: "circuit", seed, circuitRev: 2 };
+const great = circuitBotEvents(seed, "normal", "great", 2);
+const greatRun = circuitRun2(seed, great, "normal");
+const average = circuitBotEvents(seed, "normal", "average", 2);
+const averageRun = circuitRun2(seed, average, "normal");
 console.log(`seed ${seed}: great ${greatRun.result.score} (ended ${greatRun.result.state.ended}), average ${averageRun.result.score} (${averageRun.result.burns} burn-outs, ended ${averageRun.result.state.ended} at ${averageRun.result.state.endTick})`);
 const ONLY = (arg("only") ?? "").split(",").filter(Boolean);
 const want = (name: string) => ONLY.length === 0 || ONLY.includes(name);

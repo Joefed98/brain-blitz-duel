@@ -23,6 +23,7 @@
 import { cupsLimitFor, cupsTimeLimitMs, encodeCupsLog, isCupsPuzzle, type CupsPuzzleData } from "../src/lib/duel/cups";
 import { CUPS_LEVEL_NAMES, CUPS_LEVELS } from "../src/lib/duel/cupsLevels";
 import { dealDaily } from "../src/lib/duel/daily.server";
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 import { dealRounds, gradeAnswer, generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeRound } from "../src/lib/duel/roomGrade.server";
 import { ACTIVE_PUZZLE_TYPES, isPlayable, puzzleInfo, puzzleTimeLimitMs, typesInCategory } from "../src/lib/duel/catalogue";
@@ -31,6 +32,9 @@ import { splitPuzzle } from "../src/lib/duel/secrets";
 import { gradeCupsAnswer } from "../src/lib/duel/standard/cups.server";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { CUPS_KIT_LEVELS, cupsKitLog, cupsPerfectPicks } from "./cups-kits";
+
+// 22 Dec 2026: the Attention gameplay build deals Three Cups one stamp later (attention-play-check); this check reads the stamp before it.
+pinPreAttentionPlay(true);
 
 const failures: string[] = [];
 let assertions = 0;

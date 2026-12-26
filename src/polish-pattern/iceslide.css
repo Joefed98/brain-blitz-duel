@@ -371,3 +371,6 @@ span.ice-player.ice-ball { background: none; }
     padding-top: 0;
   }
 }
+
+/* slideRev 6 (22 Dec 2026): each portal pair's own shape, drawn plainly over its ring. */
+.ice-portal-sign { position: absolute; inset: 0; margin: auto; width: 60%; height: 60%; fill: var(--jz-text); stroke: var(--jz-bg); stroke-width: 1.5; }

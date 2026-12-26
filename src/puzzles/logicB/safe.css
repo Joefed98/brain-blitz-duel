@@ -1,0 +1,528 @@
+/*
+ * Safe Cracker's clue card, steel door and performance box (the signed look, December 2026; docs/build-dec-2026/).
+ * Game art (DESIGN.md section 9): its own colours.
+ */
+[data-lb="safe"] {
+  --lb-btn-w: 107px;
+  --lb-btn-face: linear-gradient(180deg, #ffeebb, #f7dc97 22%, #eac778 48%, #cfa657 76%, #b1853f); /* design-lint-ignore: game art */
+  --lb-btn-light: #fff4d0; /* design-lint-ignore: game art */
+  --lb-btn-dark: #86602a; /* design-lint-ignore: game art */
+  --lb-btn-edge: rgb(6 10 16 / 0.7); /* design-lint-ignore: game art */
+  --lb-btn-ledge: #7d5a2c; /* design-lint-ignore: game art */
+  --lb-btn-ink: #2f1d0d; /* design-lint-ignore: game art */
+}
+/* Until the open clues leave one code, Try is dull brass (a press still says why). */
+[data-lb="safe"][data-sf-wait] {
+  --lb-btn-face: linear-gradient(180deg, #c8bd93, #c0af7e 24%, #b59d62 52%, #a1844c 76%, #8d6d38); /* design-lint-ignore: game art */
+  --lb-btn-light: #d9d2ae; /* design-lint-ignore: game art */
+  --lb-btn-dark: #6b5128; /* design-lint-ignore: game art */
+  --lb-btn-ledge: #604925; /* design-lint-ignore: game art */
+  --lb-btn-ink: #3d2912; /* design-lint-ignore: game art */
+}
+[data-lb="safe"] .lb-count > span + span { margin-left: 12px; }
+
+/* The older vault's 12 px under its button (polish-layout/bottom.css): this look has its own dock. */
+[data-game-stage] [data-lb="safe"][data-logic-stage="safe"].lb-stage.lb-stage { padding-bottom: 0; }
+
+.sf-live {
+  --sf-room: calc(100cqh - 25px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(calc(100% - 10px), 460px);
+  height: calc(100% - 11px);
+  margin: 0 auto;
+  font-family: var(--jz-font, inherit);
+}
+/* ------------------------------------------------------------------ the clue card */
+.sf-card {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(var(--sf-cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--sf-rows), minmax(0, 1fr));
+  height: min(max(calc(var(--sf-room) * var(--sf-share) + 28px), calc(var(--sf-rows) * 40px + 18px)), calc(var(--sf-room) - 178px));
+  padding: 8px 8px 10px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fff8df, #faefd2 35%, #f2dfb9); /* design-lint-ignore: game art */
+  box-shadow: 0 2px 5px rgb(3 8 14 / 0.6); /* design-lint-ignore: game art */
+  color: #101c33; /* design-lint-ignore: game art */
+}
+.sf-card::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: calc(50% - 41px);
+  width: 82px;
+  height: 14px;
+  border-radius: 2px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.25), transparent 30% 60%, rgb(10 24 38 / 0.5)), /* design-lint-ignore: game art */
+    linear-gradient(90deg, #30495c, #8ba9b7 8%, #cbeaf5 24%, #f8fdfd 41%, #82a2b2 57%, #31495d 78%, #7f9fb0 98%, #41596b); /* design-lint-ignore: game art */
+  box-shadow: 0 1.5px 2px rgb(10 24 38 / 0.6); /* design-lint-ignore: game art */
+}
+.sf-clue {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--sf-grid);
+  align-items: center;
+  justify-items: center;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--sf-type);
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sf-clue::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgb(146 104 62 / 0.52) 0 4px, transparent 4px 7px); /* design-lint-ignore: game art */
+}
+/* One column: the dials and the answer stand centred together, as drawn. */
+.sf-card[data-cols="1"] { --sf-grid: 64px 56px 64px 1fr; --sf-ring: 39px; --sf-type: 27px; }
+.sf-card[data-cols="2"] { --sf-grid: 32px 32px 32px 1fr; --sf-ring: 31px; --sf-type: 21px; column-gap: 9px; }
+.sf-card[data-cols="1"] .sf-clue { padding: 0 9px 0 max(0px, calc(50% - 169px)); }
+.sf-card[data-cols="2"] .sf-clue { padding: 0 0 0 max(0px, calc(50% - 83.75px)); }
+.sf-card[data-cols="2"] .sf-clue > .sf-answer { translate: 3.3px 0; }
+.sf-card[data-tight] { --sf-ring: 31px; --sf-type: 22px; }
+.sf-ring {
+  display: inline-grid;
+  place-items: center;
+  width: var(--sf-ring);
+  height: var(--sf-ring);
+  border: 1px solid #5a4632; /* design-lint-ignore: game art */
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.5px rgb(90 70 50 / 0.85); /* design-lint-ignore: game art */
+  background: #fff9e8; /* design-lint-ignore: game art */
+  font-size: calc(var(--sf-ring) * 0.58);
+  font-weight: 800;
+  line-height: 1;
+}
+.sf-words {
+  --sf-ring: 27px;
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 17px;
+}
+.sf-answer {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  word-spacing: 0.14em;
+}
+.sf-answer[data-word] { font-size: calc(var(--sf-type) * 0.78); word-spacing: 0; }
+.sf-clue[data-broken] { color: #a3201c; } /* design-lint-ignore: game art */
+.sf-clue[data-broken] .sf-ring { border-color: #a3201c; } /* design-lint-ignore: game art */
+.sf-broken {
+  position: absolute;
+  left: -4px;
+  font-size: 13px;
+  font-weight: 900;
+}
+button.sf-clue {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button.sf-clue:disabled { cursor: default; }
+.sf-key {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 55px;
+  height: 34px;
+  border-radius: 4.5px;
+  background:
+    linear-gradient(90deg, #93a2ab, #7c8d98) 5px 0.6px / calc(100% - 10px) 1.2px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(#93a2ab, #93a2ab) 0.8px 5px / 1.1px 60% no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(180deg, #6b7c87, #4b5d68 42%, #2c3a45 90%, #1b2630); /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 0.6px rgb(20 30 40 / 0.7), 0 2px 2.5px rgb(74 52 26 / 0.5); /* design-lint-ignore: game art */
+}
+.sf-key > svg { filter: drop-shadow(0 1px 0.8px rgb(6 12 20 / 0.7)); } /* design-lint-ignore: game art */
+button.sf-clue:active:not(:disabled) .sf-key { translate: 0 1.5px; }
+button.sf-clue[data-opening] .sf-key > svg { rotate: 90deg; transition: rotate 180ms ease-out; }
+.sf-clue[data-known] .sf-answer { animation: sf-open 240ms cubic-bezier(0.3, 1.5, 0.5, 1) 1; }
+@keyframes sf-open {
+  from { scale: 1 0.2; opacity: 0.2; }
+}
+/* Expert's link: the clue that must be open first, joined to its padlock. */
+.sf-link {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sf-link > svg { position: absolute; top: calc(50% - 22px); left: calc(50% - 41px); overflow: visible; }
+.sf-link path { fill: none; stroke: #8f5a2e; stroke-width: 1.8; } /* design-lint-ignore: game art */
+.sf-link circle { fill: #8f5a2e; } /* design-lint-ignore: game art */
+
+/* ------------------------------------------------------------------ the door */
+.sf-vault {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, #506473, #465866 12%, #32414f 28%, #1f2c36 49%, #2b3945 66%, #3f505f 95%, #445564) 5px 4px / calc(100% - 10px) calc(100% - 8px) no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(90deg, #1c2b3c, #4f6776 8%, #a7c7d4 15%, #e4f6fb 31%, #f1fcfd 38%, #92b0bd 53%, #426478 68%, #243b4f 79%, #5e7e90 89%, #98c2d3); /* design-lint-ignore: game art */
+  box-shadow:
+    inset 0 0 0 0.6px rgb(12 24 38 / 0.7), /* design-lint-ignore: game art */
+    0 3px 6px rgb(2 6 12 / 0.55); /* design-lint-ignore: game art */
+}
+.sf-vault::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.6px solid #142031; /* design-lint-ignore: game art */
+  border-radius: 7px;
+  pointer-events: none;
+}
+.sf-screw {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(155deg, #f2f3f5, #c3c5cd 48%, #8f929e); /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 0.6px rgb(24 36 48 / 0.55); /* design-lint-ignore: game art */
+}
+.sf-screw::after {
+  content: "";
+  position: absolute;
+  inset: 2.4px 1px;
+  background: #1b2836; /* design-lint-ignore: game art */
+  rotate: -36deg;
+}
+.sf-screw[data-corner^="t"] { top: 7px; }
+.sf-screw[data-corner^="b"] { bottom: 7.4px; }
+.sf-screw[data-corner$="l"] { left: 7px; }
+.sf-screw[data-corner$="r"] { right: 7px; }
+.sf-drums {
+  position: absolute;
+  inset: 0 12px;
+  display: grid;
+  grid-template-columns: repeat(var(--sf-n), minmax(0, 1fr));
+  gap: 5.3px;
+}
+.sf-dial { position: relative; min-width: 0; }
+.sf-dial > .sf-number {
+  position: absolute;
+  top: 9px;
+  right: 0;
+  left: 0;
+  color: white;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+.sf-drum {
+  position: absolute;
+  top: 60px;
+  right: 0;
+  bottom: 57px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 5px;
+  background:
+    linear-gradient(135deg, transparent calc(50% - 0.65px), rgb(212 192 168 / 0.68) calc(50% - 0.65px) calc(50% + 0.65px), transparent calc(50% + 0.65px)) 0 0 / 7px 7px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(rgb(212 192 168 / 0.68), rgb(212 192 168 / 0.68)) 100% 0 / calc(100% - 6px) 1.2px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(180deg, rgb(212 192 168 / 0.68), rgb(255 240 206 / 0.6) 70%, transparent) 0 6px / 1.2px 80% no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(135deg, transparent calc(50% - 0.6px), rgb(44 30 10 / 0.42) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)) 100% 100% / 6.5px 6.5px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(90deg, transparent calc(100% - 2px), rgb(60 40 12 / 0.35)), /* design-lint-ignore: game art */
+    linear-gradient(180deg, #7c6743, #7f6945 1.4px, #8a744b 6%, #d6b26c 25%, #fdeebb 50%, #fbecb8 52%, #d4b26d 73%, #a3864c 85%, #5a4622 97%, #3a2c18); /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 0.8px rgb(24 30 34 / 0.9), 0 1.4px 0 0.4px #3a2b17, 0 3px 0 0.4px #3f2d14, 0 5px 5px rgb(4 8 14 / 0.4); /* design-lint-ignore: game art */
+  color: #0e1b33; /* design-lint-ignore: game art */
+  font-size: var(--sf-digit, 36px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sf-drums[data-many] { --sf-digit: 30px; }
+.sf-drum[data-keyed] { box-shadow: 0 0 0 2.4px #ffe08a, 0 4px 5px rgb(4 8 14 / 0.4); } /* design-lint-ignore: game art */
+[data-lb="safe"] .sf-dial > .sf-arrow.sf-arrow {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  height: 57px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #ffcf5e; /* design-lint-ignore: game art */
+  touch-action: manipulation;
+}
+[data-lb="safe"] .sf-dial > .sf-arrow[aria-label="Up"] { top: 2px; align-items: flex-start; padding-top: 31px; }
+[data-lb="safe"] .sf-dial > .sf-arrow[aria-label="Down"] { bottom: 0; align-items: flex-start; padding-top: 11px; }
+[data-lb="safe"] .sf-dial > .sf-arrow:active { color: #fff2c4; } /* design-lint-ignore: game art */
+[data-lb="safe"] .sf-dial > .sf-arrow svg.sf-chevron { width: 22px; height: 12px; }
+.sf-say {
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  left: 0;
+  margin: 0;
+  color: #fbd580; /* design-lint-ignore: game art */
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+.sf-say[data-asked] { animation: sf-say 320ms ease-out 1; }
+@keyframes sf-say {
+  30% { scale: 1.09; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-clue[data-known] .sf-answer,
+  .sf-say[data-asked] { animation: none; }
+}
+
+/* ------------------------------------------------------------------ the answer screen and the intro's still */
+.sf-mini {
+  display: grid;
+  grid-template-columns: repeat(var(--sf-n), 50px);
+  gap: 5px;
+  padding: 6px 10px 11px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #506473, #32414f 30%, #1f2c36 55%, #445564); /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 1.6px #142031, 0 0 0 3.2px #9ab8c6; /* design-lint-ignore: game art */
+  font-family: var(--jz-font, inherit);
+}
+.sf-mini-drum { display: grid; gap: 4px; justify-items: stretch; }
+.sf-mini small { color: white; font-size: 13px; font-weight: 800; line-height: 15px; text-align: center; }
+.sf-mini .sf-drum { position: relative; inset: auto; height: 72px; --sf-digit: 28px; }
+.sf-mini[data-small] { grid-template-columns: repeat(var(--sf-n), 44px); }
+.sf-mini[data-small] .sf-drum { height: 46px; --sf-digit: 24px; }
+.sf-card[data-still] {
+  height: auto;
+  grid-template-rows: none;
+  grid-auto-rows: 38px;
+  width: 100%;
+}
+.sf-card[data-still]::before { content: none; }
+.sf-card[data-still][data-cols="2"] { grid-auto-rows: 27px; padding: 5px 8px 7px; --sf-ring: 22px; --sf-type: 16px; --sf-grid: 28px 22px 28px 1fr; }
+ul.sf-card { width: 100%; max-width: 340px; margin: 0 auto; list-style: none; }
+.sf-clue[data-sealed] > * { opacity: 0.45; }
+/* The code, the tries and the clues are as tall as they are: held to the space left, they ran over the figures below. */
+.logic-reveal > .sf-reveal { flex: 1 0 auto; container-type: normal; }
+.sf-note { margin: 0; color: var(--jz-text-2, var(--jz-text)); font-size: 13px; font-weight: 600; text-align: center; }
+
+/* ------------------------------------------------------------------ the box: the lock's brass record behind its shutters */
+.sfp {
+  position: relative;
+  width: 300px;
+  height: 302px;
+  padding: 16px;
+  border-radius: 13px;
+  background: linear-gradient(115deg, #2c4155, #5f7e95 22%, #2c4257 44%, #1c2e42 62%, #56748b 84%, #2a4056); /* design-lint-ignore: game art */
+  box-shadow:
+    inset 0 0 0 1.4px #182838, /* design-lint-ignore: game art */
+    inset 0 0 0 3px #7d9ab0, /* design-lint-ignore: game art */
+    inset 0 0 0 11px rgb(30 48 66 / 0.35), /* design-lint-ignore: game art */
+    0 0 0 1px rgb(8 16 26 / 0.7), /* design-lint-ignore: game art */
+    0 7px 14px rgb(2 6 12 / 0.55); /* design-lint-ignore: game art */
+  font-family: var(--jz-font, inherit);
+}
+.sfp :is(p, ul) { margin: 0; padding: 0; list-style: none; }
+.sfp i { display: block; }
+.sfp-plate {
+  position: relative;
+  width: 268px;
+  height: 270px;
+  overflow: hidden;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(180deg, rgb(255 255 255 / 0.07) 0 1px, transparent 1px 3px), /* design-lint-ignore: game art */
+    linear-gradient(132deg, #fae097, #f0cb78 16%, #cf9a4d 31%, #f3d587 44%, #fbe8a5 53%, #e0b05c 63%, #b9782f 76%, #ad6b2b); /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 4px #111d2b; /* design-lint-ignore: game art */
+  color: #2a1a10; /* design-lint-ignore: game art */
+}
+.sfp-plate::before {
+  content: "";
+  position: absolute;
+  inset: 5.5px;
+  border: 2px solid rgb(158 104 44 / 0.5); /* design-lint-ignore: game art */
+}
+.sfp-screw {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, transparent 42%, #0d1826 42% 58%, transparent 58%), linear-gradient(180deg, #6d8494, #3e5464); /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 1px rgb(40 24 10 / 0.7); /* design-lint-ignore: game art */
+}
+.sfp-screw[data-corner^="t"] { top: 9px; }
+.sfp-screw[data-corner^="b"] { bottom: 9px; }
+.sfp-screw[data-corner$="l"] { left: 9px; }
+.sfp-screw[data-corner$="r"] { right: 9px; }
+.sfp-score {
+  position: absolute;
+  top: 10px;
+  left: 55px;
+  width: 157px;
+  height: 64px;
+  border: 3px solid #d59d41; /* design-lint-ignore: game art */
+  border-radius: 7px;
+  background: linear-gradient(180deg, #20201f, #1c2c42 48%, #152b49 56%, #0c1524); /* design-lint-ignore: game art */
+  color: #ffdf8a; /* design-lint-ignore: game art */
+  text-align: center;
+}
+.sfp-score > strong {
+  font-size: 53px;
+  font-weight: 900;
+  line-height: 59px;
+  font-variant-numeric: tabular-nums;
+}
+.sfp-score[data-words] > strong { font-size: 19px; }
+.sfp-dials {
+  position: absolute;
+  top: 83px;
+  left: 14px;
+  display: flex;
+  justify-content: center;
+  width: 240px;
+}
+.sfp-dials > li { display: grid; justify-items: center; width: 74px; margin: 0; }
+.sfp[data-parts="2"] .sfp-dials > li { width: 112px; }
+.sfp[data-parts="4"] .sfp-dials > li { width: 60px; }
+.sfp-dials > li > b {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 1.5px;
+  border: 6px solid transparent;
+  border-radius: 50%;
+  background:
+    linear-gradient(#1b283a, #1b283a) padding-box, /* design-lint-ignore: game art */
+    repeating-conic-gradient(rgb(96 54 14 / 0.6) 0 2deg, transparent 2deg 15deg) border-box, /* design-lint-ignore: game art */
+    conic-gradient(#ffe9a6, #e0a03f 14%, #b36a22 26%, #f3c766 40%, #ffe9a6 50%, #e0a03f 64%, #b36a22 76%, #f3c766 90%, #ffe9a6) border-box; /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 2px #71461a; /* design-lint-ignore: game art */
+  color: #ffe08e; /* design-lint-ignore: game art */
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sfp[data-parts="4"] .sfp-dials > li > b { width: 51px; height: 51px; border-width: 5px; font-size: 17px; }
+.sfp-dials > li > b > i { font-style: normal; }
+/* A fact in words ("75 s of 75") sits in a long window of the same brass. */
+.sfp-dials > li > b[data-fact] {
+  width: auto;
+  height: 40px;
+  margin-block: 11.5px;
+  padding-inline: 5px;
+  border-width: 5px;
+  border-radius: 20px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.sfp-dials > li > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 27px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 13px;
+  text-align: center;
+}
+.sfp[data-parts="4"] .sfp-dials > li > span { font-size: 12px; }
+.sfp-dials > li { opacity: 0.55; transition: opacity 160ms ease-out; }
+.sfp-dials > li[data-in] { opacity: 1; }
+.sfp-line {
+  position: absolute;
+  top: 173px;
+  left: 25px;
+  width: 218px;
+  height: 34px;
+  border-top: 2px solid #a5662c; /* design-lint-ignore: game art */
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 37px;
+  text-align: center;
+  white-space: nowrap;
+}
+.sfp-button {
+  position: absolute;
+  top: 210px;
+  left: 60px;
+  width: 148px;
+  height: 45px;
+  border: 0;
+  border-radius: 4.5px;
+  background: linear-gradient(180deg, #46525e, #1c2a3a 45%, #0c1728); /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 1px #16212e, inset 0 0 0 2.2px #6f818e, 0 3px 4px rgb(60 32 8 / 0.6); /* design-lint-ignore: game art */
+  color: #ffeaa8; /* design-lint-ignore: game art */
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.sfp :is(.sfp-line, .sfp-button) { opacity: 0; visibility: hidden; transition: opacity 200ms ease-out; }
+.sfp :is(.sfp-line, .sfp-button)[data-in] { opacity: 1; visibility: visible; }
+.sfp-shutter {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: -3px;
+  width: 137px;
+  background:
+    repeating-linear-gradient(90deg, rgb(160 186 204 / 0.38) 0 1px, transparent 1px 10px), /* design-lint-ignore: game art */
+    linear-gradient(100deg, #2f465b, #4f6d85 45%, #5d7b92 70%, #3a5268); /* design-lint-ignore: game art */
+  box-shadow: 0 0 5px 1px rgb(20 12 4 / 0.6); /* design-lint-ignore: game art */
+  /* Parted by 0.35 s, when the score starts to count (roundEnd/timing.ts). */
+  transition: translate 340ms cubic-bezier(0.4, 0, 0.3, 1) 40ms;
+}
+.sfp-shutter[data-right] { right: -3px; left: auto; }
+.sfp[data-open] .sfp-shutter { translate: -146px 0; }
+.sfp[data-open] .sfp-shutter[data-right] { translate: 146px 0; }
+.sfp-bolt {
+  position: absolute;
+  left: -6px;
+  width: 9px;
+  height: 26px;
+  border-radius: 1.5px;
+  background: #2c4056; /* design-lint-ignore: game art */
+}
+.sfp-bolt[data-side="r"] { right: -6px; left: auto; }
+.sfp-bolt > i {
+  position: absolute;
+  top: 2px;
+  left: 8px;
+  width: 142px;
+  height: 22px;
+  border-radius: 0 2.5px 2.5px 0;
+  background: linear-gradient(180deg, #4a6478, #a9c2d2 24%, #dcebf4 42%, #8fabbd 66%, #3b5569); /* design-lint-ignore: game art */
+  box-shadow: 0 2px 3px rgb(6 12 20 / 0.5); /* design-lint-ignore: game art */
+  transition: width 300ms cubic-bezier(0.4, 0, 0.3, 1);
+}
+.sfp-bolt[data-side="r"] > i { right: 8px; left: auto; border-radius: 2.5px 0 0 2.5px; }
+.sfp[data-open] .sfp-bolt > i { width: 29px; }
+.sfp[data-ready] .sfp-bolt > i { width: 11px; }
+.sfp[data-still] * { transition: none; }

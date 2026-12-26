@@ -12,9 +12,10 @@ export const INTRO_EXAMPLE_SEED = 0x1d7e0001;
 /**
  * Banked games whose fixed intro example is the live deal at the example seed, not the bank's first board, so it carries
  * the stamps rooms deal: Skid, Chroma Lines and Tessellate (puzzle polish, 3 Nov 2026) and Lamplighter (the Logic
- * overhaul's intro demo, 15 Nov 2026: the bank's board had no notesRev).
+ * overhaul's intro demo, 15 Nov 2026: the bank's board had no notesRev), and Polypotions (22 Dec 2026: the bank's board is the one before
+ * tubesRev 4, whose demo the intro stops).
  */
-export const LIVE_INTRO_EXAMPLE_TYPES: ReadonlySet<string> = new Set(["iceslide", "flow", "blockparty", "lightup"]);
+export const LIVE_INTRO_EXAMPLE_TYPES: ReadonlySet<string> = new Set(["iceslide", "flow", "blockparty", "lightup", "tubes"]);
 /** The solved state holds this long before the loop restarts. */
 export const PUZZLE_DEMO_HOLD_MS = 1500;
 export const PUZZLE_DEMO_MAX_CHARS = 400_000;

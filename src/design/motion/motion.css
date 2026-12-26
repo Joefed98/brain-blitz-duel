@@ -1,0 +1,118 @@
+/*
+ * The page motion kit (24 Dec 2026; src/design/motion/README.md). How a screen, a dialog and a list arrive. Transform and
+ * opacity only, so nothing moves in layout, and nothing here ever takes a tap.
+ *
+ * `data-motion` names the move: `fade`, `forward`, `back`, `rise` (and the exits `sink`, `out`). A page's move is set by
+ * PageMotion.ts as its column arrives; a dialog's by useDialogMotion; a screen may write `data-motion="fade"` itself.
+ * An arriving page starts part visible, so the screen never goes black between two pages.
+ *
+ * The times. Nothing a player repeats runs past 250 ms, except the bottom sheets' own 280 ms (Joe, 24 Dec 2026: the
+ * agreed figure for sheets and the game tile's flight), which `rise` shares.
+ */
+:root {
+  --motion-fade: 140ms;
+  --motion-forward: 200ms;
+  --motion-back: 160ms;
+  --motion-rise: var(--jz-dur-sheet-in);
+  --motion-sink: var(--jz-dur-sheet-out);
+  --motion-settle: 160ms;
+  --motion-settle-step: 20ms;
+  --motion-shift: 16px;
+  --motion-ease: var(--jz-ease-out);
+}
+
+@keyframes motion-fade {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+@keyframes motion-forward {
+  from { opacity: 0.4; transform: translateX(var(--motion-shift)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-back {
+  from { opacity: 0.4; transform: translateX(calc(-1 * var(--motion-shift))); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-scrim {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes motion-rise {
+  from { transform: translateY(calc(100% + var(--motion-shift))); }
+  to { transform: none; }
+}
+
+/* `backwards`, never `both`: once a move is over the element carries no transform, so a fixed or sticky child is placed
+   by the screen again. */
+[data-motion="fade"] {
+  animation: motion-fade var(--motion-fade) var(--motion-ease) backwards;
+}
+[data-motion="forward"] {
+  animation: motion-forward var(--motion-forward) var(--motion-ease) backwards;
+}
+[data-motion="back"] {
+  animation: motion-back var(--motion-back) var(--motion-ease) backwards;
+}
+
+/* A page's move, over (pageMotion.ts). */
+[data-motion="done"] {
+  animation: none;
+}
+
+/* While a page arrives from 16 px to the right it is clipped, so the document never grows sideways. `clip`, not `hidden`, makes no
+   scroll box, so sticky and fixed parts stay where they are. */
+:has(> [data-shell-column][data-motion="forward"]) {
+  overflow-x: clip;
+}
+
+/* A dialog drawn as a scrim holding its panel: the scrim fades, the panel comes up from the bottom, as the sheets do. */
+[data-motion="rise"] {
+  animation: motion-scrim var(--motion-rise) var(--motion-ease) backwards;
+}
+[data-motion="rise"] > * {
+  animation: motion-rise var(--motion-rise) var(--motion-ease) backwards;
+}
+/* The way out, on a dialog's leaving copy only (useDialogMotion, which removes it): the way in played backwards, so the
+   curve is written backwards too (ease-out in reverse is the sheets' ease-in). */
+[data-motion="sink"] {
+  animation: motion-scrim var(--motion-sink) ease-out reverse both;
+}
+[data-motion="sink"] > * {
+  animation: motion-rise var(--motion-sink) ease-out reverse both;
+}
+[data-motion="out"] {
+  animation: motion-scrim var(--motion-fade) ease-out reverse both;
+}
+
+/*
+ * A list, or a screen's sections, settling in (useSettle, or `data-motion-settle` beside an existing useMomentEnter): 20 ms
+ * apart, over within 240 ms. The room's footer (Continue, Play again) and anything marked `data-motion-still` take no part:
+ * they are there, whole, from the first frame.
+ */
+[data-motion-settle][data-moment-enter] > * {
+  animation: moment-rise var(--motion-settle) var(--motion-ease) backwards;
+}
+[data-motion-settle][data-moment-enter="fade"] > * {
+  animation-name: moment-fade;
+}
+[data-motion-settle][data-moment-enter] > :nth-child(1) { animation-delay: 0ms; }
+[data-motion-settle][data-moment-enter] > :nth-child(2) { animation-delay: var(--motion-settle-step); }
+[data-motion-settle][data-moment-enter] > :nth-child(3) { animation-delay: calc(2 * var(--motion-settle-step)); }
+[data-motion-settle][data-moment-enter] > :nth-child(4) { animation-delay: calc(3 * var(--motion-settle-step)); }
+[data-motion-settle][data-moment-enter] > :nth-child(n + 5) { animation-delay: calc(4 * var(--motion-settle-step)); }
+[data-motion-settle][data-moment-enter] > :is([data-room-footer], [data-motion-still], [data-podium-actions], [data-practice-reveal-actions]):nth-child(n) {
+  animation: none;
+}
+
+/* Battery saver and Reduce Motion: no motion, everything in place at once. */
+[data-battery-saver] :is([data-motion], [data-motion="rise"] > *) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-motion],
+  [data-motion="rise"] > *,
+  [data-motion="sink"] > *,
+  [data-motion-settle][data-moment-enter] > :nth-child(n) {
+    animation: none;
+  }
+}

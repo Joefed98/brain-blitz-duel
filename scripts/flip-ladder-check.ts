@@ -43,8 +43,9 @@ import {
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
-import { pinFlipPreLadder } from "../src/lib/duel/arcade.server";
-import { DEAL_PINS } from "../src/lib/duel/dealEra";
+import { pinFlipPreCave, pinFlipPreLadder } from "../src/lib/duel/arcade.server";
+import { CAVE_LEVELS, GATE_BED, GATE_CRUMBLE, GATE_STEP, GATE_TRIPLE } from "../src/lib/arcade/flipCave";
+import { DEAL_PINS, setDealPin } from "../src/lib/duel/dealEra";
 import { FLIP_LADDER_DEALS } from "../src/lib/duel/flipLadderDeals.server";
 import { FLIP_LEVEL_DEALS } from "../src/lib/duel/flipLevelDeals.server";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
@@ -68,6 +69,9 @@ const ok = (cond: unknown, label: string) => {
 const section = (s: string) => console.log(s);
 const full = process.env["CHECKS_FULL"] === "1";
 const LEVELS = FLIP_LADDER_LEVELS;
+// Rooms deal flipRev 16 since 22 Dec 2026; this check reads the deals before it.
+pinFlipPreCave(true);
+setDealPin("flipPreCorridor", true); // flipRev 15 (the corridor): flipRev 13 and 14 are the deals before it
 const loose = (p: PuzzleData) => p as unknown as { seed: number; flipRev?: number; level?: string };
 const t0 = Date.now();
 
@@ -133,8 +137,9 @@ section("3. The level rules as dealt");
   for (const level of LEVELS) {
     const r = R[level];
     const settings = gameLevelSettings<Record<string, unknown>>("flip", level)!;
-    const mirror = { speedStart: r.speedStart, speedStep: r.speedStep, stepTicks: r.stepTicks, speedCap: r.speedCap, moversFrom: r.moversFrom, sweetTicks: r.sweetTicks, sweetSpots: r.sweetSeconds.length, crashCost: r.crashCost, sweetsFull: r.sweetsFull, coreFull: r.coreFull, doublesFull: r.doublesFull, streakFull: r.streakFull };
-    ok(JSON.stringify(Object.entries(settings).sort()) === JSON.stringify(Object.entries(mirror).sort()), `${level}: gameLevels.ts mirrors the sim's FLIP_V14_LEVEL_RULES`);
+    const cave = CAVE_LEVELS[level];
+    const mirror = { row: cave.row, twoClear: cave.wide, changes: cave.mix[GATE_STEP]! + 2 * cave.mix[GATE_TRIPLE]!, beds: cave.mix[GATE_BED], crumbling: cave.mix[GATE_CRUMBLE], gold: cave.gold };
+    ok(JSON.stringify(Object.entries(settings).sort()) === JSON.stringify(Object.entries(mirror).sort()), `${level}: gameLevels.ts mirrors the dealt stamp's CAVE_LEVELS`);
     const seed = FLIP_LADDER_DEALS[level][0]!;
     const g = flipGameFor(FLIP_REV_LADDER, level);
     const st = g.init(seed);

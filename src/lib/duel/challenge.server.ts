@@ -23,6 +23,7 @@ import {
   retiredClosed,
   attemptsIn,
   attemptView,
+  boardAttemptsIn,
   createAsyncRoom,
   importFinishedAttempt,
   resultsOf,
@@ -76,7 +77,7 @@ import type {
   RoundResultRow,
   StoredPuzzleType,
 } from "./types";
-import { dbError } from "./dbError";
+import { dbError, orThrow } from "./dbError";
 import type { Db } from "@/lib/data/db.server";
 import { readAsyncPrivate, readAsyncRoomResults, readAsyncRoundResults, readAttempt } from "@/lib/data/async.server";
 import {
@@ -283,74 +284,23 @@ export async function createChallenge(
   return { ok: true, code: meta.code, roomId: room.id };
 }
 
+/** Every player of a room's game: anyone who answered a round, and anyone still in it. */
+const copiedPlayers = (players: readonly DuelPlayerRow[], results: readonly RoundResultRow[]) =>
+  players.filter((p) => p.status !== "left" || results.some((r) => r.player_slot === p.player_slot));
+
 /**
- * Makes (or finds) the challenge for a finished room's game: the room's own stored puzzles, and every
- * player of that room as a finished attempt with their stored results (copied, never regraded), so
- * friends play the same set against them. Any player of the room may ask; one challenge per game
- * (a second ask, from anyone in it, gets the same code).
+ * Copies a finished room's players and their stored results into its challenge (never regraded). Asking again finishes
+ * a copy that stopped part way and leaves whole ones alone (importFinishedAttempt).
  */
-export async function createChallengeFromRoom(
+async function copyRoomPlayers(
   client: Db,
-  userId: string,
-  duelId: string,
+  stored: AsyncRoomRow,
+  people: readonly DuelPlayerRow[],
+  puzzles: readonly PuzzleData[],
+  results: readonly RoundResultRow[],
   nowMs: number,
-): Promise<{ ok: true; code: string; roomId: string; created: boolean } | Fail> {
-  const { data: duel } = await readRoom(client, duelId);
-  if (!duel) return { ok: false, message: "That room no longer exists." };
-  const room: DuelRow = duel;
-  if (room.status !== "finished") return { ok: false, message: "Finish the game first." };
-  const { data: playerRows } = await readPlayers(client, room.id, { ordered: false });
-  const players = ((playerRows ?? []) as DuelPlayerRow[]).sort(
-    (a, b) => a.player_slot - b.player_slot,
-  );
-  if (!players.some((p) => p.user_id === userId))
-    return { ok: false, message: "Only this room’s players can do that." };
-  const gameIndex = gameIndexOf(room);
-  const { data: existing } = await readChallengeFromRoomGame(client, room.id, gameIndex);
-  if (existing)
-    return {
-      ok: true,
-      code: (existing as ChallengeRow).code,
-      roomId: (existing as ChallengeRow).room_id,
-      created: false,
-    };
-
-  const order = room.round_order ?? [];
-  const pub = (room.puzzles_public ?? []) as PuzzleData[];
-  if (
-    !pub.length ||
-    pub.length !== (room.round_count || order.length) ||
-    // No challenge from a room that included a retired game (catalogue.ts isPlayable, 13 Nov 2026).
-    !pub.every((p) => isPlayable(p.type))
-  )
-    return { ok: false, message: "This game can’t be turned into a challenge." };
-  if ((await challengesMadeLastHour(client, userId, nowMs)) >= CHALLENGE_CREATE_PER_HOUR)
-    return { ok: false, message: "That’s a lot of challenges. Try again in a while." };
-  const priv = (await readPrivatePuzzles(client, room.id)).data;
-  const puzzles = pub.map((p, i) => mergePuzzle(p, priv[i]));
-  const { data: resultRows } = await readRoomResults(client, room.id);
-  const results: RoundResultRow[] = resultRows ?? [];
-  const seed =
-    Number((room as unknown as { seed?: number }).seed ?? newRoomSeed()) || newRoomSeed();
-
-  const { room: stored, meta } = await storeChallenge(client, {
-    userId,
-    seed,
-    puzzles,
-    nowMs,
-    source: "room",
-    sourceDuelId: room.id,
-    sourceGameIndex: gameIndex,
-    // A room saved with settings lists its categories (Arcade for any arcade group), as older rooms do.
-    categories: isSettingsRoom(room.selected_categories)
-      ? readRoomSettings(room.selected_categories).categories
-      : (room.selected_categories ?? []),
-  });
-  // Every player of the game: anyone who answered a round, and anyone still in it.
-  const imported = players.filter(
-    (p) => p.status !== "left" || results.some((r) => r.player_slot === p.player_slot),
-  );
-  for (const [index, player] of imported.entries()) {
+): Promise<void> {
+  for (const [index, player] of people.entries()) {
     const rounds = puzzles.map((puzzle, i) => {
       const row = results.find(
         (r) => r.player_slot === player.player_slot && r.round_number === i + 1,
@@ -391,6 +341,79 @@ export async function createChallengeFromRoom(
       nowMs + index,
     );
   }
+}
+
+/**
+ * Makes (or finds) the challenge for a finished room's game: the room's own stored puzzles, and every
+ * player of that room as a finished attempt with their stored results (copied, never regraded), so
+ * friends play the same set against them. Any player of the room may ask; one challenge per game
+ * (a second ask, from anyone in it, gets the same code).
+ */
+export async function createChallengeFromRoom(
+  client: Db,
+  userId: string,
+  duelId: string,
+  nowMs: number,
+): Promise<{ ok: true; code: string; roomId: string; created: boolean } | Fail> {
+  const duel = orThrow(await readRoom(client, duelId), "challenge");
+  if (!duel) return { ok: false, message: "That room no longer exists." };
+  const room: DuelRow = duel;
+  if (room.status !== "finished") return { ok: false, message: "Finish the game first." };
+  const playerRows = orThrow(await readPlayers(client, room.id, { ordered: false }), "challenge");
+  const players = ((playerRows ?? []) as DuelPlayerRow[]).sort(
+    (a, b) => a.player_slot - b.player_slot,
+  );
+  if (!players.some((p) => p.user_id === userId))
+    return { ok: false, message: "Only this room’s players can do that." };
+  const gameIndex = gameIndexOf(room);
+  const existing = orThrow(await readChallengeFromRoomGame(client, room.id, gameIndex), "challenge");
+  if (existing) {
+    // Made already; a player whose results never got copied in (the call that made it failed part way) is added now.
+    const made = await roomById(client, existing.room_id);
+    if (made) {
+      const results = orThrow(await readRoomResults(client, room.id), "challenge") ?? [];
+      const copied = new Set((await attemptsIn(client, made.id)).filter((a) => a.finished_at).map((a) => a.user_id));
+      const people = copiedPlayers(players, results);
+      if (people.some((p) => !copied.has(p.user_id)))
+        await copyRoomPlayers(client, made, people, made.puzzles_public, results, msOf(made.opens_at));
+    }
+    return { ok: true, code: existing.code, roomId: existing.room_id, created: false };
+  }
+
+  const order = room.round_order ?? [];
+  const pub = (room.puzzles_public ?? []) as PuzzleData[];
+  if (
+    !pub.length ||
+    pub.length !== (room.round_count || order.length) ||
+    // No challenge from a room that included a retired game (catalogue.ts isPlayable, 13 Nov 2026).
+    !pub.every((p) => isPlayable(p.type))
+  )
+    return { ok: false, message: "This game can’t be turned into a challenge." };
+  if ((await challengesMadeLastHour(client, userId, nowMs)) >= CHALLENGE_CREATE_PER_HOUR)
+    return { ok: false, message: "That’s a lot of challenges. Try again in a while." };
+  const priv = orThrow(await readPrivatePuzzles(client, room.id), "challenge");
+  if (priv.length < pub.length)
+    throw dbError({ message: `room ${room.id} has no private half: no challenge made from it` }, "challenge");
+  const puzzles = pub.map((p, i) => mergePuzzle(p, priv[i]));
+  const results: RoundResultRow[] = orThrow(await readRoomResults(client, room.id), "challenge") ?? [];
+  const seed =
+    Number((room as unknown as { seed?: number }).seed ?? newRoomSeed()) || newRoomSeed();
+
+  const { room: stored, meta } = await storeChallenge(client, {
+    userId,
+    seed,
+    puzzles,
+    nowMs,
+    source: "room",
+    sourceDuelId: room.id,
+    sourceGameIndex: gameIndex,
+    // A room saved with settings lists its categories (Arcade for any arcade group), as older rooms do.
+    categories: isSettingsRoom(room.selected_categories)
+      ? readRoomSettings(room.selected_categories).categories
+      : (room.selected_categories ?? []),
+  });
+  const imported = copiedPlayers(players, results);
+  await copyRoomPlayers(client, stored, imported, puzzles, results, nowMs);
   await recordChallengeEvent(client, {
     room_id: stored.id,
     code: meta.code,
@@ -413,7 +436,7 @@ export async function challengeByCode(
 ): Promise<{ room: AsyncRoomRow; meta: ChallengeRow } | null> {
   const room = await roomByKey(client, challengeRoomKey(code));
   if (!room || room.kind !== CHALLENGE_ROOM_KIND) return null;
-  const { data: meta } = await readChallengeByRoom(client, room.id);
+  const meta = orThrow(await readChallengeByRoom(client, room.id), "challenge");
   if (!meta) return null;
   return { room, meta };
 }
@@ -424,7 +447,7 @@ export async function challengeById(
 ): Promise<{ room: AsyncRoomRow; meta: ChallengeRow } | null> {
   const room = await roomById(client, roomId);
   if (!room || room.kind !== CHALLENGE_ROOM_KIND) return null;
-  const { data: meta } = await readChallengeByRoom(client, room.id);
+  const meta = orThrow(await readChallengeByRoom(client, room.id), "challenge");
   return meta ? { room, meta } : null;
 }
 
@@ -460,7 +483,7 @@ export async function challengeInfo(
   const found = await challengeByCode(client, code);
   if (!found) return { found: false };
   const { room, meta } = found;
-  const attempts = await attemptsIn(client, room.id);
+  const attempts = await boardAttemptsIn(client, room);
   let mine = userId ? (attempts.find((a) => a.user_id === userId) ?? null) : null;
   if (mine) mine = (await attemptView(client, room, mine, nowMs)).attempt;
   // A challenge holding a retired game reads as closed (asyncRoom.server.ts retiredClosed); nothing stored changes.
@@ -557,8 +580,7 @@ export async function challengePings(
 ): Promise<number[]> {
   const puzzle = room.puzzles_public[round - 1];
   if (!puzzle) return [];
-  const { data } = await readAsyncRoundResults(client, room.id, round);
-  const rows: AsyncResultRow[] = data ?? [];
+  const rows: AsyncResultRow[] = orThrow(await readAsyncRoundResults(client, room.id, round), "challenge") ?? [];
   const mine = rows.find((r) => r.attempt_id === attempt.id);
   if (!mine || mine.answered || mine.missed) return [];
   const myStart = msOf(mine.started_at);
@@ -607,10 +629,9 @@ function boardRows(
   };
 }
 
-/** The room's private halves, one a round (empty where none is stored). */
+/** The room's private halves, one a round (empty where none is stored). Throws when they can't be read. */
 async function privateHalves(client: Db, roomId: string): Promise<Record<string, unknown>[]> {
-  const { data: secret } = await readAsyncPrivate(client, roomId);
-  return secret ?? [];
+  return orThrow(await readAsyncPrivate(client, roomId), "challenge") ?? [];
 }
 
 /** A board row with its `extra` cut back (lockedExtra) while its round's solution is locked (SolutionLock). */
@@ -641,11 +662,11 @@ export async function challengeRoundBoard(
   const mineRows = await resultsOf(client, attempt.id);
   if (!doneRow(mineRows.find((r) => r.round_number === round)))
     return { ok: false, message: "That round isn’t over yet." };
-  const all = slotted(await attemptsIn(client, room.id));
+  const all = slotted(await boardAttemptsIn(client, room));
   const people = [...earlierThan(all, attempt), all.find((a) => a.id === attempt.id)!].sort(
     (a, b) => a.slot - b.slot,
   );
-  const { data } = await readAsyncRoomResults(client, room.id);
+  const data = orThrow(await readAsyncRoomResults(client, room.id), "challenge");
   const privs = await privateHalves(client, room.id);
   const board = boardRows(room, data ?? [], people, attempt, round);
   // No row carries a field the lock withholds (some extras keep the minimum or the par).
@@ -703,13 +724,13 @@ export async function challengeFinalBoard(
   const { room, meta } = found;
   const fresh = (await attemptFor(client, room.id, attempt.user_id)) ?? attempt;
   const { attempt: current } = await attemptView(client, room, fresh, nowMs);
-  if (!current.finished_at && nowMs < msOf(room.closes_at))
+  // Closed at the end of its week, or early because it holds a game retired since: no more rounds can be played.
+  const closed = nowMs >= msOf(room.closes_at) || retiredClosed(room);
+  if (!current.finished_at && !closed)
     return { ok: false, message: "Finish your rounds first." };
-  const all = slotted(await attemptsIn(client, room.id));
-  const people = all.filter(
-    (a) => a.finished_at !== null || a.id === attempt.id || nowMs >= msOf(room.closes_at),
-  );
-  const { data } = await readAsyncRoomResults(client, room.id);
+  const all = slotted(await boardAttemptsIn(client, room));
+  const people = all.filter((a) => a.finished_at !== null || a.id === attempt.id || closed);
+  const data = orThrow(await readAsyncRoomResults(client, room.id), "challenge");
   const privs = await privateHalves(client, room.id);
   const rows = boardRows(
     room,
@@ -745,6 +766,7 @@ export async function challengeFinalBoard(
       isCreator: attempt.user_id === meta.created_by,
       creatorName: all.find((a) => a.user_id === meta.created_by)?.display_name ?? null,
       expiresAt: msOf(room.closes_at),
+      ...(closed ? { closed } : {}),
     },
   };
 }
@@ -760,14 +782,14 @@ export async function myChallenges(
   codes: readonly string[],
   nowMs: number,
 ): Promise<ChallengeSummary[]> {
-  const { data } = await readChallengesBy(client, userId);
+  const data = orThrow(await readChallengesBy(client, userId), "challenge");
   const metas = new Map<string, ChallengeRow>((data ?? []).map((m) => [m.code, m]));
   for (const code of codes.slice(0, 20)) {
     if (metas.has(code)) continue;
-    const { data: row } = await readChallengeByCode(client, code);
+    const row = orThrow(await readChallengeByCode(client, code), "challenge");
     if (!row) continue;
     // A code the caller didn't make is listed only when the caller has an attempt in it.
-    const { data: attempt } = await readAttempt(client, row.room_id, userId);
+    const attempt = orThrow(await readAttempt(client, row.room_id, userId), "challenge");
     if (attempt) metas.set(code, row);
   }
   const list = [...metas.values()]
@@ -775,7 +797,7 @@ export async function myChallenges(
     .slice(0, 12);
   const out: ChallengeSummary[] = [];
   for (const meta of list) {
-    const attempts = slotted(await attemptsIn(client, meta.room_id));
+    const attempts = slotted(await boardAttemptsIn(client, { id: meta.room_id }));
     const mine = attempts.find((a) => a.user_id === userId);
     out.push({
       code: meta.code,

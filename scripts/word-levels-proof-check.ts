@@ -37,6 +37,10 @@ import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { HUMAN_LIMITS } from "./arcade-skill-bands/human";
 import { witnessOf } from "./word-human-games";
 import { personLine } from "./word-human-solvers";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 let passes = 0;
 const failures: string[] = [];

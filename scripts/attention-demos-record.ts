@@ -50,6 +50,27 @@ async function play(page: Page, game: DemoGame, p: PuzzleData): Promise<void> {
       await page.getByRole("button", { name: /^Submit$/ }).click();
       await pause(1400);
     }
+  } else if (p.type === "spotdiff" && p.painted?.length) {
+    // The painted scenes (spotRev 5 on): each change tapped at its centre on the lower panel, the panel's crop as drawn.
+    const { paintedPictures } = await import("../src/puzzles/doubleTakePaintedStage");
+    const { PAINT_PLAY_H, PAINT_W, PAINT_Y0, PAINT_Y1 } = await import("../src/lib/duel/doubleTakePainted");
+    const pictures = paintedPictures(p);
+    for (const [n, picture] of pictures.entries()) {
+      for (const d of picture.counted) {
+        const box = (await page.locator("[data-game-stage] [data-dt-paint-panel]").last().boundingBox())!;
+        const s = box.width / PAINT_W;
+        const visH = box.height / s;
+        const y0 = Math.max(PAINT_Y0, Math.min(PAINT_Y1 - visH, PAINT_PLAY_H / 2 - visH / 2));
+        const mirrored = (await page.locator("[data-game-stage] [data-dt-paint-panel]").last().getAttribute("data-dt-paint-panel")) === "mirrored";
+        const x = mirrored ? box.width - d.x * s : d.x * s;
+        await page.mouse.click(box.x + x, box.y + (d.y - y0) * s);
+        await pause(800);
+      }
+      if (n < pictures.length - 1) {
+        await page.getByRole("button", { name: /Next picture/ }).first().click({ timeout: 2500 }).catch(() => undefined);
+        await pause(1500);
+      }
+    }
   } else if (p.type === "spotdiff") {
     for (const scene of [0, 1]) {
       const cells = (p.differences ?? []).filter((d) => (d.scene ?? 0) === scene).map((d) => d.cells[0]!);
@@ -74,12 +95,18 @@ async function play(page: Page, game: DemoGame, p: PuzzleData): Promise<void> {
   } else if (p.type === "maze") {
     const cols = p.cols ?? 19;
     const route = p.solution ?? [];
+    const board = page.locator("[data-game-stage] [data-maze-garden]");
+    const grid = (await board.locator("[data-maze-board]").boundingBox())!;
+    const rows = p.cells.length / cols;
+    const at = (cell: number) => [grid.x + (((cell % cols) + 0.5) * grid.width) / cols, grid.y + ((Math.floor(cell / cols) + 0.5) * grid.height) / rows] as const;
+    // One finger down on the marble, drawn along the route a cell at a time: a shut gate holds the marble until it opens.
+    await page.mouse.move(...at(route[0]!));
+    await page.mouse.down();
     for (let i = 1; i < route.length; i++) {
-      const d = route[i]! - route[i - 1]!;
-      const name = d === -cols ? "Up" : d === cols ? "Down" : d === -1 ? "Left" : "Right";
-      await page.getByRole("button", { name, exact: true }).click();
-      await pause(110);
+      await page.mouse.move(...at(route[i]!));
+      for (let w = 0; w < 200 && (await board.getAttribute("data-maze-head")) !== String(route[i]); w++) await pause(25);
     }
+    await page.mouse.up();
   } else if (p.type === "bomb") {
     const { decodeBombActions, isCut, cutIndex } = await import("../src/lib/duel/bomb");
     for (const a of decodeBombActions(p.sequence ?? "")) {
@@ -92,6 +119,9 @@ async function play(page: Page, game: DemoGame, p: PuzzleData): Promise<void> {
     const { sameCard } = await import("../src/lib/duel/pairmatch");
     const done = new Set<number>();
     const cards = page.locator("[data-game-stage] [data-pair-card]");
+    // The board shows face up first (longer on the December rules): taps wait for it to turn.
+    await page.waitForFunction(() => !/Preview/.test(document.querySelector("[data-goal-line]")?.textContent ?? "") && !/Preview/.test((document.querySelector("[data-game-stage]") as HTMLElement | null)?.innerText ?? ""), undefined, { timeout: 15_000 });
+    await pause(400);
     for (let i = 0; i < p.cards.length; i++) {
       if (done.has(i)) continue;
       const j = p.cards.findIndex((c, k) => k !== i && sameCard(c, p.cards[i]));

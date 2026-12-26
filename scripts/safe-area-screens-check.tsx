@@ -26,6 +26,7 @@ import { startSafeAreaServer } from "./safe-area-server";
 import { ONBOARDING_KEY } from "../src/lib/onboarding";
 
 import { DEVICE_INIT, IPHONE11_APP, emulateDevice, type DeviceConfig } from "./device-emulation";
+import { showPracticeSide } from "./practice-side-lib";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
@@ -202,6 +203,7 @@ const ALL_SCREENS: Screen[] = [
     overlay: true,
     go: async (page) => {
       // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): the tile opens the game's page and its Play starts the round (the intro counts down, no Ready).
+      await showPracticeSide(page, "sudoku");
       await page.getByRole("button", { name: "Box Six", exact: true }).first().click();
       await page.locator('[data-game-page-play="sudoku"]').first().click({ timeout: 30_000 });
       await page.locator("[data-game-stage]").first().waitFor({ timeout: 30_000 });
@@ -516,13 +518,16 @@ async function roomPlayHeader(): Promise<{ rows: string[]; geometry: Record<stri
           const a = await page.evaluate(() => {
             const panel = document.querySelector("[data-arena-game]");
             const cut = (el: Element | null) => (el ? (el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 1 : false);
-            const name = panel?.querySelector<HTMLElement>("[data-frame-name]") ?? null;
-            const ctx = panel?.querySelector<HTMLElement>(".game-frame-context-text") ?? null;
+            // Changed under Joe's rule of 24 Dec 2026 (the signed framed game screen, #951): a game in the frame has its name and round on
+            // the frame's board and its timer in the frame's groove; a game still on the plain arena keeps them in the side panel.
+            const framed = panel?.hasAttribute("data-desk-figures") ?? false;
+            const name = panel?.querySelector<HTMLElement>(framed ? ".desk-name" : "[data-frame-name]") ?? null;
+            const ctx = panel?.querySelector<HTMLElement>(framed ? ".desk-sub" : ".game-frame-context-text") ?? null;
             const lines = name ? Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight || "20")) : 0;
             return {
               header: Boolean(document.querySelector("[data-game-frame-header]")),
               timers: document.querySelectorAll("[role='timer']").length,
-              panelTimer: Boolean(panel?.querySelector("[role='timer']")),
+              panelTimer: Boolean((framed ? document.querySelector("[data-desk-groove='timer']") : panel)?.querySelector("[role='timer']")),
               name: name?.textContent?.trim() ?? null,
               nameCut: cut(name) || lines > 2,
               context: ctx?.textContent?.trim() ?? null,
@@ -672,7 +677,7 @@ try {
         // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): a ?game= screen may be on its intro (Ready) by then.
         if (screen.mode === "practice")
           await page
-            .getByRole("button", { name: "Box Six", exact: true })
+            .locator("[data-games-catalogue][data-hydrated]")
             .or(page.getByRole("button", { name: /^Ready/ }))
             .first()
             .waitFor({ timeout: 60_000 });

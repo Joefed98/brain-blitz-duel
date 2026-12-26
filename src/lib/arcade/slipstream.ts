@@ -33,6 +33,11 @@
  * the fastest rival's time, none 8 s after it). Any run that played scores at
  * least 1; no input scores 0.
  *
+ * slipstreamRev 2 (22 Dec 2026, the agreed gameplay decisions; docs/gameplay/games/slipstream.md): the same race and the
+ * same scripted rivals, ranked by finish time alone. The race is 150 (up to 149 by distance until the line) and the finish
+ * time 50 (all of it for crossing before the fastest rival); beating rivals, drafting and slingshots score nothing. Hard
+ * and Expert start with Normal's energy (SLIPSTREAM_V2_TRIAL).
+ *
  * Integer maths only: distances in 1/256 m, speeds in 1/256 m a tick, no floats, no wall clock, the engine's PRNG for
  * the deal. `step` is pure; the rivals' race is a cached pure function of (seed, level).
  */
@@ -41,8 +46,11 @@ import { ARCADE_INPUT_BUTTON, clampInt, inputRange, rngBelow, type ArcadeGame, t
 import { stdEach, stdLine, stdPart, stdScore, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts } from "./cards/cards";
 
-/** slipstreamRev 1: the stamp every dealt round carries. */
+/** slipstreamRev 1: the stamp every round dealt before 22 Dec 2026 carries. */
 export const SLIPSTREAM_REV = 1;
+/** slipstreamRev 2 (22 Dec 2026, the agreed gameplay decisions): ranked by finish time; Normal's energy on Hard and Expert. */
+export const SLIPSTREAM_REV_2 = 2;
+export const SLIPSTREAM_REV_DEALT = SLIPSTREAM_REV_2;
 
 /* ================================ Race ================================ */
 
@@ -151,6 +159,27 @@ export const SLIPSTREAM_LEVELS: Readonly<Record<Level, SlipstreamLevel>> = {
   hard: { cruise: 58, sprint: 84, draftBonus: 7, draftGap: 3 * SS_M + 128, outer: 247, eStart: 500, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [56, 62], rStrength: [-1, 2], rSeg: [130, 260], rAttack16: 4, rAttackV: 73, rKick: [70, 76], rKickM: [160, 260], highCost: 2, swoopPerfect: 512, swoopGood: 1536, swoopTicks: 90, swoopV: 10, coverTicks: 58, coverReach: 10 * SS_M },
   expert: { cruise: 58, sprint: 84, draftBonus: 6, draftGap: 3 * SS_M, outer: 247, eStart: 400, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [57, 62], rStrength: [0, 2], rSeg: [120, 240], rAttack16: 5, rAttackV: 74, rKick: [71, 76], rKickM: [170, 270], highCost: 2, swoopPerfect: 448, swoopGood: 1280, swoopTicks: 80, swoopV: 9, coverTicks: 50, coverReach: 9 * SS_M },
 };
+
+/**
+ * slipstreamRev 2's Trial values, all in one place for Joe's tuning: each level's energy at the start (slipstreamRev 1's
+ * were 700 / 600 / 500 / 400) and how long after the fastest rival the finish time's points last (ticks).
+ */
+export const SLIPSTREAM_V2_TRIAL = {
+  eStart: { easy: 700, normal: 600, hard: 600, expert: 600 } as Readonly<Record<Level, number>>,
+  timeZeroAfter: 8 * 60,
+} as const;
+
+const SLIPSTREAM_LEVELS_V2: Readonly<Record<Level, SlipstreamLevel>> = {
+  easy: { ...SLIPSTREAM_LEVELS.easy, eStart: SLIPSTREAM_V2_TRIAL.eStart.easy },
+  normal: { ...SLIPSTREAM_LEVELS.normal, eStart: SLIPSTREAM_V2_TRIAL.eStart.normal },
+  hard: { ...SLIPSTREAM_LEVELS.hard, eStart: SLIPSTREAM_V2_TRIAL.eStart.hard },
+  expert: { ...SLIPSTREAM_LEVELS.expert, eStart: SLIPSTREAM_V2_TRIAL.eStart.expert },
+};
+
+/** A level's numbers on a revision. */
+export function slipstreamLevelRules(level: Level, rev: number): SlipstreamLevel {
+  return (rev >= SLIPSTREAM_REV_2 ? SLIPSTREAM_LEVELS_V2 : SLIPSTREAM_LEVELS)[level];
+}
 
 /** The level a run was dealt at (absent on a deal = Normal). */
 export function slipstreamLevelOf(level?: Level | null): Level {
@@ -405,12 +434,12 @@ export interface SlipstreamState {
   pops: readonly SlipstreamPop[];
 }
 
-export function slipstreamInit(seed: number, levelName?: Level | null): SlipstreamState {
+export function slipstreamInit(seed: number, levelName?: Level | null, rev: number = SLIPSTREAM_REV): SlipstreamState {
   const level = slipstreamLevelOf(levelName);
-  const lv = SLIPSTREAM_LEVELS[level];
+  const lv = slipstreamLevelRules(level, rev);
   const rivals = slipstreamRivals(seed, level);
   return {
-    rev: SLIPSTREAM_REV,
+    rev,
     ...(level === "normal" ? {} : { level }),
     lv,
     seed,
@@ -655,6 +684,11 @@ export function slipstreamPlace(state: SlipstreamState): number {
   return 1 + ahead;
 }
 
+/** The energy a sprint held from here to the line would use, in the open (display only: the energy bar's mark). */
+export function slipstreamSprintNeed(state: Pick<SlipstreamState, "pos" | "lv">): number {
+  return Math.trunc((Math.max(0, SS_DIST - state.pos) + state.lv.sprint - 1) / state.lv.sprint) * state.lv.sprintCost;
+}
+
 export function popcount(m: number): number {
   let c = 0;
   for (let x = m; x; x &= x - 1) c += 1;
@@ -685,6 +719,28 @@ export const SLIPSTREAM_STD_SPEC: StdSpec = {
   ],
 };
 
+/** slipstreamRev 2: the race 150, the finish time 50. */
+export const SS_V2_RACE_MAX = 150;
+export const SS_V2_TIME_MAX = 50;
+export const SLIPSTREAM_V2_STD_SPEC: StdSpec = {
+  field: "slipstreamRev",
+  rev: SLIPSTREAM_REV_2,
+  parts: [
+    { key: "core", label: "Race", max: SS_V2_RACE_MAX, of: 1, item: "race", how: `all of it for finishing the three laps; short of the line, your share of the distance, up to ${SS_V2_RACE_MAX - 1}` },
+    { key: "time", label: "Finish time", max: SS_V2_TIME_MAX, of: 1, item: "race", how: `on a finish: all of it for crossing before the fastest rival, less for every second after, none ${SLIPSTREAM_V2_TRIAL.timeZeroAfter / 60} seconds behind` },
+  ],
+};
+
+/** The dealt spec of a revision (null for a stamp this build doesn't know). */
+export function slipstreamStdSpecFor(rev: number): StdSpec | null {
+  return rev === SLIPSTREAM_REV ? SLIPSTREAM_STD_SPEC : rev === SLIPSTREAM_REV_2 ? SLIPSTREAM_V2_STD_SPEC : null;
+}
+
+/** slipstreamRev 2's target: the last tick that beats the fastest rival over the line. */
+export function slipstreamTargetTick(state: Pick<SlipstreamState, "rivals">): number {
+  return state.rivals.first - 1;
+}
+
 /** Tenths of a second as "41.3 s" (integer maths). */
 export function slipstreamSeconds(ticks: number): string {
   const tenths = Math.trunc(ticks / 6);
@@ -692,7 +748,17 @@ export function slipstreamSeconds(ticks: number): string {
 }
 
 export function slipstreamStdParts(state: SlipstreamState): StdPart[] | null {
-  if (!state || state.rev !== SLIPSTREAM_REV) return null;
+  if (!state) return null;
+  if (state.rev === SLIPSTREAM_REV_2) {
+    const done = state.ended === 1;
+    const target = slipstreamTargetTick(state);
+    const metres = Math.trunc(clampInt(state.pos, 0, SS_DIST) / SS_M);
+    return [
+      stdPart(SLIPSTREAM_V2_STD_SPEC, "core", done ? SS_V2_RACE_MAX : Math.min(SS_V2_RACE_MAX - 1, Math.trunc((clampInt(state.pos, 0, SS_DIST) * (SS_V2_RACE_MAX - 1)) / SS_DIST)), done ? "finished" : `${metres} of ${SS_LAP_M * SS_LAPS} m`),
+      stdPart(SLIPSTREAM_V2_STD_SPEC, "time", done ? stdSpeedInt(SS_V2_TIME_MAX, state.endTick, target, target + SLIPSTREAM_V2_TRIAL.timeZeroAfter) : 0, done ? `${slipstreamSeconds(state.endTick)} (fastest rival ${slipstreamSeconds(state.rivals.first)})` : "not finished"),
+    ];
+  }
+  if (state.rev !== SLIPSTREAM_REV) return null;
   const finished = state.ended === 1;
   const beaten = popcount(state.beaten);
   const speed = finished ? stdSpeedInt(SS_SPEED_MAX, state.endTick, state.rivals.par, state.rivals.par + SS_SPEED_ZERO_AFTER) : 0;
@@ -736,24 +802,25 @@ export function slipstreamCheckpoint(state: SlipstreamState): SlipstreamCheckpoi
 
 export const SS_INPUT_RANGES = [inputRange(SS_INPUT_RIDE, [0, 1], [0, 1]), inputRange(SS_INPUT_SWIPE, [SS_SWIPE_LEFT, SS_SWIPE_DOWN])] as const;
 
-const games = new Map<Level, ArcadeGame<SlipstreamState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<SlipstreamState, ArcadeInputEvent | null>>();
 
-/** Slipstream at a level (Normal when absent): what the phone plays and the server replays. */
-export function slipstreamGameFor(levelName?: Level | null): ArcadeGame<SlipstreamState, ArcadeInputEvent | null> {
+/** Slipstream at a level (Normal when absent) on a stored revision (1 when absent): what the phone plays and the server replays. */
+export function slipstreamGameFor(levelName?: Level | null, rev: number = SLIPSTREAM_REV): ArcadeGame<SlipstreamState, ArcadeInputEvent | null> {
   const level = slipstreamLevelOf(levelName);
-  let g = games.get(level);
+  const key = `${rev}|${level}`;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "slipstream",
       runTicks: SS_RUN_TICKS,
-      init: (seed: number) => slipstreamInit(seed, level),
+      init: (seed: number) => slipstreamInit(seed, level, rev),
       step: slipstreamStep,
       isOver: (state) => state.ended !== 0,
       score: slipstreamScore,
       draw: () => {},
       inputRanges: SS_INPUT_RANGES,
     };
-    games.set(level, g);
+    games.set(key, g);
   }
   return g;
 }

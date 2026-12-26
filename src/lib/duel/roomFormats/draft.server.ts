@@ -8,6 +8,11 @@ import type { Db } from "@/lib/data/db.server";
 import { asJson } from "@/lib/data/db.server";
 import { readRoomResults } from "@/lib/data/results.server";
 import { closeRoomDraft, readFormatPrivate, roomDraftStep } from "@/lib/data/roomChoices.server";
+import { orThrow } from "../dbError";
+import { placeFactOf, placeSeatsOf } from "../placeRule";
+import { roundPlacingsOf } from "../scoring";
+import { roomTieRounds } from "../tieBreak";
+import { roundAhead } from "../roundRank";
 import type { DuelRow } from "../types";
 import { draftStateOf, draftSteps, type DraftRoomState } from "./draft";
 import { DRAFT_STEPS, draftApply, draftGames, draftOpen } from "./rules";
@@ -75,28 +80,36 @@ async function closeDraft(
 
 /**
  * Whether a draft room's best of three is won once game `round` has its result: one player has won two (a level game
- * counts for nobody, so a drawn game can take it to the decider). False for every other room, and on any read failure
- * (play simply goes on).
+ * counts for nobody, so a drawn game can take it to the decider). False for every other room. A failed read throws: the
+ * room waits on its results for the phones' next tick rather than playing a game past a match already won.
  */
 export async function draftMatchClinched(
   client: Db,
-  room: Pick<DuelRow, "id" | "round_count" | "format_state">,
+  room: Pick<DuelRow, "id" | "round_count" | "format_state"> & Partial<Pick<DuelRow, "puzzles_public">>,
   round: number,
 ): Promise<boolean> {
   const state = draftStateOf(room.format_state);
+  const tie = roomTieRounds(room.puzzles_public);
   if (!state || round >= (room.round_count ?? 3)) return false;
-  try {
-    const { data } = await readRoomResults(client, room.id);
-    const rows = data ?? [];
-    const wins = new Map<number, number>();
-    for (let r = 1; r <= round; r++) {
-      const [a, b] = state.seats.map((slot) => rows.find((x) => x.player_slot === slot && x.round_number === r)?.score ?? 0);
-      if (a === b) continue;
-      const winner = a! > b! ? state.seats[0] : state.seats[1];
-      wins.set(winner, (wins.get(winner) ?? 0) + 1);
+  const rows = orThrow(await readRoomResults(client, room.id), "draft match results") ?? [];
+  const wins = new Map<number, number>();
+  for (let r = 1; r <= round; r++) {
+    // placeRev 2 (placeRule.ts): a game is won by whoever its points went to; a game both score 0 in goes to nobody.
+    if (placeSeatsOf(room.puzzles_public?.[0]) !== undefined) {
+      const placed = roundPlacingsOf(rows, state.seats.map((slot) => ({ slot })), r, tie);
+      const [one, two] = state.seats.map((slot) => placed.get(slot)!.points);
+      if (one !== two) wins.set(state.seats[one! > two! ? 0 : 1]!, (wins.get(state.seats[one! > two! ? 0 : 1]!) ?? 0) + 1);
+      continue;
     }
-    return [...wins.values()].some((w) => w >= 2);
-  } catch {
-    return false;
+    const [a, b] = state.seats.map((slot) => {
+      const row = rows.find((x) => x.player_slot === slot && x.round_number === r);
+      return { score: row?.score ?? 0, place: placeFactOf(row?.extra) };
+    });
+    // The rounds are placed as the match's own points place them (roundRank.ts roundAhead).
+    const lead = roundAhead([a!, b!])(a!, b!);
+    if (lead === 0) continue;
+    const winner = lead > 0 ? state.seats[0] : state.seats[1];
+    wins.set(winner, (wins.get(winner) ?? 0) + 1);
   }
+  return [...wins.values()].some((w) => w >= 2);
 }

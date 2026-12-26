@@ -3,6 +3,7 @@
  * per-game checks a room's checkWordFn and practice's practiceCheckWordFn run). The private half is
  * read only for the games that match against it; only the verdict goes back.
  */
+import { usesWordPlay } from "./wordPlay/stamps";
 import { wordSlideSize } from "./wordSlide";
 import { mergePuzzle } from "./secrets";
 import type { PuzzleData } from "./types";
@@ -27,6 +28,8 @@ export async function checkRoundWord(
   if (pub.type === "wordsearch") {
     const puzzle = mergePuzzle(pub, await priv());
     if (puzzle.type !== "wordsearch") return { valid: false as const, points: 0, word: "" };
+    const { checkLookoutSpacing, LOOKOUT_SPACE } = await import("./wordPlay/lookout");
+    if (data.word === LOOKOUT_SPACE) return checkLookoutSpacing(puzzle, found, Array.isArray(data.path) ? data.path.map(Number) : []);
     const { checkWordSearchPath, wsRowsOf, checkLookoutHint, LOOKOUT_HINT } = await import("./wordSearch");
     if (data.word === LOOKOUT_HINT) return checkLookoutHint(puzzle, found);
     const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
@@ -38,6 +41,7 @@ export async function checkRoundWord(
     return checkWordHuntPath(pub.grid, path, found, wordHuntMinLength(pub));
   }
   if (pub.type === "tilegrid") {
+    if (usesWordPlay(pub, "tilegrid")) return (await import("./wordPlay/interlock.server")).checkInterlockWord(pub, String(data.word ?? ""));
     const { checkTileGridWord } = await import("./tileGrid.server");
     return checkTileGridWord(String(data.word ?? ""));
   }
@@ -47,6 +51,7 @@ export async function checkRoundWord(
   }
   if (pub.type !== "wordsmith")
     return { valid: false as const, points: 0, word: "", reason: "Not this round." };
+  if (usesWordPlay(pub, "wordsmith")) return (await import("./wordPlay/nucleus.server")).checkNucleusWord(pub, String(data.word ?? ""), found);
   const { checkWordsmithWord } = await import("./wordsmith.server");
   return checkWordsmithWord(pub.letters, String(data.word ?? ""), found, pub.wordsmithRev, wordsmithMinLength(pub));
 }

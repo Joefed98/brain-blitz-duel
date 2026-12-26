@@ -1,4 +1,50 @@
-# The Reactor (`reactor`) on the arcade scoring standard (reactorRev 1, 19 Dec 2026)
+# The Reactor (`reactor`) on the arcade scoring standard (reactorRev 2, 22 Dec 2026)
+
+## reactorRev 2 (22 Dec 2026): Peak Demand
+
+The agreed gameplay change (`docs/gameplay/games/reactor.md`). The minute, the linked controls, the systems, the alarms, the
+backup and the meltdown are reactorRev 1's; what changes is when output doubles, and how the deal is proved.
+
+| Part | Max | How it pays |
+| --- | ---: | --- |
+| Electricity generated (core) | 100 | a straight line on output: a tick of power in band 1, a doubled tick 2; full at 4,800 (80 ordinary seconds) |
+| Systems maintained | 60 | an equal share each (20 × 3, 15 × 4, 12 × 5, 10 × 6), each a straight line to 48 s in range |
+| Emergencies | 25 | an equal share for each alarm cleared first try inside its time |
+| No meltdown | 15 | the run reaches the buzzer with heat below the top |
+
+- **Peak Demand**: three ten-second periods, each announced five seconds before, at the same times in every round. The
+  first two (15 s and 32 s) are trial figures; the last always runs from 50 s to the buzzer.
+- **Output doubles only** in a period, on each tick with power in the gold stripe **and** every active system in its range
+  (the backup running). Power out of its band makes nothing; in band outside those moments it makes the ordinary rate. The
+  all-round gold stripe bonus is gone. An alarm alone doesn't stop the double, and putting a system right brings it back.
+- **The last tick** still produces, and heat at the top on it is a meltdown: the points earned stay, the 15 go.
+- **Drawn plainly**: a two-line plate over the core (the countdown, then "Output ×2" or what is stopping it), and the gold
+  stripe dim on the power gauge until a period is announced.
+- **Trial figures** are all in `src/lib/arcade/reactorLevels.ts` (`RC_LEVELS_V2`, `RC_TUNE_V2`): the periods, the targets, the
+  band widths and drift, the reserve's rates, the backup's sweep and window. reactorRev 1 keeps its own.
+- **The deal**: the seed's first candidate, from 120 proved seeds a level (`src/lib/duel/reactor2Deal.server.ts`, built by
+  `scripts/reactor2-deal.ts`). The proof is a player with **two thumbs** (`scripts/reactor2-lib.ts`): never more than two
+  fingers on the glass, steps tapped only by a thumb holding no key, a thumb acting at most every 150 ms, 0.4 s to read an
+  alarm, 0.2 s between steps (0.3 s on Expert, where each is read as it appears). Seeds it could not take to 200 are never
+  dealt: one Easy candidate in 121, none on Normal or Hard, and on Expert 319 of 439 (so 80 seconds of output is a hard ask there). The figures are what a planned run can do, not what people will do: Joe's to tune after play.
+- Bots (`bun scripts/reactor-bots.ts 24`, the dealt seeds, median (mean); they choose keys as reactorRev 1's reference
+  controller does, which always aims for the stripe):
+
+| Skill | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Average | 189 (176) | 190 (186) | 177.5 (176) | 143 (147) |
+| Good | 200 (189) | 197.5 (197) | 195 (186) | 167.5 (166) |
+| Great | 200 (189) | 200 (196) | 197.5 (196) | 184.5 (179) |
+| Near-perfect | 200 (199) | 200 (198) | 200 (199) | 191.5 (188) |
+
+- Checks: reactor2-check (this stamp), reactor-check (reactorRev 1's deals, the layout), arcade-standard-check, and four
+  self-replay entries `reactor/v2-<level>`.
+- **Not built**: the page moves The Reactor from Action into Joulz, but there is no Joulz group in the arcade yet, so it stays
+  in Action.
+
+The rest of this page is reactorRev 1's record.
+
+# reactorRev 1 (19 Dec 2026)
 
 A new Arcade game in the **Action** group, born on the standard. Design: round 4 option A ("machines on the conduits"),
 signed by Joe on 19 Dec 2026 (`docs/mockups/new-games-dec-2026/games/reactor.md` and `src/pages/reactor.js` on the #752

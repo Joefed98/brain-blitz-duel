@@ -156,9 +156,11 @@ function fakeHost(): ThreeHost & { software?: boolean } {
   } as never;
 }
 
-interface Run { seed: number; level: PrLevel; raw: string }
+interface Run { seed: number; level: PrLevel; rev: number; raw: string }
 const RUNS: Run[] = [];
-for (const level of PR_LEVEL_ORDER) for (const seed of [1, 2, 77, 123456789, 4242]) RUNS.push({ seed, level, raw: puckRushOracleRun(seed, level).raw });
+for (const level of PR_LEVEL_ORDER) for (const seed of [1, 2, 77, 123456789, 4242]) RUNS.push({ seed, level, rev: 1, raw: puckRushOracleRun(seed, level).raw });
+// puckRev 2 (22 Dec 2026): each serve carries its own obstacles.
+for (const level of PR_LEVEL_ORDER) for (const seed of [1, 4242]) RUNS.push({ seed, level, rev: 2, raw: puckRushOracleRun(seed, level, 2).raw });
 
 type Box = { left: number; top: number; right: number; bottom: number };
 function screenBox(cam: CameraMatrices, min: number[], max: number[]): Box {
@@ -179,7 +181,7 @@ function screenBox(cam: CameraMatrices, min: number[], max: number[]): Box {
   const outside: string[] = [];
   let pieces = 0, frames = 0;
   for (const run of RUNS) {
-    const game = puckRushGameFor(run.level);
+    const game = puckRushGameFor(run.level, run.rev);
     const r = makeArcadeRun<PrState, PrCheckpoint>({ tag: "puckrush", game, checkpoint: prCheckpoint, keys: PR_CHECKPOINT_KEYS, interval: PR_CHECKPOINT_INTERVAL });
     const states: PrState[] = [];
     r.replay(run.seed, run.raw, (s) => {
@@ -213,6 +215,10 @@ function screenBox(cam: CameraMatrices, min: number[], max: number[]): Box {
         const name = names.get(o.geometry);
         if (name === "puck" || name === "keeper" || name === "pillar" || name === "bar") measured.push({ name, drawn: new Box3().setFromObject(o, true) });
       });
+      const deal = prDealOf(s);
+      const rules = deal.rules;
+      const kinds = (n: string) => measured.filter((m) => m.name === n).length;
+      if ((kinds("pillar") !== rules.pillars.length || kinds("bar") !== (rules.bar ? 1 : 0)) && outside.length < 8) outside.push(`obstacles on seed ${run.seed} (${run.level}, puckRev ${run.rev}) at tick ${s.tick}: ${kinds("pillar")} pillars and ${kinds("bar")} bars drawn`);
       let pillar = 0;
       for (const { name, drawn } of measured) {
         let cx: number, cz: number, hx: number, hz: number;
@@ -248,7 +254,7 @@ function screenBox(cam: CameraMatrices, min: number[], max: number[]): Box {
   let draws = 0;
   const bad: string[] = [];
   for (const run of RUNS) {
-    const game = puckRushGameFor(run.level);
+    const game = puckRushGameFor(run.level, run.rev);
     const r = makeArcadeRun<PrState, PrCheckpoint>({ tag: "puckrush", game, checkpoint: prCheckpoint, keys: PR_CHECKPOINT_KEYS, interval: PR_CHECKPOINT_INTERVAL });
     const { props } = fakeProps();
     let view: ReturnType<typeof puckRushViewOn> | null = null;
@@ -262,12 +268,12 @@ function screenBox(cam: CameraMatrices, min: number[], max: number[]): Box {
       if (JSON.stringify(state) !== before && bad.length < 5) bad.push(`seed ${run.seed} (${run.level}): the view changed the state at tick ${state.tick}`);
     });
     (view as ReturnType<typeof puckRushViewOn> | null)?.dispose();
-    const server = replayPuckRushRun(run.seed, run.raw, 1, run.level === "normal" ? undefined : run.level);
+    const server = replayPuckRushRun(run.seed, run.raw, run.rev, run.level === "normal" ? undefined : run.level);
     const same = observed.score === server.score && observed.state.tick === server.state.tick && JSON.stringify(observed.state) === JSON.stringify(server.state) && server.score === 200;
     if (!same && bad.length < 5) bad.push(`seed ${run.seed} (${run.level}): ${observed.score} at tick ${observed.state.tick} with the view, ${server.score} at tick ${server.state.tick} on the server`);
   }
   if (bad.length) for (const b of bad) fail(`observe only: ${b}`);
-  else pass(`observe only: ${RUNS.length} oracle runs (5 a level) replay with the 3D view drawing ${draws.toLocaleString("en-GB")} states: no state changed, and every score (200), final tick and state equals replayPuckRushRun's`);
+  else pass(`observe only: ${RUNS.length} oracle runs (7 a level, two of them puckRev 2) replay with the 3D view drawing ${draws.toLocaleString("en-GB")} states: no state changed, and every score (200), final tick and state equals replayPuckRushRun's`);
 }
 
 // --------------------------------------------------------------------------------------- 5. the switch and loading

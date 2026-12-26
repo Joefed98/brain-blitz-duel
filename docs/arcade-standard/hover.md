@@ -1,5 +1,49 @@
 # Hover under the arcade scoring standard: hoverRev 10
 
+## hoverRev 16 (22 Dec 2026): the flight race
+
+The rules agreed in `docs/gameplay/games/hover.md`, at every level. Rooms deal **`hoverRev 16`** (`HOVER_REV_RACE`,
+`src/lib/arcade/hoverRace.ts`, its own sim beside `hover.ts`; 15 is `hover.ts`'s undealt prototype). Every trial number is
+an `HR_…` constant in one block of that file or a field of `HOVER_RACE_LEVELS` (`src/lib/arcade/retroLevels.ts`). Gameplay
+only: the look comes later, and the lights, arrows, currents and energy bar are plain placeholders.
+
+| Part | Max | How |
+|---|---|---|
+| Distance | 150 | the share of the course flown, 149 at most until the finish line |
+| Speed | 50 | over the line by 58 s pays it all (`HR_FULL_TIME_S`), falling evenly to 0 at 90 s |
+
+- **The start:** three red lights a second apart, then green; 90 seconds from there (`HR_RACE_TICKS`). A first tap within
+  0.3 s of green (`HR_GO_TICKS`) is a flying start, a second of extra speed. A tap on red loses it; a late or idle saucer
+  starts at normal speed.
+- **Flight:** a tap is one kick up, no tap falls. The kick, gravity and world size are the older rounds' own.
+- **Barriers** ask for rising, falling or level flight, read from the vertical speed at the barrier's middle. The right one
+  adds a step of speed (8 at most) and a quarter of the energy bar; the wrong one takes 2 steps.
+- **The boost:** a full bar stores one, 2 seconds of extra speed. Swipe right along the bar, or Right arrow / D. It never
+  lifts the saucer. Space, Up or W taps.
+- **Forks:** the wide lane gives 1 step, the narrow one 3. One narrow lane holds a spare shield.
+- **Currents** add to gravity or take from it inside their band.
+- **Contact:** a shield takes it and nothing slows. Without one: a 0.75 s stall while it slides to the opening's middle, then level at base speed, 0.75 s safe. The
+  distance never moves in a stall and the barrier pays nothing. No contact ends a run.
+- **The course:** launch, 12 momentum barriers, 4 forks among the currents, a 10-barrier slalom, a sprint to the line.
+- **Not built:** rivals, overtakes and photo finishes wait for live ghosts. The finish time is stored with the result
+  (`raceSeconds`), so that a results order can use it.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Starting shields | 3 | 2 | 1 | 0 |
+| Opening | 236 px | 208 | 184 | 164 |
+| Narrow lane | 140 px | 128 | 118 | 110 |
+| Level flight allows, 1/256 px a tick | 960 | 800 | 660 | 560 |
+| Furthest an opening moves | 140 px | 170 | 200 | 230 |
+| Current's pull (gravity is 90) | 30 | 40 | 50 | 60 |
+
+- **The deal:** 120 proved seeds a level (`hoverDealV16.server.ts`, `bun scripts/hoverRace-deal.ts`; 0, 1, 10 and 113 tried
+  seeds dropped). hoverRace-check replays an oracle run to exactly 200 through the server on every one; the slowest is over
+  the line at 51.4 s. Crashing all the way never finishes and pays 143 at most.
+- **The clock:** the deal stores `timeLimitMs` 96 s (3 s of lights, 90 s, a margin). Older rounds keep their 63 s (`puzzleTimeLimitMs`).
+- **Older stamps:** hoverRev 1 to 14 replay and score as before in `hover.ts`. Era pin `hoverPreRace` deals hoverRev 14.
+- **Intro demo:** stopped until one is recorded on hoverRev 16.
+
 ## hoverRev 13 (Overcharge, stage 12 O1, 3 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`hoverRev 13`** (`HOVER_REV_OVERCHARGE`), Joe's rule for Overcharge (a new stamp per

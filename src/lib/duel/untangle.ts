@@ -18,6 +18,16 @@
 import { untangleLevelOf, type UntangleLevel } from "./untangleLevels";
 
 export const UNTANGLE_REV = 1;
+/**
+ * untangleRev 2 (22 Dec 2026, docs/gameplay/games/untangle.md): a drop must leave a legal layout (no bead on another, no
+ * thread through a bead it does not join, so no two threads lie along each other), a drop that barely moves is no drag,
+ * and an unfinished round scores the crossings gone from its final layout.
+ */
+export const UNTANGLE_REV_LEGAL = 2;
+/** TRIAL (Joe tunes): a thread may pass no nearer an unrelated bead's middle than this, in board units. */
+export const UNTANGLE_THREAD_GAP = 28;
+/** TRIAL (Joe tunes): a drop nearer than this to where the bead was is a slip of the finger, not a move (board units). */
+export const UNTANGLE_MIN_DRAG = 30;
 /** The board's side in units. */
 export const UNTANGLE_U = 1000;
 /** A bead may sit no nearer an edge than this. */
@@ -32,7 +42,7 @@ export type UntangleEdge = readonly [number, number];
 
 export interface UntanglePuzzleData {
   type: "untangle";
-  /** 1: the first rules, born on the puzzle scoring standard. */
+  /** 1: the first rules, born on the puzzle scoring standard. 2: legal layouts only (UNTANGLE_REV_LEGAL). */
   untangleRev?: number;
   n: number;
   par: number;
@@ -117,8 +127,38 @@ export function untangleClampSpot(x: number, y: number): [number, number] {
   return [c(x), c(y)];
 }
 
+/** True for a puzzle on untangleRev 2's rules. */
+export function untangleLegalRules(p: Pick<UntanglePuzzleData, "untangleRev">): boolean {
+  return (p.untangleRev ?? 1) >= UNTANGLE_REV_LEGAL;
+}
+
+/** Whether point `c` is nearer than `gap` to the segment a–b: whole numbers only, so every device agrees. */
+export function untangleNearThread(c: UntanglePoint, a: UntanglePoint, b: UntanglePoint, gap = UNTANGLE_THREAD_GAP): boolean {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const ex = c[0] - a[0];
+  const ey = c[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  const along = ex * dx + ey * dy;
+  if (along <= 0) return ex * ex + ey * ey < gap * gap;
+  if (along >= len2) return (c[0] - b[0]) ** 2 + (c[1] - b[1]) ** 2 < gap * gap;
+  const across = ex * dy - ey * dx;
+  return across * across < gap * gap * len2;
+}
+
+/** Whether, with bead k at (x, y), a thread passes through a bead it does not join (only what k's move can change). */
+export function untangleThreadsHitBead(dots: readonly number[][], edges: readonly number[][], k: number, x: number, y: number): boolean {
+  const at = (v: number): UntanglePoint => (v === k ? [x, y] : [dots[v]![0]!, dots[v]![1]!]);
+  for (const [a, b] of edges) {
+    if (a === k || b === k) {
+      for (let v = 0; v < dots.length; v++) if (v !== a && v !== b && untangleNearThread(at(v), at(a!), at(b!))) return true;
+    } else if (untangleNearThread([x, y], at(a!), at(b!))) return true;
+  }
+  return false;
+}
+
 /** Why a drop is refused, or null when it may be made: a pinned bead, off the board, onto another bead, or where it was. */
-export function untangleDropProblem(p: Pick<UntanglePuzzleData, "n" | "pins">, dots: readonly number[][], k: number, x: number, y: number): string | null {
+export function untangleDropProblem(p: Pick<UntanglePuzzleData, "n" | "pins" | "untangleRev"> & { edges?: readonly number[][] }, dots: readonly number[][], k: number, x: number, y: number): string | null {
   if (!(Number.isInteger(k) && k >= 0 && k < p.n)) return "no such bead";
   if (p.pins.includes(k)) return "a pinned bead";
   if (!(Number.isInteger(x) && Number.isInteger(y)) || x < UNTANGLE_EDGE || y < UNTANGLE_EDGE || x > UNTANGLE_U - UNTANGLE_EDGE || y > UNTANGLE_U - UNTANGLE_EDGE) return "off the board";
@@ -129,6 +169,10 @@ export function untangleDropProblem(p: Pick<UntanglePuzzleData, "n" | "pins">, d
     const dx = dots[m]![0]! - x;
     const dy = dots[m]![1]! - y;
     if (dx * dx + dy * dy < UNTANGLE_DROP_GAP * UNTANGLE_DROP_GAP) return "onto another bead";
+  }
+  if (untangleLegalRules(p)) {
+    if ((at[0]! - x) ** 2 + (at[1]! - y) ** 2 < UNTANGLE_MIN_DRAG * UNTANGLE_MIN_DRAG) return "hardly moved";
+    if (untangleThreadsHitBead(dots, p.edges ?? [], k, x, y)) return "a thread through a bead";
   }
   return null;
 }
@@ -248,7 +292,7 @@ export interface UntangleReplay {
 }
 
 /** Walks the log from the deal's start: the first drop that leaves no crossing is the finish. */
-export function replayUntangle(p: Pick<UntanglePuzzleData, "n" | "dots" | "edges" | "pins">, events: readonly UntangleEvent[]): UntangleReplay {
+export function replayUntangle(p: Pick<UntanglePuzzleData, "n" | "dots" | "edges" | "pins" | "untangleRev">, events: readonly UntangleEvent[]): UntangleReplay {
   const dots = p.dots.map((q) => [q[0]!, q[1]!]);
   const hist: Array<{ d: number; from: [number, number] }> = [];
   const start = untangleCount(dots, p.edges);
@@ -309,6 +353,8 @@ export function untangleDealProblems(p: UntanglePuzzleData): string[] {
   if (start !== p.start) out.push(`start ${p.start}, counted ${start}`);
   if (start === 0) out.push("no crossing at the start");
   if (p.timeLimitMs > 120_000) out.push(`a ${p.timeLimitMs} ms clock`);
+  if (untangleLegalRules(p))
+    for (let k = 0; k < p.n; k++) if (untangleThreadsHitBead(p.dots, p.edges, k, p.dots[k]![0]!, p.dots[k]![1]!)) out.push(`a thread through a bead by bead ${k}`);
   const lower = untangleLowerBound(p.dots, p.edges, p.pins, p.n);
   if (lower !== p.par) out.push(`par ${p.par}, at least ${lower} drags`);
   if (p.home) {

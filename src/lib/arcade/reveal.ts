@@ -5,23 +5,28 @@
  * replay that produced round_results.score.
  */
 
-import { SV_MARK, SV_SHARDS_FULL, SV_SHIELDS } from "./swerve2";
+import { tdTargetsOf, TD_STREAM_POINTS, type TenDropState } from "./tenDrop";
+import { SV4, SV_MARK, SV_SHARDS_FULL, SV_SHIELDS, SWERVE_REV_LANCE } from "./swerve2";
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
-import { whackDepthScore, whackOcText, type WhackState } from "./whack";
-import { CLAY_DOUBLES, clayDepthScore, clayDoublesHit, clayOcText, type ClayState } from "./clayShoot";
-import { MATCHUP_PAR_RAW, matchupCoreGemsOf, matchupGoalsMet, matchupGoalsOf, matchupTreasuresOf, type MatchupState } from "./matchup";
+import { WHACK_AGREED, whackAgreedScore, whackDepthScore, whackOcText, type WhackState } from "./whack";
+import { CLAY_AGREED, CLAY_DOUBLES, clayAgreedScore, clayDepthScore, clayDoublesHit, clayOcText, type ClayState } from "./clayShoot";
+import { MATCHUP_PAR_RAW, matchupCoreGemsOf, matchupGoalsMet, matchupGoalsOf, matchupTreasuresOf, matchupV16RulesOf, type MatchupState } from "./matchup";
 import { WF_PAR } from "./wordfall";
+import { hoverRaceTicks, isHoverRace } from "./hoverRace";
 import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_SCORE } from "./hover";
 import { WAV_BOSS_HP, WAV_V2_WAVES } from "./wavefront";
 import { BAND_SPECS } from "./bandParts";
-import { breakerStdParts, type BrkState } from "./breaker";
+import { breakerStdParts, brk16Bricks, brkGoldDealt, type BrkState } from "./breaker";
+import { FUSION_WAVES } from "./burstFusion";
 import { burstGoldenCount, burstStdParts, BURST_V10_GOLDENS, BURST_V10_WAVES, type BurstState } from "./burst";
 import { bandLines } from "./scoreBands";
 import { stdLines } from "./arcadeStandard";
 import { psCoreFullFor } from "./cards/pokerSquares";
 import { fhCoreFullFor } from "./cards/fiveHands";
-import { fcCardsFor, fcCoreUnitsFor } from "./cards/freecell";
+import { SUMMIT_SECONDS, summitLevelOf, TP_REV_PARK } from "./cards/tripeaks";
+import { MAHJONG_REV_BRIDGES } from "./mahjong";
+import { fcCardsFor, fcCoreUnitsFor, FC_REV_COSTS, FC_V8_HOME_MAX, FC_V8_TABLE, fcPlayLevelOf } from "./cards/freecell";
 import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS, NINJA_SCROLLS } from "./ricochetNinja";
 import { MG_CORE_FULL } from "./cards/muggins";
 import { rummyArrange, rummyCardPoints } from "./cards/rummy";
@@ -58,6 +63,20 @@ function whackDepthLine(run: Run): string[] {
   if (!state?.dp) return [];
   const d = whackDepthScore(state);
   return [`Combo +${d.combo} (best run ${state.dp.best}) · diamonds +${d.diamonds} (${state.dp.hits} of ${state.dp.at.length})`];
+}
+
+/** whackRev 8 (the agreed gameplay): the two parts. */
+function whackAgreedLine(run: Run): string[] {
+  const state = run["state"] as WhackState | undefined;
+  if (!state?.ag) return [];
+  const d = whackAgreedScore(state);
+  return [`Hits ${d.hits} of ${WHACK_AGREED.hits} · quick hits ${d.quick} of ${WHACK_AGREED.quick}`];
+}
+
+/** Pull! clayRev 14 (the agreed gameplay): the three parts. */
+function clayAgreedLine(state: ClayState): string {
+  const d = clayAgreedScore(state);
+  return `Clays ${d.hits} of ${CLAY_AGREED.hits} · reactions ${d.quick} of ${CLAY_AGREED.quick} · accuracy ${d.accuracy} of ${CLAY_AGREED.accuracy}`;
 }
 
 /** Depth to 200, Pull! clayRev 9: the doubles and streak line. */
@@ -133,11 +152,55 @@ function sportsBuilder(axisLabel: string, finished: (r: Run) => boolean): Builde
   };
 }
 
+/** Mahjong mahjongRev 6 (22 Dec 2026): the deal's own pairs, the bridges lifted; no shuffles. */
+function mahjongBridges6(r: Run, s: number): ArcadeRevealData {
+  return {
+    axis: { value: n(r, "pairs"), max: n(r, "of"), label: "Pairs" },
+    lines: [`${n(r, "pairs")} / ${n(r, "of")} pairs → ${s}`],
+    tiles: [
+      { label: "Bridges lifted", value: `${n(r, "bridgesLifted")} / ${n(r, "bridges")}` },
+      { label: "Cleared", value: b(r, "cleared") ? sec(n(r, "clearedSeconds")) : "No" },
+    ],
+    outcome: b(r, "cleared") ? "finish" : "time",
+  };
+}
+
+/** Summit tripeaksRev 8 (22 Dec 2026): the longest run, the stock against par and the park; nothing for peak tops or speed. */
+function summitPark8(r: Run, s: number): ArcadeRevealData {
+  const seconds = SUMMIT_SECONDS[summitLevelOf(r["level"] as string | undefined)];
+  return {
+    axis: { value: n(r, "cleared"), max: 28, label: "Cards cleared" },
+    lines: [`${n(r, "cleared")} / 28 cleared → ${s}`],
+    tiles: [
+      { label: "Longest run", value: String(n(r, "bestRun")) },
+      { label: "Stock drawn", value: `${n(r, "stockTurns")} · par ${n(r, "stockPar")}` },
+      { label: "Park", value: ["Not used", "Played", "Still parked"][n(r, "parked")] ?? "Not used" },
+      { label: "Time", value: b(r, "finished") ? sec(n(r, "finishSeconds")) : "—" },
+    ],
+    outcome: b(r, "finished") ? "finish" : n(r, "endedSeconds") < seconds ? "crash" : "time",
+  };
+}
+
+/** Free Cell freecellRev 8 (22 Dec 2026): cards home, then a finish's moves and time; nothing for sorted runs. */
+function freecellCosts(r: Run, s: number): ArcadeRevealData {
+  const cards = 4 * FC_V8_TABLE[fcPlayLevelOf(r["level"] as string | undefined)].topRank;
+  return {
+    axis: { value: n(r, "home"), max: cards, label: "Cards home" },
+    lines: [`${n(r, "home")} of ${cards} home, up to ${FC_V8_HOME_MAX} points → ${s}`],
+    tiles: [
+      { label: "Moves", value: `${n(r, "moves")} · par ${n(r, "par")}` },
+      { label: "Undo and Reset", value: String(n(r, "undos") + n(r, "resets")) },
+      { label: "Time", value: b(r, "finished") ? sec(n(r, "finishSeconds")) : "—" },
+    ],
+    outcome: b(r, "finished") ? "finish" : "time",
+  };
+}
+
 const BUILDERS: Record<string, Builder> = {
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards on the axis, the features as tiles; the lines are the standard's
   // parts (svStdParts).
   swerve: (r) => ({
-    axis: { value: n(r, "shards"), max: SV_SHARDS_FULL, label: "Shards" },
+    axis: { value: n(r, "shards"), max: ((r["state"] as { rev?: number } | undefined)?.rev ?? 0) >= SWERVE_REV_LANCE ? SV4.shardsFull : SV_SHARDS_FULL, label: "Shards" },
     lines: [],
     tiles: [
       { label: "Near misses", value: String(n(r, "near")) },
@@ -158,16 +221,29 @@ const BUILDERS: Record<string, Builder> = {
   // Blockfall and Alley Roll (1 Nov 2026): the same shape (the lines come from the standard parts).
   blockfall: sportsBuilder("Lines points", (r) => !b(r, "toppedOut")),
   alleyroll: sportsBuilder("Ring points", (r) => b(r, "finished")),
-  // Downhill (Dec 2026): gates on the axis, gold flags and speed as tiles.
-  downhill: sportsBuilder("Gate points", (r) => b(r, "finished")),
-  // Slipstream (Dec 2026): rivals beaten on the axis, slipstream, slingshots and speed as tiles.
-  slipstream: sportsBuilder("Rival points", (r) => b(r, "finished")),
+  // Downhill (Dec 2026): gates on the axis, gold flags and speed as tiles; downhillRev 2: the course on the axis, time a tile.
+  downhill: (r, s) => sportsBuilder(((r["parts"] as { label: string }[] | undefined) ?? [])[0]?.label === "Course" ? "Course points" : "Gate points", (q) => b(q, "finished"))(r, s),
+  // Slipstream (Dec 2026): slipstreamRev 2 the race on the axis, its finish time as a tile; slipstreamRev 1 rivals beaten
+  // on the axis, slipstream, slingshots and speed as tiles.
+  slipstream: (r, s) => sportsBuilder((r["state"] as { rev?: number } | undefined)?.rev === 1 ? "Rival points" : "Distance points", (q) => b(q, "finished"))(r, s),
   // Puck Rush (Dec 2026): the goals core on the axis, the parts from the standard.
   puckrush: sportsBuilder("Goal points", (r) => b(r, "finished")),
   // Vertigo (Dec 2026): the course core on the axis, the parts from the standard.
   vertigo: sportsBuilder("Course points", (r) => b(r, "finished")),
   // Gold Rush (Dec 2026): gems out on the axis, escape, lives and depth as tiles.
-  goldrush: sportsBuilder("Gem points", (r) => b(r, "escaped")),
+  // goldrushRev 2 and 3 (the surface depot): the value banked on the axis, how it was won as the tiles.
+  goldrush: (r, score) => ("trips" in r
+    ? {
+        axis: { value: Math.min(200, n(r, "banked")), max: 200, label: "Banked" },
+        lines: [],
+        tiles: [
+          { label: "Trips", value: String(n(r, "trips")) },
+          { label: "Lost on the way", value: String(n(r, "lostValue") + n(r, "aboard")) },
+          { label: "Deepest", value: String(n(r, "deepest")) },
+        ],
+        outcome: b(r, "complete") ? "finish" : "time",
+      }
+    : sportsBuilder("Gem points", (x) => b(x, "escaped"))(r, score)),
   // Touchdown (Dec 2026): pads landed on the axis, softness, centre and fuel as tiles.
   touchdown: sportsBuilder("Pad points", (r) => b(r, "landedAll")),
   // The Reactor (19 Dec 2026): the Output core on the axis, a tile for each feature; a meltdown is a crash.
@@ -175,10 +251,10 @@ const BUILDERS: Record<string, Builder> = {
     const data = sportsBuilder("Output points", (q) => b(q, "finished"))(r, s);
     return { ...data, outcome: b(r, "meltdown") ? "crash" : "time" };
   },
-  // Outpost (Dec 2026): the waves held on the axis, the parts from the standard.
-  outpost: sportsBuilder("Wave points", (r) => b(r, "finished")),
+  // Outpost (Dec 2026): the waves held on the axis, the parts from the standard; outpostRev 2: the enemies destroyed.
+  outpost: (r, s) => sportsBuilder((r["state"] as { rev?: number } | undefined)?.rev === 2 ? "Enemy points" : "Wave points", (q) => b(q, "finished"))(r, s),
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
-  freecell: (r, s) => ({
+  freecell: (r, s) => (n(r, "freecellRev") === FC_REV_COSTS ? freecellCosts(r, s) : {
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },
     // freecellRev 3: the core is full at FC_CORE_UNITS_V3 units (home 2 each, sorted 1 each), well before all 52;
     // freecellRev 4: the 40-card deal, full at FC_CORE_UNITS_V4.
@@ -192,7 +268,7 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "finished") ? "finish" : "time",
   }),
-  tripeaks: (r, s) => ({
+  tripeaks: (r, s) => (n(r, "tripeaksRev") === TP_REV_PARK ? summitPark8(r, s) : {
     axis: { value: n(r, "cleared"), max: 28, label: "Cards cleared" },
     lines: [`${n(r, "cleared")} / 28 cleared → ${s}`],
     tiles: [
@@ -217,7 +293,19 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   // Moon Climb (ricoRev 3) has no coins or gold lanterns: its sky lantern rides and three scrolls (4 Nov 2026).
-  ricochet: (r, s) => "rides" in r ? {
+  // The race (ricoRev 9): the climb to the summit and the finish time.
+  ricochet: (r, s) => "summitM" in r ? {
+    axis: { value: n(r, "metres"), max: n(r, "summitM"), label: "Metres climbed" },
+    lines: [n(r, "finishTick") > 0 ? `Summit in ${(Math.floor((n(r, "finishTick") * 100) / 60) / 100).toFixed(2)} s → ${s}` : `${n(r, "metres")} of ${n(r, "summitM")} m climbed → ${s}`],
+    tiles: [
+      { label: "Height", value: `${n(r, "metres")} m` },
+      { label: "Summit", value: `${n(r, "summitM")} m` },
+      { label: "Lantern rides", value: String(n(r, "rides")) },
+      { label: "Double jumps", value: String(n(r, "djs")) },
+      { label: "Hits", value: String(n(r, "hits")) },
+    ],
+    outcome: n(r, "finishTick") > 0 ? "finish" : "time",
+  } : "rides" in r ? {
     axis: { value: n(r, "metres"), max: NINJA_CORE_FULL_M, label: "Metres climbed" },
     lines: [`${n(r, "metres")} m climbed · ${n(r, "rides")} lantern rides · ${n(r, "scrolls")} scrolls → ${s}`],
     tiles: [
@@ -249,7 +337,7 @@ const BUILDERS: Record<string, Builder> = {
     lines: rev >= 3
       ? [
           // D6 (22 Nov 2026, display only): fiveHandsRev 4 scores 200 at 112 hand points (rev 3: × 1.4, capped at 200).
-          `${n(r, "total") - n(r, "columnPoints")} from the five rows + ${n(r, "column") >= 0 ? `${n(r, "columnPoints")} from column ${n(r, "column") + 1}` : "no column picked"} = ${n(r, "total")} hand points ${rev === 4 ? `of ${full}` : "× 1.4 (capped at 200)"} → ${s}`,
+          `${n(r, "total") - n(r, "columnPoints")} from the five rows + ${n(r, "column") >= 0 ? `${n(r, "columnPoints")} from column ${n(r, "column") + 1}` : "no column picked"} = ${n(r, "total")} hand points ${rev === 5 ? "(capped at 200)" : rev === 4 ? `of ${full}` : "× 1.4 (capped at 200)"} → ${s}`,
         ]
       : [`${n(r, "total")} hand points (full at ${full}) → ${s}`],
     tiles: [
@@ -275,7 +363,7 @@ const BUILDERS: Record<string, Builder> = {
   // Night Shift (Dec 2026): the replay's floors, times seen and the clearing time.
   nightshift: (r, s) => ({
     axis: { value: Math.min(3, n(r, "floors")), max: 3, label: "Floors cleared" },
-    lines: [n(r, "floors") >= 3 ? `Three floors in ${sec(n(r, "finishSeconds"))} · ${n(r, "seen") ? `seen ${n(r, "seen")}×` : "never seen"} → ${s}` : `${Math.min(3, n(r, "floors"))} of 3 floors at the buzzer · seen ${n(r, "seen")}× → ${s}`],
+    lines: [((r["state"] as { rev?: number } | undefined)?.rev ?? 1) >= 2 ? (n(r, "floors") >= 3 ? `Away with the gold in ${sec(n(r, "finishSeconds"))} · ${n(r, "seen") ? `spotted ${n(r, "seen")}×` : "never spotted"} → ${s}` : `${Math.min(3, n(r, "floors"))} of 3 escapes at the buzzer · spotted ${n(r, "seen")}× → ${s}`) : n(r, "floors") >= 3 ? `Three floors in ${sec(n(r, "finishSeconds"))} · ${n(r, "seen") ? `seen ${n(r, "seen")}×` : "never seen"} → ${s}` : `${Math.min(3, n(r, "floors"))} of 3 floors at the buzzer · seen ${n(r, "seen")}× → ${s}`],
     tiles: [
       { label: "Floors", value: `${Math.min(3, n(r, "floors"))} / 3` },
       { label: "Unseen", value: `${n(r, "unseenFloors")} / 3` },
@@ -299,12 +387,14 @@ const BUILDERS: Record<string, Builder> = {
     const melded = Math.min(7, n(r, "melded"));
     const left = b(r, "out") ? 0 : (state?.rest ?? []).filter((c) => !rummyArrange(state?.rest ?? []).melds.flat().includes(c)).reduce((a, c) => a + rummyCardPoints(c), 0);
     const pile = n(r, "pileDraws");
+    const par = (r["state"] as { par?: number } | undefined)?.par;
+    const parWords = par === undefined ? "" : ` (par ${par})`;
     return {
       axis: { value: melded, max: 7, label: "Cards in melds" },
-      lines: [b(r, "out") ? `Out in ${n(r, "turns")} turns · ${sec(n(r, "finishSeconds"))} · ${pile} from the pile → ${s}` : `${melded} of 7 melded at the buzzer · ${left} pts left → ${s}`],
+      lines: [b(r, "out") ? `Out in ${n(r, "turns")} turns${parWords} · ${sec(n(r, "finishSeconds"))} · ${pile} from the pile → ${s}` : `${melded} of 7 melded at the buzzer · ${left} pts left → ${s}`],
       tiles: [
         { label: "Melded", value: `${melded}/7` },
-        { label: "Turns", value: String(n(r, "turns")) },
+        { label: par === undefined ? "Turns" : `Turns (par ${par})`, value: String(n(r, "turns")) },
         b(r, "out") ? { label: "Out in", value: sec(n(r, "finishSeconds")) } : { label: "Left", value: `${left} pts` },
       ],
       outcome: b(r, "out") ? "finish" : "time",
@@ -321,6 +411,20 @@ const BUILDERS: Record<string, Builder> = {
     outcome: b(r, "finished") ? "finish" : n(r, "endedSeconds") < 90 ? "crash" : "time",
   }),
   hover: (r, s) => {
+    // hoverRev 16 (the flight race): the share of the course on the axis, how it was flown as the tiles.
+    const race = r["state"];
+    if (isHoverRace(race))
+      return {
+        axis: { value: Math.min(100, Math.floor((100 * race.distance) / race.course.len)), max: 100, label: "Course flown" },
+        lines: [],
+        tiles: [
+          { label: race.ended === 1 ? "Finished in" : "Out of time", value: sec(hoverRaceTicks(race) / 60) },
+          { label: "Right motions", value: String(race.right) },
+          { label: "Boosts", value: String(race.boosts) },
+          { label: "Stalls", value: String(race.wrecks) },
+        ],
+        outcome: race.ended === 1 ? "finish" : "time",
+      };
     const done = n(r, "gates") >= n(r, "totalGates") && n(r, "totalGates") > 0;
     // hoverRev 9 (the 200 expansion): the base, then the skill points (tight gates, chains, centre lines).
     if (r["tightGates"] !== undefined)
@@ -357,7 +461,18 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
-  skyline: (r, s) => ({
+  // skylineRev 15 (22 Dec 2026): the pairs; the floors are the score.
+  skyline: (r, s) => (r["state"] as { pairs?: object } | undefined)?.pairs ? {
+    axis: { value: n(r, "blocks"), max: 40, label: "Floors" },
+    lines: [`${n(r, "blocks")} of 40 floors → ${s}`],
+    tiles: [
+      { label: "Floors", value: `${n(r, "blocks")} / 40` },
+      { label: "Perfect drops", value: String(n(r, "perfects")) },
+      { label: "Flush narrow floors", value: String(n(r, "flush")) },
+      { label: "Lives lost", value: `${n(r, "livesLost")} / 3` },
+    ],
+    outcome: n(r, "blocks") >= 40 ? "finish" : ended(r, false),
+  } : ({
     axis: { value: n(r, "blocks"), max: null, label: "Blocks stacked" },
     lines: [
       n(r, "skylineRev") >= 7
@@ -385,6 +500,18 @@ const BUILDERS: Record<string, Builder> = {
     const done = n(r, "baskets") >= 10;
     const hoops = n(r, "hoops");
     const bonus = 3 * n(r, "swishes");
+    // binRev 11: each basket's route is its points; the run ends at 200.
+    if (r["doubles"] !== undefined)
+      return {
+        axis: { value: n(r, "baskets"), max: 10, label: "Buckets" },
+        lines: [`${n(r, "baskets")} in → ${s}`],
+        tiles: [
+          { label: "Buckets", value: String(n(r, "baskets")) },
+          { label: "Called", value: String(n(r, "called")) },
+          { label: "Two-item calls", value: String(n(r, "doubles")) },
+        ],
+        outcome: s >= 200 || done ? "finish" : "time",
+      };
     return {
       axis: { value: n(r, "baskets"), max: 10, label: "Buckets" },
       lines:
@@ -406,6 +533,16 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   bullseye: (r, s) => {
+    // bullRev 11: twelve arrows, their rings and inner tens, and each set out of 30.
+    if (n(r, "bullRev") >= 11 || Array.isArray(r["sets"])) {
+      const sets = (r["sets"] ?? []) as { rings: number }[];
+      return {
+        axis: { value: n(r, "total"), max: 120, label: "Arrow total" },
+        lines: [`${n(r, "total")} of 120 rings → ${s}`],
+        tiles: [{ label: "Inner tens", value: String(n(r, "xs")) }, ...sets.map((q, i) => ({ label: `Set ${i + 1}`, value: `${q.rings} / 30` }))],
+        outcome: b(r, "finished") ? "finish" : "time",
+      };
+    }
     // bullRev 2: inner bulls and balloons score 12, so the axis runs to 120;
     // bullRev 4 balloons add up to 6 on top of the rings (126).
     const rev2 = n(r, "bullRev") === 2;
@@ -430,6 +567,19 @@ const BUILDERS: Record<string, Builder> = {
     // matchupRev 11 (the arcade scoring standard): gems cleared on the axis, the parts as tiles (the lines come from
     // the band breakdown, matchupStdBandParts). matchupRev 12: its own core count, six goals and six treasures.
     const st = r["state"] as MatchupState | undefined;
+    if (st?.queue16) {
+      const { full } = matchupV16RulesOf(st);
+      return {
+        axis: { value: st.gemsCleared ?? 0, max: full.gems, label: "Gems cleared" },
+        lines: [`${(st.gemsCleared ?? 0).toLocaleString("en-GB")} gems cleared → ${s}`],
+        tiles: [
+          { label: "Treasure", value: `${st.treasures ?? 0} / ${full.treasure}` },
+          { label: "Goals", value: `${matchupGoalsMet(st)} / ${full.goals}` },
+          { label: "Refills", value: `${st.refills ?? 0} / ${full.refills}` },
+        ],
+        outcome: st.full ? "finish" : "time",
+      };
+    }
     if (st?.std)
       return {
         axis: { value: st.gemsCleared ?? 0, max: matchupCoreGemsOf(st), label: "Gems cleared" },
@@ -449,6 +599,21 @@ const BUILDERS: Record<string, Builder> = {
     // brkRev 11 (the arcade scoring standard): every brick on the axis (gold included, what the core counts), gold as a
     // tile, no combo tile. Read from the replayed state the run carries, through the sim's own parts.
     const stdState = r["state"] as BrkState | undefined;
+    // brkRev 16: the bricks broken of those dealt (the parts' lines are the standard's), and the charged returns.
+    if (stdState?.arc) {
+      const { broken, dealt } = brk16Bricks(stdState);
+      return {
+        axis: { value: broken, max: dealt, label: "Bricks destroyed" },
+        lines: [head(`${broken} / ${dealt} bricks`, s, done)],
+        tiles: [
+          { label: "Gold bricks", value: `${stdState.goldBroken ?? 0} / ${brkGoldDealt(stdState)}` },
+          { label: "Charged returns", value: String(stdState.charged ?? 0) },
+          { label: "Powers caught", value: String(stdState.powerUps) },
+          { label: "Balls lost", value: String(stdState.losses) },
+        ],
+        outcome: done ? "finish" : stdState.out ? "crash" : "time",
+      };
+    }
     const std = stdState?.std ? breakerStdParts(stdState) : null;
     if (std)
       return {
@@ -501,7 +666,7 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "crashed") ? "crash" : "time",
   }),
-  mahjong: (r, s) => ({
+  mahjong: (r, s) => (n(r, "mahjongRev") === MAHJONG_REV_BRIDGES ? mahjongBridges6(r, s) : {
     axis: { value: n(r, "pairs"), max: 36, label: "Pairs" },
     lines: [`${n(r, "pairs")} / 36 pairs → ${s}`],
     tiles: [
@@ -532,7 +697,17 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "black") ? "finish" : "time",
   }),
-  curling: (r, s) => ({
+  curling: (r, s) => (((r["state"] as { rev?: number } | undefined)?.rev ?? 1) >= 6 ? {
+    // curlRev 6: the best six deliveries and the final house.
+    axis: { value: n(r, "onButton"), max: 8, label: "Stones on the button" },
+    lines: [`${n(r, "onButton")} of 8 on the button · ${n(r, "house")} nearer than every red → ${s}`],
+    tiles: [
+      { label: "In the red ring", value: `${n(r, "inFourFoot")} / 8` },
+      { label: "Final house", value: `${Math.min(4, n(r, "house"))} / 4` },
+      { label: "Holding shot", value: b(r, "holding") ? "Yes" : "No" },
+    ],
+    outcome: "finish",
+  } : {
     axis: { value: n(r, "onButton"), max: 8, label: "Stones on the button" },
     // curlRev 4: the stones that counted (nearer than every red in the house) too.
     lines: [((r["state"] as { rev?: number } | undefined)?.rev ?? 1) >= 4 ? `${n(r, "onButton")} of 8 on the button · ${n(r, "counted")} counted → ${s}` : `${n(r, "onButton")} of 8 on the button → ${s}`],
@@ -544,6 +719,22 @@ const BUILDERS: Record<string, Builder> = {
     outcome: "finish",
   }),
   pinball: (r, s) =>
+    // pinRev 11 (the calls, 22 Dec 2026): the eight objectives.
+    r["calls"]
+      ? {
+          axis: { value: (r["calls"] as { called: number }).called, max: null, label: "Called ramps" },
+          lines: [`${(r["calls"] as { called: number }).called} called ramps → ${s}`],
+          tiles: [
+            { label: "Combinations", value: String((r["calls"] as { combinations: number }).combinations) },
+            { label: "Letters", value: `${(r["calls"] as { letters: number }).letters} / 5` },
+            { label: "Drop targets", value: `${(r["calls"] as { dropTargets: number }).dropTargets} / 4` },
+            { label: "Skill shots", value: String(n(r, "skills")) },
+            { label: "Jackpots", value: String(n(r, "jackpots")) },
+            { label: "Balls left", value: String(n(r, "ballsLeft")) },
+          ],
+          outcome: (r["calls"] as { done: boolean }).done ? "finish" : n(r, "ballsLeft") > 0 ? "time" : "crash",
+        }
+      :
     // pinRev 6 (the arcade scoring standard; the lines come from its parts): no multiplier tile, its features instead.
     (r["state"] as { rev6?: number } | undefined)?.rev6
       ? {
@@ -573,7 +764,25 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: n(r, "ballsLeft") > 0 ? "time" : "crash",
   },
-  rally: (r, s) => ({
+  rally: (r, s) => {
+    // rallyRev 17 (22 Dec 2026): setups and finishes (the four parts' lines come from the standard).
+    const atk = (r["state"] as { atk?: { setups: number; standards: number; difficults: number }; lives?: number } | undefined)?.atk;
+    if (atk) {
+      const lives = (r["state"] as { lives?: number }).lives ?? 0;
+      return {
+        axis: { value: atk.standards + atk.difficults, max: null, label: "Finishes" },
+        lines: [`${atk.difficults} difficult and ${atk.standards} standard finishes, ${atk.setups} setups → ${s}`],
+        tiles: [
+          { label: "Finishes", value: `${atk.difficults} difficult · ${atk.standards} standard` },
+          { label: "Setups", value: String(atk.setups) },
+          { label: "Gold returns", value: String(n(r, "goldHits")) },
+          { label: "Blue returns", value: String(n(r, "hits")) },
+          { label: "Lives left", value: String(lives) },
+        ],
+        outcome: s >= 200 ? "finish" : lives > 0 ? "time" : "crash",
+      };
+    }
+    return {
     axis: { value: n(r, "goldHits"), max: null, label: "Gold-ball hits" },
     lines: [
       ...(n(r, "rallyRev") === 2
@@ -590,7 +799,8 @@ const BUILDERS: Record<string, Builder> = {
       { label: "Paddle", value: `${n(r, "paddleWidth")} px` },
     ],
     outcome: ended(r, false),
-  }),
+    };
+  },
   slice: (r, s) => {
     // sliceRev 11 (the arcade scoring standard): the axis is foods cut out of foods thrown, its tiles the parts.
     const st = r["state"] as { v11?: number; foodCut?: number; foodMissed?: number; comboFoods?: number; golds?: number; breadTickets?: number; dodges?: number } | undefined;
@@ -621,7 +831,7 @@ const BUILDERS: Record<string, Builder> = {
     // reef" agrees with "8 of 86 bubbles" when the reef grew (4 Dec 2026). Every older run keeps the net shrink, so its
     // stored extra is unchanged (Joe, 5 Dec 2026; d6-legacy-check).
     const st = state && typeof state === "object" ? (state as BubState & { oc?: unknown }) : null;
-    const stdCleared = st?.std && st.oc !== undefined && start > 0 ? bubStdCleared(st) : null;
+    const stdCleared = st?.std && (st.oc !== undefined || st.roots) && start > 0 ? bubStdCleared(st) : null;
     const pct =
       start > 0
         ? Math.max(0, Math.min(100, Math.round((100 * (stdCleared ?? start - n(r, "bubblesLeft"))) / start)))
@@ -638,7 +848,16 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
-  beat: (r, s) => ({
+  beat: (r, s) => (r["state"] as { song?: unknown } | undefined)?.song ? ({
+    axis: { value: n(r, "hits"), max: n(r, "noteCount"), label: "Notes hit" },
+    lines: [`${n(r, "hits")} / ${n(r, "noteCount")} notes → ${s}`],
+    tiles: [
+      { label: "Perfects", value: String(n(r, "perfect")) },
+      { label: "Advanced", value: `${(r["state"] as { song: { picks: number[] } }).song.picks.filter((p) => p === 2).length} / 5` },
+      { label: "Best combo", value: String(n(r, "maxCombo")) },
+    ],
+    outcome: "time",
+  }) : ({
     axis: { value: n(r, "hits"), max: n(r, "noteCount"), label: "Notes hit" },
     lines: [`${n(r, "hits")} / ${n(r, "noteCount")} notes → ${s}`],
     tiles: [
@@ -653,13 +872,23 @@ const BUILDERS: Record<string, Builder> = {
     axis: { value: n(r, "pellets"), max: null, label: "Stars" },
     lines: [`${n(r, "pellets")} stars → ${s}`],
     tiles: [
-      { label: "Length", value: String(n(r, "length")) },
+      // snakeRev 18: the stars its loops circled; the comet's length on every older stamp.
+      r["enclosed"] !== undefined ? { label: "Circled", value: String(n(r, "enclosed")) } : { label: "Length", value: String(n(r, "length")) },
       { label: b(r, "survived") ? "Survived" : b(r, "rockHit") ? "Hit a rock at" : "Crashed at", value: b(r, "survived") ? "60 s" : sec(n(r, "endedSeconds")) },
       ...(n(r, "rocks") > 0 ? [{ label: "Rocks dodged", value: String(n(r, "rocksDodged")) }] : []),
     ],
     outcome: ended(r, false),
   }),
-  cross: (r, s) => ({
+  cross: (r, s) => (r["state"] as { cargo?: unknown } | undefined)?.cargo ? ({
+    axis: { value: n(r, "crossings"), max: 5, label: "Deliveries" },
+    lines: [`${n(r, "crossings")} of 5 deliveries → ${s}`],
+    tiles: [
+      { label: "Deliveries", value: `${n(r, "crossings")} / 5` },
+      { label: "Damage-free", value: String(n(r, "clean")) },
+      { label: "Lives lost", value: String(n(r, "livesLost")) },
+    ],
+    outcome: n(r, "crossings") >= 5 ? "finish" : ended(r, false),
+  }) : ({
     axis: { value: n(r, "lanes"), max: null, label: "Lanes crossed" },
     lines: [
       `${n(r, "lanes")} lanes × ${CROSS_LANE_POINTS} = ${n(r, "lanes") * CROSS_LANE_POINTS}`,
@@ -674,6 +903,20 @@ const BUILDERS: Record<string, Builder> = {
     outcome: ended(r, false),
   }),
   wavefront: (r, s) => {
+    const fleet = (r["state"] as { fleet?: { dmg: number[]; tot: number[] } } | undefined)?.fleet;
+    if (fleet) {
+      const share = (i: number) => `${Math.floor((100 * fleet.dmg[i]!) / fleet.tot[i]!)}%`;
+      return {
+        axis: { value: n(r, "wavesCleared"), max: 5, label: "Waves" },
+        lines: [`${n(r, "wavesCleared")} of 5 waves cleared → ${s}`],
+        tiles: [
+          { label: "Gunship", value: share(3) },
+          { label: "Mothership", value: share(6) },
+          { label: "Lives left", value: String(Math.max(0, n(r, "lives"))) },
+        ],
+        outcome: n(r, "bossKilled") > 0 ? "finish" : ended(r, false),
+      };
+    }
     if (n(r, "wavRev") > 0) {
       // wavRev 2: five waves, then the boss.
       const killed = n(r, "bossKilled") > 0;
@@ -705,7 +948,17 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
-  flip: (r, s) => b(r, "flow") ? {
+  // flipRev 16 (22 Dec 2026): forty gates; the clean ones, the gold landings and the longest run of clean gates.
+  flip: (r, s) => b(r, "cave") ? {
+    axis: { value: n(r, "clean"), max: 40, label: "Clean gates" },
+    lines: [`${n(r, "clean")} of 40 gates clean · ${n(r, "golds")} gold landing${n(r, "golds") === 1 ? "" : "s"} · best streak ${n(r, "streak")} → ${s}`],
+    tiles: [
+      { label: "Crashes", value: String(n(r, "saves")) },
+      { label: "Gold landings", value: `${n(r, "golds")} / ${n(r, "sweetsTotal")}` },
+      { label: "Best streak", value: String(n(r, "streak")) },
+    ],
+    outcome: "finish",
+  } : b(r, "flow") ? {
     // flipRev 11 (3 Nov 2026): no stars; clean time, perfect landings, double flips and the longest flow streak.
     axis: { value: Math.round(n(r, "survivedSeconds") * 10) / 10, max: 60, label: "Seconds survived" },
     // flipRev 13 (grace): no crash ends the run, so the line counts crashes (each costs clean time) and the first tile
@@ -758,7 +1011,8 @@ const BUILDERS: Record<string, Builder> = {
     const current = levels < total ? levels + 1 : total;
     let phase = "";
     // Which kind of level the run stopped on, in plain words.
-    if (rev >= 3 && levels < total) {
+    if (rev >= 19 && levels < total) phase = `, stopped on level ${current}`; // inkRev 19: which levels move or play live differs by level
+    else if (rev >= 3 && levels < total) {
       phase = current <= 4 ? `, stopped on level ${current}: still pot` : current <= 8 ? `, stopped on level ${current}: moving pot` : `, stopped on level ${current}: live drawing`;
     }
     const starLevels = n(r, "starLevels");
@@ -785,7 +1039,9 @@ const BUILDERS: Record<string, Builder> = {
               { label: "Trick shots", value: `${n(r, "tricks")} / ${n(r, "cloudLevels")}` },
               { label: "Clovers", value: `${n(r, "shamrock")} / ${n(r, "cloverTotal")}` },
             ]
-          : []),
+          : rev >= 19
+            ? [{ label: "Within ink par", value: `${n(r, "parLevels")} / ${levels}` }]
+            : []),
         { label: "Fails", value: String(n(r, "fails")) },
       ],
       outcome: done ? "finish" : "time",
@@ -795,6 +1051,20 @@ const BUILDERS: Record<string, Builder> = {
     // burstRev 10 (the arcade scoring standard): the replayed state's parts (the stored result carries them flat).
     const st = (r["state"] && typeof r["state"] === "object" ? r["state"] : null) as BurstState | null;
     const std = st?.std ? burstStdParts(st) : null;
+    // burstRev 18 (splits and fusions, 22 Dec 2026): the waves, the fusions and the beams.
+    if (st?.fu) {
+      const hit = st.fu.landed.reduce((a, x) => a + x, 0), beams = hit + st.fu.missed.reduce((a, x) => a + x, 0);
+      return {
+        axis: { value: st.cleared, max: FUSION_WAVES, label: "Waves" },
+        lines: [`${st.cleared} of ${FUSION_WAVES} waves cleared → ${s}`],
+        tiles: [
+          { label: "Fusions", value: String(st.fu.fusions) },
+          { label: "Beams that hit", value: `${hit} / ${beams}` },
+          { label: "Lives left", value: String(Math.max(0, st.lives)) },
+        ],
+        outcome: ended(r, st.done === 1),
+      };
+    }
     const flat = typeof r["goldensDealt"] === "number";
     return {
     axis: { value: Math.max(1, n(r, "wave")), max: std || flat ? BURST_V10_WAVES : null, label: "Waves" },
@@ -829,6 +1099,25 @@ const BUILDERS: Record<string, Builder> = {
   },
   orbit: (r, s) => {
     const done = b(r, "finished");
+    // orbitRev 20 (the race to the sun): on the replay in its `race`, in a stored result as flat numbers.
+    const race = r["race"] && typeof r["race"] === "object" ? (r["race"] as Run) : "passedBy" in r ? r : null;
+    if (race) {
+      const feats = (r["xp"] && typeof r["xp"] === "object" ? r["xp"] : r) as Run;
+      const at = n(race, "finishTick");
+      return {
+        axis: { value: n(r, "passed"), max: 40, label: "Planets" },
+        lines: [done ? `Sun in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s → ${s}` : `${n(r, "passed")} of 40 planets → ${s}`],
+        tiles: [
+          { label: "Planets", value: `${n(r, "passed")} / 40` },
+          { label: "Planets passed by", value: String(n(race, "passedBy")) },
+          { label: "Crashes", value: String(n(race, "crashes")) },
+          { label: "Missed flights", value: String(n(race, "misses")) },
+          ...(n(feats, "slingsTotal") > 0 ? [{ label: "Slingshots", value: `${n(feats, "slings")} / ${n(feats, "slingsTotal")}` }] : []),
+          ...(n(r, "holes") > 0 || n(r, "jumps") > 0 ? [{ label: "Black holes", value: String(n(r, "jumps")) }] : []),
+        ],
+        outcome: done ? "finish" : "time",
+      };
+    }
     // orbitRev 12: the features taken, on the replay (its `xp`) or as the stored result's flat numbers.
     const xp = (r["xp"] && typeof r["xp"] === "object" ? r["xp"] : r) as Run;
     return {
@@ -854,6 +1143,24 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   swing: (r, s) => {
+    // swingRev 21 (the race through the jungle): on the replay in its `race`, in a stored result as flat numbers.
+    const race = r["race"] && typeof r["race"] === "object" ? (r["race"] as Run) : "skipTotal" in r ? r : null;
+    if (race) {
+      const at = n(race, "finishTick");
+      const share = `${Math.trunc(n(race, "permille") / 10)} %`;
+      return {
+        axis: { value: Math.trunc(n(race, "permille") / 10), max: 100, label: "% of the course" },
+        lines: [at > 0 ? `Over the line in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s → ${s}` : `${share} of the course → ${s}`],
+        tiles: [
+          { label: "Course", value: share },
+          { label: "Falls", value: String(n(race, "falls")) },
+          { label: "Caught", value: String(n(race, "caught")) },
+          { label: "Shortcuts", value: `${n(race, "skips")} / ${n(race, "skipTotal")}` },
+          { label: "Best streak", value: String(n(race, "bestStreak")) },
+        ],
+        outcome: at > 0 ? "finish" : "time",
+      };
+    }
     // swingRev 17 (the sliding hooks and the clean-swing streak): the share of the course on the axis; four parts add up to the stored score.
     if (n(r, "swingRev") >= 17) {
       const done = n(r, "sections") >= n(r, "sectionTotal") && n(r, "sectionTotal") > 0;
@@ -985,7 +1292,7 @@ const BUILDERS: Record<string, Builder> = {
     if (n(r, "tiltRev") >= 11)
       return {
         axis: { value: n(r, "mazes"), max: all, label: "Mazes" },
-        lines: [`${n(r, "mazes")} / ${all} mazes · ${n(r, "parsMet")} under par · ${n(r, "falls") > 0 ? `clean for ${n(r, "cleanMazes")}` : "clean run"} → ${s}`],
+        lines: [`${n(r, "mazes")} / ${all} mazes · ${n(r, "parsMet")} under par${n(r, "tiltRev") >= 15 ? "" : n(r, "falls") > 0 ? ` · clean for ${n(r, "cleanMazes")}` : " · clean run"} → ${s}`],
         tiles: [
           { label: "Mazes", value: `${n(r, "mazes")} / ${all}` },
           { label: "Under par", value: `${n(r, "parsMet")} / ${all}` },
@@ -1030,7 +1337,7 @@ const BUILDERS: Record<string, Builder> = {
       n(r, "wrong") > 0 ? `−${3 * n(r, "wrong")} wrong` : "",
       n(r, "bombs") > 0 ? `−${5 * n(r, "bombs")} hedgehogs` : "",
       n(r, "empty") > 0 ? `−${3 * n(r, "empty")} empty` : "",
-      b(r, "perfect") ? "+15 all targets" : "",
+      b(r, "perfect") && !(r["state"] as WhackState | undefined)?.ag ? "+15 all targets" : "",
     ].filter(Boolean);
     return {
       axis: { value: n(r, "hits"), max: n(r, "totalTargets"), label: "Hits" },
@@ -1039,6 +1346,7 @@ const BUILDERS: Record<string, Builder> = {
         ...(penalties.length ? [mapped ? `Total ${penalties.join(" · ")}` : penalties.join(" · ")] : []),
         // whackRev 3 (depth to 200): the features' points past the hits' 150.
         ...whackDepthLine(r),
+        ...whackAgreedLine(r),
       ],
       tiles: [
         { label: "Wrong colour", value: String(n(r, "wrong")) },
@@ -1052,15 +1360,20 @@ const BUILDERS: Record<string, Builder> = {
     axis: { value: n(r, "hits"), max: n(r, "total") || 25, label: "Clays" },
     lines: [
       `${n(r, "hits")} / ${n(r, "total")} clays${clayOcText((r["state"] as ClayState | undefined) ?? {})} → ${s}`,
-      ...(n(r, "birdTotal") > 0
+      ...((r["state"] as ClayState | undefined)?.ag ? [clayAgreedLine(r["state"] as ClayState)] : []),
+      ...(n(r, "birdTotal") > 0 && !(r["state"] as ClayState | undefined)?.ag
         ? [`${n(r, "birdHits")} bird${n(r, "birdHits") === 1 ? "" : "s"} hit · −${n(r, "birdHits") * 10}${rawTotalMapped(r) ? " from the total" : ""}`]
         : []),
       // clayRev 9 (depth to 200): the features' points past the clays' 150.
       ...clayDepthLine(r),
     ],
     tiles: [
-      { label: "Gold", value: String(n(r, "goldHits")) },
-      { label: "Orange", value: String(n(r, "orangeHits")) },
+      ...((r["state"] as ClayState | undefined)?.ag
+        ? [{ label: "Clays", value: `${n(r, "hits")} / ${n(r, "total")}` }]
+        : [
+            { label: "Gold", value: String(n(r, "goldHits")) },
+            { label: "Orange", value: String(n(r, "orangeHits")) },
+          ]),
       ...(n(r, "birdTotal") > 0 ? [{ label: "Birds hit", value: String(n(r, "birdHits")) }] : []),
       { label: "Shots", value: String(n(r, "shots")) },
     ],
@@ -1085,6 +1398,25 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   tendrop: (r, s) => {
+    // tenRev 9 (the agreed gameplay): the targets, then the two bonuses of a finish.
+    const run = r as { actions?: number; state?: TenDropState };
+    if (run.actions !== undefined && run.state) {
+      const total = tdTargetsOf(run.state);
+      const cleared = n(r, "cleared");
+      const all = cleared >= total;
+      return {
+        axis: { value: cleared, max: total, label: "Targets" },
+        lines: all
+          ? [`${cleared} / ${total} targets → ${TD_STREAM_POINTS.finish}`, `Speed → ${n(r, "speedPoints")} of ${TD_STREAM_POINTS.speed}`, `Efficiency: ${run.actions} tiles and clears, par ${n(r, "parTiles")} → ${n(r, "efficiencyPoints")} of ${TD_STREAM_POINTS.efficiency}`]
+          : [`${cleared} / ${total} targets → ${s}`],
+        tiles: [
+          { label: "Targets", value: `${cleared} / ${total}` },
+          { label: "Overshoots", value: String(n(r, "resets")) },
+          { label: "Clears", value: String(n(r, "clears")) },
+        ],
+        outcome: all ? "finish" : "time",
+      };
+    }
     const done = n(r, "cleared") >= 10;
     return {
       axis: { value: n(r, "cleared"), max: 10, label: "Targets" },

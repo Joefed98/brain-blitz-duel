@@ -56,6 +56,12 @@ import {
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { sentAnswer } from "./standard-lib";
 import type { PuzzleData } from "../src/lib/duel/types";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
+pinPreWordRedesign(true); // the Word redesign (14 Dec 2026) deals one stamp later still
 
 const failures: string[] = [];
 let passes = 0;
@@ -103,7 +109,7 @@ const SEEDS = Array.from({ length: 24 }, (_, i) => 1000 + i * 37);
   // which never touch a Word game, follow it too. Changed with Joe's approval, 22 Nov 2026
   // Changed with Joe's approval, 22 Nov 2026 (D4): topsyLine, Topsy-Turvy's gravityRev 9, follows them; it never touches a Word game.
   // Changed with Joe's approval, 22 Nov 2026 (D3, re-applied after D2 and D4): d3Speed and d3Maze, which never touch a Word game, follow them.
-  ok(DEAL_LAYERS.map((l) => l.name).slice(-9).join(" ") === "wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar", "the overhaul is the last deal layer"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
+  ok(DEAL_LAYERS.map((l) => l.name).slice(-24).join(" ") === "wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed tenfallAgreed whackAgreed clayAgreed d3Maze wordStar attentionRedesign patternDec14 numberRedesign wordRedesign regionsGiven towerScatter floodWide killerSudoku ringsGears patternDec22 logicDeadline logicDec22", "the overhaul is after every layer before it; only wordStar and wordRedesign after it touch a Word game"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
   // Pinned, the deal is the stamp before exactly (the layer never touches it).
   for (const type of ["interlock", "tilegrid", "wordhunt", "strikeout", "swapword"]) {
     if (type === "interlock") continue;
@@ -311,7 +317,7 @@ const SEEDS = Array.from({ length: 24 }, (_, i) => 1000 + i * 37);
   const cell = Math.max(44, Math.min(72, Math.floor((351 - 84) / 5)));
   ok(cell * 5 + 4 * 4 + 16 + 4 + 44 + 4 <= 351, `slider: the board and its padlocks fit 351 px (${cell} px tiles)`);
   const wh = src("src/components/puzzles/WordHuntPuzzle.tsx");
-  ok(/free`/.test(wh) && /wordHuntFreeMissesOf\(puzzle\)\.base \+ wordHuntFreeMissesOf\(puzzle\)\.perWord \* found\.length/.test(wh), "forage: the miss allowance on screen"); // Changed with Joe's approval, 21 Nov 2026
+  ok(/free`/.test(wh) && /const free = wordHuntFreeMissesOf\(puzzle\);/.test(wh) && /const freeMisses = free\.base \+ free\.perWord \* found\.length;/.test(wh), "forage: the miss allowance on screen"); // Changed with Joe's approval, 21 Nov 2026
   ok(/white-space: normal/.test(src("src/polish-word/lookout.css")), "lookout: chips wrap to the whole word");
   const lw = src("src/puzzles/letterWheel.tsx");
   ok(/setMissFlash\(true\)/.test(lw) && /"Already found"/.test(lw) && /data-lw-flash=/.test(lw), "roundabout: a miss and a repeat look different");

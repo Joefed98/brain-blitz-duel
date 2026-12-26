@@ -1,6 +1,6 @@
 import { preloadThreeView } from "@/lib/three/gate";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { puzzleDef, puzzleName, typeTimeLimitMs, usesArcadeClock } from "@/lib/duel/catalogue";
+import { puzzleDef, puzzleName, puzzleTimeLimitMs, typeTimeLimitMs, usesArcadeClock } from "@/lib/duel/catalogue";
 import { levelOfPuzzle } from "@/lib/levels/levels";
 import { preloadStrategyArt } from "@/lib/arcade/strategyArt";
 
@@ -8,8 +8,8 @@ import { preloadStrategyArt } from "@/lib/arcade/strategyArt";
 const STRATEGY_ART_PREFIXES: Partial<Record<string, readonly string[]>> = {
   tilt: ["tilt-", "marble-gloss"],
   matchup: ["gem-"],
-  bubble: ["bubble-"],
-  inkbridge: ["inkbridge-"],
+  bubble: ["reef-", "bubble-"],
+  inkbridge: ["inkbridge-", "bow-"],
   balltrack: ["bt-", "marble-gloss"],
 };
 import { useGameDef } from "@/lib/duel/gameLoader";
@@ -25,6 +25,8 @@ import { levelsOf } from "@/lib/levels/gameLevels";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { fx } from "@/lib/fx";
 import { roundMusicFor } from "@/lib/fx/theme";
+import { serverNow } from "@/lib/duel/clock";
+import { songSoundFor } from "@/lib/arcade/beatSongTuning";
 import { loadGameSounds, prepareBeatTrack, prepareRoundMusic, startMusic, stopMusic, stopMusicIf } from "@/lib/sound";
 import { preloadGameData, useGameDataReady } from "@/lib/duel/gamePreload";
 import { useGameSoundsReady } from "@/lib/useGameSoundsReady";
@@ -33,6 +35,7 @@ import { CATEGORY_NAMES, FrameName } from "./GameFrame";
 import { GameMotif } from "@/design/components/GameMotif";
 import { hasMotif } from "@/lib/gameFrame/motif";
 import { GameMenu } from "./GameMenu";
+import { useVertigoIntro, VertigoSteerChoice } from "./VertigoSteerChoice";
 import { RoomChatSlot } from "./RoomFooter";
 import { Dots } from "./Dots";
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
@@ -40,6 +43,7 @@ import { PuzzleInstructions } from "./PuzzleInstructions";
 import { hasIntroDemo, IntroDemo, introDemoAspect, useArcadeIntroDemo } from "./IntroDemo";
 import { PuzzleIntroDemo, usePuzzleDemo } from "./PuzzleDemo";
 import { IntroStage } from "./IntroStage";
+import { StagedDemo, stagedAspect, useStagedDemo } from "./StagedDemo";
 import { useDesktop } from "@/lib/desktop";
 import { useLandscapeChosen } from "@/lib/gameFrame/landscape";
 import { screenKeys } from "@/lib/desktopKeys";
@@ -49,7 +53,9 @@ import { useRichMoments } from "@/components/fx/useMomentEnter";
 import "@/components/moments/roundStrip.css";
 import { isFinalRound } from "@/components/moments/lastRoundSignal";
 import { CountdownCharge } from "@/components/moments/CountdownCharge";
+import { CountdownPreview } from "@/components/moments/CountdownPreview";
 import { useGoRelease } from "@/components/moments/useGoRelease";
+import { armStart, onGo } from "@/components/moments/startGate";
 import "@/components/moments/introHero.css";
 import { haptic } from "@/lib/haptics";
 import { useReducedMotion } from "@/lib/motion";
@@ -59,14 +65,16 @@ import { soundCue } from "@/lib/fx/soundCues";
    is up, fetching that game's sim or art chunk on first use, never with the room screen. */
 const prepareSwingCourse = (seed: number, rev?: number, level?: unknown) => void import("@/lib/arcade/swing").then((m) => m.prepareSwingCourse(seed, rev, level)).catch(() => undefined);
 const prepareFlipCourse = (seed: number, rev: number | undefined, level: unknown) => void import("@/lib/arcade/flip").then((m) => m.prepareFlipCourse(seed, rev, level)).catch(() => undefined);
-const prepareMoonTower = (seed: number, rev: number | undefined, level: unknown) => void import("@/lib/arcade/ricochetNinja").then((m) => m.moonGameFor(rev, level).init(seed)).catch(() => undefined);
+const prepareMoonTower = (seed: number, rev: number | undefined, level: unknown) => void import("@/lib/arcade/moonRace").then((m) => m.moonAnyGameFor(rev, level).init(seed)).catch(() => undefined);
 const prepareInkLevels = (seed: number, rev?: number | null, level?: unknown) => void import("@/lib/arcade/inkBridge").then((m) => m.prepareInkLevels(seed, rev, level)).catch(() => undefined);
 const mgDeal = (seed: number) => void import("@/lib/arcade/cards/muggins").then((m) => m.mgDeal(seed)).catch(() => undefined);
 const pyDeal = (seed: number) => void import("@/lib/arcade/cards/pyramid").then((m) => m.pyDeal(seed)).catch(() => undefined);
 const preloadGameArt = (type: string) => import("@/lib/arcade/gameArt.renderer").then((m) => m.preloadGameArt(type)).catch(() => undefined);
 
-/** The intro ending this close to GO (ms) still gets its GO strike as the round takes over. */
-const GO_STRIKE_GRACE_MS = 600;
+/** A phone that first draws the 3-2-1 with less than this left has missed part of it: it shows no numbers (24 Dec 2026). */
+const WHOLE_COUNT_MS = 2_400;
+/** The round is this late after the count (a room's step still on its way): the screen says it is connecting. */
+const CONNECTING_AFTER_MS = 900;
 
 /**
  * The demo box (IntroStage) is never squeezed below this height (px) while a smaller
@@ -106,6 +114,11 @@ interface RoundIntroProps {
   autoStart?: boolean;
   /** A control in the header before the sound button (a room guest's or the daily's "⋯" menu). */
   topAction?: ReactNode;
+  /**
+   * Practice: this intro is being drawn under the loading screen's still (screenHold.ts). Its 3-2-1 has not begun, so no
+   * number, tick or strike yet; `now` stands still until it is let go.
+   */
+  held?: boolean;
 }
 
 export function RoundIntro({
@@ -125,34 +138,44 @@ export function RoundIntro({
   puzzle = null,
   autoStart = true,
   topAction,
+  held = false,
 }: RoundIntroProps) {
   // In a room, the footer's chat button (RoomChatSlot), beside the countdown and Ready.
   const chatButton = useContext(RoomChatSlot);
   const elapsed = Math.max(0, now - startedAt);
   const remaining = Math.max(0, INTRO_MS - elapsed);
-  const counting = remaining <= INTRO_COUNTDOWN_MS;
+  /** The countdown's own layout is up. */
+  const atCount = remaining <= INTRO_COUNTDOWN_MS;
+  /** The count the player sees and hears. */
+  const counting = atCount && !held;
   const secondsLeft = Math.max(1, Math.ceil(remaining / 1000));
   const autoSeconds = Math.max(0, Math.ceil((remaining - INTRO_COUNTDOWN_MS) / 1000));
   const savedPuzzleDemo = usePuzzleDemo(type);
   // A puzzle demo frames its content (demoBounds.ts): the box takes that shape once the demo reports it (lane B, PR 2).
   const [demoAspect, setDemoAspect] = useState<number | null>(null);
   useLayoutEffect(() => setDemoAspect(null), [type]);
-  const puzzleDemo = hasIntroDemo(type) ? null : savedPuzzleDemo;
+  // Ascend's Expert counts down: the Normal demo rises, so its own example shows (docs/gameplay/games/numhunt.md).
+  const countsDown = puzzle?.type === "numhunt" && puzzle.descending === true;
+  const puzzleDemo = hasIntroDemo(type) || countsDown ? null : savedPuzzleDemo;
   // Engine games play their demo once a recorded one is there; until then, and for good when it is
   // stopped or missing, the same box shows the game's still (IntroStage), so the intro never moves.
   const savedArcadeDemo = useArcadeIntroDemo(type);
   // A level other than Normal (the Cards & Board levels): the saved demo shows Normal's game, so the still shows instead.
   const atLevel = puzzle ? levelOfPuzzle(puzzle) !== null : false;
   const arcadeDemo = hasIntroDemo(type) && savedArcadeDemo !== "pending" && !atLevel ? savedArcadeDemo : null;
+  // The staged demo (24 Dec 2026), where one is saved, in place of both: Normal's, as they are.
+  const savedStagedDemo = useStagedDemo(type);
+  const stagedDemo = atLevel || countsDown ? null : savedStagedDemo;
   const reducedMotion = useReducedMotion();
+  // Vertigo on a phone (Joe, 22 Dec 2026): tilt or drag, asked once under the demo, and "straight" set by the Ready tap.
+  const steer = useVertigoIntro(type === "vertigo", startedAt);
   const loadedDef = useGameDef(type);
   const introLine = puzzle ? (loadedDef?.introLine?.(puzzle) ?? null) : null;
   // Arcade phases carry 3 s of invisible slack; show the run length only.
   // Any puzzle that carries its own stored clock shows it (Bomb v2 90 s, Counterweight balanceRev 2 120 s,
   // Ballpark numlineRev 2 90 s, Double Take spotRev 1 and Tally countRev 2 60 s, Tower's five discs): it is the
   // same limit puzzleTimeLimitMs gives the round's phase and grading. Stored rounds without one use the type limit.
-  const ownLimit = (puzzle as { timeLimitMs?: number } | null)?.timeLimitMs;
-  const limitMs = typeof ownLimit === "number" && ownLimit > 0 ? ownLimit : typeTimeLimitMs(type);
+  const limitMs = puzzle ? puzzleTimeLimitMs(puzzle) : typeTimeLimitMs(type);
   const seconds = Math.round((limitMs - (usesArcadeClock(type) ? 3000 : 0)) / 1000);
   const twoPlayer = activeCount === 2;
   const theme = puzzleDef(type).theme;
@@ -182,24 +205,21 @@ export function RoundIntro({
     if (others > 0) soundCue("room.ready");
   }, [readyCount, ready, counting]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Haptics: a firmer one on GO, at the countdown's end (the intro may hand over a moment early, so
-  // an unmount just before GO still gives it, as the GO strike below does).
-  useEffect(() => {
-    if (!counting) return;
-    const delay = Math.max(0, INTRO_MS - Math.max(0, now - startedAt));
-    const at = Date.now() + delay;
-    let fired = false;
-    const fire = () => {
-      if (fired) return;
-      fired = true;
-      haptic("go");
-    };
-    const timer = window.setTimeout(fire, delay);
-    return () => {
-      window.clearTimeout(timer);
-      if (!fired && at - Date.now() < GO_STRIKE_GRACE_MS) fire();
-    };
-  }, [counting, startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The start gate (components/moments/startGate.ts, 24 Dec 2026): this screen's last picture stays over the play screen
+  // until that has drawn its first frame, and everything GO does happens on that frame, never on a timer here.
+  const root = useRef<HTMLDivElement | null>(null);
+  const leaving = useRef({ type, counting, practice });
+  leaving.current = { type, counting, practice };
+  useLayoutEffect(
+    () => () => {
+      const last = leaving.current;
+      // This element is still on the page here (a layout effect's clean-up runs before its removal).
+      if (root.current) armStart(root.current, { arena: usesArcadeClock(last.type), counted: last.counting, ownClock: last.practice });
+    },
+    [],
+  );
+  // Haptics: a firmer one on GO.
+  useEffect(() => (counting ? onGo(() => haptic("go")) : undefined), [counting]);
 
   const celebrate = useCelebrationsOn();
   // The countdown's lightning (15 Nov 2026, Joe: it varies every time): a smaller strike behind 3, 2 and 1, each a new
@@ -212,38 +232,28 @@ export function RoundIntro({
   // The room's last round (rooms and the Daily; never practice): its intro and GO are bigger (lane B, PR 4).
   const final = !practice && isFinalRound(round, totalRounds);
 
-  // Celebrations (src/lib/fx/celebrations.ts): GO (the countdown's end) gets one lightning strike
-  // and its one sound (Joe's pick for GO, 5 Dec 2026; the final round's GO has a pick of its own, N059). The round's own
-  // start is untouched: the intro hands over on time and the strike plays over the first moment of play.
+  // Celebrations (src/lib/fx/celebrations.ts): GO gets one lightning strike and its one sound (Joe's pick for GO, 5 Dec 2026;
+  // the final round's GO has a pick of its own, N059), over the first moment of play.
   useEffect(() => {
     if (!counting || !celebrate) return;
-    const delay = Math.max(0, INTRO_MS - Math.max(0, now - startedAt));
-    const at = Date.now() + delay;
-    let fired = false;
-    const fire = () => {
-      if (fired) return;
-      fired = true;
+    return onGo(() => {
       if (final) goStrike("final");
       else goStrike();
-    };
-    const timer = window.setTimeout(fire, delay);
-    return () => {
-      window.clearTimeout(timer);
-      if (at - Date.now() < GO_STRIKE_GRACE_MS) fire();
-    };
-  }, [counting, startedAt, celebrate]); // eslint-disable-line react-hooks/exhaustive-deps
+    });
+  }, [counting, celebrate, final]);
 
   // The 3-2-1's bolt, rings and GO! (src/components/moments; lane B, 29 Nov 2026): display only, on the same switch as the
-  // room moments' richer layer. GO! is released on the same clock as the strike above and outlives this screen.
+  // room moments' richer layer. GO! is released with the strike above and outlives this screen.
   const rich = useRichMoments();
   useGoRelease(counting, startedAt, rich, final);
 
+  const beatSound = type === "beat" ? songSoundFor(puzzle, serverNow()) : undefined;
   // Rooms preload in starting/round_title; practice keeps its existing entry point.
   useEffect(() => {
     if (practice) prepareRoundMusic(roundMusicFor(type, puzzleDef(type).category));
     // Tempo's tick-locked track (no round bed): decoded during the intro so it plays from the first frame.
-    if (type === "beat") prepareBeatTrack();
-  }, [type, practice]);
+    if (type === "beat") prepareBeatTrack(beatSound);
+  }, [type, practice, beatSound]);
 
   // Grappler (swingRev 14, 15, 16 and 17) builds and proves its course from the seed: built while the intro is up (after its
   // first paint), so the round itself starts at once (rooms and practice; an async round's seed arrives at its start).
@@ -309,7 +319,7 @@ export function RoundIntro({
 
   // Intro bed: restarts on each intro, never during the 3-2-1 (late arrivals skip it).
   useEffect(() => {
-    if (counting) return;
+    if (atCount) return;
     stopMusic(0);
     startMusic("intro_loop", { fadeMs: 0 });
     return () => stopMusicIf("intro_loop", 0);
@@ -318,6 +328,17 @@ export function RoundIntro({
   useEffect(() => {
     if (counting) stopMusicIf("intro_loop", 300);
   }, [counting]);
+
+  // 3, 2 and 1 in full or not at all: a phone that came late, or was stuck through a number, counts with the bolt alone.
+  const count = useRef<{ at: number; last: number; whole: boolean } | null>(null);
+  if (!counting) count.current = null;
+  else if (count.current?.at !== startedAt) count.current = { at: startedAt, last: secondsLeft, whole: remaining >= WHOLE_COUNT_MS };
+  else {
+    if (count.current.last - secondsLeft > 1) count.current.whole = false;
+    count.current.last = secondsLeft;
+  }
+  const whole = count.current?.whole ?? true;
+  const connecting = counting && elapsed - INTRO_MS >= CONNECTING_AFTER_MS;
 
   // Round music is owned by the room/practice round state, never by this screen.
 
@@ -346,18 +367,21 @@ export function RoundIntro({
     const ro = new ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [compact, counting, type]);
+  }, [compact, atCount, type]);
 
   return (
     // The intro's accent (31 Oct 2026): a puzzle's category colour, an arcade game's group colour (arcadeGroups.ts),
     // as its tile border and the room settings chip; gold stays for Ready.
     <div
+      ref={root}
       data-compact={compact}
       data-intro-accent={introAccent(type)}
       className="round-intro flex min-h-0 flex-1 flex-col gap-2 overflow-hidden animate-round-in"
     >
       {/* The game frame's 60 px header (Polish batch R): back (practice), the name over the category dot and
           "{Category}, Practice / Round n of N", the best (practice), the room's "⋯" menu and the game menu (⋮). */}
+      {/* The round's opening board at a tenth of its strength behind the 3-2-1 (a still picture; CountdownPreview.tsx). */}
+      {rich && puzzle ? <CountdownPreview key={`${round}-${type}`} puzzle={puzzle} round={round} shown={atCount} /> : null}
       <div data-intro-header className="intro-header" style={NO_SELECT}>
         {practice && onBack ? (
           <button type="button" onClick={onBack} aria-label="Back" className="intro-back press">
@@ -365,7 +389,7 @@ export function RoundIntro({
           </button>
         ) : null}
         <div className="game-frame-left">
-          <FrameName as="h1" className="round-intro-title" text={puzzleName(type)} />
+          <FrameName as="h1" max={22} className="round-intro-title" text={puzzleName(type)} />
           <span className="game-frame-context">
             {/* The dot (or motif) and the line are one item, so a narrow header half moves the level badge under them and
                 never the line off its dot (games audit G2, 11 Dec 2026). */}
@@ -388,62 +412,75 @@ export function RoundIntro({
                 "No best yet"
               ) : (
                 <>
-                  <span className="intro-best-label">Best</span>
-                  <span className="intro-best-value">{deviceBest}</span>
+                    <span className="intro-best-label">Best</span>
+                    <span className="intro-best-value">{deviceBest}</span>
+                  </>
+                )}
+                {/* This game's stars, one per level, from the account's progress (the server's: useProgress.ts). */}
+                <Stars levels={levelStarsOf(practiceProgressNow(), type)} />
+              </span>
+            ) : null}
+            {topAction}
+            <GameMenu type={type} />
+          </div>
+        </div>
+        {atCount ? (
+          <div className="intro-count relative flex flex-1 items-center justify-center" data-held={held || undefined} data-part={!whole || undefined} aria-live="polite">
+            <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
+            {connecting || !whole ? (
+              <p className="intro-count-note" data-intro-count-note="">
+                {connecting ? "Connecting" : "Get ready"}
+                {connecting ? <Dots /> : null}
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            {/* One layout for every game: GOAL, HOW, the demo box, SCORE. The box is the same size with a demo,
+                while it loads and without one (IntroStage); the still fills it until a demo plays. */}
+            <div
+              ref={contentRef}
+              className="round-intro-content flex min-h-0 flex-1 flex-col items-center justify-start gap-2 overflow-hidden py-1"
+            >
+              <PuzzleInstructions
+                short
+                afterHow={<DesktopKeys type={type} />}
+                timeLine={
+                  // The time limit as a chip on the score line (lane B, PR 2): one line where there were two. The class stays
+                  // (demo-intro-check judges its box); a screen reader still hears the sentence.
+                  <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
+                    <Icon name="timer" size={18} />
+                    <span className="sr-only">You have {seconds} seconds</span>
+                    <span aria-hidden="true">{seconds} s</span>
+                  </p>
+                }
+                type={type}
+                level={puzzleLevel(puzzle)}
+                puzzle={puzzle}
+                howLine={steer.howLine}
+                beforeScore={
+                  <>
+                  <IntroStage
+                    key={type}
+                    still={<GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
+                    captioned={stagedDemo !== null && !reducedMotion}
+                    aspect={stagedDemo ? stagedAspect(stagedDemo.log) : arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h) : null}
+                    // Reduce Motion (7 Nov 2026, accessibility audit #11): a demo loops until Ready with no pause, so
+                    // it isn't played; the game's still holds the same box (IntroStage sizes it by the text alone).
+                    demo={
+                      reducedMotion
+                        ? null
+                        : stagedDemo
+                        ? (onDemoReady, onCaption) => <StagedDemo demo={stagedDemo} onReady={onDemoReady} onCaption={onCaption} />
+                        : arcadeDemo
+                        ? (onDemoReady) => <IntroDemo type={type} demo={arcadeDemo} onReady={onDemoReady} />
+                        : puzzleDemo
+                          ? (onDemoReady) => <PuzzleIntroDemo demo={puzzleDemo} onReady={onDemoReady} onAspect={setDemoAspect} />
+                          : null
+                    }
+                  />
+                  {steer.asking ? <VertigoSteerChoice /> : null}
                 </>
-              )}
-              {/* This game's stars, one per level, from the account's progress (the server's: useProgress.ts). */}
-              <Stars levels={levelStarsOf(practiceProgressNow(), type)} />
-            </span>
-          ) : null}
-          {topAction}
-          <GameMenu type={type} />
-        </div>
-      </div>
-      {counting ? (
-        <div className="flex flex-1 items-center justify-center" aria-live="polite">
-          <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
-        </div>
-      ) : (
-        <>
-          {/* One layout for every game: GOAL, HOW, the demo box, SCORE. The box is the same size with a demo,
-              while it loads and without one (IntroStage); the still fills it until a demo plays. */}
-          <div
-            ref={contentRef}
-            className="round-intro-content flex min-h-0 flex-1 flex-col items-center justify-start gap-2 overflow-hidden py-1"
-          >
-            <PuzzleInstructions
-              short
-              afterHow={<DesktopKeys type={type} />}
-              timeLine={
-                // The time limit as a chip on the score line (lane B, PR 2): one line where there were two. The class stays
-                // (demo-intro-check judges its box); a screen reader still hears the sentence.
-                <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
-                  <Icon name="timer" size={18} />
-                  <span className="sr-only">You have {seconds} seconds</span>
-                  <span aria-hidden="true">{seconds} s</span>
-                </p>
-              }
-              type={type}
-              level={puzzleLevel(puzzle)}
-              puzzle={puzzle}
-              beforeScore={
-                <IntroStage
-                  key={type}
-                  still={<GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
-                  aspect={arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h) : null}
-                  // Reduce Motion (7 Nov 2026, accessibility audit #11): a demo loops until Ready with no pause, so
-                  // it isn't played; the game's still holds the same box (IntroStage sizes it by the text alone).
-                  demo={
-                    reducedMotion
-                      ? null
-                      : arcadeDemo
-                      ? (onDemoReady) => <IntroDemo type={type} demo={arcadeDemo} onReady={onDemoReady} />
-                      : puzzleDemo
-                        ? (onDemoReady) => <PuzzleIntroDemo demo={puzzleDemo} onReady={onDemoReady} onAspect={setDemoAspect} />
-                        : null
-                  }
-                />
               }
             />
             {introLine ? (
@@ -458,17 +495,21 @@ export function RoundIntro({
           <div className="intro-footer sticky bottom-0 z-10 flex shrink-0 flex-col items-stretch gap-1.5 pt-1">
             <div className="intro-footer-row flex items-center gap-2">
               {chatButton}
-              {!counting && onReady && autoStart ? (
+              {!atCount && onReady && autoStart ? (
                 <AutoStartRing seconds={autoSeconds} total={Math.round((INTRO_MS - INTRO_COUNTDOWN_MS) / 1000)} />
               ) : null}
               <JzButton
                 variant={ready ? "secondary" : "gold"}
                 size={52}
-                disabled={ready || !dataReady || !soundsReady}
-                onClick={onReady}
+                loading={!dataReady}
+                disabled={ready || !soundsReady}
+                onClick={() => {
+                  steer.onReadyTap();
+                  onReady?.();
+                }}
                 className="min-w-0 flex-1"
               >
-                {!dataReady ? "Loading words…" : ready ? "Ready ✓" : "Ready"}
+                {!dataReady ? "Loading words" : ready ? "Ready ✓" : "Ready"}
               </JzButton>
             </div>
 
@@ -481,7 +522,7 @@ export function RoundIntro({
                 </>
               ) : (
                 <>
-                  {readyCount} of {activeCount} ready
+                  {readyCount} of {activeCount} ready{autoStart ? ", or it starts by itself" : ""}
                 </>
               )}
             </p>

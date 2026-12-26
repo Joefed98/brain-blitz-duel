@@ -1,5 +1,49 @@
 # Home Run on the arcade scoring standard (homerunRev 1, 30 Oct 2026; homerunRev 2, 31 Oct 2026; homerunRev 3, 1 Nov 2026; homerunRev 4, 3 Nov 2026)
 
+## homerunRev 9: the swipe is the swing (23 Dec 2026)
+
+**Rooms deal homerunRev 9** at every level (`HOMERUN_REV_9`, settings `easy9` … `expert9`; `docs/gameplay/games/homerun.md`):
+Joe's rule that the control is the action the hand would naturally make. Innings, pitches, fielders, windows, parts (runs
+150, hits and walks 50), the end and the proved deal are homerunRev 8's. Rev 1–8 rounds replay and score exactly as before
+(sports-controls-legacy-check, sports-six-legacy-check, comebacks2-legacy-check). What changed:
+
+- **No Contact or Power.** Their two windows, fall-offs and carries are the ends of one straight line, the swing's strength
+  (`sp`, per mille). A smooth swipe (0) is exactly Contact and a full one (1000) exactly Power, result for result.
+- **The input**: two entries a swing. k6 (a = the swipe's first direction) starts the bat on its own tick; k8 (a = the
+  direction, b = the speed in px a second of the 390-wide play view) is read 3 ticks later, or as the finger lifts, and
+  counts once, only before the bat reaches the plate on tick 6. A start never read is a smooth swing. The phone reads the
+  finger in `src/lib/arcade/homerunSwipe.ts`. A pitch left alone logs nothing.
+- **Trial values** in `HR9_TRIAL`: smooth 700, full 2,000, read after 3 ticks.
+- **The deal** (`homerunDealV8.server.ts`, the same 120 seeds a level): each proved again at exactly 200 through the server
+  replay with smooth swipes alone and with full swipes alone. homerun-v9-check; oracle `scripts/homerun-v9-oracle.ts`.
+- **Checks written for homerunRev 8** pin `homerunPreSwipe`. The intro shows its still until a demo is recorded on rev 9.
+
+## homerunRev 8: runs, hits and walks (22 Dec 2026, the agreed gameplay decisions)
+
+**homerunRev 8** (`homerunPreSwipe` deals it) at every level (`HOMERUN_REV_8`, `src/lib/arcade/homerunInnings.ts` `easy8` … `expert8`;
+`docs/gameplay/games/homerun.md`). Rev 1–7 rounds replay and score exactly as before (sports-six-legacy-check: 58 stored
+and fresh runs recorded on main before the change; comebacks2-legacy-check; homerun-v7-check under its `homerunPreV8` pin).
+Rev 7's innings, count, grown ball, lit gaps, fielders and controls carry over. What changed:
+
+| Part                  |     Max | How it pays                                    |
+| --------------------- | ------: | ---------------------------------------------- |
+| Runs (core)           |     150 | 15 a run, full at 10 runs                      |
+| Hits and walks        |      50 | 5 a hit or walk, full at 10                    |
+| **Total**             | **200** |                                                |
+
+- No separate home run, gap, perfect or good eye bonus. A grand slam is 4 runs and a hit: 65. A fielder's choice is an
+  out, not a hit. No input scores 0. Home runs, gap hits and balls taken are still stored with the result (display data
+  only: `homers`, `gapHits`, `taken`), for the three practice challenges.
+- **Levels** (trial values, all in `HR_LEVEL_SETTINGS`): Easy fastballs and changeups, the lens, the timing ring. Normal
+  brings in every pitch kind, the shift a batter, the low arm slot and the wall catch. Hard takes the lens away, tunnels
+  the pitches and tightens the timing. Expert is quicker, with the deeper shift and the tightest timing.
+- **The end**: three outs, the clock (117 s), or the play that makes it ten runs and ten hits or walks. Credit is kept.
+- **Practice** can play any pitch of the finished innings again (`HomerunPitchReplay.tsx`): display only, from the stored
+  input log; never shown in a room.
+- **The proved deal** (`homerunDealV8.server.ts`, `scripts/homerun-v8-deal.ts`): 120 seeds a level, each taken to exactly
+  200 through the server replay twice, with Power alone and with Contact alone (no home run), under human limits (the
+  choice a second before the pitch, no swing sooner than 0.4 s after the release); none dropped. homerun-v8-check.
+
 ## homerunRev 7: Home Run returns (comebacks build 2, 18 Dec 2026)
 
 **Rooms deal homerunRev 7** at every level, Normal included (`HOMERUN_REV_7`, `src/lib/arcade/homerunInnings.ts`

@@ -13,6 +13,12 @@ export interface LiveHudItem {
   gold?: boolean | undefined;
   main?: boolean | undefined;
   bar?: number | undefined;
+  desk?: boolean | undefined;
+}
+
+/** What today's panels list: everything but the figures noted only for the framed desktop screen's side board. */
+export function panelHud(items: readonly LiveHudItem[]): readonly LiveHudItem[] {
+  return items.some((i) => i.desk) ? items.filter((i) => !i.desk) : items;
 }
 
 /** The fastest the panel is updated. */
@@ -27,7 +33,7 @@ function same(a: readonly LiveHudItem[], b: readonly LiveHudItem[]): boolean {
   for (let i = 0; i < a.length; i++) {
     const x = a[i]!;
     const y = b[i]!;
-    if (x.label !== y.label || x.value !== y.value || !x.gold !== !y.gold || !x.main !== !y.main || x.bar !== y.bar) return false;
+    if (x.label !== y.label || x.value !== y.value || !x.gold !== !y.gold || !x.main !== !y.main || !x.desk !== !y.desk || x.bar !== y.bar) return false;
   }
   return true;
 }

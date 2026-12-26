@@ -28,7 +28,7 @@ export function swingGrabFlex(age: number, still: boolean): number {
 
 /** The flying hero's speed (px a tick) and whether it is fast enough to light a gate (rev 15+'s 3.5 px a tick). */
 export function swingFastFlight(s: SwingState): boolean {
-  return s.rope < 0 && s.ended === 0 && (s.ledgeOn ?? -1) < 0 && (s.respawn ?? 0) === 0 && Math.hypot(s.vx, s.vy) >= SWING_V15_GATE_SPEED * FP;
+  return s.rope < 0 && s.ended === 0 && (s.ledgeOn ?? -1) < 0 && (s.respawn ?? 0) === 0 && Math.hypot(s.vx, s.vy) >= (s.race ? 2 : 1) * SWING_V15_GATE_SPEED * FP;
 }
 
 /** Three faint lines trailing behind the hero (the body's centre at fx, fy; `k` its drawing scale). */

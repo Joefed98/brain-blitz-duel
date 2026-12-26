@@ -1,4 +1,33 @@
-# Circuit Duel (`circuit`, circuitRev 1)
+# Circuit Duel (`circuit`, `circuitRev` 2)
+
+## circuitRev 2 (22 Dec 2026): Overdrive earns nothing itself
+
+The agreed gameplay changes (`docs/gameplay/games/circuit.md`). The board, the pulse, the tiles, the burn-outs and the
+75 s run are circuitRev 1's, unchanged; only what they score differs, so one log leaves the same board on either stamp
+(circuit2-check proves it).
+
+| Part | Max | How |
+|---|---|---|
+| Fresh wire (core) | 150 | a straight line of fresh tiles, full at the level's target |
+| Best streak | 30 | a straight line of the longest run of fresh tiles, full at 24 |
+| Sparks retained | 20 | 20 with no burn-out, 10 after one, 0 after two |
+
+- **Overdrive** still runs the pulse 1.9 times as fast, and that is all it does: the 30 points it had are now Fresh wire's.
+  Tapping it on for a tile's last moment gains nothing. The reveal still shows the boosted stretches, as a choice of pace.
+- **Trial values, one place**: `CIRCUIT_LEVELS_V2` in `src/lib/arcade/circuitLevels.ts` (speeds, countdowns, sparks, tile
+  mix, how long used wire stays, the fresh target). They start as circuitRev 1's figures, in their own table.
+- **200 on every deal**: the 150 seeds a level are kept, and every one is proved again through the server replay by a player
+  held to human hands (`scripts/circuit2-lib.ts`): no two turns within 150 ms, Overdrive on the other thumb and never
+  changed twice within a third of a second, eight tiles of planning, nothing it hasn't seen. (circuitRev 1's oracle could
+  turn a tile every tick.) Even with turns a quarter of a second apart, 447 of the 450 Easy, Normal and Hard runs reach it.
+- Bot medians, 24 deals a level (weak / average / good / great / near-perfect / flawless): Easy 58 / 128 / 190 / 200 / 200 /
+  200, Normal 19 / 83 / 175 / 190 / 200 / 200, Hard 18 / 69 / 120 / 180 / 200 / 200, Expert 3 / 32 / 80 / 142 / 180 / 200.
+- Not built: rival burn-outs during play and both boards on the room TV (the page calls the TV view optional).
+- Checks: circuit2-check (this stamp), circuit-check (the shared rules and circuitRev 1).
+
+The rest of this page is circuitRev 1's record.
+
+# circuitRev 1
 
 A new Joulz arcade game, December 2026, built from Joe's prototype `prototypes/joulz-dec-2026/4-circuit-duel.html`.
 This is the first half: the game is written, proved and measured, and **not registered** (nothing in the app imports it;

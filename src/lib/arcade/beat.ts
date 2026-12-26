@@ -20,6 +20,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
+import { BEAT_REV_SONG, beatSongBandParts, beatSongFold, beatSongGame, beatSongParts, songLanes, type BeatSongState } from "./beatSong";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 
@@ -208,6 +209,8 @@ function buildChart(seed: number): { rng: number; chart: BeatChart } {
 /* ================================ State ================================ */
 
 export interface BeatState extends BandFields {
+  /** beatRev 16 only (beatSong.ts, 22 Dec 2026): the track, the choices and what each part has earned. */
+  song?: BeatSongState;
   /** beatRev 14 (Overcharge, stage 12 O2): the run's seeded window and the judged quarters it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
@@ -338,6 +341,11 @@ export function beatJudge(distance: number, w: BeatWindows = BEAT_WINDOWS): numb
   if (distance <= w.good) return BEAT_JUDGE_GOOD;
   if (distance <= w.ok) return BEAT_JUDGE_OK;
   return BEAT_JUDGE_MISS;
+}
+
+/** Tempo's judging, one tick (beatRev 16 wraps it with its choices: beatSong.ts). */
+export function beatStep(state: BeatState, input: ArcadeInputEvent | null): BeatState {
+  return step(state, input);
 }
 
 function step(state: BeatState, input: ArcadeInputEvent | null): BeatState {
@@ -592,6 +600,8 @@ export function beatCheckpoint(state: BeatState): BeatCheckpoint {
   if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
   // beatRev 15 (the Retro redesign): its marker last, so every beatRev 14 checksum is unchanged.
   if (state.s25) values.push(state.s25);
+  // beatRev 16 (the tracks and choices): its own numbers last.
+  if (state.song) values.push(...beatSongFold(state.song));
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -754,6 +764,8 @@ export const beatRev2Game: ArcadeGame<BeatState, ArcadeInputEvent | null> = { ..
 
 /** Takes puzzle.beatRev; anything else is the original game. */
 export function beatGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BeatState, ArcadeInputEvent | null> {
+  // beatRev 16 (22 Dec 2026): the original tracks and their choices (beatSong.ts).
+  if (rev === BEAT_REV_SONG) return beatSongGame(level);
   // beatRev 14 (Overcharge, stage 12 O2): beatRev 13 at the level, with one seeded window of double judged notes.
   if (rev === BEAT_REV_OVERCHARGE) return beatOverchargeFor(level);
   // beatRev 15 (the Retro redesign, 18 Dec 2026): beatRev 14 at the level, the Perfect streak worth 25.
@@ -790,6 +802,7 @@ export const BEAT_REV_BAND = 3;
 export const BEAT_BAND_CURVE = bandCurve([0, 590, 810, 920, 975, 1000], [0, 70, 100, 125, 145, 150]);
 
 export function beatBandParts(state: BeatState): BandParts {
+  if (state.song) return beatSongBandParts(state);
   if (state.std) return beatV11Parts(state);
   if (state.exp) return beatV9Parts(state);
   const quarters = Math.max(0, BEAT_PERFECT_Q * state.perfect + BEAT_GOOD_Q * state.good + BEAT_OK_Q * state.ok - 2 * state.misses);
@@ -925,7 +938,7 @@ export const beatTallGame: ArcadeGame<BeatState, ArcadeInputEvent | null> = {
 
 /** The world height (px) a stored round's beatRev plays in. */
 export function beatWorldHFor(rev?: number | null): number {
-  return rev === BEAT_REV_OVERCHARGE || rev === BEAT_REV_LANES || rev === BEAT_REV_FLOOR || rev === BEAT_REV_STD || rev === BEAT_REV_EASE || rev === BEAT_REV_200 || rev === BEAT_REV_TALL || rev === BEAT_REV_TARGET || rev === BEAT_REV_STRICT ? BEAT_TALL_H : BEAT_WORLD_H;
+  return rev === BEAT_REV_SONG || rev === BEAT_REV_OVERCHARGE || rev === BEAT_REV_LANES || rev === BEAT_REV_FLOOR || rev === BEAT_REV_STD || rev === BEAT_REV_EASE || rev === BEAT_REV_200 || rev === BEAT_REV_TALL || rev === BEAT_REV_TARGET || rev === BEAT_REV_STRICT ? BEAT_TALL_H : BEAT_WORLD_H;
 }
 
 /* ================= Scoring targets (beatRev 7, 18 Oct 2026) ================= */
@@ -1006,7 +1019,8 @@ export const BEAT_V9_INPUT_RANGES: readonly InputRange[] = [
 ];
 
 /** Lanes on screen at a tick: four, or five from BEAT_V9_FIVE_FROM on beatRev 9; a beatRev 13 level's own, the whole song. */
-export function beatLanesAt(state: { exp?: number; lv?: BeatLv | undefined }, tick: number): number {
+export function beatLanesAt(state: { exp?: number; lv?: BeatLv | undefined; song?: BeatSongState | undefined }, tick: number): number {
+  if (state.song) return songLanes(state.song, tick);
   if (state.lv?.lanes) return state.lv.lanes;
   return state.exp && tick >= BEAT_V9_FIVE_FROM ? BEAT_V9_LANES : BEAT_LANES;
 }
@@ -1379,6 +1393,7 @@ export function beatFeatureCounts(state: BeatState): { golds: number; doubles: n
 
 /** beatRev 11's parts (core first), or null for a state not on the standard. */
 export function beatStdParts(state: BeatState): StdPart[] | null {
+  if (state.song) return beatSongParts(state);
   if (!state.std) return null;
   const spec = state.s25 ? BEAT_STD_SPEC_V15 : state.oc ? BEAT_STD_SPEC_V14 : state.fit ? BEAT_STD_SPEC_V13 : state.floor ? BEAT_STD_SPEC_V12 : BEAT_STD_SPEC;
   const acc = beatAccuracy(state);

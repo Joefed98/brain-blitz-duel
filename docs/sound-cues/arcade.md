@@ -264,8 +264,8 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `muggins.invalid` | Muggins | A play or draw refused | `wrong` (0.5) | 0–10 | 300 ms |
 | `muggins.clear` | Muggins | The hand emptied | `complete` | 0–1 | 1806 ms |
 | `nightshift.step` | Night Shift | A step onto the next tile (spaced 60 ms or more; library: maze.step) | `move` (0.35) | 30–120 | 38 ms |
-| `nightshift.battery` | Night Shift | The floor's battery picked up (library: arc_pickup) | `correct` | 0–3 | 100 ms |
-| `nightshift.spotted` | Night Shift | Seen by a guard: back to the floor's start (library: alert.newHazard) | `wrong` (0.6) | 0–40 | 648 ms |
+| `nightshift.battery` | Night Shift | The floor's gold taken (library: arc_pickup) | `correct` | 0–3 | 100 ms |
+| `nightshift.spotted` | Night Shift | Spotted: back to the floor's start (library: alert.newHazard) | `wrong` (0.6) | 0–40 | 648 ms |
 | `nightshift.floor` | Night Shift | A floor cleared through its exit (library: banner.clear) | `correct` | 0–2 | 720 ms |
 | `nightshift.clear` | Night Shift | All three floors cleared (library: banner.fullClear) | `complete` | 0–1 | 840 ms |
 | `nightshift.buzzer` | Night Shift | The buzzer, short of the third exit (library: moment.stage.fail) | `wrong` (0.6) | 0–1 | 800 ms |
@@ -284,7 +284,7 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `alleyroll.goldCup` | Ringer | The ball drops into the moving gold cup, 150 (with a `success` haptic; rev 2) | `arc_fair_bell` (0.9) | 0–9 | 400 ms |
 | `alleyroll.gutter` | Ringer | The ball misses every cup | `arc_fair_thud` (0.7) | 0–9 | 160 ms |
 | `alleyroll.streak` | Ringer | A ball keeps the roll streak going (30 or more after 30 or more; 40 on rev 1) | `combo` (0.6) | 0–8 | 300 ms |
-| `puckrush.shot` | Puck Rush | A shot leaves the mallet | `arc_wood_knock` (0.9, rate 1.2) | 10–25 | 300 ms |
+| `puckrush.shot` | Puck Rush | A shot leaves the mallet; on `puckRev` 3 every hit, louder the harder it is | `arc_wood_knock` (0.9, rate 1.2; `puckRev` 3 0.25–0.9, rate 1–1.2) | 10–25 | 300 ms |
 | `puckrush.rail` | Puck Rush | The puck banks off a side rail (at most one per frame) | `arc_bounce` (0.7, rate 1.1, overlapping) | 0–25 | 200 ms |
 | `puckrush.save` | Puck Rush | The keeper stops the puck (with an `impact` haptic) | `arc_clank` (0.85) | 0–15 | 300 ms |
 | `puckrush.goal` | Puck Rush | A goal (with a `success` haptic) | `arc_fair_sting` (0.95) | 0–12 | 700 ms |
@@ -378,3 +378,7 @@ Tempo's backing (`music_beat`, sound batch 4) is a recorded 120 BPM track locked
 (`syncBeatTrack` in `src/lib/sound.ts`): it starts at tick 120 on its first downbeat, is jumped back
 into place past 40 ms of drift and stops when the run ends or the player locks in. The synthesised beat
 (`beat.backing`) plays until the file has decoded, or if it fails.
+
+beatRev 16's two tracks (`music_beat_pixelrush`, `music_beat_neonhighway`, 22 Dec 2026) play the same way from tick 0
+(`syncSongTrack`): one file each, the band on the left channel and the lead on the right, mixed in the middle. The lead drops
+when a note is missed. A better recording can replace either file if it keeps the tempo, the bars and the two layers.

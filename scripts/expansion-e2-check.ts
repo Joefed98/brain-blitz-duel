@@ -18,6 +18,7 @@
  *   bun scripts/expansion-e2-check.ts [--record]
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { SNAKE_REV_LOOPS, SNAKE_V18_BAND_CURVE } from "../src/lib/arcade/snakeLoops"; // snakeRev 18 (22 Dec 2026, the bright tail and its loops)
 import { SNAKE_REV_OVERCHARGE } from "../src/lib/arcade/snake"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { BURST_REV_OVERCHARGE } from "../src/lib/arcade/burst"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -65,7 +66,7 @@ for (const [type, top] of [["snake", SNAKE_REV_STRICT], ["beat", BEAT_REV_STRICT
 // 1 Nov 2026: rooms moved on to snakeRev 12 (gold stars count 2 towards the core, snake-rev12-check).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 13 (the edges
 // wrap, the core full at 36), one above snakeRev 12; the help reads its core line.
-ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): snakeRev 17, snakeRev 16's play with Overcharge */ && SNAKE_REV_LADDER === SNAKE_REV_12 + 4 /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 15 (14's rocks in three sizes, the first crash forgiven) */, "rooms deal snakeRev 12 (snakeRev 11 before 1 Nov 2026, snakeRev 10 before the arcade scoring standard)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_LOOPS /* 22 Dec 2026: snakeRev 18, the bright tail and its loops */ && SNAKE_REV_LADDER === SNAKE_REV_12 + 4 /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 15 (14's rocks in three sizes, the first crash forgiven) */, "rooms deal snakeRev 12 (snakeRev 11 before 1 Nov 2026, snakeRev 10 before the arcade scoring standard)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
 // The arcade scoring standard (29 Oct 2026): rooms moved on again to beatRev 11 (beat-standard-check).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal beatRev 12, beatRev 11's play
 // with a missed note scoring 0 (retro-overhaul-check).
@@ -73,7 +74,7 @@ ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 1 && BEAT_REV_LA
 ok(ROUND_MAX.snake === 200 && ROUND_MAX.beat === 200, "ROUND_MAX: Meteor and Tempo are 200");
 // Tempo's help reads beatRev 11's standard since 29 Oct 2026 (beat-standard-check); beatRev 9 and 10 score on BEAT_V9_BAND_CURVE.
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): Tempo's live spec is beatRev 14's, beatRev 13's parts.
-ok(LIVE_BANDS.snake.curve === SNAKE_V13_BAND_CURVE && LIVE_BANDS.beat.std?.rev === BEAT_REV_LANES + 1 && JSON.stringify(LIVE_BANDS.beat.std?.parts) === JSON.stringify(BEAT_STD_SPEC_V13.parts) && BEAT_STD_SPEC_V13.parts.length === BEAT_STD_SPEC.parts.length && BEAT_V10_BAND_CURVE === BEAT_V9_BAND_CURVE, "the help reads the new curves (Meteor: snakeRev 12's straight core line; Tempo's standard since beatRev 11)"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
+ok(LIVE_BANDS.snake.curve === SNAKE_V18_BAND_CURVE && LIVE_BANDS.beat.std?.rev === BEAT_REV_LANES + 1 && JSON.stringify(LIVE_BANDS.beat.std?.parts) === JSON.stringify(BEAT_STD_SPEC_V13.parts) && BEAT_STD_SPEC_V13.parts.length === BEAT_STD_SPEC.parts.length && BEAT_V10_BAND_CURVE === BEAT_V9_BAND_CURVE, "the help reads the new curves (Meteor: snakeRev 12's straight core line; Tempo's standard since beatRev 11)"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
 ok(liveStrictRev("snake") === SNAKE_REV_STRICT && liveStrictRev("beat") === BEAT_REV_STRICT, "their score-bands revisions are the ones rooms dealt before (strictRev)");
 // Fission was split out of E2: burstRev 6 stays its score-bands revision on its strict curve; expansion E9 (docs/expansions/e9.md)
 // then moved rooms on to burstRev 8 at 200 (expansion-e9-check covers it).

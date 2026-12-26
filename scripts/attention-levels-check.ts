@@ -30,6 +30,7 @@
  *
  *   bun scripts/attention-levels-check.ts        (CHECKS_FULL=1: more seeds and every bank entry)
  */
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -55,6 +56,10 @@ import { decodeBombActions } from "../src/lib/duel/bomb";
 import { inspectBombLevel, bombActionsOf } from "../src/lib/duel/bombLevels.server";
 import { BOMB_EASY_BANK, BOMB_EXPERT_BANK, BOMB_HARD_BANK } from "../src/lib/duel/bombLevelsBank.server";
 import { checkPuzzleMoves } from "../src/lib/duel/moves.server";
+import { BOMB_PLAY_LEVELS } from "../src/lib/duel/attentionPlay/bombDefusal";
+import { SPOT_PLAY_LEVELS } from "../src/lib/duel/attentionPlay/doubleTake";
+import { MAZE_PLAY_LEVELS } from "../src/lib/duel/attentionPlay/labyrinth";
+import { PAIR_PLAY_LEVELS } from "../src/lib/duel/attentionPlay/matchmaker";
 import { KITS } from "./puzzle-fairness/kits";
 import { personBombTries, personMazeSeconds } from "./attention-levels-lib";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
@@ -63,9 +68,14 @@ import type { BombPuzzleData, CountUpPuzzleData, MazePuzzleData, PairPuzzleData,
 
 const FULL = process.env["CHECKS_FULL"] === "1";
 const SEEDS = Array.from({ length: FULL ? 40 : 10 }, (_, i) => 7_100 + i * 13);
+// 22 Dec 2026: the Attention gameplay build deals one stamp later (attention-play-check); this check reads the stamps before it.
+pinPreAttentionPlay(true);
+
 const GAMES = ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch"] as const;
 const OFF = ["easy", "hard", "expert"] as const;
 const ROWS = { symscan: SCAN_LEVELS, spotdiff: SPOT_LEVELS, countup: TALLY_LEVELS, maze: MAZE_LEVELS, bomb: BOMB_LEVELS, pairmatch: PAIR_LEVELS } as const;
+// The registry holds the rows new rounds are dealt from: the Attention gameplay build's for its four games here.
+const LIVE_ROWS = { ...ROWS, spotdiff: SPOT_PLAY_LEVELS, maze: MAZE_PLAY_LEVELS, bomb: BOMB_PLAY_LEVELS, pairmatch: PAIR_PLAY_LEVELS } as const;
 
 const failures: string[] = [];
 let passes = 0;
@@ -83,7 +93,7 @@ for (const type of GAMES) {
   check(levelsOf(type).join(",") === "easy,normal,hard,expert", `${type}: offers ${levelsOf(type).join(",")}`);
   for (const level of OFF) {
     const entry = GAME_LEVELS[type]?.levels[level];
-    check(JSON.stringify(entry?.settings) === JSON.stringify(ROWS[type][level]), `${type} ${level}: the registry's settings are not the data's row`);
+    check(JSON.stringify(entry?.settings) === JSON.stringify(LIVE_ROWS[type][level]), `${type} ${level}: the registry's settings are not the data's row`);
     check((entry?.oneSolution as { proof?: string } | undefined)?.proof === "scripts/attention-levels-check.ts", `${type} ${level}: the proof isn't this check`);
   }
   for (const seed of SEEDS.slice(0, 3)) {

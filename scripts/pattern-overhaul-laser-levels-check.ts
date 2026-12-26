@@ -50,6 +50,10 @@ import { buildLaserBank, laserBankPath } from "./laser-bank";
 import { KITS } from "./puzzle-fairness/kits";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are the stamps before laserRev 5 (22 Dec 2026), which has lightbender-glass-check.ts.
+pinPrePatternDec22(true);
 
 const FULL = process.env.CHECKS_FULL === "1" || process.argv.includes("--full");
 const THIS = "scripts/pattern-overhaul-laser-levels-check.ts";

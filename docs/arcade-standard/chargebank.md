@@ -1,4 +1,58 @@
-# Charge & Bank (`chargebank`, `bankRev` 1) — first half
+# Charge & Bank (`chargebank`, `bankRev` 2), a Joulz game
+
+## bankRev 2 (22 Dec 2026): timed charging, true and false warnings
+
+The agreed gameplay changes (`docs/gameplay/games/chargebank.md`). Sim: `src/lib/arcade/chargebank2.ts` (its own step, on
+bankRev 1's state and shared pieces); bankRev 1 stays whole in `chargebank.ts` for stored rounds.
+
+| Part | Max | How |
+|---|---|---|
+| Energy secured (core, the only part) | 200 | a straight line of total banked value, clutch bonus included, full at the deal's own target; rounded down; 0 without a deposit |
+
+- **CHARGE is timed.** A ring closes on a mark in the pad; a press on the mark earns 600, slightly early or late 300,
+  anything else nothing. Only the first press of a pulse counts, so hammering can't mend a miss. The ring's pace quickens
+  through the round. What a press earned shows at once on the pad.
+- **Every warning runs all three lights**, real or false, with the same window bar after the third. Chevrons beside the
+  lamps say which from the first light: pointing in, a real surge; pointing out, a false alarm. The direction is drawn, so
+  it needs no sound, colour or motion; the lights' notes rise for a real one and fall for a false one. Easy also names them
+  in words. Nothing else differs: chargebank2-check compares the two pictures call by call.
+- **BANK gives nothing away**: it looks the same whenever something is held, and shows the ordinary value. A bank after the
+  third light of a real surge is a clutch, 25 % extra; the deposit and the bonus then show as two figures. On the impact
+  tick it is too late. A false alarm leaves the meter and the multiplier alone.
+- **The last warning is always real and hits on the buzzer's tick.** A clutch on the tick before it still counts; anything
+  held after that is lost at the buzzer, and nothing secured is ever lost.
+- **One press a tick**: when BANK and CHARGE land on the same tick, a bank with something to bank wins and the charge is
+  dropped (`cb2Press`, asked by the stage; the log holds the one event).
+- **The TV** shows each player's banked points and, beside them, the points held at risk (the live packet's `rk`).
+- No separate points for clutches, the biggest deposit or deposits under a light. The finish card and the reveal keep the
+  counts as facts.
+
+**Trial values, one place**: `CB2_TUNE` and `CB2_LEVELS` in `src/lib/arcade/chargebankLevels.ts` (pulse gaps, on and near
+windows, gains, leak, light gaps, windows, warnings in each stretch, calms, the target's percentage).
+
+| Level | Pulse gap (ticks) | On / near (± ticks) | Leak | Lights apart | Window | Warnings | Target |
+|---|---|---|---|---|---|---|---|
+| Easy | 40 → 33 | 7 / 13 | 1 | 66 → 54 | 48 → 42 | 10 | 80 % |
+| Normal | 34 → 27 | 5 / 10 | 2 | 54 → 42 | 36 → 30 | 12 | 86 % |
+| Hard | 31 → 24 | 4 / 9 | 3 | 48 → 36 | 30 → 25 | 14 | 88 % |
+| Expert | 29 → 22 | 4 / 8 | 3 | 44 → 32 | 26 → 21 | 15 | 90 % |
+
+**The target** is worked out in the sim from the deal alone (`cb2Target`): the level's percentage of what a reference run on
+that schedule banks. It is the same for everyone and stands on the vault.
+
+**200 on every deal**: 300 seeds a level (`src/lib/duel/chargebank2Deal.server.ts`, built by `scripts/chargebank2-deal.ts`),
+each kept only when the steady player reaches 200 through the server replay. That player presses every pulse 50 ms late,
+misses every twelfth, needs half a second to read a warning and banks two thirds of the way through the window; it never
+looks ahead. The build dropped 0 / 1 / 5 / 30 seeds (easy to expert).
+
+**What the figures say** (60 fresh seeds, human limits, median points): Normal weak 77, average 130, good 187, great 200;
+Expert 60, 121, 172, 200. Losing the largest deposit still leaves 173 on Normal and 161 on Expert. Banking at every third
+light, banking at once, hammering either pad and waiting for ×6 all bank less than reading the warnings on every seed
+tried, on average under two thirds as much (chargebank2-check section 6).
+
+Everything below was written for bankRev 1: its taps, fizzles, parts and full lines no longer apply to new rounds.
+
+## bankRev 1, first half
 
 A 60-second push-your-luck arcade game, from Joe's Dec 2026 prototype (`prototypes/joulz-dec-2026/3-charge-and-bank.html` on
 `claude/joulz-prototypes-dec-2026`), rebuilt on the deterministic arcade engine and born on the arcade scoring standard.

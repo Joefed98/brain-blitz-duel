@@ -7,6 +7,9 @@ import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
  * (topsy.css). The board animates what replayTopsy decided and never decides anything itself.
  */
 import { shownPar, usesParMoves } from "@/lib/duel/parMoves";
+import { PlayCount } from "@/components/frame/Placement";
+import { LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
+import { TOPSY_LOOK_FINISH_MS, TopsyCups, TopsyDial, TopsyTray, topsyLayout } from "@/components/puzzles/pattern/looks/topsyLook";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { ArrowPad, gridCellCentre, useGridMetrics, usePrefersReducedMotion, useSwipe } from "@/components/puzzles/GridDrag";
@@ -23,24 +26,30 @@ import { PATTERN_ACTION_LIMIT } from "@/lib/duel/patternTiming";
 import { useStageState } from "@/lib/duel/stageState";
 import { BOARD_FINISH_REDUCED_MS, BOARD_LOSS_MS } from "@/lib/frame/puzzleFrame";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { TOPSY_LOSS_RING_MS, TOPSY_WIN_FLARE_MS, restSquare, topsyFit, topsyFrame, type Topsy3dFrame } from "@/lib/three/games/topsy3dLayout";
+import { TOPSY_LOSS_RING_MS, TOPSY_WIN_FLARE_MS, easeTo, restSquare, topsySwitchMark, topsyFit, topsyFrame, type Topsy3dFrame } from "@/lib/three/games/topsy3dLayout";
 import {
   TOPSY_HOME,
   TOPSY_SIZE,
   TOPSY_STARS,
   replayTopsyPuzzle,
   starCount,
+  topsyBarCells,
   topsyBoardPar,
   topsyHomeCount,
+  topsyMove,
   topsyStart,
   topsyTilt,
   topsyTotalBalls,
   type TopsyBoard as TopsyBoardData,
+  type TopsyMove,
   type TopsyReplay,
   type TopsyState,
   type TopsyTilt,
 } from "@/lib/duel/topsy";
 import type { GravityDir, GravityPuzzleData } from "@/lib/duel/types";
+import { usesPatternDec22 } from "@/lib/duel/patternDec22";
+import { TOPSY_BAR_MS, TOPSY_SPIN_MS } from "@/lib/levels/pattern/gravity.levels";
+import { CostLabel } from "@/components/puzzles/CostLabel";
 import { gameFx, gameFxVariant } from "@/lib/fx/kit";
 import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 import { cueHasFile, ensureLoop, playSound, playTick, stopLoop } from "@/lib/sound";
@@ -69,6 +78,18 @@ export function BallMark({ index }: { index: number }) {
   return (
     <svg className="topsy-mark" viewBox="0 0 24 24" aria-hidden="true">
       {MARKS[index % MARKS.length]}
+    </svg>
+  );
+}
+
+/** A switch cup's ring and arrow (gravityRev 10): dashed for the wall's, a solid arc for the tray's. */
+function SwitchMark({ kind, dir, spent }: { kind: "bar" | "spin"; dir: 1 | -1; spent: boolean }) {
+  const m = topsySwitchMark(kind, dir);
+  const what = kind === "bar" ? "Turns the striped wall" : `Turns the tray ${dir === 1 ? "clockwise" : "anticlockwise"}`;
+  return (
+    <svg className="topsy-switch" data-topsy-switch={kind} data-dir={dir} data-spent={spent ? "" : undefined} viewBox="-3 -3 30 30" role="img" aria-label={what}>
+      <path d={m.ring} fill="none" stroke="currentColor" strokeWidth="1.7" strokeDasharray={m.dash.join(" ") || undefined} />
+      <path d={m.head} fill="currentColor" />
     </svg>
   );
 }
@@ -275,7 +296,10 @@ export function TopsyBoardView({ board, state, size, live = false, cleared = fal
       <div className="topsy-flip" data-topsy-flip="">
         <div className="topsy-tilt" data-topsy-tilt="">
           {live ? <span className="topsy-front" aria-hidden="true" /> : null}
-          <div className="grav-well">
+          <div
+            className="grav-well"
+            {...(board.spins ? { "data-topsy-turns": state.turns ?? 0, style: { transform: `rotate(${(state.turns ?? 0) * 90}deg)`, transition: `transform ${TOPSY_SPIN_MS}ms ease-in-out`, ["--topsy-turn" as string]: `${(state.turns ?? 0) * -90}deg` } } : {})}
+          >
             <div className="puzzle-board grav-grid topsy-grid grid h-full w-full" style={gridStyle}>
               {Array.from({ length: TOPSY_SIZE * TOPSY_SIZE }, (_, cell) => {
                 if (walls.has(cell)) return <div key={cell} className="grav-block" />;
@@ -297,6 +321,8 @@ export function TopsyBoardView({ board, state, size, live = false, cleared = fal
                           </span>
                         ) : null}
                         <BallMark index={hole} />
+                        {board.bar?.ball === hole ? <SwitchMark kind="bar" dir={board.bar.dir} spent={state.balls[hole] === TOPSY_HOME} /> : null}
+                        {board.spins?.map((s) => (s.ball === hole ? <SwitchMark key="spin" kind="spin" dir={s.dir} spent={state.balls[hole] === TOPSY_HOME} /> : null))}
                         {finale && live && state.balls[hole] === TOPSY_HOME ? (
                           <>
                             <span className="topsy-gold-ring" data-topsy-gold="" aria-hidden="true" />
@@ -310,6 +336,26 @@ export function TopsyBoardView({ board, state, size, live = false, cleared = fal
                 );
               })}
             </div>
+            {/* gravityRev 10: the striped wall on its pivot, and the dashed outline of where its switch turns it. */}
+            {metrics && board.bar
+              ? [true, false].map((ghost) => {
+                  const bar = board.bar!, turned = state.bar === "turned";
+                  if (ghost && turned) return null;
+                  const [first, , last] = topsyBarCells(bar, false) as [number, number, number];
+                  const a = gridCellCentre(metrics, first, TOPSY_SIZE), z = gridCellCentre(metrics, last, TOPSY_SIZE);
+                  const w = Math.abs(z.x - a.x) + Math.abs(z.y - a.y) + metrics.cellW, h = metrics.cellH;
+                  const angle = (bar.across ? 0 : 90) + (ghost || turned ? 90 * bar.dir : 0);
+                  return (
+                    <span
+                      key={ghost ? "ghost" : "wall"}
+                      className={ghost ? "topsy-bar-ghost" : "topsy-bar"}
+                      data-topsy-bar={ghost ? "next" : (state.bar ?? "")}
+                      aria-hidden="true"
+                      style={{ width: w - 2, height: h - 2, left: (a.x + z.x) / 2 - w / 2 + 1, top: (a.y + z.y) / 2 - h / 2 + 1, transform: `rotate(${angle}deg)`, transition: ghost ? undefined : `transform ${TOPSY_BAR_MS}ms ease-in-out` }}
+                    />
+                  );
+                })
+              : null}
             {metrics
               ? state.balls.map((cell, index) => {
                   const home = cell === TOPSY_HOME;
@@ -474,6 +520,24 @@ function sameBalls(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
+/** The 3D frame's tray turn and pivoting wall, easing to `state` (gravityRev 10). */
+function switchEase(f: Topsy3dFrame | undefined, state: TopsyState, now: number): Partial<Topsy3dFrame> {
+  const turns = state.turns ?? 0, bar = state.bar === "turned" ? 1 : 0, waits = state.bar === "waits";
+  const spin = f?.turns?.to !== turns, swing = f?.bar?.to !== bar;
+  return {
+    turns: spin ? (f ? easeTo(f.turns, turns, now, TOPSY_SPIN_MS) : { from: turns, to: turns, startMs: now, ms: 0 }) : f!.turns!,
+    bar: swing ? (f ? easeTo(f.bar, bar, now, TOPSY_BAR_MS) : { from: bar, to: bar, startMs: now, ms: 0 }) : f!.bar!,
+    barWaits: waits,
+    // The waiting wall pulses until it turns.
+    ...(waits ? { busyUntil: now + 600_000 } : spin || swing || f?.barWaits ? { busyUntil: now + 700 } : {}),
+  };
+}
+
+/** How long one part of a move shows before the next starts. */
+function phaseMs(phase: TopsyMove["phases"][number]): number {
+  return phase.kind === "roll" ? Math.max(0, ...phase.out.paths.filter((p) => p.length > 1).map(rollTimeMs)) + 90 : phase.kind === "bar" ? TOPSY_BAR_MS : TOPSY_SPIN_MS;
+}
+
 function currentBoardState(puzzle: GravityPuzzleData & { boards: TopsyBoardData[] }, replay: TopsyReplay, index: number): TopsyState {
   const result = replay.boards[index];
   return result ? result.state : topsyStart(puzzle.boards[index]!);
@@ -494,6 +558,12 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   const totalBalls = topsyTotalBalls(data);
 
   // A finished board stays up for a moment (display only): the board shown lags the replay's current one.
+  // gravityRev 10 (22 Dec 2026): a tilt that sets off a wall or tray turn is shown one part at a time (display only; the
+  // whole move is already in the answer), and no tilt is taken until it has come to rest.
+  const switches = usesPatternDec22(data, "gravity");
+  const [part, setPart] = useState<TopsyState | null>(null);
+  const partTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => partTimers.current.forEach(clearTimeout), []);
   const [shown, setShown] = useState(() => Math.min(replay.current, boardCount - 1));
   const holding = shown < Math.min(replay.current, boardCount - 1);
   const current = replay.current;
@@ -504,7 +574,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   const clearedShown = Boolean(replay.boards[shown]?.cleared);
   useEffect(() => {
     const target = Math.min(current, boardCount - 1);
-    if (shown >= target) return;
+    if (shown >= target || part) return;
 
     const away = clearedShown ? setTimeout(() => flipTopsyTrayAway(boardSpaceRef.current?.querySelector("[data-topsy-flip]")), hold - TOPSY_FLIP_OUT_MS) : null;
     const timer = setTimeout(() => {
@@ -515,7 +585,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
       clearTimeout(timer);
       if (away) clearTimeout(away);
     };
-  }, [current, shown, hold, clearedShown, boardCount]);
+  }, [current, shown, hold, clearedShown, boardCount, part]);
   useLayoutEffect(() => {
     if (!flipIn.current) return;
     flipIn.current = false;
@@ -523,7 +593,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   }, [shown]);
 
   const board = data.boards[shown]!;
-  const state = currentBoardState(data, replay, shown);
+  const state = part ?? currentBoardState(data, replay, shown);
   const boardResult = replay.boards[shown];
   const boardDone = Boolean(boardResult && (boardResult.cleared || boardResult.outOfTilts));
   const tiltsHere = boardResult?.tilts ?? 0;
@@ -533,12 +603,13 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   // ---- The 3D board (the Pattern redesign, 14 Dec 2026; display only, topsyThree.tsx): what it draws is this frame,
   // kept in step with the board shown. A roll is the same rule as the 2D board's (squares × ROLL_MS_PER_CELL, linear).
   const frame3d = useRef<Topsy3dFrame>(topsyFrame(shown, board, state.balls));
-  const three = useTopsyThree(true, frame3d);
+  // gravityRev 10 draws the December 2026 look (looks/topsyLook.tsx); the 3D board is the older stamps'.
+  const three = useTopsyThree(!switches, frame3d);
   useLayoutEffect(() => {
     const f = frame3d.current;
     const now = performance.now();
     if (f.key !== shown || f.board !== board) {
-      frame3d.current = { ...topsyFrame(shown, board, state.balls), finish: f.finish };
+      frame3d.current = { ...topsyFrame(shown, board, state.balls), finish: f.finish, ...switchEase(undefined, state, now) };
     } else if (!sameBalls(f.balls, state.balls)) {
       let busy = f.busyUntil;
       const motions = state.balls.map((cell, i) => {
@@ -550,10 +621,11 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
         busy = Math.max(busy, now + ms + 200);
         return { from, to, startMs: now, ms, sinks: cell === TOPSY_HOME && f.balls[i] !== TOPSY_HOME };
       });
-      frame3d.current = { ...f, balls: state.balls, motions, busyUntil: busy };
-    } else return;
+      frame3d.current = { ...f, balls: state.balls, motions, busyUntil: busy, ...switchEase(f, state, now) };
+    } else if (switches) frame3d.current = { ...f, ...switchEase(f, state, now) };
+    else return;
     three.kick();
-  }, [shown, board, state.balls]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shown, board, state.balls, state.turns, state.bar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The round's in-world finishes (the puzzle frame's useBoardFinish; gallery round 3). Win: the last balls roll and
   // drop into their holes and the holes' rings flare; the board's ring row takes the kit's win, silent (gravity.solve
@@ -578,6 +650,22 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     setLossShown(true);
     soundCue("gravity.missed");
   };
+  useEffect(() => {
+    if (!import.meta.env.DEV || !switches) return;
+    // The looks build's own frames (scripts/shots/pattern-a-looks.ts): part way through a board, one tilt short, or clear.
+    const w = window as unknown as { __joulzLook?: (scene: string, full: { boardSolutions?: string[] }) => void };
+    w.__joulzLook = (scene, full) => {
+      submitted.current = true;
+      const routes = full.boardSolutions ?? [], on = scene === "mid" ? Math.min(1, routes.length - 1) : routes.length - 1;
+      const cut = scene === "solved" ? routes[on]!.length : scene === "near" ? routes[on]!.length - 1 : Math.ceil(routes[on]!.length * 0.55);
+      setTilts([...routes.slice(0, on).join(""), ...routes[on]!.slice(0, cut)] as GravityDir[]);
+      setShown(on);
+    };
+    return () => {
+      delete w.__joulzLook;
+    };
+  }, [switches, setTilts]);
+  const clock = useFinishClock("gravity", TOPSY_LOOK_FINISH_MS);
   useBoardFinish(
     three.shown
       ? {
@@ -592,6 +680,8 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             return isReduced ? BOARD_FINISH_REDUCED_MS : Math.max(BOARD_LOSS_MS, TOPSY_LOSS_RING_MS);
           },
         }
+      : switches // the new look never loads the 3D board, so it is never shown here
+      ? {} // its own finish is the shared round end's (`clock`)
       : {
           win: (ctx) => {
             lightPatternBoard(boardSpaceRef.current?.querySelector(".topsy-tilt") ?? null, ctx);
@@ -613,6 +703,13 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     seenStars.current = replay.stars;
   }, [replay.stars]);
   const soundTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // The new look's finish starts in quiet: a tilt still rolling at the buzzer stops sounding.
+  const ending = clock?.outcome.result;
+  useEffect(() => {
+    if (ending !== "loss") return;
+    stopTopsyRumble();
+    for (const t of soundTimers.current) clearTimeout(t);
+  }, [ending]);
   useEffect(
     () => () => {
       for (const t of soundTimers.current) clearTimeout(t);
@@ -625,7 +722,8 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     onDraftAnswer?.(encodeGravityTilts(tilts));
   }, [tilts, onDraftAnswer]);
 
-  const full = data.patternTimingRev === 1 && tilts.length >= PATTERN_ACTION_LIMIT;
+  // gravityRev 10: an undone tilt leaves the log, so its length never ends a legal run.
+  const full = !switches && data.patternTimingRev === 1 && tilts.length >= PATTERN_ACTION_LIMIT;
   // The round goes in when every board is done (cleared or out of tilts), or just before the buzzer.
   useEffect(() => {
     if (locked || submitted.current || (!over && !full)) return;
@@ -639,12 +737,24 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     onSubmit(encodeGravityTilts(tilts));
   }, [now, phaseStartedAt, locked, data.timeLimitMs, tilts, onSubmit]);
 
-  const solving = useSolveMoment(replay.solved, "gravity.solve");
+  const solving = useSolveMoment(replay.solved && !part, "gravity.solve");
   const inFrame = useInFrame();
 
-  const blocked = locked || submitted.current || full || over || holding || boardDone;
-  const undo = () => !blocked && tiltsHere > 0 && setTilts((current) => [...current, "X"]);
-  const reset = () => !blocked && tiltsHere > 0 && setTilts((current) => [...current, "Y"]);
+  // The dial points the way the tray was last tipped; a tray that turned by itself lets the marbles fall down the screen.
+  const [dial, setDial] = useState<GravityDir>(() => (tiltsHere > 0 ? (tilts[tilts.length - 1] ?? "D") : "D"));
+  useEffect(() => setDial("D"), [shown]);
+
+  const blocked = locked || submitted.current || full || over || holding || boardDone || part !== null;
+  const undo = () => {
+    if (blocked || tiltsHere === 0) return;
+    setDial(tiltsHere > 1 ? (tilts[tilts.length - 2] ?? "D") : "D");
+    setTilts((current) => (switches ? current.slice(0, -1) : [...current, "X"]));
+  };
+  const reset = () => {
+    if (blocked || tiltsHere === 0) return;
+    setDial("D");
+    setTilts((current) => (switches ? current.slice(0, current.length - tiltsHere) : [...current, "Y"]));
+  };
 
   useGameKeys((kind, key, event) => {
     const used = key === "z" || key === "Backspace" || key === "r";
@@ -666,11 +776,12 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     const index = replay.current;
     const playing = data.boards[index];
     if (!playing) return;
-    const out = topsyTilt(playing, new Set(playing.walls), currentBoardState(data, replay, index), dir);
+    const out = topsyMove(playing, currentBoardState(data, replay, index), dir);
     const tray = boardSpaceRef.current?.querySelector("[data-topsy-tilt]");
     // A tilt that moves nothing: a small lean and nothing else (no sound, no draft; the server never counted it).
     // The 3D board nods the same way (display only).
     tip3d(dir, out.moved ? Math.max(0, ...out.paths.filter((path) => path.length > 1).map(rollTimeMs)) : 0, !out.moved);
+    setDial(dir);
     if (!out.moved) {
       leanTopsyTray(tray, dir, { small: true });
       return;
@@ -688,7 +799,30 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     const nextReplay = replayTopsyPuzzle(data, next);
     const after = nextReplay.boards[index];
     // The solving tilt's last sound is the solve's own (useSolveMoment's gravity.solve), not the board-cleared one.
-    for (const t of topsyTiltSounds(out, Boolean(after?.cleared) && !nextReplay.solved, Boolean(after?.outOfTilts))) soundTimers.current.push(t);
+    const clears = Boolean(after?.cleared) && !nextReplay.solved, chain = out.phases.length > 1;
+    for (const t of topsyTiltSounds(out, clears && !chain, Boolean(after?.outOfTilts))) soundTimers.current.push(t);
+    if (chain) {
+      let at = 0;
+      partTimers.current = [];
+      out.phases.forEach((phase, i) => {
+        if (i === 0) setPart(phase.state);
+        else
+          partTimers.current.push(
+            setTimeout(() => {
+              setPart(phase.state);
+              if (phase.kind === "roll") {
+                setDial("D");
+                const ms = phaseMs(phase) - 90;
+                for (const t of topsyTiltSounds(phase.out, clears && i === out.phases.length - 1, false)) soundTimers.current.push(t);
+                leanTopsyTray(boardSpaceRef.current?.querySelector("[data-topsy-tilt]"), "D", { rollMs: ms });
+                tip3d("D", ms, false);
+              } else soundCue("gravity.stop");
+            }, at),
+          );
+        at += phaseMs(phase);
+      });
+      partTimers.current.push(setTimeout(() => setPart(null), at));
+    }
     soundTimers.current = soundTimers.current.slice(-64);
     setTilts(next);
   };
@@ -717,6 +851,52 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     : 0;
 
   const slabTop = topsySlabTop(boardSize);
+
+  if (switches) {
+    const room = boardSpace ? topsyLayout(boardSpace.width + 24, boardSpace.height, board.starts.length) : null;
+    return (
+      <div data-stage-column="0" data-polish="gravity" data-topsy-look="dec24" className="topsy-look">
+        <PlayCount>
+          <span>
+            {tiltsHere} {tiltsHere === 1 ? "tilt" : "tilts"}
+          </span>
+          {boardPar !== null ? <span>Par {boardPar}</span> : null}
+          <span className="topsy-dots" role="img" aria-label={`Board ${Math.min(shown + 1, boardCount)} of ${boardCount}`}>
+            {data.boards.map((_, i) => (
+              <i key={i} data-on={i <= shown ? "" : undefined} />
+            ))}
+          </span>
+        </PlayCount>
+        <div ref={boardSpaceRef} data-game-arena="fixed" data-topsy-swipe="" className="topsy-space" {...swipe}>
+          {room ? (
+            <div className="topsy-place">
+              {clock ? <span data-fx="" className="topsy-air" data-ending={clock.outcome.result} style={clock.style} /> : null}
+              <TopsyDial dir={dial} size={room.dial} clock={clock} />
+              <span className="topsy-gap" />
+              <div className="topsy-turn" data-topsy-flip="">
+                <div data-topsy-tilt="">
+                  <TopsyTray key={shown} board={board} state={state} width={room.tray} clock={clock} />
+                </div>
+              </div>
+              <span className="topsy-gap" />
+              <TopsyCups state={state} size={room.cup} gap={room.gap} rows={room.rows} clock={clock} />
+            </div>
+          ) : null}
+        </div>
+        <div className="look-pad" data-game-controls="pad">
+          <ArrowPad modeSwitch={false} onPress={press} disabled={blocked} />
+        </div>
+        <LookActions className="topsy-actions" hidden={Boolean(clock)}>
+          <LookButton data-puzzle-action="" data-puzzle-icon="undo" data-topsy-dock="undo" aria-label="Undo, tilt back" disabled={blocked || tiltsHere === 0} onClick={undo}>
+            <LookIcon name="undo" size={27} />
+          </LookButton>
+          <LookButton data-puzzle-action="" data-puzzle-icon="reset" data-topsy-dock="reset" aria-label="Reset, tilts back" disabled={blocked || tiltsHere === 0} onClick={reset}>
+            <LookIcon name="back" size={27} />
+          </LookButton>
+        </LookActions>
+      </div>
+    );
+  }
 
   return (
     <div data-stage-column="2" data-polish="gravity" data-topsy="" className="flex min-h-0 flex-1 flex-col gap-2">
@@ -758,7 +938,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
               board={board}
               state={state}
               live
-              cleared={solving || Boolean(boardResult?.cleared)}
+              cleared={solving || (Boolean(boardResult?.cleared) && !part)}
               finale={solving}
               missed={lossShown}
               size={boardSize}
@@ -810,7 +990,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             data-topsy-dock="undo"
             className="h-11 min-w-11 rounded-xl px-4 font-mono text-xs uppercase tracking-widest text-muted-foreground"
           >
-            Undo
+            {switches ? <CostLabel word="Undo" cost="tilt back" /> : "Undo"}
           </Button>
           <Button
             type="button"
@@ -820,7 +1000,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             data-topsy-dock="reset"
             className="h-11 min-w-11 rounded-xl px-4 font-mono text-xs uppercase tracking-widest text-muted-foreground"
           >
-            Reset
+            {switches ? <CostLabel word="Reset" cost="tilts back" /> : "Reset"}
           </Button>
         </div>
         {!inFrame && <p className="topsy-hint" data-topsy-hint="">Swipe the board to tip it, or use the arrows</p>}
@@ -878,6 +1058,38 @@ const OUTCOME_TEXT: Record<TopsyBoardOutcome, string> = {
   notReached: "Not reached",
 };
 
+/**
+ * gravityRev 10's par route, replayed: each tilt, then what it set off (the wall's turn, a tray turn, the balls' own roll).
+ * A chip shows the board after its part; Play runs through them.
+ */
+function useParReplay(board: TopsyBoardData, route: string): { chips: { key: string; dir?: GravityDir; label: string; auto: boolean; state: TopsyState }[]; at: number | null; setAt: (at: number | null) => void; playing: boolean; play: () => void } {
+  const chips = useMemo(() => {
+    let state = topsyStart(board);
+    return route.split("").flatMap((d, i) => {
+      const out = topsyMove(board, state, d as GravityDir);
+      state = out.state;
+      return out.phases.map((p, j) =>
+        p.kind === "roll"
+          ? { key: `${i}.${j}`, dir: (p.auto ? "D" : d) as GravityDir, label: p.auto ? "Rolls by itself" : `Tilt ${i + 1}`, auto: p.auto, state: p.state }
+          : { key: `${i}.${j}`, label: p.kind === "bar" ? "The wall turns" : `The tray turns ${p.dir === 1 ? "clockwise" : "anticlockwise"}`, auto: true, state: p.state },
+      );
+    });
+  }, [board, route]);
+  const [at, setAt] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    setAt(null);
+    setPlaying(false);
+  }, [chips]);
+  useEffect(() => {
+    if (!playing) return;
+    if (at !== null && at >= chips.length - 1) return setPlaying(false);
+    const t = setTimeout(() => setAt((x) => (x ?? -1) + 1), 800);
+    return () => clearTimeout(t);
+  }, [playing, at, chips]);
+  return { chips, at, setAt: (x) => { setPlaying(false); setAt(x); }, playing, play: () => { setAt(-1); setPlaying(true); } };
+}
+
 /** The par route as small arrow chips (one a tilt). */
 export function TopsyRouteChips({ route }: { route: string }) {
   if (!route) return null;
@@ -902,6 +1114,9 @@ export function TopsyReveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtr
   const index = Math.min(pick, boards.length - 1);
   const b = boards[index]!;
   const noStars = usesParMoves(data);
+  const switches = usesPatternDec22(data, "gravity");
+  const par10 = useParReplay(data.boards[index]!, switches ? b.route : "");
+  const parState = par10.at === null ? null : par10.at < 0 ? topsyStart(data.boards[index]!) : par10.chips[par10.at]!.state;
   // The round's totals, from the stored grade where it has them (the replay otherwise, for stored rounds without them).
   const num = (k: string) => (typeof myExtra?.[k] === "number" ? (myExtra[k] as number) : null);
   const cleared = num("cleared") ?? boards.filter((x) => x.outcome === "cleared").length;
@@ -920,6 +1135,14 @@ export function TopsyReveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtr
   const rootRef = useRef<HTMLDivElement | null>(null);
   const squareRef = useRef<HTMLDivElement | null>(null);
   const fit = useRevealBoardWidth(rootRef, squareRef);
+  // Outside the reveal template (a replay panel) no stage is ever measured: the tray takes the box the CSS gives it, where
+  // it drew nothing (the room playthrough, 24 Dec 2026).
+  const [boxed, setBoxed] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const w = fit === null ? (squareRef.current?.offsetWidth ?? 0) : 0;
+    if (w > 0) setBoxed(w);
+  });
+  const trayWidth = fit ?? boxed;
   return (
     <div ref={rootRef} className="grav-reveal topsy-reveal flex min-h-0 w-full flex-1 flex-col items-center gap-2" data-topsy-reveal="">
       {/* One board at a time, large, with a switcher (Joe's reveal rules, 15 Nov 2026). */}
@@ -954,10 +1177,28 @@ export function TopsyReveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtr
       </div>
       <div className="grav-reveal-space">
         <div ref={squareRef} className="grav-reveal-square" data-reveal-board="" style={fit ? { width: fit, height: fit } : undefined}>
-          <TopsyBoardView key={index} board={data.boards[index]!} state={b.state} missed={b.outcome !== "cleared"} />
+          {switches ? (
+            trayWidth ? <TopsyTray key={index} board={data.boards[index]!} state={parState ?? b.state} missed={!parState && b.outcome !== "cleared"} width={trayWidth} /> : null
+          ) : (
+            <TopsyBoardView key={index} board={data.boards[index]!} state={parState ?? b.state} missed={!parState && b.outcome !== "cleared"} />
+          )}
         </div>
       </div>
-      <TopsyRouteChips route={b.route} />
+      {switches ? (
+        <div className="topsy-route-chips" data-topsy-route="" data-long="" aria-label={`Par route: ${b.route.length} tilts`}>
+          <Button type="button" variant="outline" size="sm" className="h-11 px-3 text-xs" onClick={() => (par10.at === null ? par10.play() : par10.setAt(null))}>
+            {par10.at === null ? "Play par route" : "Your board"}
+          </Button>
+          {par10.chips.map((chip, i) => (
+            <button key={chip.key} type="button" className="topsy-chip" data-dir={chip.dir} data-auto={chip.auto ? "" : undefined} aria-label={chip.label} aria-pressed={par10.at === i} onClick={() => par10.setAt(i)}>
+              {chip.dir ? ARROWS[chip.dir] : chip.label.includes("wall") ? "▥" : chip.label.includes("anti") ? "↺" : "↻"}
+            </button>
+          ))}
+          {par10.chips.some((x) => x.auto) ? <span className="topsy-route-label">Dashed: by itself</span> : null}
+        </div>
+      ) : (
+        <TopsyRouteChips route={b.route} />
+      )}
       {/* The round's totals, the player's own, from the stored grade, under their own "Round" label. Joe's stage-2 answer
           (16 Nov 2026): the label above and the pills on one line at 375 and 390 px, with shorter labels ("Boards 3/3",
           "Left 50 s"), never under 11 px. */}
@@ -965,7 +1206,7 @@ export function TopsyReveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtr
         <span className="topsy-round-label">Round</span>
         <div className="topsy-round-pills" data-topsy-round-pills="">
           <span className="topsy-key" data-key="boards" aria-label={`Boards cleared: ${cleared} of ${data.boards.length}`}><span>Boards</span> <b>{cleared}/{data.boards.length}</b></span>
-          <span className="topsy-key" data-key="home" aria-label={`Balls home: ${home} of ${total}`}><span>Home</span> <b>{home}/{total}</b></span>
+          <span className="topsy-key" data-key="home" aria-label={`Marbles home: ${home} of ${total}`}><span>Home</span> <b>{home}/{total}</b></span>
           <span className="topsy-key" data-key="tilts"><span>Tilts</span> <b>{tilts}</b></span>
           {par !== null ? <span className="topsy-key" data-key="par"><span>Par</span> <b>{par}</b></span> : null}
           {secondsLeft !== null ? <span className="topsy-key" data-key="time" aria-label={`Time left: ${secondsLeft} seconds`}><span>Left</span> <b>{secondsLeft} s</b></span> : null}
@@ -1003,7 +1244,7 @@ export function TopsyIntroExample() {
         </div>
       </div>
       <p className="text-center text-xs text-muted-foreground">
-        One tilt right: five balls roll over their own holes and drop in.
+        One tilt right: five marbles roll over their own cups and drop in.
       </p>
     </div>
   );

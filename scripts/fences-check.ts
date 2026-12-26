@@ -17,6 +17,9 @@ import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { usesStandard } from "../src/lib/duel/standard/stamps";
 import { FENCES_TIME_MS, type FencesPuzzleData } from "../src/lib/duel/types";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("fencesPreAgreed", true); // Loopline fencesRev 2 (22 Dec 2026) is loopline-agreed-check's
 
 const failures: string[] = [];
 const ok = (cond: boolean, label: string) => {

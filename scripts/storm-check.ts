@@ -1,5 +1,5 @@
 /**
- * storm-check (The Storm, stormRev 1, Joulz, Dec 2026; docs/arcade-standard/storm.md):
+ * storm-check (The Storm, stormRev 1 and 2, Joulz, Dec 2026; docs/arcade-standard/storm.md):
  *
  *  1. the sim is integer-only and pure: no Math.random, Math.sin/cos/atan2/sqrt/hypot, Date or performance in
  *     src/lib/arcade/storm.ts; a step never changes the state it is given; the same seed and log give the same states
@@ -20,7 +20,12 @@
  *     Normal; stormDealOf reads only a Storm puzzle;
  *  7. the levels: plain data, distinct, each a step harder than the one before;
  *  8. the arcade-standard entry (scripts/arcade-standard/storm.ts): arcade-standard-check's parts 1, 3, 4, 5 (on
- *     the stage's own help) and the core's straight line, and the entry's own assertions.
+ *     the stage's own help) and the core's straight line, and the entry's own assertions; stormRev 1's entry too, but
+ *     for the help, which is the dealt rules' alone;
+ *  9. stormRev 2 (22 Dec 2026): the runs recorded on stormRev 1 before the change replay to the same score, parts and
+ *     state; the storm itself is the same on both; 140 / 40 / 20 and nothing for a close call; the reveal and summary;
+ * 10. placing: the longest survival first, then the score, then a draw; older rounds and other games by score as before;
+ * 11. the other sparks: a ghost reading for a spark still in, the struck-down mark after, and a still run's last tick.
  *
  *   bun scripts/storm-check.ts [--full]
  */
@@ -30,16 +35,24 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { STD_MAX, stdSpecMax } from "../src/lib/arcade/arcadeStandard";
 import {
   stormChecksum, stormClear, stormGameFor, stormInit, stormMove, stormPlan, stormStdParts, stormStep, stormThreatAt, STORM_BOLT, STORM_CELL_R, STORM_COVER_TICKS,
-  STORM_LEVELS, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RUN_TICKS, STORM_SPARK_R, STORM_STD_SPEC, STORM_STRIKE_TICKS, STORM_TOP, STORM_W, STORM_H,
+  STORM_LEVELS, STORM_REV, STORM_REV_SURVIVAL, STORM_GHOST_OUT, STORM_STD_SPEC_V2, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RUN_TICKS, STORM_SPARK_R, STORM_STD_SPEC, STORM_STRIKE_TICKS, STORM_TOP, STORM_W, STORM_H,
   STORM_WALL, STORM_WALL_TH, STORM_INPUT_TARGET, STORM_DODGE_TICKS, STORM_LANES, STORM_LANE_COUNT, STORM_LANE_STRIKE, STORM_CLOSE, STORM_CLOSE_HOLD, STORM_SWEEP, stormLaneBand, type StormState, type StormThreat,
 } from "../src/lib/arcade/storm";
 import { decodeStormRun, encodeStormRun, replayStormRun, stormDealOf, stormRunSummary } from "../src/lib/duel/storm";
 import { STORM_DEALS } from "../src/lib/duel/stormDeal.server";
 import { generateStorm } from "../src/lib/duel/storm.server";
 import { stormBotEvents } from "./storm-bots";
-import { stormEncodeAndReplay, stormOracleRun } from "./storm-oracle";
+import { stormEncodeAndReplay, stormOracleRun, stormProveV2 } from "./storm-oracle";
+import { rev1Failures } from "./joulz-rev1-lib";
+import { survivalRank, roundTopSlots } from "../src/lib/duel/roundRank";
+import { roundPlacingsOf } from "../src/lib/duel/scoring";
+import { roundPlaces } from "../src/lib/duel/tieDisplay";
+import { roundResultOrder } from "../src/lib/duel/resultPresentation";
+import { COURSE_GHOSTS } from "../src/lib/live/courseGhosts";
+import { drawStormRunPicture } from "../src/lib/arcade/storm.renderer";
+import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { STORM_DEAL_LEVELS, STORM_DEAL_SIZE } from "./storm-deal";
-import { entry, STORM_ENTRY_SEEDS } from "./arcade-standard/storm";
+import { entry as dealtEntry, entryV1, STORM_ENTRY_SEEDS } from "./arcade-standard/storm";
 import type { Level } from "../src/lib/levels/levels";
 
 console.error = () => {};
@@ -348,14 +361,16 @@ function popcount(n: number): number {
     for (const i of sample) {
       const r = stormOracleRun(list[i]!, level).result;
       ok(r.score === 200 && !r.flagged, `deal: ${level} seed ${list[i]} scores 200 through the server replay (got ${r.score})`);
+      const r2 = stormProveV2(list[i]!, level);
+      ok(r2.score === 200 && !r2.flagged, `deal: ${level} seed ${list[i]} scores 200 on stormRev 2 through the server replay (got ${r2.score})`);
     }
   }
   ok(all.size === STORM_DEAL_LEVELS.length * STORM_DEAL_SIZE, "deal: no seed in two levels' lists");
   const n = generateStorm(12345);
   const h = generateStorm(12345, "hard");
-  ok(n.stormRev === 1 && !("level" in n) && STORM_DEALS.normal.includes(n.seed), "deal: Normal stores no level and a seed from its list");
+  ok(n.stormRev === 2 && !("level" in n) && STORM_DEALS.normal.includes(n.seed), "deal: Normal stores no level and a seed from its list");
   ok(h.level === "hard" && STORM_DEALS.hard.includes(h.seed), "deal: Hard stores its level and a seed from its list");
-  ok(stormDealOf(n) === n && stormDealOf(h) === h && stormDealOf({ ...n, type: "blockfall" }) === null && stormDealOf({ ...n, stormRev: 2 }) === null && stormDealOf({ ...n, level: "silly" }) === null && stormDealOf(null) === null, "deal: stormDealOf reads only a Storm puzzle");
+  ok(stormDealOf(n) === n && stormDealOf(h) === h && stormDealOf({ ...n, type: "blockfall" }) === null && stormDealOf({ ...n, stormRev: 1 }) !== null && stormDealOf({ ...n, stormRev: 3 }) === null && stormDealOf({ ...n, level: "silly" }) === null && stormDealOf(null) === null, "deal: stormDealOf reads only a Storm puzzle");
   if (FULL) {
     let same = true;
     try {
@@ -380,12 +395,12 @@ function popcount(n: number): number {
   ok(count("easy") < count("normal") && count("normal") < count("hard") && count("hard") < count("expert"), "levels: each a denser storm than the one before");
 }
 
-/* 8. The arcade-standard entry (arcade-standard-check's parts 1, 3, 4, 5 and 6). */
-{
-  const t = entry.type;
+/* 8. The arcade-standard entry (arcade-standard-check's parts 1, 3, 4, 5 and 6), the dealt revision's and stormRev 1's. */
+for (const [entry, spec] of [[entryV1, STORM_STD_SPEC], [dealtEntry, STORM_STD_SPEC_V2]] as const) {
+  const t = `${entry.type} rev ${entry.rev}`;
   ok(stdSpecMax(entry.parts) === STD_MAX && entry.parts[0]?.key === "core" && entry.parts.every((p) => Number.isInteger(p.max) && p.max > 0) && new Set(entry.parts.map((p) => p.key)).size === entry.parts.length, `${t}: parts sum to 200, the core first, whole and unique`);
   ok(entry.parts.every((p) => p.of !== undefined && p.of > 0), `${t}: every part has a positive item count`);
-  ok(entry.spec === STORM_STD_SPEC && entry.spec.field === entry.field && entry.spec.rev === entry.rev, `${t}: the sim's spec is the entry's`);
+  ok(entry.spec === spec && entry.spec.field === entry.field && entry.spec.rev === entry.rev, `${t}: the sim's spec is the entry's`);
   ok(STORM_ENTRY_SEEDS.length > 0, `${t}: at least one perfect run`);
   for (const r of await entry.perfect()) {
     ok(r.score === STD_MAX, `${t}: perfect run (${r.label}) scores 200 (got ${r.score})`);
@@ -397,10 +412,12 @@ function popcount(n: number): number {
   // The help lives in instructions.ts since the game was registered (the second half).
   const { PUZZLE_INSTRUCTIONS } = await import("../src/lib/duel/instructions");
   const help = PUZZLE_INSTRUCTIONS.storm.score;
+  if (entry === dealtEntry) {
   ok(help.endsWith("Total 200."), `${t}: the help ends "Total 200."`);
   for (const p of entry.parts) ok(help.includes(String(p.max)), `${t}: the help states ${p.label}'s maximum ${p.max}`);
   for (const p of entry.parts.slice(1)) ok(help.includes(p.label), `${t}: the help names ${p.label}`);
   for (const term of entry.help?.terms ?? []) ok(help.includes(term), `${t}: the help says "${term}"`);
+  }
   if (entry.core) {
     const coreMax = entry.parts[0]!.max;
     const { fullAt, at, parts: partsOf } = entry.core;
@@ -420,6 +437,91 @@ function popcount(n: number): number {
   }
   if (entry.older) ok(entry.older(), `${t}: a state on no stormRev has no standard parts`);
   await entry.extra?.(ok);
+}
+
+/* 9. stormRev 2. */
+{
+  const old = rev1Failures("storm", (run) => replayStormRun(run.seed, run.raw, run.level));
+  ok(old.runs === 12, `rev 1: 12 recorded runs (${old.runs})`);
+  ok(old.failures.length === 0, `rev 1: every recorded run replays to its own score, parts and state (${old.failures.join("; ")})`);
+  const graded = rev1Failures("storm", (run) => {
+    const r = replayStormRun(run.seed, run.raw, run.level);
+    const g = gradeAnswer({ type: "storm", seed: run.seed, stormRev: 1, level: run.level } as unknown as Parameters<typeof gradeAnswer>[0], run.raw, 0);
+    return { ...r, score: g.score };
+  });
+  ok(graded.failures.length === 0, `rev 1: a stored stormRev 1 round still grades to its own score (${graded.failures.join("; ")})`);
+  for (const level of ["easy", "expert"] as const) {
+    const a = stormInit(77, level, STORM_REV);
+    const b = stormInit(77, level, STORM_REV_SURVIVAL);
+    ok(JSON.stringify({ ...a, rev: 0 }) === JSON.stringify({ ...b, rev: 0 }), `rev 2: ${level}'s storm is the same storm as before, threat for threat and cell for cell`);
+  }
+  ok(STORM_LEVELS.easy.hits === 4 && STORM_LEVELS.normal.hits === 3 && STORM_LEVELS.hard.hits === 3 && STORM_LEVELS.expert.hits === 2, "rev 2: struck down on the fourth hit on Easy, the third on Normal and Hard, the second on Expert");
+  const game = stormGameFor("normal", STORM_REV_SURVIVAL);
+  const s = { ...game.init(5), acted: 1, tick: STORM_RUN_TICKS, ended: 1, endTick: STORM_RUN_TICKS };
+  ok(game.score({ ...s, cells: 20 }) === 200 && game.score({ ...s, cells: 20, closes: 40 }) === 200 && game.score({ ...s, cells: 20, hits: 1 }) === 180, "rev 2: outlasted untouched with every gold cell is 200, one hit costs 20");
+  ok(game.score(s) === 160 && game.score({ ...s, closes: 10 }) === 160 && game.score({ ...s, hits: 2 }) === 140, "rev 2: survival alone is 140, close calls add nothing");
+  ok(game.score({ ...s, tick: 2700, ended: 2, endTick: 2700, hits: 3 }) === 70, "rev 2: half the run survived is half of 140");
+  // The dodge is still counted once a threat, for its label and its sound.
+  const bot = stormBotEvents(104, "normal", "elite").events;
+  const one = stormEncodeAndReplay(104, bot, "normal", STORM_REV).result;
+  const two = stormEncodeAndReplay(104, bot, "normal", STORM_REV_SURVIVAL);
+  ok(one.closes > 0 && two.result.closes === one.closes && two.result.survived === one.survived && !two.result.flagged, "rev 2: the same log is the same run, dodges still seen");
+  ok(replayStormRun(104, two.raw, "normal").flagged, "rev 2: its log replayed on rev 1 is flagged");
+  const puzzle = { ...generateStorm(9), seed: 104 } as unknown as Parameters<typeof gradeAnswer>[0];
+  const g = gradeAnswer(puzzle, two.raw, 0);
+  ok(g.score === two.result.score && (g.extra as Record<string, unknown>)["stormRev"] === 2 && (g.extra as Record<string, unknown>)["survived"] === two.result.survived, "rev 2: the server grades it and stores the revision and the ticks survived");
+  ok(stormRunSummary(104, two.raw, "normal", 2).score === two.result.score, "rev 2: the reveal reads the stored revision");
+}
+
+/* 10. Placing: survival, then the score, then a draw. */
+{
+  type Row = Parameters<typeof roundPlacingsOf>[0][number];
+  const row = (slot: number, score: number, survived: number | null, rev = 2) =>
+    ({ player_slot: slot, round_number: 1, score, is_correct: true, elapsed_ms: 1000 * slot, answer: "", extra: survived === null ? null : { stormRev: rev, survived } }) as unknown as Row;
+  const players = [1, 2, 3, 4].map((slot) => ({ slot, name: `P${slot}` })) as unknown as Parameters<typeof roundPlacingsOf>[1];
+  // The page's example: 90 s with 140 beats 89 s with 170.
+  const rows = [row(1, 170, 5340), row(2, 140, 5400), row(3, 60, 1200), row(4, 60, 1200)];
+  const placed = roundPlacingsOf(rows, players, 1);
+  ok([1, 2, 3, 4].map((s) => placed.get(s)?.place).join() === "2,1,3,3", `placing: 90 s with 140 beats 89 s with 170; level on both is a draw (${JSON.stringify([...placed])})`);
+  const shown = rows.map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r) }));
+  ok(roundTopSlots(shown).join() === "2", "placing: the round's winner is the last one standing");
+  const both = [row(1, 172, 5400), row(2, 160, 5400), row(3, 172, 5400)].map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r) }));
+  ok(roundTopSlots(both).join() === "1,3", "placing: full survivors compare scores, and level scores draw");
+  const times = new Map([[1, 100], [2, 200], [3, 300], [4, 400]]);
+  ok(roundPlaces(shown, times).map((p) => p.position).join() === "2,1,3,3", "placing: the results screen shows the same places, times or no times");
+  ok(roundResultOrder(shown as never, times).map((r) => (r as { slot: number }).slot).join() === "2,1,3,4", "placing: and lists them in that order");
+  const noAnswer = [row(1, 0, null), row(2, 1, 30)].map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r) }));
+  ok(roundTopSlots(noAnswer).join() === "2", "placing: a player with no answer survived nothing");
+  const older = [row(1, 170, 5340, 1), row(2, 140, 5400, 1), row(3, 60, null)];
+  ok(older.every((r) => survivalRank(r) === undefined) && roundPlacingsOf(older, players.slice(0, 3), 1).get(1)?.place === 1, "placing: a stormRev 1 round places on its score as before");
+}
+
+/* 11. The other players' sparks. */
+{
+  const read = COURSE_GHOSTS["storm"]!.read;
+  const s = stormInit(5, "normal", STORM_REV_SURVIVAL);
+  ok(JSON.stringify(read(s, {} as never)) === JSON.stringify({ gx: s.px, gy: s.py }), "rivals: a spark still in sends its centre");
+  const out = read({ ...s, ended: 2 }, {} as never)!;
+  ok(out.gx === STORM_GHOST_OUT && out.gy === STORM_GHOST_OUT && Math.abs(STORM_GHOST_OUT) > COURSE_GHOSTS["storm"]!.snap, "rivals: a struck-down spark sends the mark that bursts it, too far to glide to");
+  ok(JSON.stringify(read({ ...s, ended: 1 }, {} as never)) === JSON.stringify({ gx: s.px, gy: s.py }), "rivals: outlasting the storm is not being struck down");
+  ok(read({}, {} as never) === null, "rivals: another shape is no spark");
+}
+
+/* 12. The reveal's picture ends whatever the hits: three by the right edge once looked for a free spot for ever. */
+{
+  const at: [number, number][] = [];
+  const grad = { addColorStop: () => {} };
+  const ctx = new Proxy({} as Record<string, unknown>, {
+    get: (t, k) => k in t ? t[k as string] : k === "fillText" ? (text: string, x: number, y: number) => void (/^\d+$/.test(text) && at.push([x, y])) : k === "measureText" ? () => ({ width: 10 }) : () => grad,
+    set: (t, k, v) => ((t[k as string] = v), true),
+  }) as unknown as CanvasRenderingContext2D;
+  const summary = stormRunSummary(5, "", "normal", STORM_REV_SURVIVAL);
+  for (const x of [0, 20, STORM_W / 2, STORM_W - 45, STORM_W - 20, STORM_W]) {
+    at.length = 0;
+    drawStormRunPicture(ctx, { ...summary, hitMarks: Array.from({ length: 5 }, (_, tick) => ({ tick, x, y: 400 })) }, { width: 180, height: 332 });
+    ok(at.length === 5, `picture: five hits on one spot (x ${x}) are all numbered`);
+    ok(at.every(([px]) => px >= 20 && px <= STORM_W - 20) && at.every(([px, py], i) => at.every(([qx, qy], j) => i === j || Math.abs(px - qx) >= 36 || Math.abs(py - qy) >= 36)), `picture: the five numbers (x ${x}) stand clear of each other inside the arena`);
+  }
 }
 
 if (failures.length) {

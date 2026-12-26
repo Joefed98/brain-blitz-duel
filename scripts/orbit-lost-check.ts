@@ -29,7 +29,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { orbitCheckpoint, orbitXpRev, ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_BIG, ORBIT_REV_GRACE, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_TOTAL } from "../src/lib/arcade/orbit"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
+import { orbitCheckpoint, orbitXpRev, ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_BIG, ORBIT_REV_GRACE, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT, ORBIT_TOTAL } from "../src/lib/arcade/orbit"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
 import {
   orbitFlightLost,
   orbitRev3Game,
@@ -353,13 +353,13 @@ function judgeFlight(start: OrbitRev3State, label: string): OrbitRev3State {
   ok(ORBIT_REV_LOST === 17 && orbitXpRev(ORBIT_REV_LOST), "orbitRev 17 is on the expansion's features and view");
   ok(orbitWorldHFor(ORBIT_REV_LOST) === orbitWorldHFor(ORBIT_REV_BIG) && orbitWorldWFor(ORBIT_REV_LOST) === orbitWorldWFor(ORBIT_REV_BIG), "the same view as orbitRev 16");
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is orbitRev 18, orbitRev 17's play and parts with Overcharge (ORBIT_STD_V18 is ORBIT_STD_V17 with its own stamp).
-  ok((LIVE_BANDS as Record<string, { rev: number }>).orbit!.rev === ORBIT_REV_CHASE && ORBIT_STD_V18.rev === ORBIT_REV_OC && json(ORBIT_STD_V18.parts) === json(ORBIT_STD_V17.parts) && ORBIT_STD_V17.rev === ORBIT_REV_LOST && ORBIT_STD_V17.parts.reduce((a, x) => a + x.max, 0) === 200 && json(ORBIT_STD_V17.parts.map((x) => [x.key, x.max])) === json(ORBIT_STD.parts.map((x) => [x.key, x.max])), "LIVE_BANDS carries orbitRev 19, ORBIT_STD_V18 orbitRev 18, ORBIT_STD_V17's (orbitRev 16's parts and maxima on its own lines, 200)"); // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
+  ok((LIVE_BANDS as Record<string, { rev: number }>).orbit!.rev === ORBIT_REV_CRAFT && ORBIT_STD_V18.rev === ORBIT_REV_OC && json(ORBIT_STD_V18.parts) === json(ORBIT_STD_V17.parts) && ORBIT_STD_V17.rev === ORBIT_REV_LOST && ORBIT_STD_V17.parts.reduce((a, x) => a + x.max, 0) === 200 && json(ORBIT_STD_V17.parts.map((x) => [x.key, x.max])) === json(ORBIT_STD.parts.map((x) => [x.key, x.max])), "LIVE_BANDS carries orbitRev 21, ORBIT_STD_V18 orbitRev 18, ORBIT_STD_V17's (orbitRev 16's parts and maxima on its own lines, 200)"); // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
   const e = ORBIT_FUEL_BANK[3]!;
   const raw17 = serverRun(puzzleOfEntry(e, ORBIT_REV_LOST), [ev(9)]).raw;
   const g17 = gradeAnswer(puzzleOfEntry(e, ORBIT_REV_LOST) as unknown as PuzzleData, raw17, 0);
   const g16 = gradeAnswer(puzzleOfEntry(e, ORBIT_REV_BIG) as unknown as PuzzleData, serverRun(puzzleOfEntry(e, ORBIT_REV_BIG), [ev(9)]).raw, 0);
   ok(typeof (g17.extra as Record<string, unknown>)["lostFlights"] === "number" && !("lostFlights" in (g16.extra as Record<string, unknown>)), "the stored extra reports `lostFlights` on orbitRev 17 only");
-  ok(/orbitRev=19\b/.test(PRACTICE_STAMPS["orbit"] ?? ""), `PRACTICE_STAMPS reads orbitRev=19 (${PRACTICE_STAMPS["orbit"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
+  ok(/orbitRev=21\b/.test(PRACTICE_STAMPS["orbit"] ?? ""), `PRACTICE_STAMPS reads orbitRev=21 (${PRACTICE_STAMPS["orbit"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
   ok(ORBIT_TOTAL === 40, "40 planets and the sun");
 }
 

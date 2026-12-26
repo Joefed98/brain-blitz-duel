@@ -8,6 +8,7 @@ import { memo, useEffect, useId, useRef } from "react";
 import type React from "react";
 
 import { soundCue } from "@/lib/fx/patternFx";
+import { isGlass } from "@/lib/duel/laser";
 import type { BeamDir, MirrorKind, MirrorPlacement } from "@/lib/duel/types";
 
 /** The chevron on a directional gem, pointing the way the beam must arrive from. */
@@ -69,7 +70,31 @@ export const LaserBomb = memo(function LaserBomb({ flash }: { flash: boolean }) 
 });
 
 /** The splitter: a rendered violet glass prism; the arrows over it show which way it splits the beam. */
+/** Each way a beam can cross the glass goes straight on (the cross) and also turns to one side (the four hooks). */
+function GlassArrows({ kind }: { kind: MirrorKind }) {
+  const hook = "M10.2 20.5Q10.2 13.8 4.6 13.8M6.6 11.8L4.2 13.8L6.6 15.8";
+  return (
+    <g data-glass={kind} transform={kind === "GR" ? "matrix(-1 0 0 1 24 0)" : undefined} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3V21M3 12H21" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="1.2" strokeDasharray="2 1.6" />
+      {[0, 90, 180, 270].map((a) => (
+        <g key={a} transform={`rotate(${a} 12 12)`}>
+          <path d={hook} stroke="#2a1260" strokeOpacity="0.7" strokeWidth="2.8" />
+          <path d={hook} stroke="#ffffff" strokeWidth="1.4" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 export const LaserSplitter = memo(function LaserSplitter({ kind = "S-" }: { kind?: MirrorKind }) {
+  if (isGlass(kind)) {
+    return (
+      <svg viewBox="0 0 24 24" className="laser-splitter h-full w-full" aria-hidden="true">
+        <Sprite name="splitter" />
+        <GlassArrows kind={kind} />
+      </svg>
+    );
+  }
   const turn = kind === "S|" ? "" : "rotate(90 12 12)";
   return (
     <svg viewBox="0 0 24 24" className="laser-splitter h-full w-full" aria-hidden="true">

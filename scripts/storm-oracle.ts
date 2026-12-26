@@ -20,7 +20,7 @@ import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   stormCheckpoint, stormClampTarget, stormClear, stormDodged, stormGameFor, stormLive, stormMove, stormWindowFrom, STORM_DODGE_TICKS,
   STORM_CELL_R, STORM_CHECKPOINT_INTERVAL, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_F_DONE, STORM_F_SPENT, STORM_F_TOUCH, STORM_INPUT_TARGET,
-  STORM_SPARK_R, STORM_TOP, STORM_W, STORM_H, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, STORM_WALL, stormLaneBand, type StormState, type StormThreat,
+  STORM_SPARK_R, STORM_TOP, STORM_W, STORM_H, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, STORM_WALL, stormLaneBand, type StormState, type StormThreat, STORM_REV, STORM_REV_SURVIVAL, type StormRev,
 } from "../src/lib/arcade/storm";
 import { encodeStormRun, replayStormRun } from "../src/lib/duel/storm";
 import type { Level } from "../src/lib/levels/levels";
@@ -295,8 +295,8 @@ export function stormPlanTarget(s: StormState, o: PlanOpts): { x: number; y: num
 }
 
 /** The oracle's run: its event log (what a phone sends) and the final state. */
-export function stormOracleEvents(seed: number, level?: Level | null, opts: PlanOpts = ORACLE_OPTS, every = 2): { events: ArcadeInputEvent[]; state: StormState } {
-  const game = stormGameFor(level);
+export function stormOracleEvents(seed: number, level?: Level | null, opts: PlanOpts = ORACLE_OPTS, every = 2, rev: StormRev = STORM_REV): { events: ArcadeInputEvent[]; state: StormState } {
+  const game = stormGameFor(level, rev);
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   let sent = `${s.tx},${s.ty}`;
@@ -317,8 +317,8 @@ export function stormOracleEvents(seed: number, level?: Level | null, opts: Plan
 }
 
 /** A log played on the phone's own sim and encoded as the phone sends it (checkpoints included), then the server's replay. */
-export function stormEncodeAndReplay(seed: number, events: ArcadeInputEvent[], level?: Level | null) {
-  const game = stormGameFor(level);
+export function stormEncodeAndReplay(seed: number, events: ArcadeInputEvent[], level?: Level | null, rev: StormRev = STORM_REV) {
+  const game = stormGameFor(level, rev);
   const at = new Map(events.map((e) => [e.t, e]));
   let s = game.init(seed);
   const checkpoints = [];
@@ -327,23 +327,40 @@ export function stormEncodeAndReplay(seed: number, events: ArcadeInputEvent[], l
     if (s.tick % STORM_CHECKPOINT_INTERVAL === 0) checkpoints.push(stormCheckpoint(s));
   }
   const raw = encodeStormRun({ seed, claimedScore: game.score(s), events, endTick: s.tick, checkpoints });
-  return { raw, live: s, result: replayStormRun(seed, raw, level) };
+  return { raw, live: s, result: replayStormRun(seed, raw, level, undefined, rev) };
 }
 
-/** The oracle's log as the phone encodes it and its server replay. */
-export function stormOracleRun(seed: number, level?: Level | null) {
-  const { events } = stormOracleEvents(seed, level);
-  return { events, ...stormEncodeAndReplay(seed, events, level) };
+/** The oracle's log as the phone encodes it and its server replay. stormRev 2 pays nothing for a close call, so there it seeks none. */
+export function stormOracleRun(seed: number, level?: Level | null, rev: StormRev = STORM_REV) {
+  const { events } = stormOracleEvents(seed, level, rev === STORM_REV ? ORACLE_OPTS : { ...ORACLE_OPTS, grazes: false }, 2, rev);
+  return { events, ...stormEncodeAndReplay(seed, events, level, rev) };
+}
+
+/** A quicker plan (a coarser fan, a decision every 4 ticks); where it falls short of 200 the full oracle plays the deal. */
+const QUICK_OPTS: PlanOpts = { ...ORACLE_OPTS, grazes: false, horizon: 48, dirs: 8, radii: [24, 60, 120, 200] };
+
+/** stormRev 2's proof of a deal: a log that the server replay scores, 200 on every dealt seed. */
+export function stormProveV2(seed: number, level: Level) {
+  // Last, the very plan that proved the seed for stormRev 1: the storm is the same, so that run is too.
+  const plans: [PlanOpts, number][] = [[QUICK_OPTS, 4], [{ ...ORACLE_OPTS, grazes: false }, 2], [ORACLE_OPTS, 2]];
+  let r = stormEncodeAndReplay(seed, [], level, STORM_REV_SURVIVAL).result;
+  for (const [opts, every] of plans) {
+    r = stormEncodeAndReplay(seed, stormOracleEvents(seed, level, opts, every, STORM_REV_SURVIVAL).events, level, STORM_REV_SURVIVAL).result;
+    if (r.score === 200 && !r.flagged) return r;
+  }
+  return r;
 }
 
 if (import.meta.main) {
   const level = (process.argv.find((a) => a.startsWith("--level="))?.slice(8) ?? "normal") as Level;
   const seeds = process.argv.slice(2).filter((a) => !a.startsWith("--")).map(Number);
+  /** --rev=1 for the first rules; today's by default. */
+  const REV: StormRev = process.argv.includes("--rev=1") ? STORM_REV : STORM_REV_SURVIVAL;
   let full = 0;
   const list = seeds.length ? seeds : [1, 2, 3, 4, 5, 6, 7, 8];
   for (const seed of list) {
     const t0 = Date.now();
-    const { result: r } = stormOracleRun(seed, level);
+    const { result: r } = stormOracleRun(seed, level, REV);
     if (r.score === 200 && !r.flagged) full++;
     console.log(`${level} seed ${seed}: ${r.score} · survived ${r.survived}, hits ${r.hits}, cells ${r.cells}/${r.cellsDealt}, closes ${r.closes}, flagged ${r.flagged} (${Date.now() - t0} ms)`);
   }

@@ -46,7 +46,7 @@ export const WORDSMITH_LEVELS: GameLevels<WordsmithLevelSettings> | null = {
 
 /** One plain line per level beyond Normal: what changes (the game page, the intro and the help say it). */
 export const WORDSMITH_LEVEL_ABOUT: Partial<Record<Exclude<Level, "normal">, string>> = {
-  easy: "Three-letter words count, every word scores more, and 120 seconds.",
-  hard: "Only words of five letters or more count, on a bigger ring, and 65 seconds.",
-  expert: "Only words of six letters or more count, eleven letters, and 40 seconds.",
+  easy: "Three-letter words count, every word scores more, several vowels to use, and 120 seconds.",
+  hard: "Only words of five letters or more count, most want the same letters, and 80 seconds.",
+  expert: "Five letters or more, most words want one scarce vowel, and 75 seconds.",
 };

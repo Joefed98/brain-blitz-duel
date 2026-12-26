@@ -195,10 +195,11 @@
     display: block;
   }
   /* Disabled: no ledge, the face surface 2, the label in the caption colour. */
-  .jz-btn[data-variant="gold"]:is(:disabled, [aria-disabled="true"]) {
+  /* A gold button that is working keeps its gold with the loading mark on it (signed, Dec 2026). */
+  .jz-btn[data-variant="gold"]:is(:disabled, [aria-disabled="true"]):not(:has(> .jz-load)) {
     color: var(--jz-text-3);
   }
-  .jz-btn[data-variant="gold"]:is(:disabled, [aria-disabled="true"])::before {
+  .jz-btn[data-variant="gold"]:is(:disabled, [aria-disabled="true"]):not(:has(> .jz-load))::before {
     background: linear-gradient(var(--jz-surface-2), var(--jz-surface-2)) top / 100% calc(100% - var(--jz-ledge)) no-repeat;
   }
 
@@ -263,16 +264,60 @@
     color: var(--jz-text-3);
   }
 
-  /* Loading: a quiet ring turning before the label (Reduce motion: still). */
-  .jz-btn-spinner {
-    width: 16px;
-    height: 16px;
+  /* ------------------------------------------------------------------ LoadingMark: the bolt filling, a cyan arc round it
+     (LoadingMark.tsx; signed Dec 2026). The disc and its colours are the dark set in both themes (data-skin-off). */
+  .jz-load {
+    --load: 32px;
+    position: relative;
+    display: inline-block;
+    width: var(--load);
+    height: var(--load);
     flex: none;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
+    overflow: hidden;
     border-radius: var(--jz-round);
-    animation: jz-spin 0.8s linear infinite;
+    background: var(--jz-bg);
+    vertical-align: middle;
   }
+  .jz-load[data-size="24"] { --load: 24px; }
+  .jz-load[data-size="20"] { --load: 20px; }
+  .jz-load-art,
+  .jz-load-bolt {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+  }
+  .jz-load-track { stroke: var(--jz-line); stroke-width: 2.2; }
+  .jz-load-empty { fill: var(--jz-text-3); }
+  .jz-load-arc {
+    stroke: var(--jz-cyan);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    animation: jz-spin 800ms linear infinite;
+  }
+  /* The bolt's outline in the disc (LoadingMark.tsx BOLT_AT), cutting a gold sheet that rises behind it. */
+  .jz-load-bolt {
+    clip-path: polygon(60.43% 20.31%, 37.77% 51.98%, 48.74% 51.98%, 39.93% 79.69%, 62.23% 46.58%, 52.16% 46.58%);
+  }
+  .jz-load-bolt > i {
+    position: absolute;
+    inset: 20.3% 0;
+    background: var(--jz-gold);
+    transform-origin: 50% 100%;
+    animation: jz-load-fill 800ms linear infinite;
+  }
+  .jz-load-line {
+    display: flex;
+    align-items: center;
+    gap: var(--jz-space-8);
+    margin: 0;
+    color: var(--jz-text-2);
+    font: var(--jz-type-caption);
+  }
+  /* In a button the mark leads its words, as signed ("Joining"). */
+  .jz-btn > .jz-load { order: -1; margin-block: -4px; }
 
   /* ------------------------------------------------------------------ ModeButton (style guide: secondary, 64 px) */
   .jz-mode {
@@ -920,74 +965,96 @@
     gap: var(--jz-space-12);
   }
   /*
-   * The card (stage 12 T1, the v5 frame): the art fills the rounded square; a soft dark fade at the bottom carries the
-   * stars and, under them, the name (Archivo wdth 125 / 800, capitals, about 9 % of the tile, inset about 8.5 %) with
-   * the motif small to its right. The art is always dark, so the fade, name and motif never follow the theme. Sizes are
-   * shares of the tile (the card is a size container), so a 104 px tile and a 160 px one read alike.
+   * The card (frame B, 25 Dec 2026): the art fills the rounded square at its full colour; a flat plate under it, navy
+   * tinted with the game's category colour (--tile-cat), carries the name and, on the right, the motif; a tab on the
+   * plate's top right holds the stars, level whether the name takes one line or two. The plate is dark in either theme.
+   * Sizes are shares of the tile (the card is a size container), so a 104 px tile and a 160 px one read alike.
    */
   .jz-tile[data-size="card"] {
+    --tile-plate: color-mix(in srgb, var(--tile-cat, var(--jz-tile-plate)) var(--jz-tile-plate-tint), var(--jz-tile-plate));
+    --tile-plate-h: 31cqw;
     position: relative;
     display: block;
+    width: 100%;
     overflow: hidden;
-    border-radius: var(--jz-radius-lg);
+    border-radius: var(--jz-radius-md);
     background: var(--jz-surface);
     container-type: inline-size;
   }
-  .jz-tile[data-size="card"] > :first-child {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 0;
+  .jz-tile[data-size="card"] > .game-icon {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1;
   }
-  .jz-tile-fade {
+  /* The rim, over the picture and the plate alike. */
+  .jz-tile[data-size="card"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--jz-tile-rim);
+    pointer-events: none;
+  }
+  .jz-tile-plate {
     position: absolute;
     right: 0;
     bottom: 0;
     left: 0;
-    height: 60%;
-    background: var(--jz-tile-fade);
+    height: var(--tile-plate-h);
+    box-sizing: border-box;
+    border-top: 1px solid var(--jz-tile-plate-edge);
+    background: var(--tile-plate);
+    background-clip: padding-box;
     pointer-events: none;
+  }
+  .jz-tile-plate[data-tab]::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: calc(100% - 0.5px);
+    width: 40.4cqw;
+    height: 12.8cqw;
+    border-top-left-radius: 9.6cqw;
+    background: var(--tile-plate);
   }
   .jz-tile-card-foot {
     position: absolute;
-    right: 7cqw;
-    bottom: 7.5cqw;
-    left: 7cqw;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2.5cqw;
+    inset: 0;
     pointer-events: none;
   }
   .jz-tile[data-size="card"] .jz-stars {
-    --star-size: max(9px, 7.5cqw);
-    gap: 1px;
+    --star-size: 8.7cqw;
+    position: absolute;
+    right: 7cqw;
+    bottom: 31.7cqw;
+    gap: 0.9cqw;
   }
   .jz-tile[data-size="card"] .jz-stars > span:not([data-on]) {
     background: var(--jz-tile-star-off);
   }
   .jz-tile-name-row {
+    position: absolute;
+    right: 6.6cqw;
+    bottom: 0;
+    left: 7cqw;
     display: flex;
-    width: 100%;
-    min-width: 0;
-    align-items: flex-end;
-    gap: 2cqw;
+    height: var(--tile-plate-h);
+    align-items: center;
+    gap: 3.2cqw;
   }
   .jz-tile[data-size="card"] .jz-tile-name {
-    flex: 0 1 auto;
+    flex: 1 1 0;
     min-width: 0;
     overflow: visible;
     color: var(--jz-tile-ink);
     font-family: var(--jz-font);
     /* Never under 10 px (Joe's review of T1): a name that won't fit at the floor takes two lines. */
-    font-size: max(10px, calc(9.2cqw * var(--tile-name-scale, 1)));
-    font-stretch: var(--tile-name-stretch, 125%);
+    font-size: max(10px, calc(11.2cqw * var(--tile-name-scale, 1)));
+    font-stretch: var(--tile-name-stretch, 105%);
     font-weight: 800;
-    line-height: 1.06;
+    line-height: 1.08;
     letter-spacing: 0.01em;
     text-overflow: clip;
-    text-shadow: var(--jz-tile-ink-shadow);
-    text-transform: uppercase;
     white-space: nowrap;
   }
   .jz-tile[data-size="card"] .jz-tile-name:not([data-lines="1"]) {
@@ -998,17 +1065,10 @@
   .jz-tile-hy[data-on]::after {
     content: "-";
   }
-  /* The motif: about the name's cap height, just after the last word (the name gives way, by shrinking or wrapping). */
-  .jz-tile-motif-slot {
-    white-space: nowrap;
-  }
+  /* The motif: in its own place at the plate's right, about as tall as the name's letters are wide. */
   .jz-tile[data-size="card"] .jz-tile-motif {
-    display: inline-block;
-    width: max(8px, 7cqw) !important;
-    height: max(8px, 7cqw) !important;
-    margin-left: 0.3em;
-    vertical-align: -0.04em;
-    filter: var(--jz-tile-motif-shadow);
+    width: 13cqw !important;
+    height: 13cqw !important;
   }
   .jz-tile-name {
     overflow: hidden;
@@ -1179,6 +1239,15 @@
   }
 }
 
+/* The bolt filling once a turn; at rest (and in Reduce motion's steps) it is never empty. */
+@keyframes jz-load-fill {
+  from {
+    transform: scaleY(0.08);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
 @keyframes jz-spin {
   to {
     transform: rotate(1turn);
@@ -1206,8 +1275,12 @@
   .jz-switch > span {
     transition: none;
   }
-  .jz-btn-spinner {
+  /* The loading mark: the arc holds still and the bolt fills in four steps (steps, not movement: they keep their time). */
+  .jz-load-arc {
     animation: none;
+  }
+  .jz-load .jz-load-bolt > i {
+    animation: jz-load-fill 1600ms steps(4, jump-both) infinite !important;
   }
   /* The toast fades in over 120 ms, no movement. */
   .jz-toast {

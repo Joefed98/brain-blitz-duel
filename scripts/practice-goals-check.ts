@@ -43,10 +43,18 @@
  *
  *   bun scripts/practice-goals-check.ts
  */
+import { BALLTRACK_AGREED } from "../src/lib/duel/agreed/ballTrack";
+import { FLOOD_AGREED } from "../src/lib/duel/agreed/flood";
+import { POTIONS_AGREED } from "../src/lib/duel/agreed/potions";
+import { REGIONS_AGREED } from "../src/lib/duel/agreed/regions";
+import { TOWER_AGREED } from "../src/lib/duel/agreed/tower";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { stdLines, type StdPart } from "../src/lib/arcade/arcadeStandard";
+import { stdLines, type StdPart, type StdSpec } from "../src/lib/arcade/arcadeStandard";
+import { FC_STD_SPEC_V6 } from "../src/lib/arcade/cards/freecell";
+import { TP_OC_STD_SPEC } from "../src/lib/arcade/cards/tripeaks";
+import { MAHJONG_STD_SPEC } from "../src/lib/arcade/mahjong";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 // Change (8)'s new files import challengeLive; the rest of this import is unchanged.
@@ -54,7 +62,10 @@ import { PRACTICE_CHALLENGES, challengeLive, challengeTarget, challengesFor, cha
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S } from "../src/lib/duel/parMoves";
 import { GRID_STANDARD } from "../src/lib/duel/standard/gridRules";
 import { NUMBER_STANDARD } from "../src/lib/duel/standard/number";
-import { ASCEND_STD, CHAIN_STD, CHAIN_V4_FULL_BY_S, COUNT_STD, PAIR_STD, SPOT_STD } from "../src/lib/duel/standard/attention";
+import { BOMB_PLAY_LEVELS, BOMB_PLAY_STD } from "../src/lib/duel/attentionPlay/bombDefusal";
+import { PAIR_PLAY_LEVELS, PAIR_PLAY_STD } from "../src/lib/duel/attentionPlay/matchmaker";
+import { SPOT_PLAY_LEVELS, SPOT_PLAY_STD } from "../src/lib/duel/attentionPlay/doubleTake";
+import { CHAIN_V4_FULL_BY_S, COUNT_STD, ASCEND_AGREED, CHAIN_AGREED } from "../src/lib/duel/standard/attention";
 import { STD_LOOKOUT, STD_ROUNDABOUT } from "../src/lib/duel/standard/word";
 import { ROUNDABOUT_STAR_FULL_BY_S } from "../src/lib/duel/wordStar"; // Changed with Joe's approval, 26 Nov 2026
 import { numbersReport } from "./practice-challenge-numbers";
@@ -70,7 +81,15 @@ import { PRACTICE_BEST_PREFIX } from "../src/lib/duel/practiceBest";
 import { ACTIVE_PUZZLE_TYPES, PUZZLE_TYPES } from "../src/lib/duel/registry";
 // Changed with Joe's approval, 13 Nov 2026: ROUND_MAX no longer imported (only the removed gold-star reach line read it).
 import { standardFinish, standardUnfinished } from "../src/lib/duel/standard/shape";
-import { FLOW_REV3_FULL_BY_S, LASER_REV4_FULL_BY_S, PATTERN_STD } from "../src/lib/duel/standard/patternRules";
+import { PLAY_SCORE } from "../src/lib/duel/wordPlay/score";
+import { SWAPWORD_PLAY } from "../src/lib/duel/wordPlay/swapword";
+import { SLIDER_PLAY } from "../src/lib/duel/wordPlay/slider";
+import { INTERLOCK_PLAY } from "../src/lib/duel/wordPlay/interlock";
+import { LOOKOUT_PLAY } from "../src/lib/duel/wordPlay/lookout";
+import { ROUNDABOUT_PLAY } from "../src/lib/duel/wordPlay/roundabout";
+import { PIPES_VALVE_LEVELS } from "../src/lib/levels/pattern/pipes.levels";
+import { PUSH_PLATE_FULL_BY_S } from "../src/lib/levels/pattern/push.levels";
+import { FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, BLOCK_JOIN_STD, PIPES_VALVE_STD, PUSH_PLATE_STD, LASER_REV4_FULL_BY_S, PATTERN_STD } from "../src/lib/duel/standard/patternRules";
 import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
 import { TOPSY_NORMAL_FULL_BY_S } from "../src/lib/duel/topsyLine"; // Changed with Joe's approval, 22 Nov 2026
 import { PL_LEVEL_SPEED_GAMES, settingsFullByS } from "../src/lib/duel/standard/plLevelSpeed"; // Changed with Joe's approval, 22 Nov 2026
@@ -78,8 +97,10 @@ import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed wit
 import { STD_CRYPTOGRID, STD_SLIDER, STD_SWAPWORD } from "../src/lib/duel/standard/word";
 import { STANDARD_GAMES } from "../src/lib/duel/standard/games.server";
 import type { PuzzleType } from "../src/lib/duel/types";
-import { BTL_FULL_BY_MS, BTL_STD } from "../src/lib/duel/ballTrackLogic";
-import { GEAR_FULL_BY_MS, GEAR_STD } from "../src/lib/duel/ringsGear";
+// 24 Dec 2026: Crowns' live rules (its challenges are new).
+import { QUEENS_AGREED } from "../src/lib/duel/agreed/queens";
+import { QUEENS_LEVEL_RULES } from "../src/lib/duel/queens";
+import { GEAR_FULL_BY_MS, GEAR_STD_TURNS } from "../src/lib/duel/ringsGear";
 
 const failures: string[] = [];
 let passes = 0;
@@ -120,15 +141,16 @@ check(!/STAR_THRESHOLDS|function starsFor|function starsOf|function starTotal|fu
 // APPROVED by Joe, 11 Nov 2026, change (1): was `PRACTICE_CHALLENGES.length === 40`; now 261, 217 Classic and live.
 // APPROVED by Joe, 11 Nov 2026, change (2): was `games.length === 20` and `challengesFor(g).length === 2`; now all 92
 // active games with 2 to 4 each.
-check(PRACTICE_CHALLENGES.length === 261, `261 challenges (got ${PRACTICE_CHALLENGES.length})`);
-check(PRACTICE_CHALLENGES.filter((c) => c.level === "classic").length === 217, "217 Classic challenges");
+// Joe, 24 Dec 2026: 68 challenges for the 23 December games, the four held games back in the pool, Flash retired (its three Classic ones hidden).
+check(PRACTICE_CHALLENGES.length === 341, `341 challenges (got ${PRACTICE_CHALLENGES.length})`);
+check(PRACTICE_CHALLENGES.filter((c) => c.level === "classic").length === 283, "283 Classic challenges");
 // Changed with Joe's approval, 13 Nov 2026: the 22 Classic challenges on the nine retired games are hidden (217 → 195 live).
-check(PRACTICE_CHALLENGES.filter(challengeLive).length === 195 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 195 Classic ones on live games are live; Hard and Expert wait");
-check(PRACTICE_CHALLENGES.filter((c) => c.level === "hard").length === 30 && PRACTICE_CHALLENGES.filter((c) => c.level === "expert").length === 14, "30 Hard and 14 Expert");
+check(PRACTICE_CHALLENGES.filter(challengeLive).length === 256 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 256 Classic ones on live games are live; Hard and Expert wait");
+check(PRACTICE_CHALLENGES.filter((c) => c.level === "hard").length === 41 && PRACTICE_CHALLENGES.filter((c) => c.level === "expert").length === 17, "41 Hard and 17 Expert");
 const games = [...new Set(PRACTICE_CHALLENGES.map((c) => c.type))];
 // Changed with Joe's approval, 13 Nov 2026: retired games' challenges are kept hidden, not deleted (Joe's rule, 13 Nov), so the catalogue still covers the
 // same 92 games; every live game has its challenges.
-check(games.length === 92, `the catalogue's 92 games (got ${games.length})`);
+check(games.length === 120, `the catalogue's 120 games (got ${games.length})`);
 check(ACTIVE_PUZZLE_TYPES.every((t) => games.includes(t)), "every live game has challenges");
 check(new Set(PRACTICE_CHALLENGES.map((c) => c.id)).size === PRACTICE_CHALLENGES.length, "challenge ids are unique");
 check(new Set(PRACTICE_CHALLENGES.map((c) => c.name)).size === PRACTICE_CHALLENGES.length, "challenge names are unique");
@@ -139,7 +161,7 @@ for (const g of games) {
   check((PUZZLE_TYPES as readonly string[]).includes(g), `${g}: a registered game`);
 }
 // The first 40 ids are kept (their progress started fresh with C1a, but the ids stay stable).
-const FIRST_40 = ["unblock.par", "unblock.speed", "lightsout.par", "lightsout.speed", "sudoku.clean", "sudoku.speed", "flood.par", "flood.speed", "tower.par", "tower.speed", "safe.clean", "safe.speed", "tiles.par", "tiles.speed", "codeword.clean", "codeword.speed", "swapword.par", "swapword.speed", "wordslide.par", "wordslide.speed", "pinball.joulz", "pinball.multiball", "skyline.perfects", "skyline.gold", "beat.gold", "beat.score180", "bubble.clear", "bubble.chests", "bintoss.finish", "bintoss.hoops", "bullseye.dead", "homerun.homers", "homerun.streak", "pool.black", "pool.streak", "blockfall.multi", "blockfall.low", "bastion.drones", "bastion.base"];
+const FIRST_40 = ["unblock.par", "unblock.speed", "lightsout.par", "lightsout.speed", "sudoku.clean", "sudoku.speed", "flood.par", "flood.speed", "tower.par", "tower.speed", "safe.clean", "safe.speed", "tiles.par", "tiles.speed", "codeword.clean", "codeword.speed", "swapword.par", "swapword.speed", "wordslide.par", "wordslide.speed", "pinball.joulz", "pinball.multiball", "skyline.perfects", "skyline.gold", "beat.gold", "beat.score180", "bubble.clear", "bubble.chests", "bintoss.finish", "bintoss.hoops", "bullseye.dead", "homerun.homers", "homerun.gap-finder", "pool.black", "pool.streak", "blockfall.multi", "blockfall.low", "bastion.drones", "bastion.base"];
 for (const id of FIRST_40) check(PRACTICE_CHALLENGES.some((c) => c.id === id), `${id} is kept`);
 // The renames Joe asked for (10 Nov 2026).
 check(PRACTICE_CHALLENGES.some((c) => c.type === "fivehands" && c.name === "Handsome") && !PRACTICE_CHALLENGES.some((c) => c.name === "Full house"), "Five Hands' Full house is Handsome");
@@ -149,51 +171,58 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   tiles: { speed: PATTERN_STD.tiles.speed, fullByS: PATTERN_STD.tiles.fullByS, bonus: PATTERN_STD.tiles.par ?? -1 },
   lightsout: LOGIC_STANDARD.lightsout,
   sudoku: LOGIC_STANDARD.sudoku,
-  flood: LOGIC_STANDARD.flood,
-  tower: LOGIC_STANDARD.tower,
+  flood: { speed: FLOOD_AGREED.speed, fullByS: FLOOD_AGREED.levels.normal.fullByS, bonus: FLOOD_AGREED.par }, // floodRev 4 (22 Dec 2026)
+  tower: { speed: TOWER_AGREED.speed, fullByS: TOWER_AGREED.fullByS.normal, bonus: TOWER_AGREED.moves }, // towerRev 3 (22 Dec 2026)
   safe: LOGIC_STANDARD.safe,
   codeword: { speed: STD_CRYPTOGRID.speed, fullByS: STD_CRYPTOGRID.fullByS, bonus: STD_CRYPTOGRID.clean },
-  swapword: { speed: STD_SWAPWORD.speed, fullByS: STD_SWAPWORD.fullByS, bonus: STD_SWAPWORD.par },
-  wordslide: { speed: STD_SLIDER.speed, fullByS: STD_SLIDER.fullByS, bonus: STD_SLIDER.par },
+  swapword: { speed: PLAY_SCORE.speed, fullByS: SWAPWORD_PLAY.normal.fullByMs / 1000, bonus: PLAY_SCORE.skill },
+  wordslide: { speed: PLAY_SCORE.speed, fullByS: SLIDER_PLAY.normal.fullByMs / 1000, bonus: PLAY_SCORE.skill },
+  tilegrid: { speed: PLAY_SCORE.speed, fullByS: INTERLOCK_PLAY.normal.fullByMs / 1000, bonus: PLAY_SCORE.skill },
   // The full catalogue (wave 2 C1b): every other standard puzzle with a bonus or speed goal.
-  tubes: LOGIC_STANDARD.tubes,
+  tubes: { speed: POTIONS_AGREED.speed, fullByS: POTIONS_AGREED.levels.normal.fullByS, bonus: POTIONS_AGREED.pours }, // tubesRev 4 (22 Dec 2026)
   nonogram: LOGIC_STANDARD.nonogram,
   shikaku: LOGIC_STANDARD.shikaku,
-  bomb: LOGIC_STANDARD.bomb,
+  bomb: { speed: BOMB_PLAY_STD.speed, fullByS: BOMB_PLAY_LEVELS.normal.fullByS, bonus: BOMB_PLAY_STD.accuracy }, // bombVersion 4 (attentionPlay/bombDefusal.ts, 22 Dec 2026)
   trail: { speed: NUMBER_STANDARD.trail.speed, fullByS: NUMBER_STANDARD.trail.fullByS, bonus: NUMBER_STANDARD.trail.bonus },
-  fillomino: GRID_STANDARD.fillomino,
+  fillomino: { speed: REGIONS_AGREED.speed, fullByS: REGIONS_AGREED.levels.normal.fullByS, bonus: REGIONS_AGREED.clean }, // fillominoRev 4 (22 Dec 2026)
   bridges: GRID_STANDARD.bridges,
   kakuro: GRID_STANDARD.kakuro,
-  blockparty: { speed: PATTERN_STD.blockparty.speed, fullByS: PATTERN_STD.blockparty.fullByS, bonus: 0 },
+  blockparty: { speed: BLOCK_JOIN_STD.speed, fullByS: PATTERN_STD.blockparty.fullByS, bonus: BLOCK_JOIN_STD.clean },
   gravity: { speed: PAR_MOVES_STD.speed, fullByS: TOPSY_NORMAL_FULL_BY_S, bonus: PAR_MOVES_STD.par }, // Changed with Joe's approval, 22 Nov 2026 (gravityRev 9: 40 s)
-  rings: { speed: GEAR_STD.speed, fullByS: GEAR_FULL_BY_MS / 1000, bonus: GEAR_STD.par }, // ringsRev 5, the gear train (comebacks build 2, 18 Dec 2026)
+  rings: { speed: GEAR_STD_TURNS.speed, fullByS: GEAR_FULL_BY_MS / 1000, bonus: GEAR_STD_TURNS.par }, // ringsRev 6 (22 Dec 2026): speed 30, turns 20
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt laserRev 4's full-speed time (30 s).
-  laser: { speed: PATTERN_STD.laser.speed, fullByS: LASER_REV4_FULL_BY_S, bonus: 0 },
+  laser: { speed: LASER_GLASS_STD.speed, fullByS: LASER_REV4_FULL_BY_S, bonus: 0 },
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt flowRev 3's full-speed time (30 s).
-  flow: { speed: PATTERN_STD.flow.speed, fullByS: FLOW_REV3_FULL_BY_S, bonus: 0 },
-  pipes: { speed: PATTERN_STD.pipes.speed, fullByS: PATTERN_STD.pipes.fullByS, bonus: PATTERN_STD.pipes.par ?? -1 },
-  push: { speed: PATTERN_STD.push.speed, fullByS: PATTERN_STD.push.fullByS, bonus: PATTERN_STD.push.par ?? -1 },
-  numhunt: { speed: ASCEND_STD.speed, fullByS: ASCEND_STD.fullByS, bonus: ASCEND_STD.flow },
+  flow: { speed: FLOW_LANES_STD.speed, fullByS: FLOW_REV3_FULL_BY_S, bonus: 0 },
+  pipes: { speed: PIPES_VALVE_STD.speed, fullByS: PIPES_VALVE_LEVELS.normal.fullByS, bonus: PIPES_VALVE_STD.turns },
+  push: { speed: PUSH_PLATE_STD.speed, fullByS: PUSH_PLATE_FULL_BY_S, bonus: PUSH_PLATE_STD.moves },
+  numhunt: { speed: ASCEND_AGREED.speed, fullByS: ASCEND_AGREED.fullByS, bonus: ASCEND_AGREED.accuracy }, // ascendRev 2 (22 Dec 2026)
   // Changed with Joe's approval, 22 Nov 2026 (D3): the Chain deals chainDepthRev 4, speed full by 33 s.
-  chain: { speed: CHAIN_STD.speed, fullByS: CHAIN_V4_FULL_BY_S, bonus: 0 },
-  spotdiff: { speed: SPOT_STD.speed, fullByS: SPOT_STD.fullByS, bonus: SPOT_STD.clean },
+  chain: { speed: CHAIN_AGREED.speed, fullByS: CHAIN_V4_FULL_BY_S, bonus: CHAIN_AGREED.accuracy }, // chainDepthRev 5 (22 Dec 2026)
+  spotdiff: { speed: SPOT_PLAY_STD.speed, fullByS: SPOT_PLAY_LEVELS.normal.fullByS, bonus: SPOT_PLAY_STD.accuracy }, // spotRev 6 (attentionPlay/doubleTake.ts, 22 Dec 2026)
   countup: { speed: COUNT_STD.speed, fullByS: COUNT_STD.fullByS, bonus: 0 },
-  pairmatch: { speed: PAIR_STD.speed, fullByS: PAIR_STD.fullByS, bonus: 0 },
-  wordsearch: { speed: STD_LOOKOUT.speed, fullByS: STD_LOOKOUT.fullByS, bonus: STD_LOOKOUT.bonus },
-  letterwheel: { speed: STD_ROUNDABOUT.speed, fullByS: ROUNDABOUT_STAR_FULL_BY_S, bonus: STD_ROUNDABOUT.jar }, // Changed with Joe's approval, 26 Nov 2026
+  pairmatch: { speed: PAIR_PLAY_STD.speed, fullByS: PAIR_PLAY_LEVELS.normal.fullByS + PAIR_PLAY_LEVELS.normal.previewMs / 1000, bonus: PAIR_PLAY_STD.accuracy }, // pairRev 6 (attentionPlay/matchmaker.ts, 22 Dec 2026)
+  wordsearch: { speed: PLAY_SCORE.speed, fullByS: LOOKOUT_PLAY.normal.fullByMs / 1000, bonus: PLAY_SCORE.skill },
+  letterwheel: { speed: PLAY_SCORE.speed, fullByS: ROUNDABOUT_PLAY.normal.fullByMs / 1000, bonus: PLAY_SCORE.skill },
   target: NUMBER_STANDARD.target,
   equation: NUMBER_STANDARD.equation,
   balance: NUMBER_STANDARD.balance,
   measure: NUMBER_STANDARD.measure,
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker btRev 11 (speed 15 by 30 s; par 25 + first Go 10).
-  balltrack: { speed: BTL_STD.speed, fullByS: BTL_FULL_BY_MS / 1000, bonus: BTL_STD.par + BTL_STD.firstGo },
+  // 24 Dec 2026: Crowns' speed goal, from its live rules.
+  queens: { speed: QUEENS_AGREED.speed, fullByS: QUEENS_LEVEL_RULES.normal.fullByS, bonus: QUEENS_AGREED.clean },
+  balltrack: { speed: BALLTRACK_AGREED.speed, fullByS: BALLTRACK_AGREED.fullByMs / 1000, bonus: BALLTRACK_AGREED.changes }, // btRev 12 (22 Dec 2026)
 };
 /**
  * APPROVED by Joe, 11 Nov 2026, change (5): the part goals that may target a game's core part, an explicit allow-list
  * (he named King of the swingers, Skyscraper and Moonwalker, "and any others you list": the rest are listed here and
  * in the report). Was `livePart !== live?.parts[0]` for every part goal; every other part goal must still be a feature.
  */
-const CORE_PART_ALLOWED = new Set(["ricochet.moonwalker", "skyline.skyscraper", "rally.rally-king", "bullseye.one-hundred-and-twelve", "freecell.all-home", "minesweeper.bomb-disposal", "swing.king-of-the-swingers", "balltrack.lost-no-marbles", "minesweeper.light-feet", "mahjong.no-shuffle"]);
+/** The tables whose parts have moved since their challenges were set (22 Dec 2026): the spec their goals were set on. */
+const GOAL_SPECS: Record<string, StdSpec> = { freecell: FC_STD_SPEC_V6, tripeaks: TP_OC_STD_SPEC, mahjong: MAHJONG_STD_SPEC };
+const CORE_PART_ALLOWED = new Set(["ricochet.moonwalker", "skyline.skyscraper", "rally.rally-king", "bullseye.one-hundred-and-twelve", "freecell.all-home", "minesweeper.bomb-disposal", "swing.king-of-the-swingers", "balltrack.lost-no-marbles", "minesweeper.light-feet", "mahjong.no-shuffle",
+  // Joe, 24 Dec 2026: these four goals read their game's main part.
+  "bubble.clear", "inkbridge.pot-of-gold", "tilt.no-falls", "tilt.marble-madness"]);
 // APPROVED by Joe, 11 Nov 2026, change (4): was `s.length <= 44`; now ≤ 64, provided practice-challenge-fit-check
 // proves the longest goal fits the narrowest supported phone without truncation (it does, at 320 and 375 px).
 const textOk = (s: string) => s.length > 0 && s.length <= 64 && !/[·!']|"/.test(s) && /^[A-Z]/.test(s);
@@ -206,11 +235,11 @@ for (const c of PRACTICE_CHALLENGES) {
   check(!/in one run/i.test(c.text), `${c.id}: no "in one run" (the section's note says it once)`);
   const g = c.goal;
   if (g.kind === "part") {
-    const live = (LIVE_BANDS as Record<string, { std?: { parts: readonly { label: string; max: number }[] } }>)[c.type]?.std;
+    const live = GOAL_SPECS[c.type] ?? (LIVE_BANDS as Record<string, { std?: { parts: readonly { label: string; max: number }[] } }>)[c.type]?.std;
     const livePart = live?.parts.find((p) => p.label === g.label);
     check(Boolean(livePart) && livePart!.max === g.max, `${c.id}: "${g.label}" up to ${g.max} is a part of the live spec (got ${livePart?.max})`);
     check(livePart !== live?.parts[0] || CORE_PART_ALLOWED.has(c.id), `${c.id}: a feature, not the core (or on Joe's allow-list)`);
-    const spec = ARCADE_STANDARD[c.type]?.spec;
+    const spec = GOAL_SPECS[c.type] ?? ARCADE_STANDARD[c.type]?.spec;
     const specPart = spec?.parts.find((p) => p.label === g.label);
     check(Boolean(specPart) && specPart!.max === g.max, `${c.id}: the reveal's parts list has "${g.label}" up to ${g.max}`);
   } else if (g.kind === "bonus" || g.kind === "speed") {
@@ -219,7 +248,7 @@ for (const c of PRACTICE_CHALLENGES) {
     check(Boolean(STANDARD_GAMES[c.type]), `${c.id}: graded on the puzzle scoring standard`);
     if (rule && g.kind === "bonus") check(g.max === rule.bonus && g.max > 0, `${c.id}: bonus ${g.max} is the rule's ${rule.bonus}`);
     // Changed with Joe's approval, 22 Nov 2026: a Hard or Expert goal of the D4 games quotes its level's own speed line (stamped on the deal).
-    const fullBy = (c.level !== "classic" && PL_LEVEL_SPEED_GAMES.includes(c.type) ? settingsFullByS(gameLevelSettings(c.type, c.level)) : null) ?? rule?.fullByS;
+    const fullBy = (c.type === "pipes" && c.level !== "classic" ? PIPES_VALVE_LEVELS[c.level].fullByS : c.level !== "classic" && PL_LEVEL_SPEED_GAMES.includes(c.type) ? settingsFullByS(gameLevelSettings(c.type, c.level)) : null) ?? rule?.fullByS;
     if (rule && g.kind === "speed") check(g.max === rule.speed && g.withinS === fullBy && c.text.includes(`${fullBy} s`), `${c.id}: speed ${g.max} within ${g.withinS} s is the rule's ${rule.speed} by ${fullBy} s`); // Changed with Joe's approval, 22 Nov 2026
     if (rule) check(rule.speed + rule.bonus <= 50, `${c.id}: speed and bonus both fit a finish's 50 (standardFinish never trims either)`);
   } else if (g.kind === "score") {
@@ -230,25 +259,25 @@ for (const c of PRACTICE_CHALLENGES) {
     // A check: every condition holds in one run (section 7 checks each number against the live game).
     check(g.all.length > 0, `${c.id}: at least one condition`);
     for (const cond of g.all) if (cond.c === "full") {
-      const live = (LIVE_BANDS as Record<string, { std?: { parts: readonly { label: string; max: number }[] } }>)[c.type]?.std;
+      const live = GOAL_SPECS[c.type] ?? (LIVE_BANDS as Record<string, { std?: { parts: readonly { label: string; max: number }[] } }>)[c.type]?.std;
       const lp = live?.parts.find((p) => p.label === cond.label);
       check(!lp || lp !== live?.parts[0] || CORE_PART_ALLOWED.has(c.id), `${c.id}: "${cond.label}" a feature, not the core (or on Joe's allow-list)`);
     }
   }
 }
-// The coin pins (APPROVED by Joe, 11 Nov 2026, changes (3) and (9)): 17 Classic at 100 (live), 13 Hard at 100 and 9
-// Expert at 250 (switched on with their levels), and no reward on the other 222.
+// The coin pins (APPROVED by Joe, 11 Nov 2026, changes (3) and (9); 24 Dec 2026 with the new challenges): 18 Classic at 100
+// (live), 20 Hard at 100 and 11 Expert at 250 (switched on with their levels), and no reward on the other 292.
 const coinsOf = (level: string, coins: number) => PRACTICE_CHALLENGES.filter((c) => c.level === level && c.coins === coins).length;
-check(coinsOf("classic", 100) === 17 && coinsOf("classic", 250) === 0, `17 Classic challenges at 100 coins (got ${coinsOf("classic", 100)})`);
-check(coinsOf("hard", 100) === 13 && coinsOf("hard", 250) === 0, `13 Hard challenges at 100 coins (got ${coinsOf("hard", 100)})`);
-check(coinsOf("expert", 250) === 9 && coinsOf("expert", 100) === 0, `9 Expert challenges at 250 coins (got ${coinsOf("expert", 250)})`);
-check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).length === 261 - 17 - 13 - 9, "no coins on the other 222");
-check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).every((c) => c.reward === ""), "no reward on the other 222");
+check(coinsOf("classic", 100) === 18 && coinsOf("classic", 250) === 0, `18 Classic challenges at 100 coins (got ${coinsOf("classic", 100)})`);
+check(coinsOf("hard", 100) === 20 && coinsOf("hard", 250) === 0, `20 Hard challenges at 100 coins (got ${coinsOf("hard", 100)})`);
+check(coinsOf("expert", 250) === 11 && coinsOf("expert", 100) === 0, `11 Expert challenges at 250 coins (got ${coinsOf("expert", 250)})`);
+check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).length === 341 - 18 - 20 - 11, "no coins on the other 292");
+check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).every((c) => c.reward === ""), "no reward on the other 292");
 
 /* ------------------------------------------------------------------ 4. progress from recorded results */
 /** An arcade run's stored extra: its parts through the real reveal-line writer. */
 function arcadeExtra(type: string, points: Record<string, number>): Record<string, unknown> {
-  const spec = ARCADE_STANDARD[type]!.spec!;
+  const spec = GOAL_SPECS[type] ?? ARCADE_STANDARD[type]!.spec!;
   const parts: StdPart[] = spec.parts.map((p) => ({ key: p.key, label: p.label, detail: "x", points: Math.min(p.max, points[p.key] ?? 0), max: p.max }));
   const score = Math.max(1, parts.reduce((s, p) => s + p.points, 0));
   return { std: true, reveal: { lines: stdLines(parts, score) } };
@@ -257,14 +286,14 @@ function arcadeExtra(type: string, points: Record<string, number>): Record<strin
 const finishExtra = (speed: number, bonus: number) => ({ ...standardFinish({ speed, bonus, measure: "par" }), extra: { parts: standardFinish({ speed, bonus, measure: "par" }).parts, standard: 1 } });
 
 wipe();
-// Pinball: J-O-U-L-Z (20) in one run.
+// Pinball: J-O-U-L-Z (25) in one run.
 const joulz = PRACTICE_CHALLENGES.find((c) => c.id === "pinball.joulz")!;
 recordPracticeGoals("pinball", 90, arcadeExtra("pinball", { core: 80, joulz: 8 }), 90);
 let st = challengeState(joulz);
-check(st.value === 8 && st.status === "progress" && Math.abs(st.progress - 0.4) < 1e-9, `J-O-U-L-Z 8 of 20 in progress (got ${st.value}, ${st.status})`);
+check(st.value === 8 && st.status === "progress" && Math.abs(st.progress - 8 / 25) < 1e-9, `J-O-U-L-Z 8 of 25 in progress (got ${st.value}, ${st.status})`);
 recordPracticeGoals("pinball", 60, arcadeExtra("pinball", { core: 50, joulz: 4 }), 90);
 check(challengeState(joulz).value === 8, "a weaker run never lowers a part's best");
-const done1 = recordPracticeGoals("pinball", 150, arcadeExtra("pinball", { core: 120, joulz: 20 }), 150);
+const done1 = recordPracticeGoals("pinball", 150, arcadeExtra("pinball", { core: 120, joulz: 25 }), 150);
 st = challengeState(joulz);
 check(st.status === "done" && st.progress === 1 && done1.completed.some((c) => c.id === "pinball.joulz"), "a full J-O-U-L-Z completes it, reported once");
 const again = recordPracticeGoals("pinball", 10, arcadeExtra("pinball", { core: 9 }), 150);
@@ -273,7 +302,7 @@ check(challengeState(PRACTICE_CHALLENGES.find((c) => c.id === "pinball.multiball
 // Every part challenge reads its own line.
 for (const c of PRACTICE_CHALLENGES) {
   if (c.goal.kind !== "part") continue;
-  const key = ARCADE_STANDARD[c.type]!.spec!.parts.find((p) => p.label === (c.goal as { label: string }).label)!.key;
+  const key = (GOAL_SPECS[c.type] ?? ARCADE_STANDARD[c.type]!.spec!).parts.find((p) => p.label === (c.goal as { label: string }).label)!.key;
   check(challengeValueOf(c.goal, 100, arcadeExtra(c.type, { [key]: c.goal.max })) === c.goal.max, `${c.id}: read from its stored line`);
   check(challengeValueOf(c.goal, 100, arcadeExtra(c.type, {})) === 0, `${c.id}: 0 when the part earned nothing`);
   check(challengeValueOf(c.goal, 100, null) === 0, `${c.id}: 0 with no stored extra`);
@@ -319,7 +348,7 @@ check(challengeState(flight).status === "new", "a Tempo run never counts for Fli
 
 /* ------------------------------------------------------------------ 5. storage */
 wipe();
-recordPracticeGoals("pinball", 165, arcadeExtra("pinball", { core: 130, joulz: 20, multiball: 15 }), 165);
+recordPracticeGoals("pinball", 165, arcadeExtra("pinball", { core: 130, joulz: 25, multiball: 15 }), 165);
 const before = JSON.stringify(readGoals());
 reload();
 check(JSON.stringify(readGoals()) === before, "the record reads back the same after a reload");
@@ -339,7 +368,7 @@ check(!("stars" in cleaned) && cleaned.challenges["pinball.joulz"]?.value === 0 
 wipe();
 blocked = true;
 // Changed with Joe's approval, 13 Nov 2026: the blocked-storage star assertion (b.starsAfter === 2, starsOf === 2) becomes the same proof on a challenge.
-recordPracticeGoals("pinball", 165, arcadeExtra("pinball", { core: 130, joulz: 20, multiball: 15 }), 165);
+recordPracticeGoals("pinball", 165, arcadeExtra("pinball", { core: 130, joulz: 25, multiball: 15 }), 165);
 check(challengeState(joulz).status === "done" && !store.has(PRACTICE_GOALS_KEY), "blocked storage: the session still keeps its challenge progress");
 blocked = false;
 
@@ -361,7 +390,7 @@ check(after["pinball.joulz"]?.done === "2026-11-09" && after["pinball.multiball"
 
 /* ------------------------------------------------------------------ 6. wiring */
 const practice = readFileSync("src/routes/practice.tsx", "utf8");
-check(/recordPracticeGoals\(puzzle\.type, result\.score, extra, record\.best\)/.test(practice), "practice records every graded run's goals from the server's score and extra");
+check(/recordPracticeGoals\(puzzle\.type, result\.score, extra, record\.best, undefined, result\.classicClock\)/.test(practice), "practice records every graded run's goals from the server's score and extra");
 // Wave 2 C1a: the star line is the server's (175+ on Classic).
 // Changed with Joe's approval, 11 Nov 2026 (wave 2 C1a): was /setEarnedStar\(starLine\(reached\)\)/ (message unchanged).
 check(/starLine=\{earnedStar\}/.test(practice) && /setEarnedStar\(runStarLine\(result\.progress\)\)/.test(practice), "the reveal gets the run's star line");
@@ -374,7 +403,7 @@ const gamePage = readFileSync("src/components/games/GamePage.tsx", "utf8");
 const challengesPage = readFileSync("src/routes/challenges.tsx", "utf8");
 check(/<GamesCatalogue/.test(practice) && /stars=\{levelStarsOf\(progress, type\)\}/.test(catalogue) && /data-practice-stars/.test(catalogue) && /<ChallengeRows/.test(gamePage) && /<ChallengeRows/.test(challengesPage), "rows, the total and the Challenges section are drawn");
 const queue = readFileSync("src/lib/offline/queue.ts", "utf8");
-check(/recordPracticeGoals\(run\.type, score, extra, best\.best\)/.test(queue), "the offline queue records confirmed runs' goals");
+check(/recordPracticeGoals\(run\.type, score, extra, best\.best, undefined, result\.classicClock\)/.test(queue), "the offline queue records confirmed runs' goals");
 const reveal = readFileSync("src/components/duel/AnswerReveal.tsx", "utf8");
 check(/practice && \(personalBest \|\| starLine\) && myScore !== null \? <NewBestMoment starLine=\{starLine\} \/>/.test(reveal), "the new-best moment plays with the star line, practice only");
 const intro = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
@@ -389,7 +418,7 @@ check(/challenge\.coins > 0 \? \(\s*<span data-challenge-reward/.test(ui) && !/c
 // Nothing outside practice, the queue, the intro, the reveal's moment and the goals UI imports the goals.
 // APPROVED by Joe, 11 Nov 2026, change (8): the allow-list gains, by name only, the server's challenge checker and the
 // Profile challenges section (it held the first five files before).
-const allowed = new Set(["src/routes/practice.tsx", "src/lib/offline/queue.ts", "src/components/duel/RoundIntro.tsx", "src/components/app/PracticeChallenges.tsx", "src/lib/duel/practiceGoals.ts", "src/lib/challenges/challenges.server.ts", "src/components/app/ProfileChallenges.tsx"]);
+const allowed = new Set(["src/routes/practice.tsx", "src/lib/offline/queue.ts", "src/components/duel/RoundIntro.tsx", "src/components/app/PracticeChallenges.tsx", "src/lib/duel/practiceGoals.ts", "src/lib/duel/practice.functions.ts", "src/lib/challenges/challenges.server.ts", "src/components/app/ProfileChallenges.tsx"]);
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -405,7 +434,7 @@ for (const file of walk("src")) {
 /* ------------------------------------------------------------------ 7. the full catalogue's numbers */
 const report = await numbersReport();
 for (const r of report.results) check(r.ok, r.label);
-check(report.challenges === 261, `the numbers check covers all 261 challenges (got ${report.challenges})`);
+check(report.challenges === 341, `the numbers check covers all 341 challenges (got ${report.challenges})`);
 
 if (failures.length) {
   for (const m of failures) console.log(`FAIL ${m}`);

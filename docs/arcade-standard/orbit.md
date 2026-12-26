@@ -1,5 +1,71 @@
 # Orbit: what a slip shows (stage 12 N2, 3 Dec 2026; display only, every revision, no stamp)
 
+## orbitRev 21 (the bigger craft, 24 Dec 2026)
+
+Joe: the craft is far smaller than its signed picture, because art stays within 2 px of the body, so the body itself grows. Rooms,
+practice, rated play and the Daily deal **`orbitRev 21`** (`ORBIT_REV_CRAFT`): orbitRev 20's race, courses, clock, scoring and
+targets, in a craft half as big again. `orbitPreCraft` (`dealEra.ts`) deals orbitRev 20, which replays and scores as before.
+
+- **The size:** the body is 30 px across, was 20 (`ORBIT_CRAFT_BODY`); the craft is drawn 34 px long, was 24 (signed: 61). 30 is
+  the most the courses take: at 32 px some asteroids would shrink under 6 px across their half, or fields shut.
+- **What moved with it, and nothing else:** asteroids and moons stand 5 px further from the hop beside them (one with no room
+  behind it stays and is 5 px smaller); a moon's slingshot ring is 5 px wider, as far outside its touch as ever; a belt turns
+  5 px nearer its planet and is shorter at each end by the body's own angle and 3.3 degrees, for the slant a launch crosses at.
+  Planets are drawn at most 1.4 px smaller on average, so the closest orbit clears them as it did.
+- **What stays:** every planet, orbit, speed and black hole of all 128 courses, how many belts, moons and asteroids, how near a
+  planet catches and a black hole pulls.
+- **The deal** (`scripts/orbit-craft-deal.ts`, `src/lib/duel/orbitCraftBank.server.ts`): each course proved again to exactly 200
+  through the server's grade with no crash or miss. 127 take within 90 ticks (1.5 s) of orbitRev 20's proof; one Expert course
+  takes 712 more and is still 307 ticks inside the target.
+- **Checks:** orbit-craft-check (`--full` proves all 128); orbit-race-check for the rest.
+
+## orbitRev 20 (the race to the sun, 22 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`orbitRev 20`** (`ORBIT_REV_RACE`, `src/lib/arcade/orbitRace.ts`), built from
+`docs/gameplay/games/orbit.md`. Stardust, fuel, first-lap bonuses, the checkpoint button, paid slingshots and Overcharge are
+gone. Older stamps deal (`orbitPreRace` and the earlier pins), replay and score exactly as before. All the trial values are
+in `OR` and `ORBIT_RACE_LEVELS`.
+
+- **The course:** the same 40 planets and the sun for everyone, no two orbits closer than 24 px. With no charge at all every
+  planet can be reached from the one before it, from the deepest and the widest orbit.
+- **The charge:** the rocket circles by itself and charges as it goes, from nothing to full; one tap launches it straight
+  ahead. More charge is a faster flight that goes further (3.75 to 9 px a tick, 84 ticks at most), so a full one can pass a
+  planet or two.
+- **The catch:** aimed near the middle of a planet it is caught deep (an orbit two thirds the size that turns and charges
+  60 % faster), along the edge it is caught wide and slow. A tap during a flight does nothing.
+- **On the way:** a moon’s ring slings the flight on 45 % faster (touching the moon is a crash); a black hole is a small
+  target that comes out four or five planets on, never at the sun; belts turn and rock fields leave a gap.
+- **A crash or a missed flight** goes back to the last sector’s planet (one every five, set by itself) and is held for 40
+  ticks with no charge. A flight that will reach nothing is called back 24 ticks after launch at the soonest. The clock runs
+  on, nobody is out, and the furthest point is kept.
+- **The buzzer:** no launch after it, but a flight already in the air is flown out. Reaching the sun ends the run; if a
+  planet and a rock are met on the same step, the planet counts.
+- **Score:** Course 150 (to 149 for the furthest point in sixteenths of a planet, 150 at the sun) and Speed 50 (all of it
+  at the target or sooner, none at 90 s). Placing uses the replay’s own finish tick (`raceTime.ts`).
+
+| Level | Orbit, px | A lap | Full charge | Least window, no charge | Belts (up to) | Rock fields | Moons | Black holes | Target |
+|---|---|---|---|---|---|---|---|---|---|
+| Easy | 118 to 104 | 160 to 146 ticks | 120 ticks | 11 ticks | 0 | 0 | 2 | 0 | 55 s |
+| Normal | 98 to 74 | 122 to 104 | 110 | 8 | 6 | 3 | 4 | 2 | 50 s |
+| Hard | 82 to 56 | 106 to 82 | 105 | 6 | 10 | 4 | 4 | 2 | 50 s |
+| Expert | 76 to 54 | 102 to 82 | 100 | 5 | 14 | 4 | 4 | 3 | 52.5 s |
+
+- **The deal** (`scripts/orbit-race-deal.ts`, `src/lib/duel/orbitRaceBank.server.ts`): 32 courses a level on which a
+  thumb-paced run (`scripts/orbit-race-oracle.ts`) reaches the sun 1.5 s or more inside the target, with no crash and no
+  miss, for exactly 200 through the server’s grade. Always waiting for a full charge, or always taking the
+  next planet, is 5 s or more slower than choosing (orbit-race-check, a course a level).
+- **On screen:** the shipped views. The trail round the orbit grows and changes colour with the charge.
+- **Checks:** orbit-race-check. Bands: `scripts/orbit-race-bands.ts`.
+
+Median scores of the simulated players (24 courses a level; how many reach the sun and their median time in brackets):
+
+| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless |
+|---|---|---|---|---|---|---|---|
+| Easy | 107 (0%, –) | 152 (67%, 82 s) | 194 (100%, 59 s) | 200 (100%, 45 s) | 200 (100%, 38 s) | 200 (100%, 36 s) | 200 (100%, 35 s) |
+| Normal | 67 (0%, –) | 112 (13%, 84 s) | 171 (83%, 69 s) | 197 (100%, 50 s) | 200 (100%, 42 s) | 200 (100%, 39 s) | 200 (100%, 39 s) |
+| Hard | 51 (0%, –) | 82 (0%, –) | 158 (58%, 70 s) | 189 (100%, 59 s) | 199 (100%, 49 s) | 200 (100%, 47 s) | 200 (100%, 46 s) |
+| Expert | 45 (0%, –) | 71 (0%, –) | 131 (33%, 74 s) | 175 (88%, 67 s) | 199 (100%, 52 s) | 194 (100%, 56 s) | 200 (100%, 48 s) |
+
 ## orbitRev 19 (the Action redesign build, 18 Dec 2026: no SET CHECKPOINT, the 3D chase view)
 
 Rooms, practice, rated play and the Daily deal **`orbitRev 19`** (`ORBIT_REV_CHASE`), the signed Action gallery's

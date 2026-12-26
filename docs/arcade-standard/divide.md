@@ -1,4 +1,72 @@
-# The Divide (`divide`, `divideRev` 1), a Joulz game
+# The Divide (`divide`, `divideRev` 2), a Joulz game
+
+## divideRev 2 (22 Dec 2026): only deep captures chain
+
+The agreed gameplay change (`docs/gameplay/games/divide.md`). The sparks, the controls, the captures, the target percentages
+and the five maximums are divideRev 1's; what joins the chain and the field itself differ.
+
+- **The field** (Joe, 22 Dec 2026, before the stamp was dealt anywhere): the two rings of starting land became a thin rail and
+  the open field grew into their place. `DIVIDE_GRID_V2` in `src/lib/arcade/divide.ts`:
+
+| | divideRev 1 | divideRev 2 |
+|---|---|---|
+| Open cells | 16 × 30 = 480 | 20 × 34 = 680 (+42 %) |
+| Starting land | two rings of 24 px cells | a rail 8 world px wide (`DIVIDE_RAIL`) |
+| Field, world px | 480 × 816 | 496 × 832 |
+| Canvas, world px | 480 × 816, the frame inside it | 496 × 832: the field itself, with no frame; the rail is the only edge |
+| On a 390 px wide canvas | cells 18.7 × 19.0 px, land 37 px a side | cells 18.9 px square, rail 6.3 px a side, open area +42 % |
+| Targets (Easy to Expert) | 264, 312, 346, 375 cells | 374, 442, 490, 531 cells |
+
+  - The sim's lattice is 22 × 36: the rail is its outer ring, so leaving, returning and stopping on it follow the same rules as
+    any land. From the rail's middle to the first cell's centre is 16 px, 4 ticks at the same speed; a cell is still 6 ticks.
+  - You start on the rail in the middle of the bottom edge. Expert's edge patrol runs along the rail.
+  - Each beacon sits wholly inside its own third of the open field (divideRev 1 could deal one a row over the line).
+  - The HUD's pills sit small in the field's top corners, over the rail and the first open row; the depth and chain pills come
+    just under them while they are up.
+  - At home on the rail your spark is drawn small and whole against the board's edge. The patrol keeps its true place there, so
+    its outer side runs off the edge.
+
+| Part | Max | How |
+|---|---|---|
+| Territory (core) | 100 | a straight line of the land claimed, full at the level's target |
+| Gold beacons | 40 | a share for each of the three |
+| Clean captures | 25 | reach the target, less 10 for each cut |
+| Deep capture chains | 20 | 5 for a ×2 deep capture, 10 for each at ×3, the last trimmed to 20 |
+| Speed | 15 | full with the target reached by par, to 0 at the buzzer |
+
+- **A deep capture** gets at least three cells clear of the land owned when it left **and** claims at least 34 cells (wire and
+  pockets; 5 % of the field). `DIVIDE_DEEP` in `src/lib/arcade/divideLevels.ts` holds the three figures (depth, cells, window).
+- **Two points the page left open, and what was built.** Depth counts corners: it is the larger of the rows and the columns to
+  the nearest land, so neither running alongside your land nor rounding a corner of it counts as deep. A shallow capture
+  leaves the chain and its timer exactly as they were: it neither ends the chain nor refreshes the six seconds.
+- **What the player sees**, drawn plainly: three depth pips top left while the wire is out, "Deep" on the board as the third
+  fills, the chain's seconds left top right (as before), and under a capture's gain "Deep: chain started", "Too shallow to
+  chain" or "Deep, but under 5%".
+- `DIVIDE_LEVELS_V2` starts as divideRev 1's table, on its own.
+- **200 on every deal**: the 120 seeds a level are kept; all 480 were proved again on this rule and this field through the server replay by a
+  player whose swipes are never closer than 160 ms (`scripts/divide2-lib.ts`). divide2-check re-proves a sample, or every one
+  with `--full` (`--part=k/n` shares them out).
+- **The page's Hard probes** (the first 12 deals, `scripts/divide-bots.ts --probes 12`; loop sizes scaled to the 680 cells):
+
+| Bot | Median score | Chain filled | Target reached |
+|---|---|---|---|
+| Stays within two cells, rail only | 40 | 0 of 12 | 0 of 12 |
+| Stays within two cells, any land | 160 | 0 of 12 | 7 of 12 |
+| Darts exactly three out, rail only | 76 | 12 of 12 | 0 of 12 |
+| Darts exactly three out, any land | 180 | 12 of 12 | 9 of 12 |
+| Repeats captures just over the 5 % floor | 180 | 11 of 12 | 8 of 12 |
+
+  So the rule stops shallow play filling the chain, but a player who darts out three cells and straight back still fills it.
+- **Tuning note (23 December 2026).** Bot medians, 12 deals a level (weak / average / good / great / near-perfect / elite / flawless): Easy 190 / 190 / 170 / 180 / 165 / 195 / 195;
+  Normal 180 / 190 / 175 / 190 / 190 / 200 / 200; Hard 180 / 138 / 62 / 180 / 190 / 200 / 200; Expert 77 / 60 / 48 / 122 / 180 / 200 / 200.
+  The bigger field helps the weakest bot: its median went from 113 to 180 on Normal and from 76 to 180 on Hard (on the
+  480-cell field before). Joe's decision: the land targets and spark speeds stay as they are, and Joe tunes them after
+  playing on a phone.
+- Checks: divide2-check (this stamp), divide-check (the shared rules and divideRev 1).
+
+The rest of this page is divideRev 1's record.
+
+# divideRev 1
 
 Built to the signed round-4 mockup (gallery #752, `docs/mockups/new-games-dec-2026/games/divide.md` on
 `claude/zen-faraday-p2h6ow`; Joe signed round 4 on 19 Dec 2026) on the deterministic arcade engine, born on the arcade
@@ -112,7 +180,7 @@ forked bolts back, cells flashing one by one and pre-charging cyan ahead, sweepi
 - "Close!" near misses;
 - the chain meter;
 - the gold swipe strip with its compass;
-- the bevelled gold frame;
+- the bevelled gold frame (`divideRev` 1 only; `divideRev` 2 has no frame, its rail is the only edge);
 - the in-world gold win (the gold slab runs hot and pulses, the frame lights; the open glass stays dark, as round 4 has it; then TARGET REACHED);
 - the in-world red loss (the wire shatters, the board and frame drain to mauve, the open bevels glow red, the frame edges red, OUT OF LIVES);
 - the #745 B reveal: the final board with every loop numbered, near misses ringed and cuts marked.
@@ -123,7 +191,7 @@ forked bolts back, cells flashing one by one and pre-charging cyan ahead, sweepi
   instanced mesh of bevelled glass tiles and a gold slab revealed by the claimed-cell mask, lit by point lights for your
   spark (gold), each hazard (orange) and the wire (cyan). The 2D art draws the wire, front, sparks and HUD over it. The
   2D renderer stays the fallback.
-- **Past the board** (`divideScene`, `ARENA_SCENE_GAMES`): the night and ghost circuitry run on past the frame, with a
+- **Past the board** (`divideScene`, `ARENA_SCENE_GAMES`): the night and ghost circuitry run on past the board, with a
   warm glow under its foot and a gold or red tint once the run ends. The frame's lit edge and engraved line run on the
   top and sides only, so no 1 px line sits along the foot where the scene meets it (arcade-fill-check).
 - **The bounds rule.** Cells are drawn on exactly the collision cells. A spark's hot core plus the wire's core sit within

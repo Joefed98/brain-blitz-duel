@@ -40,6 +40,9 @@ import { withSeededRandom } from "../src/lib/duel/random";
 import { buildDeal, storedScoreV7 } from "./homerun-v7-deal";
 import { oracleRunV7, playLogV7 } from "./homerun-v7-oracle";
 
+// 22 Dec 2026: rooms deal homerunRev 8; this check keeps proving homerunRev 7 under its pin (homerun-v8-check proves rev 8).
+setDealPin("homerunPreV8", true);
+
 let checks = 0;
 const failures: string[] = [];
 function check(ok: boolean, label: string) {

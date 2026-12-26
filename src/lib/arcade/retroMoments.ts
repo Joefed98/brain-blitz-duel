@@ -8,6 +8,7 @@ import { HOVER_DISC_R, HOVER_DISC_X, HOVER_PILLAR_W, hoverGapTop, pillarX, type 
 import type { RallyState } from "./rally";
 import { BF_H, BF_HIDDEN, BF_W, type BfState } from "./blockfall";
 import { snakeCol, snakeColsOf, snakeRockSpan, snakeRow, type SnakeState } from "./snake";
+import { FUSION_TUNING } from "./burstFusionTuning";
 import { BURST_PLAYER_H, BURST_PLAYER_HALF_W, burstFloorY, burstRadius, type BurstState } from "./burst";
 import { WAV_BOLT_H, WAV_SHIP_H, WAV_SHIP_W, wavShipY, type WavState } from "./wavefront";
 
@@ -96,7 +97,7 @@ export function burstOverhead(state: BurstState): { x: number; y: number } | nul
   const top = floor - BURST_PLAYER_H;
   const px = state.x / FP;
   for (const b of state.balls) {
-    const r = burstRadius(state, b.size);
+    const r = burstRadius(state, b.size) + (b.ring ?? 0) * FUSION_TUNING.ringPx;
     const x = b.x / FP;
     const y = b.y / FP;
     if (y >= top || Math.abs(x - px) > BURST_PLAYER_HALF_W + r * 0.5) continue;

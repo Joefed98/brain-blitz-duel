@@ -1,5 +1,8 @@
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
+import { SWING21_LOSS_MS, SWING21_WIN_MS, swing21FinishMs, swing21Outcome } from "@/lib/arcade/swing21End.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { SwingBox } from "./boxes/swingBox";
 import { directionOf } from "@/lib/desktop";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { FINISH_PLAQUE_MS, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
@@ -7,6 +10,7 @@ import { swingFillFor } from "@/lib/arcade/arenaFills.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef } from "react";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
+import { isSwingRace, isSwingRaceState, SWING_REV_HERO, SWING_V21_INTRO_SEED, swingRaceCount, type SwingRaceState } from "@/lib/arcade/swingRace";
 import { noteSwingPress } from "@/lib/arcade/swingPress";
 import { SWING_END_HOLD_MS } from "@/lib/arcade/swingEffects.renderer";
 import { traceSwingRun } from "@/lib/duel/swingRunTrace";
@@ -34,36 +38,34 @@ import { encodeSwingRun, replaySwingRun } from "@/lib/duel/swing";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { SWING_TIME_MS, type SwingPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
-import { swingArtGameFor, swingJungleScene, swingJungleSceneKey, type SwingJungleScene } from "@/lib/arcade/swing.renderer";
+import { swingArtGameFor, swingLiveGameFor, swingJungleScene, swingJungleSceneKey, type SwingJungleScene } from "@/lib/arcade/swing.renderer";
 import { SWING_DEPTH_STEPS } from "@/lib/arcade/swingJungle.renderer";
 import { swingSounds } from "@/lib/fx/gameSounds";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 
-/** The intro still's course: the first course rooms deal on swingRev 18 (swingBigDeal.server.ts), built in the sim. */
-const SWING_INTRO_SEED = 1560728537;
-
 /**
- * The intro still (the Action overhaul, 15 Nov 2026): swingRev 17's own jungle drawn by the game's renderer on a fixed
+ * The intro still (the Action overhaul, 15 Nov 2026): the live stamp's jungle drawn by the game's renderer on a fixed
  * course a second and a half in, the hero swinging from the first vine (no placeholder drawing). Display only.
  */
 function IntroExample() {
   return (
     <ArtStill
-      game={swingArtGameFor(20)}
-      worldW={swingWorldWFor(SWING_REV_BIG)}
-      worldH={swingWorldHFor(SWING_REV_BIG)}
-      seed={SWING_INTRO_SEED}
+      game={swingArtGameFor(SWING_REV_HERO)}
+      worldW={swingWorldWFor(SWING_REV_HERO)}
+      worldH={swingWorldHFor(SWING_REV_HERO)}
+      seed={SWING_V21_INTRO_SEED}
       ticks={90}
       input={null}
-      caption="Swing vine to vine over the river: let go to fly, hold to grab the next loop. Tree platforms and squeezes between. Fall in the river: back to your last vine."
+      caption="Race through the jungle, vine to vine: let go to fly, hold to catch the next. Fall in the river: back to your last vine."
     />
   );
 }
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: SwingPuzzleData | null = puzzle.type === "swing" ? puzzle : null;
+  const race = isSwingRace(data?.swingRev);
   const start = useRef<{ y: number } | null>(null);
   const spaceHeld = useRef(false);
   // Edge to edge (15 Nov 2026): the screen fill follows the jungle's depth step, a platform run's shade and its dim
@@ -74,13 +76,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       ghost={COURSE_GHOSTS.swing.read}
       diagKey="swing"
       scene={swingFillFor(data?.swingRev, () => ({ depth: scene.current.step / SWING_DEPTH_STEPS, darkRight: scene.current.darkRight, dim: scene.current.dim }))}
-      sceneKey={(s: SwingState) => (data?.swingRev === SWING_REV_SLIDE || data?.swingRev === SWING_REV_BIG || data?.swingRev === SWING_REV_LADDER ? swingJungleSceneKey((scene.current = swingJungleScene(s))) : 0)}
+      sceneKey={(s: SwingState) => (data?.swingRev === SWING_REV_SLIDE || data?.swingRev === SWING_REV_BIG || data?.swingRev === SWING_REV_LADDER || race ? swingJungleSceneKey((scene.current = swingJungleScene(s))) : 0)}
       label={gameDisplayName("swing")}
       background="transparent"
       fitWorld
-      fillSlot={data?.swingRev === 20}
-      overlay={data?.swingRev === 20 ? <ActionEdge /> : null}
-      renderAtCanvasSize={data?.swingRev === 20}
+      fillSlot={data?.swingRev === 20 || race}
+      overlay={data?.swingRev === 20 || race ? <ActionEdge /> : null}
+      renderAtCanvasSize={data?.swingRev === 20 || race}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -88,10 +90,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldW={swingWorldWFor(data?.swingRev)}
       // swingRev 9: the taller cavern; every phone draws the stored revision's world.
       worldH={swingWorldHFor(data?.swingRev)}
-      game={swingArtGameFor(data?.swingRev, puzzleLevel(puzzle))}
+      game={(race ? swingLiveGameFor : swingArtGameFor)(data?.swingRev, puzzleLevel(puzzle))}
       sounds={swingSounds}
       // Stage 2: the end banner and the stretches tallying are seen before the answer goes (the jungle only).
-      endHoldMs={(s: SwingState) => s.dark===2 ? ACTION_HOLD : (s.slide ? Math.max(SWING_END_HOLD_MS, finishPlaqueHoldMs("swing") + SWING_END_HOLD_MS - FINISH_PLAQUE_MS) : 0)}
+      endHoldMs={(s: SwingState) => race ? swing21FinishMs(s as SwingRaceState) : s.dark===2 ? ACTION_HOLD : (s.slide ? Math.max(SWING_END_HOLD_MS, finishPlaqueHoldMs("swing") + SWING_END_HOLD_MS - FINISH_PLAQUE_MS) : 0)}
       checkpoint={swingCheckpoint}
       interval={SWING_CHECKPOINT_INTERVAL}
       encodeRun={encodeSwingRun}
@@ -147,13 +149,20 @@ export function swingLine(r: { metres: number; survived: boolean; survivedSecond
   return r.cause === 1 ? `${r.metres} m · caught by the dragon at ${r.survivedSeconds.toFixed(1)}s` : `${r.metres} m · fell at ${r.survivedSeconds.toFixed(1)}s`;
 }
 
+/** swingRev 21 (the race): the time over the line, or how far. */
+export function raceLine(s: SwingRaceState): string {
+  const c = swingRaceCount(s);
+  return c.finishTick !== null ? `Over the line in ${(Math.floor((c.finishTick * 100) / 60) / 100).toFixed(2)} s` : `${Math.trunc(c.permille / 10)} % of the course`;
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "swing") return null;
   const result = replaySwingRun(puzzle.seed, myAnswer ?? "", puzzle.swingRev, undefined, puzzleLevel(puzzle));
+  const race = isSwingRace(puzzle.swingRev);
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
-        {swingLine(result)}
+        {race ? raceLine(result.state as SwingRaceState) : swingLine(result)}
       </p>
       {(puzzle.swingRev === SWING_REV || puzzle.swingRev === SWING_REV_BAND || puzzle.swingRev === SWING_REV_TUNED || puzzle.swingRev === SWING_REV_TUNEC || puzzle.swingRev === SWING_REV_SPREAD || puzzle.swingRev === SWING_REV_TALL || puzzle.swingRev === SWING_REV_TARGET || puzzle.swingRev === SWING_REV_STRICT || puzzle.swingRev === SWING_REV_EXPAND) && (
         <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
@@ -175,7 +184,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           {result.gems} / {result.gemTotal} gems · {result.gates} / {result.gateTotal} gates · {result.ledges} / {result.ledgeTotal} ledges · best chain {result.bestChain}
         </p>
       )}
-      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">{puzzle.swingRev === SWING_REV_ASSAULT || puzzle.swingRev === SWING_REV_REWORK || puzzle.swingRev === SWING_REV_DARK || puzzle.swingRev === SWING_REV_SLIDE || puzzle.swingRev === SWING_REV_BIG || puzzle.swingRev === SWING_REV_LADDER ? "Same course for everyone" : "Same cavern for everyone"}</p>
+      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">{puzzle.swingRev === SWING_REV_ASSAULT || puzzle.swingRev === SWING_REV_REWORK || puzzle.swingRev === SWING_REV_DARK || puzzle.swingRev === SWING_REV_SLIDE || puzzle.swingRev === SWING_REV_BIG || puzzle.swingRev === SWING_REV_LADDER || race ? "Same course for everyone" : "Same cavern for everyone"}</p>
     </div>
   );
 }
@@ -230,7 +239,7 @@ export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     const node = canvas.current;
     if (!node || !trace) return;
     const width = Math.max(240, Math.round(wrap.current?.getBoundingClientRect().width || 340));
-    const height = swingRunPictureHeight(width);
+    const height = swingRunPictureHeight(width, trace.total);
     const ratio = arcadeCanvasRatio();
     node.width = Math.round(width * ratio);
     node.height = Math.round(height * ratio);
@@ -248,9 +257,19 @@ export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
       {trace.finished ? <p data-swing-course-cleared="" className="text-xl font-extrabold text-foreground">Course cleared!</p> : null}
       <div className="grid w-full max-w-sm grid-cols-4 gap-2">
         <BigStat name="course" label="Course" value={trace.percent} unit="%" />
-        <BigStat name="stretches" label="Stretches" value={trace.cleared} of={trace.total} />
-        <BigStat name="pars" label="Under par" value={trace.underPar} />
-        <BigStat name="gates" label="Gates" value={trace.gates} of={trace.gateTotal} />
+        {trace.race ? (
+          <>
+            <BigStat name="shortcuts" label="Shortcuts" value={trace.race.skips} of={trace.race.skipTotal} />
+            <BigStat name="falls" label="Falls" value={trace.falls} />
+            <BigStat name="caught" label="Caught" value={trace.caught} />
+          </>
+        ) : (
+          <>
+            <BigStat name="stretches" label="Stretches" value={trace.cleared} of={trace.total} />
+            <BigStat name="pars" label="Under par" value={trace.underPar} />
+            <BigStat name="gates" label="Gates" value={trace.gates} of={trace.gateTotal} />
+          </>
+        )}
       </div>
       <div ref={wrap} className="w-full">
         <canvas
@@ -258,11 +277,11 @@ export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
           role="img"
           data-swing-course-path=""
           className="block w-full"
-          aria-label={`The course: ${trace.cleared} of ${trace.total} stretches cleared, ${trace.underPar} under par, ${trace.falls} ${trace.falls === 1 ? "fall" : "falls"}, ${trace.gates} of ${trace.gateTotal} gates`}
+          aria-label={trace.race ? `The course: ${trace.percent} % of the way, ${trace.falls} ${trace.falls === 1 ? "fall" : "falls"}` : `The course: ${trace.cleared} of ${trace.total} stretches cleared, ${trace.underPar} under par, ${trace.falls} ${trace.falls === 1 ? "fall" : "falls"}, ${trace.gates} of ${trace.gateTotal} gates`}
         />
       </div>
       <div data-swing-legend="" className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-sm font-semibold text-muted-foreground">
-        <Legend kind="line" colour={SWING_RUN_COLOURS.under} label="Under par" />
+        {trace.race ? null : <Legend kind="line" colour={SWING_RUN_COLOURS.under} label="Under par" />}
         <Legend kind="line" colour={SWING_RUN_COLOURS.cleared} label="Cleared" />
         {trace.finished ? null : <Legend kind="dash" colour={SWING_RUN_COLOURS.current} label="Ended here" />}
         {trace.falls > 0 ? <Legend kind="drop" colour={SWING_RUN_COLOURS.fall} label={trace.falls === 1 ? "Fell once" : `Fell ${trace.falls} times`} /> : null}
@@ -287,4 +306,10 @@ export const swingPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   RunPicture: SwingRunPicture,
+  roundEnd: arcadeRoundEnd<SwingRaceState>({
+    // An older deal ends as it did.
+    outcome: (s) => (isSwingRaceState(s) ? swing21Outcome(s) : null),
+    finishMs: { win: SWING21_WIN_MS, loss: SWING21_LOSS_MS },
+    Box: SwingBox,
+  }),
 };

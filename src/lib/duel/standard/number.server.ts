@@ -4,7 +4,10 @@
  * history (wrong numbers entered, tiles undone) comes from the draft timeline. Tenfall scores in its sim (tenRev 5).
  */
 import { equationVerdict } from "../operatorGaps";
-import { gradeCheckoutStages, splitCheckoutRound, decodeCheckoutDarts, checkoutBigFinish } from "../checkout";
+import { CHECKOUT_BULL, gradeCheckoutStages, splitCheckoutRound, decodeCheckoutDarts, checkoutBigFinish } from "../checkout";
+import { CHECKOUT_WEDGES_EARLY, CHECKOUT_WEDGES_SPEED, CHECKOUT_WEDGES_TARGET, checkoutBustPoints, checkoutFewestPoints, checkoutWedgesDealt, replayCheckoutLog } from "../checkoutWedges";
+import { PYRAMID_PAIR_CHECKS, PYRAMID_PAIR_EACH, PYRAMID_PAIR_SHARE, PYRAMID_PAIR_SPEED, pyramidPairsDealt, pyramidPairsRight, replayPyramidPairs } from "../pyramidPairs";
+import { BALANCE_SHARED_EARLY, BALANCE_SHARED_PAR, BALANCE_SHARED_SHARE, BALANCE_SHARED_SPEED, balanceSharedDealt, balanceSharedLevel, balanceSharedPar, replayBalanceShared } from "../balanceShared";
 import { checkoutBust } from "../numberOverhaul";
 import { decodeBalance, balanceScalesSolved } from "../balance";
 import { gradeMeasureBoards } from "../measure";
@@ -16,6 +19,8 @@ import { decodeNumline, gradeNumlineItems } from "../numline";
 import { equationStageCorrect, splitStages } from "../stagedRounds";
 import { decodeSteps, hasSolutionWithAtMostFourTiles, replayTargetSteps, solveTarget } from "../target";
 import { TRAIL_UNDO_COST, trailUndoEach } from "../logicOverhaul2";
+import { byStamp, trailCrossingsGame } from "../logicDec22/grade.server";
+import { TRAIL_REV_CROSSINGS } from "../logicDec22/trailRules";
 import { trCorrectPrefix, trCorrectTiles, trDecode } from "../trail";
 import type {
   BalancePuzzleData,
@@ -28,11 +33,14 @@ import type {
   TrailPuzzleData,
   PuzzleType,
 } from "../types";
-import type { StandardGame } from "./grade.server";
+import { EXACT_ROUNDS_PAR, EXACT_ROUNDS_SPEED, exactRoundsDealt } from "../exactParRounds";
+import type { StandardContext, StandardGame, StandardInput, StandardResult } from "./grade.server";
 import { PARTIAL_SHARE_POINTS, usesPartialCredit } from "../partialCredit";
 import { solverShare } from "../puzzleProgress";
 import { pyramidPartialCredit, usesPyramidPartial } from "../pyramidPartial";
 import { ballparkBullPoints } from "../ballparkBullseyes";
+import { BALLPARK_LINES_BAND, BALLPARK_LINES_EARLY, BALLPARK_LINES_FULL_BY_S, BALLPARK_LINES_ITEM, BALLPARK_LINES_SPEED, ballparkLinesDealt } from "../ballparkLines";
+import { roundFinishOnce } from "../numberGameplay";
 import { splitTargetRounds, targetRoundPuzzle, targetRoundsDone, targetRoundsOf, usesTargetRounds } from "../targetRounds";
 import {
   BALLPARK_STD_BULL_MAX,
@@ -159,6 +167,14 @@ function exactParFinish(p: TargetNumberPuzzleData, parts: readonly string[], msL
   const rounds = targetRoundsOf(p);
   const steps = rounds.map((r, i) => exactStepsToHit(r.tiles, r.target, parts[i] ?? ""));
   const pars = rounds.map((_, i) => exactParOf(p, i));
+  if (exactRoundsDealt(p)) {
+    // exactParRev 2 (exactParRounds.ts): the round's steps in total against its pars in total, rounded once.
+    const used = steps.reduce<number>((sum, n) => sum + (n ?? Infinity), 0);
+    const par = pars.reduce<number>((sum, n) => sum + (n ?? 0), 0);
+    const time = speedPoints(EXACT_ROUNDS_SPEED, msLeft, limitMs, storedFullByS(p)! * 1000);
+    const made = roundFinishOnce({ speed: time, bonus: parPoints(EXACT_ROUNDS_PAR, used, par) }, used <= par && time >= EXACT_ROUNDS_SPEED);
+    return { finished: true as const, ...made, measure: "par", facts: { ...(rounds.length > 1 ? { targets: rounds.length } : {}), steps, pars, tilesUsed: used + rounds.length, minTiles: par + rounds.length } };
+  }
   const bonus = steps.reduce<number>((sum, used, i) => sum + (used === null || pars[i] === null ? 0 : parPoints(EXACT_PAR_BONUS, used, pars[i]!)), 0) / rounds.length;
   const fullByS = storedFullByS(p) ?? NUMBER_STANDARD.target!.fullByS;
   const speed = speedPoints(EXACT_PAR_SPEED, msLeft, limitMs, fullByS * 1000);
@@ -247,8 +263,19 @@ function balanceVerdicts(puzzle: BalancePuzzleData, answer: string): { balanced:
 }
 
 const counterweight: StandardGame = {
-  parts: (puzzle, draft) => balanceVerdicts(puzzle as BalancePuzzleData, draft).balanced.filter(Boolean).length,
+  parts: (puzzle, draft) => (balanceSharedDealt(puzzle) ? balanceSharedLevel(replayBalanceShared(puzzle, draft)) : balanceVerdicts(puzzle as BalancePuzzleData, draft).balanced.filter(Boolean).length),
   grade({ puzzle, answer, graded, msLeft, limitMs }, ctx) {
+    if (balanceSharedDealt(puzzle)) {
+      // balanceRev 6 (balanceShared.ts): 30 for speed, 20 for par hangs over every group, rounded once.
+      const run = replayBalanceShared(puzzle, answer);
+      const level = balanceSharedLevel(run);
+      const used = run.hangs.reduce((a, b) => a + b, 0);
+      const par = balanceSharedPar(puzzle);
+      const total = puzzle.scales.length;
+      if (!graded.isCorrect) return { finished: false, credit: (BALANCE_SHARED_SHARE * level) / total + ctx.early(BALANCE_SHARED_EARLY / total, level), facts: { scalesBalanced: level, groupsSecured: run.secured } };
+      const time = speedPoints(BALANCE_SHARED_SPEED, msLeft, limitMs, storedFullByS(puzzle)! * 1000);
+      return { finished: true, ...roundFinishOnce({ speed: time, bonus: parPoints(BALANCE_SHARED_PAR, used, par) }, time >= BALANCE_SHARED_SPEED && used <= par), measure: "par", facts: { hangsUsed: used, parHangs: par, groupsSecured: run.secured, speedMax: BALANCE_SHARED_SPEED } };
+    }
     const p = puzzle as BalancePuzzleData;
     const { balanced, hangs } = balanceVerdicts(p, answer);
     const scales = balanced.filter(Boolean).length;
@@ -298,8 +325,18 @@ function pyramidsEverWrong(puzzle: NumberPyramidPuzzleData, drafts: readonly { d
 }
 
 const pyramid: StandardGame = {
-  parts: (puzzle, draft) => pyramidBoards(puzzle as NumberPyramidPuzzleData, draft).filter((b) => b.complete).length,
+  parts: (puzzle, draft) => pyramidPairsDealt(puzzle) ? replayPyramidPairs(puzzle, draft).passed : pyramidBoards(puzzle as NumberPyramidPuzzleData, draft).filter((b) => b.complete).length,
   grade({ puzzle, answer, graded, msLeft, limitMs, drafts }, ctx) {
+    if (pyramidPairsDealt(puzzle)) {
+      // depthRev 4 (pyramidPairs.ts): 30 for speed, 20 less 5 a failed Check; unfinished, 130 x the stones standing right.
+      const run = replayPyramidPairs(puzzle, answer);
+      const { right, total } = pyramidPairsRight(puzzle, run);
+      const failed = run.failed.reduce((a, b) => a + b, 0);
+      const facts = { pyramidsDone: run.passed * 2, cleanPyramids: run.failed.filter((n, i) => i < run.passed && !n).length * 2, failedChecks: failed, speedMax: PYRAMID_PAIR_SPEED };
+      if (!graded.isCorrect) return { finished: false, credit: total ? (PYRAMID_PAIR_SHARE * right) / total : 0, facts: { ...facts, stonesRight: right, stones: total } };
+      const time = speedPoints(PYRAMID_PAIR_SPEED, msLeft, limitMs, storedFullByS(puzzle)! * 1000);
+      return { finished: true, ...roundFinishOnce({ speed: time, bonus: Math.max(0, PYRAMID_PAIR_CHECKS - PYRAMID_PAIR_EACH * failed) }, time >= PYRAMID_PAIR_SPEED && !failed), measure: "clean", facts };
+    }
     const p = puzzle as NumberPyramidPuzzleData;
     const boards = pyramidBoards(p, answer);
     const done = boards.filter((b) => b.complete).length;
@@ -439,10 +476,22 @@ export function checkoutBigPoints(puzzle: CheckoutPuzzleData, answer: string, so
 const checkout: StandardGame = {
   parts: (puzzle, draft) => {
     const p = puzzle as CheckoutPuzzleData;
+    if (checkoutWedgesDealt(p)) return replayCheckoutLog(p, draft).best;
     return gradeCheckoutStages(p.stages, p.minDarts ?? [], draft, checkoutBust(p)).filter((r) => r.solved).length;
   },
   grade({ puzzle, answer, graded, msLeft, limitMs }, ctx) {
     const p = puzzle as CheckoutPuzzleData;
+    if (checkoutWedgesDealt(p)) {
+      // checkoutRev 5 (checkoutWedges.ts): 30 for speed, 15 for the round's fewest darts, 5 less 2½ a bust, rounded once.
+      const run = replayCheckoutLog(p, answer);
+      const min = (p.minDarts ?? []).reduce((a, b) => a + b, 0);
+      // A big finish is one on the inner bull; the "Big fish" challenge asks for one.
+      const facts = { boardsSolved: run.best, darts: run.thrown, fewestDarts: min, busts: run.busts, bigBoards: 1, bigFinishes: run.outs.filter((o) => o[o.length - 1]!.wedge === CHECKOUT_BULL).length };
+      if (!graded.isCorrect) return { finished: false, credit: CHECKOUT_WEDGES_TARGET * run.best + ctx.early(CHECKOUT_WEDGES_EARLY, run.best), facts };
+      const time = speedPoints(CHECKOUT_WEDGES_SPEED, msLeft, limitMs, storedFullByS(puzzle)! * 1000);
+      const bonus = checkoutFewestPoints(run.thrown, min) + checkoutBustPoints(run.busts);
+      return { finished: true, ...roundFinishOnce({ speed: time, bonus }, time >= CHECKOUT_WEDGES_SPEED && run.thrown <= min && run.busts === 0), measure: "bonus", facts };
+    }
     const results = gradeCheckoutStages(p.stages, p.minDarts ?? [], answer, checkoutBust(p));
     const solved = results.map((r) => r.solved);
     const count = solved.filter(Boolean).length;
@@ -461,9 +510,43 @@ const checkout: StandardGame = {
 
 /* ------------------------------------------------------------------ Ballpark */
 
+/**
+ * ballparkRev 2 (ballparkLines.ts): 150 and the speed points times the mean accuracy, and the share of the numbers
+ * inside the full-credit band. No bullseyes and no cost for a wild guess (still counted, for the practice challenges).
+ */
+function gradeBallparkLines({ puzzle, answer, graded, msLeft, limitMs }: StandardInput, ctx: StandardContext): StandardResult {
+  const p = puzzle as NumlinePuzzleData;
+  const results = gradeNumlineItems(p.stages, p.values ?? [], answer, p.numlineRev, p.numberClockRev);
+  const total = Math.max(1, results.length);
+  const bands = ballparkBands(p, { full: BALLPARK_STD_FULL, zero: BALLPARK_STD_ZERO, bullseye: BALLPARK_STD_BULLSEYE });
+  const acc = results.map((r) => (r.placed ? ballparkAccuracy(r.error, bands) : 0));
+  const sum = acc.reduce((a, b) => a + b, 0);
+  const average = sum / total;
+  const within = acc.filter((a) => a === 1).length;
+  const errors = results.flatMap((r) => (r.placed && r.error !== null ? [r.error] : []));
+  const facts = {
+    accuracy: Math.round(average * 1000) / 1000,
+    withinFull: within,
+    fullBand: bands.full,
+    wild: results.filter((r) => r.placed && r.error !== null && r.error >= BALLPARK_STD_WILD).length,
+    averageError: errors.length ? Math.round((errors.reduce((a, b) => a + b, 0) / errors.length) * 10_000) / 10_000 : null,
+  };
+  if (graded.isCorrect) {
+    const speed = speedPoints(BALLPARK_LINES_SPEED, msLeft, limitMs, (storedFullByS(p) ?? BALLPARK_LINES_FULL_BY_S) * 1000);
+    const full = within === total && speed >= BALLPARK_LINES_SPEED;
+    const parts = roundFinishOnce({ base: STANDARD_FINISH * average, speed: speed * average, bonus: (BALLPARK_LINES_BAND * within) / total }, full);
+    return { finished: true, ...parts, measure: "consistency", facts };
+  }
+  const placed = results.filter((r) => r.placed).length;
+  const early = ctx.partTimes(placed).reduce<number>((e, t, k) => e + earlyPoints((BALLPARK_LINES_EARLY / total) * (acc[k] ?? 0), [t], limitMs), 0);
+  return { finished: false, credit: BALLPARK_LINES_ITEM * sum + early, facts };
+}
+
 const ballpark: StandardGame = {
   parts: (_puzzle, draft) => decodeNumline(draft).length,
-  grade({ puzzle, answer, graded, msLeft, limitMs }, ctx) {
+  grade(input, ctx) {
+    const { puzzle, answer, graded, msLeft, limitMs } = input;
+    if (ballparkLinesDealt(puzzle)) return gradeBallparkLines(input, ctx);
     const p = puzzle as NumlinePuzzleData;
     const results = gradeNumlineItems(p.stages, p.values ?? [], answer, p.numlineRev, p.numberClockRev);
     const total = Math.max(1, results.length);
@@ -513,7 +596,7 @@ export const NUMBER_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = 
   equation: operator,
   balance: counterweight,
   numpyramid: pyramid,
-  trail,
+  trail: byStamp((p) => (p as TrailPuzzleData).trailRev === TRAIL_REV_CROSSINGS, trailCrossingsGame, trail),
   measure: brimful,
   checkout,
   numline: ballpark,

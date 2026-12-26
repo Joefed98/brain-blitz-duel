@@ -1,0 +1,240 @@
+/* Snap: the signed December 2026 look (docs/build-dec-2026). Imported only by src/puzzles/snapLook.tsx.
+   The colours are the game's own art: enamel, lacquer and gold. `--u` is one pixel of the 390 x 844 picture. */
+
+/* ------------------------------------------------------------ The ground */
+/* The table is painted on the app's own background layer. On a phone with a notch or a home bar it stops clear of both, where
+   every screen is one plain black (polish-layout/bottom.css; bottom-clearance-check); with neither it runs to the edges. */
+[data-puzzle-surface="snap"]:has(.snl-stage) > .screen-background { background: var(--screen-edge); }
+[data-puzzle-surface="snap"]:has(.snl-stage) > .screen-background::before {
+  inset: min(calc(env(safe-area-inset-top, 0px) * 100), calc(env(safe-area-inset-top, 0px) + 2px)) 0
+    min(calc(env(safe-area-inset-bottom, 0px) * 100), calc(env(safe-area-inset-bottom, 0px) + 18px));
+  display: block;
+  opacity: 1;
+  background: linear-gradient(180deg, #28152b 6%, #451f31 36%, #572534 53%, #3f1d2c 77%, #271424 99%);
+}
+[data-puzzle-surface="snap"]:has(.snl-stage) > .screen-background::after { background: none; }
+[data-puzzle-surface="snap"] [data-game-region]:has(.snl-stage) > .game-tray { display: none; }
+[data-puzzle-surface="snap"] [data-game-region]:has(.snl-stage) { padding: 0; margin-inline: -4px; }
+
+.snl-stage {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  font-family: var(--jz-font);
+}
+.game-column .snl-stage[data-stage-column] > .snl-play[data-game-arena] { max-height: none; }
+.snl-play { flex: 1 1 auto; min-height: 0; width: 100%; container-type: size; }
+.snl-fit {
+  --u: calc(100cqh / 776);
+  box-sizing: border-box;
+  /* Fills a phone; on a wide screen it keeps the picture's shape. */
+  width: min(100%, max(52cqh, 430px));
+  height: 100%;
+  margin: 0 auto;
+  padding: calc(13 * var(--u)) 0 max(0px, (100cqh - 599px) * 0.0226);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ------------------------------------------------------------ The rule */
+.snl-banner {
+  flex: none;
+  height: calc(70.8 * var(--u));
+  margin: 0 2.05%;
+  border: 2px solid #fff;
+  border-radius: calc(17.5 * var(--u));
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  color: #121d33;
+  background: linear-gradient(180deg, #ffe893 0%, #fbd263 48%, #f7b72e 100%);
+}
+.snl-banner[data-rule="1"] { background: linear-gradient(180deg, #b4ffff 0%, #70eefa 50%, #2fdcf5 100%); }
+.snl-banner[data-rule="2"] { background: linear-gradient(180deg, #c6ffbe 0%, #97eeac 50%, #68dc98 100%); }
+.snl-banner b { font: 900 calc(35.5 * var(--u)) / 1 var(--jz-font); font-stretch: 105%; white-space: nowrap; }
+.snl-banner[data-fresh] { animation: snl-swap 320ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.snl-banner[data-fresh]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -30%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent);
+  animation: snl-shine 900ms ease-in-out 160ms both;
+}
+@keyframes snl-swap { from { transform: scaleY(0.2); opacity: 0.4; } }
+@keyframes snl-shine { to { transform: translateX(450%); } }
+
+@media (max-height: 740px) {
+  .snl-banner b { font-size: calc(36.5 * var(--u)); font-stretch: 125%; }
+}
+
+/* ------------------------------------------------------------ The table */
+.snl-table {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: block;
+  position: relative;
+  margin: calc(12.2 * var(--u)) 0 calc(12.4 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.snl-table:disabled { cursor: default; }
+.snl-table:focus-visible { outline: 3px solid var(--jz-gold); outline-offset: 2px; border-radius: 26px; }
+.snl-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.snl-rank { font: 900 146px / 1 var(--jz-font); font-stretch: 98%; text-anchor: middle; }
+.snl-turn { animation: snl-turn 150ms ease-out both; }
+.snl-back { animation: snl-back 150ms ease-out both; }
+.snl-turn[data-feedback="wrong"] { animation: snl-shake 260ms ease-in-out both; }
+.snl-ring { fill: none; stroke: #7dffc8; stroke-width: 7; animation: snl-ring 620ms ease-out both; }
+.snl-ring[data-kind="wrong"] { stroke: #ff5a50; }
+@keyframes snl-turn { from { transform: translate(70px, 26px) rotate(7deg); opacity: 0.2; } }
+@keyframes snl-back { from { transform: translate(105px, 292px) rotate(12.4deg); } }
+@keyframes snl-shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+@keyframes snl-ring { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ------------------------------------------------------------ The catches */
+.snl-strip { flex: none; height: calc(22.2 * var(--u)); margin: 0 3.85%; display: flex; justify-content: space-between; }
+.snl-strip i { width: 3.4%; height: 100%; border-radius: calc(4.6 * var(--u)); background: #574653; }
+.snl-strip i[data-k="caught"] { background: #61efaf; }
+.snl-strip i[data-k="miss"] { border-radius: 0; background: #ff5449; clip-path: polygon(52% 2%, 100% 2%, 46% 98%, 0 98%); }
+/* The finish: the missed ones go grey, and the table loses its gold line. */
+.snl-table:has(.snl-fin) + .snl-strip i[data-k="miss"] { border-radius: calc(4.6 * var(--u)); background: #574653; clip-path: none; }
+.snl-table:has(.snl-fin) + .snl-strip i[data-k="caught"] { background: #5fefbd; }
+.snl-table:has(.snl-fin) + .snl-strip i { width: 3.55%; }
+.snl-fin .snl-edge { display: none; }
+.snl-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* While the box holds the rule banner, its slot stays: a dark groove with the rule's colour along it.
+   Painted on the banner itself: the shared frame centres what it can see, so an unpainted one would move the table. */
+.snl-banner[data-gone] {
+  border-color: transparent;
+  border-radius: 0;
+  color: transparent;
+  background:
+    linear-gradient(var(--line), var(--line)) 50% calc(15 * var(--u)) / 90% 3px no-repeat,
+    linear-gradient(#0d0a18, #0d0a18) 50% calc(4 * var(--u)) / 91.5% calc(14 * var(--u)) no-repeat;
+}
+/* Above the table it is night while the box is up. */
+[data-puzzle-surface="snap"]:has(.snl-banner[data-gone]) > .screen-background::before { background: linear-gradient(180deg, #14132a 6%, #1b1429 17.4%, #3b1a2e 17.5%, #46202f 53%, #351a2b 77%, #271424 99%); }
+.snl-banner[data-gone] { --line: #ffd668; }
+.snl-banner[data-gone][data-rule="1"] { --line: #63e8f8; }
+.snl-banner[data-gone][data-rule="2"] { --line: #62e6a8; }
+
+/* ------------------------------------------------------------ The finish */
+.snl-held .snl-run * { animation-play-state: paused; }
+.snl-air { animation: snl-in 1200ms calc(0ms - var(--gone)); }
+.snl-pair { animation: snl-pair 1000ms calc(120ms - var(--gone)); }
+.snl-part { animation: snl-light 2900ms calc(300ms - var(--gone)); }
+.snl-meet { animation: snl-meet 2900ms calc(300ms - var(--gone)); }
+.snl-met { animation: snl-met 1000ms calc(2300ms - var(--gone)); }
+.snl-beam-l { transform-origin: 49px 150px; animation: snl-swing-l 1200ms calc(300ms - var(--gone)); }
+.snl-beam-r { transform-origin: 341px 150px; animation: snl-swing-r 1200ms calc(300ms - var(--gone)); }
+.snl-part .snl-beam-l { animation: snl-part-l 2900ms calc(300ms - var(--gone)) both; }
+.snl-part .snl-beam-r { animation: snl-part-r 2900ms calc(300ms - var(--gone)) both; }
+.snl-hand { animation: snl-settle 900ms calc(2300ms - var(--gone)); }
+.snl-dealt { animation: snl-deal 380ms calc(660ms + var(--row) * 190ms + var(--i) * 40ms - var(--gone)); }
+.snl-glow { animation: snl-glow 2000ms calc(1000ms + var(--row) * 90ms - var(--gone)); }
+.snl-count, .snl-hand-name { animation: snl-in 300ms calc(1000ms + var(--row) * 190ms - var(--gone)); }
+.snl-count { font: 900 28.5px / 1 var(--jz-font); fill: #62efbe; text-anchor: middle; }
+.snl-hand-name { font: 850 16.4px / 1 var(--jz-font); fill: #f2f3f7; text-anchor: middle; }
+/* After the shorthands, which would reset it. */
+.snl-run * { animation-fill-mode: both; animation-timing-function: cubic-bezier(0.25, 0.7, 0.25, 1); }
+@keyframes snl-in { from { opacity: 0; } }
+@keyframes snl-pair { from { transform: var(--from); } to { transform: var(--to); } }
+@keyframes snl-light { 0% { opacity: 0; } 30%, 70% { opacity: 1; } 100% { opacity: 0.6; } }
+@keyframes snl-meet { 0% { opacity: 0; } 30%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes snl-met { from { opacity: 0; } to { opacity: 0.68; } }
+@keyframes snl-swing-l { from { transform: rotate(34deg); } to { transform: none; } }
+@keyframes snl-swing-r { from { transform: rotate(-34deg); } to { transform: none; } }
+@keyframes snl-part-l { 0% { transform: rotate(-34deg); } 42%, 66% { transform: none; } 100% { transform: scaleX(0.62); } }
+@keyframes snl-part-r { 0% { transform: rotate(34deg); } 42%, 66% { transform: none; } 100% { transform: scaleX(0.62); } }
+@keyframes snl-settle { from { transform: var(--peak); } to { transform: var(--rest); } }
+@keyframes snl-deal { from { transform: translateY(-120px) rotate(-24deg) scale(0.5); opacity: 0; } }
+@keyframes snl-glow { 0% { opacity: 0; } 35%, 55% { opacity: 1; } 100% { opacity: 0.4; } }
+
+/* ------------------------------------------------------------ The performance box */
+/* Where the picture has it: a little under the middle. */
+[data-round-end-box] .snl-box { top: 6px; }
+.snl-box {
+  --lip: #0c7f58; --plate: #25c686; --word: #6cf0bb;
+  --enamel: linear-gradient(180deg, #d0ffb8 0%, #86f8a6 18%, #35d08e 42%, #1fa877 100%);
+  position: relative;
+  width: 320px;
+  height: 296px;
+  color: #121d33;
+  font-family: var(--jz-font);
+}
+.snl-box[data-rule="0"] { --lip: #a05e0a; --plate: #f3b63a; --word: #ffd668; --enamel: linear-gradient(180deg, #fff2b0 0%, #ffd964 18%, #f3b02c 42%, #cf8513 100%); }
+.snl-box[data-rule="1"] { --lip: #0a7189; --plate: #35d3ea; --word: #7ceefa; --enamel: linear-gradient(180deg, #ccffff 0%, #7df1fb 18%, #2ecfe6 42%, #14a3bf 100%); }
+.snl-box-card { position: absolute; top: -27px; width: 113px; height: 171px; }
+.snl-box-card[data-side="left"] { left: -5.4px; rotate: -9deg; }
+.snl-box-card[data-side="right"] { right: -8.4px; rotate: 9deg; }
+.snl-box-banner {
+  position: absolute;
+  inset: -1px 84px auto;
+  height: 238px;
+  border-radius: 21px;
+  background: var(--enamel);
+  box-shadow: inset 0 0 0 2.5px rgb(255 255 255 / 0.72), 0 4px 0 var(--lip), 0 9px 16px rgb(20 5 10 / 0.5);
+}
+.snl-box-banner strong { position: absolute; inset: 11px 0 auto; text-align: center; font: 900 60px / 60px var(--jz-font); font-stretch: 99%; font-variant-numeric: tabular-nums; }
+.snl-box-banner strong[data-words] { inset: 22px 0 auto; font-size: 25px; line-height: 30px; }
+.snl-box-banner span { position: absolute; inset: 0; display: grid; place-items: center; font: 900 25px / 1 var(--jz-font); opacity: 0; }
+.snl-box-rails { position: absolute; inset: 84px 18px auto; height: 115px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; align-items: center; gap: 5px; filter: drop-shadow(0 2px 0 #0a1a2e); }
+.snl-box-rails li { --cut: 11px; flex: 1; min-height: 0; width: 284px; padding: 2px; background: #11233e; clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+.snl-box-rails li:nth-child(2) { width: 249px; }
+.snl-box-rails li:nth-child(3) { width: 215px; }
+.snl-box-rails li:nth-child(4) { width: 190px; }
+.snl-box-rails span {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  color: #f1f4ff;
+  background: linear-gradient(180deg, #4465da 0%, #3150bd 50%, #223b9a 100%);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+}
+.snl-box-rails li:nth-child(2) span { background: linear-gradient(180deg, #d42c55 0%, #b3163f 50%, #93082f 100%); }
+.snl-box-rails li:nth-child(3) span { background: linear-gradient(180deg, #047355 0%, #025c45 50%, #024637 100%); }
+.snl-box-rails li:nth-child(4) span { background: linear-gradient(180deg, #a86b18 0%, #7f4c0c 100%); }
+.snl-box-rails small { font: 850 17.5px / 1 var(--jz-font); font-stretch: 102%; white-space: nowrap; }
+.snl-box-rails b { font: 900 21px / 1 var(--jz-font); font-variant-numeric: tabular-nums; }
+.snl-box-rails[data-count="4"] small { font-size: 14px; }
+.snl-box-rails[data-count="4"] b { font-size: 17px; }
+.snl-box-line { position: absolute; inset: 206px 28px auto; height: 45px; margin: 0; padding: 0 6px; border-radius: 10px; display: grid; place-items: center; text-align: center; background: var(--plate); font: 850 17.5px / 19px var(--jz-font); font-stretch: 103%; }
+.snl-box-button { position: absolute; inset: 250px 77px auto; height: 44px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #1b2f52 0%, #14182c 100%); box-shadow: inset 0 1.5px 0 #4a6288, 0 4px 0 var(--lip); color: var(--word); font: 850 17.5px / 1 var(--jz-font); }
+.snl-box-button:active { translate: 0 2px; }
+
+.snl-box:not([data-still]) .snl-box-banner { animation: snl-drop 540ms cubic-bezier(0.3, 0.7, 0.25, 1) both; }
+.snl-box:not([data-still]) .snl-box-banner span { animation: snl-was 540ms linear both; }
+.snl-box:not([data-still]) .snl-box-banner strong { animation: snl-in 160ms 480ms both; }
+.snl-box:not([data-still]) .snl-box-card[data-side="left"] { animation: snl-lock-l 540ms cubic-bezier(0.3, 0.7, 0.25, 1) both; }
+.snl-box:not([data-still]) .snl-box-card[data-side="right"] { animation: snl-lock-r 540ms cubic-bezier(0.3, 0.7, 0.25, 1) both; }
+.snl-box:not([data-still]) .snl-box-rails li { animation: snl-rail 220ms cubic-bezier(0.2, 0.8, 0.3, 1.1) calc(500ms + var(--i) * 120ms) both; }
+.snl-box:not([data-still]) :is(.snl-box-line, .snl-box-button) { animation: snl-in 160ms 880ms both; }
+/* Everything is in: whatever a slow frame left behind settles with it. */
+.snl-box[data-ready], .snl-box[data-ready] * { animation: none !important; }
+@keyframes snl-drop { 0% { transform: translateY(-250px); clip-path: inset(-20px -20px 125px round 21px); } 55% { transform: translateY(-150px); clip-path: inset(-20px -20px 125px round 21px); } 100% { transform: none; clip-path: inset(-20px round 21px); } }
+@keyframes snl-was { 0%, 70% { opacity: 1; translate: 0 -65px; } 90%, 100% { opacity: 0; translate: 0 -65px; } }
+@keyframes snl-lock-l { from { transform: translate(28px, -48px) rotate(1.6deg) scale(1.16); } 55% { transform: translate(22px, -36px) rotate(-11deg); } }
+@keyframes snl-lock-r { from { transform: translate(-28px, -48px) rotate(-1.6deg) scale(1.16); } 55% { transform: translate(-22px, -36px) rotate(11deg); } }
+@keyframes snl-rail { from { transform: scaleX(0.4); opacity: 0; } }
+
+.snl-still-pair { width: 104px; height: 88px; flex: none; display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .snl-banner, .snl-banner::after, .snl-turn, .snl-back, .snl-turn[data-feedback="wrong"], .snl-box, .snl-box * { animation: none !important; }
+  .snl-banner::after { display: none; }
+  .snl-ring { animation: none; }
+  .snl-box:not([data-still]) .snl-box-banner span { animation: none; }
+}

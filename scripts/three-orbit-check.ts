@@ -19,7 +19,7 @@
  */
 import { readFileSync } from "node:fs";
 import { PerspectiveCamera, Scene, InstancedMesh, Matrix4, Vector3, Mesh, type Object3D } from "three";
-import { FP, ORBIT_EIGHT, ORBIT_INPUT_TAP, ORBIT_REV_CHASE, ORBIT_TOTAL, orbitLobes } from "../src/lib/arcade/orbit";
+import { FP, ORBIT_EIGHT, ORBIT_INPUT_TAP, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT, ORBIT_TOTAL, orbitLobes } from "../src/lib/arcade/orbit";
 import { orbitRev3Game, orbitStartForPuzzle, ORBIT_DUST_R, ORBIT_HOLE_R, ORBIT_MOON_R, type OrbitRev3State } from "../src/lib/arcade/orbitRev3";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { ORBIT_LADDER_BANKS } from "../src/lib/duel/orbitRev3Course.server";
@@ -31,7 +31,10 @@ import { rigMemory } from "../src/lib/three/rig";
 import { orbitViewOn } from "../src/lib/three/games/orbit3d";
 import { orbit3dCamera, orbit3dFocus, orbit3dPlanetBodies, orbit3dRocketPoints, orbit3dRocketToScene, orbit3dWant, ORBIT3D_FOCUS_DOWN, ORBIT3D_ROCKET_R } from "../src/lib/three/games/orbit3dLayout";
 import { orbit3dFuelBox } from "../src/lib/arcade/orbit3dHud.renderer";
+import { setDealPin } from "../src/lib/duel/dealEra";
+import { ORBIT_RACE_BANK } from "../src/lib/duel/orbitRaceBank.server";
 import { dealAt } from "./level-tune";
+import { orbitRacePuzzle, orbitRaceWitness } from "./orbit-race-deal";
 import { encodeEvents, type OrbitEv } from "./orbit-lost-legacy-record";
 
 let failed = 0;
@@ -46,12 +49,17 @@ const ARENA = (h: number) => h - 117;
 
 type Deal = { level: Level; seed: number; puzzle: PuzzleData; taps: number[] };
 const DEALS: Deal[] = [];
+setDealPin("orbitPreRace", true);
 for (const l of LEVELS) {
   const dealt = dealAt("orbit", l, 0) as unknown as Record<string, unknown>;
   for (const e of ORBIT_LADDER_BANKS[l]) {
     DEALS.push({ level: l, seed: e.seed, taps: e.taps, puzzle: { ...dealt, seed: e.seed, planets: e.planets, holes: e.holes, extras: e.extras } as unknown as PuzzleData });
   }
 }
+setDealPin("orbitPreRace", false);
+// orbitRev 20 (the race to the sun, 22 Dec 2026): dealt courses with their planned runs.
+for (const l of LEVELS)
+  ORBIT_RACE_BANK[l].slice(0, 4).forEach((row, n) => DEALS.push({ level: l, seed: n + 1, taps: orbitRaceWitness()[l][n]!, puzzle: orbitRacePuzzle(row, l, n + 1) as PuzzleData }));
 const startOf = (d: Deal): OrbitRev3State => orbitStartForPuzzle(d.puzzle)!(d.seed) as OrbitRev3State;
 
 /* 1. Projection and framing. */
@@ -206,7 +214,7 @@ function sceneBounds(scene: Object3D, s: OrbitRev3State): string[] {
   const gate = readFileSync("src/lib/three/gate.ts", "utf8");
   ok(/orbit: \(\) => import\("@\/lib\/three\/games\/orbit3d"\)/.test(gate), "4a: Orbit's view (with three.js) is a dynamic import from gate.ts");
   ok(!/from\s+["']three(\/[^"']*)?["']/.test(readFileSync("src/lib/three/games/orbit3dLayout.ts", "utf8")) && !/from\s+["']three(\/[^"']*)?["']/.test(readFileSync("src/lib/arcade/orbit3dHud.renderer.ts", "utf8")), "4b: orbit3dLayout.ts and the HUD never import three.js");
-  ok(/view3d=\{data\?\.orbitRev === ORBIT_REV_CHASE \? "orbit" : undefined\}/.test(readFileSync("src/puzzles/orbit.tsx", "utf8")) && ORBIT_REV_CHASE === 19, "4c: the stage asks for Orbit's view only on orbitRev 19");
+  ok(/view3d=\{data\?\.orbitRev === ORBIT_REV_CHASE \|\| race \? "orbit" : undefined\}/.test(readFileSync("src/puzzles/orbit.tsx", "utf8")) && ORBIT_REV_CHASE === 19 && ORBIT_REV_RACE === 20 && ORBIT_REV_CRAFT === 21, "4c: the stage asks for Orbit's view only on orbitRev 19, 20 and 21");
 }
 
 console.log(failed ? `FAIL three-orbit-check: ${failed} failed` : "PASS three-orbit-check");

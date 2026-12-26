@@ -210,9 +210,11 @@ export function judgeWindow(type: ActionDemoType, puzzle: PuzzleData, raw: strin
     need(s.hits === 0, "a hit in the window");
     need(moments.inputs! >= 6, `only ${moments.inputs} leaps`);
   } else if (type === "bastion") {
-    Object.assign(moments, { base: s.base, armour: s.destroyedHp ?? 0, weakSpots: s.weak ?? 0, fastReloads: s.fast ?? 0 });
+    // bastionRev 8 (River Valley, 22 Dec 2026): the base has health (100 whole); before it, a count of hits left.
+    const valley = s.rev >= 8;
+    Object.assign(moments, { base: valley ? s.health : s.base, armour: s.destroyedHp ?? 0, ...(valley ? { kills: s.kills ?? 0 } : { weakSpots: s.weak ?? 0 }), fastReloads: s.fast ?? 0 });
     // bastionRev 4 (the levels): the dealt level's whole base (Normal's 4; rev 3's 3).
-    need(s.base === (s.rev >= 4 ? 4 : 3), "a base hit in the window");
+    need(valley ? s.health === 100 : s.base === (s.rev >= 4 ? 4 : 3), "a base hit in the window");
     need((s.destroyedHp ?? 0) >= 4, `only ${s.destroyedHp ?? 0} armour destroyed`);
   } else if (type === "skyline") {
     Object.assign(moments, { floors: s.placed ?? 0, perfects: s.perfects ?? 0, livesLost: s.livesLost ?? 0 });

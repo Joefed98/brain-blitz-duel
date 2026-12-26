@@ -12,7 +12,9 @@
 import { latestTapMs, type Graded } from "../grade";
 import {
   BLUEPRINT_MISSED_CHECK,
+  blueprintCheckedRules,
   blueprintTimeLimitMs,
+  blueprintViewShare,
   decodeBlueprintLog,
   isBlueprintPuzzle,
   replayBlueprint,
@@ -20,7 +22,7 @@ import {
   type BlueprintReplay,
 } from "../blueprint";
 import type { PuzzleType } from "../types";
-import { BLUEPRINT_CUBES_MAX, BLUEPRINT_EARLY_MAX, BLUEPRINT_SHARE_MAX, BLUEPRINT_SPEED_MAX } from "./blueprintRules";
+import { BLUEPRINT_CHECKED_MAX, BLUEPRINT_CUBES_MAX, BLUEPRINT_EARLY_MAX, BLUEPRINT_SHARE_MAX, BLUEPRINT_SPEED_MAX } from "./blueprintRules";
 import type { StandardGame } from "./grade.server";
 import { parPoints, speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./shape";
 
@@ -43,12 +45,13 @@ export function gradeBlueprintLog(p: BlueprintPuzzleData, answer: string, latest
   const cubes = r.heights.reduce((a, b) => a + b, 0);
   let s: StandardScore;
   let penalty = 0;
+  const checked = blueprintCheckedRules(p);
   if (r.finished) {
     let speed = speedPoints(BLUEPRINT_SPEED_MAX, limit - (r.finishMs ?? limit), limit, p.fullByMs);
     let bonus = parPoints(BLUEPRINT_CUBES_MAX, cubes, p.par, 2 * p.par);
     speed = Math.round(speed);
     bonus = Math.round(bonus);
-    let owed = p.live ? 0 : r.missed * BLUEPRINT_MISSED_CHECK;
+    let owed = p.live || checked ? 0 : r.missed * BLUEPRINT_MISSED_CHECK;
     const fromSpeed = Math.min(owed, speed);
     speed -= fromSpeed;
     owed -= fromSpeed;
@@ -56,6 +59,9 @@ export function gradeBlueprintLog(p: BlueprintPuzzleData, answer: string, latest
     bonus -= fromBonus;
     penalty = fromSpeed + fromBonus;
     s = standardFinish({ speed, bonus, measure: "par" });
+  } else if (checked) {
+    const last = r.checks[r.checks.length - 1];
+    s = standardUnfinished(last ? BLUEPRINT_CHECKED_MAX * blueprintViewShare(last.heights, p) : 0);
   } else {
     const early = r.bestMs === null ? 0 : BLUEPRINT_EARLY_MAX * Math.max(0, 1 - Math.min(limit, Math.max(0, r.bestMs)) / limit);
     s = standardUnfinished(r.bestShare > 0 ? BLUEPRINT_SHARE_MAX * r.bestShare + early : 0);
@@ -77,7 +83,7 @@ function blueprintFacts(p: BlueprintPuzzleData, g: BlueprintGrade): Record<strin
     penalty: g.penalty,
     lamp: r.lamp,
     heights: r.heights.join(""),
-    share: Math.round(r.bestShare * 1000) / 1000,
+    share: Math.round((blueprintCheckedRules(p) && !r.finished ? (r.checks.length ? blueprintViewShare(r.checks[r.checks.length - 1]!.heights, p) : 0) : r.bestShare) * 1000) / 1000,
     inputs: g.inputs,
   };
 }

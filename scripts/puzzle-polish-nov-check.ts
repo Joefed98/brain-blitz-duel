@@ -59,6 +59,13 @@ import { median } from "./standard-lib";
 import type { EquationPuzzleData, MazePuzzleData, Operator, PuzzleData } from "../src/lib/duel/types";
 import { pinPreNumberOverhaul } from "../src/lib/duel/numberOverhaul";
 import { pinPreD3Maze } from "../src/lib/duel/d3Attention";
+import { setDealPin } from "../src/lib/duel/dealEra";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
+pinPrePatternDec22(true);
+// Labyrinth's agreed gameplay (22 Dec 2026, attentionPlay/) has its own check too, and its own help.
+setDealPin("preAttentionPlay", true);
 
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Number overhaul): written for Operator gapsRev 1,
 // so it deals the stamps before the overhaul (gapsRev 2 is proved by number-overhaul-equation-pyramid-check).

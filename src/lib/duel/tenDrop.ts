@@ -8,6 +8,7 @@ import {
   tenDropCheckpoint,
   tenDropGame,
   tenDropInit,
+  tdStreamScore,
   tdTargetsOf,
   type TenDropStage,
   TD_CHECKPOINT_FIELDS,
@@ -18,6 +19,7 @@ import {
   type TenDropCheckpoint,
   type TenDropState,
 } from "@/lib/arcade/tenDrop";
+import type { TenDropLevelStage, TenDropPuzzleData } from "./types";
 import {
   checkInputEvents,
   decodeInputEvents,
@@ -68,6 +70,11 @@ export function decodeTenDropRun(raw: string): TenDropRun {
   };
 }
 
+/** A stored round's own stages: a level's, or tenRev 9's Normal (none on Normal before it). */
+export function tenStagesOf(p: Pick<TenDropPuzzleData, "tenLevel" | "tenStages">): TenDropLevelStage[] | undefined {
+  return p.tenLevel?.stages ?? p.tenStages;
+}
+
 export interface TenDropResult {
   cleared: number;
   resets: number;
@@ -86,8 +93,20 @@ export interface TenDropResult {
   checkpoints: TenDropCheckpoint[];
   /** tenRev 4: tens made by the gold tile (absent on older revisions). */
   goldTens?: number;
+  /** tenRev 9: the actions, the clears among them and the two bonus parts (absent on older revisions). */
+  actions?: number;
+  clears?: number;
+  parTiles?: number;
+  speedPoints?: number;
+  efficiencyPoints?: number;
   reason?: string;
   state: TenDropState;
+}
+
+function streamParts(state: TenDropState): Partial<TenDropResult> {
+  if (state.actions === undefined) return {};
+  const parts = tdStreamScore(state);
+  return { actions: state.actions, clears: state.clears ?? 0, parTiles: parts.parTiles, speedPoints: parts.speed, efficiencyPoints: parts.efficiency };
 }
 
 /** The single place a Ten Drop score is worked out. */
@@ -141,6 +160,7 @@ export function replayTenDropRun(seed: number, raw: string, scoreRev?: number, s
     replayTick: reached,
     checkpoints: serverCheckpoints,
     ...(state.goldTens !== undefined ? { goldTens: state.goldTens } : {}),
+    ...streamParts(state),
     state,
   };
   if (check.reason) result.reason = check.reason;

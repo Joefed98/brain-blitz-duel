@@ -5,6 +5,49 @@ throws, winds, slides, narrowing, far buckets on throws 1–6, hoops over them, 
 60 % far bucket and close misses), with one change to the deal (exactly three hoops, below) and a new score.
 
 
+## Natural controls (binRev 12, 23 Dec 2026)
+
+From `docs/gameplay/games/bintoss.md`. Rooms deal binRev 12 at every level; binRev 11 and older rounds replay and score as
+before (`sports-2-controls-legacy-check`). The same booth, items, flight and scoring as binRev 11 (`src/lib/arcade/swish10.ts`,
+`rev` 12), replay `replayBinTossRun(seed, raw, 12, level, swCalls)`, stage `SwishFlickStage` (`src/puzzles/binToss.tsx`).
+
+- **Call:** tap the objects in the world, in order. **Throw:** flick the ball. No aim line, no Call switch.
+- **Log:** one entry a throw, kind 4: `a` the flick's direction on the screen (65536ths, 0 straight up), `b` its speed (1/1000
+  play-area widths a second), `c` the call. The sim turns it into the throw (`sw12Throw`, integers): the ball comes down
+  where the flick pointed on the screen, at a distance that goes with the speed's 3/8 power.
+- The flick is read over the finger's last 80 ms (`src/lib/arcade/flick.ts`), on the pointer events' own times.
+- **Only calls a person can flick are offered** (`scripts/sports-controls/swish-routes.ts`): the flicks the level's `room`
+  either side in direction and speed sink it too, and on a moving set-up 4 ticks early or late.
+- Levels (`SW12_LEVELS`): binRev 11's objects and movement, with a margin that narrows each level.
+- Proved deal: `src/lib/duel/swishDealV12.server.ts` (`bun scripts/sports-gameplay-deal.ts bintoss --set=controls`), no
+  flick sooner than 0.5 s after its ball is in hand.
+
+## The agreed gameplay (binRev 11, 22 Dec 2026)
+
+From `docs/gameplay/games/bintoss.md`. Rooms deal binRev 11 at every level; binRev 10 and older rounds replay and score as
+before (`sports-gameplay-legacy-check`, `comebacks-legacy-check`). The same booth, items, flight and drag as binRev 10
+(`src/lib/arcade/swish10.ts`, `rev` 11), replay `replayBinTossRun(seed, raw, 11, level, swCalls)`.
+
+- **Each basket pays once, for its route** (`SW11_POINTS`): straight in 10, off an item with no call 15, off the called
+  item 20, off the two called in order 25, a call not met 10, a miss 0; held to 200. No bank points, glass doubling or
+  all-ten award. One part, `core` 200.
+- **Only calls that can be sunk are offered.** The deal stamps each throw's calls (`swCalls`, a number a throw): a call is
+  kept when some throw sinks it with room to spare each way, on moving set-ups at two or more of five timings
+  (`scripts/sports-gameplay/swish-routes.ts`). At most one two-item call a throw.
+- Glass cracks on its first bank and breaks on its second, as before.
+- The run ends at 200, after the tenth throw, or at 60 s; a ball already thrown is played out and counts.
+- Levels (`SW11_LEVELS`): Easy one still item, the long guide. Normal two items: two still throws, two with a moving item,
+  two with the moving bucket, then four with a two-item call. Hard three items and two of those three at once, a short
+  guide. Expert all three on every throw, no guide.
+- Proved deal: `src/lib/duel/swishDealV11.server.ts` (`bun scripts/sports-gameplay-deal.ts bintoss`), no throw sooner than
+  0.25 s after its ball is in hand.
+
+| Part    | Max | How it pays                                                    |
+| ------- | --: | -------------------------------------------------------------- |
+| Baskets | 200 | each basket's route, added up and held to 200                   |
+
+A throw through the fan's stream counts as off the fan, as on binRev 10.
+
 ## Swish's comeback (binRev 10, 18 Dec 2026)
 
 Swish came back to rooms on 18 Dec 2026 (comebacks build 1, Joe's signed gallery round 2,

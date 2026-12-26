@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
-import { MEDIA_DIRS } from "../src/lib/offline/assets";
+import { MEDIA_DIRS, isLazyMedia } from "../src/lib/offline/assets";
 import { awaitingWiringPaths, lazyMediaPaths, offlineWorkerSource } from "../src/lib/offline/swPlugin";
 import { soundBatchRows } from "../src/lib/offline/soundBatches";
 import { KEPT_UNUSED_SOUNDS, KEPT_UNUSED_URLS } from "../src/lib/fx/keptUnusedSounds";
@@ -172,8 +172,11 @@ const lazyIdentity = realConfig.lazyMedia.filter((p) => p.startsWith("/identity/
 const retiredSports = ["/sounds/music_homerun.mp3", "/sounds/music_freekick.mp3"];
 check(retiredSports.every(p => realConfig.lazyMedia.includes(p) && !realConfig.media.includes(p) &&
   !lazyReal.includes(p) && typeof realConfig.mediaHash[p] === "string"), "both retired sports tracks are hashed for on-demand playback");
-check(realConfig.lazyMedia.length === lazyReal.length + lazyIdentity.length + retiredSports.length,
-  "only archived sounds, identity art and the two named retired sports tracks are lazy");
+// Changed with Joe's approval, 25 Dec 2026: and the folders and worn cosmetics assets.ts names (isLazyMedia): 3D models, shop and
+// tournament pictures, Letterfall's words.
+const lazyArt = realConfig.lazyMedia.filter((p) => !p.startsWith("/identity/") && isLazyMedia(p));
+check(realConfig.lazyMedia.length === lazyReal.length + lazyIdentity.length + retiredSports.length + lazyArt.length,
+  "only archived sounds, identity art, the two named retired sports tracks and the art assets.ts names are lazy");
 check(
   lazyIdentity.length > 0 && lazyIdentity.every((p) => !realConfig.media.includes(p) && typeof realConfig.mediaHash[p] === "string"),
   `the identity art (${lazyIdentity.length} files) is lazy with a hash, none of it in the install download`,

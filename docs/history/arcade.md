@@ -1451,3 +1451,281 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+
+## Cards & Board gameplay build (22 Dec 2026, from `docs/gameplay/`)
+
+- **Rummy Rush `rummyRev` 2**: Combined cards 140 (20 each) and Turn par 60 (out only, 5 less a turn over); no speed or
+  going-out part. Either pile and the groups shown at every level, no draw recommended, Easy alone opening with a triple.
+  Its own 200 deals a level, par set by careful play that never sees the stock (`scripts/rummy-panel.ts`). Pin
+  `rummyPrePar` deals rummyRev 1 for its older checks. Check: rummy-par-check. Page: `docs/arcade-standard/rummy.md`.
+- **Five Hands `fiveHandsRev` 5**: the draft. One of two cards a turn into any empty square of a grid with five cards on its
+  diagonal, the next pair shown, the discards kept; complete rows plus one column, capped at 200, no multiplier, one hands
+  table at every level, 120/90/75/60 s. 200 proved decks a level (`scripts/fivehands-draft-decks.ts`), sorted by what
+  careful play makes of them; every one reaches 200, so the standard's named exception now covers the older stamps only.
+  Practice's reveal offers "Same deal again", graded and never counted (`practiceSameDeal.ts`). The archived intro demo
+  (fiveHandsRev 4) no longer shows: the intro has its still until one is recorded. Pin `fivehandsPreDraft`. Check:
+  fivehands-draft-check. Page: `docs/arcade-standard/fivehands.md`.
+- **Free Cell `freecellRev` 8**: one set of costs at every level (a move, a group, an Undo and a Reset are one move each, no
+  limits; moves home by themselves and refused taps free). Cards home 130, Efficiency 50 (full through par, 0 at 1.5 × par)
+  and Speed 20, the last two for a finish only. Hints are drawn in Practice alone and are no longer an input; a press on a run
+  previews the free cells it needs. Same deals as rev 7. Pin `freecellPreCosts`. Check: freecell-costs-check. Page:
+  `docs/arcade-standard/freecell.md`.
+- **Summit `tripeaksRev` 8**: one card a game can be parked and played back; covered cards and the next stock card can be read.
+  Cards 140, Longest run 30, Stock par 30 (a clear only, 3 off a draw over); no speed, Overcharge, undo or hints. Each level has
+  its own 200 deals, the par the proved fewest draws with a run of ten in the same line. Pin `tripeaksPrePark`. Check:
+  summit-park-check. Page: `docs/arcade-standard/tripeaks.md`.
+- **Mahjong Solitaire `mahjongRev` 6**: bridges hold down two or three tiles each until their keystone pair is taken; holding the
+  second tile of a pair previews what it would free. Pairs 160, Speed 40; no Shuffle, no Overcharge, hints on Easy alone, Undo and
+  Reset free. Each level has its own 200 deals. Pin `mahjongPreBridges`. Check: `mahjong-bridges-check`.
+
+## The Joulz games' agreed gameplay (22 Dec 2026)
+
+Built from the signed pages in `docs/gameplay/games/`, gameplay only (the look is redrawn later on its own branch). Each
+game's older stamp replays and scores as before, proved on runs recorded before any change
+(`scripts/fixtures/<type>-rev1-runs.json`, frozen; `scripts/joulz-rev1-lib.ts`). None of these games had Overcharge.
+
+- **The Storm, `stormRev` 2** (`docs/arcade-standard/storm.md`): survival 140, gold cells 40, untouched 20; no points for a
+  close call (still shown and heard). A round places on verified survival, then score, then a draw
+  (`src/lib/duel/roundRank.ts`). The other players' sparks, an "N left" count, and Follow for a struck-down player.
+- **Charge & Bank, `bankRev` 2** (`docs/arcade-standard/chargebank.md`): CHARGE pressed in time with a closing ring, every
+  warning three lights with chevrons that say real or false from the first, the last surge always real and on the buzzer,
+  one scoring measure (energy secured) against the deal's own target. The live packet gained `rk`, points at risk, for the TV.
+- **Circuit Duel, `circuitRev` 2** (`docs/arcade-standard/circuit.md`): Overdrive earns nothing itself; Fresh wire 150, Best
+  streak 30, Sparks retained 20. The run is circuitRev 1's, move for move.
+- **The Divide, `divideRev` 2** (`docs/arcade-standard/divide.md`): a capture joins the chain only when it goes three cells
+  clear of your land, corners included, and claims 34; a shallow one leaves the chain and its timer alone. The two rings of starting land became a
+  thin rail and the open field grew from 480 to 680 cells.
+- **The Reactor, `reactorRev` 2** (`docs/arcade-standard/reactor.md`): Peak Demand, three ten-second periods (15 s, 32 s and 50 s to
+  the buzzer, each announced five seconds before). Output doubles only then, with power in the gold stripe and every system in
+  range; the all-round stripe bonus is gone. Dealt from 120 seeds a level proved by a two-thumb player.
+
+## The Strategy gameplay build (22 Dec 2026, branch `claude/arcade-strategy-gameplay`)
+
+The agreed gameplay changes for "Arcade · Strategy" (`docs/gameplay/README.md`). Gameplay only: anything new is drawn
+plainly, for the later look build. Each game deals proved seeds or courses built by its own `scripts/*-deal.ts` on
+`scripts/strategy-deal-lib.ts`, and rounds its score once with `stdRoundOnce` (`src/lib/arcade/arcadeStandard.ts`).
+
+- **Gemstone `matchupRev` 16** (Stage 1: planned refills; pin `matchupPreRefill`): a 7 × 8 board with the next gems shown
+  above it, chests, two-hit ice, stones at Hard and Expert, specials only from the swap's own shape. Goals 65, treasure 65,
+  gems 40, refills 30. Overcharge removed. `docs/arcade-standard/matchup.md`, gemstone-queue-check.
+- **Coral Pop `bubbleRev` 16** (Stage 1: coral roots; pin `bubblePreRoots`): three sections that hang from coral roots, a
+  cut root drops all it alone held, linked sections at Hard and Expert, the loaded and next bubbles swap, and rings show
+  what a shot would clear. Bubbles 120, treasure 60, shots 20. Overcharge, special bubbles, bank-shot and combo points
+  removed. `docs/arcade-standard/bubble.md`, coral-roots-check.
+- **Rainbow Bridge `inkRev` 19** (Stage 1: flexible ink; pin `inkPreFlex`): one rule for the bounce (how far the coin lands
+  from a held point of the ink), anchors, a dashed preview of the bend, 60 proved courses a level and their mirrors. Coins
+  120, ink 50, speed 30. Bouncing clouds, clovers and trick shots removed. `docs/arcade-standard/inkbridge.md`,
+  ink-flex-check.
+- **Tilt `tiltRev` 15** (pressure plates; pin `tiltPrePlates`): at Hard and Expert one marble rests in a shallow dish to
+  open a gate for the other, and the gate locks open once it is through; new Hard and Expert mazes with precision,
+  coordination and cooperation layouts. Easy and Normal keep tiltRev 14's mazes. Mazes 170, par times 30; the clean run and
+  speed points removed. `docs/arcade-standard/tilt.md`, tilt-plates-check.
+- **Outpost `outpostRev` 2** (Stage 1: The Crossing; pin `outpostPreCrossing`): one map of two roads that meet, four socket
+  sets a level, themed waves, six upgrade paths that always act (Arc jumps, Lance pierces, Glacier holds more for longer,
+  Shatter doubles damage, Cluster three blasts, Skyburst hits flyers), and early waves that score only on a real overlap.
+  Enemies 120, hearts kept 40, early waves 40; the coins part removed. Timing the specials still scores no better than firing
+  at once. `docs/arcade-standard/outpost.md`, outpost-crossing-check.
+
+## The gameplay record: Arcade · Retro (22 Dec 2026)
+
+The rules Joe agreed in `docs/gameplay/` built one game at a time, gameplay only; the look comes later.
+
+- **Gold Rush** `goldrushRev` 2: one cave under a surface depot, 90 s, only banked value scores (Banked 200); TNT with a
+  3 s fuse, falling rocks and gems, damage and emergency recovery. A new sim (`goldrush2.ts`) beside revision 1's, which
+  replays unchanged; era pin `goldrushPreDepot`. 480 dealt caves, 200 proved on each. `docs/arcade-standard/goldrush.md`.
+  **`goldrushRev` 3** (23 Dec 2026, the deep dig, Joe's yes): caves 60, 80, 90 and 100 rows deep, about half the finds, worth 2,
+  6, 15 and 30 and kept apart, four layers of ground that dig in 12, 18, 28 and 40 ticks; the depth shown as "43 of 80", as
+  four kinds of earth and on a side gauge; the hero a spiral-drill digger. No fuel. The same sim on its own numbers; era pin
+  `goldrushPreDeep`; 480 dealt caves, 200 proved on each. Played by flicks (Joe, 22 and 23 Dec 2026; mapping only,
+  `goldrushSwipe.ts`), with the four-way pad as a choice in Settings; 200 proved on all 480 at a swipe's pace too.
+- **Touchdown** `touchdownRev` 2: five pads on one tank at every level, no steadying, landings graded on centring, lean,
+  sideways and fall speed, a crash returns to the approach (Landings 100, Precision 60, Efficiency 20, Speed 20). Gated in
+  revision 1's sim, which replays unchanged; era pin `touchdownPreOneTank`. 480 dealt courses, 200 and a recovery proved
+  on each. `docs/arcade-standard/touchdown.md`.
+- **Blockzone** `blockfallRev` 6: connected groups fall together after a clear and can clear again, Hold is back, Hard and
+  Expert start with blocks in the well, and one part pays the rows (3, 7, 12 or 18; a cascade row 4, the extras up to 15).
+  No Overcharge, no points for pieces placed or a low stack. Gated in the same sim; era pin `blockfallPreCascade`. 480
+  dealt seeds, 200 proved on each within the human limits. `docs/arcade-standard/blockfall.md`.
+- **Breaker** `brkRev` 16: a settled paddle sends the ball back charged (through three standard bricks, or double on a
+  tougher one), powers are caught and stored, a lost last ball costs a life and the store; bricks take 1 to 4 hits (Bricks
+  180, Wall cleared 10, Speed 10). No Fireball, no Overcharge. Its own init and step at the end of `breaker.ts`; era pin
+  `breakerPreCharge`; 480 dealt walls, 200 proved on each. `docs/arcade-standard/breaker.md`.
+- **Hover** `hoverRev` 16: a flight race over a fixed course: lights and a flying start, barriers that ask for rising,
+  falling or level flight, forks, currents, one stored boost, shields and stalls (Distance 150, Speed 50). No stars, no
+  Overcharge, no contact that ends a run. Its own sim `hoverRace.ts`; era pin `hoverPreRace`; 480 dealt courses, 200 proved
+  on each. `docs/arcade-standard/hover.md`.
+
+## The gameplay build, Retro second half (22 Dec 2026)
+
+Six Retro games rebuilt from `docs/gameplay/games/`, each on its next stamp, older stamps untouched. Each game's page in
+`docs/arcade-standard/` has the rules, parts, Trial numbers and proof: Spacewalk `crossRev 18` (the cargo run; pin
+`crossPreCargo`), Wavefront `wavRev 19` (linked leaders; `wavPreFleet`), Rally `rallyRev 17` (setups and finishes;
+`rallyPreAttack`), Fission `burstRev 18` (splits and fusions; `burstPreFusion`), Tempo `beatRev 16` (tracks and choices;
+`beatPreSong`), Pinball `pinRev 11` (the calls; `pinballPreCalls`). None has Overcharge. Trial numbers are in one
+`…Tuning.ts` file a game. Intro demos recorded on older stamps are refused until re-recorded.
+- **The agreed gameplay, Arcade · Sports** (22 Dec 2026, `docs/gameplay/README.md`, one page a game): each game on its next
+  stamp, gameplay only (the look comes later). Shared tools: one era pin `sportsPreGameplay` (`dealEra.ts`) deals every
+  Sports game on the stamp before; `scripts/sports-gameplay/<type>.ts` (each game's proof), `sports-gameplay-deal.ts` (proved
+  deals), `sports-gameplay-check`, and `sports-gameplay-legacy-check` (604 runs recorded on main 73e2e2bc before the build).
+  - Ringer `alleyRollRev` 4: the balls' values summed to 200, no dead panels, reversals and pulsing lanes from Normal
+    (`docs/arcade-standard/alleyroll.md`).
+  - Swish `binRev` 11: each basket pays once for its route (10 / 15 / 20 / 25), only calls proved possible are offered,
+    Normal brings in moving items, the moving bucket and two-item calls one at a time (`docs/arcade-standard/bintoss.md`).
+  - Flightpath `bullRev` 11: rings × 1.5 and 2 an X, no hoops or calm ends, overholding widens the sway, a recap after each
+    set, wind, gusts and the moving boss brought in a set at a time on Normal (`docs/arcade-standard/bullseye.md`).
+  - Curl Champ `curlRev` 6: two reds at the start and three thrown at every level, the clock stopped during red throws, the
+    best six deliveries plus the final house (`docs/arcade-standard/curling.md`).
+  - Downhill `downhillRev` 2: a race on the adjusted time, a second for a missed gate, splits and a personal best, linked
+    gates from Normal, no gold flags (`docs/arcade-standard/downhill.md`).
+  - Top Bins `freekickRev` 9: 16 a goal and 10 for each of the first four into either top corner, a keeper who reads every
+    shot that reached the goal, wind, a late jumper and a closing defender from Normal (`docs/arcade-standard/freekick.md`).
+
+**The agreed gameplay decisions: six Sports games (22 Dec 2026).** `docs/gameplay/games/<type>.md`, gameplay only (the
+look follows on its own branch). Every older stamp replays and scores as before: sports-six-legacy-check regrades 208 runs
+recorded on main before the first change. None of the six had the shared Overcharge.
+
+- **Home Run homerunRev 8**: runs 150 (15 each) and hits or walks 50 (5 each) are the whole score; Normal brings in every
+  pitch, the shifts, the low arm slot and the wall catch; the innings also ends once both parts are full; Practice can play
+  a pitch again. Own proved deal (`homerunDealV8.server.ts`: Power alone and Contact alone both reach 200 on all 480
+  seeds). Pin `homerunPreV8`.
+- **Crazy Golf golfRev 6**: 24 a hole and 16 for its target (4 less a stroke over); no speed, shortcut or hazard points. The
+  ground pulls the same at every level; Hard and Expert tighten the landing pads instead. A new proved hole bank, and a Normal
+  course holds every surface, obstacle and shortcut. Pin `minigolfPreAgreed`.
+- **Cue Ball poolRev 8**: your balls 140 (Easy five at 28), the black 30 and Position 30, 6 for each clean pot that leaves
+  any clear next pot; no zones, pots in a row or speed. Fouls 5 / 10 / 10 / 15; tighter tables and a shorter aim line by
+  level. A shot already played at the buzzer counts. Own proved banks, 60 a level (`poolBankV8.server.ts`). Pin
+  `poolPreAgreed`.
+- **Puck Rush puckRev 2**: goals 150, accuracy 30 (shots scored, weighted by progress), speed 20; nothing for beating the
+  read. Each serve carries its own obstacles, so Normal teaches the pillar and the sliding bar apart before Hard and
+  Expert combine them. A rebound is ringed from the tick it can be shot. A shot on its way at the buzzer counts. Pin
+  `puckrushPreAgreed`.
+- **Apex racingRev 6**: the race 150 (0 to 149 by course progress, 150 at the flag) and the finish time 50; no pace or clean
+  sector points. One push-to-pass a race on the pit straight, two seconds, ended by braking; a shorter, narrower lane on each
+  circuit (Park cut, Dockside lane, Mountain tunnel); Hard and Expert's walls moved out so the lane can be driven. The seeds
+  are racingRev 5's. Pin `racingPreAgreed`.
+- **Slipstream slipstreamRev 2**: the race 150 (0 to 149 by distance, 150 at the line) and the finish time 50, full for
+  crossing before the fastest rival; nothing for rivals beaten, drafting or technique. Hard and Expert start with Normal's
+  energy, which moved almost nothing (the pack refills the tank within 5 s); drafting still decides the race. The final sprint
+  estimate is on the energy bar. Same seeds, proved again. Pin `slipstreamPreAgreed`.
+
+## Arcade · Action, the agreed gameplay changes (22 Dec 2026)
+
+Built from `docs/gameplay/games/<type>.md`, gameplay only (the look is a later batch). Before any sim changed, 180 runs of
+the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fixtures/action-gameplay-legacy.json.gz`);
+`action-gameplay-legacy-check` replays them, state by state and through the server, and is never re-recorded.
+
+- **Swerve, swerveRev 4** (`docs/arcade-standard/swerve.md`): the Lance's own press, orange rocks that explode, an iron
+  rock crossing in front of the Lance columns from Normal, the final storm from 45 s, targets of 150 shards, 30 near
+  misses and 24 Lance breaks (were 60, 20 and 10). Deal pin `swervePreLance`.
+- **Vertigo, vertigoRev 2** (`docs/arcade-standard/vertigo.md`): a race to the gate. The course splits and rejoins (a wide
+  longer road; a short narrow one with crumbling tiles, or a high bridge only a boosted hop reaches), a fall costs two
+  seconds and returns the Dart to the last checkpoint, gems only mark the line, and the score is 150 for the gate and 50
+  for speed. Placing uses the replay's own finish tick (`raceTime.ts`, shared by the later races), and the room's strip goes
+  on progress with no ghost (`courseProgress.ts`). Deal pin `vertigoPreRace`.
+- **Night Shift, shiftRev 2** (`docs/arcade-standard/nightshift.md`): the bank heist. A gold bar on a pedestal in place of the
+  battery; taking it unlocks the exit, moves the shutters and, 0.8 s later, turns on security lights that were shown
+  beforehand. Sentries, cameras, automatic doors and conveyors join the patrols; being spotted also resets the floor's
+  triggered security. The score's shape and the clocks are rev 1's (bars 30, escapes 60, speed 60, unseen 45, perfect
+  heist 5). Every floor is proved to have an unseen way out from any moment its gold can be taken. Deal pin
+  `shiftPreHeist`.
+- **High Rise, skylineRev 15** (`docs/arcade-standard/skyline.md`): the planned pairs. A narrow floor with steel supports on one
+  side is always followed by a wide one; landing it flush to the far edge lets the steel cover the bare roof, so the wide
+  floor keeps the tower's width. Five points a floor, 200 at 40 floors, where the run ends. Streak points, gold blocks,
+  rescue floors and Overcharge are gone. The practice challenges follow: "Gold top" becomes "Topping out" (all 40
+  floors) and "Skyscraper" is all 40 on Expert. Deal pin `skylinePrePairs`.
+- **Iron Wall, bastionRev 8** (`docs/arcade-standard/bastion.md`): stage 1, River Valley. Shells on the tracks stop a tank, on the
+  turret silence it, on the hull destroy it; roads bend, climb, cross a bridge and part at a junction, and a column held up
+  by a stopped tank finds another way after 4 s. The base has 100 health. Armour 150, base health 50 (only if the base
+  stands). Drones, jams, weak spots and Overcharge are gone. Drawn in 2D for now; the other three battlefields are stage 2.
+  Deal pin `bastionPreValley`.
+- **Moon Climb, ricoRev 9** (`docs/arcade-standard/ricochet.md`): a race to a summit (150 to 210 m by level). A crouch
+  builds while he slides and stops at full; quick leap or full crouch is the choice at every wall. Vines are climbed by
+  holding, sky lanterns stay in place and kick either way, a hit costs height and a second, nobody is out. Climb 150,
+  Speed 50. Scrolls, Flow, paid rides and Overcharge are gone. The practice challenges follow: "Scroll keeper" becomes
+  "Moonlit summit", "Lantern lift" is three rides, "Moonwalker" the summit on Hard. Deal pin `ricoPreRace`.
+- **Roofbound, flipRev 16** (`docs/arcade-standard/flip.md`): forty gates at one steady speed. The surface he jumps from sets
+  the crossing (stone, quick crystal, long rough rock, crumbling rock that breaks); twelve gates have a harder gold landing
+  beside a safe wall; a crash costs the gate and carries him on. Clean gates 160, Gold landings 40. Perfect landings, double
+  flips and the paid streak are gone. The practice challenges follow: "Double or nothing" becomes "Through the needle" (no
+  crash), "Sweet spot" becomes "Gold rush" (ten gold landings), "Flow rider" becomes "Cave runner" (two crashes at most on
+  Hard). Deal pin `flipPreCave`.
+- **Orbit, orbitRev 20** (`docs/arcade-standard/orbit.md`): a race to the sun over 40 planets. The charge builds while the
+  rocket circles and is the launch: soon and slow, or late, fast and far enough to pass a planet. A catch near the middle
+  turns and charges faster. Checkpoints are set by themselves every five planets; a crash or a missed flight goes back to
+  the last one after a short hold. Course 150, Speed 50. Stardust, fuel, first-lap bonuses, the checkpoint button, paid
+  slingshots and Overcharge are gone. The practice challenge "Stargazer" becomes two black holes on Hard. Deal pin
+  `orbitPreRace`.
+- **Grappler, swingRev 21** (`docs/arcade-standard/swing.md`): a race through one jungle, on fewer and unevenly spaced
+  vines. Seven kinds of challenge, among them a safe low vine or a longer, faster flight past it. The speed carries through
+  every catch; a fall or the pterodactyl goes back to the last vine held or the platform section's start. One steady camera,
+  no jumps. Course 150, Speed 50. Speed gates, dark runs, stalling vines, pars and the paid streak are gone. The practice
+  challenges follow: "Gatecrasher" becomes "Dry feet" (no fall), "Vine time" 24 vines in a row, "King of the swingers" the
+  line on Expert. Deal pin `swingPreRace`.
+
+## Meteor's bright tail and loops (22 Dec 2026)
+
+- **Meteor** `snakeRev` 18, the last game of the gameplay record's Retro round: the last 30 squares of the tail are bright and
+  may be crossed; a loop takes every star inside it, pays 1 more each and comes off the tail; the older tail, rocks and a
+  used-up recovery end the run. Edges, wormholes, captures and empty crossings restart the bright part. Stars 140, Gold
+  stars 40, Enclosed stars 20. No lanes, streaks, warp points or Overcharge. Its own sim `snakeLoops.ts`, trial numbers in
+  `snakeLoopsTuning.ts`; era pin `snakePreLoops`; 480 dealt seeds, 200 proved on each. `docs/arcade-standard/snake.md`.
+
+**Pinball's taller table (`pinRev 12`, 22 Dec 2026).** pinRev 11's rules, parts and physics on a 390 × 776 table that fills the
+play box of a 390 × 844 phone, with more open table between the slingshots and the drops and the eight objectives lit on the
+table itself (`docs/arcade-standard/pinball.md`; pin `pinballPreTall`; positions in `pinballTallTuning.ts`; proved by
+`pinball12-check`). The intro demo needs a pinRev 12 recording.
+
+**Vertigo: drag from anywhere and the ball (`vertigoRev 3`, 23 Dec 2026).** The bottom strip goes: a thumb anywhere on the play
+area steers at the strip's old rate, a tap hops, and a quick flick up (26 px in 150 ms) boosts, by the same thumb without
+lifting or by a second one (`src/lib/arcade/vertigoDrag.ts`, numbers `VG_DRAG`). The sim, input format and scoring are rev 2's;
+tilt is untouched. Rooms deal only courses with 200 proved by drag and at tilt's pace (`vertigoDealV3.server.ts`: 258 / 259 /
+253 / 219; pin `vertigoPreDrag`). On every stamp the hero is now a rolling, hopping ball (`vertigoBall.ts`, display only).
+Checked by `vertigo-drag-check`.
+
+**Pinball's plunger (`pinRev 13`, 23 Dec 2026).** Pull down and let go replaces the timed launch meter; how far it is pulled is the
+power, the half of the table the thumb lands on names the ramp (its half glows and its lamp lights, no words), and nothing launches by
+itself (`docs/arcade-standard/pinball.md`; pin `pinballPrePlunger`; Trial numbers in `pinballPlungerTuning.ts`; proved by
+`pinball13-check`). The intro demo needs a pinRev 13 recording.
+
+## Natural controls, four Sports games (23 Dec 2026)
+
+Joe's rule for every arcade game: the control is the action your hand would naturally make, input is felt on the same tick,
+things have weight, and you see the cause of everything. One era pin, `sportsPreControls`, deals the stamps before. Shared
+tools: `scripts/sports-controls/<type>.ts` (each game's proof), `sports-controls-check`, `sports-gameplay-deal.ts <type>
+--set=controls` (proved deals), `sports-2-controls-legacy-check` (224 runs recorded on the gameplay batch 3d55db2c before the
+build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by real touches).
+
+- **Downhill `downhillRev` 3**: a mountain 1,700 m long and 700 m high whose slope sets the speed, 40 to 60 gates on a 30 m
+  piste, a 120 s clock and 2 points a second over 25 s; a missed gate adds 2 s (at 1 s a shortcut sometimes paid); a small
+  lean keeps the tuck, and tilt steers while a finger pushes or tucks (`docs/arcade-standard/downhill.md`).
+- **Swish `binRev` 12**: tap the objects in the world to call them, flick the ball to throw it; no aim line or Call switch.
+  The log keeps the flick itself, softened in the sim, and every throw was dealt again so each call offered can be flicked
+  with a margin that narrows by level (`docs/arcade-standard/bintoss.md`).
+- **Top Bins `freekickRev` 10**: flick through the ball; where it is struck lifts or bends it. Real flight, a wall that jumps and a
+  keeper whose drawn body is what saves, a number 10 who runs up and strikes, and a low camera behind the ball
+  (`docs/arcade-standard/freekick.md`).
+- **Curl Champ `curlRev` 7**: one flowing delivery. The push up the ice sets the power and a hook the curl, the hero slides out and
+  lets go at the hog line, and strokes across the ice brush. The same inputs give curlRev 6's results
+  (`docs/arcade-standard/curling.md`).
+- **Two final cameras** (view only, no stamp): Downhill's tips down so the snow line sits in the top quarter and the slope fills
+  the middle; Curl Champ's is raised while aiming (the house over half the screen wide), then behind the thrower, then low
+  behind the running stone (`docs/arcade-standard/downhill.md`, `docs/arcade-standard/curling.md`).
+
+## The bigger Captain (24 Dec 2026)
+
+- **Grappler, swingRev 22** (`docs/arcade-standard/swing.md`): the body is a 44 px box (28), and rocks, trunks and rings give way
+  by exactly as much, so the same touches give the same race as swingRev 21. Deal pin `swingPreHero`.
+- **Moon Climb, ricoRev 10** (`docs/arcade-standard/ricochet.md`): the body is 44 by 52 px (26 by 52), and shurikens stand further
+  apart by as much. Deal pin `ricoPreHero`.
+- Both only so that he can be drawn nearer his signed size (`docs/build-dec-2026/hero-size/`); no rule, score or target
+  changed. `action-hero-check` proves both, and that the older stamps replay as recorded.
+
+## Orbit's bigger craft and the Action 3D views (24 Dec 2026)
+
+- **Orbit `orbitRev` 21**: the body 20 to 30 px, the craft drawn 24 to 34 px long; asteroids, moons, slingshot rings and belts give
+  way by the same 5 px a side and nothing else changes (`docs/arcade-standard/orbit.md`; pin `orbitPreCraft`; proved by
+  `orbit-craft-check`).
+- **Iron Wall and Orbit in 3D** (view only, no stamp): the signed mockups' own models, cut down (`scripts/three-art/action_models.py`),
+  under the 2D painter's own light layer (`bastionValley3d.ts`, `orbitSun3d.ts`). The painter lists each model's place and size
+  and leaves it out, so both views draw everything where the sim has it.
+- **Arcade playthrough audit** (24-25 Dec 2026, display only, no stamp): all 48 games played in the real app with the tools in `scripts/audit/playthrough/` (not checks); faults, pictures and what was left in `docs/audit-dec24/playthrough-arcade.md`.

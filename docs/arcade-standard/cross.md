@@ -1,4 +1,49 @@
-# Jaywalk on the arcade scoring standard (crossRev 10, 29 Oct 2026; crossRev 11, 3 Nov 2026)
+# Jaywalk on the arcade scoring standard (crossRev 10, 29 Oct 2026; crossRev 11, 3 Nov 2026; crossRev 18, 22 Dec 2026)
+
+## crossRev 18 (the cargo run, 22 Dec 2026)
+
+Every level deals **`crossRev 18`** (`CROSS_REV_CARGO`, `src/lib/arcade/crossCargo.ts`), built from
+`docs/gameplay/games/cross.md`. Five deliveries in 90 seconds, in the player's own order. The world, the walker, the hop and
+the controls are crossRev 17's; the rules are its own, so crossRev 17 and older are untouched (`crossPreCargo` deals 17).
+
+- **A journey:** three rows of traffic, the first safe deck (row 4), four rows of moving ships over open space (5–8), the
+  second safe deck (row 9), three more rows of traffic, then the five bays.
+- **Cargo:** every ship carries one bay's symbol, all five in turn along each row. The first ship boarded whose bay is still
+  open gives its cargo. It stays with the walker through transfers, hits and steps back until docked at its own bay; the last
+  hop works only into that bay. A finished bay stays lit and its ships are transport only.
+- **Hits:** traffic, or a ship row with no ship underneath, costs a life: back to the latest safe deck (the start pad before
+  the first) after a 1 s wait, cargo and progress kept, then 0.5 s in which traffic cannot hit. The clock never stops.
+- **Schedules:** each crossing's rows come from the seed and run from that crossing's own start, whatever was delivered before.
+- **The end:** the fifth delivery, the last life or the clock.
+
+| Part | Points |
+| --- | --- |
+| Deliveries (the core) | 20 each, 100 |
+| First deck | 5 a journey, 25 |
+| Second deck with cargo | 5 a journey, 25 |
+| Damage-free deliveries | 4 each, 20 |
+| Completion speed (all five only) | 30 at the level's par, falling to 0 at 90 s |
+
+No Overcharge, no streak, no transfer points and no charge for a hit beyond its damage-free 4. No route ghosts.
+
+**Trial numbers** are all in `src/lib/arcade/crossCargoTuning.ts`:
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Lives | 4 | 3 | 3 | 2 |
+| Ship rows | one deep ship | own ships, a new formation each crossing | the same, directions turned by the seed | the same |
+| Ships' speed / length | 85 % / 100 % | 100 % / 100 % | 112 % / 92 % | 122 % / 86 % |
+| Traffic (twelfths) | 5, 5, 6, 6, 7 | 7, 8, 9, 10, 10 | 9, 10, 11, 12, 12 | 11, 12, 12, 13, 13 |
+| Speed full by | 50 s | 48 s | 46 s | 44 s |
+
+**The proof** (`scripts/cross18-deal.ts`, `cross18-check`). Rooms deal 60 seeds a level. On each, a planner that looks for
+250 ms before setting off and leaves 200 ms between swipes docks at every bay on every crossing with that bay's ship first
+(so every delivery order works), the slowest order still fits the clock, every bay is docked within 24 s from the first deck
+whenever the walker sets off, and the quickest order scores exactly 200 through the server's replay. The planner knows the
+traffic ahead; it proves the deal is possible, not that it feels right.
+
+**Stored:** `timeLimitMs` 93,000 on the puzzle (stored rounds without it keep the type's 63 s). States add `cargo`, folded into
+the checkpoint checksum last. The intro demo needs a new recording (older demos play the older rules).
 
 ## crossRev 15 (Overcharge, stage 12 O2, 4 Dec 2026)
 

@@ -25,8 +25,10 @@ import {
   CROSS_KIND_ISLAND,
   CROSS_HOP_TICKS,
   CROSS_RUN_TICKS,
+  CROSS_PLAYER_R,
   type CrossState,
 } from "./cross";
+import { CROSS_CARGO_RUN_TICKS } from "./crossCargo";
 const WW = 390;
 const P = 3;
 const px = (ctx: C, x: number, y: number, w: number, h: number, c: string) => {
@@ -188,6 +190,31 @@ function astronaut(ctx: C, x: number, y: number, hop: number, riding: boolean) {
 const BAYS = 5,
   BAY_W = 52;
 const bayX = (i: number) => 22 + i * ((WW - 44 - BAY_W) / (BAYS - 1));
+/** crossRev 18: the five cargo symbols, each its own shape and colour (plain until the art pass). */
+const CARGO_COLOURS = ["#FFD45A", "#FF7AC6", "#7CDC6A", "#36E2F5", "#FF8750"] as const;
+function cargoSymbol(ctx: C, bay: number, x: number, y: number, r: number) {
+  ctx.beginPath();
+  if (bay === 0) ctx.arc(x, y, r, 0, Math.PI * 2);
+  else if (bay === 4) {
+    const t = r * 0.38;
+    ctx.rect(x - t, y - r, t * 2, r * 2);
+    ctx.rect(x - r, y - t, r * 2, t * 2);
+  } else {
+    const points = bay === 1 ? [[0, -1], [1, 0.85], [-1, 0.85]] : bay === 2 ? [[-0.9, -0.9], [0.9, -0.9], [0.9, 0.9], [-0.9, 0.9]] : [[0, -1.1], [0.85, 0], [0, 1.1], [-0.85, 0]];
+    points.forEach(([px, py], i) => (i ? ctx.lineTo(x + px! * r, y + py! * r) : ctx.moveTo(x + px! * r, y + py! * r)));
+    ctx.closePath();
+  }
+  ctx.fillStyle = CARGO_COLOURS[bay]!;
+  ctx.fill();
+}
+/** A symbol on a dark plate, so it reads on any hull. */
+function cargoPlate(ctx: C, bay: number, x: number, y: number, r = 8) {
+  ctx.fillStyle = "rgba(5,9,26,0.88)";
+  rr(ctx, x - r - 4, y - r - 4, r * 2 + 8, r * 2 + 8, 5);
+  ctx.fill();
+  cargoSymbol(ctx, bay, x, y, r);
+}
+
 export function drawDock(ctx: C, s: CrossState, size: { width: number; height: number }) {
   ctx.save();
   const scale = size.width / 390,
@@ -201,7 +228,9 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
     laneH = (WH - deckH - dockH) / ROWS;
   const rowY = (r: number) => (r === 0 ? WH - 30 : r > ROWS ? 74 : WH - 60 - (r - 0.5) * laneH);
   const win = crossSurvived(s),
-    ended = win || s.dead || s.tick >= CROSS_RUN_TICKS;
+    cargo = s.cargo,
+    runTicks = cargo ? CROSS_CARGO_RUN_TICKS : CROSS_RUN_TICKS,
+    ended = win || s.dead || s.tick >= runTicks;
   const docked = win || (s.tick < s.pauseUntil && s.tick - s.hitTick >= 60);
   const inBay = s.dock ?? 0;
   for (let r = 1; r <= ROWS; r++) {
@@ -263,6 +292,12 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
         freighter(ctx, 0, y, w, laneH * 0.7, t, r);
         ctx.restore();
       }
+      if (lane.syms) {
+        const bay = lane.syms[((Math.round((x - origin) / period) % 5) + 5) % 5]!;
+        ctx.globalAlpha = cargo!.bays & (1 << bay) ? 0.35 : 1;
+        cargoPlate(ctx, bay, x + w / 2, y, 7);
+        ctx.globalAlpha = 1;
+      }
     }
   }
   const deckY = WH - deckH;
@@ -292,7 +327,7 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
   for (let i = 0; i < BAYS; i++) {
     const bx = bayX(i),
       by = dockY + dockH / 2 - 52,
-      lit = docked && i === inBay;
+      lit = cargo ? !!(cargo.bays & (1 << i)) : docked && i === inBay;
     ctx.fillStyle = lit ? "rgba(255,212,90,0.3)" : "rgba(54,226,245,0.08)";
     rr(ctx, bx, by, BAY_W, 44, 6);
     ctx.fill();
@@ -310,6 +345,7 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
       [bx + BAY_W - 8, by + 36],
     ] as const)
       ctx.fillRect(cx, cy, 4, 4);
+    if (cargo) cargoSymbol(ctx, i, bx + BAY_W / 2, by + 22, 11);
   }
   const x = docked ? bayX(inBay) + 26 : (crossColumnCentreFp(s.col) + (s.drift ?? 0)) / 256;
   const progress = s.hop ? 1 - s.hop / CROSS_HOP_TICKS : 0;
@@ -328,7 +364,7 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
       rr(ctx, mx - 65, 113, 130, 41, 6);
       ctx.fill();
     }
-    label(ctx, "DOCKED", mx, 124, "#ffd45a", "center", 14);
+    label(ctx, cargo ? "DELIVERED" : "DOCKED", mx, 124, "#ffd45a", "center", 14);
     if (s.fastPar !== undefined) {
       const pending = crossFastAward(s.fastPool ?? 0, elapsed, s.fastPar);
       // The estimate can fall as the clock runs past par. Only dock five banks it.
@@ -347,8 +383,9 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
       px(ctx, x - dir * (26 + ((t / 8 + i * 16) % 36)), y + 6 + i * 6, 12, 2, "#bffbff");
     px(ctx, x - 10, y + 24, 20, 3, "#7cf4ff");
   }
-  chip(ctx, 10, "CROSSINGS", `${s.crossings}/${CROSS_DOCKS}`);
-  const left = Math.ceil((CROSS_RUN_TICKS - s.tick) / 60);
+  if (cargo && cargo.carrying >= 0 && !ended && !docked) cargoPlate(ctx, cargo.carrying, x + CROSS_PLAYER_R + 12, y - 14, 6);
+  chip(ctx, 10, cargo ? "DELIVERIES" : "CROSSINGS", `${s.crossings}/${CROSS_DOCKS}`);
+  const left = Math.ceil((runTicks - s.tick) / 60);
   chip(ctx, 195, "TIME", Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"));
   pips(ctx, s.lives, crossLivesOf(s));
   if (s.fastPar !== undefined && !ended) {
@@ -372,10 +409,15 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
     s.tick,
     WH,
     win,
-    [
-      { label: "CROSSINGS", value: s.crossings },
-      { label: "FAST", value: s.fast ?? 0 },
-    ],
+    cargo
+      ? [
+          { label: "DELIVERIES", value: s.crossings },
+          { label: "DAMAGE-FREE", value: s.clean },
+        ]
+      : [
+          { label: "CROSSINGS", value: s.crossings },
+          { label: "FAST", value: s.fast ?? 0 },
+        ],
     (k) => {
       if (win) {
         sparks(ctx, x, 74, k, "#ffd45a", 110);

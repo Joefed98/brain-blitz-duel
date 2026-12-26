@@ -30,7 +30,8 @@ import {
 } from "./daily";
 import {
   attemptFor,
-  attemptsIn,
+  boardAttemptsIn,
+  completeAsyncRoom,
   attemptView,
   createAsyncRoom,
   roomByKey,
@@ -90,7 +91,10 @@ export async function dailyRoom(
   return roomByKey(client, dailyRoomKey(kind, day));
 }
 
-/** Today's room for a daily, dealt and stored now if no one has started it yet. */
+/**
+ * Today's room for a daily, dealt and stored now if no one has started it yet, and finished first if an earlier call
+ * stored it without its private half (dealt again from the room's own seed; completeAsyncRoom).
+ */
 export async function ensureDailyRoom(
   client: Db,
   kind: DailyKind,
@@ -99,29 +103,9 @@ export async function ensureDailyRoom(
 ): Promise<AsyncRoomRow> {
   const day = ukDayKey(nowMs);
   const existing = await dailyRoom(client, kind, day);
-  if (existing) return existing;
-  const yesterday = await dailyRoom(client, kind, shiftDayKey(day, -1));
-  const recentBankKeys = new Set<string>();
-  if (yesterday) {
-    const { bankKey } = await import("./puzzleBank.server");
-    for (const puzzle of yesterday.puzzles_public ?? []) {
-      const key = bankKey(puzzle as never);
-      if (key) recentBankKeys.add(key);
-    }
-  }
+  if (existing) return wholeDailyRoom(client, kind, day, existing);
   const seed = newRoomSeed();
-  let unblockRow: UnblockBankRow | null = null;
-  const recent = yesterday ? [yesterday.round_order] : [];
-  if (dailyRoundOrder(kind, seed, recent).includes("unblock")) {
-    const { drawUnblockRow } = await import("./unblock.server");
-    unblockRow = await drawUnblockRow(client);
-  }
-  const { puzzles } = dealDaily(kind, {
-    seed,
-    recent,
-    unblockRow,
-    recentBankKeys,
-  });
+  const puzzles = await dealDay(client, kind, seed, await dailyRoom(client, kind, shiftDayKey(day, -1)));
   const { opensAt, closesAt } = ukDayWindow(day);
   console.log(`[daily] ${kind} ${day} order=${puzzles.map((p) => p.type).join(",")}`);
   return createAsyncRoom(client, {
@@ -134,6 +118,42 @@ export async function ensureDailyRoom(
     closesAt,
     createdBy,
   });
+}
+
+/** A stored daily as it can be played: as it is, or finished from its own seed when its private half was never stored. */
+export async function wholeDailyRoom(client: Db, kind: DailyKind, day: string, room: AsyncRoomRow): Promise<AsyncRoomRow> {
+  return completeAsyncRoom(client, room, async () =>
+    dealDay(client, kind, Number(room.seed), await dailyRoom(client, kind, shiftDayKey(day, -1))),
+  );
+}
+
+/** A day's rounds from a seed, drawn against yesterday's. */
+async function dealDay(
+  client: Db,
+  kind: DailyKind,
+  seed: number,
+  yesterday: AsyncRoomRow | null,
+): Promise<PuzzleData[]> {
+  const recentBankKeys = new Set<string>();
+  if (yesterday) {
+    const { bankKey } = await import("./puzzleBank.server");
+    for (const puzzle of yesterday.puzzles_public ?? []) {
+      const key = bankKey(puzzle as never);
+      if (key) recentBankKeys.add(key);
+    }
+  }
+  let unblockRow: UnblockBankRow | null = null;
+  const recent = yesterday ? [yesterday.round_order] : [];
+  if (dailyRoundOrder(kind, seed, recent).includes("unblock")) {
+    const { drawUnblockRow } = await import("./unblock.server");
+    unblockRow = await drawUnblockRow(client);
+  }
+  return dealDaily(kind, {
+    seed,
+    recent,
+    unblockRow,
+    recentBankKeys,
+  }).puzzles;
 }
 
 const msOf = (stamp: string | null | undefined) => (stamp ? Date.parse(stamp) : Number.NaN);
@@ -192,7 +212,7 @@ export async function dailyBoard(
   const room = await dailyRoom(client, kind, day);
   if (!room)
     return { day, open: nowMs >= ukDayWindow(day).closesAt, count: null, rows: [], me: null };
-  const attempts = await countedAttempts(client, room, await attemptsIn(client, room.id), userId);
+  const attempts = await countedAttempts(client, room, await boardAttemptsIn(client, room), userId);
   let mine = attempts.find((a) => a.user_id === userId) ?? null;
   // The caller's own missed rounds are closed first, so their line is current.
   if (mine) mine = (await attemptView(client, room, mine, nowMs)).attempt;
@@ -240,12 +260,13 @@ async function stateFor(
   if (!mine) return { state: "play" };
   const { attempt } = await attemptView(client, room, mine, nowMs);
   if (!attempt.finished_at) return { state: "continue", roundsDone: attempt.rounds_done };
-  const board = ranked(room, await countedAttempts(client, room, await attemptsIn(client, room.id), userId), nowMs);
+  const board = ranked(room, await countedAttempts(client, room, await boardAttemptsIn(client, room), userId), nowMs);
   return {
     state: "done",
     total: attempt.total_score,
     rank: board.find((e) => e.id === attempt.id)?.rank ?? null,
     count: shownPlayerCount(board.length),
+    roomId: room.id,
   };
 }
 
@@ -258,10 +279,16 @@ export async function dailyStatus(
   const day = ukDayKey(nowMs);
   const { closesAt } = ukDayWindow(day);
   const base = { day, closesAt };
-  // The tables must exist: any read error (no table yet) hides the daily everywhere.
+  // The tables must exist: no table yet hides the daily everywhere; any other read error is a failure to say so.
   const probe = await probeAsyncRoomKey(client, dailyRoomKey("puzzle", day));
   if (probe?.error)
-    return { available: false, ...base, puzzle: { state: "play" }, arcade: { state: "play" } };
+    return {
+      available: false,
+      ...(probe.error.code === "42P01" || probe.error.code === "PGRST205" ? {} : { failed: true }),
+      ...base,
+      puzzle: { state: "play" },
+      arcade: { state: "play" },
+    };
   const { challengesAvailable } = await import("./challenge.server");
   return {
     available: true,

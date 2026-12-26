@@ -13,124 +13,124 @@ export interface CardLevelText {
 export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "hard" | "expert", CardLevelText>>>> = {
   "freecell": {
     "easy": {
-      "goal": "Get all 32 cards home, fast, in two minutes.",
+      "goal": "Get all 32 cards home in few moves, in two minutes.",
       "how": [
         "32 cards (Ace to 8), 5 free cells.",
-        "Undo is free and unlimited.",
-        "Hints are free: the Hint button lights one good move, and it lights by itself after 8 s without a move."
+        "Undo and Reset cost one move each, as often as you like."
       ],
       "intro": "Move all 32 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 32 home for all of it, up to 120. Par moves: finish in the deal’s fewest moves (par) for all of it, nothing at twice par, up to 50. Speed: finish within 60 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "score": "Cards home: every card home scores; all 32 for all of it, up to 130. Efficiency: for a finish: all of it in the deal’s fewest moves (par) or under, falling to nothing at one and a half times par, up to 50. Speed: for a finish: all of it within 60 s, falling to nothing at the buzzer, up to 20. Total 200."
     },
     "hard": {
-      "goal": "Get all 40 cards home, fast, in two minutes.",
+      "goal": "Get all 40 cards home in few moves, in two minutes.",
       "how": [
         "40 cards (Ace to 10), 3 free cells.",
-        "Undo counts as a move."
+        "Undo and Reset cost one move each, as often as you like."
       ],
       "intro": "Move all 40 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 40 home for all of it, up to 120. Par moves: finish in the deal’s fewest moves (par) for all of it, nothing at one and a half times par, up to 50. Speed: finish within 33 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "score": "Cards home: every card home scores; all 40 for all of it, up to 130. Efficiency: for a finish: all of it in the deal’s fewest moves (par) or under, falling to nothing at one and a half times par, up to 50. Speed: for a finish: all of it within 33 s, falling to nothing at the buzzer, up to 20. Total 200."
     },
     "expert": {
-      "goal": "Get all 48 cards home, fast, in two minutes.",
+      "goal": "Get all 48 cards home in few moves, in two minutes.",
       "how": [
-        "48 cards (Ace to Queen), 2 free cells, only the deals solved in 38 moves or fewer.",
-        "3 undos, each a move."
+        "48 cards (Ace to Queen), 2 free cells.",
+        "Undo and Reset cost one move each, as often as you like."
       ],
       "intro": "Move all 48 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 48 home for all of it, up to 120. Par moves: finish in the deal’s fewest moves (par) for all of it, nothing at one and a half times par, up to 50. Speed: finish within 40 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "score": "Cards home: every card home scores; all 48 for all of it, up to 130. Efficiency: for a finish: all of it in the deal’s fewest moves (par) or under, falling to nothing at one and a half times par, up to 50. Speed: for a finish: all of it within 40 s, falling to nothing at the buzzer, up to 20. Total 200."
     }
   },
   "mahjong": {
     "easy": {
       "goal": "Clear all 56 tiles in pairs.",
       "how": [
-        "56 tiles in 4 layers; 2 faces appear four times, so pick which pair to take carefully.",
-        "A shuffle costs 2.",
-        "Hints are free: the Hint button lights one good move, and it lights by itself after 8 s without a move."
+        "One short bridge, with its gold-capped tiles free from the start.",
+        "2 faces appear four times, so pick which pair to take carefully.",
+        "Hints are free: the Hint button lights one good pair, and it lights by itself after 8 s without a pair."
       ],
-      "intro": "Clear pairs of the 56 tiles; bonuses for no shuffles and speed. Up to 200.",
-      "score": "Pairs: clear the 28 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 2, up to 20. Speed: clear the board within 70 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "intro": "Release the bridges and clear all 56 tiles, with a bonus for speed. Up to 200.",
+      "score": "Pairs: clear the 28 pairs, each worth the same, up to 160. Speed: clear the board within 70 s for all of it, falling to 0 at the buzzer, up to 40. Total 200."
     },
     "hard": {
       "goal": "Clear all 80 tiles in pairs.",
       "how": [
-        "80 tiles in 5 layers; 18 faces appear four times, so pick which pair to take carefully.",
-        "A shuffle costs 10."
+        "Three bridges: the last one’s gold-capped tiles lie under the other two.",
+        "12 faces appear four times, so pick which pair to take carefully.",
+        "No hints. Undo and Reset are free."
       ],
-      "intro": "Clear pairs of the 80 tiles; bonuses for no shuffles and speed. Up to 200.",
-      "score": "Pairs: clear the 40 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 10, up to 20. Speed: clear the board within 79 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "intro": "Release the bridges and clear all 80 tiles, with a bonus for speed. Up to 200.",
+      "score": "Pairs: clear the 40 pairs, each worth the same, up to 160. Speed: clear the board within 75 s for all of it, falling to 0 at the buzzer, up to 40. Total 200."
     },
     "expert": {
       "goal": "Clear all 88 tiles in pairs in 110 seconds.",
       "how": [
-        "88 tiles in 6 layers; 22 faces appear four times, so pick which pair to take carefully.",
-        "A shuffle costs 15."
+        "Four bridges, each hiding a gold-capped tile of the next.",
+        "18 faces appear four times, so pick which pair to take carefully.",
+        "No hints. Undo and Reset are free."
       ],
-      "intro": "Clear pairs of the 88 tiles; bonuses for no shuffles and speed. Up to 200.",
-      "score": "Pairs: clear the 44 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 15, up to 20. Speed: clear the board within 100 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "intro": "Release the bridges and clear all 88 tiles, with a bonus for speed. Up to 200.",
+      "score": "Pairs: clear the 44 pairs, each worth the same, up to 160. Speed: clear the board within 80 s for all of it, falling to 0 at the buzzer, up to 40. Total 200."
     }
   },
   "tripeaks": {
     "easy": {
       "goal": "Clear the three peaks, one up or down from the discard, in 90 seconds.",
       "how": [
-        "90 seconds; the whole stock; the easiest deals.",
-        "Playable cards glow; Ace and King wrap.",
-        "3 undos, back one play or stock card each. Hints are free: the Hint button lights one good move, and it lights by itself after 8 s without a move."
+        "90 seconds and 23 stock cards; the easiest deals.",
+        "Playable cards glow; an Ace goes with a King and a Two.",
+        "Park one card a game: your run carries on, and you play it back like any other card."
       ],
-      "intro": "Clear the peaks in long runs; speed full by 30 s. Up to 200.",
-      "score": "Cards: clear the 28 peak cards, cards in Overcharge count twice, up to 120. Longest run: 3 per card in the longest run, full at 10, up to 30. Stock par: clear at or below stock par for all of it, nothing at the whole stock, up to 25. Speed: clear all 28 within 30 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
+      "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
+      "score": "Cards cleared: 5 for each of the 28 peak cards; a parked card counts once you play it, up to 140. Longest run: 3 for each card in your longest run, up to ten, up to 30. Stock par: clear all 28 in the deal’s stock par or fewer draws for all of it, 3 off for each draw over, up to 30. Total 200."
     },
     "hard": {
       "goal": "Clear the three peaks, one up or down from the discard, in 45 seconds.",
       "how": [
-        "45 seconds; the stock cut to 18 cards.",
-        "No glow: find the playable cards yourself; Ace and King wrap.",
-        "No undo and no hints."
+        "45 seconds and 18 stock cards; deals with fewer ways through.",
+        "No glow: find the playable cards yourself; an Ace goes with a King and a Two.",
+        "Park one card a game: your run carries on, and you play it back like any other card."
       ],
-      "intro": "Clear the peaks in long runs; speed full by 31 s. Up to 200.",
-      "score": "Cards: clear the 28 peak cards, cards in Overcharge count twice, up to 120. Longest run: 3 per card in the longest run, full at 10, up to 30. Stock par: clear at or below stock par for all of it, nothing at the whole stock, up to 25. Speed: clear all 28 within 31 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
+      "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
+      "score": "Cards cleared: 5 for each of the 28 peak cards; a parked card counts once you play it, up to 140. Longest run: 3 for each card in your longest run, up to ten, up to 30. Stock par: clear all 28 in the deal’s stock par or fewer draws for all of it, 3 off for each draw over, up to 30. Total 200."
     },
     "expert": {
       "goal": "Clear the three peaks, one up or down from the discard, in 32 seconds.",
       "how": [
-        "32 seconds; the stock cut to 14 cards.",
-        "No glow: find the playable cards yourself; Ace and King wrap.",
-        "No undo and no hints."
+        "32 seconds and 14 stock cards; the deals with the fewest ways through.",
+        "No glow: find the playable cards yourself; an Ace goes with a King and a Two.",
+        "Park one card a game: your run carries on, and you play it back like any other card."
       ],
-      "intro": "Clear the peaks in long runs; speed full by 27 s. Up to 200.",
-      "score": "Cards: clear the 28 peak cards, cards in Overcharge count twice, up to 120. Longest run: 3 per card in the longest run, full at 10, up to 30. Stock par: clear at or below stock par for all of it, nothing at the whole stock, up to 25. Speed: clear all 28 within 27 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
+      "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
+      "score": "Cards cleared: 5 for each of the 28 peak cards; a parked card counts once you play it, up to 140. Longest run: 3 for each card in your longest run, up to ten, up to 30. Stock par: clear all 28 in the deal’s stock par or fewer draws for all of it, 3 off for each draw over, up to 30. Total 200."
     }
   },
   "fivehands": {
     "easy": {
-      "goal": "Build five poker hands, then pick a column. 90 s, about 4.3 s a card.",
+      "goal": "Draft five poker hands, then pick a column, in 120 seconds.",
       "how": [
-        "90 seconds for your 20 cards; 200 at 94 hand points.",
-        "The next 2 cards show beside yours, and each column's value shows while you pick.",
-        "Hints are free: the Hint button lights one good move, and it lights by itself after 8 s without a move."
+        "120 seconds for your 20 cards and the column; decks where good hands come readily.",
+        "Take up a card and the squares that suit it best are marked."
       ],
-      "intro": "Make poker hands in five rows, then pick a column; 200 at 94 hand points. Up to 200.",
-      "score": "Hand points: your five rows’ hands plus the column you pick, 200 at 94 hand points (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
+      "intro": "Make poker hands in five rows, then pick a column. Up to 200.",
+      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
     },
     "hard": {
-      "goal": "Build five poker hands, then pick a column. 42 s, about 2 s a card.",
+      "goal": "Draft five poker hands, then pick a column, in 75 seconds.",
       "how": [
-        "42 seconds for your 20 cards; 200 at 100 hand points; pair 10, two pair 20 (bigger hands pay as Normal).",
-        "No preview of the next cards, no column values and no hints."
+        "75 seconds for your 20 cards and the column; decks whose cards pull between hands.",
+        "No squares are marked; the hands are worth the same as on Normal."
       ],
-      "intro": "Make poker hands in five rows, then pick a column; 200 at 100 hand points. Up to 200.",
-      "score": "Hand points: your five rows’ hands plus the column you pick, 200 at 100 hand points (pair 10, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
+      "intro": "Make poker hands in five rows, then pick a column. Up to 200.",
+      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
     },
     "expert": {
-      "goal": "Build five poker hands, then pick a column. 30 s, about 1.4 s a card.",
+      "goal": "Draft five poker hands, then pick a column, in 60 seconds.",
       "how": [
-        "30 seconds for your 20 cards; 200 at 104 hand points; pair 10, two pair 15 (bigger hands pay as Normal).",
-        "No preview of the next cards, no column values and no hints."
+        "60 seconds for your 20 cards and the column; decks that ask you to give hands up.",
+        "No squares are marked; the hands are worth the same as on Normal."
       ],
-      "intro": "Make poker hands in five rows, then pick a column; 200 at 104 hand points. Up to 200.",
-      "score": "Hand points: your five rows’ hands plus the column you pick, 200 at 104 hand points (pair 10, two pair 15, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
+      "intro": "Make poker hands in five rows, then pick a column. Up to 200.",
+      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
     }
   },
   "pyramid": {

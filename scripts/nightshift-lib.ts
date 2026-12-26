@@ -16,8 +16,8 @@ export interface PhoneRun {
 }
 
 /** Plays `events` on the live sim as the phone does, encodes the run and replays it through the server path. */
-export function phoneRun(seed: number, level: Level, events: readonly ArcadeInputEvent[]): PhoneRun {
-  const game = nightshiftGameFor(level);
+export function phoneRun(seed: number, level: Level, events: readonly ArcadeInputEvent[], rev = 1): PhoneRun {
+  const game = nightshiftGameFor(level, rev);
   const at = new Map(events.map((e) => [e.t, e]));
   let s = game.init(seed);
   const checkpoints = [];
@@ -27,7 +27,7 @@ export function phoneRun(seed: number, level: Level, events: readonly ArcadeInpu
   }
   const liveScore = game.score(s);
   const raw = encodeNightshiftRun({ seed, claimedScore: liveScore, events: [...events], endTick: s.tick, checkpoints });
-  return { raw, events: [...events], live: s, liveScore, result: replayNightshiftRun(seed, raw, level) };
+  return { raw, events: [...events], live: s, liveScore, result: replayNightshiftRun(seed, raw, level, undefined, rev) };
 }
 
 /** A tap on tile (col, row) at tick t. */

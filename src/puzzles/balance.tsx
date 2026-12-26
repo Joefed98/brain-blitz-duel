@@ -32,6 +32,11 @@ import {
   scaleSolved,
   type Placement,
 } from "@/lib/duel/balance";
+import { BalanceBox } from "@/components/puzzles/number/balanceLook";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { balanceLine } from "@/components/puzzles/number/resultLines";
+import { balanceSharedDealt, balanceSharedLevel, replayBalanceShared } from "@/lib/duel/balanceShared";
+import { BalanceSharedReveal, BalanceSharedStage } from "./balanceShared";
 import { useStageState } from "@/lib/duel/stageState";
 import { balancePlaceLimits, joinCountSuffix, limitText, splitCountSuffix } from "@/lib/duel/moveLimits";
 import type { BalancePuzzleData, BalanceScale } from "@/lib/duel/types";
@@ -141,7 +146,13 @@ function afterPaint(fn: () => void): void {
   if (typeof window !== "undefined") requestAnimationFrame(() => requestAnimationFrame(fn));
 }
 
-export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyNotch, torque, marks, selected, showControls = false, height, compact = false, solving = false, fill = false, kitFx = false, chains = false, span }: {
+export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyNotch, torque, marks, selected, showControls = false, height, compact = false, solving = false, fill = false, kitFx = false, chains = false, span, round = chains, maxTilt, tall }: {
+  /** The whole drawing's height on a small beam (the stand is as long as that leaves). */
+  tall?: number;
+  /** The redesign's round weights on a beam without chains (balanceRev 6's smaller scales). */
+  round?: boolean;
+  /** The beam tips by how far off it is, up to this many degrees (balanceRev 6). */
+  maxTilt?: number;
   /** The Number redesign (14 Dec 2026, display only): weights on chains, the beam tilting up to 16° by the difference in
       turning force, and the turning force as two bars that meet when level (in place of the "18 | 15" plaque). */
   chains?: boolean;
@@ -178,7 +189,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
 }) {
   const balanced = scaleSolved(scale, placement);
   const forces = balanceTorque(scale, placement);
-  const tilt = chains ? (balanced ? 0 : redesignTilt(forces.left, forces.right)) : kitFx ? (balanced ? 0 : balanceTiltDeg(forces.left, forces.right)) : visibleTilt(scale, placement);
+  const tilt = maxTilt !== undefined ? (redesignTilt(forces.left, forces.right) * maxTilt) / REDESIGN_TILT_MAX : chains ? (balanced ? 0 : redesignTilt(forces.left, forces.right)) : kitFx ? (balanced ? 0 : balanceTiltDeg(forces.left, forces.right)) : visibleTilt(scale, placement);
   const pegs = scalePegs(scale);
   const width = spacing * pegs;
   const big = height !== undefined;
@@ -204,7 +215,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
   const fillBlock = 34 + 20 + rod + stagger + bellH + 18 + 38;
   // The Number overhaul: a live beam sits a little lower on its column, so the wall below it isn't left empty.
   const beamY = chains && height !== undefined ? chainBeamY : height !== undefined ? (fill ? Math.max(40, Math.round((height - 30 - fillBlock) / 2) + 32) : Math.max(32, Math.round(height * 0.42))) : compact ? 24 : 32;
-  const H = height ?? (compact ? beamY + 12 + 8 + bellH + 6 : showControls ? 144 : 126);
+  const H = height ?? tall ?? (compact ? beamY + 12 + 8 + bellH + 6 : showControls ? 144 : 126);
   // The Number overhaul (15 Nov 2026): a live round's instrument half as big again where the width allows: a thicker
   // beam, column and foot, wider notch tags (the notches' places and widths are unchanged).
   const standW = big ? 13 : 6;
@@ -277,7 +288,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
           style={{ ...(edgeNudge && (peg === 0 || peg === pegs - 1) ? { translate: `${peg === 0 ? edgeNudge : -edgeNudge}px 0` } : {}), ["--bal-turn" as string]: turn }}>
           {rod > 0 ? <span className={chains ? "bal-rod bal-chain" : "bal-rod"} aria-hidden="true" style={{ height: rod + (peg % 2 === 1 ? stagger : 0) }} /> : null}
           <svg className="bal-hook" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0V3.2a2.1 2.1 0 1 1-2.1 2.1" fill="none" stroke="#D9A940" strokeWidth="1.6" strokeLinecap="round"/></svg>
-          {item.fixed ? <Disc value={item.w} fixed width={bellW} height={bellH} spill={spill} round={chains} /> : <Button variant="ghost" style={big ? { height: bellH } : undefined} className={`min-w-0 p-0 ${big ? '' : 'h-11'} w-full hover:bg-transparent ${item.tray === selected ? 'ring-2 ring-primary' : ''}`} onClick={() => { if (item.tray !== undefined) onWeightTap?.(item.tray); }} aria-label={`Select weight ${item.w}`}><Disc value={item.w} fixed={false} width={bellW} height={bellH} spill={spill} round={chains}/></Button>}
+          {item.fixed ? <Disc value={item.w} fixed width={bellW} height={bellH} spill={spill} round={round} /> : <Button variant="ghost" style={big ? { height: bellH } : undefined} className={`min-w-0 p-0 ${big ? '' : 'h-11'} w-full hover:bg-transparent ${item.tray === selected ? 'ring-2 ring-primary' : ''}`} onClick={() => { if (item.tray !== undefined) onWeightTap?.(item.tray); }} aria-label={`Select weight ${item.w}`}><Disc value={item.w} fixed={false} width={bellW} height={bellH} spill={spill} round={round}/></Button>}
         </div>}
       </div>;
     })}
@@ -334,12 +345,12 @@ export function redesignTilt(left: number, right: number): number {
  * The turning force as two bars that meet (Joe's brief): each side's bar grows from its end towards the post by its share
  * of the larger force; level, both reach the post and meet, gold. Display only.
  */
-export function ForceBars({ left, right, top, width, cx }: { left: number; right: number; top: number; width: number; cx: number }) {
+export function ForceBars({ left, right, top, width, cx, label }: { left: number; right: number; top: number; width: number; cx: number; /** Said instead of the two numbers. */ label?: string }) {
   const max = Math.max(1, left, right);
   const half = width / 2 - 6;
   const met = left === right && left > 0;
   return (
-    <div data-force-bars="" data-met={met ? "" : undefined} className="cw-bars" style={{ left: cx - width / 2, top, width }} role="img" aria-label={`Turning force, left ${left}, right ${right}`}>
+    <div data-force-bars="" data-met={met ? "" : undefined} className="cw-bars" style={{ left: cx - width / 2, top, width }} role="img" aria-label={label ?? `Turning force, left ${left}, right ${right}`}>
       <span className="cw-bar cw-bar-left" style={{ width: Math.round((half * left) / max) }} />
       <span className="cw-bar cw-bar-right" style={{ width: Math.round((half * right) / max) }} />
       <span className="cw-bar-post" aria-hidden="true" />
@@ -420,7 +431,7 @@ function useSpacing(ref: React.RefObject<HTMLDivElement | null>, pegs: number, m
 /** Live instrument height: as tall as the bench allows, within a readable range (a live round up to 400, 3 Nov 2026). */
 const beamHeightFor = (arenaHeight: number, max = 300) => Math.min(max, Math.max(146, arenaHeight - 56));
 
-function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey = "balance" }: PuzzleStageProps) {
+function StoredStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey = "balance" }: PuzzleStageProps) {
   const column = useGameColumnLayout();
   const reduced = useReducedMotion();
   const data: BalancePuzzleData | null = puzzle.type === "balance" ? puzzle : null;
@@ -782,6 +793,11 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
   );
 }
 
+/** balanceRev 6 plays on its own stage (balanceShared.tsx); every older stamp on the one above. */
+function Stage(props: PuzzleStageProps) {
+  return balanceSharedDealt(props.puzzle) ? <BalanceSharedStage {...props} /> : <StoredStage {...props} />;
+}
+
 /**
  * The reveal's beam height (G3, 21 Nov 2026): from the reveal template's stage, never the window: under half the stage's
  * height, 130–250 px, so the tabs, the switch, the balance, the key and the facts fit round it (the stage is what a
@@ -808,6 +824,7 @@ function balancedScales(data: BalancePuzzleData, answer: string | null | undefin
 /** Stage 12's shared finish: scales balanced ("2 of 4 scales"), the reveal's own count. */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "balance") return null;
+  if (balanceSharedDealt(puzzle)) return count(balanceSharedLevel(replayBalanceShared(puzzle, answer)), puzzle.scales.length, "scales");
   return count(balancedScales(puzzle, answer).okAt.filter(Boolean).length, balanceScaleCount(puzzle), "scales");
 }
 
@@ -819,7 +836,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
  * the numbers behind the score: scales balanced, your hangs on this scale against its limit, and the time on a full
  * set. Every stamp's stored answer reads the same way (decodeBalance, the hang counts where the stamp has them).
  */
-function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining }: PuzzleRevealProps) {
+function StoredReveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining }: PuzzleRevealProps) {
   const data = puzzle.type === "balance" ? puzzle : null;
   const scales = data?.scales ?? [];
   const mineAll = data ? balancedScales(data, myAnswer) : null;
@@ -899,6 +916,10 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining }: PuzzleRevealPr
   );
 }
 
+function Reveal(props: PuzzleRevealProps) {
+  return balanceSharedDealt(props.puzzle) ? <BalanceSharedReveal {...props} /> : <StoredReveal {...props} />;
+}
+
 export const balancePuzzle: PuzzleDefinition = {
   key: "balance",
   name: gameDisplayName("balance"),
@@ -920,6 +941,7 @@ export const balancePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3800, loss: 3500 }, Box: BalanceBox, line: balanceLine }),
 };
 
 const SCALE_WORDS = ["no", "one", "two", "three", "four", "five", "six"] as const;

@@ -9,21 +9,23 @@
  * ending, and the 3D view's backdrop), the world (towers, core, portals, orbs, shots: here in 2D, or the 3D view), and
  * the overlay (cooldown rings, health bars, hearts, the pills, the wave strip, call-outs, words, tap circles, the finish).
  */
-import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
+import { decodeInputEvents, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPlaque.renderer";
 import { reducedMotion } from "./art.renderer";
 import {
   OP_ARMOURED, OP_BARRAGE_R, OP_CHAIN_HITS, OP_CHAIN_REACH, OP_COOLDOWN, OP_FLYER, OP_FREEZE_REACH, OP_HEARTS, OP_LEVELS, OP_MORTAR_FLIGHT, OP_ORB_KEYS,
-  OP_PATH_NAMES, OP_RANGE, OP_SHIELDED, OP_TOWER_NAMES, OP_U, OP_UPGRADE_WAVE, opCanSend, opDealOf, opFrozen, opHeld, opLevelAt, opMap,
-  opOrbXY, opStep, outpostGameFor, type OpDeal, type OpLevel, type OpState,
+  OP_PATH_NAMES, OP_RANGE, OP_SHIELDED, OP_TOWER_NAMES, OP_U, OP_UPGRADE_WAVE, OUTPOST_REV_CROSSING, opCanSend, opDealOf, opFrozen, opHeld, opMap, opMapKeyAt, opMapOf,
+  opOrbXY, opStep, outpostGameFor, type OpDeal, type OpLevel, type OpState, type OpMapKey,
 } from "./outpost";
+import { OP_X, opCrossingCooldown } from "./outpostCrossing";
 import {
   OP_FLY_Z, OP_INSET, OP_ORB_LIFT, OP_ORB_R, OP_PADR, OP_RING, OP_ROADW, OP_TAP_PAD_Z, OP_TAP_PX, OP_TAP_TOWER_Z, opBasis, opCamera, opProject,
   opRand, type OpCam, type OpKind, type Vec3,
 } from "./outpostScene";
 import { coreModel, coreTip, newModel, OP_TOWER_COL, portalModel, towerModel, towerTip, type OpModel } from "./outpostModel";
 import { opSpecialWords, opTopSpecials, type OpSummary } from "./outpostSummary";
+import { drawValley, drawValleyStill, newValleyMemory, valleyReach, valleyTapCentres, VALLEY_TOWER, type ValleyMemory } from "./outpostValley.renderer";
 
 /* ================================ Look ================================ */
 
@@ -55,6 +57,8 @@ export interface OpView {
   paths: boolean;
   /** A tower being held (the hold ring): its socket and when the press began (ms). */
   hold: { pad: number; at: number } | null;
+  /** outpostRev 2: what the valley's drawing remembers between frames. */
+  valley: ValleyMemory;
   /** Mortar shells seen in flight last frame and the bursts they left (display memory). */
   shells: number[];
   bursts: { x: number; y: number; r: number; t: number; sky: boolean }[];
@@ -62,7 +66,7 @@ export interface OpView {
 }
 
 export function opNewView(): OpView {
-  return { size: { width: 359, height: 471 }, sel: -1, paths: false, hold: null, shells: [], bursts: [], tick: -1 };
+  return { size: { width: 359, height: 471 }, sel: -1, paths: false, hold: null, valley: newValleyMemory(), shells: [], bursts: [], tick: -1 };
 }
 
 let liveView: OpView | null = null;
@@ -80,9 +84,9 @@ export function opKindOf(s: Pick<OpState, "ended">): OpKind {
   return s.ended ? "fin" : "play";
 }
 
-const boundsCache = new Map<OpLevel, [number, number, number, number]>();
+const boundsCache = new Map<OpMapKey, [number, number, number, number]>();
 /** The ground extents of everything a player sees and touches (the roads, sockets, gates and the core's dais). */
-export function opBounds(level: OpLevel): [number, number, number, number] {
+export function opBounds(level: OpMapKey): [number, number, number, number] {
   let b = boundsCache.get(level);
   if (b) return b;
   const mp = opMap(level);
@@ -103,7 +107,7 @@ export function opBounds(level: OpLevel): [number, number, number, number] {
 
 const camCache = new Map<string, OpCam>();
 /** The camera for a field of this size (exactly the mockup's at 375 × 667's play field). */
-export function opFieldCamera(level: OpLevel, w: number, h: number, kind: OpKind): OpCam {
+export function opFieldCamera(level: OpMapKey, w: number, h: number, kind: OpKind): OpCam {
   const key = `${level}|${Math.round(w)}|${Math.round(h)}|${kind}`;
   let cam = camCache.get(key);
   if (!cam) {
@@ -123,15 +127,16 @@ interface Proj {
   /** px per metre at a depth. */
   k: (depth: number) => number;
 }
-function projFor(level: OpLevel, W: number, H: number, kind: OpKind): Proj {
+function projFor(level: OpMapKey, W: number, H: number, kind: OpKind): Proj {
   const cam = opFieldCamera(level, W, H, kind);
   const f = H / 2 / (cam.sensor / 2 / cam.lens);
   return { cam, W, H, p: (v) => opProject(cam, W, H, v), k: (d) => f / d };
 }
 
 /** Each socket's tap circle centre (px): on its plate when empty, on its crystal (1.35 m up) once built. */
-export function opTapCentres(s: Pick<OpState, "seed" | "lv" | "tw" | "ended">, size: CanvasSize): [number, number][] {
-  const level = opLevelAt(s);
+export function opTapCentres(s: Pick<OpState, "seed" | "lv" | "rev" | "tw" | "ended">, size: CanvasSize): [number, number][] {
+  if (s.rev === OUTPOST_REV_CROSSING) return valleyTapCentres(s, size);
+  const level = opMapKeyAt(s);
   const P = projFor(level, size.width, size.height, opKindOf(s));
   return opMap(level).pads.map((q, i) => {
     const z = (s.tw[i] ?? -1) >= 0 ? OP_TAP_TOWER_Z : OP_TAP_PAD_Z;
@@ -141,7 +146,7 @@ export function opTapCentres(s: Pick<OpState, "seed" | "lv" | "tw" | "ended">, s
 }
 
 /** The socket under a tap (CSS px in the field), or −1: the nearest centre within the 48 px circle. */
-export function opPadAt(s: Pick<OpState, "seed" | "lv" | "tw" | "ended">, size: CanvasSize, x: number, y: number): number {
+export function opPadAt(s: Pick<OpState, "seed" | "lv" | "rev" | "tw" | "ended">, size: CanvasSize, x: number, y: number): number {
   let best = -1;
   let bd = (OP_TAP_PX / 2) ** 2;
   opTapCentres(s, size).forEach(([cx, cy], i) => {
@@ -211,7 +216,7 @@ function fillPath(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContex
 }
 
 /** The road pieces of a level (metres): the map's own drawn roads. */
-function roadsOf(level: OpLevel): [number, number][][] {
+function roadsOf(level: OpMapKey): [number, number][][] {
   const mp = opMap(level);
   // The ground paths are what is drawn (a Hard / Expert path walks two road pieces: drawing both shows each once more,
   // which only overlaps the same road).
@@ -222,7 +227,7 @@ function roadsOf(level: OpLevel): [number, number][][] {
  * Paints the ground: the rock's ramp and texture, its veins (violet; gold once held, red once fallen), the roads and the
  * empty socket plates. `fin` 0 playing, 1 held, 2 fallen.
  */
-export function drawOpGround(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, level: OpLevel, W: number, H: number, kind: OpKind, fin: number): void {
+export function drawOpGround(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, level: OpMapKey, W: number, H: number, kind: OpKind, fin: number): void {
   const P = projFor(level, W, H, kind);
   // The rock: the mockup's ramp (#0A0820 far to #2E2668 near), lit in the middle, past every edge.
   const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -238,7 +243,7 @@ export function drawOpGround(ctx: CanvasRenderingContext2D | OffscreenCanvasRend
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
   // Rock texture: dark hollows and pale scuffs scattered over the ground well past the field.
-  const rnd = opRand(0x0b5 + OP_LEVELS.indexOf(level));
+  const rnd = opRand(0x0b5 + OP_LEVELS.indexOf(level as OpLevel));
   const [X0, X1, Y0, Y1] = opBounds(level);
   for (let i = 0; i < 90; i++) {
     const x = X0 - 3 + rnd() * (X1 - X0 + 6);
@@ -316,7 +321,7 @@ function drawLightning(ctx: Ctx2, P: Proj, rnd: () => number, b: [number, number
  * crown (the light running along each side of the tube), the narrow dark channel with a soft lavender glow inside its
  * edges, and the light flowing to the core (dashes every 0.55 m). Gold once held, dimmed red once fallen.
  */
-function drawRoads(ctx: Ctx2, P: Proj, level: OpLevel, fin: number): void {
+function drawRoads(ctx: Ctx2, P: Proj, level: OpMapKey, fin: number): void {
   const roads = roadsOf(level);
   const half = OP_ROADW / 2;
   const [base, lit, crown, chan] =
@@ -397,7 +402,7 @@ const propCache = new Map<string, OpProp[]>();
  * and spires near the field's edges, each kept off the roads (half their width plus 0.25 m a size step), the sockets
  * (0.85), the core (1.6) and the gates (1.0), and off each other. Metres; seeded by the level so every player sees one.
  */
-export function opProps(level: OpLevel, W: number, H: number, kind: OpKind): OpProp[] {
+export function opProps(level: OpMapKey, W: number, H: number, kind: OpKind): OpProp[] {
   const key = `${level}|${Math.round(W)}|${Math.round(H)}|${kind}`;
   const hit = propCache.get(key);
   if (hit) return hit;
@@ -449,7 +454,7 @@ export function opProps(level: OpLevel, W: number, H: number, kind: OpKind): OpP
 }
 
 /** The decor drawn far to near: dark boulders (a lit crown, a shadow) and crystal spires (cyan or violet, glowing). */
-function drawProps(ctx: Ctx2, P: Proj, level: OpLevel, W: number, H: number, kind: OpKind): void {
+function drawProps(ctx: Ctx2, P: Proj, level: OpMapKey, W: number, H: number, kind: OpKind): void {
   const props = opProps(level, W, H, kind)
     .map((o) => ({ o, c: P.p([o[0], o[1], 0]) }))
     .sort((a, b) => b.c[2] - a.c[2]);
@@ -572,7 +577,7 @@ function hexPx(P: Proj, x: number, y: number, r: number, z: number): [number, nu
 }
 
 /** The cached ground for this field (null where no canvas can be made: the ground is then painted straight in). */
-export function opGroundLayer(level: OpLevel, W: number, H: number, kind: OpKind, fin: number, ratio = 1): HTMLCanvasElement | OffscreenCanvas | null {
+export function opGroundLayer(level: OpMapKey, W: number, H: number, kind: OpKind, fin: number, ratio = 1): HTMLCanvasElement | OffscreenCanvas | null {
   const key = `${level}|${W}|${H}|${kind}|${fin}|${ratio}`;
   const hit = groundCache.get(key);
   if (hit) return hit;
@@ -817,7 +822,7 @@ function noteBursts(view: OpView, s: OpState): void {
 
 /** The world in 2D: the ground, then towers, core, portals and orbs far to near, then shots, shells and bursts. */
 export function drawOpWorld(ctx: CanvasRenderingContext2D, s: OpState, size: CanvasSize, view: OpView | null, kind: OpKind = opKindOf(s)): void {
-  const level = opLevelAt(s);
+  const level = opMapKeyAt(s);
   const W = size.width;
   const H = size.height;
   const fin = finOf(s);
@@ -852,14 +857,14 @@ export function drawOpWorld(ctx: CanvasRenderingContext2D, s: OpState, size: Can
 /** The light over the world (both renderers): shots, shells, bursts, the specials, the held finish's motes. */
 export function drawOpFlashes(ctx: CanvasRenderingContext2D, s: OpState, size: CanvasSize, view: OpView | null): void {
   if (view) noteBursts(view, s);
-  const level = opLevelAt(s);
+  const level = opMapKeyAt(s);
   drawOpShots(ctx, s, projFor(level, size.width, size.height, opKindOf(s)), opDealOf(s), view);
   drawWinMotes(ctx, s, size);
 }
 
 /** Shots and blasts (both renderers draw these in 2D: they are light, not things). */
 function drawOpShots(ctx: CanvasRenderingContext2D, s: OpState, P: Proj, deal: OpDeal, view: OpView | null): void {
-  const mp = opMap(deal.level);
+  const mp = opMapOf(deal);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   // Bolt shots: a bright line from the crystal's tip to its target, for 5 ticks.
@@ -877,6 +882,22 @@ function drawOpShots(ctx: CanvasRenderingContext2D, s: OpState, P: Proj, deal: O
     ctx.lineTo(o.x, o.y);
     ctx.stroke();
   });
+  // Arc (outpostRev 2): the shot jumping on from orb to orb.
+  const arcs = s.arcs ?? [];
+  for (let k = 0; k < arcs.length; k += 6) {
+    const age = s.tick - arcs[k]!;
+    if (age > 5) continue;
+    const hit = arcs.slice(k + 2, k + 6).filter((i) => i >= 0 && s.st[i] !== 0);
+    ctx.strokeStyle = `rgba(255,236,150,${1 - age / 6})`;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    hit.forEach((i, j) => {
+      const o = orbScreen(P, deal, s, i);
+      if (j) ctx.lineTo(o.x, o.y);
+      else ctx.moveTo(o.x, o.y);
+    });
+    ctx.stroke();
+  }
   // Frost: a cold pulse on the rock round it as it bites.
   s.tw.forEach((t, p) => {
     const age = s.tick - s.shot[p]!;
@@ -945,10 +966,10 @@ function drawOpShots(ctx: CanvasRenderingContext2D, s: OpState, P: Proj, deal: O
         prev = [c[0], c[1]];
       }
     } else if (kind === 1) {
-      const reach = (m(OP_RANGE[1]) * OP_FREEZE_REACH[s.br[pad] === 0 ? 1 : 0]) / 100;
+      const reach = (m(OP_RANGE[1]) * (deal.x ? OP_X.freezeReach : OP_FREEZE_REACH)[s.br[pad] === 0 ? 1 : 0]) / 100;
       groundRing(ctx, P, tx, ty, reach * Math.min(1, 0.3 + age / 10), `rgba(190,246,255,${0.9 * fade})`, 4);
     } else {
-      const R = m(OP_BARRAGE_R[s.br[pad] === 0 ? 1 : 0]);
+      const R = m((deal.x ? OP_X.barrageR : OP_BARRAGE_R)[s.br[pad] === 0 ? 1 : 0]);
       const bx = m(fx[4] ?? q[0]);
       const by = m(fx[5] ?? q[1]);
       groundRing(ctx, P, bx, by, R * Math.min(1, 0.3 + age / 12), `rgba(255,140,60,${0.95 * fade})`, 5);
@@ -1050,14 +1071,18 @@ export function opPathHint(deal: OpDeal, s: OpState, kind: number): string {
   const from = Math.max(0, s.wv);
   if (kind === 0) {
     const a = nextWith(deal, from, OP_ARMOURED);
-    return a ? `armour in wave ${a}: Lance pierces it` : "packs ahead: Arc chains 6";
+    return a ? `armour in wave ${a}: Lance pierces it` : deal.x ? "packs ahead: Arc jumps to 3 more" : "packs ahead: Arc chains 6";
   }
   if (kind === 1) {
+    if (deal.x) {
+      const a = nextWith(deal, from, OP_ARMOURED);
+      return a ? `armour in wave ${a}: Shatter opens it` : "big packs ahead: Glacier slows and holds more";
+    }
     const sh = nextWith(deal, from, OP_SHIELDED);
     return sh ? `shields in wave ${sh}: Shatter doubles the hit` : "big packs ahead: Glacier holds longer";
   }
   const f = nextWith(deal, from, OP_FLYER);
-  return f ? `flyers in wave ${f}: Skyburst hits them` : "packs ahead: Cluster splashes wider";
+  return f ? `flyers in wave ${f}: Skyburst hits them` : deal.x ? "packs ahead: Cluster lands three blasts" : "packs ahead: Cluster splashes wider";
 }
 
 /** The page's own colour behind the field (what shows round the card's corners). */
@@ -1098,7 +1123,7 @@ function drawOpCard(ctx: CanvasRenderingContext2D, W: number, H: number, ended: 
 
 /** The overlay: rings, bars, hearts, the pills and the wave strip, words, tap circles and the finish. */
 export function drawOpOverlay(ctx: CanvasRenderingContext2D, s: OpState, size: CanvasSize, view: OpView | null): void {
-  const level = opLevelAt(s);
+  const level = opMapKeyAt(s);
   const W = size.width;
   const H = size.height;
   const kind = opKindOf(s);
@@ -1115,7 +1140,7 @@ export function drawOpOverlay(ctx: CanvasRenderingContext2D, s: OpState, size: C
     const q = mp.pads[p]!;
     const x = m(q[0]);
     const y = m(q[1]);
-    const f = 1 - s.cd[p]! / OP_COOLDOWN[t]!;
+    const f = 1 - s.cd[p]! / (deal.x ? opCrossingCooldown(t, s.br[p]!) : OP_COOLDOWN[t]!);
     groundRing(ctx, P, x, y, OP_RING, "rgba(10,8,32,0.75)", 5, 0, 1, 0.13);
     const col = OP_TOWER_COL[t]!;
     if (f >= 1 && live) {
@@ -1307,7 +1332,8 @@ export function drawOpOverlay(ctx: CanvasRenderingContext2D, s: OpState, size: C
     ctx.strokeStyle = k === 0 ? "rgba(176,160,255,0.95)" : "rgba(142,128,255,0.3)";
     ctx.lineWidth = k === 0 ? 1.5 : 1;
     ctx.stroke();
-    if (w === N - 1 && k > 0) {
+    // outpostRev 2 shows what the final wave brings as well, so its answer can be bought in time.
+    if (w === N - 1 && k > 0 && !deal.x) {
       text(ctx, "Final wave", cx + cw / 2, sy + sh / 2, 13, GOLD, "center", 800);
       continue;
     }
@@ -1333,7 +1359,9 @@ export function drawOpOverlay(ctx: CanvasRenderingContext2D, s: OpState, size: C
       ms,
       won
         ? { headline: "Outpost held", line: `${held} of ${N} waves, ${heartsLine}`, accent: GOLD }
-        : { headline: "Outpost fell", line: `wave ${Math.min(N, Math.max(1, s.wv))} of ${N}, ${s.hearts <= 0 ? "all hearts lost" : heartsLine}`, accent: RED },
+        : deal.x && s.hearts > 0
+          ? { headline: "Time up", line: `${held} of ${N} waves, ${heartsLine}`, accent: RED }
+          : { headline: "Outpost fell", line: `wave ${Math.min(N, Math.max(1, s.wv))} of ${N}, ${s.hearts <= 0 ? "all hearts lost" : heartsLine}`, accent: RED },
       { still: reducedMotion(), cy: 62, dim: won ? 0 : 0.35 },
     );
   }
@@ -1342,7 +1370,7 @@ export function drawOpOverlay(ctx: CanvasRenderingContext2D, s: OpState, size: C
 /** The held finish's gold motes rising round the core (2D; the 3D view draws its own halos). */
 function drawWinMotes(ctx: CanvasRenderingContext2D, s: OpState, size: CanvasSize): void {
   if (s.ended !== 1) return;
-  const level = opLevelAt(s);
+  const level = opMapKeyAt(s);
   const P = projFor(level, size.width, size.height, "fin");
   const mp = opMap(level);
   const x = m(mp.core[0]);
@@ -1381,7 +1409,7 @@ export const OUTPOST_FX: ArcadeFxSpec<OpState> = {
 
 /** The core's centre (px) in a w × h field. */
 function opCoreAt(s: OpState, w: number, h: number): { x: number; y: number } {
-  const level = opLevelAt(s);
+  const level = opMapKeyAt(s);
   const mp = opMap(level);
   const r = projFor(level, w, h, opKindOf(s)).p([m(mp.core[0]), m(mp.core[1]), 0.6]);
   return { x: r[0], y: r[1] };
@@ -1390,6 +1418,8 @@ function opCoreAt(s: OpState, w: number, h: number): { x: number; y: number } {
 /** The whole picture in 2D (the fallback, the reveal, replays), with the success layer. */
 export function drawOutpost(ctx: CanvasRenderingContext2D, s: OpState, size: CanvasSize, view: OpView | null): void {
   if (view) view.size = { width: size.width, height: size.height };
+  // The December 2026 look (outpostValley.renderer.ts); outpostRev 1 keeps the violet field below.
+  if (s.rev === OUTPOST_REV_CROSSING) return drawValley(ctx, s, size, view ? { mem: view.valley, sel: view.sel, hold: view.hold } : null);
   arcadeFx(ctx, OUTPOST_FX, s, () => {
     drawOpWorld(ctx, s, size, view);
     drawOpFlashes(ctx, s, size, view);
@@ -1401,16 +1431,21 @@ export function drawOutpost(ctx: CanvasRenderingContext2D, s: OpState, size: Can
 export const outpostRevealArt = { draw: (ctx: CanvasRenderingContext2D, s: OpState, size: CanvasSize) => drawOutpost(ctx, s, size, null) };
 
 /** The stage's game: the sim at the level with this renderer (canvas-size drawing). */
-export function outpostArtGame(view: OpView | null, level?: unknown): ArcadeGame<OpState, ArcadeInputEvent | null> {
-  const base = outpostGameFor(level);
+export function outpostArtGame(view: OpView | null, level?: unknown, rev?: number | null): ArcadeGame<OpState, ArcadeInputEvent | null> {
+  const base = outpostGameFor(level, rev);
   return { ...base, draw: (ctx, s, size) => drawOutpost(ctx, s, size, view) };
 }
 
-/** A still of a deal: the oracle's run stepped `ticks` ticks (intro, shots). */
-export function opStill(seed: number, level: unknown, ticks: number): OpState {
-  const g = outpostGameFor(level);
+/** outpostRev 2's intro still: a proved deal, how far in, and its run so far (outpost-crossing-check keeps it true). */
+export const OP_STILL = { seed: 1169913287, ticks: 900 } as const;
+export const OP_STILL_RUN =
+  "34:1:1:6:0:0,68:1:1:5:1:0,494:1:4:0:0:0,617:1:4:0:0:0,740:1:4:0:0:0,774:1:1:1:0:0,960:1:4:0:0:0,1178:1:2:6:0:0,1232:1:4:0:0:0,1490:1:4:0:0:0,1524:1:1:4:2:0,1769:1:3:5:0:0,1793:1:3:6:0:0,1817:1:4:0:0:0,1851:1:1:3:0:0,1875:1:3:1:0:0,2344:1:2:1:0:0,2759:1:1:2:2:0,2931:1:3:3:0:0,2955:1:3:1:0:0,3037:1:1:0:0:0,3534:1:2:4:0:0,3601:1:3:4:0:0,3960:1:2:3:0:0,4011:1:3:3:0:0,4035:1:3:1:0:0,4117:1:3:0:0:0,4151:1:2:5:0:0,4909:1:3:5:0:0,4983:1:2:0:0:0,5091:1:3:3:0:0,5197:1:3:0:0:0,5441:1:3:1:0:0,5475:1:2:2:0:0";
+
+/** A still of a deal: the oracle's run (outpostRev 2: OP_STILL_RUN) stepped `ticks` ticks (intro, shots). */
+export function opStill(seed: number, level: unknown, ticks: number, rev?: number | null): OpState {
+  const g = outpostGameFor(level, rev);
   let s = g.init(seed);
-  const proof = opDealOf(s).proof;
+  const proof = opDealOf(s).x ? decodeInputEvents(OP_STILL_RUN) : opDealOf(s).proof;
   let i = 0;
   for (let k = 0; k < ticks && !g.isOver(s); k++) {
     const t = s.tick + 1;
@@ -1442,9 +1477,10 @@ export function opSummaryHeight(w: number): number {
  */
 export function drawOutpostSummary(ctx: CanvasRenderingContext2D, w: number, h: number, sum: OpSummary): void {
   const s = sum.state;
-  const level = opLevelAt(s);
+  const level = opMapKeyAt(s);
   const size = { width: w, height: h };
-  drawOpWorld(ctx, s, size, null, "reveal");
+  const valley = s.rev === OUTPOST_REV_CROSSING ? drawValleyStill(ctx, s, size) : null;
+  if (!valley) drawOpWorld(ctx, s, size, null, "reveal");
   const P = projFor(level, w, h, "reveal");
   const mp = opMap(level);
   const top = opTopSpecials(sum);
@@ -1456,28 +1492,35 @@ export function drawOutpostSummary(ctx: CanvasRenderingContext2D, w: number, h: 
       lead.tower === 0
         ? (m(OP_RANGE[0]) * OP_CHAIN_REACH) / 100
         : lead.tower === 1
-          ? (m(OP_RANGE[1]) * OP_FREEZE_REACH[lead.path === 0 ? 1 : 0]) / 100
+          ? (m(OP_RANGE[1]) * (opDealOf(s).x ? OP_X.freezeReach : OP_FREEZE_REACH)[lead.path === 0 ? 1 : 0]) / 100
           : m(OP_RANGE[2]);
     ctx.save();
     ctx.setLineDash([6, 5]);
-    groundRing(ctx, P, m(q[0]), m(q[1]), reach, lead.tower === 1 ? "rgba(94,230,255,0.85)" : "rgba(255,210,122,0.85)", 1.6);
+    if (valley) valleyReach(ctx, s, size, lead.pad, reach, lead.tower === 1 ? "rgba(160,244,255,0.95)" : "rgba(255,226,130,0.95)");
+    else groundRing(ctx, P, m(q[0]), m(q[1]), reach, lead.tower === 1 ? "rgba(94,230,255,0.85)" : "rgba(255,210,122,0.85)", 1.6);
     ctx.restore();
   }
   // Labels: one over each of the two towers, kept inside the picture and off each other.
   const boxes: { x: number; y: number; w: number }[] = [];
   top.forEach((p) => {
     const q = mp.pads[p.pad]!;
-    const c = P.p([m(q[0]), m(q[1]), 1.1]);
+    const c = valley ? [valley.pads[p.pad]![0], valley.pads[p.pad]![1] - 58 * valley.k] as const : P.p([m(q[0]), m(q[1]), 1.1]);
     const text = opSpecialWords(p);
     ctx.font = `800 12px ${FONT}`;
     const tw = Math.min(w - 16, ctx.measureText(text).width + 22);
     let x = Math.max(8, Math.min(w - 8 - tw, c[0] - tw / 2));
-    const y = Math.max(8, Math.min(h - 30, c[1]));
-    for (const b of boxes) if (Math.abs(b.y - y) < 24 && x < b.x + b.w && x + tw > b.x) x = b.x + b.w + 6 > w - 8 - tw ? Math.max(8, b.x - tw - 6) : b.x + b.w + 6;
+    let y = Math.max(8, Math.min(h - 30, c[1]));
+    for (const b of boxes) {
+      if (Math.abs(b.y - y) >= 24 || x >= b.x + b.w || x + tw <= b.x) continue;
+      if (b.x + b.w + 6 <= w - 8 - tw) x = b.x + b.w + 6;
+      else if (b.x - tw - 6 >= 8) x = b.x - tw - 6;
+      // Room on neither side: a row above it (below at the picture's top).
+      else y = b.y - 26 >= 8 ? b.y - 26 : b.y + 26;
+    }
     boxes.push({ x, y, w: tw });
-    const col = p.tower === 1 ? "#5EE6FF" : p.tower === 0 ? "#FFC83A" : "#FF7A3D";
+    const col = valley ? VALLEY_TOWER[p.tower]! : p.tower === 1 ? "#5EE6FF" : p.tower === 0 ? "#FFC83A" : "#FF7A3D";
     rr(ctx, x, y, tw, 22, 11);
-    ctx.fillStyle = "rgba(10,8,32,0.9)";
+    ctx.fillStyle = valley ? "rgba(24,34,26,0.93)" : "rgba(10,8,32,0.9)";
     ctx.fill();
     ctx.strokeStyle = col;
     ctx.lineWidth = 1.5;
@@ -1487,6 +1530,8 @@ export function drawOutpostSummary(ctx: CanvasRenderingContext2D, w: number, h: 
     ctx.textBaseline = "middle";
     ctx.fillText(text, x + tw / 2, y + 11.5, tw - 12);
   });
+  // The valley's base wears its own hearts; the header line over the picture says how many are left.
+  if (valley) return;
   // Hearts over the core, and their count.
   const tip = P.p(coreTip(m(mp.core[0]), m(mp.core[1])));
   for (let k = 0; k < OP_HEARTS; k++) heart(ctx, tip[0] - 27 + k * 18, tip[1] - 12, 15, k < s.hearts ? "#FF4D6D" : "rgba(60,50,90,0.9)");

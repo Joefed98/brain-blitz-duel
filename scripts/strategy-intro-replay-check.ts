@@ -10,11 +10,15 @@ import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { dealtSignature, stampSignature } from "../src/lib/duel/dealSignature";
 import { acceptIntroDemo, pickIntroDemo } from "../src/lib/duel/introDemo.functions";
 import { bundledIntroDemo } from "../src/lib/duel/bundledDemos";
+import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { exampleDeal, DEMOS_FIXTURE, type DemoEntry } from "./strategy-demos-record";
 
 const history: DemoEntry[] = JSON.parse(readFileSync(DEMOS_FIXTURE, "utf8"));
+/** Changed 22 Dec 2026 (routine consequence of bubbleRev 16): the bundled demo is replayed on the stamp it was recorded on, dealt by that game's pin, and the live intro stops it. */
+const HELD: Partial<Record<string, DealPin>> = { bubble: "bubblePreRoots", inkbridge: "inkPreFlex" };
 for (const type of ["bubble", "inkbridge"] as const) {
-  const { full, pub } = exampleDeal(type);
+  const held = HELD[type];
+  const { full, pub } = held ? withDealOptions({ pins: [held] }, () => exampleDeal(type)) : exampleDeal(type);
   const row = bundledIntroDemo(type)!;
   assert.equal(row.game_type, type);
   assert.deepEqual(row.puzzle, pub);
@@ -22,8 +26,14 @@ for (const type of ["bubble", "inkbridge"] as const) {
   assert.equal(pub.level, undefined);
   assert.equal(row.start_tick, 0);
   assert.equal(row.length_ticks, DEMO_LENGTH_TICKS);
-  assert.equal(stampSignature(row.puzzle), dealtSignature(type));
-  assert.equal(acceptIntroDemo(type, row), row);
+  if (held) {
+    assert.notEqual(stampSignature(row.puzzle), dealtSignature(type));
+    assert.equal(acceptIntroDemo(type, row), null);
+    assert.equal(pickIntroDemo(type, null, row), null);
+  } else {
+    assert.equal(stampSignature(row.puzzle), dealtSignature(type));
+    assert.equal(acceptIntroDemo(type, row), row);
+  }
   const original = history.find((d) => d.type === type)!;
   const old = acceptIntroDemo(type, {
     ...row,
@@ -31,11 +41,15 @@ for (const type of ["bubble", "inkbridge"] as const) {
     seed: Number(original.puzzle.seed),
     input_log: { run: original.run },
   });
-  assert.equal(old, null);
-  assert.equal(pickIntroDemo(type, old, row), row);
-  assert.equal(pickIntroDemo(type, null, row), row);
+  // 22 Dec 2026: the fixture's demo is recorded on today's stamp, so once saved live it plays and wins over the bundle.
+  assert.equal(stampSignature(original.puzzle), dealtSignature(type));
+  assert.notEqual(old, null);
+  assert.equal(pickIntroDemo(type, old, row), old);
+  if (!held) {
+    assert.equal(pickIntroDemo(type, null, row), row);
+  }
   const live = { ...row };
-  assert.equal(pickIntroDemo(type, acceptIntroDemo(type, live), row), live);
+  if (!held) assert.equal(pickIntroDemo(type, acceptIntroDemo(type, live), row), live);
   const raw = row.input_log.run!;
   assert(raw.length <= DEMO_MAX_CHARS);
   const coral = type === "bubble";

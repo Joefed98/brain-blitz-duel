@@ -128,6 +128,18 @@
 .jzcard-chip-name { font-weight: 700; font-size: 15px; line-height: 20px; color: var(--jz-text); }
 .jzcard-chip-name[data-name-lines="2"] { line-height: 1.15; }
 .jzcard-chip-name[data-hidden] { color: var(--jz-text-2); }
+/* A bought name colour is made for the dark card. On a light page's row it can't be read (1.69:1), so the row shows the plain name there (Joe,
+   25 Dec 2026); the dark theme, the places that stay dark in the light one, and every full card keep the colour. The colour is an inline style. */
+:root[data-theme="light"] .jzcard-chip-name[data-name-colour]:not(:is(.game-screen, [data-skin-off], .pcard, .feel-callout-host) *) {
+  background: none !important;
+  color: var(--jz-text) !important;
+  font-family: var(--jz-font) !important; /* design-lint-ignore: the token itself; Pixel is an inline font */
+  font-weight: 700 !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: none !important;
+  animation: none !important;
+}
 .jzcard-chip-sig { white-space: nowrap; font-weight: 600; font-size: 13px; line-height: 16px; color: var(--jz-text-2); }
 .jzcard-chip .jzcard-emblem { width: 16px; height: 20px; }
 .jzcard-guest-tag { flex: none; align-self: flex-start; white-space: nowrap; margin-top: 2px; padding: 0 6px; border: 1px solid var(--jz-line); border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--jz-text-3); }
@@ -213,3 +225,48 @@ svg[data-art-rest],
 svg[data-art-rest] * {
   animation-play-state: paused !important;
 }
+
+/* The step card (24 Dec 2026): a player on a podium step. Art, avatar and room colour over a dark name strip. */
+.jzcard-step { --step-av: calc(min(var(--step-h) - 34px, 56px)); display: flex; width: 100%; height: var(--step-h); flex-direction: column; border-top: 3px solid var(--step-edge, var(--jz-line)); border-radius: 8px 8px 4px 4px; background: var(--jz-card-base); }
+.jzcard-step[data-card-blank] { align-items: center; justify-content: space-evenly; border-top-color: var(--jz-surface); background: var(--jz-surface); }
+.jzcard-step-mark { color: var(--jz-text-2); font-size: var(--jz-size-title); font-weight: 800; line-height: 1; }
+.jzcard-step-bar { width: 72%; height: 3px; border-radius: 999px; background: var(--jz-text-3); }
+.jzcard-step-window { position: relative; display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; overflow: hidden; }
+.jzcard-step-art { position: absolute; inset: 0; }
+.jzcard-step .jzcard-land-av { position: relative; }
+.jzcard-step .jzcard-ring { --jzcard-acc: var(--step-edge, var(--jz-card-acc-neutral)); padding: 2px; }
+.jzcard-step-name { display: flex; min-height: 21px; flex: none; align-items: center; padding: 1px 5px 2px; }
+.jzcard-step-name > .jzcard-name:not([data-name-colour]) { color: var(--jz-card-ink); }
+.jzcard-step-name > .jzcard-name { flex: 1; font-size: 14px; font-weight: 700; line-height: 1.15; text-align: center; }
+.jzcard-step-name[data-step-own] > .jzcard-name:not([data-name-colour]) { color: var(--jz-card-acc-gold); }
+
+/* The frame round a step card (Joe, 25 Dec 2026): the frame's own picture (320 x 132 units, 10 of them past the card each
+   side) at --f px a unit, cut into its corners and rails. The rails are cut where every frame's rail is plain (86 to 92
+   along, 35 to 45 down) and only they change length. Every cut is a multiple of 5 units, so its pieces meet on whole
+   pixels. The plate on top (a crown, a season number) needs a taller card, where it stands clear of the avatar. */
+.jzcard-step[data-framed] { container-type: size; overflow: visible; border-radius: 4px; }
+.jzcard-step[data-framed] > * { --f: 0.4px; }
+.jzcard-step[data-framed] > .jzcard-step-window { margin: calc(var(--step-ft) * var(--f) - 1px) calc(var(--step-fr) * var(--f) - 1px) 0 calc(var(--step-fl) * var(--f) - 1px); }
+.jzcard-step[data-framed] { --step-text: 17px; }
+.jzcard-step[data-framed]:has([data-name-lines="2"]) { --step-text: 27px; }
+.jzcard-step[data-framed] > .jzcard-step-window { --step-av-max: calc(100cqh - max(21px, var(--step-text) + var(--step-fb) * var(--f)) - var(--step-ft) * var(--f)); }
+.jzcard-step[data-framed] > .jzcard-step-name { padding: 0 calc(var(--step-fr) * var(--f) + 2px) calc(var(--step-fb) * var(--f)) calc(var(--step-fl) * var(--f) + 2px); }
+.jzcard-step-frame { --fw: min(50%, calc(85 * var(--f))); --fo: calc(-10 * var(--f)); position: absolute; inset: 0; pointer-events: none; }
+.jzcard-step-frame > i { position: absolute; background: var(--step-frame) no-repeat; background-size: calc(320 * var(--f)) calc(132 * var(--f)); }
+.jzcard-step-frame > :is([data-piece="tl"], [data-piece="tr"]) { top: 0; width: var(--fw); height: calc(35 * var(--f)); }
+.jzcard-step-frame > :is([data-piece="bl"], [data-piece="br"]) { bottom: 0; width: var(--fw); height: calc(65 * var(--f)); }
+.jzcard-step-frame > [data-piece="tl"] { left: 0; background-position: var(--fo) var(--fo); }
+.jzcard-step-frame > [data-piece="tr"] { right: 0; background-position: right var(--fo) top var(--fo); }
+.jzcard-step-frame > [data-piece="bl"] { left: 0; background-position: left var(--fo) bottom var(--fo); }
+.jzcard-step-frame > [data-piece="br"] { right: 0; background-position: right var(--fo) bottom var(--fo); }
+.jzcard-step-frame > :is([data-piece="top"], [data-piece="bottom"]) { right: var(--fw); left: var(--fw); height: calc(20 * var(--f)); background-size: calc(100% * 320 / 6) calc(132 * var(--f)); }
+.jzcard-step-frame > [data-piece="top"] { top: 0; background-position: left calc(100% * 96 / 314) top var(--fo); }
+.jzcard-step-frame > [data-piece="bottom"] { bottom: 0; background-position: left calc(100% * 96 / 314) bottom var(--fo); }
+.jzcard-step-frame > :is([data-piece="left"], [data-piece="right"]) { top: calc(35 * var(--f)); bottom: calc(65 * var(--f)); width: calc(20 * var(--f)); background-size: calc(320 * var(--f)) calc(100% * 132 / 10); }
+.jzcard-step-frame > [data-piece="left"] { left: 0; background-position: left var(--fo) top calc(100% * 45 / 122); }
+.jzcard-step-frame > [data-piece="right"] { right: 0; background-position: right var(--fo) top calc(100% * 45 / 122); }
+.jzcard-step-frame > [data-piece="plate"] { display: none; top: var(--fo); left: calc(50% - 60 * var(--f)); width: calc(120 * var(--f)); height: calc(40 * var(--f)); background-position: calc(-100 * var(--f)) 0; clip-path: inset(calc(10 * var(--f)) 0 0); }
+/* Past the card's top edge only the crest itself, not the soft shadow along the rail beside it. */
+.jzcard-step-frame[data-crest] > [data-piece="plate"] { clip-path: polygon(0 calc(10 * var(--f)), calc(34 * var(--f)) calc(10 * var(--f)), calc(34 * var(--f)) 0, calc(86 * var(--f)) 0, calc(86 * var(--f)) calc(10 * var(--f)), 100% calc(10 * var(--f)), 100% 100%, 0 100%); }
+@container (min-height: 84px) { .jzcard-step-frame > [data-piece="plate"] { display: block; } }
+@container (min-height: 94px) { .jzcard-step[data-framed] > * { --f: 0.5px; } }

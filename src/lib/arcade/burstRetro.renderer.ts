@@ -21,6 +21,8 @@ import {
   BURST_COLOURS,
   burstLivesOf,
 } from "./burst";
+import { fusionRadius } from "./burstFusion";
+import { BOUNCE_HEAVY, BOUNCE_LIGHT, FUSION_TUNING } from "./burstFusionTuning";
 const WW = 390;
 function atom(ctx: C, a: { r: number; col: string }, x: number, y: number, t: number) {
   const halo = ctx.createRadialGradient(x, y, a.r * 0.4, x, y, a.r * 2);
@@ -204,6 +206,36 @@ function player(ctx: C, FLOOR: number, x: number, t: number, firing: boolean, al
   }
   ctx.restore();
 }
+/**
+ * burstRev 18's marks, drawn plainly inside each atom's own circle: a white double ring on an unstable atom, a small arrow
+ * (up: light, down: heavy) for its bounce, and the boss's unbroken rings round its body.
+ */
+function fusionMarks(ctx: C, s: BurstState, b: BurstState["balls"][number], x: number, y: (v: number) => number) {
+  const cy = b.y / 256,
+    body = burstRadius(s, b.size),
+    ring = (r: number, col: string, w: number) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.ellipse(x, (y(cy - r) + y(cy + r)) / 2, r, (y(cy + r) - y(cy - r)) / 2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    };
+  for (let i = 1; i <= (b.ring ?? 0); i++) ring(body + i * FUSION_TUNING.ringPx - 1.5, "#ffd45a", 3);
+  if (b.unstable) {
+    ring(body - 1.5, "white", 3);
+    ring(body * 0.55, "white", 2);
+  }
+  if (b.bounce === BOUNCE_LIGHT || b.bounce === BOUNCE_HEAVY) {
+    const h = Math.max(3, body * 0.28) * (b.bounce === BOUNCE_LIGHT ? 1 : -1),
+      my = y(cy);
+    ctx.fillStyle = "#0a1a12";
+    ctx.beginPath();
+    ctx.moveTo(x - Math.abs(h), my + h * 0.6);
+    ctx.lineTo(x + Math.abs(h), my + h * 0.6);
+    ctx.lineTo(x, my - h);
+    ctx.fill();
+  }
+}
 export function drawReactor(ctx: C, s: BurstState, size: { width: number; height: number }) {
   ctx.save();
   const scale = size.width / 390,
@@ -215,7 +247,7 @@ export function drawReactor(ctx: C, s: BurstState, size: { width: number; height
   const ceil = burstCeilingOf(s);
   // Keep the floor and the lowest 100 px (all cannon contacts) at native scale.
   const spans: [number, number][] = s.balls.map((b) => {
-    const r = burstRadius(s, b.size);
+    const r = fusionRadius(s, b);
     return [b.y / 256 - r, b.y / 256 + r];
   });
   if ((s.gn ?? -1) >= 0) {
@@ -259,6 +291,7 @@ export function drawReactor(ctx: C, s: BurstState, size: { width: number; height
     const bx = b.x / 256,
       by = b.y / 256;
     drawAtom(bx, by, burstRadius(s, b.size), BURST_COLOURS[b.size]!);
+    if (s.fu) fusionMarks(ctx, s, b, bx, y);
     if (s.carriers?.some((a) => a.id === b.id)) label(ctx, "+", bx, y(by), "white", "center");
   }
   if ((s.gn ?? -1) >= 0) drawAtom((s.gx ?? 0) / 256, (s.gy ?? 0) / 256, BURST_GOLD_R, "#ffd45a");
@@ -274,6 +307,24 @@ export function drawReactor(ctx: C, s: BurstState, size: { width: number; height
     );
   if (!ended || win)
     player(ctx, floor, x, t, !!s.shots.length, s.invuln && Math.floor(t / 90) % 2 ? 0.45 : 1);
+  if (s.fu && !ended) {
+    // The shield: a dome over the cannon's box; the fusion: a ring opening where the two met.
+    if (s.shield) {
+      ctx.strokeStyle = "#9fe8ff";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x - 18, floor - 37, 36, 37);
+    }
+    const age = (s.tick - s.fu.fuseAt) / 24;
+    if (age < 1) {
+      ctx.globalAlpha = 1 - age;
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(s.fu.fuseX / 256, y(s.fu.fuseY / 256), 10 + 60 * age, 0, 7);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
   label(ctx, "WAVE " + Math.min(5, s.wave) + " OF 5", 10, 18);
   for (let i = 0; i < burstLivesOf(s); i++)
     for (let j = 0; j < 3; j++) {
@@ -282,7 +333,7 @@ export function drawReactor(ctx: C, s: BurstState, size: { width: number; height
     }
   label(
     ctx,
-    "ATOMS LEFT " + s.balls.reduce((a, b) => a + burstAtomsOf(b.size), 0),
+    "ATOMS LEFT " + (s.fu ? (s.wave ? s.fu.worth[s.wave - 1]! - s.fu.done[s.wave - 1]! : 0) : s.balls.reduce((a, b) => a + burstAtomsOf(b.size), 0)),
     380,
     18,
     "#aaffcf",
@@ -290,7 +341,7 @@ export function drawReactor(ctx: C, s: BurstState, size: { width: number; height
   );
   label(
     ctx,
-    s.freeze ? "FREEZE " + Math.ceil(s.freeze / 60) : s.burst ? "BURST" : s.double ? "DOUBLE" : "",
+    s.fu ? (s.shield ? "SHIELD" : "") : s.freeze ? "FREEZE " + Math.ceil(s.freeze / 60) : s.burst ? "BURST" : s.double ? "DOUBLE" : "",
     380,
     38,
     "#9fe8ff",

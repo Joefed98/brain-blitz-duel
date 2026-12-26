@@ -6,6 +6,7 @@
  * The answer is one character per cell, row by row: "1"…"9", or "0" for a blank. Given cells always read as their
  * given number, whatever the answer says. Pure; integers only.
  */
+import { regionLinksHold } from "./agreed/regionLinks";
 import type { FillominoPuzzleData } from "./types";
 
 /** The largest region the generator deals and the pad offers. */
@@ -93,8 +94,9 @@ export function fillominoSolvedGrid(size: number, values: readonly number[]): bo
   return fillominoGroups(size, values).cells.every((members) => members.length === values[members[0]!]);
 }
 
-export function fillominoSolved(puzzle: Pick<FillominoPuzzleData, "size" | "givens">, answer: string): boolean {
-  return fillominoSolvedGrid(puzzle.size, decodeFillomino(answer, puzzle));
+export function fillominoSolved(puzzle: Pick<FillominoPuzzleData, "size" | "givens" | "links">, answer: string): boolean {
+  const values = decodeFillomino(answer, puzzle);
+  return fillominoSolvedGrid(puzzle.size, values) && (!puzzle.links || regionLinksHold(puzzle.links, values, fillominoGroups(puzzle.size, values).group));
 }
 
 /** Progress toward the solution over the blank cells: right numbers, wrong numbers, blanks to fill. */

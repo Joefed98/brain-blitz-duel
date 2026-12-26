@@ -6,7 +6,8 @@
  * orientation), shrinking with skill (thinkTicks). Weaker players take the first pair they see; better ones weigh what
  * a pair frees (the tiles under and beside it), blurred by their judgement, and keep a face's fourth tile in mind (with
  * four of a face free they take the pair that frees most). A slip taps a wrong free tile first (a wasted tap). With no
- * pair on the board the player notices after a reaction and a look round and presses Shuffle.
+ * pair on the board the player notices after a reaction and a look round and presses Shuffle. mahjongRev 6 has none: the
+ * player takes back a few pairs (more each time it happens) and picks again, trusting the pair that frees most less.
  */
 import { msToTicks, type SkillLevel } from "../human";
 import { driveEvents, type BotResult, type SkillBot } from "../bot";
@@ -16,7 +17,10 @@ import {
   mahjongMoves,
   MAHJONG_INPUT_SHUFFLE,
   MAHJONG_INPUT_TAP,
-  mahjongLayoutOf,
+  mahjongLayoutFor,
+  MAHJONG_BUTTON_UNDO,
+  MAHJONG_INPUT_BUTTON,
+  MAHJONG_REV_BRIDGES,
   type MahjongState, type MahjongLayout,
 } from "../../../src/lib/arcade/mahjong";
 
@@ -67,16 +71,17 @@ export const bot: SkillBot = ({ game, seed, human }): BotResult => {
   const tap = () => msToTicks(TAP_MS[lvl] * (0.8 + 0.4 * human.u()));
   let queue: { k: number; a: number }[] = [];
   let nextAt = msToTicks(700) + human.reactTicks();
+  let stuck = 0;
   const { events } = driveEvents<MahjongState>(
     game,
     (s, t) => {
       if (t < nextAt) return null;
       if (queue.length === 0) {
-        const layout = mahjongLayoutOf(s.face, s.rev);
+        const layout = mahjongLayoutFor(s);
         const moves = mahjongMoves(s.face, layout);
         if (moves.length === 0) {
           nextAt = t + human.reactTicks() + human.thinkTicks(900);
-          queue = [{ k: MAHJONG_INPUT_SHUFFLE, a: 0 }];
+          queue = s.rev === MAHJONG_REV_BRIDGES ? Array.from({ length: 2 + 2 * ++stuck + human.int(0, 3) }, () => ({ k: MAHJONG_INPUT_BUTTON, a: MAHJONG_BUTTON_UNDO })) : [{ k: MAHJONG_INPUT_SHUFFLE, a: 0 }];
           return null;
         }
         nextAt = t + human.thinkTicks(250 + (FIND_MS * 3) / (moves.length + 2));
@@ -92,7 +97,8 @@ export const bot: SkillBot = ({ game, seed, human }): BotResult => {
           }) ?? ranked[0]!;
         } else {
           const seen = moves.slice(0, Math.max(1, Math.round(1 + FORESIGHT[lvl] * 5 * human.u())));
-          const order = seen.map((m) => ({ m, r: human.u() }));
+          // Stuck before (mahjongRev 6): look at more of the board than the first pairs seen.
+          const order = (stuck ? moves : seen).map((m) => ({ m, r: human.u() }));
           order.sort((a, b) => a.r - b.r);
           const values = order.map(({ m }) => FORESIGHT[lvl] * (freed(s.face, m, layout) * 2 + (zOf(layout, m[0]) + zOf(layout, m[1])) / 2));
           const i = human.pick(values);

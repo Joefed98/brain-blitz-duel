@@ -24,7 +24,12 @@ import { gameLevelSettings, levelProof, levelsOf } from "../src/lib/levels/gameL
 import { puzzleLevel } from "../src/lib/levels/levels";
 import { WORDHUNT_LEVEL_ABOUT, type WordHuntLevelSettings } from "../src/lib/levels/word/wordhunt";
 import { measureOpen } from "./word-human-tune"; // Changed with Joe's approval, 21 Nov 2026
+import { FORAGE_PLAY } from "../src/lib/duel/wordPlay/forage";
 import { MAX_ROUND_CLOCK_MS, Tally, aboutLineOk, dealLevel, kitScore, mean, seedsFrom } from "./word-levels-lib";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 const t = new Tally();
 const TYPE = "wordhunt" as const;
@@ -39,7 +44,7 @@ for (const level of LEVELS_BEYOND) {
   const proof = levelProof(TYPE, level);
   t.ok(proof && "open" in proof && proof.open.length > 20, `${level}: open by design, with its reason`);
   const s = gameLevelSettings<WordHuntLevelSettings>(TYPE, level)!;
-  const why = aboutLineOk(WORDHUNT_LEVEL_ABOUT[level], s.timeLimitMs);
+  const why = aboutLineOk(WORDHUNT_LEVEL_ABOUT[level], FORAGE_PLAY[level].timeLimitMs);
   t.ok(why === null, `${level}: the level's line (${why})`);
 }
 

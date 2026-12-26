@@ -85,7 +85,7 @@ import {
 } from "../src/lib/arcade/bastionTank";
 import { BT2_PIP_BACK, BT2_PIP_EMPTY, BT2_PIP_FILL, paintTank } from "../src/lib/arcade/bastionTank.renderer";
 import { btViewMatrix, btWorldX, btWorldY } from "../src/lib/arcade/bastionView";
-import { LIVE_BANDS, liveStdHelp } from "../src/lib/arcade/liveBands";
+import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 import { decodeBastionTankRun, replayBastionTankRun } from "../src/lib/duel/bastion";
 import { BASTION_DEAL_V5 } from "../src/lib/duel/bastionDealV5.server";
@@ -99,11 +99,16 @@ import type { PuzzleData } from "../src/lib/duel/types";
 import { gameLevelSettings, levelsOf } from "../src/lib/levels/gameLevels";
 import { puzzleLevel, type Level } from "../src/lib/levels/levels";
 import { modeLevel } from "../src/lib/levels/modes";
+import { pinBastionPreValley } from "../src/lib/duel/arcade.server";
+import { valleyArmour, valleyTankCount, BASTION_STD_SPEC_V8, VALLEY_HEAVY, VALLEY_LEVELS } from "../src/lib/arcade/bastionValley";
+import { stdHelp } from "../src/lib/arcade/arcadeStandard";
 import { BastionPicture, bastionWords } from "../src/lib/levels/pictures/retro-action/bastion";
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): these proofs were written for bastionRev 5, whose deals and play bastionRev 6 keeps exactly at every level (overcharge-o3-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name bastionRev 6.
 {
   const { setDealPin } = await import("../src/lib/duel/dealEra");
   setDealPin("bastionPreOvercharge", true);
+  // bastionRev 8 (22 Dec 2026, River Valley) deals after them all; bastion-valley-check proves it.
+  pinBastionPreValley(true);
 }
 import { HUMAN_LIMITS } from "./arcade-skill-bands/human";
 import { artDigests, BASTION_LADDER_ART, holdArtClock } from "./bastion-ladder-art-record";
@@ -243,8 +248,11 @@ section("4. the level rules, played and mirrored");
     const row = gameLevelSettings<Record<string, unknown>>("bastion", level)!;
     const tanks = set.waves!.reduce((a, w) => a + w[0] + w[1] + w[2], 0);
     const heavies = set.waves!.reduce((a, w) => a + w[2], 0);
-    const mirror = row["bastionRev"] === 5 && row["lanes"] === set.lanes && row["tanksAWave"] === tanks / 5 && row["tanks"] === tanks && row["heavies"] === heavies && JSON.stringify(row["pace"]) === JSON.stringify(set.pace) && row["zoneMs"] === set.zoneW * 2 && row["weakPct"] === set.weakPct && row["base"] === set.base;
-    ok(mirror, `${level}: the registry's row mirrors the sim's BT5_LEVELS (${JSON.stringify(row)})`);
+    // The registry's row is the dealt stamp's (bastionRev 8, 22 Dec 2026).
+    const now = VALLEY_LEVELS[level];
+    const sent = now.waves.flat();
+    const mirror = row["roads"] === new Set(sent.flatMap((f) => f.roads)).size && row["lastWave"] === now.waves[4]!.flatMap((f) => f.kinds).length && row["tanks"] === valleyTankCount(level) && row["heavies"] === sent.flatMap((f) => f.kinds).filter((k) => k === VALLEY_HEAVY).length && row["armour"] === valleyArmour(level) && row["pace"] === now.pace && row["zoneW"] === now.zoneW && row["charge"] === now.charge;
+    ok(mirror, `${level}: the registry's row mirrors the sim's VALLEY_LEVELS (${JSON.stringify(row)})`);
     ok(set.waves!.every((w) => w[0] + w[1] + w[2] === tanks / 5) && set.heavies === heavies, `${level}: ${tanks / 5} tanks every wave, ${heavies} heavies`);
   }
   const want: Record<BastionLadderLevel, { lanes: 3 | 4; tanks: number; heavies: number }> = { easy: { lanes: 3, tanks: 20, heavies: 1 }, normal: { lanes: 3, tanks: 30, heavies: 5 }, hard: { lanes: 4, tanks: 40, heavies: 10 }, expert: { lanes: 4, tanks: 45, heavies: 12 } };
@@ -309,8 +317,8 @@ section("5. the parts, the spec and the help");
     ok(bastionStdSpecFor(5, level) === BASTION_STD_SPEC_V5[level] && BASTION_STD_SPEC_V5[level].parts.reduce((a, x) => a + x.max, 0) === 200, `${level}: the spec's parts sum to 200`);
   }
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6 is bastionRev 5's play and parts with Overcharge (BASTION_STD_SPEC_V6 is BASTION_STD_SPEC_V5 with its own stamp).
-  ok(LIVE_BANDS.bastion.rev === 7 && LIVE_BANDS.bastion.std === BASTION_STD_SPEC_V7.normal && ARCADE_STANDARD.bastion?.spec === BASTION_STD_SPEC_V7.normal && JSON.stringify(BASTION_STD_SPEC_V7.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) && JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V5.normal.parts), "LIVE_BANDS and the standard follow bastionRev 7's Normal, bastionRev 6's and 5's parts"); // Changed with Joe's approval, 19 Dec 2026 (bastionRev 7, the far tanks larger: the live stamp follows rev 7, rev 6's parts)
-  const help = liveStdHelp("bastion", "Four hits on the base end the run.");
+  ok(LIVE_BANDS.bastion.rev === 8 && LIVE_BANDS.bastion.std === BASTION_STD_SPEC_V8.normal && ARCADE_STANDARD.bastion?.spec === BASTION_STD_SPEC_V8.normal && JSON.stringify(BASTION_STD_SPEC_V7.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) && JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V5.normal.parts), "LIVE_BANDS and the standard follow bastionRev 8's Normal; bastionRev 7 keeps bastionRev 6's and 5's parts"); // Changed with Joe's approval, 19 Dec 2026 (bastionRev 7, the far tanks larger: the live stamp follows rev 7, rev 6's parts)
+  const help = stdHelp(BASTION_STD_SPEC_V7.normal, "Four hits on the base end the run.");
   ok(/all of it at 28 hits/.test(help) && !/full at/.test(help), `the "?" help states Normal's 28-hit line in plain words (${help.slice(0, 160)}…)`);
 }
 
@@ -455,15 +463,17 @@ section("8. the four-lane road: new art beside the old, tanks on their rectangle
   // The lever picture: drawn from the level's own settings, colours only through design tokens.
   for (const level of (["easy", "normal", "hard", "expert"] as Level[])) {
     const html = renderToStaticMarkup(createElement(BastionPicture, { level, size: "l" }));
-    const lv = level === "normal" ? { lanes: 3, tanksAWave: 6 } : { lanes: BT5_LEVELS[level as BastionLadderLevel].lanes, tanksAWave: bastionTankCount(5, level) / 5 };
-    ok(html.includes(`data-lanes="${lv.lanes}"`) && (html.match(/<rect /g) ?? []).length === lv.tanksAWave + 1 && (html.match(/stroke-dasharray/g) ?? []).length === lv.lanes - 1, `${level}: the picture draws ${lv.lanes} lanes and ${lv.tanksAWave} tanks (${bastionWords(level)})`);
+    // The dealt stamp's (bastionRev 8, 22 Dec 2026): the level's roads and its last wave.
+    const waves = VALLEY_LEVELS[level as BastionLadderLevel].waves;
+    const lv = { roads: new Set(waves.flat().flatMap((f) => f.roads)).size, lastWave: waves[4]!.flatMap((f) => f.kinds).length };
+    ok(html.includes(`data-roads="${lv.roads}"`) && (html.match(/<rect /g) ?? []).length === lv.lastWave + 1 && (html.match(/<polyline /g) ?? []).length === lv.roads, `${level}: the picture draws ${lv.roads} roads and ${lv.lastWave} tanks (${bastionWords(level)})`);
     ok(!/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/.test(html) && /var\(--jz-/.test(html), `${level}: the picture's colours are design tokens only`);
   }
 }
 
 /* 9. Practice bests. */
 section("9. practice bests start fresh");
-ok(/bastionRev=7\b/.test(PRACTICE_STAMPS["bastion"] ?? ""), `PRACTICE_STAMPS reads bastionRev=7 (${PRACTICE_STAMPS["bastion"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Changed with Joe's approval, 19 Dec 2026 (bastionRev 7)
+ok(/bastionRev=8\b/.test(PRACTICE_STAMPS["bastion"] ?? ""), `PRACTICE_STAMPS reads bastionRev=8 (${PRACTICE_STAMPS["bastion"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Changed with Joe's approval, 19 Dec 2026 (bastionRev 7)
 void bastionLadderSettings;
 
 console.log(

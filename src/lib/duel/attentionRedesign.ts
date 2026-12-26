@@ -11,6 +11,7 @@
  * Checks written for the stamps before pin new deals to them with `pinPreAttentionRedesign(true)`. Shared by phone and
  * server, pure.
  */
+import { pairPlay } from "./attentionPlay/matchmaker";
 import { dealPinned, setDealPin } from "./dealEra";
 import type { PairPuzzleData } from "./types";
 
@@ -31,8 +32,10 @@ const typed = <T extends { type: string }>(puzzle: unknown, type: T["type"]): T 
   return p && typeof p === "object" && p.type === type ? p : null;
 };
 
-/** Matchmaker's face-up preview at the round's start (ms; 0 before pairRev 5). */
+/** Matchmaker's face-up preview at the round's start (ms; 0 before pairRev 5; a level's own, stored, from pairRev 6). */
 export function pairPreviewMs(puzzle: unknown): number {
+  const play = pairPlay(puzzle);
+  if (play) return play.previewMs;
   return (typed<PairPuzzleData>(puzzle, "pairmatch")?.pairRev ?? 0) >= PAIR_REV_PREVIEW ? PAIR_PREVIEW_MS : 0;
 }
 

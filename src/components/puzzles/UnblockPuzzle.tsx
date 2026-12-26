@@ -9,15 +9,24 @@ import {
 } from "@/components/puzzles/GridDrag";
 import { UnblockCarArt, UnblockExitFx, UnblockLot, useUnblockShape, type UnblockLook } from "@/components/puzzles/pattern/unblockArt";
 
+import { GridlockLot, MARK_NAMES, lotGates } from "@/components/puzzles/pattern/looks/GridlockLot";
+import { useStageGoal } from "@/components/duel/GameFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { PlayActions, PlayCount } from "@/components/frame/Placement";
+import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
+import { useStill } from "@/components/puzzles/pattern/looks/TrioTable";
+import { useLookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
+import { UnblockGates, UnblockMark } from "@/components/puzzles/pattern/unblockGates";
+import { CostLabel } from "@/components/puzzles/CostLabel";
+import { usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { usesPatternDec14 } from "@/lib/duel/patternDec14";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
 import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 import { gameFx } from "@/lib/fx/kit";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import type { BoardFinishContext } from "@/lib/frame/puzzleFrame";
 import { lightPatternBoard } from "./pattern/boardLight";
-import { applyMove, clampSlide, decodeMoves, encodeMoves, isSolved, occupancy, position, vehicleCells, type UnblockMove } from "@/lib/duel/unblock";
+import { applyMove, clampSlide, decodeMoves, encodeMoves, gateHome, isSolved, occupancy, position, vehicleCells, type UnblockMove } from "@/lib/duel/unblock";
 import { litLotSize } from "@/components/puzzles/pattern/unblockLit";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
 import {
@@ -25,10 +34,16 @@ import {
   UNBLOCK_TIME_MS,
   lotOf,
   unblockLot,
+  type UnblockGate,
   type UnblockLotArg,
   type UnblockPuzzleData,
   type UnblockVehicle,
 } from "@/lib/duel/types";
+
+/** The signed finishes from unblockRev 6: light runs back down the lanes; the lot dims round its shut gate. */
+export const GRIDLOCK_FINISH_MS = { win: 3500, loss: 3700 };
+/** Easy's cells are square; a taller lot's fill the screen, and stand this tall in a reveal. */
+export const gridlockCell = (cols: number, reveal = false): number | undefined => (cols === 6 ? 1 : reveal ? 1.3 : undefined);
 
 /** A position in bays as a % of the lot's grid (`N` bays along that axis: 7, Easy's 6, or a tall lot's rows). */
 const pct = (value: number, N: number) => `${(value * 100) / N}%`;
@@ -83,6 +98,11 @@ export function litAspect(cols: number, rows: number): number {
   return Math.round((h / w) * 10000) / 10000;
 }
 
+/** The look's lot, width over height, its frame included (looks/GridlockLot.tsx: 16 px sides, 11 above, 23 under, at 386). */
+export function gridlockAspect(cols: number, rows: number, cell = gridlockCell(cols, true) ?? 1): number {
+  return 386 / ((354 / cols) * cell * rows + 34);
+}
+
 /** A car's drawn art (its sprite), never the vehicle box the drag reads: the kit animates only this. */
 export function carArt(board: HTMLElement | null, id: number): HTMLElement | null {
   return (board?.querySelector(`[data-unblock-car="${id}"] .unblock-car-sprite`) as HTMLElement | null) ?? null;
@@ -93,6 +113,12 @@ interface Release {
   id: number;
   dx: number;
   dy: number;
+}
+
+/** Which marked car a vehicle is (its place among the gates), or undefined. */
+function markOf(gates: readonly UnblockGate[] | undefined, id: number): number | undefined {
+  const i = gates?.findIndex((g) => g.id === id) ?? -1;
+  return i < 0 ? undefined : i;
 }
 
 /** One vehicle, positioned on the board by its row and column. */
@@ -107,8 +133,14 @@ function Vehicle({
   release,
   settle,
   inRow,
+  mark,
+  art,
+  shape,
 }: {
   vehicle: UnblockVehicle;
+  /** unblockRev 6's look: the car's own drawing, and its lot's size (it stands outside the older lots' context). */
+  art?: React.ReactNode;
+  shape?: { cols: number; rows: number };
   style?: React.CSSProperties;
   onPointerDown?: (event: React.PointerEvent) => void;
   shaking?: boolean;
@@ -121,9 +153,12 @@ function Vehicle({
   settle?: boolean;
   /** A loss on the lit lot: this car stands in the gold car's row (outlined red; the others dim). */
   inRow?: boolean;
+  /** unblockRev 6: which marked car this is (0 the gold car, 1, 2); absent = none. */
+  mark?: number | undefined;
 }) {
   const gold = vehicle.id === 0;
-  const { cols: N, rows: NR } = useUnblockShape();
+  const older = useUnblockShape();
+  const { cols: N, rows: NR } = shape ?? older;
   const ref = useRef<HTMLDivElement>(null);
   const last = useRef({ col: vehicle.col, row: vehicle.row });
   const reduced = usePrefersReducedMotion();
@@ -175,9 +210,10 @@ function Vehicle({
         ["--escape" as string]: `${((vehicle.len + 0.6) / vehicle.len) * 100}%`,
         ...style,
       }}
-      aria-label={gold ? "Gold car" : `${vehicle.len === 3 ? "Van" : "Car"} ${vehicle.id}`}
+      aria-label={art && mark !== undefined ? `${MARK_NAMES[mark]} car` : gold ? "Gold car" : `${vehicle.len === 3 ? "Van" : "Car"} ${vehicle.id}`}
     >
-      <UnblockCarArt id={vehicle.id} axis={vehicle.axis} len={vehicle.len} />
+      {art ?? <UnblockCarArt id={vehicle.id} axis={vehicle.axis} len={vehicle.len} />}
+      {mark !== undefined && !art ? <UnblockMark index={mark} /> : null}
     </div>
   );
 }
@@ -191,7 +227,11 @@ export function UnblockBoard({
   rows,
   exit,
   look,
+  gates,
+  yard = false,
 }: {
+  /** unblockRev 6's look (looks/GridlockLot.tsx). */
+  yard?: boolean;
   vehicles: UnblockVehicle[];
   children?: React.ReactNode;
   size?: number;
@@ -202,12 +242,25 @@ export function UnblockBoard({
   exit?: number;
   /** How it is drawn (`unblockLook(puzzle)`); today's sprites by default. */
   look?: UnblockLook;
+  /** unblockRev 6's gates (`puzzle.gates`). */
+  gates?: readonly UnblockGate[] | undefined;
 }) {
+  if (yard) {
+    const n = cols ?? UNBLOCK_COLS, high = rows ?? n, cell = gridlockCell(n, true)!;
+    return (
+      <div className="gl-still" style={{ width: size ?? "100%", aspectRatio: String(gridlockAspect(n, high, cell)) }}>
+        <GridlockLot vehicles={vehicles} gates={lotGates(gates)} lot={{ cols: n, rows: high, exit: exit ?? Math.floor(high / 2) }} cell={cell}>
+          {children}
+        </GridlockLot>
+      </div>
+    );
+  }
   return (
     <UnblockLot size={size} cols={cols} rows={rows} exit={exit} look={look}>
       {vehicles.map((vehicle) => (
-        <Vehicle key={vehicle.id} vehicle={vehicle} />
+        <Vehicle key={vehicle.id} vehicle={vehicle} mark={markOf(gates, vehicle.id)} />
       ))}
+      {gates ? <UnblockGates vehicles={vehicles} gates={gates} lot={{ cols: cols ?? UNBLOCK_COLS, rows: rows ?? cols ?? UNBLOCK_COLS, exit: 0 }} /> : null}
       {children}
     </UnblockLot>
   );
@@ -237,6 +290,11 @@ export function UnblockPuzzle({
   // Hard's 7×8 and Expert's 7×9 lots, the exit on the middle row).
   const lot = unblockLot(puzzle);
   const N = lot.cols;
+  // unblockRev 6: Normal and above, every marked car home at once (Easy: the gold car alone, no gates).
+  const gates = puzzle.gates;
+  // The goal line (read out on a phone, drawn in a computer's side panel) names what this board needs.
+  useStageGoal("unblock", gates ? "Every marked car to its gate at once" : null);
+  const free = usesPatternDec22(puzzle, "unblock");
   const look = unblockLook(puzzle);
   const lit = look === "lit";
   const clockMs = puzzle.timeLimitMs ?? UNBLOCK_TIME_MS;
@@ -292,8 +350,10 @@ export function UnblockPuzzle({
     return position(vehicle) + delta;
   }, [N, lot.rows]);
 
+  const ending = useLookFinish("unblock", !free);
   const drag = useDragSnap<number>({
-    disabled: locked || escaping,
+    disabled: locked || escaping || ending !== null,
+    onAbandon: () => setGhost(null),
     onMove: (info) => {
       const vehicle = vehicles.find((v) => v.id === info.item);
       if (!vehicle) return;
@@ -384,8 +444,9 @@ export function UnblockPuzzle({
   const moveCount = usesPatternNov15(puzzle, "unblock") ? history.length : moves.filter((move) => move.id >= 0).length;
 
   const par = (puzzle.unblockRev ?? 0) >= 1 && (puzzle.par ?? 0) > 0 ? puzzle.par! : null;
+  // The December look draws its own count (PlayCount), so the frame gets none.
   const { counter, figureShown } = usePatternCounter(
-    par !== null
+    free ? null : par !== null
       ? { value: moveCount, label: "Moves", of: par, unit: "par", ...(moveCount > par ? { tone: "warn" as const } : {}) }
       : { value: moveCount, label: "Moves" },
   );
@@ -401,8 +462,9 @@ export function UnblockPuzzle({
       if (!ctx.reduced) gameFx("win", board, { silent: true });
     } else soundCue("unblock.hazard");
   };
-  useBoardFinish(lit ? { win: finishLot, loss: finishLot } : {});
-  const inRow = finish === "loss" ? new Set(laneCars(vehicles, lot)) : null;
+  useBoardFinish(!free && lit ? { win: finishLot, loss: finishLot } : {});
+  const still = useStill(ending);
+  const inRow = finish === "loss" ? new Set(gates ? gates.filter((g) => !gateHome(vehicles, g, lot)).map((g) => g.id) : laneCars(vehicles, lot)) : null;
 
   // Development only (scripts/shots/puzzle-frame-shots.ts): the finish frames set the lot up from the deal's private
   // half: the whole stored solution played for the win (so the gold car drives out from the gate's row end), all but its
@@ -432,6 +494,74 @@ export function UnblockPuzzle({
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (free)
+    return (
+      <LookStage
+        data-ending={ending?.kind}
+        look="unblock"
+        polish="unblock"
+        wall={<div className="gl-wall" data-mood={ending?.kind} />}
+        count={
+          <PlayCount>
+            <span>{moveCount} {moveCount === 1 ? "move" : "moves"}</span>
+            {par !== null ? <span>Par {par}</span> : null}
+          </PlayCount>
+        }
+        actions={
+          ending ? null : (
+            <PlayActions>
+              <CornerButton icon="undo" label="Undo" data-unblock-dock="undo" disabled={locked || history.length === 0} onClick={undo} />
+              <CornerButton icon="reset" label="Reset" data-unblock-dock="reset" disabled={locked || moves.length === 0} onClick={reset} />
+            </PlayActions>
+          )
+        }
+      >
+        <GridlockLot
+          vehicles={vehicles}
+          gates={lotGates(gates)}
+          lot={lot}
+          cell={gridlockCell(N)}
+          finish={ending}
+          still={still}
+          gridRef={boardRef}
+          car={(vehicle, art) => {
+            const dragging = drag.drag?.item === vehicle.id;
+            const dx = dragging && vehicle.axis === "h" ? drag.drag!.dx : 0;
+            const dy = dragging && vehicle.axis === "v" ? drag.drag!.dy : 0;
+            return (
+              <Vehicle
+                key={vehicle.id}
+                vehicle={vehicle}
+                art={art}
+                shape={lot}
+                onPointerDown={drag.start(vehicle.id)}
+                shaking={drag.rejected === vehicle.id}
+                quietShake={drag.rejected === vehicle.id && knocked === vehicle.id}
+                mark={gates ? markOf(gates, vehicle.id) : vehicle.id === 0 ? 0 : undefined}
+                lifted={dragging}
+                release={release}
+                settle
+                {...(dragging ? { style: { ...liftStyle(dx, dy, reduced), boxShadow: undefined } } : {})}
+              />
+            );
+          }}
+        >
+          {ghost ? (
+            <div
+              aria-hidden="true"
+              className="gl-ghost"
+              style={{
+                left: pct(ghost.vehicle.axis === "h" ? ghost.to : ghost.vehicle.col, N),
+                top: pct(ghost.vehicle.axis === "v" ? ghost.to : ghost.vehicle.row, lot.rows),
+                width: pct(ghost.vehicle.axis === "h" ? ghost.vehicle.len : 1, N),
+                height: pct(ghost.vehicle.axis === "v" ? ghost.vehicle.len : 1, lot.rows),
+              }}
+            />
+          ) : null}
+        </GridlockLot>
+      </LookStage>
+    );
+
   return (
     <div data-stage-column="3" data-polish="unblock" data-unblock-lit={lit ? "" : undefined} className="flex min-h-0 flex-1 flex-col gap-3">
       {counter}
@@ -440,7 +570,7 @@ export function UnblockPuzzle({
           <span>
             moves <span className="text-primary">{moveCount}</span>
           </span>
-          <span>get the gold car out</span>
+          <span>{gates ? "every marked car home at once" : "get the gold car out"}</span>
         </div>
       )}
 
@@ -479,7 +609,8 @@ export function UnblockPuzzle({
                 onPointerDown={drag.start(vehicle.id)}
                 shaking={drag.rejected === vehicle.id}
                 quietShake={drag.rejected === vehicle.id && knocked === vehicle.id}
-                escaping={escaping && vehicle.id === 0 && !reduced}
+                escaping={escaping && vehicle.id === 0 && !reduced && !gates}
+                mark={markOf(gates, vehicle.id)}
                 lifted={dragging}
                 release={release}
                 settle
@@ -488,6 +619,7 @@ export function UnblockPuzzle({
               />
             );
           })}
+          {gates ? <UnblockGates vehicles={vehicles} gates={gates} lot={lot} /> : null}
           {/* The lit look draws its own short streaks behind the gold car (the gallery's round 3; unblockLit.tsx). */}
           {celebrating && !reduced && gold && !lit && <UnblockExitFx fromCol={gold.col} />}
         </UnblockLot>
@@ -509,7 +641,7 @@ export function UnblockPuzzle({
           data-unblock-dock="undo"
           className="press tap-target flex-1 rounded-xl border border-border bg-card font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
-          Undo
+          {free ? <CostLabel word="Undo" cost="free" /> : "Undo"}
         </button>
         <button
           type="button"
@@ -518,7 +650,7 @@ export function UnblockPuzzle({
           data-unblock-dock="reset"
           className="press tap-target flex-1 rounded-xl border border-border bg-card font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
-          Reset
+          {free ? <CostLabel word="Reset" cost="free" /> : "Reset"}
         </button>
       </div>
     </div>

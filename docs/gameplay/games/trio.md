@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · Keep shape, colour, fill and count. A correct trio is replaced. Keep the target followed by extra sets and the Cards & Board listing.
+**Agreed** · Keep shape, colour, fill and count. A correct trio is replaced. Keep the target followed by extra sets. The game is listed under Pattern.
 
 ## Cut
 
@@ -24,24 +24,24 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Change
 
-**Agreed** · On an error, outline a failed feature once. Two solid cards and one striped card fail on fill even if every shape differs. Keep the table unchanged during the correction.
+**Agreed** · On an error, name a failed feature above the board. Two solid tiles and one striped tile fail on fill even if every shape differs. Keep the table unchanged during the correction.
 
 ## Add
 
-**Agreed** · Show the target and rival trio count. After the round show the most frequent failed feature. Replace cards deterministically from the same deck for the same choices. Keep at least one valid set available.
+**Agreed** · Show the target and rival trio count. After the round show the most frequent failed feature. Replace tiles deterministically from the same deck for the same choices. Keep at least one valid set available.
 
 ## Controls
 
-**Trial** · 90 seconds. Tap or click three cards. Deselect before the third card to revise the choice.
+**Trial** · 90 seconds. Tap or click three tiles. Deselect before the third tile to revise the choice. Undo puts back the last tile picked and Reset puts back all of them. Both are free.
 
 ## Levels
 
 | Status | Difficulty | What changes |
 |---|---|---|
-| **Trial** | Easy | Twelve cards, count fixed, 6 sets plus 3 extra |
-| **Trial** | Normal | Twelve cards, four attributes, 10 plus 6 |
-| **Trial** | Hard | Twelve cards, 12 plus 5 with more tempting near matches |
-| **Trial** | Expert | Nine cards, four attributes, 10 plus 4 with fewer simultaneous solutions |
+| **Trial** | Easy | Twelve tiles, count fixed, 6 sets plus 3 extra |
+| **Trial** | Normal | Twelve tiles, four attributes, 10 plus 6 |
+| **Trial** | Hard | Twelve tiles, 12 plus 5 with more tempting near matches |
+| **Trial** | Expert | Nine tiles, four attributes, 10 plus 4 with fewer simultaneous solutions |
 
 ## Scoring
 

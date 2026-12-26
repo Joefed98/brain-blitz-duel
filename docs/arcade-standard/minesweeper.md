@@ -1,5 +1,24 @@
 # Minefield (minesweeper) on the arcade scoring standard
 
+## minesRev 8–11: the accuracy score (22 Dec 2026)
+
+The agreed gameplay page (`docs/gameplay/games/minesweeper.md`). Boards, openings, clocks and "full by" times are the
+levels' own as before; only the score changed. Easy is `minesRev` 8, Normal 9, Hard 10, Expert 11 (dealt by
+`src/lib/duel/logicDec22/deal.server.ts`; pinned to `preLogicDec22` the older 4, 3, 6 and 7 are dealt).
+
+| | Max | How it pays |
+| --- | ---: | --- |
+| Safe squares (core) | 150 | every safe square open inside the clock |
+| Accuracy | 20 | 5 less for each mine hit, down to 0; a hit costs nothing else on a cleared board |
+| Speed | 30 | full by 22 / 37 / 49 / 69 s, a straight line to 0 at the buzzer |
+
+**Not cleared (trial):** `MINES_SHARE_MAX` 120 × the share of safe squares beyond the opening, plus up to
+`MINES_EARLY_MAX` 10 for opening them early (each square counts for the share of the clock left when it opened), less 5 a
+mine hit, never over `MINES_UNCLEARED_MAX` 130. No accuracy or speed part is paid.
+
+Proved by `logic-dec22-check minesweeper` (250 seeds a level: the solver clears each from its exact opening, a clean run
+scores 200 through the server replay; hits, chords with a wrong flag, the uncleared sum) and `arcade-standard-check`.
+
 ## The Logic redesign (14 Dec 2026, Joe's round 3; display and input mapping only, no stamp)
 
 The live board fills its space: no HUD row in the world (the stage's goal row, laid over a band across the top of the board's

@@ -18,13 +18,18 @@
  * slides three gold bolts shut across it and turns its cells gold (VAULT SEALED); the loss (charge caught unbanked)
  * overloads the tube, cracks the glass and drains the gold out red (LOST n); then the RUN BANKED card, red-framed on a
  * loss.
+ *
+ * bankRev 2's rounds are drawn by chargebankLook2.renderer.ts (the December 2026 look); `drawChargebankWorld`, the scene and
+ * the hold time hand them over. Everything a bankRev 1 round draws is unchanged. The reveal's picture of a run serves both.
  */
+import { chargebank2HoldMs, chargebank2Scene, drawChargebank2 } from "./chargebankLook2.renderer";
 import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
 import {
-  CB_CMAX, CB_LIGHTS, CB_SURGE_TICKS, cbMult, cbNum, cbPhase, cbValue, chargebankGameFor, chargebankScore, type CbState,
+  BANK_REV, CB_CLUTCH_DEN, CB_CLUTCH_NUM, CB_CMAX, CB_LIGHTS, CB_SURGE_TICKS, cbMult, cbNum, cbPhase, cbValue, type CbState,
 } from "./chargebank";
+import { CB2_PRESS_NEAR, CB2_PRESS_ON, chargebankGameOf, isCb2, type Cb2State } from "./chargebank2";
 import { reducedMotion } from "./art.renderer";
 import { deviceLayer } from "./cache.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
@@ -121,10 +126,13 @@ export function chargebankWon(s: Pick<CbState, "ended" | "lostEnd">): boolean {
 }
 /** How long the stage holds an ended run's submit while its finish plays (display only). */
 export function chargebankEndHoldMs(s: CbState): number {
+  if (isCb2(s)) return chargebank2HoldMs(s);
   return s.ended ? CB_HOLD_MS : 0;
 }
 /** The scene's key: the run, then the finish (the floor warms gold on a win, red on a loss). */
 export function chargebankSceneKey(s: CbState): number {
+  // The December look: only its foot goes dark with the console.
+  if (isCb2(s)) return s.ended ? 1 : 0;
   return s.ended ? (chargebankWon(s) ? 1 : 2) : 0;
 }
 
@@ -382,7 +390,47 @@ interface Look {
   deadCol: string;
   bankPad: BankPad;
   bankSub: string;
+  /** bankRev 2 only: the chevrons (in or out) while a warning is lit, its words on Easy, the window left (1 → 0), the ring. */
+  cue: { inward: boolean; words: string | null; window: number | null } | null;
+  beat: Beat | null;
   fx: ((c: Ctx, t: number) => void)[];
+}
+
+/** The CHARGE pad's beat (bankRev 2): how far the next ring has closed, whether a press now is on the mark, and the last press. */
+interface Beat {
+  /** 0 as the ring starts to close, 1 on the mark. */
+  close: number;
+  /** The ring just past the mark, 0…1 of the time a late press still counts (null: none). */
+  past: number | null;
+  on: boolean;
+  /** This pulse has already had its press. */
+  spent: boolean;
+  word: string | null;
+  wordCol: string;
+  wordAge: number;
+  /** The half-second lock after a deposit: how much of it is left, 1 → 0. */
+  lock: number;
+}
+function beatOf(s: Cb2State): Beat {
+  const t = s.tick;
+  const near = s.lv2.nearTicks;
+  let i = s.pi;
+  while (i < s.pulses.length && s.pulses[i]!.hit < t) i++;
+  const next = s.pulses[i];
+  const last = i > 0 ? s.pulses[i - 1] : undefined;
+  const at = s.pulses[s.pi];
+  const age = t - s.lastPressTick;
+  const on = s.lastPress === CB2_PRESS_ON;
+  return {
+    close: next && t >= next.from ? clamp((t - next.from) / Math.max(1, next.hit - next.from), 0, 1) : 0,
+    past: last && t - last.hit <= near ? (t - last.hit) / near : null,
+    on: Boolean(at) && s.pi !== s.spent && Math.abs(t - at!.hit) <= s.lv2.onTicks,
+    spent: s.pi === s.spent,
+    word: age >= 0 && age < 30 ? (s.lastPress === CB2_PRESS_ON || s.lastPress === CB2_PRESS_NEAR ? `+${cbNum(s.lastGain)}` : "MISS") : null,
+    wordCol: on ? GOLD_HI : s.lastPress === CB2_PRESS_NEAR ? "#FFFFFF" : RED_HI,
+    wordAge: age / 30,
+    lock: t < s.sealUntil ? (s.sealUntil - t) / 30 : 0,
+  };
 }
 
 /** Per canvas, presentation only: the meter on the last live frame (the loss drains what the buzzer caught). */
@@ -392,6 +440,9 @@ function lookOf(s: CbState, ageMs: number, still: boolean, memo: { tick: number;
   // Effects keep running after the buzzer on the presentation clock (in ticks), so a pop never freezes mid-flight.
   const now = s.ended ? s.tick + ageMs / (1000 / 60) : s.tick;
   const phase = cbPhase(s.cycles, s.ci, Math.max(1, s.tick));
+  const two = isCb2(s) ? s : null;
+  // bankRev 2's vault fills to the run's target; bankRev 1's to the next milestone.
+  const fracOf = (banked: number) => (two ? clamp(banked / two.target, 0, 1) : bankFracOf(banked));
   const cycle = phase.cycle;
   const bankAge = now - s.lastBankTick;
   const wipeAge = now - s.lastWipeTick;
@@ -414,13 +465,13 @@ function lookOf(s: CbState, ageMs: number, still: boolean, memo: { tick: number;
     heldCol: null,
     multText: multText(s.charge > 0 ? mult : 100),
     lit,
-    lampCol: clutchedHere ? [GOLD, GOLD, GOLD] : fizzled ? fizzled.lights.map(() => CYAN) : null,
+    lampCol: clutchedHere ? [GOLD, GOLD, GOLD] : fizzled && !two ? fizzled.lights.map(() => CYAN) : null,
     status: "CALM",
     statusCol: DIM,
     redEdge: lit / CB_LIGHTS,
     goldEdge: 0,
-    target: `TO ${cbNum(ms.hi)}`,
-    bankFrac: bankFracOf(s.banked),
+    target: two ? (s.banked >= two.target ? "TARGET MET" : `TARGET ${cbNum(two.target)}`) : `TO ${cbNum(ms.hi)}`,
+    bankFrac: fracOf(s.banked),
     cellFlash: null,
     bankFlash: 0,
     sealed: 0,
@@ -433,6 +484,8 @@ function lookOf(s: CbState, ageMs: number, still: boolean, memo: { tick: number;
     deadCol: "#8A4A52",
     bankPad: "calm",
     bankSub: value > 0 ? `+${cbNum(value)}` : "",
+    cue: null,
+    beat: two && !s.ended ? beatOf(two) : null,
     fx,
   };
   if (s.charge === 0) L.mult = 100;
@@ -442,6 +495,18 @@ function lookOf(s: CbState, ageMs: number, still: boolean, memo: { tick: number;
     L.status = clutchedHere ? "SAFE" : "SURGE!";
     L.statusCol = clutchedHere ? GOLD_HI : RED;
     L.redEdge = clutchedHere ? 0.2 : Math.max(0.3, 1 - phase.surgeAge / CB_SURGE_TICKS);
+  } else if (two && lit > 0) {
+    // The chevrons alone say which it is, the same from the first light to the last; the rest looks alike for both.
+    L.status = clutchedHere ? "CLUTCH" : "";
+    L.statusCol = GOLD_HI;
+    if (!clutchedHere && cycle) {
+      const third = cycle.lights[CB_LIGHTS - 1]!;
+      L.cue = {
+        inward: cycle.surge,
+        words: two.lv2.labelled ? (cycle.surge ? "REAL SURGE" : "FALSE ALARM") : null,
+        window: lit >= CB_LIGHTS ? clamp((cycle.end - s.tick) / (cycle.end - third), 0, 1) : null,
+      };
+    }
   } else if (lit >= CB_LIGHTS) {
     L.status = clutchedHere ? "CLUTCH" : "BANK NOW";
     L.statusCol = GOLD_HI;
@@ -449,7 +514,7 @@ function lookOf(s: CbState, ageMs: number, still: boolean, memo: { tick: number;
     L.status = "WARNING";
     L.statusCol = RED;
   } else if (phase.fizzledAgo !== null) {
-    L.status = "FIZZLED";
+    L.status = two ? "FALSE ALARM" : "FIZZLED";
     L.statusCol = CYAN;
   }
   if (clutchedHere) {
@@ -460,12 +525,18 @@ function lookOf(s: CbState, ageMs: number, still: boolean, memo: { tick: number;
   // A deposit: the vault's top cells flash, BANKED flashes, the charge streams across, a small word in the vault.
   if (bankAge >= 0 && bankAge < 90) {
     const clutch = s.lastBankClutch === 1;
-    const gained = Math.max(1, Math.round((bankFracOf(s.banked) - bankFracOf(Math.max(0, s.banked - s.lastBankValue))) * cellCount()));
+    const gained = Math.max(1, Math.round((fracOf(s.banked) - fracOf(Math.max(0, s.banked - s.lastBankValue))) * cellCount()));
     if (bankAge < 54) L.cellFlash = { n: gained, k: 1 - bankAge / 54 };
     if (bankAge < 40) L.bankFlash = 1 - bankAge / 40;
     const b = CB_BANK_METER;
     if (!still) fx.push((c, t) => clutchStream(c, clutch ? bankAge / 33 : bankAge / 20, t, clutch));
-    fx.push(() =>
+    if (two && clutch) {
+      // The deposit, then the clutch bonus on top of it.
+      const plain = Math.ceil((s.lastBankValue * CB_CLUTCH_DEN) / CB_CLUTCH_NUM);
+      const k = still ? 0.5 : bankAge / 90;
+      fx.push(() => pop(c0(), `+${cbNum(plain)}`, b.x + b.w / 2, b.y + b.h * 0.24, k, { size: 17, max: b.w - 14 }));
+      fx.push(() => pop(c0(), `CLUTCH +${cbNum(s.lastBankValue - plain)}`, b.x + b.w / 2, b.y + b.h * 0.24 + 24, k, { size: 17, max: b.w - 14 }));
+    } else fx.push(() =>
       pop(c0(), clutch ? `CLUTCH +${cbNum(s.lastBankValue)}` : `+${cbNum(s.lastBankValue)}`, b.x + b.w / 2, b.y + b.h * 0.24, still ? 0.5 : bankAge / 90, {
         size: clutch ? 17 : 16,
         max: b.w - 14,
@@ -504,7 +575,7 @@ function lookOf(s: CbState, ageMs: number, still: boolean, memo: { tick: number;
   if (phase.surge) {
     L.bankPad = "dead";
     L.bankSub = "";
-  } else if (s.charge > 0) L.bankPad = phase.clutch ? "now" : lit > 0 ? "warn" : "calm";
+  } else if (s.charge > 0) L.bankPad = two ? "calm" : phase.clutch ? "now" : lit > 0 ? "warn" : "calm";
   else if (bankAge >= 0 && bankAge < 10) L.bankPad = "press";
   else if (clutchedHere) L.bankPad = "now";
   else L.bankPad = "empty";
@@ -703,12 +774,14 @@ function hud(c: Ctx, L: Look): void {
 function rail(c: Ctx, L: Look, t: number): void {
   const y = RAIL_Y;
   const lit = L.lit;
+  if (L.cue) chevrons(c, L.cue, t);
   c.fillStyle = linear(c, 0, y - 3, 0, y + 3, [[0, "#5A4720"], [0.5, "#2A2214"], [1, "#15110A"]]);
-  rr(c, SIDE + 52, y - 3, W - SIDE * 2 - 52 - 82, 6, 3);
+  if (L.cue) rr(c, LAMP_X[0] - 21, y - 3, LAMP_X[2] - LAMP_X[0] + 42, 6, 3);
+  else rr(c, SIDE + 52, y - 3, W - SIDE * 2 - 52 - 82, 6, 3);
   c.fill();
-  text(c, "SURGE", SIDE, y, 13, { align: "left", color: lit ? RED : DIM, ls: 1.5 });
+  if (!L.cue) text(c, "SURGE", SIDE, y, 13, { align: "left", color: lit ? RED : DIM, ls: 1.5 });
   const calm = L.status === "CALM";
-  text(c, L.status, W - SIDE, y, 13, { align: "right", color: L.statusCol, ls: 1.5, glow: calm ? null : L.statusCol, blur: 8, max: 84 });
+  if (L.status) text(c, L.status, W - SIDE, y, 13, { align: "right", color: L.statusCol, ls: 1.5, glow: calm ? null : L.statusCol, blur: 8, max: 84 });
   const colOf = (i: number): string | null => (L.lampCol ? (L.lampCol[i] ?? null) : i < lit ? RED : null);
   // Arcs along the cable between lit lamps.
   const f = Math.floor(t * 14);
@@ -724,6 +797,46 @@ function rail(c: Ctx, L: Look, t: number): void {
     bolt(c, W - 4, y + 10, W - 8, to, 9, 7, g * 5 + 2, 1.4, "rgba(255,90,105,.85)");
   }
   for (let i = 0; i < 3; i++) lamp(c, LAMP_X[i]!, y, colOf(i), t, i, lit >= 3 && !L.lampCol);
+}
+
+/**
+ * bankRev 2's cue: three chevrons on each side of the lamps from the first light on. Pointing in towards the lamps, a real
+ * surge; pointing out, a false alarm. The direction is drawn, so it reads without colour, sound or motion (the light
+ * running along them only repeats it). Under the lamps, the window after the third light, the same for both.
+ */
+const CHEVRON_X = [30, 58, 86] as const;
+function chevrons(c: Ctx, cue: NonNullable<Look["cue"]>, t: number): void {
+  const y = RAIL_Y + (cue.words ? 6 : 0);
+  const run = reducedMotion() ? -1 : Math.floor(t * 6) % 4;
+  c.save();
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  c.lineWidth = 5;
+  CHEVRON_X.forEach((dx, i) => {
+    // The light runs the way they point: towards the lamps (inner last) or away from them (outer last).
+    const step = cue.inward ? i : 2 - i;
+    c.strokeStyle = run < 0 || run === step ? "#FFFFFF" : "rgba(255,255,255,.72)";
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? dx : W - dx;
+      // The tip's side: towards the middle when it points in.
+      const tip = (cue.inward ? -side : side) * 7;
+      c.beginPath();
+      c.moveTo(x - tip, y - 12);
+      c.lineTo(x + tip, y);
+      c.lineTo(x - tip, y + 12);
+      c.stroke();
+    }
+  });
+  c.restore();
+  if (cue.words) for (const x of [58, W - 58]) text(c, cue.words, x, RAIL_Y - 19, 12, { color: "#FFFFFF", weight: 800, max: 92 });
+  if (cue.window !== null) {
+    const x0 = LAMP_X[0] - 21;
+    const w = LAMP_X[2] - LAMP_X[0] + 42;
+    c.fillStyle = "rgba(255,255,255,.18)";
+    c.fillRect(x0, RAIL_Y + 26, w, 5);
+    c.fillStyle = "#FFFFFF";
+    c.fillRect(x0 + (w * (1 - cue.window)) / 2, RAIL_Y + 26, w * cue.window, 5);
+  }
 }
 
 function lamp(c: Ctx, x: number, y: number, col: string | null, t: number, i: number, hot: boolean): void {
@@ -942,6 +1055,33 @@ function bankVault(c: Ctx, L: Look): void {
   c.restore();
 }
 
+/** The ring's start and the mark's radius, inside the CHARGE pad. */
+const RING_R = 56;
+const MARK_R = 30;
+/** bankRev 2's CHARGE pad: a ring closing on the mark (press as they meet), and what the last press earned. */
+function beatRing(c: Ctx, p: CbRect, b: Beat): void {
+  const x = p.x + p.w / 2;
+  const y = p.y + 62;
+  const circle = (r: number, width: number, col: string) => {
+    c.strokeStyle = col;
+    c.lineWidth = width;
+    c.beginPath();
+    c.arc(x, y, r, 0, TAU);
+    c.stroke();
+  };
+  circle(MARK_R, b.on ? 8 : 5, b.on ? "#FFFFFF" : b.spent ? "rgba(242,199,92,.45)" : GOLD);
+  if (b.close > 0) circle(lerp(RING_R, MARK_R, b.close), 4, "#FFFFFF");
+  if (b.past !== null && b.past > 0) circle(lerp(MARK_R, MARK_R - 9, b.past), 3, `rgba(255,255,255,${(0.6 * (1 - b.past)).toFixed(3)})`);
+  boltIcon(c, x, y, 13, GOLD_HI);
+  text(c, "CHARGE", x, p.y + p.h - 14, 16, { color: GOLD, weight: 900, wide: true, max: p.w - 20 });
+  if (b.word) {
+    c.save();
+    c.globalAlpha *= b.wordAge > 0.7 ? (1 - b.wordAge) / 0.3 : 1;
+    text(c, b.word, p.x + p.w - 10, p.y + 18, 17, { align: "right", color: b.wordCol, weight: 900 });
+    c.restore();
+  }
+}
+
 /** The two thumb pads, drawn on exactly the touch zones (a press shrinks the face by at most 2 px a side). */
 function pads(c: Ctx, L: Look, t: number, still: boolean): void {
   const p = CB_PAD_RECT;
@@ -959,6 +1099,13 @@ function pads(c: Ctx, L: Look, t: number, still: boolean): void {
     c.strokeStyle = "#2E2C33";
     c.stroke();
     text(c, L.deadWord, p.x + p.w / 2, p.y + p.h / 2, 28, { color: L.deadCol, weight: 900, wide: true, max: p.w - 24 });
+    if (L.beat && L.beat.lock > 0) {
+      // The lock running out: the bar empties and the pad is live again.
+      c.fillStyle = "rgba(242,199,92,.18)";
+      c.fillRect(p.x + 32, p.y + p.h / 2 + 26, p.w - 64, 6);
+      c.fillStyle = GOLD;
+      c.fillRect(p.x + 32, p.y + p.h / 2 + 26, (p.w - 64) * L.beat.lock, 6);
+    }
   } else {
     c.fillStyle = linear(c, 0, p.y, 0, p.y + p.h, [[0, press ? "#3A2C0C" : "#221A08"], [1, "#0E0B05"]]);
     c.fill();
@@ -977,9 +1124,12 @@ function pads(c: Ctx, L: Look, t: number, still: boolean): void {
       c.restore();
     }
     const cy = p.y + p.h / 2;
-    boltIcon(c, p.x + p.w / 2, cy - 26, 15, GOLD_HI);
-    text(c, "CHARGE", p.x + p.w / 2, cy + 6, 28, { color: GOLD, weight: 900, wide: true, glow: "rgba(242,199,92,.5)", blur: 10, max: p.w - 20 });
-    text(c, "TAP FAST", p.x + p.w / 2, cy + 32, 13, { color: DIM, ls: 1.5 });
+    if (L.beat) beatRing(c, p, L.beat);
+    else {
+      boltIcon(c, p.x + p.w / 2, cy - 26, 15, GOLD_HI);
+      text(c, "CHARGE", p.x + p.w / 2, cy + 6, 28, { color: GOLD, weight: 900, wide: true, glow: "rgba(242,199,92,.5)", blur: 10, max: p.w - 20 });
+      text(c, "TAP FAST", p.x + p.w / 2, cy + 32, 13, { color: DIM, ls: 1.5 });
+    }
   }
   c.restore();
 
@@ -1132,12 +1282,12 @@ function paintBanked(c: Ctx, bw: number, bh: number, s: CbState, ageMs: number, 
   const alpha = easeOut(into / 260);
   if (alpha <= 0) return;
   const rows: [string, number, string, boolean][] = [
-    ["Banked", s.banked, "", false],
+    ["Banked", s.banked, isCb2(s) ? ` / ${cbNum(s.target)}` : "", false],
     ["Surges clutched", s.clutches, ` / ${s.chances}`, false],
     ["Biggest deposit", s.biggest, "", false],
-    won ? ["Under pressure", s.pressured, "", false] : ["Lost at the buzzer", s.lostEnd, "", true],
+    won ? (isCb2(s) ? ["Lost to surges", s.lostWiped, "", false] : ["Under pressure", s.pressured, "", false]) : ["Lost at the buzzer", s.lostEnd, "", true],
   ];
-  const score = chargebankScore(s);
+  const score = chargebankGameOf(s.level, s.rev).score(s);
   const cw = Math.min(322, bw - 24);
   const rowH = Math.max(30, Math.min(37, Math.round(bh * 0.044)));
   const ch = 20 + 16 + 6 + 34 + 12 + rows.length * rowH + 14 + 48 + 14;
@@ -1180,6 +1330,11 @@ function paintBanked(c: Ctx, bw: number, bh: number, s: CbState, ageMs: number, 
 
 /** Draws the world at its own size (the caller scales the context). */
 export function drawChargebankWorld(ctx: CanvasRenderingContext2D, s: CbState): void {
+  // bankRev 2's rounds have the December 2026 look (chargebankLook2.renderer.ts); everything below is bankRev 1's.
+  if (isCb2(s)) {
+    drawChargebank2(ctx, s);
+    return;
+  }
   const c = ctx;
   const still = reducedMotion();
   lite = arcadeReducedEffects();
@@ -1239,6 +1394,10 @@ export function chargebankScene(ctx: CanvasRenderingContext2D, view: ArenaSceneV
   const x1 = view.right;
   const y0 = Math.min(0, view.boxTop ?? view.top);
   const y1 = Math.max(H, view.bottom);
+  if (!state || isCb2(state)) {
+    chargebank2Scene(c, x0, y0, x1, y1, H, Boolean(state?.ended));
+    return;
+  }
   c.save();
   c.fillStyle = CB_BG;
   c.fillRect(x0, y0, x1 - x0, y1 - y0);
@@ -1270,8 +1429,8 @@ export const CHARGEBANK_FX: ArcadeFxSpec<CbState> = {
   misses: [{ count: (s) => s.wipes }],
 };
 
-export function chargebankArtGame(level?: Level | null): ArcadeGame<CbState, ArcadeInputEvent | null> {
-  return { ...chargebankGameFor(level), draw: withArcadeFx(CHARGEBANK_FX, drawChargebank) };
+export function chargebankArtGame(level?: Level | null, rev: number = BANK_REV): ArcadeGame<CbState, ArcadeInputEvent | null> {
+  return { ...chargebankGameOf(level, rev), draw: withArcadeFx(CHARGEBANK_FX, drawChargebank) };
 }
 
 /* ================================ The reveal's picture of the run ================================ */
@@ -1288,6 +1447,8 @@ export interface CbRunPictureData {
   banked: number;
   biggest: number;
   bankFull: number;
+  /** The round's stamp (bankRev 1's picture when absent). */
+  rev?: number;
 }
 
 /** The run picture's smallest height (CSS px): below this it would stop reading, so the reveal scrolls instead. */
@@ -1350,7 +1511,7 @@ export function paintChargebankRun(ctx: CanvasRenderingContext2D, d: CbRunPictur
   c.lineTo(Rx, Math.round(Y(d.bankFull)) + 0.5);
   c.stroke();
   c.restore();
-  text(c, `FULL ${cbNum(d.bankFull)}`, Lx + 2, Y(d.bankFull) - 9, 12, { align: "left", color: "rgba(242,199,92,.75)", weight: 800 });
+  text(c, `${(d.rev ?? 1) >= 2 ? "TARGET" : "FULL"} ${cbNum(d.bankFull)}`, Lx + 2, Y(d.bankFull) - 9, 12, { align: "left", color: "rgba(242,199,92,.75)", weight: 800 });
   // The value held: a gold glow along the floor.
   if (d.held.length > 1) {
     c.beginPath();
@@ -1398,7 +1559,7 @@ export function paintChargebankRun(ctx: CanvasRenderingContext2D, d: CbRunPictur
       c.restore();
       diamond(c, x, y, 3, "#2A1E05");
     } else {
-      c.fillStyle = dep.pressured ? GOLD : CB_RUN_COLOURS.calm;
+      c.fillStyle = dep.pressured || (d.rev ?? 1) >= 2 ? GOLD : CB_RUN_COLOURS.calm;
       c.beginPath();
       c.arc(x, y, 4.5, 0, TAU);
       c.fill();

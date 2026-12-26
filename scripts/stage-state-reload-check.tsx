@@ -18,6 +18,10 @@
  */
 import { readFileSync } from "node:fs";
 import { Window } from "happy-dom";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
+pinPrePatternDec22(true);
 
 const win = new Window({ url: "http://localhost/", width: 390, height: 844 });
 const g = globalThis as Record<string, unknown>;

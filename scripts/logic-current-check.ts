@@ -12,7 +12,8 @@ import { encodeFloodMoves } from "../src/lib/duel/flood";
 import { isKillerSudoku } from "../src/lib/duel/killerSudoku";
 import { isFloodWide } from "../src/lib/duel/floodWide";
 import { towerScatter } from "../src/lib/duel/towerScatter";
-import { pickIntroDemo } from "../src/lib/duel/introDemo.functions";
+import { pickIntroDemo, type IntroDemoRow } from "../src/lib/duel/introDemo.functions";
+import { readFileSync } from "node:fs";
 import { bundledIntroDemo } from "../src/lib/duel/bundledDemos";
 import { pickLogicDemo } from "../src/lib/duel/bundledDemos/logic1";
 import { exampleFor } from "./shots/examples";
@@ -20,17 +21,20 @@ import { sentAnswer } from "./standard-lib";
 import { decodeTowerMoves } from "../src/lib/duel/tower";
 import { decodeTubeMoves, decodeTubeLog } from "../src/lib/duel/tubes";
 
-import { encodeSafeTries, safeShapeOf } from "../src/lib/duel/safe";
+import { spec as safeSlips } from "./logic-dec22/safe";
 import { encodeNonoCells } from "../src/lib/duel/nonogram";
 import { trEncode, trSlots } from "../src/lib/duel/trail";
 import { encodeFillomino } from "../src/lib/duel/fillomino";
 import { encodeTents } from "../src/lib/duel/tents";
 import { encodeShikaku } from "../src/lib/duel/shikaku";
-import { encodeBulbs } from "../src/lib/duel/lightUp";
+import { encodeLamps } from "../src/lib/duel/lightUp";
 import { encodeFences, fencesEdgeCount } from "../src/lib/duel/fences";
 import { encodeBridges } from "../src/lib/duel/bridges";
 import { minesCheckpoint, minesweeperGameFor, MINES_CHECKPOINT_INTERVAL, minesCleared, MINES_HIDDEN, MINES_INPUT_TAP, MINES_MODE_REVEAL } from "../src/lib/arcade/minesweeper";
 import { encodeMinesweeperRun } from "../src/lib/duel/minesweeper";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("floodPreAgreed", true); // Colour Flood floodRev 4 (22 Dec 2026) is flood-agreed-check's
 
 const longLog = Array(401).fill("0>1").join(",");
 assert.equal(decodeTowerMoves(longLog).length, 400);
@@ -41,12 +45,16 @@ for (const pin of ["minesPreLogic", "preLogicOverhaul1"] as const) {
   assert.ok(!("minesHoldRev" in historical));
 }
 
+const beforeDec22 = JSON.parse(readFileSync("scripts/fixtures/logic-demos-before-dec22.json", "utf8")) as Record<"sudoku" | "tower" | "flood", IntroDemoRow>;
 for (const type of ["sudoku", "tower", "flood"] as const) {
-  const old = bundledIntroDemo(type)!;
+  // 22 Dec 2026: the bundled demos are on today's boards now; the older ones are read from their frozen copy.
+  const old = beforeDec22[type];
   assert.ok(old);
   assert.equal(pickIntroDemo(type, null, old), null);
   assert.equal(pickIntroDemo(type, old, old), null);
-  assert.equal(pickLogicDemo(type, old), null);
+  // The app falls back to the bundled demo, which is today's: the older one is never what plays.
+  assert.notEqual(pickLogicDemo(type, old), old);
+  assert.equal(pickLogicDemo(type, old), bundledIntroDemo(type));
   // Synthetic metadata for the selector only. No legacy touches are played on the new board.
   const puzzle = splitPuzzle(exampleFor(type)).pub;
   assert.ok(({ sudoku: isKillerSudoku, tower: towerScatter, flood: isFloodWide })[type](puzzle), type);
@@ -63,7 +71,11 @@ for (const level of ["easy", "normal", "hard", "expert"] as const) {
   for (const type of ["sudoku", "flood", "tower", "minesweeper"] as const) {
     const p = withSeededRandom(41, () => generatePuzzle(type, { level, bankSeed: 41 }));
     assert.equal(p.type, type);
-    if (level === "normal") assert.equal(stampSignature(p), dealtSignature(type));
+    // The stamp is today's deal for every game (the pin above lifted for this one deal: any pin holds back Killer Sudoku's too).
+    setDealPin("floodPreAgreed", false);
+    const today = withSeededRandom(41, () => generatePuzzle(type, { level, bankSeed: 41 }));
+    setDealPin("floodPreAgreed", true);
+    if (level === "normal") assert.equal(stampSignature(today), dealtSignature(type));
     if (p.type === "minesweeper") {
       assert.equal(p.minesHoldRev, 1);
       for (const kind of ["win", "loss", null] as const) {
@@ -121,6 +133,7 @@ for (const level of ["easy", "normal", "hard", "expert"] as const) {
     console.log(level, type, drafts.length, graded.score);
   }
 }
+setDealPin("floodPreAgreed", false); // no Colour Flood below: these games on today's deals, nothing pinned
 // A score ceiling probe for the other puzzle stages. These are ideal answers, not human timing estimates.
 for (const type of ["tubes", "safe", "nonogram", "tents", "shikaku", "lightup", "trail", "fences", "fillomino", "bridges"] as const) {
   for (const level of ["easy", "normal", "hard", "expert"] as const) {
@@ -129,11 +142,11 @@ for (const type of ["tubes", "safe", "nonogram", "tents", "shikaku", "lightup", 
     const answer = (() => {
       switch (p.type) {
         case "tubes": return p.solution!;
-        case "safe": return encodeSafeTries([p.combination!], safeShapeOf(p));
+        case "safe": return safeSlips.perfect(p).at(-1)!.answer;
         case "nonogram": return encodeNonoCells(p.pattern!.map(v => v ? 1 : 0));
         case "tents": return encodeTents(p.solution!);
         case "shikaku": return encodeShikaku(p.solution!);
-        case "lightup": return encodeBulbs(p.solution!);
+        case "lightup": return encodeLamps(p.solution!, []);
         case "trail": return trEncode(trSlots(p.givens, p.solution!));
         case "fences": return encodeFences(Array.from({ length: fencesEdgeCount(p.size) }, (_, i) => p.solution!.includes(i) ? 1 : 0));
         case "fillomino": return encodeFillomino(p.solution!);

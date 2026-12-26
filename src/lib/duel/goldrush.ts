@@ -9,6 +9,7 @@ import {
   goldrushCheckpoint, goldrushFullValue, goldrushGameFor, goldrushLevelOf, goldrushStdParts, GR_CHECKPOINT_INTERVAL, GR_CHECKPOINT_KEYS, GOLDRUSH_REV,
   type GoldrushCheckpoint, type GoldrushState,
 } from "@/lib/arcade/goldrush";
+import { GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT } from "@/lib/arcade/goldrush2";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
@@ -17,11 +18,11 @@ import type { GoldrushPuzzleData } from "./types";
 
 export { GOLDRUSH_TIME_MS } from "./types";
 
-/** A stored puzzle read as Gold Rush's, or null. */
+/** A stored puzzle read as Gold Rush's (goldrushRev 1, or 2 and 3: the depot cave, src/lib/duel/goldrush2.ts), or null. */
 export function goldrushDealOf(puzzle: unknown): GoldrushPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "goldrush" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || p["goldrushRev"] !== GOLDRUSH_REV) return null;
+  if (p["type"] !== "goldrush" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["goldrushRev"] !== GOLDRUSH_REV && p["goldrushRev"] !== GOLDRUSH_REV_DEPOT && p["goldrushRev"] !== GOLDRUSH_REV_DEEP)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as GoldrushPuzzleData;

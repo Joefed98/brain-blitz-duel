@@ -36,8 +36,11 @@ import type { Level } from "@/lib/levels/levels";
 import { clampInt, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { bandCurve, bandInit, bandPoints, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
+import { pinCallBandParts, pinCallDone, pinCallDrain, pinCallFold, pinCallInit, pinCallLaunch, pinCallPlunge, pinCallLv, pinCallParts, pinCallPress, pinCallRamp, pinCallScore, pinCallTick, type PinCall } from "./pinballCalls";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { icos, isin, isqrt, TRIG_ONE } from "./trig";
+import { PLUNGER_SINK_PX } from "./pinballPlungerTuning";
+import { P12_LOWER_SHIFT, P12_MIDDLE_SHIFT, P12_RAMP_SHIFT, P12_SPINNER_SHIFT, P12_TOP_SHIFT, P12_WORLD_H } from "./pinballTallTuning";
 import {
   capSpeed,
   closestOnSeg,
@@ -75,6 +78,12 @@ import {
   PIN_REV_SAVE,
   PIN_REV_LADDER,
   PIN_REV_OVERCHARGE,
+  PIN_REV_CALLS,
+  PIN_REV_TALL,
+  PIN_REV_PLUNGER,
+  PIN_INPUT_PLUNGER,
+  PIN_PLUNGER_RANGES,
+  PIN_PULL_MAX,
   PIN_RIGHT,
   PIN_RUN_TICKS,
   PIN_V5_RUN_TICKS,
@@ -98,7 +107,7 @@ import {
   type Seg,
 } from "./pinball";
 
-export { PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_JOULZ, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE };
+export { PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_JOULZ, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_CALLS, PIN_REV_TALL, PIN_REV_PLUNGER };
 
 /* ============================== Constants ============================== */
 
@@ -271,72 +280,193 @@ export function p4SkillLane(seed: number, launch: number): number {
 
 /* ------------------------------- The table ------------------------------ */
 
-function archPoints(): [number, number][] {
+export const P4_JACKPOT_KIND = 4;
+
+/**
+ * A table's geometry, in world px: everything on it that sits at a height. One table is pinRev 4 to 11's (P4_TABLE,
+ * the constants above), the other pinRev 12's (P12_TABLE, pinballTallTuning.ts). The simulation, the art, the effects
+ * and the checks all read a state's own table (`p4TableOf`), so what is drawn is what collides on either. Widths, x
+ * positions, radii and every physics number are the same on both.
+ */
+export interface P4Table {
+  /** The world's height; a ball drains a radius below it. */
+  h: number;
+  /** The arch's centre height (P4_ARCH's other figures are shared). */
+  archCy: number;
+  lanePostTop: number;
+  lanePostBottom: number;
+  laneSensorY: number;
+  gateY: number;
+  /** The ball waiting on the plunger. */
+  laneY: number;
+  railDropY: number;
+  lockY: number;
+  rampY: number;
+  rampPostTop: number;
+  rampPostBottom: number;
+  rampPaths: readonly (readonly (readonly [number, number])[])[];
+  rampExits: readonly { x: number; y: number; vx: number; vy: number }[];
+  orbitTop: number;
+  orbitBottom: number;
+  spinnerY: number;
+  bumpers: readonly (readonly [number, number])[];
+  jackpot: { a: readonly [number, number]; b: readonly [number, number] };
+  targetY: number;
+  /** The guides' upper and lower ends (the lower end is the outlane's post). */
+  guideTop: number;
+  guideBottom: number;
+  sling: readonly (readonly [number, number])[];
+  pivots: readonly (readonly [number, number])[];
+  /** A ball lying still above this line is nudged on. */
+  stuckY: number;
+  /** Every static segment, in world px (drawn exactly as collided), and the same swept (1/256 px). */
+  segs: readonly PinSegDef[];
+  swept: readonly Seg[];
+}
+
+type P4Layout = Omit<P4Table, "segs" | "swept">;
+
+function archPoints(cy: number): [number, number][] {
   const out: [number, number][] = [];
   for (let i = 0; i <= P4_ARCH.segments; i++) {
     const a = Math.trunc((32768 * i) / P4_ARCH.segments);
-    out.push([P4_ARCH.cx + Math.trunc((P4_ARCH.rx * icos(a)) / TRIG_ONE), P4_ARCH.cy - Math.trunc((P4_ARCH.ry * isin(a)) / TRIG_ONE)]);
+    out.push([P4_ARCH.cx + Math.trunc((P4_ARCH.rx * icos(a)) / TRIG_ONE), cy - Math.trunc((P4_ARCH.ry * isin(a)) / TRIG_ONE)]);
   }
   return out;
 }
 
-export const P4_JACKPOT_KIND = 4;
 const S = P4_SHIFT;
-const LEFT_SLING: readonly [number, number][] = [
-  [48, 440 + S],
-  [48, 520 + S],
-  [95, 545 + S],
-];
 const mirror = (p: readonly [number, number]): [number, number] => [2 * P4_MID_X - p[0], p[1]];
 
-function tableSegs(): PinSegDef[] {
+function tableSegs(t: P4Layout): PinSegDef[] {
   const segs: PinSegDef[] = [];
   const wall = (a: readonly [number, number], b: readonly [number, number], r = PIN_WALL_R, kind = PIN_WALL, id?: number) =>
     segs.push({ a, b, r, kind, ...(id !== undefined ? { id } : {}) });
-  const arch = archPoints();
+  const arch = archPoints(t.archCy);
   for (let i = 0; i < arch.length - 1; i++) wall(arch[i]!, arch[i + 1]!);
   const archRight = arch[0]!;
   const archLeft = arch[arch.length - 1]!;
-  wall(archRight, [P4_LANE_OUTER, P4_WORLD_H + 20]);
-  wall(archLeft, [P4_LEFT_WALL, 548 + S]);
-  wall([P4_LANE_INNER, P4_GATE_Y], [P4_LANE_INNER, 548 + S]);
-  wall([P4_LANE_INNER, 548 + S], [P4_LANE_INNER, P4_WORLD_H + 20]);
+  wall(archRight, [P4_LANE_OUTER, t.h + 20]);
+  wall(archLeft, [P4_LEFT_WALL, t.guideTop]);
+  wall([P4_LANE_INNER, t.gateY], [P4_LANE_INNER, t.guideTop]);
+  wall([P4_LANE_INNER, t.guideTop], [P4_LANE_INNER, t.h + 20]);
   // The one-way gate, tilted down to the playfield side so a ball that lands on it rolls off (pinRev 1's flat
   // gate could hold a ball).
-  wall([P4_LANE_INNER, P4_GATE_Y], [P4_LANE_OUTER - 1, P4_GATE_Y - P4_GATE_TILT], 2, PIN_GATE);
-  wall([P4_ORBIT_INNER, P4_ORBIT_TOP], [P4_ORBIT_INNER, P4_ORBIT_BOTTOM]);
-  wall([P4_LEFT_WALL, 548 + S], [104, 614 + S]);
-  wall(mirror([P4_LEFT_WALL, 548 + S]), mirror([104, 614 + S]));
-  for (const [px0, py0] of P4_FLIP_PIVOTS) wall([px0, py0 + PIN_FLIP_R + PIN_WALL_R], [px0, P4_WORLD_H + 20]);
+  wall([P4_LANE_INNER, t.gateY], [P4_LANE_OUTER - 1, t.gateY - P4_GATE_TILT], 2, PIN_GATE);
+  wall([P4_ORBIT_INNER, t.orbitTop], [P4_ORBIT_INNER, t.orbitBottom]);
+  wall([P4_LEFT_WALL, t.guideTop], [104, t.guideBottom]);
+  wall(mirror([P4_LEFT_WALL, t.guideTop]), mirror([104, t.guideBottom]));
+  for (const [px0, py0] of t.pivots) wall([px0, py0 + PIN_FLIP_R + PIN_WALL_R], [px0, t.h + 20]);
   const sling = (pts: readonly (readonly [number, number])[], side: number) => {
     wall(pts[0]!, pts[1]!);
     wall(pts[1]!, pts[2]!);
     wall(pts[0]!, pts[2]!, PIN_WALL_R, PIN_SLING, side);
   };
-  sling(LEFT_SLING, 0);
-  sling(LEFT_SLING.map(mirror), 1);
-  for (const x of P4_LANE_POSTS) wall([x, P4_LANE_POST_TOP], [x, P4_LANE_POST_BOTTOM]);
-  P4_TARGET_XS.forEach((x, i) => wall([x - P4_TARGET_HALF, P4_TARGET_Y], [x + P4_TARGET_HALF, P4_TARGET_Y], P4_TARGET_R, PIN_TARGET, i));
+  sling(t.sling, 0);
+  sling(t.sling.map(mirror), 1);
+  for (const x of P4_LANE_POSTS) wall([x, t.lanePostTop], [x, t.lanePostBottom]);
+  P4_TARGET_XS.forEach((x, i) => wall([x - P4_TARGET_HALF, t.targetY], [x + P4_TARGET_HALF, t.targetY], P4_TARGET_R, PIN_TARGET, i));
   // The ramp mouths' posts.
-  for (const ramp of P4_RAMPS) for (const x of ramp.posts) wall([x, P4_RAMP_POST_TOP], [x, P4_RAMP_POST_BOTTOM]);
+  for (const ramp of P4_RAMPS) for (const x of ramp.posts) wall([x, t.rampPostTop], [x, t.rampPostBottom]);
   // The jackpot standup.
-  wall(P4_JACKPOT.a, P4_JACKPOT.b, PIN_WALL_R, P4_JACKPOT_KIND);
+  wall(t.jackpot.a, t.jackpot.b, PIN_WALL_R, P4_JACKPOT_KIND);
   return segs;
 }
 
-/** Every static segment of the pinRev 4 table, in world px (drawn exactly as collided). */
-export const P4_SEGS: readonly PinSegDef[] = tableSegs();
+function buildTable(t: P4Layout): P4Table {
+  const segs = tableSegs(t);
+  const swept: Seg[] = segs.map((d) => {
+    const ax = d.a[0] * FP, ay = d.a[1] * FP, bx = d.b[0] * FP, by = d.b[1] * FP;
+    const sx = bx - ax, sy = by - ay;
+    const len2 = sx * sx + sy * sy;
+    const rr = R + d.r * FP;
+    return {
+      ax, ay, bx, by, sx, sy, len: isqrt(len2), len2, rr, kind: d.kind, id: d.id ?? -1,
+      minX: Math.min(ax, bx) - rr, minY: Math.min(ay, by) - rr, maxX: Math.max(ax, bx) + rr, maxY: Math.max(ay, by) + rr,
+    };
+  });
+  return { ...t, segs, swept };
+}
 
-const SEGS: readonly Seg[] = P4_SEGS.map((d) => {
-  const ax = d.a[0] * FP, ay = d.a[1] * FP, bx = d.b[0] * FP, by = d.b[1] * FP;
-  const sx = bx - ax, sy = by - ay;
-  const len2 = sx * sx + sy * sy;
-  const rr = R + d.r * FP;
-  return {
-    ax, ay, bx, by, sx, sy, len: isqrt(len2), len2, rr, kind: d.kind, id: d.id ?? -1,
-    minX: Math.min(ax, bx) - rr, minY: Math.min(ay, by) - rr, maxX: Math.max(ax, bx) + rr, maxY: Math.max(ay, by) + rr,
-  };
+/** pinRev 4 to 11's table, 390 x 820. */
+export const P4_TABLE: P4Table = buildTable({
+  h: P4_WORLD_H,
+  archCy: P4_ARCH.cy,
+  lanePostTop: P4_LANE_POST_TOP,
+  lanePostBottom: P4_LANE_POST_BOTTOM,
+  laneSensorY: P4_LANE_SENSOR_Y,
+  gateY: P4_GATE_Y,
+  laneY: P4_LANE_Y,
+  railDropY: P4_RAIL_DROP_Y,
+  lockY: P4_LOCK_Y,
+  rampY: P4_RAMP_Y,
+  rampPostTop: P4_RAMP_POST_TOP,
+  rampPostBottom: P4_RAMP_POST_BOTTOM,
+  rampPaths: P4_RAMP_PATHS,
+  rampExits: P4_RAMP_EXITS,
+  orbitTop: P4_ORBIT_TOP,
+  orbitBottom: P4_ORBIT_BOTTOM,
+  spinnerY: P4_SPINNER_Y,
+  bumpers: P4_BUMPERS,
+  jackpot: P4_JACKPOT,
+  targetY: P4_TARGET_Y,
+  guideTop: 548 + S,
+  guideBottom: 614 + S,
+  sling: [
+    [48, 440 + S],
+    [48, 520 + S],
+    [95, 545 + S],
+  ],
+  pivots: P4_FLIP_PIVOTS,
+  stuckY: 560 + S,
 });
+
+/** pinRev 12's table (22 Dec 2026): pinRev 11's parts, each group moved by its own trial shift (pinballTallTuning.ts). */
+function tallLayout(): P4Layout {
+  const t = P4_TABLE;
+  const top = P12_TOP_SHIFT, mid = P12_MIDDLE_SHIFT, ramp = P12_RAMP_SHIFT, low = P12_LOWER_SHIFT;
+  const move = (p: readonly [number, number], by: number): readonly [number, number] => [p[0], p[1] + by];
+  // A ramp's channel leaves the moved mouth and joins the moved top: the points below the lock's height go with the
+  // mouth, the ones above it with the arch, and the right ramp's last point is its exit, down with the orbit.
+  const rampPaths = t.rampPaths.map((path) => path.map((p) => move(p, p[1] >= 240 ? ramp : top)));
+  return {
+    h: P12_WORLD_H,
+    archCy: t.archCy + top,
+    lanePostTop: t.lanePostTop + top,
+    lanePostBottom: t.lanePostBottom + top,
+    laneSensorY: t.laneSensorY + top,
+    gateY: t.gateY + top,
+    // With the gate, so a launch climbs exactly as far as it did.
+    laneY: t.laneY + top,
+    railDropY: t.railDropY + top,
+    lockY: t.lockY + top,
+    rampY: t.rampY + ramp,
+    rampPostTop: t.rampPostTop + ramp,
+    rampPostBottom: t.rampPostBottom + ramp,
+    rampPaths,
+    rampExits: t.rampExits.map((e, i) => ({ ...e, y: e.y + (i === 0 ? top : ramp) * FP })),
+    orbitTop: t.orbitTop + ramp,
+    orbitBottom: t.orbitBottom + low,
+    spinnerY: t.spinnerY + P12_SPINNER_SHIFT,
+    bumpers: t.bumpers.map((b) => move(b, mid)),
+    jackpot: { a: move(t.jackpot.a, mid), b: move(t.jackpot.b, mid) },
+    targetY: t.targetY + mid,
+    guideTop: t.guideTop + low,
+    guideBottom: t.guideBottom + low,
+    sling: t.sling.map((p) => move(p, low)),
+    pivots: t.pivots.map((p) => move(p, low)),
+    stuckY: t.stuckY + low,
+  };
+}
+export const P12_TABLE: P4Table = buildTable(tallLayout());
+
+/** The table a state plays on: pinRev 12's where its marker says so, else pinRev 4 to 11's. */
+export function p4TableOf(s: { tall?: number }): P4Table {
+  return s.tall ? P12_TABLE : P4_TABLE;
+}
+
+/** Every static segment of the pinRev 4 table, in world px (drawn exactly as collided). */
+export const P4_SEGS: readonly PinSegDef[] = P4_TABLE.segs;
 
 const BUMPER_RR = R + PIN_BUMPER_R * FP;
 const FLIP_RR = R + PIN_FLIP_R * FP;
@@ -378,6 +508,13 @@ export interface Pin4State extends PinState, BandFields {
   /** pinRev 10 (Overcharge, stage 12 O2): the run's seeded window and the table points it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
+  /** pinRev 11 (22 Dec 2026): the calls, the combinations and the objectives made (pinballCalls.ts), and the ticks a combination waits. */
+  call?: PinCall;
+  comboTicks?: number;
+  /** pinRev 12 (22 Dec 2026) only: the taller table's marker (P12_TABLE). */
+  tall?: number;
+  /** pinRev 13 (23 Dec 2026) only: the plunger, how far it is pulled (0, else its power + 1) and the halves thumbs landed on. */
+  plunge?: { pull: number; sides: number };
   rev4: number;
   /** pinRev 5 (1): the 90-second run (absent on pinRev 4; pinRev 6 carries it too). */
   rev5?: number;
@@ -431,8 +568,8 @@ export interface Pin4State extends PinState, BandFields {
   railX: number;
 }
 
-export function p4BallInLane(): { x: number; y: number } {
-  return { x: P4_LANE_X * FP, y: P4_LANE_Y * FP };
+export function p4BallInLane(table: P4Table = P4_TABLE): { x: number; y: number } {
+  return { x: P4_LANE_X * FP, y: table.laneY * FP };
 }
 
 function init(seed: number): Pin4State {
@@ -549,8 +686,8 @@ function segActive(s: Seg, targets: number): boolean {
 
 type Angles = { a0: number; a1: number; omega: number }[];
 
-function sweepFlipper(side: number, x0: number, y0: number, x1: number, y1: number, ang: { a0: number; a1: number }, flipLen: number) {
-  const [pxp, pyp] = P4_FLIP_PIVOTS[side]!;
+function sweepFlipper(table: P4Table, side: number, x0: number, y0: number, x1: number, y1: number, ang: { a0: number; a1: number }, flipLen: number) {
+  const [pxp, pyp] = table.pivots[side]!;
   const px0 = pxp * FP, py0 = pyp * FP;
   const reach = flipLen + FLIP_RR + 4 * FP;
   if (Math.max(x0, x1) < px0 - reach || Math.min(x0, x1) > px0 + reach) return null;
@@ -569,15 +706,16 @@ function sweepFlipper(side: number, x0: number, y0: number, x1: number, y1: numb
 }
 
 function earliestContact(s: Pin4State, x0: number, y0: number, x1: number, y1: number, angles: Angles): Contact | null {
+  const table = p4TableOf(s);
   let best: Contact | null = null;
   const loX = Math.min(x0, x1), hiX = Math.max(x0, x1), loY = Math.min(y0, y1), hiY = Math.max(y0, y1);
-  SEGS.forEach((seg, index) => {
+  table.swept.forEach((seg, index) => {
     if (hiX < seg.minX || loX > seg.maxX || hiY < seg.minY || loY > seg.maxY) return;
     if (!segActive(seg, s.targets)) return;
     const hit = sweepCapsule(x0, y0, x1, y1, seg.ax, seg.ay, seg.sx, seg.sy, seg.len, seg.len2, seg.rr, seg.kind === PIN_GATE);
     if (hit && (!best || hit.t < best.t)) best = { ...hit, what: 0, index };
   });
-  P4_BUMPERS.forEach(([bx, by], index) => {
+  table.bumpers.forEach(([bx, by], index) => {
     const cx = bx * FP, cy = by * FP;
     if (hiX < cx - BUMPER_RR || loX > cx + BUMPER_RR || hiY < cy - BUMPER_RR || loY > cy + BUMPER_RR) return;
     const t = sweepCircle(x0, y0, x1, y1, cx, cy, BUMPER_RR);
@@ -588,7 +726,7 @@ function earliestContact(s: Pin4State, x0: number, y0: number, x1: number, y1: n
     best = { t, x: px0, y: py0, nx, ny, what: 1, index };
   });
   for (let side = 0; side < 2; side++) {
-    const hit = sweepFlipper(side, x0, y0, x1, y1, angles[side]!, pinFlipLenFp(s));
+    const hit = sweepFlipper(table, side, x0, y0, x1, y1, angles[side]!, pinFlipLenFp(s));
     if (hit && (!best || hit.t < best.t)) best = { ...hit, what: 2, index: side };
   }
   return best;
@@ -606,25 +744,26 @@ function hitSeg(b: P4Ball, seg: Seg, nx: number, ny: number, hits: Hits): void {
   if (seg.kind === P4_JACKPOT_KIND && vn > 128 && ny > 0) hits.jackpot = 1;
 }
 
-function applyContact(b: P4Ball, c: Contact, angles: Angles, hits: Hits, len: number): void {
+function applyContact(table: P4Table, b: P4Ball, c: Contact, angles: Angles, hits: Hits, len: number): void {
   if (c.what === 1) {
     if (respond(b, c.nx, c.ny, BUMPER_E, PIN_BUMPER_KICK) > 0) hits.bumper = c.index;
     return;
   }
   if (c.what === 2) {
     const ang = angles[c.index]!;
-    const [pxp, pyp] = P4_FLIP_PIVOTS[c.index]!;
+    const [pxp, pyp] = table.pivots[c.index]!;
     const cos = icos(ang.a1), sin = isin(ang.a1);
     const [lx] = toLocal(c.x - pxp * FP, c.y - pyp * FP, cos, sin);
     const [svx, svy] = flipSurface(clampInt(lx, 0, len), ang.omega, cos, sin);
     respond(b, c.nx, c.ny, FLIP_E, 0, svx, svy);
     return;
   }
-  hitSeg(b, SEGS[c.index]!, c.nx, c.ny, hits);
+  hitSeg(b, table.swept[c.index]!, c.nx, c.ny, hits);
 }
 
 function resolve(s: Pin4State, b: P4Ball, angles: Angles, hits: Hits): void {
-  SEGS.forEach((seg) => {
+  const table = p4TableOf(s);
+  table.swept.forEach((seg) => {
     if (b.x < seg.minX || b.x > seg.maxX || b.y < seg.minY || b.y > seg.maxY) return;
     if (!segActive(seg, s.targets)) return;
     const { qx, qy, d2 } = closestOnSeg(b.x, b.y, seg);
@@ -638,7 +777,7 @@ function resolve(s: Pin4State, b: P4Ball, angles: Angles, hits: Hits): void {
     b.y = qy + Math.trunc((ny * seg.rr) / N_ONE) + Math.sign(ny);
     hitSeg(b, seg, nx, ny, hits);
   });
-  P4_BUMPERS.forEach(([bx, by], index) => {
+  table.bumpers.forEach(([bx, by], index) => {
     const dx = b.x - bx * FP, dy = b.y - by * FP;
     if (Math.abs(dx) >= BUMPER_RR || Math.abs(dy) >= BUMPER_RR) return;
     if (dx * dx + dy * dy >= BUMPER_RR * BUMPER_RR) return;
@@ -648,7 +787,7 @@ function resolve(s: Pin4State, b: P4Ball, angles: Angles, hits: Hits): void {
     if (respond(b, nx, ny, BUMPER_E, PIN_BUMPER_KICK) > 0) hits.bumper = index;
   });
   for (let side = 0; side < 2; side++) {
-    const [pxp, pyp] = P4_FLIP_PIVOTS[side]!;
+    const [pxp, pyp] = table.pivots[side]!;
     const px0 = pxp * FP, py0 = pyp * FP;
     const dx = b.x - px0, dy = b.y - py0;
     const len = pinFlipLenFp(s);
@@ -688,7 +827,8 @@ function addPoints(s: Pin4State, points: number): void {
 
 /** Lane, spinner, ramp-mouth and lock sensors for one ball's move from y0 to its current place. */
 function sensors(s: Pin4State, b: P4Ball, y0: number, ev: BallEvents): void {
-  const laneY = P4_LANE_SENSOR_Y * FP;
+  const table = p4TableOf(s);
+  const laneY = table.laneSensorY * FP;
   if ((y0 < laneY) !== (b.y < laneY)) {
     for (let lane = 0; lane < P4_LANE_COUNT; lane++) {
       if (b.x <= P4_LANE_POSTS[lane]! * FP || b.x >= P4_LANE_POSTS[lane + 1]! * FP) continue;
@@ -717,14 +857,14 @@ function sensors(s: Pin4State, b: P4Ball, y0: number, ev: BallEvents): void {
       }
     }
   }
-  const spinY = P4_SPINNER_Y * FP;
+  const spinY = table.spinnerY * FP;
   if ((y0 < spinY) !== (b.y < spinY) && b.x > P4_LEFT_WALL * FP && b.x < P4_ORBIT_INNER * FP) {
     const spins = clampInt(Math.trunc(Math.abs(b.vy) / 192), 1, 16);
     s.spins += spins;
     s.points += spins * (s.tick < s.spinLit ? PIN_PTS_SPIN_LIT : PIN_PTS_SPIN) * s.mult;
   }
   // Ramp mouths: crossing the line upward inside a mouth.
-  const rampY = P4_RAMP_Y * FP;
+  const rampY = table.rampY * FP;
   if (y0 >= rampY && b.y < rampY) {
     P4_RAMPS.forEach((ramp, i) => {
       if (b.x <= ramp.x0 * FP || b.x >= ramp.x1 * FP) return;
@@ -738,7 +878,7 @@ function sensors(s: Pin4State, b: P4Ball, y0: number, ev: BallEvents): void {
     });
   }
   // The plunge rail: a launched ball crossing the gate line in the shooter lane.
-  const gateY = P4_GATE_Y * FP;
+  const gateY = table.gateY * FP;
   if (y0 >= gateY && b.y < gateY && b.x > P4_LANE_INNER * FP) ev.rail = true;
 }
 
@@ -767,7 +907,7 @@ function simulateBall(s: Pin4State, b: P4Ball, flipsFrom: number[], ev: BallEven
     if (contact) {
       b.x = contact.x;
       b.y = contact.y;
-      applyContact(b, contact, angles, hits, pinFlipLenFp(s));
+      applyContact(p4TableOf(s), b, contact, angles, hits, pinFlipLenFp(s));
     } else {
       b.x = x1;
       b.y = y1;
@@ -795,6 +935,7 @@ function score(s: Pin4State, hits: Hits): void {
   }
   if (hits.target >= 0 && ((s.targets >> hits.target) & 1) === 0) {
     s.targets |= 1 << hits.target;
+    if (s.call) s.call.drops |= 1 << hits.target;
     s.drops += 1;
     addPoints(s, PIN_PTS_TARGET);
     if (s.targets === 15) {
@@ -818,7 +959,7 @@ function mainBall(s: Pin4State): P4Ball {
 
 /** A ramp ride's end: the ball comes out at the ramp's exit. */
 function endRide(s: Pin4State, b: P4Ball): void {
-  const exit = P4_RAMP_EXITS[b.ride - 1]!;
+  const exit = p4TableOf(s).rampExits[b.ride - 1]!;
   b.x = exit.x;
   b.y = exit.y;
   b.vx = exit.vx;
@@ -831,8 +972,9 @@ function endRide(s: Pin4State, b: P4Ball): void {
 
 /** A clean ramp shot: points, the next multiplier and the combo; the ball starts its ride. */
 function startRide(s: Pin4State, b: P4Ball, side: number): void {
-  const back = s.tick - s.rampExitAt <= P4_COMBO_TICKS;
-  s.combo = back ? s.combo + 1 : 1;
+  // pinRev 11: a combination is the lit ramp in its time, and none in multiball (pinballCalls.ts).
+  const back = s.call ? !p4Multiball(s) && pinCallRamp(s, side, s.comboTicks!) : s.tick - s.rampExitAt <= P4_COMBO_TICKS;
+  s.combo = s.call ? (back ? 2 : 1) : back ? s.combo + 1 : 1;
   s.bestCombo = Math.max(s.bestCombo, s.combo);
   s.ramps += 1;
   s.rampAt = s.tick;
@@ -856,9 +998,9 @@ function startRide(s: Pin4State, b: P4Ball, side: number): void {
 }
 
 /** Releases one ball from the lock hole (multiball). */
-function kickOut(index: number): P4Ball {
+function kickOut(table: P4Table, index: number): P4Ball {
   const [vx, vy] = P4_KICK[index % P4_KICK.length]!;
-  return { x: P4_LOCK_X * FP, y: (P4_LOCK_Y + 2) * FP, vx, vy, still: 0, ride: 0, rideT: 0 };
+  return { x: P4_LOCK_X * FP, y: (table.lockY + 2) * FP, vx, vy, still: 0, ride: 0, rideT: 0 };
 }
 
 /** A ball dropped into the lock hole. Returns true when the ball is gone from play (locked). */
@@ -872,7 +1014,7 @@ function lockBall(s: Pin4State, b: P4Ball, isMain: boolean): boolean {
     if (isMain) {
       s.live = 0;
       s.wait = P4_LOCK_RELAUNCH;
-      const lane = p4BallInLane();
+      const lane = p4BallInLane(p4TableOf(s));
       s.x = lane.x;
       s.y = lane.y;
       s.vx = 0;
@@ -889,7 +1031,7 @@ function lockBall(s: Pin4State, b: P4Ball, isMain: boolean): boolean {
   s.multiballs += 1;
   s.mbUntil = s.tick + (s.lv ? s.lv.multiS * TICKS_PER_SECOND : P4_MB_TICKS);
   s.releases = [s.tick + P4_MB_STAGGER, s.tick + 2 * P4_MB_STAGGER];
-  const k = kickOut(0);
+  const k = kickOut(p4TableOf(s), 0);
   b.x = k.x;
   b.y = k.y;
   b.vx = k.vx;
@@ -900,6 +1042,7 @@ function lockBall(s: Pin4State, b: P4Ball, isMain: boolean): boolean {
 function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
   if (p4IsOver(state)) return state;
   const tick = state.tick + 1;
+  const table = p4TableOf(state);
   const next: Pin4State = {
     ...state,
     tick,
@@ -908,9 +1051,19 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
     slingAt: state.slingAt.slice(),
     extras: state.extras.map((b) => ({ ...b })),
     releases: state.releases.slice(),
+    ...(state.call ? { call: { ...state.call } } : {}),
+    ...(state.plunge ? { plunge: { ...state.plunge } } : {}),
   };
   let held = state.held;
-  if (input && input.k === PIN_INPUT_FLIPPERS) held = clampInt(input.a, 0, 3);
+  // pinRev 13: while a ball waits on the plunger thumbs pull it, so a flipper can be let go but not raised.
+  if (input && input.k === PIN_INPUT_FLIPPERS) held = clampInt(input.a, 0, 3) & (state.plunge && !state.live ? state.held : 3);
+  const plunge = next.plunge;
+  let letGo = false;
+  if (plunge && !state.live && input && input.k === PIN_INPUT_PLUNGER) {
+    plunge.pull = clampInt(input.a, 0, PIN_PULL_MAX);
+    plunge.sides = clampInt(input.b, 0, 3);
+    letGo = input.c === 1;
+  }
   const pressed = held & ~state.held;
   next.held = held;
 
@@ -920,6 +1073,10 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
   if (pressed & PIN_LEFT) next.joulz = ((next.joulz >> 1) | ((next.joulz & 1) << top)) & all;
   if (pressed & PIN_RIGHT) next.joulz = ((next.joulz << 1) | (next.joulz >> top)) & all;
   next.lanes = next.joulz;
+  if (next.call) {
+    pinCallPress(next, pressed, held);
+    pinCallTick(next, p4Multiball(next));
+  }
 
   if (next.bankUp > 0 && tick >= next.bankUp) {
     next.targets = 0;
@@ -937,7 +1094,7 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
   while (next.releases.length && tick >= next.releases[0]!) {
     next.releases.shift();
     next.locked = Math.max(0, next.locked - 1);
-    next.extras.push(kickOut(next.multiballs + next.extras.length + 1));
+    next.extras.push(kickOut(table, next.multiballs + next.extras.length + 1));
   }
 
   if (!state.live) {
@@ -953,10 +1110,11 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
       }
     } else if (next.charge >= 0) {
       next.charge += 1;
-      const launch = (pressed & (PIN_LEFT | PIN_RIGHT)) !== 0 || next.charge >= P4_AUTO_LAUNCH;
+      // pinRev 13's plunger launches only when a pull is let go, at the power it was pulled to, and never by itself.
+      const launch = plunge ? letGo && plunge.pull > 0 && plunge.sides > 0 : (pressed & (PIN_LEFT | PIN_RIGHT)) !== 0 || next.charge >= P4_AUTO_LAUNCH;
       if (launch) {
-        next.power = p4PowerAt(next.charge);
-        const lane = p4BallInLane();
+        next.power = plunge ? plunge.pull - 1 : p4PowerAt(next.charge);
+        const lane = p4BallInLane(table);
         next.x = lane.x;
         next.y = lane.y;
         next.vx = 0;
@@ -967,7 +1125,17 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
         next.charge = -1;
         next.launchTick = tick;
         next.skillOpen = 1;
+        if (next.call && plunge) pinCallPlunge(next, plunge.sides);
+        else if (next.call) pinCallLaunch(next, held);
       }
+    }
+    if (plunge) {
+      if (letGo) {
+        plunge.pull = 0;
+        plunge.sides = 0;
+      }
+      // The waiting ball sinks with the plunger.
+      if (!next.live) next.y = p4BallInLane(table).y + Math.trunc((plunge.pull * PLUNGER_SINK_PX * FP) / PIN_PULL_MAX);
     }
   } else {
     stepBall(next, mainBall(next), from, true);
@@ -979,7 +1147,7 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
   collideBalls(next);
 
   // Drains.
-  const drained = (b: P4Ball) => b.ride === 0 && (b.y > (P4_WORLD_H + PIN_BALL_R) * FP || b.y < 0 || b.x < 0 || b.x > P4_WORLD_W * FP);
+  const drained = (b: P4Ball) => b.ride === 0 && (b.y > (table.h + PIN_BALL_R) * FP || b.y < 0 || b.x < 0 || b.x > P4_WORLD_W * FP);
   next.extras = next.extras.filter((b) => !drained(b));
   if (next.live && drained(mainBall(next))) {
     const extra = next.extras.shift();
@@ -996,7 +1164,7 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
       // Multiball is still releasing: the next locked ball becomes the main one.
       next.releases.shift();
       next.locked = Math.max(0, next.locked - 1);
-      const k = kickOut(next.multiballs + 2);
+      const k = kickOut(table, next.multiballs + 2);
       next.x = k.x;
       next.y = k.y;
       next.vx = k.vx;
@@ -1010,7 +1178,7 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
       next.live = 0;
       next.vx = 0;
       next.vy = 0;
-      const lane = p4BallInLane();
+      const lane = p4BallInLane(table);
       next.x = lane.x;
       next.y = lane.y;
       next.wait = P4_RELAUNCH;
@@ -1023,7 +1191,7 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
       next.lost += 1;
       next.vx = 0;
       next.vy = 0;
-      const lane = p4BallInLane();
+      const lane = p4BallInLane(table);
       next.x = lane.x;
       next.y = lane.y;
       next.wait = P4_RELAUNCH;
@@ -1038,13 +1206,14 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
       next.spinLit = 0;
       next.combo = 0;
       next.mbUntil = Math.min(next.mbUntil, tick);
+      if (next.call) pinCallDrain(next);
       if (next.lost >= pinBallsOf(next)) next.endedTick = tick;
     }
   }
   // pinRev 8: an outlane save, the main ball down an outlane (outside the apron, below the guides) and back out of it
   // without draining. Counted only; the play is pinRev 7's.
   if (next.rev8 && next.live) {
-    const inOut = p4InOutlane(next.x, next.y);
+    const inOut = p4InOutlane(next.x, next.y, table);
     if (inOut) {
       // In the mouth falling: it may drain; leaving it climbing is the save.
       if (next.vy > 0) next.outIn = 1;
@@ -1056,6 +1225,7 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
       }
     }
   } else if (next.rev8 && next.outIn) next.outIn = 0;
+  if (next.call && next.endedTick === 0 && pinCallDone(next)) next.endedTick = tick;
   if (tick >= p4RunTicks(next) && next.endedTick === 0) next.endedTick = tick;
   return next;
 }
@@ -1066,7 +1236,7 @@ function stepBall(s: Pin4State, b: P4Ball, flipsFrom: number[], isMain: boolean)
     b.rideT += 1;
     if (b.rideT >= p4RailTicks(s.railX)) {
       b.x = s.railX * FP;
-      b.y = P4_RAIL_DROP_Y * FP;
+      b.y = p4TableOf(s).railDropY * FP;
       b.vx = 0;
       b.vy = 192;
       b.ride = 0;
@@ -1080,7 +1250,7 @@ function stepBall(s: Pin4State, b: P4Ball, flipsFrom: number[], isMain: boolean)
       b.ride = 0;
       b.rideT = 0;
       b.x = P4_LOCK_X * FP;
-      b.y = P4_LOCK_Y * FP;
+      b.y = p4TableOf(s).lockY * FP;
       if (lockBall(s, b, isMain) && !isMain) b.y = -FP * 1000;
     }
     return;
@@ -1104,7 +1274,7 @@ function stepBall(s: Pin4State, b: P4Ball, flipsFrom: number[], isMain: boolean)
     startRide(s, b, ev.ramp);
     return;
   }
-  const slow = Math.abs(b.vx) + Math.abs(b.vy) < 40 && b.y < (560 + P4_SHIFT) * FP;
+  const slow = Math.abs(b.vx) + Math.abs(b.vy) < 40 && b.y < p4TableOf(s).stuckY * FP;
   b.still = slow ? b.still + 1 : 0;
   if (b.still >= 150) {
     b.vx = s.tick % 2 === 0 ? 384 : -384;
@@ -1209,6 +1379,12 @@ export function pin4Checkpoint(state: Pin4State) {
     ...(state.lad ? [state.lad, state.lv?.flipLen ?? 0] : []),
     // pinRev 10 (Overcharge, stage 12 O2) folds its window and extra in last, so pinRev 9's checksum is unchanged.
     ...(state.oc ? [state.oc.from, state.ocExtra ?? 0] : []),
+    // pinRev 11 (the calls) folds its fields in last.
+    ...(state.call ? pinCallFold(state.call) : []),
+    // pinRev 12 (the taller table) folds its marker in last, so pinRev 11's checksum is unchanged.
+    ...(state.tall ? [state.tall] : []),
+    // pinRev 13 (the plunger) folds its two fields in last, so pinRev 12's checksum is unchanged.
+    ...(state.plunge ? [state.plunge.pull, state.plunge.sides] : []),
   ];
   for (const value of values) {
     checksum ^= value | 0;
@@ -1224,10 +1400,11 @@ function draw(ctx: CanvasRenderingContext2D, state: Pin4State, size: CanvasSize)
   ctx.save();
   ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, size.width, size.height);
-  ctx.scale(size.width / P4_WORLD_W, size.height / P4_WORLD_H);
+  const table = p4TableOf(state);
+  ctx.scale(size.width / P4_WORLD_W, size.height / table.h);
   ctx.strokeStyle = "#3DFFE0";
   ctx.lineCap = "round";
-  for (const seg of P4_SEGS) {
+  for (const seg of table.segs) {
     ctx.lineWidth = seg.r * 2;
     ctx.beginPath();
     ctx.moveTo(seg.a[0], seg.a[1]);
@@ -1326,6 +1503,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** pinRev 6's parts (null on any earlier revision). */
 export function pinballStdParts(state: Pin4State): StdPart[] | null {
   if (!state || !state.rev6) return null;
+  if (state.call) return pinCallParts(state);
   const points = Math.max(0, state.points);
   const combos = state.combos ?? 0;
   const spec = state.oc ? PIN_STD_SPEC_V10 : state.lad ? PIN_STD_SPEC_V9 : state.rev8 ? PIN_STD_SPEC_V8 : state.rev7 ? PIN_STD_SPEC_V7 : PIN_STD_SPEC;
@@ -1346,6 +1524,7 @@ export function pinballStdParts(state: Pin4State): StdPart[] | null {
 
 /** pinRev 6 for the skill-band tool: units the table points, points the core, bonus the features. */
 export function pinball6BandParts(state: Pin4State): BandParts {
+  if (state.call) return pinCallBandParts(state);
   const parts = pinballStdParts(state) ?? [];
   const core = parts[0]?.points ?? 0;
   const units = Math.max(0, state.points);
@@ -1394,8 +1573,8 @@ export const pinball7Game: ArcadeGame<Pin4State, ArcadeInputEvent | null> = {
  * mouth or drops past the flipper. A ball within P4_POST_R of one, on its outer side, is in the outlane's mouth; falling in
  * and climbing back out is a save. */
 export const P4_POST_R = 18;
-export function p4InOutlane(x: number, y: number): boolean {
-  const py = (614 + P4_SHIFT) * FP;
+export function p4InOutlane(x: number, y: number, table: P4Table = P4_TABLE): boolean {
+  const py = table.guideBottom * FP;
   if (y < py - P4_POST_R * FP) return false;
   for (const [px, outer] of [[104, -1], [2 * P4_MID_X - 104, 1]] as const) {
     const dx = x - px * FP;
@@ -1501,6 +1680,68 @@ export function pinball10For(level?: Level | null): ArcadeGame<Pin4State, Arcade
   return game;
 }
 
+/* ============ The calls (pinRev 11, 22 Dec 2026) ============ */
+
+const pinball11ByLevel = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
+/** pinRev 11 at a level (Normal when none): pinRev 8's table and play with the calls and eight objectives (pinballCalls.ts). */
+export function pinball11For(level?: Level | null): ArcadeGame<Pin4State, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = pinball11ByLevel.get(key);
+  if (!game) {
+    const { comboS, ...lv } = pinCallLv(level);
+    game = {
+      ...pinball8Game,
+      init: (seed) => ({ ...pinball8Game.init(seed), lad: 1, lv: { ...lv, fullAt: 0 }, call: pinCallInit(), comboTicks: comboS * TICKS_PER_SECOND }),
+      score: pinCallScore,
+    };
+    pinball11ByLevel.set(key, game);
+  }
+  return game;
+}
+
+/* ============ The taller table (pinRev 12, 22 Dec 2026) ============ */
+
+const pinball12ByLevel = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
+/**
+ * pinRev 12 at a level (Normal when none): pinRev 11's rules, physics, timings, levels and parts exactly, on P12_TABLE
+ * (pinballTallTuning.ts: 390 x 776, the play box of a 390 x 844 phone drawn at its own size). Only positions differ.
+ */
+export function pinball12For(level?: Level | null): ArcadeGame<Pin4State, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = pinball12ByLevel.get(key);
+  if (!game) {
+    const base = pinball11For(level);
+    game = {
+      ...base,
+      init: (seed) => {
+        const lane = p4BallInLane(P12_TABLE);
+        return { ...base.init(seed), x: lane.x, y: lane.y, tall: 1 };
+      },
+    };
+    pinball12ByLevel.set(key, game);
+  }
+  return game;
+}
+
+/* ============ The plunger (pinRev 13, 23 Dec 2026) ============ */
+
+const pinball13ByLevel = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
+/**
+ * pinRev 13 at a level (Normal when none): pinRev 12's table, rules, physics and parts exactly. Only the launch differs:
+ * how far the plunger was pulled when it is let go is the power, the half of the table the pull began on names the ramp,
+ * and an untouched ball waits (PIN_INPUT_PLUNGER; the phone's side is pinballInput.ts `pinPlungerTracker`).
+ */
+export function pinball13For(level?: Level | null): ArcadeGame<Pin4State, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = pinball13ByLevel.get(key);
+  if (!game) {
+    const base = pinball12For(level);
+    game = { ...base, inputRanges: PIN_PLUNGER_RANGES, init: (seed) => ({ ...base.init(seed), plunge: { pull: 0, sides: 0 } }) };
+    pinball13ByLevel.set(key, game);
+  }
+  return game;
+}
+
 /** A state's flipper length in whole px (the art reads it; Normal and every earlier revision PIN_FLIP_LEN). */
 export function pinFlipLenOf(state: { lv?: PinballLv }): number {
   return state.lv?.flipLen ?? PIN_FLIP_LEN;
@@ -1513,6 +1754,9 @@ export const P4_MAX_SPEED = PIN_MAX_SPEED;
 
 /** The game for any stored pinRev: pinRev 6 the standard, pinRev 5 the 90-second table, pinRev 4 this table, anything else pinball.ts's (pinballGameFor). */
 export function pinballGameForAny(rev?: number | null, level?: Level | null): ArcadeGame<PinState, ArcadeInputEvent | null> {
+  if (rev === PIN_REV_PLUNGER) return pinball13For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
+  if (rev === PIN_REV_TALL) return pinball12For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
+  if (rev === PIN_REV_CALLS) return pinball11For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_OVERCHARGE) return pinball10For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_LADDER) return pinball9For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_SAVE) return pinball8For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;

@@ -2,8 +2,6 @@ import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
-import { Button } from "@/components/ui/button";
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
 import {
@@ -37,205 +35,30 @@ import { soundCue, useSolveFx } from "./logicFx";
 import { animatePour, animateRefusedPour, POUR_MS } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
 import { MovePicture, MoveStrip, RevealFacts } from "./logicReveal";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
-import "@/polish-logic/tubes-redesign.css";
+import { puzzleRoundEnd, verdictOutcome } from "@/lib/roundEnd/types";
+import { LookActions, LookButton, LookStage, useLookEnd } from "./logicC/LookStage";
+import { PotionBox } from "./logicC/PotionBox";
+import { Tubes, potionInk } from "./logicC/PotionRack";
 import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { ParMeter } from "@/components/puzzles/depth/ParMeter";
 import { usesDepth } from "@/lib/duel/logicDepth";
+import { vialRulesOf } from "@/lib/duel/agreed/potions";
+import { replayVials, vialPourAmount, type VialReplay, type VialRules } from "@/lib/duel/agreed/vials";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
-// The eight game colours from the shared palette (GOLD is reserved for the lift highlight).
-const BALL_COLOURS = [
-  "RED",
-  "BLUE",
-  "GREEN",
-  "PURPLE",
-  "PINK",
-  "ORANGE",
-  "BROWN",
-  "YELLOW",
-  // The levels' Expert board (ten colours, 15 Nov 2026).
-  "TEAL",
-  "PEARL",
-] as const;
-const EXTRA_COLOURS: Record<string, string> = { TEAL: "#19B5AD", PEARL: "#E6DFD2" };
-
-function ballColour(index: number): string {
-  const name = BALL_COLOURS[index % BALL_COLOURS.length]!;
-  return EXTRA_COLOURS[name] ?? GLYPH_COLOURS[name as keyof typeof GLYPH_COLOURS];
-}
-
-/** A flask's contents in words, bottom to top (7 Nov 2026, accessibility audit #16: the label was "Flask N" alone). */
-function flaskLabel(index: number, tube: readonly number[], sorted: boolean, hidden?: ReadonlySet<string>): string {
-  const layers = tube.map((colour, layer) => hidden?.has(`${index}:${layer}`) ? "hidden" : BALL_COLOURS[colour % BALL_COLOURS.length]!.toLowerCase());
-  const contents = layers.length ? `${layers.join(", ")} on top` : "empty";
-  return `Flask ${index + 1}: ${contents}${sorted ? ", corked" : ""}`;
-}
-
-/** A faint symbol per liquid colour, as a second cue beside the colour itself. */
-const POTION_SYMBOLS = ["●", "▲", "■", "◆", "★", "✚", "♥", "✦", "✿", "☾"] as const;
-
-/** Ten glass flasks in two rows of five; each ball is one countable liquid layer. */
-export function Tubes({
-  tubes,
-  lifted,
-  shake,
-  onTube,
-  compact,
-  example,
-  layerHeight,
-  poured,
-  justCorked,
-  hiddenLayers,
-  finish,
-}: {
-  /** The board's own finish (the redesign, 14 Dec 2026): "win" lights every corked flask, "loss" clouds the mixed ones. */
-  finish?: "win" | "loss" | null | undefined;
-  /** Flasks corked by the pour just made (they ring once). */
-  justCorked?: readonly number[] | undefined;
-  tubes: TubeState;
-  lifted?: number | null;
-  shake?: number | null;
-  onTube?: ((tube: number) => void) | undefined;
-  compact?: boolean;
-  example?: boolean;
-  /** Reveal: CSS length for one compact layer (sized from its box). */
-  layerHeight?: string;
-  /** The flask that was just poured into, and how many layers arrived. */
-  poured?: { tube: number; count: number; key: number } | null;
-  /** Expert (`hidden`): layers not yet uncovered, as "flask:layer" (shown dark with a ?). */
-  hiddenLayers?: ReadonlySet<string> | undefined;
-}) {
-  const ballSize = compact ? 9 : 11;
-  // A level's board (the Logic overhaul's levels): 6, 10 or 12 flasks of 4–7 layers; today's 10 of 5 in two rows of five.
-  const capacity = tubesCapacity(tubes);
-  // The live rack (the mockup pass, 14 Dec 2026): six flasks or fewer stand on one shelf; the reveal keeps two rows of three.
-  const across = tubes.length <= 6 ? (compact && !example ? 3 : tubes.length) : tubes.length <= 10 ? 5 : 6;
-  const rows = Math.ceil(tubes.length / across);
-  let corkOrder = 0;
-  return (
-    <div
-      data-flasks={tubes.length}
-      data-capacity={capacity}
-      data-single-shelf={rows === 1 ? "" : undefined}
-      data-tubes-finish={finish ?? undefined}
-      className={`logic-potions grid w-full justify-center ${compact ? "gap-2 h-full place-items-end" : "gap-3 px-2 tubes-play-board shrink-0 place-items-center"}`}
-      style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, "--tube-cap": capacity, "--tube-rows": rows, "--tube-across": across } as CSSProperties}
-    >
-      {tubes.map((tube, index) => {
-        const isLifted = lifted === index;
-        const group = topGroup(tube);
-        const liftCount = isLifted && group ? group.count : 0;
-        const sorted = tubeSortedCap(tube, capacity);
-        const order = sorted ? corkOrder++ : 0;
-        // A flask holding more than one colour (the loss clouds it over and marks it).
-        const mixed = new Set(tube).size > 1;
-        return (
-          <Button
-            key={index}
-            type="button"
-            disabled={!onTube}
-            variant="ghost"
-            onClick={() => onTube?.(index)}
-            aria-label={flaskLabel(index, tube, sorted, hiddenLayers)}
-            data-tubes-slot=""
-            data-shelf-start={index % across === 0 ? "" : undefined}
-            data-shelf-end={index % across === across - 1 || index === tubes.length - 1 ? "" : undefined}
-            className={`relative flex h-full w-full min-w-0 items-end justify-center rounded-none border-0 p-0 hover:bg-transparent disabled:opacity-100 ${compact ? "" : "min-h-11 min-w-11"}`}
-          >
-            <span
-              data-flask={index}
-              data-just-corked={justCorked?.includes(index) ? "" : undefined}
-              data-lifted={isLifted ? "" : undefined}
-              data-corked={sorted ? "" : undefined}
-              data-mixed={mixed ? "" : undefined}
-              className={`flask logic-flask relative flex h-full w-full shrink-0 flex-col items-center justify-end rounded-b-[14px] rounded-t-md border-2 p-[3px] ${shake === index ? "animate-shake" : ""} ${
-              isLifted ? "border-primary" : sorted ? "border-primary/60" : ""
-            }`}
-              style={{
-                ...(compact ? { maxWidth: example ? 48 : layerHeight ? 36 : 26 } : {}),
-                "--logic-i": order,
-                "--logic-wobble": `${(index * 0.53) % 2.4}s`,
-                "--flask-n": index,
-                // The glow of a finished flask, in its own colour (display only).
-                ...(sorted && tube.length ? { "--flask-ink": ballColour(tube[0]!) } : {}),
-              } as CSSProperties}
-            >
-              <span aria-hidden="true" className="logic-flask-rim" />
-              {sorted && (
-                <span aria-hidden="true" className="pointer-events-none absolute -top-[7px] left-1/2 z-10 -translate-x-1/2">
-                  <span className="potion-cork logic-cork block h-[9px] w-[60%] min-w-[10px] rounded-[3px]" style={{ background: "linear-gradient(180deg, var(--cork), var(--cork-dark))", width: compact ? 12 : 20 }} />
-                  {!compact && <span aria-hidden="true" className="potion-sparkle absolute -right-3 -top-2 text-xs text-primary">✦</span>}
-                </span>
-              )}
-            <span className="logic-liquid flex w-full flex-col-reverse items-stretch justify-start overflow-hidden rounded-b-[10px]">
-              {tube.map((colour, ball) => {
-                const rising = isLifted && ball >= tube.length - liftCount;
-                const topLayer = ball === tube.length - 1;
-                const arriving = poured?.tube === index && ball >= tube.length - poured.count;
-                const veiled = hiddenLayers?.has(`${index}:${ball}`) ?? false;
-                return (
-                  <span
-                    key={arriving ? `${ball}-${poured?.key}` : ball}
-                    className={`potion-layer logic-potion flex w-full shrink-0 items-center justify-center ${compact ? "" : "tubes-play-layer"} ${arriving ? "logic-potion-fill" : ""}`}
-                    // Presentation only: a same-colour layer above joins this one with a faint line, so one colour reads as one body of liquid.
-                    data-same-above={tube[ball + 1] === colour ? "" : undefined}
-                    // The rendered liquid (public/logic-art/potion-<colour>[-bottom].webp; display only).
-                    data-potion={veiled ? "hidden" : BALL_COLOURS[colour % BALL_COLOURS.length]!.toLowerCase()}
-                    data-hidden-layer={veiled ? "" : undefined}
-                    data-bottom={ball === 0 ? "" : undefined}
-                    style={{
-                      ...(compact ? { height: layerHeight ?? ballSize + 3 } : {}),
-                      backgroundColor: veiled ? "var(--potion-hidden, #b0b2b7)" : ballColour(colour),
-                      ...(veiled ? {} : { "--layer-ink": ballColour(colour) }),
-                      transform: rising ? "translateY(-4px)" : "none",
-                      transition: "transform 150ms ease",
-                      ...(arriving ? { animationDelay: `calc(var(--pour-delay, 0ms) + ${(ball - (tube.length - (poured?.count ?? 0))) * 90}ms)` } : {}),
-                    } as CSSProperties}
-                  >
-                    {!compact && <span aria-hidden="true" className="logic-potion-glyph">{veiled ? "?" : POTION_SYMBOLS[colour % POTION_SYMBOLS.length]}</span>}
-                    {topLayer && !compact && <span aria-hidden="true" className={`logic-potion-surface ${arriving ? "logic-potion-surface-pour" : ""}`} />}
-                    {!compact && topLayer && !sorted && (
-                      <>
-                        <span aria-hidden="true" className="potion-bubble" style={{ left: "28%", animationDelay: `${(index * 0.37) % 2.6}s` }} />
-                        <span aria-hidden="true" className="potion-bubble" style={{ left: "64%", animationDelay: `${(index * 0.37 + 1.3) % 2.6}s` }} />
-                      </>
-                    )}
-                  </span>
-                );
-              })}
-              {/* Stage 12 F3 (Joe, 5 Dec 2026; display only): on the solve this flask fills with gold light from the bottom
-                  up, flask by flask left to right (--logic-i, the cork order); CSS under [data-logic-solved]. */}
-              {sorted && !compact ? <span aria-hidden="true" className="logic-flask-light" data-flask-light="" /> : null}
-            </span>
-            <span aria-hidden="true" className="logic-flask-shine" />
-            {/* The loss: a mixed flask clouds over and carries a red cross (display only; CSS under [data-tubes-finish]). */}
-            {mixed && !compact ? (
-              <span aria-hidden="true" className="tubes-cloud" data-tubes-cloud="">
-                <span className="tubes-cloud-mark">✕</span>
-              </span>
-            ) : null}
-            </span>
-            {/* The wooden shelf under the flask (one segment a slot: a row's segments meet as one plank). */}
-            {!compact ? <span aria-hidden="true" className="tubes-shelf" /> : null}
-          </Button>
-        );
-      })}
-    </div>
-  );
-}
+/** The tile scene draws this rack. */
+export { Tubes } from "./logicC/PotionRack";
 
 /** Fixed intro example — never randomised. */
 function IntroExample() {
   const tubes: TubeState = [[0, 1, 0], [1, 1], [0], []];
   return (
     <div className="flex flex-col items-center gap-3">
-      <div style={{ width: "min(66vw, 260px)", height: 144 }}>
-        <Tubes tubes={tubes} lifted={2} compact example layerHeight="25px" />
+      <div style={{ width: "min(66vw, 260px)" }}>
+        <Tubes tubes={tubes} lifted={2} compact example layerHeight="21px" />
       </div>
       <p className="text-xs text-muted-foreground">
-        Flask 3’s top layer is lifted – pour it into the empty flask or onto a matching colour. Each flask holds five layers; a full one-colour flask gets a cork. Undo gives its pour back. You have 90 seconds.
+        Flask 3’s top layer is lifted – pour it into the empty flask or onto a matching colour. A full one-colour flask gets a cork. Undo gives its pour back.
       </p>
     </div>
   );
@@ -247,9 +70,9 @@ const CORK_COMBO_MS = 4_000;
 /** How long the "Out of pours" moment shows before the unfinished board goes in. */
 export const OUT_OF_POURS_MS = 1_100;
 
-/** The board's own finishes (the redesign, 14 Dec 2026): how long each runs before the shared tally and the reveal. */
-export const TUBES_WIN_MS = 1_200;
-export const TUBES_LOSS_MS = 1_000;
+/** The finish, last input to box (the signed sheets' own lengths, ms). */
+export const TUBES_WIN_MS = 3_800;
+export const TUBES_LOSS_MS = 3_500;
 
 /** The pours still standing after a log's undos and resets (newest last): what Undo would take back next. */
 function standingPours(log: readonly TubeToken[]): TubeMove[] {
@@ -306,6 +129,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   const [justCorked, setJustCorked] = useState<number[]>([]);
   const lastCork = useRef(0);
   const pourFx = useRef<AbortController | null>(null);
+  /** When the pour in the air lands (performance.now): the finish waits for it. */
+  const landsAt = useRef(0);
   useEffect(() => () => pourFx.current?.abort(), [stateKey]);
   const cancelPour = () => {
     pourFx.current?.abort();
@@ -317,53 +142,40 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   const [shake, setShake] = useStageState<number | null>(stateKey, "tubeShake", () => null);
   const [poured, setPoured] = useState<{ tube: number; count: number; key: number } | null>(null);
   const submitted = useRef(false);
-  /** The board's own finish (the redesign): "win" lights every corked flask, "loss" clouds the mixed ones over. */
-  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
 
+  // tubesRev 4 (agreed/potions.ts): the vial, and the last allowed pour leaves Undo open.
+  const rules = isTubes ? vialRulesOf(puzzle) : null;
+  const capacity = tubesCapacity(start);
   const play = (log: TubeToken[]) =>
-    logged ? replayTubeLog(start, log, pourLimit, undefined, refund) : { ...replayTubes(start, log as TubeMove[]), outOfPours: false, depth: log.length };
+    rules ? replayVials(start, rules, log, pourLimit) : logged ? replayTubeLog(start, log, pourLimit, undefined, refund) : { ...replayTubes(start, log as TubeMove[]), outOfPours: false, depth: log.length };
   const encode = (log: TubeToken[]) => (logged ? encodeTubeLog(log) : encodeTubeMoves(log as TubeMove[]));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const replay = useMemo(() => play(moves), [start, moves, logged, pourLimit]);
+  /** False when the pour would be refused. */
+  const wouldPour = (from: number, to: number) =>
+    rules ? vialPourAmount(rules, replay as VialReplay, from, to, capacity) > 0 : canPour(replay.tubes, from, to);
   const historyFull = moves.length >= (logged ? TUBE_LOG_MAX : TUBE_MOVE_MAX);
   const terminal = locked || replay.solved || replay.outOfPours || (logged && historyFull);
-  const canEdit = !terminal && replay.depth > 0;
+  const canEdit = replay.depth > 0 && (rules ? !locked && !replay.solved && !historyFull : !terminal);
   const solving = useSolveFx("tubes", isTubes && replay.solved);
-  // Flasks holding more than one colour (the buzzer's plaque counts them; the loss clouds each over).
-  const unsortedCount = replay.tubes.filter((tube) => new Set(tube).size > 1).length;
-  // The solve: each cork glints as it pops in turn (logic.css logic-cork-pop, 80 ms apart), a very soft ting each.
-  const glintCount = replay.sorted;
-  useEffect(() => {
-    if (!solving) return;
-    const timers = Array.from({ length: glintCount }, (_, i) => window.setTimeout(() => soundCue("tubes.glint"), i * 80 + 150));
-    return () => timers.forEach((t) => window.clearTimeout(t));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [solving]);
-  const inFrame = useInFrame();
   const par = isTubes && usesDepth(puzzle) ? puzzle.par : null;
-  const figureShown = useLogicCounter(
-    `Pours ${replay.moves}${pourLimit === null ? "" : `/${pourLimit}`}${par ? ` | Par ${par}` : ""}`,
-  );
+  // The puzzle frame's own figure (the desktop's side panel) keeps the limit beside the pours.
+  useLogicCounter(`Pours ${replay.moves}${pourLimit === null ? "" : `/${pourLimit}`}${par ? ` | Par ${par}` : ""}`);
 
-  // The board's own finish (the redesign, 14 Dec 2026): a win corks and lights every flask in turn, with sparks off
-  // them; a loss (at the buzzer or out of pours) clouds every mixed flask over and marks it with a red cross. Both stay
-  // drawn until the round's screen goes.
-  useBoardFinish({
-    win: ({ reduced }) => {
-      setFinish("win");
-      soundCue("tubes.allGlow");
-      if (!reduced) {
-        const flasks = [...(boardRef.current?.querySelectorAll<HTMLElement>("[data-flask][data-corked]") ?? [])];
-        flasks.slice(0, 12).forEach((el, k) => gameFx("combo", el, { silent: true, count: 2 + (k % 4), delayMs: 120 + k * 70 }));
-      }
-      return reduced ? BOARD_FINISH_REDUCED_MS : TUBES_WIN_MS;
-    },
-    loss: ({ reduced }) => {
-      setFinish("loss");
-      soundCue("tubes.cloudOver");
-      return reduced ? BOARD_FINISH_REDUCED_MS : TUBES_LOSS_MS;
-    },
-  });
+  // The signed finishes. Win: the flask filled last pops its cork and the others follow in turn. Loss (the clock, or the
+  // pours running out): the unfinished layers glint and fall still, and light pools under every sealed flask. All of it is
+  // css on `data-tubes-finish`.
+  const end = useLookEnd("tubes");
+  const ending = end?.result ?? null;
+  const finishWait = useMemo(() => (ending === "win" ? Math.round(Math.min(700, Math.max(0, landsAt.current - performance.now()))) : 0), [ending]);
+  // Each cork's own soft ting as it pops, in the rack's order (PotionRack's `--d`).
+  const popping = end?.result === "win" && !end.still ? replay.sorted : 0;
+  useEffect(() => {
+    if (!popping) return;
+    const step = Math.min(300, 1000 / Math.max(1, popping - 1));
+    const timers = Array.from({ length: popping }, (_, i) => window.setTimeout(() => soundCue("tubes.glint"), finishWait + (i ? 380 + i * step : 60)));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [popping, finishWait]);
 
   // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): a route to sorted on the board, found
   // from the public half by a small search, without sending it.
@@ -431,7 +243,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   }, [moves, onDraftAnswer, logged]);
 
   useEffect(() => {
-    if (locked || submitted.current || !(replay.solved || replay.outOfPours)) return;
+    if (locked || submitted.current || !(replay.solved || (replay.outOfPours && !rules))) return;
     submitted.current = true;
     if (replay.solved) {
       playCorrect();
@@ -461,7 +273,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
       setLifted(null);
       return;
     }
-    if (!canPour(replay.tubes, lifted, tube)) {
+    if (!wouldPour(lifted, tube)) {
       // An invalid destination: the lifted flask tips toward it, nothing pours, it rights itself; the lift is kept.
       animateRefusedPour(boardRef.current, lifted, tube);
       // The flask that refused it gives a small shake (the kit's "wrong": a short fade under reduced motion).
@@ -472,13 +284,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
     }
     const after = play([...moves, { from: lifted, to: tube }]).tubes[tube] ?? [];
     const count = after.length - (replay.tubes[tube] ?? []).length;
-    const colour = ballColour(after[after.length - 1] ?? 0);
+    const colour = potionInk(after[after.length - 1] ?? 0);
     // The pour (logicMotion.ts): lift, fly over, tilt, the stream, the target rising, back. The glug's pitch rises with
     // the level the liquid reaches.
     cancelPour();
     const fx = new AbortController();
     pourFx.current = fx;
     const total = animatePour(boardRef.current, lifted, tube, colour, count, fx.signal);
+    landsAt.current = performance.now() + total - POUR_MS.back;
     soundCue("tubes.pour", 0.85 + after.length * 0.07);
     if (tubeSortedCap(after, tubesCapacity(start))) {
       // The cork pops in as the pour settles; two within a few seconds are a combo.
@@ -491,12 +304,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
         setJustCorked([tube]);
         const flask = boardRef.current?.querySelector(`[data-flask="${tube}"]`);
         if (combo) gameFx("combo", flask, { count: 2, silent: true });
-        else gameFx("match", flask, { silent: true });
+        else gameFx("tap", flask, { silent: true });
         timer = window.setTimeout(() => setJustCorked([]), 700);
       }, Math.max(0, total - POUR_MS.back - POUR_MS.settle));
       fx.signal.addEventListener("abort", () => window.clearTimeout(timer), { once: true });
     }
-    // The target's layers rise while the stream falls (the fill's delay, logic-potion-fill).
+    // The target's layers rise while the stream falls (the fill's delay, ptn-fill).
     setPourDelay(total ? POUR_MS.lift + POUR_MS.tilt : 0);
     setPoured({ tube, count, key: moves.length + 1 });
     setMoves((current) => [...current, { from: lifted, to: tube }]);
@@ -545,76 +358,58 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
 
   if (!isTubes) return null;
 
+  const stuck = Boolean(rules && replay.outOfPours && !end);
+  const out = outShown || stuck;
+  const full = historyFull && !replay.solved && !replay.outOfPours;
   return (
-    <div data-logic-stage="tubes" data-tubes-look="" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
-      <span aria-hidden="true" className="logic-calm-glow" />
-      <div data-game-arena="logic">
-        {inFrame ? null : (
-          <p className="logic-status text-center font-mono text-xs uppercase tracking-widest text-muted-foreground" data-move-limit={pourLimit ?? undefined}>
-            {pourLimit !== null
-              ? <>pours <span className={replay.outOfPours ? "text-warn" : "text-primary"}>{limitText(replay.moves, pourLimit)}</span></>
-              : <>moves <span className="text-primary">{replay.moves}</span></>}
-          </p>
-        )}
-        <div ref={boardRef} className="tubes-rack relative" style={{ "--pour-delay": `${pourDelay}ms` } as CSSProperties}>
-          <Tubes tubes={replay.tubes} lifted={lifted} shake={shake} onTube={terminal || historyFull ? undefined : tapTube} poured={poured} justCorked={justCorked} hiddenLayers={hiddenLayers} finish={finish} />
-          {historyFull && !replay.solved && !replay.outOfPours && (
-            <div role="status" className="logic-out-banner">{logged ? "Move history full" : "Move history full. Undo or reset."}</div>
-          )}
-          {outShown ? (
-            <div role="status" data-out-of-pours="" className="logic-out-banner">
-              Out of pours
-            </div>
-          ) : finish === "loss" ? (
-            // The buzzer's loss (the mockup pass): the same plaque, "Time" and what is left (the mockup's "n flasks unsorted").
-            <div role="status" data-tubes-banner="loss" className="logic-out-banner tubes-time-banner">
-              <b>Time</b>
-              <small>
-                {unsortedCount} {unsortedCount === 1 ? "flask" : "flasks"} unsorted
-              </small>
-            </div>
-          ) : null}
-          {finish === "win" ? (
-            // The win (the mockup pass): a cream plaque over the rack once every flask is corked.
-            <div role="status" data-tubes-banner="win" className="tubes-win-banner">
-              All sorted
-            </div>
-          ) : null}
-        </div>
-        <LiveSummary
-          inArena
-          className="logic-status"
-          items={[
-            // depthRev 1: the par line (sorting in the fewest pours earns the par bonus); the limit stays beside it.
-            figureShown ? null : puzzle.type === "tubes" && usesDepth(puzzle) && (puzzle.par ?? 0) > 0 ? (
-              <ParMeter key="pours" label="Pours" moves={replay.moves} par={puzzle.par!} limit={pourLimit} out={replay.outOfPours} />
-            ) : pourLimit !== null ? (
-              <SummaryItem key="pours" label="Pours" value={<span data-move-limit={pourLimit}>{limitText(replay.moves, pourLimit)}</span>} warn={replay.outOfPours} />
-            ) : (
-              <SummaryItem key="moves" label="Moves" value={replay.moves} />
-            ),
-          ]}
+    <LookStage
+      game="tubes"
+      solved={solving}
+      end={end}
+      count={
+        <span className="ptn-count" data-move-limit={pourLimit ?? undefined}>
+          <span data-out={out ? "" : undefined}>
+            {replay.moves} {replay.moves === 1 ? "pour" : "pours"}
+          </span>
+          {out ? <span data-out="">Out of pours</span> : full ? <span data-out="">History full</span> : par ? <span>Par {par}</span> : null}
+        </span>
+      }
+      actions={
+        <LookActions dock="tubes" data-game-controls="actions" className="gap-3">
+          <LookButton tone="indigo" disabled={!canEdit || Boolean(end)} on={stuck} onPress={undo}>
+            Undo
+          </LookButton>
+          <LookButton tone="indigo" disabled={!canEdit || Boolean(end)} onPress={reset}>
+            Reset
+          </LookButton>
+        </LookActions>
+      }
+    >
+      <div ref={boardRef} className="ptn-rack" style={{ "--pour-delay": `${pourDelay}ms` } as CSSProperties}>
+        <Tubes
+          tubes={replay.tubes}
+          lifted={end ? null : lifted}
+          shake={shake}
+          onTube={terminal || historyFull ? undefined : tapTube}
+          poured={poured}
+          justCorked={justCorked}
+          hiddenLayers={hiddenLayers}
+          finish={end?.result}
+          finishWait={finishWait}
+          collar={rules ? { ...rules, left: (replay as VialReplay).uses } : undefined}
         />
+        {/* Said aloud too: the count above shows it. */}
+        {out ? (
+          <span role="status" data-out-of-pours="" className="sr-only">
+            {stuck ? "Out of pours. Undo to go on." : "Out of pours"}
+          </span>
+        ) : full ? (
+          <span role="status" className="sr-only">
+            {logged ? "Move history full" : "Move history full. Undo or reset."}
+          </span>
+        ) : null}
       </div>
-
-      {/* Taller than before and raised off the bottom edge (14 Oct 2026), so neither is cut off. */}
-      <div data-game-controls="actions" className="tubes-actions flex shrink-0 gap-3 px-3">
-        <button type="button" disabled={!canEdit} onClick={undo} className="tubes-action press">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 14 4 9l5-5" />
-            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-          </svg>
-          Undo
-        </button>
-        <button type="button" disabled={!canEdit} onClick={reset} className="tubes-action press">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
-            <path d="M21 3v5h-5" />
-          </svg>
-          Reset
-        </button>
-      </div>
-    </div>
+    </LookStage>
   );
 }
 
@@ -624,9 +419,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
  */
 /** The player's flasks for an answer, as the reveal draws them (the stage's own replay). */
 function replayMine(puzzle: TubesPuzzleData, answer: string) {
+  const rules = vialRulesOf(puzzle);
+  if (rules) return replayVials(puzzle.tubes, rules, decodeTubeLog(answer, puzzle.tubes.length), tubesPourLimit(puzzle));
   return tubesSendsUndo(puzzle)
     ? replayTubeLog(puzzle.tubes, decodeTubeLog(answer, puzzle.tubes.length), tubesPourLimit(puzzle), undefined, tubesRefundsUndo(puzzle))
     : replayTubes(puzzle.tubes, decodeTubeMoves(answer, puzzle.tubes.length));
+}
+
+/** The answer's last allowed pour is on the board and it is not sorted. */
+function ranOut(puzzle: TubesPuzzleData, answer: string): boolean {
+  const mine = replayMine(puzzle, answer);
+  return "outOfPours" in mine && Boolean(mine.outOfPours);
 }
 
 /** Stage 12's shared finish: flasks sorted ("5 of 8 flasks"), the reveal's own count. */
@@ -645,7 +448,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   for (const move of decodeTubeMoves(puzzle.solution ?? "", puzzle.tubes.length)) {
     if (!canPour(state, move.from, move.to)) break;
     const top = state[move.from]![state[move.from]!.length - 1]!;
-    route.push(<MovePicture colour={ballColour(top)} from={move.from + 1} to={move.to + 1} />);
+    route.push(<MovePicture colour={potionInk(top)} from={move.from + 1} to={move.to + 1} />);
     state = pour(state, move.from, move.to);
   }
 
@@ -687,4 +490,14 @@ export const sortTubesPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({
+    finishMs: { win: TUBES_WIN_MS, loss: TUBES_LOSS_MS },
+    Box: PotionBox,
+    // The verdict decides; a loss with the last allowed pour on the board is the pours', any other the clock's.
+    outcome: (end) => {
+      const verdict = verdictOutcome(end);
+      if (verdict?.result !== "loss" || end.puzzle.type !== "tubes") return verdict;
+      return { result: "loss", cause: ranOut(end.puzzle, end.answer) ? "pours" : "clock" };
+    },
+  }),
 };

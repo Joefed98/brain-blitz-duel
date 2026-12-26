@@ -120,6 +120,10 @@ const allBar = (bar: number, ...conds: ChallengeCond[]): ChallengeGoal => ({ kin
 
 const FIN: ChallengeCond = { c: "finish" };
 const f = (path: string, op: CmpOp, v: number | string): ChallengeCond => ({ c: "field", path, op, v });
+/** Hover: the flight race's rule (hoverRev 16), and the rule older rounds were played under. */
+const hoverRace = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "hoverRev", from: 16, then, before });
+/** Meteor: the loops' rule (snakeRev 18), and the rule older rounds were played under. */
+const meteorLoops = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "snakeRev", from: 18, then, before });
 const sc = (op: CmpOp, v: number): ChallengeCond => ({ c: "score", op, v });
 const line = (label: string, op: CmpOp, v: number): ChallengeCond => ({ c: "line", label, op, v });
 const full = (label: string, max: number): ChallengeCond => ({ c: "full", label, max });
@@ -139,12 +143,12 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("sudoku", "Ink, not pencil", "Fill the grid without a single wrong digit.", "C", "clean", false, bonus(10), "sudoku.clean"),
   ch("sudoku", "Six by six by speed", "Solve it within 45 s.", "C", "speed", false, speed(40, 45), "sudoku.speed"),
   ch("sudoku", "Box clever", "Score 200 on a Hard grid: no mistakes, within 44 s.", "H", "perfect", true, score(200)),
-  // Hanoi (tower): 150 + speed 40 (45 s) + par 10.
-  ch("tower", "Monk’s patience", "Move the tower in the fewest possible moves.", "C", "par", false, bonus(10), "tower.par"),
-  ch("tower", "Tower sprint", "Move the tower within 45 s.", "C", "speed", false, speed(40, 45), "tower.speed"),
-  // Polypotions (tubes): 150 + speed 35 (45 s) + par 15.
-  ch("tubes", "Measured pour", "Sort every flask in par pours.", "C", "par", false, bonus(15)),
-  ch("tubes", "Potion master", "Sort a Hard set within 40 s.", "H", "speed", false, speed(35, 40)),
+  // Hanoi (tower): 150 + speed 30 (45 s) + par 20 (towerRev 3).
+  ch("tower", "Monk’s patience", "Move the tower in the fewest possible moves.", "C", "par", false, bonus(20), "tower.par"),
+  ch("tower", "Tower sprint", "Move the tower within 45 s.", "C", "speed", false, speed(30, 45), "tower.speed"),
+  // Polypotions (tubes): 150 + speed 30 (45 s) + par 20 (tubesRev 4).
+  ch("tubes", "Measured pour", "Sort every flask in par pours.", "C", "par", false, bonus(20)),
+  ch("tubes", "Potion master", "Sort a Hard set within 40 s.", "H", "speed", false, speed(30, 40)),
   // Safe Cracker (safe): 150 + speed 40 (30 s) + first try 10.
   ch("safe", "First turn", "Open the safe on your first try.", "C", "clean", false, all(FIN, f("openedOn", "eq", 1)), "safe.clean"),
   ch("safe", "Light fingers", "Open the safe within 30 s.", "C", "speed", false, speed(40, 30), "safe.speed"),
@@ -152,14 +156,14 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Mosaic (nonogram): 150 + speed 40 (60 s) + clean picture 10.
   ch("nonogram", "Steady brush", "Finish the picture with no wrong cells.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("nonogram", "Quick sketch", "Finish the picture within 60 s.", "C", "speed", false, speed(40, 60)),
-  // Colour Flood (flood): 150 + speed 10 (30 s) + par 40.
-  // Ball Tracker (balltrack, btRev 11): finish 150 + par 25 + first Go 10 + speed 15 (comebacks build 2, 18 Dec 2026).
+  // Colour Flood (flood): 150 + speed 30 (30 s) + par 20 (floodRev 4).
+  // Ball Tracker (balltrack, btRev 12): finish 150 + speed 30 (30 s) + changes 20; First Go has no bonus but stays a challenge.
   ch("balltrack", "First Go", "Get every marble home on your first Go.", "C", "clean", false, all(FIN, f("solvedAt", "eq", 1))),
   ch("balltrack", "Fewest switches", "Get every marble home in par changes.", "C", "par", true, all(FIN, f("changes", "lte", "@par"))),
-  ch("balltrack", "Marble rush", "Get every marble home within 30 s.", "C", "speed", false, speed(15, 30)),
-  ch("flood", "High tide", "Flood the board in par moves.", "C", "par", false, bonus(40), "flood.par"),
-  ch("flood", "Flash flood", "Flood the board within 30 s.", "C", "speed", false, speed(10, 30), "flood.speed"),
-  ch("flood", "Flood warning", "Flood a Hard board in par moves.", "H", "par", false, bonus(40)),
+  ch("balltrack", "Marble rush", "Get every marble home within 30 s.", "C", "speed", false, speed(30, 30)),
+  ch("flood", "High tide", "Flood the board in par moves.", "C", "par", false, bonus(20), "flood.par"),
+  ch("flood", "Flash flood", "Flood the board within 30 s.", "C", "speed", false, speed(30, 30), "flood.speed"),
+  ch("flood", "Flood warning", "Flood a Hard board in par moves.", "H", "par", false, bonus(20)),
   // Tents and Trees (tents): 150 + speed 40 (45 s) + clean camp 10.
   ch("tents", "Happy campers", "Pitch every tent with none in the wrong place.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("tents", "Glamping", "Score 200 on a Hard camp.", "H", "perfect", true, score(200)),
@@ -169,64 +173,69 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Lamplighter (lightup): 150 + speed 40 (45 s) + clean board 10.
   ch("lightup", "No dark corners", "Light every square.", "C", "finish", false, all(FIN)),
   ch("lightup", "Bright spark", "Score 190 or more.", "C", "bigscore", false, score(190)),
-  ch("lightup", "Lighthouse keeper", "Light an Expert board with no wrong bulbs.", "E", "clean", false, all(FIN, f("mistakes", "eq", 0))),
+  ch("lightup", "Lighthouse keeper", "Light an Expert board with no wrong lamps.", "E", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   // Trail (trail): 150 + speed 40 (60 s) + clean path 10.
   ch("trail", "No backtracking", "Draw the whole path without undoing a step.", "C", "clean", false, all(FIN, f("cleanPath", "eq", 1))),
   ch("trail", "Trailblazer", "Finish the path within 60 s.", "C", "speed", false, speed(40, 60)),
-  // Loopline (fences): 150 + speed 40 (45 s) + clean loop 10.
+  // Loopline (fences): 150 + speed 30 (45 s) + clean loop 20 (fencesRev 2).
   ch("fences", "Closed loop", "Close the loop.", "C", "finish", false, all(FIN)),
   ch("fences", "Clean loop", "Close the loop with no wrong edges.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("fences", "Loop the loop", "Score 200 on a Hard loop.", "H", "perfect", true, score(200)),
-  // Regions (fillomino): 150 + speed 40 (45 s) + clean fill 10.
+  // Regions (fillomino): 150 + speed 30 (45 s) + clean fill 20 (fillominoRev 4).
   ch("fillomino", "Right sizes", "Fill the grid with no wrong numbers.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
-  ch("fillomino", "Quick fill", "Fill the grid within 45 s.", "C", "speed", false, speed(40, 45)),
+  ch("fillomino", "Quick fill", "Fill the grid within 45 s.", "C", "speed", false, speed(30, 45)),
   // Island Link (bridges): 150 + speed 40 (45 s) + clean build 10.
   ch("bridges", "Bridge builder", "Link every island.", "C", "finish", false, all(FIN)),
   ch("bridges", "Chartered engineer", "Link a Hard chain with no wrong bridges.", "H", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("bridges", "Iron bridge", "Link an Expert chain within 83 s.", "E", "speed", true, speed(40, 83)),
 
+  // Crowns (24 Dec 2026): 150 + speed 30 (40 s) + a clean board 20.
+  ch("queens", "Heir apparent", "Place every crown without a clash.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
+  ch("queens", "Swift coronation", "Place every crown within 40 s.", "C", "speed", false, speed(30, 40)),
+  ch("queens", "Crowning glory", "Place every crown on Hard without a clash.", "H", "clean", true, all(FIN, f("mistakes", "eq", 0))),
+
   /* ================================================================ Pattern */
   // Gridlock (unblock): 150 + speed 30 (40 s) + moves 20 (par).
-  ch("unblock", "Clear road", "Free the gold car in par moves.", "C", "par", false, bonus(20), "unblock.par"),
-  ch("unblock", "Rush hour", "Free the gold car within 40 s.", "C", "speed", false, speed(30, 40), "unblock.speed"),
+  ch("unblock", "Clear road", "Bring every glowing car home in par moves.", "C", "par", false, bonus(20), "unblock.par"),
+  ch("unblock", "Rush hour", "Bring every glowing car home within 40 s.", "C", "speed", false, speed(30, 40), "unblock.speed"),
   ch("unblock", "Green wave", "Score 200 on an Expert jam.", "E", "perfect", true, score(200)),
-  // Tessellate (blockparty): 150 + speed 40 (40 s) + clean drops 10 (blockRev 4, the Pattern overhaul: moving a
-  // placed piece is free, each drop where a piece won't fit costs a share; 10 needs no illegal drop).
-  ch("blockparty", "No second thoughts", "Fill the board without dropping a piece where it won’t fit.", "C", "clean", false, all(FIN, eff(10))),
-  ch("blockparty", "Snap fit", "Fill the board within 40 s.", "C", "speed", false, speed(40, 40)),
+  // Tessellate (blockparty): 150 + speed 30 (40 s) + clean fit 20 (blockRev 5, 22 Dec 2026: 5 less for each drop that
+  // makes a clash; moving a piece and a refused drop are free).
+  ch("blockparty", "No second thoughts", "Fill the board without a clashing drop.", "C", "clean", false, bonus(20)),
+  ch("blockparty", "Snap fit", "Fill the board within 40 s.", "C", "speed", false, speed(30, 40)),
   // Skid (iceslide): 150 + speed 30 (30 s) + slides 20 (par).
   ch("iceslide", "Ice cool", "Reach the exit in par slides.", "C", "par", false, all(FIN, f("slides", "lte", "@parSlides"))),
   ch("iceslide", "Black ice", "Score 200 on a Hard rink.", "H", "perfect", false, score(200)),
   // Topsy-Turvy (gravity): 150 + speed 30 (40 s, gravityRev 9) + tilts 20 (par).
-  ch("gravity", "Right way up", "Sink every ball in par tilts.", "C", "par", false, bonus(20)),
-  ch("gravity", "Head rush", "Sink every ball within 40 s.", "C", "speed", false, speed(30, 40)),
+  ch("gravity", "Right way up", "Send every marble home in par tilts.", "C", "par", false, bonus(20)),
+  ch("gravity", "Head rush", "Send every marble home within 40 s.", "C", "speed", false, speed(30, 40)),
   // Gradient (tiles): 150 + speed 35 (30 s) + swaps 15 (par).
   ch("tiles", "Smooth blend", "Rebuild the gradient in par swaps.", "C", "par", false, bonus(15), "tiles.par"),
   ch("tiles", "Colour rush", "Rebuild the gradient within 30 s.", "C", "speed", false, speed(35, 30), "tiles.speed"),
   ch("tiles", "Spectrum", "Rebuild an Expert gradient in par swaps.", "E", "par", false, bonus(15)),
-  // Turntable (rings, ringsRev 5, the gear train; comebacks build 2, 18 Dec 2026): 150 + par 30 + speed 20 (25 s). The two
+  // Turntable (rings, ringsRev 5, the gear train; comebacks build 2, 18 Dec 2026; ringsRev 6): 150 + speed 30 (25 s) + turns 20 (par). The two
   // older challenges keep their names and ids with the gear train's words and parts.
   ch("rings", "Full circle", "Line every jewel up on its mark.", "C", "finish", false, all(FIN)),
-  ch("rings", "Spin doctor", "Line every jewel up in par turns.", "C", "par", false, bonus(30)),
-  ch("rings", "Quick hands", "Line every jewel up within 25 s.", "C", "speed", false, speed(20, 25)),
-  // Lightbender (laser): 150 + speed 40 (30 s on laserRev 4, 15 s before) + mirrors 5 + first shot 5.
-  ch("laser", "One shot", "Light all six gems with your first FIRE.", "C", "clean", false, all(FIN, f("fires", "eq", 1))),
-  ch("laser", "Hall of mirrors", "Light all six on the first shot with par mirrors.", "C", "par", false, all(FIN, eff(10))),
+  ch("rings", "Spin doctor", "Line every jewel up in par turns.", "C", "par", false, bonus(20)),
+  ch("rings", "Smooth operation", "Line every jewel up within 25 s.", "C", "speed", false, speed(30, 25), "rings.quick-hands"),
+  // Lightbender (laser): 150 + speed 30 (30 s) + mirrors 20 on laserRev 5.
+  ch("laser", "One shot", "Light all six gems with your first shot.", "C", "clean", false, all(FIN, f("fires", "eq", 1))),
+  ch("laser", "Hall of mirrors", "Light all six on the first shot with par mirrors.", "C", "par", false, all(FIN, eff(20), f("fires", "eq", 1))),
   // 15 s → 30 s (16 Nov 2026): laserRev 4 gives full speed by 30 s on Normal (patternRules.ts LASER_REV4_FULL_BY_S). Changed with Joe's approval, 16 Nov 2026 (Normal eased on new stamp).
-  ch("laser", "Speed of light", "Light all six within 30 s.", "C", "speed", true, speed(40, 30)),
-  // Chroma Lines (flow): 150 + speed 40 (30 s on flowRev 3, 20 s before) + clean lines 10.
+  ch("laser", "Speed of light", "Light all six within 30 s.", "C", "speed", true, speed(30, 30)),
+  // Chroma Lines (flow): 150 + speed 30 (30 s) + unbroken lines 20 on flowRev 5.
   ch("flow", "No redraws", "Join every pair without redrawing a line.", "C", "clean", false, all(FIN, f("redraws", "eq", 0))),
   // 20 s → 30 s (16 Nov 2026): flowRev 3 gives full speed by 30 s on Normal (patternRules.ts FLOW_REV3_FULL_BY_S). Changed with Joe's approval, 16 Nov 2026 (Normal eased on new stamp).
-  ch("flow", "Paint stripper", "Join every pair within 30 s.", "C", "speed", false, speed(40, 30)),
+  ch("flow", "Paint stripper", "Join every pair within 30 s.", "C", "speed", false, speed(30, 30)),
   ch("flow", "Spaghetti junction", "Fill a Hard board.", "H", "finish", false, all(FIN)),
-  // Pipeline (pipes): 150 + speed 40 (60 s) + taps 10 (par).
+  // Pipeline (pipes): 150 + speed 30 (52 s) + turns 20 (par) (pipesRev 6, 22 Dec 2026: the released water).
   ch("pipes", "No leaks", "Connect every pipe.", "C", "finish", false, all(FIN)),
-  ch("pipes", "Plumber’s par", "Connect every pipe in par turns.", "C", "par", false, bonus(10)),
-  ch("pipes", "Mains pressure", "Connect a Hard network within 70 s.", "H", "speed", false, speed(40, 70)),
+  ch("pipes", "Plumber’s par", "Connect every pipe in par turns.", "C", "par", false, bonus(20)),
+  ch("pipes", "Mains pressure", "Fill a Hard network within 72 s.", "H", "speed", false, speed(30, 72)),
   // Heave (push): 150 + speed 25 (45 s) + gold crate 10 + pushes 15 (par).
-  ch("push", "Gold standard", "Finish with the gold crate on the gold mark.", "C", "target", false, all(FIN, f("goldHome", "eq", 1))),
-  ch("push", "Heavy lifting", "Gold crate home and par pushes.", "C", "par", false, all(FIN, eff(25))),
-  ch("push", "Crate expectations", "Place every crate within 45 s.", "C", "speed", false, speed(25, 45)),
+  ch("push", "Gold standard", "Score 200 in the warehouse.", "C", "perfect", false, score(200)),
+  ch("push", "Heavy lifting", "Finish in par moves.", "C", "par", false, all(FIN, eff(20))),
+  ch("push", "Crate expectations", "Place every crate within 45 s.", "C", "speed", false, speed(30, 45)),
 
   /* ================================================================ Speed */
   // Flash (reaction): reactions 186 + steady hand 15, capped at 200.
@@ -238,23 +247,33 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("stopwatch", "In the zone", "Stop all ten watches in the gold zone.", "C", "fullset", false, all({ c: "all", path: "depth.zone" }, len("depth.zone", "eq", 10))),
   ch("stopwatch", "Bang on", "Hit dead centre five times.", "C", "target", false, all(f("depth.centreHits", "gte", 5))),
   ch("stopwatch", "Ten in a row", "Stop all ten in the zone without a break.", "H", "streak", false, all(f("depth.bestStreak", "gte", 10))),
-  // Ascend (numhunt): 150 + speed 40 (40 s) + flow 10.
+  // Ascend (numhunt): 150 + speed 30 (40 s) + accuracy 20.
   ch("numhunt", "No slips", "Tap all 24 without a wrong tap.", "C", "clean", false, all(FIN, f("wrongTaps", "eq", 0))),
   ch("numhunt", "In the flow", "Tap all 24 in one unbroken run of right taps.", "C", "streak", false, all(FIN, f("bestRun", "gte", 24))),
-  ch("numhunt", "Stairway", "Tap all 24 within 40 s.", "C", "speed", false, speed(40, 40)),
-  // Don't Break the Chain (chain): 150 + speed 50 (30 s).
+  ch("numhunt", "Stairway", "Tap all 24 within 40 s.", "C", "speed", false, speed(30, 40)),
+  // Don't Break the Chain (chain): 150 + speed 30 (33 s) + accuracy 20.
   ch("chain", "Unbroken", "Tap all 40 charms.", "C", "finish", false, all(FIN)),
-  ch("chain", "Chain reaction", "Tap all 40 within 33 s.", "C", "speed", false, speed(50, 33)),
+  ch("chain", "Chain reaction", "Tap all 40 within 33 s.", "C", "speed", false, speed(30, 33)),
   ch("chain", "Iron links", "Tap all 48 on Hard.", "H", "finish", false, all(FIN)),
-  // Bonk (whack): hits 150 + combo 44 + diamonds 6.
+  // Bonk (whack): hits 180 + quick hits 20 (whackRev 8).
   ch("whack", "Hedgehog friendly", "Bonk 30 or more without a wrong hat or a hedgehog.", "C", "clean", false, all(f("hits", "gte", 30), f("wrong", "eq", 0), f("bombs", "eq", 0))),
-  ch("whack", "Diamond geezer", "Bonk every diamond.", "C", "fullset", false, all(f("depth.diamondHits", "gte", "@depth.diamondTotal"), f("depth.diamondTotal", "gte", 1))),
-  ch("whack", "Combo king", "Bonk 46 in a row, each within 400 ms of rising.", "C", "combo", true, all(f("depth.combo", "gte", 44))),
+  ch("whack", "Diamond geezer", "Bonk every gopher that wears the hat under Now.", "C", "fullset", false, all(f("hits", "gte", "@totalTargets"), f("totalTargets", "gte", 1))),
+  ch("whack", "Combo king", "Bonk 60 or more without one mistake.", "C", "combo", true, all(f("hits", "gte", 60), f("wrong", "eq", 0), f("bombs", "eq", 0), f("empty", "eq", 0))),
   // Pull! (clayshoot): clays 110 + quick hits 40 + doubles 14 + streak 36. clayRev 10 (the Speed overhaul, 15 Nov 2026): a
-  // quick hit is full within 0.4 s (was a quarter second), so Dead eye says 400 ms; its condition is unchanged.
+  // quick hit is full within 0.4 s (was a quarter second). clayRev 14 (22 Dec 2026): no streak or double points, so Dead
+  // eye asks for every clay with nothing wasted, and Double trouble for every pair and triple.
   ch("clayshoot", "Bird lover", "Hit 15 clays without hitting a bird.", "C", "clean", false, all(f("hits", "gte", 15), f("birdHits", "eq", 0))),
-  ch("clayshoot", "Double trouble", "Hit both clays of every double.", "C", "fullset", false, all(f("depth.doublesHit", "gte", "@depth.doublesTotal"), f("depth.doublesTotal", "gte", 1))),
-  ch("clayshoot", "Dead eye", "Hit all 25 clays in a row, each within 400 ms.", "C", "streak", true, all(f("depth.streak", "gte", 36))),
+  ch("clayshoot", "Double trouble", "Hit every clay of every pair and triple.", "C", "fullset", false, all(f("depth.doublesHit", "gte", "@depth.doublesTotal"), f("depth.doublesTotal", "gte", 1))),
+  ch("clayshoot", "Dead eye", "Hit all 25 clays without a wasted shot or a bird.", "C", "streak", true, all(f("hits", "gte", 25), f("birdHits", "eq", 0), f("emptyShots", "eq", 0))),
+
+  // Hundred Metres (24 Dec 2026): 150 + speed 30 (11 s) + clean 20.
+  ch("sprint", "Clean pair of heels", "Clear all ten hurdles.", "C", "fullset", false, all(FIN, f("cleared", "gte", 10))),
+  ch("sprint", "On your toes", "Cross the line without a stumble.", "C", "clean", false, all(FIN, f("stumbles", "eq", 0))),
+  ch("sprint", "Photo finish", "Cross the line within 11 s.", "C", "speed", true, all(FIN, f("raceMs", "lte", 11000))),
+  // Snap (24 Dec 2026): 150 + speed 30 (0.45 s on average) + clean taps 20.
+  ch("snap", "Eyes peeled", "Catch every match.", "C", "fullset", false, all(FIN, f("caught", "gte", "@total"))),
+  ch("snap", "Look before you leap", "Finish without a wrong tap.", "C", "clean", false, all(FIN, f("wrong", "eq", 0))),
+  ch("snap", "Hair trigger", "Catch every match and average under 450 ms.", "C", "speed", true, all(FIN, f("caught", "gte", "@total"), { c: "avgMs", op: "lt", v: 450 })),
 
   /* ================================================================ Attention */
   // Mixed Signals (stroop): finish 150 + speed 15 + streak 20 + gold words 15.
@@ -264,62 +283,84 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Eagle Eye (symscan): 150 + speed 10 (20 s) + clean grids 40.
   ch("symscan", "Sharp eyes", "Finish all three grids clean.", "C", "clean", false, all(FIN, f("cleanGrids", "gte", 3))),
   ch("symscan", "Bird of prey", "Score 200 on Hard.", "H", "perfect", true, score(200)),
-  // Double Take (spotdiff): 150 + speed 20 (40 s) + no wrong taps 10 + hidden difference 20.
-  ch("spotdiff", "Seventh sense", "Find the hidden seventh difference.", "C", "fullset", false, all(FIN, f("hiddenPoints", "gte", 20))),
+  // Double Take (spotdiff, spotRev 6 since 22 Dec 2026): 150 + speed 30 (40 s) + accuracy 20. "Seventh sense" asked for the
+  // hidden seventh difference, which spotRev 6 no longer deals.
+  ch("spotdiff", "Seventh sense", "Find seven differences.", "C", "fullset", false, all(f("found", "gte", 7))),
   ch("spotdiff", "No guesswork", "Find them all without a wrong tap.", "C", "clean", false, all(FIN, f("wrongTaps", "eq", 0))),
-  ch("spotdiff", "Spot on", "Find them all within 40 s.", "C", "speed", false, speed(20, 40)),
+  ch("spotdiff", "Spot on", "Find them all within 40 s.", "C", "speed", false, speed(30, 40)),
   // Tally (countup): 150 + speed 50 (30 s).
   ch("countup", "Head count", "Get all four trays right.", "C", "finish", false, all(FIN, f("exactTrays", "gte", 4))),
   ch("countup", "Quick count", "Get all four right within 30 s.", "C", "speed", false, speed(50, 30)),
   // Labyrinth (maze): 150 + speed 30 (32 s) + moves 20 (par).
-  ch("maze", "Shortest way out", "Reach the exit in par moves.", "C", "par", false, all(FIN, f("steps", "lte", "@parSteps"))),
+  ch("maze", "Shortest way out", "Reach the flag in no more steps than the fastest way out.", "C", "par", false, all(FIN, f("steps", "lte", "@parSteps"))),
   ch("maze", "Minotaur", "Score 200 on a Hard maze.", "H", "perfect", true, score(200)),
-  // Matchmaker (pairmatch): 150 + speed 30 (60 s) + streak 5 + gold pair 15.
-  ch("pairmatch", "Golden couple", "Find the gold pair in the first 30 s.", "C", "target", false, all(f("goldPoints", "gte", 15))),
-  ch("pairmatch", "Total recall", "Match eight pairs in a row without a miss.", "C", "streak", false, all(f("streakPoints", "gte", 5))),
-  ch("pairmatch", "Speed dating", "Find all 15 pairs within 60 s.", "C", "speed", false, speed(30, 60)),
-  // Bomb Defusal (bomb): defuse 150 + speed 50 (30 s).
+  // Matchmaker (pairmatch, pairRev 6 since 22 Dec 2026): 150 + speed 30 (50 s after the 6 s look) + memory 20.
+  ch("pairmatch", "Golden couple", "Finish with at most two memory mistakes.", "C", "target", false, all(FIN, f("parts.efficiency", "gte", 16))),
+  ch("pairmatch", "Total recall", "Finish without a memory mistake.", "C", "clean", false, all(FIN, f("parts.efficiency", "gte", 20))),
+  ch("pairmatch", "Speed dating", "Find all 15 pairs within 56 s, the look included.", "C", "speed", false, speed(30, 56)),
+  // Bomb Defusal (bomb): defuse 150 + speed 30 (30 s) + 20 less 5 a failed attempt (bombVersion 4).
   ch("bomb", "Cool head", "Defuse the bomb.", "C", "finish", false, all(FIN)),
-  ch("bomb", "Snip snip", "Defuse it within 30 s.", "C", "speed", false, speed(50, 30)),
+  ch("bomb", "Snip snip", "Defuse it within 30 s.", "C", "speed", false, speed(30, 30)),
   ch("bomb", "Bomb squad", "Defuse an Expert bomb.", "E", "finish", true, all(FIN)),
 
+  // Common Ground (24 Dec 2026): 150 + speed 30 (36 s) + accuracy 20.
+  ch("commonground", "Spitting image", "Clear all 22 pairs without a wrong tap.", "C", "clean", false, all(FIN, f("wrong", "eq", 0))),
+  ch("commonground", "Snap judgement", "Clear all 22 pairs within 36 s.", "C", "speed", false, all(FIN, spd(30))),
+  // Trio (24 Dec 2026): 150 + speed 30 (40 s) + extra trios 20.
+  ch("trio", "No odd one out", "Find ten trios without a wrong pick.", "C", "clean", false, all(FIN, f("wrong", "eq", 0))),
+  ch("trio", "Treble time", "Find ten trios within 40 s.", "C", "speed", false, all(FIN, f("goalAt", "lte", 40000))),
+  ch("trio", "Extra, extra", "Find 16 trios.", "C", "maxout", false, all(f("found", "gte", 16))),
+  // True Colours (24 Dec 2026): 150 + speed 30 (0.7 s a card) + accuracy 20.
+  ch("truecolours", "Colour perfect", "Get all 20 cards right.", "C", "fullset", false, all(FIN, f("right", "gte", 20))),
+  ch("truecolours", "Quick on the uptake", "Finish, averaging under 700 ms a card.", "C", "speed", false, all(FIN, { c: "avgMs", op: "lt", v: 700 })),
+  ch("truecolours", "True to type", "Get all 20 cards right on Hard.", "H", "clean", true, all(FIN, f("right", "gte", 20))),
+  // Landing Lights (24 Dec 2026): landings 120, survive 50, clean 30.
+  ch("landing", "Cleared to land", "Land 20 planes.", "C", "target", false, all(f("landed", "gte", 20))),
+  ch("landing", "Eyes on the radar", "Keep every plane apart to the end, with no close calls.", "C", "clean", false, all(f("survived", "eq", 1), f("close", "eq", 0), f("landed", "gte", 1))),
+  ch("landing", "Running on fumes", "Land every low-fuel plane.", "C", "fullset", false, all(f("survived", "eq", 1), f("diverted", "eq", 0), f("fuelLanded", "gte", 1))),
+
   /* ================================================================ Word */
-  // Nucleus (wordsmith): words 180 + every-tile word 20.
-  ch("wordsmith", "Every last letter", "Make a word that uses every tile.", "C", "maxout", false, all(f("pangramBonus", "gt", 0))),
-  ch("wordsmith", "Fifteen and counting", "Make 15 words.", "C", "target", false, all(len("words", "gte", 15))),
+  // Nucleus (wordsmith), wordsmithRev 8: 150 at the target + speed 30 (50 s) + letters used 20 (par).
+  ch("wordsmith", "Short and sweet", "Score 150 or more with six words or fewer.", "C", "maxout", false, all(sc("gte", 150), len("words", "lte", 6))),
+  ch("wordsmith", "Critical mass", "Reach the target and score 150 or more.", "C", "target", false, score(150)),
   ch("wordsmith", "Nuclear", "Score 180 or more.", "C", "bigscore", false, score(180)),
-  // Forage (wordhunt): words 150 + long words and gold 50.
+  // Forage (wordhunt), wordHuntRev 7: 150 at the target + speed 30 (45 s) + coverage 20 (27 tiles).
   ch("wordhunt", "Gold digger", "Find a word through the gold tile.", "C", "target", false, all(len("goldWords", "gte", 1))),
   ch("wordhunt", "Long haul", "Find three words of six letters or more.", "C", "target", false, all(f("longWords", "gte", 3))),
-  ch("wordhunt", "Clean forage", "Find 10 words without a single miss.", "C", "clean", false, all(len("words", "gte", 10), f("misses", "eq", 0))),
+  ch("wordhunt", "Full basket", "Find 15 words.", "C", "target", false, all(len("words", "gte", 15))),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 170 → 160.
   ch("wordhunt", "Forager supreme", "Score 160 or more on Hard.", "H", "bigscore", true, score(160)),
-  // Interlock (tilegrid): 150 + speed 20 (33 s) + big words 30.
+  // Interlock (tilegrid), tileGridRev 6: 150 + speed 30 (50 s) + accuracy 20 (5 off a failed Done).
   ch("tilegrid", "Locked in", "Place all 15 tiles.", "C", "finish", false, all(FIN)),
-  ch("tilegrid", "Big words", "Finish with 5+ letter words scoring at least the solution’s.", "C", "maxout", false, all(FIN, f("bigWordPoints", "gte", 30))),
-  // Slider (wordslide): 150 + speed 35 (33 s) + moves 15 (par).
-  ch("wordslide", "Slick", "Make all five words in par moves.", "C", "par", false, bonus(15), "wordslide.par"),
-  ch("wordslide", "Slide rule", "Make all five words within 33 s.", "C", "speed", false, speed(35, 33), "wordslide.speed"),
-  // Lookout (wordsearch): 150 + speed 20 (40 s) + bonus word 30.
-  ch("wordsearch", "Hidden gem", "Find the unlisted seventh word.", "C", "fullset", false, bonus(30)),
-  ch("wordsearch", "Eagle-eyed", "Find all six within 40 s.", "C", "speed", false, speed(20, 40)),
+  ch("tilegrid", "One Done", "Finish without a Done that fails.", "C", "clean", false, bonus(20)),
+  // Slider (wordslide), wordSlideRev 8: 150 + speed 30 (33 s) + moves 20 (par).
+  ch("wordslide", "Slick", "Make all five words in par moves.", "C", "par", false, bonus(20), "wordslide.par"),
+  ch("wordslide", "Slide rule", "Make all five words within 33 s.", "C", "speed", false, speed(30, 33), "wordslide.speed"),
+  // Lookout (wordsearch): wordSearchRev 8: 150 + speed 30 (40 s) + message 20.
+  ch("wordsearch", "Between the lines", "Find every word and read the message with no wrong Check.", "C", "fullset", false, bonus(20)),
+  ch("wordsearch", "Eagle-eyed", "Find all six within 40 s.", "C", "speed", false, speed(30, 40)),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 200 → 195.
   ch("wordsearch", "Crow’s nest", "Score 195 or more on Hard.", "H", "bigscore", true, score(195)),
-  // Roundabout (letterwheel): 150 + speed 20 (40 s) + bonus jar 30.
-  ch("letterwheel", "Jar of five", "Drop five bonus words in the jar.", "C", "target", false, all(f("bonusWords", "gte", 5))),
-  ch("letterwheel", "Jar full", "Finish with the jar full; a bonus word adds 1 to 4 drops.", "C", "maxout", false, all(FIN, f("jarPoints", "gte", 30))),
-  ch("letterwheel", "Dizzy", "Fill the crossword within 55 s.", "C", "speed", false, speed(20, 55)),
-  // Strikeout (strikeout): 150 + speed 20 (40 s) + early solves 20 + strikes left 10.
+  // Roundabout (letterwheel), wheelRev 7: 150 + speed 30 (55 s) + accuracy 20 (the bonus jar and its two challenges are gone).
+  ch("letterwheel", "Double figures", "Fill 10 crossword words.", "C", "target", false, all(f("slots", "gte", 10))),
+  ch("letterwheel", "Straight talker", "Fill the crossword without entering a word that isn’t real.", "C", "clean", false, all(FIN, f("misses", "eq", 0))),
+  ch("letterwheel", "Dizzy", "Fill the crossword within 55 s.", "C", "speed", false, speed(30, 55)),
+  // Strikeout (strikeout): strikeoutRev 10: 150 + speed 30 (45 s) + accuracy 20 (2 off a strike).
   ch("strikeout", "Five for five", "Solve all five words.", "C", "finish", false, all(FIN)),
-  ch("strikeout", "Strike light", "Solve all five with two strikes or fewer.", "C", "clean", false, all(FIN, f("strikePoints", "gte", 10))),
-  ch("strikeout", "Early bird", "Solve all five, each with 3 letters or more still hidden.", "C", "maxout", false, all(FIN, f("earlySolvePoints", "gte", 20))),
+  ch("strikeout", "Strike light", "Solve all five with two strikes or fewer.", "C", "clean", false, all(FIN, f("strikes", "lte", 2))),
+  ch("strikeout", "Clean slate", "Solve all five without a single strike.", "C", "maxout", false, all(FIN, f("strikes", "eq", 0))),
   // Cryptogrid (codeword): 150 + speed 40 (60 s) + clean crack 10.
   ch("codeword", "Clean crack", "Crack it without a wrong letter.", "C", "clean", false, bonus(10), "codeword.clean"),
   ch("codeword", "Codebreaker", "Crack it within 60 s.", "C", "speed", false, speed(40, 60), "codeword.speed"),
   ch("codeword", "Enigma", "Crack an Expert grid without a wrong letter.", "E", "clean", true, all(FIN, f("wrongEntered", "eq", 0))),
-  // Swapword (swapword): 150 + speed 20 (60 s) + swaps 30 (par).
-  ch("swapword", "Swap shop", "Finish in par swaps.", "C", "par", false, bonus(30), "swapword.par"),
-  ch("swapword", "Quick swap", "Finish within 60 s.", "C", "speed", false, speed(20, 60), "swapword.speed"),
+  // Swapword (swapwordRev 9): 150 + speed 30 (60 s) + swaps 20 (par).
+  ch("swapword", "Swap shop", "Finish in par swaps.", "C", "par", false, bonus(20), "swapword.par"),
+  ch("swapword", "Quick swap", "Finish within 60 s.", "C", "speed", false, speed(30, 60), "swapword.speed"),
+
+  // Word Thief (24 Dec 2026): 150 + speed 30 (55 s) + extra points 20.
+  ch("wordthief", "Daylight robbery", "Reach the goal within 55 s.", "C", "speed", false, all(FIN, f("reachedMs", "lte", 55000))),
+  ch("wordthief", "Clean getaway", "Reach the goal without a refused word.", "C", "clean", false, all(FIN, f("rejects", "eq", 0))),
+  ch("wordthief", "Inside job", "Grow words four times.", "C", "combo", false, all(f("grows", "gte", 4))),
 
   /* ================================================================ Number */
   // Exact (target): 150 + speed 35 (30 s) + elegance 15.
@@ -329,40 +370,40 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Operator (equation): 150 + speed 40 (60 s) + first try 10.
   ch("equation", "First time right", "Get all four equations right first time.", "C", "clean", false, all(FIN, f("cleanEquations", "gte", 4))),
   ch("equation", "Smooth operator", "Fill a Hard set within 60 s.", "H", "speed", false, speed(40, 60)),
-  // Counterweight (balance): 150 + speed 35 (60 s) + hangs 15 (par).
+  // Counterweight (balance, balanceRev 6): 150 + speed 30 (60 s) + hangs 20 (par).
   ch("balance", "Perfectly balanced", "Balance all four scales in par hangs.", "C", "par", false, all(FIN, f("hangsUsed", "lte", "@parHangs"))),
   ch("balance", "Heavyweight", "Balance all four within 60 s.", "C", "speed", false, speed(35, 60)),
-  // Integer Pyramid (numpyramid): 150 + speed 40 (75 s) + clean pyramids 10.
-  ch("numpyramid", "Solid base", "Build all four pyramids clean.", "C", "clean", false, all(FIN, f("cleanPyramids", "gte", 4))),
+  // Integer Pyramid (numpyramid, depthRev 4): 150 + speed 30 (75 s) + clean Checks 20.
+  ch("numpyramid", "Solid base", "Build all four pyramids with no failed Check.", "C", "clean", false, all(FIN, f("cleanPyramids", "gte", 4))),
   // Changed with Joe's approval, 16 Nov 2026 (gentler Normal).
   ch("numpyramid", "Pharaoh", "Score 180 on Expert.", "E", "perfect", true, score(180)),
   // Brimful (measure): 150 + speed 35 (60 s) + pours 15 (par).
   ch("measure", "Fill her up", "Measure all four targets.", "C", "finish", false, all(FIN)),
   ch("measure", "Not a drop spilt", "Measure all four in par pours.", "C", "par", false, all(FIN, f("pours", "lte", "@parPours"))),
   ch("measure", "Quick pint", "Measure all four within 60 s.", "C", "speed", false, speed(35, 60)),
-  // Checkout (checkout): 150 + speed 30 (60 s) + darts 10 + big finishes 10.
-  ch("checkout", "Game shot", "Check out all five boards.", "C", "finish", false, all(FIN)),
+  // Checkout (checkout, checkoutRev 5): 150 + speed 30 (60 s) + fewest darts 15 + no busts 5.
+  ch("checkout", "Game shot", "Check out all five targets.", "C", "finish", false, all(FIN)),
   ch("checkout", "Fewest darts", "Check out all five in the fewest darts.", "C", "par", false, all(FIN, f("darts", "lte", "@fewestDarts"))),
-  ch("checkout", "Big fish", "Take every big finish on offer.", "C", "maxout", false, all(FIN, f("bigFinishes", "gte", "@bigBoards"), f("bigBoards", "gte", 1))),
-  // Ballpark (numline): accuracy 150 + speed 20 (60 s) + bullseyes 30.
+  ch("checkout", "Big fish", "Finish the round with a target checked out on the inner bull.", "C", "maxout", false, all(FIN, f("bigFinishes", "gte", "@bigBoards"), f("bigBoards", "gte", 1))),
+  // Ballpark (numline, ballparkRev 2): accuracy 150 + speed 30 (60 s) + 20 for the share inside the full-credit band.
   ch("numline", "In the ballpark", "Place all 15 with none wildly off.", "C", "clean", false, all(FIN, f("wild", "eq", 0))),
-  ch("numline", "Bullseye", "Land eight bullseyes.", "C", "target", false, all(f("bullseyes", "gte", 8))),
-  ch("numline", "Fifteen bulls", "Land a bullseye with every number.", "C", "maxout", true, all(f("bullseyes", "gte", 15))),
-  // Tenfall (tendrop): 150 + speed 30 (60 s) + gold tiles 20.
+  ch("numline", "Bullseye", "Place eight numbers close enough to score in full.", "C", "target", false, all(f("withinFull", "gte", 8))),
+  ch("numline", "Fifteen bulls", "Place all 15 close enough to score in full.", "C", "maxout", true, all(f("withinFull", "gte", 15))),
+  // Tenfall (tendrop): 150 + speed 30 (70 s) + fewest tiles 20.
   ch("tendrop", "Ten out of ten", "Hit all ten targets.", "C", "finish", false, all(f("cleared", "gte", 10))),
-  ch("tendrop", "No overshoot", "Hit all ten without a reset.", "C", "clean", false, all(f("cleared", "gte", 10), f("resets", "eq", 0))),
-  ch("tendrop", "Gold tens", "Hit all ten targets with a gold tile.", "C", "maxout", false, all(f("cleared", "gte", 10), f("goldTens", "gte", 10))),
+  ch("tendrop", "No overshoot", "Hit all ten without going over.", "C", "clean", false, all(f("cleared", "gte", 10), f("resets", "eq", 0))),
+  ch("tendrop", "Nothing wasted", "Hit all ten targets for the full 200.", "C", "maxout", false, all(f("cleared", "gte", 10), sc("gte", 200)), "tendrop.gold-tens"),
   // Kakuro (kakuro): 150 + speed 40 (60 s) + clean grid 10.
   ch("kakuro", "Sum total", "Fill the grid without breaking a rule.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("kakuro", "Mental arithmetic", "Fill a Hard grid.", "H", "finish", false, all(FIN)),
   ch("kakuro", "Human calculator", "Fill the grid within 60 s.", "C", "speed", false, speed(40, 60)),
   // Three Cups (cups): 150 + speed 30 (quick picks) + clean picks 20.
   ch("cups", "Shell game", "Finish a run of Three Cups.", "C", "finish", false, all(FIN)),
-  ch("cups", "Never fooled", "Pick the right cup in every round.", "C", "clean", false, all(FIN, f("wrong", "eq", 0), f("missed", "eq", 0))),
+  ch("cups", "Never fooled", "Pick the right cup in every shuffle.", "C", "clean", false, all(FIN, f("wrong", "eq", 0), f("missed", "eq", 0))),
   // Codebreaker (codebreaker): 150 + speed 30 + tries 20 (full at par). Its name clashes with Cryptogrid's
   // "Codebreaker" challenge above (codeword.speed); that title is left as it is (Joe, 18 Dec 2026), noted in the PR.
   ch("codebreaker", "Lock picked", "Crack the code.", "C", "finish", false, all(FIN)),
-  ch("codebreaker", "By the book", "Crack the code in 5 tries or fewer.", "C", "clean", false, all(FIN, f("crackedOn", "lte", 5))),
+  ch("codebreaker", "Elementary", "Crack the code in 5 tries or fewer.", "C", "clean", false, all(FIN, f("crackedOn", "lte", 5)), "codebreaker.by-the-book"),
   // Blueprint (blueprint): 150 + speed 30 + cubes 20 (full at par).
   ch("blueprint", "Drafted", "Match all the shadows.", "C", "finish", false, all(FIN)),
   ch("blueprint", "Not a cube spare", "Match the shadows with par cubes.", "C", "clean", false, all(FIN, f("cubes", "lte", "@par"))),
@@ -370,147 +411,201 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("untangle", "Loose ends", "Uncross every thread.", "C", "finish", false, all(FIN)),
   ch("untangle", "Straight through", "Untangle it in par moves.", "C", "clean", false, all(FIN, f("moves", "lte", "@par"))),
 
+  // Round Trip (24 Dec 2026): 150 + length 25 (the best loop) + speed 25 (30 s).
+  ch("roundtrip", "No place like home", "Join every town and get back to Start.", "C", "finish", false, all(FIN)),
+  ch("roundtrip", "Travelling salesman", "Close the shortest loop there is.", "C", "par", false, all(FIN, eff(25))),
+  ch("roundtrip", "Express tour", "Close the loop within 30 s.", "C", "speed", false, all(FIN, spd(25))),
+
   /* ================================================================ Action */
-  // Iron Wall (bastion): armour 110 + weak spots 30 + fast reloads 20 + drones 30 + base intact 10. bastionRev 5 (D5's
-  // ladder, 23 Nov 2026) fills Normal's Weak spots at 28 hits, so "Weak at the knees" counts the 30 hits themselves (the
-  // stored `weak`), never the part's line: the goal is as hard as before.
-  ch("bastion", "Drone strike", "Down all three drones.", "C", "fullset", false, part("Drones", 30), "bastion.drones"),
-  ch("bastion", "Hold the wall", "Keep the base untouched.", "C", "clean", false, part("Base intact", 10), "bastion.base"),
-  ch("bastion", "Quick hands", "Make ten fast reloads.", "C", "maxout", false, part("Fast reloads", 20)),
-  ch("bastion", "Weak at the knees", "Land 30 hits on glowing weak spots.", "C", "maxout", true, all(f("weak", "gte", 30))),
-  // Roofbound (flip): clean time 100 + perfect landings 60 + double flips 20 + flow streak 20.
-  ch("flip", "Double or nothing", "Land eight double flips.", "C", "combo", false, all(full("Double flips", 20))),
-  ch("flip", "Sweet spot", "Land five sweet spots.", "C", "fullset", false, all(full("Perfect landings", 60))),
-  ch("flip", "Flow rider", "Make 50 clean jumps in a row.", "C", "streak", true, all(full("Flow streak", 20))),
-  // Grappler (swing): course 110 + pars 40 + gates 10 + clean-swing streak 40.
-  ch("swing", "Gatecrasher", "Fly through every gate.", "C", "fullset", false, all(full("Gates", 10))),
-  ch("swing", "Vine time", "Make ten runs of eight clean swings.", "C", "streak", false, all(line("Clean-swing streak", "gte", 20))),
-  ch("swing", "King of the swingers", "Get 70 % of the way on Expert.", "E", "maxout", false, all(full("Course", 110))),
-  // Moon Climb (ricochet): height 125 + flow 30 + lantern rides 30 + scrolls 15. ricoRev 5 (D5, 23 Nov 2026) fills each
-  // part before the last item (scrolls at 2, rides at 3, Hard's height at 190 m), so these count the things themselves
-  // (Moonwalker 245 m on Hard: ricoRev 3–4's full height, MOON_CORE_FULL_M, past Hard's 190 m).
-  ch("ricochet", "Scroll keeper", "Grab all three scrolls.", "C", "fullset", false, all(f("scrolls", "gte", 3))),
-  ch("ricochet", "Lantern lift", "Ride all six sky lanterns.", "C", "fullset", false, all(f("rides", "gte", 6))),
-  ch("ricochet", "Moonwalker", "Climb 245 m on Hard.", "H", "maxout", false, all(f("metres", "gte", 245))), // Changed with Joe's approval, 27 Nov 2026 (question M1: keeps 245 m, D5's ricoRev 5)
-  // High Rise (skyline): floors 140 + perfect drops 30 + perfect streak 10 + gold blocks 20.
-  // D5 (23 Nov 2026): skylineRev 12 fills Gold blocks at 2 of the 5, so the goal counts the gold blocks themselves.
-  ch("skyline", "Gold top", "Land all five gold blocks perfectly.", "C", "fullset", false, all(f("golds", "gte", 5)), "skyline.gold"),
+  // Iron Wall (bastion), bastionRev 8 (22 Dec 2026): armour 150 + base health 50; the counts below score nothing.
+  ch("bastion", "Guns silent", "Knock out five turrets.", "C", "target", false, all(f("silenced", "gte", 5)), "bastion.drones"),
+  ch("bastion", "Hold the wall", "Keep the base untouched.", "C", "clean", false, part("Base health", 50), "bastion.base"),
+  ch("bastion", "Quick hands", "Make ten fast reloads.", "C", "maxout", false, all(f("fast", "gte", 10))),
+  ch("bastion", "Stopped cold", "Cut the tracks of six tanks.", "C", "target", true, all(f("cut", "gte", 6)), "bastion.weak-at-the-knees"),
+  // Roofbound (flip; the cave of gates, flipRev 16, 22 Dec 2026): 40 gates, 12 of them with a gold landing (`sweets`).
+  ch("flip", "Through the needle", "Get through the cave without a crash.", "C", "clean", false, all(f("saves", "eq", 0)), "flip.double-or-nothing"),
+  ch("flip", "Solid gold", "Make ten gold landings.", "C", "fullset", false, all(f("sweets", "gte", 10)), "flip.sweet-spot"),
+  ch("flip", "Cave runner", "Crash no more than twice on Hard.", "H", "clean", true, all(f("saves", "lte", 2)), "flip.flow-rider"),
+  // Grappler (swing; the race, swingRev 21, 22 Dec 2026): the whole course, falls, and runs of eight clean catches.
+  ch("swing", "Dry feet", "Cross the line without a fall.", "C", "clean", false, all(f("permille", "gte", 1000), f("restarts", "eq", 0)), "swing.gatecrasher"),
+  ch("swing", "Vine time", "Catch 24 new vines in a row without a fall.", "C", "streak", false, all(f("streakBlocks", "gte", 3))),
+  ch("swing", "King of the swingers", "Cross the line on Expert.", "E", "maxout", false, all(f("permille", "gte", 1000))),
+  // Moon Climb (ricochet; the race, ricoRev 9, 22 Dec 2026): Normal's summit is 190 m, Hard's 200 m.
+  ch("ricochet", "Moonlit summit", "Climb to the summit, 190 m up.", "C", "fullset", false, all(f("metres", "gte", 190)), "ricochet.scroll-keeper"),
+  ch("ricochet", "Lantern lift", "Ride three sky lanterns.", "C", "fullset", false, all(f("rides", "gte", 3))),
+  ch("ricochet", "Moonwalker", "Climb to the summit on Hard.", "H", "maxout", false, all(f("metres", "gte", 200))),
+  // High Rise (skyline; the pairs, skylineRev 15, 22 Dec 2026): five a floor, 200 at 40. Every Normal deal has six pairs or more.
+  ch("skyline", "Topping out", "Build all 40 floors.", "C", "fullset", false, all(f("blocks", "gte", 40)), "skyline.gold"),
   ch("skyline", "Thirty perfect", "Make 30 perfect drops.", "C", "target", false, all(f("perfects", "gte", 30)), "skyline.perfects"),
-  // D5 (23 Nov 2026): skylineRev 12 fills Perfect streak at 5 in a row, so the goal counts the best streak itself.
   ch("skyline", "Steady crane", "Make ten perfect drops in a row.", "C", "streak", false, all(f("bestStreak", "gte", 10))),
-  // Changed with Joe's approval, 23 Nov 2026 (D5's skylineRev 12: the Floors part is full at 45, so the Skyscraper counts
-  // the run's own floors, still 61 on Expert, never easier).
-  ch("skyline", "Skyscraper", "Build 61 floors on Expert.", "E", "maxout", true, all(f("blocks", "gte", 61))),
+  // skylineRev 15 ends a run at 40 floors, so the Skyscraper is the whole tower (61 before).
+  ch("skyline", "Skyscraper", "Build all 40 floors on Expert.", "E", "maxout", true, all(f("blocks", "gte", 40))),
   // Slice (slice): food 120 + combos 40 + golden fruit 20 + bread tickets 10 + dodges 10.
   ch("slice", "Mild", "Score 100 without cutting a chilli.", "C", "clean", false, all(sc("gte", 100), f("bombsHit", "eq", 0))),
   ch("slice", "Golden delicious", "Slice every golden fruit.", "C", "fullset", false, all(f("goldenSliced", "gte", "@goldenDealt"), f("goldenDealt", "gte", 1))),
   ch("slice", "Combo chef", "Slice 110 foods in combos.", "C", "combo", false, all(tile("Combo foods", "gte", 110))),
-  // Orbit (orbit): planets 130 + speed 20 + stardust 15 + slingshots 12 + asteroid fields 12 + perfect orbits 11.
+  // Orbit (orbit; orbitRev 20, the race to the sun): the sun 150 + speed 50; slingshots and black holes only save time.
   ch("orbit", "Sun seeker", "Reach the sun.", "C", "finish", false, all(f("finished", "eq", 1))),
-  // orbitRev 17 (D5, 23 Nov 2026) fills slingshots at 3 and stardust at 22 motes, so these count the things themselves.
   ch("orbit", "Slingshot", "Pull all four slingshots.", "C", "fullset", false, all(f("slings", "gte", "@slingsTotal"), f("slingsTotal", "gte", 4))),
-  ch("orbit", "Stargazer", "Collect all the stardust on Hard.", "H", "fullset", false, all(f("dust", "gte", "@dustTotal"), f("dustTotal", "gte", 1))),
+  ch("orbit", "Stargazer", "Fly into two black holes on Hard.", "H", "fullset", false, all(f("jumps", "gte", 2))),
+
+  // The Storm (24 Dec 2026): survived 140, gold cells 40, untouched 20.
+  ch("storm", "Weathered", "Reach the end of the storm.", "C", "finish", false, all(f("outlasted", "eq", 1))),
+  ch("storm", "Silver lining", "Collect all 20 gold cells.", "C", "fullset", false, all(f("cells", "gte", 20))),
+  ch("storm", "Dry as a bone", "Outlast the storm without a single hit.", "C", "clean", true, all(f("outlasted", "eq", 1), f("hits", "eq", 0))),
+  // Charge & Bank (24 Dec 2026): energy secured 200.
+  ch("chargebank", "Living dangerously", "Bank after the third warning light three times.", "C", "target", false, all(f("clutches", "gte", 3))),
+  ch("chargebank", "Safe deposit", "Bank the whole target without losing a charge to a surge.", "C", "clean", false, all(f("banked", "gte", "@target"), f("target", "gte", 1), f("wipes", "eq", 0))),
+  ch("chargebank", "Money in the bank", "Bank the whole target on Hard.", "H", "maxout", false, all(f("banked", "gte", "@target"), f("target", "gte", 1))),
+  // Night Shift (24 Dec 2026): gold and escapes 90, speed 60, unseen 50.
+  ch("nightshift", "In and out", "Escape all three floors with the gold.", "C", "finish", false, all(f("floors", "gte", 3), f("bars", "gte", 3))),
+  ch("nightshift", "Clocking off", "Escape all three floors within the target time.", "C", "speed", false, all(f("floors", "gte", 3), f("finishSeconds", "lte", "@parSeconds"))),
+  ch("nightshift", "Not a soul", "Escape all three floors without being spotted.", "C", "clean", true, all(f("unseenFloors", "gte", 3), f("seen", "eq", 0))),
+  // Vertigo (24 Dec 2026): course 150, speed 50.
+  ch("vertigo", "Head for heights", "Reach the gate without a fall.", "C", "clean", false, all(f("finished", "eq", 1), f("falls", "eq", 0))),
+  ch("vertigo", "Rolling start", "Reach the gate by the target time.", "C", "speed", false, part("Speed", 50)),
+  ch("vertigo", "Tightrope", "Reach the gate on Expert without a fall.", "E", "clean", true, all(f("finished", "eq", 1), f("falls", "eq", 0))),
+  // The Divide (24 Dec 2026): territory 100, gold beacons 40, clean captures 25, chains 20, speed 15.
+  ch("divide", "Land grab", "Reach the land target without a cut trail.", "C", "clean", false, all(f("won", "eq", 1), f("cuts", "eq", 0))),
+  ch("divide", "Beacon hill", "Enclose all three gold beacons.", "C", "fullset", false, all(f("beacons", "gte", 3))),
+  ch("divide", "Divide and conquer", "Reach the land target on Expert.", "E", "finish", false, all(f("won", "eq", 1))),
+  // The Reactor (24 Dec 2026): electricity 100, systems 60, emergencies 25, no meltdown 15.
+  ch("reactor", "Cool running", "Reach the buzzer without a meltdown.", "C", "finish", false, all(f("finished", "eq", 1), f("meltdown", "lt", 1))),
+  ch("reactor", "All quiet", "Clear every alarm first try.", "C", "clean", false, all(f("cleanAlarms", "gte", "@alarms"), f("alarms", "gte", 1))),
+  ch("reactor", "Steady state", "Hold all four systems in range for 48 s each.", "C", "maxout", false, part("Systems maintained", 60)),
 
   /* ================================================================ Retro */
-  // Tempo (beat): accuracy 130 + fever 25 + golden notes 15 + double taps 15 + perfect streak 15.
-  ch("beat", "Fever pitch", "Start all four fevers.", "C", "fullset", false, part("Fever", 25)),
-  // beatRev 13 (D5's ladder, 23 Nov 2026): the Golden notes part is full at 5 in every 9, so the goal counts the notes
-  // themselves (every one the chart deals, hit dead on), never the part; older stamps keep the part at its maximum.
-  ch("beat", "Golden ear", "Hit every golden note dead on.", "C", "maxout", false, all({ c: "since", path: "beatRev", from: 13, then: f("goldsHit", "gte", "@golds"), before: full("Golden notes", 15) }), "beat.gold"),
+  // Tempo (beat, beatRev 16): shared notes 150 + five choices up to 10 each.
+  ch("beat", "Fever pitch", "Start four fevers.", "C", "fullset", false, all(f("fevers", "gte", 4))),
+  ch("beat", "Golden ear", "Choose Advanced all five times.", "C", "maxout", false, all(f("advanced", "gte", 5)), "beat.gold"),
   ch("beat", "Encore", "Score 185 or more.", "C", "bigscore", true, score(185), "beat.score180"), // Changed with Joe's approval, 26 Nov 2026 (question 2: Tempo's Encore 180 → 185, D5's beatRev 13)
-  // Blockzone (blockfall): lines 95 + pieces placed 65 + multi-line clears 24 + low stack 16.
-  ch("blockfall", "Thirty lines", "Clear 30 lines.", "C", "target", false, all(f("lines", "gte", 30))),
-  ch("blockfall", "Low rider", "Finish with the stack in the bottom four rows.", "C", "clean", false, part("Low stack", 16), "blockfall.low"),
-  ch("blockfall", "Multi-tasker", "Clear four lines at once twice (or six doubles).", "C", "combo", false, part("Multi-line clears", 24), "blockfall.multi"),
+  // Blockzone (blockfall): one part, the rows cleared, 200 (blockfallRev 6, 22 Dec 2026): the last two read the run's own
+  // numbers, since the Low stack and Multi-line clears parts they read went with it.
+  ch("blockfall", "Thirty rows", "Clear 30 rows.", "C", "target", false, all(f("lines", "gte", 30)), "blockfall.thirty-lines"),
+  ch("blockfall", "Low rider", "Clear 10 rows and finish within the bottom four rows.", "C", "clean", false, all(f("height", "lte", 4), f("lines", "gte", 10)), "blockfall.low"),
+  ch("blockfall", "Multi-tasker", "Clear four rows at once twice.", "C", "combo", false, all(f("quads", "gte", 2)), "blockfall.multi"),
   // Breaker (breaker): bricks 140 + clear 10 + speed 20 + gold bricks 30.
   ch("breaker", "Twenty-four carat", "Break every gold brick.", "C", "fullset", false, all(f("goldBroken", "gte", "@goldDealt"), f("goldDealt", "gte", 1))),
   ch("breaker", "No drops", "Break 55 bricks without losing a ball.", "C", "clean", false, all(f("bricks", "gte", 55), f("losses", "eq", 0))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the bricks themselves on brkRev 13)
   ch("breaker", "Wall breaker", "Clear the whole wall on Hard.", "H", "finish", false, all(f("cleared", "eq", 1))),
-  // Fission (burst): atoms 140 + wave clears 35 + golden atoms 25.
-  ch("burst", "Golden touch", "Pop all five golden atoms.", "C", "fullset", false, all(f("goldens", "gte", "@goldensDealt"), f("goldensDealt", "gte", 5))),
-  ch("burst", "Sharpshooter", "Pop 40 atoms without a wasted-shot cost.", "C", "clean", false, all(f("atoms", "gte", 40), f("missCost", "eq", 0))),
+  // Fission (burst, burstRev 18): waves 150 + clear speed 30 + accuracy 20.
+  ch("burst", "Golden touch", "Set off five fusions.", "C", "fullset", false, all(f("fusions", "gte", 5))),
+  ch("burst", "Sharpshooter", "Earn all 20 accuracy points.", "C", "clean", false, all(f("accuracyPts", "gte", 20))),
   ch("burst", "Meltdown", "Clear all five waves.", "C", "finish", false, all(f("done", "eq", 1))),
   // Spacewalk (cross): rows and crossings 150 + no-stop streak 30 + fast docks 20.
-  ch("cross", "Unscathed", "Make four crossings without a hit.", "C", "clean", false, all(f("crossings", "gte", 4), f("livesLost", "eq", 0))),
-  ch("cross", "Express delivery", "Earn 16 points from fast docks.", "C", "target", false, all(f("fast", "gte", 16))),
-  ch("cross", "Keep moving", "Make three no-stop crossings, each after a no-stop one.", "C", "streak", true, all(f("streakPts", "gte", 30))),
-  // Hover (hover): barriers 120 + star chains 30 + gold stars 20 + tight gates 20 + centre lines 10.
-  ch("hover", "Tight squeeze", "Thread all five tight gates.", "C", "fullset", false, all(f("tightGates", "gte", 5))),
-  // D5 (23 Nov 2026): the chains themselves, so hoverRev 12's lower star-chains line does not make it easier (on every earlier
-  // stamp 30 chain points was exactly all five chains whole).
-  ch("hover", "Chain gang", "Complete all five star chains.", "C", "fullset", false, all(f("starChains", "gte", 5))),
-  ch("hover", "All the way", "Pass every barrier.", "C", "finish", true, all(f("gates", "gte", "@totalGates"), f("totalGates", "gte", 1))),
+  ch("cross", "Unscathed", "Make four deliveries without a hit.", "C", "clean", false, all(f("crossings", "gte", 4), f("livesLost", "eq", 0))),
+  ch("cross", "Express delivery", "Earn 20 points for completion speed.", "C", "target", false, all(f("speed", "gte", 20))),
+  ch("cross", "Keep moving", "Make all five deliveries within 55 s.", "C", "speed", true, all(f("crossings", "gte", 5), f("endedSeconds", "lte", 55))),
+  // Hover (hover; hoverRev 16, the flight race: distance 150 + speed 50). Rounds on an older stamp keep the rule they were played under.
+  ch("hover", "Tight squeeze", "Fly the narrow lane of all four forks.", "C", "fullset", false, all(hoverRace(f("narrows", "gte", 4), f("tightGates", "gte", 5)))),
+  ch("hover", "Chain gang", "Cross ten barriers in a row with the right motion.", "C", "streak", false, all(hoverRace(f("bestRun", "gte", 10), f("starChains", "gte", 5)))),
+  ch("hover", "All the way", "Cross the finish line.", "C", "finish", true, all(hoverRace(f("finished", "eq", 1), f("gates", "gte", "@totalGates")), hoverRace(f("finished", "eq", 1), f("totalGates", "gte", 1)))),
   // Swerve (swerve; the comeback, swerveRev 2, 18 Dec 2026): shards 100 + near misses 40 + Lance breaks 30 + untouched 30.
-  ch("swerve", "Close shave", "Make 20 near misses.", "C", "maxout", false, part("Near misses", 40)),
-  ch("swerve", "Lance through", "Break ten teal rocks with the Lance.", "C", "fullset", false, part("Lance breaks", 30)),
+  ch("swerve", "Close shave", "Make 30 near misses.", "C", "maxout", false, part("Near misses", 40)),
+  ch("swerve", "Lance through", "Break 24 teal rocks with the Lance.", "C", "fullset", false, part("Lance breaks", 30)),
   ch("swerve", "Clean through", "Fly through the field on Hard without losing a shield.", "H", "clean", true, part("Untouched", 30)),
-  // Pinball (pinball): table points 130 + J-O-U-L-Z 20 + multiball 20 + jackpots 15 + ramp combos 15.
-  ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 20), "pinball.multiball"),
-  ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("J-O-U-L-Z", 20), "pinball.joulz"),
+  // Pinball (pinball, pinRev 11 and 12): general table 40 + letters 25 + drop targets 20 + skill shots 15 + called ramps 30 + combinations 30 + multiball 15 + jackpots 25.
+  ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 15), "pinball.multiball"),
+  ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("Letters", 25), "pinball.joulz"),
   ch("pinball", "Jackpot", "Hit three jackpots.", "C", "fullset", true, all(f("jackpots", "gte", 3))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the jackpots themselves on pinRev 9)
-  // Rally (rally): gold-ball hits 140 + pink pads 30 + gold targets 30.
+  // Rally (rally, rallyRev 17): finishes 80 + gold returns 50 + setups 40 + blue returns 30.
   ch("rally", "Pink pong", "Strike pink pads five times.", "C", "target", false, all(f("targetHits", "gte", 5))), // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
-  ch("rally", "Target practice", "Hit all 6 gold targets.", "C", "fullset", false, all(f("bonusHits", "gte", 6))), // Changed with Joe's approval, 26 Nov 2026 (question 4: counts the 6 gold targets on rallyRev 14)
-  // rallyRev 14 (D5's ladder, 23 Nov 2026): Hard's core is full at 15, so the goal counts the gold-ball hits themselves.
-  ch("rally", "Rally king", "Return 23 gold balls on Hard.", "H", "target", false, all(f("goldHits", "gte", 23))),
-  // Meteor (snake): stars 120 + gold stars 40 + combos 20 + lane rides 10 + warp stars 10.
-  ch("snake", "Star eater", "Eat 36 stars; a gold star counts as two.", "C", "target", false, all(f("meteorParts.core", "gte", 120))),
+  ch("rally", "Target practice", "Score four narrow finishes.", "C", "fullset", false, all(f("difficults", "gte", 4))),
+  // rallyRev 17 (22 Dec 2026): the run ends at 200, so the goal is inside what a full run needs.
+  ch("rally", "Rally king", "Return 15 gold balls on Hard.", "H", "target", false, all(f("goldHits", "gte", 15))),
+  // Meteor (snake; snakeRev 18, the bright tail and its loops: stars 140 + gold stars 40 + enclosed stars 20). Rounds on an
+  // older stamp keep the rule they were played under.
+  ch("snake", "Star eater", "Eat 35 stars.", "C", "target", false, all(meteorLoops(f("pellets", "gte", 35), f("meteorParts.core", "gte", 120)))),
   ch("snake", "Comet tail", "Score 165 or more.", "C", "bigscore", false, score(165)), // Changed with Joe's approval, 26 Nov 2026 (question 4: 150 got easier on snakeRev 16)
-  ch("snake", "Golden comet", "Eat all seven gold stars.", "C", "fullset", false, all(f("goldStars", "gte", "@goldStarsDealt"), f("goldStarsDealt", "gte", 7))),
-  // Wavefront (wavefront): ships 130 + boss destroyed 20 + boss speed 10 + saucers 30 + cannons and weak points 10.
-  ch("wavefront", "Boss fight", "Destroy the boss.", "C", "finish", false, all(f("bossKilled", "gte", 1))),
-  ch("wavefront", "Saucer spotter", "Shoot all five saucers.", "C", "fullset", false, all(f("saucers", "gte", 5))),
-  ch("wavefront", "Not a scratch", "Destroy the boss without losing a life.", "H", "clean", true, all(f("bossKilled", "gte", 1), f("lives", "gte", 3))),
+  ch("snake", "Golden comet", "Eat eight gold stars.", "C", "fullset", false, all(meteorLoops(f("goldStars", "gte", 8), f("goldStars", "gte", "@goldStarsDealt")), meteorLoops(f("goldStars", "gte", 8), f("goldStarsDealt", "gte", 7)))),
+  // Wavefront (wavefront, wavRev 19): waves 150 + gunship 20 + mothership 20 + completion speed 10.
+  ch("wavefront", "Boss fight", "Destroy the mothership.", "C", "finish", false, all(f("bossKilled", "gte", 1))),
+  ch("wavefront", "Saucer spotter", "Shoot down three saucers.", "C", "fullset", false, all(f("saucers", "gte", 3))),
+  ch("wavefront", "Not a scratch", "Destroy the mothership without losing a life.", "H", "clean", true, all(f("bossKilled", "gte", 1), f("lives", "gte", 3))),
+
+  // Circuit Duel (24 Dec 2026): fresh wire 150, best streak 30, sparks retained 20.
+  ch("circuit", "Fully wired", "Light 120 fresh tiles.", "C", "target", false, all(f("fresh", "gte", 120))),
+  ch("circuit", "No shorts", "Reach the buzzer without a burn-out.", "C", "clean", false, all(f("burns", "eq", 0), f("dead", "lt", 1), f("fresh", "gte", 1))),
+  ch("circuit", "Current affairs", "Light 60 fresh tiles in a row.", "C", "streak", false, all(f("best", "gte", 60))),
+  // Gold Rush (24 Dec 2026): banked 200.
+  ch("goldrush", "One and done", "Bank 200 in one trip.", "C", "maxout", false, all(f("banked", "gte", 200), f("trips", "eq", 1))),
+  ch("goldrush", "Finders keepers", "Bank 100 without losing a gem.", "C", "clean", false, all(f("banked", "gte", 100), f("lost", "eq", 0))),
+  ch("goldrush", "Deep pockets", "Dig 50 rows down.", "C", "target", false, all(f("deepest", "gte", 50))),
+  // Touchdown (24 Dec 2026): landings 100, precision 60, efficiency 20, speed 20.
+  ch("touchdown", "Small steps", "Land on all five pads.", "C", "finish", false, all(f("landedAll", "eq", 1))),
+  ch("touchdown", "Feather touch", "Make three perfect landings.", "C", "target", false, all(f("perfects", "gte", 3))),
+  ch("touchdown", "The right stuff", "Make five perfect landings on Hard.", "H", "maxout", true, all(f("perfects", "gte", 5))),
 
   /* ================================================================ Sports */
   // Ringer (alleyroll; the comeback, alleyRollRev 3, 18 Dec 2026): ring points 120 + called cups 40 + bank shots 20 +
   // hot streak 20. New names (the rev 2 challenges named the gold cup and the pocket hits, which rev 3 has not).
-  ch("alleyroll", "Off the cushion", "Score four bank shots off the back cushion.", "C", "fullset", false, part("Bank shots", 20)),
-  ch("alleyroll", "Hot hand", "Roll six 30+ balls in a row, so five count for the hot streak.", "C", "streak", false, part("Hot streak", 20)),
-  ch("alleyroll", "Called it", "Land in the called cup five times on Hard.", "H", "fullset", false, part("Called cups", 40)),
-  // Swish (bintoss; the comeback, binRev 10, 18 Dec 2026): baskets 100 + bank points 50 + called shots 35 + all ten 15.
+  // alleyRollRev 4 (22 Dec 2026) has one part (ring points), so each reads the stored count: the same feat on both stamps.
+  ch("alleyroll", "Off the cushion", "Score four bank shots off the back cushion.", "C", "fullset", false, all(f("banks", "gte", 4))),
+  ch("alleyroll", "Hot hand", "Land six balls in a row on 6 points or better.", "C", "streak", false, all(f("streak", "gte", 5))),
+  ch("alleyroll", "Called it", "Land in the gold cup five times on Hard.", "H", "fullset", false, all(f("called", "gte", 5))),
+  // Swish (bintoss; binRev 11, 22 Dec 2026): one part, so its goals read the run's stored counts (a run ends at 200, so
+  // eight in is the most a run of two-item calls holds).
   // binRev 9's hoops and far buckets are gone: the two kept ids (bintoss.hoops, bintoss.finish) carry the comeback's
   // challenges in their places, so a player's stored completions stay on the same two slots.
-  ch("bintoss", "Trick shots", "Sink five called shots.", "C", "fullset", false, part("Called shots", 35), "bintoss.hoops"),
-  ch("bintoss", "Nothing but bucket", "Get all ten in.", "C", "clean", false, part("All ten", 15), "bintoss.finish"),
-  ch("bintoss", "Bank manager", "Bank 120 points into the bucket on Hard.", "H", "maxout", true, part("Bank points", 50)),
-  // Flightpath (bullseye; the comeback, bullRev 10, 18 Dec 2026): arrow total 130 + inner tens 30 + hoop shots 25 + calm
-  // ends 15. bullRev 9's streaks and dead-centre darts are gone: the three kept ids carry the comeback's challenges in
-  // their places, so a player's stored completions stay on the same three slots.
-  ch("bullseye", "Calm hands", "Shoot three calm ends.", "C", "fullset", false, part("Calm ends", 15), "bullseye.on-a-roll"),
-  ch("bullseye", "Dead centre", "Put ten arrows in the X.", "C", "maxout", false, part("Inner tens", 30), "bullseye.dead"),
-  ch("bullseye", "Hoop shooter", "Thread five hoop shots on Hard.", "H", "fullset", true, part("Hoop shots", 25), "bullseye.one-hundred-and-twelve"),
+  ch("bintoss", "Trick shots", "Sink five called shots.", "C", "fullset", false, all(f("called", "gte", 5)), "bintoss.hoops"),
+  ch("bintoss", "Nothing but bucket", "Sink eight throws.", "C", "clean", false, all(f("baskets", "gte", 8)), "bintoss.finish"),
+  ch("bintoss", "Bank manager", "Sink three double calls on Hard.", "H", "maxout", true, all(f("doubles", "gte", 3))),
+  // Flightpath (bullseye; bullRev 11, 22 Dec 2026): arrow total 180 + inner tens 20. The three kept ids carry the live
+  // stamp's challenges in their places, so a player's stored completions stay on the same three slots.
+  ch("bullseye", "Calm hands", "Score 100 ring points.", "C", "fullset", false, all(f("total", "gte", 100)), "bullseye.on-a-roll"),
+  ch("bullseye", "Dead centre", "Put ten arrows in the X.", "C", "maxout", false, part("Inner tens", 20), "bullseye.dead"),
+  ch("bullseye", "Read the wind", "Put six arrows in the X on Hard.", "H", "fullset", true, all(f("xs", "gte", 6)), "bullseye.one-hundred-and-twelve"),
   // Crazy Golf (minigolf): holes 120 + par 40 + under par 20 + speed 20 (53 s).
-  ch("minigolf", "Birdie", "Hole one under par.", "C", "par", false, all(line("Under par", "gte", 4))),
-  ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, part("Par", 40)),
-  ch("minigolf", "Quick round", "Hole all five within 53 s.", "C", "speed", false, part("Speed", 20)),
+  // golfRev 6 (22 Dec 2026): birdies and time no longer score, so those goals read the counts stored with the run.
+  ch("minigolf", "Birdie", "Hole one under par.", "C", "par", false, all({ c: "since", path: "golfRev", from: 6, then: f("birdies", "gte", 1), before: line("Under par", "gte", 4) })),
+  ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, all({ c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Par", 40) })),
+  ch("minigolf", "Quick round", "Hole all five within 53 s.", "C", "speed", false, all({ c: "since", path: "golfRev", from: 6, then: f("holed", "gte", 5), before: full("Speed", 20) }, { c: "since", path: "golfRev", from: 6, then: f("finishS", "lte", 53), before: full("Speed", 20) })),
   // golfRev 3 (15 Nov 2026): Hard's par is the best route, so its under-par bonus is for holing in par.
-  ch("minigolf", "Under, under", "Hole all five in par on Hard, where par is the best route.", "H", "par", true, part("Under par", 20)),
+  ch("minigolf", "Under, under", "Hole all five in par or better on Hard.", "H", "par", true, all({ c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Under par", 20) })),
   // Cue Ball (pool): your balls 140 + black 10 + pots in a row 30 + speed 20 (69 s).
-  ch("pool", "Behind the eight", "Pot the black.", "C", "finish", false, part("Black", 10), "pool.black"),
-  ch("pool", "Clean break", "Pot the black without a foul.", "C", "clean", false, all(full("Black", 10), f("fouls", "eq", 0))),
-  ch("pool", "Run out", "Pot a ball straight after another, six times.", "C", "streak", false, part("Pots in a row", 30), "pool.streak"),
-  // Curl Champ (curling): stones 150 + takeouts 20 + red ring 20 + holding shot 10.
-  ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, part("Holding shot", 10)),
-  ch("curling", "House clearance", "Knock every red out of the house.", "C", "maxout", false, part("Takeouts", 20)),
-  ch("curling", "Red ring circus", "Stop all eight stones in the red ring.", "C", "fullset", true, part("Red ring", 20)),
+  // poolRev 8 (22 Dec 2026): the black pays 30 and pots in a row no longer score, so Run out reads the stored count.
+  ch("pool", "Behind the eight", "Pot the black.", "C", "finish", false, all({ c: "since", path: "poolRev", from: 8, then: full("Black", 30), before: full("Black", 10) }), "pool.black"),
+  ch("pool", "Clean break", "Pot the black without a foul.", "C", "clean", false, all({ c: "since", path: "poolRev", from: 8, then: full("Black", 30), before: full("Black", 10) }, f("fouls", "eq", 0))),
+  ch("pool", "Run out", "Pot a ball straight after another, six times.", "C", "streak", false, all({ c: "since", path: "poolRev", from: 8, then: f("follows", "gte", 6), before: full("Pots in a row", 30) }), "pool.streak"),
+  // Curl Champ (curling; curlRev 6, 22 Dec 2026): stones 120 + final house 80. The three kept ids carry the live stamp's
+  // challenges in their places, so a player's stored completions stay on the same three slots.
+  ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, all(f("holding", "eq", 1)), "curling.shot-stone"),
+  ch("curling", "House party", "Finish with four stones nearer than every red.", "C", "maxout", false, part("Final house", 80), "curling.house-clearance"),
+  ch("curling", "Red ring circus", "Stop all eight stones in the red ring.", "C", "fullset", true, all(f("inFourFoot", "eq", 8)), "curling.red-ring-circus"),
   // Home Run (homerun, homerunRev 7 since 18 Dec 2026, comebacks build 2): runs 100 + home runs 30 + gap hits 30 + good
   // eye 20 + perfect contact 20. "Perfect ten" (rev 5's perfect streak, gone on rev 7) became "Gap finder".
-  ch("homerun", "Good eye", "Leave five balls outside the zone alone.", "C", "target", false, part("Good eye", 20)),
-  ch("homerun", "Out of the park", "Hit three home runs.", "C", "fullset", false, part("Home runs", 30), "homerun.homers"),
-  ch("homerun", "Gap finder", "Land five hits in the lit gaps.", "C", "target", true, part("Gap hits", 30)),
+  // homerunRev 8 (22 Dec 2026): those three no longer score, so the same goals read the counts stored with the run; an
+  // older stamp's run reads its parts as before.
+  ch("homerun", "Good eye", "Leave five balls outside the zone alone.", "C", "target", false, all({ c: "since", path: "homerunRev", from: 8, then: f("taken", "gte", 5), before: full("Good eye", 20) })),
+  ch("homerun", "Out of the park", "Hit three home runs.", "C", "fullset", false, all({ c: "since", path: "homerunRev", from: 8, then: f("homers", "gte", 3), before: full("Home runs", 30) }), "homerun.homers"),
+  ch("homerun", "Gap finder", "Land five hits in the lit gaps.", "C", "target", true, all({ c: "since", path: "homerunRev", from: 8, then: f("gapHits", "gte", 5), before: full("Gap hits", 30) })),
   // Top Bins (freekick, freekickRev 8 since 18 Dec 2026, comebacks build 2): goals 100 + top bins 40 + under the wall 20 +
   // pass and strike 25 + five in a row 15. "Skill shooter" (rev 5's skill shots, gone on rev 8) became "Pass master".
-  ch("freekick", "Five alive", "Score five in a row.", "C", "streak", false, part("Five in a row", 15)),
-  ch("freekick", "Pass master", "Score five goals off the short pass.", "C", "target", false, part("Pass and strike", 25)),
-  ch("freekick", "Top bins", "Score four top bins.", "C", "fullset", true, part("Top bins", 40)),
-  // Apex (racing): pace 160 + clean sectors 40.
+  // freekickRev 9 (22 Dec 2026, the agreed gameplay): goals 160 + top corners 40; the run and the passes are plain counts.
+  ch("freekick", "Five alive", "Score five in a row.", "C", "streak", false, all(f("bestRun", "gte", 5))),
+  ch("freekick", "Pass master", "Score five goals off the short pass.", "C", "target", false, all(f("passGoals", "gte", 5))),
+  ch("freekick", "Top bins", "Score four top bins.", "C", "fullset", true, part("Top corners", 40)),
+  // Apex (racing): racingRev 6 the race 150 + finish time 50; before it pace 160 + clean sectors 40.
   // D6 (23 Nov 2026): racingRev 5's clean sectors are 10 each (full at 4), racingRev 4's 5 each; four clean either way.
-  ch("racing", "Clean half", "Drive four sectors clean.", "C", "clean", false, all({ c: "since", path: "racingRev", from: 5, then: line("Clean sectors", "gte", 40), before: line("Clean sectors", "gte", 20) })),
+  // racingRev 6 (22 Dec 2026): clean sectors no longer score, so the goal reads the count stored with the run.
+  ch("racing", "Clean half", "Drive four sectors clean.", "C", "clean", false, all({ c: "since", path: "racingRev", from: 6, then: f("clean", "gte", 4), before: { c: "since", path: "racingRev", from: 5, then: line("Clean sectors", "gte", 40), before: line("Clean sectors", "gte", 20) } })),
   // racingRev 4 (the Sports overhaul, 15 Nov 2026): the stored average speed itself on the three circuits, each with its
   // own pace range; older stamps keep the Pace line (110 there is 200 km/h).
   ch("racing", "Two hundred club", "Average 200 km/h.", "C", "speed", false, all({ c: "since", path: "racingRev", from: 4, then: f("pace10", "gte", 2000), before: line("Pace", "gte", 110) })),
   ch("racing", "Grand slam", "Drive all eight sectors clean on Expert.", "E", "clean", false, all({ c: "since", path: "racingRev", from: 5, then: f("clean", "gte", 8), before: full("Clean sectors", 40) })),
+
+  // Downhill (24 Dec 2026): course 150, time 50.
+  ch("downhill", "Between the poles", "Reach the finish without missing a gate.", "C", "clean", false, all(f("finished", "eq", 1), f("missed", "eq", 0))),
+  ch("downhill", "Racing line", "Finish at par time or faster.", "C", "speed", false, part("Time", 50)),
+  ch("downhill", "Black run", "Reach the finish on Expert.", "E", "finish", true, all(f("finished", "eq", 1))),
+  // Slipstream (24 Dec 2026): race 150, finish time 50.
+  ch("slipstream", "Off the front", "Finish ahead of all five rivals.", "C", "finish", false, all(f("finished", "eq", 1), f("beaten", "gte", "@rivals"))),
+  ch("slipstream", "Catapult", "Make three slingshots.", "C", "target", false, all(f("slingshots", "gte", 3))),
+  ch("slipstream", "Gold medal", "Finish ahead of every rival on Hard.", "H", "finish", false, all(f("finished", "eq", 1), f("beaten", "gte", "@rivals"))),
+  // Puck Rush (24 Dec 2026): goals 150, accuracy 30, speed 20.
+  ch("puckrush", "Double hat-trick", "Score six goals.", "C", "target", false, all(f("goals", "gte", 6))),
+  ch("puckrush", "Clinical", "Reach the target and score with every shot.", "C", "clean", false, all(f("finished", "eq", 1), f("goals", "gte", "@shots"))),
+  ch("puckrush", "Power play", "Reach the target within 30 s.", "C", "speed", false, all(f("finished", "eq", 1), f("endedSeconds", "lte", 30))),
 
   /* ================================================================ Cards and Board */
   // Five Hands (fivehands): rows plus the picked column, × 1.4, capped at 200.
@@ -523,12 +618,13 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("freecell", "By the book", "Finish within an eighth over par.", "C", "par", false, part("Par moves", 50)),
   ch("freecell", "Card sharp", "Finish within 32 s.", "C", "speed", true, part("Speed", 45)),
   // Mahjong Solitaire (mahjong): pairs 150 + no shuffles 20 + speed 30 (65 s).
-  ch("mahjong", "No shuffle", "Clear the stack without a Shuffle.", "C", "clean", false, all(full("Pairs", 150), full("No shuffles", 20))),
+  // Renamed 22 Dec 2026 (mahjongRev 6 has no Shuffle); it keeps the id its stored progress is under.
+  ch("mahjong", "Clean sweep", "Clear every pair before time runs out.", "C", "clean", false, all(full("Pairs", 150), full("No shuffles", 20)), "mahjong.no-shuffle"),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): the text matches Hard's speed rule (65 s → 25 s).
-  ch("mahjong", "Tile rush", "Clear a Hard stack within 25 s.", "H", "speed", false, part("Speed", 30)),
+  ch("mahjong", "Tile rush", "Clear a Hard stack within 75 s.", "H", "speed", false, part("Speed", 30)),
   // Minefield (minesweeper): safe squares 150 + no mines hit 20 + speed 30 (37 s on minesRev 3, today's Normal, as on
   // minesRev 2, now Hard; 50 s on rev 1). Joe, 16 Nov 2026: Normal keeps 37 s so it stays a clear step below Hard.
-  ch("minesweeper", "Light feet", "Clear the board without hitting a mine.", "C", "clean", false, all(full("Safe squares", 150), full("No mines hit", 20))),
+  ch("minesweeper", "Light feet", "Clear the board without hitting a mine.", "C", "clean", false, all(full("Safe squares", 150), { c: "since", path: "minesRev", from: 8, then: full("Accuracy", 20), before: full("No mines hit", 20) })),
   ch("minesweeper", "Sweep", "Clear the board within 37 s.", "C", "speed", false, part("Speed", 30)),
   ch("minesweeper", "Bomb disposal", "Clear an Expert field.", "E", "finish", true, part("Safe squares", 150)),
   // Thirteen (pyramid): pyramid cards 140 + cleared 15 + speed 25 (22 s since pyramidRev 4, D6; 20 s before) + pyramid pairs 20.
@@ -541,25 +637,35 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("tripeaks", "Base camp", "Clear it within 8 over stock par.", "C", "par", false, part("Stock par", 20)),
   ch("tripeaks", "Summit sprint", "Clear a Hard deal within 31 s.", "H", "speed", true, part("Speed", 25)),
 
+  // Rummy Rush (24 Dec 2026): combined cards 140, turn par 60.
+  ch("rummy", "Down and out", "Go out with all seven cards combined.", "C", "finish", false, all(f("out", "eq", 1), f("melded", "gte", 7))),
+  ch("rummy", "Beat the deal", "Go out within the deal’s par in turns.", "C", "par", false, all(f("out", "eq", 1), f("turns", "lte", "@par"))),
+  ch("rummy", "Melding mind", "Go out within par on Hard.", "H", "par", false, all(f("out", "eq", 1), f("turns", "lte", "@par"))),
+
   /* ================================================================ Strategy */
   // Ball Tracker (balltrack) left for Logic as a puzzle (btRev 11, comebacks build 2, 18 Dec 2026): its three arcade
   // challenges (Combo breaker, Golden marbles, Lost no marbles) went with the marble run; its Logic three are below.
-  // Coral Pop (bubble): bubbles 120 + reef cleared 10 + speed 10 + chests 30 + bank shots 15 + combos 15.
-  ch("bubble", "Reef raider", "Clear the whole reef.", "C", "finish", false, part("Reef cleared", 10), "bubble.clear"),
-  ch("bubble", "Treasure chest", "Drop all six chests.", "C", "fullset", false, part("Chests", 30), "bubble.chests"),
-  ch("bubble", "Off the wall", "Make 30 bank shots on Hard.", "H", "maxout", false, part("Bank shots", 15)),
-  // Rainbow Bridge (inkbridge): levels 120 + ink par 30 + trick shots 20 + clovers 10 + speed 20.
-  ch("inkbridge", "Lucky clover", "Collect both clovers.", "C", "fullset", false, all(full("Clovers", 10))),
-  ch("inkbridge", "Ink saver", "Finish every level within ink par.", "C", "par", false, all(full("Ink par", 30))),
-  ch("inkbridge", "Show-off", "Land all four trick shots.", "C", "fullset", true, all(full("Trick shots", 20))),
-  // Gemstone (matchup): gems 108 + treasure 36 + goals 36 + ice 10 + big lines 10.
-  ch("matchup", "Ice breaker", "Break all ten frozen cells.", "C", "maxout", false, all(full("Ice", 10))),
-  ch("matchup", "Goal getter", "Meet all six colour goals.", "C", "fullset", false, all(full("Colour goals", 36))),
-  ch("matchup", "Treasure hunter", "Bring all six treasures down on Expert.", "E", "fullset", false, all(full("Treasure", 36))),
-  // Tilt (tilt): mazes 140 + par times 24 + clean run 12 + speed 24 (tiltRev 13: three mazes, 55 s).
-  ch("tilt", "No falls", "Finish all three mazes without a marble falling.", "C", "clean", false, all(full("Clean run", 12))),
-  ch("tilt", "Par four", "Beat par time in all three mazes.", "C", "par", false, all(full("Par", 24))),
-  ch("tilt", "Marble madness", "Finish all four Hard mazes within 58 s.", "H", "speed", true, all(full("Speed", 24))),
+  // Coral Pop (bubble): bubbles 120 + treasure 60 + shots 20 (bubbleRev 16, 22 Dec 2026).
+  ch("bubble", "Reef raider", "Clear the whole reef.", "C", "finish", false, all(full("Bubbles cleared", 120)), "bubble.clear"),
+  ch("bubble", "Treasure chest", "Drop all six chests.", "C", "fullset", false, all(full("Treasure", 60)), "bubble.chests"),
+  ch("bubble", "Every shot counts", "Clear the reef in 24 shots on Hard.", "H", "maxout", false, all(full("Shots", 20))),
+  // Rainbow Bridge (inkbridge): coins potted 120 + ink efficiency 50 + completion speed 30 (inkRev 19, 22 Dec 2026).
+  ch("inkbridge", "Pot of gold", "Pot all ten coins.", "C", "finish", false, all(full("Coins potted", 120))),
+  ch("inkbridge", "Ink saver", "Finish every level within ink par.", "C", "par", false, all(full("Ink efficiency", 50))),
+  ch("inkbridge", "Quick draw", "Pot all ten coins on Hard with 35 seconds left.", "H", "maxout", false, all(full("Completion speed", 30))),
+  // Gemstone (matchup): goals 65 + treasure 65 + gems 40 + refills 30 (matchupRev 16, 22 Dec 2026).
+  ch("matchup", "Forward planner", "Earn every refill point.", "C", "maxout", false, all(full("Refills", 30))),
+  ch("matchup", "Goal getter", "Meet five colour goals.", "C", "fullset", false, all(full("Colour goals", 65))),
+  ch("matchup", "Treasure hunter", "Bring two treasure chests down on Expert.", "E", "fullset", false, all(full("Treasure", 65))),
+  // Tilt (tilt): mazes 170 + par times 30 (tiltRev 15, 22 Dec 2026). A clean run and speed no longer score, so those two
+  // challenges read the run's own falls and finish time.
+  ch("tilt", "No falls", "Finish all three mazes without a marble falling.", "C", "clean", false, all(full("Mazes", 170), f("falls", "eq", 0))),
+  ch("tilt", "Par four", "Beat par time in all three mazes.", "C", "par", false, all(full("Par times", 30))),
+  ch("tilt", "Marble madness", "Finish all four Hard mazes within 58 s.", "H", "speed", true, all(full("Mazes", 170), f("endedSeconds", "lte", 58))),
+  // Outpost (24 Dec 2026): enemies destroyed 120, hearts kept 40, early waves defended 40.
+  ch("outpost", "Not on my watch", "Hold the outpost through every wave.", "C", "finish", false, all(f("finished", "eq", 1), f("held", "gte", "@waves"))),
+  ch("outpost", "Bring it on", "Defend four waves called early.", "C", "maxout", false, part("Early waves defended", 40)),
+  ch("outpost", "All heart", "Hold every wave with all four hearts left.", "C", "clean", false, all(f("finished", "eq", 1), f("hearts", "gte", 4))),
 ];
 /* eslint-enable max-len */
 

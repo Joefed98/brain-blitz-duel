@@ -40,6 +40,7 @@ export const dailyStatusFn = createServerFn({ method: "POST" }).handler(
       const { ukDayWindow } = await import("./daily");
       return {
         available: false,
+        failed: true,
         day,
         closesAt: ukDayWindow(day).closesAt,
         puzzle: { state: "play" },
@@ -64,11 +65,15 @@ export const dailyStartFn = createServerFn({ method: "POST" })
     const nowMs = Date.now();
     const client = await db();
     const { attemptFor, startAttempt } = await import("./asyncRoom.server");
-    const { dailyRoom, ensureDailyRoom } = await import("./daily.server");
+    const { dailyRoom, ensureDailyRoom, wholeDailyRoom } = await import("./daily.server");
     // Continuing never needs a new name, a new deal or a rate-limit hit.
     const today = await dailyRoom(client, data.kind, ukDayKey(nowMs));
     const existing = today ? await attemptFor(client, today.id, context.userId) : null;
-    if (today && existing) return { ok: true as const, roomId: today.id, created: false };
+    // (A room stored without its private half is finished first: nothing could be started or graded on it.)
+    if (today && existing) {
+      await wholeDailyRoom(client, data.kind, ukDayKey(nowMs), today);
+      return { ok: true as const, roomId: today.id, created: false };
+    }
 
     const { cleanDisplayName, nameRefusal } = await import("./displayName.server");
     // A signed-in player's board name is their username (playerName.server.ts); a guest's typed name is checked.
@@ -88,7 +93,7 @@ export const dailyStartFn = createServerFn({ method: "POST" })
     const { isPlayerColour, isPlayerIcon } = await import("./playerLook");
     const colour = isPlayerColour(data.colour) ? data.colour : null;
     const icon = isPlayerIcon(data.icon) ? data.icon : null;
-    const room = today ?? (await ensureDailyRoom(client, data.kind, nowMs, context.userId));
+    const room = await ensureDailyRoom(client, data.kind, nowMs, context.userId);
     const started = await startAttempt(client, room, context.userId, { name, colour, icon }, nowMs);
     if (!started.ok) return started;
     return { ok: true as const, roomId: room.id, created: started.created };

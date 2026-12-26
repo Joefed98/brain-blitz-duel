@@ -1,4 +1,6 @@
+import { actionHash } from "./actionArt";
 import { drawRise } from "./action.renderer";
+import { drawSkyline15 } from "./skyline15End.renderer";
 import { drawActionHud } from "./actionHud.renderer";
 import { drawFinishPlaque, finishPlaqueAge, FINISH_PLAQUE_MS } from "./finishPlaque.renderer";
 import { ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
@@ -662,6 +664,7 @@ function drawGustLines(ctx: CanvasRenderingContext2D, dir: number, tick: number,
 
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawSkylineArt(ctx: CanvasRenderingContext2D, state: SkylineState, size: CanvasSize, crashIndicator = true): void {
+  if (state.pairs) return drawSkyline15(ctx, state, size);
   if (state.perfectGold !== undefined) return drawRise(ctx, state, size);
   arcadeFx(ctx, state.expandRev ? SKYLINE_FX_EXPAND : skylineFxFor(state), state, () => drawSkylineArtWorld(ctx, state, size, crashIndicator), size);
 }
@@ -1639,10 +1642,16 @@ export const SKYLINE_RUN_COLOURS = {
 } as const;
 
 export interface SkylineRunPictureFloor { x: number; w: number; kind: "base" | "trim" | "perfect" | "wide" | "gold" }
+/** skylineRev 15: the supports in the run picture. */
+export const SKYLINE_STEEL_COLOUR = "#e9a23b";
 export interface SkylineRunPicture {
+  /** skylineRev 15: drawn as the signed building. */
+  paired?: boolean;
   floors: readonly SkylineRunPictureFloor[];
   losses: readonly { floor: number; x: number; w: number }[];
   bestRun: { from: number; to: number } | null;
+  /** skylineRev 15: the supports beside their floors: [floor, left edge, width] each. */
+  steel?: readonly number[];
 }
 
 /** The picture's floor height (CSS px) for this many floors in this height: as tall as fits, 3 to 14 px. */
@@ -1691,11 +1700,25 @@ export function drawSkylineRunPicture(ctx: CanvasRenderingContext2D, run: Skylin
     // A crisp lit top edge (the floor's material catching the light) and a dark slab line under it.
     ctx.fillStyle = "rgba(255,255,255,0.35)";
     ctx.fillRect(x, y, w, 1);
-    if (fh >= 5) {
+    if (run.paired) {
+      // skylineRev 15 (December 2026): the signed building's silver slabs and walls, with a dark blue room here and there.
+      const bay = Math.max(6, 25.4 * sx);
+      const bays = Math.max(1, Math.round(w / bay));
+      const slab = Math.max(1, fh * 0.16);
+      ctx.fillStyle = "#12306e";
+      for (let i = 0; i < bays; i++) if (actionHash(index * 31 + i, 7) < 0.36) ctx.fillRect(x + (w * i) / bays, y, w / bays, fh);
+      ctx.fillStyle = "#cfc9e2";
+      ctx.fillRect(x, y + fh - slab, w, slab);
+      if (fh >= 5) for (let i = 0; i <= bays; i++) ctx.fillRect(x + (Math.max(0, w - 1) * i) / bays, y, 1, fh);
+    } else if (fh >= 5) {
       ctx.fillStyle = "rgba(4,8,18,0.6)";
       ctx.fillRect(x, y + fh - 1, w, 1);
     }
   });
+  // skylineRev 15: the steel supports beside the narrow floors, under the wide ones.
+  const steel = run.steel ?? [];
+  ctx.fillStyle = run.paired ? "#f2641c" : SKYLINE_STEEL_COLOUR;
+  for (let n = 0; n < steel.length; n += 3) ctx.fillRect(x0 + px(steel[n + 1]!) * sx, yOf(steel[n]!), px(steel[n + 2]!) * sx, fh);
   // The best streak: a gold bracket to the right of the tower over its floors.
   if (run.bestRun && run.bestRun.to > run.bestRun.from) {
     let right = 0;

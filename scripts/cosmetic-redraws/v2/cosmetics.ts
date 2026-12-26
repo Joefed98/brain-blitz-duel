@@ -21,7 +21,6 @@ const u = (n: number) => `calc(${n} * var(--pc-u))`;
 /* ---------------------------------------------------------------- name colours */
 
 const NAME_PIECES: Record<string, string> = {
-  "name-colour.chrome": "nc.chrome",
 };
 
 export const V2_NAME_COLOURS: Record<string, { className: string; style: Record<string, string> }> = Object.fromEntries(
@@ -118,7 +117,7 @@ export const V2_FINISHES: Record<string, FinishArt> = {
 export const V2_ACCESSORIES: Record<string, string> = {
   // A glass bolt with a lit cyan core above the circle, on a short dark stem.
   // Keep the idea (15 Nov 2026): a clearly cyan neon bolt, as large as the slot above the circle allows.
-  "avatar-accessory.neon-bolt": `<image href="${IMG("acc.bolt3")}" x="36" y="-38" width="28" height="42"></image>`,
+  "avatar-accessory.neon-bolt": `<image href="${IMG("acc7.bolt")}" x="34" y="-40" width="36" height="48"></image>`,
 };
 
 /* ---------------------------------------------------------------- emotes (each at its pack's own size) */
@@ -134,6 +133,7 @@ function word(text: string, cx: number, cy: number, faceW: number, fill: string,
 }
 const CALLS = ["Was that luck?", "My thumb slipped", "Rematch. Now.", "Who taught you that?!"];
 const CALL_W = [102, 114, 96, 144];
+const CALL_TIP = [-4, 3, -3, 3];
 const SIGNS = ["UNREAL", "OOPS", "BRB CRYING", "SHEESH"];
 const SIGN_W = [74, 64, 114, 74];
 const SIGN_INK = ["#FFB3EC", "#A6F6FF", "#FFC48A", "#E6FF9E"];
@@ -173,7 +173,12 @@ export const V2_REACTIONS: Record<string, { svg: string; label: string }[]> = {
   "reaction.zap": [{ svg: svgOf(80, 76, ZAP_SPEED + imgOf("emote5.zap", 80, 76) + ZAP_FACE + ZAP_SPARK), label: "Zap" }],
   "reaction.clutch": [{ svg: svgOf(118, 48, imgOf("emote4.clutch", 118, 48) + word("CLUTCH!", 59, 24, 82, "#1C1306", 19, undefined, true)), label: "CLUTCH!" }],
   "reaction.captains-calls": CALLS.map((t, i) => ({
-    svg: svgOf(CALL_W[i]!, 46, imgOf(`emote4.bubble-${i}`, CALL_W[i]!, 46) + word(t, CALL_W[i]! / 2, 21, CALL_W[i]! - 22, "#121218", 13)),
+    // Each call its own enamel plate, tipped; the words lie along it (24 Dec 2026, scripts/identity-art/shop_objects.py).
+    svg: svgOf(
+      CALL_W[i]!,
+      46,
+      imgOf(`emote7.call-${i}`, CALL_W[i]!, 46) + `<g transform="rotate(${CALL_TIP[i]!} ${CALL_W[i]! / 2} 20)">${word(t, CALL_W[i]! / 2, 20, CALL_W[i]! - 22, "#0A0C16", 13)}</g>`,
+    ),
     label: t,
   })),
   "reaction.retro-arcade": [
@@ -246,10 +251,10 @@ export const V2_TILE_STYLES: Record<string, { back: string; front: string; sampl
   "tile-style.circuit-trace": {
     back:
       `<defs><clipPath id="{{p}}r2tc"><rect x="3" y="3" width="84" height="84" rx="18"></rect></clipPath></defs>` +
-      `<image href="${IMG("tile4.circuit")}" x="3" y="3" width="84" height="84" preserveAspectRatio="xMidYMid slice" clip-path="url(#{{p}}r2tc)"></image>` +
+      `<image href="${IMG("tile7.circuit")}" x="3" y="3" width="84" height="84" preserveAspectRatio="xMidYMid slice" clip-path="url(#{{p}}r2tc)"></image>` +
       `<rect x="3" y="3" width="84" height="84" rx="18" fill="#06080F" fill-opacity="0.1"></rect>` +
-      `<rect x="3" y="3" width="84" height="84" rx="18" fill="none" stroke="#3B6B5E" stroke-width="2"></rect>`,
-    front: `<rect x="3" y="3" width="84" height="40" rx="18" fill="#FFFFFF" opacity="0.05"></rect>`,
+      `<rect x="3" y="3" width="84" height="84" rx="18" fill="none" stroke="#06080F" stroke-width="1"></rect>`,
+    front: "", // the case is modelled with its own bevel and light (24 Dec 2026)
     sample: "",
   },
 };
@@ -273,14 +278,14 @@ export const V2_COSMETIC_PIECES: readonly string[] = [
   "fin.carbon",
   "fin.holographic",
   "fin.neon-glow",
-  "acc.bolt3",
+  "acc7.bolt",
   "emote5.spark",
   "emote3.arcade",
   "emote5.zap",
   "emote4.clutch",
-  ...[0, 1, 2, 3].flatMap((i) => [`emote4.bubble-${i}`, `emote4.sign-${i}`]),
+  ...[0, 1, 2, 3].flatMap((i) => [`emote7.call-${i}`, `emote4.sign-${i}`]),
   "cel3.spotlight",
   "cel3.shockwave",
   "cel3.circuit",
-  "tile4.circuit",
+  "tile7.circuit",
 ];

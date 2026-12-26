@@ -1,0 +1,78 @@
+/*
+ * The Number looks (December 2026, docs/build-dec-2026). Imported by src/components/puzzles/number/looks.tsx, so it loads
+ * with the games that use it. Display only: no place, size or order of a control that a log reads is decided here.
+ *
+ * A stage marked [data-number-look] draws its own world edge to edge: from under the header to the foot, side to side.
+ */
+[data-puzzle-play]:has([data-number-look]) [data-round-layout] > .h-3 { display: none; }
+[data-puzzle-play]:has([data-number-look]) [data-game-region] {
+  margin-inline: calc(-1 * max(0.25rem, env(safe-area-inset-left))) calc(-1 * max(0.25rem, env(safe-area-inset-right)));
+  margin-bottom: -16px;
+  padding: 0 !important;
+}
+[data-puzzle-play] [data-game-stage]:has([data-number-look]) { padding: 0 !important; margin: 0 !important; max-width: none; }
+[data-game-region]:has([data-game-stage] [data-number-look]) > .game-tray { visibility: hidden; }
+/* The scene fills the band, so the frame's own progress figure has no room of its own. */
+[data-puzzle-play]:has([data-number-look]) .figure-slot { display: none; }
+[data-game-stage] [data-number-look][data-stage-column] { padding: 0 !important; gap: 0; container-type: normal; }
+[data-game-stage] [data-number-look] > [data-game-arena] { position: relative; width: 100%; flex: 1 1 0; max-height: none; margin: 0; overflow: hidden; }
+/* Past the scene (the home-bar strip) the screen carries the scene's own foot. */
+[data-puzzle-play]:has([data-number-look]) > .screen-background { background: var(--nl-foot, var(--jz-bg)); }
+
+[data-puzzle-play]:has([data-balance-look]) .play-count b { font-weight: 900; font-size: 22px; }
+.nl-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+/* A control over the drawing: the drawing is the button's face. */
+.nl-hit { position: absolute; padding: 0; margin: 0; border: 0; background: none; border-radius: 12px; -webkit-tap-highlight-color: transparent; touch-action: none; }
+.nl-hit:focus:not(:focus-visible) { outline: none; }
+.nl-hit:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: -2px; }
+@keyframes nl-shake { 0%, 100% { translate: 0 0; } 20% { translate: -6px 0; } 45% { translate: 5px 0; } 70% { translate: -3px 0; } }
+
+/* ---- Counterweight ---- */
+[data-puzzle-play]:has([data-balance-look]) { --nl-foot: #392237; }
+[data-balance-look][data-polish] .bal-rack { border: 0; background: none !important; box-shadow: none !important; }
+.nl-sunset { position: absolute; inset: 0; pointer-events: none; }
+.nl-sunset, [data-balance-look] > [data-game-arena] {
+  background:
+    radial-gradient(ellipse 58% 31% at 46% 35.6%, rgb(253 233 170 / 0.95), rgb(251 223 160 / 0.6) 45%, transparent),
+    linear-gradient(#ffd89c, #ffc784 10.4%, #fec17c 15.4%, #f3b177 25.5%, #edab74 30.5%, #dd996e 40.7%, #bf795f 50.7%, #9b5550 60.8%, #7f4246 71%, #733c44 76%, #673641 81%, #4e2b3c 91%, #392237);
+}
+/* The shared count (PlayCount) in the picture's own sizes, with a tight dark edge so white reads on the light sky. */
+[data-balance-look] .play-count { position: absolute; top: 0; left: 0; right: 0; z-index: 4; pointer-events: none; }
+[data-puzzle-play]:has([data-balance-look]) .play-count { align-items: baseline; align-content: center; padding-top: 7px; column-gap: 78px; font-size: 17px; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 2px rgb(74 32 12 / 0.75), 0 0 5px rgb(96 44 16 / 0.55); }
+.nl-tip { transition: transform 420ms cubic-bezier(0.3, 1.45, 0.5, 1); }
+.nl-force { transition: x 260ms ease-out, width 260ms ease-out; }
+@keyframes nl-hang { 0% { transform: translateY(-16px) rotate(0); } 34% { transform: rotate(5deg); } 60% { transform: rotate(-3.2deg); } 82% { transform: rotate(1.4deg); } 100% { transform: none; } }
+.nl-hang { animation: nl-hang 620ms ease-out; }
+[data-balance-look][data-still] :is(.nl-tip, .nl-force) { transition: none; }
+
+.blb { position: relative; width: 298px; height: 282px; font-family: var(--jz-font); color: #123f33; transform-origin: 50% calc(-1 * var(--chain)); animation: blb-swing 1100ms cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+.blb[data-still] { animation: none; }
+@keyframes blb-swing {
+  0% { transform: translateY(calc(-1 * var(--chain) - 340px)) rotate(-10deg); }
+  34% { transform: rotate(-10deg); }
+  58% { transform: rotate(5deg); }
+  80% { transform: rotate(-1.8deg); }
+  100% { transform: none; }
+}
+.blb-body { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.blb-score { position: absolute; left: 0; right: 0; top: 45px; height: 48px; display: grid; place-items: center; font-size: 54px; line-height: 48px; font-weight: 900; font-variant-numeric: tabular-nums; color: #17443a; text-shadow: 0 1px 0 #cbffdf; }
+.blb-score[data-long] { font-size: 25px; }
+.blb-score[data-long="2"] { text-align: center; padding: 5px calc(50% - 72px) 0; font-size: 19px; line-height: 21px; }
+.blb-parts { position: absolute; left: 43px; right: 43px; top: 98px; margin: 0; padding: 0; list-style: none; display: flex; justify-content: space-around; }
+.blb-parts li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.blb-parts[data-count="2"] { left: 58px; right: 58px; }
+.blb-bell { position: relative; width: 48px; height: 56px; display: block; }
+.blb-bell svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.blb-bell b { position: absolute; left: 0; right: 0; top: 21.5px; text-align: center; font-size: 17px; line-height: 21px; font-weight: 900; font-variant-numeric: tabular-nums; color: #4a2a0c; }
+.blb-bell b[data-words] { left: 5px; right: 5px; top: 17px; font-size: 12px; line-height: 14px; }
+/* "120 s of 120" on its two lines inside the disc: "120 s" over "of 120". */
+.blb-bell b[data-words="long"] { left: 0; right: 0; font-size: 11px; text-wrap: balance; }
+.blb-parts em { font-style: normal; font-size: 12px; line-height: 15px; margin-top: 3px; font-weight: 800; white-space: nowrap; color: #0f2b28; }
+.blb-line { position: absolute; left: 24px; right: 24px; top: 190px; margin: 0; text-align: center; font-size: 15px; line-height: 20px; font-weight: 800; color: #123f33; white-space: nowrap; }
+.blb-line[data-long] { font-size: 13px; }
+.blb-go { position: absolute; left: 60px; top: 213px; width: 178px; height: 45px; border-radius: 14px; border: 2px solid #173a30; background: linear-gradient(#ffeaa2, #efbf62 60%, #dba046); box-shadow: 0 2px 0 #173a30, inset 0 1px 0 #fff8d6; font: 800 18px/1 var(--jz-font); color: #33210a; }
+.blb-go:active { translate: 0 1px; box-shadow: 0 1px 0 #173a30, inset 0 1px 0 #fff8d6; }
+.blb-go:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 2px; }
+.nl-refused { animation: nl-shake 260ms ease-out, nl-refuse 900ms ease-out; display: inline-block; }
+@keyframes nl-refuse { 0%, 60% { color: #ff6a5c; } }
+.nl-reveal-card { position: relative; overflow: hidden; border-radius: 16px; font-family: var(--jz-font); }

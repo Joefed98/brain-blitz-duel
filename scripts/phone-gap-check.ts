@@ -11,7 +11,7 @@
  *    12 px floor);
  *  - (Joe, 14 Dec 2026) the board's group (puzzle-frame-lib: what the stage draws above its controls, and the tray) is
  *    centred between the slot's foot (or the play space's top) and the controls: the two gaps within 24 px, unless the
- *    board fills its space;
+ *    board fills its space, or its signed picture puts it elsewhere: then it stands at its signed place (signed-places.ts);
  *  - the figure slot, where it shows, covers nothing the stage draws and shows exactly the board's own figures (its
  *    goal progress and the status pills it carries, less a pill that repeats the progress).
  *
@@ -24,6 +24,7 @@ import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { probeFrame } from "./puzzle-frame-lib";
+import { signedPlace } from "./signed-places";
 import { startSafeAreaServer } from "./safe-area-server";
 import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen } from "./theme-screens";
 
@@ -36,6 +37,7 @@ const GAMES = [
   "wordhunt",
   "strikeout",
   "wordslide",
+  "swapword",
   "target",
   "numpyramid",
   "checkout",
@@ -51,8 +53,28 @@ const SIZES: [number, number][] = [
   [390, 844],
   [430, 932],
 ];
+/** Games whose signed picture has no board tray: the tray's own lines give way to the board's signed place (signed-places.ts). */
+const NO_TRAY = ["unblock"];
+/** Games whose signed December 2026 picture drops the old tray and its figure slot (approved 24 Dec 2026), each with its
+    reason. Left out for them: the centring, the old slot's figures and Forage's old trace row. Checked in their place: where
+    the board sits and how far its controls end above the bottom (signed-places.ts), and the signed count at the top starts as `count` says (null: the picture has none). The bottom of the screen is as for every game. */
+const SIGNED_LAYOUT: Record<string, { why: string; count: string | null }> = {
+  wordslide: { why: "docs/design/signed-dec-2026/wordslide/look/sheet.png: the count stands on the ground and the reels run from it to the buttons", count: "Moves 0 Par 6 Padlocks left 2" },
+  strikeout: { why: "docs/design/signed-dec-2026/strikeout/look/sheet.png: the strikes are lamps over the words, with no figure slot", count: "12" },
+  swapword: { why: "docs/design/signed-dec-2026/swapword/look/sheet.png: the count stands on the ground and the tiles run from it to the foot", count: "Swaps left 23 Par 11" },
+  tilegrid: { why: "docs/design/signed-dec-2026/tilegrid/look/sheet.png: the plank carries the board and the rack, with no figures at all", count: null },
+  wordhunt: { why: "docs/design/signed-dec-2026/wordhunt/look/sheet.png: the target's line replaces the figure slot, the plaque the trace row", count: "Points 0 / 70" },
+};
 const MAX_BAND = 24;
 const MAX_FOOT = 40;
+/**
+ * Two signed December 2026 looks stand where their own pictures put them, agreed figures for those two games only (Joe's
+ * adviser, 24 Dec 2026), read off the signed pictures (claude/signed-pack-dec24, <id>/look/) in CSS px, within SIGNED_PX.
+ *  - Forage's word plaque: 252 px wide, centred, its top at 578 of 667 and 737 of 844, on the line between at other heights.
+ *  - Exact's target plate: 8 px from each side; at 390×844 its top at 61 and 159 px tall.
+ */
+const SIGNED_PX = 1;
+const foragePlaqueTop = (h: number) => 578 + ((h - 667) * (737 - 578)) / (844 - 667);
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const games = only.length ? only : GAMES;
@@ -245,16 +267,30 @@ try {
           await page.waitForTimeout(800);
         }
         const s = await page.evaluate(probe);
-        if (!s.region || !s.tray || s.tray.bottom <= s.tray.top) {
+        const noTray = NO_TRAY.includes(game);
+        if (!s.region || (!noTray && (!s.tray || s.tray.bottom <= s.tray.top))) {
           failures.push(`${where}: no board placed`);
           continue;
         }
-        if (s.tray.top < s.region.top - 0.5 || s.tray.bottom > s.region.bottom + 0.5)
+        if (s.tray && !noTray && (s.tray.top < s.region.top - 0.5 || s.tray.bottom > s.region.bottom + 0.5))
           failures.push(`${where}: the board runs out of the game region`);
+        // Forage's signed look: the traced word stands on its plaque under the board, at its signed place.
+        const plaque = game === "wordhunt" ? await page.evaluate(() => {
+          const b = document.querySelector("[data-fg-entry] button.fg-plaque")?.getBoundingClientRect();
+          const board = document.querySelector("[data-wordhunt-board]")?.getBoundingClientRect();
+          return b && board ? { left: b.left, top: b.top, width: b.width, boardFoot: board.bottom } : null;
+        }) : null;
+        if (plaque) {
+          const top = foragePlaqueTop(h);
+          if (Math.abs(plaque.top - top) > SIGNED_PX || Math.abs(plaque.width - 252) > SIGNED_PX || Math.abs(plaque.left - (w - 252) / 2) > SIGNED_PX || plaque.boardFoot > plaque.top)
+            failures.push(`${where}: the word plaque is at ${plaque.left.toFixed(1)}, ${plaque.top.toFixed(1)}, ${plaque.width.toFixed(0)} wide (signed ${((w - 252) / 2).toFixed(1)}, ${top.toFixed(1)}, 252 wide, under the board)`);
+        }
         // Joe (14 Dec 2026): the board's group centred in its space (puzzle-frame-lib, the frame's own reading).
         const f = await page.evaluate(probeFrame);
+        const signed = SIGNED_LAYOUT[game];
+        if (signed || noTray) failures.push(...(await signedPlace(page, game, w, h, {})).map((p) => `${where}: ${p}`));
         // Forage always reserves a 32 px traced-word status row above its centred artwork.
-        if (game === "wordhunt") {
+        if (game === "wordhunt" && !signed) {
           const fg = await page.evaluate(() => {
             const arena = document.querySelector('[data-polish="wordhunt"][data-fg-row] [data-game-arena]');
             const chip = arena?.querySelector(':scope > [role="status"]')?.getBoundingClientRect();
@@ -279,35 +315,49 @@ try {
         const below = f.bottomLimit - f.groupBottom;
         const fills = f.groupBottom - f.groupTop >= f.bottomLimit - f.topLimit - MAX_BAND;
         if (s.dockTop !== null && s.dockBottom !== null) {
-          if (s.tray.bottom > s.dockTop + 0.5)
+          if (s.tray && s.tray.bottom > s.dockTop + 0.5)
             failures.push(`${where}: the board runs under the controls`);
           const foot = s.inner - s.dockBottom;
-          if (foot > MAX_FOOT)
+          // Forage's plaque has its own signed place, checked above.
+          if (!plaque && foot > MAX_FOOT)
             failures.push(
               `${where}: the controls end ${foot.toFixed(0)} px above the bottom (at most ${MAX_FOOT}: thumb reach)`,
             );
-          if (!fills && Math.abs(above - below) > MAX_BAND)
+          if (!signed && !noTray && !fills && Math.abs(above - below) > MAX_BAND)
             failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
           rows.push(
             `${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, foot ${foot.toFixed(0)}`,
           );
         } else {
-          if (!fills && Math.abs(above - below) > MAX_BAND)
+          if (!signed && !noTray && !fills && Math.abs(above - below) > MAX_BAND)
             failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
           rows.push(`${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, no controls below`);
         }
         // The figure slot (the puzzle frame): covering nothing the stage draws, its figures exactly the board's own.
         if (s.panel && s.panelCovers.length) failures.push(`${where}: the figure slot covers ${s.panelCovers.slice(0, 3).join(", ")}`);
+        if (f.stripCovers.length) failures.push(`${where}: the count strip covers ${f.stripCovers.slice(0, 3).join(", ")}`);
         // Independent starting counters for the seed-41 deals. Check units, denominators
         // and secondary counters too. An absent panel or an unknown own figure cannot pass.
         const initial: Record<string, string[]> = {
-          wordhunt: ["0/36lit", "Words0", "Points0"],
+          wordhunt: ["0/70points", "Lit0/36", "Words0"],
           strikeout: ["0/5words", "12strikesleft"],
           wordslide: ["0moves", "par6", "Words0/5"],
-          tilegrid: ["0words", "Placed0/15"],
+          tilegrid: ["0/2crosses", "Placed0/15"],
         };
         const expected = initial[game];
-        if (expected) {
+        if (signed) {
+          const shown = page.locator(".play-count:visible");
+          const count = (await shown.count()) ? (await shown.first().innerText()).replace(/\s+/g, " ").trim() : null;
+          if (count !== signed.count) failures.push(`${where}: the signed count reads ${JSON.stringify(count)}, not ${JSON.stringify(signed.count)}`);
+          if (s.panel) failures.push(`${where}: the old figure slot shows beside the signed layout`);
+        } else if (expected && f.strip) {
+          // The shared count strip says the count in the signed look's own words: the same starting figures, the main one first.
+          const figures = (words: string) => words.replace(/\s*\/\s*/g, "/").match(/\d+(?:\/\d+)?/g) ?? [];
+          const want = expected.flatMap(figures);
+          const seen = figures(f.stripText);
+          if (s.panel || seen[0] !== want[0] || seen.some((n) => !want.includes(n)))
+            failures.push(`${where}: expected the starting figures ${want.join(", ")} in the count strip, saw ${JSON.stringify(f.stripText)}`);
+        } else if (expected) {
           const actual = await page.locator("[data-figure-own] :is(.figure-line, .figure-side-item)").evaluateAll(els =>
             els.map(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.textContent?.replace(/\s/g, "") : null));
           if (!s.panel || !s.panelOwn || s.panelFigures.join("|") !== "0" || JSON.stringify(actual) !== JSON.stringify(expected))
@@ -317,11 +367,17 @@ try {
             failures.push(`${where}: unexpected own figure ${s.panelFigures.join("|")}`);
         }
         if (game === "target") {
-          const counter = page.locator(".exr-counter");
+          const counter = page.locator(".nex-par");
           const goal = page.locator(".exr-target-number");
           if (!(await counter.isVisible()) || !(await goal.isVisible()) ||
-              (await counter.innerText()).replace(/\s/g, "") !== "Moves0|Par4" || (await goal.innerText()).trim() !== "961")
-            failures.push(`${where}: expected Moves 0, Par 4 and target 961`);
+              (await counter.innerText()).replace(/\s/g, "") !== "Par4" || (await goal.innerText()).trim() !== "464")
+            failures.push(`${where}: expected Par 4 and target 464`);
+          // The moves are read out, not shown, and the plate stands at its signed place.
+          const status = ((await page.locator("[data-exact-look] [role=status]").textContent()) ?? "").trim();
+          if (status !== "Moves 0, par 4") failures.push(`${where}: expected "Moves 0, par 4" read out, not ${JSON.stringify(status)}`);
+          const plate = await page.locator("[data-exact-look] .nex-plate").boundingBox();
+          const off = plate ? [plate.x - 8, plate.width - (w - 16), ...(w === 390 && h === 844 ? [plate.y - 61, plate.height - 159] : [])] : [Infinity];
+          if (off.some((d) => Math.abs(d) > SIGNED_PX)) failures.push(`${where}: the target plate is not at its signed place: ${JSON.stringify(plate)}`);
         }
         if (s.panel && !s.panelOwn && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
         if (s.panel) rows.push(`${where}: slot ${(s.panel.bottom - s.panel.top).toFixed(0)} px, ${s.panelFigures.length} figure(s)`);
@@ -344,6 +400,6 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS: phone-gap-check: ${games.length} games × ${SIZES.length} phone sizes (${proofs} draws): the controls within ${MAX_FOOT} px of the bottom, the board centred above them (the bands either side within ${MAX_BAND} px), the figure slot covering nothing and showing the board's own figures.`,
+  `PASS: phone-gap-check: ${games.length} games × ${SIZES.length} phone sizes (${proofs} draws): the controls within ${MAX_FOOT} px of the bottom, the board centred above them (the bands either side within ${MAX_BAND} px) or at its signed place, the figure slot covering nothing and showing the board's own figures.`,
 );
 process.exit(0);

@@ -1,60 +1,52 @@
 /**
- * arcade-standard-check's case for `pinball` (see ./entry.ts): pinRev 6, the 90 s table on the standard. Table points
- * (no multiplier) on a straight line to 130, J-O-U-L-Z 10 a set (up to 2), multiball started 20, jackpots 5 each (up to
- * 3), ramp combos 5 each (up to 3). States are built from pinRev 6's own init; pinball-standard-check proves the play.
- * Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the entry moved to the dealt
- * stamp, pinRev 7 (one J-O-U-L-Z set fills its 20); pinRev 6's 10 a set is still proved below on pinRev 6 states.
+ * Pinball on the arcade scoring standard (docs/arcade-standard/pinball.md): pinRev 13 since 23 Dec 2026, pinRev 12's
+ * table and rules with a plunger (general table, letters, drop targets, skill shots, called ramps, combinations, multiball, jackpots). Perfect runs are the deal's
+ * own witnesses (scripts/pinball13-deal.ts), replayed by the server. Played: the planner's plain run with no second
+ * thoughts, and a flipper pressed on a beat. Idle: no input, 0.
  */
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
-import { caseEntry, type StdCase } from "./entry";
-import {
-  pinball6Game,
-  pinball7Game,
-  pinballGameForAny,
-  pinballStdParts,
-  PIN_V6_FULL_AT,
-  type Pin4State,
-} from "../../src/lib/arcade/pinball4";
-import { PIN_REV_LONG } from "../../src/lib/arcade/pinball";
+import { pinballGameForAny, pinballStdParts, type Pin4State } from "../../src/lib/arcade/pinball4";
+import { PIN_INPUT_FLIPPERS, PIN_INPUT_PLUNGER, PIN_REV_PLUNGER, PIN_REV_TALL } from "../../src/lib/arcade/pinball";
+import { PIN_CALL_STD_V13 } from "../../src/lib/arcade/pinballCalls";
+import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
+import { replayPinballRun } from "../../src/lib/duel/pinball";
+import { LEVELS, readWins } from "../pinball13-deal";
+import { pinRunOf, play, served } from "../pinball11-player";
+import type { StdEntry, StdRun } from "./entry";
 
-const base = (): Pin4State => ({ ...pinball7Game.init(7), acted: 1 });
-/** The same counts on a pinRev 6 state (10 a J-O-U-L-Z set). */
-const v6 = (s: Pin4State): Pin4State => ({ ...s, rev7: undefined });
-const at = (fields: Partial<Pin4State>): Pin4State => ({ ...base(), ...fields });
-const part = (s: Pin4State, key: string) => pinballStdParts(s)!.find((p) => p.key === key)!.points;
-
-export const stdCase: StdCase = {
-  game: pinball7Game,
-  fullAt: PIN_V6_FULL_AT,
-  perfect: () => at({ points: PIN_V6_FULL_AT, laneSets: 1, multiballs: 1, jackpots: 3, combos: 3 }),
-  idle: () => at({}),
-  core: (value) => at({ points: value }),
-  older: () => pinballGameForAny(PIN_REV_LONG).init(7),
-  extra(ok) {
-    // J-O-U-L-Z: 10 a completed set, up to 2.
-    for (const [n, want] of [[0, 0], [1, 10], [2, 20], [3, 20], [5, 20]] as const) ok(part(v6(at({ laneSets: n })), "joulz") === want, `pinball: on pinRev 6 ${n} J-O-U-L-Z sets pay ${want}`);
-    // pinRev 7: one set fills the part.
-    for (const [n, want] of [[0, 0], [1, 20], [2, 20], [5, 20]] as const) ok(part(at({ laneSets: n }), "joulz") === want, `pinball: on pinRev 7 ${n} J-O-U-L-Z sets pay ${want}`);
-    // Multiball: 20 once started, however many.
-    for (const [n, want] of [[0, 0], [1, 20], [2, 20], [4, 20]] as const) ok(part(at({ multiballs: n }), "multiball") === want, `pinball: ${n} multiballs pay ${want}`);
-    // Jackpots and ramp combos: 5 each, up to 3.
-    for (const [n, want] of [[0, 0], [1, 5], [2, 10], [3, 15], [4, 15], [9, 15]] as const) {
-      ok(part(at({ jackpots: n }), "jackpots") === want, `pinball: ${n} jackpots pay ${want}`);
-      ok(part(at({ combos: n }), "combos") === want, `pinball: ${n} ramp combos pay ${want}`);
-    }
-    // The features add to the core, never take from it (each feature's table points stay in the core).
-    const core = at({ points: 40_000 });
-    const all = at({ points: 40_000, laneSets: 1, multiballs: 1, jackpots: 2, combos: 1 });
-    ok(part(all, "core") === part(core, "core"), "pinball: earning features leaves the core as it was");
-    ok(pinball6Game.score(v6(all)) === pinball6Game.score(v6(core)) + 10 + 20 + 10 + 5 && pinball7Game.score(all) === pinball7Game.score(core) + 20 + 20 + 10 + 5, `pinball: features add their fixed amounts (${pinball6Game.score(all)})`);
-    // The score is held to 200; a negative or missing count never scores.
-    ok(pinball6Game.score(at({ points: PIN_V6_FULL_AT * 3, laneSets: 9, multiballs: 9, jackpots: 9, combos: 9 })) === 200, "pinball: never above 200");
-    ok(part(at({ points: -50 }), "core") === 0, "pinball: negative table points give no core");
-    // A new state carries the standard's fields; no multiplier above x1 on it (pinball-standard-check plays it).
-    const fresh = pinball6Game.init(3) as any;
-    ok(fresh.rev6 === 1 && fresh.combos === 0 && fresh.rev5 === 1 && fresh.mult === 1, "pinball: pinRev 6 states carry rev6, combos and the 90 s flag");
-  },
+const seeds = () => readWins().normal.slice(0, 2).map((w) => w.seed);
+/** A full pull let go every 5 s, and both flippers up and down on a beat. */
+const beat = (): ArcadeInputEvent[] => Array.from({ length: 170 }, (_, i) => (i % 10 ? { t: 40 + i * 30, k: PIN_INPUT_FLIPPERS, a: i % 2 ? 0 : 1 + (Math.trunc(i / 2) % 2), b: 0, c: 0, d: 0 } : { t: 40 + i * 30, k: PIN_INPUT_PLUNGER, a: 61, b: 1, c: 1, d: 0 }));
+const played = (seed: number, events: ArcadeInputEvent[]): number => {
+  const r = served(seed, "normal", pinRunOf(seed, "normal", events, PIN_REV_PLUNGER).raw, PIN_REV_PLUNGER);
+  return r.flagged ? -1 : r.score;
 };
 
-export const entry = caseEntry("pinball", ARCADE_STANDARD.pinball.spec!, ARCADE_STANDARD.pinball.parts, stdCase);
+export const entry: StdEntry = {
+  type: "pinball",
+  field: "pinRev",
+  rev: PIN_REV_PLUNGER,
+  before: PIN_REV_TALL,
+  parts: PIN_CALL_STD_V13.parts,
+  spec: PIN_CALL_STD_V13,
+  liveSpec: true,
+  perfect: (): StdRun[] => {
+    const wins = readWins();
+    return LEVELS.flatMap((level) => wins[level].slice(0, 3).map(({ seed, raw }) => {
+      const r = replayPinballRun(seed, raw, PIN_REV_PLUNGER, level);
+      const parts = pinballStdParts(r.state as Pin4State)!;
+      return {
+        label: `${level} seed ${seed} (200 at ${r.endedSeconds} s)`,
+        score: r.flagged ? -1 : r.score,
+        parts: Object.fromEntries(parts.map((p) => [p.key, p.points])),
+        partMaxes: Object.fromEntries(parts.map((p) => [p.key, p.max])),
+      };
+    }));
+  },
+  played: (): StdRun[] => seeds().flatMap((seed) => [
+    { label: `seed ${seed}: the plain player`, score: played(seed, play(seed, "normal", 1, PIN_REV_PLUNGER)) },
+    { label: `seed ${seed}: flippers on a beat`, score: played(seed, beat()) },
+  ]),
+  idle: (): StdRun[] => seeds().map((seed) => ({ label: `seed ${seed}: no input`, score: played(seed, []) })),
+  help: { terms: ["General table", "Letters", "Drop targets", "Skill shots", "Called ramps", "Combinations", "Multiball", "Jackpots"] },
+  older: () => (pinballGameForAny(PIN_REV_TALL).init(4242) as Pin4State).plunge === undefined,
+};

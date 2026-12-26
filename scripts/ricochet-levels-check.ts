@@ -26,7 +26,6 @@ import {
   MOON_BIG_REV, MOON_LEVELS, MOON_REV, MOON_SCROLLS, MOON_SKY, MOON_SKY_VY, NINJA_CHECKPOINT_INTERVAL, NINJA_INPUT_TAP, NINJA_KNOCK,
   NINJA_PX_PER_M, NINJA_RUN_TICKS, SURF_ICE, moonBuildDeal, ninjaBodyFor, moonCheckpoint, moonDeal, moonGameFor, moonStdSpecFor, ninjaMetres,
   type MoonLevel, type MoonState,
-  MOON_MID_LEVELS, // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's ricoRev 5: the registry states its levels)
 } from "../src/lib/arcade/ricochetNinja";
 import { encodeMoonRun, replayMoonRun } from "../src/lib/duel/ricochet";
 import { gradeAnswer, generatePuzzle } from "../src/lib/duel/generate.server";
@@ -34,6 +33,7 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { challengesFor, goalMet } from "../src/lib/duel/practiceChallenges";
 import { gameLevelSettings, levelsOf } from "../src/lib/levels/gameLevels";
+import { MOON_RACE_LEVELS } from "../src/lib/arcade/moonRace";
 import { MAX_ROUND_CLOCK_MS, puzzleLevel } from "../src/lib/levels/levels";
 import { roomSeed } from "./arcade-skill-bands/games";
 import { pinRicoPreMid } from "../src/lib/duel/arcade.server"; // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5)
@@ -108,11 +108,12 @@ const dealAt = (n: number, level?: string) => withSeededRandom(roomSeed(n), () =
   ok(json(levelsOf("ricochet")) === json(["easy", "normal", "hard", "expert"]), "2a: Moon Climb offers all four levels");
   for (const lv of LEVELS) {
     const c = MOON_LEVELS[lv];
-    const reg = gameLevelSettings<{ blades: number; knockM: number; lanterns: number; fullM: number }>("ricochet", lv)!;
+    const reg = gameLevelSettings<{ summitM: number; targetS: number; bladeGapPx: number; knockM: number; lanterns: number }>("ricochet", lv)!;
     // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's ricoRev 5): the registry states the dealt stamp's
     // levels (MOON_MID_LEVELS: full at 220 / 190 / 160 m, Hard's knock-down 3.5 m); this check proves ricoRev 4's towers.
-    const m = MOON_MID_LEVELS[lv];
-    ok(reg.blades * 1000 === m.blades && reg.knockM * NINJA_PX_PER_M === m.knock && reg.lanterns === m.sky && reg.fullM === m.fullM, `2b ${lv}: the registry's settings are the sim's (ricoRev 5's MOON_MID_LEVELS)`);
+    // 22 Dec 2026 (ricoRev 9, the race): the dealt stamp's levels are MOON_RACE_LEVELS.
+    const m = MOON_RACE_LEVELS[lv];
+    ok(reg.summitM * NINJA_PX_PER_M === m.summit && reg.targetS * 60 === m.target && reg.bladeGapPx === m.blade[0] && reg.knockM * NINJA_PX_PER_M === m.knock && reg.lanterns === m.chain, `2b ${lv}: the registry's settings are the sim's (ricoRev 9's MOON_RACE_LEVELS)`);
     const p = dealAt(3, lv);
     ok(puzzleLevel(p) === lv && p.ricoRev === MOON_BIG_REV && json({ ...p, level: undefined }) === json({ ...dealAt(3), level: undefined }), `2c ${lv}: the deal stamps level "${lv}" on ricoRev 4's puzzle (seed and stamp as Normal's)`);
     const s = moonGameFor(p.ricoRev, p.level).init(p.seed) as MoonState;

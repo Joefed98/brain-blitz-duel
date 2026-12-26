@@ -15,6 +15,7 @@
  */
 import { seededRng, type SeededRng } from "./seededRng";
 import { FENCES_SIZE, type FencesPuzzleData } from "./types";
+import type { LoopTie } from "./agreed/loopTies";
 import { cellEdges, dotEdges, edgeDots, fencesEdgeCount, isSingleLoop } from "./fences";
 import type { FencesLevel } from "./logicLevels";
 
@@ -97,11 +98,22 @@ function closingIsFinal(g: Geometry, st: Int8Array, clues: readonly number[], e:
   return true;
 }
 
-/** Applies every forced deduction; false on a contradiction. */
-function propagate(g: Geometry, st: Int8Array, clues: readonly number[]): boolean {
+/** Applies every forced deduction; false on a contradiction. `ties` (fencesRev 2): edges both used or both not, or exactly one. */
+function propagate(g: Geometry, st: Int8Array, clues: readonly number[], ties: readonly LoopTie[] = []): boolean {
   let changed = true;
   while (changed) {
     changed = false;
+    for (const { a, b, opposite } of ties) {
+      const [x, y] = [st[a]!, st[b]!];
+      if (x === UNK && y === UNK) continue;
+      if (x !== UNK && y !== UNK) {
+        if ((x === y) === Boolean(opposite)) return false;
+        continue;
+      }
+      const known = x === UNK ? y : x;
+      st[x === UNK ? a : b] = opposite ? (known === ON ? OFF : ON) : known;
+      changed = true;
+    }
     // Clues.
     for (let c = 0; c < clues.length; c++) {
       const n = clues[c]!;
@@ -225,12 +237,12 @@ export interface FencesSolveStats {
   first: Int8Array | null;
 }
 
-function solve(size: number, clues: readonly number[], limit: number, nodeCap = 200_000): FencesSolveStats {
+function solve(size: number, clues: readonly number[], limit: number, nodeCap = 200_000, ties: readonly LoopTie[] = []): FencesSolveStats {
   const g = geometry(size);
   const out: FencesSolveStats = { solutions: 0, nodes: 0, first: null };
   const rec = (st: Int8Array): void => {
     if (out.solutions >= limit || out.nodes > nodeCap) return;
-    if (!propagate(g, st, clues)) return;
+    if (!propagate(g, st, clues, ties)) return;
     if (hasClosedSubLoop(g, st)) return;
     // Pick a branching edge: an unknown edge at a loose end, else any unknown edge next to a clue, else any.
     let pick = -1;
@@ -264,11 +276,11 @@ function solve(size: number, clues: readonly number[], limit: number, nodeCap = 
  * The solver's deductions as a person-style model (logicHuman.server.ts): edge states (−1 unknown, 0 no line, 1 line),
  * the same propagation the solver uses (clues, dot degrees, the loop rule) and no branching.
  */
-export function fencesDeductions(size: number, clues: readonly number[]) {
+export function fencesDeductions(size: number, clues: readonly number[], ties: readonly LoopTie[] = []) {
   const g = geometry(size);
   return {
     init: (): Int8Array => new Int8Array(g.edges).fill(UNK),
-    propagate: (st: Int8Array): boolean => propagate(g, st, clues) && !hasClosedSubLoop(g, st),
+    propagate: (st: Int8Array): boolean => propagate(g, st, clues, ties) && !hasClosedSubLoop(g, st),
     solved: (st: Int8Array): boolean => !st.includes(UNK) && leafValid(g, st, clues),
   };
 }
@@ -276,6 +288,17 @@ export function fencesDeductions(size: number, clues: readonly number[]) {
 /** Counts loops meeting the clues, up to `limit` (2 proves uniqueness). */
 export function countFencesSolutions(size: number, clues: readonly number[], limit = 2): number {
   return solve(size, clues, limit).solutions;
+}
+
+/** The same with ties between edges (fencesRev 2), and the branch points visited. */
+export function solveFencesTied(size: number, clues: readonly number[], ties: readonly LoopTie[], limit = 2): FencesSolveStats {
+  return solve(size, clues, limit, 200_000, ties);
+}
+
+/** A random region's outline (one loop), its edges ascending: the first step of every board. */
+export function randomLoop(rng: SeededRng, size: number): number[] {
+  const g = geometry(size);
+  return outline(g, randomRegion(rng, g)).sort((a, b) => a - b);
 }
 
 /** The difficulty grade: branch points the solver visits proving uniqueness (0 = pure deduction). */

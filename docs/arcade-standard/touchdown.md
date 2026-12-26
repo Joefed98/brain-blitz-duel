@@ -1,4 +1,55 @@
-# Touchdown (`touchdown`, `touchdownRev` 1), a Retro game
+# Touchdown (`touchdown`), a Retro game
+
+Rooms deal **`touchdownRev` 2** since 22 Dec 2026 (the gameplay record, `docs/gameplay/games/touchdown.md`).
+`touchdownRev` 1 (below, "touchdownRev 1") shares the sim file with every new rule gated on `state.rev`: its stored rounds
+replay and score exactly as before.
+
+## `touchdownRev` 2: one tank for five pads (22 Dec 2026)
+
+Land on every lunar pad in order with fuel to spare. Five pads at every level, 75 seconds.
+
+Files: the sim `src/lib/arcade/touchdown.ts` (every Trial value is a named `TD2_…` constant or a row of
+`TOUCHDOWN2_LEVELS`), the renderer, stage and plumbing of revision 1, the deal
+`src/lib/duel/touchdownDealV2.server.ts` (built by `scripts/touchdown2-deal.ts`), the oracle
+`scripts/touchdown2-oracle.ts`, the check `scripts/touchdown2-check.ts`. The era pin `touchdownPreOneTank` deals revision 1.
+
+- **Flying.** The craft, gravity (18), thrust (41), wind drag and clock are revision 1's Normal at every level. Nothing
+  steadies the craft: the left thumb turns it either way (2 quarter degrees a tick, 30° at most) and it keeps its lean.
+- **Fuel.** One tank for the run (1,200 ticks: 20 s of thrust). Each pad but the last puts back 25 / 20 / 15 / 10% (Easy
+  to Expert), once, never past full. A crash puts nothing back. An empty tank still allows a landing, which refills.
+- **A landing** needs both feet on the pad and grades four things:
+
+| | Perfect (3) | Good (2) | Rough (1) | Crash |
+| --- | --- | --- | --- | --- |
+| Centring | gold band | green band | amber edge | |
+| Lean | 2.5° | 5° | 8° | over 8° |
+| Sideways speed (readout) | 0.3 | 0.6 | 1.0 | over 1.0 |
+| Fall speed (readout) | 0.7 | 1.1 | 1.5 | over 1.5 |
+
+- **A crash** waits 2 s, then the same approach starts again (same pad, wind and gusts) with the fuel that was left.
+- **Off the pad**, a landing inside the limits with ground close under both feet is safe and earns nothing; thrust lifts
+  off again.
+- **The end**: the last pad landed, 75 s, or stranded (a crash, or a landing off the pad, with the tank empty).
+
+**Input**: revision 1's format (kind 10): `a` under 4 turns left, 4 holds, over 4 turns right; `b` the thrust bit.
+
+| Level | Pad width | Ground | Wind | Gusts a pad |
+| --- | --- | --- | --- | --- |
+| Easy | 168 px | broad and open | none | none |
+| Normal | 120 px | hills and dips | 200 to 600 | 0 or 1 (1,400) |
+| Hard | 96 px | a rock stack either side | 250 to 700 | 0 or 1 (1,700) |
+| Expert | 84 px | towers over a low floor | 300 to 750 | 1 or 2 (2,000) |
+
+**Scoring**: Landings 100 (20 a pad), Precision 60 (12 a pad), and with all five pads landed Efficiency 20 (full at the
+level's fuel par, 0 with every tank burnt) and Speed 20 (full at the level's time par, 0 at 75 s). The pars are 1,450
+ticks of thrust and 57.5 s on Easy and Normal, 1,500 and 58.3 s on Hard and Expert.
+
+**The deal and the proof.** 120 seeds a level. On each the oracle's log scores exactly 200 through `replayTouchdownRun`,
+unflagged, with at least 6 ticks between two inputs, and lands all five pads after a crash on the first approach
+(touchdown2-check, every run).
+
+## `touchdownRev` 1 (Dec 2026)
+
 
 Land a small craft on a run of pads against gravity, a drifting wind and gusts, on one tank a pad. Built to the signed
 round-3 mockup (#752, `docs/mockups/new-games-dec-2026/`, design page `games/touchdown.md`): Retro pixel art, a springy

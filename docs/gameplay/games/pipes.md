@@ -32,11 +32,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Show the next water front, capped leaks, drain countdown and rival wet-pipe count. Opening with six safe pipes buys working time while the water travels. A late opening is safer but delays the finish.
+**Agreed** · Show the pipes that fill next on lighter squares, and the rival wet-pipe count. Mark leaks only on the answer after the round. Draw no countdown. Opening with six safe pipes buys working time while the water travels. A late opening is safer but delays the finish.
 
 ## Controls
 
-**Trial** · 120 seconds. Use equally quick clockwise and reverse controls. Tap the source to open the valve.
+**Trial** · 120 seconds. Use equally quick clockwise and reverse controls. Tap the red valve to let the water in.
 
 ## Levels
 

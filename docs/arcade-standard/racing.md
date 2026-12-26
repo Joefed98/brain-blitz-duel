@@ -1,4 +1,8 @@
-# Apex (`racing`) on the arcade scoring standard (racingRev 1, 30 Oct 2026; racingRev 2, 31 Oct 2026; racingRev 3, 3 Nov 2026)
+# Apex (`racing`) on the arcade scoring standard (racingRev 1, 30 Oct 2026; racingRev 2, 31 Oct 2026; racingRev 3, 3 Nov 2026; racingRev 6, 22 Dec 2026)
+
+Rooms deal **`racingRev 6`** since 22 Dec 2026: see
+[racingRev 6](#racingrev-6-the-agreed-gameplay-decisions-22-dec-2026-what-rooms-deal). What follows is the record of the
+older stamps, in the order they were made.
 
 **Apex** (shown as "Racing" until 31 Oct 2026; the id stays `racing`). Rooms deal **`racingRev 3`** since 3 Nov 2026
 (see [racingRev 3](#racingrev-3-3-nov-2026-the-cornering) at the end) and racingRev 2 from 31 Oct 2026 (see
@@ -496,6 +500,50 @@ Every older stamp, and every level round dealt before D6 (the era pin `d6PreLeve
 before. The level settings live in the sim and are mirrored in `src/lib/levels/gameLevels.ts`; D6's checks
 (`d6-normal-stamps-check`, `d6-cards-levels-check`, `d6-sports-levels-check`, `d6-strategy-levels-check`) prove the
 deals, the proofs and the mirror.
+
+## racingRev 6: the agreed gameplay decisions (22 Dec 2026; what rooms deal)
+
+**Rooms deal racingRev 6** at every level (`docs/gameplay/games/racing.md`), on the seeds racingRev 5 was dealt. The three
+circuits, the lights, the car, the kerbs, the gravel and the signs are unchanged: off the lane and without the push the car
+drives tick for tick as on racingRev 5 (racing-v6-check). racingRev 1 to 5 replay and score exactly as before
+(sports-six-legacy-check); the pin `racingPreAgreed` deals racingRev 5.
+
+| Part        |     Max | How it pays                                                                         |
+| ----------- | ------: | ----------------------------------------------------------------------------------- |
+| Race (core) |     150 | 0 to 149 by course progress until the flag, 150 for finishing                       |
+| Finish time |      50 | full at the circuit's target time, in a straight line to none at 90 s               |
+| **Total**   | **200** | clean sectors, average speed, the lane and the push score nothing of their own       |
+
+- **Ranking.** The score never rises with a later finish, so players rank by finish time; an unfinished race ranks by
+  course progress. Two players at 200 are split by the room's own tie-break. Sector times show as each sector ends and on
+  the results, as feedback.
+- **Push-to-pass.** Once a race, on the pit straight (from the last corner of lap 1, or of lap 2 to the flag; never on the
+  launch): two seconds of extra pull and a higher top speed. The PUSH button shows only while it can be used; the space bar
+  does the same. It holds the throttle down itself, so the thumb can leave the stick, and braking ends it. It is an ordinary
+  logged input (`RACING_INPUT_PUSH`).
+- **The lanes.** One on each circuit, on both laps: Park cut (Sunset Park), Dockside lane (Harbour Run), Mountain tunnel
+  (Ridge Loop). A lane is shorter than the road beside it but narrow, between a barrier and the tyre wall, with an open
+  mouth to get in by and another to get out by. Brushing its sides costs a sixteenth of the speed once; the barrier's end
+  costs a quarter.
+- **Levels.** The road, gravel and aids are the D6 levels'. Hard and Expert's outer walls stand further out than on
+  racingRev 5, since their lane would otherwise be narrower than a driver can hold. How the levels should differ beyond that
+  is still open on the decision page.
+- **Trial values**: all in `RACING_V6_TRIAL` (`src/lib/arcade/racing.ts`).
+
+**Does the lane pay for its harder entry and exit?** The oracle's race time in seconds (`racing-v6-check`):
+
+| Circuit     | Road, Easy to Hard | Lane | Lane and push | Road, Expert |  Lane | Lane and push |
+| ----------- | -----------------: | ---: | ------------: | -----------: | ----: | ------------: |
+| Sunset Park |               77.1 | 76.3 |          75.7 |         78.9 |  78.0 |          77.5 |
+| Harbour Run |               72.0 | 71.2 |          70.7 |         73.0 |  72.3 |          71.7 |
+| Ridge Loop  |               84.5 | 83.8 |          83.6 |         84.5 |  84.2 |          84.0 |
+
+The elite bot under the human input limits (`scripts/racing-v6-bands.ts`, medians) gains 0.4 to 0.8 s from a lane at Normal
+and 0.1 to 0.8 s at Hard; at Expert it gains 0.5 to 0.7 s on two circuits and loses 0.2 s in the Mountain tunnel, so that one
+does not quite pay there. An average driver gains up to half a second or loses a little. Ridge Loop runs close to the clock:
+only the elite bots finish it inside 90 s.
+
+The recorded intro demo is racingRev 5's, so the intro shows its still until a racingRev 6 race is recorded.
 
 ## The 3D view and the steering schemes (Sports redesign, Dec 2026: no stamp)
 

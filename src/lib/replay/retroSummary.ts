@@ -78,12 +78,18 @@ const bits = (v: number) => {
 const PLANS: Record<string, Plan> = {
   hover: {
     trackers: [
-      { kind: "good", count: (s) => num(s.gates) },
-      { kind: "gold", count: (s) => num(s.stars) },
-      { kind: "miss", count: (s) => num(s.shieldBreaks) + (s.crashed ? 1 : 0) },
+      // hoverRev 16 (the flight race): right motions, boosts, and a shield used or a stall.
+      { kind: "good", count: (s) => (s.race16 ? num(s.right) : num(s.gates)) },
+      { kind: "gold", count: (s) => (s.race16 ? num(s.boosts) : num(s.stars)) },
+      { kind: "miss", count: (s) => (s.race16 ? num(s.used) + num(s.wrecks) : num(s.shieldBreaks) + (s.crashed ? 1 : 0)) },
     ],
     legend: { good: "gate", gold: "gold star", miss: "crash or shield" },
-    stats: (s) => [
+    legendFor: (s) => (s.race16 ? { good: "right motion", gold: "boost", miss: "stall or shield" } : null),
+    stats: (s) => s.race16 ? [
+      { label: "Right motions", value: `${num(s.right)}` },
+      { label: "Boosts", value: `${num(s.boosts)}` },
+      { label: "Stalls", value: `${num(s.wrecks)}` },
+    ] : [
       { label: "Gates passed", value: `${num(s.gates)}` },
       { label: "Gold stars", value: s.totalStars ? `${num(s.stars)} of ${num(s.totalStars)}` : `${num(s.stars)}` },
       { label: "Shields used", value: `${num(s.shieldBreaks)}` },
@@ -109,15 +115,22 @@ const PLANS: Record<string, Plan> = {
   rally: {
     // rallyRev 16 (the Retro redesign, 18 Dec 2026): placed returns, so the corners and pads, the gold targets and the
     // best streak (three numbers: the corners and pink pads are one row); every earlier stamp keeps its gold returns and spin shots.
+    // rallyRev 17 (setups and finishes): what it scores, the finishes, the setups and the gold returns.
     trackers: [
-      { kind: "good", count: (s) => (s.place ? num(s.corners) + num(s.targetHits) : num(s.targetHits) + bits(num(s.bonusHit))) },
-      { kind: "gold", count: (s) => (s.place ? bits(num(s.bonusHit)) : num(s.goldHits)) },
+      { kind: "good", count: (s) => (s.atk ? num(s.atk.setups) : s.place ? num(s.corners) + num(s.targetHits) : num(s.targetHits) + bits(num(s.bonusHit))) },
+      { kind: "gold", count: (s) => (s.atk ? num(s.atk.standards) + num(s.atk.difficults) : s.place ? bits(num(s.bonusHit)) : num(s.goldHits)) },
       { kind: "miss", count: (s) => (s.lives !== undefined ? -num(s.lives) : s.dead ? 1 : 0) },
     ],
     legend: { gold: "gold return", good: "pad or target", miss: "missed ball" },
-    legendFor: (s) => (s.place ? { gold: "gold target", good: "corner or pad", miss: "missed ball" } : null),
+    legendFor: (s) => (s.atk ? { gold: "finish", good: "setup", miss: "missed ball" } : s.place ? { gold: "gold target", good: "corner or pad", miss: "missed ball" } : null),
     stats: (s) =>
-      s.place
+      s.atk
+        ? [
+            { label: "Finishes", value: `${num(s.atk.standards) + num(s.atk.difficults)}` },
+            { label: "Setups", value: `${num(s.atk.setups)}` },
+            { label: "Gold returns", value: `${num(s.goldHits)}` },
+          ]
+        : s.place
         ? [
             { label: "Corners and pads", value: `${num(s.corners) + num(s.targetHits)}` },
             { label: "Gold targets", value: `${bits(num(s.bonusHit))}` },
@@ -145,14 +158,15 @@ const PLANS: Record<string, Plan> = {
   burst: {
     trackers: [
       { kind: "good", count: (s) => num(s.cleared) },
-      { kind: "gold", count: (s) => bits(num(s.goldHit)) },
+      { kind: "gold", count: (s) => (s.fu ? num(s.fu.fusions) : bits(num(s.goldHit))) },
       { kind: "miss", count: (s) => -num(s.lives) },
     ],
     legend: { good: "wave cleared", gold: "golden atom", miss: "life lost" },
+    legendFor: (s) => (s.fu ? { good: "wave cleared", gold: "fusion", miss: "life lost" } : null),
     stats: (s) => [
       { label: "Waves cleared", value: `${num(s.cleared)}` },
       { label: "Atoms popped", value: `${num(s.hits)}` },
-      { label: "Golden atoms", value: `${bits(num(s.goldHit))}` },
+      s.fu ? { label: "Fusions", value: `${num(s.fu.fusions)}` } : { label: "Golden atoms", value: `${bits(num(s.goldHit))}` },
     ],
   },
   beat: {
@@ -160,7 +174,7 @@ const PLANS: Record<string, Plan> = {
     legend: { gold: "fever" },
     stats: (s) => [
       { label: "Perfect", value: `${num(s.perfect)}` },
-      { label: "Best streak", value: `${num(s.maxCombo)}` },
+      s.song ? { label: "Advanced", value: `${(s.song.picks as number[]).filter((p) => p === 2).length} of 5` } : { label: "Best streak", value: `${num(s.maxCombo)}` },
       { label: "Missed", value: `${num(s.misses)}` },
     ],
   },
@@ -168,10 +182,15 @@ const PLANS: Record<string, Plan> = {
     trackers: [
       { kind: "good", count: (s) => num(s.eaten) },
       { kind: "gold", count: (s) => num(s.goldsEaten) },
-      { kind: "miss", count: (s) => (s.dead ? 1 : 0) },
+      // snakeRev 18 (loops): a crash a recovery forgave is marked too.
+      { kind: "miss", count: (s) => (s.dead ? 1 : 0) + (s.lp ? num(s.graceUsed) : 0) },
     ],
     legend: { good: "star", gold: "gold star", miss: "crash" },
-    stats: (s) => [
+    stats: (s) => s.lp ? [
+      { label: "Stars eaten", value: `${num(s.eaten)}` },
+      { label: "Gold stars", value: `${num(s.goldsEaten)}` },
+      { label: "Stars circled", value: `${num((s.lp as { enclosed?: number }).enclosed)}` },
+    ] : [
       { label: "Stars eaten", value: `${num(s.eaten)}` },
       { label: "Gold stars", value: `${num(s.goldsEaten)}` },
       { label: "Comet length", value: `${Array.isArray(s.body) ? s.body.length : 0}` },
@@ -184,7 +203,11 @@ const PLANS: Record<string, Plan> = {
       { kind: "miss", count: (s) => -num(s.lives) },
     ],
     legend: { good: "crossing", gold: "close call", miss: "hit" },
-    stats: (s, run) => [
+    stats: (s, run) => s.cargo ? [
+      { label: "Deliveries", value: `${num(s.crossings)}` },
+      { label: "Damage-free", value: `${num(s.clean)}` },
+      { label: "Hits", value: `${Math.max(0, num(run.start.lives) - num(s.lives))}` },
+    ] : [
       { label: "Crossings", value: `${num(s.crossings)}` },
       { label: "Best no-stop streak", value: `${run.peak.streak ?? 0}` },
       { label: "Hits", value: `${Math.max(0, num(run.start.lives) - num(s.lives))}` },
@@ -193,11 +216,16 @@ const PLANS: Record<string, Plan> = {
   pinball: {
     trackers: [
       { kind: "good", count: (s) => num(s.ramps) + num(s.locksMade) },
-      { kind: "gold", count: (s) => num(s.laneSets) + num(s.multiballs) + num(s.jackpots) },
+      { kind: "gold", count: (s) => (s.call ? num(s.call.lr) + num(s.call.rl) : 0) + num(s.laneSets) + num(s.multiballs) + num(s.jackpots) },
       { kind: "miss", count: (s) => num(s.lost) },
     ],
     legend: { good: "ramp or lock", gold: "J-O-U-L-Z, multiball or jackpot", miss: "ball drained" },
-    stats: (s) => [
+    legendFor: (s) => (s.call ? { good: "ramp or lock", gold: "combo or bonus", miss: "ball drained" } : null),
+    stats: (s) => s.call ? [
+      { label: "Called ramps", value: `${num(s.call.called)}` },
+      { label: "Combinations", value: `${num(s.call.lr) + num(s.call.rl)}` },
+      { label: "Jackpots", value: `${num(s.jackpots)}` },
+    ] : [
       { label: "J-O-U-L-Z sets", value: `${num(s.laneSets)}` },
       { label: "Ramps", value: `${num(s.ramps)}` },
       { label: "Multiballs", value: `${num(s.multiballs)}` },
@@ -205,11 +233,13 @@ const PLANS: Record<string, Plan> = {
   },
   blockfall: {
     trackers: [
-      { kind: "good", count: (s) => num(s.lines) - 2 * num(s.doubles) - 3 * num(s.triples) - 4 * num(s.quads) },
-      { kind: "gold", count: (s) => num(s.doubles) + num(s.triples) + num(s.quads) },
+      { kind: "good", count: (s) => num(s.lines) - 2 * num(s.doubles) - 3 * num(s.triples) - 4 * num(s.quads) - num(s.chained) },
+      { kind: "gold", count: (s) => num(s.doubles) + num(s.triples) + num(s.quads) + num(s.chained) },
       { kind: "miss", count: (s) => (s.ended === 2 ? 1 : 0) },
     ],
     legend: { good: "single line", gold: "multi-line clear", miss: "top-out" },
+    // blockfallRev 6: a row a cascade cleared is marked gold too.
+    legendFor: (s) => (num(s.rev) === 6 ? { good: "single row", gold: "several at once, or a cascade", miss: "top-out" } : null),
     stats: (s, run) => [
       { label: "Lines", value: `${num(s.lines)}` },
       { label: "Best clear", value: run.peak.clear ? plural(run.peak.clear, "line") : "none" },
@@ -259,7 +289,7 @@ export function retroRunSummary(puzzle: PuzzleData, answer: string | null | unde
   const thin = (list: RetroMark[]) => (list.length <= MAX_MARKS ? list : Array.from({ length: MAX_MARKS }, (_, i) => list[Math.floor((i * list.length) / MAX_MARKS)]!));
   const used = (Object.keys(plan.legend) as RetroMarkKind[]).filter((k) => marks[k].length > 0);
   const legend: Partial<Record<RetroMarkKind, string>> = {};
-  const words = plan.legendFor?.(end) ?? plan.legend;
+  const words = plan.legendFor?.(end.state) ?? plan.legend;
   for (const k of used) legend[k] = words[k] ?? k;
   const summary: RetroSummary = {
     type: puzzle.type,

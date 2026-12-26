@@ -18,6 +18,7 @@ import {
   type RoomPick,
   type RoomSettings,
 } from "@/lib/duel/roomSettings";
+import { placeAhead, placeFactOf, type PlaceFact } from "@/lib/duel/placeRule";
 import type { PuzzleType } from "@/lib/duel/types";
 
 /* ------------------------------------------------------------------ formats and choices */
@@ -254,11 +255,11 @@ export interface RecordedContext {
   liveSignature?: (type: string) => string;
 }
 
-/** A game's version: its stamps with the room's tie stamp left out (a room puzzle carries tieRev, practice none). */
+/** A game's version: its stamps with the room's own left out (a room puzzle carries tieRev, placeRev and logRev, practice none). */
 export function gameVersionOf(puzzle: object): string {
   const parts = stampSignature(puzzle)
     .split(" ")
-    .filter((part) => part && !part.startsWith("tieRev="));
+    .filter((part) => part && !part.startsWith("tieRev=") && !part.startsWith("placeRev=") && !part.startsWith("logRev="));
   // A game dealt at another level is another version (difficulty framework, 15 Nov 2026): it never matches today's
   // Normal deal, so ratings never mix levels. A Normal deal's version is exactly what it was before levels.
   const level = puzzleLevel(puzzle);
@@ -397,12 +398,28 @@ export interface GameScores {
   b: number;
   aTimeMs: number;
   bTimeMs: number;
+  /** Each side's placing fact, only on games dealt with the placing rule (duel/placeRule.ts). */
+  aPlace?: PlaceFact;
+  bPlace?: PlaceFact;
+}
+
+/** The two sides' placing facts from their stored grades, for a GameScores (nothing for a game without them). */
+export function gamePlaces(aExtra: unknown, bExtra: unknown): Pick<GameScores, "aPlace" | "bPlace"> {
+  const [aPlace, bPlace] = [placeFactOf(aExtra), placeFactOf(bExtra)];
+  return { ...(aPlace ? { aPlace } : {}), ...(bPlace ? { bPlace } : {}) };
 }
 
 export type Side = "a" | "b" | "draw";
 
-/** A game's winner: the higher score; a level score is a drawn game (W3a's rule, so the shown result and the rating agree). */
+/**
+ * A game's winner: the higher score; a level score is a drawn game (W3a's rule, so the shown result and the rating
+ * agree). A game dealt with the placing rule goes by it (duel/placeRule.ts: a race's order, the earlier 200).
+ */
 export function gameWinner(g: GameScores): Side {
+  if (g.aPlace || g.bPlace) {
+    const lead = placeAhead({ score: g.a, place: g.aPlace }, { score: g.b, place: g.bPlace });
+    return lead > 0 ? "a" : lead < 0 ? "b" : "draw";
+  }
   if (g.a !== g.b) return g.a > g.b ? "a" : "b";
   return "draw";
 }

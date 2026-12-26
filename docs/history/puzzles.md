@@ -400,3 +400,271 @@ one move; Undo and Reset are free; the round ends at the drop that clears the la
 to 120 by the best share of the starting crossings cleared + 10 for how early. Par is exact: the fewest free beads
 touching every crossing (a lower bound), met by drags the deal finds. 2D canvas (the mockup is 2D). Rules, levels, the
 par proof and the mockup differences: `docs/untangle-dec-2026.md`; check `scripts/untangle-check.ts`.
+
+## The Attention gameplay build (22 Dec 2026)
+
+The agreed rules of `docs/gameplay/games/` for the seven Attention games, gameplay only (the look comes later). One file a
+game in `src/lib/duel/attentionPlay/` holds its rules and every number for tuning; the numbers a round is graded on are
+stored in the puzzle (`play`). The deal is `attentionPlay/deal.server.ts`, the last step of `generatePuzzle`, one stamp up
+at every level; checks for the stamps before pin `preAttentionPlay`. Legacy proof: attention-play-check
+(`scripts/fixtures/attention-play-legacy.json.gz`, 84 deals and 3189 grades recorded on main 73e2e2bc2; never
+re-recorded). The same check proves each game's rules and 200 through the server on every deal it tries.
+
+- **Double Take `spotRev` 6**: no hidden difference and no mirrored panel; the first scene moves on by itself after its
+  last difference and the second ends the run; 150 + speed 30 + accuracy 20 less 5 a wrong tap. Full speed by 25 / 40 /
+  60 / 80 s. Unfinished: 10 a difference, up to 0.8 for finding it early, less 4 a wrong tap (over Normal's twelve; the
+  other levels share the same 120 and 9.6 over their own count). Scenes stay data (`PAINT_SCENES`): a new one needs no
+  new stamp.
+- **Matchmaker `pairRev` 6**: no gold pair and no points for a streak; 8 / 15 / 21 / 28 pairs, all shown for 4 / 6 / 8 /
+  10 s, then 90 s of play (the look is on the round clock and never in the speed); 150 + speed 30 (full by 35 / 50 / 65 /
+  80 s of play) + memory 20 less 2 a memory mistake (both faces seen in play, two different ones turned). Four more card
+  pictures on Expert (heart, moon, drop, cross). Unfinished: 130 × the pairs' share.
+- **Labyrinth `mazeRev` 8**: one gate and an obvious bypass on Easy, three alternating gates on Normal, three spread
+  gates and two keys on Hard, four and four keys in different quarters on Expert (a second key order within 12 % of the
+  best); bypasses 4 to 8 steps longer. The ball walks 8 cells a second on every control (`play.stepMs`), and the server
+  holds a trail to it. On Normal, Hard and Expert a detour finishes at least 0.4 s before the shortest corridor can. Par
+  is frozen by exact search (`mazeFastest`): the fewest steps among the fastest ways out, 0.25 s kept clear of a gate's
+  closing. 150 + speed 30 + steps 20. Unfinished: 130 × the least legal walk covered, keys included. A shut gate shows
+  the seconds to its next opening, and the exit the keys taken.
+- **Bomb Defusal `bombVersion` 4**: some cuts change the panel (move the switch; on Expert, turn another wire a new
+  colour) and some actions need it a certain way, all on cards before play. Easy 5 wires, 4 steps, one change right beside
+  the step that needs it, 90 s; Normal 7 and 6, one change, 75 s; Hard two changes to the switch with a step that fits
+  only between them, 72 s; Expert one switch move and one wire turned, each step checked as it is made, 64 s. The answer
+  is a log of attempts (`w3,bA!w1`): a failed one names the first clue it broke, puts the panel back and holds the case
+  3 s (the server refuses more failures than fit the clock). Dealt live, one order proved by enumeration, every clue
+  needed. 150 + speed 30 + 20 less 5 a failed attempt. Unfinished: 130 × (best right start − failed attempts) ÷ steps.
+  The older stamps' live check and instant loss are untouched.
+- **Common Ground `commonGroundRev` 2**: the goal (24 / 22 / 20 / 18 pairs, on 6 / 8 / 9 / 10 pictures a card) ends the
+  run, 60 s. Pictures are thrown anywhere on the card, sized over a stored range (never under 15 % of the card), turned
+  and sometimes mirrored; neighbours' centres stay 0.4 of the card's radius apart and a tap circle ends halfway to the
+  next picture. Expert orders the same deck so four or more pictures with nearly the same outline face each other
+  (`commonGroundLookalikes.data.ts`, measured in a browser by `scripts/common-ground-lookalikes.ts`, which also proves no
+  two are told apart by colour alone). 150 + speed 30 (full by 34 / 36 / 38 / 40 s) + 20 less 4 a wrong tap. Unfinished:
+  130 × (pairs − wrong taps) ÷ goal. The found picture stays outlined 0.3 s, the lock counts down, and the reveal shows
+  the slowest pair. Tapping every picture in turn reaches Easy's goal on about 3 deals in 10 (2 in 100 above it).
+- **Three Cups `cupsRev` 2**: the levels keep every figure. All twelve shuffles are played whatever is missed (rev 1 ended
+  on the miss past the allowed ones). A fake (`moves` value 2) follows a real swap's own motion for its first 35 %, goes
+  42 % of the way and returns. No cup moves over 0.75 of a slot in a 30 fps frame, so the fastest rounds deal nearer
+  swaps. 150 + speed 30 on deciding time alone (full at 0.8 s a pick on average, 0 at the whole 5 s window) + 20 less 8 a
+  wrong or late pick. Unfinished: 130 × (right − wrong) ÷ 12. A pick on a cup that only joins after a timed-out round now
+  counts for its own round (rev 1 threw it away; its stored rounds still grade that way). The reveal offers the last,
+  hardest miss at a third of the speed.
+  **`play.closeRev` 1** (24 Dec 2026, inside the stored `play`, so practice bests keep their place): misses are counted up to
+  when the phone sent the answer (its trusted time left, plus the 1.5 s every claim is allowed), in a room and in Practice
+  alike. Before, a room counted up to its receipt and Practice without one to the round's end, so the same unfinished log
+  showed 11 misses in one and 12 in the other. No score moves. attention-play-check proves a millisecond each side of the last close.
+- **Landing Lights `landingRev` 2**: the field, planes, levels and parts stay. Expert's deal is kept only if its clean run
+  has two separate peaks of seven or more planes, each held 2 s; planes come in at least 120 px from the one before. A
+  contact is resolved before a landing on the same tick, a run with no landing scores 0 and a touched run at most 199. The
+  round stores its peak, its time at seven or more and every near miss. Details: `docs/arcade-standard/landing.md`. The
+  numbers are in `src/lib/arcade/landing.ts`; this one is an arcade sim, so nothing of it sits in `attentionPlay/`.
+
+## Number games: the agreed gameplay (22 Dec 2026)
+
+Built from `docs/gameplay/games/<type id>.md`. Gameplay only; the look is a later job. A live deal of each game comes
+whole from its dealer in `src/lib/duel/numberGameplay.server.ts` on the new stamp. Any era pinned gives the older deal;
+`preNumberDec22` pins exactly the deal before this change. Each game's Trial numbers are in one file. Proof:
+`scripts/number-gameplay-check.ts` (every older stamp's recorded deals and grades unchanged, and 200 reached through the
+server on every deal of the new ones).
+
+- **Ballpark, `ballparkRev` 2** (`ballparkLines.ts`). The same three lines and the same dashes for every player at a
+  level, no snapping. A finish is 150 + 30 speed × average accuracy (full by 60 s, Expert 45 s) + 20 consistency (the share
+  of numbers inside the full-credit band); no bullseye bonus. Unfinished is 8 a number placed × its accuracy, plus up to
+  10 early. The full-credit bands are the ones from `ballparkRev` 1.
+- **Exact, `exactParRev` 2** (`exactParRounds.ts`, `exactRounds.server.ts`). The same play with better deals: every target
+  has several different last steps, the person-like solver reaches it, and Normal's target and the later ones have a
+  shortest sum that multiplies by a number made on the way. The 20 fewest-steps points compare the round's steps in total
+  with its pars in total (they were averaged a target). The results show one shortest sum beside the player's steps.
+- **Kakuro, `kakuroRev` 4** (`kakuroSupply.ts`, `kakuroSupply.server.ts`). One to three digits have an exact supply: every
+  copy is used, no more go in, an unavailable digit never does. One answer with the supply, two or more without it, and
+  the person-like solver (which now weighs the supply) finishes every grid. A finish is 150 + 30 speed + 20 less 5 for
+  each rule-breaking digit entered. A mistake is a repeat in a run or the digit that first puts a run out of reach; a
+  later legal digit in a run already broken is not another one. Speed challenges read the round's own speed maximum
+  (`speedMax`), so an old best is never taken for a completed goal.
+- **Checkout, `checkoutRev` 5** (`checkoutWedges.ts`, `checkoutWedges.server.ts`, `src/puzzles/checkoutWedges.tsx`). One
+  board, every target in order, and the finishing wedge closes. The answer is the round's log ("wedge:ring", `u`, `R`),
+  replayed by the server. Each deal has a way through in every target's own fewest darts (so the sum is the round's
+  fewest) and its level's traps, each proved by trying every legal continuation. Decided while building: Undo takes the
+  dart back whole (it no longer counts, what it closed reopens); a bust reopens what its darts closed, but they count;
+  out of darts without a bust, the player undoes or resets; a reset keeps darts and busts, and a round cut short pays for
+  the most targets out at once. The results name the finish that made a later target impossible only when that is proved.
+  The "Big fish" challenge now asks for a finish on the inner bull, as big finishes no longer pay.
+- **Counterweight, `balanceRev` 6** (`balanceShared.ts`, `balanceShared.server.ts`, `src/puzzles/balanceShared.tsx`).
+  Every scale of a group in view over one shared tray. The answer is the round's log ("weight:scale:notch", or "weight"
+  for back to the tray), replayed by the server, which counts the hangs. Each deal has exactly one sharing of the weights
+  that levels every scale, other sets that level a scale on their own, and its level's number of dead ends (sharings that
+  level all but the last scale). A group secures itself the moment all its scales are level with every weight it needs hung;
+  there is no Confirm step (Joe, 22 Dec 2026). Decided while building: Expert's last weight can't be hung, so the
+  weight left on the tray is the choice; the clocks are 90 s on Easy and Normal and 120 s on Hard and Expert.
+- **Integer Pyramid, `depthRev` 4** (`pyramidPairs.ts`, `pyramidPairs.server.ts`, `src/puzzles/pyramidPairs.tsx`).
+  Two pairs in order, both pyramids of a pair always in view, one enlarged. A link is one empty brick in both, filled by
+  one stone out of its marked tray, spent and cleared once. Every pair has one joint answer reached without a guess;
+  from Normal at least one pyramid alone has more than one, and on Hard and Expert each pyramid settles a link the other
+  needs. The answer is the round's log (`stone:slot`, `stone`, `u`, `c`); a Check needs every brick filled and numbers
+  other than the last failed Check's. Broken sums are marked only after a failed Check, until a stone in them moves.
+  Finish 150 + 30 (by 75 s, Hard and Expert 90) + 20 less 5 a failed Check; unfinished 130 x right stones / all stones.
+  Skip went (the pairs are linked, so there is no jumping between boards).
+
+## The Word gameplay build (22 Dec 2026, `src/lib/duel/wordPlay/`)
+
+The agreed changes of `docs/gameplay/games/<type>.md` for the Word games, gameplay only. Each game moves up one stamp with
+its own rules, deal and grade (`wordPlay/<game>.ts` holds its rules, help text and Trial numbers; `<game>.server.ts` its
+deal and grade), on the shared split in `wordPlay/score.ts`: 150 for the finish, 30 for speed, 20 for the game's skill,
+unfinished 130 × the verified share. `stamps.ts` lists the stamps; the deal pin `preWordPlay` deals the ones before.
+`word-play-legacy-check` proves every older round (recorded on main 73e2e2bc before the build) deals pinned and grades as
+it did.
+
+- **Slider `wordSlideRev 8`**: no Undo; padlocks for the round (Easy no limit, Normal 2, Hard and Expert 1), Reset costs
+  one move and keeps moves and spent padlocks, last-row swaps with every other row a word (locked or not), Expert's two
+  pairs of linked columns. Boards from `sliderBank.server.ts` (`scripts/slider-play-bank.ts`), each with its exact par
+  proved under these rules (`scripts/slider-play-solver.ts`). Check: `slider-play-check`.
+- **Roundabout `wheelRev 7`**: no bonus jar; a slot tapped shows its pattern and how many unsolved words it crosses;
+  slots fully exposed by their crossings count; other real words and repeats are free, a trace that is not a word costs 2
+  accuracy points; Hard boards hold four words with one ending, Expert two sets of anagrams. Check: `roundabout-play-check`.
+- **Lookout `wordSearchRev 8`**: no bonus word; the leftover letters spell a short message of the theme, which the player
+  spaces after the search (gap taps free, a wrong Check costs 5 of 20, Done banks the search); speed counts to the last
+  listed word. Every unused letter is part of the message, so the grids are as big as the words and message need (7×7, 7×8,
+  8×9, 9×9). Boards from `lookoutBank.server.ts` (`scripts/lookout-play-bank.ts`), messages in `lookoutLines.server.ts`.
+  Check: `lookout-play-check`.
+- **Strikeout `strikeoutRev 10`**: all five words on the board, played in any order; one shared consonant a round, tried on
+  every open word (the words light up before it is confirmed; a miss in all costs one strike); vowel guesses counted per
+  word; no early-solve bonus. 20 less 2 a strike. Hard has words that open alike, Expert words with close look-alikes
+  (`strikeoutBank.server.ts`, 400 sets a level, `scripts/strikeout-play-bank.ts`). strikeout-play-check.
+- **Swapword `swapwordRev 9`**: boards scrambled in loops of three and four tiles, with crossings among the wrong ones;
+  gold tiles move too, equal letters are refused free, the words a swap touches light up before release; swaps left shown
+  apart from par; the reveal steps through one shortest repair. 20 for par, evenly to 0 at the limit; unfinished, tiles put
+  home less those moved out. `swapwordBank.server.ts` (300 boards a level, par proved with equal letters interchangeable,
+  one arrangement, worked out from the marks; `scripts/swapword-play-bank.ts`). swapword-play-check.
+- **Interlock `tileGridRev 6`**: required crossings, a hollow cross that fills once a real word runs each way through it
+  (Easy 1, Normal 2, Hard 1 with its letter named, Expert 3 linked, checked on Done); no long-word points and nothing lost
+  for lifting a tile. 20 less 5 a Done that fails (the answer carries each failed grid, judged again on the server);
+  unfinished, the best connected group of real words, 80 % tiles and 20 % crossings. Words up to the board's side count.
+  `interlockBank.server.ts` (400 boards a level, `scripts/interlock-play-bank.ts`). interlock-play-check.
+- **Forage `wordHuntRev 7`**: a target on every board (word value: printed letter values, ×1.5 at six letters, ×2 from
+  seven, ×2 through gold). Reaching it is the finish and banks the time; play goes on for coverage, 20 points in full at 27
+  of 36 tiles on Easy and Normal, 25 on Hard, 24 on Expert. Misses cost nothing; repeats pay nothing. 6 by 6 at every
+  level; Hard and Expert count five letters or more. `forageBank.server.ts` (`scripts/forage-play-bank.ts`).
+  forage-play-check.
+- **Nucleus `wordsmithRev 8`**: a target (Easy 34, Normal 17, Hard 19, Expert 21) that ends the run; base word values, the
+  charges and the free every-tile word as on rev 7, no every-tile bonus. 20 for the fewest outer uses paid against par (the
+  best everyday route found without the every-tile word, plus a fifth), refills never taking any off. The box shows a word's
+  worth and uses before Enter; Bank shows when nothing on the ring can still be made. `nucleusBank.server.ts`
+  (`scripts/nucleus-play-bank.ts`). nucleus-play-check.
+- **Word Thief `thiefRev 2`**: the feed, word values, goals and extra points as on rev 1. A refused word costs no points
+  (no free tries, no debt): it locks Enter for 0.6 s, which the replay holds too; a word made once never counts again.
+  What a word would add shows before Enter, the next letter's time over the pool, and the banked words that can still
+  grow are outlined. 30 for the goal by 50 s (Easy) or 55 s, 20 for the extra points; the run ends when those are full.
+  Feeds are banked (`thiefBank.server.ts`, `scripts/thief-play-bank.ts`), each with ordinary players graded 200.
+  thief-play-check.
+
+## Pattern games' agreed gameplay (22 Dec 2026)
+
+The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. One switch pins the stamps before
+(`pinPrePatternDec22`, `src/lib/duel/patternDec22.ts`); `scripts/fixtures/pattern-dec22-legacy.json.gz` holds main
+73e2e2bc2's deals and grades of all twelve games, and each game's own check proves them unchanged.
+
+- **Untangle, `untangleRev` 2.** A drop is refused, and costs nothing, when a thread would pass within
+  `UNTANGLE_THREAD_GAP` of a bead it isn't tied to, or when the bead barely moves (`UNTANGLE_MIN_DRAG`). Par stays the
+  proved fewest, now with every par drag legal in order. Unfinished: 130 x the share of the starting crossings gone from
+  the final layout. Expert scrambles 5 to 7 beads, not 10. Normal, Hard and Expert deal from a proved bank
+  (`scripts/untangle-bank.ts`; each board in eight turns). Tap a bead then its spot also moves it.
+  Check: `scripts/untangle-legal-check.ts`.
+- **Trio, `trioRev` 2.** A wrong claim locks the table for `TRIO_LOCK_SHORT_MS` (1 s, was 3 s), names a feature that
+  failed and costs no points; the whole 20 is for trios beyond the goal; unfinished is 130 x trios found ÷ goal. Taken
+  cards go to the back of the deck, so a trio is always there to find and none comes back whole. Hard and Expert deal the
+  best of `TRIO_DECK_TRIES` shuffles (more near matches; fewer trios at once). The run ends when 200 is certain. The
+  result names the feature wrong claims failed on most. Check: `scripts/trio-short-check.ts`.
+- **Blueprint, `blueprintRev` 2.** A missed Check costs only time. Unfinished: 130 x the last checked build's share,
+  each view's squares filled less wrong extras over its goal's, averaged over the views; no Check scores 0. Hard's front
+  and side skylines each have `BLUEPRINT_HARD_PEAKS` peaks. Check: `scripts/blueprint-checked-check.ts`.
+- **Turntable, `ringsRev` 6.** The same gear trains and deals; speed is now 30 and turns 20 (`GEAR_STD_TURNS`), and an
+  unfinished round earns 130 x the turns no longer needed ÷ par, from the positions left standing. The two practice
+  challenges ask for the new parts. Check: `scripts/turntable-turns-check.ts`.
+- **Gridlock, `unblockRev` 6.** Normal and above: every marked car stands at its own gate at the same time (two marked
+  cars whose lanes cross; Hard adds a three-space lorry to the shortest line; Expert three marked cars and a blocker in
+  two of their lanes). A car home early stays movable. Easy keeps the gold car alone. Numbers: `UNBLOCK_JOINT_LEVELS`;
+  boards: `scripts/unblock-joint-bank.ts` (exact par, and gold car first always costs extra). Undo and Reset are free.
+  Unfinished: 130 x slides no longer needed ÷ par, from the final lot. Check: `scripts/gridlock-joint-check.ts`.
+- **Skid, `slideRev` 6.** Normal and above: every board holds a key decision, a slide over thin ice that looks shorter but
+  spends the ice the way out needs later (`SLIDE_SAVE_LEVELS`, `scripts/iceslide-save-bank.ts`). A fall puts the ball on the
+  start with the ice mended; a launched slide counts at the buzzer; pars are shorter; slides fall to 0 at twice par.
+  Unfinished: 130 x slides no longer needed ÷ par from the ball and the ice. Portal pairs carry shapes; the exit's
+  one-slide-away glow is gone; the reveal replays the key choice. Easy keeps its boards. Check: `scripts/skid-save-check.ts`.
+- **Chroma Lines, `flowRev` 5.** Speed 30, clean lines 20 less 4 for each finished connection broken, once each time, whatever
+  broke it (a cut, a redraw, Undo or Reset: the buttons show the price); trimming a loose line is free. A finished line is
+  cut only after the finger holds on it for 250 ms, the line marked meanwhile. Normal and above deal from boards where a
+  short line of one colour strands another at the only way into its arrow or bridge lane (`FLOW_LANE_LEVELS`,
+  `scripts/flow-lanes-bank.ts`; Expert chains two). Unfinished: half closed pairs, half the squares on them, each bridge
+  lane apart. Unused bridge lanes and each arrow's way in are drawn. Check: `scripts/chroma-lanes-check.ts`.
+- **Lightbender, `laserRev` 5.** The glass splitter: the beam goes straight on and sends a copy to its own left or right, from
+  every side it is met; tap to swap sides. A bomb on either branch spoils the shot. Every level deals from proved banks
+  (`LASER_GLASS_LEVELS`, `scripts/laser-glass-bank.ts`) whose par is the exact fewest mirrors
+  (`laserGlassSolve.server.ts`): Easy has no glass; Normal needs it on one side; Hard's straight branch meets a bomb unless
+  steered or shielded; Expert's beam must go back through the glass. Speed 30, mirrors 20 at par to 0 at twice par (the
+  glass uncounted), no first-shot award. Unfinished: the best single safe shot fired. The last shot stays drawn; Undo is
+  gone (changes were always free). Check: `scripts/lightbender-glass-check.ts`.
+- **Tessellate, `blockRev` 5** (`docs/gameplay/games/blockparty.md`): pieces carry studs and sockets that turn and flip with
+  them; the answer adds each piece's pose. Boards are the proved boards that can be tiled two or more ways by shape, with
+  joins cut so one arrangement is left (`scripts/blockparty-joins-bank.ts` → `blockJoinBank.server.ts`): Easy one pair,
+  Normal two, Hard a chain of three, Expert four pairs of two kinds. Speed 30; clean fit 20 less 5 for each drop that makes
+  a clash, read by the server from the round's drafts. Unfinished: 100 x squares + 30 x joins, clashing pieces out.
+  Clashes show before the piece is let go; Undo is gone (lifting is free). Check: `scripts/tessellate-joins-check.ts`.
+- **Pipeline, `pipesRev` 6** (`docs/gameplay/games/pipes.md`, its version to test): the water waits until the source, now the
+  valve and dealt right, is tapped; it takes in one layer of joined pipes at a time (Easy 2 s, else 1 s), wet pipes lock, and
+  an open end spills, shuts the valve and drains (Easy 1 s, else 3 s). The answer is a timed log that phone and server both
+  run (`pipesValve.ts`), the server no further than the time that has passed. A pipe's right half turns it on, its left half
+  back. Boards: `scripts/pipeline-valve-bank.ts` → `pipesValveBank.server.ts`, each with one layout and a full-speed time
+  (24 / 52 / 72 / 98 s) that opening early at `PIPES_PACE` meets and opening last misses. Speed 30, turns 20; unfinished by
+  sealed pipes on the source beyond the deal's. No level hides its open ends. Check: `scripts/pipeline-valve-check.ts`.
+- **Topsy-Turvy, gravityRev 10**: switch cups. A colour's cup can turn a striped wall once (clockwise or anticlockwise, through the squares it sweeps; a ball in the way makes it wait) or turn the whole tray once, with an automatic roll to the new bottom; a chain is one tilt. Easy keeps fixed blocks, Normal has a wall switch, Hard two tray switches, Expert one of the first and two of the second. No tilt limits or stars; 150 + speed 30 + tilts 20 over the round's exact par; Undo and Reset give tilts back. Boards: `scripts/topsy-switch-bank.ts` (exact par, every switch needed for it) into `topsySwitchBank.server.ts`; rules in `topsy.ts` (`topsyMove`); check `topsy-switch-check`.
+- **Heave, pushRev 5**: pressure plates and shutters. The gold crate on the gold plate (Expert also any crate on a steel plate) makes its shutter floor; off it, a wall. A push that would shut one on something is refused. The gold crate has no mark of its own and no bonus; 150 + speed 30 (45 s) + moves 20 (pushes left, Undos and pushes banked by Resets, over exact par). Boards: `scripts/push-plate-bank.ts` with the exact solver `scripts/push-plate-solve.ts` into `pushPlateBank.server.ts` (Hard: no solution opens the shutter only once); rules in `push.ts` (`PushGates`); check `push-plate-check`.
+
+## The agreed Logic gameplay, first nine games (22 Dec 2026, `docs/gameplay/games/`)
+
+Gameplay only (the look follows separately). The new deals are one layer, `src/lib/duel/logicDec22/` (`logicDec22` in
+`DEAL_LAYERS`, pin `preLogicDec22`): each game has its trial numbers in `<game>Rules.ts`, its boards and their proof in
+`<game>.server.ts`, and its proved bank beside it (`bun scripts/logic-dec22-bank.ts <game> [--check]`). All score
+150 + speed 30 + clean 20, unfinished at most 130 (Shikaku keeps its unfinished credit). Rounds on older stamps deal,
+replay and score as before.
+
+- **Tents and Trees** `tentsRev` 1: a gate (two on Hard) that every tent must have a way to; hidden counts; hedges on Expert.
+- **Lamplighter** `lampRev` 1: brackets hold a corner lamp that lights two sides, turned by tapping; one bracket stays
+  empty on Hard.
+- **Trail** `trailRev` 1: regions the path must cross into and out of an exact number of times, counted above the board; one
+  count hidden on Expert. 300 proved Normal boards, 100 on each other level.
+- **Island Link** `bridgesRev` 2: reefs with an exact number of planks across them; a plank past the total is refused.
+- **Shikaku** `shikakuRev` 1: boards graded by depth of deduction. The page leaves the wrong-rectangle cost, removals, the
+  speed lines and the unfinished credit open, so today's stay, as trial constants.
+- **Mosaic** `mosaicRev` 1: 64 drawn pictures, named on the reveal only.
+- **Box Six** `sudokuRev` 3: cages in more shapes with set openings per level; Expert marks clashes on the full grid only.
+- **Safe Cracker** `safeRev` 1: sealed clue slips opened with keys; Try opens once the clues leave one code. A slip's value
+  stays on the server until it is opened, so Practice needs a connection for this game.
+- **Minefield** `minesRev` 8 Easy, 9 Normal, 10 Hard, 11 Expert: 20 for no mines hit (5 off each) and 30 for speed, on the
+  same fields; docs/arcade-standard/minesweeper.md.
+
+Practice challenges read the 30 + 20 split on their stored 40 + 10 scale, so old bests keep their meaning. Check:
+`scripts/logic-dec22-check.ts` (older rounds, every bank board, 200 through the server replay, secrets, challenges).
+
+## Flash retired, and challenges for the December games (24 Dec 2026)
+
+- **Flash** (`reaction`) is out of all new play: it is in `RETIRED_TYPES`, with migration
+  `20261224150000_flash_retired.sql` for the database's list and star total (324, 108 live games). Stored rounds, stars, bests
+  and completed challenges are kept and still replay and grade. No stamp changed.
+- **Practice challenges**: 68 new ones for the 23 December games, so every live game has two to four. Ball Tracker, Three Cups,
+  Top Bins and Turntable are back in the pool (`CHALLENGE_POOL_HELD` is empty). `scripts/challenge-kits.ts` plays all 27 games
+  for `practice-challenges-record.ts --add`, which adds runs and never touches a stored one. Every live Classic goal of the new
+  games is met by one of those runs. Renamed, ids kept: Codebreaker's "By the book" is Elementary, Roofbound's "Gold rush" is
+  Solid gold and Turntable's "Quick hands" is Smooth operation.
+- **Follow and replays**: Touchdown, Downhill, Slipstream, Gold Rush, Charge & Bank, Circuit Duel, The Divide and Landing Lights
+  have a replay source, a drawer, their own moments and a stored run each. Landing Lights joined the live-score list.
+
+## Forage's Speed counts from its target (Joe, 25 Dec 2026, `wordHuntRev 8`)
+
+A round that reaches its target earns Speed from the moment it was reached, whatever happens after. The grade on
+`wordHuntRev 7` already read that moment from the round's timed drafts (`standard/timeline.ts`), but the phone sent none for
+Forage, so a round that played on to the buzzer for coverage scored Speed 0 and its reveal said the target came at the last
+second. From `wordHuntRev 8` the phone sends them (`forageTimesTarget`, `FeedbackStage`). The boards, targets, rules, split
+(150 + 30 + 20) and grader are 7's; rounds on 7 keep the score they were given.
+
+Check: `scripts/forage-clock-check.tsx` (700 grades recorded on 7 before the change, `scripts/forage-rev7-record.ts`; the
+same boards; the phone's own wrapper; every banked board at 200, ended early and at the buzzer).

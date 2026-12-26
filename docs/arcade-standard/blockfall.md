@@ -1,4 +1,42 @@
-# Blockzone: blockfallRev 2 (3 Nov 2026)
+# Blockzone
+
+## blockfallRev 6 (cascades and Hold, 22 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`blockfallRev 6`** (`BLOCKFALL_REV_CASCADE`), the rules agreed in
+`docs/gameplay/games/blockfall.md`, at every level. Gated on the stamp in the same sim (`src/lib/arcade/blockfall.ts`);
+blockfallRev 1 to 5 replay exactly as before (blockfall-check, moon-blockzone-check, blockfall-ladder-check). The era pin
+`blockfallPreCascade` deals blockfallRev 5.
+
+- **The run:** 90 s, a 10 by 20 well, shuffled bags of seven, three previews, Hold once a placement (the piece comes back
+  in its first turn). It ends at the buzzer, at a blocked entry (a new piece with no room, or one that locks wholly above
+  the well) or once a finished cascade has made 200; `endTick` is then the placement's own tick. A piece still in the air
+  at the buzzer places nothing; a placement made before it resolves in full.
+- **Cascades** (`bf6Resolve`): full rows go together. What is left is grouped by shared edges, whichever pieces the
+  squares came from; corners don't join. A group that reaches the floor stays; the loose ones fall together, a row at a
+  time, each rigid, until a part of each rests. New full rows go the same way, until none is left. Nothing falls without a
+  clear. The groups are formed at the clear and don't join sideways on the way down.
+- **Shown before the next piece:** the rows for 10 ticks (`BF6_CLEAR_TICKS`), then the fall at 2 ticks a row
+  (`BF6_FALL_TICKS`). The clock runs; the next piece waits.
+- **Controls:** drag to move, tap to turn, drag down to soft-drop, flick down to drop, the reserve (top left) for Hold and
+  a small button (top right) to turn back. Computer: arrows, Space, Z to turn back, Shift or C for Hold.
+- **Levels** (`BLOCKFALL6_LEVELS` in `retroLevels.ts`): Easy falls at two thirds of Normal's speed with a 45 tick lock wait;
+  Hard falls 1.7 times as fast (24 ticks) over columns of up to 4 blocks; Expert nearly 3 times as fast (18 ticks) over up
+  to 7 with three covered gaps. Easy and Normal start empty. No starting row holds more than 5 squares, so no first piece
+  can clear one. The bags are the seed's at every level.
+- **No Overcharge.** No parts for pieces placed or a low stack.
+
+| Part | Max | How it pays |
+| --- | ---: | --- |
+| Rows (core) | 200 | a placement's own rows together pay 3, 7, 12 or 18 for one, two, three or four; a row a cascade clears pays 3 and 1 more, the extras up to 15 a run |
+
+Any played run scores at least 1; no input 0. The points a row and the cap are Trial, named at the top of the sim.
+
+**The deal** (`src/lib/duel/blockfallDealV6.server.ts`, built by `scripts/blockzone6-deal.ts`): 120 seeds a level, each taken
+to exactly 200 through the server replay by `scripts/blockzone6-oracle.ts` within Joe's human limits (0.25 s to react, 0.15 s
+a gesture). `blockzone6-check` re-proves all 480 and checks the cascade against a second simulation. An intro demo recorded
+on an older stamp does not play.
+
+# blockfallRev 2 (3 Nov 2026)
 
 ## blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026)
 

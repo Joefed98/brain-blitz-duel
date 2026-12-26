@@ -17,6 +17,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
+import { LAMP_CODE, lampCell, lampFacing } from "../src/lib/duel/lightUp";
 import { chromium, type Browser, type Page } from "playwright";
 
 import { puzzlePresentation } from "../src/components/puzzles/wordInput";
@@ -59,6 +60,8 @@ type Target = {
   at?: [number, number];
   grid?: { cols: number; rows: number; gap?: number; cell: number };
   svg?: { w: number; h: number; x: number; y: number };
+  /** Loopline's own board, whose cells may be drawn taller than wide: a point in squares from the first dot. */
+  loop?: { size: number; x: number; y: number };
 };
 type Step = { kind: "tap"; a: Target } | { kind: "drag"; a: Target; b: Target };
 
@@ -82,7 +85,10 @@ function plan(type: PuzzleType, p: Full): Step[] {
     case "lightup": {
       const size = p.size as number;
       const rows = (p.height as number | undefined) ?? size;
-      return (p.solution as number[]).map((cell) => tap({ sel: "[data-game-arena] > div", grid: { cols: size, rows, cell } }));
+      // A corner lamp (lampRev 1) is its square + 1000 × (1 + facing): one tap for the first facing, one more for each next.
+      return (p.solution as number[]).flatMap((lamp) =>
+        Array.from({ length: lamp >= LAMP_CODE ? 1 + lampFacing(lamp) : 1 }, () => tap({ sel: "[data-game-arena] > div", grid: { cols: size, rows, cell: lampCell(lamp) } })),
+      );
     }
     case "trail": {
       const solution: number[] = p.solution;
@@ -93,13 +99,12 @@ function plan(type: PuzzleType, p: Full): Step[] {
     }
     case "fences": {
       const size = p.size as number;
-      const vb = size * 100 + 44;
-      const xy = (d: number) => [22 + (d % (size + 1)) * 100, 22 + Math.floor(d / (size + 1)) * 100] as const;
+      const xy = (d: number) => [d % (size + 1), Math.floor(d / (size + 1))] as const;
       return (p.solution as number[]).map((edge) => {
         const [a, b] = edgeDots(size, edge);
         const [ax, ay] = xy(a);
         const [bx, by] = xy(b);
-        return tap({ sel: "[data-logic-stage='fences'] svg", svg: { w: vb, h: vb, x: (ax + bx) / 2, y: (ay + by) / 2 } });
+        return tap({ sel: "[data-logic-stage='fences'] svg", loop: { size, x: (ax + bx) / 2, y: (ay + by) / 2 } });
       });
     }
     case "fillomino": {
@@ -118,7 +123,8 @@ function plan(type: PuzzleType, p: Full): Step[] {
       const pairs = bridgePairs(p.islands, size);
       const at = (cell: number): Target => ({
         sel: "[data-logic-stage='bridges'] svg",
-        svg: { w: size * 100, h: size * 100, x: (cell % size) * 100 + 50, y: Math.floor(cell / size) * 100 + 50 },
+        // The live board fills its space, its squares taller than wide.
+        at: [((cell % size) + 0.5) / size, (Math.floor(cell / size) + 0.5) / size],
       });
       return (p.solution as number[]).flatMap((times, i) => {
         const pair = pairs[i]!;
@@ -151,6 +157,13 @@ async function resolve(page: Page, root: string, targets: Target[]): Promise<Pt[
           const col = t.grid.cell % t.grid.cols;
           const row = Math.floor(t.grid.cell / t.grid.cols);
           return { x: r.left + col * pitchX + (pitchX - gap) / 2, y: r.top + row * pitchY + (pitchY - gap) / 2 };
+        }
+        if (t.loop) {
+          const vb = (el as SVGSVGElement).viewBox.baseVal;
+          const pad = (vb.width - t.loop.size * 100) / 2;
+          const s = Math.min(r.width / vb.width, r.height / vb.height);
+          const y = pad + (t.loop.y * (vb.height - 2 * pad)) / t.loop.size;
+          return { x: r.left + (r.width - vb.width * s) / 2 + (pad + t.loop.x * 100) * s, y: r.top + (r.height - vb.height * s) / 2 + y * s };
         }
         if (t.svg) {
           const s = Math.min(r.width / t.svg.w, r.height / t.svg.h);

@@ -17,6 +17,7 @@
  *     stamp's own game.
  *  9. The doc records each level's measured numbers.
  */
+import { tiltV15LevelSettings } from "../src/lib/arcade/tiltPlates";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import {
@@ -72,8 +73,9 @@ ok(JSON.stringify(levelsOf("tilt")) === JSON.stringify(["easy", "normal", "hard"
 for (const l of TILT_LEVEL_NAMES) {
   const reg = GAME_LEVELS.tilt?.levels[l]?.settings as Record<string, unknown> | undefined;
   // Changed with Joe's approval, 27 Nov 2026 (D6): the registry mirrors tiltRev 13's level table; the sections below deal tiltRev 12's (pinPreTiltThree).
-  const sim = TILT_LEVELS_V13[l] as unknown as Record<string, unknown>;
-  ok(!!reg && reg["mazes"] === TILT_LEVELS_V13[l].sizes.length, `${l}: the registry's maze count is the sim's`);
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15): it mirrors tiltRev 15's (tiltV15LevelSettings).
+  const sim = tiltV15LevelSettings(l) as unknown as Record<string, unknown>;
+  ok(!!reg && reg["mazes"] === tiltV15LevelSettings(l).sizes.length, `${l}: the registry's maze count is the sim's`);
   for (const k of Object.keys(sim)) ok(JSON.stringify(reg?.[k]) === JSON.stringify(sim[k]), `${l}: the registry's ${k} is the sim's`);
   ok(Object.keys(reg ?? {}).every((k) => k === "mazes" || k in sim), `${l}: the registry has no setting the sim doesn't read`);
 }

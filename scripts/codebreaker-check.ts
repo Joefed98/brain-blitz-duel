@@ -40,6 +40,7 @@ import {
 import { CODEBREAKER_LEVEL_NAMES, CODEBREAKER_LEVELS, type CodebreakerLevelName } from "../src/lib/duel/codebreakerLevels";
 import { buildOracleTree, oracleLine, type OracleTree } from "../src/lib/duel/codebreakerOracle";
 import { dealDaily } from "../src/lib/duel/daily.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { dealRounds, gradeAnswer, generatePuzzle } from "../src/lib/duel/generate.server";
 import { checkPuzzleMoves } from "../src/lib/duel/moves.server";
 import { gradeRound } from "../src/lib/duel/roomGrade.server";
@@ -47,6 +48,9 @@ import { splitPuzzle } from "../src/lib/duel/secrets";
 import { pickRoundOrder } from "../src/lib/duel/selection";
 import { gradeCodebreakerAnswer } from "../src/lib/duel/standard/codebreaker.server";
 import type { PuzzleData } from "../src/lib/duel/types";
+
+// This check proves codebreakerRev 1; the agreed rules after it (codebreakerRev 2) are codebreaker-agreed-check's.
+setDealPin("codebreakerPreAgreed", true);
 
 const failures: string[] = [];
 let assertions = 0;

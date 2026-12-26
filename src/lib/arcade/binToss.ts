@@ -29,6 +29,7 @@ import { icos, isin } from "./trig";
 import { BINTOSS_REV_COMEBACK, SW_MARK, swCheckpointInts, swishGame, swLevelOf, type SwState } from "./swish10";
 /** binRev 10's band curve (Swish's comeback), under the name the help-bands check reads for the newest. */
 export { SW_BAND_CURVE as BINTOSS_V10_BAND_CURVE } from "./swish10";
+export { SW11_BAND_CURVE as BINTOSS_V11_BAND_CURVE } from "./swish10";
 import { stdEach, stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
 
 /* ============================== Constants ============================== */
@@ -1268,9 +1269,10 @@ export const binTossRev2Game: ArcadeGame<BinTossState, ArcadeInputEvent | null> 
 export const binTossRev3Game: ArcadeGame<BinTossState, ArcadeInputEvent | null> = { ...binTossGame, init: initRev3 };
 
 /** Takes puzzle.binRev (and, from binRev 10, the deal's level); anything else is the original bin. */
-export function binTossGameFor(rev?: number | null, level?: string | null): ArcadeGame<BinTossState, ArcadeInputEvent | null> {
+export function binTossGameFor(rev?: number | null, level?: string | null, calls?: readonly number[] | null): ArcadeGame<BinTossState, ArcadeInputEvent | null> {
   // binRev 10 (Swish's comeback, 18 Dec 2026): the trick-shot game, its own sim (swish10.ts), at the deal's level.
-  if ((rev ?? 0) >= BINTOSS_REV_COMEBACK) return swishGame(swLevelOf(level));
+  // binRev 11 (the agreed gameplay, 22 Dec 2026): the same sim with the deal's stamped calls.
+  if ((rev ?? 0) >= BINTOSS_REV_COMEBACK) return swishGame(swLevelOf(level), rev!, calls ?? undefined);
   if (rev === BINTOSS_REV_STD) return binTossStdGame;
   if (rev === BINTOSS_REV_SMALL_FAR) return binTossSmallFarGame;
   if (rev === BINTOSS_REV_EXPAND) return binTossExpandGame;

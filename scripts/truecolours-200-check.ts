@@ -12,10 +12,13 @@
  */
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
+import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { TC_CARDS, TC_FIRST_MS, TC_FLIP_MS, TC_LOCK_MS, TRUE_COLOURS_LEVELS, TRUE_COLOURS_LEVEL_RULES, encodeTrueColours, tcAnswers, type TrueColoursPuzzleData, type TrueColoursTap } from "../src/lib/duel/trueColours";
 import type { PuzzleData } from "../src/lib/duel/types";
 
+// trueColoursRev 1's own check: its rounds are dealt from the era before trueColoursRev 2 (truecolours-agreed-check).
+pinSpeedPreAgreed(true);
 const FULL = process.env["CHECKS_FULL"] === "1";
 const SEEDS = FULL ? 600 : 60;
 let passed = 0;

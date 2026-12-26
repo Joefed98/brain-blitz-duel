@@ -12,69 +12,83 @@ import { bandCurve, bandHelp, type BandCurve, type BandHelpWords } from "./score
 import { roundMaxFor } from "../duel/roundMax";
 import { BT_V9_BAND_CURVE, BT_REV_OC, BT_REV_STRICT } from "./ballTrack";
 import { LANDING_REV, LL_BAND_CURVE, LL_STD_SPEC } from "./landing";
-import { FLIP_REV_STRICT, FLIP_V13_BAND_CURVE } from "./flip";
-import { INK_REV_RIBBON, INK_REV_STRICT, INK_V13_BAND_CURVE } from "./inkBridge";
-import { MATCHUP_REV_OVERCHARGE, MATCHUP_REV_STRICT, MATCHUP_V14_BAND_CURVE } from "./matchup";
-import { BUB_REV_LAGOON, BUB_REV_STRICT, BUB_V12_BAND_CURVE, BUB_V15_STD_SPEC } from "./bubble";
-import { WAV_REV_STRICT, WAV_REV_RETRO, WAV_V18_BAND_CURVE } from "./wavefront";
-import { CROSS_REV_FAST, CROSS_REV_STRICT, CROSS_V16_BAND_CURVE } from "./cross";
-import { MINES_REV_NORMAL, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
-import { MAHJONG_REV_TURTLE, MAHJONG_TURTLE_SPEC, MAHJONG_V1_BAND_CURVE } from "./mahjong";
-import { RALLY_REV_PLACE, RALLY_REV_STRICT, RALLY_STD_SPEC_V16, RALLY_V16_BAND_CURVE } from "./rally";
-import { SNAKE_REV_OVERCHARGE, SNAKE_REV_STRICT, SNAKE_V16_BAND_CURVE } from "./snake";
+import { FLIP_REV_STRICT } from "./flip";
+import { CAVE_STD_SPEC, FLIP_REV_CAVE } from "./flipCave";
+import { INK_REV_FLEX, INK_REV_STRICT, INK_V13_BAND_CURVE } from "./inkBridge";
+import { INK_V19_STD } from "./inkFlex";
+import { MATCHUP_REV_REFILL, MATCHUP_REV_STRICT, MATCHUP_V16_BAND_CURVE } from "./matchup";
+import { BUB_REV_ROOTS, BUB_REV_STRICT, BUB_V16_BAND_CURVE, BUB_V16_STD_SPEC } from "./bubble";
+import { WAV_REV_STRICT } from "./wavefront";
+import { FLEET_STD, WAV_REV_FLEET, WAV_V19_BAND_CURVE } from "./wavefrontFleet";
+import { CROSS_REV_STRICT } from "./cross";
+import { CROSS_CARGO_STD, CROSS_REV_CARGO, CROSS_V18_BAND_CURVE } from "./crossCargo";
+import { MINES_REV_NORMAL_ACC, MINES_STD_SPEC_ACC, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
+import { MAHJONG_BRIDGE_CURVE, MAHJONG_BRIDGE_SPEC, MAHJONG_REV_BRIDGES, MAHJONG_TURTLE_SPEC } from "./mahjong";
+import { RALLY_REV_STRICT } from "./rally";
+import { RALLY_V17_BAND_CURVE, RALLY_ATTACK_STD, RALLY_REV_ATTACK } from "./rallyAttack";
+import { SNAKE_REV_STRICT } from "./snake";
+import { SNAKE_LOOPS_STD_SPEC, SNAKE_REV_LOOPS, SNAKE_V18_BAND_CURVE } from "./snakeLoops";
 import { BINTOSS_REV_STRICT } from "./binToss";
-import { BINTOSS_REV_COMEBACK, SW_BAND_CURVE, SW_STD_SPEC } from "./swish10";
+import { BINTOSS_REV_FLICK, SW11_BAND_CURVE, SW12_STD_SPEC } from "./swish10";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
-import { SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V14, SKYLINE_V12_BAND_CURVE } from "./skyline";
-import { HOVER_REV_ZOOM, HOVER_REV_STRICT, HOVER_V12_BAND_CURVE } from "./hover";
+import { SKYLINE_REV_PAIRS, SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V15, SKYLINE_V15_BAND_CURVE } from "./skyline";
+import { HOVER_REV_STRICT } from "./hover";
+import { HR_V16_BAND_CURVE, HOVER_RACE_STD_SPEC, HOVER_REV_RACE } from "./hoverRace";
 import { JUNC_REV_BAND, JUNC_BAND_CURVE } from "./junction";
-import { BRK_REV_SMOOTH, BRK_REV_STRICT, BRK_V13_BAND_CURVE } from "./breaker";
-import { TILT_REV_LEAN, TILT_REV_STRICT, TILT_V13_BAND_CURVE } from "./tilt";
-import { ORBIT_REV_STRICT, ORBIT_REV_CHASE } from "./orbit";
-import { ORBIT_V14_BAND_CURVE } from "./orbitRev3";
-import { BEAT_REV_STREAK25, BEAT_REV_STRICT, BEAT_STD_SPEC_V15, BEAT_V15_BAND_CURVE } from "./beat";
+import { BRK16_SPEC, BRK_V16_BAND_CURVE, BRK_REV_CHARGE, BRK_REV_STRICT } from "./breaker";
+import { TILT_REV_PLATES, TILT_REV_STRICT } from "./tilt";
+import { TILT_V15_BAND_CURVE, TILT_V15_STD } from "./tiltPlates";
+import { ORBIT_REV_CRAFT, ORBIT_REV_STRICT } from "./orbit";
+import { ORBIT_CRAFT_STD_SPEC, ORBIT_V20_BAND_CURVE } from "./orbitRace";
+import { BEAT_REV_STRICT } from "./beat";
+import { BEAT_REV_SONG, BEAT_SONG_STD, BEAT_V16_BAND_CURVE } from "./beatSong";
 import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice";
-import { SWING_REV_STRICT, SWING_V17_BAND_CURVE } from "./swing";
-import { BURST_REV_DIRECTIONAL, BURST_REV_STRICT, BURST_V10_BAND_CURVE } from "./burst";
+import { SWING_REV_STRICT } from "./swing";
+import { SWING_HERO_STD_SPEC, SWING_REV_HERO, SWING_V21_BAND_CURVE } from "./swingRace";
+import { BURST_REV_STRICT } from "./burst";
+import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_V18_BAND_CURVE } from "./burstFusion";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
-import { BULLSEYE_REV_COMEBACK, FP_BAND_CURVE, FP_STD_SPEC } from "./flight10";
-import { PIN_REV_OVERCHARGE, PIN_STD_SPEC_V10, PIN_V9_BAND_CURVE } from "./pinball4";
+import { BULLSEYE_REV_SETS, FP11_BAND_CURVE, FP11_STD_SPEC } from "./flight10";
+import { PIN_CALL_STD_V13, PIN_REV_PLUNGER, PIN_V11_BAND_CURVE } from "./pinballCalls";
 import { PIN_REV_STRICT } from "./pinball";
-import { HOMERUN_REV_7, HOMERUN_STD_SPEC_V7, HOMERUN_V7_BAND_CURVE } from "./homerun";
-import { FREEKICK_REV_8, FREEKICK_V8_BAND_CURVE, FREEKICK_V8_STD_SPEC } from "./freekickV8";
-import { BASTION_REV_BIG, BASTION_STD_SPEC_V7, BASTION_V5_BAND_CURVE } from "./bastionTank";
+import { HOMERUN_REV_9, HOMERUN_STD_SPEC_V9, HOMERUN_V8_BAND_CURVE } from "./homerun";
+import { FREEKICK_REV_10, FREEKICK_V9_BAND_CURVE, FREEKICK_V10_STD_SPEC } from "./freekickV8";
+import { BASTION_REV_VALLEY, BASTION_STD_SPEC_V8 } from "./bastionValley";
 import { HOMERUN_REV_DEALT, HOMERUN_STD_SPEC_DEALT, HOMERUN_V5_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from "./freekick";
-import { RACING_REV_DEALT, RACING_V3_BAND_CURVE, RACING_V5_STD_SPEC } from "./racing";
+import { RACING_REV_DEALT, RACING_V6_STD_SPEC } from "./racing";
 import { dealPinned } from "../duel/dealEra";
-import { FC_REV, FC_STD_SPEC_V6, FC_STD_SPEC, FC_TABLE_CURVE } from "./cards/freecell";
-import { TP_OC_STD_SPEC, TP_REV_STOCK, TP_STOCK_SPEC, TP_TABLE_CURVE } from "./cards/tripeaks";
+import { logicDec22Live } from "../duel/logicDec22/live";
+import { FC_STD_SPEC_V6, FC_STD_SPEC, FC_REV_COSTS, FC_STD_SPEC_V8 } from "./cards/freecell";
+import { TP_OC_STD_SPEC, TP_STOCK_SPEC, SUMMIT_BAND_CURVE, SUMMIT_STD_SPEC, TP_REV_PARK } from "./cards/tripeaks";
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
-import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
-import { BLOCKFALL_REV_CHAIN, BF_CHAIN_SPEC, BF_V2_BAND_CURVE } from "./blockfall";
-import { STORM_REV, STORM_STD_SPEC } from "./storm";
-import { BANK_REV, CHARGEBANK_STD_SPEC } from "./chargebank";
-import { CIRCUIT_REV, CIRCUIT_STD_SPEC } from "./circuit";
-import { DIVIDE_REV, DIVIDE_STD_SPEC } from "./divide";
+import { FH_STD_SPEC } from "./cards/fiveHands";
+import { FH_REV_DRAFT, FH_STD_SPEC_V5 } from "./cards/fiveHandsDraft";
+import { BF_CASCADE_SPEC, BLOCKFALL_REV_CASCADE } from "./blockfall";
+import { STORM_REV_SURVIVAL, STORM_STD_SPEC_V2 } from "./storm";
+import { BANK_REV_DEALT, CHARGEBANK_STD_SPEC_V2 } from "./chargebank2";
+import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V2 } from "./circuit";
+import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
-import { SLIPSTREAM_REV, SLIPSTREAM_STD_SPEC } from "./slipstream";
-import { PUCKRUSH_REV_DEALT, PR_STD_SPEC, PR_BAND_CURVE } from "./puckrush";
-import { VERTIGO_REV_DEALT, VG_STD_SPEC, VG_BAND_CURVE } from "./vertigo";
-import { ALLEYROLL_REV_COMEBACK, AR3_BAND_CURVE, AR3_STD_SPEC } from "./ringer3";
-import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC } from "./swerve2";
-import { GOLDRUSH_REV, GOLDRUSH_STD_SPEC } from "./goldrush";
-import { TOUCHDOWN_REV, TOUCHDOWN_STD_SPEC } from "./touchdown";
-import { OUTPOST_REV_DEALT, OP_STD_SPEC, OP_BAND_CURVE } from "./outpost";
-import { MOON_GESTURE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
+import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V2_STD_SPEC } from "./slipstream";
+import { PUCKRUSH_REV_DEALT, PR_STD_SPEC_V3, PR_BAND_CURVE } from "./puckrush";
+import { VERTIGO_REV_DEALT, VG_STD_SPEC_DRAG, VG_RACE_CURVE } from "./vertigo";
+import { ALLEYROLL_REV_SUM, AR4_BAND_CURVE, AR4_STD_SPEC } from "./ringer3";
+import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC_V4 } from "./swerve2";
+import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
+import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
+import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
+import { OP_X_STD } from "./outpostCrossing";
+import { MOON_HERO_STD_SPEC, MOON_RACE_CURVE, MOON_REV_HERO } from "./moonRace";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
-import { RUMMY_REV, RUMMY_STD_SPEC } from "./cards/rummy";
-import { NIGHTSHIFT_STD_SPEC, SHIFT_REV } from "./nightshift";
+import { RUMMY_REV_PAR, RUMMY_STD_SPEC, RUMMY_STD_SPEC_V2 } from "./cards/rummy";
+import { NIGHTSHIFT_STD_SPEC_HEIST, SHIFT_REV_DEALT } from "./nightshift";
 import { MG_REV, MG_STD_SPEC, MG_V1_BAND_CURVE } from "./cards/muggins";
-import { MINIGOLF_REV_SIG, MINIGOLF_STD_SPEC_V5 } from "./minigolf";
-import { RC_REV, RC_STD_SPEC, RC_V1_BAND_CURVE } from "./reactor";
+import { MINIGOLF_REV_CLUB, MINIGOLF_STD_SPEC_V7 } from "./minigolf";
+import { RC_REV_DEALT, RC_STD_SPEC_V2, RC_V2_BAND_CURVE } from "./reactor";
 import { MINIGOLF_REV_D6, MINIGOLF_STD_SPEC_V4 } from "./minigolf";
 import { POOL_REV, POOL_STD_SPEC } from "./pool";
 import { CURLING_REV, CURLING_STD_SPEC } from "./curling";
@@ -116,78 +130,93 @@ export const LIVE_BANDS = {
   // wavRev 14 (the Retro overhaul, 15 Nov 2026): wavRev 13 plus the charged shot; the same parts.
   // wavRev 15 (stage 3, 16 Nov 2026): larger hit cells. wavRev 16 (D5, 22 Nov 2026): the wider formation; the same parts.
   // wavRev 17 (Overcharge, stage 12 O1, 3 Dec 2026): wavRev 16's play and lines, one seeded 8 s window of double core units.
-  wavefront: { field: "wavRev", rev: WAV_REV_RETRO, curve: WAV_V18_BAND_CURVE, strictRev: WAV_REV_STRICT },
+  // wavRev 19 (the gameplay build, 22 Dec 2026): the five waves 20/25/30/35/40; the bosses and speed add up to 50 more.
+  wavefront: { field: "wavRev", rev: WAV_REV_FLEET, curve: WAV_V19_BAND_CURVE, strictRev: WAV_REV_STRICT, std: FLEET_STD },
   // flipRev 11 (3 Nov 2026): the core's straight line (clean half seconds → 100; a saved crash costs 20 s); perfect landings,
   // double flips and the flow streak up to 100 more. flipRev 10: half seconds survived → 150 (FLIP_V10_BAND_CURVE).
   // flipRev 12 (3 Nov 2026): flipRev 11's game and core line, dealt from the proved courses.
   // flipRev 13 (15 Nov 2026, the Action overhaul): grace (no crash ends the run, each costs 10 s); the core full at 55 s.
-  flip: { field: "flipRev", rev: 15, curve: FLIP_V13_BAND_CURVE, strictRev: FLIP_REV_STRICT },
+  // flipRev 16 (22 Dec 2026, docs/arcade-standard/flip.md "flipRev 16"): the cave of forty gates, 4 a clean one and 40 for gold.
+  flip: { field: "flipRev", rev: FLIP_REV_CAVE, curve: stdCoreCurve(CAVE_STD_SPEC), strictRev: FLIP_REV_STRICT, std: CAVE_STD_SPEC },
   // inkRev 14 (3 Nov 2026: inkRev 13's rules and parts with a bigger coin, clovers and birds; inkRev 13 before it, clovers,
   // ink par, more birds): levels on a straight line to 120; ink par, trick shots, clovers and speed add up to 80 more.
   // D6 (27 Nov 2026): inkRev 16, inkRev 15's world on each level's own figures (the levels line unchanged).
-  inkbridge: { field: "inkRev", rev: INK_REV_RIBBON, curve: INK_V13_BAND_CURVE, strictRev: INK_REV_STRICT },
+  // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026): 12 for each coin potted (0 → 120); ink efficiency and speed on top.
+  inkbridge: { field: "inkRev", rev: INK_REV_FLEX, curve: INK_V13_BAND_CURVE, strictRev: INK_REV_STRICT, std: INK_V19_STD },
   // matchupRev 12 (the arcade scoring standard, six goals and six treasures): the core's straight line (gems cleared, to
   // 108); treasure, goals, ice and big lines pay fixed amounts on top, to 200 (the help says so). matchupRev 11 before it.
   // matchupRev 13 (two-hit ice and levels): Normal's core line, matchupRev 12's (the help states Normal's figures).
   // matchupRev 14 (D6, 23 Nov 2026): Normal's parts full within the realistic elite's reach; its core line.
   // matchupRev 15 (Overcharge, 29 Nov 2026): matchupRev 14's play and lines, with one seeded 8 s window where gems count twice.
-  matchup: { field: "matchupRev", rev: MATCHUP_REV_OVERCHARGE, curve: MATCHUP_V14_BAND_CURVE, strictRev: MATCHUP_REV_STRICT },
+  // matchupRev 16 (planned refills, Stage 1, 22 Dec 2026): Normal's gems line (0 → 40); goals, chests and refills on top.
+  matchup: { field: "matchupRev", rev: MATCHUP_REV_REFILL, curve: MATCHUP_V16_BAND_CURVE, strictRev: MATCHUP_REV_STRICT },
   // bubbleRev 11 (the arcade scoring standard): the core's straight line; the spec lists every part.
   // bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026): bubbleRev 12's play and lines, one seeded 8 s window of double bubbles.
-  bubble: { field: "bubbleRev", rev: BUB_REV_LAGOON, curve: BUB_V12_BAND_CURVE, strictRev: BUB_REV_STRICT, std: BUB_V15_STD_SPEC },
+  // bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026): the share of the reef's own bubbles (0 → 120); chests and shots on top.
+  bubble: { field: "bubbleRev", rev: BUB_REV_ROOTS, curve: BUB_V16_BAND_CURVE, strictRev: BUB_REV_STRICT, std: BUB_V16_STD_SPEC },
   // crossRev 11 (3 Nov 2026): no coins; the core 150 on a straight line, full at 76 units; the no-stop streak 40 and close
   // calls 10 (the help says so); a hit costs 15. crossRev 10: 150 at 92 units (CROSS_V10_BAND_CURVE), coins and a clean streak.
   // crossRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): crossRev 13's Normal and 14's levels, one seeded 8 s window of double rows.
-  cross: { field: "crossRev", rev: CROSS_REV_FAST, curve: CROSS_V16_BAND_CURVE, strictRev: CROSS_REV_STRICT },
+  // crossRev 18 (the cargo run, 22 Dec 2026): 20 a delivery; decks, damage-free deliveries and speed add up to 100 more.
+  cross: { field: "crossRev", rev: CROSS_REV_CARGO, curve: CROSS_V18_BAND_CURVE, strictRev: CROSS_REV_STRICT, std: CROSS_CARGO_STD },
   // rallyRev 12 (the arcade scoring standard): gold-ball hits on a straight line, pads and gold targets fixed.
   // rallyRev 13 (the Retro overhaul, 15 Nov 2026): two lives; gold hits 130 + pads 30 + targets 30 + spin shots 10.
   // rallyRev 14 (D5's ladder, 23 Nov 2026): rallyRev 13's play; the lines lowered to the realistic elite's (rally.ts RALLY_V14_LINES).
   // rallyRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): rallyRev 14's play and lines, one seeded 8 s window of double gold-ball hits.
   // rallyRev 16 (the Retro redesign, 18 Dec 2026): every return placed (corner 3, pad 2, elsewhere 1, gold target 5 more) to 150, best streak 50.
-  rally: { field: "rallyRev", rev: RALLY_REV_PLACE, curve: RALLY_V16_BAND_CURVE, strictRev: RALLY_REV_STRICT, std: RALLY_STD_SPEC_V16 },
+  // rallyRev 17 (the gameplay build, 22 Dec 2026): finishes 80, gold returns 50, setups 40, blue returns 30.
+  rally: { field: "rallyRev", rev: RALLY_REV_ATTACK, curve: RALLY_V17_BAND_CURVE, strictRev: RALLY_REV_STRICT, std: RALLY_ATTACK_STD },
   // snakeRev 12 (1 Nov 2026): the core's straight line to 120 at 20 core stars (a gold star counts 2); gold stars, combos, lane rides
   // and warp stars pay up to 80 more (the help says so). snakeRev 11: 120 at 27 stars (SNAKE_V11_BAND_CURVE).
   // snakeRev 13 (the Retro overhaul, 15 Nov 2026): wrap-around edges; the core full at 36 core stars.
   // snakeRev 16 (D5's ladder, 23 Nov 2026): snakeRev 15's play and core line; the feature lines lowered (snake.ts SNAKE_V16_LINES).
   // snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026): snakeRev 16's play and lines, with one seeded 8 s window where core stars count twice.
-  snake: { field: "snakeRev", rev: SNAKE_REV_OVERCHARGE, curve: SNAKE_V16_BAND_CURVE, strictRev: SNAKE_REV_STRICT },
-  // Swish's comeback (binRev 10, 18 Dec 2026): trick shots off items, called shots and levels; four parts.
-  bintoss: { field: "binRev", rev: BINTOSS_REV_COMEBACK, curve: SW_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: SW_STD_SPEC },
+  // snakeRev 18 (22 Dec 2026, the bright tail and its loops): stars 140, gold stars 40, enclosed stars 20.
+  snake: { field: "snakeRev", rev: SNAKE_REV_LOOPS, curve: SNAKE_V18_BAND_CURVE, strictRev: SNAKE_REV_STRICT, std: SNAKE_LOOPS_STD_SPEC },
+  // Swish (binRev 11, 22 Dec 2026, the agreed gameplay): each basket pays for its route; one part.
+  bintoss: { field: "binRev", rev: BINTOSS_REV_FLICK, curve: SW11_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: SW12_STD_SPEC },
   snip: { field: "snipRev", rev: SNIP_REV_EXPAND, curve: SNIP_V11_BAND_CURVE, strictRev: SNIP_REV_STRICT },
   // hoverRev 10 (the arcade scoring standard): the core, barriers on one straight line to 120; the features add 80 (the help says so).
   // hoverRev 12 (D5, 23 Nov 2026): the same five parts on fitted lines; the core full at HOVER_V12_FIT.coreAt barriers.
   // hoverRev 13 (Overcharge, stage 12 O1, 3 Dec 2026): hoverRev 12's play and lines, one seeded 8 s window of double barriers.
-  hover: { field: "hoverRev", rev: HOVER_REV_ZOOM, curve: HOVER_V12_BAND_CURVE, strictRev: HOVER_REV_STRICT },
+  // hoverRev 16 (22 Dec 2026, the flight race): the distance 150, the time 50.
+  hover: { field: "hoverRev", rev: HOVER_REV_RACE, curve: HR_V16_BAND_CURVE, strictRev: HOVER_REV_STRICT, std: HOVER_RACE_STD_SPEC },
   // skylineRev 9 (the arcade scoring standard): floors on a straight line to 140, then perfect drops, the streak and gold.
   // skylineRev 11 (15 Nov 2026, the Action overhaul): lives and the wide-block rescue; the same parts.
   // skylineRev 12 (22–23 Nov 2026, D5): skylineRev 11's play on Normal; floors full at 45 (140), perfect drops at 24, the
   // perfect streak at 5 in a row and gold blocks at 2 of the 5; the block-width ladder at the other levels (own lines).
   // skylineRev 13 (Overcharge, 29 Nov 2026): skylineRev 12's play and lines, with one seeded 8 s window where floors count twice.
-  skyline: { field: "skylineRev", rev: 14, curve: SKYLINE_V12_BAND_CURVE, strictRev: SKYLINE_REV_STRICT, std: SKYLINE_STD_SPEC_V14 },
+  // skylineRev 15 (22 Dec 2026): the pairs of floors; five points a floor, 200 at 40.
+  skyline: { field: "skylineRev", rev: SKYLINE_REV_PAIRS, curve: SKYLINE_V15_BAND_CURVE, strictRev: SKYLINE_REV_STRICT, std: SKYLINE_STD_SPEC_V15 },
   junction: { field: "junctionRev", rev: JUNC_REV_BAND, curve: JUNC_BAND_CURVE },
   // brkRev 11 (the arcade scoring standard): the bricks' straight line to 140; clear 10, speed 20 and gold 30 on top (the help says so).
   // brkRev 12 (the Retro overhaul, 15 Nov 2026): the 9-row wall, its core on the board's 81 bricks.
   // brkRev 13 (D5's ladder, 23 Nov 2026): brkRev 12's play, the core full at 79 of the 81 bricks, gold 15 each, speed full by 80 s.
   // brkRev 14 (Overcharge, 29 Nov 2026): brkRev 13's play and lines, with one seeded 8 s window where bricks count twice.
-  breaker: { field: "brkRev", rev: BRK_REV_SMOOTH, curve: BRK_V13_BAND_CURVE, strictRev: BRK_REV_STRICT },
+  // brkRev 16 (22 Dec 2026, the gameplay record): the hits taken out of the wall 180, the clear 10, speed 10.
+  breaker: { field: "brkRev", rev: BRK_REV_CHARGE, curve: BRK_V16_BAND_CURVE, strictRev: BRK_REV_STRICT, std: BRK16_SPEC },
   // tiltRev 10 (the arcade scoring standard): the core's straight line (35 a maze, to 140); finish, speed and gold stars add up to 60 (the help says so).
   // tiltRev 11 (3 Nov 2026): no gold stars; the core's straight line (35 a maze, to 140, up to 20 of a maze for
   // progress); par 24, a clean run 12 and speed 24 add up to 60 more (the help says so).
   // tiltRev 12 (3 Nov 2026): tiltRev 11's parts and straight line (35 a maze, to 140) with bigger marbles and keys.
   // tiltRev 13 (22 Nov 2026, the scoring review's I8): Normal deals tiltRev 12's first three mazes, each part over three
   // (the core's straight line 46⅔ a maze, to 140), speed full by 55 s.
-  tilt: { field: "tiltRev", rev: TILT_REV_LEAN, curve: TILT_V13_BAND_CURVE, strictRev: TILT_REV_STRICT },
+  // tiltRev 15 (pressure plates, 22 Dec 2026): mazes whole and part 170 on a straight line, par times 30 on top.
+  tilt: { field: "tiltRev", rev: TILT_REV_PLATES, curve: TILT_V15_BAND_CURVE, strictRev: TILT_REV_STRICT, std: TILT_V15_STD },
   // orbitRev 13 (the arcade scoring standard): planets on a straight line to 130; speed and features pay up to 70 more.
   // orbitRev 14 (the fuel meter): the same parts and straight line on the fuel bank's zigzag courses.
   // orbitRev 17 (22 Nov 2026, D5 item H4): orbitRev 16's play and parts; a lost flight ends at once.
   // orbitRev 18 (Overcharge, stage 12 O3, 4 Dec 2026): orbitRev 17's play and lines, one seeded 8 s window of double planets.
-  orbit: { field: "orbitRev", rev: ORBIT_REV_CHASE, curve: ORBIT_V14_BAND_CURVE, strictRev: ORBIT_REV_STRICT },
+  // orbitRev 20 (22 Dec 2026): the race to the sun, Course 150 and Speed 50.
+  // orbitRev 21 (24 Dec 2026, the bigger craft): orbitRev 20's race and parts.
+  orbit: { field: "orbitRev", rev: ORBIT_REV_CRAFT, curve: ORBIT_V20_BAND_CURVE, strictRev: ORBIT_REV_STRICT, std: ORBIT_CRAFT_STD_SPEC },
   // beatRev 11 (the arcade scoring standard): beatRev 10's play; accuracy on a straight line to 130, four fixed features.
   // beatRev 12 (the Retro overhaul, 15 Nov 2026): beatRev 11 with a missed note scoring 0 rather than −2.
   // beatRev 13 (D5's ladder, 23 Nov 2026): beatRev 12's play at Normal; golden notes full at 5 in 9, the streak at 70 % of the notes.
   // beatRev 14 (Overcharge, stage 12 O2, 4 Dec 2026): beatRev 13's play and lines, one seeded 8 s window of double judged notes.
   // beatRev 15 (the Retro redesign, 18 Dec 2026): beatRev 14's play and lines; the Perfect streak worth 25, accuracy 120.
-  beat: { field: "beatRev", rev: BEAT_REV_STREAK25, curve: BEAT_V15_BAND_CURVE, strictRev: BEAT_REV_STRICT, std: BEAT_STD_SPEC_V15 },
+  // beatRev 16 (the gameplay build, 22 Dec 2026): the shared notes on a straight line to 150, five choices up to 50 more.
+  beat: { field: "beatRev", rev: BEAT_REV_SONG, curve: BEAT_V16_BAND_CURVE, strictRev: BEAT_REV_STRICT, std: BEAT_SONG_STD },
   // sliceRev 11 (the arcade scoring standard): the core's straight line to 120; combo, golden fruit, tickets and dodges pay up to 80 more.
   // sliceRev 12 (3 Nov 2026): bigger food; the core's straight line from half the food thrown to 120.
   slice: { field: "sliceRev", rev: SLICE_REV_LINE, curve: SLICE_V13_BAND_CURVE, strictRev: SLICE_REV_STRICT },
@@ -195,102 +224,121 @@ export const LIVE_BANDS = {
   // burstRev 12 (the Retro overhaul, 15 Nov 2026): burstRev 11 with the wave-clear bonus running out at 3× the quick time.
   // burstRev 13 (15 Nov 2026): bigger atoms; burstRev 14 (D5, 22 Nov 2026): the middle atoms, the same parts.
   // burstRev 15 (Overcharge, stage 12 O1, 3 Dec 2026): burstRev 14's play and lines, one seeded 8 s window of double atoms.
-  burst: { field: "burstRev", rev: BURST_REV_DIRECTIONAL, curve: BURST_V10_BAND_CURVE, strictRev: BURST_REV_STRICT },
+  // burstRev 18 (the gameplay build, 22 Dec 2026): the five waves 20/25/30/35/40; clear speed and accuracy add up to 50 more.
+  burst: { field: "burstRev", rev: BURST_REV_FUSION, curve: BURST_V18_BAND_CURVE, strictRev: BURST_REV_STRICT, std: BURST_FUSION_STD },
   // swingRev 17 (the sliding hooks and the clean-swing streak, 90 s): the course's straight line to 140, full at SWING_V17_FULL
   // per mille; pars, gates and the streak pay up to 60 more (the help says so).
   // swingRev 19 (D5, 23 Nov 2026, the ladder): swingRev 18 at every level with the pterodactyl's chase as the levels'
   // lever and Normal's pars a little later; Normal's course line is unchanged (full at SWING_V17_FULL).
-  swing: { field: "swingRev", rev: 20, curve: SWING_V17_BAND_CURVE, strictRev: SWING_REV_STRICT },
+  // swingRev 21 (22 Dec 2026): the race through the jungle, Course 150 and Speed 50.
+  // swingRev 22 (24 Dec 2026): the bigger Captain, the same race and parts.
+  swing: { field: "swingRev", rev: SWING_REV_HERO, curve: SWING_V21_BAND_CURVE, strictRev: SWING_REV_STRICT, std: SWING_HERO_STD_SPEC },
   // bullRev 9 (the arcade scoring standard, docs/arcade-standard/bullseye.md): the dart total on a straight line, plus the
   // bull streak and dead-centre darts.
   // Flightpath's comeback (bullRev 10, 18 Dec 2026): archery, 12 arrows in 4 ends; arrow total, inner tens, hoops, calm ends.
-  bullseye: { field: "bullRev", rev: BULLSEYE_REV_COMEBACK, curve: FP_BAND_CURVE, strictRev: BULLSEYE_REV_STRICT, std: FP_STD_SPEC },
+  bullseye: { field: "bullRev", rev: BULLSEYE_REV_SETS, curve: FP11_BAND_CURVE, strictRev: BULLSEYE_REV_STRICT, std: FP11_STD_SPEC },
   // pinRev 6 (29 Oct 2026): the arcade scoring standard (table points on a straight line to 130, four features to 70).
   // pinRev 7 (the Retro overhaul, 15 Nov 2026): pinRev 6 with one J-O-U-L-Z set filling its part.
   // pinRev 9 (D5's ladder, 23 Nov 2026): pinRev 8's play, table points full at 56,000, jackpots 8 each, ramp combos 8 each.
   // pinRev 10 (Overcharge, stage 12 O2, 4 Dec 2026): pinRev 9's play and lines, one seeded 8 s window of double table points.
-  pinball: { field: "pinRev", rev: PIN_REV_OVERCHARGE, curve: PIN_V9_BAND_CURVE, strictRev: PIN_REV_STRICT, std: PIN_STD_SPEC_V10 },
+  // pinRev 11 (the gameplay build, 22 Dec 2026): the general table 40; the other seven objectives add up to 160 more.
+  // pinRev 13 (23 Dec 2026): pinRev 11's rules and parts on pinRev 12's taller table, launched by a plunger.
+  pinball: { field: "pinRev", rev: PIN_REV_PLUNGER, curve: PIN_V11_BAND_CURVE, strictRev: PIN_REV_STRICT, std: PIN_CALL_STD_V13 },
   // Cards & Board (30 Oct 2026), on the arcade scoring standard from their first revision: the core's straight line
   // (Minesweeper in per mille of the safe squares beyond the opening, Mahjong in pairs) and fixed features to 200.
   // minesRev 2 (13 Nov 2026): 20 mines, the same straight core line.
+  // minesRev 9 (22 Dec 2026): Normal on the accuracy score, minesRev 3's board (the curve is
+  // display only: uncleared, the share pays up to 120).
   // minesRev 3 (15 Nov 2026, the Logic overhaul's levels): the gentler Normal, 16 mines; today's minesRev 2 is Hard.
-  minesweeper: { field: "minesRev", rev: MINES_REV_NORMAL, curve: MINES_V1_BAND_CURVE, std: MINES_STD_SPEC_V3, born: true },
+  minesweeper: { field: "minesRev", rev: MINES_REV_NORMAL_ACC, curve: MINES_V1_BAND_CURVE, std: MINES_STD_SPEC_ACC, born: true },
   // mahjongRev 4 (Overcharge, stage 12 O4, 4 Dec 2026): mahjongRev 2's play and lines, one seeded 8 s window of double pairs.
-  mahjong: { field: "mahjongRev", rev: MAHJONG_REV_TURTLE, curve: MAHJONG_V1_BAND_CURVE, std: MAHJONG_TURTLE_SPEC, born: true },
-  // Landing Lights (Dec 2026), an Attention game on the arcade engine, born on the standard (landingRev 1): Landings 120 on
+  // mahjongRev 6 (22 Dec 2026, docs/gameplay/games/mahjong.md): pairs 160, speed 40; no Shuffle, no Overcharge.
+  mahjong: { field: "mahjongRev", rev: MAHJONG_REV_BRIDGES, curve: MAHJONG_BRIDGE_CURVE, std: MAHJONG_BRIDGE_SPEC, born: true },
+  // Landing Lights (Dec 2026), an Attention game on the arcade engine, born on the standard (landingRev 1; landingRev 2 on 22 Dec 2026): Landings 120 on
   // a straight line to the level's goal (Normal 26), Survive 50, Clean 30.
   landing: { field: "landingRev", rev: LANDING_REV, curve: LL_BAND_CURVE, std: LL_STD_SPEC, born: true },
   // The Sports group (30 Oct 2026), born on the arcade scoring standard (rev 1; no earlier band revision).
   // Home Run deals homerunRev 3 since 1 Nov 2026 (the swing choice and the pitcher's tell; core full at 460 ft a pitch).
   // homerunRev 5 / freekickRev 5 since 15 Nov 2026 (the innings; the layered kick): runs 100 (straight to 18) and goals 120.
   // homerunRev 7 since 18 Dec 2026 (comebacks build 2): runs 100 (straight to 10), home runs 30, gap hits 30, balls taken 20, perfect hits 20.
-  homerun: { field: "homerunRev", rev: HOMERUN_REV_7, curve: HOMERUN_V7_BAND_CURVE, std: HOMERUN_STD_SPEC_V7, born: true },
+  homerun: { field: "homerunRev", rev: HOMERUN_REV_9, curve: HOMERUN_V8_BAND_CURVE, std: HOMERUN_STD_SPEC_V9, born: true },
   // freekickRev 8 since 18 Dec 2026 (comebacks build 2): goals 100 (straight to 8), top bins 40, under the wall 20, pass 25, five in a row 15.
-  freekick: { field: "freekickRev", rev: FREEKICK_REV_8, curve: FREEKICK_V8_BAND_CURVE, std: FREEKICK_V8_STD_SPEC, born: true },
+  freekick: { field: "freekickRev", rev: FREEKICK_REV_10, curve: FREEKICK_V9_BAND_CURVE, std: FREEKICK_V10_STD_SPEC, born: true },
   // Apex deals racingRev 4 since 15 Nov 2026 (three named circuits; pace against each circuit's par).
   // D6 (23 Nov 2026): racingRev 5, rev 4's play on the realistic elite's par pace and four clean sectors.
-  racing: { field: "racingRev", rev: RACING_REV_DEALT, curve: RACING_V3_BAND_CURVE, std: RACING_V5_STD_SPEC, born: true },
+  // 22 Dec 2026: racingRev 6, the race and its finish time (150 + 50).
+  racing: { field: "racingRev", rev: RACING_REV_DEALT, curve: stdCoreCurve(RACING_V6_STD_SPEC), std: RACING_V6_STD_SPEC, born: true },
   // Cards & Board (30 Oct 2026): born on the arcade scoring standard at revision 1.
   // freecellRev 4 (3 Nov 2026): the 40-card deal (Ace to 10), cards 60 + par 50 + speed 90.
   // freecellRev 5 (7 Nov 2026): cards 105 to all 40 home + par 50 + speed 45.
-  freecell: { field: "freecellRev", rev: FC_REV, curve: FC_TABLE_CURVE, std: FC_STD_SPEC, born: true },
+  // freecellRev 8 (22 Dec 2026): cards home 130 + efficiency 50 + speed 20.
+  freecell: { field: "freecellRev", rev: FC_REV_COSTS, curve: stdCoreCurve(FC_STD_SPEC_V8), std: FC_STD_SPEC_V8, born: true },
   // tripeaksRev 2 (3 Nov 2026): the stock par part, the parts re-fitted.
   // tripeaksRev 3 (7 Nov 2026): cards 105, speed 25 (half the speed moved onto the cards).
   // tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): tripeaksRev 4's play and lines, one seeded 8 s window of double cards.
-  tripeaks: { field: "tripeaksRev", rev: TP_REV_STOCK, curve: TP_TABLE_CURVE, std: TP_STOCK_SPEC, born: true },
+  // tripeaksRev 8 (22 Dec 2026, docs/gameplay/games/tripeaks.md): cards 140, longest run 30, stock par 30; no speed, no Overcharge.
+  tripeaks: { field: "tripeaksRev", rev: TP_REV_PARK, curve: SUMMIT_BAND_CURVE, std: SUMMIT_STD_SPEC, born: true },
   // pokerSquaresRev 2 (Full House, 31 Oct 2026): the core full at the elite median.
   pokersquares: { field: "pokerSquaresRev", rev: PS_REV, curve: PS_V2_BAND_CURVE, std: PS_STD_SPEC, born: true },
   // Five Hands (31 Oct 2026): born on the arcade scoring standard at revision 1.
   // fiveHandsRev 3 (3 Nov 2026): the flat hand table, the hand points summed, capped at 200 (not every deck reaches it).
   // fiveHandsRev 4 (22 Nov 2026, the scoring review's I2): rev 3's game, 200 at 112 hand points (the realistic elite's level).
-  fivehands: { field: "fiveHandsRev", rev: FH_REV, curve: FH_V4_BAND_CURVE, std: FH_STD_SPEC, born: true },
+  // fiveHandsRev 5 (22 Dec 2026): the draft; the complete hands' points themselves, capped at 200.
+  fivehands: { field: "fiveHandsRev", rev: FH_REV_DRAFT, curve: stdCoreCurve(FH_STD_SPEC_V5), std: FH_STD_SPEC_V5, born: true },
   // Ricochet (1 Nov 2026): the ninja wall-climb, born on the arcade scoring standard at ricoRev 2 (the old shaft never had a band revision).
   // Moon Climb (ricoRev 3, 3 Nov 2026): its own parts (height, flow, lantern rides, scrolls); ricoRev 4 (15 Nov 2026) the bigger ninja, ricoRev 5 (22 Nov 2026) the 30 × 60 one, the same parts.
   // ricoRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): ricoRev 5's play and lines, one seeded 8 s window of double metres.
-  ricochet: { field: "ricoRev", rev: 8, curve: MOON_V5_BAND_CURVE, std: MOON_GESTURE_STD_SPEC, born: true },
+  // ricoRev 9 (22 Dec 2026): the race to the summit, Climb 150 and Speed 50.
+  // ricoRev 10 (24 Dec 2026): the bigger Captain, the same race and parts.
+  ricochet: { field: "ricoRev", rev: MOON_REV_HERO, curve: MOON_RACE_CURVE, std: MOON_HERO_STD_SPEC, born: true },
   // Pyramid, Golf Solitaire and Muggins (1 Nov 2026): born on the arcade scoring standard.
   // pyramidRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): pyramidRev 4's play and lines, one seeded 8 s window of double cards.
   pyramid: { field: "pyramidRev", rev: PY_REV_OC, curve: PY_V2_BAND_CURVE, std: PY_OC_STD_SPEC, born: true },
   // Night Shift (Dec 2026): born on the arcade scoring standard at shiftRev 1.
-  nightshift: { field: "shiftRev", rev: SHIFT_REV, curve: stdCoreCurve(NIGHTSHIFT_STD_SPEC), std: NIGHTSHIFT_STD_SPEC, born: true },
+  nightshift: { field: "shiftRev", rev: SHIFT_REV_DEALT, curve: stdCoreCurve(NIGHTSHIFT_STD_SPEC_HEIST), std: NIGHTSHIFT_STD_SPEC_HEIST, born: true },
   golfsol: { field: "golfSolRev", rev: GS_REV, curve: GS_V1_BAND_CURVE, std: GS_STD_SPEC, born: true },
   // Rummy Rush (Dec 2026): born on the arcade scoring standard at rummyRev 1.
-  rummy: { field: "rummyRev", rev: RUMMY_REV, curve: stdCoreCurve(RUMMY_STD_SPEC), std: RUMMY_STD_SPEC, born: true },
+  // rummyRev 2 (22 Dec 2026): combined cards 140 (20 each) and the deal's turn par 60.
+  rummy: { field: "rummyRev", rev: RUMMY_REV_PAR, curve: stdCoreCurve(RUMMY_STD_SPEC_V2), std: RUMMY_STD_SPEC_V2, born: true },
   muggins: { field: "mugginsRev", rev: MG_REV, curve: MG_V1_BAND_CURVE, std: MG_STD_SPEC, born: true },
   // The Reactor (Action, 19 Dec 2026): born on the arcade scoring standard at reactorRev 1.
-  reactor: { field: "reactorRev", rev: RC_REV, curve: RC_V1_BAND_CURVE, std: RC_STD_SPEC, born: true },
+  reactor: { field: "reactorRev", rev: RC_REV_DEALT, curve: RC_V2_BAND_CURVE, std: RC_STD_SPEC_V2, born: true },
   // The Sports group (30 Oct 2026): on the arcade scoring standard from their first stamp (the core's straight line, the spec's parts).
   // golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026): the same four parts on the hole bank.
   // D6 (27 Nov 2026): golfRev 4, golfRev 3's holes on each level's own figures.
-  minigolf: { field: "golfRev", rev: MINIGOLF_REV_SIG, curve: stdCoreCurve(MINIGOLF_STD_SPEC_V5), std: MINIGOLF_STD_SPEC_V5, born: true },
+  minigolf: { field: "golfRev", rev: MINIGOLF_REV_CLUB, curve: stdCoreCurve(MINIGOLF_STD_SPEC_V7), std: MINIGOLF_STD_SPEC_V7, born: true },
   pool: { field: "poolRev", rev: POOL_REV, curve: stdCoreCurve(POOL_STD_SPEC), std: POOL_STD_SPEC, born: true },
   curling: { field: "curlRev", rev: CURLING_REV, curve: stdCoreCurve(CURLING_STD_SPEC), std: CURLING_STD_SPEC, born: true },
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the arcade scoring standard at revision 1.
   // Blockzone (blockfallRev 2, 3 Nov 2026): 90 s, no hold, its own parts (lines, pieces, multi-line clears, low stack).
   // blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026): Blockzone's play and lines at every level, with one seeded 8 s
   // window where lines count twice.
-  blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_CHAIN, curve: BF_V2_BAND_CURVE, std: BF_CHAIN_SPEC, born: true },
+  // blockfallRev 6 (22 Dec 2026): one part, the rows cleared.
+  blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_CASCADE, curve: stdCoreCurve(BF_CASCADE_SPEC), std: BF_CASCADE_SPEC, born: true },
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
-  // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
+  // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40);
+  // downhillRev 2 since 22 Dec 2026 (the race: course 150, time 50); 3 since 23 Dec 2026 (the long mountain, the same parts).
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
-  // Slipstream (Sports, Dec 2026): born on the arcade scoring standard at slipstreamRev 1 (rivals beaten 100, slipstream 40,
-  // slingshots 30, speed 30).
-  slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV, curve: stdCoreCurve(SLIPSTREAM_STD_SPEC), std: SLIPSTREAM_STD_SPEC, born: true },
-  // Puck Rush (puckRev 1, Dec 2026): born on the arcade scoring standard, four parts at every level.
-  puckrush: { field: "puckRev", rev: PUCKRUSH_REV_DEALT, curve: PR_BAND_CURVE, std: PR_STD_SPEC, born: true },
-  // Vertigo (vertigoRev 1, Dec 2026): born on the arcade scoring standard, three parts at every level.
-  vertigo: { field: "vertigoRev", rev: VERTIGO_REV_DEALT, curve: VG_BAND_CURVE, std: VG_STD_SPEC, born: true },
+  // Slipstream (slipstreamRev 2, 22 Dec 2026; born on the standard at slipstreamRev 1): the race 150, its finish time 50.
+  slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V2_STD_SPEC), std: SLIPSTREAM_V2_STD_SPEC, born: true },
+  // Puck Rush (puckRev 3, 23 Dec 2026; born on the standard at puckRev 1): goals, accuracy and speed at every level.
+  puckrush: { field: "puckRev", rev: PUCKRUSH_REV_DEALT, curve: PR_BAND_CURVE, std: PR_STD_SPEC_V3, born: true },
+  // Vertigo (Dec 2026): born on the arcade scoring standard; vertigoRev 2 (22 Dec 2026) is the race, Course 150 and Speed 50; vertigoRev 3 (23 Dec 2026) its drag from anywhere, scored the same.
+  vertigo: { field: "vertigoRev", rev: VERTIGO_REV_DEALT, curve: VG_RACE_CURVE, std: VG_STD_SPEC_DRAG, born: true },
   // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): spin, speed lanes, the turning ring with a called cup, banks; four parts.
-  alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_COMEBACK, curve: AR3_BAND_CURVE, std: AR3_STD_SPEC, born: true },
+  // alleyRollRev 4 (22 Dec 2026, the agreed gameplay): the board's values summed to 200, one part.
+  alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_SUM, curve: AR4_BAND_CURVE, std: AR4_STD_SPEC, born: true },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): born on the arcade standard (the unstamped lane runner had no band).
-  // swerveRev 3 (19 Dec 2026, the busy field) is the dealt stamp; its parts and curve are rev 2's.
-  swerve: { field: "swerveRev", rev: SWERVE_REV_LATEST, curve: SV_BAND_CURVE, std: SV_STD_SPEC, born: true },
+  // swerveRev 4 (22 Dec 2026, the Lance's own input and the final storm) is the dealt stamp: the same parts on SV4's targets.
+  swerve: { field: "swerveRev", rev: SWERVE_REV_LATEST, curve: SV_BAND_CURVE, std: SV_STD_SPEC_V4, born: true },
   // Gold Rush (Retro, Dec 2026): born on the arcade scoring standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
-  goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV, curve: stdCoreCurve(GOLDRUSH_STD_SPEC), std: GOLDRUSH_STD_SPEC, born: true },
+  // goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (the deep dig): banked value only, one part of 200.
+  goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV_DEEP, curve: stdCoreCurve(GOLDRUSH3_STD_SPEC), std: GOLDRUSH3_STD_SPEC, born: true },
   // Touchdown (Retro, Dec 2026): born on the arcade scoring standard at touchdownRev 1 (pads 120, soft 30, centre 30, fuel 20).
-  touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV, curve: stdCoreCurve(TOUCHDOWN_STD_SPEC), std: TOUCHDOWN_STD_SPEC, born: true },
-  // Outpost (outpostRev 1, Dec 2026): born on the arcade scoring standard, four parts at every level.
-  outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_BAND_CURVE, std: OP_STD_SPEC, born: true },
+  // touchdownRev 2 (22 Dec 2026): landings 100, precision 60, efficiency 20, speed 20.
+  touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV2, curve: stdCoreCurve(TOUCHDOWN2_STD_SPEC), std: TOUCHDOWN2_STD_SPEC, born: true },
+  // Outpost: born on the arcade scoring standard (outpostRev 1); outpostRev 2 (22 Dec 2026), The Crossing, three parts.
+  outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_X_BAND_CURVE, std: OP_X_STD, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence
   // shooter was born on the arcade scoring standard at bastionRev 2 (the original Bastion, unstamped, never had a score band).
   // bastionRev 4 (15 Nov 2026, the difficulty levels): a gentler game at Easy, Normal and Hard (bastionRev 3's game is
@@ -298,16 +346,19 @@ export const LIVE_BANDS = {
   // bastionRev 5 (D5's ladder, 23 Nov 2026): every level on rev 5, Normal bastionRev 4's Normal game with Weak spots full
   // at 27 hits (BT5_LEVELS); rooms deal Normal, whose spec this is.
   // bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): bastionRev 5's play and lines, one seeded 8 s window of double hit points.
-  // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): born on the arcade scoring standard at stormRev 1.
-  storm: { field: "stormRev", rev: STORM_REV, curve: stdCoreCurve(STORM_STD_SPEC), std: STORM_STD_SPEC, born: true },
+  // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): born on the arcade scoring standard at stormRev 1; stormRev 2 (22 Dec 2026) is the live one.
+  storm: { field: "stormRev", rev: STORM_REV_SURVIVAL, curve: stdCoreCurve(STORM_STD_SPEC_V2), std: STORM_STD_SPEC_V2, born: true },
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): born on the arcade scoring standard at bankRev 1.
-  chargebank: { field: "bankRev", rev: BANK_REV, curve: stdCoreCurve(CHARGEBANK_STD_SPEC), std: CHARGEBANK_STD_SPEC, born: true },
-  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): born on the arcade scoring standard at circuitRev 1.
-  circuit: { field: "circuitRev", rev: CIRCUIT_REV, curve: stdCoreCurve(CIRCUIT_STD_SPEC), std: CIRCUIT_STD_SPEC, born: true },
+  // bankRev 2 (22 Dec 2026): one part, energy secured, on a straight line to 200 at each deal's own target.
+  chargebank: { field: "bankRev", rev: BANK_REV_DEALT, curve: stdCoreCurve(CHARGEBANK_STD_SPEC_V2), std: CHARGEBANK_STD_SPEC_V2, born: true },
+  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): born on the arcade scoring standard at circuitRev 1;
+  // circuitRev 2 (22 Dec 2026): Fresh wire 150, no points for Overdrive.
+  circuit: { field: "circuitRev", rev: CIRCUIT_REV_DEALT, curve: stdCoreCurve(CIRCUIT_STD_SPEC_V2), std: CIRCUIT_STD_SPEC_V2, born: true },
   // bastionRev 7 (the Action redesign review, 18 Dec 2026): bastionRev 6's play, lines and window with the far tanks larger.
-  bastion: { field: "bastionRev", rev: BASTION_REV_BIG, curve: BASTION_V5_BAND_CURVE, std: BASTION_STD_SPEC_V7.normal, born: true },
+  // bastionRev 8 (22 Dec 2026, Joe's agreed gameplay): River Valley; armour and the base's health, rooms' Normal here.
+  bastion: { field: "bastionRev", rev: BASTION_REV_VALLEY, curve: stdCoreCurve(BASTION_STD_SPEC_V8.normal), std: BASTION_STD_SPEC_V8.normal, born: true },
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): born on the arcade scoring standard at divideRev 1.
-  divide: { field: "divideRev", rev: DIVIDE_REV, curve: stdCoreCurve(DIVIDE_STD_SPEC), std: DIVIDE_STD_SPEC, born: true },
+  divide: { field: "divideRev", rev: DIVIDE_REV_DEEP, curve: stdCoreCurve(DIVIDE_STD_SPEC_V2), std: DIVIDE_STD_SPEC_V2, born: true },
 } as const satisfies Record<string, LiveBand>;
 
 export type LiveBandGame = keyof typeof LIVE_BANDS;
@@ -333,6 +384,12 @@ export function liveStdHelp(game: LiveBandGame, lead = ""): string {
   const live: LiveBand = LIVE_BANDS[game];
   if (!live.std) throw new Error(`liveStdHelp: ${game} is not on the arcade scoring standard`);
   if (game === "freecell" && dealPinned("freecellPreTable")) return stdHelp(FC_STD_SPEC_V6, lead);
+  if (game === "freecell" && dealPinned("freecellPreCosts")) return stdHelp(FC_STD_SPEC, lead);
   if (game === "tripeaks" && (dealPinned("tripeaksPreTable") || dealPinned("tripeaksPreOvercharge"))) return stdHelp(TP_OC_STD_SPEC, lead);
+  if (game === "minesweeper" && !logicDec22Live()) return stdHelp(MINES_STD_SPEC_V3, lead);
+  if (game === "tripeaks" && dealPinned("tripeaksPrePark")) return stdHelp(TP_STOCK_SPEC, lead);
+  if (game === "mahjong" && dealPinned("mahjongPreBridges")) return stdHelp(MAHJONG_TURTLE_SPEC, lead);
+  if (game === "fivehands" && (dealPinned("fivehandsPreDraft") || dealPinned("fivehandsPre128"))) return stdHelp(FH_STD_SPEC, lead);
+  if (game === "rummy" && dealPinned("rummyPrePar")) return stdHelp(RUMMY_STD_SPEC, lead);
   return stdHelp(live.std, lead);
 }

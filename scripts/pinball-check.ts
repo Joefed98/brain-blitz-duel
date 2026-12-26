@@ -72,6 +72,7 @@ import { encodePinballRun, replayPinballRun } from "../src/lib/duel/pinball";
 import { ACTIVE_ARCADE_GAMES, RETIRED_ARCADE_GAMES } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { allTypesInCategory, isRetired, PREVIEW_PUZZLE_TYPES, typesInCategory } from "../src/lib/duel/registry";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { bot } from "./arcade-skill-bands/bots/pinball";
 import { Human, LEVELS, type SkillLevel } from "./arcade-skill-bands/human";
 import { roomSeed } from "./arcade-skill-bands/games";
@@ -411,7 +412,9 @@ let replayMs = 0;
   ok(typesInCategory("arcade").includes("pinball") && allTypesInCategory("arcade").includes("pinball"), "rooms deal Pinball; practice lists it");
   ok(!PREVIEW_PUZZLE_TYPES.includes("pinball"), "practice does not list Pinball under New (it is dealt)");
   ok(!RETIRED_ARCADE_GAMES.includes("pinball") && ACTIVE_ARCADE_GAMES.includes("pinball") && ACTIVE_ARCADE_GAMES.length === typesInCategory("arcade").length, "Pinball is in the active arcade list (with the two Cards & Board games, 30 Oct 2026)");
-  const puzzle = generatePuzzle("pinball") as any;
+  // pinRev 11, the gameplay build, 22 Dec 2026: rooms deal the calls (pinball11-check); this stamp's deal is pinned with pinballPreCalls.
+  const puzzle = withDealOptions({ pins: ["pinballPreCalls"] }, () => generatePuzzle("pinball")) as any;
+  ok((generatePuzzle("pinball") as any).pinRev === 13, "rooms deal pinRev 13");
   // pinRev 4 (E4, 25 Oct 2026): the taller table's expansion follows the score-bands pinRev 3 (e4-expansion-check); pinRev 5
   // (27 Oct 2026) plays it for 90 s (pinball-90-check); pinRev 6 (29 Oct 2026) scores pinRev 5's play on the arcade
   // scoring standard (pinball-standard-check).

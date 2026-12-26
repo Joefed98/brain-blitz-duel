@@ -1,6 +1,7 @@
 import type { Achieved } from "@/lib/finish/achieved";
 import type { ScoreParts } from "@/lib/duel/puzzleScoreRev";
 import type { ComponentType } from "react";
+import type { RoundEndDefinition } from "@/lib/roundEnd/types";
 import type { Level } from "@/lib/levels/levels";
 
 import type {
@@ -34,7 +35,7 @@ export type CheckWord = (
   found: string[],
   /** Word Hunt only: the traced path, re-walked on the server. */
   path?: number[],
-) => Promise<{ valid: boolean; points: number; word: string; reason?: string; bonus?: boolean; line?: { lengths: number[]; bonusAt: number } }>;
+) => Promise<{ valid: boolean; points: number; word: string; reason?: string; bonus?: boolean; line?: { lengths: number[]; bonusAt: number }; /** Nucleus wordsmithRev 8: nothing left to make. */ stuck?: boolean }>;
 
 /** Strikeout, Cryptogrid and Swapword: the server replays every move so far (null = no answer, e.g. round over). */
 export type CheckMoves = (moves: string) => Promise<MovesView | null>;
@@ -47,6 +48,8 @@ export interface PuzzleStageProps {
    * so a room update mid-round cannot reset them.
    */
   stateKey?: string;
+  /** This is a Practice round (a game may offer aids there that no other mode has). */
+  practice?: boolean;
   /** Server-synced timestamp the puzzle phase started on both phones. */
   phaseStartedAt: number;
   /** Read the same clock as phaseStartedAt between renders. Local for practice and recorded demos. */
@@ -145,4 +148,9 @@ export interface PuzzleDefinition {
    * answer on the reveal (the full puzzle, the miss headline). Display only; src/lib/finish/achieved.ts.
    */
   achieved?: (puzzle: PuzzleData, answer: string) => Achieved | null;
+  /**
+   * The December 2026 looks build: the game's own finish and performance box, between play and the answer reveal
+   * (src/lib/roundEnd/types.ts; docs/build-dec-2026/README.md). Display only. Left out: the round ends as it always has.
+   */
+  roundEnd?: RoundEndDefinition;
 }

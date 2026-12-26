@@ -318,7 +318,7 @@ for a foot band).
 |---|---|---|---|
 | Meteor | 20 | | a star's pop (23.9); the board from 44 |
 | Breaker | 28 | | the ball's glow and a brick's burst (31.1) |
-| Pinball | 20 | | a bumper's glow (23.1) |
+| Pinball | none since `pinRev 12` (was 20) | | the taller table's arch starts at 10 |
 | Gemstone | | 88 | the PAR SMASHED! banner (91.7 from the foot); its goals panel goes to the side panel |
 | Tilt | 75 | 175 | a marble's success burst (78.6); the table under the disc (190.2 from the foot) |
 | Mahjong | 39 | | a matched pair's lift (42.3) |

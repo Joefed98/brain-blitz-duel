@@ -1,11 +1,10 @@
 /**
- * Pinball's lever picture (D5's ladder, 23 Nov 2026; docs/arcade-standard/pinball.md "Levels (D5, 23 Nov 2026)"): the
- * two flippers at rest at the level's own length (PINBALL_LEVELS' `flipLen`, the table the sim reads), the drain between
- * their tips, and the balls the level gives. Normal is pinRev 9 as rooms deal it: 56 px flippers (PIN_FLIP_LEN) on pivots
- * 136 px apart, resting 30° down (P4_FLIP_PIVOTS, PIN_FLIP_REST), a 16 px ball (PIN_BALL_R) and 3 balls (PIN_BALLS),
- * mirrored here so the Games page never loads the sim. Colours through design tokens only.
+ * Pinball's lever picture (docs/arcade-standard/pinball.md): the two flippers at rest at the level's own length
+ * (PIN_CALL_LEVELS' `flipLen`, the table the sim reads on pinRev 11), the drain between their tips, and the balls the level
+ * gives. The pivots are 136 px apart and the bats rest 30° down (P4_FLIP_PIVOTS, PIN_FLIP_REST), mirrored here so the Games
+ * page never loads the sim. Colours through design tokens only.
  */
-import { PINBALL_LEVELS } from "@/lib/arcade/retroLevels";
+import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
 import type { Level } from "@/lib/levels/levels";
 
 /** The props a lever picture takes (P2's slot, `src/lib/levels/leverPicture.tsx`, declared here until it lands on main). */
@@ -14,9 +13,6 @@ export interface PinballPictureProps {
   size: "l" | "s";
 }
 
-/** pinRev 9's Normal (pinball.ts PIN_FLIP_LEN, PIN_FLIP_R, PIN_BALL_R, PIN_BALLS; pinball4.ts P4_FLIP_PIVOTS' spacing). */
-const NORMAL_FLIP_LEN = 56;
-const NORMAL_BALLS = 3;
 const FLIP_R = 6;
 const BALL_R = 8;
 const PIVOT_GAP = 136;
@@ -24,12 +20,8 @@ const PIVOT_GAP = 136;
 const REST_COS = Math.cos(Math.PI / 6);
 const REST_SIN = Math.sin(Math.PI / 6);
 
-/** The level's flipper length and balls, Normal's when the table has none. */
-function settingsAt(level: Level): { flipLen: number; balls: number } {
-  if (level === "normal") return { flipLen: NORMAL_FLIP_LEN, balls: NORMAL_BALLS };
-  const lv = PINBALL_LEVELS[level];
-  return { flipLen: lv.flipLen ?? NORMAL_FLIP_LEN, balls: lv.balls };
-}
+const NORMAL_FLIP_LEN = PIN_CALL_LEVELS.normal.flipLen;
+const settingsAt = (level: Level): { flipLen: number; balls: number } => PIN_CALL_LEVELS[level];
 
 /** The drain between the flippers' tips at rest, px (the bats' own round tips taken off). */
 export function pinballDrainPx(level: Level): number {

@@ -7,7 +7,7 @@ import type { StdPart } from "../arcadeStandard";
 import { bullseyeStdParts, type BullseyeState } from "../bullseye";
 import { FP_MARK, fpStdParts, type FpState } from "../flight10";
 
-export { FP_STD_SPEC as spec } from "../flight10";
+export { FP11_STD_SPEC as spec } from "../flight10";
 
 export function parts(state: BullseyeState): StdPart[] | null {
   return (state as unknown as FpState | null)?.fp === FP_MARK ? fpStdParts(state as unknown as FpState) : bullseyeStdParts(state);

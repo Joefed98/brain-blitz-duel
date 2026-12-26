@@ -22,6 +22,7 @@ import {
 import type { PuzzleData } from "@/lib/duel/types";
 
 import { hoverGameFor } from "@/lib/arcade/hover";
+import { HOVER_REV_RACE, hoverRaceGameFor } from "@/lib/arcade/hoverRace";
 import { skylineGameFor } from "@/lib/arcade/skyline";
 import { binTossGameFor } from "@/lib/arcade/binToss";
 import { bullseyeGame, bullseyeInitFor } from "@/lib/arcade/bullseye";
@@ -35,6 +36,7 @@ import { mahjongGameAt } from "@/lib/arcade/mahjong";
 import { homerunGameFor } from "@/lib/arcade/homerun";
 import { bastionGame } from "@/lib/arcade/bastion";
 import { bastionTankGameFor } from "@/lib/arcade/bastionTank";
+import { bastionValleyGameFor, BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
 import { freekickGameFor } from "@/lib/arcade/freekick";
 import { racingGameFor, racingLevelOf } from "@/lib/arcade/racing";
 import { freecellGameAt } from "@/lib/arcade/cards/freecell";
@@ -43,7 +45,8 @@ import { tripeaksGameAt } from "@/lib/arcade/cards/tripeaks";
 import { rummyGameAt } from "@/lib/arcade/cards/rummy";
 import { pokerSquaresGameFor } from "@/lib/arcade/cards/pokerSquares";
 import { fiveHandsGameAt } from "@/lib/arcade/cards/fiveHands";
-import { ninjaGameFor } from "@/lib/arcade/ricochetNinja";
+import { FH_REV_DRAFT, fiveHandsDraftGame } from "@/lib/arcade/cards/fiveHandsDraft";
+import { moonAnyGameFor } from "@/lib/arcade/moonRace";
 import { ricoGame } from "@/lib/arcade/ricochet";
 import { isNinjaRev } from "@/lib/duel/ricochet";
 import { pyramidGameAt } from "@/lib/arcade/cards/pyramid";
@@ -62,6 +65,16 @@ import { outpostGameFor } from "@/lib/arcade/outpost";
 import { rallyGameFor } from "@/lib/arcade/rally";
 import { sliceGameFor } from "@/lib/arcade/slice";
 import { reactorGameFor } from "@/lib/arcade/reactor";
+import { stormGameFor, stormRevOf } from "@/lib/arcade/storm";
+import { touchdownGameFor, touchdownRevOf } from "@/lib/arcade/touchdown";
+import { downhillGameFor } from "@/lib/arcade/downhill";
+import { slipstreamGameFor } from "@/lib/arcade/slipstream";
+import { goldrushGameFor } from "@/lib/arcade/goldrush";
+import { goldrush2GameFor, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT } from "@/lib/arcade/goldrush2";
+import { chargebankGameOf } from "@/lib/arcade/chargebank2";
+import { circuitGameFor } from "@/lib/arcade/circuit";
+import { divideGameFor } from "@/lib/arcade/divide";
+import { landingGameFor } from "@/lib/arcade/landing";
 import { bubbleGameFor } from "@/lib/arcade/bubble";
 import { beatGameFor } from "@/lib/arcade/beat";
 import { snakeGameFor } from "@/lib/arcade/snake";
@@ -103,6 +116,7 @@ import { makeBallTrackGame } from "@/lib/arcade/ballTrack";
 import { whackGameFor } from "@/lib/arcade/whack";
 import { clayGameFor } from "@/lib/arcade/clayShoot";
 import { tenDropGame, tenDropInit } from "@/lib/arcade/tenDrop";
+import { tenStagesOf } from "@/lib/duel/tenDrop";
 import { wordfallGameFor } from "@/lib/arcade/wordfall";
 import { clashVariantOf, colourClashGameFor } from "@/lib/arcade/colourClash";
 
@@ -140,6 +154,8 @@ interface GameSource {
   endAlwaysStops?: boolean;
   /** Letterfall's replay checks words: the dictionary must be loaded first. */
   needsDict?: boolean;
+  /** Landing Lights: a log with any invalid input replays idle, as its server replay does (arcadeRun.ts). */
+  rejectInvalidInputs?: boolean;
 }
 
 const rev = (p: PuzzleData, key: string): number | undefined => {
@@ -200,11 +216,12 @@ function orbitSource(p: PuzzleData): GameSource {
 
 /** One entry per replayable type: the arcade games plus Letterfall, Tenfall, Bonk, Pull! and Mixed Signals. */
 const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
-  hover: (p) => ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
+  // hoverRev 16 (the flight race): its own sim, and events (taps and boosts); a tap list before it.
+  hover: (p) => rev(p, "hoverRev") === HOVER_REV_RACE ? { game: hoverRaceGameFor(puzzleLevel(p)) as AnyGame } : ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   skyline: (p) => ({ game: skylineGameFor(rev(p, "skylineRev"), puzzleLevel(p)) as AnyGame, taps: true }),
-  bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev"), puzzleLevel(p)) as AnyGame }),
+  bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev"), puzzleLevel(p), p.type === "bintoss" ? p.swCalls : undefined) as AnyGame }),
   // bullRev 10 (Flightpath's comeback): the archery sim at the deal's level; older revs the darts stall.
-  bullseye: (p) => (rev(p, "bullRev") ?? 0) >= BULLSEYE_REV_COMEBACK ? { game: flightGame(fpLevelOf(puzzleLevel(p))) as AnyGame } : ({
+  bullseye: (p) => (rev(p, "bullRev") ?? 0) >= BULLSEYE_REV_COMEBACK ? { game: flightGame(fpLevelOf(puzzleLevel(p)), rev(p, "bullRev")) as AnyGame } : ({
     game: bullseyeGame as AnyGame,
     init: () =>
       bullseyeInitFor(
@@ -220,30 +237,44 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   mahjong: (p) => ({ game: mahjongGameAt(rev(p, "mahjongRev"), levelOfPuzzle(p)) as AnyGame }),
   homerun: (p) => ({ game: homerunGameFor(rev(p, "homerunRev"), (p as { level?: string }).level) as AnyGame }),
   // Bastion: bastionRev 2's tank game; the original turret for unstamped rounds.
-  bastion: (p) => ({ game: ((rev(p, "bastionRev") ?? 1) >= 2 ? bastionTankGameFor(rev(p, "bastionRev"), (p as { level?: unknown }).level) : bastionGame) as AnyGame }),
+  bastion: (p) => ({ game: ((rev(p, "bastionRev") ?? 1) >= BASTION_REV_VALLEY ? bastionValleyGameFor((p as { level?: unknown }).level) : (rev(p, "bastionRev") ?? 1) >= 2 ? bastionTankGameFor(rev(p, "bastionRev"), (p as { level?: unknown }).level) : bastionGame) as AnyGame }),
   freekick: (p) => ({ game: freekickGameFor(rev(p, "freekickRev"), (p as { level?: string }).level) as AnyGame }),
   racing: (p) => ({ game: racingGameFor(rev(p, "racingRev"), racingLevelOf((p as { racingLevel?: unknown }).racingLevel)) as AnyGame }),
   freecell: (p) => ({ game: freecellGameAt(rev(p, "freecellRev"), levelOfPuzzle(p)) as AnyGame }),
   tripeaks: (p) => ({ game: tripeaksGameAt(rev(p, "tripeaksRev"), levelOfPuzzle(p)) as AnyGame }),
   pokersquares: (p) => ({ game: pokerSquaresGameFor(rev(p, "pokerSquaresRev")) as AnyGame }),
-  fivehands: (p) => ({ game: fiveHandsGameAt(rev(p, "fiveHandsRev"), levelOfPuzzle(p)) as AnyGame }),
+  fivehands: (p) => ({ game: (rev(p, "fiveHandsRev") === FH_REV_DRAFT ? fiveHandsDraftGame(levelOfPuzzle(p)) : fiveHandsGameAt(rev(p, "fiveHandsRev"), levelOfPuzzle(p))) as AnyGame }),
   // Ricochet: the ninja wall-climb (ricoRev 2, events) or the original shaft (a tap list).
-  ricochet: (p) => (isNinjaRev(rev(p, "ricoRev")) ? { game: ninjaGameFor(rev(p, "ricoRev"), puzzleLevel(p)) as AnyGame } : { game: ricoGame as AnyGame, taps: true }),
+  ricochet: (p) => (isNinjaRev(rev(p, "ricoRev")) ? { game: moonAnyGameFor(rev(p, "ricoRev"), puzzleLevel(p)) as AnyGame } : { game: ricoGame as AnyGame, taps: true }),
   pyramid: (p) => ({ game: pyramidGameAt(rev(p, "pyramidRev"), levelOfPuzzle(p)) as AnyGame }),
   golfsol: (p) => ({ game: golfSolGameFor(rev(p, "golfSolRev")) as AnyGame }),
-  rummy: (p) => ({ game: rummyGameAt(levelOfPuzzle(p)) as AnyGame }),
-  nightshift: (p) => ({ game: nightshiftGameFor(levelOfPuzzle(p)) as AnyGame }),
+  rummy: (p) => ({ game: rummyGameAt(levelOfPuzzle(p), (p as { rummyRev?: number }).rummyRev) as AnyGame }),
+  nightshift: (p) => ({ game: nightshiftGameFor(levelOfPuzzle(p), p.type === "nightshift" ? p.shiftRev : undefined) as AnyGame }),
   muggins: (p) => ({ game: mugginsGameFor(rev(p, "mugginsRev")) as AnyGame }),
   curling: (p) => ({ game: curlingGameFor(rev(p, "curlRev") ?? 1, (p as { level?: unknown }).level) as AnyGame }),
   blockfall: (p) => ({ game: blockfallGameFor(rev(p, "blockfallRev"), puzzleLevel(p)) as AnyGame }),
-  puckrush: (p) => ({ game: puckRushGameFor(puzzleLevel(p)) as AnyGame }),
-  vertigo: (p) => ({ game: vertigoGameFor(puzzleLevel(p)) as AnyGame }),
+  puckrush: (p) => ({ game: puckRushGameFor(puzzleLevel(p), rev(p, "puckRev")) as AnyGame }),
+  vertigo: (p) => ({ game: vertigoGameFor(puzzleLevel(p), p.type === "vertigo" ? p.vertigoRev : undefined) as AnyGame }),
   alleyroll: (p) => ({ game: alleyRollGameFor(rev(p, "alleyRollRev"), puzzleLevel(p)) as AnyGame }),
-  outpost: (p) => ({ game: outpostGameFor(puzzleLevel(p)) as AnyGame }),
+  outpost: (p) => ({ game: outpostGameFor(puzzleLevel(p), rev(p, "outpostRev")) as AnyGame }),
   pool: (p) => ({ game: poolGameFor(rev(p, "poolRev"), undefined, (p as { level?: unknown }).level) as AnyGame }),
   minigolf: (p) => ({ game: minigolfGameFor(p.type === "minigolf" ? p.pars : undefined, p.type === "minigolf" ? p.golfRev : undefined, p.type === "minigolf" ? minigolfCourseOf(p) : {}) as AnyGame }),
   rally: (p) => ({ game: rallyGameFor(rev(p, "rallyRev"), puzzleLevel(p)) as AnyGame }),
   slice: (p) => ({ game: sliceGameFor(rev(p, "sliceRev")) as AnyGame }),
+  // The Storm (22 Dec 2026): Follow, so a struck-down player can watch the ones still in.
+  storm: (p) => ({ game: stormGameFor(levelOfPuzzle(p), stormRevOf(rev(p, "stormRev"))) as AnyGame }),
+  // Follow and the highlights for eight more (24 Dec 2026), each on the stored level and stamp as its server replay.
+  touchdown: (p) => ({ game: touchdownGameFor(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))) as AnyGame }),
+  downhill: (p) => ({ game: downhillGameFor(levelOfPuzzle(p), rev(p, "downhillRev")) as AnyGame }),
+  slipstream: (p) => ({ game: slipstreamGameFor(levelOfPuzzle(p), rev(p, "slipstreamRev")) as AnyGame }),
+  goldrush: (p) => {
+    const r = rev(p, "goldrushRev");
+    return { game: (r === GOLDRUSH_REV_DEPOT || r === GOLDRUSH_REV_DEEP ? goldrush2GameFor(levelOfPuzzle(p), r) : goldrushGameFor(levelOfPuzzle(p))) as AnyGame };
+  },
+  chargebank: (p) => ({ game: chargebankGameOf(levelOfPuzzle(p), rev(p, "bankRev") ?? 1) as AnyGame }),
+  circuit: (p) => ({ game: circuitGameFor(levelOfPuzzle(p), rev(p, "circuitRev")) as AnyGame }),
+  divide: (p) => ({ game: divideGameFor(levelOfPuzzle(p), rev(p, "divideRev")) as AnyGame }),
+  landing: (p) => (p.type === "landing" ? { game: landingGameFor(p.level ?? "normal", p.arrivals, p.landingRev) as AnyGame, rejectInvalidInputs: true } : null),
   reactor: (p) => ({ game: reactorGameFor(levelOfPuzzle(p), rev(p, "reactorRev")) as AnyGame }),
   bubble: (p) => ({ game: bubbleGameFor(rev(p, "bubbleRev"), (p as { level?: unknown }).level) as AnyGame }),
   beat: (p) => ({ game: beatGameFor(rev(p, "beatRev"), puzzleLevel(p)) as AnyGame }),
@@ -269,7 +300,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   // tenRev 1 (puzzle score shape) rides in the start state, as replayTenDropRun's tenDropInit puts it.
   tendrop: (p) => ({
     game: tenDropGame as AnyGame,
-    init: () => tenDropInit(seedOf(p), rev(p, "tenRev"), p.type === "tendrop" ? p.tenLevel?.stages : undefined),
+    init: () => tenDropInit(seedOf(p), rev(p, "tenRev"), p.type === "tendrop" ? tenStagesOf(p) : undefined),
     endAlwaysStops: true,
   }),
   wordfall: (p) => ({ game: wordfallGameFor(rev(p, "wordfallRev")) as AnyGame, needsDict: true }),
@@ -345,12 +376,12 @@ export function makeStepper(puzzle: PuzzleData, answer: string): ReplayStepper |
     input = (tick) => taps.has(tick);
   } else {
     const events = new Map<number, ArcadeInputEvent>();
-    for (const event of checkInputEvents(
+    const check = checkInputEvents(
       decodeInputEvents(run.inputField),
       runTicks,
       game.inputRanges ?? [],
-    ).events)
-      events.set(event.t, event);
+    );
+    if (check.ok || !source.rejectInvalidInputs) for (const event of check.events) events.set(event.t, event);
     input = (tick) => events.get(tick) ?? null;
   }
   return {

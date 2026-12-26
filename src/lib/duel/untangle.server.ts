@@ -24,14 +24,18 @@ import { seededRng } from "./seededRng";
 import {
   UNTANGLE_DROP_GAP,
   UNTANGLE_EDGE,
+  UNTANGLE_REV_LEGAL,
+  UNTANGLE_THREAD_GAP,
   UNTANGLE_U,
   untangleCrossings,
   untangleDealProblems,
+  untangleDropProblem,
   untangleLowerBound,
   untangleSegCross,
   untangleShape,
   type UntanglePuzzleData,
 } from "./untangle";
+import { prePatternDec22Pinned } from "./patternDec22";
 import { untangleLevelOf, untangleMinPar, type UntangleLevelName } from "./untangleLevels";
 
 type Pt = [number, number];
@@ -160,10 +164,51 @@ export function untangleFewest(
   return null;
 }
 
+/** TRIAL (Joe tunes): the beads untangleRev 2's Expert deal moves out of place, fewest and most; its par is that many. */
+export const UNTANGLE_EXPERT_MOVED: readonly [number, number] = [5, 7];
+
+/**
+ * An order in which every one of the `beads`' drops home is legal (untangleRev 2: no thread through a bead on the way
+ * either), trying `prefer` first at each step; null when there is none. Sets already found hopeless are never retried.
+ */
+export function untangleLegalOrder(dots: readonly number[][], edges: readonly number[][], pins: readonly number[], beads: readonly number[], home: readonly number[][]): number[] | null {
+  const p = { n: dots.length, pins: [...pins], untangleRev: UNTANGLE_REV_LEGAL, edges };
+  const at = dots.map((q) => [q[0]!, q[1]!]);
+  const dead = new Set<number>();
+  const order: number[] = [];
+  const go = (done: number): boolean => {
+    if (order.length === beads.length) return true;
+    if (dead.has(done)) return false;
+    for (let i = 0; i < beads.length; i++) {
+      if (done & (1 << i)) continue;
+      const k = beads[i]!;
+      const [x, y] = home[k]!;
+      if (untangleDropProblem(p, at, k, x!, y!)) continue;
+      const was = at[k]!;
+      at[k] = [x!, y!];
+      order.push(k);
+      if (go(done | (1 << i))) return true;
+      order.pop();
+      at[k] = was;
+    }
+    dead.add(done);
+    return false;
+  };
+  return go(0) ? order : null;
+}
+
+/**
+ * untangleRev 2 (22 Dec 2026) deals the same layouts, but keeps one only when the par drags are legal drops at every
+ * step (untangleLegalOrder), so par is reached under the rules the player has. `rev` is the live stamp unless a check
+ * pins the one before.
+ */
 export function generateUntangle(seed: number, levelName?: UntangleLevelName | null): UntanglePuzzleData {
+  const legal = !prePatternDec22Pinned();
   const level = untangleLevelOf(levelName);
   const rng = seededRng(seed);
-  const { n, moved } = level;
+  const { n } = level;
+  // untangleRev 2's Expert moves only as many beads as par needs, so the layout they came from proves it.
+  const moved = legal && level.name === "expert" ? UNTANGLE_EXPERT_MOVED[0]! + rng.below(UNTANGLE_EXPERT_MOVED[1]! - UNTANGLE_EXPERT_MOVED[0]! + 1) : level.moved;
   const span = UNTANGLE_U - 2 * UNTANGLE_EDGE;
   const spot = (): Pt => [UNTANGLE_EDGE + rng.below(span + 1), UNTANGLE_EDGE + rng.below(span + 1)];
   const minD = (level.sp / Math.sqrt(n)) * UNTANGLE_U;
@@ -271,15 +316,21 @@ export function generateUntangle(seed: number, levelName?: UntangleLevelName | n
         home = P.map((p) => [p[0], p[1]]);
         parOrder = order;
       } else {
-        const fewest = untangleFewest(S, E, pins, n, lower, { spacing: 0.5 * minD, gap: 0 });
+        const fewest = untangleFewest(S, E, pins, n, lower, { spacing: 0.5 * minD, gap: legal ? UNTANGLE_THREAD_GAP : 0 });
         if (!fewest) continue;
         home = S.map((p) => [p[0], p[1]]);
         fewest.beads.forEach((v, i) => (home[v] = fewest.spots[i]!));
         parOrder = fewest.beads;
       }
+      if (legal) {
+        const inOrder = untangleLegalOrder(S, E, pins, parOrder, home);
+        if (!inOrder) continue;
+        parOrder = inOrder;
+      }
       const puzzle: UntanglePuzzleData = {
         type: "untangle",
         ...untangleShape(level),
+        ...(legal ? { untangleRev: UNTANGLE_REV_LEGAL } : {}),
         par: lower,
         dots: S.map((p) => [p[0], p[1]]),
         edges: E.map(([a, b]) => [a, b]),

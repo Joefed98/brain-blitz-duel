@@ -1,0 +1,273 @@
+/* Downhill's finish gantry: the signed picture's own colours and sizes. */
+.dh-box {
+  /* Signed a little below the middle. */
+  margin-top: 28px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 324px;
+  max-width: calc(100vw - 16px);
+  padding: 14px 0 12px;
+  font-family: Archivo, system-ui, sans-serif;
+}
+.dh-box-post {
+  position: absolute;
+  top: 74px;
+  bottom: 12px;
+  left: 9px;
+  width: 26px;
+  background:
+    linear-gradient(90deg, rgba(60, 0, 14, 0.5), transparent 30% 70%, rgba(60, 0, 14, 0.5)),
+    repeating-linear-gradient(-26deg, transparent 0 11px, #fff8f4 11px 17px) 0 calc(100% - 24px) / 100% 52px no-repeat,
+    #e0263c; /* design-lint-ignore: game art (red post) */
+  box-shadow: 0 8px 14px rgba(4, 10, 34, 0.45);
+  animation: dh-box-rise 300ms ease-out both;
+}
+.dh-box-post[data-side="right"] {
+  left: auto;
+  right: 9px;
+}
+.dh-box-foot {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: repeating-linear-gradient(180deg, #f0b13c 0 4px, #8a5410 4px 6px) 0 100% / 100% 14px no-repeat; /* design-lint-ignore: game art (gold boot) */
+  animation: dh-box-rise 300ms ease-out both;
+}
+.dh-box-foot-right {
+  left: auto;
+  right: 0;
+}
+.dh-box-snow {
+  fill: #ffffff; /* design-lint-ignore: game art (snow) */
+}
+.dh-box-ice {
+  fill: #a9e4ff; /* design-lint-ignore: game art (icicles) */
+}
+.dh-box-beam {
+  position: relative;
+  box-sizing: border-box;
+  width: 308px;
+  max-width: 100%;
+  padding: 9px 27px 7px;
+  filter: drop-shadow(0 7px 9px rgba(4, 10, 34, 0.45));
+  animation: dh-box-drop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.1) 60ms both;
+}
+.dh-box-beam::before,
+.dh-box-beam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(8% 5%, 92% 5%, 95% 18%, 100% 42%, 100% 100%, 0 100%, 0 42%, 5% 18%);
+  background: #eef6ff; /* design-lint-ignore: game art (the beam's edge) */
+}
+.dh-box-beam::after {
+  inset: 2px;
+  background: linear-gradient(180deg, #c81c34, #8d0f25 46%, #e32a42); /* design-lint-ignore: game art (red beam) */
+}
+.dh-box-board {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 60px;
+  padding: 6px 6px 4px 22px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #1d4a80, #0a1f46); /* design-lint-ignore: game art (navy board) */
+}
+.dh-box-board > b {
+  flex: 1;
+  color: #c2faff; /* design-lint-ignore: game art (lit figures) */
+  font-size: 47px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 9px #35c8ff; /* design-lint-ignore: game art (lit figures) */
+}
+.dh-box-board > b[data-wait] {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.dh-box-flags {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(13, 7.4px);
+  gap: 4px 0.8px;
+}
+.dh-box-flags > i {
+  height: 16px;
+  border-left: 1.4px solid #8fc4e8; /* design-lint-ignore: game art (gate flag) */
+  background: linear-gradient(#46b4ff, #46b4ff) 0 0 / 100% 9px no-repeat; /* design-lint-ignore: game art (gate flag) */
+}
+.dh-box-flags > i:nth-child(even) {
+  background-image: linear-gradient(#ff4560, #ff4560); /* design-lint-ignore: game art (gate flag) */
+}
+.dh-box-flags > i:not([data-lit]) {
+  border-color: #40587f; /* design-lint-ignore: game art (unlit flag) */
+  background-image: linear-gradient(#40587f, #40587f); /* design-lint-ignore: game art (unlit flag) */
+}
+.dh-box-cap {
+  position: absolute;
+  z-index: 2;
+  top: -11px;
+  left: 50%;
+  margin-left: -124px;
+}
+.dh-box-parts {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.dh-box-part {
+  --face: #174c8e; /* design-lint-ignore: game art (blue pennant) */
+  position: relative;
+  box-sizing: border-box;
+  width: 110px;
+  min-height: 96px;
+  margin: 0;
+  padding: 14px 8px 24px;
+  color: #ffffff; /* design-lint-ignore: game art (pennant lettering) */
+  text-align: center;
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 6px 8px rgba(4, 10, 34, 0.4));
+  animation: dh-box-swing 620ms ease-out 240ms both;
+}
+.dh-box-part:nth-child(even) {
+  --face: #9c2f45; /* design-lint-ignore: game art (red pennant) */
+  animation-delay: 320ms;
+}
+.dh-box-part::before,
+.dh-box-part::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 81%, 50% 100%, 0 81%);
+  background: #c6f2ff; /* design-lint-ignore: game art (pennant edge) */
+}
+.dh-box-part::after {
+  inset: 0 2px 2px;
+  background:
+    linear-gradient(#ffffff, #ffffff) 0 6px / 100% 2px no-repeat,
+    var(--face); /* design-lint-ignore: game art (pennant band) */
+}
+.dh-box-part > b {
+  display: block;
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+/* A stored fact in words ("61.4 s"), where a figure would stand. */
+.dh-box-part > b[data-words] {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.dh-box-part > span {
+  display: block;
+  margin-top: 5px;
+  color: #d5f5ff; /* design-lint-ignore: game art (pennant lettering) */
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 16px;
+}
+.dh-box-line {
+  position: relative;
+  box-sizing: border-box;
+  width: 278px;
+  max-width: 100%;
+  min-height: 39px;
+  margin: 18px 0 0;
+  padding: 9px 6px;
+  background: #061a3a; /* design-lint-ignore: game art (navy strip) */
+  color: #d5f5ff; /* design-lint-ignore: game art (strip lettering) */
+  font-size: 14.5px;
+  font-weight: 800;
+  font-stretch: 116%;
+  line-height: 20px;
+  text-align: center;
+  text-wrap: balance;
+  animation: dh-box-rise 300ms ease-out 420ms both;
+}
+.dh-box-go {
+  position: relative;
+  min-width: 166px;
+  min-height: 40px;
+  margin: 9px 0 16px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f6fcff, #8fcdf4); /* design-lint-ignore: game art (ice button) */
+  box-shadow:
+    0 2px 0 #4a6485,
+    0 7px 12px rgba(4, 10, 34, 0.4); /* design-lint-ignore: game art (ice button) */
+  color: #071a3c; /* design-lint-ignore: game art (ice button) */
+  font-family: Archivo, system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  touch-action: manipulation;
+  animation: dh-box-rise 300ms ease-out 480ms both;
+}
+/* A full thumb's reach round the button. */
+.dh-box-go::after {
+  content: "";
+  position: absolute;
+  inset: -4px -8px -8px;
+}
+.dh-box-go:focus-visible {
+  outline: 3px solid #061a3a; /* design-lint-ignore: game art (ice button) */
+  outline-offset: 2px;
+}
+@keyframes dh-box-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+@keyframes dh-box-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-46px);
+  }
+}
+@keyframes dh-box-swing {
+  0% {
+    opacity: 0;
+    transform: rotate(-15deg);
+  }
+  45% {
+    opacity: 1;
+    transform: rotate(6deg);
+  }
+  75% {
+    transform: rotate(-2.5deg);
+  }
+}
+.dh-box[data-still] * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-box * {
+    animation: none;
+  }
+}
+/* The signed picture's size on a narrow phone: the same screen, 5% smaller. */
+@media (max-width: 380px) {
+  .dh-box {
+    zoom: 0.95;
+  }
+}

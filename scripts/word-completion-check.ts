@@ -14,6 +14,10 @@ import { forageCover } from "../src/lib/duel/wordHunt.server";
 import { forageLit } from "../src/lib/duel/wordRedesign";
 import { strikeoutEarlySolvePoints } from "../src/lib/duel/standard/word";
 import type { PuzzleData } from "../src/lib/duel/types";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 process.env["PRACTICE_SEAL_KEY"] ??= "local-word-completion-check";
 

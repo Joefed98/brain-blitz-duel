@@ -16,9 +16,9 @@ const U = 1024;
 const STEP = 0.12;
 
 type P = [number, number];
-const q = (p: readonly [number, number]): P => [Math.round(p[0] * U), Math.round(p[1] * U)];
+export const q = (p: readonly [number, number]): P => [Math.round(p[0] * U), Math.round(p[1] * U)];
 
-function decimate(pts: readonly (readonly [number, number])[]): P[] {
+export function decimate(pts: readonly (readonly [number, number])[]): P[] {
   const out: (readonly [number, number])[] = [pts[0]!];
   for (let i = 1; i < pts.length - 1; i++) {
     const a = out[out.length - 1]!;
@@ -28,13 +28,13 @@ function decimate(pts: readonly (readonly [number, number])[]): P[] {
   return out.map(q);
 }
 
-function join(a: P[], b: P[]): P[] {
+export function join(a: P[], b: P[]): P[] {
   const last = a[a.length - 1]!;
   const first = b[0]!;
   return Math.hypot(last[0] - first[0], last[1] - first[1]) < 8 ? [...a, ...b.slice(1)] : [...a, ...b];
 }
 
-function nearestIndex(pts: readonly (readonly [number, number])[], p: readonly [number, number]): number {
+export function nearestIndex(pts: readonly (readonly [number, number])[], p: readonly [number, number]): number {
   let best = 0;
   let bd = Infinity;
   pts.forEach((r, i) => {
@@ -110,15 +110,19 @@ function build(): string {
   return lines.join("\n") + "\n";
 }
 
-const text = build();
-if (process.argv.includes("--check")) {
-  const now = readFileSync(OUT, "utf8");
-  if (now !== text) {
-    console.log(`FAIL ${OUT} differs from a fresh build`);
-    process.exit(1);
+/** Writes the built text, or with --check compares it (exit 1 on a difference). */
+export function writeOrCheck(out: string, text: string): void {
+  if (process.argv.includes("--check")) {
+    const now = readFileSync(out, "utf8");
+    if (now !== text) {
+      console.log(`FAIL ${out} differs from a fresh build`);
+      process.exit(1);
+    }
+    console.log(`PASS ${out} rebuilds byte for byte`);
+  } else {
+    writeFileSync(out, text);
+    console.log(`wrote ${out}`);
   }
-  console.log(`PASS ${OUT} rebuilds byte for byte`);
-} else {
-  writeFileSync(OUT, text);
-  console.log(`wrote ${OUT}`);
 }
+
+if (import.meta.main) writeOrCheck(OUT, build());

@@ -30,6 +30,10 @@
  * Best streak 30, the longest run of fresh tiles without a burn-out on a straight line, full at 24 (a loop over used
  * wire neither builds nor breaks it); Sparks kept 20, 20 with no burn-out, 10 after one, none after two. Any run that
  * played scores at least 1; no input scores 0.
+ *
+ * circuitRev 2 (22 Dec 2026; docs/gameplay/games/circuit.md) keeps the board, the pulse and Overdrive exactly and drops
+ * Overdrive's own points: Fresh wire 150, Best streak 30, Sparks retained 20. Overdrive only buys time for more wire. Its
+ * levels stand in their own table (CIRCUIT_LEVELS_V2). Everything below defaults to circuitRev 1 when no stamp is passed.
  */
 import type { Level } from "@/lib/levels/levels";
 import { inputRange, type ArcadeGame, type ArcadeInputEvent } from "./engine";
@@ -37,6 +41,10 @@ import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec
 import { hashInts } from "./cards/cards";
 
 export const CIRCUIT_REV = 1;
+/** circuitRev 2: no points for Overdrive, Fresh wire 150. */
+export const CIRCUIT_REV_WIRE = 2;
+/** The stamp new rounds are dealt on. */
+export const CIRCUIT_REV_DEALT = CIRCUIT_REV_WIRE;
 export const CT_COLS = 6;
 export const CT_ROWS = 8;
 export const CT_CELLS = CT_COLS * CT_ROWS;
@@ -75,8 +83,13 @@ export const CT_BURN_DEAD_END = 3;
 /* ================================ Levels ================================ */
 
 // The levels' plain data live in ./circuitLevels (so the level selector and the levels registry never load the sim).
-import { CIRCUIT_LEVELS, type CircuitLevel } from "./circuitLevels";
-export { CIRCUIT_LEVELS, type CircuitLevel };
+import { CIRCUIT_LEVELS, CIRCUIT_LEVELS_V2, type CircuitLevel } from "./circuitLevels";
+export { CIRCUIT_LEVELS, CIRCUIT_LEVELS_V2, type CircuitLevel };
+
+/** The levels a stamp plays on. */
+export function circuitLevelsAt(rev: number): Readonly<Record<Level, CircuitLevel>> {
+  return rev >= CIRCUIT_REV_WIRE ? CIRCUIT_LEVELS_V2 : CIRCUIT_LEVELS;
+}
 
 const LEVEL_INDEX: Readonly<Record<Level, number>> = { easy: 0, normal: 1, hard: 2, expert: 3 };
 const LEVEL_OF: readonly Level[] = ["easy", "normal", "hard", "expert"];
@@ -101,6 +114,19 @@ export const CIRCUIT_STD_SPEC: StdSpec = {
     { key: "overdrive", label: "Overdrive tiles", max: CT_OD_MAX, of: CT_OD_MAX / CT_OD_EACH, item: "tile", how: `${CT_OD_EACH} for each fresh tile run in overdrive` },
     { key: "streak", label: "Best streak", max: CT_STREAK_MAX, of: CT_STREAK_FULL, item: "tile", how: `fresh tiles in a row without a burn-out, all of it at ${CT_STREAK_FULL}` },
     { key: "sparks", label: "Sparks kept", max: CT_SPARKS_MAX, of: CT_SPARKS_MAX / CT_SPARKS_PER_BURN, item: "spark", how: "all of it with no burn-out, half after one" },
+  ],
+};
+
+/** circuitRev 2's Fresh wire. */
+export const CT_CORE_MAX_V2 = 150;
+
+export const CIRCUIT_STD_SPEC_V2: StdSpec = {
+  field: "circuitRev",
+  rev: CIRCUIT_REV_WIRE,
+  parts: [
+    { key: "core", label: "Fresh wire", max: CT_CORE_MAX_V2, of: CIRCUIT_LEVELS_V2.normal.coreFull, item: "fresh tile", how: "the same for every fresh tile, all of it at your level’s number of tiles" },
+    { key: "streak", label: "Best streak", max: CT_STREAK_MAX, of: CT_STREAK_FULL, item: "tile", how: `fresh tiles in a row without a burn-out, all of it at ${CT_STREAK_FULL}` },
+    { key: "sparks", label: "Sparks retained", max: CT_SPARKS_MAX, of: CT_SPARKS_MAX / CT_SPARKS_PER_BURN, item: "spark", how: "all of it with no burn-out, half after one" },
   ],
 };
 
@@ -246,12 +272,12 @@ export function ctLevelOf(state: Pick<CtState, "level">): Level {
   return LEVEL_OF[state.level] ?? "normal";
 }
 
-export function ctInit(seed: number, level: Level = "normal"): CtState {
-  const lv = CIRCUIT_LEVELS[level];
+export function ctInit(seed: number, level: Level = "normal", rev: number = CIRCUIT_REV): CtState {
+  const lv = circuitLevelsAt(rev)[level];
   const grid: number[] = [];
   for (let y = 0; y < CT_ROWS; y++) for (let x = 0; x < CT_COLS; x++) grid.push(ctTileFor(seed, x, y, 0, lv));
   return {
-    rev: CIRCUIT_REV,
+    rev,
     seed,
     level: LEVEL_INDEX[level],
     lv,
@@ -405,8 +431,16 @@ export function ctSparksPoints(burns: number): number {
 }
 
 export function circuitStdParts(state: CtState): StdPart[] | null {
-  if (!state || state.rev !== CIRCUIT_REV) return null;
+  if (!state) return null;
   const full = state.lv.coreFull;
+  if (state.rev === CIRCUIT_REV_WIRE) {
+    return [
+      stdPart(CIRCUIT_STD_SPEC_V2, "core", stdLine(CT_CORE_MAX_V2, state.fresh, full), `${state.fresh} fresh tiles`),
+      stdPart(CIRCUIT_STD_SPEC_V2, "streak", stdLine(CT_STREAK_MAX, state.best, CT_STREAK_FULL), `${state.best} in a row`),
+      stdPart(CIRCUIT_STD_SPEC_V2, "sparks", ctSparksPoints(state.burns), state.burns === 0 ? "no burn-outs" : `${state.burns} burn-out${state.burns === 1 ? "" : "s"}`),
+    ];
+  }
+  if (state.rev !== CIRCUIT_REV) return null;
   return [
     stdPart(CIRCUIT_STD_SPEC, "core", stdLine(CT_CORE_MAX, state.fresh, full), `${state.fresh} fresh tiles`),
     stdPart(CIRCUIT_STD_SPEC, "overdrive", stdEach(state.odFresh, CT_OD_EACH, CT_OD_MAX), `${state.odFresh} in overdrive`),
@@ -452,17 +486,18 @@ export const CIRCUIT_INPUT_RANGES = [
   inputRange(CT_INPUT_OVERDRIVE, [0, 1]),
 ] as const;
 
-const games = new Map<Level, ArcadeGame<CtState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<CtState, ArcadeInputEvent | null>>();
 
-/** The game at a level (Normal when absent); one object per level. */
-export function circuitGameFor(level?: Level | null): ArcadeGame<CtState, ArcadeInputEvent | null> {
-  const key: Level = level ?? "normal";
+/** The game at a level (Normal when absent) and stamp (circuitRev 1 when absent); one object for each. */
+export function circuitGameFor(level?: Level | null, rev: number = CIRCUIT_REV): ArcadeGame<CtState, ArcadeInputEvent | null> {
+  const name: Level = level ?? "normal";
+  const key = `${name}/${rev}`;
   let g = games.get(key);
   if (!g) {
     g = {
       key: "circuit",
       runTicks: CT_RUN_TICKS,
-      init: (seed) => ctInit(seed, key),
+      init: (seed) => ctInit(seed, name, rev),
       step,
       isOver: (state) => state.ended !== 0,
       score: circuitScore,

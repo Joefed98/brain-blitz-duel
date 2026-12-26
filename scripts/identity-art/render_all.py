@@ -50,6 +50,10 @@ def args():
 def render_piece(group, piece, samples):
     import studio  # noqa: E402 (bpy only once rendering)
 
+    if piece.get("scene", "").startswith("cel5."):  # the shop art build's celebrations (24 Dec 2026)
+        import shop_objects
+
+        return shop_objects.render(piece["scene"], samples or shop_objects.samples_of(piece["scene"]))
     w, h = group["size"]
     s = studio.reset(w, h, samples=samples or group["samples"], transparent=group["transparent"])
     if group["builder"] == "captain":

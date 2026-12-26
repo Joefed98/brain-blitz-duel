@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import {
   Button,
@@ -27,6 +27,7 @@ import {
   RATING_BOARD_TOP,
   SCOPE_ORDER,
   dailyMeLine,
+  gapLine,
   ordinal,
   topShare,
   type AroundBoardPage,
@@ -47,7 +48,7 @@ import {
 import { leaderboardsApi } from "@/lib/leaderboards/leaderboardsApi";
 import { useRatedPlayOpen } from "@/lib/rated/ratedApi";
 
-import { AroundList, BoardList, BoardPodium, CardSheet, CategoryLead, ColumnHead, TopThree, WinnersSheet, YesterdayStrip, podiumCount, useOpenCard } from "./BoardList";
+import { AroundList, BoardList, BoardPodium, BoardRowView, CardSheet, CategoryLead, ColumnHead, TopThree, WinnersSheet, YesterdayStrip, podiumCount, useOpenCard } from "./BoardList";
 
 /** The country chip's short name ("UK" for GB). */
 export function countryLabel(code: string | null | undefined): string {
@@ -143,7 +144,6 @@ function BoardPickerButton({ board, onPick }: { board: RatingBoard; onPick: (cho
   return (
     <>
       <button type="button" className="lb-picker press" data-board-picker={board} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <ChoiceMark choice={board} />
         <span className="lb-picker-text">
           <span className="lb-picker-label">Board</span>
           <span className="lb-picker-name">{boardLabel(board)}</span>
@@ -246,27 +246,39 @@ export function RatingBoardsScreen({
     else setFailed(a.message);
   };
 
+  /** The board opened on you, read and ready to draw. */
+  const opened = view === "you" && !!around && around.reason !== "no_country" && !(scope === "friends" && !isAccount) && !failed;
+  // Your own row starts in view: midway between the head and the button, where the rows run past the screen.
+  const pageRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = pageRef.current;
+    if (!opened) return void (view === "top" && window.scrollY > 0 && window.scrollTo(0, 0));
+    const mine = el?.querySelector("[data-board-around] li[data-me]")?.getBoundingClientRect();
+    const top = el?.querySelector(".lbx-top");
+    const dock = el?.querySelector(".lbx-dock")?.getBoundingClientRect();
+    if (!mine || !top || !dock || getComputedStyle(top).position !== "sticky") return;
+    const from = top.getBoundingClientRect().bottom;
+    if (mine.bottom <= dock.top - 4) return;
+    // The nearest whole row to the head's edge, so none starts cut.
+    const want = (mine.top + mine.bottom) / 2 - (from + dock.top) / 2;
+    const starts = [...el!.querySelectorAll("[data-board-around] li")].map((li) => li.getBoundingClientRect().top - from - 4);
+    window.scrollBy(0, starts.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a)));
+  }, [opened, around, view]);
+
   const canMore =
     !!page &&
     rows.length < Math.min(page.total, scope === "friends" ? rows.length : RATING_BOARD_TOP);
 
   return (
-    <div className="lb-page" data-leaderboards-screen="ratings">
+    <div ref={pageRef} className="lb-page lbx" data-leaderboards-screen="ratings" data-view={view} style={category ? ({ "--lb-cat": `var(--category-${category})` } as CSSProperties) : undefined} data-cat-board={category ?? undefined}>
+      {/* The head stays while the rows scroll under it (24 Dec 2026, the signed mockup). */}
+      <div className="lbx-top">
       <Head title="Leaderboards" onBack={onBack} />
       {/* The boards: a list beside the board on a computer (CSS shows it from 1024 px), a sheet behind one button elsewhere. */}
       <nav aria-label="Boards" className="lb-side" data-board-side>
         <BoardOptions board={board} attr="data-board" onPick={pick} />
       </nav>
       <BoardPickerButton board={board} onPick={pick} />
-      {category ? (
-        <CategoryLead
-          category={category}
-          label={CATEGORY_BOARD_LABEL[category]}
-          periodLabel={PERIOD_LABEL[period]}
-          lead={view === "you" && around && around.reason !== "no_country" ? (around.top[0] ?? null) : null}
-          onOpen={openRow}
-        />
-      ) : null}
       <div className="lb-filters">
         <div className="lb-chips" role="group" aria-label="Who">
           {SCOPE_ORDER.map((s) => (
@@ -300,6 +312,40 @@ export function RatingBoardsScreen({
           {period === "season" ? "This season" : "All-time"}
         </button>
       </div>
+        {opened && around ? (
+          <>
+            {category ? (
+              <CategoryLead category={category} label={CATEGORY_BOARD_LABEL[category]} lead={around.top[0] ?? null} onOpen={openRow} />
+            ) : (
+              <TopThree rows={around.top} onOpen={openRow} />
+            )}
+            <div className="lbx-meta">
+              <p data-board-meta>{countLine(scope, around.total)}</p>
+              {gapLine(around.gap) ? (
+                <p className="lbx-gap" data-board-gap>
+                  {gapLine(around.gap)}
+                </p>
+              ) : null}
+            </div>
+          </>
+        ) : category && !opened && !(view === "you" && !around) ? (
+          <CategoryLead category={category} label={CATEGORY_BOARD_LABEL[category]} lead={null} onOpen={openRow} />
+        ) : null}
+        {page && rows.length > 0 && !opened ? (
+          <>
+            {category ? null : (
+              <div className="lbx-heading">
+                <h2>Top of the board</h2>
+                <span>{`1–${rows.length.toLocaleString("en-GB")}`}</span>
+              </div>
+            )}
+            <div className="lbx-meta">
+              <p data-board-count>{countLine(scope, page.total)}</p>
+              <p>{category ? `1–${rows.length.toLocaleString("en-GB")}` : "Rating"}</p>
+            </div>
+          </>
+        ) : null}
+      </div>
 
       {scope === "friends" && !isAccount ? (
         <EmptyState
@@ -310,22 +356,22 @@ export function RatingBoardsScreen({
         />
       ) : failed ? (
         <Notice text={failed} />
-      ) : view === "you" && around && around.reason !== "no_country" ? (
+      ) : opened && around ? (
         <>
-          {category ? null : <TopThree rows={around.top} onOpen={openRow} />}
-          <p className="lb-meta" data-board-meta>
-            {aroundMeta(scope, period, around.total)}
-          </p>
           <AroundList
             rows={around.rows}
-            gap={around.gap}
+            gap={null}
+            ownName
             label={`${boardLabel(board)}, ${period === "season" ? "this season" : "all-time peak"}, around your place`}
             onOpen={openRow}
           />
           {scope === "friends" && around.total <= FEW_FRIENDS ? <AddFriendsPanel onAddFriends={onAddFriends} /> : null}
-          <Button variant="secondary" size={44} onClick={() => setView("top")} data-board-view="top">
-            Top of the board
-          </Button>
+          <Foot />
+          <div className="lbx-dock">
+            <Button variant="secondary" size={44} block onClick={() => setView("top")} data-board-view="top">
+              Top of the board
+            </Button>
+          </div>
         </>
       ) : view === "you" && !around ? (
         <SkeletonPage label="Loading the board" rows={6} />
@@ -346,10 +392,10 @@ export function RatingBoardsScreen({
             title="No ratings yet"
             body={
               !ratedOpen
-                ? "Rated play isn’t open yet. Ratings will show here once it is."
+                ? "Ranked play isn’t open yet. Ratings will show here once it is."
                 : scope === "friends"
-                  ? "Your friends’ ratings show here once you’ve played rated matches."
-                  : "The board fills as rated matches are played."
+                  ? "Your friends’ ratings show here once you’ve played ranked matches."
+                  : "The board fills as ranked matches are played."
             }
           />
           {scope === "friends" ? <AddFriendsPanel onAddFriends={onAddFriends} /> : null}
@@ -361,35 +407,44 @@ export function RatingBoardsScreen({
             onOpen={openRow}
             label={`${boardLabel(board)}, ${period === "season" ? "this season" : "all-time peak"}`}
             rows={rows}
-            me={page.me}
-            meSub={page.me ? meSubLine(page.me, page.total) : undefined}
+            me={null}
+            ownName
             footer={
               canMore ? (
                 <Button
                   variant="quiet"
                   block
                   size={48}
-                  disabled={more}
+                  loading={more}
                   onClick={() => void loadMore()}
                   data-board-more
                 >
-                  {more ? "Loading…" : "Show more"}
+                  {more ? "Loading" : "Show more"}
                 </Button>
               ) : null
             }
           />
           {scope === "friends" && page.total <= FEW_FRIENDS ? <AddFriendsPanel onAddFriends={onAddFriends} /> : null}
+          <Foot />
           {page.me ? (
-            <Button variant="secondary" size={44} onClick={() => setView("you")} data-board-view="you">
-              Back to you
-            </Button>
+            <div className="lbx-dock">
+              {rows.some((r) => r.isMe) ? null : (
+                <>
+                  <ol className="lb-rows lb-pinned" aria-label="Your place" data-board-pinned>
+                    <BoardRowView row={page.me} shared={false} pinned ownName onOpen={openRow} />
+                  </ol>
+                  {meSubLine(page.me, page.total) ? <p className="lbx-dock-line">{meSubLine(page.me, page.total)}</p> : null}
+                </>
+              )}
+              <Button variant="secondary" size={44} block onClick={() => setView("you")} data-board-view="you">
+                Back to you
+              </Button>
+            </div>
           ) : null}
         </>
       )}
       <CardSheet row={openCard} onClose={closeCard} />
-      <p className="lb-foot">
-        Updated every few minutes. Under-18s are hidden unless they choose to show.
-      </p>
+      {(opened && around) || (page && rows.length > 0) ? null : <Foot />}
     </div>
   );
 }
@@ -397,11 +452,14 @@ export function RatingBoardsScreen({
 /** The Friends board's invitation shows while there are this few of you (you included). */
 const FEW_FRIENDS = 3;
 
-/** "This season · 14 friends" / "All-time peak · 41,208 players" over the board opened on you. */
-function aroundMeta(scope: BoardScope, period: BoardPeriod, total: number): string {
+/** "41,208 players" / "14 of you" over the rows (the period is in the filters above it). */
+function countLine(scope: BoardScope, total: number): string {
   const n = total.toLocaleString("en-GB");
-  const who = scope === "friends" ? (total === 1 ? "just you" : `${n} of you`) : `${n} ${total === 1 ? "player" : "players"}`;
-  return `${PERIOD_LABEL[period]} · ${who}`;
+  return scope === "friends" ? (total === 1 ? "Just you" : `${n} of you`) : `${n} ${total === 1 ? "player" : "players"}`;
+}
+
+function Foot() {
+  return <p className="lb-foot">Updated every few minutes. Under-18s are hidden unless they choose to show.</p>;
 }
 
 /** Friends first, starting small (Stage 7): with few or no friends, you and an invitation; the scope stays put. */
@@ -421,7 +479,7 @@ function AddFriendsPanel({ onAddFriends }: { onAddFriends?: (() => void) | undef
 
 function meSubLine(me: BoardRow, total: number): string {
   return total > 0
-    ? `${ordinal(me.rank)} of ${total.toLocaleString("en-GB")}, ${topShare(me.rank, total)}`
+    ? `${ordinal(me.rank).replace(String(me.rank), me.rank.toLocaleString("en-GB"))} of ${total.toLocaleString("en-GB")} · ${topShare(me.rank, total).replace("top", "Top")}`
     : "";
 }
 
@@ -478,7 +536,7 @@ export function CategoryBoards({
         <SkeletonPage label="Loading the board" rows={3} />
       ) : page.rows.length === 0 ? (
         <p className="lb-empty-line">
-          {ratedOpen ? "No ratings yet. The board fills as rated matches are played." : "No ratings yet. Rated play isn’t open yet."}
+          {ratedOpen ? "No ratings yet. The board fills as ranked matches are played." : "No ratings yet. Ranked play isn’t open yet."}
         </p>
       ) : (
         <BoardList
@@ -591,7 +649,7 @@ export function DailyBoardScreen({
       data-daily-day={day}
       data-daily-view={view}
     >
-      <Head title="Daily leaderboard" onBack={onBack} />
+      <Head title="Daily top 100" onBack={onBack} />
       <Segmented
         label="Daily"
         radio

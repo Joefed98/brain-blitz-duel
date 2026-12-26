@@ -12,15 +12,19 @@
  *  5. The server (roomSettings.server.ts on an in-memory duels table): the host stores Placings, a guest or a
  *     started room is refused, junk is refused, a phone that sends no scoring leaves it alone, and before the
  *     migration (the column missing) Total score still saves and Placings is refused with a message.
- *  6. The settings sheet (happy-dom): no Scoring control without the column; with it, Total score chosen by
- *     default and Placings sent on Save.
+ *  6. The settings sheet (happy-dom): no Scoring control without the column; with it, the room's own mode chosen and
+ *     the other sent on Save, both ways round.
+ *  7. The winner scene (happy-dom, settled): the podium's and lower rows' figures are the room's own (24 Dec 2026).
+ *
+ * New rooms start on Placings since 24 Dec 2026: room-scoring-default-check proves the migration and the server.
  */
 import { podiumAwards } from "../src/lib/duel/podiumAwards";
 import { changeRoomSettings } from "../src/lib/duel/roomSettings.server";
 import { encodeRoomSettings } from "../src/lib/duel/roomSettings";
 import { tieWinnerRecord } from "../src/lib/duel/historyWinner.server";
-import { duelOutcome, duelPlacings, standings, type Standing, type TieRound } from "../src/lib/duel/scoring";
+import { duelOutcome, duelPlacings, duelRoundPlaces, standings, type Standing, type TieRound } from "../src/lib/duel/scoring";
 import {
+  DEFAULT_SCORING_MODE,
   hasScoringColumn,
   placingPoints,
   placingTable,
@@ -92,6 +96,7 @@ for (const n of [9, 12, 16]) check(eq(placingTable(n), [15, 12, 10, 8, 6, 5, 4, 
 check(placingPoints(16, 11) === 0 && placingPoints(16, 16) === 0 && placingPoints(16, 10) === 1, "16 players: 11th to 16th score 0, 10th 1");
 check(placingPoints(5, 5) === 3 && placingPoints(8, 8) === 0, "5–8 players: the table read by place (5th of 5 scores 3, 8th of 8 scores 0)");
 check(readScoringMode(undefined) === "total" && readScoringMode(null) === "total" && readScoringMode("PLACINGS") === "total" && readScoringMode(7) === "total", "a missing or unknown mode reads as Total score");
+check(DEFAULT_SCORING_MODE === "placings", "a new room starts on Placings (a stored room never reads the default)");
 check(readScoringMode("placings") === "placings" && readScoringMode("total") === "total", "stored modes read as themselves");
 check(roomScoringMode({ room_code: "ABCD" }) === "total" && !hasScoringColumn({ room_code: "ABCD" }), "a room row from before the migration: Total score, no column");
 check(roomScoringMode({ scoring_mode: "placings" }) === "placings" && hasScoringColumn({ scoring_mode: "total" }), "a room row with the column reads its mode");
@@ -133,6 +138,7 @@ for (const n of [2, 8, 16]) {
   check(duelOutcome(results, 1, 2, tieFor(3), "placings", 3) === "win" && duelOutcome(results, 2, 1, tieFor(3), "placings", 3) === "loss", "2 players, Placings: the two-player outcome follows the points");
   check(duelOutcome(results, 1, 2, tieFor(3)) === "loss" && duelOutcome(results, 1, 2, tieFor(3), "total", 3) === "loss", "2 players, Total score: the two-player outcome is the old one");
   check(eq(duelPlacings(results, 1, 2, 3), { mine: 2, theirs: 1, lastMine: 0, lastTheirs: 1 }), "2 players, Placings: the final screen's points and the last round's");
+  check(eq(duelRoundPlaces(results, 1, 2, 3), { mine: 2, theirs: 1 }) && eq(duelRoundPlaces(results, 1, 2, 2), { mine: 1, theirs: 2 }), "2 players, Placings: the final screen's place in the last round is the round's own, never 1st for both");
   // A level round gives both the higher point; then level on points the total breaks it.
   const level = [result(1, 1, 100), result(2, 1, 100), result(1, 2, 50), result(2, 2, 70)];
   const lv = standings(ps, level, 2, undefined, tieFor(2), "placings");
@@ -374,11 +380,75 @@ for (const withColumn of [false, true]) {
     check($("[data-room-scoring-mode='total']")?.getAttribute("aria-pressed") === "true", "sheet: Total score chosen for a Total room");
     await click($("[data-room-scoring-mode='placings']"));
     check($("[data-room-scoring-mode='placings']")?.getAttribute("aria-pressed") === "true" && /points by place/.test($("[data-room-scoring-note]")?.textContent ?? ""), "sheet: Placings chosen, its note explains it");
-    await click($("[data-room-settings-save]"));
+    await click($$("[data-room-settings-save]").at(-1)!);
     check(saved !== null && saved[1] === "placings", "sheet: Save sends Placings");
   }
   await act(async () => root.unmount());
   host.remove();
+}
+// A Placings room (every new one): Placings chosen, and the host can still pick Total score.
+{
+  let saved: unknown[] | null = null;
+  // The open sheet is the last one in the page: a closed one leaves a closing copy behind for its exit (sheetExit.ts).
+  const live = (sel: string) => $$(sel).at(-1) ?? null;
+  // The Format section is behind the room formats switch: on for this block only.
+  const switches = window as unknown as Record<string, unknown>;
+  switches.__DUELZ_ROOM_FORMATS__ = true;
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host as unknown as HTMLElement);
+  await act(async () => {
+    root.render(React.createElement(RoomSettingsSheet, { initial: { picks: ["word", "retro"], rounds: 6 }, scoring: "placings" as const, onSave: async (s, mode) => void (saved = [s, mode]), onClose: () => {} }));
+  });
+  check(live("[data-room-scoring-mode='placings']")?.getAttribute("aria-pressed") === "true" && live("[data-room-scoring-mode='total']")?.getAttribute("aria-pressed") === "false", "sheet: Placings chosen for a Placings room");
+  const formatNote = () => live("[data-room-mode-note]")?.textContent;
+  check(formatNote() === "Everyone plays every round. Most points wins.", `sheet: the format's note says how a Placings room is won (${formatNote()})`);
+  await click(live("[data-room-scoring-mode='total']"));
+  check(live("[data-room-scoring-mode='total']")?.getAttribute("aria-pressed") === "true", "sheet: Total score can be chosen instead");
+  check(formatNote() === "Everyone plays every round. Highest total wins.", `sheet: and a Total score room (${formatNote()})`);
+  await click(live("[data-room-settings-save]"));
+  check(saved !== null && saved[1] === "total", "sheet: Save sends Total score");
+  await act(async () => root.unmount());
+  host.remove();
+  delete switches.__DUELZ_ROOM_FORMATS__;
+}
+
+/* ------------------------------------------------------------------ 7. the winner scene */
+{
+  const { WinnerSceneView } = await import("../src/components/moments/show/WinnerScene");
+  const { winnerScene } = await import("../src/lib/duel/winnerScene");
+  (win as unknown as { HTMLElement: { prototype: { getBoundingClientRect: () => unknown } } }).HTMLElement.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 375, bottom: 667, width: 375, height: 667 });
+  // Four players, three rounds. Points: P1 5+5+0 = 10, P2 3+3+1 = 7, P3 1+1+3 = 5, P4 0+0+5 = 5 (P4 ahead on score).
+  const ps = players(4);
+  const results = [[40, 30, 20, 10], [40, 30, 20, 10], [0, 50, 100, 200]].flatMap((scores, r) => scores.map((score, i) => result(i + 1, r + 1, score)));
+  for (const [mode, podium, row] of [
+    ["placings", "7,10,5", "+3 5"],
+    ["total", "140,220,110", "+0 80"],
+  ] as const) {
+    const scene = winnerScene(ps, results, 3, mode);
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host as unknown as HTMLElement);
+    await act(async () => {
+      root.render(
+        React.createElement(WinnerSceneView, {
+          startedAt: Date.now() - 60_000,
+          rows: scene.rows,
+          plan: scene.plan,
+          close: scene.close,
+          mySlot: 1,
+          cardOf: (r: Standing) => ({ kind: "guest" as const, name: r.name }),
+          nameOf: (r: Standing) => r.name,
+        }),
+      );
+    });
+    const shown = $$("[data-scene-total]").map((el) => el.textContent).join(",");
+    const fourth = `${$("[data-scene-row='4'] .rsx-gain")?.textContent} ${$("[data-scene-row='4'] .rs-total")?.textContent}`; // Changed under Joe's rule of 24 Dec 2026 (the signed results rows, #891: was .jz-show-note and .jz-scene-row-total)
+    check(shown === podium, `winner scene, ${mode}: 2nd, 1st and 3rd show the room's own figure (${shown})`);
+    check(fourth === row, `winner scene, ${mode}: 4th's last round and figure (${fourth})`);
+    await act(async () => root.unmount());
+    host.remove();
+  }
 }
 
 if (failures.length) {
@@ -386,5 +456,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS: ${checks} checks: the points table for 2 to 16 players, Total score standings unchanged, Placings on 2, 8 and 16 players (ties share the higher points; most points, then total score, then time), the two-player outcome, awards and Play again's winner by mode, the server's writes before and after the migration, and the sheet's Scoring control`,
+  `PASS: ${checks} checks: the points table for 2 to 16 players, Total score standings unchanged, Placings on 2, 8 and 16 players (ties share the higher points; most points, then total score, then time), the two-player outcome, awards and Play again's winner by mode, the server's writes before and after the migration, the sheet's Scoring control, and the winner scene's figures`,
 );

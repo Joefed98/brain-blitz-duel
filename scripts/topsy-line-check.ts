@@ -22,6 +22,10 @@ import { withSeededRandom } from "../src/lib/duel/random";
 import { parMovesPatternHelp } from "../src/lib/duel/standard/patternText";
 import { TOPSY_LINE_REV, TOPSY_NORMAL_FULL_BY_S, pinPreTopsyLine, topsyLineDealt, usesTopsyLine } from "../src/lib/duel/topsyLine";
 import type { GravityPuzzleData } from "../src/lib/duel/types";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// gravityRev 10 (22 Dec 2026) deals switch cups and no tilt limits; this check pins the stamps before it (topsy-switch-check proves the new one).
+pinPrePatternDec22(true);
 
 let passes = 0;
 const failures: string[] = [];

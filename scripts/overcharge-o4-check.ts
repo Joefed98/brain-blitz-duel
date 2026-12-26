@@ -37,7 +37,7 @@ import { encodeMahjongRun, replayMahjongRun } from "../src/lib/duel/mahjong";
 import { encodePyramidRun, encodeTripeaksRun, replayPyramidRun, replayTripeaksRun } from "../src/lib/duel/cards";
 import { decodeClayRun, encodeClayRun, replayClayRun } from "../src/lib/duel/clayShoot";
 import { decodeWhackRun, encodeWhackRun, replayWhackRun } from "../src/lib/duel/whack";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { engineScoreLines } from "../src/lib/duel/engineBreakdown";
@@ -45,6 +45,7 @@ import { acceptIntroDemo, type IntroDemoRow } from "../src/lib/duel/introDemo.fu
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_STAMPS } from "../src/lib/duel/practiceStamps.data";
 import { withSeededRandom } from "../src/lib/duel/random";
+import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { bot as mahjongBot } from "./arcade-skill-bands/bots/mahjong";
 import { bot as tripeaksBot } from "./arcade-skill-bands/bots/tripeaks";
@@ -54,12 +55,22 @@ import { KITS_ENGINE } from "./puzzle-fairness/kits-engine";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { playBonk } from "./d3-speed-players";
 
+// This check is about the Overcharge stamps; Summit tripeaksRev 8 (22 Dec 2026) has none, so its era before is pinned.
+setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
+// Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): one era further back, the Overcharge stamps themselves.
+setDealPin("mahjongPreTurtle", true); // mahjongRev 4
+setDealPin("tripeaksPreTable", true); // tripeaksRev 5
+setDealPin("speedPreRedesign", true); // clayRev 12 and whackRev 6
+/** The stamps dealt today (each has its own check); Thirteen is retired on pyramidRev 5. */
+const LIVE_REV: Partial<Record<string, number>> = { mahjong: 6, tripeaks: 8, clayshoot: 14, whack: 8 };
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: unknown, label: string): void {
   checks++;
   if (!cond) failures.push(label);
 }
+// This check proves clayRev 12 and whackRev 6: the Speed games' agreed stamps (22 Dec 2026) have their own checks.
+pinSpeedPreAgreed(true);
 const LEVELS = ["normal", "easy", "hard", "expert"] as const;
 const SKILL_NAMES = ["weak", "good", "elite"] as const;
 
@@ -244,8 +255,8 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before(level)}'s puzzle; ${c.pin} deals ${c.field} ${c.before(level)} (${same})`);
   }
   const band = (LIVE_BANDS as Record<string, { field: string; rev: number } | undefined>)[c.type];
-  if (band) ok(band.field === c.field && band.rev === c.rev, `${T}: LIVE_BANDS lists ${c.field} ${c.rev}`);
-  ok(new RegExp(`${c.field}=${c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
+  if (band) ok(band.field === c.field && band.rev === (LIVE_REV[c.type] ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${LIVE_REV[c.type] ?? c.rev}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
+  ok(new RegExp(`${c.field}=${LIVE_REV[c.type] ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
 
   /* 2. The window */
   {
@@ -419,8 +430,9 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
   /* 5. The intro demo keeps playing */
   const demo = (rev: number): IntroDemoRow => ({ game_type: c.type, seed: 1, puzzle: { ...p0, [c.field]: rev } as never, input_log: { run: "1|0||0|" }, start_tick: 0, length_ticks: 600 });
   const demoBefore = c.type === "clayshoot" ? 10 : c.type === "whack" ? 4 : c.before("normal");
-  ok(acceptIntroDemo(c.type, demo(demoBefore)) !== null, `${T}: a demo recorded on ${c.field} ${demoBefore} still plays`);
-  ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
+  if (c.type === "clayshoot" || c.type === "whack") ok(acceptIntroDemo(c.type, demo(demoBefore)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${demoBefore} or ${c.rev} stays stopped`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
+  else ok(acceptIntroDemo(c.type, demo(demoBefore)) !== null, `${T}: a demo recorded on ${c.field} ${demoBefore} still plays`);
+  ok(acceptIntroDemo(c.type, demo(LIVE_REV[c.type] ?? c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${LIVE_REV[c.type] ?? c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
 
   /* 6. The words */
   const help = PUZZLE_INSTRUCTIONS[c.type as keyof typeof PUZZLE_INSTRUCTIONS]!;

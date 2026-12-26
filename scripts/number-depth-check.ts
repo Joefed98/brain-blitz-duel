@@ -55,6 +55,10 @@ import { roomPuzzle } from "./puzzle-fairness/run";
 import { gradeEntry, type Rev3Game } from "./scoring-rev3-record";
 import { NUMBER_DEPTH_FIXTURE, NUMBER_DEPTH_GAMES as GAMES } from "./number-depth-record";
 import { gradeRev1Entry, NUMBER_DEPTH_REV1_FIXTURE, type Rev1Game } from "./number-depth-rev1-record";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 // Written for the depth stamps (depthRev 1, the feature games' 2): new deals keep them, not the scoring standard's
 // (standard/stamps.ts; scripts/standard-number-check.ts proves those).

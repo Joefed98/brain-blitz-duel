@@ -20,6 +20,7 @@ import { artHash, reducedMotion } from "./art.renderer";
 import { arcadeReducedEffects } from "../fx/lowEnd";
 import { arcadeFx, ARCADE_FX_DISPLAY_FONT, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { CanvasSize } from "./engine";
+import { drawMoon9 } from "./ricochet9End.renderer";
 import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import {
   KATANA_HALF,
@@ -63,6 +64,7 @@ import {
   MODE_RIDE,
   MOON_LEDGE_HW,
   MOON_REV,
+  MOON_REV_RACE,
   MOON_SCROLLS,
   MOON_SKY,
   MOON_SKY_R,
@@ -76,6 +78,7 @@ import {
   type MoonState,
   type NinjaState,
 } from "./ricochetNinja";
+import { isMoonRace, moonRaceBody, moonRaceCfg, moonRaceGameFor, SURF_VINE, type MoonRaceState } from "./moonRace";
 
 export const NINJA_BG = "#0A0D1C";
 export const NINJA_RED = "#E0283A";
@@ -99,6 +102,9 @@ export function ninjaCamera(state: Pick<NinjaState, "y">): number {
 export function ninjaScreenY(cam: number, ypx: number): number {
   return EYE - (ypx - cam);
 }
+
+/** The Moon Climbs painted with the Action set's brushes: ricoRev 7, 8 and the race (9). */
+const plainMoon = (rev: number | null | undefined): boolean => moonHasVines(rev) || (rev ?? 0) >= MOON_REV_RACE;
 
 /* ================================ The sky ================================ */
 
@@ -1554,7 +1560,7 @@ export function moonFxEvents(ctx: object, s: MoonState): MoonFxEvent[] {
   if (s.scrolls > p.scrolls) mem.events.push({ kind: "scroll", t: s.tick, x: s.x, y: s.y >> 8 });
   if (s.hits > p.hits) {
     const lost = Math.max(1, Math.round((p.y - s.knockTo) / 256 / NINJA_PX_PER_M));
-    mem.events.push({ kind: "loss", t: s.tick, x: 0, y: 0, n: Math.min(lost, Math.round((isMoon(s) ? moonKnockPx(s as MoonState) : NINJA_KNOCK) / NINJA_PX_PER_M)) });
+    mem.events.push({ kind: "loss", t: s.tick, x: 0, y: 0, n: Math.min(lost, Math.round((s.race ? moonRaceCfg(s).knock : isMoon(s) ? moonKnockPx(s as MoonState) : NINJA_KNOCK) / NINJA_PX_PER_M)) });
   }
   // A slide's trail left behind (a take-off or a hit): kept to fade, red where it broke the flow.
   const was = moonScuff(p);
@@ -1802,12 +1808,26 @@ function drawHud(ctx: CanvasRenderingContext2D, s: NinjaState): void {
 function viewCamera(s: NinjaState) {
   // The gallery puts the wall contact just below the centre. Keep the
   // real floor in sight at take-off and the live positions in one frame.
-  if (!moonHasVines(s.rev)) return ninjaCamera(s);
+  if (!plainMoon(s.rev)) return ninjaCamera(s);
   const centre = (s.y >> 8) + Math.round(0.64 * NINJA_WORLD_H) - EYE;
   return Math.max(centre, NINJA_WORLD_H - 24 - EYE);
 }
 export function ninjaDrawPoint(s: NinjaState): { x: number; y: number } {
   return { x: s.x, y: ninjaScreenY(viewCamera(s), s.y >> 8) };
+}
+
+/** The surface held to climb: the race's own vines, the moss on the stamps before. */
+const vineKind = (s: NinjaState): number => ((s.rev ?? 0) >= MOON_REV_RACE ? SURF_VINE : SURF_MOSS);
+
+/** The race's summit: a line across the shaft where the climber's middle has to be. */
+function drawSummit(ctx: CanvasRenderingContext2D, y: number, metres: number): void {
+  if (y < -20 || y > NINJA_WORLD_H + 20) return;
+  ctx.fillStyle = NINJA_GOLD;
+  ctx.fillRect(NINJA_WALL_L, y - 1.5, NINJA_WALL_R - NINJA_WALL_L, 3);
+  ctx.font = `800 13px ${ARCADE_FX_DISPLAY_FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "bottom";
+  ctx.fillText(`SUMMIT ${metres} m`, NINJA_WORLD_W / 2, y - 5);
 }
 
 export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): void {
@@ -1819,17 +1839,17 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   const night = moon ? moonNight(s) : 0;
   if (moon) {
     deviceLayer(ctx, "moon-sky-v3", paintMoonSky);
-    if (moonHasVines(s.rev)) drawVineMoon(ctx, night);
+    if (plainMoon(s.rev)) drawVineMoon(ctx, night);
     else drawMoonNight(ctx, night, t);
     deviceLayer(ctx, "moon-ridge-v3", paintMoonRidge);
   } else deviceLayer(ctx, "ninja-sky", paintSky);
-  if (moonHasVines(s.rev)) {
+  if (plainMoon(s.rev)) {
     brushes.moon.walls(ctx, { W, H, wall: NINJA_WALL_L }, cam, t);
   } else {
     drawWall(ctx, 0, cam);
     drawWall(ctx, 1, cam);
   }
-  if (moon && !moonHasVines(s.rev)) {
+  if (moon && !plainMoon(s.rev)) {
     const mp = moonPlace(night);
     wallRake(ctx, 0, mp.y, 1 - night);
     wallRake(ctx, 1, mp.y, 1 - night);
@@ -1841,9 +1861,19 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   for (const p of tower.patches) {
     if (p.hi < lo) continue;
     if (p.lo > hi) break;
-    if (moonHasVines(s.rev)) {
+    if (plainMoon(s.rev)) {
       const top = ninjaScreenY(cam, p.hi), bottom = ninjaScreenY(cam, p.lo);
-      const paint = p.kind === SURF_MOSS ? brushes.moon.vines : brushes.moon.ice;
+      if ((s.rev ?? 0) >= MOON_REV_RACE && p.kind === SURF_MOSS) {
+        // The race's moss (a grip, not a climb): the older stamps' moss on the wall's face.
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, top, W, bottom - top + 1);
+        ctx.clip();
+        drawPatch(ctx, p.wall, p.kind, top, bottom, reducedMotion() ? 0 : t, null);
+        ctx.restore();
+        continue;
+      }
+      const paint = p.kind === SURF_ICE ? brushes.moon.ice : brushes.moon.vines;
       const held = s.wall === p.wall && s.mode === MODE_CLING && p.lo <= (s.y >> 8) && (s.y >> 8) <= p.hi;
       // Keep leaf tips and frost on the live surface. The patch test uses
       // the centre height, including both endpoints.
@@ -1855,6 +1885,7 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
       ctx.restore();
     } else drawPatch(ctx, p.wall, p.kind, ninjaScreenY(cam, p.hi), ninjaScreenY(cam, p.lo), t, moon ? moonPlace(night).y : null);
   }
+  if (moon?.race) drawSummit(ctx, ninjaScreenY(cam, moon.race.top >> 8), moonFullM(moon));
   // Each shuriken's seeded path, faint and dotted, under everything else in the gap.
   for (const sh of tower.shurikens) {
     if (Math.max(sh.y0, sh.y0 + sh.dy) < lo) continue;
@@ -1888,7 +1919,7 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
       if (moon.gotSky[i]) return;
       const p = moonSkyAt(l, t);
       if (!p || p.y < lo || p.y > hi) return;
-      if (moonHasVines(s.rev)) brushes.moon.lantern(ctx, p.x, ninjaScreenY(cam,p.y), reducedMotion()?0:t/60, 1.1,true);
+      if (plainMoon(s.rev)) brushes.moon.lantern(ctx, p.x, ninjaScreenY(cam,p.y), reducedMotion()?0:t/60, 1.1,true);
       else drawSkyLantern(ctx, p.x, ninjaScreenY(cam, p.y), t);
     });
   }
@@ -1930,7 +1961,7 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   const body = ninjaBodyFor(s.rev);
   if (moon && moon.mode === MODE_RIDE) {
     const sw = moonLanternSway(MOON_RIDE - moon.ride);
-    if (moonHasVines(s.rev)) brushes.moon.lantern(ctx,at.x,at.y - moonRideHang(s.rev),reducedMotion()?0:t/60,1.1,true);
+    if (plainMoon(s.rev)) brushes.moon.lantern(ctx,at.x,at.y - moonRideHang(s.rev),reducedMotion()?0:t/60,1.1,true);
     else drawSkyLantern(ctx, at.x, at.y - moonRideHang(s.rev), t, true, sw.angle, sw.flare);
   }
   // Stage 3 PR 4: the other players' ghosts, under the ninja (none unless a room's live stage set a source).
@@ -1954,22 +1985,25 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   if (blink) ctx.globalAlpha = 0.4;
   ctx.save();
   ctx.beginPath();
-  ctx.rect(at.x-body.hw,at.y-body.hh,body.hw*2,body.hh*2);
+  // The race's crouch: the head comes down as the power builds, the feet stay (the same box the hazards hit).
+  const box = moon?.race ? moonRaceBody(moon as MoonRaceState) : { body, lower: 0 };
+  const boxTop = at.y + box.lower - box.body.hh;
+  ctx.rect(at.x-body.hw,boxTop,body.hw*2,box.body.hh*2);
   ctx.clip();
-  if (moonHasVines(s.rev)) {
-    const vine = s.mode === MODE_CLING && !onLedge && ninjaSurface(tower.patches,s.wall,s.y>>8) === SURF_MOSS;
+  if (plainMoon(s.rev)) {
+    const vine = s.mode === MODE_CLING && !onLedge && ninjaSurface(tower.patches,s.wall,s.y>>8) === vineKind(s);
     const name = vine ? (moon?.pressTick ? "climb" : "slide") : s.mode === MODE_FLIGHT ? "jump" : s.mode === MODE_STUN ? "fall" : "cling";
-    brushes.moon.ninja(ctx,{x:at.x-body.hw,y:at.y-body.hh,w:2*body.hw,h:2*body.hh},brushes.pose(name,reducedMotion()?0:t/6),face,t/60,{showBox:false});
+    brushes.moon.ninja(ctx,{x:at.x-body.hw,y:boxTop,w:2*body.hw,h:2*box.body.hh},brushes.pose(name,reducedMotion()?0:t/6),face,t/60,{showBox:false});
   } else drawNinja(ctx, at.x, at.y, pose, face, t, spin, ninjaArtScale(s.rev));
   ctx.restore();
   ctx.globalAlpha = 1;
-  if (moonHasVines(s.rev) && moon && !onLedge && s.mode === MODE_CLING) {
+  if (plainMoon(s.rev) && moon && !onLedge && s.mode === MODE_CLING) {
     const surf = ninjaSurface(tower.patches, s.wall, s.y >> 8);
     const age = s.tick - s.landTick;
-    if (s.landTick && surf && !reducedMotion()) {
-      brushes.pop(ctx,surf === SURF_MOSS ? "GRAB" : "ICE",at.x+(s.wall?-56:56),at.y,age/48,{size:15});
+    if (s.landTick && (surf === vineKind(s) || surf === SURF_ICE) && !reducedMotion()) {
+      brushes.pop(ctx,surf !== SURF_ICE ? "GRAB" : "ICE",at.x+(s.wall?-56:56),at.y,age/48,{size:15});
     }
-    if (surf === SURF_MOSS && moon.pressTick) {
+    if (surf === vineKind(s) && moon.pressTick) {
       ctx.strokeStyle="#f6d77e";ctx.lineWidth=3;
       ctx.beginPath();ctx.arc(W/2,H-36,17,0,Math.PI*2);ctx.stroke();
     }
@@ -1987,9 +2021,10 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
     ctx.fillStyle = `rgba(224,40,58,${0.22 * (1 - (t - s.hitTick) / 12)})`;
     ctx.fillRect(0, 0, W, H);
   }
-  if (moon && moonHasVines(moon.rev)) {
+  if (moon && plainMoon(moon.rev)) {
     actionPill(ctx,10,8,"HEIGHT",ninjaMetres(s)+" m");
-    actionPill(ctx,W-10,8,"FLOW","×"+moon.streak,true,true);
+    if (moon.race) actionPill(ctx,W-10,8,"SUMMIT",moonFullM(moon)+" m",true);
+    else actionPill(ctx,W-10,8,"FLOW","×"+moon.streak,true,true);
   } else drawHud(ctx, s);
   if (moon) drawMoonFxOver(ctx, moon, fxEvents, cam);
   // Stage 12 F5 (5 Dec 2026, the arcade finishes audit: Moon Climb ended on its last frame): the family plaque over
@@ -2036,14 +2071,17 @@ export const NINJA_FX: ArcadeFxSpec<NinjaState> = {
     { kind: "combo", count: (s) => (isMoon(s) ? s.rides : s.lanterns), at: (s) => ninjaDrawPoint(s), label: (s) => (isMoon(s) ? "LANTERN RIDE!" : "LANTERN!"), colour: (s) => (isMoon(s) ? "#FFB259" : NINJA_GOLD) },
     { kind: "perfect", count: (s) => s.scrolls, at: (s) => ninjaDrawPoint(s), label: () => "SCROLL!", colour: () => "#FFF3C9" },
     { kind: "streak", count: (s) => ninjaMetres(s), every: 50, min: 50, label: (_s, n) => `${Math.floor(n / 50) * 50} m` },
-    { kind: "final", count: (s) => (ninjaMetres(s) >= (isMoon(s) ? moonFullM(s as MoonState) : NINJA_CORE_FULL_M) ? 1 : 0), label: () => "FULL HEIGHT!" },
+    { kind: "final", count: (s) => (ninjaMetres(s) >= (isMoon(s) ? moonFullM(s as MoonState) : NINJA_CORE_FULL_M) ? 1 : 0), label: (s) => ((s as MoonState).race ? "SUMMIT!" : "FULL HEIGHT!") },
   ],
   misses: [{ count: (s) => s.hits, at: (s) => ninjaDrawPoint(s) }],
 };
 
-export function drawNinjaFrame(ctx: CanvasRenderingContext2D, state: NinjaState, size: CanvasSize): void {
-  if(moonHasVines(state.rev) && state.ended)return finishAction(ctx,state,size.width,size.height,"moon",ninjaMetres(state)>=moonFullM(state));
-  if (moonHasVines(state.rev)) actionFoot(ctx, size.width, size.height, (c, end) => {
+/** `live`: the stage, where a finish plays; anywhere else an ended run is its settled last frame. */
+export function drawNinjaFrame(ctx: CanvasRenderingContext2D, state: NinjaState, size: CanvasSize, live = false): void {
+  // The race to the summit (ricoRev 9) has its own look and finishes (December 2026).
+  if ((state.rev ?? 0) >= MOON_REV_RACE) return drawMoon9(ctx, state as MoonRaceState, size, live);
+  if(plainMoon(state.rev) && state.ended)return finishAction(ctx,state,size.width,size.height,"moon",ninjaMetres(state)>=moonFullM(state));
+  if (plainMoon(state.rev)) actionFoot(ctx, size.width, size.height, (c, end) => {
     const cam = viewCamera(state);
     const H = end * NINJA_WORLD_H / size.height;
     c.scale(size.width / NINJA_WORLD_W, size.height / NINJA_WORLD_H);
@@ -2073,9 +2111,17 @@ const moonArtGames = new Map<object, typeof moonBigArtGame>([[moonGame, moonArtG
  * the sim's own game for them (moonGameFor) with the art, so the stage plays exactly the game the server replays.
  */
 export function moonArtGameFor(rev: number | null | undefined, level?: unknown) {
-  const game = moonGameFor(rev, level);
+  const game = isMoonRace(rev) ? moonRaceGameFor(level, rev) : moonGameFor(rev, level);
   let g = moonArtGames.get(game);
   if (!g) moonArtGames.set(game, (g = { ...game, draw: drawNinjaFrame } as typeof moonBigArtGame));
+  return g;
+}
+const liveGames = new Map<object, typeof moonBigArtGame>();
+/** The same, for the live stage: its finishes play. */
+export function moonLiveGameFor(rev: number | null | undefined, level?: unknown) {
+  const game = moonArtGameFor(rev, level);
+  let g = liveGames.get(game);
+  if (!g) liveGames.set(game, (g = { ...game, draw: (ctx: CanvasRenderingContext2D, s: NinjaState, size: CanvasSize) => drawNinjaFrame(ctx, s, size, true) } as typeof moonBigArtGame));
   return g;
 }
 /** The art game for a stamp (and its stored level). */

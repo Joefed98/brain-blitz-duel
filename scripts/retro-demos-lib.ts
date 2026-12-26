@@ -17,6 +17,7 @@ import { appendClientCounters, arcadeCounters } from "../src/lib/arcade/diagnost
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { Human } from "./arcade-skill-bands/human";
 import type { SkillBot } from "./arcade-skill-bands/bot";
+import { proofDemoRun } from "./gameplay-demos-lib";
 
 /** The ten Retro games, in the Practice list's order. */
 export const RETRO_DEMO_GAMES = ["hover", "breaker", "rally", "beat", "snake", "burst", "wavefront", "pinball", "cross", "blockfall"] as const;
@@ -71,6 +72,9 @@ export async function recordDemo(type: RetroDemoGame): Promise<RetroDemo> {
   const field = stampField(type);
   const rev = Number(loose[field]);
   const seed = Number(loose["seed"] ?? 0);
+  // The December 2026 gameplay stamps the skill-band bot can't play: the game's own proof player's run.
+  const proof = await proofDemoRun(type, pub);
+  if (proof) return { type, field, rev, puzzle: pub, run: proof, score: serverScore(full, proof) };
   const game = spec.gameForPuzzle ? spec.gameForPuzzle(full) : spec.gameFor(rev, seed);
   const bot = await loadBot(type);
   const out = bot({ game, seed, rev, human: new Human(type, seed, "near"), fixes: true });

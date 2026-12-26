@@ -1,4 +1,3 @@
-import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solutionProgress } from "@/lib/duel/progressFigures";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
@@ -9,7 +8,14 @@ import { useStageState } from "@/lib/duel/stageState";
 import {
   decodeBulbs,
   countLightUpSolutions,
+  cornerLamp,
   encodeBulbs,
+  encodeLamps,
+  lampCell,
+  lampFacing,
+  lampRays,
+  LAMP_CODE,
+  LAMP_FACINGS,
   lightUpHeightOf,
   lightUpStatus,
   lightUpValid,
@@ -25,12 +31,12 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 
-import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
-import "@/polish-logic/lightup-redesign.css";
-import { LOGIC_DOCK_CLASS, LogicDock } from "@/components/puzzles/LogicDock";
-import "@/polish-layout/polish-nov3-logic.css";
+import { LbButton, LbStage } from "./logicB/kit";
+import { LampBox, lampFinish, LIGHTUP_FINISH_MS } from "./logicB/lightupEnd";
+import { paintTown } from "./logicB/townScene";
+import "./logicB/lightup.css";
+import { useRoundEnd } from "@/lib/roundEnd/moment";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -38,42 +44,69 @@ import type { PuzzleData } from "@/lib/duel/types";
 /** The live round names the squares still dark once this few are left (the Logic overhaul, 15 Nov 2026). */
 export const LIGHTUP_DARK_HINT = 6;
 
-/** 0 empty, 1 bulb, 2 dot (a note: no bulb here). */
-type Mark = 0 | 1 | 2;
+/** 0 empty, 1 bulb, 2 dot (a note: no bulb here); lampRev 1's corner lamps are 3 to 6, by facing (lightUp.ts). */
+type Mark = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+const CORNER_MARK = 3;
+const isLamp = (mark: Mark | undefined) => mark === 1 || (mark ?? 0) >= CORNER_MARK;
+/** The lamps on the board, as lightUp.ts writes them (a corner lamp with its facing). */
+const lampsOf = (marks: readonly Mark[]) => marks.flatMap((m, cell) => (m === 1 ? [cell] : m >= CORNER_MARK ? [cornerLamp(cell, m - CORNER_MARK)] : []));
+/** The marks that show these lamps. */
+const marksFor = (lamps: Iterable<number>, cells: number): Mark[] => {
+  const out = new Array<Mark>(cells).fill(0);
+  for (const lamp of lamps) out[lampCell(lamp)] = (lamp >= LAMP_CODE ? CORNER_MARK + lampFacing(lamp) : 1) as Mark;
+  return out;
+};
+/** The next mark a tap gives: bulb, dot, empty; on a bracket the four facings, dot, empty. */
+export function nextLampMark(mark: Mark, bracket: boolean): Mark {
+  if (!bracket) return ((mark + 1) % 3) as Mark;
+  return mark === 0 ? CORNER_MARK : mark === 2 ? 0 : mark < CORNER_MARK + 3 ? ((mark + 1) as Mark) : 2;
+}
 
-/** Beam cells per bulb, plus the stretches between two bulbs that see each other. */
-function beams(board: LightUpBoard, bulbs: readonly number[]) {
-  const { size } = board;
-  const height = lightUpHeightOf(board);
-  const wallSet = new Set(board.walls);
-  const bulbSet = new Set(bulbs);
-  const h = new Set<number>();
-  const v = new Set<number>();
-  const redH = new Set<number>();
-  const redV = new Set<number>();
-  for (const bulb of bulbs) {
-    h.add(bulb);
-    v.add(bulb);
-    const r = Math.floor(bulb / size);
-    const c = bulb % size;
-    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      const run: number[] = [bulb];
-      let rr = r + dr;
-      let cc = c + dc;
-      while (rr >= 0 && cc >= 0 && rr < height && cc < size && !wallSet.has(rr * size + cc)) {
-        const cell = rr * size + cc;
-        run.push(cell);
-        (dr === 0 ? h : v).add(cell);
-        if (bulbSet.has(cell)) {
-          for (const x of run) (dr === 0 ? redH : redV).add(x);
-          break;
-        }
-        rr += dr;
-        cc += dc;
-      }
-    }
+type BeamDir = "up" | "down" | "left" | "right";
+/** In LAMP_DIRS order. */
+const BEAM_OUT: readonly BeamDir[] = ["down", "up", "right", "left"];
+const BEAM_BACK: Record<BeamDir, BeamDir> = { up: "down", down: "up", left: "right", right: "left" };
+
+/** Each square's beam halves by direction from its middle, true where two lamps see each other (drawn red). */
+function beams(board: LightUpBoard, bulbs: readonly number[]): Map<number, Map<BeamDir, boolean>> {
+  const bulbSet = new Set(bulbs.map(lampCell));
+  const out = new Map<number, Map<BeamDir, boolean>>();
+  const put = (cell: number, dir: BeamDir, red: boolean) => {
+    let at = out.get(cell);
+    if (!at) out.set(cell, (at = new Map()));
+    at.set(dir, red || (at.get(dir) ?? false));
+  };
+  for (const { dir, cells } of lampRays(board, bulbs)) {
+    const ahead = BEAM_OUT[dir]!;
+    const hit = cells.findIndex((cell, k) => k > 0 && bulbSet.has(cell));
+    const run = hit < 0 ? cells : cells.slice(0, hit + 1);
+    run.forEach((cell, k) => {
+      if (k > 0) put(cell, BEAM_BACK[ahead], hit > 0);
+      if (k < run.length - 1 || (hit < 0 && k > 0)) put(cell, ahead, hit > 0);
+    });
   }
-  return { h, v, redH, redV };
+  return out;
+}
+
+interface BeamPart {
+  dir: BeamDir | "row" | "col";
+  red: boolean;
+  end: string | undefined;
+}
+
+/**
+ * A square's beams as drawn: two halves in line are one piece ("row", "col"), so no seam shows at its middle. `end`: the
+ * sides where the beam stops at this square's own edge.
+ */
+function beamParts(beam: ReturnType<typeof beams>, cell: number, size: number): BeamPart[] {
+  const at = beam.get(cell);
+  if (!at) return [];
+  const step: Record<BeamDir, number> = { up: -size, down: size, left: -1, right: 1 };
+  const stops = (dir: BeamDir) => ((dir === "left" && cell % size === 0) || (dir === "right" && cell % size === size - 1) || !beam.get(cell + step[dir])?.has(BEAM_BACK[dir]) ? [dir] : []);
+  return ([["row", "left", "right"], ["col", "up", "down"]] as const).flatMap(([line, a, b]): BeamPart[] => {
+    if (at.has(a) && at.has(b) && at.get(a) === at.get(b)) return [{ dir: line, red: at.get(a)!, end: [...stops(a), ...stops(b)].join(" ") || undefined }];
+    return [a, b].filter((dir) => at.has(dir)).map((dir) => ({ dir, red: at.get(dir)!, end: stops(dir)[0] }));
+  });
 }
 
 /**
@@ -95,61 +128,11 @@ export function lightUpWallTicked(n: number, neighbours: readonly number[], bulb
  * the floor from the bulb instead of every lit square reading the same.
  */
 export function lightFalloff(board: LightUpBoard, bulbs: readonly number[]): Map<number, number> {
-  const { size } = board;
-  const height = lightUpHeightOf(board);
-  const walls = new Set(board.walls);
   const out = new Map<number, number>();
   const put = (cell: number, v: number) => out.set(cell, Math.max(out.get(cell) ?? 0, v));
-  for (const bulb of bulbs) {
-    put(bulb, 1);
-    const r0 = Math.floor(bulb / size);
-    const c0 = bulb % size;
-    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      let r = r0 + dr;
-      let c = c0 + dc;
-      for (let k = 1; r >= 0 && c >= 0 && r < height && c < size && !walls.has(r * size + c); k++) {
-        put(r * size + c, Math.max(0.25, 1 - 0.17 * (k - 1)));
-        r += dr;
-        c += dc;
-      }
-    }
-  }
+  for (const bulb of bulbs) put(lampCell(bulb), 1);
+  for (const { cells } of lampRays(board, bulbs)) cells.forEach((cell, k) => k > 0 && put(cell, Math.max(0.25, 1 - 0.17 * (k - 1))));
   return out;
-}
-
-/**
- * How far each lit square is from the nearest lamp that lights it, and that lamp's place in the lamps' order (the
- * redesign's win, 14 Dec 2026; display only): the light runs out along the rays from each lamp in turn.
- */
-export function lightRun(board: LightUpBoard, bulbs: readonly number[]): Map<number, { lamp: number; dist: number }> {
-  const { size } = board;
-  const height = lightUpHeightOf(board);
-  const walls = new Set(board.walls);
-  const out = new Map<number, { lamp: number; dist: number }>();
-  const put = (cell: number, lamp: number, dist: number) => {
-    const was = out.get(cell);
-    if (!was || dist < was.dist || (dist === was.dist && lamp < was.lamp)) out.set(cell, { lamp, dist });
-  };
-  bulbs.forEach((bulb, lamp) => {
-    put(bulb, lamp, 0);
-    const r0 = Math.floor(bulb / size);
-    const c0 = bulb % size;
-    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      let r = r0 + dr;
-      let c = c0 + dc;
-      for (let k = 1; r >= 0 && c >= 0 && r < height && c < size && !walls.has(r * size + c); k++) {
-        put(r * size + c, lamp, k);
-        r += dr;
-        c += dc;
-      }
-    }
-  });
-  return out;
-}
-
-/** The win's light run: when a lit square lights up (ms), from its lamp's turn and its distance down the ray. */
-export function lightRunAt(lamp: number, dist: number, lamps: number): number {
-  return Math.round((lamps > 1 ? (lamp / (lamps - 1)) * 320 : 0) + dist * 45);
 }
 
 export function Board({
@@ -174,27 +157,25 @@ export function Board({
 }) {
   const { size } = board;
   const height = lightUpHeightOf(board);
-  const bulbs = marks.flatMap((m, cell) => (m === 1 ? [cell] : []));
-  const bulbSet = new Set(bulbs);
+  const bulbs = lampsOf(marks);
+  const bulbSet = new Set(bulbs.map(lampCell));
+  const bracketSet = new Set(board.brackets ?? []);
   const status = lightUpStatus(board, bulbs);
   const beam = beams(board, bulbs);
   const lightAt = lightFalloff(board, bulbs);
-  const run = lightRun(board, bulbs);
   const wallIndex = new Map(board.walls.map((wall, i) => [wall, i]));
   const wallSet = new Set(board.walls);
-  // The redesign (Joe, 14 Dec 2026, logic gallery round 3; display only): three states that can't be mixed up. Walls
-  // are raised charcoal blocks with a white edge and a shadow on the floor; unlit floor stays today's near-black square
-  // with its faint outline; where a lamp reaches, the floor takes today's warm light made crisp and brighter (an amber
-  // square with a hard-edged pool, brightest beside the lamp). Every piece is drawn in its own `.lu-face` inside its
-  // cell, so no hit area moves; every data-* attribute the effects and checks read is kept.
+  // The signed look (Dec 2026, docs/build-dec-2026/; display only): dusk-blue glass squares that turn amber where a lamp
+  // reaches, pale beams, gold ball lamps and black numbered walls. Every size in it is a share of one square, so the same
+  // board draws the live round, the reveal and the summary. Every data-* attribute the effects and checks read is kept.
   return (
     <div
       ref={pointer?.ref}
       {...(pointer ? pointer.handlers : {})}
-      className={`logic-lamps logic-lamps-lit relative grid w-full select-none ${small ? "logic-lamps-small" : ""}`}
+      className={`lu relative grid w-full select-none ${small ? "lu-small" : ""}`}
       data-logic2="lightup"
       data-lu=""
-      style={{ ...(pointer?.handlers.style ?? {}), gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, gap: small ? 1 : 2 }}
+      style={{ ...(pointer?.handlers.style ?? {}), "--lu-cols": size, gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` } as CSSProperties}
     >
       {Array.from({ length: size * height }, (_, cell) => {
         const wi = wallIndex.get(cell);
@@ -204,19 +185,14 @@ export function Board({
           const over = n >= 0 && touching > n;
           const done = lightUpWallTicked(n, orth(cell, size, height), bulbSet, status.lit, marks, wallSet);
           return (
-            <div
-              key={cell}
-              className="lightup-wall logic-wall relative flex aspect-square items-center justify-center rounded-sm"
-              data-over={over ? "" : undefined}
-              data-met={done ? "" : undefined}
-              data-numbered={n >= 0 ? "" : undefined}
-              data-wall={cell}
-            >
-              {n >= 0 && <span className={`lu-num font-bold ${small ? "text-xs" : "text-lg"}`}>{n}</span>}
+            <div key={cell} className="lu-wall" data-over={over ? "" : undefined} data-met={done ? "" : undefined} data-numbered={n >= 0 ? "" : undefined} data-wall={cell}>
               <i className="lu-face" aria-hidden="true" />
-              {done && !small && (
-                <span className="logic2-tick absolute right-0.5 top-0 text-xs font-bold leading-none" aria-hidden="true">✓</span>
-              )}
+              {n >= 0 && <span className="lu-num">{n}</span>}
+              {done ? (
+                <svg viewBox="0 0 20 20" className="lu-tick" data-logic2-tick="" role="img" aria-label="Met">
+                  <path d="M1.5 10.5 8.5 17.5 18.5 2" fill="none" stroke="currentColor" strokeWidth="3.6" />
+                </svg>
+              ) : null}
             </div>
           );
         }
@@ -227,43 +203,44 @@ export function Board({
         const c = cell % size;
         const from = spread ? { r: Math.floor(spread.cell / size), c: spread.cell % size } : null;
         const reach = from && lit && (from.r === r || from.c === c) ? Math.abs(from.r - r) + Math.abs(from.c - c) : -1;
-        const ran = run.get(cell);
         return (
           <div
             key={cell}
-            style={
-              {
-                "--logic-diag": r + c,
-                ...(lit ? { "--logic2-light": lightAt.get(cell) ?? 1 } : {}),
-                ...(lit && ran ? { "--lu-run-at": `${lightRunAt(ran.lamp, ran.dist, bulbs.length)}ms` } : {}),
-              } as CSSProperties
-            }
-            className={`lightup-cell logic-lamp-cell relative flex aspect-square items-center justify-center overflow-hidden rounded-sm ${lit ? "lightup-cell-lit" : ""}`}
+            className={`lightup-cell ${lit ? "lightup-cell-lit" : ""}`}
+            style={lit ? ({ "--logic2-light": lightAt.get(cell) ?? 1 } as CSSProperties) : undefined}
             data-lit={lit ? "" : undefined}
             data-cell={cell}
-            data-missed={missed?.has(cell) && mark !== 1 ? "" : undefined}
+            data-lamp={isLamp(mark) ? "" : undefined}
+            data-missed={missed?.has(cell) && !isLamp(mark) ? "" : undefined}
+            data-bracket={bracketSet.has(cell) ? "" : undefined}
           >
             <i className="lu-face" aria-hidden="true" />
-            {reach >= 0 && (
-              <span key={spread?.key} aria-hidden="true" className="logic-light-in" style={{ animationDelay: `${reach * 40}ms` }} />
-            )}
-            {beam.h.has(cell) && <span className={`lu-beam lu-beam-h ${beam.redH.has(cell) ? "lu-beam-red" : ""}`} aria-hidden="true" />}
-            {beam.v.has(cell) && <span className={`lu-beam lu-beam-v ${beam.redV.has(cell) ? "lu-beam-red" : ""}`} aria-hidden="true" />}
-            {mark === 1 ? (
-              <span
-                className={`logic-lamp relative block h-1/2 w-1/2 rounded-full ${bad ? "animate-pulse bg-destructive" : "bg-primary"}`}
-                data-clash={bad ? "" : undefined}
-                data-bulb={cell}
-              />
+            {reach >= 0 && <span key={spread?.key} aria-hidden="true" className="lu-light-in" style={{ animationDelay: `${reach * 40}ms` }} />}
+            {beamParts(beam, cell, size).map(({ dir, red, end }) => (
+              <span key={dir} className="lu-beam" data-dir={dir} data-end={end} data-red={red ? "" : undefined} aria-hidden="true" />
+            ))}
+            {bracketSet.has(cell) ? <Bracket facing={mark >= CORNER_MARK ? mark - CORNER_MARK : null} bad={Boolean(bad)} /> : null}
+            {isLamp(mark) ? (
+              <span className="logic-lamp lu-lamp" data-clash={bad ? "" : undefined} data-bulb={cell} />
             ) : missed?.has(cell) ? (
-              <span className="logic-lamp logic2-ghost relative block h-1/2 w-1/2 rounded-full bg-primary" />
+              <span className="logic-lamp lu-lamp lu-ghost" />
             ) : mark === 2 ? (
-              <span className="lu-dot relative rounded-full" data-dot={cell} />
+              <span className="lu-dot" data-dot={cell} />
             ) : null}
           </div>
         );
       })}
     </div>
+  );
+}
+
+/** lampRev 1: a bracket square's four corner ticks, and on a corner lamp the arrows of the two sides it lights. */
+function Bracket({ facing, bad }: { facing: number | null; bad: boolean }) {
+  return (
+    <svg viewBox="0 0 40 40" className="lu-bracket" data-held={facing === null ? undefined : ""} data-bad={bad ? "" : undefined} data-facing={facing ?? undefined} role="img" aria-label={facing === null ? "Corner lamp square" : `Corner lamp lighting ${LAMP_FACINGS[facing]}`}>
+      <path d="M3.9 13V3.9H13M27 3.9H36.1V13M36.1 27V36.1H27M13 36.1H3.9V27" />
+      {facing === null ? null : <path transform={`rotate(${facing * 90} 20 20)`} d="M15.8 10.4 20 3.7 24.2 10.4M10.4 15.8 3.7 20 10.4 24.2" />}
+    </svg>
   );
 }
 
@@ -276,26 +253,22 @@ export function LightUpExample() {
   after[5] = 1;
   after[11] = 1;
   return (
-    <div className="flex w-full flex-col items-center gap-1">
+    <div className="flex w-full flex-col items-center gap-1 py-2">
       <div className="flex items-end justify-center gap-3">
         <div className="flex flex-col items-center gap-1" style={{ width: 112 }}>
           <span className="text-xs uppercase tracking-widest text-muted-foreground">Before</span>
-          <Board board={EXAMPLE} marks={before} small />
+          <div className="lu-box w-full"><Board board={EXAMPLE} marks={before} small /></div>
         </div>
         <span className="pb-10 text-muted-foreground">→</span>
         <div className="flex flex-col items-center gap-1" style={{ width: 112 }}>
           <span className="text-xs uppercase tracking-widest text-muted-foreground">After</span>
-          <Board board={EXAMPLE} marks={after} small />
+          <div className="lu-box w-full"><Board board={EXAMPLE} marks={after} small /></div>
         </div>
       </div>
-      <p className="text-center text-xs text-muted-foreground">Two bulbs light every square; the 1 has one bulb beside it.</p>
+      <p className="text-center text-xs text-muted-foreground">Two lamps light every square; the 1 has one lamp beside it.</p>
     </div>
   );
 }
-
-/** How long the board's own win and loss run (ms; the redesign, 14 Dec 2026). */
-export const LIGHTUP_WIN_MS = 1_000;
-export const LIGHTUP_LOSS_MS = 800;
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const data: LightUpPuzzleData | null = puzzle.type === "lightup" ? puzzle : null;
@@ -308,10 +281,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const [spread, setSpread] = useState<{ cell: number; key: number } | null>(null);
   // The last tap, keyed: its small effect plays once the board has drawn it.
   const [act, setAct] = useState<{ cell: number; next: Mark; key: number } | null>(null);
-  /** The board's finish, for the banner over the room (the gallery's "All lit" and "Lights out"). */
-  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
-  /** The marks before each change (a tap, a reset), newest last; device memory only. */
-  const [history, setHistory] = useState<Mark[][]>([]);
+  /** The marks and the count before each change (a tap, a reset), newest last; device memory only. */
+  const [history, setHistory] = useState<{ marks: Mark[]; moves: number }[]>([]);
+  /** The count over the board; device memory only. */
+  const [moves, setMoves] = useStageState<number>(stateKey ?? "lightup", "lightUpMoves", () => 0);
+  const lastCell = useRef(-1);
+  const lastLamp = useRef(-1);
+  const end = useRoundEnd("lightup");
   const submitted = useRef(false);
   const pressed = useRef(false);
   const boardRef = useRef<HTMLDivElement | null>(null);
@@ -350,12 +326,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   useEffect(() => {
     const root = boardRef.current;
     if (!root || !act) return;
-    if (act.next === 1) gameFx("drop", root.querySelector(`[data-bulb="${act.cell}"]`), { silent: true });
+    if (isLamp(act.next)) gameFx("drop", root.querySelector(`[data-bulb="${act.cell}"]`), { silent: true });
     else if (act.next === 2) gameFx("drop", root.querySelector(`[data-dot="${act.cell}"]`), { silent: true });
     else gameFx("tap", root.querySelector(`[data-cell="${act.cell}"] > .lu-face`), { silent: true });
   }, [act]);
-  const bulbs = marks.flatMap((m, cell) => (m === 1 ? [cell] : []));
-  const encoded = encodeBulbs(bulbs);
+  const bulbs = lampsOf(marks);
+  // lampRev 1 sends the dots too: they tell a lamp tapped on to its dot from one undone.
+  const encoded = data?.brackets ? encodeLamps(bulbs, marks.flatMap((m, cell) => (m === 2 ? [cell] : []))) : encodeBulbs(bulbs);
   const solving = useSolveFx("lightup", Boolean(data && lightUpValid(data, bulbs)));
 
   useEffect(() => {
@@ -370,32 +347,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encoded, locked]);
 
-  // The board's own finish (the redesign, 14 Dec 2026): a win flares every lamp in turn and runs the light out along the
-  // rays, with sparks off the lamps; a loss rings every square still dark in red. Both hold until the screen goes.
-  useBoardFinish({
-    win: ({ reduced }) => {
-      const root = boardRef.current?.querySelector<HTMLElement>("[data-logic2='lightup']");
-      if (!root) return 0;
-      root.setAttribute("data-lu-finish", "win");
-      setFinish("win");
-      if (reduced) root.setAttribute("data-lu-reduced", "");
-      else {
-        const lamps = [...root.querySelectorAll<HTMLElement>("[data-bulb]")];
-        lamps.forEach((el, i) => gameFx("combo", el, { silent: true, count: 3, delayMs: lightRunAt(i, 0, lamps.length) }));
-      }
-      return reduced ? BOARD_FINISH_REDUCED_MS : LIGHTUP_WIN_MS;
-    },
-    loss: ({ reduced }) => {
-      const root = boardRef.current?.querySelector<HTMLElement>("[data-logic2='lightup']");
-      if (!root) return 0;
-      root.setAttribute("data-lu-finish", "loss");
-      setFinish("loss");
-      if (reduced) root.setAttribute("data-lu-reduced", "");
-      soundCue("lightup.lightsOut");
-      return reduced ? BOARD_FINISH_REDUCED_MS : LIGHTUP_LOSS_MS;
-    },
-  });
-
   // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the deal's answer on the board, worked
   // out from the public half by the shared solver, without sending it.
   useEffect(() => {
@@ -405,9 +356,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       const found: number[][] = [];
       countLightUpSolutions(data, 1, (b) => found.push(b));
       if (!found[0]) return;
-      const on = new Set<number>(found[0]);
       submitted.current = true;
-      setMarks(Array.from({ length: size * height }, (_, c) => (on.has(c) ? 1 : 0)) as Mark[]);
+      setMarks(marksFor(found[0], size * height));
     };
     return () => {
       delete w.__duelzSolveForShots;
@@ -415,6 +365,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   }, [data, size, height, setMarks]);
 
   const walls = new Set(data?.walls ?? []);
+  const brackets = new Set(data?.brackets ?? []);
   const pointer = useGridPointer({
     cols: size,
     rows: height,
@@ -426,12 +377,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             if (walls.has(cell)) return puzzleReject(boardRef.current?.querySelector(`[data-wall="${cell}"]`));
             pressed.current = true;
             const was = (marks[cell] ?? 0) as Mark;
-            const next = ((was + 1) % 3) as Mark;
-            soundCue(next === 1 ? "lightup.lamp" : next === 2 ? "lightup.dot" : "lightup.clear");
-            setSpread((current) => (next === 1 ? { cell, key: (current?.key ?? 0) + 1 } : null));
+            const next = nextLampMark(was, brackets.has(cell));
+            soundCue(isLamp(next) ? "lightup.lamp" : next === 2 ? "lightup.dot" : "lightup.clear");
+            setSpread((current) => (isLamp(next) ? { cell, key: (current?.key ?? 0) + 1 } : null));
             setAct((current) => ({ cell, next, key: (current?.key ?? 0) + 1 }));
-            setHistory((h) => [...h, marks]);
-            setMarks((current) => current.map((m, i) => (i === cell ? (((m + 1) % 3) as Mark) : m)));
+            setHistory((h) => [...h, { marks, moves }]);
+            // Turning a corner lamp on the same square is one move: the count goes up once per square worked on.
+            if (lastCell.current !== cell) setMoves((n) => n + 1);
+            lastCell.current = cell;
+            if (isLamp(next)) lastLamp.current = cell;
+            setMarks((current) => current.map((m, i) => (i === cell ? nextLampMark(m, brackets.has(cell)) : m)));
           }
         : undefined,
     onRelease: () => {
@@ -440,8 +395,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   });
 
   const liveStatus = data ? lightUpStatus(data, bulbs) : null;
-  const inFrame = useInFrame();
-  useLogicCounter(finish === "win" ? "All lit" : finish === "loss" ? "Lights out" : `Lit ${liveStatus?.lit.size ?? 0}/${liveStatus?.whites ?? 0}`);
   if (!data || !liveStatus) return null;
   const status = liveStatus;
   // Undo and Reset (the gallery's dock): each puts the marks back as taps would (Undo the board before the last change,
@@ -452,12 +405,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const undo = () => {
     if (!canUndo) return;
     soundCue("lightup.undoMark");
-    const back = history[history.length - 1]!;
+    const { marks: back, moves: count } = history[history.length - 1]!;
     const changed = back.findIndex((m, i) => m !== marks[i]);
     if (changed >= 0) {
       setSpread(null);
       setAct((current) => ({ cell: changed, next: back[changed]!, key: (current?.key ?? 0) + 1 }));
     }
+    lastCell.current = -1;
+    setMoves(count);
     setHistory((h) => h.slice(0, -1));
     setMarks(back);
   };
@@ -466,37 +421,36 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     soundCue("lightup.resetRoom");
     gameFx("tap", boardRef.current?.querySelector("[data-logic2='lightup']"), { silent: true });
     setSpread(null);
-    setHistory((h) => [...h, marks]);
+    lastCell.current = -1;
+    setMoves(0);
+    setHistory((h) => [...h, { marks, moves }]);
     setMarks(new Array(size * height).fill(0) as Mark[]);
   };
 
+  const dark = status.whites - status.lit.size;
   return (
-    <div data-logic-stage="lightup" data-logic-result={finish ?? undefined} data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
-      <span aria-hidden="true" className="logic-calm-glow" />
-      <div data-game-arena="logic" className="px-3">
-
-        {inFrame ? null : (
-          <p className="logic-status font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            lit <span className="text-primary">{status.lit.size}</span> / {status.whites}
-          </p>
-        )}
-        <div
-          className={`${inFrame ? "lu-fit" : height === size ? "logic-square" : "logic-board-tall"} logic-lamp-frame`}
-          data-lu-room=""
-          data-lu-room-finish={finish ?? undefined}
-          style={({ "--board-aspect": height / size } as CSSProperties)}
-        >
-          <div ref={boardRef} className="contents">
-            <Board board={data} marks={marks} pointer={pointer} spread={spread} />
-          </div>
-        </div>
+    <LbStage
+      data-game-controls="actions"
+      game="lightup"
+      count={bulbs.length > 0 && dark > 0 && dark <= LIGHTUP_DARK_HINT ? `${dark} still dark` : `${moves} ${moves === 1 ? "move" : "moves"}`}
+      scene={paintTown}
+      boardRef={boardRef}
+      cols={size}
+      rows={height}
+      side={5}
+      finish={lampFinish(data, bulbs, lastLamp.current)}
+      attrs={{ "data-lu-end": end ? end.outcome.result : undefined, "data-logic-solved": solving ? "" : undefined }}
+      controls={
+        <>
+          <LbButton disabled={!canUndo} onPress={undo}>Undo</LbButton>
+          <LbButton disabled={!canReset} onPress={reset}>Reset</LbButton>
+        </>
+      }
+    >
+      <div ref={boardRef} className="lu-box">
+        <Board board={data} marks={marks} pointer={pointer} spread={spread} />
       </div>
-      {inFrame ? (
-        <div data-game-controls="actions" data-logic-dock="lightup" className={LOGIC_DOCK_CLASS}>
-          <LogicDock canUndo={canUndo} canReset={canReset} onUndo={undo} onReset={reset} />
-        </div>
-      ) : null}
-    </div>
+    </LbStage>
   );
 }
 
@@ -507,7 +461,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const status = lightUpStatus(puzzle, decodeBulbs(answer, puzzle));
   // Squares lit by bulbs that break no rule: bulbs everywhere (all clashing) light nothing that counts.
   if (status.clashing.size === 0) return count(status.lit.size, status.whites, "squares lit", { one: "square lit" });
-  const bulbs = decodeBulbs(answer, puzzle).filter((b) => !status.clashing.has(b));
+  const bulbs = decodeBulbs(answer, puzzle).filter((b) => !status.clashing.has(lampCell(b)));
   return count(lightUpStatus(puzzle, bulbs).lit.size, status.whites, "squares lit", { one: "square lit" });
 }
 
@@ -518,12 +472,12 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   const solution = new Set(puzzle.solution ?? []);
   const mine = decodeBulbs(myAnswer ?? "", puzzle);
   const mineSet = new Set(mine);
-  const marksOf = (set: ReadonlySet<number>) => Array.from({ length: cells }, (_, c) => (set.has(c) ? 1 : 0)) as Mark[];
-  const wrong = new Set(hasSolution ? mine.filter((c) => !solution.has(c)) : []);
-  const missed = new Set(hasSolution ? [...solution].filter((c) => !mineSet.has(c)) : []);
+  const marksOf = (set: ReadonlySet<number>) => marksFor(set, cells);
+  const wrong = new Set(hasSolution ? mine.filter((c) => !solution.has(c)).map(lampCell) : []);
+  const missed = new Set(hasSolution ? [...solution].filter((c) => !mineSet.has(c)).map(lampCell) : []);
   const status = lightUpStatus(puzzle, mine);
   const board = (marks: Mark[], compare: boolean) => (
-    <div className="logic-lamp-frame logic2-reveal-lamps">
+    <div className="lu-box logic2-reveal-lamps">
       <Board board={puzzle} marks={marks} wrong={compare ? wrong : undefined} missed={compare ? missed : undefined} />
     </div>
   );
@@ -557,4 +511,10 @@ export const lightUpPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({
+    finishMs: LIGHTUP_FINISH_MS,
+    Box: LampBox,
+    // The signed line, from the stored lamps and squares; on a loss the squares still dark are not stored, so the reveal's stands.
+    line: ({ correct, extra: { bulbs, whites } }) => (correct && typeof bulbs === "number" && typeof whites === "number" ? `${bulbs} lamps, ${whites} squares` : null),
+  }),
 };

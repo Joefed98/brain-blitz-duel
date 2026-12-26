@@ -23,6 +23,7 @@ import {
 import { stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
 // Flightpath's comeback (bullRev 10) is its own sim; its band curve is the newest this module carries.
 export { FP_BAND_CURVE as BULLSEYE_V10_BAND_CURVE } from "./flight10";
+export { FP11_BAND_CURVE as BULLSEYE_V11_BAND_CURVE } from "./flight10";
 import { BAND_STRICT_MARK, bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, BAND_TARGET_MARK, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 
 /* ============================== Constants ============================== */

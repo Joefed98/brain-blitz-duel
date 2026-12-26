@@ -15,6 +15,13 @@
  */
 import type { PuzzleType } from "../src/lib/duel/types";
 import { average, bestTenth, finishRate, LOGIC_1_GAMES, runsFor, TUNE_LEVELS } from "./logic-1-tune";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+// The first level boards, which the bots play. The games' own boards per level since 22 Dec 2026 are proved in logic-dec22-check.
+setDealPin("preLogicDec22", true);
+
+setDealPin("tubesPreAgreed", true); // Polypotions tubesRev 4 (22 Dec 2026) is tubes-agreed-check's
+setDealPin("floodPreAgreed", true); // Colour Flood floodRev 4 (22 Dec 2026) is flood-agreed-check's
 
 export const SEEDS = 20;
 export const EASY_STEP = 1;

@@ -5,7 +5,7 @@
  * each deposit (clutch, under pressure), and the dealt warnings as bands. No score is worked out here: the score and the
  * parts are the replay's own.
  */
-import { CB_RUN_TICKS, cbValue, type CbState } from "@/lib/arcade/chargebank";
+import { BANK_REV, CB_RUN_TICKS, cbValue, type CbState } from "@/lib/arcade/chargebank";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import type { Level } from "@/lib/levels/levels";
 import { replayChargebankRun } from "./chargebank";
@@ -43,6 +43,8 @@ export interface ChargebankTimeline {
   pressureFull: number;
   biggest: number;
   bankFull: number;
+  /** The round’s stamp. */
+  rev: number;
   wiped: number;
   lostEnd: number;
   score: number;
@@ -52,7 +54,7 @@ export interface ChargebankTimeline {
 const SAMPLE = 6;
 
 /** The reveal's timeline of a stored run (an empty or broken log gives an untouched minute). */
-export function chargebankTimeline(seed: number, raw: string, level?: Level | null): ChargebankTimeline {
+export function chargebankTimeline(seed: number, raw: string, level?: Level | null, rev: number = BANK_REV): ChargebankTimeline {
   const held: number[] = [0];
   const deposits: CbDeposit[] = [];
   const wipes: { tick: number; value: number }[] = [];
@@ -66,7 +68,7 @@ export function chargebankTimeline(seed: number, raw: string, level?: Level | nu
       if (s.wipes > prev.wipes) wipes.push({ tick: s.tick, value: s.lastWipeValue });
     }
     prev = s;
-  });
+  }, rev);
   const s = result.state;
   const warnings: CbWarning[] = s.cycles
     .filter((c) => c.lights[0]! <= CB_RUN_TICKS)
@@ -86,6 +88,7 @@ export function chargebankTimeline(seed: number, raw: string, level?: Level | nu
     pressureFull: s.lv.pressureFull,
     biggest: s.biggest,
     bankFull: s.lv.bankFull,
+    rev: s.rev,
     wiped: s.lostWiped,
     lostEnd: s.lostEnd,
     score: result.score,

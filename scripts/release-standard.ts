@@ -23,21 +23,35 @@ import { blockfallStdParts, BF_CHAIN_SPEC } from "../src/lib/arcade/blockfall";
 import { hoverStandardParts } from "../src/lib/arcade/hover";
 import { breakerLadderParts } from "../src/lib/arcade/breaker";
 import { crossFlowScore, CROSS_FAST_STD } from "../src/lib/arcade/cross";
+import { entry as cross15 } from "./arcade-standard/archive/cross";
+import { entry as beat15 } from "./arcade-standard/archive/beat";
+import { entry as pinball10 } from "./arcade-standard/archive/pinball";
+import { entry as rally16 } from "./arcade-standard/archive/rally";
+import { entry as burst15 } from "./arcade-standard/archive/burst";
+import { entry as wavefront17 } from "./arcade-standard/archive/wavefront";
 import { bot as crossingPlayer } from "./arcade-skill-bands/bots/cross";
 import { Human, HUMAN_LIMITS } from "./arcade-skill-bands/human";
 import { wavStdScore, WAV_RETRO_STD } from "../src/lib/arcade/wavefront";
 import { burstStdParts } from "../src/lib/arcade/burst";
 import {
-  MAHJONG_TURTLE_SPEC,
-  mahjongBuild,
+  MAHJONG_BRIDGE_SPEC,
+  mahjongBridgeBuild,
   mahjongStdParts,
   MAHJONG_INPUT_TAP,
 } from "../src/lib/arcade/mahjong";
+import { MAHJONG_BRIDGE_DEALS } from "../src/lib/duel/mahjongBridgeDeals.server";
 import { freecellFlawless, tripeaksFlawless } from "./cards/flawless";
 import { skylineProofRun } from "./skyline-ladder-deal";
+import { entry as flipArchive } from "./arcade-standard-archive/flip";
+import { entry as orbitArchive } from "./arcade-standard-archive/orbit";
+import { entry as swingArchive } from "./arcade-standard-archive/swing";
+import { entry as ricochetArchive } from "./arcade-standard-archive/ricochet";
 import { placeholderRun } from "../src/lib/arcade/introDemo";
+import { firstEntry as outpostFirstEntry } from "./arcade-standard/outpost";
 import type { StdEntry } from "./arcade-standard/entry";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { inkFlexEntry } from "./ink-flex-entry";
+import { leanEntry } from "./arcade-standard/tilt";
 const load = (file: string) =>
   JSON.parse(
     gunzipSync(
@@ -52,7 +66,7 @@ const revisions = {
   flip: 15,
   hover: 14,
   inkbridge: 18,
-  mahjong: 5,
+  mahjong: 6,
   ricochet: 8,
   swing: 20,
   wavefront: 18,
@@ -62,7 +76,7 @@ const specs = {
   blockfall: BF_CHAIN_SPEC,
   cross: CROSS_FAST_STD,
   inkbridge: INK_V18_STD,
-  mahjong: MAHJONG_TURTLE_SPEC,
+  mahjong: MAHJONG_BRIDGE_SPEC,
   ricochet: MOON_GESTURE_STD_SPEC,
   wavefront: WAV_RETRO_STD,
 };
@@ -112,11 +126,11 @@ type Log = { seed: number; raw: string };
 function proofs(id: Id): Log[] {
   if (id === "mahjong")
     return Array.from({ length: 40 }, (_, i) => {
-      const seed = roomSeed(i);
+      const seed = MAHJONG_BRIDGE_DEALS.normal[i]!;
       return route(
         id,
         seed,
-        mahjongBuild(seed, undefined, 5)
+        mahjongBridgeBuild(seed, "normal")
           .order.flat()
           .map((a, i) => ({
             t: i + 1,
@@ -129,7 +143,7 @@ function proofs(id: Id): Log[] {
       );
     });
   if (id === "flip" || id === "swing" || id === "ricochet") {
-    const p = introExample(id),
+    const p = introExample(id, newer[id] ? [newer[id]!.pin] : []),
       seed = (p as { seed: number }).seed;
     const events: ArcadeInputEvent[] = [];
     if (id === "flip") {
@@ -196,7 +210,9 @@ function proofs(id: Id): Log[] {
     .filter((w: Log & { level: string }) => w.level === "normal")
     .slice(0, 4);
 }
-export const historicalEntries: StdEntry[] = [];
+// Changed 22 Dec 2026 (routine consequence of outpostRev 2): outpostRev 1's entry too.
+// Changed 22 Dec 2026 (routine consequence of tiltRev 15): tiltRev 14's entry and its proofs still run, archived.
+export const historicalEntries: StdEntry[] = [leanEntry, outpostFirstEntry];
 const expected = {
   blockfall: { core: 95, pieces: 65, multi: 24, low: 16 },
   breaker: { core: 140, clear: 10, speed: 20, gold: 30 },
@@ -205,12 +221,36 @@ const expected = {
   flip: { core: 100, sweets: 60, doubles: 20, flow: 20 },
   hover: { core: 120, chains: 30, gold: 20, tight: 20, centre: 10 },
   inkbridge: { core: 120, par: 30, tricks: 20, clovers: 10, speed: 20 },
-  mahjong: { core: 150, clean: 20, speed: 30 },
+  mahjong: { core: 160, speed: 40 },
   ricochet: { core: 125, flow: 30, rides: 30, scrolls: 15 },
   swing: { core: 110, par: 40, gates: 10, streak: 40 },
   wavefront: { core: 130, boss: 20, speed: 10, saucers: 30, weak: 10 },
 };
+/**
+ * Games whose rooms have moved past this table's stamp (the gameplay build, 22 Dec 2026): the entry they had stays in
+ * arcade-standard/archive/, and both it and this table's own entry are still proved, as archived ones.
+ */
+const moved: Partial<Record<string, StdEntry>> = { beat: beat15, burst: burst15, cross: cross15, pinball: pinball10, rally: rally16, wavefront: wavefront17 };
+/** A game whose rooms now deal a stamp past the archive here: the archive's own entry, and the pin that deals its stamp. */
+const newer: Partial<Record<Id, { entry: StdEntry; pin: string }>> = {
+  flip: { entry: flipArchive, pin: "flipPreCave" },
+  ricochet: { entry: ricochetArchive, pin: "ricoPreRace" },
+  swing: { entry: swingArchive, pin: "swingPreRace" },
+};
 export function currentEntry(old: StdEntry): StdEntry {
+  const archived = moved[old.type];
+  if (archived && archived !== old) {
+    historicalEntries.push(currentEntry(archived));
+    return old;
+  }
+  // Orbit's entry for the stamp before the race (orbitRev 19) proves itself on its own courses: asserted beside the live one.
+  if (old.type === "orbit" && old !== orbitArchive) historicalEntries.push(orbitArchive);
+  const past = newer[old.type as Id];
+  if (past && past.entry !== old) {
+    // The dealt stamp's own entry proves the live game; the archived one keeps every assertion it had.
+    historicalEntries.push(currentEntry(past.entry));
+    return old;
+  }
   if (
     old.type === "skyline" ||
     old.type === "bubble" ||
@@ -218,13 +258,18 @@ export function currentEntry(old: StdEntry): StdEntry {
     old.type === "tripeaks"
   ) {
     const id = old.type;
+    // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): Coral Pop's proof run here is bubbleRev 15's, kept on it
+    // (coral-roots-check replays bubbleRev 16's).
+    // High Rise's archive (its proof, parts and pinned prefix) is skylineRev 14's; skylineRev 15's own entry proves the dealt game.
+    const proofRev = id === "bubble" ? 15 : id === "skyline" ? 14 : old.rev;
     return {
       ...old,
       extra: async (ok) => {
         await old.extra?.(ok);
         let proof: Log;
         if (id === "skyline") {
-          const p = introExample(id);
+          // skylineRev 14's own deal (rooms deal skylineRev 15 since 22 Dec 2026).
+          const p = introExample(id, ["skylinePrePairs"]);
           proof = {
             seed: (p as { seed: number }).seed,
             raw: playDemoRun(
@@ -246,14 +291,14 @@ export function currentEntry(old: StdEntry): StdEntry {
             seed: 0,
             raw:
               id === "freecell"
-                ? freecellFlawless(0, 20, 7).raw
-                : tripeaksFlawless(0, 15, 7).raw,
+                ? freecellFlawless(0, 20, 8).raw
+                : tripeaksFlawless(0, 15, 8).raw,
           };
         if (id === "skyline" || id === "bubble") {
           const replay = GAME_BY_TYPE.get(id)!.replay(
             proof.seed,
             proof.raw,
-            old.rev,
+            proofRev,
           );
           const values = (id === "skyline" ? skylineStdParts : bubbleStdParts)(
             replay.state,
@@ -274,11 +319,14 @@ export function currentEntry(old: StdEntry): StdEntry {
             Object.entries(limits).map(([k, v]) => [k, v, v]),
           );
         }
-        probe(id, old.rev, proof, ok);
+        probe(id, proofRev, proof, ok);
       },
     };
   }
   if (!Object.hasOwn(revisions, old.type)) return old;
+  // A game re-stamped since (Blockzone's blockfallRev 6, 22 Dec 2026): its own entry stands, and the file's `earlier`
+  // entry comes through here for the revision below.
+  if (old.rev > revisions[old.type as Id]) return old;
   const id = old.type as Id,
     rev = revisions[id],
     engine = GAME_BY_TYPE.get(id)!;
@@ -298,7 +346,7 @@ export function currentEntry(old: StdEntry): StdEntry {
         }
       : old.help;
   let first: Log;
-  return {
+  const entry: StdEntry = {
     type: id,
     field: old.field,
     rev,
@@ -310,7 +358,7 @@ export function currentEntry(old: StdEntry): StdEntry {
       flip: 14,
       hover: 13,
       inkbridge: 17,
-      mahjong: 4,
+      mahjong: 5,
       ricochet: 7,
       swing: 19,
       wavefront: 17,
@@ -362,6 +410,14 @@ export function currentEntry(old: StdEntry): StdEntry {
       );
     },
   };
+  // Changed 22 Dec 2026 (routine consequence of inkRev 19): rooms deal Rainbow Bridge's flexible ink, so its live entry is
+  // inkRev 19's (ink-flex-entry.ts); inkRev 18's proofs all still run, as an archived entry. Its help is inkRev 19's now.
+  if (id === "inkbridge") {
+    const { help: _live, ...ribbon } = entry;
+    historicalEntries.push(ribbon);
+    return inkFlexEntry;
+  }
+  return entry;
 }
 function prefix(raw: string, t: number, score: number) {
   const fields = raw.split("~")[0]!.split("|");
@@ -388,14 +444,14 @@ const partial = {
   flip: [1800, 145],
   hover: [1729, 117],
   inkbridge: [833, 76],
-  mahjong: [36, 85],
+  mahjong: [36, 80],
   ricochet: [1800, 174],
   swing: [2348, 125],
   wavefront: [2280, 112],
   bubble: [780, 131],
   skyline: [720, 144],
-  tripeaks: [345, 73],
-  freecell: [230, 42],
+  tripeaks: [345, 107],
+  freecell: [230, 39],
 } as const;
 function probe(
   id: keyof typeof partial,

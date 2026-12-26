@@ -122,6 +122,13 @@
   box-shadow: 0 0 0 2px var(--jz-gold), 0 0 16px 2px color-mix(in srgb, var(--jz-gold) 35%, transparent);
   transform: translateY(-3px);
 }
+/* thiefRev 2: a banked word that can still take letters. */
+.thief-stage .thief-word[data-growable] {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--jz-gold) 55%, transparent);
+}
+.thief-next {
+  white-space: nowrap;
+}
 .thief-stage .thief-word[data-pending] {
   opacity: 0.6;
 }

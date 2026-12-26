@@ -107,7 +107,8 @@ function compareLoud(label: string, puzzle: PuzzleData, answer: string, claimed:
   const ms = Math.min(claimed, Math.max(0, puzzleTimeLimitMs(puzzle) - lastLogMs(answer)));
   let practice: string;
   try {
-    practice = view(gradeAnswer(puzzle, answer, ms, extra));
+    // Three Cups is also graded on the receipt time, which Practice passes too (practice.functions.ts).
+    practice = view(gradeAnswer(puzzle, answer, ms, extra, puzzle.type === "cups" ? ms : undefined));
   } catch (error) {
     failures.push(`${label}: practice grading threw (${(error as Error).message})`);
     return;
@@ -235,7 +236,7 @@ src(/drafts\.push\(latest\.current\.stateKey, answer\);/.test(route), "drafts ca
 src(/drafts\.prune\(stateKey\);/.test(route) && !/clearStageState\(stateKey\)/.test(route), "a restored draft for this round survives the round's reset");
 // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knockout also leaves out knocked-out players).
 src(/r\.round_number === round && roomPlayers\.some\(\(p\) => p\.player_slot === r\.player_slot && p\.status === "active" && !isKnockedOut\(knockout, p\.player_slot\)\)/.test(route), "the phone counts active players' answers only");
-src((server.match(/await activeAnsweredCount\(client,/g) ?? []).length === 2, "both server functions count active players' answers only");
+src((server.match(/await activeAnsweredCount\(client,/g) ?? []).length === 1 && /const waitingOn = activePlayers\(players, room\.format_state\);/.test(server) && /const answered = waitingOn\.filter\(\(p\) => slots\.has\(p\.player_slot\)\)\.length;/.test(server), "both server functions count active players' answers only");
 src(!/submissionCount/.test(server), "no server count of every answer row is left");
 src(/const \{ gradeRoomAnswer \} = await import\("\.\/roomGrade\.server"\);/.test(server) && !/gradeAnswer\(puzzle, data\.answer/.test(server), "submitAnswerFn grades through gradeRoomAnswer");
 // Stored rounds are never regraded: the only graders are a new room answer (submitAnswerFn, which
@@ -260,7 +261,7 @@ src(/const \{ gradeRoomAnswer \} = await import\("\.\/roomGrade\.server"\);/.tes
   // Async rooms (21 Oct 2026, the daily challenge): asyncRoom.server.ts grades a new answer once, its
   // store guarded on the round not yet answered (daily-check proves the first stored answer stands).
   src(
-    graders.sort().join(",") === "src/lib/duel/asyncRoom.server.ts,src/lib/duel/duel.functions.ts,src/lib/duel/levels/strikeoutSolver.server.ts,src/lib/duel/levels/swapword.server.ts,src/lib/duel/practice.functions.ts" && // Changed with Joe's approval, 26 Nov 2026: the Strikeout and Swapword Expert deals grade the board being dealt, never a stored round
+    graders.sort().join(",") === "src/lib/duel/asyncRoom.server.ts,src/lib/duel/duel.functions.ts,src/lib/duel/levels/strikeoutSolver.server.ts,src/lib/duel/levels/swapword.server.ts,src/lib/duel/practice.functions.ts,src/lib/offline/phoneGrade.ts" && // Changed with Joe's approval, 25 Dec 2026: and the phone's own marking of the round just played (phoneGrade.ts), which stores nothing on the server; 26 Nov 2026: the Strikeout and Swapword Expert deals grade the board being dealt, never a stored round
       /updateOpenAsyncResult\(client, attempt\.id, input\.round, values\)/.test(readFileSync("src/lib/duel/asyncRoom.server.ts", "utf8")) &&
       /export async function updateOpenAsyncResult\([\s\S]*?\.eq\("answered", false\)/.test(readFileSync("src/lib/data/async.server.ts", "utf8")),
     `grading runs only for new answers (found in ${graders.join(", ")})`,
@@ -281,6 +282,28 @@ src(/const \{ gradeRoomAnswer \} = await import\("\.\/roomGrade\.server"\);/.tes
 }
 const practiceFn = readFileSync("src/lib/duel/practice.functions.ts", "utf8");
 src(/gradeAnswer\(puzzle, [^)]*\)/.test(practiceFn), "practice grades with gradeAnswer");
+// The phone's own mark of an offline round (src/lib/offline/phoneGrade.ts), allowed above on one condition (Joe, 25 Dec 2026):
+// the server marks every such round again from its moves when it syncs, and its score is the one stored and shown from then on.
+// offline-practice-check plays it out: a wrong phone score, best and star are all put right by the server's.
+{
+  const cut = (text: string, from: string, to: string) => {
+    const at = text.indexOf(from);
+    return at < 0 ? "" : text.slice(at, text.indexOf(to, at + from.length));
+  };
+  const queue = readFileSync("src/lib/offline/queue.ts", "utf8");
+  const sent = cut(queue, "export function queuedPayload", "\n}");
+  const send = cut(queue, "export function flushQueue", "\n}");
+  const onServer = cut(practiceFn, "export const practiceGradeQueuedFn", "\n  });");
+  const mark = cut(practiceFn, "async function gradePracticeRun", "\n}");
+  src(/answer: run\.answer/.test(sent) && !/score|provisional|run\.phone|isCorrect/i.test(sent), "an offline round is sent as its deal and moves, with no score of the phone's");
+  src(/await practiceGradeQueuedFn\(\{ data: queuedPayload\(run\) \}\)/.test(queue), "and that is the whole message");
+  src(/return compact\(\{ puzzle: .*, sealed: .*, answer: .*, msRemaining: /.test(onServer) && !/score|provisional|phone:/i.test(onServer), "the server reads no score from it");
+  src(/const opened = await openDeal\(data\.sealed, data\.puzzle\);/.test(onServer) && /const graded = await gradePracticeRun\(data, mergePuzzle\(opened\.pub, opened\.priv\)/.test(onServer), "the server opens its own seal and marks the round again");
+  src(/const \{ gradeAnswer \} = await import\("\.\/generate\.server"\);/.test(mark) && /const graded = gradeAnswer\(puzzle, data\.answer, ms, data\.extra, bound\);/.test(mark) && /practicePlayRow\(\{[\s\S]*?\bgraded,\s*\}\)/.test(mark), "from its moves, with the server's own code, and stores that result");
+  src(/const score = Math\.max\(0, Number\(result\.score\) \|\| 0\);/.test(send) && /status: "confirmed",\s*score,/.test(send) && /applyPracticeRun\(run\.type, result\.progress\);/.test(send), "the phone then keeps the server's score, best and star");
+  const callers = [...new Bun.Glob("src/**/*.{ts,tsx}").scanSync(".")].filter((file) => /phoneGrade(Code)?["']/.test(readFileSync(file, "utf8")) && !file.startsWith("src/lib/offline/"));
+  src(callers.join(",") === "src/routes/practice.tsx", `only Practice shows the phone's mark (${callers.join(", ")})`);
+}
 
 console.log(`${compared} room/practice comparisons over ${types.size} games (${ACTIVE_PUZZLE_TYPES.length} active, all covered)`);
 console.log(`before the fix, ${oldWouldDiffer} reveal-phase receipts would have scored differently from practice`);

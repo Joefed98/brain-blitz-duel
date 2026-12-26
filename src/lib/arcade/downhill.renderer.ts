@@ -21,15 +21,17 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
-import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
+import { onlyBelowShows, type ArenaAmbient, type ArenaSceneView } from "./arenaScene.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
 import { camSpace, polyPath, project, projectPoly, screenOf, type ChaseCam, type Projected, type V3 } from "./chaseCam";
 import {
-  downhillGameFor, DH_FENCE_L, DH_FENCE_R, DH_INPUT_LEAN, downhillPartsSum, downhillPoles, downhillClock, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_H, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_W,
+  downhillGameFor, downhillGatePassed, downhillTime, downhillWorld, DOWNHILL_REV, DOWNHILL_REV_V1, DH_INPUT_LEAN, downhillPartsSum, downhillPoles, downhillClock, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_H, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_W,
   type DownhillState,
 } from "./downhill";
+import { drawDownhillDay } from "./downhill3.renderer";
 import { drawDownhillHud } from "./downhillHud.renderer";
-import { downhillCam, dvPoint, dvSnowY, dvX, dvZ, DV_FAR, DV_FENCE_L, DV_FENCE_R, DV_HUD_H, DV_PX_PER_M, DV_SLOPE } from "./downhillView";
+import { copyWorld, holdsWorld } from "./onePicture.renderer";
+import { downhillStateCam, dvPoint, dvX, dvZ, DV3_CAM, dv3Skyline, DV_FLAT, DV_HUD_H, DV_PX_PER_M, type HillCam } from "./downhillView";
 
 export const DOWNHILL_WORLD_W = DH_W;
 export const DOWNHILL_WORLD_H = DH_H;
@@ -92,8 +94,9 @@ function mix(a: string, b: string, t: number): string {
   return `rgb(${Math.round(p[0] + (q[0] - p[0]) * u)},${Math.round(p[1] + (q[1] - p[1]) * u)},${Math.round(p[2] + (q[2] - p[2]) * u)})`;
 }
 /** How far into the night a thing `z` metres ahead of the camera is (0 near, 1 at the view's end). */
-function fogAt(z: number): number {
-  return clamp01((z - 22) / (DV_FAR - 22));
+function fogAt(z: number, cam: HillCam): number {
+  const near = cam.far * 0.31;
+  return clamp01((z - near) / (cam.far - near));
 }
 
 /* ================================ The slope ================================ */
@@ -106,7 +109,12 @@ const PISTE_B = "#DCE6F4";
 const OFF_A = "#B9C8DE";
 const OFF_B = "#B2C2DA";
 
+/** While only the strip under the world is painted (paintBeyond): where it starts. What stands wholly above it is left out. */
+let stripTop = -Infinity;
+const aboveStrip = (pts: readonly { y: number }[], pad = 1): boolean => pts.every((p) => p.y + pad < stripTop);
+
 function fillPoly(ctx: CanvasRenderingContext2D, pts: readonly Projected[], fill: string | CanvasGradient): void {
+  if (aboveStrip(pts)) return;
   ctx.beginPath();
   polyPath(pts, ctx);
   ctx.fillStyle = fill;
@@ -114,24 +122,26 @@ function fillPoly(ctx: CanvasRenderingContext2D, pts: readonly Projected[], fill
 }
 
 /** A patch of snow from x0 to x1 (m across) and z0 to z1 (m down the hill), `up` m above it. */
-function snowQuad(cam: ChaseCam, x0: number, x1: number, z0: number, z1: number, up = 0): { pts: Projected[]; z: number } | null {
+function snowQuad(cam: HillCam, x0: number, x1: number, z0: number, z1: number, up = 0): { pts: Projected[]; z: number } | null {
   return projectPoly(cam, [
-    { x: x0, y: dvSnowY(z0) + up, z: z0 },
-    { x: x1, y: dvSnowY(z0) + up, z: z0 },
-    { x: x1, y: dvSnowY(z1) + up, z: z1 },
-    { x: x0, y: dvSnowY(z1) + up, z: z1 },
+    { x: x0, y: cam.hill.y(z0) + up, z: z0 },
+    { x: x1, y: cam.hill.y(z0) + up, z: z0 },
+    { x: x1, y: cam.hill.y(z1) + up, z: z1 },
+    { x: x0, y: cam.hill.y(z1) + up, z: z1 },
   ]);
 }
 
 /** The slope's vanishing line (the far snow meets the night here). */
-function horizonY(cam: ChaseCam): number {
-  const q = camSpace(cam, { x: cam.pos.x, y: cam.pos.y - DV_SLOPE * 1000, z: cam.pos.z + 1000 });
+function horizonY(cam: HillCam): number {
+  // downhillRev 3's hill bends, so its far snow ends where the snow ahead stands highest to the eye (downhillView.ts).
+  const rise = cam.hill === DV_FLAT ? -cam.hill.slope(cam.pos.z + cam.far) : dv3Skyline(cam.pos.z + DV3_CAM.back, DV3_CAM.back, cam.pos.y, cam.hill);
+  const q = camSpace(cam, { x: cam.pos.x, y: cam.pos.y + rise * 1000, z: cam.pos.z + 1000 });
   return q.z > 0 ? screenOf(cam, q).y : -1e4;
 }
 
-function drawSky(ctx: CanvasRenderingContext2D, cam: ChaseCam, b: Bounds): void {
+function drawSky(ctx: CanvasRenderingContext2D, cam: HillCam, b: Bounds): void {
   const hy = horizonY(cam);
-  const g = ctx.createLinearGradient(0, Math.min(b.y0, hy - 260), 0, hy + 10);
+  const g = ctx.createLinearGradient(0, Math.min(b.sky ?? b.y0, hy - 260), 0, hy + 10);
   g.addColorStop(0, "#03060F");
   g.addColorStop(0.7, "#0D1830");
   g.addColorStop(1, FOG);
@@ -169,22 +179,22 @@ function drawSky(ctx: CanvasRenderingContext2D, cam: ChaseCam, b: Bounds): void 
   ctx.fillRect(b.x0, hy - 34, b.x1 - b.x0, 1);
 }
 
-function drawSnow(ctx: CanvasRenderingContext2D, cam: ChaseCam, z0: number, still: boolean): void {
+function drawSnow(ctx: CanvasRenderingContext2D, cam: HillCam, z0: number, still: boolean): void {
   // The far slope as one fogged sheet, then 3 m groomed bands near to the view's end, drawn far to near.
-  const zFar = z0 + DV_FAR + 4;
+  const zFar = z0 + cam.far + 4;
   const far = snowQuad(cam, -SNOW_OUT * 4, SNOW_OUT * 4, zFar, zFar + 600);
   if (far) fillPoly(ctx, far.pts, FOG);
-  const first = Math.floor((z0 - 9) / BAND_M);
+  const first = Math.floor((z0 - (cam.hill === DV_FLAT ? 9 : 21)) / BAND_M);
   const last = Math.ceil(zFar / BAND_M);
   for (let i = last; i >= first; i--) {
     const za = i * BAND_M;
     const zb = za + BAND_M;
     const even = (i & 1) === 0;
-    const mid = projectPoly(cam, [{ x: 0, y: dvSnowY(za), z: za }, { x: 0, y: dvSnowY(za), z: za + 0.01 }, { x: 0.01, y: dvSnowY(za), z: za }]);
-    const t = mid ? fogAt(mid.z) : 0;
-    const piste = snowQuad(cam, DV_FENCE_L, DV_FENCE_R, za, zb);
+    const mid = projectPoly(cam, [{ x: 0, y: cam.hill.y(za), z: za }, { x: 0, y: cam.hill.y(za), z: za + 0.01 }, { x: 0.01, y: cam.hill.y(za), z: za }]);
+    const t = mid ? fogAt(mid.z, cam) : 0;
+    const piste = snowQuad(cam, cam.fenceL, cam.fenceR, za, zb);
     if (piste) fillPoly(ctx, piste.pts, mix(even ? PISTE_A : PISTE_B, FOG, t));
-    for (const [xa, xb] of [[-SNOW_OUT, DV_FENCE_L], [DV_FENCE_R, SNOW_OUT]] as const) {
+    for (const [xa, xb] of [[-SNOW_OUT, cam.fenceL], [cam.fenceR, SNOW_OUT]] as const) {
       const off = snowQuad(cam, xa, xb, za, zb);
       if (off) fillPoly(ctx, off.pts, mix(even ? OFF_A : OFF_B, FOG, t * 0.9 + 0.1));
     }
@@ -192,9 +202,9 @@ function drawSnow(ctx: CanvasRenderingContext2D, cam: ChaseCam, z0: number, stil
     if (t < 0.6) {
       for (let k = 0; k < 4; k++) {
         const h = artHash(i, 400 + k);
-        const x = DV_FENCE_L + ((h % 1000) / 1000) * (DV_FENCE_R - DV_FENCE_L);
+        const x = cam.fenceL + ((h % 1000) / 1000) * (cam.fenceR - cam.fenceL);
         const z = za + (((h >>> 10) % 1000) / 1000) * BAND_M;
-        const p = project(cam, { x, y: dvSnowY(z) + 0.01, z });
+        const p = project(cam, { x, y: cam.hill.y(z) + 0.01, z });
         if (!p) continue;
         const on = still || (h + (z0 | 0)) % 4 !== 0;
         if (!on) continue;
@@ -213,6 +223,8 @@ interface Bounds {
   y0: number;
   x1: number;
   y1: number;
+  /** Where the sky starts, while only the strip under the world is painted (y0 is the strip's own top then). */
+  sky?: number;
 }
 
 /** A thing drawn in depth order. */
@@ -224,24 +236,24 @@ interface Item {
 const FENCE_STEP = 2;
 const NET_UP = 1.1;
 
-function fenceItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, z0: number, items: Item[]): void {
+function fenceItems(ctx: CanvasRenderingContext2D, cam: HillCam, z0: number, items: Item[]): void {
   const first = Math.floor((z0 - 6) / FENCE_STEP);
-  const last = Math.ceil((z0 + DV_FAR) / FENCE_STEP);
-  for (const x of [DV_FENCE_L, DV_FENCE_R]) {
+  const last = Math.ceil((z0 + cam.far) / FENCE_STEP);
+  for (const x of [cam.fenceL, cam.fenceR]) {
     for (let i = first; i < last; i++) {
       const za = i * FENCE_STEP;
       const zb = za + FENCE_STEP;
       const q = projectPoly(cam, [
-        { x, y: dvSnowY(za), z: za },
-        { x, y: dvSnowY(zb), z: zb },
-        { x, y: dvSnowY(zb) + NET_UP, z: zb },
-        { x, y: dvSnowY(za) + NET_UP, z: za },
+        { x, y: cam.hill.y(za), z: za },
+        { x, y: cam.hill.y(zb), z: zb },
+        { x, y: cam.hill.y(zb) + NET_UP, z: zb },
+        { x, y: cam.hill.y(za) + NET_UP, z: za },
       ]);
-      if (!q) continue;
+      if (!q || aboveStrip(q.pts, 20)) continue;
       items.push({
         z: q.z,
         draw: () => {
-          const t = fogAt(q.z);
+          const t = fogAt(q.z, cam);
           fillPoly(ctx, q.pts, mix("#FF7A2E", FOG, t * 0.85));
           // Mesh: a darker diagonal and the top rope.
           ctx.globalAlpha = 0.35 * (1 - t);
@@ -254,8 +266,8 @@ function fenceItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, z0: number, it
           ctx.lineTo(q.pts[3]!.x, q.pts[3]!.y);
           ctx.stroke();
           ctx.globalAlpha = 1;
-          const post = project(cam, { x, y: dvSnowY(za) + NET_UP + 0.15, z: za });
-          const foot = project(cam, { x, y: dvSnowY(za), z: za });
+          const post = project(cam, { x, y: cam.hill.y(za) + NET_UP + 0.15, z: za });
+          const foot = project(cam, { x, y: cam.hill.y(za), z: za });
           if (post && foot) {
             ctx.strokeStyle = mix("#2A3244", FOG, t);
             ctx.lineWidth = Math.max(1, foot.k * 0.07);
@@ -270,19 +282,19 @@ function fenceItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, z0: number, it
   }
 }
 
-function treeItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, z0: number, items: Item[]): void {
+function treeItems(ctx: CanvasRenderingContext2D, cam: HillCam, z0: number, items: Item[]): void {
   const step = 3.5;
   const first = Math.floor((z0 - 6) / step);
-  const last = Math.ceil((z0 + DV_FAR) / step);
+  const last = Math.ceil((z0 + cam.far) / step);
   for (let i = first; i < last; i++) {
     for (const side of [0, 1]) {
       for (let k = 0; k < 2; k++) {
         const h = artHash(i * 4 + k, 31 + side);
         const out = 1.6 + k * 4.5 + ((h % 1000) / 1000) * 3.5;
-        const x = side === 0 ? DV_FENCE_L - out : DV_FENCE_R + out;
+        const x = side === 0 ? cam.fenceL - out : cam.fenceR + out;
         const z = i * step + (((h >>> 10) % 1000) / 1000) * step;
         const tall = 4.2 + ((h >>> 20) % 1000) / 1000 * 3.2;
-        const foot = project(cam, { x, y: dvSnowY(z), z });
+        const foot = project(cam, { x, y: cam.hill.y(z), z });
         if (!foot) continue;
         items.push({ z: foot.z, draw: () => drawPine(ctx, cam, x, z, tall, foot) });
       }
@@ -290,11 +302,12 @@ function treeItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, z0: number, ite
   }
 }
 
-function drawPine(ctx: CanvasRenderingContext2D, cam: ChaseCam, x: number, z: number, tall: number, foot: Projected): void {
-  const top = project(cam, { x, y: dvSnowY(z) + tall, z });
+function drawPine(ctx: CanvasRenderingContext2D, cam: HillCam, x: number, z: number, tall: number, foot: Projected): void {
+  const top = project(cam, { x, y: cam.hill.y(z) + tall, z });
   if (!top) return;
-  const t = fogAt(foot.z);
   const k = foot.k;
+  if (aboveStrip([top, foot], 1 + k * 0.2)) return;
+  const t = fogAt(foot.z, cam);
   const wide = tall * 0.36 * k;
   const dark = mix("#0E2419", FOG, t * 0.9);
   const snow = mix("#DDE7F3", FOG, t * 0.85);
@@ -334,25 +347,25 @@ function drawPine(ctx: CanvasRenderingContext2D, cam: ChaseCam, x: number, z: nu
 
 const POLE_UP = 1.8;
 
-function gateItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillState, z0: number, items: Item[]): void {
-  for (let i = 0; i < DH_GATES; i++) {
+function gateItems(ctx: CanvasRenderingContext2D, cam: HillCam, s: DownhillState, z0: number, items: Item[]): void {
+  for (let i = 0; i < s.plan.gates.length; i++) {
     const g = s.plan.gates[i]!;
     const z = dvZ(g.y);
-    if (z < z0 - 8 || z > z0 + DV_FAR) continue;
+    if (z < z0 - 8 || z > z0 + cam.far) continue;
     const [l, r] = downhillPoles(s.lv, g);
     const xl = dvX(l / 256);
     const xr = dvX(r / 256);
     const colour = i % 2 === 0 ? RED : BLUE;
     const done = i < s.next;
-    const passed = (s.gmask & (1 << i)) !== 0;
-    const fl = project(cam, { x: xl, y: dvSnowY(z), z });
-    const fr = project(cam, { x: xr, y: dvSnowY(z), z });
+    const passed = downhillGatePassed(s, i);
+    const fl = project(cam, { x: xl, y: cam.hill.y(z), z });
+    const fr = project(cam, { x: xr, y: cam.hill.y(z), z });
     if (!fl || !fr) continue;
     // The pass line on the snow: drawn first (it lies under everything at its depth).
     items.push({
       z: Math.max(fl.z, fr.z) + 0.5,
       draw: () => {
-        const t = fogAt(fl.z);
+        const t = fogAt(fl.z, cam);
         ctx.strokeStyle = done ? (passed ? "rgba(76,194,74,0.8)" : "rgba(232,55,74,0.7)") : `rgba(11,18,32,${0.32 * (1 - t)})`;
         ctx.lineWidth = Math.max(1.2, fl.k * 0.08);
         ctx.setLineDash([Math.max(3, fl.k * 0.3), Math.max(3, fl.k * 0.3)]);
@@ -362,7 +375,7 @@ function gateItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
         ctx.stroke();
         ctx.setLineDash([]);
         if (!done && t < 0.75) {
-          const m = project(cam, { x: (xl + xr) / 2, y: dvSnowY(z + 0.9), z: z + 0.9 });
+          const m = project(cam, { x: (xl + xr) / 2, y: cam.hill.y(z + 0.9), z: z + 0.9 });
           if (m) {
             const size = Math.max(9, Math.min(22, m.k * 0.7));
             ctx.globalAlpha = 0.85 * (1 - t);
@@ -377,9 +390,9 @@ function gateItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
       items.push({
         z: foot.z,
         draw: () => {
-          const top = project(cam, { x, y: dvSnowY(z) + POLE_UP, z });
+          const top = project(cam, { x, y: cam.hill.y(z) + POLE_UP, z });
           if (!top) return;
-          const t = fogAt(foot.z);
+          const t = fogAt(foot.z, cam);
           const col = mix(colour, FOG, t * 0.8);
           // Shadow on the snow.
           ctx.fillStyle = `rgba(11,18,32,${0.18 * (1 - t)})`;
@@ -388,10 +401,10 @@ function gateItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
           ctx.fill();
           // The panel from the inner pole out to the outer pole (the sim's solid span, DH_PANEL_W).
           const pw = DH_PANEL_W / DV_PX_PER_M;
-          const pa = project(cam, { x, y: dvSnowY(z) + POLE_UP - 0.15, z });
-          const pb = project(cam, { x: x + dir * pw, y: dvSnowY(z) + POLE_UP - 0.15, z });
-          const pc = project(cam, { x: x + dir * pw, y: dvSnowY(z) + POLE_UP - 0.75, z });
-          const pd = project(cam, { x, y: dvSnowY(z) + POLE_UP - 0.75, z });
+          const pa = project(cam, { x, y: cam.hill.y(z) + POLE_UP - 0.15, z });
+          const pb = project(cam, { x: x + dir * pw, y: cam.hill.y(z) + POLE_UP - 0.15, z });
+          const pc = project(cam, { x: x + dir * pw, y: cam.hill.y(z) + POLE_UP - 0.75, z });
+          const pd = project(cam, { x, y: cam.hill.y(z) + POLE_UP - 0.75, z });
           if (pa && pb && pc && pd) {
             fillPoly(ctx, [pa, pb, pc, pd], col);
             ctx.fillStyle = `rgba(255,255,255,${0.22 * (1 - t)})`;
@@ -404,8 +417,8 @@ function gateItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
           // The inner and outer poles, each the sim's pole thickness (DH_POLE_R, 0.05 m).
           ctx.lineWidth = Math.max(1.5, (foot.k * 2 * DH_POLE_R) / DV_PX_PER_M);
           for (const px of [x, x + dir * (DH_PANEL_W / DV_PX_PER_M)]) {
-            const f = project(cam, { x: px, y: dvSnowY(z), z });
-            const tp = project(cam, { x: px, y: dvSnowY(z) + POLE_UP, z });
+            const f = project(cam, { x: px, y: cam.hill.y(z), z });
+            const tp = project(cam, { x: px, y: cam.hill.y(z) + POLE_UP, z });
             if (!f || !tp) continue;
             ctx.beginPath();
             ctx.moveTo(f.x, f.y);
@@ -419,21 +432,21 @@ function gateItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
   }
 }
 
-function goldItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillState, z0: number, still: boolean, items: Item[]): void {
+function goldItems(ctx: CanvasRenderingContext2D, cam: HillCam, s: DownhillState, z0: number, still: boolean, items: Item[]): void {
   for (let i = 0; i < s.plan.gold.length; i++) {
     if (s.got & (1 << i)) continue;
     const f = s.plan.gold[i]!;
     const x = dvX(f.x);
     const z = dvZ(f.y);
-    if (z < z0 - 8 || z > z0 + DV_FAR) continue;
-    const foot = project(cam, { x, y: dvSnowY(z), z });
+    if (z < z0 - 8 || z > z0 + cam.far) continue;
+    const foot = project(cam, { x, y: cam.hill.y(z), z });
     if (!foot) continue;
     items.push({
       z: foot.z,
       draw: () => {
-        const top = project(cam, { x, y: dvSnowY(z) + 1.25, z });
+        const top = project(cam, { x, y: cam.hill.y(z) + 1.25, z });
         if (!top) return;
-        const t = fogAt(foot.z);
+        const t = fogAt(foot.z, cam);
         const pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin((s.tick + i * 13) / 9);
         // Glow on the snow round the flag's place (its pickup circle).
         const r = Math.max(3, foot.k * 0.5);
@@ -452,8 +465,8 @@ function goldItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
         ctx.stroke();
         // The pennant, waving.
         const wave = still ? 0 : Math.sin((s.tick + i * 7) / 6) * 0.12;
-        const p1 = project(cam, { x: x + 0.62, y: dvSnowY(z) + 1.05 + wave, z });
-        const p2 = project(cam, { x, y: dvSnowY(z) + 0.82, z });
+        const p1 = project(cam, { x: x + 0.62, y: cam.hill.y(z) + 1.05 + wave, z });
+        const p2 = project(cam, { x, y: cam.hill.y(z) + 0.82, z });
         if (p1 && p2) {
           ctx.fillStyle = mix(GOLD, FOG, t * 0.6);
           ctx.beginPath();
@@ -471,20 +484,20 @@ function goldItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
   }
 }
 
-function finishItem(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillState, z0: number, items: Item[]): void {
+function finishItem(ctx: CanvasRenderingContext2D, cam: HillCam, s: DownhillState, z0: number, items: Item[]): void {
   const z = dvZ(s.plan.finish);
-  if (z < z0 - 8 || z > z0 + DV_FAR + 10) return;
-  const line = snowQuad(cam, DV_FENCE_L, DV_FENCE_R, z - 0.9, z, 0.01);
+  if (z < z0 - 8 || z > z0 + cam.far + 10) return;
+  const line = snowQuad(cam, cam.fenceL, cam.fenceR, z - 0.9, z, 0.01);
   if (line) {
     items.push({
       z: line.z + 2,
       draw: () => {
         const cells = 18;
-        const w = (DV_FENCE_R - DV_FENCE_L) / cells;
-        const t = fogAt(line.z);
+        const w = (cam.fenceR - cam.fenceL) / cells;
+        const t = fogAt(line.z, cam);
         for (let c = 0; c < cells; c++) {
           for (let r = 0; r < 2; r++) {
-            const q = snowQuad(cam, DV_FENCE_L + c * w, DV_FENCE_L + (c + 1) * w, z - 0.9 + r * 0.45, z - 0.45 + r * 0.45, 0.01);
+            const q = snowQuad(cam, cam.fenceL + c * w, cam.fenceL + (c + 1) * w, z - 0.9 + r * 0.45, z - 0.45 + r * 0.45, 0.01);
             if (q) fillPoly(ctx, q.pts, mix((c + r) % 2 ? INK : "#FFFFFF", FOG, t * 0.7));
           }
         }
@@ -492,19 +505,19 @@ function finishItem(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillSta
     });
   }
   const arch = projectPoly(cam, [
-    { x: DV_FENCE_L, y: dvSnowY(z) + 3.2, z },
-    { x: DV_FENCE_R, y: dvSnowY(z) + 3.2, z },
-    { x: DV_FENCE_R, y: dvSnowY(z) + 4.2, z },
-    { x: DV_FENCE_L, y: dvSnowY(z) + 4.2, z },
+    { x: cam.fenceL, y: cam.hill.y(z) + 3.2, z },
+    { x: cam.fenceR, y: cam.hill.y(z) + 3.2, z },
+    { x: cam.fenceR, y: cam.hill.y(z) + 4.2, z },
+    { x: cam.fenceL, y: cam.hill.y(z) + 4.2, z },
   ]);
   if (!arch) return;
   items.push({
     z: arch.z,
     draw: () => {
-      const t = fogAt(arch.z);
-      for (const x of [DV_FENCE_L, DV_FENCE_R]) {
-        const a = project(cam, { x, y: dvSnowY(z), z });
-        const b = project(cam, { x, y: dvSnowY(z) + 4.2, z });
+      const t = fogAt(arch.z, cam);
+      for (const x of [cam.fenceL, cam.fenceR]) {
+        const a = project(cam, { x, y: cam.hill.y(z), z });
+        const b = project(cam, { x, y: cam.hill.y(z) + 4.2, z });
         if (!a || !b) continue;
         ctx.strokeStyle = mix("#2A3244", FOG, t);
         ctx.lineWidth = Math.max(2, a.k * 0.2);
@@ -514,7 +527,7 @@ function finishItem(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillSta
         ctx.stroke();
       }
       fillPoly(ctx, arch.pts, mix(INK, FOG, t * 0.5));
-      const c = project(cam, { x: (DV_FENCE_L + DV_FENCE_R) / 2, y: dvSnowY(z) + 3.7, z });
+      const c = project(cam, { x: (cam.fenceL + cam.fenceR) / 2, y: cam.hill.y(z) + 3.7, z });
       if (c) {
         ctx.globalAlpha = 1 - t * 0.6;
         text(ctx, "FINISH", c.x, c.y, Math.max(8, Math.min(30, c.k * 0.75)), GOLD, "center", 900);
@@ -526,10 +539,10 @@ function finishItem(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillSta
 
 /* ================================ Captain Joulz ================================ */
 
-function drawSkier(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillState, still: boolean): void {
+function drawSkier(ctx: CanvasRenderingContext2D, cam: HillCam, s: DownhillState, still: boolean): void {
   const x = dvX(s.px / 256);
   const z = dvZ(s.py / 256);
-  const feet = project(cam, { x, y: dvSnowY(z), z });
+  const feet = project(cam, { x, y: cam.hill.y(z), z });
   if (!feet) return;
   const k = feet.k;
   // Heading along the snow from the speeds (display only).
@@ -547,8 +560,8 @@ function drawSkier(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
   for (const side of [-1, 1]) {
     const ox = side * 0.13 * uz;
     const oz = -side * 0.13 * ux;
-    const tip = project(cam, { x: x + ox + ux * 0.95, y: dvSnowY(z + oz + uz * 0.95) + 0.06, z: z + oz + uz * 0.95 });
-    const tail = project(cam, { x: x + ox - ux * 0.75, y: dvSnowY(z + oz - uz * 0.75) + 0.02, z: z + oz - uz * 0.75 });
+    const tip = project(cam, { x: x + ox + ux * 0.95, y: cam.hill.y(z + oz + uz * 0.95) + 0.06, z: z + oz + uz * 0.95 });
+    const tail = project(cam, { x: x + ox - ux * 0.75, y: cam.hill.y(z + oz - uz * 0.75) + 0.02, z: z + oz - uz * 0.75 });
     if (!tip || !tail) continue;
     ctx.strokeStyle = SUIT_EDGE;
     ctx.lineCap = "round";
@@ -661,7 +674,7 @@ function drawSkier(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
   ctx.restore();
 }
 
-function drawSpray(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillState, still: boolean): void {
+function drawSpray(ctx: CanvasRenderingContext2D, cam: HillCam, s: DownhillState, still: boolean): void {
   if (still) return;
   const carve = Math.abs(s.vx) / 256;
   const speed = s.vy / 256;
@@ -675,7 +688,7 @@ function drawSpray(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
     const px = x + side * (0.2 + age * (0.4 + carve * 0.25)) + (((h >>> 8) % 100) / 100 - 0.5) * 0.3;
     const pz = z - 0.6 - age * (0.6 + speed * 0.15);
     const up = age * (1 - age) * (0.6 + carve * 0.3);
-    const p = project(cam, { x: px, y: dvSnowY(pz) + up + 0.05, z: pz });
+    const p = project(cam, { x: px, y: cam.hill.y(pz) + up + 0.05, z: pz });
     if (!p) continue;
     ctx.fillStyle = `rgba(255,255,255,${0.9 * (1 - age)})`;
     const r = Math.max(1, p.k * (0.035 + age * 0.05));
@@ -684,7 +697,7 @@ function drawSpray(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
 }
 
 /** Speed streaks rushing out from the slope's vanishing point at the picture's sides. */
-function drawStreaks(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillState, b: Bounds, still: boolean): void {
+function drawStreaks(ctx: CanvasRenderingContext2D, cam: HillCam, s: DownhillState, b: Bounds, still: boolean): void {
   if (still || s.ended) return;
   const f = clamp01((s.vy - s.lv.parSpeed * 0.75) / (s.lv.top - s.lv.parSpeed * 0.75));
   if (f <= 0) return;
@@ -712,19 +725,21 @@ function drawStreaks(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillSt
 
 /* ================================ The view ================================ */
 
-function stateCam(s: DownhillState): ChaseCam {
-  return downhillCam(s.px, s.py, s.vx, s.vy, s.lv.lat);
+function stateCam(s: DownhillState): HillCam {
+  return downhillStateCam(s);
 }
 
 /** The view over the bounds (the world, or the screen round it). */
 function drawView(ctx: CanvasRenderingContext2D, s: DownhillState, b: Bounds): void {
+  // downhillRev 3 is a bright day (its signed look); the first two stamps keep their night.
+  if (s.rev >= DOWNHILL_REV) return drawDownhillDay(ctx, s, b, drawSkier);
   const still = reducedMotion();
   const cam = stateCam(s);
   const z0 = dvZ(s.py / 256);
   drawSky(ctx, cam, b);
   drawSnow(ctx, cam, z0, still);
   // The start line, until the skier leaves it behind.
-  const start = snowQuad(cam, DV_FENCE_L, DV_FENCE_R, 0.5, 0.75, 0.01);
+  const start = snowQuad(cam, cam.fenceL, cam.fenceR, 0.5, 0.75, 0.01);
   if (start) fillPoly(ctx, start.pts, "rgba(11,18,32,0.35)");
   const items: Item[] = [];
   fenceItems(ctx, cam, z0, items);
@@ -732,7 +747,7 @@ function drawView(ctx: CanvasRenderingContext2D, s: DownhillState, b: Bounds): v
   finishItem(ctx, cam, s, z0, items);
   gateItems(ctx, cam, s, z0, items);
   goldItems(ctx, cam, s, z0, still, items);
-  const feet = project(cam, dvPoint(s.px / 256, s.py / 256));
+  const feet = project(cam, dvPoint(s.px / 256, s.py / 256, 0, cam.hill));
   items.push({
     z: feet ? feet.z : 1,
     draw: () => {
@@ -762,7 +777,8 @@ export function paintDownhillTile(ctx: CanvasRenderingContext2D, side: number): 
     s = g.step(s, { t: s.tick + 1, k: DH_INPUT_LEAN, a: want, b: 0, c: 0, d: 0 });
   }
   // The square round him: he stands near its foot, the gates and the floodlit piste ahead above.
-  const feet = project(stateCam(s), dvPoint(s.px / 256, s.py / 256));
+  const cam = stateCam(s);
+  const feet = project(cam, dvPoint(s.px / 256, s.py / 256, 0, cam.hill));
   const fx = feet ? feet.x : W / 2;
   const fy = feet ? feet.y : H * 0.75;
   const crop = 270;
@@ -783,29 +799,40 @@ export function paintDownhillTile(ctx: CanvasRenderingContext2D, side: number): 
  * the start at the foot, gates' marks (green made, red missed), gold flags (filled taken) and the run's line in gold.
  */
 export function paintDownhillRevealFlat(c: CanvasRenderingContext2D, s: DownhillState, line: readonly (readonly [number, number])[], w: number, h: number): void {
+  const { fenceL, fenceR } = downhillWorld(s.rev);
   const pad = 14;
-  const x = (px: number) => pad + ((px - DH_FENCE_L) / (DH_FENCE_R - DH_FENCE_L)) * (w - 2 * pad);
+  const x = (px: number) => pad + ((px - fenceL) / (fenceR - fenceL)) * (w - 2 * pad);
   const y = (py: number) => h - pad - (py / s.plan.finish) * (h - 2 * pad);
+  const day = s.rev >= DOWNHILL_REV, wide = x(fenceR) - x(fenceL);
   const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, "#2A2F55");
-  g.addColorStop(1, "#4A4F7A");
+  g.addColorStop(0, day ? "#c3d3ec" : "#2A2F55"); // design-lint-ignore: game art (the banks)
+  g.addColorStop(1, day ? "#dfe8f8" : "#4A4F7A"); // design-lint-ignore: game art (the banks)
   c.fillStyle = g;
   c.fillRect(0, 0, w, h);
-  c.fillStyle = "#C9D3E6";
-  c.fillRect(x(DH_FENCE_L), 0, x(DH_FENCE_R) - x(DH_FENCE_L), h);
-  c.fillStyle = "#E8742C";
-  c.fillRect(x(DH_FENCE_L) - 2, 0, 2, h);
-  c.fillRect(x(DH_FENCE_R), 0, 2, h);
+  c.fillStyle = day ? "#f1f5fd" : "#C9D3E6"; // design-lint-ignore: game art (the piste)
+  c.fillRect(x(fenceL), 0, x(fenceR) - x(fenceL), h);
+  if (day) {
+    // The machine's passes in the snow.
+    c.fillStyle = "rgba(120,146,200,.28)"; // design-lint-ignore: game art (corduroy)
+    for (let i = 1; i < 14; i++) c.fillRect(x(fenceL) + (wide * i) / 14, 0, 1, h);
+  }
+  c.fillStyle = day ? "#f2542e" : "#E8742C"; // design-lint-ignore: game art (the nets)
+  c.fillRect(x(fenceL) - 2, 0, 2, h);
+  c.fillRect(x(fenceR), 0, 2, h);
   c.fillStyle = "#0B1220";
-  c.fillRect(x(DH_FENCE_L), y(s.plan.finish) - 2, x(DH_FENCE_R) - x(DH_FENCE_L), 4);
+  c.fillRect(x(fenceL), y(s.plan.finish) - 2, x(fenceR) - x(fenceL), 4);
+  if (day) {
+    c.fillStyle = "#ffffff"; // design-lint-ignore: game art (the finish line)
+    for (let i = 0; i < 28; i++) c.fillRect(x(fenceL) + (wide * i) / 28, y(s.plan.finish) - (i % 2 ? 2 : 0), wide / 28, 2);
+  }
   s.plan.gates.forEach((gate, i) => {
     const half = s.lv.gateW / 2;
     c.fillStyle = i % 2 ? "#2B5BD7" : "#D7263D";
     c.fillRect(x(gate.x - half) - 2, y(gate.y) - 2, 4, 4);
     c.fillRect(x(gate.x + half) - 2, y(gate.y) - 2, 4, 4);
-    c.fillStyle = (s.gmask & (1 << i)) !== 0 ? "#57E08A" : "#E8374A";
+    c.fillStyle = downhillGatePassed(s, i) ? (day ? "#159a55" : "#57E08A") : "#E8374A"; // design-lint-ignore: game art (gate marks)
     c.beginPath();
-    c.arc(x(gate.x + (gate.x > (DH_FENCE_L + DH_FENCE_R) / 2 ? half + 14 : -half - 14)), y(gate.y), 4, 0, Math.PI * 2);
+    c.arc(x(gate.x + (gate.x > (fenceL + fenceR) / 2 ? half + 14 : -half - 14)), y(gate.y), 4, 0, Math.PI * 2);
     c.fill();
   });
   s.plan.gold.forEach((f, i) => {
@@ -820,11 +847,17 @@ export function paintDownhillRevealFlat(c: CanvasRenderingContext2D, s: Downhill
       c.stroke();
     }
   });
-  c.strokeStyle = "#F2C75C";
-  c.lineWidth = 3;
   c.lineJoin = "round";
   c.beginPath();
   line.forEach(([px, py], i) => (i ? c.lineTo(x(px), y(py)) : c.moveTo(x(px), y(py))));
+  if (day) {
+    // Gold on bright snow needs its dark edge.
+    c.strokeStyle = "#14265e"; // design-lint-ignore: game art (the run's edge)
+    c.lineWidth = 5;
+    c.stroke();
+  }
+  c.strokeStyle = "#F2C75C";
+  c.lineWidth = 3;
   c.stroke();
 }
 
@@ -836,38 +869,51 @@ export function drawDownhill(ctx: CanvasRenderingContext2D, s: DownhillState, si
   ctx.rect(0, 0, W, H);
   ctx.clip();
   drawView(ctx, s, { x0: 0, y0: 0, x1: W, y1: H });
+  if (s.rev >= DOWNHILL_REV) {
+    ctx.restore();
+    return;
+  }
   // The HUD (the gallery's strip, lean bar, hints and juice words: the same as over the 3D view).
   const cam = stateCam(s);
   const place = (xPx: number, yPx: number, up: number) => {
-    const p = project(cam, dvPoint(xPx, yPx, up));
+    const p = project(cam, dvPoint(xPx, yPx, up, cam.hill));
     return p ? { x: p.x, y: p.y } : null;
   };
   const head = place(s.px / 256, s.py / 256, s.tuck ? 1.2 : 1.8);
   drawDownhillHud(ctx, s, place, head, null);
   if (s.ended === 1) {
-    popText(ctx, s.endTick <= s.plan.par ? "UNDER PAR" : "FINISHED", W / 2, H * 0.3, 32, GOLD);
-    popText(ctx, `${downhillClock(s.endTick)} · par ${downhillClock(s.plan.par)}`, W / 2, H * 0.3 + 34, 16, TEXT);
+    popText(ctx, downhillTime(s) <= s.plan.par ? "UNDER PAR" : "FINISHED", W / 2, H * 0.3, 32, GOLD);
+    popText(ctx, `${downhillClock(downhillTime(s))} · par ${downhillClock(s.plan.par)}`, W / 2, H * 0.3 + 34, 16, TEXT);
   } else if (s.ended === 2) {
     popText(ctx, "TIME", W / 2, H * 0.3, 32, RED);
-    popText(ctx, `${DH_RUN_TICKS / 60} s on the clock`, W / 2, H * 0.3 + 32, 15, TEXT);
+    popText(ctx, `${downhillWorld(s.rev).runTicks / 60} s on the clock`, W / 2, H * 0.3 + 32, 15, TEXT);
   }
   ctx.restore();
 }
 
 /** The play screen's frame: the world, then the view carried on past its edges (downhillAmbient). */
 export function drawDownhillPlay(ctx: CanvasRenderingContext2D, s: DownhillState, size: CanvasSize): void {
+  if (s.rev >= DOWNHILL_REV && holdsWorld(beyond, ctx, W, H, size)) {
+    // The signed look is drawn once, behind, and the box copied out of it.
+    onePicture = true;
+    repaintBeyond(s);
+    onePicture = false;
+    copyWorld(beyond, ctx, W, H, size);
+    return;
+  }
   drawDownhill(ctx, s, size);
   repaintBeyond(s);
 }
+let onePicture = false;
 
 /** The sim game with this art (what the stills, reveals and intro draw). */
-export function downhillArtGame(level?: Level | null): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
-  return { ...downhillGameFor(level), draw: drawDownhill };
+export function downhillArtGame(level?: Level | null, rev: number = DOWNHILL_REV_V1): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
+  return { ...downhillGameFor(level, rev), draw: drawDownhill };
 }
 
 /** The play stage's game: the art plus the view beyond the world. */
-export function downhillPlayGame(level?: Level | null): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
-  return { ...downhillGameFor(level), draw: drawDownhillPlay };
+export function downhillPlayGame(level?: Level | null, rev: number = DOWNHILL_REV_V1): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
+  return { ...downhillGameFor(level, rev), draw: drawDownhillPlay };
 }
 
 /* ================================ Beyond the world ================================ */
@@ -886,6 +932,17 @@ export function downhillScene(ctx: CanvasRenderingContext2D, view: ArenaSceneVie
   ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
 }
 
+/** downhillRev 3's own: the day's sky over bright snow. */
+export function downhillDayScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+  const g = ctx.createLinearGradient(0, view.top, 0, view.bottom);
+  g.addColorStop(0, "#9dbde6"); // design-lint-ignore: game art (sky)
+  g.addColorStop(0.22, "#cfe0f5"); // design-lint-ignore: game art (haze)
+  g.addColorStop(0.3, "#e3ebfb"); // design-lint-ignore: game art (snow)
+  g.addColorStop(1, "#e3ebfb"); // design-lint-ignore: game art (snow)
+  ctx.fillStyle = g;
+  ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
+}
+
 let beyond: { ctx: CanvasRenderingContext2D; m: DOMMatrix; view: ArenaSceneView; clipTop: number } | null = null;
 let beyondState: DownhillState | null = null;
 let lastBeyond: DownhillState | null = null;
@@ -893,16 +950,23 @@ let lastBeyond: DownhillState | null = null;
 const SEAM = 4;
 
 function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: DownhillState): void {
+  if (onePicture) return drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
   ctx.save();
   ctx.beginPath();
   // Only round the world (its own canvas covers the rest), overlapping it by SEAM units: the world's canvas is resampled
   // to the screen, so its edge pixels are part see-through and must have the same view under them, not a stale frame.
-  if (view.top < 0) ctx.rect(view.left, view.top, view.right - view.left, SEAM - view.top);
-  if (view.left < SEAM) ctx.rect(view.left, view.top, SEAM - view.left, view.bottom - view.top);
-  if (view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
+  const below = onlyBelowShows(view, W);
+  if (!below && view.top < 0) ctx.rect(view.left, view.top, view.right - view.left, SEAM - view.top);
+  if (!below && view.left < SEAM) ctx.rect(view.left, view.top, SEAM - view.left, view.bottom - view.top);
+  if (!below && view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
   if (view.bottom > H - SEAM) ctx.rect(view.left, H - SEAM, view.right - view.left, view.bottom - H + SEAM);
   ctx.clip();
-  drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
+  stripTop = below ? H - SEAM : -Infinity;
+  try {
+    drawView(ctx, s, { x0: view.left, y0: below ? H - SEAM : view.top, x1: view.right, y1: view.bottom, sky: view.top });
+  } finally {
+    stripTop = -Infinity;
+  }
   ctx.restore();
 }
 
@@ -913,6 +977,7 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Dow
  */
 export const downhillAmbient: ArenaAmbient = {
   region: "all",
+  kept: () => (beyondState ? beyondState.ended === 0 : beyondCopy !== null),
   draw(ctx, view) {
     beyond = { ctx, m: ctx.getTransform(), view, clipTop: Math.max(view.top, view.boxTop ?? 0) };
     lastBeyond = null;
@@ -933,7 +998,7 @@ function repaintBeyond(s: DownhillState): void {
     beyondState = null;
     return;
   }
-  if (s === lastBeyond) return;
+  if (s === lastBeyond && !(s.ended && s.rev >= DOWNHILL_REV)) return;
   lastBeyond = s;
   const ctx = b.ctx;
   ctx.save();
@@ -972,8 +1037,14 @@ export function repaintBeyondFrom(src: HTMLCanvasElement): void {
   }
   const cc = beyondCopy.getContext("2d");
   if (!cc) return;
-  cc.clearRect(0, 0, cw, ch);
-  cc.drawImage(src, 0, 0, cw, ch);
+  if (onlyBelowShows(b.view, W)) {
+    // Only the world's last rows are shown, stretched down: only the frame's foot is copied, and nothing goes under it.
+    const foot = Math.min(ch, 16);
+    cc.drawImage(src, 0, src.height - (foot * src.height) / ch, src.width, (foot * src.height) / ch, 0, ch - foot, cw, foot);
+  } else {
+    cc.clearRect(0, 0, cw, ch);
+    cc.drawImage(src, 0, 0, cw, ch);
+  }
   const ctx = b.ctx;
   ctx.save();
   ctx.setTransform(b.m);
@@ -990,7 +1061,7 @@ let beyondCopy: HTMLCanvasElement | null = null;
 function paintBeyondFrom(ctx: CanvasRenderingContext2D, v: ArenaSceneView, src: HTMLCanvasElement): void {
   const kx = src.width / W;
   const ky = src.height / H;
-  downhillScene(ctx, v);
+  if (!onlyBelowShows(v, W) || v.bottom > 2 * H) downhillScene(ctx, v);
   const band = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) => {
     if (sw > 0 && sh > 0 && dw > 0 && dh > 0) ctx.drawImage(src, sx * kx, sy * ky, sw * kx, sh * ky, dx, dy, dw, dh);
   };

@@ -45,31 +45,33 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   bridges: "Bridge every island to its number",
   kakuro: "Fill runs to add to their clues",
   snap: "Tap when the new card matches",
-  trio: "Find three cards that make a trio",
+  trio: "Find three tiles that make a trio",
   codebreaker: "Crack the code before tries run out",
-  blueprint: "Stack cubes to cast every shadow",
-  untangle: "Uncross every line",
+  blueprint: "Stack cubes to match every shadow",
+  untangle: "Uncross every thread",
   lightup: "Light every white square",
   wordsearch: "Find the hidden words",
   strikeout: "Reveal five long words",
   codeword: "Each number is one letter",
   swapword: "Swap tiles until every word reads",
   numpyramid: "Each cell sums the two below",
-  trail: "Join 1 to 36 through every square",
-  gravity: "Roll every ball into its hole",
+  trail: "Join the numbers through every square",
+  gravity: "Roll every marble into its cup",
   tiles: "Swap tiles to rebuild the gradient",
   tilegrid: "Build a mini crossword",
   target: "Use the numbers to make the target",
   equation: "Make each equation true",
   symscan: "Find every matching eagle",
   countup: "Count the shapes asked for",
-  unblock: "Slide the gold car out",
+  unblock: "Get every glowing car to its gate",
   blockparty: "Fit every piece",
-  maze: "Draw a path to the exit",
+  maze: "Lead the marble to the flag",
+  whack: "Bonk the hat shown under Now",
+  chain: "Tap 40 charms in the order shown",
   tower: "Move every ring onto the gold post",
   checkout: "Score exactly the target",
   measure: "Measure out the target amount",
-  laser: "Light all six gems with one beam",
+  laser: "Light all six gems with one shot",
   push: "Push every crate onto a mark",
   wordsmith: "Make words with the centre letter",
   wordthief: "Make words as the letters arrive",
@@ -257,9 +259,9 @@ export const FRAME_NAME_MIN_PX = 13;
  * first paint and again when the half changes size or the fonts arrive), never under FRAME_NAME_MIN_PX; a name that
  * still overflows there takes two 15px lines (data-long), and past that steps down to 10 px on two lines (never "…", Joe's rule
  * of 4 Dec 2026; no active name needs it). The CSS estimate from the
- * name's length (--name-len) is what a server-rendered first frame shows.
+ * name's length (--name-len) is what a server-rendered first frame shows. `max` is a larger first size (the round intro's 22 px).
  */
-export function FrameName({ as: Tag = "span", text, className = "", ...rest }: { as?: ElementType; text: string; className?: string } & Record<string, unknown>) {
+export function FrameName({ as: Tag = "span", text, className = "", max = FRAME_NAME_MAX_PX, ...rest }: { as?: ElementType; text: string; className?: string; max?: number } & Record<string, unknown>) {
   const ref = useRef<HTMLElement | null>(null);
   const length = Math.max(6, text.length);
   useIsoLayoutEffect(() => {
@@ -276,11 +278,11 @@ export function FrameName({ as: Tag = "span", text, className = "", ...rest }: {
     const fit = () => {
       el.removeAttribute("data-long");
       el.style.lineHeight = "";
-      el.style.fontSize = `${FRAME_NAME_MAX_PX}px`;
+      el.style.fontSize = `${max}px`;
       const room = el.getBoundingClientRect().width - 1;
       if (room <= 0 || fits()) return;
       // Text width scales with the font size: the size that fits, rounded down to a quarter pixel.
-      let size = Math.floor(((FRAME_NAME_MAX_PX * room) / textWidth()) * 4) / 4;
+      let size = Math.floor(((max * room) / textWidth()) * 4) / 4;
       if (size >= FRAME_NAME_MIN_PX) {
         el.style.fontSize = `${size}px`;
         // Rounding in the browser's text layout: step down until it fits.

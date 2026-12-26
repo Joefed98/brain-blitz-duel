@@ -10,26 +10,28 @@
  */
 import type { Driver, DriverCtx } from "../driver";
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
-import { homerunCheckpoint, homerunGameFor, HOMERUN_CHECKPOINT_INTERVAL, HOMERUN_REV_7, type HomerunState } from "../../../src/lib/arcade/homerun";
-import { homerunInningsPlan, hrLevelOf, HR5_INPUT_MODE, type HrLevel } from "../../../src/lib/arcade/homerunInnings";
+import { homerunCheckpoint, homerunGameFor, HOMERUN_CHECKPOINT_INTERVAL, HOMERUN_REV_7, HOMERUN_REV_9, type HomerunState } from "../../../src/lib/arcade/homerun";
+import { homerunInningsPlan, hrLevelOf, HR9_INPUT_SWING, type HrLevel } from "../../../src/lib/arcade/homerunInnings";
 import { encodeHomerunRun } from "../../../src/lib/duel/homerun";
-import { oracleRunV7, playLogV7 } from "../../homerun-v7-oracle";
+import { oracleRunV9, playLogV9 } from "../../homerun-v9-oracle";
 import { homerunDriver } from "./sportsOverhaul";
 
 const SHOT = process.env["HR7_SHOT"] ?? "play";
 const isV7 = (p: { homerunRev?: number }) => (p.homerunRev ?? 0) >= HOMERUN_REV_7;
 const levelOf = (p: { level?: unknown }): HrLevel => hrLevelOf(typeof p.level === "string" ? p.level : null);
 
+/** homerunRev 9 (23 Dec 2026): the flawless batter's full swipes on the dealt stamp. */
+const oracleRun = (seed: number, level: HrLevel): ArcadeInputEvent[] => oracleRunV9(seed, level, "power").events;
 /** The frame's log and the tick to hold it at. */
 function frame(seed: number, level: HrLevel): { events: ArcadeInputEvent[]; tick: number } {
-  const full = oracleRunV7(seed, level) ?? [];
-  const end = playLogV7(seed, full, level).inn!;
+  const full = oracleRun(seed, level);
+  const end = playLogV9(seed, full, level).inn!;
   const plan = homerunInningsPlan(seed, end.level);
   if (SHOT === "start") return { events: [], tick: 100 };
   if (SHOT === "loss") {
-    // Only the swing choice touched (so the run counts as played), every pitch taken: the innings ends on strike three.
-    const events: ArcadeInputEvent[] = [{ t: 5, k: HR5_INPUT_MODE, a: 1, b: 0, c: 0, d: 0 }];
-    const s = playLogV7(seed, events, level);
+    // Only a swipe's reading, no swing (so the run counts as played), every pitch taken: the innings ends on strike three.
+    const events: ArcadeInputEvent[] = [{ t: 5, k: HR9_INPUT_SWING, a: 0, b: 1500, c: 0, d: 0 }];
+    const s = playLogV9(seed, events, level);
     return { events, tick: s.inn!.endAt + 40 };
   }
   if (SHOT === "gap") {
@@ -53,7 +55,7 @@ export const homerunV7Driver: Driver = {
   board: "[data-game-arena='canvas'] canvas",
   audit: (puzzle, part) => {
     if (!isV7(puzzle)) return null;
-    if (part === "solve") return { events: oracleRunV7(puzzle.seed, levelOf(puzzle)) ?? [] };
+    if (part === "solve") return { events: oracleRun(puzzle.seed, levelOf(puzzle)) };
     return { events: frame(puzzle.seed, levelOf(puzzle)).events };
   },
   partial: async (ctx) => {
@@ -65,15 +67,15 @@ export const homerunV7Driver: Driver = {
   solveFromStart: true,
   solve: async (ctx) => {
     const level = levelOf(ctx.puzzle);
-    const s = playLogV7(ctx.puzzle.seed, oracleRunV7(ctx.puzzle.seed, level) ?? [], level);
+    const s = playLogV9(ctx.puzzle.seed, oracleRun(ctx.puzzle.seed, level), level);
     await untilTick(ctx, s.inn!.endAt);
   },
   solveShotsMs: [400, 1400, 2600],
   answer: (puzzle) => {
     if (!isV7(puzzle)) return homerunDriver.answer!(puzzle);
     const level = levelOf(puzzle);
-    const events = oracleRunV7(puzzle.seed, level) ?? [];
-    const game = homerunGameFor(HOMERUN_REV_7, level);
+    const events = oracleRun(puzzle.seed, level);
+    const game = homerunGameFor(HOMERUN_REV_9, level);
     const at = new Map(events.map((e) => [e.t, e]));
     const checkpoints = [];
     let s = game.init(puzzle.seed);

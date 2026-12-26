@@ -3,7 +3,8 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import {
   inputAt,
@@ -18,13 +19,15 @@ import {
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import type { ArenaAmbient, ArenaSceneView } from "@/lib/arcade/arenaScene.renderer";
-import { arcadeWorldPoint, arenaPointer, arenaSize } from "@/components/puzzles/tapMapping";
+import { arcadeWorldPoint, arenaPointer, arenaSize, isRotatedArena } from "@/components/puzzles/tapMapping";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { useGameKeys } from "@/lib/desktop";
 import { arenaFrame, cancelArenaFrame, canvasRatio } from "@/lib/battery";
-import { threeConditionsHold } from "@/lib/three/gate";
-import { useArenaThreeView } from "./useArenaThreeView";
+import { startCanWait } from "@/components/moments/startGate";
+import type { GameLook } from "@/lib/arcade/skins/look";
+import { threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
+import { THREE_FIRST_WAIT_MS, useArenaThreeView } from "./useArenaThreeView";
 import { takeHud, withHudInWorld } from "@/lib/arcade/hudPlacement";
 import { ARENA_HUD_IN_PANEL, useArenaMount } from "@/lib/gameFrame/arena";
 import { hudCut } from "@/lib/gameFrame/hudBands";
@@ -39,6 +42,7 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 import { clearLiveHud, offerLiveHud } from "@/lib/rated/liveHud";
 import { arcadeRunTiming } from "@/lib/arcade/runTiming";
 import { ControlSchemeContext } from "@/lib/gameControls";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /**
  * Checks only (desktop-fairness-check): when a page sets `window.__duelzWorldPoints` to an array, every
@@ -159,7 +163,16 @@ interface Props<S, C> {
   turnedFooter?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
   /** Opt in to discarding an interrupted gesture instead of treating it as a release. */
   cancelPointer?: () => void;
-  pointer: (kind: "down" | "move" | "up", x: number, y: number) => PointerPayload | null;
+  /**
+   * Touches anywhere in the arena slot reach `pointer`, not only those on the world box (Cue Ball, poolRev 9: a view that
+   * fills the slot is aimed and pulled from anywhere in it, and a pull runs on past its foot). Points are then neither
+   * clamped to the world nor rounded to its px, so a slow drag loses nothing. Input mapping only.
+   */
+  wholeSlot?: boolean;
+  /** A second finger while the first is down (Cue Ball's pinch), in the same world points; it never queues an input. */
+  secondPointer?: (kind: "down" | "move" | "up", x: number, y: number, at: number) => void;
+  /** `at` is the touch's own time (ms, on performance.now()'s clock), for a gesture whose speed matters. */
+  pointer: (kind: "down" | "move" | "up", x: number, y: number, at: number) => PointerPayload | null;
   /**
    * A mouse moving over the canvas with no button held (computer layout; Bastion's aim follows the mouse). Never
    * called for touch or pen, and never while a pointer is down (that is `pointer`'s "move").
@@ -179,10 +192,22 @@ interface Props<S, C> {
    */
   endHoldMs?: (state: S) => number;
   /**
+   * Display only: true while a run waits for its first tick (Crazy Golf's opening sweep over the first hole). Asked only
+   * before anything has ticked; the run, its input log and its own clock start when it says false. Absent: at once.
+   */
+  startHold?: ((state: S) => boolean) | undefined;
+  /** The points this run would lose if it went wrong now, for the room's TV (Charge & Bank's unbanked charge). Display only. */
+  liveRisk?: ((state: S) => number) | undefined;
+  /** Display only: the ticks the shown clock has used, where a sim's own time can stand still (Curl Champ's red throws); absent: the sim's tick. */
+  clockTick?: ((state: S) => number) | undefined;
+  /**
    * A course game's ghost reading (stage 3 PR 4, src/lib/live/courseGhosts.ts): published while a room's live feed asks, so the
    * other players see this run as a ghost. Display only; read, never written back.
    */
   ghost?: (state: S) => GhostReading | null;
+  /** What the header and the rivals see while the run is on, in place of the whole running score (Landing Lights: its
+   * landings only). Display only. */
+  liveScore?: (state: S) => number;
   /**
    * The 3D engine (14 Dec 2026; display only): the game id whose 3D view (lib/three/gate.ts THREE_VIEWS) draws the world
    * when its switch is on and the device allows; the sim, input log and pointer mapping are unchanged either way.
@@ -195,6 +220,8 @@ interface Props<S, C> {
    * The world box, its 2D canvas and the pointer mapping are unchanged.
    */
   view3dFill?: boolean;
+  /** The player's equipped look for the 3D view (display only; src/lib/skins/equipped.ts useGameLookRef's ref). */
+  look3d?: { readonly current: GameLook } | undefined;
 }
 
 /**
@@ -202,6 +229,12 @@ interface Props<S, C> {
  * at most one k = 7 event a tick (only when the payload changes), checkpoints,
  * drafts every 500 ms and an automatic submit when the sim says it is over.
  */
+/** The view3dFill views that take the canvas as they are given it (Crazy Golf, Home Run and Curl Champ set their own width). */
+const COLUMN_FILLS: ReadonlySet<string> = new Set(["racing"]);
+const givenFill = (node: HTMLElement): boolean => node.dataset["threeFill"] !== undefined && COLUMN_FILLS.has(node.dataset["threeView"] ?? "");
+/** Whether this 3D fill canvas is laid over the computer layout's play area (placeThreeFill). */
+const columnFill = (host: HTMLElement | null, node: HTMLElement): boolean => host?.dataset["layout"] === "desktop" && givenFill(node);
+
 /**
  * Lays the 3D fill canvas (view3dFill) over the play screen from the world's slot to the screen's foot, full width, and
  * notes the world box's place in it (data-box). Writes only when the geometry changes. Display only.
@@ -213,16 +246,71 @@ function placeThreeFill(host: HTMLElement, world: HTMLElement | null): void {
   const slot = world.closest<HTMLElement>("[data-arena-slot]") ?? world;
   const slotBox = slot.getBoundingClientRect();
   const worldBox = world.getBoundingClientRect();
+  // The framed game screen (lib/deskFrame/): the fill is the framed board's own box, never the window behind the frame. The
+  // place is a margin and a greatest width, because the 3D views themselves hold a fill at left 0 and width 100 %.
+  const framed = host.hasAttribute("data-desk-frame");
+  const left = framed ? Math.round(slotBox.left - hostBox.left) : 0;
   const top = Math.round(slotBox.top - hostBox.top);
-  const height = Math.max(1, Math.round(hostBox.bottom - slotBox.top));
-  const css = `${top}|${height}`;
+  const height = Math.max(1, Math.round((framed ? slotBox.bottom : hostBox.bottom) - slotBox.top));
+  const css = framed ? `${top}|${height}|${left}|${Math.round(slotBox.width)}` : `${top}|${height}`;
   if (node.dataset["fillAt"] !== css) {
     node.dataset["fillAt"] = css;
     node.style.top = `${top}px`;
     node.style.height = `${height}px`;
+    node.style.marginLeft = framed ? `${left}px` : "";
+    node.style.maxWidth = framed ? `${Math.round(slotBox.width)}px` : "";
   }
-  const box = `${Math.round(worldBox.left - hostBox.left)},${Math.round(worldBox.top - slotBox.top)}`;
+  // On a computer's plain arena (24 Dec 2026) the picture fills the play area between the rail and the room panel (the play screen's own
+  // padding), so a camera centred on the canvas is centred on the world. Only for a view that doesn't place its own canvas; the framed
+  // board keeps its own box (above), and a phone's is as before.
+  let columnLeft = 0;
+  if (!framed && columnFill(host, node)) {
+    const key = `${Math.round(hostBox.width)}|${Math.round(worldBox.left)}`;
+    if (node.dataset["columnAt"] !== key) {
+      node.dataset["columnAt"] = key;
+      const pad = getComputedStyle(host);
+      const from = Math.round(parseFloat(pad.paddingLeft) || 0);
+      node.style.left = `${from}px`;
+      node.style.width = `${Math.max(1, Math.round(hostBox.width - from - (parseFloat(pad.paddingRight) || 0)))}px`;
+    }
+    columnLeft = parseFloat(node.style.left) || 0;
+  } else if (node.dataset["columnAt"] !== undefined) {
+    // The window or its layout changed: back to the whole width.
+    delete node.dataset["columnAt"];
+    node.style.left = "0px";
+    node.style.width = "100%";
+  }
+  const box = `${Math.round(worldBox.left - hostBox.left - columnLeft) - left},${Math.round(worldBox.top - slotBox.top)}`;
   if (node.dataset["box"] !== box) node.dataset["box"] = box;
+}
+
+/** The touch layer over the whole arena slot (`wholeSlot`): the same handlers as the canvas, past the world box's edges. */
+function SlotTouch({ touch }: { touch: React.HTMLAttributes<HTMLElement> }) {
+  const node = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = node.current;
+    const arena = el?.parentElement;
+    const slot = el?.closest<HTMLElement>("[data-arena-slot]");
+    if (!el || !arena || !slot) return;
+    const fit = () => {
+      // A turned arena keeps to its own box: the slot's sides are not its sides there.
+      if (isRotatedArena(arena)) {
+        el.style.inset = "0px";
+        return;
+      }
+      const a = arena.getBoundingClientRect();
+      const s = slot.getBoundingClientRect();
+      const out = (d: number) => `${Math.min(0, Math.round(d))}px`;
+      el.style.inset = `${out(s.top - a.top)} ${out(a.right - s.right)} ${out(a.bottom - s.bottom)} ${out(s.left - a.left)}`;
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const seen = new ResizeObserver(fit);
+    seen.observe(arena);
+    seen.observe(slot);
+    return () => seen.disconnect();
+  }, []);
+  return <div ref={node} data-slot-touch="" aria-hidden="true" className="absolute inset-0" style={{ touchAction: "none" }} {...touch} />;
 }
 
 export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
@@ -236,7 +324,9 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const rotatedRef = useRef(rotated);
   rotatedRef.current = rotated;
   const frameTiming = useArcadeFrameTiming(canvas);
-  const state = useRef<S>(game.init(seed));
+  // Built once: as a plain `useRef` argument it was built again on every render and thrown away (Night Shift's floor takes 100 ms).
+  const [firstState] = useState(() => game.init(seed));
+  const state = useRef<S>(firstState);
   const events = useRef<ArcadeInputEvent[]>([]);
   // Stage 3 PR 8: the log a finished player follows (read only).
   useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
@@ -245,6 +335,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const queue = useRef<PointerPayload[]>([]);
   const sent = useRef<string>("");
   const pointerId = useRef<number | null>(null);
+  const secondId = useRef<number | null>(null);
   const submitted = useRef(false);
   const [, forceRedraw] = useState(0);
   const [sceneKey, setSceneKey] = useState<string | number | undefined>(undefined);
@@ -280,7 +371,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   useEffect(() => {
     if (!enabled) return;
     const tick = () => {
-      if (liveScoreWanted()) publishLiveScore(game.score(state.current));
+      if (liveScoreWanted()) publishLiveScore((props.liveScore ?? game.score)(state.current), propsRef.current.liveRisk?.(state.current) ?? null);
     };
     tick();
     const id = setInterval(tick, 1000);
@@ -328,6 +419,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     queue.current = [];
     sent.current = "";
     pointerId.current = null;
+    secondId.current = null;
     submitted.current = false;
     forceRedraw((n) => n + 1);
   }, [game, seed]);
@@ -345,6 +437,13 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     });
     const sounds = propsRef.current.sounds?.();
     const tickOf = () => (state.current as { tick: number }).tick;
+
+    // A 3D game's run in Practice (24 Dec 2026; never in a room, whose clock is running): its first frame, which GO comes on, is the 3D world's. Until that view is up nothing is
+    // drawn or stepped, then it is drawn twice at tick 0 under the count's picture: the phone builds its scene there, not
+    // in the round's first second, which the sim would then have run through unseen.
+    const since = performance.now();
+    let opened = tickOf() > 0 || !startCanWait() || !props.view3d || !threeViewWanted(props.view3d);
+    let warmed = 0;
 
     // The arcade wall-clock trial (13 Nov 2026, log only; lib/arcade/runTiming.ts): the run's time on this phone's
     // clock from its first tick to its end, the time hidden in between, sent once as `arcade_run_timed`.
@@ -391,7 +490,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       submitted.current = true;
       sendTiming();
       const answer = encode();
-      const hold = propsRef.current.endHoldMs?.(state.current) ?? 0;
+      const hold = holdRoundEnd(state.current, propsRef.current.endHoldMs?.(state.current) ?? 0);
       if (hold <= 0) {
         propsRef.current.onSubmit(answer);
         return;
@@ -399,15 +498,40 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       // The finished run is the draft meanwhile (a reload or time-out in the hold keeps all of it).
       propsRef.current.onDraftAnswer?.(answer);
       held = { answer, timer: setTimeout(send, hold) };
-      if (threeRef.current.view.current) keepDrawingMs = hold + 250;
+      // A 3D view's finish, or a signed 2D finish longer than the old end holds (2.6 s): drawn to its last frame.
+      if (threeRef.current.view.current || hold > 2_600) keepDrawingMs = hold + 250;
     };
 
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop, keepDrawingMs);
-      const delta = time - last;
+      let warming = false;
+      if (!opened && !propsRef.current.locked) {
+        if (!threeRef.current.settled.current && performance.now() - since < THREE_FIRST_WAIT_MS) {
+          last = time;
+          return;
+        }
+        if (threeRef.current.view.current && warmed < 2) {
+          warmed++;
+          warming = true;
+        } else opened = true;
+      }
+      const delta = arcadeDelta(time, last);
       last = time;
-      if (!game.isOver(state.current) && !propsRef.current.locked) {
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as S;
+        events.current = [];
+        queue.current = [];
+        wanted.current = null;
+        sent.current = "";
+        submitted.current = false;
+        // A demo's run is never timed: the feed is already off when the intro closes, so it is settled here.
+        timed = true;
+      }
+      const waiting = warming || runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
+      if (!game.isOver(state.current) && !propsRef.current.locked && !waiting) {
         if (runStartedAt === null) runStartedAt = time;
         accumulator += delta;
         let ticks = Math.floor(accumulator / TICK_MS);
@@ -456,9 +580,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         sceneKeyRef.current = key;
         setSceneKey(key);
       }
-      reportArcadeTick(tickOf(), game.isOver(state.current));
-      feedback(state.current as object, game.isOver(state.current));
-      sounds?.frame(state.current, !game.isOver(state.current) && !propsRef.current.locked);
+      if (!warming) {
+        reportArcadeTick(propsRef.current.clockTick?.(state.current) ?? tickOf(), game.isOver(state.current));
+        feedback(state.current as object, game.isOver(state.current));
+        sounds?.frame(state.current, !game.isOver(state.current) && !propsRef.current.locked);
+      }
       frameTiming.draw();
       const size = sizeCanvas();
       if (size) {
@@ -475,6 +601,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           if (view3d) {
             try {
               bleedThree(size);
+              if (propsRef.current.look3d) view3d.setLook?.(propsRef.current.look3d.current);
               view3d.draw(state.current, size, canvasRatio(), time);
             } catch {
               threeRef.current.fallback();
@@ -527,6 +654,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         }
       }
       frameTiming.rendered();
+      if (warming) return frameTiming.end();
 
       if (!submitted.current && time - draftAt >= 500) {
         draftAt = time;
@@ -602,7 +730,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const bleedThree = (size: CanvasSize) => {
     const node = threeRef.current.canvas?.current;
     const box = wrap.current;
-    if (!node || !box) return;
+    // The fill (view3dFill) already spans the play screen: clearing its left and width here let it grow to its buffer's size.
+    if (!node || !box || fillHostRef.current) return;
     const host = box.closest<HTMLElement>("[data-arcade-play]:not([data-layout])");
     const turned = Boolean(box.closest("[data-arena-rotor]"));
     const hostW = host?.clientWidth ?? 0;
@@ -619,8 +748,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     }
     node.dataset["bleedL"] = String(l);
     node.dataset["bleedR"] = String(r);
-    node.style.left = l ? `${-l}px` : "";
-    node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
+    // A fill canvas already covers the screen's width: clearing its own left it 2:1, 1584 px on a 390 px phone (Apex, 24 Dec 2026).
+    if (!givenFill(node)) {
+      node.style.left = l ? `${-l}px` : "";
+      node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
+    }
     node.style.borderRadius = l || r ? "0" : "";
     box.style.overflow = l || r || propsRef.current.overlayBelowWorld ? "visible" : "";
     if (shadeL.current) shadeL.current.style.width = `${l}px`;
@@ -652,7 +784,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     const { worldW, worldH } = propsRef.current;
     // Through the arena's own box: a rotated arena (desktop rotate mode) maps back through the turn.
     const at = arenaPointer(wrap.current, clientX, clientY);
-    const point = arcadeWorldPoint(at.box, at.x, at.y, worldW, worldH, clamp);
+    const point =
+      propsRef.current.wholeSlot && at.box && at.box.width >= 1
+        ? // To 1/64 of a world px: finer than a screen can say, without the box's own fractions.
+          { x: Math.round(((at.x - at.box.left) / at.box.width) * worldW * 64) / 64, y: Math.round(((at.y - at.box.top) / at.box.height) * worldH * 64) / 64 }
+        : arcadeWorldPoint(at.box, at.x, at.y, worldW, worldH, clamp);
     probeInput(point);
     return point;
   };
@@ -666,13 +802,19 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
 
   const blocked = () => props.locked || submitted.current || game.isOver(state.current);
 
-  const release = (event: React.PointerEvent<HTMLCanvasElement>) => {
+  const release = (event: React.PointerEvent<HTMLElement>) => {
+    if (secondId.current === event.pointerId) {
+      secondId.current = null;
+      const p = worldPoint(event.clientX, event.clientY, true);
+      if (p) props.secondPointer?.("up", p.x, p.y, event.timeStamp);
+      return;
+    }
     if (pointerId.current !== event.pointerId) return;
     pointerId.current = null;
     const cancelled = event.type !== "pointerup" && props.cancelPointer;
     const point = cancelled ? null : worldPoint(event.clientX, event.clientY, true);
     if (point && !blocked()) {
-      const payload = props.pointer("up", point.x, point.y);
+      const payload = props.pointer("up", point.x, point.y, event.timeStamp);
       if (payload) push(payload);
     } else props.cancelPointer?.();
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -685,6 +827,49 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     if (!handler || blocked()) return false;
     return handler(kind, key, push, state.current, event);
   }, enabled && Boolean(props.keys));
+
+  const touch = {
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      event.preventDefault();
+      if (!blocked() && pointerId.current !== null && secondId.current === null && props.secondPointer) {
+        const second = worldPoint(event.clientX, event.clientY, true);
+        if (!second) return;
+        secondId.current = event.pointerId;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        props.secondPointer("down", second.x, second.y, event.timeStamp);
+        return;
+      }
+      if (blocked() || pointerId.current !== null || secondId.current !== null) return;
+      const point = worldPoint(event.clientX, event.clientY, false);
+      if (!point) return;
+      const payload = props.pointer("down", point.x, point.y, event.timeStamp);
+      if (!payload && !props.discrete) return;
+      pointerId.current = event.pointerId;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      if (payload) push(payload);
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+      if (secondId.current === event.pointerId) {
+        const second = worldPoint(event.clientX, event.clientY, true);
+        if (second) props.secondPointer?.("move", second.x, second.y, event.timeStamp);
+        return;
+      }
+      if (pointerId.current === null && props.hover && hoverAims && event.pointerType === "mouse" && !blocked()) {
+        const at = worldPoint(event.clientX, event.clientY, false);
+        const payload = at ? props.hover(at.x, at.y) : null;
+        if (payload) push(payload);
+        return;
+      }
+      if (blocked() || pointerId.current !== event.pointerId) return;
+      const point = worldPoint(event.clientX, event.clientY, true);
+      if (!point) return;
+      const payload = props.pointer("move", point.x, point.y, event.timeStamp);
+      if (payload) push(payload);
+    },
+    onPointerUp: release,
+    onPointerCancel: release,
+    onLostPointerCapture: props.cancelPointer ? release : undefined,
+  };
 
   const arena = (
     <div
@@ -729,34 +914,9 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         data-three-shown={three.shown ? "" : undefined}
         style={{ background: three.shown ? "transparent" : props.background, touchAction: "none" }}
         aria-label={props.label}
-        onPointerDown={(event) => {
-          event.preventDefault();
-          if (blocked() || pointerId.current !== null) return;
-          const point = worldPoint(event.clientX, event.clientY, false);
-          if (!point) return;
-          const payload = props.pointer("down", point.x, point.y);
-          if (!payload && !props.discrete) return;
-          pointerId.current = event.pointerId;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          if (payload) push(payload);
-        }}
-        onPointerMove={(event) => {
-          if (pointerId.current === null && props.hover && hoverAims && event.pointerType === "mouse" && !blocked()) {
-            const at = worldPoint(event.clientX, event.clientY, false);
-            const payload = at ? props.hover(at.x, at.y) : null;
-            if (payload) push(payload);
-            return;
-          }
-          if (blocked() || pointerId.current !== event.pointerId) return;
-          const point = worldPoint(event.clientX, event.clientY, true);
-          if (!point) return;
-          const payload = props.pointer("move", point.x, point.y);
-          if (payload) push(payload);
-        }}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onLostPointerCapture={props.cancelPointer ? release : undefined}
+        {...touch}
       />
+      {props.wholeSlot ? <SlotTouch touch={touch} /> : null}
       {typeof props.overlay === "function" ? props.overlay(push) : props.overlay}
       {liveScoreHost ? null : <p ref={liveScore} data-arcade-live-score="" className="sr-only" aria-live="polite" />}
       {liveScoreHost ? createPortal(<p ref={liveScore} data-arcade-live-score="" className="sr-only" aria-live="polite" />, liveScoreHost) : null}

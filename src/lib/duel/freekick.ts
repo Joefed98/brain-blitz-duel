@@ -22,7 +22,7 @@ import {
   type FreekickState,
 } from "@/lib/arcade/freekick";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
-import { FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_UNTAKEN, FREEKICK_REV_8, type Fk8State } from "@/lib/arcade/freekickV8";
+import { FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_UNTAKEN, FREEKICK_REV_8, FREEKICK_REV_9, FREEKICK_REV_10, type Fk8State } from "@/lib/arcade/freekickV8";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
 const runFor = (rev: number) =>
@@ -82,7 +82,7 @@ export const decodeFreekickRun = run.decode;
  */
 export function replayFreekickRun(seed: number, raw: string, rev?: number | null, level?: string | null): FreekickResult {
   const r = rev ?? FREEKICK_REV_STD;
-  if (r >= FREEKICK_REV_8) return replayV8(seed, raw, level);
+  if (r >= FREEKICK_REV_8) return replayV8(seed, raw, level, r);
   const result = (r >= FREEKICK_REV_5 ? runV5(level, r >= FREEKICK_REV_7 ? FREEKICK_REV_7 : r >= FREEKICK_REV_6 ? FREEKICK_REV_6 : FREEKICK_REV_5) : r >= FREEKICK_REV_4 ? runV4 : r >= FREEKICK_REV_3 ? runV3 : r >= FREEKICK_REV_2 ? runV2 : run).replay(seed, raw);
   const s = result.state;
   const taken = s.outs.filter((o) => o >= 0 && o !== FK_OUT_UNTAKEN).length;
@@ -100,21 +100,22 @@ export function replayFreekickRun(seed: number, raw: string, rev?: number | null
   };
 }
 
-/** freekickRev 8's run at each level (comebacks build 2): its own state (freekickV8.ts) behind the same result. */
+/** freekickRev 8's (and 9's and 10's) run at each level (comebacks build 2): its own state (freekickV8.ts) behind the same result. */
 const runsV8 = new Map<string, ReturnType<typeof runFor>>();
-function replayV8(seed: number, raw: string, level?: string | null): FreekickResult {
+function replayV8(seed: number, raw: string, level: string | null | undefined, stamp: number): FreekickResult {
   const l = fkLevelOf(level);
-  let r = runsV8.get(l);
+  const rev = stamp >= FREEKICK_REV_10 ? FREEKICK_REV_10 : stamp >= FREEKICK_REV_9 ? FREEKICK_REV_9 : FREEKICK_REV_8;
+  let r = runsV8.get(`${l}:${rev}`);
   if (!r) {
     r = makeArcadeRun<FreekickState, FreekickCheckpoint>({
       tag: "freekick",
-      game: freekickGameFor(FREEKICK_REV_8, l),
+      game: freekickGameFor(rev, l),
       checkpoint: freekickCheckpoint,
       keys: FREEKICK_CHECKPOINT_KEYS,
       interval: FREEKICK_CHECKPOINT_INTERVAL,
       emptyIsZero: true,
     });
-    runsV8.set(l, r);
+    runsV8.set(`${l}:${rev}`, r);
   }
   const result = r.replay(seed, raw);
   const s = result.state as unknown as Fk8State;
@@ -148,7 +149,7 @@ export interface FreekickKickSummary {
  * the score is always replayFreekickRun's). Kicks never reached are left out.
  */
 export function freekickKickSummaries(seed: number, raw: string, rev?: number | null, level?: string | null): FreekickKickSummary[] {
-  if ((rev ?? 0) >= FREEKICK_REV_8) return kickSummariesV8(seed, raw, level);
+  if ((rev ?? 0) >= FREEKICK_REV_8) return kickSummariesV8(seed, raw, level, rev!);
   const game = freekickGameFor(rev ?? FREEKICK_REV_STD, level);
   const events = new Map(decodeFreekickRun(raw).events.map((e) => [e.t, e]));
   const out: FreekickKickSummary[] = [];
@@ -170,9 +171,9 @@ export function freekickKickSummaries(seed: number, raw: string, rev?: number | 
   return out;
 }
 
-/** freekickRev 8's kicks for the reveal (display only): where each crossed the goal line, top bins and pass goals. */
-function kickSummariesV8(seed: number, raw: string, level?: string | null): FreekickKickSummary[] {
-  const game = freekickGameFor(FREEKICK_REV_8, level);
+/** freekickRev 8's (and 9's and 10's) kicks for the reveal (display only): where each crossed the goal line, top bins and pass goals. */
+function kickSummariesV8(seed: number, raw: string, level: string | null | undefined, rev: number): FreekickKickSummary[] {
+  const game = freekickGameFor(rev, level);
   const events = new Map(decodeFreekickRun(raw).events.map((e) => [e.t, e]));
   let s = game.init(seed) as unknown as Fk8State;
   const out: FreekickKickSummary[] = [];

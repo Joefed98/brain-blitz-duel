@@ -32,6 +32,8 @@ export const ONLINE_ONLY_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "wordthief",
   // Codebreaker (Dec 2026): each Check asks the server for the marks.
   "codebreaker",
+  // Safe Cracker (22 Dec 2026): each key asks the server what its clue slip says.
+  "safe",
 ]);
 
 /** At most this many deals a game in one pack (the pack's full size), and this many games in one server call. */

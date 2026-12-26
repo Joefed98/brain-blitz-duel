@@ -43,6 +43,10 @@
  * the whole 90 s; Gold cells 40 (2 for each of the 20 dealt); Close calls 40 (4 each, up to 10); Untouched 20 (outlast
  * the storm with no hit). Any run that played scores at least 1; no input scores 0.
  *
+ * stormRev 2 (22 Dec 2026; docs/gameplay/games/storm.md): the same storm, deals, levels and hits, on a new score. Close
+ * calls earn no points (they are still seen and heard, once a threat): Survived 140, Gold cells 40, Untouched 20. stormRev
+ * 1 rounds keep their own parts. Places put survival first (src/lib/duel/roundRank.ts).
+ *
  * Integer maths only: positions in 1/256 px, distances through the engine's isqrt, no floats, no wall clock, the
  * engine's PRNG for the deal. `step` is pure.
  */
@@ -51,8 +55,16 @@ import { ARCADE_INPUT_DRAG, clampInt, fp, inputRange, isqrt, rngBelow, type Arca
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts } from "./cards/cards";
 
-/** stormRev 1: the stamp every dealt round carries. */
+/** stormRev 1: the first rules (18 Dec 2026); a caller that names no revision plays it. */
 export const STORM_REV = 1;
+/** stormRev 2 (22 Dec 2026): survival 140, gold 40, untouched 20; close calls are feedback only. What rooms deal. */
+export const STORM_REV_SURVIVAL = 2;
+export type StormRev = typeof STORM_REV | typeof STORM_REV_SURVIVAL;
+
+/** A stored stamp as a revision the sim plays (anything unknown is stormRev 1's rules). */
+export function stormRevOf(rev?: number | null): StormRev {
+  return rev === STORM_REV_SURVIVAL ? STORM_REV_SURVIVAL : STORM_REV;
+}
 
 /* ================================ World ================================ */
 
@@ -93,6 +105,8 @@ export const STORM_COVER_TICKS = 78;
 export const STORM_CELLS = 20;
 
 export const STORM_INPUT_TARGET = ARCADE_INPUT_DRAG;
+/** What a struck-down spark sends the room in place of its position (display only; src/lib/live/courseGhosts.ts). */
+export const STORM_GHOST_OUT = -1_000_000;
 
 /* ================================ Levels ================================ */
 
@@ -555,14 +569,14 @@ export interface StormState {
   trail: readonly number[];
 }
 
-export function stormInit(seed: number, levelName?: Level | null): StormState {
+export function stormInit(seed: number, levelName?: Level | null, rev: StormRev = STORM_REV): StormState {
   const level = stormLevelOf(levelName);
   const lv = STORM_LEVELS[level];
   const plan = stormPlan(seed, level);
   const sx = STORM_START_X;
   const sy = STORM_START_Y;
   return {
-    rev: STORM_REV,
+    rev,
     ...(level === "normal" ? {} : { level }),
     lv,
     plan: { threats: plan.threats, cells: plan.cells, span: plan.span },
@@ -702,6 +716,19 @@ export const STORM_STD_SPEC: StdSpec = {
   ],
 };
 
+/** stormRev 2's parts (22 Dec 2026): Survived 140 + Gold cells 40 + Untouched 20 = 200. */
+export const STORM_CORE_MAX_V2 = 140;
+
+export const STORM_STD_SPEC_V2: StdSpec = {
+  field: "stormRev",
+  rev: STORM_REV_SURVIVAL,
+  parts: [
+    { key: "core", label: "Survived", max: STORM_CORE_MAX_V2, of: STORM_RUN_TICKS, item: "tick", how: "every second you last counts the same, all of it at the full 90 seconds" },
+    { key: "cells", label: "Gold cells", max: STORM_CELLS_MAX, of: STORM_CELLS, item: "gold cell", how: `${STORM_CELLS_MAX / STORM_CELLS} for each of the ${STORM_CELLS} cells` },
+    { key: "untouched", label: "Untouched", max: STORM_UNTOUCHED_MAX, of: 1, item: "run", how: "outlast the storm without a single hit" },
+  ],
+};
+
 /** Ticks survived: the whole run once outlasted, the struck-down tick, else the tick reached. */
 export function stormSurvived(state: StormState): number {
   return state.ended ? state.endTick : state.tick;
@@ -714,9 +741,17 @@ export function stormSeconds(ticks: number): string {
 }
 
 export function stormStdParts(state: StormState): StdPart[] | null {
-  if (!state || state.rev !== STORM_REV) return null;
+  if (!state || (state.rev !== STORM_REV && state.rev !== STORM_REV_SURVIVAL)) return null;
   const survived = stormSurvived(state);
   const untouched = state.ended === 1 && state.hits === 0;
+  if (state.rev === STORM_REV_SURVIVAL) {
+    const hits = state.hits ? `${state.hits} hit${state.hits === 1 ? "" : "s"}` : "not outlasted";
+    return [
+      stdPart(STORM_STD_SPEC_V2, "core", stdLine(STORM_CORE_MAX_V2, survived, STORM_RUN_TICKS), stormSeconds(survived)),
+      stdPart(STORM_STD_SPEC_V2, "cells", stdLine(STORM_CELLS_MAX, state.cells, STORM_CELLS), `${state.cells} of ${STORM_CELLS}`),
+      stdPart(STORM_STD_SPEC_V2, "untouched", untouched ? STORM_UNTOUCHED_MAX : 0, untouched ? "no hits" : hits),
+    ];
+  }
   return [
     stdPart(STORM_STD_SPEC, "core", stdLine(STORM_CORE_MAX, survived, STORM_RUN_TICKS), stormSeconds(survived)),
     stdPart(STORM_STD_SPEC, "cells", stdLine(STORM_CELLS_MAX, state.cells, STORM_CELLS), `${state.cells} of ${STORM_CELLS}`),
@@ -757,24 +792,25 @@ export function stormCheckpoint(state: StormState): StormCheckpoint {
 
 export const STORM_INPUT_RANGES = [inputRange(STORM_INPUT_TARGET, [0, STORM_W], [0, STORM_H])] as const;
 
-const games = new Map<Level, ArcadeGame<StormState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<StormState, ArcadeInputEvent | null>>();
 
-/** The Storm at a level (Normal when absent): what the phone plays and the server replays. */
-export function stormGameFor(levelName?: Level | null): ArcadeGame<StormState, ArcadeInputEvent | null> {
+/** The Storm at a level (Normal when absent) and revision (1 when absent): what the phone plays and the server replays. */
+export function stormGameFor(levelName?: Level | null, rev: StormRev = STORM_REV): ArcadeGame<StormState, ArcadeInputEvent | null> {
   const level = stormLevelOf(levelName);
-  let g = games.get(level);
+  const key = `${level}/${rev}`;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "storm",
       runTicks: STORM_RUN_TICKS,
-      init: (seed: number) => stormInit(seed, level),
+      init: (seed: number) => stormInit(seed, level, rev),
       step: stormStep,
       isOver: (state) => state.ended !== 0,
       score: stormScore,
       draw: () => {},
       inputRanges: STORM_INPUT_RANGES,
     };
-    games.set(level, g);
+    games.set(key, g);
   }
   return g;
 }

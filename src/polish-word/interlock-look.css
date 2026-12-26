@@ -1,0 +1,189 @@
+/*
+ * Interlock's December 2026 look (puzzles/tileGridLook.tsx; signed: word round 8, "The joiner's bench"): ivory tiles on a
+ * grooved walnut board over a screwed-down rack, on a pale plank. The wood's grain is drawn in code. Display only.
+ */
+[data-puzzle-screen]:has([data-word-scene="tilegrid"]), .il-board, .il-domino {
+  --il-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='200'%3E%3Cfilter id='s' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.045 .62' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='.2 .74'/%3E%3CfeFuncG type='discrete' tableValues='.08 .43'/%3E%3CfeFuncB type='discrete' tableValues='.05 .29'/%3E%3CfeFuncA type='table' tableValues='.62 .52 .3 .08 .2 .38 .46'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .14 0 0 0 0 .08 0.75 0 0 0 -0.38'/%3E%3C/filter%3E%3Crect width='260' height='200' filter='url(%23s)'/%3E%3Crect width='260' height='200' filter='url(%23g)'/%3E%3C/svg%3E");
+  --il-ridge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='100'%3E%3Cfilter id='s' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.1 .22' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='.6 1'/%3E%3CfeFuncG type='discrete' tableValues='.28 .8'/%3E%3CfeFuncB type='discrete' tableValues='.06 .5'/%3E%3CfeFuncA type='table' tableValues='.5 .4 .2 0 .22 .42 .5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .14 0 0 0 0 .08 0.35 0 0 0 -0.17'/%3E%3C/filter%3E%3Crect width='130' height='100' filter='url(%23s)'/%3E%3Crect width='130' height='100' filter='url(%23g)'/%3E%3C/svg%3E");
+  --il-fleck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.28' numOctaves='2' seed='6' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .24 1.4 0 0 0 -.94'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E");
+  --il-plank: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Cfilter id='s' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42 .002' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='.42 .98'/%3E%3CfeFuncG type='discrete' tableValues='.2 .86'/%3E%3CfeFuncB type='discrete' tableValues='.08 .64'/%3E%3CfeFuncA type='table' tableValues='.62 .46 .22 0 .16 .3 .4'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .14 0 0 0 0 .08 0.5 0 0 0 -0.25'/%3E%3C/filter%3E%3Crect width='400' height='300' filter='url(%23s)'/%3E%3Crect width='400' height='300' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+[data-puzzle-play][data-puzzle-surface="tilegrid"]:has([data-word-scene="tilegrid"]) > .screen-background {
+  background: var(--il-plank) 0 0 / 400px 100%, linear-gradient(180deg, #e3bd8a 4%, #d0a16c 40%, #be8757 76%, #b67b4d 100%);
+}
+
+/* The board: a rounded walnut rim, then squares cut out of it with lit wooden edges. */
+.il-board {
+  position: relative;
+  box-sizing: border-box;
+  padding: 7px 5px 8px;
+  border-radius: 11px;
+  background: #170f0e;
+  box-shadow: inset 0 0 0 1px #9c5d3a, inset 0 0 0 3px #b18060, inset 0 0 0 4px #9a5b39, inset 0 0 0 5px #462c22, 0 3px 6px rgb(40 24 12 / 0.6);
+}
+.il-grid { position: relative; width: 100%; height: 100%; container-type: size; background: #24110b; touch-action: none; }
+.il-cell { position: absolute; width: calc(100% / var(--il-n)); height: calc(100% / var(--il-n)); }
+.il-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid transparent;
+  border-inline-width: 2px;
+  border-radius: 5px;
+  background:
+    var(--il-grain) padding-box,
+    linear-gradient(#93563b, #93563b) padding-box,
+    var(--il-ridge) border-box,
+    linear-gradient(180deg, #f2ad63, #dc9450 3px, #e29b57 calc(100% - 3px), #f0a860 calc(100% - 2px), #cf863f) border-box;
+  box-shadow: inset 2px 0 1px rgb(52 20 8 / 0.8), inset 0 3px 2px rgb(45 16 6 / 0.85), inset -1px -1px 1.5px rgb(52 20 8 / 0.3);
+}
+.il-board:not([data-won]) .il-cell:has(> .il-tile)::before { border-color: #2a130c; background: #2a130c; box-shadow: none; }
+.il-cell[data-aim]::before { inset: 1.5px 1px 1px; border: 2px solid #5bd4f2; background: var(--il-ridge), #7f8a89; box-shadow: 0 0 5px rgb(91 212 242 / 0.7); }
+.il-tile { position: absolute; inset: 1.2px 1.9px 2.4px; --wt-up: 0.3px; --wt-r: 7px; --wt-lip: clamp(4px, calc(100cqh / var(--il-n) * 0.085), 8px); font-size: calc(100cqw / var(--il-n) * 0.53); }
+/* In a real word: the ledge the tile stands on turns mint. */
+.il-tile[data-word] { --wt-dark: #0c5d49; --wt-ledge: #4fc7a4; }
+.il-asked { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(100cqw / var(--il-n) * 0.46); font-weight: 800; color: rgb(255 231 196 / 0.75); }
+.il-cross { position: absolute; z-index: 2; width: calc(100% / var(--il-n)); height: calc(100% / var(--il-n)); pointer-events: none; }
+.il-cross svg { position: absolute; top: calc(100cqh / var(--il-n) * 0.12 - 12px); right: -8px; width: 27px; height: 27px; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.5)); }
+.il-cross circle { fill: #14251f; stroke: #a98f5d; stroke-width: 1; }
+.il-cross path { fill: none; stroke: #f5ebd3; stroke-width: 1.8; stroke-linejoin: round; }
+.il-cross[data-filled] path { fill: #7ff0ca; stroke: #7ff0ca; }
+
+/* The rack. */
+.il-rack {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background:
+    var(--il-grain) 40px 30px,
+    linear-gradient(90deg, rgb(60 28 5 / 0.75), transparent 3px calc(100% - 5px), rgb(60 28 5 / 0.85)),
+    linear-gradient(180deg, #7d4b1f 1px, #b4743b 4px, #a86a34 7px, #a26431 11px, #71400e 14px, #a56833 15px calc(100% - 16px), #9e5e20 calc(100% - 15px), #b27541 calc(100% - 12px), #a36531 calc(100% - 7px), #7b4713 calc(100% - 4px), #2e1806 calc(100% - 1px));
+  box-shadow: inset 0 0 0 1.5px #0d161c, 0 1px 0 #06070d, 0 5px 7px rgb(50 26 10 / 0.6);
+  overflow: hidden;
+}
+.il-rack::before { content: ""; position: absolute; inset: 14px 9px 16px; background: var(--il-grain) 90px 60px, #6a3925; box-shadow: inset 0 4px 4px rgb(30 10 3 / 0.75), inset 3px 0 3px rgb(30 10 3 / 0.55), 0 0 1.5px 1px rgb(58 27 6 / 0.9); }
+.il-screw { position: absolute; z-index: 2; width: 7px; height: 11px; border-radius: 50%; background: linear-gradient(125deg, transparent 43%, #121c22 43% 57%, transparent 57%), linear-gradient(150deg, #6d8796, #3b5464 55%, #22323c); box-shadow: 0 0 0 0.75px #0e161a, 2px 3px 3px rgb(20 6 2 / 0.55); }
+.il-screw[data-at="0"] { left: 5.5px; top: 9.5px; } .il-screw[data-at="1"] { right: 5.5px; top: 9.5px; }
+.il-screw[data-at="2"] { left: 5.5px; bottom: 9.5px; } .il-screw[data-at="3"] { right: 5.5px; bottom: 9.5px; }
+.il-well { position: absolute; border-radius: 5px; background: #24120c; box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.7), 0 1px 0 rgb(200 130 80 / 0.25); }
+.il-loose { position: absolute; touch-action: none; }
+.il-loose > .word-cap { position: absolute; inset: -1.5px 1.5px 3.5px; --wt-up: -0.5px; --wt-lip: 6px; }
+.il-tile[data-cap="cyan"] { box-shadow: inset 0 0 0 1px var(--wt-edge), 0 0 0 2px #5bd4f2, 0 0 7px 1px rgb(91 212 242 / 0.8); }
+/* In hand: the tile stands up out of a lit ring in its place. */
+.il-loose[data-bw-selected]::before { content: ""; position: absolute; inset: 1px -0.5px -0.5px; border: 2px solid #5bd4f2; border-radius: 8px; box-shadow: 0 0 4px rgb(91 212 242 / 0.65); }
+.il-loose[data-bw-selected] > .word-cap { translate: 0 -0.5px; }
+.il-actions { position: absolute; inset-inline: 0; }
+/* The signed pair on the shared button: walnut Clear, amber Done. */
+.il-actions .play-button { --pb-top: #a86f4d; --pb-foot: #7d4a30; --pb-lip: #5b2f1a; --pb-ink: #fbf0dc; min-width: 88px; }
+.il-actions .play-button[data-face="amber"] { --pb-top: #ffd84e; --pb-foot: #ffb20c; --pb-lip: #c17a07; --pb-ink: #43280b; }
+.il-actions .play-actions { gap: 22px; }
+.word-scene .il-actions .play-button.play-button:disabled { opacity: 0.86; filter: none; }
+.word-scene[data-end] .il-actions .play-button.play-button:disabled { opacity: 1; }
+
+/* ---- The finish (signed: final-3). Won: the joined tiles rise and fall like dominoes, and land gold. */
+.word-scene[data-end="win"] .il-cross { visibility: hidden; }
+.word-scene[data-end="win"] .il-tile { background: none; box-shadow: none; }
+.il-tile[data-t] { animation-name: il-domino; animation-timing-function: linear; }
+@keyframes il-domino {
+  0% { transform: none; }
+  22% { box-shadow: 5px 0 0 #b96502, 6px 1px 0 #8a4703; transform: translate(-2%, -24%) rotate(-24deg) skewY(10deg) scale(0.92, 0.94); }
+  42% { box-shadow: 6px 0 0 #b96502, 7px 1px 0 #8a4703; transform: translate(-4%, -44%) rotate(-36deg) skewY(20deg) scale(0.7, 0.98); }
+  60% { box-shadow: 6px 0 0 #b96502, 7px 1px 0 #8a4703; transform: translate(-8%, -36%) rotate(-27deg) skewY(13deg) scale(0.82, 0.97); }
+  80% { box-shadow: 3px 1px 0 #b96502; transform: translate(-6%, -14%) rotate(-8deg) skewY(2deg); }
+  92% { transform: translateY(2%); }
+  100% { transform: none; }
+}
+.il-tile[data-down][data-t] { animation-name: il-domino-down; }
+@keyframes il-domino-down {
+  0% { transform: none; }
+  22% { box-shadow: 0 -4px 0 #b96502, 1px -5px 0 #8a4703; transform: translateY(-20%) rotate(3deg) scaleY(0.78); }
+  42% { box-shadow: 0 -5px 0 #b96502, 1px -6px 0 #8a4703; transform: translate(-3%, -32%) rotate(7deg) scaleY(0.56); }
+  60% { box-shadow: 0 -5px 0 #b96502, 1px -6px 0 #8a4703; transform: translateY(-26%) rotate(5deg) scaleY(0.7); }
+  80% { box-shadow: 0 -2px 0 #b96502; transform: translateY(-10%) rotate(2deg) scaleY(0.94); }
+  92% { transform: translateY(2%); }
+  100% { transform: none; }
+}
+.il-tile > .word-plate[data-t] { animation-name: scene-in; }
+.il-tile > .word-plate:not([data-tone]) { inset: 1.4px 0.4px 1px; box-shadow: inset 0 0 0 1.5px rgb(255 244 176 / 0.8), inset 0 0 0 2.5px rgb(205 128 14 / 0.5), 0 1.2px 0 #e3870f, 0 2.6px 0 #b26005, 0 0 18px 6px rgb(255 214 130 / 0.6); }
+.il-tile > .word-plate[data-tone="cream"] { inset: 1.4px 0.4px 1px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 1.5px 0 #cf9240, 0 3px 4px rgb(40 16 6 / 0.5); background: linear-gradient(160deg, #fffef8 0%, #fff6df 26%, #fffaec 36%, #fbedc6 50%, #fff5dc 68%, #f3dda0) padding-box, linear-gradient(180deg, #ffffff, #fff3cf 60%, #e3bb74) border-box; }
+/* The light that joins two gold tiles across the wood. */
+.il-link { position: absolute; z-index: 2; border-radius: 2px; background: linear-gradient(90deg, #ffd45e, #fff3b4, #ffd45e); box-shadow: 0 0 5px 1px rgb(255 222 120 / 0.8); }
+.il-link[data-at="right"] { right: -4px; top: calc(50% - 4px); width: 8px; height: 8px; }
+.il-link[data-at="down"] { bottom: -3.5px; left: calc(50% - 5px); width: 10px; height: 8px; }
+.il-link[data-t] { animation-name: scene-in; }
+/* The light a tile leaves in its square while it is up: a glow and two upright rays. */
+.il-lift { position: absolute; z-index: 1; inset: 20% -25% -6%; opacity: 0; background: linear-gradient(#ffe58c, #ffe58c) 30% 100% / 1.5px 62% no-repeat, linear-gradient(#ffe58c, #ffe58c) 70% 100% / 1.5px 62% no-repeat, radial-gradient(closest-side, rgb(255 196 74 / 0.7), transparent); }
+.il-lift[data-t] { animation-name: il-lift; }
+@keyframes il-lift { 0%, 100% { opacity: 0; } 25%, 70% { opacity: 1; } }
+.il-star.scene-star {
+  z-index: 60;
+  width: 60px;
+  height: 60px;
+  background:
+    radial-gradient(50% 1.7px at 50% 50%, #fffdf0 30%, transparent),
+    radial-gradient(1.7px 16px at 50% 50%, #fffdf0 30%, transparent),
+    radial-gradient(5px 5px at 50% 50%, #fffbe6 30%, transparent),
+    radial-gradient(22px 22px at 50% 50%, rgb(255 238 186 / 0.5), transparent);
+}
+.il-star.scene-star[data-t] { --rest: 0.8; animation-name: scene-glow; }
+.il-count { position: absolute; left: 50%; top: 50%; display: flex; width: 290px; max-width: calc(100% - 60px); height: 56px; box-sizing: border-box; padding: 16px 18px; gap: 3.5px; translate: -50% -50%; border-radius: 5px; background: #33200f; box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.6); }
+.il-count > i { position: relative; flex: 1; border-radius: 1.5px; background: #57321d; }
+.il-count b { position: absolute; inset: 0; border-radius: 1.5px; background: linear-gradient(180deg, #fffce8, #ffe17c); box-shadow: 0 0 6px rgb(255 220 110 / 0.75); }
+.il-count b[data-t] { animation-name: scene-in; }
+.word-scene[data-end] .il-well { opacity: 0; }
+.word-scene[data-end="loss"] .il-well { opacity: 1; }
+
+/* Lost: the drawer slides shut over the letters left, and the open squares darken. */
+.word-scene[data-end="loss"] :is(.il-grid, .il-rack) .word-cap { filter: brightness(0.86) saturate(0.6); transition: filter 500ms ease-out; }
+.word-scene[data-end="loss"] .il-cell::before { filter: brightness(0.9); transition: filter 900ms 400ms ease-out; }
+.word-scene[data-end-settled] :is(.il-grid, .il-rack) .word-cap, .word-scene[data-end-settled] .il-cell::before { transition: none !important; }
+.il-drawer { position: absolute; inset: 14px 9px 15px; background: linear-gradient(180deg, transparent calc(100% - 3px), #2a120a), var(--il-grain) 90px 60px, #552d1d; box-shadow: 0 3px 6px rgb(0 0 0 / 0.6); }
+.il-drawer[data-t] { animation-name: il-shut; animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1); }
+.il-drawer > i { position: absolute; left: 50%; top: 50%; width: 84px; height: 15px; translate: -50% -50%; border: 3px solid #1d0f0a; border-radius: 9px; background: linear-gradient(180deg, #f0cd80, #b27d2c); }
+.il-drawer > i[data-t] { animation-name: scene-in; }
+@keyframes il-shut { from { transform: translateY(-105%); } }
+.il-dusk { position: absolute; inset: -11px -100vw -30px; background: rgb(38 32 44 / 0.52); pointer-events: none; }
+.il-dusk[data-t] { animation-name: scene-in; }
+
+/* ---- The performance box (signed: performance-box-2): the keystone domino. */
+.il-domino {
+  position: relative;
+  isolation: isolate;
+  margin-bottom: 14px;
+  width: 303px;
+  height: 294px;
+  box-sizing: border-box;
+  color: #1c2338;
+  text-align: center;
+  animation: il-tip 760ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+/* Its thickness, polished along the edge, then its flecked ivory face. */
+.il-domino::before { content: ""; position: absolute; z-index: -1; inset: 40px 0 -17px; border-radius: 0 0 17px 17px; background: linear-gradient(90deg, #9c4a20, #d0924e 22%, #f6cf8e 50%, #c98c48 74%, #6f3310); box-shadow: 0 2px 0 #3a1a0a, 0 12px 16px rgb(20 8 2 / 0.5); }
+.il-domino::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 15px; background: var(--il-fleck), linear-gradient(135deg, #fffdf3 0%, #fbf0d4 34%, #f8e3bb 60%, #edca89 100%); box-shadow: inset 0 0 0 3px rgb(255 250 230 / 0.75), 0 5px 0 #c18a49; }
+@keyframes il-tip { 0% { opacity: 0; transform: translateY(290px) rotate(-24deg) scaleY(0.5); } 12% { opacity: 1; } 52% { transform: translateY(40px) rotate(8deg) scaleY(0.62); } 80% { transform: rotate(-4deg); } 100% { transform: none; } }
+.il-domino-top { position: relative; height: 94px; }
+.il-domino-top strong { position: absolute; inset: -5px 60px 0; display: grid; place-items: center; font-size: 60px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.il-domino-top strong[data-words] { font-size: 21px; line-height: 1.1; }
+.il-pips { position: absolute; top: 21px; display: grid; gap: 8px; }
+.il-pips[data-side="left"] { left: 34px; } .il-pips[data-side="right"] { right: 34px; }
+.il-pips i { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #4a4d66, #16182a 70%); }
+.il-hinge { position: absolute; inset: 92.4px 0 auto; height: 2.5px; background: #4a2a18; box-shadow: 0 1.5px 0 #fff8e2; }
+.il-hinge i { position: absolute; left: 50%; top: 50%; width: 13px; height: 13px; box-sizing: border-box; translate: -50% -50%; border: 1.5px solid #4a2a18; border-radius: 50%; background: linear-gradient(180deg, #b3772c 24%, #ffe4a2 34% 44%, #8a4f18 52%, #e2ac55 64%, #a5641e); }
+.il-domino-six { position: absolute; inset: 104px 34px 40px; display: grid; grid-template-columns: repeat(3, 1fr); place-items: center; opacity: 0; animation: il-six 700ms linear both; }
+.il-domino-six i { width: 28px; height: 28px; border-radius: 50%; background: #0c2430; }
+@keyframes il-six { 0%, 62% { opacity: 1; } 100% { opacity: 0; } }
+.il-domino dl { position: absolute; inset: 106px 19px auto; display: grid; height: 84px; margin: 0; border-radius: 10px; background: linear-gradient(120deg, #52220d, #8a4a22 50%, #5f2c12); color: #fff6df; animation: scene-in 260ms 420ms ease-out both; }
+.il-domino dl > div + div { box-shadow: inset 1.5px 0 0 rgb(226 160 96 / 0.75); }
+.il-domino dl > div { margin-block: 5px; min-width: 0; }
+.il-domino dt { padding: 4px 2px 0; font-size: 14.4px; font-weight: 700; line-height: 16px; letter-spacing: -0.01em; white-space: nowrap; }
+.il-domino dd { display: grid; place-items: center; width: 42px; height: 42px; margin: 7px auto 0; border: 2px solid #3d1a0a; border-radius: 50%; background: linear-gradient(180deg, #ffe3ae, #ffdc9c); color: #0c2430; font-size: 20px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.il-domino dd[data-words] { width: calc(100% - 14px); border-radius: 21px; font-size: 16px; white-space: nowrap; }
+.il-domino p { position: absolute; inset: 194.5px 12px auto; display: grid; min-height: 20px; place-items: center; margin: 0; color: #0c5c55; font-size: 15.6px; font-weight: 700; line-height: 1.15; animation: scene-in 240ms 620ms ease-out both; }
+.il-domino button { position: absolute; left: 75px; top: 230px; width: 153px; height: 42px; border: 1.5px solid #ffefb0; border-radius: 9px; background: linear-gradient(180deg, #ffeaa0, #fbc759); box-shadow: 0 4px 0 #a55d1a, 0 7px 8px rgb(90 40 8 / 0.45); color: #102033; font-size: 17px; font-weight: 800; animation: scene-in 240ms 700ms ease-out both; }
+.il-domino[data-still], .il-domino[data-still] * { animation: none !important; }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .il-lift[data-t],
+  .il-domino-six { animation: none; }
+}

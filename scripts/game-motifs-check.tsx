@@ -217,6 +217,7 @@ const RING_PLACEMENTS = new Set(["header clock", "reveal header"]);
 for (const [name, file] of PLACEMENTS) {
   const sizes = [...readFileSync(file, "utf8").matchAll(/<GameMotif[^>]*size=\{(\d+)\}/g)].map((m) => Number(m[1]));
   if (RING_PLACEMENTS.has(name)) check(sizes.length === 1 && sizes[0] === 28, `${file}: one 28 px motif, in the 46 px ring`);
+  else if (name === "game page") check(sizes.length === 1 && sizes[0] === 40, `${file}: one 40 px motif, on the poster's name plate`);
   else for (const size of sizes) check(size <= 20, `${file}: a ${size} px motif stays within its line`);
 }
 check(/width:\s*46px;\s*height:\s*46px;/.test(readFileSync("src/components/frame/timer.css", "utf8")) && /\.reveal-head-ring\s*\{[^}]*width:\s*46px;\s*height:\s*46px;/.test(readFileSync("src/components/results/reveal-strip.css", "utf8")), "the two 28 px motifs sit in 46 px rings");

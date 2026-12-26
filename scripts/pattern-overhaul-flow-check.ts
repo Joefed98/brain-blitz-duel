@@ -39,6 +39,10 @@ import { SOUND_MANIFEST } from "../src/lib/fx/manifest";
 import { FLOW_SYMBOL_PATH } from "../src/components/puzzles/pattern/flowArt";
 import type { FlowColour, PuzzleData } from "../src/lib/duel/types";
 import { roomPuzzle } from "./puzzle-fairness/run";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are the stamps before flowRev 5 (22 Dec 2026), which has chroma-lanes-check.ts.
+pinPrePatternDec22(true);
 
 let failures = 0;
 let passes = 0;

@@ -1,0 +1,89 @@
+/*
+ * Ascend's signed look (ascendRev 2, December 2026): ivory coins that turn gold, on a night field from edge to edge, under the
+ * reshuffle dial and the arrow that says which way to count. Older rounds keep the walnut board (speed-overhaul.css).
+ */
+[data-game-column] [data-round-layout] > [data-game-region]:has(.ascend-field:not(.is-picture)) { margin: 0 -4px -16px; padding-inline: 0; }
+.game-column.game-column [data-stage-column][data-ascend-climb][data-independent] { --stage-gap: 0px; gap: 0; padding: 0; margin: 0; max-width: none; width: 100%; }
+.game-column.game-column [data-stage-column][data-ascend-climb] > .ascend-field { margin: 0; max-width: none; max-height: none; width: 100%; height: auto; }
+.game-column [data-polish="numhunt"][data-stage-column][data-ascend-climb]::before, .game-column [data-polish="numhunt"][data-stage-column][data-ascend-climb]::after { display: none; }
+/* The field fills the play area, so the frame has nothing to centre (its shift is an inline translate), and the shared
+   feedback dot isn't in the signed look. */
+.ascend-field:not(.is-picture) { translate: none !important; }
+[data-puzzle-play]:has([data-ascend-climb]) .fx-particle { display: none; }
+.ascend-field {
+  position: relative; flex: 1 1 0; min-height: 320px; overflow: hidden; touch-action: manipulation; font-family: var(--jz-font);
+  --coin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 132'%3E%3Cdefs%3E%3CradialGradient id='s' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='.72' stop-color='%2302060f' stop-opacity='.62'/%3E%3Cstop offset='1' stop-color='%2302060f' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='e' x1='0' x2='1' y1='0' y2='0'%3E%3Cstop offset='0' stop-color='%234b5f88'/%3E%3Cstop offset='.3' stop-color='%2393a3c4'/%3E%3Cstop offset='.72' stop-color='%2393a3c4'/%3E%3Cstop offset='1' stop-color='%234b5f88'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23ffffff'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='.2' x2='.8' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6dc'/%3E%3Cstop offset='.55' stop-color='%23fbe3bf'/%3E%3Cstop offset='1' stop-color='%23d9a672'/%3E%3C/linearGradient%3E%3CradialGradient id='f' cx='.33' cy='.2' r='.87'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.34' stop-color='%23fff7e8'/%3E%3Cstop offset='.66' stop-color='%23f7dab2'/%3E%3Cstop offset='1' stop-color='%23dfb27f'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='62' cy='70' rx='60' ry='59' fill='url(%23s)'/%3E%3Ccircle cx='60' cy='65.4' r='50.3' fill='%230b2a40'/%3E%3Ccircle cx='60' cy='63.8' r='50' fill='url(%23e)'/%3E%3Ccircle cx='60' cy='60' r='50' fill='url(%23r)'/%3E%3Ccircle cx='60' cy='59.6' r='47.6' fill='url(%23b)'/%3E%3Ccircle cx='60' cy='60' r='41.5' fill='url(%23f)' stroke='%23b1845a' stroke-width='1.5'/%3E%3Cpath d='M60 11.6v6.6M60 101.8v6.6M11.6 60h6.6M101.8 60h6.6' stroke='%238f6d47' stroke-width='3' opacity='.9'/%3E%3Cpath d='M24.6 81.6a41.5 41.5 0 0 0 70.8 0' fill='none' stroke='%23fff' stroke-opacity='.68' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+  --coin-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 132'%3E%3Cdefs%3E%3CradialGradient id='s' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='.72' stop-color='%2302060f' stop-opacity='.62'/%3E%3Cstop offset='1' stop-color='%2302060f' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='e' x1='0' x2='1' y1='0' y2='0'%3E%3Cstop offset='0' stop-color='%234b5f88'/%3E%3Cstop offset='.3' stop-color='%2399a4ad'/%3E%3Cstop offset='.72' stop-color='%2399a4ad'/%3E%3Cstop offset='1' stop-color='%234b5f88'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6bc'/%3E%3Cstop offset='1' stop-color='%23ffd77a'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='.2' x2='.8' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd94d'/%3E%3Cstop offset='.55' stop-color='%23ffb716'/%3E%3Cstop offset='1' stop-color='%23d06a02'/%3E%3C/linearGradient%3E%3CradialGradient id='f' cx='.33' cy='.2' r='.87'%3E%3Cstop offset='0' stop-color='%23fff4a6'/%3E%3Cstop offset='.34' stop-color='%23ffd243'/%3E%3Cstop offset='.66' stop-color='%23ffb910'/%3E%3Cstop offset='1' stop-color='%23ee7703'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='62' cy='70' rx='60' ry='59' fill='url(%23s)'/%3E%3Ccircle cx='60' cy='65.4' r='50.3' fill='%230b2a40'/%3E%3Ccircle cx='60' cy='63.8' r='50' fill='url(%23e)'/%3E%3Ccircle cx='60' cy='60' r='50' fill='url(%23r)'/%3E%3Ccircle cx='60' cy='59.6' r='47.6' fill='url(%23b)'/%3E%3Ccircle cx='60' cy='60' r='41.5' fill='url(%23f)' stroke='%23ad6a08' stroke-width='1.5'/%3E%3Cpath d='M60 11.6v6.6M60 101.8v6.6M11.6 60h6.6M101.8 60h6.6' stroke='%23a8690f' stroke-width='3' opacity='.9'/%3E%3Cpath d='M24.6 81.6a41.5 41.5 0 0 0 70.8 0' fill='none' stroke='%23fff' stroke-opacity='.68' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M17.4 42.6A46 46 0 0 1 66 14.4' fill='none' stroke='%23fffbe0' stroke-opacity='.8' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  background: radial-gradient(135% 92% at 34% 8%, #2d3e58 0, #24344e 26%, #1a2943 50%, #111c32 74%, #0a1022 100%);
+}
+.ascend-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* On a computer the night carries on past the board's sides. */
+[data-puzzle-surface="numhunt"]:has(.ascend-field:not(.is-picture)) .screen-background { background: linear-gradient(180deg, #1e2d47, #18263f 45%, #0b1125); }
+[data-puzzle-surface="numhunt"]:has(.ascend-field:not(.is-picture)) .screen-background::before,
+[data-puzzle-surface="numhunt"]:has(.ascend-field:not(.is-picture)) .screen-background::after { content: none; }
+.ascend-spot { position: absolute; left: 0; top: 0; display: grid; place-items: center; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.ascend-coin { position: relative; isolation: isolate; display: grid; place-items: center; border-radius: 50%; color: #131c36; font-weight: 850; line-height: 1; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+.ascend-coin::before { content: ""; position: absolute; z-index: -1; inset: -10% -10% -22%; background: var(--coin) center / 100% 100% no-repeat; }
+.ascend-coin[data-disc="done"]::before { background-image: var(--coin-gold); }
+.ascend-spot:active .ascend-coin { transform: translateY(2px); }
+.ascend-coin[data-disc="wrong"] { outline: 3px solid #ff6056; outline-offset: 1px; }
+.ascend-coin[data-disc="done"] { animation: ascend-turn 260ms ease-out; }
+@keyframes ascend-turn { 0% { transform: scale(0.86); filter: brightness(1.7); } 55% { transform: scale(1.07); } 100% { transform: none; filter: none; } }
+/* A reshuffle: the coins arrive at their new places at once (the taps there count at once), settling as they land. */
+.ascend-field[data-landed] .ascend-coin { animation: ascend-land 220ms ease-out; }
+@keyframes ascend-land { 0% { transform: scale(0.8); opacity: 0.3; } 100% { transform: none; opacity: 1; } }
+.ascend-dial { position: absolute; pointer-events: none; transition: opacity 400ms; }
+.ascend-dial text { font-weight: 800; }
+.ascend-field[data-end="win"] .ascend-dial { opacity: 0.68; }
+.ascend-field[data-end="loss"][data-lined] .ascend-dial { opacity: 0; }
+.ascend-field[data-end] .ascend-coin { animation: none; }
+
+/* The answer reveal's board and the intro's still. */
+.ascend-field.is-picture { flex: none; min-height: 0; border-radius: 16px; }
+.ascend-spot[data-ascend-missed] .ascend-coin { box-shadow: 0 0 0 3px #0f1a30, 0 0 0 6px #6ff2ff; }
+
+/* The performance box: a cairn of four gold stones, 294 x 338. */
+/* 3 px under the play area's middle, as signed. */
+.ascend-box { position: relative; top: 3px; width: 294px; height: 338px; font-family: var(--jz-font); color: #151d35; }
+.ascend-stone {
+  position: absolute; box-shadow: inset 0 0 0 2px #fbb52f, inset 0 0 0 3.5px #fff3ac, 0 6px 0 #ab5410, 0 12px 12px rgb(2 6 15 / 0.45);
+  background: linear-gradient(180deg, #fff3b4, #ffdc6c 36%, #ffbd29 64%, #f3920f);
+}
+.ascend-stone > i { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; }
+.ascend-stone.s1 { left: 72px; top: 48px; width: 150px; height: 82px; border-radius: 25px; display: grid; place-items: center; z-index: 4; }
+.ascend-stone.s2 { left: 30px; top: 127px; width: 234px; height: 113px; border-radius: 36px; padding: 9px 23px 6px; z-index: 3; display: flex; flex-direction: column; }
+.ascend-stone.s3 { left: 12px; top: 234px; width: 270px; height: 47px; border-radius: 16px; display: grid; place-items: center; z-index: 2; padding: 3px 16px 0; }
+.ascend-stone.s4 { left: 0; top: 277px; width: 294px; height: 54px; border-radius: 17px; z-index: 1; }
+.ascend-box-score { font-size: 58px; line-height: 60px; font-weight: 900; font-variant-numeric: tabular-nums; padding-bottom: 5px; }
+.ascend-box-score[data-words] { font-size: 23px; }
+.ascend-box-row { flex: 1 1 0; display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid rgb(140 92 10 / 0.42); font-size: 17px; font-weight: 600; }
+.ascend-box-row b { font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ascend-box-row b[data-words] { font-size: 16px; }
+.ascend-box-line { margin: 0; font-size: 17px; line-height: 18px; font-weight: 850; text-align: center; text-wrap: balance; }
+.ascend-box-button { position: absolute; left: 51px; top: 0; width: 192px; height: 44px; padding: 5px 0 0; border: 0; border-radius: 22px; background: linear-gradient(180deg, #172a4b, #0d1730); box-shadow: 0 3.5px 0 #a4600d; color: #f3f4ff; font-size: 18.5px; font-weight: 900; }
+.ascend-box-flag { position: absolute; left: 141px; top: 0; width: 48px; height: 50px; z-index: 3; overflow: visible; }
+/* The shared count begins 350 ms after the box arrives (BOX_ARRIVE_MS), so the object is in place by then. */
+.ascend-box:not([data-still]) .ascend-stone { animation: ascend-stone 380ms cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+.ascend-box:not([data-still]) .s1 { --fx: 76px; --fy: -56px; animation-delay: 60ms; }
+.ascend-box:not([data-still]) .s2 { --fx: -28px; --fy: -38px; animation-delay: 40ms; }
+.ascend-box:not([data-still]) .s3 { --fx: 26px; --fy: -20px; animation-delay: 20ms; }
+.ascend-box:not([data-still]) .s4 { --fx: 0px; --fy: -4px; }
+.ascend-box:not([data-still]) .ascend-stone > i { animation: ascend-chevrons 400ms linear both; }
+.ascend-box:not([data-still]) .ascend-stone > :not(i) { animation: ascend-ink 140ms ease-out 320ms both; }
+.ascend-box[data-counting] :is(.ascend-box-line, .ascend-box-button) { visibility: hidden; }
+/* The flag is half up while the score counts and all the way up once it has settled. */
+.ascend-box:not([data-still])[data-counting] .ascend-box-flag { animation: ascend-flag 650ms ease-out 380ms both; }
+.ascend-box[data-counting] .ascend-box-flag { transform: translateY(23px); }
+@keyframes ascend-stone { 0% { transform: translate(calc(var(--fx) * 1.6), 420px); } 42%, 58% { transform: translate(var(--fx), var(--fy)); } 90% { transform: translateY(3px); } 100% { transform: none; } }
+@keyframes ascend-chevrons { 0%, 62% { opacity: 1; } 86%, 100% { opacity: 0; } }
+@keyframes ascend-ink { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes ascend-flag { 0% { opacity: 0; transform: translateY(48px); } 20% { opacity: 1; } 46%, 68% { transform: translateY(23px); } 100% { transform: none; } }
+:is([data-battery-saver], [data-reduced-effects]) :is(.ascend-field, .ascend-box) * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.ascend-field, .ascend-box) * { animation: none !important; transition: none !important; }
+}
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .ascend-box:not([data-still]) .ascend-stone > i { animation: none; }
+}

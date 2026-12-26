@@ -2,18 +2,25 @@ import { RETRO_PAYOFF_MS, WORLD_END_MS, retroFinishHoldMs } from "@/lib/arcade/r
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
-import { beatWorldH, BEAT_REV_FLOOR, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
+import { beatWorldH, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
+import { BEAT_REV_SONG, SONG_TRACKS, SONG_GOLD, songLead, songTrackOf } from "@/lib/arcade/beatSong";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { useArenaThreeView } from "@/components/puzzles/useArenaThreeView";
 import { threeConditionsHold } from "@/lib/three/gate";
 import { drawBeatHighwayOverlay } from "@/lib/arcade/beatHighway.renderer";
+import { BEAT_FINISH_MS, beatOutcome } from "@/lib/arcade/beatSignal.renderer";
+import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
+import { BeatBox } from "@/components/roundEnd/retro/BeatBox";
+import { beatBoxLine } from "@/components/roundEnd/retro/lines";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { beatLaneAt, beatLaneAtOf } from "@/components/puzzles/tapMapping";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useGameKeys } from "@/lib/desktop";
 
@@ -67,8 +74,10 @@ import { expansionSounds } from "@/lib/fx/expansionSounds";
 const TRACK_TICKS = Math.floor(((SOUND_MANIFEST.music_beat.ms / 1000) - 2.5) * TICKS_PER_SECOND);
 import { decodeBeatRun, encodeBeatRun, replayBeatRun } from "@/lib/duel/beat";
 import type { BeatPuzzleData } from "@/lib/duel/types";
-import { beatTrackLoops, beatTrackReady, playBeatStep, stopBeatTrack, syncBeatTrack } from "@/lib/sound";
+import { beatTrackLoops, beatTrackReady, playBeatStep, songTrackReady, stopBeatTrack, stopSongTrack, syncBeatTrack, syncSongTrack } from "@/lib/sound";
+import type { SoundId } from "@/lib/fx/manifest";
 import { beatArtGame, beatScene, beatStageLanes } from "@/lib/arcade/beat.renderer";
+import { beatSides } from "@/lib/arcade/signedSides.renderer";
 import { beatSounds } from "@/lib/fx/gameSounds";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
@@ -79,6 +88,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still: a note arriving at the hit line. */
 /** Rev 2: the sideways finger travel (screen px) that counts as a swipe. */
@@ -86,18 +96,18 @@ const SWIPE_MIN_PX = 24;
 
 /**
  * The intro still (the Retro overhaul, 15 Nov 2026: a real frame of today's game, not an old drawing): the dealt
- * stamp's own renderer a few seconds into a fixed seed's run, with no input, the first notes falling to the lane buttons.
+ * stamp's own renderer a few seconds into a fixed track's run, with no input, the first notes falling to the lane buttons.
  */
 function IntroExample() {
-  const game = { ...beatGameFor(BEAT_REV_FLOOR), draw: beatArtGame.draw };
+  const game = { ...beatGameFor(BEAT_REV_SONG), draw: beatArtGame.draw };
   return (
     <ArtStill
       game={game}
       worldW={BEAT_WORLD_W}
-      worldH={beatWorldH(game.init(7))}
+      worldH={beatWorldH(game.init(0))}
       ticks={300}
       input={null}
-      caption="Tap a lane as its note reaches the button on the line. Swipe the arrow notes; hold the long ones."
+      caption="Tap a lane as its note reaches the line. When two panels show, tap left for Standard or right for Advanced."
     />
   );
 }
@@ -117,9 +127,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<BeatState>(beatGame.init(seed));
   // beatRev 15 (the Retro redesign, 18 Dec 2026): the note highway fills the slot to the controls, drawn in 3D where the
-  // phone allows (lib/three/games/beat3d.ts) with the 2D highway as the fallback; the sim is untouched.
-  const highway = data?.beatRev === BEAT_REV_STREAK25;
-  const three = useArenaThreeView<BeatState>(highway ? "beat" : undefined, !!data, state);
+  // phone allows (lib/three/games/beat3d.ts) with the 2D highway as the fallback; the sim is untouched. beatRev 16 draws
+  // the signed look on its pixel grid (beatSignal.renderer.ts), 2D on every phone.
+  const highway = data?.beatRev === BEAT_REV_STREAK25 || data?.beatRev === BEAT_REV_SONG;
+  // beatRev 16 (22 Dec 2026): the round's own track, two layers played on the sim's clock (sound only).
+  const song = data?.beatRev === BEAT_REV_SONG ? songTrackOf(seed) : null;
+  const three = useArenaThreeView<BeatState>(highway && !song ? "beat" : undefined, !!data, state);
   const threeRef = useRef(three);
   threeRef.current = three;
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
@@ -191,6 +204,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       { count: (s) => Math.trunc((s.maxStreak ?? 0) / 10), sound: "ding", volume: 0.6 },
     ]);
 
+    let lead = 1;
     let endedAt: number | null = null;
     const finish = () => {
       if (submitted.current) return;
@@ -203,8 +217,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as BeatState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!beatGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
@@ -228,7 +249,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // Sound is feedback only: the recorded track (syncBeatTrack, below) or, until it has
           // decoded or if it fails, a synthesised bass + hat loop from tick 0 (the lead-in bar
           // included, phone notes 27 Oct 2026); never required to play.
-          if (
+          if (song) {
+            // beatRev 16's track is not decoded yet: the synthesised beat on its own grid, an eighth at a time.
+            if (!songTrackReady(song.sound as SoundId) && state.current.tick % (song.step * 2) === 0) playBeatStep(state.current.tick / (song.step * 2));
+          } else if (
             (!beatTrackReady() || (state.current.exp && !beatTrackLoops() && state.current.tick - BEAT_FIRST_BEAT >= TRACK_TICKS)) &&
             state.current.tick > 0 &&
             (state.current.tick - BEAT_FIRST_BEAT) % BEAT_EIGHTH_TICKS === 0
@@ -244,10 +268,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // first beat); it fades out at the end or a lock-in.
       const live = !beatGame.isOver(state.current) && !lockedRef.current;
       const pastTrack = state.current.exp && !beatTrackLoops() && state.current.tick - BEAT_FIRST_BEAT >= TRACK_TICKS;
-      syncBeatTrack(
-        live && !pastTrack ? (state.current.tick - BEAT_FIRST_BEAT) / TICKS_PER_SECOND : null,
-        ((beatGame.runTicks - state.current.tick) / TICKS_PER_SECOND) * 1000,
-      );
+      const leftMs = ((beatGame.runTicks - state.current.tick) / TICKS_PER_SECOND) * 1000;
+      if (song) {
+        lead = songLead(lead, state.current);
+        syncSongTrack(song.sound as SoundId, live ? state.current.tick / TICKS_PER_SECOND : null, leftMs, lead);
+      } else syncBeatTrack(live && !pastTrack ? (state.current.tick - BEAT_FIRST_BEAT) / TICKS_PER_SECOND : null, leftMs);
 
       const shownLanes = beatStageLanes(state.current);
       if (shownLanes !== lanesRef.current) {
@@ -294,7 +319,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (endedAt === null) {
           endedAt = time;
           // beatRev 15: its in-world finish (the gold chord, or the wind-down) plays before the marquee (WORLD_END_MS).
-          endHold = retroFinishHoldMs("beat") + (state.current.s25 && !reducedMotion() ? WORLD_END_MS : 0);
+          // beatRev 16: its signed finish, then RUN BANKED (signedEnd.renderer.ts).
+          endHold = holdRoundEnd(state.current, song ? signedEndHoldMs(beatOutcome(state.current), BEAT_FINISH_MS) : retroFinishHoldMs("beat") + (state.current.s25 && !reducedMotion() ? WORLD_END_MS : 0));
           draftRef.current?.(encode());
         } else if (time - endedAt >= endHold) finish();
       }
@@ -305,7 +331,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return () => {
       cancelArenaFrame(loop, frame);
       sounds.stop();
-      stopBeatTrack(true);
+      if (song) stopSongTrack(song.sound as SoundId);
+      else stopBeatTrack(true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, data]);
@@ -351,7 +378,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const lastKeyLane = useRef(0);
   useGameKeys((kind, key) => {
     if (locked || submitted.current || beatGame.isOver(state.current)) return false;
-    if (kind === "down" && key === "Enter" && state.current.exp) {
+    if (kind === "down" && key === "Enter" && state.current.exp && !state.current.song) {
       pending.current.push({ t: 0, k: BEAT_INPUT_FEVER, a: 0, b: 0, c: 0, d: 0 });
       return true;
     }
@@ -379,7 +406,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot portraitFill={highway} width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={beatScene(BEAT_WORLD_H, stageLanes)} sceneKey={stageLanes}>
+    <ArcadeArenaSlot portraitFill={highway} width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={data.beatRev === BEAT_REV_SONG ? beatSides : beatScene(BEAT_WORLD_H, stageLanes)} sceneKey={stageLanes}>
       <div
         ref={wrap}
         data-fill-slot={highway ? "" : undefined}
@@ -396,7 +423,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             event.preventDefault();
             if (locked || submitted.current || beatGame.isOver(state.current)) return;
             // beatRev 9: a tap on the fever meter (the HUD strip above the lanes) asks for fever.
-            if (state.current.exp) {
+            if (state.current.exp && !state.current.song) {
               const box = event.currentTarget.getBoundingClientRect();
               if (((event.clientY - box.top) / box.height) * BEAT_WORLD_H < BEAT_HUD_H) {
                 pending.current.push({ t: 0, k: BEAT_INPUT_FEVER, a: 0, b: 0, c: 0, d: 0 });
@@ -462,7 +489,11 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         best combo {result.maxCombo} · {result.holdsDone} / {result.holds} holds
         {result.swipes > 0 ? ` · ${result.swipesHit} / ${result.swipes} swipes` : ""}
       </p>
-      {result.state.exp ? (
+      {result.state.song ? (
+        <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">
+          {`${SONG_TRACKS[result.state.song.track]!.name} · ${result.state.song.picks.filter((p) => p === SONG_GOLD).length} of 5 Advanced`}
+        </p>
+      ) : result.state.exp ? (
         <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">
           {`${result.state.fevers ?? 0} fever, ${result.state.goldsHit ?? 0} golden, ${result.state.doublesDone ?? 0} doubles, best streak ${result.state.maxStreak ?? 0} · ${result.state.std ? `bonuses +${beatStdBonus(result.state)}` : `skill ${beatV9Bonus(result.state).total}: +${beatV9Bonus(result.state).paid}`}`}
         </p>
@@ -485,4 +516,5 @@ export const beatPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: arcadeRoundEnd<BeatState>({ outcome: (s) => (s.song ? beatOutcome(s) : null), finishMs: BEAT_FINISH_MS, Box: BeatBox, marquee: true, line: beatBoxLine }),
 };

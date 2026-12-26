@@ -50,6 +50,8 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 |---|---|---|---|---|
 | `music.pinball` | Pinball (arcade) | `music_rally` (borrowed from Rally) | `music_pinball` | 60 s loop |
 | `music.beat` | Tempo (arcade) | none: the chart's synthesised beat is the music | `music_beat` | 60 s loop |
+| `music.beatPixelRush` | Tempo (arcade), Pixel Rush (beatRev 16) | `music_beat_pixelrush` (`music_beat_pixelrush.mp3`, rendered by `scripts/tempo-tracks/render.ts`; band left, lead right, locked to the run's ticks) | `music_beat_pixelrush` | 75 s, once |
+| `music.beatNeonHighway` | Tempo (arcade), Neon Highway (beatRev 16) | `music_beat_neonhighway` (as Pixel Rush) | `music_beat_neonhighway` | 75 s, once |
 | `music.swerve` | Swerve (retired, practice) | none | `music_swerve` | 60 s loop |
 | `music.steady` | Steady (retired, practice) | none | `music_steady` | 60 s loop |
 | `music.dual` | Dual (retired, practice) | none | `music_dual` | 60 s loop |

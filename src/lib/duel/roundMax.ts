@@ -155,7 +155,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   touchdown: 200,
   // The Reactor (19 Dec 2026): born on the arcade scoring standard.
   reactor: 200,
-  outpost: 200, // Dec 2026, outpostRev 1: born on the standard
+  outpost: 200, // Dec 2026, outpostRev 1: born on the standard; outpostRev 2 keeps it
   bubble: 200, // expansion E6, bubbleRev 8 (bubbleRev 9: burst credit; bubbleRev 10: the mine's bigger blast)
   bullseye: 200, // expansion E9, bullRev 8
   burst: 200, // expansion E9, burstRev 8
@@ -172,7 +172,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   slice: 200, // expansion E5, sliceRev 9 (sliceRev 10: bigger onions and golden fruit)
   snake: 200, // expansion E2, snakeRev 9 (snakeRev 10, Joe's phone notes, keeps 200)
   snip: 200, // expansion X200, snipRev 11
-  swing: 200, // expansion x200, swingRev 13; the assault course, swingRev 14; the swinging course, swingRev 15; its dark ledge runs, swingRev 16; the sliding hooks and the streak, swingRev 17
+  swing: 200, // expansion x200, swingRev 13; the assault course, swingRev 14; the swinging course, swingRev 15; its dark ledge runs, swingRev 16; the sliding hooks and the streak, swingRev 17; the race, swingRev 21
   tilt: 200, // x200, tiltRev 8 (tiltRev 9: lifted curves; tiltRev 10: the arcade scoring standard)
   wavefront: 200,
   // bastionRev 2 (1 Nov 2026): the tank-defence shooter, born on the arcade scoring standard (the original Bastion's

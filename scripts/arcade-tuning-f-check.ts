@@ -65,7 +65,6 @@ import {
   RALLY_STD_SPEC_V13,
   RALLY_STD_SPEC_V14,
   RALLY_V14_EACH_TEXT, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
-  RALLY_V16_PAD_PTS,
 } from "../src/lib/arcade/rally";
 import { stdHelp, stdHelpLines } from "../src/lib/arcade/arcadeStandard";
 import { liveStdHelp } from "../src/lib/arcade/liveBands";
@@ -533,15 +532,17 @@ section("Hover's arena border lights are faint; Fission's arrows sit higher");
 section("Intro and \"?\" help");
 {
   const help = (type: keyof typeof PUZZLE_INSTRUCTIONS) => JSON.stringify(PUZZLE_INSTRUCTIONS[type]);
-  if (want("breaker")) ok(help("breaker").includes("2.5 seconds") && !help("breaker").includes("3.5 seconds"), "Breaker: the Fireball lasts 2.5 seconds");
+  // brkRev 16 (22 Dec 2026, the gameplay record): the live game has no Fireball (the older stamps' 2.5 s is proved above).
+  if (want("breaker")) ok(!/fireball|2\.5 seconds|3\.5 seconds/i.test(help("breaker")), "Breaker: the live help names no Fireball");
   // Expansion E9 (docs/expansions/e9.md) moved Rally on to rallyRev 10, and the arcade scoring standard (29 Oct 2026) to
   // rallyRev 12: its help states the standard's parts (rally-standard-check) and one value for a pink pad (3).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the help reads the dealt stamp,
   // rallyRev 13 (four parts with spin shots).
-  if (want("rally")) ok(/second bumper/.test(help("rally")) && /45 s/.test(help("rally")) && PUZZLE_INSTRUCTIONS.rally.score.includes(liveStdHelp("rally", "The last miss ends the run.")) && help("rally").includes(`a pink pad on the far wall ${RALLY_V16_PAD_PTS}`) && !/counts 6|5 a hit/.test(help("rally")), "Rally: the second bumper from 45 s, the standard's parts new rooms score on (rallyRev 16 since the Retro redesign) and one value for a pink pad (2)"); // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); 21 Dec 2026 (full-suite fallout: #761's rallyRev 16 help)
+  if (want("rally")) ok(/one comes at 30 seconds and another at 45/.test(help("rally")) && PUZZLE_INSTRUCTIONS.rally.score.includes(liveStdHelp("rally")) && /Setups/.test(PUZZLE_INSTRUCTIONS.rally.score) && !/counts 6|5 a hit/.test(help("rally")), "Rally: the second bumper from 45 s, the standard's parts new rooms score on (rallyRev 17, setups on the pink pads)"); // rallyRev 17 since 22 Dec 2026 (was a pink pad worth RALLY_V16_PAD_PTS); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); 21 Dec 2026 (full-suite fallout: #761's rallyRev 16 help)
   // The arcade scoring standard (29 Oct 2026): Tempo's beatRev 11 help states its standard parts (beat-standard-check).
-  if (want("snake")) ok(/length 9/.test(help("snake")) && /every 4 stars, up to 11/.test(help("snake")) && /at most 14 rocks/.test(help("snake")) && PUZZLE_INSTRUCTIONS.snake.score.includes("up to 120"), "Meteor: rocks from length 9, every 4 stars, up to 11 (14 with the shower), and the top rooms deal (snakeRev 11's core since the arcade scoring standard, snakeRev 12's since 1 Nov 2026)");
-  if (want("orbit")) ok(/Any black hole ahead/.test(help("orbit")) && /any part of the rocket/.test(help("orbit")), "Orbit: any black hole ahead swallows any part of the rocket");
+  if (want("snake")) ok(/Rocks hit only your head/.test(help("snake")) && /starts with 6 rocks/.test(help("snake")) && /starts with 10 rocks/.test(help("snake")) && PUZZLE_INSTRUCTIONS.snake.score.includes("up to 140"), "Meteor: rocks hit only the head, Hard's 6 and Expert's 10 at the start, and the top rooms deal (snakeRev 18)");
+  // Changed with Joe's approval, 22 Dec 2026 (orbitRev 17's race: a black hole is a way forward).
+  if (want("orbit")) ok(/Black holes:/.test(help("orbit")) && /come out several planets further on/.test(help("orbit")), "Orbit: a black hole brings you out several planets further on");
 }
 
 if (failures.length) {

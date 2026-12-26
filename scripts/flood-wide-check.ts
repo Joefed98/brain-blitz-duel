@@ -36,6 +36,9 @@ import { floodMoveLimit } from "../src/lib/duel/moveLimits";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import type { FloodPuzzleData, PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { floodLegacyAnswers, floodLegacyDeal, floodPlayer, type FloodLegacyDeal } from "./flood-wide-legacy-record";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("floodPreAgreed", true); // Colour Flood floodRev 4 (22 Dec 2026) is flood-agreed-check's
 
 const FULL = process.env.CHECKS_FULL === "1";
 const started = performance.now();
@@ -79,7 +82,9 @@ let dealt = 0;
 for (const d of legacy) {
   const live = floodLegacyDeal(d.level, d.seed);
   if (d.level === "easy") {
-    if (!same(live, d.puzzle)) fail(`easy seed ${d.seed}: Easy's deal changed`);
+    // The full-duration input window's stamp (floodDeadlineRev 1) came after the fixture; everything else is the fixture's.
+    const { level: dealtLevel, ...rest } = d.puzzle;
+    if (!same(live, { ...rest, floodDeadlineRev: 1, level: dealtLevel })) fail(`easy seed ${d.seed}: Easy's deal changed`);
     continue;
   }
   const level = d.level as FloodWideLevel;
@@ -124,8 +129,9 @@ for (const seed of [11, 12, 13, 14]) {
 // (the intro shows its still); a Normal demo on a wide board plays; pinned, the old demo plays as before.
 {
   const { logicDemoPlays } = await import("../src/lib/duel/logicDemoRules");
-  const { LOGIC_1_BUNDLED_DEMOS } = await import("../src/lib/duel/bundledDemos/logic1");
-  const old = LOGIC_1_BUNDLED_DEMOS.flood?.puzzle as unknown as PuzzleData | undefined;
+  // 22 Dec 2026: the bundled demo is on today's board now; the older one is read from its frozen copy.
+  const bundled = JSON.parse(readFileSync("scripts/fixtures/logic-demos-before-dec22.json", "utf8")) as { flood?: { puzzle: unknown } };
+  const old = bundled.flood?.puzzle as PuzzleData | undefined;
   if (!old || isFloodWide(old)) fail("demo: the bundled demo should be on the older board");
   else {
     if (logicDemoPlays("flood", old)) fail("demo: the older bundled demo still plays on the wide boards");

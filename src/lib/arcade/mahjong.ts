@@ -48,6 +48,8 @@ export const MAHJONG_REV_LEVELS = 3;
  */
 export const MAHJONG_REV_OC = 4;
 export const MAHJONG_REV_TURTLE = 5;
+/** mahjongRev 6 (22 Dec 2026, docs/gameplay/games/mahjong.md): keystones and bridges, no Shuffle, no Overcharge. */
+export const MAHJONG_REV_BRIDGES = 6;
 // A finite seed bank per level so every possible deal can be replayed through the server.
 export const MAHJONG_TURTLE_DEALS = 300;
 
@@ -96,6 +98,18 @@ export interface MahjongLayout {
   tileH?: number;
   boardX?: number;
   boardY?: number;
+  /** mahjongRev 6: the deal's bridges and its keystone pairs, and for each place the bridge lying on it (−1 none). */
+  bridges?: readonly MahjongBridge[];
+  keys?: readonly (readonly [number, number])[];
+  bridgeOn?: readonly number[];
+}
+
+/** mahjongRev 6: a bridge lies across a row of tiles and holds them down until its keystone pair is taken. */
+export interface MahjongBridge {
+  /** The places it lies on, left to right. */
+  slots: readonly number[];
+  /** The keystone pair that lifts it (an index into the deal's `keys`). */
+  key: number;
 }
 
 function makeLayout(slots: readonly MahjongSlot[], size?: { tileW: number; tileH: number; cols: number }): MahjongLayout {
@@ -175,7 +189,7 @@ const turtlesByLength = new Map(Object.values(TURTLES).map(l => [l.tiles, l]));
 
 /** Turtle and legacy stacks share tile counts. Always pass the stored revision for live boards. */
 export function mahjongLayoutOf(face: readonly unknown[], rev?: number): MahjongLayout {
-  if (rev === MAHJONG_REV_TURTLE) return turtlesByLength.get(face.length)!;
+  if (rev === MAHJONG_REV_TURTLE || rev === MAHJONG_REV_BRIDGES) return turtlesByLength.get(face.length)!;
   return LAYOUTS_BY_LENGTH.get(face.length) ?? MAHJONG_LAYOUT;
 }
 
@@ -183,10 +197,16 @@ const COVERERS = MAHJONG_LAYOUT.coverers;
 const LEFTS = MAHJONG_LAYOUT.lefts;
 const RIGHTS = MAHJONG_LAYOUT.rights;
 
+/** mahjongRev 6: true while bridge `b` lies on its tiles (its keystone pair is still on the board). */
+export function mahjongBridgeDown(face: readonly number[], lay: MahjongLayout, b: number): boolean {
+  return b >= 0 && lay.keys![lay.bridges![b]!.key]!.some((k) => face[k]! >= 0);
+}
+
 /** True when the place holds a tile with nothing on it and its left or right side open. */
 export function mahjongFree(face: readonly number[], slot: number, lay = mahjongLayoutOf(face)): boolean {
   if ((face[slot] ?? -1) < 0) return false;
   for (const c of lay.coverers[slot]!) if (face[c]! >= 0) return false;
+  if (lay.bridgeOn && mahjongBridgeDown(face, lay, lay.bridgeOn[slot]!)) return false;
   let left = false;
   for (const l of lay.lefts[slot]!) if (face[l]! >= 0) left = true;
   if (!left) return true;
@@ -202,6 +222,8 @@ export function mahjongBlockers(face: readonly number[], slot: number, lay = mah
   if ((face[slot] ?? -1) < 0) return [];
   const on = lay.coverers[slot]!.filter((c) => face[c]! >= 0);
   if (on.length) return on;
+  // Under a bridge: the keystone pair that lifts it.
+  if (lay.bridgeOn && mahjongBridgeDown(face, lay, lay.bridgeOn[slot]!)) return [...lay.keys![lay.bridges![lay.bridgeOn[slot]!]!.key]!];
   const left = lay.lefts[slot]!.filter((l) => face[l]! >= 0);
   const right = lay.rights[slot]!.filter((r) => face[r]! >= 0);
   return left.length && right.length ? [...left, ...right] : [];
@@ -317,7 +339,7 @@ export function mahjongBuild(seed: number, level?: MahjongLevelName | null, rev:
 
 /** True when the seed's build order, played forwards through the real sim, clears every pair (the deal's proof). */
 export function mahjongBuildClears(seed: number, level?: MahjongLevelName | null, rev: number = MAHJONG_REV_DEALT): boolean {
-  const deal = mahjongBuild(seed, level, rev);
+  const deal = rev === MAHJONG_REV_BRIDGES ? mahjongBridgeBuild(seed, mahjongBridgeLevel(level)) : mahjongBuild(seed, level, rev);
   const game = mahjongGameAt(rev, level);
   let s = game.init(seed);
   let t = 0;
@@ -389,6 +411,7 @@ export const MAHJONG_V2_INPUT_RANGES: readonly InputRange[] = [inputRange(MAHJON
 
 /** The input ranges a revision's runs are validated against. */
 export function mahjongInputRanges(rev?: number | null): readonly InputRange[] {
+  if (rev === MAHJONG_REV_BRIDGES) return mahjongBridgeGame("normal").inputRanges!;
   return (rev ?? MAHJONG_REV_STD) >= MAHJONG_REV_UNDO ? MAHJONG_V2_INPUT_RANGES : MAHJONG_INPUT_RANGES;
 }
 
@@ -478,6 +501,9 @@ export interface MahjongState {
   oc?: OcWindow;
   ocExtra?: number;
   ocHigh?: number;
+  /** mahjongRev 6: the deal's bridges and keystone pairs (fixed; which bridges are up is read from the board). */
+  bridges?: readonly MahjongBridge[];
+  keys?: readonly (readonly [number, number])[];
 }
 
 function init(seed: number): MahjongState {
@@ -537,7 +563,7 @@ function applyReset(s: MahjongState, tick: number): MahjongState {
 
 function applyTap(s: MahjongState, slot: number, tick: number): MahjongState {
   if (s.face[slot]! < 0) return s;
-  if (!mahjongFree(s.face, slot, mahjongLayoutOf(s.face, s.rev))) return { ...s, blocked: s.blocked + 1, lastBlocked: slot, lastBlockedTick: tick };
+  if (!mahjongFree(s.face, slot, mahjongLayoutFor(s))) return { ...s, blocked: s.blocked + 1, lastBlocked: slot, lastBlockedTick: tick };
   if (s.sel < 0 || s.face[s.sel]! < 0) return { ...s, sel: slot };
   if (s.sel === slot) return { ...s, sel: -1 };
   if (s.face[s.sel] !== s.face[slot]) return { ...s, sel: slot, misses: s.misses + 1 };
@@ -615,6 +641,7 @@ export const MAHJONG_STD_SPEC: StdSpec = {
 };
 
 export function mahjongParts(s: MahjongState): { core: number; clean: number; speed: number; penalty: number; total: number } {
+  if (s.rev === MAHJONG_REV_BRIDGES) return mahjongBridgeParts(s);
   if (s.lv) return mahjongLevelParts(s);
   // mahjongRev 4 (Overcharge): the pairs taken in the window count once more (ocExtra), under the same line.
   const core = stdLine(MAHJONG_CORE_MAX, s.pairs + ocExtraOf(s), MAHJONG_PAIRS);
@@ -634,6 +661,7 @@ const secs = (ticks: number) => `${(ticks / TICKS_PER_SECOND).toFixed(1)} s`;
 export function mahjongStdParts(state: unknown): StdPart[] | null {
   const s = state as Partial<MahjongState> | null;
   // mahjongRev 4 (Overcharge): its states (Normal on rev 2's play, the levels on rev 3's) have their parts too.
+  if (s?.rev === MAHJONG_REV_BRIDGES && Array.isArray(s.face)) return mahjongBridgeStdParts(s as MahjongState);
   if (!s || (s.rev !== MAHJONG_REV_STD && s.rev !== MAHJONG_REV_UNDO && !s.oc) || !Array.isArray(s.face)) return null;
   const st = s as MahjongState;
   const p = mahjongParts(st);
@@ -648,6 +676,7 @@ export function mahjongStdParts(state: unknown): StdPart[] | null {
 
 export function mahjongBandParts(s: MahjongState): BandParts {
   const p = mahjongParts(s);
+  if (s.rev === MAHJONG_REV_BRIDGES) return stdBandParts(mahjongBridgeSpec(mahjongBridgeLevelOf(s)), { core: p.core, features: { speed: p.speed }, penalty: 0 }, s.pairs, `${s.pairs} of ${s.face.length / 2} pairs`, mahjongCleared(s), `${s.undos ?? 0} undos`);
   return stdBandParts(s.rev === MAHJONG_REV_TURTLE ? MAHJONG_TURTLE_SPEC : s.oc ? MAHJONG_OC_STD_SPEC : MAHJONG_STD_SPEC, { core: p.core, features: { clean: p.clean, speed: p.speed }, penalty: p.penalty }, s.pairs, `${s.pairs} of ${MAHJONG_PAIRS} pairs${mahjongOcText(s)}`, mahjongCleared(s), `${s.shuffles} shuffles`);
 }
 
@@ -700,6 +729,7 @@ export const mahjongUndoGame: ArcadeGame<MahjongState, ArcadeInputEvent | null> 
 };
 
 export function mahjongGameFor(rev?: number | null): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
+  if (rev === MAHJONG_REV_BRIDGES) return mahjongBridgeGame("normal");
   if (rev === MAHJONG_REV_OC || rev === MAHJONG_REV_TURTLE) return mahjongOcGame(null, rev);
   return (rev ?? MAHJONG_REV_STD) >= MAHJONG_REV_UNDO ? mahjongUndoGame : mahjongGame;
 }
@@ -845,6 +875,8 @@ function mahjongLevelStdParts(st: MahjongState, p: { core: number; clean: number
 export function mahjongHintPair(face: readonly number[], budget = 3000, lay = mahjongLayoutOf(face)): [number, number] | null {
   const moves = mahjongMoves(face, lay);
   if (!moves.length) return null;
+  // mahjongRev 6: a keystone pair first (Easy's guided unlocking).
+  if (lay.keys) moves.sort((p, q) => Number(lay.keys!.some((k) => k.includes(q[0]))) - Number(lay.keys!.some((k) => k.includes(p[0]))));
   let left = budget;
   const seen = new Set<string>();
   const clears = (f: number[]): boolean => {
@@ -895,6 +927,7 @@ export function mahjongLevelGame(level: MahjongLevelName, rev: number | null = M
 
 /** The game a puzzle plays: its level's (a level deal) or its revision's (Normal). */
 export function mahjongGameAt(rev: number | null | undefined, level: string | null | undefined): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
+  if (rev === MAHJONG_REV_BRIDGES) return mahjongBridgeGame(mahjongBridgeLevel(level));
   if (rev === MAHJONG_REV_OC || rev === MAHJONG_REV_TURTLE) return mahjongOcGame(level === "easy" || level === "hard" || level === "expert" ? level : null, rev);
   return level === "easy" || level === "hard" || level === "expert" ? mahjongLevelGame(level, rev ?? null) : mahjongGameFor(rev);
 }
@@ -927,4 +960,286 @@ export function mahjongOcGame(level: MahjongLevelName | null, rev = MAHJONG_REV_
 /** The words for the pairs an Overcharge window added (empty with no window). */
 export function mahjongOcText(state: { oc?: OcWindow; ocExtra?: number }): string {
   return state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : "";
+}
+
+/* ================= Keystones and bridges (mahjongRev 6, 22 Dec 2026, docs/gameplay/games/mahjong.md) ================= */
+
+/*
+ * The Turtle stacks with bridges across them. A bridge lies over two or three tiles in a row, which can't be taken while
+ * it is there. Every bridge has a keystone pair: two marked tiles with a face no other tile has. Take the pair and every
+ * bridge it is connected to lifts; the tiles that were under it are ordinary tiles from then on. Which bridges are up is
+ * read from the board alone, so an Undo puts back a bridge with its keystones.
+ *
+ * No Shuffle: Undo and Reset are free and unlimited, the clock runs on. Easy alone has hints, free. Pairs count while
+ * they are off the board, so a pair undone and taken again counts once.
+ *
+ * Each deal is built as every Mahjong deal is, by taking the full stack apart, with the bridges in their places: the
+ * keystones are the pairs taken at the steps the level's plan gives, so the build's order clears the board.
+ */
+export type MahjongBridgeLevel = "easy" | "normal" | "hard" | "expert";
+
+export interface MahjongKeyPlan {
+  /** Bridges with one of this keystone pair's tiles under them (so they must lift first). */
+  under: readonly number[];
+  /** The build steps (pairs taken before it) the keystone pair is placed between. */
+  from: number;
+  to: number;
+}
+
+export interface MahjongBridgeRules {
+  layout: MahjongLayout;
+  /** Trial: the run and the time for full Speed, in seconds. */
+  seconds: number;
+  speedFullS: number;
+  /** Trial: faces dealt four times (the rest twice). */
+  quads: number;
+  /** Trial: tiles under each bridge, and the keystone pair that lifts it. */
+  bridges: readonly { len: number; key: number }[];
+  keys: readonly MahjongKeyPlan[];
+  /** The keystones are open from the start (Easy's guided unlocking) or at least one of the first pair is buried. */
+  open: boolean;
+  hints: boolean;
+}
+
+/** Trial values, all in this one table (Joe's to tune). A change to a deal's own values needs its deals built again. */
+export const MAHJONG_BRIDGE_RULES: Readonly<Record<MahjongBridgeLevel, MahjongBridgeRules>> = {
+  // Guided unlocking: one short bridge, its keystones open from the start.
+  easy: { layout: TURTLES.easy, seconds: 120, speedFullS: 70, quads: 2, bridges: [{ len: 2, key: 0 }], keys: [{ under: [], from: 0, to: 0 }], open: true, hints: true },
+  // A single bridge, a keystone to dig for.
+  normal: { layout: TURTLES.normal, seconds: 120, speedFullS: 65, quads: 6, bridges: [{ len: 3, key: 0 }], keys: [{ under: [], from: 4, to: 9 }], open: false, hints: false },
+  // Interconnected: the third bridge's keystones lie under the other two.
+  hard: {
+    layout: TURTLES.hard, seconds: 120, speedFullS: 75, quads: 12,
+    bridges: [{ len: 3, key: 0 }, { len: 3, key: 1 }, { len: 3, key: 2 }],
+    keys: [{ under: [], from: 3, to: 7 }, { under: [], from: 6, to: 12 }, { under: [0, 1], from: 14, to: 22 }],
+    open: false, hints: false,
+  },
+  // Deep: each bridge hides a keystone of the next, four in a chain.
+  expert: {
+    layout: TURTLES.expert, seconds: 110, speedFullS: 80, quads: 18,
+    bridges: [{ len: 3, key: 0 }, { len: 3, key: 1 }, { len: 3, key: 2 }, { len: 3, key: 3 }],
+    keys: [{ under: [], from: 3, to: 7 }, { under: [0], from: 9, to: 14 }, { under: [1], from: 16, to: 22 }, { under: [2], from: 24, to: 31 }],
+    open: false, hints: false,
+  },
+};
+export const MAHJONG_BRIDGE_CORE = 160;
+export const MAHJONG_BRIDGE_SPEED = 40;
+
+export function mahjongBridgeLevel(level: string | null | undefined): MahjongBridgeLevel {
+  return level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+}
+
+const BRIDGE_LV: Readonly<Record<MahjongBridgeLevel, number>> = { easy: MAHJONG_LV_EASY, normal: 2, hard: MAHJONG_LV_HARD, expert: MAHJONG_LV_EXPERT };
+
+export function mahjongBridgeLevelOf(s: Pick<MahjongState, "lv">): MahjongBridgeLevel {
+  return levelNameOf(s.lv) ?? "normal";
+}
+
+/**
+ * The rows a bridge of `len` can lie on: tiles side by side on one layer with nothing on them in the full stack, one end
+ * open at its side, so a tile can always be taken as soon as the bridge lifts.
+ */
+function bridgeRows(lay: MahjongLayout, len: number): number[][] {
+  const out: number[][] = [];
+  const open = (x2: number, y2: number, z: number) => lay.slots.findIndex((s, i) => s.x2 === x2 && s.y2 === y2 && s.z === z && lay.coverers[i]!.length === 0);
+  lay.slots.forEach((s, i) => {
+    if (lay.coverers[i]!.length) return;
+    const row = Array.from({ length: len }, (_, k) => open(s.x2 + 2 * k, s.y2, s.z));
+    if (!row.includes(-1) && (!lay.lefts[i]!.length || !lay.rights[row[len - 1]!]!.length)) out.push(row);
+  });
+  return out;
+}
+
+export interface MahjongBridgeDeal extends MahjongDeal {
+  bridges: MahjongBridge[];
+  keys: [number, number][];
+  /** Tries the build took. */
+  tries: number;
+}
+
+const BRIDGE_LAYOUTS = new WeakMap<object, MahjongLayout>();
+function bridgeLayout(lay: MahjongLayout, bridges: readonly MahjongBridge[], keys: readonly (readonly [number, number])[]): MahjongLayout {
+  let out = BRIDGE_LAYOUTS.get(bridges);
+  if (!out) BRIDGE_LAYOUTS.set(bridges, (out = { ...lay, bridges, keys, bridgeOn: lay.slots.map((_, i) => bridges.findIndex((b) => b.slots.includes(i))) }));
+  return out;
+}
+
+/** The layout a state's board is on, with the deal's bridges when it has them. */
+export function mahjongLayoutFor(s: Pick<MahjongState, "face" | "rev" | "bridges" | "keys">): MahjongLayout {
+  const lay = mahjongLayoutOf(s.face, s.rev);
+  return s.bridges && s.keys ? bridgeLayout(lay, s.bridges, s.keys) : lay;
+}
+
+export function mahjongBridgeBuild(seed: number, level: MahjongBridgeLevel): MahjongBridgeDeal {
+  const rules = MAHJONG_BRIDGE_RULES[level];
+  const lay = rules.layout;
+  let rng = mixSeed(seed ^ 0x6b1d9e ^ (0x1e5e1 * BRIDGE_LV[level]));
+  const pickOf = (n: number): number => {
+    const r = rngBelow(rng, n);
+    rng = r.state;
+    return r.value;
+  };
+  const full = new Array<number>(lay.tiles).fill(0);
+  for (let tries = 1; tries <= 100_000; tries++) {
+    // The bridges: each on its own row.
+    const taken = new Set<string>();
+    const bridges: MahjongBridge[] = [];
+    for (const b of rules.bridges) {
+      const rows = bridgeRows(lay, b.len).filter((r) => !taken.has(`${lay.slots[r[0]!]!.y2}:${lay.slots[r[0]!]!.z}`));
+      if (!rows.length) break;
+      const row = rows[pickOf(rows.length)]!;
+      taken.add(`${lay.slots[row[0]!]!.y2}:${lay.slots[row[0]!]!.z}`);
+      bridges.push({ slots: row, key: b.key });
+    }
+    if (bridges.length < rules.bridges.length) continue;
+    // One end of each bridge's row is kept for the keystone that lies under it.
+    const keep = new Map<number, number>();
+    rules.keys.forEach((k, i) => {
+      for (const b of k.under) keep.set(bridges[b]!.slots[pickOf(2) ? bridges[b]!.slots.length - 1 : 0]!, i);
+    });
+    const at = rules.keys.map((k) => k.from + pickOf(k.to - k.from + 1));
+    const keys: [number, number][] = [];
+    const order: [number, number][] = [];
+    const face = full.slice();
+    const done = new Array<boolean>(rules.keys.length).fill(false);
+    // While the stack is taken apart a bridge lies there until its keystones' step.
+    const under = lay.slots.map((_, i) => bridges.findIndex((b) => b.slots.includes(i)));
+    const free = (i: number) => mahjongFree(face, i, lay) && (under[i]! < 0 || done[bridges[under[i]!]!.key]!);
+    const openAtStart = lay.slots.map((_, i) => free(i));
+    let dead = false;
+    while (order.length < lay.pairs) {
+      const k = done.findIndex((d, i) => !d && order.length >= at[i]!);
+      const all = lay.slots.map((_, i) => i).filter(free);
+      let a: number;
+      let b: number;
+      if (k >= 0) {
+        const mine = all.filter((i) => keep.get(i) === k);
+        const rest = all.filter((i) => !keep.has(i));
+        if (mine.length < rules.keys[k]!.under.length || mine.length + rest.length < 2) { dead = true; break; }
+        a = mine.length ? mine[0]! : rest.splice(pickOf(rest.length), 1)[0]!;
+        // A buried keystone where the level asks for one: its partner was not open on the full stack.
+        const deep = rules.open || mine.length ? rest : rest.filter((i) => !openAtStart[i] || !openAtStart[a]);
+        if (mine.length < 2 && !deep.length) { dead = true; break; }
+        b = mine.length > 1 ? mine[1]! : deep[pickOf(deep.length)]!;
+        keys[k] = [a, b];
+        done[k] = true;
+      } else {
+        const rest = all.filter((i) => !keep.has(i));
+        if (rest.length < 2) { dead = true; break; }
+        a = rest.splice(pickOf(rest.length), 1)[0]!;
+        b = rest[pickOf(rest.length)]!;
+      }
+      face[a] = -1;
+      face[b] = -1;
+      order.push([a, b]);
+    }
+    if (dead) continue;
+    // The faces: each keystone pair has a face of its own; the others are shuffled over the rest of the order.
+    const kinds = Array.from({ length: MAHJONG_KINDS }, (_, i) => i);
+    rng = shuffleList(kinds, rng);
+    const twice = lay.pairs - 2 * rules.quads - keys.length;
+    const pairs: number[] = [];
+    for (let i = 0; i < rules.quads; i++) pairs.push(kinds[i]!, kinds[i]!);
+    for (let i = 0; i < twice; i++) pairs.push(kinds[rules.quads + i]!);
+    rng = shuffleList(pairs, rng);
+    const out = new Array<number>(lay.tiles).fill(-1);
+    let n = 0;
+    for (const [a, b] of order) {
+      const k = keys.findIndex((q) => q[0] === a && q[1] === b);
+      const f = k >= 0 ? kinds[rules.quads + twice + k]! : pairs[n++]!;
+      out[a] = f;
+      out[b] = f;
+    }
+    return { face: out, order, rng, bridges, keys, tries };
+  }
+  throw new Error(`Mahjong: no bridge deal for ${level} ${seed}`);
+}
+
+function bridgeInit(seed: number, level: MahjongBridgeLevel): MahjongState {
+  const deal = mahjongBridgeBuild(seed, level);
+  return {
+    rev: MAHJONG_REV_BRIDGES, tick: 0, seed, face: deal.face, sel: -1, pairs: 0, shuffles: 0, misses: 0, blocked: 0, rng: deal.rng, clearedTick: 0,
+    lastA: -1, lastB: -1, lastPairTick: 0, lastBlocked: -1, lastBlockedTick: 0, lastShuffleTick: 0, acted: 0,
+    start: deal.face, history: [], undos: 0, resets: 0, lastUndoTick: 0, lastResetTick: 0,
+    lv: BRIDGE_LV[level], hints: 0, hintTick: 0, endAt: MAHJONG_BRIDGE_RULES[level].seconds * TICKS_PER_SECOND, bridges: deal.bridges, keys: deal.keys,
+  };
+}
+
+function bridgeStep(s: MahjongState, input: ArcadeInputEvent | null): MahjongState {
+  if (isOver(s)) return s;
+  const tick = s.tick + 1;
+  let next = s;
+  if (input) {
+    if (input.k === MAHJONG_INPUT_TAP && input.a >= 0 && input.a < s.face.length) next = applyTap(s, input.a, tick);
+    else if (input.k === MAHJONG_INPUT_BUTTON && input.a === MAHJONG_BUTTON_UNDO) next = applyUndo(s, tick);
+    else if (input.k === MAHJONG_INPUT_BUTTON && input.a === MAHJONG_BUTTON_RESET) next = applyReset(s, tick);
+    else if (input.k === MAHJONG_INPUT_BUTTON && input.a === MAHJONG_BUTTON_HINT && MAHJONG_BRIDGE_RULES[mahjongBridgeLevelOf(s)].hints) next = { ...s, hints: (s.hints ?? 0) + 1, hintTick: tick };
+    if (!next.acted) next = { ...next, acted: 1 };
+  }
+  return next === s ? { ...s, tick } : { ...next, tick };
+}
+
+/** What taking a pair would open: the tiles it frees and the bridges it lifts (the preview; display only). */
+export function mahjongRelease(s: Pick<MahjongState, "face" | "rev" | "bridges" | "keys">, a: number, b: number): { tiles: number[]; bridges: number[] } {
+  const lay = mahjongLayoutFor(s);
+  const after = s.face.slice();
+  after[a] = -1;
+  after[b] = -1;
+  const tiles = s.face.map((_, i) => i).filter((i) => mahjongFree(after, i, lay) && !mahjongFree(s.face, i, lay));
+  return { tiles, bridges: (lay.bridges ?? []).map((_, i) => i).filter((i) => mahjongBridgeDown(s.face, lay, i) && !mahjongBridgeDown(after, lay, i)) };
+}
+
+export function mahjongBridgeSpec(level: MahjongBridgeLevel): StdSpec {
+  const r = MAHJONG_BRIDGE_RULES[level];
+  return {
+    field: "mahjongRev",
+    rev: MAHJONG_REV_BRIDGES,
+    parts: [
+      { key: "core", label: "Pairs", max: MAHJONG_BRIDGE_CORE, item: "pair", how: `clear the ${r.layout.pairs} pairs, each worth the same` },
+      { key: "speed", label: "Speed", max: MAHJONG_BRIDGE_SPEED, how: `clear the board within ${r.speedFullS} s for all of it, falling to 0 at the buzzer` },
+    ],
+  };
+}
+export const MAHJONG_BRIDGE_SPEC: StdSpec = mahjongBridgeSpec("normal");
+/** The core's straight line for the help and LIVE_BANDS: pairs cleared → 160 at all 36. */
+export const MAHJONG_BRIDGE_CURVE = bandCurve([0, TURTLES.normal.pairs], [0, MAHJONG_BRIDGE_CORE]);
+
+function mahjongBridgeParts(s: MahjongState): { core: number; clean: number; speed: number; penalty: number; total: number } {
+  const r = MAHJONG_BRIDGE_RULES[mahjongBridgeLevelOf(s)];
+  const core = stdLine(MAHJONG_BRIDGE_CORE, s.pairs, s.face.length / 2);
+  const speed = mahjongCleared(s) && s.clearedTick > 0 ? stdSpeed(MAHJONG_BRIDGE_SPEED, s.clearedTick, r.speedFullS * TICKS_PER_SECOND, r.seconds * TICKS_PER_SECOND) : 0;
+  return { core, clean: 0, speed, penalty: 0, total: core + speed };
+}
+
+function mahjongBridgeStdParts(s: MahjongState): StdPart[] {
+  const spec = mahjongBridgeSpec(mahjongBridgeLevelOf(s));
+  const p = mahjongBridgeParts(s);
+  return [
+    stdPart(spec, "core", p.core, `${s.pairs} of ${s.face.length / 2} pairs`),
+    stdPart(spec, "speed", p.speed, mahjongCleared(s) ? `cleared in ${secs(s.clearedTick)}` : "not cleared"),
+  ];
+}
+
+const MAHJONG_BRIDGE_GAMES = new Map<MahjongBridgeLevel, ArcadeGame<MahjongState, ArcadeInputEvent | null>>();
+/** mahjongRev 6's game at a level (one object each). */
+export function mahjongBridgeGame(level: MahjongBridgeLevel): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
+  let g = MAHJONG_BRIDGE_GAMES.get(level);
+  if (!g) {
+    const r = MAHJONG_BRIDGE_RULES[level];
+    g = {
+      ...mahjongGame,
+      runTicks: r.seconds * TICKS_PER_SECOND,
+      init: (seed: number) => bridgeInit(seed, level),
+      step: bridgeStep,
+      inputRanges: [inputRange(MAHJONG_INPUT_TAP, [0, r.layout.tiles - 1]), inputRange(MAHJONG_INPUT_BUTTON, [MAHJONG_BUTTON_UNDO, r.hints ? MAHJONG_BUTTON_HINT : MAHJONG_BUTTON_RESET])],
+    };
+    MAHJONG_BRIDGE_GAMES.set(level, g);
+  }
+  return g;
+}
+
+/** Bridges still lying on the board, of the deal's (the HUD). */
+export function mahjongBridgesLeft(s: Pick<MahjongState, "face" | "rev" | "bridges" | "keys">): number {
+  const lay = mahjongLayoutFor(s);
+  return (lay.bridges ?? []).filter((_, i) => mahjongBridgeDown(s.face, lay, i)).length;
 }

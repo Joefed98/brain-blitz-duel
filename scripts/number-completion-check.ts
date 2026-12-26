@@ -19,6 +19,10 @@ import { answersFor, LEVELS } from "./number-redesign/answers";
 import { makeRng, SKILLS } from "./puzzle-fairness/kit";
 import { KITS } from "./puzzle-fairness/kits";
 import { sentAnswer } from "./standard-lib";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 for (const level of LEVELS) {
   const options = level === "normal" ? {} : { level };

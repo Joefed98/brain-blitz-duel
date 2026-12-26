@@ -1,11 +1,9 @@
 /**
- * Roofbound's lever picture (D5, 23 Nov 2026; docs/arcade-standard/flip.md "Levels (D5, 23 Nov 2026)"): the lever is the
- * running speed. Drawn from the level's own settings (GAME_LEVELS.flip, the display copy of the sim's
- * FLIP_V14_LEVEL_RULES): the cave's floor and roof with the runner, and speed streaks behind it as long as the level's
- * start speed (the dashed streak beyond them its top speed), a moving spike's arrows where spikes move sooner than
- * Normal's 12 s, and the sweet spots' gold strips as wide as the level's. Normal is flipRev 13 as rooms deal it: 4 px a tick
- * rising to 10, moving spikes from 12 s, one-tick sweet spots (flip.ts SPEED_START, V8_SPEED_CAP, V8_MOVERS_FROM),
- * mirrored here so the Games page never loads the sim. Colours through the design tokens only.
+ * Roofbound's lever picture (flipRev 16, the cave of forty gates, 22 Dec 2026; docs/arcade-standard/flip.md "flipRev 16").
+ * Drawn from the level's own settings (GAME_LEVELS.flip, the display copy of flipCave.ts CAVE_LEVELS); Normal is mirrored
+ * here, so the Games page never loads the sim. The cave's four walls as four lanes: rows of spikes as long as the level's,
+ * the clear walls between them (two on Easy), more changes of wall as the level goes up, and the gold landing's length.
+ * Colours through the design tokens only.
  */
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import type { Level } from "@/lib/levels/levels";
@@ -17,56 +15,44 @@ export interface FlipPictureProps {
 }
 
 interface FlipLook {
-  speedStart: number;
-  speedCap: number;
-  moversFrom: number | null;
-  sweetTicks: number;
+  row: number;
+  twoClear: number;
+  changes: number;
+  beds: number;
+  crumbling: number;
+  gold: number;
 }
 
-/** flipRev 13's Normal (flip.ts): 1,024 → 2,560 (1/256 px a tick), moving spikes from 12 s, one-tick sweet spots. */
-const NORMAL: FlipLook = { speedStart: 1024, speedCap: 2560, moversFrom: 720, sweetTicks: 1 };
+/** Normal (flipCave.ts CAVE_LEVELS.normal). */
+export const FLIP_NORMAL: FlipLook = { row: 12, twoClear: 20, changes: 8, beds: 4, crumbling: 4, gold: 34 };
 
-function settingsAt(level: Level): FlipLook {
-  const s = gameLevelSettings<FlipLook>("flip", level);
-  return s ? { speedStart: s.speedStart, speedCap: s.speedCap, moversFrom: s.moversFrom, sweetTicks: s.sweetTicks } : NORMAL;
-}
+const settingsAt = (level: Level): FlipLook => (level === "normal" ? null : gameLevelSettings<FlipLook>("flip", level)) ?? FLIP_NORMAL;
 
 export function FlipPicture({ level, size }: FlipPictureProps) {
   const lv = settingsAt(level);
   const W = 180;
   const H = size === "l" ? 112 : 80;
-  const roof = 12;
-  const floor = H - 12;
-  const runnerX = 52;
-  const runnerH = size === "l" ? 20 : 14;
-  // Streaks: 6 px of picture a px a tick of start speed; the top speed dashed beyond.
-  const unit = 6 / 256;
-  const start = lv.speedStart * unit;
-  const top = lv.speedCap * unit;
-  const ys = [floor - runnerH * 0.8, floor - runnerH * 0.5, floor - runnerH * 0.2];
-  // Moving spikes from the first seconds (earlier than Normal's 12 s) show their arrows.
-  const moving = lv.moversFrom !== null && lv.moversFrom < NORMAL.moversFrom!;
-  const sweetW = Math.max(3, Math.min(30, lv.sweetTicks * 3));
+  const lane = (H - 12) / 4;
+  // One row for every four changes of wall, on top of three plain gates.
+  const rows = 3 + Math.round(lv.changes / 6);
+  const step = (W - 60) / rows;
+  const long = Math.min(step - 3, lv.row * 0.7);
+  const parts = [];
+  for (let w = 0; w < 4; w++) parts.push(<rect key={`lane-${w}`} x={4} y={6 + w * lane + 1} width={W - 8} height={lane - 2} rx={3} fill="var(--jz-surface-3)" />);
+  let open = 1;
+  for (let i = 0; i < rows; i++) {
+    open = (open + 1 + (i % 2)) % 4;
+    for (let w = 0; w < 4; w++) {
+      if (w === open || (lv.twoClear >= 50 && w === (open + 1) % 4)) continue;
+      parts.push(<rect key={`row-${i}-${w}`} x={34 + i * step} y={6 + w * lane + 2} width={long} height={lane - 4} rx={2} fill="var(--jz-red)" data-flip-row={i} />);
+    }
+  }
+  const gold = lv.gold * 0.5;
+  parts.push(<rect key="gold" x={W - 8 - gold} y={6 + 2 * lane + 2} width={gold} height={lane - 4} rx={2} fill="var(--jz-gold)" data-flip-gold="" />);
+  parts.push(<circle key="runner" cx={18} cy={6 + 1.5 * lane} r={lane * 0.32} fill="var(--jz-cyan)" />);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-flip-picture={level}>
-      <rect x={4} y={roof - 3} width={W - 8} height={3} fill="var(--jz-text-3)" />
-      <rect x={4} y={floor} width={W - 8} height={3} fill="var(--jz-text-3)" />
-      {ys.map((y, i) => (
-        <g key={i}>
-          <line x1={runnerX - 4 - start} y1={y} x2={runnerX - 4} y2={y} stroke="var(--jz-cyan)" strokeWidth={2} strokeLinecap="round" />
-          <line x1={runnerX - 4 - top} y1={y} x2={runnerX - 4 - start - 2} y2={y} stroke="var(--jz-cyan)" strokeWidth={1} strokeDasharray="2 3" opacity={0.6} />
-        </g>
-      ))}
-      <rect x={runnerX - 5} y={floor - runnerH} width={10} height={runnerH} rx={3} fill="var(--jz-gold)" />
-      <rect x={W - 56} y={floor - 2} width={sweetW} height={2} fill="var(--jz-gold)" data-flip-sweet="" />
-      <path d={`M ${W - 30} ${floor} l 6 -12 l 6 12 z`} fill="var(--jz-red)" />
-      <path d={`M ${W - 82} ${roof} l 6 12 l 6 -12 z`} fill="var(--jz-red)" />
-      {moving ? (
-        <g data-flip-moving="">
-          <path d={`M ${W - 38} ${floor - 18} l -5 3 l 5 3 z`} fill="var(--jz-text-2)" />
-          <path d={`M ${W - 16} ${floor - 18} l 5 3 l -5 3 z`} fill="var(--jz-text-2)" />
-        </g>
-      ) : null}
+      {parts}
     </svg>
   );
 }
@@ -74,12 +60,6 @@ export function FlipPicture({ level, size }: FlipPictureProps) {
 /** The lever in a few words, from the same settings. */
 export function flipWords(level: Level): string {
   const lv = settingsAt(level);
-  const px = (v: number) => {
-    const p = v / 256;
-    return Number.isInteger(p) ? `${p}` : p.toFixed(1);
-  };
-  const pace = `${px(lv.speedStart)} to ${px(lv.speedCap)} px a tick`;
-  if (level === "normal") return `Runs ${pace}`;
-  const spikes = lv.moversFrom === null ? ", no moving spikes" : lv.moversFrom < NORMAL.moversFrom! ? `, moving spikes from ${lv.moversFrom / 60} s` : "";
-  return `Runs ${pace}${spikes}`;
+  const clear = lv.twoClear >= 50 ? "Two clear walls at each row" : lv.twoClear > 0 ? "One or two clear walls at each row" : "One clear wall at each row";
+  return `${clear}, ${lv.changes} quick changes`;
 }

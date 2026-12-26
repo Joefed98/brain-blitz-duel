@@ -26,7 +26,10 @@ import { insertPracticePlay } from "@/lib/data/practice.server";
 import {
   countPracticePlay,
   insertPracticePlayWithBreakdown,
+  readPlayOutcome,
+  storePracticePlayOnce,
   type PracticeRecordOutcome,
+  type StoredPlay,
 } from "@/lib/data/practiceProgress.server";
 import { writeRoundRecords } from "@/lib/data/rooms.server";
 import { normaliseInputType } from "@/lib/inputType";
@@ -267,6 +270,23 @@ export interface PracticeProgressInput {
    * play's id (practice challenges, wave 2 C1b, read its stored breakdown by it).
    */
   onCounted?: (outcome: PracticeRecordOutcome, userId: string, playId: number) => void;
+  /** Called as soon as the row is stored, before it is counted: a play that isn't counted yet is still a stored play. */
+  onStored?: (userId: string, playId: number, stored: Omit<StoredPlay, "playId">) => void;
+  /** The deal's key (the SHA-256 of its sealed token): its run is stored once, however often it is sent. */
+  dealKey?: string | null;
+}
+
+/**
+ * Counts a stored play, asking once more when the call fails (it counts a play once, whatever is asked). A second
+ * answer of "counted already" is the first call's own work whose reply was lost: it carries no figures, so it is
+ * answered as not known yet and the player's progress is read again. A play still uncounted is counted by the next
+ * read of its player's progress (progress.server.ts countLeftOver).
+ */
+async function countOnce(client: Db, playId: number): Promise<{ data: PracticeRecordOutcome | null; error: DbError | null }> {
+  const first = await countPracticePlay(client, playId);
+  if (!first.error) return { data: first.data, error: null };
+  const again = await countPracticePlay(client, playId);
+  return { data: again.data?.reason === "not_found_or_counted" ? null : again.data, error: again.error };
 }
 
 /**
@@ -280,13 +300,29 @@ async function insertWithProgress(
   typed: string | null,
 ): Promise<{ error?: DbError | null } | null> {
   const full = { ...row, breakdown: progress.breakdown, level: progress.level };
+  // A player's run of a deal is one play: sent again (a lost reply, the offline queue), it answers the play stored the
+  // first time and what that play earned. A database without the function stores the row as it always did (below).
+  if (row.user_id && progress.dealKey) {
+    const once = await storePracticePlayOnce(client, progress.dealKey, { ...full, input_type: typed });
+    if (once.data) {
+      const { playId, ...stored } = once.data;
+      progress.onStored?.(row.user_id, playId, stored);
+      let counted = stored.repeat ? await countPracticePlay(client, playId) : await countOnce(client, playId);
+      // Counted already, by an earlier send or by one that arrived with this one: what it did then.
+      if (counted.data?.reason === "not_found_or_counted") counted = await readPlayOutcome(client, playId);
+      if (counted.data && progress.onCounted) progress.onCounted(counted.data, row.user_id, playId);
+      return { error: counted.error };
+    }
+    if (!once.missing) return { error: once.error };
+  }
   let inserted = await insertPracticePlayWithBreakdown(client, typed ? { ...full, input_type: typed } : full);
   const said = (e: DbError | null | undefined, word: string) =>
     !!e && new RegExp(word).test(String(e.message ?? "") + String(e.details ?? ""));
   if (typed && said(inserted.error, "input_type")) inserted = await insertPracticePlayWithBreakdown(client, full);
   if (said(inserted.error, "breakdown|level")) return null;
   if (inserted.error || inserted.data === null || !row.user_id) return { error: inserted.error };
-  const counted = await countPracticePlay(client, inserted.data);
+  progress.onStored?.(row.user_id, inserted.data, { repeat: false, challenges: null, grade: null });
+  const counted = await countOnce(client, inserted.data);
   if (counted.data && progress.onCounted) progress.onCounted(counted.data, row.user_id, inserted.data);
   return { error: counted.error };
 }

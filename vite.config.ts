@@ -8,9 +8,14 @@ import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { transformWithOxc } from "vite";
 
+import { OFFLINE_SCORES_ON } from "./src/config/offlineScoresConfig";
+import { phoneGradePlugin } from "./src/lib/offline/phoneGradePlugin";
 import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
+import { asciiServerOutput } from "./src/lib/build/asciiServerOutput";
 import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
+import { splitSharedPlugin } from "./src/lib/build/splitShared";
 
 /**
  * One id per build, baked into the phone bundle and the server bundle alike
@@ -198,6 +203,9 @@ const SERVER_BUILD = Object.assign(
             const pruned = pruneServerOutput(nitro.options.output.serverDir);
             const what = pruned.skipped ?? `${pruned.removed.length} files, ${(pruned.bytes / 1048576).toFixed(1)} MB`;
             console.log(`[prune-server] unreachable server chunks removed: ${what}`);
+            // 24 Dec 2026: the modules left are written so V8 holds them one byte a character, not two (asciiServerOutput.ts).
+            const wide = asciiServerOutput(nitro.options.output.serverDir);
+            console.log(`[ascii-server] server chunks escaped: ${wide.changed} files, ${(wide.chars / 1048576).toFixed(1)} MB; left as they are: ${wide.left.join(", ") || "none"}`);
           });
         },
       },
@@ -229,8 +237,13 @@ export default defineConfig({
     },
   },
   vite: {
-    define: { __DUELZ_BUILD_ID__: JSON.stringify(buildId()) },
+    define: {
+      __DUELZ_BUILD_ID__: JSON.stringify(buildId()),
+      // A check's build turns the phone's own offline scores on (src/config/offlineScoresConfig.ts); a real one never sets it.
+      __JOULZ_OFFLINE_SCORES__: JSON.stringify(process.env["JOULZ_OFFLINE_SCORES"] === "1"),
+    },
   },
   // Offline practice (31 Oct 2026): /sw.js, filled in with this build's id and files (src/lib/offline/swPlugin.ts).
-  plugins: [offlineWorkerPlugin(buildId())],
+  // One game loads without every other game's code (Dec 2026): the shared per-game files, split in the phone build only.
+  plugins: [splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId()), phoneGradePlugin(OFFLINE_SCORES_ON || process.env["JOULZ_OFFLINE_SCORES"] === "1")],
 });

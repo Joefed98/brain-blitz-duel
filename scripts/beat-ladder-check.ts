@@ -47,7 +47,9 @@ if (typeof (globalThis as { Path2D?: unknown }).Path2D === "undefined") Object.d
 const beat = await import("../src/lib/arcade/beat");
 const { beatArtGame } = await import("../src/lib/arcade/beat.renderer");
 const { BEAT_LEVELS, BEAT_LEVELS_V13, RETRO_LEVEL_TABLES } = await import("../src/lib/arcade/retroLevels");
-const { stdLine } = await import("../src/lib/arcade/arcadeStandard");
+const { stdHelp, stdLine } = await import("../src/lib/arcade/arcadeStandard");
+const { BEAT_SONG_STD } = await import("../src/lib/arcade/beatSong");
+const { SONG_LEVELS } = await import("../src/lib/arcade/beatSongTuning");
 const { LIVE_BANDS, liveStdHelp } = await import("../src/lib/arcade/liveBands");
 const { ARCADE_STANDARD } = await import("../src/lib/arcade/standard");
 const { replayBeatRun } = await import("../src/lib/duel/beat");
@@ -147,11 +149,12 @@ section("2. The stamp and the pin");
   }
   ok("beatPreLanes" in DEAL_PINS, "DEAL_PINS lists beatPreLanes");
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): beatRev 14 is beatRev 13's play and parts with Overcharge.
-  ok(LIVE_BANDS.beat.rev === 15 && LIVE_BANDS.beat.std === beat.BEAT_STD_SPEC_V15 && ARCADE_STANDARD.beat.spec === beat.BEAT_STD_SPEC_V15 && JSON.stringify(beat.BEAT_STD_SPEC_V14.parts) === JSON.stringify(beat.BEAT_STD_SPEC_V13.parts), "LIVE_BANDS and the standard name beatRev 15's spec; beatRev 14's are beatRev 13's parts"); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
+  ok(LIVE_BANDS.beat.rev === 16 && LIVE_BANDS.beat.std === BEAT_SONG_STD && ARCADE_STANDARD.beat.spec === BEAT_SONG_STD && JSON.stringify(beat.BEAT_STD_SPEC_V14.parts) === JSON.stringify(beat.BEAT_STD_SPEC_V13.parts), "LIVE_BANDS and the standard name beatRev 16's spec; beatRev 14's are beatRev 13's parts"); // The gameplay build, 22 Dec 2026 (was beatRev 15 and its spec); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
   ok(beat.BEAT_STD_SPEC_V13.parts.reduce((a, p) => a + p.max, 0) === 200, "beatRev 13's parts sum to 200");
-  const help = liveStdHelp("beat");
+  const help = stdHelp(beat.BEAT_STD_SPEC_V15); // beatRev 15's own words since 22 Dec 2026 (was liveStdHelp("beat"), which reads beatRev 16's: beat16-check)
+  ok(liveStdHelp("beat") === stdHelp(BEAT_SONG_STD), "the live help reads beatRev 16's spec");
   ok(/5 in every 9/.test(help) && /70 %/.test(help), `the help says the new lines ("5 in every 9", "70 %"): ${help}`);
-  ok(PRACTICE_STAMPS.beat.includes("beatRev=15"), `practice stamps read beatRev=15 (${PRACTICE_STAMPS.beat})`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok(PRACTICE_STAMPS.beat.includes("beatRev=16"), `practice stamps read beatRev=16 (${PRACTICE_STAMPS.beat})`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
 }
 
 section("3. Normal is beatRev 12's play, on the lower lines");
@@ -189,7 +192,7 @@ section("4. The levels as dealt");
 {
   ok(json(levelsOf("beat")) === json(["easy", "normal", "hard", "expert"]), "Tempo offers all four levels");
   ok(RETRO_LEVEL_TABLES.beat === BEAT_LEVELS_V13, "the Retro table is beatRev 13's");
-  for (const level of OFF) ok(json(GAME_LEVELS.beat!.levels[level]!.settings) === json(BEAT_LEVELS_V13[level]), `the registry's ${level} is the sim's row`);
+  for (const level of OFF) ok(json(GAME_LEVELS.beat!.levels[level]!.settings) === json(SONG_LEVELS[level]), `the registry's ${level} is the sim's row`); // beatRev 16's table since 22 Dec 2026 (was BEAT_LEVELS_V13)
   const want = { easy: 3, hard: 5, expert: 6 } as const;
   for (const level of OFF) {
     const lv = BEAT_LEVELS_V13[level];

@@ -100,8 +100,8 @@ const freecellWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Summit: seconds on the clock */
 
-/** tripeaksRev 4's Normal: 60 s (cards/tripeaks.ts TP_RUN_TICKS), a stock of 24. */
-const TP_NORMAL = { seconds: 60, stockTurns: 24 };
+/** tripeaksRev 8's Normal: 60 s, 23 stock cards to draw (cards/tripeaks.ts SUMMIT_SECONDS, SUMMIT_DRAWS). */
+const TP_NORMAL = { seconds: 60, stockTurns: 23 };
 function TripeaksPicture({ level, size }: LeverPictureProps) {
   const s = at("tripeaks", level, TP_NORMAL);
   const H = heightOf(size);
@@ -136,16 +136,16 @@ const fiveHandsWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Mahjong: tiles in the stack */
 
-/** mahjongRev 2's Normal: 72 tiles in four layers (mahjong.ts MAHJONG_LAYOUT). */
-const MJ_NORMAL = { tiles: 72, layers: 4 };
+/** mahjongRev 6's Normal: 72 tiles in five layers under one bridge (mahjong.ts MAHJONG_BRIDGE_RULES.normal). */
+const MJ_NORMAL = { tiles: 72, layers: 5, bridges: 1 };
 function MahjongPicture({ level, size }: LeverPictureProps) {
   const s = at("mahjong", level, MJ_NORMAL);
   const H = heightOf(size);
   const layers = s.layers as number;
   const tiles = s.tiles as number;
-  // Each layer a band, its width the stack's share of the full 136 tiles.
-  const w = ((W - 24) * tiles) / 136;
-  const band = (H - 16) / 4;
+  // Each layer a band, its width the stack's share of the fullest board's 88 tiles.
+  const w = ((W - 24) * tiles) / 88;
+  const band = (H - 16) / 6;
   const out = [];
   for (let l = 0; l < layers; l++) {
     const lw = w * (1 - l * 0.18);
@@ -155,16 +155,15 @@ function MahjongPicture({ level, size }: LeverPictureProps) {
 }
 const mahjongWords = (level: Level) => {
   const s = at("mahjong", level, MJ_NORMAL);
-  return `${s.tiles} tiles in ${s.layers} layers`;
+  return `${s.tiles} tiles, ${s.bridges} ${s.bridges === 1 ? "bridge" : "bridges"}`;
 };
 
 /* ------------------------------------------------------------------ Home Run: pitch speed */
 
-/** homerunRev 6's Normal: a fastball 36–41 ticks to the plate (homerunInnings.ts HR_LEVEL_SETTINGS.normal). */
-const HR_NORMAL = { flight: { 0: [36, 41] } };
+/** homerunRev 8's quickest fastball a level, ticks to the plate (homerunInnings.ts HR_LEVEL_SETTINGS "easy8" … "expert8"). */
+const HR_FASTBALL: Record<Level, number> = { easy: 48, normal: 40, hard: 34, expert: 32 };
 function fastballS(level: Level): number {
-  const s = at("homerun", level, HR_NORMAL) as unknown as { flight: Record<number, readonly [number, number]> };
-  return s.flight[0]![0] / 60;
+  return HR_FASTBALL[level] / 60;
 }
 function HomerunPicture({ level, size }: LeverPictureProps) {
   const H = heightOf(size);
@@ -224,7 +223,7 @@ function DownhillPicture({ level, size }: LeverPictureProps) {
     </svg>
   );
 }
-const downhillWords = (level: Level) => (level === "normal" ? "Today's gates" : `Gates ${Math.round((dhGate(level) / 100) * 100)} % of Normal's width`);
+const downhillWords = (level: Level) => (level === "normal" ? "Today's gates" : `Gates ${Math.round((dhGate(level) / 112) * 100)} % of Normal's width`);
 /* ------------------------------------------------------------------ Slipstream: the cover window */
 
 /** slipstreamRev 1's Normal: 66 ticks to cover an attack (slipstream.ts SLIPSTREAM_LEVELS.normal.coverTicks). */
@@ -251,7 +250,7 @@ const slipstreamWords = (level: Level) => (level === "normal" ? "Today's cover w
 
 /* ------------------------------------------------------------------ Gemstone: colours on the board */
 
-/** matchupRev 14's Normal: six colours (matchup.ts MATCHUP_V14_LEVELS.normal). */
+/** matchupRev 16's Normal: six colours (matchup.ts MATCHUP_V16_LEVELS.normal). */
 const MU_NORMAL = { colours: 6 };
 /** The gem colours in the board's order (player palette tokens; the art is the game's own). */
 const GEM_TONES = ["--jz-player-0", "--jz-player-2", "--jz-player-4", "--jz-player-6", "--jz-player-8", "--jz-player-1", "--jz-player-3", "--jz-text"];
@@ -298,8 +297,8 @@ const tiltWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Top Bins: players in the wall */
 
-/** freekickRev 6's Normal: a wall of 3 to 5 (freekick.ts FK_LEVEL_SETTINGS.normal). */
-const FK_NORMAL = { wall: [3, 5] };
+/** freekickRev 9's Normal: a wall of 4 (freekickV8.ts FK9_LEVEL_SETTINGS.normal). */
+const FK_NORMAL = { wall: [4, 4] };
 function FreekickPicture({ level, size }: LeverPictureProps) {
   const wall = (at("freekick", level, FK_NORMAL).wall as readonly number[]) ?? [3, 5];
   const n = wall[1]!;

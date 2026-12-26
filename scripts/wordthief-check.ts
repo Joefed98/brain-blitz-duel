@@ -54,6 +54,10 @@ import {
 } from "../src/lib/duel/wordThief.server";
 import { gradeThiefLog, gradeWordThiefAnswer } from "../src/lib/duel/standard/wordThief.server";
 import { thiefKitLog } from "./wordthief-kits";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 let assertions = 0;
 const failures: string[] = [];

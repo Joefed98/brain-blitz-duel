@@ -240,10 +240,10 @@ for (const r of newRuns) {
 {
   const help = (t: string) => PUZZLE_INSTRUCTIONS[t as keyof typeof PUZZLE_INSTRUCTIONS]!;
   const all = (t: string) => help(t).score + " " + help(t).how.map((h) => `${h.action} ${h.detail}`).join(" ");
-  ok(/last one just ends the run/.test(help("cross").score) && /half your rows and crossings points/.test(help("cross").score), "Spacewalk's help: the last hit is free; hits take at most half");
-  ok(/losing the last just ends the run/.test(help("wavefront").score) && /half your ships, hits and waves points/.test(help("wavefront").score), "Wavefront's help: the last life is free; lives take at most half");
-  ok(/before your last costs/.test(help("burst").score) && /Wasted shots beyond one for each atom popped/.test(help("burst").score) && /half your atom points/.test(help("burst").score) && /wasted/.test(all("burst")), "Fission's help: the last life is free, wasted shots, the half cap");
-  ok(/wasted shots/.test(INTRO_SCORE.burst) && INTRO_SCORE.burst.length <= 90, `Fission's intro names wasted shots: ${INTRO_SCORE.burst}`);
+  ok(!/hit costs|at most half|more than half/.test(help("cross").score) && /costs a life/.test(all("cross")), "Spacewalk's help: a hit costs a life, never points (crossRev 18, 22 Dec 2026)");
+  ok(!/life lost costs|more than half/.test(help("wavefront").score) && /costs a life, never points/.test(all("wavefront")), "Wavefront's help: a hit costs a life, never points (wavRev 19, 22 Dec 2026)");
+  ok(!/life lost costs|before your last costs|half your atom points/.test(help("burst").score) && /costs a life, never points/.test(all("burst")) && /few missed beams/.test(help("burst").score), "Fission's help: a touch costs a life, never points; missed beams cost accuracy (burstRev 18, 22 Dec 2026)");
+  ok(/accuracy/.test(INTRO_SCORE.burst) && INTRO_SCORE.burst.length <= 90, `Fission's intro names accuracy: ${INTRO_SCORE.burst}`);
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12): the help states 30 perfect drops.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's skylineRev 12 refit of 27 Nov 2026): the help states 24 perfect drops.
   ok(/every perfect drop counts the same, all of it at 24 perfect drops/.test(help("skyline").score) && !/share of your drops/.test(help("skyline").score), "High Rise's help: perfect drops counted, not a share");

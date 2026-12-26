@@ -51,7 +51,11 @@ import { RevealBoards, RevealFacts, useRevealBoard, type BoardMark } from "@/com
 import { Button } from "@/design/components/Button";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
+import { ballparkLinesDealt } from "@/lib/duel/ballparkLines";
 import { ballparkBands, ballparkWideDealt } from "@/lib/duel/numberRedesign";
+import { BallparkBox, BallparkRevealLine } from "@/components/puzzles/number/ballparkLook";
+import { puzzleRoundEnd, storedScoreOutcome } from "@/lib/roundEnd/types";
+import { ballparkLine } from "@/components/puzzles/number/resultLines";
 import { RulerStage } from "./numlineRuler";
 
 /** iOS: no text selection or callout on long presses anywhere in the game. */
@@ -1025,7 +1029,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const placed = all.filter((r) => r.error !== null);
   const avg = placed.length ? placed.reduce((sum, r) => sum + r.error!, 0) / placed.length : null;
   const worst = placed.reduce<NumlineRevealRow | null>((w, r) => (!w || r.error! > w.error! ? r : w), null);
-  const bullseyes = usesStandard(puzzle) || usesNumberDepth(puzzle);
+  const bullseyes = (usesStandard(puzzle) || usesNumberDepth(puzzle)) && !ballparkLinesDealt(puzzle);
   const line = lines[index]!;
   const truthLevels = labelLevels(
     line.rows.map((r) => REVEAL_SIDE + (r.truth / NUMLINE_SCALE) * (REVEAL_W - 2 * REVEAL_SIDE)),
@@ -1038,18 +1042,26 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
     REVEAL_LABEL_W + 10,
   );
   return (
-    <div className="nl-reveal flex w-full flex-col items-center gap-3 px-1" data-number-reveal="numline">
+    <div className="nl-reveal flex w-full flex-col items-center gap-3 px-1" data-number-reveal="numline" data-ballpark-reveal={ballparkWideDealt(puzzle) ? "" : undefined}>
       <PolishStyle id="numline" css={NUMLINE_CSS} />
       <RevealFacts
         facts={[
-          { label: "Average off", value: avg === null ? "–" : `${(avg * 100).toFixed(1)}%` },
+          { label: "Average error", value: avg === null ? "–" : `${(avg * 100).toFixed(1)}%` },
           bullseyes && { label: "Bullseyes", value: <FxCountUp value={all.filter((r) => r.bull).length} /> },
           worst && worst.error !== null && !worst.bull && { label: "Worst miss", value: `${worst.item}, ${(worst.error * 100).toFixed(1)}%`, tone: worst.close ? undefined : "miss" },
         ]}
       />
       <RevealBoards noun="Line" marks={marks} index={index} onIndex={setIndex}>
-        <div ref={drawing} className="w-full" key={index}>
-        <Line
+        <div ref={drawing} className="flex w-full justify-center" key={index}>
+        {ballparkWideDealt(puzzle) ? (
+          <BallparkRevealLine
+            rows={line.rows.map((r) => ({ truth: r.truth / NUMLINE_SCALE, you: r.placement === null ? null : r.placement / NUMLINE_SCALE, close: r.close, bull: r.bull }))}
+            ends={[fmt(line.stage.lo), fmt(line.stage.hi)]}
+            trueLevels={truthLevels}
+            pinLevels={pinLevels}
+            x={(share) => REVEAL_SIDE + share * (REVEAL_W - 2 * REVEAL_SIDE)}
+          />
+        ) : <Line
           stage={line.stage}
           width={REVEAL_W}
           height={REVEAL_H}
@@ -1087,7 +1099,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
               })}
             </>
           )}
-        </Line>
+        </Line>}
         </div>
         <p className="nl-reveal-key"><span className="nl-key-true">●</span> true spot <span className="nl-key-yours">●</span> your marker</p>
         <ol className="nl-reveal-rows">
@@ -1122,4 +1134,5 @@ export const numlinePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ outcome: storedScoreOutcome, finishMs: { win: 3500, loss: 3500 }, Box: BallparkBox, line: ballparkLine }),
 };

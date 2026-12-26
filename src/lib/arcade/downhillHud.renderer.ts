@@ -1,7 +1,7 @@
 /**
  * Downhill's HUD over the world (display only): Joe's signed-off gallery (#724, round 5), drawn the same over the 3D view
  * and the 2D renderer. In world units (the sim's 390 × 720 box; the caller scales to the screen):
- *  - the slim strip at the top: GATES n/24 and GOLD n/10 pills at the left, the speed in KM/H at the right (the TILT
+ *  - the slim strip at the top: GATES n/24 and GOLD n/10 pills (downhillRev 2: the adjusted TIME) at the left, the speed in KM/H at the right (the TILT
  *    button is the stage's own, beside it); the score is the app's frame's;
  *  - the lean bar above the bottom: the drag's lean as a gold dot on a slim track;
  *  - one hint chip under the strip while it helps (how to lean, push, tuck), and the gallery's gesture ghost under him
@@ -11,7 +11,8 @@
  *    TUCK, MISSED, POLE, FENCE), and the finishes' words (UNDER PAR on its dark plate, TIME in red).
  * Every word comes from the sim's state and its moments (pops), so a replay shows the same HUD.
  */
-import { downhillBeat, DH_BEAT, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_LEAN_MAX, type DownhillState } from "./downhill";
+import { downhillBeat, downhillClock, downhillRace, downhillTime, downhillWorld, DH_BEAT, DH_GOLD, DH_GOLD_EACH, DH_LEAN_MAX, DOWNHILL_REV, type DownhillState } from "./downhill";
+import { downhillBestShown, downhillGap, downhillSplitGaps } from "./downhillBest";
 
 export const DH_HUD_W = 390;
 export const DH_HUD_H = 720;
@@ -65,9 +66,12 @@ function spaced(ctx: CanvasRenderingContext2D, s: string, size: number, weight: 
   return ctx.measureText(s).width;
 }
 
+/** The strip's small words, world px: 10 px on a 375 x 667 phone, where the HUD is drawn at 0.83. */
+const SMALL = 12.2;
+
 /** One strip pill: a small label and a bold value, in either order. Returns its width. */
 function stripPill(ctx: CanvasRenderingContext2D, x: number, y: number, label: string, value: string, valueColour: string, labelFirst: boolean, right = false): number {
-  const lw = spaced(ctx, label, 11, 700, 0.66);
+  const lw = spaced(ctx, label, SMALL, 700, 0.66);
   const vw = spaced(ctx, value, 14, 800, 0);
   const w = 10 + lw + 5 + vw + 10;
   const x0 = right ? x - w : x;
@@ -75,7 +79,7 @@ function stripPill(ctx: CanvasRenderingContext2D, x: number, y: number, label: s
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "left";
   const base = y + 17.5;
-  const parts: [string, number, number, string, number][] = labelFirst ? [[label, 11, 700, DIM, 0.66], [value, 14, 800, valueColour, 0]] : [[value, 14, 800, valueColour, 0], [label, 11, 700, DIM, 0.66]];
+  const parts: [string, number, number, string, number][] = labelFirst ? [[label, SMALL, 700, DIM, 0.66], [value, 14, 800, valueColour, 0]] : [[value, 14, 800, valueColour, 0], [label, SMALL, 700, DIM, 0.66]];
   let cx = x0 + 10;
   for (const [s, size, weight, colour, sp] of parts) {
     const w2 = spaced(ctx, s, size, weight, sp);
@@ -257,7 +261,7 @@ export function downhillHint(s: Readonly<DownhillState>): string | null {
   if (carve && s.tick - carve.t < 50) return "MID-CARVE: NO PUSH";
   if (s.tuck) {
     const t = lastPop([11]);
-    if (t && s.tick - t.t < 90) return "SLIDE TO LEAN · TUCK ENDS";
+    if (t && s.tick - t.t < 90) return s.rev >= DOWNHILL_REV ? "LEAN GENTLY · TUCK HOLDS" : "SLIDE TO LEAN · TUCK ENDS";
     return null;
   }
   if (s.flat > 0 && s.pushes + s.halfPushes < 3) return "SWIPE DOWN AS THE RINGS MEET";
@@ -284,7 +288,7 @@ function moments(ctx: CanvasRenderingContext2D, s: Readonly<DownhillState>, proj
       }
       case 2: {
         const q = at(2.4);
-        if (q) juice(ctx, "MISSED", q.x, q.y, fade, "bad");
+        if (q) juice(ctx, downhillRace(s.rev) ? `MISSED +${downhillWorld(s.rev).missTicks / 60} s` : "MISSED", q.x, q.y, fade, "bad");
         break;
       }
       case 3: {
@@ -325,13 +329,28 @@ function moments(ctx: CanvasRenderingContext2D, s: Readonly<DownhillState>, proj
   if (mine && head) juice(ctx, mine.text, head.x, head.y - 34, mine.alpha, mine.kind);
 }
 
+/**
+ * downhillRev 2: the split's line for two seconds after a split's gate: the adjusted time there, against this device's
+ * best at the level (its own gap to its course's par), or against par with none kept.
+ */
+export function splitLine(s: Readonly<DownhillState>): string | null {
+  if (s.ended || !s.splits?.length) return null;
+  const at = [...s.pops].reverse().find((p) => p.k === 12);
+  if (!at || s.tick - at.t > 120) return null;
+  const n = s.splits.length;
+  const gap = downhillSplitGaps(s)[n - 1]!;
+  const best = downhillBestShown(s.level, s.rev)?.splits[n - 1];
+  return `SPLIT ${n} ${downhillClock(s.splits[n - 1]!)} · ${best === undefined ? `${downhillGap(gap)} ON PAR` : `${downhillGap(gap - best)} ON BEST`}`;
+}
+
 /** The whole HUD, in world units. `head` is where his head is drawn (for the words over him). */
 export function drawDownhillHud(ctx: CanvasRenderingContext2D, s: Readonly<DownhillState>, project: HudProject, head: { x: number; y: number } | null, finish: HudFinish | null): void {
   // The strip.
   // The gallery's strip: GATES in white (a missed gate says MISSED over him), GOLD in gold.
-  stripPill(ctx, 10, 8, "GATES", `${s.passed}/${DH_GATES}`, TEXT, true);
-  const gw = spaced(ctx, "GATES", 11, 700, 0.66) + spaced(ctx, `${s.passed}/${DH_GATES}`, 14, 800, 0) + 25;
-  stripPill(ctx, 10 + Math.max(gw, 96) + 8, 8, "GOLD", `${s.gold}/${DH_GOLD}`, GOLD, true);
+  stripPill(ctx, 10, 8, "GATES", `${s.passed}/${s.plan.gates.length}`, TEXT, true);
+  const gw = spaced(ctx, "GATES", SMALL, 700, 0.66) + spaced(ctx, `${s.passed}/${s.plan.gates.length}`, 14, 800, 0) + 25;
+  if (downhillRace(s.rev)) stripPill(ctx, 10 + Math.max(gw, 96) + 8, 8, "TIME", downhillClock(downhillTime(s)), s.missed ? BAD : TEXT, true);
+  else stripPill(ctx, 10 + Math.max(gw, 96) + 8, 8, "GOLD", `${s.gold}/${DH_GOLD}`, GOLD, true);
   const kmh = Math.round((s.vy * 54) / 1280);
   stripPill(ctx, DH_HUD_W - DH_HUD_TILT_W - 6, 8, "KM/H", String(kmh), TEXT, false, true);
   // The lean bar.
@@ -352,7 +371,9 @@ export function drawDownhillHud(ctx: CanvasRenderingContext2D, s: Readonly<Downh
     ctx.lineWidth = 1;
     ctx.stroke();
   }
-  const hint = downhillHint(s);
+  const split = splitLine(s);
+  const hint = split ? null : downhillHint(s);
+  if (split) hintChip(ctx, split);
   if (hint) hintChip(ctx, hint);
   drawDownhillGhost(ctx, s, hint);
   moments(ctx, s, project, head);

@@ -936,6 +936,11 @@ export function withClayOverlayOnly(draw: () => void): void {
   }
 }
 
+function birdNear(state: ClayState, i: number): boolean {
+  const reach = 40 * 256;
+  return (state.birdStatus ?? []).some((st, b) => st === CLAY_BIRD_FLYING && Math.abs(state.birdX![b]! - state.x[i]!) < reach && Math.abs(state.birdY![b]! - state.y[i]!) < reach);
+}
+
 export function drawClayArt(ctx: CanvasRenderingContext2D, state: ClayState, size: CanvasSize): void {
   // clayRev 6: the taller sky (the original 400 otherwise).
   const worldH = clayWorldH(state);
@@ -993,7 +998,8 @@ export function drawClayArt(ctx: CanvasRenderingContext2D, state: ClayState, siz
   for (let i = 0; i < state.status.length; i++) {
     const st = state.status[i];
     if (st === CLAY_FLYING) {
-      if (overlayOnly) continue;
+      // Over the 3D view the birds are on top; clayRev 14 draws a clay again where one crosses it, since it is in front.
+      if (overlayOnly && !(state.ag && birdNear(state, i))) continue;
       const vy = state.vy[i]! + clayGravity(state) * ahead;
       const cx = (state.x[i]! + state.schedule.vx[i]! * ahead) / 256;
       const cy = (state.y[i]! + vy * ahead) / 256;

@@ -51,6 +51,6 @@ export const STRIKEOUT_LEVELS: GameLevels | null = {
 /** One plain line per level beyond Normal: what changes (the game page, the intro and the help say it). */
 export const STRIKEOUT_LEVEL_ABOUT: Partial<Record<Exclude<Level, "normal">, string>> = {
   easy: "Four starting letters on every word, four vowel guesses, 14 strikes and 120 seconds.",
-  hard: "One starting letter a word and two vowel guesses a word.",
-  expert: "No starting letters, two vowel guesses, 70 seconds; the bonus keeps 10 while 2 strikes are left.",
+  hard: "Only the first letter shows, two words open alike, and two vowel guesses a word.",
+  expert: "Only the first letter shows, every word has close look-alikes, and 70 seconds.",
 };

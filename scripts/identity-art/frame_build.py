@@ -418,7 +418,7 @@ def render(item, samples):
 
 def webp(img, quality):
     buf = io.BytesIO()
-    img.save(buf, "WEBP", quality=quality, method=6)
+    img.save(buf, "WEBP", quality=img.info.get("webp_quality", quality), method=6)
     return buf.getvalue()
 
 

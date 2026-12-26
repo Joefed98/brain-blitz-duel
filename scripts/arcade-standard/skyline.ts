@@ -13,7 +13,9 @@ import {
   skylineStdParts,
   SKYLINE_KIND_GOLD,
   SKYLINE_KIND_NORMAL,
+  SKY15,
   SKYLINE_REV_LIFT,
+  SKYLINE_REV_PAIRS,
   SKYLINE_REV_STD,
   SKYLINE_SPECIAL_FROM,
   SKYLINE_V9_FULL_AT,
@@ -40,14 +42,26 @@ function runLives(over: Partial<SkylineState>): SkylineState {
 
 const points = (s: SkylineState, key: string) => skylineStdParts(s)!.find((p) => p.key === key)!.points;
 
+/** skylineRev 15 (22 Dec 2026, the planned pairs): the dealt stamp's states, from its own init. */
+const pairsGame = skylineGameFor(SKYLINE_REV_PAIRS);
+function runPairs(over: Partial<SkylineState>): SkylineState {
+  return { ...pairsGame.init(SEED), acted: 1, ...over };
+}
+
 export const stdCase: StdCase = {
-  game: skylineFloorsGame, // Changed with Joe's approval, 23 Nov 2026 (D5's skylineRev 12)
-  fullAt: SKYLINE_V12_FLOORS_FULL_AT, // Changed with Joe's approval, 23 Nov 2026 (D5's skylineRev 12)
-  perfect: () => runLives({ placed: 80, perfects: 80, bestStreak: 80, golds: SKYLINE_V9_GOLD_COUNT }),
-  idle: () => runLives({}),
-  core: (value) => runLives({ placed: value }),
+  game: pairsGame,
+  fullAt: SKY15.floors,
+  perfect: () => runPairs({ placed: SKY15.floors, perfects: SKY15.floors }),
+  idle: () => runPairs({}),
+  core: (value) => runPairs({ placed: value }),
   older: () => skylineGameFor(SKYLINE_REV_LIFT).init(SEED),
   extra(ok) {
+    // skylineRev 15: the floors are the whole score, whatever else happened.
+    ok(skylineStdParts(runPairs({ placed: 17 }))!.length === 1 && points(runPairs({ placed: 17 }), "core") === 85, "rev 15: 17 floors → 85, the only part");
+    ok(pairsGame.score(runPairs({ placed: 17, perfects: 17, bestStreak: 17, livesLost: 2 })) === 85, "rev 15: perfect drops and lives lost score nothing");
+    // skylineRev 12's floors line, as dealt before.
+    ok(points(runLives({ placed: SKYLINE_V12_FLOORS_FULL_AT }), "core") === 140 && points(runLives({ placed: SKYLINE_V12_FLOORS_FULL_AT - 1 }), "core") < 140, "rev 12: floors full at its line, not before");
+    ok(skylineFloorsGame.score(runLives({ placed: 80, perfects: 80, bestStreak: 80, golds: SKYLINE_V9_GOLD_COUNT })) === 200, "rev 12: a full run is 200");
     ok(skylineGameFor(SKYLINE_REV_STD) === skylineStdGame, "skylineGameFor(9) is the standard game");
     ok(skylineStdGame.init(SEED).expandRev === SKYLINE_REV_STD, "a rev-9 state carries expandRev 9");
 

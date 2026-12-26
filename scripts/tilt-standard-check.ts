@@ -48,7 +48,8 @@ import {
   TILT_X_CELL,
   TILT_X_H,
   TILT_X_W,
-  type TiltState, TILT_REV_LEAN } from "../src/lib/arcade/tilt";
+  type TiltState, TILT_REV_LEAN, TILT_REV_PLATES } from "../src/lib/arcade/tilt";
+import { TILT_V15_BAND_CURVE } from "../src/lib/arcade/tiltPlates";
 import { replayTiltRun } from "../src/lib/duel/tilt";
 import { TILT_BANK } from "../src/lib/duel/tiltBank.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
@@ -143,7 +144,8 @@ section("tiltRev 10 runs; the oracle's are 200");
   ok(STANDARD.parts.reduce((t, p) => t + p.max, 0) === 200 && STANDARD.stamp === TILT_REV_STD && STANDARD.stampKey === "tiltRev", "STANDARD: parts sum to 200 on tiltRev 10");
   // Changed with Joe's approval, 23 Nov 2026 (D6): LIVE_BANDS and the standard entry name the dealt tiltRev 13 (tiltRev 12's first three mazes, on tiltRev 11's core line).
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14).
-  ok(entry.rev === TILT_REV_LEAN && entry.field === "tiltRev", "the arcade-standard entry names the dealt tiltRev 14 since 18 Dec 2026 (tiltRev 13 since D6, 12 from 3 Nov 2026, 11 before it)");
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
+  ok(entry.rev === TILT_REV_PLATES && entry.field === "tiltRev", "the arcade-standard entry names the dealt tiltRev 15 since 22 Dec 2026 (14 since 18 Dec 2026; tiltRev 13 since D6, 12 from 3 Nov 2026, 11 before it)");
   console.log(`  ${runs.length} runs; perfect() in ${Date.now() - t0} ms`);
 }
 
@@ -244,7 +246,8 @@ section("the help, intro, reveal and demo");
   // Since 3 Nov 2026 the help, intro, LIVE_BANDS and demo name the dealt tiltRev 11 (tilt-rev11-check proves their words).
   const live = LIVE_BANDS.tilt as { field: string; rev: number; curve: unknown };
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14).
-  ok(live.field === "tiltRev" && live.rev === TILT_REV_LEAN && live.curve === TILT_V11_BAND_CURVE, "LIVE_BANDS: the dealt tiltRev 14 on tiltRev 11's core line (tiltRev 10, 11, then 12, before)");
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
+  ok(live.field === "tiltRev" && live.rev === TILT_REV_PLATES && live.curve === TILT_V15_BAND_CURVE, "LIVE_BANDS: the dealt tiltRev 15 on its own core line (tiltRev 10, 11, then 12, before)");
   ok(roundMaxFor("tilt") === 200, "Tilt's round maximum stays 200");
   const help = PUZZLE_INSTRUCTIONS.tilt.score;
   ok(!/quick star|skill/i.test(help) && !/gold star/i.test(help), "the help names no quick stars, skill pay or (tiltRev 11) gold stars");
@@ -261,7 +264,8 @@ section("the help, intro, reveal and demo");
   ok(rv.outcome === "finish" && rv.lines.join(" ").includes("all 4 mazes +10 · speed +20") && rv.lines.join(" ").includes("Gold stars 3 / 3 +30"), `the perfect reveal: ${rv.lines.join(" | ")}`);
   const demos = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14).
-  ok(/tiltRev !== TILT_REV_LEAN\) return null/.test(demos), "the intro demo stays stopped until one is recorded on the dealt stamp (tiltRev 14 since 18 Dec 2026; 13 since D6)"); // Changed with Joe's approval, 23 Nov 2026
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
+  ok(/tiltRev !== TILT_REV_PLATES\) return null/.test(demos), "the intro demo stays stopped until one is recorded on the dealt stamp (tiltRev 15; 14 since 18 Dec 2026; 13 since D6)"); // Changed with Joe's approval, 23 Nov 2026
   ok(TILT_REV_STD === TILT_REV_LIFT + 1, "tiltRev 10 is one above the live stamp it replaces");
 }
 

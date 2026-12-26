@@ -60,7 +60,7 @@ export function nearMissInfo(
       // swingRev 15+ (the swinging course, ~790 m) scores by stretches, not metres.
       // swingRev 17: none (the Action overhaul, 15 Nov 2026): the course line already says "44 of 51 stretches", the
       // one count the HUD shows; a second "7 stretches left to clear" beside "85 % of the course" read as two counts.
-      if ((number("swingRev") ?? 0) >= 17) return null;
+      if ((number("swingRev") ?? 0) >= 17) return null; // (21, the race, too: its share of the course and its time say it.)
       if ((number("swingRev") ?? 0) >= 15) {
         const sections = number("sections"),
           total = number("sectionTotal");
@@ -116,8 +116,10 @@ export function nearMissInfo(
       return info(`${left} word point${left === 1 ? "" : "s"} short of ${roundMaxFor("wordfall")}`, left, par, true);
     }
     case "tendrop":
-      return remaining("cleared", 10, "target", "clear");
+      return remaining("cleared", number("targets") ?? 10, "target", "clear");
     case "wavefront":
+      // wavRev 19: all five waves cleared leaves the mothership, whose hits are its level's.
+      if (extra["mothershipOf"] !== undefined && number("wavesCleared") === 5) return remaining("mothership", number("mothershipOf"), "mothership hit", "land");
       // wavRev 2: all five waves cleared leaves the boss.
       if (extra["wavRev"] !== undefined && number("wavesCleared") === 5) return extra["bossKilled"] ? null : remaining("bossHits", 36, "boss hit", "land");
       return remaining("wavesCleared", 5, "wave", "clear");
@@ -131,7 +133,7 @@ export function nearMissInfo(
       // clayRev 4's empty shots and their cost show only in their own reveal rows (storedCostRows).
       return remaining("hits", number("total"), "clay", "hit");
     case "bullseye":
-      return extra["finished"] === true ? null : remaining("arrows", 10, "dart", "throw");
+      return extra["finished"] === true ? null : (number("bullRev") ?? 0) >= 10 ? remaining("arrows", 10, "arrow", "shoot") : remaining("arrows", 10, "dart", "throw");
     case "breaker": {
       // brkRev 11+ (the standard): every brick the wall dealt, gold included.
       const all = number("bricksAll"),
@@ -145,6 +147,9 @@ export function nearMissInfo(
       return remaining("solved", 4, "puzzle", "solve");
     case "checkout": {
       const solved = number("solved");
+      // checkoutRev 5: targets, as many as the round has.
+      const targets = number("targets");
+      if (targets !== null) return remaining("solved", targets, "target", "check out");
       return solved !== null && solved >= 0 && solved < 5
         ? info(`${5 - solved} board${5 - solved === 1 ? "" : "s"} short of all five`, 5 - solved, 5)
         : null;
@@ -156,6 +161,9 @@ export function nearMissInfo(
       // reef less the larger of its net shrink and a quarter of the bubbles burst or dropped (bubStdCleared,
       // BUB_V9_CREDIT_PER 4). 4 Dec 2026: "88 bubbles left to clear" beside "8 of 86 bubbles", the reef having grown.
       const start = number("startCount");
+      // bubbleRev 16 (coral roots): the reef's own bubbles still up, as the sim counts them.
+      const reefLeft = number("reefLeft");
+      if (reefLeft !== null) return extra["cleared"] !== true && reefLeft > 0 ? info(`${reefLeft} bubble${reefLeft === 1 ? "" : "s"} left to clear`, reefLeft, start) : null;
       if (extra["chests"] !== undefined && start !== null && start > 0) {
         const net = Math.max(0, Math.min(start, start - (number("bubblesLeft") ?? start)));
         const burst = Math.max(0, Math.min(start, Math.floor(((number("popped") ?? 0) + (number("dropped") ?? 0)) / 4)));

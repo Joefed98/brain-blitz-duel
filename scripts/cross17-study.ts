@@ -8,6 +8,7 @@ import {
   crossFlowScore,
 } from "../src/lib/arcade/cross";
 import { encodeCrossRun, replayCrossRun } from "../src/lib/duel/cross";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { retroSeeds } from "../src/lib/duel/retroDeals.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { Human, HUMAN_LIMITS } from "./arcade-skill-bands/human";
@@ -18,7 +19,7 @@ import { dealAt } from "./level-tune";
 const noise = Number(process.argv[2] ?? 0);
 for (const level of ALL_LEVELS) {
   const game = crossGameFor(17, level);
-  const puzzle = dealAt("cross", level, 0);
+  const puzzle = withDealOptions({ pins: ["crossPreCargo"] }, () => dealAt("cross", level, 0));
   assert(puzzle.type === "cross" && puzzle.crossRev === 17);
   for (const skill of ["weak", "average", "good", "great", "near", "elite", "perfect"] as const) {
     if (noise && skill === "perfect") continue;

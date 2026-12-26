@@ -18,22 +18,25 @@ import { isSeat } from "@/lib/duel/seatKey";
 import { roomRoundCount } from "@/lib/duel/selection";
 import { levelFact, readRoomSettings, roomSettingsUnlocked, settingsFacts, type RoomSettings } from "@/lib/duel/roomSettings";
 import { formatFact } from "@/lib/duel/roomFormats/format";
+import { prefersReducedMotion } from "@/lib/motion";
 
 import { ChargeMeter } from "@/components/fx/ChargeMeter";
 import { useCelebrationsOn } from "@/components/fx/useCelebration";
 
-import { Dots, WaitingLine } from "./Dots";
+import { WaitingLine } from "./Dots";
 import { PlayerBadge } from "./PlayerBadge";
 import { PLAYER_ICON_ART } from "./playerIcons";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { RoomFooter, RoomMenu } from "./RoomFooter";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { ReportSheet } from "./ReportSheet";
+import { StartBolt } from "./LobbyParts";
+import { isCompactRoom } from "./Standings";
 import { RoomPlate, useRoomNameplate } from "./RoomPlayer";
 import type { ReportReason } from "@/lib/safety/reports";
 import { scoringLabel, type ScoringMode } from "@/lib/duel/scoringMode";
-import { Button, Icon, Panel } from "@/design/components";
-import { MetaChips } from "@/components/app/MetaChips";
+import { Button, Icon, LoadingLine, LoadingMark, Panel } from "@/design/components";
+import { FitText } from "@/components/app/FitText";
 
 interface RoomLobbyProps {
   /** The room's stored settings (duels.selected_categories: roomSettings.ts, or an older room's categories). */
@@ -45,6 +48,8 @@ interface RoomLobbyProps {
   /** True once the room row has the scoring column: the summary names it and the sheet offers it. */
   scoringChoice?: boolean;
 
+  /** The invite moment: the host still alone, so the settings are one row and the waiting line a row of its own. */
+  inviting?: boolean;
   players: DuelPlayerRow[];
   hostUserId: string | null;
   meUserId: string | null;
@@ -60,7 +65,7 @@ interface RoomLobbyProps {
   onDisband?: () => void;
   /** Guests only: leave the lobby (the caller confirms first). */
   onLeave?: () => void;
-  tournamentHistory: { winner: string; date: string; forfeit?: boolean }[];
+  tournamentHistory: { winner: string; date: string; forfeit?: boolean; drawn?: string[] }[];
   /** Everyone's colour and icon (resolvePlayerLooks over every row, left players included). */
   looks: PlayerLooks;
   /** Every player row in the room, left players included (who holds which colour). */
@@ -203,6 +208,9 @@ export function LookPicker({
   );
 }
 
+/** A drawn game's line in the room's history: "Sam and Jo drew", "Sam, Jo and Mia drew". */
+const drawnLine = (names: readonly string[]) => `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} drew`;
+
 /**
  * The room's settings as the lobby shows them. A room saved with settings plays its own count; an older room
  * (no settings saved yet) still deals by its categories, roomRoundCount(categories) rounds, until the host saves.
@@ -215,6 +223,7 @@ function lobbySettings(stored: unknown): RoomSettings {
 
 /** The waiting room for two to sixteen players. */
 export function RoomLobby({
+  inviting = false,
   players,
   storedSettings,
   onSettingsChange,
@@ -239,6 +248,8 @@ export function RoomLobby({
   const plateOf = useRoomNameplate();
   const canStart = players.length >= MIN_PLAYERS;
   const celebrate = useCelebrationsOn();
+  // A big room's lobby (11 and up): two columns, and the settings share the count's row (LobbyParts.tsx).
+  const compact = isCompactRoom(players.length);
   const playersNeeded = MIN_PLAYERS - players.length;
   const hostName = players.find((player) => isSeat(player, hostUserId))?.display_name;
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -262,7 +273,7 @@ export function RoomLobby({
   const pickerRef = useRef<HTMLDivElement>(null);
   // The wheel opens under the two-column grid: bring it into view (16 players fill the screen above it).
   useEffect(() => {
-    if (picking) pickerRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (picking) pickerRef.current?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [picking]);
   /** My choice while it is on its way to the server (shown at once). */
   const [pending, setPending] = useState<Partial<PlayerLook> | null>(null);
@@ -295,47 +306,86 @@ export function RoomLobby({
     return () => window.clearTimeout(timer);
   }, [pending, storedLook?.colour, storedLook?.icon]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [roundsFact, picksFact, timeFact] = settingsFacts(settings);
+  const settingsLine = `${picksFact}, ${roundsFact}`;
+  // The rest of the settings, one quiet line: the room's length, and its level, format and scoring where they show.
+  const extras = (
+    <div className="rl-extras">
+      <p className="rs-summary">{timeFact.charAt(0).toUpperCase() + timeFact.slice(1)}</p>
+      {/* The room's level (difficulty framework): shown only when it isn't Normal. */}
+      {levelFact(settings) ? (
+        <p data-room-level-summary={settings.level} className="rs-summary">
+          Difficulty: {levelFact(settings)}
+        </p>
+      ) : null}
+      {/* The room's format (stage 9): shown only for Knockout or extras, which only exist while formats are on. */}
+      {formatFact(settings.format) ? (
+        <p data-room-format-summary className="rs-summary">
+          Format: {formatFact(settings.format)}
+        </p>
+      ) : null}
+      {scoringChoice ? (
+        <p data-room-scoring={scoringShown} className="rs-summary">
+          Scoring: {scoringLabel(scoringShown)}
+          {scoringShown === "placings" ? ", points by place each round" : null}
+        </p>
+      ) : null}
+    </div>
+  );
+
   const removingPlayer = removing === null ? null : players.find((p) => p.player_slot === removing) ?? null;
 
   return (
-    <div className="flex w-full flex-1 flex-col gap-5 text-left">
-      {/* Under the room code: the room's settings in one line for everyone, the host's Room settings button. */}
-      <section aria-label="Room settings" className="-mt-2 flex flex-col items-start gap-2.5">
-        <MetaChips data-room-summary facts={settingsFacts(settings)} />
-        {/* The room's level (difficulty framework): shown only when it isn't Normal. */}
-        {levelFact(settings) ? (
-          <p data-room-level-summary={settings.level} className="rs-summary -mt-2">
-            Difficulty: {levelFact(settings)}
-          </p>
-        ) : null}
-        {/* The room's format (stage 9): shown only for Knockout or extras, which only exist while formats are on. */}
-        {formatFact(settings.format) ? (
-          <p data-room-format-summary className="rs-summary -mt-2">
-            Format: {formatFact(settings.format)}
-          </p>
-        ) : null}
-        {scoringChoice ? (
-          <p data-room-scoring={scoringShown} className="rs-summary -mt-2">
-            Scoring: {scoringLabel(scoringShown)}
-            {scoringShown === "placings" ? ", points by place each round" : null}
-          </p>
-        ) : null}
-        {canEditSettings ? (
-          <Button
-            variant="secondary"
-            data-room-settings
-            disabled={dealing}
-            onClick={() => setSettingsOpen(true)}
-          >
-            Room settings
-          </Button>
-        ) : null}
+    <div className={inviting ? "flex w-full flex-1 flex-col gap-5 text-left" : "rl-lobby"} data-inviting={inviting ? "" : undefined} data-lobby={compact ? "compact" : "rows"}>
+      {/* Under the room code: the room's settings in one line for everyone; the host's opens Room settings. */}
+      {inviting && canEditSettings ? (
+        <button type="button" className="jz-lit rs-invite-row press" data-room-settings disabled={dealing} onClick={() => setSettingsOpen(true)}>
+          <span className="cp-row-icon">
+            <Icon name="filter" size={20} />
+          </span>
+          <span className="cp-row-text">
+            <span className="cp-row-title">Room settings</span>
+            <span className="cp-row-sub" data-room-summary data-wrap-ok="">
+              {[settingsFacts(settings)[1], settingsFacts(settings)[0], levelFact(settings), formatFact(settings.format), scoringChoice && scoringShown === "placings" ? scoringLabel(scoringShown) : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </span>
+          <Icon name="chevron-right" size={20} />
+        </button>
+      ) : (
+      <section aria-label="Room settings" className="rl-settings">
+        <div className="rl-settings-row" data-long={!compact && settingsLine.length > 28 ? "" : undefined}>
+          <div className="rl-settings-text">
+            <h2 className={compact ? "sr-only" : "rl-h2"}>Room settings</h2>
+            {compact ? null : extras}
+          </div>
+          {canEditSettings ? (
+            <button
+              type="button"
+              data-room-settings
+              data-room-summary
+              aria-label={`Room settings: ${settingsLine}`}
+              disabled={dealing}
+              onClick={() => setSettingsOpen(true)}
+              className="rl-settings-open press"
+            >
+              <Icon name="settings" size={24} />
+              <FitText className="min-w-0">{settingsLine}</FitText>
+            </button>
+          ) : (
+            <p data-room-summary className="rl-settings-line">
+              {settingsLine}
+            </p>
+          )}
+        </div>
       </section>
+      )}
 
-      <section aria-label="Players" className="flex flex-col gap-2">
-        {/* "Players" with "n of 16", then the neutral meter (the charge meter with celebrations on). */}
+      <section aria-label="Players" className="rl-players">
+        {/* "Players" with "n of 16", then the strip of sixteen (the charge meter with celebrations on). */}
         <div className="rs-head">
-          <h2 className="jz-section-title">Players</h2>
+          <h2 className={compact ? "sr-only" : "jz-section-title"}>Players</h2>
           <span className="rs-meta">
             {players.length} of {MAX_PLAYERS}
           </span>
@@ -347,21 +397,23 @@ export function RoomLobby({
             <span style={{ width: `${(players.length / MAX_PLAYERS) * 100}%` }} />
           </div>
         )}
-        {/* Two columns (31 Oct 2026, rooms of 16): one chip per player, badge (initial or icon) beside the name. My
-            own chip opens the colour wheel for this room, under the grid. */}
+        {compact ? extras : null}
+        {/* One row per player in the order they joined; two columns from 11 players. My own row (gold) opens the colour
+            wheel for this room, under the list. */}
         <ul className="rs-grid" data-lobby-grid>
           {players.map((player) => {
             const isMe = isSeat(player, meUserId);
             const look = lookFor(player.player_slot);
             const you = look ? PLAYER_COLOURS[look.colour]?.hex : undefined;
             const isHostRow = isSeat(player, hostUserId);
-            const sub = isMe
-              ? "You"
-              : player.muted_by_host
-                ? "Chat muted"
-                : isHostRow
-                  ? "Host"
-                  : null;
+            const plate = plateOf(player.player_slot, player.display_name, look);
+            // One line under the name: "You, host", "Host", "Chat muted"; a guest's (no account) says so too.
+            const facts = [
+              isMe ? "You" : null,
+              !isMe && player.muted_by_host ? "Chat muted" : isHostRow ? "Host" : null,
+              plate.kind === "plain" ? "Guest" : null,
+            ].filter((fact) => fact !== null);
+            const sub = facts.map((fact, i) => (i ? fact.toLowerCase() : fact)).join(", ");
             // One identity everywhere (13 Nov 2026): the player's shared nameplate strip (their card, or a guest's
             // colour and initial), in the name's place; the chip's tap is unchanged (my look, or another player's
             // card with the report reasons under it).
@@ -370,11 +422,11 @@ export function RoomLobby({
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="rs-name rs-plate">
                     {/* The cell says "You" under the name, so the chip adds no "(you)" (6 Dec 2026: it squeezed the name in a desktop cell). */}
-                    <RoomPlate player={plateOf(player.player_slot, player.display_name, look)} size={28} you={isMe} youNote={false} />
+                    <RoomPlate player={plate} compact size={compact ? 32 : 48} you={isMe} youNote={false} />
                   </span>
                   {sub ? (
                     <span className="rs-sub jz-text-caption leading-tight" data-wrap-ok="" data-host-label={isHostRow && !isMe ? "" : undefined}>
-                      {isMe && isHostRow ? "You, host" : sub}
+                      {sub}
                     </span>
                   ) : null}
                 </span>
@@ -400,7 +452,7 @@ export function RoomLobby({
                     {nameLine}
                     {/* Phase 2 step 3: a plain "Change" with a chevron in place of the ▾ glyph. */}
                     <span aria-hidden="true" className="rs-change" data-look-change>
-                      Change
+                      {compact ? null : <span className="rl-change-word">Change</span>}
                       <Icon name="chevron-down" size={18} className={picking ? "rotate-180" : ""} />
                     </span>
                   </button>
@@ -454,8 +506,18 @@ export function RoomLobby({
             {lookError}
           </p>
         ) : null}
-        {isHost && !canStart ? (
-          <p className="jz-text-caption leading-snug jz-em-detail">Send the link to friends. Start when everyone’s in.{/* design-lint-ignore: styles unchanged, curly quotes only (F4) */}</p>
+        {inviting ? (
+          <div className="jz-lit rs-invite-row" data-lobby-waiting role="status">
+            <span className="cp-row-icon">
+              <Icon name="friends" size={20} />
+            </span>
+            <span className="cp-row-text">
+              <span className="cp-row-title">Waiting for friends</span>
+              <span className="cp-row-sub">{playersNeeded === 1 ? "One more player to start" : `${playersNeeded} more players to start`}</span>
+            </span>
+          </div>
+        ) : isHost && !canStart ? (
+          <p className="rs-sub">Send the link to friends. Start when everyone’s in.</p>
         ) : null}
       </section>
 
@@ -467,7 +529,7 @@ export function RoomLobby({
             .reverse()
             .map((entry, index) => (
               <p key={`${entry.date}-${index}`} className="jz-text-caption jz-em-detail">
-                {entry.winner} won{entry.forfeit ? " (others left)" : ""},{" "}
+                {entry.drawn ? drawnLine(entry.drawn) : `${entry.winner} won`}{entry.forfeit ? " (others left)" : ""},{" "}
                 {new Date(entry.date).toLocaleDateString()}
               </p>
             ))}
@@ -511,7 +573,7 @@ export function RoomLobby({
       {/* The room footer: the chat button, then Start game (gold) or the waiting line. Disband and Leave
           are in the header's "⋯" menu. */}
       <RoomFooter className="mt-auto">
-        {isHost ? (
+        {inviting ? null : isHost ? (
           canStart || starting || dealing ? (
             <Button
               variant="gold"
@@ -522,15 +584,18 @@ export function RoomLobby({
               {dealing ? (
                 <>
                   <span>Dealing</span>
-                  <Dots className="bg-primary-foreground" />
+                  <LoadingMark />
                 </>
               ) : starting ? (
                 <>
                   <span>Starting</span>
-                  <Dots className="bg-primary-foreground" />
+                  <LoadingMark />
                 </>
               ) : (
-                "Start game"
+                <>
+                  <StartBolt />
+                  <span>Start game</span>
+                </>
               )}
             </Button>
           ) : (
@@ -540,10 +605,11 @@ export function RoomLobby({
             </p>
           )
         ) : (
-          <WaitingLine
-            className="rs-status"
-            label={dealing ? "Dealing" : hostName ? `Waiting for ${hostName} (host) to start` : "Waiting for the host to start"}
-          />
+dealing ? (
+            <LoadingLine className="rs-status" label="Dealing" size={24} />
+          ) : (
+            <WaitingLine className="rs-status" label={hostName ? `Waiting for ${hostName} (host) to start` : "Waiting for the host to start"} />
+          )
         )}
       </RoomFooter>
     </div>

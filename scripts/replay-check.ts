@@ -30,6 +30,7 @@ import { makeStepper, replayToEnd, REPLAY_TYPES } from "../src/lib/replay/steppe
 import { ReplayTimeline } from "../src/lib/replay/timeline";
 import { runAtTick } from "../src/lib/arcade/introDemo";
 import { bullseyeWinds } from "../src/lib/arcade/bullseye";
+import { burstDirectional } from "../src/lib/arcade/burst";
 import { encodeRev3Planets, decodeRev3Planets } from "../src/lib/arcade/orbitRev3";
 import { ORBIT_HOLE_BANK } from "../src/lib/duel/orbitHoleBank.server";
 import { ORBIT_REV3_BANK } from "../src/lib/duel/orbitRev3Bank.server";
@@ -210,6 +211,18 @@ for (const c of cases) {
   }
 }
 
+/**
+ * The run a phone would have sent had it stopped at `t`. Fission's directional stamps (burstRev 17 and 18) refuse a log
+ * that holds an input after its last tick (src/lib/duel/burst.ts, replayDirectional), so those later inputs go too.
+ */
+function cutRunAt(c: Case, t: number): string {
+  const cut = runAtTick(c.answer, t);
+  if (c.puzzle.type !== "burst" || !burstDirectional((c.puzzle as { burstRev?: number }).burstRev)) return cut;
+  const parts = cut.split("|");
+  parts[2] = parts[2]!.split(",").filter((e) => e && Number.parseInt(e, 10) <= t).join(",");
+  return parts.join("|");
+}
+
 /* 2: seeking from keyframes, against straight stepping and the server's endTick cut */
 for (const c of cases.filter((x) => x.today)) {
   const stepper = makeStepper(c.puzzle, c.answer)!;
@@ -226,7 +239,7 @@ for (const c of cases.filter((x) => x.today)) {
       `${c.label}: seek to ${t} differs from stepping from the start`,
     );
     if (t < last) {
-      const cut = quiet(() => serverReplay(c.puzzle, runAtTick(c.answer, t)));
+      const cut = quiet(() => serverReplay(c.puzzle, cutRunAt(c, t)));
       ok(
         stable(cut.state) === stable(s),
         `${c.label}: state at ${t} differs from the server replay cut at ${t}`,

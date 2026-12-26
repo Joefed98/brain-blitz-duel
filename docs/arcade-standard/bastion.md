@@ -1,5 +1,67 @@
 # Iron Wall (id `bastion`) on the arcade scoring standard (bastionRev 2, 1 Nov 2026; bastionRev 3, 3 Nov 2026)
 
+## bastionRev 8: River Valley (22 Dec 2026)
+
+Joe's agreed gameplay of 21 December 2026 (`docs/gameplay/games/bastion.md`), **stage 1**: tracks, turret and hull, and the
+precision reload, on one River Valley map with a bend, a bridge and a junction. The other three battlefields are stage 2.
+Rooms deal **`bastionRev 8`** (`BASTION_REV_VALLEY`, `bastionValleyGameFor(level)`, `src/lib/arcade/bastionValley.ts`). Every
+older stamp plays and scores exactly as before (action-gameplay-legacy-check).
+
+**The rules.** 60 seconds, five waves, five shells, a base of 100 health.
+
+| Shell on | Does | Leaves |
+|---|---|---|
+| Tracks | stops the tank for good | its cannon still fires |
+| Turret (Medium, Heavy) | silences the cannon for good | it still drives to the wall |
+| Hull, or a part already broken | one point of armour | everything, until it is destroyed |
+
+- Only armour scores, and never more than a tank has. A Scout has no cannon, so its turret counts as hull.
+- A shell takes 0.3 to 0.5 s to land, on whatever is there by then; where tanks overlap it strikes the nearer one.
+- A cannon charges in sight before each shot (a ring over the tank). A shot costs the base 8 (Medium) or 16 (Heavy); a
+  tank through the wall costs 20, 25 or 40.
+- **The roads.** The bridge and the hillside road share a first stretch and part at the junction; the hillside climbs, the
+  west road is the short way in, and Expert adds a road that crosses the others. Tanks turn side-on through bends.
+- **A stopped tank holds the column behind it.** After 4 s the column finds another way: back to the junction and round by
+  the hillside if it can, off the road past the wreck if not. bastion-valley-check proves that stopping the first tank on
+  the bridge in every wave never holds an attack.
+- **The reload** is 2 s, or 1 s with a tap in the green. A missed tap is the normal reload; there is no jam.
+- **The end.** The base falling, the last tank destroyed, or 60 s (shells still in the air land first). In one tick shells
+  land, then cannons fire, then tanks breach.
+- Gone: drones, jams, weak spots, Overcharge.
+
+**The score** (`BASTION_STD_SPEC_V8`): **Armour 150**, its share of the whole force's armour, and **Base health 50**, the share
+left, only if the base stands through all five waves.
+
+**Trial numbers** (for Joe's tuning) are `VALLEY`, `VALLEY_KINDS` and `VALLEY_LEVELS`:
+
+| Level | Tanks (last wave) | Armour | Heavies | Roads | Pace | Green zone | Cannon's warning |
+|---|---|---|---|---|---|---|---|
+| Easy | 15 (3) | 30 | 1 | 2 | 74 % | 340 ms | 3.5 s |
+| Normal | 21 (6) | 49 | 2 | 3 | 86 % | 220 ms | 3 s |
+| Hard | 27 (7) | 61 | 4 | 3 | 94 % | 160 ms | 2.7 s |
+| Expert | 32 (9) | 73 | 5 | 4 | 100 % | 120 ms | 2.5 s |
+
+**On screen** (drawn plainly in 2D, for the later look pass; there is no 3D view on this stamp yet): a tank's three areas are
+painted on the rectangles that are hit, cut tracks show brown and still, a silenced turret wears a cross, and an arrow
+marks a tank turning for another way. A hill raises the aim but never hides a tank: crests that do are for stage 2.
+
+**The deal.** `src/lib/duel/bastionDealV8.server.ts` (`bun scripts/bastion-valley-deal.ts`): 150 seeds a level, each taken to
+exactly 200 through the server's grade by a run that sees a tank for a third of a second before shooting at it and never
+fires twice within 0.45 s. Deal pin `bastionPreValley` deals bastionRev 7.
+
+**Do the targets matter?** `bun scripts/bastion-valley-bands.ts --seeds=16`, medians, choosing targets against the same hands
+shooting hulls only (runs in which the base fell):
+
+| Player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Weak | 168 / 165 | 67 (5) / 76 (12) | 50 (11) / 54 (16) | 28 (16) / 30 (16) |
+| Average | 200 / 200 | 143 / 149 (1) | 121 / 90 (11) | 74 (4) / 57 (16) |
+| Good | 200 / 200 | 190 / 196 | 158 / 144 (3) | 124 (1) / 96 (15) |
+| Great | 200 / 200 | 200 / 200 | 197 / 192 | 169 / 147 (2) |
+| Elite | 200 / 200 | 200 / 200 | 200 / 200 | 200 / 192 |
+
+Stopping and silencing pay from Hard up, and on Normal keep the base standing; on Easy the armour alone is enough.
+
 ## bastionRev 7 (tanks larger, the Action redesign review, 18 Dec 2026; size redrawn in review round 2, 19 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`bastionRev 7`** (`BASTION_REV_BIG`, LIVE_BANDS), from Joe's review of

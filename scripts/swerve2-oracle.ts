@@ -6,12 +6,14 @@
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
+  SV_BLAST, SV_INPUT_LANCE, SV_V, SV_W_BLAST, SWERVE_REV_LANCE,
   SV_CHARGE, SV_HOLD_TO, SV_INPUT_STEER, SV_ROLE_TARGET, SV_RUN_TICKS, SV_W_BIG, SV_W_LANCE, SWERVE_REV_COMEBACK, svInit, svShipZ, svStep, swerveGame2, type SvLevel, type SvState,
 } from "../src/lib/arcade/swerve2";
 
 const P = 256;
 
 export function swerve2OracleRun(seed: number, level: SvLevel, rev: number = SWERVE_REV_COMEBACK): { events: ArcadeInputEvent[]; state: SvState; score: number } {
+  if (rev >= SWERVE_REV_LANCE) return swerve4OracleRun(seed, level);
   let s = svInit(seed, level, rev);
   const waves = s.setup.waves;
   const events: ArcadeInputEvent[] = [];
@@ -44,4 +46,60 @@ export function swerve2OracleRun(seed: number, level: SvLevel, rev: number = SWE
     s = svStep(s, input);
   }
   return { events, state: s, score: swerveGame2(level, rev).score(s) };
+}
+
+/** The Lance button's lead (ticks): on a Lance wave the oracle lets go of Fire and lines up; it presses once the iron is off the line. */
+const PRESS_BEFORE = 24;
+/** An orange rock is shot this many ticks before the ship reaches it: the drifting pair is inside its reach by then. */
+const BLAST_BEFORE = 18;
+
+/**
+ * swerveRev 4's oracle: the same line, a big teal rock shot as soon as the ship is on it, an orange rock shot
+ * BLAST_BEFORE ticks out, and the Lance's own press at each column once the iron has crossed. Fire is tapped only at its
+ * targets, so it never breaks a column's rocks before the beam. Two inputs never share a tick, and a press or a change of
+ * the hold comes at least SV_ORACLE_GAP ticks after the last (the arcade's human input limits).
+ */
+export const SV_ORACLE_GAP = 6;
+export function swerve4OracleRun(seed: number, level: SvLevel, until = SV_RUN_TICKS): { events: ArcadeInputEvent[]; state: SvState; score: number } {
+  let s = svInit(seed, level, SWERVE_REV_LANCE);
+  const waves = s.setup.waves;
+  const rocks = s.setup.rocks;
+  const events: ArcadeInputEvent[] = [];
+  let held = { a: 0, b: 0, c: 0 };
+  let steerAt = -99;
+  const done = new Set<number>();
+  let wave = 0;
+  while (!s.ended && s.tick < until) {
+    const t = s.tick + 1;
+    const z = svShipZ(t);
+    while (wave + 1 < waves.length && z >= waves[wave]!.z + SV_HOLD_TO) wave++;
+    const w = waves[wave]!;
+    const want = { a: w.x / P, b: w.y / P, c: held.c };
+    const onLine = s.x === w.x && s.y === w.y;
+    let press = false;
+    if (held.c && t - steerAt >= SV_ORACLE_GAP) want.c = 0;
+    else if (onLine && !done.has(wave) && !held.c) {
+      const big = rocks.find((r) => r.wave === wave && (r.role === SV_ROLE_TARGET || r.kind === SV_BLAST));
+      if ((w.kind === SV_W_BIG || w.kind === SV_W_BLAST) && big && !s.gone[big.id] && s.cool === 0) {
+        const ahead = big.z - z;
+        if (w.kind === SV_W_BIG || ahead <= BLAST_BEFORE * SV_V) {
+          want.c = 1;
+          done.add(wave);
+        }
+      } else if (w.kind === SV_W_LANCE && s.charge >= SV_CHARGE && w.z - z <= PRESS_BEFORE * SV_V && t - steerAt >= SV_ORACLE_GAP) {
+        press = true;
+        done.add(wave);
+      }
+    }
+    let input: ArcadeInputEvent | null = null;
+    if (press) input = { t, k: SV_INPUT_LANCE, a: 0, b: 0, c: 0, d: 0 };
+    else if (want.a !== held.a || want.b !== held.b || want.c !== held.c) {
+      input = { t, k: SV_INPUT_STEER, a: want.a, b: want.b, c: want.c, d: 0 };
+      held = want;
+      steerAt = t;
+    }
+    if (input) events.push(input);
+    s = svStep(s, input);
+  }
+  return { events, state: s, score: swerveGame2(level, SWERVE_REV_LANCE).score(s) };
 }

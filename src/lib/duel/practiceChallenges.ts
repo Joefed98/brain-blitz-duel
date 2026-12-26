@@ -32,12 +32,11 @@ export type { ChallengeCond, ChallengeGoal, ChallengeLevel, PracticeChallenge } 
 export { LIVE_CHALLENGE_LEVELS } from "./practiceChallenges.data";
 
 /**
- * Games held out of the challenge pool (21 Dec 2026, Joe): Ball Tracker, Three Cups, Free Kick and Rings came back or changed
- * in the Dec 2026 batch and have no recorded real graded runs yet (their play kits are on the Codex list), so
- * practice-challenges-check can't prove their challenges read fields real runs carry. They return to the pool, and their
- * stored completions with them, once a kit records runs for them; nothing stored is touched.
+ * Games held out of the challenge pool: ones with no recorded real graded runs, so practice-challenges-check can't prove
+ * their challenges read fields real runs carry. Empty since 24 Dec 2026 (Joe): Ball Tracker, Three Cups, Top Bins and
+ * Turntable, held on 21 Dec, have play kits (scripts/challenge-kits.ts) and are back, their stored completions with them.
  */
-export const CHALLENGE_POOL_HELD: readonly string[] = ["balltrack", "cups", "freekick", "rings"];
+export const CHALLENGE_POOL_HELD: readonly string[] = [];
 
 export const PRACTICE_CHALLENGES: readonly PracticeChallenge[] = CATALOGUE.filter((c) => !CHALLENGE_POOL_HELD.includes(c.type));
 
@@ -78,6 +77,13 @@ export interface GradedRun {
 const STD_PART_LINE = /^([^:→]+): .* → (-?\d+) of (\d+)$/;
 
 function partLine(extra: Record<string, unknown> | null | undefined, label: string): { points: number; max: number } | null {
+  // mahjongRev 6 (22 Dec 2026) has no Shuffle part: "Clean sweep" (id mahjong.no-shuffle) reads the pairs on the scale it was set on (150 and 20).
+  if (extra?.["mahjongRev"] === 6 && (label === "Pairs" || label === "No shuffles")) {
+    const max = label === "Pairs" ? 150 : 20;
+    const pairs = Number(extra["pairs"]);
+    const of = Number(extra["of"]);
+    return of > 0 && pairs >= 0 ? { points: Math.floor((max * Math.min(pairs, of)) / of), max } : null;
+  }
   const lines = (extra?.["reveal"] as { lines?: unknown } | undefined)?.lines;
   if (!Array.isArray(lines)) return null;
   for (const line of lines) {
@@ -233,7 +239,12 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
   const falling = (max: number, n: number, full: number, zero: number) =>
     n <= full ? max : n >= zero ? 0 : Math.floor((max * (zero - n)) / (zero - full));
   const finished = extra["finished"] === true;
-  if (extra["tripeaksRev"] === 6 || extra["tripeaksRev"] === 7) {
+  if (extra["tripeaksRev"] === 6 || extra["tripeaksRev"] === 7 || extra["tripeaksRev"] === 8) {
+    // tripeaksRev 8 has no speed points: its challenge still reads the Hard deal's time (full by 31 s, none at 45 s).
+    if (label === "Speed" && extra["tripeaksRev"] === 8) {
+      const seconds = extra["finishSeconds"];
+      return finished && typeof seconds === "number" ? falling(25, Math.ceil(seconds), 31, 45) : 0;
+    }
     if (label === "Peak tops") return Math.min(3, count("peaks") ?? 0) * 10;
     if (label === "Longest run") return Math.floor((10 * Math.min(6, count("bestRun") ?? 0)) / 6);
     if (label === "Stock par") {
@@ -244,7 +255,12 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
         : 0;
     }
   }
-  if (extra["freecellRev"] === 7) {
+  // mahjongRev 6 has no Shuffle: Hard's challenge still reads the clear's time (full by its full-Speed time, none at the buzzer).
+  if (extra["mahjongRev"] === 6 && label === "Speed") {
+    const seconds = extra["clearedSeconds"];
+    return extra["cleared"] === true && typeof seconds === "number" ? falling(30, Math.ceil(seconds), 75, 120) : 0;
+  }
+  if (extra["freecellRev"] === 7 || extra["freecellRev"] === 8) {
     if (label === "Cards") {
       const home = count("home");
       const sorted = count("sorted");
@@ -286,7 +302,14 @@ export function challengeValueOf(goal: ChallengeGoal, score: number, extra: Reco
     if (!isFinish(extra)) return 0;
     const parts = extra!["parts"] as { efficiency?: number; speed?: number };
     const v = goal.kind === "bonus" ? parts.efficiency : parts.speed;
-    return typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0;
+    if (typeof v !== "number" || !Number.isFinite(v)) return 0;
+    // A game whose speed part got smaller since the goal was written says its new most (`speedMax`): all of it meets the
+    // goal, on the goal's own scale, so a best stored on an older round never counts as done.
+    const most = goal.kind === "speed" ? extra!["speedMax"] : undefined;
+    if (typeof most === "number" && most < goal.max) return v >= most ? goal.max : Math.min(v, goal.max - 1);
+    // The Logic games' newer 30 + 20 split stores its own maximums: read on the goal's scale, so stored bests keep their meaning.
+    const of = extra![goal.kind === "bonus" ? "cleanOf" : "speedOf"];
+    return Math.max(0, typeof of === "number" && of > 0 ? Math.floor((v * goal.max) / of) : v);
   }
   const full: GradedRun = { score, extra, isCorrect: run?.isCorrect, reactionAvgMs: run?.reactionAvgMs };
   const target = challengeTarget(goal);

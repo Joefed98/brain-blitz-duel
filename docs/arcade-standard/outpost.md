@@ -1,5 +1,8 @@
 # Outpost on the arcade scoring standard
 
+Rooms deal `outpostRev` 2 since 22 Dec 2026: The Crossing ("outpostRev 2" at the foot of this page). What follows down to
+there is `outpostRev` 1, which stored rounds still replay.
+
 **Outpost** (`outpost`, `outpostRev` 1, Dec 2026; Strategy) is a tower defence on a lit violet-rock diorama, built to
 Joe's signed round-4 mockup (#752: `docs/mockups/new-games-dec-2026/games/outpost.md`, the page `src/pages/outpost.js`
 and its 3D-SCENE numbers, the Blender scene `src/3d/outpost.py`; signed 19 Dec 2026). A new id: it reuses no retired
@@ -48,7 +51,7 @@ layout through its camera), scene numbers and the camera `outpostScene.ts`, the 
   open its two paths in the tray; Send early is the wide bar. Computer: 1 / 2 / 3 pick, Space or Enter sends early,
   Escape clears.
 
-## Levels (gameLevels.ts mirrors OP_LEVEL_RULES; outpost-check proves they agree)
+## Levels (outpostRev 1: OP_LEVEL_RULES)
 
 | Level | Waves | Gates | Sockets | Health rise a wave | Pace | Coins | New |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -104,3 +107,100 @@ code rather than loaded from a .glb) through one camera (`opFieldCamera`), so th
 circles sit on either. three-outpost-check proves the projection, the bounds rule (orbs, towers, the core and portals
 within 2 px of the sim's), the tap circles (none touching, at every level, size and build mix) and that the view only
 observes.
+
+# outpostRev 2: The Crossing (22 Dec 2026)
+
+Stage 1 of `docs/gameplay/games/outpost.md`: one map, stronger upgrade paths, scored early waves. Spiral Canyon, Twin Peaks
+and The Labyrinth are Stage 2 and are not built. The look is unchanged; the Arc's jumps are a plain line. Rules and every Trial
+value: `src/lib/arcade/outpostCrossing.ts` (`OP_X`, `OP_X_LEVELS`, `OP_X_THEMES`); the sim stays `outpost.ts`, routed by the
+stamp. The map is built by `scripts/outpost-crossing-build.ts`. Pin: `outpostPreCrossing`.
+
+## The map and the deal
+
+- **Two roads** from two gates meet at a junction and run on to the core as one. Cover the junction, or wear enemies down on
+  each road. **Expert** adds a branch off the east road that misses the junction. Flyers (Hard and Expert) cut straight across.
+- **Sockets**: four predetermined sets a level (7 sockets at Easy and Normal, 8 at Hard and Expert), one dealt to everyone in
+  the room. No two 48 px tap circles touch.
+- **Waves**: every wave has a theme (march, swarm, rush, armoured column, flight, shield wall, siege). A deal has a lead theme,
+  shown from wave 2, and a second; about half its waves are the lead's and a quarter the second's. The strip shows the next
+  three waves, always, as before.
+
+| Level | Waves | Enemies | Roads | Gap between waves | Pace | Coins |
+| --- | ---: | --- | --- | ---: | ---: | ---: |
+| Easy | 6 | grunts, runners | one road a wave | 14 s | 130 % | 150 |
+| Normal | 8 | + armoured | both | 10.5 s | 150 % | 150 |
+| Hard | 10 | + flyers | both | 8.5 s | 160 % | 210 |
+| Expert | 12 | + shielded | both and the branch | 6.7 s | 168 % | 220 |
+
+## Towers and paths
+
+Coins pay only for building; a destroyed enemy pays 5 (Easy, Normal) or 4 for each point of its weight.
+
+| Tower | Plain | First path | Second path |
+| --- | --- | --- | --- |
+| Bolt (60; 80 to upgrade) | 9 damage twice a second, 3 to armour; Chain 100 to 4 enemies, 18 s | **Arc**: every shot jumps to 3 more enemies within 1.25 m; Chain hits 7 | **Lance**: 14 damage, armour or not; Chain 170 |
+| Frost (75; 90) | slows to 55 %; Freeze 2.7 s within 1.4 × range, 20 s | **Glacier**: slows to 45 %; Freeze 4.3 s within 1.9 × range | **Shatter**: what it freezes takes double and its armour counts for nothing; 14 s |
+| Mortar (90; 100) | 16 over 0.85 m, half to armour; Barrage 80 over 1 m, 22 s | **Cluster**: three blasts of 14 along the road; Barrage over 1.7 m | **Skyburst**: shells and Barrage reach flyers at 170 % |
+
+One upgrade a tower, from wave 2, for good. Specials stay manual, each on its own ring.
+
+## Calling early
+
+Send early always gives 20 coins (Trial). The called wave scores only if, at that moment, the enemies of earlier waves still on
+the road (out of their gates, neither destroyed nor at the core) are **at least three** and weigh **at least 35 %** of the wave
+before it, and then **every** enemy of the called wave is destroyed. The button says when a call would score. An empty road or a
+lone straggler never counts. Four at 10 each works on Easy's six waves (120 proved deals), so the page's fallback of two at 20
+is not used.
+
+## Parts (200 in all, rounded down once as a sum)
+
+| Part | Max | How it pays |
+| --- | ---: | --- |
+| Enemies destroyed (core) | 120 | the weight destroyed over the weight of every enemy on the deal: grunt 2, runner 2, flyer 3, armoured 4, shielded 4 |
+| Hearts kept (the page’s "Core health"; the help never says "core", intro-score-text-check) | 40 | 10 for each heart left |
+| Early waves defended | 40 | 10 for each qualifying wave, four count |
+
+No input scores 0; any played run at least 1.
+
+## The end of a run
+
+A run ends when the fourth heart is lost, every enemy is resolved, or 120 s are up. In a tick: the player's action, a wave
+starting by itself, enemies leaving their gates, towers firing, shells landing, then each enemy in turn: with no health left
+it is destroyed, else it moves, and at the core it costs a heart. So an enemy destroyed on the tick it would arrive is
+destroyed. On the last tick a shell already in the air lands. Enemies still on the road at the buzzer, or never sent, are
+not destroyed; their wave is not defended; they cost no heart.
+
+## The deal's proof
+
+Rooms deal 120 seeds a level (`src/lib/duel/outpostDealCrossing.server.ts`, `scripts/outpost-crossing-deal.ts`). Each has a
+stored run (`scripts/fixtures/outpost-crossing-witness.json.gz`) that the server grades exactly 200, by a player who sees only
+the road, the coins, the rings and the strip and takes at least 0.4 s between touches, 0.57 s before a build or an upgrade.
+That player proved 120 of the first 127 seeds at Easy, 124 at Normal, 132 at Hard and 187 at Expert.
+
+## What the comparisons found
+
+On identical deals (`scripts/outpost-crossing-trials.ts`; mean score):
+
+| Player (24 deals a level; how many at 200) | Easy | Normal | Hard | Expert |
+| --- | ---: | ---: | ---: | ---: |
+| Adapts, times its specials | 200 (24) | 196 (18) | 190 (15) | 188 (6) |
+| Adapts, fires at once | 200 (24) | 196 (17) | 194 (14) | 187 (5) |
+| Adapts, no specials | 200 (24) | 128 (5) | 156 (4) | 166 (4) |
+| Adapts, no upgrades | 200 (24) | 166 (0) | 184 (6) | 168 (2) |
+| Never calls early | 159 (0) | 143 (0) | 154 (0) | 146 (0) |
+| One layout: Arc, Glacier, Cluster | 200 (24) | 166 (6) | 132 (0) | 183 (3) |
+| One layout: Lance, Shatter, Skyburst | 200 (24) | 187 (4) | 118 (0) | 167 (0) |
+| One layout: Lance, Glacier, Cluster | 200 (24) | 189 (8) | 116 (0) | 159 (0) |
+
+Adapting to the strip beats every fixed layout from Normal up, on the mean and in runs at 200: clearly at Hard, by less at
+Normal and Expert. At Easy any sensible layout wins. Each path beats its alternative on the waves it is for
+(outpost-crossing-check 4).
+
+**Open: timing the specials scores no better than firing them the moment they are ready.** Specials themselves matter, but
+in a crowded lane one is nearly always worth firing. Longer rings with bigger effects (24 to 26 s) did not change it. Joe's
+play should judge whether a special needs a payoff for waiting.
+
+**Open: the four early waves come very early.** The proving player calls waves 2 to 5 inside the first 14 to 18 s at every level,
+while they are small. Each is a real overlap by the rule above and the pile-up is a real risk for a slower player, but the
+later, larger waves are then never worth calling for points. If Joe's play agrees, the Trial values to move are the overlap
+share and count (`OP_X_OVERLAP_PCT`, `OP_X_OVERLAP_ORBS`).

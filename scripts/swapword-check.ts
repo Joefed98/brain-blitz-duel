@@ -59,6 +59,10 @@ import { SWAPWORD_TIME_MS, type PuzzleData, type SwapwordPuzzleData } from "../s
 import { isPluralForm } from "../src/lib/duel/wordsmith.server";
 import { pinDealtPuzzleScoreRev } from "../src/lib/duel/puzzleScoreRev";
 import { pinPreDepth } from "../src/lib/duel/wordDepth";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 // Written for the rev-1 puzzle shape: new puzzles here carry puzzleScoreRev 1 (rooms deal rev 2 since 19 Oct 2026, scoring-bands-check).
 pinDealtPuzzleScoreRev(1);

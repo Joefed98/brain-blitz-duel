@@ -1,4 +1,5 @@
 import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
+import { FitText } from "@/components/app/FitText";
 import type { OneGameSource } from "@/lib/duel/oneGameChallenge";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { GameMotif } from "@/design/components/GameMotif";
@@ -9,7 +10,6 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import { AnswerReveal } from "@/components/duel/AnswerReveal";
-import { WaitingLine } from "@/components/duel/Dots";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { RoundHighlightView } from "@/components/replay/RoundHighlight";
 import { ReplayBoundary } from "@/components/replay/ReplayBoundary";
@@ -24,8 +24,11 @@ import {
 } from "@/lib/duel/resultPresentation";
 import type { ReplayRound } from "@/lib/replay/replay.server";
 import type { PuzzleType } from "@/lib/duel/types";
-import { Button, Icon } from "@/design/components";
+import { Button, Icon, LoadingLine } from "@/design/components";
 import { DailyGrid } from "@/components/async/DailyGrid";
+
+/** A round the player never began before the room closed. */
+const notPlayed = (round: AsyncAttemptView["rounds"][number]) => round.startedAt === null && round.score === null;
 
 /**
  * An async room's results for the player who has finished it (21 Oct 2026; the daily challenge):
@@ -149,8 +152,13 @@ export function AsyncResults({
               See the reveal
             </Button>
           </>
+        ) : reveal === undefined ? (
+          <LoadingLine label="Loading" size={24} />
         ) : (
-          <WaitingLine label="Loading" />
+          // Nothing stored to show: a game never started (the day or week closed first), or an answer that didn't come.
+          <p className="jz-text-caption text-muted-foreground" data-async-no-reveal="">
+            {notPlayed(round) ? "Not played" : "Couldn’t load this game"}
+          </p>
         )}
       </>
     );
@@ -195,7 +203,7 @@ export function AsyncResults({
 
   return (
     <PhoneShell skin="play">
-      <div data-async-results className="flex flex-1 flex-col gap-4 animate-phase-in" {...enter}>
+      <div data-async-results className="flex flex-1 flex-col gap-4" data-motion-settle="" {...enter}>
         <header className="flex flex-col items-center gap-1 text-center">
           <p className="jz-kicker">{title}, results</p>
           <p className="jz-score jz-text-moment tabular-nums text-foreground">
@@ -236,7 +244,9 @@ export function AsyncResults({
               ? round.missed
                 ? "No answer"
                 : summaryWithoutTime(reveal.summary)
-              : "";
+              : notPlayed(round)
+                ? "Not played"
+                : "";
             const expanded = open === round.round;
             return (
               <li key={round.round} data-async-round={round.round} className="rs-row block p-0">
@@ -253,10 +263,11 @@ export function AsyncResults({
                       <GameMotif type={type} size={14} data-daily-motif="" style={{ display: "inline-block", verticalAlign: "-0.15em", marginRight: 6 }} />
                       {puzzleName(type)}
                     </span>
-                    <span
-                      data-ellipsis
-                      data-row-line
-                      className="block truncate jz-text-caption leading-tight text-muted-foreground"
+                    {/* Too long for one line: two at its own size, easier to read than one at 10 px. */}
+                    <FitText
+                      min={12}
+                      data-row-line=""
+                      className="jz-text-caption leading-tight text-muted-foreground"
                     >
                       {reveal === undefined ? (
                         "…"
@@ -271,7 +282,7 @@ export function AsyncResults({
                           {summary ? `, ${summary}` : ""}
                         </>
                       )}
-                    </span>
+                    </FitText>
                   </span>
                   <span className="flex items-center gap-1">
                     <span
@@ -325,7 +336,7 @@ export function AsyncResults({
         ) : null}
         {/* The Joules this Daily or challenge earned (the Season pass, wave 2 D2): its finish was stored moments ago;
             reopened later, nothing new shows. Nothing is drawn where the pass is off. */}
-        {view.finished ? <JoulesLine sinceMs={joulesSince} /> : null}
+        {view.finished ? <JoulesLine sinceMs={joulesSince} deviceClock /> : null}
         {footer}
       </div>
     </PhoneShell>

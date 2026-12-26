@@ -48,7 +48,7 @@ import {
   BRK_REV_CLEAR,
   BRK_REV_LADDER,
   BRK_REV_OVERCHARGE,
-  BRK_REV_SMOOTH,
+  BRK_REV_CHARGE, BRK_REV_SMOOTH, BRK16_MAX_BALLS, BRK16_SETTLE_TICKS, brk16Bricks, brk16Next,
   brkAim,
   brkAllDestroyed,
   brkGoldDealt,
@@ -63,6 +63,7 @@ import {
   brkPaddleWOf,
   BRK_RUN_TICKS,
 } from "./breaker";
+import { drawBreakerArc } from "./breakerArc.renderer";
 import { px, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
@@ -380,6 +381,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
       const row=Math.floor(index/brkCols(state));
       brick(ctx,x,y,BRK_BRICK_W,BRK_BRICK_H,ROW_COL[row%7]!,kind,reducedMotion()?0:now);
       if(taken)fxCrack(ctx,x+3,y+2,BRK_BRICK_W-6,BRK_BRICK_H-4,taken,index*7+3,"rgba(0,0,0,.55)");
+      if(state.arc&&(state.maxHp[index]??1)>1)drawHitsLeft(ctx,x,y,left);
       return;
     }
     if (brkIsGold(state, index)) {
@@ -460,10 +462,10 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
     const bx = px(ball.x);
     const by = screenY(px(ball.y));
     const burning = (state.fire ?? 0) > 0 && state.pause === 0;
-    const colour = state.pause > 0 ? "rgba(255,216,74,0.45)" : burning ? FIRE : ball.spam === 1 ? PADDLE : "#BFF6FF";
+    const colour = state.arc ? ((ball.c ?? 0) > 0 ? GOLD : "#BFF6FF") : state.pause > 0 ? "rgba(255,216,74,0.45)" : burning ? FIRE : ball.spam === 1 ? PADDLE : "#BFF6FF";
     if (state.pause === 0) drawRetroTrail(ctx, retroTrail(key, state.tick, `b${i}`, bx, by, 6), BRK_BALL_R, colour);
     if (state.pause === 0) glow(ctx, burning ? FIRE : ball.spam === 1 ? PADDLE : "#9FEFFF", bx, by, BRK_BALL_R + 9, BRK_BALL_R + 9, 0.5);
-    const core = state.pause > 0 ? colour : RETRO_WHITE;
+    const core = state.arc ? ((ball.c ?? 0) > 0 ? "#FFF3B0" : RETRO_WHITE) : state.pause > 0 ? colour : RETRO_WHITE;
     if (state.smooth) {
       // Round pixel blocks locally, never the projected centre.
       const box = flightBox(screenY, px(ball.y), BRK_BALL_R, scale);
@@ -490,22 +492,25 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
     );
   }
 
+  if (state.arc && !ended) drawStored(ctx, state, BRK_PADDLE_Y);
+
   // One Retro HUD (3 Nov 2026): bricks top left, the gold bricks (or brkRev 9's skill) and a live Fireball's
   // seconds top right. No "1UP" (it overlapped BRICKS).
   const fire = state.fire ?? 0;
   const gold = brkGoldDealt(state);
-  const total = state.std ? state.bricks.length : brkWallSize(state);
-  const count = state.std ? brkAllDestroyed(state) : brkDestroyed(state);
+  const wall = state.arc ? brk16Bricks(state) : null;
+  const total = wall ? wall.dealt : state.std ? state.bricks.length : brkWallSize(state);
+  const count = wall ? wall.broken : state.std ? brkAllDestroyed(state) : brkDestroyed(state);
   const extra: [string,string,string][] = [];
   if (fire>0) extra.push(["FIRE",String(Math.ceil(fire/60)),FIRE]);
-  else if (state.lives!==undefined) extra.push(["BALLS",String(state.lives),RETRO_WHITE]);
+  else if (state.lives!==undefined) extra.push([state.arc?"LIVES":"BALLS",String(state.lives),RETRO_WHITE]);
   if(gold) extra.push(["GOLD",(state.goldBroken??0)+"/"+gold,GOLD]);
   chips(ctx,BRK_WORLD_W,[["BRICKS",count+"/"+total]],extra);
   // Stage 2: the relaunch counts down on the paddle (3, 2, 1); never once the run has ended (stage 12 F4: the buzzer
   // used to land on "RELAUNCH 3").
   const runEnded = !state.cleared && (state.tick >= BRK_RUN_TICKS || Boolean(state.out));
   if (state.pause > 0 && !runEnded) {
-    retroText(ctx, "RELAUNCH", BRK_WORLD_W / 2, BRK_PADDLE_Y - 64, 14, PADDLE, "center");
+    retroText(ctx, state.arc ? "TAP TO LAUNCH" : "RELAUNCH", BRK_WORLD_W / 2, BRK_PADDLE_Y - 64, 14, PADDLE, "center");
     retroText(ctx, String(Math.max(1, Math.ceil(state.pause / 60))), state.paddleX, BRK_PADDLE_Y - 36, 24, RETRO_WHITE, "center", 4);
   }
   if (state.deep) drawDeepHud(ctx, state, key);
@@ -704,6 +709,7 @@ const breakerArtGameLadder: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ..
 /** brkRev 14 (Overcharge): brkRev 13's art; the window is drawn by the shared feel layer, not the world. */
 const breakerArtGameOvercharge: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ...breakerGameFor(BRK_REV_OVERCHARGE), draw };
 export function breakerArtGameFor(rev?: number | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
+  if (rev === BRK_REV_CHARGE) return breakerArtCharge;
   if (rev === BRK_REV_SMOOTH) return breakerArtSmooth;
   if (rev === BRK_REV_OVERCHARGE) return breakerArtGameOvercharge;
   if (rev === BRK_REV_LADDER) return breakerArtGameLadder;
@@ -775,6 +781,8 @@ function drawBreakerEffects(ctx: CanvasRenderingContext2D, fx: RetroFx, state: B
 }
 
 const breakerArtSmooth = { ...breakerGameFor(BRK_REV_SMOOTH), draw };
+/** brkRev 16: the signed December 2026 look, its own renderer. */
+const breakerArtCharge = { ...breakerGameFor(BRK_REV_CHARGE), draw: drawBreakerArc };
 
 function drawSmoothPad(
   c: CanvasRenderingContext2D,
@@ -829,7 +837,41 @@ function drawSmoothPad(
   pixelRect(c, left + w * 0.59, y + 2, w * 0.09, 2, "#E8F0FF");
   pixelRect(c, left + 2, y + 12, w - 4, 1, "#25356A");
   pixelRect(c, left + 10, y + 10, w - 20, 2, "#36E2F5");
+  // brkRev 16: the paddle's settle fills a bar along it, gold once a landing ball would leave charged (a placeholder).
+  if (s.arc && !ended) {
+    const full = s.settle! >= BRK16_SETTLE_TICKS;
+    pixelRect(c, left + 10, y + 5, w - 20, 3, "#14204A");
+    pixelRect(c, left + 10, y + 5, Math.round(((w - 20) * s.settle!) / BRK16_SETTLE_TICKS), 3, full ? GOLD : RETRO_WHITE);
+  }
   c.restore();
+}
+
+/** brkRev 16: the hits a brick has left, as dots along its foot (a placeholder until the look is signed). */
+function drawHitsLeft(c: CanvasRenderingContext2D, x: number, y: number, left: number): void {
+  const w = left * 5 + 1;
+  const x0 = Math.round(x + (BRK_BRICK_W - w) / 2);
+  pixelRect(c, x0 - 1, y + BRK_BRICK_H - 7, w + 2, 6, "#0A0A12");
+  for (let i = 0; i < left; i++) pixelRect(c, x0 + 1 + i * 5, y + BRK_BRICK_H - 6, 4, 4, RETRO_WHITE);
+}
+
+/**
+ * brkRev 16: the stored powers, oldest first, in a row under the paddle: the one a tap would use framed, one that cannot act
+ * now (a multiball at the ball cap) dimmed. A plain placeholder until Joe signs the display's mockup.
+ */
+function drawStored(c: CanvasRenderingContext2D, state: BrkState, paddleY: number): void {
+  const queue = state.queue!;
+  const next = brk16Next(state);
+  const y = paddleY + BRK_PADDLE_H + 9;
+  const x0 = brkWorldW(state) / 2 - ((queue.length - 1) * 24) / 2;
+  queue.forEach((kind, i) => {
+    const x = Math.round(x0 + i * 24);
+    c.save();
+    c.globalAlpha = i === next || state.pause > 0 || kind === BRK_POWER_LASER || state.balls.length < BRK16_MAX_BALLS ? 1 : 0.35;
+    if (i === next) pixelRect(c, x - BRK_CAPSULE_W / 2 - 2, y - BRK_CAPSULE_H / 2 - 2, BRK_CAPSULE_W + 4, BRK_CAPSULE_H + 4, RETRO_WHITE);
+    pixelRect(c, x - BRK_CAPSULE_W / 2, y - BRK_CAPSULE_H / 2, BRK_CAPSULE_W, BRK_CAPSULE_H, powerColour(kind));
+    drawCapsuleIcon(c, kind, x, y);
+    c.restore();
+  });
 }
 
 export function breakerFoot(ctx: CanvasRenderingContext2D, state: BrkState, height: number, bottom: number) {

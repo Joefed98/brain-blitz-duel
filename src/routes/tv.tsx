@@ -2,7 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { TvScreen } from "@/components/tv/TvScreen";
-import { Button, CodeInput } from "@/design/components";
+import { AppWordmark } from "@/components/brand/AppWordmark";
+import { Button, CodeInput, StageBackdrop } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
 import { clockOffsetMs, initServerClock, serverNow } from "@/lib/duel/clock";
 import { loadSoundGroup, unlockAudio } from "@/lib/sound";
@@ -152,7 +153,7 @@ function TvPage() {
   const loadReplay = (round: number) =>
     import("@/lib/tv/tv.functions").then(({ tvReplayFn }) => tvReplayFn({ data: { code: code ?? "", round } })) as Promise<import("@/lib/replay/replay.server").ReplayRound | null>;
 
-  if (code && view) return <TvScreen view={view} nowMs={now} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} clock={clock} loadReplay={loadReplay} />;
+  if (code && view) return <TvScreen view={view} nowMs={now} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} clock={clock} loadReplay={loadReplay} lost={fails >= TV_FAILS_BEFORE_LINE} />;
   const submit = () => {
     const next = normaliseTvCode(typed);
     if (!next) {
@@ -166,14 +167,32 @@ function TvPage() {
   return (
     <form
       data-tv-entry=""
-      className="tv-entry"
+      className="tv-entry jz-results-bg"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
-      <h1 className="tv-entry-title">Show a room on this screen</h1>
-      <p className="tv-entry-note">On a phone in the room, open the room’s ⋯ menu and tap Show on a TV. Then enter its code here.</p>
+      <StageBackdrop mode="spotlight" warmth={0.2} />
+      <div className="tv-entry-side" data-side="how">
+        <span className="tv-entry-mark">
+          <AppWordmark still />
+        </span>
+        <h1 className="tv-entry-title">Show a room on this screen</h1>
+        <ol className="tv-entry-steps">
+          <li>
+            <b>1</b> On a phone in the room, open the room’s ⋯ menu.
+          </li>
+          <li>
+            <b>2</b> Tap Show on a TV.
+          </li>
+          <li>
+            <b>3</b> Enter its code here.
+          </li>
+        </ol>
+      </div>
+      <div className="tv-entry-side" data-side="code">
+      <p className="tv-entry-label">TV code</p>
       <CodeInput
         aria-label="TV code"
         value={typed}
@@ -194,6 +213,7 @@ function TvPage() {
       <Button type="submit" variant="gold" size={52} disabled={typed.length !== TV_CODE_LENGTH || !!code}>
         {code ? "Opening" : "Show the room"}
       </Button>
+      </div>
     </form>
   );
 }

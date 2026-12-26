@@ -24,12 +24,8 @@
 /* The game art\'s own face (JetBrains Mono, self-hosted), for canvas art only (DESIGN.md section 9). */
 @import "./lib/arcade/gameArtFonts.css";
 @import "./polish-logic/logic.css";
-@import "./polish-logic/fences.css";
-@import "./polish-logic/fillomino.css";
-@import "./polish-logic/bridges.css";
 @import "./polish-logic/kakuro.css";
 @import "./polish-logic/logic-2.css";
-@import "./polish-logic/shikaku-cards.css";
 @import "./polish-logic/logic-dock.css";
 @import "./polish-b/a.css";
 @import "./polish-b/b.css";
@@ -53,13 +49,17 @@
 @import "./polish-layout/readability.css";
 @import "./polish-layout/game-frame.css";
 @import "./polish-layout/offline.css";
+@import "./polish-layout/practice-flow.css";
 @import "./polish-layout/first-open.css";
 @import "./polish-layout/account.css";
 @import "./polish-layout/identity.css";
 @import "./polish-layout/friends.css";
 @import "./polish-layout/leaderboards.css";
+@import "./polish-layout/results-final.css";
+@import "./polish-layout/leaderboards-final.css";
 @import "./polish-layout/shop.css";
 @import "./polish-layout/shop-s10.css";
+@import "./polish-layout/shop-shine.css";
 @import "./polish-layout/cosmetics.css";
 @import "./polish-layout/pass.css";
 @import "./polish-layout/seasons.css";
@@ -76,19 +76,26 @@
 @import "./polish-layout/rated-pages.css";
 @import "./polish-layout/profile.css";
 @import "./polish-layout/you.css";
+@import "./polish-layout/career.css";
 @import "./polish-layout/games.css";
 @import "./polish-layout/games-poster.css";
 @import "./polish-layout/tournaments-pages.css";
 @import "./polish-layout/compete.css";
 @import "./polish-layout/home-play.css";
+@import "./polish-layout/feed.css";
 @import "./polish-layout/settings.css";
+/* The slate page behind the tabs and its lit cards (24 Dec 2026): after every tab page's own styles. */
+@import "./design/slate.css";
 @import "./polish-layout/minigolf-reveal.css";
 @import "./polish-layout/game-fx.css";
 /* The puzzle frame (game redesign foundation, 14 Dec 2026): after game-fx.css, so its background and slot win. */
 @import "./polish-layout/puzzle-frame.css";
 @import "./lib/feel/feel.css";
 @import "./polish-layout/moments.css";
+/* The page motion kit (24 Dec 2026): after moments.css, so a named move replaces the page fade. */
+@import "./design/motion/motion.css";
 @import "./polish-layout/live-standings.css";
+@import "./polish-layout/rooms-lobby.css";
 /* The Logic overhaul, session 1 (15 Nov 2026): last, so the rendered pieces win the cascade. */
 @import "./polish-logic/logic-overhaul-1.css";
 
@@ -1323,18 +1330,16 @@ html,
 
 /* --- Round intro countdown --------------------------------------------- */
 
+/* A number stays until the next one, or GO, takes its place (24 Dec 2026): it used to fade out by itself at the end of its
+ * second, which left nothing on screen whenever the next one was a moment late. */
 @keyframes countdown-number {
   0% {
     opacity: 1;
     transform: scale(1.2);
   }
   15%,
-  85% {
-    opacity: 1;
-    transform: scale(1);
-  }
   100% {
-    opacity: 0;
+    opacity: 1;
     transform: scale(1);
   }
 }
@@ -1448,6 +1453,22 @@ html,
 
 @utility animate-shake {
   animation: shake 320ms ease-in-out both;
+}
+
+/*
+ * The rule below gives every element a transition 0.01 ms long, and an element that names no property of its own transitions
+ * all of them. A new font size then read as the old one until the next frame, so everything that measures text to fit it
+ * (FitText, the answer reveal's lanes, the frames) misjudged it under Reduce Motion: words broken or left too wide, and the
+ * results strip refitting itself on every frame. Only elements with a transition of their own keep one.
+ */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-property: none;
+    }
+  }
 }
 
 /*
@@ -1687,8 +1708,11 @@ html,
 [data-puzzle-surface] [data-puzzle-cell="standard"][data-puzzle-state="given"] { background-color: var(--puzzle-given) !important; color: var(--foreground) !important; }
 [data-puzzle-surface] [data-puzzle-state="selected"] { outline: 1px solid var(--primary) !important; outline-offset: -1px; box-shadow: inset 0 0 0 1px var(--primary), var(--puzzle-selected-shadow) !important; }
 [data-puzzle-surface] [data-puzzle-state="error"] { box-shadow: inset 0 0 0 1px var(--destructive) !important; }
-[data-puzzle-surface] [data-puzzle-action] { position: relative; border-radius: var(--puzzle-action-radius) !important; background-color: var(--puzzle-surface) !important; color: var(--category-accent) !important; box-shadow: inset 0 0 0 1px var(--category-accent); font-family: var(--font-display); letter-spacing: 0 !important; }
-[data-puzzle-surface] [data-puzzle-action="primary"] { background-color: var(--primary) !important; color: var(--primary-foreground) !important; box-shadow: inset 0 0 0 1px var(--primary); }
+/* The shared placement buttons (components/frame/Placement.tsx PlayButton, WordButton) paint themselves: only their touch halo's anchor is kept.
+   `:where` adds no weight, so every other rule for an action stands as it did. */
+[data-puzzle-surface] [data-puzzle-action] { position: relative; }
+[data-puzzle-surface] [data-puzzle-action]:not(:where(.play-button)) { border-radius: var(--puzzle-action-radius) !important; background-color: var(--puzzle-surface) !important; color: var(--category-accent) !important; box-shadow: inset 0 0 0 1px var(--category-accent); font-family: var(--font-display); letter-spacing: 0 !important; }
+[data-puzzle-surface] [data-puzzle-action="primary"]:not(:where(.play-button)) { background-color: var(--primary) !important; color: var(--primary-foreground) !important; box-shadow: inset 0 0 0 1px var(--primary); }
 [data-puzzle-surface] [data-puzzle-hit="halo"]::after { content: ""; position: absolute; inset: calc(-1 * var(--puzzle-hit-y, 0px)) calc(-1 * var(--puzzle-hit-x, 0px)); }
 [data-puzzle-surface] [data-puzzle-icon] { -webkit-text-fill-color: transparent; }
 [data-puzzle-surface] [data-puzzle-icon]::before { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; -webkit-text-fill-color: var(--category-accent); }
@@ -1926,6 +1950,13 @@ body.game-lock {
    top-anchored world and the world's top stays on a whole CSS pixel (Meteor's canvas, #101). */
 [data-arcade-play] [data-arena-slot][data-arena-play-centred] > [data-game-arena] {
   margin-top: round(down, calc((100cqh - min(100cqh, 100cqw * var(--arena-h) / var(--arena-w))) / 2), 1px);
+}
+/* Pinball's cabinet fills the portrait slot (above), so there is no spare height to halve: without this a box taller than
+   the table's own shape (pinRev 12, 390 x 776) would push the flippers off its foot. */
+@container (max-aspect-ratio: 2/3) and (min-aspect-ratio: 5/11) {
+  [data-arcade-play] [data-arena-slot][data-arena-play-centred] > [data-game-arena][data-retro-view="pinball"] {
+    margin-top: 0;
+  }
 }
 
 /* Chat message list: its own finger-scrollable area, never chaining to the page. */

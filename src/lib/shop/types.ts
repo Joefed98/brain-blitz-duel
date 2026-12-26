@@ -3,6 +3,7 @@
  * the item labels.
  */
 import type { PackId } from "./packs";
+import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { ShopRarity } from "./dailyShop";
 
 export interface ShopCard {
@@ -120,6 +121,17 @@ export function itemLabel(item: { kind: string; game: string | null; animated: b
   const base = item.kind === "game-skin" ? `${item.game ?? "Game"} skin` : (KIND_LABELS[item.kind] ?? "Item");
   return item.animated ? `${base}, animated` : base;
 }
+
+/**
+ * Where a kind shows, said before any buy when it is not everywhere its name suggests (Joe, 25 Dec 2026): card backs only
+ * on Summit's face-down cards (Five Hands draws none for now), and world themes only in the games' 2D view until their
+ * 3D art exists. Take a line out when that changes.
+ */
+const KIND_SHOWS_IN: Readonly<Record<string, string>> = {
+  "card-back": `Shows in ${gameDisplayName("tripeaks")}.`,
+  "world-theme": "Shows in the 2D game, not yet in 3D.",
+};
+export const showsInLine = (kind: string | null | undefined): string | null => (kind && KIND_SHOWS_IN[kind]) || null;
 
 export const BUY_MESSAGES: Readonly<Record<BuyRefusal, string>> = {
   guest: "Make an account to buy items.",

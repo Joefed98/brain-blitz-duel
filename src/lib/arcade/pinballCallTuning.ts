@@ -1,0 +1,48 @@
+/**
+ * Pinball pinRev 11's Trial numbers (docs/gameplay/games/pinball.md; docs/arcade-standard/pinball.md "pinRev 11"), in
+ * one place for Joe's tuning. Plain data: the rules that read it are pinballCalls.ts. A changed number is a new stamp once
+ * rounds have been dealt on it.
+ */
+
+export interface PinCallLv {
+  /** Balls, the seconds after a launch a drained ball comes back free, gravity and multiball's seconds. */
+  balls: number;
+  saveS: number;
+  gravityPct: number;
+  multiS: number;
+  /** The flippers' length, px (pinRev 9's). */
+  flipLen: number;
+  /** Seconds of play a ramp combination waits for its second ramp. */
+  comboS: number;
+}
+
+export const PIN_CALL_LEVELS: Readonly<Record<"easy" | "normal" | "hard" | "expert", PinCallLv>> = {
+  easy: { balls: 4, saveS: 10, gravityPct: 100, multiS: 20, flipLen: 62, comboS: 15 },
+  normal: { balls: 3, saveS: 5, gravityPct: 100, multiS: 20, flipLen: 56, comboS: 12 },
+  hard: { balls: 3, saveS: 0, gravityPct: 110, multiS: 20, flipLen: 52, comboS: 9 },
+  expert: { balls: 2, saveS: 0, gravityPct: 115, multiS: 20, flipLen: 50, comboS: 7 },
+};
+
+export const PIN_CALL_TUNING = {
+  /** The second flipper pressed this many ticks after the first still makes the launch uncalled. */
+  bothTicks: 6,
+  /** Bumper hits, slingshot hits and spins that make a point of the general table, and a locked ball's points. */
+  bumpsAPoint: 2,
+  slingsAPoint: 2,
+  spinsAPoint: 4,
+  lockPoints: 4,
+  /** The most any one of those four can pay, so no one toy fills the general table. */
+  tableEach: 14,
+  letter: 5,
+  drop: 5,
+  skill: 5,
+  calledRamp: 10,
+  combination: 15,
+  multiball: 15,
+  /** The first jackpot, then each one after it. */
+  jackpotFirst: 5,
+  jackpotNext: 10,
+} as const;
+
+/** The parts' maximums: agreed (docs/gameplay/games/pinball.md), 200 in all. */
+export const PIN_CALL_MAX = { table: 40, letters: 25, drops: 20, skills: 15, called: 30, combinations: 30, multiball: 15, jackpots: 25 } as const;

@@ -33,6 +33,7 @@ import { clayGameFor, clayCountOf, CLAY_KIND_GOLD, CLAY_RUN_TICKS } from "../src
 import { reactionPuzzle } from "../src/puzzles/reaction";
 import { numberHuntPuzzle } from "../src/puzzles/numberHunt";
 import { chainTapPuzzle } from "../src/puzzles/chainTap";
+import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import { whackPuzzle } from "../src/puzzles/whack";
 import { tenDropPuzzle } from "../src/puzzles/tenDrop";
 import { clayShootPuzzle } from "../src/puzzles/clayShoot";
@@ -131,7 +132,10 @@ for (let n = 0; n < SAMPLES; n++) {
     }
     // Bonk
     {
+      // The settings of the stamps before whackRev 8 (whack-agreed-check proves the agreed gameplay's).
+      const was = pinSpeedPreAgreed(true);
       const p = deal("whack", level, n);
+      pinSpeedPreAgreed(was);
       const s = BONK_LEVELS[level];
       if (p.type !== "whack") throw new Error("whack");
       const sch = whackGameFor(p.whackRev, p.bonkLevel).init(p.seed).schedule;
@@ -156,7 +160,10 @@ for (let n = 0; n < SAMPLES; n++) {
     }
     // Pull!
     {
+      // The settings of the stamps before clayRev 14 (clayshoot-agreed-check proves the agreed gameplay's).
+      const was = pinSpeedPreAgreed(true);
       const p = deal("clayshoot", level, n);
+      pinSpeedPreAgreed(was);
       const s = PULL_LEVELS[level];
       if (p.type !== "clayshoot") throw new Error("clayshoot");
       const st = clayGameFor(p.clayRev, p.pullLevel).init(p.seed);

@@ -15,7 +15,7 @@ import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 
 
 import { serverNow } from "@/lib/duel/clock";
 import {
-  TRIO_LOCK_MS,
+  TRIO_FEATURE_NAMES,
   TRIO_LOG_MAX,
   TRIO_TIME_MS,
   decodeTrioClaims,
@@ -24,6 +24,10 @@ import {
   trioDealOf,
   replayTrio,
   trioDims,
+  trioFailedFeatures,
+  trioLockMs,
+  trioShortRules,
+  trioTopFailed,
   trioStart,
   trioTableSize,
   trioTimeLimitMs,
@@ -31,7 +35,7 @@ import {
   type TrioClaim,
   type TrioPuzzleData,
 } from "@/lib/duel/trio";
-import { trioRule } from "@/lib/duel/standard/trioRules";
+import { trioFull, trioRule } from "@/lib/duel/standard/trioRules";
 import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useStageState } from "@/lib/duel/stageState";
@@ -40,6 +44,13 @@ import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { RevealBars, RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { gameDisplayName } from "@/lib/duel/gameNames";
+import { PlayActions, PlayCount } from "@/components/frame/Placement";
+import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
+import { TrioBox } from "@/components/puzzles/pattern/looks/TrioBox";
+import { TrioExtras, TrioRail, TrioTable, trioWhyNot, useStill, type TrioTurn } from "@/components/puzzles/pattern/looks/TrioTable";
+import { useLookFinish, type LookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
+import { prePatternDec22Pinned } from "@/lib/duel/patternDec22";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./trio.css";
 
@@ -47,6 +58,8 @@ export const TRIO_NAME = "Trio";
 /** The in-board finishes' lengths: every card lighting up, or the table dimming round the trio still on it. */
 const TRIO_WIN_MS = 1800;
 const TRIO_LOSS_MS = 2200;
+/** The signed finishes from trioRev 2: the last two trios turn over in a wave; the found marks rise and settle. */
+const TRIO_LOOK_MS = { win: 3900, loss: 3600 };
 /** How long a found trio stays lit gold on the table before its new cards read as new. */
 const TRIO_FOUND_MS = 650;
 
@@ -65,6 +78,17 @@ export function trioCardLabel(card: number, easy = false): string {
   const [shape, colour, number, fill] = trioValues(card);
   const n = easy ? 0 : number;
   return `${n + 1} ${COLOUR_NAMES[colour]} ${FILL_NAMES[fill]} ${SHAPE_NAMES[shape]}${n ? "s" : ""}`;
+}
+
+/** The failed feature shown after a wrong claim ("Fill does not fit", "Two solid, one striped"). */
+export function whyNot(cards: readonly number[]): [string, string] {
+  const f = trioFailedFeatures(cards)[0];
+  if (f === undefined) return ["Not a trio", ""];
+  const names = [SHAPE_NAMES, COLOUR_NAMES, ["one mark", "two marks", "three marks"], FILL_NAMES][f]!;
+  const v = cards.map((c) => trioValues(c)[f]!);
+  const pair = v.find((x, i) => v.indexOf(x) !== i)!;
+  const name = TRIO_FEATURE_NAMES[f]!;
+  return [`Not a trio: ${name}`, f === 2 ? `Two have ${names[pair]}, one has ${names[v.find((x) => x !== pair)!]}` : `Two ${names[pair]}, one ${names[v.find((x) => x !== pair)!]}`];
 }
 
 /** Even whole pixels, so every mark sits on whole pixels (round 2's crisp marks). */
@@ -236,7 +260,9 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
   const slots = deal ? trioTableSize(deal) : 12;
   const easy = deal?.level === "easy";
   const rule = trioRule(deal?.level);
-  const dry = !!replay && findTrios(replay.state.table, dims).length === 0;
+  const full = !!deal && !!replay && trioShortRules(deal) && trioFull(deal.level, replay.found.map((f) => f.t));
+  // The board is done early when no trio is left (the first rules) or nothing more can be won (trioRev 2's 200).
+  const dry = !!replay && (full || findTrios(replay.state.table, dims).length === 0);
   const lastClaim = claims[claims.length - 1];
   const lastOutcome = replay?.outcomes[replay.outcomes.length - 1];
   const foundUntil = lastClaim && lastOutcome === "found" ? lastClaim.t + TRIO_FOUND_MS : 0;
@@ -281,27 +307,34 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
   }, [foundN]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The finish on the board (the frame's WIN / LOSS): every card lights up, or the table dims round a trio still on it.
-  useBoardFinish({
-    replacesTally: true,
-    win: ({ reduced }) => {
-      setFinish("win");
-      soundCue("trio.finish");
-      return reduced ? 240 : TRIO_WIN_MS;
-    },
-    loss: ({ reduced }) => {
-      setFinish("loss");
-      soundCue("trio.fail");
-      return reduced ? 240 : TRIO_LOSS_MS;
-    },
-  });
+  // trioRev 2 plays the signed finish instead (looks/TrioTable.tsx).
+  const looks = !!deal && trioShortRules(deal);
+  const ending = useLookFinish("trio", !looks);
+  useBoardFinish(
+    looks
+      ? {}
+      : {
+          replacesTally: true,
+          win: ({ reduced }) => {
+            setFinish("win");
+            soundCue("trio.finish");
+            return reduced ? 240 : TRIO_WIN_MS;
+          },
+          loss: ({ reduced }) => {
+            setFinish("loss");
+            soundCue("trio.fail");
+            return reduced ? 240 : TRIO_LOSS_MS;
+          },
+        },
+  );
 
   const over = deal ? t >= limit || dry : false;
   const reached = foundN >= rule.goal;
-  const outcome: "win" | "loss" | null = finish ?? (over ? (reached ? "win" : "loss") : null);
+  const outcome: "win" | "loss" | null = ending?.kind ?? finish ?? (over ? (reached ? "win" : "loss") : null);
   // A round that runs dry short of the goal draws its loss on the board itself: the round's finish is claimed for it.
   const lossPlayed = useRef("");
   useEffect(() => {
-    if (outcome !== "loss" || finish || !deal || lossPlayed.current === key) return;
+    if (looks || outcome !== "loss" || finish || !deal || lossPlayed.current === key) return;
     lossPlayed.current = key;
     claimFinishMoment("trio", TRIO_LOSS_MS);
     soundCue("trio.fail");
@@ -309,7 +342,7 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
 
   const wrong = replay?.wrongAt.length ?? 0;
   const beyond = Math.max(0, foundN - rule.goal);
-  const figure = !deal
+  const figure = !deal || looks
     ? null
     : {
         value: foundN,
@@ -320,6 +353,7 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
       };
   const inSlot = useFrameFigure(figure);
   const frameOn = usePuzzleFrameOn();
+  const still = useStill(ending);
 
   if (!deal || !replay) return null;
 
@@ -366,6 +400,60 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
     return undefined;
   };
 
+  if (looks) {
+    // The win turns over the last two trios on the slots they were claimed from, each showing the tile that made it.
+    const turns = new Map<number, TrioTurn>();
+    const [before, last] = [replay.found[replay.found.length - 2], lastFound];
+    if (before) [...before.slots].forEach((slot, k) => turns.set(slot, { card: before.cards[k]!, last: false, k }));
+    if (last) [...last.slots].forEach((slot, k) => turns.set(slot, { card: last.cards[k]!, last: true, k: k + 3 }));
+    const why = lastWrong ? lastClaim!.slots.map((s) => table[s]!) : null;
+    const idle = locked || over || lockLeft > 0 || !!ending || picked.length === 0;
+    return (
+      <LookStage
+        data-ending={ending?.kind}
+        look="trio"
+        data-trio-stage=""
+        data-trio-outcome={outcome ?? ""}
+        data-trio-lock={lockedNow ? "true" : "false"}
+        wall={<div className="tr-felt" data-mood={ending?.kind} />}
+        count={
+          <PlayCount>
+            {why ? (
+              <span>{trioWhyNot(why, trioFailedFeatures(why)[0] ?? 0)}</span>
+            ) : (
+              <>
+                <span aria-label={`${foundN} of ${rule.goal} trios${beyond ? `, ${beyond} extra` : ""}`}>
+                  Trios {Math.min(foundN, rule.goal)} / {rule.goal}
+                </span>
+                <TrioExtras n={beyond} of={rule.extrasFullAt} />
+              </>
+            )}
+          </PlayCount>
+        }
+        actions={
+          ending ? (
+            ending.kind === "loss" ? <TrioRail found={foundN} goal={rule.goal} extras={rule.extrasFullAt} still={still} /> : null
+          ) : (
+            <PlayActions>
+              <CornerButton icon="undo" label="Put back the last tile" disabled={idle} onClick={() => setPicked((p) => p.slice(0, -1))} />
+              <CornerButton icon="reset" label="Put all tiles back" disabled={idle} onClick={() => setPicked([])} />
+            </PlayActions>
+          )
+        }
+      >
+        <TrioTable
+          table={table}
+          easy={easy}
+          turns={turns}
+          finish={ending}
+          still={still}
+          onPick={pick}
+          stateOf={(slot) => (lastWrong?.has(slot) ? "wrong" : picked.includes(slot) ? "picked" : freshFound?.has(slot) ? "new" : undefined)}
+        />
+      </LookStage>
+    );
+  }
+
   // The dock: the picked cards and one status line.
   const dockCards: (number | null)[] = lastWrong
     ? lastClaim!.slots.map((s) => table[s] ?? null)
@@ -384,7 +472,9 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
       : outcome === "loss"
         ? [dry ? "No trios left" : "The trios held", hintTrio ? `${short} short of the goal · this trio was still on the table` : `${short} short of the goal`]
         : lastWrong
-          ? ["Not a trio", `Locked ${Math.ceil(lockLeft / 1000)} s · cards marked × did not fit`]
+          ? trioShortRules(deal)
+            ? whyNot(lastClaim!.slots.map((s) => table[s]!))
+            : ["Not a trio", `Locked ${Math.ceil(lockLeft / 1000)} s · cards marked × did not fit`]
           : freshFound
             ? ["Trio!", `${foundN} of ${rule.goal}${reached ? " · goal reached" : ""}`]
             : picked.length === 0
@@ -417,7 +507,7 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
             ))}
             {lockedNow ? (
               <div className="trio-veil" aria-hidden="true">
-                <i style={{ width: `${Math.round((lockLeft / TRIO_LOCK_MS) * 100)}%` }} />
+                <i style={{ width: `${Math.round((lockLeft / trioLockMs(deal)) * 100)}%` }} />
               </div>
             ) : null}
             {thread ? (
@@ -439,7 +529,7 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
           <b>{head}</b>
           <span>{line}</span>
         </div>
-        {lockedNow ? <div className="trio-drain" style={{ width: `${Math.round((lockLeft / TRIO_LOCK_MS) * 100)}%` }} /> : null}
+        {lockedNow ? <div className="trio-drain" style={{ width: `${Math.round((lockLeft / trioLockMs(deal)) * 100)}%` }} /> : null}
       </div>
     </div>
   );
@@ -452,6 +542,15 @@ export const TRIO_EXAMPLE_CARDS: readonly number[] = [0, 12, 24];
 const EXAMPLE_VARS = { "--cw": "72px", "--ch": "90px", "--gap": "10px", "--mg": "2px", "--ms": "26px" } as CSSProperties;
 
 function TrioIntroExample() {
+  if (!prePatternDec22Pinned())
+    return (
+      <div className="trio-example" data-trio-example="">
+        <div className="tr-example">
+          <TrioTable table={TRIO_EXAMPLE_CARDS} easy={false} stateOf={() => "picked"} />
+        </div>
+        <span>A trio: the same shape and fill, all different colours, one, two and three marks.</span>
+      </div>
+    );
   return (
     <div className="trio-example" data-trio-example="">
       <div className="trio-table" style={EXAMPLE_VARS}>
@@ -476,6 +575,8 @@ function TrioReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
     foundAt = r.found.map((f) => f.t);
     wrongAt = r.wrongAt;
   }
+  const failed = myExtra?.["failed"] as number[][] | undefined;
+  const top = trioShortRules(puzzle) && Array.isArray(failed) ? trioTopFailed(failed) : null;
   const goalAt = foundAt.length >= rule.goal ? foundAt[rule.goal - 1]! : null;
   const gaps = foundAt.map((t, i) => t - (foundAt![i - 1] ?? 0));
   const slowest = Math.max(1, ...gaps);
@@ -486,9 +587,10 @@ function TrioReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
         items={[
           { id: "found", label: "Trios", value: foundAt.length, tone: foundAt.length >= rule.goal ? "good" : "gold" },
           { id: "goal", label: `Goal of ${rule.goal}`, value: goalAt !== null ? `${(goalAt / 1000).toFixed(1)} s` : "Not reached", ...(goalAt === null ? { tone: "warn" as const } : {}) },
-          { id: "wrong", label: "Wrong claims", value: wrongAt.length, ...(wrongAt.length > 0 ? { tone: "warn" as const } : { tone: "good" as const }) },
+          { id: "wrong", label: "Wrong picks", value: wrongAt.length, ...(wrongAt.length > 0 ? { tone: "warn" as const } : { tone: "good" as const }) },
         ]}
       />
+      {top !== null ? <RevealCaption>Your wrong picks failed most on {TRIO_FEATURE_NAMES[top]}</RevealCaption> : null}
       {foundAt.length ? (
         <RevealPanel title="Time to each trio" testId="trio">
           <RevealBars
@@ -527,6 +629,12 @@ export const trioPuzzleParts = {
   IntroExample: TrioIntroExample,
   Stage: TrioStage,
   Reveal: TrioReveal,
+  roundEnd: puzzleRoundEnd({
+    finishMs: TRIO_LOOK_MS,
+    Box: TrioBox,
+    // The claims are handed in as the clock runs out, so a loss here is always the clock's.
+    outcome: (end) => (end.correct === null ? null : end.correct ? { result: "win" } : { result: "loss", cause: "clock" }),
+  }),
 };
 
 /** Trio's registry entry (the second half, Dec 2026). The deal is generate.server.ts's `generateTrio(gameSeed, level)`. */

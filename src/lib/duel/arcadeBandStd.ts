@@ -12,29 +12,42 @@
  * band-era revision) keeps its stored lines as they were.
  */
 import { BT_REV_STD, BT_STD } from "@/lib/arcade/ballTrack";
-import { BRK_REV_STD, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX } from "@/lib/arcade/breaker";
+import { BRK_REV_CHARGE, BRK_REV_STD, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX } from "@/lib/arcade/breaker";
+import { BURST_FUSION_STD, BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
 import { BURST_REV_STD, BURST_V10_PARTS } from "@/lib/arcade/burst";
+import { CROSS_CARGO_STD, CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
 import { CROSS_RETRO_STD, CROSS_FAST_STD, CROSS_REV_FAST, CROSS_REV_RETRO, CROSS_FLOW_STD, CROSS_KEEP_STD, CROSS_REV_FLOW, CROSS_REV_KEEP, CROSS_REV_STD, CROSS_STD } from "@/lib/arcade/cross";
 import { FLIP_REV_FLOW, FLIP_REV_GRACE, FLIP_REV_STD, FLIP_STD, FLIP_V11, FLIP_V13 } from "@/lib/arcade/flip";
 import { HOVER_REV_STANDARD, HOVER_STD_CENTRE, HOVER_STD_CHAINS, HOVER_STD_CORE, HOVER_STD_GOLD, HOVER_STD_TIGHT } from "@/lib/arcade/hover";
+import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { INK_REV_STD, inkStdSpecFor } from "@/lib/arcade/inkBridge";
 import {
+  MATCHUP_REV_REFILL,
   MATCHUP_REV_SIX,
   MATCHUP_V12_BIG_MAX,
   MATCHUP_V12_CORE_MAX,
   MATCHUP_V12_GOALS_MAX,
   MATCHUP_V12_ICE_MAX,
   MATCHUP_V12_TREASURE_MAX,
+  MATCHUP_V16_CORE_MAX,
+  MATCHUP_V16_GOALS_MAX,
+  MATCHUP_V16_REFILL_MAX,
+  MATCHUP_V16_TREASURE_MAX,
 } from "@/lib/arcade/matchup";
-import { ORBIT_REV_STD } from "@/lib/arcade/orbit";
+import { ORBIT_REV_RACE, ORBIT_REV_STD } from "@/lib/arcade/orbit";
+import { ORBIT_RACE_STD_SPEC } from "@/lib/arcade/orbitRace";
+import { isSwingRace, SWING_RACE_STD_SPEC } from "@/lib/arcade/swingRace";
 import { ORBIT_STD } from "@/lib/arcade/orbitRev3";
 import { SLICE_REV_STANDARD, SLICE_V11_COMBO_CAP, SLICE_V11_CORE, SLICE_V11_DODGE_CAP, SLICE_V11_GOLD_CAP, SLICE_V11_TICKET_CAP } from "@/lib/arcade/slice";
+import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
 import { SNAKE_REV_STD, SNAKE_STD_CAPS, SNAKE_STD_CORE_MAX } from "@/lib/arcade/snake";
 import { SWING_REV_SLIDE, SWING_V17_CORE, SWING_V17_GATE_POINTS, SWING_V17_GATES, SWING_V17_PAR_POINTS, SWING_V17_STREAK_MAX } from "@/lib/arcade/swing";
 import { TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_REV_PAR } from "@/lib/arcade/tilt";
+import { FLEET_STD, WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { WAV_REV_RETRO, WAV_RETRO_STD, WAV_REV_STD, WAVEFRONT_STD } from "@/lib/arcade/wavefront";
 import type { StdSpec } from "@/lib/arcade/arcadeStandard";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
+import { CAVE_STD_SPEC, FLIP_REV_CAVE } from "@/lib/arcade/flipCave";
 
 /** One part as the reveal names it: its label, maximum and the words that find it in the stored features line. */
 interface BandStdPart {
@@ -56,26 +69,47 @@ interface BandStdGame {
 const fromSpec = (spec: StdSpec): BandStdPart[] => spec.parts.map((p) => ({ label: p.label, max: p.max }));
 const at = (from: number, parts: readonly BandStdPart[]) => (rev: number) => (rev >= from ? parts : null);
 
+/** Gemstone's parts on matchupRev 16 (planned refills, Stage 1). */
+const MATCHUP_V16_BAND_PARTS: readonly BandStdPart[] = [
+  { label: "Gems cleared", max: MATCHUP_V16_CORE_MAX },
+  { label: "Treasure", max: MATCHUP_V16_TREASURE_MAX, find: /^chests?\b/i },
+  { label: "Colour goals", max: MATCHUP_V16_GOALS_MAX, find: /^goals?\b/i },
+  { label: "Refills", max: MATCHUP_V16_REFILL_MAX, find: /^refills?\b/i },
+];
+
+const BRK_V11_PARTS: readonly BandStdPart[] = [
+  { label: "Bricks destroyed", max: BRK_V11_CORE_MAX },
+  { label: "Wall cleared", max: BRK_V11_CLEAR_POINTS, find: /wall cleared/i },
+  { label: "Speed", max: BRK_V11_SPEED_MAX, find: /^speed\b/i },
+  { label: "Gold bricks", max: BRK_V11_GOLD_MAX, find: /^gold\b/i },
+];
+
+const HOVER_V10_PARTS: readonly BandStdPart[] = [
+  { label: "Barriers passed", max: HOVER_STD_CORE },
+  { label: "Star chains", max: HOVER_STD_CHAINS, find: /star chains?/i },
+  { label: "Gold stars", max: HOVER_STD_GOLD, find: /gold stars?/i },
+  { label: "Tight gates", max: HOVER_STD_TIGHT, find: /tight gates?/i },
+  { label: "Centre line", max: HOVER_STD_CENTRE, find: /centre line/i },
+];
+
+const SNAKE_V11_PARTS: readonly BandStdPart[] = [
+  { label: "Stars eaten", max: SNAKE_STD_CORE_MAX },
+  { label: "Gold stars", max: SNAKE_STD_CAPS.gold, find: /^gold\b/i },
+  { label: "Combos", max: SNAKE_STD_CAPS.combo, find: /^combos?\b/i },
+  { label: "Lane rides", max: SNAKE_STD_CAPS.lane, find: /^lanes?\b/i },
+  { label: "Warp stars", max: SNAKE_STD_CAPS.warp, find: /^warps?\b/i },
+];
+
 export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   hover: {
     field: "hoverRev",
-    parts: at(HOVER_REV_STANDARD, [
-      { label: "Barriers passed", max: HOVER_STD_CORE },
-      { label: "Star chains", max: HOVER_STD_CHAINS, find: /star chains?/i },
-      { label: "Gold stars", max: HOVER_STD_GOLD, find: /gold stars?/i },
-      { label: "Tight gates", max: HOVER_STD_TIGHT, find: /tight gates?/i },
-      { label: "Centre line", max: HOVER_STD_CENTRE, find: /centre line/i },
-    ]),
+    // hoverRev 16 stores the standard's own part lines (standard/hover.ts).
+    parts: (rev) => (rev >= HOVER_REV_STANDARD && rev < HOVER_REV_RACE ? HOVER_V10_PARTS : null),
   },
   snake: {
     field: "snakeRev",
-    parts: at(SNAKE_REV_STD, [
-      { label: "Stars eaten", max: SNAKE_STD_CORE_MAX },
-      { label: "Gold stars", max: SNAKE_STD_CAPS.gold, find: /^gold\b/i },
-      { label: "Combos", max: SNAKE_STD_CAPS.combo, find: /^combos?\b/i },
-      { label: "Lane rides", max: SNAKE_STD_CAPS.lane, find: /^lanes?\b/i },
-      { label: "Warp stars", max: SNAKE_STD_CAPS.warp, find: /^warps?\b/i },
-    ]),
+    // snakeRev 18 stores the standard's own part lines (standard/snake.ts).
+    parts: (rev) => (rev >= SNAKE_REV_STD && rev < SNAKE_REV_LOOPS ? SNAKE_V11_PARTS : null),
     // "3 stars + 1 gold ×2 (120 at 28)": the curve's own figures are jargon on the reveal.
     // "22 stars + 5 gold ×2": "22 stars and 5 gold stars, each worth 2" (6 Nov 2026, Joe's review: "counting 2").
     coreDetail: (text) =>
@@ -88,7 +122,9 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   cross: {
     field: "crossRev",
     parts: (rev) =>
-      rev === CROSS_REV_RETRO || rev === CROSS_REV_FAST
+      rev === CROSS_REV_CARGO
+        ? fromSpec(CROSS_CARGO_STD)
+        : rev === CROSS_REV_RETRO || rev === CROSS_REV_FAST
         ? withFinds(fromSpec(rev === CROSS_REV_FAST ? CROSS_FAST_STD : CROSS_RETRO_STD), { "No-stop streak": /no-stop streak/i, "Fast docks": /fast docks/i })
         : rev >= CROSS_REV_FLOW
         ? withFinds(fromSpec(rev >= CROSS_REV_KEEP ? CROSS_KEEP_STD : CROSS_FLOW_STD), { "No-stop streak": /no-stop streak/i, "Close calls": /close calls?/i })
@@ -96,14 +132,14 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
           ? withFinds(fromSpec(CROSS_STD), { Coins: /coins?\b/i, Streak: /^streak\b/i, "Close calls": /close calls?/i })
           : null,
   },
-  wavefront: { field: "wavRev", parts: (rev) => rev === WAV_REV_RETRO ? fromSpec(WAV_RETRO_STD) : at(WAV_REV_STD, fromSpec(WAVEFRONT_STD))(rev) },
+  wavefront: { field: "wavRev", parts: (rev) => rev === WAV_REV_FLEET ? fromSpec(FLEET_STD) : rev === WAV_REV_RETRO ? fromSpec(WAV_RETRO_STD) : at(WAV_REV_STD, fromSpec(WAVEFRONT_STD))(rev) },
   burst: {
     field: "burstRev",
-    parts: at(BURST_REV_STD, [
+    parts: (rev) => rev === BURST_REV_FUSION ? fromSpec(BURST_FUSION_STD) : at(BURST_REV_STD, [
       { label: "Atoms popped", max: BURST_V10_PARTS.core },
       { label: "Wave clears", max: BURST_V10_PARTS.clear, find: /wave clears?/i },
       { label: "Golden atoms", max: BURST_V10_PARTS.gold, find: /golden atoms?/i },
-    ]),
+    ])(rev),
   },
   slice: {
     field: "sliceRev",
@@ -117,26 +153,27 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   flip: {
     field: "flipRev",
-    parts: (rev) => (rev >= FLIP_REV_GRACE ? fromSpec(FLIP_V13) : rev >= FLIP_REV_FLOW ? fromSpec(FLIP_V11) : rev >= FLIP_REV_STD ? fromSpec(FLIP_STD) : null),
+    parts: (rev) => (rev >= FLIP_REV_CAVE ? fromSpec(CAVE_STD_SPEC) : rev >= FLIP_REV_GRACE ? fromSpec(FLIP_V13) : rev >= FLIP_REV_FLOW ? fromSpec(FLIP_V11) : rev >= FLIP_REV_STD ? fromSpec(FLIP_STD) : null),
   },
   swing: {
     field: "swingRev",
-    parts: at(SWING_REV_SLIDE, [
+    // swingRev 21 (the race): the course, then the speed.
+    parts: (rev) => (isSwingRace(rev) ? fromSpec(SWING_RACE_STD_SPEC) : at(SWING_REV_SLIDE, [
       { label: "Course", max: SWING_V17_CORE },
       { label: "Pars", max: SWING_V17_PAR_POINTS, find: /^pars?\b/i },
       { label: "Gates", max: SWING_V17_GATE_POINTS * SWING_V17_GATES, find: /^gates?\b/i },
       { label: "Clean-swing streak", max: SWING_V17_STREAK_MAX, find: /^streak\b/i },
-    ]),
+    ])(rev)),
   },
   matchup: {
     field: "matchupRev",
-    parts: at(MATCHUP_REV_SIX, [
+    parts: (rev) => (rev >= MATCHUP_REV_REFILL ? MATCHUP_V16_BAND_PARTS : at(MATCHUP_REV_SIX, [
       { label: "Gems cleared", max: MATCHUP_V12_CORE_MAX },
       { label: "Treasure", max: MATCHUP_V12_TREASURE_MAX, find: /^treasures?\b/i },
       { label: "Colour goals", max: MATCHUP_V12_GOALS_MAX, find: /^goals?\b/i },
       { label: "Ice broken", max: MATCHUP_V12_ICE_MAX, find: /^ice\b/i },
       { label: "Big lines", max: MATCHUP_V12_BIG_MAX, find: /^big lines?\b/i },
-    ]),
+    ])(rev)),
   },
   inkbridge: { field: "inkRev", parts: (rev) => (rev >= INK_REV_STD ? fromSpec(inkStdSpecFor(rev)) : null) },
   tilt: {
@@ -152,15 +189,12 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   balltrack: { field: "btRev", parts: at(BT_REV_STD, fromSpec(BT_STD)) },
   // The planets alone: the stardust, slingshots, fields and perfect orbits are their own rows.
-  orbit: { field: "orbitRev", parts: at(ORBIT_REV_STD, fromSpec(ORBIT_STD)), coreDetail: (text) => text.split(/ · | \| /)[0]! },
+  // orbitRev 20 (the race to the sun): the course, then the speed.
+  orbit: { field: "orbitRev", parts: (rev) => (rev >= ORBIT_REV_RACE ? fromSpec(ORBIT_RACE_STD_SPEC) : at(ORBIT_REV_STD, fromSpec(ORBIT_STD))(rev)), coreDetail: (text) => text.split(/ · | \| /)[0]! },
   breaker: {
     field: "brkRev",
-    parts: at(BRK_REV_STD, [
-      { label: "Bricks destroyed", max: BRK_V11_CORE_MAX },
-      { label: "Wall cleared", max: BRK_V11_CLEAR_POINTS, find: /wall cleared/i },
-      { label: "Speed", max: BRK_V11_SPEED_MAX, find: /^speed\b/i },
-      { label: "Gold bricks", max: BRK_V11_GOLD_MAX, find: /^gold\b/i },
-    ]),
+    // brkRev 16 stores the standard's own part lines (standard/breaker.ts).
+    parts: (rev) => (rev >= BRK_REV_STD && rev < BRK_REV_CHARGE ? BRK_V11_PARTS : null),
   },
 };
 
@@ -281,10 +315,15 @@ export function standardPartLabels(puzzle: { type: string } & Record<string, unk
     const parts = typeof rev === "number" ? game.parts(rev) : null;
     if (parts) return parts.map((p) => p.label);
   }
-  const spec = ARCADE_STANDARD[puzzle.type]?.spec;
-  if (!spec) return [];
-  const rev = puzzle[spec.field];
-  const specFor = ARCADE_STANDARD[puzzle.type]?.specFor;
-  if (specFor) return typeof rev === "number" ? (specFor(rev)?.parts.map((p) => p.label) ?? []) : [];
-  return typeof rev === "number" && rev >= (ARCADE_STANDARD[puzzle.type]?.from ?? spec.rev) ? spec.parts.map((p) => p.label) : [];
+  return standardSpecParts(puzzle).map((p) => p.label);
+}
+
+/** The standard's own parts (key, label, maximum) for the stamp a puzzle was dealt on; none before the standard. */
+export function standardSpecParts(puzzle: { type: string } & Record<string, unknown>): StdSpec["parts"] {
+  const entry = ARCADE_STANDARD[puzzle.type];
+  const spec = entry?.spec;
+  const rev = spec ? puzzle[spec.field] : undefined;
+  if (!entry || !spec || typeof rev !== "number") return [];
+  if (entry.specFor) return entry.specFor(rev)?.parts ?? [];
+  return rev >= (entry.from ?? spec.rev) ? spec.parts : [];
 }

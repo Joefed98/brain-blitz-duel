@@ -35,6 +35,25 @@ export interface PushState {
   crates: number[];
 }
 
+/* ------------------------------------------------------------------ pushRev 5 (22 Dec 2026): plates and shutters */
+
+/** A shutter and its plate: open floor while a crate (`gold`: the gold crate only) stands on the plate, else a wall. */
+export interface PushGate {
+  cell: number;
+  plate: number;
+  gold?: true;
+}
+/** A warehouse's shutters and which crate is gold. */
+export interface PushGates {
+  gates: readonly PushGate[];
+  gold: number;
+}
+/** A stored puzzle's shutters, or undefined when it has none (every stamp before 5). */
+export function pushShutters(p: { gates?: readonly PushGate[]; goldCrate?: number }): PushGates | undefined {
+  return p.gates?.length ? { gates: p.gates, gold: p.goldCrate ?? -1 } : undefined;
+}
+export const gateOpen = (g: PushGate, crates: readonly number[], gold: number): boolean => (g.gold ? crates[gold] === g.plate : crates.includes(g.plate));
+
 /**
  * One step of the pusher. Walking into a crate pushes it when the cell beyond
  * is free — never into a wall and never into a second crate.
@@ -43,7 +62,9 @@ export function movePusher(
   state: PushState,
   dir: SlideDir,
   walls: Set<number>,
-): { state: PushState; moved: boolean; pushed: boolean } {
+  shutters?: PushGates,
+): { state: PushState; moved: boolean; pushed: boolean; heldBy?: "worker" | number } {
+  if (shutters) walls = new Set([...walls, ...shutters.gates.filter((g) => !gateOpen(g, state.crates, shutters.gold)).map((g) => g.cell)]);
   const ahead = pushStep(state.pusher, dir);
   if (ahead === null || walls.has(ahead)) return { state, moved: false, pushed: false };
 
@@ -58,6 +79,12 @@ export function movePusher(
   }
   const crates = [...state.crates];
   crates[crateIndex] = beyond;
+  // A push that would close a shutter on the worker or a crate is refused; `heldBy` is what stands in it.
+  for (const g of shutters?.gates ?? []) {
+    if (gateOpen(g, crates, shutters!.gold)) continue;
+    const held = crates.indexOf(g.cell);
+    if (held >= 0 || g.cell === ahead) return { state, moved: false, pushed: false, heldBy: held >= 0 ? held : "worker" };
+  }
   return { state: { pusher: ahead, crates }, moved: true, pushed: true };
 }
 
@@ -191,6 +218,7 @@ export function replayPushLog(
   pusher: number,
   crates: number[],
   log: readonly PushLogStep[],
+  shutters?: PushGates,
 ): PushLogReplay {
   const blocked = new Set(walls);
   const history: { state: PushState; dir: SlideDir | null; pushed: boolean }[] = [{ state: { pusher, crates: [...crates] }, dir: null, pushed: false }];
@@ -214,7 +242,7 @@ export function replayPushLog(
       continue;
     }
     const top = history[history.length - 1]!;
-    const result = movePusher(top.state, step, blocked);
+    const result = movePusher(top.state, step, blocked, shutters);
     if (!result.moved) continue;
     history.push({ state: result.state, dir: step, pushed: result.pushed });
     if (cratesOnTargets(result.state.crates, targets) === targets.length) break;
@@ -231,12 +259,13 @@ export function replayPushLog(
  * push), for pictures of the solved board (round 2, 14 Dec 2026: the win drawn on the board it wins). Display only;
  * deterministic. Stops early if a stored push can't be reached (the steps so far are kept).
  */
-export function walkPushSolution(walls: number[], pusher: number, crates: number[], solution: PushMove[]): SlideDir[] {
-  const blocked = new Set(walls);
+export function walkPushSolution(walls: number[], pusher: number, crates: number[], solution: PushMove[], shutters?: PushGates): SlideDir[] {
+  let blocked = new Set(walls);
   let state: PushState = { pusher, crates: [...crates] };
   const out: SlideDir[] = [];
   const back: Partial<Record<SlideDir, SlideDir>> = { U: "D", D: "U", L: "R", R: "L" };
   for (const move of solution) {
+    if (shutters) blocked = new Set([...walls, ...shutters.gates.filter((g) => !gateOpen(g, state.crates, shutters.gold)).map((g) => g.cell)]);
     const goal = pushStep(move.cell, back[move.dir]!);
     if (goal === null || blocked.has(goal)) break;
     const prev = new Map<number, [number, SlideDir | null]>([[state.pusher, [-1, null]]]);
@@ -254,7 +283,7 @@ export function walkPushSolution(walls: number[], pusher: number, crates: number
     const path: SlideDir[] = [];
     for (let cell = goal; prev.get(cell)![0] !== -1; cell = prev.get(cell)![0]) path.unshift(prev.get(cell)![1]!);
     for (const dir of [...path, move.dir]) {
-      const result = movePusher(state, dir, blocked);
+      const result = movePusher(state, dir, new Set(walls), shutters);
       if (!result.moved) return out;
       state = result.state;
       out.push(dir);

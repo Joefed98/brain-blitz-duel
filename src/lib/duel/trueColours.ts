@@ -13,14 +13,33 @@
  * lands is thrown out (impossible for a person), as are taps before the face lands or during the lock.
  */
 import { saltSeed, seededRng } from "./seededRng";
-import { standardFinish, standardUnfinished, type StandardScore } from "./standard/shape";
+import { fullOnlyWhenEarned } from "./speedGameplay";
+import { STANDARD_UNFINISHED_CAP, cleanPoints, standardFinish, standardUnfinished, type StandardScore } from "./standard/shape";
 
 export const TRUE_COLOURS_REV = 1;
+/**
+ * trueColoursRev 2 (22 Dec 2026, docs/gameplay/games/truecolours.md): the same decks with no streak and no third-error
+ * end. A wrong grab locks taps and loses the card, as a card that runs out does; the run is 20 cards, 18 right finish it.
+ */
+export const TRUE_COLOURS_REV_AGREED = 2;
 export type TrueColoursLevel = "easy" | "normal" | "hard" | "expert";
 export const TRUE_COLOURS_LEVELS: readonly TrueColoursLevel[] = ["easy", "normal", "hard", "expert"];
 
-/** The seven objects, each with its one true colour (index = object = colour; the paint is the stage's, trueColours.tsx). */
+/**
+ * The seven objects, each with its one true colour (index = object = colour). The signed December 2026 set (Joe, 24 Dec
+ * 2026): names for the words and the drawings only. A card stores indices, so the deal, the log and the score never see them.
+ */
 export const TC_OBJECTS = [
+  { id: "gem", name: "gem", colName: "red" },
+  { id: "boot", name: "boot", colName: "blue" },
+  { id: "key", name: "key", colName: "green" },
+  { id: "lamp", name: "lamp", colName: "yellow" },
+  { id: "shell", name: "shell", colName: "white" },
+  { id: "mug", name: "mug", colName: "purple" },
+  { id: "flask", name: "flask", colName: "orange" },
+] as const;
+/** The set rounds before trueColoursRev 2 were drawn with (their own table and reveal still are, src/puzzles/trueColours.tsx). */
+export const TC_OBJECTS_FIRST = [
   { id: "kite", name: "kite", colName: "red" },
   { id: "boot", name: "boot", colName: "blue" },
   { id: "key", name: "key", colName: "green" },
@@ -66,6 +85,12 @@ export const TC_STREAK_MAX = 20;
 /** A perfect round's multiplier sum: 1 + 1 + 2 + 2 + 2 + 3 × 15. */
 export const TC_STREAK_PERFECT = 53;
 export const TC_UNFINISHED_PER_RIGHT = 5;
+/** trueColoursRev 2's trial values: the right grabs a finish needs, and what each lost card takes off the accuracy bonus. */
+export const TC_AGREED_GOAL = 18;
+export const TC_AGREED_ACCURACY_MAX = 20;
+export const TC_AGREED_MISS_COST = 4;
+/** After a lost card its right object stays marked this long before the next face lands (a wrong grab's lock is as long). */
+export const TC_AGREED_MISS_MS = TC_LOCK_MS;
 export const TC_LOG_PREFIX = "tc1:";
 export const TC_EVENT_MAX = 200;
 export const TC_TOLERANCE_MS = 1_500;
@@ -98,6 +123,11 @@ export function trueColoursRule(p: Pick<TrueColoursPuzzleData, "level">): TrueCo
   return TRUE_COLOURS_LEVEL_RULES[trueColoursLevelOf(p)];
 }
 
+/** Is this a trueColoursRev 2 round (the agreed rules of 22 Dec 2026)? */
+export function tcAgreed(p: { trueColoursRev?: number }): boolean {
+  return (p.trueColoursRev ?? TRUE_COLOURS_REV) >= TRUE_COLOURS_REV_AGREED;
+}
+
 /** The streak's multiplier: ×1 for the first two right in a row, ×2 from the third, ×3 from the sixth. */
 export function tcMultiplier(streak: number): number {
   return streak >= 6 ? 3 : streak >= 3 ? 2 : 1;
@@ -114,7 +144,7 @@ export function tcAnswers(items: readonly TrueColoursItem[], n: number): { kind:
 }
 
 /** The deal: the mockup's DEAL block, on the room's seeded rng. Exactly one answer a card, asserted. */
-export function dealTrueColours(seed: number, level: TrueColoursLevel = "normal"): TrueColoursPuzzleData {
+export function dealTrueColours(seed: number, level: TrueColoursLevel = "normal", rev: number = TRUE_COLOURS_REV): TrueColoursPuzzleData {
   const L = TRUE_COLOURS_LEVEL_RULES[level];
   const rng = seededRng(saltSeed(seed, `truecolours:${level}`));
   const r = rng.next;
@@ -172,7 +202,7 @@ export function dealTrueColours(seed: number, level: TrueColoursLevel = "normal"
   });
   return {
     type: "truecolours",
-    trueColoursRev: TRUE_COLOURS_REV,
+    trueColoursRev: rev,
     ...(level === "normal" ? {} : { level }),
     timeLimitMs: TC_TIME_MS,
     cards,
@@ -260,7 +290,7 @@ export interface TrueColoursReplay {
   current: number;
   right: number;
   strikes: number;
-  /** All twenty grabbed right with fewer than three strikes. */
+  /** All twenty grabbed right with fewer than three strikes (trueColoursRev 2: all twenty dealt with, 18 or more right). */
   finished: boolean;
   /** Ended by the third strike. */
   out: boolean;
@@ -287,8 +317,11 @@ export interface TrueColoursReplay {
  * Replays the round from the taps up to round-clock `nowMs` (timeouts included): the same walk on the phone (its
  * clock) and the server (the round's end).
  */
-export function replayTrueColours(p: Pick<TrueColoursPuzzleData, "cards" | "level" | "answers">, taps: readonly TrueColoursTap[], nowMs: number, answersOf?: readonly number[]): TrueColoursReplay {
+export function replayTrueColours(p: Pick<TrueColoursPuzzleData, "cards" | "level" | "answers"> & { trueColoursRev?: number }, taps: readonly TrueColoursTap[], nowMs: number, answersOf?: readonly number[]): TrueColoursReplay {
   const L = trueColoursRule(p);
+  // trueColoursRev 2: strikes are counted but never end the round, and a wrong grab loses the card.
+  const agreed = tcAgreed(p);
+  const maxStrikes = agreed ? Infinity : TC_STRIKES;
   const answers = answersOf ?? p.answers ?? p.cards.map((c) => tcAnswers(c.items, L.n).set[0] ?? -1);
   const cards: TrueColoursCardResult[] = [];
   let cur = 0;
@@ -306,7 +339,7 @@ export function replayTrueColours(p: Pick<TrueColoursPuzzleData, "cards" | "leve
   let lastTimeout: TrueColoursReplay["lastTimeout"] = null;
   let lastRight: TrueColoursReplay["lastRight"] = null;
   const card = () => (cards[cur] ??= { start, at: null, reaction: null, wrong: [], timedOut: false, mult: 0 });
-  const over = () => cur >= TC_CARDS || strikes >= TC_STRIKES;
+  const over = () => cur >= TC_CARDS || strikes >= maxStrikes;
   /** Times out every card whose window ends at or before `t`. */
   const advanceTo = (t: number) => {
     while (!over() && t >= start + L.windowMs) {
@@ -316,12 +349,12 @@ export function replayTrueColours(p: Pick<TrueColoursPuzzleData, "cards" | "leve
       streak = 0;
       const end = start + L.windowMs;
       lastTimeout = { card: cur, t: end };
-      if (strikes >= TC_STRIKES) {
+      if (strikes >= maxStrikes) {
         endedAt = end;
         break;
       }
       cur++;
-      start = end + TC_FLIP_MS;
+      start = end + (agreed ? TC_AGREED_MISS_MS : TC_FLIP_MS);
       if (cur < TC_CARDS) card();
       else endedAt = end;
     }
@@ -347,7 +380,7 @@ export function replayTrueColours(p: Pick<TrueColoursPuzzleData, "cards" | "leve
     if (tap.o === answers[cur]) {
       streak++;
       bestStreak = Math.max(bestStreak, streak);
-      const m = tcMultiplier(streak);
+      const m = agreed ? 1 : tcMultiplier(streak);
       multSum += m;
       right++;
       c.at = tap.t;
@@ -361,10 +394,15 @@ export function replayTrueColours(p: Pick<TrueColoursPuzzleData, "cards" | "leve
     } else {
       c.wrong.push(tap.o);
       strikes++;
-      lastWrong = { o: tap.o, t: tap.t, card: cur, lost: tcMultiplier(streak) };
+      lastWrong = { o: tap.o, t: tap.t, card: cur, lost: agreed ? 1 : tcMultiplier(streak) };
       streak = 0;
       lockUntil = tap.t + TC_LOCK_MS;
-      if (strikes >= TC_STRIKES) endedAt = tap.t;
+      if (agreed) {
+        cur++;
+        start = tap.t + TC_AGREED_MISS_MS;
+        if (cur >= TC_CARDS) endedAt = tap.t;
+        else card();
+      } else if (strikes >= maxStrikes) endedAt = tap.t;
     }
   }
   advanceTo(nowMs);
@@ -373,9 +411,9 @@ export function replayTrueColours(p: Pick<TrueColoursPuzzleData, "cards" | "leve
     current: Math.min(cur, TC_CARDS),
     right,
     strikes,
-    finished: right === TC_CARDS && strikes < TC_STRIKES,
-    out: strikes >= TC_STRIKES,
-    done: cur >= TC_CARDS || strikes >= TC_STRIKES,
+    finished: agreed ? cur >= TC_CARDS && right >= TC_AGREED_GOAL : right === TC_CARDS && strikes < TC_STRIKES,
+    out: strikes >= maxStrikes,
+    done: cur >= TC_CARDS || strikes >= maxStrikes,
     endedAt,
     streak,
     bestStreak,
@@ -408,9 +446,10 @@ export interface TrueColoursScore extends StandardScore {
  * 14 points of streak add 7) − 5 a strike, at most 130.
  * The multiplier multiplies accuracy points only: reaction points are never multiplied.
  */
-export function scoreTrueColours(p: Pick<TrueColoursPuzzleData, "level">, r: TrueColoursReplay): TrueColoursScore {
+export function scoreTrueColours(p: Pick<TrueColoursPuzzleData, "level"> & { trueColoursRev?: number }, r: TrueColoursReplay): TrueColoursScore {
   const rule = trueColoursRule(p);
   const reactionRaw = r.cards.reduce((a, c) => a + (c.reaction !== null ? tcReactionPoints(c.reaction, rule) : 0), 0);
+  if (tcAgreed(p)) return scoreAgreed(r, reactionRaw);
   const reaction = Math.round(Math.min(TC_REACTION_MAX, reactionRaw));
   const streakPoints = Math.round(Math.min(TC_STREAK_MAX, (r.multSum * TC_STREAK_MAX) / TC_STREAK_PERFECT));
   const wrongCost = TC_WRONG_COST * r.strikes;
@@ -423,4 +462,20 @@ export function scoreTrueColours(p: Pick<TrueColoursPuzzleData, "level">, r: Tru
   }
   const s = standardUnfinished(TC_UNFINISHED_PER_RIGHT * r.right + r.multSum / 2 - wrongCost);
   return { ...s, finished: false, reaction, streakPoints, wrongCost };
+}
+
+/**
+ * trueColoursRev 2: 18 right of the twenty dealt with is 150, plus up to 1.5 a right grab for speed and 20 less 4 a lost
+ * card (a wrong grab or a card that ran out, never both). Unfinished: right grabs less wrong grabs against the 18.
+ */
+function scoreAgreed(r: TrueColoursReplay, reactionRaw: number): TrueColoursScore {
+  const wrong = r.cards.reduce((a, c) => a + c.wrong.length, 0);
+  const reaction = fullOnlyWhenEarned(reactionRaw, TC_REACTION_MAX);
+  const wrongCost = TC_AGREED_ACCURACY_MAX - cleanPoints(TC_AGREED_ACCURACY_MAX, TC_AGREED_MISS_COST, r.strikes);
+  if (r.finished) {
+    const s = standardFinish({ speed: reaction, bonus: TC_AGREED_ACCURACY_MAX - wrongCost, measure: "clean" });
+    return { ...s, finished: true, reaction, streakPoints: 0, wrongCost };
+  }
+  const s = standardUnfinished((STANDARD_UNFINISHED_CAP * Math.max(0, r.right - wrong)) / TC_AGREED_GOAL);
+  return { ...s, finished: false, reaction, streakPoints: 0, wrongCost };
 }

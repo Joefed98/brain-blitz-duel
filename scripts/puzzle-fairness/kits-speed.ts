@@ -14,6 +14,7 @@ import { mazeKeyTour, mazeKeysOf } from "../../src/lib/duel/mazeKeys";
 import { encodeMazeTrail, usesMazeDepth } from "../../src/lib/duel/depth/labyrinth";
 import { joinPairGoldTime, pairGoldTimed } from "../../src/lib/duel/depth/matchmaker";
 import { encodePairFlips, sameCard } from "../../src/lib/duel/pairmatch";
+import { pairPreviewMs } from "../../src/lib/duel/attentionRedesign";
 import { leveled, mazeLevel, pairLevel, scanLevel, spotLevel, tallyLevel } from "../../src/lib/duel/attentionLevels";
 import { joinStages } from "../../src/lib/duel/stagedRounds";
 import { markerState, targetCentre, watchLifeMs } from "../../src/lib/duel/stopWatch";
@@ -588,6 +589,7 @@ class MazeTrack {
   /** mazeRev 7: the round-clock ms of every step into a gate cell (the answer's gate times). */
   readonly gateTimes: number[] = [];
   private gates: Map<number, MazeGate>;
+  private last = 0;
   constructor(private m: MazePuzzleData) {
     this.path = [m.start];
     this.trail = [m.start];
@@ -597,11 +599,16 @@ class MazeTrack {
    * A step onto `cell` at round-clock `t`; returns when it was made. Into a gate (mazeRev 7) the player waits for it to
    * stand open. Mazes without gates return `t` unchanged, so their plays draw and time exactly as before.
    */
-  private enter(cell: number, t: number): number {
+  private enter(cell: number, wanted: number): number {
+    // mazeRev 8: the ball never walks a cell sooner than the round's pace allows.
+    const pace = this.m.play?.stepMs ?? 0;
+    const t = pace && cell !== this.trail[this.trail.length - 1] ? Math.max(wanted, this.last + pace) : wanted;
+    if (pace) this.last = t;
     const gate = this.gates.get(cell);
     if (!gate || cell === this.trail[this.trail.length - 1]) return t;
     const at = gateNextOpen(gate, t);
     this.gateTimes.push(Math.round(at));
+    if (pace) this.last = at;
     return at;
   }
   push(cell: number, t = 0): number {
@@ -821,7 +828,7 @@ const matchmaker: PuzzleKit = {
     const flips: number[] = [];
     const steps: Step[] = [];
     // BASE 0.8 s per flip: look over the board, recall, tap.
-    let t = 0;
+    let t = pairPreviewMs(pd); // pairRev 5+: taps wait for the cards to turn over.
     const see = (i: number) => {
       if (rng.chance(memory)) known.add(i);
     };

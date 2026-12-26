@@ -1,10 +1,13 @@
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { RECORDED_GHOST_COLOUR } from "@/lib/arcade/courseGhosts.renderer";
 import { ghostsNow } from "@/lib/live/ghosts";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+import "./racingPush.css";
 
 import { useGameLookRef } from "@/lib/skins/equipped";
 import { lookKey } from "@/lib/arcade/skins/look";
+import { playCornerOf } from "@/lib/deskFrame/playCorner";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   racingCheckpoint,
@@ -17,6 +20,9 @@ import {
   RACING_REV_3,
   RACING_REV_DEALT,
   RACING_REV_5,
+  RACING_REV_6,
+  RACING_INPUT_PUSH,
+  racingPushReady,
   racingPace10,
   RACING_STICK_MAX,
   RACING_WORLD_H,
@@ -24,8 +30,7 @@ import {
   type RacingState,
 } from "@/lib/arcade/racing";
 import {
-  drawRacingPlay, setRacingLargeScreen,
-  paintRacingIntro,
+  drawRacingPlay, setRacingDealtCircuit, setRacingLargeScreen,
   racingAmbient,
   racingSceneFor,
   racingSteerThrow,
@@ -46,50 +51,24 @@ import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/Arc
 import { racingSounds } from "@/lib/fx/racingSounds";
 import { preloadSportsSprites, sportsSprite, sportsSpritesVersion } from "@/lib/arcade/sportsSprites";
 import { RACING_CAR_SPRITE_NAMES } from "@/lib/arcade/racingCar.renderer";
+import { loadRacingFlat } from "@/lib/arcade/racing6Flat.renderer";
 
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { racingOutcome, type RacingLossCause } from "@/lib/arcade/racing6End";
+import { RACING6_FINISH_MS } from "@/lib/three/games/racing6Layout";
+import { racingRoundEnd } from "./racingBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { canvasRatio } from "@/lib/battery";
 import { racingFinishHoldMs } from "@/lib/arcade/racingFx.renderer";
 import { useDesktopPresentation } from "@/lib/desktopPresentation";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { levelNote, RACING_D6_NOTES } from "@/lib/levels/levelNotes";
+import { levelNote, RACING_D6_NOTES, RACING_V6_NOTES } from "@/lib/levels/levelNotes";
 
-const STILL = 200;
-
-/** Fixed intro still: the chase view at sunset on Sunset Park, the rendered car with Captain Joulz at the wheel (Apex). */
+/** Fixed intro still: a real frame of today's game (racingRev 6 at Sunset Park's fork; scripts/shots/looks-stills.ts). */
 function IntroExample() {
-  const ref = useRef<HTMLCanvasElement | null>(null);
-  useEffect(() => {
-    const node = ref.current;
-    const ctx = node?.getContext("2d");
-    if (!node || !ctx) return;
-    const ratio = canvasRatio();
-    node.width = STILL * ratio;
-    node.height = STILL * ratio;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const paint = () => {
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      paintRacingIntro(ctx, STILL);
-    };
-    paint();
-    // The rendered car arrives a moment later: repaint the still once with it.
-    preloadSportsSprites("racing", RACING_CAR_SPRITE_NAMES);
-    const seen = sportsSpritesVersion();
-    const id = window.setInterval(() => {
-      if (sportsSpritesVersion() !== seen && sportsSprite("racing", "car-3")) {
-        paint();
-        window.clearInterval(id);
-      }
-    }, 120);
-    const stop = window.setTimeout(() => window.clearInterval(id), 6000);
-    return () => {
-      window.clearInterval(id);
-      window.clearTimeout(stop);
-    };
-  }, []);
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <canvas ref={ref} width={STILL} height={STILL} aria-hidden="true" style={{ width: STILL, height: STILL, background: RACING_BG, borderRadius: 10 }} />
+      <img src="/intro/racing-v6.webp" width={210} height={280} alt="" aria-hidden="true" decoding="async" style={{ width: 210, height: 280, borderRadius: 10, display: "block" }} />
       <p className="text-center text-xs text-muted-foreground">
         Five red lights, then go. Thumb stick: up to accelerate, down to brake, left and right to steer. Two laps of Sunset Park, Harbour Run or Ridge Loop; the red signs show each corner’s speed.
       </p>
@@ -111,6 +90,53 @@ function stickValue(d: number, reach = RACING_STICK_R): number {
 function steerValueV2(d: number, reach: number): number {
   const v = Math.max(-RACING_STICK_MAX, Math.min(RACING_STICK_MAX, (d / reach) * RACING_STICK_MAX));
   return Math.round(v / 5) * 5;
+}
+
+/** Where push-to-pass stands: there to use, on its straight (it pulses), or spent (an empty socket). */
+type PushLook = "ready" | "pulse" | "used";
+/**
+ * racingRev 6's push-to-pass button (the signed look, December 2026): a round icon at the foot of the play area, always
+ * there, in one of its three looks. Only a pulsing one does anything. Its own finger or the driving thumb can press it.
+ */
+function PushButton({ look, onPush }: { look: PushLook; onPush: () => void }) {
+  const ref = useRef<HTMLButtonElement | null>(null);
+  // The overlay lies in the world's box; the signed place is measured from the play area's own corner.
+  useLayoutEffect(() => {
+    const node = ref.current, box = node?.offsetParent as HTMLElement | null | undefined;
+    const corner = node && box ? playCornerOf(node, box) : null;
+    if (!node || !box || !corner) return;
+    const place = () => {
+      const past = corner.measure();
+      node.style.right = `${Math.round(16 - past.right)}px`;
+      node.style.bottom = `${Math.round(21 - past.bottom)}px`;
+    };
+    place();
+    const seen = new ResizeObserver(place);
+    seen.observe(box);
+    seen.observe(corner.area);
+    return () => seen.disconnect();
+  }, []);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-label="Push to pass"
+      aria-disabled={look !== "pulse"}
+      data-racing-push={look}
+      className="apex-push"
+      onPointerDown={(event) => {
+        // Not lit: the touch is the driving thumb's.
+        if (look !== "pulse") return;
+        event.preventDefault();
+        event.stopPropagation();
+        onPush();
+      }}
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={look === "used" ? 2.2 : 3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M6 12.5 12 6.5l6 6M6 18.5l6-6 6 6" />
+      </svg>
+    </button>
+  );
 }
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
@@ -148,9 +174,33 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       resetRacingSteerLive();
     };
   }, [scheme]);
+  // racingRev 6's push-to-pass: the button (or the space bar) asks, and the next tick sends it as its own input, then
+  // the stick's last place again, so nothing the thumb holds is lost.
+  const v6 = (data?.racingRev ?? 1) >= RACING_REV_6;
+  // The computer layout's backdrop beside the world is the dealt circuit's own.
+  const circuitSeed = v6 && data ? data.seed : null;
+  useEffect(() => {
+    setRacingDealtCircuit(circuitSeed);
+    return () => setRacingDealtCircuit(null);
+  }, [circuitSeed]);
+  const [pushLook, setPushLook] = useState<PushLook>("ready");
+  const pushAsked = useRef(false);
+  const stickBack = useRef(false);
+  const lastStick = useRef<PointerPayload>({ k: RACING_INPUT_STICK, a: 0, b: 0, c: 0 });
+  const held = <T extends PointerPayload | null>(p: T): T => {
+    if (p) lastStick.current = p;
+    return p;
+  };
+  const askPush = () => {
+    pushAsked.current = true;
+  };
   const ghosts = useRaceGhosts();
   // The rendered car's images (every yaw, braking and the paint masks), asked for before the lights go out.
-  useEffect(() => preloadSportsSprites("racing", RACING_CAR_SPRITE_NAMES), []);
+  useEffect(() => {
+    if (v6 && data) loadRacingFlat(data.seed);
+    // The older car's, for the older deals and the Neon Night's own view.
+    if (!v6 || look.world) preloadSportsSprites("racing", RACING_CAR_SPRITE_NAMES);
+  }, [v6, data, look]);
   // Stage 3 PR 4: a rated match against a recorded run adds the run's own car as a ghost called "Ghost" (its track from the
   // server, ghosts.ts), redrawn with the live ghosts as it moves. Nothing in any other room or in practice.
   useEffect(() => {
@@ -175,7 +225,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const inner = racingSounds();
       return {
         frame: (state: RacingState, running: boolean) => {
+          if (import.meta.env?.DEV && typeof window !== "undefined") (window as unknown as { __DUELZ_RACING_STATE__?: RacingState }).__DUELZ_RACING_STATE__ = state;
           if (running) publishRaceGhost(state.s, state.x);
+          if (state.rev >= RACING_REV_6) {
+            const next: PushLook = state.pushAt ? "used" : running && racingPushReady(state) ? "pulse" : "ready";
+            setPushLook(next);
+          }
           inner.frame(state, running);
         },
         stop: () => inner.stop(),
@@ -187,7 +242,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const k = keys.current;
     const a = (k.has("right") ? RACING_STICK_MAX : 0) - (k.has("left") ? RACING_STICK_MAX : 0);
     const b = (k.has("up") ? RACING_STICK_MAX : 0) - (k.has("down") ? RACING_STICK_MAX : 0);
-    return { k: RACING_INPUT_STICK, a, b, c: 0 };
+    return held({ k: RACING_INPUT_STICK, a, b, c: 0 });
   };
   return (
     <ArcadeCanvasStage
@@ -209,11 +264,37 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       interval={RACING_CHECKPOINT_INTERVAL}
       encodeRun={encodeRacingRun}
       inputKind={RACING_INPUT_STICK}
-      overlay={scheme === "stick" ? undefined : (push) => <RacingSteerLayer scheme={scheme} push={push} active={!locked} />}
-      // The 3D view (the Sports redesign, Dec 2026; display only): the gallery's chase-camera circuit on racingRev 5,
+      overlay={
+        scheme === "stick" && !v6
+          ? undefined
+          : (push) => (
+              <>
+                {scheme === "stick" ? null : <RacingSteerLayer scheme={scheme} push={(p) => push(held(p))} active={!locked} />}
+                {v6 ? <PushButton look={pushLook} onPush={askPush} /> : null}
+              </>
+            )
+      }
+      {...(v6
+        ? {
+            tickInput: (s: RacingState) => {
+              if (stickBack.current) {
+                stickBack.current = false;
+                return lastStick.current;
+              }
+              if (!pushAsked.current) return null;
+              pushAsked.current = false;
+              if (!racingPushReady(s) || s.pedal < 0) return null;
+              stickBack.current = true;
+              return { k: RACING_INPUT_PUSH, a: 1, b: 0, c: 0 };
+            },
+          }
+        : {})}
+      // The 3D view (the Sports redesign, Dec 2026; display only): the gallery's chase-camera circuit on racingRev 5 and 6,
       // filling the play area to the screen's foot; the 2D renderer stays the fallback.
-      view3d={data?.racingRev === RACING_REV_5 ? "racing" : undefined}
+      view3d={data?.racingRev === RACING_REV_5 || data?.racingRev === RACING_REV_6 ? "racing" : undefined}
       view3dFill
+      overlayBelowWorld={v6}
+      look3d={lookRef}
       pointer={(kind, x, y) => {
         if (scheme !== "stick") return null;
         if (kind === "down") {
@@ -225,17 +306,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           };
           origin.current = o;
           setRacingStick(o);
-          return { k: RACING_INPUT_STICK, a: steer(x - o.x), b: stickValue(o.y - y), c: 0 };
+          return held({ k: RACING_INPUT_STICK, a: steer(x - o.x), b: stickValue(o.y - y), c: 0 });
         }
         const o = origin.current;
         if (kind === "up" || !o) {
           origin.current = null;
           setRacingStick(null);
-          return { k: RACING_INPUT_STICK, a: 0, b: 0, c: 0 };
+          return held({ k: RACING_INPUT_STICK, a: 0, b: 0, c: 0 });
         }
-        return { k: RACING_INPUT_STICK, a: steer(x - o.x), b: stickValue(o.y - y), c: 0 };
+        return held({ k: RACING_INPUT_STICK, a: steer(x - o.x), b: stickValue(o.y - y), c: 0 });
       }}
       keys={(kind, key, send) => {
+        if (v6 && key === " ") {
+          if (kind === "down") askPush();
+          return true;
+        }
         const name =
           key === "ArrowLeft" || key === "a" || key === "A"
             ? "left"
@@ -259,6 +344,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // The 3D view's finishes (the win's slide and drone orbit, the loss's roll to the run-off) hold a little longer.
       endHoldMs={(state) => {
         const s = state as unknown as RacingState;
+        // racingRev 6: the signed finish's own length, in either view.
+        if (s.rev >= RACING_REV_6) {
+          const o = racingOutcome(s);
+          return RACING6_FINISH_MS[o?.result === "loss" ? (o.cause as RacingLossCause) : "win"];
+        }
         const hold = racingFinishHoldMs(s);
         return racingSteerLive().view3d ? Math.max(hold, racing3dHoldMs(s)) : hold;
       }}
@@ -271,6 +361,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const result = replayRacingRun(puzzle.seed, myAnswer ?? "", puzzle.racingRev, puzzle.racingLevel);
   // What the run did, part by part (the points are the stored score's, shown by the arcade reveal above).
   const lines = result.parts.map((part) => `${part.label}: ${part.detail}`);
+  const v6 = (puzzle.racingRev ?? 1) >= RACING_REV_6;
   const headline = result.finished
     ? `Finished in ${(result.raceTicks / 60).toFixed(1)} s`
     : `${(result.distancePermille / 10).toFixed(1)}% of the race`;
@@ -279,13 +370,19 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
-        {headline}{pace} · {result.clean} of {result.sectors} sectors clean
+        {headline}{pace}
+        {v6 ? "" : ` · ${result.clean} of ${result.sectors} sectors clean`}
       </p>
       {lines.map((line) => (
         <p key={line} className="shrink-0 text-center font-mono text-sm text-foreground">
           {line}
         </p>
       ))}
+      {v6 && result.state.splits?.length ? (
+        <p className="shrink-0 text-center font-mono text-sm text-foreground">
+          Sectors: {result.state.splits.map((t, i, all) => ((t - (all[i - 1] ?? 0)) / 60).toFixed(1)).join(" · ")} s
+        </p>
+      ) : null}
       <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">Same circuit for everyone</p>
     </div>
   );
@@ -303,6 +400,7 @@ export const racingPuzzle: PuzzleDefinition = {
   // racingRev 5's levels (D6) have their own lines.
   introLine: (puzzle) => {
     const level = puzzleLevel(puzzle);
+    if (level !== "normal" && puzzle.type === "racing" && puzzle.racingRev === RACING_REV_6) return RACING_V6_NOTES[level];
     if (level !== "normal" && puzzle.type === "racing" && puzzle.racingRev === RACING_REV_5) return RACING_D6_NOTES[level];
     return levelNote("racing", level);
   },
@@ -311,4 +409,5 @@ export const racingPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: arcadeRoundEnd(racingRoundEnd),
 };

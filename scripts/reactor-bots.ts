@@ -1,5 +1,6 @@
 /**
- * The Reactor's human-skill bots (a tool, not a check): `bun scripts/reactor-bots.ts [seeds=40]`.
+ * The Reactor's human-skill bots (a tool, not a check): `bun scripts/reactor-bots.ts [seeds=40] [--rev=1] [--level=expert]`
+ * (reactorRev 2, the stamp dealt today, unless --rev=1).
  *
  * Each bot plays like a person at one of the shared skill levels (scripts/arcade-skill-bands/human.ts): it reads the
  * gauges with the profile's tracking lag, takes a think beat before it changes the keys it holds, holds at most two
@@ -15,6 +16,8 @@ import {
   RC_INPUT_HOLD,
   RC_INPUT_TAP,
   RC_KEY_START,
+  RC_REV,
+  RC_REV_DEALT,
   RC_WIN_HI,
   RC_WIN_LO,
   rcBit,
@@ -28,15 +31,17 @@ import {
 import { replayReactorRun } from "../src/lib/duel/reactor";
 import type { Level } from "../src/lib/duel/types";
 import { Human, LEVELS, LEVEL_LABEL, type SkillLevel } from "./arcade-skill-bands/human";
+import { REACTOR_DEALS_V2 } from "../src/lib/duel/reactor2Deal.server";
 import { reactorRaw } from "./arcade-standard/reactor";
+import { reactorRaw2 } from "./reactor2-lib";
 
 const TICK_MS = 1000 / 60;
 
-export function reactorHumanRun(seed: number, level: Level, skill: SkillLevel): { events: ArcadeInputEvent[]; score: number } {
+export function reactorHumanRun(seed: number, level: Level, skill: SkillLevel, rev: number = RC_REV_DEALT): { events: ArcadeInputEvent[]; score: number } {
   const h = new Human("reactor", seed, skill);
-  const rules = rcRules(level);
+  const rules = rcRules(level, rev);
   const lag = Math.max(1, Math.round(h.p.trackLagMs / TICK_MS));
-  let s: RcState = rcInit(seed, level, rcDeal(seed, level));
+  let s: RcState = rcInit(seed, level, rcDeal(seed, level, rev), rev);
   const hist: RcState[] = [s];
   const events: ArcadeInputEvent[] = [];
   let pendingMask = -1;
@@ -96,7 +101,7 @@ export function reactorHumanRun(seed: number, level: Level, skill: SkillLevel): 
     hist.push(s);
     if (hist.length > lag + 2) hist.shift();
   }
-  const r = replayReactorRun(seed, reactorRaw(seed, level, events), 1, level);
+  const r = replayReactorRun(seed, rev === RC_REV ? reactorRaw(seed, level, events) : reactorRaw2(seed, level, events), rev, level);
   return { events, score: r.score };
 }
 
@@ -106,17 +111,19 @@ function median(xs: number[]): number {
 }
 
 if (import.meta.main) {
-  const n = Number(process.argv[2] ?? 40);
-  const levels: Level[] = ["easy", "normal", "hard", "expert"];
+  const n = Number(process.argv.slice(2).find((a) => !a.startsWith("--")) ?? 40);
+  const rev = process.argv.includes("--rev=1") ? RC_REV : RC_REV_DEALT;
+  const only = process.argv.find((a) => a.startsWith("--level="))?.slice(8);
+  const levels = (["easy", "normal", "hard", "expert"] as Level[]).filter((l) => !only || l === only);
   const table: Record<string, Record<string, { med: number; mean: number }>> = {};
   for (const skill of LEVELS) {
     table[skill] = {};
     for (const lv of levels) {
       const scores: number[] = [];
       for (let i = 0; i < n; i++) {
-        const seed = 7001 + i * 7919;
-        if (rcDeal(seed, lv).tries < 0) continue;
-        scores.push(reactorHumanRun(seed, lv, skill).score);
+        const seed = rev === RC_REV ? 7001 + i * 7919 : REACTOR_DEALS_V2[lv][i % REACTOR_DEALS_V2[lv].length]!;
+        if (rcDeal(seed, lv, rev).tries < 0) continue;
+        scores.push(reactorHumanRun(seed, lv, skill, rev).score);
       }
       table[skill]![lv] = { med: median(scores), mean: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) };
     }
@@ -125,6 +132,7 @@ if (import.meta.main) {
   console.log(["skill".padEnd(14), ...levels.map((l) => l.padStart(14))].join(""));
   for (const skill of LEVELS) console.log([LEVEL_LABEL[skill].padEnd(14), ...levels.map((l) => `${table[skill]![l]!.med} (${table[skill]![l]!.mean})`.padStart(14))].join(""));
   console.log("\n(median (mean) of the stored score)\n");
+  if (only) process.exit(0);
   let lower = 0;
   for (const skill of LEVELS) {
     const hd = table[skill]!.hard!.med;

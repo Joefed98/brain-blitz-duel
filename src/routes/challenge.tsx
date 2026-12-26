@@ -13,7 +13,6 @@ import { AsyncRun } from "@/components/async/AsyncRun";
 import { rivalLooks, rivalRows, type AsyncRivals } from "@/components/async/rivals";
 import { ChallengeCreate } from "@/components/challenge/ChallengeCreate";
 import { ChallengeShareButton } from "@/components/challenge/ChallengeShare";
-import { Dots, WaitingLine } from "@/components/duel/Dots";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { Podium } from "@/components/duel/Podium";
 import { APP_NAME } from "@/lib/brand";
@@ -52,7 +51,7 @@ import type { PuzzleCategory } from "@/lib/duel/types";
 import { noteLinkArrival } from "@/lib/share/shareRef";
 import { unlockAudio } from "@/lib/sound";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { Button, Icon, Input, SkeletonPage, Panel } from "@/design/components";
+import { Button, Icon, Input, LoadingMark, Panel, SkeletonPage } from "@/design/components";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { NameSuggestions } from "@/components/account/AccountParts";
 import { useAccountName } from "@/lib/account/accountApi";
@@ -110,6 +109,8 @@ type Mode =
       roomId: string;
       view: AsyncAttemptView | null;
       board: ChallengeFinalBoard | null;
+      /** The board is on its way: nobody's results are drawn as the creator's until it says whose they are. */
+      waiting: boolean;
     };
 
 function Header({
@@ -175,7 +176,7 @@ function ChallengeScreen() {
   /** The finished run's screen: the podium when anyone else has played, else the creator's own results. */
   const finish = useCallback(
     async (forCode: string, roomId: string, view: AsyncAttemptView | null) => {
-      setMode({ kind: "done", code: forCode, roomId, view, board: null });
+      setMode({ kind: "done", code: forCode, roomId, view, board: null, waiting: true });
       // A challenge made for a friend goes to them once its creator has played it (friends' events, wave 2 B1).
       const friend = challengeFriendFor(forCode);
       if (friend) {
@@ -187,7 +188,7 @@ function ChallengeScreen() {
         view ? Promise.resolve(view) : asyncAttempt(roomId).catch(() => null),
       ]);
       if (board && !board.isCreator) noteChallengeFriendFinish(forCode);
-      setMode({ kind: "done", code: forCode, roomId, view: fresh, board });
+      setMode({ kind: "done", code: forCode, roomId, view: fresh, board, waiting: false });
     },
     [],
   );
@@ -335,6 +336,7 @@ function ChallengeScreen() {
     return (
       <ChallengeDone
         mode={mode}
+        onRetry={() => void finish(mode.code, mode.roomId, mode.view)}
         onHome={home}
         onNew={() => {
           setCode(null);
@@ -541,7 +543,7 @@ function ChallengeScreen() {
                     onClick={() => void play(info)}
                   >
                     {busy ? (
-                      <Dots className="bg-primary-foreground" />
+                      <LoadingMark label="Loading" />
                     ) : info.state === "continue" ? (
                       "Continue"
                     ) : (
@@ -582,10 +584,12 @@ function NewChallengeButton({ onClick }: { onClick: () => void }) {
 /** The end of a run, or a finished challenge reopened: the podium with awards, or the creator's own results. */
 function ChallengeDone({
   mode,
+  onRetry,
   onHome,
   onNew,
 }: {
   mode: Extract<Mode, { kind: "done" }>;
+  onRetry: () => void;
   onHome: () => void;
   onNew: () => void;
 }) {
@@ -611,7 +615,7 @@ function ChallengeDone({
         : [],
     [board],
   );
-  if (!board && !view) {
+  if (mode.waiting) {
     return (
       <PhoneShell skin="play">
         <SkeletonPage label="Loading the results" rows={5} />
@@ -630,8 +634,22 @@ function ChallengeDone({
     </Button>
   );
 
-  // Nobody else yet: the creator's own results, and the link to send.
-  if (!board || board.players.length < 2) {
+  // Its answer never came: the rounds are safe on the server, so it asks again.
+  if (!board) {
+    return (
+      <PhoneShell skin="play">
+        <LoadFailed
+          title="Couldn’t load the results"
+          body="Check your signal, then try again."
+          code="challenge_results_failed"
+          onRetry={onRetry}
+        />
+      </PhoneShell>
+    );
+  }
+
+  // Nobody else yet: the player's own results, and (while it can still be played) the link to send.
+  if (board.players.length < 2) {
     if (!view) return null;
     return (
       <>
@@ -639,21 +657,23 @@ function ChallengeDone({
       <AsyncResults
         roomId={mode.roomId}
         view={view}
-        title="Your challenge"
-        placeLine="Now send it to a friend"
+        title={board.isCreator ? "Your challenge" : "Challenge"}
+        placeLine={board.closed ? "This challenge has ended" : board.isCreator ? "Now send it to a friend" : "You’re the first to finish"}
         onBoard={onHome}
         actions={
           <div data-challenge-actions className="mt-auto flex flex-col gap-2">
-            <div className="flex">
-              <ChallengeShareButton
-                code={mode.code}
-                kind="invite"
-                total={total}
-                rounds={roundCount}
-                games={view.rounds.map((r) => r.type as StoredPuzzleType)}
-                label="Send the challenge"
-              />
-            </div>
+            {board.closed ? null : (
+              <div className="flex">
+                <ChallengeShareButton
+                  code={mode.code}
+                  kind="invite"
+                  total={total}
+                  rounds={roundCount}
+                  games={view.rounds.map((r) => r.type as StoredPuzzleType)}
+                  label="Send the challenge"
+                />
+              </div>
+            )}
             {done}
           </div>
         }
@@ -668,7 +688,7 @@ function ChallengeDone({
     .slice(0, 3)
     .map((r) => ({ place: r.position, name: r.name, total: r.total }));
   return (
-    <PhoneShell skin="room">
+    <PhoneShell skin="room" results>
       <FinishedGameCounter gameKey={`challenge:${board.code}`} from="challenge" />
       <div data-challenge-screen="podium" className="contents">
         <Podium
@@ -697,17 +717,19 @@ function ChallengeDone({
                   player={mine ? sharePlayer(mine.name, seatColour(looks.get(mine.slot)?.colour), false) : null}
                 />
               </div>
-              <div className="flex">
-                <ChallengeShareButton
-                  code={board.code}
-                  kind="invite"
-                  total={mine?.total ?? total}
-                  rounds={roundCount}
-                  games={board.roundOrder}
-                  player={mine ? sharePlayer(mine.name, seatColour(looks.get(mine.slot)?.colour), false) : null}
-                  label="Challenge someone else"
-                />
-              </div>
+              {board.closed ? null : (
+                <div className="flex">
+                  <ChallengeShareButton
+                    code={board.code}
+                    kind="invite"
+                    total={mine?.total ?? total}
+                    rounds={roundCount}
+                    games={board.roundOrder}
+                    player={mine ? sharePlayer(mine.name, seatColour(looks.get(mine.slot)?.colour), false) : null}
+                    label="Challenge someone else"
+                  />
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="secondary"

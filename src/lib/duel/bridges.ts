@@ -7,7 +7,7 @@
  * fixed (`bridgePairs`, in island order: each island's pair to the right, then down). The answer is one digit per
  * candidate pair, "0", "1" or "2". Pure; integers only.
  */
-import type { BridgesIsland, BridgesPuzzleData } from "./types";
+import type { BridgesIsland, BridgesPuzzleData, BridgesReef } from "./types";
 
 export interface BridgePair {
   /** Island indices, a < b (a is left of / above b). */
@@ -48,6 +48,32 @@ export function bridgePairs(islands: readonly BridgesIsland[], size: number): Br
     }
   });
   return out;
+}
+
+/* Reefs (bridgesRev 2, docs/gameplay/games/bridges.md): a straight line of buoys between two rows or columns, over all or part
+   of the board, with the exact number of planks that must cross it. A double is two planks. */
+
+/** Whether a bridge between a pair crosses a reef's marked span. */
+export function crossesReef(pair: BridgePair, islands: readonly BridgesIsland[], size: number, reef: BridgesReef): boolean {
+  if (pair.horizontal === reef.across) return false;
+  const row = (i: number) => Math.floor(islands[i]!.cell / size);
+  const col = (i: number) => islands[i]!.cell % size;
+  const [from, to, lane] = reef.across ? [row(pair.a), row(pair.b), col(pair.a)] : [col(pair.a), col(pair.b), row(pair.a)];
+  return from <= reef.line && reef.line < to && lane >= reef.from && lane <= reef.to;
+}
+/** For each reef, the pairs whose bridges cross it. */
+export function reefTable(pairs: readonly BridgePair[], islands: readonly BridgesIsland[], size: number, reefs: readonly BridgesReef[]): number[][] {
+  return reefs.map((reef) => pairs.flatMap((p, i) => (crossesReef(p, islands, size, reef) ? [i] : [])));
+}
+/** The planks crossing each reef. */
+export function reefPlanks(table: readonly (readonly number[])[], counts: readonly number[]): number[] {
+  return table.map((list) => list.reduce((n, i) => n + (counts[i] ?? 0), 0));
+}
+/** The reefs a pair changed to `next` bridges would take past their total: such a change is refused. */
+export function reefsOver(table: readonly (readonly number[])[], reefs: readonly BridgesReef[], counts: readonly number[], pair: number, next: number): number[] {
+  const after = counts.map((v, i) => (i === pair ? next : v));
+  if (next <= (counts[pair] ?? 0)) return [];
+  return reefPlanks(table, after).flatMap((n, r) => (table[r]!.includes(pair) && n > reefs[r]!.need ? [r] : []));
 }
 
 /** True when two pairs would cross (one horizontal, one vertical, sharing a cell between their islands). */
@@ -114,15 +140,16 @@ export function bridgesConnected(islands: readonly BridgesIsland[], pairs: reado
 }
 
 /** Solved by the rules alone (the board's solution is unique, so this is the solution). */
-export function bridgesSolvedCounts(islands: readonly BridgesIsland[], pairs: readonly BridgePair[], counts: readonly number[]): boolean {
+export function bridgesSolvedCounts(islands: readonly BridgesIsland[], pairs: readonly BridgePair[], counts: readonly number[], reefs?: { size: number; list: readonly BridgesReef[] | undefined }): boolean {
   const deg = islandDegrees(islands, pairs, counts);
   if (deg.some((d, i) => d !== islands[i]!.n)) return false;
+  if (reefs?.list?.length && reefPlanks(reefTable(pairs, islands, reefs.size, reefs.list), counts).some((n, r) => n !== reefs.list![r]!.need)) return false;
   return !bridgesCrossing(pairs, counts) && bridgesConnected(islands, pairs, counts);
 }
 
-export function bridgesSolved(puzzle: Pick<BridgesPuzzleData, "size" | "islands">, answer: string): boolean {
+export function bridgesSolved(puzzle: Pick<BridgesPuzzleData, "size" | "islands" | "reefs">, answer: string): boolean {
   const pairs = bridgePairs(puzzle.islands, puzzle.size);
-  return bridgesSolvedCounts(puzzle.islands, pairs, decodeBridges(answer, pairs.length));
+  return bridgesSolvedCounts(puzzle.islands, pairs, decodeBridges(answer, pairs.length), { size: puzzle.size, list: puzzle.reefs });
 }
 
 /**

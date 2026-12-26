@@ -51,6 +51,7 @@ import {
   SRGBColorSpace,
   TorusGeometry,
   Vector3,
+  type BufferGeometry,
   type Material,
   type Texture,
 } from "three";
@@ -58,6 +59,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import type { CanvasSize } from "@/lib/arcade/engine";
 import {
   POOL_AIM,
+  POOL_ROLL,
   POOL_BLACK,
   POOL_CB,
   POOL_CL,
@@ -74,13 +76,21 @@ import {
   poolShownId,
   type PoolBall,
   type PoolState,
+  POOL_REV_AGREED,
+  POOL_REV_CUE,
 } from "@/lib/arcade/pool";
-import { aimHit, poolCushionBounce, poolZoneShown } from "@/lib/arcade/pool.renderer";
+import { POOL9_TRIAL } from "@/lib/arcade/poolCue";
+import { type PoolAim, POOL_TIP_REACH, aimHit, poolAimGuide, poolCushionBounce, poolNextBallShown, poolObjectLine, poolZoneShown } from "@/lib/arcade/pool.renderer";
 import { POOL_PRESENT, drawPoolHudV6, notePoolFrame, poolLeftToPot, poolLossDim, poolReplay, type PoolReplay } from "@/lib/arcade/poolV6.renderer";
+import { POOL_TURNS } from "@/lib/arcade/poolTurn";
+import { poolEndView, poolForBlack, poolShotPocket } from "@/lib/arcade/poolEnd";
+import { poolTrails } from "@/lib/arcade/poolEnd.renderer";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
 import { project, type CameraMatrices } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
+import { hallMats, hallTrim, PoolLights } from "./pool3dHall";
 import {
   POOL3D_BALL_Y,
   POOL3D_CUSHION_D,
@@ -91,6 +101,8 @@ import {
   POOL3D_RAIL_TOP,
   POOL3D_RAIL_W,
   pool3dBallR,
+  pool3dCueCamera,
+  pool3dTurnTo,
   pool3dDrawR,
   pool3dPlayCamera,
   pool3dPoint,
@@ -99,6 +111,7 @@ import {
   pool3dUnits,
   type PoolFrame,
 } from "./pool3dLayout";
+import { galaxyBallMap, galaxyGlow, galaxySky, gleam, isGalaxySet, isNeonBallSet, isNeonEight, isPixelPool, neonBallMap, neonGlow, neonHue, neonSpill, PIXEL_COLOURS, pixelBallGeometry, spillDot } from "./skins3d";
 
 const M = POOL3D_M;
 const RD = POOL3D_DRAW_R;
@@ -106,6 +119,8 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const px = (u: number) => u / 256;
 /** A potted ball's drop (ticks): into the mouth, then down. */
 const DROP_TICKS = 18;
+/** poolRev 9: how long the camera takes to turn to the pocket the shot for the black is about (ms). */
+const TURN_MS = 900;
 
 /** A seeded random stream (display only: the same grain and weave every time). */
 function rng(seed: number): () => number {
@@ -151,13 +166,15 @@ function ballTex(n: number): CanvasTexture {
       g.fillRect(0, h * 0.27, w, h * 0.46);
     }
     if (n === 0) {
-      // A red dot so the cue ball's spin reads.
-      g.fillStyle = "#d8262c";
-      for (const u of [0.25, 0.75]) {
+      // Six slate dots, so its turn shows whichever way it lies; not red: the tip target's dot is.
+      g.fillStyle = "#7f8aa0";
+      for (const u of [0, 0.25, 0.5, 0.75, 1]) {
         g.beginPath();
-        g.ellipse(u * w, h / 2, 9, 9, 0, 0, Math.PI * 2);
+        g.ellipse(u * w, h / 2, 8, 8, 0, 0, Math.PI * 2);
         g.fill();
       }
+      g.fillRect(0, 0, w, 8);
+      g.fillRect(0, h - 8, w, 8);
       return;
     }
     for (const u of [0.25, 0.75]) {
@@ -218,14 +235,15 @@ function woodTex(): CanvasTexture {
 }
 
 /** Worsted cloth: a fine weave, soft mottling and a few lighter fibres (also the faint bump the lamps catch). */
-let clothCanvasCache: HTMLCanvasElement | null = null;
-function clothCanvas(): HTMLCanvasElement {
-  if (clothCanvasCache) return clothCanvasCache;
+const clothCache = new Map<string, HTMLCanvasElement>();
+function clothCanvas(base: string): HTMLCanvasElement {
+  const had = clothCache.get(base);
+  if (had) return had;
   const r = rng(8);
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#0b5848";
+  g.fillStyle = base;
   g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 24; i++) {
     const x = r() * 256, y = r() * 256, rr = 16 + r() * 50;
@@ -258,11 +276,11 @@ function clothCanvas(): HTMLCanvasElement {
     g.quadraticCurveTo(x + (r() - 0.5) * 8, y + (r() - 0.5) * 8, x + (r() - 0.5) * 12, y + (r() - 0.5) * 12);
     g.stroke();
   }
-  clothCanvasCache = c;
+  clothCache.set(base, c);
   return c;
 }
-function clothTex(rep: [number, number], srgb = true): CanvasTexture {
-  const t = new CanvasTexture(clothCanvas());
+function clothTex(rep: [number, number], srgb = true, base = "#0b5848"): CanvasTexture {
+  const t = new CanvasTexture(clothCanvas(base));
   if (srgb) t.colorSpace = SRGBColorSpace;
   t.wrapS = t.wrapT = RepeatWrapping;
   t.repeat.set(rep[0], rep[1]);
@@ -403,11 +421,12 @@ interface Mats {
   well: MeshBasicMaterial;
 }
 
-function buildTable(scene: Scene, owned: { dispose(): void }[], software: boolean): Mats {
+function buildTable(scene: Scene, owned: { dispose(): void }[], software: boolean, hall: boolean): void {
   const wood = woodTex();
-  const clothMap = clothTex([5, 10]);
+  const base = hall ? HALL_CLOTH : "#0b5848";
+  const clothMap = clothTex([5, 10], true, base);
   const clothBump = clothTex([5, 10], false);
-  const cushMap = clothTex([8, 1]);
+  const cushMap = clothTex([8, 1], true, base);
   const cushBump = clothTex([8, 1], false);
   owned.push(wood, clothMap, clothBump, cushMap, cushBump);
   const mats: Mats = {
@@ -421,18 +440,19 @@ function buildTable(scene: Scene, owned: { dispose(): void }[], software: boolea
     brass: new MeshStandardMaterial({ color: 0xc9a14a, metalness: 0.95, roughness: 0.25 }),
     well: new MeshBasicMaterial({ color: 0x000000 }),
   };
+  const signed = hall ? hallMats(clothMap, clothBump, cushMap, owned) : null;
   const table = new Group();
   // The bed: the cloth out under the cushions to the rails.
   const inner = { l: POOL_CL - POOL3D_CUSHION_D, r: POOL_CR + POOL3D_CUSHION_D, t: POOL_CT - POOL3D_CUSHION_D, b: POOL_CB + POOL3D_CUSHION_D };
   const bedW = (inner.r - inner.l) * M;
   const bedL = (inner.b - inner.t) * M;
-  const bed = new Mesh(new PlaneGeometry(bedW, bedL), mats.cloth);
+  const bed = new Mesh(new PlaneGeometry(bedW, bedL), signed?.cloth ?? mats.cloth);
   bed.rotation.x = -Math.PI / 2;
   bed.receiveShadow = true;
   table.add(bed);
   // The cushions on the sim's segments and jaws.
   for (const pts of cushionShapes()) {
-    const c = slab(pts, POOL3D_CUSHION_H, mats.cushion);
+    const c = slab(pts, POOL3D_CUSHION_H, signed?.cushion ?? mats.cushion);
     c.castShadow = !software;
     c.receiveShadow = true;
     table.add(c);
@@ -442,6 +462,11 @@ function buildTable(scene: Scene, owned: { dispose(): void }[], software: boolea
   const railH = 0.07;
   const halfW = bedW / 2;
   const halfL = bedL / 2;
+  if (signed) {
+    hallTrim(table, signed, owned, { w: halfW, l: halfL, rail: RW }, software);
+    scene.add(table);
+    return;
+  }
   const railGeoSide = new RoundedBoxGeometry(RW, railH, bedL + RW * 2, 3, 0.022);
   const railGeoEnd = new RoundedBoxGeometry(bedW, railH, RW, 3, 0.022);
   for (const s of [-1, 1]) {
@@ -527,14 +552,15 @@ function buildTable(scene: Scene, owned: { dispose(): void }[], software: boolea
   spot.position.set(0, 0.001, -playL / 4);
   table.add(spot);
   scene.add(table);
-  return mats;
 }
+/** poolRev 9's cloth under the lamps. */
+const HALL_CLOTH = "#056834";
 
 /** The hall: lamps over the table, the floor, the rug and its warm spill, a far wall with the neon. */
-function buildHall(host: ThreeHost, owned: { dispose(): void }[]): void {
+function buildHall(host: ThreeHost, owned: { dispose(): void }[], room: boolean): void {
   const scene = host.scene;
-  scene.background = new Color(0x07080b);
-  scene.fog = new Fog(0x07080b, 5, 14);
+  scene.background = new Color(room ? 0x080301 : 0x07080b);
+  scene.fog = new Fog(room ? 0x080301 : 0x07080b, 5, 14);
   if (!host.software) {
     // A soft environment from the three lamps (reflections on the clear coats and the brass).
     const pmrem = new PMREMGenerator(host.renderer);
@@ -555,9 +581,10 @@ function buildHall(host: ThreeHost, owned: { dispose(): void }[]): void {
     scene.environment = tex;
     owned.push(tex);
   }
-  scene.add(new HemisphereLight(0x6a6f88, 0x120c08, host.software ? 0.9 : 0.24));
+  // poolRev 9's low view sees the balls' undersides: light comes back up off the cloth.
+  scene.add(room ? new HemisphereLight(0xfff4e6, 0x35502c, 1.7) : new HemisphereLight(0x6a6f88, 0x120c08, host.software ? 0.9 : 0.24));
   for (const z of [-0.75, 0, 0.75]) {
-    const lamp = new SpotLight(0xffe9c8, host.software ? 9 : 15, 3.4, 0.66, 0.9, 1.3);
+    const lamp = new SpotLight(0xffe9c8, room ? (host.software ? 2.6 : 4.2) : host.software ? 9 : 15, 3.4, 0.66, 0.9, 1.3);
     lamp.position.set(0, 1.05, z);
     lamp.target.position.set(0, 0, z);
     lamp.castShadow = !host.software;
@@ -572,6 +599,10 @@ function buildHall(host: ThreeHost, owned: { dispose(): void }[]): void {
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.8;
   scene.add(floor);
+  if (room) {
+    buildRoom(scene, owned);
+    return;
+  }
   const rugT = rugTex();
   owned.push(rugT);
   const rug = new Mesh(new PlaneGeometry(3.4, 5.0), new MeshStandardMaterial({ map: rugT, roughness: 0.95 }));
@@ -598,8 +629,67 @@ function buildHall(host: ThreeHost, owned: { dispose(): void }[]): void {
   scene.add(glow);
 }
 
+/**
+ * poolRev 9: four walls round the table, as the view behind the white looks every way (the signed mockup): dark timber
+ * posts, tall lit windows with their bars and a lamp on each post. One painted bay, repeated; it lights nothing.
+ */
+const ROOM_HALF = 3.5;
+function buildRoom(scene: Scene, owned: { dispose(): void }[]): void {
+  const bays = 10;
+  const tex = canvasTex(
+    256,
+    1024,
+    (g, w, h) => {
+      // The bay runs from the floor (−0.8 m) up 3.2 m; y from the top.
+      const at = (m: number) => h - ((m + 0.8) / 3.2) * h;
+      g.fillStyle = "#130b06";
+      g.fillRect(0, 0, w, h);
+      const low = g.createLinearGradient(0, at(0.7), 0, at(-0.8));
+      low.addColorStop(0, "#2a180d");
+      low.addColorStop(1, "#0a0603");
+      g.fillStyle = low;
+      g.fillRect(0, at(0.7), w, h);
+      const pane = g.createLinearGradient(0, at(2.4), 0, at(0.8));
+      pane.addColorStop(0, "#8f6f4c");
+      pane.addColorStop(1, "#c39c70");
+      g.fillStyle = pane;
+      g.fillRect(w * 0.2, 0, w * 0.76, at(0.8));
+      g.fillStyle = "#120a05";
+      for (const x of [0.45, 0.7]) g.fillRect(w * x, 0, 5, at(0.8));
+      for (const y of [1.15, 1.55, 1.95]) g.fillRect(w * 0.2, at(y), w * 0.76, 7);
+      const post = g.createLinearGradient(0, 0, w * 0.17, 0);
+      post.addColorStop(0, "#160c06");
+      post.addColorStop(0.5, "#3a2415");
+      post.addColorStop(1, "#160c06");
+      g.fillStyle = post;
+      g.fillRect(0, 0, w * 0.17, at(0.15));
+      const glow = g.createRadialGradient(w * 0.085, at(1.1), 2, w * 0.085, at(1.1), w * 0.3);
+      glow.addColorStop(0, "rgba(255,206,140,0.55)");
+      glow.addColorStop(1, "rgba(255,206,140,0)");
+      g.fillStyle = glow;
+      g.fillRect(0, at(1.4), w * 0.4, at(0.8) - at(1.4));
+      g.fillStyle = "#fff3da";
+      g.fillRect(w * 0.05, at(1.24), w * 0.07, at(0.98) - at(1.24));
+      g.fillStyle = "#4a2c14";
+      g.fillRect(w * 0.04, at(0.98), w * 0.09, at(0.94) - at(0.98));
+    },
+    { repeat: [bays, 1] },
+  );
+  owned.push(tex);
+  // The signed hall is all but dark: the windows and lamps barely show.
+  const mat = new MeshBasicMaterial({ map: tex, color: 0x2a1c12 });
+  const geo = new PlaneGeometry(ROOM_HALF * 2, 3.2);
+  for (let i = 0; i < 4; i++) {
+    const wall = new Mesh(geo, mat);
+    const a = (i * Math.PI) / 2;
+    wall.position.set(-Math.sin(a) * ROOM_HALF, 0.8, -Math.cos(a) * ROOM_HALF);
+    wall.rotation.y = a;
+    scene.add(wall);
+  }
+}
+
 /** The cue: maple shaft, ebony butt with a gold ring, a blue tip (its tip at the group's origin, along +z). */
-function buildCue(software: boolean): Group {
+function buildCue(software: boolean, chalky = false): Group {
   const g = new Group();
   const len = 1.45;
   const seg = software ? 10 : 20;
@@ -615,6 +705,15 @@ function buildCue(software: boolean): Group {
   const tip = new Mesh(new CylinderGeometry(0.0065, 0.0065, 0.012, seg), new MeshStandardMaterial({ color: 0x2a64b8, roughness: 0.8 }));
   tip.rotation.x = Math.PI / 2;
   tip.position.z = 0.006;
+  if (chalky) {
+    // poolRev 9, seen from the player's end: thin at the tip, its blue chalk clear of the shaft.
+    for (const m of [shaft, butt, tip]) m.geometry.dispose();
+    shaft.geometry = new CylinderGeometry(0.0095, 0.0062, len * 0.55 - 0.014, seg);
+    shaft.position.z = 0.014 + (len * 0.55 - 0.014) / 2;
+    butt.geometry = new CylinderGeometry(0.014, 0.0095, len * 0.45, seg);
+    tip.geometry = new CylinderGeometry(0.0063, 0.0056, 0.014, seg);
+    tip.position.z = 0.007;
+  }
   for (const m of [shaft, butt, ring, tip]) m.castShadow = !software;
   g.add(shaft, butt, ring, tip);
   return g;
@@ -626,7 +725,11 @@ interface BallMesh {
   mesh: Mesh;
   shadow: Mesh;
   shown: number;
+  /** The skins3d.ts set it was made in. */
+  set3d: "pixel" | "galaxy" | "neon" | "neon8" | null;
   last: { x: number; y: number } | null;
+  /** How it lies at rest: poolRev 9's turns (poolTurn.ts) go on top of it. */
+  base: Quaternion;
 }
 
 class PoolView implements ThreeView<PoolState> {
@@ -644,6 +747,8 @@ class PoolView implements ThreeView<PoolState> {
   private readonly zoneRing: Mesh;
   private readonly zoneBall: Mesh;
   private readonly dots: Mesh[] = [];
+  /** poolRev 9: the finish's lights (pool3dHall.ts). */
+  private readonly lights: PoolLights | null = null;
   private readonly dotWhite: MeshBasicMaterial;
   private readonly dotGold: MeshBasicMaterial;
   private fit = { w: 0, h: 0, ox: 0, oy: 0, key: "", frames: 0 };
@@ -659,11 +764,23 @@ class PoolView implements ThreeView<PoolState> {
   private rd = RD;
   private big = 1;
 
-  constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement) {
+  /** poolRev 9: the white and the way the camera faces while the balls roll (as struck), and its slide to the next. */
+  private stand: { x: number; y: number; yaw: number } | null = null;
+  private slide: { x: number; y: number; at: number } | null = null;
+  private wasAiming = false;
+  /** poolRev 9: the shot for the black turns the camera about the white until its pocket is on the screen, and back after. */
+  private turn = { shot: -1, from: 0, to: 0, at: 0 };
+  private struck: { x: number; y: number; dir: { x: number; y: number }; across: number; high: number } | null = null;
+  /** poolRev 9's lines at the balls' height: the white's own path after the hit, its bounce with side; the dot. */
+  private readonly pathLine: Mesh;
+  private readonly bendLine: Mesh;
+  private readonly touchDot: Mesh;
+
+  constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement, cueRev: boolean) {
     const scene = host.scene;
     const soft = host.software;
-    buildHall(host, this.owned);
-    buildTable(scene, this.owned, soft);
+    buildHall(host, this.owned, cueRev);
+    buildTable(scene, this.owned, soft, cueRev);
     this.ballGeo = new SphereGeometry(RD, soft ? 24 : 48, soft ? 16 : 32);
     this.shadowT = shadowTex();
     this.owned.push(this.shadowT);
@@ -671,7 +788,7 @@ class PoolView implements ThreeView<PoolState> {
     this.halo = new Mesh(new RingGeometry(RD * 1.2, RD * 2.0, 40), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, depthWrite: false }));
     this.halo.rotation.x = -Math.PI / 2;
     scene.add(this.halo);
-    this.cue = buildCue(soft);
+    this.cue = buildCue(soft, cueRev);
     scene.add(this.cue);
     // The aim line (a thin ribbon on the cloth to the first ball only) and the ghost ball's ring.
     const ribbon = new PlaneGeometry(0.007, 1);
@@ -682,6 +799,18 @@ class PoolView implements ThreeView<PoolState> {
     this.objLine = new Mesh(ribbon, new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false }));
     this.objLine.renderOrder = 3;
     scene.add(this.objLine);
+    const faint = (color: number, opacity: number) => {
+      const m = new Mesh(ribbon, new MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, toneMapped: false, side: DoubleSide }));
+      m.renderOrder = 3;
+      m.visible = false;
+      scene.add(m);
+      return m;
+    };
+    this.pathLine = faint(0xffffff, 0.35);
+    this.bendLine = faint(0xf2c75c, 0.8);
+    this.touchDot = new Mesh(new SphereGeometry(0.0045, 12, 8), new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+    this.touchDot.visible = false;
+    scene.add(this.touchDot);
     this.ghost = new Mesh(new RingGeometry(RD * 0.9, RD, 40), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
     this.ghost.rotation.x = -Math.PI / 2;
     this.ghost.renderOrder = 3;
@@ -713,15 +842,68 @@ class PoolView implements ThreeView<PoolState> {
       this.dots.push(d);
     }
     if (soft) liteMaterials(scene);
+    if (cueRev) {
+      this.lights = new PoolLights(scene, this.owned);
+      this.lights.watch();
+    }
+  }
+
+  /** Pixel Pool (skins3d.ts): the whole set in cubes, each inside its ball's own sphere. */
+  private set3d: BallMesh["set3d"] = null;
+  private readonly pixelGeos = new Map<number, BufferGeometry>();
+  private pixelGeo(n: number): BufferGeometry {
+    let g = this.pixelGeos.get(n);
+    if (!g) {
+      g = pixelBallGeometry(n, PIXEL_COLOURS[n > 8 ? n - 8 : n] ?? "#888888", RD);
+      this.pixelGeos.set(n, g);
+      this.owned.push(g);
+    }
+    return g;
+  }
+
+  /** The neon balls (skins3d.ts), each with the light it throws on the cloth. */
+  private readonly neonTex = new Map<string, Texture>();
+  private spill: Texture | null = null;
+  private neonMap(n: number, hue: string): Texture {
+    let t = this.neonTex.get(`${n}${hue}`);
+    if (!t) {
+      t = neonBallMap(n, hue);
+      this.neonTex.set(`${n}${hue}`, t);
+      this.owned.push(t);
+    }
+    return t;
+  }
+
+  /** The Galaxy set (skins3d.ts): one sky, a piece of it on each ball. */
+  private sky: HTMLCanvasElement | null = null;
+  private readonly galaxyTex = new Map<number, Texture>();
+  private galaxyMap(n: number): Texture {
+    let t = this.galaxyTex.get(n);
+    if (!t) {
+      this.sky ??= galaxySky();
+      t = galaxyBallMap(n, this.sky);
+      this.galaxyTex.set(n, t);
+      this.owned.push(t);
+    }
+    return t;
+  }
+
+  /** The player's own set (display only): the same balls in the same places at the same size. */
+  setLook(look: GameLook): void {
+    this.set3d = isPixelPool(look.skin) ? "pixel" : isGalaxySet(look.skin) ? "galaxy" : isNeonBallSet(look.skin) ? "neon" : isNeonEight(look.skin) ? "neon8" : null;
   }
 
   /** The ball mesh for a sim id (made on first use), its face the shown number for the player's set. */
   private ball(id: number, set: number): BallMesh {
     const shown = poolShownId(id, set);
     let b = this.balls.get(id);
-    if (b && b.shown === shown) return b;
-    let tex = this.ballTex.get(shown);
-    if (!tex) {
+    // Neon 8-ball dresses the black alone.
+    const set3d = this.set3d === "neon8" && shown !== 8 ? null : this.set3d;
+    const hue = set3d === "neon" || set3d === "neon8" ? neonHue(shown, set3d === "neon8") : null;
+    const pixel = set3d === "pixel";
+    if (b && b.shown === shown && b.set3d === set3d) return b;
+    let tex = hue ? this.neonMap(shown, hue) : set3d === "galaxy" ? this.galaxyMap(shown) : this.ballTex.get(shown);
+    if (!tex && !pixel) {
       tex = ballTex(shown);
       this.ballTex.set(shown, tex);
       this.owned.push(tex);
@@ -730,8 +912,8 @@ class PoolView implements ThreeView<PoolState> {
       this.host.scene.remove(b.mesh, b.shadow);
       (b.mesh.material as Material).dispose();
     }
-    const mat = new MeshPhysicalMaterial({ map: tex, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0 });
-    const mesh = new Mesh(this.ballGeo, mat);
+    const mat = new MeshPhysicalMaterial(pixel ? { vertexColors: true, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02, metalness: 0, envMapIntensity: 1.7 } : { map: tex ?? null, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0 });
+    const mesh = new Mesh(pixel ? this.pixelGeo(shown) : this.ballGeo, mat);
     mesh.castShadow = !this.host.software;
     mesh.quaternion.copy(baseTurn(shown));
     const shadow = new Mesh(new PlaneGeometry(RD * 3.2, RD * 3.2), new MeshBasicMaterial({ map: this.shadowT, transparent: true, opacity: 0.7, depthWrite: false }));
@@ -739,7 +921,14 @@ class PoolView implements ThreeView<PoolState> {
     shadow.renderOrder = 1;
     this.host.scene.add(mesh, shadow);
     if (this.host.software) liteMaterials(mesh);
-    b = { mesh, shadow, shown, last: null };
+    if (hue) {
+      neonGlow(mesh.material as Material, hue);
+      this.spill ??= spillDot(this.owned);
+      shadow.add(neonSpill(hue, RD, this.spill, this.owned));
+    }
+    if (pixel && !this.host.software) gleam(mat, "pixel", "#6F9CFF", 0.17);
+    if (set3d === "galaxy") galaxyGlow(mesh.material as Material, shown);
+    b = { mesh, shadow, shown, set3d, last: null, base: mesh.quaternion.clone() };
     this.balls.set(id, b);
     return b;
   }
@@ -784,7 +973,7 @@ class PoolView implements ThreeView<PoolState> {
     return { w: f.w, h: f.h, top: Math.round(f.oy + 40 * k), side: 2, bottom: 4 };
   }
 
-  private placeBall(b: PoolBall, bm: BallMesh, tick: number, dim: number, mine: boolean): void {
+  private placeBall(b: PoolBall, bm: BallMesh, tick: number, dim: number, mine: boolean, turned = false): void {
     let x = px(b.x);
     let y = px(b.y);
     let h = this.ballY;
@@ -810,7 +999,10 @@ class PoolView implements ThreeView<PoolState> {
     }
     const p = pool3dPoint(x, y, h);
     // The roll (display only): turn by the distance moved since the last frame.
-    if (bm.last) {
+    if (turned) {
+      const q = POOL_TURNS.of(b.id);
+      bm.mesh.quaternion.set(q[0], q[1], q[2], q[3]).multiply(bm.base);
+    } else if (bm.last) {
       const dx = (x - bm.last.x) * M;
       const dz = (y - bm.last.y) * M;
       const d = Math.hypot(dx, dz);
@@ -847,32 +1039,45 @@ class PoolView implements ThreeView<PoolState> {
     const k = size.width / POOL_W;
     this.k = k;
     const frame = this.frame(f, k);
-    const play = pool3dPlayCamera(frame);
-    this.play = play;
+    const cueRev = s.rev >= POOL_REV_CUE;
     const replay = poolReplay(s, nowMs);
+    // poolRev 9: behind the white or above the table (poolCue.ts's camera). The stage's aim is asked first: it moves it.
+    if (cueRev) POOL_TURNS.note(poolEndView(s, nowMs).s);
+    const early = cueRev ? (POOL_PRESENT.aimFor ? POOL_PRESENT.aimFor(s) : POOL_PRESENT.aim) : null;
+    const up = cueRev ? POOL_PRESENT.cam.k(nowMs) : 1;
+    const play = cueRev ? this.cueCamera(s, f, up, nowMs) : pool3dPlayCamera(frame);
+    this.play = play;
     const set = s.set ?? POOL_SET_SPOTS;
-    const balls = replay ? replay.balls : s.balls;
-    const tick = replay ? replay.tick : s.tick;
+    // poolRev 9 ends on the table itself: the last shot out to rest, then the pocket's light or the dusk (poolEnd.ts).
+    const end = cueRev ? poolEndView(s, nowMs) : null;
+    const balls = replay ? replay.balls : (end?.s.balls ?? s.balls);
+    const tick = replay ? replay.tick : (end?.s.tick ?? s.tick);
     const dim = replay ? 0 : poolLossDim(s, nowMs);
     // The replay's camera comes close: there the balls are drawn at the sim's own size, so the bounds rule holds in every
     // view (at the play camera the 15 % extra is inside 2 px; close in it would not be).
+    // poolRev 9: likewise behind the white; the extra comes with the climb.
+    if (cueRev && !replay) {
+      this.rd = pool3dBallR(s.rev) * (1 + (POOL3D_DRAW - 1) * up);
+      this.big = this.rd / RD;
+    }
     const scale = (replay ? 1 / POOL3D_DRAW : 1) * this.big;
     for (const b of balls) {
       const bm = this.ball(b.id, set);
       bm.mesh.scale.setScalar(scale);
       bm.shadow.scale.setScalar(scale);
-      this.placeBall(b, bm, tick, dim, dim > 0 && poolLeftToPot(s, b.id));
+      this.placeBall(b, bm, tick, dim, dim > 0 && poolLeftToPot(s, b.id), cueRev && !replay);
     }
     const cueB = balls.find((b) => b.id === POOL_CUE && !b.down) ?? null;
     const cp = cueB ? pool3dUnits(cueB.x, cueB.y, this.ballY) : null;
-    this.halo.visible = !!cp && !replay;
+    this.halo.visible = !!cp && !replay && up > 0.02;
+    (this.halo.material as MeshBasicMaterial).opacity = 0.28 * up;
     this.halo.scale.setScalar(this.big);
     this.ghost.scale.setScalar(this.big);
     this.zoneBall.scale.setScalar(this.big);
     if (cp) this.halo.position.set(cp[0], 0.002, cp[2]);
     // The cue, the aim line and the ghost ball while aiming; the cue at the strike in the replay.
     // The stage's aim (it notes the state too: its controls read the state the view drew).
-    const asked = POOL_PRESENT.aimFor ? POOL_PRESENT.aimFor(s) : POOL_PRESENT.aim;
+    const asked = cueRev ? early : POOL_PRESENT.aimFor ? POOL_PRESENT.aimFor(s) : POOL_PRESENT.aim;
     const aiming = s.phase === POOL_AIM && !s.over && !!cp;
     const aim = aiming ? asked : null;
     let dir: { x: number; y: number } | null = null;
@@ -894,7 +1099,11 @@ class PoolView implements ThreeView<PoolState> {
     this.aimLine.visible = false;
     this.objLine.visible = false;
     this.ghost.visible = false;
-    if (aim && dir && cueB) {
+    this.pathLine.visible = this.bendLine.visible = this.touchDot.visible = false;
+    if (cueRev && !replay) {
+      this.placeCue(s, aim, play, up);
+      this.placeGuide(s, aim, cueB, up);
+    } else if (aim && dir && cueB) {
       const cx = px(cueB.x);
       const cy = px(cueB.y);
       const rd = this.rd;
@@ -910,13 +1119,16 @@ class PoolView implements ThreeView<PoolState> {
       const g = pool3dPoint(hit.x, hit.y, 0.003);
       this.ghost.visible = true;
       this.ghost.position.set(g[0], g[1], g[2]);
-      // Easy's long preview: the object ball's line on to the cushion it heads for.
-      if (aim.preview === "long" && hit.ball) {
+      // The object ball's line: Easy's runs on to the cushion it heads for; poolRev 8's Normal and Hard draw the 2D view's
+      // shorter ones (pool.renderer.ts drawAim); poolRev 6 and 7 show it on Easy alone.
+      const preview = aim.preview ?? "normal";
+      if ((preview === "long" || (preview !== "ghost" && s.rev >= POOL_REV_AGREED)) && hit.ball) {
         const bx = px(hit.ball.x);
         const by = px(hit.ball.y);
         const nx = (bx - hit.x) / (2 * R);
         const ny = (by - hit.y) / (2 * R);
-        const d = poolCushionBounce(bx, by, nx, ny, R).d;
+        const full = poolCushionBounce(bx, by, nx, ny, R).d;
+        const d = preview === "long" ? full : Math.min(full, poolObjectLine(aim.power, preview));
         const o = pool3dPoint(bx + nx * (rd / M), by + ny * (rd / M), 0.003);
         this.objLine.visible = d > rd / M;
         this.objLine.position.set(o[0], o[1], o[2]);
@@ -941,16 +1153,34 @@ class PoolView implements ThreeView<PoolState> {
         this.zoneBall.position.set(q[0], q[1], q[2]);
       }
     }
+    // poolRev 8: the ball a position was just left on, ringed for a moment.
+    const next = replay ? null : poolNextBallShown(s);
+    if (next) {
+      const q = pool3dUnits(next.x, next.y, 0.0024);
+      this.zoneBall.visible = true;
+      this.zoneBall.position.set(q[0], q[1], q[2]);
+    }
     // The replay's paths and camera.
     let n = 0;
     let cam = play;
     if (replay) {
       n = this.paths(replay);
-      cam = this.replayCamera(frame, replay);
+      cam = this.replayCamera(frame, replay, cueRev ? pool3dCueCamera(f, replay.cueFrom, Math.atan2(replay.dir.y, replay.dir.x), 0, this.ballY) : undefined);
+    }
+    if (end) this.lights?.draw(end, end.still ? [] : poolTrails(s, POOL_PRESENT.track, end.ended), this.ballY, this.ballY / M);
+    // The hall's dark closes in at a distance: the table from high above stays clear of it.
+    if (cueRev && this.host.scene.fog instanceof Fog) {
+      this.host.scene.fog.near = 5 + 4 * up;
+      this.host.scene.fog.far = 14 + 4 * up;
     }
     for (let i = n; i < this.dots.length; i++) this.dots[i]!.visible = false;
     this.cam = cam;
     this.host.setCamera(cam);
+    // This view fits its own canvas to the whole play area (fitCanvas), so the stage's bleed past the world box is not
+    // added again: on a short phone, where the box is narrower, it squeezed the picture sideways.
+    const { dataset } = this.canvas;
+    if (dataset["bleedL"] !== "0") dataset["bleedL"] = "0";
+    if (dataset["bleedR"] !== "0") dataset["bleedR"] = "0";
     this.host.render(f.w, f.h, ratio);
     // The HUD's mapping (world px of the table ↔ the world box's px) through the camera drawn, and the finger's back
     // through the play camera.
@@ -961,6 +1191,133 @@ class PoolView implements ThreeView<PoolState> {
     POOL_PRESENT.toView = (x, y) => view(this.cam ?? play, x, y);
     POOL_PRESENT.toSim = (x, y) => (this.play ? pool3dToWorld(this.play, f.ox + x * k, f.oy + y * k, this.ballY) : null);
     POOL_PRESENT.three = true;
+    POOL_PRESENT.cam.behindOk = true;
+    POOL_PRESENT.painted?.(s, nowMs);
+  }
+
+  /** poolRev 9's camera this frame. It turns with the aim at once; only a new white (after a shot) is slid to. */
+  private cueCamera(s: PoolState, f: { w: number; h: number }, up: number, nowMs: number): CameraMatrices {
+    const white = s.balls.find((b) => b.id === POOL_CUE && !b.down);
+    // Once the run is over the camera stays where the last shot left it: the finish plays on that very view.
+    const aiming = s.phase !== POOL_ROLL && !!white && !s.over;
+    const yaw = (s.over ? null : POOL_PRESENT.facing?.(nowMs)) ?? this.stand?.yaw ?? -Math.PI / 2;
+    if (white && (aiming || !this.stand)) {
+      if (aiming && !this.wasAiming && this.stand && up < 0.98) this.slide = { x: this.stand.x, y: this.stand.y, at: nowMs };
+      this.stand = { x: px(white.x), y: px(white.y), yaw };
+    }
+    this.wasAiming = aiming;
+    const at = this.stand ?? { x: POOL_W / 2, y: 0, yaw };
+    let { x, y } = at;
+    if (this.slide) {
+      const t = clamp01((nowMs - this.slide.at) / POOL9_TRIAL.returnMs);
+      const e = t * t * (3 - 2 * t);
+      x = this.slide.x + (x - this.slide.x) * e;
+      y = this.slide.y + (y - this.slide.y) * e;
+      if (t >= 1) this.slide = null;
+    }
+    // The turn: known as the shot is struck (the light at the pocket is part of the signed finish), eased, undone on the next aim.
+    const t = this.turn;
+    const e = clamp01((nowMs - t.at) / TURN_MS);
+    const now = t.from + (t.to - t.from) * e * e * (3 - 2 * e);
+    const pocket = s.phase === POOL_ROLL && !s.over && s.shots !== t.shot && this.stand && poolForBlack(s) ? poolShotPocket(s) : null;
+    if (s.phase === POOL_ROLL && !s.over && s.shots !== t.shot) this.turn = { shot: s.shots, from: now, to: pocket && this.stand ? pool3dTurnTo(f, this.stand, at.yaw, pocket, this.ballY) : 0, at: nowMs };
+    else if (aiming && t.to !== 0) this.turn = { shot: t.shot, from: now, to: 0, at: nowMs };
+    return pool3dCueCamera(f, { x, y }, at.yaw + now, up, this.ballY);
+  }
+
+  /**
+   * poolRev 9's cue: its tip on the side of the white the player set, held exactly as far back on the screen as the hand
+   * has it, raised over a rail close behind; at the strike it runs through and draws away.
+   */
+  private placeCue(s: PoolState, aim: PoolAim | null, cam: CameraMatrices, up: number): void {
+    const white = s.balls.find((b) => b.id === POOL_CUE && !b.down);
+    let at: { x: number; y: number };
+    let dir: { x: number; y: number };
+    let across: number;
+    let high: number;
+    let away = 0;
+    const r = pool3dBallR(s.rev);
+    if (aim && white) {
+      const l = Math.hypot(aim.dx, aim.dy) || 1;
+      dir = { x: aim.dx / l, y: aim.dy / l };
+      at = { x: px(white.x), y: px(white.y) };
+      across = (aim.spinX / 100) * POOL_TIP_REACH * r;
+      high = (aim.spinY / 100) * POOL_TIP_REACH * r;
+      this.struck = { x: at.x, y: at.y, dir, across, high };
+    } else if (this.struck && s.phase === POOL_ROLL && s.shotTicks < 18) {
+      ({ dir, across, high } = this.struck);
+      at = this.struck;
+      const t = s.shotTicks;
+      away = t < 5 ? -0.05 * (t / 5) : -0.05 + 0.45 * ((t - 5) / 13) ** 2;
+    } else {
+      this.cue.visible = false;
+      return;
+    }
+    const c = pool3dPoint(at.x, at.y, this.ballY);
+    // Raised just enough to clear the cushion and rail behind the white.
+    const room = poolCushionBounce(at.x, at.y, -dir.x, -dir.y, 0).d * M;
+    const slope = Math.max(0.05, Math.min(0.55, (POOL3D_RAIL_TOP + 0.016 - this.ballY - high) / Math.max(0.03, room)));
+    const face = Math.sqrt(Math.max(0, r * r - across * across - high * high)) + 0.008;
+    const tip = (back: number): [number, number, number] => {
+      const d = face + back;
+      return [c[0] - dir.x * d - dir.y * across, c[1] + high + slope * Math.max(0, back), c[2] - dir.y * d + dir.x * across];
+    };
+    let back = away;
+    const want = (aim?.back ?? 0) * this.k;
+    if (want > 0) {
+      const q0 = project(cam, tip(0));
+      let lo = 0;
+      let hi = 0.42 + up;
+      for (let i = 0; i < 22; i++) {
+        const mid = (lo + hi) / 2;
+        const q = project(cam, tip(mid));
+        if (Math.hypot(q.x - q0.x, q.y - q0.y) < want) lo = mid;
+        else hi = mid;
+      }
+      back = lo;
+    }
+    const p = tip(back);
+    this.cue.visible = true;
+    this.cue.position.set(p[0], p[1], p[2]);
+    this.cue.lookAt(p[0] - dir.x, p[1] + slope, p[2] - dir.y);
+  }
+
+  /** poolRev 9's aim line: the level's own (poolAimGuide), at the balls' height behind the white, on the cloth from above. */
+  private placeGuide(s: PoolState, aim: PoolAim | null, white: PoolBall | null, up: number): void {
+    const g = aim && white ? poolAimGuide(s, aim) : null;
+    if (!g || !white) return;
+    const h = 0.003 + (this.ballY - 0.003) * (1 - up);
+    const thin = 0.55 + 0.45 * up;
+    const lay = (m: Mesh, x0: number, y0: number, x1: number, y1: number, from = 0) => {
+      const l = Math.hypot(x1 - x0, y1 - y0);
+      m.visible = l > from + 1;
+      if (!m.visible) return;
+      const ux = (x1 - x0) / l;
+      const uy = (y1 - y0) / l;
+      const p = pool3dPoint(x0 + ux * from, y0 + uy * from, h);
+      m.position.set(p[0], p[1], p[2]);
+      m.rotation.set(-Math.PI / 2, 0, Math.atan2(-ux, -uy));
+      m.scale.set(thin, (l - from) * M, 1);
+    };
+    const R = this.ballY / M;
+    lay(this.aimLine, px(white.x), px(white.y), g.hit.x, g.hit.y, this.rd / M + 1);
+    // Where the white meets it: a small dot behind the white, the ghost ball from above.
+    const q = pool3dPoint(g.hit.x, g.hit.y, 0.003);
+    this.ghost.visible = up > 0.02;
+    (this.ghost.material as MeshBasicMaterial).opacity = 0.85 * up;
+    this.ghost.position.set(q[0], q[1], q[2]);
+    this.touchDot.visible = up < 0.98;
+    this.touchDot.scale.setScalar(Math.max(0.01, 1 - up));
+    const on = g.hit.ball ? { x: (g.hit.x + px(g.hit.ball.x)) / 2, y: (g.hit.y + px(g.hit.ball.y)) / 2 } : g.hit;
+    const d = pool3dPoint(on.x, on.y, this.ballY);
+    this.touchDot.position.set(d[0], d[1], d[2]);
+    if (g.ball) {
+      lay(this.objLine, g.ball.x0, g.ball.y0, g.ball.x1, g.ball.y1, Math.max(0, this.rd / M - R));
+      (this.objLine.material as MeshBasicMaterial).color.setHex(0xf2c75c);
+      (this.objLine.material as MeshBasicMaterial).opacity = 0.95;
+    }
+    if (g.path) lay(this.pathLine, g.path.x0, g.path.y0, g.path.x1, g.path.y1);
+    if (g.bend) lay(this.bendLine, g.bend.x0, g.bend.y0, g.bend.x1, g.bend.y1);
   }
 
   /** The replay's dots: the cue ball's path to the contact (faint white), the black's (gold). Returns the dots used. */
@@ -988,11 +1345,11 @@ class PoolView implements ThreeView<PoolState> {
    * The win's camera: the play view at the strike and the roll to the contact, then (in the hold at the contact) low
    * behind the black's line, pushing in through the slow-motion drop.
    */
-  private replayCamera(frame: PoolFrame, r: PoolReplay): CameraMatrices {
+  private replayCamera(frame: PoolFrame, r: PoolReplay, start?: CameraMatrices): CameraMatrices {
     const move = clamp01((r.t - r.rollEnd - 100) / Math.max(1, r.slowStart - r.rollEnd - 150));
     const slow = Math.max(1, r.slowEnd - r.slowStart);
     const push = clamp01((r.t - r.slowStart) / (slow + 600));
-    return pool3dReplayCamera(frame, r.cueFrom, r.lastFrom, r.pocket, move, push);
+    return pool3dReplayCamera(frame, r.cueFrom, r.lastFrom, r.pocket, move, push, start);
   }
 
   overlay(ctx: CanvasRenderingContext2D, state: Readonly<PoolState>, size: CanvasSize): void {
@@ -1006,6 +1363,7 @@ class PoolView implements ThreeView<PoolState> {
 
   dispose(): void {
     POOL_PRESENT.three = false;
+    POOL_PRESENT.cam.behindOk = false;
     POOL_PRESENT.toView = null;
     POOL_PRESENT.toSim = null;
     for (const o of this.owned) o.dispose();
@@ -1020,7 +1378,7 @@ export const threeView: ThreeViewModule<PoolState> = {
     if (state.rev < 6) return null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
-    return new PoolView(host, canvas);
+    return new PoolView(host, canvas, state.rev >= POOL_REV_CUE);
   },
 };
 

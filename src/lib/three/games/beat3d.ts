@@ -172,10 +172,10 @@ class BeatView implements ThreeView<BeatState> {
 }
 
 export const threeView: ThreeViewModule<BeatState> = {
-  supports: (state) => !!state.s25,
+  supports: (state) => !!(state.s25 || state.song),
   preload: () => Promise.resolve(),
   async create(canvas, state, onLost) {
-    if (!state.s25) return null;
+    if (!state.s25 && !state.song) return null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
     return new BeatView(host, state);

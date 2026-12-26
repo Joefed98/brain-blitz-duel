@@ -3,6 +3,8 @@ import { usesArcadeClock } from "./catalogue";
 import type { PuzzleType, RoundResultRow, StoredPuzzleType } from "./types";
 import { ordinal } from "./ordinal";
 import type { Standing } from "./scoring";
+import { placeRound } from "./placeRule";
+import { rankKeyOf, roundAhead, survivalRound } from "./roundRank";
 
 /**
  * The time a player used, ms, on the round's own clock (`clockMs`: an arcade run's length, else the
@@ -38,6 +40,13 @@ export function roundResultOrder<T extends Standing>(
   rows: T[],
   times: ReadonlyMap<number, number | null>,
 ): T[] {
+  // Rooms dealt with the placing rule (placeRule.ts), and The Storm in every room: their own order; the clocks never
+  // split a draw.
+  const ranked = rows.map(rankKeyOf);
+  if (placeRound(ranked) || survivalRound(ranked)) {
+    const ahead = roundAhead(ranked);
+    return [...rows].sort((a, b) => ahead(rankKeyOf(b), rankKeyOf(a)) || a.slot - b.slot);
+  }
   return [...rows].sort(
     (a, b) =>
       b.roundScore - a.roundScore ||
@@ -136,15 +145,18 @@ export function shownTotal(row: Pick<Standing, "total" | "points">): number {
   return row.points ?? row.total;
 }
 
+/** Placing points in words: "18 pts", "1 pt". */
+export const ptsLabel = (points: number): string => `${points} ${points === 1 ? "pt" : "pts"}`;
+
 /** What the round shown added to it. */
 export function shownRound(row: Pick<Standing, "roundScore" | "points" | "roundPoints">): number {
   return row.points !== undefined ? (row.roundPoints ?? 0) : row.roundScore;
 }
 
-/** The round column: "+142", or "2nd +7" under Placings. */
+/** The round column: "+142", or "2nd +7" under Placings ("+0" alone for a score of 0 that takes no place). */
 export function shownGain(row: Pick<Standing, "roundScore" | "points" | "roundPoints" | "roundPlace">): string {
   if (row.points === undefined) return `+${row.roundScore}`;
-  return `${ordinal(row.roundPlace ?? 1)} +${row.roundPoints ?? 0}`;
+  return row.roundPlace === undefined ? `+${row.roundPoints ?? 0}` : `${ordinal(row.roundPlace)} +${row.roundPoints ?? 0}`;
 }
 
 /** The figure a count-up starts from: the round before's. */

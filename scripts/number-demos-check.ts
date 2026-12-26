@@ -22,6 +22,7 @@
  *
  * A Number game with no demo in the fixture is printed as PENDING (its demo waits for its new Normal stamp), not failed.
  */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
@@ -52,7 +53,9 @@ if (createHash("sha256").update(archive).digest("hex") !== "07c962d0cf23ee542bea
 const archived = JSON.parse(archive.toString("utf8")) as { demos: Record<string, NumberDemo> };
 for (const game of NUMBER_DEMO_GAMES) {
   const d = archived.demos[game]!;
-  const g = gradeAnswer(exampleFor(game as never), d.answer, d.msRemaining, d.extra as never);
+  // 22 Dec 2026: the archived answers belong to the examples dealt before the agreed gameplay, so they are graded on those.
+  const before = withDealOptions({ pins: ["preNumberDec22"] }, () => exampleFor(game as never));
+  const g = gradeAnswer(before, d.answer, d.msRemaining, d.extra as never);
   if (g.score !== d.score || g.isCorrect !== d.isCorrect) fail(game, "the archived Number answer changed grade");
   if (game !== "measure" && game !== "equation" && puzzleInputDemoCompatible(game, d.log)) {
     fail(game, "the phone accepted an obsolete Number presentation");

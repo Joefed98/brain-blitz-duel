@@ -15,7 +15,7 @@ const wins = JSON.parse(
 );
 for (const game of ["cross", "wavefront", "burst"] as const)
   for (const level of ALL_LEVELS) {
-    const puzzle = withDealOptions({ pins: ["crossPreFast", "burstPreDirectional"] }, () => dealAt(game, level, 2026));
+    const puzzle = withDealOptions({ pins: ["crossPreFast", "wavPreFleet", "burstPreDirectional"] }, () => dealAt(game, level, 2026));
     const list = retroSeeds[game][level];
     assert(list.length && "seed" in puzzle && list.includes(puzzle.seed as number));
     assert.deepEqual(

@@ -20,6 +20,13 @@
  */
 
 export const TRIO_REV = 1;
+/**
+ * trioRev 2 (22 Dec 2026, docs/gameplay/games/trio.md): a wrong claim costs only TRIO_LOCK_SHORT_MS of time, and taken
+ * cards go to the back of the deck, so the table always holds a trio not yet taken (a taken trio never comes back whole).
+ */
+export const TRIO_REV_SHORT = 2;
+/** TRIAL (Joe tunes): how long a wrong claim locks the table on trioRev 2. */
+export const TRIO_LOCK_SHORT_MS = 1_000;
 /** Cards on the table (Expert: TRIO_TABLE_EXPERT). */
 export const TRIO_TABLE = 12;
 export const TRIO_TABLE_EXPERT = 9;
@@ -42,7 +49,7 @@ export type TrioLevel = "easy" | "hard" | "expert";
 
 export interface TrioPuzzleData {
   type: "trio";
-  /** 1: the first rules, born on the scoring standard. */
+  /** 1: the first rules, born on the scoring standard. 2: a one-second lock and an endless deck (TRIO_REV_SHORT). */
   trioRev?: number;
   timeLimitMs?: number;
   /** "easy": three differences and a deck of 27; "hard" and "expert" (nine on the table); absent = Normal. */
@@ -95,6 +102,22 @@ export const TRIO_SHAPE = 0;
 export const TRIO_COLOUR = 1;
 export const TRIO_NUMBER = 2;
 export const TRIO_FILL = 3;
+
+export function trioShortRules(puzzle: Pick<TrioPuzzleData, "trioRev">): boolean {
+  return (puzzle.trioRev ?? 1) >= TRIO_REV_SHORT;
+}
+
+/** How long a wrong claim locks this deal's table. */
+export function trioLockMs(puzzle: Pick<TrioPuzzleData, "trioRev">): number {
+  return trioShortRules(puzzle) ? TRIO_LOCK_SHORT_MS : TRIO_LOCK_MS;
+}
+
+/** The features three cards fail on (two alike and one not), as TRIO_SHAPE, TRIO_COLOUR, TRIO_NUMBER or TRIO_FILL. */
+export function trioFailedFeatures(cards: readonly number[]): number[] {
+  const v = cards.map(trioValues);
+  return [TRIO_SHAPE, TRIO_COLOUR, TRIO_NUMBER, TRIO_FILL].filter((f) => new Set(v.map((x) => x[f as 0])).size === 2);
+}
+export const TRIO_FEATURE_NAMES = ["shape", "colour", "count", "fill"] as const;
 
 /** True when the three cards are a trio: for every difference, all the same or all different (the digits add to 0 mod 3). */
 export function isTrio(a: number, b: number, c: number, _dims: number = TRIO_DIMS_NORMAL): boolean {
@@ -170,10 +193,12 @@ export interface TrioState {
   table: (number | null)[];
   /** The cards still to come, in dealing order (a skipped card stays in its place). */
   queue: number[];
+  /** trioRev 2: the trios taken so far (sorted card triples); their cards are at the back of the queue. */
+  taken?: readonly (readonly number[])[];
 }
 
 /** The first table: the deck's first twelve, repaired from the last slot back until it holds a trio. */
-export function trioStart(puzzle: Pick<TrioPuzzleData, "deck" | "level">): TrioState {
+export function trioStart(puzzle: Pick<TrioPuzzleData, "deck" | "level" | "trioRev">): TrioState {
   const dims = trioDims(puzzle);
   const size = trioTableSize(puzzle);
   const table = puzzle.deck.slice(0, size) as (number | null)[];
@@ -185,7 +210,30 @@ export function trioStart(puzzle: Pick<TrioPuzzleData, "deck" | "level">): TrioS
     table[slot] = queue.shift()!;
     slot = slot === 0 ? size - 1 : slot - 1;
   }
-  return { table, queue };
+  return trioShortRules(puzzle) ? { table, queue, taken: [] } : { table, queue };
+}
+
+/**
+ * trioRev 2's refill: the taken cards join the back of the queue, then each empty slot takes the first queue card that
+ * would not put a taken trio back together, the last one also leaving a trio on the table. Every card not on the table is
+ * in the queue, so the third card of any two is always there to be found.
+ */
+function refillShort(state: TrioState, slots: readonly number[], dims: number): TrioState {
+  const table = [...state.table];
+  const cards = slots.map((s) => state.table[s]!);
+  const taken = [...state.taken!, [...cards].sort((x, y) => x - y)];
+  const queue = [...state.queue, ...cards];
+  for (const s of slots) table[s] = null;
+  slots.forEach((slot, i) => {
+    const on = table.filter((c): c is number => c !== null);
+    const whole = (card: number) => taken.some((t) => t.includes(card) && t.every((c) => c === card || on.includes(c)));
+    const last = i === slots.length - 1 && !hasTrio(table, dims);
+    const makes = (card: number) => on.some((x, a) => on.some((y, b) => b > a && trioThird(x, y, dims) === card));
+    let at = queue.findIndex((card) => !whole(card) && (!last || makes(card)));
+    if (at < 0) at = 0;
+    table[slot] = queue.splice(at, 1)[0]!;
+  });
+  return { table, queue, taken };
 }
 
 /**
@@ -203,6 +251,7 @@ export function trioClaim(state: TrioState, slots: readonly number[], dims: numb
   const cc = state.table[c];
   if (ca === null || cb === null || cc === null || ca === undefined || cb === undefined || cc === undefined) return null;
   if (!isTrio(ca, cb, cc, dims)) return null;
+  if (state.taken) return refillShort(state, [a, b, c], dims);
   const table = [...state.table];
   const queue = [...state.queue];
   const taken = [a, b, c];
@@ -324,15 +373,19 @@ export interface TrioReplay {
   state: TrioState;
   /** The round-clock ms the table unlocks (0 when it never locked). */
   lockedUntil: number;
+  /** Each wrong claim's failed features (trioFailedFeatures), in order. */
+  failed: number[][];
 }
 
 /** Walks a claim log against the deal. `upTo` stops the walk early (the phone's live feedback). */
-export function replayTrio(puzzle: Pick<TrioPuzzleData, "deck" | "level">, claims: readonly TrioClaim[], upTo = Number.POSITIVE_INFINITY): TrioReplay {
+export function replayTrio(puzzle: Pick<TrioPuzzleData, "deck" | "level" | "trioRev">, claims: readonly TrioClaim[], upTo = Number.POSITIVE_INFINITY): TrioReplay {
   const dims = trioDims(puzzle);
   let state = trioStart(puzzle);
   const found: TrioReplay["found"] = [];
   const wrongAt: number[] = [];
   const outcomes: TrioOutcome[] = [];
+  const failed: number[][] = [];
+  const lockMs = trioLockMs(puzzle);
   let lockedUntil = 0;
   for (const claim of claims) {
     if (claim.t > upTo) break;
@@ -344,7 +397,8 @@ export function replayTrio(puzzle: Pick<TrioPuzzleData, "deck" | "level">, claim
     if (!next) {
       wrongAt.push(claim.t);
       outcomes.push("wrong");
-      lockedUntil = claim.t + TRIO_LOCK_MS;
+      failed.push(trioFailedFeatures(claim.slots.map((s) => state.table[s]).filter((c): c is number => typeof c === "number")));
+      lockedUntil = claim.t + lockMs;
       continue;
     }
     const sorted = [...claim.slots].sort((x, y) => x - y) as [number, number, number];
@@ -352,5 +406,13 @@ export function replayTrio(puzzle: Pick<TrioPuzzleData, "deck" | "level">, claim
     outcomes.push("found");
     state = next;
   }
-  return { found, wrongAt, outcomes, state, lockedUntil };
+  return { found, wrongAt, outcomes, state, lockedUntil, failed };
+}
+
+/** The feature most wrong claims failed on (the first of equals), or null with no wrong claim. */
+export function trioTopFailed(failed: readonly (readonly number[])[]): number | null {
+  const n = [0, 0, 0, 0];
+  for (const f of failed.flat()) n[f]!++;
+  const most = Math.max(...n);
+  return most > 0 ? n.indexOf(most) : null;
 }

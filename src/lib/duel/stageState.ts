@@ -223,6 +223,31 @@ export function clearStageState(stateKey: string): void {
   buckets.delete(stateKey);
 }
 
+/**
+ * One round's inputs as text and back (the staged intro demos, src/lib/demo/staged.ts): a demo's clip starts from the
+ * board a recorded round had reached, exactly as a reload restores one. A value that can't round-trip is left out.
+ */
+export function captureStageState(stateKey: string): string {
+  const values: Record<string, unknown> = {};
+  for (const [name, value] of buckets.get(stateKey) ?? []) {
+    try {
+      values[name] = encodeValue(value, new Set());
+    } catch {
+      // Starts from the stage's initial value, as after a reload.
+    }
+  }
+  return JSON.stringify(values);
+}
+
+export function fillStageState(stateKey: string, text: string, each: (value: unknown) => unknown = (v) => v): void {
+  const bucket = new Map<string, unknown>();
+  for (const [name, value] of Object.entries(JSON.parse(text) as Record<string, unknown>)) {
+    // A value kept under a name that holds the round's own start (Triads' claims) moves with it.
+    bucket.set(name.replace(/\d{13}/g, (ms) => String(each(Number(ms)))), each(decodeValue(value)));
+  }
+  buckets.set(stateKey, bucket);
+}
+
 /** Forgets every round's inputs held in memory (checks: a stand-in for a reload). */
 export function clearAllStageStateForReload(): void {
   buckets.clear();

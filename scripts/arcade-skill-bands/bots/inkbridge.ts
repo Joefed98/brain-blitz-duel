@@ -52,6 +52,7 @@ import {
 } from "../../../src/lib/arcade/inkBridge";
 import { driveEvents, Plan, type SkillBot } from "../bot";
 import type { Human, SkillLevel } from "../human";
+import { flexBot } from "../inkflex";
 
 /** World px per phone px (the 390-wide world fills a ~390-px phone). */
 const WORLD_PER_PX = INK_WORLD_W / 390;
@@ -1008,7 +1009,10 @@ function fullMoment(game: Game, s: InkState, l: PlanLine, full: number): PlanLin
   return null;
 }
 
-export const bot: SkillBot = ({ game, seed, human, fixes }) => {
+export const bot: SkillBot = (ctx) => {
+  // inkRev 19 (flexible ink): its own player.
+  if ((ctx.game.init(ctx.seed) as InkState).flex) return flexBot(ctx);
+  const { game, seed, human, fixes } = ctx;
   const level = human.level;
   const init = game.init(seed) as InkState;
   worldH = inkWorldH(init);

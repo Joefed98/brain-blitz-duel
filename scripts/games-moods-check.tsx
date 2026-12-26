@@ -73,7 +73,7 @@ const sorted = (list: readonly string[]) => JSON.stringify([...list].sort());
   }
   const counts = MOODS.map((m) => m.games.filter((t) => ACTIVE_PUZZLE_TYPES.includes(t)).length);
   check(counts.reduce((a, b) => a + b, 0) === ACTIVE_PUZZLE_TYPES.length, `the moods hold ${ACTIVE_PUZZLE_TYPES.length} games between them (${counts.join(" + ")})`);
-  check(moodOf("reaction")?.id === "warmup" && moodOf("pool")?.id === "gamenight", "moodOf finds a game's mood");
+  check(moodOf("numhunt")?.id === "warmup" && moodOf("pool")?.id === "gamenight", "moodOf finds a game's mood");
 }
 
 // ------------------------------------------------------------------ 2. Game of the week, and the day's game
@@ -233,22 +233,44 @@ const progressOf = (games: PracticeProgressView["games"]): PracticeProgressView 
   check(/Game of the week/.test($("[data-games-hero]")?.textContent ?? "") && !/Game of the day/.test(document.body.textContent ?? ""), "the hero says Game of the week");
   check($("[data-games-hero]")?.getAttribute("data-games-hero") !== gameOfTheDay(ukDayKey(Date.now()), catalogueGames()), "the hero is never the game of the day");
   check($$("[data-games-personal]").length === 0, "a new player sees no personal shelves");
-  check(JSON.stringify(attrs("[data-games-shelf]", "data-games-shelf")) === JSON.stringify(MOODS.map((m) => m.id)), `the eight moods in order (${attrs("[data-games-shelf]", "data-games-shelf").join(",")})`);
-  check(MOODS.every((m) => ($(`[data-games-shelf="${m.id}"] .gm-shelf-title`)?.textContent ?? "") === m.title && ($(`[data-games-shelf="${m.id}"] .gm-shelf-line`)?.textContent ?? "") === m.line), "each mood shows its title and line");
-  check(MOODS.every((m) => sorted(attrs(`[data-games-shelf="${m.id}"] [data-practice-game]`, "data-practice-game")) === sorted(m.games)), "each mood shelf holds exactly its games");
-  const tiles = attrs("[data-practice-game]", "data-practice-game");
-  check(tiles.length === new Set(tiles).size && sorted(tiles) === sorted(ACTIVE_PUZZLE_TYPES), `every live game is on exactly one shelf (${tiles.length})`);
-  check(MOODS.every((m) => ($(`[data-games-shelf-all="${m.id}"]`)?.textContent ?? "").startsWith(`All ${m.games.length}`)), 'each mood says "All n"');
-  check(($("[data-games-count]")?.textContent ?? "") === "8 moods", `the count says 8 moods (${$("[data-games-count]")?.textContent})`);
-  check($("[data-games-side]") === null, "Shelves has no Puzzles | Arcade switch");
-  noEllipsis("Shelves");
+  // The front (24 Dec 2026, the platform Final): the switch, a pill per category and per mood; a mood opens its own list.
+  const sideMoods = (side: "puzzles" | "arcade") => MOODS.filter((m) => m.games.some((t) => (PUZZLE_REGISTRY[t].category === "arcade") === (side === "arcade")));
+  for (const side of ["arcade", "puzzles"] as const) {
+    await act(async () => void $(`[data-games-side-option="${side}"]`)?.click());
+    await settle(30);
+    check(JSON.stringify(attrs("[data-games-shelf]", "data-games-shelf")) === JSON.stringify(sideMoods(side).map((m) => m.id)), `${side}: the moods holding its games, in order (${attrs("[data-games-shelf]", "data-games-shelf").join(",")})`);
+    const families = homeShelves().filter((f) => shelfSide(f.id) === side);
+    check(JSON.stringify(attrs("[data-games-category]", "data-games-category")) === JSON.stringify(families.map((f) => f.id)), `${side}: a pill for each ${side === "puzzles" ? "category" : "group"}, in order`);
+    check(families.every((f) => ($(`[data-games-category="${f.id}"]`)?.textContent ?? "").trim() === `${f.label} · ${f.games.length}`), `${side}: each pill says its name and its count`);
+    check(($("[data-games-all]")?.textContent ?? "").trim().startsWith(`All ${practiceSideCounts()[side]}`), `${side}: "All n" says the side's count`);
+  }
+  check(new Set([...sideMoods("puzzles"), ...sideMoods("arcade")]).size === MOODS.length, "the eight moods between the two sides");
+  noEllipsis("The front");
+  const inLists: string[] = [];
+  for (const mood of MOODS) {
+    if (!sideMoods("puzzles").includes(mood)) await act(async () => void $('[data-games-side-option="arcade"]')?.click());
+    check(($(`[data-games-shelf="${mood.id}"]`)?.textContent ?? "").trim() === mood.title, `${mood.title}: its pill is named`);
+    await act(async () => void $(`[data-games-shelf="${mood.id}"]`)?.click());
+    await settle(30);
+    const games = attrs(`[data-games-list="${mood.id}"] [data-practice-game]`, "data-practice-game");
+    inLists.push(...games);
+    check(sorted(games) === sorted(mood.games), `${mood.title}: its list holds exactly its games`);
+    check(($(`[data-games-list="${mood.id}"] .gm-shelf-line`)?.textContent ?? "") === mood.line, `${mood.title}: its list shows its line`);
+    noEllipsis(mood.title);
+    await act(async () => void $("[data-games-back]")?.click());
+    await settle(30);
+    check($("[data-games-list]") === null && $("[data-games-shelf]") !== null, `${mood.title}: Back to Games shows the front`);
+    await act(async () => void $('[data-games-side-option="puzzles"]')?.click());
+  }
+  check(inLists.length === new Set(inLists).size && sorted(inLists) === sorted(ACTIVE_PUZZLE_TYPES), `every live game is in exactly one mood (${inLists.length})`);
 
-  // A mood's "All n": All, on the side of its first game, at its family.
+  // A category's pill: All, on its side, at its group.
+  await act(async () => void $('[data-games-side-option="arcade"]')?.click());
   scrolled.length = 0;
-  await act(async () => void $('[data-games-shelf-all="steady"]')?.click());
+  await act(async () => void $('[data-games-category="cards"]')?.click());
   await settle(60);
-  check($("[data-games-view-option='all']")?.getAttribute("aria-pressed") === "true", '"All n" opens All');
-  check($("[data-games-side]")?.getAttribute("data-games-side") === "arcade" && scrolled.includes("cards"), `Slow and steady's "All n" opens the Arcade side at Cards & Board (${scrolled.join(",")})`);
+  check($("[data-games-view]")?.getAttribute("data-games-view") === "all", "a category's pill opens All");
+  check($("[data-games-side]")?.getAttribute("data-games-side") === "arcade" && scrolled.includes("cards"), `Cards & Board's pill opens the Arcade side at Cards & Board (${scrolled.join(",")})`);
   check(localStorage.getItem(PRACTICE_SIDE_KEY) === "arcade", "the side is remembered on this device");
   root.unmount();
 
@@ -259,14 +281,14 @@ const progressOf = (games: PracticeProgressView["games"]): PracticeProgressView 
     root = await draw(null, "all");
     check($("[data-games-side]")?.getAttribute("data-games-side") === side, `All opens on the remembered side (${side})`);
     const options = $$("[data-games-side-option]").map((el) => (el.textContent ?? "").trim());
-    check(JSON.stringify(options) === JSON.stringify([`Puzzles ${counts.puzzles}`, `Arcade ${counts.arcade}`]), `the switch reads ${options.join(" | ")} (the registry's ${counts.puzzles} | ${counts.arcade})`);
+    check(JSON.stringify(options) === JSON.stringify([`Puzzles · ${counts.puzzles}`, `Arcade · ${counts.arcade}`]), `the switch reads ${options.join(" | ")} (the registry's ${counts.puzzles} | ${counts.arcade})`);
     const want = homeShelves().filter((f) => shelfSide(f.id) === side);
     check(JSON.stringify(attrs("[data-games-group]", "data-games-group")) === JSON.stringify(want.map((f) => f.id)), `${side}: every ${side === "puzzles" ? "category" : "group"} in order (${attrs("[data-games-group]", "data-games-group").join(",")})`);
     check(want.every((f) => JSON.stringify(attrs(`[data-games-group="${f.id}"] [data-practice-game]`, "data-practice-game")) === JSON.stringify(f.games)), `${side}: each heading lists exactly its games, in the catalogue's order`);
     const listed = attrs("[data-practice-game]", "data-practice-game");
     const sideGames = ACTIVE_PUZZLE_TYPES.filter((t) => (PUZZLE_REGISTRY[t].category === "arcade") === (side === "arcade"));
     check(listed.length === new Set(listed).size && sorted(listed) === sorted(sideGames), `${side}: every one of its ${sideGames.length} games once`);
-    check(($("[data-games-count]")?.textContent ?? "") === `${sideGames.length} games`, `${side}: the count is the side's games`);
+    check(want.every((f) => ($(`[data-games-group="${f.id}"] .gm-shelf-count`)?.textContent ?? "") === String(f.games.length)), `${side}: each heading says how many games it holds`);
     noEllipsis(`All, ${side}`);
     // The other side, by the switch.
     const other = side === "puzzles" ? "arcade" : "puzzles";
@@ -275,7 +297,7 @@ const progressOf = (games: PracticeProgressView["games"]): PracticeProgressView 
     check($("[data-games-side]")?.getAttribute("data-games-side") === other && localStorage.getItem(PRACTICE_SIDE_KEY) === other, `the switch shows ${other} and remembers it`);
     await act(async () => setViewOut("shelves"));
     await settle(30);
-    check($("[data-games-side]") === null && $$("[data-games-shelf]").length === MOODS.length, "back to Shelves: the moods, no switch");
+    check($$("[data-games-shelf]").length === sideMoods(other).length && $$("[data-games-group]").length === 0, "back to the front: the side's moods, no long list");
     root.unmount();
   }
 
@@ -286,6 +308,7 @@ const progressOf = (games: PracticeProgressView["games"]): PracticeProgressView 
     freecell: { hard: levelEntry(152) },
     breaker: { classic: levelEntry(190, true) },
   });
+  rememberPracticeSide("puzzles");
   root = await draw(p);
   check(JSON.stringify(attrs("[data-games-personal]", "data-games-personal")) === JSON.stringify(["close", "untried"]), "Close to a star, then Not tried yet");
   const order = ["[data-games-hero]", '[data-games-personal="close"]', '[data-games-personal="untried"]', "[data-games-shelf]"].map((sel) => {
@@ -293,15 +316,35 @@ const progressOf = (games: PracticeProgressView["games"]): PracticeProgressView 
     return el ? $$("[data-games-hero], [data-games-personal], [data-games-shelf]").indexOf(el) : -1;
   });
   check(order.every((n, i) => n === i), `the hero, the personal shelves, then the moods (${order.join(",")})`);
-  check(JSON.stringify(attrs('[data-games-personal="close"] [data-personal-game]', "data-personal-game")) === JSON.stringify(["pool", "sudoku", "freecell"]), "Close to a star lists the nearest first");
-  check(($('[data-games-personal="close"] .gm-shelf-line')?.textContent ?? "") === "Your best is 150 to 174", "Close to a star says what it holds");
+  check(JSON.stringify(attrs('[data-games-personal="close"] [data-personal-game]', "data-personal-game")) === JSON.stringify(["sudoku"]), "Close to a star, Puzzles: the side's games");
+  check(($('[data-personal-game="sudoku"] .hp-recent-line')?.textContent ?? "") === "7 to go", "Close to a star says how far the star is");
   const untried = attrs('[data-games-personal="untried"] [data-personal-game]', "data-personal-game");
-  check(untried.length === PERSONAL_SHELF_MAX && !untried.some((t) => ["sudoku", "pool", "freecell", "breaker"].includes(t)), "Not tried yet lists games not played");
-  const exact = $$("button").filter((b) => b.getAttribute("aria-label") === PUZZLE_REGISTRY.sudoku.name);
-  check(exact.length === 1 && $('[data-personal-game="sudoku"] button')?.getAttribute("aria-label") === `${PUZZLE_REGISTRY.sudoku.name}, close to a star`, "a game on a personal shelf keeps one tile named exactly it (the other is named for its shelf)");
-  const moodTiles = attrs("[data-practice-game]", "data-practice-game");
-  check(sorted(moodTiles) === sorted(ACTIVE_PUZZLE_TYPES), "the moods still hold every live game once");
+  check(untried.length === 3 && !untried.some((t) => ["sudoku", "pool", "freecell", "breaker"].includes(t)), "Not tried yet shows three games not played");
+  check($('[data-games-see-all="untried"]') !== null, "Not tried yet: See all opens the rest");
+  check($('[data-personal-game="sudoku"] button')?.getAttribute("aria-label") === `${PUZZLE_REGISTRY.sudoku.name}, close to a star, 7 to go`, "a game on a personal shelf is named for its shelf");
+  await act(async () => void $('[data-games-side-option="arcade"]')?.click());
+  await settle(30);
+  check(JSON.stringify(attrs('[data-games-personal="close"] [data-personal-game]', "data-personal-game")) === JSON.stringify(["pool", "freecell"]), "Close to a star, Arcade: the nearest first");
   noEllipsis("Shelves with personal shelves");
+  // With the personal shelves shown, each mood's list still holds its games, and a game's own tile is named exactly it.
+  const moodTiles: string[] = [];
+  const listed = new Set<string>();
+  let exact = 0;
+  for (const side of ["puzzles", "arcade"]) {
+    await act(async () => void $(`[data-games-side-option="${side}"]`)?.click());
+    for (const id of attrs("[data-games-shelf]", "data-games-shelf")) {
+      if (listed.has(id)) continue; // a mood with games on both sides is read once
+      listed.add(id);
+      await act(async () => void $(`[data-games-shelf="${id}"]`)?.click());
+      await settle(30);
+      moodTiles.push(...attrs("[data-practice-game]", "data-practice-game"));
+      exact += $$("button").filter((b) => b.getAttribute("aria-label") === PUZZLE_REGISTRY.sudoku.name).length;
+      await act(async () => void $("[data-games-back]")?.click());
+      await settle(30);
+    }
+  }
+  check(exact === 1, `a game on a personal shelf keeps one tile named exactly it (${exact})`);
+  check(sorted(moodTiles) === sorted(ACTIVE_PUZZLE_TYPES), "the moods still hold every live game once");
   root.unmount();
 }
 

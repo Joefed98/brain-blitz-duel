@@ -1,25 +1,32 @@
 /**
- * Touchdown's stage, reveal and intro example (touchdownRev 1, Retro, Dec 2026; docs/arcade-standard/touchdown.md), to
- * the signed round-3 mockup (docs/mockups/new-games-dec-2026/games/touchdown.md).
+ * Touchdown's stage, reveal and intro example (touchdownRev 1 and 2, Retro, Dec 2026; docs/arcade-standard/touchdown.md).
+ * touchdownRev 2 is the signed December 2026 look (lib/arcade/touchdownMoon.renderer.ts, the box in touchdownBox.tsx);
+ * revision 1 keeps its own picture and its control band.
  *
  * The controls (kind 10, one event a tick, the sim's own input format: a = the slider's step 0 … 8, b = the thrust bit):
- *  - the tilt slider (left thumb): the knob's place is the lean the craft turns towards at a fixed rate; let go and it
- *    springs back to the middle (level);
- *  - THRUST (right thumb): held, the engine burns along the nose;
- *  - keys (a computer): ← / A and → / D lean (held), Space, ↑ or W thrust (held).
+ *  - touchdownRev 2: two turn keys under the left thumb (left 0, right 8, for as long as one is held; the thumb may slide
+ *    from one to the other; let go and the craft keeps its lean) and the burn key under the right, all over the picture;
+ *  - revision 1: the tilt slider (left thumb), its knob's place the lean the craft turns towards, and THRUST;
+ *  - keys (a computer): ← / A and → / D lean or turn (held), Space, ↑ or W thrust (held).
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { useLayoutMode } from "@/lib/layoutMode";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
-import { TD_CHECKPOINT_INTERVAL, TD_INPUT, TD_SLIDER_LEVEL, TD_SLIDER_STEPS, touchdownCheckpoint, touchdownGameFor, type TouchdownState } from "@/lib/arcade/touchdown";
-import { drawTouchdown, TOUCHDOWN_BG, TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownFinishWords, touchdownPlayGame, touchdownScene } from "@/lib/arcade/touchdown.renderer";
+import { TOUCHDOWN_REV2, touchdownRevOf, TD_CHECKPOINT_INTERVAL, TD_INPUT, TD_SLIDER_LEVEL, TD_SLIDER_STEPS, touchdownCheckpoint, touchdownGameFor, type TouchdownState } from "@/lib/arcade/touchdown";
+import { TOUCHDOWN_BG, TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownFinishWords, touchdownPlayGame, touchdownScene } from "@/lib/arcade/touchdown.renderer";
+import { drawTouchdownMoon, drawTouchdownWorld, TOUCHDOWN_FINISH_MS, touchdownMoonScene } from "@/lib/arcade/touchdownMoon.renderer";
+import { BURN_KEY, burnKey, PX, TURN_KEY, turnKey } from "@/lib/arcade/touchdownArt.renderer";
+import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
+import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { touchdownSounds } from "@/lib/fx/gameSounds";
 import { encodeTouchdownRun, replayTouchdownRun, TOUCHDOWN_TIME_MS, touchdownDealOf, type TouchdownResult } from "@/lib/duel/touchdown";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { TouchdownPuzzleData } from "@/lib/duel/types";
+import { TouchdownBox } from "./touchdownBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 export const TOUCHDOWN_NAME = "Touchdown";
@@ -39,7 +46,7 @@ function introInput(state: TouchdownState): ArcadeInputEvent | null {
 }
 
 function TouchdownIntroExample() {
-  const game = useMemo(() => ({ ...touchdownGameFor("normal"), draw: drawTouchdown }), []);
+  const game = useMemo(() => ({ ...touchdownGameFor("normal", TOUCHDOWN_REV2), draw: drawTouchdownWorld }), []);
   return (
     <ArtStill
       game={game}
@@ -48,12 +55,12 @@ function TouchdownIntroExample() {
       seed={5}
       ticks={150}
       input={introInput}
-      caption="Lean with the left thumb, burn with THRUST. Land slow, level and on the centre mark, pad after pad."
+      caption="Turn with the left thumb, hold the flame to burn. Land slow, level and on the centre mark, five pads in order."
     />
   );
 }
 
-/* ───────────────────────── the control band ───────────────────────── */
+/* ───────────────────────── revision 1's control band ───────────────────────── */
 
 function TiltIcon() {
   return (
@@ -272,24 +279,151 @@ function ControlBand({ live, finished, push, held }: { live: { current: Touchdow
   );
 }
 
+/* ───────────────────────── touchdownRev 2's keys ───────────────────────── */
+
+/** One of the cockpit's own pixel pictures, at the picture's size on a 390 px screen. */
+function Pixels({ make, art }: { make: () => HTMLCanvasElement | null; art: number }) {
+  const node = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const c = node.current;
+    const from = make();
+    const x = c?.getContext("2d");
+    if (!c || !from || !x) return;
+    c.width = from.width;
+    c.height = from.height;
+    x.drawImage(from, 0, 0);
+  }, [make]);
+  return <canvas ref={node} aria-hidden="true" style={{ display: "block", width: art * PX, height: art * PX, imageRendering: "pixelated", pointerEvents: "none" }} />;
+}
+const KEY_ART = {
+  left: [() => turnKey(false, false), () => turnKey(false, true)],
+  right: [() => turnKey(true, false), () => turnKey(true, true)],
+  burn: [() => burnKey(false), () => burnKey(true)],
+} as unknown as Record<"left" | "right" | "burn", readonly [() => HTMLCanvasElement | null, () => HTMLCanvasElement | null]>;
+/** The shape of revision 2's picture on the computer layout (a phone's fills its slot): the world with its sky above it. */
+const MOON_VIEW_H = 610;
+/** The signed places: the keys' centres from the slot's sides, and how far they stand off its foot (it ends 16 px up). */
+const TURN_AT = [45, 119] as const;
+/** The thumb may stray this far round the keys. */
+const REACH = 10;
+
+interface KeysView {
+  turn: number;
+  burn: boolean;
+  dry: boolean;
+  over: boolean;
+}
+/** Each key's light is lifted off its foot: the slot ends there, and would cut it in a straight line. */
+/** The two turn keys and the burn key. One finger holds the turn side and may slide across it; the other burns. */
+function Keys({ live, finished, push, held }: { live: { current: TouchdownState | null }; finished: { current: boolean }; push: (p: PointerPayload) => void; held: { current: { a: number; b: number } } }) {
+  const [view, setView] = useState<KeysView>({ turn: 0, burn: false, dry: false, over: false });
+  const turnFinger = useRef<number | null>(null);
+  const burnFingers = useRef(new Set<number>());
+  const show = (next: KeysView) => setView((old) => (old.turn === next.turn && old.burn === next.burn && old.dry === next.dry && old.over === next.over ? old : next));
+  const now = (a: number, b: number): KeysView => {
+    const s = live.current;
+    return { turn: Math.sign(a - TD_SLIDER_LEVEL), burn: b === 1, dry: Boolean(s && s.dry === 1 && !s.ended), over: finished.current || Boolean(s?.ended) };
+  };
+  useEffect(() => {
+    // What the sim holds, looked at ten times a second (a finger's own press shows at once).
+    const id = setInterval(() => {
+      const s = live.current;
+      const over = finished.current || !s;
+      show(now(turnFinger.current === null ? (over ? TD_SLIDER_LEVEL : s!.slider) : held.current.a, burnFingers.current.size ? held.current.b : over ? 0 : s!.thrust));
+    }, 100);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, held, finished]);
+  const update = (a: number, b: number) => {
+    if (a === held.current.a && b === held.current.b) return;
+    held.current = { a, b };
+    show(now(a, b));
+    push(send(a, b));
+  };
+  const side = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return e.clientX < r.left + r.width / 2 ? 0 : TD_SLIDER_STEPS - 1;
+  };
+  const turnUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (turnFinger.current !== e.pointerId) return;
+    turnFinger.current = null;
+    update(TD_SLIDER_LEVEL, held.current.b);
+  };
+  const burnUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!burnFingers.current.delete(e.pointerId)) return;
+    if (burnFingers.current.size === 0) update(held.current.a, 0);
+  };
+  const key = TURN_KEY * PX;
+  const burn = BURN_KEY * PX;
+  return (
+    <div data-touchdown-keys="" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 0, zIndex: 2, opacity: view.over ? 0.45 : 1, transition: "opacity 200ms linear" }}>
+      <div
+        data-touchdown-tilt=""
+        role="group"
+        aria-label="Turn left or right"
+        onPointerDown={(e) => {
+          e.preventDefault();
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          turnFinger.current = e.pointerId;
+          update(side(e), held.current.b);
+        }}
+        onPointerMove={(e) => {
+          if (turnFinger.current === e.pointerId) update(side(e), held.current.b);
+        }}
+        onPointerUp={turnUp}
+        onPointerCancel={turnUp}
+        onContextMenu={(e) => e.preventDefault()}
+        style={{ position: "absolute", left: 0, bottom: 0, width: TURN_AT[0] + TURN_AT[1], height: key + REACH, touchAction: "none" }}
+      >
+        {(["left", "right"] as const).map((k, i) => (
+          <span key={k} data-touchdown-turn={k} style={{ position: "absolute", left: TURN_AT[i]! - key / 2, bottom: 0, filter: "drop-shadow(0 -4px 6px rgba(142,124,236,0.4))" }}>
+            <Pixels make={KEY_ART[k][view.turn === (i ? 1 : -1) ? 1 : 0]} art={TURN_KEY} />
+          </span>
+        ))}
+      </div>
+      <button
+        type="button"
+        data-touchdown-thrust=""
+        aria-label={view.dry ? "Thrust: the tank is empty" : "Thrust"}
+        aria-pressed={view.burn}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          burnFingers.current.add(e.pointerId);
+          update(held.current.a, 1);
+        }}
+        onPointerUp={burnUp}
+        onPointerCancel={burnUp}
+        onContextMenu={(e) => e.preventDefault()}
+        style={{ position: "absolute", right: 50 - burn / 2 - REACH, bottom: 0, width: burn + REACH * 2, height: burn + REACH, padding: 0, display: "flex", alignItems: "flex-end", justifyContent: "center", border: 0, background: "transparent", touchAction: "none", filter: view.dry ? "grayscale(0.85) brightness(0.7)" : view.burn ? "drop-shadow(0 -6px 8px rgba(255,154,60,0.75))" : "drop-shadow(0 -4px 6px rgba(255,154,60,0.35))" }}
+      >
+        <Pixels make={KEY_ART.burn[view.burn && !view.dry ? 1 : 0]} art={BURN_KEY} />
+      </button>
+    </div>
+  );
+}
+
 /* ───────────────────────── the stage ───────────────────────── */
 
 const LEAN_KEYS: Record<string, number> = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 };
 const THRUST_KEYS = new Set([" ", "ArrowUp", "w", "W"]);
 
 function TouchdownStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
-  // The arena fills its slot on a phone or tablet (the signed mockup fills down to the controls); on the computer layout the world
-  // keeps its 390:448 shape (a width-limited column: the desktop rotor keeps the fixed world, as bottom.css says).
-  const fillsSlot = useLayoutMode() !== "desktop";
+  // Revision 1's arena fills its slot on a phone or tablet; on the computer layout its world keeps its 390:448 shape (a
+  // width-limited column: the desktop rotor keeps the fixed world, as bottom.css says). Revision 2 fills it everywhere.
+  const phone = useLayoutMode() !== "desktop";
   const data = touchdownDealOf(puzzle);
   const level = data?.level ?? null;
+  const rev = touchdownRevOf(data?.touchdownRev);
   // The latest state, read by the control band (display only; the stage's own loop owns the run).
   const live = useRef<TouchdownState | null>(null);
   /** Latched once the run ends (the band stays dimmed, no ghost thumbs, even if it remounts). */
   const finished = useRef(false);
   const held = useRef({ a: TD_SLIDER_LEVEL, b: 0 });
+  const moon = rev === TOUCHDOWN_REV2;
+  const foot = useMemo(() => retroFoot<TouchdownState>(drawTouchdownMoon), []);
   const game = useMemo(() => {
-    const g = touchdownPlayGame(level);
+    const g = moon ? { ...touchdownGameFor(level, rev), draw: foot.draw } : touchdownPlayGame(level, rev);
     return {
       ...g,
       // The stage calls init on every render (its useRef's argument): only the first feeds the band; steps feed the rest.
@@ -305,32 +439,36 @@ function TouchdownStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStage
         return n;
       },
     };
-  }, [level]);
+  }, [level, rev, moon, foot]);
   // A new deal (another round on the same stage) starts the band afresh.
   useEffect(() => {
     finished.current = false;
     live.current = null;
     held.current = { a: TD_SLIDER_LEVEL, b: 0 };
-  }, [data?.seed, level]);
+  }, [data?.seed, level, rev]);
   const keysHeld = useRef<{ lean: string[]; thrust: Set<string> }>({ lean: [], thrust: new Set() });
 
   return (
     <ArcadeCanvasStage
       diagKey="touchdown"
-      label={`${TOUCHDOWN_NAME}: lean with the slider, hold THRUST to burn; land each pad slow, level and central`}
+      label={`${TOUCHDOWN_NAME}: ${moon ? "turn with the two keys" : "lean with the slider"}, hold ${moon ? "the flame" : "THRUST"} to burn; land each pad slow, level and central`}
       background={TOUCHDOWN_BG}
       fitWorld
-      portraitFill
-      fillSlot={fillsSlot}
+      portraitFill={!moon}
+      fillSlot={moon || phone}
       renderAtCanvasSize
-      scene={touchdownScene}
+      scene={(ctx, view) => {
+        if (!moon) return touchdownScene(ctx, view);
+        touchdownMoonScene(ctx, view);
+        foot.attach(ctx, view);
+      }}
       sounds={touchdownSounds}
-      endHoldMs={(state: TouchdownState) => (state.ended === 1 ? TOUCHDOWN_WIN_HOLD_MS : state.ended === 2 ? TOUCHDOWN_LOSS_HOLD_MS : 0)}
+      endHoldMs={(state: TouchdownState) => (state.ended && moon ? retroFinishHoldMs("touchdown") : state.ended === 1 ? TOUCHDOWN_WIN_HOLD_MS : state.ended === 2 ? TOUCHDOWN_LOSS_HOLD_MS : 0)}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
       worldW={TOUCHDOWN_WORLD_W}
-      worldH={TOUCHDOWN_WORLD_H}
+      worldH={moon ? MOON_VIEW_H : TOUCHDOWN_WORLD_H}
       game={game}
       checkpoint={touchdownCheckpoint}
       interval={TD_CHECKPOINT_INTERVAL}
@@ -355,7 +493,8 @@ function TouchdownStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStage
         }
         return true;
       }}
-      footer={(push) => <ControlBand live={live} finished={finished} push={push} held={held} />}
+      overlay={moon ? (push) => <Keys live={live} finished={finished} push={push} held={held} /> : undefined}
+      footer={moon ? undefined : (push) => <ControlBand live={live} finished={finished} push={push} held={held} />}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -371,7 +510,7 @@ export function touchdownLine(r: Pick<TouchdownResult, "state">): string {
 function TouchdownReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = touchdownDealOf(puzzle);
   if (!data || !myAnswer) return null;
-  const r = replayTouchdownRun(data.seed, myAnswer, data.level ?? null);
+  const r = replayTouchdownRun(data.seed, myAnswer, data.level ?? null, undefined, data.touchdownRev);
   return <p className="text-center text-sm font-bold" style={{ color: "var(--jz-text-2)" }}>{touchdownLine(r)}</p>;
 }
 
@@ -387,14 +526,14 @@ export const touchdownPuzzleParts = {
   check: () => false,
   revealHeading: "Your run",
   instructions: {
-    goal: "Land the craft on pad after pad: slow, level and on the centre mark, on one tank a pad.",
+    goal: "Land on every lunar pad in order with fuel to spare.",
     how: [
-      { action: "Lean", detail: "with the left thumb: slide to lean, let go and the craft levels." },
-      { action: "THRUST", detail: "with the right thumb: hold to burn along the craft's nose." },
-      { action: "Land", detail: "slow and level with both feet on the pad. Too fast, too tilted or off the pad is a crash." },
-      { action: "Wind", detail: "drifts you; a gust's front rolls in with a countdown. Lean into it early." },
+      { action: "Turn", detail: "with the left thumb, either way. The craft keeps its lean until you turn it back." },
+      { action: "Hold the flame", detail: "with the right thumb: it pushes the way the craft’s nose points." },
+      { action: "Land", detail: "slow, level and central, with both feet on the pad. Too fast or too tilted is a crash." },
+      { action: "One tank", detail: "lasts all five pads. Each pad but the last puts some back." },
     ],
-    score: "Pads landed: up to 120. Softness: 30. Centre: 30. Fuel left: 20. Total 200.",
+    score: "Landings: up to 100. Precision: 60. Efficiency: 20. Speed: 20. Total 200.",
   } satisfies PuzzleInstructions,
   IntroExample: TouchdownIntroExample,
   Stage: TouchdownStage,
@@ -403,11 +542,25 @@ export const touchdownPuzzleParts = {
 
 export { TouchdownStage, TouchdownReveal, TouchdownIntroExample };
 
+/** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): display only. */
+export const touchdownRoundEnd = arcadeRoundEnd<TouchdownState>({
+  outcome: (s) => (s.rev !== TOUCHDOWN_REV2 ? null : s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.why === 2 ? "fuel" : "clock" }),
+  finishMs: { win: TOUCHDOWN_FINISH_MS, loss: TOUCHDOWN_FINISH_MS },
+  marquee: true,
+  // The signed result lines, from the stored landings and the stored reason the run ended.
+  line: ({ extra }) =>
+    extra["landedAll"] === true && extra["pads"] === 5 ? "Five safe landings"
+    : extra["landedAll"] !== false ? null
+    : extra["why"] === 2 ? "Stranded off pad" : "Time ran out on approach",
+  Box: TouchdownBox,
+});
+
 /** The seed is dealt on the server from the level's proved list; every run is replayed there for scoring. */
 export const touchdownPuzzle: PuzzleDefinition = {
   key: "touchdown",
   category: "arcade",
   ...touchdownPuzzleParts,
   name: gameDisplayName("touchdown"),
-  generate: () => ({ type: "touchdown", seed: 1, touchdownRev: 1 }) satisfies TouchdownPuzzleData,
+  generate: () => ({ type: "touchdown", seed: 1, touchdownRev: 2 }) satisfies TouchdownPuzzleData,
+  roundEnd: touchdownRoundEnd,
 };

@@ -38,6 +38,10 @@ import { absoluteCells, blockGeometry, orientationOffsets, tapPose, verifyPlacem
 import { PIPES_LONG_PRESS_MS } from "../src/puzzles/pipes";
 import { DOUBLE_TAP_MS } from "../src/components/puzzles/BlockPartyPuzzle";
 import type { BlockPlacement, GravityDir, PuzzleData, PuzzleType } from "../src/lib/duel/types";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
+pinPrePatternDec22(true);
 
 const failures: string[] = [];
 let passes = 0;
@@ -57,6 +61,13 @@ function introExample(type: Game): PuzzleData {
     ? withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type, { bankSeed: INTRO_EXAMPLE_SEED }))
     : bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type));
 }
+
+/**
+ * 22 Dec 2026: the app now bundles demos recorded on the agreed gameplay's stamps (proved by pattern-demos-check). This
+ * check's touch replays are the older stamps' rules, so it reads the rows bundled until then, frozen in a fixture.
+ */
+const BEFORE = (JSON.parse(readFileSync("scripts/fixtures/pattern-demos-before-dec22.json", "utf8")) as { rows: Record<string, IntroDemoRow> }).rows;
+const demoRow = (game: string): IntroDemoRow | null => BEFORE[game] ?? null;
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -279,12 +290,12 @@ ok(
 );
 ok(bundledIntroDemo("push") === null && bundledIntroDemo("toString") === null, "no bundled demo for other games (Heave's live demo plays)");
 for (const game of ALSO_BUNDLED) {
-  const row = bundledIntroDemo(game);
+  const row = demoRow(game);
   ok(row !== null && acceptIntroDemo(game, row) === row && pickIntroDemo(game, null, row) === row, `${game}: bundled, accepted on today's stamp and chosen with no live row`);
 }
 
 for (const game of GAMES) {
-  const row = bundledIntroDemo(game);
+  const row = demoRow(game);
   ok(row !== null, `${game}: bundled`);
   if (!row) continue;
   const bytes = readFileSync(`src/lib/duel/bundledDemos/${game}.json`).length;

@@ -49,6 +49,8 @@ import { setDealPin } from "../src/lib/duel/dealEra";
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11); this check's
 // Ball Tracker lines are about the arcade marble run, dealt as rooms did before.
 setDealPin("balltrackPreLogic", true);
+// Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): rooms deal bubbleRev 16 now, so the Overcharge stamp's own era is pinned.
+setDealPin("strategyPreRedesign", true); // bubbleRev 13
 
 let checks = 0;
 const failures: string[] = [];
@@ -70,7 +72,7 @@ interface Case {
   before: number;
   pin: DealPin;
   /** A later stamp rooms deal now (its own check proves it): the pin that deals `rev` again, and that live stamp. */ // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
-  after?: { pin: DealPin; rev: number };
+  after?: { pin: DealPin; rev: number; dropped?: boolean };
   /** The game a dealt puzzle plays on the stamp `rev` (its own course and level). */
   gameFor: (puzzle: Puzzle, rev: number) => AnyGame;
   units: (s: AnyState) => number;
@@ -110,6 +112,7 @@ const CASES: Case[] = [
     rev: MOON_OC_REV,
     before: 5,
     pin: "ricoPreOvercharge",
+    after: { pin: "ricoPreVines", rev: 9, dropped: true },
     gameFor: (p, rev) => moonGameFor(rev, lvl(p)) as never,
     units: (s) => ninjaMetres(s as never),
     core: (s) => coreOf(moonStdParts(s as never)),
@@ -127,7 +130,7 @@ const CASES: Case[] = [
     rev: BASTION_REV_OC,
     before: 5,
     pin: "bastionPreOvercharge",
-    after: { pin: "bastionPreBig", rev: 7 }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+    after: { pin: "bastionPreBig", rev: 8, dropped: true }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
     gameFor: (p, rev) => bastionTankGameFor(rev, lvl(p)) as never,
     units: (s) => s.destroyedHp as number,
     core: (s) => coreOf(bastionStdParts(s as never)),
@@ -145,7 +148,7 @@ const CASES: Case[] = [
     rev: ORBIT_REV_OC,
     before: 17,
     pin: "orbitPreOvercharge",
-    after: { pin: "orbitPreChase", rev: 19 }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+    after: { pin: "orbitPreChase", rev: 20, dropped: true }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
     gameFor: (p, rev) => ({ ...orbitRev3Game, init: orbitStartForPuzzle({ ...(p as never), orbitRev: rev })! }) as never,
     units: (s) => orbitOcUnits(s as never),
     core: (s) => [orbitStdScore(s as never).core, 130],
@@ -217,9 +220,9 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     }
     ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before}'s puzzle; ${c.pin} deals ${c.field} ${c.before} (${same})`);
   }
-  // Comebacks build 2 (18 Dec 2026, for Joe's yes): practice deals Ball Tracker's Logic puzzle (btRev 11) now.
-  const practiceRev = c.type === "balltrack" ? 11 : (c.after?.rev ?? c.rev);
-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.after?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.after?.rev ?? c.rev}`); // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): practice deals Ball Tracker's Logic puzzle now: btRev 12 (22 Dec 2026).
+  const practiceRev = c.type === "balltrack" ? 12 : c.type === "bubble" ? 16 : (c.after?.rev ?? c.rev); // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): practice deals it
+  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.type === "bubble" ? 16 : (c.after?.rev ?? c.rev)), `${T}: LIVE_BANDS lists ${c.field} ${c.type === "bubble" ? 16 : (c.after?.rev ?? c.rev)}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): bubbleRev 16 // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
   ok(new RegExp(`${c.field}=${practiceRev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
 
   /* 2. The window */
@@ -311,12 +314,22 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
 
   /* 5. The intro demo keeps playing (an Orbit demo's log carries the belts it was recorded with, as a saved one does) */
   const demo = (rev: number): IntroDemoRow => ({ game_type: c.type, seed: 1, puzzle: { ...p0, [c.field]: rev } as never, input_log: { run: "1|0||0|", ...(c.type === "orbit" ? { orbitBeltPeriodTicks: ORBIT_BELT_PERIOD_TICKS, orbitBeltRevision: ORBIT_BELT_REVISION } : {}) }, start_tick: 0, length_ticks: 600 });
-  ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
-  ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
+  if (c.after?.dropped) {
+    // The agreed gameplay changes (22 Dec 2026): another game is dealt now, so the intro never plays the old one.
+    ok(acceptIntroDemo(c.type, demo(c.before)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before} or ${c.rev} no longer plays`);
+    ok(acceptIntroDemo(c.type, demo(c.after.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.after.rev} plays`);
+  } else {
+    if (c.type === "bubble") ok(acceptIntroDemo(c.type, demo(c.before)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before} or ${c.rev} no longer plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
+    else ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
+    ok(acceptIntroDemo(c.type, demo(c.type === "bubble" ? 16 : c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.type === "bubble" ? 16 : c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): bubbleRev 16
+  }
 
   /* 6. The words */
   const help = PUZZLE_INSTRUCTIONS[c.type]!;
-  ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly && /twice/.test(h.detail)), `${T}: the help says what Overcharge is`);
+  // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): Coral Pop's live game has no Overcharge, so its help no longer names it.
+  if (c.type === "bubble") ok(!help.how.some((h) => /Overcharge/.test(`${h.action} ${h.detail}`)), `${T}: the live help no longer mentions Overcharge`);
+  else if (c.after?.dropped) ok(!/overcharge/i.test(JSON.stringify(help)), `${T}: the live help no longer names Overcharge`);
+  else ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly && /twice/.test(h.detail)), `${T}: the help says what Overcharge is`);
 
   console.log(`  ${T} ${c.field} ${c.rev}: ${checks - n0} checks, ${failures.length - f0} failed (${Date.now() - t0} ms)`);
 }

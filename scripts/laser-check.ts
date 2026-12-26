@@ -7,6 +7,10 @@ import { LASER_TIME_MS, type BeamDir, type LaserPuzzleData, type MirrorPlacement
 import { INTRO_EXAMPLE_SEED } from "../src/lib/duel/puzzleDemo";
 import { gradeSubmission } from "../src/lib/duel/grade";
 import { laserPuzzle } from "../src/puzzles/laser";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are the stamps before laserRev 5 (22 Dec 2026), which has lightbender-glass-check.ts.
+pinPrePatternDec22(true);
 
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);

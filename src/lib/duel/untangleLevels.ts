@@ -42,9 +42,9 @@ export function untangleLevelOf(level: string | null | undefined): UntangleLevel
 
 /** One plain line a level, for the intro and the "?" help (levelAbout.ts). */
 export const UNTANGLE_LEVEL_ABOUT: Readonly<Record<Exclude<UntangleLevelName, "normal">, string>> = {
-  easy: "6 beads, 3 out of place, nothing pinned, 60 s.",
-  hard: "12 beads, 7 out of place, 2 pinned, 90 s.",
-  expert: "16 beads, 10 out of place, 3 pinned, 120 s.",
+  easy: "6 beads, 3 out of place, none fixed, 60 s.",
+  hard: "12 beads, 7 out of place, 2 fixed, 90 s.",
+  expert: "16 beads, 3 fixed, 120 s.",
 };
 
 /** The fewest drags a deal may need (the generator skips easier ones): 2, and two in five of the beads moved. */

@@ -15,16 +15,16 @@
  *  3. Observe only (rule 1): recorded runs (the Normal deal's witnesses and each level's) replay through the server with
  *     the real 3D view drawing every state (on a host with no renderer): the state is byte-identical before and after
  *     every draw, and the score, final tick, checkpoints and flag equal replayTiltRun's.
- *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Apex have views, the light modules
+ *  4. The switch and loading: THREE_ENGINE_GAMES is exactly the games signed for 3D (24 Dec 2026), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Apex have views, the light modules
 
 /**
- *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Puck Rush have views, the light modules
+ *  4. The switch and loading: THREE_ENGINE_GAMES is exactly the games signed for 3D (24 Dec 2026), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Puck Rush have views, the light modules
 
 /**
- *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Vertigo have views, the light modules
+ *  4. The switch and loading: THREE_ENGINE_GAMES is exactly the games signed for 3D (24 Dec 2026), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Vertigo have views, the light modules
 
 /**
- *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Outpost have views, the light modules
+ *  4. The switch and loading: THREE_ENGINE_GAMES is exactly the games signed for 3D (24 Dec 2026), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Outpost have views, the light modules
  *     (gate, view, projection, rig, layout, the stage hook) never import three.js, three.js is imported only under
  *     src/lib/three/, and the stage asks for Tilt's view only on today's stamp.
  *
@@ -383,15 +383,16 @@ function fakeHost(): ThreeHost {
 
 // --------------------------------------------------------------------------------------- 4. the switch and loading
 {
-  if (THREE_ENGINE_GAMES.length === 0) pass("switch: THREE_ENGINE_GAMES is empty (every game draws in 2D unless a device turns its 3D on)");
-  else fail(`switch: THREE_ENGINE_GAMES is ${JSON.stringify(THREE_ENGINE_GAMES)}, not empty`);
+  const SIGNED_3D = ["tilt", "minigolf", "pool", "downhill", "freekick", "racing", "slipstream", "curling", "homerun", "bastion", "orbit", "vertigo", "flip", "bullseye", "bintoss", "alleyroll", "puckrush"];
+  if (JSON.stringify(THREE_ENGINE_GAMES) === JSON.stringify(SIGNED_3D)) pass(`switch: THREE_ENGINE_GAMES is the games signed for 3D (Joe, 24 Dec 2026), no more and no fewer: ${SIGNED_3D.join(", ")}`);
+  else fail(`switch: THREE_ENGINE_GAMES is ${JSON.stringify(THREE_ENGINE_GAMES)}, not ${JSON.stringify(SIGNED_3D)}`);
   // The phone-test URL flag (?3d=tilt): a development build honours it, a production build only for listed games.
   if (THREE_URL_FLAG_GAMES.length === 0 && !threeUrlFlagAllowed("tilt", false) && threeUrlFlagAllowed("tilt", true))
     pass("switch: the ?3d= URL flag is honoured in development builds only (THREE_URL_FLAG_GAMES is empty, so production ignores it)");
   else fail(`switch: the URL flag's production list is ${JSON.stringify(THREE_URL_FLAG_GAMES)} (must be empty), or its rule changed`);
   const views = Object.keys(THREE_VIEWS);
   // New-games batch (19 Dec 2026; pre-approved: follows from adding games): the registered views of every game that brought one, in gate.ts order.
-  if (views.join(" ") === "tilt bomb gravity clayshoot downhill slipstream racing rally beat freekick homerun puckrush vertigo orbit bastion alleyroll bintoss bullseye swerve curling minigolf pool divide outpost") pass("switch: twenty-four registered views, in order");
+  if (views.join(" ") === "tilt bomb gravity clayshoot downhill slipstream racing rally beat freekick homerun puckrush vertigo orbit flip bastion alleyroll bintoss bullseye swerve curling minigolf pool divide outpost") pass("switch: twenty-five registered views, in order");
   else fail(`switch: 3D views for ${views.join(", ")}`);
   const light = ["src/lib/three/gate.ts", "src/lib/three/view.ts", "src/lib/three/projection.ts", "src/lib/three/rig.ts", "src/lib/three/games/tilt3dLayout.ts", "src/components/puzzles/useArenaThreeView.ts", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/RoundIntro.tsx"];
   const heavy = light.filter((f) => /from\s+["']three(\/[^"']*)?["']/.test(readFileSync(f, "utf8")));
@@ -412,9 +413,10 @@ function fakeHost(): ThreeHost {
   if (importers.length) fail(`loading: three.js imported outside src/lib/three/: ${importers.join(", ")}`);
   else pass("loading: three.js is imported only under src/lib/three/");
   const stage = readFileSync("src/puzzles/tilt.tsx", "utf8");
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15): tiltRev 15 is drawn in 3D too.
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build: tiltRev 14's leaned table is drawn in 3D too).
-  if (/view3d=\{data\?\.tiltRev === TILT_REV_THREE \|\| data\?\.tiltRev === TILT_REV_LEAN \? "tilt" : undefined\}/.test(stage)) pass("switch: the Tilt stage asks for its 3D view on tiltRev 13 and 14 only");
-  else fail("switch: the Tilt stage's view3d is not gated on tiltRev 13 and 14");
+  if (/view3d=\{data\?\.tiltRev === TILT_REV_THREE \|\| lean \? "tilt" : undefined\}/.test(stage) && /const lean = data\?\.tiltRev === TILT_REV_LEAN \|\| data\?\.tiltRev === TILT_REV_PLATES;/.test(stage)) pass("switch: the Tilt stage asks for its 3D view on tiltRev 13, 14 and 15 only");
+  else fail("switch: the Tilt stage's view3d is not gated on tiltRev 13, 14 and 15");
 }
 
 console.log(failures ? `\nthree-tilt-check: ${failures} FAIL` : "\nthree-tilt-check: all PASS");

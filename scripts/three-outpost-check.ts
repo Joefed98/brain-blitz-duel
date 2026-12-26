@@ -21,9 +21,11 @@
 import { readFileSync } from "node:fs";
 import { Box3, Mesh, PerspectiveCamera, Scene, Vector3 } from "three";
 import {
-  OP_CHECKPOINT_INTERVAL, OP_CHECKPOINT_KEYS, OP_FLYER, OP_LEVELS, OP_ORB_KEYS, OP_U, opCheckpoint, opDealOf, opMap, opOrbXY,
-  outpostGameFor, type OpCheckpoint, type OpLevel, type OpState,
+  OP_CHECKPOINT_INTERVAL, OP_CHECKPOINT_KEYS, OP_FLYER, OP_LEVELS, OP_ORB_KEYS, OP_U, opCheckpoint, opCrossingDeal, opDealOf, opMap, opMapOf, opOrbXY,
+  outpostGameFor, type OpCheckpoint, type OpLevel, type OpMapKey, type OpState,
 } from "../src/lib/arcade/outpost";
+import { OP_CROSSING_SETS } from "../src/lib/arcade/outpostCrossing";
+import { decodeInputEvents } from "../src/lib/arcade/engine";
 import { OP_FLY_Z, OP_ORB_LIFT, OP_ORB_R, OP_PADR, OP_TAP_PX, opProject, type OpKind, type Vec3 } from "../src/lib/arcade/outpostScene";
 import { opFieldCamera, opPadAt, opTapCentres } from "../src/lib/arcade/outpost.renderer";
 import { makeArcadeRun } from "../src/lib/duel/arcadeRun";
@@ -33,6 +35,8 @@ import { applyToThreeCamera, type ThreeHost } from "../src/lib/three/host";
 import { project, type CameraMatrices } from "../src/lib/three/projection";
 import { opSceneCamera, outpostViewOn } from "../src/lib/three/games/outpost3d";
 import { outpostOracleRun } from "./outpost-oracle";
+import { crossingRunString, OUTPOST_CROSSING_BANK } from "./outpost-crossing-deal";
+import { candidateSeed, readWitnesses } from "./strategy-deal-lib";
 
 let failures = 0;
 const fail = (msg: string) => {
@@ -50,15 +54,29 @@ const SIZES = [
   { width: 390, height: 700 },
 ];
 
-interface Run { seed: number; level: OpLevel; raw: string }
+/** `rev` 2 (22 Dec 2026): The Crossing, the stored runs of its proved deal. */
+interface Run { seed: number; level: OpLevel; raw: string; rev: 1 | 2 }
 const RUNS: Run[] = [];
-for (const level of OP_LEVELS) for (const seed of [1, 77]) RUNS.push({ seed, level, raw: outpostOracleRun(seed, level).raw });
+for (const level of OP_LEVELS) for (const seed of [1, 77]) RUNS.push({ seed, level, raw: outpostOracleRun(seed, level).raw, rev: 1 });
+for (const level of OP_LEVELS) {
+  const w = readWitnesses(OUTPOST_CROSSING_BANK.witness).witnesses.find((v) => v.level === level)!;
+  RUNS.push({ seed: candidateSeed(w.i), level, raw: crossingRunString(candidateSeed(w.i), level, decodeInputEvents(w.log)), rev: 2 });
+}
+/** Every map drawn: outpostRev 1's by level, and The Crossing with each of its socket sets. */
+const MAPS: OpMapKey[] = [...OP_LEVELS, ...OP_LEVELS.flatMap((l) => OP_CROSSING_SETS[l].map((_, n) => `crossing-${l}-${n}` as OpMapKey))];
+/** A state on each map (the tap circles go by the state). */
+const stateOn = (key: OpMapKey): { seed: number; lv: number; rev: number } => {
+  const level = (key.startsWith("crossing-") ? key.split("-")[1] : key) as OpLevel;
+  const lv = OP_LEVELS.indexOf(level);
+  if (key === level) return { seed: 1, lv, rev: 1 };
+  for (let seed = 1; ; seed++) if (opCrossingDeal(seed, level).x!.mapKey === key) return { seed, lv, rev: 2 };
+};
 
-const runner = (level: OpLevel) =>
-  makeArcadeRun<OpState, OpCheckpoint>({ tag: "outpost", game: outpostGameFor(level), checkpoint: opCheckpoint, keys: OP_CHECKPOINT_KEYS, interval: OP_CHECKPOINT_INTERVAL });
+const runner = ({ level, rev }: Pick<Run, "level" | "rev">) =>
+  makeArcadeRun<OpState, OpCheckpoint>({ tag: "outpost", game: outpostGameFor(level, rev), checkpoint: opCheckpoint, keys: OP_CHECKPOINT_KEYS, interval: OP_CHECKPOINT_INTERVAL });
 function statesOf(run: Run, every: number): OpState[] {
   const out: OpState[] = [];
-  runner(run.level).replay(run.seed, run.raw, (s) => {
+  runner(run).replay(run.seed, run.raw, (s) => {
     if (s.tick % every === 0 || s.ended) out.push(JSON.parse(JSON.stringify(s)) as OpState);
   });
   return out;
@@ -86,7 +104,7 @@ const px = (cam: CameraMatrices, a: Vec3, b: Vec3): number => {
 {
   let worst = 0;
   let n = 0;
-  for (const level of OP_LEVELS) {
+  for (const level of MAPS) {
     const mp = opMap(level);
     const pts: Vec3[] = [
       ...mp.pads.flatMap((q) => [[mu(q[0]), mu(q[1]), 0], [mu(q[0]), mu(q[1]), 1.35]] as Vec3[]),
@@ -125,12 +143,12 @@ const px = (cam: CameraMatrices, a: Vec3, b: Vec3): number => {
     const host = fakeHost();
     const view = outpostViewOn(host as never);
     const deal = opDealOf(states[0]!);
-    const mp = opMap(run.level);
+    const mp = opMapOf(deal);
     for (const s of states) {
       view.draw(s, SIZES[0]!, 1);
       host.scene.updateMatrixWorld(true);
       for (const size of SIZES.slice(1, 3)) {
-        const cam = opFieldCamera(run.level, size.width, size.height, s.ended ? "fin" : "play");
+        const cam = opFieldCamera(mp.level, size.width, size.height, s.ended ? "fin" : "play");
         const three = opSceneCamera(cam, size.width, size.height);
         // Orbs: the view's shell mesh against the sim's point.
         const shells = (view as unknown as { orbs: { shell: Mesh }[] }).orbs;
@@ -233,13 +251,13 @@ const px = (cam: CameraMatrices, a: Vec3, b: Vec3): number => {
   let closest = Infinity;
   let mixes = 0;
   const bad: string[] = [];
-  for (const level of OP_LEVELS) {
-    const lv = OP_LEVELS.indexOf(level);
+  for (const level of MAPS) {
+    const on = stateOn(level);
     const n = opMap(level).pads.length;
     for (const size of SIZES) {
       for (let mask = 0; mask < 1 << n; mask++) {
         const tw = Array.from({ length: n }, (_, i) => ((mask >> i) & 1 ? 0 : -1));
-        const s = { seed: 1, lv, tw, ended: 0 };
+        const s = { ...on, tw, ended: 0 };
         const c = opTapCentres(s, size);
         mixes++;
         for (let i = 0; i < n; i++) {
@@ -267,7 +285,7 @@ const px = (cam: CameraMatrices, a: Vec3, b: Vec3): number => {
   for (const run of RUNS) {
     let view: ReturnType<typeof outpostViewOn> | null = null;
     let n = 0;
-    const observed = runner(run.level).replay(run.seed, run.raw, (state) => {
+    const observed = runner(run).replay(run.seed, run.raw, (state) => {
       if (n++ % 3 !== 0) return;
       const before = JSON.stringify(state);
       view ??= outpostViewOn(fakeHost() as never);
@@ -276,12 +294,12 @@ const px = (cam: CameraMatrices, a: Vec3, b: Vec3): number => {
       if (JSON.stringify(state) !== before && bad.length < 5) bad.push(`seed ${run.seed} (${run.level}): the view changed the state at tick ${state.tick}`);
     });
     (view as ReturnType<typeof outpostViewOn> | null)?.dispose();
-    const server = replayOutpostRun(run.seed, run.raw, 1, run.level === "normal" ? undefined : run.level);
+    const server = replayOutpostRun(run.seed, run.raw, run.rev, run.level === "normal" ? undefined : run.level);
     const same = observed.score === server.score && observed.state.tick === server.state.tick && JSON.stringify(observed.state) === JSON.stringify(server.state) && server.score === 200;
     if (!same && bad.length < 5) bad.push(`seed ${run.seed} (${run.level}): ${observed.score} at tick ${observed.state.tick} with the view, ${server.score} at tick ${server.state.tick} on the server`);
   }
   if (bad.length) for (const b of bad) fail(`observe only: ${b}`);
-  else pass(`observe only: ${RUNS.length} oracle runs (2 a level) replay with the 3D view drawing ${draws.toLocaleString("en-GB")} states: no state changed, and every score (200), final tick and state equals replayOutpostRun's`);
+  else pass(`observe only: ${RUNS.length} proved runs (3 a level) replay with the 3D view drawing ${draws.toLocaleString("en-GB")} states: no state changed, and every score (200), final tick and state equals replayOutpostRun's`);
 }
 
 // ------------------------------------------------------------------------------------------- 5. switch and loading
@@ -290,7 +308,7 @@ const px = (cam: CameraMatrices, a: Vec3, b: Vec3): number => {
   const stage = readFileSync(new URL("../src/puzzles/outpost.tsx", import.meta.url), "utf8");
   const light = [
     "src/lib/arcade/outpostScene.ts", "src/lib/arcade/outpostModel.ts", "src/lib/arcade/outpost.renderer.ts", "src/lib/arcade/outpost.ts",
-    "src/lib/arcade/outpostMap.data.ts", "src/puzzles/outpost.tsx", "src/lib/duel/outpost.ts",
+    "src/lib/arcade/outpostMap.data.ts", "src/lib/arcade/outpostCrossing.ts", "src/lib/arcade/outpostCrossing.data.ts", "src/puzzles/outpost.tsx", "src/lib/duel/outpost.ts",
   ];
   const heavy = light.filter((f) => /from\s+["']three["']|import\(\s*["']three["']\)/.test(readFileSync(new URL(`../${f}`, import.meta.url), "utf8")));
   const ok = typeof THREE_VIEWS["outpost" as keyof typeof THREE_VIEWS] === "function" && /outpost:\s*\(\)\s*=>\s*import\("@\/lib\/three\/games\/outpost3d"\)/.test(gate) && /view3d/.test(stage);

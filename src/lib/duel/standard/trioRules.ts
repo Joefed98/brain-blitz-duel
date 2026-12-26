@@ -6,6 +6,7 @@
  * A finish is reaching the goal before the buzzer; play carries on after it ("find as many as you can").
  */
 import type { TrioLevel } from "../trio";
+import { prePatternDec22Pinned } from "../patternDec22";
 import { scoreList } from "../scoreList";
 
 export interface TrioLevelRule {
@@ -39,6 +40,9 @@ export const TRIO_EXTRAS_MAX = 16;
 export const TRIO_CLEAN_MAX = 4;
 export const TRIO_CLEAN_PER_WRONG = 2;
 
+/** trioRev 2: the whole bonus is for trios beyond the goal; a wrong claim costs only the time the table is locked. */
+export const TRIO_EXTRAS_ONLY_MAX = 20;
+
 /** Short of the goal: up to this many points by (trios found − wrong claims × TRIO_WRONG_COST) ÷ goal, at most 130. */
 export const TRIO_UNFINISHED_MAX = 130;
 /** What a wrong claim takes off the trios found, in trios (half a trio). */
@@ -49,6 +53,17 @@ export function trioUnfinishedCredit(found: number, wrong: number, goal: number)
   if (!(goal > 0)) return 0;
   const net = Math.max(0, found - TRIO_WRONG_COST * wrong);
   return Math.min(TRIO_UNFINISHED_MAX, (TRIO_UNFINISHED_MAX * net) / goal);
+}
+
+/** trioRev 2's unfinished credit: trios found ÷ goal of 130. */
+export function trioFoundCredit(found: number, goal: number): number {
+  return goal > 0 ? Math.min(TRIO_UNFINISHED_MAX, (TRIO_UNFINISHED_MAX * found) / goal) : 0;
+}
+
+/** trioRev 2: nothing more can be won (the goal inside the full-speed time and every extra found), so the run ends. */
+export function trioFull(level: TrioLevel | undefined, foundAt: readonly number[]): boolean {
+  const r = trioRule(level);
+  return foundAt.length >= r.goal + r.extrasFullAt && foundAt[r.goal - 1]! <= r.speedFullByMs;
 }
 
 /** The help's SCORE lines, in plain words from the numbers above (Normal's). */
@@ -66,6 +81,16 @@ export function trioScoreLines(level?: TrioLevel): string[] {
 /** The help's score line in the standard form (Normal's numbers; the goal per level is in the help's own lines). */
 export function trioScoreHelp(total: number): string {
   const r = TRIO_NORMAL;
+  if (!prePatternDec22Pinned())
+    return scoreList(
+      [
+        { label: "Finish", how: `find ${r.goal} trios before the clock runs out (Easy ${TRIO_EASY.goal}, Hard ${TRIO_HARD.goal}, Expert ${TRIO_EXPERT.goal})`, fixed: 150 },
+        { label: "Speed", how: `reach the goal sooner, all of it by ${Math.round(r.speedFullByMs / 1000)} s (Easy ${Math.round(TRIO_EASY.speedFullByMs / 1000)}, Hard ${Math.round(TRIO_HARD.speedFullByMs / 1000)}, Expert ${Math.round(TRIO_EXPERT.speedFullByMs / 1000)})`, max: TRIO_SPEED_MAX },
+        { label: "Extra trios", how: `trios beyond the goal, all of it at ${r.extrasFullAt} more (Easy ${TRIO_EASY.extrasFullAt}, Hard ${TRIO_HARD.extrasFullAt}, Expert ${TRIO_EXPERT.extrasFullAt})`, max: TRIO_EXTRAS_ONLY_MAX },
+        { label: "Not finished", how: "the trios you found", max: TRIO_UNFINISHED_MAX },
+      ],
+      { total },
+    );
   return scoreList(
     [
       { label: "Finish", how: `find ${r.goal} trios before the clock runs out (Easy ${TRIO_EASY.goal}, Hard ${TRIO_HARD.goal}, Expert ${TRIO_EXPERT.goal})`, fixed: 150 },

@@ -36,6 +36,7 @@ import type { SkillLevel } from "../human";
 import { driveEvents, Plan, type SkillBot } from "../bot";
 import { assaultBot } from "./swingAssault";
 import { reworkBot } from "./swingRework";
+import { swingRaceBot } from "./swingRace";
 
 const FP = 256;
 /** Mirrors of sim geometry the player sees (perception only). */
@@ -149,6 +150,7 @@ export const bot: SkillBot = (ctx) => {
   // swingRev 14 (the assault course) and 15 (the swinging course) have their own players (bots/swingAssault.ts,
   // bots/swingRework.ts); every earlier revision plays below.
   const first = ctx.game.init(ctx.seed) as SwingState;
+  if (first.race) return swingRaceBot(ctx);
   if (first.rework) return reworkBot(ctx);
   if (first.assault) return assaultBot(ctx);
   return legacyBot(ctx);

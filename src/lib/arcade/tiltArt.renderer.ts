@@ -11,7 +11,9 @@ import { tiltPitLip } from "./tiltLip";
 import { drawArtSprite } from "./sprites.renderer";
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { TILT_FX } from "./arcadeFxGames.renderer";
-import { TILT_DISC_R, TILT_MAX_MAZES, TILT_WORLD_H, TILT_WORLD_W, tiltBandGame, tiltGame, tiltRev2Game, tiltStarPoint, tiltTotalStars, tiltTunecGame, tiltTargetGame, tiltStrictGame, tiltExpandGame, tiltLiftGame, tiltStdGame, tiltParGame, tiltBigGame, tiltParLeftX, tiltOverParT, tiltIsExpand, TILT_REV, TILT_REV_PAR, TILT_REV_BIG, TILT_B_CUP, TILT_REV_BAND, TILT_REV_TUNEC, TILT_REV_TARGET, TILT_REV_STRICT, TILT_REV_EXPAND, TILT_REV_LIFT, TILT_REV_STD, TILT_X_W, TILT_X_H, TILT_X_QUICK_TAIL, TILT_X_FALL_HOLD, tiltCellCentre, tiltQuickLeftX, tiltQuickFullLeftX, tiltLevelGame, tiltLevelGameV13, tiltThreeGame, TILT_REV_THREE, tiltLeanGame, tiltLeanLevelGame, TILT_REV_LEAN, TILT_LEAN_R, isTiltLevel, tiltParScore, type TiltLevel, type Maze, type TiltState } from "./tilt";
+import { TILT_DISC_R, TILT_MAX_MAZES, TILT_WORLD_H, TILT_WORLD_W, tiltBandGame, tiltGame, tiltRev2Game, tiltStarPoint, tiltTotalStars, tiltTunecGame, tiltTargetGame, tiltStrictGame, tiltExpandGame, tiltLiftGame, tiltStdGame, tiltParGame, tiltBigGame, tiltParLeftX, tiltOverParT, tiltIsExpand, TILT_REV, TILT_REV_PAR, TILT_REV_BIG, TILT_B_CUP, TILT_REV_BAND, TILT_REV_TUNEC, TILT_REV_TARGET, TILT_REV_STRICT, TILT_REV_EXPAND, TILT_REV_LIFT, TILT_REV_STD, TILT_X_W, TILT_X_H, TILT_X_QUICK_TAIL, TILT_X_FALL_HOLD, tiltCellCentre, tiltQuickLeftX, tiltQuickFullLeftX, tiltLevelGame, tiltLevelGameV13, tiltThreeGame, TILT_REV_THREE, tiltLeanGame, tiltLeanLevelGame, TILT_REV_LEAN, TILT_REV_PLATES, TILT_LEAN_R, isTiltLevel, tiltParScore, type TiltLevel, type Maze, type TiltState } from "./tilt";
+import { TILT_PLATE, tiltPlatesGame } from "./tiltPlates";
+import { drawTable } from "./tiltTable.renderer";
 import {
   TOY_BRASS, TOY_BRASS_DARK, TOY_INK, TOY_OAK_LIGHT, TOY_TABLE, TOY_TABLE_LIT, TOY_WOOD_DARK,
   toyBoard, toyChangeAge, toyGrain, toyMarble,
@@ -734,6 +736,8 @@ const tiltStrictArtGame: ArcadeGame<TiltState, ArcadeInputEvent | null> = { ...t
 export function tiltArtGameFor(rev?: number | null, level?: unknown): ArcadeGame<TiltState, ArcadeInputEvent | null> {
   // tiltRev 14 (the Strategy redesign build): the leaned game in tiltRev 12's art, the pad and the in-world finish over it.
   if (rev === TILT_REV_LEAN) return tiltLeanArtGame(isTiltLevel(level) ? level : undefined);
+  // tiltRev 15 (pressure plates): the same art, with the plates drawn plainly.
+  if (rev === TILT_REV_PLATES) return tiltPlatesArtGame(isTiltLevel(level) ? level : undefined);
   // D6: tiltRev 13 plays tiltRev 12's world (Normal its first three mazes, a level D6's own mazes) in tiltRev 12's art.
   if (rev === TILT_REV_THREE && isTiltLevel(level)) return tiltLevelArtGameV13(level);
   if (rev === TILT_REV_THREE) return tiltThreeArtGame;
@@ -768,7 +772,7 @@ export function tiltArenaSceneFor(rev?: number | null): (ctx: CanvasRenderingCon
   // tiltRev 12: the dark walnut table runs on to the screen's edges.
   if (rev === TILT_REV_BIG) return (ctx, view) => tiltWalnutFill(ctx, view, TILT_X_W, TILT_X_H);
   // D6: tiltRev 13 plays tiltRev 12's walnut world (and tiltRev 14 the same).
-  if (rev === TILT_REV_THREE || rev === TILT_REV_LEAN) return (ctx, view) => tiltWalnutFill(ctx, view, TILT_X_W, TILT_X_H);
+  if (rev === TILT_REV_THREE || rev === TILT_REV_LEAN || rev === TILT_REV_PLATES) return (ctx, view) => tiltWalnutFill(ctx, view, TILT_X_W, TILT_X_H);
   return (ctx, view) => tiltFill(ctx, view, TILT_X_W, TILT_X_H);
 }
 
@@ -1021,6 +1025,61 @@ function drawKey(ctx: CanvasRenderingContext2D, x: number, y: number, size: numb
 }
 
 /** A shut gate: a bar along the cell edge in its key's colour with a keyhole plate (the old gate's latch). */
+/**
+ * tiltRev 15's pressure plates, drawn plainly (Codex builds the look): the dish is a ring at the sim's own rim
+ * (TILT_PLATE.rim) in its gate's colour, faint when empty, filled while a marble sits in it, grey once its gate is locked
+ * open. The gate is a bar while shut; dashes while only held open; two end posts once locked open.
+ */
+export function drawPlates(ctx: CanvasRenderingContext2D, m: Maze, state: TiltState, o: number): void {
+  const keys = m.keys?.length ?? 0;
+  const cs = m.cs / FP;
+  m.plates!.forEach((c, k) => {
+    const colour = KEY_COLOURS[(keys + k) % KEY_COLOURS.length]!;
+    const locked = ((state.plateLock ?? 0) >> k) & 1;
+    const down = ((state.plateDown ?? 0) >> k) & 1;
+    const open = ((state.keysGot ?? 0) >> (keys + k)) & 1;
+    const p = tiltCellCentre(m, c);
+    const line = locked ? "#8C8478" : colour.body; // design-lint-ignore: 3D game art
+    ctx.save();
+    ctx.translate(p.x / FP - o, p.y / FP - o);
+    ctx.beginPath();
+    ctx.arc(0, 0, TILT_PLATE.rim - 1, 0, Math.PI * 2);
+    ctx.fillStyle = down && !locked ? colour.body : "rgba(0,0,0,0.45)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = line;
+    ctx.stroke();
+    ctx.restore();
+    const gc = m.gates![2 * (keys + k)]!;
+    const gd = m.gates![2 * (keys + k) + 1]!;
+    if (!open) {
+      drawGateBar(ctx, m, gc, gd, o, colour, 0);
+      return;
+    }
+    const x = (gc % m.n) * cs - o + (gd === 0 ? cs : 0);
+    const y = Math.trunc(gc / m.n) * cs - o + (gd === 1 ? cs : 0);
+    const across = gd === 1 || gd === 3;
+    const [ex, ey] = across ? [x + cs, y] : [x, y + cs];
+    ctx.save();
+    ctx.strokeStyle = colour.lit;
+    ctx.fillStyle = colour.body;
+    if (!locked) {
+      ctx.lineWidth = 2;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
+    for (const [px, py] of [[x, y], [ex, ey]] as const) {
+      ctx.beginPath();
+      ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+
 function drawGateBar(ctx: CanvasRenderingContext2D, m: Maze, c: number, d: number, o: number, colour: (typeof KEY_COLOURS)[number], open: number): void {
   const cs = m.cs / FP;
   const x = (c % m.n) * cs - o;
@@ -1136,6 +1195,8 @@ function edgeArrow(ctx: CanvasRenderingContext2D, x: number, y: number, W: numbe
 }
 
 function drawX(ctx: CanvasRenderingContext2D, state: TiltState, size: CanvasSize): void {
+  // tiltRev 15: the signed walnut table (Dec 2026, tiltTable.renderer.ts); the stamps before it keep the pictures below.
+  if (state.plate) return drawTable(ctx, state, size, { play: false });
   arcadeFx(ctx, TILT_X_FX, state, () => drawWorldX(ctx, state, size), size);
   // tiltRev 14: the pad, callouts and in-world finish over the upright disc (the 2D fallback of the 3D table).
   if (state.lean) {
@@ -1260,7 +1321,8 @@ function drawWorldX(ctx: CanvasRenderingContext2D, state: TiltState, size: Canva
     r: m.br / FP,
     level: state.level,
   });
-  const keyAge = toyChangeAge(ctx, "tilt-keys", state.level * 8 + (state.keysGot ?? 0));
+  // tiltRev 15: the plates' gates share keysGot; only the keys' bits are a key taken.
+  const keyAge = toyChangeAge(ctx, "tilt-keys", state.level * 8 + (state.plate ? (state.keysGot ?? 0) & ((1 << (m.keys?.length ?? 0)) - 1) : (state.keysGot ?? 0)));
 
   // The table: screen-fixed, one cached layer (the oak board, its planks and the lamplight pool).
   const warm = !!state.lean;
@@ -1431,6 +1493,9 @@ function drawWorldX(ctx: CanvasRenderingContext2D, state: TiltState, size: Canva
       drawGateBar(ctx, m, gates[2 * k]!, gates[2 * k + 1]!, o, colour, just);
     }
   });
+
+  // tiltRev 15: the plates' dishes and their gates.
+  if (m.plates) drawPlates(ctx, m, state, o);
 
   // Marbles: a marble in its cup rests there; the last one home sinks into its cup when a maze ends.
   type Cup = { x: number; y: number; r: number };
@@ -1796,7 +1861,8 @@ function drawBigHud(ctx: CanvasRenderingContext2D, state: TiltState, all: number
   if (done) pills.push({ label: "Par", value: `${state.parsMet ?? 0} / ${all}` });
   else if (tiltOverParT(state) > 0) pills.push({ label: "", value: "Over par", opts: { alert: true } });
   else pills.push({ label: "Par", value: `${Math.max(1, Math.ceil(tiltParLeftX(state) / 60))} s` });
-  if (!(state.falls ?? 0)) pills.push({ label: "", value: "Clean", opts: { gold: true } });
+  // tiltRev 15: no clean-run points, so no "Clean".
+  if (!(state.falls ?? 0) && !state.plate) pills.push({ label: "", value: "Clean", opts: { gold: true } });
   const row = drawHudPillRow(ctx, 12, 12, pills, TILT_X_W - 12);
   let x = 12;
   for (const p of row.rest) x += drawHudPill(ctx, x, 12 + HUD_PILL_H + HUD_PILL_GAP, p.label, p.value, p.opts) + HUD_PILL_GAP;
@@ -1853,6 +1919,18 @@ function tiltLeanArtGame(level?: TiltLevel): ArcadeGame<TiltState, ArcadeInputEv
   if (!g) {
     g = { ...(level ? tiltLeanLevelGame(level) : tiltLeanGame), draw: drawX };
     leanArtGames.set(key, g);
+  }
+  return g;
+}
+
+const plateArtGames = new Map<string, ArcadeGame<TiltState, ArcadeInputEvent | null>>();
+/** tiltRev 15's game in the same art. */
+function tiltPlatesArtGame(level?: TiltLevel): ArcadeGame<TiltState, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let g = plateArtGames.get(key);
+  if (!g) {
+    g = { ...tiltPlatesGame(level), draw: drawX };
+    plateArtGames.set(key, g);
   }
   return g;
 }
@@ -1943,7 +2021,7 @@ function tiltLeanWhy(state: TiltState, won: boolean): string {
   if (!won) return `${lastFell(state) ? "Into the pit" : "Time up"} in maze ${Math.min(n, state.mazes + 1)}`;
   const times = state.mazeTicks ?? [];
   const pars = times.every((t, i) => t <= (state.list[i]?.par ?? 0));
-  return `${words[n] ?? n} maze${n === 1 ? "" : "s"}${pars ? ", every par" : ""}${(state.falls ?? 0) === 0 ? ", clean" : ""}`;
+  return `${words[n] ?? n} maze${n === 1 ? "" : "s"}${pars ? ", every par" : ""}${(state.falls ?? 0) === 0 && !state.plate ? ", clean" : ""}`;
 }
 
 /**
@@ -1956,6 +2034,8 @@ export function drawTiltLeanLayer(ctx: CanvasRenderingContext2D, state: TiltStat
   if (state.ended === 0) {
     // A marble just dropped into a hole (the fall's hold): "Into the pit".
     if ((state.falls ?? 0) > 0) leanCallout(ctx, "Into the pit", true, stripY, (tick - (state.fallTick ?? -1000)) / 60, 1.4, u);
+    // tiltRev 15: a plate's gate just locked open.
+    if (state.plateLock) leanCallout(ctx, "Gate locked open", false, stripY, (tick - (state.plateTick ?? -1000)) / 60, 1.4, u);
     // A maze just finished within its par: "Under par".
     const times = state.mazeTicks ?? [];
     const last = times.length - 1;

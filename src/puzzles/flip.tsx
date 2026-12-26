@@ -2,6 +2,8 @@ import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { flipAmbient } from "@/lib/arcade/arenaFills.renderer";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
+import { PROGRESS_MAX } from "@/lib/live/packet";
+import { scoreInHeader } from "@/lib/rated/liveScore";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   flipCheckpoint,
@@ -19,23 +21,37 @@ import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { flipArenaSceneFor, flipArtGameFor } from "@/lib/arcade/flipArt.renderer";
 import { captainRunSheet } from "@/lib/arcade/captainRunSheet";
+import { caveCourseShare, FLIP_REV_CAVE, type CaveState } from "@/lib/arcade/flipCave";
+import { flipCaveArtVersion, onFlipCaveArt, preloadFlipCaveArt } from "@/lib/arcade/flipCaveArt.renderer";
+import { FLIP_FINISH_MS, flipOutcome } from "@/lib/arcade/flipFinish.renderer";
+import { FlipBox } from "@/components/puzzles/boxes/FlipBox";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { flipSounds } from "@/lib/fx/gameSounds";
 import { flipEndHoldMs } from "@/lib/arcade/flipFx";
 import { flipRunTimeline } from "@/lib/duel/flipTimeline";
 import { FlipRunPicture } from "@/components/puzzles/FlipRunPicture";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { puzzleLevel } from "@/lib/levels/levels";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
+
+const noArt = () => 0;
+/** The cave's pictures: asked for at once; the number changes as they arrive, so a picture drawn once draws again. */
+function useCaveArt(): number {
+  useEffect(preloadFlipCaveArt, []);
+  return useSyncExternalStore(onFlipCaveArt, flipCaveArtVersion, noArt);
+}
 
 /**
  * The intro still (the Action overhaul, 15 Nov 2026; was a flat drawing that looked nothing like the cave): the live
  * stamp's own art (flipRev 13, the lava cave) on a fixed course 1.5 s in, drawn by the game's renderer (ArtStill).
  */
 function IntroExample() {
+  const art = useCaveArt();
   return (
     <ArtStill
-      game={flipArtGameFor(15)}
+      key={art}
+      game={flipArtGameFor(FLIP_REV_CAVE)}
       worldW={FLIP_WORLD_W}
       worldH={flipWorldHFor(FLIP_REV_GRACE)}
       seed={FLIP_STILL_SEED}
@@ -49,25 +65,37 @@ function IntroExample() {
 /** A dealt course whose first seconds show a spike row ahead of the runner. */
 const FLIP_STILL_SEED = 301794028;
 
+/** The header's strip: his share of the cave, and nothing of which face he is on. */
+const caveProgress = (state: unknown) => ({ gx: 0, gy: 0, pr: Math.round(caveCourseShare(state as CaveState) * PROGRESS_MAX) });
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: FlipPuzzleData | null = puzzle.type === "flip" ? puzzle : null;
   // Levels (15 Nov 2026): the stored puzzle's level picks the level's course (Normal: none, as before).
   const start = useRef<number | null>(null);
   const game = flipArtGameFor(data?.flipRev, puzzleLevel(data));
+  // flipRev 15 and 16: the four-sided cave (a swipe goes to the next wall round).
+  const cave = (data?.flipRev ?? 0) >= 15;
   // Stage 12 N3: start loading Captain Joulz's run sheet with the stage, so the runner has it from the first frames.
   captainRunSheet();
+  useCaveArt();
+  // flipRev 16's cave draws no score of its own (the older courses' HUD has a SCORE chip), so the header does.
+  const scoreless = data?.flipRev === FLIP_REV_CAVE;
+  useEffect(() => (scoreless ? scoreInHeader() : undefined), [scoreless]);
   return (
     <ArcadeCanvasStage
-      ghost={COURSE_GHOSTS.flip.read}
+      // flipRev 16 shows no other runners: where they are would give a gate’s way through away. Only how far along the cave
+      // he is goes out, for the header's strip.
+      view3d="flip"
+      ghost={data?.flipRev === FLIP_REV_CAVE ? caveProgress : COURSE_GHOSTS.flip.read}
       diagKey="flip"
       label={gameDisplayName("flip")}
       background={FLIP_BG}
       fitWorld
-      fillSlot={data?.flipRev === 15}
-      overlay={data?.flipRev === 15 ? <ActionEdge /> : null}
-      renderAtCanvasSize={data?.flipRev === 15}
+      fillSlot={cave}
+      overlay={cave ? <ActionEdge /> : null}
+      renderAtCanvasSize={cave}
       scene={flipArenaSceneFor(data?.flipRev)}
-      {...(data?.flipRev === 15 ? {} : { ambient: flipAmbient })}
+      {...(cave ? {} : { ambient: flipAmbient })}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -75,14 +103,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldH={flipWorldHFor(data?.flipRev)}
       game={game}
       sounds={flipSounds}
-      endHoldMs={(state) => data?.flipRev === 15 ? ACTION_HOLD : flipEndHoldMs(state as FlipState)}
+      endHoldMs={(state) => cave ? ACTION_HOLD : flipEndHoldMs(state as FlipState)}
       checkpoint={flipCheckpoint}
       interval={FLIP_CHECKPOINT_INTERVAL}
       encodeRun={encodeFlipRun}
       discrete
       inputKind={FLIP_INPUT_TAP}
       pointer={(kind,x) => {
-        if (data?.flipRev !== 15) return kind==="down"?{a:0,b:0,c:0}:null;
+        if (!cave) return kind==="down"?{a:0,b:0,c:0}:null;
         if(kind==="down"){start.current=x;return null;}
         if(start.current===null)return null;
         const dx=x-start.current;
@@ -91,7 +119,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         return {a:Math.abs(dx)<22?0:Math.sign(dx),b:0,c:0};
       }}
       keys={(kind, key, send, _state, event) => {
-        if(data?.flipRev===15 && (key==="ArrowLeft" || key==="ArrowRight")){
+        if(cave && (key==="ArrowLeft" || key==="ArrowRight")){
           if(kind==="down"&&!event.repeat)send({a:key==="ArrowLeft"?-1:1,b:0,c:0});
           return true;
         }
@@ -165,4 +193,6 @@ export const flipPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   RunPicture,
+  // The cave of forty gates (every round dealt now). Older caves keep their own end.
+  roundEnd: arcadeRoundEnd<CaveState>({ outcome: flipOutcome, finishMs: FLIP_FINISH_MS, Box: FlipBox, boxParts: ["Clean gates", "Gold landings"] }),
 };

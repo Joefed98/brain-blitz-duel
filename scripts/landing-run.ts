@@ -7,8 +7,8 @@ import { inputAt, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { landingCheckpoint, landingGameFor, LL_CHECKPOINT_INTERVAL, type LandingCheckpoint, type LandingState } from "../src/lib/arcade/landing";
 import { encodeLandingRun, type LandingPuzzleData } from "../src/lib/duel/landing";
 
-export function landingPhoneRun(puzzle: Pick<LandingPuzzleData, "level" | "arrivals" | "seed">, events: readonly ArcadeInputEvent[], opts: { stopAt?: number } = {}): { answer: string; state: LandingState } {
-  const game = landingGameFor(puzzle.level ?? "normal", puzzle.arrivals);
+export function landingPhoneRun(puzzle: Pick<LandingPuzzleData, "level" | "arrivals" | "seed"> & { landingRev?: number }, events: readonly ArcadeInputEvent[], opts: { stopAt?: number } = {}): { answer: string; state: LandingState } {
+  const game = landingGameFor(puzzle.level ?? "normal", puzzle.arrivals, puzzle.landingRev ?? 1);
   let s = game.init(puzzle.seed);
   const log: ArcadeInputEvent[] = [];
   const checkpoints: LandingCheckpoint[] = [];

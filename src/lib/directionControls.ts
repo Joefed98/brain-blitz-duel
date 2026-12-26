@@ -16,6 +16,12 @@ export const DIRECTION_CONTROLS_KEY = ARROW_CONTROL_KEY;
 /** Games whose arrow-pad switch lives in the game menu (and Settings), not beside the pad. */
 export const MENU_DIRECTION_GAMES: readonly string[] = ["maze"];
 
+/**
+ * Games whose signed December 2026 look has no pad: a finger draws the way on a phone, the keys walk it on a computer, so
+ * their menu offers no arrows or joystick choice (Joe, 24 Dec 2026). Rounds from before that look still read the choice.
+ */
+export const PADLESS_GAMES: readonly string[] = ["maze", "iceslide", "push", "gravity"];
+
 export function readDirectionControls(): DirectionControls {
   return readArrowControl();
 }

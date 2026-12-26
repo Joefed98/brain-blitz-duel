@@ -27,6 +27,10 @@ import { SLIDER_HUMANS, sliderHumanScore } from "./slider-human";
 import { solveSlide } from "./puzzle-fairness/kits-word";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
 import { BEYOND, checkCount, commonLevelChecks, kitScore, ok, roomDeal } from "./word-levels-shared";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 const t0 = Date.now();
 const SEEDS = [11, 202, 3003, 40004, 500005, 6000006];

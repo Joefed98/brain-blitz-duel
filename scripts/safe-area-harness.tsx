@@ -26,6 +26,7 @@ import { Route as DuelRoute } from "@/routes/duel.$code";
 import { Route as HomeRoute } from "@/routes/index";
 import { Route as PracticeRoute } from "@/routes/practice";
 import { Route as ChallengesRoute } from "@/routes/challenges";
+import { Route as HappeningRoute } from "@/routes/happening";
 import { Route as TournamentsRoute } from "@/routes/tournaments";
 import { Route as ProfileRoute } from "@/routes/profile";
 import { Route as DailyRoute } from "@/routes/daily";
@@ -54,6 +55,7 @@ import type { HarnessHills } from "./hills-fixture";
 import { hillRule, hillWeekWindow, ukWeekKey } from "@/lib/leaderboards/hills";
 import { celebrationsOn } from "@/lib/fx/celebrations";
 import { RatedHarnessScreen } from "./rated-fixture";
+import { CareerHarnessScreen } from "./career-fixture";
 import { PassScreen } from "@/components/pass/PassScreen";
 import { standInPass } from "@/lib/pass/passApi";
 import type { HarnessPass } from "./pass-fixture";
@@ -201,7 +203,8 @@ function useDuel() {
     myKey: me.public_id ?? me.user_id,
     opponent: room.players[1] ?? null,
     roomPlayers: room.players,
-    isHost: true,
+    // A guest's own view (scripts/screens/rooms-lobby.ts): only where a screen asks for it.
+    isHost: !(window as unknown as { __harnessGuest?: boolean }).__harnessGuest,
     isMulti: room.players.length > 2,
     now,
     refresh: async () => undefined,
@@ -543,6 +546,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   brainMediansFn: async () => (window as unknown as { __harnessBrainMedians?: unknown }).__harnessBrainMedians ?? null,
   // Stage 10 PR 10.7 (5 Dec 2026, a harness addition): Home's rival line (window.__harnessRival, a RivalAnswer); no line when unset.
   rivalLineFn: async () => (window as unknown as { __harnessRival?: unknown }).__harnessRival ?? { line: null },
+  // The event feed (25 Dec 2026, a harness addition): Home's line, Compete's panel and /happening (window.__harnessFeed, a FeedAnswer); no feed when unset.
+  eventFeedFn: async () => (window as unknown as { __harnessFeed?: unknown }).__harnessFeed ?? { feed: null },
   // The navigation step's checks: a player with tournaments (window.__harnessTournamentHub, with
   // __DUELZ_ALLOW_TOURNAMENTS__ so the tab asks); null otherwise, as for everyone else.
   tournamentHubFn: async () => (window as unknown as { __harnessTournamentHub?: unknown }).__harnessTournamentHub ?? null,
@@ -554,6 +559,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   scoreAttackBoardFn: async () => (window as unknown as { __harnessScoreAttackBoard?: unknown }).__harnessScoreAttackBoard ?? null,
   dailyArchiveFn: async () => (window as unknown as { __harnessArchive?: unknown }).__harnessArchive ?? { ok: false, message: "The Daily archive is part of Joulz Plus." },
   ...ECONOMY,
+  // The cosmetics audit (24 Dec 2026, a harness addition): the room's equipped celebrations and reactions by player key (window.__harnessCosmetics); null when unset.
+  getPublicCosmeticsFn: async () => (window as unknown as { __harnessCosmetics?: unknown }).__harnessCosmetics ?? null,
   // Changed with Joe's approval, 22 Nov 2026 (P2 hook 4: the room reveal screens reach the board): the round's correct answer, fetched at reveal time,
   // is the room's stored full puzzle for that round (H.room.revealed, the public half where a screen has none). Was
   // unset, so the stub answered null and every room reveal screen stayed on "Revealing".
@@ -676,6 +683,14 @@ if ((window as unknown as { __harnessRival?: { line?: unknown } }).__harnessRiva
   try {
     const cards = JSON.parse(localStorage.getItem("duelz-play-cards:v1") ?? "{}") as Record<string, unknown>;
     localStorage.setItem("duelz-play-cards:v1", JSON.stringify({ ...cards, rival: true }));
+  } catch {
+    /* ignore */
+  }
+// The event feed (25 Dec 2026, a harness addition): the same for Home's line when the last answer had one.
+if ((window as unknown as { __harnessFeed?: { feed?: { rows?: unknown[] } } }).__harnessFeed?.feed?.rows?.length)
+  try {
+    const cards = JSON.parse(localStorage.getItem("duelz-play-cards:v1") ?? "{}") as Record<string, unknown>;
+    localStorage.setItem("duelz-play-cards:v1", JSON.stringify({ ...cards, feed: true }));
   } catch {
     /* ignore */
   }
@@ -813,6 +828,11 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
     const Challenges = ChallengesRoute.options.component as () => JSX.Element;
     return <Challenges />;
   },
+  // The event feed's page (25 Dec 2026): src/routes/happening.tsx.
+  happening: () => {
+    const Happening = HappeningRoute.options.component as () => JSX.Element;
+    return <Happening />;
+  },
   notfound: () => <NotFoundPage />,
   error: () => <RouteErrorScreen error={new Error("harness")} onRefresh={() => undefined} />,
   // The components sheet (the components step, 14 Nov 2026): every shared component in every state.
@@ -834,7 +854,7 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   // The leaderboards (wave 4 W4a): the screens as their routes draw them, for an account (a guest with
   // window.__harnessBoardsGuest), the day from ?day= (today's UK day otherwise).
   leaderboards: () => (
-    <PhoneShell skin="profile" bare>
+    <PhoneShell skin="profile" bare results>
       <RatingBoardsScreen
         onBack={() => undefined}
         isAccount={!(window as unknown as { __harnessBoardsGuest?: boolean }).__harnessBoardsGuest}
@@ -850,7 +870,7 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
     const today = ukDayKey(Date.now());
     const day = new URLSearchParams(location.search).get("day");
     return (
-      <PhoneShell skin="profile" bare>
+      <PhoneShell skin="profile" bare results>
         <DailyBoardScreen
           onBack={() => undefined}
           isAccount={!(window as unknown as { __harnessBoardsGuest?: boolean }).__harnessBoardsGuest}
@@ -863,6 +883,8 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   },
   // The rated match screens (wave 3, W3c): window.__harnessRated.screen, drawn from scripts/rated-fixture.tsx.
   rated: () => <RatedHarnessScreen />,
+  // The career page and the match report (25 Dec 2026): window.__harnessCareer, drawn from scripts/career-fixture.tsx.
+  career: () => <CareerHarnessScreen />,
   // The Pass part as the /shop route draws it (src/routes/shop.tsx), from window.__harnessPass.
   pass: () => (
     <PhoneShell tabs="shop" title="Shop">

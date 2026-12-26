@@ -272,6 +272,16 @@ export function queensSolveLikeAPerson(size: number, k: number, regions: readonl
   }
 }
 
+/**
+ * Forced starts: the crowns plain deduction places from the empty board, before any "what if" is needed. Fewer means
+ * more reading before the first run of placements (Hard deals from queensRev 2 keep this low).
+ */
+export function queensForcedStarts(size: number, k: number, regions: readonly number[]): number {
+  const st = new Uint8Array(size * size);
+  if (!deduce(board(size, k, regions), st)) return size * k;
+  return st.reduce((n, s) => n + (s === QUEEN ? 1 : 0), 0);
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Generation                                                                 */
 /* -------------------------------------------------------------------------- */

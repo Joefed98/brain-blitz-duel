@@ -109,7 +109,7 @@ console.log("2. The ball: poolRev 7's radius, in every contact and cushion");
   const want = (326 * 0.034) / 1.27;
   ok(POOL_BALL_R_V7_UNITS === 2234 && poolBallRUnits(7) === 2234 && Math.abs(poolBallRFor(7) - 2234 / 256) < 1e-12, `poolRev 7's ball is 2234 units (${(2234 / 256).toFixed(4)} px)`);
   ok(POOL_CR - POOL_CL === 326 && Math.abs(POOL_BALL_R_V7_UNITS - want * 256) <= 0.5, `it is the 1/256 px nearest the gallery's 3.4 cm on 1.27 m over the 326 px cloth (${want.toFixed(4)} px)`);
-  ok(POOL_REV === 7 && poolRevOf(7) === 7 && poolRevOf(8) === 1, "poolRev 7 is a stored revision of its own");
+  ok(POOL_REV === 9 && poolRevOf(7) === 7 && poolRevOf(8) === 8 && poolRevOf(9) === 9 && poolRevOf(10) === 1, "poolRev 7 is a stored revision of its own");
   // A cue ball passing a still ball 17 px off its line: poolRev 7 (2 × 8.727 px reach) hits it, poolRev 6 (16 px) passes.
   const pass = (rev: number) => {
     const g = poolGameFor(rev);
@@ -164,6 +164,8 @@ console.log("3. The layouts: every bank layout is clear at the bigger ball");
 console.log("4. The deal: poolRev 7 from its bank at every level; poolPreBigBall deals poolRev 6 as before");
 {
   const bank7 = new Set(POOL_BANK_V7);
+  // Rooms deal poolRev 8 since 22 Dec 2026 (pool-v8-check); this check holds poolRev 7 under its pin.
+  setDealPin("poolPreAgreed", true);
   const bank6 = new Set(POOL_BANK_V6);
   const bank3 = new Set(POOL_BANK_V3);
   ok(POOL_BANK_V7.length >= 40 && POOL_BANK_V7.every((s) => bank3.has(s)), `the bank is poolRev 3's layouts re-proved on poolRev 7 (${POOL_BANK_V7.length} of ${POOL_BANK_V3.length})`);

@@ -19,12 +19,21 @@ import type { Level } from "@/lib/levels/levels";
 /** The stamp: Turntable as a gear train. Every ringsRev below it is the concentric-rings puzzle. */
 export const RINGS_REV_GEARS = 5;
 
+/**
+ * ringsRev 6 (22 Dec 2026, docs/gameplay/games/rings.md): the same trains and deals; speed is worth 30 and turns 20, and
+ * an unfinished round scores how much nearer to solved it stands, in turns still needed (gearTurnsCredit).
+ */
+export const RINGS_REV_TURNS = 6;
+
 /** The round's clock (the gallery's 60 s buzzer) and when speed is full (25 s used). */
 export const GEAR_TIME_MS = 60_000;
 export const GEAR_FULL_BY_MS = 25_000;
 
 /** The scoring split on the puzzle scoring standard (design.md "Scoring (200)"). */
 export const GEAR_STD = { finish: 150, par: 30, speed: 20, unfinished: 120, early: 10 } as const;
+
+/** ringsRev 6's split (GEAR_STD's early part is gone). TRIAL (Joe tunes), with GEAR_FULL_BY_MS. */
+export const GEAR_STD_TURNS = { finish: 150, par: 20, speed: 30, unfinished: 130 } as const;
 
 export type GearLevel = "easy" | "normal" | "hard" | "expert";
 export const GEAR_LEVELS: readonly GearLevel[] = ["easy", "normal", "hard", "expert"];
@@ -224,6 +233,16 @@ export function gearBestTurns(train: GearTrain, pos: readonly number[]): { ring:
     for (const d of [-1, 1] as const) if (gearPar(train, gearTurn(train, pos, r, d)) === now - 1) out.push({ ring: r, dir: d });
   }
   return out;
+}
+
+/** ringsRev 6's unfinished credit: 130 x the turns no longer needed ÷ par, from the positions left standing. */
+export function gearTurnsCredit(turnsLeft: number | null, par: number): number {
+  if (turnsLeft === null || !(par > 0)) return 0;
+  return GEAR_STD_TURNS.unfinished * Math.max(0, Math.min(1, (par - turnsLeft) / par));
+}
+
+export function gearTurnsRules(p: { ringsRev?: number | undefined }): boolean {
+  return (p.ringsRev ?? 0) >= RINGS_REV_TURNS;
 }
 
 /** One shortest solution (turns in order) from `pos`, or null. */

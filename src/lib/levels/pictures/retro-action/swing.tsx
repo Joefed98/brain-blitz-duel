@@ -1,10 +1,9 @@
 /**
- * Grappler's lever picture (D5, 23 Nov 2026; the lever-picture slot of P2's Breaker example): the pterodactyl's chase,
+ * Grappler's lever picture (swingRev 21, the race, 22 Dec 2026; the lever-picture slot of P2's Breaker example): the pterodactyl's chase,
  * drawn from the level's own settings. A strip of the course (vines hanging from the canopy, the hero on one), with the
  * part of the course the pterodactyl flies over shaded and its pace as the length of its arrow. The settings are the
- * registry's display copy of the sim's ladder table (GAME_LEVELS.swing, mirroring SWING_V19_LEVELS in
- * src/lib/arcade/swing.ts; swing-ladder-check proves the two agree), so the Games page never loads the sim. Normal is
- * swingRev 19 as rooms deal it: the pterodactyl over the last quarter at 2.4 px a tick.
+ * registry's display copy of the sim's table (GAME_LEVELS.swing, mirroring SWING_RACE_LEVELS in
+ * src/lib/arcade/swingRace.ts; swing-race-check proves the two agree), so the Games page never loads the sim.
  */
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import type { Level } from "@/lib/levels/levels";
@@ -19,18 +18,18 @@ export interface SwingPictureProps {
 export interface SwingChase {
   /** "none", "last quarter" or "first vine". */
   chase: string;
-  /** Its pace, px a tick (0: none). */
-  chasePx: number;
+  /** Its pace, hundredths of a px a tick (0: none). */
+  chasePx100: number;
 }
-/** Normal (swingRev 19's Normal, as today's): the last quarter at 2.4 px a tick (SWING_V14_CHASE_PACE). */
-const NORMAL: SwingChase = { chase: "last quarter", chasePx: 2.4 };
+/** Normal (swingRace.ts SWING_RACE_LEVELS.normal): the last quarter at 400 / 256 px a tick. */
+export const SWING_NORMAL: SwingChase = { chase: "last quarter", chasePx100: 156 };
 /** The fastest pace drawn the whole arrow's length. */
-const MAX_PX = 4.5;
+const MAX_PX100 = 220;
 
 export function swingChaseAt(level: Level): SwingChase {
-  if (level === "normal") return NORMAL;
+  if (level === "normal") return SWING_NORMAL;
   const s = gameLevelSettings<SwingChase>("swing", level);
-  return s ? { chase: s.chase, chasePx: s.chasePx } : NORMAL;
+  return s ? { chase: s.chase, chasePx100: s.chasePx100 } : SWING_NORMAL;
 }
 
 export function SwingPicture({ level, size }: SwingPictureProps) {
@@ -47,7 +46,7 @@ export function SwingPicture({ level, size }: SwingPictureProps) {
   const shadeX = pad + (W - pad * 2) * from;
   const heroX = pad + span * 2;
   const heroY = canopy + ropeLen;
-  const arrow = (Math.min(MAX_PX, c.chasePx) / MAX_PX) * (W * 0.32);
+  const arrow = (Math.min(MAX_PX100, c.chasePx100) / MAX_PX100) * (W * 0.32);
   const birdX = c.chase === "first vine" ? heroX - 34 : shadeX + 10;
   const birdY = heroY + 16;
   return (
@@ -81,5 +80,5 @@ export function swingWords(level: Level): string {
   const c = swingChaseAt(level);
   if (c.chase === "none") return "No pterodactyl";
   if (c.chase === "last quarter") return "A pterodactyl over the last quarter";
-  return c.chasePx > swingChaseAt("hard").chasePx ? "A faster pterodactyl from the first vine" : "A pterodactyl from the first vine";
+  return c.chasePx100 > swingChaseAt("hard").chasePx100 ? "A faster pterodactyl from the first vine" : "A pterodactyl from the first vine";
 }

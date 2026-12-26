@@ -30,7 +30,7 @@
  * Every search is exact and bounded by a node budget per round, so grading can never stall: a board the
  * budget cannot settle counts as no closer. Server-only (imported by generate.server.ts and checks).
  */
-import { gearDealOf, replayGear } from "./ringsGear";
+import { gearDealOf, gearPar, gearTrain, gearTurnsRules, replayGear } from "./ringsGear";
 import { equationVerdict, usesOperatorGaps } from "./operatorGaps";
 import { pairCardsOf, pairsOf } from "./attentionLevels";
 import { judgeTileGrid } from "./tileGrid.server";
@@ -41,16 +41,21 @@ import { markedRowWord } from "./wordSlide";
 import { wordSlideMadeRows } from "./progressFigures";
 import { trCorrectPrefix, trCorrectTiles, trDecode } from "./trail";
 import { balanceScaleCount, balanceScalesSolved, decodeBalance } from "./balance";
+import { balanceSharedDealt, balanceSharedLevel, replayBalanceShared } from "./balanceShared";
 import { balancePlaceLimits, equationTryLimit, measureMoveLimits, splitCountSuffix } from "./moveLimits";
 import { equationStageCorrect, parseOperators, splitStages } from "./stagedRounds";
 import { decodeMeasureActions, measureActions, measureApply, measureSolved, splitMeasureRound } from "./measure";
 import { measureBoardOut } from "./gameReviewNov15";
+import { judgeInterlock } from "./wordPlay/interlock";
+import { usesWordPlay } from "./wordPlay/stamps";
+import { decodeStrikes, replayStrikes, strikeRules, strikeShare } from "./wordPlay/strikeout";
 import { decodeStrikeout2, replayStrikeout2, so2Rules, so2Tally, STRIKEOUT_REV2, strikeoutRevOf, so2RulesFor } from "./strikeout";
 import { isCommonPrefix, isWord } from "./dictionary.server";
 import { decodeSteps, madeDistance, replayTargetSteps } from "./target";
 import { decodeRingTaps, freshOffsets, RING_RESET, RING_TAPS, RING_UNDO, ringPatternIndex, ringsApply, ringsSolved } from "./rings";
-import { applyMove, decodeMoves, isSolved as unblockSolved } from "./unblock";
-import { decodePushMoves, movePusher, pushStep } from "./push";
+import { usesPatternDec22 } from "./patternDec22";
+import { applyMove, decodeMoves, isSolved as unblockSolved, replayUnblock } from "./unblock";
+import { decodePushMoves, movePusher, pushShutters, pushStep } from "./push";
 import { pushUndoCosts, replayPushAnswer } from "./pushAnswer";
 import { decodeTileMoves, TILES_RESET, TILES_UNDO, tilesLayout, tilesSlide, tilesSolved, type TilesLayout } from "./tiles";
 import { decodePresses } from "./logic";
@@ -124,6 +129,7 @@ export function rev3Progress(input: ProgressInput): number | null {
       const cells = decodeTileGrid(answer, tileGridSize(puzzle));
       if (!puzzle.tray.length || judgeTileGrid(cells, puzzle.tray).placed === 0) return 0;
       if (!tileGridFitsTray(cells, puzzle.tray)) return 0;
+      if (usesWordPlay(puzzle, "tilegrid")) return judgeInterlock(puzzle, cells, isWord).share;
       // Tiles inside a real word. A run still being extended into a longer word (TANGE on the way to
       // TANGENT: the whole run starts an everyday word) keeps the word it already spells from its start (TANG).
       const counted = new Set<number>();
@@ -162,12 +168,21 @@ export function rev3Progress(input: ProgressInput): number | null {
       const gear = gearDealOf(puzzle);
       if (gear) {
         const r = replayGear(gear, answer);
+        // ringsRev 6: the turns no longer needed, of par.
+        if (gearTurnsRules(puzzle)) return Math.max(0, 1 - (gearPar(gearTrain(gear.level), r.pos) ?? gear.par) / gear.par);
         const room = gear.start.length - r.dealOnMarks;
         return r.solved ? 1 : room > 0 ? Math.max(0, r.onMarks - r.dealOnMarks) / room : 0;
       }
       return ringsProgress(puzzle.segments, puzzle.pattern, decodeRingTaps(answer), puzzle.minMoves ?? 0, d4RevOf(puzzle) >= D4_REV_TOPUP ? RINGS_TOPUP_WASTE : MOVE_WASTE_WEIGHT.rings);
     }
     case "unblock":
+      // unblockRev 6: how much nearer the lot stands to its finish, in slides still needed (Undo and Reset are free).
+      if (usesPatternDec22(puzzle, "unblock")) {
+        const lot = unblockLot(puzzle);
+        const par = puzzle.minMoves ?? 0;
+        const left = unblockDistances(puzzle.vehicles, lot)(replayUnblock(puzzle.vehicles, decodeMoves(answer), lot).vehicles);
+        return par > 0 && left !== undefined ? Math.max(0, (par - left) / par) : 0;
+      }
       return unblockProgress(puzzle.vehicles, decodeMoves(answer), puzzle.minMoves ?? 0, unblockLot(puzzle));
     case "push":
       // pushRev 4 (the Pattern redesign): the steps left after the log's Undos, each Undo a wasted move, and the
@@ -290,6 +305,8 @@ export function targetProgress(distance: number, target: number): number {
 /* --------------------------------------------------------------------- staged number games */
 
 function balanceProgress(puzzle: Extract<PuzzleData, { type: "balance" }>, answer: string): number {
+  // balanceRev 6 (shared trays): the scales standing level.
+  if (balanceSharedDealt(puzzle)) return balanceSharedLevel(replayBalanceShared(puzzle, answer)) / puzzle.scales.length;
   const total = balanceScaleCount(puzzle);
   if (!total) return 0;
   const placeLimits = balancePlaceLimits(puzzle);
@@ -430,6 +447,7 @@ function strikeoutProgress(puzzle: Extract<PuzzleData, { type: "strikeout" }>, a
   if (strikeoutRevOf(puzzle) < STRIKEOUT_REV2) return null;
   const words = puzzle.words ?? [];
   if (!words.length) return 0;
+  if (usesWordPlay(puzzle, "strikeout")) return Math.min(1, strikeShare(replayStrikes(words, puzzle.givens ?? [], decodeStrikes(answer), isWord, strikeRules(puzzle))));
   const state = replayStrikeout2(words, puzzle.givens ?? [], decodeStrikeout2(answer), isWord, so2RulesFor(puzzle));
   const tally = so2Tally(state);
   const w = tally.solvedWords;
@@ -633,9 +651,9 @@ const UNBLOCK_STATE_CAP = 200_000;
 function unblockDistances(all: UnblockVehicle[], lot: UnblockLot): (layout: UnblockVehicle[]) => number | undefined {
   // The lot is part of the key (the difficulty levels: Easy's 6×6 lot reads the same layout text as a 7×7 one; the
   // Pattern redesign's tall lots their rows and exit row). A square lot with the exit on row 2 keeps its old key.
-  const { cols: N, rows, exit } = lot;
+  const { cols: N, rows, exit, gates } = lot;
   const square = rows === N && exit === UNBLOCK_EXIT_ROW;
-  const id = `${square ? N : `${N}x${rows}e${exit}`}/${all.map((v) => `${v.id}${v.axis}${v.len}${v.row}${v.col}`).join(",")}`;
+  const id = `${square ? N : `${N}x${rows}e${exit}`}${gates ? `g${gates.map((g) => `${g.id}${g.side}`).join("")}` : ""}/${all.map((v) => `${v.id}${v.axis}${v.len}${v.row}${v.col}`).join(",")}`;
   const found = UNBLOCK_TABLES.get(id);
   if (found) return found;
   // A lot of more than 17 vehicles (none is dealt: the Pattern redesign's tall lots hold at most 17) leaves out of the
@@ -737,7 +755,14 @@ function unblockDistances(all: UnblockVehicle[], lot: UnblockLot): (layout: Unbl
   const dist = new Int16Array(count).fill(-1);
   let frontier: number[] = [];
   const goldPlace = gold >= 0 ? place[gold]! : 1;
-  for (let j = 0; j < count; j++) if (goldDone >= 0 && Math.floor(keys[j]! / goldPlace) % 8 === goldDone) { dist[j] = 0; frontier.push(j); }
+  // unblockRev 6: solved is every gated vehicle at its gate at once.
+  const goals = gates?.map((g) => {
+    const i = start.findIndex((v) => v.id === g.id);
+    return { place: place[i] ?? 1, at: i < 0 ? -1 : g.side === 1 ? (horiz[i] ? N : rows) - lens[i]! : 0 };
+  });
+  if (goals) {
+    for (let j = 0; j < count; j++) if (goals.every((g) => Math.floor(keys[j]! / g.place) % 8 === g.at)) { dist[j] = 0; frontier.push(j); }
+  } else for (let j = 0; j < count; j++) if (goldDone >= 0 && Math.floor(keys[j]! / goldPlace) % 8 === goldDone) { dist[j] = 0; frontier.push(j); }
   for (let d = 1; frontier.length; d++) {
     const next: number[] = [];
     for (const j of frontier) for (let e = start2[j]!; e < start2[j + 1]!; e++) { const i = into[e]!; if (dist[i] === -1) { dist[i] = d; next.push(i); } }
@@ -849,7 +874,7 @@ function pushProgress(puzzle: Extract<PuzzleData, { type: "push" }>, dirs: Slide
   const boards = [state];
   let pushes = 0;
   for (const dir of dirs) {
-    const r = movePusher(state, dir, walls);
+    const r = movePusher(state, dir, walls, pushShutters(puzzle));
     if (!r.moved) continue;
     state = r.state;
     if (r.pushed) { pushes++; boards.push(state); }

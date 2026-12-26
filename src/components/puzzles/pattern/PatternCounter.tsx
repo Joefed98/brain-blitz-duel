@@ -4,7 +4,9 @@ import { useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame
 
 // Keep the counter in the live round's existing goal row even when there isn't
 // room for the optional figure slot. Demos and standalone boards have no row.
-export function usePatternCounter(figure: FrameFigure | null) {
+// `on`: false where the round draws its December 2026 count instead (looks/lookKit.tsx).
+export function usePatternCounter(shown: FrameFigure | null, on = true) {
+  const figure = on ? shown : null;
   const [row, setRow] = useState<Element | null>(null);
   const locate = useCallback((node: HTMLSpanElement | null) => {
     setRow(node?.closest("[data-round-layout]")?.querySelector(".game-goal-row") ?? null);

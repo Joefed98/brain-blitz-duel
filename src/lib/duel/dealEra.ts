@@ -18,6 +18,8 @@ import { rebuildLiveRecords } from "./roundMax";
  * change rebuilds them (roundMax.ts `rebuildLiveRecords`), as the old pin functions did.
  */
 export const DEAL_PINS = {
+  /** wordPlay/stamps.ts: the Word games before the gameplay build (22 Dec 2026). */
+  preWordPlay: { texts: true },
   /** The first draft, bubbleRev 14 and inkRev 17. */
   strategyPreVisual: { texts: false },
   /** Coral Pop 13 and Rainbow Bridge 16, before the Strategy redesign. */
@@ -107,6 +109,8 @@ export const DEAL_PINS = {
   preRetro: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 12, before the Action overhaul's grace (15 Nov 2026). */
   flipPreGrace: { texts: false },
+  /** arcade.server.ts: Moon Climb ricoRev 8 and before, before the race to the summit (ricoRev 9, 22 Dec 2026). */
+  ricoPreRace: { texts: false },
   /** arcade.server.ts: Moon Climb ricoRev 3, before the bigger ninja (the Action overhaul's stage 2, 15 Nov 2026). */
   ricoPreBig: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 15, before the bigger planets (the Action overhaul's stage 3, 15 Nov 2026). */
@@ -136,6 +140,9 @@ export const DEAL_PINS = {
   preD3Speed: { texts: true },
   /** d3Attention.ts: Labyrinth mazeRev 5, before D3's Normal scoring stamp (speed full by 34 s; 22 Nov 2026). */
   preD3Maze: { texts: true },
+  /** numberGameplay.ts: Exact, Counterweight, Integer Pyramid, Checkout, Ballpark and Kakuro before the agreed gameplay
+   * (22 Dec 2026, docs/gameplay/). */
+  preNumberDec22: { texts: true },
   /** wordStar.ts: Nucleus wordsmithRev 5, Forage wordHuntRev 4 and Roundabout wheelRev 5, before the D1 refit (21 Nov 2026). */
   preWordStar: { texts: true },
   /** arcade.server.ts: Moon Climb ricoRev 4 (the 34 × 68 ninja), before the 30 × 60 one (D5, 22 Nov 2026). */
@@ -168,16 +175,39 @@ export const DEAL_PINS = {
   breakerPreOvercharge: { texts: false },
   /** arcade.server.ts: Gemstone matchupRev 14 at every level, before matchupRev 15's Overcharge (lane C, 29 Nov 2026). */
   matchupPreOvercharge: { texts: false },
+  /** arcade.server.ts: Gemstone matchupRev 15 (any seed) at every level, before matchupRev 16's planned refills (22 Dec 2026). */
+  matchupPreRefill: { texts: false },
+  /** arcade.server.ts: Coral Pop bubbleRev 15 at every level, before bubbleRev 16's coral roots (22 Dec 2026). */
+  bubblePreRoots: { texts: false },
+  /** arcade.server.ts: Rainbow Bridge inkRev 18 at every level, before inkRev 19's flexible ink (22 Dec 2026). */
+  inkPreFlex: { texts: false },
+  outpostPreCrossing: { texts: false },
   /** arcade.server.ts: High Rise skylineRev 12 at every level, before skylineRev 13's Overcharge (lane C, 29 Nov 2026). */
   skylinePreOvercharge: { texts: false },
   /** sports.server.ts: Ringer alleyRollRev 2 (any seed, Normal only), before the comeback's alleyRollRev 3 (18 Dec 2026). */
   alleyRollPreComeback: { texts: false },
+  /** sports.server.ts and the other Sports deals: the 12 Arcade · Sports games' stamps before the agreed gameplay (22 Dec 2026, docs/gameplay/README.md). */
+  sportsPreGameplay: { texts: false },
+  /** downhill.server.ts and the other Sports deals: Downhill, Swish, Top Bins and Curl Champ before the natural controls (23 Dec 2026). */
+  sportsPreControls: { texts: false },
   /** arcade.server.ts: Swish binRev 9 (any seed, Normal only), before the comeback's binRev 10 (18 Dec 2026). */
   binTossPreComeback: { texts: false },
   /** arcade.server.ts: Flightpath bullRev 9 (the darts stall), before the comeback's bullRev 10 (archery, 18 Dec 2026). */
   bullseyePreComeback: { texts: false },
   /** arcade.server.ts: Swerve unstamped (the five-lane runner), before the comeback's swerveRev 2 (the rock field, 18 Dec 2026). */
   swervePreComeback: { texts: false },
+  /** arcade.server.ts: Swerve on swerveRev 3 (the busy field), before the Lance's own input and the final storm (swerveRev 4, 22 Dec 2026). */
+  swervePreLance: { texts: false },
+  /** arcade.server.ts: Vertigo on vertigoRev 1, before the race (split routes, recovery, finish and speed; vertigoRev 2, 22 Dec 2026). */
+  vertigoPreRace: { texts: false },
+  /** arcade.server.ts: Vertigo on vertigoRev 2, before drag from anywhere (vertigoRev 3, 23 Dec 2026). */
+  vertigoPreDrag: { texts: false },
+  /** arcade.server.ts: High Rise on skylineRev 14, before the planned pairs (skylineRev 15, 22 Dec 2026). */
+  skylinePrePairs: { texts: false },
+  /** arcade.server.ts: Iron Wall on bastionRev 7, before River Valley (bastionRev 8, 22 Dec 2026). */
+  bastionPreValley: { texts: false },
+  /** arcade.server.ts: Night Shift on shiftRev 1, before the bank heist (22 Dec 2026). */
+  shiftPreHeist: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 16 at every level, before snakeRev 17's Overcharge (stage 12 O1, 3 Dec 2026). */
   snakePreOvercharge: { texts: false },
   /** arcade.server.ts: Blockzone blockfallRev 2 (Normal) and 3 (levels), before blockfallRev 4's Overcharge (stage 12 O1). */
@@ -188,12 +218,24 @@ export const DEAL_PINS = {
   burstPreRedesign: { texts: false },
   /** Restore the original snap-compatible Fission input contract. */
   burstPreDirectional: { texts: false },
+  /** arcade.server.ts: Fission burstRev 17 at every level, before burstRev 18's fusions (the gameplay build, 22 Dec 2026). */
+  burstPreFusion: { texts: false },
   /** arcade.server.ts: Fission burstRev 14, before burstRev 15's Overcharge (stage 12 O1). */
   burstPreOvercharge: { texts: false },
   /** Restore the wavRev 17 deal and seed selection before the gallery redesign. */
   wavPreRedesign: { texts: false },
+  /** arcade.server.ts: Rally rallyRev 16 at every level, before rallyRev 17's setups and finishes (the gameplay build, 22 Dec 2026). */
+  rallyPreAttack: { texts: false },
+  /** arcade.server.ts: Wavefront wavRev 18 at every level, before wavRev 19's linked leaders (the gameplay build, 22 Dec 2026). */
+  wavPreFleet: { texts: false },
   /** arcade.server.ts: Wavefront wavRev 16, before wavRev 17's Overcharge (stage 12 O1). */
   wavPreOvercharge: { texts: false },
+  /** arcade.server.ts: Pinball pinRev 11 at every level, before pinRev 12's taller table (22 Dec 2026). */
+  pinballPreTall: { texts: false },
+  /** arcade.server.ts: Pinball pinRev 12 at every level, before pinRev 13's plunger (23 Dec 2026). */
+  pinballPrePlunger: { texts: false },
+  /** arcade.server.ts: Pinball pinRev 10 at every level, before pinRev 11's calls (the gameplay build, 22 Dec 2026). */
+  pinballPreCalls: { texts: false },
   /** arcade.server.ts: Pinball pinRev 9 at every level, before pinRev 10's Overcharge (stage 12 O2, 4 Dec 2026). */
   pinballPreOvercharge: { texts: false },
   /** arcade.server.ts: Rally rallyRev 14 at every level, before rallyRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */
@@ -204,6 +246,10 @@ export const DEAL_PINS = {
   rallyPreRedesign: { texts: false },
   /** arcade.server.ts: Tempo beatRev 14 at every level, before beatRev 15's Perfect streak worth 25 (the Retro redesign, 18 Dec 2026). */
   beatPreRedesign: { texts: false },
+  /** arcade.server.ts: Tempo beatRev 15 at every level, before beatRev 16's tracks and choices (the gameplay build, 22 Dec 2026). */
+  beatPreSong: { texts: false },
+  /** arcade.server.ts: Spacewalk crossRev 17 at every level, before crossRev 18's cargo run (the gameplay build, 22 Dec 2026). */
+  crossPreCargo: { texts: false },
   /** Restore the original Fast awards on the same revision 16 deal bank. */
   crossPreFast: { texts: false },
   /** Restore the crossRev 15 deal and seed selection before the gallery redesign. */
@@ -220,6 +266,8 @@ export const DEAL_PINS = {
   orbitPreChase: { texts: false },
   /** arcade.server.ts: Tilt tiltRev 13 at every level, before tiltRev 14 leaned the disc (the Strategy redesign build, 18 Dec 2026). */
   tiltPreLean: { texts: false },
+  /** arcade.server.ts: Tilt tiltRev 14 at every level, before tiltRev 15's pressure plates (22 Dec 2026). */
+  tiltPrePlates: { texts: false },
   /** arcade.server.ts: Iron Wall bastionRev 6 at every level, before bastionRev 7's larger far tanks (the Action redesign review, 18 Dec 2026). */
   bastionPreBig: { texts: false },
   /** arcade.server.ts: Coral Pop bubbleRev 12 at every level, before bubbleRev 13's Overcharge (stage 12 O3, 4 Dec 2026). */
@@ -264,10 +312,50 @@ export const DEAL_PINS = {
   minigolfPreD6: { texts: true },
   /** sports.server.ts: Crazy Golf golfRev 4, before golfRev 5 (the signed Sports redesign: elite pars, landing pads, Dec 2026). */
   minigolfPreSig: { texts: true },
+  /**
+   * sports.server.ts: Crazy Golf on golfRev 5 (four parts, golfRev 5's hole bank), before golfRev 6 (22 Dec 2026, the
+   * agreed gameplay decisions: 24 a hole and 16 for its target). Checks written for golfRev 5 pin it.
+   */
+  minigolfPreAgreed: { texts: true },
+  /**
+   * sports.server.ts generateMinigolf: Crazy Golf golfRev 6 (the ball leaves as the stroke is let go), before golfRev 7
+   * (23 Dec 2026, a club strikes it 0.1 s later). Checks written for golfRev 6 pin it; every earlier golf pin wins over it.
+   */
+  minigolfPreClub: { texts: true },
+  /**
+   * sports.server.ts generatePuckRush: Puck Rush puckRev 1, before puckRev 2 (22 Dec 2026, the agreed gameplay decisions:
+   * goals 150, accuracy by progress 30, speed 20; the pillar and the bar taught apart on Normal). puckrush-check pins it.
+   */
+  puckrushPreAgreed: { texts: true },
+  /**
+   * sports.server.ts generatePuckRush: Puck Rush puckRev 2 (pull back and let go), before puckRev 3 (23 Dec 2026, the stick
+   * that follows the thumb). Checks written for puckRev 2 pin it; puckrushPreAgreed (puckRev 1) wins over it.
+   */
+  puckrushPreStick: { texts: true },
+  /**
+   * sports.server.ts generateRacing: Apex racingRev 5, before racingRev 6 (22 Dec 2026, the agreed gameplay decisions: ranked
+   * by finish time, push-to-pass, a lane on each circuit). Checks written for racingRev 5 pin it.
+   */
+  racingPreAgreed: { texts: true },
   /** sports.server.ts: Cue Ball poolRev 5, before poolRev 6 (the signed Sports redesign: fouls −5, position zones, Dec 2026). */
   poolPreZones: { texts: true },
   /** sports.server.ts: Cue Ball poolRev 6, before poolRev 7 (the gallery's bigger ball, Joe's round-2 review, 19 Dec 2026). */
   poolPreBigBall: { texts: false },
+  /**
+   * slipstream.server.ts: Slipstream slipstreamRev 1, before slipstreamRev 2 (22 Dec 2026, the agreed gameplay decisions:
+   * ranked by finish time, Normal's energy on Hard and Expert). Checks written for slipstreamRev 1 pin it.
+   */
+  slipstreamPreAgreed: { texts: true },
+  /**
+   * sports.server.ts: Cue Ball poolRev 7, before poolRev 8 (22 Dec 2026, the agreed gameplay decisions: position by the next
+   * clear pot, no zones, no run of pots, a bank a level). Checks written for poolRev 7 pin it; poolPreBigBall implies it.
+   */
+  poolPreAgreed: { texts: true },
+  /**
+   * sports.server.ts: Cue Ball poolRev 8, before poolRev 9 (23 Dec 2026, the one cue action; the table, its physics and its
+   * layouts are poolRev 8's). Checks written for poolRev 8 pin it; the older pool pins win over it.
+   */
+  poolPreCue: { texts: true },
   /** sports.server.ts: Curl Champ curlRev 4's banks (Normal curlingBankV4, the levels curlingLevelBanks), before curlRev 5 (the signed Sports redesign, Dec 2026). */
   curlingPreRedesign: { texts: false },
   /**
@@ -278,20 +366,40 @@ export const DEAL_PINS = {
   freecellPreTable: { texts: true },
   tripeaksPreTable: { texts: true },
   tripeaksPreStock: { texts: true },
+  /** arcade.server.ts: Summit tripeaksRev 7, before tripeaksRev 8 (the park, 22 Dec 2026, docs/gameplay/games/tripeaks.md). */
+  tripeaksPrePark: { texts: true },
   mahjongPreTurtle: { texts: true },
+  /** arcade.server.ts: Mahjong mahjongRev 5, before mahjongRev 6 (keystones and bridges, 22 Dec 2026, docs/gameplay/games/mahjong.md). */
+  mahjongPreBridges: { texts: true },
   /** attentionRedesign.ts: the Attention games before the redesign (14 Dec 2026): Matchmaker pairRev 4, … */
   preAttentionRedesign: { texts: true },
+  /** attentionPlay/: the seven Attention games before the agreed gameplay build (22 Dec 2026): Double Take spotRev 5, … */
+  preAttentionPlay: { texts: true },
   swingPreLight: { texts: false },
   ricoPreVines: { texts: false },
   /** The original vine controls and atomic tower proofs (ricoRev 7). */
   ricoPreGestures: { texts: false },
   skylinePreGold: { texts: false },
   flipPreCorridor: { texts: false },
+  /** arcade.server.ts: Roofbound flipRev 15 and before, before the cave of forty gates (flipRev 16, 22 Dec 2026). */
+  flipPreCave: { texts: false },
+  /** arcade.server.ts: Orbit orbitRev 19 and before, before the race to the sun (orbitRev 20, 22 Dec 2026). */
+  orbitPreRace: { texts: false },
+  /** arcade.server.ts: Orbit orbitRev 20, before the bigger craft (orbitRev 21, 24 Dec 2026). */
+  orbitPreCraft: { texts: false },
+  /** arcade.server.ts: Grappler swingRev 20 and before, before the race through the jungle (swingRev 21, 22 Dec 2026). */
+  swingPreRace: { texts: false },
+  /** arcade.server.ts: Grappler swingRev 21, before the bigger Captain (swingRev 22, 24 Dec 2026). */
+  swingPreHero: { texts: false },
+  /** arcade.server.ts: Moon Climb ricoRev 9, before the bigger Captain (ricoRev 10, 24 Dec 2026). */
+  ricoPreHero: { texts: false },
   hoverPreZoom: { texts: false },
   breakerPreSmooth: { texts: false },
   blockfallPreChain: { texts: false },
   /** patternDec14.ts: the Pattern games before the Pattern redesign (14 Dec 2026, gallery #720). */
   prePatternDec14: { texts: true },
+  /** patternDec22.ts: the twelve Pattern games before the agreed gameplay of 22 Dec 2026 (docs/gameplay/). */
+  prePatternDec22: { texts: true },
   /** numberRedesign.ts: the Number games before the redesign (14 Dec 2026): Exact without its par stamp, and so on. */
   preNumberRedesign: { texts: true },
   /**
@@ -299,6 +407,13 @@ export const DEAL_PINS = {
    * tapRev 8 and the others' stamps before it. Checks written for the stamps before pin it.
    */
   speedPreRedesign: { texts: true },
+  /**
+   * speedGameplay.ts: the Speed games' stamps before the agreed gameplay changes of 22 Dec 2026 (docs/gameplay/). Checks
+   * written for the stamps before pin it.
+   */
+  speedPreAgreed: { texts: true },
+  /** clayDeal.server.ts: Pull! clayRev 14 at every level, before clayRev 15's bigger clays and gulls (24 Dec 2026). */
+  clayPreBody: { texts: false },
   /** wordRedesign.ts: the Word games before Joe's redesign of 14 Dec 2026 (Strikeout strikeoutRev 7, …). */
   preWordRedesign: { texts: true },
   /** regionsSizes.ts: Regions fillominoRev 2, before every region size was given (the Logic redesign, 14 Dec 2026). */
@@ -333,6 +448,64 @@ export const DEAL_PINS = {
    * stamps pin it.
    */
   homerunPreV7: { texts: true },
+  /**
+   * logicDec22/ (docs/gameplay "Puzzles · Logic", 22 Dec 2026): the Logic games before their agreed gameplay changes.
+   * Any other pinned era deals the older game too, so checks written for the stamps before are unchanged by it.
+   */
+  preLogicDec22: { texts: true },
+  /**
+   * The agreed gameplay build, second half of Logic (22 Dec 2026; agreed/deals.ts): one pin a game, each the deal and
+   * the words before that game's agreed stamp. Crowns queensRev 1.
+   */
+  queensPreAgreed: { texts: true },
+  /** Round Trip roundTripRev 1. */
+  roundtripPreAgreed: { texts: true },
+  /** Codebreaker codebreakerRev 1. */
+  codebreakerPreAgreed: { texts: true },
+  /** Hanoi towerRev 2. */
+  towerPreAgreed: { texts: true },
+  /** Regions fillominoRev 3. */
+  fillominoPreAgreed: { texts: true },
+  /** Loopline fencesRev 1. */
+  fencesPreAgreed: { texts: true },
+  /** Polypotions tubesRev 3. */
+  tubesPreAgreed: { texts: true },
+  /** Colour Flood floodRev 3. */
+  floodPreAgreed: { texts: true },
+  /** Ball Tracker btRev 11. */
+  balltrackPreAgreed: { texts: true },
+  /** arcade.server.ts: Free Cell freecellRev 7, before cards home, efficiency and speed on one set of costs (freecellRev 8, 22 Dec 2026). */
+  freecellPreCosts: { texts: true },
+  /** arcade.server.ts: Five Hands fiveHandsRev 4, before the draft (fiveHandsRev 5, 22 Dec 2026). */
+  fivehandsPreDraft: { texts: true },
+  /** rummy.ts: Rummy Rush rummyRev 1, before the deal's turn par (rummyRev 2, 22 Dec 2026). */
+  rummyPrePar: { texts: true },
+  /** goldrush.server.ts: Gold Rush goldrushRev 1 (three depths and a lamp), before goldrushRev 2 (the surface depot, 22 Dec 2026). */
+  goldrushPreDepot: { texts: false },
+  /** touchdown.server.ts: Touchdown touchdownRev 1 (a tank a pad), before touchdownRev 2 (one tank for the run, 22 Dec 2026). */
+  touchdownPreOneTank: { texts: false },
+  /** arcade.server.ts: Blockzone blockfallRev 5 (and older, by their own pins), before blockfallRev 6's cascades (22 Dec 2026). */
+  blockfallPreCascade: { texts: false },
+  /** arcade.server.ts: Breaker brkRev 15 (and older, by their own pins), before brkRev 16's charged returns (22 Dec 2026). */
+  breakerPreCharge: { texts: false },
+  /** hover.server.ts: Hover hoverRev 14 (and older, by their own pins), before hoverRev 16's flight race (22 Dec 2026). */
+  hoverPreRace: { texts: false },
+  /**
+   * sports.server.ts: Home Run on homerunRev 7 (its five parts and level kinds), before homerunRev 8 (22 Dec 2026, the
+   * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.
+   */
+  homerunPreV8: { texts: true },
+  /**
+   * sports.server.ts generateHomerun: Home Run homerunRev 8 (Contact and Power picked by a button), before homerunRev 9
+   * (23 Dec 2026, the swipe is the swing). Checks written for homerunRev 8 pin it; homerunPreV7 and homerunPreV8 win over it.
+   */
+  homerunPreSwipe: { texts: true },
+  /** Charge Bank bankRev 1, Circuit Duel circuitRev 1, Reactor reactorRev 1, Storm stormRev 1 and Divide divideRev 1: the deals before 22 Dec 2026. Added at the batch merge. */
+  joulzPreDec22: { texts: false },
+  /** arcade.server.ts: Meteor snakeRev 17 (and older, by their own pins), before snakeRev 18's bright tail and loops (22 Dec 2026). */
+  snakePreLoops: { texts: false },
+  /** goldrush.server.ts: Gold Rush goldrushRev 2 (the surface depot), before goldrushRev 3 (the deep dig, 23 Dec 2026). */
+  goldrushPreDeep: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

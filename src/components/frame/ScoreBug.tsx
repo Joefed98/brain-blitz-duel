@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { FitText } from "@/components/app/FitText";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { PuzzleType } from "@/lib/duel/types";
 import { SCORE_CEILING } from "@/lib/duel/roundMax";
@@ -6,7 +7,7 @@ import { useOvercharge } from "@/lib/feel/useOvercharge";
 import { useHeaderClock } from "@/lib/gameFrame/headerClock";
 import { contextLine, overchargeLine, scoreFace, scoreShare, type ScoreMode } from "@/lib/gameFrame/scoreBug";
 import { useReducedMotion } from "@/lib/motion";
-import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
+import { isScoreInHeader, readLiveScore, wantLiveScore, watchScoreInHeader } from "@/lib/rated/liveScore";
 import "./score-bug.css";
 
 /**
@@ -105,7 +106,10 @@ export function ScoreBug({
 }) {
   const frame = useContext(ScoreFrameContext);
   const place = useContext(ScorePlaceContext);
-  const face = frame ? scoreFace(frame) : null;
+  // A listed game whose table stopped drawing its score (lib/rated/liveScore.ts scoreInHeader) shows it here.
+  const carried = useSyncExternalStore(watchScoreInHeader, isScoreInHeader, () => false);
+  const rule = frame ? scoreFace(frame) : null;
+  const face = rule && carried && frame?.arcade ? { ...rule, live: true } : rule;
   const run = useLiveRun(Boolean(face?.live) && stored === null);
   // Overcharge (lane C's 8 s window; the header build, 30 Nov 2026): "Double points · 6s" in the sub-line under the figure, in
   // gold, and the fine line glows (CSS, [data-overcharge]); nothing beside the number and no pill. Read only.
@@ -129,8 +133,9 @@ export function ScoreBug({
       </div>
     );
   }
-  // A live round's own clock (lib/gameFrame/headerClock.ts: Hundred Metres' race time), in the header only.
-  if (clock && place === "header") {
+  // A live round's own clock (lib/gameFrame/headerClock.ts: Hundred Metres' race time): the header's, and on a computer the side
+  // panel's, which stands in for the header there (24 Dec 2026).
+  if (clock) {
     return (
       <div data-frame-score data-score-bug data-score-source="clock" data-score-place={place} className="game-frame-score">
         <span data-header-clock className="game-frame-score-value jz-score-m">
@@ -164,7 +169,7 @@ export function ScoreBug({
   }
   return (
     <div data-frame-score data-score-bug data-score-source={line.source} data-score-place={place} data-overcharge={ocAttr} className="game-frame-score">
-      <span className="game-frame-score-context game-frame-score-note">{line.text as ReactNode}</span>
+      <FitText className="game-frame-score-context game-frame-score-note">{line.text as ReactNode}</FitText>
       {sub}
       {extra}
     </div>

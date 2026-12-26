@@ -238,6 +238,13 @@ html body .bomb-clues.bomb-clues {
 .attn-rv-stat-value {
   white-space: nowrap;
 }
+.attn-rv-stat.reveal-fact[data-long] {
+  padding-inline: 2px;
+}
+.attn-rv-stat[data-long] .reveal-fact-value {
+  font-size: 17px;
+  line-height: 24px;
+}
 .attn-rv-stat[data-tone="good"] .reveal-fact-value {
   color: var(--jz-gold);
 }

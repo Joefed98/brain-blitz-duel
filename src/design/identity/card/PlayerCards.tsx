@@ -6,7 +6,7 @@
  * - `MiniPlayerCard`: the landscape card (300 × 112 units) at any height from 40 to 150 px, dropping layers as it gets
  *   shorter (rules.ts `miniLayers`). `blank` draws stage 8's neutral card (no name, avatar or player colour); turning
  *   it off with `landing` lands the name and avatar onto it.
- * - `PlayerChip` (a row's name area) and `PlayerDisc` (the avatar alone): the avatar ringed in the frame's metal.
+ * - `PlayerChip` (a row's name area, the name in its name colour) and `PlayerDisc` (the avatar alone): the avatar ringed in the frame's metal.
  *
  * One accent per card, from the frame's metal (`data-tone`, rules.ts FRAME_TONE). The card art is cut round its focus
  * point to the window's own shape (rules.ts `cropFor`), never stretched, and clipped to the frame's inner window;
@@ -81,7 +81,7 @@ function useCardBits(player: CardPlayer, prefixTag: string) {
   // One { __html } object per markup (CLAUDE.md working rule 6).
   const key = avatarKey(avatar);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the key holds every field that changes the drawing
-  const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`) }), [key, prefix]);
+  const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`, "inside") }), [key, prefix]);
   return { prefix, known, avatar, avatarHtml, tone: toneOf(known.frame) };
 }
 
@@ -160,7 +160,7 @@ function Emblem({ tier }: { tier: string }) {
 function Pill({ rank, playerNumber }: { rank: CardPlayer["rank"]; playerNumber: number | null | undefined }) {
   const label = rank ? tierLabel(rank.tier) : null;
   return (
-    <span className="jzcard-pill" data-card-pill="">
+    <span className="jzcard-pill" data-card-pill={!(rank && label) && playerNumber ? "number" : ""}>
       {rank && label ? (
         <>
           <span className="jzcard-pill-label">{label}</span>
@@ -476,6 +476,9 @@ export function PlayerDisc({ player, size = 32 }: { player: CardPlayer; size?: n
 /** A row's name area: the ringed avatar, the name, the tier emblem; the signature line under the name in rows of 56 px. */
 export function PlayerChip({ player, label, signature = false, size = 34, after }: { player: CardPlayer; label?: string | undefined; signature?: boolean; size?: number; after?: ReactNode }) {
   const text = player.kind === "hidden" ? "Hidden player" : (label ?? player.name);
+  // The name in its name colour here too (a room of 11 and more draws every player this way).
+  const colour = player.kind === "card" && player.look ? knownLook(player.look).nameColour : null;
+  const worn = colour ? NAME_COLOURS[colour] : undefined;
   // A name too wide for two lines in a narrow row (the widest 16-character names in a lobby cell) takes the disc's room.
   const [tightFor, setTightFor] = useState<string | null>(null);
   const onLines = useCallback((n: 1 | 2 | 3) => {
@@ -485,12 +488,121 @@ export function PlayerChip({ player, label, signature = false, size = 34, after 
     <span className="jzcard-chip" data-card-size="chip" data-card-kind={player.kind}>
       {tightFor === text ? null : <PlayerDisc player={player} size={size} />}
       <span className="jzcard-chip-text">
-        <FitName text={text} onLines={onLines} className="jzcard-chip-name jz-name" data-card-name="" data-hidden={player.kind === "hidden" ? "" : undefined} />
+        <FitName text={text} onLines={onLines} className={`jzcard-chip-name jz-name${worn ? ` ${worn.className}` : ""}`} {...(worn && colour ? { style: nameStyleOnCard(colour), "data-name-colour": colour } : {})} data-card-name="" data-hidden={player.kind === "hidden" ? "" : undefined} />
         {signature && player.kind === "card" && player.signature ? <span className="jzcard-chip-sig" data-card-signature="">{player.signature}</span> : null}
         {player.kind === "guest" ? <span className="jzcard-guest-tag">Guest</span> : null}
       </span>
       {player.kind === "card" && player.rank ? <Emblem tier={player.rank.tier} /> : null}
       {after}
+    </span>
+  );
+}
+
+/* ---------------------------------------------------------------- the step card */
+
+/** The art behind a step card's avatar: the whole window filled, whatever its size (`slice`), so one crop fits every phone. */
+function StepArt({ artId, prefix, founder }: { artId: string; prefix: string; founder: string }) {
+  const crop = cropFor(artId, 120, 84);
+  const html = useMemo(() => ({ __html: fill(CARD_ARTS[artId] ?? CARD_ARTS[DEFAULT_CARD_ART]!, `${prefix}a-`, founder) }), [artId, prefix, founder]);
+  const ref = useRef<SVGSVGElement>(null);
+  useArtRest(ref);
+  return <svg ref={ref} className="jzcard-art" viewBox={`${crop.x.toFixed(3)} ${crop.y.toFixed(3)} ${crop.w.toFixed(3)} ${crop.h.toFixed(3)}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={html} />;
+}
+
+/** The frame's bars as card.css reads them (nothing for an unframed card, whose markup stays the signed one). */
+function barVars(bars: string): Record<string, string> {
+  if (!bars) return {};
+  const [t, r, b, l] = bars.split(" ");
+  return { "--step-ft": t!, "--step-fr": r!, "--step-fb": b!, "--step-fl": l! };
+}
+
+/** A frame's picture (every frame draws one, 320 x 132 card units round the 300 x 112 card), read from its own markup. */
+const FRAME_PICTURES = new Map<string, string | null>();
+function framePicture(id: string): string | null {
+  if (!FRAME_PICTURES.has(id)) FRAME_PICTURES.set(id, /<image href="([^"{}]+)" x="-10" y="-10" width="320" height="132"/.exec(FRAMES[id]?.markup ?? "")?.[1] ?? null);
+  return FRAME_PICTURES.get(id)!;
+}
+/** Whether a frame wears a crest on its top rail (a crown, a laurel, a season number), which stands past the card's edge. */
+const hasCrest = (id: string): boolean => frameContent(id)[0] - 2 > frameWindow(id)[0];
+/** The pieces card.css cuts from the picture: four corners, the plain rail between each pair, and the plate on top. */
+const STEP_FRAME_PIECES = ["top", "bottom", "left", "right", "tl", "tr", "bl", "br", "plate"] as const;
+
+/**
+ * The player's frame round a step card. The frames are drawn for the wide card, so the upright one is put together from
+ * the frame's own corners at their own shape; only the plain rails between them are lengthened or shortened.
+ */
+function StepFrame({ picture, crest }: { picture: string; crest: boolean }) {
+  const style = useMemo(() => ({ ["--step-frame" as string]: `url("${picture}")` }), [picture]);
+  return (
+    <span className="jzcard-step-frame jzcard-land-art" style={style} aria-hidden="true" data-card-frame="" data-crest={crest ? "" : undefined}>
+      {STEP_FRAME_PIECES.map((piece) => (
+        <i key={piece} data-piece={piece} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A player standing on a podium step (24 Dec 2026, the signed winner reveal and match finish): their card art with the
+ * avatar in the middle, their room colour along the top, their name under it ("(you)" on this phone's own). Joe, 25 Dec
+ * 2026: their frame goes round it and their name wears its name colour (a player with neither keeps the signed card). It
+ * fills its column; `height` is its height on a short phone, which a taller screen's styles may raise. `blank` is the "?" card
+ * before the name drops: nobody's name, art or colour reaches it.
+ */
+export function StepCard({ player, height, edge, you = false, blank = false, landing = false }: { player: CardPlayer; height: number; edge?: string | undefined; you?: boolean; blank?: boolean; landing?: boolean }) {
+  const { prefix, known, avatarHtml, tone } = useCardBits(player, "ps");
+  const picture = !blank && player.kind === "card" && known.frame !== DEFAULT_FRAME ? framePicture(known.frame) : null;
+  // The frame's own bars (card units), which the art, the avatar and the name keep inside.
+  const bars = picture ? frameWindow(known.frame).join(" ") : "";
+  // "(you)" gives way where the name would take a third line with it (the widest 16-character names).
+  const own = you && player.kind !== "hidden" ? `${player.name} (you)` : null;
+  const [tightFor, setTightFor] = useState<string | null>(null);
+  const onLines = useCallback((n: 1 | 2 | 3) => {
+    if (n === 3 && own) setTightFor(own);
+  }, [own]);
+  const style = useMemo(() => ({ ["--jzcard-u" as string]: "1px", ["--pc-u" as string]: "1px", ["--step-h" as string]: `${height}px`, ...(edge && !blank ? { ["--step-edge" as string]: edge } : {}), ...barVars(bars) }), [height, edge, blank, bars]);
+  if (blank)
+    return (
+      <span className="jzcard jzcard-step" style={style} data-tone="neutral" data-card-size="mini" data-card-blank="" role="img" aria-label="Player card, not yet revealed" data-skin-off="">
+        <span className="jzcard-step-mark" aria-hidden="true">?</span>
+        <span className="jzcard-step-bar" aria-hidden="true" />
+      </span>
+    );
+  const card = player.kind === "card";
+  // Inside a frame the avatar keeps to the room the bars and a two-line name leave, so it is never cut.
+  const size = picture ? "min(var(--step-av), var(--step-av-max))" : "var(--step-av)";
+  const colour = card ? known.nameColour : null;
+  const worn = colour ? NAME_COLOURS[colour] : undefined;
+  return (
+    <span
+      className={`jzcard jzcard-step${landing ? " jzcard-landing" : ""}`}
+      style={style}
+      data-tone={card ? tone : "neutral"}
+      data-card-size="mini"
+      data-card-kind={player.kind}
+      data-frame={card ? known.frame : undefined}
+      data-framed={picture ? "" : undefined}
+      data-card-art={card ? known.cardArt : undefined}
+      data-card-height={height}
+      role="img"
+      aria-label={accessibleName(player)}
+      data-skin-off=""
+    >
+      <span className="jzcard-step-window">
+        {card ? (
+          <span className="jzcard-land-art jzcard-step-art">
+            <StepArt artId={known.cardArt} prefix={prefix} founder={playerNumberLabel(player.playerNumber ?? 0)} />
+          </span>
+        ) : null}
+        <span className="jzcard-land-av">
+          {player.kind === "hidden" ? <HiddenDisc size={size} /> : player.kind === "guest" ? <Initial name={player.name} colour={player.guestColour ?? 0} icon={player.guestIcon} size={size} /> : <Ring html={avatarHtml} size={size} />}
+        </span>
+      </span>
+      <span className="jzcard-step-name jzcard-land-name" data-step-own={you ? "" : undefined}>
+        {/* Keyed by the frame: a frame that arrives with the player's look narrows the name's room. */}
+        <FitName key={bars} text={player.kind === "hidden" ? "Hidden player" : own && tightFor !== own ? own : player.name} onLines={onLines} min={10} twoLineMin={10} maxHeight={26} className={`jzcard-name${worn ? ` ${worn.className}` : ""}`} {...(worn && colour ? { style: nameStyleOnCard(colour), "data-name-colour": colour } : {})} data-card-name="" />
+      </span>
+      {picture ? <StepFrame picture={picture} crest={hasCrest(known.frame)} /> : null}
     </span>
   );
 }

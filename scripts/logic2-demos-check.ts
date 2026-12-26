@@ -16,6 +16,7 @@ import { readFileSync } from "node:fs";
 
 import { LOGIC2_DEMOS, LOGIC2_PRESENTATION, LOGIC_POLISH_PRESENTATION, NUMBER_POLISH_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
 import { dealtSignature, stampSignature } from "../src/lib/duel/dealSignature";
+import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { fillominoStrokes, trailUndoEach } from "../src/lib/duel/logicOverhaul2";
 import { INTRO_EXAMPLE_ID, PUZZLE_DEMO_MAX_CHARS, isPuzzleDemoLog, type PuzzleDemoLog } from "../src/lib/duel/puzzleDemo";
@@ -67,7 +68,9 @@ for (const type of LOGIC_DEMO_GAMES) {
     assert.equal(demo.seed, 0);
     assert.equal(demo.start_tick, 0);
     assert.deepEqual(demo.puzzle, JSON.parse(JSON.stringify(splitPuzzle(full).pub)), "the example's public half, exactly");
-    assert.equal(stampSignature(demo.puzzle), dealtSignature(type), "the stamps a room deals today");
+    // Regions and Loopline are dealt on their era before the agreed rules here (the pins above), so theirs are that era's.
+    const dealt = type === "fillomino" || type === "fences" ? stampSignature(generatePuzzle(type as PuzzleType)) : dealtSignature(type);
+    assert.equal(stampSignature(demo.puzzle), dealt, "the stamps a room deals today");
     if (type === "trail") assert.ok(trailUndoEach(demo.puzzle), "Trail on depthRev 3");
     if (type === "fillomino") assert.ok(fillominoStrokes(demo.puzzle), "Regions on fillominoRev 2");
   });

@@ -34,19 +34,30 @@ import {
   matchupGoalsOf,
   matchupOcGems,
   matchupSixParts,
+  matchupV16Parts,
+  matchupV16RulesOf,
   MATCHUP_V12_BIG_MAX,
   MATCHUP_V12_CORE_MAX,
   MATCHUP_V12_GOALS_MAX,
   MATCHUP_V12_ICE_MAX,
   MATCHUP_V12_TREASURES,
   MATCHUP_V12_TREASURE_MAX,
+  MATCHUP_V16_CORE_MAX,
+  MATCHUP_V16_GOALS_MAX,
+  MATCHUP_V16_REFILL_MAX,
+  MATCHUP_V16_TREASURE_MAX,
   type MatchupState,
 } from "./matchup";
+import { inkFlexParts } from "./inkFlex";
 import { inkClover, inkStdSpecFor, inkV13Score, INK_CLOUD_LEVELS, INK_LEVELS, INK_RUN_TICKS, INK_V13_CLOVERS, type InkState } from "./inkBridge";
 import { tiltParParts, TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_RUN_TICKS, TILT_S_MAZES, TILT_S_PROGRESS_SCALE, type TiltState } from "./tilt";
+import { tiltPlateParts, TILT_V15_STD } from "./tiltPlates";
 import { btOcText, btStateBalls, btStdScore, btStdSpecOf, BT_V7_GOLDS, type BtState } from "./ballTrack";
 import { orbitOcText, orbitStdScore, orbitStdSpecOf, orbitXpCounts, ORBIT_REV3_RUN_TICKS, ORBIT_XP_FIELDS, ORBIT_XP_MOONS, ORBIT_XP_MOTES, ORBIT_XP_TRAILS, type OrbitRev3State } from "./orbitRev3";
+import { isRaceState } from "./orbitRace";
+import { isSwingRaceState, swingRaceStdParts } from "./swingRace";
 import { ORBIT_TOTAL } from "./orbit";
+import { caveStdParts, isCave } from "./flipCave";
 
 /** "1 gate" / "3 gates" (or the plural given). */
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -58,6 +69,7 @@ const secs = (ticks: number) => `${(Math.max(0, ticks) / 60).toFixed(1)} s`;
 /* ---- Roofbound: flipRev 11, 12 and 13 (states carry `flow`; 13 also `grace`) ---- */
 
 function flipParts(s: FlipState): StdPart[] | null {
+  if (isCave(s)) return caveStdParts(s);
   if (!s.flow) return null;
   // flipRev 13 (grace): every crash costs 10 s of clean time and none ends the run.
   // Levels (15 Nov 2026): a level's spec (perfect landings full at its count) and its own number of sweet spots.
@@ -97,6 +109,7 @@ const SWING_V15_SPEC: StdSpec = {
 };
 
 function swingParts(s: SwingState): StdPart[] | null {
+  if (isSwingRaceState(s)) return swingRaceStdParts(s);
   if (!s.slide && !s.rework) return null;
   const c = swingAssaultCounts(s);
   const pars = `${n(c.parsBeaten, "stretch", "stretches")} under par`;
@@ -133,7 +146,29 @@ const MATCHUP_V12_SPEC: StdSpec = {
   ],
 };
 
+/** matchupRev 16 (planned refills, Stage 1). */
+const MATCHUP_V16_SPEC: StdSpec = {
+  field: "matchupRev",
+  rev: 16,
+  parts: [
+    { key: "core", label: "Gems cleared", max: MATCHUP_V16_CORE_MAX },
+    { key: "treasure", label: "Treasure", max: MATCHUP_V16_TREASURE_MAX },
+    { key: "goals", label: "Colour goals", max: MATCHUP_V16_GOALS_MAX },
+    { key: "refills", label: "Refills", max: MATCHUP_V16_REFILL_MAX },
+  ],
+};
+
 function matchupParts(s: MatchupState): StdPart[] | null {
+  if (s.queue16) {
+    const p = matchupV16Parts(s);
+    const { full } = matchupV16RulesOf(s);
+    return [
+      stdPart(MATCHUP_V16_SPEC, "core", p.core, of(s.gemsCleared ?? 0, full.gems, "gems")),
+      stdPart(MATCHUP_V16_SPEC, "treasure", p.treasure, `${of(s.treasures ?? 0, full.treasure, "chests")} brought down`),
+      stdPart(MATCHUP_V16_SPEC, "goals", p.goals, of(matchupGoalsMet(s), full.goals, "colours done")),
+      stdPart(MATCHUP_V16_SPEC, "refills", p.refills ?? 0, `${of(s.refills ?? 0, full.refills, "preview gems")} matched as they fell`),
+    ];
+  }
   if (!s.six) return null;
   const p = matchupSixParts(s);
   const gems = s.gemsCleared ?? 0;
@@ -150,6 +185,7 @@ function matchupParts(s: MatchupState): StdPart[] | null {
 /* ---- Rainbow Bridge: inkRev 13 and 14 ---- */
 
 function inkParts(s: InkState): StdPart[] | null {
+  if (s.flex) return inkFlexParts(s);
   if (!inkClover(s.rev)) return null;
   const spec = inkStdSpecFor(s.rev);
   const b = inkV13Score(s);
@@ -179,6 +215,15 @@ const TILT_V11_SPEC: StdSpec = {
 
 function tiltParts(s: TiltState): StdPart[] | null {
   if (!s.parClean) return null;
+  // tiltRev 15 (pressure plates): its two parts, rounded once.
+  if (s.plate) {
+    const q = tiltPlateParts(s);
+    const part = q.mazes < q.all && s.progMaze === q.mazes ? Math.trunc((100 * Math.max(0, Math.min(TILT_S_PROGRESS_SCALE, s.prog ?? 0))) / TILT_S_PROGRESS_SCALE) : 0;
+    return [
+      stdPart(TILT_V15_STD, "core", q.core, `${of(q.mazes, q.all, "mazes")}${part > 0 ? ` · ${part} % of the next` : ""}`),
+      stdPart(TILT_V15_STD, "par", q.par, `${n(q.parsMet, "maze")} within par`),
+    ];
+  }
   const p = tiltParParts(s);
   // Levels (stage 3): a level's run counts its own mazes; every Normal tiltRev 11 and 12 run has TILT_S_MAZES. tiltRev
   // 13's Normal runs (`three`) count their own three (4 Dec 2026: a three-maze 200 read "3 of 4 mazes"); older runs are
@@ -223,6 +268,12 @@ function orbitParts(s: OrbitRev3State): StdPart[] | null {
   const f = (key: string) => b.features[key] ?? 0;
   // orbitRev 17: its own lines (the level's), so each part's maximum and count read as the run scored.
   const spec = orbitStdSpecOf(s);
+  // orbitRev 20 (the race to the sun): how far, then how soon.
+  if (isRaceState(s))
+    return [
+      stdPart(spec, "core", b.core, finished ? "sun reached" : of(best, ORBIT_TOTAL, "planets")),
+      stdPart(spec, "pace", f("pace"), finished ? `the sun in ${secs(s.endedTick)}` : "for reaching the sun"),
+    ];
   return [
     stdPart(spec, "core", b.core, `${finished || best >= ORBIT_TOTAL ? "sun reached" : of(best, ORBIT_TOTAL, "planets")}${orbitOcText(s)}`),
     stdPart(spec, "speed", f("speed"), finished ? `${secs(left)} left` : "sun not reached"),

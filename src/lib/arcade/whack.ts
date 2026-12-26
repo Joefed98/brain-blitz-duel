@@ -128,8 +128,11 @@ export interface WhackSchedule {
   hole: number[];
   kind: number[];
   life: number[];
-  /** Pops that are the correct colour when they appear. */
+  /** Pops that are the correct colour when they appear (whackRev 8: pops that are the banner's colour for a while). */
   total: number;
+  /** whackRev 8 only: the ticks each pop may be hit on, `from` up to (not at) `to`; both 0: never a target. */
+  from?: number[];
+  to?: number[];
 }
 
 function buildSchedule(seed: number, level?: WhackLevel, lawnHoles?: number): { rng: number; schedule: WhackSchedule } {
@@ -221,6 +224,8 @@ export interface WhackState {
   /** whackRev 6 (Overcharge, stage 12 O4): the run's seeded window and the targets it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
+  /** whackRev 8 only (the agreed gameplay): right hits in a row now and at best (feedback alone) and the quickness units. */
+  ag?: { streak: number; best: number; quick: number; hitsFullPct: number };
 }
 
 function init(seed: number, level?: WhackLevel, lawnHoles?: number): WhackState {
@@ -268,6 +273,7 @@ export function whackPopAt(state: WhackState, hole: number): number {
 
 function step(state: WhackState, input: ArcadeInputEvent | null): WhackState {
   if (isOver(state)) return state;
+  if (state.ag) return stepAgreed(state, input);
   const tick = state.tick + 1;
   const s = state.schedule;
   const status = [...state.status];
@@ -333,6 +339,7 @@ export function whackScore(hits: number, wrong: number, total: number, empty = 0
 }
 
 function score(state: WhackState): number {
+  if (state.ag) return whackAgreedScore(state).score;
   const raw = whackScore(state.hits, state.wrong, state.schedule.total, state.empty, state.bombs);
   if (state.dp) return whackDepthScore(state).score;
   if (state.sb) return bandMapTotal(WHACK_BANDS_MAP, raw);
@@ -392,7 +399,7 @@ export function whackCheckpoint(state: WhackState): WhackCheckpoint {
   let checksum = 0x811c9dc5;
   // whackRev 3: the combo and the diamonds, last (they are in no encoded field).
   // whackRev 6 (Overcharge, stage 12 O4): the window and its extra, last (earlier states never carry `oc`).
-  for (const value of [...Object.values(snapshot), ...(state.dp ? whackDepthChecksumValues(state.dp) : []), ...(state.oc ? [state.oc.from, state.ocExtra ?? 0] : [])]) {
+  for (const value of [...Object.values(snapshot), ...(state.dp ? whackDepthChecksumValues(state.dp) : []), ...(state.oc ? [state.oc.from, state.ocExtra ?? 0] : []), ...(state.ag ? [state.ag.streak, state.ag.best, state.ag.quick] : [])]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
   }
@@ -518,6 +525,7 @@ export const whackTargetGame: ArcadeGame<WhackState, ArcadeInputEvent | null> = 
 
 /** The game for a stored whackRev (absent = the original score), and a level's schedule (whackRev 4 rounds only). */
 export function whackGameFor(rev?: number | null, level?: WhackLevel | null): ArcadeGame<WhackState, ArcadeInputEvent | null> {
+  if (rev === WHACK_REV_AGREED) return whackAgreedGame(level ?? null);
   if (rev === WHACK_REV_LAWN) return whackLawnGame(level ?? null);
   if (rev === WHACK_REV_OC) return whackOcGame(level ?? null);
   if (rev === WHACK_REV_QUICK) return level ? whackLevelGame(level, true) : whackQuickGame;
@@ -834,7 +842,7 @@ export const WHACK_V7_LAWNS: Readonly<Record<string, WhackLawn>> = {
 };
 /** The lawn a stored round plays on: whackRev 7's table, else the square lawn of its level (or Normal's 4 × 4). */
 export function whackLawnFor(rev: number | null | undefined, level?: WhackLevel | null): WhackLawn {
-  if (rev === WHACK_REV_LAWN) return WHACK_V7_LAWNS[level?.cols !== undefined ? String(level.cols) : "normal"] ?? WHACK_V7_LAWNS["normal"]!;
+  if (rev === WHACK_REV_LAWN || rev === WHACK_REV_AGREED) return WHACK_V7_LAWNS[level?.cols !== undefined ? String(level.cols) : "normal"] ?? WHACK_V7_LAWNS["normal"]!;
   const c = whackLevelCols(level);
   return { cols: c, rows: c };
 }
@@ -858,6 +866,212 @@ export function whackLawnGame(level: WhackLevel | null): ArcadeGame<WhackState, 
     };
     game = withOvercharge(base, (st) => st.hits);
     whackLawnGames.set(key, game);
+  }
+  return game;
+}
+
+/* ================= The agreed gameplay (whackRev 8, 22 Dec 2026) ================= */
+
+/**
+ * whackRev 8 (docs/gameplay/games/whack.md): whackRev 7's lawns, pace and levels, with no diamonds, combo points or
+ * Overcharge. The next hat colour is announced with a countdown; from Normal up a gopher may stay up across the switch
+ * and is judged against the banner at the moment of the tap. 180 for targets hit and 20 for quick hits, less the
+ * mistakes. The schedule is still built whole from the seed, so it is the same for everyone.
+ */
+export const WHACK_REV_AGREED = 8;
+
+/** Trial values (Joe tunes these; a change needs the next whackRev). Ticks are 60ths of a second. */
+export const WHACK_AGREED = {
+  hits: 180,
+  quick: 20,
+  /** The next colour and its countdown show for this long before a switch. */
+  warnTicks: 2 * TICKS_PER_SECOND,
+  /** Every target may be hit for at least this long. */
+  minWindowTicks: 36,
+  /** A burrow stays empty at least this long after a gopher has gone. */
+  restTicks: 18,
+  /** A hit this soon after the target could first be hit is fully quick; from `quickZeroTicks` it is worth nothing. */
+  quickFullTicks: 24,
+  quickZeroTicks: 36,
+  /** The share of the targets, in per cent, that counts as all of them (a level's own `hitsFullPct` comes first). */
+  hitsFullPct: 97,
+  /** The share of every target's quickness, in per cent, that earns the whole quick part. A missed target adds none. */
+  quickFullPct: 70,
+  /** A second tap on a burrow this soon after a gopher was tapped there is the same tap. */
+  repeatTicks: 12,
+  /** The share of the pops up across a switch that wear the next colour, in per cent. */
+  nextColourPct: 50,
+} as const;
+
+/** Easy's switches are simple: nothing is up across one. */
+const whackCrosses = (level?: WhackLevel | null): boolean => level?.cols !== 3;
+
+function buildAgreedSchedule(seed: number, level: WhackLevel | undefined, holes: number): { rng: number; schedule: WhackSchedule } {
+  const A = WHACK_AGREED;
+  let rng = seed | 0;
+  const draw = (bound: number) => {
+    const r = rngBelow(rng, bound);
+    rng = r.state;
+    return r.value;
+  };
+  const [minFlips, maxFlips] = level?.flips ?? [WHACK_MIN_FLIPS, WHACK_MAX_FLIPS];
+  const flipCount = minFlips + draw(maxFlips - minFlips + 1);
+  const lastFlip = WHACK_RUN_TICKS - WHACK_NO_FLIP_TAIL_TICKS;
+  const period = Math.min(WHACK_MIN_PERIOD_TICKS, Math.floor(lastFlip / (flipCount + 1)));
+  const offsets: number[] = [];
+  for (let i = 0; i < flipCount; i++) offsets.push(draw(lastFlip - period * flipCount + 1));
+  offsets.sort((a, b) => a - b);
+  const flips = offsets.map((off, i) => period * (i + 1) + off);
+
+  const at: number[] = [], hole: number[] = [], kind: number[] = [], life: number[] = [], from: number[] = [], to: number[] = [];
+  let total = 0;
+  let tick = FIRST_POP_TICK;
+  let prevHole = -1;
+  while (tick < WHACK_RUN_TICKS) {
+    let l = whackLife(tick, level);
+    const flip = flips.find((f) => tick < f && tick + l > f);
+    if (flip !== undefined && !whackCrosses(level)) { tick = flip; continue; }
+    const busy = new Set<number>();
+    let up = 0;
+    for (let i = 0; i < at.length; i++) {
+      const end = at[i]! + life[i]!;
+      if (end > tick) up += 1;
+      if (end + A.restTicks > tick) busy.add(hole[i]!);
+    }
+    const free: number[] = [];
+    for (let h = 0; h < holes; h++) if (!busy.has(h) && h !== prevHole) free.push(h);
+    if (up >= (level?.maxUp ?? WHACK_MAX_UP) || free.length === 0) { tick += 1; continue; }
+    const h = free[draw(free.length)]!;
+    const rule = whackRule(flips, tick);
+    let k: number;
+    if (tick >= WHACK_NO_BOMB_TICKS && draw(100) < (level?.hedgehogPct ?? WHACK_BOMB_PERCENT)) k = WHACK_BOMB;
+    else if (flip !== undefined) k = draw(100) < A.nextColourPct ? rule ^ 1 : rule;
+    else k = draw(100) < 65 ? rule : rule ^ 1;
+    if (k === rule && tick >= WHACK_RUN_TICKS - WHACK_NO_TARGET_TAIL_TICKS) k = rule ^ 1;
+    // A target up across a switch is on for a fair time on its own side: the old colour before it, the next one after it.
+    if (flip !== undefined && k === rule && flip - tick < A.minWindowTicks) k = rule ^ 1;
+    if (flip !== undefined && k === (rule ^ 1)) l = Math.max(l, flip - tick + A.minWindowTicks);
+    let start = 0, end = 0;
+    if (k === rule) { start = tick; end = Math.min(tick + l, flip ?? WHACK_RUN_TICKS); }
+    else if (flip !== undefined && k !== WHACK_BOMB) { start = flip; end = tick + l; }
+    if (end > start) total += 1;
+    at.push(tick); hole.push(h); kind.push(k); life.push(l); from.push(start); to.push(end);
+    prevHole = h;
+    const gap = POP_GAP_START - Math.floor(((POP_GAP_START - POP_GAP_END) * tick) / WHACK_RUN_TICKS) + draw(POP_GAP_JITTER);
+    tick += Math.max(1, Math.floor((gap * (level?.gapPct ?? 100)) / 100));
+  }
+  return { rng, schedule: { flips, at, hole, kind, life, total, from, to } };
+}
+
+/** A hit's quickness, 0–WHACK_QUICK_STEPS, from the ticks since that target could first be hit. */
+export function whackAgreedQuick(delayTicks: number): number {
+  const { quickFullTicks: full, quickZeroTicks: zero } = WHACK_AGREED;
+  if (delayTicks <= full) return WHACK_QUICK_STEPS;
+  if (delayTicks >= zero) return 0;
+  return Math.floor((WHACK_QUICK_STEPS * (zero - delayTicks)) / (zero - full));
+}
+
+function stepAgreed(state: WhackState, input: ArcadeInputEvent | null): WhackState {
+  const tick = state.tick + 1;
+  const s = state.schedule;
+  const status = [...state.status];
+  const doneTick = [...state.doneTick];
+  let { hits, wrong, bombs, empty, taps, next } = state;
+  let ag = state.ag!;
+  for (let i = 0; i < next; i++) {
+    if (status[i] === WHACK_STATUS_UP && tick >= s.at[i]! + s.life[i]!) {
+      status[i] = WHACK_STATUS_RETIRED;
+      doneTick[i] = tick;
+    }
+  }
+  while (next < s.at.length && s.at[next]! <= tick) {
+    status[next] = WHACK_STATUS_UP;
+    next += 1;
+  }
+  if (input && input.k === WHACK_INPUT_TAP) {
+    const h = clampInt(input.a, 0, whackHolesOf(state) - 1);
+    taps += 1;
+    let i = -1;
+    let repeat = false;
+    for (let k = 0; k < next; k++) {
+      if (s.hole[k] !== h) continue;
+      if (status[k] === WHACK_STATUS_UP) i = k;
+      // The same tap again, on the burrow it just emptied or on a gopher it has already been charged for.
+      if (status[k] !== WHACK_STATUS_RETIRED && doneTick[k]! > 0 && tick - doneTick[k]! < WHACK_AGREED.repeatTicks) repeat = true;
+    }
+    if (i >= 0 && tick >= s.from![i]! && tick < s.to![i]!) {
+      status[i] = WHACK_STATUS_HIT;
+      doneTick[i] = tick;
+      hits += 1;
+      const streak = ag.streak + 1;
+      ag = { ...ag, streak, best: Math.max(ag.best, streak), quick: ag.quick + whackAgreedQuick(tick - s.from![i]!) };
+    } else if (!repeat) {
+      ag = { ...ag, streak: 0 };
+      if (i < 0) empty += 1;
+      else if (s.kind[i] === WHACK_BOMB) { status[i] = WHACK_STATUS_WRONG; doneTick[i] = tick; bombs += 1; }
+      else {
+        wrong += 1;
+        doneTick[i] = tick;
+        // Tapped before its colour is on: it costs the 3 and stays up, still there to be hit after the switch.
+        if (tick >= s.from![i]!) status[i] = WHACK_STATUS_WRONG;
+      }
+    }
+  }
+  return { ...state, tick, status, doneTick, hits, wrong, bombs, empty, taps, next, ag };
+}
+
+export interface WhackAgreedScore {
+  hits: number;
+  quick: number;
+  score: number;
+}
+
+/**
+ * whackRev 8's score: 180 × the share of the targets hit + 20 × the share of their quickness, less 3 for a wrong hat, 3
+ * for an empty burrow and 5 for a hedgehog; 0–200, rounded down once at the end. Both shares count every target, so a
+ * missed one never helps; the last few per cent may be missed (WHACK_AGREED).
+ */
+export function whackAgreedScore(state: Pick<WhackState, "hits" | "wrong" | "bombs" | "empty" | "schedule" | "ag">): WhackAgreedScore {
+  const A = WHACK_AGREED, total = state.schedule.total;
+  if (total <= 0 || !state.ag) return { hits: 0, quick: 0, score: 0 };
+  // Whole numbers throughout: hundredths of a target, and of a target's quickness steps.
+  const hitsNeed = total * state.ag.hitsFullPct, quickNeed = total * WHACK_QUICK_STEPS * A.quickFullPct;
+  const hitsGot = Math.min(hitsNeed, state.hits * 100), quickGot = Math.min(quickNeed, state.ag.quick * 100);
+  const cost = state.wrong * WHACK_WRONG_PENALTY + state.empty * WHACK_EMPTY_PENALTY + state.bombs * WHACK_BOMB_PENALTY;
+  const hits = Math.floor((A.hits * hitsGot) / hitsNeed);
+  const earned = Math.floor((A.hits * hitsGot * quickNeed + A.quick * quickGot * hitsNeed) / (hitsNeed * quickNeed));
+  return { hits, quick: earned - hits, score: clampInt(earned - cost, 0, A.hits + A.quick) };
+}
+
+/** The switch the banner is counting down to: its tick, or -1 outside the warning. */
+export function whackWarning(state: Pick<WhackState, "tick" | "schedule" | "ag">): number {
+  if (!state.ag) return -1;
+  return state.schedule.flips.find((f) => state.tick < f && f - state.tick <= WHACK_AGREED.warnTicks) ?? -1;
+}
+
+const whackAgreedGames = new Map<string, ArcadeGame<WhackState, ArcadeInputEvent | null>>();
+/** whackRev 8's game: Normal (no level) or the level's. */
+export function whackAgreedGame(level: WhackLevel | null): ArcadeGame<WhackState, ArcadeInputEvent | null> {
+  const key = level ? JSON.stringify(level) : "normal";
+  let game = whackAgreedGames.get(key);
+  if (!game) {
+    const lawn = whackLawnFor(WHACK_REV_AGREED, level);
+    const holes = lawn.cols * lawn.rows;
+    game = {
+      ...whackGame,
+      init: (seed) => {
+        const { rng, schedule } = buildAgreedSchedule(seed, level ?? undefined, holes);
+        return {
+          ...init(seed, level ?? undefined, holes),
+          rng, schedule, cols: lawn.cols, rows: lawn.rows,
+          status: schedule.at.map(() => WHACK_STATUS_WAITING),
+          doneTick: schedule.at.map(() => 0),
+          ag: { streak: 0, best: 0, quick: 0, hitsFullPct: level?.hitsFullPct ?? WHACK_AGREED.hitsFullPct },
+        };
+      },
+      inputRanges: [inputRange(WHACK_INPUT_TAP, [0, holes - 1])],
+    };
+    whackAgreedGames.set(key, game);
   }
   return game;
 }

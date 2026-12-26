@@ -28,17 +28,17 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Draw the straight and turned arrows on the splitter. Preserve the last trace for diagnosis. A splitter can collect a side gem yet send the straight beam into a bomb, so protect both. Show rivals best safe gem count.
+**Agreed** · Draw the straight and turned arrows on the splitter. Preserve the last trace for diagnosis. A splitter can collect a side gem yet send the straight beam into a bomb, so protect both. Show rivals’ best safe gem count.
 
 ## Controls
 
-**Trial** · 60 seconds on Normal. Drag optics, tap to rotate, return to tray or press Fire. Only a fired layout spends a shot.
+**Trial** · 60 seconds on Normal. Drag optics, tap to rotate, return to tray or press Fire. Reset clears the grid. There is no Undo. Only a fired layout spends a shot.
 
 ## Levels
 
 | Status | Difficulty | What changes |
 |---|---|---|
-| **Trial** | Easy | Five shots, no splitter, one bomb |
+| **Trial** | Easy | Five shots, no splitter, one bomb, 90 s |
 | **Trial** | Normal | Three shots, one splitter and a clear useful side |
 | **Trial** | Hard | Three shots, protect or steer the straight branch too |
 | **Trial** | Expert | Two shots, a return path through the splitter and no spare mirrors, 75 s |

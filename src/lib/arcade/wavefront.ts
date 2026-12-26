@@ -26,6 +26,7 @@ import { isin, TRIG_ONE } from "./trig";
 import { speedBonusCurve } from "../duel/speedPar";
 import { stdBandParts, stdCappedPenalty, stdLine, stdLivesCharged, stdSpeed, stdTotal, type StdBreakdown, type StdSpec } from "./arcadeStandard";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
+import { fleetBandParts, fleetGameFor, WAV_REV_FLEET, type FleetFields } from "./wavefrontFleet";
 
 /* ============================== Constants ============================== */
 
@@ -212,6 +213,9 @@ export interface WavBolt {
   v?: number;
   sd?: number;
   h?: number;
+  /** wavRev 19: an enemy bolt turned back by the pulse (its damage), and an enemy bolt's own speed down (1/256 px a tick). */
+  df?: number;
+  vy?: number;
 }
 
 export interface WavArmour {
@@ -277,6 +281,8 @@ export interface WavBoss {
 
 export interface WavState extends BandFields {
   retro?: number;
+  /** wavRev 19 (the gameplay build, 22 Dec 2026): leaders, telegraphed attacks and boss parts (wavefrontFleet.ts). */
+  fleet?: FleetFields;
   /** wavRev 17 (Overcharge, stage 12 O1): the run's seeded window and the core units it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
@@ -497,6 +503,7 @@ function isOver(state: WavState): boolean {
 }
 
 export function wavShapeBox(state: WavState, index: number): { x: number; y: number } {
+  if (state.fleet) return { x: state.fx + state.fleet.slots[index]![0], y: state.fy + state.fleet.slots[index]![1] };
   const form = wavForm(state);
   if (form) return { x: state.fx + form[index]![0], y: state.fy + form[index]![1] };
   const row = Math.trunc(index / WAV_COLS);
@@ -1119,6 +1126,13 @@ export function wavCheckpoint(state: WavState): WavCheckpoint {
     // wavRev 17 (Overcharge, stage 12 O1): its window and extra, last.
     if (state.oc) extra.push(state.oc.from, state.ocExtra ?? 0);
     if(state.retro) extra.push(state.retro);
+    // wavRev 19 (the gameplay build): the fleet's own state, last.
+    if (state.fleet) {
+      const f = state.fleet;
+      extra.push(f.stage, f.from, f.shots, f.shotAt, f.attacks, f.attackAt, f.pulse, f.turned, f.hitTick, f.saucerAt, f.flown, ...f.hp, ...f.plate, ...f.dmg, ...f.parts.map((q) => q.hp));
+      if (f.warn) extra.push(f.warn.k, f.warn.at, f.warn.x, ...f.warn.cells, ...f.warn.parts);
+      for (const b of [...state.bolts, ...state.reds]) extra.push(b.df ?? 0, b.vy ?? 0);
+    }
     for (const value of extra) {
       checksum ^= value | 0;
       checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -1345,6 +1359,7 @@ const wavefrontGameV2: ArcadeGame<WavState, ArcadeInputEvent | null> = {
 
 /** The game for a stored wavRev (absent = the original 60 s rules). */
 export function wavefrontGameFor(rev?: number | null, level?: Level | null): ArcadeGame<WavState, ArcadeInputEvent | null> {
+  if (rev === WAV_REV_FLEET) return fleetGameFor(wavefrontExpandGame, level ?? "normal");
   if (rev === WAV_REV_RETRO) {
     const base = wavefrontOverchargeFor(level);
     return { ...base, init: (seed) => ({ ...base.init(seed), retro: 1, fx: 26, fy:128, fyTarget:128 }) };
@@ -1373,6 +1388,7 @@ export const WAV_REV_BAND = 3;
 /** Ships, armour hits and boss hits count 1, saucers 5, waves 15; 140 at a perfect five waves plus every boss hit; destroying the boss adds 10. */
 export const WAV_BAND_CURVE = bandCurve([0, 100, 214, 235, 255, WAV_PAR_V2 - WAV_POINTS_BOSS], [0, 25, 72, 100, 120, 140]);
 export function wavefrontBandParts(state: WavState): BandParts {
+  if (state.fleet) return fleetBandParts(state);
   if (state.std) return wavefrontStdParts(state);
   if (state.r11) return wavefrontPhoneParts(state);
   if (state.x10) return wavefrontExpandParts(state);
@@ -1539,7 +1555,7 @@ export const wavefrontTallGame: ArcadeGame<WavState, ArcadeInputEvent | null> = 
 
 /** The world height (px) a stored round's wavRev plays in. */
 export function wavefrontWorldHFor(rev?: number | null): number {
-  if (rev === WAV_REV_EXPAND || rev === WAV_REV_PHONE || rev === WAV_REV_STD || rev === WAV_REV_KEEP || rev === WAV_REV_CHARGE || rev === WAV_REV_BIG || rev === WAV_REV_WIDE || rev === WAV_REV_RETRO || rev === WAV_REV_OVERCHARGE) return WAV_X_H;
+  if (rev === WAV_REV_EXPAND || rev === WAV_REV_PHONE || rev === WAV_REV_STD || rev === WAV_REV_KEEP || rev === WAV_REV_CHARGE || rev === WAV_REV_BIG || rev === WAV_REV_WIDE || rev === WAV_REV_RETRO || rev === WAV_REV_OVERCHARGE || rev === WAV_REV_FLEET) return WAV_X_H;
   return rev === WAV_REV_TALL || rev === WAV_REV_TARGET || rev === WAV_REV_STRICT ? WAV_TALL_H : WAV_WORLD_H;
 }
 

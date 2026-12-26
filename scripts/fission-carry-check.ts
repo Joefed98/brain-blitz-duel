@@ -77,8 +77,8 @@ section("Rooms deal burstRev 10 (was 9)");
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal burstRev 13 (bigger atoms,
 // a new play), so the deal and the help compare exactly with it; burstRev 9 stays proved below.
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14): the next two lines read burstRev 14.
-ok(generateBurst().burstRev === 17, "rooms deal burstRev 17");
-ok(LIVE_BANDS.burst.rev === 17 && roundMaxFor("burst") === 200, "LIVE_BANDS deals burstRev 17 (was 9); ROUND_MAX 200");
+ok(generateBurst().burstRev === 18, "rooms deal burstRev 18"); // The gameplay build, 22 Dec 2026 (was 17)
+ok(LIVE_BANDS.burst.rev === 18 && roundMaxFor("burst") === 200, "LIVE_BANDS deals burstRev 18 (was 9); ROUND_MAX 200"); // The gameplay build, 22 Dec 2026 (was 17)
 ok(burstWorldHFor(BURST_REV_CARRY) === BURST_TALL_H, "the 390 × 650 world");
 for (let n = 0; n < 4; n++) {
   const seed = spec.seedFor(n);

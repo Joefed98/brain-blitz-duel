@@ -16,7 +16,6 @@ import { DAILY_REF } from "@/lib/share/dailyShare";
 import { noteLinkArrival } from "@/lib/share/shareRef";
 import { sendChallengeFollowup } from "@/lib/duel/challengeApi";
 import { takeChallengeFollowup } from "@/lib/duel/challengeRecord";
-import { Dots, WaitingLine } from "@/components/duel/Dots";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { asyncAttempt, dailyBoard, dailyStatus, startDaily } from "@/lib/duel/asyncApi";
 import type { AsyncAttemptView } from "@/lib/duel/asyncRoom";
@@ -26,6 +25,7 @@ import {
   DAILY_ROUNDS,
   DAILY_TITLE,
   isDailyKind,
+  ukDayKey,
   type DailyBoardView,
   type DailyKind,
   type DailyState,
@@ -51,11 +51,13 @@ import { getStoredName, setStoredName } from "@/lib/duel/session";
 import { unlockAudio } from "@/lib/sound";
 import { APP_NAME } from "@/lib/brand";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { Button, Icon, Input, Segmented, SectionHeader, SkeletonPage, Panel } from "@/design/components";
+import { Button, Icon, Input, LoadingMark, Panel, SectionHeader, Segmented, SkeletonPage } from "@/design/components";
 import { TournamentArt } from "@/components/tournaments/TournamentArt";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { NameSuggestions } from "@/components/account/AccountParts";
 import { useAccount, useAccountName } from "@/lib/account/accountApi";
+import { initServerClock } from "@/lib/duel/clock";
+import { roundLoadsDone } from "@/lib/loadLane";
 import { dailyTopPlaceLine, useDailyTopPlace, type DailyTopPlace } from "@/lib/leaderboards/dailyPlace";
 
 /** The streak on these counted and freeze-covered days (the server's rule, no new freezes used). */
@@ -67,6 +69,8 @@ const dailyStreak = (played: string[], frozen: string[], today: string): number 
    before its first paint. Until one arrives the page's own loading skeleton shows. */
 const loadRun = () => import("@/components/async/AsyncRun");
 const loadResults = () => import("@/components/async/AsyncResults");
+/** After a run opens, before its results screen is fetched: the first game and its sounds are in by then. */
+const RESULTS_WARM_MS = 8000;
 const AsyncRun = lazy(() => loadRun().then((m) => ({ default: m.AsyncRun })));
 const AsyncResults = lazy(() => loadResults().then((m) => ({ default: m.AsyncResults })));
 function DailyLoading() {
@@ -114,8 +118,9 @@ function GatedDailyScreen() {
 type Day = "today" | "yesterday";
 type Mode =
   | { kind: "board" }
-  | { kind: "run"; roomId: string }
-  | { kind: "results"; roomId: string; view: AsyncAttemptView };
+  | { kind: "run"; roomId: string; day: string }
+  /** `day`: the Daily's own day, which is no longer today's once midnight has passed. */
+  | { kind: "results"; roomId: string; view: AsyncAttemptView; day: string };
 
 /** "Closes in 5h 12m" (UK midnight). */
 function closesIn(ms: number): string {
@@ -169,11 +174,26 @@ function DailyScreen() {
   const [mode, setMode] = useState<Mode>({ kind: "board" });
   // Speed fix F12: the round and results screens load once this page has been drawn (idle), not in the tap.
   useEffect(() => {
-    const warm = () => void Promise.all([loadRun(), loadResults()]).catch(() => undefined);
+    // The round alone: the results bring every game's art, and a Play tap would wait behind all of it (24 Dec 2026).
+    const warm = () => void loadRun().catch(() => undefined);
     const idle = (window as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
     if (idle) idle(warm, { timeout: 2000 });
     else window.setTimeout(warm, 800);
   }, []);
+  // The results screen: once a Daily is done (its card offers Results), else while a round is being played.
+  const resultsSoon = status?.puzzle.state === "done" || status?.arcade.state === "done" ? 0 : mode.kind === "run" ? RESULTS_WARM_MS : null;
+  useEffect(() => {
+    if (resultsSoon === null) return;
+    let live = true;
+    const timer = window.setTimeout(async () => {
+      await roundLoadsDone();
+      if (live) void loadResults().catch(() => undefined);
+    }, resultsSoon);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [resultsSoon]);
   /** Celebrations: the streak milestone today's first daily reached, shown on its results. */
   const streakReached = useRef<number | null>(null);
   const [streakShown, setStreakShown] = useState<number | null>(null);
@@ -208,8 +228,14 @@ function DailyScreen() {
     setEditingName(stored.trim() === "");
     const remembered = rememberedLook();
     setLook({ colour: remembered.colour ?? 0, icon: remembered.icon ?? null });
-    const id = window.setInterval(() => setNow(serverNow()), 30_000);
-    return () => window.clearInterval(id);
+    const tick = () => setNow(serverNow());
+    const id = window.setInterval(tick, 30_000);
+    // A phone that slept through midnight looks again as it wakes, not up to 30 s later.
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, []);
 
   // The Daily's first call failed (journeys fixes B2): say so, with Try again, instead of a skeleton for ever.
@@ -227,6 +253,18 @@ function DailyScreen() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  // The day closed with this page open: load the new day's Dailies, asked again each tick until they arrive.
+  const closesAt = status?.available ? status.closesAt : null;
+  useEffect(() => {
+    if (mode.kind === "board" && closesAt !== null && now >= closesAt) void refresh();
+  }, [mode.kind, closesAt, now, refresh]);
+  // The signal is back: load again without a tap (journeys audit B18, 24 Dec 2026).
+  useEffect(() => {
+    if (!statusFailed) return;
+    const again = () => void refresh();
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, [statusFailed, refresh]);
 
   useEffect(() => {
     if (!status?.available || mode.kind !== "board") return;
@@ -275,6 +313,9 @@ function DailyScreen() {
     }
     setBusy(true);
     setError(null);
+    // The round's screens, if this tap beat the idle load: fetched while the server starts the run, not after.
+    void loadRun().catch(() => undefined);
+    void initServerClock().catch(() => undefined);
     try {
       const started = await startDaily(kind, trimmed, look);
       if (!started.ok) {
@@ -284,22 +325,23 @@ function DailyScreen() {
         return;
       }
       setStoredName(trimmed);
+      const today = ukDayKey(serverNow());
       if (status) {
         // The streak on the account (badgesApi.ts): the server's days when it has answered (it wins), else this
         // device's; the server re-reads after the start so every screen shows the new streak.
         const known = dailyView?.source === "server" ? dailyView.days : readDailyRecord().days;
-        const firstToday = !known.includes(status.day);
-        noteDailyPlayed(status.day);
+        const firstToday = !known.includes(today);
+        noteDailyPlayed(today);
         const frozen = dailyView?.source === "server" ? dailyView.frozenDays : [];
         streakReached.current = firstToday
-          ? streakMilestone(dailyStreak([...known, status.day], frozen, status.day))
+          ? streakMilestone(dailyStreak([...known, today], frozen, today))
           : null;
         void refreshDailyRecord();
       }
       // Beta: a device's first daily after finishing a friend's challenge (challengeRecord.ts).
       const followup = takeChallengeFollowup("daily");
       if (followup) sendChallengeFollowup("daily", followup);
-      setMode({ kind: "run", roomId: started.roomId });
+      setMode({ kind: "run", roomId: started.roomId, day: today });
     } catch {
       setError("Can’t reach us. Try again.");
     } finally {
@@ -307,33 +349,39 @@ function DailyScreen() {
     }
   };
 
+  /** Reads the Daily already played. It never starts one: after midnight that would be the new day's. */
   const openResults = async () => {
+    const played = status?.[kind];
+    if (!status || played?.state !== "done" || !played.roomId) return void refresh();
     setBusy(true);
+    setError(null);
     try {
-      const started = await startDaily(kind, name.trim() || "Player", look);
-      if (!started.ok) return setError(started.message);
-      const view = await asyncAttempt(started.roomId);
-      if (view) setMode({ kind: "results", roomId: started.roomId, view });
+      const view = await asyncAttempt(played.roomId);
+      if (view) setMode({ kind: "results", roomId: played.roomId, view, day: status.day });
+      else setError("Can’t reach us. Try again.");
+    } catch {
+      setError("Can’t reach us. Try again.");
     } finally {
       setBusy(false);
     }
   };
 
+  const runDay = mode.kind === "run" ? mode.day : null;
   const finished = useCallback(
     (view: AsyncAttemptView) => {
-      if (status && view.finished) noteDailyFinished(status.day, kind, view.total);
+      if (runDay && view.finished) noteDailyFinished(runDay, kind, view.total);
       if (streakReached.current !== null) {
         setStreakShown(streakReached.current);
         streakReached.current = null;
       }
       setMode((current) =>
-        current.kind === "run" ? { kind: "results", roomId: current.roomId, view } : current,
+        current.kind === "run" ? { kind: "results", roomId: current.roomId, view, day: current.day } : current,
       );
       void refresh();
       // The results' place line comes from today's board, now open.
       void dailyBoard(kind, "today").then(setBoard, () => undefined);
     },
-    [status, kind, refresh],
+    [runDay, kind, refresh],
   );
 
   if (askTerms)
@@ -372,10 +420,11 @@ function DailyScreen() {
         roomId={mode.roomId}
         view={mode.view}
         title={DAILY_TITLE[kind]}
-        placeLine={topPlace?.rank ? dailyTopPlaceLine(topPlace.rank) : null}
+        // Cut short by midnight: the games not reached can't be played any more, so it says why they are 0.
+        placeLine={mode.view.finished ? (topPlace?.rank && mode.day === status?.day ? dailyTopPlaceLine(topPlace.rank) : null) : "Closed at midnight"}
         onBoard={openTop100}
         boardLabel="Leaderboard"
-        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} rounds={mode.view.rounds} streak={dailyView?.streak ?? 0} day={status?.day ?? null} variant="gold" /> : undefined}
+        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} rounds={mode.view.rounds} streak={dailyView?.streak ?? 0} day={mode.day} variant="gold" /> : undefined}
         grid
         streakLine={dailyStreakLine(dailyView?.streak ?? 0)}
         footer={<FeedbackLink small />}
@@ -427,9 +476,9 @@ function DailyScreen() {
       <PhoneShell skin="play">
         <div className="flex flex-1 flex-col gap-5">
           {header}
-          <h1 className="jz-rail-title jz-text-title">Daily challenge</h1>
+          <h1 className="jz-rail-title jz-text-title">The Daily</h1>
           <p className="jz-panel px-4 py-6 text-center text-sm text-muted-foreground">
-            The daily challenge is coming soon.
+            We couldn’t load today’s Daily. Try again in a minute.
           </p>
         </div>
       </PhoneShell>
@@ -443,8 +492,8 @@ function DailyScreen() {
       <div data-daily-screen className="dl-page">
         {header}
         <div className="dl-head">
-          <h1 className="dl-title">Daily challenge</h1>
-          <p className="dl-sub">Same games for everyone. One go each. New at midnight UK time.</p>
+          <h1 className="dl-title">The Daily</h1>
+          <p className="dl-sub">Same games for everyone. One go each: a round starts when you tap Ready. New at midnight UK time.</p>
         </div>
 
         <DailySegmented
@@ -511,7 +560,7 @@ function DailyScreen() {
                 disabled={busy}
                 onClick={() => void openResults()}
               >
-                {busy ? <Dots /> : "Your results"}
+                {busy ? <LoadingMark label="Loading" /> : "Your results"}
               </Button>
             ) : (
               <Button
@@ -523,7 +572,7 @@ function DailyScreen() {
                 onClick={() => void play()}
               >
                 {busy ? (
-                  <Dots className="bg-primary-foreground" />
+                  <LoadingMark label="Loading" />
                 ) : state.state === "continue" ? (
                   "Continue"
                 ) : (

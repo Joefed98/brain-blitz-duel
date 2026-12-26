@@ -1,12 +1,15 @@
 /**
  * Downhill's picture of the run on the answer reveal (display only; the gallery's reveal, #724): the whole course from
  * high above the start with the run's line in gold and each gate's mark (green made, red missed), in 3D when the 3D
- * engine draws the game (lib/three/games/downhill3d.ts paintDownhillReveal), else the same course drawn flat from above.
- * Under it the legend: gates, gold flags and the time against par. The stored breakdown follows in the reveal's own rows.
+ * engine draws the game (lib/three/games/downhill3d.ts paintDownhillReveal), else, and always for the long mountain, the
+ * same course drawn flat from above.
+ * Under it the legend: gates, gold flags and the time against par (downhillRev 2: the adjusted time, its two splits and
+ * this device's best at the level). The stored breakdown follows in the reveal's own rows.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { downhillGameFor, downhillClock, DH_GATES, DH_GOLD, type DownhillState } from "@/lib/arcade/downhill";
+import { downhillGameFor, downhillClock, downhillRace, downhillTime, downhillWorld, DH_GOLD, DOWNHILL_REV, type DownhillState } from "@/lib/arcade/downhill";
+import { downhillGap, downhillSplitGaps, readDownhillBest } from "@/lib/arcade/downhillBest";
 import { paintDownhillRevealFlat } from "@/lib/arcade/downhill.renderer";
 import { downhillDealOf, decodeDownhillRun } from "@/lib/duel/downhill";
 import { threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
@@ -21,14 +24,14 @@ interface Trace {
   line: [number, number][];
 }
 
-function traceRun(seed: number, raw: string, level: DownhillState["level"] | null): Trace | null {
+function traceRun(seed: number, raw: string, level: DownhillState["level"] | null, rev: number): Trace | null {
   let events;
   try {
     events = decodeDownhillRun(raw).events;
   } catch {
     return null;
   }
-  const game = downhillGameFor(level ?? null);
+  const game = downhillGameFor(level ?? null, rev);
   const at = new Map(events.map((e) => [e.t, e]));
   let s = game.init(seed);
   const line: [number, number][] = [[s.px / 256, s.py / 256]];
@@ -41,7 +44,7 @@ function traceRun(seed: number, raw: string, level: DownhillState["level"] | nul
 
 export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const deal = downhillDealOf(puzzle);
-  const trace = useMemo(() => (deal ? traceRun(deal.seed, myAnswer, deal.level ?? null) : null), [deal?.seed, deal?.level, myAnswer]);
+  const trace = useMemo(() => (deal ? traceRun(deal.seed, myAnswer, deal.level ?? null, deal.downhillRev) : null), [deal?.seed, deal?.level, deal?.downhillRev, myAnswer]);
   const box = useRef<HTMLDivElement>(null);
   const flat = useRef<HTMLCanvasElement>(null);
   const gl = useRef<HTMLCanvasElement>(null);
@@ -67,7 +70,8 @@ export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
       paintDownhillRevealFlat(ctx, trace.state, trace.line, w, h);
     };
     drawFlat();
-    if (threeViewWanted("downhill") && threeConditionsHold() && gl.current) {
+    // The long mountain (downhillRev 3) is a mile of 30 m piste: seen whole in 3D its gates are specks, so it stays the map.
+    if (trace.state.rev < DOWNHILL_REV && threeViewWanted("downhill") && threeConditionsHold() && gl.current) {
       const canvas = gl.current;
       void import("@/lib/three/games/downhill3d")
         .then((m) => m.paintDownhillReveal(canvas, trace.state, trace.line, { width: w, height: h }, ratio))
@@ -88,24 +92,35 @@ export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
 
   if (!trace) return null;
   const s = trace.state;
-  const time = s.ended === 1 ? `${downhillClock(s.endTick)} · par ${downhillClock(s.plan.par)}` : "Out of time";
+  const time = s.ended === 1 ? `${downhillClock(downhillTime(s))} · par ${downhillClock(s.plan.par)}` : "Out of time";
+  const race = downhillRace(s.rev);
+  const best = race ? readDownhillBest(s.level, s.rev) : null;
+  const splits = race ? downhillSplitGaps(s).map((gap, i) => `Split ${i + 1}: ${downhillClock(s.splits![i]!)} (${downhillGap(gap)})`) : [];
   const dot = (colour: string) => <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, background: colour, marginRight: 6 }} />;
   return (
     <div data-downhill-run-picture="" style={{ display: "flex", width: "100%", flexDirection: "column", gap: 10, fontFamily: "var(--jz-font)" }}>
-      <div ref={box} style={{ position: "relative", width: "100%", aspectRatio: `${ASPECT}`, maxHeight: "40svh", borderRadius: 12, overflow: "hidden", border: "1px solid var(--jz-line)" }}>
-        <canvas ref={flat} data-downhill-reveal-flat="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "hidden" : "visible" }} />
-        <canvas ref={gl} data-downhill-reveal-3d="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "visible" : "hidden" }} />
+      <div ref={box} role="img" aria-label="Your line down the course" style={{ position: "relative", width: "100%", aspectRatio: `${ASPECT}`, maxHeight: "40svh", borderRadius: 12, overflow: "hidden", border: "1px solid var(--jz-line)" }}>
+        <canvas ref={flat} aria-hidden="true" data-downhill-reveal-flat="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "hidden" : "visible" }} />
+        <canvas ref={gl} aria-hidden="true" data-downhill-reveal-3d="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "visible" : "hidden" }} />
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", rowGap: 4, fontSize: 14, fontWeight: 600, color: "var(--jz-text-2)", fontVariantNumeric: "tabular-nums" }}>
         <span>
           {dot("var(--jz-win)")}
-          {`${s.passed} of ${DH_GATES} gates`}
+          {`${s.passed} of ${s.plan.gates.length} gates`}
         </span>
-        <span>
-          {dot("var(--jz-gold)")}
-          {`${s.gold} of ${DH_GOLD} gold flags`}
-        </span>
+        {race ? (
+          s.missed > 0 && <span>{`${s.missed} missed, +${(s.missed * downhillWorld(s.rev).missTicks) / 60} s`}</span>
+        ) : (
+          <span>
+            {dot("var(--jz-gold)")}
+            {`${s.gold} of ${DH_GOLD} gold flags`}
+          </span>
+        )}
         <span>{time}</span>
+        {splits.map((line) => (
+          <span key={line}>{line}</span>
+        ))}
+        {best && <span>{`Your best against par: ${downhillGap(best.finish)}`}</span>}
       </div>
     </div>
   );

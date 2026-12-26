@@ -29,6 +29,8 @@
  * the game.
  */
 
+import { cupsFakeReach, cupsPlay, type CupsPlayRules } from "./attentionPlay/threeCups";
+
 export const CUPS_REV = 1;
 
 /** Before the first round. */
@@ -52,8 +54,8 @@ export const CUPS_FAKE_REACH = 40;
 export const CUPS_MAX = 5;
 export const CUPS_LOG_MAX = 200;
 
-/** One move: the cups in slots a and b swap places, or (fake 1) start to and go back. */
-export type CupsMove = [a: number, b: number, fake: 0 | 1];
+/** One move: the cups in slots a and b swap places, or (fake 1, and 2 on cupsRev 2's motion) start to and go back. */
+export type CupsMove = [a: number, b: number, fake: 0 | 1 | 2];
 
 export interface CupsRound {
   /** Cups on the table this round (3–5). */
@@ -76,6 +78,8 @@ export interface CupsPuzzleData {
   allowedErrors: number;
   /** Absent: Normal. */
   level?: "easy" | "hard" | "expert";
+  /** cupsRev 2 (attentionPlay/threeCups.ts): what the round is graded on. */
+  play?: CupsPlayRules;
 }
 
 export function isCupsPuzzle(puzzle: unknown): puzzle is CupsPuzzleData {
@@ -258,8 +262,11 @@ export function replayCups(puzzle: CupsPuzzleData, picks: readonly CupsPick[], n
   let start = CUPS_INTRO_MS;
   let live: CupsReplay["live"] | null = null;
   let outOfMisses = false;
+  // cupsRev 2 plays every shuffle, whatever has been missed.
+  const play = cupsPlay(puzzle);
+  const allowed = play ? Number.POSITIVE_INFINITY : puzzle.allowedErrors;
   for (let r = 0; r < puzzle.rounds.length; r++) {
-    if (wrong + missed > puzzle.allowedErrors) {
+    if (wrong + missed > allowed) {
       outOfMisses = true;
       break;
     }
@@ -269,7 +276,8 @@ export function replayCups(puzzle: CupsPuzzleData, picks: readonly CupsPick[], n
     const phaseAt = (t: number): CupsPhase =>
       t < start ? "result" : t < start + CUPS_SHOW_MS ? "show" : t < start + CUPS_SHOW_MS + CUPS_LOWER_MS ? "lower" : t < openMs ? "shuffle" : "pick";
     // Picks before the window, or at a slot not on the table, count for nothing.
-    while (i < picks.length && picks[i]!.t <= now && (picks[i]!.t < openMs || picks[i]!.slot >= round.cups)) {
+    // (The older stamp also drops a later shuffle's pick on a cup that only joins then; cupsRev 2 leaves it for its own.)
+    while (i < picks.length && picks[i]!.t <= now && (picks[i]!.t < openMs || (picks[i]!.slot >= round.cups && !(play && picks[i]!.t > closeMs)))) {
       stray++;
       i++;
     }
@@ -293,7 +301,7 @@ export function replayCups(puzzle: CupsPuzzleData, picks: readonly CupsPick[], n
     start = closeMs + CUPS_RESULT_MS;
   }
   // The last round's miss can run the misses out too.
-  if (!live && wrong + missed > puzzle.allowedErrors) outOfMisses = true;
+  if (!live && wrong + missed > allowed) outOfMisses = true;
   const complete = !outOfMisses && out.length === puzzle.rounds.length;
   const ended = complete || outOfMisses;
   const lastSettled = out[out.length - 1];
@@ -340,7 +348,7 @@ export function cupsPoses(round: CupsRound, ms: number): CupPose[] {
     for (let c = 0; c < round.cups; c++) poses[c] = { slot: slotOf[c]!, lift: 0 };
     const p = Math.min(1, (ms - m * round.swapMs) / round.swapMs);
     const ease = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);
-    const reach = fake ? (CUPS_FAKE_REACH / 100) * (p < 0.5 ? ease * 2 : (1 - ease) * 2) : ease;
+    const reach = fake === 2 ? cupsFakeReach(p) : fake ? (CUPS_FAKE_REACH / 100) * (p < 0.5 ? ease * 2 : (1 - ease) * 2) : ease;
     const arc = Math.sin(Math.PI * reach);
     poses[ca] = { slot: a + (b - a) * reach, lift: -arc };
     poses[cb] = { slot: b + (a - b) * reach, lift: arc };

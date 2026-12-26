@@ -6,10 +6,12 @@
  *
  * Each picture is a 96 × 64 SVG in the design tokens' colours, with the lever in words as its label.
  */
+import { BOMB_PLAY_LEVELS } from "@/lib/duel/attentionPlay/bombDefusal";
 import type { ReactElement, ReactNode } from "react";
 import type { Level } from "@/lib/levels/levels";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "@/lib/levels/speedLevels";
-import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS } from "@/lib/levels/attentionLevels.data";
+import { MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, TALLY_LEVELS } from "@/lib/levels/attentionLevels.data";
+import { SPOT_PLAY_LEVELS } from "@/lib/duel/attentionPlay/doubleTake";
 
 export interface LeverPictureProps {
   level: Level;
@@ -154,18 +156,12 @@ const eagleEye: LeverPicture = ({ level }) => {
   );
 };
 
-/** Double Take: the shapes in each picture, two panels stacked. */
+/** Double Take: the differences in each picture. */
 const doubleTake: LeverPicture = ({ level }) => {
-  const row = SPOT_LEVELS[level];
-  const n = row.cols * row.rows;
+  const n = SPOT_PLAY_LEVELS[level].differences;
   return (
-    <Frame label={`${n} shapes a picture`}>
-      <g transform="scale(1 0.48)">
-        <DotGrid n={n} cols={row.cols} r={4} />
-      </g>
-      <g transform={`translate(0 ${H * 0.52}) scale(1 0.48)`}>
-        <DotGrid n={n} cols={row.cols} r={4} gold={1} />
-      </g>
+    <Frame label={`${n} differences a picture`}>
+      <DotGrid n={n} cols={Math.ceil(Math.sqrt(n * 1.5))} r={6} gold={n} />
     </Frame>
   );
 };
@@ -199,7 +195,7 @@ const labyrinth: LeverPicture = ({ level }) => {
 
 /** Bomb Defusal: the clues on the card (lines) over the clock (the gold bar, out of two minutes). */
 const bomb: LeverPicture = ({ level }) => {
-  const row = BOMB_LEVELS[level];
+  const row = BOMB_PLAY_LEVELS[level];
   const clues = row.clues[0];
   const seconds = Math.round(row.timeLimitMs / 1000);
   const gap = (H - 14) / (clues + 1);

@@ -79,8 +79,6 @@ import { SWING_FX_V13, swingFxFor } from "../src/lib/arcade/arcadeFxGames.render
 import { ARCADE_REVEAL_RENDERERS, revealWorldH } from "../src/lib/arcade/revealRenderers";
 import { bandPoints } from "../src/lib/arcade/scoreBands";
 import { generateSwing, pinSwingPreAssault } from "../src/lib/duel/arcade.server";
-import { INTRO_SCORE } from "../src/lib/duel/introScore";
-import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { roundMaxFor } from "../src/lib/duel/roundMax";
 import { replaySwingRun } from "../src/lib/duel/swing";
 import { SWING_V9_BANK } from "../src/lib/duel/swingBankV9.server";
@@ -90,6 +88,7 @@ import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { Human } from "./arcade-skill-bands/human";
 import { randomBot } from "./arcade-skill-bands/bots/swing";
 import { swingCeiling, type SwingCeiling } from "./swing-x200-lib";
+import { SWING_V20_HELP } from "./arcade-standard-archive/swing-help"; // swingRev 21 (22 Dec 2026): the live help is the race's (swing-race-check)
 
 const FP = 256;
 const FULL = process.env.CHECKS_FULL === "1" || process.argv.includes("--full");
@@ -337,11 +336,11 @@ ok(best200 !== null, "a stored swingRev 13 run (an elite skill-band run) reaches
   // 15 since the swinging course (swing-rework-check), swingRev 17 since the sliding hooks (swing-slide-check: no gems
   // any more, so the line's features are its gates and streak);
   // swingRev 13's lines (gems, gates, ledges, combos, the collapsing ledge, par times, the skill pay) went with it.
-  ok(/up to \{max\}|\b200\b/.test(INTRO_SCORE.swing) && /pars/.test(INTRO_SCORE.swing) && /gates/i.test(INTRO_SCORE.swing), `the intro score line states the top and the features: "${INTRO_SCORE.swing}"`);
+  ok(/up to \{max\}|\b200\b/.test(SWING_V20_HELP.intro) && /pars/.test(SWING_V20_HELP.intro) && /gates/i.test(SWING_V20_HELP.intro), `the intro score line states the top and the features: "${SWING_V20_HELP.intro}"`);
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's swingRev 19, the ladder): rooms deal swingRev 19.
-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== 20\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 20 (a swingRev 13 to 18 one stays stopped)");
+  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_HERO\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 22, the stamp rooms deal (a swingRev 13 to 21 one stays stopped)");
   const art = readFileSync("src/lib/arcade/swing.renderer.ts", "utf8");
   ok(/PAR \$\{/.test(art) && /swingRunningSection/.test(art), "the art shows each section's par and its running clock");
 }

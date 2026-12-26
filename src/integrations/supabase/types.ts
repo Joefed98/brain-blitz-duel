@@ -497,6 +497,12 @@ export type Database = {
         }
         Relationships: []
       }
+      app_switches: {
+        Row: { name: string; is_on: boolean; updated_at: string }
+        Insert: { name: string; is_on: boolean; updated_at?: string }
+        Update: { name?: string; is_on?: boolean; updated_at?: string }
+        Relationships: []
+      }
       async_attempts: {
         Row: {
           colour: number | null
@@ -1587,6 +1593,7 @@ export type Database = {
           rematch_of: string | null
           result: Json | null
           settled_at: string | null
+          settling_at: string | null
           status: string
         }
         Insert: {
@@ -1615,6 +1622,7 @@ export type Database = {
           rematch_of?: string | null
           result?: Json | null
           settled_at?: string | null
+          settling_at?: string | null
           status?: string
         }
         Update: {
@@ -1643,6 +1651,7 @@ export type Database = {
           rematch_of?: string | null
           result?: Json | null
           settled_at?: string | null
+          settling_at?: string | null
           status?: string
         }
         Relationships: []
@@ -1716,6 +1725,7 @@ export type Database = {
       mm_queue: {
         Row: {
           choice: string
+          claimed_at: string | null
           format: string
           joined_at: string
           match_id: string | null
@@ -1725,6 +1735,7 @@ export type Database = {
         }
         Insert: {
           choice: string
+          claimed_at?: string | null
           format: string
           joined_at?: string
           match_id?: string | null
@@ -1734,6 +1745,7 @@ export type Database = {
         }
         Update: {
           choice?: string
+          claimed_at?: string | null
           format?: string
           joined_at?: string
           match_id?: string | null
@@ -2328,6 +2340,12 @@ export type Database = {
         Update: { season_id?: string, title_id?: string, unlocked_at?: string, user_id?: string }
         Relationships: []
       }
+      owed_rewards: {
+        Row: { created_at: string; key: string; kind: string; user_id: string; what: Json }
+        Insert: { created_at?: string; key: string; kind: string; user_id: string; what: Json }
+        Update: { created_at?: string; key?: string; kind?: string; user_id?: string; what?: Json }
+        Relationships: []
+      }
       pass_weeks: {
         Row: { created_at: string; easy: string; hard: string; medium: string; week_start: string }
         Insert: { created_at?: string; easy: string; hard: string; medium: string; week_start: string }
@@ -2580,6 +2598,7 @@ export type Database = {
           id: string
           kind: string
           level: string
+          paid_at: string | null
           pick: string
           starts_at: string
           status: string
@@ -2596,6 +2615,7 @@ export type Database = {
           id: string
           kind: string
           level?: string
+          paid_at?: string | null
           pick: string
           starts_at: string
           status?: string
@@ -2612,6 +2632,7 @@ export type Database = {
           id?: string
           kind?: string
           level?: string
+          paid_at?: string | null
           pick?: string
           starts_at?: string
           status?: string
@@ -2990,6 +3011,19 @@ export type Database = {
       retired_game_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       game_retirement_sync: { Args: { p_retired: string[]; p_star_total: number }; Returns: boolean }
       brain_profile_refresh: { Args: { p_families?: Json | null }; Returns: Json }
+      event_feed: {
+        Args: {
+          p_viewer: string
+          p_now: string
+          p_since: string
+          p_day: string
+          p_week: string
+          p_events: string[]
+          p_rated_all: boolean
+          p_tournaments_all: boolean
+        }
+        Returns: Json
+      }
       rival_blocked: { Args: { p_viewer: string; p_players: string[] }; Returns: string[] }
       daily_friend_nudge: { Args: { p_viewer: string; p_kind: string; p_day: string }; Returns: { player_id: string; username: string; total: number }[] }
       economy_public_cards: {
@@ -3023,6 +3057,21 @@ export type Database = {
       pass_note_level: {
         Args: { p_epoch: number; p_level: number; p_season: string; p_seen: boolean; p_user_id: string }
         Returns: number | null
+      }
+      owe_reward: { Args: { p_key: string; p_kind: string; p_user_id: string; p_what: Json }; Returns: boolean }
+      owed_reward_paid: { Args: { p_key: string; p_kind: string; p_user_id: string }; Returns: boolean }
+      pass_claim_reward: {
+        Args: {
+          p_epoch: number
+          p_key: string
+          p_level: number
+          p_reason: string
+          p_reward: Json
+          p_season: string
+          p_track: string
+          p_user_id: string
+        }
+        Returns: Json
       }
       pass_record_claim: {
         Args: { p_epoch: number; p_level: number; p_reward: Json; p_season: string; p_track: string; p_user_id: string }
@@ -3063,6 +3112,7 @@ export type Database = {
       disband_stale_room: { Args: { p_room_id: string }; Returns: boolean }
       mm_purge_practice_deals: { Args: Record<PropertyKey, never>; Returns: number }
       mm_is_tester: { Args: { p_user_id: string }; Returns: boolean }
+      mm_claim_settle: { Args: { p_finished_at: string; p_lease_seconds: number; p_match: string }; Returns: string | null }
       mm_queue_claim: {
         Args: { p_choice: string; p_format: string; p_match: string; p_users: string[] }
         Returns: boolean
@@ -3218,7 +3268,15 @@ export type Database = {
       friends_profile: { Args: { p_viewer: string; p_target: string }; Returns: Json }
       moderation_status: { Args: { p_user_id: string }; Returns: Json }
       practice_claim_deal: { Args: { p_deal_key: string; p_answer_key: string }; Returns: string }
+      practice_store_play: { Args: { p_deal_key: string; p_play: Json }; Returns: Json }
+      practice_keep_challenges: { Args: { p_play_id: number; p_challenges: Json }; Returns: undefined }
+      practice_play_outcome: { Args: { p_play_id: number }; Returns: Json }
       ops_watch: { Args: { p_expected: string[] }; Returns: Json }
+      async_attempts_behind: { Args: { p_room_id: string }; Returns: string[] }
+      async_room_repair: {
+        Args: { p_room_id: string; p_public: Json; p_round_order: Json; p_private: Json }
+        Returns: string
+      }
       async_room_account_ids: { Args: { p_room_id: string }; Returns: string[] }
       purge_rate_limit_hits: { Args: Record<PropertyKey, never>; Returns: number }
       moderation_ack: { Args: { p_user_id: string; p_kind: string; p_detail?: Json | null }; Returns: boolean }
@@ -3289,6 +3347,10 @@ export type Database = {
         Returns: string
       }
       username_status: { Args: { p_user_id: string; p_username: string }; Returns: string }
+      play_again_with_winner: {
+        Args: { p_entry: Json; p_host_id: string; p_room_id: string }
+        Returns: boolean
+      }
       restart_duel_room: {
         Args: { p_host_id: string; p_room_id: string }
         Returns: boolean
@@ -3311,6 +3373,7 @@ export type Database = {
       tournament_enter: { Args: { p_event: string; p_user_id: string; p_entry: string; p_coins: number }; Returns: Json }
       tournament_cancel: { Args: { p_event: string; p_reason: string }; Returns: Json }
       tournament_remind: { Args: { p_event: string; p_user_id: string; p_on: boolean }; Returns: boolean }
+      tournament_mark_paid: { Args: { p_event: string }; Returns: boolean }
       tournament_mark_reminded: { Args: { p_event: string; p_users: string[] }; Returns: number }
       tournament_arena_join: { Args: { p_event: string; p_user_id: string; p_rating: number }; Returns: string }
       tournament_arena_leave: { Args: { p_event: string; p_user_id: string }; Returns: undefined }

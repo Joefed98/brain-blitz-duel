@@ -1,4 +1,4 @@
-/** Home Run round plumbing (homerunRev 1 to 7): the server replays with the STORED seed and revision and keeps its own score. */
+/** Home Run round plumbing (homerunRev 1 to 8): the server replays with the STORED seed and revision and keeps its own score. */
 
 import {
   homerunCheckpoint,
@@ -38,8 +38,8 @@ const runsV5 = new Map<string, ReturnType<typeof runFor>>();
 function runV5(level?: string | null, rev: number = HOMERUN_REV_5) {
   const l = hrLevelOf(level);
   // D6: homerunRev 6's level rounds replay on D6's levels (their own settings); rev 5's on the levels before; homerunRev 7
-  // (the Dec 2026 comeback) on its own levels at every level, Normal included.
-  const v = rev >= 7 ? 7 : rev >= 6 && l !== "normal" ? 6 : HOMERUN_REV_5;
+  // (the Dec 2026 comeback) on its own levels at every level, Normal included; homerunRev 8 on its own likewise.
+  const v = rev >= 9 ? 9 : rev >= 8 ? 8 : rev >= 7 ? 7 : rev >= 6 && l !== "normal" ? 6 : HOMERUN_REV_5;
   const key = `${l}:${v}`;
   let r = runsV5.get(key);
   if (!r) {
@@ -69,6 +69,12 @@ export interface HomerunResult extends FlatReplay<HomerunState, HomerunCheckpoin
 
 export const encodeHomerunRun = run.encode;
 export const decodeHomerunRun = run.decode;
+
+/** homerunRev 8's counts that no longer score (home runs, lit-gap hits, balls taken): stored for the practice challenges. */
+export function homerunCounts(state: HomerunState): { homers: number; gapHits: number; taken: number } {
+  const inn = state.inn;
+  return { homers: inn ? inn.hits.filter((h) => h.out === HR5_HOMER).length : 0, gapHits: inn?.gaps ?? 0, taken: inn?.eye ?? 0 };
+}
 
 /**
  * The single place a Home Run score is worked out (each stored revision on its own game: 5 at the stored level, 4, 3,

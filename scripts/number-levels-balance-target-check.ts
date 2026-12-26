@@ -34,6 +34,10 @@ import { gameLevelSettings, levelsOf, withGameLevels } from "../src/lib/levels/g
 import { MAX_ROUND_CLOCK_MS, puzzleLevel, type Level } from "../src/lib/levels/levels";
 import { pinPreNumberOverhaul } from "../src/lib/duel/numberOverhaul";
 import type { BalancePuzzleData, PuzzleData, TargetNumberPuzzleData } from "../src/lib/duel/types";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 let failures = 0;
 let passes = 0;
@@ -297,14 +301,16 @@ for (const level of LEVELS3) {
 {
   const { balanceGoalLine } = await import("../src/puzzles/balance");
   const { frameGoal } = await import("../src/components/duel/GameFrame");
-  ok(frameGoal("balance") === "Balance each of the four scales", `Counterweight: the game's own goal line names four scales (${frameGoal("balance")})`);
+  // Changed with Joe's approval, 22 Dec 2026 (the shared tray): the game's own line names the tray, and a four-scale deal keeps it.
+  const own = "Balance all the scales from one shared tray";
+  ok(frameGoal("balance") === own, `Counterweight: the game's own goal line names the shared tray (${frameGoal("balance")})`);
   for (const level of ["easy", "normal", "hard", "expert"] as const) {
     for (const seed of [1, 2, 3]) {
       const p = deal("balance", seed, level) as PuzzleData & { scales: unknown[] };
       const n = p.scales.length;
       const shown = balanceGoalLine(n) ?? frameGoal("balance");
       const word = ["", "one", "two", "three", "four", "five", "six"][n];
-      ok(shown.includes(`${word} scales`) || (n === 1 && shown === "Balance the scale"), `Counterweight ${level} ${seed}: the goal line names ${n} scales ("${shown}")`);
+      ok(shown.includes(`${word} scales`) || (n === 1 && shown === "Balance the scale") || (n === 4 && shown === own), `Counterweight ${level} ${seed}: the goal line names ${n} scales ("${shown}")`);
     }
   }
 }

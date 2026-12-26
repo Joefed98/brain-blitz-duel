@@ -63,9 +63,11 @@ for (const type of RETRO_SUMMARY_TYPES) {
       check(value("Perfect") === String(f["perfect"]), `beat: Perfect is the sim's count`);
       check(value("Missed") === String(f["misses"]), `beat: Missed is the sim's count`);
     }
-    if (type === "snake") check(value("Stars eaten") === String(f["eaten"]) && value("Comet length") === String(f.body?.length), `snake: stars and length are the sim's`);
+    if (type === "snake") check(value("Stars eaten") === String(f["eaten"]) && (f["lp"] ? value("Stars circled") === String((f["lp"] as { enclosed: number }).enclosed) : value("Comet length") === String(f.body?.length)), `snake: stars and circled stars (the length before snakeRev 18) are the sim's`);
     if (type === "blockfall") check(value("Lines") === String(f["lines"]), `blockfall: Lines is the sim's count`);
-    if (type === "breaker") check(value("Bricks broken")?.startsWith(String(f.bricks!.filter((hp) => hp <= 0).length)), `breaker: bricks broken from the wall as left`);
+    // brkRev 16 (22 Dec 2026): the wall has gaps from the start, which were never bricks.
+    const gaps = (state: { bricks?: number[] }) => state.bricks!.filter((hp) => hp <= 0).length;
+    if (type === "breaker") check(value("Bricks broken")?.startsWith(`${gaps(f) - gaps(stepper.init())} of `), `breaker: bricks broken from the wall as left`);
     check(JSON.stringify(retroRunSummary(run.puzzle, run.answer)?.stats) === JSON.stringify(s.stats), `${type}: the same summary twice`);
     // 3.
     check(s.picture === retroSummaryHasPicture(type), `${type}: the picture flag`);

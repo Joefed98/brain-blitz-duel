@@ -153,8 +153,18 @@ export function fillominoDeductions(size: number) {
 }
 
 /** Counts solutions up to `limit`. `givens`: one per square, 0 = blank. */
-export function solveFillomino(size: number, givens: readonly number[], limit = 2, budget = Infinity): FillominoSolveResult {
-  const { n, nbs, propagate } = fillominoDeductions(size);
+export function solveFillomino(
+  size: number,
+  givens: readonly number[],
+  limit = 2,
+  budget = Infinity,
+  /** The rules of deduction and the finished test (fillominoRev 4 adds its links to both, agreed/regionsSolve.ts). */
+  rules: { d: Pick<ReturnType<typeof fillominoDeductions>, "n" | "nbs" | "propagate">; finished: (vals: readonly number[]) => boolean } = {
+    d: fillominoDeductions(size),
+    finished: (vals) => fillominoSolvedGrid(size, vals),
+  },
+): FillominoSolveResult {
+  const { n, nbs, propagate } = rules.d;
   const res: FillominoSolveResult = { count: 0, solution: null, solutions: [], nodes: 0, branches: 0, exhausted: false };
   const ALL = (1 << (FILLOMINO_MAX_N + 1)) - 2; // bits 1…9
   const walk = (vals: number[], excl: Int32Array): void => {
@@ -191,7 +201,7 @@ export function solveFillomino(size: number, givens: readonly number[], limit = 
       if (pick >= 0) pv = 31 - Math.clz32(cand[pick]! & -cand[pick]!);
     }
     if (pick < 0) {
-      if (fillominoSolvedGrid(size, vals)) {
+      if (rules.finished(vals)) {
         res.count++;
         if (!res.solution) res.solution = [...vals];
         res.solutions.push([...vals]);

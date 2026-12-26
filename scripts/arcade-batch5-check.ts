@@ -284,7 +284,7 @@ if (want("rally")) {
   console.log(`  ${runs} tracking-bot runs: ${reached} reach 150; ${targets} targets struck, ${bounces} bumper bounces`);
   ok(reached > 0, "150 is reachable on rev 2 through the server replay");
   ok(targets > 0 && bounces > 0, "targets and the bumper come into play");
-  ok(new RegExp(`up to ${roundMaxFor("rally")}\\b`, "i").test(INTRO_SCORE.rally) && INTRO_SCORE.rally.includes("pink pads") && INTRO_SCORE.rally.includes("gold targets"), "Rally intro states gold hits, targets and its maximum (score bands)");
+  ok(new RegExp(`up to ${roundMaxFor("rally")}\\b`, "i").test(INTRO_SCORE.rally) && INTRO_SCORE.rally.includes("Finishes") && INTRO_SCORE.rally.includes("gold returns") && INTRO_SCORE.rally.includes("setups") && INTRO_SCORE.rally.includes("blue returns"), "Rally intro states finishes, gold returns, setups, blue returns and its maximum"); // rallyRev 17, 22 Dec 2026 (was "pink pads" and "gold targets")
 }
 
 /* ================================ 2d. Tempo ================================ */

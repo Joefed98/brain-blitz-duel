@@ -5,16 +5,15 @@
  * audit hook (window.__DUELZ_AUDIT_INPUT__, dev builds only), so every frame lands on the exact sim tick asked for. It
  * saves the signed gallery's moments (docs/mockups/joulz-games-gallery/chargebank/) at 375×667 and 390×844:
  *
- *  - the near-perfect bot's run of seed 301794028 (a win: nothing unbanked at the buzzer): `start`, `charging`,
- *    `warning` (two lights), `clutch` (a clutch bank), `win-clutch` (its last clutch, 0.35 s before the buzzer), then
- *    `win-moment`, `win-payoff` and `win-banked` on the presentation clock after the buzzer;
- *  - the weak bot's run of seed 1315925082: `wipe` (a surge takes its charge);
- *  - the near bot on seed 428011710, holding from its last surge to the buzzer (a loss): `loss-moment`, `loss-payoff`,
- *    `loss-banked`;
+ *  - bankRev 2 (22 Dec 2026), the steady player on the first Normal deal (a win): `start`, `real-first-light`,
+ *    `real-third-light`, `clutch`, `false-first-light`, `false-third-light`, `false-over`, `win-clutch` (its last clutch),
+ *    then `win-moment`, `win-payoff` and `win-banked` on the presentation clock after the buzzer;
+ *  - the weak bot on the second deal: `wipe` (a surge takes its charge);
+ *  - the third deal held from its last deposit but one to the buzzer (a loss): `loss-moment`, `loss-payoff`, `loss-banked`;
  *  - the reveals of the win and of the weak run (`reveal-win`, `reveal-loss`), and the intro still (`intro`).
  *
  * It also proves the two thumbs first (real multi-touch through CDP on the live stage, real clock): a CHARGE finger
- * held while BANK lands queues both and deposits; BANK held while CHARGE lands counts the tap. "two thumbs: PASS".
+ * held while BANK lands deposits; BANK held while CHARGE lands counts the press. "two thumbs: PASS".
  *
  * Files: `<moment>-<w>x<h>.png`.
  *
@@ -23,10 +22,12 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
-import { cbInit, cbPhase, cbStep, type CbState } from "../../src/lib/arcade/chargebank";
+import { cbPhase, type CbState } from "../../src/lib/arcade/chargebank";
+import { cb2Init, cb2Step } from "../../src/lib/arcade/chargebank2";
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
-import { chargebankBotEvents } from "../chargebank-bots";
-import { ev, phoneRun } from "../chargebank-lib";
+import { ev } from "../chargebank-lib";
+import { CHARGEBANK2_DEALS } from "../../src/lib/duel/chargebank2Deal.server";
+import { bot2Events, phoneRun2, steadyEvents } from "../chargebank2-lib";
 
 const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const OUT = resolve(arg("out") ?? "screenshots/joulz-games-dec-2026/chargebank");
@@ -127,45 +128,49 @@ const origin = `http://127.0.0.1:${typeof address === "object" && address ? addr
 
 /* ================================ The runs and their moments (worked out in Node on the real sim) ================================ */
 
-const WIN_SEED = 301794028;
-const WIPE_SEED = 1315925082;
-const LOSS_SEED = 428011710;
-const winEvents = chargebankBotEvents(WIN_SEED, "normal", "near");
-const wipeEvents = chargebankBotEvents(WIPE_SEED, "normal", "weak");
-/** The loss: the near bot's run up to just after its last surge, then CHARGE hammered to the buzzer and never banked. */
+const WIN_SEED = CHARGEBANK2_DEALS.normal[0]!;
+const WIPE_SEED = CHARGEBANK2_DEALS.normal[1]!;
+const LOSS_SEED = CHARGEBANK2_DEALS.normal[2]!;
+const winEvents = steadyEvents(WIN_SEED, "normal");
+const wipeEvents = bot2Events(WIPE_SEED, "normal", "weak");
+/** The loss: the steady run up to its last deposit but one, then charging to the buzzer and never banking again. */
 const lossEvents: ArcadeInputEvent[] = (() => {
-  const s = cbInit(LOSS_SEED);
-  const last = s.cycles.filter((c) => c.surge && c.end < 3600).at(-1)!;
-  const cut = last.end + 34;
-  const out = chargebankBotEvents(LOSS_SEED, "normal", "near").filter((e) => e.t <= cut);
-  for (let t = cut + 6; t <= 3600; t += 6) out.push(ev(t, 1));
-  return out;
+  const all = steadyEvents(LOSS_SEED, "normal");
+  const banks = all.filter((e) => e.k === 2);
+  return all.filter((e) => e.k !== 2 || e.t <= banks[banks.length - 2]!.t);
 })();
-const winRun = phoneRun(WIN_SEED, "normal", winEvents);
-const wipeRun = phoneRun(WIPE_SEED, "normal", wipeEvents);
-const lossRun = phoneRun(LOSS_SEED, "normal", lossEvents);
-console.log(`win run: ${winRun.result.score} (unbanked ${winRun.live.lostEnd}); wipe run: ${wipeRun.result.score} (${wipeRun.live.wipes} wipe); loss run: ${lossRun.result.score} (unbanked ${lossRun.live.lostEnd})`);
+const winRun = phoneRun2(WIN_SEED, "normal", winEvents);
+const wipeRun = phoneRun2(WIPE_SEED, "normal", wipeEvents);
+const lossRun = phoneRun2(LOSS_SEED, "normal", lossEvents);
+console.log(`win run: ${winRun.result.score} (unbanked ${winRun.live.lostEnd}); wipe run: ${wipeRun.result.score} (${wipeRun.live.wipes} wipes); loss run: ${lossRun.result.score} (unbanked ${lossRun.live.lostEnd})`);
 
 /** The first tick (after `from`) at which `test` holds on the run's states. */
 function tickWhere(seed: number, events: readonly ArcadeInputEvent[], test: (s: CbState, prev: CbState) => boolean, from = 1): number {
   const by = new Map(events.map((e) => [e.t, e]));
-  let s = cbInit(seed);
+  let s = cb2Init(seed);
   for (let t = 1; t <= 3600; t++) {
     const prev = s;
-    s = cbStep(s, by.get(t) ?? null);
+    s = cb2Step(s, by.get(t) ?? null);
     if (t >= from && test(s, prev)) return t;
   }
   throw new Error("no such tick");
 }
 const phaseOf = (s: CbState) => cbPhase(s.cycles, s.ci, s.tick);
+const lit = (n: number, surge: boolean, from: number) => tickWhere(WIN_SEED, winEvents, (s) => phaseOf(s).lit === n && s.cycles[s.ci]!.surge === surge && s.charge > 2000, from);
 const lastClutch = tickWhere(WIN_SEED, winEvents, (s, p) => s.clutches > p.clutches && s.tick > 3400);
-const PLAY: [string, number][] = [
-  ["start", 90],
-  ["charging", tickWhere(WIN_SEED, winEvents, (s) => phaseOf(s).lit === 0 && !phaseOf(s).surge && s.charge > 5500 && s.held > 200, 380) ],
-  ["warning", tickWhere(WIN_SEED, winEvents, (s) => phaseOf(s).lit === 2 && s.charge > 6000, 380) + 8],
-  ["clutch", tickWhere(WIN_SEED, winEvents, (s, p) => s.clutches > p.clutches, 380) + 6],
-  ["win-clutch", lastClutch + 8],
-];
+const falseThird = lit(3, false, 380);
+const PLAY: [string, number][] = (
+  [
+    ["start", 40],
+    ["real-first-light", lit(1, true, 380) + 10],
+    ["real-third-light", lit(3, true, 380) + 6],
+    ["clutch", tickWhere(WIN_SEED, winEvents, (s, p) => s.clutches > p.clutches, 380) + 12],
+    ["false-first-light", lit(1, false, 380) + 10],
+    ["false-third-light", falseThird + 6],
+    ["false-over", tickWhere(WIN_SEED, winEvents, (s, p) => s.ci > p.ci && !p.cycles[p.ci]!.surge, falseThird) + 8],
+    ["win-clutch", lastClutch + 8],
+  ] as [string, number][]
+).sort((x, y) => x[1] - y[1]);
 const WIPE_AT = tickWhere(WIPE_SEED, wipeEvents, (s, p) => s.wipes > p.wipes) + 9;
 /** The finishes: ms on the presentation clock after the run ended. */
 const WIN: [string, number][] = [["win-moment", 300], ["win-payoff", 1150], ["win-banked", 1990]];
@@ -242,40 +247,37 @@ async function thumbs(w: number, h: number): Promise<boolean> {
   };
   const charge = await centre("[data-chargebank-pad=charge]");
   const bank = await centre("[data-chargebank-pad=bank]");
-  type Seen = { deposits: number; taps: number } | null;
+  type Seen = { deposits: number; taps: number; deadTaps: number; charge: number } | null;
   const read = async () => (await p.evaluate(() => (window as unknown as { __cbState: Seen }).__cbState))!;
   const cdp = await ctx.newCDPSession(p);
   const touch = (type: string, points: { x: number; y: number; id: number }[]) =>
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((q) => ({ x: q.x, y: q.y, id: q.id, radiusX: 8, radiusY: 8, force: 1 })) });
-  const payloads = async () => (await p.evaluate(() => (window as unknown as { __duelzPayloads: { k: number }[] }).__duelzPayloads.map((q) => q.k))) as number[];
-  for (let i = 0; i < 12; i++) {
+  // Press until something is held (a pulse has to be met), then wait out its pulse.
+  for (let i = 0; i < 60 && !((await read())?.charge > 0); i++) {
     await p.touchscreen.tap(charge.x, charge.y);
     await p.waitForTimeout(110);
   }
   const before = await read();
-  const n0 = (await payloads()).length;
   await touch("touchStart", [{ ...charge, id: 1 }]);
   await p.waitForTimeout(60);
   await touch("touchStart", [{ ...charge, id: 1 }, { ...bank, id: 2 }]);
   await p.waitForTimeout(150);
   const held = await read();
-  const seenA = (await payloads()).slice(n0);
   await touch("touchEnd", [{ ...charge, id: 1 }]);
   await p.waitForTimeout(40);
   await touch("touchEnd", []);
   await p.waitForTimeout(600);
-  const n1 = (await payloads()).length;
   await touch("touchStart", [{ ...bank, id: 3 }]);
   await p.waitForTimeout(60);
   await touch("touchStart", [{ ...bank, id: 3 }, { ...charge, id: 4 }]);
   await p.waitForTimeout(150);
   const after = await read();
-  const seenB = (await payloads()).slice(n1);
   await touch("touchEnd", [{ ...bank, id: 3 }]);
   await touch("touchEnd", []);
-  const okA = seenA.join(",") === "1,2" && held.deposits === before.deposits + 1;
-  const okB = seenB.join(",") === "2,1" && after.taps > held.taps;
-  console.log(`${w}x${h} two thumbs: ${okA && okB ? "PASS" : "FAIL"} (CHARGE held + BANK: payloads ${seenA.join(",")}, deposits ${before.deposits}→${held.deposits}; BANK held + CHARGE: payloads ${seenB.join(",")}, taps ${held.taps}→${after.taps})`);
+  const presses = (s: NonNullable<Seen>) => s.taps + s.deadTaps;
+  const okA = held.deposits === before.deposits + 1;
+  const okB = after.deposits === held.deposits && presses(after) > presses(held);
+  console.log(`${w}x${h} two thumbs: ${okA && okB ? "PASS" : "FAIL"} (CHARGE held + BANK: deposits ${before.deposits}→${held.deposits}; BANK held + CHARGE: presses ${presses(held)}→${presses(after)})`);
   await ctx.close();
   return okA && okB;
 }

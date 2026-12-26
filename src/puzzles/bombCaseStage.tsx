@@ -219,7 +219,10 @@ export function CaseReveal({
   order,
   defused,
   time,
+  panelAfter,
 }: {
+  /** bombVersion 4: the panel once these steps are done (older bombs never change). */
+  panelAfter?: (done: BombAction[]) => { wires: WireColour[]; switchPosition: BombSwitch };
   wires: WireColour[];
   buttons: BombButton[];
   switchPosition: BombSwitch;
@@ -232,9 +235,11 @@ export function CaseReveal({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Its own width, not the drawn one: the reveal scales this case to fit, and a width read off the scaled box would
+    // change the case, which would be fitted again, for ever.
     const read = () =>
       setWidth((w) => {
-        const next = Math.max(260, Math.min(420, Math.floor(el.getBoundingClientRect().width)));
+        const next = Math.max(260, Math.min(420, el.clientWidth));
         return Math.abs(next - w) < 1 ? w : next;
       });
     read();
@@ -250,6 +255,7 @@ export function CaseReveal({
   }, [shown, order.length]);
   const height = Math.round(Math.min(360, width * 0.86));
   const done = order.slice(0, shown);
+  const panel = panelAfter?.(done) ?? { wires, switchPosition };
   return (
     <div
       ref={ref}
@@ -258,9 +264,9 @@ export function CaseReveal({
       style={{ width: "100%", display: "flex", justifyContent: "center", margin: "4px 0 10px" }}
     >
       <BombCase
-        wires={wires}
+        wires={panel.wires}
         buttons={buttons}
-        switchPosition={switchPosition}
+        switchPosition={panel.switchPosition}
         cut={done.filter((a) => a[0] === "w").map((a) => Number.parseInt(a.slice(1), 10))}
         pressed={done.filter((a) => a[0] === "b").map((a) => a.slice(1) as "A" | "B")}
         numbers={done}

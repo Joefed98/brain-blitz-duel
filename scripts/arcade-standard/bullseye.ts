@@ -1,4 +1,7 @@
 /**
+ * bullRev 11 (22 Dec 2026, the agreed gameplay) is the dealt stamp (scripts/sports-gameplay/bullseye.ts); everything below
+ * about bullRev 10 and 9 is still asserted on them. What it said:
+ *
  * arcade-standard-check's entry for `bullseye` (Flightpath). Since 18 Dec 2026 the standard revision is the comeback,
  * bullRev 10 (archery, docs/arcade-standard/bullseye.md "bullRev 10"): perfect runs are the oracle's twelve Xs through
  * every hoop on dealt seeds at every level, through the server's grade; Arrow total on a straight line, full at 108 of
@@ -12,15 +15,16 @@
  */
 import { bullseyeDeadDarts, bullseyeGameFor, bullseyeStdParts, BULLSEYE_REV_EXPAND, BULLSEYE_REV_STD, BULLSEYE_V9_FULL_AT, type BullseyeState } from "../../src/lib/arcade/bullseye";
 import { bullseyeBestRun } from "../bullseye-best-run";
-import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { caseEntry, type StdCase, type StdEntry } from "./entry";
 import {
   FP_ARROWS, FP_CALM_EACH, FP_CALM_MAX, FP_CORE_FULL, FP_CORE_MAX, FP_HOOP_EACH, FP_HOOP_MAX, FP_LEVEL_NAMES, FP_X_EACH, FP_X_MAX, flightGame,
-  fpInit, fpStdParts, type FpArrow, type FpState,
+  fpInit, fpStdParts, FP_STD_SPEC, type FpArrow, type FpState,
 } from "../../src/lib/arcade/flight10";
 import { FLIGHT_V10_DEAL } from "../../src/lib/duel/flightDealV10.server";
 import { flight10ProofRun } from "../flight10-deal";
 import { flight10OracleRun } from "../flight10-oracle";
+import { proof } from "../sports-gameplay/bullseye";
+import { gameplayEntry } from "../sports-gameplay/entry";
 
 const game = bullseyeGameFor(BULLSEYE_REV_STD);
 const SEED = 4242;
@@ -57,7 +61,7 @@ export const stdCase: StdCase = {
 };
 
 /** bullRev 9's entry (stored rounds), run whole inside bullRev 10's `extra`. */
-const v9 = caseEntry("bullseye", { ...ARCADE_STANDARD.bullseye.spec!, rev: BULLSEYE_REV_STD }, bullseyeStdParts, stdCase);
+const v9 = caseEntry("bullseye", { ...FP_STD_SPEC, rev: BULLSEYE_REV_STD }, bullseyeStdParts, stdCase);
 
 /* bullRev 10 (the comeback). */
 const a10 = (over: Partial<FpArrow>): FpArrow => ({ ring: 9, x10: 0, hoopOn: 0, hoop: 0, lx: 0, ly: 0, drawV: 1024, gust: 0, ...over });
@@ -80,13 +84,13 @@ function coreOnly(v: number): FpState {
   }));
 }
 
-export const entry: StdEntry = {
+const before: StdEntry = {
   type: "bullseye",
   field: "bullRev",
   rev: 10,
   before: 9,
-  parts: ARCADE_STANDARD.bullseye.spec!.parts,
-  spec: ARCADE_STANDARD.bullseye.spec!,
+  parts: FP_STD_SPEC.parts,
+  spec: FP_STD_SPEC,
   liveSpec: true,
   perfect: () =>
     FP_LEVEL_NAMES.flatMap((level) =>
@@ -125,3 +129,5 @@ export const entry: StdEntry = {
     await stdCase.extra!(ok);
   },
 };
+
+export const entry: StdEntry = gameplayEntry(proof, before);

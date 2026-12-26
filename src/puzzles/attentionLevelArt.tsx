@@ -9,7 +9,7 @@
  */
 
 /** Labyrinth's keys in the board's SVG: a key at each cell (ringed once taken) and a lock on the exit until all are taken. */
-export function MazeKeysLayer({ keys, taken, exit, cols, k = 1 }: { keys: readonly number[]; taken: readonly number[]; exit: number; cols: number; k?: number }) {
+export function MazeKeysLayer({ keys, taken, exit, cols, k = 1, count = false }: { keys: readonly number[]; taken: readonly number[]; exit: number; cols: number; k?: number; /** mazeRev 8: the keys taken of those needed, beside the exit. */ count?: boolean }) {
   const cx = (cell: number) => (cell % cols) + 0.5;
   const cy = (cell: number) => (Math.floor(cell / cols) + 0.5) * k;
   const locked = keys.some((c) => !taken.includes(c));
@@ -63,6 +63,11 @@ export function MazeKeysLayer({ keys, taken, exit, cols, k = 1 }: { keys: readon
             strokeWidth={0.06}
           />
         </g>
+      ) : null}
+      {count ? (
+        <text x={cx(exit) + (exit % cols > cols / 2 ? -0.6 : 0.6)} y={cy(exit)} dominantBaseline="central" textAnchor={exit % cols > cols / 2 ? "end" : "start"} fontSize={0.8} fontWeight={800} fill="var(--jz-gold)" stroke="var(--jz-bg)" strokeWidth={0.2} paintOrder="stroke" data-maze-keys-count="">
+          {keys.filter((c) => taken.includes(c)).length}/{keys.length}
+        </text>
       ) : null}
     </g>
   );

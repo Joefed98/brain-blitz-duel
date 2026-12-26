@@ -17,9 +17,13 @@
  * top), Coral Pop (its rock ledge), Roofbound (the runner and its crash shards), Grappler (the canopy, the darkness and
  * the streak meter), Spacewalk and Minefield (their success effects) reach the world's top; Blockzone's well glow (18)
  * and Thirteen's cards (15.6) leave too little to cut; and Free Cell, Summit and Five Hands drag a card wherever the
- * pointer goes. Never measured, as play reaches the top: Hover,
+ * pointer goes. Pinball had a band of
+ * 20 on pinRev 10, whose counts sat over the table; pinRev 12's taller table starts at the world's top (its arch is at
+ * 10), so nothing is cut (22 Dec 2026). Never measured, as play reaches the top: Hover,
  * Wavefront, Orbit, Rainbow Bridge, Moon Climb and Ball Tracker's marble queue; High Rise's crane cable runs to the top,
  * Iron Wall's crosshair can go anywhere, and Fission's lives ships sit at the very top. Retired games are never played.
+ * Meteor (20) and Breaker (28) had bands until their signed December 2026 looks: those draw no HUD in the world and run
+ * their picture to its top edge, so a cut would trim the picture itself.
  */
 import type { PuzzleType } from "@/lib/duel/types";
 
@@ -37,24 +41,18 @@ export interface HudBand {
 export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // Each band: hud-bands-check's highest draw (lowest, for a foot band) on 28 Nov 2026, effects playing as on screen,
   // less 3 units because it draws a frame every half second, and never more than first measured from the constants.
-  // Meteor: a star's pop flies up to 23.9 (the board itself from SNAKE_BOARD_Y = 44).
-  snake: { top: 20, stamp: ["snakeRev", 17] },
-  // Breaker: the ball's glow and a brick's burst reach 31.1.
-  // brkRev 14 (Overcharge) draws brkRev 13's world exactly (the window is the DOM feel layer), so its band is 13's.
-  breaker: { top: 28, stamp: ["brkRev", 14] },
-  // Pinball: a bumper's glow reaches 23.1.
-  pinball: { top: 20, stamp: ["pinRev", 10] },
   // Gemstone: the foot only, where its goals panel moves to the side panel; the PAR SMASHED! banner comes down to 91.7
   // from the foot. Its top is reached by the success flash and particles.
-  matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 15] },
-  // Tilt: the empty table above the disc and under it, 190.2 from the foot. The highest draw is a text pop, "GATE OPEN!"
-  // at 121.4 (130 would cut its top), less 3 units; the success burst, which flies up to 78.8, is held inside the
-  // visible table (arcadeFx inset). Cut with the panels hidden too.
-  tilt: { top: 118, bottom: 175, hidden: true, stamp: ["tiltRev", 13] },
-  // Mahjong: a matched pair lifting to 42.3.
-  // mahjongRev 4 (Overcharge, stage 12 O4) draws mahjongRev 2's and 3's worlds exactly (the window is the DOM feel layer)
-  // and every level deals it, so its band is theirs.
-  mahjong: { top: 39, stamp: ["mahjongRev", 4] },
+  // The December 2026 look (24 Dec 2026) draws its gold frame down to 73.8 from the foot, its corner pieces 3 lower: 69.
+  matchup: { top: 0, bottom: 69, stamp: ["matchupRev", 16] },
+  // Tilt: the bench above the table (the December 2026 look, 24 Dec 2026). The table's far edge, tipped right up, is
+  // drawn to 15.6 from the top (hud-bands-check), less 3 units; the pad's shadow runs to 14 from the foot, so nothing is
+  // cut there. Cut with the panels hidden too. (tiltRev 13's band was 118 and 175, the bare oak round its disc.)
+  tilt: { top: 12, hidden: true, stamp: ["tiltRev", 15] },
+  // Mahjong: the signed table (24 Dec 2026) stands its back row 12.6 from the world's top, a picked tile's glow above it,
+  // so only the baize's edge is cut. The old table's band, 39, cut that row of tiles in half on a computer. (hud-bands-check
+  // can't see it: the signed table is painted as one full-width layer, which it takes for the backdrop.)
+  mahjong: { top: 4, stamp: ["mahjongRev", 6] },
 };
 
 /**

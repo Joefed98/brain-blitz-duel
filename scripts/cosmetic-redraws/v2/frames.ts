@@ -27,7 +27,4 @@ export const V2_FRAMES: Record<string, V2Frame> = {
   "frame.s1-charge": { twinkle: corners(3.6) },
   "frame.s1-spark": { twinkle: corners(3.2) },
   // Elite, Rare, Common: calm (no change).
-  "frame.obsidian": {},
-  "frame.silver": {},
-  "frame.bronze": {},
 };

@@ -1,7 +1,7 @@
 import { useLogicCounter } from "./useLogicCounter";
 /**
  * Box Six as Killer Sudoku (the Logic redesign, 14 Dec 2026; `sudokuRev 2`, src/lib/duel/killerSudoku.ts): the 6 × 6 grid
- * with 2 × 3 boxes, dashed cages with their sums on tabs, lit tiles. Display and input only; the rules, the deal and the
+ * with 2 × 3 boxes, outlined cages with their sums, the December 2026 signed look (docs/build-dec-2026). Display and input only; the rules, the deal and the
  * grading live in the shared module and the server. Older stamps (no cages) keep miniSudoku.tsx's board exactly.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
@@ -21,10 +21,12 @@ import {
 } from "@/lib/duel/killerSudoku";
 import { directionOf, useGameKeys } from "@/lib/desktop";
 import { gameFx } from "@/lib/fx/kit";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 
 import { soundCue, useSolveFx } from "./logicFx";
 import { RevealFacts } from "./logicReveal";
+import { KillerBox } from "./logicC/KillerBox";
+import { LookActions, LookButton, LookStage, useLookEnd } from "./logicC/LookStage";
 import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "@/polish-logic/killer.css";
 
@@ -34,10 +36,16 @@ const CHECK_SHOW_MS = 2_000;
 
 export type KillerTone = "given" | "entry" | "wrong" | "missed";
 
-/** The board's finish, drawn on it: the cages' sums turning gold one by one, or the wrong squares and broken cages in red. */
+/** The win (3.7 s): one cage triggers the next, its digits spring up gold and press back into the glowing page. */
+export const KILLER_WIN_MS = 3700;
+/** The loss (3.2 s): the reading light leaves the empty squares; the entered digits stay lit. */
+export const KILLER_LOSS_MS = 3200;
+export const killerRoundEnd = puzzleRoundEnd({ finishMs: { win: KILLER_WIN_MS, loss: KILLER_LOSS_MS }, Box: KillerBox });
+
+/** The board's finish, drawn on it: the cages turning gold one by one, or the light leaving the empty squares. */
 export type KillerFinish =
-  | { kind: "win"; reduced: boolean }
-  | { kind: "loss"; reduced: boolean; wrong: ReadonlySet<number>; broken: ReadonlySet<number>; answer?: readonly number[] | null }
+  | { kind: "win" }
+  | { kind: "loss"; wrong: ReadonlySet<number>; broken: ReadonlySet<number>; /** The reveal's own board: broken cages in red, no scene. */ marks?: boolean }
   | null;
 
 /* ------------------------------------------------------------------ cage outlines */
@@ -48,11 +56,11 @@ export function cageAnchor(cage: KillerCage): number {
 }
 
 /**
- * A cage's dashed outline, inset `d` (in hundredths of a square) inside its squares, in a 600 × 600 view: each square's
+ * A cage's outline, inset `dx` / `dy` (in hundredths of a square's width / height) inside its squares, in a 600 × 600 view: each square's
  * outer side is a segment, ended at the inset corner (convex), carried past the square's edge into the turn (concave) or
  * met halfway by its neighbour's (a straight run).
  */
-export function cageOutline(cells: readonly number[], d = 8.5): string {
+export function cageOutline(cells: readonly number[], dx = 6.4, dy = 6.4): string {
   const own = new Set(cells);
   const at = (r: number, c: number) => r >= 0 && c >= 0 && r < SUDOKU_COLS && c < SUDOKU_COLS && own.has(r * SUDOKU_COLS + c);
   const out: string[] = [];
@@ -63,21 +71,33 @@ export function cageOutline(cells: readonly number[], d = 8.5): string {
     const y0 = r * 100;
     const x1 = x0 + 100;
     const y1 = y0 + 100;
-    const end = (side: boolean, diag: boolean, edge: number, sign: number) => (!side ? edge + sign * d : diag ? edge - sign * d : edge);
-    if (!at(r - 1, c)) out.push(`M${end(at(r, c - 1), at(r - 1, c - 1), x0, 1)} ${y0 + d}H${end(at(r, c + 1), at(r - 1, c + 1), x1, -1)}`);
-    if (!at(r + 1, c)) out.push(`M${end(at(r, c - 1), at(r + 1, c - 1), x0, 1)} ${y1 - d}H${end(at(r, c + 1), at(r + 1, c + 1), x1, -1)}`);
-    if (!at(r, c - 1)) out.push(`M${x0 + d} ${end(at(r - 1, c), at(r - 1, c - 1), y0, 1)}V${end(at(r + 1, c), at(r + 1, c - 1), y1, -1)}`);
-    if (!at(r, c + 1)) out.push(`M${x1 - d} ${end(at(r - 1, c), at(r - 1, c + 1), y0, 1)}V${end(at(r + 1, c), at(r + 1, c + 1), y1, -1)}`);
+    const end = (side: boolean, diag: boolean, edge: number, sign: number, d: number) => (!side ? edge + sign * d : diag ? edge - sign * d : edge);
+    if (!at(r - 1, c)) out.push(`M${end(at(r, c - 1), at(r - 1, c - 1), x0, 1, dx)} ${y0 + dy}H${end(at(r, c + 1), at(r - 1, c + 1), x1, -1, dx)}`);
+    if (!at(r + 1, c)) out.push(`M${end(at(r, c - 1), at(r + 1, c - 1), x0, 1, dx)} ${y1 - dy}H${end(at(r, c + 1), at(r + 1, c + 1), x1, -1, dx)}`);
+    if (!at(r, c - 1)) out.push(`M${x0 + dx} ${end(at(r - 1, c), at(r - 1, c - 1), y0, 1, dy)}V${end(at(r + 1, c), at(r + 1, c - 1), y1, -1, dy)}`);
+    if (!at(r, c + 1)) out.push(`M${x1 - dx} ${end(at(r - 1, c), at(r - 1, c + 1), y0, 1, dy)}V${end(at(r + 1, c), at(r + 1, c + 1), y1, -1, dy)}`);
   }
   return out.join("");
 }
 
-/** The order the win lights the cages' sums: top to bottom, left to right, by the tab's square. */
-function cageOrder(cages: readonly KillerCage[]): number[] {
-  const order = cages.map((cage, k) => ({ k, at: cageAnchor(cage) })).sort((a, b) => a.at - b.at);
-  const rank = new Array<number>(cages.length).fill(0);
-  order.forEach(({ k }, i) => (rank[k] = i));
-  return rank;
+/** How long the wave of gold takes to reach the last cage; each cage's own spring runs about 1.1 s. */
+const WIN_SPREAD_MS = 2300;
+
+/** When the win reaches each cage (ms), evenly one after another: the cage of the last digit placed, then the cages whose sums
+    stand on its row, then row by row outwards, the nearest first (the signed frames' own order). */
+export function killerCageTimes(cages: readonly KillerCage[], from: number | null): number[] {
+  const first = Math.max(0, cages.findIndex((cage) => from !== null && cage.cells.includes(from)));
+  const start = from ?? (cages[first] ? cageAnchor(cages[first]) : 0);
+  const order = cages.map((cage, k) => {
+    const at = cageAnchor(cage);
+    const rows = Math.abs(Math.floor(at / SUDOKU_COLS) - Math.floor(start / SUDOKU_COLS));
+    const cols = Math.abs((at % SUDOKU_COLS) - (start % SUDOKU_COLS));
+    return { k, far: k === first ? -1 : rows * SUDOKU_COLS + cols, at };
+  });
+  order.sort((a, b) => a.far - b.far || a.at - b.at);
+  const out = new Array<number>(cages.length).fill(0);
+  order.forEach(({ k }, i) => (out[k] = Math.round((i / Math.max(1, cages.length - 1)) * WIN_SPREAD_MS)));
+  return out;
 }
 
 /* ------------------------------------------------------------------ the board */
@@ -96,6 +116,7 @@ export function KillerBoard({
   finish = null,
   boardRef,
   small = false,
+  tall = false,
 }: {
   values: readonly number[];
   tones: readonly KillerTone[];
@@ -106,28 +127,31 @@ export function KillerBoard({
   placed?: number | null | undefined;
   /** Squares whose digit repeats in a row, column, box or cage (live clashes, display only). */
   clashes?: ReadonlySet<number> | undefined;
-  /** Each cage's live state (gold when right, red when broken); none on the reveal and the intro. */
+  /** Each cage's live state (its sum greys once the cage is right, red when broken); none on the reveal. */
   states?: readonly KillerCageState[] | undefined;
   /** Mark a broken cage (a repeat, over its sum, or full and wrong) in red while playing (Expert: only after Check). */
   showBroken?: boolean | undefined;
   finish?: KillerFinish | undefined;
   boardRef?: Ref<HTMLDivElement> | undefined;
   small?: boolean | undefined;
+  /** Squares taller than wide (every level but Easy): the outlines keep the same gap on both sides. */
+  tall?: boolean | undefined;
 }) {
   const own = useMemo(() => killerCageOf(cages), [cages]);
-  const outlines = useMemo(() => cages.map((cage) => cageOutline(cage.cells)), [cages]);
-  const order = useMemo(() => cageOrder(cages), [cages]);
+  const outlines = useMemo(() => cages.map((cage) => cageOutline(cage.cells, 6.4, tall ? 4.4 : 6.4)), [cages, tall]);
+  const win = finish?.kind === "win";
+  const times = useMemo(() => (win ? killerCageTimes(cages, placed ?? null) : []), [win, cages, placed]);
   const selectedCage = selected === null || selected === undefined ? -1 : (own[selected] ?? -1);
   const wrongEnd = finish?.kind === "loss" ? finish.wrong : null;
-  const brokenEnd = finish?.kind === "loss" ? finish.broken : null;
-  const answerEnd = finish?.kind === "loss" ? (finish.answer ?? null) : null;
-  const win = finish?.kind === "win";
+  const brokenEnd = finish?.kind === "loss" && finish.marks ? finish.broken : null;
+  const scene = finish && !(finish.kind === "loss" && finish.marks) ? finish.kind : null;
 
   return (
     <div
       ref={boardRef}
       data-killer-tray=""
       data-finish={finish?.kind}
+      data-scene={scene ?? undefined}
       className={`killer-tray ${small ? "killer-tray-small" : ""}`}
       style={{ containerType: "inline-size" } as CSSProperties}
     >
@@ -144,9 +168,6 @@ export function KillerBoard({
             const clash = clashes?.has(cell) ?? false;
             const inCage = selectedCage >= 0 && own[cell] === selectedCage;
             const endWrong = wrongEnd?.has(cell) ?? false;
-            // The loss shows the one grid: faintly in an empty square, small in the corner of a wrong one.
-            const faint = !value && answerEnd ? (answerEnd[cell] ?? 0) : 0;
-            const fix = endWrong && answerEnd ? (answerEnd[cell] ?? 0) : 0;
             return (
               <button
                 key={cell}
@@ -161,87 +182,75 @@ export function KillerBoard({
                 data-in-cage={inCage ? "" : undefined}
                 data-end-wrong={endWrong ? "" : undefined}
                 className="killer-cell relative flex min-h-0 min-w-0 items-center justify-center rounded-md"
-                style={{ "--k-diag": row + col } as CSSProperties}
+                style={win ? ({ "--k-at": `${times[own[cell] ?? 0] ?? 0}ms`, "--k-lean": `${((cell * 7) % 5) * 6 - 12}deg` } as CSSProperties) : undefined}
                 aria-label={`Row ${row + 1} column ${col + 1}, ${value ? value : marks.length ? `notes ${marks.join(" ")}` : "empty"}${tone === "given" ? ", given" : tone === "wrong" || endWrong ? ", wrong" : tone === "missed" ? ", missed" : ""}${clash ? ", clashes" : ""}, cage ${cages[own[cell] ?? 0]?.sum ?? ""}`}
               >
                 {value ? (
                   <span key={value} className={`killer-digit ${tone === "given" ? "killer-given" : ""} ${placed === cell ? "killer-pop" : ""}`}>
                     {value}
                   </span>
-                ) : faint ? (
-                  <span className="killer-digit killer-faint" aria-hidden="true">
-                    {faint}
-                  </span>
-                ) : marks.length ? (
+                ) : marks.length && !scene ? (
                   <span className="killer-marks">
-                    {DIGITS.map((digit) => (
-                      <span key={digit}>{marks.includes(digit) ? digit : ""}</span>
+                    {marks.map((digit) => (
+                      <span key={digit}>{digit}</span>
                     ))}
                   </span>
                 ) : null}
-                {fix ? (
-                  <span className="killer-fix" aria-hidden="true">
-                    {fix}
+                {scene && value ? (
+                  <span aria-hidden="true" className="killer-coin">
+                    {scene === "win" ? <i className="killer-rays" /> : null}
+                    <span className="killer-disc" data-digit={value} />
                   </span>
                 ) : null}
               </button>
             );
           })}
         </div>
-        <span aria-hidden="true" className="killer-sheen" />
         <svg aria-hidden="true" className="killer-lines" viewBox="0 0 600 600" preserveAspectRatio="none">
           <path className="killer-thin-line" d="M100 0V600M200 0V600M400 0V600M500 0V600M0 100H600M0 300H600M0 500H600" />
           <path className="killer-box-line" d="M300 0V600M0 200H600M0 400H600" />
           {outlines.map((d, k) => {
             const s = states?.[k];
-            // A broken cage shows red even while selected (the mistake comes first); then the teal selection, then gold.
-            const broken = brokenEnd?.has(k) || (showBroken && s?.broken);
+            // A broken cage shows red even while selected (the mistake comes first).
+            const broken = !scene && (brokenEnd?.has(k) || (showBroken && s?.broken));
             const kind = broken ? "broken" : k === selectedCage ? "selected" : s?.right ? "right" : "plain";
-            return <path key={k} d={d} className={`killer-cage killer-cage-${kind}`} style={{ "--k-order": order[k] } as CSSProperties} />;
+            return <path key={k} d={d} className={`killer-cage killer-cage-${kind}`} />;
           })}
-          {selected !== null && selected !== undefined && !finish ? (
-            <rect
-              className="killer-ring"
-              x={(selected % SUDOKU_COLS) * 100 + 2}
-              y={Math.floor(selected / SUDOKU_COLS) * 100 + 2}
-              width={96}
-              height={96}
-              rx={7}
-            />
-          ) : null}
+          {win
+            ? outlines.map((d, k) => (
+                <g key={k} className="killer-glow" style={{ "--k-at": `${times[k] ?? 0}ms` } as CSSProperties}>
+                  <path d={d} />
+                  <path d={d} />
+                  <path d={d} />
+                </g>
+              ))
+            : null}
         </svg>
         <div aria-hidden="true" className="killer-tabs">
           {cages.map((cage, k) => {
             const at = cageAnchor(cage);
             const s = states?.[k];
-            const broken = brokenEnd?.has(k) || (showBroken && s?.broken);
+            const broken = !scene && (brokenEnd?.has(k) || (showBroken && s?.broken));
             return (
               <span
                 key={k}
                 data-cage-tab={k}
-                data-right={s?.right || win ? "" : undefined}
+                data-right={s?.right ? "" : undefined}
                 data-broken={broken ? "" : undefined}
                 data-selected={k === selectedCage ? "" : undefined}
                 className="killer-tab"
-                style={{ "--k-col": at % SUDOKU_COLS, "--k-row": Math.floor(at / SUDOKU_COLS), "--k-order": order[k] } as CSSProperties}
+                style={{ "--k-col": at % SUDOKU_COLS, "--k-row": Math.floor(at / SUDOKU_COLS) } as CSSProperties}
               >
                 {cage.sum}
-                <svg className="killer-tick" viewBox="0 0 10 8" aria-hidden="true">
-                  <path d="M1 4.2l2.6 2.4L9 1" />
-                </svg>
               </span>
             );
           })}
         </div>
       </div>
-      {finish && !small ? (
-        <>
-          <div data-board-finish-fx={finish.kind} data-reduced={finish.reduced ? "" : undefined} className="inset-0 rounded-[inherit]" aria-hidden="true" />
-          <div className="killer-banner" data-killer-banner={finish.kind} role="status">
-            <b>{finish.kind === "win" ? "Solved" : "Out of time"}</b>
-            <small>{finish.kind === "win" ? `all ${cages.length} cages add up` : "the answer shown faintly"}</small>
-          </div>
-        </>
+      {scene === "loss" ? (
+        <span aria-hidden="true" className="killer-night">
+          <i />
+        </span>
       ) : null}
     </div>
   );
@@ -269,18 +278,12 @@ export function KillerIntroExample() {
       <div style={{ width: 168, height: 168 }}>
         <KillerBoard values={values} tones={tones} cages={EXAMPLE_CAGES} selected={6} states={states} small />
       </div>
-      <p className="text-xs text-muted-foreground">Each dashed cage adds up to the sum on its tab, with no digit twice.</p>
+      <p className="text-xs text-muted-foreground">Each outlined cage adds up to the sum in its corner, with no digit twice.</p>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ the live round */
-
-/** When the win's gold reaches the cage of win order `rank` (ms). */
-function goldAt(rank: number): number {
-  // killer.css: each tab's gold starts at its order × 450 ms / 16.
-  return Math.round((rank * 450) / 16);
-}
 
 export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps & { puzzle: KillerPuzzle }) {
   const givens = puzzle.givens;
@@ -290,7 +293,6 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
   const [selected, setSelected] = useState<number | null>(null);
   const [pencilMode, setPencilMode] = useState(false);
   const [placed, setPlaced] = useState<number | null>(null);
-  const [finish, setFinish] = useState<KillerFinish>(null);
   const submitted = useRef(false);
   const boardRef = useRef<HTMLDivElement>(null);
   const own = useMemo(() => killerCageOf(cages), [cages]);
@@ -302,6 +304,8 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
 
   const solved = killerSolved(grid, givens, cages);
   const solving = useSolveFx("sudoku", solved);
+  // Easy's board keeps square squares; the others fill the space down to the keys, as signed.
+  const square = puzzle.hideUsed === true;
   const filled = grid.filter((v) => v).length;
   useLogicCounter(`Filled ${filled}/${SUDOKU_CELLS}`);
   // Expert (`clashes: "check"`) shows clashes and broken cages only for a moment after Check.
@@ -331,33 +335,18 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
     onSubmit(encodeSudoku(grid));
   }, [grid, solved, locked, onSubmit]);
 
-  // Keep the frame's duration and edge animation, but anchor the edge inside the moving
-  // board. Its own banner supplies the outcome, including at the buzzer.
-  useBoardFinish({
-    replacesTally: true,
-    win: ({ reduced }) => {
-      setFinish({ kind: "win", reduced });
-      soundCue("sudoku.cagesGold");
-      const root = boardRef.current;
-      if (root && !reduced) {
-        const rank = cageOrder(cages);
-        cages.forEach((_, k) => gameFx("combo", root.querySelector(`[data-cage-tab="${k}"]`), { silent: true, count: 2, delayMs: goldAt(rank[k]!) }));
-      }
-    },
-    loss: ({ reduced }) => {
-      const answer = solveKiller(givens, cages);
-      const wrong = new Set<number>();
-      grid.forEach((v, c) => {
-        if (!givens[c] && v && answer && answer[c] !== v) wrong.add(c);
-      });
-      const broken = new Set<number>();
-      killerCageStates(grid, cages).forEach((s, k) => {
-        if (s.broken || cages[k]!.cells.some((c) => wrong.has(c))) broken.add(k);
-      });
-      setFinish({ kind: "loss", reduced, wrong, broken, answer });
-      soundCue("sudoku.cageLost");
-    },
-  });
+  const end = useLookEnd("sudoku");
+  const result = end?.result;
+  const finish = useMemo<KillerFinish>(() => {
+    if (!result) return null;
+    if (result === "win") return { kind: "win" };
+    const answer = solveKiller(givens, cages);
+    const wrong = new Set<number>();
+    grid.forEach((v, c) => {
+      if (!givens[c] && v && answer && answer[c] !== v) wrong.add(c);
+    });
+    return { kind: "loss", wrong, broken: new Set<number>() };
+  }, [result, givens, cages, grid]);
 
   // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the one grid on the board, worked out
   // from the public half by the shared solver, without sending it.
@@ -413,7 +402,7 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
       requestAnimationFrame(() => gameFx("drop", cellEl(at)?.querySelector(".killer-digit"), { silent: true }));
       if (cageAfter?.right && !cageBefore?.right && !killerSolved(next, givens, cages)) {
         soundCue("sudoku.cageDone");
-        requestAnimationFrame(() => gameFx("match", boardRef.current?.querySelector(`[data-cage-tab="${k}"]`), { silent: true }));
+        requestAnimationFrame(() => gameFx("tap", boardRef.current?.querySelector(`[data-cage-tab="${k}"]`), { silent: true }));
       }
     }
     setEntries((current) => current.map((v, c) => (c === at ? digit : v)));
@@ -461,33 +450,23 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
   const cageLeft = cageNow >= 0 ? cages[cageNow]!.cells.length - (cageState?.filled ?? 0) : 0;
 
   return (
-    <div data-logic-stage="sudoku" data-killer="" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
-      <span aria-hidden="true" className="logic-calm-glow" />
-      <div data-game-arena="logic">
-        <div className="killer-cage-count" data-hud-pill="cage" aria-live="polite" data-broken={showMistakes && cageState?.broken ? "" : undefined}>
-          {cageNow >= 0 && !finish
-            ? `This cage ${cageState?.total ?? 0} of ${cageSum}, ${cageLeft} ${cageLeft === 1 ? "square" : "squares"} left`
-            : null}
-        </div>
-        <div className="logic-square-bare logic-sudoku-frame killer-frame">
-          <KillerBoard
-            values={grid}
-            tones={tones}
-            cages={cages}
-            pencil={pencil}
-            selected={selected}
-            placed={placed}
-            clashes={clashes}
-            states={states}
-            showBroken={showMistakes}
-            finish={finish}
-            boardRef={boardRef}
-            onSelect={locked ? undefined : (cell) => setSelected(cell)}
-          />
-        </div>
-      </div>
-      <div data-game-controls="numbers" className="flex shrink-0 flex-col gap-2">
-        <div className="killer-pad">
+    <LookStage
+      game="sudoku"
+      className={square ? "killer-square" : ""}
+      easy={square ? { cols: SUDOKU_COLS, rows: SUDOKU_COLS, maxCell: 62, around: [6, 6] } : undefined}
+      solved={solving}
+      end={end}
+      count={
+        <>
+          <span aria-hidden="true">{cageNow >= 0 ? `Cage\u2002${cageState?.total ?? 0} / ${cageSum}` : `Filled\u2002${filled} / ${SUDOKU_CELLS}`}</span>
+          <span className="sr-only" data-hud-pill="cage" aria-live="polite" data-broken={showMistakes && cageState?.broken ? "" : undefined}>
+            {cageNow >= 0 && !end ? `This cage ${cageState?.total ?? 0} of ${cageSum}, ${cageLeft} ${cageLeft === 1 ? "square" : "squares"} left` : null}
+          </span>
+        </>
+      }
+      attrs={{ "data-killer": "" }}
+      pad={
+        <div data-game-controls="numbers" className="killer-pad">
           {DIGITS.map((digit) => {
             const usedUp = exhausted(digit);
             return (
@@ -497,50 +476,60 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
                 onClick={() => tapDigit(digit)}
                 disabled={locked || usedUp}
                 data-used-up={usedUp ? "" : undefined}
-                aria-hidden={usedUp ? true : undefined}
                 aria-label={`${digit}, ${left[digit] ?? 0} left`}
-                className="logic-sudoku-key killer-key press tap-target rounded-lg"
+                className="logic-sudoku-key killer-key"
               >
                 <span className="killer-key-digit">{digit}</span>
                 <span className="killer-key-left" aria-hidden="true">
-                  {left[digit] ?? 0} left
+                  {left[digit] ?? 0}
                 </span>
               </button>
             );
           })}
         </div>
-        <div className={`killer-actions ${onCheck ? "killer-actions-3" : ""}`}>
-          <button
-            type="button"
-            onClick={() => setPencilMode((current) => !current)}
-            disabled={locked}
-            data-on={pencilMode ? "" : undefined}
-            className="killer-action press tap-target rounded-lg"
-          >
+      }
+      actions={
+        <LookActions dock="sudoku" data-game-controls="actions">
+          <LookButton tone="rose" className="killer-action" on={pencilMode} disabled={locked} onPress={() => setPencilMode((current) => !current)}>
             Pencil
-          </button>
+          </LookButton>
           {onCheck ? (
-            <button
-              type="button"
-              data-sudoku-check=""
-              onClick={() => {
+            <LookButton tone="rose"
+              className="killer-action"
+              attrs={{ "data-sudoku-check": "" }}
+              disabled={locked}
+              onPress={() => {
                 if (locked) return;
                 setCheckedAt(Date.now());
                 if (liveClashes.size || states.some((s) => s.broken)) gameFx("wrong", boardRef.current, { silent: true });
                 else soundCue("sudoku.check");
               }}
-              disabled={locked}
-              className="killer-action press tap-target rounded-lg"
             >
               Check
-            </button>
+            </LookButton>
           ) : null}
-          <button type="button" onClick={clearCell} disabled={locked} className="killer-action press tap-target rounded-lg">
+          <LookButton tone="rose" className="killer-action" disabled={locked} onPress={clearCell}>
             Clear
-          </button>
-        </div>
-      </div>
-    </div>
+          </LookButton>
+        </LookActions>
+      }
+    >
+      <KillerBoard
+        values={grid}
+        tones={tones}
+        cages={cages}
+        pencil={pencil}
+        selected={selected}
+        placed={placed}
+        clashes={clashes}
+        states={states}
+        showBroken={showMistakes}
+        finish={finish}
+        boardRef={boardRef}
+        tall={!square}
+        onSelect={locked ? undefined : (cell) => setSelected(cell)}
+      />
+    </LookStage>
   );
 }
 
@@ -595,7 +584,7 @@ export function KillerReveal({ puzzle, myAnswer }: PuzzleRevealProps & { puzzle:
                 tones={yours.tones}
                 cages={puzzle.cages}
                 small
-                finish={brokenMine.size ? { kind: "loss", reduced: true, wrong: new Set<number>(), broken: brokenMine } : null}
+                finish={brokenMine.size ? { kind: "loss", marks: true, wrong: new Set<number>(), broken: brokenMine } : null}
               />
             </div>
           </div>

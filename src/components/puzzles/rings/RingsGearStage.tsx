@@ -21,6 +21,7 @@ import {
   GEAR_COLOUR_NAMES,
   encodeGear,
   gearBestTurns,
+  gearNeighbours,
   gearPar,
   gearPickable,
   gearSteps,
@@ -35,6 +36,7 @@ import { GEAR_LEAN_DEG, gearPlateLayout, gearPose, type GearPlateLayout, type Ge
 import { loadRingsGear3d, ringsGear3dWanted, type RingsGear3dView } from "@/lib/three/ringsGearGate";
 import { soundCue } from "@/puzzles/logicFx";
 import type { PuzzleStageProps } from "@/puzzles/types";
+import { CostLabel } from "@/components/puzzles/CostLabel";
 import { RingsGearPlate, type GearTag } from "./RingsGearPlate";
 
 /** Seconds a turn takes on screen (the gallery's clip turns in about 0.65 s; a little quicker in play). */
@@ -295,7 +297,7 @@ export function RingsGearStage({ deal, stateKey = "rings", locked, onSubmit, onD
             {coach && finish === null && turns === 0 ? (
               <div className="rg-coach" data-rg-coach="">
                 <b>Tap a ring, then turn it</b>
-                <small>Only the rings it touches (dashed) turn, the other way. A small pinion turns twice as far.</small>
+                <small>Only the rings it touches (lit blue) turn, the other way. A small ring marked ×2 turns twice as far.</small>
               </div>
             ) : null}
             {finish === "win" ? <div className="rg-sweep" aria-hidden="true" /> : null}
@@ -321,7 +323,7 @@ export function RingsGearStage({ deal, stateKey = "rings", locked, onSubmit, onD
       <div data-game-controls="actions" className="rg-controls">
         <div className="ldock rg-controls-row" data-logic-dock="rings">
           <button type="button" className="ldock-btn rg-ctl" data-puzzle-label="" disabled={busy || turns === 0} onClick={undo}>
-            Undo
+            <CostLabel word="Undo" cost="free" />
           </button>
           <button type="button" className="ldock-btn rg-ctl rg-turn" data-puzzle-label="" data-on={turning < 0 ? "" : undefined} disabled={busy || picked < 0} onClick={() => turn(-1)} aria-label="Turn left">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
@@ -338,13 +340,13 @@ export function RingsGearStage({ deal, stateKey = "rings", locked, onSubmit, onD
             </svg>
           </button>
           <button type="button" className="ldock-btn rg-ctl" data-puzzle-label="" disabled={busy || turns === 0} onClick={reset}>
-            Reset
+            <CostLabel word="Reset" cost="free" />
           </button>
         </div>
         <p className="rg-hint">
           {pickedName && finish === null && !replay.solved ? (
             <>
-              Picked: <b>{pickedName}</b>
+              Picked: <b>{pickedName}</b> · {gearNeighbours(train)[picked]!.map((j) => GEAR_COLOUR_NAMES[j]).join(", ")} {gearNeighbours(train)[picked]!.length === 1 ? "turns" : "turn"} the other way
             </>
           ) : (
             "Tap a ring to pick it"

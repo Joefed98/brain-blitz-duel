@@ -1,6 +1,7 @@
 import { aimVector, directionOf, useGameKeys } from "@/lib/desktop";
 import { FrameStill } from "@/components/puzzles/FrameStill";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { bubbleFill } from "@/lib/arcade/arenaFills.renderer";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -8,7 +9,7 @@ import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming"
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -28,8 +29,9 @@ import {
   BUB_CHECKPOINT_INTERVAL,
   BUB_GOLD,
   BUB_INPUT_SHOT,
+  BUB_INPUT_SWAP,
   BUB_REV_FAST,
-  BUB_REV_OC, BUB_REV_ARC, BUB_REV_LAGOON,
+  BUB_REV_OC, BUB_REV_ARC, BUB_REV_LAGOON, BUB_REV_ROOTS,
   bubFastLevel,
   BUB_R,
   BUB_RUN_TICKS,
@@ -43,6 +45,14 @@ import {
 } from "@/lib/arcade/bubble";
 import { LAGOON_VIEW, lagoonCelebration, lagoonScene, bubbleShowsFinish, drawBubbleArt, drawBubbleAimTrail } from "@/lib/arcade/bubble.renderer";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
+import { drawReefRoundEnd, REEF_FINISH_MS, reefFill, reefFinishLight, reefPoint, reefSwapHit } from "@/lib/arcade/bubbleReef.renderer";
+import { strategyArtVersion } from "@/lib/arcade/strategyArt";
+import { useArenaMount } from "@/lib/gameFrame/arena";
+import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
+import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { BubbleBox, BUBBLE_BOX_PARTS } from "./bubbleBox";
 import { bubbleSounds } from "@/lib/fx/gameSounds";
 import { decodeBubbleRun, encodeBubbleRun, replayBubbleRun } from "@/lib/duel/bubble";
 import { ARCADE_CRASH_FREEZE_MS, type BubblePuzzleData } from "@/lib/duel/types";
@@ -55,6 +65,15 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
+
+/** The box's signed line, from the stored chest count and whether the reef was cleared (a reef hangs six chests). */
+function chestLine({ extra }: StoredRun): string | null {
+  const chests = extra["chests"];
+  if (typeof chests !== "number") return null;
+  const count = chests >= 6 ? "All 6 chests" : chests === 0 ? "No chests" : `${chests} chest${chests === 1 ? "" : "s"}`;
+  return extra["cleared"] === true ? `Reef clear. ${count} saved.` : `${count} rescued.`;
+}
 
 /** Fixed intro still: a shot bouncing off the wall into a matching group. */
 function IntroExample() {
@@ -87,7 +106,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const aim = useRef<{ vx: number; vy: number; fast?: number } | null>(null);
   // bubbleRev 12: dragging further down the aim line shoots faster (the same path, only quicker).
   // bubbleRev 13 (Overcharge, stage 12 O3) keeps bubbleRev 12's fast shots.
-  const lagoon = data?.bubbleRev === BUB_REV_LAGOON;
+  // bubbleRev 16 (coral roots): bubbleRev 15's tank and controls, with the loaded and next bubbles free to swap.
+  const canSwap = data?.bubbleRev === BUB_REV_ROOTS;
+  /** bubbleRev 16 on: the December 2026 look (bubbleReef.renderer.ts), which fills the slot on a phone. */
+  const reef = canSwap;
+  const fills = !useArenaMount().arena && reef;
+  const roundEnd = useRoundEnd("bubble");
+  /** The reef's pictures as they arrive: the still scene behind the canvas is painted again with them. */
+  const [artVersion, setArtVersion] = useState(strategyArtVersion);
+  const lagoon = canSwap || data?.bubbleRev === BUB_REV_LAGOON;
   const fastShots = lagoon || data?.bubbleRev === BUB_REV_FAST || data?.bubbleRev === BUB_REV_OC || data?.bubbleRev === BUB_REV_ARC;
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
@@ -114,6 +141,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         aim.current = null;
         if (shot) pending.current.push({ t: 0, k: BUB_INPUT_SHOT, a: shot.vx, b: shot.vy, c: 0, d: 0 });
       }
+      return true;
+    }
+    if (canSwap && key.toLowerCase() === "x") {
+      if (kind === "down" && !event.repeat && open) pending.current.push({ t: 0, k: BUB_INPUT_SWAP, a: 0, b: 0, c: 0, d: 0 });
       return true;
     }
     if (directionOf(key) === null) return false;
@@ -175,8 +206,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as BubState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!bubbleGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
@@ -220,8 +258,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const size = sizeCanvas();
       const ctx = canvas.current?.getContext("2d");
       if (size && ctx) {
-        hudDraw(() => drawBubbleArt(ctx, state.current, size));
-        drawBubbleAimTrail(ctx, size, aim.current, state.current);
+        const end = state.current.roots ? roundEndNow("bubble") : null;
+        if (end) {
+          drawReefRoundEnd(ctx, state.current, size, end.outcome, end.phase === "finish" ? roundEndProgress(end, time) : 1);
+          drawBoxDim(ctx, "bubble", time, true);
+        }
+        else {
+          hudDraw(() => drawBubbleArt(ctx, state.current, size));
+          drawBubbleAimTrail(ctx, size, aim.current, state.current);
+        }
+        if (reef) setArtVersion(strategyArtVersion());
       }
 
       frameTiming.rendered();
@@ -234,7 +280,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (bubbleGame.isOver(state.current) && !submitted.current) {
         // Stage 12 F5 (5 Dec 2026): a standard run (bubbleRev 11+) holds for the finish plaque, its answer the draft
         // meanwhile (display only); older runs as before.
-        if (deadAt.current === null) plaqueHold = Math.max(state.current.dead ? ARCADE_CRASH_FREEZE_MS : 0, bubbleShowsFinish(state.current) ? finishPlaqueHoldMs("bubble") : 0);
+        if (deadAt.current === null) plaqueHold = holdRoundEnd(state.current, Math.max(state.current.dead ? ARCADE_CRASH_FREEZE_MS : 0, bubbleShowsFinish(state.current) ? finishPlaqueHoldMs("bubble") : 0));
         const hold = plaqueHold;
         if (hold <= 0) finish();
         else if (deadAt.current === null) {
@@ -278,6 +324,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   const worldPoint = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
+    if (reef) return reefPoint(event.clientX - box.left, event.clientY - box.top, box);
     if(lagoon) {
       const scale=Math.min(box.width/LAGOON_VIEW.width,box.height/LAGOON_VIEW.height);
       return {x:(event.clientX-box.left-box.width/2)/scale+BUB_WORLD_W/2,
@@ -295,9 +342,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeArenaSlot
       width={lagoon ? LAGOON_VIEW.width : BUB_WORLD_W}
       height={lagoon ? LAGOON_VIEW.height : BUB_WORLD_H}
-      scene={lagoon ? lagoonScene : bubbleFill}
+      scene={reef ? reefFill : lagoon ? lagoonScene : bubbleFill}
+      sceneKey={reef ? `reef-${artVersion}` : undefined}
       ambient={
-        lagoon && state.current.cleared
+        reef
+          ? roundEnd
+            ? { region: "all", draw: (ctx, view) => { const end = roundEndNow("bubble"); if (end) { reefFinishLight(ctx, view, end.outcome.result === "win", end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1); drawBoxDim(ctx, "bubble", performance.now()); } } }
+            : undefined
+          : lagoon && state.current.cleared
           ? {
               region: "all",
               draw: (ctx, view, now, still) =>
@@ -308,7 +360,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     >
       <div
         ref={wrap}
-        data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
+        data-game-arena="canvas" data-fill-slot={fills ? "" : undefined} className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
         style={NO_SCROLL_STYLE}
       >
         <canvas role="img"
@@ -339,7 +391,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             if (event.currentTarget.hasPointerCapture(event.pointerId)) {
               event.currentTarget.releasePointerCapture(event.pointerId);
             }
-            if (!start || !shot || locked || submitted.current) return;
+            if (!start || locked || submitted.current) return;
+            if (!shot) {
+              // A tap on the gun's bubbles (no drag) swaps them.
+              if (canSwap && reefSwapHit(start) && reefSwapHit(worldPoint(event))) pending.current.push({ t: 0, k: BUB_INPUT_SWAP, a: 0, b: 0, c: 0, d: 0 });
+              return;
+            }
             pending.current.push({ t: 0, k: BUB_INPUT_SHOT, a: shot.vx, b: shot.vy, c: shot.fast ?? 0, d: 0 });
           }}
           onPointerCancel={(event) => {
@@ -358,7 +415,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "bubble") return null;
   const result = replayBubbleRun(puzzle.seed, myAnswer ?? "", puzzle.bubbleRev, (puzzle as { level?: unknown }).level);
-  const shots = decodeBubbleRun(myAnswer ?? "").events.length;
+  const shots = decodeBubbleRun(myAnswer ?? "").events.filter((e) => e.k === BUB_INPUT_SHOT).length;
+  const roots = Boolean(result.state.roots);
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
@@ -382,14 +440,16 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           ? ` · reached the line at ${result.endedSeconds.toFixed(1)}s`
           : ""}
       </p>
-      {puzzle.bubbleRev ? (
+      {puzzle.bubbleRev && !roots ? (
         <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
           Jokers {result.jokers} · bombs {result.bombs} · torpedoes {result.lines}
         </p>
       ) : null}
       {result.state.reef ? (
         <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
-          Chests {result.state.chests ?? 0} · banks {result.state.banks ?? 0} · combos {result.state.combos ?? 0}
+          {roots
+            ? `Chests ${result.state.chests ?? 0} · swaps ${result.state.swaps ?? 0}`
+            : `Chests ${result.state.chests ?? 0} · banks ${result.state.banks ?? 0} · combos ${result.state.combos ?? 0}`}
         </p>
       ) : null}
     </div>
@@ -406,6 +466,15 @@ export const bubblePuzzle: PuzzleDefinition = {
   generate: () => ({ type: "bubble", seed: 1 }) satisfies BubblePuzzleData,
   check: () => false,
   revealHeading: "Your run",
+  // Won when the reef is cleared; lost when it reaches the line, or at the clock (outcomes.data.ts).
+  roundEnd: arcadeRoundEnd<BubState>({
+    // An older deal keeps the end it always had.
+    outcome: (state) => (!state.roots ? null : state.cleared ? { result: "win" } : { result: "loss", cause: state.dead ? "line" : "clock" }),
+    finishMs: REEF_FINISH_MS,
+    Box: BubbleBox,
+    boxParts: BUBBLE_BOX_PARTS,
+    line: chestLine,
+  }),
   IntroExample,
   Stage,
   Reveal,

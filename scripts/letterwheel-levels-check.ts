@@ -31,6 +31,10 @@ import { gameLevelSettings, levelProof, levelsOf } from "../src/lib/levels/gameL
 import { puzzleLevel } from "../src/lib/levels/levels";
 import { LETTERWHEEL_LEVEL_ABOUT, type LetterWheelLevelSettings } from "../src/lib/levels/word/letterwheel";
 import { MAX_ROUND_CLOCK_MS, Tally, aboutLineOk, dealLevel, kitScore, mean, seedsFrom } from "./word-levels-lib";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 const t = new Tally();
 const TYPE = "letterwheel" as const;

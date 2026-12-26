@@ -53,6 +53,15 @@ import {
   type LocalDb,
   type RestServer,
 } from "./server-fn-harness";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+// 22 Dec 2026: this check proves the deals before the Logic gameplay build, still replayed and graded the same; the new
+// stamps are proved in logic-dec22-check.
+setDealPin("preLogicDec22", true);
 
 let passes = 0;
 const failures: string[] = [];
@@ -306,25 +315,29 @@ await section("speed against the grader", async () => {
   const { KITS } = await import("./puzzle-fairness/kits");
   const { SKILLS, hashText, makeRng } = await import("./puzzle-fairness/kit");
   const { asPhoneSends } = await import("./standard-lib");
+  const { SPEED_PROOF_GAMES, kitFinishAt } = await import("./challenge-kits");
   let proved = 0;
   // Lightbender's and Lookout's answers carry their own times (each shot, each word found), so their speed is judged on
   // those, not on the clock the grade is given: their rule tables are proved in practice-goals-check section 3.
   const OWN_TIMES = new Set(["laser", "wordsearch"]);
   for (const c of PRACTICE_CHALLENGES) {
     if (c.goal.kind !== "speed" || !challengeLive(c) || OWN_TIMES.has(c.type)) continue;
+    const own = SPEED_PROOF_GAMES.has(c.type);
     const kit = (KITS as any)[c.type];
-    if (!kit) continue;
+    if (!kit && !own) continue;
     let done = false;
     for (const seed of [6100, 6107, 6114, 6121]) {
       const puzzle = withSeededRandom(seed, () => generatePuzzle(c.type, { bankSeed: seed } as any));
       const limit = puzzleTimeLimitMs(puzzle);
-      const play = kit.play(puzzle, makeRng(hashText(`speed:${c.type}:${seed}`)), SKILLS.near, limit);
-      const steps = asPhoneSends(puzzle, play.steps);
+      const withinS = c.goal.withinS;
+      const steps = own ? [] : asPhoneSends(puzzle, kit.play(puzzle, makeRng(hashText(`speed:${c.type}:${seed}`)), SKILLS.near, limit).steps);
       const last = steps[steps.length - 1];
-      if (!last) continue;
-      const at = gradeAnswer(puzzle, last.answer, limit - c.goal.withinS * 1000);
+      if (!last && !own) continue;
+      const finish = async (s: number) => (own ? await kitFinishAt(puzzle, s, seed) : { answer: last!.answer, left: limit - s * 1000 });
+      const [onTime, lateBy2] = [await finish(withinS), await finish(withinS + 2)];
+      const at = gradeAnswer(puzzle, onTime.answer, onTime.left);
       if (!at.isCorrect) continue;
-      const late = gradeAnswer(puzzle, last.answer, limit - (c.goal.withinS + 2) * 1000);
+      const late = gradeAnswer(puzzle, lateBy2.answer, lateBy2.left);
       const sp = (g: any) => Number(g.extra?.parts?.speed ?? -1);
       check(sp(at) >= c.goal.max, `${c.id}: finished with ${c.goal.withinS} s used, its speed part is full (${sp(at)} of ${c.goal.max})`);
       check(sp(late) < c.goal.max, `${c.id}: 2 s later it isn't (${sp(late)})`);

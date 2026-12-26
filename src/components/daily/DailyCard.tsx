@@ -23,7 +23,7 @@ import { Icon, SectionHeader } from "@/design/components";
  * Play or Continue pill (tap to play).
  */
 function rowState(kind: DailyKind, state: DailyState, streak: number): { sub: string; action: string; done: number | null } {
-  const size = kind === "puzzle" ? `${DAILY_ROUNDS[kind]} rounds` : `${DAILY_ROUNDS[kind]} games`;
+  const size = `${DAILY_ROUNDS[kind]} rounds`;
   if (state.state === "play") return { sub: size, action: "Play", done: null };
   if (state.state === "continue") return { sub: `${size}, started`, action: "Continue", done: null };
   return { sub: streak >= 2 ? `Done, ${streak}-day streak` : "Done", action: "Done", done: state.total };
@@ -72,7 +72,7 @@ export function shownDailyStatus(
 }
 
 /**
- * The Play tab's "Daily challenge" card (21 Oct 2026): today's Daily Puzzle and Daily Arcade, each
+ * The Play tab's Daily card (21 Oct 2026): today's Daily Puzzle and Daily Arcade, each
  * with Play, Continue, or Done and the device's score (Challenge a friend joins its panel, app-pages.css). Hidden until the status call says the
  * dailies are available (before the async-room migration is applied it never shows).
  */
@@ -88,7 +88,7 @@ export function DailyCard({
 }) {
   if (!status?.available) return null;
   return (
-    <section aria-label="Daily challenge" data-daily-card className="jz-page-section">
+    <section aria-label="The Daily" data-daily-card className="jz-page-section">
       <SectionHeader
         title="Today"
         right={

@@ -16,6 +16,8 @@ function poseFor(placement: BlockPlacement, full: FullPuzzle) {
   const cols = placement.cells.map((cell) => cell % N);
   const minR = Math.min(...rows);
   const minC = Math.min(...cols);
+  // blockRev 5's studs and sockets turn with their piece: the solution names the pose itself.
+  if (placement.pose !== undefined) return { flip: placement.pose > 3, rot: placement.pose & 3, minR, minC };
   const wanted = key(placement.cells.map((cell) => [Math.floor(cell / N) - minR, (cell % N) - minC]));
   for (const flip of [false, true]) {
     for (let rot = 0; rot < 4; rot++) {

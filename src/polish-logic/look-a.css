@@ -1,0 +1,208 @@
+/* The signed play screens of the six Logic A games (December 2026 looks; components/puzzles/looksA/play.tsx). A stage
+   carries `data-look-a`: its background fills the screen under the header, the count sits straight on it, the board runs
+   to the screen's sides and the buttons sit under it. Game art: colours here are the signed pictures'. */
+
+[data-puzzle-play] [data-frame="puzzle"] > [data-game-region]:has([data-look-a]) {
+  padding-inline: 0;
+  overflow: visible;
+}
+/* The signed buttons end 14 px above the screen's foot, 2 px below the shared region's: the region reaches down to them. */
+[data-puzzle-play] [data-frame="puzzle"] > [data-game-region]:has([data-look-a] .play-actions) {
+  margin-bottom: -2px;
+}
+[data-puzzle-play]:has([data-look-a]) > .screen-background::after,
+[data-puzzle-play]:has([data-look-a]) > .screen-background > .screen-drift {
+  display: none;
+}
+
+/* The screen's edges, on top of every game's background: black behind the header and the notch, and on a phone with a
+   home bar the background's foot colour (--la-foot) running down to the edge's black (none on one without). */
+[data-puzzle-play]:has([data-look-a]) > .screen-background {
+  --la-edges:
+    linear-gradient(var(--screen-edge), var(--screen-edge)) 0 0 / 100% calc(env(safe-area-inset-top, 0px) + 50px) no-repeat,
+    linear-gradient(to top, var(--screen-edge), var(--la-foot)) 0 100% / 100% calc(env(safe-area-inset-bottom, 0px) * 1.8) no-repeat;
+  --la-top: calc(env(safe-area-inset-top, 0px) + 52px);
+}
+/* Desktop mode keeps its header in the side panel: the background runs from the top. */
+[data-puzzle-play]:is([data-arena], [data-layout="desktop"]):has([data-look-a]) > .screen-background {
+  --la-edges: linear-gradient(transparent, transparent);
+  --la-top: 0px;
+}
+
+[data-look-a] {
+  min-height: 0;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The stage lays its own board out to the picture; the shared frame has nothing left to centre. */
+[data-frame="puzzle"] [data-look-a] > * {
+  translate: none !important;
+}
+
+[data-look-a] > [data-game-arena][data-game-arena] {
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+[data-puzzle-play] .game-column [data-look-a] > .play-actions.play-actions {
+  gap: var(--la-actions-between, 10px);
+  margin: var(--la-actions-gap, 2px) 0 0 !important;
+  padding: 0;
+}
+
+/* The shared count, 2 px lower than its strip's middle as the signed sheets have it. */
+[data-puzzle-play]:has([data-look-a]) .play-count {
+  box-sizing: border-box;
+  height: 36px;
+  padding-top: 4px;
+  column-gap: 14px;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6); /* design-lint-ignore: game art (the count over the background) */
+}
+
+/* The signed Logic button's face on the shared PlayButton: a moulded face (::before) with a lit top-left cut and a shaded
+   bottom-right one, standing on its own rounded ledge, which carries one lighter line. */
+.la-btn.la-btn,
+[data-puzzle-surface] [data-look-a] .la-btn.la-btn[data-puzzle-action] {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--la-btn-w, 100px);
+  height: 52px;
+  min-width: 0;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 0 1px;
+  border: 0 !important;
+  border-radius: 10px !important;
+  color: var(--la-btn-ink, #fff) !important; /* design-lint-ignore: game art (button words on its tint) */
+  background: none !important;
+  box-shadow: none !important;
+  font: 700 16px/1 var(--jz-font) !important;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.la-btn.la-btn::before {
+  --hl: rgb(255 255 255 / 0.3); /* design-lint-ignore: game art (the button's lit cut) */
+  --dk: rgb(0 0 0 / 0.17); /* design-lint-ignore: game art (the button's shaded cut) */
+  content: "";
+  position: absolute;
+  inset: 0 0 2px;
+  z-index: -1;
+  border-radius: 10px;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, transparent 5.8px, var(--hl) 6.2px 7.2px, transparent 7.6px) 0 0 / 14px 14px no-repeat,
+    linear-gradient(315deg, transparent 5.4px, var(--dk) 5.8px 6.6px, transparent 7px) 100% 100% / 14px 14px no-repeat,
+    linear-gradient(var(--hl), var(--hl)) 0 9px / 1.5px 27px no-repeat,
+    linear-gradient(90deg, transparent, var(--hl) 2px calc(100% - 3px), transparent) 9px 0 / calc(100% - 17px) 1.5px no-repeat,
+    linear-gradient(180deg, var(--la-btn-top) 0, var(--la-btn-mid) 24px, var(--la-btn-foot) 47px, color-mix(in srgb, var(--la-btn-foot) 72%, var(--la-btn-ledge)) 100%);
+  box-shadow:
+    0 1px 0 var(--la-btn-ledge),
+    0 2px 0 color-mix(in srgb, var(--la-btn-foot) 18%, var(--la-btn-ledge)),
+    0 3px 0 var(--la-btn-ledge),
+    0 3px 0 1px rgb(20 16 20 / 0.5), /* design-lint-ignore: game art (the button's seat) */
+    0 0 0 1px rgb(20 16 20 / 0.36), /* design-lint-ignore: game art (the button's seat) */
+    0 5px 5px 1px rgb(0 0 0 / 0.26); /* design-lint-ignore: game art (the button's seat) */
+}
+.la-btn[data-tone="gold"][data-tone] {
+  --la-btn-top: #ffda84; /* design-lint-ignore: game art (the gold button) */
+  --la-btn-mid: #ffd269; /* design-lint-ignore: game art (the gold button) */
+  --la-btn-foot: #eac265; /* design-lint-ignore: game art (the gold button) */
+  --la-btn-ledge: #8b7442; /* design-lint-ignore: game art (the gold button) */
+  --la-btn-ink: #0a1428; /* design-lint-ignore: game art (words on the gold button) */
+}
+.la-btn:active:not(:disabled) {
+  filter: brightness(0.92);
+}
+.la-btn:disabled {
+  cursor: default;
+  opacity: 1 !important;
+  filter: brightness(0.66);
+}
+/* Where the signed finish keeps its buttons lit after the last play. */
+[data-end-lit] .la-btn:disabled {
+  filter: none;
+}
+.la-btn:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 3px;
+}
+
+/* A finish: each part names its animation, its length and its start (--d); --at runs it from where the moment stands. */
+.la-fin {
+  animation: var(--a) var(--t, 400ms) var(--e, ease-out) calc(var(--d, 0ms) + var(--at, 0ms)) both;
+}
+@keyframes la-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes la-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A performance box: the game's own object, drawn at one size and placed by the shared host. It arrives, then stands. */
+/* Each box sits a little above the middle of the play area, as signed. */
+.la-box {
+  position: relative;
+  translate: 0 var(--la-box-up, -10%);
+  flex: none;
+  margin: 0;
+  animation: la-box-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.la-box[data-still] {
+  animation: none;
+}
+.la-box > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.la-box-at {
+  position: absolute;
+  translate: -50% -50%;
+  text-align: center;
+  margin: 0;
+  font-family: var(--jz-font);
+  font-variant-numeric: tabular-nums;
+}
+.la-box-button {
+  position: absolute;
+  translate: -50% -50%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  font: 700 15px/1 var(--jz-font);
+  -webkit-tap-highlight-color: transparent;
+}
+/* At least 48 px to press, whatever the object's own button is drawn at. */
+.la-box-button::after {
+  content: "";
+  position: absolute;
+  inset: -6px -8px;
+}
+.la-box-button:active {
+  filter: brightness(0.92);
+}
+.la-box-button:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 3px;
+}
+@keyframes la-box-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.94);
+  }
+}

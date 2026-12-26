@@ -19,6 +19,13 @@ import { LIGHTUP_SIZE } from "@/lib/duel/lightUp";
 import { SHIKAKU_SIZE } from "@/lib/duel/shikaku";
 import { TENTS_SIZE } from "@/lib/duel/tents";
 import { TR_SIZE } from "@/lib/duel/trail";
+import { logicDec22Live } from "@/lib/duel/logicDec22/live";
+import { TRAIL_LEVELS } from "@/lib/duel/logicDec22/trailRules";
+import { dealsAgreed } from "@/lib/duel/agreed/deals";
+import { FLOOD_AGREED } from "@/lib/duel/agreed/flood";
+import { LOOPLINE_AGREED } from "@/lib/duel/agreed/loopline";
+import { POTIONS_AGREED } from "@/lib/duel/agreed/potions";
+import { REGIONS_AGREED, REGIONS_NUMBERS_FROM } from "@/lib/duel/agreed/regions";
 import { FLOOD_WIDE_LEVELS, floodWideDealt } from "@/lib/duel/floodWide";
 import { BRIDGES_SIZE, FENCES_SIZE, FILLOMINO_SIZE, FLOOD_SIZE, LASER_COLS, PUSH_COLS, SAFE_DIALS, SAFE_TRIES, SLIDE_COLS, UNBLOCK_COLS } from "@/lib/duel/types";
 
@@ -115,10 +122,10 @@ export type LeverNumbers =
  * drift from the game.
  */
 export const NORMAL_NUMBERS = {
-  unblock: { cols: UNBLOCK_COLS, cars: 10 },
+  unblock: { cols: UNBLOCK_COLS, cars: 9 },
   blockparty: { cols: 7, pieces: 9, pegs: 16 },
   pipes: { cols: 7, rows: 7, scrambled: 0.8 },
-  flow: { cols: 9, rows: 9, pairs: 10 },
+  flow: { cols: 9, rows: 9, pairs: 9 },
   iceslide: { cols: SLIDE_COLS, rows: SLIDE_COLS, holes: 2 },
   push: { crates: 5 },
   laser: { bombs: 3, maxBombs: 4, shots: 3 },
@@ -130,14 +137,15 @@ export const NORMAL_NUMBERS = {
   tubes: { flasks: 10, capacity: 5, colours: 8 },
   safe: { dials: SAFE_DIALS, tries: SAFE_TRIES },
   nonogram: { cols: 8, rows: 8 },
-  flood: { cols: FLOOD_SIZE, rows: FLOOD_SIZE, colours: 5 },
+  flood: { get cols() { return dealsAgreed("flood") ? FLOOD_AGREED.cols : FLOOD_SIZE; }, get rows() { return dealsAgreed("flood") ? FLOOD_AGREED.levels.normal.rows : FLOOD_SIZE; }, colours: 5 },
   minesweeper: { cols: 10, rows: 16, mines: 16 },
   tents: { rows: 9, trees: 12 },
-  shikaku: { rows: 11, rects: 17 },
+  shikaku: { rows: 11, rects: 16 },
   lightup: { rows: 10, walls: 20 },
-  trail: { size: TR_SIZE, givens: 10 },
-  fences: { size: FENCES_SIZE, clues: 15 },
-  fillomino: { size: FILLOMINO_SIZE, givens: 16 },
+  // trailRev 1 (22 Dec 2026): fewer numbers, the rest found from the regions (logicDec22/trailRules.ts).
+  trail: { size: TR_SIZE, get givens() { return logicDec22Live() ? TRAIL_LEVELS.normal.givens : 10; } },
+  fences: { size: FENCES_SIZE, get clues() { return dealsAgreed("fences") ? LOOPLINE_AGREED.levels.normal.minClues : 15; } },
+  fillomino: { size: FILLOMINO_SIZE, get givens() { return dealsAgreed("fillomino") ? REGIONS_NUMBERS_FROM.normal : 16; } },
   bridges: { size: BRIDGES_SIZE, islands: 10 },
 } as const;
 
@@ -201,7 +209,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
     const s = settingsOf("gravity", level);
     const balls = s?.balls ?? N.gravity.balls;
     const boards = s?.boards ?? N.gravity.boards;
-    return row(boards, balls, `${boards} boards of ${balls} balls`);
+    return row(boards, balls, `${boards} boards of ${balls} marbles`);
   },
   /** Box Six: the numbers given at the start. */
   sudoku: (level) => {
@@ -226,6 +234,10 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Polypotions: the flasks and their layers (hidden layers grey). */
   tubes: (level) => {
+    if (dealsAgreed("tubes")) {
+      const a = POTIONS_AGREED.levels[level];
+      return row(a.flasks, a.capacity, `${a.flasks} flasks, ${a.colours} colours`);
+    }
     const s = settingsOf("tubes", level);
     const flasks = s?.flasks ?? N.tubes.flasks;
     return row(flasks, s?.capacity ?? N.tubes.capacity, `${flasks} flasks, ${s?.colours ?? N.tubes.colours} colours${s?.hidden ? ", layers hidden" : ""}`, s?.hidden === true);
@@ -235,7 +247,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
     const s = settingsOf("safe", level);
     const dials = s?.dials ?? N.safe.dials;
     const tries = s?.tries ?? N.safe.tries;
-    return row(dials, tries, `${dials} dials, ${tries} ${tries === 1 ? "try" : "tries"}`);
+    return row(dials, tries, `${dials} dials`);
   },
   /** Mosaic: the picture's size. */
   nonogram: (level) => {
@@ -246,6 +258,10 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Colour Flood: the board and its blocked squares. */
   flood: (level) => {
+    if (dealsAgreed("flood")) {
+      const a = FLOOD_AGREED.levels[level];
+      return board(FLOOD_AGREED.cols, a.rows, a.stones, "ink", `a ${FLOOD_AGREED.cols} by ${a.rows} board in ${a.colours} colours`);
+    }
     // The redesign's 10-wide boards (floodWide.ts): Normal, Hard and Expert from their own table; Easy as before.
     const s = floodWideDealt() && level !== "easy" ? FLOOD_WIDE_LEVELS[level as "normal" | "hard" | "expert"] : settingsOf("flood", level);
     const cols = s?.cols ?? N.flood.cols;
@@ -284,12 +300,17 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   /** Trail: the board and the numbers shown. */
   trail: (level) => {
     const s = settingsOf("trail", level);
-    const n = s?.size ?? N.trail.size;
-    const givens = s?.givens ?? N.trail.givens;
+    const now = logicDec22Live() ? TRAIL_LEVELS[level] : null;
+    const n = now?.size ?? s?.size ?? N.trail.size;
+    const givens = now?.givens ?? s?.givens ?? N.trail.givens;
     return board(n, n, givens, "gold", `1 to ${n * n}, ${givens} numbers shown`);
   },
   /** Loopline: the grid and its numbered squares. */
   fences: (level) => {
+    if (dealsAgreed("fences")) {
+      const a = LOOPLINE_AGREED.levels[level];
+      return board(a.size, a.size, a.minClues, "ink", `a ${a.size} by ${a.size} grid, ${a.minClues} or more numbers`);
+    }
     const s = settingsOf("fences", level);
     const n = s?.size ?? N.fences.size;
     const clues = s?.minClues ?? N.fences.clues;
@@ -297,6 +318,10 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Regions: the grid and the numbers shown. */
   fillomino: (level) => {
+    if (dealsAgreed("fillomino")) {
+      const a = REGIONS_AGREED.levels[level];
+      return board(a.size, a.size, REGIONS_NUMBERS_FROM[level], "ink", `a ${a.size} by ${a.size} grid, ${REGIONS_NUMBERS_FROM[level]} or more numbers shown`);
+    }
     const s = settingsOf("fillomino", level);
     const n = s?.size ?? N.fillomino.size;
     const givens = low(s?.givens, N.fillomino.givens);

@@ -1,0 +1,147 @@
+/*
+ * The December 2026 word look's shared scene (components/puzzles/wordScene/WordScene.tsx): the five games of Word part A
+ * draw edge to edge under the header, each on its own ground. Only a play area holding a scene is touched, so every older
+ * stamp and every other game keeps its layout. Display only.
+ */
+/* The region runs on over the 16 px foot, so a signed place near the bottom is inside it. */
+[data-game-region]:has(> [data-game-stage] [data-word-scene]) { overflow: visible; margin-bottom: -16px; }
+/* The signed grounds run even to the edges: the two black strips stay (bottom.css), the shared vignette does not. */
+[data-puzzle-screen]:has([data-word-scene]) > .screen-background::after {
+  background:
+    linear-gradient(to bottom, var(--screen-edge) calc(env(safe-area-inset-top, 0px) + 2px), transparent) top / 100% calc(env(safe-area-inset-top, 0px) + 0.5rem) no-repeat,
+    linear-gradient(to top, var(--screen-edge), transparent) bottom / 100% calc(env(safe-area-inset-bottom, 0px) + 16px) no-repeat;
+}
+[data-puzzle-screen]:has([data-word-scene]) > .screen-background > .screen-drift { display: none; }
+.word-scene {
+  position: absolute;
+  /* The region stands 4 px inside the phone's edges. */
+  inset: 0 -4px;
+  user-select: none;
+  -webkit-user-select: none;
+  color: #fff;
+}
+/* Absolute, so the puzzle frame's own centring leaves the signed places alone. */
+.word-scene-inner {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  translate: -50% 0;
+}
+.word-scene [data-game-arena][data-game-arena] { max-height: none; }
+.scene-count {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  height: 24px;
+  translate: 0 -50%;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 3px rgb(0 0 0 / 0.45);
+}
+.scene-count-item { display: flex; align-items: center; }
+.scene-count-item[data-warn] .scene-count-value { color: #ff9d8a; }
+
+/* The shared Word button (components/frame/placement.css), told again over the puzzle surface's own action rules (styles.css
+   [data-puzzle-action]), which carry !important and would take its paint, ink and height. The lip stays inside the 44 px. */
+:is(#ws, .word-scene) .play-button[data-word] {
+  min-height: 44px !important;
+  height: 44px !important;
+  padding-block: 0 3px !important;
+  border: 0 !important;
+  border-radius: var(--jz-radius-md) !important;
+  background: linear-gradient(180deg, var(--pb-top), var(--pb-foot)) !important;
+  color: var(--pb-ink) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, var(--pb-top)), inset 0 -3px 0 var(--pb-lip), 0 2px 4px color-mix(in srgb, black 30%, transparent) !important;
+  white-space: nowrap;
+}
+:is(#ws, .word-scene) .play-button[data-word]:active:not(:disabled) { transform: translateY(1px); }
+
+/* A finish's timeline: every moving part names its start (--t0) and length (--t); --end-from joins it part-way. */
+.word-scene [data-t] {
+  animation-duration: var(--t, 400ms);
+  animation-delay: calc(var(--t0, 0ms) + var(--end-from, 0ms));
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+.word-scene[data-end-settled] [data-t] { animation-duration: 0s; animation-delay: 0s; }
+@keyframes scene-in { from { opacity: 0; } }
+@keyframes scene-out { to { opacity: 0; } }
+/* A finish's light: up to full, then down to what stays. */
+@keyframes scene-glow { 0% { opacity: 0; } 18%, 62% { opacity: 1; } 100% { opacity: var(--rest, 0.35); } }
+.scene-star {
+  position: absolute;
+  width: 42px;
+  height: 34px;
+  translate: -50% -50%;
+  background:
+    radial-gradient(50% 1.4px at 50% 50%, #fffbe8, transparent),
+    radial-gradient(1.4px 50% at 50% 50%, #fffbe8, transparent),
+    radial-gradient(6px 6px at 50% 50%, #fff6cf, transparent);
+  pointer-events: none;
+}
+
+/* A letter keycap: a glazed face standing on its darker ledge. `--wt-*` is the tone; the meanings are the word games' own
+   (mint solved, cyan selected, coral misplaced; Swapword keeps gold). */
+.word-cap {
+  --wt: 245 235 211;
+  --wt-dark: #67502d;
+  --wt-ledge: #b59156;
+  --wt-edge: #fffaea;
+  --wt-lip: 7px;
+  --wt-r: 7px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: var(--wt-r);
+  background: var(--wt-edge);
+  box-shadow: 0 0 0.5px 0.5px rgb(0 0 0 / 0.22), 0 2px 3px rgb(0 0 0 / 0.38);
+  color: #101d42;
+  font-weight: 800;
+  line-height: 1;
+}
+/* The face, and below it the ledge's own turns: shade, lit body, foot. The cap's bright edge shows round its corners. */
+.word-cap::before {
+  content: "";
+  position: absolute;
+  inset: 0 0.5px var(--wt-lip);
+  border-radius: calc(var(--wt-r) * 1.3);
+  background:
+    linear-gradient(158deg, rgb(255 255 255 / 0.12), transparent 26%, transparent 58%, rgb(60 110 80 / 0.07)),
+    rgb(var(--wt));
+  box-shadow:
+    inset -0.5px 0.5px 0.5px rgb(0 0 0 / 0.16),
+    inset 1px 0.5px 0.5px rgb(255 255 255 / 0.3),
+    0.4px 1px 0.5px var(--wt-dark),
+    0.4px calc(var(--wt-lip) * 0.3) 0.5px var(--wt-dark),
+    -0.3px calc(var(--wt-lip) * 0.62) 0.5px var(--wt-ledge),
+    0 calc(var(--wt-lip) - 1px) 0 color-mix(in srgb, var(--wt-dark) 45%, var(--wt-ledge));
+}
+.word-cap > span { position: relative; top: var(--wt-up, 0px); }
+.word-cap[data-cap="mint"] { --wt: 164 239 211; --wt-dark: #0c5d49; --wt-ledge: #33957a; --wt-edge: #9ff7db; }
+.word-cap[data-cap="cyan"] { --wt: 142 228 247; --wt-dark: #14556c; --wt-ledge: #3a93b0; --wt-edge: #d2f7ff; }
+.word-cap[data-cap="coral"] { --wt: 255 158 138; --wt-dark: #7c2f22; --wt-ledge: #c25d48; --wt-edge: #ffd3c8; }
+.word-cap[data-cap="gold"] { --wt: 250 208 105; --wt-dark: #7a4f12; --wt-ledge: #b98025; --wt-edge: #ffeeb4; }
+.scene-burst { position: absolute; translate: -50% -50%; overflow: visible; pointer-events: none; }
+.scene-burst[data-t] { animation-name: scene-burst; }
+@keyframes scene-burst { 0% { opacity: 0; transform: scale(0.2); } 35% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25) rotate(16deg); } }
+
+/* A polished plate over the keycap: bright gold, its own thin inner frame and slanted shine. */
+.word-cap > .word-plate {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background:
+    linear-gradient(114deg, transparent 21.2%, rgb(255 255 255 / 0.62) 21.6% 22.6%, transparent 23% 26.5%, rgb(255 255 255 / 0.26) 27% 35.5%, transparent 36% 37.4%, rgb(255 255 255 / 0.62) 37.8% 39.2%, transparent 39.6%) padding-box,
+    linear-gradient(160deg, #fff6b0 0%, #ffeb95 13%, #ffe17c 25%, #fff7b1 33.5%, #ffe889 38%, #ffd45a 43%, #ffbd22 50%, #ffd052 61%, #ffdf79 70%, #ffce54 78%, #ffbc2d 85%, #ffa802) padding-box,
+    linear-gradient(180deg, #fffbd6, #fff7ad 70%, #ffe88f) border-box;
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 0 2.5px rgb(255 226 120 / 0.9), inset 0 0 0 3.5px rgb(214 136 20 / 0.55), 0 2px 0 #b5690a, 0 3px 5px rgb(0 0 0 / 0.4);
+}
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .scene-burst[data-t] { animation: none; visibility: hidden; }
+}

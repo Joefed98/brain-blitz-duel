@@ -9,13 +9,16 @@
  *  - Otherwise up to TRIO_UNFINISHED_MAX by trios found less half a trio for each wrong claim.
  */
 import { latestTapMs, type Graded } from "../grade";
-import { decodeTrioClaims, isTrioPuzzle, replayTrio, trioTimeLimitMs, type TrioPuzzleData } from "../trio";
+import { decodeTrioClaims, isTrioPuzzle, replayTrio, trioShortRules, trioTimeLimitMs, type TrioPuzzleData } from "../trio";
 import { cleanPoints, speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./shape";
 import {
   TRIO_CLEAN_MAX,
   TRIO_CLEAN_PER_WRONG,
   TRIO_EXTRAS_MAX,
+  TRIO_EXTRAS_ONLY_MAX,
   TRIO_SPEED_MAX,
+  trioFoundCredit,
+  trioFull,
   trioRule,
   trioUnfinishedCredit,
 } from "./trioRules";
@@ -38,6 +41,9 @@ export interface TrioGrade {
   extrasPoints: number;
   cleanPoints: number;
   claims: { received: number; clamped: number; dropped: number; first: string | null };
+  /** trioRev 2: the failed features of each wrong claim, and when the run reached 200 (null short of it). */
+  failed: number[][] | null;
+  fullAt: number | null;
 }
 
 /** Grades a claim-log answer; `latestMs` is the last round-clock ms a claim may carry (the round's end, or a receipt). */
@@ -48,18 +54,19 @@ export function gradeTrioLog(puzzle: TrioPuzzleData, answer: string, latestMs = 
   const replay = replayTrio(puzzle, claims);
   const found = replay.found.length;
   const wrong = replay.wrongAt.length;
+  const short = trioShortRules(puzzle);
   const finished = found >= puzzle.goal;
   const goalAt = finished ? replay.found[puzzle.goal - 1]!.t : null;
   let extrasPoints = 0;
   let clean = 0;
   let s: StandardScore;
   if (finished) {
-    extrasPoints = (TRIO_EXTRAS_MAX * Math.min(rule.extrasFullAt, found - puzzle.goal)) / rule.extrasFullAt;
-    clean = cleanPoints(TRIO_CLEAN_MAX, TRIO_CLEAN_PER_WRONG, wrong);
+    extrasPoints = ((short ? TRIO_EXTRAS_ONLY_MAX : TRIO_EXTRAS_MAX) * Math.min(rule.extrasFullAt, found - puzzle.goal)) / rule.extrasFullAt;
+    clean = short ? 0 : cleanPoints(TRIO_CLEAN_MAX, TRIO_CLEAN_PER_WRONG, wrong);
     const speed = speedPoints(TRIO_SPEED_MAX, limit - goalAt!, limit, rule.speedFullByMs);
     s = standardFinish({ speed, bonus: extrasPoints + clean, measure: "extra trios" });
   } else {
-    s = standardUnfinished(trioUnfinishedCredit(found, wrong, puzzle.goal));
+    s = standardUnfinished(short ? trioFoundCredit(found, puzzle.goal) : trioUnfinishedCredit(found, wrong, puzzle.goal));
   }
   return {
     finished,
@@ -75,6 +82,8 @@ export function gradeTrioLog(puzzle: TrioPuzzleData, answer: string, latestMs = 
     extrasPoints: Math.round(extrasPoints),
     cleanPoints: Math.round(clean),
     claims: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped, first: diag.first },
+    failed: short ? replay.failed : null,
+    fullAt: short && trioFull(puzzle.level, replay.found.map((f) => f.t)) ? replay.found[puzzle.goal + rule.extrasFullAt - 1]!.t : null,
   };
 }
 
@@ -107,7 +116,9 @@ export function gradeTrioAnswer(puzzle: unknown, answer: string, receivedMsRemai
       extrasPoints: g.extrasPoints,
       cleanPoints: g.cleanPoints,
       claims: g.claims,
+      ...(g.failed ? { failed: g.failed } : {}),
     },
-    storedMs: Math.max(0, limit - (g.goalAt ?? limit)),
+    // Between two 200s the earlier 200 wins; below that, the goal's time as before.
+    storedMs: Math.max(0, limit - (g.fullAt ?? g.goalAt ?? limit)),
   };
 }

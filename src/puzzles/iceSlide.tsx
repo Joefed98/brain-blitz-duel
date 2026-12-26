@@ -11,10 +11,13 @@ import {
   replaySlide,
   slideBoard,
   slideDims,
+  slideKeyDecision,
   slideOutcome,
   slideSearch,
   type SlideBoard,
 } from "@/lib/duel/slide";
+import { CostLabel } from "@/components/puzzles/CostLabel";
+import { prePatternDec22Pinned, usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { useGameKeys } from "@/lib/desktop";
 import { PATTERN_ACTION_LIMIT } from "@/lib/duel/patternTiming";
 import { useStageState } from "@/lib/duel/stageState";
@@ -40,6 +43,12 @@ import { iceBoardFinish, type IceFinishPoint } from "@/components/puzzles/patter
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS, BOARD_LOSS_MS, BOARD_WIN_MS, type BoardFinishKind } from "@/lib/frame/puzzleFrame";
 import { gameFx } from "@/lib/fx/kit";
+import { PlayCount } from "@/components/frame/Placement";
+import { clockOutcome, LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
+import { SKID_FINISH_MS, SkidBoard, SkidFit } from "@/components/puzzles/pattern/looks/skidLook";
+import { skidLine } from "@/components/puzzles/pattern/looks/boxLines";
+import { SkidBox } from "@/components/puzzles/pattern/looks/skidBox";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 import { HudPills, type HudPillItem } from "@/components/puzzles/HudPills";
@@ -99,9 +108,9 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Swipe or tap an arrow to slide the ball. It won’t stop until it hits something. Avoid the holes – fall
+        {prePatternDec22Pinned() ? "Swipe or tap an arrow to slide the ball." : "Swipe to slide the ball."} It won’t stop until it hits something. Avoid the holes: fall
         in and you start again. A chevron turns the ball. Portals carry you across the board.
-        Cracked ice breaks after you cross it once.
+        Thin ice breaks after you cross it once.
       </p>
       <div style={{ width: 132 }}>
         <Board
@@ -119,7 +128,7 @@ function IntroExample() {
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        Reaching the exit in par slides earns a bonus; Undo gives a slide back. You have 90 seconds (100 on Hard, 120 on Expert).
+        Reaching the exit in par slides earns a bonus; Undo gives a slide back. You have 90 seconds (100 on Hard and Expert).
       </p>
     </div>
   );
@@ -191,11 +200,13 @@ function Stage({
   // slideRev 5 (the Pattern overhaul): Undo and Reset give the slide back, so the count is the slides still standing,
   // as the server counts them; older stamps count every slide played.
   const overhaul = usesPatternNov15(data, "iceslide");
+  // slideRev 6 (22 Dec 2026): saving the thin ice; the exit gives no hint, only the way you point is shown.
+  const saves = usesPatternDec22(data, "iceslide");
   const slidesShown = countedSlides(replay, overhaul);
   const par = data ? shownPar(data) : null;
   // Display and sound only: one slide from the exit with the finish still at par, the exit glows (once per resting spot).
   const nearExit =
-    !animating && !replay.solved && par !== null && slidesShown + 1 <= par && oneSlideFromExit(board, replay);
+    !saves && !animating && !replay.solved && par !== null && slidesShown + 1 <= par && oneSlideFromExit(board, replay);
   const nearKey = useRef<string | null>(null);
   // The resting spot's key: the exit's near-miss pulse (the kit's nearMiss, stage 2) plays once per new key.
   const nearSpot = nearExit ? `${replay.cell}:${replay.mask}:${slidesShown}` : null;
@@ -228,7 +239,10 @@ function Stage({
   const finishLayer = useRef<HTMLDivElement>(null);
   const movesRef = useRef(moves);
   movesRef.current = moves;
+  // slideRev 6 plays the signed finish (looks/skidLook.tsx), started by the shared round end.
+  const clock = useFinishClock("iceslide", SKID_FINISH_MS);
   const playFinish = (kind: BoardFinishKind, reduced: boolean): number => {
+    if (saves) return 0; // its own finish is the shared round end's (`clock`)
     const ms = reduced ? BOARD_FINISH_REDUCED_MS : kind === "win" ? BOARD_WIN_MS : BOARD_LOSS_MS;
     const square = squareRef.current;
     const layer = finishLayer.current;
@@ -324,6 +338,8 @@ function Stage({
       slideTimers.current = [];
     }, elapsed));
     if (!fixed) setMoves((current) => [...current, dir]);
+    // slideRev 6: a launched slide counts even if the clock runs out while the ball is still moving.
+    else if (saves) onDraftAnswer?.(encodeSlideMoves([...moves, dir]));
   };
 
   const swipe = useSwipe(slide, { disabled: locked || full || replay.solved || animating });
@@ -347,7 +363,64 @@ function Stage({
     return true;
   });
 
+  useEffect(() => {
+    if (!import.meta.env.DEV || !saves) return;
+    // The looks build's own frames (scripts/shots/pattern-a-looks.ts): part way, one slide short, or home.
+    const w = window as unknown as { __joulzLook?: (scene: string, full: { solution?: string }) => void };
+    w.__joulzLook = (scene, full) => {
+      submitted.current = true;
+      const best = (full.solution ?? "").split("") as SlideDir[];
+      setMoves(best.slice(0, scene === "solved" ? best.length : scene === "near" ? best.length - 1 : Math.ceil(best.length * 0.5)));
+    };
+    return () => {
+      delete w.__joulzLook;
+    };
+  }, [saves, setMoves]);
+
   if (!data) return null;
+
+  if (saves) {
+    const shut = locked || full || replay.solved || animating || !moves.length;
+    return (
+      <div data-polish="skid" data-skid-look="dec24" data-stage-column="0" className="skid-stage">
+        <PlayCount>
+          <span>
+            {slidesShown} {slidesShown === 1 ? "slide" : "slides"}
+          </span>
+          {par !== null ? <span>Par {par}</span> : null}
+        </PlayCount>
+        <div data-game-arena="fixed" className="skid-space" data-skid-fell={flash ? "" : undefined} {...swipe}>
+          <SkidFit
+            data={data}
+            cols={dims.cols}
+            rows={dims.rows}
+            broken={fx.mask}
+            fresh={fx.fresh}
+            flare={fx.flare}
+            fall={fx.fall}
+            trail={fx.trail}
+            ball={visualBall?.cell ?? replay.cell}
+            jump={visualBall?.jump || reducedMotion}
+            sliding={animating}
+            ballFx={ballFx}
+            clock={clock}
+            runs={marks}
+          />
+        </div>
+        <div className="look-pad" data-game-controls="pad">
+          <ArrowPad modeSwitch={false} onPress={slide} disabled={locked || full || replay.solved || animating} />
+        </div>
+        <LookActions className="skid-actions" hidden={Boolean(clock)}>
+          <LookButton data-puzzle-action="" data-puzzle-icon="undo" data-skid-dock="undo" aria-label="Undo, free" disabled={shut} onClick={undo}>
+            <LookIcon name="undo" size={27} />
+          </LookButton>
+          <LookButton data-puzzle-action="" data-puzzle-icon="reset" data-skid-dock="reset" aria-label="Reset, free" disabled={shut} onClick={reset}>
+            <LookIcon name="back" size={27} />
+          </LookButton>
+        </LookActions>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -390,6 +463,7 @@ function Stage({
             exit={data.exit}
             ball={animating ? -1 : replay.cell}
             solving={solving}
+            signs={saves}
             nearExit={nearExit}
             nearPulse={nearSpot}
             ballFx={ballFx}
@@ -440,7 +514,7 @@ function Stage({
           data-ice-dock="undo"
           className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
-          Undo
+          {saves ? <CostLabel word="Undo" cost="free" /> : "Undo"}
         </button>
         <button
           type="button"
@@ -449,7 +523,7 @@ function Stage({
           data-ice-dock="reset"
           className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
-          Reset
+          {saves ? <CostLabel word="Reset" cost="free" /> : "Reset"}
         </button>
       </div>
     </div>
@@ -492,6 +566,8 @@ const ICE_REVEAL_VIEWS = [
   { id: "solution", label: "Solution" },
   { id: "yours", label: "Yours" },
 ] as const;
+/** slideRev 6: also the key decision, replayed: the crossing that spends the ice the way out needs. */
+const ICE_KEY_VIEWS = [ICE_REVEAL_VIEWS[0], { id: "key", label: "Key choice" }, ICE_REVEAL_VIEWS[1]] as const;
 
 /** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
@@ -517,7 +593,11 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
     if (won) onWinRef.current?.();
   }, [won]);
   // Solution and Yours on the template's views control (G4), one board at a time at the stage's size.
-  const view = useRevealViews(ICE_REVEAL_VIEWS);
+  const key = useMemo(
+    () => (puzzle.type === "iceslide" && usesPatternDec22(puzzle, "iceslide") && puzzle.solution ? slideKeyDecision(slideBoard(puzzle), puzzle.solution.split("") as SlideDir[]) : null),
+    [puzzle],
+  );
+  const view = useRevealViews(key ? ICE_KEY_VIEWS : ICE_REVEAL_VIEWS);
   // Outside the template (a replay, a bare render) there is no control: both boards are drawn, as before G4.
   const hosted = useRevealHosted();
   const boardRef = useRef<HTMLDivElement>(null);
@@ -561,6 +641,9 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
         } as CSSProperties
       }
     >
+      {usesPatternDec22(puzzle, "iceslide") ? (
+        fitWidth ? <SkidBoard w={fitWidth} h={fitWidth / fitAspect} data={puzzle} cols={dims.cols} rows={dims.rows} broken={props.broken ?? 0} ball={props.ball} route={props.route} fallen={props.fallen} /> : null
+      ) : (
       <Board
         {...(dims.cols !== 12 || dims.rows !== 12 ? { cols: dims.cols, cells: dims.cells } : {})}
         walls={puzzle.walls}
@@ -575,6 +658,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
         route={props.route}
         fallen={props.fallen}
       />
+      )}
     </div>
   );
 
@@ -590,6 +674,15 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
             </p>
             <SlideChips dirs={best} label="Par route" view="solution" />
           </div>
+          {key ? (
+            <div hidden={hosted && view !== "key"} className="ice-reveal-col flex flex-col items-center gap-2" data-ice-key="">
+              {rink({ route: [key.from.cell, ...key.path], ball: key.from.cell, broken: key.mask, shown: view === "key" })}
+              <span className={`ice-reveal-label${hosted ? " sr-only" : ""}`}>Key choice</span>
+              <p className="ice-reveal-caption">
+                Slide {key.at + 1}: {DIR_NAME[key.trap]} breaks ice the way out needs. {DIR_NAME[key.take]} saves it.
+              </p>
+            </div>
+          ) : null}
           <div hidden={hosted && view !== "yours"} className="ice-reveal-col flex flex-col items-center gap-2" data-ice-yours="">
             {rink({ route: [puzzle.start, ...mine.standing.flat()], ball: mine.cell, broken: mine.mask, fallen: mine.fellAt, shown: view === "yours" })}
             <span className={`ice-reveal-label${hosted ? " sr-only" : ""}`}>Yours</span>
@@ -625,4 +718,5 @@ export const iceSlidePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: SKID_FINISH_MS, outcome: clockOutcome, Box: SkidBox, line: skidLine, boxParts: ["Finish", "Speed", "Par"] }),
 };

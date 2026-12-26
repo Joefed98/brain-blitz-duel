@@ -10,6 +10,9 @@
  * A row on its own points has no note. Level on 0 shares the place but gets no note (an unplayed start
  * is not news).
  */
+import { placeRound } from "./placeRule";
+import { rankKeyOf, roundAhead, survivalRound, type RoundRow } from "./roundRank";
+
 export interface TieMark {
   /** "1", or "=1" for a shared place. */
   label: string;
@@ -54,9 +57,21 @@ export function tieMarks(rows: readonly Placed[]): Map<number, TieMark> {
  * no medal (RoundResultsTable, the TV).
  */
 export function roundPlaces(
-  rows: readonly { slot: number; roundScore: number }[],
+  rows: readonly RoundRow[],
   times: ReadonlyMap<number, number | null>,
 ): Placed[] {
+  // Rooms dealt with the placing rule (placeRule.ts), and The Storm in every room: their own order; level there is a
+  // draw, whatever the times.
+  const ranked = rows.map(rankKeyOf);
+  // placeRev 2 Placings: the places the points were given for; a 0 goes after everyone who scored.
+  if (rows.some((row) => row.roundSeats !== undefined)) {
+    const last = 1 + Math.max(0, ...rows.map((row) => row.roundPlace ?? 0));
+    return rows.map((row) => ({ slot: row.slot, points: row.roundScore, position: row.roundPlace ?? last }));
+  }
+  if (placeRound(ranked) || survivalRound(ranked)) {
+    const ahead = roundAhead(ranked);
+    return ranked.map((row) => ({ slot: row.slot, points: row.score, position: 1 + ranked.filter((other) => ahead(other, row) > 0).length }));
+  }
   const time = (slot: number) => times.get(slot) ?? Number.POSITIVE_INFINITY;
   return rows.map((row) => ({
     slot: row.slot,

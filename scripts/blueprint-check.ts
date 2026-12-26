@@ -46,9 +46,13 @@ import { pickRoundOrder } from "../src/lib/duel/selection";
 import { gradeBlueprintAnswer } from "../src/lib/duel/standard/blueprint.server";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { seededRng } from "../src/lib/duel/seededRng";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
 import { bpCamera, bpIso, BP_MARGIN, BP_PLATE, BP_PLINTH } from "../src/lib/three/blueprintBoardTypes";
 import { project } from "../src/lib/three/projection";
 import { blueprintLayout, blueprintPick } from "../src/puzzles/blueprintScene";
+
+// These are blueprintRev 1's own rules; blueprintRev 2 (22 Dec 2026) has blueprint-checked-check.ts.
+pinPrePatternDec22(true);
 
 const failures: string[] = [];
 let assertions = 0;

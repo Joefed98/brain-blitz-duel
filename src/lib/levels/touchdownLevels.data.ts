@@ -29,3 +29,24 @@ export const TOUCHDOWN_LEVELS_PLAIN: Readonly<Record<"easy" | "hard" | "expert",
 
 /** Normal, as rooms deal it (the picture's yardstick). */
 export const TOUCHDOWN_NORMAL_PLAIN: TouchdownLevelPlain = { pads: 5, padCols: 10, deckPx: 0, grav: 18, thrust: 41, safeTenths: 15, tiltQ: 32, windMin: 200, windMax: 820, gustMin: 0, gustMax: 1, gustV: 1700, tank: 480, parFuel: 120, terrain: 0 };
+
+/**
+ * touchdownRev 2's levels (22 Dec 2026; docs/arcade-standard/touchdown.md "touchdownRev 2"): a mirror of
+ * src/lib/arcade/touchdown.ts TOUCHDOWN2_LEVELS (touchdown2-check proves the two agree). `terrain` 3 broad open ground,
+ * 4 hills and dips, 5 rock stacks beside the pad, 6 towers; `refillPct` the share of the tank a pad puts back.
+ */
+export interface Touchdown2LevelPlain extends Omit<TouchdownLevelPlain, "terrain"> {
+  terrain: 3 | 4 | 5 | 6;
+  refillPct: number;
+  parUsed: number;
+  parTick: number;
+}
+
+export const TOUCHDOWN2_LEVELS_PLAIN: Readonly<Record<"easy" | "hard" | "expert", Touchdown2LevelPlain>> = {
+  easy: { pads: 5, deckPx: 0, grav: 18, thrust: 41, safeTenths: 15, tiltQ: 32, tank: 1200, parFuel: 0, padCols: 14, windMin: 0, windMax: 0, gustMin: 0, gustMax: 0, gustV: 0, terrain: 3, refillPct: 25, parUsed: 1450, parTick: 3450 },
+  hard: { pads: 5, deckPx: 0, grav: 18, thrust: 41, safeTenths: 15, tiltQ: 32, tank: 1200, parFuel: 0, padCols: 8, windMin: 250, windMax: 700, gustMin: 0, gustMax: 1, gustV: 1700, terrain: 5, refillPct: 15, parUsed: 1500, parTick: 3500 },
+  expert: { pads: 5, deckPx: 0, grav: 18, thrust: 41, safeTenths: 15, tiltQ: 32, tank: 1200, parFuel: 0, padCols: 7, windMin: 300, windMax: 750, gustMin: 1, gustMax: 2, gustV: 2000, terrain: 6, refillPct: 10, parUsed: 1500, parTick: 3500 },
+};
+
+/** Normal, as rooms deal it (the picture's yardstick). */
+export const TOUCHDOWN2_NORMAL_PLAIN: Touchdown2LevelPlain = { pads: 5, deckPx: 0, grav: 18, thrust: 41, safeTenths: 15, tiltQ: 32, tank: 1200, parFuel: 0, padCols: 10, windMin: 200, windMax: 600, gustMin: 0, gustMax: 1, gustV: 1400, terrain: 4, refillPct: 20, parUsed: 1450, parTick: 3450 };

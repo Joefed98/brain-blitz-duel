@@ -1,0 +1,101 @@
+/*
+ * Don't Break the Chain's signed look (chainDepthRev 5, December 2026): gem charms and a gold chain on a night sky from edge
+ * to edge. Older rounds keep their own board (speed-redesign.css, chain-countup-pairmatch.css).
+ */
+[data-game-column] [data-round-layout] > [data-game-region]:has([data-chain-charms]) { margin: 0 -4px -16px; padding-inline: 0; }
+.game-column.game-column [data-polish="chain"][data-stage-column][data-chain-signed] { --stage-gap: 0px; gap: 0; padding: 0; margin: 0; max-width: none; width: 100%; }
+.game-column.game-column [data-polish="chain"][data-stage-column][data-chain-signed]::before, .game-column.game-column [data-polish="chain"][data-stage-column][data-chain-signed]::after { display: none; }
+.game-column.game-column [data-polish="chain"][data-chain-signed] > .chain-stage { flex: 1 1 0; margin: 0; max-width: none; max-height: none; width: 100%; height: auto; }
+[data-frame="puzzle"]:has([data-game-stage] [data-chain-signed]) > .game-goal-line { display: none; }
+/* The stage fills the play area, so the frame has nothing to centre (its shift is an inline translate), and the shared
+   feedback dot (a 4 px speck near the top) isn't in the signed look. */
+.chain-stage:not(.is-picture) { translate: none !important; }
+[data-puzzle-play]:has([data-chain-signed]) .fx-particle { display: none; }
+.chain-stage {
+  --chain-sky: repeating-linear-gradient(98deg, rgb(120 170 210 / 0) 0 13px, rgb(120 170 210 / 0.055) 14.5px 16.5px, rgb(120 170 210 / 0) 18px 31px),
+    radial-gradient(74% 46% at 37% 13%, rgb(48 79 110 / 0.95) 0, rgb(28 51 78 / 0.7) 42%, rgb(16 33 52 / 0) 100%),
+    linear-gradient(100deg, #122a3c 0, #11243a 45%, #050e22 100%);
+  position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-height: 320px; overflow: hidden; touch-action: manipulation; font-family: var(--jz-font);
+  background: linear-gradient(90deg, rgb(2 8 23 / 0) 45%, rgb(2 8 23 / 0.38) 100%), linear-gradient(180deg, rgb(2 8 23 / 0.18) 0, rgb(2 8 23 / 0.2) 26%, rgb(2 8 23 / 0.3) 43%, rgb(2 8 23 / 0.62) 62%, rgb(2 8 23 / 0.94) 100%), var(--chain-sky);
+}
+/* On a computer the night carries on past the board's sides. */
+[data-puzzle-surface="chain"]:has([data-chain-signed]) .screen-background { background: linear-gradient(180deg, #112537, #0c1c2e 40%, #050f20 70%, #020817); }
+[data-puzzle-surface="chain"]:has([data-chain-signed]) .screen-background::before,
+[data-puzzle-surface="chain"]:has([data-chain-signed]) .screen-background::after { content: none; }
+.chain-stage::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.4;
+  background-image: radial-gradient(1.4px 0.9px at 23px 41px, #b9d2e6 60%, transparent), radial-gradient(1px 0.8px at 97px 118px, #9fc0da 60%, transparent), radial-gradient(1.7px 0.8px at 151px 63px, #87a9c6 60%, transparent), radial-gradient(1px 1px at 61px 171px, #9fc0da 60%, transparent), radial-gradient(1.6px 0.9px at 133px 199px, #a7c5dc 60%, transparent);
+  background-size: 173px 211px;
+}
+.chain-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.chain-head { position: relative; z-index: 1; display: block; flex: none; align-self: center; width: 100%; overflow: visible; pointer-events: none; }
+.chain-field.chain-field.chain-field { position: relative; flex: 1 1 0; width: 100%; height: auto; min-height: 0; max-width: none; max-height: none; margin: 0; overflow: visible; background: none; border: 0; box-shadow: none; }
+.chain-spot { position: absolute; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; transition: transform 150ms ease-out; }
+.chain-spot.is-hit { transform: scale(1.16); }
+.chain-spot > img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
+.chain-spot[data-linked] > img { animation: chain-linked 420ms ease-out; }
+.chain-spot[data-wrong]::after { content: ""; position: absolute; inset: -5px; border: 3px solid #ff6056; border-radius: 50%; }
+@keyframes chain-linked { 0% { filter: brightness(1.9); } 100% { filter: none; } }
+.chain-arrow { transform-box: fill-box; animation: chain-arrow 320ms ease-out; }
+.chain-arrow[data-chain-arrow="left"] { transform-origin: 100% 50%; }
+.chain-arrow[data-chain-arrow="right"] { transform-origin: 0 50%; }
+.chain-arrow.is-soon { animation: chain-arrow-soon 560ms ease-in-out infinite alternate; }
+@keyframes chain-arrow { 0% { transform: scaleX(0.05); } 100% { transform: none; } }
+@keyframes chain-arrow-soon { 0% { opacity: 1; } 100% { opacity: 0.3; } }
+.chain-link-new { animation: chain-link-new 240ms ease-out; }
+@keyframes chain-link-new { 0% { filter: brightness(2.2); } 100% { filter: none; } }
+.chain-link-fall { transform-box: view-box; animation: chain-link-fall 900ms cubic-bezier(0.4, 0, 0.9, 0.7) calc(var(--k) * 45ms) both; }
+@keyframes chain-link-fall { 0% { transform: none; opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(230px) rotate(var(--turn)); opacity: 0; } }
+.chain-stage[data-end="win"] .chain-field { visibility: hidden; }
+.chain-stage [data-chain-links] { transition: opacity 260ms; }
+.chain-stage[data-closed] [data-chain-links] { opacity: 0; }
+
+/* The answer reveal's chain and the intro's still. */
+.chain-stage.is-picture { flex: none; min-height: 0; border-radius: 16px; }
+.chain-reveal-links { display: block; width: 100%; height: auto; }
+
+/* The performance box: a locket 303 px across, its chain hanging above it. */
+.chain-box { position: relative; width: 303px; height: 303px; font-family: var(--jz-font); filter: drop-shadow(0 12px 12px rgb(1 4 12 / 0.55)); }
+/* The upper left of the bevel catches the same light as the pendant. */
+.chain-box-inside::before {
+  content: ""; position: absolute; left: 2px; top: 25px; width: 80px; height: 48px; pointer-events: none;
+  background: radial-gradient(ellipse 50% 4%, #fff6cf, transparent), radial-gradient(closest-side, rgb(255 208 98 / 0.65), transparent);
+}
+.chain-box-gold { position: absolute; inset: 0; overflow: visible; }
+.chain-box-inside { position: absolute; inset: 0; }
+.chain-box-score { position: absolute; left: 34px; right: 34px; top: 31px; text-align: center; font-size: 61px; line-height: 66px; font-weight: 900; color: #ffdf80; font-variant-numeric: tabular-nums; }
+.chain-box-score[data-words] { font-size: 21px; }
+.chain-box-part { position: absolute; top: 107px; width: 86px; margin-left: -43px; display: grid; justify-items: center; color: #f2f6ff; }
+.chain-box-part[data-at="0"] { left: 65.5px; }
+.chain-box-part[data-at="1"] { left: 151.5px; top: 92px; }
+.chain-box-part[data-at="2"] { left: 237.5px; }
+.chain-box[data-parts="1"] .chain-box-part { left: 151.5px; }
+.chain-box[data-parts="2"] .chain-box-part { left: 93.5px; top: 107px; }
+.chain-box[data-parts="2"] .chain-box-part[data-at="1"] { left: 209.5px; }
+.chain-box-part > b { position: absolute; top: 0; height: 64px; display: grid; place-items: center; font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.chain-box-part > b[data-words] { width: 34px; font-size: 12px; line-height: 13px; text-align: center; }
+.chain-box-part > span { margin-top: 6px; font-size: 16px; line-height: 18px; font-weight: 800; white-space: nowrap; }
+.chain-box-line { position: absolute; left: 38px; right: 38px; top: 199px; height: 26px; margin: 0; display: grid; place-items: center; font-size: 16px; line-height: 14px; font-weight: 850; text-align: center; color: #ffd062; }
+.chain-box-button {
+  position: absolute; left: 82.5px; top: 231px; width: 138px; height: 44px; padding: 0 0 6px; border: 0; font: 900 17px/1 var(--jz-font); color: #17213a;
+  background: linear-gradient(180deg, #faeab2, #d3a068) 0 0 / 100% 38px no-repeat, linear-gradient(#8e4f22, #8e4f22); border-radius: 21px;
+}
+.chain-box-lid { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+/* The shared count begins 350 ms after the box arrives (BOX_ARRIVE_MS), so the object is in place by then. */
+.chain-box:not([data-still]) { transform-origin: 50% -70px; animation: chain-box-swing 560ms cubic-bezier(0.3, 0.8, 0.3, 1) both; }
+.chain-box:not([data-still]) .chain-box-lid { transform-origin: 6% 50%; animation: chain-box-lid 220ms ease-in 200ms both; }
+.chain-box:not([data-still]) .chain-box-inside { animation: chain-box-ink 120ms ease-out 330ms both; }
+.chain-box[data-counting] :is(.chain-box-line, .chain-box-button) { visibility: hidden; }
+@keyframes chain-box-swing { 0% { transform: translateY(-560px) rotate(0); } 34% { transform: translateY(12px) rotate(5deg); } 70% { transform: rotate(-3deg); } 100% { transform: none; } }
+@keyframes chain-box-lid { 0% { transform: perspective(700px); opacity: 1; } 85% { opacity: 1; } 100% { transform: perspective(700px) rotateY(-96deg); opacity: 0; } }
+@keyframes chain-box-ink { 0% { opacity: 0; } 100% { opacity: 1; } }
+:is([data-battery-saver], [data-reduced-effects]) :is(.chain-stage, .chain-box, .chain-stage *, .chain-box *) { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .chain-stage *, .chain-box, .chain-box * { animation: none !important; transition: none !important; }
+}
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .chain-link-fall { animation: none; visibility: hidden; }
+  .chain-box:not([data-still]) .chain-box-lid { animation: none; }
+}

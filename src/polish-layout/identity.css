@@ -15,11 +15,11 @@
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  gap: var(--jz-space-8);
-  padding: 0 var(--jz-space-12);
-  border: 1.5px solid var(--jz-surface-2);
+  gap: 6px;
+  padding: 0;
+  border: 0;
   border-radius: var(--jz-round);
-  background: var(--jz-surface);
+  background: none;
   color: var(--jz-text);
   font-family: var(--jz-font);
   font-size: 15px;
@@ -520,6 +520,12 @@ button.cz-gem {
 .nameplate[data-nameplate="hidden"] .nameplate-name {
   color: var(--jz-text-3);
   font-weight: var(--jz-weight-medium);
+}
+/* A phone with larger text: "Hidden player" takes two lines, never "…". */
+@media (width < 19.9em) {
+  .nameplate[data-nameplate="hidden"] .nameplate-name {
+    white-space: normal;
+  }
 }
 .nameplate-sheet {
   display: flex;

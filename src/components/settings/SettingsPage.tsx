@@ -5,7 +5,7 @@
  *
  *   Account        an account's username, email, country, leaderboards, sign out and delete (AccountSection, the
  *                  same rules as /account); a guest's one "Sign in or create an account" row
- *   Appearance     Dark (default), Light, Match my device (lib/appearance.ts)
+ *   Appearance     Dark (default), Light, Match my device (lib/appearance.ts); the panel timer; Increase contrast (lib/motion.ts)
  *   Sound          the effects and music switches and their volumes (lib/sound.ts, VolumeSliders)
  *   Game controls  direction controls (GridDrag's own key), haptics (lib/haptics.ts), battery saver (lib/battery.ts)
  *   Notifications  NotificationSettings (renders nothing where notifications are off for this player)
@@ -28,11 +28,13 @@ import { Button, Icon, Panel, Row, Segmented, SwitchKnob } from "@/design/compon
 import { useAccount } from "@/lib/account/accountApi";
 import { APP_BUILD_ID, buildLabel } from "@/lib/appVersion";
 import { APPEARANCE_OPTIONS, setAppearance, useAppearance } from "@/lib/appearance";
+import { VertigoSteerRow } from "@/components/duel/VertigoSteerChoice";
 import { setArrowControl, useArrowControl } from "@/lib/arrowControl";
 import { GAME_TIMERS, GAME_TIMER_LABEL } from "@/config/gameFrameConfig";
 import { setGameTimer, useGameTimer } from "@/lib/gameFrame/headerStyle";
 import { setBatterySaver, useBatterySaver } from "@/lib/battery";
-import { setFissionThumb, useFissionThumb } from "@/lib/arcade/fissionThumb";
+import { setMoreContrast, useMoreContrast, usePhoneMoreContrast } from "@/lib/motion";
+import { setGoldrushPad, useGoldrushPad } from "@/lib/arcade/goldrushSwipe";
 import { useDesktop } from "@/lib/desktop";
 import { setPreferredScheme, usePreferredScheme } from "@/lib/gameControls";
 import { betaValue } from "@/lib/beta/betaValues";
@@ -79,12 +81,14 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
   const account = useAccount();
   // The direction-controls choice (lib/arrowControl.ts), shared with the game menu and the arrow pad.
   const arrows = useArrowControl();
-  const fissionThumb = useFissionThumb();
+  const goldrushPad = useGoldrushPad();
   const choose = (value: "arrows" | "joystick") => setArrowControl(value);
   const sound = useSoundSettings();
   const appearance = useAppearance();
   const gameTimer = useGameTimer();
   const saver = useBatterySaver();
+  const contrast = useMoreContrast();
+  const phoneContrast = usePhoneMoreContrast();
   const haptics = useHapticsOn();
   const hapticsSupported = useHapticsSupported();
   const server = useServerBuild();
@@ -137,6 +141,18 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
               On a computer or a sideways tablet. Phone games show a ring round the game’s icon, with the last ten seconds in red.
             </p>
           </div>
+          {/* Increase contrast (25 Dec 2026; off by default, lib/motion.ts): marks on coloured pieces, stronger faint words. Held
+              on while the phone's own setting is on. */}
+          <Panel>
+            <SwitchRow
+              label="Increase contrast"
+              note={phoneContrast ? "On in your phone’s own settings." : "Shapes on coloured pieces, stronger words."}
+              on={contrast}
+              onChange={setMoreContrast}
+              data="contrast"
+              disabled={phoneContrast}
+            />
+          </Panel>
         </Group>
 
         {/* The two sound switches, then a volume slider for each (the same settings as each game's menu). */}
@@ -179,14 +195,16 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
                 ]}
               />
             </div>
+            {/* Vertigo's steering (22 Dec 2026; lib/arcade/vertigoSteer.ts): a phone's or tablet's row only. */}
+            <VertigoSteerRow settings />
             {/* Haptics (on by default): main moments only. Drawn only where the device can vibrate (Joe, 15 Nov 2026). */}
             {hapticsSupported ? <SwitchRow label="Haptics" on={haptics} onChange={setHapticsOn} data="haptics" /> : null}
             {/* Battery saver (off by default): fewer particles and glows, puzzles at 30 fps. */}
             <SwitchRow label="Battery saver" on={saver} onChange={setBatterySaver} data="battery" />
           </Panel>
-          {/* Fission one thumb (the Retro overhaul, stage 3, lib/arcade/fissionThumb.ts): its own panel, input mapping only. */}
+          {/* Gold Rush's four-way pad (23 Dec 2026, lib/arcade/goldrushSwipe.ts): in place of flicks, input mapping only. */}
           <Panel className="mt-3">
-            <SwitchRow label="Fission: one thumb" note="Earlier rounds only. New rounds use hold to move and tap to fire." on={fissionThumb} onChange={setFissionThumb} data="fission-thumb" />
+            <SwitchRow label="Gold Rush: four-way pad" note="Dig with arrow buttons instead of flicks." on={goldrushPad} onChange={setGoldrushPad} data="goldrush-pad" />
           </Panel>
           {/* On a computer (phase 2 step 4 pass 2, lib/gameControls.ts): its own panel under the device's controls. */}
           {desktop ? (

@@ -45,6 +45,10 @@ import { PARTIAL_CREDIT_SEEDS, PARTIAL_CREDIT_TYPES, casesFor, dealFor, gradient
 import { pinPreLogicOverhaul1 } from "../src/lib/duel/logicOverhaul1";
 import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign";
 import { setDealPin } from "../src/lib/duel/dealEra";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
+pinPrePatternDec22(true);
 
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Logic overhaul): this check proves the partial-
 // credit batch's deals, so it deals as before Polypotions' tubesRev 3 (logicOverhaul1.ts), as later batches' checks do.

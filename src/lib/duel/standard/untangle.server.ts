@@ -10,9 +10,9 @@
  *  - Otherwise up to 120 by the best share of the starting crossings cleared plus up to 10 for how early it came.
  */
 import { latestTapMs, type Graded } from "../grade";
-import { decodeUntangleLog, isUntanglePuzzle, replayUntangle, untangleCount, untangleTimeLimitMs, type UntanglePuzzleData, type UntangleReplay } from "../untangle";
+import { decodeUntangleLog, isUntanglePuzzle, untangleLegalRules, replayUntangle, untangleCount, untangleTimeLimitMs, type UntanglePuzzleData, type UntangleReplay } from "../untangle";
 import type { PuzzleType } from "../types";
-import { UNTANGLE_EARLY_MAX, UNTANGLE_MOVES_MAX, UNTANGLE_SHARE_MAX, UNTANGLE_SPEED_MAX } from "./untangleRules";
+import { UNTANGLE_FINAL_MAX, UNTANGLE_EARLY_MAX, UNTANGLE_MOVES_MAX, UNTANGLE_SHARE_MAX, UNTANGLE_SPEED_MAX } from "./untangleRules";
 import type { StandardGame } from "./grade.server";
 import { parPoints, speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./shape";
 
@@ -34,12 +34,16 @@ export function gradeUntangleLog(p: UntanglePuzzleData, answer: string, latestMs
   const { events, diag } = decodeUntangleLog(answer, latestMs);
   const r = replayUntangle(p, events);
   const start = untangleCount(p.dots, p.edges);
-  const share = start > 0 ? Math.max(0, Math.min(1, (start - r.least) / start)) : 0;
+  // untangleRev 2: the layout left standing counts, never the best one passed through.
+  const final = untangleLegalRules(p);
+  const share = start > 0 ? Math.max(0, Math.min(1, (start - (final ? r.crossings : r.least)) / start)) : 0;
   let s: StandardScore;
   if (r.finished) {
     const speed = Math.round(speedPoints(UNTANGLE_SPEED_MAX, limit - (r.finishMs ?? limit), limit, p.fullByMs));
     const bonus = Math.round(parPoints(UNTANGLE_MOVES_MAX, r.moves, p.par, 2 * p.par));
     s = standardFinish({ speed, bonus, measure: "par" });
+  } else if (final) {
+    s = standardUnfinished(UNTANGLE_FINAL_MAX * share);
   } else {
     const early = r.leastMs === null ? 0 : UNTANGLE_EARLY_MAX * Math.max(0, 1 - Math.min(limit, Math.max(0, r.leastMs)) / limit);
     s = standardUnfinished(share > 0 ? UNTANGLE_SHARE_MAX * share + early : 0);

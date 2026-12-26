@@ -4,7 +4,13 @@ import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
+import { MahjongBox } from "@/components/puzzles/cards/MahjongBox";
 import { mahjongFill } from "@/lib/arcade/arenaFills.renderer";
+import { drawSignedTile, MAHJONG_FINISH_MS, mahjongSignedHit } from "@/lib/arcade/cards/mahjongSigned.renderer";
+import { mahjongSignedKey, mahjongSignedPress } from "@/lib/arcade/cards/mahjongSignedInput";
+import { drawBaize, SIGNED_BG, SIGNED_H, SIGNED_W } from "@/lib/arcade/cards/signedDeck.renderer";
+import { signedFill } from "@/lib/arcade/cards/signedFill.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import {
   mahjongCheckpoint,
   MAHJONG_BUTTON_HINT,
@@ -17,7 +23,11 @@ import {
   MAHJONG_INPUT_SHUFFLE,
   MAHJONG_INPUT_TAP,
   MAHJONG_PAIRS,
-  MAHJONG_REV_TURTLE,
+  MAHJONG_BRIDGE_RULES,
+  mahjongBridgeLevel,
+  mahjongCleared,
+  mahjongLayoutFor,
+  MAHJONG_REV_BRIDGES,
   MAHJONG_REV_UNDO,
   MAHJONG_RUN_TICKS,
   MAHJONG_SHUFFLE_COST,
@@ -25,7 +35,7 @@ import {
   MAHJONG_WORLD_W,
   type MahjongState,
 } from "@/lib/arcade/mahjong";
-import { mahjongTableHit, MAHJONG_ART, mahjongArtGameFor, mahjongNewView, mahjongMovesShown, paintMahjongFace, paintMahjongTable, paintMahjongTile } from "@/lib/arcade/mahjong.renderer";
+import { mahjongTableHit, MAHJONG_ART, mahjongArtGameFor, mahjongNewView, mahjongMovesShown, MAHJONG_HOLD_MS, mahjongPartner, paintMahjongFace, paintMahjongTable, paintMahjongTile } from "@/lib/arcade/mahjong.renderer";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { encodeMahjongRun, replayMahjongRun } from "@/lib/duel/mahjong";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -36,6 +46,7 @@ import { cardConfirmCue } from "@/lib/fx/gameSounds";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { preloadRealArt } from "@/lib/arcade/cards/realArt.renderer";
 import { levelOfPuzzle } from "@/lib/levels/levels";
+import { dealPinned } from "@/lib/duel/dealEra";
 
 // The Cards & Board overhaul's real art starts loading with the game's chunk (display only).
 if (typeof window !== "undefined") preloadRealArt(["tiles", "mahjongTable"]);
@@ -50,6 +61,13 @@ function IntroExample() {
     canvas.width = 180 * ratio;
     canvas.height = 120 * ratio;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (!dealPinned("mahjongPreBridges")) {
+      // The signed table's tiles (mahjongRev 6): the picked one lit, its match in the open, the one under it in shade.
+      drawBaize(ctx, 180, 120);
+      for (const [x, y, face, blocked, picked] of [[14, 30, 4, 0, 1], [50, 30, 31, 1, 0], [86, 30, 15, 0, 0], [54, 22, 4, 0, 0], [128, 30, 22, 0, 0]] as const)
+        drawSignedTile(ctx, face, x, y, 37, 49.5, { shade: blocked, lit: true, gold: picked, glow: picked * 0.7 });
+      return;
+    }
     paintMahjongTable(ctx, 180, 120, false);
     const tiles: [number, number, number][] = [
       [14, 26, 4],
@@ -94,7 +112,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const view = useMemo(() => mahjongNewView(), []);
   const level = data ? levelOfPuzzle(data) : null;
   // D6 (23 Nov 2026): a mahjongRev 3 level deal plays D6's levels (MAHJONG_LEVEL_RULES_V3); earlier ones the levels before.
-  const rules = level ? mahjongLevelRulesFor(data?.mahjongRev, level) : null;
+  const bridges = data?.mahjongRev === MAHJONG_REV_BRIDGES;
+  const rules = level && !bridges ? mahjongLevelRulesFor(data?.mahjongRev, level) : null;
+  /** The Hint button: a level's with hints; on mahjongRev 6 Easy's alone, free. */
+  const hintLabel = bridges ? (MAHJONG_BRIDGE_RULES[mahjongBridgeLevel(level)].hints ? "Hint" : null) : rules && rules.hintLimit !== 0 ? (rules.hintLimit === 1 ? "Hint (one this round)" : rules.hintCost ? `Hint (−${rules.hintCost})` : "Hint") : null;
   const shuffleCost = rules ? rules.shuffleCost : MAHJONG_SHUFFLE_COST;
   const game = useMemo(() => mahjongArtGameFor(data?.mahjongRev, view, level), [data?.mahjongRev, view, level]);
   /** mahjongRev 2: Undo and Reset beside Shuffle. */
@@ -105,11 +126,32 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   /** Reset's confirmation (the Cards & Board overhaul): the footer asks before the board goes back to the deal. */
   const [confirming, setConfirming] = useState(false);
 
-  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
-    if (kind !== "down") return null;
+  const pointer = (kind: "down" | "move" | "up", x: number, worldY: number): PointerPayload | null => {
     const state = shown.current;
     if (!state) return null;
-    const slot = mahjongTableHit(state, x, y);
+    // mahjongRev 6 is the signed table: its buttons and Reset's question are drawn on the baize (mahjongSignedInput.ts).
+    const table = bridges ? view.table : undefined;
+    const y = table ? (worldY * table.h) / SIGNED_H : worldY;
+    const own = table && mahjongSignedPress(state, view, table, kind, x, y);
+    if (own !== undefined) return own;
+    const tileAt = () => (table ? mahjongSignedHit(state, x, y, table) : mahjongTableHit(state, x, y));
+    const hold = view.hold;
+    if (kind !== "down") {
+      if (!hold) return null;
+      // mahjongRev 6: a press on a matching partner takes the pair when it lifts in time; held longer, or off the tile, it only previews.
+      const on = tileAt() === hold.b;
+      if (kind === "move") {
+        if (!on) view.hold = null;
+        return null;
+      }
+      view.hold = null;
+      return on && state.sel === hold.a && performance.now() - hold.at < MAHJONG_HOLD_MS ? { k: MAHJONG_INPUT_TAP, a: hold.b, b: 0, c: 0 } : null;
+    }
+    const slot = tileAt();
+    if (mahjongPartner(state, slot)) {
+      view.hold = { a: state.sel, b: slot, at: performance.now() };
+      return null;
+    }
     return slot < 0 ? null : { k: MAHJONG_INPUT_TAP, a: slot, b: 0, c: 0 };
   };
 
@@ -117,17 +159,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <div data-stage-column="2" className="flex min-h-0 w-full flex-1 flex-col gap-2">
       <ArcadeCanvasStage
         diagKey="mahjong"
-        scene={mahjongFill}
+        scene={bridges ? signedFill : mahjongFill}
         label={`${gameDisplayName("mahjong")}: tap two matching free tiles`}
-        background={MAHJONG_ART.wood}
+        background={bridges ? SIGNED_BG : MAHJONG_ART.wood}
         fitWorld
+        portraitFill={bridges}
+        renderAtCanvasSize={bridges}
         seed={data?.seed ?? 1}
         enabled={data !== null}
         locked={locked}
-        worldW={MAHJONG_WORLD_W}
-        worldH={MAHJONG_WORLD_H}
+        worldW={bridges ? SIGNED_W : MAHJONG_WORLD_W}
+        worldH={bridges ? SIGNED_H : MAHJONG_WORLD_H}
         game={game}
-        endHoldMs={(state: MahjongState) => (state.clearedTick > 0 ? CARDS_CLEAR_HOLD_MS : finishPlaqueHoldMs("mahjong"))}
+        endHoldMs={(state: MahjongState) => bridges ? (state.clearedTick > 0 ? MAHJONG_FINISH_MS.win : MAHJONG_FINISH_MS.loss) : (state.clearedTick > 0 ? CARDS_CLEAR_HOLD_MS : finishPlaqueHoldMs("mahjong"))}
         sounds={sounds.current}
         checkpoint={mahjongCheckpoint}
         interval={MAHJONG_CHECKPOINT_INTERVAL}
@@ -135,13 +179,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         inputKind={MAHJONG_INPUT_TAP}
         discrete
         pointer={pointer}
+        {...(bridges ? { cancelPointer: () => { view.hold = null; view.button = undefined; view.confirmHeld = null; } } : {})}
         keys={(kind, key, send) => {
           // S shuffles; on rev 2, Z (or U) undoes and R resets.
-          if (key === "s" || key === "S") {
+          if (!bridges && (key === "s" || key === "S")) {
             if (kind === "down") send({ k: MAHJONG_INPUT_SHUFFLE, a: MAHJONG_BUTTON_SHUFFLE, b: 0, c: 0 });
             return true;
           }
-          if (rules && rules.hintLimit !== 0 && (key === "h" || key === "H")) {
+          if (hintLabel && (key === "h" || key === "H")) {
             if (kind === "down") send({ k: MAHJONG_INPUT_BUTTON, a: MAHJONG_BUTTON_HINT, b: 0, c: 0 });
             return true;
           }
@@ -149,6 +194,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             if (kind === "down") send({ k: MAHJONG_INPUT_BUTTON, a: MAHJONG_BUTTON_UNDO, b: 0, c: 0 });
             return true;
           }
+          if (bridges && mahjongSignedKey(shown.current, view, kind, key, send)) return true;
           if (undo && (key === "r" || key === "R")) {
             // R asks first, like the button; Enter then resets, Escape keeps the board.
             if (kind === "down") {
@@ -166,7 +212,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           }
           return false;
         }}
-        footer={(send) =>
+        footer={bridges ? undefined : (send) =>
           confirming && undo ? (
             // Reset asks first (the overhaul): the thumb row becomes the question; Reset fires on release over it.
             <div data-home-bar-clear="8" data-game-controls="confirm-reset" role="group" aria-label="Reset to the deal?" className="flex h-[52px] shrink-0 items-center justify-end gap-2">
@@ -198,10 +244,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // The Shuffle button in the bottom corner, within thumb reach (rev 2: Undo and Reset, smaller, beside it); its row
           // ends 16 px above the bottom like every arcade control row.
           <div data-home-bar-clear="8" data-game-controls="shuffle" className="flex h-[52px] shrink-0 items-center justify-end gap-2">
-            {rules && rules.hintLimit !== 0 ? (
+            {hintLabel ? (
               <ArcadeControlButton
                 type="button"
-                aria-label={rules.hintLimit === 1 ? "Hint (one this round)" : rules.hintCost ? `Hint (−${rules.hintCost})` : "Hint"}
+                aria-label={hintLabel}
                 disabled={locked}
                 data-mahjong-hint=""
                 className="h-[44px] rounded-xl border-2 border-foreground/30 bg-background/40 px-3 text-[14px] font-bold text-foreground hover:bg-background/40 active:bg-foreground/15"
@@ -214,16 +260,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               <>
                 <ArcadeControlButton
                   type="button"
-                  aria-label="Undo"
+                  aria-label={bridges ? "Undo, free" : "Undo"}
                   disabled={locked}
                   className="h-[44px] rounded-xl border-2 border-foreground/30 bg-background/40 px-3.5 text-[14px] font-bold text-foreground hover:bg-background/40 active:bg-foreground/15"
                   onPressStart={() => send({ k: MAHJONG_INPUT_BUTTON, a: MAHJONG_BUTTON_UNDO, b: 0, c: 0 })}
                 >
-                  ↶ Undo
+                  {bridges ? "↶ Undo · free" : "↶ Undo"}
                 </ArcadeControlButton>
                 <ArcadeControlButton
                   type="button"
-                  aria-label="Reset"
+                  aria-label={bridges ? "Reset, free" : "Reset"}
                   disabled={locked}
                   className="h-[44px] rounded-xl border-2 border-foreground/30 bg-background/40 px-3.5 text-[14px] font-bold text-foreground hover:bg-background/40 active:bg-foreground/15"
                   // Reset asks first (the overhaul); the question's own Reset fires on release over it.
@@ -234,11 +280,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
                     }
                   }}
                 >
-                  ⤺ Reset
+                  {bridges ? "⤺ Reset · free" : "⤺ Reset"}
                 </ArcadeControlButton>
               </>
             ) : null}
-            <ArcadeControlButton
+            {bridges ? null : <ArcadeControlButton
               type="button"
               data-home-bar-fill=""
               aria-label={`Shuffle (−${shuffleCost})`}
@@ -248,7 +294,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             >
               {/* A level's row holds Hint too, so its Shuffle says the cost alone (the full words are its label). */}
               {rules ? `⟳ −${shuffleCost}` : `⟳ Shuffle −${shuffleCost}`}
-            </ArcadeControlButton>
+            </ArcadeControlButton>}
           </div>
           )
         }
@@ -266,8 +312,9 @@ export function mahjongReleaseInside(event: { type: string; clientX: number; cli
   return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
 }
 
-export function mahjongLine(r: { pairs: number; shuffles: number; cleared: boolean; clearedSeconds: number; state?: { face: readonly number[] } }): string {
+export function mahjongLine(r: { pairs: number; shuffles: number; cleared: boolean; clearedSeconds: number; state?: { face: readonly number[]; rev?: number } }): string {
   const head = `${r.pairs} of ${r.state ? r.state.face.length / 2 : MAHJONG_PAIRS} pairs`;
+  if (r.state?.rev === MAHJONG_REV_BRIDGES) return r.cleared ? `${head} · cleared in ${r.clearedSeconds.toFixed(1)}s` : head;
   const shuffles = r.shuffles === 0 ? "no shuffle" : `${r.shuffles} ${r.shuffles === 1 ? "shuffle" : "shuffles"}`;
   return r.cleared ? `${head} · cleared in ${r.clearedSeconds.toFixed(1)}s · ${shuffles}` : `${head} · ${shuffles}`;
 }
@@ -278,7 +325,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{mahjongLine(result)}</p>
-      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same stack for everyone · {mahjongMovesShown(result.state.face, result.state.rev)} moves left</p>
+      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same stack for everyone · {mahjongMovesShown(result.state.face, result.state.rev, mahjongLayoutFor(result.state))} moves left</p>
     </div>
   );
 }
@@ -290,10 +337,16 @@ export const mahjongPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (MAHJONG_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "mahjong", seed: 1, mahjongRev: MAHJONG_REV_TURTLE }) satisfies MahjongPuzzleData,
+  generate: () => ({ type: "mahjong", seed: 1, mahjongRev: MAHJONG_REV_BRIDGES }) satisfies MahjongPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,
   Stage,
   Reveal,
+  // Every pair cleared is the win; the only way to lose is the clock (outcomes.data.ts).
+  roundEnd: arcadeRoundEnd<MahjongState>({
+    outcome: (s) => (mahjongCleared(s) ? { result: "win" } : { result: "loss", cause: "clock" }),
+    finishMs: MAHJONG_FINISH_MS,
+    Box: MahjongBox,
+  }),
 };

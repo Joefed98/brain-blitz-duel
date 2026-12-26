@@ -4,7 +4,7 @@
  * open ground dark, and the sparks as orange dots (loops ringed by their route, bouncers with a bounce line, the edge
  * patrol as a dot on your land's edge). Colours only through design tokens.
  */
-import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
+import { DIVIDE_LEVELS_V2 } from "@/lib/arcade/divideLevels";
 import type { Level } from "@/lib/levels/levels";
 
 export interface DividePictureProps {
@@ -13,7 +13,7 @@ export interface DividePictureProps {
 }
 
 export function DividePicture({ level, size }: DividePictureProps) {
-  const lv = DIVIDE_LEVELS[level];
+  const lv = DIVIDE_LEVELS_V2[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const x0 = 8;
@@ -54,7 +54,7 @@ export function DividePicture({ level, size }: DividePictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function divideWords(level: Level): string {
-  const lv = DIVIDE_LEVELS[level];
+  const lv = DIVIDE_LEVELS_V2[level];
   const sparks = lv.loops + lv.bouncers;
   return `${sparks} spark${sparks === 1 ? "" : "s"}, ${lv.target}% target${lv.patrolSpeed ? ", edge patrol" : ""}`;
 }

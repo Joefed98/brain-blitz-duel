@@ -7,17 +7,14 @@
  * (ballTrackLogic.ts replayBtl) and grades. The phone shows the same replay. The run's animation is display only: a Go's
  * outcome is known at the press, and the press's time is what scores.
  */
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { Button } from "@/design/components";
-import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
-import { BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
+import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement";
+import { useLookFinish } from "@/components/puzzles/looksA/play";
 import { serverNow } from "@/lib/duel/clock";
 import { useStageState } from "@/lib/duel/stageState";
 import { useGameKeys } from "@/lib/desktop";
 import { prefersReducedMotion } from "@/lib/motion";
-import { canvasRatio } from "@/lib/battery";
-import { markWebglFailed } from "@/lib/three/gate";
 import {
   BTL_CUP_NAMES,
   btlBoard,
@@ -28,33 +25,26 @@ import {
   type BtlDeal,
   type BtlRun,
 } from "@/lib/duel/ballTrackLogic";
+import { usesBallTrackAgreed } from "@/lib/duel/agreed/ballTrack";
 import { btBoardLayout, btPose, type BtBoardLayout, type BtRunClock } from "@/lib/three/ballTrackBoard";
-import { ballTrack3dWanted, loadBallTrack3d, type BallTrack3dView } from "@/lib/three/ballTrackGate";
 import { soundCue } from "@/puzzles/logicFx";
 import type { PuzzleStageProps } from "@/puzzles/types";
-import { BallTrackBoard, type BoardTag } from "./BallTrackBoard";
+import { BallTrackBoard, type BoardFinish } from "./BallTrackBoard";
 
 /** Seconds each marble takes on a Go (the gallery's clip: 0.85 s; a little quicker so Expert's nine run in 5.4 s). */
 export const BT_MARBLE_S = 0.6;
 /** Reduced motion: each marble jumps home in a short step. */
 const BT_MARBLE_S_REDUCED = 0.18;
 
-/** The board box for an arena: the frame's figure slot is kept clear above it on a phone's live round. */
-function boardBox(w: number, h: number, frameOn: boolean): { w: number; h: number } {
-  // The slot's room (planCentre: its 72 px and two gaps) plus the tray's pad above and below the board, which the frame
-  // counts as the board's (BOARD_TRAY_PAD), and a pixel of rounding each way.
-  const reserve = frameOn ? FIGURE_SLOT_H + 2 * FIGURE_GAP + 2 * BOARD_TRAY_PAD + 2 : 0;
-  return { w: Math.max(200, Math.floor(w)), h: Math.max(240, Math.floor(h - reserve)) };
-}
-
-export function useBallTrackLayout(deal: BtlDeal, arena: React.RefObject<HTMLDivElement | null>, frameOn: boolean, fallback = { w: 360, h: 560 }): BtBoardLayout {
+/** The board's layout for the room it is given: it fills it, on every level (btBoardLayout). */
+export function useBallTrackLayout(deal: BtlDeal, arena: React.RefObject<HTMLDivElement | null>, fallback = { w: 382, h: 688 }): BtBoardLayout {
   const board = btlBoard(deal.level);
   const [size, setSize] = useState(fallback);
   useLayoutEffect(() => {
     const el = arena.current;
     if (!el) return;
     const measure = () => {
-      const next = boardBox(el.clientWidth, el.clientHeight, frameOn);
+      const next = { w: Math.max(200, Math.floor(el.clientWidth)), h: Math.max(240, Math.floor(el.clientHeight)) };
       setSize((s) => (s.w === next.w && s.h === next.h ? s : next));
     };
     measure();
@@ -62,52 +52,8 @@ export function useBallTrackLayout(deal: BtlDeal, arena: React.RefObject<HTMLDiv
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [arena, frameOn]);
+  }, [arena]);
   return useMemo(() => btBoardLayout(board, size.w, size.h), [board, size.w, size.h]);
-}
-
-/** The 3D view behind the board (on WebGL; the 2D board otherwise), drawing the same pose. */
-export function useBallTrack3d(live: boolean): { canvas: React.RefObject<HTMLCanvasElement | null>; view: BallTrack3dView | null; off: () => void } {
-  const canvas = useRef<HTMLCanvasElement | null>(null);
-  const [want, setWant] = useState(false);
-  const [view, setView] = useState<BallTrack3dView | null>(null);
-  useEffect(() => {
-    if (live) setWant(ballTrack3dWanted());
-  }, [live]);
-  useEffect(() => {
-    if (!want) return;
-    const node = canvas.current;
-    if (!node) return;
-    let alive = true;
-    let made: BallTrack3dView | null = null;
-    void loadBallTrack3d().then((mod) => {
-      if (!alive || !mod) {
-        if (alive) setWant(false);
-        return;
-      }
-      try {
-        made = mod.create(node, () => {
-          markWebglFailed();
-          setWant(false);
-        });
-      } catch {
-        made = null;
-      }
-      if (!made) setWant(false);
-      else setView(made);
-    });
-    return () => {
-      alive = false;
-      setView(null);
-      try {
-        made?.dispose();
-      } catch {
-        /* display only */
-      }
-    };
-  }, [want]);
-  const off = useCallback(() => setWant(false), []);
-  return { canvas, view: want ? view : null, off };
 }
 
 interface RunState {
@@ -122,9 +68,8 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
   const board = btlBoard(deal.level);
   const n = deal.colours.length;
   const ids = `bt${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const frameOn = usePuzzleFrameOn();
   const arena = useRef<HTMLDivElement | null>(null);
-  const layout = useBallTrackLayout(deal, arena, frameOn);
+  const layout = useBallTrackLayout(deal, arena);
   const [actions, setActions] = useStageState<BtlAction[]>(stateKey, "btlActions", () => []);
   const encoded = useMemo(() => encodeBtl(actions), [actions]);
   const replay = useMemo(() => replayBtl(deal, encoded), [deal, encoded]);
@@ -133,8 +78,9 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
   const [run, setRun] = useState<RunState | null>(null);
   const [lastRun, setLastRun] = useState<RunState | null>(null);
   const [tick, setTick] = useState(0);
-  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
-  const three = useBallTrack3d(true);
+  const end = useLookFinish("balltrack");
+  // btRev 12 (agreed/ballTrack.ts): a miss puts the chosen start back at once and names the first wrong cup.
+  const agreed = puzzle.type === "balltrack" && usesBallTrackAgreed(puzzle);
 
   useEffect(() => {
     onDraftAnswer?.(encoded);
@@ -142,7 +88,7 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
 
   const clockMs = () => Math.max(0, Math.round(roundNow() - phaseStartedAt));
   const running = run !== null;
-  const busy = locked || running || solved || submitted.current || finish !== null;
+  const busy = locked || running || solved || submitted.current || end !== null;
 
   const push = (a: BtlAction) => setActions((cur) => [...cur, a]);
   const tap = (i: number) => {
@@ -211,35 +157,39 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
     return true;
   });
 
-  // In-world finishes: the win lights every cup under a gold edge; the buzzer dims the board under a red edge.
-  useBoardFinish({
-    win: () => {
-      setFinish("win");
-      return prefersReducedMotion() ? 240 : 1100;
-    },
-    loss: () => {
-      setFinish("loss");
-      return prefersReducedMotion() ? 240 : 1000;
-    },
-    // "Out of time" with the count on the board stands in for the shared "At the buzzer" tally (as drawn).
-    replacesTally: true,
-  });
+  // The round's end (the signed finish): the last Go's marbles in their cups. A round lost before any Go has no run to
+  // show: its marbles go out where they wait.
+  const lastGo = replay.goes[replay.goes.length - 1];
+  const endRun = useMemo<RunState | null>(() => {
+    if (!end || !lastGo) return null;
+    return { cfg: lastGo.cfg.slice(), runs: btlSimulate(board, lastGo.cfg, n), startedAt: 0, dur: BT_MARBLE_S, solved: lastGo.solved };
+  }, [end, lastGo, board, n]);
+  const boardFinish = useMemo<BoardFinish | null>(() => {
+    if (!end) return null;
+    const lastRunOfAll = endRun?.runs[n - 1];
+    const step = lastRunOfAll?.path[lastRunOfAll.path.length - 1];
+    return {
+      win: end.win,
+      lit: board.cups.map((_, cup) => Boolean(endRun) && deal.colours.includes(cup) && deal.colours.every((c, k) => c !== cup || endRun!.runs[k]!.cup === cup)),
+      mixed: board.cups.map((_, cup) => Boolean(endRun?.runs.some((r, k) => r.cup === cup && deal.colours[k] !== cup))),
+      last: lastRunOfAll && step ? { rail: `${step.i}${step.d}`, cup: lastRunOfAll.cup } : null,
+    };
+  }, [end, endRun, board, deal.colours, n]);
 
-  const shownRun = run ?? lastRun;
+  const shownRun = end ? endRun : run ?? (agreed && lastRun && !lastRun.solved ? null : lastRun);
   const clock: BtRunClock | null = shownRun
-    ? { cfg: shownRun.cfg, runs: shownRun.runs, t: run ? (performance.now() - run.startedAt) / 1000 : n * shownRun.dur + 1, dur: shownRun.dur }
+    ? { cfg: shownRun.cfg, runs: shownRun.runs, t: run && !end ? (performance.now() - run.startedAt) / 1000 : n * shownRun.dur + 1, dur: shownRun.dur }
     : null;
   void tick;
   const changed = replay.cfg.map((v, i) => v !== deal.start[i]);
   const pose = btPose(board, layout, deal.colours, {
-    cfg: replay.cfg,
+    cfg: end ? (lastGo?.cfg ?? replay.cfg) : replay.cfg,
     changed,
     clock,
-    cupsLit: finish === "win" || (lastRun?.solved ?? false),
-    dim: finish === "loss" ? 1 : 0,
+    cupsLit: false,
   });
 
-  // The figure: changes against par, and one working line.
+  // Said, never written on the play screen: how the board stands.
   const changes = replay.changes;
   const stray = lastRun && !lastRun.solved ? lastRun.runs.findIndex((r, k) => r.cup !== deal.colours[k]) : -1;
   const lastHome = lastRun ? lastRun.runs.filter((r, k) => r.cup === deal.colours[k]).length : 0;
@@ -247,12 +197,10 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
     ? `Running: marble ${Math.min(n, pose.rolling + 1)} of ${n}`
     : solved || lastRun?.solved
       ? `${n} of ${n} marbles home`
-      : finish === "loss"
-        ? replay.goes.length
-          ? `Last run: ${lastHomeLine(replay.goes[replay.goes.length - 1]!.home, n)}`
-          : "No run yet"
-        : lastRun
-          ? `Last run: ${lastHomeLine(lastHome, n)}`
+      : lastRun
+          ? agreed && stray >= 0
+            ? `Marble ${stray + 1} (${BTL_CUP_NAMES[deal.colours[stray]!]}) went to the ${BTL_CUP_NAMES[lastRun.runs[stray]!.cup]} cup`
+            : `Last run: ${lastHomeLine(lastHome, n)}`
           : changes === 0
             ? `${n} marbles, ${board.cups.length} cups`
             : changes < deal.par
@@ -260,106 +208,33 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
               : changes === deal.par
                 ? "At par: press Go"
                 : `${changes - deal.par} over par`;
-  useFrameFigure({ layout: "lead", value: changes, of: `par ${deal.par}`, label: "Switch changes", sub, ...(changes > deal.par ? { tone: "caution" as const } : {}) });
-
-  // Tags in the world: First over the queue, Linked on each rod, Bridge (Expert), Changed / Flipped, ✓ home, ✕ stray.
-  const tags: BoardTag[] = [];
-  if (!running && !lastRun && finish === null && layout.queue[0]) tags.push({ at: { x: layout.queue[0].x, y: layout.queue[0].y - layout.queueR - 14 }, text: "First" });
-  layout.rods.forEach((rod, j) => tags.push({ at: { x: rod.a.x + (rod.d.x - rod.a.x) * (j ? 0.7 : 0.3), y: Math.min(rod.a.y, rod.d.y) - 0.42 * layout.s }, text: "Linked" }));
-  if (layout.bridge) {
-    const r = layout.rails.find((x) => x.key === layout.bridge)!.curve;
-    tags.push({ at: { x: (r.a.x + r.d.x) / 2, y: (r.a.y + r.d.y) / 2 }, text: "Bridge" });
-  }
-  if (running && pose.flippedLast >= 0) {
-    const p = layout.paddles[pose.flippedLast]!;
-    tags.push({ at: { x: p.x, y: p.y - 0.62 * layout.s }, text: "Flipped", tone: "teal" });
-  }
-  if (!running && !lastRun && finish === null) {
-    const last = lastTapped(actions, changed);
-    if (last >= 0) {
-      const p = layout.paddles[last]!;
-      tags.push({ at: { x: p.x, y: p.y - 0.62 * layout.s }, text: "Changed", tone: "teal" });
-    }
-  }
-  if (stray >= 0 && lastRun) {
-    const cup = lastRun.runs[stray]!.cup;
-    const c = layout.cups[cup]!;
-    tags.push({ at: { x: c.x, y: c.rimY - 0.32 * layout.s }, text: `✕ ${BTL_CUP_NAMES[deal.colours[stray]!]} marble`, tone: "red" });
-  }
-
-  // The 3D view draws the same pose under the board's buttons.
-  const view = three.view;
-  useEffect(() => {
-    if (!view) return;
-    try {
-      if (!ballTrack3dWanted()) {
-        three.off();
-        return;
-      }
-      view.draw(board, layout, pose, canvasRatio());
-    } catch {
-      markWebglFailed();
-      three.off();
-    }
-  });
-
-  const hint = running
-    ? "Watch every marble change the board"
-    : finish === "win" || solved
-      ? "Solved"
-      : finish === "loss"
-        ? "Out of time"
-        : lastRun
-          ? "Change a paddle, then Go again"
-          : actions.some((a) => a.k === "t")
-            ? "Tap again to put a paddle back"
-            : "Tap a paddle to change where it starts";
-  const bestHome = Math.max(replay.bestHome, lastHome);
+  const changeWords = `${changes} change${changes === 1 ? "" : "s"}`;
 
   return (
-    <div data-logic-stage="balltrack" data-stage-column="" data-bt-finish={finish ?? undefined} className="bt-stage relative flex min-h-0 flex-1 flex-col">
-      <div ref={arena} data-game-arena="logic" className="bt-arena relative flex min-h-0 flex-1 flex-col items-center justify-end">
-        {/* The figure's copy where the frame is off (a computer's arena, a demo); on a phone the slot carries it. Never
-            switched on the slot's own state: that would move the board and so the slot's decision (a loop). */}
-        {!frameOn ? (
-          <p className="bt-figure-twin" data-figure-twin="">
-            {changes} / par {deal.par}, {sub}
-          </p>
-        ) : null}
-        <div className="bt-board-wrap relative" data-bt-edge={finish ?? undefined} style={{ width: layout.width, height: layout.height }}>
-          {three.view !== null || three.canvas ? <canvas ref={three.canvas} className="bt-3d" aria-hidden="true" style={{ width: layout.width, height: layout.height, visibility: three.view ? "visible" : "hidden" }} /> : null}
-          <BallTrackBoard board={board} layout={layout} pose={pose} artHidden={three.view !== null} onTap={busy ? undefined : tap} tags={tags} ids={ids}>
-            {finish === "win" ? (
-              <div className="bt-finish" data-kind="win">
-                <span className="bt-finish-big">All home!</span>
-                <span className="bt-finish-small">{finishLine(n, changes, deal.par, replay.solvedAt)}</span>
-              </div>
-            ) : finish === "loss" ? (
-              <div className="bt-finish" data-kind="loss">
-                <span className="bt-finish-big">Out of time</span>
-                <span className="bt-finish-small">{replay.goes.length ? `${bestHome} of ${n} marbles home` : "No run yet"}</span>
-              </div>
-            ) : null}
-          </BallTrackBoard>
+    <div data-logic-stage="balltrack" data-look-a="balltrack" data-stage-column="" data-bt-end={end ? (end.win ? "win" : "loss") : undefined} className="bt-stage relative flex min-h-0 flex-1 flex-col" style={end?.style}>
+      <PlayCount>
+        <span>{changeWords}</span>
+        <span>Par {deal.par}</span>
+      </PlayCount>
+      <div ref={arena} data-game-arena="logic" className="bt-arena relative flex min-h-0 flex-1 flex-col items-center justify-center">
+        <div className="bt-board-wrap" style={{ width: layout.width, height: layout.height }}>
+          <BallTrackBoard board={board} layout={layout} pose={pose} onTap={busy ? undefined : tap} stray={!end && stray >= 0 && lastRun ? { cup: lastRun.runs[stray]!.cup, marble: stray + 1 } : null} finish={boardFinish} ids={ids} />
         </div>
       </div>
-      <div data-game-controls="actions" className="bt-controls">
-        <div className="ldock bt-controls-row" data-logic-dock="balltrack">
-          <button type="button" className="ldock-btn bt-ctl" data-puzzle-label="" disabled={busy || !actions.some((a) => a.k === "t")} onClick={undo}>
-            Undo
-          </button>
-          <button type="button" className="ldock-btn bt-ctl" data-puzzle-label="" disabled={busy || replay.changedFromDeal.length === 0} onClick={reset}>
-            Reset
-          </button>
-          <Button variant="gold" size={48} disabled={busy} onClick={go} className="bt-go" aria-label={running ? "Running" : "Go"}>
-            {running ? "Running" : "Go"}
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M7 4l13 8-13 8z" />
-            </svg>
-          </Button>
-        </div>
-        <p className="bt-hint">{hint}</p>
-      </div>
+      <PlayActions>
+        <PlayButton tone="brown" className="la-btn" data-puzzle-label="" disabled={busy || !actions.some((a) => a.k === "t")} onClick={undo}>
+          Undo
+        </PlayButton>
+        <PlayButton tone="brown" className="la-btn" data-puzzle-label="" disabled={busy || replay.changedFromDeal.length === 0} onClick={reset}>
+          Reset
+        </PlayButton>
+        <PlayButton tone="gold" className="la-btn bt-go" disabled={busy} onClick={go} aria-label={running ? "Running" : "Go"}>
+          Go
+        </PlayButton>
+      </PlayActions>
+      <p className="sr-only" aria-live="polite">
+        {sub}
+      </p>
     </div>
   );
 }
@@ -368,21 +243,4 @@ function lastHomeLine(home: number, n: number): string {
   const astray = n - home;
   if (astray === 0) return `${n} of ${n} marbles home`;
   return astray === 1 ? "one marble astray" : `${astray} marbles astray`;
-}
-
-function finishLine(n: number, changes: number, par: number, solvedAt: number): string {
-  const parts = [`${n} marbles`];
-  if (changes <= par) parts.push("at par");
-  if (solvedAt === 0) parts.push("first Go");
-  return parts.join(", ");
-}
-
-/** The paddle the player tapped last, if it still stands changed (its "Changed" tag). */
-function lastTapped(actions: readonly BtlAction[], changed: readonly boolean[]): number {
-  for (let k = actions.length - 1; k >= 0; k--) {
-    const a = actions[k]!;
-    if (a.k === "g" || a.k === "r") return -1;
-    if (a.k === "t") return changed[a.i] ? a.i : -1;
-  }
-  return -1;
 }

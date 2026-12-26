@@ -29,6 +29,10 @@ import { splitPuzzle } from "../src/lib/duel/secrets";
 import { encodeTimeline } from "../src/lib/duel/standard/timeline";
 import { pinPreNumberOverhaul } from "../src/lib/duel/numberOverhaul";
 import type { KakuroPuzzleData } from "../src/lib/duel/types";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 const failures: string[] = [];
 const ok = (cond: boolean, label: string) => {

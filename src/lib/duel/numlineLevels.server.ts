@@ -45,6 +45,7 @@ export type NumlineLineId =
   | "today-1"
   | "today-100"
   | "today-third"
+  | "today-1000"
   | "expert-10000";
 
 export interface NumlineLevelSettings {
@@ -283,6 +284,8 @@ const LINES: Record<Exclude<NumlineLineId, "today-third">, Line> = {
   "hard-1000": { stage: { lo: 0, hi: 1000 }, makers: [powerItem, (r) => rootItem(r, false), hardFractionOfThousand, bigProductItem] },
   "today-1": { stage: { lo: 0, hi: 1 }, makers: [fractionItem, fractionItem, decimalItem, percentItem] },
   "today-100": { stage: { lo: 0, hi: 100 }, makers: [productItem, percentOfItem, squareItem, divisionItem] },
+  // ballparkRev 2's Normal (ballparkLines.ts): its third line is always 0 to 1,000.
+  "today-1000": TODAY_LARGE,
   "expert-10000": { stage: { lo: 0, hi: 10000 }, makers: [hugeProduct, hugePower, hugeRoot, hugeFraction, hugePercentOf] },
 };
 

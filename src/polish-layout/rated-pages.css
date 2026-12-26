@@ -186,6 +186,11 @@
     grid-column: 2;
     grid-row: 1 / span 4;
   }
+  /* Compete's rating card shares the class and so the two columns (24 Dec 2026): its left one keeps room for the rating
+     beside its emblem and for the two sides' ratings, which ran over each other at 1280 px. */
+  [data-layout="desktop"] .rt-home.rt-ladder {
+    grid-template-columns: minmax(304px, 5fr) minmax(0, 7fr);
+  }
 }
 @media (min-width: 1024px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
   [data-layout="desktop"] .rt-result .rt-earned > * {

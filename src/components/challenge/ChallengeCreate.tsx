@@ -5,13 +5,12 @@ import { CATEGORY_ORDER, PUZZLE_CATEGORIES, STANDARD_CATEGORIES } from "@/lib/du
 import { challengeRoundChoices } from "@/lib/duel/challenge";
 import { typesInCategory } from "@/lib/duel/catalogue";
 import type { PuzzleCategory } from "@/lib/duel/types";
-import { Dots } from "@/components/duel/Dots";
-import { Button, Chip, Input, Segmented, Panel } from "@/design/components";
+import { Button, Chip, Input, LoadingMark, Panel, Segmented } from "@/design/components";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 
 /** The lobby's presets (RoomLobby), each with its line. */
 const PRESETS: { label: string; values: readonly PuzzleCategory[] }[] = [
-  { label: "Standard", values: STANDARD_CATEGORIES },
+  { label: "Mixed", values: STANDARD_CATEGORIES },
   { label: "Arcade only", values: ["arcade"] },
   { label: "Puzzles only", values: PUZZLE_CATEGORIES },
 ];
@@ -146,7 +145,7 @@ export function ChallengeCreate({
           disabled={busy}
           onClick={onCreate}
         >
-          {busy ? <Dots className="bg-primary-foreground" /> : "Create and play"}
+          {busy ? <LoadingMark label="Loading" /> : "Create and play"}
         </Button>
         {error ? (
           <p role="alert" className="text-sm text-warn">

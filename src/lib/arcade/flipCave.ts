@@ -1,0 +1,427 @@
+/**
+ * Roofbound, flipRev 16 (22 Dec 2026; docs/gameplay/games/flip.md, docs/arcade-standard/flip.md "flipRev 16"): the cave of
+ * forty gates.
+ *
+ * Captain Joulz runs through a four-sided cave at one steady speed, so a place along it is a tick: the gate at 900 is met
+ * on tick 900 by everyone. A gate stands across all four faces for a stretch and leaves a way through. A tap crosses to
+ * the opposite face, a swipe to the next one round, and the surface underfoot at the take-off decides how long the
+ * crossing takes: stone, crystal (about twice as fast) or rough rock (twice as long in the air). Crumbling rock breaks shortly
+ * after it is touched. He is only hit by what he touches: in the air, everything passes under him.
+ *
+ * Twelve of the gates offer a second, harder passage: a gold landing between two rows of spikes on another face.
+ *
+ * Score: 4 a clean gate (160) and 4 more a gold landing in a clean gate, for ten at most (40). A crash loses that gate, breaks
+ * the streak (feedback only) and carries him to a face that is open at the next gate.
+ *
+ * Deterministic: whole ticks, the course drawn once from the seed, no floats. Nothing here reads a clock or the drawing.
+ * Imports from flip.ts are types only (flip.ts dispatches to this file).
+ */
+import { inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
+import { stdEach, stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
+import type { FlipState } from "./flip";
+import { bandCurve } from "./scoreBands";
+
+export const FLIP_REV_CAVE = 16;
+export type CaveLevel = "easy" | "normal" | "hard" | "expert";
+export const CAVE_LEVELS_LIST = ["easy", "normal", "hard", "expert"] as const;
+
+export const CAVE_STONE = 0;
+export const CAVE_CRYSTAL = 1;
+export const CAVE_ROUGH = 2;
+export const CAVE_CRUMBLE = 3;
+
+/** Trial numbers, the same at every level (docs/gameplay/games/flip.md). Ticks, 60 a second. */
+export const CV = {
+  runTicks: 3600,
+  gates: 40,
+  choices: 12,
+  /** The first gate, and the last tick a gate may end on. */
+  first: 120,
+  last: 3560,
+  /** By surface (stone, crystal, rough, crumbling): a crossing's ticks, and how many at each end he still touches a face. */
+  flight: [19, 10, 38, 19],
+  touch: [4, 2, 4, 4],
+  /** Ticks of touching before crumbling rock breaks. */
+  crumble: 45,
+  /** An input this close to the landing is kept and used on the landing. */
+  buffer: 8,
+  /** A crash: ticks until he is back on a safe face with the controls. */
+  recover: 24,
+  /** Points: a clean gate, a gold landing in a clean gate, and the most gold landings that pay. */
+  clean: 4,
+  hard: 4,
+  hardCap: 10,
+} as const;
+
+export interface CaveCfg {
+  /** A spike row's ticks, and how often (per cent) a plain gate leaves two faces open instead of one. */
+  row: number;
+  wide: number;
+  /** Ticks between the rows of a gate with two or three rows. */
+  step: number;
+  /** A lava gate's ticks. */
+  lava: number;
+  /** A bed of spikes on all four faces (crossed from rough rock), and the rough pads before it. */
+  bed: number;
+  pads: number;
+  /** The gold landing's ticks: on stone, and on crystal. */
+  gold: number;
+  goldFast: number;
+  /** How many of the 28 plain gates are each kind: row, lava, two rows, three rows, bed, crumbling. */
+  mix: readonly [number, number, number, number, number, number];
+  /** How many of the 12 choice gates have the crystal landing. */
+  fast: number;
+  /** Per cent of the gates with two or three rows whose first face is crystal or rough. */
+  mixed: number;
+  code: number;
+}
+/** Trial numbers by level. */
+export const CAVE_LEVELS: Readonly<Record<CaveLevel, CaveCfg>> = {
+  easy: { row: 10, wide: 100, step: 34, lava: 28, bed: 0, pads: 0, gold: 44, goldFast: 32, mix: [16, 6, 6, 0, 0, 0], fast: 4, mixed: 0, code: 1 },
+  normal: { row: 12, wide: 20, step: 20, lava: 32, bed: 17, pads: 2, gold: 34, goldFast: 24, mix: [8, 4, 8, 0, 4, 4], fast: 5, mixed: 30, code: 2 },
+  hard: { row: 13, wide: 0, step: 16, lava: 34, bed: 20, pads: 1, gold: 30, goldFast: 21, mix: [3, 3, 7, 7, 4, 4], fast: 6, mixed: 50, code: 3 },
+  expert: { row: 14, wide: 0, step: 13, lava: 36, bed: 22, pads: 1, gold: 27, goldFast: 19, mix: [0, 2, 6, 12, 4, 4], fast: 7, mixed: 60, code: 4 },
+};
+export function caveLevelOf(level: unknown): CaveLevel {
+  return level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+}
+
+export const GATE_ROW = 0;
+export const GATE_LAVA = 1;
+export const GATE_STEP = 2;
+export const GATE_TRIPLE = 3;
+export const GATE_BED = 4;
+export const GATE_CRUMBLE = 5;
+export const GATE_CHOICE = 6;
+export const GATE_CHOICE_FAST = 7;
+/** Spikes before and after a gold landing. */
+const SHOULDER = 8;
+/** The least ticks before a gate of each kind, and after a crumbling one. */
+const LEAD = [26, 26, 26, 26, 48, 34, 30, 30] as const;
+const AFTER_CRUMBLE = 48;
+/** Rough pads before a bed; the crumbling stretch before and after its gate. */
+const PAD = 44;
+const CRUMB_IN = 30;
+const CRUMB_OUT = 32;
+
+/** A stretch of one face, from tick `a` up to (not including) `b`. */
+export interface CaveSpan {
+  w: number;
+  a: number;
+  b: number;
+  /** A hazard: 1 = lava, 0 = spikes. A patch: the surface. */
+  k: number;
+}
+export interface CaveGate {
+  at: number;
+  until: number;
+  kind: number;
+  haz: CaveSpan[];
+  /** A face that is open at the gate's start: where a crash at the gate before sets him down. */
+  entry: number;
+  /** The harder passage: the gold landing. */
+  gold: CaveSpan | null;
+}
+export interface CaveFields {
+  gates: CaveGate[];
+  patches: CaveSpan[];
+  /** The crossing: where it goes, how long it takes, its touching ticks at either end. */
+  target: number;
+  dur: number;
+  touch: number;
+  /** An input kept for the landing (null: none). */
+  kept: number | null;
+  /** Ticks left of a crash's recovery. */
+  rec: number;
+  /** Ticks on the crumbling rock underfoot. */
+  crumb: number;
+  /** This gate: 1 = lost, 1 = its gold was touched. */
+  lost: number;
+  gold: number;
+  clean: number;
+  golds: number;
+  /** For the drawing and the sounds: the ticks of the last crash, landing and gold landing (0: none). */
+  crashAt: number;
+  landAt: number;
+  goldAt: number;
+  code: number;
+}
+export type CaveState = FlipState & { cave: CaveFields };
+export const isCave = (s: unknown): s is CaveState => !!(s as Partial<CaveState> | null)?.cave;
+
+/* =============================== The course =============================== */
+
+/** The whole cave: gates and surfaces, from the seed and the level. */
+export function caveCourse(seed: number, level: CaveLevel): { gates: CaveGate[]; patches: CaveSpan[]; rng: number } {
+  const cfg = CAVE_LEVELS[level];
+  let rng = (seed ^ (0x6b17 * cfg.code)) | 0;
+  const roll = (n: number): number => {
+    const r = rngBelow(rng, n);
+    rng = r.state;
+    return r.value;
+  };
+  const shuffle = (list: number[]): number[] => {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = roll(i + 1);
+      [list[i], list[j]] = [list[j]!, list[i]!];
+    }
+    return list;
+  };
+  // The order: three choices in every ten gates (never the first gate), the plain kinds dealt between them.
+  const plain = shuffle(cfg.mix.flatMap((n, k) => Array.from({ length: n }, () => k)));
+  const choice = shuffle(Array.from({ length: CV.choices }, (_, i) => (i < cfg.fast ? GATE_CHOICE_FAST : GATE_CHOICE)));
+  const kinds: number[] = [];
+  for (let ten = 0; ten < CV.gates / 10; ten++) {
+    const spots = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
+    for (let i = 0; i < 10; i++) kinds.push(spots.includes(i) ? choice.pop()! : plain.pop()!);
+  }
+  const length = (k: number): number =>
+    k === GATE_LAVA ? cfg.lava
+      : k === GATE_STEP ? cfg.row * 2 + cfg.step
+        : k === GATE_TRIPLE ? cfg.row * 3 + cfg.step * 2
+          : k === GATE_BED ? cfg.bed
+            : k === GATE_CHOICE ? cfg.gold + SHOULDER * 2
+              : k === GATE_CHOICE_FAST ? cfg.goldFast + SHOULDER * 2
+                : cfg.row;
+  const least = kinds.map((k, i) => (i === 0 ? 0 : Math.max(LEAD[k]!, kinds[i - 1] === GATE_CRUMBLE ? AFTER_CRUMBLE : 0)));
+  // What the gates and their least gaps leave of the minute is shared out evenly, with a seeded wobble.
+  const used = kinds.reduce((n, k, i) => n + length(k) + least[i]!, 0);
+  const spare = Math.trunc((CV.last - CV.first - used) / (CV.gates - 1));
+
+  const gates: CaveGate[] = [];
+  const patches: CaveSpan[] = [];
+  let t: number = CV.first;
+  let here = 0;
+  /** A face other than those given. */
+  const other = (...not: number[]): number => {
+    const free = [0, 1, 2, 3].filter((w) => !not.includes(w));
+    return free[roll(free.length)]!;
+  };
+  kinds.forEach((kind, i) => {
+    if (i > 0) t += least[i]! + spare - (spare > 1 ? roll(Math.trunc(spare / 2)) : 0);
+    const at = t;
+    const until = at + length(kind);
+    const haz: CaveSpan[] = [];
+    let gold: CaveSpan | null = null;
+    let entry = 0;
+    const shut = (a: number, b: number, open: readonly number[], lava = false) => {
+      for (let w = 0; w < 4; w++) if (!open.includes(w)) haz.push({ w, a, b, k: lava && w === 0 ? 1 : 0 });
+    };
+    if (kind === GATE_ROW) {
+      const a = other(here);
+      const open = roll(100) < cfg.wide ? [a, other(a)] : [a];
+      shut(at, until, open);
+      entry = a;
+      here = a;
+    } else if (kind === GATE_LAVA) {
+      const a = other(0, here);
+      const open = roll(100) < cfg.wide ? [a, other(0, a)] : [a];
+      shut(at, until, open, true);
+      entry = a;
+      here = a;
+    } else if (kind === GATE_STEP || kind === GATE_TRIPLE) {
+      let a = other(here);
+      entry = a;
+      const rows = kind === GATE_STEP ? 2 : 3;
+      for (let r = 0; r < rows; r++) {
+        const from = at + r * (cfg.row + cfg.step);
+        shut(from, from + cfg.row, [a]);
+        if (r === 0 && roll(100) < cfg.mixed) patches.push({ w: a, a: from - 10, b: from + cfg.row + cfg.step - 4, k: roll(2) ? CAVE_CRYSTAL : CAVE_ROUGH });
+        here = a;
+        a = other(a);
+      }
+    } else if (kind === GATE_BED) {
+      shut(at, until, []);
+      const a = other(here);
+      const pads = cfg.pads > 1 ? [a, other(a)] : [a];
+      for (const w of pads) patches.push({ w, a: at - PAD, b: at, k: CAVE_ROUGH });
+      entry = a;
+      here = a;
+    } else if (kind === GATE_CRUMBLE) {
+      const a = other(here);
+      shut(at, until, [a]);
+      patches.push({ w: a, a: at - CRUMB_IN, b: until + CRUMB_OUT, k: CAVE_CRUMBLE });
+      entry = a;
+      here = a;
+    } else {
+      // The safe passage is one face, open all the way; the harder one is the gold landing on another.
+      const safe = other(here);
+      const hard = other(safe);
+      const fast = kind === GATE_CHOICE_FAST;
+      for (let w = 0; w < 4; w++) {
+        if (w === safe) continue;
+        if (w === hard) haz.push({ w, a: at, b: at + SHOULDER, k: 0 }, { w, a: until - SHOULDER, b: until, k: 0 });
+        else haz.push({ w, a: at, b: until, k: w === 0 ? 1 : 0 });
+      }
+      gold = { w: hard, a: at + SHOULDER, b: until - SHOULDER, k: 0 };
+      if (fast) patches.push({ w: safe, a: at - 14, b: until, k: CAVE_CRYSTAL }, { w: hard, a: gold.a, b: gold.b, k: CAVE_CRYSTAL });
+      entry = safe;
+      here = safe;
+    }
+    gates.push({ at, until, kind, haz, entry, gold });
+    t = until;
+  });
+  return { gates, patches, rng };
+}
+
+/** The surface of face `w` at tick `t`. */
+export function caveSurface(patches: readonly CaveSpan[], w: number, t: number): number {
+  for (const p of patches) if (p.w === w && t >= p.a && t < p.b) return p.k;
+  return CAVE_STONE;
+}
+/** The face he touches (-1 in the air), `left` ticks before the end of a crossing of `dur` ticks. */
+export function caveTouches(side: number, target: number, left: number, dur: number, touch: number): number {
+  if (left === 0) return target;
+  if (dur - left <= touch) return side;
+  return left <= touch ? target : -1;
+}
+
+/* ================================= The run ================================= */
+
+/** How far through the air he is, 0 to 1 (the drawing's): still 0 or 1 while his boots touch a face. */
+export function caveAir(s: CaveState): number {
+  const { dur, touch, rec } = s.cave;
+  if (!s.flipT) return 1;
+  if (rec) return 1 - rec / CV.recover;
+  return Math.max(0, Math.min(1, (dur - s.flipT - touch) / (dur - 2 * touch)));
+}
+
+export function caveInit(seed: number, level: CaveLevel): CaveState {
+  const { gates, patches, rng } = caveCourse(seed, level);
+  return {
+    tick: 0, rng, x: 0, side: 0, flipT: 0, cursor: 0, ended: 0, endedTick: 0, segs: [], warpPeriod: 1, warpFloor: 0, warpCeil: 0, warpY: 0,
+    acted: 0, saves: 0, streak: 0, bestStreak: 0,
+    cave: {
+      gates, patches, target: 0, dur: 0, touch: 0, kept: null, rec: 0, crumb: 0, lost: 0, gold: 0, clean: 0, golds: 0, crashAt: 0, landAt: 0, goldAt: 0,
+      code: CAVE_LEVELS[level].code,
+    },
+  } as unknown as CaveState;
+}
+
+/**
+ * One tick, in this order: the input (or a kept one), the crossing, the rock underfoot, the gate's spikes and lava, the gold
+ * landing, and last the gate settling on the tick it ends. A crossing still in the air then doesn't matter: a gate is
+ * clean if he touched none of it. The last gate ends before the buzzer on every course, and ends the run.
+ */
+export function caveStep(state: CaveState, input: ArcadeInputEvent | null): CaveState {
+  if (state.ended) return state;
+  const c: CaveFields = { ...state.cave };
+  const s: CaveState = { ...state, tick: state.tick + 1, x: (state.tick + 1) * 256, cave: c };
+  const t = s.tick;
+  const gate = c.gates[s.cursor]!;
+  const press = input ? Math.max(-1, Math.min(1, input.a)) : null;
+  if (press !== null) s.acted = 1;
+
+  let touching = -1;
+  if (c.rec > 0) {
+    // Carried to a safe face: nothing touches him, and a late press is kept for the landing.
+    c.rec -= 1;
+    s.flipT = c.rec;
+    if (press !== null && c.rec <= CV.buffer) c.kept = press;
+    if (c.rec === 0) {
+      s.side = c.target;
+      c.landAt = t;
+      touching = s.side;
+    }
+  } else {
+    const go = s.flipT === 0 ? (press ?? c.kept) : null;
+    if (s.flipT > 0 && press !== null && s.flipT <= CV.buffer) c.kept = press;
+    if (go !== null) {
+      const k = caveSurface(c.patches, s.side, t);
+      c.target = (s.side + (go || 2) + 4) % 4;
+      c.dur = CV.flight[k]!;
+      c.touch = CV.touch[k]!;
+      c.kept = null;
+      s.flipT = c.dur;
+    }
+    if (s.flipT > 0) {
+      s.flipT -= 1;
+      touching = caveTouches(s.side, c.target, s.flipT, c.dur, c.touch);
+      if (s.flipT === 0) {
+        s.side = c.target;
+        c.landAt = t;
+      }
+    } else touching = s.side;
+  }
+
+  // The rock underfoot, then the gate.
+  let crash = false;
+  if (touching >= 0 && caveSurface(c.patches, touching, t) === CAVE_CRUMBLE) {
+    c.crumb += 1;
+    if (c.crumb > CV.crumble) crash = true;
+  } else c.crumb = 0;
+  if (!c.lost && touching >= 0 && t >= gate.at) {
+    if (gate.haz.some((h) => h.w === touching && t >= h.a && t < h.b)) crash = true;
+    else if (gate.gold && !c.gold && touching === gate.gold.w && t >= gate.gold.a && t < gate.gold.b) {
+      c.gold = 1;
+      c.goldAt = t;
+    }
+  }
+  if (crash) {
+    c.lost = 1;
+    c.crumb = 0;
+    c.kept = null;
+    c.crashAt = t;
+    c.target = (c.gates[s.cursor + 1] ?? gate).entry;
+    c.rec = CV.recover;
+    c.dur = CV.recover;
+    s.flipT = CV.recover;
+    s.saves = (s.saves ?? 0) + 1;
+    s.streak = 0;
+  }
+  if (t >= gate.until) {
+    if (!c.lost) {
+      c.clean += 1;
+      c.golds += c.gold;
+      s.streak = (s.streak ?? 0) + 1;
+      s.bestStreak = Math.max(s.bestStreak ?? 0, s.streak);
+    }
+    c.lost = 0;
+    c.gold = 0;
+    s.cursor += 1;
+    if (s.cursor === c.gates.length) s.ended = 1;
+  }
+  if (t >= CV.runTicks) s.ended = 1;
+  if (s.ended) s.endedTick = t;
+  return s;
+}
+
+/* ================================= Scoring ================================= */
+
+export const CAVE_STD_SPEC: StdSpec = {
+  field: "flipRev",
+  rev: FLIP_REV_CAVE,
+  parts: [
+    { key: "core", label: "Clean gates", max: CV.gates * CV.clean, of: CV.gates, how: `${CV.clean} for every gate you get through without a crash` },
+    { key: "gold", label: "Gold landings", max: CV.hardCap * CV.hard, of: CV.hardCap, how: `${CV.hard} more for landing on the gold in a clean gate, ${CV.hardCap} of the ${CV.choices} for all of it` },
+  ],
+};
+/** The core's line on clean gates. */
+export const FLIP_V16_BAND_CURVE = bandCurve([0, CV.gates], [0, CV.gates * CV.clean]);
+export function caveStdParts(s: CaveState): StdPart[] {
+  const { clean, golds } = s.cave;
+  return [
+    stdPart(CAVE_STD_SPEC, "core", stdLine(CV.gates * CV.clean, clean, CV.gates), `${clean} of ${CV.gates}`),
+    stdPart(CAVE_STD_SPEC, "gold", stdEach(golds, CV.hard, CV.hardCap * CV.hard), `${golds} of ${CV.choices}, ${CV.hardCap} pay`),
+  ];
+}
+/** How far along the cave he is, 0 to 1: the last gate's end is 1 (the header's strip; display only). */
+export const caveCourseShare = (s: CaveState): number => {
+  const end = s.cave?.gates.at(-1)?.until;
+  return end ? Math.min(1, Math.max(0, s.tick / end)) : 0;
+};
+export const caveScore = (s: CaveState): number => stdScore(caveStdParts(s), !!s.acted);
+
+const make = (level: CaveLevel): ArcadeGame<FlipState, ArcadeInputEvent | null> => ({
+  key: "flip",
+  runTicks: CV.runTicks,
+  init: (seed) => caveInit(seed, level),
+  step: (s, input) => caveStep(s as CaveState, input),
+  isOver: (s) => s.ended !== 0,
+  score: (s) => caveScore(s as CaveState),
+  draw: () => {},
+  inputRanges: [inputRange(0, [-1, 1])],
+});
+/** flipRev 16 at each level (one object each: a game's identity must not change between renders). */
+export const caveGames: Readonly<Record<CaveLevel, ArcadeGame<FlipState, ArcadeInputEvent | null>>> = { easy: make("easy"), normal: make("normal"), hard: make("hard"), expert: make("expert") };
+export const caveGameFor = (level: unknown) => caveGames[caveLevelOf(level)];

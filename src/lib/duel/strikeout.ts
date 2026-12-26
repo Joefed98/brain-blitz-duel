@@ -31,6 +31,7 @@
 
 import { finishParts, partialParts, scoreRev1, PUZZLE_SPEED_POINTS } from "./puzzleScoreRev";
 import { speedBonusCurve } from "./speedPar";
+import type { StrikePlayView } from "./wordPlay/strikeout";
 
 export const STRIKEOUT_REV = 1;
 export const SO_ROWS = 5;
@@ -213,6 +214,8 @@ export interface SoView {
   word?: number;
   /** Rev 2 only: vowel guesses left on the current word. */
   vowelsLeft?: number;
+  /** Rev 10 (the Word gameplay build, wordPlay/strikeout.ts): the words in any order, each with its own letters and vowels. */
+  play?: StrikePlayView;
 }
 
 export function soView(words: readonly string[], state: SoState, count: number): SoView {

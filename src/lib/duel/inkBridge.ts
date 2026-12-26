@@ -8,7 +8,7 @@ import {
   INK_REV,
   INK_REV_BAND,
   INK_REV_TUNEC,
-  INK_REV_TARGET, INK_REV_STRICT, INK_REV_EXPAND, INK_REV_SPREAD, INK_REV_STD, INK_REV_CLOVER, INK_REV_BIG, INK_REV_HILLS, INK_REV_D6, INK_REV_SKY, INK_REV_RIBBON, inkClover,
+  INK_REV_TARGET, INK_REV_STRICT, INK_REV_EXPAND, INK_REV_SPREAD, INK_REV_STD, INK_REV_CLOVER, INK_REV_BIG, INK_REV_HILLS, INK_REV_D6, INK_REV_SKY, INK_REV_RIBBON, INK_REV_FLEX, inkClover,
   inkBridgeGameFor,
   isInkDiff,
   type InkDiff,
@@ -194,7 +194,7 @@ function d6Run(rev: number, diff: InkDiff | null) {
  * level other than Normal replays that level's run; anything else (every round before levels) replays as before.
  */
 export function replayInkBridgeRun(seed: number, raw: string, rev?: number | null, level?: unknown): InkBridgeResult {
-  const picked = rev === INK_REV_D6 || rev === INK_REV_SKY || rev === INK_REV_RIBBON ? d6Run(rev, isInkDiff(level) ? level : null) : rev === INK_REV_HILLS && isInkDiff(level) ? levelRun(level) : rev === INK_REV_HILLS ? hillsRun : rev === INK_REV_BIG ? bigRun : rev === INK_REV_CLOVER ? cloverRun : rev === INK_REV_STD ? stdRun : rev === INK_REV_SPREAD ? spreadRun : rev === INK_REV_EXPAND ? expandRun : rev === INK_REV_STRICT ? strictRun : rev === INK_REV_TARGET ? targetRun : rev === INK_REV_TUNEC ? tunecRun : rev === INK_REV_BAND ? bandRun : rev === INK_REV4 ? rev4Run : rev === INK_REV3 ? rev3Run : rev === INK_REV ? birdsRun : run;
+  const picked = rev === INK_REV_D6 || rev === INK_REV_SKY || rev === INK_REV_RIBBON || rev === INK_REV_FLEX ? d6Run(rev, isInkDiff(level) ? level : null) : rev === INK_REV_HILLS && isInkDiff(level) ? levelRun(level) : rev === INK_REV_HILLS ? hillsRun : rev === INK_REV_BIG ? bigRun : rev === INK_REV_CLOVER ? cloverRun : rev === INK_REV_STD ? stdRun : rev === INK_REV_SPREAD ? spreadRun : rev === INK_REV_EXPAND ? expandRun : rev === INK_REV_STRICT ? strictRun : rev === INK_REV_TARGET ? targetRun : rev === INK_REV_TUNEC ? tunecRun : rev === INK_REV_BAND ? bandRun : rev === INK_REV4 ? rev4Run : rev === INK_REV3 ? rev3Run : rev === INK_REV ? birdsRun : run;
   const result = picked.replay(seed, raw);
   const s = result.state;
   return {

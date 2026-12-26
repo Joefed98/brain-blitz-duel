@@ -219,6 +219,79 @@
   (`hasScoringColumn`) and the server refuses Placings with a message. Only `changeRoomSettings` writes it (host,
   lobby); new rooms take the host's last mode. room-scoring-check (~2 s, happy-dom); shots
   `bun scripts/shots/room-scoring-shots.ts` (`screenshots/room-scoring-nov-2026/`, 390×844).
+- **Position points by default** (24 Dec 2026; Joe's decision of 22 Dec, `docs/gameplay/platform-rules.md` "Competition
+  and endings"; supersedes "the default" and "new rooms take the host's last mode" above; no table, score, grade or stamp
+  changed): a new room is written as Placings (`DEFAULT_SCORING_MODE`, `createRoomRow`), and
+  `20261224120000_room_scoring_default_placings.sql` makes that the column's default. No stored room changes: each keeps
+  its mode, Play again keeps the room's, and a room with none stored still reads as Total (`readScoringMode`). The host's
+  last mode is no longer carried to a new room (a stored 'total' can't be told from the old default, so every existing host
+  would have stayed on Total); the host picks Total score in the sheet. Rated rooms are written as 'total' explicitly, so
+  they are as before. The winner scene's podium and rows, and the sheet's format note, now follow the room's mode (they
+  showed the total on a Placings room). room-scoring-default-check (~5 s, PostgreSQL 16) and room-scoring-check.
+- **An arcade round sent with no run is a plain 0** (Joe, 25 Dec 2026; `docs/audit-dec24/daily-tournaments.md` F9; new
+  stamp **`noRunZero: 1`** on every arcade-engine round dealt from now on, `src/lib/duel/noRun.ts`). It was flagged, which
+  put a tournament player under review. Now 0, unflagged, not won, no finish and no race time, in every mode; the six
+  Sports games had it from 15 Nov 2026 without a stamp. Rounds with no stamp grade as they did, and anything with a claim,
+  an end tick, a checkpoint or an input is judged as before. Not named `…Rev`, so practice bests and recorded runs keep
+  their signature; kept with the private half. The grade carries `noRun: 1`, and such a round is never dealt as a recorded
+  opponent's run, as a flagged one never was. no-run-check (66 games, ~15 s).
+- **The agreed tie rules** (24 Dec 2026; Joe's answers of 24 Dec; `docs/gameplay/platform-rules.md` "Competition and
+  endings"; new stamp **`placeRev: 1`** on every puzzle of a room or rated match dealt from now on, `placeRule.ts`; no
+  score, total or points table changed). Where the code differed, file and line as they stood at `bf41d1af2`:
+  - `src/lib/duel/scoringMode.ts:80` `roundPlacings`: score only, so two 200s shared 1st and its points, and a race's
+    finish order counted for nothing (the finish was stored, never compared).
+  - `src/lib/duel/tieDisplay.ts:58` `roundPlaces` and `src/lib/duel/resultPresentation.ts:38` `roundResultOrder` (the
+    round results screen, and the TV through `src/lib/tv/tv.server.ts:140`): split any level score by the time taken,
+    below 200 too, so the screen could show 1st and 2nd for a round whose points were shared.
+  - `src/components/duel/RoundResult.tsx:115` (the two-player result), `src/lib/duel/roundRank.ts:34` `roundTopSlots`,
+    `src/lib/fx/roomVoices.ts:46` `cleanSweepSlot`, `src/lib/duel/scoring.ts:375` `roundBreakdown`: score only, so two
+    200s were level.
+  - `src/lib/replay/pick.ts:13` `roundWinnerSlot`: split any level score by time, then by seat.
+  - Rated: `src/lib/rated/matchmaking.ts:405` `gameWinner`, `src/lib/rated/match.ts:375` `gameScore` (and `checkMatch`),
+    `src/lib/rated/multi/rules.ts:148` `gamePlacings`, `src/lib/duel/roomFormats/draft.server.ts:95`: score only, so 200
+    against 200 was a drawn game.
+  - `src/lib/duel/winnerScene.ts:32`: ranked without the podium's tie-break clocks or knockout stages, so on a tie it
+    could name a different order.
+  - Already as agreed: The Storm (survival, then score, then a draw), equal times sharing the place, and level scores
+    sharing their points.
+
+  What a stamped room does: the server works out one time as it grades (`placeFact.server.ts`, stored as
+  `extra.placeFact`) and every reader above compares it through `roundRank.ts roundAhead`. Races (Hover, Apex, Downhill,
+  Moon Climb, Orbit, Grappler, Vertigo, Hundred Metres): finishers by verified time, penalties included, even on a lower
+  score, then the rest by score, which is their progress. Otherwise the score; level on 200, the earlier 200 (arcade: the
+  replay's tick from which the score stayed 200; puzzles: the stored time); level below 200, the earlier finish only when
+  both finished an objective that ended their play in a game with speed points (`TIMED_FINISHES`, and the scoring
+  standard's finished puzzles except Forage, Word Thief, Trio and Lookout); anything else, and equal times, a draw. Flash
+  and Bang On store an average, not a time, so they draw.
+
+  The gate: a round none of whose rows carry the fact runs the code it always ran, and only a stamped puzzle's grade
+  carries one, so an older room (its saved winner and standings included) reads exactly as before. place-rule-check
+  proves it against hashes recorded on the old code (`scripts/fixtures/place-rule-legacy.json`; never re-record them
+  from newer code).
+
+  Unchanged on purpose: overall standings (points, then total, then time, then shared: the platform rules leave this
+  open), a knockout room's drop line (`roomFormats/rules.ts:169`; formats are switched off), Arena's streak tie-break
+  (`tournaments/rules.ts:323`), Practice, the Daily and challenges. Puzzle times are still the phone's own, held to the
+  server's receipt with 1.5 s allowed (`src/lib/round/trust.ts`).
+- **Points stay given; a 0 or no answer earns none** (25 Dec 2026; Joe's answers to findings 7 and 10 of
+  `docs/audit-dec24/room-playthrough.md`, and to its limit; new stamp **`placeRev: 2`** with `placeSeats`, the players the game was dealt to,
+  on every puzzle of an ordinary room started from now on, `placeRule.ts`; no score, total or points table changed):
+  - A round is placed among everyone who scored in it, whoever has left since, on the table for `placeSeats`. Before, a
+    leave placed every earlier round again without the leaver, and could change to a smaller table (5 players to 4).
+  - A round score of 0 earns no points and takes no place, whether the player played, left the phone untouched or sent
+    nothing (Joe: don't try to detect an untouched phone). A round nobody scored in pays nobody (it paid everyone 1st).
+    Races and The Storm too: a 0 has no place however they are ordered.
+  - Every reader gets it through `TieRound.seats` (`roomTieRounds`). A draft match's early finish follows the same points.
+  - Rated matches stay on `placeRev: 1`; unstamped and `placeRev: 1` rooms are scored exactly as before
+    (`place-rule-legacy.json`, `place-rule-rev1.json`: hashes recorded on the older code, never re-recorded).
+  - Wording, every room (findings 8 and 9): a tie split on the total score reads "Behind 4th on score", not "1 point behind
+    4th" over "Level on 10 points"; the winner scene of seven says "7th in the full results". place-seats-check (~22 s).
+- **Position points on the other screens** (24 Dec 2026; Joe's answers of 24 Dec): a photo finish in a position points
+  room is level on points or one apart (`roomVoices.ts isPhotoFinish(…, placings)`; Total score rooms keep 1 to 5 apart),
+  for the voice lines, the winner scene and the TV. The share image, this device's history (`RoomRecord.placing`, only on
+  entries recorded from now on) and the drop-out banner show the points with the total beside them. A rated match's room
+  always reads as Total score (`roomScoringMode(room, rated)`; on the server `scoringModeFor`, `roomScoring.server.ts`),
+  whatever its column says. placing-screens-check, place-rule-check.
 - **Broadcast reveal: standings and podium** (7 Nov 2026; presentation only, no stamps, no scoring, timer or server
   change): with celebrations on, Standings (`useStandingsReveal`, plan and order in `src/lib/duel/standingsReveal.ts`)
   draws the rows in the order after the round before with the totals before it, then lands them from last place up to
@@ -611,3 +684,72 @@
   Phones may no longer call `public_profiles`, `economy_public_cards` or `badge_public_cards`, nor read `friendships`,
   `friend_requests` or `player_blocks`. Migration `20261117600000_public_ids_beyond_rooms.sql`. public-ids-check's "beyond
   rooms" section and seat-key-check section 7 prove it.
+- **Server reliability** (24 Dec 2026; no grading, scoring, rating or timing change when nothing fails): fixes for the
+  audit's findings 1 to 6 (`server-and-data.md` on `codex/full-audit-dec24`), all one fault: supabase-js answers
+  `{ data, error }` and never throws, and the server read a failure as "nothing there". The rule now: a failed read or
+  write that decides something goes through `orThrow` (`src/lib/duel/dbError.ts`), so the phone gets an error it retries
+  and nothing stored changes. **Rated**: unread results never settle as zeros; settling takes a 30 s lease
+  (`20261224100000_rated_settle_lease.sql`), so a server that stops halfway is taken over, and the per-player results the
+  first try worked out are what the second one uses. **Async rooms**: an answer is acknowledged only once it is stored, a finished attempt missing
+  from the board is put back by the next look at it, and a room whose private half was never written is
+  dealt again from its own seed (`20261224100100_async_room_repair.sql`). Most games draw fresh content for the same seed, so
+  both halves are replaced, only while nobody has started a round in it (nobody has seen one); otherwise it is refused, never
+  guessed. A round always sends the stored room's puzzle, whatever copy the caller held. **Rooms**: Play again stores a tie-break or forfeit winner in the restart's own transaction
+  (`20261224100200_play_again_with_winner.sql`), and a finished tournament whose prizes failed is paid by the next pass over it
+  (`20261224100300_tournament_paid.sql`). Left open on purpose, since a failure costs a preference and not a result: the host's
+  recent orders, banks and remembered scoring, automatic colours, and the ready marks. reliability-rated-check,
+  reliability-async-check and reliability-rooms-check (~10 s each, PostgreSQL; faults from `scripts/fixtures/dbFaults.ts`).
+- **Rated audit** (24 Dec 2026, `docs/audit-dec24/rated.md`; no rule, scoring, rating or stamp change, and nothing stored
+  was rewritten): scripted players through every live game and ending on the real server functions (rated-play-check, new).
+  Fixed: a 2–0 where both players tapped Continue dealt a third game and then moved nobody's rating (`endDecidedMatch`, now
+  asked by Continue as well as the timer; drafts and Arena duels too); the host's phone could end a rated room
+  (`disbandRoomFn` refuses); Leave against a recorded run blocked every later search (`runOutLeftRecorded`); a match level
+  on games was rated a draw and shown as a win (`ratedWinnerOf`, `ratedSceneRows`); a recorded opponent read "Opponent 0"
+  between games (`recordedRival.ts`); a search with no recorded run that fits kept promising one, and a match the engine
+  refused said nothing. A flagged log still froze the whole match (his rule of 11 Nov 2026); the next entry changes that.
+- **A broken log no longer freezes a rated match** (Joe, 25 Dec 2026; replaces the freeze of 11 Nov 2026 for new matches).
+  New stamp **`logRev: 1`** on every puzzle of a rated match made from now on, live or recorded
+  (`src/lib/duel/brokenLog.ts`; never tournaments, rooms, Practice, the Daily or a challenge made from the match; it
+  sits in the puzzle's private half, so a phone's copy is as it was). `gradeRound` applies it: a log the
+  server's replay flags scores 0 for that game, keeps `flagged`, `brokenLog: 1`, the reason and `replayScore`, and is
+  placed as no answer. The match then settles as any other for everyone; the flag is logged in `moderation.rated_flags`
+  and its sender earns no Joules. Also found: a phone whose game never started sent an answer with no run in it, which
+  about 45 arcade games flagged, so an honest player could freeze a match; it now scores 0 with no flag (`noRun: 1`) and is
+  never an opponent's run. No game's rules, scoring or replay changed. A match without the stamp keeps its grades and its
+  freeze (`applyMatch`), and the version a recorded run is matched on ignores the stamp. rated-broken-log-check (~40 s,
+  PostgreSQL: whole matches with six kinds of broken log, against one with none) and rated-honest-log-check (~10 s a part
+  of three: every arcade game with a log, at the phone's pace, every draft and end). `scripts/rated-phones.ts` holds the
+  scripted players rated-play-check already had.
+- **Rooms and lobby redraw** (24 Dec 2026, Joe's picks of the PR 845 mockups; presentation only: no room, seat, host,
+  settings, reconnect, scoring or server change): Rooms (Join a room first, Create a room second, the final Captain on a
+  stage of sixteen seats), the lobby (the seat ring with the code inside up to 10 players, the code-first header and
+  16-part strip from 11), Match found lit in both players' colours, the finished player's roll call, a Connection lost
+  panel 1 s after the phone goes offline in a room (Try again asks for the room again; the round clock keeps running), and
+  the TV on the slate. `docs/design/rooms-lobby/README.md`; screens `scripts/screens/rooms-lobby.ts`.
+- **The room moments' lengths, `moments:1`** (24 Dec 2026; no deal, grading, scoring or rating change). The signed moments
+  (`docs/design/mockups-dec-2026/room-moments/`) need new phase lengths. They live in one file, `src/lib/duel/momentTimings.ts`,
+  read by the server, the phones and the TV, and apply only to a room stamped as it starts: a token in
+  `selected_categories` (no migration), `moments:1`, `moments:1:again` (played again and nobody has joined since) or
+  `moments:1:match` (rated and tournament rooms). **A room without the token, every one started before, keeps 6 s, 3 s, its
+  reveal and 10 s to the millisecond, for as long as it lives.** Stamped: Prepare to Duel starts 1.6 s after the start claim
+  (0.6 s again) or 0.3 s (83 ms) after a slower deal, and lasts 6 s (2.5 s again); titles 3 s, then 1.2 s, then 4 s for the
+  final; "Round over" adds 1.1 s to the reveal phase in round 1 and the final and 0.6 s between; a lead change adds 2 s to the
+  standings phase, then 0.9 s from the second one; the hidden scores keep 3.5 s; a rated 1v1's Prepare to Duel starts 2.5 s
+  after the match is made (1.8 s for a rematch), and `intro_at` moves with it. No new phase: each beat is timed from its
+  phase's own `phase_started_at`, which can now be up to 2.5 s ahead. room-moment-timings-check (PostgreSQL, ~6 s).
+- **The signed room and match moments** (24 Dec 2026; `docs/design/mockups-dec-2026/room-moments/`; screens only, on
+  `moments:1` rooms). Room starting, Prepare to Duel, Round title, Final round (the Captain), "Round over", the lead change,
+  "Scores are in", a rated match found and the rank moments: `src/components/moments/stage/`. A scene is a pure function of
+  time (`scenes/`, `tick`), drawn at `serverNow() - startedAt` by `MomentStage`, so every phone shows the same frame, a late
+  phone joins in the middle and nothing keeps a timer of its own. One WebGL light and one front canvas on `arenaFrame`; a
+  phone without WebGL gets the still backdrop. Reduce Motion shows the held states as stills; Battery saver rests the lights.
+  Rooms without the stamp keep the old screens, whose code stays. **Cards as pictures** (`cardPictures.ts`): in a room of three
+  or more, live cards took Prepare to Duel past 50 ms on 27 frames with 16 players on a CPU slowed six times (the light left out, which a container draws in software), so each
+  card is painted once in the lobby (`paintCard`, and `paintStep` beside it) and the moment only moves pictures; the line-up is
+  lit a row at a time, and the slam's ring and flash are layers. A card whose picture isn't ready is drawn live. The Captain is
+  one sheet of frames (`public/captain/final.webp`, built by `scripts/captain-final-sheet.ts` from
+  `docs/design/room-moments/`), fetched in the standings before the final; without it the final plays without him. Rated: the
+  match-found moment runs on the match's own `opens` time and the forge reads the tier held before the match
+  (`tierHeld`: the short form when that tier was reached earlier in the season). 22 new cue slots, `url: null`
+  (`docs/sound-cues/room.md`). Tools: `scripts/moment-stage/` (`compare.ts` beside the signed scenes frame by frame, `pace.ts`
+  for the frame rate, `film.ts` for before / signed / built clips), `scripts/shots/room-moments-shots.ts`.

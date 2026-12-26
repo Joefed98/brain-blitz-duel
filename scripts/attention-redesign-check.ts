@@ -27,6 +27,11 @@ import { MAZE_LEVELS_GATES } from "../src/lib/levels/attentionLevels.data";
 import { mazeTourSteps } from "../src/lib/duel/mazeKeys";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
+
+// This check proves the redesign's stamps; the Attention gameplay build's next ones are attention-play-check's (22 Dec 2026).
+pinPreAttentionPlay(true);
+
 const failures: string[] = [];
 const fail = (m: string) => {
   failures.push(m);

@@ -29,6 +29,10 @@
  *     4, 5 (on the stage's own help) and the core's straight line, and the entry's own assertions.
  *
  *   bun scripts/downhill-check.ts [--full]
+ *
+ * Changed on 22 Dec 2026 (the agreed gameplay, docs/gameplay/games/downhill.md): rooms deal downhillRev 2, which
+ * sports-gameplay-check proves; this check's own parts are about downhillRev 1, so its deal is pinned to that stamp. The
+ * registry's levels and the arcade-standard entry follow the dealt stamp.
  */
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -36,12 +40,13 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { STD_MAX, stdSpecMax } from "../src/lib/arcade/arcadeStandard";
 import {
   downhillBeat, downhillChecksum, downhillGameFor, downhillInit, downhillPlan, downhillPoles, downhillSpeeds, downhillStdParts, downhillStep, DH_BEAT, DH_BEAT_FIRST, DH_FENCE_L,
-  DH_FENCE_R, DH_FLAT_VX, DH_GATES, DH_GOLD, DH_GOLD_R, DH_INPUT_ACT, DH_INPUT_LEAN, DH_INPUT_RANGES, DH_PUSH, DH_PUSH_FULL, DH_PUSH_HALF, DH_STAND, DH_TUCK, DH_LEAN_MAX, DH_MIN_VY, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_SKIER_R, DOWNHILL_LEVELS, DOWNHILL_STD_SPEC, type DownhillState,
+  DH_FENCE_R, DH_FLAT_VX, DH_GATES, DH_GOLD, DH_GOLD_R, DH_INPUT_ACT, DH_INPUT_LEAN, DH_INPUT_RANGES, DH_PUSH, DH_PUSH_FULL, DH_PUSH_HALF, DH_STAND, DH_TUCK, DH_LEAN_MAX, DH_MIN_VY, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_SKIER_R, DOWNHILL_LEVELS, DOWNHILL_LEVELS_V3, DOWNHILL_STD_SPEC, DOWNHILL_STD_SPEC_V1, type DownhillState,
 } from "../src/lib/arcade/downhill";
 import { screenTiltDeg, tiltLean, DH_TILT_DEAD_DEG, DH_TILT_FULL_DEG } from "../src/lib/arcade/downhillTilt";
 import { decodeDownhillRun, downhillDealOf, encodeDownhillRun, replayDownhillRun } from "../src/lib/duel/downhill";
 import { DOWNHILL_DEALS } from "../src/lib/duel/downhillDeal.server";
 import { generateDownhill } from "../src/lib/duel/downhill.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { downhillBotEvents } from "./downhill-bots";
 import { downhillEncodeAndReplay, downhillOracleRun } from "./downhill-oracle";
 import { DOWNHILL_DEAL_LEVELS, DOWNHILL_DEAL_SIZE } from "./downhill-deal";
@@ -49,6 +54,7 @@ import { entry, DOWNHILL_ENTRY_SEEDS } from "./arcade-standard/downhill";
 import type { Level } from "../src/lib/levels/levels";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 
+setDealPin("sportsPreGameplay", true);
 console.error = () => {};
 console.warn = () => {};
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
@@ -276,7 +282,7 @@ function stdOk([l, r]: [number, number]): boolean {
 
 /* 4. The score. */
 {
-  ok(stdSpecMax(DOWNHILL_STD_SPEC) === STD_MAX && DOWNHILL_STD_SPEC.parts[0]!.key === "core", "score: the parts sum to 200, the core first");
+  ok(stdSpecMax(DOWNHILL_STD_SPEC_V1) === STD_MAX && DOWNHILL_STD_SPEC_V1.parts[0]!.key === "core", "score: the parts sum to 200, the core first");
   const s = downhillInit(3);
   const g = downhillGameFor("normal");
   ok(g.score(s) === 0, "score: no input scores 0");
@@ -340,7 +346,7 @@ function stdOk([l, r]: [number, number]): boolean {
   ok(n.downhillRev === 1 && !("level" in n) && DOWNHILL_DEALS.normal.includes(n.seed), "deal: Normal stores no level and a seed from its list");
   ok(h.level === "hard" && DOWNHILL_DEALS.hard.includes(h.seed), "deal: Hard stores its level and a seed from its list");
   ok(
-    downhillDealOf(n) === n && downhillDealOf(h) === h && downhillDealOf({ ...n, type: "storm" }) === null && downhillDealOf({ ...n, downhillRev: 2 }) === null && downhillDealOf({ ...n, level: "silly" }) === null && downhillDealOf(null) === null,
+    downhillDealOf(n) === n && downhillDealOf(h) === h && downhillDealOf({ ...n, type: "storm" }) === null && downhillDealOf({ ...n, downhillRev: 4 }) === null && downhillDealOf({ ...n, level: "silly" }) === null && downhillDealOf(null) === null,
     "deal: downhillDealOf reads only a Downhill puzzle",
   );
   if (FULL) {
@@ -365,7 +371,7 @@ function stdOk([l, r]: [number, number]): boolean {
   ok(up((l) => l.swing[0]) && up((l) => l.swing[1]) && up((l) => l.top) && up((l) => l.grav), "levels: bigger swings and faster skis, step by step");
   // The registry's copy (gameLevels.ts, the Games page's levels and lever picture) is the sim's, level for level.
   const reg = GAME_LEVELS.downhill.levels as Record<string, { settings: unknown }>;
-  for (const l of ["easy", "hard", "expert"] as const) ok(JSON.stringify(reg[l]?.settings) === JSON.stringify(DOWNHILL_LEVELS[l]), `levels: gameLevels.ts's ${l} mirrors DOWNHILL_LEVELS`);
+  for (const l of ["easy", "hard", "expert"] as const) ok(JSON.stringify(reg[l]?.settings) === JSON.stringify(DOWNHILL_LEVELS_V3[l]), `levels: gameLevels.ts's ${l} mirrors DOWNHILL_LEVELS_V3`);
 }
 
 /* 8. The tilt mapping (phone only). */

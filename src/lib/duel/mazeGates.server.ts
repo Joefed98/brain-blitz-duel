@@ -20,7 +20,7 @@ export const GATE_BYPASS_MAX = 8;
 export const GATE_COUNTS = { easy: 2, normal: 3, hard: 3, expert: 4 } as const;
 
 /** Each cell's route index it hangs from and its distance from the route (the maze before any bypass is a tree). */
-function hangs(cells: number[], route: number[], cols: number): { root: Int32Array; depth: Int32Array } {
+export function hangs(cells: number[], route: number[], cols: number): { root: Int32Array; depth: Int32Array } {
   const root = new Int32Array(cells.length).fill(-1);
   const depth = new Int32Array(cells.length).fill(-1);
   const queue: number[] = [];
@@ -41,7 +41,7 @@ function hangs(cells: number[], route: number[], cols: number): { root: Int32Arr
   return { root, depth };
 }
 
-function open(cells: number[], a: number, b: number, cols: number): void {
+export function openWall(cells: number[], a: number, b: number, cols: number): void {
   if (b === a + 1) {
     cells[a] = cells[a]! | MAZE_E;
     cells[b] = cells[b]! | MAZE_W;
@@ -104,7 +104,7 @@ export function withMazeGates<T extends MazePuzzleData>(maze: T, count: number):
     }
     if (!best || Math.abs(best.k - want) > route.length / (2 * (count + 1))) return null;
     const [i, j, , a, b] = best.wall;
-    open(cells, a, b, cols);
+    openWall(cells, a, b, cols);
     used.push([i, j]);
     gates.push({ cell: route[best.k]!, offsetMs: (base + Math.round((g * GATE_BEAT_MS) / count)) % GATE_BEAT_MS });
   }

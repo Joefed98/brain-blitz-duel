@@ -55,6 +55,10 @@ export interface TopsyBoard {
   stars: number[];
   /** gravityRev 4: a ball home fills its hole and other balls stop against it (absent on gravityRev 3 boards). */
   homeBlocks?: true;
+  /** gravityRev 10: a three-square wall on a pivot, turned a quarter once when `ball` goes home. */
+  bar?: { at: number; across: boolean; dir: 1 | -1; ball: number };
+  /** gravityRev 10: cups that turn the whole tray a quarter (1 clockwise, -1 anticlockwise) when `ball` goes home. */
+  spins?: { ball: number; dir: 1 | -1 }[];
 }
 
 /** Ball squares (TOPSY_HOME once home) and the stars still on the board. */
@@ -62,6 +66,10 @@ export interface TopsyState {
   balls: number[];
   /** Bit i set: star i collected. */
   starMask: number;
+  /** gravityRev 10: quarter turns of the tray so far, clockwise less anticlockwise (absent: none). Squares are the tray's own. */
+  turns?: number;
+  /** gravityRev 10: the pivoting wall has turned, or waits for a ball to leave its path. */
+  bar?: "waits" | "turned";
 }
 
 export function isTopsy(puzzle: { type: string; gravityRev?: number } | null | undefined): puzzle is GravityPuzzleData & { boards: TopsyBoard[] } {
@@ -155,6 +163,83 @@ export function topsyTilt(board: TopsyBoard, walls: Set<number>, state: TopsySta
   return { state: { balls, starMask: mask }, paths, dropped, starsTaken, moved };
 }
 
+/* ------------------------------------------------------------------ gravityRev 10 (22 Dec 2026): switch cups */
+
+const TURN_DIRS: GravityDir[] = ["U", "R", "D", "L"];
+/** The way a tilt on the screen rolls the balls across a tray turned `turns` quarters clockwise. */
+export function trayDir(dir: GravityDir, turns = 0): GravityDir {
+  return TURN_DIRS[(((TURN_DIRS.indexOf(dir) - turns) % 4) + 4) % 4]!;
+}
+
+/** The pivoting wall's three squares, before or after its turn. */
+export function topsyBarCells(bar: NonNullable<TopsyBoard["bar"]>, turned: boolean): number[] {
+  const step = bar.across !== turned ? 1 : TOPSY_SIZE;
+  return [bar.at - step, bar.at, bar.at + step];
+}
+
+/** The squares the pivoting wall sweeps as it turns: the two it ends on and the two corners it passes over. */
+export function topsyBarPath(bar: NonNullable<TopsyBoard["bar"]>): number[] {
+  const [a, , b] = topsyBarCells(bar, true) as [number, number, number];
+  // From lying across, clockwise lifts the left arm (top left) and drops the right one (bottom right); upright is the mirror.
+  const falling = bar.across === (bar.dir === 1);
+  const corner = falling ? TOPSY_SIZE + 1 : TOPSY_SIZE - 1;
+  return [a, b, bar.at - corner, bar.at + corner];
+}
+
+/** The tray's fixed squares as they stand: the blocks and the pivoting wall. */
+export function topsyWallsNow(board: TopsyBoard, state: TopsyState): Set<number> {
+  const walls = new Set(board.walls);
+  if (board.bar) for (const c of topsyBarCells(board.bar, state.bar === "turned")) walls.add(c);
+  return walls;
+}
+
+/** One thing that happens in a move, in order, with the state after it. */
+export type TopsyPhase =
+  | { kind: "roll"; auto: boolean; out: TopsyTilt; state: TopsyState }
+  | { kind: "bar"; state: TopsyState }
+  | { kind: "spin"; dir: 1 | -1; ball: number; state: TopsyState };
+
+export interface TopsyMove extends TopsyTilt {
+  phases: TopsyPhase[];
+}
+
+/**
+ * One player tilt, followed through to rest. After every roll the pivoting wall turns if its switch is filled and its
+ * path is clear; then the filled tray switches fire one at a time, in the order they were filled (balls home on the same
+ * roll: in colour order), each turning the tray and rolling the loose balls to the bottom of the screen. A switch fires
+ * once. A cleared board stops there. On a board with no switches it is `topsyTilt`.
+ */
+export function topsyMove(board: TopsyBoard, state: TopsyState, dir: GravityDir): TopsyMove {
+  const phases: TopsyPhase[] = [];
+  const queue: { ball: number; dir: 1 | -1 }[] = [];
+  let now = state;
+  const roll = (screen: GravityDir, auto: boolean): TopsyTilt => {
+    const out = topsyTilt(board, topsyWallsNow(board, now), now, trayDir(screen, now.turns));
+    now = { ...now, ...out.state };
+    if (out.moved) phases.push({ kind: "roll", auto, out, state: now });
+    const { bar } = board;
+    if (bar && out.dropped.includes(bar.ball)) now = { ...now, bar: "waits" };
+    for (const s of board.spins ?? []) if (out.dropped.includes(s.ball)) queue.push(s);
+    queue.sort((a, b) => out.dropped.includes(a.ball) && out.dropped.includes(b.ball) ? a.ball - b.ball : 0);
+    if (bar && now.bar === "waits") {
+      const path = topsyBarPath(bar);
+      if (!now.balls.some((c) => path.includes(c))) {
+        now = { ...now, bar: "turned" };
+        phases.push({ kind: "bar", state: now });
+      }
+    }
+    return out;
+  };
+  const first = roll(dir, false);
+  while (queue.length && !topsyCleared(now)) {
+    const s = queue.shift()!;
+    now = { ...now, turns: (now.turns ?? 0) + s.dir };
+    phases.push({ kind: "spin", dir: s.dir, ball: s.ball, state: now });
+    roll("D", true);
+  }
+  return { ...first, state: now, phases };
+}
+
 export const TOPSY_UNDO: GravityDir = "X";
 export const TOPSY_RESET: GravityDir = "Y";
 
@@ -234,6 +319,8 @@ export function topsyGivesTiltsBack(puzzle: unknown): boolean {
 /** The par a gravityRev 8 board is played against during play: its tilt limit less the spare (null on older stamps). */
 export function topsyBoardPar(puzzle: GravityPuzzleData, board: number): number | null {
   if (!topsyGivesTiltsBack(puzzle)) return null;
+  // gravityRev 10 (22 Dec 2026) has no limits: its pars are stored for play.
+  if (puzzle.boardPars) return puzzle.boardPars[board] ?? null;
   const limit = puzzle.tiltLimits?.[board];
   const spare = topsySpare(puzzle);
   return typeof limit === "number" && limit > spare ? limit - spare : null;
@@ -284,7 +371,7 @@ export function replayTopsy(
       onBoard?.(index, history[0]!);
       continue;
     }
-    const out = topsyTilt(board, walls, history[history.length - 1]!, dir);
+    const out = board.bar || board.spins ? topsyMove(board, history[history.length - 1]!, dir) : topsyTilt(board, walls, history[history.length - 1]!, dir);
     if (!out.moved) continue;
     count++;
     history.push(out.state);

@@ -5,7 +5,7 @@
  * whose switch is on ever calls.
  *
  * A 3D view is drawn only when all of these hold; otherwise the game's 2D renderer draws, exactly as before:
- *  - the game is switched on: THREE_ENGINE_GAMES (src/config/threeConfig.ts, empty by default), or for this visit only
+ *  - the game is switched on: THREE_ENGINE_GAMES (src/config/threeConfig.ts), or for this visit only
  *    the URL flag `?3d=<ids>` (Joe's phone test: always in a development build, in production only for
  *    THREE_URL_FLAG_GAMES, empty by default; `?3d=off` clears it), or on this device only the localStorage key
  *    "duelz-3d:v1" (comma-separated ids), or a check's `window.__DUELZ_3D__` (an array of ids; never set by the app);
@@ -75,6 +75,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   vertigo: () => import("@/lib/three/games/vertigo3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Orbit (the Action redesign build, 18 Dec 2026): the chase camera on orbitRev 19 (orbit3d.ts).
   orbit: () => import("@/lib/three/games/orbit3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Roofbound (the December 2026 looks): the lava cave, and the one Captain running it (flipCave3d.ts, flipRev 16).
+  flip: () => import("@/lib/three/games/flipCave3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Iron Wall (the Action redesign build, 18 Dec 2026): first person from the wall (bastion3d.ts), display only.
   bastion: () => import("@/lib/three/games/bastion3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Ringer's comeback cabinet (alleyRollRev 3, 18 Dec 2026): behind the switch like the others (src/config/threeConfig.ts).
@@ -142,6 +144,23 @@ export function markWebglFailed(): void {
   webgl = false;
 }
 
+/** Whether an error is a file that didn't arrive (no signal, a dropped connection, a file gone after an update). */
+export function isLoadFailure(error: unknown): boolean {
+  // An image element rejects with its error event; three.js's loaders with "fetch for … responded with 404"; the views
+  // with "no sky", "no field" (a picture that isn't there) and "arena light".
+  if (typeof Event !== "undefined" && error instanceof Event) return true;
+  const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+  return /failed to fetch|load failed|networkerror|network error|importing a module|dynamically imported|responded with|could not load|error loading|decod|^Error no \w+$|arena light/i.test(text);
+}
+
+/**
+ * A 3D view that couldn't be made: this round draws in 2D. Only a failed build marks WebGL unusable; a model or picture
+ * that didn't download says nothing about the phone, so the next game, or this one again, tries 3D afresh (24 Dec 2026).
+ */
+export function noteViewFailed(error: unknown): void {
+  if (!isLoadFailure(error)) markWebglFailed();
+}
+
 /** The device conditions that keep (or send) a game on its 2D renderer, read every frame. */
 export function threeConditionsHold(): boolean {
   return !reducedMotion() && !arcadeReducedEffects();
@@ -154,12 +173,17 @@ export function threeViewWanted(game: string): boolean {
 
 const loads = new Map<string, Promise<ThreeViewModule<never> | null>>();
 
-/** The game's 3D view module (three.js with it), once; null when it fails to load. */
+/** The game's 3D view module (three.js with it), once; null when it fails to load (asked for again next time). */
 export function loadThreeView(game: string): Promise<ThreeViewModule<never> | null> {
   let p = loads.get(game);
   if (!p) {
     const load = THREE_VIEWS[game];
-    p = load ? load().catch(() => null) : Promise.resolve(null);
+    p = load
+      ? load().catch(() => {
+          loads.delete(game);
+          return null;
+        })
+      : Promise.resolve(null);
     loads.set(game, p);
   }
   return p;
@@ -168,8 +192,9 @@ export function loadThreeView(game: string): Promise<ThreeViewModule<never> | nu
 /**
  * Rooms and practice: called as the game's intro begins (RoundIntro, beside the art and sound preloads), so three.js,
  * the view and its models are in memory before the round starts. Does nothing unless the game's 3D view is wanted.
+ * Only a head start: files that can't be had now (no signal) fail quietly, and the view itself then falls back to 2D.
  */
 export function preloadThreeView(game: string): void {
   if (!threeViewWanted(game)) return;
-  void loadThreeView(game).then((m) => m?.preload());
+  loadThreeView(game).then((m) => m?.preload()).catch(() => undefined);
 }

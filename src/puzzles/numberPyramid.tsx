@@ -19,6 +19,10 @@ import {
   type NpPlacements,
   type NpSeam,
 } from "@/lib/duel/numberPyramid";
+import { pyramidPairsDealt, replayPyramidPairs } from "@/lib/duel/pyramidPairs";
+import { PyramidBox } from "@/components/puzzles/number/pyramidLook";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { PyramidPairsReveal, PyramidPairsStage } from "./pyramidPairs";
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
 import { NUMPYRAMID_TIME_MS, type NumberPyramidPuzzleData } from "@/lib/duel/types";
@@ -273,7 +277,12 @@ interface Drag {
   startY: number;
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
+/** depthRev 4 plays on its own stage (pyramidPairs.tsx); every older stamp on the one below. */
+function Stage(props: PuzzleStageProps) {
+  return pyramidPairsDealt(props.puzzle) ? <PyramidPairsStage {...props} /> : <StoredStage {...props} />;
+}
+
+function StoredStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const column = useGameColumnLayout();
   // Batch W: inside a live round's frame the goal line shows "Stage n of 4", so the stage's own
   // "Pyramid n of 4" text gives way to the live summary (same row, same height).
@@ -735,11 +744,16 @@ function npRevealNote(b: NpRevealBoard, side: RevealSide): string {
 /** Stage 12's shared finish: pyramids complete ("3 of 4 pyramids"), the reveal's own marks; the sums need no solution. */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "numpyramid") return null;
+  if (pyramidPairsDealt(puzzle)) return count(replayPyramidPairs(puzzle, answer).passed, puzzle.pairs.length, "pairs");
   const boards = npRevealBoards(puzzle, answer);
   return count(boards.filter((b) => b.mark === "right").length, boards.length, "pyramids");
 }
 
-function Reveal({ puzzle, myAnswer, myMsRemaining, timeLimitMs }: PuzzleRevealProps) {
+function Reveal(props: PuzzleRevealProps) {
+  return pyramidPairsDealt(props.puzzle) ? <PyramidPairsReveal {...props} /> : <StoredReveal {...props} />;
+}
+
+function StoredReveal({ puzzle, myAnswer, myMsRemaining, timeLimitMs }: PuzzleRevealProps) {
   const [dev, setDev] = useState(false);
   useEffect(() => setDev(devDiagnosticsOn()), []);
   // G3 (21 Nov 2026): the pyramid sizes from its own slot in the reveal template's stage (the space the stage really
@@ -813,6 +827,7 @@ export const numberPyramidPuzzle: PuzzleDefinition = {
     ] }) satisfies NumberPyramidPuzzleData,
   check: (answer, puzzle) => {
     if (puzzle.type !== "numpyramid") return false;
+    if (pyramidPairsDealt(puzzle)) return replayPyramidPairs(puzzle, answer).passed === puzzle.pairs.length;
     const decoded = npDecodeRound(answer);
     return puzzle.pyramids.every((board, index) => npComplete(board.givens, board.tray, npDecode(decoded.boards[index] ?? "", board.givens, board.tray.length), board.rows));
   },
@@ -821,4 +836,5 @@ export const numberPyramidPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3800, loss: 3500 }, Box: PyramidBox }),
 };

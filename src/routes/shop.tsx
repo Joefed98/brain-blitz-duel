@@ -15,7 +15,7 @@ import { useHomeBed } from "@/lib/useScreenMusic";
 /**
  * The Shop tab (wave 2, session A2; phase 2 step 3, the Shop pages session, 14 Nov 2026: docs/design/style-guide
  * phone/ and desktop/shop.png): the header's title "Shop" and coin counter (the rail's, where the rail is drawn), then a Shop · Pass · Plus switch. The Shop
- * part is one page (ShopFront: this week's bundle, Today, the coin packs; ?section=coins opens it at the packs); the
+ * part is one page (ShopFront: this week's set, Today, the Collections; ?section=coins opens it at the packs); the
  * Pass part the Season pass and this week's challenges (PassScreen); the Plus part Joulz Plus (PlusPart).
  *
  * Behind the Shop switch (src/config/shopConfig.ts): a device the switch is off for is sent to Play.

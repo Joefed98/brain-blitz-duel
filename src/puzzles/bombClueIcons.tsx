@@ -1,10 +1,10 @@
 /**
- * Bomb Defusal's icon clue cards and the How to play key (the Attention redesign, 14 Dec 2026; Joe's gallery, round 3:
+ * Bomb Defusal's icon clue cards, kept for the rounds played on them (bombVersion 3; bombPhrases.tsx since) (the Attention redesign, 14 Dec 2026; Joe's gallery, round 3:
  * the icons about 20 % bigger than round 2's). Drawn in SVG (game art), on a 96 × 52 card each; every card keeps its
  * rule's own words as its accessible name. Display only.
  */
 import type { ReactNode } from "react";
-import { WIRE_HEX, isCut, type BombAction, type BombButton, type WireColour } from "@/lib/duel/bomb";
+import { WIRE_HEX, isCut, type BombAction, type BombButton, type BombSwitch, type WireColour } from "@/lib/duel/bomb";
 import { bombClueDone, type BombClue } from "@/lib/duel/bombClues";
 import "@/polish-attention/attention-redesign.css";
 
@@ -109,6 +109,22 @@ function Act({ a, x, y, w, ctx }: { a: BombAction; x: number; y: number; w: numb
   return <Key x={x + w / 2} y={y + 10} label={label} fill={BUTTON_FILL[colour]} s={w < 30 ? 0.8 : 1} />;
 }
 
+/** The switch drawn small at one of its three places. */
+function MiniSwitch({ x, y, at }: { x: number; y: number; at: BombSwitch }) {
+  const d = at === "LEFT" ? -11 : at === "RIGHT" ? 11 : 0;
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect x={-18} y={-6} width={36} height={12} rx={6} fill="#0B0F1C" stroke="#4A5680" strokeWidth={1.2} />
+      <rect x={d - 5} y={-10} width={10} height={20} rx={3} fill={INK} />
+    </g>
+  );
+}
+
+/** "Only while": two gold bars, between an action and how the panel must be. */
+function While({ x, y }: { x: number; y: number }) {
+  return <path d={`M${x - 5} ${y - 4}h10M${x - 5} ${y + 4}h10`} fill="none" stroke={GOLD} strokeWidth={2.6} strokeLinecap="round" />;
+}
+
 /** The icon for a clue, in the card's 96 × 52 box (viewBox 0 4 96 52). */
 export function ClueIcon({ clue, ctx }: { clue: BombClue; ctx: Ctx }) {
   switch (clue.kind) {
@@ -177,6 +193,38 @@ export function ClueIcon({ clue, ctx }: { clue: BombClue; ctx: Ctx }) {
           </text>
         </>
       );
+    case "move":
+      return (
+        <>
+          <Act a={clue.a} x={12} y={20} w={22} ctx={ctx} />
+          <Arrow x={48} y={32} />
+          <MiniSwitch x={74} y={32} at={clue.to} />
+        </>
+      );
+    case "turn":
+      return (
+        <>
+          <Act a={clue.a} x={12} y={20} w={22} ctx={ctx} />
+          <Arrow x={48} y={32} />
+          <Wire x={66} y={32} w={20} n={clue.wire + 1} colour={wireCol(clue.to)} />
+        </>
+      );
+    case "whenSwitch":
+      return (
+        <>
+          <Act a={clue.a} x={12} y={20} w={22} ctx={ctx} />
+          <While x={48} y={32} />
+          <MiniSwitch x={74} y={32} at={clue.at} />
+        </>
+      );
+    case "whenWire":
+      return (
+        <>
+          <Act a={clue.a} x={12} y={20} w={22} ctx={ctx} />
+          <While x={48} y={32} />
+          <Wire x={66} y={32} w={20} n={clue.wire + 1} colour={wireCol(clue.is)} />
+        </>
+      );
     case "both":
       return (
         <>
@@ -191,9 +239,9 @@ export function ClueIcon({ clue, ctx }: { clue: BombClue; ctx: Ctx }) {
 }
 
 /** One clue card: the icon, its rule's words as its name, a tick once its actions are made, a step badge on playback. */
-export function ClueCard({ clue, text, ctx, done, step, span }: { span?: number | undefined; clue: BombClue; text: string; ctx: Ctx; done?: boolean; step?: number | null }) {
+export function ClueCard({ clue, text, ctx, done, step, span, broken }: { broken?: boolean; span?: number | undefined; clue: BombClue; text: string; ctx: Ctx; done?: boolean; step?: number | null }) {
   return (
-    <div className="bomb-icon-card" style={span ? { gridColumn: `span ${span}` } : undefined} role="img" aria-label={text} title={text} data-bomb-card={clue.kind} data-done={done ? "" : undefined} data-step={step ?? undefined}>
+    <div className="bomb-icon-card" style={span ? { gridColumn: `span ${span}` } : undefined} role="img" aria-label={text} title={text} data-bomb-card={clue.kind} data-done={done ? "" : undefined} data-broken={broken ? "" : undefined} data-step={step ?? undefined}>
       <svg viewBox="0 4 96 52" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <ClueIcon clue={clue} ctx={ctx} />
       </svg>
@@ -202,7 +250,7 @@ export function ClueCard({ clue, text, ctx, done, step, span }: { span?: number 
 }
 
 /** The cards in a grid sized by the space: two columns on a narrow phone, three or four wider. */
-export function ClueCards({ cards, ctx, actions, steps, cols, cardH }: { cards: { clue: BombClue; text: string }[]; ctx: Ctx; actions: readonly BombAction[]; steps?: Map<number, number>; cols: number; cardH?: number }) {
+export function ClueCards({ cards, ctx, actions, steps, cols, cardH, broken }: { broken?: number | null; cards: { clue: BombClue; text: string }[]; ctx: Ctx; actions: readonly BombAction[]; steps?: Map<number, number>; cols: number; cardH?: number }) {
   // Keep the calculated row count and give each row the full width.
   // Seven clues in three rows read as 3 / 2 / 2, without a lone last card.
   const rows = Math.max(1, Math.ceil(cards.length / cols));
@@ -228,49 +276,9 @@ export function ClueCards({ cards, ctx, actions, steps, cols, cardH }: { cards: 
           span={cardH ? (i < leading ? short : long) : undefined}
           done={!steps && bombClueDone(clue, ctx.wires, actions)}
           step={steps?.get(i) ?? null}
+          broken={broken === i}
         />
       ))}
     </div>
-  );
-}
-
-const KEY_CTX: Ctx = {
-  wires: ["RED", "BLUE", "WHITE", "YELLOW", "GREEN", "BLACK", "BLUE"],
-  buttons: [
-    { label: "A", colour: "RED" },
-    { label: "B", colour: "BLUE" },
-  ],
-};
-
-const KEY_ROWS: [BombClue, string, string, boolean?][] = [
-  [{ kind: "step", n: 1, a: "w1" }, "Step 1: cut this wire", "The number is the wire’s place on the bomb, counting from the top. Tap the wire to cut it."],
-  [{ kind: "before", a: "w0", b: "w6" }, "This one, then that one", "Do the left one before the right one. Other steps can come between."],
-  [{ kind: "next", a: "bA", b: "w3" }, "This one, then that one straight after", "Nothing may come between them."],
-  [{ kind: "every", colour: "BLUE" }, "Cut every wire of this colour", "The badge says how many there are."],
-  [{ kind: "none", colour: "WHITE" }, "Cut no wire of this colour", "Cutting one sets the bomb off."],
-  [{ kind: "no", a: "w5" }, "Leave this one alone", "Don’t cut this wire, or don’t press this button."],
-  [{ kind: "cuts", n: 4 }, "Cut exactly this many wires", "No more, no fewer."],
-  [{ kind: "both" }, "Press both buttons", "In whatever order the other clues allow."],
-  [{ kind: "step", n: 2, a: "w3" }, "Done", "Every step that clue asks for is made on the bomb.", true],
-];
-
-/** The How to play key (the "?" help): every clue icon and what it means. */
-export function BombHelpKey(): ReactNode {
-  return (
-    <section className="bomb-help-key mt-4" data-bomb-help-key="" aria-label="The clue icons">
-      <p className="intro-label">The clues</p>
-      <p className="bomb-help-lead">Each card is one clue. Do every clue on the bomb, then tap Defuse.</p>
-      <ul>
-        {KEY_ROWS.map(([clue, title, line, done]) => (
-          <li key={title}>
-            <ClueCard clue={clue} text={title} ctx={KEY_CTX} done={!!done} />
-            <div>
-              <b>{title}</b>
-              <span>{line}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

@@ -51,6 +51,10 @@ import { roomPuzzle } from "./puzzle-fairness/run";
 import { challengeById, evaluateChallenge } from "../src/lib/duel/practiceChallenges";
 import { STAR_SCORE } from "../src/lib/practice/progressRules";
 import { BLOCKPARTY_NOV15_PRESENTATION, puzzlePresentation } from "../src/components/puzzles/wordInput";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// blockRev 5 (22 Dec 2026) deals studs and sockets; this check pins the stamps before it (tessellate-joins-check proves the new one).
+pinPrePatternDec22(true);
 
 type Block = Extract<PuzzleData, { type: "blockparty" }>;
 const failures: string[] = [];
@@ -284,16 +288,25 @@ function fxPuzzle(i: number): Block {
   const sol = p.solution ?? [];
   const nst = challengeById("blockparty.no-second-thoughts")!;
   const snap = challengeById("blockparty.snap-fit")!;
-  check(/without dropping a piece where it won’t fit/.test(nst.text) && !/twice/.test(nst.text), `challenge: No second thoughts reads "${nst.text}"`);
-  const run = (answer: string, msLeft: number) => {
-    const g = gradeAnswer(p, answer, msLeft);
+  // Changed with Joe's approval, 22 Dec 2026: the goal's new words, and its clean solve on today's stamp (blockRev 5, whose bonus is 20).
+  check(/without a clashing drop/.test(nst.text) && !/twice/.test(nst.text), `challenge: No second thoughts reads "${nst.text}"`);
+  const runOn = (deal: Block, answer: string, msLeft: number) => {
+    const g = gradeAnswer(deal, answer, msLeft);
     return { score: g.score, isCorrect: g.isCorrect, extra: g.extra as Record<string, unknown> };
   };
-  const clean = run(encodeBlockAnswer(sol, 0), 25_000);
-  const first = sol[0]!;
-  const elsewhere = otherSpot(p, [], first.piece, [...first.cells].sort((a, b) => a - b).join(","));
+  const run = (answer: string, msLeft: number) => runOn(p, answer, msLeft);
+  const wasPinned = pinPrePatternDec22(false);
+  const today = roomPuzzle("blockparty", seeds[3]!) as Block;
+  pinPrePatternDec22(wasPinned);
+  check(today.blockRev === 5, `challenge: today's deal is blockRev ${today.blockRev}`);
+  const todaySol = today.solution ?? [];
+  // blockRev 5 counts clashes from the drops sent during play, so the clean solve is sent drop by drop, as the app does.
+  const drops = todaySol.map((_, i) => ({ answer: encodePlacements(todaySol.slice(0, i + 1)), at: 1000 + i * 1000 }));
+  const clean = runOn(today, sent(today, drops), 25_000);
+  const first = todaySol[0]!;
+  const elsewhere = otherSpot(today, [], first.piece, [...first.cells].sort((a, b) => a - b).join(","));
   const moved = elsewhere
-    ? run(sent(p, [{ answer: encodePlacements([{ piece: first.piece, cells: elsewhere }]), at: 500 }, ...sol.map((_, i) => ({ answer: encodePlacements(sol.slice(0, i + 1)), at: 1000 + i * 1000 }))]), 25_000)
+    ? runOn(today, sent(today, [{ answer: encodePlacements([{ piece: first.piece, cells: elsewhere }]), at: 500 }, ...drops]), 25_000)
     : clean;
   const oneDrop = run(encodeBlockAnswer(sol, 1), 25_000);
   check(evaluateChallenge(nst, clean).met && evaluateChallenge(nst, moved).met, "challenge: a clean solve (pieces moved or not) misses No second thoughts");

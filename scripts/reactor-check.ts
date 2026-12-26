@@ -24,7 +24,7 @@ import {
   reactorGameFor,
   reactorStdParts,
   RC_INPUT_RANGES,
-  RC_LEVELS,
+  RC_LEVELS_V2,
   RC_OUT_FULL,
   RC_RUN_TICKS,
   RC_SYS_FULL,
@@ -96,12 +96,12 @@ for (const level of LEVELS) {
   ok(replayReactorRun(11, reactorRaw(11, level, shifted), 1, level).score < 200, `${level}: half the reference run's inputs score under 200`);
 }
 
-/* 3. GAME_LEVELS mirrors RC_LEVELS. */
+/* 3. GAME_LEVELS mirrors the levels dealt today (reactorRev 2's; reactorRev 1's figures are the same). */
 const card = (GAME_LEVELS as Record<string, { levels: Record<string, { settings: Record<string, number> }> }>)["reactor"];
 ok(Boolean(card), "GAME_LEVELS has a reactor entry");
 for (const level of ["easy", "hard", "expert"] as const) {
   const s = card?.levels[level]?.settings ?? {};
-  const r = RC_LEVELS[level];
+  const r = RC_LEVELS_V2[level];
   const want: Record<string, number> = {
     systems: r.sys, span: r.span, drift: r.drift, pull: r.pull, alarms: r.alarms, steps: r.steps,
     alarmS: r.alarmTicks / 60, window: r.window, demandMoves: r.demandMoves, trips: r.trips,

@@ -1,7 +1,12 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
+import { KakuroBox, KakuroDusk, KakuroKey, kakuroLayout, KakuroLookBoard, KakuroSparks, KakuroTool } from "@/components/puzzles/number/kakuroLook";
+import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { kakuroLine } from "@/components/puzzles/number/resultLines";
 import { useStageState } from "@/lib/duel/stageState";
+import { kakuroCopiesLeft, kakuroSetUnsupplied, kakuroSupplyOf } from "@/lib/duel/kakuroSupply";
 import { decodeKakuro, encodeKakuro, kakuroNextEmpty, kakuroRunBroken, kakuroRuns, kakuroRunState, kakuroSolvedGrid, type KakuroRun } from "@/lib/duel/kakuro";
 import { numberArt } from "@/components/puzzles/number/overhaul";
 import { RevealFacts, RevealView, type RevealSide } from "@/components/puzzles/number/RevealParts";
@@ -20,12 +25,13 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
 import "@/polish-number/redesign.css";
+import { NoInstructions } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { kakuroSetOut, kakuroSets } from "@/lib/duel/numberRedesign";
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-type Board = Pick<KakuroPuzzleData, "size" | "white" | "clues" | "rows">;
+type Board = Pick<KakuroPuzzleData, "size" | "white" | "clues" | "rows" | "supply">;
 type Tone = "entry" | "wrong" | "missing" | "missed" | "given";
 
 /** Per white cell: the runs through it (across first). */
@@ -52,6 +58,7 @@ export function KakuroBoard({
   placed,
   onClue,
   tappedRun,
+  held,
 }: {
   board: Board;
   values: readonly number[];
@@ -65,6 +72,8 @@ export function KakuroBoard({
   /** The Number redesign: a clue tapped (its run's index), to see the digit sets that can make it. */
   onClue?: ((run: number) => void) | undefined;
   tappedRun?: number | null | undefined;
+  /** kakuroRev 4: squares outlined (where a used-up digit went; the restricted digits on the reveal). */
+  held?: ((cell: number) => boolean) | undefined;
 }) {
   const { size } = board;
   // D2 (22 Nov 2026): a level's rows down (Hard's 7 by 6); the rows past them are black and not drawn.
@@ -153,6 +162,7 @@ export function KakuroBoard({
               .join("")}`}
             data-kakuro-cell={cell}
           >
+            {held?.(cell) ? <span className="pointer-events-none absolute inset-0.5 rounded-full border-2 border-[var(--jz-gold)]" data-kakuro-held="" aria-hidden="true" /> : null}
             {value ? (
               <span key={value} className="kakuro-digit" data-kakuro-placed={placed === cell ? "" : undefined}>
                 {value}
@@ -218,7 +228,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const data: KakuroPuzzleData | null = puzzle.type === "kakuro" ? puzzle : null;
   const size = data?.size ?? KAKURO_SIZE;
   const rows = data?.rows;
-  const board: Board = useMemo(() => ({ size, white: data?.white ?? [], clues: data?.clues ?? [], ...(rows ? { rows } : {}) }), [size, rows, data?.white, data?.clues]);
+  const board: Board = useMemo(() => ({ size, white: data?.white ?? [], clues: data?.clues ?? [], ...(rows ? { rows } : {}), ...(data?.supply ? { supply: data.supply } : {}) }), [size, rows, data?.white, data?.clues, data?.supply]);
   const white = useMemo(() => new Set(board.white), [board.white]);
   const runs = useMemo(() => kakuroRuns(board), [board]);
   const key = stateKey ?? "kakuro";
@@ -234,6 +244,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const solving = useSolveFx("kakuro", solved);
   const filled = board.white.filter((c) => values[c]).length;
   const inFrame = useFrameProgress(filled, board.white.length, "filled");
+  /** The signed look: every live round; the intro's saved demo keeps the board it was recorded on. */
+  const signed = inFrame && !inIntroDemo(stateKey);
   const doneSet = runs.map((run) => kakuroRunState(run, values) === "done");
   const doneRuns = doneSet.filter(Boolean).length;
   const prevDone = useRef(doneSet);
@@ -313,19 +325,31 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     win: ({ reduced }) => {
       setFinish("win");
       setTappedRun(null);
-      requestAnimationFrame(() => gameFx("win", boardBox.current, { silent: true }));
+      if (!signed) requestAnimationFrame(() => gameFx("win", boardBox.current, { silent: true }));
       return reduced ? 300 : 1200;
     },
     loss: ({ reduced }) => {
       setFinish("loss");
       setTappedRun(null);
       soundCue("kakuro.timeUp");
-      requestAnimationFrame(() => gameFx("wrong", boardBox.current, { silent: true }));
+      if (!signed) requestAnimationFrame(() => gameFx("wrong", boardBox.current, { silent: true }));
       return reduced ? 300 : 900;
     },
   });
 
+  const { ref: arena, size: scene } = useSceneSize<HTMLDivElement>();
+  const clock = useFinishClock("kakuro");
+
+  // kakuroRev 4 (kakuroSupply.ts): a used-up digit never goes in; its key shows where the player's own copies are.
+  const [shownDigit, setShownDigit] = useState<number | null>(null);
+  const copiesShort = (board.supply ?? []).filter((s) => (kakuroCopiesLeft(board, values, s.digit) ?? 0) > 0);
   const tapDigit = (digit: number) => {
+    if (active && !submitted.current && (kakuroCopiesLeft(board, values, digit) ?? 1) <= 0) {
+      setShownDigit(shownDigit === digit ? null : digit);
+      soundCue("kakuro.select");
+      return;
+    }
+    setShownDigit(null);
     if (!active || submitted.current || selected === null || !white.has(selected)) return;
     if (pencilMode) {
       soundCue("kakuro.pencil");
@@ -352,6 +376,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   const clearCell = () => {
     if (!active || submitted.current || selected === null) return;
+    setShownDigit(null);
     if (values[selected] || pencil[selected]?.length) soundCue("kakuro.clear");
     setValues((current) => current.map((v, cell) => (cell === selected ? 0 : v)));
     setPencil((current) => current.map((marks, cell) => (cell === selected ? [] : marks)));
@@ -374,6 +399,62 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   });
 
   if (!data) return null;
+
+  // Every live round (December 2026, the signed look: kakuroLook.tsx): the board and its keys, edge to edge.
+  if (signed) {
+    const layout = kakuroLayout(scene.width, scene.height, size, rows ?? size);
+    const counted = (cell: number) => kakuroSupplyOf(board, values[cell] ?? 0) !== null;
+    const low = tapped ? Math.floor(tapped.clue / size) >= (rows ?? size) / 2 : false;
+    const { left, top, width, height } = layout.board;
+    const keyFor = (d: number) => (
+      <KakuroKey key={d} digit={d} copies={kakuroSupplyOf(board, d)?.copies ?? null} left={kakuroCopiesLeft(board, values, d) ?? 0} pressed={shownDigit === d} disabled={!active} onTap={() => tapDigit(d)} />
+    );
+    return (
+      <div data-kakuro-stage="" data-number-look="" data-stage-column="3" data-kakuro-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col">
+        <div ref={arena} data-game-arena="logic" style={{ "--arena-max": "none" } as CSSProperties}>
+          <NoInstructions />
+          <div className="nkk-felt" data-open={layout.open ? "" : undefined} />
+          <div ref={boardBox} style={{ position: "absolute", left, top, width, height }}>
+            <KakuroLookBoard
+              board={board}
+              values={values}
+              pencil={pencil}
+              selected={active ? selected : null}
+              placed={placed}
+              tappedRun={tappedRun}
+              held={clock ? counted : shownDigit !== null ? (cell) => values[cell] === shownDigit : undefined}
+              moves={{ clock, last: placed ?? board.white[board.white.length - 1] ?? null }}
+              onClue={active ? tapClue : undefined}
+              onSelect={active ? (cell) => {
+                if (cell !== selected) soundCue("kakuro.select");
+                setSelected(cell);
+              } : undefined}
+              style={{ width: "100%", height: "100%" }}
+            />
+          </div>
+          <KakuroSparks board={board} clock={clock} last={placed} style={{ left, top, width, height }} />
+          {tapped ? (
+            <div data-kakuro-sets="" data-scrollable="" tabIndex={0} className="nkk-sets" style={low ? { top: top + 6 } : { top: top + height - 52 }} role="list" aria-label={`Digit sets for ${tapped.sum} in ${tapped.cells.length} squares`}>
+              {tappedSets.map((set) => (
+                <span key={set.join("")} role="listitem" data-out={kakuroSetOut(set, tappedPlaced) || (!data.plainSets && kakuroSetUnsupplied(board, values, set, tappedPlaced)) ? "" : undefined}>{set.join(" ")}</span>
+              ))}
+            </div>
+          ) : null}
+          <div data-game-controls="numbers" className="kakuro-pad nkk-pad" style={{ top: layout.padTop, width: layout.keys }}>
+            {DIGITS.slice(0, 5).map(keyFor)}
+            <KakuroTool kind="pencil" label="Notes" pressed={pencilMode} disabled={!active} onTap={() => setPencilMode((current) => !current)} />
+            {DIGITS.slice(5).map(keyFor)}
+            <KakuroTool kind="clear" label="Clear" disabled={!active} onTap={clearCell} />
+          </div>
+          {clock && clock.outcome.result !== "win" ? <KakuroDusk p={clock.p} padTop={layout.padTop} /> : null}
+          <p className="sr-only" role="status">
+            {finish ? `${filled} of ${board.white.length} filled` : focused ? `${focused.across ? "Across" : "Down"} ${focused.sum}: ${openCount} left, ${remaining} to go` : `${filled} of ${board.white.length} filled`}
+            {!finish && filled === board.white.length && copiesShort.length ? `. Still to use: ${copiesShort.map((s) => s.digit).join(", ")}` : ""}
+          </p>
+        </div>
+      </div>
+    );
+  }
   const keyClass = `kakuro-key press tap-target rounded-lg font-display font-bold text-foreground disabled:opacity-40 ${inFrame ? "gf-glass" : "border border-border bg-card"}`;
 
   return (
@@ -387,6 +468,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           <span>{focused.across ? "Across" : "Down"} {focused.sum}　|　{openCount} {openCount === 1 ? "square" : "squares"} left</span>
           <strong>{remaining < 0 ? `${-remaining} over` : openCount ? `${remaining} to go` : remaining || new Set(digitsInRun).size !== digitsInRun.length ? "Check run" : "Complete"}</strong>
         </> : <span>{filled}/{board.white.length} filled　|　{doneRuns}/{runs.length} runs</span>}
+        {!finish && filled === board.white.length && copiesShort.length ? <strong>Still to use: {copiesShort.map((s) => s.digit).join(", ")}</strong> : null}
       </div>}
       <div data-game-arena="logic">
         {inFrame ? null : (
@@ -403,6 +485,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             placed={placed}
             onClue={active && inFrame ? tapClue : undefined}
             tappedRun={tappedRun}
+            held={shownDigit !== null ? (cell) => values[cell] === shownDigit : undefined}
             onSelect={active ? (cell) => {
               if (cell !== selected) soundCue("kakuro.select");
               setSelected(cell);
@@ -414,7 +497,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           // one line that scrolls sideways when there are many, a set your digits rule out struck through.
           <div data-kakuro-sets="" tabIndex={0} className="pl-summary logic-status kakuro-sets" role="list" aria-label={`Digit sets for ${tapped.sum} in ${tapped.cells.length} squares`}>
             {tappedSets.map((set) => (
-              <span key={set.join("")} role="listitem" className="kakuro-set" data-out={kakuroSetOut(set, tappedPlaced) ? "" : undefined}>{set.join(" ")}</span>
+              <span key={set.join("")} role="listitem" className="kakuro-set" data-out={kakuroSetOut(set, tappedPlaced) || (!data.plainSets && kakuroSetUnsupplied(board, values, set, tappedPlaced)) ? "" : undefined}>{set.join(" ")}</span>
             ))}
           </div>
         ) : (
@@ -423,9 +506,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       </div>
       <div data-game-controls="numbers" className="kakuro-pad grid shrink-0 grid-cols-6 gap-1.5">
         {DIGITS.slice(0, 5).map((d) => (
-          <button key={d} type="button" onClick={() => tapDigit(d)} disabled={!active} className={keyClass}>
-            {d}
-          </button>
+          <DigitKey key={d} digit={d} board={board} values={values} disabled={!active} className={keyClass} pressed={shownDigit === d} onTap={() => tapDigit(d)} />
         ))}
         <button
           type="button"
@@ -439,9 +520,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           {inFrame ? "Notes" : "Pencil"}
         </button>
         {DIGITS.slice(5).map((d) => (
-          <button key={d} type="button" onClick={() => tapDigit(d)} disabled={!active} className={keyClass}>
-            {d}
-          </button>
+          <DigitKey key={d} digit={d} board={board} values={values} disabled={!active} className={keyClass} pressed={shownDigit === d} onTap={() => tapDigit(d)} />
         ))}
         <button
           type="button"
@@ -453,6 +532,26 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         </button>
       </div>
     </div>
+  );
+}
+
+/** A pad key. A restricted digit (kakuroRev 4) is ringed with its copies left: "×2", "used" at none left, "none" when the grid has none. */
+function DigitKey({ digit, board, values, disabled, className, pressed, onTap }: { digit: number; board: Board; values: readonly number[]; disabled: boolean; className: string; pressed: boolean; onTap: () => void }) {
+  const supply = kakuroSupplyOf(board, digit);
+  const left = kakuroCopiesLeft(board, values, digit);
+  if (!supply || left === null)
+    return (
+      <button type="button" onClick={onTap} disabled={disabled} className={className}>
+        {digit}
+      </button>
+    );
+  const state = supply.copies === 0 ? "none" : left <= 0 ? "used" : `×${left}`;
+  const label = supply.copies === 0 ? `${digit}, not in this grid` : left <= 0 ? `${digit}, all used: show where` : `${digit}, ${left} left`;
+  return (
+    <button type="button" onClick={onTap} disabled={disabled} className={`${className} relative ring-2 ring-inset ring-[var(--jz-gold)] ${left <= 0 ? "opacity-50" : ""}`} aria-label={label} aria-disabled={left <= 0 ? true : undefined} aria-pressed={left <= 0 ? pressed : undefined} data-kakuro-supply={state}>
+      <span className={`flex flex-col items-center leading-none ${supply.copies === 0 ? "line-through" : ""}`}>{digit}</span>
+      <span className="block text-[11px] leading-none" aria-hidden="true">{state}</span>
+    </button>
   );
 }
 
@@ -529,7 +628,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
       {hasSolution ? <RevealView value={side} onChange={setSide} /> : null}
       <div className="logic-reveal-board" data-kakuro-reveal-side={hasSolution ? side : "yours"}>
         <div className="logic-square-bare kakuro-frame" style={{ maxWidth: 360, width: "100%", ...(puzzle.rows && puzzle.rows < puzzle.size ? { aspectRatio: `${puzzle.size} / ${puzzle.rows}` } : {}) }}>
-          <KakuroBoard board={puzzle} values={shown.values} tones={shown.tones} />
+          <KakuroLookBoard board={puzzle} values={shown.values} tones={shown.tones} held={puzzle.supply ? (cell) => kakuroSupplyOf(puzzle, shown.values[cell] ?? 0) !== null : undefined} style={{ width: "100%", height: "100%" }} />
         </div>
       </div>
       {side === "yours" || !hasSolution ? (
@@ -564,4 +663,5 @@ export const kakuroPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3600, loss: 3500 }, Box: KakuroBox, line: kakuroLine }),
 };

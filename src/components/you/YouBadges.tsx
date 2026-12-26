@@ -6,42 +6,49 @@
  */
 import { useRouter } from "@tanstack/react-router";
 
-import { Icon, SectionHeader } from "@/design/components";
+import { MoreLink } from "@/components/app/MoreLink";
+import { SectionHeader } from "@/design/components";
 import { useMyBadges } from "@/lib/badges/badgesApi";
-import { BADGE_BY_SLUG, badgeArtUrl } from "@/lib/badges/catalogue";
+import { useShownBadges } from "@/components/badges/shownBadges";
+import { BADGE_BY_SLUG, badgeArtUrl, type BadgeDef } from "@/lib/badges/catalogue";
 import type { EarnedBadge } from "@/lib/badges/types";
 import { badgeCountLine, shownBadges } from "@/lib/you/you";
+
+const NONE: readonly EarnedBadge[] = [];
 
 export function YouBadges() {
   const router = useRouter();
   const { live, badges } = useMyBadges();
+  const all = useShownBadges(badges?.account ? badges.earned : NONE);
   if (!live || !badges?.account) return null;
   const open = () => void router.navigate({ to: "/badges", state: { fromPlayTab: true } as never } as never);
-  return <YouBadgesView earned={badges.earned} progress={badges.progress} onOpen={open} />;
+  return <YouBadgesView earned={badges.earned} progress={badges.progress} all={all} onOpen={open} />;
 }
 
 /** The section itself, from the server's answer (you-page-check draws it). */
 export function YouBadgesView({
   earned,
   progress,
+  all,
   onOpen,
 }: {
   earned: readonly EarnedBadge[];
   progress: Readonly<Record<string, number>>;
+  /** The badges this player is shown (all 54 when left out). */
+  all?: readonly BadgeDef[];
   onOpen: () => void;
 }) {
-  const shown = shownBadges(earned, progress);
+  const shown = shownBadges(earned, progress, all);
   if (shown.length === 0) return null;
-  const count = badgeCountLine(earned);
+  const count = badgeCountLine(earned, all);
   return (
     <section aria-label="Badges" className="pf-section yu-badges" data-you-badges={shown.filter((b) => b.earned).length}>
       <SectionHeader
         title="Badges"
         right={
-          <button type="button" className="pf-see press" onClick={onOpen} data-you-badges-open aria-label={`Badges, ${count}. See all`}>
+          <MoreLink onClick={onOpen} label={`Badges, ${count}. See all`} data-you-badges-open="">
             {count}
-            <Icon name="chevron-right" size={18} />
-          </button>
+          </MoreLink>
         }
       />
       <ul className="yu-badge-grid jz-panel">

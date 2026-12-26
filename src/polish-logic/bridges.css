@@ -1,341 +1,427 @@
-/*
- * Island Link (bridges), the Logic redesign (Joe, 14 Dec 2026; the logic gallery's round 2, docs/mockups/logic-galleries/).
- * Display only, imported from styles.css. Nothing here changes what a drag reaches (the hit test is in bridges.tsx).
- *
- *  - the sea: deep water lit from above, broad crisp bands of lighter water, pale shallows round each island with a
- *    dashed foam line, two-tone wave crests that sway slowly (still under reduced motion and Battery saver), glints;
- *  - sand islands: each counts down the bridges it still needs, pips round the rim for its whole number (dark for each
- *    bridge built); at 0 the sand turns gold with a tick; over its number it rings red and shows how many too many;
- *  - wooden plank bridges, one or two lanes: a shadow on the water, the deck, planks across it and a rail each side;
- *  - win: the planks turn gold and gold Joulz cars drive over the bridges (no boats); loss: islands still short ring red.
- * Colours here are the board's own art (DESIGN.md section 9); chrome round it takes tokens.
- */
+/* Island Link (bridges), the signed look of December 2026: open water to the screen's edges, gold-rimmed islands that turn
+   from sand to mint when they are finished (nothing is ticked), brown timber spans and floats along a reef. The board is
+   src/components/puzzles/bridges/IslandBoard.tsx; the shared pieces are look-a.css. Colours here are the board's own art. */
 
-/* ------------------------------------------------------------------ the frame round the sea */
-.bridges-frame {
-  position: relative;
+[data-puzzle-play]:has([data-look-a="bridges"]) > .screen-background {
+  --la-foot: #073652; /* design-lint-ignore: game art (deep water) */
+  background:
+    var(--la-edges),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='330'%3E%3Cg fill='none' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath stroke='%236fc0c8' stroke-opacity='.26' d='M242 27q2.4-1.5 5-1.6q3.6 .3 8 2.7M200 121q2.4-1.5 5-1.6q3.6 .3 8 2.7M18 143q2.4-1.5 5-1.6q3.6 .3 8 2.7M30 33q2.4-1.5 5-1.6q3.6 .3 8 2.7M49 75q2.4-1.5 5-1.6q3.6 .3 8 2.7M234 307q2.4-1.5 5-1.6q3.6 .3 8 2.7M361 19q2.4-1.5 5-1.6q3.6 .3 8 2.7M318 97q2.4-1.5 5-1.6q3.6 .3 8 2.7M117 265q2.4-1.5 5-1.6q3.6 .3 8 2.7M70 190q2.4-1.5 5-1.6q3.6 .3 8 2.7M204 24q2.4-1.5 5-1.6q3.6 .3 8 2.7M26 70q2.4-1.5 5-1.6q3.6 .3 8 2.7M119 191q2.4-1.5 5-1.6q3.6 .3 8 2.7M170 100q2.4-1.5 5-1.6q3.6 .3 8 2.7M93 188q2.4-1.5 5-1.6q3.6 .3 8 2.7M196 284q2.4-1.5 5-1.6q3.6 .3 8 2.7M363 42q2.4-1.5 5-1.6q3.6 .3 8 2.7M157 246q2.4-1.5 5-1.6q3.6 .3 8 2.7M18 218q2.4-1.5 5-1.6q3.6 .3 8 2.7M284 187q2.4-1.5 5-1.6q3.6 .3 8 2.7M258 194q2.4-1.5 5-1.6q3.6 .3 8 2.7M216 150q2.4-1.5 5-1.6q3.6 .3 8 2.7M178 217q2.4-1.5 5-1.6q3.6 .3 8 2.7M26 228q2.4-1.5 5-1.6q3.6 .3 8 2.7M145 218q2.4-1.5 5-1.6q3.6 .3 8 2.7M12 152q2.4-1.5 5-1.6q3.6 .3 8 2.7M51 83q2.4-1.5 5-1.6q3.6 .3 8 2.7M147 283q2.4-1.5 5-1.6q3.6 .3 8 2.7M106 137q2.4-1.5 5-1.6q3.6 .3 8 2.7M355 52q2.4-1.5 5-1.6q3.6 .3 8 2.7M89 159q2.4-1.5 5-1.6q3.6 .3 8 2.7M220 88q2.4-1.5 5-1.6q3.6 .3 8 2.7M353 225q2.4-1.5 5-1.6q3.6 .3 8 2.7M193 202q2.4-1.5 5-1.6q3.6 .3 8 2.7M148 132q2.4-1.5 5-1.6q3.6 .3 8 2.7M42 207q2.4-1.5 5-1.6q3.6 .3 8 2.7M80 56q2.4-1.5 5-1.6q3.6 .3 8 2.7M128 21q2.4-1.5 5-1.6q3.6 .3 8 2.7'/%3E%3Cpath stroke='%23063d55' stroke-opacity='.42' d='M123 52q2.4-1.5 5-1.6q3.6 .3 8 2.7M25 166q2.4-1.5 5-1.6q3.6 .3 8 2.7M159 269q2.4-1.5 5-1.6q3.6 .3 8 2.7M215 131q2.4-1.5 5-1.6q3.6 .3 8 2.7M57 42q2.4-1.5 5-1.6q3.6 .3 8 2.7M238 123q2.4-1.5 5-1.6q3.6 .3 8 2.7M253 141q2.4-1.5 5-1.6q3.6 .3 8 2.7M295 228q2.4-1.5 5-1.6q3.6 .3 8 2.7M271 96q2.4-1.5 5-1.6q3.6 .3 8 2.7M60 160q2.4-1.5 5-1.6q3.6 .3 8 2.7M324 104q2.4-1.5 5-1.6q3.6 .3 8 2.7M311 306q2.4-1.5 5-1.6q3.6 .3 8 2.7M241 322q2.4-1.5 5-1.6q3.6 .3 8 2.7M26 250q2.4-1.5 5-1.6q3.6 .3 8 2.7M304 280q2.4-1.5 5-1.6q3.6 .3 8 2.7M68 78q2.4-1.5 5-1.6q3.6 .3 8 2.7M139 185q2.4-1.5 5-1.6q3.6 .3 8 2.7M333 254q2.4-1.5 5-1.6q3.6 .3 8 2.7M27 26q2.4-1.5 5-1.6q3.6 .3 8 2.7M4 52q2.4-1.5 5-1.6q3.6 .3 8 2.7'/%3E%3C/g%3E%3C/svg%3E") 0 var(--la-top, 0) / 390px 330px, /* design-lint-ignore: game art (the sea's small waves) */
+    linear-gradient(180deg, #147b8b 52px, #0c546a 60%, #073652 96%); /* design-lint-ignore: game art (the sea) */
+}
+.il-sea,
+.il-board:not([data-open]) {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='330'%3E%3Cg fill='none' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath stroke='%236fc0c8' stroke-opacity='.26' d='M242 27q2.4-1.5 5-1.6q3.6 .3 8 2.7M200 121q2.4-1.5 5-1.6q3.6 .3 8 2.7M18 143q2.4-1.5 5-1.6q3.6 .3 8 2.7M30 33q2.4-1.5 5-1.6q3.6 .3 8 2.7M49 75q2.4-1.5 5-1.6q3.6 .3 8 2.7M234 307q2.4-1.5 5-1.6q3.6 .3 8 2.7M361 19q2.4-1.5 5-1.6q3.6 .3 8 2.7M318 97q2.4-1.5 5-1.6q3.6 .3 8 2.7M117 265q2.4-1.5 5-1.6q3.6 .3 8 2.7M70 190q2.4-1.5 5-1.6q3.6 .3 8 2.7M204 24q2.4-1.5 5-1.6q3.6 .3 8 2.7M26 70q2.4-1.5 5-1.6q3.6 .3 8 2.7M119 191q2.4-1.5 5-1.6q3.6 .3 8 2.7M170 100q2.4-1.5 5-1.6q3.6 .3 8 2.7M93 188q2.4-1.5 5-1.6q3.6 .3 8 2.7M196 284q2.4-1.5 5-1.6q3.6 .3 8 2.7M363 42q2.4-1.5 5-1.6q3.6 .3 8 2.7M157 246q2.4-1.5 5-1.6q3.6 .3 8 2.7M18 218q2.4-1.5 5-1.6q3.6 .3 8 2.7M284 187q2.4-1.5 5-1.6q3.6 .3 8 2.7M258 194q2.4-1.5 5-1.6q3.6 .3 8 2.7M216 150q2.4-1.5 5-1.6q3.6 .3 8 2.7M178 217q2.4-1.5 5-1.6q3.6 .3 8 2.7M26 228q2.4-1.5 5-1.6q3.6 .3 8 2.7M145 218q2.4-1.5 5-1.6q3.6 .3 8 2.7M12 152q2.4-1.5 5-1.6q3.6 .3 8 2.7M51 83q2.4-1.5 5-1.6q3.6 .3 8 2.7M147 283q2.4-1.5 5-1.6q3.6 .3 8 2.7M106 137q2.4-1.5 5-1.6q3.6 .3 8 2.7M355 52q2.4-1.5 5-1.6q3.6 .3 8 2.7M89 159q2.4-1.5 5-1.6q3.6 .3 8 2.7M220 88q2.4-1.5 5-1.6q3.6 .3 8 2.7M353 225q2.4-1.5 5-1.6q3.6 .3 8 2.7M193 202q2.4-1.5 5-1.6q3.6 .3 8 2.7M148 132q2.4-1.5 5-1.6q3.6 .3 8 2.7M42 207q2.4-1.5 5-1.6q3.6 .3 8 2.7M80 56q2.4-1.5 5-1.6q3.6 .3 8 2.7M128 21q2.4-1.5 5-1.6q3.6 .3 8 2.7'/%3E%3Cpath stroke='%23063d55' stroke-opacity='.42' d='M123 52q2.4-1.5 5-1.6q3.6 .3 8 2.7M25 166q2.4-1.5 5-1.6q3.6 .3 8 2.7M159 269q2.4-1.5 5-1.6q3.6 .3 8 2.7M215 131q2.4-1.5 5-1.6q3.6 .3 8 2.7M57 42q2.4-1.5 5-1.6q3.6 .3 8 2.7M238 123q2.4-1.5 5-1.6q3.6 .3 8 2.7M253 141q2.4-1.5 5-1.6q3.6 .3 8 2.7M295 228q2.4-1.5 5-1.6q3.6 .3 8 2.7M271 96q2.4-1.5 5-1.6q3.6 .3 8 2.7M60 160q2.4-1.5 5-1.6q3.6 .3 8 2.7M324 104q2.4-1.5 5-1.6q3.6 .3 8 2.7M311 306q2.4-1.5 5-1.6q3.6 .3 8 2.7M241 322q2.4-1.5 5-1.6q3.6 .3 8 2.7M26 250q2.4-1.5 5-1.6q3.6 .3 8 2.7M304 280q2.4-1.5 5-1.6q3.6 .3 8 2.7M68 78q2.4-1.5 5-1.6q3.6 .3 8 2.7M139 185q2.4-1.5 5-1.6q3.6 .3 8 2.7M333 254q2.4-1.5 5-1.6q3.6 .3 8 2.7M27 26q2.4-1.5 5-1.6q3.6 .3 8 2.7M4 52q2.4-1.5 5-1.6q3.6 .3 8 2.7'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 390px 330px, /* design-lint-ignore: game art (the sea's small waves) */
+    linear-gradient(180deg, #147b8b, #0c546a 60%, #073652); /* design-lint-ignore: game art (the sea) */
+}
+.il-board {
   overflow: visible;
 }
-/* The mockup's rim (round 3): a 4 px band of deep navy round a 4 px band of sea blue, then the sea (radius 9). */
-[data-bri-room][data-bri-room][data-bri-room] {
-  padding: 8px;
-  border-radius: 14px;
-  background: #0b3a6e !important; /* design-lint-ignore: game art (the sea's rim) */
-  box-shadow: inset 0 0 0 4px #0a2a50, 0 10px 24px rgb(0 0 0 / 0.42) !important; /* design-lint-ignore: game art */
-}
-/* The answer reveal keeps its 4 px rim, so its board is never smaller than before. */
-.logic2-reveal-bridges[data-bri-room][data-bri-room][data-bri-room] {
-  padding: 4px;
-  box-shadow: inset 0 0 0 2px #0a2a50, 0 10px 24px rgb(0 0 0 / 0.42) !important; /* design-lint-ignore: game art */
-}
-/* The sea stands on the page as the mockup draws it: no plate behind the board. */
-[data-game-region]:has([data-logic-stage="bridges"]) .game-tray {
-  background: none;
-  box-shadow: none;
-}
-.bri-board {
-  border-radius: 9px;
+.il-board:not([data-open]) {
+  overflow: hidden;
 }
 
-/* ------------------------------------------------------------------ the sea */
-.bri-stop-deep-1 { stop-color: #1f86c6; } /* design-lint-ignore: game art (lit water) */
-.bri-stop-deep-2 { stop-color: #11589a; } /* design-lint-ignore: game art */
-.bri-stop-deep-3 { stop-color: #082c5a; } /* design-lint-ignore: game art (deep water) */
-.bri-stop-shallow-1 { stop-color: #5fd6dc; stop-opacity: 0.6; } /* design-lint-ignore: game art (shallows) */
-.bri-stop-shallow-2 { stop-color: #3ab0d0; stop-opacity: 0; } /* design-lint-ignore: game art */
-.bri-band {
-  fill: rgb(140 210 255 / 0.06); /* design-lint-ignore: game art (light from above) */
+[data-logic-stage="bridges"] {
+  --la-btn-top: #398698; /* design-lint-ignore: game art (sea-glass buttons) */
+  --la-btn-mid: #126e84; /* design-lint-ignore: game art (sea-glass buttons) */
+  --la-btn-foot: #126b81; /* design-lint-ignore: game art (sea-glass buttons) */
+  --la-btn-ledge: #0d5266; /* design-lint-ignore: game art (sea-glass buttons) */
+  --la-btn-w: 108px;
+  --la-actions-between: 16px;
 }
-.bri-foam {
-  fill: none;
-  stroke: rgb(220 250 255 / 0.55); /* design-lint-ignore: game art (foam) */
-  stroke-width: 2;
+[data-logic-stage="bridges"] > .play-actions {
+  position: relative;
+  z-index: 1;
 }
-.bri-crest,
-.bri-crest-under {
-  fill: none;
-  stroke-linecap: round;
-}
-.bri-crest {
-  stroke: rgb(190 235 255 / 0.4); /* design-lint-ignore: game art (wave crests) */
-  stroke-width: 2.4;
-}
-.bri-crest-under {
-  stroke: rgb(0 25 60 / 0.35); /* design-lint-ignore: game art */
-  stroke-width: 2;
-}
-.bri-waves {
-  animation: bri-sway 9s ease-in-out infinite alternate;
-}
-@keyframes bri-sway {
-  from { transform: translateX(-14px); }
-  to { transform: translateX(14px); }
-}
-.bri-glint {
-  fill: rgb(235 250 255 / 0.8); /* design-lint-ignore: game art (glints) */
-  animation: bri-glint 3.6s ease-in-out calc(var(--bri-glint, 0) * -0.7s) infinite alternate;
-}
-@keyframes bri-glint {
-  from { opacity: 0.9; }
-  to { opacity: 0.2; }
-}
-.bridges-board-small .bri-waves,
-.bridges-board-small .bri-glint,
-[data-battery-saver] .bri-waves,
-[data-battery-saver] .bri-glint {
-  animation: none;
+
+/* The frame where the board is not the whole screen: the reveal, the intro still, the tiles. */
+[data-il-room][data-il-room][data-il-room] {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0c546a !important; /* design-lint-ignore: game art (the sea) */
+  box-shadow: 0 0 0 1px rgb(140 220 226 / 0.28) !important; /* design-lint-ignore: game art (the water's edge) */
 }
 
 /* ------------------------------------------------------------------ guides */
 .bridges-preview {
-  stroke: rgb(232 190 130 / 0.55); /* design-lint-ignore: game art (a faint plank guide) */
-  stroke-width: 12;
-  stroke-dasharray: 14 10;
-  stroke-linecap: round;
+  stroke: #d9b07a; /* design-lint-ignore: game art (a faint span to come) */
+  stroke-opacity: 0.6;
+  stroke-width: 5;
+  stroke-dasharray: 7 6;
 }
-.bri-refused {
+.il-refused {
   stroke: var(--jz-loss);
-  stroke-width: 10;
-  stroke-dasharray: 12 8;
-  stroke-linecap: round;
-  opacity: 0.85;
+  stroke-width: 6;
+  stroke-dasharray: 8 5;
 }
 
-/* ------------------------------------------------------------------ plank bridges */
-.bri-plank-shadow {
-  stroke: rgb(0 10 30 / 0.45); /* design-lint-ignore: game art (a bridge's shadow on the water) */
+/* ------------------------------------------------------------------ spans */
+.il-span-shade {
+  stroke: rgb(3 34 48 / 0.42); /* design-lint-ignore: game art (a span's shadow) */
+  stroke-width: 14;
+  transform: translate(0.4px, 1.7px);
 }
-.bri-deck {
-  stroke: #b9824a; /* design-lint-ignore: game art (wood) */
+.il-span-soft {
+  stroke-opacity: 0.55;
+  stroke-width: 18;
+  transform: translate(0.4px, 2.2px);
 }
-.bri-lane.bri-h .bri-deck {
-  stroke: #c48c52; /* design-lint-ignore: game art (wood, lit from above) */
+.il-span-side {
+  stroke: #35211a; /* design-lint-ignore: game art (a span's side) */
+  stroke-width: 12.2;
 }
-.bri-seams {
-  stroke: rgb(70 36 12 / 0.55); /* design-lint-ignore: game art (gaps between planks) */
+.il-span-deck {
+  stroke: #6a351e; /* design-lint-ignore: game art (timber) */
+  stroke-width: 10.4;
 }
-.bri-rail {
-  stroke: #4a2a12; /* design-lint-ignore: game art (rails) */
-  stroke-width: 2.6;
-  stroke-linecap: round;
+.il-span-rail {
+  stroke: #cba676; /* design-lint-ignore: game art (the lit board down a span) */
+  stroke-width: 1.9;
 }
-.bri-deck.logic2-bridge-wrong {
-  stroke: color-mix(in srgb, var(--jz-loss) 75%, #b9824a); /* design-lint-ignore: game art */
+.il-span-stitch {
+  stroke: #cf9a5c; /* design-lint-ignore: game art (the boards' ends) */
+  stroke-width: 1.4;
+  stroke-dasharray: 2.4 5.1;
 }
-.logic2-bridge-missed {
-  stroke: rgb(255 255 255 / 0.65); /* design-lint-ignore: game art (a missed bridge, dashed) */
-  stroke-width: 7;
-  stroke-dasharray: 14 12;
-  stroke-linecap: round;
+.il-span-deck.logic2-bridge-wrong {
+  stroke: color-mix(in srgb, var(--jz-loss) 78%, #6a351e); /* design-lint-ignore: game art */
 }
-/* A bridge just laid grows from its first island to the other. */
-.bri-lane {
+.il-board .logic2-bridge-missed {
+  stroke: #fff; /* design-lint-ignore: game art (a missed span) */
+  stroke-opacity: 0.8;
+  stroke-width: 4;
+  stroke-dasharray: 7 6;
+}
+/* A span just laid grows from its first island to the other. */
+.il-span[data-lay] {
   transform-box: fill-box;
 }
-.bri-lane.bri-h[data-lay] {
+.il-h[data-lay] {
   transform-origin: 0 50%;
-  animation: bri-lay-h 240ms ease-out 1 both;
+  animation: il-lay-h 240ms ease-out 1 both;
 }
-.bri-lane.bri-v[data-lay] {
+.il-v[data-lay] {
   transform-origin: 50% 0;
-  animation: bri-lay-v 240ms ease-out 1 both;
+  animation: il-lay-v 240ms ease-out 1 both;
 }
-@keyframes bri-lay-h {
-  from { transform: scaleX(0.06); }
-  to { transform: scaleX(1); }
+@keyframes il-lay-h {
+  from {
+    transform: scaleX(0.06);
+  }
 }
-@keyframes bri-lay-v {
-  from { transform: scaleY(0.06); }
-  to { transform: scaleY(1); }
+@keyframes il-lay-v {
+  from {
+    transform: scaleY(0.06);
+  }
 }
-.bri-ghost {
+.il-ghost {
   pointer-events: none;
 }
 
-/* ------------------------------------------------------------------ sand islands */
+/* ------------------------------------------------------------------ reefs */
+.il-rope {
+  fill: none;
+  stroke: rgb(14 34 44 / 0.86); /* design-lint-ignore: game art (a reef's rope) */
+  stroke-width: 1.9;
+}
+.il-float circle:first-child {
+  stroke: #dfe7ea; /* design-lint-ignore: game art (a float's edge) */
+  stroke-width: 0.9;
+}
+.il-float-red circle:first-child {
+  fill: #f0503f; /* design-lint-ignore: game art (a float) */
+}
+.il-float-white circle:first-child {
+  fill: #f4f7f8; /* design-lint-ignore: game art (a float) */
+}
+.il-float-gold circle:first-child {
+  fill: #ffcb4f; /* design-lint-ignore: game art (a float a span crosses) */
+}
+.il-float circle.il-float-shine {
+  fill: #fff; /* design-lint-ignore: game art (a float's shine) */
+  fill-opacity: 0.85;
+}
+.il-reef-count {
+  fill: #fff; /* design-lint-ignore: signed: a reef's count is plain white on the water */
+  font: 800 13px/1 var(--jz-font);
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: rgb(4 44 60 / 0.75); /* design-lint-ignore: game art (the count's edge on the water) */
+  stroke-width: 2.4px;
+  stroke-linejoin: round;
+}
+[data-reef][data-state="over"] .il-reef-count {
+  fill: #ff9a88; /* design-lint-ignore: game art (a reef over its number) */
+}
+
+/* ------------------------------------------------------------------ islands */
 .bridges-island {
   transform-box: fill-box;
   transform-origin: center;
 }
-.bri-isle-shadow {
-  fill: rgb(0 20 50 / 0.5); /* design-lint-ignore: game art (an island's shadow) */
+.il-isle-side {
+  fill: #35211a; /* design-lint-ignore: game art (an island's side) */
 }
-.bri-isle-wet {
-  fill: rgb(190 240 255 / 0.35); /* design-lint-ignore: game art (wet sand at the water's edge) */
-}
-.bri-stop-sand-1 { stop-color: #fbecc4; } /* design-lint-ignore: game art (sand) */
-.bri-stop-sand-2 { stop-color: #d9b77a; } /* design-lint-ignore: game art */
-.bri-stop-gold-1 { stop-color: #fff1c2; } /* design-lint-ignore: game art (gold sand) */
-.bri-stop-gold-2 { stop-color: #e2b850; } /* design-lint-ignore: game art */
-.bri-sand {
-  stroke: #b8955a; /* design-lint-ignore: game art */
-  stroke-width: 1.6;
-}
-.bri-isle-done .bri-sand {
-  stroke: #a8843e; /* design-lint-ignore: game art */
-}
-.bri-pip {
-  fill: #f6e6bf; /* design-lint-ignore: game art (an unbuilt pip) */
-  stroke: #6e4518; /* design-lint-ignore: game art */
-  stroke-width: 1.4;
-}
-.bri-pip[data-on] {
-  fill: #4a2a0e; /* design-lint-ignore: game art (a built pip) */
-}
-.bri-num {
-  fill: #2a1a08; /* design-lint-ignore: game art (the island's count) */
-  font-family: var(--jz-font, inherit);
-  font-weight: 800;
-  font-size: 36px;
-  pointer-events: none;
-}
-.bridges-board-small .bri-num {
-  font-size: 54px;
-}
-.bri-isle-over .bri-num,
-.bri-isle[data-short] .bri-num {
-  fill: var(--jz-loss);
-}
-.bri-tick {
+.il-isle-lit {
   fill: none;
-  stroke: #3a2706; /* design-lint-ignore: game art (the met tick) */
-  stroke-width: 7;
+  stroke: #fdf3df; /* design-lint-ignore: game art (light on a rim) */
+  stroke-opacity: 0.9;
+  stroke-width: 1.8;
   stroke-linecap: round;
-  stroke-linejoin: round;
 }
-.bri-ring {
-  fill: none;
-  stroke: var(--jz-loss);
-  stroke-width: 5;
+.il-isle-face {
+  stroke: #8c6a30; /* design-lint-ignore: game art (an island's inner line) */
+  stroke-width: 1;
+}
+.il-isle-gloss {
+  fill: #fff3c4; /* design-lint-ignore: game art (an island's shine) */
+  fill-opacity: 0.75;
+}
+.il-num {
+  fill: #2b1d17; /* design-lint-ignore: game art (an island's number) */
+  font-family: var(--jz-font);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
 /* ------------------------------------------------------------------ the finish */
-/* Win: every plank turns gold (the cars are drawn on top by the board). */
-[data-bri-finish="win"] .bri-deck {
-  stroke: #e9c56f; /* design-lint-ignore: game art (gold planks) */
-  transition: stroke 400ms ease-out;
+.il-num-lit {
+  fill: #5a3110; /* design-lint-ignore: game art (a number on a lit island) */
 }
-[data-bri-finish="win"] .bri-rail {
-  stroke: #8a6420; /* design-lint-ignore: game art */
-  transition: stroke 400ms ease-out;
+.il-lit-wash {
+  stroke: #ffc33c; /* design-lint-ignore: game art (lantern light on timber) */
+  stroke-opacity: 0.6;
 }
-.bri-car-beam {
-  fill: rgb(255 244 200 / 0.3); /* design-lint-ignore: game art (headlights) */
+.il-lit-glow {
+  stroke: #ffd23f; /* design-lint-ignore: game art (lantern light) */
+  stroke-opacity: 0.8;
+  stroke-width: 6;
 }
-.bri-car-shadow {
-  fill: rgb(0 0 0 / 0.5); /* design-lint-ignore: game art */
+.il-lit-line {
+  stroke: #fff9a8; /* design-lint-ignore: game art (lantern light) */
+  stroke-width: 2.2;
 }
-.bri-car-wheel {
-  fill: #14141c; /* design-lint-ignore: game art */
+.il-lit-wash,
+.il-lit-glow,
+.il-lit-line {
+  stroke-dasharray: 1 1;
 }
-.bri-stop-car-1 { stop-color: #fff0b8; } /* design-lint-ignore: game art (the gold car) */
-.bri-stop-car-2 { stop-color: var(--jz-gold); }
-.bri-stop-car-3 { stop-color: #b8862a; } /* design-lint-ignore: game art */
-.bri-car-body {
-  stroke: #3a2406; /* design-lint-ignore: game art */
-  stroke-width: 2;
+.il-star {
+  fill: #fffbe2; /* design-lint-ignore: game art (a flash) */
+  opacity: 0;
 }
-.bri-car-lamp {
-  fill: #fffbe6; /* design-lint-ignore: game art */
+.il-rays {
+  stroke: #ffef9a; /* design-lint-ignore: game art (a flash) */
+  stroke-width: 2.6;
+  stroke-linecap: round;
 }
-.bri-car-glass {
-  fill: #1d2a44; /* design-lint-ignore: game art (windscreens) */
+.il-gold,
+.il-car {
+  opacity: 0;
 }
-.bri-car-bolt {
-  fill: #1a1203; /* design-lint-ignore: game art (the Joulz bolt on the roof) */
-  stroke: #fff6d8; /* design-lint-ignore: game art */
-  stroke-width: 1;
+.il-boat {
+  transform: translate(var(--x1), var(--y1)) scale(calc(var(--s) * 0.86));
 }
-[data-bri-finish="win"] .bri-seams {
-  stroke: rgb(120 80 20 / 0.4); /* design-lint-ignore: game art (lighter seams on gold planks) */
-  transition: stroke 400ms ease-out;
+.il-wake {
+  fill: none;
+  stroke: #a9dce2; /* design-lint-ignore: game art (the boat's wake) */
+  stroke-opacity: 0.75;
+  stroke-width: 1.4;
+  stroke-linecap: round;
 }
-.bri-cars {
-  animation: bri-cars-in 300ms ease-out 1 both;
+.il-rings ellipse {
+  fill: none;
+  stroke: #a6dbe6; /* design-lint-ignore: game art (rings on the water) */
+  stroke-opacity: 0.42;
+  stroke-width: 1.2;
 }
-@keyframes bri-cars-in {
-  from { opacity: 0.4; }
-  to { opacity: 1; }
+.il-dusk {
+  fill: #010617; /* design-lint-ignore: game art (nightfall) */
+  fill-opacity: 0.17;
 }
-/* Loss: each island still short rings red, pulsing twice, then held. */
-[data-bri-finish="loss"] .bri-isle[data-short] .bri-ring {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bri-short 420ms ease-out 2 both;
+.il-ember {
+  opacity: 0.7;
 }
-@keyframes bri-short {
-  0% { transform: scale(1.18); opacity: 0.3; }
-  100% { transform: scale(1); opacity: 1; }
-}
-
-/* The finish's banner over the board's top edge (the gallery's "Roads open" and "Time"). */
-.bri-banner {
-  position: absolute;
-  left: 50%;
-  top: -34px;
-  z-index: 2;
-  transform: translate(-50%, -50%);
-  padding: 8px 18px;
-  border-radius: 14px;
-  font-family: var(--jz-font);
-  font-size: var(--jz-size-title);
-  line-height: 1.1;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-  text-align: center;
-  pointer-events: none;
-  animation: bri-banner 300ms ease-out 400ms both;
-}
-.bri-banner small {
-  display: block;
-  font-size: var(--jz-size-caption);
-  line-height: 1.3;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-.bri-banner[data-kind="win"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-gold) 30%, var(--jz-white)), var(--jz-gold));
-  color: var(--jz-on-gold);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art (the banner's shadow) */
-}
-.bri-banner[data-kind="loss"] {
-  background: color-mix(in srgb, var(--jz-bg) 90%, var(--jz-loss));
-  color: var(--jz-loss);
-  border: 2px solid var(--jz-loss);
-}
-.bri-banner[data-kind="loss"] small {
-  color: color-mix(in srgb, var(--jz-loss) 25%, var(--jz-white));
-}
-/* A short phone has no room above the board (the frame's figure sits there): the banner stands over the board's middle. */
-@media (max-height: 720px) {
-  .bri-banner {
-    top: 50%;
+@keyframes il-run {
+  from {
+    stroke-dashoffset: 1;
   }
 }
-@keyframes bri-banner {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
-  to { opacity: 1; transform: translate(-50%, -50%); }
+@keyframes il-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes il-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  34%,
+  58% {
+    transform: translateY(var(--up));
+  }
+}
+@keyframes il-cool {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes il-drive {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  8%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(var(--far));
+  }
+}
+@keyframes il-sail {
+  from {
+    opacity: 0;
+    transform: translate(var(--x0), var(--y0)) scale(calc(var(--s) * 0.34));
+  }
+  12% {
+    opacity: 1;
+  }
+  30% {
+    transform: translate(calc(var(--x0) + (var(--x1) - var(--x0)) * 0.16), var(--y0)) scale(var(--s));
+  }
+}
+@keyframes il-beams {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+}
+@keyframes il-ring {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes il-ember {
+  from {
+    opacity: 0;
+  }
+  12%,
+  60% {
+    opacity: 1;
+  }
 }
 
-/* Undo and Reset as the gallery draws them: navy buttons on a dark ledge, an icon and a word. */
-[data-puzzle-surface] [data-logic-stage="bridges"] [data-logic2-actions] button.bri-action,
-[data-logic-stage="bridges"] [data-logic2-actions] button.bri-action {
-  height: 50px;
-  gap: 7px;
-  border: 0 !important;
-  border-radius: var(--jz-radius-md) !important;
-  background: var(--jz-surface-2) !important;
-  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08) !important; /* design-lint-ignore: a lit top edge */
-  color: var(--jz-text) !important;
-  font-family: var(--jz-font);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0 !important;
-  text-transform: none;
+/* ------------------------------------------------------------------ the performance box */
+.la-box.il-board-hang {
+  animation: none;
 }
-[data-logic-stage="bridges"] [data-logic2-actions] button.bri-action:disabled {
-  opacity: 0.45;
+.il-board-box {
+  position: relative;
+  transform-origin: 50% -240px;
+  animation: il-board-in 1100ms cubic-bezier(0.3, 0.1, 0.3, 1) both;
+}
+@keyframes il-board-in {
+  0% {
+    transform: translateY(-420px) rotate(-9deg);
+  }
+  48% {
+    transform: translateY(8px) rotate(2.4deg);
+  }
+  74% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.il-board-hang[data-still] > .il-board-box {
+  animation: none;
+}
+.il-board-box > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.il-board-shade {
+  fill: rgb(2 16 28 / 0.62); /* design-lint-ignore: game art (the board's shadow) */
+  transform: translate(5px, 7px);
+  filter: blur(5px);
+}
+.il-box-title {
+  color: #ffe0a0; /* design-lint-ignore: game art (painted letters) */
+  font: 800 15.2px/1 var(--jz-font);
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgb(30 8 2 / 0.8); /* design-lint-ignore: game art (painted letters) */
+}
+.il-box-score {
+  color: #ffedb8; /* design-lint-ignore: game art (painted letters) */
+  font: 900 64px/1 var(--jz-font);
+  font-stretch: 94%;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgb(60 22 8 / 0.9); /* design-lint-ignore: game art (painted letters) */
+}
+.il-box-wait {
+  font-size: 24px;
+}
+.il-box-part {
+  position: absolute;
+  left: 36px;
+  right: 38px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #fff4d8; /* design-lint-ignore: game art (painted letters) */
+  font: 800 18px/1.05 var(--jz-font);
+  padding-bottom: 3px;
+  box-sizing: border-box;
+  text-shadow: 0 1px 1px rgb(30 8 2 / 0.8); /* design-lint-ignore: game art (painted letters) */
+}
+.il-box-part b {
+  color: #ffe08a; /* design-lint-ignore: game art (painted letters) */
+  font-weight: 800;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.il-box-part b[data-fact] {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.il-box-line {
+  color: #ffe9b8; /* design-lint-ignore: game art (painted letters) */
+  font: 800 17.3px/1.05 var(--jz-font);
+  text-wrap: balance;
+  text-shadow: 0 1px 1px rgb(30 8 2 / 0.8); /* design-lint-ignore: game art (painted letters) */
+}
+.la-box-button.il-box-button {
+  background: transparent;
+  font-weight: 800;
+  color: #2a1a08; /* design-lint-ignore: game art (letters on brass) */
+  font-size: 19px;
 }
 
 /* Reveal: two square boards side by side, as large as the reveal's box allows. */
@@ -344,33 +430,9 @@
   aspect-ratio: 1;
 }
 
-/* Reduced motion: the sea holds still, and every arrival is a short fade to its final state. */
 @media (prefers-reduced-motion: reduce) {
-  .bri-waves,
-  .bri-glint {
+  .il-span[data-lay],
+  .il-board-box {
     animation: none;
   }
-  .bri-lane.bri-h[data-lay],
-  .bri-lane.bri-v[data-lay],
-  [data-bri-finish="loss"] .bri-isle[data-short] .bri-ring,
-  .bri-cars,
-  .bri-banner {
-    animation: bri-fade 120ms ease-out 1 both;
-  }
-  .bri-banner {
-    transform: translate(-50%, -50%);
-  }
-  [data-bri-finish="win"] .bri-deck,
-  [data-bri-finish="win"] .bri-rail,
-  [data-bri-finish="win"] .bri-seams {
-    transition: none;
-  }
-}
-@keyframes bri-fade {
-  from { opacity: 0.55; }
-  to { opacity: 1; }
-}
-
-[data-game-stage] [data-bri-room].bridges-frame {
-  height: min(calc(100cqh - 24px), 148cqw);
 }

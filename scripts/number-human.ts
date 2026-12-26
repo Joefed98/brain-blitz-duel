@@ -87,6 +87,12 @@ export function tapsFor(type: PuzzleType, prev: string, next: string): number {
     const after = decodeSteps(next).length;
     return after >= before ? 3 * (after - before) : before - after;
   }
+  // depthRev 4: a stone and its brick are two presses, a Check one (its log only grows; the older answer is JSON).
+  if (type === "numpyramid" && !next.startsWith("{")) return prev === next ? 0 : next.endsWith("c") ? 1 : 2;
+  // balanceRev 6: a weight then a notch is two presses, putting one back two on the weight (its log only grows).
+  if (type === "balance" && !next.includes("|") && !next.includes("#")) return prev === next ? 0 : 2;
+  // checkoutRev 5: a dart is one press on the board, as are Undo and Reset (its log only grows).
+  if (type === "checkout" && !next.includes("|")) return prev === next ? 0 : 1;
   if (type === "checkout") return prev === next ? 2 : 3;
   return 2 * changed(prev, next);
 }

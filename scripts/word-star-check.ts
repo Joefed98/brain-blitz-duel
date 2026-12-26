@@ -34,6 +34,10 @@ import { asPhoneSends, gradeSteps } from "./standard-lib";
 import { KIT_ELITE, limitSteps, personRng, type PersonLevel } from "./word-human";
 import { gradeOpenRun, playOpen } from "./word-human-games";
 import { wheelTapsAdded } from "./word-human-tune";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 let passes = 0;
 const failures: string[] = [];

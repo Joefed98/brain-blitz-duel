@@ -10,7 +10,7 @@ import { speedBonusCurve } from "../duel/speedPar";
  * the seeded generator carried in the state.
  */
 
-import { BREAKER_LEVELS_V12, retroLevelSettings, withRetroLevel, type BreakerLv } from "./retroLevels";
+import { BREAKER16_LEVELS, BREAKER_LEVELS_V12, retroLevelSettings, withRetroLevel, type Breaker16Lv, type BreakerLv } from "./retroLevels";
 import type { Level } from "@/lib/levels/levels";
 import {
   clampInt,
@@ -28,7 +28,7 @@ import {
   type CanvasSize,
   type InputRange,
 } from "./engine";
-import { stdEach, stdFinal, stdLine, stdSpeedInt } from "./arcadeStandard";
+import { stdEach, stdFinal, stdLine, stdPart, stdScore, stdSpecPart, stdSpeedInt, type StdPart, type StdSpec } from "./arcadeStandard";
 import { ocBonus, ocWindow, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
 
@@ -160,7 +160,7 @@ export const BRK_RELAUNCH_TICKS = 3 * TICKS_PER_SECOND;
 
 /** 130 × destroyed ÷ 80; all 80 = 130 + round(20 × ticks left ÷ run). */
 export const BRK_BRICK_SCORE = 130;
-export function brkDestroyed(state: { bricks: number[]; gild?: number[] }): number {
+export function brkDestroyed(state: { bricks: number[]; gild?: number[]; maxHp?: number[] }): number {
   // brkRev 9: gold bricks are not part of the wall (counted apart as goldBroken).
   if (state.gild) return brkWallDestroyed(state);
   return state.bricks.reduce((n, left) => (left <= 0 ? n + 1 : n), 0);
@@ -204,6 +204,8 @@ export interface BrkBall {
   spam: number;
   /** brkRev 9 only: 1 while the ball has touched no brick since it left the paddle (a direct hit can break gold). */
   d?: number;
+  /** brkRev 16 only: what is left of the ball's charge (BRK16_PIERCE from a settled return, 0 none). */
+  c?: number;
 }
 
 export interface BrkCapsule {
@@ -260,6 +262,15 @@ export interface BrkState extends BandFields {
   oc?: OcWindow;
   ocExtra?: number;
   smooth?: 1;
+  /** brkRev 16 only (22 Dec 2026, the gameplay record): the marker; its level's row; the stored powers, oldest first; the
+   * ticks the paddle has been settled and where; and the charged returns made. An open cell of a lane has `maxHp` 0.
+   * Absent on every earlier round. */
+  arc?: 1;
+  lv16?: Breaker16Lv;
+  queue?: number[];
+  settle?: number;
+  settleX?: number;
+  charged?: number;
   tick: number;
   rng: number;
   /** Hits left in each brick: 0 gone, otherwise 1–3. */
@@ -776,6 +787,12 @@ export function brkCheckpoint(state: BrkState): BrkCheckpoint {
   // brkRev 14 (Overcharge): the window's start and the bricks counted twice, last.
   if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
   if (state.smooth) values.push(state.smooth);
+  // brkRev 16: the stored powers, the paddle's settle, the charges on the balls and the hits left on the wall, last.
+  if (state.arc) {
+    let wall = 0;
+    for (const hp of state.bricks) wall = (Math.imul(wall, 5) + hp) | 0;
+    values.push(state.arc, state.lives ?? 0, state.out ?? 0, state.settle ?? 0, state.charged ?? 0, ...(state.queue ?? []), ...state.balls.map((b) => b.c ?? 0), wall);
+  }
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -956,6 +973,7 @@ const breakerGameV2: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ...breake
 /** The game for a stored brkRev (absent = the original board and power-ups). */
 export function breakerGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
   // Overcharge (29 Nov 2026): brkRev 14, brkRev 13's play at every level with one seeded 8 s window of double bricks.
+  if (rev === BRK_REV_CHARGE) return breakerChargeGameFor(level);
   if (rev === BRK_REV_SMOOTH) {
     const base = breakerOverchargeGameFor(level);
     return { ...base, init: seed => {
@@ -1060,13 +1078,13 @@ export const breakerTallGame: ArcadeGame<BrkState, ArcadeInputEvent | null> = {
 
 /** The world height (px) a stored round's brkRev plays in. */
 export function breakerWorldHFor(rev?: number | null): number {
-  if (rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH) return BRK_V9_H;
+  if (rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH || rev === BRK_REV_CHARGE) return BRK_V9_H;
   return rev === BRK_REV_TALL || rev === BRK_REV_TARGET || rev === BRK_REV_STRICT ? BRK_TALL_H : BRK_WORLD_H;
 }
 
 /** The court width (px) a stored round's brkRev plays in. */
 export function breakerWorldWFor(rev?: number | null): number {
-  return rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH ? BRK_V9_W : BRK_WORLD_W;
+  return rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH || rev === BRK_REV_CHARGE ? BRK_V9_W : BRK_WORLD_W;
 }
 
 /* ================= Scoring targets (brkRev 7, 18 Oct 2026) ================= */
@@ -1180,16 +1198,17 @@ export function brkIsGold(state: { gild?: number[] }, index: number): boolean {
   return (state.gild?.[index] ?? 0) === 1;
 }
 /** The wall's size: every brick but the gold ones (80 before brkRev 9, 105 on it). */
-export function brkWallSize(state: { gild?: number[]; bricks: number[] }): number {
+export function brkWallSize(state: { gild?: number[]; bricks: number[]; maxHp?: number[] }): number {
   if (!state.gild) return BRK_BRICKS;
   let n = 0;
-  for (let i = 0; i < state.bricks.length; i++) if (!brkIsGold(state, i)) n += 1;
+  // brkRev 16: a lane's open cell (`maxHp` 0) is no brick.
+  for (let i = 0; i < state.bricks.length; i++) if (!brkIsGold(state, i) && state.maxHp?.[i] !== 0) n += 1;
   return n;
 }
 /** Wall bricks destroyed (gold bricks are counted apart, on brkRev 9). */
-export function brkWallDestroyed(state: { gild?: number[]; bricks: number[] }): number {
+export function brkWallDestroyed(state: { gild?: number[]; bricks: number[]; maxHp?: number[] }): number {
   let n = 0;
-  for (let i = 0; i < state.bricks.length; i++) if ((state.bricks[i] ?? 0) <= 0 && !brkIsGold(state, i)) n += 1;
+  for (let i = 0; i < state.bricks.length; i++) if ((state.bricks[i] ?? 0) <= 0 && !brkIsGold(state, i) && state.maxHp?.[i] !== 0) n += 1;
   return n;
 }
 /** brkRev 9: the combo multiplier a chain of `chain` destroyed bricks has reached. */
@@ -1913,8 +1932,8 @@ export const breakerClearGame: ArcadeGame<BrkState, ArcadeInputEvent | null> = {
 export const BRK_V12_BAND_CURVE = bandCurve([0, BRK_V9_COLS * BRK_V12_ROWS], [0, BRK_V11_CORE_MAX]);
 
 /** The paddle's width (px) a state plays with: its level's, else Normal's BRK_PADDLE_W. */
-export function brkPaddleWOf(state: { lv?: BreakerLv }): number {
-  return state.lv?.paddle ?? BRK_PADDLE_W;
+export function brkPaddleWOf(state: { lv?: BreakerLv; lv16?: Breaker16Lv }): number {
+  return state.lv16?.paddle ?? state.lv?.paddle ?? BRK_PADDLE_W;
 }
 
 /**
@@ -2170,4 +2189,432 @@ export function brkAim(dxFp: number, width: number): [number, number] {
     return lo + Math.trunc(((SIN5[i+1] ?? lo) - lo) * (a % half) / half);
   }
   return [Math.sign(dxFp) * sin(angle), -sin(18 * half - angle)];
+}
+
+/* ================= Charged returns and stored powers (brkRev 16, 22 Dec 2026) ================= */
+
+/**
+ * brkRev 16 (the gameplay record, docs/gameplay/games/breaker.md; docs/arcade-standard/breaker.md "brkRev 16"), at every
+ * level:
+ *
+ *  - The wall: nine columns; standard, reinforced, heavy and gold bricks take 1, 2, 3 and 4 hits; no brick lasts for ever.
+ *    Its sliding rows slide from the start on brkRowOffset's fixed wave.
+ *  - The charge: a paddle settled for BRK16_SETTLE_TICKS when a ball comes down on it sends that ball back charged: it
+ *    passes through up to BRK16_PIERCE standard bricks, or does BRK16_HARD_HIT to the first tougher one and is spent. Each
+ *    ball carries its own.
+ *  - The powers: two Double Balls, a Triple Ball and a Laser fall from their bricks, and a caught one is stored. A tap
+ *    launches a waiting ball first, else spends the oldest power that can act: at BRK16_MAX_BALLS balls the multiballs keep
+ *    their place and are passed over. Nothing able to act spends nothing.
+ *  - The last ball lost costs a life and every stored power; the clock runs on, and the next ball launches on a tap or by
+ *    itself after BRK16_AUTO_TICKS. A clear, the last life or the buzzer ends the run.
+ *  - The ball leaves the paddle within 60 degrees of straight up (brkAim) and a bounce only mirrors it, so it never flies
+ *    flatter than that. It bounces off the side of a brick as well as its top and bottom, at its own edge.
+ *
+ * No Fireball, no shots, no Overcharge. Scored on what the wall lost: bricks 180 on the hits taken out of it, 10 for the
+ * clear, 10 for its speed.
+ */
+export const BRK_REV_CHARGE = 16;
+/* Trial values. */
+/** The paddle still this long before contact charges the return (0.35 s). */
+export const BRK16_SETTLE_TICKS = 21;
+/** A resting finger's drift, px, that does not count as moving the paddle. */
+export const BRK16_SETTLE_PX = 2;
+export const BRK16_PIERCE = 3;
+export const BRK16_HARD_HIT = 2;
+export const BRK16_MAX_BALLS = 3;
+export const BRK16_LASER_BRICKS = 4;
+export const BRK16_AUTO_TICKS = 3 * TICKS_PER_SECOND;
+/** Normal's ball: its start and top speed, 1/256 px a tick. */
+export const BRK16_SPEED_START = 1296;
+export const BRK16_SPEED_CAP = 2100;
+/** A clear by this second takes the whole speed part. */
+export const BRK16_SPEED_FULL_S = 75;
+/** The powers a wall holds (Double, Double, Triple, Laser), by the numbers the capsules' art uses. */
+export const BRK16_DOUBLE = BRK_POWER_MULTI;
+export const BRK16_TRIPLE = BRK_POWER_SPAM;
+export const BRK16_LASER = BRK_POWER_LASER;
+export const BRK16_POWERS: readonly number[] = [BRK16_DOUBLE, BRK16_DOUBLE, BRK16_TRIPLE, BRK16_LASER];
+export const BRK16_POWER_NAMES = ["Double Ball", "Triple Ball", "Laser"] as const;
+/** The button's values: 0 a tap (launch, else the oldest power that can act), 1 to 3 the keys' own Double, Triple, Laser. */
+export const BRK16_INPUT_RANGES: readonly InputRange[] = [
+  inputRange(ARCADE_INPUT_DRAG, [0, BRK_V9_W]),
+  inputRange(ARCADE_INPUT_BUTTON, [0, 3]),
+];
+
+export const BRK16_SPEC: StdSpec = {
+  field: "brkRev",
+  rev: BRK_REV_CHARGE,
+  parts: [
+    { key: "core", label: "Bricks", max: 180, how: "the share of the wall\u2019s hits you take out" },
+    { key: "clear", label: "Wall cleared", max: 10, how: "every brick gone" },
+    { key: "speed", label: "Speed", max: 10, how: `a clear by ${BRK16_SPEED_FULL_S} s pays it all, falling to 0 at the buzzer` },
+  ],
+};
+
+/** The core's straight line, on the points it pays (the help's listed curve). */
+export const BRK_V16_BAND_CURVE = bandCurve([0, 180], [0, 180]);
+
+/** The hits taken out of the wall, and the hits it was dealt. */
+export function brk16Removed(state: { bricks: number[]; maxHp: number[] }): { got: number; of: number } {
+  let got = 0;
+  let of = 0;
+  for (let i = 0; i < state.maxHp.length; i++) {
+    of += state.maxHp[i]!;
+    got += state.maxHp[i]! - Math.max(0, state.bricks[i] ?? 0);
+  }
+  return { got, of };
+}
+/** The bricks broken, and the bricks dealt (a lane's open cells are neither). */
+export function brk16Bricks(state: { bricks: number[]; maxHp: number[] }): { broken: number; dealt: number } {
+  let broken = 0;
+  let dealt = 0;
+  for (let i = 0; i < state.maxHp.length; i++) {
+    if (state.maxHp[i]! <= 0) continue;
+    dealt += 1;
+    if ((state.bricks[i] ?? 0) <= 0) broken += 1;
+  }
+  return { broken, dealt };
+}
+export function brk16Parts(state: BrkState): StdPart[] {
+  const { got, of } = brk16Removed(state);
+  const { broken, dealt } = brk16Bricks(state);
+  const left = BRK_RUN_TICKS - clampInt(state.endedTick, 0, BRK_RUN_TICKS);
+  const speed = state.cleared ? stdSpeedInt(stdSpecPart(BRK16_SPEC, "speed").max, left, BRK_RUN_TICKS - BRK16_SPEED_FULL_S * TICKS_PER_SECOND, 0) : 0;
+  return [
+    stdPart(BRK16_SPEC, "core", stdLine(stdSpecPart(BRK16_SPEC, "core").max, got, of), `${broken} of ${dealt} bricks, ${got} of ${of} hits`),
+    stdPart(BRK16_SPEC, "clear", state.cleared ? stdSpecPart(BRK16_SPEC, "clear").max : 0, state.cleared ? "every brick" : "not cleared"),
+    stdPart(BRK16_SPEC, "speed", speed, state.cleared ? `cleared at ${Math.trunc(state.endedTick / TICKS_PER_SECOND)} s` : "not cleared"),
+  ];
+}
+
+export function brk16SpeedFp(hits: number, tick: number, pct: number): number {
+  const at = (v: number) => Math.trunc((v * pct) / 100);
+  return Math.min(at(BRK16_SPEED_CAP), at(BRK16_SPEED_START) + BRK_SPEED_STEP * hits + BRK_SPEED_TIME_STEP * Math.trunc(tick / BRK_SPEED_TIME_TICKS));
+}
+
+/** The first stored power that can act now (its place in the queue), -1 for none. `only`: that kind alone (a key). */
+export function brk16Next(state: { queue?: number[]; balls: BrkBall[]; pause: number }, only = -1): number {
+  if (state.pause > 0) return -1;
+  return (state.queue ?? []).findIndex((kind) => (only < 0 || kind === only) && (kind === BRK16_LASER || state.balls.length < BRK16_MAX_BALLS));
+}
+
+function initCharge(seed: number, lv: Breaker16Lv): BrkState {
+  const C = BRK_V9_COLS;
+  const count = C * lv.rows;
+  const half = Math.ceil(lv.rows / 2);
+  let rng = (seed ^ 0x42524b16) | 0;
+  const draw = (bound: number): number => {
+    const d = rngBelow(rng, bound);
+    rng = d.state;
+    return d.value;
+  };
+  const bricks = new Array<number>(count).fill(1);
+  const gold = new Array<number>(count).fill(0);
+  const gild = new Array<number>(count).fill(0);
+  // The open lanes: a column's lower half left out, never two side by side.
+  const lanes: number[] = [];
+  while (lanes.length < lv.lanes) {
+    const col = 1 + draw(C - 2);
+    if (lanes.some((l) => Math.abs(l - col) < 2)) continue;
+    lanes.push(col);
+    for (let row = half; row < lv.rows; row++) bricks[row * C + col] = 0;
+  }
+  /** Places `n` on standard bricks without a power, in rows [from, to). */
+  const place = (n: number, from: number, to: number, put: (index: number) => void): void => {
+    for (let left = n; left > 0; ) {
+      const index = from * C + draw((to - from) * C);
+      if (bricks[index] !== 1 || gold[index] !== 0) continue;
+      put(index);
+      left -= 1;
+    }
+  };
+  place(lv.gold, 0, 3, (i) => {
+    bricks[i] = BRK_V10_GOLD_HITS;
+    gild[i] = 1;
+  });
+  // The multiballs low, where they come out early; the Laser in the upper half.
+  for (const kind of BRK16_POWERS) place(1, kind === BRK16_LASER ? 1 : half, kind === BRK16_LASER ? half : lv.rows, (i) => (gold[i] = kind + 1));
+  place(lv.heavy, lv.low ? half : 0, lv.low ? lv.rows : half, (i) => (bricks[i] = 3));
+  place(lv.reinforced, 0, lv.rows, (i) => (bricks[i] = 2));
+  // The sliding rows: apart from each other, below the top two.
+  const slide: number[] = [];
+  while (slide.length < lv.slideRows) {
+    const row = 2 + draw(lv.rows - 2);
+    if (!slide.some((r) => Math.abs(r - row) < 2)) slide.push(row);
+  }
+  const paddleX = Math.round(BRK_V9_W / 2);
+  const state: BrkState = bandInit({
+    rev: BRK_REV,
+    slide,
+    slideAt: slide.map(() => 0),
+    fire: 0,
+    fireballs: 0,
+    tune: BRK_TUNE_F,
+    worldH: BRK_V9_H,
+    worldW: BRK_V9_W,
+    cols: C,
+    deep: 1,
+    phone: 1,
+    std: 1,
+    gild,
+    goldBroken: 0,
+    clinks: 0,
+    chain: 0,
+    bestChain: 0,
+    comboPts: 0,
+    comboUps: 0,
+    lives: lv.lives,
+    smooth: 1,
+    arc: 1,
+    lv16: lv,
+    queue: [],
+    settle: 0,
+    settleX: paddleX,
+    charged: 0,
+    tick: 0,
+    rng,
+    bricks,
+    maxHp: bricks.slice(),
+    gold,
+    hits: 0,
+    losses: 0,
+    powerUps: 0,
+    balls: [],
+    capsules: [],
+    held: 0,
+    charges: 0,
+    beam: 0,
+    aimX: paddleX,
+    paddleX,
+    speed: brk16SpeedFp(0, 0, lv.speedPct),
+    pause: BRK16_AUTO_TICKS,
+    cleared: false,
+    endedTick: 0,
+  });
+  state.balls = [brk16Resting(state)];
+  return state;
+}
+
+/** The ball waiting on the paddle. */
+function brk16Resting(state: BrkState): BrkBall {
+  return { x: state.paddleX * 256, y: brkPaddleY(state) * 256 - BRK_BALL_R_FP, vx: 0, vy: 0, spam: 0, d: 1, c: 0 };
+}
+
+/** The balls a multiball adds to `balls`, up to `want` in all: the first ball's mirror, then a steeper line from it. */
+function brk16Split(balls: readonly BrkBall[], want: number, speed: number): BrkBall[] {
+  const out = balls.slice();
+  const lead = balls[0];
+  // A ball near straight up or down splits to a fixed lean, or its mirror would fly on top of it.
+  const lean = lead && Math.abs(lead.vx) * 4 < Math.abs(lead.vy) ? Math.trunc(Math.abs(lead.vy) / 3) : 0;
+  for (let k = 0; lead && out.length < want; k++) {
+    const vx = lean ? (k === 0 ? lean : -lean) : k === 0 ? -lead.vx : Math.trunc(lead.vx / 3);
+    const v = setLength(vx, k === 0 || lean ? lead.vy : -Math.abs(lead.vy), speed);
+    out.push({ x: lead.x, y: lead.y, vx: v.vx, vy: v.vy, spam: 0, d: 0, c: 0 });
+  }
+  return out;
+}
+
+function stepCharge(state: BrkState, input: ArcadeInputEvent | null): BrkState {
+  if (isOverDeep(state)) return state;
+  const lv = state.lv16!;
+  const tick = state.tick + 1;
+  const W = BRK_V9_W;
+  const half = lv.paddle / 2;
+  let aimX = state.aimX;
+  let press = -1;
+  if (input) {
+    if (input.k === ARCADE_INPUT_DRAG) aimX = clampInt(input.a, 0, W);
+    else if (input.k === ARCADE_INPUT_BUTTON) press = clampInt(input.a, 0, 3);
+  }
+  const paddleX = clampInt(aimX, BRK_WALL + half, W - BRK_WALL - half);
+  const next: BrkState = { ...state, tick, aimX, paddleX, beam: Math.max(0, state.beam - 1) };
+  // The settle: moving the paddle more than a resting finger's drift starts it again.
+  if (Math.abs(paddleX - state.settleX!) > BRK16_SETTLE_PX) {
+    next.settle = 0;
+    next.settleX = paddleX;
+  } else next.settle = Math.min(BRK16_SETTLE_TICKS, state.settle! + 1);
+
+  const bricks = state.bricks.slice();
+  const capsules: BrkCapsule[] = [];
+  let queue = state.queue!;
+  let balls: BrkBall[] = state.balls;
+  let { hits, speed } = next;
+  let goldBroken = state.goldBroken ?? 0;
+  let clinks = state.clinks ?? 0;
+  let chain = state.chain ?? 0;
+  speed = brk16SpeedFp(hits, tick, lv.speedPct);
+  const paddleYFp = brkPaddleY(state) * 256;
+  const worldHFp = brkWorldH(state) * 256;
+
+  /** `n` hits on a brick. */
+  const strike = (index: number, n: number): void => {
+    const was = bricks[index]!;
+    const left = Math.max(0, was - n);
+    bricks[index] = left;
+    hits += was - left;
+    speed = brk16SpeedFp(hits, tick, lv.speedPct);
+    if (left > 0) {
+      if (brkIsGold(state, index)) clinks += 1;
+      return;
+    }
+    chain += 1;
+    if (brkIsGold(state, index)) goldBroken += 1;
+    const kind = state.gold[index]! - 1;
+    if (kind >= 0) {
+      const at = brkDeepBrickXY(state, index, tick);
+      capsules.push({ x: (at.x + BRK_BRICK_W / 2) * 256, y: (at.y + BRK_BRICK_H / 2) * 256, kind });
+    }
+  };
+  const live = (xFp: number, yFp: number): number => {
+    const i = brkBrickAtDeep(state, px(xFp), px(yFp), tick);
+    return i >= 0 && bricks[i]! > 0 ? i : -1;
+  };
+
+  /* The tap and the keys. */
+  if (state.pause > 0) {
+    // A tap launches the waiting ball, straight up; so does the last tick of the wait.
+    next.pause = press === 0 ? 0 : state.pause - 1;
+    const rest = brk16Resting(next);
+    balls = [next.pause === 0 ? { ...rest, vy: -speed } : rest];
+  } else if (press >= 0) {
+    const at = brk16Next(state, press === 0 ? -1 : press - 1);
+    if (at >= 0) {
+      const kind = queue[at]!;
+      queue = queue.filter((_, i) => i !== at);
+      if (kind === BRK16_LASER) {
+        let struck = 0;
+        let top = BRK_HUD_H + BRK_WALL;
+        for (let row = lv.rows - 1; row >= 0 && struck < BRK16_LASER_BRICKS; row--) {
+          const y = BRK_WALL_Y + row * BRK_ROW_PITCH;
+          const index = live(paddleX * 256, (y + BRK_BRICK_H / 2) * 256);
+          if (index < 0) continue;
+          strike(index, 1);
+          struck += 1;
+          if (struck === BRK16_LASER_BRICKS) top = y;
+        }
+        next.beamX = paddleX;
+        next.beamTop = top;
+        next.beam = 12;
+      } else balls = brk16Split(balls, kind === BRK16_DOUBLE ? balls.length + 1 : BRK16_MAX_BALLS, speed);
+    }
+  }
+
+  /* The balls. */
+  if (next.pause === 0) {
+    const top = (BRK_HUD_H + BRK_WALL) * 256;
+    const leftWall = BRK_WALL * 256;
+    const rightWall = (W - BRK_WALL) * 256;
+    const survivors: BrkBall[] = [];
+    for (const ball of balls) {
+      let { x, y, vx, vy } = ball;
+      let d = ball.d ?? 0;
+      let c = ball.c ?? 0;
+      let gone = false;
+      /** The ball meets brick `i`: true when it bounces. */
+      const meet = (i: number): boolean => {
+        d = 0;
+        if (c > 0 && state.maxHp[i] === 1) {
+          strike(i, 1);
+          c -= 1;
+          return false;
+        }
+        strike(i, c > 0 ? BRK16_HARD_HIT : 1);
+        c = 0;
+        return true;
+      };
+      for (let sub = 0; sub < 4 && !gone; sub++) {
+        const sx = sub === 3 ? vx - 3 * Math.trunc(vx / 4) : Math.trunc(vx / 4);
+        const sy = sub === 3 ? vy - 3 * Math.trunc(vy / 4) : Math.trunc(vy / 4);
+        x += sx;
+        if (x - BRK_BALL_R_FP < leftWall) {
+          x = leftWall + BRK_BALL_R_FP;
+          vx = Math.abs(vx);
+        } else if (x + BRK_BALL_R_FP > rightWall) {
+          x = rightWall - BRK_BALL_R_FP;
+          vx = -Math.abs(vx);
+        } else if (sx !== 0) {
+          const side = live(x + Math.sign(sx) * BRK_BALL_R_FP, y);
+          if (side >= 0 && meet(side)) {
+            x -= sx;
+            ({ vx, vy } = setLength(-vx, vy, speed));
+          }
+        }
+        y += sy;
+        if (y - BRK_BALL_R_FP < top) {
+          y = top + BRK_BALL_R_FP;
+          vy = Math.abs(vy);
+        } else {
+          const face = live(x, y + Math.sign(sy) * BRK_BALL_R_FP);
+          if (face >= 0 && meet(face)) {
+            y -= sy;
+            ({ vx, vy } = setLength(vx, -vy, speed));
+          }
+        }
+        if (vy > 0 && y + BRK_BALL_R_FP >= paddleYFp && y < paddleYFp + 4 * 256 && Math.abs(x - paddleX * 256) <= half * 256 + BRK_BALL_R_FP) {
+          const dir = brkAim(x - paddleX * 256, lv.paddle);
+          ({ vx, vy } = setLength(dir[0], dir[1], speed));
+          y = paddleYFp - BRK_BALL_R_FP;
+          d = 1;
+          chain = 0;
+          c = next.settle! >= BRK16_SETTLE_TICKS ? BRK16_PIERCE : 0;
+          if (c > 0) next.charged = next.charged! + 1;
+        }
+        if (y - BRK_BALL_R_FP > worldHFp) gone = true;
+      }
+      if (!gone) survivors.push({ x, y, vx, vy, spam: 0, d, c });
+    }
+    balls = survivors;
+  }
+
+  next.cleared = bricks.every((left) => left <= 0);
+  /* The powers falling; a caught one is stored. */
+  for (const capsule of state.capsules) {
+    const y = capsule.y + BRK_CAPSULE_FALL;
+    if (y + (BRK_CAPSULE_H / 2) * 256 >= paddleYFp && y <= paddleYFp + BRK_PADDLE_H * 256 && Math.abs(px(capsule.x) - paddleX) <= half + BRK_CAPSULE_W / 2) {
+      next.powerUps += 1;
+      queue = [...queue, capsule.kind];
+    } else if (y <= worldHFp) capsules.push({ x: capsule.x, y, kind: capsule.kind });
+  }
+  /* The last ball lost: a life and every stored power. */
+  if (balls.length === 0 && !next.cleared) {
+    next.losses += 1;
+    next.lives = Math.max(0, state.lives! - 1);
+    queue = [];
+    chain = 0;
+    if (next.lives === 0) next.out = 1;
+    else next.pause = BRK16_AUTO_TICKS;
+    balls = [brk16Resting(next)];
+  }
+  next.bricks = bricks;
+  next.balls = balls;
+  next.capsules = capsules;
+  next.queue = queue;
+  next.hits = hits;
+  next.speed = speed;
+  next.goldBroken = goldBroken;
+  next.clinks = clinks;
+  next.chain = chain;
+  next.bestChain = Math.max(state.bestChain ?? 0, chain);
+  if (next.cleared || tick >= BRK_RUN_TICKS || next.out) next.endedTick = tick;
+  return next;
+}
+
+const breakerChargeByLevel = new Map<string, ArcadeGame<BrkState, ArcadeInputEvent | null>>();
+/** brkRev 16 at a level (Normal when none), one cached object a level. */
+export function breakerChargeGameFor(level?: Level | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = breakerChargeByLevel.get(key);
+  if (!game) {
+    const lv = BREAKER16_LEVELS[key];
+    game = {
+      ...breakerGame,
+      init: (seed) => initCharge(seed, lv),
+      step: bandStep(stepCharge),
+      isOver: isOverDeep,
+      score: (state) => stdScore(brk16Parts(state), Boolean(state.acted)),
+      inputRanges: BRK16_INPUT_RANGES,
+    };
+    breakerChargeByLevel.set(key, game);
+  }
+  return game;
 }
