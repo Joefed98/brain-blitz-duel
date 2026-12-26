@@ -112,8 +112,15 @@ what rooms deal today, it now asks for that older stamp by its deal pin and prov
 ```diff
 -import { INK_FLEX_LEVELS } from "../src/lib/arcade/inkFlex";
 +import { INK_ANCHOR_LEVELS } from "../src/lib/arcade/inkAnchors";
+-import { inkBridgeGameFor, INK_BUCKET_W, INK_D6_FIGURES, INK_LEVEL_SETS, INK_REV_D6, INK_REV_FLEX, INK_REV_HILLS, INK_RUN_TICKS } from "../src/lib/arcade/inkBridge";
++import { inkBridgeGameFor, INK_BUCKET_W, INK_D6_FIGURES, INK_LEVEL_SETS, INK_REV_D6, INK_REV_ANCHORS, INK_REV_HILLS, INK_RUN_TICKS } from "../src/lib/arcade/inkBridge";
++  // Changed 26 Dec 2026 (routine consequence of inkRev 20): the live stamp each line reads is inkRev 20 (19 before).
 -    check(INK_LEVEL_SETS[l].potW === pots[l] && reg.inkbridge!.levels[l]!.settings["potW"] === INK_FLEX_LEVELS[l].potW, `inkbridge ${l}: the pot ${pots[l]} px (Normal's ${INK_BUCKET_W}), the registry inkRev 19's (${INK_FLEX_LEVELS[l].potW})`); // Changed 22 Dec 2026 (routine consequence of inkRev 19): the registry mirrors the dealt stamp's levels
 +    check(INK_LEVEL_SETS[l].potW === pots[l] && reg.inkbridge!.levels[l]!.settings["potW"] === INK_ANCHOR_LEVELS[l].potW, `inkbridge ${l}: the pot ${pots[l]} px (Normal's ${INK_BUCKET_W}), the registry inkRev 20's (${INK_ANCHOR_LEVELS[l].potW})`); // Changed 26 Dec 2026 (routine consequence of inkRev 20); Changed 22 Dec 2026 (routine consequence of inkRev 19): the registry mirrors the dealt stamp's levels
+-      check(p.inkRev === INK_REV_D6 && p.level === l && live.inkRev === INK_REV_FLEX && live.level === l, `inkbridge ${l} ${n}: inkRev 16 in its era, inkRev 19 in rooms, level ${l}`);
++      check(p.inkRev === INK_REV_D6 && p.level === l && live.inkRev === INK_REV_ANCHORS && live.level === l, `inkbridge ${l} ${n}: inkRev 16 in its era, inkRev 20 in rooms, level ${l}`);
+-    check(p.inkRev === INK_REV_D6 && !("level" in p) && live.inkRev === INK_REV_FLEX && !("level" in live), `inkbridge normal ${n}: inkRev 16 in its era, inkRev 19 in rooms, no level`);
++    check(p.inkRev === INK_REV_D6 && !("level" in p) && live.inkRev === INK_REV_ANCHORS && !("level" in live), `inkbridge normal ${n}: inkRev 16 in its era, inkRev 20 in rooms, no level`);
 ```
 
 ### `scripts/deal-identity-check.ts`
