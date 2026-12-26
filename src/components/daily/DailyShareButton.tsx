@@ -22,6 +22,7 @@ export function DailyShareButton({
   className,
   record = sendShareEvent,
   variant,
+  plain,
 }: {
   kind: DailyKind;
   total: number;
@@ -34,6 +35,8 @@ export function DailyShareButton({
   className?: string;
   record?: ShareRecorder;
   variant?: "gold" | "secondary";
+  /** The word alone, full width (the Daily Puzzle's card). */
+  plain?: boolean;
 }) {
   const link = dailyShareLink(APP_URL, kind);
   const card = useMemo(
@@ -45,6 +48,7 @@ export function DailyShareButton({
     <ShareResultButton
       className={className}
       variant={variant}
+      plain={plain}
       linkPrefix={card ? "\n" : ""}
       input={{
         title: `${APP_NAME} daily`,

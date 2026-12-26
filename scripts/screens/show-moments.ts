@@ -1,6 +1,6 @@
 /**
- * Stage 8's show moments for theme-check and no-wrap-check. PR 11: the Daily's results grid (DailyGrid), the six
- * Daily Puzzle tiles (three stars, one missed), the Daily Arcade's three in one row, and a tile opened on its breakdown,
+ * Stage 8's show moments for theme-check and no-wrap-check. PR 11: the Daily's results: the Daily Puzzle's six rows (one
+ * missed; its card since 25 Dec 2026), the Daily Arcade's three tiles in one row, and a row opened on its breakdown,
  * dark and light at every size. Found by scripts/area-screens.ts.
  */
 import type { Page } from "playwright";
