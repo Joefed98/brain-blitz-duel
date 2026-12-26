@@ -13,6 +13,8 @@ import { leaderboardsApi } from "./leaderboardsApi";
 export interface DailyTopPlace {
   /** Your place on today's top 100, or null (not on it yet, or not counted). */
   rank: number | null;
+  /** Everyone counted on that same board, for "61st of 214" (absent when the board didn't say). */
+  players?: number | null;
   /** Why there is no place, in plain words (null when there's nothing to say). */
   note: string | null;
 }
@@ -20,6 +22,13 @@ export interface DailyTopPlace {
 /** "12th on the Daily top 100". */
 export function dailyTopPlaceLine(rank: number): string {
   return `${ordinal(rank)} on the Daily top 100`;
+}
+
+/** "61st of 214": the place and the count from one board, so they always agree; the place alone without a count. */
+export function dailyPlaceOf(place: DailyTopPlace | null): string | null {
+  if (!place?.rank) return null;
+  const at = ordinal(place.rank).replace(String(place.rank), place.rank.toLocaleString("en-GB"));
+  return (place.players ?? 0) >= place.rank ? `${at} of ${place.players!.toLocaleString("en-GB")}` : at;
 }
 
 /**
@@ -39,7 +48,7 @@ export function useDailyTopPlace(kind: DailyBoardKind, isAccount: boolean, refre
       if (!answer.ok) return setPlace(null);
       const me = answer.page.me;
       const reason = (answer.page.meReason ?? null) as DailyMeReason | null;
-      setPlace({ rank: me ? me.rank : null, note: me ? null : dailyMeLine(reason) });
+      setPlace({ rank: me ? me.rank : null, players: answer.page.players ?? null, note: me ? null : dailyMeLine(reason) });
     });
     return () => {
       live = false;
