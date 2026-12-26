@@ -912,6 +912,11 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const play = lastPlay.current?.key === stateKey ? lastPlay.current : null;
   const boardHeld = holdUntil !== null && Date.now() < holdUntil;
 
+  // The round whose board the clock has sent: closed from that moment, as in Practice and the Daily. It stayed open until
+  // the score was back, so a move made meanwhile showed on the board and in its finish but was never sent (the whole-app
+  // audit's finding 6, 26 Dec 2026). An arcade run ends by its own clock.
+  const [buzzed, setBuzzed] = useState("");
+
   // Timer ran out without a submission: send the round's draft (the partial answer practice grades
   // too). Also when the room has already moved to the reveal before this phone sent anything (the
   // server still takes late answers then), so a slow phone never ends a round with no answer at all.
@@ -928,6 +933,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     if (phase === "puzzle") playTimeoutFinish(puzzle.type, drafts.current(stateKey), key, { sequence: false });
     noteSignatureSubmit(puzzle.type);
     noteRoundEnded(puzzle.type, { answer: drafts.current(stateKey), by: "clock" });
+    setBuzzed(stateKey);
     sender.send(key, { duelId: duel.id, roundNumber: round, answer: drafts.current(stateKey), msRemaining: 0 }, now);
   }, [duel?.id, duel?.status, phase, round, now, deadline, myResult, me?.id, puzzle]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -2426,6 +2432,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
             phaseStartedAt={puzzleStart ?? play?.startedAt ?? now}
             now={now}
             locked={!!myResult}
+            closed={buzzed !== "" && buzzed === stateKey}
             onSubmit={handleSubmit}
             onDraftAnswer={handleDraftAnswer}
             checkWord={handleCheckWord}

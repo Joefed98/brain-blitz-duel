@@ -40,7 +40,7 @@ import {
   puzzleShowsTimer,
   puzzleTimeLimitMs,
 } from "@/lib/duel/catalogue";
-import { clearStageState, persistStageState } from "@/lib/duel/stageState";
+import { persistStageState, useClearStageStateAfter } from "@/lib/duel/stageState";
 import { useRoundEndSequence } from "@/components/roundEnd/useRoundEndSequence";
 import { noteRoundEnded, roundEndArmed } from "@/lib/roundEnd/run";
 import type { RoundEndResult } from "@/lib/roundEnd/result";
@@ -168,6 +168,8 @@ export function AsyncRun({
     "puzzle" in step ? step.puzzle.type : "type" in step ? step.type : null,
     "round" in step ? step.round : null,
   );
+  // The board stays up through the round's finish and its box: its inputs go when it does.
+  useClearStageStateAfter(step.kind === "puzzle" || (step.kind === "reveal" && step.play !== undefined) ? `async-${roomId}-${step.round}` : "");
   // The live puzzle round's board inputs are kept on the device, as in a room (never an arcade run).
   persistStageState(puzzle && !isArcadeScreenType(puzzle.type) ? stateKey : "");
 
@@ -292,7 +294,6 @@ export function AsyncRun({
         const shown = step.puzzle;
         const play = roundEndArmed(shown.type) ? step.startedAt : undefined;
         setStep({ kind: "reveal", round, puzzle: shown, reveal: null, shownAt: Date.now(), play });
-        clearStageState(stateKey);
         void asyncReveal(roomId, round).then(
           (reveal) => {
             // No stored result to show (the round closed first): on to wherever the attempt is.
