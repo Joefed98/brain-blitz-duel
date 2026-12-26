@@ -185,7 +185,7 @@ export function standardNumberHelp(type: PuzzleType): string {
       // ballparkRev 3 (ballparkNames.ts, 26 Dec 2026): eight to place, seven to name.
       if (puzzlesALive())
         return scoreList([
-          { label: "Accuracy", how: `mark all 15; a number you place scores in full within ${pct(BALLPARK_WIDE_FULL)} of the line’s length, nothing at ${pct(BALLPARK_WIDE_ZERO)} away (${pct(BALLPARK_WIDE_EASY_FULL)} and ${pct(BALLPARK_WIDE_EASY_ZERO)} on Easy); a right name scores in full, a wrong one nothing`, max: STANDARD_FINISH },
+          { label: "Accuracy", how: `mark all 15 numbers; one you place scores in full within ${pct(BALLPARK_WIDE_FULL)} of the line’s length, nothing at ${pct(BALLPARK_WIDE_ZERO)} away (${pct(BALLPARK_WIDE_EASY_FULL)} and ${pct(BALLPARK_WIDE_EASY_ZERO)} on Easy); a right name scores in full, a wrong one nothing`, max: STANDARD_FINISH },
           { label: "Speed", how: `mark them all within ${BALLPARK_NAMES_FULL_BY_S} s (${BALLPARK_NAMES_EXPERT.fullByS} s on Expert) for all of it, falling to 0 at the buzzer, times your accuracy`, max: BALLPARK_LINES_SPEED },
           { label: "Consistency", how: "the share of the 15 that score in full", max: BALLPARK_LINES_BAND },
           { label: "Not finished", how: `up to ${BALLPARK_LINES_ITEM} for each mark, more for good ones early`, max: STANDARD_UNFINISHED_CAP },
