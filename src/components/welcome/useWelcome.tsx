@@ -24,7 +24,7 @@ export interface WelcomeInput {
   setStep: (step: WelcomeStep | null) => void;
   /** The address asks for the choice (?first=1). */
   asked: boolean;
-  stage: "list" | "loading" | "intro" | "puzzle" | "reveal" | "offline";
+  stage: "list" | "loading" | "intro" | "puzzle" | "reveal" | "offline" | "noclock";
   type: PuzzleType | null;
   puzzle: PuzzleData | null;
   /** The first game's stored score, once the server has sent it. */
