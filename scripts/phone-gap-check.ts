@@ -36,7 +36,6 @@ const GAMES = [
   "fillomino",
   "wordhunt",
   "strikeout",
-  "wordslide",
   "swapword",
   "target",
   "numpyramid",

@@ -80,7 +80,7 @@ const NEW_GRID_GAMES: PuzzleType[] = ["fences", "fillomino", "bridges", "kakuro"
 // Changed with Joe's approval, 13 Nov 2026: Blackout and Gradient retired (Practice refuses them), so Hanoi (Logic) and Pipeline (Pattern) stand in.
 for (const old of ["equation", "codeword", "symscan"] as const)
   if (isPlayable(old)) throw new Error(`${old} unexpectedly selectable`);
-const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordslide", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
+const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
 const named = args.filter((a) => !a.startsWith("--")) as PuzzleType[];
 const games: PuzzleType[] = named.length
   ? named

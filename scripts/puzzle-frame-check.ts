@@ -68,7 +68,7 @@ const failures: string[] = [];
 
 // ------------------------------------------------------------------ 2. the live frame
 /** One or more of each category, grid, keypad, pad, drag and no-controls boards. */
-const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "swapword", "wordhunt", "maze", "flow", "nonogram", "unblock", "numhunt"];
+const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "swapword", "wordhunt", "maze", "flow", "nonogram", "unblock", "numhunt"];
 /** Games whose signed December 2026 picture does not centre the board under a tray: each is held to its own picture in the
     centring line's place (signed-places.ts). */
 const PLACED = ["wordslide", "swapword", "wordhunt", "unblock", "maze"];

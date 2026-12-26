@@ -58,6 +58,6 @@ export default function wordScreens(): ThemeScreen[] {
     { name: "word: game page, Strikeout Expert", mode: "practice", plain: true, search: { page: "strikeout" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("expert") }, // Added with Joe's approval, 22 Nov 2026
     { name: "word: game page, Swapword Hard", mode: "practice", plain: true, search: { page: "swapword" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("hard") }, // Added with Joe's approval, 22 Nov 2026
     { name: "word: game page, Interlock Expert", mode: "practice", plain: true, search: { page: "tilegrid" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("expert") }, // Added with Joe's approval, 22 Nov 2026
-    { name: "word: game page, Slider Expert", mode: "practice", plain: true, search: { page: "wordslide" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("expert") }, // Added with Joe's approval, 22 Nov 2026
+    { name: "word: retired Slider link, Games list", mode: "practice", plain: true, search: { page: "wordslide" }, sizes: ALL_SIZES, waitMs: 900, go: (page) => retiredGameLanding(page, "wordslide") }, // Added with Joe's approval, 22 Nov 2026
   ];
 }
