@@ -1,36 +1,33 @@
-# Rated matches when both phones go quiet: options for Joe
+# Rated matches when a connection drops: what is settled, what is left
 
-26 Dec 2026, from finding 2 of the whole-app audit. Nothing here is built: it changes when a rated match is forfeited.
+26 Dec 2026, from finding 2 of the whole-app audit.
 
-## What happens today
+## Settled
 
-The server hears each phone's heartbeat every 4 s. Away for 20 s after the first intro is a loss (`departureVerdict`,
-`src/lib/rated/matchmaking.ts`). If **nobody** has been heard for 20 s, the rule still has to pick someone: it keeps
-whoever was heard last and charges the other. The gap can be a second or two, which only depends on whose heartbeat
-happened to fall later.
+- **Both phones of a 1v1 go quiet.** The rule charged whoever was heard last one heartbeat earlier. Reproduced on the local
+  stage with two signed-in phones whose heartbeats were both blocked: nobody left, one of them took the loss. Joe has since
+  decided it (26 Dec 2026, `ranked-economy-fixes.md` R6): no result and no rating change. That is on the batch.
+- **Each phone telling its player the other had left.** Each phone judged the other by its own stale news. Fixed: a phone
+  whose own connection has stalled says so, and says nothing about the other player.
 
-Reproduced on the local stage with two signed-in phones whose heartbeats were both blocked. Neither player tapped Leave.
-Indigo was last heard under 4 s (one heartbeat) before Parker: Indigo got the loss, Parker the win. In real life it takes our
-server or the network being down for both players for 20 s.
+## For Joe: three things, none built
 
-Only heartbeats (and joining) count as being there. Tapping Ready, sending an answer or moving the room on doesn't.
+### 1. A phone that is plainly playing can still be "away"
 
-## Options
+Only a heartbeat, or joining, counts as being there. Tapping Ready, sending an answer or moving the room on doesn't. So a
+player whose heartbeats fail for 20 s while their answers get through loses a 1v1 to a player who was heard.
 
-| | What changes | For | Against |
-| --- | --- | --- | --- |
-| A | A loss needs someone to have been there. If everyone has gone quiet, nobody is charged, and the 20 s starts again when the first player is heard. Still away 20 s later: a loss, as now. | Nobody loses rating to our outage, and the match carries on. A real leaver still loses. | One new column on the match (a migration). |
-| B | If everyone has gone quiet, the match ends with no rating for either. | Simplest; no migration. | Ends a match both players may have come back to. |
-| C | Any call the server accepts from a player also counts as being there. | A phone that is plainly playing is never "away". | On its own it doesn't cover a full outage. |
-| D | Leave it. | Nothing to do. | The unfair loss stays. |
+| | What changes |
+| --- | --- |
+| A | Any call the server accepts from a player also counts as a sign of life. |
+| B | Leave it: only heartbeats count. |
 
-**My pick: A and C together.**
+**My pick: A.** It changes when a match is forfeited, so it waits for a yes.
 
-## The words on the result
+### 2. The words on the result
 
-A player whose connection dropped reads "You left the match. It counts as a loss." They didn't leave. Those are your
-words and a check holds them, so they are unchanged. Suggested, for a player who never tapped Leave:
-"Your connection was gone too long. It counts as a loss."
+A player whose connection dropped reads "You left the match. It counts as a loss." They didn't leave. Suggested, for a
+player who never tapped Leave: "Your connection was gone too long. It counts as a loss."
 
 Check line this would add to, in `scripts/rated-screens-check.tsx` (the old line stays, for a real Leave):
 
@@ -40,11 +37,11 @@ new: the same, plus
      check(text("[data-rated-ending='you-dropped']") === "Your connection was gone too long. It counts as a loss.", ...)
 ```
 
-## One more check line to approve
+### 3. One check line
 
-The final screens tag a player "Left" by this phone's clock, so a phone with its own bad connection can tag the
-other player wrongly for a moment (display only; the result is never affected). The fix is one word, but
-`scripts/rooms-tv-fixes-check.ts` holds the exact source line:
+The final screens tag a player "Left" by this phone's clock, so a phone with its own bad connection can tag the other player
+wrongly for a moment (display only; the result is never affected). The fix is one word, but `scripts/rooms-tv-fixes-check.ts`
+holds the exact source line:
 
 ```
 old: /return slot !== mySlot && !!p && goneAtEnd\(p, now\);/
