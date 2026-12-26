@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import {
   CU, CURL6_RUN_TICKS, CURL7_PAUSE_MS, CURL7_PUSH_DRAW, CURL7_PUSH_MAX, CURL7_RUN_TICKS, CURL7_RUNUP, CURL7_SLIDE_TICKS, CURL7_SWING_TICKS, CURL_AIM, CURL_INPUT_PUSH, CURL_INPUT_TAP, CURL_INPUT_THROW,
-  CURL_SLIDE, CURL_START_MAX, CURL_TRAVEL, CURLING_REV, CURLING_REV_V6, CURLING_RUN_TICKS, CURLING_STD_SPEC_V6, CURLING_STD_SPEC_V7, CURLING_STONES, curlDrawZone, curlHeldAt, curlPushWeight, curlRelease, curlRestAt,
+  CURL_SLIDE, CURL_START_MAX, CURL_TRAVEL, CURLING_REV_V7 as CURLING_REV, CURLING_REV_V6, CURLING_RUN_TICKS, CURLING_STD_SPEC_V6, CURLING_STD_SPEC_V7, CURLING_STONES, curlDrawZone, curlHeldAt, curlPushWeight, curlRelease, curlRestAt,
   curlingCheckpoint, curlingGameFor, curlingStdParts, HOG_NEAR, pushForWeight, type CurlingState,
 } from "../../src/lib/arcade/curling";
 import { BrushMeter, CURL7_FIRST_STROKE_PX, CURL7_HOOK_DEG, CURL7_RAIL_K, CURL7_STONE_ROW, CURL7_STROKE_PX, curlHook } from "../../src/lib/arcade/curlingHand";
@@ -55,6 +55,7 @@ export const proof: GameplayProof = {
   type: "curling",
   field: "curlRev",
   rev: CURLING_REV,
+  laterPin: "arcadePreB",
   spec: CURLING_STD_SPEC_V7,
   game: (level) => curlingGameFor(CURLING_REV, level),
   checkpoint: curlingCheckpoint,

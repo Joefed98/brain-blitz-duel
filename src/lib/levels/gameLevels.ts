@@ -1081,13 +1081,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
     },
   },
   // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): where the reds stop and the aids (curlRev 6: two in the
-  // house and three thrown at every level). Plain data mirroring the sim's CURL_REDS_V6 and CURL_LEVEL_AIDS
-  // (curling-levels-check proves they agree); each level deals its own proved seeds (curlingDealV6.server.ts).
+  // house at every level; curlRev 8, four stones: one thrown). Plain data mirroring the sim's CURL_REDS_V8 and CURL_LEVEL_AIDS
+  // (curling-levels-check proves they agree); each level deals its own proved seeds (curlingDealV8.server.ts).
   curling: {
     levels: {
-      easy: { settings: { reds: 2, thrown: 3, minCm: 60, maxCm: 130, houseZone: true, aimLine: "full" } },
-      hard: { settings: { reds: 2, thrown: 3, minCm: 30, maxCm: 90, houseZone: true, aimLine: "third" } },
-      expert: { settings: { reds: 2, thrown: 3, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
+      easy: { settings: { reds: 2, thrown: 1, minCm: 60, maxCm: 130, houseZone: true, aimLine: "full" } },
+      hard: { settings: { reds: 2, thrown: 1, minCm: 30, maxCm: 90, houseZone: true, aimLine: "third" } },
+      expert: { settings: { reds: 2, thrown: 1, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
     },
   },
   // Downhill (Dec 2026, downhillRev 3 since 23 Dec 2026, the long mountain; docs/arcade-standard/downhill.md "Levels"): one

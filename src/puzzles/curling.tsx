@@ -20,7 +20,7 @@ import {
   CURL_TRAVEL,
   CURL_WEIGHT_MAX,
   CU,
-  CURL7_PAUSE_MS,
+  CURL8_PAUSE_MS,
   CURL7_PUSH_MAX,
   CURL7_PUSH_MIN,
   CURLING_REV,
@@ -29,7 +29,7 @@ import {
   CURLING_W,
   curlingWorldHFor,
   curlingScore,
-  CURLING_STONES,
+  curlStonesFor,
   curlAidsFor,
   curlAimPath,
   curlDrawZone,
@@ -75,7 +75,7 @@ import { CurlFxTracker, curlEndHoldMs } from "@/lib/arcade/curlingFx";
 import { demoHushed, playSlotOr } from "@/lib/sound";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import type { CurlingPuzzleData } from "@/lib/duel/types";
+import { CURLING8_TIME_MS, type CurlingPuzzleData } from "@/lib/duel/types";
 
 import { CURL_FINISH_MS, CURL_HALL_PICTURES } from "@/lib/arcade/curlingHall.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
@@ -104,7 +104,7 @@ function IntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
       <img src="/sports/curling-hall/intro.webp" alt="" width={132} height={150} decoding="async" className="rounded-[10px]" />
-      <p className="text-center text-xs text-muted-foreground">Drag the target in the house and slide the stone sideways, then push it up the ice: a faster push throws harder, and a hook at the end curls it. Swipe across the ice ahead of the stone to brush it on. Red throws after your 2nd, 4th and 6th stones: its path shows while you play.</p>
+      <p className="text-center text-xs text-muted-foreground">Drag the target in the house and slide the stone sideways, then push it up the ice: a faster push throws harder, and a hook at the end curls it. Swipe across the ice ahead of the stone to brush it on. Four stones. Red throws after your 2nd: its path shows while you play the first two.</p>
     </div>
   );
 }
@@ -701,7 +701,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
-        {result.thrown} of 8 thrown · {(puzzle.curlRev ?? 1) >= 6 ? `${result.onButton} on the button · ${result.house} nearer than every red` : `${(puzzle.curlRev ?? 1) >= 4 ? `${result.counted} counted · ` : ""}${result.onButton} on the button · ${result.takeouts} of ${result.opponents} taken out`}
+        {result.thrown} of {curlStonesFor(puzzle.curlRev)} thrown · {(puzzle.curlRev ?? 1) >= 6 ? `${result.onButton} on the button · ${result.house} nearer than every red` : `${(puzzle.curlRev ?? 1) >= 4 ? `${result.counted} counted · ` : ""}${result.onButton} on the button · ${result.takeouts} of ${result.opponents} taken out`}
       </p>
       {parts.map((part) => `${part.label}: ${part.detail}`).map((line) => (
         <p key={line} className="shrink-0 text-center font-mono text-sm text-muted-foreground">
@@ -721,8 +721,9 @@ function curlingResultLine({ extra }: StoredRun): string | null {
   if (extra["flagged"]) return null;
   if (Number(extra["corePts"]) + Number(extra["housePts"]) >= WIN_SCORE) return null;
   const thrown = Number.parseInt(storedWords(extra, "Stones") ?? "", 10);
-  if (thrown < CURLING_STONES) return "Time ran out before release";
-  return thrown === CURLING_STONES && extra["holding"] === 0 && Number(extra["takeouts"]) < Number(extra["opponents"]) ? "Red held the button" : null;
+  const stones = curlStonesFor(Number(extra["curlRev"] ?? 1));
+  if (thrown < stones) return "Time ran out before release";
+  return thrown === stones && extra["holding"] === 0 && Number(extra["takeouts"]) < Number(extra["opponents"]) ? "Red held the button" : null;
 }
 
 /** The seed is dealt on the server from the proven bank; every run is replayed there for scoring. */
@@ -732,7 +733,7 @@ export const curlingPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (CURLING_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "curling", seed: 1, curlRev: CURLING_REV, pauseMs: CURL7_PAUSE_MS }) satisfies CurlingPuzzleData,
+  generate: () => ({ type: "curling", seed: 1, curlRev: CURLING_REV, pauseMs: CURL8_PAUSE_MS, timeLimitMs: CURLING8_TIME_MS }) satisfies CurlingPuzzleData,
   check: () => false,
   revealHeading: "Your stones",
   // A level other than Normal says what it changes on the intro (levelNotes.ts; the "?" help shows the same line).
@@ -742,7 +743,7 @@ export const curlingPuzzle: PuzzleDefinition = {
   Reveal,
   // The December 2026 finish and box (curlRev 7; an older round ends as it was played).
   roundEnd: arcadeRoundEnd<CurlingState>({
-    outcome: (s) => (s.rev < 7 ? null : scoreOutcome(curlingScore(s), s.thrown < CURLING_STONES ? "clock" : "outdrawn")),
+    outcome: (s) => (s.rev < 7 ? null : scoreOutcome(curlingScore(s), s.thrown < curlStonesFor(s.rev) ? "clock" : "outdrawn")),
     finishMs: CURL_FINISH_MS,
     Box: CurlingBox,
     boxParts: ["Stones", "Final house"],

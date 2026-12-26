@@ -42,12 +42,13 @@ import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { MG_V6_ALL_FEATURES, MINIGOLF_HOLES_BANK_V6, type MinigolfHoleEntryV6 } from "./minigolfHolesBankV6.server";
 import { POOL_REV, POOL_REV_AGREED, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
-import { CURL6_PAUSE_MS, CURL7_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5, CURLING_REV_V6 } from "@/lib/arcade/curling";
+import { CURL6_PAUSE_MS, CURL7_PAUSE_MS, CURL8_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5, CURLING_REV_V6, CURLING_REV_V7 } from "@/lib/arcade/curling";
 import { CURLING_BANK_V4 } from "./curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
 import { CURLING_BANK_V5 } from "./curlingBankV5.server";
 import { CURLING_LEVEL_BANKS_V5 } from "./curlingLevelBanksV5.server";
 import { curlingDealSeed } from "./curlingDealV6.server";
+import { curling8DealSeed } from "./curlingDealV8.server";
 import { MINIGOLF_BANK_V2 } from "./minigolfBankV2.server";
 import { POOL_BANK_V3 } from "./poolBankV3.server";
 import { POOL_BANK_V6 } from "./poolBankV6.server";
@@ -55,6 +56,7 @@ import { POOL_BANK_V7 } from "./poolBankV7.server";
 import { POOL_BANK_V8 } from "./poolBankV8.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
 import { PUCKRUSH_REV, PUCKRUSH_REV_AGREED, PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
+import { CURLING8_TIME_MS } from "./types";
 import type { AlleyRollPuzzleData, PuckRushPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
 import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
 import { ringerDealSeedV3 } from "./ringerDealV3.server";
@@ -304,7 +306,9 @@ export function generateCurling(level?: string | null): CurlingPuzzleData {
     // Natural controls (curlRev 7, 23 Dec 2026): the same seeds, since the same throw does the same on both; checks written for
     // curlRev 6 pin sportsPreControls.
     if (dealPinned("sportsPreControls")) return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV_V6, pauseMs: CURL6_PAUSE_MS };
-    return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV, pauseMs: CURL7_PAUSE_MS };
+    // Four stones (curlRev 8, 26 Dec 2026): its own proved deal and its own clock; checks written for curlRev 7 pin arcadePreB.
+    if (dealPinned("arcadePreB")) return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV_V7, pauseMs: CURL7_PAUSE_MS };
+    return { type: "curling", seed: curling8DealSeed(at, arcadeSeed()), curlRev: CURLING_REV, pauseMs: CURL8_PAUSE_MS, timeLimitMs: CURLING8_TIME_MS };
   }
   // curlRev 5 (the signed Sports redesign, Dec 2026: sweep taps and the red team's throws between yours): Normal deals
   // from its own bank (curlingBankV5.server.ts), Easy, Hard and Expert from theirs (curlingLevelBanksV5.server.ts), every

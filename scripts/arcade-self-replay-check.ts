@@ -1827,6 +1827,8 @@ const GAMES: Game[] = [
       return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level);
     },
   })),
+  // Curl Champ curlRev 8 (26 Dec 2026, four stones on 70 s) at Normal and Expert, appended last.
+  ...(["normal", "expert"] as const).map((level) => ({ key: `curling/four-${level}`, game: curlingGameFor(8, level), checkpoint: curlingCheckpoint, mode: "events" as const, rate: 30, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 8, level) })),
 ];
 
 /** The same for orbitRev 21's course. */

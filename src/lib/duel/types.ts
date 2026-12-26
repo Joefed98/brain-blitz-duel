@@ -3734,6 +3734,8 @@ export interface LightUpPuzzleData {
 export const MINIGOLF_TIME_MS = 123_000;
 export const POOL_TIME_MS = 123_000;
 export const CURLING_TIME_MS = 123_000;
+/** curlRev 8 (26 Dec 2026): four stones on the player's own 70 s, and the same slack. */
+export const CURLING8_TIME_MS = 73_000;
 
 export interface MinigolfPuzzleData {
   type: "minigolf";
@@ -3780,10 +3782,14 @@ export interface CurlingPuzzleData {
    * gameplay, dealt from curlingDealV6.server.ts): two reds and three scheduled red throws at every level, the player's
    * own 120 s, Stones 120 (the best six deliveries) and Final house 80. curlRev 7 (23 Dec 2026, natural controls): the same
    * sheets and scoring, each stone pushed up the ice in one delivery (the slide out is off the player's clock).
+   * curlRev 8 (26 Dec 2026, dealt from curlingDealV8.server.ts): four stones on the player's own 70 s, two reds and one
+   * scheduled red throw; Stones 120 (30 each, all four) and Final house 80.
    */
   curlRev?: number;
   /** curlRev 6: how long the player's clock can stand still while the red team throws (ms; the round lasts that much longer, puzzleDurationMs). */
   pauseMs?: number;
+  /** curlRev 8: the round's own time limit (ms; its clock is shorter than the game's 120 s). */
+  timeLimitMs?: number;
   /**
    * The level it was dealt at (the Sports overhaul's levels, 15 Nov 2026; stamped by the deal, only when it isn't
    * Normal): Easy 2 reds 60–130 cm, Hard 4 reds 30–90 cm, Expert 5 reds 20–70 cm, each from its own proved bank

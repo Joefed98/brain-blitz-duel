@@ -1729,3 +1729,8 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   under the 2D painter's own light layer (`bastionValley3d.ts`, `orbitSun3d.ts`). The painter lists each model's place and size
   and leaves it out, so both views draw everything where the sim has it.
 - **Arcade playthrough audit** (24-25 Dec 2026, display only, no stamp): all 48 games played in the real app with the tools in `scripts/audit/playthrough/` (not checks); faults, pictures and what was left in `docs/audit-dec24/playthrough-arcade.md`.
+
+## Arcade B: five games tightened (26 Dec 2026)
+
+- **Curl Champ `curlRev` 8**: four stones on the player's own 70 s, about 80 s in all, with one red throw after your 2nd. Every
+  stone counts up to 30 and the final house pays its same 80 (`docs/arcade-standard/curling.md`). Deal pin `arcadePreB`.

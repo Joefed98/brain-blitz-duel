@@ -24,6 +24,7 @@ import { bandLines } from "./scoreBands";
 import { stdLines } from "./arcadeStandard";
 import { psCoreFullFor } from "./cards/pokerSquares";
 import { fhCoreFullFor } from "./cards/fiveHands";
+import { curlStonesFor } from "./curling";
 import { SUMMIT_SECONDS, summitLevelOf, TP_REV_PARK } from "./cards/tripeaks";
 import { MAHJONG_REV_BRIDGES } from "./mahjong";
 import { fcCardsFor, fcCoreUnitsFor, FC_REV_COSTS, FC_V8_HOME_MAX, FC_V8_TABLE, fcPlayLevelOf } from "./cards/freecell";
@@ -698,11 +699,11 @@ const BUILDERS: Record<string, Builder> = {
     outcome: b(r, "black") ? "finish" : "time",
   }),
   curling: (r, s) => (((r["state"] as { rev?: number } | undefined)?.rev ?? 1) >= 6 ? {
-    // curlRev 6: the best six deliveries and the final house.
-    axis: { value: n(r, "onButton"), max: 8, label: "Stones on the button" },
-    lines: [`${n(r, "onButton")} of 8 on the button · ${n(r, "house")} nearer than every red → ${s}`],
+    // curlRev 6: the best six deliveries and the final house (curlRev 8: all four).
+    axis: { value: n(r, "onButton"), max: curlStonesFor((r["state"] as { rev?: number }).rev), label: "Stones on the button" },
+    lines: [`${n(r, "onButton")} of ${curlStonesFor((r["state"] as { rev?: number }).rev)} on the button · ${n(r, "house")} nearer than every red → ${s}`],
     tiles: [
-      { label: "In the red ring", value: `${n(r, "inFourFoot")} / 8` },
+      { label: "In the red ring", value: `${n(r, "inFourFoot")} / ${curlStonesFor((r["state"] as { rev?: number }).rev)}` },
       { label: "Final house", value: `${Math.min(4, n(r, "house"))} / 4` },
       { label: "Holding shot", value: b(r, "holding") ? "Yes" : "No" },
     ],

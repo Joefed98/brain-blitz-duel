@@ -185,7 +185,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     mahjong: "Clear pairs, with a bonus for a fast clear. Up to {max}.",
     minigolf: dealPinned("minigolfPreAgreed") ? "Hole all five; bonuses for few strokes, birdies and a fast finish. Up to {max}." : "Every hole pays, and more for holing it in few strokes. Up to {max}.",
     pool: dealPinned("poolPreAgreed") ? "Pot your balls; bonuses for the black, pots in a row and speed; fouls cost. Up to {max}." : "Pot your balls, then the black; more for leaving a next pot; fouls cost. Up to {max}.",
-    curling: "Your best six stones by closeness, then four nearer than every red. Up to {max}.",
+    curling: "Every stone by closeness, then four nearer than every red. Up to {max}.",
     pinball: "Ramps called and combined, letters, drops, multiball, jackpots. Up to {max}.",
     homerun: dealPinned("homerunPreV7") ? "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}." : dealPinned("homerunPreV8") ? "Score runs; bonuses for home runs, gap hits, a good eye and perfect contact. Up to {max}." : "Every run pays, and so does every hit or walk. Up to {max}.",
     freekick: dealPinned("freekickPreV8") ? "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}." : dealPinned("sportsPreGameplay") ? "Score goals; bonuses for top bins, under the wall, passes and five in a row. Up to {max}." : "16 a goal, and 10 more for each of the first four in a top corner. Up to {max}.",
