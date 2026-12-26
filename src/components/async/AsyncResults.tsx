@@ -26,6 +26,7 @@ import type { ReplayRound } from "@/lib/replay/replay.server";
 import type { PuzzleType } from "@/lib/duel/types";
 import { Button, Icon, LoadingLine } from "@/design/components";
 import { DailyGrid } from "@/components/async/DailyGrid";
+import { DailyCardPage, type DailyCardFacts } from "@/components/daily/DailyCardPage";
 
 /** A round the player never began before the room closed. */
 const notPlayed = (round: AsyncAttemptView["rounds"][number]) => round.startedAt === null && round.score === null;
@@ -51,6 +52,7 @@ export function AsyncResults({
   challengeFrom,
   grid = false,
   streakLine = null,
+  card = null,
 }: {
   roomId: string;
   view: AsyncAttemptView;
@@ -77,6 +79,8 @@ export function AsyncResults({
   grid?: boolean;
   /** Under the place line on the grid ("4-day streak"); nothing when null. */
   streakLine?: string | null;
+  /** The Daily Puzzle's card (25 Dec 2026, DailyCardPage): the whole page, in place of the tiles. The Daily Arcade has none. */
+  card?: DailyCardFacts | null;
 }) {
   const enter = useMomentEnter("rise");
   const [reveals, setReveals] = useState<(AsyncReveal | null | undefined)[]>(() =>
@@ -200,6 +204,31 @@ export function AsyncResults({
       </PhoneShell>
     );
   }
+
+  if (card)
+    return (
+      <PhoneShell skin="play" bare results slate>
+        <DailyCardPage
+          title={title}
+          total={view.total}
+          rounds={view.rounds}
+          facts={card}
+          open={open}
+          onToggle={(round) => setOpen((value) => (value === round ? null : round))}
+          detail={(round) => detailOf(view.rounds.findIndex((r) => r.round === round))}
+          chip={view.finished ? <JoulesLine sinceMs={joulesSince} deviceClock /> : null}
+          actions={
+            <>
+              {share}
+              <Button variant="secondary" size={52} block data-async-board onClick={onBoard}>
+                {boardLabel}
+              </Button>
+            </>
+          }
+          footer={footer}
+        />
+      </PhoneShell>
+    );
 
   return (
     <PhoneShell skin="play">

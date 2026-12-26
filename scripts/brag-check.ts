@@ -10,8 +10,10 @@
  *     line first (the highest line under the wordmark), the one wordmark (WORDMARK_TEXT, through wordmark.ts), the
  *     result as its big line, the challenge line and link at its foot, a hidden player sharing no card, and no text
  *     outside the card.
- *  3. The Daily: a square per 40 points (gold full, orange half, black none), one row a game, the share text exactly
- *     as the plan's chat shows it, with nothing of a game but its score; the link on its own line.
+ *  3. The Daily Arcade: a square per 40 points (gold full, orange half, black none), one row a game, the share text exactly
+ *     as the plan's chat shows it, with nothing of a game but its score; the link on its own line. The Daily Puzzle (25 Dec
+ *     2026): a row a category in its own colour, its squares filled in proportion, and a picture that says the day, the
+ *     total, "40 per square", the six categories, the dare and the link, and nothing else.
  *  4. The room card's data: the bragging line names who the sharer beat next, the foot "Can you beat N?" and the
  *     room's link without its query.
  *
@@ -25,6 +27,7 @@ import { CARD_H, CARD_W, drawShareCard, SHARE_CARD_KINDS, type ShareCard } from 
 import { dailyGridText, dailySquares } from "../src/lib/share/cards/daily";
 import { shortLink } from "../src/lib/share/cards/frame";
 import { dailyShareCard, dailyShareGrid } from "../src/lib/share/dailyShare";
+import { dailyCategoryRows, squareFills } from "../src/lib/share/dailySquares";
 import { shareText } from "../src/lib/share/shareResult";
 
 const failures: string[] = [];
@@ -135,14 +138,36 @@ const rounds = [138, 121, 96, 186, 72, 117].map((score, i) => ({ type: ["whack",
 const grid = dailyGridText(rounds);
 check(grid.split("\n").length === 6 && grid.split("\n")[0] === "🟨🟨🟨⬛⬛" && grid.split("\n")[3] === "🟨🟨🟨🟨🟧", `the grid's rows (${JSON.stringify(grid)})`);
 const text = dailyShareGrid({ kind: "puzzle", total: 730, rounds, streak: 12, day: "2026-11-30" });
-const want = `Joulz Daily Puzzle 30 Nov · 730\nDay 12 streak\n\n${grid}\n\nCan you beat 730?`;
+// Changed 25 Dec 2026 (Joe's pick A for the Daily Puzzle's card): a row a category, in its own colour, and no "·".
+const want = "Joulz Daily Puzzle 30 Nov, 730\nDay 12 streak\n\n🟦🟦🔵⬛⬛\n🟩🟢⬛⬛⬛\n🟧🟧🟧🟠⬛\n🟥🟥🔴⬛⬛\n🟪🟪🟪🟣⬛\n🟨🟨🟨🟨🟡\n\nCan you beat 730?";
 check(text === want, `the Daily's share text:\n${text}\n---\n${want}`);
+const arcadeText = dailyShareGrid({ kind: "arcade", total: 730, rounds, streak: 12, day: "2026-11-30" });
+check(arcadeText === `Joulz Daily Arcade 30 Nov · 730\nDay 12 streak\n\n${grid}\n\nCan you beat 730?`, `the Daily Arcade's share text, as before (${JSON.stringify(arcadeText)})`);
 check(shareText([text], "https://joulz.uk/daily?kind=puzzle&ref=daily", "\n").endsWith("Can you beat 730?\nhttps://joulz.uk/daily?kind=puzzle&ref=daily"), "the link on its own line after the grid");
 check(shareText(["a"], "L") === "a Play: L" && shareText(["a"], "L", "") === "a L", "other shares' text unchanged");
 const names = ["Bonk", "Topsy-Turvy", "Labyrinth", "Colour Flood", "Brimful", "Interlock", "whack", "gravity"];
 check(!names.some((n) => text.includes(n)), "the Daily's text names no game");
 const dcard = dailyShareCard({ kind: "puzzle", total: 730, rounds, streak: 1, day: "2026-11-30", link: "https://joulz.uk/daily?kind=puzzle&ref=daily" });
 check(dcard.brag === "A star on Colour Flood" && dcard.dayLine === "Monday 30 November" && dcard.foot === "Can you beat 730? joulz.uk/daily", `the Daily card's lines (${dcard.brag} / ${dcard.dayLine} / ${dcard.foot})`);
+
+/* The Daily Puzzle's card (25 Dec 2026): the squares, the rows and the shared picture. */
+const fillsOf = (score: number | null) => squareFills(score).map((f) => Math.round(f * 1000) / 1000).join();
+check(fillsOf(92) === "1,1,0.3,0,0" && fillsOf(0) === "0,0,0,0,0" && fillsOf(null) === "0,0,0,0,0" && fillsOf(1) === "0.025,0,0,0,0" && fillsOf(40) === "1,0,0,0,0" && fillsOf(200) === "1,1,1,1,1", `92 fills two squares and three tenths of the third (${fillsOf(92)})`);
+const mixedDay = dailyCategoryRows([{ type: "tilegrid", score: 0 }, { type: "whack", score: 90, missed: true }, { type: "gravity", score: null }, ...rounds.slice(2, 5)]);
+check(mixedDay.map((r) => r.category).join() === "word,number,speed,attention,pattern,logic", `the rows stand in the categories' own order (${mixedDay.map((r) => r.category).join()})`);
+check(mixedDay.filter((r) => r.score === null).length === 2 && mixedDay.some((r) => r.type === "tilegrid" && r.score === 0), "a missed or unreached game has no score; a stored 0 is a 0");
+{
+  const ctx = createCanvas(CARD_W, CARD_H).getContext("2d") as unknown as CanvasRenderingContext2D;
+  const said: string[] = [];
+  const real = ctx.fillText.bind(ctx);
+  ctx.fillText = ((t: string, x: number, y: number) => {
+    said.push(String(t));
+    real(t, x, y);
+  }) as typeof ctx.fillText;
+  drawShareCard(ctx, dcard);
+  const wanted = [WORDMARK_TEXT, "Daily Puzzle, 30 Nov", "730", "40 per square", "Word", "Number", "Speed", "Attention", "Pattern", "Logic", "Can you beat 730?", "joulz.uk/daily"];
+  check(said.join("|") === wanted.join("|"), `the picture says exactly this and nothing else (${said.join(" | ")})`);
+}
 
 /* ------------------------------------------------------------ 4. links on the card */
 check(shortLink("https://joulz.uk/duel/KQ7D?ref=share") === "joulz.uk/duel/KQ7D", "the card's link drops the query");

@@ -258,7 +258,7 @@ function probe() {
       }
       // The stage's own scale (Bomb Defusal draws its whole look at scale(k)): the canvas is that much sharper, to stay crisp on screen.
       const scale = Number(/scale\(([\d.]+)\)/.exec(c.closest<HTMLElement>(".bomb-look-in")?.style.transform ?? "")?.[1] ?? 1);
-      return { w: c.width, h: c.height, cssW: c.offsetWidth, cssH: c.offsetHeight, softwareVault, scale, pixelArt: getComputedStyle(c).imageRendering === "pixelated", idleFx: c.matches(".bomb-fx") };
+      return { w: c.width, h: c.height, cssW: c.offsetWidth, cssH: c.offsetHeight, softwareVault, scale, idleFx: c.matches(".bomb-fx") };
     }) : [],
     controls,
   };
@@ -404,14 +404,10 @@ function judgeGame(m: Probe, type: PuzzleType, problems: string[], want: string 
     const ratio = Math.min(2, m.dpr);
     for (const c of m.canvases) {
       if (c.cssW < 2) continue;
-      // Changed 25 Dec 2026 (Joe's standing rule), two signed looks; before: the next lines for them too. Bomb Defusal's finish layer holds no
-      // pixels until the finish; Touchdown's key pictures are pixel art, drawn at their art's size and enlarged evenly.
+      // Changed 25 Dec 2026 (Joe's standing rule); before: the next lines for it too. Bomb Defusal's finish layer holds no pixels until the
+      // finish. Touchdown's key pictures are judged like every other canvas (Joe, 26 Dec 2026): its own test let any resolution pass.
       if (c.idleFx) {
         if (c.w !== 0) problems.push(`the finish's layer holds ${c.w}px while the game is live`);
-        continue;
-      }
-      if (c.pixelArt) {
-        if (!c.w || !c.h || Math.abs(c.cssW / c.w - c.cssH / c.h) > 0.05) problems.push(`a pixel picture of ${c.w}×${c.h} stretched to ${c.cssW}×${c.cssH}`);
         continue;
       }
       const expected = (c.softwareVault ? ratio * 0.7 : ratio) * c.scale;

@@ -4,19 +4,20 @@
  * (PhoneShell skin "profile", `.rt-page`), from real W3a tier views (tierFor, tierLadder). The longest names on purpose
  * (16-character usernames, the longest title), so a line that would wrap or be cut shows here.
  */
-import type { JSX } from "react";
+import { useEffect, useMemo, useRef, useState, type JSX } from "react";
 
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { FoundMoment } from "@/components/moments/stage/moments";
 import { foundLine, ratedSeat } from "@/lib/rated/momentSeat";
 import { RatedHomeView } from "@/components/rated/RatedHome";
 import { DropoutBanner } from "@/components/duel/DropoutBanner";
-import { MatchResult, PlacementReveal, Searching, VsScreen } from "@/components/rated/RatedMatchScreens";
+import { MatchResult, PlacementReveal, SearchFailed, Searching, VsScreen } from "@/components/rated/RatedMatchScreens";
 import { RatedFrameScore } from "@/components/rated/RatedFrameScore";
 import { TierLadder } from "@/components/rated/TierLadder";
 import { ProfileRating } from "@/components/rated/ProfileRating";
 import type { RatedMatch, RatedPlayer, RatedResult, RatedStatus } from "@/lib/rated/backend";
 import { tierMove, type RankView } from "@/lib/rated/tierDisplay";
+import { bandFor } from "@/lib/rated/matchmaking";
 import { tierFor, tierLadder } from "@/lib/rated/tiers";
 import { ABORT_WAIT_LINE, abortLine, graceLine } from "@/lib/rated/rules";
 import { EmptyState } from "@/design/components";
@@ -62,7 +63,10 @@ export type RatedScreenKey =
   | "result-grace-last"
   // The rated audit (24 Dec 2026): no recorded run to play while searching, and a match the ratings engine refused.
   | "searching-no-recorded"
-  | "result-not-rated";
+  | "result-not-rated"
+  // The radar (25 Dec 2026): a search played through (window.__harnessRadar), and one the server couldn't finish.
+  | "radar"
+  | "radar-failed";
 
 const rankAt = (r: number): RankView => ({ ...tierFor(r, null), rating: r });
 const LOOK = { cardArt: "card-art.joulz-navy", frame: "frame.plain", nameColour: null, avatar: { id: "captain-joulz", colour: 4, gem: null } };
@@ -178,11 +182,83 @@ const MULTI_GAMES: GameScore[][] = [SEAT_IDS.map((seatId, i) => ({ seatId, score
 
 /** So long from now that the moment stands at its start; a screen entry moves the clock into it. */
 const FOUND_AT = Date.now() + 60_000;
+
+/** The signed search sheets' two players (docs/design/daily-card-search/README.md). */
+const SHEET_ME: RatedPlayer = {
+  ...ME,
+  username: "TheInventor_2026",
+  title: "Founding Player",
+  badges: ["hot-streak", "comeback-kid"],
+  look: { cardArt: "card-art.neon-skyline", frame: "frame.gold", nameColour: null, avatar: { id: "captain-joulz", colour: 4, gem: null } },
+  rank: rankAt(1482),
+};
+const SHEET_THEM: RatedPlayer = {
+  ...SAM,
+  username: "Marlowe",
+  badges: ["century"],
+  look: { cardArt: "card-art.galaxy", frame: "frame.diamond", nameColour: null, avatar: { id: "flightpath", colour: 16, gem: null } },
+  rank: rankAt(1559),
+};
+export interface HarnessRadar {
+  /** Where the search starts from (ms). */
+  from?: number;
+  /** When the opponent lights up (ms into the search); never, when absent. */
+  foundAt?: number;
+  /** What the server matched: a live player, a recorded run, or a placement match. */
+  as?: "live" | "recorded" | "placement";
+  /** Your rating is not set yet (placement). */
+  unplaced?: boolean;
+  /** Waits for window.__radarGo, so a shot can start the clock itself. */
+  hold?: boolean;
+  /** The found moment starts this long after the page (theme-check holds the clock inside it). */
+  farFound?: boolean;
+}
+/** A search as the server would answer it, a poll a second: its own range rule, a recorded run from 8 s or none. */
+function RadarFixture() {
+  const opts = (window as unknown as { __harnessRadar?: HarnessRadar }).__harnessRadar ?? {};
+  const [, wake] = useState(0);
+  const start = useRef<number | null>(null);
+  const go = !opts.hold || !!(window as unknown as { __radarGo?: boolean }).__radarGo;
+  if (go) start.current ??= Date.now() - (opts.from ?? 0);
+  useEffect(() => {
+    const id = window.setInterval(() => wake((n) => n + 1), opts.hold ? 40 : 250);
+    return () => window.clearInterval(id);
+  }, [opts.hold]);
+  const elapsed = start.current === null ? 0 : Date.now() - start.current;
+  // The server answers no more once it has made the match.
+  const second = Math.floor((opts.foundAt === undefined ? elapsed : Math.min(elapsed, opts.foundAt - 1)) / 1000);
+  const progress = useMemo(() => ({ elapsedMs: second * 1000, range: bandFor(second * 1000), recordedAfterMs: 8000, noRecorded: second >= 8 }), [second]);
+  const heard = opts.farFound || (opts.foundAt !== undefined && elapsed >= opts.foundAt - 1_000);
+  const landing = useMemo(() => {
+    if (!heard || start.current === null) return null;
+    const me = opts.unplaced ? { ...SHEET_ME, rank: null } : SHEET_ME;
+    const match: RatedMatch = {
+      ...MATCH,
+      me,
+      them: SHEET_THEM,
+      headToHead: { won: 0, lost: 0, drawn: 0 },
+      stakes: { win: 8, loss: -7 },
+      ...(opts.as === "recorded" ? { source: { kind: "recorded" as const, label: "Recorded run · 2 h ago" }, headToHead: null } : {}),
+      ...(opts.as === "placement" ? { placement: 4, stakes: null } : {}),
+    };
+    return { match, startedAt: opts.farFound ? FOUND_AT : start.current + opts.foundAt!, ms: 1_500 };
+  }, [heard, opts]);
+  if (start.current === null) return <i hidden data-radar-ready />;
+  return (
+    <>
+      <Searching me={opts.unplaced ? { ...SHEET_ME, rank: null } : SHEET_ME} pickText="Mixed, Best of 3" progress={progress} landing={landing} onCancel={noop} />
+      {opts.farFound ? <i hidden data-found-from={FOUND_AT} /> : null}
+    </>
+  );
+}
+
 const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
   home: () => <RatedHomeView status={PLACED} />,
   "home-placement": () => <RatedHomeView status={PLACING} />,
   searching: () => <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 4000, range: 60, recordedAfterMs: 8000 }} onCancel={noop} />,
   "searching-no-recorded": () => <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 12_000, range: 80, recordedAfterMs: 8000, noRecorded: true }} onCancel={noop} />,
+  radar: () => <RadarFixture />,
+  "radar-failed": () => <SearchFailed me={SHEET_ME} message="Couldn’t find a match. Try again." onRetry={noop} onHome={noop} />,
   found: () => (
     <>
       <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 4000, range: 60, recordedAfterMs: 8000 }} onCancel={noop} />
