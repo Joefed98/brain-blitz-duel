@@ -288,42 +288,44 @@ async function matches(db: LocalDb): Promise<void> {
   };
 
   await section("tie", async () => {
-    const tower = dealOf("tower")!;
+    // Tower is practice only (26 Dec 2026, catalogue.ts PRACTICE_ONLY_TYPES), so no recorded match holds it: another puzzle here.
+    const SECOND = "tubes" as const;
+    const second = dealOf(SECOND)!;
     const beatRun = dealOf("beat")!;
-    const towerMs = puzzleTimeLimitMs(tower.puzzle);
+    const secondMs = puzzleTimeLimitMs(second.puzzle);
     const beatMs = puzzleTimeLimitMs(beatRun.puzzle);
     // The audit's case: the same Tempo run from both, one phone claiming no time was used, and a game each way.
     const landed = beatMs - 3_000;
     const level = async (claimA: number, claimB: number) => {
-      const m = await begin(["beat", "tower", "tower"]);
+      const m = await begin(["beat", SECOND, SECOND]);
       await playRound(m.room, 1, [m.a, m.b], [[m.a, beatRun.answer, landed, claimA], [m.b, beatRun.answer, landed, claimB]]);
-      await playRound(m.room, 2, [m.a, m.b], [[m.a, tower.answer, 50_000, towerMs - 50_000], [m.b, "", towerMs, 0]]);
-      await playRound(m.room, 3, [m.a, m.b], [[m.a, "", towerMs, 0], [m.b, tower.answer, 50_000, towerMs - 50_000]]);
+      await playRound(m.room, 2, [m.a, m.b], [[m.a, second.answer, 50_000, secondMs - 50_000], [m.b, "", secondMs, 0]]);
+      await playRound(m.room, 3, [m.a, m.b], [[m.a, "", secondMs, 0], [m.b, second.answer, 50_000, secondMs - 50_000]]);
       return { ...m, outcome: await settle(m, [m.a, m.b]) };
     };
     const claimed = await level(4_400, 0);
     check(claimed.outcome === "draw", `tie: the same runs and scores are a draw, whatever time a phone claims for Tempo (${claimed.outcome})`);
     // Nothing done in a game, sent at its start or left to the buzzer: the same.
     {
-      const m = await begin(["maze", "tower", "tower"]);
+      const m = await begin(["maze", SECOND, SECOND]);
       const mazeMs = puzzleTimeLimitMs(dealOf("maze")!.puzzle);
       await playRound(m.room, 1, [m.a, m.b], [[m.a, "", 500, mazeMs - 500], [m.b, "", mazeMs, 0]]);
-      await playRound(m.room, 2, [m.a, m.b], [[m.a, tower.answer, 50_000, towerMs - 50_000], [m.b, "", towerMs, 0]]);
-      await playRound(m.room, 3, [m.a, m.b], [[m.a, "", 500, towerMs - 500], [m.b, tower.answer, 50_000, towerMs - 50_000]]);
+      await playRound(m.room, 2, [m.a, m.b], [[m.a, second.answer, 50_000, secondMs - 50_000], [m.b, "", secondMs, 0]]);
+      await playRound(m.room, 3, [m.a, m.b], [[m.a, "", 500, secondMs - 500], [m.b, second.answer, 50_000, secondMs - 50_000]]);
       const outcome = await settle(m, [m.a, m.b]);
       check(outcome === "draw", `tie: an empty answer sent at once saves no match time (${outcome})`);
     }
     // Time still splits a level match when it was really saved: the earlier finishes win it.
     {
-      const m = await begin(["maze", "tower", "tower"]);
+      const m = await begin(["maze", SECOND, SECOND]);
       const mazeMs = puzzleTimeLimitMs(dealOf("maze")!.puzzle);
       // The same score at two times: inside one step of the speed points.
-      const score = (t: number) => today(tower.puzzle, tower.answer, "puzzle", t, towerMs - t).score;
+      const score = (t: number) => today(second.puzzle, second.answer, "puzzle", t, secondMs - t).score;
       let fast = 50_000;
       while (fast > 30_000 && score(fast - 100) === score(50_000)) fast -= 100;
       await playRound(m.room, 1, [m.a, m.b], [[m.a, "", mazeMs, 0], [m.b, "", mazeMs, 0]]);
-      await playRound(m.room, 2, [m.a, m.b], [[m.a, tower.answer, fast, towerMs - fast], [m.b, "", towerMs, 0]]);
-      await playRound(m.room, 3, [m.a, m.b], [[m.a, "", towerMs, 0], [m.b, tower.answer, 50_000, towerMs - 50_000]]);
+      await playRound(m.room, 2, [m.a, m.b], [[m.a, second.answer, fast, secondMs - fast], [m.b, "", secondMs, 0]]);
+      await playRound(m.room, 3, [m.a, m.b], [[m.a, "", secondMs, 0], [m.b, second.answer, 50_000, secondMs - 50_000]]);
       const outcome = await settle(m, [m.a, m.b]);
       check(fast < 50_000 && outcome === "a", `tie: level on games and points, ${50_000 - fast} ms really saved still decides it (${outcome})`);
     }
@@ -333,10 +335,10 @@ async function matches(db: LocalDb): Promise<void> {
       ["an earlier 200", 0, 0, "old"],
     ] as const) {
       q("DELETE FROM public.mm_runs");
-      const live = await begin(["beat", "tower", "tower"], src === "old");
+      const live = await begin(["beat", SECOND, SECOND], src === "old");
       await playRound(live.room, 1, [live.a, live.b], [[live.a, beatRun.answer, landed, mine], [live.b, beatRun.answer, landed, theirs]]);
-      await playRound(live.room, 2, [live.a, live.b], [[live.a, tower.answer, 50_000, towerMs - 50_000], [live.b, "", towerMs, 0]]);
-      await playRound(live.room, 3, [live.a, live.b], [[live.a, "", towerMs, 0], [live.b, tower.answer, 50_000, towerMs - 50_000]]);
+      await playRound(live.room, 2, [live.a, live.b], [[live.a, second.answer, 50_000, secondMs - 50_000], [live.b, "", secondMs, 0]]);
+      await playRound(live.room, 3, [live.a, live.b], [[live.a, "", secondMs, 0], [live.b, second.answer, 50_000, secondMs - 50_000]]);
       await settle(live, [live.a, live.b]);
       q(`DELETE FROM public.mm_runs WHERE match_id = '${live.id}' AND owner_id <> '${live.b}'`);
       const me = player();
@@ -347,8 +349,8 @@ async function matches(db: LocalDb): Promise<void> {
       const m = { id: met.match.matchId as string, room: met.match.roomId as string };
       age(m.id);
       await playRound(m.room, 1, [me], [[me, beatRun.answer, landed, mine]]);
-      await playRound(m.room, 2, [me], [[me, tower.answer, 50_000, towerMs - 50_000]]);
-      await playRound(m.room, 3, [me], [[me, "", towerMs, 0]]);
+      await playRound(m.room, 2, [me], [[me, second.answer, 50_000, secondMs - 50_000]]);
+      await playRound(m.room, 3, [me], [[me, "", secondMs, 0]]);
       const outcome = await settle(m, [me]);
       check(outcome === "draw", `tie: ${label} against a recorded run dealt ${src === "old" ? "before" : "with"} the rule is a draw, as it is live (${outcome})`);
       const facts = JSON.parse(q(`SELECT jsonb_agg(g->'extra' ? 'placeFact') FROM public.mm_matches, jsonb_array_elements(recorded_games->'games') g WHERE id = '${m.id}'`)) as boolean[];
@@ -652,7 +654,7 @@ async function matches(db: LocalDb): Promise<void> {
 
     // A recorded opponent: of two runs, a player is given the one on boards they have not met.
     q("DELETE FROM public.mm_runs");
-    const runs = [await begin(["maze", "tower", "tower"]), await begin(["tilegrid", "spotdiff", "spotdiff"])];
+    const runs = [await begin(["maze", "tubes", "tubes"]), await begin(["tilegrid", "spotdiff", "spotdiff"])];
     for (const r of runs) {
       for (const round of [1, 2, 3]) await playRound(r.room, round, [r.a, r.b], [[r.a, "", 60_000, 0], [r.b, "", 60_000, 0]]);
       await settle(r, [r.a, r.b]);
