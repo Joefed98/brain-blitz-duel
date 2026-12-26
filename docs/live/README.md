@@ -31,7 +31,7 @@ table, column or policy is added, so the two policies on `realtime.messages` cov
 
 ### The packet
 
-`src/lib/live/packet.ts` defines the packet: `{k, t, sc, rk, pr, gx, gy, m, f}`. These are the sender's seat, its
+`src/lib/live/packet.ts` defines the packet: `{k, t, sc, rk, pr, gx, gy, o, m, f}`. These are the sender's seat, its
 server-clock time, the live score (arcade only), the points held at risk (Charge & Bank only; the TV shows them), progress (0–1000), a ghost position, a moment code and the seat this
 finished player is following.
 
@@ -92,3 +92,8 @@ waits for it. The opener and the clock are injected, so the check drives it with
   - who may join and send on each topic, round by round;
   - that the existing room topics are unchanged.
 - **security-rooms-check** now counts every `.channel(` call in `src/`, whatever form its topic takes: four, all private. The wider pattern and the count of four were changed with Joe's approval, 30 Nov 2026.
+
+## The in-game event ticker (25 Dec 2026)
+
+What the other players are doing, in a strip of its own under the header: `docs/live/ticker.md`. It hears the packets the race feed
+keeps. The packet gained one optional field, `o: 1`: the sender's own stored result says the run ended early.
