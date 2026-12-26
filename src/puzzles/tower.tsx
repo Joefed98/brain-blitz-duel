@@ -1,3 +1,4 @@
+import { roomFor } from "@/lib/duel/longRound";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -91,7 +92,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
     () => replayTower(start, targetPeg, discs, moves),
     [start, targetPeg, discs, moves],
   );
-  const historyFull = moves.length >= TOWER_MOVE_MAX;
+  const historyFull = moves.length >= roomFor(TOWER_MOVE_MAX);
   const canEdit = !locked && !replay.solved && moves.length > 0;
   const solving = useSolveFx("tower", isTower && replay.solved);
   const par = isTower && usesDepth(puzzle) && puzzle.minMoves > 0 ? puzzle.minMoves : 0;

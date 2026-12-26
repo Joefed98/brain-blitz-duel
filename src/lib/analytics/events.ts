@@ -168,6 +168,10 @@ export const ANALYTICS_EVENTS = [
   // 20261211130500_analytics_arcade_early.sql): the server's, a room, practice, Daily, challenge or Score Attack arcade
   // run that arrived before its own play could have finished (game, mode, props.run_ms, played_ms, early_ms).
   "arcade_run_early",
+  // Practice without a clock (25 Dec 2026, src/lib/duel/noClock.server.ts, 20261226100000_analytics_no_clock.sql): the
+  // server's, one a no-clock round that was ended (game, completed: solved without the answer, duration, props.shown,
+  // props.level). Never a score, and never a game_started or game_finished.
+  "no_clock_played",
 ] as const;
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];
 

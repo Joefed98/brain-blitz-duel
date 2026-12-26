@@ -1,3 +1,4 @@
+import { inLongRound } from "@/lib/duel/longRound";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -250,7 +251,7 @@ export function PuzzleHelp({ type, open, onClose, level = null }: PuzzleHelpProp
         onClick={(event) => event.stopPropagation()}
       >
         <div data-help-header className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2">
-          <p className="min-w-0 flex-1 text-sm font-bold text-foreground">The clock keeps running while this is open.</p>
+          <p className="min-w-0 flex-1 text-sm font-bold text-foreground">{inLongRound() ? "No clock here. The times and scores below are for timed play." : "The clock keeps running while this is open."}</p>
           <button
             type="button"
             data-help-close

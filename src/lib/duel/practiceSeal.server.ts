@@ -79,7 +79,15 @@ export interface OpenedDeal {
   dealtAt: number | undefined;
   /** Authenticated challenge policy only. No change to the board or its gameplay stamps. */
   classicClockRev?: 1;
+  /** A no-clock deal (noClock.server.ts): graded by practiceNoClockEndFn alone, and never recorded. */
+  noClock?: true;
 }
+
+/** The sealed mark of a no-clock deal, in the half no phone can read or change. */
+export const NO_CLOCK_MARK = "__noClock";
+
+/** True for a sealed half dealt with no clock (any value but absent counts: a mark is never read as a timed deal). */
+export const isNoClockDeal = (raw: Record<string, unknown>): boolean => raw[NO_CLOCK_MARK] !== undefined;
 
 /** The phone's puzzle with every secret field of its type dropped (null for an unknown type). */
 export function publicHalf(puzzle: unknown): PuzzleData | null {
@@ -104,6 +112,8 @@ export async function openDeal(sealed: unknown, puzzle: unknown): Promise<Opened
     return null;
   }
   const { __example: example, __pack: pack, __hill: hill, __pub: digest, __dealtAt: at, __classicClockRev: clock, ...priv } = raw;
+  const noClock = isNoClockDeal(raw);
+  delete priv[NO_CLOCK_MARK];
   let pub = publicHalf(puzzle);
   // Early rev 7 packs sealed the line in the public digest. Only accept that exact
   // authenticated shape for those packs. New deals keep it in the sealed half.
@@ -113,7 +123,7 @@ export async function openDeal(sealed: unknown, puzzle: unknown): Promise<Opened
   if (!pub || priv["type"] !== pub.type) return null;
   if (typeof digest !== "string" || digest !== (await pubDigest(pub))) return null;
   const dealtAt = typeof at === "number" && Number.isFinite(at) ? at : undefined;
-  return { priv, pub, example, pack, hill, dealtAt, ...(clock === 1 ? { classicClockRev: 1 as const } : {}) };
+  return { priv, pub, example, pack, hill, dealtAt, ...(clock === 1 ? { classicClockRev: 1 as const } : {}), ...(noClock ? { noClock: true as const } : {}) };
 }
 
 /** A short digest naming one sealed deal, so a start token can't be carried over to another (practiceReceipt.ts). */

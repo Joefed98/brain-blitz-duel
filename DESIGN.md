@@ -45,6 +45,11 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    **The opening's named exception** (25 Dec 2026, Joe's icon E): the launch images and the opening's first moment lie on the
    app icon's black-to-navy gradient (`--jz-icon-navy-mid`, `--jz-icon-navy`), which fades to `--jz-bg` as the bolt charges,
    and its bolt takes the icon's gold (`--jz-icon-gold-1`, `-3`, `-5`). The `--jz-icon-*` tokens are for the icon and the opening only.
+   **The no-clock round's named exception** (25 Dec 2026, Joe's signed sheets, `docs/build-dec-2026/no-clock/README.md`): practice
+   with no clock is the one pale play screen. The press of "No clock" lets pale light spread from the silver button over the
+   page, and the header, the frame round the board, the sheets and their buttons stay pale from there to the end (the
+   `--jz-lights-*` tokens, the same in both themes), with "No clock, no score" always in the header, so it can never be taken
+   for a scored round. The board keeps its own colours. Nothing else may use those tokens. Under Reduce Motion nothing spreads.
    **The slate on the room screens** (24 Dec 2026, Joe): Rooms, the lobby, Match found, finished early and the TV stand
    on the results screens' slate and soft sheen (`.jz-results-bg`; ask for it with `PhoneShell results`, never copy it).
    Match found also lights each half of the page in its player's colour, meeting in cyan. Nothing else there glows.

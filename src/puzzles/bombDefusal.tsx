@@ -1,3 +1,4 @@
+import { inLongRound } from "@/lib/duel/longRound";
 import { bombLine } from "@/components/puzzles/attention/signedLines";
 import { FitText } from "@/components/app/FitText";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -72,6 +73,9 @@ interface PanelProps {
   /** The last action, keyed by step count, for the cut and press animations. */
   lastAction?: { action: BombAction; key: number } | null;
 }
+
+/** The display at rest: a no-clock round has no countdown to show. */
+export const NO_CLOCK_LED = "--:--";
 
 export function ledText(seconds: number): string {
   const s = Math.max(0, seconds);
@@ -516,7 +520,7 @@ function OlderStage({
             actions={actions}
             cut={cutWires}
             pressed={pressed}
-            time={ledText(ledSeconds)}
+            time={inLongRound() ? NO_CLOCK_LED : ledText(ledSeconds)}
             status={blown || blastAt !== null ? "dead" : defused || finale || caseWon ? "safe" : "live"}
             blastAt={blastAt}
             disabled={locked || submitted.current}

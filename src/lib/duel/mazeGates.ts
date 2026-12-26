@@ -11,6 +11,7 @@
  * the order they were made in; a step into a gate with no time, a later time than the receipt, an earlier time than the
  * step before, or a time the gate was shut, ends the trail there, as a wall does.
  */
+import { roomFor } from "./longRound";
 import { decodeMazeTrail, encodeMazeTrail } from "./depth/labyrinth";
 import { mazeKeysOf, mazeKeysWalk } from "./mazeKeys";
 import type { MazePuzzleData } from "./types";
@@ -77,7 +78,7 @@ export function splitGateTimes(answer: string): { trail: string; times: number[]
   const times = text
     .slice(at + 1)
     .split(",")
-    .slice(0, GATE_TIMES_MAX)
+    .slice(0, roomFor(GATE_TIMES_MAX))
     .map((v) => Number.parseInt(v, 10));
   return { trail: text.slice(0, at), times };
 }

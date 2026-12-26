@@ -3,6 +3,7 @@
  * dictionary and the board's word list never reach a device.
  */
 
+import { roomFor } from "./longRound";
 import { commonWords, isCommonPrefix, isWord } from "./dictionary.server";
 import type { Graded } from "./grade";
 import { scoreWordHunt, wordHuntFreeMissesOf, wordHuntMissKeptPct, WORDHUNT_MAX_MISSES, WORDHUNT_MISS_MARK, WORDHUNT_REV_MISSES } from "./scoring";
@@ -406,7 +407,7 @@ export function gradeWordHunt(
       .split("-")
       .map((value) => Number.parseInt(value, 10))
       .filter(Number.isFinite);
-  for (const entry of rawAnswer.slice(0, WORDHUNT_ANSWER_CAP).split(",")) {
+  for (const entry of rawAnswer.slice(0, roomFor(WORDHUNT_ANSWER_CAP)).split(",")) {
     // wordHuntRev 2: "!cells" is a trace the phone rejected; it is judged after every word (below).
     if (entry.startsWith(WORDHUNT_MISS_MARK)) {
       if (missPaths.length < WORDHUNT_MAX_MISSES) missPaths.push(cells(entry.slice(WORDHUNT_MISS_MARK.length)));

@@ -12,6 +12,7 @@
  *   - Reset or rearranging uncommitted steps costs nothing and is not in the log.
  * Shared by phone and server, pure.
  */
+import { roomFor } from "../longRound";
 import type { Level } from "@/lib/levels/levels";
 import { isCut, type BombAction, type BombSwitch, type WireColour } from "../bomb";
 import { parseBombClue, type BombClue } from "../bombClues";
@@ -219,7 +220,7 @@ export function encodeBombLog(log: BombLog): string {
 export function decodeBombLog(raw: string): BombLog {
   const parts = String(raw ?? "").split("!").map((p) => p.split(",").map((s) => s.trim()).filter((s) => STEP.test(s)).slice(0, 12));
   const draft = parts.pop() ?? [];
-  return { attempts: parts.slice(0, LOG_ATTEMPTS), draft };
+  return { attempts: parts.slice(0, roomFor(LOG_ATTEMPTS)), draft };
 }
 
 export interface BombReplay {

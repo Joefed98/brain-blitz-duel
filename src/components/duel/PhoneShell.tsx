@@ -106,6 +106,11 @@ interface PhoneShellProps {
    */
   still?: boolean;
   /**
+   * A no-clock practice round (practice/noClock): the live round on every layout in the phone's one column, never the
+   * computer's arena, so its pale header with "No clock, no score" is always on screen.
+   */
+  noClock?: boolean;
+  /**
    * One of the app shell's tab screens (Play, Practice's list, Tournaments, Profile; and the Shop with its switch on): the
    * bottom tab bar is drawn and the page leaves room for it. Never set on a room or game screen.
    */
@@ -170,7 +175,7 @@ const CONTROL = "button, a, input, textarea, select, [role='button']";
  * the score block, an empty slot (kept for live scores) and the game menu (GameMenu: sound, music, how to play) on the right. Puzzles add the goal line under it (GoalLine) and sit
  * on the tray; arcade worlds start directly under it.
  */
-export function GameLayout({ label, level, title, onHelp, progress, score, ping, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false, finishing = false }: {
+export function GameLayout({ label, level, title, onHelp, progress, score, ping, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false, finishing = false, header: ownHeader }: {
   /** The context after the category: "Practice", "Round 2 of 6", "Daily". */
   label: ReactNode;
   /**
@@ -209,6 +214,8 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   held?: boolean;
   /** The game's own finish or performance box is up (components/roundEnd/): at full brightness too. */
   finishing?: boolean;
+  /** A header of the screen's own in place of the live round's (a no-clock round's pale one, practice/noClock). */
+  header?: ReactNode;
 }) {
   const frame = useContext(GameFrameShell);
   const arcade = Boolean(frame?.arcade);
@@ -240,7 +247,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       {/* The puzzle frame (the game redesign's foundation, 14 Dec 2026; components/frame/PuzzleFrame.tsx): the one big
           figure's slot above the board, the board centred under it, the finish on the board. Phones and tablets; a
           computer's arena has the side panel instead. */}
-      <PuzzleFrameHost on={Boolean(frame && !arcade && type) && layoutMode !== "desktop" && !arenaMount.arena} type={type}>
+      <PuzzleFrameHost on={Boolean(frame && !arcade && type) && (ownHeader !== undefined || (layoutMode !== "desktop" && !arenaMount.arena))} type={type}>
       <div data-game-stage className={`game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col ${locked ? `pointer-events-none transition-opacity duration-200${held || finishing ? "" : " opacity-30"}` : ""}`} data-board-held={locked && (held || finishing) ? "" : undefined}>
         <ControlSchemeContext.Provider value={scheme}>
           <GameKeysOff.Provider value={scheme === "mouse" || scheme === "drag"}>
@@ -294,7 +301,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   // round); right, the gold score (or practice's best, or a room puzzle's place), a hairline and the 44 x 44 menu. One look for
   // every live phone header: the player's stored Bar / Ring / Chip now applies to the computer's side panel only.
   const motif = type && hasMotif(type) ? <GameMotif type={type} size={28} data-frame-motif="" /> : null;
-  const header = inArena ? null : (
+  const header = ownHeader !== undefined ? ownHeader : inArena ? null : (
     <div
       data-round-heading
       data-game-topbar
@@ -622,7 +629,7 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
 }
 
 /** Mobile-first column, centred on larger screens, with a little depth behind. */
-export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, tabs, skin, slate = false, backdrop, results = false, aside, railTab }: PhoneShellProps) {
+export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, noClock = false, tabs, skin, slate = false, backdrop, results = false, aside, railTab }: PhoneShellProps) {
   useRootSelectionLock(gameScreen && !still);
   // Page transitions (15 Nov 2026, the effects pass): a tab page, or a page pushed from one, fades in (opacity only, so
   // nothing moves); with the celebrations on and full effects only (useMomentEnter).
@@ -643,7 +650,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   useNavScroll(tabPage);
   // The arena (phase 2 step 4 pass 2): a live round on a computer or a sideways tablet; the header's timer, score and
   // menu move to one side panel (the room panel's top in a room), and the world fills the height.
-  const arena = useArenaLayout(layout, Boolean(gameScreen && play));
+  const arena = useArenaLayout(layout, Boolean(gameScreen && play && !noClock));
   // Full screen and hidden panels (P4, desktop size PR 1): the corner tools on the arena's live round; hidden panels
   // give the world the whole screen (lib/gameFrame/screenMode.ts).
   const panelsHiddenChoice = useArenaPanelsHidden();
@@ -763,6 +770,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       data-reveal-screen={reveal && gameScreen ? "" : undefined}
       data-still-screen={still ? "" : undefined}
       data-puzzle-play={framePlay && puzzleScreen ? "" : undefined}
+      data-no-clock-play={noClock ? "" : undefined}
       data-board-fill={framePlay && puzzleScreen && gameType && BOARD_FILL.has(gameType) ? "" : undefined}
       data-particle-shape={theme?.particleShape ?? "disc"}
       data-tab-screen={tabs && !gameScreen ? tabs : undefined}
