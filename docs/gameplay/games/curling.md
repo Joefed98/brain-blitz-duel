@@ -70,4 +70,4 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Trial** · **Ranked** · Priority  /  **Best fit** · Ranked  /  Alternating throws on shared ice.
 
-**Trial** · **Live.** Simultaneous hidden independent closest-to-centre opener, reveal together, retake ties, clear ice. Winner chooses order. Five stones each alternating on shared ice. The player going second has the final stone. Trial ten seconds to release. After settling, closest in the house wins, equal or empty draws.
+**Trial** · **Live.** Simultaneous hidden independent closest-to-centre opener, reveal together, retake ties, clear ice. Winner chooses order. Two ends of three stones each, alternating on shared ice; the other player goes first in the second end, so each has the last stone once (Joe, 24 December 2026; it was one end of five). Trial ten seconds to release. After settling, each end is counted as curling counts it. More points over the two wins, level draws.

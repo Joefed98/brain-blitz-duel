@@ -201,6 +201,7 @@ import { nearMiss } from "@/lib/duel/nearMiss";
 import { lookColumnsPresent, PLAYER_COLOURS, resolvePlayerLooks } from "@/lib/duel/playerLook";
 import { ghostQuietFrom, setRaceGhostQuietFrom, setRaceGhostSkins, startRaceGhosts } from "@/lib/duel/raceGhosts";
 import { liveDark } from "@/lib/live/finalRound";
+import { lookingOnDark } from "@/lib/live/lastRound";
 import type { GameLook } from "@/lib/arcade/skins/look";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { liveScoreMax } from "@/lib/live/packet";
@@ -214,6 +215,7 @@ import { heldChatLine, roundChatHeld, roundFinishedWatching, stillPlayingNames }
 import { LiveStandings } from "@/components/live/LiveStandings";
 import { ReactionTray } from "@/components/live/ReactionTray";
 import { ReactionFloats } from "@/components/live/ReactionFloat";
+import { usePhoneShow } from "@/lib/live/show/usePhoneShow";
 import { useWatchReactions } from "@/lib/live/useWatchReactions";
 import { whilePlayingLine } from "@/lib/live/watchReactions";
 import { podiumAwards } from "@/lib/duel/podiumAwards";
@@ -538,6 +540,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
         duel.phase === "reveal" ||
         duel.phase === "winner_reveal")
     );
+  usePhoneShow(me && me.status !== "left" ? duel : null, players, me?.player_slot ?? 0);
   const chat = useRoomChat(duel?.id ?? null, myKey, chatActive, players);
 
   // The final-round signal (lane B, PR 4; components/moments/lastRoundSignal.ts, `finalRoundActive()` / `<html data-final-round>`):
@@ -689,6 +692,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // Racing's ghost cars (display only, raceGhosts.ts): the room's broadcast channel, joined only while a Racing round
   // is on screen (intro to reveal); nothing from it reaches the sim, the log or the score.
   // The final round is dark (stage 3 PR 2, src/lib/live/finalRound.ts): no ghosts there, in any room.
+  // Whether nobody may look on in this round: the final one, unless a party room shows it (lastRound.ts).
+  const roundDark = !duel || lookingOnDark(duel, round, duel.round_count ?? TOTAL_ROUNDS, !!ratedMatchId);
   const ghostRound = duel?.status === "in_progress" && me && puzzle?.type === "racing" && (phase === "intro" || phase === "puzzle") && !liveDark(round, duel.round_count ?? TOTAL_ROUNDS) ? round : null;
   const ghostLook = me ? looks.get(mySlot) : undefined;
   useEffect(() => {
@@ -736,6 +741,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
           ghosts: liveGhostGame(puzzle.type) ? { snap: courseGhostOf(puzzle.type)!.snap } : null,
           // A race without ghosts (22 Dec 2026): its racers go on progress along the course.
           progress: courseProgressGame(puzzle.type),
+          dark: roundDark,
         }
       : null;
   useRaceFeed(raceInput);
@@ -747,15 +753,16 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     round,
     phaseStartMs: phaseStart,
     ratedMatchId: ratedMatchId ?? null,
-    dark: liveDark(round, duel?.round_count ?? TOTAL_ROUNDS),
+    dark: roundDark,
   });
   // Follow (stage 3 PR 8, src/lib/live/follow/): a round with the race feed, outside the final round, can be followed. While
   // this phone plays such a round its input log streams to whoever follows it (only while someone does); a finished player
   // taps a player still playing in the live standings to watch their screen.
-  const followable = raceInput !== null && !liveDark(round, raceInput.roundCount);
+  // A party room that shows its last round lets that be followed too (lastRound.ts).
+  const followable = raceInput !== null && !liveDark(round, raceInput.roundCount) || (raceInput !== null && !roundDark);
   useFollowStream(
     followable && raceInput && !myResult
-      ? { roomId: raceInput.roomId, round, roundCount: raceInput.roundCount, seat: mySlot, quietFromMs: raceInput.quietFromMs }
+      ? { roomId: raceInput.roomId, round, roundCount: raceInput.roundCount, seat: mySlot, quietFromMs: raceInput.quietFromMs, dark: roundDark }
       : null,
   );
   const [following, setFollowingSeat] = useState<{ round: number; seat: number } | null>(null);
@@ -2341,6 +2348,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
                         roomId={duel.id}
                         round={round}
                         roundCount={duel.round_count ?? TOTAL_ROUNDS}
+                        dark={roundDark}
                         puzzle={puzzle}
                         players={players}
                         mySlot={mySlot}

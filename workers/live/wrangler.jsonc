@@ -13,11 +13,12 @@
   "workers_dev": false,
   "preview_urls": false,
   "durable_objects": {
-    "bindings": [{ "name": "LIVE_ROOM", "class_name": "LiveRoomObject" }, { "name": "LIVE_FIELD_MATCH", "class_name": "LiveFieldMatch" }]
+    "bindings": [{ "name": "LIVE_ROOM", "class_name": "LiveRoomObject" }, { "name": "LIVE_FIELD_MATCH", "class_name": "LiveFieldMatch" }, { "name": "LIVE_CROWD_MATCH", "class_name": "LiveCrowdMatch" }, { "name": "LIVE_SHOW_ROOM", "class_name": "LiveShow" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveRoomObject"] }, { "tag": "v2", "new_sqlite_classes": ["LiveFieldMatch"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveRoomObject"] }, { "tag": "v2", "new_sqlite_classes": ["LiveFieldMatch"] }, { "tag": "v3", "new_sqlite_classes": ["LiveCrowdMatch"] }, { "tag": "v4", "new_sqlite_classes": ["LiveShow"] }],
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true, "persist": true, "head_sampling_rate": 1 } },
   // LIVE_HMAC_KEY is a secret (never here). APP_SETTLE_URL empty: settled runs are kept, nobody is told (it is
-  // https://joulz.uk/api/live/settle when the server goes up). LIVE_FIELD: live games, off until Joe turns them on.
-  "vars": { "APP_SETTLE_URL": "", "LIVE_FIELD": "off" }
+  // https://joulz.uk/api/live/settle when the server goes up). LIVE_FIELD: live games, off until Joe turns them on;
+  // LIVE_CROWD: a whole room's, the same; LIVE_SHOW: the show channel to a room's TV, the same.
+  "vars": { "APP_SETTLE_URL": "", "LIVE_FIELD": "off", "LIVE_CROWD": "off", "LIVE_SHOW": "off" }
 }

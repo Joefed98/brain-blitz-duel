@@ -19,6 +19,7 @@
  * "Add arcade" was Arcade (the 23 Sep migration turned those toggles into category lists).
  */
 import { ROOM_SETTINGS_PLUS_ONLY } from "@/config/betaConfig";
+import { encodeParty, partyRoomsOn, readParty, type PartySettings } from "@/lib/live/lastRound";
 import { isLevel, LEVEL_LABEL, NORMAL, type Level } from "@/lib/levels/levels";
 
 import { typesAlsoIn } from "./alsoIn";
@@ -70,6 +71,11 @@ export interface RoomSettings {
    * `format:` / `extra:` tokens after the level.
    */
   format?: RoomFormat;
+  /**
+   * A party room (24 Dec 2026; live/lastRound.ts), and whether its last round may be watched. Left out (and never stored) for
+   * every other room. Stored as `party:` tokens after the format.
+   */
+  party?: PartySettings;
 }
 
 export type PresetId = "mixed" | "puzzles" | "arcade";
@@ -162,11 +168,11 @@ export const GROUPS_TOKEN = "groups:2";
 
 /**
  * The stored form: picks, `rounds:N`, then `groups:2`, then `level:<level>` when the level isn't Normal, then the
- * format's tokens when it isn't Classic with no extras (roomFormats/format.ts).
+ * format's tokens when it isn't Classic with no extras (roomFormats/format.ts), then a party room's.
  */
 export function encodeRoomSettings(settings: RoomSettings): string[] {
   const level = settings.level && settings.level !== NORMAL ? [`${LEVEL_TOKEN}${settings.level}`] : [];
-  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...level, ...encodeFormat(settings.format)];
+  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...level, ...encodeFormat(settings.format), ...encodeParty(settings.party)];
 }
 
 /** Settings with their format: the same object for Classic with no extras (no field), else `format` set. */
@@ -177,6 +183,14 @@ export function withRoomFormat(settings: RoomSettings, format: RoomFormat | unde
     return rest;
   }
   return { ...settings, format };
+}
+
+/** Settings with their party choice: the same object for a room that isn't a party room (no field), else `party` set. */
+export function withParty(settings: RoomSettings, party: PartySettings | null | undefined): RoomSettings {
+  if (party) return { ...settings, party };
+  if (!("party" in settings)) return settings;
+  const { party: _p, ...rest } = settings;
+  return rest;
 }
 
 /** The room's format (Classic with no extras unless the settings carry another). */
@@ -253,9 +267,12 @@ export function readRoomSettings(stored: unknown): StoredSettings {
     const picks = storedPicks(values).filter((p) => pickTypes(p).length > 0);
     const settings = { picks: picks.length ? picks : [...DEFAULT_SETTINGS.picks], rounds };
     return {
-      settings: withRoomFormat(
-        withRoomLevel({ ...settings, rounds: clampRounds(settings.rounds, settings.picks) }, storedRoomLevel(values)),
-        readFormat(values),
+      settings: withParty(
+        withRoomFormat(
+          withRoomLevel({ ...settings, rounds: clampRounds(settings.rounds, settings.picks) }, storedRoomLevel(values)),
+          readFormat(values),
+        ),
+        readParty(values),
       ),
       legacy: false,
       categories: categoriesOfPicks(settings.picks),
@@ -281,7 +298,7 @@ export function clampRounds(rounds: number, picks: readonly RoomPick[]): number 
 export function validateRoomSettings(
   input: unknown,
 ): { ok: true; settings: RoomSettings } | { ok: false; message: string } {
-  const value = input as { picks?: unknown; rounds?: unknown; level?: unknown; format?: unknown } | null;
+  const value = input as { picks?: unknown; rounds?: unknown; level?: unknown; format?: unknown; party?: unknown } | null;
   if (!value || !Array.isArray(value.picks) || value.picks.length === 0)
     return { ok: false, message: "Pick at least one category." };
   if (
@@ -315,9 +332,15 @@ export function validateRoomSettings(
     const fits = checkFormat(format.format, rounds, eligibleCount(picks));
     if (!fits.ok) return fits;
   }
+  // A party room (optional: a phone that doesn't send it makes an ordinary room). Its last round is shown unless the host says not.
+  const party = value.party as { showLastRound?: unknown } | null | undefined;
+  if (party && !partyRoomsOn()) return { ok: false, message: "Party rooms aren’t available yet." };
   return {
     ok: true,
-    settings: withRoomFormat(withRoomLevel({ picks, rounds }, isLevel(value.level) ? value.level : NORMAL), format.format),
+    settings: withParty(
+      withRoomFormat(withRoomLevel({ picks, rounds }, isLevel(value.level) ? value.level : NORMAL), format.format),
+      party ? { showLastRound: party.showLastRound !== false } : undefined,
+    ),
   };
 }
 

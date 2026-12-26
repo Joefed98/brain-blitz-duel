@@ -90,6 +90,8 @@ export interface TvRoundScore {
   place: number;
   /** The place is shared ("=2"). */
   shared: boolean;
+  /** A race the room ran together: the final time, or how far they got ("11.24 s", "82 m"). */
+  mark?: string;
 }
 
 export interface TvView {
@@ -115,7 +117,7 @@ export interface TvView {
   standingsThrough: number;
   /** A position points room: the standings' totals are placing points (absent on a Total score room). */
   placings?: true;
-  /** The current round's scores, only once everyone may read them (the final round: from the winner reveal). */
+  /** The current round's scores, only once everyone may read them (the final round: from the winner reveal, or its results screen in a party room that shows it). */
   roundScores: TvRoundScore[] | null;
   /** The final round's results are held (its results screen, before the winner reveal). */
   finalHeld: boolean;

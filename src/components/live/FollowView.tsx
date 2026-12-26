@@ -30,6 +30,7 @@ export function FollowView({
   roomId,
   round,
   roundCount,
+  dark,
   puzzle,
   players,
   mySlot,
@@ -43,6 +44,8 @@ export function FollowView({
   roomId: string;
   round: number;
   roundCount: number;
+  /** Whether nobody may look on in this round (lastRound.ts); left out: the last round. */
+  dark?: boolean;
   puzzle: PuzzleData;
   players: readonly LiveStandingPlayer[];
   mySlot: number;
@@ -64,7 +67,7 @@ export function FollowView({
   const others = players.filter(
     (p) => p.player_slot !== mySlot && p.status !== "left" && p.submitted_round !== round,
   );
-  const { watch, heard } = useFollowWatch(roomId, round, roundCount, finished ? null : seat, puzzle);
+  const { watch, heard } = useFollowWatch(roomId, round, roundCount, finished ? null : seat, puzzle, dark);
   const look = gameLookOf?.(seat) ?? NO_LOOK;
   const drawer = useMemo(() => makePlaybackDrawer(puzzle, look), [puzzle, look]);
   const canvas = useRef<HTMLCanvasElement>(null);

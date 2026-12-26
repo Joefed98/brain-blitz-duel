@@ -34,7 +34,7 @@ const TICKS = Array.from({ length: 16 }, (_, i) => i);
  * The picture's names for the stored parts: a finish's, or the credit for the distance. The picture splits the hurdles from
  * the rhythm; the server stores the two as one figure, so they share a row.
  */
-const SPRINT_PARTS: PartWords = [["Finish", "Finish"], ["Speed", "Adjusted time"], ["Clean", "Hurdles and rhythm"], ["Progress", "Distance"]];
+const SPRINT_PARTS: PartWords = [["Finish", "Finish"], ["Speed", "Adjusted time"], ["Clean", "Hurdles and rhythm"], ["Finishing order", "Finishing order"], ["Progress", "Distance"]];
 
 /** The performance box: a flip board on the axle across the track. It arrives edge on and swings up to face you. */
 export function SprintBox() {

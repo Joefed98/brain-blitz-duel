@@ -32,7 +32,12 @@ export function partyRoomsOn(): boolean {
   return typeof stand === "boolean" ? stand : PARTY_ROOMS_ON;
 }
 
+/** Whether this room shows its last round: a party room whose host hasn't turned it off. `match`: as below. */
+export function lastRoundShown(room: { selected_categories: unknown }, match: boolean): boolean {
+  return !match && readParty(room.selected_categories)?.showLastRound === true;
+}
+
 /** Whether nobody may look on during this round. `match`: a rated or tournament room. */
 export function lookingOnDark(room: { selected_categories: unknown }, round: number, roundCount: number, match: boolean): boolean {
-  return liveDark(round, roundCount) && (match || !readParty(room.selected_categories)?.showLastRound);
+  return liveDark(round, roundCount) && !lastRoundShown(room, match);
 }

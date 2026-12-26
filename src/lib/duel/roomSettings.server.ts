@@ -10,6 +10,7 @@ import {
   readRoomSettings,
   roomSettingsUnlocked,
   validateRoomSettings,
+  withParty,
   withRoomFormat,
   type RoomSettings,
 } from "./roomSettings";
@@ -84,6 +85,7 @@ function isMissingScoringColumn(error: { code?: string; message?: string }): boo
  */
 export function rememberedSettings(previous: unknown): string[] {
   const settings = readRoomSettings(previous ?? null).settings;
-  // A format carries over only while formats are on (stage 9), so a room never inherits one the server would refuse.
-  return encodeRoomSettings(roomFormatsOn() ? settings : withRoomFormat(settings, undefined));
+  // A format carries over only while formats are on (stage 9), so a room never inherits one the server would refuse. A party
+  // room's choice never does: its host makes it each time.
+  return encodeRoomSettings(withParty(roomFormatsOn() ? settings : withRoomFormat(settings, undefined), undefined));
 }
