@@ -17,12 +17,12 @@ import {
   inkWorldH,
   inkWorldHFor,
   INK_REV_HILLS,
-  INK_REV_D6, INK_REV_RIBBON, INK_REV_FLEX, inkSkyWorld,
+  INK_REV_ANCHORS, INK_REV_D6, INK_REV_RIBBON, inkFlexRev, inkSkyWorld,
   INK_LEVEL_SETS,
   isInkDiff,
-  INK_LEVELS,
   type InkState,
 } from "@/lib/arcade/inkBridge";
+import { inkAnchorLiveFrom } from "@/lib/arcade/inkAnchors";
 import { encodeInkBridgeRun, replayInkBridgeRun } from "@/lib/duel/inkBridge";
 import { INKBRIDGE_TIME_MS, type InkBridgePuzzleData } from "@/lib/duel/types";
 import { inkRunClosed, drawInkRainbowExample, inkArenaScene, inkBridgeArtGameFor, inkSceneGround, inkShowsFinish, inkSunset, INK_ART_BG } from "@/lib/arcade/inkBridge.renderer";
@@ -57,7 +57,7 @@ function inkBirdsArt(rev?: number, level?: unknown) {
   if (!g) {
     const own = inkBridgeArtGameFor(rev, level);
     // inkRev 19: the round's own finish plays on the same canvas once the round is over.
-    g = rev !== INK_REV_FLEX ? own : { ...own, draw: (ctx, state, size) => {
+    g = !inkFlexRev(rev) ? own : { ...own, draw: (ctx, state, size) => {
       const end = state.ended ? roundEndNow("inkbridge") : null;
       if (!end) return own.draw(ctx, state, size);
       ctx.clearRect(0, 0, size.width, size.height);
@@ -155,7 +155,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     hintSeen.current = window.localStorage.getItem(LIVE_HINT_KEY) === "1";
   }, []);
   /** inkRev 19 on: the December 2026 look (inkRainbow.renderer.ts), which fills the slot on a phone. */
-  const bow = data?.inkRev === INK_REV_FLEX;
+  const bow = inkFlexRev(data?.inkRev);
   const fills = !useArenaMount().arena && bow;
   const roundEnd = useRoundEnd("inkbridge");
   const root = useRef<HTMLDivElement | null>(null);
@@ -170,18 +170,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       <ArcadeCanvasStage
         diagKey="inkbridge"
         label={gameDisplayName("inkbridge")}
-        background={data?.inkRev===INK_REV_RIBBON||data?.inkRev===INK_REV_FLEX?"transparent":INK_ART_BG}
+        background={data?.inkRev===INK_REV_RIBBON||bow?"transparent":INK_ART_BG}
         fitWorld
         fillSlot={fills}
         renderAtCanvasSize={bow}
         wholeSlot={fills}
         {...(bow && roundEnd ? { ambient: { region: "all" as const, draw: (ctx, view) => { const end = roundEndNow("inkbridge"); if (end) { bowFinishLight(ctx, view, end.outcome.result === "win", end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1); drawBoxDim(ctx, "inkbridge", performance.now()); } } } } : {})}
         scene={(ctx, view, state) => {
-          if (state.rev === INK_REV_FLEX) return bowSky(ctx, view);
+          if (inkFlexRev(state.rev)) return bowSky(ctx, view);
           inkArenaScene(ctx, view, inkSceneGround(state), inkWorldH(state), inkSunset(state));
           if (!inkSkyWorld(state.rev)) inkBridgeExtras(ctx, view);
         }}
-        sceneKey={(state) => state.rev === INK_REV_FLEX ? "bow" : inkSceneGround(state) + 10_000 * inkWorldH(state) + 10_000_000 * Math.round(inkSunset(state) * 9)}
+        sceneKey={(state) => inkFlexRev(state.rev) ? "bow" : inkSceneGround(state) + 10_000 * inkWorldH(state) + 10_000_000 * Math.round(inkSunset(state) * 9)}
         seed={data?.seed ?? 1}
         enabled={data !== null}
         locked={locked}
@@ -298,6 +298,8 @@ export function inkBridgeLine(r: { levels: number; total: number; score: number;
     (r.silverTotal ? ` · ${r.silver ?? 0} / ${r.silverTotal} silver${r.shamrock ? " · shamrock" : ""}` : "");
   if (r.levels >= r.total) return `All ${r.total} levels${stars}`;
   if (rev === undefined || rev < 3) return `Level ${r.levels}${stars}`;
+  // inkRev 20: six levels, each its own question, so no word fits a run of them.
+  if (rev === INK_REV_ANCHORS) return r.levels >= liveFrom ? `Stopped on level ${r.levels + 1} (live drawing)` : `Stopped on level ${r.levels + 1} of ${r.total}`;
   // Which kind of level the run stopped on, in plain words.
   const kind = r.levels >= liveFrom ? "live drawing" : r.levels < 4 ? "the pot stands still" : "the pot moves";
   return `Stopped on level ${r.levels + 1} (${kind})${stars}`;
@@ -319,6 +321,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 /** Stage 3: the first live level (0-based) of the stored puzzle's level (today's 8 on Normal and every older round). */
 function inkLiveFromOf(puzzle: InkBridgePuzzleData): number {
   const level = (puzzle as { level?: unknown }).level;
+  if (puzzle.inkRev === INK_REV_ANCHORS) return inkAnchorLiveFrom(isInkDiff(level) ? level : "normal");
   return (puzzle.inkRev === INK_REV_HILLS || puzzle.inkRev === INK_REV_D6 || inkSkyWorld(puzzle.inkRev)) && isInkDiff(level) ? INK_LEVEL_SETS[level].liveFrom : 8;
 }
 
@@ -339,10 +342,10 @@ export const inkBridgePuzzle: PuzzleDefinition = {
   generate: () => ({ type: "inkbridge", seed: 1, inkRev: INK_REV_HILLS }) satisfies InkBridgePuzzleData,
   check: () => false,
   revealHeading: "Your run",
-  // Won when all ten coins are potted; any other end is the clock (outcomes.data.ts).
+  // Won when every coin is potted (ten on inkRev 19, six from inkRev 20); any other end is the clock (outcomes.data.ts).
   roundEnd: arcadeRoundEnd<InkState>({
     // An older deal keeps the end it always had.
-    outcome: (state) => (state.rev !== INK_REV_FLEX ? null : state.levels >= INK_LEVELS ? { result: "win" } : { result: "loss", cause: "clock" }),
+    outcome: (state) => (!inkFlexRev(state.rev) ? null : state.levels >= state.list.length ? { result: "win" } : { result: "loss", cause: "clock" }),
     finishMs: BOW_FINISH_MS,
     line: potLine,
     Box: InkBridgeBox,

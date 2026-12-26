@@ -345,14 +345,14 @@ const balltrackWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Rainbow Bridge: the pot's width */
 
-/** inkRev 16's Normal: the pot 64 px wide (inkBridge.ts INK_BUCKET_W), the coin's 20 px diameter (inkRev 14's coin). */
+/** inkRev 20's Normal: the pot 64 px wide (inkAnchors.ts INK_ANCHOR_LEVELS), the coin's 20 px diameter. */
 const INK_NORMAL = { potW: 64 };
 const INK_COIN = 20;
 function InkbridgePicture({ level, size }: LeverPictureProps) {
   const potW = at("inkbridge", level, INK_NORMAL).potW as number;
   const H = heightOf(size);
-  // 110 px (Easy's widest) spans most of the width; every pot and the coin on that one scale.
-  const k = (W - 30) / 110;
+  // 88 px (Easy's, the widest) spans most of the width; every pot and the coin on that one scale.
+  const k = (W - 30) / 88;
   const w = potW * k;
   const x = (W - w) / 2;
   const y = H / 2;

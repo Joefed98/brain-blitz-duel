@@ -925,14 +925,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { mazes: 4, sizes: [13, 13, 15, 15], routes: [30, 32, 34, 36], pits: [3, 3, 4, 4], ice: [3, 3, 4, 4], twoMazes: [1, 2, 3, 4], plateMazes: [1, 2, 3, 4], keyMazes: [1, 2, 3, 4], parScale: 112 } },
     },
   },
-  // Rainbow Bridge: inkRev 19's levels (22 Dec 2026), a copy of INK_FLEX_LEVELS in src/lib/arcade/inkFlex.ts, which the sim
-  // reads (ink-flex-check proves the two agree); the courses themselves differ too: still pots and one or two birds on Easy,
-  // pots that move from level 5, 4 or 3, live drawing on levels 9-10, 8-10 or 7-10, and birds that sway on Expert.
+  // Rainbow Bridge: inkRev 20's levels (26 Dec 2026), a copy of INK_ANCHOR_LEVELS in src/lib/arcade/inkAnchors.ts, which the
+  // sim reads (ink-anchor-check proves the two agree); the courses themselves differ too: still pots on Easy, one that moves on
+  // level 5 of Normal and level 3 of Hard and Expert, live drawing from `liveFrom` (7: none), birds that sway on Expert.
   inkbridge: {
     levels: {
-      easy: { settings: { potW: 110, inkPct: 250, parPct: 140, speedFullLeftS: 40 } },
-      hard: { settings: { potW: 58, inkPct: 160, parPct: 118, speedFullLeftS: 35 } },
-      expert: { settings: { potW: 58, inkPct: 135, parPct: 112, speedFullLeftS: 30 } },
+      easy: { settings: { potW: 88, inkPct: 250, parPct: 140, speedFullLeftS: 30, liveFrom: 7 } },
+      hard: { settings: { potW: 58, inkPct: 160, parPct: 118, speedFullLeftS: 25, liveFrom: 5 } },
+      expert: { settings: { potW: 58, inkPct: 135, parPct: 112, speedFullLeftS: 22, liveFrom: 5 } },
     },
   },
   // Crazy Golf (golfRev 3, the Crazy Golf overhaul; docs/arcade-standard/minigolf.md "Levels"): each level's rules live

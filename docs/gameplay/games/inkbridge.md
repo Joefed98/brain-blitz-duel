@@ -10,6 +10,15 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Arcade · Strategy**  
 **Agreed** · 21 December 2026 · gameplay decision
 
+## Changed 26 December 2026 (`inkRev` 20)
+
+**Agreed** · A review with an outside critic found that ten drops over 120 seconds stretch the game. The direction Joe agreed: six
+contrasting anchor puzzles in 75 seconds. This replaces "ten levels in 120 seconds" and the scoring table below: coins
+potted 120 (20 each), ink efficiency 48 (8 each), completion speed 32 (all six only). Live levels: Normal 6, Hard and Expert 5
+and 6. The rest of this page stands. The six questions are in [arcade-standard/inkbridge.md](../../arcade-standard/inkbridge.md).
+
+**Trial** · Easy's pot is 88 px wide (110 before), so that level 4's line used twice can be told from any other line.
+
 ## Objective
 
 **Agreed** · Draw a route for a gold coin to roll, spring and land in the pot. Let players discover different ways to solve the same course. The revised design needs implementation and testing.

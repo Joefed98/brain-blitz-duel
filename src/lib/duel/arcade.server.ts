@@ -42,7 +42,8 @@ import { skylineDealSeedV15 } from "./skylineDealV15.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
 import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE, CROSS_REV_FAST, CROSS_REV_RETRO } from "@/lib/arcade/cross";
 import { crossLevelDealSeed } from "./crossLevelDeals.server";
-import { INK_REV_FLEX, INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
+import { INK_REV_ANCHORS, INK_REV_FLEX, INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
+import { inkAnchorSeed } from "@/lib/arcade/inkAnchors";
 import { inkBigDealSeed } from "./inkBigDeal.server";
 import { inkHillsDealSeed } from "./inkHillsDeal.server";
 import { inkLevelDealSeed } from "./inkLevelDeals.server";
@@ -141,6 +142,7 @@ import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfall6DealSeed } from "./blockfallDealV6.server";
 import { breaker16DealSeed } from "./breakerDealV16.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
+import { INKBRIDGE_ANCHORS_TIME_MS } from "./types";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, FP_RUN_TICKS } from "@/lib/arcade/flight10";
@@ -1018,6 +1020,10 @@ export function generateInkBridge(level?: string): InkBridgePuzzleData {
   if (!before && !dealPinned("d6PreLevels") && !dealPinned("strategyPreRedesign")) {
     // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026; docs/gameplay/games/inkbridge.md): every seed plays one of its level's
     // 120 proved deals (inkFlex.ts, scripts/ink-flex-courses.ts). inkPreFlex: inkRev 18 as rooms dealt it before.
+    // inkRev 20 (six anchor puzzles, 26 Dec 2026; inkAnchors.ts): 80 proved deals a level, one a seed, on a 75 s run.
+    // arcadePreB: inkRev 19 as rooms dealt it before.
+    if (!dealPinned("strategyPreVisual") && !dealPinned("inkPreFlex") && !dealPinned("arcadePreB"))
+      return { type: "inkbridge", seed: inkAnchorSeed(arcadeSeed()), inkRev: INK_REV_ANCHORS, timeLimitMs: INKBRIDGE_ANCHORS_TIME_MS };
     if (!dealPinned("strategyPreVisual") && !dealPinned("inkPreFlex")) return { type: "inkbridge", seed: arcadeSeed(), inkRev: INK_REV_FLEX };
     if (!dealPinned("strategyPreVisual"))
       return { type: "inkbridge", seed: strategySeed("inkbridge", level, arcadeSeed(), visualDeals), inkRev: INK_REV_RIBBON };

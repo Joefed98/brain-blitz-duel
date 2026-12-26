@@ -98,7 +98,8 @@ import { dualCheckpoint, dualGame } from "@/lib/arcade/dual";
 import { hoverCheckpoint, hoverGame, hoverGameFor, HOVER_REV } from "@/lib/arcade/hover";
 import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCHUP_REV, MATCHUP_REV2, MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
 import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
-import { INK_REV_FLEX } from "@/lib/arcade/inkBridge";
+import { INK_REV_ANCHORS, INK_REV_FLEX } from "@/lib/arcade/inkBridge";
+import { INK_ANCHOR_DEALS } from "@/lib/arcade/inkAnchors";
 import { tiltGameForLevel, TILT_REV_PLATES } from "@/lib/arcade/tilt";
 import { TILT_DEAL_PLATES } from "@/lib/duel/tiltDealPlates.server";
 import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
@@ -1827,6 +1828,8 @@ const GAMES: Game[] = [
       return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level);
     },
   })),
+  // Rainbow Bridge inkRev 20 (six anchor puzzles, 26 Dec 2026) at every level on its dealt seeds, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `inkbridge/anchors-${lv}`, game: inkBridgeGameFor(INK_REV_ANCHORS, lv), checkpoint: inkCheckpoint, mode: "events" as const, rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, INK_REV_ANCHORS, lv), seedFor: (n: number) => (n % INK_ANCHOR_DEALS) + 1 })),
 ];
 
 /** The same for orbitRev 21's course. */

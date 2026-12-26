@@ -24,7 +24,7 @@ import { CAVE_STD_SPEC, CV } from "../src/lib/arcade/flipCave";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
 import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
-import { INK_FLEX_LEVELS } from "../src/lib/arcade/inkFlex";
+import { INK_ANCHOR_LEVELS, INK_ANCHOR_LEVELS_N } from "../src/lib/arcade/inkAnchors";
 import { SWING_V17_STREAK_BLOCK } from "../src/lib/arcade/swing";
 import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
 import { MATCHUP_V16_GOALS_MAX, MATCHUP_V16_LEVELS, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX } from "../src/lib/arcade/matchup";
@@ -314,8 +314,9 @@ function expectations(): Record<string, Expect> {
     "bubble.chests": { say: [[6, of("bubble", "Treasure") || Number(/of the (\d+) chests/.exec(specPart("bubble", "Treasure")?.how ?? "")?.[1])]] },
     "bubble.every-shot-counts": { say: [[24, BUB_V16_LEVELS.hard.par]] },
     // Changed 22 Dec 2026 (routine consequence of inkRev 19): the speed part for the trick shots.
-    "inkbridge.pot-of-gold": { say: [[10, 10]] },
-    "inkbridge.quick-draw": { say: [[10, 10], [35, INK_FLEX_LEVELS.hard.speedFullLeftS]] },
+    // Changed 26 Dec 2026 (routine consequence of inkRev 20): six levels, and Hard's own seconds left.
+    "inkbridge.pot-of-gold": { say: [[6, INK_ANCHOR_LEVELS_N]] },
+    "inkbridge.quick-draw": { say: [[6, INK_ANCHOR_LEVELS_N], [25, INK_ANCHOR_LEVELS.hard.speedFullLeftS]] },
     "matchup.forward-planner": {},
     "matchup.goal-getter": { say: [[5, of("matchup", "Colour goals")]] },
     "matchup.treasure-hunter": { say: [[2, of("matchup", "Treasure")]] },

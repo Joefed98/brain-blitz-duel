@@ -3153,9 +3153,10 @@ export interface FlipPuzzleData {
   flipRev?: number;
 }
 
-/** Junction: a fixed 60-second run; Ink Bridge: 120 seconds. The round clock adds three of slack. */
+/** Junction: a fixed 60-second run; Ink Bridge: 120 seconds, 75 from inkRev 20. The round clock adds three of slack. */
 export const JUNCTION_TIME_MS = 63_000;
 export const INKBRIDGE_TIME_MS = 123_000;
+export const INKBRIDGE_ANCHORS_TIME_MS = 78_000;
 
 export interface JunctionPuzzleData {
   type: "junction";
@@ -3167,10 +3168,12 @@ export interface JunctionPuzzleData {
 
 export interface InkBridgePuzzleData {
   type: "inkbridge";
-  /** 2 = white birds, fewer on levels 6–10; 3 = Rainbow Bridge (moving pot, live levels); 4 = that plus optional gold stars; 5 = score bands; 6 = about 6.5% lower (Tuning C). Absent = original blocks. */
+  /** 2 = white birds, fewer on levels 6–10; 3 = Rainbow Bridge (moving pot, live levels); 4 = that plus optional gold stars; 5 = score bands; 6 = about 6.5% lower (Tuning C); 19 = flexible ink; 20 = six anchor puzzles in 75 s. Absent = original blocks. */
   inkRev?: number;
   /** Draws the drops and bucket moves — identical for everyone. */
   seed: number;
+  /** inkRev 20 on: the round's own clock (absent = INKBRIDGE_TIME_MS). */
+  timeLimitMs?: number;
 }
 
 /** Burst: a fixed 90-second run; the round clock adds three of slack. */

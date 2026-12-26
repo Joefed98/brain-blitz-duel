@@ -254,7 +254,7 @@ function InkSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeReve
   const par = frac(tile(reveal, "Within ink par"));
   return (
     <div className="srs-stack" data-strategy-summary="inkbridge">
-      <div className="srs-grid srs-grid-5" aria-label={`${levels} of ${all} levels`}>
+      <div className={`srs-grid ${all === 6 ? "srs-grid-6" : "srs-grid-5"}`} aria-label={`${levels} of ${all} levels`}>
         {Array.from({ length: all }, (_, i) => (
           <span key={i} className="srs-cell" data-done={i < levels ? "" : undefined}>
             <Piece name={coin} size={40} dim={i >= levels} />

@@ -19,7 +19,7 @@ import type { CanvasSize } from "./engine";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import { INK_FLEX, inkFlexGiveAt } from "./inkFlex";
 import {
-  INK_LEVELS, INK_LIVE_PRE_CAP, INK_RIBBON_BIRD_H, INK_RIBBON_BIRD_W, INK_RIBBON_COIN, INK_RIBBON_HALF, INK_RIBBON_SPOUT_Y, INK_SKY_H, INK_WORLD_W,
+  INK_LIVE_PRE_CAP, INK_RIBBON_BIRD_H, INK_RIBBON_BIRD_W, INK_RIBBON_COIN, INK_RIBBON_HALF, INK_RIBBON_SPOUT_Y, INK_SKY_H, INK_WORLD_W,
   inkBirdDx, inkBucketX, inkBudgetNow, inkLiveNow, inkNoDrawZone,
   type InkLevel, type InkSeg, type InkState,
 } from "./inkBridge";
@@ -605,9 +605,10 @@ function drawHud(c: Ctx, state: InkState, width: number, levels: number, now: nu
     c.roundRect(tx - 2.2, y - 3.2, 4.4, h + 6.4, 2.2);
     c.fill();
   }
-  // The ten levels, on the side the spout is not.
-  for (let i = 0; i < INK_LEVELS; i++) {
-    const dx = lvl.spoutX < INK_WORLD_W / 2 ? width - 22 - (INK_LEVELS - 1 - i) * 16 : 22 + i * 16, dy = y + h + 14;
+  // The levels, on the side the spout is not.
+  const count = state.list.length;
+  for (let i = 0; i < count; i++) {
+    const dx = lvl.spoutX < INK_WORLD_W / 2 ? width - 22 - (count - 1 - i) * 16 : 22 + i * 16, dy = y + h + 14;
     const lit = i < levels;
     if (lit) glow(c, dx, dy, 11 + 4 * shine, "#FFD24A", 0.6 + 0.4 * shine);
     c.fillStyle = lit ? vgrad(c, dy - 5, dy + 5, "#FFF3B0", "#FFC22E", "#EE930C") : "rgba(18,22,74,0.55)";
@@ -767,7 +768,7 @@ export function drawBowPlay(c: Ctx, state: InkState, size: CanvasSize): void {
   c.restore();
   if (hudInWorld()) drawHud(c, state, size.width, state.levels, state.ended ? -1 : state.level);
   else {
-    noteHud({ label: "Level", value: `${Math.min(state.level + 1, INK_LEVELS)} / ${INK_LEVELS}`, main: true });
+    noteHud({ label: "Level", value: `${Math.min(state.level + 1, state.list.length)} / ${state.list.length}`, main: true });
     const budget = inkBudgetNow(state);
     noteHud({ label: "Ink", value: `${Math.ceil((budget * FP - state.ink) / FP)} · par ${lvl.inkPar ?? budget}` });
   }
