@@ -620,9 +620,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Weathered | Reach the end of the storm. | Classic | Finish | `outlasted` = 1 |  | `storm.weathered` |
-| Silver lining | Collect all 20 gold cells. | Classic | Full set | `cells` ≥ 20 |  | `storm.silver-lining` |
-| Dry as a bone | Outlast the storm without a single hit. | Classic | Clean | `outlasted` = 1, `hits` = 0 | ● | `storm.dry-as-a-bone` |
+| Weathered | Outlast all three storms. | Classic | Finish | `outlasted` = 1 |  | `storm.weathered` |
+| Silver lining | Collect all 30 gold cells. | Classic | Full set | `cells` ≥ 30 |  | `storm.silver-lining` |
+| Dry as a bone | Outlast all three storms without a single hit. | Classic | Clean | `outlasted` = 1, `hits` = 0 | ● | `storm.dry-as-a-bone` |
 
 #### Charge & Bank (`chargebank`)
 

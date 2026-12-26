@@ -2062,7 +2062,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // The Storm (stormRev 1 and 2, Joulz, Dec 2026): the target log replayed on the stored seed at the stored level.
+    // The Storm (stormRev 1 to 3, Joulz, Dec 2026): the target log replayed on the stored seed at the stored level.
     case "storm": {
       const replayStart = performance.now();
       const run = replayStormRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.stormRev);
@@ -2075,6 +2075,7 @@ function gradeUnderRev(
         stormRev: puzzle.stormRev,
         survived: run.survived,
         outlasted: run.outlasted,
+        ...(run.storms !== undefined ? { storms: run.storms } : {}),
         hits: run.hits,
         cells: run.cells,
         closes: run.closes,

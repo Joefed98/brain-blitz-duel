@@ -449,10 +449,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("orbit", "Slingshot", "Pull all four slingshots.", "C", "fullset", false, all(f("slings", "gte", "@slingsTotal"), f("slingsTotal", "gte", 4))),
   ch("orbit", "Stargazer", "Fly into two black holes on Hard.", "H", "fullset", false, all(f("jumps", "gte", 2))),
 
-  // The Storm (24 Dec 2026): survived 140, gold cells 40, untouched 20.
-  ch("storm", "Weathered", "Reach the end of the storm.", "C", "finish", false, all(f("outlasted", "eq", 1))),
-  ch("storm", "Silver lining", "Collect all 20 gold cells.", "C", "fullset", false, all(f("cells", "gte", 20))),
-  ch("storm", "Dry as a bone", "Outlast the storm without a single hit.", "C", "clean", true, all(f("outlasted", "eq", 1), f("hits", "eq", 0))),
+  // The Storm (stormRev 3, 26 Dec 2026): survived 90 over three storms, gold cells 90, untouched 20.
+  ch("storm", "Weathered", "Outlast all three storms.", "C", "finish", false, all(f("outlasted", "eq", 1))),
+  ch("storm", "Silver lining", "Collect all 30 gold cells.", "C", "fullset", false, all(f("cells", "gte", 30))),
+  ch("storm", "Dry as a bone", "Outlast all three storms without a single hit.", "C", "clean", true, all(f("outlasted", "eq", 1), f("hits", "eq", 0))),
   // Charge & Bank (24 Dec 2026): energy secured 200.
   ch("chargebank", "Living dangerously", "Bank after the third warning light three times.", "C", "target", false, all(f("clutches", "gte", 3))),
   ch("chargebank", "Safe deposit", "Bank the whole target without losing a charge to a surge.", "C", "clean", false, all(f("banked", "gte", "@target"), f("target", "gte", 1), f("wipes", "eq", 0))),

@@ -2,7 +2,8 @@
  * How a round is placed in a room dealt from 24 Dec 2026 (`placeRev: 1` on every puzzle; docs/gameplay/platform-rules.md,
  * "Competition and endings"; Joe, 24 Dec 2026). Places only: no score, total or points table changes.
  *
- * - The Storm keeps its own order (roundRank.ts survivalRank): the longer survival, then the score, then a draw.
+ * - The Storm keeps its own order (roundRank.ts survivalRank): the longer survival, then the score, then a draw. From
+ *   stormRev 3 (three storms with a shared return, 26 Dec 2026) it is a scored round: the score, then the longer survival.
  * - A race (Hover, Apex, Downhill, Moon Climb, Orbit, Grappler, Vertigo, Hundred Metres): finishers first, the earlier
  *   verified finish ahead even on a lower score, equal times sharing the place; then the unfinished by their score,
  *   which in every race is their progress.

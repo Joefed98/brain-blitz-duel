@@ -1,4 +1,69 @@
-# The Storm (`storm`, `stormRev` 2), a Joulz game
+# The Storm (`storm`, `stormRev` 3), a Joulz game
+
+## stormRev 3 (26 Dec 2026): three storms
+
+Rooms, practice, rated play and the Daily deal **`stormRev 3`** (`STORM_REV_THREE`, `src/lib/arcade/storm.ts`). The outside
+review (`docs/design/roster-review-dec26/`, Joe's call: "split into three scored storms with a shared respawn every 30 s")
+found that survival paid 140 before a cell mattered, that the safe way faded into routine, and that an early loss left a
+player watching for much of the 90 s. stormRev 2 and 1 deal (`stormPreThree`, `joulzPreDec22`), replay and score exactly as they
+did. The spark, its speed, the cover after a hit, the threats' shapes and their warnings are untouched. The new values are in
+`STORM_THREE` (`stormLevels.ts`) and `STORM_THREE_*`.
+
+- **Three storms of 30 s.** Each has its own lead, in an order the seed picks: lightning (lanes and columns), rings (closing
+  rings and shockwaves) or walls (walls and sweeps). From 10 s in, the other kinds join. Each storm builds from calm to fierce,
+  and starts and ends stronger than the one before.
+- **The shared return.** Every storm has its own hits. The last one puts you out of that storm only: the spark is gone, and lasts
+  and collects nothing. On the storm's last tick (0:30 and 1:00, the same tick in every player's round) everyone out stands at the
+  start place with 1.3 s of cover, and everybody's hits are full, survivors' too. The arena is empty for the last 0.8 s of a storm
+  and the first 1.4 s of the next. Out of the third storm the run ends.
+- **Gold in the way.** Thirty cells, ten a storm: two in the calm, then eight on ground a strike is about to hit. A cell
+  comes with that strike's warning and burns as it lands: one alone, a pair, a fork (a pair in one place and a single in another
+  at the same moment) and a last pair in the fiercest part. The fork is the choice: a strong player links both, a careful one
+  picks.
+
+| Part | Max | How |
+|---|---|---|
+| Survived (core) | 90 | a straight line of ticks lasted, 30 for each storm |
+| Gold cells | 90 | 3 for each of the 30 dealt |
+| Untouched | 20 | outlast all three storms with no hit |
+
+| Level | Hits a storm | Strength at the start and end of each storm (0 the first rules' STORM 1, 1000 its STORM 5) | A strike cell lives at least |
+|---|---|---|---|
+| Easy | 3 | 0 to 450, 200 to 700, 400 to 1000 | 0.9 s |
+| Normal | 2 | 0 to 500, 250 to 750, 450 to 1000 | 0.9 s |
+| Hard | 2 | 100 to 600, 300 to 800, 500 to 1000 | 0.8 s |
+| Expert | 1 | 100 to 600, 300 to 800, 500 to 1000 | 0.7 s |
+
+- **Places** (`roundRank.ts`, `placeFact.server.ts`): there is no last player standing now, so a round places on the score, then
+  the longer time survived over the three storms, then a draw. stormRev 2's rounds still place on survival first.
+- **On screen:** three short bars between the lives and the players still in: the past storms full, this one filling, the next dim,
+  with its name ("Storm 2 of 3") under them for its first 1.8 s. Struck out, the spark breaks as at a loss while the storm goes on
+  behind it, and a gold ring at the start place closes over the seconds left. At the return the lives, the bar and one gold ring
+  light together. "N alive" counts who is in now, so it falls and fills again.
+- **The other sparks:** a spark that is out sends the mark that bursts it, and comes back on every screen with its next place. A
+  round never ends early while anyone can still come back: the run only ends out of the third storm, or at 90 s.
+- **The deal** (`scripts/storm-three-deal.ts`, `src/lib/duel/stormThreeDeal.server.ts`, 120 seeds a level): each proved by the
+  oracle to take all thirty cells untouched for exactly 200 through the server's replay. The oracle plays one storm at a time and
+  sees no threat before a person could react to it.
+- **Checks:** storm-three-check (storm-check keeps stormRev 1 and 2).
+
+Median scores of the simulated players (the first 14 dealt seeds a level; seconds lasted and gold cells in brackets), with
+stormRev 2's under them (12 seeds):
+
+| Level | Weak | Average | Good | Great | Near-perfect | Elite | Good, never for gold | Elite, never for gold | Left alone |
+|---|---|---|---|---|---|---|---|---|---|
+| Easy | 71 (41 s, 10) | 124 (64, 18) | 166 (85, 27) | 177 (90, 28) | 197 (90, 29) | 180 (90, 30) | 93 (90, 1) | 113 (90, 1) | 41 (41, 0) |
+| Normal | 47 (27, 7) | 70 (40, 11) | 127 (66, 20) | 142 (74, 22) | 177 (90, 29) | 177 (90, 29) | 77 (74, 1) | 110 (90, 0) | 26 (26, 0) |
+| Hard | 42 (24, 6) | 60 (34, 8) | 99 (56, 15) | 138 (72, 23) | 162 (84, 26) | 174 (90, 28) | 72 (68, 1) | 96 (90, 1) | 22 (22, 0) |
+| Expert | 16 (11, 2) | 26 (16, 4) | 54 (29, 9) | 72 (36, 12) | 134 (68, 23) | 138 (73, 22) | 45 (45, 0) | 85 (85, 1) | 13 (11, 0) |
+| stormRev 2: Easy | 51 | 59 | 92 | 126 | 180 | 180 | | | 32 |
+| stormRev 2: Normal | 34 | 41 | 78 | 80 | 132 | 180 | | | 19 |
+| stormRev 2: Hard | 25 | 43 | 60 | 59 | 141 | 180 | | | 16 |
+| stormRev 2: Expert | 14 | 27 | 25 | 55 | 62 | 108 | | | 10 |
+
+Hiding through all three storms is worth 110, and a little more when a cell happens to lie on the way. "Left alone" is one touch and
+then nothing; a phone never touched scores 0. Bands: `bun scripts/storm-bands.ts --rev=3 --seeds=14` (`--hide` for never for gold,
+`--skills=idle` for left alone).
 
 ## stormRev 2 (22 Dec 2026): last player standing
 

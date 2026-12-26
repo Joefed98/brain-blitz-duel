@@ -59,7 +59,7 @@ import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
 import { LANDING_LEVEL_SPECS } from "@/lib/arcade/landing";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { SNAP_LEVELS } from "@/lib/duel/snapLevels";
-import { STORM_LEVELS } from "@/lib/arcade/stormLevels";
+import { STORM_THREE } from "@/lib/arcade/stormLevels";
 import { CB2_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS_V2 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
@@ -742,8 +742,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   // blockfallRev 6 (22 Dec 2026): the gravity, the lock wait and the starting board, from its own table.
   blockfall: retroGameLevels(BLOCKFALL6_LEVELS),
-  // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): stormRev 1's levels, each dealt from its own proved deal.
-  storm: retroGameLevels(STORM_LEVELS),
+  // The Storm (stormRev 3, 26 Dec 2026; docs/arcade-standard/storm.md): the hits, the strength and the gold of its three storms, each level dealt from its own proved deal.
+  storm: retroGameLevels(STORM_THREE),
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 2's levels (22 Dec 2026), each from its own proved deal.
   chargebank: retroGameLevels(CB2_LEVELS),
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 2's levels (22 Dec 2026), each from its own proved deal.

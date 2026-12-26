@@ -1732,3 +1732,5 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **The next gameplay batch, Arcade A** (26 Dec 2026, from the outside review in `docs/design/roster-review-dec26/`): six games whose safe
   way of playing had become the best one. **Roofbound flipRev 17** (the paired gates; deal pin `flipPrePairs`, flip-pairs-check): a gold
   landing turns the gate behind it, 3 a clean gate and 4 a gold landing (120 and 80), twenty of twenty-four pay.
+  **The Storm stormRev 3** (three storms; deal pin `stormPreThree`, storm-three-check): 30 s each with its own lead and hits, a shared
+  return at 0:30 and 1:00, gold in the strikes' way; survived 90, gold 90, untouched 20, and places on the score, then survival.

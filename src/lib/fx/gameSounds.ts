@@ -96,7 +96,7 @@ import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { DH_FLAT_VX, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
-import { stormStage, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
+import { stormIsOut, stormStage, stormThreeOf, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
 import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
 import { ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, arBoardPoints } from "@/lib/arcade/ringer3";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
@@ -2684,7 +2684,7 @@ export function blockfallSounds(): GameSounds<BfState> {
  * The Storm (Joulz, 18 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/storm.md): a threat's warning
  * starting, a bolt, a lane pattern and a sweep striking, a closing ring closing, a close call, a gold cell, a hit (with a
  * haptic), the storm rising, and the run's end (struck down or outlasted). Every slot is silent until it has a file; the
- * library sound stands in.
+ * library sound stands in. stormRev 3: struck out of a storm sounds as struck down, and the rise is the shared return.
  */
 export function stormSounds(): GameSounds<StormState> {
   let prev: StormState | null = null;
@@ -2704,10 +2704,11 @@ export function stormSounds(): GameSounds<StormState> {
         if (state.closes > prev.closes) sfx("storm.close", "arc_pickup", 0.7, 1.2);
         if (state.cells > prev.cells) sfx("storm.cell", "arc_retro_coin", 0.75);
         if (state.hits > prev.hits && state.ended !== 2) {
-          sfx("storm.hit", "arc_lose_life", 0.85);
+          if (stormIsOut(state)) sfx("storm.struck", "arc_retro_explode", 0.9);
+          else sfx("storm.hit", "arc_lose_life", 0.85);
           feel("impact");
         }
-        if (stormStage(state.tick) > stormStage(prev.tick)) sfx("storm.rise", "arc_retro_note", 0.6, 1.25);
+        if (state.lived ? stormThreeOf(state.tick + 1) > stormThreeOf(prev.tick + 1) : stormStage(state.tick) > stormStage(prev.tick)) sfx("storm.rise", "arc_retro_note", 0.6, 1.25);
       }
       if (prev && state.ended !== 0 && prev.ended === 0) {
         if (state.ended === 2) {

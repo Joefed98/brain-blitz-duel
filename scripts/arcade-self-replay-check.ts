@@ -66,6 +66,7 @@ import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { stormGameFor, stormCheckpoint } from "@/lib/arcade/storm";
 import { encodeStormRun, replayStormRun } from "@/lib/duel/storm";
 import { STORM_DEALS } from "@/lib/duel/stormDeal.server";
+import { STORM_THREE_DEALS } from "@/lib/duel/stormThreeDeal.server";
 // Charge & Bank (Joulz, 18 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
 import { chargebankGameFor, cbCheckpoint } from "@/lib/arcade/chargebank";
 import { encodeChargebankRun, replayChargebankRun } from "@/lib/duel/chargebank";
@@ -1830,6 +1831,8 @@ const GAMES: Game[] = [
   })),
   // flipRev 17 (26 Dec 2026, the next gameplay batch): the paired gates, at every level on its proved deal.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flip/pairs-${level}`, game: flipGameFor(17, level), checkpoint: flipCheckpoint, mode: "events" as const, rate: 50, encode: encodeFlipRun, replay: (seed: number, raw: string) => replayFlipRun(seed, raw, 17, level), seedFor: (n: number) => FLIP_V17_DEAL[level][n % FLIP_V17_DEAL[level].length]! })),
+  // stormRev 3 (26 Dec 2026, the next gameplay batch): three storms with a shared return, at every level on its proved deal.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `storm/three-${level}`, game: stormGameFor(level, 3), checkpoint: stormCheckpoint, mode: "events" as const, rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, level, undefined, 3), seedFor: (n: number) => STORM_THREE_DEALS[level][n % STORM_THREE_DEALS[level].length]! })),
 ];
 
 /** The same for orbitRev 21's course. */

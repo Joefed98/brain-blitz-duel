@@ -196,7 +196,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pokersquares: "Make poker hands in every line; a bonus for each made hand. Up to {max}.",
     fivehands: "Make poker hands in five rows, then pick a bonus column. Up to {max}.",
     blockfall: "Clear rows: more at once pays more, and so do rows that fall into place. Up to {max}.",
-    storm: "Last as long as you can; bonuses for gold cells and no hits. Up to {max}.",
+    storm: "Lasting three storms pays half, the gold in them the other half. Up to {max}.",
     chargebank: "Energy secured, towards the run’s target. Up to {max}.",
     circuit: "Run the pulse through fresh wire; bonuses for your best streak and sparks kept. Up to {max}.",
     downhill: "150 for reaching the finish, the rest for your time. Up to {max}.",

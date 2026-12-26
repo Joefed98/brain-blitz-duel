@@ -66,7 +66,7 @@ import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_STD_SPEC } from "./cards/fiveHands";
 import { FH_REV_DRAFT, FH_STD_SPEC_V5 } from "./cards/fiveHandsDraft";
 import { BF_CASCADE_SPEC, BLOCKFALL_REV_CASCADE } from "./blockfall";
-import { STORM_REV_SURVIVAL, STORM_STD_SPEC_V2 } from "./storm";
+import { STORM_REV_THREE, STORM_STD_SPEC_V3 } from "./storm";
 import { BANK_REV_DEALT, CHARGEBANK_STD_SPEC_V2 } from "./chargebank2";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V2 } from "./circuit";
 import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
@@ -347,8 +347,8 @@ export const LIVE_BANDS = {
   // bastionRev 5 (D5's ladder, 23 Nov 2026): every level on rev 5, Normal bastionRev 4's Normal game with Weak spots full
   // at 27 hits (BT5_LEVELS); rooms deal Normal, whose spec this is.
   // bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): bastionRev 5's play and lines, one seeded 8 s window of double hit points.
-  // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): born on the arcade scoring standard at stormRev 1; stormRev 2 (22 Dec 2026) is the live one.
-  storm: { field: "stormRev", rev: STORM_REV_SURVIVAL, curve: stdCoreCurve(STORM_STD_SPEC_V2), std: STORM_STD_SPEC_V2, born: true },
+  // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): born on the arcade scoring standard at stormRev 1; stormRev 2 (22 Dec 2026), then stormRev 3 (26 Dec 2026, three storms), the live one.
+  storm: { field: "stormRev", rev: STORM_REV_THREE, curve: stdCoreCurve(STORM_STD_SPEC_V3), std: STORM_STD_SPEC_V3, born: true },
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): born on the arcade scoring standard at bankRev 1.
   // bankRev 2 (22 Dec 2026): one part, energy secured, on a straight line to 200 at each deal's own target.
   chargebank: { field: "bankRev", rev: BANK_REV_DEALT, curve: stdCoreCurve(CHARGEBANK_STD_SPEC_V2), std: CHARGEBANK_STD_SPEC_V2, born: true },
