@@ -6,7 +6,7 @@
  */
 import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, PlaneGeometry, RingGeometry, type Sprite, type SpriteMaterial } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { downhillBeat, downhillGatePassed, DH_BEAT, DH_LEAN_MAX, type DownhillState } from "@/lib/arcade/downhill";
+import { downhillBeat, downhillGateLit, DH_BEAT, DH_LEAN_MAX, type DownhillState } from "@/lib/arcade/downhill";
 import { downhillEnd, DOWNHILL3_FINISH_MS, mtnEndPlace, shadeRound } from "@/lib/arcade/downhill3End";
 import { downhillSplitShown } from "@/lib/arcade/downhillBest";
 import { dvHill, type DvHill } from "@/lib/arcade/downhillView";
@@ -215,7 +215,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     const pose = mtnFill(chase, size.height, H), cam = cameraMatrices(pose, W, H);
     this.host.setCamera(cam);
     const cheer = over ? (win ? smooth(0, 0.5, t) : 0) : smooth(this.finishS - 160, this.finishS - 40, s) * 0.5, hush = over && !win ? smooth(0.2, 1.4, t) : 0;
-    this.world.update(pose.eye as V3, s, home ? 1e6 : state.next, (i) => downhillGatePassed(state, i), now, cheer, hush);
+    this.world.update(pose.eye as V3, s, home ? 1e6 : state.next, (i) => downhillGateLit(state, i), now, cheer, hush);
     // Two splits at most, each on its own arch once its gate is behind him.
     this.world.splits.forEach((_, i) => this.world.say(i, downhillSplitShown(state, i)));
     aimSun(this.world.sun, [x, hill.y(s + 7), -(s + 7)]);

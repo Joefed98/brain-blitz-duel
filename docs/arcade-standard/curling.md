@@ -1,4 +1,4 @@
-# Curling (`curling`, `curlRev` 1, 2, 3, 4 and 5; shown as Curl Champ)
+# Curling (`curling`, `curlRev` 1 to 8; shown as Curl Champ)
 
 The Sports group (30 Oct 2026). Eight stones in 120 s, a broadcast view from behind the thrower down the whole sheet
 (real proportions, perspective) to the far house; a top-down inset of the house (top right) shows exactly where every
@@ -6,9 +6,31 @@ stone sits. Sim `src/lib/arcade/curling.ts` (1/4096 cm units), art `curling.rend
 plumbing `src/lib/duel/curling.ts` on the Sports kit.
 
 
+## Four stones (curlRev 8, 26 Dec 2026)
+
+Joe, after the outside review of every game: keep the game as it is and shorten it to four stones and about 80 seconds. Rooms deal
+curlRev 8 at every level; curlRev 7 and older rounds replay and score as before (`arcade-b-legacy-check`). The ice, the delivery,
+the brushing, the reds' places, the levels' aids and the final house are curlRev 7's: the same four throws leave the same sheet on
+the same tick (`arcade-b-check` plays 48 rounds on both). The figures are the `CURL8_*` constants in `src/lib/arcade/curling.ts`.
+
+- **Four stones.** Two reds stand in the house at the start and the red team throws once, after your 2nd stone (curlRev 6's rhythm:
+  after each pair but the last). Its path shows while you play that pair.
+- **70 s of the player's own time**, still through the red's turn and the slides out, so a round that uses all of it lasts about 80 s
+  (`pauseMs`, `timeLimitMs` 73 s with the usual 3 s of slack). curlRev 7 had 120 s, and up to about 140 s in all.
+- **Every stone counts**, up to 30 each on the same line (full on the button, nothing from the 8-foot's edge). There is no spare: best
+  six of eight let two bad stones go.
+- Proved deal: `src/lib/duel/curlingDealV8.server.ts` (`bun scripts/sports-gameplay-deal.ts curling --set=arcade-b`), from the plans in
+  `scripts/fixtures/curling-witness-v8.json` (`bun scripts/sports-gameplay-curling-plans.ts --rev=8`). Checks written for curlRev 7 pin
+  `arcadePreB`.
+
+| Part        | Max | How it pays                                             |
+| ----------- | --: | ------------------------------------------------------- |
+| Stones      | 120 | each of the four, 30 on the button                      |
+| Final house |  80 | 20 for each stone holding, up to four                   |
+
 ## Natural controls (curlRev 7, 23 Dec 2026)
 
-From `docs/gameplay/games/curling.md`. Rooms deal curlRev 7 at every level; curlRev 6 and older rounds replay and score as before
+From `docs/gameplay/games/curling.md`. Rooms dealt curlRev 7 at every level until curlRev 8; curlRev 6 and older rounds replay and score as before
 (`sports-2-controls-legacy-check`). curlRev 6's sheets, seeds, red team, levels, player's clock and scoring, thrown in one delivery.
 
 - **Log:** kind 4, the push-off: `a` how far the hero has slid out so far (cm, 0 when the finger lifts without a throw), `b` the

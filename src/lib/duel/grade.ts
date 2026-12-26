@@ -2288,7 +2288,7 @@ function gradeUnderRev(
     case "downhill": {
       const replayStart = performance.now();
       const run = replayDownhillRun(puzzle.seed, answer, puzzle.level ?? null, puzzle.downhillRev);
-      // downhillRev 2 (22 Dec 2026, the agreed gameplay) on: a race on the adjusted time (a second for each gate missed, two on downhillRev 3), which
+      // downhillRev 2 (22 Dec 2026, the agreed gameplay) on: a race on the adjusted time (a second for each gate missed, two on downhillRev 3 on), which
       // orders the players who finished; short of the finish the score is the way down.
       const race = puzzle.downhillRev >= 2;
       revealRun = run;
@@ -2311,6 +2311,7 @@ function gradeUnderRev(
         finished: run.finished,
         time: run.time,
         par: run.par,
+        ...(puzzle.downhillRev >= 4 ? { clean: run.clean } : {}),
         ...(race ? { missed: run.missed, raceTime: run.raceTime, splits: [...run.splits] } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
@@ -2722,7 +2723,7 @@ function gradeUnderRev(
         mahjongRev: puzzle.mahjongRev ?? 1,
         pairs: run.pairs,
         ...(mjLevel ? { level: mjLevel, hints: run.state.hints ?? 0, of: run.state.face.length / 2 } : {}),
-        // mahjongRev 6: no Shuffle; the bridges lifted of the deal's, and the undos.
+        // mahjongRev 6 and 7: no Shuffle; the bridges lifted of the deal's, and the undos.
         ...(run.state.bridges ? { of: run.state.face.length / 2, bridges: run.state.bridges.length, bridgesLifted: run.state.bridges.length - mahjongBridgesLeft(run.state), undos: run.state.undos ?? 0 } : { shuffles: run.shuffles }),
         misses: run.misses,
         cleared: run.cleared,
@@ -3341,8 +3342,8 @@ function gradeUnderRev(
         ...(run.cloudLevels ? { tricks: run.tricks, cloudLevels: run.cloudLevels, silver: run.silver, silverTotal: run.silverTotal, shamrock: run.shamrock } : {}),
         // inkRev 13: the clovers on offer (the potted ones are `shamrock`) and the levels potted within their ink par.
         ...(run.cloverTotal ? { cloverTotal: run.cloverTotal, parLevels: run.parLevels } : {}),
-        // inkRev 19 (flexible ink): no clovers; the levels potted within their ink par.
-        ...(run.state.flex ? { inkRev: 19, parLevels: run.parLevels } : {}),
+        // inkRev 19 and 20 (flexible ink): no clovers; the levels potted within their ink par.
+        ...(run.state.flex ? { inkRev: run.rev, parLevels: run.parLevels } : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,

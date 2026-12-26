@@ -9,7 +9,6 @@ export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, num
   cups: { easy: 74000, hard: 74000, expert: 74000 },
   fivehands: { easy: 123000, hard: 78000, expert: 63000 },
   flood: { expert: 75000 },
-  mahjong: { expert: 113000 },
   minesweeper: { expert: 108000 },
   nightshift: { easy: 123000, hard: 103000, expert: 93000 },
   nonogram: { easy: 90000, expert: 100000 },

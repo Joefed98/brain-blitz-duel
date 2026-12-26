@@ -1788,7 +1788,7 @@ Grouped by game or screen.
 | `junction.new-roads` | New roads' traffic (every 5): the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `junction.new-roads` | 250 | replay | `junction.new-roads` |
 | `inkbridge.level` | Level cleared: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `inkbridge.level` | 250 | replay | `inkbridge.level` |
 | `inkbridge.gold-star` | Coin through the gold star: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `inkbridge.gold-star` | 250 | replay | `inkbridge.gold-star` |
-| `inkbridge.all-levels` | All 10 levels: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `inkbridge.all-levels` | 250 | replay | `inkbridge.all-levels` |
+| `inkbridge.all-levels` | Every level cleared: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `inkbridge.all-levels` | 250 | replay | `inkbridge.all-levels` |
 | `inkbridge.trick-shot` | Trick shot off a bounce cloud: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `inkbridge.trick-shot` | 250 | replay | `inkbridge.trick-shot` |
 | `inkbridge.shamrock-moment` | Coin through the shamrock: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `inkbridge.shamrock-moment` | 250 | replay | `inkbridge.shamrock-moment` |
 | `slice.combo` | Combo multiplier: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `slice.combo` | 250 | replay | `slice.combo` |
@@ -3328,7 +3328,7 @@ Grouped by game or screen.
 | `homerun.umpBall` | Home Run: homerunRev 5: a pitch outside the zone left alone (ball one to three) [home-run-top-bins-elevenlabs.md] |  | 0–15 | recorded sound | `homerun.umpBall` | 600 | game event | `homerun.umpBall` |
 | `homerun.footsteps` | Home Run: homerunRev 5: a hit or fielder's choice, as the runners set off [home-run-top-bins-elevenlabs.md] |  | 0–25 | recorded sound | `homerun.footsteps` | 900 | game event | `homerun.footsteps` |
 | `homerun.aimThunk` | Home Run: homerunRev 5: the swipe's aim line drops onto the field as the swing starts [home-run-top-bins-elevenlabs.md] |  | 0–30 | recorded sound | `homerun.aimThunk` | 250 | UI tap | `homerun.aimThunk` |
-| `homerun.inningsEnd` | Home Run: homerunRev 5: the third out or the clock (the innings summary appears) [home-run-top-bins-elevenlabs.md] |  | 1 | recorded sound | `homerun.inningsEnd` | 2500 | game event | `homerun.inningsEnd` |
+| `homerun.inningsEnd` | Home Run: homerunRev 5: the third out or the clock (the innings summary appears); homerunRev 10: the bell of each innings [home-run-top-bins-elevenlabs.md] |  | 1 | recorded sound | `homerun.inningsEnd` | 2500 | game event | `homerun.inningsEnd` |
 | `music.homerun` | Home Run: music_homerun |  | loop | recorded sound | `music_homerun` | 52000 | music | `music_homerun` |
 
 ### Hover
@@ -3564,7 +3564,7 @@ Grouped by game or screen.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `inkbridge.goldStar` | The coin passes through the gold star (inkRev 4 only: rooms deal inkRev 7, so stored and practice rev-4 rounds) [arcade-effects.md] | A gold ring round the coin and a PERFECT pop | 0 (rev 4: 2–10) | recorded sound | `inkbridge.goldStar` | 400 | game event | `inkbridge.goldStar` |
-| `inkbridge.allLevels` | All 10 levels cleared [arcade-effects.md] | FULL CLEAR banner, confetti | 0–1 | recorded sound | `inkbridge.allLevels` | 1200 | game event | `inkbridge.allLevels` |
+| `inkbridge.allLevels` | Every level cleared (six on inkRev 20, ten before) [arcade-effects.md] | FULL CLEAR banner, confetti | 0–1 | recorded sound | `inkbridge.allLevels` | 1200 | game event | `inkbridge.allLevels` |
 | `inkbridge.release` | The coin is released [arcade-effects.md] | The coin drops and its gold trail starts | 10–20 | recorded sound | `inkbridge.release` | 200 | game event | `inkbridge.release` |
 | `inkbridge.fail` | A level fails off the bottom, stalled or by dropping again [arcade-effects.md] | The coin's ghost fades | 0–5 | recorded sound | `inkbridge.fail` | 300 | game event | `inkbridge.fail` |
 | `inkbridge.inkOut` | The pre-release ink cap is reached [arcade-effects.md] | The ink meter and pen tip pulse red | 0–5 | recorded sound | `inkbridge.inkOut` | 250 | game event | `inkbridge.inkOut` |

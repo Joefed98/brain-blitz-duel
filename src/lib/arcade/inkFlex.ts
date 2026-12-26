@@ -126,8 +126,10 @@ export function mirrorInkFlexSpec(l: InkFlexSpec): InkFlexSpec {
 
 /** A level as the sim plays it. `index` is 0-based. */
 export function inkFlexLevel(l: InkFlexSpec, name: InkFlexLevel, index: number): InkLevel {
-  const rules = INK_FLEX_LEVELS[name];
-  const live = index >= inkFlexLiveFrom(name);
+  return inkFlexBuild(l, INK_FLEX_LEVELS[name], index >= inkFlexLiveFrom(name), name === "easy" && index === 0);
+}
+/** A level from its spec, its difficulty's rules, whether it is live and whether it marks the bridge to draw. */
+export function inkFlexBuild(l: InkFlexSpec, rules: Pick<InkFlexRules, "potW" | "inkPct">, live: boolean, guide: boolean): InkLevel {
   return {
     worldH: ink.INK_SKY_H,
     gravity: live ? ink.INK_TALL_LIVE_GRAVITY : ink.INK_TALL_GRAVITY,
@@ -144,7 +146,7 @@ export function inkFlexLevel(l: InkFlexSpec, name: InkFlexLevel, index: number):
     ink: Math.trunc((l.par * rules.inkPct) / 100),
     anchors: l.anchors,
     // Easy's first level marks the bridge to draw between its two anchors.
-    ...(name === "easy" && index === 0 ? { guide: 1 } : {}),
+    ...(guide ? { guide: 1 } : {}),
     ref: [],
     refT0: 0,
   };
@@ -353,8 +355,8 @@ export interface InkFlexState {
 }
 const NO_HOLDS: InkHolds = { a: [], b: [], pins: [] };
 
-function initFlex(seed: number, name: InkFlexLevel): InkState {
-  const list = inkFlexCourse(name, inkFlexDeal(seed));
+/** A fresh run of a stamp of the flexible ink on its levels. */
+export function inkFlexInit(seed: number, name: InkFlexLevel, rev: number, list: InkLevel[]): InkState {
   return {
     tick: 0,
     rng: seed | 0,
@@ -377,7 +379,7 @@ function initFlex(seed: number, name: InkFlexLevel): InkState {
     flashKind: 0,
     flashTick: -100,
     failedBall: null,
-    rev: ink.INK_REV_FLEX,
+    rev,
     draftSegs: [],
     draftStrokeStarts: [],
     draftPenX: 0,
@@ -518,7 +520,7 @@ function settle(s: InkState, result: number, tick: number): void {
   s.lastInk = Math.trunc((used + FP - 1) / FP);
   s.levels += 1;
   s.flashKind = 1;
-  if (s.levels >= ink.INK_LEVELS) {
+  if (s.levels >= s.list.length) {
     s.dropping = 0;
     s.bend = null;
     s.ended = 1;
@@ -529,18 +531,19 @@ function settle(s: InkState, result: number, tick: number): void {
   fresh(s);
 }
 
-function stepFlex(state: InkState, input: ArcadeInputEvent | null): InkState {
+/** One tick of a run on the flexible ink. The stamp gives its clock and its live levels; the rest is the same on all of them. */
+export function inkFlexStep(state: InkState, input: ArcadeInputEvent | null, runTicks: number, liveFrom: number): InkState {
   if (state.ended) return state;
   const tick = state.tick + 1;
   const s: InkState = { ...state, tick, ball: { ...state.ball }, segs: [...state.segs], strokeStarts: [...state.strokeStarts], positions: [...state.positions] };
-  const live = s.level >= inkFlexLiveFrom(s.flex!);
+  const live = s.level >= liveFrom;
   if (input) takeInput(s, input, live);
   if (s.segs.length !== state.segs.length) s.holds = inkFlexHolds(s.segs, s.strokeStarts, s.list[s.level]!.anchors ?? []);
   if (s.dropping) {
     const result = input?.k === ink.INK_INPUT_DROP_AGAIN ? 2 : ink.inkSized(s.list[s.level]!, () => dropTick(s, tick));
     if (result) settle(s, result, tick);
   }
-  if (tick >= ink.INK_RUN_TICKS && !s.ended) {
+  if (tick >= runTicks && !s.ended) {
     // The buzzer: a drop under way is played out, with no more ink and no more tries.
     if (s.dropping) {
       let result = 0;
@@ -595,8 +598,8 @@ export function inkFlexGame(level?: unknown): ArcadeGame<InkState, ArcadeInputEv
   if (!game) {
     game = {
       ...ink.inkBridgeGame,
-      init: (seed) => initFlex(seed, name),
-      step: bandStep(stepFlex),
+      init: (seed) => inkFlexInit(seed, name, ink.INK_REV_FLEX, inkFlexCourse(name, inkFlexDeal(seed))),
+      step: bandStep((s: InkState, e: ArcadeInputEvent | null) => inkFlexStep(s, e, ink.INK_RUN_TICKS, inkFlexLiveFrom(name))),
       score: (state) => stdScore(inkFlexParts(state), Boolean(state.acted)),
       inputRanges: ink.INK_FLEX_INPUT_RANGES,
     };

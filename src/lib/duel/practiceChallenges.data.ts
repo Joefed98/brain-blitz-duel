@@ -570,11 +570,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("pool", "Behind the eight", "Pot the black.", "C", "finish", false, all({ c: "since", path: "poolRev", from: 8, then: full("Black", 30), before: full("Black", 10) }), "pool.black"),
   ch("pool", "Clean break", "Pot the black without a foul.", "C", "clean", false, all({ c: "since", path: "poolRev", from: 8, then: full("Black", 30), before: full("Black", 10) }, f("fouls", "eq", 0))),
   ch("pool", "Run out", "Pot a ball straight after another, six times.", "C", "streak", false, all({ c: "since", path: "poolRev", from: 8, then: f("follows", "gte", 6), before: full("Pots in a row", 30) }), "pool.streak"),
-  // Curl Champ (curling; curlRev 6, 22 Dec 2026): stones 120 + final house 80. The three kept ids carry the live stamp's
+  // Curl Champ (curling; curlRev 6, 22 Dec 2026): stones 120 + final house 80 (curlRev 8, 26 Dec 2026: four stones, not eight). The three kept ids carry the live stamp's
   // challenges in their places, so a player's stored completions stay on the same three slots.
   ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, all(f("holding", "eq", 1)), "curling.shot-stone"),
   ch("curling", "House party", "Finish with four stones nearer than every red.", "C", "maxout", false, part("Final house", 80), "curling.house-clearance"),
-  ch("curling", "Red ring circus", "Stop all eight stones in the red ring.", "C", "fullset", true, all(f("inFourFoot", "eq", 8)), "curling.red-ring-circus"),
+  ch("curling", "Red ring circus", "Stop all four stones in the red ring.", "C", "fullset", true, all({ c: "since", path: "curlRev", from: 8, then: f("inFourFoot", "eq", 4), before: f("inFourFoot", "eq", 8) }), "curling.red-ring-circus"),
   // Home Run (homerun, homerunRev 7 since 18 Dec 2026, comebacks build 2): runs 100 + home runs 30 + gap hits 30 + good
   // eye 20 + perfect contact 20. "Perfect ten" (rev 5's perfect streak, gone on rev 7) became "Gap finder".
   // homerunRev 8 (22 Dec 2026): those three no longer score, so the same goals read the counts stored with the run; an
@@ -597,9 +597,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("racing", "Two hundred club", "Average 200 km/h.", "C", "speed", false, all({ c: "since", path: "racingRev", from: 4, then: f("pace10", "gte", 2000), before: line("Pace", "gte", 110) })),
   ch("racing", "Grand slam", "Drive all eight sectors clean on Expert.", "E", "clean", false, all({ c: "since", path: "racingRev", from: 5, then: f("clean", "gte", 8), before: full("Clean sectors", 40) })),
 
-  // Downhill (24 Dec 2026): course 150, time 50.
+  // Downhill (24 Dec 2026): course 150, time 50; downhillRev 4 (26 Dec 2026): course 100, clean gates 60, time 40.
   ch("downhill", "Between the poles", "Reach the finish without missing a gate.", "C", "clean", false, all(f("finished", "eq", 1), f("missed", "eq", 0))),
-  ch("downhill", "Racing line", "Finish at par time or faster.", "C", "speed", false, part("Time", 50)),
+  ch("downhill", "Racing line", "Finish at par time or faster.", "C", "speed", false, all({ c: "since", path: "downhillRev", from: 4, then: full("Time", 40), before: full("Time", 50) })),
   ch("downhill", "Black run", "Reach the finish on Expert.", "E", "finish", true, all(f("finished", "eq", 1))),
   // Slipstream (24 Dec 2026): race 150, finish time 50.
   ch("slipstream", "Off the front", "Finish ahead of all five rivals.", "C", "finish", false, all(f("finished", "eq", 1), f("beaten", "gte", "@rivals"))),
@@ -652,10 +652,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bubble", "Reef raider", "Clear the whole reef.", "C", "finish", false, all(full("Bubbles cleared", 120)), "bubble.clear"),
   ch("bubble", "Treasure chest", "Drop all six chests.", "C", "fullset", false, all(full("Treasure", 60)), "bubble.chests"),
   ch("bubble", "Every shot counts", "Clear the reef in 24 shots on Hard.", "H", "maxout", false, all(full("Shots", 20))),
-  // Rainbow Bridge (inkbridge): coins potted 120 + ink efficiency 50 + completion speed 30 (inkRev 19, 22 Dec 2026).
-  ch("inkbridge", "Pot of gold", "Pot all ten coins.", "C", "finish", false, all(full("Coins potted", 120))),
-  ch("inkbridge", "Ink saver", "Finish every level within ink par.", "C", "par", false, all(full("Ink efficiency", 50))),
-  ch("inkbridge", "Quick draw", "Pot all ten coins on Hard with 35 seconds left.", "H", "maxout", false, all(full("Completion speed", 30))),
+  // Rainbow Bridge (inkbridge): coins potted 120 + ink efficiency 48 + completion speed 32 (inkRev 20, 26 Dec 2026).
+  ch("inkbridge", "Pot of gold", "Pot all six coins.", "C", "finish", false, all(full("Coins potted", 120))),
+  ch("inkbridge", "Ink saver", "Finish every level within ink par.", "C", "par", false, all(full("Ink efficiency", 48))),
+  ch("inkbridge", "Quick draw", "Pot all six coins on Hard with 25 seconds left.", "H", "maxout", false, all(full("Completion speed", 32))),
   // Gemstone (matchup): goals 65 + treasure 65 + gems 40 + refills 30 (matchupRev 16, 22 Dec 2026).
   ch("matchup", "Forward planner", "Earn every refill point.", "C", "maxout", false, all(full("Refills", 30))),
   ch("matchup", "Goal getter", "Meet five colour goals.", "C", "fullset", false, all(full("Colour goals", 65))),

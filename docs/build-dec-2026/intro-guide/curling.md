@@ -1,6 +1,6 @@
 # Curl Champ (`curling`)
 
-Sports · 120 s clock · Easy, Normal, Hard, Expert · written for `curlRev` 7 and the signed December look
+Sports · 70 s clock of your own (about 80 s in all) · Easy, Normal, Hard, Expert · written for `curlRev` 8 and the signed December look
 
 ## 1. How to play
 
@@ -19,7 +19,7 @@ Sports · 120 s clock · Easy, Normal, Hard, Expert · written for `curlRev` 7 a
 - The red ribbon shows where the next red will go. Block its path or knock reds out.
 - Finish with four stones nearer the centre than every red.
 
-**Scoring:** Stones up to 120: your best six, up to 20 each for how near the centre they stop. Final house up to 80: 20 for each stone nearer than every red, up to four.
+**Scoring** (curlRev 8, 26 December 2026)**:** Stones up to 120: your four, up to 30 each for how near the centre they stop. Final house up to 80: 20 for each stone nearer than every red, up to four.
 
 **Levels**
 - Easy: reds stop further from the centre, and dots show your stone's whole path.

@@ -13,7 +13,7 @@ import { bastionSpecFor, BASTION_REV_VALLEY, VALLEY } from "@/lib/arcade/bastion
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
 import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
-import { MAHJONG_REV_BRIDGES } from "@/lib/arcade/mahjong";
+import { mahjongBridged } from "@/lib/arcade/mahjong";
 import { FC_REV_COSTS, FC_V8_TABLE, fcPlayLevelOf } from "@/lib/arcade/cards/freecell";
 import { CV } from "@/lib/arcade/flipCave";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
@@ -1558,12 +1558,12 @@ const alleyRollSummary: SummaryBuilder = (result) => {
 const downhillSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const secs = (ticks: number) => `${(Math.floor(ticks / 6) / 10).toFixed(1)} s`;
-  // downhillRev 2 (22 Dec 2026): the adjusted time, and how many gates it carries a second for (two each on downhillRev 3).
+  // downhillRev 2 (22 Dec 2026): the adjusted time, and how many gates it carries a second for (two each on downhillRev 3 on).
   if (n("downhillRev") >= 2) {
     const missed = n("missed");
     return {
-      summary: result.extra?.["finished"] ? `Down in ${secs(n("raceTime"))} (par ${secs(n("par"))})` : `Course ${n("part_core")} of 150, out of time`,
-      detail: [missed === 0 ? "No gate missed" : `${missed} gate${missed === 1 ? "" : "s"} missed${result.extra?.["finished"] ? `, ${missed * (n("downhillRev") >= 3 ? 2 : 1)} s added` : ""}`, ...(n("poles") > 0 ? [`${n("poles")} pole${n("poles") === 1 ? "" : "s"} hit`] : [])],
+      summary: result.extra?.["finished"] ? `Down in ${secs(n("raceTime"))} (par ${secs(n("par"))})` : `Course ${n("part_core")} of ${n("downhillRev") >= 4 ? 100 : 150}, out of time`,
+      detail: [...(n("downhillRev") >= 4 ? [`${n("clean")} of ${n("gatesDealt")} gates clean`] : []), missed === 0 ? "No gate missed" : `${missed} gate${missed === 1 ? "" : "s"} missed${result.extra?.["finished"] ? `, ${missed * (n("downhillRev") >= 3 ? 2 : 1)} s added` : ""}`, ...(n("poles") > 0 ? [`${n("poles")} pole${n("poles") === 1 ? "" : "s"} hit`] : [])],
     };
   }
   return {
@@ -1758,7 +1758,7 @@ const minesweeperSummary: SummaryBuilder = (result) => {
 
 const mahjongSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
-  if (n("mahjongRev") === MAHJONG_REV_BRIDGES)
+  if (mahjongBridged(n("mahjongRev")))
     return {
       summary: `${n("pairs")} of ${n("of")} pairs${result.extra?.["cleared"] === true ? ", cleared" : ""}`,
       detail: [

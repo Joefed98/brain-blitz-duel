@@ -80,7 +80,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
     const shots = (JSON.parse(readFileSync(POOL_WITNESS_V8, "utf8"))[`${l}:${s}`] as number[][]).map(([a, b, c, d]) => ({ a: a!, b: b!, c: c!, d: d! }));
     return { events: ofRaw(playV8(s, shots, l).raw) };
   },
-  homerun: async (_p, l, s) => ({ events: full((await import("../../homerun-v9-oracle")).oracleRunV9(s, l).events) }),
+  homerun: async (_p, l, s) => ({ events: full((await import("../../homerun-v10-oracle")).oracleRunV10(s, l).events) }),
   racing: async (p, _l, s) => ({ events: full((await import("../../racing-oracle")).oracleRun(s, 6, p.racingLevel ?? null)) }),
   slipstream: async (_p, l, s) => {
     const { planOf, readWitness } = await import("../../slipstream-witness-v2");
@@ -117,11 +117,9 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   bubble: (_p, l, s) => bank("../../coral-roots-deal", "CORAL_BANK", l, s),
   outpost: (_p, l, s) => bank("../../outpost-crossing-deal", "OUTPOST_CROSSING_BANK", l, s),
   inkbridge: async (_p, l, s) => {
-    const { inkFlexDeal } = await import("../../../src/lib/arcade/inkFlex");
-    const { play, readFlexWitnesses, witnessLevels } = await import("../../ink-flex-courses");
-    const deal = inkFlexDeal(s);
-    const own = (readFlexWitnesses() as any)[l][deal >> 1]!;
-    return { events: full(decodeInputEvents((play as any)(l, witnessLevels(own, (deal & 1) as never), own.go[deal & 1])!.log)) };
+    const { inkAnchorDeal } = await import("../../../src/lib/arcade/inkAnchors");
+    const { anchorWitnessEvents } = await import("../../ink-anchor-courses");
+    return { events: full(anchorWitnessEvents(l, inkAnchorDeal(s))) };
   },
   circuit: async (_p, l, s) => ({ events: full((await import("../../circuit2-lib")).pacedEvents(s, l)) }),
 };

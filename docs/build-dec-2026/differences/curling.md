@@ -45,7 +45,7 @@ Most visible first.
 ## Performance box
 
 11. **The score is in Archivo**, not the signed serif (one font, DESIGN.md).
-12. ~~The part names are the stored ones.~~ Closed: "Best six" and "In the house", as signed. They are the same two stored parts.
+12. ~~The part names are the stored ones.~~ Closed: "Best six" and "In the house", as signed. They are the same two stored parts. (Since `curlRev` 8, 26 Dec 2026, the first reads "All four": every stone pays.)
 13. ~~The result line is the answer reveal's own.~~ Closed as far as the server's stored results go: "Time ran out before
     release", and "Red held the button" when a red is left nearest it, as signed. The outdrawn sheet's own round ended with
     the player's stone nearest, so it keeps the reveal's line, as a win does: whether the last stone

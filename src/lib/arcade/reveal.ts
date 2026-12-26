@@ -24,8 +24,9 @@ import { bandLines } from "./scoreBands";
 import { stdLines } from "./arcadeStandard";
 import { psCoreFullFor } from "./cards/pokerSquares";
 import { fhCoreFullFor } from "./cards/fiveHands";
+import { curlStonesFor } from "./curling";
 import { SUMMIT_SECONDS, summitLevelOf, TP_REV_PARK } from "./cards/tripeaks";
-import { MAHJONG_REV_BRIDGES } from "./mahjong";
+import { mahjongBridged } from "./mahjong";
 import { fcCardsFor, fcCoreUnitsFor, FC_REV_COSTS, FC_V8_HOME_MAX, FC_V8_TABLE, fcPlayLevelOf } from "./cards/freecell";
 import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS, NINJA_SCROLLS } from "./ricochetNinja";
 import { MG_CORE_FULL } from "./cards/muggins";
@@ -152,7 +153,7 @@ function sportsBuilder(axisLabel: string, finished: (r: Run) => boolean): Builde
   };
 }
 
-/** Mahjong mahjongRev 6 (22 Dec 2026): the deal's own pairs, the bridges lifted; no shuffles. */
+/** Mahjong mahjongRev 6 and 7 (22 and 26 Dec 2026): the deal's own pairs, the bridges lifted; no shuffles. */
 function mahjongBridges6(r: Run, s: number): ArcadeRevealData {
   return {
     axis: { value: n(r, "pairs"), max: n(r, "of"), label: "Pairs" },
@@ -666,7 +667,7 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "crashed") ? "crash" : "time",
   }),
-  mahjong: (r, s) => (n(r, "mahjongRev") === MAHJONG_REV_BRIDGES ? mahjongBridges6(r, s) : {
+  mahjong: (r, s) => (mahjongBridged(n(r, "mahjongRev")) ? mahjongBridges6(r, s) : {
     axis: { value: n(r, "pairs"), max: 36, label: "Pairs" },
     lines: [`${n(r, "pairs")} / 36 pairs → ${s}`],
     tiles: [
@@ -698,11 +699,11 @@ const BUILDERS: Record<string, Builder> = {
     outcome: b(r, "black") ? "finish" : "time",
   }),
   curling: (r, s) => (((r["state"] as { rev?: number } | undefined)?.rev ?? 1) >= 6 ? {
-    // curlRev 6: the best six deliveries and the final house.
-    axis: { value: n(r, "onButton"), max: 8, label: "Stones on the button" },
-    lines: [`${n(r, "onButton")} of 8 on the button · ${n(r, "house")} nearer than every red → ${s}`],
+    // curlRev 6: the best six deliveries and the final house (curlRev 8: all four).
+    axis: { value: n(r, "onButton"), max: curlStonesFor((r["state"] as { rev?: number }).rev), label: "Stones on the button" },
+    lines: [`${n(r, "onButton")} of ${curlStonesFor((r["state"] as { rev?: number }).rev)} on the button · ${n(r, "house")} nearer than every red → ${s}`],
     tiles: [
-      { label: "In the red ring", value: `${n(r, "inFourFoot")} / 8` },
+      { label: "In the red ring", value: `${n(r, "inFourFoot")} / ${curlStonesFor((r["state"] as { rev?: number }).rev)}` },
       { label: "Final house", value: `${Math.min(4, n(r, "house"))} / 4` },
       { label: "Holding shot", value: b(r, "holding") ? "Yes" : "No" },
     ],
@@ -1014,14 +1015,14 @@ const BUILDERS: Record<string, Builder> = {
     const current = levels < total ? levels + 1 : total;
     let phase = "";
     // Which kind of level the run stopped on, in plain words.
-    if (rev >= 19 && levels < total) phase = `, stopped on level ${current}`; // inkRev 19: which levels move or play live differs by level
+    if (rev >= 19 && levels < total) phase = `, stopped on level ${current}`; // inkRev 19 on: which levels move or play live differs by level
     else if (rev >= 3 && levels < total) {
       phase = current <= 4 ? `, stopped on level ${current}: still pot` : current <= 8 ? `, stopped on level ${current}: moving pot` : `, stopped on level ${current}: live drawing`;
     }
     const starLevels = n(r, "starLevels");
     const bonus = 2 * n(r, "stars");
     return {
-      axis: { value: levels, max: 10, label: "Levels" },
+      axis: { value: levels, max: total, label: "Levels" },
       lines:
         starLevels > 0
           ? [

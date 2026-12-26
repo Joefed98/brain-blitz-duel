@@ -22,13 +22,15 @@ export const CARDS_DEMO_OVERCHARGE: Readonly<Record<string, number>> = { mahjong
 // Current Normal table deals. A recording carries its own seed, scoring and layout.
 export const CARDS_DEMO_TABLE: Readonly<Partial<Record<string, number>>> = {
   freecell: 8,
-  mahjong: 6,
+  mahjong: 7,
   tripeaks: 8,
   fivehands: 5,
 };
 
-/** A recording on the stamp before today's still plays where the play is the same (Free Cell: only the points moved). */
-const CARDS_DEMO_BEFORE: Readonly<Partial<Record<string, number>>> = { freecell: 7, tripeaks: 7, mahjong: 5 };
+/** A recording on a stamp before today's still plays, on its own rules (Free Cell: only the points moved). */
+const CARDS_DEMO_BEFORE: Readonly<Partial<Record<string, readonly number[]>>> = { freecell: [7], tripeaks: [7], mahjong: [5, 6] };
+/** The stamp the intro taught under the arcadePreB pin (mahjongRev 6, before the two bridges of 26 Dec 2026). */
+const CARDS_DEMO_PRE_B: Readonly<Partial<Record<string, number>>> = { mahjong: 6 };
 
 /**
  * Games whose rules have changed since their archived recording (22 Dec 2026, docs/gameplay/): the recording still
@@ -42,7 +44,8 @@ export function cardsDemoTeaches(type: string, puzzle: unknown): boolean {
   if (!cardsDemoPlays(type, puzzle)) return false;
   const pin = CARDS_DEMO_CHANGED[type];
   if (!pin || dealPinned(pin)) return true;
-  return (puzzle as Record<string, unknown>)[CARDS_DEMO_STAMPS[type]!.field] === CARDS_DEMO_TABLE[type];
+  const today = (dealPinned("arcadePreB") ? CARDS_DEMO_PRE_B[type] : undefined) ?? CARDS_DEMO_TABLE[type];
+  return (puzzle as Record<string, unknown>)[CARDS_DEMO_STAMPS[type]!.field] === today;
 }
 
 /** Whether a saved demo's puzzle may play for `type` (always true for any other game). */
@@ -53,5 +56,5 @@ export function cardsDemoPlays(type: string, puzzle: unknown): boolean {
   const p = puzzle as Record<string, unknown>;
   const rev = p[stamp.field];
   return p["type"] === type && p["level"] === undefined && typeof rev === "number" &&
-    (rev === stamp.rev || rev === CARDS_DEMO_OVERCHARGE[type] || rev === CARDS_DEMO_TABLE[type] || rev === CARDS_DEMO_BEFORE[type]);
+    (rev === stamp.rev || rev === CARDS_DEMO_OVERCHARGE[type] || rev === CARDS_DEMO_TABLE[type] || Boolean(CARDS_DEMO_BEFORE[type]?.includes(rev)));
 }

@@ -46,7 +46,8 @@ export interface CurlingResult extends SportsResult<CurlingState> {
  * The single place a Curling score is worked out, on the stored curlRev (1: every stone from the centre line, sweeping
  * runs further and curls less; 2: the start along the hog line and side brushing; 3: the gentler weight line; 4: three
  * reds and curling's count; 5: sweep taps and the red team's throws between yours; 6: the best six deliveries and the
- * final house, on the player's own clock; 7: the same, thrown in one delivery). A round with no stamp is curlRev 1.
+ * final house, on the player's own clock; 7: the same, thrown in one delivery; 8: four
+ * stones, every one counting, on 70 s). A round with no stamp is curlRev 1.
  */
 /** The server's replay of a run on a stored curlRev and level (the puzzle's `level`, puzzleLevel; none: Normal). */
 export function replayCurlingRun(seed: number, raw: string, rev?: number | null, level?: unknown): CurlingResult {

@@ -14,8 +14,8 @@ import { BT_V9_BAND_CURVE, BT_REV_OC, BT_REV_STRICT } from "./ballTrack";
 import { LANDING_REV, LL_BAND_CURVE, LL_STD_SPEC } from "./landing";
 import { FLIP_REV_STRICT } from "./flip";
 import { FLIP_REV_PAIRS, PAIRS_STD_SPEC } from "./flipCave";
-import { INK_REV_FLEX, INK_REV_STRICT, INK_V13_BAND_CURVE } from "./inkBridge";
-import { INK_V19_STD } from "./inkFlex";
+import { INK_REV_ANCHORS, INK_REV_STRICT, INK_V20_BAND_CURVE } from "./inkBridge";
+import { INK_V20_STD } from "./inkAnchors";
 import { MATCHUP_REV_REFILL, MATCHUP_REV_STRICT, MATCHUP_V16_BAND_CURVE } from "./matchup";
 import { BUB_REV_ROOTS, BUB_REV_STRICT, BUB_V16_BAND_CURVE, BUB_V16_STD_SPEC } from "./bubble";
 import { WAV_REV_STRICT } from "./wavefront";
@@ -23,7 +23,7 @@ import { FLEET_STD, WAV_REV_FLEET, WAV_V19_BAND_CURVE } from "./wavefrontFleet";
 import { CROSS_REV_STRICT } from "./cross";
 import { CROSS_REV_TIMETABLE, CROSS_TIMETABLE_STD, CROSS_V19_BAND_CURVE } from "./crossCargo";
 import { MINES_REV_NORMAL_ACC, MINES_STD_SPEC_ACC, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
-import { MAHJONG_BRIDGE_CURVE, MAHJONG_BRIDGE_SPEC, MAHJONG_REV_BRIDGES, MAHJONG_TURTLE_SPEC } from "./mahjong";
+import { MAHJONG_BRIDGE_SPEC, MAHJONG_REV_TWO, MAHJONG_TURTLE_SPEC, MAHJONG_TWO_CURVE, MAHJONG_TWO_SPEC } from "./mahjong";
 import { RALLY_REV_STRICT } from "./rally";
 import { RALLY_V17_BAND_CURVE, RALLY_ATTACK_STD, RALLY_REV_ATTACK } from "./rallyAttack";
 import { SNAKE_REV_STRICT } from "./snake";
@@ -52,7 +52,7 @@ import { BULLSEYE_REV_STRICT } from "./bullseye";
 import { BULLSEYE_REV_SETS, FP11_BAND_CURVE, FP11_STD_SPEC } from "./flight10";
 import { PIN_CALL_STD_V13, PIN_REV_PLUNGER, PIN_V11_BAND_CURVE } from "./pinballCalls";
 import { PIN_REV_STRICT } from "./pinball";
-import { HOMERUN_REV_9, HOMERUN_STD_SPEC_V9, HOMERUN_V8_BAND_CURVE } from "./homerun";
+import { HOMERUN_REV_10, HOMERUN_STD_SPEC_V10, HOMERUN_V10_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_10, FREEKICK_V9_BAND_CURVE, FREEKICK_V10_STD_SPEC } from "./freekickV8";
 import { BASTION_REV_VALLEY, BASTION_STD_SPEC_V8 } from "./bastionValley";
 import { HOMERUN_REV_DEALT, HOMERUN_STD_SPEC_DEALT, HOMERUN_V5_BAND_CURVE } from "./homerun";
@@ -143,7 +143,8 @@ export const LIVE_BANDS = {
   // ink par, more birds): levels on a straight line to 120; ink par, trick shots, clovers and speed add up to 80 more.
   // D6 (27 Nov 2026): inkRev 16, inkRev 15's world on each level's own figures (the levels line unchanged).
   // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026): 12 for each coin potted (0 → 120); ink efficiency and speed on top.
-  inkbridge: { field: "inkRev", rev: INK_REV_FLEX, curve: INK_V13_BAND_CURVE, strictRev: INK_REV_STRICT, std: INK_V19_STD },
+  // inkRev 20 (six anchor puzzles, 26 Dec 2026): 20 for each of six coins (0 → 120); ink efficiency and speed on top.
+  inkbridge: { field: "inkRev", rev: INK_REV_ANCHORS, curve: INK_V20_BAND_CURVE, strictRev: INK_REV_STRICT, std: INK_V20_STD },
   // matchupRev 12 (the arcade scoring standard, six goals and six treasures): the core's straight line (gems cleared, to
   // 108); treasure, goals, ice and big lines pay fixed amounts on top, to 200 (the help says so). matchupRev 11 before it.
   // matchupRev 13 (two-hit ice and levels): Normal's core line, matchupRev 12's (the help states Normal's figures).
@@ -256,7 +257,8 @@ export const LIVE_BANDS = {
   minesweeper: { field: "minesRev", rev: MINES_REV_NORMAL_ACC, curve: MINES_V1_BAND_CURVE, std: MINES_STD_SPEC_ACC, born: true },
   // mahjongRev 4 (Overcharge, stage 12 O4, 4 Dec 2026): mahjongRev 2's play and lines, one seeded 8 s window of double pairs.
   // mahjongRev 6 (22 Dec 2026, docs/gameplay/games/mahjong.md): pairs 160, speed 40; no Shuffle, no Overcharge.
-  mahjong: { field: "mahjongRev", rev: MAHJONG_REV_BRIDGES, curve: MAHJONG_BRIDGE_CURVE, std: MAHJONG_BRIDGE_SPEC, born: true },
+  // mahjongRev 7 (26 Dec 2026): 24 pairs round two bridges in 75 s; pairs 144, speed 56.
+  mahjong: { field: "mahjongRev", rev: MAHJONG_REV_TWO, curve: MAHJONG_TWO_CURVE, std: MAHJONG_TWO_SPEC, born: true },
   // Landing Lights (Dec 2026), an Attention game on the arcade engine, born on the standard (landingRev 1; landingRev 2 on 22 Dec 2026): Landings 120 on
   // a straight line to the level's goal (Normal 26), Survive 50, Clean 30.
   landing: { field: "landingRev", rev: LANDING_REV, curve: LL_BAND_CURVE, std: LL_STD_SPEC, born: true },
@@ -264,7 +266,8 @@ export const LIVE_BANDS = {
   // Home Run deals homerunRev 3 since 1 Nov 2026 (the swing choice and the pitcher's tell; core full at 460 ft a pitch).
   // homerunRev 5 / freekickRev 5 since 15 Nov 2026 (the innings; the layered kick): runs 100 (straight to 18) and goals 120.
   // homerunRev 7 since 18 Dec 2026 (comebacks build 2): runs 100 (straight to 10), home runs 30, gap hits 30, balls taken 20, perfect hits 20.
-  homerun: { field: "homerunRev", rev: HOMERUN_REV_9, curve: HOMERUN_V8_BAND_CURVE, std: HOMERUN_STD_SPEC_V9, born: true },
+  // homerunRev 10 since 26 Dec 2026 (three innings): runs 110 (straight to 11), hits and walks 45, outs left 45.
+  homerun: { field: "homerunRev", rev: HOMERUN_REV_10, curve: HOMERUN_V10_BAND_CURVE, std: HOMERUN_STD_SPEC_V10, born: true },
   // freekickRev 8 since 18 Dec 2026 (comebacks build 2): goals 100 (straight to 8), top bins 40, under the wall 20, pass 25, five in a row 15.
   freekick: { field: "freekickRev", rev: FREEKICK_REV_10, curve: FREEKICK_V9_BAND_CURVE, std: FREEKICK_V10_STD_SPEC, born: true },
   // Apex deals racingRev 4 since 15 Nov 2026 (three named circuits; pace against each circuit's par).
@@ -320,7 +323,8 @@ export const LIVE_BANDS = {
   blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_CASCADE, curve: stdCoreCurve(BF_CASCADE_SPEC), std: BF_CASCADE_SPEC, born: true },
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
   // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40);
-  // downhillRev 2 since 22 Dec 2026 (the race: course 150, time 50); 3 since 23 Dec 2026 (the long mountain, the same parts).
+  // downhillRev 2 since 22 Dec 2026 (the race: course 150, time 50); 3 since 23 Dec 2026 (the long mountain, the same parts);
+  // 4 since 26 Dec 2026 (the clean run: course 100, clean gates 60, time 40).
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
   // Slipstream (slipstreamRev 2, 22 Dec 2026; born on the standard at slipstreamRev 1): the race 150, its finish time 50.
   slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V2_STD_SPEC), std: SLIPSTREAM_V2_STD_SPEC, born: true },
@@ -393,6 +397,7 @@ export function liveStdHelp(game: LiveBandGame, lead = ""): string {
   if (game === "minesweeper" && !logicDec22Live()) return stdHelp(MINES_STD_SPEC_V3, lead);
   if (game === "tripeaks" && dealPinned("tripeaksPrePark")) return stdHelp(TP_STOCK_SPEC, lead);
   if (game === "mahjong" && dealPinned("mahjongPreBridges")) return stdHelp(MAHJONG_TURTLE_SPEC, lead);
+  if (game === "mahjong" && dealPinned("arcadePreB")) return stdHelp(MAHJONG_BRIDGE_SPEC, lead);
   if (game === "fivehands" && (dealPinned("fivehandsPreDraft") || dealPinned("fivehandsPre128"))) return stdHelp(FH_STD_SPEC, lead);
   if (game === "rummy" && dealPinned("rummyPrePar")) return stdHelp(RUMMY_STD_SPEC, lead);
   return stdHelp(live.std, lead);

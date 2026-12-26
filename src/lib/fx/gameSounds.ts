@@ -2000,7 +2000,8 @@ function inningsSound(prev: HomerunState, state: HomerunState, catchAt: { t: num
     if (swung && hit.out !== HR5_FOUL) sfx("homerun.crack", "arc_wood_knock", hit.q >= 600 ? 1 : 0.6, hit.q >= 900 ? 1.15 : 1);
     if (hit.out === HR5_FOUL) sfx("homerun.foul", "arc_bounce", 0.7);
     if (hit.out === HR5_WHIFF) effectCue("homerun.whiff");
-    const strikeOut = inn.outs > was.outs && (hit.out === HR5_WHIFF || hit.out === HR5_STRIKE_CALLED);
+    // homerunRev 10 holds the outs at three, so a strikeout there is read from the two strikes before it.
+    const strikeOut = (inn.outs > was.outs || (inn.kept !== undefined && was.strikes === 2)) && (hit.out === HR5_WHIFF || hit.out === HR5_STRIKE_CALLED);
     if (strikeOut) {
       sfx("homerun.strikeout", "arc_fair_thud", 0.9, 0.7);
       feel("impact");
@@ -2028,7 +2029,10 @@ function inningsSound(prev: HomerunState, state: HomerunState, catchAt: { t: num
     sfx("homerun.runScores", "arc_fair_bell", 0.7);
     feel("tick");
   }
-  if (inn.endAt > 0 && was.endAt === 0) effectCue("homerun.inningsEnd");
+  // homerunRev 10: the bell of each innings.
+  if (inn.kept && was.kept) {
+    if (inn.kept.length > was.kept.length) effectCue("homerun.inningsEnd");
+  } else if (inn.endAt > 0 && was.endAt === 0) effectCue("homerun.inningsEnd");
 }
 
 export function homerunSounds(): GameSounds<HomerunState> {

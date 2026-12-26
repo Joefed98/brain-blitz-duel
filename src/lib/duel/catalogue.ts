@@ -12,7 +12,7 @@
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { DOWNHILL3_TIME_MS, FIVEHANDS_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+import { CURLING8_TIME_MS, DOWNHILL4_TIME_MS, FIVEHANDS_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
 // A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
 import { gameTheme, type GameTheme } from "../fx/theme";
 
@@ -308,8 +308,16 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // Codebreaker with two free rows (codebreakerRev 3) and Trail on its smaller grid (trailRev 2), both 26 Dec 2026.
   codebreaker: 75_000,
   trail: 75_000,
-  // Downhill's downhillRev 3 (the long mountain, 23 Dec 2026) deals every level on a 120 s run.
-  downhill: DOWNHILL3_TIME_MS,
+  // Curl Champ's curlRev 8 (four stones, 26 Dec 2026) deals every level on the player's own 70 s.
+  curling: CURLING8_TIME_MS,
+  // Mahjong's mahjongRev 7 (two bridges, 26 Dec 2026) deals every level on a 75 s run.
+  mahjong: MAHJONG_TWO_TIME_MS,
+  // Downhill's downhillRev 4 (the clean run, 26 Dec 2026) deals every level on a 75 s run.
+  downhill: DOWNHILL4_TIME_MS,
+  // Home Run's homerunRev 10 (three innings, 26 Dec 2026) deals every level on an 80 s run.
+  homerun: HOMERUN10_TIME_MS,
+  // Rainbow Bridge's inkRev 20 (six anchor puzzles, 26 Dec 2026) deals every level on a 75 s run.
+  inkbridge: INKBRIDGE_ANCHORS_TIME_MS,
 };
 
 /** The clock a game is described with before it is dealt: today's dealt clock, else the definition's. */

@@ -63,7 +63,16 @@ const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
       return racingSubmission(seed, (await import("./racing-oracle")).oracleRun(seed, 6), 6);
     },
   },
-  curling: { field: "curlRev", rev: 6, run: (seed, puzzle) => sportsProof("curling", seed, puzzle) },
+  // curlRev 8 (four stones, 26 Dec 2026): its own proof player's run.
+  curling: {
+    field: "curlRev",
+    rev: 8,
+    run: async (seed, puzzle) => {
+      const [{ proof }, { phoneAnswer }] = await Promise.all([import("./arcade-b/curling"), import("./sports-gameplay/proof")]);
+      const events = proof.oracle("normal", seed);
+      return events ? phoneAnswer(proof, "normal", puzzle, events).raw : null;
+    },
+  },
   freekick: { field: "freekickRev", rev: 9, run: (seed, puzzle) => sportsProof("freekick", seed, puzzle) },
   bintoss: { field: "binRev", rev: 11, run: (seed, puzzle) => sportsProof("bintoss", seed, puzzle) },
 };

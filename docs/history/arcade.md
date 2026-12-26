@@ -1746,3 +1746,30 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **Breaker brkRev 17** (the last launch; deal pin `breakerPreLaunch`, breaker-launch-check): hits by a charged ball are a part of
   their own (Bricks 100, Charged hits 60, Wall cleared 20, Speed 20), so plain returns stop at 140, the charge takes a longer stand
   and does more, and with the last three bricks standing for five seconds a still catch holds the ball for an aimed shot.
+
+## Arcade B: five games tightened (26 Dec 2026)
+
+- **Curl Champ `curlRev` 8**: four stones on the player's own 70 s, about 80 s in all, with one red throw after your 2nd. Every
+  stone counts up to 30 and the final house pays its same 80 (`docs/arcade-standard/curling.md`). Deal pin `arcadePreB`.
+- **Mahjong Solitaire mahjongRev 7** (26 Dec 2026, "Game changes, Arcade B"; `docs/arcade-standard/mahjong.md`): 24 pairs round
+  two bridges in 75 s at every level (mahjongRev 6: 56 to 88 tiles, 120 s), Pairs 144 + Speed 56. Three 48-tile stacks; either
+  bridge can go first and one is quicker; a tap under a bridge shows its gold-capped pair and what is on it. Own proved deals
+  (`mahjongTwoDeals.server.ts`); mahjong-two-check; the pin `arcadePreB` deals mahjongRev 6.
+- **Downhill `downhillRev` 4** ("Game changes, Arcade B", `docs/arcade-standard/downhill.md`): 1,050 m and 75 s (1,700 m and 120 s),
+  25 / 30 / 33 / 36 gates, course 100, clean gates 60, time 40. A gate missed or clipped loses its points under par too; a missed
+  one still adds 2 s, because rooms place finishers by the adjusted time. Open stretches and linked runs come in a dealt order,
+  and the hill opens on a pitch or a glide. One flag a gate along the top of the play shows each loss as it happens. Pin
+  `arcadePreB`; `arcade-b-check` and `arcade-b-legacy-check`.
+- **Home Run `homerunRev` 10**: one innings of 117 s or three outs became three innings of exactly 25 s, nine
+  pitches in each on the same fixed ticks for the whole room, with the bases, the count and the outs starting again at each bell.
+  The third out clears the bases and the batting goes on. Runs 110 (10 each), hits and walks 45 (3 each), outs left 45 (5 for each
+  still in hand at a bell, in an innings with a swing in it). A ball chased and hit fair is a pop-up. The clock is stamped on the
+  deal (`HOMERUN10_TIME_MS`, 83 s). `docs/arcade-standard/homerun.md` "homerunRev 10", `docs/gameplay/games/homerun.md`; proof
+  `scripts/arcade-b/homerun.ts`; the pin `arcadePreB` deals `homerunRev 9`.
+- **Rainbow Bridge `inkRev` 20** (six anchor puzzles in 75 s): a review of every game with an outside critic found ten drops over 120 s stretched the game past its best decision, where to
+  hold the ink. inkRev 20 plays six levels in 75 s, each asking inkRev 19's flexible ink for something else (a free spring, a
+  stiff ramp, half a spring, one line used twice, a way past an anchor, two lines); its ink, coin, preview and drawing are
+  unchanged. Coins potted 120 (20 each), ink efficiency 48 (8 each), completion speed 32. Easy's pot is 88 px (110 before).
+  80 deals a level with a stored run each (`scripts/ink-anchor-courses.ts`, ink-anchor-check); the dealt seed is 1 to 80.
+  The live entry of arcade-standard-check is `scripts/ink-anchor-entry.ts`; inkRev 19's runs on as a historical one. The pin
+  `arcadePreB` deals inkRev 19. Details: `docs/arcade-standard/inkbridge.md`, "inkRev 20".

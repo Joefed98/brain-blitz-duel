@@ -1,8 +1,46 @@
-# Downhill (`downhill`, `downhillRev` 3), a Sports game
+# Downhill (`downhill`, `downhillRev` 4), a Sports game
+
+## The clean run (downhillRev 4, 26 Dec 2026)
+
+From the outside review of every game ("Game changes, Arcade B"): a fast skier could miss gates and lose nothing, and 120 s
+was long. Rooms deal downhillRev 4 at every level; 1 to 3 replay and score as before (`arcade-b-legacy-check`, era pin
+`arcadePreB`). The slope, the skis, the lean, push, tuck, tilt and cameras are downhillRev 3's. Every number below is Trial,
+named in one place at the top of `src/lib/arcade/downhill.ts` (`DH4_*`) or in `DOWNHILL_LEVELS_V4`.
+
+| Part | Max | How it pays |
+|---|--:|---|
+| Course | 100 | all of it at the finish; short of it, up to 99 by how far down you got |
+| Clean gates | 60 | an equal share for each gate taken without touching a pole, as it is crossed; kept on an unfinished run |
+| Time | 40 | full at par, 2 fewer for each second after it, none 20 s after |
+
+| Level | Gates | Linked runs of four | Open stretches of three | Par, about |
+|---|--:|--:|--:|--:|
+| Easy | 25 | 0 | 2 | 56 s |
+| Normal | 30 | 2 | 2 | 50 s |
+| Hard | 33 | 3 | 2 | 47 s |
+| Expert | 36 | 4 | 2 | 44 s |
+
+- **The hill**: 1,050 m long and 433 m high (`DH4_LENGTH`), three pitches (23° to 35°) and three glides (15° to 17°) in turn.
+  The seed deals their order and which kind it opens on. The run's clock is 75 s (`DH4_RUN_TICKS`), carried by the dealt
+  puzzle (`timeLimitMs`, 78 s with the usual 3).
+- **Where the choice is**: the course is dealt in stretches, in a seeded order: linked runs to stand up and turn through,
+  open stretches of three gates almost in line to tuck or push down (`opens`, `openSpacing`, `openSwing`), the rest one by one,
+  never three linked runs on end. An open stretch before a linked run is speed you may not want.
+- **A clean gate** is passed with neither side of it touched (`downhillGateClean`). A missed gate and a clipped one lose the same points.
+- **A missed gate still adds 2 s** (`DH4_MISS_TICKS`). Rooms place finishers by the adjusted time (`placeRule.ts`), not by the
+  points, so points alone would let the first to cut a sharp gate take the place. Cutting one of the sharpest gates of three
+  courses a level saves 0.8 s at the most (`downhillShortcutSaving`). In points it loses at least one on every level even
+  under par.
+- **On screen**: one small flag a gate along the top of the play (`src/puzzles/downhillTally.tsx`), the finish board's own: lit in its
+  gate's colour when it is taken clean, blown off the tick it is missed or clipped. A gate's lamps light behind him only when it
+  was clean (`downhillGateLit`). The finish board's flags count the clean gates; the reveal's map marks them.
+- Splits and this phone's best are against this stamp's own par, kept apart from the older stamps' (`downhillBest.ts`).
+- Proved deal: `src/lib/duel/downhillDealV4.server.ts` (`bun scripts/sports-gameplay-deal.ts downhill --set=arcade-b`); check:
+  `arcade-b-check` (`scripts/arcade-b/downhill.ts`).
 
 ## The long mountain (downhillRev 3, 23 Dec 2026)
 
-From `docs/gameplay/games/downhill.md`. Rooms deal downhillRev 3 at every level; downhillRev 1 and 2 rounds replay and score
+From `docs/gameplay/games/downhill.md`. Rooms dealt downhillRev 3 until 26 Dec 2026; downhillRev 1 and 2 rounds replay and score
 as before (`sports-2-controls-legacy-check`, `sports-gameplay-legacy-check`, `downhill-check`). The parts are downhillRev 2's
 (Course 150, Time 50). Every number below is Trial, named in one place at the top of `src/lib/arcade/downhill.ts` (`DH3_*`)
 or in `DOWNHILL_LEVELS_V3`.

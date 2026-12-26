@@ -36,4 +36,4 @@ for (const type of SPORTS_OVERHAUL_GAMES) {
   });
   console.log(`  ${type}: seed ${runSeed(answer)}, sim score ${score}, ${answer.length} chars`);
 }
-writeFileSync("scripts/fixtures/sports-demos.json", JSON.stringify({ recorded: "15 Nov 2026, the Sports overhaul (stage 3's start); all three re-recorded 22 Dec 2026 on the December gameplay stamps (poolRev 8, curlRev 6, racingRev 6)", demos: rows }, null, 1) + "\n");
+writeFileSync("scripts/fixtures/sports-demos.json", JSON.stringify({ recorded: "15 Nov 2026, the Sports overhaul (stage 3's start); all three re-recorded 22 Dec 2026 on the December gameplay stamps (poolRev 8, curlRev 6, racingRev 6); Curl Champ again 26 Dec 2026 on curlRev 8", demos: rows }, null, 1) + "\n");

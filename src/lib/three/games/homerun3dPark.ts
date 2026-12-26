@@ -69,6 +69,7 @@ import {
   HOMERUN_PARK_ZONE,
   homerunParkAt,
   homerunParkBoardFace,
+  homerunParkBoardKey,
   homerunParkBoardY,
   homerunParkDusk,
   homerunParkOverlay,
@@ -958,7 +959,7 @@ void main(){vec2 p=vec2(v.x*box.x-(box.x-390.)*.5,(1.-v.y)*box.y);float h=view.x
 
     // The board: its face is painted afresh only when a lamp changes.
     this.board.mesh.position.y = homerunParkBoardY(cam);
-    const bs = `${v.board.b}${v.board.s}${v.board.o}:${v.board.bases}:${v.board.runs}`;
+    const bs = homerunParkBoardKey(v.board);
     if (bs !== this.board.key) {
       this.board.key = bs;
       const c = this.board.face.image as HTMLCanvasElement;

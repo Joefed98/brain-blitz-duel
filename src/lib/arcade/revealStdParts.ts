@@ -1,7 +1,7 @@
 /**
  * The arcade answer reveal's breakdown parts for the games whose live stamps score on the arcade scoring standard but
  * are not listed in ARCADE_STANDARD (standard/index.ts; that map also drives the "?" help and arcade-standard-check's
- * roster, so these stay out of it): Roofbound, Grappler, Gemstone, Rainbow Bridge, Tilt, Ball Tracker and Orbit.
+ * roster, so these stay out of it): Roofbound, Grappler, Gemstone, Rainbow Bridge (inkRev 20 is listed there), Tilt, Ball Tracker and Orbit.
  *
  * `revealStdParts(type, state)` gives one StdPart a part (stdLines draws "Part: detail → n of max", then the total),
  * each part's points taken from the sim's own scoring, so they add up to what the sim stores (stdLines writes any
@@ -48,8 +48,9 @@ import {
   MATCHUP_V16_TREASURE_MAX,
   type MatchupState,
 } from "./matchup";
+import { inkAnchorParts } from "./inkAnchors";
 import { inkFlexParts } from "./inkFlex";
-import { inkClover, inkStdSpecFor, inkV13Score, INK_CLOUD_LEVELS, INK_LEVELS, INK_RUN_TICKS, INK_V13_CLOVERS, type InkState } from "./inkBridge";
+import { inkClover, inkStdSpecFor, inkV13Score, INK_CLOUD_LEVELS, INK_LEVELS, INK_REV_ANCHORS, INK_RUN_TICKS, INK_V13_CLOVERS, type InkState } from "./inkBridge";
 import { tiltParParts, TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_RUN_TICKS, TILT_S_MAZES, TILT_S_PROGRESS_SCALE, type TiltState } from "./tilt";
 import { tiltPlateParts, TILT_V15_STD } from "./tiltPlates";
 import { btOcText, btStateBalls, btStdScore, btStdSpecOf, BT_V7_GOLDS, type BtState } from "./ballTrack";
@@ -185,7 +186,7 @@ function matchupParts(s: MatchupState): StdPart[] | null {
 /* ---- Rainbow Bridge: inkRev 13 and 14 ---- */
 
 function inkParts(s: InkState): StdPart[] | null {
-  if (s.flex) return inkFlexParts(s);
+  if (s.flex) return s.rev === INK_REV_ANCHORS ? inkAnchorParts(s) : inkFlexParts(s);
   if (!inkClover(s.rev)) return null;
   const spec = inkStdSpecFor(s.rev);
   const b = inkV13Score(s);

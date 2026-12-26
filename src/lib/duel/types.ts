@@ -2607,19 +2607,25 @@ export interface MinesweeperPuzzleData {
 
 /** Mahjong Solitaire: a 120 s run on a 123 s clock. */
 export const MAHJONG_TIME_MS = 123_000;
+/** mahjongRev 7's 75 s run on every level's deal (26 Dec 2026), plus three of slack; older rounds keep their own. */
+export const MAHJONG_TWO_TIME_MS = 78_000;
 
 export interface MahjongPuzzleData {
   type: "mahjong";
   /** Deals the faces (built backwards, so the board clears) in the sim, identical for everyone. */
   seed: number;
-  /** Rules revision (1 = the first stack, on the arcade scoring standard; 2 = the same with Undo and Reset). */
+  /** Rules revision (1 = the first stack, on the arcade scoring standard; 2 = the same with Undo and Reset; 7 = 24 pairs round two bridges). */
   mahjongRev?: number;
+  /** The deal's own clock (mahjongRev 6 and 7, and older Expert deals); every other revision runs on the definition's. */
+  timeLimitMs?: number;
 }
 
 /* =========================== Sports (Oct 2026) =========================== */
 
 /** homerunRev 5's 117-second innings plus three of slack (15 Nov 2026); older 60-second runs still end at their own 60 s. */
 export const HOMERUN_TIME_MS = 120_000;
+/** homerunRev 10's three 25-second innings (an 80-second run), plus three of slack: stamped on the deal (26 Dec 2026). */
+export const HOMERUN10_TIME_MS = 83_000;
 /** Top Bins' 90-second, ten-kick run (freekickRev 3 and 4; rev 1 and 2 runs end at 75 s), plus three of slack. */
 export const FREEKICK_TIME_MS = 93_000;
 /**
@@ -2639,6 +2645,8 @@ export interface HomerunPuzzleData {
    * before levels), else "easy" | "hard" | "expert" (the difficulty framework's stored form).
    */
   level?: string;
+  /** The dealt clock (homerunRev 10, 26 Dec 2026); absent before it, when the game's own applies. */
+  timeLimitMs?: number;
 }
 
 export interface FreekickPuzzleData {
@@ -3167,9 +3175,10 @@ export interface FlipPuzzleData {
   flipRev?: number;
 }
 
-/** Junction: a fixed 60-second run; Ink Bridge: 120 seconds. The round clock adds three of slack. */
+/** Junction: a fixed 60-second run; Ink Bridge: 120 seconds, 75 from inkRev 20. The round clock adds three of slack. */
 export const JUNCTION_TIME_MS = 63_000;
 export const INKBRIDGE_TIME_MS = 123_000;
+export const INKBRIDGE_ANCHORS_TIME_MS = 78_000;
 
 export interface JunctionPuzzleData {
   type: "junction";
@@ -3181,10 +3190,12 @@ export interface JunctionPuzzleData {
 
 export interface InkBridgePuzzleData {
   type: "inkbridge";
-  /** 2 = white birds, fewer on levels 6–10; 3 = Rainbow Bridge (moving pot, live levels); 4 = that plus optional gold stars; 5 = score bands; 6 = about 6.5% lower (Tuning C). Absent = original blocks. */
+  /** 2 = white birds, fewer on levels 6–10; 3 = Rainbow Bridge (moving pot, live levels); 4 = that plus optional gold stars; 5 = score bands; 6 = about 6.5% lower (Tuning C); 19 = flexible ink; 20 = six anchor puzzles in 75 s. Absent = original blocks. */
   inkRev?: number;
   /** Draws the drops and bucket moves — identical for everyone. */
   seed: number;
+  /** inkRev 20 on: the round's own clock (absent = INKBRIDGE_TIME_MS). */
+  timeLimitMs?: number;
 }
 
 /** Burst: a fixed 90-second run; the round clock adds three of slack. */
@@ -3768,6 +3779,8 @@ export interface LightUpPuzzleData {
 export const MINIGOLF_TIME_MS = 123_000;
 export const POOL_TIME_MS = 123_000;
 export const CURLING_TIME_MS = 123_000;
+/** curlRev 8 (26 Dec 2026): four stones on the player's own 70 s, and the same slack. */
+export const CURLING8_TIME_MS = 73_000;
 
 export interface MinigolfPuzzleData {
   type: "minigolf";
@@ -3814,10 +3827,14 @@ export interface CurlingPuzzleData {
    * gameplay, dealt from curlingDealV6.server.ts): two reds and three scheduled red throws at every level, the player's
    * own 120 s, Stones 120 (the best six deliveries) and Final house 80. curlRev 7 (23 Dec 2026, natural controls): the same
    * sheets and scoring, each stone pushed up the ice in one delivery (the slide out is off the player's clock).
+   * curlRev 8 (26 Dec 2026, dealt from curlingDealV8.server.ts): four stones on the player's own 70 s, two reds and one
+   * scheduled red throw; Stones 120 (30 each, all four) and Final house 80.
    */
   curlRev?: number;
   /** curlRev 6: how long the player's clock can stand still while the red team throws (ms; the round lasts that much longer, puzzleDurationMs). */
   pauseMs?: number;
+  /** curlRev 8: the round's own time limit (ms; its clock is shorter than the game's 120 s). */
+  timeLimitMs?: number;
   /**
    * The level it was dealt at (the Sports overhaul's levels, 15 Nov 2026; stamped by the deal, only when it isn't
    * Normal): Easy 2 reds 60–130 cm, Hard 4 reds 30–90 cm, Expert 5 reds 20–70 cm, each from its own proved bank
@@ -3967,13 +3984,15 @@ export interface KakuroPuzzleData {
 export const DOWNHILL_TIME_MS = 63_000;
 /** downhillRev 3's (23 Dec 2026, the long mountain): the 120 s run + 3 s, carried by the dealt puzzle. */
 export const DOWNHILL3_TIME_MS = 123_000;
+/** downhillRev 4's (26 Dec 2026, the clean run): the 75 s run + 3 s, carried by the dealt puzzle. */
+export const DOWNHILL4_TIME_MS = 78_000;
 
 export interface DownhillPuzzleData {
   type: "downhill";
   seed: number;
-  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain; downhillDealV3.server.ts). */
-  downhillRev: 1 | 2 | 3;
-  /** The round's own clock (downhillRev 3); absent, DOWNHILL_TIME_MS. */
+  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain), 4 since 26 Dec 2026 (the clean run; downhillDealV4.server.ts). */
+  downhillRev: 1 | 2 | 3 | 4;
+  /** The round's own clock (downhillRev 3 on); absent, DOWNHILL_TIME_MS. */
   timeLimitMs?: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";

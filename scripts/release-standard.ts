@@ -51,6 +51,7 @@ import { placeholderRun } from "../src/lib/arcade/introDemo";
 import { firstEntry as outpostFirstEntry } from "./arcade-standard/outpost";
 import type { StdEntry } from "./arcade-standard/entry";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { inkAnchorEntry } from "./ink-anchor-entry";
 import { inkFlexEntry } from "./ink-flex-entry";
 import { leanEntry } from "./arcade-standard/tilt";
 const load = (file: string) =>
@@ -424,8 +425,11 @@ export function currentEntry(old: StdEntry): StdEntry {
   // inkRev 19's (ink-flex-entry.ts); inkRev 18's proofs all still run, as an archived entry. Its help is inkRev 19's now.
   if (id === "inkbridge") {
     const { help: _live, ...ribbon } = entry;
-    historicalEntries.push(ribbon);
-    return inkFlexEntry;
+    // Changed 26 Dec 2026 (routine consequence of inkRev 20): the live entry is inkRev 20's (ink-anchor-entry.ts); inkRev 19's
+    // proofs all still run, archived, but for the help and the live band, which are inkRev 20's now.
+    const { help: _was, liveSpec: _band, ...flex } = inkFlexEntry;
+    historicalEntries.push(ribbon, flex);
+    return inkAnchorEntry;
   }
   return entry;
 }

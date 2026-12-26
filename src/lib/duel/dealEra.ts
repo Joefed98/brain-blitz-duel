@@ -514,6 +514,12 @@ export const DEAL_PINS = {
   snakePreLoops: { texts: false },
   /** goldrush.server.ts: Gold Rush goldrushRev 2 (the surface depot), before goldrushRev 3 (the deep dig, 23 Dec 2026). */
   goldrushPreDeep: { texts: false },
+  /**
+   * "Game changes, Arcade B" (26 Dec 2026, the outside review): Curl Champ curlRev 7, Downhill downhillRev 3, Home Run
+   * homerunRev 9, Rainbow Bridge inkRev 19 and Mahjong Solitaire mahjongRev 6, before curlRev 8, downhillRev 4, homerunRev 10,
+   * inkRev 20 and mahjongRev 7. Checks written for those stamps pin it.
+   */
+  arcadePreB: { texts: true },
   /** roomDeal.ts: rooms before the Joulz final round (25 Dec 2026), the Joulz games in Action's and Strategy's rounds. */
   roomPreJoulzFinal: { texts: false },
   /** puzzlesA.ts: Ballpark, Integer Pyramid, Ascend, Lookout and Three Cups before "Game changes, Puzzles A" (26 Dec 2026). */
