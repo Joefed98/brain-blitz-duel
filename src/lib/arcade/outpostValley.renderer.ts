@@ -599,6 +599,9 @@ const lineOf = (c: Ctx, p: readonly P2[], w: number, col: string) => {
 export interface ValleyMemory {
   tick: number;
   aim: number[];
+  /** Pad occupancy at the last draw and the first tick of a new build. */
+  installed: number[];
+  builtAt: number[];
   /** Which raiders and towers show their painted picture mirrored. */
   face: boolean[];
   side: boolean[];
@@ -610,12 +613,16 @@ export interface ValleyMemory {
   /** When the run's end was first drawn (ms), so its last blasts burn out. */
   endAt: number;
 }
-export const newValleyMemory = (): ValleyMemory => ({ tick: -1, aim: [], face: [], side: [], hp: [], hit: [], shells: [], blasts: [], warmed: "", endAt: 0 });
+export const newValleyMemory = (): ValleyMemory => ({ tick: -1, aim: [], installed: [], builtAt: [], face: [], side: [], hp: [], hit: [], shells: [], blasts: [], warmed: "", endAt: 0 });
 const stray = newValleyMemory();
 
 function remember(mem: ValleyMemory, s: OpState): void {
   if (s.tick < mem.tick || s.hp.length !== mem.hp.length) Object.assign(mem, { ...newValleyMemory(), hp: [...s.hp], warmed: mem.warmed });
   if (s.tick === mem.tick) return;
+  s.tw.forEach((kind, i) => {
+    if (kind >= 0 && mem.installed[i] === -1) mem.builtAt[i] = s.tick;
+    mem.installed[i] = kind;
+  });
   s.hp.forEach((h, i) => {
     if (h + s.sh[i]! < mem.hp[i]!) mem.hit[i] = s.tick;
     mem.hp[i] = h + s.sh[i]!;
@@ -1000,6 +1007,12 @@ interface Scene {
 
 function drawTowerPad(c: Ctx, S: Scene, s: OpState, p: number, x: number, y: number, off: number): void {
   const { v } = S, kind = s.tw[p]!, col = VALLEY_TOWER[kind]!;
+  const age = s.tick - (S.mem.builtAt[p] ?? -99);
+  if (!S.still && !s.ended && age >= 0 && age < 21) {
+    const t = age / 21;
+    hoop(c, x, y, (20 + 18 * t) * v.s, rgba(col, (1 - t) ** 2), (4 - 3 * t) * v.s);
+    glow(c, x, y, 45 * v.s, col, 0.7 * (1 - t));
+  }
   stamp(c, sprite("mount", 0, S.scale), x, y, v.s);
   if (off > 0.02) return;
   // The special's charge round the turntable: a full bright ring when it is ready.
@@ -1097,12 +1110,33 @@ function drawWorld(c: Ctx, S: Scene, s: OpState): void {
       if (since < 7 && !S.still) {
         // A hit: the raider flares white for a blink.
         c.globalCompositeOperation = "lighter";
-        c.globalAlpha = 0.55 * (1 - since / 7);
+        c.globalAlpha = seen * 0.55 * (1 - since / 7);
         put(false);
         c.globalCompositeOperation = "source-over";
       }
       c.globalAlpha = 1;
       if (left < 1) return;
+      // A shield flashes at its surface, a body hit throws a short fan of
+      // sparks. Anchor both to the marching unit rather than the old tile.
+      if (!S.still && since >= 0 && since < 10) {
+        const t = since / 10, h = q.y - (fly ? 26 : 9) * v.s;
+        c.save();
+        c.globalAlpha = seen * (1 - t);
+        if (s.sh[i]! > 0) hoop(c, q.x, h, (12 + t * 7) * v.s, CYAN, 2 * v.s);
+        else {
+          c.strokeStyle = frozen ? CYAN : GOLD;
+          c.lineWidth = 1.5 * v.s;
+          c.beginPath();
+          for (let j = -1; j <= 1; j++) {
+            const x = q.x + (j * 11 + (i % 3 - 1) * 4) * t * v.s;
+            const y = h - (20 - j * j * 6) * (2 * t - t * t) * v.s;
+            c.moveTo(x, y);
+            c.lineTo(x + j * 3 * v.s, y - 4 * v.s);
+          }
+          c.stroke();
+        }
+        c.restore();
+      }
       if (fly) rotor(c, q.x, q.y, q.step, frozen ? 0 : s.tick + i * 5, v.s, S.still, art ? PAINT_ROTOR * v.s : undefined);
       if (s.hp[i]! * 100 < o.hp * 45) smoke(c, q.x, q.y - (fly ? 32 : 14) * v.s, 13 * v.s, S.still ? 0.3 : ((s.tick + i * 9) % 60) / 60, 1);
       if (frozen) iceBlock(c, q.x, q.y - (fly ? 26 : 9) * v.s, (o.ty === 0 || o.ty === 4 ? 25 : 31) * v.s, i);
@@ -1468,11 +1502,20 @@ export function drawValleyStill(c: Ctx, s: OpState, size: CanvasSize): { pads: P
 }
 export function valleyReach(c: Ctx, s: OpState, size: CanvasSize, pad: number, metres: number, col: string): void {
   const v = valleyView(size.width, size.height, false), [x, y] = ofUnits(v, opMap(opMapKeyAt(s)).pads[pad]!);
+  // A dark under-stroke keeps the exact range readable over pale paths
+  // and the river. Both strokes share the projected boundary.
+  c.save();
   c.strokeStyle = col;
   c.lineWidth = 1.6;
   c.beginPath();
   c.ellipse(x, y, metres * v.kx, metres * v.ky, 0, 0, TAU);
+  c.save();
+  c.lineWidth = 3.6;
+  c.strokeStyle = "rgba(8,25,32,0.55)";
   c.stroke();
+  c.restore();
+  c.stroke();
+  c.restore();
 }
 
 /** The ground round the field: the stage's scene, behind the canvas. The grass runs on to a phone's foot; on a computer's wide

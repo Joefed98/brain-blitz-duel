@@ -738,7 +738,9 @@ export function sv4Ship(ctx: CanvasRenderingContext2D, x: number, y: number, o: 
     const ey = 19 * k + side * drop * 0.5;
     if (f) {
       ctx.globalCompositeOperation = "lighter";
-      ctx.drawImage(f, ex - 20 * k, ey, 40 * k, len);
+      // The outer jet works harder into a turn. Mirroring above handles left banks.
+      const drive = side * Math.abs(b);
+      ctx.drawImage(f, ex - (20 - 2 * drive) * k, ey, (40 - 4 * drive) * k, len * (1 - 0.22 * drive));
       ctx.globalCompositeOperation = "source-over";
     }
     actionGlow(ctx, ex, ey + k, 24 * k, "#49dcff", 0.75, 2);
@@ -1032,6 +1034,20 @@ function drawContact(ctx: CanvasRenderingContext2D, s: SvState, ship: { x: numbe
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     ctx.lineCap = "round";
+    // The shield catches the rock on the side it actually struck. A
+    // white-hot patch splits and runs round the existing shield arcs.
+    const p = at(hit.x / P, hit.y / P, 0);
+    if (!arcadeReducedEffects() && t < 0.55) {
+      const angle = Math.atan2((p.y - ship.y - 4) / 46, (p.x - ship.x) / 110);
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = `rgba(229,255,255,${1 - t / 0.55})`;
+      for (const side of [-1, 1]) {
+        const a = angle + side * t * 3;
+        ctx.beginPath();
+        ctx.ellipse(ship.x, ship.y + 4, 110, 46, 0, a - 0.16, a + 0.16);
+        ctx.stroke();
+      }
+    }
     const grow = 1 + t * 0.35;
     for (let k = 0; k < 3; k++) {
       const a0 = Math.PI * (0.5 + (k - 1) * 0.62) - 0.27 * Math.PI + t * 0.5 * (k - 1);
@@ -1044,7 +1060,6 @@ function drawContact(ctx: CanvasRenderingContext2D, s: SvState, ship: { x: numbe
       }
     }
     ctx.restore();
-    const p = at(hit.x / P, hit.y / P, 0);
     const mx = mix(ship.x, p.x, 0.5);
     const my = mix(ship.y, p.y, 0.5);
     sv4Burst(ctx, mx, my, 44, "#ff8a4a", clamp01(t * 1.7), hit.tick, 26);

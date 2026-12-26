@@ -6,6 +6,8 @@
  * Display only. A picture is asked for the first time it is wanted; until it arrives, and where there is no `Image` (a
  * check in Bun), the callers paint plain shapes.
  */
+import { ACTION_ART } from "./actionArt.data";
+
 type Ctx = CanvasRenderingContext2D;
 export type VgSheet = "sky" | "range" | "valley" | "paving" | "gate" | "grille" | "isles" | "kit";
 const SHEETS: readonly VgSheet[] = ["sky", "range", "valley", "paving", "gate", "grille", "isles", "kit"];
@@ -49,7 +51,7 @@ export function vgImage(name: VgSheet): VgPicture | null {
       arrived();
     };
     img.onerror = arrived;
-    img.src = `/action/vertigo/${name}.webp`;
+    img.src = `/action/vertigo/${name}.webp?v=${ACTION_ART[`vertigo/${name}`]}`;
   }
   return images.get(name) ?? null;
 }

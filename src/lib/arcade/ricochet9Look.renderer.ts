@@ -377,6 +377,21 @@ function under(g: Ctx, s: MoonRaceState, sy: (h: number) => number, events: read
     const y = sy(e.h);
     if (e.kind === "dust" && age < 26 && !low) {
       const q = still ? 0.3 : age / 26;
+      // Short, directional chips at the contact, distinct from a blade hit.
+      if (!still) {
+        g.save();
+        g.strokeStyle = `rgba(${TONE[e.surf] ?? TONE[0]},${1 - q})`;
+        g.lineWidth = 1.8;
+        g.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const dx = e.dir * (8 + i * 5), dy = (i - 2) * 13;
+          const px = x + dx * q, py = y + dy * q + 28 * q * q;
+          g.moveTo(px, py);
+          g.lineTo(px + e.dir * 3, py + 6 * q - 3);
+        }
+        g.stroke();
+        g.restore();
+      }
       for (let i = 0; i < 7; i++) {
         const h = actionHash(i + e.t, 61);
         disc(g, x + e.dir * (3 + i * 2.2 + q * (12 + 16 * h)), y - 14 + i * 5 * (0.5 + h) + q * 8, 2 + 4.5 * h * (0.5 + q), `rgba(${TONE[e.surf] ?? TONE[0]},${(0.6 * (1 - q)).toFixed(3)})`);

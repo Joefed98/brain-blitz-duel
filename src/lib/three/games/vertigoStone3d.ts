@@ -443,6 +443,8 @@ export class VertigoStoneView implements ThreeView<VgState> {
   private readonly sun: DirectionalLight | null = null;
   private readonly env: Texture | null = null;
   private readonly lamp: Material & { emissiveIntensity: number };
+  /** Amber light from the boost strip reflected in the lower hemisphere. */
+  private readonly stripLight = { value: 0 };
   private readonly seam: Material & { emissiveIntensity: number };
   /** What the gate's lamps throw on its own stones and the road once it is crossed. */
   private readonly blaze = new PointLight("#ffc35a", 0, 9, 1.4); // design-lint-ignore: 3D game art (light)
@@ -504,8 +506,18 @@ export class VertigoStoneView implements ThreeView<VgState> {
 
     // The ball: its steel mirrors the road and the sky it was photographed under; what turns on it is the model's.
     const seam = (this.seam = this.paint("seam", { color: "#5a3206", emissive: "#ff9a12", glow: 1.1 }) as typeof this.seam); // design-lint-ignore: 3D game art
+    const chrome = this.own(new MeshMatcapMaterial({ matcap: this.own(this.steelPicture()), toneMapped: false, fog: false }));
+    if (!this.lite) chrome.onBeforeCompile = (shader) => {
+      shader.uniforms["stripLight"] = this.stripLight;
+      shader.fragmentShader = "uniform float stripLight;\n" + shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `float band = max(0., 1. - abs(normal.y + .55) * 3.);
+         outgoingLight += stripLight * vec3(1., .43, .075) * band * band;
+         #include <opaque_fragment>`,
+      );
+    };
     const steel = this.solidOf("ball", {
-      chrome: this.own(new MeshMatcapMaterial({ matcap: this.own(this.steelPicture()), toneMapped: false, fog: false })), seam,
+      chrome, seam,
       gold: this.paint("gold", { color: "#ffb93a", metalness: 1, roughness: 0.18, env: 1.6 }), groove: this.paint("groove", { color: "#20242c", metalness: this.lite ? 0 : 0.6, roughness: 0.4 }), // design-lint-ignore: 3D game art
     });
     this.ball.add(steel);
@@ -931,7 +943,9 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.blaze.position.set(0, 2.6, 1.1).applyMatrix4(this.gate.matrix);
     this.blaze.intensity = Math.max(0, v.lamps - 0.7) * 5;
     this.lamp.emissiveIntensity = 2.6 * (v.lamps / 0.55) ** 1.3;
-    this.seam.emissiveIntensity = s.boost > 0 && !s.ended ? 3.2 : 1.1;
+    const boost = s.ended ? 0 : Math.min(1, s.boost / 14);
+    this.stripLight.value = boost;
+    this.seam.emissiveIntensity = 1.1 + 2.1 * boost;
     this.ball.visible = false;
     if (k.ball) this.roll(k.ball.pose, k.ball.alpha);
     for (const m of this.far) m.position.copy(this.eye);
