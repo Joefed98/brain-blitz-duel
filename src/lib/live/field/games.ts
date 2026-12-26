@@ -3,12 +3,14 @@
  * src/lib/live/games/ and one line here: the only framework file another game's session touches. Append, never reorder.
  */
 import { puckRushLiveGame } from "../games/puckrush/game";
+import { blockzoneLiveGame } from "../games/blockzone/game";
 import { rallyLiveGame } from "../games/rally/game";
 import type { AnyFieldGame } from "./game";
 
 const GAMES: readonly AnyFieldGame[] = [
   rallyLiveGame as unknown as AnyFieldGame, //
   puckRushLiveGame as unknown as AnyFieldGame,
+  blockzoneLiveGame as unknown as AnyFieldGame,
 ];
 
 /** Finds a game by its ticket. The checks and the try-it page pass their own. */
