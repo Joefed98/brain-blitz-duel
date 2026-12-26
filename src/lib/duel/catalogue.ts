@@ -269,6 +269,8 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // Flightpath's live deal is a 60 s run and Ball Tracker's a 60 s round (24 Dec 2026, clock-display-check).
   bullseye: 63_000,
   balltrack: 60_000,
+  // Blueprint's blueprintRev 3 (26 Dec 2026, puzzlesB.ts), Normal's clock.
+  blueprint: 90_000,
   // Downhill's downhillRev 3 (the long mountain, 23 Dec 2026) deals every level on a 120 s run.
   downhill: DOWNHILL3_TIME_MS,
 };
