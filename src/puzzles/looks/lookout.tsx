@@ -292,7 +292,7 @@ export function LookoutLook(p: LookoutLookProps) {
       <div className="lk" data-message={message ? "" : undefined} data-clued={p.always ? "" : undefined} data-square={p.square ? "" : undefined} data-known={p.missed ? "" : undefined} data-chips={p.chips ? "" : undefined} data-fin={fin?.kind} data-fin-still={fin?.still ? "" : undefined} style={{ ...fin?.style, ["--cols" as string]: size, ["--rows" as string]: rows } as CSSProperties}>
         <p data-ws-title="" className="lk-title" data-long={p.category.length > 24 ? "" : undefined}>{p.category}</p>
         <div ref={board} data-game-arena="board" className="lk-arena">
-          <LookoutBoard grid={p.grid} size={size} rows={rows} found={p.found} live={p.live} bad={p.bad} leftover={message ? new Set(p.leftover) : null} partly={p.always && !p.canBank} pointer={p.pointer}>
+          <LookoutBoard grid={p.grid} size={size} rows={rows} found={p.found} live={p.live} bad={p.bad} leftover={message ? new Set(p.leftover) : null} partly={Boolean(p.always && !p.canBank)} pointer={p.pointer}>
             {fin
               ? (k) => (
                   <>
