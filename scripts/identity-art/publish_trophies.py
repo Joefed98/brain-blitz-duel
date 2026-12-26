@@ -1,7 +1,7 @@
 """
 The trophy, medal, podium, award and Captain Joulz renders into the app (S5 lane E, PR C).
 
-    python scripts/identity-art/publish_trophies.py <renders dir> [--close=bolts|gauge] [--check] [--awards-only]
+    python scripts/identity-art/publish_trophies.py <renders dir> [--close=bolts|gauge] [--check] [--awards-only | --captain-only]
 
 Reads <renders>/trophy/trophy-<kind>.png, medal/medal-<metal>.png, podium/podium-<place>.png, award/award-*.png and
 captain/captain-<pose>.png (trophy_build.py) and writes, as WebP (quality 88):
@@ -55,7 +55,8 @@ def main():
         files[OUT / kind / f"{name}.webp"] = data
         tables[kind][name] = hashlib.sha256(data).hexdigest()[:10]
 
-    if "--awards-only" in args:
+    captain_only = "--captain-only" in args
+    if captain_only or "--awards-only" in args:
         def put_published(kind, name):
             data = (OUT / kind / f"{name}.webp").read_bytes()
             files[OUT / kind / f"{name}.webp"] = data
@@ -70,9 +71,17 @@ def main():
             im = Image.open(io.BytesIO(put_published("podium", str(p))))
             sizes[str(p)] = im.size
         for pose in ("ready", "win"):
-            put_published("captain", pose)
+            if captain_only:
+                put("captain", pose, Image.open(src / "captain" / f"captain-{pose}.png"))
+            else:
+                put_published("captain", pose)
+        if captain_only and not close:
+            put_published("awards", "close")
         for aid, stem in awards.items():
-            put("awards", aid, Image.open(src / "award" / f"{stem}.png"))
+            if captain_only:
+                put_published("awards", aid)
+            else:
+                put("awards", aid, Image.open(src / "award" / f"{stem}.png"))
         return write(files, tables, sizes, check)
     for k in ("bronze", "silver", "gold", "championship"):
         put("trophies", k, Image.open(src / "trophy" / f"trophy-{k}.png"))

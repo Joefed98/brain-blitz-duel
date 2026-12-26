@@ -10,6 +10,8 @@
  *
  * A pose is drawn once at the size it is seen and kept as a picture, so a frame costs one drawImage. Display only.
  */
+import { CAPTAIN_FINISH } from "./captainFinish.data";
+
 export type CaptainPlace = "handL" | "handR" | "soleL" | "soleR" | "head" | "chest" | "hip";
 /** A colour and its outlines (half pixels); with a glow, the glow's colour and reach. */
 export type CaptainLayer = readonly [string, string] | readonly [string, string, string, number];
@@ -32,7 +34,7 @@ function fill(g: CanvasRenderingContext2D, d: CaptainDrawing, scale: number): vo
     const p = new Path2D(path);
     g.save();
     g.scale(0.5, 0.5);
-    g.fillStyle = colour;
+    g.fillStyle = CAPTAIN_FINISH[colour] ?? colour;
     if (glow && reach) {
       g.shadowColor = glow;
       g.shadowBlur = reach * scale;

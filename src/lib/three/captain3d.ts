@@ -62,13 +62,13 @@ interface Look extends MeshPhysicalMaterialParameters {
 
 const LOOK = {
   cloth: { color: "#1B1E24", roughness: 0.86, metalness: 0, sheen: 1, sheenRoughness: 0.42, sheenColor: "#39424F", weave: 330, deep: 0.42, ao: 1 }, // design-lint-ignore: 3D game art
-  armour: { color: "#14171C", roughness: 0.34, metalness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.22, edge: "#79858F", wear: 0.62, scuff: 0.16 }, // design-lint-ignore: 3D game art
-  heavy: { color: "#20252C", roughness: 0.42, metalness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3, edge: "#8D99A6", wear: 0.4, scuff: 0.16 }, // design-lint-ignore: 3D game art
+  armour: { color: "#1E2838", roughness: 0.29, metalness: 0.46, clearcoat: 0.68, clearcoatRoughness: 0.16, edge: "#79858F", wear: 0.62, scuff: 0.16 }, // design-lint-ignore: 3D game art
+  heavy: { color: "#2A3547", roughness: 0.35, metalness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3, edge: "#8D99A6", wear: 0.4, scuff: 0.16 }, // design-lint-ignore: 3D game art
   dark: { color: "#0A0C0F", roughness: 0.6, metalness: 0.2, scuff: 0.1 }, // design-lint-ignore: 3D game art
   seal: { color: "#23282F", roughness: 0.58, metalness: 0, sheen: 0.4, sheenColor: "#4A5664" }, // design-lint-ignore: 3D game art
   glove: { color: "#15181D", roughness: 0.6, metalness: 0.02, sheen: 0.6, sheenRoughness: 0.5, sheenColor: "#39424F", weave: 420, deep: 0.2, edge: "#3C444E", wear: 0.08 }, // design-lint-ignore: 3D game art
   boot: { color: "#15181D", roughness: 0.44, metalness: 0.05, clearcoat: 0.25, clearcoatRoughness: 0.4, edge: "#59636E", wear: 0.5, scuff: 0.2 }, // design-lint-ignore: 3D game art
-  gold: { color: "#E39A18", roughness: 0.27, metalness: 0.85, clearcoat: 0.4, clearcoatRoughness: 0.2, edge: "#FFE6A0", wear: 0.5 }, // design-lint-ignore: 3D game art
+  gold: { color: "#F1A82B", roughness: 0.22, metalness: 0.85, clearcoat: 0.4, clearcoatRoughness: 0.2, edge: "#FFE6A0", wear: 0.5 }, // design-lint-ignore: 3D game art
   cape: { color: "#E09B02", roughness: 0.78, metalness: 0, specularIntensity: 0.35, sheen: 0.25, sheenRoughness: 0.4, sheenColor: "#FFC21E", weave: 420, deep: 0.22, thin: 0.08 }, // design-lint-ignore: 3D game art
   collar: { color: "#E09B02", roughness: 0.78, metalness: 0, specularIntensity: 0.35, sheen: 0.25, sheenRoughness: 0.4, sheenColor: "#FFC21E", weave: 420, deep: 0.22, thin: 0.08 }, // design-lint-ignore: 3D game art
   capein: { color: "#C98A05", roughness: 0.78, metalness: 0, specularIntensity: 0.3, sheen: 0.2, sheenRoughness: 0.4, sheenColor: "#FFB81E", weave: 420, deep: 0.22, thin: 0.08, side: BackSide }, // design-lint-ignore: 3D game art
@@ -114,9 +114,12 @@ function surface(kind: Surface, glow: number, lite: boolean, span: Vector2): Mat
           : glass
             ? // The light sits round the rim of the glass and falls away into the helmet, with the room's gleam on its curve.
               `{ vec3 nv = normalize(normal), ev = normalize(vViewPosition); float f = 1.0 - clamp(dot(ev, nv), 0.0, 1.0), up_ = clamp((vAt.y - uSpan.x) / (uSpan.y - uSpan.x), 0.0, 1.0), sl = vAt.z - 0.42 * (vAt.y - uSpan.x);
-              float k = mix(0.62, 1.0, smoothstep(0.0, 0.7, f)) * mix(1.12, 0.34, smoothstep(0.25, 0.95, up_));
-              float gleam = smoothstep(0.012, 0.018, sl) * smoothstep(0.034, 0.028, sl) + 0.7 * smoothstep(0.040, 0.044, sl) * smoothstep(0.050, 0.046, sl);
-              totalEmissiveRadiance += uOwn * ${f(ownK * glow)} * k + vec3(0.30, 0.95, 1.0) * ${f(0.4 * glow)} * smoothstep(0.55, 0.92, f) + vec3(0.45, 0.95, 1.0) * gleam * ${f(0.3 * glow)}; }`
+              float k = mix(0.62, 1.0, smoothstep(0.0, 0.7, f)) * mix(1.38, 0.16, smoothstep(0.16, 0.94, up_));
+              sl += 0.026 * nv.x;
+              float aa = clamp(fwidth(sl), 0.003, 0.024);
+              float gleam = 1.0 - smoothstep(0.007, 0.007 + aa, abs(sl - 0.023));
+              gleam += 0.52 * (1.0 - smoothstep(0.002, 0.002 + aa, abs(sl - 0.045)));
+              totalEmissiveRadiance += uOwn * ${f(ownK * glow)} * k + vec3(0.30, 0.95, 1.0) * ${f(0.4 * glow)} * smoothstep(0.55, 0.92, f) + vec3(0.45, 0.95, 1.0) * gleam * ${f(0.52 * glow)}; }`
             : `totalEmissiveRadiance += uOwn * ${f(ownK * glow)};`,
       );
     if (!lite)

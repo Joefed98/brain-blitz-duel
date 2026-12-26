@@ -155,13 +155,16 @@ def run_at(t, speed=1.0):
     for s, ph, y in (("R", 0.0, -0.09), ("L", 0.5, 0.09)):
         x, z, dx, dz = _cr(_FOOT, (t + ph) % 1.0)
         f[s] = F(x, y, z, (dx, 0, dz), pole=(1, 0, 0.15))
+    # The shoulders roll into contact. Wrists and cloth drag behind the turn.
+    drive = np.cos(2 * np.pi * (t - 0.0625))
+    roll = np.sin(2 * np.pi * (t - 0.04))
     z = 0.80 + 0.035 * s2
     a = lambda k: (0.44 * k if k > 0 else 0.34 * k)
     hand = lambda k, y: H(a(k), y * (0.12 + 0.18 * (0.5 - k / 2)), z + 0.26 + 0.12 * max(k, 0) - 0.06 * max(-k, 0), (-0.45 - 0.3 * -k, y * 0.4, -0.9 * max(k, 0) + 0.7 * max(-k, 0)))
     w = np.sin(2 * np.pi * t * 2)
     return dict(
-        pelvis=((0, 0, z), (8 * sw, 14, 0)), chest=(-20 * sw, 25 + 2 * s2, 0), head=(-2 * sw, 6 - 2 * s2, 0),
-        handL=hand(sw, 1), handR=hand(-sw, -1), footL=f["L"], footR=f["R"],
+        pelvis=((0, 0, z), (8 * sw, 14, -2 * roll)), chest=(-22 * sw, 25 + 3 * s2, 3 * roll), head=(-2 * drive, 6 - 1.4 * s2, -roll),
+        handL=hand(drive, 1), handR=hand(-drive, -1), footL=f["L"], footR=f["R"],
         cape=dict(pts=[(-0.42, 0.03, z + 0.32), (-0.80, 0.03, z + 0.22 + 0.05 * w), (-1.12, 0.03, z + 0.32 - 0.07 * w)], width=0.36, folds=3, amp=0.042, phase=0.6 + 2 * np.pi * t, twist=2.2, across=(0, 0.72, 0.70)),
     )
 
@@ -175,7 +178,8 @@ def roof(t):
     p = run_at(t)
     z = p["pelvis"][0][2]
     w = np.sin(2 * np.pi * t * 2)
-    p["cape"] = dict(pts=[(-0.36, 0.08, z + 0.29), (-0.64, 0.28 + 0.03 * w, z + 0.13), (-0.86, 0.56 + 0.04 * w, z + 0.12)], behind=True, phase=0.5 + 2 * np.pi * t, twist=1.4, across=(0.22, 0.90, 0.38 + 0.08 * w))
+    roll_tail = np.sin(2 * np.pi * t - 0.8)
+    p["cape"] = dict(pts=[(-0.36, 0.08, z + 0.29), (-0.64, 0.28 + 0.03 * w, z + 0.13), (-0.86, 0.56 + 0.04 * roll_tail, z + 0.12 - 0.055 * w)], behind=True, phase=0.5 + 2 * np.pi * t, twist=1.4, across=(0.22, 0.90, 0.38 + 0.08 * w))
     return p
 
 
@@ -325,3 +329,20 @@ TOPGUARD = dict(GUARDWALK, handL=H(0.10, 0.30, 0.84, (-0.8, 0.4, 0), dir=(0.3, 0
 TOPLOOT2, TOPLOOT3 = dict(TOPLOOT, sack=2), dict(TOPLOOT, sack=3)
 TOPWALK = dict({k: v for k, v in TOPLOOT.items() if k != "sack"}, handR=H(-0.14, -0.34, 0.92, (-0.7, -0.6, 0.2), dir=(0.1, 0, -1), up=(0, -1, 0)))
 TOPSPENT = dict(SPENT, pelvis=((-0.10, 0, 0.62), (0, 26, 0)), chest=(0, 30, 0), head=(0, 0, 0), cape=dict(TOPLOOT["cape"], pts=[(-0.30, 0, 0.80), (-0.40, 0, 0.50), (-0.52, 0, 0.18)]))
+
+# Second keys for held poses. Hip and boot contacts remain those of the signed poses.
+INHALE = dict(EASE, chest=(6, -5, 2), head=(12, -2, 1), shrugL=(0, 0.013), shrugR=(0, 0.010))
+SET = dict(READY, chest=(8, 38, 1), head=(4, -7, 0), shrugL=(0, 0.009))
+BRACE = dict(SKID, chest=(15, -9, -6), head=(-8, 10, 4),
+             handL=dict(SKID["handL"], at=(0.23, 0.52, 1.28)),
+             handR=dict(SKID["handR"], at=(0.22, -0.58, 1.08)),
+             cape=dict(SKID["cape"], pts=[(-0.34, 0.03, 1.02), (-0.44, 0.09, 0.79), (-0.38, 0.16, 0.52)]))
+FLAIL = dict(TUMBLE, chest=(-22, 158, 7), head=(48, 177, -4),
+             handL=dict(TUMBLE["handL"], at=(0.28, 0.48, 1.12)),
+             handR=dict(TUMBLE["handR"], at=(0.32, -0.54, 0.69)),
+             cape=dict(TUMBLE["cape"], twist=3.1, phase=1.9))
+ABSORB = dict(LANDED, chest=(12, 39, 4), head=(0, 8, 0), shrugR=(0, 0.026))
+EXHALE = dict(SPENT, chest=(2, 44, 0), head=(-5, 15, -3))
+PUMP = dict(VICTOR, chest=(-12, -5, -7), head=(10, -16, -5),
+            handL=dict(VICTOR["handL"], at=(0.16, 0.49, 1.61)),
+            cape=dict(VICTOR["cape"], phase=1.6, twist=1.7))

@@ -1307,7 +1307,8 @@ function setPose(p: HeroPose, pose: number, face: number, tick: number): void {
   p.scale = 1;
   p.detailScale = NaN;
   p.core = null;
-  p.gentle = false;
+  // Keep the Captain’s cape inside the leaping silhouette even after a turn or a ghost draw.
+  p.gentle = pose === 1;
   p.face = 0.7 * f;
   if (pose === 0) {
     // Clinging: crouched to the wall behind, hands up on the stone, feet braced.
