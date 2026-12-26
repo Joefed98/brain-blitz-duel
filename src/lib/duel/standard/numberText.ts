@@ -35,7 +35,7 @@ import {
 import { EXACT_ELEGANT_TILES } from "../numberDepth";
 import { BALLPARK_WIDE_BULLSEYE, BALLPARK_WIDE_EASY_FULL, BALLPARK_WIDE_EASY_ZERO, BALLPARK_WIDE_FULL, BALLPARK_WIDE_ZERO, EXACT_PAR_BONUS, EXACT_PAR_SPEED, preNumberRedesignPinned } from "../numberRedesign";
 import { BALLPARK_NAMES_EXPERT, BALLPARK_NAMES_FULL_BY_S } from "../ballparkNames";
-import { puzzlesALive } from "../puzzlesA";
+import { puzzlesANumbersLive } from "../puzzlesA";
 import { BALLPARK_LINES_BAND, BALLPARK_LINES_FULL_BY_S, BALLPARK_LINES_ITEM, BALLPARK_LINES_LEVELS, BALLPARK_LINES_SPEED } from "../ballparkLines";
 import { EXACT_ROUNDS_LEVELS, EXACT_ROUNDS_PAR, EXACT_ROUNDS_SPEED } from "../exactParRounds";
 import { numberDec22Dealt } from "../numberGameplay";
@@ -122,7 +122,7 @@ export function standardNumberHelp(type: PuzzleType): string {
       ], { total: max });
     case "numpyramid":
       // depthRev 5 (pyramidPairs.ts, 26 Dec 2026): one linked pair.
-      if (puzzlesALive())
+      if (puzzlesANumbersLive())
         return scoreList([
           finish("build both pyramids and pass Check"),
           speedAt(PYRAMID_PAIR_SPEED, PYRAMID_ONE_LEVELS.normal.fullByS, `${PYRAMID_ONE_LEVELS.easy.fullByS} s on Easy, ${PYRAMID_ONE_LEVELS.hard.fullByS} s on Hard and Expert`),
@@ -183,7 +183,7 @@ export function standardNumberHelp(type: PuzzleType): string {
     case "numline": {
       // ballparkRev 2 (ballparkLines.ts, 22 Dec 2026): no bullseyes; the share inside the full-credit band pays 20.
       // ballparkRev 3 (ballparkNames.ts, 26 Dec 2026): eight to place, seven to name.
-      if (puzzlesALive())
+      if (puzzlesANumbersLive())
         return scoreList([
           { label: "Accuracy", how: `mark all 15 numbers; one you place scores in full within ${pct(BALLPARK_WIDE_FULL)} of the line’s length, nothing at ${pct(BALLPARK_WIDE_ZERO)} away (${pct(BALLPARK_WIDE_EASY_FULL)} and ${pct(BALLPARK_WIDE_EASY_ZERO)} on Easy); a right name scores in full, a wrong one nothing`, max: STANDARD_FINISH },
           { label: "Speed", how: `mark them all within ${BALLPARK_NAMES_FULL_BY_S} s (${BALLPARK_NAMES_EXPERT.fullByS} s on Expert) for all of it, falling to 0 at the buzzer, times your accuracy`, max: BALLPARK_LINES_SPEED },
@@ -252,7 +252,7 @@ export function standardNumberIntro(type: PuzzleType): string {
       if (numberDec22Dealt()) return "Balance every scale from the shared tray; bonuses for speed and few hangs. Up to {max}.";
       return "Balance every scale; bonuses for speed and hanging each weight once. Up to {max}.";
     case "numpyramid":
-      if (puzzlesALive()) return "Build two linked pyramids; bonuses for speed and clean Checks. Up to {max}.";
+      if (puzzlesANumbersLive()) return "Build two linked pyramids; bonuses for speed and clean Checks. Up to {max}.";
       if (numberDec22Dealt()) return "Build both pairs of pyramids; bonuses for speed and clean Checks. Up to {max}.";
       return pyramidPartialDealt()
         ? "Fill every pyramid; each right stone counts. Bonuses for speed and no mistakes. Up to {max}."
@@ -267,7 +267,7 @@ export function standardNumberIntro(type: PuzzleType): string {
       if (numberDec22Dealt()) return "Check out every target; bonuses for speed, few darts and no busts. Up to {max}.";
       return "Check out every board; bonuses for speed, few darts and big finishes. Up to {max}.";
     case "numline":
-      if (puzzlesALive()) return "Place numbers and name marks; bonuses for speed and consistency. Up to {max}.";
+      if (puzzlesANumbersLive()) return "Place numbers and name marks; bonuses for speed and consistency. Up to {max}.";
       if (numberDec22Dealt()) return "Place each number close; bonuses for speed and consistency. Up to {max}.";
       return "Place each number close; bonuses for speed and bullseyes. Up to {max}.";
     default:

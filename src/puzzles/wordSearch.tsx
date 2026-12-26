@@ -245,7 +245,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   useEffect(() => {
     if (submitted.current || locked || !allFound) return;
     // Rev 9: a message already read leaves nothing to do once the last word is found.
-    if (runsOn && !bonus && !(clued && read)) return;
+    if (clued && read) return finish();
+    if (runsOn && !bonus) return;
     finish();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [found.length, locked, bonus, read]);

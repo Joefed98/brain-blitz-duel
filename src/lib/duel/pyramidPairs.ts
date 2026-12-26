@@ -14,7 +14,7 @@
  * shape are depthRev 4's.
  */
 import type { Level } from "../levels/levels";
-import { puzzlesALive } from "./puzzlesA";
+import { puzzlesANumbersLive } from "./puzzlesA";
 import { npCells, npSeams, npSumState, npIndex } from "./numberPyramid";
 import { stripTimeline } from "./standard/timeline";
 import type { NumberPyramidPuzzleData } from "./types";
@@ -63,7 +63,7 @@ export const PYRAMID_ONE_LEVELS: Readonly<Record<Level, PyramidPairLevel>> = {
   expert: { clockS: 70, fullByS: 50, rows: [5, 4], bottom: [8, 30], empty: [9, 5], links: 2, decoys: [2, 1], common: true },
 };
 /** The levels of the pairs dealt now. */
-export const pyramidPairLevels = () => (puzzlesALive() ? PYRAMID_ONE_LEVELS : PYRAMID_PAIR_LEVELS);
+export const pyramidPairLevels = () => (puzzlesANumbersLive() ? PYRAMID_ONE_LEVELS : PYRAMID_PAIR_LEVELS);
 
 /** A linked brick: its cell in A, its cell in B, and the pyramid whose tray holds its stone (0 = A, 1 = B). */
 export interface NpLink {

@@ -52,6 +52,7 @@ import { checkoutLogDone, checkoutLookahead, checkoutPath, checkoutWedgesDealt, 
 import { checkoutBust } from "../../src/lib/duel/numberOverhaul";
 import { checkoutLevelsBoard } from "../../src/lib/duel/numberLevels";
 import { puzzleLevel } from "../../src/lib/levels/levels";
+import { nameAt, nameSpot } from "../../src/lib/duel/ballparkNames";
 import { BALLPARK_LINE_MS, encodeNumline, numlineHiddenEnd, numlineShare, numlineValue, NUMLINE_SCALE, NUMLINE_TOTAL, NUMLINE_ITEMS } from "../../src/lib/duel/numline";
 import { atLevel, thinkMs, type Play, type Skill, type PuzzleKit, type Rng, type SpamPlay, type Step } from "./kit";
 
@@ -1222,7 +1223,10 @@ const numlineKit: PuzzleKit = {
         const blind = numlineHiddenEnd(stage, i) !== null ? 2 : 1;
         const miss = rng.chance(skill.err) ? rng.normal(0, 0.12) : rng.normal(0, sd * blind);
         const share = Math.max(0, Math.min(1, truth + miss));
-        placements.push(Math.round(share * NUMLINE_SCALE));
+        // ballparkRev 3: a mark to name is read as closely as a number is placed, and the nearest of the four tapped.
+        const name = nameAt(stage, i);
+        if (name) placements.push(name.choices.map((c) => nameSpot(stage, c)).reduce((a, b) => (Math.abs(b - share * NUMLINE_SCALE) < Math.abs(a - share * NUMLINE_SCALE) ? b : a)));
+        else placements.push(Math.round(share * NUMLINE_SCALE));
         rec.push(encodeNumline(placements));
       }
     });

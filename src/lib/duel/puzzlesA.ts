@@ -12,10 +12,15 @@ export function pinPrePuzzlesA(on: boolean): boolean {
   return setDealPin("prePuzzlesA", on);
 }
 
-/** Ball Tracker's own switch: the arcade checks pin it for its old marble run, which none of these games read. */
-const UNRELATED = "balltrackPreLogic";
+/** Pins of other games' eras: Ball Tracker's old marble run, and the Logic and Number games' of 22 Dec (the last covers two of the five: puzzlesANumbersLive). */
+const UNRELATED: readonly string[] = ["balltrackPreLogic", "preLogicDec22", "preNumberDec22"];
 
 /** True while new deals carry the change: neither its own pin nor any older era's is set (the help follows it too). */
 export function puzzlesALive(): boolean {
-  return activeDealPins().every((pin) => pin === UNRELATED);
+  return activeDealPins().every((pin) => UNRELATED.includes(pin));
+}
+
+/** The same for Ballpark and Integer Pyramid, whose stamps of 22 Dec 2026 (`preNumberDec22`) come before these. */
+export function puzzlesANumbersLive(): boolean {
+  return puzzlesALive() && !activeDealPins().includes("preNumberDec22");
 }

@@ -7,7 +7,7 @@ import { BALLPARK_LINES_LEVELS, BALLPARK_REV_LINES } from "./ballparkLines";
 import { BALLPARK_REV_BULLS } from "./ballparkBullseyes";
 import { BALLPARK_REV_NAMES } from "./ballparkNames";
 import { generateBallparkNames } from "./ballparkNames.server";
-import { puzzlesALive } from "./puzzlesA";
+import { puzzlesANumbersLive } from "./puzzlesA";
 import { generateBalanceShared } from "./balanceShared.server";
 import { generateCheckoutWedges } from "./checkoutWedges.server";
 import { numberDec22Dealt } from "./numberGameplay";
@@ -24,12 +24,12 @@ import type { PuzzleData, PuzzleType } from "./types";
 type Dealer = (seed: number, level: Level) => object;
 
 const DEALERS: Partial<Record<PuzzleType, Dealer>> = {
-  numline: (seed, level) => puzzlesALive() ? { ...generateBallparkNames(seed, level), depthRev: BALLPARK_REV_BULLS, ballparkRev: BALLPARK_REV_NAMES, numberClockRev: 1 } : ({ ...generateNumlineLevel(seed, BALLPARK_LINES_LEVELS[level]), depthRev: BALLPARK_REV_BULLS, ballparkRev: BALLPARK_REV_LINES, numberClockRev: 1 }),
+  numline: (seed, level) => puzzlesANumbersLive() ? { ...generateBallparkNames(seed, level), depthRev: BALLPARK_REV_BULLS, ballparkRev: BALLPARK_REV_NAMES, numberClockRev: 1 } : ({ ...generateNumlineLevel(seed, BALLPARK_LINES_LEVELS[level]), depthRev: BALLPARK_REV_BULLS, ballparkRev: BALLPARK_REV_LINES, numberClockRev: 1 }),
   target: (seed, level) => ({ ...generateExactRounds(seed, level), depthRev: EXACT_REV_PARTIAL, numberClockRev: 1 }),
   kakuro: generateKakuroSupply,
   checkout: generateCheckoutWedges,
   balance: generateBalanceShared,
-  numpyramid: (seed, level) => (puzzlesALive() ? generatePyramidPair : generatePyramidPairs)(seed, level),
+  numpyramid: (seed, level) => (puzzlesANumbersLive() ? generatePyramidPair : generatePyramidPairs)(seed, level),
 };
 
 export function dealNumberGameplay(type: PuzzleType, level: Level | undefined, seed: () => number): PuzzleData | null {

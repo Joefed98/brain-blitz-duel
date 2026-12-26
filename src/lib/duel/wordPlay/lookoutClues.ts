@@ -190,7 +190,7 @@ export const LOOKOUT_CLUES_INSTRUCTIONS: PuzzleInstructions = {
     { action: "Read it early:", detail: "tap the gaps to add the missing spaces, then Check. Right, and one more word is uncovered." },
     { action: "Words run", detail: "any way, backwards too, and may share letters (Easy: across and down only).", helpOnly: true },
     { action: "Gold letters", detail: "on the grid belong to the message, never to a word still to find.", helpOnly: true },
-    { action: "Each chip shows", detail: "a word’s letter count and lights up when you find it.", helpOnly: true },
+    { action: "Each chip shows", detail: "a word’s letter count and lights up when you find it. The found word gets a coloured band on the grid.", helpOnly: true },
     { action: "Your own spaces", detail: `come and go freely. A wrong Check costs ${LOOKOUT_PLAY_MISS} of the message’s ${PLAY_SCORE.skill} points; try again while any are left.`, helpOnly: true },
     { action: "Every word found?", detail: "Space the message and Check, or press Done to bank your search without it.", helpOnly: true },
     {

@@ -340,7 +340,7 @@ const ASCEND_ROW_EDITS: Record<"easy" | "hard" | "expert", LevelEdit> = {
   easy: {
     goal: "Tap all 16 numbers from lowest to highest.",
     score: [[`within ${ASCEND_ROW_CLOCKS.normal.fullByS} s`, `within ${ASCEND_ROW_CLOCKS.easy.fullByS} s`]],
-    how: { "Lit rows slide": null, "Gold numbers stay put:": null, "The dial at the top": null, "Just after a slide": null },
+    how: { "All the numbers in a lit row": null, "Gold numbers stay put:": null, "The dial at the top": null, "Just after a slide": null },
   },
   hard: {
     goal: `Tap all 32 numbers from lowest to highest in ${ASCEND_ROW_CLOCKS.hard.limitS} s.`,

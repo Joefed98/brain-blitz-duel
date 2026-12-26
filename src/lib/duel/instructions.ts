@@ -1,5 +1,5 @@
 import { speedPreRedesignPinned } from "./speedRedesign";
-import { puzzlesALive } from "./puzzlesA";
+import { puzzlesALive, puzzlesANumbersLive } from "./puzzlesA";
 import { speedPreAgreedPinned } from "./speedGameplay";
 import { sprintHelp } from "./standard/sprintRules";
 import { stdHelp } from "@/lib/arcade/arcadeStandard";
@@ -451,7 +451,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Keep going", detail: "until every number is gold." },
         ...(puzzlesALive()
           ? [
-              { action: "Lit rows slide", detail: "when the dial runs out: each number moves one place the way the arrows point." },
+              { action: "All the numbers in a lit row", detail: "slide one place along the arrows when the dial runs out." },
               { action: "Gold numbers stay put:", detail: "the others slide past them, and the one at the end comes round to the other end.", helpOnly: true },
             ]
           : [{ action: "All the numbers", detail: "move every 15 seconds." }]),
@@ -2922,42 +2922,43 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         },
       ),
     },
-    numline: puzzlesALive() ? {
-      goal: "Place a number, then name a marked one, turn about.",
-      how: [
-        { action: "Drag the marker", detail: "to where the number sits, then tap Place." },
-        { action: "Name the next mark:", detail: "tap the value it stands at." },
-        { action: "A right name stays on the ruler.", detail: "Judge the next numbers from it." },
-        { action: "The dashes", detail: "split the line evenly; the longer one is halfway." },
-        { action: "After five marks,", detail: "see how close you were.", helpOnly: true },
-        { action: "Estimate:", detail: "no calculator needed.", helpOnly: true },
-        { action: "A wrong name", detail: "scores nothing and leaves no value to judge from.", helpOnly: true },
-        { action: "Marks are locked.", detail: "Five on each of three lines: eight numbers to place, seven marks to name.", helpOnly: true },
-        { action: "Numbers include", detail: "fractions, percentages, powers and roots.", helpOnly: true },
-        { action: "On a computer,", detail: "↑ and ↓ move the marker, Enter places it and keys 1 to 4 pick a name.", helpOnly: true },
-        { action: "Levels:", detail: "Easy numbers the dash at every tenth; Normal has the same dashes without numbers; Hard has three dashes, harder fractions and a line from −100 to 100; Expert has one dash halfway, a line to 10,000 and 65 s.", helpOnly: true },
-      ],
-      score: standardNumberHelp("numline"),
-    } : {
-      goal: "Place each number on the line.",
-      how: [
-        { action: "Drag the marker,", detail: "then tap Place." },
-        { action: "After five marks,", detail: "see how close you were." },
-        { action: "Estimate:", detail: "no calculator needed." },
-        numberDec22Dealt()
-          ? { action: "The dashes", detail: "split the line evenly; the longer one is halfway." }
-          : { action: "Bullseyes:", detail: "land within 1.5% of the line for a bonus." },
-        { action: "The orange line", detail: "shows where the mark will land.", helpOnly: true },
-        { action: "Past an end,", detail: "the marker stops at that end.", helpOnly: true },
-        { action: "Placed numbers are locked.", detail: "Five numbers on each of three lines.", helpOnly: true },
-        { action: "Numbers include", detail: "fractions, percentages, powers and roots.", helpOnly: true },
-        numberDec22Dealt()
-          ? { action: "Levels:", detail: "Easy numbers the dash at every tenth; Normal has the same dashes without numbers; Hard has three dashes, harder fractions and a line from −100 to 100; Expert has one dash halfway, a line to 10,000 and 75 s.", helpOnly: true }
-          : { action: "Levels:", detail: "Easy marks and numbers every tenth of 0 to 10, 0 to 100 and 0 to 1; Hard has harder fractions, −100 to 100 and 0 to 1,000; Expert opens on 0 to 10,000, then Hard’s fractions and negatives, in 75 s.", helpOnly: true },
-      ],
+    numline: {
+      ...(puzzlesANumbersLive() ? {
+        goal: "Place a number, then name a marked one, turn about.",
+        how: [
+          { action: "Drag the marker", detail: "to where the number sits, then tap Place." },
+          { action: "Name the next mark:", detail: "tap the value it stands at." },
+          { action: "A right name stays on the ruler.", detail: "Judge the next numbers from it." },
+          { action: "The dashes", detail: "split the line evenly; the longer one is halfway." },
+          { action: "After five marks,", detail: "see how close you were.", helpOnly: true },
+          { action: "Estimate:", detail: "no calculator needed.", helpOnly: true },
+          { action: "A wrong name", detail: "scores nothing and leaves no value to judge from.", helpOnly: true },
+          { action: "Marks are locked.", detail: "Five on each of three lines: eight numbers to place, seven marks to name.", helpOnly: true },
+          { action: "Numbers include", detail: "fractions, percentages, powers and roots.", helpOnly: true },
+          { action: "On a computer,", detail: "↑ and ↓ move the marker, Enter places it and keys 1 to 4 pick a name.", helpOnly: true },
+          { action: "Levels:", detail: "Easy numbers the dash at every tenth; Normal has the same dashes without numbers; Hard has three dashes, harder fractions and a line from −100 to 100; Expert has one dash halfway, a line to 10,000 and 65 s.", helpOnly: true },
+        ],
+      } : {
+        goal: "Place each number on the line.",
+        how: [
+          { action: "Drag the marker,", detail: "then tap Place." },
+          { action: "After five marks,", detail: "see how close you were." },
+          { action: "Estimate:", detail: "no calculator needed." },
+          numberDec22Dealt()
+            ? { action: "The dashes", detail: "split the line evenly; the longer one is halfway." }
+            : { action: "Bullseyes:", detail: "land within 1.5% of the line for a bonus." },
+          { action: "The orange line", detail: "shows where the mark will land.", helpOnly: true },
+          { action: "Past an end,", detail: "the marker stops at that end.", helpOnly: true },
+          { action: "Placed numbers are locked.", detail: "Five numbers on each of three lines.", helpOnly: true },
+          { action: "Numbers include", detail: "fractions, percentages, powers and roots.", helpOnly: true },
+          numberDec22Dealt()
+            ? { action: "Levels:", detail: "Easy numbers the dash at every tenth; Normal has the same dashes without numbers; Hard has three dashes, harder fractions and a line from −100 to 100; Expert has one dash halfway, a line to 10,000 and 75 s.", helpOnly: true }
+            : { action: "Levels:", detail: "Easy marks and numbers every tenth of 0 to 10, 0 to 100 and 0 to 1; Hard has harder fractions, −100 to 100 and 0 to 1,000; Expert opens on 0 to 10,000, then Hard’s fractions and negatives, in 75 s.", helpOnly: true },
+        ],
+      }),
       score: standardNumberHelp("numline"),
     },
-    numpyramid: puzzlesALive() ? {
+    numpyramid: puzzlesANumbersLive() ? {
       goal: "Each brick is the sum of the two below it, in two linked pyramids.",
       how: [
         { action: "Drag a stone", detail: "from its tray into an empty brick." },

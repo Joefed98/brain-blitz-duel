@@ -479,7 +479,7 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Solid base | Build the two pyramids with no failed Check. | Classic | Clean | finish, `failedChecks` = 0 |  | `numpyramid.solid-base` |
+| Solid base | Build the two pyramids with no failed Check. | Classic | Clean | finish, `cleanPyramids` ≥ 2 |  | `numpyramid.solid-base` |
 | Pharaoh | Score 180 on Expert. | Expert | Perfect | `score` ≥ 180 | ● | `numpyramid.pharaoh` |
 
 #### Brimful (`measure`)
