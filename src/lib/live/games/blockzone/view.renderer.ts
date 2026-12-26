@@ -1,6 +1,6 @@
 /**
  * Blockzone versus drawn (display only; it reads the match and writes nothing). The player's own well is Blockzone's own
- * renderer (blockfall.renderer.ts), imported and unchanged, so a new look there shows here too. This file adds only what a
+ * renderer (blockfall.renderer.ts, blockzoneNeon.renderer.ts), imported and unchanged, so a new look there shows here too. This file adds only what a
  * match needs round it: the other player's well in small, the score line, and the rows waiting for each player.
  *
  * The rail beside the well is as tall as the well, a row for a row: what stands in it is what will come up from the floor.
@@ -8,6 +8,7 @@
  */
 import { BF_H, BF_HIDDEN, BF_W, bfCells, type BfState } from "@/lib/arcade/blockfall";
 import { BF_VIEW, drawBfSquare, drawBlockfall, type BfView } from "@/lib/arcade/blockfall.renderer";
+import { blockzoneLayout } from "@/lib/arcade/blockzoneNeon.renderer";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { FieldLag, type FieldPhone } from "../../field/phone";
 import { replayFieldRecord } from "../../field/record";
@@ -18,9 +19,8 @@ export const BLOCKZONE_LIVE_VIEW = { width: 390, height: 844 };
 /** Where the player's own well (all of BF_VIEW) is drawn. */
 const SCALE = 0.91;
 export const BLOCKZONE_LIVE_WELL = { x: 390 - BF_VIEW.width * SCALE - 1, y: 844 - BF_VIEW.height * SCALE - 6, scale: SCALE };
-/** Blockzone's wide cabinet inside BF_VIEW: its well's top, and a square's size. */
-const WELL_TOP = 45;
-const CELL = 37;
+/** Where Blockzone's own look stands the squares at that size: the rail beside it is a row for a row. */
+const LAYOUT = blockzoneLayout(BF_VIEW.width * SCALE, BF_VIEW.height * SCALE);
 const MINI = 5;
 
 const WARM = "#FFB02E";
@@ -158,8 +158,8 @@ export function drawBlockzoneLive(ctx: CanvasRenderingContext2D, v: BlockzoneLiv
   ctx.translate(x, y);
   drawBlockfall(ctx, { ...v.mine.well, pts: v.points[0] }, { width: BF_VIEW.width * scale, height: BF_VIEW.height * scale }, pressed);
   ctx.restore();
-  const cell = CELL * scale;
-  const top = y + WELL_TOP * scale;
+  const cell = LAYOUT.s;
+  const top = y + LAYOUT.y;
   ctx.fillStyle = "#09132B";
   ctx.fillRect(6, top, 22, BF_H * cell);
   rail(ctx, v.mine, v.tick, T.warnTicks, 6, top + BF_H * cell, cell, 22);

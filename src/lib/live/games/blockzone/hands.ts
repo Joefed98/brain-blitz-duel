@@ -4,16 +4,19 @@
  * turns back. Coordinates are the well's own (BF_VIEW, 390 × 790); `now` is any ms clock. Input mapping only.
  */
 import { BF_INPUT_DROP, BF_INPUT_HOLD, BF_INPUT_MOVE, BF_INPUT_TURN, type BfState } from "@/lib/arcade/blockfall";
-import { bf6PadAt } from "@/lib/arcade/blockfall.renderer";
+import { BF_VIEW } from "@/lib/arcade/blockfall.renderer";
 import { createSoftDrop, type SoftDrop } from "@/lib/arcade/blockfallSoftDrop";
+import { blockzoneLayout, blockzonePadAt } from "@/lib/arcade/blockzoneNeon.renderer";
 
 export interface BlockzonePress {
   k: number;
   a: number;
 }
 
-/** Blockzone's own gesture sizes, well px and ms. */
-const CELL = 37;
+/** Where Blockzone's own look stands its well, reserve and turn-back mark. */
+const LAYOUT = blockzoneLayout(BF_VIEW.width, BF_VIEW.height);
+/** Blockzone's own gesture sizes, well px and ms: a column dragged for every column drawn. */
+const CELL = LAYOUT.s;
 const TAP_MOVE = 10;
 const FLICK_SPEED = 0.7;
 const FLICK_MIN = 40;
@@ -48,7 +51,7 @@ export class BlockzoneHands {
   }
 
   down(x: number, y: number, now: number): void {
-    this.drag = { x, y, cols: 0, moved: false, pad: bf6PadAt(x, y), soft: false, lastY: y, trail: [{ y, at: now }] };
+    this.drag = { x, y, cols: 0, moved: false, pad: blockzonePadAt(LAYOUT, x, y), soft: false, lastY: y, trail: [{ y, at: now }] };
   }
 
   move(x: number, y: number, now: number): void {
@@ -81,7 +84,7 @@ export class BlockzoneHands {
     this.drag = null;
     this.soft.lifted();
     if (d.pad) {
-      if (bf6PadAt(x, y) === d.pad) this.send(d.pad === "hold" ? { k: BF_INPUT_HOLD, a: 0 } : { k: BF_INPUT_TURN, a: -1 });
+      if (blockzonePadAt(LAYOUT, x, y) === d.pad) this.send(d.pad === "hold" ? { k: BF_INPUT_HOLD, a: 0 } : { k: BF_INPUT_TURN, a: -1 });
       return;
     }
     if (!d.moved) return this.send({ k: BF_INPUT_TURN, a: 1 });
