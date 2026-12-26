@@ -131,6 +131,8 @@ export function plainText(text: string): string {
     // "2 lives lost × 5" (a count and its cost each): "2 lives lost, 5 each" (6 Nov 2026, Joe's review).
     .replace(/^(\d+ [A-Za-z][A-Za-z ]*?) × (\d+)$/, "$1, $2 each")
     .replace(/\s×\s/g, " times ")
+    // Tempo's shared notes are paid by their timing, so the share is credit, never notes hit (the whole-app audit's finding 12).
+    .replace(/^(\d+ %) of (\d+ notes)$/, "$1 credit across $2")
     // "12 / 40" and "12/40" between figures: "12 of 40".
     .replace(/(\d)\s*\/\s*(\d)/g, "$1 of $2")
     // An arrow left in the middle of a phrase reads as a colon.
@@ -478,7 +480,8 @@ function partCount(row: BreakdownRow): string | null {
     // Things ("88 points") speak for themselves; "8 of 10 scored" and "4 narrow" need the name in front.
     return /s$/.test(word!) ? said : `${row.name}: ${said}`;
   }
-  if (/ of them$/.test(said)) return `${row.name}: ${said.replace(/ of them$/, "")}`;
+  const share = /^(\d+ %) (?:of them|credit\b.*)$/.exec(said);
+  if (share) return `${row.name}: ${share[1]}`;
   return /^\d/.test(said) && /[a-z]{3}/i.test(said) ? said : /^\d/.test(said) ? `${row.name} ${said}` : `${row.name}: ${said}`;
 }
 

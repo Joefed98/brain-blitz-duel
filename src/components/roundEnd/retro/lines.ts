@@ -12,7 +12,10 @@ export const beatBoxLine: Line = ({ extra, correct, line }) => {
   const { perfect, hits, misses, noteCount } = extra;
   if (typeof perfect !== "number" || typeof hits !== "number" || typeof misses !== "number") return null;
   const every = misses === 0 && perfect === noteCount;
-  return `${every || correct ? `${perfect} perfect` : `${hits} hits`}   ${misses} ${misses === 1 ? "miss" : "misses"}\n${every ? "Every note perfect" : line}`;
+  // The hits and misses are the whole song's; the shared notes' credit is only theirs, so each says what it counts (the
+  // whole-app audit's finding 12, 26 Dec 2026: "8 hits 112 misses" stood over "4 % of 68 notes").
+  const said = / credit across /.test(line) ? `Shared notes: ${line.replace(/ notes$/, "")}` : line;
+  return `Whole song   ${every || correct ? `${perfect} perfect` : `${hits} hits`}   ${misses} ${misses === 1 ? "miss" : "misses"}\n${every ? "Every note perfect" : said}`;
 };
 
 export const burstBoxLine: Line = ({ extra }) => (extra["done"] ? "Chamber cleared" : extra["lives"] === 0 ? "Last life lost" : TIME);

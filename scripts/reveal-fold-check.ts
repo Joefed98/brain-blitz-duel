@@ -163,6 +163,7 @@ const sum = (ls: string[] | null, score: number) => {
     ["Combined cards: 3 of 7 combined → 60 of 140", 60, "3 of 7 combined cards · 60 points"],
     ["Goals: 8 of 10 scored → 100 of 100", 100, "Goals: 8 of 10 scored · 100 points"],
     ["Clean gates: 39 of 40 → 156 of 160", 156, "Clean gates 39 of 40 · 156 points"],
+    ["Shared notes: 4 % of 68 notes → 7 of 150", 7, "Shared notes: 4 % · 7 points"],
     ["Course: finished → 150 of 150", 150, "Course: finished · 150 points"],
     ["Pairs: 1 of 36 pairs (1 more in Overcharge) → 1 of 160", 1, "1 of 36 pairs · 1 point"],
     ["Hand points: 70 from the rows + 15 from column 1 = 85 of 112 hand points → 151 of 200", 151, "Hand points · 151 points"],
