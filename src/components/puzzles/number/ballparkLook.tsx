@@ -67,7 +67,7 @@ export interface BallparkPin {
   error: number | null;
   close: boolean;
   /** ballparkRev 3: a mark that was named. Its value stands on its badge once it is known: at once when right. */
-  named?: { right: boolean; value: string };
+  named?: { right: boolean; value: string } | undefined;
 }
 
 /** The scale's lines and numbers on the steel. */

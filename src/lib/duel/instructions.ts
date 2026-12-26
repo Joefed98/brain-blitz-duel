@@ -248,6 +248,7 @@ import { FORAGE_PLAY_INSTRUCTIONS } from "./wordPlay/forage";
 import { INTERLOCK_PLAY_INSTRUCTIONS } from "./wordPlay/interlock";
 import { STRIKEOUT_PLAY_INSTRUCTIONS } from "./wordPlay/strikeout";
 import { LOOKOUT_PLAY_INSTRUCTIONS } from "./wordPlay/lookout";
+import { LOOKOUT_CLUES_INSTRUCTIONS } from "./wordPlay/lookoutClues";
 import { ROUNDABOUT_PLAY_INSTRUCTIONS } from "./wordPlay/roundabout";
 import { SLIDER_PLAY_INSTRUCTIONS } from "./wordPlay/slider";
 import { wordPlayDealt } from "./wordPlay/stamps";
@@ -3032,7 +3033,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           boost: "a share for each marble home after a speed booster",
         }),
       },
-    wordsearch: wordPlayDealt("wordsearch") ? LOOKOUT_PLAY_INSTRUCTIONS : {
+    wordsearch: wordPlayDealt("wordsearch") ? (puzzlesALive() ? LOOKOUT_CLUES_INSTRUCTIONS : LOOKOUT_PLAY_INSTRUCTIONS) : {
       goal: "Find the hidden words in the category (six on Normal).",
       how: [
         { action: "Drag in a straight line", detail: "through the letters." },

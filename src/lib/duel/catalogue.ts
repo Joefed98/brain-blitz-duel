@@ -262,6 +262,7 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   cups: 74_000,
   numpyramid: 70_000,
   numline: 70_000,
+  wordsearch: 90_000,
   gravity: 120_000,
   spotdiff: 60_000,
   // Matchmaker's play (pairPlay, 22 Dec 2026) deals Normal on a 96 s clock.

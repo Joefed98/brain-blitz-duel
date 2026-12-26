@@ -2425,7 +2425,7 @@ const wordSearchSummary: SummaryBuilder = (result) => {
   const total = Number(result.extra?.["total"] ?? 6);
   // wordSearchRev 3 (word depth): the hidden bonus word.
   const bonus = result.extra?.["bonusFound"] === true;
-  return { summary: `${found} / ${total} found${bonus ? ", bonus word" : ""}${result.extra?.["spaced"] === true ? ", message read" : ""}`, detail: [] };
+  return { summary: `${found} / ${total} found${bonus ? ", bonus word" : ""}${result.extra?.["spaced"] === true ? (Number(result.extra?.["early"] ?? 0) > 0 ? ", message read early" : ", message read") : ""}`, detail: [] };
 };
 
 const letterWheelSummary: SummaryBuilder = (result) => {

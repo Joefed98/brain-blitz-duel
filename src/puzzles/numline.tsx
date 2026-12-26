@@ -940,7 +940,7 @@ export interface NumlineRevealRow {
   /** Within the full-accuracy distance. */
   close: boolean;
   /** ballparkRev 3: a mark that was named, with the value picked for it. */
-  named?: { said: string };
+  named?: { said: string } | undefined;
 }
 
 /**
@@ -992,7 +992,7 @@ export function numlineOffText(row: Pick<NumlineRevealRow, "placement" | "error"
  */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "numline") return null;
-  return count(decodeNumline(answer).length, puzzle.stages.length * NUMLINE_ITEMS, ...(ballparkNamesDealt(puzzle) ? (["marks", { verb: "Made" }] as const) : (["numbers", { verb: "Placed" }] as const)));
+  return count(decodeNumline(answer).length, puzzle.stages.length * NUMLINE_ITEMS, ballparkNamesDealt(puzzle) ? "marks" : "numbers", { verb: ballparkNamesDealt(puzzle) ? "Made" : "Placed" });
 }
 
 /**

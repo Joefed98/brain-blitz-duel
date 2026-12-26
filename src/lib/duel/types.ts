@@ -3695,6 +3695,14 @@ export interface WordSearchPuzzleData {
   messageLengths?: number[];
   messageWords?: number;
   fullByMs?: number;
+  /**
+   * wordSearchRev 9 (wordPlay/lookoutClues.ts): how many letters the message has and how many found words set one space
+   * (both shown), and, private, the order its letters light in and the spaces the words set, first to last.
+   */
+  messageLetters?: number;
+  clueEvery?: number;
+  clueLetters?: number[];
+  clueGaps?: number[];
 }
 
 export interface ShikakuPuzzleData {

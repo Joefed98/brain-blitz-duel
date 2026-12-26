@@ -7,6 +7,7 @@ import { devDiagnosticsOn } from "@/lib/arcade/diagnostics";
 import { useStageState } from "@/lib/duel/stageState";
 import { WORDSEARCH_TIME_MS, type WordSearchPlacement, type WordSearchPuzzleData } from "@/lib/duel/types";
 import { encodeLookout, LOOKOUT_SPACE, lookoutDrags, messageWorth, replayLookout } from "@/lib/duel/wordPlay/lookout";
+import { encodeLookoutClues, LOOKOUT_CLUE, replayLookoutClues, usesLookoutClues, type LitLetter, type LookoutCheck, type LookoutClue } from "@/lib/duel/wordPlay/lookoutClues";
 import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
 import { LOOKOUT_HINT, wsChipSlots, wsDecode, wsEncode, wsGrade, wsHasBonus, wsRowsOf, wsSnapLine, wsSplitBonus, WS_SIZE, WS_WORDS } from "@/lib/duel/wordSearch";
 import { fx } from "@/lib/fx";
@@ -173,6 +174,16 @@ export function wordSearchVerdictSound(verdict: { valid: boolean; reason?: strin
   return verdict.reason === "Already found" ? null : "wrong";
 }
 
+/** Rev 9: each Check with the drags made before it. */
+const cluedChecks = (checks: readonly number[][], after: readonly number[]): LookoutCheck[] => checks.map((gaps, i) => ({ after: after[i] ?? 0, gaps }));
+
+/** Rev 9: the message's letters in order, a blank (null) for each still dark. */
+function cluedLetters(count: number, lit: readonly LitLetter[]): (string | null)[] {
+  const out: (string | null)[] = Array.from({ length: count }, () => null);
+  for (const l of lit) if (l.at < count) out[l.at] = l.ch;
+  return out;
+}
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }: PuzzleStageProps) {
   const lockedNow = useRef(locked);
   lockedNow.current = locked;
@@ -201,6 +212,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   const play = usesWordPlay(data, "wordsearch");
   const [gaps, setGaps] = useStageState<number[]>(key, "wsGaps", () => []);
   const [checks, setChecks] = useStageState<number[][]>(key, "wsChecks", () => []);
+  // wordSearchRev 9: the message runs beside the search. How many drags came before each Check, the letters lit so far
+  // and the spaces the found words have set (the server's, one verdict at a time).
+  const clued = usesLookoutClues(data);
+  const [after, setAfter] = useStageState<number[]>(key, "wsAfter", () => []);
+  const [lit, setLit] = useStageState<LitLetter[]>(key, "wsLit", () => []);
+  const [fixed, setFixed] = useStageState<number[]>(key, "wsFixed", () => []);
+  const [earned, setEarned] = useStageState<number>(key, "wsEarned", () => 0);
   const [checking, setChecking] = useState(false);
   const [notYet, setNotYet] = useState(false);
   // The look (Dec 2026, display only): the gap last touched, and whether the message has been read right.
@@ -209,7 +227,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   const fin = lookFinish(useRoundEnd("wordsearch"));
   // Where the words lie, for the loss finish: Practice, the Daily and a challenge only (null in every room, moment.ts).
   const answers = useRoundEndRevealed("wordsearch")?.placements;
-  const encoded = play ? encodeLookout(selections, checks) : wsEncode(selections);
+  const encoded = clued ? encodeLookoutClues(selections, cluedChecks(checks, after)) : play ? encodeLookout(selections, checks) : wsEncode(selections);
 
   useEffect(() => {
     onDraftAnswer?.(encoded);
@@ -226,10 +244,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   };
   useEffect(() => {
     if (submitted.current || locked || !allFound) return;
-    if (runsOn && !bonus) return;
+    // Rev 9: a message already read leaves nothing to do once the last word is found.
+    if (runsOn && !bonus && !(clued && read)) return;
     finish();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [found.length, locked, bonus]);
+  }, [found.length, locked, bonus, read]);
 
   const done = locked || submitted.current || (allFound && !runsOn);
   // Batch W (display only): the found count moves to the frame's goal line in a live round; intros keep theirs.
@@ -239,6 +258,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   // Rev 8's look says it on the board: the category is its own title, so the slot stays empty.
   useFrameFigure(data && !play ? { layout: "row", value: found.length, of: total, unit: "words", side: [{ value: data.category }] } : null);
   const inFrame = useGoalProgress({ done: found.length, total, text: frameOn && !play ? "" : `${found.length} of ${total} found` });
+  const check = useRef(checkWord);
+  check.current = checkWord;
+  const takeClue = (clue: LookoutClue) => {
+    setEarned((n) => Math.max(n, clue.found));
+    setLit((l) => (clue.letters.length > l.length ? clue.letters : l));
+    setFixed((g) => (clue.gaps.length > g.length ? clue.gaps : g));
+  };
   const pointer = useGridPointer({
     cols: size,
     rows,
@@ -277,6 +303,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
           if (!lockedNow.current) wordFx("combo", bonusChip.current, "wordsearch.bonus", { count: 2, silent: true });
           inkNext.current = true;
         } else if (verdict.valid) {
+          if (verdict.clue) takeClue(verdict.clue);
           setFound((f) => (f.some((x) => x.word === verdict.word) ? f : [...f, { word: verdict.word, cells: path }]));
           // Stage 2: the loop inks in, the chip ticks with a pen stroke; the chime is pitched by the word's length.
           if (!lockedNow.current) effectCue(stepCue(FOUND_CUES, verdict.word.length - 4));
@@ -332,12 +359,25 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
     return playFinish(steps);
   });
 
+  // Rev 9: two words sent close together can be answered out of step (each verdict counts the words found when it was
+  // sent), so a phone that knows more words than its clues stand for asks for the rest.
+  const behind = clued && !read && !allFound && !done && found.length > earned;
+  const foundPaths = wsEncode(found.map((f) => f.cells));
+  useEffect(() => {
+    if (!behind) return;
+    const timer = window.setTimeout(() => {
+      void check.current?.(LOOKOUT_CLUE, foundPaths.split(","))
+        .then((v) => { if (v.clue && !submitted.current && !lockedNow.current) takeClue(v.clue); })
+        .catch(() => undefined);
+    }, 350);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [behind, foundPaths]);
+
   // The Word redesign (wordSearchRev 7): once every listed word is found, the squares no word used spell the line.
   const [hint, setHint] = useStageState<WordSearchPuzzleData["line"]>(key, "wsHint", () => data?.line);
   const needsHint = !play && (data?.wordSearchRev ?? 0) >= LOOKOUT_REV_LINE && allFound && !bonus && !hint && !done;
   const proof = wsEncode(found.map((f) => f.cells));
-  const check = useRef(checkWord);
-  check.current = checkWord;
   useEffect(() => {
     if (!needsHint || !check.current) return;
     let cancelled = false;
@@ -388,11 +428,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   const leftover = play && allFound ? lookoutLineCells(size * rows, found.map((f) => f.cells)) : [];
   const letters = leftover.map((cell) => data.grid[cell]).join("");
   const worth = messageWorth(checks.length);
+  const spaces = clued ? [...new Set([...gaps, ...fixed])] : gaps;
   const checkMessage = () => {
     if (done || checking || !checkWord) return;
-    const tried = [...gaps].sort((a, b) => a - b);
+    const tried = [...spaces].sort((a, b) => a - b);
     if (checks.some((c) => c.join(".") === tried.join("."))) return setNotYet(true);
     setChecking(true);
+    if (clued) return void checkClued(tried, checkWord);
     void checkWord(LOOKOUT_SPACE, found.map((f) => wsEncode([f.cells])), tried)
       .then((verdict) => {
         if (submitted.current || lockedNow.current) return;
@@ -413,6 +455,34 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       .catch(() => undefined)
       .finally(() => setChecking(false));
   };
+  /** Rev 9: a Check at any time, sent with every drag so far (the word it uncovers is the replay's own). */
+  const checkClued = (tried: number[], ask: NonNullable<typeof checkWord>) => {
+    const before = selections.length;
+    void ask(LOOKOUT_SPACE, [...new Set(selections.map((cells) => wsEncode([cells])))], tried)
+      .then((verdict) => {
+        if (submitted.current || lockedNow.current) return;
+        // The server's own refusals (a lost connection, too many checks) are never a wrong Check.
+        if (!verdict.valid && verdict.reason) return;
+        setChecks((c) => [...c, tried]);
+        setAfter((a) => [...a, before]);
+        if (!verdict.valid) {
+          fx.onWrong();
+          setNotYet(true);
+          return;
+        }
+        fx.onCorrect();
+        setRead(true);
+        setGaps(tried);
+        if (verdict.clue) takeClue(verdict.clue);
+        const more = verdict.clue?.uncovered;
+        if (!more) return;
+        inkNext.current = true;
+        effectCue(stepCue(FOUND_CUES, more.word.length - 4));
+        setFound((f) => (f.some((x) => x.word === more.word) ? f : [...f, more]));
+      })
+      .catch(() => undefined)
+      .finally(() => setChecking(false));
+  };
   if (play) {
     const foundWords = new Set(found.map((f) => f.word));
     return (
@@ -420,7 +490,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         root={stageRef} category={data.category} grid={data.grid} size={size} rows={rows} square={puzzleLevel(data) === "easy"}
         found={found.map((f) => f.cells)} live={line} bad={bad} pointer={pointer}
         chips={wsChipSlots(data.wordLengths, found.map((f) => f.word))} total={total}
-        leftover={leftover} letters={letters} gaps={gaps} cursor={cursor ?? 1} lengths={data.messageLengths} words={data.messageWords}
+        leftover={clued && !allFound ? lit.map((l) => l.cell) : leftover} letters={clued ? cluedLetters(data.messageLetters ?? 0, allFound ? leftover.map((cell, at) => ({ at, cell, ch: data.grid[cell]! })) : lit) : letters} gaps={spaces} cursor={cursor ?? (clued ? null : 1)} lengths={data.messageLengths} words={data.messageWords}
+        {...(clued ? { fixed, always: true, canBank: allFound } : {})}
         onGap={(gap) => {
           setNotYet(false);
           setCursor(gap);
@@ -540,8 +611,10 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   const placements = puzzle.placements ?? [];
   const play = usesWordPlay(puzzle, "wordsearch");
   const split = wsSplitBonus(puzzle.bonus, wsDecode(lookoutDrags(myAnswer), puzzle.size, wsRowsOf(puzzle)));
-  const verdict = wsGrade(placements, split.rest);
-  const message = play ? replayLookout(puzzle, myAnswer ?? "") : null;
+  // Rev 9: a word the message uncovered counts as found, so the replay's own list is the one drawn.
+  const clued = usesLookoutClues(puzzle) ? replayLookoutClues(puzzle, myAnswer ?? "") : null;
+  const verdict = clued ?? wsGrade(placements, split.rest);
+  const message = clued ?? (play ? replayLookout(puzzle, myAnswer ?? "") : null);
   const foundSet = new Set(verdict.found);
   const bonusCells = puzzle.bonus?.cells ?? [];
   const gold = new Set([...verdict.found.flatMap((i) => placements[i]?.cells ?? []), ...(split.bonusFound ? bonusCells : [])]);
@@ -587,6 +660,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
  */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "wordsearch") return null;
+  if (usesLookoutClues(puzzle) && puzzle.placements) return count(replayLookoutClues(puzzle, answer).found.length, puzzle.placements.length, "words");
   const drags = wsDecode(lookoutDrags(answer), puzzle.size, wsRowsOf(puzzle));
   if (!puzzle.placements) return count(new Set(drags.map((cells) => cells.join("."))).size, null, "drags");
   const split = wsSplitBonus(puzzle.bonus, drags);
@@ -660,7 +734,7 @@ export const wordSearchPuzzle: PuzzleDefinition = {
     ({ type: "wordsearch", size: WS_SIZE, grid: "E".repeat(WS_SIZE * WS_SIZE), category: "Animals", wordCount: WS_WORDS }) satisfies WordSearchPuzzleData,
   check: (answer, puzzle) =>
     puzzle.type === "wordsearch" &&
-    wsGrade(puzzle.placements ?? [], wsDecode(lookoutDrags(answer), puzzle.size, wsRowsOf(puzzle))).found.length === (puzzle.placements?.length ?? -1),
+    (usesLookoutClues(puzzle) ? replayLookoutClues(puzzle, answer).found : wsGrade(puzzle.placements ?? [], wsDecode(lookoutDrags(answer), puzzle.size, wsRowsOf(puzzle))).found).length === (puzzle.placements?.length ?? -1),
   revealHeading: "The hidden words",
   IntroExample,
   Stage,

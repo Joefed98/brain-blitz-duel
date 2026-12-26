@@ -21,6 +21,8 @@ import { FORAGE_PLAY_INTRO } from "./wordPlay/forage";
 import { INTERLOCK_PLAY_INTRO } from "./wordPlay/interlock";
 import { STRIKEOUT_PLAY_INTRO } from "./wordPlay/strikeout";
 import { LOOKOUT_PLAY_INTRO } from "./wordPlay/lookout";
+import { puzzlesALive } from "./puzzlesA";
+import { LOOKOUT_CLUES_INTRO } from "./wordPlay/lookoutClues";
 import { ROUNDABOUT_PLAY_INTRO } from "./wordPlay/roundabout";
 import { wordPlayDealt } from "./wordPlay/stamps";
 import { WORD_STANDARD_INTRO } from "./standard/word";
@@ -79,7 +81,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // The scoring standard (standard/word.ts); a check that pins the standard off reads the texts of the stamps before it.
     tilegrid: wordPlayDealt("tilegrid") ? INTERLOCK_PLAY_INTRO : preStandardPinned() ? stretchIntro("tilegrid", TILEGRID_STRETCH_TOPUP) : WORD_STANDARD_INTRO.tilegrid,
     wordslide: preStandardPinned() ? parBonusIntro("wordslide", "moves") : WORD_STANDARD_INTRO.wordslide,
-    wordsearch: wordPlayDealt("wordsearch") ? LOOKOUT_PLAY_INTRO : preStandardPinned() ? wordSearchBonusIntro() : WORD_STANDARD_INTRO.wordsearch,
+    wordsearch: wordPlayDealt("wordsearch") ? (puzzlesALive() ? LOOKOUT_CLUES_INTRO : LOOKOUT_PLAY_INTRO) : preStandardPinned() ? wordSearchBonusIntro() : WORD_STANDARD_INTRO.wordsearch,
     letterwheel: wordPlayDealt("letterwheel") ? ROUNDABOUT_PLAY_INTRO : preStandardPinned() ? letterWheelJarIntro() : WORD_STANDARD_INTRO.letterwheel,
     strikeout: wordPlayDealt("strikeout") ? STRIKEOUT_PLAY_INTRO : preStandardPinned() ? strikeoutDepthIntro() : WORD_STANDARD_INTRO.strikeout,
     codeword: preStandardPinned() ? stretchIntro("codeword", CODEWORD_STRETCH) : WORD_STANDARD_INTRO.codeword,

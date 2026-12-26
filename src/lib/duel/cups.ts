@@ -113,7 +113,7 @@ export function cupsHeatOf(p: unknown): CupsHeat | null {
 }
 
 /** When heat `r`'s cups stop. */
-const heatOpenMs = (h: CupsHeat, r: number) => h.introMs + h.heatMs * (r + 1) - h.resultMs - h.pickMs;
+export const heatOpenMs = (h: CupsHeat, r: number) => h.introMs + h.heatMs * (r + 1) - h.resultMs - h.pickMs;
 
 /** The longest a run can take (every pick at the window's end), plus spare: it must fit the level's clock. */
 export function cupsLimitFor(rounds: readonly CupsRound[], heat: CupsHeat | null = null): number {
