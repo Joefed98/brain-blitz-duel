@@ -1,0 +1,786 @@
+# The live server: games two players share
+
+First written 24 December 2026 as stage 1's plan. Joe agreed all 14 of its recommendations the same day (section 7) and
+asked for the server to be built with a handful of games. **Nothing is mounted, deployed or dealt**, and both switches are off.
+Parallel rounds and every existing game are unchanged. Every number marked *trial* is for tuning.
+
+**Building a game on it? Read "How to add a game" (section 9) first.** One session owns the framework and Rally. If your game
+needs something the framework lacks, ask that session; don't edit its files.
+
+**More than two players, or a TV?** Sections 12 to 15: a whole room on one field, the TV's show channel, the Worker's size, and
+watching a last round.
+
+## 1. What exists, and what Cloudflare needs
+
+### 1.1 In the repo
+
+| Piece | Where | What it does | Can it host a shared game? |
+|---|---|---|---|
+| Stage 3's live channels | `src/lib/live/` (on `main`) | Rivals' scores, ghosts, Follow and reactions over Supabase Realtime. Display only: the server never reads them. The last round is dark. | No. It passes messages between phones and runs no game. A room sends about 4 messages a second in total, and the whole project's budget is about 500 a second. One shared match needs about 40 in. |
+| Wave 0's plan | PR 695, `docs/wave-0/plan.md` | One Durable Object a room game, on Cloudflare. Joe answered its questions on 13 Dec 2026. | It names a later "sim host" that runs the game itself (its 1.9). This stage builds that. |
+| Wave 0's judge | PR 697, `src/lib/live/match/` | The signed ticket, the protocol, and a judge that follows each player's own Blockzone from their inputs. | No. It has one game a player and trusts each phone's clock within limits. Its ticket fits as it is. |
+| Wave 0's Worker | PR 702, `workers/live/` (`joulz-live`) | The Durable Object: sleeping sockets, a journal, and a signed call that tells the app a round is over. | Its plumbing fits; its host doesn't. |
+| Arcade engine | `src/lib/arcade/engine.ts` | 60 ticks a second, whole numbers, a seeded random stream, input logs that replay. | Yes. Shared games follow the same rules, with an input a seat on each tick. |
+
+The three Wave 0 pull requests are merged into this branch (24 December), with their history. They are still open drafts, on
+neither `main` nor the gameplay batch, and nothing from them is deployed. What had to change to bring them in:
+
+| Wave 0 file | Change |
+|---|---|
+| `src/lib/live/match/ticket.ts` | The only conflict. A ticket may carry a `field` part (decider, ranked, the room's slots), and a caller may allow the "watch" role. A Wave 0 ticket is unchanged. |
+| `workers/live/src/sign.ts` | Moved to `src/lib/live/match/sign.ts`, because the app must check the same signature. The old path passes it on. |
+| `workers/live/src/index.ts` | Two routes added: `/live/field/supported` and `/live/field/ws`. |
+| `workers/live/src/object.ts` | Two settings added to the `Env` type. |
+| `workers/live/wrangler.jsonc` | A second object, `LIVE_FIELD_MATCH`, its migration `v2`, and the switch `LIVE_FIELD: "off"`. |
+| `workers/live/src/field.ts` | New here: the live match object. It was `workers/live-field/`, which is gone. |
+
+The batch needed no change for them. Wave 0's judge, room, journal and settle code is as it was, and its five checks pass unedited.
+
+### 1.2 Cloudflare plan and limits
+
+Read on 24 December 2026 from Cloudflare's documentation source on GitHub (`cloudflare/cloudflare-docs`, branch
+`production`), because this session's network blocks developers.cloudflare.com. The published pages are listed in section 8.
+
+**The Workers Paid plan ($5 a month) is enough.** `docs/supabase-move/cloudflare-deploy.md` says the app already uses it.
+Durable Objects also run on the Free plan, but its 100,000 requests a day is about 770 two-player matches, and past it they stop.
+
+| What | Included each month (Paid) | Then |
+|---|---|---|
+| Durable Object requests. 20 incoming WebSocket messages count as 1; outgoing messages are free | 1 million | $0.15 a million |
+| Duration, charged at 128 MB an object while it is awake | 400,000 GB-s | $12.50 a million GB-s |
+| SQLite rows written (each `setAlarm` is one) | 50 million | $1.00 a million |
+| SQLite rows read / storage | 25 billion / 5 GB-month | $0.001 a million / $0.20 a GB-month |
+
+| Limit | Value | Here |
+|---|---|---|
+| Requests a second, one object | about 1,000 (soft) | 40 for 2 players, 320 for 16 |
+| Memory / processor time a message | 128 MB / 30 s | one small game; about 75 ms for a whole match, on this session's machine |
+| One stored row | 8 MB | about 230 KB at the end of a busy match |
+| Objects | unlimited | one a match |
+
+Three rules shape the design:
+
+- An object with sleeping sockets, no timer and no work in hand is not billed for duration. One `setTimeout` breaks that.
+- A deploy, a runtime update or a move closes every WebSocket, and there is no warning to act on. Phones must reconnect.
+- An object lives where it was first made. `weur` asks for western Europe; it is a hint, not a promise.
+
+## 2. The design
+
+### 2.1 Where the game runs
+
+**One Durable Object a match runs the only copy of the game that counts.** It is named `<room>:<game index>:<round>`. Both
+phones run the same code to draw ahead of it, and neither phone's result is ever read.
+
+**The boundary.** The framework knows nothing about any game, and a game knows nothing about sockets, storage or lag.
+
+| Belongs to | Files | What it holds |
+|---|---|---|
+| The framework | `src/lib/live/field/host.ts` | The match: tickets, clock, input stream, settling, storing, restarts, leaving, watching, the record |
+| | `field/phone.ts` | The phone's side: the settled game, the guess, the clock, pacing, and how far behind to draw the other player |
+| | `field/protocol.ts`, `field/record.ts` | The messages, and the stored string with its replay |
+| | `field/game.ts` | The contract a game fills in |
+| | `field/boards.ts`, `field/turns.ts` | Helpers for two of the three shapes |
+| | `field/games.ts` | The list of games: one line each |
+| | `field/round.ts` | The stamp on a dealt round, and the stored grade |
+| | `field/settle.ts`, `field/settle.server.ts` | The call that stores a match, and the app's side of it |
+| | `field/ticket.server.ts` | Who gets a ticket, and on what terms |
+| | `workers/live/src/field.ts` | Sockets, two stored rows, one alarm, the call to the app |
+| Each game | `src/lib/live/games/<game>/` | Its sim, its numbers, its own drawing maths |
+
+The alternatives:
+
+| Alternative | Why not |
+|---|---|
+| Supabase Realtime | It runs no code between the phones. |
+| One phone as host | That player has no lag and could cheat, and the match ends when they leave. |
+| An always-on game server elsewhere | It works, but it is a second supplier, billed while empty, for games this small. |
+
+### 2.2 Ticks and inputs
+
+- **The server's clock decides the tick**, 60 a second from the moment both players are in, plus a 3 s count.
+- **The game is settled 9 ticks (150 ms) behind real time** (*trial*). A phone dates each input with the tick it was made on.
+  If it arrives inside the delay it counts on exactly that tick, whatever the line did.
+- **A late input never changes a settled tick.** The game says what happens instead: only the newest position counts, on the
+  next open tick ("latest": Rally, Puck Rush), or every press counts, one a tick in turn ("queue": boards and turns).
+- **Phones send every 50 ms** in Rally (100 or 250 ms by default in the other shapes), moved or not, and a press goes at once. The server has no timer: those messages are what move it on.
+- **The server answers at most every 30 ms** with the settled tick, its checksum and the inputs taken. It never sends
+  positions: each phone plays the inputs itself. If a checksum ever differs, the phone asks for the match again.
+
+**Tickets.** Each phone asks the app for its own once the round's play starts (`liveTicketFn`, off). Everything on it is read
+from what is stored, so both players' terms are the same: the deal, the seats, the round's end, whether the room is ranked,
+whether it is a decider (the last round, with the two level: on games won in ranked and Placings rooms, else on points),
+whether the match must have a winner (every round of a ranked match, a knockout room or a Championship match), and
+whether nobody may watch: the room's last round, except in a party room whose host hasn't turned that off (Joe, 25 December;
+`src/lib/live/lastRound.ts`), and never in a rated or tournament room. For now it gives none to a watcher, and none in a room
+of more than two.
+
+### 2.3 Lag
+
+The player's own paddle moves at once. The phone plays the settled game on to this moment with its own inputs, and draws that.
+
+The hard part is the other player's return, which a phone learns about late. Drawn simply, the ball bounces off where their
+paddle used to be and then jumps. So the ball is drawn at this moment near the player's own paddle, and slightly in the past
+near the other one, sliding between the two. It looks a little slower going away and quicker coming back.
+
+Measured with two scripted players, three matches a line, both phones. A jump is a drawn move over twice the ball's speed:
+
+| Round trip | Jumps, drawn simply | Worst | Jumps, as built | Worst |
+|---|---|---|---|---|
+| 10 ms | 22 | 97 px | 3 | 29 px |
+| 40 ms | 24 | 142 px | 1 | 24 px |
+| 80 ms | 27 | 137 px | 0 | 23 px |
+| 150 ms | 82 | 183 px | 0 | 25 px |
+
+**The limit.** With a 150 ms delay and a send every 50 ms, a line is fully fair up to about 100 ms each way (200 ms round
+trip). Past that, or when a line stalls for longer, the server settles that player's paddle where it last was. They can see a
+return they made taken back, and the ball jump by up to about 190 px. The other player is never affected. A longer delay forgives more but
+shows points later (decision 5). The score on screen always comes from the settled game, so no point shown is ever undone.
+
+### 2.4 Drops, restarts and no-shows
+
+| What happens | What the server does |
+|---|---|
+| A phone drops and returns | The match goes on, with that paddle where it was. On return it gets the whole match and carries on. |
+| A phone is away or silent for 10 s | That player forfeits: the other wins, whatever the points. |
+| Both have gone | The match ends as it stood. The alarm does it, even if the object was asleep. |
+| The server restarts | The match is stored every 2 s and at every point, before anyone hears of the point, and an input is stored before its phone is told it was taken. Both phones reconnect, and the match resumes from the stored tick after a 2 s count. At most 2 s of play is replayed, for both alike. |
+| A player never arrives | After 15 s from the first arrival: void in a friendly room, a win for the other in ranked. The first arrival has 15 s from the round's start; after that the round ends with no result. |
+| A player doesn't return after a restart | They have the same 10 s, then forfeit. |
+
+Cloudflare holds a deploy back for up to 5 minutes by default while objects are busy, so most matches finish first.
+
+### 2.5 Cheating
+
+A phone sends dated paddle positions and nothing else. It can't claim a hit, a point or a result.
+
+| Attempt | Answer |
+|---|---|
+| Forged, borrowed or expired ticket | Refused. The app signs a ticket for one seat of one match. |
+| Changing the past, or inputs from the future | Settled ticks never change; a date is held to 6 ticks (100 ms) ahead at most. |
+| Impossible positions, malformed messages, floods | Brought into range, refused, or the socket closed. |
+| Causing lag on purpose | It only hurts the player who does it. |
+| Backdating inside the 150 ms delay | Possible: a modified phone gains up to 150 ms of reaction time. A longer delay gives more. |
+| A program that plays (an aimbot) | Not stopped. The ball is on screen, so a bot can follow it, and the paddle has no top speed (decision 9). The log is stored, so play can be examined. |
+
+### 2.6 Storage and replay
+
+When the match ends the server writes one string, replays it from the seed to prove it, stores it, and only then tells anyone:
+
+```
+seed | points | inputs | end tick | checksums | left
+   7 | 5:3    | seat 1's log;seat 2's log | 3120 | 300:…,600:… |
+```
+
+`left` names a player who had gone when the server ended the match; it is empty for one played out. The rest is today's arcade
+answer with a list of two in the middle fields, about 55,000 characters for a busy match (the round-answer limit is 800,000 and the replay limit 400,000).
+
+### 2.7 The match as a round
+
+**The deal.** A live round is an ordinary dealt puzzle, with its own type and seed, and a stamp: `liveField: { id, rev }`
+(`dealtLive` in `field/round.ts`). A puzzle without the stamp is an ordinary round, and none of this touches it. Nothing deals
+the stamp yet.
+
+**The attempt** (26 December; `docs/live/audit-fixes-dec26.md`, findings 1, 2, 3 and 9). When a live round's play opens, the app
+writes one row, `live_attempts`: who plays in which seat, the terms, the deal and the deadlines. Every ticket and the result are held
+to it, and the room waits for its decision. If no decision can come any more, the app ends the round with no result.
+
+**The call.** The object's alarm posts the match to `/api/live/settle`, signed with the shared secret, until the app answers with a
+signed receipt for that very record: after 30 seconds, then twice as long each time, to an hour. Until then nothing is erased. The app:
+
+1. checks the signature, the time (5 minutes), and that the match is the attempt's, term for term;
+2. replays the record on the seed it dealt itself. The result in the call is never used;
+3. in one database transaction, writes the decision, every player's row and the room's move to its reveal. The same call again
+   gets the same receipt and changes nothing; a different result for a decided round changes nothing and is kept;
+4. keeps what it can't store in `live_quarantine`, for a person to look at. A void match has a decision and no rows.
+
+**The two rows** hold the same record in `answer`. `score` is that seat's (see "The scores"), and `extra.live` holds the match's result, the
+seats and the setup: with the stored puzzle, all a replay needs.
+
+**The winner.** For a live round the match decides who won it: the round's place, position points, a ranked game won, a draft or
+tournament game won, and the rating. Every other round ranks exactly as before (`src/lib/duel/roundRank.ts`).
+
+**The scores** (Joe, 24 December). The match's winner is stored with the higher of the two scores and the loser with the lower,
+in every live game (`liveScores` in `field/round.ts`). So in every scoring mode the winner never has fewer points. It matters when
+a player leaves while ahead, in Blockzone when the player with more points goes out first, and in Cue Ball when the leader
+loses on the black. A draw changes nothing. The record and `extra.live.points` stay as played, and `game.score(live, seat)` is
+what a player scored themselves, so the result screen can say why the numbers moved.
+
+**Level scores.** Knockout rooms and ranked groups place a round by its scores. When those are level the match breaks the tie
+(`matchAhead` in `roundRank.ts`): a winner is ahead of a draw or a player without a match, and those are ahead of a loser. After
+that each has its old rule, time and then the room's draw in a knockout, a shared place in a group. In a Total score room level
+scores stay level.
+
+**A phone can't answer a live round.** The app refuses it, so nothing a phone sends can take the place of the match.
+
+**The address isn't there while live games are off** (`LIVE_FIELD_ENABLED`). Wave 0's own room object would post to the same
+address one day; its call is a different kind, and this one refuses it. Whoever builds Wave 0's PR 3 adds it there.
+
+## 3. Cost
+
+From the prototype's own counts, for a full 60-second match. "At most" assumes Cloudflare bills the object for every second
+of the match; sleeping sockets should make most of that free, but a busy match has not been billed yet.
+
+| | 2 players (measured) | 16 on one field (worked out) |
+|---|---|---|
+| Messages in | 2,535 | about 20,300 |
+| Billed requests | 135 | about 1,030 |
+| Rows written | about 46 | about 48 |
+| Duration, at most | 8.3 GB-s | 8.3 GB-s |
+| **Cost, at most, past what's included** | **$0.00016** | **$0.0003** |
+
+Cloudflare rounds each overage up to the next million.
+
+| Two-player matches a month | Extra on the bill, at most |
+|---|---|
+| 7,500 | $0 (inside the plan) |
+| 100,000 | about $14 |
+| 1,000,000 | about $120 |
+
+A room of 16 playing two-player matches is eight objects, so eight times the first column. Sixteen on one field sends every
+phone every input. That is about 530 messages a second out: free, but its processor time must be measured before we promise it.
+Racing would be the first game to need that. (Built and measured since, in section 12: 156 a second.)
+
+## 4. The prototype: Rally live
+
+`rallylive`, stamp `rallyLiveRev 1`, following the "Live proposal" (Trial) in `docs/gameplay/games/rally.md`:
+
+- One mirrored court and one ball. Each player sees their own end at the bottom. Turning the match round and swapping the
+  players gives exactly the same match, so neither end has an edge.
+- Rally's own feel: where the ball meets the paddle sets the angle, and a swipe adds spin. It imports Rally's constants and
+  changes none of them.
+- Each return speeds the ball up by 7% to a cap; a point resets it. First to five, or ahead at 60 seconds. Level is a draw.
+- No bumpers, gold or powers. Every number is in `src/lib/live/games/rally/tuning.ts`.
+
+- In a decider, level at 60 seconds plays on and the next point wins. The speed cap comes off, so it can't last: still level
+  after another minute is a draw after all, which took players who never miss at normal speed.
+
+**The speed cap** went up from 3400 to 4600 on 24 December (Joe: raise it first). At 3400, even scripted players often ended 0-0 or
+1-0. At 4600 they average 2.3 points a match and draw 1 in 12. Real players will differ.
+
+## 5. Try it
+
+This runs on your own computer, with no Cloudflare and no database:
+
+```bash
+bun scripts/live-rally-play.ts
+```
+
+Open the address it prints on two phones on the same Wi-Fi. Add `?bot=1` to play a scripted player and `?lag=80` to add 80 ms
+of round trip. The page is a plain canvas for judging feel, not a design. To try other numbers, stop it and start it with
+options (any wrong one prints the list):
+
+```bash
+bun scripts/live-rally-play.ts --cap=5200 --paddle=72 --delay=200
+```
+
+The checks:
+
+- `bun scripts/live-field-check.ts` (about 5 s): the framework, with a toy game for each of the other two shapes.
+- `bun scripts/live-rally-check.ts` (about 5 s): Rally live's rules, the standard proof, and the drawing.
+- `bun scripts/live-field-worker-check.ts` (about 65 s): Rally live over real WebSockets in Cloudflare's own runtime, run locally, with
+  a restart partway, someone watching, a match both players go quiet in, and the call to the app. The first run downloads wrangler.
+- `bun scripts/live-settle-check.ts` (about 13 s): a match stored as a round of a room, on a local database with every
+  migration; the refusals; the tickets; and every other round ranking as before.
+
+## 6. What comes next (nothing starts without Joe)
+
+The call that stores a match (step 3) is built and off. **What a live game still needs before players can have it:**
+
+- the deal: a room, practice or ranked format that deals the stamp;
+- the screens: the wait, the match, a player away, the reveal, and a replay that plays a live record. Today's reveal and
+  replay read a Rally answer as a solo log, so they need the live case;
+  the reveal also says why when the winner was given the higher score;
+- making a challenge from a round's result: a live round must be refused, since nobody can play a match alone;
+- who meets whom in a room of more than two, and tickets for the others to watch;
+- the room's own rules for a quiet player: today's would mark a no-show as quiet, which is right, but it hasn't been tried;
+- tries on two real phones, then on Cloudflare itself.
+
+1. **Joe plays the prototype** and settles the numbers.
+2. **Puck Rush live** on the same host. It adds a puck both players push, the first real test of disputed contact.
+3. **The server goes up, dark.** Joined to Wave 0's Worker, with the app's ticket and the result call. Test accounts only.
+4. **Rally and Puck Rush live as rounds**, behind the switch: a designed screen, reveal, replay viewer and rooms.
+5. **Cue Ball and Curl Champ.** Turn-based, so the easiest on lag: the server plays a shot and both phones watch it.
+6. **Blockzone versus**: built on this framework, off (`claude/live-blockzone-dec24`).
+7. **Racing**, last. It has the most players on one field, and contact at speed is where lag shows most.
+
+## 7. Decisions, all agreed
+
+Joe said yes to all 14 recommendations on 24 December 2026. 1, 4 to 8, 10, 12 and 13 are built. 2 is section 11. 11 is Joe's playtest.
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Wave 0's drafts (PRs 695, 697, 702): bring them in first, and should shared fields join that Worker? | Yes to both. One Worker, `joulz-live`, with a second kind of object. Done. |
+| 2 | Cloudflare: confirm the Paid plan, add the route `joulz.uk/live/*` and the secret `LIVE_HMAC_KEY`, and set a billing alert or limit? | Yes, at step 3, not now. |
+| 3 | Is live Rally its own game, or a way to play Rally? | A way to play Rally, with its own stamp. No new name or separate queue. |
+| 4 | How does a live result become a score out of 200? | 40 a point, so first to five is 200. The match itself decides the winner, position points and ranked rounds won. |
+| 5 | The settling delay | Keep 150 ms. Try `?lag=80` and `?lag=150` first. |
+| 6 | A player who never arrives | Void in friendly rooms after 15 s; a win for the player who came in ranked. |
+| 7 | A player who drops and stays away | Play on for 10 s, then they forfeit. |
+| 8 | A server restart mid-match | Resume from the last stored moment (at most 2 s back), as built. |
+| 9 | Give the paddle a top speed? | Not yet. Look at real logs first. It would limit bots a little, and fast honest swipes too. |
+| 10 | Who gets the serve, and does the clock run between points? | The player who missed; yes. As built. |
+| 11 | The rules' numbers: speed, growth, cap, paddle width, five points, 60 s | Joe's playtest. If rallies run too long, raise the cap first. |
+| 12 | A draw in a decider | Next point wins. |
+| 13 | Can others watch, and does "the final round is dark" apply? | The two players must see the field. Others can watch, but not in a room's last round (a party room shows it: Joe, 25 December). |
+| 14 | Is Puck Rush next? | Yes. Its branch is `claude/live-puck-rush-dec24` (PR 887). |
+
+## 8. Sources
+
+Cloudflare documentation, read 24 December 2026 (see 1.2):
+
+- Pricing: developers.cloudflare.com/durable-objects/platform/pricing/ and developers.cloudflare.com/workers/platform/pricing/
+- Limits: developers.cloudflare.com/durable-objects/platform/limits/
+- WebSockets and sleeping: developers.cloudflare.com/durable-objects/best-practices/websockets/
+- Life of an object, shutdowns: developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/
+- Where objects live: developers.cloudflare.com/durable-objects/reference/data-location/
+
+## 9. How to add a game
+
+**1. Pick the shape.** All three fill in the same contract, `FieldGame` in `src/lib/live/field/game.ts`.
+
+| Shape | Games | Write | Lag |
+|---|---|---|---|
+| One field, real time | Rally, Puck Rush | `FieldGame` directly. Example: `games/rally/game.ts` | Both act on one thing, so the delay is short (Rally: 9 ticks) and drawing needs care (step 4) |
+| Separate boards, effects between | Blockzone | `boardsGame({ … })`: your one-player board, and what it sends | An effect travels at least twice the delay. A player on a fair line never sees their own board corrected |
+| Turns on one table | Cue Ball, Curl Champ | `turnsGame({ … })`: your table, when it rests, whose turn is next | Only the player at the table is heard. The helper keeps the shot clock |
+
+`scripts/live-field-toys.ts` has a complete small game for each of the last two.
+
+**2. Write the sim** in `src/lib/live/games/<game>/`. The arcade engine's rules hold: whole numbers, 60 ticks a second, no clock,
+no `Math.random`, `step` never changes the state it is given. Reuse an existing game's functions by importing them; change
+nothing in them. Things to know:
+
+- `init(seed, setup)`: `setup` has the level and whether this is a **decider**. Level at the end of a decider must play on until
+  the next point. `runTicks` includes that time.
+  `setup.mustWin` is there in every round of a ranked or knockout match, whatever the room's score, and never in a friendly
+  room. Read it only if your game's rules differ there. Blockzone's do (Joe, 24 December): level on everything is a draw among
+  friends and plays on in ranked and knockout. A Category Cup match and an Arena duel count draws, so they don't have it.
+- `standing(state)` is the match: the points, and who is ahead. Points may go down if your rules say so (a foul). Every change of points is stored before anyone hears of it.
+- `score(result, seat)` is what a seat scored, a whole number from 0 to 200. The match decides the winner, not the score, and the
+  framework gives the winner the higher of the two. You need no code for that.
+- `sums(state)` lists every number that decides play. Leave one out and two copies can drift apart unseen.
+- Seats are 0 and 1. If the ends of the field differ, prove the turned match is the same match, as `live-rally-check` does.
+- Leaving, no-shows, restarts and watching are not yours to handle.
+
+**3. Register it**: one line in `src/lib/live/field/games.ts`, appended. Two games' branches meet there: keep both lines. It is the only framework file you touch. Tickets, storing the
+match, and who won the round then work for your game with no more code.
+
+**4. Draw it** from `FieldPhone` (`field/phone.ts`):
+
+- `phone.frames(now)` gives the states up to this moment; the last is now, the player's own inputs included.
+- Draw the player's own side at now. Draw the other player at `phone.time(now) - lag.lag(now)` (`FieldLag`), read with
+  `phone.at(tick, now)`. One ball between two players needs both: see `games/rally/view.ts`.
+- Show points from `phone.settled` only, and from `phone.done.result` at the end.
+- `phone.seat` is -1 for someone watching. `phone.show([…])` sends something to look at that isn't an input, such as a cue as
+  it is aimed; the other phone finds it in `phone.shown[seat]`.
+
+**5. Prove it.** Write a bot (a `SimBot`, about 40 lines: `scripts/live-rally-bot.ts`) and a check named `scripts/live-<game>-check.ts`:
+
+```ts
+const check = checker("live-puckrush-check");
+// your own rules, then:
+await proveFieldGame(check, { game: puckRushLiveGame, bot: (seat, seed) => new PuckBot(seat, seed) });
+check.report();
+```
+
+`proveFieldGame` plays full matches on lines from 10 to 240 ms, with tampering, dropped phones, two restarts, a player leaving, no-shows
+and someone watching. Both phones, the server and the replay must agree every time. Your match must still be on 40 seconds in.
+
+**6. Let Joe play it.** `scripts/live-play-server.ts` serves a page for two phones on the same Wi-Fi or a bot. `scripts/live-rally-play.ts` and
+its `.client.ts` are the example, with the numbers as options.
+
+**The Worker's size.** Every game goes into the one Worker, and Wave 0's `live-bundle-check` holds it to 100 source files and
+200 KiB zipped (raised with Joe's yes, section 14). With all five games of 24 December, a whole room's match and the show channel
+it is at 65 files and 91.9 KiB. Keep a game's drawing and gestures out of what its sim imports.
+
+## 10. Cheating in ranked
+
+Written for Joe to decide from. **None of the options is built.**
+
+### What nobody can do
+
+Whatever the phone runs, it sends only inputs. It can't claim a point, a hit or a win, play the other seat, change a settled
+tick, or send a result. The server plays the match, and the app replays it before storing it.
+
+### What a tampered phone can gain
+
+The player still plays, on a changed app.
+
+| Gain | How | How much |
+|---|---|---|
+| Reacting late and dating it early | An input counts on the tick it is dated, up to the settling delay ago | Up to 150 ms in Rally and Puck Rush, 500 ms in Blockzone. In Rally that is worth most on fast balls. In Blockzone falling pieces make it worth little |
+| Seeing the other player sooner | Their inputs are sent as they arrive; the real app draws them slightly late to look smooth | Under about 100 ms |
+| **Knowing what is coming** | The phone is given the seed, so it can work out everything random in advance | **Blockzone: the whole order of pieces and every gap column, which is a real advantage.** Rally: where each serve goes, which is small. Puck Rush, Cue Ball, Curl Champ: whatever they draw at random |
+| Aids on the screen | The app knows the sim, so it can draw where the ball will go | Large in Cue Ball and Curl Champ: a perfect aiming line. Moderate in Rally and Puck Rush |
+
+### What a playing bot can gain
+
+| Game | How strong |
+|---|---|
+| Cue Ball, Curl Champ | **The strongest case.** With the sim on the phone, a bot can try thousands of shots inside the shot clock and play the best. It would beat nearly anybody. |
+| Blockzone | Strong. Programs that play falling blocks well are easy to find. |
+| Rally, Puck Rush | Strong if it aims. Never missing isn't enough: a scripted player that only follows the ball perfectly took 5 matches and lost 5 against a person-like one (12 matches, two drawn). One that also aims was not measured, and would do better. |
+
+This isn't new. The phone has the seed and the sim in today's ranked arcade rounds too. What is new is that a person sits on the
+other side of it, and loses rating to it directly.
+
+### The options
+
+| Option | What it stops | Cost to build | Cost to run, and to honest players |
+|---|---|---|---|
+| **A. Look at the stored matches.** A script reads the records for play no hand makes: reaction times too short or too even, paths too straight, inputs always dated at the limit | Finds clumsy bots and steady backdating, afterwards. A careful bot gets past | Small to medium | Nothing. It will be wrong sometimes, so a person decides |
+| **B. Use the flag ranked already has.** A flagged match moves nobody's rating | Undoes the harm once A finds it | Small | Nothing |
+| **C. Keep the seed on the server.** It sends each piece, gap or serve only when it is due | All knowledge of what is coming | Medium. It changes the framework, the phone's guess ahead and every game's use of chance | Nothing on a good line. On a slow one, a piece may show late |
+| **D. A shorter settling delay in ranked** (100 ms) | A third of the backdating | Small | Players on slow lines have more returns taken back |
+| **E. A top speed for the paddle** | Impossible jumps. A bot just stays under it | Small, with a new stamp | Limits fast honest swipes |
+| **F. A longer record before ranked live play**: a verified account, placements, some friendly live matches first | Throwaway accounts | Small | New players wait |
+| **G. Shot limits in turn games**: play Cue Ball and Curl Champ ranked as today's separate rounds only | Losing rating to a perfect shot-maker face to face | None | No ranked live turn games |
+| **H. App checks** (Apple's and Google's proof that the app is unchanged) | Most changed apps | Large | It works in store apps only. A web page can't use it, and Joulz is a web app |
+
+Nothing stops a program that watches the screen and moves the mouse. Every online game lives with that, and catches it by looking
+at play.
+
+### Recommendation
+
+1. Open live games in friendly rooms first. Nothing is lost to a cheat there, and the stored matches show what honest play looks like.
+2. Before ranked live Rally or Puck Rush: A, B and F.
+3. Before ranked live Blockzone: C as well.
+4. Cue Ball and Curl Champ: G, until A has been shown to work on them.
+5. Not D or E: both cost honest players more than they cost a cheat.
+
+## 11. When the server goes up: Joe's steps
+
+**None of this is done, and nothing needs it yet.** In order, with every switch still off until step 10. The dashboard paths are from
+Cloudflare's documentation, read on 24 December 2026.
+
+1. **The plan.** In the Cloudflare dashboard open **Workers & Pages → Plans** and check it says **Workers Paid** ($5 a month). The app
+   should already be on it.
+2. **The billing alert.** **Manage Account → Billing → Billable Usage → Create budget alert**. Name it "Live match server", set
+   **50** USD, add your email, **Save**. Cloudflare may already have made you one at $10; keep it if so. An alert only emails, about a
+   day late, and never stops anything. A hard stop exists too (**Billing → Spend Management**, the Durable Objects row), but it would
+   stop every live match for the rest of the month.
+3. **How joulz.uk reaches the app.** **Workers & Pages → joulz → Settings → Domains & Routes**. `joulz.uk` must be listed as a
+   **Custom Domain**, not a Route. The live server has to call the app at that address, and Cloudflare doesn't allow that to a Route.
+   If it says Route, stop and tell the live server session.
+4. **The ticket secret.** Make one, and keep it in your password manager. Don't paste it into a chat, a file in the repo or GitHub:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+5. **Deploy the live Worker**, from your laptop, in the repo, on the branch you have approved. It uses your Cloudflare login:
+
+   ```bash
+   cd workers/live && bunx wrangler@4.153.0 deploy
+   ```
+
+   This makes `joulz-live`, with no address and its switch off.
+6. **Give both Workers the secret**, the same value in each: **Workers & Pages → joulz-live → Settings → Variables and Secrets →
+   Add**, type **Secret**, name `LIVE_HMAC_KEY`, then **Deploy**. Then the same on **joulz**.
+7. **The route.** **Workers & Pages → joulz-live → Settings → Domains & Routes → Add → Route**. Zone `joulz.uk`, pattern
+   `joulz.uk/live/*`, **Add route**. The app keeps every other address.
+8. **Look.** `https://joulz.uk/live/health` should say `ok`, and `https://joulz.uk/live/field/supported` should list the games with
+   `"on":false`. Open the app and check it is as before.
+9. **Before the app is next deployed**, three new database files go up with the others:
+   `20261224170000_party_last_round.sql`, `20261226120000_live_attempts.sql` and `20261226121000_event_feed_live.sql`. They change no
+   answer until a party room or a live round exists.
+   **This is as far as the current branch goes.** The app deals no live round: no game has a player's screen yet (section 16).
+10. **Switching on is a separate yes**, once a game's screen is built and tried. A session changes three settings for you to deploy: `LIVE_FIELD_ENABLED` in the app (deployed
+   first, so the address is there), then `APP_SETTLE_URL` (`https://joulz.uk/api/live/settle`) and `LIVE_FIELD: "on"` in
+   `workers/live/wrangler.jsonc`. A whole room's match and the show channel each have a pair of their own, for later:
+   `LIVE_CROWD_ENABLED` with `LIVE_CROWD`, and `SHOW_CHANNEL_ENABLED` with `LIVE_SHOW`.
+
+   Without `APP_SETTLE_URL` and the secret the live server opens no match, whatever `LIVE_FIELD` says.
+
+**To stop gently:** set `LIVE_FIELD` (or `LIVE_CROWD`) to `"drain"` and deploy the live Worker. Rounds already dealt live are played to
+the end and the app deals no more. When nobody is playing, set it to `"off"`.
+
+**To undo it at once:** delete the route in step 7. No phone can then reach the live server. A live round being played ends without a result
+within a few minutes, and the app is otherwise untouched.
+
+## 12. A whole room on one field
+
+Built 24 December 2026, off. A second kind of match object holds 3 to 16 seats and any number of screens that only watch. The
+two-seat games' files are unchanged and their checks pass as before. It is a separate object because most of the pair's rules
+are wrong for a room: a pair waits for both, ends when one goes, and has one winner.
+
+| File | What it is |
+|---|---|
+| `src/lib/live/crowd/game.ts` | What a game must be: `init`, a pure `step`, `standing`, `marks`. The stored record and its replay |
+| `crowd/protocol.ts`, `host.ts`, `phone.ts` | Messages and ticket; the server's side; the phone's and the TV's side |
+| `crowd/round.ts`, `games.server.ts`, `ticket.server.ts`, `settle.ts`, `settle.server.ts` | The app's side: the round's stamp (`crowdField`), tickets, storing |
+| `workers/live/src/rooms.ts` | `LiveCrowdMatch`, the Cloudflare object. Switch `LIVE_CROWD`, off. The app's is `LIVE_CROWD_ENABLED`, off |
+| `src/lib/live/games/sprint/race.ts` | Hundred Metres, the first game on it |
+
+### The rules
+
+All the times are trials.
+
+| When | What happens |
+|---|---|
+| Before the start | It starts 3 s after everybody is in, or 6 s after the first came if at least two are there. One alone waits 15 s, then the round is void |
+| Somebody comes late or joins the room mid-round | They come in until the game's own cut-off (Hundred Metres: 5 s after GO). Their clock is everybody's. After that they watch |
+| A phone drops | Nothing for 10 s: it comes back to its place. After 10 s silent its seat leaves the field and the match goes on. It can still come back in |
+| Everybody goes | The match ends as it stood and is stored |
+| The server restarts | It goes on from the last stored moment, at most 2 s back, once those who were in are back (or after 6 s) |
+| A TV | It gets what the phones get, draws 0.4 s behind so that it never has to guess, and may say nothing after its ticket: a word closes it. It never delays a start |
+| The last round | A TV gets no ticket (section 15 has the one exception) |
+
+One frame is written once and sent to everybody as it is, ten times a second at most. That is what keeps sixteen cheap. Every
+phone checks its copy against the server's on each frame.
+
+### Hundred Metres
+
+It is the solo game's race walked a step at a time. `live-sprint-check` holds the two to the same time, distance, stumbles and
+hurdles on 768 logs. So a runner's log is an ordinary Hundred Metres answer: the app grades and stores it as one, and
+today's reveal, replay and race placing work on it. The solo game's file isn't changed and no old round is touched.
+
+**First across the line wins the round** (Joe, 25 December 2026). Each stored result carries the finish time as the race's placing
+fact (`src/lib/duel/placeRule.ts`), as an ordinary room's Hundred Metres does. So the reveal, the TV and a Placings room all go by
+the line, also when several runners score 200. Two details:
+
+- **The dip counts, and can win the race** (Joe, 25 December 2026). The time is the agreed one, with up to half a second off for a dip
+  at the line. So a runner who dips well can beat one whose feet crossed just before. **The TV shows the final times** beside the
+  scores, so the room can see why. Times that would read alike are shown to the thousandth. A runner short of the line has their metres.
+- **If nobody gets home**, the round goes by score, which is the distance to about 77 cm. Two runners closer than that draw, though
+  the TV shows one ahead.
+
+### Scores follow the finishing order
+
+Joe, 25 December 2026: nobody who finished behind may end the round with more points than someone ahead of them. Everybody is
+graded on their own run. Then the server hands the scores out in finishing order: the highest to first, the next to second, and so on
+(`crowd/scores.ts`). In finishing order, 200 200 200 197 197 197 195 197 becomes 200 200 200 197 197 197 197 195. It is the rule a two-seat match
+has (`liveScores`), and it holds for every game played on one field.
+
+- **How often it matters**: before it, 142 of 200 scripted races of eight mixed runners had somebody behind on more points, by 6 at most.
+  Among eight good runners it never happened in 200.
+- **A knock still costs time on the track**, as now: the runner slows. That is what people see.
+- **A shared place shares a score**: the higher one.
+- **Runners who don't get home** come after everybody who did, by distance. Their scores (130 at most) are always below a finisher's
+  (150 at least), so nothing moves between the two.
+- **Each runner's own score is kept** (`extra.crowd.own`). Where the order changed it, the reveal's parts have a row, "Finishing order",
+  so they still add up.
+- Solo and ordinary rounds don't change. No live race has ever been dealt, so it needs no stamp.
+
+Faults costing time instead was turned down: the 20 points for hurdles and clean running would go, live and solo would score one run
+differently, and good runners would still nearly all score 200.
+
+The trial start, late entry and drop-out times stay until Joe has played it.
+
+### What it costs, measured
+
+Sixteen scripted runners and a TV, one 21-second match, in Cloudflare's own runtime on this machine (`live-crowd-worker-check`):
+
+| | 16 runners and a TV |
+|---|---|
+| Messages in | 1,614 (77 a second), billed as 81 requests |
+| Messages out | 3,260 (156 a second), free |
+| To each screen | 2.7 KiB a second |
+| Processor | about 2.9 s, or 14% of one core, nearly all of it sockets. The game's own work is 0.05 s |
+| Rows written | 25, the largest 51 KiB |
+| Duration, at most | 2.8 GB-s |
+| **Cost, at most, past what's included** | **$0.00008** |
+
+Section 3 guessed 530 messages a second out for sixteen. Sending one frame to everybody makes it 156.
+
+### How to add a game to it
+
+1. Write a `CrowdGame` in `src/lib/live/games/<game>/`: whole numbers only, a pure `step`, seats that are null until they enter. A
+   seat can leave and come back. `marks` is what may never be shown and then taken back.
+2. Add it to `crowd/games.ts`, and its app side to `games.server.ts`: what of the puzzle the ticket carries, and what a seat's
+   play is worth. Hundred Metres stores each runner's own log. A game where players touch each other must store the whole
+   record, because one seat's log means nothing alone.
+3. Prove it with `scripts/live-crowd-sim.ts`: `playCrowd` and `proveCrowd` give it late phones, drops, restarts and a TV.
+   `scripts/live-crowd-toy.ts` is a small example in which players do collide.
+
+## 13. The show channel
+
+Designed first, on 24 December 2026, then built as below. Off (`SHOW_CHANNEL_ENABLED` in the app, `LIVE_SHOW` in the Worker).
+
+Today a TV asks the app for the whole room every 2 seconds, and gets live scores on a second connection to Supabase. A change
+reaches the room's biggest screen up to 2 seconds late, and most of the asking brings nothing. The show channel is one
+connection for the TV. Everything arrives on it as it happens.
+
+### How it works
+
+One Cloudflare object a room, `LiveShow`, in the same Worker. It has no rules of its own about what a TV may see: **the app
+still builds the view**, with `buildTvView` and every rule in it. The object asks for it when there is a reason to, keeps the
+last one, and sends it on when it has changed.
+
+| | Who says it | What the object does |
+|---|---|---|
+| **The phase, places, scores, who has finished** | Each phone says "the room moved" when it sees it move or its own answer is in. The object also knows when the phase is due | Asks the app once, however many phones say it, and sends the TV the new view |
+| **Live scores** | Each phone, at the rate it already sends to the race strip | Sends the TV the newest of each, twice a second at most, only while the app's view says live scores may be shown |
+| **A room's match on one field** | The match object beside it | Points, places and finishes, once a second and at each finish |
+| **How far through a puzzle** | Each phone, as its goal line moves | Joins them together, twice a second at most, and never loses the last. Only where the app says a TV may look on, and never in a game with live scores |
+| **Moments** (a combo, a finish) | With the scores | Sends them on at once, under the same rule |
+| **Reactions** | The phone, after the app has let the reaction through | Checks the code against the ones in that phone's ticket, one a second a player, never from a player the host has muted; sends it on at once |
+
+**Why phones say "it moved" and not the app.** The app can't call the live Worker: Cloudflare doesn't let a Worker fetch a route
+on its own zone without a binding. The Worker can call the app. A binding would change how the app is deployed, and about 30
+places in the app write to a room. A phone's word is only ever a reason to look, so a tampered phone can't put anything on the
+TV that way. It can fake its own live score, as it can on the race strip today; stored scores never come from here.
+
+**Phones connect only while a TV is attached.** The room's heartbeat tells them. A room without a TV costs nothing.
+
+**What the TV may show from it** (Joe, 25 December 2026):
+
+- **A live score is what the phones report. A result never is.** Scores on a reveal, a result or a podium come from the app's view,
+  which reads the stored ones, and the round's live scores are dropped as each player finishes.
+- **A puzzle shows progress and no number.** The channel carries a share of the way, which the feed gives as `far`, 0 to 1. Draw a bar.
+- **Reactions from players who have finished arrive while the others play**, and so do a pack's emotes (`emoteOf` draws the code).
+  Those are marked `small`: keep them small, and never over the game. Somebody still playing can't send one.
+
+### Sounds are never doubled
+
+Joe, 25 December 2026: each sound once, keyed by its event, however many times the TV is told.
+
+- **On the TV**, every sound for something that happened goes through one record (`src/lib/tv/tvOnce.ts`), under the round and the
+  event. The channel, a poll, a view told twice, a line that came back or a start time put right can't sound it again. A new game in
+  the same room starts afresh. A view older than the one on the screen is ignored, so the show never steps back. The channel's
+  moments and reactions carry an id: play their sounds through the same record. `live-show-tv-check` tells a real TV page the same
+  moment seven times over, by both ways, and counts one sound.
+- **Between the TV and the phones**, a phone gives its room sounds to the TV as soon as the channel says the TV has sound. It never
+  takes them back because a line dropped, since the TV may still be playing. It takes them back when the TV says its sound is off,
+  or when the room's heartbeat says no TV has been seen for 40 seconds. So **a TV that is switched off leaves the room without
+  those sounds for up to about 40 seconds**: silence was chosen over a doubled sound. Each phone's own game sounds go on.
+- **One gap is left**: at the tap that turns the TV's sound on, a phone can be a moment behind (under a second on the channel, up to its next
+  heartbeat without it), and a sound in that moment could play on both.
+
+**What never goes on it**: answers; a picture of a live puzzle, or live points in one; anything live in a dark last round, or in a
+rated or tournament room. The object drops what the app's view doesn't allow, whoever sends it.
+
+### What a 45-minute show costs
+
+A TV and twelve rounds, every one an arcade game with live scores, which is the most there can be. Counted by `live-show-check`,
+which runs the real server, TV and phone code through a whole show on a simulated clock. The money is what Cloudflare would
+charge past what the $5 plan includes, with the object awake the whole time.
+
+| | 3 players | 8 players | 16 players | Today, any number |
+|---|---|---|---|---|
+| Asks to the app | 184 | 260 | 359 | about 1,350, and more at each hand-over |
+| Database reads, about five an ask | 900 | 1,300 | 1,800 | 6,750 |
+| Messages in, pings included | 4,100 | 10,400 | 20,400 | 0 |
+| Billed for them as | 207 requests | 521 | 1,022 | 0 |
+| **Cost, at most** | **$0.0042** | **$0.0043** | **$0.0044** | about $0.0004 |
+
+So 1,000 shows a month cost about $4.40 at most, nearly all of it for being awake. The plan's included time covers about 1,180
+shows if nothing else uses it. A second TV in the room adds almost nothing.
+
+A change of phase reaches the TV about a quarter of a second after it happens. Today it takes up to two seconds.
+
+### What a cheap TV must handle
+
+A browser in a television is often years old, short of memory, and slow. So:
+
+- **One connection and plain JSON.** Nothing newer than `WebSocket`, `JSON` and `setTimeout`.
+- **One message every two seconds on average, and never more than eight in one.** A view is 4.7 KB for sixteen players and comes
+  only when something has changed. The object joins scores together, so sixteen players cost the TV no more messages than three.
+- **During a room's match on one field, about ten messages and 3 KiB a second**: the race itself on its own connection, and how it
+  stands on this one (`live-show-worker-check`, sixteen runners).
+- **Nothing to work out.** Places, ties and names come ready. The one exception is a room's match on one field, where the TV runs
+  the game to draw it (section 12): Hundred Metres takes well under a millisecond a tick here. A cheap TV is untested.
+- **It may fall behind.** Each view is whole and each score is the newest, so a TV that was busy skips to now.
+- **It can miss anything.** No message depends on an earlier one.
+
+### When the TV drops
+
+1. The TV notices within 25 seconds even if nobody tells it: it sends a ping every 10 and expects an answer. A closed connection it
+   notices at once.
+2. It tries again after 1, 2, 4 and then every 8 seconds. From the first moment it also asks every 2 seconds as it does today, so the
+   picture goes on. If the channel never works on that TV or network, it is today's TV.
+3. When it is back it gets the whole view first. There is nothing to catch up on. It joins the show where the show is.
+4. The object tells the phones at once: "no TV". They stay quiet until the heartbeat says so too (above). What else they should show
+   while there is none is for the party screens; `readRoomTv` (`show/phoneShow.ts`) tells them. When the TV goes silent without
+   closing, the object finds out after 25 seconds.
+5. If the app stops answering the object, it lets the TV go after three tries, and the TV asks for itself.
+6. If the object restarts, every connection drops and comes back the same way. It asks the app afresh. Nothing is stored in it that
+   the room doesn't have.
+
+### Where it is
+
+| | |
+|---|---|
+| The rules | `src/lib/live/show/host.ts` |
+| The object | `LiveShow` in `workers/live/src/rooms.ts`, at `/live/show/ws` |
+| The app's answer, tickets and receipts | `show/app.server.ts`, at `/api/live/show` |
+| The TV | `src/routes/tv.tsx`, and `show/tvFeed.ts`: scores, progress, race, moments and reactions for the TV's screens to draw |
+| The phones | `show/phoneLine.ts` and `show/phoneShow.ts` |
+
+The TV draws the phase and the live scores from it today. **Moments, reactions, puzzle progress and the race arrive and are kept, but
+nothing draws them yet**: that is the TV show's own work.
+
+## 14. The Worker's size
+
+Two limits are ours, held by `live-bundle-check`: fewer than 100 source files, and 200 KiB gzipped. **Joe raised them on
+25 December 2026** from 60 and 100 KiB, which were set when the Worker held one judge. **Neither is Cloudflare's.** Theirs is
+64 MiB before zipping and one second to start, on any plan.
+
+| | Files | Gzipped |
+|---|---|---|
+| This branch | 59 | 74.7 KiB |
+| With Puck Rush and Blockzone | 65 | 91.9 KiB |
+| Our limit | under 100 | 200 KiB |
+
+The second row is a scratch copy with both merged. It would have failed the old file limit.
+
+| | Raise our limit | A second Worker |
+|---|---|---|
+| Cloudflare's bill | Nothing | Nothing by itself: calls between Workers aren't billed as requests |
+| Work | Two lines | A second deploy, route, secret, set of switches and check |
+| What it buys | Room for about ten more games | Deploying one doesn't restart the other's matches |
+| What it costs later | The check catches a mistake a little later | Two things to deploy in step, for ever |
+
+**Why the limit was raised and the Worker not split.** The other checks in that file stop what the limits were for:
+a package, a screen, a server file or a timer getting in. A second Worker is worth it once deploys interrupt matches often enough to notice. The show channel
+would be the first thing to move out.
+
+## 15. Watching a room's last round
+
+Nobody may watch a room's last round until the winner is shown. **A party room shows it, unless its host turns that off** (Joe, 25
+December 2026: the TV needs its finale). A party room is one its host marks as such. All of it is off while
+`PARTY_ROOMS_ON` (`src/config/partyRoomsConfig.ts`) is false: the server refuses a party room's settings, so no room is one.
+
+- **How it is stored**: with the room's other settings, `party:room`, and `party:dark` if the host turned the last round off.
+  Neither is carried to the host's next room.
+- **What opens**: the TV's live scores and its place at the room's match, the race strip, and Follow for players who have finished.
+  Racing's ghost cars stay off in every last round, as they are.
+- **The last round's scores on the TV** (Joe, 25 December 2026): a party room that shows its last round has them on the results screen, with a
+  race's final times beside them, as in any other round. The standings still wait for the winner's reveal. In every other room the
+  TV says "Scores are in" there, and is sent the scores and times only from that reveal on. The reveal itself draws the podium, not the
+  times. Phones hold the scores in every room. The last round's results screen lasts 3.5 seconds (8 in other rounds), a party room's too.
+- **What never does**: a rated or tournament room, whatever its settings say.
+- **Three places hold the rule**: the app (`src/lib/live/lastRound.ts`), the show channel through the app's answer, and the
+  database (`supabase/migrations/20261224170000_party_last_round.sql`), so an altered phone can't get round it.
+  `live-show-app-check` asks the old and new database rules the same questions, and only a party room's last round differs.
+
+There is no switch for it on any screen yet. The two-seat games' tickets follow the same rule (section 2.2).
+
+## 16. The player's line, and what may be dealt
+
+26 December 2026 (`docs/live/audit-fixes-dec26.md`, finding 11).
+
+**The line** (`src/lib/live/match/line.ts`; on a real page, `matchLine.browser.ts`) is a player's one connection to a match, for a pair or
+a whole room. A game's screen gives it a `FieldPhone` or a `CrowdPhone` and draws what the phone knows.
+
+| State | What the screen shows |
+|---|---|
+| `connecting` | Getting in |
+| `live` | The match, or the wait for the others (the phone's own `phase` says which) |
+| `lost` | Coming back. It tries after 0.2, 0.5, 1 and then every 2 seconds, and gives up on a silent connection after 2.5 |
+| `hidden` | Nothing: the page isn't in view. It is silent, so the player's ten seconds run |
+| `elsewhere` | "You're playing on another screen", with a button that calls `again()` |
+| `pending` | The match is over and its result isn't stored yet. Never say who won |
+| `settled` | `phone.done.kept` is the app's word: `stored`, `void` or `held` |
+| `refused` | There is no match here for this player, and why |
+
+**The gate** (`match/gate.ts`). `mayDealLive` is asked before a round is dealt live, because a stamped round can't be played any other way.
+It says no unless all of these hold: the app's switches and the game's are on, this build has a player's screen for the game, the live server
+answers that it is on and has that game at that version, the number of players fits, and every player's phone says it can play it.
+**`LIVE_STAGES`, the list of games with a screen, is empty.** Nothing can be dealt until a game's own change adds its screen, its replay, its TV
+view and its line there. Whoever builds the first one also has to have each phone send its list, and call the gate where rooms are dealt.
+
+**The rules stay put.** A live game names the solo rules it is made of (`CURL_SHEET_REV`, `CUE_BALL_POOL_REV`, Blockzone's own numbers), and
+`scripts/fixtures/live-golden.json` holds a fixed match of every game at every level. A change to a solo game that would change a live one fails
+`live-gate-check`: give the live game a new revision and keep the old one, and add the new one's runs with `--record`, which never changes a
+recorded one. A game that plays one level only says so (`oneLevel`), and its rounds are dealt as Normal.

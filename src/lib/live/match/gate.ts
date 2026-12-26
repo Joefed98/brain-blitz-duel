@@ -1,0 +1,58 @@
+/**
+ * May this round be dealt live? (docs/live/server-plan.md section 16.) Asked before a room or a rated match is dealt, never
+ * after: a stamped round can't be played as an ordinary one, so it is dealt only where everything it needs is there. Every
+ * doubt is a no, and a no deals the ordinary round. Pure; `liveSupport` is its one question to the live server.
+ */
+import { FIELD_PROTOCOL_VERSION } from "../field/protocol";
+
+/** What the live server says of itself (GET /live/field/supported and /live/crowd/supported). */
+export interface LiveSupport {
+  on: boolean;
+  games: readonly string[];
+}
+
+/**
+ * The live games this build has a player's screen for, as `<id>@<rev>`: what a phone says it can play, and what the app may
+ * deal. **None yet**: the rules, the server, the line and the settling are built, and the play screens are not. A game is added
+ * here by the change that adds its screen, its replay and its TV view.
+ */
+export const LIVE_STAGES: readonly string[] = [];
+
+export interface LiveDealAsk {
+  /** `<id>@<rev>`. */
+  game: string;
+  /** The app's own switches for it: live games, and the game's. */
+  switches: readonly boolean[];
+  /** The live server's word, or null when it gave none. */
+  support: LiveSupport | null;
+  /** The live games each player's phone says it can play; null for one that said nothing (an older page still open). */
+  phones: readonly (readonly string[] | null)[];
+  /** The players it takes, at least and at most. */
+  seats: readonly [number, number];
+  stages?: readonly string[];
+}
+
+export type LiveDealAnswer = { ok: true } | { ok: false; why: "switched off" | "no screen for it" | "the live server isn't there" | "the live server is off" | "the live server hasn't this game" | "players" | "a phone can't play it" };
+
+export function mayDealLive({ game, switches, support, phones, seats: [least, most], stages = LIVE_STAGES }: LiveDealAsk): LiveDealAnswer {
+  const no = (why: Extract<LiveDealAnswer, { ok: false }>["why"]): LiveDealAnswer => ({ ok: false, why });
+  if (!switches.length || !switches.every((on) => on)) return no("switched off");
+  if (!stages.includes(game)) return no("no screen for it");
+  if (!support) return no("the live server isn't there");
+  if (!support.on) return no("the live server is off");
+  if (!support.games.includes(game)) return no("the live server hasn't this game");
+  if (phones.length < least || phones.length > most) return no("players");
+  return phones.every((can) => can?.includes(game)) ? { ok: true } : no("a phone can't play it");
+}
+
+/** The live server's word, or null: no answer in time, not this protocol, or anything it doesn't expect. Never throws. */
+export async function liveSupport(kind: "field" | "crowd", origin: string, ask: typeof fetch = fetch, waitMs = 1_500): Promise<LiveSupport | null> {
+  try {
+    const res = await ask(`${origin}/live/${kind}/supported`, { signal: AbortSignal.timeout(waitMs) });
+    if (!res.ok) return null;
+    const { v, on, games } = (await res.json()) as { v?: unknown; on?: unknown; games?: unknown };
+    return v === FIELD_PROTOCOL_VERSION && typeof on === "boolean" && Array.isArray(games) && games.every((g) => typeof g === "string") ? { on, games } : null;
+  } catch {
+    return null;
+  }
+}

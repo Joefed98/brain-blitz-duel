@@ -13,16 +13,21 @@ import type { TvView } from "./tv";
 
 /** A TV is attached while it asked within this long, ms (five polls). */
 export const TV_ATTACHED_MS = 10_000;
+/**
+ * The same for a TV on the show channel (docs/live/server-plan.md section 13), which asks every 30 seconds when nothing moves:
+ * a phone with no line of its own must not take the room's sounds back between two of them.
+ */
+export const TV_ATTACHED_PUSHED_MS = 40_000;
 /** The server notes a TV's poll at most this often, ms (one write every two or three polls). */
 export const TV_SEEN_EVERY_MS = 5_000;
 /** One moment hands over to the next over this long, ms (never a hard cut; reduced motion: a plain fade as long). */
 export const TV_MOMENT_FADE_MS = 600;
 
 /** Whether the room's TV is attached with its sound on, from its stored row. */
-export function tvSounding(row: { last_seen_at?: string | null; sound_on?: boolean | null } | null | undefined, nowMs: number): boolean {
+export function tvSounding(row: { last_seen_at?: string | null; sound_on?: boolean | null } | null | undefined, nowMs: number, withinMs = TV_ATTACHED_MS): boolean {
   if (!row || row.sound_on !== true || !row.last_seen_at) return false;
   const seen = Date.parse(row.last_seen_at);
-  return Number.isFinite(seen) && nowMs - seen <= TV_ATTACHED_MS && seen - nowMs <= TV_ATTACHED_MS;
+  return Number.isFinite(seen) && nowMs - seen <= withinMs && seen - nowMs <= TV_ATTACHED_MS;
 }
 
 /** Whether a poll should be written down: the first, a sound change, a new watching device, or the last note older than TV_SEEN_EVERY_MS. */

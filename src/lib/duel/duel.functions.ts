@@ -21,6 +21,10 @@ import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/kno
 import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
 import { mergePuzzle, splitPuzzle } from "./secrets";
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
+import { crowdFieldOf } from "@/lib/live/crowd/round";
+import { liveFieldOf } from "@/lib/live/field/round";
+import { isLiveRound } from "@/lib/live/attempt/round";
 import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, roomLeadKey } from "./roomFlow";
 import { isSeat } from "./seatKey";
 import { duelOutcome } from "./scoring";
@@ -846,9 +850,9 @@ export const setRoomModesFn = createServerFn({ method: "POST" })
  */
 export const setRoomSettingsFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { roomId: string; picks: string[]; rounds: number; scoring?: string; level?: string; mode?: string; extras?: string[] }) => {
+  .inputValidator((input: { roomId: string; picks: string[]; rounds: number; scoring?: string; level?: string; mode?: string; extras?: string[]; party?: boolean; showLastRound?: boolean }) => {
     const b = record(input);
-    return compact({ roomId: text(b["roomId"], ID_MAX, "roomId"), picks: listOf(b["picks"], LIST_MAX, (x, f) => text(x, SHORT_MAX, f), "picks"), rounds: numIn(b["rounds"], -NUMBER_MAX, NUMBER_MAX, "rounds"), scoring: optional(b["scoring"], (x) => text(x, SHORT_MAX, "scoring")), level: optional(b["level"], (x) => text(x, SHORT_MAX, "level")), mode: optional(b["mode"], (x) => text(x, SHORT_MAX, "mode")), extras: optional(b["extras"], (x) => listOf(x, LIST_MAX, (y, f) => text(y, SHORT_MAX, f), "extras")) });  })
+    return compact({ party: optional(b["party"], (x) => bool(x, "party")), showLastRound: optional(b["showLastRound"], (x) => bool(x, "showLastRound")), roomId: text(b["roomId"], ID_MAX, "roomId"), picks: listOf(b["picks"], LIST_MAX, (x, f) => text(x, SHORT_MAX, f), "picks"), rounds: numIn(b["rounds"], -NUMBER_MAX, NUMBER_MAX, "rounds"), scoring: optional(b["scoring"], (x) => text(x, SHORT_MAX, "scoring")), level: optional(b["level"], (x) => text(x, SHORT_MAX, "level")), mode: optional(b["mode"], (x) => text(x, SHORT_MAX, "mode")), extras: optional(b["extras"], (x) => listOf(x, LIST_MAX, (y, f) => text(y, SHORT_MAX, f), "extras")) });  })
   .handler(async ({ data, context }) => {
     const client = await db();
     await requireParticipant(client, data.roomId, context.userId);
@@ -860,6 +864,8 @@ export const setRoomSettingsFn = createServerFn({ method: "POST" })
       ...(data.level !== undefined ? { level: data.level } : {}),
       // The room's format (stage 9; roomFormats/format.ts): refused while formats are off.
       ...(data.mode !== undefined ? { format: { mode: data.mode, extras: data.extras ?? [] } } : {}),
+      // A party room (live/lastRound.ts): refused while party rooms are off.
+      ...(data.party ? { party: { showLastRound: data.showLastRound !== false } } : {}),
       ...(data.scoring !== undefined ? { scoring: data.scoring } : {}),
     });
     return result.ok ? { ok: true as const } : result;
@@ -1183,7 +1189,16 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
               props: { round, level: puzzleLevel(puzzle) },
             })),
           );
+        // A round played live: who plays it, on what terms and by when is fixed now (live/attempt/).
+        if (at && isLiveRound(puzzle))
+          await (await import("@/lib/live/attempt/attempt.server")).attemptOf(client, { ...room, phase: "puzzle", phase_started_at: at });
       }
+      return { ok: true };
+    }
+
+    // A round played live ends with its match, or once no result can come any more; never on this clock (live/attempt/).
+    if (room.phase === "puzzle" && isLiveRound(puzzle)) {
+      await (await import("@/lib/live/attempt/attempt.server")).liveRoundPending(client, room, Date.now());
       return { ok: true };
     }
 
@@ -1294,6 +1309,9 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
     if (!pub) return { ok: false as const, message: "That round is over." };
     const priv = (await privatePuzzles(client, room.id))[data.roundNumber - 1];
     const puzzle: PuzzleData = mergePuzzle(pub, priv);
+
+    // A round played live is stored by the live server's call alone (src/lib/live/field/settle.server.ts, crowd/settle.server.ts).
+    if (liveFieldOf(puzzle) || crowdFieldOf(puzzle)) return { ok: false as const, message: "This round is scored by the match itself." };
 
     // The same grade practice gives, timed by the server's receipt (roomGrade.server.ts).
     const { gradeRoomAnswer } = await import("./roomGrade.server");
@@ -1612,7 +1630,9 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     // The TV as the show (5 Dec 2026): a TV attached with its sound on takes the room's own sounds (tvShow.ts).
     const { tvAttachedFor } = await import("@/lib/tv/tv.server");
     const tv = await tvAttachedFor(client, data.roomId, Date.now()).catch(() => false);
-    return { ok: true as const, seen: await seenForPhone(client, data.roomId, seen), tv };
+    // The show channel (docs/live/server-plan.md section 13): a TV is showing the room, so the phone opens its line. Off: nothing said.
+    const show = SHOW_CHANNEL_ENABLED && (await (await import("@/lib/live/show/app.server")).showWanted(client, data.roomId, Date.now()).catch(() => false));
+    return { ok: true as const, seen: await seenForPhone(client, data.roomId, seen), tv, ...(show ? { show: true as const } : {}) };
   });
 
 /**

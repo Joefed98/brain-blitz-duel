@@ -54,7 +54,7 @@ export function stillThere(after: Pick<TierView, "tier" | "division">, now: { jo
 export function matchScore(m: Pick<FeedMatch, "forfeit" | "other">): string | null {
   const games = m.other?.games;
   if (m.forfeit || !games?.length || games.some((g) => typeof g.a !== "number" || typeof g.b !== "number")) return null;
-  const won = games.map((g) => gameWinner({ a: g.a!, b: g.b!, aTimeMs: 0, bTimeMs: 0, ...gamePlaces({ placeFact: g.ap }, { placeFact: g.bp }) }));
+  const won = games.map((g) => gameWinner({ a: g.a!, b: g.b!, aTimeMs: 0, bTimeMs: 0, ...gamePlaces({ placeFact: g.ap, live: g.al }, { placeFact: g.bp, live: g.bl }) }));
   const [a, b] = [won.filter((w) => w === "a").length, won.filter((w) => w === "b").length];
   return a > b ? `${a}–${b}` : null;
 }

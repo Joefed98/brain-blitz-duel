@@ -19,6 +19,7 @@ import {
   type RoomSettings,
 } from "@/lib/duel/roomSettings";
 import { placeAhead, placeFactOf, type PlaceFact } from "@/lib/duel/placeRule";
+import { liveSide } from "@/lib/duel/roundRank";
 import type { PuzzleType } from "@/lib/duel/types";
 
 /* ------------------------------------------------------------------ formats and choices */
@@ -398,15 +399,21 @@ export interface GameScores {
   b: number;
   aTimeMs: number;
   bTimeMs: number;
+  /** A live match's own winner (roundRank.ts liveSide): it decides the game. Absent: the scores do. */
+  decided?: Side | undefined;
   /** Each side's placing fact, only on games dealt with the placing rule (duel/placeRule.ts). */
   aPlace?: PlaceFact;
   bPlace?: PlaceFact;
 }
 
-/** The two sides' placing facts from their stored grades, for a GameScores (nothing for a game without them). */
-export function gamePlaces(aExtra: unknown, bExtra: unknown): Pick<GameScores, "aPlace" | "bPlace"> {
+/**
+ * What the two sides' stored grades say of a game beyond its scores, for a GameScores: their placing facts, and a live
+ * match's own winner. Nothing for a game without them.
+ */
+export function gamePlaces(aExtra: unknown, bExtra: unknown): Pick<GameScores, "aPlace" | "bPlace" | "decided"> {
   const [aPlace, bPlace] = [placeFactOf(aExtra), placeFactOf(bExtra)];
-  return { ...(aPlace ? { aPlace } : {}), ...(bPlace ? { bPlace } : {}) };
+  const decided = liveSide(aExtra, bExtra);
+  return { ...(aPlace ? { aPlace } : {}), ...(bPlace ? { bPlace } : {}), ...(decided ? { decided } : {}) };
 }
 
 export type Side = "a" | "b" | "draw";
@@ -416,6 +423,7 @@ export type Side = "a" | "b" | "draw";
  * agree). A game dealt with the placing rule goes by it (duel/placeRule.ts: a race's order, the earlier 200).
  */
 export function gameWinner(g: GameScores): Side {
+  if (g.decided) return g.decided;
   if (g.aPlace || g.bPlace) {
     const lead = placeAhead({ score: g.a, place: g.aPlace }, { score: g.b, place: g.bPlace });
     return lead > 0 ? "a" : lead < 0 ? "b" : "draw";

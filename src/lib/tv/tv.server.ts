@@ -5,7 +5,8 @@
  *  - the current round's game only once its round has begun (its intro, as the phones receive it);
  *  - who has finished from `submitted_round` (no score);
  *  - a round's scores and the standings only through rounds every player may read (replayRoundClosed, so the final
- *    round's results wait for the winner reveal: finalRoundHeld).
+ *    round's results wait for the winner reveal: finalRoundHeld). A party room that shows its last round shows that round's
+ *    scores on its results screen too, never the standings after it (lib/live/lastRound.ts).
  */
 import type { Db } from "@/lib/data/db.server";
 import { deleteTvCodeForRoom, insertTvCode, noteTvSeen, readTvCode, readTvCodeForRoom } from "@/lib/data/tv.server";
@@ -34,10 +35,13 @@ import { roomTieRounds } from "@/lib/duel/tieBreak";
 import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { finalRoundHeld, replayRoundClosed } from "@/lib/replay/access";
 import { TV_CODE_LENGTH, TV_CODE_TTL_MS, type TvAnswer, type TvCards, type TvView } from "./tv";
-import { tvSeenDue, tvSounding } from "./tvShow";
+import { TV_ATTACHED_MS, TV_ATTACHED_PUSHED_MS, tvSeenDue, tvSounding } from "./tvShow";
 import { photoFinishRows, cleanSweepSlot } from "@/lib/fx/roomVoices";
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
+import { raceMarks } from "@/lib/live/crowd/scores";
+import { lastRoundShown, lookingOnDark } from "@/lib/live/lastRound";
 import { liveScoreMax } from "@/lib/live/packet";
 import { liveTopic } from "@/lib/live/topics";
 
@@ -55,9 +59,9 @@ function newCode(): string {
 const live = (room: Pick<DuelRow, "disbanded_at">) => !room.disbanded_at;
 
 /** Whether the room has a TV attached with its sound on (the heartbeat's `tv`): the phones then leave the room's sounds to it. */
-export async function tvAttachedFor(client: Db, roomId: string, nowMs: number): Promise<boolean> {
+export async function tvAttachedFor(client: Db, roomId: string, nowMs: number, pushed = SHOW_CHANNEL_ENABLED): Promise<boolean> {
   const { data, error } = await readTvCodeForRoom(client, roomId);
-  return !error && tvSounding(data, nowMs);
+  return !error && tvSounding(data, nowMs, pushed ? TV_ATTACHED_PUSHED_MS : TV_ATTACHED_MS);
 }
 
 /** The room's TV code for a seated player (made once; the same code again after). Null when refused. */
@@ -98,24 +102,36 @@ async function storedCode(client: Db, code: string) {
  * TV_SEEN_EVERY_MS), which is how the room's phones learn a TV is attached (tvAttachedFor).
  */
 export async function tvViewFor(client: Db, code: string, nowMs: number, sound = false, watcher?: string): Promise<TvAnswer> {
+  return (await tvReadFor(client, code, nowMs, sound, watcher)).answer;
+}
+
+/** The same, with the room it read, for the show channel (src/lib/live/show/app.server.ts), which has more to say about it. */
+export async function tvReadFor(client: Db, code: string, nowMs: number, sound = false, watcher?: string): Promise<{ answer: TvAnswer; room: DuelRow | null }> {
+  const no = (reason: "code" | "ended") => ({ answer: { ok: false as const, reason }, room: null });
   const row = await storedCode(client, code);
-  if (!row) return { ok: false, reason: "code" };
+  if (!row) return no("code");
   const made = msOf(row.created_at);
-  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return { ok: false, reason: "ended" };
+  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return no("ended");
   const room = orThrow(await readRoom(client, row.duel_id), "tv room");
-  if (!room || !live(room)) return { ok: false, reason: "ended" };
+  if (!room || !live(room)) return no("ended");
   if (tvSeenDue(row, sound, nowMs, watcher)) await noteTvSeen(client, code, sound, new Date(nowMs).toISOString(), watcher).catch(() => undefined);
   const playerRows = orThrow(await readPlayers(client, room.id), "tv players");
   const inRoom = (playerRows ?? []).filter((p) => p.status !== "left");
   // The final screens mark players who have gone (F10): only then is the heartbeat read.
   const players = room.status === "finished" || room.phase === "winner_reveal" ? await withPresence(client, room.id, inRoom) : inRoom;
   const resultRows = orThrow(await readRoomResults(client, room.id), "tv results");
-  // A rated or tournament room keeps its rivals' live scores off the TV (its hidden finish); asked only when it matters.
-  const match = tvLiveRound(room) !== null && (await isMatchRoom(client, room.id));
-  return buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room));
+  // A rated or tournament room keeps its rivals' live scores and its last round off the TV (its hidden finish); asked only when it matters.
+  const match = (tvLiveRound(room) !== null || lastScoresShown(room, false)) && (await isMatchRoom(client, room.id));
+  return { answer: buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room)), room };
 }
 
-async function isMatchRoom(client: Db, roomId: string): Promise<boolean> {
+/** The results screen of a last round that a party room shows: its scores are up there as in any other round. */
+function lastScoresShown(room: DuelRow, match: boolean): boolean {
+  return room.status === "in_progress" && room.phase === "result" && finalRoundHeld(room, room.current_round) && lastRoundShown(room, match);
+}
+
+/** A rated or tournament room. Unknown (the read failed): counted as one, so nothing is shown that might not be. */
+export async function isMatchRoom(client: Db, roomId: string): Promise<boolean> {
   const { isRatedRoom } = await import("@/lib/rated/rated.server");
   const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
   try {
@@ -127,9 +143,10 @@ async function isMatchRoom(client: Db, roomId: string): Promise<boolean> {
 
 /**
  * The round whose rivals' live scores the room's race strip shows (duel.$code.tsx's raceInput): the puzzle phase of an
- * arcade game that publishes its live score, in any round but the last (the final round is dark). Null otherwise.
+ * arcade game that publishes its live score, in any round but the last (the final round is dark, unless a party room chose to
+ * show it: lastRound.ts). Null otherwise. The caller keeps rated and tournament rooms out.
  */
-export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "current_round" | "round_count" | "puzzles_public" | "phase_started_at">): {
+export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "current_round" | "round_count" | "puzzles_public" | "phase_started_at" | "selected_categories">): {
   topic: string;
   scoreMax: number;
   startMs: number;
@@ -141,7 +158,7 @@ export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "cur
   const puzzle = pubs[round - 1];
   const start = msOf(room.phase_started_at);
   if (!puzzle || start === null || !LIVE_SCORE_GAMES.has(puzzle.type)) return null;
-  const topic = liveTopic(room.id, round, round >= room.round_count);
+  const topic = liveTopic(room.id, round, lookingOnDark(room, round, room.round_count, false));
   return topic ? { topic, scoreMax: liveScoreMax(puzzle.type), startMs: start, endMs: start + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle) } : null;
 }
 
@@ -174,14 +191,18 @@ export function tvRoundScores(
     times,
   );
   const marks = tieMarks(roundPlaces(ordered, times));
+  const raced = raceMarks(rows.map((r) => r.extra));
+  const markOf = new Map(rows.map((r, i) => [r.player_slot, raced[i]]));
   return ordered.map((r) => {
     const mark = marks.get(r.slot);
+    const ran = markOf.get(r.slot);
     return {
       slot: r.slot,
       name: nameOf.get(r.slot)!,
       score: r.roundScore,
       place: mark ? Number(mark.label.replace("=", "")) : 0,
       shared: mark?.shared ?? false,
+      ...(ran ? { mark: ran } : {}),
     };
   });
 }
@@ -233,7 +254,7 @@ export function buildTvView(
   players: readonly DuelPlayerRow[],
   results: readonly RoundResultRow[],
   nowMs: number,
-  /** A rated or tournament room: no live scores on the TV. */
+  /** A rated or tournament room: no live scores on the TV, and its last round held. */
   match = false,
   /** The scoring the room is read with (roomScoring.server.ts: a rated room is always Total score). */
   mode: ScoringMode = roomScoringMode(room),
@@ -259,7 +280,8 @@ export function buildTvView(
   const finalOpen = through >= 1 && through >= roundCount;
   const finalShown = room.status === "finished" || room.phase === "winner_reveal";
   const nameOf = new Map(players.map((p) => [p.player_slot, p.display_name?.trim() || "Player"]));
-  const roundOpen = round >= 1 && replayRoundClosed(room, round);
+  const lastShown = lastScoresShown(room, match);
+  const roundOpen = round >= 1 && (lastShown || replayRoundClosed(room, round));
   return {
     ok: true,
     roomCode: room.room_code,
@@ -314,7 +336,7 @@ export function buildTvView(
           roomUsesPlaceRev(pubs) ? players.filter((p) => p.status !== "left").map((p) => p.player_slot) : [],
         )
       : null,
-    finalHeld: playing && round >= 1 && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
+    finalHeld: playing && round >= 1 && !lastShown && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
     live: match ? null : tvLiveRound(room),
   };
 }

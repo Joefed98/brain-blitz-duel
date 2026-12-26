@@ -81,6 +81,12 @@ export async function insertRoundResult(client: Db, row: TablesInsert<"round_res
   return { data: null, error };
 }
 
+/** Stores several graded results at once: all of them, or none (a slot already stored for the round is the error's 23505). */
+export async function insertRoundResults(client: Db, rows: TablesInsert<"round_results">[]): Promise<Result<null>> {
+  const { error } = await client.from("round_results").insert(rows);
+  return { data: null, error };
+}
+
 /** A results table that stores how each result was played. */
 export type InputTypeTable = "round_results" | "async_results";
 

@@ -20,6 +20,8 @@ import { foundWaitMs, stampMoments } from "@/lib/duel/momentTimings";
 import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
 import { tieRoundFor } from "@/lib/duel/tieBreak";
 import { roundTimeUsedMs } from "@/lib/duel/scoring";
+import { isLiveRound } from "@/lib/live/attempt/round";
+import { liveFieldOf } from "@/lib/live/field/round";
 import { ukDayKey, ukDayWindow } from "@/lib/duel/daily";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { asJson, UNIQUE_VIOLATION, type Db, type Json } from "@/lib/data/db.server";
@@ -704,7 +706,7 @@ function sourceRunOf(
   rounds: SourceRound[],
   me: QueueEntry,
 ): SourceRun | null {
-  const fitting = rounds.filter((r) => typeFitsChoice(r.puzzle.type, me.choice)).slice(0, FORMAT_GAMES[me.format]);
+  const fitting = rounds.filter((r) => !liveFieldOf(r.puzzle) && typeFitsChoice(r.puzzle.type, me.choice)).slice(0, FORMAT_GAMES[me.format]);
   if (fitting.length !== FORMAT_GAMES[me.format]) return null;
   const games = fitting.map((r) => toRecordedGame(r, false));
   return {
@@ -1379,6 +1381,8 @@ export async function settleMatch(client: Db, matchId: string, nowMs: number): P
 
 /** Each live player's run of a settled match joins the recorded-run pool (a player who answered every game). */
 async function storeRatedRuns(client: Db, match: RatedMatchRow, players: RatedMatchPlayerRow[], puzzles: PuzzleData[], results: RoundResultRow[]): Promise<void> {
+  // A match played live is between two people: nobody can play against one side of it later.
+  if (puzzles.some((p) => liveFieldOf(p))) return;
   const rows = [];
   for (const p of players) {
     const rounds: SourceRound[] = [];
@@ -1671,6 +1675,11 @@ export async function reviewDepartures(client: Db, matchId: string, nowMs: numbe
   if (match.status !== "playing") return { state: "none" };
   const room = orThrow(await readRoom(client, match.duel_id), "rated room");
   if (!room || room.status !== "in_progress") return { state: "none" };
+  // A round played live is decided by its match first, which has its own rule for who has gone; then this looks.
+  if (room.phase === "puzzle" && isLiveRound(room.puzzles_public[room.current_round - 1])) {
+    await (await import("@/lib/live/attempt/attempt.server")).liveRoundPending(client, room, nowMs);
+    return { state: "none" };
+  }
   const roster = orThrow(await readMatchPlayers(client, matchId), "rated match players");
   const seen = await seenPlayers(client, room.id);
   const players: DeparturePlayer[] = roster.map((p) => {
