@@ -1,6 +1,7 @@
 /**
  * Downhill's performance box (signed, December 2026): the snow-capped finish gantry. Its navy board holds the score and
- * two rows of little gate flags, lit as far down the course as the stored finish part says; a pennant hangs from it for
+ * two rows of little gate flags: the course's own gates, lit for each one taken clean (downhillRev 4), or lit as far down the
+ * course as the stored finish part says on the older stamps; a pennant hangs from it for
  * each stored part, then the result line and the button between its striped posts. The same gantry won or lost.
  */
 import "./downhillBox.css";
@@ -13,8 +14,6 @@ import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import type { ArcadeRoundEnd } from "@/lib/roundEnd/types";
 
 const FLAGS = 26;
-/** The finish part's own most (docs/arcade-standard/downhill.md): a course skied to the end. */
-const COURSE = 150;
 
 /** A ledge of snow with its icicles, `w` wide: the same every time. */
 function ledge(w: number, high: number, drip: number): { snow: string; ice: string } {
@@ -43,7 +42,10 @@ function Snow({ of, w, h, name }: { of: { snow: string; ice: string }; w: number
 
 export function DownhillBox() {
   const box = usePerformanceBox();
-  const figures = /^\d{1,3}$/.test(box.score.text), way = Number(box.parts[0]?.shown ?? 0), lit = Number.isFinite(way) ? Math.round((FLAGS * Math.max(0, Math.min(COURSE, way))) / COURSE) : 0;
+  const figures = /^\d{1,3}$/.test(box.score.text);
+  // The part the flags stand for: the clean gates where they pay, else the course.
+  const part = box.parts.find((p) => p.name === "Clean gates") ?? box.parts[0];
+  const way = Number(part?.shown ?? 0), most = part?.max ?? 150, lit = Number.isFinite(way) ? Math.round((FLAGS * Math.max(0, Math.min(most, way))) / most) : 0;
   return (
     <section className="dh-box" data-still={box.still || undefined} aria-label="Finish gantry">
       <span className="dh-box-post" aria-hidden="true" />

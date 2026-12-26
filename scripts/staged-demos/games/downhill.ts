@@ -4,7 +4,7 @@ import {
 import { DOWNHILL_DRAG_FULL, DOWNHILL_HOLD_PX, DOWNHILL_HOLD_TICKS, DOWNHILL_SWIPE_PX, DOWNHILL_SWIPE_TICKS } from "../../../src/puzzles/downhill";
 import type { Driver, Play, Pt } from "../lib";
 
-const game = downhillGameFor(null, 3);
+const game = downhillGameFor(null, 4);
 /** Where the thumb rests (the game's own px). */
 const REST: Pt = [195, 621];
 type Touch = readonly ["down" | "move" | "up", number, number];
@@ -162,7 +162,7 @@ const unpainted = (d: Driver) =>
   });
 
 /** The gate the first stage opens after. */
-const LEAN = 17;
+const LEAN = 15;
 
 export default (async (d) => {
   await unpainted(d);
@@ -267,20 +267,20 @@ export default (async (d) => {
   from = { finger: new Finger(), at: REST };
   await through(null, gates[1]!.y + 40);
 
-  // Unseen: down to the glide, wide round one gate so that the skis run flat after it.
-  const flat = (bend: number): Mark[] => [{ y: gates[7]!.y - 170, x: 318 }, { y: gates[7]!.y + 60, x: 262 + bend }];
-  await through(null, gates[6]!.y + 40);
-  await through(flat, gates[7]!.y - 420, { enough: 24 });
-  await through(flat, gates[7]!.y + 50, { enough: 24, coast: 84 });
+  // Unseen: down to the first open stretch, where three gates stand almost in line and the skis run flat past them.
+  const flat = (bend: number): Mark[] => [{ y: gates[3]!.y - 170, x: 352 + Math.round(bend / 2) }, { y: gates[3]!.y + 60, x: 338 }];
+  await through(null, gates[2]!.y + 40);
+  await through(flat, gates[3]!.y + 50, { enough: 14, coast: 124 });
   // The skis run flat a few ticks after the lift; the clip opens there, and the rings' second meeting is the one he pushes on.
   let glide = hand(await now(), from, new Map(lift), 1);
   while (!last(glide).flat) glide = joined(glide, hand(last(glide), glide, new Map(), 1));
   await run(glide);
   const shove = push(from, await now(), 2, 34);
+  d.log(`the push: room ${room(shove)}, pushes ${last(shove).pushes}, half ${last(shove).halfPushes}, x ${last(shove).px >> 8}, gate ${last(shove).next}, vx ${last(shove).vx}, ticks ${shove.states.size}`);
   if (room(shove) < 8 || last(shove).pushes !== 1) throw new Error("a slow start left no room to push: record again");
   await d.clip("Swipe down as the rings meet", async () => {
     await run(push(from, await now(), 2, 34));
-    await through(null, gates[9]!.y + 390);
+    await through(null, gates[5]!.y + 60);
   }, { place: 2 });
 
   /** The next way to a short glide with a push on the rings' first meeting that leaves room at every pole. */
@@ -299,7 +299,7 @@ export default (async (d) => {
   };
 
   // Unseen: two more pushes wherever there is room for one (after three the game's own hint and its drawn finger are gone).
-  for (let s = await now(); s.pushes + s.halfPushes < 3 && s.next < 15; s = await now()) {
+  for (let s = await now(); s.pushes + s.halfPushes < 3 && s.next < 14; s = await now()) {
     const best = pushAhead(s);
     d.log(best ? `pushes with ${best.left}` : "no room to push");
     if (best) await run(best.plan);
@@ -313,33 +313,32 @@ export default (async (d) => {
     await through(null, gates[LEAN + 3]!.y + 160);
   }, { place: 1 });
 
-  // Unseen: down to the steep straight, where four gates stand almost in line.
-  const line = (bend: number): Mark[] => [{ y: gates[26]!.y, x: 256 }, { y: gates[27]!.y - 110, x: 346 + Math.round(bend / 4) }, { y: gates[27]!.y + 6, x: 340 + Math.round(bend / 4) }, { y: gates[27]!.y + 150, x: 280 + bend }];
-  await through(null, gates[25]!.y + 30);
-  await through(line, gates[26]!.y + 60, { enough: 24 });
+  // Unseen: down to the second open stretch, on the last pitch.
+  const line = (bend: number): Mark[] => [{ y: gates[20]!.y - 110, x: 70 + Math.round(bend / 4) }, { y: gates[20]!.y + 6, x: 84 + Math.round(bend / 4) }, { y: gates[20]!.y + 150, x: 112 + bend }];
+  await through(null, gates[19]!.y + 30);
   /** The clip itself, so the way in is one it can be held through: the thumb still, then a gentle lean through two gates more. */
   const still = [[24, ["down", x, y]]] as const;
-  const soft: Mark[] = [{ y: gates[29]!.y, x: 350 }, { y: gates[30]!.y, x: 252 }];
+  const soft: Mark[] = [{ y: gates[21]!.y, x: 118 }, { y: gates[22]!.y, x: 112 }];
   const GENTLE = { most: 24, pace: 2 };
-  await through(line, gates[27]!.y + 140, {
+  await through(line, gates[20]!.y + 140, {
     enough: 12,
     then: (plan) => {
       const off = hand(last(plan), plan, new Map(lift), 8);
       const held = hand(last(off), off, new Map(still), 66);
-      return Math.min(room(off), room(held), room(ski(last(held), held, soft, gates[30]!.y + 90, GENTLE)));
+      return Math.min(room(off), room(held), room(ski(last(held), held, soft, gates[22]!.y + 90, GENTLE)));
     },
   });
   const poles = (await now()).poles;
   await by(lift, 8);
   await d.clip("Hold still to go faster", async () => {
     await by(still, 66);
-    await through(() => soft, gates[30]!.y + 90, { ...GENTLE, enough: 6 });
+    await through(() => soft, gates[22]!.y + 90, { ...GENTLE, enough: 6 });
   }, { place: 3 });
 
   await by(lift, 6);
-  await d.clip("A missed gate adds 2 seconds", async () => {
+  await d.clip("Miss a gate, lose its points", async () => {
     await by([], 26);
-    await through((bend) => marksOf(bend).slice(31), gates[32]!.y + 60, { skip: 31 });
+    await through((bend) => marksOf(bend).slice(24), gates[25]!.y + 60, { skip: 23 });
   }, { place: 4 });
   if ((await now()).poles > poles) throw new Error("he hit a pole in a clip: record again");
 }) satisfies Play;

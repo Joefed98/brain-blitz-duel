@@ -57,7 +57,37 @@ export const DOWNHILL_REV_V2 = 2;
  * and 700 m high. The slope changes under the skis (glides of 15° to pitches of 35°) and sets how fast they run; the
  * course is 30 m wide with 40 to 60 gates, on a 120 s clock. A small lean keeps the tuck.
  */
-export const DOWNHILL_REV = 3;
+export const DOWNHILL_REV_V3 = 3;
+/**
+ * downhillRev 4 (26 Dec 2026, the clean run, docs/gameplay/games/downhill.md): the same skis on a hill 1,050 m long, 25 to 36
+ * gates and a 75 s clock. Every gate taken without touching a pole pays (Clean gates 60), the course is 100 and the
+ * adjusted time 40, so a fast run with gates missed is never a full one. Open stretches and linked runs come in a dealt order.
+ */
+export const DOWNHILL_REV = 4;
+
+/* ---- downhillRev 4's Trial values (Joe tunes these; the levels' own are in DOWNHILL_LEVELS_V4) ---- */
+/** The course's length (px: 1,050 m), the same on every deal. */
+export const DH4_LENGTH = 21000;
+/** The run's clock (ticks: 75 s). */
+export const DH4_RUN_TICKS = 75 * 60;
+/** The three parts: the course, the clean gates and the time. */
+export const DH4_COURSE_MAX = 100;
+export const DH4_CLEAN_MAX = 60;
+export const DH4_TIME_MAX = 40;
+/** The most of the course's share a run that never finishes can have. */
+export const DH4_UNFINISHED_MAX = 99;
+/** The time part: none of it left this many ticks after par (20 s, so 2 points a second). */
+export const DH4_TIME_GAP = 1200;
+/**
+ * Each missed gate still adds this to the time (ticks: 2 s). Rooms place finishers by their adjusted time, so the points a
+ * missed gate loses are not enough on their own: without it the first to cut the sharpest gates would win the round.
+ */
+export const DH4_MISS_TICKS = 120;
+/** The hill: three pitches and three glides in turn (35° to 15° again), so every hill falls the same 433 m. */
+export const DH4_PITCHES = [430, 520, 700] as const;
+export const DH4_GLIDES = [268, 268, 290] as const;
+/** Gates in an open stretch, almost in line (so two long gaps to tuck or push down). */
+export const DH4_OPEN_GATES = 3;
 
 /* ---- downhillRev 3's Trial values (Joe tunes these; the levels' own are in DOWNHILL_LEVELS_V3) ---- */
 /** The course's length (px: 1,700 m at 20 px a metre), the same on every deal. */
@@ -225,6 +255,23 @@ export const DOWNHILL_LEVELS_V3: Readonly<Record<Level, DownhillLevelV3>> = {
   expert: { gates: 60, gateW: 88, swing: [150, 270], spacing: [550, 680], goldOff: [0, 0], links: 6, linkSpacing: [400, 460], linkSwing: [110, 180], grav: 13, top: 2500, lat: 1536, turn: 96, carve: 17, push: 192, tuckTop: 2800, tuckTurn: 54, parSpeed: 0, parPace: 1082 },
 };
 
+/** A downhillRev 4 level: as downhillRev 3's, with stretches of open gates, almost in line. */
+export interface DownhillLevelV4 extends DownhillLevelV3 {
+  /** How many open stretches the course has. */
+  opens: number;
+  /** Down the hill between an open stretch's gates (a share, as `spacing`), and their swing, px [least, most]. */
+  openSpacing: readonly [number, number];
+  openSwing: readonly [number, number];
+}
+
+/** downhillRev 4's levels (Trial): downhillRev 3's skis, gate widths and rhythm, on the shorter hill. */
+export const DOWNHILL_LEVELS_V4: Readonly<Record<Level, DownhillLevelV4>> = {
+  easy: { ...DOWNHILL_LEVELS_V3.easy, gates: 25, links: 0, opens: 2, openSpacing: [900, 1040], openSwing: [20, 70], parPace: 956 },
+  normal: { ...DOWNHILL_LEVELS_V3.normal, gates: 30, links: 2, opens: 2, openSpacing: [780, 920], openSwing: [20, 70], parPace: 990 },
+  hard: { ...DOWNHILL_LEVELS_V3.hard, gates: 33, links: 3, opens: 2, openSpacing: [720, 860], openSwing: [20, 70], parPace: 1040 },
+  expert: { ...DOWNHILL_LEVELS_V3.expert, gates: 36, links: 4, opens: 2, openSpacing: [680, 810], openSwing: [20, 70], parPace: 1114 },
+};
+
 /** What a stamp's race is played on: its fences (where the skier's centre stops), clock, gates and penalties. */
 export interface DownhillWorld {
   fenceL: number;
@@ -233,11 +280,17 @@ export interface DownhillWorld {
   missTicks: number;
   timeGap: number;
   flatVx: number;
+  /** The points for a finish, and the most without one; for the clean gates (downhillRev 4); and for the adjusted time. */
+  courseMax: number;
+  unfinishedMax: number;
+  cleanMax: number;
+  timeMax: number;
 }
-const WORLD_V1: DownhillWorld = { fenceL: DH_FENCE_L, fenceR: DH_FENCE_R, runTicks: DH_RUN_TICKS, missTicks: DH2_MISS_TICKS, timeGap: DH2_TIME_GAP, flatVx: DH_FLAT_VX };
-const WORLD_V3: DownhillWorld = { fenceL: DH_START_X - (DH3_W >> 1) + 26 + DH_SKIER_R, fenceR: DH_START_X + (DH3_W >> 1) - 26 - DH_SKIER_R, runTicks: DH3_RUN_TICKS, missTicks: DH3_MISS_TICKS, timeGap: DH3_TIME_GAP, flatVx: DH3_FLAT_VX };
+const WORLD_V1: DownhillWorld = { fenceL: DH_FENCE_L, fenceR: DH_FENCE_R, runTicks: DH_RUN_TICKS, missTicks: DH2_MISS_TICKS, timeGap: DH2_TIME_GAP, flatVx: DH_FLAT_VX, courseMax: DH2_COURSE_MAX, unfinishedMax: DH2_UNFINISHED_MAX, cleanMax: 0, timeMax: DH2_TIME_MAX };
+const WORLD_V3: DownhillWorld = { fenceL: DH_START_X - (DH3_W >> 1) + 26 + DH_SKIER_R, fenceR: DH_START_X + (DH3_W >> 1) - 26 - DH_SKIER_R, runTicks: DH3_RUN_TICKS, missTicks: DH3_MISS_TICKS, timeGap: DH3_TIME_GAP, flatVx: DH3_FLAT_VX, courseMax: DH2_COURSE_MAX, unfinishedMax: DH2_UNFINISHED_MAX, cleanMax: 0, timeMax: DH2_TIME_MAX };
+const WORLD_V4: DownhillWorld = { ...WORLD_V3, runTicks: DH4_RUN_TICKS, missTicks: DH4_MISS_TICKS, timeGap: DH4_TIME_GAP, courseMax: DH4_COURSE_MAX, unfinishedMax: DH4_UNFINISHED_MAX, cleanMax: DH4_CLEAN_MAX, timeMax: DH4_TIME_MAX };
 export function downhillWorld(rev: number): DownhillWorld {
-  return rev >= DOWNHILL_REV ? WORLD_V3 : WORLD_V1;
+  return rev >= DOWNHILL_REV ? WORLD_V4 : downhillMountain(rev) ? WORLD_V3 : WORLD_V1;
 }
 
 /** The gates a split is taken at: a third and two thirds of the way through them (8 and 16 of 24). */
@@ -268,9 +321,9 @@ export interface DownhillPlan {
   finish: number;
   /** The speed part's par, ticks. */
   par: number;
-  /** downhillRev 3: the hill's slope at places down it (y px, metres down for each 1,000 along), straight between them. */
+  /** downhillRev 3 on: the hill's slope at places down it (y px, metres down for each 1,000 along), straight between them. */
   hill?: readonly DownhillSlope[];
-  /** downhillRev 3: par at each split's gate, ticks. */
+  /** downhillRev 3 on: par at each split's gate, ticks. */
   parSplits?: readonly number[];
 }
 export interface DownhillSlope {
@@ -464,21 +517,107 @@ export function downhillPlanV3(seed: number, levelName: Level = "normal"): Downh
     x = nx;
     dir = -dir;
   }
-  // Par: a straight, standing run down this very hill at the level's pace, and its time at each split's gate.
-  const at = downhillSplitGates(n).map((g) => gates[g - 1]!.y * 256);
+  return { gates, gold: [], finish: DH3_LENGTH, ...parDown(lv, hill, gates, DH3_LENGTH), hill, rng };
+}
+
+/** Par: a straight, standing run down this very hill at the level's pace, and its time at each split's gate. */
+function parDown(lv: DownhillLevelV3, hill: readonly DownhillSlope[], gates: readonly DownhillGate[], length: number): { par: number; parSplits: number[] } {
+  const at = downhillSplitGates(gates.length).map((g) => gates[g - 1]!.y * 256);
   const splits: number[] = [];
   let y = 0;
   let vy = DH_START_VY;
   let vr = 0;
   let t = 0;
-  while (y < DH3_LENGTH * 256) {
+  while (y < length * 256) {
     ({ vy, vr } = downhillSpeedsV3(lv, 0, vy, 0, 0, vr, downhillSlopeAt(hill, y >> 8)));
     y += vy;
     t += 1;
     if (splits.length < at.length && y >= at[splits.length]!) splits.push(t);
   }
   const pace = (ticks: number) => Math.trunc((ticks * lv.parPace) / 1000);
-  return { gates, gold: [], finish: DH3_LENGTH, par: pace(t), hill, parSplits: splits.map(pace), rng };
+  return { par: pace(t), parSplits: splits.map(pace) };
+}
+
+/** A stretch of downhillRev 4's course: 0 gates one by one, 1 a linked run, 2 an open stretch. */
+const DH4_LINKED = 1;
+const DH4_OPEN = 2;
+
+/**
+ * downhillRev 4's course: a hill that opens on a pitch or a glide, and gates in stretches dealt in a seeded order (linked
+ * runs to stand up for, open ones to tuck or push down, the rest one by one), so where the speed is made and where it has to
+ * be given up is another question on every course. From the seed and the level alone.
+ */
+export function downhillPlanV4(seed: number, levelName: Level = "normal"): DownhillPlan & { rng: number } {
+  const lv = DOWNHILL_LEVELS_V4[downhillLevelOf(levelName)];
+  const w = WORLD_V4;
+  const n = lv.gates;
+  let rng = (seed ^ 0x5d4e) | 0;
+  const below = (k: number): number => {
+    const r = rngBelow(rng, k);
+    rng = r.state;
+    return r.value;
+  };
+  const deal = (from: readonly number[]): number[] => {
+    const out = [...from];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = below(i + 1);
+      const t = out[i]!;
+      out[i] = out[j]!;
+      out[j] = t;
+    }
+    return out;
+  };
+  // The hill: pitches and glides in turn, each rolling into the next.
+  const pitches = deal(DH4_PITCHES);
+  const glides = deal(DH4_GLIDES);
+  const first = below(2);
+  const parts = pitches.length + glides.length;
+  const each = Math.trunc(DH4_LENGTH / parts);
+  const hill: DownhillSlope[] = [];
+  for (let i = 0; i < parts; i++) {
+    const g = (i + first) % 2 ? glides[i >> 1]! : pitches[i >> 1]!;
+    hill.push({ y: i > 0 ? i * each + (DH3_ROLL >> 1) : 0, g });
+    hill.push({ y: i < parts - 1 ? (i + 1) * each - (DH3_ROLL >> 1) : DH4_LENGTH, g });
+  }
+
+  // The stretches after the first two gates, never three linked runs on end. `kind[i]` is the gap down to gate i.
+  const alone = n - 2 - lv.links * DH2_LINK_GATES - lv.opens * DH4_OPEN_GATES;
+  const stretches = [...Array<number>(lv.links).fill(DH4_LINKED), ...Array<number>(lv.opens).fill(DH4_OPEN), ...Array<number>(alone).fill(0)];
+  let order = deal(stretches);
+  for (let i = 0; i < 20 && order.some((k, j) => k === DH4_LINKED && order[j + 1] === k && order[j + 2] === k); i++) order = deal(stretches);
+  const kind: number[] = [0, 0];
+  for (const k of order) {
+    kind.push(0);
+    for (let j = 1; j < (k === DH4_LINKED ? DH2_LINK_GATES : k === DH4_OPEN ? DH4_OPEN_GATES : 1); j++) kind.push(k);
+  }
+
+  // The gaps between gates, then scaled so the finish is DH4_LENGTH down every course.
+  const gaps: number[] = [0];
+  let sum = 0;
+  for (let i = 1; i < n; i++) {
+    const [least, most] = kind[i] === DH4_LINKED ? lv.linkSpacing : kind[i] === DH4_OPEN ? lv.openSpacing : lv.spacing;
+    sum += least + below(most - least + 1);
+    gaps.push(sum);
+  }
+  const span = DH4_LENGTH - DH3_FIRST_GATE - DH3_FINISH_AFTER;
+  const half = lv.gateW >> 1;
+  const lo = w.fenceL + half + 12;
+  const hi = w.fenceR - half - 12;
+  let dir = below(2) === 0 ? -1 : 1;
+  let x = DH_START_X;
+  const gates: DownhillGate[] = [];
+  for (let i = 0; i < n; i++) {
+    const [least, most] = kind[i] === DH4_LINKED ? lv.linkSwing : kind[i] === DH4_OPEN ? lv.openSwing : lv.swing;
+    const swing = least + below(most - least + 1);
+    const by = i === 0 ? swing >> 1 : swing;
+    let nx = x + dir * by;
+    if (nx < lo || nx > hi) nx = x - dir * by;
+    nx = clampInt(nx, lo, hi);
+    gates.push({ x: nx, y: DH3_FIRST_GATE + Math.trunc((span * gaps[i]!) / sum) });
+    x = nx;
+    dir = -dir;
+  }
+  return { gates, gold: [], finish: DH4_LENGTH, ...parDown(lv, hill, gates, DH4_LENGTH), hill, rng };
 }
 
 /* ================================ Motion ================================ */
@@ -592,7 +731,7 @@ export interface DownhillState {
   acted: number;
   /** downhillRev 2 on: the adjusted time (ticks) as each split's gate went by. */
   splits?: readonly number[];
-  /** downhillRev 3: the speed's part under one unit (1/64s), and the masks' second words (gates 30 on). */
+  /** downhillRev 3 on: the speed's part under one unit (1/64s), and the masks' second words (gates 30 on). */
   vr?: number;
   gmaskHi?: number;
   pmaskHi?: number;
@@ -600,9 +739,19 @@ export interface DownhillState {
   pops: readonly DownhillPop[];
 }
 
+/** The stamp a game asked for `rev` is played on. */
+function downhillRevOf(rev: number): number {
+  return rev >= DOWNHILL_REV ? DOWNHILL_REV : downhillMountain(rev) ? DOWNHILL_REV_V3 : downhillRace(rev) ? DOWNHILL_REV_V2 : DOWNHILL_REV_V1;
+}
+
 /** Whether a stamp is the race (downhillRev 2 on): the adjusted time, no gold flags. */
 export function downhillRace(rev: number): boolean {
   return rev >= DOWNHILL_REV_V2;
+}
+
+/** Whether a stamp is played down the mountain (downhillRev 3 on): its slopes, its wider piste, its signed look. */
+export function downhillMountain(rev: number): boolean {
+  return rev >= DOWNHILL_REV_V3;
 }
 
 /** Whether gate `i` was passed (its bit in the masks: 30 gates a word). */
@@ -610,14 +759,32 @@ export function downhillGatePassed(state: Pick<DownhillState, "gmask" | "gmaskHi
   return ((i < 30 ? state.gmask : (state.gmaskHi ?? 0)) & (1 << (i < 30 ? i : i - 30))) !== 0;
 }
 
+/** Whether gate `i` was taken clean: passed, and neither side of it touched. */
+export function downhillGateClean(state: Pick<DownhillState, "gmask" | "gmaskHi" | "pmask" | "pmaskHi">, i: number): boolean {
+  return downhillGatePassed(state, i) && ((i < 30 ? state.pmask : (state.pmaskHi ?? 0)) & (1 << (i < 30 ? i : i - 30))) === 0;
+}
+
+/** The gates taken clean so far. */
+export function downhillClean(state: Pick<DownhillState, "gmask" | "gmaskHi" | "pmask" | "pmaskHi" | "next">): number {
+  let n = 0;
+  for (let i = 0; i < state.next; i++) if (downhillGateClean(state, i)) n += 1;
+  return n;
+}
+
+/** What lights a gate's lamps behind him: taken clean where a clean gate pays (downhillRev 4), passed on the older stamps. */
+export function downhillGateLit(state: Pick<DownhillState, "rev" | "gmask" | "gmaskHi" | "pmask" | "pmaskHi">, i: number): boolean {
+  return downhillWorld(state.rev).cleanMax ? downhillGateClean(state, i) : downhillGatePassed(state, i);
+}
+
 export function downhillInit(seed: number, levelName?: Level | null, rev: number = DOWNHILL_REV_V1): DownhillState {
   const level = downhillLevelOf(levelName);
   const race = downhillRace(rev);
-  const long = rev >= DOWNHILL_REV;
-  const lv = long ? DOWNHILL_LEVELS_V3[level] : race ? DOWNHILL_LEVELS_V2[level] : DOWNHILL_LEVELS[level];
-  const plan = long ? downhillPlanV3(seed, level) : race ? downhillPlanV2(seed, level) : downhillPlan(seed, level);
+  const long = downhillMountain(rev);
+  const clean = rev >= DOWNHILL_REV;
+  const lv = clean ? DOWNHILL_LEVELS_V4[level] : long ? DOWNHILL_LEVELS_V3[level] : race ? DOWNHILL_LEVELS_V2[level] : DOWNHILL_LEVELS[level];
+  const plan = clean ? downhillPlanV4(seed, level) : long ? downhillPlanV3(seed, level) : race ? downhillPlanV2(seed, level) : downhillPlan(seed, level);
   return {
-    rev: long ? DOWNHILL_REV : race ? DOWNHILL_REV_V2 : DOWNHILL_REV_V1,
+    rev: downhillRevOf(rev),
     ...(race ? { splits: [] } : {}),
     ...(long ? { vr: 0, gmaskHi: 0, pmaskHi: 0 } : {}),
     ...(level === "normal" ? {} : { level }),
@@ -687,7 +854,7 @@ export function downhillStep(state: DownhillState, input: ArcadeInputEvent | nul
   const lv = state.lv;
   const plan = state.plan;
   const world = downhillWorld(state.rev);
-  const long = state.rev >= DOWNHILL_REV;
+  const long = downhillMountain(state.rev);
   const total = plan.gates.length;
   let lean = state.lean;
   let acted = state.acted;
@@ -705,7 +872,7 @@ export function downhillStep(state: DownhillState, input: ArcadeInputEvent | nul
   } else if (input && input.k === DH_INPUT_ACT) {
     acted = 1;
     if (input.a === DH_TUCK && long && (lean > DH3_TUCK_LEAN || lean < -DH3_TUCK_LEAN)) {
-      // Leaning too hard to fold up (downhillRev 3): nothing.
+      // Leaning too hard to fold up (downhillRev 3 on): nothing.
     } else if (input.a === DH_TUCK) {
       if (!tuck) pops = pushPop(pops, { t: tick, k: 11, x: state.px >> 8, y: state.py >> 8 });
       tuck = 1;
@@ -856,7 +1023,7 @@ export function downhillTime(state: Pick<DownhillState, "tick" | "missed" | "rev
   return state.tick + (downhillRace(state.rev) ? state.missed * downhillWorld(state.rev).missTicks : 0);
 }
 
-/** Par at split `i` (display only): the hill's own pace on downhillRev 3, else par shared out by the distance. */
+/** Par at split `i` (display only): the hill's own pace on downhillRev 3 on, else par shared out by the distance. */
 export function downhillSplitPar(plan: DownhillPlan, i: number): number {
   return plan.parSplits?.[i] ?? downhillParAt(plan, plan.gates[downhillSplitGates(plan.gates.length)[i]! - 1]!.y);
 }
@@ -872,12 +1039,14 @@ function raceSpec(rev: number): StdSpec {
     field: "downhillRev",
     rev,
     parts: [
-      { key: "core", label: "Course", max: DH2_COURSE_MAX, of: 1, item: "course", how: `all ${DH2_COURSE_MAX} for reaching the finish; short of it, up to ${DH2_UNFINISHED_MAX} by how far down the course you got` },
-      { key: "time", label: "Time", max: DH2_TIME_MAX, of: 1, item: "run", how: `a finished run: all of it at the course’s par time or faster, then ${(DH2_TIME_MAX * 60) / w.timeGap} fewer for each second after it; each missed gate adds ${w.missTicks / 60} second${w.missTicks === 60 ? "" : "s"} to your time` },
+      { key: "core", label: "Course", max: w.courseMax, of: 1, item: "course", how: `all ${w.courseMax} for reaching the finish; short of it, up to ${w.unfinishedMax} by how far down the course you got` },
+      ...(w.cleanMax ? [{ key: "clean", label: "Clean gates", max: w.cleanMax, of: 1, item: "clean course", how: `an equal share for every gate you take without touching a pole, all ${w.cleanMax} for a clean course` }] : []),
+      { key: "time", label: "Time", max: w.timeMax, of: 1, item: "run", how: `a finished run: all of it at the course’s par time or faster, then ${(w.timeMax * 60) / w.timeGap} fewer for each second after it; each missed gate adds ${w.missTicks / 60} second${w.missTicks === 60 ? "" : "s"} to your time` },
     ],
   };
 }
 export const DOWNHILL_STD_SPEC: StdSpec = raceSpec(DOWNHILL_REV);
+export const DOWNHILL_STD_SPEC_V3: StdSpec = raceSpec(DOWNHILL_REV_V3);
 export const DOWNHILL_STD_SPEC_V2: StdSpec = raceSpec(DOWNHILL_REV_V2);
 
 export const DOWNHILL_STD_SPEC_V1: StdSpec = {
@@ -904,16 +1073,19 @@ export function downhillSeconds(ticks: number): string {
 }
 
 export function downhillStdParts(state: DownhillState): StdPart[] | null {
-  if (!state || (state.rev !== DOWNHILL_REV && state.rev !== DOWNHILL_REV_V2 && state.rev !== DOWNHILL_REV_V1)) return null;
+  if (!state || (state.rev !== DOWNHILL_REV && state.rev !== DOWNHILL_REV_V3 && state.rev !== DOWNHILL_REV_V2 && state.rev !== DOWNHILL_REV_V1)) return null;
   const finished = state.ended === 1;
   if (downhillRace(state.rev)) {
-    const spec = state.rev === DOWNHILL_REV ? DOWNHILL_STD_SPEC : DOWNHILL_STD_SPEC_V2;
+    const spec = state.rev === DOWNHILL_REV ? DOWNHILL_STD_SPEC : state.rev === DOWNHILL_REV_V3 ? DOWNHILL_STD_SPEC_V3 : DOWNHILL_STD_SPEC_V2;
+    const w = downhillWorld(state.rev);
+    const total = state.plan.gates.length;
     const time = downhillTime(state);
     const down = clampInt(state.py >> 8, 0, state.plan.finish);
-    const far = Math.floor((DH2_UNFINISHED_MAX * down) / state.plan.finish);
+    const far = Math.floor((w.unfinishedMax * down) / state.plan.finish);
     return [
-      stdPart(spec, "core", finished ? DH2_COURSE_MAX : far, finished ? "finished" : `${Math.floor((100 * down) / state.plan.finish)}% of the course`),
-      stdPart(spec, "time", finished ? stdSpeedInt(DH2_TIME_MAX, time, state.plan.par, state.plan.par + downhillWorld(state.rev).timeGap) : 0, finished ? `${downhillSeconds(time)}${state.missed ? ` with ${state.missed} missed` : ""} (par ${downhillSeconds(state.plan.par)})` : "not finished"),
+      stdPart(spec, "core", finished ? w.courseMax : far, finished ? "finished" : `${Math.floor((100 * down) / state.plan.finish)}% of the course`),
+      ...(w.cleanMax ? [stdPart(spec, "clean", stdLine(w.cleanMax, downhillClean(state), total), `${downhillClean(state)} of ${total}`)] : []),
+      stdPart(spec, "time", finished ? stdSpeedInt(w.timeMax, time, state.plan.par, state.plan.par + w.timeGap) : 0, finished ? `${downhillSeconds(time)}${state.missed ? ` with ${state.missed} missed` : ""} (par ${downhillSeconds(state.plan.par)})` : "not finished"),
     ];
   }
   const speed = finished ? stdSpeedInt(DH_SPEED_MAX, state.endTick, state.plan.par, state.plan.par + DH_SPEED_GAP) : 0;
@@ -945,7 +1117,7 @@ export interface DownhillCheckpoint {
 }
 
 export function downhillChecksum(state: DownhillState): number {
-  return hashInts([state.tick, state.px, state.py, state.vx, state.vy, state.lean, state.tuck, state.flat, state.beat, state.pushes, state.halfPushes, state.next, state.passed, state.missed, state.gmask, state.pmask, state.poles, state.got, state.gold, state.fences, state.onFence, state.ended, state.acted, ...(state.rev >= DOWNHILL_REV ? [state.vr ?? 0, state.gmaskHi ?? 0, state.pmaskHi ?? 0] : [])]);
+  return hashInts([state.tick, state.px, state.py, state.vx, state.vy, state.lean, state.tuck, state.flat, state.beat, state.pushes, state.halfPushes, state.next, state.passed, state.missed, state.gmask, state.pmask, state.poles, state.got, state.gold, state.fences, state.onFence, state.ended, state.acted, ...(downhillMountain(state.rev) ? [state.vr ?? 0, state.gmaskHi ?? 0, state.pmaskHi ?? 0] : [])]);
 }
 
 export function downhillCheckpoint(state: DownhillState): DownhillCheckpoint {
@@ -961,7 +1133,7 @@ const games = new Map<string, ArcadeGame<DownhillState, ArcadeInputEvent | null>
 /** Downhill at a level (Normal when absent) and stamp (downhillRev 1 when absent): what the phone plays and the server replays. */
 export function downhillGameFor(levelName?: Level | null, rev: number = DOWNHILL_REV_V1): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
   const level = downhillLevelOf(levelName);
-  const key = `${level}:${rev >= DOWNHILL_REV ? DOWNHILL_REV : downhillRace(rev) ? DOWNHILL_REV_V2 : DOWNHILL_REV_V1}`;
+  const key = `${level}:${downhillRevOf(rev)}`;
   let g = games.get(key);
   if (!g) {
     g = {

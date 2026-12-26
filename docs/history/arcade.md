@@ -1738,3 +1738,8 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   two bridges in 75 s at every level (mahjongRev 6: 56 to 88 tiles, 120 s), Pairs 144 + Speed 56. Three 48-tile stacks; either
   bridge can go first and one is quicker; a tap under a bridge shows its gold-capped pair and what is on it. Own proved deals
   (`mahjongTwoDeals.server.ts`); mahjong-two-check; the pin `arcadePreB` deals mahjongRev 6.
+- **Downhill `downhillRev` 4** ("Game changes, Arcade B", `docs/arcade-standard/downhill.md`): 1,050 m and 75 s (1,700 m and 120 s),
+  25 / 30 / 33 / 36 gates, course 100, clean gates 60, time 40. A gate missed or clipped loses its points under par too; a missed
+  one still adds 2 s, because rooms place finishers by the adjusted time. Open stretches and linked runs come in a dealt order,
+  and the hill opens on a pitch or a glide. One flag a gate along the top of the play shows each loss as it happens. Pin
+  `arcadePreB`; `arcade-b-check` and `arcade-b-legacy-check`.

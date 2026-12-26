@@ -1,6 +1,6 @@
 /** Downhill's clip player: one finger that slides to steer, flicks down to push and holds still to tuck (or the phone's tilt). */
 import { DH_BEAT, DH_LEAN_MAX, type DownhillState } from "../../../src/lib/arcade/downhill";
-import { DOWNHILL3_DEAL } from "../../../src/lib/duel/downhillDealV3.server";
+import { DOWNHILL4_DEAL } from "../../../src/lib/duel/downhillDealV4.server";
 import { downhillObjectives, cameraSeen, downhillPlan } from "../../downhill-oracle";
 import type { Play } from "../play-lib";
 import type { ClipPlayer } from "../sports-controls-clip";
@@ -12,7 +12,7 @@ let finger: { x0: number; x: number; y: number; swipe: number } | null = null;
 let deg = 0;
 
 export const player: ClipPlayer = {
-  puzzle: (level) => ({ type: "downhill", seed: DOWNHILL3_DEAL[level as "normal"][0], downhillRev: 3, timeLimitMs: 123_000, ...(level === "normal" ? {} : { level }) }),
+  puzzle: (level) => ({ type: "downhill", seed: DOWNHILL4_DEAL[level as "normal"][0], downhillRev: 4, timeLimitMs: 78_000, ...(level === "normal" ? {} : { level }) }),
   over: (s: DownhillState) => s.ended !== 0,
   async start(p: Play) {
     if (!TILT) return;

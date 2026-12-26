@@ -1955,23 +1955,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("alleyroll"),
     },
     // Downhill (Sports, Dec 2026, downhillRev 1; docs/arcade-standard/downhill.md): lean, the pole push and the tuck. A race
-    // on the adjusted time since downhillRev 2 (22 Dec 2026), down the long mountain since 3 (23 Dec 2026, docs/gameplay/games/downhill.md).
+    // on the adjusted time since downhillRev 2 (22 Dec 2026), down the long mountain since 3 (23 Dec 2026, docs/gameplay/games/downhill.md),
+    // and a shorter one where every clean gate pays since 4 (26 Dec 2026).
     downhill: {
-      goal: "Race down the mountain. The fastest time wins, and a missed gate costs two seconds.",
+      goal: "Race down the mountain, and take every gate clean. A missed gate loses its points and costs two seconds.",
       how: [
-        { action: "Drag to lean", detail: "through each gate." },
+        { action: "Drag to lean", detail: "through each gate without touching a pole." },
         { action: "Swipe down", detail: "as the two blue rings meet round your boots to push." },
         { action: "Hold still", detail: "to tuck for speed." },
         { action: "Leaning", detail: "hard turns fast but costs speed; let go to run straight.", helpOnly: true },
-        { action: "Gates:", detail: "pass between the two poles. Miss a gate and two seconds are added to your time; clip a pole and you slow down.", helpOnly: true },
+        { action: "Gates:", detail: "pass between the two poles. Every gate you take clean pays, and its flag at the top of the screen lights up. Miss a gate or touch a pole and that flag is lost, with its points. A missed gate also adds two seconds to your time; a clipped pole slows you down.", helpOnly: true },
         { action: "The pole push", detail: "works only on flat skis, not mid-carve: on the beat, as the rings meet round your boots, for a full push.", helpOnly: true },
         { action: "The tuck:", detail: "more speed, but wider turns. Lean gently and it holds; lean hard and you stand up.", helpOnly: true },
         { action: "Splits:", detail: "two arches on the way down show your time and how far ahead or behind you are: against your best run on this phone, or against the target time if you have none.", helpOnly: true },
-        { action: "The hill:", detail: "steep pitches run fast and gentle ones slower. It is the same length at every level.", helpOnly: true },
+        { action: "The hill:", detail: "steep pitches run fast and gentle ones slower, and no two courses start or join them the same way. Where the gates stand almost in line, tuck or push; where they stand close together, stand up and link your turns. It is the same length at every level.", helpOnly: true },
         { action: "Tilt:", detail: "tap the round phone icon, top right, to steer by tilting the phone; your finger still pushes and tucks.", helpOnly: true },
         { action: "Keys:", detail: "← → lean, ↑ or Space pushes, hold ↓ to tuck.", helpOnly: true },
         { action: "The same course", detail: "for everyone.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has 40 wide, evenly spaced gates. Normal has 48, Hard 54 and Expert 60: narrower, on faster skis, with more runs of close gates to link your turns through.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 25 wide, evenly spaced gates. Normal has 30, Hard 33 and Expert 36: narrower, on faster skis, with more runs of close gates to link your turns through.", helpOnly: true },
       ],
       score: liveStdHelp("downhill"),
     },
