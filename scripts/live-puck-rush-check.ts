@@ -172,7 +172,7 @@ await proveFieldGame(check, { game, bot: (_, seed) => new PuckRushBot(seed) });
   const short = { ...T, seconds: 2 };
   const quick = puckRushLiveWith(short);
   const setup = { ...FIELD_SETUP, decider: true };
-  const r = await playSim({ game: quick, bots: [new PuckRushBot(1, undefined, short), new PuckRushBot(2, undefined, short)], seed: 3, setup, links: [line(40, 10), line(40, 10)] });
+  const r = await playSim({ game: quick, bots: [new PuckRushBot(1, undefined, short), new PuckRushBot(2, undefined, short)], seed: 1, setup, links: [line(40, 10), line(40, 10)] });
   proveMatch(check, "a drawn decider", quick, setup, r);
   check(r.row.done!.result!.winner !== null && r.row.done!.result!.endTick > 120 && r.row.done!.result!.points.join("") !== "00", "a drawn decider: played on past the time to a goal, online");
 }

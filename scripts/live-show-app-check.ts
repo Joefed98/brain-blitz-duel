@@ -187,7 +187,7 @@ async function inRooms(db: LocalDb): Promise<void> {
   // Asked in one go for each player, with the TV just seen: the rule only counts a TV that was there moments ago.
   const answers = (id: string): Record<string, [string, string]> => {
     const out: Record<string, [string, string]> = {};
-    const topics = [1, 2, 3, 4].flatMap((r) => [`room-live-${id}:${r}`, `room-watch-${id}:${r}`, `room-follow-${id}:${r}:1`, `room-follow-${id}:${r}:2`]).concat(`room-chat-${id}`, `race-ghosts-${id}:3`);
+    const topics = [1, 2, 3, 4].flatMap((r) => [`room-live-${id}:${r}`, `room-watch-${id}:${r}`, `room-follow-${id}:${r}:1`, `room-follow-${id}:${r}:2`]).concat(`room-chat-${id}`, `race-ghosts-${id}:2`);
     q("UPDATE public.room_tv_codes SET last_seen_at = now()");
     for (const [who, user] of Object.entries({ playing: one, finished: two, outsider, TV: watcher })) {
       const asked = topics.flatMap((topic) => [false, true].map((write) => ({ topic, write })));
@@ -196,6 +196,10 @@ async function inRooms(db: LocalDb): Promise<void> {
     }
     return out;
   };
+  // The one answer that did change (26 Dec 2026): Racing's ghosts in the last round, which the app never joins.
+  const ghosts = (id: string, user: string, write: boolean): string[] => q(`SELECT set_config('request.jwt.claims', '{"sub":"${user}","role":"authenticated"}', false); SELECT public.room_topic_before('race-ghosts-${id}:3', ${write}) || ' ' || public.room_topic_allowed('race-ghosts-${id}:3', ${write})`).trim().split("\n").at(-1)!.split(" ");
+  const last = Object.values(rooms).flatMap(({ id }) => [one, two, outsider, watcher].flatMap((user) => [false, true].map((write) => ghosts(id, user, write))));
+  check(last.length === 40 && last.every(([, now]) => now === "false") && last.filter(([before]) => before === "true").length === 20, "the database: nobody reads or sends on race-ghosts in the last round, in any room, where both its players could before");
   for (const [name, { id }] of Object.entries(rooms)) {
     const all = answers(id);
     const changed = Object.entries(all).filter(([, [a, b]]) => a !== b).map(([k, [, b]]) => `${k}: ${b}`);

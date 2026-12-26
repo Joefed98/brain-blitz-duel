@@ -1,7 +1,7 @@
 -- The last round is dark (docs/live/server-plan.md section 15; src/lib/live/finalRound.ts): no phone joins Racing's ghosts in it,
--- and now none could. public.room_topic_allowed is the 24 Dec 2026 function (20261224170000_party_last_round.sql) exactly, but
--- that `race-ghosts-<room>:<round>` opens only in a round that has been dealt and isn't the last, as the other live topics do.
--- Additive and idempotent; no stored row is changed, no policy is added.
+-- and now none could (docs/live/audit-fixes-dec26.md, finding 13; Joe, 26 Dec 2026). public.room_topic_allowed is the 24 Dec 2026
+-- function (20261224170000_party_last_round.sql) exactly, but that `race-ghosts-<room>:<round>` opens only in the room's rounds
+-- before its last, in a party room too. Additive and idempotent; no stored row is changed, no policy is added.
 CREATE OR REPLACE FUNCTION public.room_topic_allowed(p_topic text, p_write boolean)
 RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE

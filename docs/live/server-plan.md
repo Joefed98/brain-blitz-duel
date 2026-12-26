@@ -481,9 +481,10 @@ Cloudflare's documentation, read on 24 December 2026.
    `joulz.uk/live/*`, **Add route**. The app keeps every other address.
 8. **Look.** `https://joulz.uk/live/health` should say `ok`, and `https://joulz.uk/live/field/supported` should list the games with
    `"on":false`. Open the app and check it is as before.
-9. **Before the app is next deployed**, three new database files go up with the others:
-   `20261224170000_party_last_round.sql`, `20261226120000_live_attempts.sql` and `20261226121000_event_feed_live.sql`. They change no
-   answer until a party room or a live round exists.
+9. **Before the app is next deployed**, four new database files go up with the others:
+   `20261224170000_party_last_round.sql`, `20261226120000_live_attempts.sql`, `20261226121000_event_feed_live.sql` and
+   `20261226122000_race_ghosts_last_round.sql`. The first three change no answer until a party room or a live round exists. The last closes
+   the race ghosts in a room's last round, which the app never joins.
    **This is as far as the current branch goes.** The app deals no live round: no game has a player's screen yet (section 16).
 10. **Switching on is a separate yes**, once a game's screen is built and tried. A session changes three settings for you to deploy: `LIVE_FIELD_ENABLED` in the app (deployed
    first, so the address is there), then `APP_SETTLE_URL` (`https://joulz.uk/api/live/settle`) and `LIVE_FIELD: "on"` in

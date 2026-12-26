@@ -25,7 +25,6 @@ passed ten times out of ten (`scripts/repeat-check.ts`).
   mockup signed off. Until then the gate's list of games with a screen is empty, so nothing can be dealt, whatever is switched on.
 - **No latency envelope** (part of 8). The audit suggests offering unranked play when a line is too slow. The limit has to be measured on
   real phones, and whether a slow player loses the choice of ranked is Joe's rule.
-- **The race ghosts' last round** (part of 13) is written but held back, because it changes an existing check. See "Waiting for Joe".
 
 ## Must fix
 
@@ -105,7 +104,8 @@ Code: `roundRank.ts`, `matchmaking.ts`, `draft.server.ts`, migration `2026122612
 
 - **12. Two screens fighting.** A replaced screen stays down until its player returns to it. A TV is shown nothing until its own code has been
   checked, and a bad code ends only that TV. A phone's ticket lasts 5 minutes, not 12 hours, and is no good once somebody else has the seat.
-- **13. TV information.** Updates carry the game, round and moment, and late or old ones are dropped. The last score always arrives. Old
+- **13. TV information.** Nobody can join the race ghosts in a room's last round now, in any room (migration `20261226122000_race_ghosts_last_round.sql`);
+  the app never did, so no player sees a difference. Updates carry the game, round and moment, and late or old ones are dropped. The last score always arrives. Old
   scores are cleared by a timer. Nothing live is shown past the round's end. In a shared match the TV takes the score from the match, never
   from a phone. In other rounds a live score is still what the phone reports, as on the race strip; it decides nothing.
 - **14. Rules that moved.** Each live game names the solo version it is made of, and fixed matches of every game at every level are recorded
@@ -128,20 +128,20 @@ character for character. All the same:
   the database's rows, the TV and the phones' answers at every step.
 
 What it leaves out: drafts, tournaments and full rated matches, which are covered by the batch's own checks, unchanged. The phone screens
-were not compared pixel by pixel. Two extra tables and one changed database function (the event feed's, which adds two empty fields) are there
-while off.
+were not compared pixel by pixel. Two extra tables and two changed database functions are there
+while off: the event feed's, which adds two empty fields, and the one saying who may join a live topic. That one closes the race ghosts in a
+room's last round, on purpose. The app never joins them then, so no player sees a difference.
 
 ## The checks run
 
 Run in the cloud session on 26 December, one by one, not as the full suite. No check timed out.
 
-**Pass:** `beta-recording-check`, `ci-shards-check`, `cups-server-check`, `daily-tournaments-play-check`, `design-lint-check`, `event-feed-check`, `final-hold-check`, `final-round-check`, `follow-check`, `game-catalogue-check`, `live-art-motion-check`, `live-attempt-check`, `live-blockzone-check`, `live-bundle-check`, `live-channel-check`, `live-crowd-check`, `live-crowd-settle-check`, `live-crowd-worker-check`, `live-cueball-check`, `live-curlchamp-check`, `live-feed-check`, `live-field-check`, `live-field-worker-check`, `live-gate-check`, `live-host-check`, `live-judge-check`, `live-legal-check`, `live-log-check`, `live-protocol-check`, `live-rally-check`, `live-reactions-check`, `live-score-publisher-check`, `live-secret-check`, `live-settle-check`, `live-show-app-check`, `live-show-check`, `live-show-line-check`, `live-show-tv-check`, `live-show-worker-check`, `live-silence-check`, `live-sprint-check`, `live-standings-check`, `live-verdict-check`, `live-wake-check`, `live-worker-check`, `migrations-check`, `no-side-effect-imports-check`, `place-rule-check`, `place-seats-check`, `public-ids-check`, `puzzle-score-rev-check`, `rated-broken-log-check`, `rated-honest-log-check`, `rated-matchmaking-check`, `rated-multi-check`, `rated-multi-server-check`, `rated-play-check`, `rated-server-check`, `rated-win-count-check`, `replay-access-check`, `reveal-score-check`, `room-16-check`, `room-draft-check`, `room-formats-check`, `room-late-run-check`, `room-moments-check`, `room-rounds-check`, `room-scoring-check`, `room-scoring-default-check`, `room-start-check`, `room-veto-check`, `rooms-tv-fixes-check`, `score-row-check`, `security-fixes-check`, `security-rooms-check`, `server-input-check`, `server-task-check`, `sound-moments-check`, `storm-check`, `tie-break-check`, `tie-display-check`, `tournament-events-check`, `tournament-events-server-check`, `tournaments-check`, `tournaments-screens-check`, `tv-check`, `tv-connect-check`, `winner-name-fit-check`, and the type checks of the app and of `workers/live`.
+**Pass:** `beta-recording-check`, `ci-shards-check`, `cups-server-check`, `daily-tournaments-play-check`, `design-lint-check`, `event-feed-check`, `final-hold-check`, `final-round-check`, `follow-check`, `game-catalogue-check`, `ghosts-check`, `live-art-motion-check`, `live-attempt-check`, `live-blockzone-check`, `live-bundle-check`, `live-channel-check`, `live-crowd-check`, `live-crowd-settle-check`, `live-crowd-worker-check`, `live-cueball-check`, `live-curlchamp-check`, `live-feed-check`, `live-field-check`, `live-field-worker-check`, `live-gate-check`, `live-host-check`, `live-judge-check`, `live-legal-check`, `live-log-check`, `live-protocol-check`, `live-puck-rush-check`, `live-rally-check`, `live-reactions-check`, `live-score-publisher-check`, `live-secret-check`, `live-settle-check`, `live-show-app-check`, `live-show-check`, `live-show-line-check`, `live-show-tv-check`, `live-show-worker-check`, `live-silence-check`, `live-sprint-check`, `live-standings-check`, `live-verdict-check`, `live-wake-check`, `live-worker-check`, `migrations-check`, `no-side-effect-imports-check`, `place-rule-check`, `place-seats-check`, `public-ids-check`, `puzzle-score-rev-check`, `rated-broken-log-check`, `rated-honest-log-check`, `rated-matchmaking-check`, `rated-multi-check`, `rated-multi-server-check`, `rated-play-check`, `rated-server-check`, `rated-win-count-check`, `replay-access-check`, `reveal-score-check`, `room-16-check`, `room-draft-check`, `room-formats-check`, `room-late-run-check`, `room-moments-check`, `room-rounds-check`, `room-scoring-check`, `room-scoring-default-check`, `room-start-check`, `room-veto-check`, `rooms-tv-fixes-check`, `score-row-check`, `security-fixes-check`, `security-rooms-check`, `server-input-check`, `server-task-check`, `sound-moments-check`, `storm-check`, `tie-break-check`, `tie-display-check`, `tournament-events-check`, `tournament-events-server-check`, `tournaments-check`, `tournaments-screens-check`, `tv-check`, `tv-connect-check`, `winner-name-fit-check`, and the type checks of the app and of `workers/live`.
 
 **Fail:**
 
 | Check | Why | On the batch without this branch |
 |---|---|---|
-| `live-puck-rush-check` | One line: the seed under "Waiting for Joe" | The check isn't on it |
 | `room-settings-check` | Its rounds slider isn't found | Fails the same |
 | `room-extras-check` | Eight lines: the ping overlaps the play area in Box Six and Double Take | Fails the same |
 | `security-hardening-check` | One line: six modules read a window stand-in directly | Fails the same |
@@ -151,29 +151,15 @@ Run in the cloud session on 26 December, one by one, not as the full suite. No c
 
 - `scripts/live-blockzone-bot.ts`: the scripted player no longer presses on the buzzer's own tick, which the server now refuses.
 - `scripts/live-crowd-sim.ts` and `scripts/live-show-sim.ts` follow the new hosts. `live-field-worker-check` gained one line and its restart is on "drain".
-- No existing check line was removed or loosened.
+- **Two check lines changed, both approved by Joe on 26 December.** No line was removed and no limit loosened.
+  1. `live-puck-rush-check`, line 175: the scripted match's seed is 1, not 3. **With seed 1 the match is level, 0–0, when its two seconds run
+     out**, so the drawn decider is tested again: it plays on and is won 1–0 by a goal at tick 426. With seed 3 somebody had scored by then and
+     it ended on time, at tick 120. Both were read from the stored records, replayed to tick 120.
+  2. `live-show-app-check`, line 190: `race-ghosts-…:3` is now `race-ghosts-…:2` in the list of answers that must not change. A line was added:
+     in five kinds of room, a player still playing, one who has finished, somebody not in the room and the TV can neither read nor send
+     on `race-ghosts-…:3`, where both players could before. It fails without the new migration.
 
 ## Waiting for Joe
-
-### Two check lines
-
-1. **`scripts/live-puck-rush-check.ts`, line 175.** It is red: the scripted match with seed 3 is no longer level at two seconds, so the "drawn
-   decider" it means to test never happens. With seed 1 the check passes (278).
-
-   ```
-   old: … seed: 3, setup, links: [line(40, 10), line(40, 10)] });
-   new: … seed: 1, setup, links: [line(40, 10), line(40, 10)] });
-   ```
-
-2. **Race ghosts in the last round.** The database lets players in the room join `race-ghosts` in the last round. The app never does. The fix is
-   `docs/live/proposed/race_ghosts_last_round.sql`; with it, five lines of `live-show-app-check` fail, because they expect no change. Line 190:
-
-   ```
-   old: .concat(`room-chat-${id}`, `race-ghosts-${id}:3`);
-   new: .concat(`room-chat-${id}`, `race-ghosts-${id}:2`);
-   ```
-
-   and one line added to say that `race-ghosts-${id}:3` is refused to everybody.
 
 ### Rules, kept as they are meanwhile
 
