@@ -25,6 +25,7 @@ import {
   CUPS_SHOW_MS,
   cupsAnswerOf,
   cupsDealOf,
+  cupsHeatOf,
   cupsPoses,
   cupsShuffleMs,
   cupsTimeLimitMs,
@@ -128,12 +129,12 @@ function resultPicture(round: CupsRound, settled: Pick<CupsRoundResult, "pick" |
 }
 
 /** The table `into` ms into a round (show, lower, shuffle, pick; display only). */
-function playPicture(round: CupsRound, into: number, t: number): TablePicture {
-  const shuffleFrom = CUPS_SHOW_MS + CUPS_LOWER_MS;
+function playPicture(round: CupsRound, into: number, t: number, showMs = CUPS_SHOW_MS, lowerMs = CUPS_LOWER_MS): TablePicture {
+  const shuffleFrom = showMs + lowerMs;
   if (into < shuffleFrom) {
     const cups = cupsPoses(round, 0).map((p): TableCup => ({ slot: p.slot, arc: 0, raise: 0 }));
-    const lift = into < CUPS_SHOW_MS ? step(into, 0, 260) : 1 - step(into, CUPS_SHOW_MS, CUPS_LOWER_MS);
-    cups[round.start] = { ...cups[round.start]!, raise: lift, up: into < CUPS_SHOW_MS };
+    const lift = into < showMs ? step(into, 0, 260) : 1 - step(into, showMs, lowerMs);
+    cups[round.start] = { ...cups[round.start]!, raise: lift, up: into < showMs };
     return { cups, charge: { slot: round.start }, t };
   }
   const poses = cupsPoses(round, Math.min(into - shuffleFrom, cupsShuffleMs(round) + 1));
@@ -212,6 +213,7 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
   const log = useRef<CupsPick[]>([]);
   const submitted = useRef("");
   const [logVersion, setLogVersion] = useState(0);
+  const word = deal && cupsHeatOf(deal) ? "heat" : "shuffle";
   const [t, setT] = useState(() => serverNow() - phaseStartedAt);
   const end = useLooksEnd("cups", FINISH_MS, (outcome) => cupsSound(outcome.result === "win" ? "cups.win" : "cups.loss", 0.7), "answer");
 
@@ -278,7 +280,7 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
     const settled = replay.rounds[replay.rounds.length - 1];
     let moment = "";
     if (live.phase === "show") moment = `show:${live.round}`;
-    else if (live.phase === "shuffle") moment = `move:${live.round}:${Math.floor((now - live.startMs - CUPS_SHOW_MS - CUPS_LOWER_MS) / deal.rounds[live.round]!.swapMs)}`;
+    else if (live.phase === "shuffle") moment = `move:${live.round}:${Math.floor((now - live.openMs + cupsShuffleMs(deal.rounds[live.round]!)) / deal.rounds[live.round]!.swapMs)}`;
     else if ((live.phase === "result" || live.phase === "done") && settled) moment = `result:${replay.rounds.length}`;
     if (!moment || moment === heard.current) return;
     heard.current = moment;
@@ -319,7 +321,8 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
   } else if (live.phase === "intro") {
     picture = { cups: cupsPoses(round, 0).map((p) => ({ slot: p.slot, arc: 0, raise: 0 })), charge: null, t: secs };
   } else {
-    picture = playPicture(round, now - live.startMs, secs);
+    const lowerMs = cupsHeatOf(deal)?.lowerMs ?? CUPS_LOWER_MS;
+    picture = playPicture(round, now - live.startMs, secs, live.openMs - cupsShuffleMs(round) - lowerMs - live.startMs, lowerMs);
   }
   const picking = live.phase === "pick" && !locked && !over && !end;
   const won = replay.rounds.map((r) => r.correct);
@@ -356,7 +359,7 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
               {`${replay.correct} / ${deal.rounds.length}`}
             </p>
           ) : null}
-          <span className="sr-only" role="status">{`Shuffle ${Math.min(roundIndex + 1, deal.rounds.length)} of ${deal.rounds.length}, ${replay.correct} right`}</span>
+          <span className="sr-only" role="status">{`${word === "heat" ? "Heat" : "Shuffle"} ${Math.min(roundIndex + 1, deal.rounds.length)} of ${deal.rounds.length}, ${replay.correct} right`}</span>
           <span className="sr-only" data-cups-misses={errors}>{play ? `${errors} missed, a finish allows ${deal.allowedErrors}` : `${errors} of ${deal.allowedErrors} misses`}</span>
           {hint ? (
             <span className="sr-only" data-cups-hint="" data-tone={resultTone}>
@@ -453,7 +456,7 @@ function CupsSlowReplay({ puzzle, index, pick }: { puzzle: CupsPuzzleData; index
   const answer = cupsAnswerOf(round);
   const settled: CupsRoundResult = { startMs: 0, openMs: stopMs, closeMs: stopMs, pick, pickMs: null, answer, correct: false };
   return (
-    <RevealPanel title={`Your hardest miss: shuffle ${index + 1}`} testId="cups-replay">
+    <RevealPanel title={`Your hardest miss: ${cupsHeatOf(puzzle) ? "heat" : "shuffle"} ${index + 1}`} testId="cups-replay">
       {at === null ? null : (
         <div className="flex justify-center" data-cups-replay={playing ? "playing" : "done"}>
           <CupsCloseUp w={300} h={210} cups={round.cups} picture={at < stopMs ? playPicture(round, at, at / 1000) : resultPicture(round, settled, at - stopMs, at / 1000)} />
@@ -493,8 +496,8 @@ function CupsReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
           avg !== null ? { id: "pick", label: "Pick time", value: `${(avg / 1000).toFixed(2)} s` } : null,
         ]}
       />
-      <RevealPanel title="Each shuffle" testId="cups">
-        <RevealPips testId="cups" label="Your picks, shuffle by shuffle" pips={pips} groups={4} />
+      <RevealPanel title={cupsHeatOf(puzzle) ? "Each heat" : "Each shuffle"} testId="cups">
+        <RevealPips testId="cups" label={cupsHeatOf(puzzle) ? "Your picks, heat by heat" : "Your picks, shuffle by shuffle"} pips={pips} groups={4} />
         <RevealCaption>{`${cupsLevelOf(puzzle.level).fifthFrom !== null ? "More cups and faster swaps as it goes on" : "Faster swaps as it goes on"} · same shuffles for everyone`}</RevealCaption>
       </RevealPanel>
       {hardest === null ? null : <CupsSlowReplay puzzle={puzzle} index={hardest} pick={f.picks[hardest]!.pick} />}

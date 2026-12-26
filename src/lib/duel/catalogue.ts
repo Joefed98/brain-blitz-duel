@@ -259,6 +259,7 @@ export function typeTimeLimitMs(type: PuzzleType): number {
 export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // "Game changes, Puzzles A" (26 Dec 2026, puzzlesA.ts): each game's shorter Normal clock.
   numhunt: 45_000,
+  cups: 74_000,
   numline: 90_000,
   gravity: 120_000,
   spotdiff: 60_000,

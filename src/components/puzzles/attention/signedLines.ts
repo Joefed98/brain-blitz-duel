@@ -2,6 +2,7 @@
  * The Attention games' result lines in the performance box, in the signed pictures' words (Dec 2026). Each is built only
  * from what the server stored (`StoredRun`): a line whose fact is not stored returns null and the reveal's own line stands.
  */
+import { CUPS_REV_HEATS } from "@/lib/duel/attentionPlay/cupsHeats";
 import { pairsOf } from "@/lib/duel/attentionLevels";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 
@@ -35,11 +36,11 @@ export function groundLine(run: StoredRun): string | null {
   return run.correct || wrong === 0 ? `${some(pairs, "pair")} found` : `${some(pairs, "pair")}, ${some(wrong, "wrong tap")}`;
 }
 
-/** Three Cups: "11 of 12 shuffles right". */
+/** Three Cups: "7 of 8 heats right" ("11 of 12 shuffles right" on the older stamps). */
 export function cupsLine(run: StoredRun): string | null {
   const correct = count(run, "correct");
   const rounds = count(run, "rounds");
-  return correct === null || rounds === null ? null : `${correct} of ${rounds} shuffles right`;
+  return correct === null || rounds === null ? null : `${correct} of ${rounds} ${(count(run, "cupsRev") ?? 0) >= CUPS_REV_HEATS ? "heats" : "shuffles"} right`;
 }
 
 /**

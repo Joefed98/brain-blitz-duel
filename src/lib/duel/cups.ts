@@ -29,6 +29,7 @@
  * the game.
  */
 
+import type { CupsHeat } from "./attentionPlay/cupsHeats";
 import { cupsFakeReach, cupsPlay, type CupsPlayRules } from "./attentionPlay/threeCups";
 
 export const CUPS_REV = 1;
@@ -54,8 +55,17 @@ export const CUPS_FAKE_REACH = 40;
 export const CUPS_MAX = 5;
 export const CUPS_LOG_MAX = 200;
 
-/** One move: the cups in slots a and b swap places, or (fake 1, and 2 on cupsRev 2's motion) start to and go back. */
-export type CupsMove = [a: number, b: number, fake: 0 | 1 | 2];
+/**
+ * One move: the cups in slots a and b swap places, or (fake 1, and 2 on cupsRev 2's motion) start to and go back. With c
+ * and d (cupsRev 3) a second pair, wholly to the right of the first, swaps in the same time.
+ */
+export type CupsMove = [a: number, b: number, fake: 0 | 1 | 2] | [a: number, b: number, fake: 0, c: number, d: number];
+
+/** The real swaps of a move: none on a fake, two when two pairs go at once. */
+function swapsOf(m: CupsMove): (readonly [number, number])[] {
+  if (m[2]) return [];
+  return m.length === 5 ? [[m[0], m[1]], [m[3], m[4]]] : [[m[0], m[1]]];
+}
 
 export interface CupsRound {
   /** Cups on the table this round (3–5). */
@@ -97,15 +107,24 @@ export function cupsShuffleMs(round: CupsRound): number {
   return round.moves.length * round.swapMs;
 }
 
+/** What a run is paced by: cupsRev 3's fixed beat, or null where each round follows the pick before it. */
+export function cupsHeatOf(p: unknown): CupsHeat | null {
+  return cupsPlay(p)?.heat ?? null;
+}
+
+/** When heat `r`'s cups stop. */
+const heatOpenMs = (h: CupsHeat, r: number) => h.introMs + h.heatMs * (r + 1) - h.resultMs - h.pickMs;
+
 /** The longest a run can take (every pick at the window's end), plus spare: it must fit the level's clock. */
-export function cupsLimitFor(rounds: readonly CupsRound[]): number {
+export function cupsLimitFor(rounds: readonly CupsRound[], heat: CupsHeat | null = null): number {
+  if (heat) return heat.introMs + heat.heatMs * rounds.length + CUPS_SPARE_MS;
   let ms = CUPS_INTRO_MS;
   for (const r of rounds) ms += CUPS_SHOW_MS + CUPS_LOWER_MS + cupsShuffleMs(r) + CUPS_PICK_MS + CUPS_RESULT_MS;
   return ms + CUPS_SPARE_MS;
 }
 
 export function cupsTimeLimitMs(puzzle: Pick<CupsPuzzleData, "timeLimitMs" | "rounds">): number {
-  return typeof puzzle.timeLimitMs === "number" && puzzle.timeLimitMs > 0 ? puzzle.timeLimitMs : cupsLimitFor(puzzle.rounds);
+  return typeof puzzle.timeLimitMs === "number" && puzzle.timeLimitMs > 0 ? puzzle.timeLimitMs : cupsLimitFor(puzzle.rounds, cupsHeatOf(puzzle));
 }
 
 /** The finish time of a run picked quickly every round (CUPS_FAST_PICK_MS after the cups stop): speed is full by it. */
@@ -120,10 +139,9 @@ export function cupsFullByMs(puzzle: Pick<CupsPuzzleData, "rounds">): number {
 /** Follows the charge through a round's moves: the slot it ends under (the round's answer). */
 export function cupsAnswerOf(round: CupsRound): number {
   let at = round.start;
-  for (const [a, b, fake] of round.moves) {
-    if (fake) continue;
-    if (at === a) at = b;
-    else if (at === b) at = a;
+  for (const m of round.moves) {
+    const pair = swapsOf(m).find(([a, b]) => at === a || at === b);
+    if (pair) at = at === pair[0] ? pair[1] : pair[0];
   }
   return at;
 }
@@ -131,6 +149,7 @@ export function cupsAnswerOf(round: CupsRound): number {
 /** A deal's rule breaks (empty when sound): the checks and the generator call it. */
 export function cupsDealProblems(p: CupsPuzzleData): string[] {
   const out: string[] = [];
+  const heat = cupsHeatOf(p);
   if (!p.rounds.length) out.push("no rounds");
   p.rounds.forEach((r, i) => {
     if (!(r.cups >= 3 && r.cups <= CUPS_MAX)) out.push(`round ${i}: ${r.cups} cups`);
@@ -138,11 +157,13 @@ export function cupsDealProblems(p: CupsPuzzleData): string[] {
     if (!(r.swapMs >= 100)) out.push(`round ${i}: swap ${r.swapMs} ms`);
     if (!r.moves.some((m) => !m[2])) out.push(`round ${i}: no real swap`);
     for (const [a, b] of r.moves) if (a === b || a < 0 || b < 0 || a >= r.cups || b >= r.cups) out.push(`round ${i}: bad move ${a}-${b}`);
+    for (const m of r.moves) if (m.length === 5 && !(heat && m[0] < m[1] && m[1] < m[3] && m[3] < m[4] && m[4] < r.cups)) out.push(`round ${i}: two pairs ${m.join("-")}`);
+    if (heat && cupsShuffleMs(r) + heat.lowerMs + heat.pickMs + heat.resultMs + 900 > heat.heatMs) out.push(`round ${i}: ${cupsShuffleMs(r)} ms of swaps does not fit its heat`);
     if (i > 0 && r.cups < p.rounds[i - 1]!.cups) out.push(`round ${i}: a cup taken away`);
   });
   if (typeof p.timeLimitMs === "number") {
     if (p.timeLimitMs > CUPS_CLOCK_MAX_MS) out.push(`a ${p.timeLimitMs} ms clock (over ${CUPS_CLOCK_MAX_MS} ms)`);
-    if (cupsLimitFor(p.rounds) > p.timeLimitMs) out.push(`the slowest run (${cupsLimitFor(p.rounds)} ms) does not fit the ${p.timeLimitMs} ms clock`);
+    if (cupsLimitFor(p.rounds, heat) > p.timeLimitMs) out.push(`the slowest run (${cupsLimitFor(p.rounds, heat)} ms) does not fit the ${p.timeLimitMs} ms clock`);
   }
   return out;
 }
@@ -259,7 +280,12 @@ export function replayCups(puzzle: CupsPuzzleData, picks: readonly CupsPick[], n
   let missed = 0;
   let stray = 0;
   let i = 0;
-  let start = CUPS_INTRO_MS;
+  // cupsRev 3's heats keep their own beat: a pick brings the next charge into view sooner, and moves nothing else.
+  const heat = cupsHeatOf(puzzle);
+  const pickMs = heat?.pickMs ?? CUPS_PICK_MS;
+  const resultMs = heat?.resultMs ?? CUPS_RESULT_MS;
+  const lowerMs = heat?.lowerMs ?? CUPS_LOWER_MS;
+  let start = heat?.introMs ?? CUPS_INTRO_MS;
   let live: CupsReplay["live"] | null = null;
   let outOfMisses = false;
   // cupsRev 2 plays every shuffle, whatever has been missed.
@@ -271,10 +297,11 @@ export function replayCups(puzzle: CupsPuzzleData, picks: readonly CupsPick[], n
       break;
     }
     const round = puzzle.rounds[r]!;
-    const openMs = start + CUPS_SHOW_MS + CUPS_LOWER_MS + cupsShuffleMs(round);
-    const closeMs = openMs + CUPS_PICK_MS;
+    const openMs = heat ? heatOpenMs(heat, r) : start + CUPS_SHOW_MS + CUPS_LOWER_MS + cupsShuffleMs(round);
+    const closeMs = openMs + pickMs;
+    const swapsFrom = openMs - cupsShuffleMs(round);
     const phaseAt = (t: number): CupsPhase =>
-      t < start ? "result" : t < start + CUPS_SHOW_MS ? "show" : t < start + CUPS_SHOW_MS + CUPS_LOWER_MS ? "lower" : t < openMs ? "shuffle" : "pick";
+      t < start ? "result" : t < swapsFrom - lowerMs ? "show" : t < swapsFrom ? "lower" : t < openMs ? "shuffle" : "pick";
     // Picks before the window, or at a slot not on the table, count for nothing.
     // (The older stamp also drops a later shuffle's pick on a cup that only joins then; cupsRev 2 leaves it for its own.)
     while (i < picks.length && picks[i]!.t <= now && (picks[i]!.t < openMs || (picks[i]!.slot >= round.cups && !(play && picks[i]!.t > closeMs)))) {
@@ -289,7 +316,7 @@ export function replayCups(puzzle: CupsPuzzleData, picks: readonly CupsPick[], n
       if (ok) correct++;
       else wrong++;
       out.push({ startMs: start, openMs, closeMs, pick: pick.slot, pickMs: pick.t, answer, correct: ok });
-      start = pick.t + CUPS_RESULT_MS;
+      start = pick.t + resultMs;
       continue;
     }
     if (now < closeMs) {
@@ -298,7 +325,7 @@ export function replayCups(puzzle: CupsPuzzleData, picks: readonly CupsPick[], n
     }
     missed++;
     out.push({ startMs: start, openMs, closeMs, pick: null, pickMs: null, answer, correct: false });
-    start = closeMs + CUPS_RESULT_MS;
+    start = closeMs + resultMs;
   }
   // The last round's miss can run the misses out too.
   if (!live && wrong + missed > allowed) outOfMisses = true;
@@ -311,7 +338,7 @@ export function replayCups(puzzle: CupsPuzzleData, picks: readonly CupsPick[], n
     const settled = lastSettled ?? null;
     const at = settled ? (settled.pickMs ?? settled.closeMs) : 0;
     live = ended
-      ? { round: out.length, phase: now < at + CUPS_RESULT_MS ? "result" : "done", startMs: start, openMs: start, closeMs: start, nextMs: null }
+      ? { round: out.length, phase: now < at + resultMs ? "result" : "done", startMs: start, openMs: start, closeMs: start, nextMs: null }
       : { round: out.length, phase: "result", startMs: start, openMs: start, closeMs: start, nextMs: start };
   }
   return { rounds: out, correct, wrong, missed, stray, complete, out: outOfMisses, endMs, live };
@@ -335,23 +362,25 @@ export function cupsPoses(round: CupsRound, ms: number): CupPose[] {
   const poses: CupPose[] = slotOf.map((s) => ({ slot: s, lift: 0 }));
   const done = Math.max(0, Math.floor(ms / round.swapMs));
   for (let m = 0; m < round.moves.length; m++) {
-    const [a, b, fake] = round.moves[m]!;
-    const ca = slotOf.indexOf(a);
-    const cb = slotOf.indexOf(b);
+    const move = round.moves[m]!;
     if (m < done) {
-      if (!fake) {
+      for (const [a, b] of swapsOf(move)) {
+        const ca = slotOf.indexOf(a), cb = slotOf.indexOf(b);
         slotOf[ca] = b;
         slotOf[cb] = a;
       }
       continue;
     }
+    const fake = move[2];
     for (let c = 0; c < round.cups; c++) poses[c] = { slot: slotOf[c]!, lift: 0 };
     const p = Math.min(1, (ms - m * round.swapMs) / round.swapMs);
     const ease = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);
     const reach = fake === 2 ? cupsFakeReach(p) : fake ? (CUPS_FAKE_REACH / 100) * (p < 0.5 ? ease * 2 : (1 - ease) * 2) : ease;
     const arc = Math.sin(Math.PI * reach);
-    poses[ca] = { slot: a + (b - a) * reach, lift: -arc };
-    poses[cb] = { slot: b + (a - b) * reach, lift: arc };
+    for (const [a, b] of fake ? [[move[0], move[1]] as const] : swapsOf(move)) {
+      poses[slotOf.indexOf(a)] = { slot: a + (b - a) * reach, lift: -arc };
+      poses[slotOf.indexOf(b)] = { slot: b + (a - b) * reach, lift: arc };
+    }
     return poses;
   }
   for (let c = 0; c < round.cups; c++) poses[c] = { slot: slotOf[c]!, lift: 0 };
@@ -364,7 +393,7 @@ export function cupsCupAt(round: CupsRound, slot: number): number {
   return poses.findIndex((p) => Math.round(p.slot) === slot);
 }
 
-/** When a round that starts at `startMs` opens its pick window (the cups stop). */
+/** When a round that starts at `startMs` opens its pick window (the cups stop); cupsRev 3's heats open on their beat (replayCups). */
 export function cupsOpenMs(startMs: number, round: CupsRound): number {
   return startMs + CUPS_SHOW_MS + CUPS_LOWER_MS + cupsShuffleMs(round);
 }
