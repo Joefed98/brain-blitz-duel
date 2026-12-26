@@ -1028,6 +1028,12 @@ export type Database = {
           },
         ]
       }
+      duel_round_briefs: {
+        Row: { brief: Json; duel_id: string; game_index: number; round_number: number }
+        Insert: { brief: Json; duel_id: string; game_index: number; round_number: number }
+        Update: { brief?: Json; duel_id?: string; game_index?: number; round_number?: number }
+        Relationships: []
+      }
       duel_round_puzzles: {
         Row: {
           duel_id: string
@@ -3268,6 +3274,7 @@ export type Database = {
         Returns: boolean
       }
       room_game_index: { Args: { _duel_id: string }; Returns: number }
+      mm_seen_puzzles: { Args: { p_users: string[]; p_types: string[]; p_limit?: number }; Returns: Json[] }
       mm_seen_deal_origins: { Args: { p_user_id: string }; Returns: string[] }
       my_public_id: { Args: Record<PropertyKey, never>; Returns: string }
       public_id_of: { Args: { p_user_id: string }; Returns: string }

@@ -1428,7 +1428,9 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // begins), so the intro opens complete, never without its puzzle's own lines.
   const heldTitleStart =
     titleStart ?? (phase === "intro" && phaseStart !== null ? phaseStart - phaseTitleMs : null);
-  if (duel.status === "in_progress" && !puzzle && roundType && heldTitleStart !== null && (phase === "starting" || phase === "round_title" || phase === "intro") && !startUp) {
+  // A match's intro opens on the round's brief (fairRule.ts); its board lands at the 3-2-1.
+  const introPuzzle = puzzle ?? (phase === "intro" ? state.brief : null);
+  if (duel.status === "in_progress" && !introPuzzle && roundType && heldTitleStart !== null && (phase === "starting" || phase === "round_title" || phase === "intro") && !startUp) {
     if (moments) return titleOf(heldTitleStart);
     return <RoundTitle key={`${stateKey}-${heldTitleStart}`} startedAt={heldTitleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} note={knockoutNote} />;
   }
@@ -1924,18 +1926,19 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     );
   }
 
-  if ((phase === "intro" || phase === "starting" || phase === "round_title") && puzzle) {
+  if ((phase === "intro" || phase === "starting" || phase === "round_title") && introPuzzle) {
     return withPanel(
       // The intro draws the game frame's header itself (RoundIntro, Polish batch R), with a guest's "⋯" menu.
-      <PhoneShell gameType={puzzle.type} bare>
+      <PhoneShell gameType={introPuzzle.type} bare>
         {dropout}
         <RoomChatSlot.Provider value={chatButton}>
         <RoundIntro
           topAction={leaveAction}
           round={round}
           totalRounds={duel.round_count}
-          type={puzzle.type}
-          puzzle={puzzle}
+          type={introPuzzle.type}
+          puzzle={introPuzzle}
+          dealt={!!puzzle}
           startedAt={
             titleStart !== null
               ? titleStart + phaseTitleMs

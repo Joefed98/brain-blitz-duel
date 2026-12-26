@@ -10,6 +10,11 @@
  * 3. tie: the same play is a draw, live or recorded, whenever it was sent; time really saved still decides a level match.
  * 4. history: a solution nobody saw being played earns no clean credit and no opening time; play seen as it went grades
  *    as it did, through a 20 s dropout and a reload.
+ * 5. deal: a match's board can't be read before its 3-2-1; its intro says all it did.
+ * 6. attempts: what a guess was told is kept, so a later answer can't leave the guess out.
+ * 7. seen: a match deals boards none of its players has met in any mode, mirrors included, while there is another.
+ * 8. The rest of a rejoin: an emptied answer (late), a wiped history (history), a restarted list (attempts); Word Thief's
+ *    own list is stage-state-reload-check's.
  */
 import { installServerFnPlugin, postgresBin, SERVICE_KEY, ANON_KEY, callServerFn as call, startLocalDb, startRestServer, userToken, type LocalDb, type RestServer } from "./server-fn-harness";
 import { phoneToken, ratedPhones } from "./rated-phones";
@@ -29,8 +34,14 @@ function check(ok: boolean, label: string): boolean {
   }
   return ok;
 }
-const only = process.argv[2]?.startsWith("--only=") ? process.argv[2].slice(7).split(",") : null;
+/** The sections of each half (--part=k/2, one on each CI job); --only=late,tie runs those alone. */
+const PARTS = [["late", "early", "history", "attempts"], ["tie", "deal", "seen"]];
+const arg = process.argv.slice(2).join(" ");
+const only = /--only=(\S+)/.exec(arg)?.[1]!.split(",") ?? PARTS[Number(/--part=([12])\/2/.exec(arg)?.[1] ?? 0) - 1] ?? null;
+const ran = new Set<string>();
 async function section(name: string, body: () => Promise<void>): Promise<void> {
+  check(PARTS.flat().includes(name) && !ran.has(name), `${name}: a section belongs to one part`);
+  ran.add(name);
   if (only && !only.includes(name)) return;
   try {
     await body();
@@ -72,6 +83,7 @@ try {
   await rest?.stop();
   db?.stop();
 }
+check(failures.length > 0 || ran.size === PARTS.flat().length, `every section was reached (${[...ran].join()})`);
 finish();
 
 async function matches(db: LocalDb): Promise<void> {
@@ -256,28 +268,29 @@ async function matches(db: LocalDb): Promise<void> {
     }
   });
 
+  const { fns, age } = phones;
+  type Move = readonly [who: string, answer: string, atMs: number, claim: number];
+  const playRound = async (room: string, round: number, here: readonly string[], moves: readonly Move[]) => {
+    const p = await until(room, here, (x) => x.phase === "puzzle" && x.round === round);
+    if (p.phase !== "puzzle" || p.round !== round) throw new Error(`game ${round} never started (${JSON.stringify(p)})`);
+    for (const [who, answer, atMs, claim] of moves) {
+      at(room, atMs);
+      const sent = await submit(room, who, answer, claim, round);
+      if (!sent.ok) throw new Error(`game ${round}: refused (${JSON.stringify(sent)})`);
+    }
+    await until(room, here, (x) => x.phase === "result");
+  };
+  const settle = async (m: { id: string; room: string }, who: readonly string[]) => {
+    await until(m.room, who, () => false);
+    const out = (await call(fns.ratedSettleFn, { matchId: m.id }, userToken(who[0]!))) as { result?: { winner?: string } };
+    return out.result?.winner;
+  };
+
   await section("tie", async () => {
-    const { fns, age } = phones;
     const tower = dealOf("tower")!;
     const beatRun = dealOf("beat")!;
     const towerMs = puzzleTimeLimitMs(tower.puzzle);
     const beatMs = puzzleTimeLimitMs(beatRun.puzzle);
-    type Move = readonly [who: string, answer: string, atMs: number, claim: number];
-    const playRound = async (room: string, round: number, here: readonly string[], moves: readonly Move[]) => {
-      const p = await until(room, here, (x) => x.phase === "puzzle" && x.round === round);
-      if (p.phase !== "puzzle" || p.round !== round) throw new Error(`game ${round} never started (${JSON.stringify(p)})`);
-      for (const [who, answer, atMs, claim] of moves) {
-        at(room, atMs);
-        const sent = await submit(room, who, answer, claim, round);
-        if (!sent.ok) throw new Error(`game ${round}: refused (${JSON.stringify(sent)})`);
-      }
-      await until(room, here, (x) => x.phase === "result");
-    };
-    const settle = async (m: { id: string; room: string }, who: readonly string[]) => {
-      await until(m.room, who, () => false);
-      const out = (await call(fns.ratedSettleFn, { matchId: m.id }, userToken(who[0]!))) as { result?: { winner?: string } };
-      return out.result?.winner;
-    };
     // The audit's case: the same Tempo run from both, one phone claiming no time was used, and a game each way.
     const landed = beatMs - 3_000;
     const level = async (claimA: number, claimB: number) => {
@@ -348,7 +361,7 @@ async function matches(db: LocalDb): Promise<void> {
     const { stampLogRev } = await import("../src/lib/duel/brokenLog");
     const { stampPlaceRev, placeFactOf } = await import("../src/lib/duel/placeRule");
     const { encodeTimeline, stripTimeline } = await import("../src/lib/duel/standard/timeline");
-    const fairness = (await import("../src/lib/duel/fairHistory.server").catch(() => null)) as null | typeof import("../src/lib/duel/fairHistory.server");
+    const fairness = ((m) => ("gradeSeen" in m ? m : null))(await import("../src/lib/duel/roomGrade.server"));
     const { buildRoomPuzzles } = await import("../src/lib/duel/generate.server");
     /** What the match stores for this answer, and what today's grade gives the same one. The seen drafts are the record of play. */
     const gradeOf = (puzzle: PuzzleData, sent: string, arrivedMs: number, claim: number, seen: readonly { atMs: number; answer: string }[]) => {
@@ -507,6 +520,152 @@ async function matches(db: LocalDb): Promise<void> {
       const alone = today(deal.puzzle, deal.answer, "puzzle", 60_000, limit - 60_000);
       const kept = Number(q(`SELECT errors FROM public.round_results WHERE duel_id = '${m.room}' AND player_slot = 1 AND round_number = 1`));
       check(kept > 0 && (alone.errors ?? 0) === 0 && scoreOf(m.room, 1, 1) <= alone.score, `attempts: wordthief: a wrong word left out of the log is still in it (${kept} refused, ${scoreOf(m.room, 1, 1)}; ${both.score}, and ${alone.score} without)`);
+    }
+  });
+
+  await section("deal", async () => {
+    const { createClient } = await import("@supabase/supabase-js");
+    const { INTRO_WAIT_MS } = await import("../src/lib/duel/types");
+    const device = (who: string) => createClient(process.env["SUPABASE_URL"]!, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${userToken(who)}` } } });
+    const readable = async (who: string, room: string) =>
+      ((await device(who).from("duel_round_puzzles").select("round_number, puzzle").eq("duel_id", room).order("round_number")).data ?? []) as { round_number: number; puzzle: PuzzleData }[];
+    const intro = async (types: readonly PuzzleType[], old = false) => {
+      const [a, b] = [player(), player()];
+      const m = await pair(a, b);
+      setGames(m.room, types, old);
+      const p = await until(m.room, [a, b], (x) => x.phase === "intro" && x.round === 1);
+      if (p.phase !== "intro") throw new Error(`no intro (${JSON.stringify(p)})`);
+      q(`UPDATE public.duels SET phase_started_at = now() WHERE id = '${m.room}'`);
+      return { ...m, a, b };
+    };
+    const m = await intro(["pairmatch", "spotdiff", "maze"]);
+    const early = await readable(m.a, m.room);
+    check(early.length === 0, `deal: nothing of the board can be read while the intro waits for Ready (${early.length} rounds)`);
+    const { data: briefs } = await device(m.a).from("duel_round_briefs" as never).select("brief").eq("duel_id", m.room);
+    const brief = ((briefs ?? []) as { brief: Record<string, unknown> }[])[0]?.brief ?? {};
+    check(brief["type"] === "pairmatch" && !("cards" in brief), `deal: the intro is told which game it is and none of its cards (${Object.keys(brief).join()})`);
+    // Both ready: the 3-2-1 begins, and the board is there for it.
+    for (const who of [m.a, m.b]) await call(duel.readyUpFn, { roomId: m.room, roundNumber: 1 }, userToken(who));
+    const counted = await readable(m.a, m.room);
+    check(phaseOf(m.room).phase === "intro" && counted.length === 1 && "cards" in counted[0]!.puzzle, `deal: the board is out for the whole of the 3-2-1 (${phaseOf(m.room).phase}, ${counted.length})`);
+    check((await readable(player(), m.room)).length === 0, "deal: a player outside the match still reads nothing");
+    // Nobody presses Ready: the countdown begins by itself, and so does the board.
+    const slow = await intro(["spotdiff", "maze", "tower"]);
+    q(`UPDATE public.duels SET phase_started_at = now() - interval '${INTRO_WAIT_MS - 1_500} milliseconds' WHERE id = '${slow.room}'`);
+    const before = (await readable(slow.a, slow.room)).length;
+    q(`UPDATE public.duels SET phase_started_at = now() - interval '${INTRO_WAIT_MS + 20} milliseconds' WHERE id = '${slow.room}'`);
+    check(before === 0 && (await readable(slow.a, slow.room)).length === 1, "deal: with nobody ready it is out when the count starts by itself");
+    // A phone builds these from the intro on.
+    const built = await intro(["swing", "maze", "tower"]);
+    check((await readable(built.a, built.room)).length === 1, "deal: a course the phone builds in the intro is there from its start");
+    const older = await intro(["pairmatch", "maze", "tower"], true);
+    check((await readable(older.a, older.room)).length === 1, "deal: a match dealt before the rule reads its round from the intro, as it did");
+
+    // Every game's intro says the same from its brief as from its deal, and the brief carries none of the deal.
+    const { isPlayable } = await import("../src/lib/duel/catalogue");
+    const { GAME_DISPLAY_NAMES } = await import("../src/lib/duel/gameNames");
+    const { buildRoomPuzzles } = await import("../src/lib/duel/generate.server");
+    const { splitPuzzle } = await import("../src/lib/duel/secrets");
+    const { loadGameDef } = await import("../src/lib/duel/gameLoader");
+    const { levelOfPuzzle, puzzleLevel } = await import("../src/lib/levels/levels");
+    const types = (Object.keys(GAME_DISPLAY_NAMES) as PuzzleType[]).filter(isPlayable);
+    const pubs = types.map((t) => splitPuzzle(buildRoomPuzzles({ seed: 7, roundOrder: [t], recent: [], recentBankKeys: new Set() }).puzzles[0]!).pub);
+    const made = JSON.parse(q(`SELECT jsonb_agg(public.round_brief(e) ORDER BY i) FROM jsonb_array_elements($j$${JSON.stringify(pubs)}$j$::jsonb) WITH ORDINALITY AS x(e, i)`)) as PuzzleData[];
+    const wrong: string[] = [];
+    for (const [i, type] of types.entries()) {
+      const def = (await loadGameDef(type)) as { introLine?: (p: PuzzleData) => string | null } | null;
+      const says = (p: PuzzleData) => {
+        try {
+          return JSON.stringify([def?.introLine?.(p) ?? null, puzzleTimeLimitMs(p), puzzleLevel(p), levelOfPuzzle(p), (p as { descending?: boolean }).descending ?? null]);
+        } catch (err) {
+          return `threw ${String(err)}`;
+        }
+      };
+      if (says(made[i]!) !== says(pubs[i]!)) wrong.push(`${type}: ${says(made[i]!)} v ${says(pubs[i]!)}`);
+      if ("seed" in made[i]! || JSON.stringify(made[i]).length > 420) wrong.push(`${type}: its brief is ${JSON.stringify(made[i]).slice(0, 200)}`);
+    }
+    check(wrong.length === 0 && types.length > 90, `deal: all ${types.length} games' intros read the same from a brief with no deal in it (${wrong.slice(0, 4).join(" | ")})`);
+  });
+
+  await section("seen", async () => {
+    const { createClient } = await import("@supabase/supabase-js");
+    const { createDealtMatchRoom } = await import("../src/lib/rated/rated.server");
+    const { contentKey } = await import("../src/lib/duel/contentKey");
+    const { dealOne } = await import("../src/lib/duel/generate.server");
+    const { splitPuzzle } = await import("../src/lib/duel/secrets");
+    const { logicDec22Entry } = await import("../src/lib/duel/logicDec22/deal.server");
+    const admin = createClient(process.env["SUPABASE_URL"]!, SERVICE_KEY, { auth: { persistSession: false } }) as never;
+    const json = (v: unknown) => `$j$${JSON.stringify(v)}$j$::jsonb`;
+    let play = 0;
+    const practised = (who: string, puzzles: readonly PuzzleData[]) =>
+      q(`SET session_replication_role = replica;
+         INSERT INTO public.mm_practice_deals (play_id, user_id, game, puzzle, answer, score, ms_remaining, recorded_at)
+         SELECT ${(play += 1000)} + i, '${who}', e ->> 'type', e, '', 0, 0, now() - (i || ' minutes')::interval FROM jsonb_array_elements(${json(puzzles)}) WITH ORDINALITY x(e, i)`);
+    const heldOf = (room: string) => JSON.parse(q(`SELECT puzzles_public FROM public.duel_secrets WHERE duel_id = '${room}'`)) as PuzzleData[];
+    const match = async (...userIds: string[]) => heldOf((await createDealtMatchRoom(admin, { format: "bo5", choice: "puzzles", userIds, rated: true }, Date.now())).id);
+    const keys = (puzzles: readonly PuzzleData[]) => puzzles.map(contentKey).filter((k): k is string => k !== null);
+
+    // A mirror is the same board: Mosaic's and Box Six's whole banks, in every way they are shown.
+    const all = (type: PuzzleType) => {
+      const base = dealOne(type, { bankSeed: 1 });
+      const { size } = logicDec22Entry(base, "normal", 0);
+      return Array.from({ length: size }, (_, i) => logicDec22Entry(base, "normal", i).puzzle);
+    };
+    const mosaics = all("nonogram");
+    const pictures = new Set(mosaics.map((p) => (p as { picture?: string }).picture));
+    check(mosaics.length > pictures.size && new Set(keys(mosaics)).size === pictures.size, `seen: a mirrored Mosaic is the same picture (${mosaics.length} ways, ${pictures.size} pictures, ${new Set(keys(mosaics)).size} boards)`);
+
+    // Player A has practised 60 deals of each game drawn from a bank (Mosaic, the smallest, all but three pictures).
+    const banked = ["sudoku", "tents", "trail", "shikaku", "lightup", "bridges", "fillomino", "push", "rings", "laser", "flow", "blockparty", "unblock", "iceslide", "pipes", "wordsmith", "wordhunt", "letterwheel", "swapword", "strikeout", "codebreaker", "wordsearch", "safe"] as PuzzleType[];
+    const [a, b, c] = [player(), player(), player()];
+    const left = new Set([...pictures].slice(0, 3));
+    const known = [...banked.flatMap((t) => Array.from({ length: 60 }, (_, i) => dealOne(t, { bankSeed: 900 + i }))), ...mosaics.filter((p) => !left.has((p as { picture?: string }).picture))];
+    for (let i = 0; i < known.length; i += 300) practised(a, known.slice(i, i + 300));
+    const met = new Set(keys(known));
+    const dealt = [] as PuzzleData[];
+    for (let i = 0; i < 12; i++) dealt.push(...(await Promise.all([match(b, a), match(b, a), match(a, b), match(b, a)])).flat());
+    const again = dealt.filter((p) => met.has(contentKey(p) ?? ""));
+    const drawn = dealt.filter((p) => banked.includes(p.type) || p.type === "nonogram").length;
+    check(drawn > 30 && again.length === 0, `seen: of ${drawn} bank boards dealt to a player with 60 practice runs of each, whichever seat, none was one of them (${again.length}: ${[...new Set(again.map((p) => p.type))].join()})`);
+
+    // Every board of a bank met: the match is still dealt, on the one met longest ago.
+    const { seenContent, unseenRounds } = await import("../src/lib/rated/seenContent.server");
+    practised(c, mosaics);
+    const seen = await seenContent(admin, [c], ["nonogram"]);
+    const oldest = [...seen].sort((x, y) => y[1] - x[1])[0]![0];
+    const draws = Array.from({ length: 8 }, (_, i) => unseenRounds([mosaics[i]!], seen, 77 + i, (t, s) => dealOne(t, { bankSeed: s }))[0]!);
+    check(seen.size === pictures.size && draws.filter((p) => contentKey(p) === oldest).length >= 6, `seen: with every picture met, the one met longest ago comes back (${draws.map((p) => (p as { picture?: string }).picture).join()})`);
+
+    // Every mode counts: a room they sat in, Play again's game before it, and a Daily.
+    const d = player();
+    const room = await createDealtMatchRoom(admin, { format: "bo3", choice: "puzzles", userIds: [d, b], rated: true }, Date.now());
+    const [x, y] = [dealOne("maze", { bankSeed: 5 }), dealOne("tilegrid", { bankSeed: 6 })].map((p) => splitPuzzle(p).pub);
+    q(`UPDATE public.duel_secrets SET puzzles_public = ${json([dealOne("target", { bankSeed: 4 })].map((p) => splitPuzzle(p).pub))} WHERE duel_id = '${room.id}';
+       INSERT INTO public.duel_round_puzzles (duel_id, game_index, round_number, puzzle) VALUES ('${room.id}', 0, 1, ${json(x)});
+       SET session_replication_role = replica;
+       INSERT INTO public.async_rooms (id, kind, opens_at, closes_at, puzzles_public, room_key, round_count, round_order, seed)
+       VALUES ('00000000-0000-4000-9000-000000000077', 'daily_puzzle', now(), now() + interval '1 day', ${json([y])}, 'seen-test', 1, '["tilegrid"]', 6);
+       INSERT INTO public.async_attempts (room_id, user_id, display_name) VALUES ('00000000-0000-4000-9000-000000000077', '${d}', 'D')`);
+    const mine = await seenContent(admin, [d], ["maze", "tilegrid"]);
+    check(mine.has(contentKey(x as PuzzleData)!) && mine.has(contentKey(y as PuzzleData)!) && (await seenContent(admin, [c], ["maze", "tilegrid"])).size === 0, `seen: boards from rooms and the Daily count, and only for who played them (${mine.size})`);
+
+    // A recorded opponent: of two runs, a player is given the one on boards they have not met.
+    q("DELETE FROM public.mm_runs");
+    const runs = [await begin(["maze", "tower", "tower"]), await begin(["tilegrid", "spotdiff", "spotdiff"])];
+    for (const r of runs) {
+      for (const round of [1, 2, 3]) await playRound(r.room, round, [r.a, r.b], [[r.a, "", 60_000, 0], [r.b, "", 60_000, 0]]);
+      await settle(r, [r.a, r.b]);
+      q(`DELETE FROM public.mm_runs WHERE match_id = '${r.id}' AND owner_id <> '${r.b}'`);
+    }
+    check(q("SELECT count(*) FROM public.mm_runs") === "2", "seen: two recorded runs are waiting");
+    for (const [i, r] of runs.entries()) {
+      const me = player();
+      practised(me, JSON.parse(q(`SELECT puzzles_public FROM public.duels WHERE id = '${r.room}'`)) as PuzzleData[]);
+      await call(fns.ratedQueueJoinFn, { format: "bo3", choice: "mixed" }, userToken(me));
+      q(`UPDATE public.mm_queue SET joined_at = joined_at - interval '9 seconds' WHERE user_id = '${me}'`);
+      const met = await call(fns.ratedQueuePollFn, {}, userToken(me));
+      const first = met.state === "found" ? heldOf(met.match.roomId as string)[0]!.type : met.state;
+      check(first === (i === 0 ? "tilegrid" : "maze"), `seen: a player who has met one run's boards is given the other run (${first})`);
     }
   });
 }

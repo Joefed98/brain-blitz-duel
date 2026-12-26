@@ -5,7 +5,7 @@ import { setRoomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import { useArcadeScreenTickMs } from "@/lib/fx/useArcadeScreenTick";
 import { supabase } from "@/integrations/supabase/client";
 
-import { checkHostPresence, fetchDuelByCode, fetchPlayers, fetchReleasedRounds, fetchResults, heartbeat } from "./api";
+import { checkHostPresence, fetchDuelByCode, fetchPlayers, fetchReleasedRounds, fetchResults, fetchRoundBrief, heartbeat } from "./api";
 import { ownResultFrom, roomHandover } from "./roomHandover";
 import { calibrateServerClock, initServerClock, serverNow } from "./clock";
 import { roomReadOrder } from "./roomReadOrder";
@@ -13,12 +13,14 @@ import { roomTickMs } from "./roomTick";
 import { applyPlayerUpdate, noteSeen, withSeen, type SeenMap } from "./roomSeen";
 import { isSeat, hostKey, myKeyAmong, myPublicId, seatKey } from "./seatKey";
 import { ensureSession } from "./session";
-import { type DuelPlayerRow, type DuelRow, type PuzzleData, type RoundResultRow } from "./types";
+import { INTRO_WAIT_MS, type DuelPlayerRow, type DuelRow, type PuzzleData, type RoundResultRow } from "./types";
 
 export interface DuelState {
   loading: boolean;
   notFound: boolean;
   duel: DuelRow | null;
+  /** A match's round before its deal is out (fairRule.ts): enough for its intro, nothing of the board. Null otherwise. */
+  brief: PuzzleData | null;
   players: DuelPlayerRow[];
   results: RoundResultRow[];
   me: DuelPlayerRow | null;
@@ -305,6 +307,50 @@ export function useDuel(roomCode: string): DuelState {
     };
   }, [userId, duel?.status, duel?.current_round, duel?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A match's board lands at the 3-2-1 (fairRule.ts; 20261227110000_round_deal_at_countdown.sql): until then its intro reads
+  // the round's brief. The three seconds of the count cover the read, asked again every 400 ms until it is in.
+  const [briefed, setBriefed] = useState<{ key: string; value: PuzzleData | null }>({ key: "", value: null });
+  const roundKey = row ? `${gameKey(row)}:${row.current_round}` : "";
+  const waitingForDeal = !!row && needsReleased(row) && row.phase === "intro" && (released.key === gameKey(row) ? released.list.length : 0) < row.current_round;
+  const countdownAt = waitingForDeal && row.phase_started_at ? Date.parse(row.phase_started_at) + INTRO_WAIT_MS : null;
+  useEffect(() => {
+    const room = duelRef.current;
+    if (!waitingForDeal || !room || briefed.key === roundKey) return;
+    let cancelled = false;
+    let timer = 0;
+    // The intro (and its Ready) waits for it: a read that failed is asked again.
+    const ask = () =>
+      void fetchRoundBrief(room.id, room.current_round).then((value) => {
+        if (cancelled) return;
+        if (value) setBriefed({ key: roundKey, value });
+        else timer = window.setTimeout(ask, 1_000);
+      });
+    ask();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [waitingForDeal, roundKey, briefed.key]);
+  useEffect(() => {
+    if (countdownAt === null) return;
+    let timer = 0;
+    let stopped = false;
+    const ask = () => {
+      const room = duelRef.current;
+      if (stopped || !room) return;
+      void fetchReleasedRounds(room.id).then((list) => {
+        if (stopped) return;
+        noteReleased(room, list);
+        if (list.length < room.current_round) timer = window.setTimeout(ask, 400);
+      });
+    };
+    timer = window.setTimeout(ask, Math.max(0, countdownAt - serverNow()));
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [countdownAt, noteReleased]);
+
   // Re-measure the shared clock the moment the room starts playing, and again at every round, so a
   // device clock that moved since (lib/duel/clock.ts) never carries into a round's taps.
   useEffect(() => {
@@ -373,6 +419,7 @@ export function useDuel(roomCode: string): DuelState {
     loading,
     notFound,
     duel,
+    brief: briefed.key === roundKey ? briefed.value : null,
     players,
     results,
     me,

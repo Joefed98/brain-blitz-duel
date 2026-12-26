@@ -301,6 +301,13 @@ export async function readSeenDealOrigins(client: Db, userId: string): Promise<R
   return { data: new Set(ids.filter((id): id is string => typeof id === "string" && id.length > 0)), error };
 }
 
+/** The boards of these games the players have met in any mode, newest first (mm_seen_puzzles). */
+export async function readSeenPuzzles(client: Db, userIds: readonly string[], types: readonly string[]): Promise<Result<Json[]>> {
+  if (!userIds.length || !types.length) return { data: [], error: null };
+  const { data, error } = await client.rpc("mm_seen_puzzles", { p_users: [...userIds], p_types: [...types] });
+  return { data: data ?? [], error };
+}
+
 /** Which of these async rooms (Dailies) the player has an attempt in. */
 export async function readOwnAsyncRooms(client: Db, userId: string, roomIds: string[]): Promise<Result<Set<string>>> {
   if (!roomIds.length) return { data: new Set(), error: null };

@@ -1301,11 +1301,11 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
 
     // The same grade practice gives, timed by the server's receipt (roomGrade.server.ts).
     const { gradeRoomAnswer } = await import("./roomGrade.server");
+    const { gradeSeen } = await import("./roomGrade.server");
     // A match dealt with the fair-play rule (fairRule.ts): what was played in time, timed from the round's own start.
     const { fairAnswer, runStillOwesMs } = await import("./fairPlay.server");
     const fair = await fairAnswer(client, room, player.player_slot, data.roundNumber, puzzle, data, arrivedAt);
     const receivedAt = Date.now();
-    const { gradeSeen } = await import("./fairHistory.server");
     let grade = fair
       ? gradeSeen(puzzle, { ...fair, arrivedMs: fair.arrivedMs - fair.startMs }, fair.seen, fair.asked)
       : gradeRoomAnswer(puzzle, { phase: room.phase, phaseStartedAt: room.phase_started_at ?? room.round_started_at, nowMs: receivedAt }, data.answer, data.msRemaining, data.extra);

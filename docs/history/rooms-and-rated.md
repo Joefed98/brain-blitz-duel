@@ -781,3 +781,9 @@
   It reads only what phones already send, plus one packet flag, `o`: the sender's own stored result says the run ended early
   ("is out"). In 21 of the 108 games: the others fill the phone and would shrink. Off with one row of `public.app_switches`, no
   deploy. event-ticker-check, event-ticker-room-check, event-ticker-frames-check. No stamps; no stored round or result changes.
+- **Ranked fairness, `fairRev: 1`** (27 Dec 2026; the outside audit's eight shared findings; matches dealt after it only). Play
+  closes on the server's clock, runs must fit their time, match time is the fact that places a game, the phone's history and
+  guesses are held to what the server saw, a match's board is readable from the 3-2-1, and a match avoids boards its players
+  have met. Rules, limits and what is not closed: `docs/rated/fair-play.md`. Migrations `20261227100000_round_play_record.sql`,
+  `20261227110000_round_deal_at_countdown.sql`, `20261227120000_seen_puzzles.sql`. Checks: ranked-fairness-check,
+  fair-commits-check, fair-intro-check. Every room, Daily, challenge and match without the stamp is unchanged.

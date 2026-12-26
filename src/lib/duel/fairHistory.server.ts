@@ -20,7 +20,7 @@ import { LATE_PLAY_MS } from "./fairRule";
 import type { SubmitExtra } from "./grade";
 import { decodePairFlips } from "./pairmatch";
 import { decodePushLog } from "./push";
-import { gradeRoomAnswer, type RoomReceipt } from "./roomGrade.server";
+import type { RoomReceipt } from "./roomGrade.server";
 import { ROUND_TRIP_LOG_PREFIX } from "./roundTrip";
 import { decodeSlideMoves } from "./slide";
 import { TIMELINE_MARK, TIMELINE_MAX_ENTRIES, decodeTimeline, encodeTimeline, splitTimeline, type TimedDraft } from "./standard/timeline";
@@ -121,8 +121,12 @@ export interface SeenAnswer {
   arrivedMs: number;
 }
 
-/** The room's grade of an answer, its history and its finish held to the play the server saw (`commits`) and the attempts it was told about (`asked`). */
-export function gradeSeen(puzzle: PuzzleData, given: SeenAnswer, commits: readonly Commit[], asked: readonly Commit[] = []): ReturnType<typeof gradeRoomAnswer> {
+/**
+ * What to grade for an answer once its history and its finish are held to the play the server saw (`commits`) and the
+ * attempts it was told about (`asked`). `unseenFinish`: the board
+ * alone, to grade in its place when it finishes with nobody having seen it grow.
+ */
+export function heldToSeen(puzzle: PuzzleData, given: SeenAnswer, commits: readonly Commit[], asked: readonly Commit[] = []): { answer: string; msRemaining: number; unseenFinish: string | null } {
   const limitMs = puzzleTimeLimitMs(puzzle);
   const plain = splitTimeline(given.answer).body;
   const graded = gradedAttempts(puzzle, plain, byOrder(asked).map((c) => c.answer));
@@ -131,13 +135,11 @@ export function gradeSeen(puzzle: PuzzleData, given: SeenAnswer, commits: readon
   const body = splitTimeline(sent.answer).body;
   const claim = Number.isFinite(sent.msRemaining) ? sent.msRemaining : 0;
   const msRemaining = Math.max(0, Math.min(claim, Math.max(0, limitMs - sent.arrivedMs) + LATE_PLAY_MS, limitMs - leastPlayMs(puzzle, body)));
-  const gradeOf = (answer: string) => gradeRoomAnswer(puzzle, sent.receipt, answer, msRemaining, sent.extra);
+  const held = (answer: string, unseenFinish: string | null = null) => ({ answer, msRemaining, unseenFinish });
   const prefix = DATED_LOGS[puzzle.type];
-  if (prefix) return gradeOf(heldLog(sent.answer, prefix, [...commits, ...asked.map((c) => ({ ...c, answer: prefix + c.answer.replace(/,$/, "") }))], sent.arrivedMs, limitMs));
-  if (!sent.answer.includes(TIMELINE_MARK)) return gradeOf(sent.answer);
+  if (prefix) return held(heldLog(sent.answer, prefix, [...commits, ...asked.map((c) => ({ ...c, answer: prefix + c.answer.replace(/,$/, "") }))], sent.arrivedMs, limitMs));
+  if (!sent.answer.includes(TIMELINE_MARK)) return held(sent.answer);
   const history = heldDrafts(sent.answer, commits, sent.arrivedMs, limitMs);
-  if (!history) return gradeOf(sent.answer);
-  const grade = gradeOf(body + encodeTimeline(history.drafts));
-  if (!BOARDS.has(puzzle.type) || !grade.graded.isCorrect || history.grew) return grade;
-  return gradeOf(body);
+  if (!history) return held(sent.answer);
+  return held(body + encodeTimeline(history.drafts), BOARDS.has(puzzle.type) && !history.grew ? body : null);
 }

@@ -9,6 +9,7 @@ import {
   readRoomById,
   readRoomByCode,
   readReleasedRounds,
+  readRoundBrief,
   readRoomPlayers,
   readRoomResultRows,
 } from "@/lib/data/roomReads";
@@ -95,6 +96,16 @@ export async function fetchReleasedRounds(duelId: string): Promise<PuzzleData[]>
     return out;
   } catch {
     return [];
+  }
+}
+
+/** What a match's intro may say about its round before the deal is out (fairRule.ts); null for every other room. */
+export async function fetchRoundBrief(duelId: string, round: number): Promise<PuzzleData | null> {
+  try {
+    const { data } = await supabaseRead((signal) => readRoundBrief(supabase, duelId, round, signal));
+    return data?.brief && typeof data.brief === "object" ? (data.brief as PuzzleData) : null;
+  } catch {
+    return null;
   }
 }
 

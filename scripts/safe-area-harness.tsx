@@ -196,6 +196,8 @@ function useDuel() {
     loading: false,
     notFound: false,
     duel: room.duel,
+    // A match's round before its board is out (useDuel's `brief`, fairRule.ts); absent: none, as every other room.
+    brief: (room as unknown as { brief?: never }).brief ?? null,
     players: room.players,
     results: room.results,
     me,
