@@ -35,36 +35,51 @@ revisions keep their own world in reveals and replays.
 | High Rise | 390x735 | 375x591 → 314x591 | 390x624 → 331x624 | 390x768 → 390x735 | 414x772 → 410x772 | 430x856 → 430x810 | 1280x724 → 384x724 | 1.000x | 60px | 0px | 33px | 0px | - |
 | Spacewalk | 390x727 | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | 1.000x | 60px | 0px | 41px | 0px | - |
 | Junction | 390x620 | 375x591 → 372x591 | 390x624 → 390x620 | 390x768 → 390x620 | 414x772 → 414x658 | 430x856 → 430x684 | 1280x724 → 455x724 | 1.000x | 60px | 0px | 148px | 0px | - |
-| Rainbow Bridge | 390x674 | 375x535 → 310x535 | 390x568 → 329x568 | 390x712 → 390x674 | 414x716 → 414x715 | 430x800 → 430x743 | 1280x668 → 387x668 | 1.000x | 60px | 0px | 38px | 0px | Rainbow Bridge's Undo / Reset / Release / Drop again (48px): 16px |
+| Rainbow Bridge | 390x730 | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | 1.000x | 60px | 0px | 38px | 0px | - |
 | Slice | 430x805 | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | 0.907x | 60px | 0px | 38px | 0px | - |
-| Swish | 430x792 | 375x519 → 282x519 | 390x552 → 300x552 | 390x696 → 378x696 | 414x700 → 380x700 | 430x784 → 426x784 | 1280x652 → 354x652 | 0.879x | 60px | 0px | 0px | 12px | Swish's cancel strip (72px): 16px |
-| Flightpath | 390x800 | 375x591 → 288x591 | 390x624 → 304x624 | 390x768 → 374x768 | 414x772 → 376x772 | 430x856 → 417x856 | 1280x724 → 353x724 | 0.960x | 60px | 0px | 0px | 16px | - |
-| Coral Pop | 390x730 | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | 1.000x | 60px | 0px | 38px | 0px | - |
+| Swish | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
+| Flightpath | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
+| Coral Pop | 344x646 | 375x591 → 315x591 | 390x624 → 332x624 | 390x768 → 390x732 | 414x772 → 411x772 | 430x856 → 430x808 | 1280x724 → 386x724 | 1.134x | 60px | 0px | 36px | 0px | - |
 | Roofbound | 390x730 | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | 1.000x | 60px | 0px | 38px | 0px | - |
-| Grappler | 450x844 | 375x591 → 315x591 | 390x624 → 333x624 | 390x768 → 390x731 | 414x772 → 412x772 | 430x856 → 430x806 | 1280x724 → 386x724 | 0.867x | 60px | 0px | 37px | 0px | - |
+| Grappler | 480x844 | 375x591 → 336x591 | 390x624 → 355x624 | 390x768 → 390x686 | 414x772 → 414x728 | 430x856 → 430x756 | 1280x724 → 412x724 | 0.813x | 60px | 0px | 82px | 0px | - |
 | Scrumper | 360x672 | 375x567 → 304x567 | 390x600 → 321x600 | 390x744 → 390x728 | 414x748 → 401x748 | 430x832 → 430x803 | 1280x700 → 375x700 | 1.083x | 84px | 8px | 8px | 0px | - |
 | Tilt | 440x820 | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x801 | 1280x724 → 388x724 | 0.886x | 60px | 21px | 21px | 0px | - |
 | Ball Tracker | 700x1400 | 375x555 → 278x555 | 390x588 → 294x588 | 390x732 → 366x732 | 414x736 → 368x736 | 430x820 → 410x820 | 1280x688 → 344x688 | 0.523x | 96px | 0px | -0px | 24px | - |
-| Gemstone | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 24px | 24px | 0px | - |
-| Pinball | 390x820 | 375x591 → 281x591 | 390x624 → 297x624 | 390x768 → 365x768 | 414x772 → 367x772 | 430x856 → 407x856 | 1280x724 → 344x724 | 0.937x | 60px | 0px | 0px | 25px | - |
-| Mahjong Solitaire | 356x608 | 375x591 → 346x591 | 390x624 → 365x624 | 390x768 → 390x666 | 414x772 → 414x707 | 430x856 → 430x734 | 1280x724 → 424x724 | 1.096x | 60px | 0px | 102px | 0px | - |
-| Home Run | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
-| Top Bins | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
+| Gemstone | 390x760 | 375x591 → 303x591 | 390x624 → 320x624 | 390x768 → 390x760 | 414x772 → 396x772 | 430x856 → 430x838 | 1280x724 → 372x724 | 1.000x | 60px | 4px | 4px | 0px | - |
+| Pinball | 390x776 | 375x591 → 297x591 | 390x624 → 314x624 | 390x768 → 386x768 | 414x772 → 388x772 | 430x856 → 430x856 | 1280x724 → 364x724 | 0.990x | 60px | 0px | 0px | 4px | - |
+| Mahjong Solitaire | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
+| Home Run | 390x656 | 375x591 → 351x591 | 390x624 → 371x624 | 390x768 → 390x656 | 414x772 → 414x696 | 430x856 → 430x723 | 1280x724 → 430x724 | 1.000x | 60px | 0px | 112px | 0px | - |
+| Top Bins | 390x682 | 375x591 → 338x591 | 390x624 → 357x624 | 390x768 → 390x682 | 414x772 → 414x724 | 430x856 → 430x752 | 1280x724 → 414x724 | 1.000x | 60px | 0px | 86px | 0px | - |
 | Apex | 390x727 | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | 1.000x | 60px | 0px | 41px | 0px | - |
-| Free Cell | 414x772 | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | 0.942x | 60px | 0px | 41px | 0px | - |
-| Summit | 414x772 | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | 0.942x | 60px | 0px | 41px | 0px | - |
+| Free Cell | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
+| Summit | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
 | Full House | 414x772 | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | 0.942x | 60px | 0px | 41px | 0px | - |
-| Five Hands | 414x772 | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | 0.942x | 60px | 0px | 41px | 0px | - |
+| Five Hands | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
 | Moon Climb | 390x730 | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | 1.000x | 60px | 0px | 38px | 0px | - |
 | Iron Wall | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
+| The Reactor | 390x660 | 375x591 → 349x591 | 390x624 → 369x624 | 390x768 → 390x660 | 414x772 → 414x701 | 430x856 → 430x728 | 1280x724 → 428x724 | 1.000x | 60px | 0px | 108px | 0px | - |
 | Thirteen | 414x772 | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | 0.942x | 60px | 0px | 41px | 0px | - |
 | Golf Solitaire | 414x772 | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | 0.942x | 60px | 0px | 41px | 0px | - |
+| Rummy Rush | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
+| Night Shift | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
 | Muggins | 414x772 | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | 0.942x | 60px | 0px | 41px | 0px | - |
 | Crazy Golf | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
 | Cue Ball | 390x740 | 375x591 → 311x591 | 390x624 → 329x624 | 390x768 → 390x740 | 414x772 → 407x772 | 430x856 → 430x816 | 1280x724 → 382x724 | 1.000x | 60px | 0px | 28px | 0px | - |
-| Curl Champ | 390x640 | 375x591 → 360x591 | 390x624 → 380x624 | 390x768 → 390x640 | 414x772 → 414x679 | 430x856 → 430x706 | 1280x724 → 441x724 | 1.000x | 60px | 0px | 128px | 0px | - |
-| Blockzone | 414x744 | 375x591 → 329x591 | 390x624 → 347x624 | 390x768 → 390x701 | 414x772 → 414x744 | 430x856 → 430x773 | 1280x724 → 403x724 | 0.942x | 60px | 0px | 67px | 0px | - |
-| Ringer | 414x800 | 375x591 → 306x591 | 390x624 → 323x624 | 390x768 → 390x754 | 414x772 → 400x772 | 430x856 → 430x831 | 1280x724 → 375x724 | 0.942x | 60px | 0px | 14px | 0px | - |
+| Curl Champ | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
+| Blockzone | 390x790 | 375x591 → 292x591 | 390x624 → 308x624 | 390x768 → 379x768 | 414x772 → 381x772 | 430x856 → 423x856 | 1280x724 → 357x724 | 0.972x | 60px | 0px | 0px | 11px | - |
+| Ringer | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
+| Downhill | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
+| Slipstream | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
+| The Storm | 390x780 | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | 0.985x | 60px | 0px | 0px | 6px | - |
+| Charge & Bank | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
+| Circuit Duel | 384x640 | 375x591 → 355x591 | 390x624 → 374x624 | 390x768 → 390x650 | 414x772 → 414x690 | 430x856 → 430x717 | 1280x724 → 434x724 | 1.016x | 60px | 0px | 118px | 0px | - |
+| Puck Rush | 390x730 | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | 1.000x | 60px | 0px | 38px | 0px | - |
+| Vertigo | 390x730 | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | 1.000x | 60px | 0px | 38px | 0px | - |
+| Swerve | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
+| Gold Rush | 390x610 | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | 1.000x | 60px | 0px | 158px | 0px | - |
+| Touchdown | 390x610 | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | 1.000x | 60px | 0px | 158px | 0px | - |
+| The Divide | 496x832 | 375x591 → 352x591 | 390x624 → 372x624 | 390x768 → 390x654 | 414x772 → 414x694 | 430x856 → 430x721 | 1280x724 → 432x724 | 0.786x | 60px | 0px | 114px | 0px | - |
+| Outpost | 359x471 | 375x591 → 375x492 | 390x624 → 390x512 | 390x768 → 390x512 | 414x772 → 414x543 | 430x856 → 430x564 | 1280x724 → 552x724 | 1.086x | 60px | 0px | 256px | 0px | - |
 | Letterfall | 390x700 | 375x591 → 329x591 | 390x624 → 348x624 | 390x768 → 390x700 | 414x772 → 414x743 | 430x856 → 430x772 | 1280x724 → 403x724 | 1.000x | 60px | 0px | 68px | 0px | - |
 | Tenfall | 360x520 | 375x535 → 370x535 | 390x568 → 390x563 | 390x712 → 390x563 | 414x716 → 414x598 | 430x800 → 430x621 | 1280x668 → 462x668 | 1.083x | 116px | 0px | 149px | 0px | - |
 | Bonk | square | 375x491 → 375x375 | 390x524 → 390x390 | 390x668 → 390x390 | 414x672 → 414x414 | 430x756 → 430x430 | 1280x624 → 624x624 | 390.000x | 159.6px | 139px | 139px | 0px | - |
@@ -96,38 +111,51 @@ stars, walkers, lava, reactions) that holds still under reduced motion or reduce
 | Orbit | 375x591 → 309x591 | 390x624 → 326x624 | 390x768 → 390x747 | 414x772 → 403x772 | 430x856 → 430x824 | 1280x724 → 378x724 | black space with light stars (SET CHECKPOINT in the world's reserved top-right corner) |
 | High Rise | 375x591 → 314x591 | 390x624 → 331x624 | 390x768 → 390x735 | 414x772 → 410x772 | 430x856 → 430x810 | 1280x724 → 384x724 | a dark road under the tower's base block, softly lit by street lamps |
 | Spacewalk | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | the start pavement runs on between grass verges to a grass strip, two or three people strolling along it (none under reduced motion) |
-| Rainbow Bridge | 375x535 → 310x535 | 390x568 → 329x568 | 390x712 → 390x674 | 414x716 → 414x715 | 430x800 → 430x743 | 1280x668 → 387x668 | grass and hillside below the ground (sky, hills and ground beside the world) |
+| Rainbow Bridge | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | grass and hillside below the ground (sky, hills and ground beside the world) |
 | Slice | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | a faded marble worktop under the chopping board |
-| Swish | 375x519 → 282x519 | 390x552 → 300x552 | 390x696 → 378x696 | 414x700 → 380x700 | 430x784 → 426x784 | 1280x652 → 354x652 | the counter's front, a kick board and the fairground floor (sky and counter beside the world) |
-| Flightpath | 375x591 → 288x591 | 390x624 → 304x624 | 390x768 → 374x768 | 414x772 → 376x772 | 430x856 → 417x856 | 1280x724 → 353x724 | the counter's front, a kick board and the fairground floor |
-| Coral Pop | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | the deep water settles onto soft sand |
+| Swish | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | the counter's front, a kick board and the fairground floor (sky and counter beside the world) |
+| Flightpath | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | the counter's front, a kick board and the fairground floor |
+| Coral Pop | 375x591 → 315x591 | 390x624 → 332x624 | 390x768 → 390x732 | 414x772 → 411x772 | 430x856 → 430x808 | 1280x724 → 386x724 | the deep water settles onto soft sand |
 | Roofbound | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | deep rock below the floor's rock, faint lava streaks drifting and bubbling (still under reduced motion) |
-| Grappler | 375x591 → 315x591 | 390x624 → 333x624 | 390x768 → 390x731 | 414x772 → 412x772 | 430x856 → 430x806 | 1280x724 → 386x724 | more lava under the cavern's lava, then dark rock |
+| Grappler | 375x591 → 336x591 | 390x624 → 355x624 | 390x768 → 390x686 | 414x772 → 414x728 | 430x856 → 430x756 | 1280x724 → 412x724 | more lava under the cavern's lava, then dark rock |
 | Scrumper | 375x567 → 304x567 | 390x600 → 321x600 | 390x744 → 390x728 | 414x748 → 401x748 | 430x832 → 430x803 | 1280x700 → 375x700 | the orchard grass runs on below, a deeper green (world centred) |
-| Tilt | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x801 | 1280x724 → 388x724 | the board's oak runs on to the screen's edges, settling darker (no rim) |
+| Tilt | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x801 | 1280x724 → 388x724 | the walnut bench under the table runs on to the screen's edges, darker away from the pad's light (older stamps: the board's wood) |
 | Ball Tracker | 375x555 → 278x555 | 390x588 → 294x588 | 390x732 → 366x732 | 414x736 → 368x736 | 430x820 → 410x820 | 1280x688 → 344x688 | the wooden board runs on across the sides and to the bottom |
-| Gemstone | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the sparkly purple velvet over the whole screen, behind the header too (world centred) |
-| Pinball | 375x591 → 281x591 | 390x624 → 297x624 | 390x768 → 365x768 | 414x772 → 367x772 | 430x856 → 407x856 | 1280x724 → 344x724 | the dark table, five retro lamps lit by the table's good moments (world centred) |
-| Home Run | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the park's bands carried out to the sides (sky, stands, wall, grass, dirt), each a shade darker, the plate's dirt settling darker below |
-| Top Bins | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the stands' dark carried out above the horizon, the grass below, settling darker under the world |
+| Gemstone | 375x591 → 303x591 | 390x624 → 320x624 | 390x768 → 390x760 | 414x772 → 396x772 | 430x856 → 430x838 | 1280x724 → 372x724 | the sparkly purple velvet over the whole screen, behind the header too (world centred) |
+| Pinball | 375x591 → 297x591 | 390x624 → 314x624 | 390x768 → 386x768 | 414x772 → 388x772 | 430x856 → 430x856 | 1280x724 → 364x724 | the dark table, five retro lamps lit by the table's good moments (world centred) |
+| Home Run | 375x591 → 351x591 | 390x624 → 371x624 | 390x768 → 390x656 | 414x772 → 414x696 | 430x856 → 430x723 | 1280x724 → 430x724 | the park's bands carried out to the sides (sky, stands, wall, grass, dirt), each a shade darker, the plate's dirt settling darker below |
+| Top Bins | 375x591 → 338x591 | 390x624 → 357x624 | 390x768 → 390x682 | 414x772 → 414x724 | 430x856 → 430x752 | 1280x724 → 414x724 | the stands' dark carried out above the horizon, the grass below, settling darker under the world |
 | Apex | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | the sky above, grass at the sides, dark tarmac below |
 | Crazy Golf | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | more of the night terrace, darker towards the edges |
 | Cue Ball | 375x591 → 311x591 | 390x624 → 329x624 | 390x768 → 390x740 | 414x772 → 407x772 | 430x856 → 430x816 | 1280x724 → 382x724 | the room round the table: a dark floor under the lamps' spill |
-| Curl Champ | 375x591 → 360x591 | 390x624 → 380x624 | 390x768 → 390x640 | 414x772 → 414x679 | 430x856 → 430x706 | 1280x724 → 441x724 | the arena's dark above, the sheet's floor below and to the sides |
+| Curl Champ | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the arena's dark above, the sheet's floor below and to the sides |
 | Mixed Signals | 375x531 → 319x531 | 390x564 → 338x564 | 390x708 → 390x650 | 414x712 → 414x690 | 430x796 → 430x717 | 1280x664 → 398x664 | the night board runs on under the arrows: its faint dot grid, lifting from the board's black to a soft indigo glow |
 | Minefield | - | the faint hexagon background runs on beside and below the framed board, easing darker to the screen's bottom |
-| Mahjong Solitaire | 375x591 → 346x591 | 390x624 → 365x624 | 390x768 → 390x666 | 414x772 → 414x707 | 430x856 → 430x734 | 1280x724 → 424x724 | the dark wooden table runs on beside and below the jade mat, its grain unbroken, settling darker |
-| Free Cell | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom |
-| Summit | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom |
+| Mahjong Solitaire | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | the dark wooden table runs on beside and below the jade mat, its grain unbroken, settling darker |
+| Free Cell | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom |
+| Summit | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom |
 | Full House | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom |
-| Five Hands | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom |
+| Five Hands | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom |
 | Thirteen | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom |
 | Golf Solitaire | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom |
+| Rummy Rush | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom |
 | Muggins | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x802 | 1280x724 → 388x724 | the baize's darker green runs on beside and below the world, settling darker towards the screen's bottom |
-| Blockzone | 375x591 → 329x591 | 390x624 → 347x624 | 390x768 → 390x701 | 414x772 → 414x744 | 430x856 → 430x773 | 1280x724 → 403x724 | the cabinet's dark navy glow runs on above, beside and below the well, settling to black |
-| Ringer | 375x591 → 306x591 | 390x624 → 323x624 | 390x768 → 390x754 | 414x772 → 400x772 | 430x856 → 430x831 | 1280x724 → 375x724 | the funfair alley's maroon walls run on beside the lane and the awning's fascia above, settling darker below |
+| Blockzone | 375x591 → 292x591 | 390x624 → 308x624 | 390x768 → 379x768 | 414x772 → 381x772 | 430x856 → 423x856 | 1280x724 → 357x724 | the cabinet's dark navy glow runs on above, beside and below the well, settling to black |
+| Ringer | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | the funfair alley's maroon walls run on beside the lane and the awning's fascia above, settling darker below |
 | Moon Climb | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | the temple wall's stone runs on beside the world and a dusk band below it, settling darker towards the screen's bottom |
 | Iron Wall | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the dusk sky, the field and the stone wall carried out to the sides, the wall settling darker below |
+| Downhill | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the piste's snow, its fences and the mountain beyond run on below and beside the world; with 3D on, the 3D frame's own edge carried out |
+| Slipstream | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the velodrome's hall, banked boards and riders run on beside and below the world; with 3D on, the 3D frame's own edge carried out |
+| Landing Lights | - | the night field runs on past the airfield |
+| Puck Rush | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | the arena floor runs on below the table |
+| Vertigo | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | the dusk sky and the sea of cloud run on past the course |
+| Gold Rush | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | the bedrock and the night run on past the cave |
+| Touchdown | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | the world fills its slot; the ground's strata run on under the controls |
+| The Divide | 375x591 → 352x591 | 390x624 → 372x624 | 390x768 → 390x654 | 414x772 → 414x694 | 430x856 → 430x721 | 1280x724 → 432x724 | the board's night and ghost circuitry run on past its frame |
+| The Storm | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | its own scene, painted past the world (stormScene) |
+| Charge & Bank | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | its own scene, painted past the world (chargeBankScene) |
+| Circuit Duel | 375x591 → 355x591 | 390x624 → 374x624 | 390x768 → 390x650 | 414x772 → 414x690 | 430x856 → 430x717 | 1280x724 → 434x724 | its own scene, painted past the world (circuitScene) |
+| Outpost | 375x591 → 375x492 | 390x624 → 390x512 | 390x768 → 390x512 | 414x772 → 414x543 | 430x856 → 430x564 | 1280x724 → 552x724 | the valley's meadow runs on to the foot of the screen; on a computer the river and the roads run on to its sides |
 
 ## iPhone 11 home-screen app, before and after the 15 Oct 2026 fix
 
@@ -152,36 +180,51 @@ than half hidden; Hover's world is cut the same way, its disc at the top).
 | High Rise | 414x724 → 384x724, 64px | 414x772 → 410x772, 16px | world 32px |
 | Spacewalk | 414x724 → 388x724, 64px | 414x772 → 414x772, 16px | world 32px |
 | Junction | 414x724 → 414x658, 64px | 414x772 → 414x658, 16px | world none |
-| Rainbow Bridge | 414x668 → 387x668, 64px | 414x716 → 414x715, 16px | world none, Rainbow Bridge's Undo / Reset / Release / Drop again (48px) 32px |
+| Rainbow Bridge | 414x724 → 387x724, 64px | 414x772 → 412x772, 16px | world 32px |
 | Slice | 414x724 → 387x724, 64px | 414x772 → 412x772, 16px | world 32px |
-| Swish | 414x652 → 354x652, 64px | 414x700 → 380x700, 16px | world none, Swish's cancel strip (72px) 32px |
-| Flightpath | 414x724 → 353x724, 64px | 414x772 → 376x772, 16px | world 32px |
-| Coral Pop | 414x724 → 387x724, 64px | 414x772 → 412x772, 16px | world 32px |
+| Swish | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
+| Flightpath | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
+| Coral Pop | 414x724 → 386x724, 64px | 414x772 → 411x772, 16px | world 32px |
 | Roofbound | 414x724 → 387x724, 64px | 414x772 → 412x772, 16px | world 32px |
-| Grappler | 414x724 → 386x724, 64px | 414x772 → 412x772, 16px | world 32px |
+| Grappler | 414x724 → 412x724, 64px | 414x772 → 414x728, 16px | world none |
 | Scrumper | 414x700 → 375x700, 64px | 414x748 → 401x748, 16px | world 32px |
 | Tilt | 414x724 → 388x724, 64px | 414x772 → 414x772, 16px | world 32px |
 | Ball Tracker | 414x688 → 344x688, 64px | 414x736 → 368x736, 16px | world 32px |
-| Gemstone | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
-| Pinball | 414x724 → 344x724, 64px | 414x772 → 367x772, 16px | world 32px |
-| Mahjong Solitaire | 414x724 → 414x707, 64px | 414x772 → 414x707, 16px | world none |
-| Home Run | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
-| Top Bins | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
+| Gemstone | 414x724 → 372x724, 64px | 414x772 → 396x772, 16px | world 32px |
+| Pinball | 414x724 → 364x724, 64px | 414x772 → 388x772, 16px | world 32px |
+| Mahjong Solitaire | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
+| Home Run | 414x724 → 414x696, 64px | 414x772 → 414x696, 16px | world none |
+| Top Bins | 414x724 → 414x724, 64px | 414x772 → 414x724, 16px | world none |
 | Apex | 414x724 → 388x724, 64px | 414x772 → 414x772, 16px | world 32px |
-| Free Cell | 414x724 → 388x724, 64px | 414x772 → 414x772, 16px | world 32px |
-| Summit | 414x724 → 388x724, 64px | 414x772 → 414x772, 16px | world 32px |
+| Free Cell | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
+| Summit | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
 | Full House | 414x724 → 388x724, 64px | 414x772 → 414x772, 16px | world 32px |
-| Five Hands | 414x724 → 388x724, 64px | 414x772 → 414x772, 16px | world 32px |
+| Five Hands | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
 | Moon Climb | 414x724 → 387x724, 64px | 414x772 → 412x772, 16px | world 32px |
 | Iron Wall | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
+| The Reactor | 414x724 → 414x701, 64px | 414x772 → 414x701, 16px | world none |
 | Thirteen | 414x724 → 388x724, 64px | 414x772 → 414x772, 16px | world 32px |
 | Golf Solitaire | 414x724 → 388x724, 64px | 414x772 → 414x772, 16px | world 32px |
+| Rummy Rush | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
+| Night Shift | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
 | Muggins | 414x724 → 388x724, 64px | 414x772 → 414x772, 16px | world 32px |
 | Crazy Golf | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
 | Cue Ball | 414x724 → 382x724, 64px | 414x772 → 407x772, 16px | world 32px |
-| Curl Champ | 414x724 → 414x679, 64px | 414x772 → 414x679, 16px | world none |
-| Blockzone | 414x724 → 403x724, 64px | 414x772 → 414x744, 16px | world 4px |
-| Ringer | 414x724 → 375x724, 64px | 414x772 → 400x772, 16px | world 32px |
+| Curl Champ | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
+| Blockzone | 414x724 → 357x724, 64px | 414x772 → 381x772, 16px | world 32px |
+| Ringer | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
+| Downhill | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
+| Slipstream | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
+| The Storm | 414x724 → 362x724, 64px | 414x772 → 386x772, 16px | world 32px |
+| Charge & Bank | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
+| Circuit Duel | 414x724 → 414x690, 64px | 414x772 → 414x690, 16px | world none |
+| Puck Rush | 414x724 → 387x724, 64px | 414x772 → 412x772, 16px | world 32px |
+| Vertigo | 414x724 → 387x724, 64px | 414x772 → 412x772, 16px | world 32px |
+| Swerve | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
+| Gold Rush | 414x724 → 414x648, 64px | 414x772 → 414x648, 16px | world none |
+| Touchdown | 414x724 → 414x648, 64px | 414x772 → 414x648, 16px | world none |
+| The Divide | 414x724 → 414x694, 64px | 414x772 → 414x694, 16px | world none |
+| Outpost | 414x724 → 414x543, 64px | 414x772 → 414x543, 16px | world none |
 | Letterfall | 414x724 → 403x724, 64px | 414x772 → 414x743, 16px | world 3px |
 | Tenfall | 414x668 → 414x598, 64px | 414x716 → 414x598, 16px | world none |
 | Bonk | 414x624 → 414x414, 64px | 414x672 → 414x414, 16px | world none |
@@ -206,33 +249,48 @@ bottom; the spare space was the game's arena fill or the page colour. Same arith
 | High Rise | 367x543 → 288x543 | 382x576 → 306x576 | 382x720 → 382x720 | 422x808 → 422x795 | 1272x676 → 359x676 |
 | Spacewalk | 367x543 → 291x543 | 382x576 → 309x576 | 382x720 → 382x712 | 422x808 → 422x787 | 1272x676 → 363x676 |
 | Junction | 367x543 → 342x543 | 382x576 → 362x576 | 382x720 → 382x607 | 422x808 → 422x671 | 1272x676 → 425x676 |
-| Rainbow Bridge | 367x483 → 279x483 | 382x516 → 299x516 | 382x660 → 382x660 | 422x748 → 422x729 | 1272x616 → 356x616 |
+| Rainbow Bridge | 367x483 → 258x483 | 382x516 → 276x516 | 382x660 → 353x660 | 422x748 → 400x748 | 1272x616 → 329x616 |
 | Slice | 367x543 → 290x543 | 382x576 → 308x576 | 382x720 → 382x715 | 422x808 → 422x790 | 1272x676 → 361x676 |
-| Swish | 367x471 → 256x471 | 382x504 → 274x504 | 382x648 → 352x648 | 422x736 → 400x736 | 1272x604 → 328x604 |
-| Flightpath | 367x543 → 265x543 | 382x576 → 281x576 | 382x720 → 351x720 | 422x808 → 394x808 | 1272x676 → 330x676 |
-| Coral Pop | 367x543 → 290x543 | 382x576 → 308x576 | 382x720 → 382x715 | 422x808 → 422x790 | 1272x676 → 361x676 |
+| Swish | 367x471 → 232x471 | 382x504 → 248x504 | 382x648 → 319x648 | 422x736 → 362x736 | 1272x604 → 297x604 |
+| Flightpath | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
+| Coral Pop | 367x543 → 289x543 | 382x576 → 307x576 | 382x720 → 382x717 | 422x808 → 422x792 | 1272x676 → 360x676 |
 | Roofbound | 367x543 → 290x543 | 382x576 → 308x576 | 382x720 → 382x715 | 422x808 → 422x790 | 1272x676 → 361x676 |
-| Grappler | 367x543 → 290x543 | 382x576 → 307x576 | 382x720 → 382x716 | 422x808 → 422x791 | 1272x676 → 360x676 |
+| Grappler | 367x543 → 309x543 | 382x576 → 328x576 | 382x720 → 382x672 | 422x808 → 422x742 | 1272x676 → 384x676 |
 | Scrumper | 367x503 → 269x503 | 382x536 → 287x536 | 382x680 → 364x680 | 422x768 → 411x768 | 1272x636 → 341x636 |
 | Tilt | 367x503 → 270x503 | 382x536 → 288x536 | 382x680 → 365x680 | 422x768 → 412x768 | 1272x636 → 341x636 |
 | Ball Tracker | 367x503 → 251x503 | 382x536 → 268x536 | 382x680 → 340x680 | 422x768 → 384x768 | 1272x636 → 318x636 |
-| Gemstone | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
-| Pinball | 367x543 → 258x543 | 382x576 → 274x576 | 382x720 → 342x720 | 422x808 → 384x808 | 1272x676 → 322x676 |
-| Mahjong Solitaire | 367x543 → 318x543 | 382x576 → 337x576 | 382x720 → 382x652 | 422x808 → 422x721 | 1272x676 → 396x676 |
-| Home Run | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
-| Top Bins | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
+| Gemstone | 367x543 → 279x543 | 382x576 → 296x576 | 382x720 → 369x720 | 422x808 → 415x808 | 1272x676 → 347x676 |
+| Pinball | 367x543 → 273x543 | 382x576 → 289x576 | 382x720 → 362x720 | 422x808 → 406x808 | 1272x676 → 340x676 |
+| Mahjong Solitaire | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
+| Home Run | 367x543 → 323x543 | 382x576 → 342x576 | 382x720 → 382x643 | 422x808 → 422x710 | 1272x676 → 402x676 |
+| Top Bins | 367x543 → 311x543 | 382x576 → 329x576 | 382x720 → 382x668 | 422x808 → 422x738 | 1272x676 → 387x676 |
 | Apex | 367x543 → 291x543 | 382x576 → 309x576 | 382x720 → 382x712 | 422x808 → 422x787 | 1272x676 → 363x676 |
-| Free Cell | 367x543 → 291x543 | 382x576 → 309x576 | 382x720 → 382x712 | 422x808 → 422x787 | 1272x676 → 363x676 |
-| Summit | 367x543 → 291x543 | 382x576 → 309x576 | 382x720 → 382x712 | 422x808 → 422x787 | 1272x676 → 363x676 |
+| Free Cell | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
+| Summit | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
 | Full House | 367x543 → 291x543 | 382x576 → 309x576 | 382x720 → 382x712 | 422x808 → 422x787 | 1272x676 → 363x676 |
-| Five Hands | 367x543 → 291x543 | 382x576 → 309x576 | 382x720 → 382x712 | 422x808 → 422x787 | 1272x676 → 363x676 |
+| Five Hands | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
 | Moon Climb | 367x543 → 290x543 | 382x576 → 308x576 | 382x720 → 382x715 | 422x808 → 422x790 | 1272x676 → 361x676 |
 | Iron Wall | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
+| The Reactor | 367x543 → 321x543 | 382x576 → 340x576 | 382x720 → 382x646 | 422x808 → 422x714 | 1272x676 → 399x676 |
 | Thirteen | 367x543 → 291x543 | 382x576 → 309x576 | 382x720 → 382x712 | 422x808 → 422x787 | 1272x676 → 363x676 |
 | Golf Solitaire | 367x543 → 291x543 | 382x576 → 309x576 | 382x720 → 382x712 | 422x808 → 422x787 | 1272x676 → 363x676 |
+| Rummy Rush | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
+| Night Shift | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
 | Muggins | 367x543 → 291x543 | 382x576 → 309x576 | 382x720 → 382x712 | 422x808 → 422x787 | 1272x676 → 363x676 |
 | Crazy Golf | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
 | Cue Ball | 367x543 → 286x543 | 382x576 → 304x576 | 382x720 → 379x720 | 422x808 → 422x801 | 1272x676 → 356x676 |
-| Curl Champ | 367x543 → 331x543 | 382x576 → 351x576 | 382x720 → 382x627 | 422x808 → 422x693 | 1272x676 → 412x676 |
-| Blockzone | 367x543 → 302x543 | 382x576 → 321x576 | 382x720 → 382x686 | 422x808 → 422x758 | 1272x676 → 376x676 |
-| Ringer | 367x543 → 281x543 | 382x576 → 298x576 | 382x720 → 373x720 | 422x808 → 418x808 | 1272x676 → 350x676 |
+| Curl Champ | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
+| Blockzone | 367x543 → 268x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 399x808 | 1272x676 → 334x676 |
+| Ringer | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
+| Downhill | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
+| Slipstream | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
+| The Storm | 367x543 → 272x543 | 382x576 → 288x576 | 382x720 → 360x720 | 422x808 → 404x808 | 1272x676 → 338x676 |
+| Charge & Bank | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
+| Circuit Duel | 367x543 → 326x543 | 382x576 → 346x576 | 382x720 → 382x637 | 422x808 → 422x703 | 1272x676 → 406x676 |
+| Puck Rush | 367x543 → 290x543 | 382x576 → 308x576 | 382x720 → 382x715 | 422x808 → 422x790 | 1272x676 → 361x676 |
+| Vertigo | 367x543 → 290x543 | 382x576 → 308x576 | 382x720 → 382x715 | 422x808 → 422x790 | 1272x676 → 361x676 |
+| Swerve | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
+| Gold Rush | 367x543 → 347x543 | 382x576 → 368x576 | 382x720 → 382x597 | 422x808 → 422x660 | 1272x676 → 432x676 |
+| Touchdown | 367x543 → 347x543 | 382x576 → 368x576 | 382x720 → 382x597 | 422x808 → 422x660 | 1272x676 → 432x676 |
+| The Divide | 367x543 → 324x543 | 382x576 → 343x576 | 382x720 → 382x641 | 422x808 → 422x708 | 1272x676 → 403x676 |
+| Outpost | 367x543 → 367x481 | 382x576 → 382x501 | 382x720 → 382x501 | 422x808 → 422x554 | 1272x676 → 515x676 |

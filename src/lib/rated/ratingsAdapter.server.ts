@@ -12,7 +12,7 @@
  */
 import type { PlayerRatings, RatedGame, RatedMatchOutcome, RatedMatchResult, RatedPool } from "@/lib/data/ratings";
 import { RATED_CATEGORIES, type RatedCategory } from "@/lib/data/ratings";
-import { arcadeGroupOf, isRegisteredType } from "@/lib/duel/arcadeGroups";
+import { roomGroupOf, isRegisteredType } from "@/lib/duel/arcadeGroups";
 import { puzzleDef } from "@/lib/duel/catalogue";
 import type { Db } from "@/lib/data/db.server";
 import type { PlaceFact } from "@/lib/duel/placeRule";
@@ -141,7 +141,7 @@ export function poolAndCategory(type: string): { pool: RatedPool; category: Rate
   } catch {
     return null;
   }
-  const category = def.category === "arcade" ? arcadeGroupOf(type as PuzzleType) : def.category;
+  const category = def.category === "arcade" ? roomGroupOf(type as PuzzleType) : def.category;
   if (!category || !(RATED_CATEGORIES as readonly string[]).includes(category)) return null;
   return { pool: def.category === "arcade" ? "arcade" : "puzzles", category: category as RatedCategory };
 }

@@ -1,3 +1,4 @@
+import { roomFor } from "./longRound";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { decodeCodebreakerLog, replayCodebreaker } from "./codebreaker";
 import { decodeBlueprintLog, replayBlueprint } from "./blueprint";
@@ -407,7 +408,7 @@ export function gradeRemoved(rawAnswer: string): Graded {
  * sees it, as this file's own path always has.
  */
 export function answerCapFor(puzzle: PuzzleData): number {
-  return ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : usesTapLog(puzzle) || puzzle.type === "sprint" || (puzzle.type === "chain" && chainRecovers(puzzle)) ? TAP_LOG_ANSWER_CAP : usesActionLog(puzzle) ? ACTION_LOG_ANSWER_CAP : 4_000;
+  return roomFor(ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : usesTapLog(puzzle) || puzzle.type === "sprint" || (puzzle.type === "chain" && chainRecovers(puzzle)) ? TAP_LOG_ANSWER_CAP : usesActionLog(puzzle) ? ACTION_LOG_ANSWER_CAP : 4_000);
 }
 
 function gradeUnderRev(
@@ -425,7 +426,8 @@ function gradeUnderRev(
   // Mixed Signals is an engine run too (fixed 19 Oct 2026): at 4,000 characters a busy run lost its last inputs, and a cut
   // inside its end tick replayed only a few ticks (close to 0). Stored answers were already cut there, so none regrades.
   const answerCap = ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : tapLog || puzzle.type === "sprint" || (puzzle.type === "chain" && chainRecovers(puzzle)) ? TAP_LOG_ANSWER_CAP : actionLog ? ACTION_LOG_ANSWER_CAP : 4_000;
-  const answer = typeof rawAnswer === "string" ? rawAnswer.slice(0, answerCap) : "";
+  // `roomFor`: the cap itself, except inside a no-clock round (longRound.ts).
+  const answer = typeof rawAnswer === "string" ? rawAnswer.slice(0, roomFor(answerCap)) : "";
   let arcadeDiag: ArcadeDiag | null = null;
   /** The server replay result, for the stored arcade reveal summary. */
   let revealRun: unknown = null;

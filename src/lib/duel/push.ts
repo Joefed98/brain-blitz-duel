@@ -4,6 +4,7 @@
  * solutions live here.
  */
 
+import { roomFor } from "./longRound";
 import { PATTERN_ACTION_LIMIT } from "./patternTiming";
 import { PUSH_COLS as N, type SlideDir } from "./types";
 
@@ -23,7 +24,7 @@ export function decodePushMoves(raw: string): SlideDir[] {
     .toUpperCase()
     .split("")
     .filter((char): char is SlideDir => (PUSH_DIRS as string[]).includes(char))
-    .slice(0, 400);
+    .slice(0, roomFor(400));
 }
 
 export function encodePushMoves(moves: SlideDir[]): string {
@@ -191,7 +192,7 @@ export function decodePushLog(raw: string, timingRev?: number): PushLogStep[] {
     .toUpperCase()
     .split("")
     .filter((char): char is PushLogStep => char === PUSH_UNDO || char === PUSH_RESET || (PUSH_DIRS as string[]).includes(char))
-    .slice(0, timingRev === 1 ? PATTERN_ACTION_LIMIT : PUSH_LOG_MAX);
+    .slice(0, roomFor(timingRev === 1 ? PATTERN_ACTION_LIMIT : PUSH_LOG_MAX));
 }
 
 export function encodePushLog(log: readonly PushLogStep[]): string {

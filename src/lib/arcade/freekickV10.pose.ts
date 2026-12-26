@@ -102,6 +102,8 @@ export function fk10Hero(s: Readonly<Fk8State>): Fk10Joints {
 /** Back from the ball and to its left (m), beat by beat: waiting, planted, through it, watching. */
 const AT = { wait: [0.52, 0.58], plant: [0.22, 0.37], through: [0.02, 0.34], watch: [-0.42, 0.6] } as const;
 /** Ticks: the leg through the ball, and landed after it. */
+/** How big he is drawn (he is scenery: nothing hits him): the signed picture's kicker, a third of the screen's height. */
+export const FK10_HERO_SIZE = 0.84;
 export const FK10_THROUGH_T = 8;
 export const FK10_LAND_T = 26;
 /** Where the signed number 10 stands (m), and which way he faces (radians about y): both of the round's stadium views. */
@@ -114,8 +116,9 @@ export function fk10HeroAt(s: Readonly<Fk8State>): { x: number; z: number; yaw: 
     const t = s.tick - s.kickTick;
     at = t < FK10_THROUGH_T ? mid(AT.plant, AT.through, ease(t / FK10_THROUGH_T)) : mid(AT.through, AT.watch, ease((t - FK10_THROUGH_T) / (FK10_LAND_T - FK10_THROUGH_T)));
   } else if ((s.runAt ?? -1) >= 0 && s.phase !== FK8_SETUP) at = mid(AT.wait, AT.plant, 1 - (1 - Math.min(1, (s.tick - s.runAt!) / FK10_RUN_TICKS)) ** 1.7);
-  // Ahead is (hx, hz); his left is (hz, −hx).
-  return { x: bx - hx * at[0] + hz * at[1], z: bz - hz * at[0] - hx * at[1], yaw: Math.atan2(hx, hz) };
+  // Ahead is (hx, hz); his left is (hz, −hx). Drawn smaller, he stands that much nearer, so his boot still meets the ball.
+  const [b, l] = [at[0] * FK10_HERO_SIZE, at[1] * FK10_HERO_SIZE];
+  return { x: bx - hx * b + hz * l, z: bz - hz * b - hx * l, yaw: Math.atan2(hx, hz) };
 }
 
 /* ------------------------------------------------------------------ the keeper */

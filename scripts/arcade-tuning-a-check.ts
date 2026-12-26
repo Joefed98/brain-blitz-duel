@@ -80,7 +80,9 @@ import { SWING_V4_BANK } from "../src/lib/duel/swingBankV4.server";
 import { proveSwingSeedV4 } from "../src/lib/duel/swingProof.server";
 import { tiltCupReachable, tiltDealableX, tiltGameFor, tiltSeedCupsReachable, TILT_REV_BAND, TILT_REV_BIG } from "../src/lib/arcade/tilt";
 import { generateOrbit, generateSkyline, generateSwing, generateTilt, generateWavefront, pinOrbitPreFuel, pinPreRetro } from "../src/lib/duel/arcade.server";
-import { skylineGameFor, SKYLINE_REV_EXPAND, SKYLINE_REV_STD, SKYLINE_REV_TALL } from "../src/lib/arcade/skyline";
+import { skylineGameFor, SKYLINE_REV_EXPAND, SKYLINE_REV_PAIRS, SKYLINE_REV_STD, SKYLINE_REV_TALL } from "../src/lib/arcade/skyline";
+import { SWING_REV_HERO } from "../src/lib/arcade/swingRace";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { APP_FLAG_LOGO_URL } from "../src/lib/brand";
 import { PUZZLE_INSTRUCTIONS as INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { playRevOf } from "./scoring-targets-revs";
@@ -132,7 +134,8 @@ if (want("skyline")) {
   // The scoring audit (Nov 2026): skylineRev 10, skylineRev 9's play with perfect drops counted (scoring-audit-arcade-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal skylineRev 11 (lives).
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12).
-  ok(generateSkyline().skylineRev === SKYLINE_REV_STD + 4, "new High Rise rounds are dealt skylineRev 13 (skylineRev 9's play with lives, the arcade scoring standard)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+  // Changed 25 Dec 2026 (Joe's standing rule): rooms deal skylineRev 15 (the planned pairs, 22 Dec 2026), and skylineRev 13 still deals under its own era's pin; before: generateSkyline().skylineRev === SKYLINE_REV_STD + 4 on the live deal.
+  ok(generateSkyline().skylineRev === SKYLINE_REV_PAIRS && withDealOptions({ pins: ["skylinePreGold"] }, () => generateSkyline()).skylineRev === SKYLINE_REV_STD + 4, "new High Rise rounds are dealt skylineRev 15 (the planned pairs); skylinePreGold deals skylineRev 13 (skylineRev 9's play with lives, the arcade scoring standard)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
   ok(skylineGameFor(SKYLINE_REV_TALL).score === skylineGameFor(BAND_STAMPS.skyline![1]).score, "High Rise skylineRev 4 keeps the band play and curve (Tuning E's taller view only)");
   // Prompt R (23 Oct 2026): the manifest holds the new icon in three files (192, 512, maskable); the flag draws its
   // 512 px "any" icon (APP_FLAG_LOGO_URL), so the PWA icon and the flag are still one logo file.
@@ -234,7 +237,8 @@ if (want("wavefront")) {
     ok(/measureText\(pop\.text\)/.test(paint) && /clip\.x \+ clip\.w - half/.test(paint), "every arcade pop is clamped inside the arena");
   }
   const help = INSTRUCTIONS.wavefront!;
-  ok(help.how.some((h) => /triangle, a circle, a pentagon and an octagon/.test(h.detail)), "the help names the shapes");
+  // Changed 25 Dec 2026 (Joe's standing rule): wavRev 19's formations are ships behind lettered leaders, not shapes, so the help names each leader; before: /triangle, a circle, a pentagon and an octagon/.
+  ok(help.how.some((h) => /O shields its ships.*A gives each a plate.*V makes them dive.*F makes them fire faster/.test(h.detail)), "the help names the four leaders by their letters");
 }
 
 /* ================================ 2c. Orbit ================================ */
@@ -367,7 +371,8 @@ if (want("swing")) {
   // Grappler's 200 expansion (26 Oct 2026) moved rooms on to swingRev 13 (swing-x200-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero; swing-overhaul-check).
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
-  ok(playRevOf("swing", generateSwing().swingRev) === SWING_REV_TUNED + 13, "new Grappler rounds are stamped swingRev 19 (the ladder, after swingRev 6, 7, 8, 9, 13, 14, 15, 16, 17 and 18)");
+  // Changed 25 Dec 2026 (Joe's standing rule): rooms deal swingRev 22 (the race with the bigger Captain, 24 Dec 2026); before: playRevOf("swing", …) === SWING_REV_TUNED + 13.
+  ok(playRevOf("swing", generateSwing().swingRev) === SWING_REV_HERO, "new Grappler rounds are stamped swingRev 22 (the race, after swingRev 6, 7, 8, 9, 13 to 19 and 21)");
   ok(puzzleUsesBands({ type: "swing", swingRev: SWING_REV_TUNED }) && puzzleUsesBands({ type: "swing", swingRev: SWING_REV_BAND }), "swingRev 5 and 6 both score on the band curve");
   ok(SWING_CHASE_PACE === 4 * FP, "the chasing dragon keeps its pace (4 px a tick)");
   ok(SWING_ROCK_WARN === 60 && SWING_ROCK_WARN_V6 === 120, "stalactites crumble for 2 s on rev 6 (1 s before)");

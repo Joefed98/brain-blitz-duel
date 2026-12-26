@@ -5,7 +5,6 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type React
 import {
   AnswerReveal,
   ChallengeAFriendButton,
-  FirstGameWin,
   FrameScore,
   loadedPracticeRound,
   loadPracticeRound,
@@ -16,14 +15,19 @@ import {
   SaveDemoButton,
   TimerBar,
 } from "@/components/practice/practiceRound";
+import { spreadLights } from "@/components/practice/noClock/lights";
+import { dealNoClock, type NoClockPress } from "@/components/practice/noClock/deal";
+import { NO_CLOCK_LIMIT_MS, offersNoClock } from "@/lib/duel/noClock";
+import { prefersReducedMotion } from "@/lib/motion";
 import { Button, Icon, LoadingLine } from "@/design/components";
-import { FirstRunStart, MakingPuzzle } from "@/components/practice/MakingPuzzle";
+import { MakingPuzzle } from "@/components/practice/MakingPuzzle";
 import { useIntroClock } from "@/components/practice/introClock";
 import { threeViewWanted } from "@/lib/three/gate";
 import { whenStarted } from "@/components/moments/startGate";
 import { CatalogueHeaderTools, GamesCatalogue, tileDescriptionId } from "@/components/games/GamesCatalogue";
 import type { GamesView } from "@/components/games/gamesView";
-import { FIRST_GAME, FIRST_GAME_COACH } from "@/lib/firstOpen";
+import { useWelcome, type WelcomeStep } from "@/components/welcome/useWelcome";
+import { markWelcomeDone, welcomeOwed } from "@/lib/firstOpen";
 import { GamePage } from "@/components/games/GamePage";
 import { TrackRow } from "@/components/games/TrackRow";
 import type { SongKey } from "@/lib/arcade/beatSongTuning";
@@ -106,7 +110,7 @@ import { APP_NAME } from "@/lib/brand";
 import { boardWinHoldUntil, finishHoldUntil, noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
-import { notePracticePlayed } from "@/lib/duel/practiceRecent";
+import { notePracticeOpened, notePracticePlayed } from "@/lib/duel/practiceRecent";
 import { inputTypeField } from "@/lib/inputType";
 import { PageAside } from "@/components/app/PageAside";
 
@@ -154,8 +158,7 @@ export const Route = createFileRoute("/practice")({
   ssr: false,
   // ?game=<type>: open that game's round at once (the Play tab's Warm up tiles).
   validateSearch: (search: Record<string, unknown>): { game?: string; q?: string; page?: string; quick?: string; first?: string } => ({
-    // ?first=1 with ?game= (the first game on a new phone, lib/firstOpen.ts): Easy, straight into the round, a coach
-    // line over the board, then the win screen.
+    // ?first=1: the first-time welcome's choice (lib/firstOpen.ts); on a device that isn't owed it, Home.
     ...(search["first"] === "1" || search["first"] === 1 ? { first: "1" } : {}),
     ...(typeof search["game"] === "string" ? { game: search["game"] } : {}),
     // ?quick=1 with ?game= (Home's Play, P1): the round's intro opens already in its 3-2-1, as a game page's Play does.
@@ -190,7 +193,7 @@ export const Route = createFileRoute("/practice")({
   component: PracticeScreen,
 });
 
-type Stage = "list" | "loading" | "intro" | "puzzle" | "reveal" | "offline";
+type Stage = "list" | "loading" | "intro" | "puzzle" | "reveal" | "offline" | "noclock";
 
 interface Graded {
   puzzle: PuzzleData;
@@ -298,8 +301,17 @@ const loadTwice = <T,>(ask: () => Promise<T>): Promise<T | null> =>
     .catch(() => new Promise<void>((go) => setTimeout(go, CODE_AGAIN_MS)).then(ask))
     .catch(() => null);
 
+/** A no-clock round's screen, on its own (components/practice/noClock): a page asks for it once it has settled. */
+type NoClockScreen = typeof import("@/components/practice/noClock/NoClockRound").default;
+const loadNoClockRound = (): Promise<NoClockScreen> => import("@/components/practice/noClock/NoClockRound").then((m) => m.default);
+
 function PracticeScreen() {
   const [stage, setStage] = useState<Stage>("list");
+  const search = Route.useSearch() as { game?: string; page?: string; quick?: string; first?: string };
+  // The first-time welcome (docs/welcome.md), null for everyone but a brand new player: the choice, "your go", an ordinary round, the name, What next?.
+  const [welcome, setWelcome] = useState<WelcomeStep | null>(() => (search.first === "1" && !search.game && welcomeOwed() ? "choice" : null));
+  const welcomeNow = useRef(welcome);
+  welcomeNow.current = welcome;
   // The catalogue's view (24 Dec 2026): the front, All or one list, kept here so Back from a game's page returns to it.
   // The level is chosen on each game's page (levelChoice.ts).
   const [gamesView, setGamesView] = useState<GamesView>("shelves");
@@ -325,7 +337,6 @@ function PracticeScreen() {
       return !open;
     });
   }, []);
-  const search = Route.useSearch() as { game?: string; page?: string; quick?: string; first?: string };
   const navigate = useNavigate();
   const router = useRouter();
   // A game's page (?page=<type>, gamePage.ts): shown on the list stage in place of the catalogue. Opening one from the
@@ -369,7 +380,7 @@ function PracticeScreen() {
   // Back flies the art home (same helper); a page with no known game just closes.
   const closePage = useCallback(() => (pageType ? swapScreen(shutPage, { id: pageType, direction: "close" }) : shutPage()), [shutPage, pageType]);
   // A new version reloads only on the list, never mid-run (lib/appUpdate).
-  useUpdateGate(practiceUpdateGate(stage));
+  useUpdateGate(practiceUpdateGate(welcome ? "intro" : stage));
   // The first finished round's top-up, once back on the list (after the gate above has opened). Speed fix F8 (Dec
   // 2026): only once the player has stayed on the list, no game's page open, for FIRST_FILL_DELAY_MS, so the
   // download never lands on the second game a new player taps straight after their first (a game's page or a round
@@ -399,15 +410,15 @@ function PracticeScreen() {
   // The one-time refresh note: shown once on the list, then remembered on the server.
   const noteShown = useRef(false);
   useEffect(() => {
-    if (stage !== "list" || !progressView || progressView.noteSeen || noteShown.current) return;
+    if (stage !== "list" || welcome || !progressView || progressView.noteSeen || noteShown.current) return;
     noteShown.current = true;
     notePracticeRefreshSeen();
-  }, [stage, progressView]);
+  }, [stage, welcome, progressView]);
   /** Practice goals: the star line this run earned ("Silver star earned"), with the new-best moment. */
   const [earnedStar, setEarnedStar] = useState<string | null>(null);
   const [stillSaving, setStillSaving] = useState(false);
   // Practice challenges (wave 2 C1b): the server's progress, asked again each time the list comes back.
-  const serverChallenges = useServerChallenges(stage === "list");
+  const serverChallenges = useServerChallenges(stage === "list" && !welcome);
   const [run, setRun] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
   // Offline practice (31 Oct 2026): the pack seed of a run dealt from a saved pack (null: a live deal), the
@@ -441,8 +452,6 @@ function PracticeScreen() {
     setStartedAt(Date.now());
     setStage("puzzle");
   }, [sealed]);
-  // The first game on a new phone (?first=1): no intro to read, the board at once; the first tap is the game's first tap.
-  const firstRun = useRef(false);
   const [offlineRunId, setOfflineRunId] = useState<string | null>(null);
   /** An offline round the phone marked itself (phoneGrade.ts), until the server answers; `sealed`: its answer screen waits. */
   const [waitingRun, setWaitingRun] = useState<{ id: string; sealed: boolean } | null>(null);
@@ -475,7 +484,7 @@ function PracticeScreen() {
     if (stage === "list" && isPlayable("wordfall")) void preloadGameData("wordfall");
   }, [stage]);
   const ticked = useTicker(stage === "puzzle" || stage === "reveal");
-  const intro = useIntroClock(stage === "intro" && !firstRun.current, useArcadeScreenTickMs(100), type !== null && threeViewWanted(type));
+  const intro = useIntroClock(stage === "intro" && !welcome, useArcadeScreenTickMs(100), type !== null && threeViewWanted(type));
   // The intro runs on its own clock (introClock.ts), so its numbers are never skipped.
   const now = stage === "intro" ? startedAt + intro.elapsed : ticked;
   useEffect(() => {
@@ -539,7 +548,6 @@ function PracticeScreen() {
       const id = ++loadId.current;
       const stale = () => id !== loadId.current;
       reload.current = () => void load(next, quick, levelOverride, hill, again);
-      if (next !== FIRST_GAME.type) firstRun.current = false;
       // The level this player plays the game at (levelChoice.ts; Normal where the game lacks it; the intro example
       // is always Normal).
       const level = hill ? HILL_LEVEL : exampleMode ? NORMAL : (levelOverride ?? playLevel(next));
@@ -660,12 +668,53 @@ function PracticeScreen() {
       setDeviceBest(bestOf(practiceProgressNow(), next, levelOf((made.puzzle as { level?: unknown }).level)));
       setSealed(made.sealed);
       setStartedAt(Date.now());
+      markWelcomeDone();
+      // A new player's first game opens on "your go" (WelcomeTry), and its clock starts on Go.
+      if (welcomeNow.current === "choice") setWelcome("try");
       // This screen stays, as a picture, until the intro has been drawn under it; then its clock starts (introClock.ts).
-      if (!firstRun.current) beginIntro(quick);
+      else beginIntro(quick);
       setStage("intro");
     },
     [exampleMode, beginIntro],
   );
+
+  /**
+   * "No clock" on a puzzle's page (Joe's signed sheets, 25 Dec 2026; docs/build-dec-2026/no-clock/README.md): the lights come
+   * up from the button while the deal and the round's own screen load, then that screen takes over (NoClockRound.tsx). It
+   * shares nothing with a timed round but this route's Back, music and update gate, and none of the recording below.
+   */
+  const [noClock, setNoClock] = useState<NoClockPress | null>(null);
+  const [noClockMusic, setNoClockMusic] = useState<string | null>(null);
+  const NoClockRound = useRef<NoClockScreen | null>(null);
+  const openNoClock = useCallback(async (next: PuzzleType, button: HTMLElement) => {
+    unlockAudio();
+    const name = PUZZLE_REGISTRY[next].name;
+    setNoticeRetry(null);
+    if (!isOnline()) return setNotice(`${name} with no clock needs a connection.`);
+    setNotice(null);
+    const id = ++loadId.current;
+    const level = playLevel(next);
+    const deal = dealNoClock(next, level);
+    const lights = prefersReducedMotion() ? null : spreadLights(button);
+    const [screen] = await Promise.all([loadTwice(loadNoClockRound), lights?.up]);
+    if (!screen || id !== loadId.current) {
+      lights?.release();
+      if (id !== loadId.current) return;
+      setNotice(`Couldn’t get a ${name} game. Check your signal, then try again.`);
+      // The page is where the app may move to a new version, whose files these would be (as a timed deal's own notice).
+      void appUpdater()?.check({ force: true });
+      return;
+    }
+    NoClockRound.current = screen;
+    notePracticeOpened(next);
+    setNoClock({ id, type: next, level, deal, release: () => lights?.release() });
+    setStage("noclock");
+  }, []);
+  const leaveNoClock = useCallback(() => {
+    loadId.current++;
+    setNoClock(null);
+    setStage("list");
+  }, []);
 
   // A Warm up tile (?game=): start that game once, then drop the parameter so Back and a reload show the list.
   const openedFromSearch = useRef(false);
@@ -674,13 +723,8 @@ function PracticeScreen() {
     // Only a playable game: a retired one's link opens the list (catalogue.ts isPlayable).
     if (openedFromSearch.current || !wanted || !isPlayable(wanted)) return;
     openedFromSearch.current = true;
-    // The first game on a new phone (?first=1): Ascend on Easy, straight into the round (lib/firstOpen.ts).
-    if (search.first === "1" && wanted === FIRST_GAME.type) {
-      firstRun.current = true;
-      void load(wanted as PuzzleType, true, FIRST_GAME.level);
-    }
     // Home's Play asks for the quick start (?quick=1): straight into the 3-2-1; any other link shows the full intro.
-    else void load(wanted as PuzzleType, search.quick === "1");
+    void load(wanted as PuzzleType, search.quick === "1");
     // Back from the round lands on the game's page (gamePage.ts), not straight on the catalogue.
     void navigate({
       to: "/practice",
@@ -688,12 +732,11 @@ function PracticeScreen() {
       replace: true,
       state: (prev: unknown) => prev as never,
     });
-  }, [search.game, search.quick, search.first, load, navigate]);
+  }, [search.game, search.quick, load, navigate]);
 
   const cancelIntro = useCallback(() => {
     loadId.current++;
     introCancelled.current = true;
-    firstRun.current = false;
     waiting.current = false;
     setChecking(null);
     setOfflineRunId(null);
@@ -708,6 +751,7 @@ function PracticeScreen() {
     setRevealAt(null);
     setStartedAt(0);
     setHelpOpen(false);
+    setNoClock(null);
     setStage("list");
   }, [stateKey]);
 
@@ -970,6 +1014,8 @@ function PracticeScreen() {
     result: roundEndResult,
     needsResult: true,
     msLeft: runMs !== null ? arcadeTimeLeft(runMs) : msRemaining,
+    // A new player's first result: its box stays up behind the name (WelcomeName).
+    onContinue: welcome === "play" ? () => setWelcome("name") : undefined,
   });
   useEffect(() => {
     if (!roundEnd.finished || stage !== "puzzle") return;
@@ -1011,6 +1057,10 @@ function PracticeScreen() {
   const roundEnded = endedKey === stateKey;
   useRoundMusic(
     {
+      // A no-clock round's music plays on, with no build-up: its clock has a day on it.
+      ...(noClock
+        ? { key: noClockMusic ?? stateKey, track: roundMusicFor(noClock.type, puzzleDef(noClock.type).category), on: noClockMusic !== null, remainingMs: NO_CLOCK_LIMIT_MS, reason: "practice-back" }
+        : {
       key: stateKey,
       track: type ? roundMusicFor(type, puzzleDef(type).category) : null,
       on: countdownBegun || (stage === "puzzle" && !roundEnded && (musicRemaining ?? 1) > 0),
@@ -1023,6 +1073,7 @@ function PracticeScreen() {
           : stage === "reveal"
             ? "reveal"
             : "practice-back",
+          }),
     },
     "left-practice",
   );
@@ -1048,6 +1099,22 @@ function PracticeScreen() {
   }, [stage, now, startedAt, durationMs, puzzle, grade, stateKey]);
 
   // Practice's reveal stays until Play again or Back (27 Oct 2026): no separate result page.
+
+  const welcomeView = useWelcome({
+    step: welcome,
+    setStep: setWelcome,
+    asked: search.first === "1" && !search.game,
+    stage,
+    type,
+    puzzle,
+    score: graded?.score ?? null,
+    notice,
+    load,
+    again: () => reload.current?.(),
+    beginRound,
+    endRound: cancelIntro,
+  });
+  if (welcomeView.screen) return welcomeView.screen;
 
   if (stage === "list") {
     // Offline practice: which games wait on the server, and (with no connection) which can't be played now.
@@ -1088,6 +1155,7 @@ function PracticeScreen() {
                 level={levelChoice.games[pageType] ?? levelChoice.catalogue}
                 onLevel={(next) => setGameLevel(pageType, next)}
                 onPlay={() => void load(pageType, true)}
+                onNoClock={offersNoClock(pageType) ? (button) => void openNoClock(pageType, button) : undefined}
                 options={pageType === "beat" ? <TrackRow track={track} onTrack={setTrack} /> : null}
                 hill={hasHill(pageType) ? (
                     <HillPanel
@@ -1192,6 +1260,22 @@ function PracticeScreen() {
     );
   }
 
+  if (stage === "noclock" && noClock && NoClockRound.current) {
+    const Round = NoClockRound.current;
+    return (
+      <Round
+        key={noClock.id}
+        press={noClock}
+        onLeave={leaveNoClock}
+        onMusic={setNoClockMusic}
+        onTimed={() => {
+          setNoClock(null);
+          void load(noClock.type, true, noClock.level);
+        }}
+      />
+    );
+  }
+
   if (stage === "offline" && type) {
     return (
       <RoundSuspense>
@@ -1204,11 +1288,6 @@ function PracticeScreen() {
 
   if (stage === "loading" || !puzzle || !type) {
     return <MakingPuzzle key={stateKey} onBack={cancelIntro} onRetry={() => reload.current?.()} />;
-  }
-
-  if (stage === "intro" && firstRun.current) {
-    // The first game: the board at once (FirstRunStart begins the round on its first effect).
-    return <FirstRunStart arena={usesArcadeClock(type)} onStart={beginRound} />;
   }
 
   if (stage === "intro") {
@@ -1244,22 +1323,6 @@ function PracticeScreen() {
       <RoundSuspense>
         <PhoneShell skin="room">
           <OfflineRunResult runId={waitingRun.id} type={type} onPlayAgain={() => void load(type, true)} onBack={() => setStage("list")} />
-        </PhoneShell>
-      </RoundSuspense>
-    );
-  }
-
-  if (stage === "reveal" && graded && firstRun.current) {
-    return (
-      <RoundSuspense>
-        <PhoneShell constrained gameScreen reveal gameType={type}>
-          <FirstGameWin
-            score={graded.score}
-            onPlayAgain={() => {
-              firstRun.current = false;
-              void load(type, true, FIRST_GAME.level);
-            }}
-          />
         </PhoneShell>
       </RoundSuspense>
     );
@@ -1355,11 +1418,6 @@ function PracticeScreen() {
           overlay={
             <>
               <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} />
-              {firstRun.current ? (
-                <p role="status" data-first-game-coach="" className="gm-first-coach">
-                  {FIRST_GAME_COACH}
-                </p>
-              ) : null}
               {roundEnd.layer}
               {checking?.step === "scoring" && !holding ? (
                 <div role="status" data-practice-scoring="" className="pr-scoring">
@@ -1399,6 +1457,7 @@ function PracticeScreen() {
           />
         </GameLayout>
       </PhoneShell>
+      {welcomeView.over}
     </RoundSuspense>
   );
 }

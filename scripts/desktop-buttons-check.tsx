@@ -96,12 +96,15 @@ function backed(type: string, key: string): boolean {
 const SAMPLE_TEXT: Record<string, string[]> = {
   curling: ["↻ In", "↺ Out", "Throw"], homerun: ["Contact", "Power"], inkbridge: ["UNDO", "RESET", "RELEASE", "Drop again"],
   mahjong: ["↶ Undo · free", "⤺ Reset · free"], minigolf: ["Putt", "Chip"], orbit: ["SET CHECKPOINT"], pool: ["Spin: centre"],
-  bridges: ["Undo", "Reset"], fences: ["Undo", "Reset"], bomb: ["Defuse", "Reset"], countup: ["7", "⌫", "Enter"], spotdiff: ["Next picture"], symscan: ["Submit"], fillomino: ["5", "Eraser"],
+  bridges: ["Undo", "Reset"], fences: ["Undo", "Reset"], bomb: ["Defuse", "Reset"], spotdiff: ["Next picture"], fillomino: ["5", "Eraser"],
   minesweeper: ["Reveal", "⚑ Flag"], safe: ["Try"], sudoku: ["4", "Pencil", "Clear"], tower: ["Undo", "Reset"], trail: ["Undo", "Reset"],
-  tubes: ["Undo", "Reset"], checkout: ["Undo", "Throw"], equation: ["+", "−", "×", "÷", "Next"], kakuro: ["8", "Pencil", "Clear"],
-  measure: ["Fill", "Empty", "Reset"], numline: ["Place"], blockparty: ["Undo", "Reset"], laser: ["Fire", "Reset"], unblock: ["Undo", "Reset"],
+  tubes: ["Undo", "Reset"], checkout: ["Undo", "Throw"], kakuro: ["8", "Pencil", "Clear"],
+  numline: ["Place"], blockparty: ["Undo", "Reset"], laser: ["Fire", "Reset"], unblock: ["Undo", "Reset"],
   letterwheel: ["Submit", "Clear letters", "Shuffle letters"], strikeout: ["Delete", "Solve"], tilegrid: ["Done"], wordhunt: ["Submit"],
   wordsearch: ["Done"], wordslide: ["Undo", "Reset"], wordsmith: ["Enter", "Clear"],
+  // Changed 25 Dec 2026 (Joe's standing rule): Tally, Operator, Brimful and Eagle Eye's buttons are retired with their games; the December games' buttons are read.
+  circuit: ["Hold for overdrive"], flow: ["Undo", "Undo, free", "Reset"], rings: ["Undo", "Reset", "Turn left", "Turn right"],
+  bintoss: ["Drag here to cancel"], numpyramid: ["Undo", "Skip"], trio: ["Undo", "Reset"],
 };
 for (const [type, texts] of Object.entries(SAMPLE_TEXT)) {
   const line = desktopButtonsOf(type);
@@ -118,7 +121,9 @@ check(hintFor("sudoku", "Pencil", "numbers", 6) === "P" && hintFor("sudoku", "Cl
 check(hintFor("codeword", "Q", "keypad", 0) === null && hintFor("strikeout", "Q", "keypad", 0) === null, "letter keypads get no hint (the key is the letter)");
 // Joe's approval, 25 Dec 2026: both games' keys work (part 8 presses them), so their buttons say so.
 for (const type of ["bridges", "fences"]) check(hintFor(type, "Undo", "actions", 0) === "Z" && hintFor(type, "Reset", "actions", 1) === "R", `${type}: Undo and Reset are hinted Z and R`);
-check(hintFor("shikaku", "Undo", "actions", 0) === null && hintFor("shikaku", "Reset", "actions", 1) === null, "buttons with no key get no hint (Shikaku)");
+// Changed 25 Dec 2026 (Joe's standing rule): Shikaku's Z and R work since the desktop pass, so its buttons say so; Integer Pyramid's Undo and Skip have no key.
+check(hintFor("shikaku", "Undo", "actions", 0) === "Z" && hintFor("shikaku", "Reset", "actions", 1) === "R", "Shikaku's Undo and Reset are hinted Z and R");
+check(hintFor("numpyramid", "Undo", "actions", 0) === null && hintFor("numpyramid", "Skip", "actions", 1) === null, "buttons with no key get no hint (Integer Pyramid)");
 
 // 5. On a real DOM.
 const win = new Window();
@@ -155,9 +160,10 @@ check(doc.querySelectorAll("[data-key-hint]").length === 2, "applying twice chan
 clearKeyHints(region);
 check(doc.querySelectorAll("[data-key-hint]").length === 0, "clearKeyHints removes every hint");
 check(applyKeyHints(region, "maze") === 0, "a game with a hidden pad gets no hints");
-doc.body.innerHTML = `<div id="r2"><button data-game-controls="actions">Submit</button><button data-game-controls="actions" disabled>Try</button></div>`;
+doc.body.innerHTML = `<div id="r2"><button data-game-controls="overdrive">Hold for overdrive</button><button data-game-controls="actions" disabled>Try</button></div>`;
 const r2 = doc.getElementById("r2")! as unknown as ParentNode;
-check(applyKeyHints(r2, "symscan") === 1 && doc.querySelector("button")!.getAttribute("data-key-hint") === "Enter", "a controls row that is itself a button (Eagle Eye's Submit) gets its hint");
+// Changed 25 Dec 2026 (Joe's standing rule): Eagle Eye is retired; Circuit Duel's overdrive button is its row too; before: symscan's Submit, Enter.
+check(applyKeyHints(r2, "circuit") === 1 && doc.querySelector("button")!.getAttribute("data-key-hint") === "O", "a controls row that is itself a button (Circuit Duel's overdrive) gets its hint");
 check(applyKeyHints(r2, "safe") === 1 && doc.querySelectorAll("button")[1]!.getAttribute("data-key-hint") === "Enter", "Safe Cracker's Try (a button that is the row) is hinted Enter");
 
 // 6. The look and the wiring.

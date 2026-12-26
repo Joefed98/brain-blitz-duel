@@ -22,6 +22,11 @@ export function recentPracticeTypes(): string[] {
 
 export function notePracticePlayed(type: string): void {
   notePracticeDay();
+  notePracticeOpened(type);
+}
+
+/** The recent list alone: a round with no clock is remembered there (the tile opens the timed game) and counts towards nothing. */
+export function notePracticeOpened(type: string): void {
   memory = [type, ...recentPracticeTypes().filter((t) => t !== type)].slice(0, KEEP);
   try {
     window.localStorage.setItem(KEY, JSON.stringify(memory));

@@ -114,7 +114,7 @@ export const DH3D_CAM = {
  * it in and widens the lens a little, a push gives the lens a small kick; the tip follows the lens, so neither moves the
  * snow line.
  */
-export const DH3D_CAM3 = { backTuck: 7.6, upTuck: 7, fovTuck: 5, fovPush: 3 } as const;
+export const DH3D_CAM3 = { backTuck: 5.2, upTuck: 5.3, fovTuck: 5, fovPush: 3 } as const;
 const fovOf = (focal: number): number => (2 * Math.atan(DV3_CAM.cy / focal) * 180) / Math.PI;
 function dh3dPlayPose3(x: number, s: number, h: number, ease: DownhillCamEase, hill: DvHill): CameraPose {
   const back = DV3_CAM.back + (DH3D_CAM3.backTuck - DV3_CAM.back) * ease.tuck;

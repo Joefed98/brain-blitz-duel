@@ -99,6 +99,15 @@ function playableType(type: string): PuzzleType {
   return valid;
 }
 
+/**
+ * A no-clock deal (noClock.server.ts) is graded, started and ended by its own three calls below and by nothing else: here
+ * it is refused before anything is read, graded or stored, whatever phone sent it.
+ */
+export const PRACTICE_NO_CLOCK = "That puzzle had no clock, so it has no score.";
+function refuseNoClock(opened: { noClock?: true }): void {
+  if (opened.noClock) throw new Error(PRACTICE_NO_CLOCK);
+}
+
 /** What the phone shows when Practice is asked for a game held back for Joulz Plus members (wave 2 E2). */
 const EARLY_ACCESS_HELD = "That game is in early access for Joulz Plus members. Everyone can play it soon.";
 
@@ -233,7 +242,9 @@ export const practiceSameDealFn = createServerFn({ method: "POST" })
     if (!(await practiceLimit("deal"))) throw new Error(PRACTICE_BUSY);
     const { SAME_DEAL_ID, SAME_DEAL_TYPES } = await import("./practiceSameDeal");
     const type = playableType(String(data.puzzle?.type ?? ""));
-    const { pub, priv, hill } = await openDealOrThrow(data.sealed, data.puzzle);
+    const opened = await openDealOrThrow(data.sealed, data.puzzle);
+    refuseNoClock(opened);
+    const { pub, priv, hill } = opened;
     if (!SAME_DEAL_TYPES.has(type) || hill !== undefined) throw new Error("That game deals a new round each time.");
     return { puzzle: pub, sealed: await sealDeal(pub, priv, { __example: SAME_DEAL_ID, __dealtAt: Date.now() }) };
   });
@@ -248,7 +259,9 @@ export const practiceStartFn = createServerFn({ method: "POST" })
     return { sealed: text(b["sealed"], SEALED_MAX, "sealed") };
   })
   .handler(async ({ data }) => {
-    const start = await (await sealing()).sealStart(String(data.sealed ?? ""));
+    const seals = await sealing();
+    refuseNoClock({ ...(seals.isNoClockDeal(await seals.unsealRaw(String(data.sealed ?? ""))) ? { noClock: true as const } : {}) });
+    const start = await seals.sealStart(String(data.sealed ?? ""));
     await recordPracticeEvent("game_started", data.sealed);
     return { start };
   });
@@ -299,7 +312,9 @@ export const practiceGradeFn = createServerFn({ method: "POST" })
     if (!(await practiceLimit("grade"))) throw new Error(PRACTICE_BUSY);
     // A retired game is never graded (a deal dealt before it retired counts for nothing).
     if (!isPlayable(data.puzzle?.type)) throw new Error(PRACTICE_RETIRED);
-    const { priv, pub, example, dealtAt, hill, classicClockRev } = await openDealOrThrow(data.sealed, data.puzzle);
+    const opened = await openDealOrThrow(data.sealed, data.puzzle);
+    refuseNoClock(opened);
+    const { priv, pub, example, dealtAt, hill, classicClockRev } = opened;
     // One answer per deal (L9): a deal graded once (its solution handed back) is never graded with another answer.
     if (!(await dealOnce(data.sealed, data.answer))) throw new Error(PRACTICE_GRADED);
     const puzzle = mergePuzzle(pub, priv);
@@ -606,6 +621,8 @@ export const practiceGradeQueuedFn = createServerFn({ method: "POST" })
     // without the digest, or a deal that differs, is answered "rejected".
     const opened = await openDeal(data.sealed, data.puzzle);
     if (!opened) return { status: "rejected" as const, reason: "deal" };
+    // A no-clock deal is never queued, graded or counted here (noClock.server.ts).
+    if (opened.noClock) return { status: "rejected" as const, reason: "noclock" };
     // One answer per deal (L9): the same run sent again is graded as before; a different answer is rejected.
     if (!(await dealOnce(data.sealed, data.answer))) return { status: "rejected" as const, reason: "graded" };
     const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined, undefined, opened.hill, opened.classicClockRev);
@@ -687,16 +704,100 @@ export const practiceCheckMovesFn = createServerFn({ method: "POST" })
     const allowed = practiceLimit("check");
     allowed.catch(() => undefined);
     const answer = await (async () => {
-      const { priv, pub } = await openDealOrThrow(data.sealed, data.puzzle);
+      const { priv, pub, noClock } = await openDealOrThrow(data.sealed, data.puzzle);
       const { checkPuzzleMoves } = await import("./moves.server");
       // Word Thief's dripped letters run on the round's sealed start token (practiceStartFn), the server's own time;
       // without a valid token for this deal there is no clock, so no letter.
       const startAt = type === "wordthief" ? await (await sealing()).startAtFor(data.start, String(data.sealed ?? "")) : undefined;
-      return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, startAt === undefined ? null : Date.now() - startAt, { practice: true });
+      return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, startAt === undefined ? null : Date.now() - startAt, { practice: true, noClock: noClock === true });
     })();
     if (!(await allowed)) return null;
     return answer;
   });
+
+/* -------------------------------------------------------------------------- */
+/*  No clock (25 Dec 2026; noClock.ts, noClock.server.ts): a practice puzzle   */
+/*  with all the time in the world, no score and nothing recorded.             */
+/* -------------------------------------------------------------------------- */
+
+/** Deals one puzzle to play with no clock: today's deal at the level asked for, with a day's limit and the sealed mark. */
+export const practiceNoClockDealFn = createServerFn({ method: "POST" })
+  .inputValidator((input: { type: string; level?: string }) => {
+    const b = record(input);
+    return compact({ type: text(b["type"], SHORT_MAX, "type"), level: optional(b["level"], (x) => oneOf(x, LEVELS, "level")) });
+  })
+  .handler(async ({ data }) => {
+    const type = playableType(data.type);
+    const { offersNoClock } = await import("./noClock");
+    if (!offersNoClock(type)) throw new Error("That game can’t be played with no clock.");
+    if (!(await practiceLimit("deal"))) throw new Error(PRACTICE_BUSY);
+    if (await heldBack(type)) throw new Error(EARLY_ACCESS_HELD);
+    let unblockRow = null;
+    if (type === "unblock") {
+      const { drawUnblockRow } = await import("./unblock.server");
+      unblockRow = await drawUnblockRow(await (await import("@/lib/data/db.server")).adminDb());
+    }
+    const dealt = await dealPracticeAt(type, unblockRow, modeLevel("practice", data.level ?? null));
+    const { withNoClockLimit } = await import("./noClock.server");
+    const { NO_CLOCK_MARK } = await sealing();
+    const pub = withNoClockLimit(dealt.pub);
+    const dealtAt = Date.now();
+    return { puzzle: pub, sealed: await sealDeal(pub, dealt.priv, { [NO_CLOCK_MARK]: 1, __dealtAt: dealtAt }) };
+  });
+
+/** The board is up: the server's time, sealed for this deal (only ever used for "You took"). Records nothing. */
+export const practiceNoClockStartFn = createServerFn({ method: "POST" })
+  .inputValidator((input: { sealed: string }) => {
+    const b = record(input);
+    return { sealed: text(b["sealed"], SEALED_MAX, "sealed") };
+  })
+  .handler(async ({ data }) => ({ start: await (await sealing()).sealStart(data.sealed) }));
+
+/**
+ * Ends a no-clock round: solved, out of moves, or "Show answer". Answers whether it was solved, the time it took, the
+ * game's own figure and the answer, and no score. Only a deal sealed with the no-clock mark is taken, and it is spent
+ * (the deal-once fingerprint), so an answer that has been shown can't then be sent as a solve.
+ */
+export const practiceNoClockEndFn = createServerFn({ method: "POST" })
+  .inputValidator((input: { puzzle: PuzzleData; sealed: string; answer: string; shown: boolean; extra?: SubmitExtra; start?: string }) => {
+    const b = record(input);
+    return compact({ puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed"), answer: text(b["answer"], ANSWER_MAX, "answer"), shown: bool(b["shown"], "shown"), extra: maybe(b["extra"], (x) => sizedRecord(x, EXTRA_MAX, "extra")) as SubmitExtra | undefined, start: optional(b["start"], (x) => text(x, SEALED_MAX, "start")) });
+  })
+  .handler(async ({ data }) => {
+    const nowMs = Date.now();
+    if (!(await practiceLimit("grade"))) throw new Error(PRACTICE_BUSY);
+    if (!isPlayable(data.puzzle?.type)) throw new Error(PRACTICE_RETIRED);
+    const { priv, pub, dealtAt, noClock } = await openDealOrThrow(data.sealed, data.puzzle);
+    // A timed deal is never opened here: its answer comes only with its score.
+    if (!noClock) throw new Error("That puzzle didn’t load. Try another.");
+    if (!(await dealOnce(data.sealed, data.answer))) throw new Error(PRACTICE_GRADED);
+    const startAt = (await (await sealing()).startAtFor(data.start, data.sealed)) ?? dealtAt ?? nowMs;
+    const { noClockResult } = await import("./noClock.server");
+    const result = noClockResult(mergePuzzle(pub, priv), data.answer, Math.max(0, nowMs - startAt), data.extra);
+    await recordNoClockEvent(result, data.shown);
+    return result;
+  });
+
+/** Analytics: a no-clock round's own event, so no count, average or round length of timed play ever moves. */
+async function recordNoClockEvent(result: { puzzle: PuzzleData; solved: boolean; tookMs: number }, shown: boolean): Promise<void> {
+  try {
+    if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) return;
+    const { recordEvents } = await import("@/lib/data/events.server");
+    const { callerUserId } = await import("./betaRecord.server");
+    const admin = await (await import("@/lib/data/db.server")).adminDb();
+    recordEvents({
+      event: "no_clock_played",
+      playerId: () => callerUserId(admin),
+      game: result.puzzle.type,
+      mode: "practice",
+      completed: result.solved && !shown,
+      durationMs: result.tookMs,
+      props: { shown, level: levelOrNormal((result.puzzle as unknown as Loose)["level"]) },
+    });
+  } catch {
+    /* analytics never fails a practice call */
+  }
+}
 
 async function demoKeyOk(key: unknown): Promise<boolean> {
   const expected = process.env["INTRO_DEMO_KEY"];
@@ -750,7 +851,9 @@ export const saveIntroDemoFn = createServerFn({ method: "POST" })
     if (!ARCADE_REVEAL_RENDERERS[type]) throw new Error("Only engine games have intro demos.");
     const run = String(data.answer ?? "");
     if (!run || run.length > DEMO_MAX_CHARS) throw new Error("Run log is empty or too long.");
-    const { pub } = await openDealOrThrow(data.sealed, data.puzzle);
+    const opened = await openDealOrThrow(data.sealed, data.puzzle);
+    refuseNoClock(opened);
+    const { pub } = opened;
     await refuseOverStaged(type);
     const { adminDb } = await import("@/lib/data/db.server");
     const { upsertIntroDemo } = await import("@/lib/data/practice.server");

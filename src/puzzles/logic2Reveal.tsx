@@ -12,6 +12,8 @@
  */
 import { useState, type ReactNode } from "react";
 
+import { useAnswerAsked } from "@/lib/duel/noClockAnswer";
+
 export interface RevealTally {
   right: number;
   wrong: number;
@@ -60,7 +62,7 @@ export function LogicReveal({
   tally: RevealTally | null;
   facts?: readonly RevealFact[];
 }) {
-  const [view, setView] = useState<View>("yours");
+  const [view, setView] = useState<View>(useAnswerAsked() ? "solution" : "yours");
   const switchable = hasSolution && !solved;
   const shown: View = !hasSolution ? "yours" : solved ? "solution" : view;
   const total = tally ? tally.right + tally.missed : 0;

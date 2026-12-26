@@ -13,6 +13,8 @@ import { storedTime } from "@/lib/arcade/storedTime";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import type { ArcadeRoundEnd } from "@/lib/roundEnd/types";
 
+import { BoxVeil } from "./boxVeil";
+
 const FLAGS = 26;
 
 /** A ledge of snow with its icicles, `w` wide: the same every time. */
@@ -47,35 +49,38 @@ export function DownhillBox() {
   const part = box.parts.find((p) => p.name === "Clean gates") ?? box.parts[0];
   const way = Number(part?.shown ?? 0), most = part?.max ?? 150, lit = Number.isFinite(way) ? Math.round((FLAGS * Math.max(0, Math.min(most, way))) / most) : 0;
   return (
-    <section className="dh-box" data-still={box.still || undefined} aria-label="Finish gantry">
-      <span className="dh-box-post" aria-hidden="true" />
-      <span className="dh-box-post" data-side="right" aria-hidden="true" />
-      <Snow of={FOOT} w={44} h={27} name="dh-box-foot" />
-      <Snow of={FOOT} w={44} h={27} name="dh-box-foot dh-box-foot-right" />
-      <div className="dh-box-beam">
-        <div className="dh-box-board">
-          <b data-wait={figures ? undefined : ""}>{box.score.text}</b>
-          <span className="dh-box-flags" aria-hidden="true">
-            {Array.from({ length: FLAGS }, (_, i) => (
-              <i key={i} data-lit={i < lit || undefined} />
-            ))}
-          </span>
+    <>
+      <BoxVeil still={box.still} />
+      <section className="dh-box" data-still={box.still || undefined} aria-label="Finish gantry">
+        <span className="dh-box-post" aria-hidden="true" />
+        <span className="dh-box-post" data-side="right" aria-hidden="true" />
+        <Snow of={FOOT} w={44} h={27} name="dh-box-foot" />
+        <Snow of={FOOT} w={44} h={27} name="dh-box-foot dh-box-foot-right" />
+        <div className="dh-box-beam">
+          <div className="dh-box-board">
+            <b data-wait={figures ? undefined : ""}>{box.score.text}</b>
+            <span className="dh-box-flags" aria-hidden="true">
+              {Array.from({ length: FLAGS }, (_, i) => (
+                <i key={i} data-lit={i < lit || undefined} />
+              ))}
+            </span>
+          </div>
+          <Snow of={CAP} w={248} h={38} name="dh-box-cap" />
         </div>
-        <Snow of={CAP} w={248} h={38} name="dh-box-cap" />
-      </div>
-      <div className="dh-box-parts">
-        {box.parts.map((part) => (
-          <p key={part.name} className="dh-box-part">
-            <b data-words={part.value === null || undefined}>{part.text}</b>
-            <span>{part.name}</span>
-          </p>
-        ))}
-      </div>
-      <p className="dh-box-line">{box.line}</p>
-      <button type="button" className="dh-box-go" onClick={box.button.onPress}>
-        {box.button.label}
-      </button>
-    </section>
+        <div className="dh-box-parts">
+          {box.parts.map((part) => (
+            <p key={part.name} className="dh-box-part">
+              <b data-words={part.value === null || undefined}>{part.text}</b>
+              <span>{part.name}</span>
+            </p>
+          ))}
+        </div>
+        <p className="dh-box-line">{box.line}</p>
+        <button type="button" className="dh-box-go" onClick={box.button.onPress}>
+          {box.button.label}
+        </button>
+      </section>
+    </>
   );
 }
 

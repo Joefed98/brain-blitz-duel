@@ -16,7 +16,7 @@
  *
  *  --part=k/n (3 Nov 2026: the whole check took over 5 min locally, most of it Curl Champ's, Apex's and Cue Ball's runs)
  *  runs one of n disjoint groups of section 1's (game, seed) runs, dealt round robin with those three games first; part 1
- *  also runs sections 2 and 3 (a few seconds). Together the parts check exactly what one whole run does. CI runs thirds
+ *  also runs sections 2 and 3 (a few seconds). Together the parts check exactly what one whole run does. CI runs sixths
  *  (.github/ci/shards.ts).
  *
  *   bun scripts/arcade-fx-check.ts [--part=k/n]

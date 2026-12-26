@@ -1,3 +1,4 @@
+import { roomFor } from "@/lib/duel/longRound";
 import { lightPatternBoard } from "./boardLight";
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 /**
@@ -723,7 +724,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   }, [tilts, onDraftAnswer]);
 
   // gravityRev 10: an undone tilt leaves the log, so its length never ends a legal run.
-  const full = !switches && data.patternTimingRev === 1 && tilts.length >= PATTERN_ACTION_LIMIT;
+  const full = !switches && data.patternTimingRev === 1 && tilts.length >= roomFor(PATTERN_ACTION_LIMIT);
   // The round goes in when every board is done (cleared or out of tilts), or just before the buzzer.
   useEffect(() => {
     if (locked || submitted.current || (!over && !full)) return;

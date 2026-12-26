@@ -31,7 +31,6 @@ import { pyDeadEndLines } from "../src/lib/arcade/cards/pyramid.renderer";
 import { tpStuckLines } from "../src/lib/arcade/cards/tripeaks.renderer";
 import { bubMineBlastCells } from "../src/lib/arcade/bubble.renderer";
 import { bubCellX, bubCellY, bubMineNearest, BUB_COLS, BUB_V11_MINE_POPS } from "../src/lib/arcade/bubble";
-import { hoverGoldHudText } from "../src/lib/arcade/hover.renderer";
 import { swingGameFor, SWING_V17_PAR_STRETCHES } from "../src/lib/arcade/swing";
 import { SWING_SLIDE_DEAL } from "../src/lib/duel/swingSlideDeal.server";
 import { replayPyramidRun } from "../src/lib/duel/cards";
@@ -195,7 +194,8 @@ check(tpStuckLines({ ended: 3 })?.join(" ") === "NO PLAYS LEFT" && tpStuckLines(
 }
 
 /* Hover */
-check(hoverGoldHudText({ stars: 4, totalStars: 10 }) === "GOLD STARS 4/10" && /text: hoverGoldHudText\(state\)/.test(read("src/lib/arcade/hover.renderer.ts")), "Hover: the HUD names the gold stars it counts");
+// Changed 24 Dec 2026 (Joe's standing rule): the signed Retro HUD writes the count in its right column, "GOLD" over "4/10" (hoverRev 16 has no stars and no row).
+check(/if\(state\.totalStars\) right\.push\(\["GOLD", \(state\.stars \?\? 0\)\+"\/"\+state\.totalStars, STAR_GOLD\]\)/.test(read("src/lib/arcade/hover.renderer.ts")), "Hover: the HUD names the gold stars it counts");
 
 /* Grappler */
 {

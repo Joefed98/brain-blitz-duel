@@ -23,11 +23,11 @@
  *  4. Identical sim results: the payloads recorded under the desktop presentation, fed to the game's sim on
  *     the same ticks as the phone's, end in the same state, score and checksum (the game's own engine).
  *
- *   bun scripts/desktop-fairness-check.ts [--verbose]
+ *   bun scripts/desktop-fairness-check.ts [--part=k/2] [--verbose]   (part 1 plays Cue Ball, part 2 Apex and Free Cell)
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "playwright";
+import type { BrowserContext, Page } from "playwright";
 
 import { rotatePoint, unrotatePoint, arenaDelta, type TapBox } from "../src/components/puzzles/tapMapping";
 import { rotatedKey } from "../src/lib/desktopPresentation";
@@ -50,6 +50,9 @@ const POOL_DEAL = splitPuzzle(withSeededRandom(41, () => generatePuzzle("pool"))
 const CARD_DEAL = splitPuzzle(withSeededRandom(41, () => generatePuzzle("freecell"))).pub as { seed: number; freecellRev: number; level?: string | null };
 
 const VERBOSE = process.argv.includes("--verbose");
+/** In halves since 25 Dec 2026 (252-301 s whole against run-checks' 300 s limit): the pure sections 1 and 2 run in both. */
+const PART = process.argv.find((a) => a.startsWith("--part="))?.slice(7).split("/").map(Number);
+if (PART && (PART[1] !== 2 || (PART[0] !== 1 && PART[0] !== 2))) throw new Error("desktop-fairness-check runs whole or as --part=1/2 or 2/2");
 const failures: string[] = [];
 const fail = (m: string) => failures.push(m);
 let proofs = 0;
@@ -168,11 +171,12 @@ if (!CHROMIUM) {
   console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
   process.exit(1);
 }
-const GAMES = [
-  { type: "pool", mode: "rotate" },
-  { type: "racing", mode: "tall" },
-  { type: "freecell", mode: "wide" },
+const ALL_GAMES = [
+  { type: "pool", name: "Cue Ball (rotate)", mode: "rotate", part: 1 },
+  { type: "racing", name: "Apex (tall)", mode: "tall", part: 2 },
+  { type: "freecell", name: "Free Cell (wide)", mode: "wide", part: 2 },
 ] as const;
+const GAMES = ALL_GAMES.filter((g) => !PART || g.part === PART[0]);
 const PHONES = VIEWPORTS.filter((v) => !v.desktop);
 const DESKTOPS: ThemeViewport[] = [
   { name: "1440x900", w: 1440, h: 900, desktop: true },
@@ -247,6 +251,14 @@ function cardGestures(size: { width: number; height: number }, W: number, H: num
   return { strokes, payloads };
 }
 
+/**
+ * 24 Dec 2026: the cue is played in real time (poolCue.ts: held still for 120 ms on the way forward is a new, softer power). A
+ * computer busy enough to hold a scripted step back this long has not made the scripted gesture, so the round is opened
+ * again and played afresh, up to HAND_TRIES times; whatever the last one sent is judged as it stands.
+ */
+const HAND_STILL_MS = 100;
+const HAND_TRIES = 4;
+
 async function play(page: Page, type: string): Promise<Captured> {
   // Where each presentation draws the world: its arena's screen box, turned or not.
   const geo = await page.evaluate(() => {
@@ -304,6 +316,7 @@ async function play(page: Page, type: string): Promise<Captured> {
   // Cue Ball from poolRev 9 (23 Dec 2026): no power control. A tap sets the aim, then the cue is pulled back from behind
   // the white, on past full power, and pushed through, so the same shot leaves every presentation.
   const cue: { x: number; y: number }[] = [];
+  let stalled = false;
   if (await page.locator("[data-slot-touch]").count()) {
     const white = poolGameForPuzzle(POOL_DEAL).init(POOL_DEAL.seed).balls.find((b) => b.id === 0)!;
     const w = { x: white.x / 256, y: white.y / 256 };
@@ -311,11 +324,17 @@ async function play(page: Page, type: string): Promise<Captured> {
     const len = Math.hypot(dir.x, dir.y);
     const back = (px: number) => ({ x: Math.round(w.x - (dir.x / len) * px), y: Math.round(w.y - (dir.y / len) * px) });
     const tap = toScreen({ x: 180, y: 300 });
+    await page.evaluate(() => {
+      const w = window as unknown as { __hand: { type: string; at: number }[] };
+      w.__hand = [];
+      for (const type of ["pointerdown", "pointermove", "pointerup"]) window.addEventListener(type, () => w.__hand.push({ type, at: performance.now() }), { capture: true });
+    });
     await page.mouse.move(tap.x, tap.y);
     await page.mouse.down();
     await page.mouse.up();
     await page.waitForTimeout(120);
-    const path = [20, 50, 80, 110, 140, 170, 200, 160, 120, 80, 40, 20].map(back);
+    // 25 Dec 2026: the push goes on past where the cue was taken hold of, so the tip reaches the white whatever the hand's speed; before it stopped exactly there.
+    const path = [20, 50, 80, 110, 140, 170, 200, 160, 120, 80, 40, 0, -20].map(back);
     cue.push({ x: 180, y: 300 }, { x: 180, y: 300 }, ...path, path[path.length - 1]!);
     await page.mouse.move(toScreen(path[0]!).x, toScreen(path[0]!).y);
     await page.mouse.down();
@@ -325,17 +344,31 @@ async function play(page: Page, type: string): Promise<Captured> {
     }
     await page.mouse.up();
     await page.waitForTimeout(400);
+    const hand = await page.evaluate(() => (window as unknown as { __hand: { type: string; at: number }[] }).__hand);
+    const push = hand.slice(hand.map((e) => e.type).lastIndexOf("pointerdown"));
+    stalled = hand[1]!.at - hand[0]!.at >= HAND_STILL_MS || push.some((e, i) => i > 0 && e.at - push[i - 1]!.at >= HAND_STILL_MS);
   }
   const got = await page.evaluate(() => {
     const w = window as unknown as { __duelzWorldPoints: ({ x: number; y: number } | null)[]; __duelzPayloads: unknown[] };
     return { points: w.__duelzWorldPoints, payloads: w.__duelzPayloads };
   });
-  return { ...got, cue, strokes, wantPayloads: cards?.payloads ?? null, rotated: geo.rotated, mode: geo.mode, scale: own.w / geo.W, ...{ W: geo.W, H: geo.H } } as Captured;
+  return { ...got, stalled, cue, strokes, wantPayloads: cards?.payloads ?? null, rotated: geo.rotated, mode: geo.mode, scale: own.w / geo.W, ...{ W: geo.W, H: geo.H } } as Captured;
 }
 
 /** The world points each gesture should reach the stage as: down, every move, then up at the last point. */
 function expected(strokes: { x: number; y: number }[][]): { x: number; y: number }[] {
   return strokes.flatMap((stroke) => [...stroke, stroke[stroke.length - 1]!]);
+}
+
+/**
+ * Changed 24 Dec 2026 (Joe's standing rule): since poolRev 9 (23 Dec 2026) Cue Ball's 3D view stands upright behind the white and is not
+ * turned, so the turned table is the flat one a device without 3D gets; the check plays that, and section 3b proves the 3D round
+ * stands upright. Before: whichever view the browser drew.
+ */
+async function flatTable(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    (window as unknown as { __DUELZ_3D__: string[] }).__DUELZ_3D__ = [];
+  });
 }
 
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-desktop-fairness", buildId: "desktop-fairness-check" });
@@ -346,13 +379,21 @@ const recorded: Record<string, { at: string; payloads: unknown[]; points: string
 try {
   for (const game of GAMES) {
     recorded[game.type] = [];
-    for (const viewport of [...DESKTOPS, ...PHONES]) {
+    let tries = 0;
+    for (let v = 0; v < DESKTOPS.length + PHONES.length; v++) {
+      const viewport = [...DESKTOPS, ...PHONES][v]!;
       const at = `${game.type} ${viewport.name}`;
-      const { context, page } = await openThemeScreen(browser, server.origin, roomRound(game.type, true), viewport);
+      const { context, page } = await openThemeScreen(browser, server.origin, roomRound(game.type, true), viewport, game.type === "pool" ? flatTable : undefined);
       page.on("pageerror", (e) => fail(`${at}: page error: ${String(e.message ?? e).slice(0, 160)}`));
       try {
         await page.locator("[data-arcade-play] [data-game-arena]").first().waitFor({ timeout: 30_000 });
-        const got = (await play(page, game.type)) as Captured & { W: number; H: number; cue: { x: number; y: number }[]; strokes: { x: number; y: number }[][]; wantPayloads: unknown[] | null };
+        const got = (await play(page, game.type)) as Captured & { stalled: boolean; W: number; H: number; cue: { x: number; y: number }[]; strokes: { x: number; y: number }[][]; wantPayloads: unknown[] | null };
+        if (got.stalled && ++tries < HAND_TRIES) {
+          if (VERBOSE) console.log(`${at}: the hand was held up; played again`);
+          v--;
+          continue;
+        }
+        tries = 0;
         const desktop = Boolean(viewport.desktop);
         if (desktop && got.mode !== game.mode) fail(`${at}: desktop mode ${got.mode}, want ${game.mode}`);
         if (!desktop && got.mode !== null) fail(`${at}: a phone shows desktop mode ${got.mode}`);
@@ -413,9 +454,25 @@ try {
     }
     if (!runs[0]?.payloads.length) fail(`${game.type}: the gestures queued no input payload to compare`);
   }
+  /* 3b. Cue Ball's 3D round on a desktop: upright, not turned */
+  if (GAMES.some((g) => g.type === "pool")) await poolIn3d();
 } finally {
   await browser.close();
   await server.close();
+}
+
+async function poolIn3d(): Promise<void> {
+  const { context, page } = await openThemeScreen(browser, server.origin, roomRound("pool", true), DESKTOPS[0]!);
+  try {
+    await page.locator("[data-arcade-play] [data-game-arena]").first().waitFor({ timeout: 30_000 });
+    const three = await page.evaluate(() => ({ mode: document.querySelector("[data-arcade-play]")?.getAttribute("data-desktop-mode"), turned: Boolean(document.querySelector("[data-arena-rotor]")) }));
+    if (three.mode !== "tall" || three.turned) fail(`pool in 3D: desktop mode ${three.mode}${three.turned ? ", turned" : ""}, want tall and upright`);
+    proofs++;
+  } catch (e) {
+    fail(`pool in 3D: harness: ${String((e as Error).message ?? e).split("\n")[0]}`);
+  } finally {
+    await context.close();
+  }
 }
 
 /* ------------------------------------------------------------------ 4. identical sim results */
@@ -472,5 +529,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS: desktop fairness: ${proofs} proofs. A turned arena maps every point back exactly; keys and swipes on a turned world move it the way they move on screen; ${scanned} sim, replay and grader files never see the presentation; Cue Ball (rotate), Apex (tall) and Free Cell (wide) receive the scripted world points and the same payloads at 1440x900 and 1920x1080 and on every phone drawing them at 1 px a unit or more; the same payloads give the same sim state, score and checksum.`,
+  `PASS: desktop fairness: ${proofs} proofs. A turned arena maps every point back exactly; keys and swipes on a turned world move it the way they move on screen; ${scanned} sim, replay and grader files never see the presentation; ${GAMES.map((g) => g.name).join(", ")} receive${GAMES.length === 1 ? "s" : ""} the scripted world points and the same payloads at 1440x900 and 1920x1080 and on every phone drawing them at 1 px a unit or more; the same payloads give the same sim state, score and checksum.`,
 );

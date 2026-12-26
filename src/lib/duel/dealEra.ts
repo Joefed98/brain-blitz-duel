@@ -512,6 +512,8 @@ export const DEAL_PINS = {
    * inkRev 20 and mahjongRev 7. Checks written for those stamps pin it.
    */
   arcadePreB: { texts: true },
+  /** roomDeal.ts: rooms before the Joulz final round (25 Dec 2026), the Joulz games in Action's and Strategy's rounds. */
+  roomPreJoulzFinal: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

@@ -14,6 +14,7 @@
  * Every older Turntable round (ringsRev 4 and before: five concentric rings and a link legend, rings.ts) replays and
  * scores exactly as before.
  */
+import { roomFor, timeDigits } from "./longRound";
 import type { Level } from "@/lib/levels/levels";
 
 /** The stamp: Turntable as a gear train. Every ringsRev below it is the concentric-rings puzzle. */
@@ -274,9 +275,9 @@ export function encodeGear(actions: readonly GearAction[]): string {
 export function decodeGear(raw: string, train: GearTrain): GearAction[] {
   const out: GearAction[] = [];
   for (const tok of String(raw ?? "").split(",")) {
-    if (out.length >= GEAR_MAX_ACTIONS) break;
-    const m = /^([lrux])(\d?)\.(\d{1,7})$/.exec(tok.trim());
-    if (!m) continue;
+    if (out.length >= roomFor(GEAR_MAX_ACTIONS)) break;
+    const m = /^([lrux])(\d?)\.(\d{1,8})$/.exec(tok.trim());
+    if (!m || m[3]!.length > timeDigits()) continue;
     const t = Number(m[3]);
     if (m[1] === "l" || m[1] === "r") {
       const i = Number(m[2]);

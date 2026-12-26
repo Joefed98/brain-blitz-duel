@@ -1,15 +1,15 @@
 /**
  * first-impressions-screens-check (wave 1, first impressions, 10 Nov 2026; headless Chromium, ~3 min): every
- * new empty and error state, and the first-open onboarding's three screens, drawn through the shared screen
+ * new empty and error state, drawn through the shared screen
  * harness (scripts/theme-screens.ts WAVE1_SCREENS: the real routes, network stubbed; theme-check and
  * no-wrap-check judge the same screens for fonts, contrast, targets and wrapping) at 390×844, 375×667, the
  * 1440×900 desktop layout and the iPhone 11 home-screen app (414×896). On each it fails unless:
- *  - the screen's own state is drawn (the empty cards, the not-found, offline and error screens, the
- *    onboarding's screen n) with Captain Joulz's picture loaded inside the screen's width;
+ *  - the screen's own state is drawn (the empty cards, the not-found, offline and error screens)
+ *    with Captain Joulz's picture loaded inside the screen's width;
  *  - nothing scrolls sideways, and every button is at least 44 px tall;
- *  - on a whole-screen state (not-found, offline, error, onboarding) the title and every action are on screen
- *    with no scrolling, not under the tab bar or the home bar, and actually reachable by a tap;
- *  - the onboarding's Skip is on screen on each of its three screens.
+ *  - on a whole-screen state (not-found, offline, error) the title and every action are on screen
+ *    with no scrolling, not under the tab bar or the home bar, and actually reachable by a tap.
+ * The first-time welcome, which took the onboarding's place on 25 Dec 2026, has its own check (scripts/welcome-check.ts).
  *
  *   bun scripts/first-impressions-screens-check.ts [screen name filter…] [--shots=<dir>]
  */
@@ -41,9 +41,6 @@ const EXPECT: Record<string, { selectors: string[]; whole: boolean; captains: nu
   "challenge ended": { selectors: ["[data-error-screen]", "[data-challenge-state='closed']"], whole: true, captains: 1 },
   "offline, play": { selectors: ["[data-offline-state]", "[data-offline-practice]"], whole: true, captains: 1 },
   "error boundary": { selectors: ["[data-error-boundary]", "[data-error-refresh]", "[data-error-home]"], whole: true, captains: 1 },
-  "first open, screen 1": { selectors: ["[data-first-open-screen='1']", "[data-first-open-next]"], whole: true, captains: 1 },
-  "first open, screen 2": { selectors: ["[data-first-open-screen='2']", "[data-first-open-next]"], whole: true, captains: 0 },
-  "first open, screen 3": { selectors: ["[data-first-open-screen='3']", "[data-first-open-play]", "[data-first-open-friends]"], whole: true, captains: 1 },
   // Changed with Joe's approval, 14 Nov 2026: the Tournaments tab for a player without tournaments is its own screen
   // (the navigation step's coming-soon page, drawn with the trophy, no Captain).
   "nav: tournaments, coming soon": { selectors: ["[data-compete-boards]"], whole: false, captains: 0 }, // Changed with Joe's approval, 22 Nov 2026
@@ -105,7 +102,7 @@ try {
             const tabTop = tabBar && shown(tabBar) && getComputedStyle(tabBar).position === "fixed" ? tabBar.getBoundingClientRect().top : vh;
             const floor = Math.min(vh - inset, tabTop);
             const captains = [...document.querySelectorAll("img[data-captain]")].filter(shown) as HTMLImageElement[];
-            const buttons = [...document.querySelectorAll("[data-empty-state] button, [data-empty-state] a, [data-first-open] button")].filter(shown);
+            const buttons = [...document.querySelectorAll("[data-empty-state] button, [data-empty-state] a")].filter(shown);
             const scope = document.querySelector(wholeSel);
             const actions = scope ? [...scope.querySelectorAll("button, a")].filter(shown) : [];
             const titles = scope ? [...scope.querySelectorAll("h1, h2")].filter(shown) : [];
@@ -140,7 +137,7 @@ try {
           },
           {
             whole: want.whole,
-            wholeSel: screen.mode === "firstopen" ? "[data-first-open]" : (want.selectors[0] ?? "body"),
+            wholeSel: want.selectors[0] ?? "body",
           },
         );
         check(probe.sideways <= 1, `${where}: no sideways scroll (${probe.sideways}px)`);
@@ -151,21 +148,6 @@ try {
         if (want.whole) {
           check(probe.scrolled === 0, `${where}: no scrolling`);
           check(probe.offscreen.length === 0, `${where}: title and actions on screen and tappable (${probe.offscreen.join(" | ")})`);
-        }
-        if (screen.mode === "firstopen") {
-          check(await page.locator("[data-first-open-skip]").isVisible(), `${where}: Skip on screen`);
-          // The screen fits its space: nothing in it clipped by the swipe track.
-          const clipped = await page.evaluate(() => {
-            const track = document.querySelector("[data-first-open-track]")!.getBoundingClientRect();
-            const current = document.querySelector("[data-first-open-screen]:not([aria-hidden='true'])")!;
-            return [...current.querySelectorAll("*")]
-              .filter((el) => {
-                const r = el.getBoundingClientRect();
-                return r.width > 0 && r.height > 0 && (r.top < track.top - 0.5 || r.bottom > track.bottom + 0.5);
-              })
-              .map((el) => (el.textContent ?? el.tagName).trim().slice(0, 24));
-          });
-          check(clipped.length === 0, `${where}: the whole screen fits without scrolling (${clipped.slice(0, 3).join(" | ")})`);
         }
       } finally {
         await context.close();
