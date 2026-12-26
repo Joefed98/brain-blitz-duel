@@ -1,9 +1,12 @@
 /**
+ * The Daily Arcade's card and share text, and the Daily Puzzle's picture (25 Dec 2026, dailyPicture.ts).
+ *
  * The Daily card and its share text (stage 8 PR 6): "Day 12 streak", "Daily Puzzle · 730", the day's line, and the
  * grid: one row a game (its category's diamond, then five squares, one per 40 points in the row's category colour: full,
  * a darker shade of it for half, navy none). Spoiler-free: no names, answers or boards, on the card or in the text.
  */
 import { CARD_W, type CardAssets, type Ctx, drawBrag, drawFrame, drawHeadline, drawSub, fmt, gameColour, halfShade, LINE, roundRect, SURFACE } from "./frame";
+import { type DailyPicture, drawPuzzlePicture } from "./dailyPicture";
 
 export interface DailyCard {
   kind: "daily";
@@ -16,6 +19,8 @@ export interface DailyCard {
   /** One row a game, in order. */
   rows: { type: string; score: number }[];
   foot: string;
+  /** The Daily Puzzle's picture (Joe's pick A, 25 Dec 2026), drawn in place of the lines above. */
+  picture?: DailyPicture;
 }
 
 /** A square per 40 points: 2 full (all 40), 1 half (20 or more of them), 0 none. */
@@ -31,6 +36,7 @@ export function dailyGridText(rows: readonly { score: number }[]): string {
 }
 
 export function drawDailyCard(c: Ctx, card: DailyCard, _assets: CardAssets = {}): void {
+  if (card.picture) return drawPuzzlePicture(c, card.total, card.picture);
   drawFrame(c, card.foot);
   drawBrag(c, card.brag, 196);
   drawHeadline(c, 256, `${card.title} · ${fmt(card.total)}`, null, 96);
