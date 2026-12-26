@@ -11,10 +11,13 @@ export interface DemoLine { line: Stroke; ms: number }
 const DEMO_MS = [[1500, 1400, 1600, 1300, 1700], [1300, 1400, 1200, 1500, 1600], [900, 1000, 1100, 1200, 1300, 1400], [1500, 1400, 1600, 1300, 1700, 1800]] as const;
 /**
  * A line as the Driver's finger draws it on a stage drawn at a scale of `k`: eased, a place a tick, sent every 12 px. The
- * page may round its places to whole px, from wherever the stage starts (`off`), or not at all (null).
+ * page may round its places to whole px, from wherever the stage starts (`off`), or not at all (null). A place near a half
+ * may go either way: `tip` leans each one, up to half a px, by a fixed pattern (0: none).
  */
-export function driven({ from, to }: Stroke, ms: number, k: number, off: number | null): Stroke {
-  const px = (v: number) => Math.round(off === null ? v : (Math.round(v * k + off) - off) / k);
+export function driven({ from, to }: Stroke, ms: number, k: number, off: number | null, tip = 0): Stroke {
+  let places = tip * 7919;
+  const lean = () => (tip === 0 ? 0 : (((Math.imul(++places, 0x9e3779b1) >>> 0) % 1000) / 1000 - 0.5) * 0.98);
+  const px = (v: number) => Math.round((off === null ? v : (Math.round(v * k + off) - off) / k) + lean());
   const at = (u: number) => [px(from.x + (to.x - from.x) * u), px(from.y + (to.y - from.y) * u)] as const;
   const n = Math.round((ms * 60) / 1000);
   const via: number[] = [...at(0)];
@@ -35,15 +38,18 @@ export function demoLines(seed: number, k: number): DemoLine[] {
   return witnessLevels(readAnchorWitnesses().normal[deal >> 1]!, deal & 1).slice(0, 4).map(({ spec, strokes }, i) => {
     const lvl = inkAnchorLevel(spec, "normal", i);
     const [s] = strokes as [Stroke];
-    const hands = [k, k - 0.004, k + 0.004].flatMap((size) => [null, 0, 0.25, 0.5, 0.75].map((off) => ({ size, off })));
+    const hands = [k, k - 0.004, k + 0.004].flatMap((size) => [null, 0, 0.25, 0.5, 0.75].map((off) => ({ size, off, tip: 0 }))).concat(Array.from({ length: 16 }, (_, t) => ({ size: k, off: null, tip: t + 1 })));
+    // The recording's own stage size first, however it rounds; then the sizes near it and the leaning places.
+    const worth = (h: (typeof hands)[number]) => (h.size === k && h.tip === 0 ? 100 : 1);
+    const most = hands.reduce((sum, h) => sum + worth(h), 0);
     let best = { line: s, ms: DEMO_MS[i]![0] as number, n: -1 };
     for (const ms of DEMO_MS[i]!)
       for (const [x, a, b] of NUDGES) {
         const line = { from: { x: s.from.x + x, y: s.from.y + a }, to: { x: s.to.x + x, y: s.to.y + b } };
-        if (best.n === hands.length || [line.from, line.to].some((p) => p.x < 0 || p.x > 390)) continue;
+        if (best.n === most || [line.from, line.to].some((p) => p.x < 0 || p.x > 390)) continue;
         // It must pot, and as the level asks, however the page rounds the finger's places.
-        const drawn = hands.map((h) => driven(line, ms, h.size, h.off));
-        const n = drawn.filter((d) => drop(lvl, [d], 1000).result === 1 && why("normal", i, { spec, strokes: [d] }, 1000, false) === null).length;
+        const drawn = hands.map((h) => driven(line, ms, h.size, h.off, h.tip));
+        const n = drawn.reduce((sum, d, h) => sum + (drop(lvl, [d], 1000).result === 1 && why("normal", i, { spec, strokes: [d] }, 1000, false) === null ? worth(hands[h]!) : 0), 0);
         if (n > best.n) best = { line, ms, n };
       }
     return { line: best.line, ms: best.ms };
@@ -54,7 +60,7 @@ const DROP = '[aria-label="Release"]';
 export default (async (d) => {
   const box = (await d.page.locator("[data-game-region] [data-game-arena]").boundingBox())!;
   const at = bowLayout(box);
-  const [spring, ramp, half, twice] = demoLines((await d.state<InkState>()).seed, at.k) as [DemoLine, DemoLine, DemoLine, DemoLine];
+  const [spring, ramp, half, twice] = demoLines(d.puzzle.seed as number, at.k) as [DemoLine, DemoLine, DemoLine, DemoLine];
   const pt = ({ x, y }: { x: number; y: number }): Pt => [box.x + at.x + x * at.k, box.y + y * at.k];
   const draw = async ({ line, ms }: DemoLine, after: number) => d.drag([pt(line.from), pt(line.to)], ms, { hold: 150, end: 120, after });
   const potted = async (level: number) => {
