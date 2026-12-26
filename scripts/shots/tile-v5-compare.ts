@@ -35,7 +35,7 @@ const FRAMES = {
   a: { fade: "linear-gradient(180deg, rgb(4 6 12 / 0), rgb(4 6 12 / 0.55) 45%, rgb(4 6 12 / 0.86))", h: "46%", inset: "8.5cqw", floor: "0px", steps: A_STEPS },
   b: { fade: "linear-gradient(180deg, rgb(4 6 12 / 0), rgb(4 6 12 / 0.72) 30%, rgb(4 6 12 / 0.9))", h: "46%", inset: "7cqw", floor: "10px", steps: TILE_NAME_STEPS },
   // C: a taller band the picture fades into (no hard stop).
-  c: { fade: /--jz-tile-fade:\s*([^;]+);/.exec(readFileSync("src/design/tokens.css", "utf8"))![1]!, h: "60%", inset: "7cqw", floor: "10px", steps: TILE_NAME_STEPS },
+  c: { fade: "linear-gradient(180deg, rgb(4 6 12 / 0), rgb(4 6 12) 24%)", h: "60%", inset: "7cqw", floor: "10px", steps: TILE_NAME_STEPS },
 } as const;
 const LABELS = { a: "A · earlier (902d26e9)", b: "B · today (161625fe)", c: "C · middle way" };
 

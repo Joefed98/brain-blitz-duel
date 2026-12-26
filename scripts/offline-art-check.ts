@@ -157,7 +157,7 @@ const v = (body: string) => sha(body).slice(0, 10);
 // 2. Every public folder is accounted for.
 {
   // Fonts are kept with the app's files; posters, launch screens and a computer's frames are never kept (assets.ts keepPublicFile).
-  const notMedia = ["fonts", "posters", "splash", "desk-frame"];
+  const notMedia = ["fonts", "posters", "splash", "desk-frame", "tiles-416"]; // Changed 26 Dec 2026 (the game tiles, #913): the larger tiles are never kept.
   check(notMedia.slice(1).every((d) => !keepPublicFile(`/${d}/x.webp`)), "the folders left out are the ones never kept");
   const known = new Set<string>([...MEDIA_DIRS, ...notMedia]);
   for (const d of readdirSync("public", { withFileTypes: true })) if (d.isDirectory()) check(known.has(d.name), `public/${d.name}: add it to MEDIA_DIRS (src/lib/offline/assets.ts), or its art is kept once per build`);

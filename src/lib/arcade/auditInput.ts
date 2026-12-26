@@ -34,6 +34,11 @@ export function auditEventAt(t: number): ArcadeInputEvent | null {
   return eventsCache.byTick.get(t) ?? null;
 }
 
+/** Whether the audit log still has inputs to play after sim tick `t` (dev builds only; always false for a player). */
+export function auditEventsAfter(t: number): boolean {
+  return import.meta.env.DEV ? Boolean(auditInput()?.events?.some((e) => e.t > t)) : false;
+}
+
 let tapsCache: { from: number[]; set: Set<number> } | null = null;
 
 /** Whether the demo or the audit log taps on sim tick `t` (always false in a live round). */

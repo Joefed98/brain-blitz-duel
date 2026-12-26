@@ -3,7 +3,7 @@ import { useId, useMemo, type CSSProperties } from "react";
 import { ensureCosmeticStyles, tileStyleArt } from "@/design/identity/cosmetics";
 
 import { CONCEPT_ICONS, ConceptIcon } from "./gameIcons/conceptIcons";
-import { TILE_SCENES, TILE_V5_SPOTS } from "./gameIcons/tileScenes.data";
+import { TILE_SCENES, TILE_SCENES_LARGE, TILE_V5_SPOTS } from "./gameIcons/tileScenes.data";
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
 import { puzzleDef } from "@/lib/duel/catalogue";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -21,6 +21,18 @@ export function hasGameIcon(type: string): boolean {
 export function tileSceneUrl(type: string): string | null {
   const hash = TILE_SCENES[type as PuzzleType];
   return hash ? `/tiles/${type}.webp?v=${hash}` : null;
+}
+
+/**
+ * Both sizes of a game's tile for an `<img>` drawn `width` px wide (25 Dec 2026, Joe): the browser takes the 416 px one
+ * where the screen is sharp enough to show it, else the 208 px one. Only the 208 px one is kept for offline play; with no
+ * signal the service worker gives it in the larger one's place (sw.template.js largeTile). Spread before `src`, so the
+ * browser picks once.
+ */
+export function tileSizes(type: string, width: number): { srcSet: string; sizes: string } | undefined {
+  const small = tileSceneUrl(type);
+  const large = TILE_SCENES_LARGE[type as PuzzleType];
+  return small && large ? { srcSet: `${small} 208w, /tiles-416/${type}.webp?v=${large} 416w`, sizes: `${Math.ceil(width)}px` } : undefined;
 }
 
 /**
@@ -70,7 +82,7 @@ export function GameIcon({ type, size = 44, tileStyle = null }: { type: PuzzleTy
       className="game-icon"
       style={style}
     >
-      {scene ? <img src={scene} alt="" draggable={false} decoding="async" className="game-icon-img" /> : <ConceptIcon type={type} />}
+      {scene ? <img {...tileSizes(type, spot && size < V5_SMALL_PX ? size * 1.3 : size)} src={scene} alt="" draggable={false} decoding="async" className="game-icon-img" /> : <ConceptIcon type={type} />}
     </span>
   );
 }
@@ -102,7 +114,7 @@ function StyledGameIcon({ type, size, scene, tileStyle }: { type: PuzzleType; si
       style={{ width: size, height: size }}
     >
       <span className="game-icon-style-layer" dangerouslySetInnerHTML={art.back} />
-      <img src={scene} alt="" draggable={false} decoding="async" className="game-icon-style-scene" />
+      <img {...tileSizes(type, size)} src={scene} alt="" draggable={false} decoding="async" className="game-icon-style-scene" />
       {art.front ? <span className="game-icon-style-layer" dangerouslySetInnerHTML={art.front} /> : null}
     </span>
   );

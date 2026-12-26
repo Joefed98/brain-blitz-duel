@@ -719,12 +719,13 @@ section("11. Stage 3: the shared reveal: the score and its Breakdown tap (the st
     if (col) walk(col);
     return names;
   };
-  const mount = async (puzzle: unknown, answer: string, score: number, reveal: unknown, practice: boolean) => {
+  // Changed 25 Dec 2026 (Joe's standing rule): the Room view (the chart) shows only with somebody beside you (journeys audit B25, 24 Dec 2026), so the room mounts two players and a run alone reads without it; before: every room mounted one player.
+  const mount = async (puzzle: unknown, answer: string, score: number, reveal: unknown, practice: boolean, beside = !practice) => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     const root = createRoot(host as unknown as Element);
     await act(async () => {
-      root.render(React.createElement(ArcadeReveal, { puzzle, myAnswer: answer, myScore: score, myReveal: reveal, practice, players: [{ slot: 0, name: "You", isMe: true, score }], round: 1 } as never));
+      root.render(React.createElement(ArcadeReveal, { puzzle, myAnswer: answer, myScore: score, myReveal: reveal, practice, players: [{ slot: 0, name: "You", isMe: true, score }, ...(beside ? [{ slot: 1, name: "Ada", isMe: false, score: 90 }] : [])], round: 1 } as never));
     });
     await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
     return { host, root };
@@ -755,6 +756,13 @@ section("11. Stage 3: the shared reveal: the score and its Breakdown tap (the st
     const above = host.querySelector("[data-reveal-column]")!.innerHTML.split("data-reveal-run-picture")[0]!;
     const loose = parts.filter((l) => above.includes(l.split(":")[0]! + ":") || above.includes(l));
     ok(loose.length === 0, `${where}: no breakdown line above the picture (${loose.join(" | ")})`);
+    await act(async () => root.unmount());
+    host.remove();
+  }
+  {
+    const { host, root } = await mount({ type: "skyline", seed: 13, skylineRev: SKYLINE_REV_LIVES }, s10Raw, run.score, reveal, false, false);
+    const seen = order(host);
+    ok(seen.join() === "score,see breakdown,picture", `a room run with nobody beside it has no Room view (${seen.join(" → ")})`);
     await act(async () => root.unmount());
     host.remove();
   }

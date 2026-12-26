@@ -9,6 +9,8 @@ import type { ArcadeRoundEnd } from "@/lib/roundEnd/types";
 import { fk8Outcome } from "@/lib/arcade/freekickV8.end";
 import type { Fk8State } from "@/lib/arcade/freekickV8";
 
+import { BoxVeil } from "./boxVeil";
+
 /** The segments each figure lights: a top, b and c the right side, d the foot, e and f the left, g the middle. */
 const LIT = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"];
 const BAR: Readonly<Record<string, string>> = {
@@ -53,29 +55,32 @@ export function FreekickBox() {
   const box = usePerformanceBox();
   const figures = /^\d{1,3}$/.test(box.score.text);
   return (
-    <section className="fk-box" data-still={box.still || undefined} data-lost={box.outcome.result === "loss" || undefined} aria-label="Scoreboard">
-      <div className="fk-box-masts" aria-hidden="true">
-        <Lights />
-        <Lights />
-      </div>
-      <div className="fk-box-board">
-        <div className="fk-box-row">
-          <div className="fk-box-score" role="img" aria-label={box.score.text}>
-            {figures ? box.score.text.padStart(3, " ").split("").map((n, i) => <Figure key={i} n={n} />) : <span className="fk-box-wait">{box.score.text}</span>}
-          </div>
-          {box.parts.map((part) => (
-            <p key={part.name} className="fk-box-part">
-              <b data-words={part.value === null || undefined}>{part.text}</b>
-              <span>{plate(part.name, box.stored)}</span>
-            </p>
-          ))}
+    <>
+      <BoxVeil still={box.still} />
+      <section className="fk-box" data-still={box.still || undefined} data-lost={box.outcome.result === "loss" || undefined} aria-label="Scoreboard">
+        <div className="fk-box-masts" aria-hidden="true">
+          <Lights />
+          <Lights />
         </div>
-        <p className="fk-box-line">{box.line}</p>
-      </div>
-      <button type="button" className="fk-box-go" onClick={box.button.onPress}>
-        {box.button.label}
-      </button>
-    </section>
+        <div className="fk-box-board">
+          <div className="fk-box-row">
+            <div className="fk-box-score" role="img" aria-label={box.score.text}>
+              {figures ? box.score.text.padStart(3, " ").split("").map((n, i) => <Figure key={i} n={n} />) : <span className="fk-box-wait">{box.score.text}</span>}
+            </div>
+            {box.parts.map((part) => (
+              <p key={part.name} className="fk-box-part">
+                <b data-words={part.value === null || undefined}>{part.text}</b>
+                <span>{plate(part.name, box.stored)}</span>
+              </p>
+            ))}
+          </div>
+          <p className="fk-box-line">{box.line}</p>
+        </div>
+        <button type="button" className="fk-box-go" onClick={box.button.onPress}>
+          {box.button.label}
+        </button>
+      </section>
+    </>
   );
 }
 

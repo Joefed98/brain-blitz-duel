@@ -128,18 +128,12 @@ M = {
     # Word Thief (Dec 2026): a letter tile dropping into the pool, three tiles waiting below it.
     "wordthief": [rr(8.6, 1.5, 6.8, 7.4, 1.4), cap(12, 10.6, 12, 12.2, 1), rr(1.5, 14, 6.4, 7, 1.3), rr(8.8, 14, 6.4, 7, 1.3), rr(16.1, 14, 6.4, 7, 1.3)],
     # ------------------------------------------------------------------ Number
-    "balance": [poly((12, 9), (15.2, 21), (8.8, 21)), cap(3, 7.5, 21, 5.5, 1.1), circ(12, 6.5, 2),
-                "M1.6 12.5h7a3.5 3.5 0 0 1-7 0Z", "M15.4 10.5h7a3.5 3.5 0 0 1-7 0Z", cap(5.1, 7.4, 5.1, 12, .6), cap(18.9, 5.6, 18.9, 10, .6)],
     "target": [eo(circ(12, 12, 10), circ(12, 12, 6.4)), circ(12, 12, 3.4)],
     "numpyramid": [rr(8.8, 3, 6.4, 5, 1), rr(5.4, 9.5, 6.4, 5, 1), rr(12.2, 9.5, 6.4, 5, 1), rr(2, 16, 6.4, 5, 1), rr(8.8, 16, 6.4, 5, 1), rr(15.6, 16, 6.4, 5, 1)],
-    "checkout": [eo("M4.5 2.5h15v19l-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6Z", rr(7.5, 6, 9, 1.8, .6), rr(7.5, 10, 6, 1.8, .6),
-                    rr(7.5, 14, 9, 1.8, .6))],
-    "numline": ["M3 16.9h18v2.2H3Z", "M1.9 14.2h2.2v7.6H1.9Zm9.9 0h2.2v7.6h-2.2Zm8.1 0h2.2v7.6h-2.2ZM6.4 15.4h2.2v5.2H6.4Zm9 0h2.2v5.2h-2.2Z", circ(14.2, 7.5, 4)],
     "kakuro": [eo(rr(2.5, 2.5, 19, 19, 2.5), poly((4.5, 5.6), (4.5, 10.8), (9.7, 10.8)), poly((5.6, 4.5), (10.8, 4.5), (10.8, 9.7)),
                   rr(13.2, 4.5, 6.3, 6.3, .8), rr(4.5, 13.2, 6.3, 6.3, .8), rr(13.2, 13.2, 6.3, 6.3, .8))],
     # ------------------------------------------------------------------ Speed
     "reaction": [poly((14.5, 1.8), (5, 13.5), (11, 13.5), (9, 22.2), (19, 10), (13, 10))],
-    "numhunt": [rr(2.5, 15, 6, 6.5, 1), rr(9, 9.5, 6, 12, 1), rr(15.5, 3, 6, 18.5, 1)],
     "chain": [eo(cap(5.4, 15.4, 10.4, 10.4, 3.6), cap(5.4, 15.4, 10.4, 10.4, 1.6)), eo(cap(13.6, 13.6, 18.6, 8.6, 3.6), cap(13.6, 13.6, 18.6, 8.6, 1.6)),
               cap(9.6, 13.4, 14.4, 10.6, 1.5)],
     "whack": [rbox(9.5, 7.5, 13, 6.6, -40), cap(12.5, 11, 19.5, 19.5, 1.5), "M3 20.5a4.5 2 0 0 1 9 0Z"],
@@ -172,7 +166,6 @@ M = {
     # ------------------------------------------------------------------ Logic
     "tower": [rr(10.9, 3, 2.2, 15, 1), rr(1.8, 19, 20.4, 2.4, 1), rr(4, 15, 16, 3.3, 1.4), rr(6, 11, 12, 3.3, 1.4), rr(8.2, 7, 7.6, 3.3, 1.4)],
     "tubes": [eo(cap(7.5, 4.5, 7.5, 18.5, 3.5), rr(4, 10.4, 7, .9)), rr(3, 2.5, 9, 2, 1), eo(cap(16.5, 4.5, 16.5, 18.5, 3.5), rr(13, 13.2, 7, .9), rr(13, 4.5, 7, 3.8)), rr(12, 2.5, 9, 2, 1)],
-    "safe": [eo(rr(2, 2.5, 20, 19, 2.5), rr(4.2, 4.7, 15.6, 14.6, 1.2)), eo(circ(12, 12, 5.2), circ(12, 12, 1.6)), rr(11.2, 5.3, 1.6, 2.4, .5), rr(19.8, 8, 2.6, 2, .6), rr(19.8, 14, 2.6, 2, .6)],
     "nonogram": [rr(x * 2.9 + 2.1, y * 2.9 + 3.6, 2.4, 2.4, .35) for y, row in enumerate(["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"]) for x, c in enumerate(row) if c == "1"],
     "flood": [rr(2.5, 13, 5.6, 5.6, .9), rr(2.5, 6.4, 5.6, 5.6, .9), rr(9.1, 13, 5.6, 5.6, .9), "M17.5 2.5c2.6 3.3 4.2 5.6 4.2 7.5a4.2 4.2 0 0 1-8.4 0c0-1.9 1.6-4.2 4.2-7.5Z",
               rr(15.7, 15.5, 5.6, 5.6, .9)],
@@ -187,7 +180,6 @@ M = {
                   poly((9.8, 9.8), (14.2, 9.8), (14.2, 15.8), (21.5, 15.8), (21.5, 21.5), (9.8, 21.5)), rr(2.5, 15.8, 5.7, 5.7, 0)],
     "bridges": [circ(5.5, 5.5, 3.5), circ(18.5, 5.5, 3.5), circ(5.5, 18.5, 3.5), rr(8, 3.8, 8, 1.2, .3), rr(8, 6, 8, 1.2, .3), rr(4.9, 8, 1.2, 8, .3)],
     # ------------------------------------------------------------------ Retro
-    "hover": [ellipse(12, 14, 10, 3.3), "M6.5 12.5a5.5 5.5 0 0 1 11 0Z", rr(5, 18.2, 2.2, 3, .6), rr(16.8, 18.2, 2.2, 3, .6), rr(10.9, 18.6, 2.2, 3.2, .6)],
     "breaker": [rr(2, 2.5, 6, 3, .5), rr(9, 2.5, 6, 3, .5), rr(16, 2.5, 6, 3, .5), rr(5.5, 6.5, 6, 3, .5), rr(12.5, 6.5, 6, 3, .5), circ(14, 14, 2.1), rr(5.5, 18.8, 11, 2.6, 1.3)],
     "pinball": [poly((2.5, 15.5), (4, 13.5), (15.5, 18.5), (14.5, 20.5)), circ(3.3, 14.5, 1.9), circ(16.5, 8, 4.5), circ(7, 6, 2)],
     "blockfall": [rr(7.4, 2.2, 4.6, 4.6, .5), rr(2.6, 7, 4.6, 4.6, .5), rr(7.4, 7, 4.6, 4.6, .5), rr(12.2, 7, 4.6, 4.6, .5),
@@ -215,7 +207,6 @@ M = {
     "matchup": [eo(poly((6.5, 3.5), (17.5, 3.5), (22, 9), (12, 21.5), (2, 9)), poly((8, 9.6), (16, 9.6), (12, 17.4)), poly((7.6, 5), (9.2, 5), (6.6, 8.2), (4.6, 8.2)))],
     "bubble": [circ(5.5, 5.5, 3.2), circ(12, 5.5, 3.2), circ(18.5, 5.5, 3.2), circ(8.75, 11, 3.2), circ(15.25, 11, 3.2), circ(12, 19.8, 2.6), poly((12, 15.6), (9.6, 18), (14.4, 18))],
     "inkbridge": [eo("M1.5 18a10.5 10.5 0 0 1 21 0Z", "M5.5 18a6.5 6.5 0 0 1 13 0Z"), circ(12, 17.5, 2.2), rr(1.5, 19.5, 21, 2, 1)],
-    "balltrack": [poly((2, 9), (8, 9), (7, 20), (3, 20)), poly((9, 9), (15, 9), (14, 20), (10, 20)), poly((16, 9), (22, 9), (21, 20), (17, 20)), circ(12, 4.6, 2.8)],
     # ------------------------------------------------------------------ Cards & Board
     "freecell": [rr(4.5, 2, 15, 4.6, 1.4), rr(4.5, 7.4, 15, 4.6, 1.4), eo(rr(4.5, 12.8, 15, 9.2, 1.6), poly((12, 14.6), (14.6, 17.4), (12, 20.2), (9.4, 17.4)))],
     "tripeaks": [poly((1.5, 21), (8, 6), (12, 13.5), (16, 6), (22.5, 21)), rr(5.5, 2, 5, 6.5, 1)],
@@ -233,23 +224,14 @@ M = {
                    cap(12.4, 10.6, 18.6, 8.6, 1.5), circ(20.4, 7.6, 1.7), cap(1.8, 8.6, 7.4, 8.6, .75), cap(1.8, 12.6, 8.4, 12.6, .75), cap(2.6, 16.6, 5.4, 16.6, .75)],
     # Puck Rush (Dec 2026): the goal mouth at the top, the puck flying at it, your mallet (a ring round its knob) below.
     "puckrush": [rr(6, 1.8, 12, 2.2, 1.1), circ(15.5, 10, 3), eo(circ(8.5, 17, 5), circ(8.5, 17, 2.7)), circ(8.5, 17, 1.5)],
-    # Vertigo (Dec 2026): the course running away to the gate's arch, the Dart (an arrowhead) cut out of it.
-    "vertigo": [eo(poly((3, 22), (21, 22), (14.4, 12.6), (9.6, 12.6)), poly((12, 13), (16, 19.5), (12, 18), (8, 19.5))), "M7.6 11.6V6.4a4.4 4.4 0 0 1 8.8 0v5.2h-1.7V6.4a2.7 2.7 0 0 0-5.4 0v5.2Z"],
-    # Gold Rush: a pickaxe (its handle and curved head) and the gem it dug out.
-    "goldrush": [cap(3.5, 21.5, 14.5, 10.5, 1.5), arcband(14.5, 15, 10, -165, -40, 2.6), poly((15.6, 18.2), (19, 16), (22.6, 17.4), (22.8, 19.6), (18.6, 23), (15.2, 20.2))],
-    # Touchdown: the lander (its cabin, body, splayed legs and feet) over the landing pad, as the signed mockup draws it.
-    "touchdown": [rr(9.4, 3.4, 5.2, 3.6, .6), rr(6, 6.6, 12, 6.2, 1), rr(6, 12.4, 2.6, 2.8, .4), rr(15.4, 12.4, 2.6, 2.8, .4),
-                  rr(4.3, 15, 2.6, 2.8, .4), rr(17.1, 15, 2.6, 2.8, .4), rr(1.7, 19.6, 20.6, 1.9, .6)],
-    # Outpost (Dec 2026): a crystal tower (a tall bipyramid) on its hex plinth, a glass orb coming up the road.
-    "outpost": [poly((12, 1.5), (15.2, 9.5), (12, 16.5), (8.8, 9.5)), poly((5.5, 17.5), (8.5, 15.5), (15.5, 15.5), (18.5, 17.5), (15.5, 19.5), (8.5, 19.5)), circ(20, 6, 2.2)],
+    # Vertigo (24 Dec 2026): the big ball and its two tilted bands, rolling over the stone path's slabs.
+    "vertigo": [eo(circ(12, 9.4, 7.4), cap(7.9, 5.9, 13.7, 14.3, .6), cap(10.3, 4.5, 16.1, 12.9, .6)),
+                poly((1.6, 22.4), (7.6, 22.4), (8.6, 18), (4, 18)), poly((9, 22.4), (15, 22.4), (14, 18), (10, 18)), poly((16.4, 22.4), (22.4, 22.4), (20, 18), (15.4, 18))],
 }
 
 # ---------------------------------------------------------------- Redrawn on Joe's review of #579 (4 Dec 2026): each must read as
 # its game at a glance, and none may look like another at 16 px.
 
-# Tilt: the round maze disc, two broken rings, the cup in the middle and the marble in the channel.
-M["tilt"] = [arcband(12, 12, 9.9, -60, 260, 1.5), arcband(12, 12, 5.4, 140, 420, 1.5), bar(12, 2.1, 12, 6.1, .75), circ(12, 12, 2),
-             circ(12 + 7.65 * math.cos(math.radians(110)), 12 + 7.65 * math.sin(math.radians(110)), 1.6)]
 # Cue Ball: the rack (ten balls in four rows) and the cue ball below it.
 M["pool"] = [circ(12 + (i - r / 2) * 4.3, 3.6 + r * 3.75, 2.05) for r in range(4) for i in range(r + 1)] + [circ(12, 20.6, 2.05)]
 # Home Run: the bat mid-swing meeting the baseball, its two seams cut.
@@ -271,11 +253,6 @@ def _picture(x):
 M["spotdiff"] = [eo(*_picture(1.6), circ(7.8, 8.4, 1.4)), eo(*_picture(12.8), circ(19, 8.4, 3.3), circ(19, 8.4, 2.2))]
 # Matchmaker: two cards fanned, the same heart on both.
 M["pairmatch"] = [eo(rbox(8, 12.6, 9, 13, -12), heart(8.1, 12.6, 4.8)), eo(rbox(16, 11.4, 9, 13, 12), heart(15.9, 11.4, 4.8))]
-# Three Cups: three cups on the table, the middle one lifted off its charge (a bolt, so never Ball Track's ball).
-def _cup(x, y):
-    return [poly((x, y + 1.6), (x + 6.4, y + 1.6), (x + 5.6, y + 9.4), (x + .8, y + 9.4)), rr(x - .5, y, 7.4, 1.6, .7)]
-M["cups"] = [*_cup(1.6, 12.6), *_cup(16, 12.6), *_cup(8.8, 1.5),
-             poly((12.9, 13.2), (10.2, 18), (12, 18), (11.1, 22.5), (13.8, 17.2), (12, 17.2))]
 # Codebreaker: a try of three glass pegs over its marks, a bead (right place) and a ring (wrong place).
 M["codebreaker"] = [circ(4.6, 8, 3.4), circ(12, 8, 3.4), circ(19.4, 8, 3.4), circ(7.6, 17.6, 2.9), ring(16.4, 17.6, 3.1, 1.6)]
 # Blueprint: one isometric cube, its lit top and two sides (the build's ice cube; the mockup's motif).
@@ -376,8 +353,9 @@ def svg(parts):
 M["reactor"] = [ring(12, 12, 8.6, 6.8), rr(8.4, 7.6, 1.9, 8.8, .95), rr(11.05, 6.2, 1.9, 11.6, .95), rr(13.7, 7.6, 1.9, 8.8, .95),
                 rr(1.2, 11, 2.2, 2, .6), rr(20.6, 11, 2.2, 2, .6)]
 
-# Ringer (Alley Roll, back 19 Dec 2026): the cup ring at the top of the lane and the lane running up to it, narrowing, with the ball in it.
-M["alleyroll"] = [ring(12, 5.2, 4.2, 2.5), eo(poly((8.8, 11), (15.2, 11), (22, 22), (2, 22)), circ(12, 16.4, 3.1))]
+# Ringer (24 Dec 2026): the turning wheel of cups, and the ball rolling up to it.
+M["alleyroll"] = [eo(circ(12, 9.4, 7.9), circ(12, 9.4, 1.2), *(circ(12 + 4.9 * math.sin(math.radians(a)), 9.4 - 4.9 * math.cos(math.radians(a)), 1.75) for a in range(0, 360, 60))),
+                  circ(12, 20.4, 2.1)]
 
 # Swish (Bin Toss, back 19 Dec 2026): the ball arcing over from the top left, dropping into the bin (its rim and tapering body).
 M["bintoss"] = [circ(5.6, 11.4, 3.1), arcband(13.6, 19.6, 12.6, -128, -52, 1.7), rr(11.4, 13.4, 11.2, 2.2, 1.1), poly((12.6, 16.6), (21.4, 16.6), (19.6, 22.4), (14.4, 22.4))]
@@ -388,6 +366,47 @@ M["bullseye"] = [ring(11.2, 12.8, 8.9, 7.2), ring(11.2, 12.8, 4.4, 2.7), cap(11.
 # Swerve (back 19 Dec 2026): the ship's arrowhead threading the gap between a rock on each side.
 M["swerve"] = [poly((12, 3.6), (15.4, 17.2), (12, 14.8), (8.6, 17.2)), poly((2, 3.4), (6.6, 4.4), (7.4, 9.4), (5.2, 12.8), (1.8, 11)),
                poly((22, 11.2), (17.8, 12.6), (16.8, 17.4), (18.8, 21.6), (22, 20.4)), poly((2, 16), (5.6, 15.4), (7, 19.6), (4.6, 22.2), (2, 20.6))]
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Redrawn 24 Dec 2026 to match the games' new looks (the game tiles session): the first drawing of each showed the old game.
+
+# Counterweight: the beam on its post, a round weight hooked under each arm.
+M["balance"] = [cap(2.6, 6.4, 21.4, 3.6, 1.1), rr(10.9, 4, 2.2, 16, .4), rr(7, 19.2, 10, 2.6, 1), rr(4.3, 6, 1.4, 5, .3), circ(5, 14, 3.4),
+                rr(18.3, 4.4, 1.4, 4.6, .3), circ(19, 11.4, 2.9)]
+# Checkout: a dartboard face on, its wire ring, eight wedges and the bull (no dart: Flightpath has the arrow).
+M["checkout"] = [ring(12, 12, 10.2, 8.5), circ(12, 12, 1.9)] + [
+    poly(*[(12 + r * math.cos(math.radians(a)), 12 + r * math.sin(math.radians(a))) for r, a in ((3.2, m - 10), (7.3, m - 13), (7.3, m + 13), (3.2, m + 10))])
+    for m in range(0, 360, 45)]
+# Ballpark: the upright steel rule with its marks, the slider's handle on it.
+M["numline"] = [eo(rr(3, 1.8, 10, 20.4, 1.6), rr(5, 4.6, 5.4, 1.7, .4), rr(5, 8.4, 3.6, 1.7, .4), rr(5, 15, 3.6, 1.7, .4), rr(5, 18.4, 5.4, 1.7, .4)),
+                poly((9.6, 12), (14.6, 8.6), (14.6, 15.4)), rr(14.6, 8.6, 7.6, 6.8, 1.4)]
+# Ascend: coins tapped in rising order, each a step up.
+M["numhunt"] = [circ(4.7, 18.6, 2.9), ring(11, 12.4, 4.1, 2.2), circ(11, 12.4, .9), ring(17, 6.6, 5.2, 3.2), circ(17, 6.6, 1.5)]
+# Three Cups: steel tumblers standing on their rims, the middle one lifted off the ball.
+M["cups"] = [poly((2.6, 9.4), (6.6, 9.4), (8, 21.8), (1.2, 21.8)), poly((17.4, 9.4), (21.4, 9.4), (22.8, 21.8), (16, 21.8)),
+             poly((9.9, 1.6), (14.1, 1.6), (15.4, 13.4), (8.6, 13.4)), circ(12, 18.8, 2.9)]
+# Ball Tracker: a ball at the top of a forked run, a bucket under each branch.
+M["balltrack"] = [circ(12, 4, 2.8), cap(12, 8.4, 12, 10, 1.2), cap(12, 10, 5.6, 14, 1.2), cap(12, 10, 18.4, 14, 1.2),
+                  poly((1.8, 16.4), (9.4, 16.4), (8.4, 22.2), (2.8, 22.2)), poly((14.6, 16.4), (22.2, 16.4), (21.2, 22.2), (15.6, 22.2))]
+# Safe Cracker: a combination lock, three number wheels in its case.
+M["safe"] = ["M6.6 10V7.4A5.4 5.4 0 0 1 17.4 7.4V10H14.8V7.4A2.8 2.8 0 0 0 9.2 7.4V10Z",
+             eo(rr(2, 9.6, 20, 12.4, 2.2), rr(4.4, 12, 4.2, 7.6, 1), rr(9.9, 12, 4.2, 7.6, 1), rr(15.4, 12, 4.2, 7.6, 1)),
+             rr(5.4, 14.7, 2.2, 2.2, .3), rr(10.9, 14.7, 2.2, 2.2, .3), rr(16.4, 14.7, 2.2, 2.2, .3)]
+# Hover: the saucer at the gap between the two posts of a gate.
+M["hover"] = [ellipse(8, 13, 6.4, 2.4), "M4.6 11.6A3.4 3.4 0 0 1 11.4 11.6Z", rr(7, 16.2, 2, 3.4, .8), rr(16.6, 1.8, 5, 6.6, .8), rr(16.6, 16.2, 5, 6, .8)]
+# Touchdown: the saucer coming down on its legs, the burn under it, over the pad.
+M["touchdown"] = [ellipse(12, 9.4, 9, 2.9), "M7.4 7.6A4.6 4.6 0 0 1 16.6 7.6Z", cap(6.6, 12, 4.8, 16, .9), cap(17.4, 12, 19.2, 16, .9),
+                  poly((10.2, 13), (13.8, 13), (12, 17.6)), rr(1.8, 19, 20.4, 2.8, .7)]
+# Gold Rush: the drill rig nose down, its bit's turns, a nugget either side.
+M["goldrush"] = [rr(6.4, 1.8, 11.2, 7.4, 1.4), poly((7.4, 10.2), (16.6, 10.2), (15.6, 12.8), (8.4, 12.8)), poly((8.9, 13.8), (15.1, 13.8), (14.1, 16.4), (9.9, 16.4)),
+                 poly((10.4, 17.4), (13.6, 17.4), (12, 22.4)), poly((2.2, 18.6), (4.2, 16.2), (7, 17.4), (6.8, 20.6), (3.6, 21.4)),
+                 poly((17.4, 18), (19.8, 16.4), (22, 18.6), (20.6, 21.4), (17.6, 21))]
+# Outpost: the crystal over the fort's battlements.
+M["outpost"] = [poly((12, 1.6), (15.8, 6.4), (12, 11.6), (8.2, 6.4)),
+                eo(poly((2, 11), (5.4, 11), (5.4, 13.6), (8, 13.6), (8, 11), (9, 11), (12, 14.4), (15, 11), (16, 11), (16, 13.6), (18.6, 13.6), (18.6, 11), (22, 11), (22, 22), (2, 22)),
+                   rr(10, 17, 4, 5, 1.8))]
+# Tilt: the wooden tray, two walls across it, the marble and the hole it must miss.
+M["tilt"] = [eo(rr(3.4, 1.8, 17.2, 20.4, 1.6), rr(5.4, 3.8, 13.2, 16.4, .6)), rr(5, 8, 8.4, 1.9, .3), rr(10.6, 14, 8.4, 1.9, .3), circ(15.6, 7, 2.3), ring(8.6, 16.8, 2.2, 1.1)]
 
 if __name__ == "__main__":
     out = os.path.join(HERE, "svg")

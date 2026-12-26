@@ -31,7 +31,8 @@ function check<S>(name: string, state: S, live: { draw(c: CanvasRenderingContext
   }
 }
 const hover = hoverGame.init(17); hover.crashed = true;
-check('Hover', hover, hoverArtGame, hoverRevealGame, ['rgba(255,59,92,0.2)']);
+// Changed 24 Dec 2026 (Joe's standing rule): the signed Retro crash is the ship in crash red (hover.renderer.ts RETRO_RED); before: its red wash, 'rgba(255,59,92,0.2)'.
+check('Hover', hover, hoverArtGame, hoverRevealGame, ['#FF3B5C']);
 const cross = crossGame.init(17); cross.dead = true; cross.tick = 100; cross.hitTick = 100;
 check('Cross', cross, crossArtGame, crossRevealGame, ['rgba(255,77,77,0.55)', 'rgba(255, 77, 77, 0.22)']);
 const junction = junctionGame.init(17); junction.ended = 2;

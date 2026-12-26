@@ -1,6 +1,6 @@
 """Puts the event feed's frames (event-feed-shots.ts) beside their signed mockups.
 
-  python3 -I scripts/shots/event-feed-sheet.py <frames dir> <mockup pictures dir (1A-*.webp)> <out dir>
+  python3 -I scripts/shots/event-feed-sheet.py <frames dir> <mockup pictures dir (fW-*.webp)> <out dir>
 
 One sheet a frame: 390x844 then 375x667, the mockup on the left, the build on the right.
 """
@@ -14,8 +14,8 @@ os.makedirs(out, exist_ok=True)
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 font = ImageFont.truetype(FONT, 26) if os.path.exists(FONT) else ImageFont.load_default()
 PAIRS = {
-    "home": "1A-1-home", "compete": "1A-2-compete", "page": "1A-4-page", "tap": "1A-4-tap", "solo-home": "1A-5-solo-home",
-    "solo-compete": "1A-6-solo-compete", "long-compete": "1A-7-long", "solo-page": "1A-8-solo-page", "long-page": "1A-9-long-page",
+    "home": "fW-1-home", "compete": "fW-2-compete", "page": "fW-3-page", "tap": "fW-4-tap",
+    "long-home": "fW-6-long-home", "long-compete": "fW-7-long-compete", "solo-home": "fW-8-solo-home", "solo-page": "fW-9-solo-page",
 }
 for name, mock in PAIRS.items():
     cells = []

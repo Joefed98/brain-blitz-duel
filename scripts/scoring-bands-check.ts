@@ -88,6 +88,9 @@ setDealPin("balltrackPreLogic", true);
 setDealPin("ringsPreGears", true);
 setDealPin("preAttentionPlay", true);
 setDealPin("prePatternDec22", true);
+// Changed 24 Dec 2026 (Joe's standing rule): Heave states its own text since pushRev 4 (14 Dec 2026, patternText.ts PUSH_DEC14_HELP); this
+// check is about the standard's words, so it deals the Pattern games as rooms did before. No assertion changed.
+setDealPin("prePatternDec14", true);
 
 let checks = 0;
 const failures: string[] = [];

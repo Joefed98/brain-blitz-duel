@@ -1,7 +1,7 @@
 /**
  * Apex's finishes in the flat view (racingRev 6; looks build, December 2026; display only): the same two endings the 3D
- * view plays (racing6View.ts), on the same clock, over the race's own camera. The car rolls on over the line in a flash of
- * gold light with smoke and sparks at its rear wheels; or it brakes to a stop as the world dims and its tail light glows.
+ * view plays (racing6View.ts), on the same clock, over the race's own camera. The car rolls on over the line in a band of
+ * gold light with sparks at its rear wheels; or it brakes to a stop as the world dims and its tail light glows.
  */
 import { racingEnd } from "./racing6End";
 import { racingIsOver, type RacingState } from "./racing";
@@ -40,7 +40,7 @@ const f = (i: number, k: number) => {
   const v = Math.sin((i + 1) * k) * 43758.5453;
   return v - Math.floor(v);
 };
-/** The light over the road, the smoke and the sparks; or the glowing tail light under the shade. World units. */
+/** The light over the road and the sparks; or the glowing tail light under the shade. World units. */
 export function drawRacing6Finish(ctx: Ctx, fin: Finish2d, w: number, h: number, horizon: number, carY: number, carW: number, cx = w / 2): void {
   const { t } = fin;
   ctx.save();
@@ -48,39 +48,39 @@ export function drawRacing6Finish(ctx: Ctx, fin: Finish2d, w: number, h: number,
     const k = smooth(0, 0.18, t) * (1 - smooth(0.9, 2.6, t));
     if (k > 0.004) {
       ctx.globalCompositeOperation = "lighter";
-      const g = ctx.createRadialGradient(cx, horizon, 0, cx, horizon, w * 0.62);
-      g.addColorStop(0, `rgba(255,244,196,${(0.95 * k).toFixed(3)})`); // design-lint-ignore: game art (the line's flash)
-      g.addColorStop(0.25, `rgba(255,206,104,${(0.45 * k).toFixed(3)})`); // design-lint-ignore: game art (the line's flash)
+      // A wide low band of light along the trees, with a row of lamps in it.
+      ctx.save();
+      ctx.translate(cx, horizon);
+      ctx.scale(1, 0.24);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.8);
+      g.addColorStop(0, `rgba(255,244,196,${(0.9 * k).toFixed(3)})`); // design-lint-ignore: game art (the line's flash)
+      g.addColorStop(0.35, `rgba(255,222,140,${(0.42 * k).toFixed(3)})`); // design-lint-ignore: game art (the line's flash)
       g.addColorStop(1, "rgba(255,190,80,0)"); // design-lint-ignore: game art (the line's flash)
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-      for (const [a, b, c] of [[-0.22, -0.62, 0.16], [0.12, 0.42, 0.12], [0.3, 0.9, 0.14]] as const) {
-        const L = ctx.createLinearGradient(0, horizon, 0, h);
+      ctx.fillRect(-w, -w, w * 2, w * 2);
+      ctx.restore();
+      ctx.fillStyle = `rgba(255,248,220,${(0.8 * k).toFixed(3)})`; // design-lint-ignore: game art (the line's lamps)
+      for (let i = 0; i < 18; i++) {
+        ctx.beginPath();
+        ctx.arc(cx + ((i + 0.5) / 18 - 0.5) * w * 1.15, horizon - 4 + 3 * Math.sin(i * 2.4), 1.5 + f(i, 4.7), 0, 6.3);
+        ctx.fill();
+      }
+      for (const [a, b, c] of [[0.5, -0.36, 0.17], [1.1, -0.04, 0.2], [-0.4, -0.5, 0.12]] as const) {
+        const L = ctx.createLinearGradient(0, horizon, 0, h * 0.72);
         L.addColorStop(0, `rgba(255,220,130,${(0.26 * k).toFixed(3)})`); // design-lint-ignore: game art (the line's lights)
         L.addColorStop(1, "rgba(255,200,90,0)"); // design-lint-ignore: game art (the line's lights)
         ctx.fillStyle = L;
         ctx.beginPath();
-        ctx.moveTo(cx + a * w * 0.3, horizon);
+        ctx.moveTo(cx + a * w * 0.3, horizon * 0.5);
         ctx.lineTo(cx + b * w - c * w, h);
         ctx.lineTo(cx + b * w + c * w, h);
         ctx.fill();
       }
       ctx.globalCompositeOperation = "source-over";
     }
-    for (let i = 0; i < 26; i++) {
-      const u = (t - f(i, 3.1) * 0.8) / (0.9 + f(i, 5.3) * 0.6);
-      if (u <= 0 || u >= 1) continue;
-      const side = i & 1 ? 1 : -1, r = carW * (0.09 + 0.2 * u);
-      const x = cx + side * carW * (0.4 + 0.42 * u * f(i, 7.7)), y = carY - r * 0.5 + 34 * u * f(i, 2.9) - 26 * u;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(244,236,226,${(0.3 * (1 - u)).toFixed(3)})`); // design-lint-ignore: game art (tyre smoke)
-      g.addColorStop(1, "rgba(244,236,226,0)"); // design-lint-ignore: game art (tyre smoke)
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
     ctx.lineWidth = 1.6;
     ctx.lineCap = "round";
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 44; i++) {
       const u = (t - f(i, 3.3) * 0.55) / (0.35 + f(i, 5.7) * 0.45);
       if (u <= 0 || u >= 1) continue;
       const side = i & 1 ? 1 : -1, vx = side * (18 + f(i, 9.3) * 60), vy = -(30 + f(i, 2.3) * 56);

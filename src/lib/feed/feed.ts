@@ -114,84 +114,66 @@ const countryName = (code: string): string => {
   }
 };
 
+/** A row's words, the thing first (Joe, 25 Dec 2026): the name, what it is in as few words as say it, a figure, and when. */
 export interface FeedWords {
-  /** The player's name (bold), or null for a row about no one. */
-  name: string | null;
-  /** The rest of the line; `b` is bold. */
-  text: { t: string; b?: true }[];
-  sub: string;
+  /** Whose row it is ("You" for the player), or a tournament's title. */
+  name: string;
+  /** "Gemstone challenge", "Surge III promotion", "Ranked win over Priya_P". */
+  line: string;
+  /** The one figure that goes with it, at the right: the score to beat, a best, "2–1". */
+  figure: string | null;
+  /** "2 min", under the figure; null where the time may not be told. */
+  when: string | null;
 }
 
-const LIVE_SUB = "Playing now";
+/** "2 min ago" without its "ago", for the row. */
+const short = (ago: string): string => ago.replace(/ ago$/, "");
 
-/** A row's two lines. `gameName` names a game from its id (gameNames.ts through puzzleName). */
+/** A row's words. `gameName` names a game from its id (gameNames.ts through puzzleName). */
 export function feedWords(row: FeedRow, nowMs: number, gameName: (type: string) => string): FeedWords {
   const who = feedWho(row);
-  const me = !!who?.me;
-  const name = who ? (me ? "You" : who.name) : null;
-  const when = row.timed ? agoWords(row.at, nowMs) : null;
-  const sub = (rest: string | null) => [when, rest].filter(Boolean).join(". ");
+  const name = who ? (who.me ? "You" : who.name) : "";
+  const when = row.timed && row.kind !== "live" ? short(agoWords(row.at, nowMs)) : null;
+  const say = (line: string, figure: string | number | null = null, at: string | null = when): FeedWords => ({ name, line, figure: typeof figure === "number" ? n(figure) : figure, when: at });
   switch (row.kind) {
     case "challenge":
-      return row.one && row.game && row.score !== null
-        ? { name, text: [{ t: "challenged you at " }, { t: gameName(row.game), b: true }], sub: sub(`Beat ${n(row.score)}`) }
-        : { name, text: [{ t: "challenged you" }], sub: sub(`${row.rounds} ${row.rounds === 1 ? "round" : "rounds"}, your turn`) };
+      return row.one && row.game && row.score !== null ? say(`${gameName(row.game)} challenge`, row.score) : say(`${row.rounds}-round challenge`);
     case "live":
-      return { name, text: [{ t: "is in a game" }], sub: LIVE_SUB };
+      return say("In a game");
     case "passed":
-      return { name, text: [{ t: "passed you" }], sub: sub(`${n(row.ahead)} ahead, on ${n(row.rating)}`) };
+      return say(`Passed you, ${n(row.ahead)} ahead`);
     case "tier":
-      return { name, text: [{ t: row.placed ? (me ? "were placed in " : "was placed in ") : "reached " }, { t: row.label, b: true }], sub: sub(`Now ${n(row.rating)}`) };
-    case "result": {
-      const text = row.players > 2 ? [{ t: `won a ranked match of ${row.players}` }] : row.foeMe ? [{ t: "beat you" }] : row.foe ? [{ t: `beat ${row.foe}` }] : [{ t: "won a ranked match" }];
-      return { name, text, sub: sub(row.score ? `Ranked, ${row.score}` : row.players > 2 || (!row.foe && !row.foeMe) ? null : "Ranked") };
-    }
+      return say(`${row.label} ${row.placed ? "placement" : "promotion"}`);
+    case "result":
+      return say(row.players > 2 ? `Ranked win, ${row.players} players` : row.foeMe ? "Ranked win over you" : row.foe ? `Ranked win over ${row.foe}` : "Ranked win", row.score);
     case "best":
-      return {
-        name,
-        text: [{ t: row.again ? "set a new best at " : "is on the hill at " }, { t: gameName(row.game), b: true }],
-        sub: sub(row.mine !== null ? `${n(row.score)}, you have ${n(row.mine)}` : `${n(row.score)} on this week’s hill`),
-      };
+      return say(`${gameName(row.game)} ${row.again ? "best" : "hill score"}`, row.score);
     case "king":
-      return {
-        name,
-        text: [{ t: me ? "are King of the Hill at " : "is King of the Hill at " }, { t: gameName(row.game), b: true }],
-        sub: sub(me ? `${n(row.score)} on this week’s hill` : row.mine !== null ? `${n(row.score)} to beat, you have ${n(row.mine)}` : `${n(row.score)} to beat this week`),
-      };
+      return say(`${gameName(row.game)} King of the Hill`, row.score);
     case "daily":
-      return {
-        name,
-        text: [{ t: "won yesterday’s " }, { t: row.daily === "arcade" ? "Daily Arcade" : "Daily Puzzle", b: true }],
-        sub: row.shared > 1 ? "A shared first place" : "First place",
-      };
+      return say(`Daily ${row.daily === "arcade" ? "Arcade" : "Puzzle"} ${row.shared > 1 ? "joint win" : "win"}`, row.total, "Yesterday");
     case "near":
-      return {
-        name,
-        text: [{ t: "is " }, { t: `${n(row.ahead)} ahead of you` }],
-        sub: `${row.next ? "Next above you on" : "Above you on"} the ${row.country ? countryName(row.country) : "Global"} board`,
-      };
+      return say(`${row.country ? countryName(row.country) : "Global"} board, ${n(row.ahead)} ahead`);
     case "event": {
-      const terms = `${row.entry}, ${row.pick}`;
-      const time = row.live ? (ukTime(row.endsAt) === "12:00 am" ? "Ends at midnight" : `Ends ${ukTime(row.endsAt)}`) : startsLine(row, nowMs);
-      return row.entered
-        ? { name: "You", text: [{ t: "are in " }, { t: row.title, b: true }], sub: `${time}. ${row.pick}` }
-        : { name: null, text: [{ t: row.title, b: true }, { t: row.live ? " is on now" : " is open for entries" }], sub: `${time}. ${terms}` };
+      const ends = ukTime(row.endsAt) === "12:00 am" ? "midnight" : ukTime(row.endsAt);
+      const time = row.live ? `On now until ${ends}` : startsLine(row, nowMs);
+      return { ...say(row.entered ? `You’re in. ${time}` : `${time}, ${row.entry === "Free" ? "free" : row.entry}`), name: row.title };
     }
     case "badge":
-      return { name, text: [{ t: "earned " }, { t: row.name, b: true }], sub: sub(row.rule.replace(/\.$/, "")) };
+      return say(`${row.name} badge`);
     case "mine":
-      return { name, text: [{ t: "set your best at " }, { t: gameName(row.game), b: true }], sub: sub(`${n(row.score)} on ${row.level}`) };
+      return say(`${gameName(row.game)} best on ${row.level}`, row.score);
   }
 }
 
-/** "Starts 8:00 pm", "Starts tomorrow, 1:00 pm", or "Starts at midnight" for an all-day event. */
+/** "Starts 8:00 pm", "Starts tomorrow 1:00 pm", or "Starts at midnight" for an all-day event. */
 function startsLine(row: { startsAt: number; allDay: boolean }, nowMs: number): string {
   if (row.allDay) return "Starts at midnight";
-  return `Starts ${ukDayKey(row.startsAt) === ukDayKey(nowMs) ? "" : "tomorrow, "}${ukTime(row.startsAt)}`;
+  return `Starts ${ukDayKey(row.startsAt) === ukDayKey(nowMs) ? "" : "tomorrow "}${ukTime(row.startsAt)}`;
 }
 
-/** The line as one sentence, for a screen reader. */
-export const feedSentence = (w: FeedWords): string => `${w.name ? `${w.name} ` : ""}${w.text.map((p) => p.t).join("")}. ${w.sub}`;
+/** The row as one sentence, for a screen reader. */
+export const feedSentence = (w: FeedWords): string => `${w.name}. ${w.line}${w.figure ? `, ${w.figure}` : ""}${w.when ? `. ${w.when}` : ""}`;
 
 /** The page's last line. */
 export function feedEnd(rows: readonly FeedRow[], nowMs: number): string {

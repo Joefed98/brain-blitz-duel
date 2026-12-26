@@ -1,3 +1,4 @@
+import { roomFor } from "@/lib/duel/longRound";
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -151,7 +152,7 @@ function Stage({
   const tall = dims.rows !== dims.cols;
   const [moves, setMoves] = useStageState<SlideDir[]>(stateKey, "slideMoves", () => []);
   const fixed = data?.patternTimingRev === 1;
-  const full = fixed && moves.length >= PATTERN_ACTION_LIMIT;
+  const full = fixed && moves.length >= roomFor(PATTERN_ACTION_LIMIT);
   const submitted = useRef(false);
   const [flash, setFlash] = useState(false);
   const fallsSeen = useRef(0);

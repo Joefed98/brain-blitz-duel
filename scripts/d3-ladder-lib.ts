@@ -89,15 +89,43 @@ const round1 = (x: number) => Math.round(x * 10) / 10;
 
 /** One player on `deals` deals of a game at a level (deals `from` … `from + deals − 1`, level-tune's room seeds). */
 export function measure(game: D3Game, level: Level, bot: D3Bot, deals = 100, from = 0): LadderRow {
-  const scores: number[] = [];
-  let finished = 0;
+  const runs: LadderRun[] = [];
+  for (let n = from; n < from + deals; n++) runs.push(runOf(dealAt(game, level, n), game, level, bot, n));
+  return rowOf(game, level, bot, runs);
+}
+
+/** One run's stored score and whether it finished. */
+export type LadderRun = [score: number, finished: boolean];
+
+function runOf(puzzle: PuzzleData, game: D3Game, level: Level, bot: D3Bot, n: number): LadderRun {
+  const play = playAs(bot, puzzle, `d3-ladder:${game}:${level}:${n}:${bot}`);
+  const run = gradeSteps(puzzle, asPhoneSends(puzzle, play.steps), play.timed);
+  return [run.score, run.isCorrect];
+}
+
+/**
+ * Both players' runs on the same deals, each dealt once (25 Dec 2026): an Expert Labyrinth takes about 2 s to deal and
+ * a tenth of that to play, and measuring the players one after the other dealt every maze twice. The figures are
+ * `measure`'s own; each player gets a fresh copy of the deal.
+ */
+export function bothRuns(game: D3Game, level: Level, deals = 100, from = 0): Record<D3Bot, LadderRun[]> {
+  const out: Record<D3Bot, LadderRun[]> = { average: [], elite: [] };
   for (let n = from; n < from + deals; n++) {
     const puzzle = dealAt(game, level, n);
-    const play = playAs(bot, puzzle, `d3-ladder:${game}:${level}:${n}:${bot}`);
-    const run = gradeSteps(puzzle, asPhoneSends(puzzle, play.steps), play.timed);
-    scores.push(run.score);
-    if (run.isCorrect) finished++;
+    for (const bot of ["average", "elite"] as const) out[bot].push(runOf(structuredClone(puzzle), game, level, bot, n));
   }
+  return out;
+}
+
+export const bothRows = (game: D3Game, level: Level, runs: Record<D3Bot, LadderRun[]>) => ({
+  level,
+  average: rowOf(game, level, "average", runs.average),
+  elite: rowOf(game, level, "elite", runs.elite),
+});
+
+function rowOf(game: D3Game, level: Level, bot: D3Bot, runs: readonly LadderRun[]): LadderRow {
+  const scores = runs.map(([score]) => score);
+  const finished = runs.filter(([, done]) => done).length;
   const sorted = [...scores].sort((a, b) => a - b);
   return {
     game,

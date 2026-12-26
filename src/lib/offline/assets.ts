@@ -50,6 +50,7 @@ export const MEDIA_DIRS = [
   "sports",
   "strategy",
   "tournaments-art",
+  "welcome",
   "word-art",
 ] as const;
 
@@ -59,8 +60,9 @@ export const MEDIA_DIRS = [
  * 24 Dec 2026, the same way: the 3D models (8.7 MB; a 3D game not opened yet plays offline on its own 2D drawing, as it
  * does on any phone without 3D), the pictures of the shop and tournaments, which need a connection, the Captain
  * of a room's last moment (1.1 MB), and Letterfall's words (the Games list fetches them when that game can be played; it is retired).
+ * 25 Dec 2026: the first-time welcome's pictures, which only a brand new phone ever shows.
  */
-export const LAZY_MEDIA_DIRS = ["identity", "wordfall", "3d", "shop", "tournaments-art", "captain"] as const;
+export const LAZY_MEDIA_DIRS = ["identity", "wordfall", "3d", "shop", "tournaments-art", "captain", "welcome"] as const;
 
 /**
  * Folders inside a lazy one that are fetched on install all the same: Captain Joulz's two renders (public/identity/captain/,
@@ -103,6 +105,8 @@ export function keepPublicFile(path: string): boolean {
   // The game pages' posters (stage 10 PR 10.9, 5 Dec 2026; 1.8 MB): never in the download. With no signal a game's
   // page shows its tile's picture (kept with the tiles) in the poster's place (PosterArt).
   if (path.startsWith("/posters/")) return false;
+  // The larger tiles (25 Dec 2026): for a sharp screen with a signal; the 208 px ones in /tiles/ are kept (sw.template.js largeTile).
+  if (path.startsWith("/tiles-416/")) return false;
   // The computer's framed game screen (24 Dec 2026; lib/deskFrame/): its frames and world pictures are fetched for the game being
   // played, on a computer only, never downloaded ahead.
   if (path.startsWith("/desk-frame/")) return false;

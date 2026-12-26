@@ -19,7 +19,8 @@
 }
 .gm-poster {
   position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
   height: calc(300px + var(--gm-top));
   margin: calc(-1 * var(--gm-top)) calc(-1 * var(--jz-page-pad)) 0;
   overflow: hidden;
@@ -28,13 +29,14 @@
 }
 @media (max-height: 700px) {
   .gm-poster {
-    height: calc(232px + var(--gm-top));
+    height: calc(256px + var(--gm-top));
   }
 }
 .gm-poster-art {
-  position: absolute;
-  inset: 0;
+  position: relative;
   display: flex;
+  min-height: 0;
+  flex: 1 1 0;
   align-items: center;
   justify-content: center;
   background: color-mix(in srgb, var(--gm-wash) 22%, var(--jz-bg));
@@ -51,17 +53,12 @@
   height: 208px;
   border-radius: var(--jz-radius-lg);
 }
-.gm-poster-fade {
+/* Under the phone's own status bar and the two buttons only: the picture keeps its full colour down to the plate. */
+.gm-poster-shade {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--jz-bg) 55%, transparent) 0,
-    transparent 22%,
-    transparent 42%,
-    color-mix(in srgb, var(--jz-bg) 72%, transparent) 66%,
-    var(--jz-bg) 100%
-  );
+  inset: 0 0 auto;
+  height: calc(var(--gm-top) + 44px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-bg) 55%, transparent), transparent);
   pointer-events: none;
 }
 /* Over the art, from the page (the column's top padding above it is the poster's run-up, --gm-top). */
@@ -89,12 +86,42 @@
   color: var(--jz-white);
   font: var(--jz-type-heading);
 }
-.gm-poster-copy {
-  position: absolute;
-  right: var(--jz-page-pad);
-  bottom: var(--jz-space-12);
-  left: var(--jz-page-pad);
+/* The plate (frame B, as on the tiles): navy tinted with the game's category colour, dark in either theme. */
+.gm-poster-plate {
+  --tile-plate: color-mix(in srgb, var(--tile-cat) var(--jz-tile-plate-tint), var(--jz-tile-plate));
+  position: relative;
   display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-8) var(--jz-page-pad) var(--jz-space-12);
+  border-top: 1px solid var(--jz-tile-plate-edge);
+  background: var(--tile-plate);
+  background-clip: padding-box;
+}
+.gm-poster-tab {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 0.5px);
+  display: flex;
+  padding: 10px var(--jz-page-pad) 4px 18px;
+  border-top-left-radius: var(--jz-radius-lg);
+  background: var(--tile-plate);
+}
+.gm-poster-tab .jz-stars {
+  --star-size: 18px;
+  gap: 4px;
+}
+.gm-poster-tab .jz-stars > span:not([data-on]) {
+  background: var(--jz-tile-star-off);
+}
+.gm-poster-motif {
+  flex: none;
+}
+.gm-poster-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
   flex-direction: column;
   gap: 2px;
 }
@@ -106,17 +133,17 @@
   line-height: var(--jz-line-label);
   font-weight: var(--jz-weight-bold);
 }
-/* Beats the skin's heading rules (and data-skin-off's); the name large and wide over the fade. */
+/* Beats the skin's heading rules (and data-skin-off's); the name large and wide on the plate. */
 .gm-poster .gm-poster-name.gm-poster-name {
   display: block;
   width: 100%;
   margin: 0;
   color: var(--jz-white);
   font-family: var(--jz-font);
-  font-size: 38px;
-  line-height: 42px;
+  font-size: 36px;
+  line-height: 40px;
   font-weight: 800;
-  font-stretch: 125%;
+  font-stretch: 105%;
   letter-spacing: 0;
 }
 

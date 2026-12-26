@@ -37,9 +37,12 @@ import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { dealAt } from "./level-tune";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
 import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+import { setDealPin } from "../src/lib/duel/dealEra";
 
 // The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
 pinPreWordPlay(true);
+// Changed 25 Dec 2026 (Joe's standing rule): and the Word redesign (14 Dec 2026), whose stamps came between; before: pinned to preWordPlay alone.
+setDealPin("preWordRedesign", true);
 
 let checks = 0;
 const ok = (cond: unknown, message: string) => {

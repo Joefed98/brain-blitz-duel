@@ -319,9 +319,9 @@ function postgresBin(): string | null {
     transpiler.transformSync(helper.replaceAll("import.meta.env.PROD", prod)).replace(/export\s+function/g, "function").replace(/export\s+type[^;]+;/g, "") + "\nreturn checkOverride;";
   const prodFn = new Function("window", asBuilt("true")) as (w: unknown) => (name: string) => unknown;
   const devFn = new Function("window", asBuilt("false")) as (w: unknown) => (name: string) => unknown;
-  const page = { __DUELZ_BETA_CONFIG__: { TALLY_URL: "https://example.test" }, __DUELZ_FIRST_OPEN__: true };
-  check(prodFn(page)("__DUELZ_BETA_CONFIG__") === undefined && prodFn(page)("__DUELZ_FIRST_OPEN__") === undefined, "6: built for production, a page's stand-ins are ignored");
-  check(devFn(page)("__DUELZ_FIRST_OPEN__") === true, "6: on a dev server the checks' stand-ins still work");
+  const page = { __DUELZ_BETA_CONFIG__: { TALLY_URL: "https://example.test" }, __DUELZ_FIRST_GAME__: true };
+  check(prodFn(page)("__DUELZ_BETA_CONFIG__") === undefined && prodFn(page)("__DUELZ_FIRST_GAME__") === undefined, "6: built for production, a page's stand-ins are ignored");
+  check(devFn(page)("__DUELZ_FIRST_GAME__") === true, "6: on a dev server the checks' stand-ins still work");
 
   // Every window.__DUELZ_…__ read in src goes through checkOverride, but the three switches that are off for players
   // by their own rule (auditInput: dev only; shopSwitch and badgesApi: their own PROD test; packs: only under navigator.webdriver).

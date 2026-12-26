@@ -7,6 +7,7 @@
  * hole for every later slide. The board state is (cell, broken-ice bitmask).
  */
 
+import { roomFor } from "./longRound";
 import { PATTERN_ACTION_LIMIT } from "./patternTiming";
 import {
   SLIDE_COLS as N,
@@ -148,7 +149,7 @@ export function decodeSlideMoves(raw: string, timingRev?: number): SlideDir[] {
       (char): char is SlideDir =>
         (SLIDE_DIRS as string[]).includes(char) || char === "X" || char === "Y",
     )
-    .slice(0, timingRev === 1 ? PATTERN_ACTION_LIMIT : 300);
+    .slice(0, roomFor(timingRev === 1 ? PATTERN_ACTION_LIMIT : 300));
 }
 
 export function encodeSlideMoves(moves: SlideDir[]): string {

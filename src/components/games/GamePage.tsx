@@ -18,17 +18,19 @@ import { STAR_SCORE } from "@/lib/practice/progressRules";
 import { motifColour } from "@/lib/gameFrame/motif";
 import { bestOf, levelStarsOf, starCountOf, type PracticeProgressView } from "@/lib/practice/progress";
 
+import "./no-clock-page.css";
 import { ChallengeRows, useChallengeJoules, useChallengeStates } from "./ChallengeRows";
 
 const loadHelp = () => import("@/components/duel/PuzzleInstructions");
 const PuzzleHelp = lazy(() => loadHelp().then((m) => ({ default: m.PuzzleHelp })));
 
 /** After the page has settled, fetch what Play and "?" will need, so neither waits on it (speed fix F1). */
-function useWarmRound(): void {
+function useWarmRound(noClock: boolean): void {
   useEffect(() => {
     const warm = () => {
       void loadPracticeRound().catch(() => {});
       void loadHelp().catch(() => {});
+      if (noClock) void import("@/components/practice/noClock/NoClockRound").catch(() => {});
     };
     const idle = (window as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
     const cancelIdle = (window as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
@@ -38,7 +40,7 @@ function useWarmRound(): void {
     }
     const timer = window.setTimeout(warm, 1200);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [noClock]);
 }
 import { gameGuide, gameSeconds, gameTag } from "./gameMeta";
 import { PosterArt } from "./PosterArt";
@@ -80,6 +82,7 @@ export function GamePage({
   level: chosen = NORMAL,
   onLevel,
   onPlay,
+  onNoClock,
   onBack,
   hill,
   options,
@@ -99,6 +102,8 @@ export function GamePage({
   level?: Level;
   onLevel?: (level: Level) => void;
   onPlay: () => void;
+  /** Plays it with no clock and no score (practice/noClock): given only for a puzzle that offers it. The button pressed, for the light. */
+  onNoClock?: ((button: HTMLElement) => void) | undefined;
   onBack: () => void;
   /** King of the Hill (Stage 7 PR 6): the game's hill this week, at the bottom of the page (only for a game with a hill). */
   hill?: ReactNode;
@@ -117,7 +122,7 @@ export function GamePage({
   const joules = useChallengeJoules();
   const done = challenges.filter((c) => c.status === "done").length;
   const [helpOpen, setHelpOpen] = useState(false);
-  useWarmRound();
+  useWarmRound(onNoClock !== undefined);
   const [challengesOpen, setChallengesOpen] = useState(false);
   const headingId = `game-page-${type}`;
   const words = leverWords(type, level);
@@ -144,20 +149,25 @@ export function GamePage({
       {/* The game's own art: a dark photograph in either theme (data-skin-off takes the dark tokens in the light theme). */}
       <header className="gm-poster" data-game-page-poster="" data-skin-off="">
         <PosterArt type={type} />
-        <span className="gm-poster-fade" aria-hidden="true" />
-        <div className="gm-poster-copy">
-          {/* Never cut (Joe's no-"…" rule, 4 Dec 2026): shrinks to 11 px, then takes two lines. */}
-          <FitText min={11} className="gm-poster-fam">
-            {/* Stage 12: the game's motif before its family, in the family's colour. */}
-            <GameMotif type={type} size={18} data-game-page-motif="" style={{ display: "inline-block", verticalAlign: "-0.2em", marginRight: 6 }} />
-            <span data-game-tag={tag.id}>{tag.label}</span>
-            {", "}
-            <span data-game-seconds={gameSeconds(type, level)}>{gameSeconds(type, level)}{"\u00a0"}seconds</span>
-            {mark ? <span className="gm-tag-mark">{mark}</span> : null}
-          </FitText>
-          <FitText as="h1" id={headingId} min={22} className="gm-poster-name" data-wrap-ok="">
-            {name}
-          </FitText>
+        <span className="gm-poster-shade" aria-hidden="true" />
+        {/* Frame B (25 Dec 2026), as on the game's tile: the plate in its category's colour, the stars in its tab, the motif at its right. */}
+        <div className="gm-poster-plate" style={{ "--tile-cat": motifColour(type) } as CSSProperties}>
+          <span className="gm-poster-tab" aria-hidden="true">
+            <Stars levels={stars} label={false} />
+          </span>
+          <div className="gm-poster-copy">
+            {/* Never cut (Joe's no-"…" rule, 4 Dec 2026): shrinks to 11 px, then takes two lines. */}
+            <FitText min={11} className="gm-poster-fam">
+              <span data-game-tag={tag.id}>{tag.label}</span>
+              {", "}
+              <span data-game-seconds={gameSeconds(type, level)}>{gameSeconds(type, level)}{"\u00a0"}seconds</span>
+              {mark ? <span className="gm-tag-mark">{mark}</span> : null}
+            </FitText>
+            <FitText as="h1" id={headingId} min={22} className="gm-poster-name" data-wrap-ok="">
+              {name}
+            </FitText>
+          </div>
+          <GameMotif type={type} size={40} data-game-page-motif="" className="gm-poster-motif" />
         </div>
       </header>
       <div className="gm-poster-body">
@@ -271,9 +281,27 @@ export function GamePage({
       </div>
       {/* One gold Play, pinned at the bottom of the screen (above the tab bar where one is drawn). */}
       <div className="gm-page-play gm-poster-play">
-        <Button variant="gold" size={58} block onClick={onPlay} data-game-page-play={type}>
-          {levels.length > 1 ? `Play ${LEVEL_LABEL[level]}` : "Play"}
-        </Button>
+        {onNoClock ? (
+          // Two buttons, always both: gold plays timed for a score, silver plays with no clock (Joe, 25 Dec 2026).
+          <div className="nc-duo" data-no-clock-duo="">
+            <Button variant="gold" size={58} block onClick={onPlay} data-game-page-play={type} aria-describedby={`${headingId}-timed`}>
+              {levels.length > 1 ? `Play ${LEVEL_LABEL[level]}` : "Play"}
+            </Button>
+            <button type="button" className="nc-silver" onClick={(e) => onNoClock(e.currentTarget)} data-game-page-no-clock={type} aria-describedby={`${headingId}-untimed`}>
+              No clock
+            </button>
+            <FitText as="p" id={`${headingId}-timed`} className="nc-duo-note">
+              {gameSeconds(type, level)} seconds, for a score
+            </FitText>
+            <FitText as="p" id={`${headingId}-untimed`} className="nc-duo-note">
+              No score
+            </FitText>
+          </div>
+        ) : (
+          <Button variant="gold" size={58} block onClick={onPlay} data-game-page-play={type}>
+            {levels.length > 1 ? `Play ${LEVEL_LABEL[level]}` : "Play"}
+          </Button>
+        )}
       </div>
       {hill}
       {helpOpen ? (
