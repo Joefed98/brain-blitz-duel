@@ -253,6 +253,7 @@ import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL6_DEALS } from "@/lib/duel/blockfallDealV6.server";
 import { BREAKER16_DEALS } from "../src/lib/duel/breakerDealV16.server";
+import { BREAKER17_DEALS } from "../src/lib/duel/breakerDealV17.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { minigolfCheckpoint, minigolfGameFor } from "@/lib/arcade/minigolf";
@@ -1842,6 +1843,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `reactor/v3-${lv}`, interval: RC_CHECKPOINT_INTERVAL, game: reactorGameFor(lv, RC_REV_BET), checkpoint: rcCheckpoint, mode: "events" as const, rate: 20, encode: encodeReactorRun, replay: (seed: number, raw: string) => replayReactorRun(seed, raw, RC_REV_BET, lv), seedFor: (n: number) => REACTOR_DEALS_V3[lv][n % REACTOR_DEALS_V3[lv].length]! })),
   // crossRev 19 (26 Dec 2026, the next gameplay batch): the timetable, at every level on its proved deal.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `cross/timetable-${level}`, game: crossGameFor(19, level), checkpoint: crossCheckpoint, mode: "events" as const, rate: 40, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 19, level), seedFor: (n: number) => crossTimetableDealSeed(level, n) })),
+  // Breaker brkRev 17 (26 Dec 2026, the last launch): the same at each level on its proved seeds.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `breaker/launch-${lv}`, game: breakerGameFor(17, lv), checkpoint: brkCheckpoint, mode: "events" as const, rate: 240, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, 17, lv), seedFor: (n: number) => BREAKER17_DEALS[lv][n % BREAKER17_DEALS[lv].length]! })),
 ];
 
 /** The same for orbitRev 21's course. */

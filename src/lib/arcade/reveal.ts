@@ -607,7 +607,7 @@ const BUILDERS: Record<string, Builder> = {
         lines: [head(`${broken} / ${dealt} bricks`, s, done)],
         tiles: [
           { label: "Gold bricks", value: `${stdState.goldBroken ?? 0} / ${brkGoldDealt(stdState)}` },
-          { label: "Charged returns", value: String(stdState.charged ?? 0) },
+          stdState.fin ? { label: "Charged hits", value: String(stdState.rode ?? 0) } : { label: "Charged returns", value: String(stdState.charged ?? 0) },
           { label: "Powers caught", value: String(stdState.powerUps) },
           { label: "Balls lost", value: String(stdState.losses) },
         ],

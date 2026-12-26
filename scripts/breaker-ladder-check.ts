@@ -48,7 +48,7 @@ import {
 import { breakerArtGameFor } from "../src/lib/arcade/breaker.renderer";
 import { ARCADE_INPUT_DRAG, TICKS_PER_SECOND } from "../src/lib/arcade/engine";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
-import { BREAKER16_LEVELS, BREAKER_LEVELS, BREAKER_LEVELS_V12 } from "../src/lib/arcade/retroLevels";
+import { BREAKER17_LEVELS, BREAKER_LEVELS, BREAKER_LEVELS_V12 } from "../src/lib/arcade/retroLevels";
 import { BREAKER_LEVEL_DEALS } from "../src/lib/duel/breakerLevelDeals.server";
 import { replayBreakerRun } from "../src/lib/duel/breaker";
 import { activeDealPins, DEAL_PINS, setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
@@ -126,10 +126,11 @@ section("Rooms and every level deal brkRev 13 from the level's proved list; brea
     ok(JSON.stringify(a) === JSON.stringify(b), `seed ${seed}: a Normal deal is byte for byte the deal with no level asked`);
   }
   // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): these four lines follow the dealt stamp, brkRev 14, on brkRev 13's core line.
-  ok(LIVE_BANDS.breaker.rev === BRK_REV_LADDER + 3 && LIVE_BANDS.breaker.std?.rev === BRK_REV_LADDER + 3, "LIVE_BANDS reads brkRev 16 and its own spec");
-  ok((breakerPuzzle.generate() as any).brkRev === BRK_REV_LADDER + 3, "the practice definition deals brkRev 16");
-  ok(/breakerArtGameFor\(BRK_REV_CHARGE\)/.test(readFileSync("src/puzzles/breaker.tsx", "utf8")), "the intro still is drawn on brkRev 16");
-  ok(/brkRev=16\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps name brkRev 16 (${PRACTICE_STAMPS.breaker})`);
+  // brkRev 17 (26 Dec 2026, the last launch) is dealt now.
+  ok(LIVE_BANDS.breaker.rev === BRK_REV_LADDER + 4 && LIVE_BANDS.breaker.std?.rev === BRK_REV_LADDER + 4, "LIVE_BANDS reads brkRev 17 and its own spec");
+  ok((breakerPuzzle.generate() as any).brkRev === BRK_REV_LADDER + 4, "the practice definition deals brkRev 17");
+  ok(/breakerArtGameFor\(BRK_REV_LAUNCH\)/.test(readFileSync("src/puzzles/breaker.tsx", "utf8")), "the intro still is drawn on brkRev 17");
+  ok(/brkRev=17\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps name brkRev 17 (${PRACTICE_STAMPS.breaker})`);
   const art = breakerArtGameFor(BRK_REV_LADDER);
   ok(art === breakerArtGameFor(BRK_REV_LADDER) && art !== breakerArtGameFor(BRK_REV_CLEAR) && (art.init(5) as BrkState).lad === 1, "the stage's art game for brkRev 13 is its own (cached) and starts with the ladder's marker");
 }
@@ -177,8 +178,8 @@ section("Normal: brkRev 12's play exactly, on the refitted lines");
   ok(at(81, 2, true, 60 * TICKS_PER_SECOND).sum === 200 && at(81, 2, true, 60 * TICKS_PER_SECOND).clear === 10, "a clear by 80 s with 2 gold scores 200");
   ok(at(78, 0, false, 0).speed === 0 && at(78, 0, false, 0).clear === 0, "no clear, no clear or speed part");
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.breaker);
-  // brkRev 16 (22 Dec 2026, the gameplay record): the help states the live lines.
-  ok(/hits you take out, up to 180/.test(help) && /every brick gone, up to 10/.test(help) && /by 75 s pays it all/.test(help), "the help states the live lines (180 on the hits, 10 for the clear, speed by 75 s)");
+  // brkRev 17 (26 Dec 2026, the last launch): the help states the live lines.
+  ok(/hits you take out, up to 100/.test(help) && /charged ball, [^"]*up to 60/.test(help) && /every brick gone, up to 20/.test(help) && /by 75 s pays it all/.test(help), "the help states the live lines (100 on the hits, 60 on the charged ones, 20 for the clear, speed by 75 s)");
 }
 
 /* ============================== 4. The levels ============================== */
@@ -186,7 +187,7 @@ section("The levels as dealt: rows, paddle, bricks, sliding rows, lives and ball
 {
   for (const level of ["easy", "hard", "expert"] as const) {
     const lv = BREAKER_LEVELS[level];
-    ok(sorted(GAME_LEVELS.breaker?.levels?.[level]?.settings) === sorted(BREAKER16_LEVELS[level]), `${level}: the registry mirrors the sim's table`);
+    ok(sorted(GAME_LEVELS.breaker?.levels?.[level]?.settings) === sorted(BREAKER17_LEVELS[level]), `${level}: the registry mirrors the sim's table`);
     const game = breakerGameFor(BRK_REV_LADDER, level);
     ok(game === breakerGameFor(BRK_REV_LADDER, level), `${level}: one cached game object`);
     for (const seed of [3, 4242, 301794028]) {

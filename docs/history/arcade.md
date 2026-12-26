@@ -1743,3 +1743,6 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **Spacewalk crossRev 19** (the timetable; deal pin `crossPreTimetable`, cross19-check): each bay opens twice, on a strip shown
   from the first second, and a safe bridge lies to it while it is open; 50 for deliveries, 85 for open bays (13 to 21, each worth more than the last),
   30 for decks, 15 damage-free, 20 speed; the round is 75 s (crossRev 18: 90 s, stored with it).
+- **Breaker brkRev 17** (the last launch; deal pin `breakerPreLaunch`, breaker-launch-check): hits by a charged ball are a part of
+  their own (Bricks 100, Charged hits 60, Wall cleared 20, Speed 20), so plain returns stop at 140, the charge takes a longer stand
+  and does more, and with the last three bricks standing for five seconds a still catch holds the ball for an aimed shot.

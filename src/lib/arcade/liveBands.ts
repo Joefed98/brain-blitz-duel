@@ -36,7 +36,7 @@ import { SKYLINE_REV_PAIRS, SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V15, SKYLINE_V1
 import { HOVER_REV_STRICT } from "./hover";
 import { HR_V16_BAND_CURVE, HOVER_RACE_STD_SPEC, HOVER_REV_RACE } from "./hoverRace";
 import { JUNC_REV_BAND, JUNC_BAND_CURVE } from "./junction";
-import { BRK16_SPEC, BRK_V16_BAND_CURVE, BRK_REV_CHARGE, BRK_REV_STRICT } from "./breaker";
+import { BRK17_SPEC, BRK_V17_BAND_CURVE, BRK_REV_LAUNCH, BRK_REV_STRICT } from "./breaker";
 import { TILT_REV_PLATES, TILT_REV_STRICT } from "./tilt";
 import { TILT_V15_BAND_CURVE, TILT_V15_STD } from "./tiltPlates";
 import { ORBIT_REV_CRAFT, ORBIT_REV_STRICT } from "./orbit";
@@ -196,7 +196,8 @@ export const LIVE_BANDS = {
   // brkRev 13 (D5's ladder, 23 Nov 2026): brkRev 12's play, the core full at 79 of the 81 bricks, gold 15 each, speed full by 80 s.
   // brkRev 14 (Overcharge, 29 Nov 2026): brkRev 13's play and lines, with one seeded 8 s window where bricks count twice.
   // brkRev 16 (22 Dec 2026, the gameplay record): the hits taken out of the wall 180, the clear 10, speed 10.
-  breaker: { field: "brkRev", rev: BRK_REV_CHARGE, curve: BRK_V16_BAND_CURVE, strictRev: BRK_REV_STRICT, std: BRK16_SPEC },
+  // brkRev 17 (26 Dec 2026, the last launch): the wall's hits 100, those by a charged ball 60, the clear 20, speed 20.
+  breaker: { field: "brkRev", rev: BRK_REV_LAUNCH, curve: BRK_V17_BAND_CURVE, strictRev: BRK_REV_STRICT, std: BRK17_SPEC },
   // tiltRev 10 (the arcade scoring standard): the core's straight line (35 a maze, to 140); finish, speed and gold stars add up to 60 (the help says so).
   // tiltRev 11 (3 Nov 2026): no gold stars; the core's straight line (35 a maze, to 140, up to 20 of a maze for
   // progress); par 24, a clean run 12 and speed 24 add up to 60 more (the help says so).
