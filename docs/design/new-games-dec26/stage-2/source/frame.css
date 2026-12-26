@@ -1,0 +1,5 @@
+@font-face{font-family:Archivo;src:url(/font/archivo-var-latin.woff2);font-weight:100 900;font-stretch:62% 125%}@font-face{font-family:"Press Start 2P";src:url(/font/press-start-2p-400-latin.woff2)}
+*{box-sizing:border-box;margin:0}body{background:#06080f;font-family:Archivo;color:#eef2ff}#f{width:390px;height:844px;position:relative;overflow:hidden}
+header{height:52px;display:flex;align-items:center;padding:0 12px 0 8px;background:#05070e;gap:12px}#ring{width:46px;height:46px}#nm{font-size:17px;font-weight:750;font-stretch:112%;flex:1}#sc{font-size:27px;font-weight:800;font-stretch:122%;color:#e2c07a}header em{width:1px;height:26px;background:#222a40;margin-left:2px}header u{width:4px;height:18px;background:radial-gradient(circle,#c3ccea 1.7px,transparent 2px) 0 0/4px 6px;margin:0 5px}
+#c{width:390px;height:792px;display:block}#ui{position:absolute;left:0;top:52px;width:390px;height:792px}
+#ui .n{font-weight:850;font-stretch:118%;font-variant-numeric:tabular-nums;line-height:1}

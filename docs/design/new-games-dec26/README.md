@@ -1,6 +1,6 @@
 # 40 new games for Joulz
 
-Joe, reply with the numbers you like. Those get a design page and mockups.
+Stage 2, with storyboards, design, mock-ups and rough playable versions for eight of these: [stage-2](stage-2/README.md).
 
 **Why the last 24 failed:** you worked something out and waited to be told. Nobody was in danger and nothing broke. These give your thumb something to do, a way to wreck it yourself, and a moment to show someone (in italics).
 
