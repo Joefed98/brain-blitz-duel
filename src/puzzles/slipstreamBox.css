@@ -94,7 +94,7 @@
 .ss-box-score {
   flex: 0 0 116px;
   color: #6df3f0; /* design-lint-ignore: game art (lit figures) */
-  font-size: 52px;
+  font-size: 56px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.03em;

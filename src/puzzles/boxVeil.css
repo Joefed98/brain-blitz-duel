@@ -1,0 +1,21 @@
+/* The signed pictures' own shade: 22% of a near-black navy, in as the box lands. */
+.sports-box-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(5, 6, 18, 0.22); /* design-lint-ignore: game art (the light turned down) */
+  animation: sports-box-veil 400ms ease-out both;
+}
+.sports-box-veil[data-still] {
+  animation: none;
+}
+@keyframes sports-box-veil {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sports-box-veil {
+    animation: none;
+  }
+}
