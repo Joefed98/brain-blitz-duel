@@ -7,6 +7,8 @@
  *   refused   the database never does the work
  *   lost      it does the work and the reply never arrives (the uncertain case)
  *
+ * `capRows(n)` stands in for Supabase's own row limit: every table read answers at most n rows, as a plain success.
+ *
  * `installDbFaults()` before the first server call; then `fault({ ... })`, and `clearFaults()` between cases.
  */
 export interface DbFault {
@@ -28,6 +30,7 @@ interface Live extends DbFault {
 }
 
 let faults: Live[] = [];
+let cap: number | null = null;
 let real: typeof fetch | null = null;
 
 export function installDbFaults(): void {
@@ -37,7 +40,7 @@ export function installDbFaults(): void {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     const at = url.pathname.indexOf("/rest/v1/");
-    if (at < 0 || faults.length === 0) return passOn(input, init);
+    if (at < 0 || (faults.length === 0 && cap === null)) return passOn(input, init);
     const target = url.pathname.slice(at + "/rest/v1/".length);
     const method = (init?.method ?? "GET").toUpperCase();
     const text = `${decodeURIComponent(url.search)} ${typeof init?.body === "string" ? init.body : ""}`;
@@ -46,7 +49,12 @@ export function installDbFaults(): void {
       f.seen += 1;
       return f.seen > (f.after ?? 0) && f.hits < (f.times ?? Number.POSITIVE_INFINITY);
     });
-    if (!hit) return passOn(input, init);
+    if (!hit) {
+      const answer = await passOn(input, init);
+      if (cap === null || method !== "GET" || !answer.ok) return answer;
+      const body: unknown = await answer.json();
+      return Response.json(Array.isArray(body) ? body.slice(0, cap) : body, { status: answer.status });
+    }
     hit.hits += 1;
     if (hit.mode === "lost") await (await passOn(input, init)).arrayBuffer();
     return Response.json(
@@ -63,6 +71,12 @@ export function fault(f: DbFault): { readonly hits: number } {
   return live;
 }
 
+/** Answers at most `rows` rows of any table read from now on, saying nothing (Supabase's limit is 1,000). */
+export function capRows(rows: number): void {
+  cap = rows;
+}
+
 export function clearFaults(): void {
   faults = [];
+  cap = null;
 }

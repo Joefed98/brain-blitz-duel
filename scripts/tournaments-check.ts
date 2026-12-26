@@ -523,6 +523,8 @@ async function runDb(db: LocalDb): Promise<void> {
 
   await section("the Arena finishes and pays once", async () => {
     const end = arenaEv.endsAt + 31 * 60_000;
+    // Prizes need four who each played a duel (Joe, 26 Dec 2026): two more of the five entrants played one, and lost it.
+    q(`INSERT INTO public.tournament_arena_players (event_id, user_id, losses, played) VALUES ('${arenaId}', '${C}', 1, 1), ('${arenaId}', '${D}', 1, 1) ON CONFLICT (event_id, user_id) DO UPDATE SET losses = 1, played = 1`);
     // Every duel still playing at the late cut-off is void; the event finishes.
     const row = await server.advanceEvent(client, (await data.readEvent(client, arenaId)).data!, end);
     check(row.status === "finished", `the Arena finishes after its window (${row.status})`);
@@ -611,7 +613,7 @@ async function runDb(db: LocalDb): Promise<void> {
       const ev = rules.scheduledEvent(id)!;
       await data.ensureEventRow(client, ev);
       q(`SET session_replication_role = origin; INSERT INTO public.tournament_entries (event_id, user_id, entry) SELECT '${id}', u, 'free' FROM unnest(ARRAY['${champ}','${BULK[50]}','${BULK[51]}','${BULK[52]}']::uuid[]) u; UPDATE public.tournament_events SET entrants = 4, status = 'live' WHERE id = '${id}'`);
-      q(`INSERT INTO public.tournament_arena_players (event_id, user_id, points, wins, played) VALUES ('${id}', '${champ}', 6, 3, 3), ('${id}', '${BULK[50]}', 2, 1, 3)`);
+      q(`INSERT INTO public.tournament_arena_players (event_id, user_id, points, wins, played) VALUES ('${id}', '${champ}', 6, 3, 3), ('${id}', '${BULK[50]}', 2, 1, 3), ('${id}', '${BULK[51]}', 0, 0, 1), ('${id}', '${BULK[52]}', 0, 0, 1)`);
       await server.advanceEvent(client, (await data.readEvent(client, id)).data!, ev.endsAt + 1000);
     }
     check(q(`SELECT count(*) FROM public.tournament_trophies WHERE user_id = '${champ}' AND medal = 'gold'`) === "10", "ten wins, ten gold trophies");
@@ -657,11 +659,12 @@ async function runDb(db: LocalDb): Promise<void> {
     await setUp(earnId, [BULK[45]!, BULK[46]!]);
     await playDuels(earnId, BULK[45]!, BULK[46]!, [twoNil, twoNil, twoNil]);
     check(aceBadge(BULK[45]!) === "0", "6 games won in a row (three 2–0 duels): no Arena Ace yet");
-    await playDuels(earnId, BULK[45]!, BULK[46]!, [twoNil]);
+    await playDuels(earnId, BULK[45]!, BULK[44]!, [twoNil]);
     check(aceBadge(BULK[45]!) === "1" && aceBadge(BULK[46]!) === "0", "the fourth straight 2–0 duel (8 games in a row) earns Arena Ace, once");
     const missId = "arena:2026-12-10:2000";
     await setUp(missId, [BULK[47]!, BULK[48]!]);
-    await playDuels(missId, BULK[47]!, BULK[48]!, [twoNil, [{ a: 150, b: 50 }, { a: 50, b: 150 }, { a: 150, b: 50 }], twoNil, twoNil, twoNil]);
+    await playDuels(missId, BULK[47]!, BULK[48]!, [twoNil, [{ a: 150, b: 50 }, { a: 50, b: 150 }, { a: 150, b: 50 }], twoNil]);
+    await playDuels(missId, BULK[47]!, BULK[44]!, [twoNil, twoNil]);
     const best = q(`SELECT best_game_streak FROM public.tournament_arena_players WHERE event_id = '${missId}' AND user_id = '${BULK[47]}'`);
     check(aceBadge(BULK[47]!) === "0" && best === "7", `five duel wins with one game lost: the best run is 7, no Arena Ace (${best})`);
 

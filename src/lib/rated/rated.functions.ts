@@ -130,7 +130,7 @@ export const ratedSettleFn = createServerFn({ method: "POST" })
     const view = await rated.matchView(client, id, context.userId, Date.now());
     if (!view) return { state: "missing" };
     // The phone never gets the stored grades the ratings engine was handed.
-    return rated.publicSettleOutcome(client, await rated.settleMatch(client, id, Date.now()));
+    return rated.publicSettleOutcome(client, await rated.settleMatch(client, id, Date.now()), context.userId);
   });
 
 export const ratedRematchFn = createServerFn({ method: "POST" })

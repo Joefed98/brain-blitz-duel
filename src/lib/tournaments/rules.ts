@@ -398,6 +398,19 @@ export function prizeFor(kind: TournamentKind, place: number, entrants: number):
   return { coins: line.coins, trophy: MEDAL_OF[place] ?? null };
 }
 
+/**
+ * The field a finished event's prizes go by: its entrants, but an Arena with fewer than four who played a duel has none
+ * (Joe, 26 Dec 2026). `played`: stored as it finished; null on one finished before that was kept.
+ */
+export function prizeField(row: { kind: string; entrants: number; played: number | null }): number {
+  return row.kind === "arena" && row.played !== null && row.played < ARENA_MIN_ENTRANTS ? Math.min(row.played, row.entrants) : row.entrants;
+}
+
+/** The fewest entrants with anything to win: under it, a Score Attack gives its entries back (Joe, 26 Dec 2026). */
+export function smallestPaidField(kind: TournamentKind): number {
+  return Math.min(...prizeLines(kind).map((l) => l.minEntrants));
+}
+
 /** "1st", "2nd", "4th–10th". */
 export function placeLabel(from: number, to: number): string {
   const ord = (n: number) => {

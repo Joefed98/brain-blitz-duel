@@ -696,6 +696,13 @@ export const SHARDS: Record<string, string[]> = {
     "reliability-async-check.ts",
     "reliability-rooms-check.ts",
     "reliability-economy-check.ts",
+    // The ranked and economy audit's fixes (26 Dec 2026, docs/audit-dec26/ranked-economy-fixes.md), the same way (~10-25 s
+    // each); guest-unsent-check (~1 s) the warning before signing in with rounds still on the phone.
+    "reliability-tournaments-check.ts",
+    "reliability-ranked-check.ts",
+    "reliability-practice-check.ts",
+    "reliability-rewards-check.ts",
+    "guest-unsent-check.ts",
     // rated-multi-server-check (wave 3 W3d, 11 Nov 2026, ~10 s): a 4-player rated match through W3b's queue, rooms and
     // settling on a local PostgreSQL through the server-function harness; rated-multi-check (~2 s) the rules and screens.
     "rated-multi-server-check.ts",

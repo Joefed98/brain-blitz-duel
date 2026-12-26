@@ -223,6 +223,8 @@ export interface RatedPlayerChange {
   place: number | null;
   /** Joules this match pays (live players only, never a flagged player; credited by D2's pass under ratedJoulesKey). */
   joules: number;
+  /** On the answer to this player alone: their Joules couldn't be credited yet and are owed (`joules` is then 0). */
+  joulesOwed?: boolean;
   /** This player's run was flagged by the server in this match (the match logged for review). */
   flagged: boolean;
   /** Competitive badges newly awarded. */

@@ -88,9 +88,11 @@ const PUSH_TASKS = {
 const RATED_TASKS = {
   tasks: {
     "rated:standings": { handler: fileURLToPath(new URL("./src/lib/rated/tasks/standings.task.ts", import.meta.url)) },
+    "rated:settle": { handler: fileURLToPath(new URL("./src/lib/rated/tasks/ratedSettle.task.ts", import.meta.url)) },
   },
   scheduledTasks: {
     "23 * * * *": ["rated:standings"],
+    "*/5 * * * *": ["rated:settle"],
   },
 };
 

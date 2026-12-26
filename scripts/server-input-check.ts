@@ -475,6 +475,8 @@ const SPECS: Spec[] = [
   { file: SH, name: "wishlistFn", good: { itemId: "card-art.crimson", on: true }, fields: { itemId: "text", on: "bool" }, as: "account" },
   /* batch 3: pass */
   { file: PA, name: "claimPassRewardFn", good: { track: "free", level: 2 }, fields: { track: "text", level: "num" }, as: "account" },
+  // 26 Dec 2026 (E13): an earlier season's pass.
+  { file: PA, name: "earlierPassFn", good: { season: { id: "s1", epoch: 1_700_000_000_000 } }, fields: { "season.id": "text", "season.epoch": "num" }, as: "account" },
   { file: PA, name: "passLevelSeenFn", good: { level: 1 }, fields: { level: "num" }, as: "account" },
   { file: PA, name: "passJoulesSinceFn", good: { sinceMs: 1_700_000_000_000 }, fields: { sinceMs: "num" }, as: "account" },
   /* batch 3: plus */

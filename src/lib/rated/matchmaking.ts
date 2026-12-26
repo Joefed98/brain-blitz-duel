@@ -552,6 +552,10 @@ export type DepartureVerdict =
   | { kind: "abort"; leavers: Departure[] }
   /** Away past the grace before the match was decided: the match ends now as a loss for each leaver. */
   | { kind: "forfeit"; leavers: Departure[] }
+  /** Both phones of a 1v1 went quiet past the grace, undecided: no result, nobody wins or loses (Joe, 26 Dec 2026). */
+  | { kind: "nobody" }
+  /** Both gone from a 1v1 that was already decided or played out: nobody is left to end it, so it ends on its result. */
+  | { kind: "over" }
   /** A 4- or 8-player match: these players are gone for good, the rest play on. */
   | { kind: "gone"; leavers: Departure[] };
 
@@ -565,7 +569,9 @@ export function awaySinceMs(p: DeparturePlayer): number | null {
  * everything before `introAtMs`, the first game's intro: a player who pressed Leave in it, or whose absence began in it
  * and lasted past the grace (never connected counts), aborts the match. After it, a player away for more than the
  * grace (a Leave starts the clock too) forfeits, unless the match is already decided. In a 1v1 the match then ends; in a
- * 4- or 8-player match it carries on until fewer than two players stay. If everyone is gone, the player seen last stays.
+ * 4- or 8-player match it carries on until fewer than two players stay, and if everyone is gone the player seen last stays.
+ * In a 1v1 with both gone nobody wins by having dropped out last (Joe, 26 Dec 2026): no result, unless the match was
+ * already decided, or exactly one of them pressed Leave (they chose to go: their forfeit).
  */
 export function departureVerdict(input: {
   nowMs: number;
@@ -573,6 +579,8 @@ export function departureVerdict(input: {
   players: readonly DeparturePlayer[];
   /** The match is already won (a best of N's majority): nobody forfeits; it ends on its result. */
   decided: boolean;
+  /** Every dealt game has been played, whoever won (a level match): it can still end on its result. */
+  playedOut?: boolean;
   graceMs?: number;
 }): DepartureVerdict {
   const grace = input.graceMs ?? DEPARTURE_GRACE_MS;
@@ -591,8 +599,14 @@ export function departureVerdict(input: {
     return since < input.introAtMs && input.nowMs - since > grace;
   });
   if (setupLeavers.length > 0 && input.players.every((p) => p.goneAtMs === null)) return { kind: "abort", leavers: departures(keepOne(setupLeavers)) };
-  if (input.decided) return { kind: "none" };
   const newlyGone = live.filter((p) => input.nowMs - away(p) > grace);
+  const bothGone = input.players.length === 2 && newlyGone.length === 2;
+  if (bothGone && (input.decided || input.playedOut)) return { kind: "over" };
+  if (input.decided) return { kind: "none" };
+  if (bothGone) {
+    const left = newlyGone.filter((p) => p.leftAtMs !== null);
+    return left.length === 1 ? { kind: "forfeit", leavers: departures(left) } : { kind: "nobody" };
+  }
   if (newlyGone.length === 0) return { kind: "none" };
   const before = input.players.filter((p) => p.goneAtMs !== null);
   const all = keepOne([...before, ...newlyGone]);

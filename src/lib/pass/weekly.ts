@@ -44,7 +44,7 @@ export const GAME_CATEGORIES: readonly GameCategory[] = [
 
 /** One stored game played (a room round, a Daily or friend-challenge round, a Practice run). */
 export interface PlayedGame {
-  mode: "room" | "daily_puzzle" | "daily_arcade" | "challenge" | "practice";
+  mode: "room" | "daily_puzzle" | "daily_arcade" | "challenge" | "score_attack" | "practice";
   game: string;
   category: GameCategory | null;
   score: number;

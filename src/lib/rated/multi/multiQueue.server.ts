@@ -9,11 +9,11 @@
  * which needs W3b's recorded matches to hold more than one recorded seat (docs/rated/multiplayer.md, open question).
  * Until then a short group keeps searching, labelled with its wait.
  */
-import { claimQueue, readWaiting, type RatedMatchPlayerRow, type RatedMatchRow } from "@/lib/data/rated.server";
+import { claimQueue, readWaitingNear, type RatedMatchPlayerRow, type RatedMatchRow } from "@/lib/data/rated.server";
 import type { Db } from "@/lib/data/db.server";
 import { recordEvents } from "@/lib/data/events.server";
 import { orThrow } from "@/lib/duel/dbError";
-import { FORMAT_PLAYERS, RATED_GAME_MODE, bandFor, gameVersionOf, isRatedChoice, isRatedFormat, placeWithLeavers, type QueueEntry } from "@/lib/rated/matchmaking";
+import { BAND_MAX, FORMAT_PLAYERS, RATED_GAME_MODE, bandFor, gameVersionOf, isRatedChoice, isRatedFormat, placeWithLeavers, type QueueEntry } from "@/lib/rated/matchmaking";
 import type { RatedSettlement } from "@/lib/rated/ratingsAdapter.server";
 import { placeFactOf } from "@/lib/duel/placeRule";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
@@ -32,7 +32,7 @@ export async function pollMultiQueue(
 ): Promise<Poll> {
   const size = FORMAT_PLAYERS[me.format];
   const waitedMs = nowMs - me.joinedAtMs;
-  const waiting = orThrow(await readWaiting(client, me.format, me.choice), "rated queue")
+  const waiting = orThrow(await readWaitingNear(client, me, BAND_MAX), "rated queue")
     .map((r): QueueEntry | null =>
       isRatedFormat(r.format) && isRatedChoice(r.choice)
         ? { userId: r.user_id, format: r.format, choice: r.choice, rating: r.rating, joinedAtMs: Date.parse(r.joined_at), placement: r.placement }

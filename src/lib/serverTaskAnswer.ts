@@ -12,5 +12,9 @@ export async function answerServerTask(name: ServerTaskName): Promise<Response> 
       const { runTournamentsTickTask } = await import("./tournaments/tasks/tournamentsTick.server");
       return Response.json(await runTournamentsTickTask());
     }
+    case "rated:settle": {
+      const { runRatedSettleTask } = await import("./rated/tasks/ratedSettle.server");
+      return Response.json(await runRatedSettleTask());
+    }
   }
 }

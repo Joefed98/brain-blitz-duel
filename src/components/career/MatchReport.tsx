@@ -14,7 +14,7 @@ import { puzzleName } from "@/lib/duel/catalogue";
 import type { PuzzleType } from "@/lib/duel/types";
 import type { RatedPlayer, RatedResult } from "@/lib/rated/backend";
 import { bestMoment, countWord, gameOutcome } from "@/lib/rated/career";
-import { bestOfLabel, forfeitLine, FROZEN_LINES, pickLabel, rematchSecondsLeft } from "@/lib/rated/rules";
+import { bestOfLabel, forfeitLine, FROZEN_LINES, pickLabel, rematchSecondsLeft, REPEAT_NO_JOULES } from "@/lib/rated/rules";
 import { divisionBar, ratingText } from "@/lib/rated/tierDisplay";
 
 import { CareerHead, GameArt, Move, PlacementPips, WinMark } from "./CareerParts";
@@ -93,6 +93,7 @@ export function MatchReport({ result, nowMs, onBack, onNext, onRematch, onCareer
       {result.frozen ? (
         <p className="cr-note jz-lit" data-report-frozen={result.frozen}>
           {FROZEN_LINES[result.frozen]}
+          {result.frozen === "same_opponent_today" && !result.joules ? ` ${REPEAT_NO_JOULES}` : null}
         </p>
       ) : null}
 

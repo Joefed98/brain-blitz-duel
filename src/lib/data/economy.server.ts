@@ -27,6 +27,8 @@ export interface CoinOutcome {
     | "no_account"
     | "bad_reason"
     | "not_a_spend"
+    // The entry to an event that is still on: only calling the event off gives it back.
+    | "event_on"
     | "not_for_sale"
     | "owned";
   line_id?: number;

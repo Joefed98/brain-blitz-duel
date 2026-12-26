@@ -6,6 +6,8 @@
  *   joules         pass Joules (pass.server.ts creditJoulesNow), paid before the player's pass is next read
  *   season_match   a rated match's note in the player's season (seasons.server.ts), before their seasons are next read
  *   season_tier    a tier the standings job gave, likewise
+ *   badge          a tournament badge and its coins, {slug, detail} (written by the Arena duel's own settle, which also
+ *                  writes its Joules here: tournament_arena_settle_owed)
  *
  * The standings job pays everyone's as well (rewards.server.ts). Server only.
  */
@@ -13,7 +15,7 @@ import type { Db } from "@/lib/data/db.server";
 import { deleteOwedReward, insertOwedReward, readOwedRewards, type OwedRewardRow } from "@/lib/data/owedRewards.server";
 import { isMissingRelation, orThrow } from "@/lib/duel/dbError";
 
-export type OwedKind = "joules" | "season_match" | "season_tier";
+export type OwedKind = "joules" | "season_match" | "season_tier" | "badge";
 export const SEASON_KINDS: readonly OwedKind[] = ["season_match", "season_tier"];
 
 /** Tries at writing the owed row: the last chance to remember it. */
@@ -32,6 +34,12 @@ async function pay(client: Db, row: OwedRewardRow): Promise<void> {
   if (row.kind === "joules") {
     const { creditJoulesNow } = await import("@/lib/pass/pass.server");
     await creditJoulesNow(client, row.what as unknown as Parameters<typeof creditJoulesNow>[1]);
+    return;
+  }
+  if (row.kind === "badge") {
+    const { awardBadge } = await import("@/lib/badges/award.server");
+    const what = row.what as unknown as { slug: string; detail: Record<string, string | number | boolean> };
+    await awardBadge(client, row.user_id, what.slug, what.detail);
     return;
   }
   const seasons = await import("@/lib/seasons/seasons.server");

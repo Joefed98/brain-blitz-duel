@@ -57,7 +57,11 @@ export async function progressFor(client: Db, userId: string, nowMs: number = Da
   const start = await readFreshStartAt(client);
   // Unread is never shown as "nothing yet" (a database behind its migrations has none of either).
   if (start.error && !isMissingRelation(start.error)) throw new Error("Couldn’t load your practice progress.");
-  const pending = await countLeftOver(client, userId, start.data, nowMs);
+  const [pending] = await Promise.all([
+    countLeftOver(client, userId, start.data, nowMs),
+    // Imported here only: the challenges' rules are a big list, and most reads of the progress owe nothing.
+    import("@/lib/challenges/challenges.server").then((c) => c.settleOwedChallenges(client, userId, nowMs)),
+  ]);
   const [rows, gems, seen] = await Promise.all([
     readPracticeProgress(client, userId),
     readGemUnlocks(client, userId),
