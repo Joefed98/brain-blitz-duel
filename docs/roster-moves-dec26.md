@@ -54,6 +54,7 @@ What follows from the moves:
   Practice only games still count.
 - **Old challenges and Daily days with Slider.** As with every retired game, a friend challenge holding it takes no new
   attempts and a past Daily holding it leaves the archive. Finished results stay and open.
+- **No clock.** 46 puzzles offer it, not 47: Slider leaves that list too. Hanoi keeps it.
 - **"The ranked game"** no longer shows beside Normal on the Games pages of the three practice only games and Rummy Rush.
 - **Recorded opponents.** A recorded ranked run holding a moved game is no longer offered as an opponent.
 - **Game of the day and game of the week** take turns through every playable game, so losing Slider reshuffles the order.
@@ -113,6 +114,13 @@ Old lines start with `-` and new ones with `+`. No assertion was removed and no 
 -  "wordslide",
 -const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan"];
 +const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan", "wordslide"];
+# scripts/no-clock-grade-check.ts
+- *  1. The list: 47 puzzles, each live, none of them an arcade game, none of the ones the signed plan leaves out.
++ *  1. The list: 46 puzzles, each live, none of them an arcade game, none of the ones the signed plan leaves out.
+-ok(NO_CLOCK_TYPES.length === 47 && new Set(NO_CLOCK_TYPES).size === 47, `47 puzzles offer no clock (${NO_CLOCK_TYPES.length})`);
++ok(NO_CLOCK_TYPES.length === 46 && new Set(NO_CLOCK_TYPES).size === 46, `46 puzzles offer no clock (${NO_CLOCK_TYPES.length})`);
+-console.log("PASS: all 47 puzzles are solved with no clock at every level, as late as 23 hours in.");
++console.log("PASS: all 46 puzzles are solved with no clock at every level, as late as 23 hours in.");
 # scripts/phone-gap-check.ts
 -  "wordslide",
 # scripts/practice-goals-check.ts
@@ -173,9 +181,23 @@ The lines that are not plain counts:
 
 New: `scripts/roster-moves-check.ts`, the shelves.
 
-## 6. Waiting for Joe's yes: one fixture (not changed)
+## 6. Waiting for Joe's yes (not changed)
 
-`joulz-finale-check` holds digests of what older-style rooms, the Daily, Ranked and tournaments dealt before the Joulz final
+Two more check lines name Slider, and each check fails until its line changes. As with earlier retired games, Slider is already
+out of the button lists the first one reads, and its sound files stay for stored rounds.
+
+```diff
+# scripts/desktop-buttons-check.tsx
+-  wordsearch: ["Done"], wordslide: ["Undo", "Reset"], wordsmith: ["Enter", "Clear"],
++  wordsearch: ["Done"], wordsmith: ["Enter", "Clear"],
+# scripts/sound-review-fixes-check.ts
+-/** Retired after their new sounds were made (Dec 2026): Operator, Brimful, Eagle Eye and Cryptogrid keep their files. */
+-const RETIRED_WITH_SOUNDS = new Set(["equation", "measure", "symscan", "codeword"]);
++/** Retired after their new sounds were made (Dec 2026): Operator, Brimful, Eagle Eye, Cryptogrid and Slider keep their files. */
++const RETIRED_WITH_SOUNDS = new Set(["equation", "measure", "symscan", "codeword", "wordslide"]);
+```
+
+And one fixture. `joulz-finale-check` holds digests of what older-style rooms, the Daily, Ranked and tournaments dealt before the Joulz final
 round. Its header says to record them again when a game is retired, because the games to draw from are then different. With this
 branch's three lists emptied it still gives the six recorded digests exactly. With the moves it gives these, so the check fails on six
 lines until the fixture (`scripts/fixtures/joulz-finale-old-deals.json`) is recorded again:
