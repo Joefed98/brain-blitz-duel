@@ -1,6 +1,6 @@
 // Blast Maze, measured with scripted players. Design figures only: floats, not app code. bun maze.mjs
 // One step is one cell walked (0.22 s). The field is dealt for one half and turned half a turn for the other.
-const W = 9, H = 11, STEP = .22, FUSE = 11, MERCY = 9, CELLS = 5, SHUT = Math.round(60 / STEP), RING = Math.round(10 / STEP), CAP = Math.round(130 / STEP), PER = 13;
+const W = 9, H = +(process.env.ROWS ?? 15), STEP = .22, FUSE = 11, MERCY = 9, CELLS = 5, SHUT = Math.round(60 / STEP), RING = Math.round(10 / STEP), CAP = Math.round(130 / STEP), PER = +(process.env.PER ?? 18);
 const rng = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
 const id = (x, y) => y * W + x, DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]], turn = (i) => W * H - 1 - i, TURNED = [DIR, [DIR[2], DIR[3], DIR[0], DIR[1]]];
 export function deal(seed) { // 0 floor, 1 pillar, 2 crate; pw: 1 reach, 2 bomb, 3 kick, in glass crates
@@ -53,7 +53,7 @@ export function match(A, B, seed) {
     for (const c of fl.keys()) if (st.g[c] === 2) st.g[c] = 0; st.bombs = st.bombs.filter((b) => !done.has(b));
     st.p.forEach((p, k) => { if (p.m > 0) p.m--; else if (fl.has(p.i)) { p.c--; p.m = MERCY; hits++; first ||= st.t; if (fl.get(p.i) === k) own++; } });
     for (let i = 0; i < W * H; i++) if (shutAt(i) === st.t && ringOf(i) < 4) { st.g[i] = 9; st.bombs = st.bombs.filter((b) => b.i !== i); }
-    for (const p of st.p) if (st.g[p.i] === 9) { p.c--; wall++; p.m = MERCY; while (st.g[p.i] === 9) p.i = id((p.i % W) + Math.sign(4 - p.i % W), ((p.i / W) | 0) + Math.sign(5 - ((p.i / W) | 0))); }
+    for (const p of st.p) if (st.g[p.i] === 9) { p.c--; wall++; p.m = MERCY; while (st.g[p.i] === 9) p.i = id((p.i % W) + Math.sign(4 - p.i % W), ((p.i / W) | 0) + Math.sign((H - 1) / 2 - ((p.i / W) | 0))); }
     if (!met) { const S = new Set([st.p[0].i]), Q = [st.p[0].i]; while (Q.length) { const i = Q.pop(); for (const [dx, dy] of DIR) { const x = i % W + dx, y = ((i / W) | 0) + dy; if (inside(x, y) && !st.g[id(x, y)] && !S.has(id(x, y))) { S.add(id(x, y)); Q.push(id(x, y)); } } } if (S.has(st.p[1].i)) { met = st.t; st.met = true; } }
   }
   const [a, b] = st.p.map((p) => p.c); return { w: a > b ? 0 : b > a ? 1 : -1, t: st.t * STEP, met: met * STEP, first: first * STEP, own, hits, wall, ko: a <= 0 || b <= 0, a, b };

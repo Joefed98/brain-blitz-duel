@@ -1,10 +1,10 @@
 """Blast Maze: the floor of a power station, from above. python maze.py play win loss tv s1 .. s6"""
 from vs import *
-NAME = "maze"; W, H = 9, 11; SM = (520, 1056); BLUE = "#3566e0"
+NAME = "maze"; W, H = 9, 15; SM = (520, 1056); BLUE = "#3566e0"
 at = lambda x, y: ((x - (W - 1) / 2), ((H - 1) / 2 - y), 0)   # y 0 is the far row
 # . floor  # pillar  c crate  r reach  b bomb  k kick (glass crates)
-FULL = ["..c.c.r..", ".#c#.#c#.", "c.cb.c.cc", "c#.#c#.#c", ".ck..cc..", "c#c#.#c#c"]
-def turned(L): return L + [r[::-1] for r in L[:5]][::-1]
+FULL = ["..c.c.r..", ".#c#.#c#.", "c.cb.c.cc", "c#.#c#.#c", ".ck..cc..", "c#c#.#.#c", ".cc..c.c.", "c#.#.#.#c"]
+def turned(L): return L + [r[::-1] for r in L[:7]][::-1]
 def pillar(x, y):
     p = at(x, y); obj(box(.94, .94, .56, .09, 4), mat("#7482a8", .34, .75, coat=.3, bump=.12, bs=30), (p[0], p[1], .28)); obj(box(.70, .70, .06, .05, 3), mat("#2a3350", .4, .7), (p[0], p[1], .575)); obj(cyl(.15, .05, .01, 6), mat("#aab6cc", .22, .95), (p[0], p[1], .60))
     for a in range(4): t = a * math.pi / 2; obj(box(.46, .012, .035, 0), glow("#5fd8ff", 2.6), (p[0] + .474 * math.sin(t), p[1] + .474 * math.cos(t), .33), (0, 0, -t))
@@ -81,36 +81,36 @@ def coils(k=1.0):
         for j in range(int(h / .8)): obj(torus(1.15 - .035 * j, .24, 40, 10), st, (x, y, -1 + j * .8))
         obj(cyl(.62, h, .05, 30), mat("#1b2747", .4, .5), (x, y, h / 2 - 1.2)); obj(blob(1, 1, 30, 20), glow("#6fd6ff" if i % 2 else "#ffc56a", 5 * k), (x, y, h - .6), s=.85); obj(torus(1.5, .10, 60, 8), glow(CYAN, 2.4 * k), (x, y, h * .45))
 def stand(d, c, x, y, yaw, pose, dx=0, dy=0): p = at(x, y); q = (p[0] + dx, p[1] + dy, 0); ring(q, c); who(d, (*q[:2], .05), yaw, pose, s=SC); lit((*q[:2], 0)); return (*q[:2], SC * 2.0)
-def eyes(size=PH): return camera((0, -8.4, 17.0), (0, -.30, 0), 30.5, *size, shift=(0, -.30))
+def eyes(size=PH): return camera((0, -6.3, 18.9), (0, .0, 0), 30.6, *size, shift=(0, -.068))
 def lit(p, k=1.0): linked(light("AREA", (p[0] - 2, p[1] - 3, 4), (p[0], p[1], .8), 190 * k, "#fff0d8", 1)); linked(light("AREA", (p[0] + 2, p[1] + 2.6, 3), (p[0], p[1], .8), 460 * k, "#bfe0ff", .8))
 R, Lf, U, Dn = math.pi / 2, -math.pi / 2, math.pi, 0
 def scene(L, me, foe, fx=lambda: 0, size=SM, shut=0, warn=False, k=1.25):
     """me and foe: x, y, yaw, pose, dx, dy. yaw 0 looks down the screen."""
     start([("captain", me[3]), ("farad", foe[3])], [(-1, "#03050c"), (0, "#0a1536"), (1, "#0d1c4a")], .8); build(L, shut, warn); lights(k); a, b = stand("captain", YOU, *me), stand("farad", RIV, *foe); fx(); eyes(size); return dict(you=a, rival=b, **{f"c{x}_{y}": at(x, y) for x in range(W) for y in range(H)})
 #        0..8
-PLAY = ["....c....", ".#.#.#.#.", "....c.cr.", ".#.#.#.#c", ".b.......", "c#.#.#.#c", ".......b.", ".#c#.#.#.", ".cc......", ".#.#c#.#.", "...c....."]
-def play(size=PH): return scene(PLAY, (3, 6, Lf + .5, "sprint"), (6, 4, R - .3, "sprint2", .2), lambda: (bomb(4, 6, YOU, .72, (.28, -1.0)), bomb(8, 4, YOU, .38), flame([(2, 2), (1, 2), (0, 2), (2, 1), (2, 0), (2, 3), (2, 4), (3, 2)], seed=5), bits(at(4, 2), 34, 3)), size)
-def s1(): return scene(turned(FULL), (0, 10, U - .5, "ready", .05), (8, 0, -.4, "ready"))
-OPEN = turned(FULL); OPEN[10] = ".." + "." + OPEN[10][3:]
-def s2(): return scene(OPEN, (0, 9, R - .5, "brace"), (8, 1, -.6, "brace"), lambda: (flame([(1, 10), (0, 10), (2, 10)], seed=2), bits(at(2, 10), 30, 2), power("r", at(2, 10), .5, 1.2)))
-M3 = ["..c.c....", ".#c#.#.#.", "c.cb.c...", "c#.#.#c#c", ".ck.....r", "c#.#.#.#c", "r.....kc.", "c#c#.#.#c", "...c.bc.c", ".#.#.#c#.", "....c.c.."]
-def s3(): return scene(M3, (2, 6, Lf + .3, "sprint", .1), (5, 4, R - .3, "run2", 0), lambda: (bomb(4, 6, YOU, .80), bomb(4, 2, RIV, .55)))
-M4 = ["....c....", ".#.#.#.#.", "....c....", ".#.#.#c#c", ".........", "c#.#.#.#.", ".........", "c#c#.#.#.", "...c...c.", ".#.#.#.#.", "....c...."]
-def s4(): return scene(M4, (4, 4, R - .35, "shove", -.1), (8, 5, U + .2, "run", 0), lambda: (bomb(6, 4, YOU, .50, (at(6, 4)[0] + .2, at(6, 4)[1])), bomb(8, 7, YOU, .30), speedy(at(5, 4), 1)))
+PLAY = ["..c...c..", ".#c#.#.#.", "....c....", ".#.#.#.#.", "....c.cr.", ".#.#.#.#c", ".b.......", "c#.#.#.#c", ".......b.", ".#c#.#.#.", ".cc......", "c#.#.#c#.", "....c..c.", ".#.#c#.#.", "...c....."]
+def play(size=PH): return scene(PLAY, (3, 8, Lf + .5, "sprint"), (6, 6, R - .3, "sprint2", .2), lambda: (bomb(4, 8, YOU, .72, (.28, -1.0)), bomb(8, 6, YOU, .38), flame([(2, 4), (1, 4), (0, 4), (2, 3), (2, 2), (2, 5), (2, 6), (3, 4)], seed=5), bits(at(4, 4), 34, 3)), size)
+def s1(): return scene(turned(FULL), (0, 14, U - .5, "ready", .05), (8, 0, -.4, "ready"))
+OPEN = turned(FULL); OPEN[14] = ".." + "." + OPEN[14][3:]
+def s2(): return scene(OPEN, (0, 13, R - .5, "brace"), (8, 1, -.6, "brace"), lambda: (flame([(1, 14), (0, 14), (2, 14)], seed=2), bits(at(2, 14), 30, 2), power("r", at(2, 14), .5, 1.2)))
+M3 = ["....c....", ".#.#c#.#.", "..c.c....", ".#c#.#.#.", "c.cb.c...", "c#.#.#c#c", ".ck.....r", "c#.#.#.#c", "r.....kc.", "c#c#.#.#c", "...c.bc.c", ".#c#.#.#c", "c...c..c.", ".#.#.#c#.", "....c.c.."]
+def s3(): return scene(M3, (2, 8, Lf + .3, "sprint", .1), (5, 6, R - .3, "run2", 0), lambda: (bomb(4, 8, YOU, .80), bomb(4, 4, RIV, .55)))
+M4 = ["......c..", ".#.#.#.#.", "....c....", ".#.#.#.#.", "....c....", ".#.#.#c#c", ".........", "c#.#.#.#.", ".........", "c#c#.#.#.", "...c...c.", ".#.#.#c#.", "..c......", ".#.#.#.#.", "....c...."]
+def s4(): return scene(M4, (4, 6, R - .35, "shove", -.1), (8, 7, U + .2, "run", 0), lambda: (bomb(6, 6, YOU, .50, (at(6, 6)[0] + .2, at(6, 6)[1])), bomb(8, 9, YOU, .30), speedy(at(5, 6), 1)))
 def speedy(p, d):
     m = ghost("#dff2ff", 3, .5); r = np.random.default_rng(1)
     for i in range(9): y = p[1] + r.uniform(-.3, .3); z = r.uniform(.1, .6); obj(tube([(p[0] + 1.0, y, z), (p[0] - r.uniform(.2, .8), y, z)], [.03, .002], 6, 1), m)
-M5 = [".........", ".#.#.#.#.", ".........", ".#.#.#.#.", "..c......", ".#.#.#.#.", "......c..", ".#.#.#.#.", ".........", ".#.#.#.#.", "........."]
-def s5(): return scene(M5, (3, 6, Lf - .4, "sprint2"), (6, 3, R, "sprint2"), lambda: (bomb(4, 4, YOU, .6), bomb(5, 6, RIV, .7)), shut=1, warn=True)
-def s6(): return scene(M5, (3, 7 - 1, R - .4, "brace"), (5, 4, .3, "hit"), lambda: (flame([(4, 4), (3, 4), (5, 4), (6, 4), (4, 3), (4, 5), (4, 2), (4, 6)], seed=8),), shut=2)
+M5 = [".........", ".#.#.#.#.", ".........", ".#.#.#.#.", ".........", ".#.#.#.#.", "..c......", ".#.#.#.#.", "......c..", ".#.#.#.#.", ".........", ".#c#.#.#.", ".....c...", ".#.#.#.#.", "........."]
+def s5(): return scene(M5, (3, 8, Lf - .4, "sprint2"), (6, 5, R, "sprint2"), lambda: (bomb(4, 6, YOU, .6), bomb(5, 8, RIV, .7)), shut=1, warn=True)
+def s6(): return scene(M5, (3, 8, R - .4, "brace"), (5, 6, .3, "hit"), lambda: (flame([(4, 6), (3, 6), (5, 6), (6, 6), (4, 5), (4, 7), (4, 4), (4, 8)], seed=8),), shut=2)
 def near(win_):
     who_ = "captain"; start([("captain", "win" if win_ else "sat")], [(-1, "#03050c"), (0, "#0a1536"), (1, "#0d1c4a")], .7 if win_ else .4); build(M5, 0); coils(1 if win_ else .5); lights(1.0 if win_ else .6, "#ffe2b0" if win_ else "#8fb0ff")
-    p = at(4, 7); q = (0, p[1] + .1, 0); ring(q, YOU if win_ else "#5d6b94"); f = who("captain", (*q[:2], .05), 0 if win_ else .25, "win" if win_ else "sat", s=1.35)
+    p = at(4, 9); q = (0, p[1] + .1, 0); ring(q, YOU if win_ else "#5d6b94"); f = who("captain", (*q[:2], .05), 0 if win_ else .25, "win" if win_ else "sat", s=1.35)
     linked(light("AREA", (-3, -8, 5), (0, q[1], 1.6), 2200 if win_ else 1500, "#fff0d8" if win_ else "#cfdcff", 2)); linked(light("AREA", (3.4, 2, 5), (0, q[1], 1.6), 2400 if win_ else 1500, "#ffc35a" if win_ else "#7fa4ff", 1.4)); linked(light("AREA", (-3.4, 2, 4), (0, q[1], 1.6), 1800 if win_ else 1100, CYAN, 1.2))
-    if win_: flame([(4, 3), (3, 3 - 1), (5, 2), (4, 2), (2, 2), (6, 2), (4, 1), (4, 4)], seed=3); sparks((0, q[1] + .6, 2.4), 170, (3, 2, 3), size=.03); bits(at(4, 4), 40, 6)
+    if win_: flame([(4, 5), (3, 4), (5, 4), (4, 4), (2, 4), (6, 4), (4, 3), (4, 6)], seed=3); sparks((0, q[1] + .6, 2.4), 170, (3, 2, 3), size=.03); bits(at(4, 6), 40, 6)
     else:
         for i, (x, y) in enumerate([(-.8, .5), (.9, .4), (.3, .9)]): wisp((x, q[1] + y, 0), i)
-        obj(cyl(1.25, .008, .001, 48), mat("#070a14", .9), (0, q[1], .012)); bits(at(4, 7), 26, 9, ("#2a3350", "#141a2c"), .3)
+        obj(cyl(1.25, .008, .001, 48), mat("#070a14", .9), (0, q[1], .012)); bits(at(4, 9), 26, 9, ("#2a3350", "#141a2c"), .3)
     camera((0, q[1] - 6.6, 2.7), (0, q[1], 1.42), 27, *PH, fstop=5, focus=6.6, shift=(0, -.12)); return dict(you=(0, q[1], 2.7), head=tuple(at_joint(f, "hed")))
 def wisp(p, i):
     """A thread of smoke going up, and the last of the charge crawling on the tiles."""
@@ -122,9 +122,9 @@ def wisp(p, i):
         obj(tube(M, .016, 6, 1), glow(CYAN, 9))
 def win(): return near(True)
 def loss(): return near(False)
-TVM = ["..c......", ".#.#.#c#.", "......c..", ".#c#.#.#.", ".c......b", ".#.#.#.#.", "..k......", "c#.#.#.#c", ".cc..r...", ".#.#.#.#.", "....c...."]
+TVM = ["....c....", ".#c#.#.#.", "..c......", ".#.#.#c#.", "......c..", ".#c#.#.#.", ".c......b", ".#.#.#.#.", "..k......", "c#.#.#.#c", ".cc..r...", ".#.#.#c#.", ".....c...", ".#c#.#.#.", "....c...."]
 def tv():
-    start([("captain", "shove"), ("farad", "sprint")], [(-1, "#03050c"), (0, "#0a1536"), (1, "#0d1c4a")], .8); build(TVM); lights(1.25); a = stand("captain", YOU, 4, 7, U - .2, "shove", 0, -.1); b = stand("farad", RIV, 4, 3, Dn + 2.6, "sprint", 0, .1)
-    bomb(4, 5, YOU, .55, (at(4, 5)[0], at(4, 5)[1] - .1)); bomb(6, 4, RIV, .7); flame([(2, 4), (2, 3), (2, 5), (2, 2), (3, 4), (1, 4), (2, 6)], seed=5); bits(at(1, 4), 34, 3)
-    camera((10.4, 0, 12.6), (.55, 0, 0), 55, *TV, fstop=11, focus=16, shift=(0, -.036)); return dict(you=a, rival=b)
+    start([("captain", "shove"), ("farad", "sprint")], [(-1, "#03050c"), (0, "#0a1536"), (1, "#0d1c4a")], .8); build(TVM); lights(1.25); a = stand("captain", YOU, 4, 9, U - .2, "shove", 0, -.1); b = stand("farad", RIV, 4, 5, Dn + 2.6, "sprint", 0, .1)
+    bomb(4, 7, YOU, .55, (at(4, 7)[0], at(4, 7)[1] - .1)); bomb(6, 6, RIV, .7); flame([(2, 6), (2, 5), (2, 7), (2, 4), (3, 6), (1, 6), (2, 8)], seed=5); bits(at(1, 6), 34, 3)
+    camera((10.6, 0, 13.6), (.40, 0, 0), 58, *TV, fstop=11, focus=16, shift=(0, -.036)); return dict(you=a, rival=b)
 if __name__ == "__main__": wants(sys.argv[1:], globals())

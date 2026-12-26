@@ -20,7 +20,7 @@ def wing(P, t, key):
         for i in range(u): F_.append((j * u + i, (j + 1) * u + i, (j + 1) * u + (i + 1) % u, j * u + (i + 1) % u))
     F_ += [tuple(range(u)), tuple(range((len(P) - 1) * u, len(P) * u))[::-1]]; return make((key, "wing"), V_, F_, True)
 LOOK = {"captain": ("#20242f", YOU, "#ffffff", YOU), "farad": ("#c0172f", "#1a1d28", "#ffd6dc", RIV)}
-def plane(d, at, pitch=0, roll=0, s=1.0, yaw=0, fire=0, pilot=True, hurt=0, back=False):
+def plane(d, at, pitch=0, roll=0, s=1.0, yaw=0, fire=0, pilot=True, hurt=0, back=False, who_=None):
     """Nose along +x; back turns it to fly left. pitch lifts the nose."""
     c, trim, lite, g = LOOK[d]; e = empty(at, (0, 0, 0)); e.rotation_mode = "QUATERNION"; e.scale = (s,) * 3
     q = Quaternion((0, 0, 1), math.pi if back else 0) @ Quaternion((0, 0, 1), yaw) @ Quaternion((0, 1, 0), -pitch) @ Quaternion((1, 0, 0), roll); e.rotation_quaternion = q
@@ -38,7 +38,7 @@ def plane(d, at, pitch=0, roll=0, s=1.0, yaw=0, fire=0, pilot=True, hurt=0, back
         put(obj(wing([(0, -1.45, -2.10, .12), (y * .75, -1.72, -2.12, .16), (y * .86, -1.85, -2.10, .17)], .09, ("tp", y)), t))
     fin = put(obj(wing([(0, -1.30, -2.18, 0), (.62, -1.75, -2.26, 0), (.80, -1.95, -2.24, 0)], .09, "fin"), t, (0, 0, .16), (math.pi / 2, 0, 0)))
     glass = mat("#dff0ff", .03, coat=1, alpha=.09, emit="#cfe6ff", ek=.05); put(obj(blob(1, 1, 40, 24), glass, (.02, 0, .46), s=(.72, .33, .50))); put(obj(torus(1, .045, 60, 8), st, (.02, 0, .46), s=(.72, .34, .4)))
-    if pilot: person(d, (-.10, 0, -.26), math.pi / 2, "pilot", None, s=.66, fine=max(FN, 1.6), parent=e)
+    if pilot: person(who_ or d, (-.10, 0, -.26), math.pi / 2, "pilot", None, s=.66, fine=max(FN, 1.6), parent=e)
     lamp_ = light("POINT", (.25, 0, .80), (0, 0, 0), 7 * s * s, "#ffffff", .1); lamp_.parent = e
     if d == "captain":  # the bolt on the side and the wings
         B = [(.10, .5), (-.28, -.06), (-.05, -.06), (-.16, -.5), (.28, .10), (.05, .10), (.26, .5)]
@@ -76,13 +76,14 @@ def air(size, x=0, z=0, storm=None, k=.9, sun=(-14, 60, -5), night=False):
         t = i / 64; y = 52 - 30 * t; w = r.uniform(3.2, 5.6) * (.8 + .5 * t); puff((r.uniform(-26, 26), y, -8.6 - 11 * t + r.uniform(-.8, .8)), w, w * r.uniform(.55, .85), 40 + i % 9, *day)
     for i in range(12): w = r.uniform(2, 4.5); puff((r.uniform(-30, 30), r.uniform(34, 50), r.uniform(-6.5, -2)), w, w * .5, 40 + i % 9, *day)
     if storm is not None:
+        for i in range(44): puff((r.uniform(-12, 12), r.uniform(2.5, 5), storm + 2.2 + 9.5 * i / 44), r.uniform(2.6, 3.8), -r.uniform(1.8, 2.8), 40 + i % 5, "#2b2a52", "#1f2050", .26)
         for i in range(20): x_ = -13 + i * 1.4; o = puff((x_ + r.uniform(-.4, .4), r.uniform(.6, 4), storm + r.uniform(.5, 1.6)), r.uniform(2.2, 3.2), -r.uniform(1.6, 2.4), 40 + i % 5, "#3a3866", "#2a2a60", .30)
         for j in range(5):
             a = np.array([(-4.7, -1.2, 4.6, -7.6, 7.9)[j], .2, storm + .2]); L = [tuple(a)]
             for n in range(7): a = a + (r.uniform(-.5, .5), 0, -r.uniform(.12, .5)); L.append(tuple(a))
             obj(tube(L, [.05 * (1 - n / 8.5) for n in range(8)], 8, 1), glow("#dfe8ff", 26)); light("POINT", (L[2][0], -1.0, L[2][2]), (0, 0, 0), 260, "#aebfff", .5)
 HX, HZ = 5.6, 7.0   # the phone's sky, half width and half height, in metres of model
-def eyes(size=PH): return camera((0, -46, -2.2), (0, 0, -2.2), 2 * math.degrees(math.atan(HX / 46)), *size)
+def eyes(size=PH): return camera((0, -46, .6), (0, 0, .6), 2 * math.degrees(math.atan(HX / 46)), *size)
 def scene(L, trails, clouds, size=SM, storm=None, fx=lambda: 0, sc=.92):
     """L: who, (x, z), pitch, roll, back, fire. x and z in the sky's own metres."""
     start([(w[0], "pilot") for w in L], SKY, 1.0); air(size, storm=storm)
@@ -125,4 +126,29 @@ def tv():
     for i, (x, z, w) in enumerate([(-6.6, -2.3, 2.2), (6.6, -2.3, 2.2), (0, -3.6, 2.6)]): puff((x, 1.4, z), w, w * .62, 50 + i, "#ffffff", "#8fa4e0", .16)
     plane("captain", (-4.3, 0, .0), .22, .45, 1.4, fire=0); plane("farad", (4.1, 0, 1.7), .42, .75, 1.4); trail([(-9.4, .15, 3.0), (-8.6, .15, .8), (-7.4, .15, -.7), (-6.2, .15, -.45)], TA, .13); trail([(-6, .15, 4.0), (-3.4, .15, 2.2), (-.6, .15, .1), (1.4, .15, .6)], TB, .13)
     camera((0, -40, .6), (0, 0, .6), 2 * math.degrees(math.atan(9.2 / 40)), *TV); return dict(you=(-4.3, 0, .0), rival=(4.1, 0, 1.7))
+# ---- many pilots
+import mascot as MA
+PICK = dict(sam="captain", rowan="farad", jo="ohm", nkechi="amp", ali="gauss", hana="volta", bilal="amp", kit="captain", freya="gauss", bart="ohm", oskar="captain", lu="volta", dev="farad", tamsin="captain", marcus="volta", priya="farad")
+def paint(id):
+    """A plane in its pilot's own colour. Yours is black and gold on every screen."""
+    if id == "sam": return LOOK["captain"]
+    c = RIV if id == "rowan" else MA.CAST[id]["c"]; return (mix(c, "#0a0d16", .12), "#171b28", "#ffffff", c)
+def many(L, size, cam, clouds, trails=1, sc=.92, storm=None, fx=lambda: 0, w=.09):
+    """L: id, (x, z), pitch, roll, back, and where it has been. Everybody has a pilot; only the near ones show it."""
+    start([(PICK[q[0]], "pilot") for q in L], SKY, 1.0); air(size, storm=storm)
+    for i, (x, z, k) in enumerate(clouds): puff((x, 1.2, z), k, k * .62, 50 + i % 4, "#ffffff", "#8fa4e0", .16)
+    for id, (x, z), pi_, ro, bk_, P in L:
+        LOOK["_"] = paint(id); plane("_", (x, 0, z), pi_, ro, sc, back=bk_, who_=PICK[id]); d = -1 if bk_ else 1
+        trail([(a, .15, b) for a, b in P] + [(x - d * 2.0 * sc * math.cos(pi_), .15, z - 2.0 * sc * math.sin(pi_))], mix(LOOK["_"][3], "#ffffff", .25), w * trails, .5)
+    fx(); cam(); return {q[0]: (q[1][0], 0, q[1][1]) for q in L}
+def wide(hx, z, size): return camera((0, -60, z), (0, 0, z), 2 * math.degrees(math.atan(hx * (max(size) / size[0] if size[1] > size[0] else 1) / 60)) if size[1] > size[0] else 2 * math.degrees(math.atan(hx / 60)), *size)
+def p8(size=PH):  # your phone in a sky of eight: you, the one you have, the one who has you, and one more going by
+    return many([("sam", (-.55, .55), .22, .4, False, [(-6.0, 3.4), (-5.6, 1.2), (-4.4, .0), (-3.3, -.25)]), ("nkechi", (3.35, 2.35), .50, .7, False, [(-1.2, 4.8), (-.2, 2.6), (.8, 1.35)]), ("ali", (-4.55, -3.0), .80, .5, False, [(-1.6, -7.2), (-3.4, -7.6), (-5.4, -6.4)]), ("jo", (2.5, -4.6), -.15, -.4, True, [(8, -6.0), (6.4, -5.1), (5.0, -4.4)])], size, lambda: eyes(size), [(-3.2, 6.6, 1.7), (3.6, -1.6, 1.8), (-1.6, -5.4, 2.0)])
+T8 = [("sam", (-4.6, .9), .18, .4, False, [(-10.6, 4.4), (-10.2, 2.2), (-8.4, .5)]), ("nkechi", (1.0, 2.2), .34, .7, False, [(-4.0, 4.6), (-3.4, 2.4), (-1.6, 1.3)]), ("ali", (-9.4, -1.9), .52, .5, False, [(-9.0, -5.4), (-11.4, -5.0), (-12.0, -3.8)]),
+      ("rowan", (8.6, 4.2), -.30, -.5, True, [(13.6, 3.4), (12.4, 4.6), (11.0, 5.0)]), ("jo", (4.4, -2.7), .10, .5, True, [(9.8, -4.2), (8.2, -3.4), (7.0, -3.0)]), ("hana", (10.6, -1.5), .75, -.5, False, [(6.6, .4), (6.8, -1.0), (8.0, -2.8)]), ("kit", (-1.6, -4.0), -.10, .4, True, [(3.4, -4.6), (2.0, -4.3), (.8, -4.2)]), ("bilal", (-10.4, 5.3), .05, .3, False, [(-14.8, 4.4), (-13.6, 4.8)])]
+def tv8(): return many(T8, TV, lambda: wide(14.0, .4, TV), [(-6.4, -4.6, 1.8), (6.8, .9, 1.7), (-5.6, 5.4, 1.8), (12.4, -5.0, 1.9)], sc=1.0, w=.11)
+def tv16():
+    r = np.random.default_rng(21); ids = [k for k in PICK]; L = []; spots = [(-15.5, 5.6), (-10.6, 2.8), (-5.4, 6.2), (-.2, 3.2), (5.2, 6.0), (10.2, 3.6), (15.4, 6.0), (16.2, 1.2), (11.4, -1.4), (6.2, .6), (1.6, -1.8), (-3.8, -.8), (-9.0, -2.2), (-15.0, -.8), (-11.6, -6.0), (5.6, -5.2)]
+    for i, (id, (x, z)) in enumerate(zip([ids[k] for k in (6, 2, 7, 0, 3, 8, 12, 5, 9, 1, 10, 4, 11, 13, 14, 15)], spots)): bk_ = bool(r.random() < .45) and id not in ("sam", "nkechi"); pi_ = float(r.uniform(-.55, .6)); d = -1 if bk_ else 1; L.append((id, (x, z), pi_, float(r.uniform(-.7, .7)), bk_, [(x - d * (6.4 * math.cos(pi_) + r.uniform(0, .6)), z - 5.0 * math.sin(pi_) + r.uniform(1.2, 2.4)), (x - d * 4.4 * math.cos(pi_), z - 4.2 * math.sin(pi_) + .5)]))
+    return many(L, TV, lambda: wide(19.4, 0, TV), [(-7.0, -4.8, 1.8), (12.8, -5.4, 2.0), (-12.6, 6.6, 1.6), (8.0, 8.0, 1.8)], sc=1.0, w=.12)
 if __name__ == "__main__": wants(sys.argv[1:], globals())

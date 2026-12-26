@@ -1,14 +1,25 @@
 # Versus games: designs and mockups (26 December 2026)
 
-Three head to head games that need a live rival, in order of confidence. **Mockups only. Never merge. No app code.**
+Three games that need a live rival, in Joe's order. This is the second pass, after his view of the first. **Mockups only. Never merge. No app code.**
 
-Open `index.html` for the gallery: a TV frame, a phone mid-play, a win, a loss, six storyboard frames and a page of design for each.
+Open `index.html` for the gallery: a TV frame, a phone mid-play, a win, a loss, the controls beside the first version, six storyboard
+frames and a page of design for each, and Bluff and Spitfire with a room.
+
+**Settled by Joe, 26 December 2026:** the games look good; the order is Blast Maze, Bluff, Spitfire; secret dice go into the server plan;
+a rough Spitfire on two phones comes before more art; Spitfire stays as a working name and goes to his adviser.
+
+| File | What it is |
+|---|---|
+| `server-plan-secret-dice.md` | The section to add to `docs/live/server-plan.md`, which lives on another session's branch |
+| `rough-spitfire-brief.md` | What the two-phone try must build and answer. Not started |
+| `names-for-adviser.md` | The three names for Joe's adviser |
+| `frames/v1/` | The first version's play screens, for the side by side |
 
 | | Game | Live shape in `docs/live/server-plan.md` | What the server is missing for it |
 |---|---|---|---|
 | 1 | Blast Maze | One field, real time | Nothing of its own |
-| 2 | Bluff | Turns on one table | Secret dice: the seed kept on the server, each phone sent only its own dice (section 10, option C) |
-| 3 | Spitfire | One field, real time | Nothing of its own |
+| 2 | Bluff, two to sixteen | Turns on one table | Secret dice, and turns in the room-sized match (`server-plan-secret-dice.md`) |
+| 3 | Spitfire, two to eight | One field, real time | For a room: the whole match stored, not each seat's own inputs |
 
 All three also wait on what every live game waits on: player screens, a TV ticket for a match of two, a way to deal the round,
 and who meets whom in a bigger room.
@@ -30,21 +41,32 @@ and who meets whom in a bigger room.
 
 `source/measure/*.mjs` are rough models in floats, to test the rules. They are not the games' sims. No person has played any of these.
 
-| | Length, 10th / 50th / 90th | Good v good | Good v beginner |
+| For two | Length, 10th / 50th / 90th | Good v good | Good v beginner |
 |---|---|---|---|
-| Blast Maze | 68 / 93 / 105 s | 44.0 / 42.4, 13.6% level | 90.0 / 5.6 |
+| Blast Maze, 9 × 15 | 75 / 96 / 104 s | 48.8 / 40.0, 11.2% level (250 matches) | 89.2 / 7.6 |
 | Bluff | 64 / 89 / 112 s | 50.5 / 49.5 | 67.8 / 32.2 |
 | Spitfire | 44 / 90 / 90 s | 45.3 / 44.0, 10.6% level | 56.6 / 29.7 |
 
+| For a room | |
+|---|---|
+| Bluff at 6 | 91 / 100 / 110 s, 4.1 hands, 4.2 raises a hand, 43% of calls catch a lie. A great player among beginners wins 20 in 100 (even luck: 17) |
+| Bluff at 16 | 91 / 101 / 111 s, 4.0 hands, 4.7 raises a hand. A great player among beginners wins 8 in 100 (even luck: 6). First is shared 42% of the time |
+| Spitfire at 8 | A hit every 1.8 s, best pilot 11 cells. A great pilot among beginners wins 41 in 100 (even luck: 13) |
+| Spitfire at 16 | A hit every 0.7 s. A great pilot among beginners wins 34 in 100 (even luck: 6) |
+
 - Blast Maze: 20,000 deals all the same turned round. 3,000 of 3,000 matches with players pressing at random came out the same with
   the two sides swapped, and 199 of 200 when the scripted players also chose their moves. The odd one out is a choice made by the
-  scripted player, not by a rule: both runs held the same position when it chose differently. Two beginners finish in 47 s, under
-  the 60 asked for.
-- Bluff: great beat good 54.6%, and beginners 63.3%. The lower opener won 50.0%.
-- Spitfire: great beat beginners 61.1%. Half of good v good ran to the clock. This is the weakest evidence of the three.
+  scripted player, not by a rule. So the gap between the sides above is chance. Two beginners finish in 48 s, under the 60 asked for.
+  The first version's 9 × 11 maze took 68 / 93 / 105 s (`ROWS=11 PER=13`).
+- Bluff for two: great beat good 54.6%, and beginners 63.3%. The lower opener won 50.0%.
+- Bluff in a room: everybody opening in secret was tried first and dropped. The highest of sixteen openings was called at once, so
+  there was no bidding.
+- Spitfire for two: great beat beginners 61.1%. Half of good v good ran to the clock. This is the weakest evidence of the three.
 
 ```bash
 bun source/measure/maze.mjs gogo
+bun source/measure/bluffroom.mjs
+bun source/measure/skyroom.mjs 4 8 16
 ```
 
 ## How the pictures were made
@@ -52,14 +74,13 @@ bun source/measure/maze.mjs gogo
 Modelled and rendered in Blender (`bpy`) by the scripts in `source/blender/`, with no generated pictures. The figures, the lights and
 the finish come from two other mockup branches, which must be unpacked first with `git archive`:
 
-- `claude/party-games-mockups-dec24`, `docs/design/mockups-dec-2026/party-games` (point `RIG` at it)
+- `claude/party-games-mockups-dec24`, `docs/design/mockups-dec-2026/party-games` (point `RIG` at it, and add its
+  `round-3/source/blender` to `PYTHONPATH`, for the recoloured players)
 - `claude/five-events-mockups-dec26`, `docs/design/mockups-dec-2026/five-events` (point `FIVE` at its `source/blender`)
 
 Also set `FONT` (an Archivo Black TTF), `OUT` and `SCULPT_CACHE`. Then `python source/blender/maze.py play win loss tv s1 s2 s3 s4 s5 s6`,
-and the same for `bluff.py` and `sky.py`. `DRAFT=1` gives a quick look. Copy each `.webp` and `.json` to `frames/render/<game>/`, run
+and the same for `bluff.py` (also `p6 p6b p16 tv6 tv16`) and `sky.py` (also `p8 tv8 tv16`). `DRAFT=1` gives a quick look. Copy each `.webp` and `.json` to `frames/render/<game>/`, run
 `node source/page/shoot.mjs` to draw the words and controls, and `node source/page/build.mjs` for the page.
 
-Captain Joulz is signed off. The rival is Farad, from the squad that hasn't been passed, and is only a stand-in. The planes are our own
+Captain Joulz is signed off. Every other figure is from the squad that hasn't been passed, some recoloured, and is only a stand-in. The planes are our own
 and copy no real aircraft. Archivo is under the Open Font Licence (`assets/OFL-Archivo.txt`).
-
-"Spitfire" needs a proper name search: other games and an esports team use the word. No search was made for the other two names.
