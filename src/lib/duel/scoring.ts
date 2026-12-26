@@ -313,6 +313,8 @@ export interface TieRound {
   flash: boolean;
   /** Rooms dealt with `placeRev: 2` (placeRule.ts): the players the game was dealt to. Read through seatsDealt. */
   seats?: number;
+  /** Matches dealt with the fair-play rule (fairRule.ts `fairRev`): only a verified time counts, never the phone's. */
+  verified?: true;
 }
 
 /** A room's tie-break rounds, or null for rooms played before the tie-break stamp. */
@@ -325,9 +327,20 @@ export type TieRounds = readonly TieRound[] | null | undefined;
  */
 const seatsDealt = (tie: TieRounds): number | undefined => tie?.find((round) => round?.seats !== undefined)?.seats;
 
-/** Stamped rooms: the time one player used on one round. No answer used the whole round. */
+/**
+ * Stamped rooms: the time one player used on one round. No answer used the whole round.
+ *
+ * A match dealt with the fair-play rule (`verified`) reads the time the server itself worked out as it graded (the stored
+ * placing fact, placeRule.ts: a 200's moment, a timed finish, a race's line). A round with none (unfinished, empty, a game
+ * that scores no time, a broken log) used the whole clock for everybody, so nothing is won by sending it early.
+ */
 export function roundTimeUsedMs(row: RoundResultRow | undefined, round: TieRound): number {
   if (!row) return round.limitMs;
+  if (round.verified) {
+    if (round.flash && row.reaction_avg_ms !== null && row.score > 0) return row.reaction_avg_ms;
+    const fact = placeFactOf(row.extra);
+    return fact && fact.by !== "survival" && fact.at !== null ? Math.min(round.limitMs, Math.max(0, fact.at)) : round.limitMs;
+  }
   if (round.flash && row.reaction_avg_ms !== null) return row.reaction_avg_ms;
   return Math.min(round.limitMs, Math.max(0, round.phaseLimitMs - row.ms_remaining));
 }

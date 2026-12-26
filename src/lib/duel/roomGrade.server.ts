@@ -13,6 +13,8 @@
  */
 import { gradeUnderLogRule, puzzleUsesLogRev } from "./brokenLog";
 import { gradeAnswer } from "./gradeAnswer.server";
+import { heldToSeen, type SeenAnswer } from "./fairHistory.server";
+import type { Commit } from "./fairRule";
 import { placeFactFor } from "./placeFact.server";
 import { puzzleUsesPlaceRev } from "./placeRule";
 import type { SubmitExtra } from "./grade";
@@ -65,4 +67,12 @@ export function gradeRoomAnswer(
   extra?: SubmitExtra,
 ) {
   return gradeRound(puzzle, { mode: "phase", phase: receipt.phase, phaseStartedAt: receipt.phaseStartedAt, nowMs: receipt.nowMs }, answer, msRemaining, extra);
+}
+
+/** A fair-play round's grade (fairRule.ts): the same grade, of the answer as the play the server saw bears it out. */
+export function gradeSeen(puzzle: PuzzleData, given: SeenAnswer, commits: readonly Commit[], asked: readonly Commit[] = []): ReturnType<typeof gradeRoomAnswer> {
+  const held = heldToSeen(puzzle, given, commits, asked);
+  const gradeOf = (answer: string) => gradeRoomAnswer(puzzle, given.receipt, answer, held.msRemaining, given.extra);
+  const grade = gradeOf(held.answer);
+  return held.unseenFinish !== null && grade.graded.isCorrect ? gradeOf(held.unseenFinish) : grade;
 }

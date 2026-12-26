@@ -1281,6 +1281,8 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
     const b = record(input);
     return compact({ roomId: text(b["roomId"], ID_MAX, "roomId"), roundNumber: whole(b["roundNumber"], 0, COUNT_MAX, "roundNumber"), answer: text(b["answer"], ANSWER_MAX, "answer"), msRemaining: numIn(b["msRemaining"], -NUMBER_MAX, NUMBER_MAX, "msRemaining"), extra: maybe(b["extra"], (x) => sizedRecord(x, EXTRA_MAX, "extra")) as SubmitExtra | undefined, clientVersion: optional(b["clientVersion"], (x) => text(x, SHORT_MAX, "clientVersion")), inputType: optional(b["inputType"], (x) => text(x, SHORT_MAX, "inputType")) });  })
   .handler(async ({ data, context }) => {
+    // Before any read of the database: a slow one never makes an answer late.
+    const arrivedAt = Date.now();
     const client = await db();
     const player = await requireParticipant(client, data.roomId, context.userId);
     if (playerHasLeft(player)) return { ok: false as const, message: LEFT_PLAYER_MESSAGE };
@@ -1317,22 +1319,29 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
 
     // The same grade practice gives, timed by the server's receipt (roomGrade.server.ts).
     const { gradeRoomAnswer } = await import("./roomGrade.server");
+    const { gradeSeen } = await import("./roomGrade.server");
+    // A match dealt with the fair-play rule (fairRule.ts): what was played in time, timed from the round's own start.
+    const { fairAnswer, runStillOwesMs } = await import("./fairPlay.server");
+    const fair = await fairAnswer(client, room, player.player_slot, data.roundNumber, puzzle, data, arrivedAt);
     const receivedAt = Date.now();
-    const { graded, clamped, serverMs, msLeft } = gradeRoomAnswer(
-      puzzle,
-      { phase: room.phase, phaseStartedAt: room.phase_started_at ?? room.round_started_at, nowMs: receivedAt },
-      data.answer,
-      data.msRemaining,
-      data.extra,
-    );
+    let grade = fair
+      ? gradeSeen(puzzle, { ...fair, arrivedMs: fair.arrivedMs - fair.startMs }, fair.seen, fair.asked)
+      : gradeRoomAnswer(puzzle, { phase: room.phase, phaseStartedAt: room.phase_started_at ?? room.round_started_at, nowMs: receivedAt }, data.answer, data.msRemaining, data.extra);
     // The arcade wall-clock trial (log only, src/lib/round/wallClock.ts): an answer in the puzzle phase, timed from it.
     if (room.phase === "puzzle") {
       const { noteSlowArcadeRun } = await import("@/lib/round/wallClock.server");
       noteSlowArcadeRun({ mode: "room", puzzle, startMs: room.phase_started_at ? Date.parse(room.phase_started_at) : null, nowMs: receivedAt, roomId: room.id, playerId: context.userId });
       // The early-arrival trial (L8, log only): a run that arrived before its own play could have finished.
       const { noteEarlyArcadeRun } = await import("@/lib/round/wallClock.server");
-      noteEarlyArcadeRun({ mode: "room", puzzle, startMs: room.phase_started_at ? Date.parse(room.phase_started_at) : null, nowMs: receivedAt, extra: graded.extra as Record<string, unknown> | null | undefined, roomId: room.id, playerId: context.userId });
+      noteEarlyArcadeRun({ mode: "room", puzzle, startMs: room.phase_started_at ? Date.parse(room.phase_started_at) : null, nowMs: receivedAt, extra: grade.graded.extra as Record<string, unknown> | null | undefined, roomId: room.id, playerId: context.userId });
     }
+    // Under the rule a run counts once its own length has passed: the phone is told how long is left and sends it again.
+    const owesMs = fair ? runStillOwesMs(puzzle, fair, grade.graded.extra as Record<string, unknown> | null | undefined) : 0;
+    if (fair && owesMs > 0) {
+      if (!fair.late) return { ok: false as const, message: "That run isn’t over yet.", waitMs: Math.ceil(owesMs) };
+      grade = gradeRoomAnswer(puzzle, fair.receipt, "", 0);
+    }
+    const { graded, clamped, serverMs, msLeft } = grade;
     if (clamped) {
       console.warn(
         `submit_answer: time claim ${data.msRemaining}ms beyond server ${Math.round(serverMs)}ms (room ${room.id}, round ${data.roundNumber})`,
@@ -2000,6 +2009,9 @@ export const checkMovesFn = createServerFn({ method: "POST" })
       const { thiefAfterView } = await import("./wordThief.server");
       const { isWordThiefPuzzle } = await import("./wordThief");
       const merged = mergePuzzle(room.puzzles_public[data.roundNumber - 1]!, priv);
+      // Under the fair-play rule, not before this player's own answer is in or play has closed (fairPlay.server.ts).
+      const { maySeeSolution } = await import("./fairPlay.server");
+      if (!(await maySeeSolution(client, room, me.player_slot, data.roundNumber, merged, Date.now()))) return null;
       return isWordThiefPuzzle(merged) && merged.letters ? thiefAfterView(merged) : null;
     }
     if (
@@ -2015,6 +2027,10 @@ export const checkMovesFn = createServerFn({ method: "POST" })
     // The round's clock on the server (Word Thief's dripped letters): the puzzle phase's own start, as the phone's clock.
     const stamp = room.phase_started_at ?? room.round_started_at;
     const startMs = stamp ? Date.parse(stamp) : NaN;
-    return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, Number.isFinite(startMs) ? Date.now() - startMs : null);
+    const puzzle = mergePuzzle(pub, priv);
+    // Under the fair-play rule the attempts are kept before the answer goes back (attempts.server.ts).
+    const { keepAttempts } = await import("./fairPlay.server");
+    if (!(await keepAttempts(client, { duelId: room.id, userId: context.userId, round: data.roundNumber, puzzle, moves: data.moves, arrivedMs: Date.now() }))) return null;
+    return checkPuzzleMoves(puzzle, data.moves, Number.isFinite(startMs) ? Date.now() - startMs : null);
   });
 

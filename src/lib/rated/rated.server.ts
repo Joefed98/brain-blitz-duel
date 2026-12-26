@@ -136,6 +136,7 @@ import {
   gamePlaces,
 } from "./matchmaking";
 import { stampLogRev } from "@/lib/duel/brokenLog";
+import { stampFairRev } from "@/lib/duel/fairRule";
 import { stampPlaceRev } from "@/lib/duel/placeRule";
 import { RATED_ABORT_COOLDOWN } from "@/config/ratedConfig";
 import { cooldownLine } from "./rules";
@@ -145,6 +146,7 @@ import { liveDark } from "@/lib/live/finalRound";
 import { ghostTrack } from "./ghostTrack.server";
 import { recordedGhostPart, type StoredGhostTrack } from "./recordedGhost";
 import { gradeFlagged } from "./practiceDeals.server";
+import { repeatsSeen, seenContent, unseenRounds } from "./seenContent.server";
 import { isRatedRoom, matchOfRoom } from "./ratedRoom.server";
 import { guestEnergyName, ratedNameOf } from "./guestName.server";
 
@@ -299,15 +301,15 @@ async function isOpenTo(client: Db, userId: string, account: boolean, switches: 
   return ratedAccessFor({ account, tester }, switches);
 }
 
-function recordedTiming(puzzle: PuzzleData, msRemaining: number, reactionAvgMs: number | null): { timeMs: number; finishMs: number | null; limitMs: number } {
+function recordedTiming({ puzzle, msRemaining, reactionAvgMs, score, extra }: SourceRound): { timeMs: number; finishMs: number | null; limitMs: number } {
   const limitMs = puzzleTimeLimitMs(puzzle);
-  const row = { ms_remaining: msRemaining, reaction_avg_ms: reactionAvgMs } as RoundResultRow;
+  const row = { ms_remaining: msRemaining, reaction_avg_ms: reactionAvgMs, score, extra } as RoundResultRow;
   const timeMs = roundTimeUsedMs(row, tieRoundFor(puzzle));
   return { timeMs, finishMs: msRemaining > 0 ? Math.max(0, limitMs - msRemaining) : null, limitMs };
 }
 
 function toRecordedGame(round: SourceRound, withTimeline: boolean): StoredRecordedGame {
-  const { timeMs, finishMs, limitMs } = recordedTiming(round.puzzle, round.msRemaining, round.reactionAvgMs);
+  const { timeMs, finishMs, limitMs } = recordedTiming(round);
   let timeline = withTimeline && round.answer ? scoreTimeline(round.puzzle, round.answer, round.score) : null;
   if (timeline && !timelineValid(timeline, round.score, Math.max(limitMs, (timeline.at(-1)?.[0] ?? 0)))) timeline = null;
   return {
@@ -325,6 +327,23 @@ function toRecordedGame(round: SourceRound, withTimeline: boolean): StoredRecord
     // Only a course game's run carries a track, so every other game's stored game is exactly as before.
     ...withGhost(round, withTimeline),
   };
+}
+
+/**
+ * The run's games as a recorded match under the fair-play rule is decided on them (fairRule.ts): the same facts a live
+ * opponent's would carry. A run stored without the fact that places a game (made before it, or in a room with no such rule)
+ * gets it now, from its own stored answer and grade, on this match's copy; the run and the round it came from stay as stored,
+ * and no score changes.
+ */
+async function fairRecordedGames(games: readonly StoredRecordedGame[], rounds: readonly SourceRound[]): Promise<StoredRecordedGame[]> {
+  const { placeFactFor } = await import("@/lib/duel/placeFact.server");
+  return games.map((g, i) => {
+    const round = rounds[i];
+    if (!round) return g;
+    const placeFact = placeFactOf(g.extra) ?? placeFactFor(round.puzzle, round.answer ?? "", { score: round.score, storedMs: round.msRemaining, extra: g.extra ?? {} });
+    const extra = { ...(g.extra ?? {}), placeFact };
+    return { ...g, extra, timeMs: recordedTiming({ ...round, puzzle: stampFairRev(round.puzzle), extra }).timeMs };
+  });
 }
 
 function withGhost(round: SourceRound, withTimeline: boolean): { ghost?: StoredGhostTrack } {
@@ -635,15 +654,16 @@ export async function createDealtMatchRoom(
 ): Promise<{ id: string; code: string }> {
   const settings = matchSettings(input.format, input.choice, input.rated === true);
   const { newRoomSeed } = await import("@/lib/duel/selection");
-  const { buildRoomPuzzles } = await import("@/lib/duel/generate.server");
+  const { buildRoomPuzzles, dealRounds } = await import("@/lib/duel/generate.server");
   const { drawUnblockRow } = await import("@/lib/duel/unblock.server");
   const seed = newRoomSeed();
   const types = dealRoomRounds(settings, { seed }).types;
+  const [unblockRow, seen] = await Promise.all([drawUnblockRow(client), seenContent(client, input.userIds, types)]);
   const { puzzles } = buildRoomPuzzles({
     seed,
     recent: [],
     categories: categoriesOfPicks(settings.picks),
-    unblockRow: await drawUnblockRow(client),
+    unblockRow,
     recentBankKeys: new Set(),
     roundOrder: types,
     // Rated matches (and the tournament duels dealt here) are always Normal (src/lib/levels/modes.ts): ratings never
@@ -653,7 +673,10 @@ export async function createDealtMatchRoom(
   const players = input.userIds.map((userId, i) => ({ userId, slot: i + 1, displayName: input.displayNames?.[i] ?? null }));
   // Dealt with the agreed tie rules, as every new room is (placeRule.ts); a rated match also with the broken-log rule
   // (brokenLog.ts), never a tournament's duel, which has its own.
-  const dealt = puzzles.map(stampPlaceRev);
+  // Both with the fair-play rule (fairRule.ts): the server's clock closes play and times it.
+  // No board its players have met before, in any mode, while there is another (seenContent.server.ts).
+  const fresh = unseenRounds(puzzles, seen, seed, (type, again) => dealRounds([type], { seed: again, level: modeLevel("rated", null) })[0]!);
+  const dealt = fresh.map((p) => stampFairRev(stampPlaceRev(p)));
   return createStartedRoom(client, { players, puzzles: input.rated ? dealt.map(stampLogRev) : dealt, picks: settings.picks }, nowMs, input.waitMs);
 }
 
@@ -898,6 +921,9 @@ async function unseenDeals(client: Db, viewerId: string, pool: readonly SourceRu
   };
 }
 
+/** How many recorded runs are looked at for one on boards the viewer has not met. */
+const RECORDED_LOOKS = 5;
+
 /** A recorded match for `me`: the chosen run's deals copied into a new room. False: nothing fits yet. */
 export async function makeRecordedMatch(client: Db, me: QueueEntry, nowMs: number): Promise<boolean> {
   const sinceIso = nowIso(nowMs - RECORDED_WINDOW_MS);
@@ -923,22 +949,32 @@ export async function makeRecordedMatch(client: Db, me: QueueEntry, nowMs: numbe
   // Never a run from a deal the viewer has played (Joe, 13 Nov 2026): a room they sat in, any room copied from one, or
   // a Daily they have an attempt in.
   const unseen = await unseenDeals(client, me.userId, pool);
-  const candidates = pool
+  let candidates = pool
     .filter((r) => !deleting.has(r.candidate.ownerId) && !DELETED_NAMES.has(r.ownerName) && unseen(r))
     .map((r) => r.candidate);
-  const picked = chooseRecordedRun(candidates, ctx, backend.startingRating);
-  if (!picked) return false;
-  const chosen = picked;
-  const run = pool.find((r) => r.candidate.key === chosen.candidate.key)!;
-  let rounds = run.rounds;
+  // Nor a run on boards the viewer has met elsewhere, while there is another (seenContent.server.ts): the first few picks
+  // are looked at, and the first of all stands when each repeats something.
+  type Pick = { picked: NonNullable<ReturnType<typeof chooseRecordedRun>>; run: SourceRun; read: SourceRound[] };
+  let first: Pick | null = null;
+  let choice: Pick | null = null;
+  for (let look = 0; look < RECORDED_LOOKS && !choice; look++) {
+    const picked = chooseRecordedRun(candidates, ctx, backend.startingRating);
+    if (!picked) break;
+    const run = pool.find((r) => r.candidate.key === picked.candidate.key)!;
+    const read = run.candidate.source === "rated" ? ((await ratedRunRounds(client, run.candidate.key, me))?.rounds ?? null) : run.rounds;
+    candidates = candidates.filter((c) => c.key !== picked.candidate.key);
+    if (!read) continue;
+    const puzzles = read.map((r) => r.puzzle);
+    const met = repeatsSeen(puzzles, await seenContent(client, [me.userId], puzzles.map((p) => p.type)));
+    first ??= { picked, run, read };
+    if (!met) choice = { picked, run, read };
+  }
+  choice ??= first;
+  if (!choice) return false;
+  const { picked, run, read: rounds } = choice;
   // The owner is shown as in a rated match: their username, or a guest's energy name with a Guest tag, never the name
   // a guest typed in a room or the Daily (strangers meet here).
   const owner = await ratedNameOf(client, run.candidate.ownerId);
-  if (run.candidate.source === "rated") {
-    const read = await ratedRunRounds(client, run.candidate.key, me);
-    if (!read) return false;
-    rounds = read.rounds;
-  }
   const matchId = crypto.randomUUID();
   const claimed = orThrow(await claimQueue(client, { users: [me.userId], matchId, format: me.format, choice: me.choice }), "rated claim");
   if (!claimed) return true; // paired live meanwhile: the next poll finds it
@@ -970,12 +1006,12 @@ async function makeClaimedRecordedMatch(
     run.candidate.source === "rated"
       ? (run.candidate.games as StoredRecordedGame[])
       : rounds.map((r) => toRecordedGame(r, true));
-  const stored: StoredRecorded = { ownerName: owner.name, ownerGuest: owner.guest, games, looks: rounds.map((r) => r.look) };
+  const stored: StoredRecorded = { ownerName: owner.name, ownerGuest: owner.guest, games: await fairRecordedGames(games, rounds), looks: rounds.map((r) => r.look) };
   // The copy plays its source room's deal: it carries that room's origin, so nobody who played the deal meets it again.
   const origin = run.dealRoom ? (orThrow(await readDealOrigins(client, [run.dealRoom]), "rated deal origin").get(run.dealRoom) ?? run.dealRoom) : null;
   const room = await createStartedRoom(
     client,
-    { players: [{ userId: me.userId, slot: 1 }], puzzles: rounds.map((r) => stampLogRev(r.puzzle)), picks: matchSettings(me.format, me.choice).picks, dealOrigin: origin },
+    { players: [{ userId: me.userId, slot: 1 }], puzzles: rounds.map((r) => stampFairRev(stampLogRev(stampPlaceRev(r.puzzle)))), picks: matchSettings(me.format, me.choice).picks, dealOrigin: origin },
     nowMs,
     foundWaitMs(false),
   );

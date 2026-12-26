@@ -29,6 +29,7 @@ export async function ratedPhones(name: string, q: (sql: string) => string, chec
   const { splitPuzzle } = await import("../src/lib/duel/secrets");
   const { stampLogRev } = await import("../src/lib/duel/brokenLog");
   const { stampPlaceRev } = await import("../src/lib/duel/placeRule");
+  const { stampFairRev } = await import("../src/lib/duel/fairRule");
   const { puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
   const { perfectAnswer } = await import("./rated-play-answers");
   const { supabase } = await import("../src/integrations/supabase/client");
@@ -145,9 +146,9 @@ export async function ratedPhones(name: string, q: (sql: string) => string, chec
     }
     return deals.get(type) ?? null;
   };
-  /** The match plays these games instead of its own deal, before its first game is shown (`old`: dealt before logRev). */
+  /** The match plays these games instead of its own deal, before its first game is shown (`old`: dealt before logRev and fairRev). */
   const setGames = (room: string, types: readonly PuzzleType[], old = false) => {
-    const split = types.map((t) => stampPlaceRev(dealOf(t)!.puzzle)).map((p) => splitPuzzle(old ? p : stampLogRev(p)));
+    const split = types.map((t) => stampPlaceRev(dealOf(t)!.puzzle)).map((p) => splitPuzzle(old ? p : stampFairRev(stampLogRev(p))));
     const json = (x: unknown) => `$j$${JSON.stringify(x)}$j$::jsonb`;
     q(`UPDATE public.duel_secrets SET puzzles_public = ${json(split.map((s) => s.pub))}, puzzles_private = ${json(split.map((s) => s.priv))} WHERE duel_id = '${room}';
        UPDATE public.duels SET round_order = ${json(types)} WHERE id = '${room}'`);
