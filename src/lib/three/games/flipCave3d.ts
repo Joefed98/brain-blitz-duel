@@ -16,6 +16,7 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { CanvasSize } from "@/lib/arcade/engine";
+import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { CAVE_CRUMBLE, CAVE_CRYSTAL, type CaveSpan, type CaveState } from "@/lib/arcade/flipCave";
 import { castCave, type CaveCast, type CaveEye, type Course, drawCave, FAR, HALF, sunk, UNIT } from "@/lib/arcade/flipCave.renderer";
 import { cvImage, flipCaveArtReady, type CvPose } from "@/lib/arcade/flipCaveArt.renderer";
@@ -722,10 +723,11 @@ class FlipCaveView implements ThreeView<CaveState> {
       this.entered = v.now;
       this.lastPose = pose;
     }
-    const age = v.now - this.entered;
+    // READY is held at tick zero. Only breathe on draws the game already requests.
+    const age = pose === "READY" ? performance.now() * 0.06 : v.now - this.entered;
     const base = stands(pose, v.now / 3)!;
     // The impact compresses once, then releases. A held stance keeps breathing.
-    const key = FOLLOW[pose];
+    const key = FOLLOW[pose] && !reducedMotion() ? FOLLOW[pose] : undefined;
     const impact = pose === "SKID" || pose === "LANDED";
     const amount = impact ? Math.sin(Math.PI * Math.min(1, age / 12)) ** 2
       : 0.5 - 0.5 * Math.cos(age * (pose === "TUMBLE" ? 0.24 : 0.053));

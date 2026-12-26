@@ -46,7 +46,7 @@ def main():
     check = "--check" in args
     close = next((a.split("=", 1)[1] for a in args if a.startswith("--close=")), None)
     awards = dict(AWARD_FILES)
-    if close or "--captain-only" in args:
+    if close:
         awards["close"] = f"award-close-{close}"
     files, tables, sizes = {}, {k: {} for k in ("trophies", "medals", "podium", "awards", "captain")}, {}
 
@@ -75,6 +75,8 @@ def main():
                 put("captain", pose, Image.open(src / "captain" / f"captain-{pose}.png"))
             else:
                 put_published("captain", pose)
+        if captain_only and not close:
+            put_published("awards", "close")
         for aid, stem in awards.items():
             if captain_only:
                 put_published("awards", aid)

@@ -30,12 +30,12 @@ if (process.argv[3] === "final") {
   }
   add(high, 39 * 0.19);
 } else {
-  for (const [base, key] of [["ease", "inhale"], ["run", "cycle"], ["skid", "brace"], ["tumble", "flail"], ["victor", "pump"]] as const) {
+  for (const [base, key] of [["ready", "set"], ["run", "roof"], ["landed", "absorb"], ["tumble", "flail"], ["victor", "pump"]] as const) {
     for (let i = 0; i < 16; i++) {
       const t = i / 16;
-      const weight = key === "brace" ? ease(i / 3) * (1 - ease((i - 3) / 7)) : ease(2 * Math.min(t, 1 - t));
+      const weight = key === "absorb" ? Math.sin(Math.PI * Math.min(1, i / 12)) ** 2 : ease(2 * Math.min(t, 1 - t));
       const a = Math.floor(i / 2);
-      const pose = key === "cycle" ? mixPose(p["cycle" + a]!, p["cycle" + (a + 1) % 8]!, (i % 2) / 2)
+      const pose = key === "roof" ? mixPose(p["roof" + a]!, p["roof" + (a + 1) % 8]!, (i % 2) / 2)
         : mixPose(p[base]!, p[key] ?? p[base]!, weight);
       add(pose, t * 2 * Math.PI);
     }
