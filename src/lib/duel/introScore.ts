@@ -177,7 +177,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // crossRev 11 (3 Nov 2026): no coins; the no-stop streak; a hit costs 15.
     // crossRev 12 (Nov 2026): the hit that ends the run is free; hits take at most half the rows' points.
     // crossRev 18 (22 Dec 2026): the cargo run.
-    cross: "Deliver five cargoes; decks, clean trips and speed add more. Up to {max}.",
+    // crossRev 19 (26 Dec 2026): the bays that open.
+    cross: "Deliver five cargoes, each to a bay while it’s open for more. Up to {max}.",
     breaker: "Every hit on the wall pays; clearing it, and fast, adds more. Up to {max}.",
     rally: "Finishes 80, gold returns 50, setups 40, blue returns 30. Up to {max}.",
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.

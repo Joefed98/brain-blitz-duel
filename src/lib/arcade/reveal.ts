@@ -884,6 +884,8 @@ const BUILDERS: Record<string, Builder> = {
     lines: [`${n(r, "crossings")} of 5 deliveries → ${s}`],
     tiles: [
       { label: "Deliveries", value: `${n(r, "crossings")} / 5` },
+      // crossRev 19: the cargoes docked while their bay was open.
+      ...((r["state"] as { cargo: { open?: number } }).cargo.open !== undefined ? [{ label: "Open bays", value: `${(r["state"] as { cargo: { open?: number } }).cargo.open} / 5` }] : []),
       { label: "Damage-free", value: String(n(r, "clean")) },
       { label: "Lives lost", value: String(n(r, "livesLost")) },
     ],

@@ -306,6 +306,7 @@ import { blockfallGameFor, BLOCKFALL_REV_LEVELS } from "@/lib/arcade/blockfall";
 import { BLOCKFALL_LEVEL_DEALS } from "@/lib/duel/blockfallLevelDeals.server"; // Changed with Joe's approval, 26 Nov 2026
 import { hoverLevelDealSeed } from "@/lib/duel/hoverLevelDeals.server"; // Changed with Joe's approval, 26 Nov 2026
 import { crossLevelDealSeed } from "@/lib/duel/crossLevelDeals.server"; // Changed with Joe's approval, 26 Nov 2026
+import { crossTimetableDealSeed } from "@/lib/duel/crossTimetableDeals.server";
 // Changed with Joe's approval, 27 Nov 2026 (D5's orbitRev 17 ladder banks, brkRev 13, pinRev 9, skylineRev 12's and flipRev 14's level deals: the entries appended at the end of the list).
 import { ORBIT_LADDER_BANKS } from "@/lib/duel/orbitRev3Course.server"; // Changed with Joe's approval, 27 Nov 2026
 import { BRK_REV_LADDER } from "@/lib/arcade/breaker"; // Changed with Joe's approval, 27 Nov 2026
@@ -1839,6 +1840,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `storm/three-${level}`, game: stormGameFor(level, 3), checkpoint: stormCheckpoint, mode: "events" as const, rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, level, undefined, 3), seedFor: (n: number) => STORM_THREE_DEALS[level][n % STORM_THREE_DEALS[level].length]! })),
   // The Reactor (26 Dec 2026, the next gameplay batch): reactorRev 3 (the gold stripe as a bet, the calm start) at each level on its proved seeds.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `reactor/v3-${lv}`, interval: RC_CHECKPOINT_INTERVAL, game: reactorGameFor(lv, RC_REV_BET), checkpoint: rcCheckpoint, mode: "events" as const, rate: 20, encode: encodeReactorRun, replay: (seed: number, raw: string) => replayReactorRun(seed, raw, RC_REV_BET, lv), seedFor: (n: number) => REACTOR_DEALS_V3[lv][n % REACTOR_DEALS_V3[lv].length]! })),
+  // crossRev 19 (26 Dec 2026, the next gameplay batch): the timetable, at every level on its proved deal.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `cross/timetable-${level}`, game: crossGameFor(19, level), checkpoint: crossCheckpoint, mode: "events" as const, rate: 40, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 19, level), seedFor: (n: number) => crossTimetableDealSeed(level, n) })),
 ];
 
 /** The same for orbitRev 21's course. */

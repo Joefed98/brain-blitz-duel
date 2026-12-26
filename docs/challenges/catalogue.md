@@ -701,7 +701,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Unscathed | Make four deliveries without a hit. | Classic | Clean | `crossings` ≥ 4, `livesLost` = 0 |  | `cross.unscathed` |
-| Express delivery | Earn 20 points for completion speed. | Classic | Target | `speed` ≥ 20 |  | `cross.express-delivery` |
+| Express delivery | Dock at four open bays. | Classic | Target | from `crossRev` 19: `openBays` ≥ 4; before: `speed` ≥ 20 |  | `cross.express-delivery` |
 | Keep moving | Make all five deliveries within 55 s. | Classic | Speed | `crossings` ≥ 5, `endedSeconds` ≤ 55 | ● | `cross.keep-moving` |
 
 #### Hover (`hover`)

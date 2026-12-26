@@ -2528,7 +2528,7 @@ export interface CrossPuzzleData {
   seed: number;
   /** Course revision (2 = fair early gaps, cyclists, roadworks); absent = original traffic. */
   crossRev?: number;
-  /** crossRev 18: the cargo run's own 90 s clock (3 s of grace added); absent = the type's 63 s. */
+  /** crossRev 18: the cargo run's own 90 s clock, crossRev 19: its 75 s (3 s of grace added); absent = the type's 63 s. */
   timeLimitMs?: number;
 }
 

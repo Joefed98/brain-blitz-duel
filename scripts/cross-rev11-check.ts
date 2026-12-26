@@ -189,7 +189,7 @@ function scriptedRun(seed: number, waits: readonly number[]): ArcadeInputEvent[]
   // Text pass (4 Nov 2026): the help is a list, one line a part, then penalties, then the total; the intro names the
   // bonuses in one plain sentence (no internal figures).
   // The gameplay build, 22 Dec 2026: the help reads crossRev 18, the cargo run (no streak, no charge for a hit).
-  ok(/damage-free/i.test(help.score) && hasScorePart(help.score, "Deliveries", 100) && help.score.endsWith("Total 200.") && !/hit costs/.test(help.score), `the help's score: the core line, damage-free deliveries, no hit cost, 200 (${help.score})`);
+  ok(/damage-free/i.test(help.score) && hasScorePart(help.score, "Deliveries", /* crossRev 19, 26 Dec 2026 (was 100) */ 50) && help.score.endsWith("Total 200.") && !/hit costs/.test(help.score), `the help's score: the core line, damage-free deliveries, no hit cost, 200 (${help.score})`);
   ok(help.how.some((l) => l.action.startsWith("No-stop streak") && l.detail.includes("0.5 s") && l.detail.includes(`adds ${CROSS_V11_FLOW_EACH}, up to ${CROSS_V11_FLOW_MAX}`)), "the help states the no-stop rule: half a second, 10 each, up to 40");
   const intro = INTRO_SCORE.cross;
   ok(intro.length <= 90 && /no-stop/.test(intro) && !/coin/i.test(intro) && /close calls/.test(intro) && /hits cost/.test(intro) && intro.endsWith("Up to 200."), `the intro line (${intro.length} characters): ${intro}`);
