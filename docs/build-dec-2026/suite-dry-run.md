@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `cc1efa80`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 44 of 53 parts finished. So far 1186 check entries: 993 pass, 188 fail, 5 timeout.**
+**Progress: 46 of 53 parts finished. So far 1220 check entries: 1023 pass, 192 fail, 5 timeout.**
 
 ## This pass
 
@@ -10,7 +10,7 @@ One clean pass of every part on `cc1efa80`. The batch head moved several times d
 
 If the head moves again, this pass stays on `cc1efa80` and only the parts whose files changed are re-run afterwards.
 
-The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibility, intro demos; 199 files). This pass stays on `cc1efa80`; the affected parts are re-run after it.
+The head has since moved on to `87c831bf` and then `580bb7ee` (first `9b81fe99`: placings, accessibility, intro demos; 199 files). This pass stays on `cc1efa80`; the affected parts are re-run after it.
 
 ## How it was run
 
@@ -221,6 +221,10 @@ The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibi
 | play-theme-7 | theme-check.tsx@63/80 | fail | 240 s | FAIL identity: lobby, 10 players with cards (tablet 820x1180): 1 problem(s), first: contrast 1.00:1 under 4.5 for "Me with a long name" <span.jzcard-fit.jzcard-chip-name.jz-name> (rgba(0, 0, 0, 0.000)) | The lobby name wears a painted (gradient) style, so its text colour is see-through. The check only measures painted names inside '.pcard', and this chip is '.jzcard-chip', so it reads 1.00:1. Likely an out-of-date selector in the check, not an unreadable name; confirm on screen. | no |
 | play-theme-7 | theme-check.tsx@79/80 | fail | 245 s | FAIL light: lobby, dealing the rounds (guest) (414x896 home-screen app): 19 problem(s), first: contrast 1.01:1 under 4.5 for "Lobby" <h1.rl-title> (rgba(11, 16, 32, 1.000)) | Light theme, guest's lobby while rounds are dealt (414x896): 19 texts measure 1.01:1, the dark 'Lobby' title first. The host's version fails the same way, so this repeats: likely a real light-theme fault or a dark overlay during dealing. Look at it on screen. | no |
 | play-theme-8 | theme-check.tsx@64/80 | fail | 258 s | FAIL identity: lobby, 10 players with cards (desktop 1366x768): 1 problem(s), first: contrast 1.00:1 under 4.5 for "Me with a long name" <span.jzcard-fit.jzcard-chip-name.jz-name> (rgba(0, 0, 0, 0.000)) | The lobby name wears a painted (gradient) style, so its text colour is see-through. The check only measures painted names inside '.pcard', and this chip is '.jzcard-chip', so it reads 1.00:1. Likely an out-of-date selector in the check, not an unreadable name; confirm on screen. | no |
+| play-nowrap-1 | no-wrap-check.tsx@82/108 | fail | 201 s | FAIL challenge a friend: room reveal, every answer in (414x896 home-screen app): 2 problem(s), first: "Challenge" is cut off by <span.challenge-friend-label> (73px of text in 1px) | At phone widths the 'Challenge' label is deliberately hidden to a 1px screen-reader-only box (reveal-strip.css), and the check counts it as cut text. No player sees cut text; likely the check needs to skip hidden labels (or the label hidden another way). | no |
+| play-nowrap-1 | no-wrap-check.tsx@91/108 | fail | 254 s | FAIL results 4.4: final round reveal, 10 players (414x896 home-screen app): 1 problem(s), first: no single-line text found to judge | Final round reveal with 10 players: the check found no single-line text at all to judge, as if the screen had not drawn. It failed the same way at another size in the first attempt, so it repeats; cause not traced. | no |
+| play-nowrap-2 | no-wrap-check.tsx@47/108 | fail | 212 s | FAIL speed: game page at Expert, reaction (414x896 home-screen app): 1 problem(s), first: waitFor: Timeout 20000ms exceeded. | Reaction's game page at Expert: a wait ran out after 20 s. It has now failed at two sizes in this pass and another in the first attempt, so not just slowness; cause not traced. | no |
+| play-nowrap-2 | no-wrap-check.tsx@83/108 | fail | 201 s | FAIL challenge a friend light: room reveal, every answer in (414x896 home-screen app): 2 problem(s), first: "Challenge" is cut off by <span.challenge-friend-label> (73px of text in 1px) | At phone widths the 'Challenge' label is deliberately hidden to a 1px screen-reader-only box (reveal-strip.css), and the check counts it as cut text. No player sees cut text; likely the check needs to skip hidden labels (or the label hidden another way). | no |
 
 ## Ten slowest checks
 
@@ -1645,11 +1649,54 @@ The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibi
 | theme-check.tsx@72/80 | pass | 242.4 s |
 | theme-check.tsx@80/80 | pass | 240.3 s |
 
-### play-nowrap-1 (running)
+### play-nowrap-1 (finished, 12 entries, 43.3 min)
 
-### play-nowrap-2 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| no-wrap-check.tsx@1/108 | pass | 196.9 s |
+| no-wrap-check.tsx@10/108 | pass | 238.1 s |
+| no-wrap-check.tsx@19/108 | pass | 218.2 s |
+| no-wrap-check.tsx@28/108 | pass | 214.1 s |
+| no-wrap-check.tsx@37/108 | pass | 217.2 s |
+| no-wrap-check.tsx@46/108 | pass | 213.3 s |
+| no-wrap-check.tsx@55/108 | pass | 205.3 s |
+| no-wrap-check.tsx@64/108 | pass | 211.0 s |
+| no-wrap-check.tsx@73/108 | pass | 220.5 s |
+| no-wrap-check.tsx@82/108 | fail | 200.7 s |
+| no-wrap-check.tsx@91/108 | fail | 253.5 s |
+| no-wrap-check.tsx@100/108 | pass | 208.5 s |
 
-### play-nowrap-3 (not started)
+### play-nowrap-2 (finished, 12 entries, 41.4 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| no-wrap-check.tsx@2/108 | pass | 198.5 s |
+| no-wrap-check.tsx@11/108 | pass | 211.6 s |
+| no-wrap-check.tsx@20/108 | pass | 204.6 s |
+| no-wrap-check.tsx@29/108 | pass | 216.0 s |
+| no-wrap-check.tsx@38/108 | pass | 195.7 s |
+| no-wrap-check.tsx@47/108 | fail | 212.5 s |
+| no-wrap-check.tsx@56/108 | pass | 211.8 s |
+| no-wrap-check.tsx@65/108 | pass | 201.6 s |
+| no-wrap-check.tsx@74/108 | pass | 201.4 s |
+| no-wrap-check.tsx@83/108 | fail | 201.4 s |
+| no-wrap-check.tsx@92/108 | pass | 223.1 s |
+| no-wrap-check.tsx@101/108 | pass | 202.9 s |
+
+### play-nowrap-3 (running, 10 entries, 33.9 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| no-wrap-check.tsx@3/108 | pass | 216.0 s |
+| no-wrap-check.tsx@12/108 | pass | 199.8 s |
+| no-wrap-check.tsx@21/108 | pass | 200.3 s |
+| no-wrap-check.tsx@30/108 | pass | 210.9 s |
+| no-wrap-check.tsx@39/108 | pass | 196.3 s |
+| no-wrap-check.tsx@48/108 | pass | 198.9 s |
+| no-wrap-check.tsx@57/108 | pass | 203.6 s |
+| no-wrap-check.tsx@66/108 | pass | 202.0 s |
+| no-wrap-check.tsx@75/108 | pass | 207.2 s |
+| no-wrap-check.tsx@84/108 | pass | 196.1 s |
 
 ### play-nowrap-4 (not started)
 
