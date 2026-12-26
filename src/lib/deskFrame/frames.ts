@@ -1,5 +1,5 @@
 import { puzzleDef } from "@/lib/duel/catalogue";
-import { arcadeGroupOf, type ArcadeGroup } from "@/lib/duel/arcadeGroups";
+import { roomGroupOf, type RoomGroup } from "@/lib/duel/arcadeGroups";
 import type { PuzzleCategory, PuzzleType } from "@/lib/duel/types";
 
 import type { DeskStat } from "./text";
@@ -11,7 +11,7 @@ import type { DeskStat } from "./text";
  */
 
 /** The eleven families, one for each category (an arcade game's is its group): three builds, each with its own face, corner and ornament. */
-export type DeskFamily = Exclude<PuzzleCategory, "arcade"> | ArcadeGroup;
+export type DeskFamily = Exclude<PuzzleCategory, "arcade"> | RoomGroup;
 
 export interface DeskFrameSpec {
   /** The frame's pictures. */
@@ -138,10 +138,10 @@ const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [PUZZLE, "tendrop whack minesweeper wordslide wordhunt wordsearch letterwheel strikeout swapword wordthief balance target numpyramid checkout numline sprint numhunt chain truecolours spotdiff maze pairmatch commonground unblock blockparty pipes flow iceslide push laser gravity rings sudoku tower safe bomb nonogram flood tents shikaku fences queens fillomino bridges kakuro cups snap trio roundtrip codebreaker blueprint untangle lightup trail balltrack"],
 ];
 
-/** A game's family: its category, or an arcade game's group. */
+/** The family whose frame a game wears: its category, or an arcade game's group (a Joulz game keeps its old group's: Joulz has no frame art). */
 export function deskFamilyOf(type: PuzzleType): DeskFamily {
   const { category } = puzzleDef(type);
-  return category === "arcade" ? (arcadeGroupOf(type) ?? "retro") : category;
+  return category === "arcade" ? (roomGroupOf(type) ?? "retro") : category;
 }
 
 /** Games whose family frame wears their own colours, and whose world is their own or their family's in those colours. */

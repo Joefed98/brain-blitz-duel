@@ -753,3 +753,15 @@
   (`tierHeld`: the short form when that tier was reached earlier in the season). 22 new cue slots, `url: null`
   (`docs/sound-cues/room.md`). Tools: `scripts/moment-stage/` (`compare.ts` beside the signed scenes frame by frame, `pace.ts`
   for the frame rate, `film.ts` for before / signed / built clips), `scripts/shots/room-moments-shots.ts`.
+- **The Joulz group and final round** (25 Dec 2026, Joe; a dealing change, no game stamp): The Storm, Charge & Bank, The
+  Divide and The Reactor (from Action) and Circuit Duel (from Strategy) are the sixth arcade group, `--group-joulz`
+  #C08400 (deep bolt, picked from three swatches; chip text keeps the deep colour, as the usual lighter tint comes out
+  as the act gold). Joulz is the finale, not a share of the rounds: with the "Joulz final round" switch on (the default)
+  and any arcade group ticked, the last round is a Joulz game drawn from the room seed on its own salt and no earlier
+  round is one; off, or puzzles only, none is dealt. Stored as `joulz:final` / `joulz:off` in `selected_categories`; a
+  room without either was saved before it and deals exactly as it did (`roomGroupTypes` keeps the old lists in the old
+  order), as do the Daily, ranked matches and tournaments. Deal pin `roomPreJoulzFinal`. joulz-finale-check holds the
+  digests recorded on 9aeb52df0. The final-round moment, intro, music and live hiding read only the round's position
+  (`isFinalRound`), so nothing there knows or needs to know it is a Joulz game. Later jobs: a Joulz rating (the rating
+  tables' CHECK constraints allow eleven categories, so it needs a migration), and how the room formats (switched off)
+  meet the final round (they deal no Joulz game for now).

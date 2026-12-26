@@ -280,6 +280,7 @@ function fakeClient(rows: Row[], hasColumn: boolean) {
   return { writes, client: { from: (name: string) => (name === "duels" ? table() : (() => { throw new Error(`unexpected table ${name}`); })()) } };
 }
 const row = (over: Partial<Row> = {}): Row => ({ id: "r1", room_code: "ABCD", host_user_id: "host", status: "waiting", disbanded_at: null, selected_categories: [], scoring_mode: "total", ...over });
+// Changed 25 Dec 2026 (Joe: the Joulz group and final round): saved settings store the switch, on.
 const settings = { picks: ["logic", "retro"], rounds: 6 };
 const quiet = console.log;
 console.log = () => {};
@@ -289,7 +290,7 @@ try {
     const { client } = fakeClient([r], true);
     const res = await changeRoomSettings(client, "r1", "host", { ...settings, scoring: "placings" });
     console.log = quiet;
-    check(res.ok && r.scoring_mode === "placings" && eq(r.selected_categories, encodeRoomSettings({ picks: ["logic", "retro"], rounds: 6 })), "server: the host stores Placings with the settings");
+    check(res.ok && r.scoring_mode === "placings" && eq(r.selected_categories, encodeRoomSettings({ picks: ["logic", "retro"], rounds: 6, joulz: true })), "server: the host stores Placings with the settings");
     console.log = () => {};
     const back = await changeRoomSettings(client, "r1", "host", { ...settings, scoring: "total" });
     console.log = quiet;
@@ -323,7 +324,7 @@ try {
     const { client } = fakeClient([r], false);
     const total = await changeRoomSettings(client, "r1", "host", { ...settings, scoring: "total" });
     console.log = quiet;
-    check(total.ok && eq(r.selected_categories, encodeRoomSettings({ picks: ["logic", "retro"], rounds: 6 })) && !("scoring_mode" in r), "server, before the migration: Total score saves the settings without the column");
+    check(total.ok && eq(r.selected_categories, encodeRoomSettings({ picks: ["logic", "retro"], rounds: 6, joulz: true })) && !("scoring_mode" in r), "server, before the migration: Total score saves the settings without the column");
     console.log = () => {};
     const before = JSON.stringify(r.selected_categories);
     const plac = await changeRoomSettings(client, "r1", "host", { picks: ["logic"], rounds: 3, scoring: "placings" });

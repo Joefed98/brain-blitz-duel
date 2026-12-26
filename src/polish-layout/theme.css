@@ -38,10 +38,14 @@
 [data-cat="cards"] { --cat: var(--group-cards); }
 [data-cat="action"] { --cat: var(--group-action); }
 [data-cat="strategy"] { --cat: var(--group-strategy); }
+[data-cat="joulz"] { --cat: var(--group-joulz); }
 [data-cat] {
   --cat-hi: color-mix(in oklab, var(--cat) 62%, white);
   --cat-lo: color-mix(in oklab, var(--cat) 62%, black);
 }
+/* Joulz text keeps its own deep bolt: the lighter tint comes out as the champagne gold, which means act, you or first
+   (DESIGN.md hard rule 4; Joe, 25 Dec 2026). */
+[data-cat="joulz"] { --cat-hi: var(--cat); }
 [data-cat="all"] { --cat: var(--jz-gold); }
 
 /* ------------------------------------------------------------------ the skin scope */
@@ -226,6 +230,7 @@
 .game-icon[data-cat][data-group="cards"] { --cat: var(--group-cards); }
 .game-icon[data-cat][data-group="action"] { --cat: var(--group-action); }
 .game-icon[data-cat][data-group="strategy"] { --cat: var(--group-strategy); }
+.game-icon[data-cat][data-group="joulz"] { --cat: var(--group-joulz); }
 .game-icon[data-cat][data-group="retro"] {
   box-shadow: 0 0 calc(var(--gi-border, 2px) * 3) var(--group-retro-glow), var(--jz-shadow-tile);
 }
