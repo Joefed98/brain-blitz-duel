@@ -60,8 +60,7 @@ has been seen on a phone.
 
 1. The puzzle's one-line goal is the app's own ("Fill the grid with 1 to 6 so every cage adds to its sum."). The sheet has
    an older line.
-2. At 375 × 667 the "Normal · Your level" line shows above the buttons, with the top edge of the two buttons below it. The
-   sheet leaves that strip empty.
+2. At 375 × 667 the "Normal · Your level" line shows above the buttons. The sheet leaves that strip empty.
 3. The bar behind the buttons is solid from its top edge, so nothing shows half hidden behind it at 375 × 667.
 
 ### The press and the lights
@@ -104,6 +103,8 @@ has been seen on a phone.
 23. On a tablet or computer the round is a phone-shaped column with pale light either side.
 24. With Reduce Motion on, the screen changes at once with no spread and no fade. The words still show for a moment.
 25. Matchmaker's opening look is still timed, because remembering it is the game. Labyrinth's gates keep moving.
+26. The page's poster is the batch's new one (26 December 2026): a coloured name plate with the stars in its tab, and at
+    375 × 667 it is 24 px taller. The sheets have the old poster. The poster keeps its own colours as the light spreads.
 
 ## Checks
 
@@ -111,6 +112,12 @@ has been seen on a phone.
 - `no-clock-server-check`: the round leaves nothing behind, and the two kinds of deal can't cross over.
 - `no-clock-ui-check`: the page, a whole round, Reduce Motion, the endings, leaving and Back, in the running app.
 - `scripts/screens/no-clock.ts`: the new screens for `theme-check` and `no-wrap-check`.
+
+### After the batch merge of 26 December 2026
+
+Run again on the merged tree, all passing: types, `no-clock-grade-check`, `no-clock-server-check`, `no-clock-ui-check`
+(60 of 60), `room-practice-grade-check`, `server-input-check`, `design-lint-check`, and `theme-check` and `no-wrap-check`
+on the no-clock and game page screens.
 
 ### Every check run
 
