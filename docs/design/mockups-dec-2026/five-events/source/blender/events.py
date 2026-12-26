@@ -12,7 +12,7 @@ def sprint():
     begin([("captain", "sprint")], at=(4, -14)); X, Y = lane(4), -18; finish(40); arch(-.5, 8 * LANE + .5, 40)
     cap((X, Y, .03), UP, "sprint"); feet(X, Y + .52, 14); hero_light((X, Y, 0), k=.8); camera((X + .95, Y - 4.3, 1.75), (X - .50, Y + 4, 1.46), 38, *PH)
 def sprint_win():
-    begin([("captain", "dip")], at=(4, 36)); X, Y = lane(4), 39.6; finish(40); arch(-.5, 8 * LANE + .5, 40.6, words="10.42", sc=.8); cap((X, Y, .02), .62, "dip")
+    begin([("captain", "dip")], at=(4, 36)); X, Y = lane(4), 39.6; finish(40); arch(-.5, 8 * LANE + .5, 40.6, words=""); cap((X, Y, .02), .62, "dip")
     t = [(X - 3.2, Y + .55, 1.20), (X - 1.2, Y + .30, 1.24), (X - .1, Y - .62, 1.26), (X + 1.1, Y + .35, 1.22), (X + 3.2, Y + .6, 1.18)]
     camera((X + 1.5, Y - 4.7, 1.0), (X + .05, Y, 1.45), 33, *PH); hero_light((X, Y, 0), .3, 1.3)
 LX = -4.2

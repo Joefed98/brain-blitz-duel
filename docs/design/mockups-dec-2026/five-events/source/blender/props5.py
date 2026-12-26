@@ -93,7 +93,7 @@ def pole(a, h1, h2, top, bend=.0, c=GOLD, k=9, r=.030):
 def arch(x0, x1, y, h=5.2, words="FINISH", c=CYAN, sc=.62):
     st, g = STEEL(), GUN()
     for x in (x0, x1): obj(box(.34, .34, h, .05), g, (x, y, h / 2)); obj(box(.06, .02, h - .3, .005), glow(c, 5), (x, y - .18, h / 2)); obj(box(.70, .9, .16, .04), st, (x, y, .08))
-    l = x1 - x0; obj(box(l + .5, .40, 1.15, .06), g, ((x0 + x1) / 2, y, h)); obj(box(l + .3, .02, .95, .02), mat("#050a1c", .08, coat=1), ((x0 + x1) / 2, y - .205, h)); text(words, sc, .01, glow("#ffffff", 4), ((x0 + x1) / 2, y - .23, h), (math.pi / 2, 0, 0))
+    l = x1 - x0; obj(box(l + .5, .40, 1.15, .06), g, ((x0 + x1) / 2, y, h)); obj(box(l + .3, .02, .95, .02), mat("#050a1c", .08, coat=1), ((x0 + x1) / 2, y - .205, h)); words and text(words, sc, .01, glow("#ffffff", 4), ((x0 + x1) / 2, y - .23, h), (math.pi / 2, 0, 0))
     for z in (-.55, .55): obj(box(l + .34, .02, .035, .005), glow(c, 5), ((x0 + x1) / 2, y - .215, h + z))
 def screen(at, yaw, lines, w=15, h=8.4, legs=True, c=CYAN):
     """The video board: glass in a steel frame. lines: [(words, size, up, colour, strength)]."""
