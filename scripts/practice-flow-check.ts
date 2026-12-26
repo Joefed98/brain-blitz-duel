@@ -19,6 +19,7 @@ import type { Browser, Page, Route } from "playwright";
 
 import { hydrated, launch, openPhone, PHONES, type Phone, type PhoneOptions } from "./round-flow/session";
 import { clearFlow, describe, flowFrames, printFlow, type FlowFrame } from "./round-flow/trace";
+import { go, makeMove, newPhone, pick, toChoice } from "./round-flow/welcome";
 import { startServer } from "./arcade-perf";
 
 const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -225,11 +226,16 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
     };
     await ready();
     await left();
-    const f = await phone("/practice?game=numhunt&first=1", o);
-    await f.page.waitForFunction(() => (window as never as { __flow: { frames: FlowFrame[] } }).__flow.frames.at(-1)?.takesInput === true, undefined, { timeout: 60_000 });
-    const frames = await flowFrames(f.page);
+    // A brand new phone's first game (the welcome, docs/welcome.md): its lesson's Go is all that starts it.
+    const f = await newPhone(browser, { width: o.width, height: o.height, reducedMotion: Boolean(o.reducedMotion) });
+    await toChoice(f, origin);
+    await pick(f, "puzzle");
+    await makeMove(f, "puzzle");
+    await go(f);
+    await f.waitForFunction(() => (window as never as { __flow: { frames: FlowFrame[] } }).__flow.frames.at(-1)?.takesInput === true, undefined, { timeout: 60_000 });
+    const frames = await flowFrames(f);
     ok(!frames.some((x) => x.instructions || x.digit) && frames.at(-1)!.drawn, `${tag}: a phone's first game opens straight on its board`, printFlow(frames));
-    await f.context.close();
+    await f.context().close();
   },
   async stale(o, tag) {
     const p = await gamePage(PAGE_GAME, o);

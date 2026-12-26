@@ -10,7 +10,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { installGameLookSource } from "@/lib/identity/gameLooks";
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -38,10 +38,7 @@ import { pushPublicKey } from "../config/pushConfig";
 import { OFFLINE_BOOT } from "../lib/offline/online";
 import { APPEARANCE_BOOT, installAppearance } from "../lib/appearance";
 import { installContrast } from "../lib/motion";
-import { FIRST_GAME, decideFirstGame, decideFirstOpen } from "../lib/firstOpen";
-
-/** The first-open onboarding (lib/firstOpen.ts), loaded only on the open that shows it. */
-const FirstOpen = lazy(() => import("../components/app/FirstOpen"));
+import { decideWelcome, holdOpeningForWelcome, welcomeDrawn } from "../lib/firstOpen";
 
 /** The 404 page (wave 1, X2): AppErrorScreen.tsx's NotFoundPage on its own light page frame. */
 function NotFoundComponent() {
@@ -262,21 +259,16 @@ function RootComponent() {
   const [celebrate, setCelebrate] = useState(false);
   useEffect(() => setCelebrate(celebrationsOn()), []);
 
-  // The first-open onboarding (lib/firstOpen.ts; off until wave 3): decided on the first render in the
-  // browser, before any page marks the first-time intro seen, then shown after hydration.
-  const firstOpenWanted = useRef<boolean | null>(null);
-  // The first game (P2, 22 Nov 2026; lib/firstOpen.ts decideFirstGame, behind FIRST_GAME_ON_OPEN, off): a new phone's
-  // first open goes straight into Ascend on Easy. Decided first; when it goes, the three screens never show.
-  const firstGameWanted = useRef<boolean | null>(null);
-  if (firstGameWanted.current === null && typeof window !== "undefined")
-    firstGameWanted.current = decideFirstGame(window.location);
-  if (firstOpenWanted.current === null && typeof window !== "undefined")
-    firstOpenWanted.current = firstGameWanted.current ? false : decideFirstOpen(window.location);
-  const [firstOpen, setFirstOpen] = useState(false);
+  // The first-time welcome (lib/firstOpen.ts): decided on the first render in the browser, before any page marks the
+  // device as having seen the app. The opening stays up until the choice is drawn, so Home never shows under it.
+  const welcomeWanted = useRef<boolean | null>(null);
+  if (welcomeWanted.current === null && typeof window !== "undefined") welcomeWanted.current = decideWelcome(window.location);
   useEffect(() => {
-    if (firstGameWanted.current)
-      void router.navigate({ to: "/practice", search: { game: FIRST_GAME.type, first: "1" } as never, replace: true });
-    else if (firstOpenWanted.current) setFirstOpen(true);
+    if (!welcomeWanted.current) return;
+    welcomeWanted.current = false;
+    holdOpeningForWelcome();
+    void import("../components/welcome/welcomeScreens").then((m) => m.loadWelcome()).catch(() => undefined);
+    router.navigate({ to: "/practice", search: { first: "1" } as never, replace: true }).catch(welcomeDrawn);
   }, [router]);
 
   return (
@@ -290,21 +282,6 @@ function RootComponent() {
       {/* Safety (10 Nov 2026, docs/moderation.md): a warning, ban or forced rename on open; nothing otherwise. */}
       <SafetyNotices />
       <FriendsPresence />
-      {firstOpen ? (
-        <Suspense fallback={null}>
-          <FirstOpen
-            onDone={() => setFirstOpen(false)}
-            onPlay={() => {
-              // Until the rated match exists (wave 3): the first warm-up game in Practice.
-              void import("../lib/duel/practiceRecent").then(({ warmUpTypes }) => {
-                const first = warmUpTypes([])[0];
-                void router.navigate({ to: "/practice", search: (first ? { game: first } : {}) as never });
-              });
-            }}
-            onFriends={() => void router.navigate({ to: "/" })}
-          />
-        </Suspense>
-      ) : null}
     </QueryClientProvider>
   );
 }

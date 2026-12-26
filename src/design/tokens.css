@@ -472,6 +472,43 @@
   --jz-card-acc-neutral: #B5C6DD;
   --jz-card-acc-neutral-soft: rgba(181, 198, 221, 0.35);
   --jz-card-star-off: #5A6688;
+
+  /* The first-time welcome's cards, its "your go" and its name sheet (signed 25 Dec 2026; polish-layout/welcome.css). The
+     same in both themes: the cards are pictures, and the rest stands over a game. */
+  --jz-wl-ink: #FFFFFF;
+  --jz-wl-ink-2: #DCE4F8;
+  --jz-wl-shade: rgb(30 8 0 / 0.35);
+  --jz-wl-drop: #05070E;
+  --jz-wl-shine: rgb(255 255 255 / 0.4);
+  --jz-wl-puzzle: linear-gradient(160deg, #FF9A4A, #D9551B 48%, #93320B);
+  --jz-wl-puzzle-words: rgb(140 44 8 / 0.64);
+  --jz-wl-puzzle-ring: rgb(255 170 100 / 0.55);
+  --jz-wl-coin-drop: rgb(60 14 0 / 0.5);
+  --jz-wl-arcade: linear-gradient(200deg, #6C4DF0, #3A25A6 50%, #1D1562);
+  --jz-wl-arcade-ring: rgb(150 130 255 / 0.65);
+  --jz-wl-trail: rgb(255 90 200 / 0.45);
+  --jz-wl-ranked: linear-gradient(200deg, #4B7BF0, #2446B4 48%, #101F66);
+  --jz-wl-ranked-ring: rgb(130 170 255 / 0.6);
+  --jz-wl-friends: linear-gradient(200deg, #22B587, #0F7A5E 50%, #07392F);
+  --jz-wl-friends-words: rgb(5 70 52 / 0.5);
+  --jz-wl-friends-ring: rgb(110 240 195 / 0.5);
+  --jz-wl-daily: linear-gradient(112deg, #93320B, #D9551B 44%, #6C4DF0 82%, #3A25A6);
+  --jz-wl-bar: linear-gradient(180deg, #3F5388, #26355F);
+  --jz-wl-bar-line: rgb(255 255 255 / 0.25);
+  --jz-wl-pill: rgb(12 19 38 / 0.55);
+  --jz-wl-getting: rgb(12 19 38 / 0.82);
+  --jz-wl-scrim: #101A33;
+  --jz-wl-live: #22E4FF;
+  --jz-wl-live-glow: rgb(34 228 255 / 0.7);
+  --jz-wl-live-ink: #0B1020;
+  --jz-wl-tip-drop: rgb(5 7 14 / 0.5);
+  --jz-wl-panel: linear-gradient(168deg, #22305A, #121B38);
+  --jz-wl-panel-edge: rgb(214 226 255 / 0.2);
+  --jz-wl-panel-line: #344674;
+  --jz-wl-sheet: linear-gradient(180deg, #33436F, #1D2847);
+  --jz-wl-plate: linear-gradient(180deg, #FFE9A8, #E2B04A);
+  --jz-wl-plate-ink: #2A1A00;
+  --jz-wl-field: #0C1326;
 }
 
 /*
