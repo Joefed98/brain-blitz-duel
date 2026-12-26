@@ -46,6 +46,9 @@ export const TV_ROW_EXTRAS: Record<TvBoardKind, number> = {
   standings: 44 + 96 + 20,
 };
 
+/** A race's final time beside the score, with its gap (`.tv-mark`). */
+export const TV_MARK_W = 124 + 10;
+
 export interface TvBoardLayout {
   cols: 1 | 2;
   rows: number;
@@ -63,13 +66,13 @@ export const TV_BOARD_W = TV_STAGE_W - 2 * TV_PAD_X;
 export const TV_BOARD_H = TV_STAGE_H - TV_HEAD_H - TV_PAD_TOP - TV_PAD_BOTTOM;
 
 /** How a board of `count` players is laid out: one tall column up to eight, else two, scaled to fill without scrolling. */
-export function tvBoardLayout(count: number, kind: TvBoardKind, boardW: number = TV_BOARD_W): TvBoardLayout {
+export function tvBoardLayout(count: number, kind: TvBoardKind, boardW: number = TV_BOARD_W, rowExtra = 0): TvBoardLayout {
   const n = Math.max(1, Math.min(16, Math.floor(count) || 1));
   const cols: 1 | 2 = n <= TV_ONE_COL_UPTO ? 1 : 2;
   const rows = Math.ceil(n / cols);
   const colW = cols === 1 ? Math.min(boardW, TV_ONE_COL_MAX_W) : (boardW - TV_COL_GAP) / 2;
   const nativeH = rows * TV_ROW_H + (rows - 1) * TV_ROW_GAP;
-  const minRowW = TV_BAND_MIN_W + TV_ROW_EXTRAS[kind];
+  const minRowW = TV_BAND_MIN_W + TV_ROW_EXTRAS[kind] + rowExtra;
   const scale = Math.min(TV_MAX_SCALE, TV_BOARD_H / nativeH, colW / minRowW);
   return { cols, rows, scale, colW, nativeColW: colW / scale, height: nativeH * scale };
 }

@@ -5,13 +5,15 @@
  * Daily's board (daily.ts `rankBoard`). Ratings will read final places from the same rule.
  *
  * Knockout rooms (stage 9 PR 4) put two things before all of that: the later round a player went out (still in ranks
- * above every round), then that round's score. Rows without them (every other room) rank exactly as before.
+ * above every round), then that round's score, then (level, in a live round) their own match. Rows without them (every other room) rank exactly as before.
  *
  * The order: more placing points first (Placings rooms only; Total score rows carry none, so they rank exactly as
  * before Placings existed), then the higher total, then less time used (the tie-break). Rows level on all three
  * share a place, and the next place skips (1, 2, 2, 4). Rows sharing a place keep their input order unless the caller
  * gives a display order (`within`), which never changes a place. Pure; shared by phone and server.
  */
+
+import { matchAhead, type LiveVerdict } from "./roundRank";
 
 export interface RankRow {
   total: number;
@@ -23,12 +25,16 @@ export interface RankRow {
   stage?: number;
   /** Knockout rooms only: the player's score in the round they went out in (0 while still in). */
   stageScore?: number;
+  /** Knockout rooms only: how the player's live match ended in that round (absent for every other round). */
+  stageMatch?: LiveVerdict | null;
 }
 
 /** Negative when `a` ranks above `b`, positive when below, 0 when level. */
 export function compareRank(a: RankRow, b: RankRow): number {
   if ((b.stage ?? 0) !== (a.stage ?? 0)) return (b.stage ?? 0) - (a.stage ?? 0);
   if ((b.stageScore ?? 0) !== (a.stageScore ?? 0)) return (b.stageScore ?? 0) - (a.stageScore ?? 0);
+  const match = matchAhead(b.stageMatch, a.stageMatch);
+  if (match) return match;
   const pa = a.points ?? 0;
   const pb = b.points ?? 0;
   if (pb !== pa) return pb - pa;
@@ -38,7 +44,7 @@ export function compareRank(a: RankRow, b: RankRow): number {
 
 /** Level on points, total and time: the two share a place. */
 export function sameRank(a: RankRow, b: RankRow): boolean {
-  return (a.stage ?? 0) === (b.stage ?? 0) && (a.stageScore ?? 0) === (b.stageScore ?? 0) && (a.points ?? 0) === (b.points ?? 0) && a.total === b.total && a.timeMs === b.timeMs;
+  return (a.stage ?? 0) === (b.stage ?? 0) && (a.stageScore ?? 0) === (b.stageScore ?? 0) && matchAhead(a.stageMatch, b.stageMatch) === 0 && (a.points ?? 0) === (b.points ?? 0) && a.total === b.total && a.timeMs === b.timeMs;
 }
 
 /**

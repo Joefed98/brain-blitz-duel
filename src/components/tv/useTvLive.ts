@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { openerFor } from "@/lib/live/follow/opener";
+import { EMPTY_FEED, onShowFeed, readShowFeed } from "@/lib/live/show/tvFeed";
 import type { TvView } from "@/lib/tv/tv";
 import { startTvLive } from "@/lib/tv/tvLive";
 
@@ -14,7 +15,9 @@ export function useTvLive(view: TvView): { scores: Record<number, number>; risks
   const [scores, setScores] = useState<Record<number, number>>({});
   const playing = useRef<ReadonlySet<number>>(new Set());
   playing.current = new Set(view.players.filter((p) => !p.finished).map((p) => p.slot));
-  const live = view.live;
+  // While the show channel is up the scores come on it, and Supabase's topic stays shut (live/show/tvFeed.ts).
+  const show = useSyncExternalStore(onShowFeed, readShowFeed, () => EMPTY_FEED);
+  const live = show.on ? null : view.live;
   const seats = view.players.map((p) => p.slot).join(",");
   const key = live ? `${live.topic}|${live.startMs}|${live.endMs}|${live.scoreMax}|${seats}` : "";
   useEffect(() => {
@@ -43,5 +46,5 @@ export function useTvLive(view: TvView): { scores: Record<number, number>; risks
     // `key` carries every field of `live` and the seats the feed reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return { scores, risks };
+  return show.on ? { scores: show.scores, risks: show.risks } : { scores, risks };
 }
