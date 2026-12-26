@@ -28,7 +28,7 @@ def dome(q, c, r, n=2.6):
 # the glass's upper and lower edges by the angle round from the front, and how far round it goes
 EDGE = {
     "s1": (([0, 46, 60, 66], [0.0500, 0.0520, 0.0440, 0.0330]), ([0, 34, 50, 66], [-0.0360, -0.0360, -0.0240, 0.0040]), 65),
-    "s2": (([0, 30, 56, 66], [0.0500, 0.0530, 0.0500, 0.0360]), ([0, 14, 28, 42, 56, 66], [-0.0640, -0.0625, -0.0560, -0.0400, -0.0130, 0.0160]), 65),
+    "s2": (([0, 30, 56, 66], [0.0470, 0.0550, 0.0540, 0.0390]), ([0, 14, 28, 42, 56, 66], [-0.0660, -0.0645, -0.0590, -0.0450, -0.0180, 0.0130]), 65),
     "s3": (([0, 50, 80], [0.0480, 0.0510, 0.0480]), ([0, 40, 47, 80], [-0.0420, -0.0400, -0.0020, 0.0060]), 79),
 }
 SEAL = {"s1": (0.0135, 0.0050, 2), "s2": (0.0120, 0.0, 1), "s3": (0.0130, 0.0032, 5)}
@@ -63,12 +63,12 @@ def put(out, P_, J, kind, fine, plain):
     egg = lambda q: dome(q, (-0.006, 0, 0.022), (0.147, 0.1250, 0.1290), 2.75)
     skirt = lambda q: planes(q, [((0, 1, 0.06), 0.1180), ((-1, 0, 0.04), 0.1430), ((-0.72, 0.69, 0), 0.1480), ((-0.42, 0, -0.91), 0.1300), ((0.1, 0.5, -0.86), 0.1430), ((1, 0, 0), 0.110)], 0.0220)
     shell = lambda q: smax(smin(egg(q), smax(skirt(q), q[..., 2] - 0.030, 0.02), 0.030), q[..., 0] - 0.142, 0.01)
-    glass = lambda q: smax(dome(q, (0.0, 0, 0.000), (0.1370, 0.1190, 0.1500), 2.6), -0.066 - q[..., 2], 0.004)
+    glass = lambda q: smax(dome(q, (0.0, 0, 0.000), (0.1410, 0.1215, 0.1500), 2.6), -0.066 - q[..., 2], 0.004)
     window = lambda q, m=0.0: smax(smax(down(q, *top), up(q, *bot, 0.88), 0.003) - m, (az_of(q) - end) * RAD - m, 0.003)
     ahead = lambda q: 0.012 - q[..., 0]
     face = lambda q, m: smax(down(q, top[0], [t + m for t in top[1]]), (az_of(q) - end - m * 520) * RAD, 0.006)
     part("shellhelm", lambda q: smax(shell(q), -face(q, 0.012), 0.004))
-    part("rimvisor", lambda q: smax(smax(glass(q) - 0.0030, window(q, 0.0062), 0.002), ahead(q)), 0.0028)
+    part("rimvisor", lambda q: smax(smax(glass(q) - 0.0030, window(q, 0.0074), 0.002), ahead(q)), 0.0028)
     part("visor", lambda q: smax(smax(glass(q) - 0.0060, window(q), 0.002), ahead(q)), 0.0024)
 
     # the seat of the glass: a thick, level band over the brow that runs straight back into the side plate
@@ -86,10 +86,10 @@ def put(out, P_, J, kind, fine, plain):
     # the jaw: one square guard in broad flat faces; its upper edge follows the glass, and a plain chin plate stands on it
     jt = ([*bot[0], end + 5, end + 9, 104, 140], [b - 0.0060 for b in bot[1]] + [top[1][-1] - 0.004, 0.0360, 0.0240, -0.010])
     FACES = [((1, 0, -0.05), 0.1420), ((0.76, 0.65, -0.03), 0.1330), ((0.06, 1, 0), 0.1210), ((0.86, 0, -0.52), 0.1640), ((0.44, 0.52, -0.73), 0.1590), ((0, 0.55, -0.84), 0.1470), ((0, 0, -1), 0.1320), ((-1, 0, 0), 0.030)]
-    jaw = lambda q: smax(planes(q, FACES, 0.0060), down(q, *jt, 0.86), 0.004)
+    jaw = lambda q: smax(planes(q, FACES, 0.0080), down(q, *jt, 0.86), 0.004)
     part("heavyjaw", jaw, 0.0028)
     wide = {"s1": 0.0400, "s2": 0.0440, "s3": 0.0460}[kind]
-    part("armourchin", lambda q: smax(smax(planes(q, FACES, 0.0060) - 0.0070, smax(down(q, *jt, 0.86) + 0.0050, q[..., 1] - wide - 0.30 * (q[..., 2] + 0.09), 0.003), 0.004), 0.03 - q[..., 0], 0.003), 0.0028)
+    part("armourchin", lambda q: smax(smax(planes(q, FACES, 0.0080) - 0.0070, smax(down(q, *jt, 0.86) + 0.0050, q[..., 1] - wide - 0.30 * (q[..., 2] + 0.09), 0.003), 0.004), 0.03 - q[..., 0], 0.003), 0.0028)
 
     # two panel lines over the dome and one round the back: flush, nothing stands on it
     if not plain:

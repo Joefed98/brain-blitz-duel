@@ -531,11 +531,23 @@ def build_captain(pose):
     gold = metal("gold", "gold")
     gp = gold.node_tree.nodes["Principled BSDF"]
     gp.inputs["Emission Color"].default_value = ia.hexc("#FFD36B")  # lit a little from within, so it reads at 72 px
-    gp.inputs["Emission Strength"].default_value = 0.5
-    suit = ia.enamel("suit", "#141A2E", 0.18)
+    gp.inputs["Emission Strength"].default_value = 0.27
+    suit = ia.enamel("suit", "#18243D", 0.135)
     ink = ia.enamel("ink", "#06080F", 0.1)
     line = metal("dark-gold", "bronze", "matte")
-    cyan = ia.glow("visor", ia.CYAN, 3.2, glass="#9FF6FF")
+    cyan = ia.glow("visor", ia.CYAN, 1.7, glass="#005678")
+    # A recessed upper edge, a blue middle and a thin luminous lower bevel.
+    nt = cyan.node_tree
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    axes = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coord.outputs["Generated"], axes.inputs[0])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    stops = ramp.color_ramp.elements
+    stops[0].color, stops[1].color = ia.hexc("#BAFFFF"), ia.hexc("#00304A")
+    stops.new(0.36).color = ia.hexc("#00DCFF")
+    stops.new(0.81).color = ia.hexc("#0076B7")
+    nt.links.new(axes.outputs["Y"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs[0], nt.nodes["Principled BSDF"].inputs["Emission Color"])
     cyan_line = ia.glow("cyan-line", ia.CYAN, 2.0)
     white = ia.enamel("glint", "#FFFFFF", 0.1)
     cape = metal("cape", "gold", "brushed")
@@ -586,7 +598,8 @@ def build_captain(pose):
                 z += 0.004
                 ia.slab("glint", None, f, z, 0.012, 0.004, white, subs=subs)  # the visor's glass highlight
                 continue
-            ia.slab("fill", None, f, z, 0.05, 0.016, cape if (first and mt is gold) else mt, subs=subs)
+            bevel = 0.023 if mt in (gold, cyan) else 0.016
+            ia.slab("fill", None, f, z, 0.05, bevel, cape if (first and mt is gold) else mt, subs=subs)
             first = False
         if stroke and stroke != "none":
             mt = mat_for(stroke)

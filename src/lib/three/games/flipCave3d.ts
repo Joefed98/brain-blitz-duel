@@ -49,6 +49,7 @@ const HIM = 0.92;
 const AIR = "#38202E"; // design-lint-ignore: 3D game art
 const P = CAPTAIN_POSES;
 const RUN: readonly CaptainPose[] = [P.roof0, P.roof1, P.roof2, P.roof3, P.roof4, P.roof5, P.roof6, P.roof7];
+const FOLLOW: Partial<Record<CvPose, CaptainPose>> = { READY: P.set, SKID: P.brace, LANDED: P.absorb, TUMBLE: P.flail, SPENT: P.exhale };
 const HELD: Readonly<Partial<Record<CvPose, CaptainPose>>> = { KEY: P.roofkey, PUSH: P.push, TUCK: P.tuck, LANDED: P.landed, READY: P.ready, TUMBLE: P.tumble, SKID: P.skid, SPENT: P.spent };
 
 /** How he stands in a pose of the 2D sheet's; `beat` is how far through his stride. */
@@ -712,9 +713,23 @@ class FlipCaveView implements ThreeView<CaveState> {
     }
   }
 
+  private lastPose?: CvPose;
+  private entered = 0;
+
   private captain(v: CaveEye, h: NonNullable<CaveCast["him"]>): void {
     const { me, pose, spin } = h;
-    this.him.pose(stands(pose, v.now / 3)!, v.now * 0.09);
+    if (pose !== this.lastPose || v.now < this.entered) {
+      this.entered = v.now;
+      this.lastPose = pose;
+    }
+    const age = v.now - this.entered;
+    const base = stands(pose, v.now / 3)!;
+    // The impact compresses once, then releases. A held stance keeps breathing.
+    const key = FOLLOW[pose];
+    const impact = pose === "SKID" || pose === "LANDED";
+    const amount = impact ? Math.sin(Math.PI * Math.min(1, age / 12)) ** 2
+      : 0.5 - 0.5 * Math.cos(age * (pose === "TUMBLE" ? 0.24 : 0.053));
+    this.him.pose(key ? mixPose(base, key, amount) : base, v.now * 0.09);
     const q = (me.q * Math.PI) / 2;
     this.body.position.set(me.x, me.y, 0);
     this.body.rotation.z = q;
