@@ -11,7 +11,7 @@ or log is touched. Check: `scripts/ranked-fairness-check.ts` (`--only=<section>`
 |---|---|---|
 | 1. Answers in the reveal | The server notes when each round began (`round_play`). Play closes at the round's clock plus 1.5 s; a later answer is graded on the last play the phone had already sent. | `fairPlay.server.ts`, `round_commits`, `commitPlayFn`, `playCommits.ts` |
 | 2. Runs sent early | An arcade run's own replayed length must fit in the time since the round began (2 s slack). One that doesn't isn't stored: the phone sends it again when it does. | `runStillOwesMs` |
-| 3. Match time | A game's time is the fact that places it (`placeFact`), or the full clock with none. Live and recorded sides are timed the same way. | `scoring.ts` `TieRound.verified`, `rated.server.ts` `fairRecordedGames` |
+| 3. Match time | A game's time is the fact that places it (`placeFact`), or the full clock with none. Live and recorded sides are timed the same way. It is only the tie-break: a match level on games is rated a draw. | `scoring.ts` `TieRound.verified`, `rated.server.ts` `fairRecordedGames` |
 | 4. The phone's history | A step can't be dated more than 22.5 s before the server first saw it, a wrong step the server saw stays in, and a finished board nobody saw growing earns no clean credit. | `fairHistory.server.ts`, `roomGrade.server.ts` `gradeSeen` |
 | 5. The deal before play | A match's board is readable from its 3-2-1. Until then the intro reads the round's brief: game, clock, level, stamps. | `20261227110000_round_deal_at_countdown.sql`, `useDuel.ts` |
 | 6. Answers to guesses | A guess is stored before its verdict goes back; a final answer that leaves one out is graded on the stored list. | `attempts.server.ts`, `commit_moves` |

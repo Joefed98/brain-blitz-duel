@@ -283,7 +283,8 @@ async function matches(db: LocalDb): Promise<void> {
   const settle = async (m: { id: string; room: string }, who: readonly string[]) => {
     await until(m.room, who, () => false);
     const out = (await call(fns.ratedSettleFn, { matchId: m.id }, userToken(who[0]!))) as { result?: { winner?: string } };
-    return out.result?.winner;
+    // A match level on games may be stored as a draw, with what the points and then the time say kept beside it.
+    return (out.result as { tiebreak?: string } | undefined)?.tiebreak ?? out.result?.winner;
   };
 
   await section("tie", async () => {
