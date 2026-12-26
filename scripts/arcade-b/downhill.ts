@@ -31,6 +31,11 @@ export const proof: GameplayProof = {
         const run = downhillOracleEvents(seed, level, every, moves, DOWNHILL_REV);
         if (downhillScore(run.state) === 200) return run.events;
       }
+    // One Expert course (seed 1724429715) goes clean only with no push and no tuck: tried last, so no other course's run changes.
+    for (const every of [4, 5, 3]) {
+      const run = downhillOracleEvents(seed, level, every, ORACLE_MOVES[3]!, DOWNHILL_REV);
+      if (downhillScore(run.state) === 200) return run.events;
+    }
     return null;
   },
   seeds: (level) => dealt.DOWNHILL4_DEAL[level],
