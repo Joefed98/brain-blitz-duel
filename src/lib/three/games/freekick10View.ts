@@ -196,7 +196,7 @@ class Goal {
     }
   }
   /** Pushes the net out round where a goal went in (`d` metres deep; 0 hangs it straight). */
-  push(x: number, y: number, d: number): void {
+  push(x: number, y: number, d: number, age: number): void {
     if (d === 0 && this.bulge === 0) return;
     this.bulge = d;
     const z0 = -1.35;
@@ -204,7 +204,13 @@ class Goal {
       const p = s.g.getAttribute("position") as Float32BufferAttribute, b = s.base;
       for (let i = 0; i < p.count; i++) {
         const X = b[i * 3]!, Y = b[i * 3 + 1]!, Z = b[i * 3 + 2]!;
-        const r = Math.hypot(X - x, Y - y, (Z - z0) * 0.8), k = d === 0 ? 0 : Math.exp(-(r * r) / 0.56) * d;
+        const r = Math.hypot(X - x, Y - y, (Z - z0) * 0.8);
+        // The pocket takes the ball first. Tension travels out along the mesh
+        // and dies at the frame, leaving the same pocket on the held finish.
+        const delay = age - 5 * r;
+        const wave = delay > 0 && delay < 24 ? Math.sin(delay * Math.PI / 6) * (1 - delay / 24) ** 2 : 0;
+        const free = clamp(-Z * 3) * clamp(Y * 4);
+        const k = Math.exp(-(r * r) / 0.56) * d + free * wave * 0.18 / (1 + r * r);
         p.setXYZ(i, X + k * 0.12 * Math.sign(x), Y + k * 0.1, Z - k);
       }
       p.needsUpdate = true;
@@ -681,7 +687,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
     });
     const g = lay.goal;
     const swing = g ? 0.65 * Math.min(1, since / 5) * (since < 5 ? 1 : 0.42 + 0.58 * Math.exp(-(since - 5) / 16) * Math.cos((since - 5) / 5)) : 0;
-    this.goal.push(g?.x ?? 0, g?.y ?? 0, end?.still || s.phase === FK8_OVER ? (g ? 0.27 : 0) : swing);
+    this.goal.push(g?.x ?? 0, g?.y ?? 0, end?.still || s.phase === FK8_OVER ? (g ? 0.27 : 0) : swing, g && !end && s.phase === FK8_SETTLE ? since : 0);
 
     /* The wake, from the sim's own flight. */
     const way = s.fly && !end ? fk10Trace(s) : [];
@@ -710,8 +716,8 @@ export class Freekick10View implements ThreeView<Fk8State> {
       if (goal || dim) l.ring.color.multiplyScalar(goal ? (gold ? 1.25 : 1.5) * kd : kd);
       l.bloom.visible = goal;
       l.bloom.material.color.set(gold ? "#ffb52e" : "#ffffff"); // design-lint-ignore: 3D game art (lamps)
-      l.bloom.material.opacity = 0.5 * pop * kd * (1 + 0.5 * win);
-      l.bloom.scale.setScalar(1.7 * pop * (1 + 0.25 * win));
+      l.bloom.material.opacity = 0.34 * pop * kd * (1 + 0.5 * win);
+      l.bloom.scale.setScalar(1.48 * pop * (1 + 0.25 * win));
     });
 
     /* The light on it all, on the signed clips' own beats: a win's flash climbs, crosses the ground and settles; a loss's

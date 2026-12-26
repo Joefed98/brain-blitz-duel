@@ -987,7 +987,9 @@ class PoolView implements ThreeView<PoolState> {
         const a = clamp01(age / (DROP_TICKS / 1.8));
         x += (px(best.x) - x) * a;
         y += (px(best.y) - y) * a;
-        h -= clamp01((age - DROP_TICKS / 2.2) / (DROP_TICKS / 2)) * this.rd * 3;
+        // Accelerate down the throat once the centre clears the shelf.
+        const fall = clamp01((age - DROP_TICKS / 2.2) / (DROP_TICKS / 2));
+        h -= fall * fall * this.rd * 3;
         shown = true;
       }
     }
@@ -1248,7 +1250,9 @@ class PoolView implements ThreeView<PoolState> {
       ({ dir, across, high } = this.struck);
       at = this.struck;
       const t = s.shotTicks;
-      away = t < 5 ? -0.05 * (t / 5) : -0.05 + 0.45 * ((t - 5) / 13) ** 2;
+      // Carry speed through the white and decelerate into the pause.
+      // The tip meets the same contact point and clears on the same frame.
+      away = t < 5 ? -0.05 * (1 - (1 - t / 5) ** 2) : -0.05 + 0.45 * ((t - 5) / 13) ** 2;
     } else {
       this.cue.visible = false;
       return;

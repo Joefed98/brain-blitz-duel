@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, 
 
 import type { useGridPointer } from "@/components/puzzles/GridDrag";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { spaced } from "@/lib/duel/wordPlay/lookout";
+import { messageText } from "@/lib/duel/wordPlay/lookoutClues";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import "@/polish-word/looks/lookout.css";
@@ -64,7 +64,7 @@ const slanted = (path: Path, cols: number) => {
 };
 
 /** The letters and their capsules. `size` squares across, `rows` down: the cells are always square. */
-export function LookoutBoard({ grid, size, rows, found, live, bad, missed = [], leftover, pointer, children }: {
+export function LookoutBoard({ grid, size, rows, found, live, bad, missed = [], leftover, partly = false, pointer, children }: {
   grid: string;
   size: number;
   rows: number;
@@ -75,6 +75,8 @@ export function LookoutBoard({ grid, size, rows, found, live, bad, missed = [], 
   missed?: readonly Path[];
   /** Once every word is found: the squares no word used, gold. */
   leftover?: ReadonlySet<number> | null;
+  /** Rev 9: only some of those squares have lit, so none of the others steps back yet. */
+  partly?: boolean;
   pointer?: ReturnType<typeof useGridPointer>;
   /** What a finish lays between the capsules and the letters, given the cells' height for their width. */
   children?: ((k: number) => ReactNode) | undefined;
@@ -127,7 +129,7 @@ export function LookoutBoard({ grid, size, rows, found, live, bad, missed = [], 
       {children?.(k)}
       <div className="lk-letters" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
         {Array.from({ length: size * rows }, (_, cell) => (
-          <span key={cell} data-ws-cell={cell} data-ws-found={used.has(cell) ? "" : undefined} data-ws-line-cell={leftover ? (leftover.has(cell) ? "line" : "used") : undefined} data-missed={missedCells.has(cell) && !used.has(cell) ? "" : undefined}>
+          <span key={cell} data-ws-cell={cell} data-ws-found={used.has(cell) ? "" : undefined} data-ws-line-cell={leftover ? (leftover.has(cell) ? "line" : partly ? undefined : "used") : undefined} data-missed={missedCells.has(cell) && !used.has(cell) ? "" : undefined}>
             {grid[cell]}
           </span>
         ))}
@@ -152,7 +154,7 @@ export function messageRows(count: number, gaps: readonly number[]): [number, nu
   return cuts.slice(1).map((to, i) => [cuts[i]!, to]);
 }
 
-function Message({ letters, gaps, onGap, cursor, disabled, lit, ended }: { ended: boolean; letters: string; gaps: readonly number[]; onGap: (gap: number) => void; cursor: number | null; disabled: boolean; lit: boolean }) {
+function Message({ letters, gaps, fixed, onGap, cursor, disabled, lit, ended }: { ended: boolean; letters: readonly (string | null)[]; fixed: readonly number[]; gaps: readonly number[]; onGap: (gap: number) => void; cursor: number | null; disabled: boolean; lit: boolean }) {
   const on = new Set(gaps);
   const rows = messageRows(letters.length, gaps);
   // Every row the same pitch: the widest one sets it.
@@ -161,15 +163,15 @@ function Message({ letters, gaps, onGap, cursor, disabled, lit, ended }: { ended
     <div className="lk-message" data-rows={rows.length} style={{ ["--units" as string]: units + 1, ["--lines" as string]: rows.length }}>
       {rows.map(([from, to], r) => (
         <div key={r} className="lk-line" style={{ ["--row" as string]: r }}>
-          {[...letters.slice(from, to)].map((ch, k) => {
+          {letters.slice(from, to).map((ch, k) => {
             const gap = from + k + 1;
             const set = on.has(gap);
             const last = gap === to;
             return (
               <span key={gap} className="lk-letter" data-gap={set && !last ? "" : undefined} data-cursor={cursor === gap && !lit && !ended ? (set ? "on" : "off") : undefined} data-joins={last && !set && gap < letters.length ? "" : undefined} style={{ ["--k" as string]: k }}>
-                <b>{ch}</b>
-                {gap < letters.length ? (
-                  <button type="button" data-ws-gap={gap} aria-label={`${set ? "Remove" : "Add"} the space after letter ${gap}, ${ch}`} aria-pressed={set} disabled={disabled} onClick={() => onGap(gap)}>
+                <b data-dark={ch === null ? "" : undefined}>{ch}</b>
+                {gap < letters.length && !(set && fixed.includes(gap)) ? (
+                  <button type="button" data-ws-gap={gap} aria-label={`${set ? "Remove" : "Add"} the space after letter ${gap}, ${ch ?? "not lit yet"}`} aria-pressed={set} disabled={disabled} onClick={() => onGap(gap)}>
                     <i aria-hidden="true" />
                   </button>
                 ) : null}
@@ -183,7 +185,7 @@ function Message({ letters, gaps, onGap, cursor, disabled, lit, ended }: { ended
           ) : null}
         </div>
       ))}
-      <p data-ws-message-text="" className="sr-only">{spaced(letters, gaps)}</p>
+      <p data-ws-message-text="" className="sr-only">{messageText(letters, gaps)}</p>
     </div>
   );
 }
@@ -234,7 +236,13 @@ export interface LookoutLookProps {
   chips: readonly { length: number; word?: string | null | undefined }[] | null;
   total: number;
   leftover: readonly number[];
-  letters: string;
+  /** The message's letters in order; null: not lit yet (wordSearchRev 9). */
+  letters: string | readonly (string | null)[];
+  /** Spaces the found words set (rev 9): they stay. */
+  fixed?: readonly number[];
+  /** Rev 9: the message stands under the board from the start; Done joins Check once every word is found. */
+  always?: boolean;
+  canBank?: boolean;
   gaps: readonly number[];
   cursor: number | null;
   onGap: (gap: number) => void;
@@ -256,7 +264,7 @@ export interface LookoutLookProps {
 
 export function LookoutLook(p: LookoutLookProps) {
   const { size, rows, fin } = p;
-  const message = p.leftover.length > 0;
+  const message = p.always ? true : p.leftover.length > 0;
   // The board makes room for the message: it glides to its new place (never under reduced motion).
   const board = useRef<HTMLDivElement | null>(null);
   const was = useRef<DOMRect | null>(null);
@@ -281,10 +289,10 @@ export function LookoutLook(p: LookoutLookProps) {
   return (
     <div ref={p.root} data-polish="wordsearch" data-look="lookout" onPointerCancelCapture={p.onCancel} className="lk-root">
       <NoInstructions />
-      <div className="lk" data-message={message ? "" : undefined} data-square={p.square ? "" : undefined} data-known={p.missed ? "" : undefined} data-chips={p.chips ? "" : undefined} data-fin={fin?.kind} data-fin-still={fin?.still ? "" : undefined} style={{ ...fin?.style, ["--cols" as string]: size, ["--rows" as string]: rows } as CSSProperties}>
+      <div className="lk" data-message={message ? "" : undefined} data-clued={p.always ? "" : undefined} data-square={p.square ? "" : undefined} data-known={p.missed ? "" : undefined} data-chips={p.chips ? "" : undefined} data-fin={fin?.kind} data-fin-still={fin?.still ? "" : undefined} style={{ ...fin?.style, ["--cols" as string]: size, ["--rows" as string]: rows } as CSSProperties}>
         <p data-ws-title="" className="lk-title" data-long={p.category.length > 24 ? "" : undefined}>{p.category}</p>
         <div ref={board} data-game-arena="board" className="lk-arena">
-          <LookoutBoard grid={p.grid} size={size} rows={rows} found={p.found} live={p.live} bad={p.bad} leftover={message ? new Set(p.leftover) : null} pointer={p.pointer}>
+          <LookoutBoard grid={p.grid} size={size} rows={rows} found={p.found} live={p.live} bad={p.bad} leftover={message ? new Set(p.leftover) : null} partly={Boolean(p.always && !p.canBank)} pointer={p.pointer}>
             {fin
               ? (k) => (
                   <>
@@ -336,13 +344,13 @@ export function LookoutLook(p: LookoutLookProps) {
         {message ? (
           <div data-game-controls="clue" data-ws-message="" className="lk-clue">
             {guide ? <p data-ws-message-guide="" className="lk-guide" data-kind={p.lengths ? "lengths" : "count"}>{guide}</p> : null}
-            <Message letters={p.letters} gaps={p.gaps} onGap={p.onGap} cursor={p.cursor} disabled={p.done || p.checking || Boolean(fin)} lit={fin?.kind === "win" && p.read} ended={Boolean(fin)} />
+            <Message letters={[...p.letters]} gaps={p.gaps} fixed={p.fixed ?? []} onGap={p.onGap} cursor={p.cursor} disabled={p.done || p.checking || Boolean(fin)} lit={fin?.kind === "win" && p.read} ended={Boolean(fin)} />
           </div>
         ) : null}
         {message ? (
           <div data-game-controls="actions" className="lk-actions">
-            <LookButton tone="lilac" data-ws-done="" disabled={p.done || Boolean(fin)} onClick={p.onDone}>Done</LookButton>
-            <LookButton tone="peach" data-ws-check="" disabled={p.done || p.checking || p.worth === 0 || Boolean(fin)} onClick={p.onCheck}>{p.notYet ? "Not yet" : "Check"}</LookButton>
+            {p.always && !p.canBank ? null : <LookButton tone="lilac" data-ws-done="" disabled={p.done || Boolean(fin)} onClick={p.onDone}>Done</LookButton>}
+            <LookButton tone="peach" data-ws-check="" disabled={p.done || p.checking || p.worth === 0 || (p.always && p.read) || Boolean(fin)} onClick={p.onCheck}>{p.always && p.read ? "Read" : p.notYet ? "Not yet" : "Check"}</LookButton>
           </div>
         ) : null}
       </div>

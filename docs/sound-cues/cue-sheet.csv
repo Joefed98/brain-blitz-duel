@@ -930,7 +930,7 @@ junction.bus,Replays,Bus through: the clip reaches the moment's key tick [replay
 junction.new-roads,Replays,New roads' traffic (every 5): the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,junction.new-roads,250,replay,junction.new-roads,public/sounds/junction.new-roads.mp3 (from replay.moment.mp3)
 inkbridge.level,Replays,Level cleared: the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,inkbridge.level,250,replay,inkbridge.level,public/sounds/inkbridge.level.mp3 (from replay.moment.mp3)
 inkbridge.gold-star,Replays,Coin through the gold star: the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,inkbridge.gold-star,250,replay,inkbridge.gold-star,public/sounds/inkbridge.gold-star.mp3 (from replay.moment.mp3)
-inkbridge.all-levels,Replays,All 10 levels: the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,inkbridge.all-levels,250,replay,inkbridge.all-levels,public/sounds/inkbridge.all-levels.mp3 (from replay.moment.mp3)
+inkbridge.all-levels,Replays,Every level cleared: the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,inkbridge.all-levels,250,replay,inkbridge.all-levels,public/sounds/inkbridge.all-levels.mp3 (from replay.moment.mp3)
 inkbridge.trick-shot,Replays,Trick shot off a bounce cloud: the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,inkbridge.trick-shot,250,replay,inkbridge.trick-shot,
 inkbridge.shamrock-moment,Replays,Coin through the shamrock: the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,inkbridge.shamrock-moment,250,replay,inkbridge.shamrock-moment,
 slice.combo,Replays,Combo multiplier: the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,slice.combo,250,replay,slice.combo,public/sounds/slice.combo.mp3 (from replay.moment.mp3)
@@ -2005,7 +2005,7 @@ homerun.umpStrike,Home Run,Home Run: homerunRev 5: strike one or two (swinging o
 homerun.umpBall,Home Run,Home Run: homerunRev 5: a pitch outside the zone left alone (ball one to three) [home-run-top-bins-elevenlabs.md],,0–15,recorded sound,homerun.umpBall,600,game event,homerun.umpBall,
 homerun.footsteps,Home Run,"Home Run: homerunRev 5: a hit or fielder's choice, as the runners set off [home-run-top-bins-elevenlabs.md]",,0–25,recorded sound,homerun.footsteps,900,game event,homerun.footsteps,
 homerun.aimThunk,Home Run,Home Run: homerunRev 5: the swipe's aim line drops onto the field as the swing starts [home-run-top-bins-elevenlabs.md],,0–30,recorded sound,homerun.aimThunk,250,UI tap,homerun.aimThunk,
-homerun.inningsEnd,Home Run,Home Run: homerunRev 5: the third out or the clock (the innings summary appears) [home-run-top-bins-elevenlabs.md],,1,recorded sound,homerun.inningsEnd,2500,game event,homerun.inningsEnd,
+homerun.inningsEnd,Home Run,Home Run: homerunRev 5: the third out or the clock (the innings summary appears); homerunRev 10: the bell of each innings [home-run-top-bins-elevenlabs.md],,1,recorded sound,homerun.inningsEnd,2500,game event,homerun.inningsEnd,
 music.homerun,Home Run,Home Run: music_homerun,,loop,recorded sound,music_homerun,52000,music,music_homerun,
 hover.newZone,Hover,Every 7th barrier passed (a new zone) [arcade-effects.md],The arena border flashes in the next zone colour with a STREAK banner,3–8,recorded sound,hover.newZone,480,game event,hover.newZone,
 hover.twoGap,Hover,Through a two-gap barrier (hoverRev 2+) [arcade-effects.md],"A +1 pop over the barrier, cyan glow",2–8,recorded sound,hover.twoGap,300,game event,hover.twoGap,
@@ -2176,7 +2176,7 @@ puckrush.goal,Puck Rush,Puck Rush: A goal (with a success haptic) [arcade.md],,0
 puckrush.beat,Puck Rush,Puck Rush: The goal beat the keeper's read (off a bank or a curl) [arcade.md],,0–12,recorded sound,combo (shared),600,game event,puckrush.beat,
 puckrush.buzzer,Puck Rush,Puck Rush: Time up before the target [arcade.md],,0–1,recorded sound,arc_fair_thud (shared),600,game event,puckrush.buzzer,
 inkbridge.goldStar,Rainbow Bridge,"The coin passes through the gold star (inkRev 4 only: rooms deal inkRev 7, so stored and practice rev-4 rounds) [arcade-effects.md]",A gold ring round the coin and a PERFECT pop,0 (rev 4: 2–10),recorded sound,inkbridge.goldStar,400,game event,inkbridge.goldStar,
-inkbridge.allLevels,Rainbow Bridge,All 10 levels cleared [arcade-effects.md],"FULL CLEAR banner, confetti",0–1,recorded sound,inkbridge.allLevels,1200,game event,inkbridge.allLevels,
+inkbridge.allLevels,Rainbow Bridge,"Every level cleared (six on inkRev 20, ten before) [arcade-effects.md]","FULL CLEAR banner, confetti",0–1,recorded sound,inkbridge.allLevels,1200,game event,inkbridge.allLevels,
 inkbridge.release,Rainbow Bridge,The coin is released [arcade-effects.md],The coin drops and its gold trail starts,10–20,recorded sound,inkbridge.release,200,game event,inkbridge.release,
 inkbridge.fail,Rainbow Bridge,"A level fails off the bottom, stalled or by dropping again [arcade-effects.md]",The coin's ghost fades,0–5,recorded sound,inkbridge.fail,300,game event,inkbridge.fail,
 inkbridge.inkOut,Rainbow Bridge,The pre-release ink cap is reached [arcade-effects.md],The ink meter and pen tip pulse red,0–5,recorded sound,inkbridge.inkOut,250,game event,inkbridge.inkOut,
@@ -2321,7 +2321,7 @@ tripeaks.nudge,Summit,Summit [cards-board-elevenlabs.md],,5–40 (per move),reco
 tripeaks.stuck,Summit,Summit [cards-board-elevenlabs.md],,5–40 (per move),recorded sound,tripeaks.stuck,200,game event,tripeaks.stuck,
 tripeaks.peaksLight,Summit,Summit [cards-board-elevenlabs.md],,5–40 (per move),recorded sound,tripeaks.peaksLight,200,game event,tripeaks.peaksLight,
 music.tripeaks,Summit,Summit: music_tripeaks,,loop,recorded sound,music_tripeaks,55700,music,music_tripeaks,
-swerve.fire,Swerve,"Swerve: A bolt fired (overlapping; the comeback, Dec 2026) [arcade.md]",,0–120,recorded sound,arc_blaster (shared),150,game event,swerve.fire,
+swerve.fire,Swerve,"Swerve: A bolt fired (overlapping; four a second all round and quieter, 0.2, since swerveRev 5) [arcade.md]",,0–240,recorded sound,arc_blaster (shared),150,game event,swerve.fire,
 swerve.lanceFire,Swerve,Swerve: The Lance fired [arcade.md],,0–6,recorded sound,arc_laser_beam (shared),600,game event,swerve.lanceFire,
 swerve.split,Swerve,Swerve: A rock split in two [arcade.md],,0–60,recorded sound,arc_retro_explode (shared),300,game event,swerve.split,
 swerve.break,Swerve,Swerve: A rock cloud broken (overlapping) [arcade.md],,0–120,recorded sound,arc_shape_pop (shared),220,game event,swerve.break,

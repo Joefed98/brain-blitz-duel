@@ -25,11 +25,13 @@ const FLECKS = (() => {
   return { light, grey, dark };
 })();
 
-/** The signed names of the stored parts: the stones' part is the best six, the final house what is left in it. */
-const SIGNED: Readonly<Record<string, string>> = { Stones: "Best six", "Final house": "In the house" };
+/** The signed names of the stored parts: the stones' part is all four (the best six before curlRev 8), the final house what is left in it. */
+const signedName = (name: string, rev: number | null): string =>
+  name === "Final house" ? "In the house" : name !== "Stones" ? name : rev !== null && rev < 8 ? "Best six" : "All four";
 
 export function CurlingBox() {
   const box = usePerformanceBox();
+  const rev = typeof box.stored["curlRev"] === "number" ? box.stored["curlRev"] : null;
   return (
     <section className="curl-stone" data-still={box.still || undefined} aria-label="Curling stone">
       <div className="curl-stone-body" aria-hidden="true">
@@ -61,7 +63,7 @@ export function CurlingBox() {
         {box.parts.map((part) => (
           <li key={part.name}>
             <b>{part.text}</b>
-            <span>{SIGNED[part.name] ?? part.name}</span>
+            <span>{signedName(part.name, rev)}</span>
           </li>
         ))}
       </ul>

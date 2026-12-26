@@ -768,7 +768,7 @@ export function pipesRevealView(
     // pipesRev 6: the log run again to the end of the round, as the server ran it.
     const run = runPipes(puzzle, decodePipesLog(myAnswer ?? "", puzzle.tiles.length), lastMoment(PIPES_TIME_MS));
     mine = run.sides.map((sides) => ({ sides }));
-    turns = typeof myExtra?.["turns"] === "number" ? (myExtra["turns"] as number) : run.turns;
+    turns = typeof myExtra?.["turns"] === "number" ? (myExtra["turns"] as number) : run.counted;
     turned = new Set(mine.flatMap((tile, cell) => (tileOpenings(tile) !== tileOpenings(puzzle.tiles[cell]!) ? [cell] : [])));
   } else if (logged) {
     const log = decodePipesTurns(myAnswer ?? "", puzzle.tiles.length, twoWay);
@@ -937,17 +937,22 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
   );
 }
 
+/** pipesRev 7: how long before the water opens by itself the valve starts to stir. */
+const VALVE_STIRS_MS = 5_000;
+
 /** What the water is doing, in words for a screen reader (pipesRev 6). */
 function waterLine(run: ReturnType<typeof runPipes>, at: number): string {
   if (run.filledAt !== null) return "Every pipe filled";
   const left = run.nextAt === null ? "" : `${(Math.max(0, run.nextAt - at) / 1000).toFixed(1)} s`;
   if (run.water === "drain") return `${run.spilled.length ? "Spill! Draining" : "Draining"}: ${left}`;
-  return run.water === "on" ? `Water on: next pipes in ${left}` : "Water off: tap the red valve to let it in";
+  if (run.water === "on") return `Water on: next pipes in ${left}`;
+  return run.nextAt === null ? "Water off: tap the red valve to let it in" : `Water off: it comes on by itself in ${left}, or tap the red valve`;
 }
 
 /**
  * Pipeline on pipesRev 6 (22 Dec 2026, docs/gameplay/games/pipes.md): the player lets the water in. The board is the log
- * run to this moment (pipesValve.ts), the same way the server runs it, so what shows is what is graded.
+ * run to this moment (pipesValve.ts), the same way the server runs it, so what shows is what is graded. From pipesRev 7
+ * (26 Dec 2026) the water opens by itself at the puzzle's `autoOpenMs`; the valve glows and trembles just before.
  */
 function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundNow = serverNow, stateKey = "pipes" }: PuzzleStageProps & { puzzle: PipesPuzzleData }) {
   const [events, setEvents] = useStageState<PipesEvent[]>(stateKey, "pipeEvents", () => []);
@@ -958,18 +963,21 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
   const [, redraw] = useState(0);
   const moment = useRef(0);
   const clock = () => {
-    if (!locked) moment.current = Math.min(lastMoment(PIPES_TIME_MS), Math.max(moment.current, Math.round(roundNow() - phaseStartedAt)));
+    if (!locked) moment.current = Math.min(lastMoment(puzzle.timeLimitMs ?? PIPES_TIME_MS), Math.max(moment.current, Math.round(roundNow() - phaseStartedAt)));
     return moment.current;
   };
   const at = Math.max(clock(), events.at(-1)?.t ?? 0);
   const run = runPipes(puzzle, events, at);
   const { cols, rows, cells } = pipesDims(puzzle);
   const filled = run.filledAt !== null;
+  const stirs = run.water === "off" && run.nextAt !== null ? run.nextAt - VALVE_STIRS_MS : null;
+  const stirring = stirs !== null && at >= stirs && !locked;
 
-  // Draw again the moment the water moves (the round's own ticks move the countdown).
+  // Draw again the moment the water moves, or the valve starts to stir (the round's own ticks move the countdown).
   useEffect(() => {
     if (locked || run.nextAt === null) return;
-    const timer = setTimeout(() => redraw((n) => n + 1), Math.max(0, run.nextAt - at) + 4);
+    const next = stirs !== null && at < stirs ? stirs : run.nextAt;
+    const timer = setTimeout(() => redraw((n) => n + 1), Math.max(0, next - at) + 4);
     return () => clearTimeout(timer);
   });
 
@@ -989,6 +997,7 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
   useEffect(() => {
     const before = heard.current;
     heard.current = { wet: run.wet.size, spills: run.spills };
+    if (!before.wet && run.wet.size && eventsRef.current.at(-1)?.k !== "open") soundCue("pipes.valve");
     if (run.spills > before.spills) soundCue("pipes.drain");
     else if (run.wet.size > before.wet && !filled) soundCueAt("pipes.flow", pipeFlowRate(run.wet.size - before.wet));
   }, [run.wet.size, run.spills, filled]);
@@ -1055,11 +1064,12 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
   };
 
   // The board reads the water's place once a frame, on the round's own clock.
-  const flow = useRef<() => PipelineFlow>(() => ({ front: 0, drain: null }));
+  const flow = useRef<() => PipelineFlow>(() => ({ front: 0, drain: null, stir: 0 }));
   flow.current = () => {
     const left = run.nextAt === null ? 0 : run.nextAt - Math.max(clock(), at);
     const gone = (whole: number) => Math.min(1, Math.max(0, 1 - left / whole));
-    return run.water === "drain" ? { front: 0, drain: gone(puzzle.drainMs ?? 3_000) } : { front: gone(puzzle.layerMs ?? 1_000), drain: null };
+    if (run.water === "off") return { front: 0, drain: null, stir: run.nextAt === null ? 0 : gone(VALVE_STIRS_MS) };
+    return run.water === "drain" ? { front: 0, drain: gone(puzzle.drainMs ?? 3_000), stir: 0 } : { front: gone(puzzle.layerMs ?? 1_000), drain: null, stir: 0 };
   };
   const readFlow = useCallback(() => flow.current(), []);
   const spilledKey = run.spilled.join();
@@ -1074,7 +1084,7 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
       wall={<PipelineWall mood={finish?.kind ?? null} />}
       count={
         <PlayCount>
-          <span>{run.turns} {run.turns === 1 ? "turn" : "turns"}</span>
+          <span>{run.counted} {run.counted === 1 ? "turn" : "turns"}</span>
           <span>Par {par}</span>
         </PlayCount>
       }
@@ -1091,7 +1101,7 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
       }
     >
       <div className="pipes-play-board">
-        <PipelineBoard sides={sides} source={puzzle.source} cols={cols} rows={rows} wet={wet} front={front} spilled={spilled} flow={readFlow} moving={run.water !== "off" && !locked} finish={finish} onTurn={locked ? undefined : act} />
+        <PipelineBoard sides={sides} source={puzzle.source} cols={cols} rows={rows} wet={wet} front={front} spilled={spilled} flow={readFlow} moving={(run.water !== "off" || stirring) && !locked} finish={finish} onTurn={locked ? undefined : act} />
       </div>
     </LookStage>
   );
@@ -1100,7 +1110,7 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
 /** The signed finishes' lengths (Dec 2026 looks build). */
 const PIPELINE_FINISH_MS = { win: 3700, loss: 3200 };
 
-/** pipesRev 6's stage; every board dealt before it keeps its own. */
+/** The stage from pipesRev 6; every board dealt before it keeps its own. */
 function RevStage(props: PuzzleStageProps) {
   const { puzzle } = props;
   return puzzle.type === "pipes" && usesPatternDec22(puzzle, "pipes") ? <ValveStage {...props} puzzle={puzzle} /> : <Stage {...props} />;

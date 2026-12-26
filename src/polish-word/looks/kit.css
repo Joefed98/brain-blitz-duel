@@ -46,3 +46,18 @@
 
 /* The boards and a finish's light run past the play space's gutters: they open for it (never up over the header). */
 [data-game-region]:has([data-look]) { overflow: visible; clip-path: inset(0 -16px -40px); }
+
+/* Press the face into its rim. The button, wheel coordinates and shuffle transforms stay put. */
+@media (prefers-reduced-motion: no-preference) {
+  .nu:not([data-fin]) .nu-cap,
+  .rb:not([data-fin]) .rb-disc::after,
+  .th:not([data-fin]) button.th-tile::after {
+    transition: translate 120ms ease-out;
+  }
+  .nu:not([data-fin]) .nu-disc:enabled:active .nu-cap,
+  .rb:not([data-fin]) .rb-disc[data-on]::after,
+  .th:not([data-fin]) button.th-tile:enabled:active::after {
+    translate: 0 2px;
+    transition-duration: 45ms;
+  }
+}

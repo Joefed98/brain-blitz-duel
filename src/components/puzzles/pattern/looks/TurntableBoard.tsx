@@ -3,7 +3,7 @@
  * turn buttons beside the picked wheel. It draws the positions the shared rules decided (lib/duel/ringsGear.ts) and
  * writes nothing; the loop runs only while a wheel turns or the round's finish plays.
  */
-import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 
 import { gearNeighbours, type GearLevel, type GearTrain } from "@/lib/duel/ringsGear";
 import * as art from "./turntableArt";
@@ -21,6 +21,10 @@ export interface TurntableBoardProps {
   finish?: LookFinish | null;
   onPick?: ((ring: number) => void) | undefined;
   onTurn?: ((dir: 1 | -1) => void) | undefined;
+  /** ringsRev 7: a turn arrow answers a hold. `onHold` says which way is held (null: let go away from it), and a turn is taken only on letting go over the arrow. */
+  onHold?: ((dir: 1 | -1 | null) => void) | undefined;
+  /** Each wheel's steps past its mark if the held turn is taken; null while nothing is held. */
+  ghost?: readonly number[] | null;
   /** The reveal: how the round stood, lit as its finish left it. */
   ended?: "win" | "loss" | undefined;
 }
@@ -30,6 +34,8 @@ interface PainterProps extends TurntableBoardProps {
 /** A turn takes this long on screen. */
 export const TURN_MS = 360;
 const TAU = Math.PI * 2;
+/** How far off a held arrow a finger may stray and still turn the ring, CSS px. */
+const HOLD_ROOM = 14;
 /** The shorter way from one position to another, in steps. */
 const shorter = (from: number, to: number, steps: number) => {
   const d = (((to - from) % steps) + steps) % steps;
@@ -73,7 +79,7 @@ class Painter implements LookPainter<PainterProps> {
   }
 
   paint(now: number): void {
-    const ctx = this.canvas.getContext("2d"), { layout: L, pos, picked = -1, way = 1, train, finish, ended } = this.props;
+    const ctx = this.canvas.getContext("2d"), { layout: L, pos, picked = -1, way = 1, train, finish, ended, ghost } = this.props;
     if (!ctx) return;
     ctx.setTransform(this.ratio, 0, 0, this.ratio, BLEED * this.ratio, BLEED * this.ratio);
     ctx.clearRect(-BLEED, -BLEED, L.w + BLEED * 2, L.h + BLEED * 2);
@@ -123,6 +129,11 @@ class Painter implements LookPainter<PainterProps> {
       if (near.includes(g.i)) art.drawArrow(ctx, g, L.s, way > 0 ? -1 : 1, -g.mark + turns[g.i]!);
       art.drawJewel(ctx, g, L.s, turns[g.i]!, loss !== null && pos[g.i] !== 0 ? 0.3 * dim : 0);
     }
+    if (ghost && !kind)
+      for (const g of L.wheels) {
+        const by = shorter(pos[g.i]!, ghost[g.i]!, g.steps);
+        if (by) art.drawGhost(ctx, g, L.s, (pos[g.i]! * TAU) / g.steps, (by * TAU) / g.steps, ghost[g.i] === 0);
+      }
     if (win !== null) this.beams(ctx, win);
     if (loss !== null) this.short(ctx, loss);
   }
@@ -239,8 +250,9 @@ const TurnIcon = ({ dir }: { dir: 1 | -1 }) => (
 );
 
 export function TurntableBoard(props: TurntableBoardProps) {
-  const { train, level, pos, picked = -1, way, finish, onPick, onTurn, ended } = props;
+  const { train, level, pos, picked = -1, way, finish, onPick, onTurn, onHold, ghost, ended } = props;
   const box = useRef<HTMLDivElement>(null);
+  const held = useRef<{ id: number; on: boolean } | null>(null);
   const [size, setSize] = useState({ w: 386, h: 687 });
   useLayoutEffect(() => {
     const el = box.current;
@@ -254,8 +266,43 @@ export function TurntableBoard(props: TurntableBoardProps) {
     return () => watch.disconnect();
   }, []);
   const layout = useMemo(() => art.turntableLayout(train, level, size.w, size.h), [train, level, size.w, size.h]);
-  const canvas = useLookCanvas((c) => new Painter(c), { ...props, layout }, [pos, picked, way, finish, ended, layout]);
+  const canvas = useLookCanvas((c) => new Painter(c), { ...props, layout }, [pos, picked, way, finish, ended, layout, ghost]);
   const buttons = useMemo(() => (picked >= 0 ? art.turnBoxAt(layout, picked) : null), [layout, picked]);
+  // A held arrow: the preview lasts while the finger is on it, and only a release over it turns the ring.
+  const over = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return e.clientX > r.left - HOLD_ROOM && e.clientX < r.right + HOLD_ROOM && e.clientY > r.top - HOLD_ROOM && e.clientY < r.bottom + HOLD_ROOM;
+  };
+  const press = (dir: 1 | -1) =>
+    !onHold
+      ? { onClick: () => onTurn?.(dir) }
+      : {
+          // A key press or a screen reader's tap has no hold: it turns at once.
+          onClick: (e: ReactMouseEvent) => e.detail === 0 && onTurn?.(dir),
+          onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+            if (held.current || e.button > 0) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            held.current = { id: e.pointerId, on: true };
+            onHold(dir);
+          },
+          onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => {
+            const h = held.current, on = over(e);
+            if (h?.id !== e.pointerId || h.on === on) return;
+            h.on = on;
+            onHold(on ? dir : null);
+          },
+          onPointerUp: (e: ReactPointerEvent<HTMLButtonElement>) => {
+            if (held.current?.id !== e.pointerId) return;
+            held.current = null;
+            onHold(null);
+            if (over(e)) onTurn?.(dir);
+          },
+          onPointerCancel: () => {
+            held.current = null;
+            onHold(null);
+          },
+          onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+        };
   const tap = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!onPick || (e.target as Element).closest("[data-tt-turn]")) return;
     const r = e.currentTarget.getBoundingClientRect(), ring = art.wheelAt(layout, e.clientX - r.left, e.clientY - r.top);
@@ -288,11 +335,11 @@ export function TurntableBoard(props: TurntableBoardProps) {
             <path d={`M${buttons.fromX} ${buttons.fromY}L${buttons.x} ${buttons.y}`} stroke="#5a2f10" strokeWidth="7" />
             <path d={`M${buttons.fromX} ${buttons.fromY}L${buttons.x} ${buttons.y}`} stroke="#f7dc9a" strokeWidth="4" />
           </svg>
-          <div className="tt-turn" data-tt-turn="" style={{ left: buttons.x, top: buttons.y }}>
-            <button type="button" aria-label="Turn left" onClick={() => onTurn(-1)}>
+          <div className="tt-turn" data-tt-turn="" data-tt-held={ghost ? "" : undefined} style={{ left: buttons.x, top: buttons.y }}>
+            <button type="button" aria-label="Turn left" {...press(-1)}>
               <TurnIcon dir={-1} />
             </button>
-            <button type="button" aria-label="Turn right" onClick={() => onTurn(1)}>
+            <button type="button" aria-label="Turn right" {...press(1)}>
               <TurnIcon dir={1} />
             </button>
           </div>

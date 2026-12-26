@@ -12,6 +12,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Objective
 
+**Changed, 26 Dec 2026 (stormRev 3, three storms; for Joe's play test)** · The 90 seconds are three storms of 30, each led by its own kind of threat and fiercer than the last. Hits are counted for each storm (3 on Easy, 2 on Normal and Hard, 1 on Expert). Struck out, a player waits only for the next storm: everyone comes back together at 0:30 and 1:00 with full hits. Survived pays 90 (30 a storm), gold 90 (3 for each of 30 cells, most of them where a strike is about to land) and Untouched 20. Places go by the score, then the longer time survived. The figures and the placing below are stormRev 2's.
+
 **Agreed** · Survive the same storm as everyone else. Last player standing wins. Use survival time for placement and keep the personal score out of 200. This is the first agreed Joulz game.
 
 ## Keep

@@ -1,11 +1,11 @@
 /**
- * Home Run's round ends by real play: an innings built pitch by pitch, each swing (or a pitch left alone) picked by playing
- * it on the game's own sim until it comes to what the picture needs. The win is runs and hits up to a last one over the
- * wall; the losses score a while, then end on a catch, on strike three, or with outs in hand as the clock runs out.
+ * Home Run's round ends by real play (homerunRev 10): three innings built pitch by pitch, each swing (or a pitch left alone)
+ * picked by playing it on the game's own sim until it comes to what the picture needs. Every run ends at the last bell: the
+ * win on runs and hits, the loss with three runs and a lot of fouls.
  */
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
-import { homerunGameFor, HOMERUN_REV_9, HOMERUN_SWING_TICKS, type HomerunState } from "../../../src/lib/arcade/homerun";
-import { homerunInningsPlan, HR5_BALL, HR5_FOUL, HR5_HOMER, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_STRIKE_CALLED, HR9_INPUT_START, HR9_INPUT_SWING, HR9_TRIAL, type Hr5Hit, type HrLevel } from "../../../src/lib/arcade/homerunInnings";
+import { homerunGameFor, HOMERUN_REV_10, HOMERUN_SWING_TICKS, type HomerunState } from "../../../src/lib/arcade/homerun";
+import { homerunInningsPlan, HR5_BALL, HR5_FOUL, HR5_HOMER, HR5_SINGLE, HR9_INPUT_START, HR9_INPUT_SWING, HR9_TRIAL, type Hr5Hit, type HrLevel } from "../../../src/lib/arcade/homerunInnings";
 import type { AuditInput, DriverCtx, FullPuzzle } from "../driver";
 import type { Recipes } from "./recipe";
 
@@ -13,8 +13,8 @@ type Want = (hit: Hr5Hit, before: HomerunState) => number;
 
 /** Plays the innings, each pitch by the swing `want` likes best (the higher the better; 0 or less leaves the pitch). */
 export function homerunLog(seed: number, level: HrLevel, want: Want): { events: ArcadeInputEvent[]; state: HomerunState } {
-  const game = homerunGameFor(HOMERUN_REV_9, level);
-  const plan = homerunInningsPlan(seed, `${level}9`);
+  const game = homerunGameFor(HOMERUN_REV_10, level);
+  const plan = homerunInningsPlan(seed, `${level}10`);
   const events: ArcadeInputEvent[] = [];
   let s = game.init(seed);
   const play = (from: HomerunState, swing: { t: number; aim: number; speed: number } | null): HomerunState => {
@@ -27,7 +27,12 @@ export function homerunLog(seed: number, level: HrLevel, want: Want): { events: 
     return x;
   };
   while (!game.isOver(s)) {
-    const p = plan.pitches[s.inn!.i]!;
+    const p = plan.pitches[s.inn!.i];
+    // The last pitch has been thrown: on to the bell.
+    if (!p || s.inn!.i >= 27) {
+      s = game.step(s, null);
+      continue;
+    }
     const meet = s.inn!.release + p.flight - HOMERUN_SWING_TICKS;
     let best = play(s, null);
     let bestSwing: { t: number; aim: number; speed: number } | null = null;
@@ -59,20 +64,14 @@ const logFor = (puzzle: FullPuzzle, want: Want): AuditInput => {
 const runs = (s: HomerunState) => s.inn!.runs;
 const hit = (h: Hr5Hit) => h.out >= HR5_SINGLE && h.out <= HR5_HOMER;
 
-/** Hits (short ones first, so the bases fill) until the win is one swing away, then one over the wall. */
-const winning: Want = (h, s) => {
-  const near = runs(s) >= 6;
-  return hit(h) ? (near ? (h.out === HR5_HOMER ? 100 + h.runs : 0) : h.out === HR5_SINGLE ? 60 : 0) : h.st < 0 && h.out === HR5_BALL ? 40 : 0;
-};
-/** Two or three runs, then only what ends it: `last` until there are three out. */
-const losing = (score: number, last: (h: Hr5Hit) => boolean): Want => (h, s) => (runs(s) < score && s.inn!.outs === 0 ? (hit(h) ? 90 - Math.abs(h.out - HR5_SINGLE) * 10 : 0) : last(h) ? 80 : 0);
+/** Every hit it can find, the longest first, and every ball left alone. */
+const winning: Want = (h) => (hit(h) ? 50 + h.out : h.st < 0 && h.out === HR5_BALL ? 40 : 0);
+/** Two or three runs, then fouled off again and again: the last bell comes round. */
+const losing = (score: number): Want => (h, s) => (runs(s) < score && s.inn!.outs === 0 ? (hit(h) ? 90 - Math.abs(h.out - HR5_SINGLE) * 10 : 0) : h.out === HR5_FOUL ? 80 : 0);
 
 export const HOMERUN_ENDS: Readonly<Record<string, Want>> = {
   win: winning,
-  "loss-catch": losing(3, (h) => h.out === HR5_OUT_CAUGHT && h.feet > 230),
-  "loss-strikeout": losing(3, (h) => h.st < 0 && h.out === HR5_STRIKE_CALLED),
-  // Fouled off again and again: never out, and the clock comes round.
-  "loss-clock": losing(3, (h) => h.out === HR5_FOUL),
+  "loss-clock": losing(3),
 };
 
 /** Two or three hits from the keys (Space as the ball arrives, ← held to pull it), then the next pitch on its way in. */

@@ -290,7 +290,7 @@ class FlipCaveView implements ThreeView<CaveState> {
     this.deep = new DirectionalLight("#BFE2FF", 0.9); // design-lint-ignore: 3D game art (light)
     this.deep.position.set(0, 0.5, -20);
     // The rivers at his heels, and what is nearest ahead.
-    this.lamps = [-1, 1].map(() => new PointLight("#FF7A24", 11, 6, 1.7)); // design-lint-ignore: 3D game art (light)
+    this.lamps = [new PointLight("#FF7A24", 12, 6, 1.7), new PointLight("#74BFFF", 8, 6, 1.7)]; // design-lint-ignore: 3D game art (light)
     this.near = Array.from({ length: this.lite ? 1 : 4 }, () => new PointLight("#FFC24A", 0, 8, 1.6)); // design-lint-ignore: 3D game art (light)
     scene.add(this.key, this.key.target, bounce, this.deep, ...this.lamps, ...this.near);
 

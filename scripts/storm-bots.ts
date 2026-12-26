@@ -14,10 +14,10 @@
  * Script-only: floats and Math are fine here; the result is an input log the sim replays.
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { stormClampTarget, stormGameFor, STORM_INPUT_TARGET, type StormState, type StormThreat } from "../src/lib/arcade/storm";
+import { stormClampTarget, stormGameFor, stormIsOut, STORM_INPUT_TARGET, STORM_REV, STORM_REV_THREE, type StormRev, type StormState, type StormThreat } from "../src/lib/arcade/storm";
 import type { Level } from "../src/lib/levels/levels";
 import { Human, type SkillLevel } from "./arcade-skill-bands/human";
-import { ORACLE_OPTS, stormOracleEvents, stormPlanTarget, type PlanOpts } from "./storm-oracle";
+import { ORACLE_OPTS, stormOracleEvents, stormPlanTarget, stormThreeEvents, type PlanOpts } from "./storm-oracle";
 
 interface BotShape {
   horizon: number;
@@ -46,11 +46,14 @@ export function stormBotEvents(
   skill: SkillLevel,
   human: Human = new Human("storm", seed, skill),
   /** `grazes: false` plays a level that would seek close calls without seeking them (the bands tool's --no-close). */
-  override: { grazes?: boolean } = {},
+  override: { grazes?: boolean; cells?: boolean } = {},
+  /** The rules played. stormRev 3's players also notice a gold cell only after reacting to it, and seek no close call. */
+  rev: StormRev = STORM_REV,
 ): { events: ArcadeInputEvent[]; state: StormState } {
-  if (skill === "perfect") return stormOracleEvents(seed, level);
+  const three = rev === STORM_REV_THREE;
+  if (skill === "perfect") return three ? stormThreeEvents(seed, level) : stormOracleEvents(seed, level, undefined, undefined, rev);
   const shape = SHAPES[skill];
-  const game = stormGameFor(level);
+  const game = stormGameFor(level, rev);
   let s = game.init(seed);
   // When each threat becomes known to the player: its warning shows (t0), then a reaction.
   const seenAt = s.plan.threats.map((th) => th.t0 + human.reactTicks());
@@ -59,10 +62,15 @@ export function stormBotEvents(
     horizon: shape.horizon,
     dirs: shape.dirs,
     radii: shape.radii,
-    grazes: override.grazes ?? shape.grazes,
+    grazes: override.grazes ?? (shape.grazes && !three),
+    cells: override.cells ?? true,
     safe: skill === "great" || skill === "near" || skill === "elite" ? 2 : 4,
     sees: (_th: StormThreat, i: number, tick: number) => tick >= seenAt[i]!,
   };
+  if (three) {
+    const cellAt = s.plan.cells.map((c) => c.t0 + human.reactTicks());
+    opts.seesCell = (i, tick) => tick >= cellAt[i]!;
+  }
   const events: ArcadeInputEvent[] = [];
   let nextThink = 1 + human.reactTicks();
   /** Targets decided but not yet under the finger: [tick it lands, x, y]. */
@@ -70,6 +78,14 @@ export function stormBotEvents(
   let sent = `${s.tx},${s.ty}`;
   while (!game.isOver(s)) {
     const t = s.tick + 1;
+    if (stormIsOut(s)) {
+      // Out until the next storm: hands off, then a fresh look at it.
+      pending.length = 0;
+      nextThink = s.tick + 1 + human.reactTicks();
+      sent = "";
+      s = game.step(s, null);
+      continue;
+    }
     if (s.tick >= nextThink) {
       let p = stormPlanTarget(s, opts);
       if (human.slip(0.5)) {

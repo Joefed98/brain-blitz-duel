@@ -753,6 +753,8 @@ function drawReef(ctx: Ctx, state: BubState, size: CanvasSize, mood: ReefMood): 
       const t = (i + 1) / m.trail.length;
       air(ctx, X(p.x) + ((i * 7) % 5 - 2) * u, Y(p.y), (2 + 4.5 * t) * u, 0.75 * t);
     });
+    if (!still && !arcadeReducedEffects())
+      glow(ctx, X(state.x / 256), at.y + (state.y / 256) * k, r * 2, "#91EDFF", 0.22 + 0.14 * (state.boost ?? 0));
     ball(ctx, state.flightColour, X(state.x / 256), at.y + (state.y / 256) * k, r);
   }
   const near = mood.hot || (reefNear(state) ? (still ? 0.7 : 0.6 + 0.35 * Math.sin(now / 170)) : 0);
@@ -873,7 +875,21 @@ export function drawReefAim(ctx: Ctx, size: CanvasSize, shot: { vx: number; vy: 
     }
     if (arrived || (reach !== undefined && reach > 0 && bounces > reach) || (reach === 0 && travelled >= BUB_SHORT_TRAIL_PX)) break;
   }
-  if (arrived && end) ball(ctx, bubNextColour(state, 0), X(end.x), Y(end.y), r, 0.5);
+  if (arrived && end) {
+    // The ghost reads as a socket, distinct from a solid bubble even in
+    // front of the sunbeams. Never extend a level's shortened guide.
+    const cx = X(end.x), cy = Y(end.y);
+    ball(ctx, bubNextColour(state, 0), cx, cy, r, 0.5);
+    ctx.save();
+    ctx.lineWidth = u * 1.6;
+    ctx.strokeStyle = "rgba(224,252,255,.95)";
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - u, (i + 0.15) * TAU / 4, (i + 0.85) * TAU / 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   ring(ctx, at, RING_SPEED[clamp(Math.round(shot.fast ?? 0), 0, 2) as 0 | 1 | 2]);
 }
 

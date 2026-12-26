@@ -42,7 +42,7 @@ import {
   BRK_TEAL,
   breakerWorldHFor,
   breakerWorldWFor,
-  BRK_REV_CHARGE,
+  BRK_REV_LAUNCH,
   brkWallSize,
   type BrkState,
 } from "@/lib/arcade/breaker";
@@ -64,7 +64,7 @@ import { holdRoundEnd } from "@/lib/roundEnd/run";
  * stamp's own renderer a few seconds into a fixed seed's run, the ball just launched at the full wall.
  */
 function IntroExample() {
-  const game = breakerArtGameFor(BRK_REV_CHARGE);
+  const game = breakerArtGameFor(BRK_REV_LAUNCH);
   const start = game.init(7);
   return (
     <ArtStill
@@ -77,6 +77,9 @@ function IntroExample() {
     />
   );
 }
+
+/** In the presses waiting for a tick: a held ball let go, which means nothing once the hold is over. */
+const LET_GO = -1;
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const hudDraw = useArenaHudDraw();
@@ -106,8 +109,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   /** The latest finger position, and the last one the sim was told about. */
   const wanted = useRef<number | null>(null);
   const sent = useRef<number>(state.current.aimX);
-  /** Button presses waiting for a tick, and the pointer holding the button. */
+  /** Button presses waiting for a tick, and the pointer holding the button. LET_GO: a held ball let go (brkRev 17). */
   const presses = useRef<number[]>([]);
+  const shots = useRef(0);
   /** The one pointer in use, where and when it went down, and whether it became a drag. */
   const dragPointer = useRef<number | null>(null);
   const downAt = useRef<{ x: number; y: number; time: number; drag: boolean } | null>(null);
@@ -155,6 +159,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     wanted.current = null;
     sent.current = state.current.aimX;
     presses.current = [];
+    shots.current = 0;
     dragPointer.current = null;
     submitted.current = false;
     forceRedraw((n) => n + 1);
@@ -202,8 +207,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // and only when the position has changed.
           let applied: ArcadeInputEvent | null = null;
           const keyDir = keyMove.current.dir();
-          if (keyDir !== 0) wanted.current = Math.max(0, Math.min(BRK_WORLD_W, state.current.aimX + keyDir * 7));
-          const press = presses.current.shift();
+          // brkRev 17: with a ball held the drag turns the aim, so the keys turn it finely.
+          const holding = (state.current.hold ?? 0) > 0;
+          if (keyDir !== 0) wanted.current = Math.max(0, Math.min(BRK_WORLD_W, state.current.aimX + keyDir * (holding ? 2 : 7)));
+          // The ball goes where the finger last pointed: that drag first, then the letting go. A hold that has ended by itself
+          // leaves nothing to let go.
+          const turning = holding && wanted.current !== null && wanted.current !== sent.current;
+          const next = turning ? undefined : presses.current.shift();
+          const press = next === LET_GO ? (holding ? 0 : undefined) : next;
           if (press !== undefined) {
             applied = {
               t: state.current.tick + 1,
@@ -235,6 +246,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             state.current,
             inputAt(events.current, state.current.tick + 1),
           );
+          // A launch leaves the paddle where it stands, until the finger moves again.
+          if ((state.current.shots ?? 0) !== shots.current) {
+            shots.current = state.current.shots ?? 0;
+            wanted.current = null;
+            sent.current = state.current.aimX;
+          }
           if (state.current.tick % BRK_CHECKPOINT_INTERVAL === 0) {
             checkpoints.current.push(brkCheckpoint(state.current));
           }
@@ -344,8 +361,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const release = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (dragPointer.current === event.pointerId) {
       const down = downAt.current;
+      // brkRev 17: letting go of a held ball fires it, after a drag or a tap.
+      if (event.type === "pointerup" && down && (state.current.hold ?? 0) > 0 && !locked && !submitted.current) presses.current.push(LET_GO);
       // A tap (short and still) fires a held power-up; it never moves the paddle.
-      if (
+      else if (
         event.type === "pointerup" &&
         down &&
         !down.drag &&
@@ -424,7 +443,9 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       </p>
       {result.state.arc ? (
         <p className="shrink-0 text-center font-mono text-base text-foreground">
-          {`${result.state.charged} charged return${result.state.charged === 1 ? "" : "s"}`}
+          {result.state.fin
+            ? `${result.state.rode} charged hit${result.state.rode === 1 ? "" : "s"}${result.state.shots ? ` · ${result.state.shots} aimed shot${result.state.shots === 1 ? "" : "s"}` : ""}`
+            : `${result.state.charged} charged return${result.state.charged === 1 ? "" : "s"}`}
         </p>
       ) : result.state.deep ? (
         <p className="shrink-0 text-center font-mono text-base text-foreground">
@@ -458,7 +479,7 @@ export const breakerPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (BRK_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_CHARGE }) satisfies BreakerPuzzleData,
+  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_LAUNCH }) satisfies BreakerPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

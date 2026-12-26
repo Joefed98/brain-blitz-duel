@@ -49,6 +49,12 @@
   align-content: start;
   width: calc(var(--u) * 116);
 }
+/* A third part (homerunRev 10's outs left) goes in the infield between the two bases. */
+.hr-board-parts li:nth-child(3) {
+  position: absolute;
+  top: calc(var(--u) * 42);
+  left: calc(var(--u) * 76);
+}
 .hr-board-parts b {
   color: #fdd173; /* design-lint-ignore: game art (the ballpark's board) */
   font-size: calc(var(--u) * 27);

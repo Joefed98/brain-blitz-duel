@@ -19,7 +19,7 @@ import type { CanvasSize } from "./engine";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import { INK_FLEX, inkFlexGiveAt } from "./inkFlex";
 import {
-  INK_LEVELS, INK_LIVE_PRE_CAP, INK_RIBBON_BIRD_H, INK_RIBBON_BIRD_W, INK_RIBBON_COIN, INK_RIBBON_HALF, INK_RIBBON_SPOUT_Y, INK_SKY_H, INK_WORLD_W,
+  INK_LIVE_PRE_CAP, INK_RIBBON_BIRD_H, INK_RIBBON_BIRD_W, INK_RIBBON_COIN, INK_RIBBON_HALF, INK_RIBBON_SPOUT_Y, INK_SKY_H, INK_WORLD_W,
   inkBirdDx, inkBucketX, inkBudgetNow, inkLiveNow, inkNoDrawZone,
   type InkLevel, type InkSeg, type InkState,
 } from "./inkBridge";
@@ -605,9 +605,10 @@ function drawHud(c: Ctx, state: InkState, width: number, levels: number, now: nu
     c.roundRect(tx - 2.2, y - 3.2, 4.4, h + 6.4, 2.2);
     c.fill();
   }
-  // The ten levels, on the side the spout is not.
-  for (let i = 0; i < INK_LEVELS; i++) {
-    const dx = lvl.spoutX < INK_WORLD_W / 2 ? width - 22 - (INK_LEVELS - 1 - i) * 16 : 22 + i * 16, dy = y + h + 14;
+  // The levels, on the side the spout is not.
+  const count = state.list.length;
+  for (let i = 0; i < count; i++) {
+    const dx = lvl.spoutX < INK_WORLD_W / 2 ? width - 22 - (count - 1 - i) * 16 : 22 + i * 16, dy = y + h + 14;
     const lit = i < levels;
     if (lit) glow(c, dx, dy, 11 + 4 * shine, "#FFD24A", 0.6 + 0.4 * shine);
     c.fillStyle = lit ? vgrad(c, dy - 5, dy + 5, "#FFF3B0", "#FFC22E", "#EE930C") : "rgba(18,22,74,0.55)";
@@ -732,7 +733,14 @@ export function drawBowPlay(c: Ctx, state: InkState, size: CanvasSize): void {
   if (state.draftSegs.length) {
     c.save();
     c.globalAlpha = 0.5;
-    for (const line of strokes(state.draftSegs, state.draftStrokeStarts)) ribbon(c, line, () => RAIL, redUp(line));
+    const lines = strokes(state.draftSegs, state.draftStrokeStarts);
+    for (const line of lines) ribbon(c, line, () => RAIL, redUp(line));
+    // Show the actual end of accepted ink under the finger.
+    const tip = lines.at(-1)?.at(-1);
+    if (tip && state.draftPenDown) {
+      c.globalAlpha = 1;
+      glint(c, tip.x, tip.y, 7);
+    }
     c.restore();
   }
   for (const p of lvl.anchors ?? []) drawAnchor(c, p, heldBy(p, state.segs));
@@ -753,7 +761,12 @@ export function drawBowPlay(c: Ctx, state: InkState, size: CanvasSize): void {
     if (state.dropping && !still && !lite) m.path.slice(-13, -1).forEach((q, i) => glow(c, q.x, q.y, 7 + i * 0.8, "#FFE27A", 0.05 + 0.022 * i));
     drawBowCoin(c, x, y, r, still ? 0 : m.turn);
     const hit = state.tick - m.touch;
-    if (state.dropping && hit < 14 && !still) glint(c, m.touchAt.x, m.touchAt.y - 6, 12 * (1 - hit / 14), 1 - hit / 14);
+    if (state.dropping && hit >= 0 && hit < 14 && !still) {
+      const fade = 1 - hit / 14;
+      glint(c, m.touchAt.x, m.touchAt.y - 6, 12 * fade, fade);
+      if (!lite) for (const side of [-1, 1])
+        glint(c, m.touchAt.x + side * (5 + hit), m.touchAt.y - 4 - hit * fade * 3, 5 * fade, fade);
+    }
   }
   if (state.flashKind === 1 && age >= 0 && age < 42 && !still && state.level > 0) landed(c, isleOf(state.list[Math.max(0, state.levels - 1)]!, state.flashTick), age);
   if (state.flashKind === 2 && age >= 0 && age < 50 && state.failedBall) {
@@ -767,7 +780,7 @@ export function drawBowPlay(c: Ctx, state: InkState, size: CanvasSize): void {
   c.restore();
   if (hudInWorld()) drawHud(c, state, size.width, state.levels, state.ended ? -1 : state.level);
   else {
-    noteHud({ label: "Level", value: `${Math.min(state.level + 1, INK_LEVELS)} / ${INK_LEVELS}`, main: true });
+    noteHud({ label: "Level", value: `${Math.min(state.level + 1, state.list.length)} / ${state.list.length}`, main: true });
     const budget = inkBudgetNow(state);
     noteHud({ label: "Ink", value: `${Math.ceil((budget * FP - state.ink) / FP)} · par ${lvl.inkPar ?? budget}` });
   }

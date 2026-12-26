@@ -701,3 +701,9 @@ file named. Every total is rounded once, and 200 needs every full-credit conditi
 | Checkout (`checkout`) | `checkoutRev` 5 | 30, full by 60 s | fewest darts 15 (nothing at 1½ times), no busts 5 less 2½ each | 24 a target, + up to 2 each early | `checkoutWedges.ts` |
 | Counterweight (`balance`) | `balanceRev` 6 | 30, full by 60 s (Hard 75, Expert 86) | par hangs 20: the round's hangs against its summed pars, 0 at twice | 120 × scales level ÷ scales, + up to 10 early | `balanceShared.ts` |
 | Integer Pyramid (`numpyramid`) | `depthRev` 4 | 30, full by 75 s (Hard, Expert 90) | clean Checks 20, less 5 a failed Check | 130 × right stones ÷ all stones, a linked stone once | `pyramidPairs.ts` |
+| Ballpark (`numline`), since 26 Dec 2026 | `ballparkRev` 3 | 30, full by 45 s (Expert 42), × average accuracy | consistency 20: the share of the 15 marks that score in full; a right name does | as `ballparkRev` 2 | `ballparkNames.ts` |
+| Integer Pyramid (`numpyramid`), since 26 Dec 2026 | `depthRev` 5 | 30, full by 45 s (Easy 40, Hard and Expert 50) | clean Checks 20, less 5 a failed Check | as `depthRev` 4 | `pyramidPairs.ts` |
+
+**Also since 26 Dec 2026** ("Game changes, Puzzles A"): Ascend `ascendRev` 3 (speed full by 30 s; Easy 15, Hard 33, Expert 51), Three
+Cups `cupsRev` 3 (a finish is 7 of 8 heats, unfinished 130 × (right − wrong) ÷ 8) and Lookout `wordSearchRev` 9 (as 8, on a 90 s
+clock) keep their split of 150 + 30 + 20.

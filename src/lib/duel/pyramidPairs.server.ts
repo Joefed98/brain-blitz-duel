@@ -8,7 +8,7 @@
  */
 import type { Level } from "../levels/levels";
 import { npBuild, npIndex } from "./numberPyramid";
-import { npPairBoard, PYRAMID_PAIR_LEVELS, PYRAMID_REV_PAIRS, type NpLink, type NpPair, type NpPairBoard, type PyramidPairLevel, type PyramidPairsPuzzle, type Side } from "./pyramidPairs";
+import { npPairBoard, PYRAMID_ONE_LEVELS, PYRAMID_PAIR_LEVELS, PYRAMID_REV_ONE, PYRAMID_REV_PAIRS, type NpLink, type NpPair, type NpPairBoard, type PyramidPairLevel, type PyramidPairsPuzzle, type Side } from "./pyramidPairs";
 import { seededRng, type SeededRng } from "./seededRng";
 import type { NumberPyramidBoardData } from "./types";
 
@@ -159,12 +159,12 @@ export function npPairLinkSides(board: NpPairBoard, person: NpPairSteps): Side[]
   return person.steps.filter((s) => slots.has(s.slot)).map((s) => s.side);
 }
 
-/** Whether a pair leans on its links the way its level asks. */
+/** Whether a pair leans on its links the way its level asks (depthRev 5's Normal has two links, and leans as Hard does). */
 export function npPairLeans(board: NpPairBoard, level: Level): boolean {
   const both = npPairPerson(board);
   if (!both.solved) return false;
   if (level === "easy") return npPairPerson(board, 0).solved && !npPairPerson(board, 1).solved;
-  if (level === "normal") return ([1, 0] as const).some((side) => npPairAlone(board, side) > 1);
+  if (level === "normal" && board.links.length === 1) return ([1, 0] as const).some((side) => npPairAlone(board, side) > 1);
   return new Set(npPairLinkSides(board, both)).size === 2 && ([0, 1] as const).some((side) => npPairAlone(board, side) > 1);
 }
 
@@ -281,6 +281,21 @@ function dealPair(rng: SeededRng, level: Level, spec: PyramidPairLevel): { board
 
 /** Pyramids tried for a pair: far more than any deal has needed (number-gameplay-check). */
 const TRIES = 20_000;
+
+/** `depthRev` 5 (pyramidPairs.ts): one pair, on its own levels. */
+export function generatePyramidPair(seed: number, level: Level): PyramidPairsPuzzle {
+  const spec = PYRAMID_ONE_LEVELS[level];
+  const pair = dealPair(seededRng(seed), level, spec);
+  return {
+    type: "numpyramid",
+    depthRev: PYRAMID_REV_ONE,
+    timeLimitMs: spec.clockS * 1000,
+    speedFullByS: spec.fullByS,
+    pyramids: [...pair.boards],
+    pairs: [pair.pair],
+    solutions: pair.solutions,
+  };
+}
 
 export function generatePyramidPairs(seed: number, level: Level): PyramidPairsPuzzle {
   const spec = PYRAMID_PAIR_LEVELS[level];

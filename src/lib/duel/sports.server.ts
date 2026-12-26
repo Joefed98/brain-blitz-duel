@@ -24,10 +24,11 @@ import { freekickDealSeedV8 } from "./freekickDealV8.server";
 import { FREEKICK_REV_8, FREEKICK_REV_9, FREEKICK_REV_10 } from "@/lib/arcade/freekickV8";
 import { freekickDealSeed as freekickDealSeedV9 } from "./freekickDealV9.server";
 import { freekick10DealSeed } from "./freekickDealV10.server";
-import { HOMERUN_REV_6, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, hrLevelOf } from "@/lib/arcade/homerunInnings";
+import { HOMERUN_REV_6, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, HOMERUN_REV_10, hrLevelOf } from "@/lib/arcade/homerunInnings";
 import { homerunDealSeedV6 } from "./homerunDealV6.server";
 import { homerunDealSeedV7 } from "./homerunDealV7.server";
 import { homerunDealSeedV8 } from "./homerunDealV8.server";
+import { homerun10DealSeed } from "./homerunDealV10.server";
 import { fkLevelOf } from "@/lib/arcade/freekick";
 import { racingDealSeedV4 } from "./racingDealV4.server";
 import { racingDealSeedV4Easy } from "./racingDealV4Easy.server";
@@ -42,12 +43,13 @@ import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { MG_V6_ALL_FEATURES, MINIGOLF_HOLES_BANK_V6, type MinigolfHoleEntryV6 } from "./minigolfHolesBankV6.server";
 import { POOL_REV, POOL_REV_AGREED, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
-import { CURL6_PAUSE_MS, CURL7_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5, CURLING_REV_V6 } from "@/lib/arcade/curling";
+import { CURL6_PAUSE_MS, CURL7_PAUSE_MS, CURL8_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5, CURLING_REV_V6, CURLING_REV_V7 } from "@/lib/arcade/curling";
 import { CURLING_BANK_V4 } from "./curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
 import { CURLING_BANK_V5 } from "./curlingBankV5.server";
 import { CURLING_LEVEL_BANKS_V5 } from "./curlingLevelBanksV5.server";
 import { curlingDealSeed } from "./curlingDealV6.server";
+import { curling8DealSeed } from "./curlingDealV8.server";
 import { MINIGOLF_BANK_V2 } from "./minigolfBankV2.server";
 import { POOL_BANK_V3 } from "./poolBankV3.server";
 import { POOL_BANK_V6 } from "./poolBankV6.server";
@@ -55,6 +57,7 @@ import { POOL_BANK_V7 } from "./poolBankV7.server";
 import { POOL_BANK_V8 } from "./poolBankV8.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
 import { PUCKRUSH_REV, PUCKRUSH_REV_AGREED, PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
+import { CURLING8_TIME_MS, HOMERUN10_TIME_MS } from "./types";
 import type { AlleyRollPuzzleData, PuckRushPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
 import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
 import { ringerDealSeedV3 } from "./ringerDealV3.server";
@@ -69,6 +72,9 @@ export function generateHomerun(level?: string | null): HomerunPuzzleData {
   // A check's era pin (dealEra.ts): rooms' deal before the overhaul, homerunRev 4 from its own proved deal.
   if (dealPinned("sportsPreOverhaul")) return { type: "homerun", seed: homerunDealSeedV4(arcadeSeed()), homerunRev: 4 };
   const l = hrLevelOf(level);
+  // homerunRev 10 (26 Dec 2026, the outside review): three innings of 25 s on their own clock, from their own proved deal
+  // (homerunDealV10.server.ts, both swipe styles). Checks written for homerunRev 9 pin arcadePreB.
+  if (!dealPinned("homerunPreV7") && !dealPinned("homerunPreV8") && !dealPinned("homerunPreSwipe") && !dealPinned("arcadePreB")) return { type: "homerun", seed: homerun10DealSeed(l, arcadeSeed()), homerunRev: HOMERUN_REV_10, ...(l !== "normal" ? { level: l } : {}), timeLimitMs: HOMERUN10_TIME_MS };
   // homerunRev 8 (22 Dec 2026, the agreed gameplay decisions): runs, hits and walks alone score; every level deals from its
   // own proved deal (homerunDealV8.server.ts). Checks written for homerunRev 7 pin homerunPreV8.
   // homerunRev 9 (23 Dec 2026, the swipe is the swing): the same innings from the same deal, every seed proved again with
@@ -304,7 +310,9 @@ export function generateCurling(level?: string | null): CurlingPuzzleData {
     // Natural controls (curlRev 7, 23 Dec 2026): the same seeds, since the same throw does the same on both; checks written for
     // curlRev 6 pin sportsPreControls.
     if (dealPinned("sportsPreControls")) return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV_V6, pauseMs: CURL6_PAUSE_MS };
-    return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV, pauseMs: CURL7_PAUSE_MS };
+    // Four stones (curlRev 8, 26 Dec 2026): its own proved deal and its own clock; checks written for curlRev 7 pin arcadePreB.
+    if (dealPinned("arcadePreB")) return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV_V7, pauseMs: CURL7_PAUSE_MS };
+    return { type: "curling", seed: curling8DealSeed(at, arcadeSeed()), curlRev: CURLING_REV, pauseMs: CURL8_PAUSE_MS, timeLimitMs: CURLING8_TIME_MS };
   }
   // curlRev 5 (the signed Sports redesign, Dec 2026: sweep taps and the red team's throws between yours): Normal deals
   // from its own bank (curlingBankV5.server.ts), Easy, Hard and Expert from theirs (curlingLevelBanksV5.server.ts), every

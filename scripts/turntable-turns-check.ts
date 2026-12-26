@@ -13,7 +13,11 @@
 import { GEAR_LEVELS, GEAR_TRAINS, encodeGear, gearNeighbours, gearOnMarks, gearPar, gearSolution, gearSteps, replayGear, type GearAction, type GearLevel } from "../src/lib/duel/ringsGear";
 import type { PuzzleData, RingsPuzzleData } from "../src/lib/duel/types";
 import { seededRng } from "../src/lib/duel/seededRng";
+import { pinPrePuzzlesB } from "../src/lib/duel/puzzlesB";
 import { checker, is200, partsOf, practiceGrade, roomDeal, roomGrade } from "./pattern-dec22-lib";
+
+// This check pins the stamp before Puzzles B (turntable-trains-check proves ringsRev 7).
+pinPrePuzzlesB(true);
 
 const c = checker("turntable-turns-check");
 const STEP = 1_200;

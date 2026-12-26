@@ -385,11 +385,13 @@ for (const type of NOTES_FREE_TYPES) {
 /* ------------------------------------------------------------------ 9. Trail's intro example */
 
 {
-  const { EX_GIVENS, EX_PATH } = await import("../src/puzzles/trail");
+  const { EX_GIVENS, EX_PATH, EX_RULES } = await import("../src/puzzles/trail");
+  const { TRAIL_TURNS_BANK, trailTurnsPuzzle } = await import("../src/lib/duel/puzzlesB/trail.server");
   const key = (g: readonly (number | null)[]) => JSON.stringify(g);
   ok(!TRAIL_BANK.some((e) => key(e.givens) === key(EX_GIVENS) || e.solution.join() === EX_PATH.join()), "trail: the intro example is no board the bank deals (givens or path)");
-  ok(EX_GIVENS.filter((g) => g !== null).length === 10 && trCountSolutions(EX_GIVENS, 2) === 1, "trail: the intro example has ten fixed numbers and exactly one path");
-  ok(EX_PATH.length === 36 && new Set(EX_PATH).size === 36 && EX_PATH.every((c, i) => i === 0 || trAdjacent(EX_PATH[i - 1]!, c)) && EX_GIVENS.every((g, cell) => g === null || EX_PATH[g - 1] === cell), "trail: the intro path is a king-move path through the fixed numbers");
+  ok(!TRAIL_TURNS_BANK.normal.some((e) => [0, 1, 2, 3, 4, 5, 6, 7].some((turn) => { const p = trailTurnsPuzzle("normal", e, turn); return key(p.givens) === key(EX_GIVENS) || p.solution!.join() === EX_PATH.join(); })), "trail: nor one trailRev 2 deals");
+  ok(EX_GIVENS.filter((g) => g !== null).length === 6 && trCountSolutions(EX_GIVENS, 2, 5, undefined, undefined, EX_RULES) === 1, "trail: the intro example has six fixed numbers and exactly one path");
+  ok(EX_PATH.length === 25 && new Set(EX_PATH).size === 25 && EX_PATH.every((c, i) => i === 0 || trAdjacent(EX_PATH[i - 1]!, c, 5)) && EX_GIVENS.every((g, cell) => g === null || EX_PATH[g - 1] === cell), "trail: the intro path is a king-move path through the fixed numbers");
 }
 
 /* ------------------------------------------------------------------ 10. Loopline and Safe Cracker sounds */

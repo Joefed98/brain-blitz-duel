@@ -688,3 +688,58 @@ as before), `no-clock-server-check` (nothing in the database moves), `no-clock-u
   kept and still replay and grade. No stamp changed.
 - **Hanoi, Ringer and True Colours** are the first practice only games (`PRACTICE_ONLY_TYPES`): in Practice as before, never
   dealt. The shelves and the proof are in `docs/roster-moves-dec26.md`.
+
+## Game changes, Puzzles A (26 Dec 2026, the batch after gameplay-batch-dec22)
+
+Five games that played well for ten seconds and then went flat or ran long, after the roster review
+(branch `codex/roster-review-dec26`, `docs/design/roster-review-dec26/README.md`, "Change · 25"). Each is on its game's next stamp; the numbers are Trial. Rules per
+game: the "Next batch" section of its page in `docs/gameplay/games/`.
+
+- **Ascend** `ascendRev 3` (`ascendRows.ts`): lit rows of unclaimed numbers slide one place along their arrows, announced a whole
+  slide ahead; gold numbers stand still. 45 s on Normal (was 60), 40 on Easy (was 60).
+- **Three Cups** `cupsRev 3` (`attentionPlay/cupsHeats.ts`): eight nine-second heats on a fixed beat, finish on seven, two pairs at
+  once later on. 74 s (was up to 120).
+- **Ballpark** `ballparkRev 3` (`ballparkNames.ts`): place a number, then name a marked one, in turn; a right name stays as a
+  landmark. 70 s (was 90; Expert 65, was 75).
+- **Integer Pyramid** `depthRev 5` (`pyramidPairs.ts`): one linked pair, a shared stone shown in both pyramids while it is held.
+  70 s (was 120).
+- **Lookout** `wordSearchRev 9` (`wordPlay/lookoutClues.ts`): each found word lights letters and sets a space of the message, which can
+  be read early for a word uncovered. 90 s (was 120).
+
+One pin deals the older stamps: `prePuzzlesA` (`puzzlesA.ts`, `dealEra.ts`). Check: `scripts/puzzles-a-check.ts` (320 older deals and
+1,184 grades recorded on the base before the change, `scripts/puzzles-a/record.ts`; each new deal's rules; every deal at 200 through
+the server's grade).
+
+## Puzzles B: six games whose rules held a good idea back (26 Dec 2026, `src/lib/duel/puzzlesB.ts`)
+
+Joe, an adviser and an outside critic reviewed every game. Six Pattern and Logic puzzles were called "Change": the idea is
+good, the rules or the length held it back. Each moved one number up on its own stamp; `pinPrePuzzlesB(true)` deals the stamps
+before. `scripts/puzzles-b-legacy-check.ts` proves the old ones: 96 deals and 1,072 grades recorded before the first change
+(`scripts/fixtures/puzzles-b-legacy.json.gz`, never re-recorded). Every number is a trial until Joe has played them.
+
+- **Blueprint** `blueprintRev` 3 (`puzzlesB/blueprint.ts`). A match stood only if you pressed Check, and the shadows' fullest
+  stack was already about par (Normal 9.0 cubes against 8.5), so "use few cubes" was never a decision. Now a match is kept the
+  moment it stands and nothing can take it away; speed stops at the first match; the 20 is for the fewest cubes in any match,
+  all at par and none for the fullest stack. The shadows are dealt so the fullest stack stands well above par (Normal about 19
+  against 14) and few orders of thinning it reach par. Check becomes Done, the shadows turn gold and stay live, a flick down
+  takes a cube off, and a match on par ends the round. Clocks 75 / 90 / 105 / 110 s (before 90 / 120 / 120 / 120).
+  Check: `blueprint-kept-check`.
+- **Turntable** `ringsRev` 7 (`ringsGear.ts` `GEAR_TRAINS_ALL`). You had to picture a turn's effect on up to four rings, and a
+  level always had the same train. Holding a turn arrow now shows where every jewel it moves would land, gold on its mark;
+  letting go turns, sliding off takes nothing. Easy has three trains and the other levels four, at the same par. 60 s and the
+  scoring are unchanged. Check: `turntable-trains-check` (every start of all 15 trains at 200).
+- **Pipeline** `pipesRev` 7 (`puzzlesB/pipes.server.ts`). Turning is instant and the water could wait, so the board was solved
+  dry and only then run. Joe's decision: the water opens by itself at 35 s at every level (`autoOpenMs`); opening it sooner by
+  hand still works and is the only way to full speed. It comes back by itself 2 s after a spill has drained, and a spill counts
+  as 4 turns, so a spill buys no dry time. The valve glows and trembles for the last 5 s. 680 new boards (5 × 5, 6 × 6, 7 × 7,
+  7 × 9), clocks 75 / 75 / 90 / 110 s (before 120), full speed by 26 / 42 / 56 / 74 s. Check: `pipeline-auto-check`.
+- **Heave** `pushRev` 6 (`walkRoute` in `push.ts`). Walking was a swipe a square and undoing a long walk cost a move a step. A tap
+  walks the shortest open route (its steps go in the same log), a swipe pushes, and Undo takes back the last push with the
+  walking after it. The same proved boards; clocks 75 / 90 / 100 / 110 s (before 120). Check: `push-walk-check`.
+- **Codebreaker** `codebreakerRev` 3 (`puzzlesB/codebreaker.ts`). A second marked free row, chosen for an even split from what the
+  player can see, never from the code; clocks 60 / 75 / 90 / 110 s (before 90 / 120 / 120 / 120), tries 5 / 6 / 7 / 8, targets
+  3 / 3 / 4 / 5; every code left can be cracked within the target from the marks alone. Check: `codebreaker-probes-check`.
+- **Trail** `trailRev` 2 (`puzzlesB/trail.ts`). 5 × 5 on Easy and Normal, 6 × 6 on Hard and Expert; clocks 60 / 75 / 90 / 110 s
+  (before 120); a new bank of 60 / 100 / 60 / 40 proved boards in eight turns each, with places in the first half where only the
+  crossing counts choose the way; the clean path loses 4 for each turn back, however far, instead of 2 a square.
+  Check: `trail-excursion-check`.

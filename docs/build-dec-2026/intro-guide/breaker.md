@@ -1,12 +1,12 @@
 # Breaker (`breaker`)
 
-Arcade · Retro · 90 s clock · Easy, Normal, Hard, Expert · written for `brkRev` 16 and the signed December look
+Arcade · Retro · 90 s clock · Easy, Normal, Hard, Expert · written for `brkRev` 17 (26 Dec 2026) and the signed December look
 
 ## 1. How to play
 
 **Goal:** Clear the wall before time runs out.
 
-**Intro line:** Drag the paddle; tap to launch the ball.
+**Intro lines:** Drag the paddle; tap to launch or use a power. Stand still early: the ball leaves charged. Last three: catch still, drag to aim, let go.
 
 **Controls**
 - Drag to move the paddle.
@@ -14,12 +14,13 @@ Arcade · Retro · 90 s clock · Easy, Normal, Hard, Expert · written for `brkR
 - Catch falling powers. They sit on the paddle, and a tap uses the gold one next.
 
 **Score well**
-- Hold the paddle still just before the ball lands. It turns gold and the ball breaks through more.
+- Get under the ball early and hold the paddle still for about half a second. It turns gold and the ball breaks through more. Hits by a charged ball pay twice over, until about half the wall.
+- When the last three bricks won't go, two lights stand on the paddle: the next still catch keeps the ball there. Drag to aim along the beads and let go.
 - Where the ball lands on the paddle sets its angle: the middle sends it straight up, the ends wide.
 - Cracks show how much a brick has taken. Gold bricks need 4 hits.
 - Save your powers from a lost ball: losing your last one costs a life and every power you hold.
 
-**Scoring:** Bricks up to 180, by the share of the wall's hits you take out. Whole wall cleared 10. Speed up to 10, all of it for a clear by 75 s.
+**Scoring:** Bricks up to 100, by the share of the wall's hits you take out. Charged hits up to 60, full at about half the wall. Whole wall cleared 20. Speed up to 20, all of it for a clear by 75 s.
 
 **Levels**
 - Easy: 7 rows, 5 lives, a wide paddle, nothing slides.
@@ -38,23 +39,23 @@ Arcade · Retro · 90 s clock · Easy, Normal, Hard, Expert · written for `brkR
    - Old: none
    - New: "Your powers sit on the paddle as small orbs. The gold one is used next."
 
-**Checked against:** `src/lib/arcade/breaker.ts`, `retroLevels.ts` (`BREAKER16_LEVELS`); the look branch's `breaker.tsx`, `breakerArc.renderer.ts` and build sheets.
+**Checked against:** `src/lib/arcade/breaker.ts`, `retroLevels.ts` (`BREAKER17_LEVELS`); the look branch's `breaker.tsx`, `breakerArc.renderer.ts` and build sheets.
 
 ## 2. Intro demo
 
-Normal deal, about 17 s, then loops.
+Normal deal, 18 s, then loops.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
 | 1. Launch | The thumb drags the paddle across, then taps. The ball goes up and breaks a brick | Drag to move, tap to launch | 3 |
-| 2. Aim | The ball lands near the end of the paddle and leaves at a wide angle | The paddle's ends send it wide | 3 |
-| 3. Charge | The paddle stops early and turns gold. The ball lands, leaves gold and goes through three glass bricks | Hold still to charge the ball | 4 |
-| 4. Powers | A power falls from a brick and is caught. It sits on the paddle. A tap uses it and a second ball appears | Catch powers, tap to use one | 4 |
-| 5. Lose the ball | The last ball drops past the paddle. A heart goes and the ball waits for a tap | Losing the ball costs a life | 3 |
+| 2. Charge | The paddle stops early and turns gold. The ball lands, leaves gold and goes through the glass | Stand still early to charge it | 4 |
+| 3. Powers | A power falls from a brick and is caught. It sits on the paddle. A tap uses it and a second ball appears | Catch powers, tap to use one | 4 |
+| 4. The last launch | The last bricks won't go. The lights come up, the ball is caught still and stays on the paddle | Last three: a still catch holds it | 5 |
+| 5. Aim | The thumb drags, the beads turn to a brick, the thumb lifts and the ball breaks it | Drag to aim, let go to fire | 4 |
 
 Hard and Expert add: more sliding rows and more bricks that take several hits. No new rules.
 
-**Needs:** new recording on `brkRev` 16, cut together from clips of one Normal run. There is no bundled demo today; the intro shows a still. The still's caption in `src/puzzles/breaker.tsx` also mentions the dots and needs new words. The demo draws the thumb mark; play does not.
+**Recorded** 26 Dec 2026 on `brkRev` 17 (`scripts/staged-demos/games/breaker.ts`), cut together from clips of one Normal run. The demo draws the thumb mark; play does not.
 
 ## 3. Rules page lines (`docs/gameplay/games/breaker.md`)
 

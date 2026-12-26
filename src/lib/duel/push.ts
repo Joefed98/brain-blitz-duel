@@ -212,7 +212,11 @@ export interface PushLogReplay extends PushReplay {
   kept: SlideDir[];
 }
 
-/** Replays a pushRev 4 log on the stored layout. Illegal steps are ignored; the log stops at the solve. */
+/**
+ * Replays a pushRev 4 log on the stored layout. Illegal steps are ignored; the log stops at the solve.
+ * `undoPushes` (pushRev 6, 26 Dec 2026): an Undo takes back the last push with the walking after it, for the same one
+ * move; with no push on the board it does nothing (walking is free, and any walk can be walked back).
+ */
 export function replayPushLog(
   walls: number[],
   targets: number[],
@@ -220,6 +224,7 @@ export function replayPushLog(
   crates: number[],
   log: readonly PushLogStep[],
   shutters?: PushGates,
+  undoPushes = false,
 ): PushLogReplay {
   const blocked = new Set(walls);
   const history: { state: PushState; dir: SlideDir | null; pushed: boolean }[] = [{ state: { pusher, crates: [...crates] }, dir: null, pushed: false }];
@@ -236,7 +241,12 @@ export function replayPushLog(
       continue;
     }
     if (step === PUSH_UNDO) {
-      if (history.length > 1) {
+      if (undoPushes) {
+        const last = history.map((h) => h.pushed).lastIndexOf(true);
+        if (last < 0) continue;
+        history.length = last;
+        undos += 1;
+      } else if (history.length > 1) {
         history.pop();
         undos += 1;
       }
@@ -253,6 +263,29 @@ export function replayPushLog(
   const pushes = history.filter((h) => h.pushed).length;
   const on = cratesOnTargets(state.crates, targets);
   return { state, moves: kept.length, pushes, cratesOnTargets: on, solved: on === targets.length, undos, resets, banked, counted: pushes + undos + banked, kept };
+}
+
+/**
+ * pushRev 6: the shortest way to an empty square without a push, as steps (none when the worker stands on it), or null
+ * when a wall, a crate or a shut shutter is in every way. The phone logs these steps like any others, so the server
+ * replays a tapped walk exactly as it replays a swiped one.
+ */
+export function walkRoute(state: PushState, goal: number, walls: Iterable<number>, shutters?: PushGates): SlideDir[] | null {
+  const blocked = new Set([...walls, ...state.crates, ...(shutters?.gates ?? []).filter((g) => !gateOpen(g, state.crates, shutters!.gold)).map((g) => g.cell)]);
+  if (blocked.has(goal)) return null;
+  const from = new Map<number, [number, SlideDir] | null>([[state.pusher, null]]);
+  const queue = [state.pusher];
+  for (let at = 0; at < queue.length && !from.has(goal); at++)
+    for (const dir of PUSH_DIRS) {
+      const next = pushStep(queue[at]!, dir);
+      if (next === null || blocked.has(next) || from.has(next)) continue;
+      from.set(next, [queue[at]!, dir]);
+      queue.push(next);
+    }
+  if (!from.has(goal)) return null;
+  const route: SlideDir[] = [];
+  for (let step = from.get(goal); step; step = from.get(step[0])) route.unshift(step[1]);
+  return route;
 }
 
 /**

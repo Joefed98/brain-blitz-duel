@@ -216,7 +216,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | No leaks | Connect every pipe. | Classic | Finish | finish |  | `pipes.no-leaks` |
 | Plumber’s par | Connect every pipe in par turns. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `pipes.plumbers-par` |
-| Mains pressure | Fill a Hard network within 72 s. | Hard | Speed | finish, `parts.speed` ≥ 30 (by 72 s) |  | `pipes.mains-pressure` |
+| Mains pressure | Fill a Hard network within 56 s. | Hard | Speed | finish, `parts.speed` ≥ 30 (by 56 s) |  | `pipes.mains-pressure` |
 
 #### Heave (`push`)
 
@@ -249,7 +249,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | No slips | Tap all 24 without a wrong tap. | Classic | Clean | finish, `wrongTaps` = 0 |  | `numhunt.no-slips` |
 | In the flow | Tap all 24 in one unbroken run of right taps. | Classic | Streak | finish, `bestRun` ≥ 24 |  | `numhunt.in-the-flow` |
-| Stairway | Tap all 24 within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `numhunt.stairway` |
+| Stairway | Tap all 24 within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) |  | `numhunt.stairway` |
 
 #### Don’t Break the Chain (`chain`)
 
@@ -479,7 +479,7 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Solid base | Build all four pyramids with no failed Check. | Classic | Clean | finish, `cleanPyramids` ≥ 4 |  | `numpyramid.solid-base` |
+| Solid base | Build the two pyramids with no failed Check. | Classic | Clean | finish, `cleanPyramids` ≥ 2 |  | `numpyramid.solid-base` |
 | Pharaoh | Score 180 on Expert. | Expert | Perfect | `score` ≥ 180 | ● | `numpyramid.pharaoh` |
 
 #### Brimful (`measure`)
@@ -502,9 +502,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| In the ballpark | Place all 15 with none wildly off. | Classic | Clean | finish, `wild` = 0 |  | `numline.in-the-ballpark` |
-| Bullseye | Place eight numbers close enough to score in full. | Classic | Target | `withinFull` ≥ 8 |  | `numline.bullseye` |
-| Fifteen bulls | Place all 15 close enough to score in full. | Classic | Max-out | `withinFull` ≥ 15 | ● | `numline.fifteen-bulls` |
+| In the ballpark | Mark all 15 with no number wildly off. | Classic | Clean | finish, `wild` = 0 |  | `numline.in-the-ballpark` |
+| Bullseye | Get eight marks close enough to score in full. | Classic | Target | `withinFull` ≥ 8 |  | `numline.bullseye` |
+| Fifteen bulls | Get all 15 marks close enough to score in full. | Classic | Max-out | `withinFull` ≥ 15 | ● | `numline.fifteen-bulls` |
 
 #### Tenfall (`tendrop`)
 
@@ -527,7 +527,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Shell game | Finish a run of Three Cups. | Classic | Finish | finish |  | `cups.shell-game` |
-| Never fooled | Pick the right cup in every shuffle. | Classic | Clean | finish, `wrong` = 0, `missed` = 0 |  | `cups.never-fooled` |
+| Never fooled | Pick the right cup in every heat. | Classic | Clean | finish, `wrong` = 0, `missed` = 0 |  | `cups.never-fooled` |
 
 #### Codebreaker (`codebreaker`)
 
@@ -572,7 +572,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Through the needle | Get through the cave without a crash. | Classic | Clean | `saves` = 0 |  | `flip.double-or-nothing` |
-| Solid gold | Make ten gold landings. | Classic | Full set | `sweets` ≥ 10 |  | `flip.sweet-spot` |
+| Solid gold | Make twenty gold landings. | Classic | Full set | `sweets` ≥ 20 |  | `flip.sweet-spot` |
 | Cave runner | Crash no more than twice on Hard. | Hard | Clean | `saves` ≤ 2 | ● | `flip.flow-rider` |
 
 #### Grappler (`swing`)
@@ -620,9 +620,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Weathered | Reach the end of the storm. | Classic | Finish | `outlasted` = 1 |  | `storm.weathered` |
-| Silver lining | Collect all 20 gold cells. | Classic | Full set | `cells` ≥ 20 |  | `storm.silver-lining` |
-| Dry as a bone | Outlast the storm without a single hit. | Classic | Clean | `outlasted` = 1, `hits` = 0 | ● | `storm.dry-as-a-bone` |
+| Weathered | Outlast all three storms. | Classic | Finish | `outlasted` = 1 |  | `storm.weathered` |
+| Silver lining | Collect all 30 gold cells. | Classic | Full set | `cells` ≥ 30 |  | `storm.silver-lining` |
+| Dry as a bone | Outlast all three storms without a single hit. | Classic | Clean | `outlasted` = 1, `hits` = 0 | ● | `storm.dry-as-a-bone` |
 
 #### Charge & Bank (`chargebank`)
 
@@ -701,7 +701,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Unscathed | Make four deliveries without a hit. | Classic | Clean | `crossings` ≥ 4, `livesLost` = 0 |  | `cross.unscathed` |
-| Express delivery | Earn 20 points for completion speed. | Classic | Target | `speed` ≥ 20 |  | `cross.express-delivery` |
+| Express delivery | Dock at four open bays. | Classic | Target | from `crossRev` 19: `openBays` ≥ 4; before: `speed` ≥ 20 |  | `cross.express-delivery` |
 | Keep moving | Make all five deliveries within 55 s. | Classic | Speed | `crossings` ≥ 5, `endedSeconds` ≤ 55 | ● | `cross.keep-moving` |
 
 #### Hover (`hover`)
@@ -716,9 +716,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Close shave | Make 30 near misses. | Classic | Max-out | line “Near misses” = 40 of 40 |  | `swerve.close-shave` |
-| Lance through | Break 24 teal rocks with the Lance. | Classic | Full set | line “Lance breaks” = 30 of 30 |  | `swerve.lance-through` |
-| Clean through | Fly through the field on Hard without losing a shield. | Hard | Clean | line “Untouched” = 30 of 30 | ● | `swerve.clean-through` |
+| Close shave | Make 50 near misses. | Classic | Max-out | line “Near misses” = 50 of 50 |  | `swerve.close-shave` |
+| Lance through | Break 20 teal rocks with the Lance. | Classic | Full set | `lanceBreaks` ≥ 20 |  | `swerve.lance-through` |
+| Clean through | Fly through the field on Hard without losing a shield. | Hard | Clean | line “Untouched” = 20 of 20 | ● | `swerve.clean-through` |
 
 #### Pinball (`pinball`)
 
@@ -823,7 +823,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Shot stone | Finish holding shot. | Classic | Target | `holding` = 1 |  | `curling.shot-stone` |
 | House party | Finish with four stones nearer than every red. | Classic | Max-out | line “Final house” = 80 of 80 |  | `curling.house-clearance` |
-| Red ring circus | Stop all eight stones in the red ring. | Classic | Full set | `inFourFoot` = 8 | ● | `curling.red-ring-circus` |
+| Red ring circus | Stop all four stones in the red ring. | Classic | Full set | from `curlRev` 8: `inFourFoot` = 4; before: `inFourFoot` = 8 | ● | `curling.red-ring-circus` |
 
 #### Home Run (`homerun`)
 
@@ -854,7 +854,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Between the poles | Reach the finish without missing a gate. | Classic | Clean | `finished` = 1, `missed` = 0 |  | `downhill.between-the-poles` |
-| Racing line | Finish at par time or faster. | Classic | Speed | line “Time” = 50 of 50 |  | `downhill.racing-line` |
+| Racing line | Finish at par time or faster. | Classic | Speed | from `downhillRev` 4: line “Time” = 40 of 40; before: line “Time” = 50 of 50 |  | `downhill.racing-line` |
 | Black run | Reach the finish on Expert. | Expert | Finish | `finished` = 1 | ● | `downhill.black-run` |
 
 #### Slipstream (`slipstream`)
@@ -941,9 +941,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Pot of gold | Pot all ten coins. | Classic | Finish | line “Coins potted” = 120 of 120 |  | `inkbridge.pot-of-gold` |
-| Ink saver | Finish every level within ink par. | Classic | Par | line “Ink efficiency” = 50 of 50 |  | `inkbridge.ink-saver` |
-| Quick draw | Pot all ten coins on Hard with 35 seconds left. | Hard | Max-out | line “Completion speed” = 30 of 30 |  | `inkbridge.quick-draw` |
+| Pot of gold | Pot all six coins. | Classic | Finish | line “Coins potted” = 120 of 120 |  | `inkbridge.pot-of-gold` |
+| Ink saver | Finish every level within ink par. | Classic | Par | line “Ink efficiency” = 48 of 48 |  | `inkbridge.ink-saver` |
+| Quick draw | Pot all six coins on Hard with 25 seconds left. | Hard | Max-out | line “Completion speed” = 32 of 32 |  | `inkbridge.quick-draw` |
 
 #### Gemstone (`matchup`)
 

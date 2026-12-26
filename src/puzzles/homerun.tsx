@@ -26,7 +26,7 @@ import {
 } from "@/lib/arcade/homerun";
 import { drawHomerunArt, homerunScene, homerunSceneV4, homerunV4ViewToWorld, homerunV5Ui, hr7View } from "@/lib/arcade/homerun.renderer";
 import { hrSwipeAim, hrSwipeDown, hrSwipeMove, hrSwipeSpeed, type HrSwipe } from "@/lib/arcade/homerunSwipe";
-import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, HR9_INPUT_START, HR9_INPUT_SWING, HR9_TRIAL, HR7_VIEW_H, HR_LEVEL_SETTINGS, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_RUN_TICKS, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
+import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, HOMERUN_REV_10, hr10Kept, HR9_INPUT_START, HR9_INPUT_SWING, HR9_TRIAL, HR7_VIEW_H, HR_LEVEL_SETTINGS, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_RUN_TICKS, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
 import { Dot, LAND_SVG_STYLE, RevealLegend, RevealStats, useLandInTurn } from "@/components/puzzles/SportsRevealParts";
 import { gameFx } from "@/lib/fx/kit";
 import { encodeHomerunRun, replayHomerunRun } from "@/lib/duel/homerun";
@@ -542,6 +542,8 @@ function InningsReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
             { label: inn.runs === 1 ? "Run" : "Runs", value: inn.runs, gold: true },
             { label: hits === 1 ? "Hit" : "Hits", value: hits },
             { label: (inn.onBase ?? 0) - hits === 1 ? "Walk" : "Walks", value: Math.max(0, (inn.onBase ?? 0) - hits) },
+            // homerunRev 10: and the outs left at the three bells.
+            ...((puzzle.homerunRev ?? 1) >= HOMERUN_REV_10 ? [{ label: hr10Kept(inn) === 1 ? "Out left" : "Outs left", value: hr10Kept(inn) }] : []),
           ] : [
             { label: result.homers === 1 ? "Home run" : "Home runs", value: result.homers, gold: true },
             { label: (inn.gaps ?? 0) === 1 ? "Gap hit" : "Gap hits", value: inn.gaps ?? 0 },
@@ -596,18 +598,22 @@ function Reveal(props: PuzzleRevealProps) {
   );
 }
 
-/** What ended an innings short of the win: the last out, caught or on strikes; with outs in hand, the clock. */
+/** What ended an innings short of the win: the last out, caught or on strikes; with outs in hand, the clock. homerunRev 10
+ * always ends at its last bell. */
 function inningsLostTo(inn: Hr5Inn): "clock" | "catch" | "strikeout" {
+  if (inn.kept) return "clock";
   if (inn.outs < (HR_LEVEL_SETTINGS[inn.level].outs ?? 3)) return "clock";
   const out = inn.hits[inn.hits.length - 1]?.out;
   return out === HR5_OUT_CAUGHT || out === HR5_CHOICE ? "catch" : "strikeout";
 }
 
 /** The box's line, from the stored counts: who made the last out, and how, is not stored. */
-function homerunResultLine({ score, extra }: StoredRun): string | null {
+function homerunResultLine({ puzzle, score, extra }: StoredRun): string | null {
   if (extra["flagged"]) return null;
   const homers = Number(extra["homers"]);
-  if (score >= WIN_SCORE) return homers > 0 ? `${homers} over the wall` : null;
+  // homerunRev 10 always runs to its last bell, so the clock says nothing: the home runs do.
+  const innings = puzzle.type === "homerun" && (puzzle.homerunRev ?? 1) >= HOMERUN_REV_10;
+  if (score >= WIN_SCORE || innings) return homers > 0 ? `${homers} over the wall` : null;
   return Number(extra["endedSeconds"]) >= HR5_RUN_TICKS / 60 ? "Time ran out at the plate" : null;
 }
 
@@ -629,7 +635,7 @@ export const homerunPuzzle: PuzzleDefinition = {
     outcome: (s) => (s.rev < HOMERUN_REV_9 || !s.inn ? null : scoreOutcome(homerunGameFor(s.rev, s.inn.level).score(s), inningsLostTo(s.inn))),
     finishMs: HOMERUN_FINISH_MS,
     Box: HomerunBox,
-    boxParts: ["Runs", "Hits and walks"],
+    boxParts: ["Runs", "Hits and walks", "Outs left"],
     line: homerunResultLine,
   }),
 };

@@ -57,6 +57,25 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Trial** · Test 30 and 60 fps playback for lost tracking, occlusion and device-dependent cues. A held click cannot pick early.
 
+## Next batch: eight heats (`cupsRev` 3)
+
+> **Next batch** · 26 December 2026 · Joe agreed the direction after the roster review (branch `codex/roster-review-dec26`, `docs/design/roster-review-dec26/README.md`); the numbers below are Trial until Joe has played them on his phone. Older rounds keep their own stamp's rules (`scripts/puzzles-a-check.ts`).
+
+**Trial** · Eight heats of exactly nine seconds, on a beat no pick can move: the charge is shown, the cups swap for at most 4.7 s, 2.2 s to pick, 0.9 s to see it. A run is 74 s whatever the player does (it was up to 120). Seven right of eight is a finish, at every level.
+
+**Trial** · Pick speed stays its own 30 points, timed from the moment the cups stop. Clean picks are 20, less 8 for each miss.
+
+**Trial** · Later heats swap **two pairs at once**, and the charge's own cup is in at least two swaps in five, so no heat can be sat out. Guessing finishes less than once in 1,000 runs.
+
+| Status | Level | Swaps, first heat to last | Extra cups | Two pairs at once | Fakes |
+|---|---|---|---|---|---:|
+| **Trial** | Easy | 3 to 6 | 4th from heat 4 | Never | 1 |
+| **Trial** | Normal | 4 to 9 | 4th from heat 4, 5th from 7 | From heat 5 | 2 |
+| **Trial** | Hard | 6 to 13 | 4th from heat 3, 5th from 6 | From heat 4 | 4 |
+| **Trial** | Expert | 9 to 17 | 4th from heat 2, 5th from 5 | From heat 3 | 6 |
+
+Numbers in `src/lib/duel/attentionPlay/cupsHeats.ts`.
+
 ## Mode fit
 
 **Trial** · **Ranked** · Reserve  /  **Best fit** · Rooms  /  Parallel tracking and delayed TV reveals.

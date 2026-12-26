@@ -23,9 +23,9 @@ import type { PuzzleData } from "./types";
 
 export const NO_RUN_ZERO = 1;
 
-/** Stamps a new arcade-engine deal; with an older era pinned (checks) a game deals as it did. */
+/** Stamps a new arcade-engine deal; with an older era pinned (checks) a game deals as it did (Puzzles A and B changed no arcade game). */
 export function stampNoRun<T extends PuzzleData>(puzzle: T): T {
-  if (!usesArcadeClock(puzzle.type) || activeDealPins().length) return puzzle;
+  if (!usesArcadeClock(puzzle.type) || activeDealPins().some((pin) => pin !== "prePuzzlesA" && pin !== "prePuzzlesB")) return puzzle;
   return { ...puzzle, noRunZero: NO_RUN_ZERO };
 }
 
@@ -47,7 +47,7 @@ export function noRunGrade(graded: Graded): Graded {
     extra: {
       flagged: false,
       noRun: NO_RUN_ZERO,
-      // The Storm places on survival (roundRank.ts survivalRank): this one survived nothing.
+      // The Storm's places read the survival (roundRank.ts): this one survived nothing.
       ...(typeof graded.extra?.["stormRev"] === "number" ? { stormRev: graded.extra["stormRev"], survived: 0 } : {}),
       ...(reveal ? { reveal: { axis: { ...reveal.axis, value: 0 }, lines: ["no input → 0"], tiles: [], outcome: "time" } satisfies ArcadeRevealData } : {}),
     },

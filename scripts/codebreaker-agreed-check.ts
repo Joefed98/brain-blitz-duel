@@ -14,7 +14,10 @@ import { allCodebreakerCodes, checkCodebreakerMoves, codebreakerMarks, encodeCod
 import { CODEBREAKER_LEVELS } from "../src/lib/duel/codebreakerLevels";
 import { ORACLE_OPENING, buildOracleTree } from "../src/lib/duel/codebreakerOracle";
 import { CODEBREAKER_AGREED, CODEBREAKER_REV_AGREED, codebreakerCodesLeft } from "../src/lib/duel/agreed/codebreaker";
+import { pinPrePuzzlesB } from "../src/lib/duel/puzzlesB";
 import { FULL, LEVELS, deal, dealBasics, done, grade, ok, partsOf, publicHalf, roomSeeds } from "./logic-agreed-b-kit";
+
+pinPrePuzzlesB(true); // these rules are codebreakerRev 2's; the two free rows (3) are codebreaker-probes-check's
 
 type Row = { pegs: number[]; beads: number; rings: number };
 const SEEDS = { easy: 40, normal: 40, hard: 20, expert: 8 } as const;

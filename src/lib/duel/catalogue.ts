@@ -12,7 +12,7 @@
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { DOWNHILL3_TIME_MS, FIVEHANDS_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+import { CURLING8_TIME_MS, DOWNHILL4_TIME_MS, FIVEHANDS_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
 // A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
 import { gameTheme, type GameTheme } from "../fx/theme";
 
@@ -285,20 +285,39 @@ export function typeTimeLimitMs(type: PuzzleType): number {
  * (review docs/design/game-reviews/); clock-display-check deals each game and fails if this map drifts.
  */
 export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
-  numline: 90_000,
+  // "Game changes, Puzzles A" (26 Dec 2026, puzzlesA.ts): each game's shorter Normal clock.
+  numhunt: 45_000,
+  cups: 74_000,
+  numpyramid: 70_000,
+  numline: 70_000,
+  wordsearch: 90_000,
   gravity: 120_000,
   spotdiff: 60_000,
   // Matchmaker's play (pairPlay, 22 Dec 2026) deals Normal on a 96 s clock.
   pairmatch: 96_000,
   // Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026) deals every level on a 120 s clock.
   sudoku: 120_000,
-  // Spacewalk's crossRev 18 (the cargo run, 22 Dec 2026) deals every level on a 90 s run.
-  cross: 93_000,
+  // Spacewalk's crossRev 19 (the timetable, 26 Dec 2026) deals every level on a 75 s run (crossRev 18: 90 s, stored with it).
+  cross: 78_000,
   // Flightpath's live deal is a 60 s run and Ball Tracker's a 60 s round (24 Dec 2026, clock-display-check).
   bullseye: 63_000,
   balltrack: 60_000,
-  // Downhill's downhillRev 3 (the long mountain, 23 Dec 2026) deals every level on a 120 s run.
-  downhill: DOWNHILL3_TIME_MS,
+  // Pipeline's pipesRev 7 and Heave's pushRev 6 (26 Dec 2026, puzzlesB.ts), Normal's clocks.
+  pipes: 75_000,
+  push: 90_000,
+  // Codebreaker with two free rows (codebreakerRev 3) and Trail on its smaller grid (trailRev 2), both 26 Dec 2026.
+  codebreaker: 75_000,
+  trail: 75_000,
+  // Curl Champ's curlRev 8 (four stones, 26 Dec 2026) deals every level on the player's own 70 s.
+  curling: CURLING8_TIME_MS,
+  // Mahjong's mahjongRev 7 (two bridges, 26 Dec 2026) deals every level on a 75 s run.
+  mahjong: MAHJONG_TWO_TIME_MS,
+  // Downhill's downhillRev 4 (the clean run, 26 Dec 2026) deals every level on a 75 s run.
+  downhill: DOWNHILL4_TIME_MS,
+  // Home Run's homerunRev 10 (three innings, 26 Dec 2026) deals every level on an 80 s run.
+  homerun: HOMERUN10_TIME_MS,
+  // Rainbow Bridge's inkRev 20 (six anchor puzzles, 26 Dec 2026) deals every level on a 75 s run.
+  inkbridge: INKBRIDGE_ANCHORS_TIME_MS,
 };
 
 /** The clock a game is described with before it is dealt: today's dealt clock, else the definition's. */

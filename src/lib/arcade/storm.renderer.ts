@@ -27,8 +27,8 @@ import { finishPlaqueAge } from "./finishPlaque.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
-  stormGameFor, stormClear, stormLive, stormScore, stormStage, stormSurvived, stormThreatAt, stormWindowFrom, STORM_BOLT, STORM_CELL_R, STORM_CELLS,
-  STORM_CLOSE_EACH, STORM_DODGE_TICKS, STORM_GHOST_OUT, STORM_REV, STORM_REV_SURVIVAL, STORM_F_SPENT, STORM_H, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RISE_TICKS, STORM_RUN_TICKS,
+  stormGameFor, stormClear, stormLive, stormScore, stormStage, stormSurvived, stormThreatAt, stormThreeOf, stormWindowFrom, STORM_BOLT, STORM_CELL_R, stormCellsDealt,
+  STORM_CLOSE_EACH, STORM_DODGE_TICKS, STORM_GHOST_OUT, STORM_REV, STORM_REV_SURVIVAL, STORM_REV_THREE, STORM_THREE_STORMS, STORM_F_SPENT, STORM_H, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RISE_TICKS, STORM_RUN_TICKS,
   STORM_SPARK_R, STORM_TOP, STORM_W, STORM_WALL_TH, STORM_WALL_Y0, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, stormLaneBand, type StormState,
   type StormRev, type StormThreat,
 } from "./storm";
@@ -63,7 +63,7 @@ export const STORM_WIN_HOLD_MS = STORM_WIN_CARD_MS + STORM_CARD_READ_MS;
 export const STORM_LOSS_HOLD_MS = STORM_LOSS_CARD_MS + STORM_CARD_READ_MS;
 /** How long the stage holds an ended run's submit while its finish plays (display only). */
 export function stormEndHoldMs(s: StormState): number {
-  if (s.rev === STORM_REV_SURVIVAL) return s.ended === 1 ? STORM_FINISH_WIN_MS : s.ended === 2 ? STORM_FINISH_LOSS_MS : 0;
+  if (s.rev >= STORM_REV_SURVIVAL) return s.ended === 1 ? STORM_FINISH_WIN_MS : s.ended === 2 ? STORM_FINISH_LOSS_MS : 0;
   return s.ended === 1 ? STORM_WIN_HOLD_MS : s.ended === 2 ? STORM_LOSS_HOLD_MS : 0;
 }
 
@@ -125,7 +125,7 @@ export function stormWarmStep(tick: number): number {
 }
 /** The scene's key: the warmth step while the storm runs, then the finish (the scene repaints for each). */
 export function stormSceneKey(s: StormState): number {
-  if (s.rev === STORM_REV_SURVIVAL) return 0;
+  if (s.rev >= STORM_REV_SURVIVAL) return 0;
   return s.ended ? 100 + s.ended : stormWarmStep(s.tick);
 }
 
@@ -444,7 +444,7 @@ function drawFrontLobes(c: Ctx, warmStep: number, t: number, still: boolean): vo
  */
 export function stormScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: StormState): void {
   // stormRev 2: the signed look (storm2.renderer.ts). No state is a stage before its first frame: today's rounds.
-  if (!state || state.rev === STORM_REV_SURVIVAL) return storm2Scene(ctx, view);
+  if (!state || state.rev >= STORM_REV_SURVIVAL) return storm2Scene(ctx, view);
   const won = state?.ended === 1;
   const lost = state?.ended === 2;
   const step = (state ? stormWarmStep(state.tick) : 0) / 7;
@@ -1129,8 +1129,8 @@ function paintBanked(c: Ctx, bw: number, top: number, s: StormState, alpha: numb
   const x = (bw - cw) / 2;
   const rows: [string, string][] = [
     ["Survived", `${(Math.floor(stormSurvived(s) / 6) / 10).toFixed(1)} s`],
-    ["Gold cells", `${s.cells} / ${STORM_CELLS}`],
-    ...(s.rev === STORM_REV_SURVIVAL ? [] : ([["Close calls", String(s.closes)]] as [string, string][])),
+    ["Gold cells", `${s.cells} / ${stormCellsDealt(s.rev)}`],
+    ...(s.rev >= STORM_REV_SURVIVAL ? [] : ([["Close calls", String(s.closes)]] as [string, string][])),
     ["Hits", win && s.hits === 0 ? "0 · untouched" : String(s.hits)],
   ];
   const ch = 18 + 18 + 2 + 36 + 10 + rows.length * 37 + 6 + 10 + 48 + 16;
@@ -1329,7 +1329,7 @@ export function drawStormWatched(ctx: CanvasRenderingContext2D, s: StormState, s
 /** The whole frame. `watched`: another player's run being followed (its own spark is one of the rivals heard). */
 export function drawStorm(ctx: CanvasRenderingContext2D, s: StormState, size: CanvasSize, watched = false): void {
   // stormRev 2 is drawn in the signed look (storm2.renderer.ts); everything below is stormRev 1's.
-  if (s.rev === STORM_REV_SURVIVAL) return drawStorm2(ctx, s, size, watched);
+  if (s.rev >= STORM_REV_SURVIVAL) return drawStorm2(ctx, s, size, watched);
   const c = ctx;
   const still = reducedMotion();
   const low = arcadeReducedEffects();
@@ -1485,7 +1485,7 @@ export function drawStorm(ctx: CanvasRenderingContext2D, s: StormState, size: Ca
           c.stroke();
         }
         // stormRev 2: a dodge is shown and heard, and earns nothing.
-        label(c, s.rev === STORM_REV_SURVIVAL ? "DODGED" : `CLOSE +${STORM_CLOSE_EACH}`, p.x + (p.x > W - 80 ? -48 : p.x < 80 ? 48 : 0), Math.max(TOP + 20, p.y - 42 - rise), 17, CYAN);
+        label(c, s.rev >= STORM_REV_SURVIVAL ? "DODGED" : `CLOSE +${STORM_CLOSE_EACH}`, p.x + (p.x > W - 80 ? -48 : p.x < 80 ? 48 : 0), Math.max(TOP + 20, p.y - 42 - rise), 17, CYAN);
       } else if (p.k === 3) {
         if (pa < 20) {
           c.strokeStyle = `rgba(242,199,92,${(1 - pa / 20).toFixed(3)})`;
@@ -1791,6 +1791,9 @@ export function stormArtGame(level?: Level | null, rev: StormRev = STORM_REV): A
 /** The storm's five stages as the path and timeline colour them (pale gold to red). */
 export const STORM_STAGE_PATH = ["#FFF3CF", "#FFE08A", "#F9C25E", "#FA9B4E", "#FF6A4A"] as const;
 
+/** stormRev 3's three storms, in the same colours. */
+export const STORM_THREE_PATH = [STORM_STAGE_PATH[0], STORM_STAGE_PATH[2], STORM_STAGE_PATH[4]] as const;
+
 /** The run picture's colours (the legend in the reveal reads them from here, so the DOM never names a colour). */
 export const STORM_RUN_COLOURS = { path: STORM_STAGE_PATH[2], cell: GOLD, missed: "rgba(242,199,92,0.6)", hit: RED, close: CYAN, spark: GOLD_PALE } as const;
 
@@ -1804,7 +1807,7 @@ export interface StormRunPictureData {
   survived: number;
   stage: number;
   /** The replayed state's revision picks the picture's ground: stormRev 2's rounds are drawn on the field they were played on. */
-  state?: { rev: number };
+  state?: { rev: number; lived?: readonly number[] };
 }
 
 /** The arena the picture shows (the world below the HUD band), world px. */
@@ -1851,7 +1854,8 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
   c.beginPath();
   c.rect(0, TOP, W, H - TOP);
   c.clip();
-  const signed = d.state?.rev === STORM_REV_SURVIVAL;
+  const signed = (d.state?.rev ?? 1) >= STORM_REV_SURVIVAL;
+  const three = (d.state?.rev ?? 1) >= STORM_REV_THREE;
   if (signed) paintStormField(c);
   else {
     paintGroundStill(c, 0, W, H, d.outlasted ? 0.5 : 0.25);
@@ -1865,7 +1869,9 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
   for (let i = 1; i < d.path.length; i++) {
     const a = d.path[i - 1]!;
     const b = d.path[i]!;
-    c.strokeStyle = STORM_STAGE_PATH[stormStage(b.tick) - 1]!;
+    // stormRev 3: nothing joins where it was struck out of a storm to where it came back.
+    if (three && b.tick - a.tick > 60) continue;
+    c.strokeStyle = three ? STORM_THREE_PATH[stormThreeOf(b.tick)]! : STORM_STAGE_PATH[stormStage(b.tick) - 1]!;
     c.beginPath();
     c.moveTo(a.x, a.y);
     c.lineTo(b.x, b.y);
@@ -1950,33 +1956,36 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
 /** The timeline's height (CSS px). */
 export const STORM_TIMELINE_H = 46;
 
-/** The run's timeline: the 90 s in its five storm stages, with every gold cell, close call and hit on it. */
+/** The run's timeline: the 90 s in its five storm stages (stormRev 3: its three storms, each filled as far as it was lasted), with every gold cell, close call and hit on it. */
 export function drawStormTimeline(ctx: CanvasRenderingContext2D, d: StormRunPictureData, width: number): void {
   const c = ctx;
   const y0 = 20;
   const bh = 12;
   c.save();
   c.clearRect(0, 0, width, STORM_TIMELINE_H);
-  const stageW = width / 5;
+  const lived = d.state?.lived;
+  const stages = lived ? STORM_THREE_STORMS : 5;
+  const stageW = width / stages;
   let font = 11;
   c.font = `700 ${font}px ${FONT}`;
   while (font > 10 && c.measureText("STORM 5").width > stageW - 4) c.font = `700 ${--font}px ${FONT}`;
   c.textBaseline = "alphabetic";
   c.textAlign = "center";
   const secs = d.survived / 60;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < stages; i++) {
     const x = i * stageW;
-    const reached = i * 18 < secs;
-    c.fillStyle = STORM_STAGE_PATH[i]!;
+    const reached = (i * 90) / stages < secs || (lived?.[i] ?? 0) > 0;
+    c.fillStyle = lived ? STORM_THREE_PATH[i]! : STORM_STAGE_PATH[i]!;
     c.globalAlpha = reached ? 0.5 : 0.12;
     c.fillRect(x + 1, y0, stageW - 2, bh);
     c.globalAlpha = 1;
     c.fillStyle = reached ? "#D6DEEE" : "#6E7896";
     c.fillText(`STORM ${i + 1}`, x + stageW / 2, 12);
   }
-  const end = (Math.min(STORM_RUN_TICKS, d.survived) / STORM_RUN_TICKS) * width;
+  // The line runs as far as the spark lasted: once, or in each of the three storms.
+  const ends = lived ? lived.map((n, i) => (i + n / (STORM_RUN_TICKS / stages)) * stageW) : [(Math.min(STORM_RUN_TICKS, d.survived) / STORM_RUN_TICKS) * width];
   c.fillStyle = "rgba(255,255,255,0.85)";
-  c.fillRect(0, y0 + bh / 2 - 1.5, end, 3);
+  ends.forEach((end, i) => c.fillRect(i * stageW, y0 + bh / 2 - 1.5, end - i * stageW, 3));
   const tx = (tick: number) => clamp((tick / STORM_RUN_TICKS) * width, 4, width - 4);
   for (const cell of d.cellMarks) {
     c.save();
@@ -2002,7 +2011,10 @@ export function drawStormTimeline(ctx: CanvasRenderingContext2D, d: StormRunPict
     c.arc(tx(h.tick), y0 + bh + 9, 5, 0, TAU);
     c.fill();
   }
-  c.fillStyle = d.outlasted ? GOLD_PALE : RED;
-  c.fillRect(clamp(end - 2, 0, width - 4), y0 - 3, 4, bh + 6);
+  ends.forEach((end, i) => {
+    if (lived && !lived[i]) return;
+    c.fillStyle = (lived ? end >= (i + 1) * stageW : d.outlasted) ? GOLD_PALE : RED;
+    c.fillRect(clamp(end - 2, 0, width - 4), y0 - 3, 4, bh + 6);
+  });
   c.restore();
 }

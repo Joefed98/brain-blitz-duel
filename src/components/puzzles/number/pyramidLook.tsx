@@ -218,7 +218,7 @@ function goldAt(p: number, rows: number, r: number, c: number) {
 }
 
 /** One pyramid's bricks. */
-export function Bricks({ spot: s, side, bricks, picked, gold, clock }: { spot: PyramidSpot; side: Side; bricks: readonly BrickState[]; picked: number | null; gold: boolean; clock: FinishClock | null }) {
+export function Bricks({ spot: s, side, bricks, picked, gold, clock, ghost = null, join = false }: { spot: PyramidSpot; side: Side; bricks: readonly BrickState[]; picked: number | null; gold: boolean; clock: FinishClock | null; /** The stone held over a brick: shown in every cell it would stand in. */ ghost?: { value: number; cells: readonly number[] } | null; /** A linked stone's landing shows in both pyramids. */ join?: boolean }) {
   const win = clock?.outcome.result === "win";
   const loss = clock !== null && !win;
   const p = clock?.p ?? 0;
@@ -246,9 +246,11 @@ export function Bricks({ spot: s, side, bricks, picked, gold, clock }: { spot: P
               data-picked={picked === cell ? "" : undefined}
               data-lit={shine > 0 ? "" : undefined}
               data-long={b.value !== null && b.value >= 100 ? "" : undefined}
+              data-join={join && b.link >= 0 && b.value !== null && !golden ? "" : undefined}
               style={g ? { transform: g.transform } : undefined}
             >
               {b.value !== null ? <span>{b.value}</span> : null}
+              {ghost?.cells.includes(cell) ? <b className="nps-ghost">{ghost.value}</b> : null}
               {b.link >= 0 && b.from !== null && !golden ? <em data-np-source={b.from} aria-label={`Its stone comes from the ${b.from ? "lower" : "upper"} tray`} /> : null}
             </Stone>
           </div>

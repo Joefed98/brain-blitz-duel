@@ -1,0 +1,94 @@
+/* Downhill's gate flags over the play (downhillRev 4): the finish board's own little flags, one a gate, down the course's order. */
+.dh-tally {
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  right: 48px; /* the tilt icon's own corner */
+  display: flex;
+  justify-content: flex-start;
+  padding: 11px 0 0 10px;
+  pointer-events: none;
+}
+.dh-tally > span {
+  display: flex;
+  gap: 1px;
+  box-sizing: border-box;
+  max-width: 296px;
+  width: 100%;
+  height: 26px;
+  padding: 5px 8px 4px;
+  border-radius: 13px;
+  background: var(--jz-scrim);
+}
+/* Still to come: the pole, and its flag unlit. */
+.dh-tally i {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 17px;
+  --pole: #7f9cc4; /* design-lint-ignore: game art (gate flag to come) */
+  --flag: #40587f; /* design-lint-ignore: game art (gate flag to come) */
+  border-left: 1.4px solid var(--pole);
+}
+.dh-tally i::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9px;
+  background: var(--flag);
+}
+/* Clean: the flag lit in its gate's own colour. */
+.dh-tally i[data-gate="clean"] {
+  --pole: #c6f2ff; /* design-lint-ignore: game art (lit gate flag) */
+  --flag: #ff4560; /* design-lint-ignore: game art (lit red flag) */
+}
+.dh-tally i[data-gate="clean"]:nth-child(even) {
+  --flag: #46b4ff; /* design-lint-ignore: game art (lit blue flag) */
+}
+.dh-tally i[data-gate="clean"]::before {
+  animation: dh-tally-lit 220ms ease-out;
+}
+/* Lost (missed, or a pole touched): the flag blown off, and what is left of its pole. */
+.dh-tally i[data-gate="lost"] {
+  border-left-color: transparent;
+}
+.dh-tally i[data-gate="lost"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -1.4px;
+  width: 2px;
+  height: 6px;
+  background: #ffffff; /* design-lint-ignore: game art (broken pole) */
+}
+.dh-tally i[data-gate="lost"]::before {
+  background: #ffffff; /* design-lint-ignore: game art (the flag as it goes) */
+  opacity: 0;
+  animation: dh-tally-lost 620ms ease-in;
+}
+@keyframes dh-tally-lit {
+  from {
+    transform: scaleY(1.7);
+    background: #ffffff; /* design-lint-ignore: game art (a flag lighting) */
+  }
+}
+@keyframes dh-tally-lost {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  30% {
+    transform: scale(1.35);
+    opacity: 1;
+  }
+  to {
+    transform: translate(4px, 16px) rotate(50deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-tally i::before {
+    animation: none !important;
+  }
+}

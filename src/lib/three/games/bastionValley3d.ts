@@ -352,6 +352,7 @@ export class BastionValleyView implements ThreeView<ValleyState> {
   private readonly near = new Scene();
   private readonly nearCam = new PerspectiveCamera();
   private readonly gun = new Group();
+  private gunFlash!: PaintUniforms["uFlash"];
   private readonly gunPaint: Material[] = [];
   private env: Texture | null;
   private ratio = 1;
@@ -380,6 +381,7 @@ export class BastionValleyView implements ThreeView<ValleyState> {
     const gun = props.get("gun")!, q = painted((gun.material as MeshStandardMaterial).map, { paint: "#454d38", mark: 0, camouflage: false, gun: true }, lite); // design-lint-ignore: 3D game art (gun paint)
     const mesh = new Mesh(gun.geometry, q.material);
     mesh.castShadow = mesh.receiveShadow = true;
+    this.gunFlash = q.u.uFlash;
     this.gunPaint.push(q.material);
     this.gun.add(mesh);
     this.gun.matrixAutoUpdate = false;
@@ -548,6 +550,8 @@ export class BastionValleyView implements ThreeView<ValleyState> {
     this.gun.visible = list.gun !== null;
     if (list.gun) {
       const g = list.gun;
+      // Bounce the muzzle flash off the gun with the existing recoil envelope.
+      this.gunFlash.value = state.ended ? 0 : Math.min(0.85, g.recoil * 0.07);
       this.gun.matrix.copy(GUN_FRAME).multiply(new Matrix4().makeRotationZ(swingOf(g.off))).multiply(GUN_FRAME.clone().invert());
       // Its breech dial is the game's own.
       const k = PICTURE * g.k, x = g.x + sx - g.ux * g.recoil, y = g.y + sy - g.uy * g.recoil;

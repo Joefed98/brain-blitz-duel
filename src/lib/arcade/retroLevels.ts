@@ -232,6 +232,10 @@ export interface Breaker16Lv {
   paddle: number;
   /** The ball's start and top speed, per cent of Normal's. */
   speedPct: number;
+  /** brkRev 17 only: the ticks the paddle stands still to charge a return (absent: brkRev 16's 21), and the share of the
+   * wall's hits, per cent, that charged balls must take to fill their part. */
+  settle?: number;
+  ridePct?: number;
 }
 /** Every value Trial. */
 export const BREAKER16_LEVELS: Readonly<Record<Level, Breaker16Lv>> = {
@@ -239,6 +243,14 @@ export const BREAKER16_LEVELS: Readonly<Record<Level, Breaker16Lv>> = {
   normal: { rows: 9, reinforced: 14, heavy: 5, gold: 2, lanes: 1, low: 0, slideRows: 1, lives: 4, paddle: 88, speedPct: 100 },
   hard: { rows: 11, reinforced: 20, heavy: 8, gold: 3, lanes: 1, low: 0, slideRows: 2, lives: 3, paddle: 78, speedPct: 110 },
   expert: { rows: 13, reinforced: 26, heavy: 12, gold: 4, lanes: 0, low: 1, slideRows: 3, lives: 2, paddle: 70, speedPct: 120 },
+};
+/** Breaker's levels on brkRev 17 (26 Dec 2026; docs/arcade-standard/breaker.md "brkRev 17"): brkRev 16's walls, balls and
+ * paddles. The stand that charges a return is longer, and shorter where the ball comes down quicker. */
+export const BREAKER17_LEVELS: Readonly<Record<Level, Breaker16Lv & Required<Pick<Breaker16Lv, "settle" | "ridePct">>>> = {
+  easy: { ...BREAKER16_LEVELS.easy, settle: 36, ridePct: 50 },
+  normal: { ...BREAKER16_LEVELS.normal, settle: 36, ridePct: 50 },
+  hard: { ...BREAKER16_LEVELS.hard, settle: 28, ridePct: 45 },
+  expert: { ...BREAKER16_LEVELS.expert, settle: 22, ridePct: 40 },
 };
 /** Breaker's levels on brkRev 12 (stage 3 of the Retro overhaul, 16 Nov 2026): the rounds dealt before brkRev 13 replay
  * on this table exactly (breakerGameFor reads it for brkRev 12). */

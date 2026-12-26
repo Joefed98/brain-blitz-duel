@@ -17,11 +17,11 @@ const won = (list: readonly Win[], seed: number) => list.find((w) => w.seed === 
 
 const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
   hover: { field: "hoverRev", rev: 16, run: async (seed) => (await import("./hoverRace-oracle")).hoverRaceOracleRun(seed, "normal")?.raw },
-  breaker: { field: "brkRev", rev: 16, run: async (seed) => (await import("./breaker16-oracle")).breaker16Oracle(seed, "normal").raw },
+  breaker: { field: "brkRev", rev: 17, run: async (seed) => (await import("./breaker17-oracle")).breaker17Oracle(seed, "normal").raw },
   blockfall: { field: "blockfallRev", rev: 6, run: async (seed) => (await import("./blockzone6-oracle")).blockzone6OracleRun(seed, "normal").raw },
   rally: { field: "rallyRev", rev: 17, run: async (seed) => won((await import("./rally17-deal")).readWins().normal, seed) },
   wavefront: { field: "wavRev", rev: 19, run: async (seed) => won((await import("./wavefront19-deal")).readWins().normal, seed) },
-  cross: { field: "crossRev", rev: 18, run: async (seed) => won((await import("./cross18-deal")).readWins().normal, seed) },
+  cross: { field: "crossRev", rev: 19, run: async (seed) => won((await import("./cross19-deal")).readWins().normal, seed) },
   beat: {
     field: "beatRev",
     rev: 16,
@@ -63,7 +63,16 @@ const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
       return racingSubmission(seed, (await import("./racing-oracle")).oracleRun(seed, 6), 6);
     },
   },
-  curling: { field: "curlRev", rev: 6, run: (seed, puzzle) => sportsProof("curling", seed, puzzle) },
+  // curlRev 8 (four stones, 26 Dec 2026): its own proof player's run.
+  curling: {
+    field: "curlRev",
+    rev: 8,
+    run: async (seed, puzzle) => {
+      const [{ proof }, { phoneAnswer }] = await Promise.all([import("./arcade-b/curling"), import("./sports-gameplay/proof")]);
+      const events = proof.oracle("normal", seed);
+      return events ? phoneAnswer(proof, "normal", puzzle, events).raw : null;
+    },
+  },
   freekick: { field: "freekickRev", rev: 9, run: (seed, puzzle) => sportsProof("freekick", seed, puzzle) },
   bintoss: { field: "binRev", rev: 11, run: (seed, puzzle) => sportsProof("bintoss", seed, puzzle) },
 };

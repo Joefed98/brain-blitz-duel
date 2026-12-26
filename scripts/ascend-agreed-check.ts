@@ -19,6 +19,7 @@ import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
+import { pinPrePuzzlesA } from "../src/lib/duel/puzzlesA";
 import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import { ASCEND_SHUFFLE_GUARD_MS, ascendMoveMs, ascendShuffling, encodeNumberTaps, replayAscend, type NumberTap } from "../src/lib/duel/tapLog";
 import { speedLevelInstructions, speedLevelLine } from "../src/lib/levels/speedLevels";
@@ -36,6 +37,8 @@ const ok = (cond: boolean, label: string) => {
 const digest = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 16);
 const deal = (seed: number, level: Lv) => withSeededRandom(seed, () => generatePuzzle("numhunt", { bankSeed: seed, ...(level === "normal" ? {} : { level }) } as never)) as unknown as NumberHuntPuzzleData;
 
+// ascendRev 3 (26 Dec 2026, puzzles-a-check) deals now: this check stays on ascendRev 2.
+pinPrePuzzlesA(true);
 pinSpeedPreAgreed(true);
 for (const [level, seed, dealt, graded] of legacy.rows as [Lv, number, string, string][]) {
   const p = deal(seed, level);

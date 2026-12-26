@@ -1,4 +1,8 @@
 /**
+ * Mahjong Solitaire's mahjongRev 7 (26 Dec 2026, "Game changes, Arcade B"; docs/arcade-standard/mahjong.md): Pairs 144
+ * (6 for each of the 24) and Speed 56 (a clear only: full by 48 s at Normal, 0 at the 75 s buzzer). `entry` is that
+ * stamp's; `earlier` below keeps every proof of the stamps before.
+ *
  * Mahjong Solitaire on the arcade scoring standard (mahjongRev 1, Cards & Board, 30 Oct 2026;
  * docs/arcade-standard/mahjong.md): Pairs 150 (a straight line on the 36 pairs), No shuffles 20 (the same line, only
  * while no Shuffle has been used), Speed 30 (cleared only: full by 65 s, 0 at the buzzer); −5 a Shuffle. Total 200.
@@ -9,11 +13,15 @@
  * perfect(): the oracle (the deal's own backwards-build order, scripts/cards-board-oracles.ts) on room seeds 0–39,
  * each replayed through the server's replayMahjongRun and split into parts by mahjongStdParts (what the reveal reads).
  */
-import { MAHJONG_BRIDGE_SPEC, MAHJONG_TURTLE_SPEC, mahjongGame, mahjongGameFor, mahjongParts, mahjongStdParts, MAHJONG_CLEAN_MAX, MAHJONG_INPUT_SHUFFLE, MAHJONG_PAIRS, MAHJONG_OC_STD_SPEC, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_STD, MAHJONG_SHUFFLE_COST, MAHJONG_SPEED_FULL_TICKS, MAHJONG_SPEED_MAX, MAHJONG_STD_SPEC, type MahjongState } from "../../src/lib/arcade/mahjong"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): MAHJONG_OC_STD_SPEC, MAHJONG_REV_LEVELS and MAHJONG_REV_OC
+import { MAHJONG_BRIDGE_SPEC, mahjongBridgeGame, MAHJONG_REV_TWO, MAHJONG_TWO_PAIRS, MAHJONG_TWO_RULES, MAHJONG_TWO_SECONDS, MAHJONG_TWO_SPEC, MAHJONG_TURTLE_SPEC, mahjongGame, mahjongGameFor, mahjongParts, mahjongStdParts, MAHJONG_CLEAN_MAX, MAHJONG_INPUT_SHUFFLE, MAHJONG_PAIRS, MAHJONG_OC_STD_SPEC, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_STD, MAHJONG_SHUFFLE_COST, MAHJONG_SPEED_FULL_TICKS, MAHJONG_SPEED_MAX, MAHJONG_STD_SPEC, type MahjongState } from "../../src/lib/arcade/mahjong"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): MAHJONG_OC_STD_SPEC, MAHJONG_REV_LEVELS and MAHJONG_REV_OC
 import { LIVE_BANDS } from "../../src/lib/arcade/liveBands";
 import { replayMahjongRun } from "../../src/lib/duel/mahjong";
 import { withDealOptions } from "../../src/lib/duel/dealEra";
 import { PUZZLE_INSTRUCTIONS } from "../../src/lib/duel/instructions";
+import { gradeAnswer } from "../../src/lib/duel/gradeAnswer.server";
+import { MAHJONG_TWO_DEALS } from "../../src/lib/duel/mahjongTwoDeals.server";
+import { proof } from "../arcade-b/mahjong";
+import { phoneAnswer, proofRun } from "../sports-gameplay/proof";
 import { roomSeed } from "../arcade-skill-bands/games";
 import { encodeOracle, mahjongOracle } from "../cards-board-oracles";
 import type { StdEntry, StdRun } from "./entry";
@@ -25,7 +33,43 @@ const SEED = roomSeed(3);
 const LIVE = MAHJONG_REV_OC;
 const base = mahjongGameFor(LIVE).init(SEED); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
 
+const TWO_SEED = MAHJONG_TWO_DEALS.normal[3]!;
+const twoGame = mahjongBridgeGame("normal", MAHJONG_REV_TWO);
+const twoBase = twoGame.init(TWO_SEED);
+const twoScore = (taps: number) => {
+  const puzzle = proof.puzzle("normal", TWO_SEED);
+  return gradeAnswer(puzzle, phoneAnswer(proof, "normal", puzzle, proof.oracle("normal", TWO_SEED)!.slice(0, taps)).raw, 0).score;
+};
+
 export const entry: StdEntry = {
+  type: "mahjong",
+  field: "mahjongRev",
+  rev: MAHJONG_REV_TWO,
+  before: 6,
+  parts: MAHJONG_TWO_SPEC.parts,
+  spec: MAHJONG_TWO_SPEC,
+  liveSpec: true,
+  perfect: (): StdRun[] =>
+    MAHJONG_TWO_DEALS.normal.slice(0, 40).map((seed) => {
+      const r = proofRun(proof, "normal", seed);
+      return { label: `the clearing order on dealt seed ${seed}, through the server's grade`, score: r.flagged || !r.legal ? -1 : r.score, parts: record(r.state), partMaxes: maxes(r.state) };
+    }),
+  played: (): StdRun[] => [
+    { label: "one tile selected and nothing taken away", score: twoScore(1), want: 1 },
+    { label: "one pair taken away", score: twoScore(2), want: 6 },
+  ],
+  idle: (): StdRun[] => [{ label: `no input for the whole 75 s (dealt seed ${TWO_SEED})`, score: twoScore(0) }],
+  core: { fullAt: MAHJONG_TWO_PAIRS, at: (v: number): MahjongState => ({ ...twoBase, acted: 1, pairs: v }), parts: mahjongStdParts },
+  extra(ok) {
+    const speed = (tick: number) => mahjongParts({ ...twoBase, acted: 1, pairs: MAHJONG_TWO_PAIRS, clearedTick: tick }).speed;
+    ok(speed(MAHJONG_TWO_RULES.normal.speedFullS * 60) === 56 && speed(MAHJONG_TWO_SECONDS * 60) === 0, "mahjong rev 7: speed full by 48 s, 0 at the 75 s buzzer");
+    ok(mahjongParts({ ...twoBase, acted: 1, pairs: MAHJONG_TWO_PAIRS - 1 }).speed === 0, "mahjong rev 7: no speed without a clear");
+    const help = PUZZLE_INSTRUCTIONS.mahjong.score;
+    ok(help.includes("Total 200.") && MAHJONG_TWO_SPEC.parts.every((p) => help.includes(p.label) && help.includes(String(p.max))) && help.includes("48 s") && !help.includes("shuffles"), `mahjong rev 7: the help states every part and "Total 200.": ${help}`);
+  },
+};
+
+export const earlier: StdEntry = {
   type: "mahjong",
   field: "mahjongRev",
   rev: LIVE, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
@@ -76,10 +120,10 @@ export const entry: StdEntry = {
     }
     ok(mahjongGame.init(SEED).face.join() === base.face.join(), "mahjong: rev 2 deals rev 1's stack");
     // mahjongRev 6 (22 Dec 2026, docs/gameplay/games/mahjong.md): rooms deal keystones and bridges; the parts above are the stamps before, whose help the pin keeps.
-    const help6 = PUZZLE_INSTRUCTIONS.mahjong.score;
+    const help6 = withDealOptions({ pins: ["arcadePreB"] }, () => PUZZLE_INSTRUCTIONS.mahjong.score);
     ok(help6.includes("Total 200.") && MAHJONG_BRIDGE_SPEC.parts.every((p) => help6.includes(p.label) && help6.includes(String(p.max))) && help6.includes("65 s") && !help6.includes("shuffles"), `mahjong rev 6: the help states every part and "Total 200.": ${help6}`);
     const help = withDealOptions({ pins: ["mahjongPreBridges"] }, () => PUZZLE_INSTRUCTIONS.mahjong.score);
     ok(help.includes("Total 200.") && MAHJONG_STD_SPEC.parts.every((p) => help.includes(p.label) && help.includes(String(p.max))) && help.includes("65 s"), `mahjong: the help states every part and "Total 200.": ${help}`);
-    ok((LIVE_BANDS.mahjong as { std?: unknown }).std === MAHJONG_BRIDGE_SPEC && JSON.stringify(MAHJONG_TURTLE_SPEC.parts) === JSON.stringify(MAHJONG_OC_STD_SPEC.parts) && JSON.stringify(MAHJONG_OC_STD_SPEC.parts) === JSON.stringify(MAHJONG_STD_SPEC.parts), "mahjong: LIVE_BANDS carries rev 6's spec (Turtle keeps rev 4 and rev 2 parts)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+    ok((LIVE_BANDS.mahjong as { std?: unknown }).std === MAHJONG_TWO_SPEC && JSON.stringify(MAHJONG_TURTLE_SPEC.parts) === JSON.stringify(MAHJONG_OC_STD_SPEC.parts) && JSON.stringify(MAHJONG_OC_STD_SPEC.parts) === JSON.stringify(MAHJONG_STD_SPEC.parts), "mahjong: LIVE_BANDS carries rev 7's spec (Turtle keeps rev 4 and rev 2 parts)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   },
 };

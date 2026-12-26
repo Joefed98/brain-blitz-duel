@@ -183,7 +183,10 @@ export function fk10HeroPlaced(s: Readonly<Fk8State>): Placed {
       pose = mixPose(pose, scored ? FK10_ARMS : FK10_HEADS, ease((since - (scored ? 0 : 10)) / 16));
     }
   } else if (run >= 0) {
-    pose = mixPose(mixPose(READY, runPose(1.2 + run * 0.62, 14), ease(run / 3)), BACK, ease((run - 5) / 5));
+    // Load the knee early and start the downswing before release. A held
+    // flick keeps the boot behind the ball until the actual strike tick.
+    const load = mixPose(mixPose(READY, runPose(1.2 + run * 0.62, 14), ease(run / 3)), BACK, ease((run - 3) / 3));
+    pose = mixPose(load, HIT, 0.58 * ease((run - 6) / 3));
   } else {
     // Weight forward, arms loose: a slow breath.
     const b = Math.sin(s.tick / 26);

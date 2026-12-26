@@ -11,6 +11,9 @@
  *   par      every deal's exact fewest turns (breadth-first search over every position);
  *   hint     Easy: the picked ring shows which way its next useful turn goes.
  *
+ * These are each level's first train. From ringsRev 7 (26 Dec 2026) a round has one of its level's three or four
+ * (GEAR_TRAINS_ALL), all at the same par; Easy's other two have one pinion.
+ *
  * Any turn list that puts every jewel on its mark counts, so no level has a single answer: each deal's par is proved.
  */
 import type { GameLevels } from "../gameLevels";

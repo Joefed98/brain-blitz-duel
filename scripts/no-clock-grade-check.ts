@@ -20,7 +20,7 @@ import { NO_CLOCK_LIMIT_MS, NO_CLOCK_TYPES, noClockTime, offersNoClock } from ".
 import { gradeNoClock, noClockResult, withNoClockLimit } from "../src/lib/duel/noClock.server";
 import { BLOCKED_WORDS } from "../src/lib/duel/profanity.server";
 import { withSeededRandom } from "../src/lib/duel/random";
-import { gearDealOf, gearPar, gearSolved, gearTrain, gearTurn } from "../src/lib/duel/ringsGear";
+import { gearDealOf, gearPar, gearSolved, gearTrainOf, gearTurn } from "../src/lib/duel/ringsGear";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
@@ -100,7 +100,7 @@ for (const level of LEVELS) {
   const rings = withNoClockLimit(deal("rings", level, 7));
   const turns = (JSON.parse(noClockResult(rings, "", 1_000).extraJson ?? "{}") as { answerTurns?: string }).answerTurns ?? "";
   const ring = gearDealOf(rings)!;
-  const train = gearTrain(ring.level);
+  const train = gearTrainOf(ring); // ringsRev 7 (26 Dec 2026): the deal says which gears it holds; was gearTrain(ring.level)
   const steps = turns.split(",");
   const end = steps.reduce((pos, t) => gearTurn(train, pos, Number(t.slice(1)), t[0] === "l" ? -1 : 1), [...ring.start]);
   ok(gearSolved(end) && steps.length === gearPar(train, ring.start), `rings ${level}: the turns shown (${turns}) take every jewel home, in the fewest`);

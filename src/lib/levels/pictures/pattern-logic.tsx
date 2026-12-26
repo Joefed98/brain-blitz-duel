@@ -14,12 +14,15 @@ import { killerDealt } from "@/lib/duel/killerSudoku";
 import { KILLER_LEVELS } from "@/lib/duel/killerSudokuLevels";
 import type { JSX, ReactNode } from "react";
 import { gameLevelSettings } from "../gameLevels";
+import { prePuzzlesBPinned } from "@/lib/duel/puzzlesB";
+import { PIPES_AUTO_LEVELS } from "../pattern/pipes.levels";
 import type { Level } from "../levels";
 import { LIGHTUP_SIZE } from "@/lib/duel/lightUp";
 import { SHIKAKU_SIZE } from "@/lib/duel/shikaku";
 import { TENTS_SIZE } from "@/lib/duel/tents";
 import { TR_SIZE } from "@/lib/duel/trail";
 import { TRAIL_LEVELS } from "@/lib/duel/logicDec22/trailRules";
+import { TRAIL_TURNS_LEVELS } from "@/lib/duel/puzzlesB/trail";
 import { dealsAgreed } from "@/lib/duel/agreed/deals";
 import { FLOOD_AGREED } from "@/lib/duel/agreed/flood";
 import { LOOPLINE_AGREED } from "@/lib/duel/agreed/loopline";
@@ -39,6 +42,9 @@ export interface LeverPictureProps {
 type Picture = (props: LeverPictureProps) => JSX.Element;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
+
+/** Trail's dealt grid at a level (null: the rules before 22 Dec 2026). */
+const trailNow = (level: Level) => (!logicDec22Live() ? null : (prePuzzlesBPinned() ? TRAIL_LEVELS : TRAIL_TURNS_LEVELS)[level]);
 
 const INK = "var(--jz-text-2)";
 const DIM = "var(--jz-text-3)";
@@ -139,7 +145,8 @@ const dec22Low = (type: keyof typeof DEC22_LOWS, level: Level): number | null =>
 export const NORMAL_NUMBERS = {
   unblock: { cols: UNBLOCK_COLS, get cars() { return dec22Low("unblock", "normal") ?? 10; } },
   blockparty: { cols: 7, pieces: 9, pegs: 16 },
-  pipes: { cols: 7, rows: 7, scrambled: 0.8 },
+  // pipesRev 7 (26 Dec 2026): smaller boards at every level but Easy.
+  pipes: { get cols() { return prePuzzlesBPinned() ? 7 : PIPES_AUTO_LEVELS.normal.cols; }, get rows() { return prePuzzlesBPinned() ? 7 : PIPES_AUTO_LEVELS.normal.rows; }, scrambled: 0.8 },
   flow: { cols: 9, rows: 9, get pairs() { return dec22Low("flow", "normal") ?? 10; } },
   iceslide: { cols: SLIDE_COLS, rows: SLIDE_COLS, holes: 2 },
   push: { crates: 5 },
@@ -158,8 +165,8 @@ export const NORMAL_NUMBERS = {
   tents: { rows: 9, trees: 12 },
   shikaku: { rows: 11, get rects() { return dec22Low("shikaku", "normal") ?? 17; } },
   lightup: { rows: 10, walls: 20 },
-  // trailRev 1 (22 Dec 2026): fewer numbers, the rest found from the regions (logicDec22/trailRules.ts).
-  trail: { size: TR_SIZE, get givens() { return logicDec22Live() ? TRAIL_LEVELS.normal.givens : 10; } },
+  // Trail's crossing counts (trailRev 1, 22 Dec 2026), then its smaller grid (trailRev 2, 26 Dec 2026).
+  trail: { get size() { return trailNow("normal")?.size ?? TR_SIZE; }, get givens() { return trailNow("normal")?.givens ?? 10; } },
   fences: { size: FENCES_SIZE, get clues() { return dealsAgreed("fences") ? LOOPLINE_AGREED.levels.normal.minClues : 15; } },
   fillomino: { size: FILLOMINO_SIZE, get givens() { return dealsAgreed("fillomino") ? REGIONS_NUMBERS_FROM.normal : 16; } },
   bridges: { size: BRIDGES_SIZE, islands: 10 },
@@ -187,7 +194,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Pipeline: the tiles on the board. */
   pipes: (level) => {
-    const s = settingsOf("pipes", level);
+    const s = prePuzzlesBPinned() ? settingsOf("pipes", level) : PIPES_AUTO_LEVELS[level];
     const cols = s?.cols ?? N.pipes.cols;
     const rows = s?.rows ?? N.pipes.rows;
     return board(cols, rows, Math.round(cols * rows * (s?.scrambled ?? N.pipes.scrambled)), "ink", `${cols * rows} tiles`);
@@ -317,7 +324,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   /** Trail: the board and the numbers shown. */
   trail: (level) => {
     const s = settingsOf("trail", level);
-    const now = logicDec22Live() ? TRAIL_LEVELS[level] : null;
+    const now = trailNow(level);
     const n = now?.size ?? s?.size ?? N.trail.size;
     const givens = now?.givens ?? s?.givens ?? N.trail.givens;
     return board(n, n, givens, "gold", `1 to ${n * n}, ${givens} numbers shown`);

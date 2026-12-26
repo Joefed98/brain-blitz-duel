@@ -742,11 +742,18 @@ export function drawCupsTable(ctx: Ctx, g: CupsTable, ratio: number, art: TableA
   const shadow = (x: number, y: number, rise: number, s: number) => {
     const a = 1 - Math.min(1, rise) * 0.62;
     // The far shade falls away from the lamp, the near one lies under the lip.
-    ctx.fillStyle = `rgba(20,8,28,${(0.34 * a).toFixed(3)})`;
-    ell(ctx, x + (x - g.cx) * 0.055, y - 7 * s, g.cupW * 0.53 * s, g.cupW * 0.15 * s);
-    ctx.fill();
+    ctx.save();
+    ctx.translate(x + (x - g.cx) * 0.055, y - 5 * s);
+    ctx.scale(g.cupW * s, g.cupW * s * 0.32);
+    const penumbra = ctx.createRadialGradient(0, 0, 0.15, 0, 0, 0.68 + 0.12 * rise);
+    penumbra.addColorStop(0, "black");
+    penumbra.addColorStop(1, "transparent");
+    ctx.globalAlpha *= 0.56 * a;
+    ctx.fillStyle = penumbra;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
     if (rise < 0.98) {
-      ctx.fillStyle = `rgba(29,13,35,${(0.9 * (1 - Math.min(1, rise * 1.6))).toFixed(3)})`;
+      ctx.fillStyle = `rgba(29,13,35,${(0.65 * (1 - Math.min(1, rise * 1.6))).toFixed(3)})`;
       ell(ctx, x, y - 5.6 * s, g.cupW * 0.495 * s, g.cupW * 0.165 * s);
       ctx.fill();
     }

@@ -293,7 +293,7 @@ export function RoundIntro({
     return () => window.clearTimeout(timer);
   }, [puzzle]);
 
-  // Rainbow Bridge builds and proves its ten levels from the seed (cached; inkRev 13's take longest): built while the
+  // Rainbow Bridge's rounds up to inkRev 18 build and prove their ten levels from the seed (cached; inkRev 13's take longest): built while the
   // intro is up, the same way.
   useEffect(() => {
     if (puzzle?.type !== "inkbridge") return;

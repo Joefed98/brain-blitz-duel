@@ -28,12 +28,13 @@ import { numpyramidSection } from "./number-gameplay/numpyramid";
 import { targetSection } from "./number-gameplay/target";
 
 const SECTIONS: Readonly<Record<string, () => void | Promise<void>>> = {
-  numline: numlineSection,
+  // Ballpark and Integer Pyramid stay on the stamps of 22 Dec 2026 here: ballparkRev 3 and depthRev 5 are puzzles-a-check's.
+  numline: () => withDealOptions({ pins: ["prePuzzlesA"] }, numlineSection),
   target: targetSection,
   kakuro: kakuroSection,
   checkout: checkoutSection,
   balance: balanceSection,
-  numpyramid: numpyramidSection,
+  numpyramid: () => withDealOptions({ pins: ["prePuzzlesA"] }, numpyramidSection),
 };
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 /** --part=k/n: every n-th game from the k-th (CI's shards; the shared parts run in the first). */

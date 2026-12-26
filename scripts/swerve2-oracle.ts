@@ -6,13 +6,14 @@
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  SV_BLAST, SV_INPUT_LANCE, SV_V, SV_W_BLAST, SWERVE_REV_LANCE,
+  SV5, SV_BLAST, SV_INPUT_LANCE, SV_V, SV_W_BLAST, SWERVE_REV_AUTO, SWERVE_REV_LANCE, svLanceLine,
   SV_CHARGE, SV_HOLD_TO, SV_INPUT_STEER, SV_ROLE_TARGET, SV_RUN_TICKS, SV_W_BIG, SV_W_LANCE, SWERVE_REV_COMEBACK, svInit, svShipZ, svStep, swerveGame2, type SvLevel, type SvState,
 } from "../src/lib/arcade/swerve2";
 
 const P = 256;
 
 export function swerve2OracleRun(seed: number, level: SvLevel, rev: number = SWERVE_REV_COMEBACK): { events: ArcadeInputEvent[]; state: SvState; score: number } {
+  if (rev >= SWERVE_REV_AUTO) return swerve5OracleRun(seed, level);
   if (rev >= SWERVE_REV_LANCE) return swerve4OracleRun(seed, level);
   let s = svInit(seed, level, rev);
   const waves = s.setup.waves;
@@ -102,4 +103,38 @@ export function swerve4OracleRun(seed: number, level: SvLevel, until = SV_RUN_TI
     s = svStep(s, input);
   }
   return { events, state: s, score: swerveGame2(level, SWERVE_REV_LANCE).score(s) };
+}
+
+/**
+ * swerveRev 5's oracle: the gun fires by itself, so it only steers and presses the Lance. It flies the line (every near-miss
+ * rock beside it is a graze), and on a column with the charge full it presses once the iron is clear and the beam would cut
+ * enough to pay in full. Two inputs are at least SV_ORACLE_GAP ticks apart.
+ */
+export function swerve5OracleRun(seed: number, level: SvLevel, until = SV_RUN_TICKS): { events: ArcadeInputEvent[]; state: SvState; score: number } {
+  let s = svInit(seed, level, SWERVE_REV_AUTO);
+  const waves = s.setup.waves;
+  const events: ArcadeInputEvent[] = [];
+  let held = { a: 0, b: 0 };
+  let last = -99;
+  let wave = 0;
+  while (!s.ended && s.tick < until) {
+    const t = s.tick + 1;
+    const z = svShipZ(t);
+    while (wave + 1 < waves.length && z >= waves[wave]!.z + SV_HOLD_TO) wave++;
+    const w = waves[wave]!;
+    let input: ArcadeInputEvent | null = null;
+    if (t - last >= SV_ORACLE_GAP) {
+      const want = { a: w.x / P, b: w.y / P };
+      if (want.a !== held.a || want.b !== held.b) {
+        input = { t, k: SV_INPUT_STEER, a: want.a, b: want.b, c: 0, d: 0 };
+        held = want;
+      } else if (w.kind === SV_W_LANCE && s.charge >= SV_CHARGE && svLanceLine(s).length >= SV5.cutPays.length - 1) input = { t, k: SV_INPUT_LANCE, a: 0, b: 0, c: 0, d: 0 };
+    }
+    if (input) {
+      events.push(input);
+      last = t;
+    }
+    s = svStep(s, input);
+  }
+  return { events, state: s, score: swerveGame2(level, SWERVE_REV_AUTO).score(s) };
 }

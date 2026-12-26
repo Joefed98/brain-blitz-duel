@@ -65,6 +65,7 @@ import { NUMBER_STANDARD } from "../src/lib/duel/standard/number";
 import { BOMB_PLAY_LEVELS, BOMB_PLAY_STD } from "../src/lib/duel/attentionPlay/bombDefusal";
 import { PAIR_PLAY_LEVELS, PAIR_PLAY_STD } from "../src/lib/duel/attentionPlay/matchmaker";
 import { SPOT_PLAY_LEVELS, SPOT_PLAY_STD } from "../src/lib/duel/attentionPlay/doubleTake";
+import { ASCEND_ROW_CLOCKS } from "../src/lib/duel/ascendRows";
 import { CHAIN_V4_FULL_BY_S, COUNT_STD, ASCEND_AGREED, CHAIN_AGREED } from "../src/lib/duel/standard/attention";
 import { STD_LOOKOUT, STD_ROUNDABOUT } from "../src/lib/duel/standard/word";
 import { ROUNDABOUT_STAR_FULL_BY_S } from "../src/lib/duel/wordStar"; // Changed with Joe's approval, 26 Nov 2026
@@ -87,7 +88,7 @@ import { SLIDER_PLAY } from "../src/lib/duel/wordPlay/slider";
 import { INTERLOCK_PLAY } from "../src/lib/duel/wordPlay/interlock";
 import { LOOKOUT_PLAY } from "../src/lib/duel/wordPlay/lookout";
 import { ROUNDABOUT_PLAY } from "../src/lib/duel/wordPlay/roundabout";
-import { PIPES_VALVE_LEVELS } from "../src/lib/levels/pattern/pipes.levels";
+import { PIPES_AUTO_LEVELS } from "../src/lib/levels/pattern/pipes.levels";
 import { PUSH_PLATE_FULL_BY_S } from "../src/lib/levels/pattern/push.levels";
 import { FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, BLOCK_JOIN_STD, PIPES_VALVE_STD, PUSH_PLATE_STD, LASER_REV4_FULL_BY_S, PATTERN_STD } from "../src/lib/duel/standard/patternRules";
 import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
@@ -194,9 +195,9 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   laser: { speed: LASER_GLASS_STD.speed, fullByS: LASER_REV4_FULL_BY_S, bonus: 0 },
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt flowRev 3's full-speed time (30 s).
   flow: { speed: FLOW_LANES_STD.speed, fullByS: FLOW_REV3_FULL_BY_S, bonus: 0 },
-  pipes: { speed: PIPES_VALVE_STD.speed, fullByS: PIPES_VALVE_LEVELS.normal.fullByS, bonus: PIPES_VALVE_STD.turns },
+  pipes: { speed: PIPES_VALVE_STD.speed, fullByS: PIPES_AUTO_LEVELS.normal.fullByS, bonus: PIPES_VALVE_STD.turns }, // pipesRev 7 (26 Dec 2026)
   push: { speed: PUSH_PLATE_STD.speed, fullByS: PUSH_PLATE_FULL_BY_S, bonus: PUSH_PLATE_STD.moves },
-  numhunt: { speed: ASCEND_AGREED.speed, fullByS: ASCEND_AGREED.fullByS, bonus: ASCEND_AGREED.accuracy }, // ascendRev 2 (22 Dec 2026)
+  numhunt: { speed: ASCEND_AGREED.speed, fullByS: ASCEND_ROW_CLOCKS.normal.fullByS, bonus: ASCEND_AGREED.accuracy }, // ascendRev 3 (26 Dec 2026)
   // Changed with Joe's approval, 22 Nov 2026 (D3): the Chain deals chainDepthRev 4, speed full by 33 s.
   chain: { speed: CHAIN_AGREED.speed, fullByS: CHAIN_V4_FULL_BY_S, bonus: CHAIN_AGREED.accuracy }, // chainDepthRev 5 (22 Dec 2026)
   spotdiff: { speed: SPOT_PLAY_STD.speed, fullByS: SPOT_PLAY_LEVELS.normal.fullByS, bonus: SPOT_PLAY_STD.accuracy }, // spotRev 6 (attentionPlay/doubleTake.ts, 22 Dec 2026)
@@ -248,7 +249,7 @@ for (const c of PRACTICE_CHALLENGES) {
     check(Boolean(STANDARD_GAMES[c.type]), `${c.id}: graded on the puzzle scoring standard`);
     if (rule && g.kind === "bonus") check(g.max === rule.bonus && g.max > 0, `${c.id}: bonus ${g.max} is the rule's ${rule.bonus}`);
     // Changed with Joe's approval, 22 Nov 2026: a Hard or Expert goal of the D4 games quotes its level's own speed line (stamped on the deal).
-    const fullBy = (c.type === "pipes" && c.level !== "classic" ? PIPES_VALVE_LEVELS[c.level].fullByS : c.level !== "classic" && PL_LEVEL_SPEED_GAMES.includes(c.type) ? settingsFullByS(gameLevelSettings(c.type, c.level)) : null) ?? rule?.fullByS;
+    const fullBy = (c.type === "pipes" && c.level !== "classic" ? PIPES_AUTO_LEVELS[c.level].fullByS : c.level !== "classic" && PL_LEVEL_SPEED_GAMES.includes(c.type) ? settingsFullByS(gameLevelSettings(c.type, c.level)) : null) ?? rule?.fullByS;
     if (rule && g.kind === "speed") check(g.max === rule.speed && g.withinS === fullBy && c.text.includes(`${fullBy} s`), `${c.id}: speed ${g.max} within ${g.withinS} s is the rule's ${rule.speed} by ${fullBy} s`); // Changed with Joe's approval, 22 Nov 2026
     if (rule) check(rule.speed + rule.bonus <= 50, `${c.id}: speed and bonus both fit a finish's 50 (standardFinish never trims either)`);
   } else if (g.kind === "score") {

@@ -52,6 +52,7 @@ import { Button } from "@/design/components/Button";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
 import { ballparkLinesDealt } from "@/lib/duel/ballparkLines";
+import { ballparkNamesDealt, nameAt, nameText, nameValueText } from "@/lib/duel/ballparkNames";
 import { ballparkBands, ballparkWideDealt } from "@/lib/duel/numberRedesign";
 import { BallparkBox, BallparkRevealLine } from "@/components/puzzles/number/ballparkLook";
 import { puzzleRoundEnd, storedScoreOutcome } from "@/lib/roundEnd/types";
@@ -938,6 +939,8 @@ export interface NumlineRevealRow {
   bull: boolean;
   /** Within the full-accuracy distance. */
   close: boolean;
+  /** ballparkRev 3: a mark that was named, with the value picked for it. */
+  named?: { said: string } | undefined;
 }
 
 /**
@@ -956,8 +959,11 @@ export function numlineRevealLines(puzzle: NumlinePuzzleData, answer: string | n
     const rows = stage.items.map((item, i) => {
       const r = results[s * NUMLINE_ITEMS + i]!;
       const placement = placements[s * NUMLINE_ITEMS + i] ?? null;
+      const name = nameAt(stage, i);
       return {
-        item,
+        // ballparkRev 3: a mark that was named shows its value, and what was picked for it when that was wrong.
+        item: name ? nameValueText(stage, name) : item,
+        named: name ? { said: r.placement === null ? "" : nameText(stage.lo + (r.placement / NUMLINE_SCALE) * (stage.hi - stage.lo)) } : undefined,
         truth: r.truth,
         placement,
         error: r.error,
@@ -972,7 +978,8 @@ export function numlineRevealLines(puzzle: NumlinePuzzleData, answer: string | n
 }
 
 /** How far off a number was, in plain words. */
-export function numlineOffText(row: Pick<NumlineRevealRow, "placement" | "error" | "bull">): string {
+export function numlineOffText(row: Pick<NumlineRevealRow, "placement" | "error" | "bull"> & Partial<Pick<NumlineRevealRow, "named" | "close">>): string {
+  if (row.named) return row.placement === null ? "Not named" : row.close ? "Named" : `You said ${row.named.said}`;
   if (row.placement === null) return "Not placed";
   if (row.error === null) return "Placed";
   if (row.bull) return "Bullseye";
@@ -985,7 +992,7 @@ export function numlineOffText(row: Pick<NumlineRevealRow, "placement" | "error"
  */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "numline") return null;
-  return count(decodeNumline(answer).length, puzzle.stages.length * NUMLINE_ITEMS, "numbers", { verb: "Placed" });
+  return count(decodeNumline(answer).length, puzzle.stages.length * NUMLINE_ITEMS, ballparkNamesDealt(puzzle) ? "marks" : "numbers", { verb: ballparkNamesDealt(puzzle) ? "Made" : "Placed" });
 }
 
 /**
@@ -1026,7 +1033,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   }, [index]);
   if (puzzle.type !== "numline") return null;
   const all = lines.flatMap((l) => l.rows);
-  const placed = all.filter((r) => r.error !== null);
+  const placed = all.filter((r) => r.error !== null && !r.named);
   const avg = placed.length ? placed.reduce((sum, r) => sum + r.error!, 0) / placed.length : null;
   const worst = placed.reduce<NumlineRevealRow | null>((w, r) => (!w || r.error! > w.error! ? r : w), null);
   const bullseyes = (usesStandard(puzzle) || usesNumberDepth(puzzle)) && !ballparkLinesDealt(puzzle);

@@ -8,7 +8,7 @@ import { encodeMazeTrail } from "../src/lib/duel/depth/labyrinth";
 import { gateNextOpen, joinGateTimes, mazeGatesOf } from "../src/lib/duel/mazeGates";
 import { mazeKeyTour, mazeKeysOf } from "../src/lib/duel/mazeKeys";
 import { mazeColsOf } from "../src/lib/duel/maze";
-import { decodePushSolution, encodePushLog, pushShutters, walkPushSolution } from "../src/lib/duel/push";
+import { decodePushSolution, encodePushLog, pushShutters, pushStep, walkPushSolution } from "../src/lib/duel/push";
 import { withLongRound } from "../src/lib/duel/longRound";
 import { TIMELINE_MARK } from "../src/lib/duel/standard/timeline";
 import { encodeTileGrid, tileGridSize } from "../src/lib/duel/tileGrid";
@@ -48,6 +48,8 @@ export function noClockSolve(p: PuzzleData): string {
   }
   const answer = perfectAnswer(p);
   if (!answer) throw new Error(`no scripted solve for ${p.type}`);
+  // blueprintRev 3 (26 Dec 2026) keeps a match the moment it stands, so the solve is the last cube, not a Check after it.
+  if (p.type === "blueprint" && (p.blueprintRev ?? 0) >= 3) return answer.replace(/,c@\d+$/, "");
   return answer;
 }
 
@@ -146,8 +148,11 @@ export function wandered(p: PuzzleData, answer: string, moves: number): string {
     }
     case "wordslide":
       return `${many("r0+,r0-")},${body}`;
-    case "push":
-      return many(`${body[0]}Z`, "") + body;
+    case "push": {
+      // pushRev 6 (26 Dec 2026): an Undo takes back the last push, so a walking step is walked back instead.
+      const walks = (p.pushRev ?? 0) >= 6 && !p.crates.includes(pushStep(p.pusher, body[0] as "U" | "D" | "L" | "R") ?? -1);
+      return many(`${body[0]}${walks ? { U: "D", D: "U", L: "R", R: "L" }[body[0]!] : "Z"}`, "") + body;
+    }
     case "iceslide":
     case "gravity":
       return many(`${body[0]}X`, "") + body;

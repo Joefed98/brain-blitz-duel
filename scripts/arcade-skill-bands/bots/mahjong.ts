@@ -20,7 +20,7 @@ import {
   mahjongLayoutFor,
   MAHJONG_BUTTON_UNDO,
   MAHJONG_INPUT_BUTTON,
-  MAHJONG_REV_BRIDGES,
+  mahjongBridged,
   type MahjongState, type MahjongLayout,
 } from "../../../src/lib/arcade/mahjong";
 
@@ -81,7 +81,7 @@ export const bot: SkillBot = ({ game, seed, human }): BotResult => {
         const moves = mahjongMoves(s.face, layout);
         if (moves.length === 0) {
           nextAt = t + human.reactTicks() + human.thinkTicks(900);
-          queue = s.rev === MAHJONG_REV_BRIDGES ? Array.from({ length: 2 + 2 * ++stuck + human.int(0, 3) }, () => ({ k: MAHJONG_INPUT_BUTTON, a: MAHJONG_BUTTON_UNDO })) : [{ k: MAHJONG_INPUT_SHUFFLE, a: 0 }];
+          queue = mahjongBridged(s.rev) ? Array.from({ length: 2 + 2 * ++stuck + human.int(0, 3) }, () => ({ k: MAHJONG_INPUT_BUTTON, a: MAHJONG_BUTTON_UNDO })) : [{ k: MAHJONG_INPUT_SHUFFLE, a: 0 }];
           return null;
         }
         nextAt = t + human.thinkTicks(250 + (FIND_MS * 3) / (moves.length + 2));

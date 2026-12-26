@@ -210,6 +210,7 @@ import { CHECKOUT_NORMAL, CHECKOUT_REV_LEVELS, KAKURO_NORMAL, KAKURO_REV_LEVELS,
 import { randomBelow } from "./random";
 import { saltSeed } from "./seededRng";
 import { dealLogicDec22 } from "./logicDec22/deal.server";
+import { dealPuzzlesB } from "./puzzlesB.server";
 import { generateRummy } from "./rummy";
 import { NORMAL, stampLevel, type Level } from "@/lib/levels/levels";
 import { gameLevelSettings, resolveLevel } from "@/lib/levels/gameLevels";
@@ -339,6 +340,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, co
   },
   // The Logic games' agreed gameplay (22 Dec 2026, docs/gameplay, logicDec22/): each on its game's next stamp.
   { name: "logicDec22", deal: dealLogicDec22 },
+  // Puzzles B (26 Dec 2026, puzzlesB.ts; the roster review's changes): six Pattern and Logic games, one stamp up each.
+  { name: "puzzlesB", deal: dealPuzzlesB },
 ];
 
 /**

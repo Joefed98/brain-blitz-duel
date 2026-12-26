@@ -17,7 +17,8 @@ import type { PuzzleType } from "../types";
  */
 export const WORD_PLAY_STAMPS: Partial<Record<PuzzleType, { key: string; rev: number; from?: number }>> = {
   wordslide: { key: "wordSlideRev", rev: 8 },
-  wordsearch: { key: "wordSearchRev", rev: 8 },
+  // Lookout: 9 is 8 with the message beside the search (lookoutClues.ts); 8 is still dealt while a check pins prePuzzlesA.
+  wordsearch: { key: "wordSearchRev", rev: 9, from: 8 },
   letterwheel: { key: "wheelRev", rev: 7 },
   strikeout: { key: "strikeoutRev", rev: 10 },
   swapword: { key: "swapwordRev", rev: 9 },

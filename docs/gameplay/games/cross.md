@@ -40,6 +40,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Scoring
 
+**Changed, 26 Dec 2026 (crossRev 19, the timetable; for Joe's play test)** · A round is 75 seconds. Each bay opens twice, at times dealt with the round and shown from the first second on a strip in the bay. While a bay is open a safe bridge lies all the way to it. Deliveries pay 10 each (50), docking at open bays 13, 15, 17, 19 and 21 (85), each safe deck 3 (30), a damage-free delivery 3 (15) and completion speed 20. The figures below are crossRev 18's.
+
 **Agreed** · Once per journey, first deck 5, second with cargo 5, docking 20 and damage-free delivery 4. Across five journeys 170 plus 30 for full completion speed. No transfer or no-stop farming. Show delivery counts without route ghosts.
 
 ## At time or failure

@@ -203,8 +203,8 @@ export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: nu
     const c = see(v, 0, 0, v.far);
     const one = v.f / v.far;
     ctx.globalCompositeOperation = "lighter";
-    cvGlow(ctx, "255,236,190", c.x, c.y + 0.4 * one, (5 + 9 * burst) * one, 0.12 * lit + 0.95 * burst);
-    cvGlow(ctx, "255,255,246", c.x, c.y + 0.4 * one, (3.4 + 4.4 * burst) * one, 0.95 * burst);
+    cvGlow(ctx, "255,236,190", c.x, c.y + 0.4 * one, (5 + 6 * burst) * one, 0.12 * lit + 0.62 * burst);
+    cvGlow(ctx, "255,255,246", c.x, c.y + 0.4 * one, (3.4 + 2.8 * burst) * one, 1.15 * burst);
     ctx.globalCompositeOperation = "source-over";
     if (casting()) {
       // Over the 3D picture light covers instead of adding, so the opening itself is filled, softer at its rim.
@@ -212,7 +212,7 @@ export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: nu
       // The whole cave turns gold in it, most round the opening.
       const c = see(v, 0, 0, v.far);
       const wash = ctx.createRadialGradient(c.x, c.y, m.w * 0.4, c.x, c.y, H * 0.72);
-      wash.addColorStop(0, `rgba(255,226,150,${0.72 * burst + 0.05 * lit})`);
+      wash.addColorStop(0, `rgba(255,226,150,${0.52 * burst + 0.05 * lit})`);
       wash.addColorStop(0.45, `rgba(255,196,112,${0.3 * burst + 0.04 * lit})`);
       wash.addColorStop(1, `rgba(236,160,92,${0.13 * burst})`);
       ctx.fillStyle = wash;

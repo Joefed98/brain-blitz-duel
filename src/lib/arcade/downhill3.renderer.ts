@@ -6,7 +6,7 @@
  */
 import { artHash, reducedMotion } from "./art.renderer";
 import { camSpace, polyPath, project, projectPoly, screenOf, type Projected, type V3 } from "./chaseCam";
-import { downhillBeat, downhillGatePassed, downhillPoles, downhillSplitGates, DH_BEAT, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, type DownhillState } from "./downhill";
+import { downhillBeat, downhillGateLit, downhillPoles, downhillSplitGates, DH_BEAT, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, type DownhillState } from "./downhill";
 import { downhillSplitShown } from "./downhillBest";
 import { drawLand, drawPeaks } from "./downhill3Land.renderer";
 import { drawDaySkier } from "./downhill3Skier.renderer";
@@ -283,7 +283,7 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
       for (const x of X) {
         const p = at(x, z), t = at(x, z, 1.85);
         line(p, t, wide, ink);
-        if (!t || !(next || (taken && downhillGatePassed(s, i)))) continue;
+        if (!t || !(next || (taken && downhillGateLit(s, i)))) continue;
         const R = Math.max(2, foot.k * 0.11);
         ctx.fillStyle = taken ? "rgba(255,160,40,.3)" : "rgba(255,255,255,.45)"; // design-lint-ignore: game art (lamp)
         ctx.beginPath();

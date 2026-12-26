@@ -20,6 +20,7 @@ import { PIPES_VALVE_BANK } from "../src/lib/duel/pipesValveBank.server";
 import { readValveBoard } from "../src/lib/duel/pipesValve.server";
 import { decodePipesLog, encodePipesLog, runPipes, sealedPipes, type PipesEvent } from "../src/lib/duel/pipesValve";
 import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+import { pinPrePuzzlesB } from "../src/lib/duel/puzzlesB";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import type { PipesPuzzleData } from "../src/lib/duel/types";
 import { pacedLog, pipeShape, pipeTree, VALVE_LEVELS } from "./pipeline-valve-bank";
@@ -27,6 +28,7 @@ import { checker, is200, partsOf, practiceGrade, roomDeal, roomGrade } from "./p
 
 const c = checker("pipeline-valve-check");
 pinPrePatternDec22(false);
+pinPrePuzzlesB(true); // 26 Dec 2026: rooms deal pipesRev 7 (pipeline-auto-check proves it); this check stays on pipesRev 6.
 type Dealt = PipesPuzzleData & { solution: number[] };
 const deals = {} as Record<(typeof VALVE_LEVELS)[number], Dealt>;
 const END = 120_000;

@@ -26,7 +26,7 @@
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   downhillCheckpoint, downhillGameFor, downhillGatePassed, downhillPushGrade, downhillStep, DH_CHECKPOINT_INTERVAL, DH_GATES, DH_GOLD_R, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_POLE_R,
-  DH_PUSH, DH_SKIER_R, DH_TUCK, DOWNHILL_LEVELS, DOWNHILL_REV, type DownhillState,
+  DH_PUSH, DH_SKIER_R, DH_TUCK, DOWNHILL_LEVELS, DOWNHILL_REV_V3, type DownhillState,
 } from "../src/lib/arcade/downhill";
 import { encodeDownhillRun, replayDownhillRun } from "../src/lib/duel/downhill";
 import type { Level } from "../src/lib/levels/levels";
@@ -202,23 +202,36 @@ export const ORACLE_MOVES: readonly OracleMoves[] = [
 ];
 
 /** The oracle's log on `seed` (it plans every `every` ticks on what the camera has shown). */
-export function downhillOracleEvents(seed: number, level?: Level | null, every = 2, moves: OracleMoves = ORACLE_MOVES[0]!, rev = 1, skip: (gate: number) => boolean = () => false): { events: ArcadeInputEvent[]; state: DownhillState } {
+export function downhillOracleEvents(seed: number, level?: Level | null, every = 2, moves: OracleMoves = ORACLE_MOVES[0]!, rev = 1, skip: (gate: number) => boolean = () => false): { events: ArcadeInputEvent[]; state: DownhillState; at: (next: number) => DownhillState } {
   const game = downhillGameFor(level, rev);
   let s = game.init(seed);
   // `skip`: gates left out on purpose (the shortcut test, downhillRev 2).
   const skipping = s.plan.gates.some((_, i) => skip(i));
   const objs = downhillObjectives(s).filter((o) => o.kind !== "gate" || !skip(o.index));
-  const line: LineOpts = rev >= DOWNHILL_REV && skipping ? { ...ORACLE_LINE, free: skip } : ORACLE_LINE;
+  const line: LineOpts = rev >= DOWNHILL_REV_V3 && skipping ? { ...ORACLE_LINE, free: skip } : ORACLE_LINE;
   const memory = new Set<number>();
   const events: ArcadeInputEvent[] = [];
+  /** The run as each gate came next (`at(n)`: the moment n gates were behind him). */
+  const behind: DownhillState[] = [];
   let plan = { lean: 0, tuck: false, push: true };
   while (!game.isOver(s)) {
+    behind[s.next] ??= s;
     if (s.tick % every === 0) plan = downhillPlan(s, cameraSeen(s, objs, memory), line, [4, 10, 20], 170, moves.tuck, moves.push);
     const act = downhillActFor(s, plan.lean, plan.tuck || (s.tuck === 1 && plan.lean === s.lean), plan.push);
     const ev = act ? recordInput(events, { t: s.tick + 1, k: act.k, a: act.a, b: 0, c: 0, d: 0 }, game.inputRanges) : null;
     s = game.step(s, ev);
   }
-  return { events, state: s };
+  return { events, state: s, at: (next) => behind[next] ?? s };
+}
+
+/** The `count` gates that stand furthest off the line between their neighbours for the hill between them: the ones a shortcut would cut. */
+export function downhillSharpestGates(state: DownhillState, count: number): number[] {
+  const g = state.plan.gates;
+  const off = (i: number) => {
+    const a = g[i - 1]!, b = g[i]!, c = g[i + 1]!;
+    return Math.abs(b.x - (a.x + ((c.x - a.x) * (b.y - a.y)) / (c.y - a.y))) / (c.y - a.y);
+  };
+  return Array.from({ length: g.length - 4 }, (_, i) => i + 3).sort((a, b) => off(b) - off(a)).slice(0, count);
 }
 
 /**

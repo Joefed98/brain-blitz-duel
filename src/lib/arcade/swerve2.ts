@@ -42,11 +42,18 @@ export const SWERVE_REV_FIELD = 3;
  * rock sizes, levels and near-miss bands. Rev 2 and 3 rounds keep their field, rules and targets.
  */
 export const SWERVE_REV_LANCE = 4;
+/**
+ * swerveRev 5 (26 Dec 2026, docs/gameplay/games/swerve.md): the gun fires by itself, straight ahead, so the second thumb has
+ * one button, the Lance. A beam pays for what it cuts at once (SV5.cutPays), touching a rock empties the charge, and the
+ * points sit on near misses and the Lance. The gun eats the Lance's columns a rock at a time (six rocks now), so the beam is
+ * best spent as soon as the iron is clear. The steer event's third value (rev 4's Fire) is read by nothing.
+ */
+export const SWERVE_REV_AUTO = 5;
 /** The newest stamp, the one rooms and practice deal. */
-export const SWERVE_REV_LATEST = SWERVE_REV_LANCE;
+export const SWERVE_REV_LATEST = SWERVE_REV_AUTO;
 
-/** The stamp a round plays on: 2, 3 or 4. */
-export const svRevOf = (rev: number): number => (rev >= SWERVE_REV_LANCE ? SWERVE_REV_LANCE : rev >= SWERVE_REV_FIELD ? SWERVE_REV_FIELD : SWERVE_REV_COMEBACK);
+/** The stamp a round plays on: 2, 3, 4 or 5. */
+export const svRevOf = (rev: number): number => (rev >= SWERVE_REV_AUTO ? SWERVE_REV_AUTO : rev >= SWERVE_REV_LANCE ? SWERVE_REV_LANCE : rev >= SWERVE_REV_FIELD ? SWERVE_REV_FIELD : SWERVE_REV_COMEBACK);
 
 /** A stamp's field: rock radii (u) and decoys a wave by level. */
 export interface SvField {
@@ -224,6 +231,31 @@ export const SV4 = {
   lanceFull: 24,
 } as const;
 
+/** swerveRev 5's values, in one place; the rest is SV4's. Changing one is a new stamp. */
+export const SV5 = {
+  /** The gun's reach (u): inside what is drawn (1440 u), so a far column still stands when the ship lines up on it. */
+  gunReach: 1200,
+  /** The near-miss rocks of a wave before the storm (one on rev 4): one either side of the way through. */
+  nearPair: 2,
+  /** Every Lance column's rocks and spacing (u). Easy has no iron in front to keep the gun off, so its columns are longer. */
+  column: { easy: 9, normal: 6, hard: 6, expert: 6 },
+  columnStep: { easy: 40, normal: 60, hard: 60, expert: 60 },
+  /** What one beam pays by the rocks it cuts (the last for that many or more). */
+  cutPays: [0, 1, 3, 6, 10] as readonly number[],
+  /** The parts, and the targets that pay them in full. */
+  shardsMax: 80,
+  shardsFull: 100,
+  nearMax: 50,
+  nearFull: 50,
+  lanceMax: 50,
+  shieldsMax: 20,
+} as const;
+
+/** What a beam that cuts `n` rocks pays (swerveRev 5). */
+export const svCutPays = (n: number): number => SV5.cutPays[Math.max(0, Math.min(SV5.cutPays.length - 1, n))]!;
+/** The gun's reach on a stamp (u). */
+export const svGunReach = (rev: number): number => (rev >= SWERVE_REV_AUTO ? SV5.gunReach : SV_RANGE);
+
 /** The storm's waves, in order from its first: near-miss rocks (how many), an orange rock, a Lance column. */
 export const SV4_STORM: readonly { kind: number; near: number }[] = [
   { kind: 0, near: 2 }, { kind: 3, near: 0 }, { kind: 0, near: 3 }, { kind: 2, near: 0 },
@@ -298,6 +330,9 @@ export function svSetup(seed: number, level: SvLevel, rev: number = SWERVE_REV_C
   const L = SV_LEVELS[level];
   const F = svField(rev);
   const v4 = rev >= SWERVE_REV_LANCE;
+  const v5 = rev >= SWERVE_REV_AUTO;
+  // swerveRev 5's near-miss rocks are iron on Easy too: the gun never stops, and a teal one would be shot before the pass.
+  const ironNear = L.ironNear || v5;
   const s = seed >>> 0;
   const waves: SvWave[] = [];
   let wx = draw(s, 0, 1, 2 * SV_LINE_X + 1) - SV_LINE_X;
@@ -320,16 +355,17 @@ export function svSetup(seed: number, level: SvLevel, rev: number = SWERVE_REV_C
   for (let i = 0; i < SV_WAVES; i++) {
     const w = waves[i]!;
     if (w.kind === SV_W_NEAR) {
-      const r = L.ironNear ? F.iron : F.small;
+      const r = ironNear ? F.iron : F.small;
       const [dx, dy] = DIRS[draw(s, i, 10, 8)]!;
       const d = touch(r) * 2 + L.band; // twice the distance to the middle of the band
-      add({ z: w.z + SV_NEAR_AT, kind: L.ironNear ? SV_IRON : SV_SMALL, r, x: w.x + Math.floor((dx * d * P) / 512), y: w.y + Math.floor((dy * d * P) / 512), role: SV_ROLE_NEAR, wave: i });
+      add({ z: w.z + SV_NEAR_AT, kind: ironNear ? SV_IRON : SV_SMALL, r, x: w.x + Math.floor((dx * d * P) / 512), y: w.y + Math.floor((dy * d * P) / 512), role: SV_ROLE_NEAR, wave: i });
       // The storm's near-miss rocks come two and three to a wave: the second opposite the first, the third a quarter round.
-      if (w.last) {
-        const more = SV4_STORM[(i - SV4_STORM_WAVE) % SV4_STORM.length]!.near;
+      // On swerveRev 5 every one of them is at least a pair to thread, so the Lance charges sooner than the columns come.
+      if (w.last || v5) {
+        const more = w.last ? SV4_STORM[(i - SV4_STORM_WAVE) % SV4_STORM.length]!.near : SV5.nearPair;
         for (let k = 1; k < more; k++) {
           const [ex, ey] = k === 1 ? [-dx, -dy] : [-dy, dx];
-          add({ z: w.z + SV_NEAR_AT + k * 120, kind: L.ironNear ? SV_IRON : SV_SMALL, r, x: w.x + Math.floor((ex * d * P) / 512), y: w.y + Math.floor((ey * d * P) / 512), role: SV_ROLE_NEAR, wave: i });
+          add({ z: w.z + SV_NEAR_AT + k * 120, kind: ironNear ? SV_IRON : SV_SMALL, r, x: w.x + Math.floor((ex * d * P) / 512), y: w.y + Math.floor((ey * d * P) / 512), role: SV_ROLE_NEAR, wave: i });
         }
       }
     } else if (w.kind === SV_W_BIG) {
@@ -348,6 +384,8 @@ export function svSetup(seed: number, level: SvLevel, rev: number = SWERVE_REV_C
         const side = k % 2 ? 1 : -1;
         add({ z: z + 72, kind: SV_SMALL, r: F.small, x: w.x + side * SV4.ring * P, y: w.y, vx: -side * SV4.ringDriftV * P, vy: 0, role: SV_ROLE_RING, wave: i });
       }
+    } else if (v5) {
+      for (let k = 0; k < SV5.column[level]; k++) add({ z: w.z + k * SV5.columnStep[level], kind: SV_SMALL, r: F.small, x: w.x, y: w.y, role: SV_ROLE_COLUMN, wave: i });
     } else if (w.last) {
       for (let k = 0; k < SV4.column; k++) add({ z: w.z + k * SV4.columnStep, kind: SV_SMALL, r: F.small, x: w.x, y: w.y, role: SV_ROLE_COLUMN, wave: i });
     } else {
@@ -475,6 +513,9 @@ export interface SvState {
   blasts?: number;
   blastBreaks?: number;
   lastBlast?: SvMark | null;
+  /** swerveRev 5: what the beams have paid (SV5.cutPays), and how many cut enough to pay in full. */
+  cutPoints?: number;
+  fullCuts?: number;
   /** 1 out of the field with a shield left (a win), 2 the shields gone. */
   ended: number;
   endedTick: number;
@@ -522,6 +563,7 @@ export function svInit(seed: number, level: SvLevel = "normal", rev: number = SW
     ended: 0,
     endedTick: 0,
     ...(rev >= SWERVE_REV_LANCE ? { blasts: 0, blastBreaks: 0, lastBlast: null } : {}),
+    ...(rev >= SWERVE_REV_AUTO ? { cutPoints: 0, fullCuts: 0 } : {}),
   };
 }
 
@@ -643,6 +685,24 @@ function lance4(s: Mut): void {
   s.lances += 1;
   s.charge = 0;
   s.lastLance = { tick: s.tick, x: s.x, y: s.y, z0: z, z1, breaks };
+  if (s.rev >= SWERVE_REV_AUTO) {
+    s.cutPoints = (s.cutPoints ?? 0) + svCutPays(breaks);
+    if (breaks >= SV5.cutPays.length - 1) s.fullCuts = (s.fullCuts ?? 0) + 1;
+  }
+}
+
+/** The rocks a beam fired on this tick would cut, nearest first (display only: the look lights them while the Lance is charged). */
+export function svLanceLine(s: SvState): SvRock[] {
+  const z = svShipZ(s.tick);
+  const out: SvRock[] = [];
+  for (const { rock } of liveBetween(s, z, z + SV_LANCE_RANGE)) {
+    const at = svRockAt(rock, s.tick);
+    const reach = (rock.r + SV_LANCE_R) * P;
+    if (d2(at.x, at.y, s.x, s.y) >= reach * reach) continue;
+    if (rock.kind === SV_IRON) break;
+    if (rock.kind !== SV_BLAST) out.push(rock);
+  }
+  return out;
 }
 
 function shoot(s: Mut): void {
@@ -673,7 +733,7 @@ function shoot(s: Mut): void {
   if (SV_LEVELS[svLevelName(s)].lock) {
     let best = -1;
     let bestRock: SvRock | null = null;
-    for (const { rock } of liveBetween(s, z, z + SV_RANGE)) {
+    for (const { rock } of liveBetween(s, z, z + svGunReach(s.rev))) {
       if (rock.kind === SV_IRON) continue;
       const at = svRockAt(rock, s.tick);
       const dd = d2(at.x, at.y, s.x, s.y);
@@ -692,6 +752,7 @@ function shoot(s: Mut): void {
 function moveBolts(s: Mut): void {
   if (!s.bolts.length) return;
   const kept: SvBolt[] = [];
+  const range = svGunReach(s.rev);
   for (const b of s.bolts) {
     const z = b.z + SV_BOLT_V;
     let done = false;
@@ -704,7 +765,7 @@ function moveBolts(s: Mut): void {
       done = true;
       break;
     }
-    if (!done && z - b.z0 < SV_RANGE) kept.push({ ...b, z });
+    if (!done && z - b.z0 < range) kept.push({ ...b, z });
   }
   s.bolts = kept;
 }
@@ -719,6 +780,8 @@ function pass(s: Mut, rock: SvRock, extra: boolean): void {
     markGone(s, rock, extra);
     s.shields -= 1;
     s.hits += 1;
+    // swerveRev 5: what the ring held goes with the shield.
+    if (s.rev >= SWERVE_REV_AUTO) s.charge = 0;
     s.lastHit = { tick: s.tick, x: at.x, y: at.y, z: rock.z, r: rock.r };
   } else if (dd <= band * band) {
     s.near += 1;
@@ -734,7 +797,8 @@ export function svStep(state: SvState, input: ArcadeInputEvent | null): SvState 
     s.acted = 1;
     s.tx = clampInt(input.a, -SV_BOX_X, SV_BOX_X);
     s.ty = clampInt(input.b, -SV_BOX_Y, SV_BOX_Y);
-    s.fire = input.c ? 1 : 0;
+    // swerveRev 5 has no Fire: a log that still holds the old value changes nothing.
+    s.fire = input.c && s.rev < SWERVE_REV_AUTO ? 1 : 0;
   }
   const step = SV_STEER * P;
   s.x += clampInt(s.tx * P - s.x, -step, step);
@@ -744,7 +808,7 @@ export function svStep(state: SvState, input: ArcadeInputEvent | null): SvState 
     if (s.charge >= SV_CHARGE) lance4(s);
   }
   if (s.cool > 0) s.cool -= 1;
-  if (s.fire && s.cool === 0) {
+  if ((s.fire || s.rev >= SWERVE_REV_AUTO) && s.cool === 0) {
     shoot(s);
     s.cool = SV_FIRE_EVERY;
   }
@@ -808,16 +872,39 @@ export const SV_STD_SPEC_V4: StdSpec = {
   ],
 };
 
-/** A round's spec: rev 4's, or the comeback's for rev 2 and 3. */
-export const svStdSpec = (rev: number): StdSpec => (rev >= SWERVE_REV_LANCE ? SV_STD_SPEC_V4 : SV_STD_SPEC);
+/** swerveRev 5's parts: the gun's shards and the shields are worth less, near misses and the Lance more. */
+export const SV_STD_SPEC_V5: StdSpec = {
+  field: "swerveRev",
+  rev: SWERVE_REV_AUTO,
+  parts: [
+    { key: "core", label: "Shards", max: SV5.shardsMax, of: SV5.shardsFull, item: "shard", how: `fly through the shards broken rocks spill, all of it at ${SV5.shardsFull}` },
+    { key: "near", label: "Near misses", max: SV5.nearMax, of: SV5.nearFull, item: "near miss", how: `${SV5.nearMax / SV5.nearFull} for each rock passed close without touching` },
+    { key: "lance", label: "Lance breaks", max: SV5.lanceMax, of: SV5.lanceMax / SV5.cutPays[4]!, item: "full beam", how: `a beam pays ${SV5.cutPays[1]} for one teal rock a Lance breaks, ${SV5.cutPays[2]} for two, ${SV5.cutPays[3]} for three and ${SV5.cutPays[4]} for four or more` },
+    { key: "untouched", label: "Untouched", max: SV5.shieldsMax, of: SV_SHIELDS, item: "shield", how: "for the shields still up when you fly out of the field, all of it with three" },
+  ],
+};
 
-export const SV_BAND_CURVE = bandCurve([0, SV4.shardsFull], [0, SV_SHARDS_MAX]);
+/** The shards that fill the Shards part on a stamp. */
+export const svShardsFull = (rev: number): number => (rev >= SWERVE_REV_AUTO ? SV5.shardsFull : rev >= SWERVE_REV_LANCE ? SV4.shardsFull : SV_SHARDS_FULL);
+
+/** A round's spec: rev 5's, rev 4's, or the comeback's for rev 2 and 3. */
+export const svStdSpec = (rev: number): StdSpec => (rev >= SWERVE_REV_AUTO ? SV_STD_SPEC_V5 : rev >= SWERVE_REV_LANCE ? SV_STD_SPEC_V4 : SV_STD_SPEC);
+
+export const SV_BAND_CURVE = bandCurve([0, SV5.shardsFull], [0, SV5.shardsMax]);
 
 /** Shields counted for Untouched: only once out of the field (a run in progress has not kept them yet). */
 export const svShieldsKept = (s: Pick<SvState, "ended" | "shields">): number => (s.ended === 1 ? s.shields : 0);
 
 export function svStdParts(state: SvState): StdPart[] {
   const kept = svShieldsKept(state);
+  if (state.rev >= SWERVE_REV_AUTO) {
+    return [
+      stdPart(SV_STD_SPEC_V5, "core", stdLine(SV5.shardsMax, state.shards, SV5.shardsFull), `${state.shards} shard${state.shards === 1 ? "" : "s"}`),
+      stdPart(SV_STD_SPEC_V5, "near", stdLine(SV5.nearMax, state.near, SV5.nearFull), `${state.near} near miss${state.near === 1 ? "" : "es"}`),
+      stdPart(SV_STD_SPEC_V5, "lance", Math.min(SV5.lanceMax, state.cutPoints ?? 0), `${state.lanceBreaks} Lance break${state.lanceBreaks === 1 ? "" : "s"} in ${state.lances} beam${state.lances === 1 ? "" : "s"}`),
+      stdPart(SV_STD_SPEC_V5, "untouched", stdLine(SV5.shieldsMax, kept, SV_SHIELDS), `${kept} shield${kept === 1 ? "" : "s"} kept`),
+    ];
+  }
   if (state.rev >= SWERVE_REV_LANCE) {
     return [
       stdPart(SV_STD_SPEC_V4, "core", stdLine(SV_SHARDS_MAX, state.shards, SV4.shardsFull), `${state.shards} shard${state.shards === 1 ? "" : "s"}`),
@@ -852,7 +939,7 @@ export interface SvCheckpoint {
 }
 
 export function svCheckpointInts(s: SvState): number[] {
-  return [s.tick, s.x, s.y, s.tx, s.ty, s.fire, s.cool, s.next, s.shards, s.near, s.charge, s.lanceBreaks, s.hits, s.bolts.length, s.clouds.length, s.extra.length];
+  return [s.tick, s.x, s.y, s.tx, s.ty, s.fire, s.cool, s.next, s.shards, s.near, s.charge, s.lanceBreaks, s.hits, s.bolts.length, s.clouds.length, s.extra.length, ...(s.rev >= SWERVE_REV_AUTO ? [s.cutPoints ?? 0] : [])];
 }
 
 export function svCheckpoint(s: SvState): SvCheckpoint {
@@ -861,7 +948,7 @@ export function svCheckpoint(s: SvState): SvCheckpoint {
 
 const games = new Map<string, ArcadeGame<SvState, ArcadeInputEvent | null>>();
 
-/** Swerve's comeback game at a level (the deal's; rounds without one are Normal) and stamp (2 unless the round says 3 or 4). */
+/** Swerve's comeback game at a level (the deal's; rounds without one are Normal) and stamp (2 unless the round says 3, 4 or 5). */
 export function swerveGame2(level: SvLevel = "normal", rev: number = SWERVE_REV_COMEBACK): ArcadeGame<SvState, ArcadeInputEvent | null> {
   const r = svRevOf(rev);
   const key = `${level}:${r}`;
