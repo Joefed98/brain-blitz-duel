@@ -12,6 +12,7 @@
  * and never sends a score.
  */
 
+import { timeDigits } from "./longRound";
 import { codebreakerLevelOf, type CodebreakerLevel } from "./codebreakerLevels";
 
 export const CODEBREAKER_REV = 1;
@@ -143,11 +144,11 @@ export function decodeCodebreakerLog(answer: string, p: Pick<CodebreakerPuzzleDa
   const note = (why: string) => {
     diag.first ??= why;
   };
-  const re = new RegExp(`^([0-${CODEBREAKER_MAX_COLOURS - 1}]{${p.pegs}})@(\\d{1,7})$`);
+  const re = new RegExp(`^([0-${CODEBREAKER_MAX_COLOURS - 1}]{${p.pegs}})@(\\d{1,8})$`);
   for (const raw of body.split(",")) {
     diag.received++;
     const m = re.exec(raw);
-    if (!m) {
+    if (!m || m[2]!.length > timeDigits()) {
       diag.dropped++;
       note(`unreadable try "${raw.slice(0, 16)}"`);
       continue;

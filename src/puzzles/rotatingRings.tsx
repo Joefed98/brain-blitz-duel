@@ -20,6 +20,7 @@ import {
   RINGS_TIME_MS,
   type RingsPuzzleData,
 } from "@/lib/duel/types";
+import { lastMoment } from "@/lib/duel/longRound";
 import { useSolveMoment } from "@/lib/fx/patternFx";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
@@ -175,7 +176,7 @@ function LegacyStage({
 
   useEffect(() => {
     if (!data || locked || submitted.current) return;
-    if (now < phaseStartedAt + RINGS_TIME_MS - 400) return;
+    if (now < phaseStartedAt + lastMoment(RINGS_TIME_MS) - 400) return;
     submitted.current = true;
     onSubmit(encodeRingTaps(taps));
   }, [now, phaseStartedAt, locked, data, taps, onSubmit]);
@@ -269,7 +270,7 @@ function LegacyStage({
 
 function Reveal(props: PuzzleRevealProps) {
   const deal = gearDealOf(props.puzzle.type === "rings" ? props.puzzle : null);
-  if (deal && usesPatternDec22(props.puzzle, "rings")) return <TurntableReveal deal={deal} answer={props.myAnswer ?? ""} />;
+  if (deal && usesPatternDec22(props.puzzle, "rings")) return <TurntableReveal deal={deal} answer={props.myAnswer ?? ""} turns={props.myExtra?.["answerTurns"]} />;
   if (deal) return <RingsGearReveal deal={deal} answer={props.myAnswer ?? ""} />;
   return <LegacyReveal {...props} />;
 }

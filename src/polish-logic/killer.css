@@ -112,6 +112,13 @@
 .killer-tray:not([data-scene]) .killer-cell:is([data-tone="wrong"], [data-clash]) .killer-digit {
   color: var(--k-wrong);
 }
+/* The answer on the board of a no-clock round (signed 25 Dec 2026): what the player hadn't got, in grey on pale squares. */
+:is(#killer-sudoku, html) .killer-tray:not([data-scene]) .killer-board.killer-board > .killer-cell.killer-cell[data-tone="answer"] {
+  background: linear-gradient(#e6ebf6, #e6ebf6); /* design-lint-ignore: game art */
+}
+.killer-tray:not([data-scene]) .killer-cell[data-tone="answer"] .killer-digit {
+  color: #7785aa; /* design-lint-ignore: game art (the signed #7D8BAF is just under 3:1 on its square, the least for digits this size) */
+}
 .killer-pop {
   animation: killer-pop 220ms ease-out 1 backwards;
 }

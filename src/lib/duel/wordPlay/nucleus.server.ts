@@ -1,4 +1,5 @@
 /** Nucleus `wordsmithRev 8`: the deal, the live check and the grade, server only (rules in nucleus.ts). */
+import { roomFor } from "../longRound";
 import type { Level } from "@/lib/levels/levels";
 import { isEverydayWord, wordsFrom } from "../dictionary.server";
 import type { Graded } from "../resultShape";
@@ -48,7 +49,7 @@ export function dealNucleusPlay(level: Level, seed: number | undefined): Wordsmi
 /** The words of an answer the ring really accepts, played in order up to the target. */
 function replay(p: WordsmithPuzzleData, answer: string) {
   const seen: string[] = [];
-  for (const raw of answer.slice(0, 3_000).split(",")) {
+  for (const raw of answer.slice(0, roomFor(3_000)).split(",")) {
     const v = checkWordsmithWord(p.letters, raw, seen, undefined, wordsmithMinLength(p));
     // A word the ring can't pay for is no find: it may still be made after the refill.
     if (v.valid && nucleusPrice(p, runNucleus(p, seen).state, v.word).uses !== null) seen.push(v.word);

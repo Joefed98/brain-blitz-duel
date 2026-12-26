@@ -634,6 +634,14 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   submitAnswer,
   practiceGenerateFn,
   practiceGradeFn,
+  // Practice with no clock (25 Dec 2026, scripts/screens/no-clock.ts): the deal and its end from window.__harnessNoClock.
+  practiceNoClockDealFn: async () => {
+    const deal = (window as unknown as { __harnessNoClock?: { puzzle?: unknown } }).__harnessNoClock?.puzzle;
+    if (!deal) throw new Error("harness: no no-clock deal");
+    return { puzzle: deal, sealed: "sealed" };
+  },
+  practiceNoClockStartFn: async () => ({ start: "start" }),
+  practiceNoClockEndFn: async () => (window as unknown as { __harnessNoClock?: { end?: unknown } }).__harnessNoClock?.end,
   // The account's practice progress, ONE lookup (stage 10 PR 10.3, 4 Dec 2026: two keys of this name stood here and
   // the later, Profile's, was the one served, so window.__harnessProgress never reached the page): the Games session's
   // window.__harnessProgress (14 Nov 2026: the catalogue and a game's page), else Profile's window.__harnessProfile

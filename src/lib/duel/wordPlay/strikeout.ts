@@ -9,6 +9,7 @@
  *   in any of them is a hit; a miss in all of them costs one strike;
  * - every wrong letter, wrong Solve or shared miss also costs 2 of the 20 accuracy points.
  */
+import { roomFor } from "../longRound";
 import type { Level } from "@/lib/levels/levels";
 import type { PuzzleInstructions } from "../instructions";
 import type { SoView } from "../strikeout";
@@ -46,7 +47,7 @@ export const strikeToken = (a: StrikeAction): string => (a.kind === "share" ? `*
 export const encodeStrikes = (actions: readonly StrikeAction[]): string => actions.map(strikeToken).join(",");
 export function decodeStrikes(answer: string): StrikeAction[] {
   const out: StrikeAction[] = [];
-  for (const raw of String(answer ?? "").split(",").slice(0, MAX_ACTIONS)) {
+  for (const raw of String(answer ?? "").split(",").slice(0, roomFor(MAX_ACTIONS))) {
     const t = raw.trim().toUpperCase();
     if (/^\*[A-Z]$/.test(t)) out.push({ kind: "share", letter: t[1]! });
     else if (/^[0-4][A-Z]$/.test(t)) out.push({ kind: "guess", word: Number(t[0]), letter: t[1]! });
