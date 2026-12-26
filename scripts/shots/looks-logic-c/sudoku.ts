@@ -38,7 +38,7 @@ const fill = (b: { givens: readonly number[] }, want: readonly number[], pick: n
         for (const [c, v] of list) { await step(() => cell(c).click()); await step(() => key(v).click()); }
         if (sel !== null) await step(() => cell(sel).click());
         if (notes.length) {
-          await step(() => document.querySelector<HTMLElement>(".look-actions .look-btn")!.click());
+          await step(() => document.querySelector<HTMLElement>(".lc-actions .lc-btn")!.click());
           for (const v of notes) await step(() => key(v).click());
         }
       })();

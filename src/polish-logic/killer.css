@@ -22,7 +22,7 @@
 [data-frame="puzzle"]:has([data-look="sudoku"][data-look-end="win"]) .look-count {
   opacity: 0;
 }
-.look-stage[data-look="sudoku"] .look-actions:has([data-sudoku-check]) {
+.look-stage[data-look="sudoku"] .lc-actions:has([data-sudoku-check]) {
   --look-actions-gap: 12px;
 }
 
@@ -480,7 +480,7 @@
   background: linear-gradient(180deg, transparent, rgb(8 14 32 / 0.56) 10%, rgb(6 12 32 / 0.7)); /* design-lint-ignore: game art (the light going) */
   animation: killer-in 900ms ease-out 1 backwards;
 }
-.look-stage[data-look="sudoku"][data-look-end="loss"] .look-actions .look-btn {
+.look-stage[data-look="sudoku"][data-look-end="loss"] .lc-actions .lc-btn {
   filter: brightness(0.52) saturate(0.95) hue-rotate(-28deg);
 }
 

@@ -186,7 +186,8 @@ const SITES: [string, string, string][] = [
   ["N176", "src/components/duel/TimerBar.tsx", 'playCueSlot("moment.arcade.runOver")'],
   ["N176", "src/routes/practice.tsx", "runOver={runMs !== null && arcadeEndedEarly(runMs)}"],
   ["N176", "src/routes/duel.$code.tsx", "runOver={runMs !== null && arcadeEndedEarly(runMs)}"],
-  ["N176", "src/components/async/AsyncRun.tsx", "runOver={runMs !== null && arcadeEndedEarly(runMs)}"],
+  // Changed 25 Dec 2026 (Joe's standing rule): the async run's length is called playMs there; before: runMs.
+  ["N176", "src/components/async/AsyncRun.tsx", "runOver={playMs !== null && arcadeEndedEarly(playMs)}"],
   ["N003", "src/lib/feel/overcharge.ts", 'playCueSlot("moment.overcharge.doubled")'],
   ["N015", "src/components/duel/AnswerReveal.tsx", 'playCueSlot("moment.reveal.reopened")'],
   ["N015", "src/components/duel/AnswerReveal.tsx", '!heroRunAllowed && cueHasFile("moment.reveal.reopened")'],

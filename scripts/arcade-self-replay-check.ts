@@ -1934,7 +1934,12 @@ const ENTRY_COST: Record<number, number> = {
   // Changed with Joe's approval, 27 Nov 2026 (D6): D6's sixteen entries (fivehands/v4 … minigolf/v4), measured locally at
   // their run counts (40; ink/d6-expert its 10) on the tree merged with main after #485.
   338: 0.2, 339: 12.1, 340: 0.5, 341: 0.2, 342: 0.0, 343: 0.1, 344: 0.1, 345: 0.2, 346: 0.1, 347: 0.6,
-  348: 0.2, 349: 0.3, 350: 0.3, 351: 13.6, 352: 40.0, 353: 0.5,
+  348: 0.2, 349: 0.3, 350: 0.3, 351: 13.6, 352: 40.0, 353: 0.5,  // Changed 24 Dec 2026 (the looks check repair): every entry over 1.5 s added since, measured at 40 runs with two other parts
+  // running, so eight parts balance (~150-200 s each beside two others; the quarters had grown past 300 s). Costs only group the parts.
+  156: 1.8, 157: 4.1, 164: 1.9, 218: 2.2, 226: 1.7, 250: 2.1, 263: 1.6, 362: 2.3, 365: 39.9, 377: 4.0, 380: 2.2, 381: 2.1,
+  401: 1.7, 403: 4.1, 422: 17.1, 423: 28.6, 434: 42.8, 435: 71.8, 440: 2.4, 485: 2.2, 488: 6.9, 489: 15.9, 490: 12.0,
+  531: 10.8, 532: 2.8, 533: 4.2, 543: 2.9, 544: 14.0, 545: 27.9, 547: 3.7, 550: 2.7, 551: 3.0, 555: 4.8, 556: 2.6,
+  557: 7.5, 558: 4.9, 587: 8.8, 588: 2.0, 589: 1.6, 599: 8.2, 600: 1.6, 603: 2.5, 604: 4.3, 608: 17.4, 615: 2.6, 627: 1.7,
 };
 
 /** Entry indexes of group k of n (1-based): costliest first onto the lightest group, ties by index. */

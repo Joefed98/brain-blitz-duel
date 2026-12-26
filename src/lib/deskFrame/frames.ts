@@ -114,6 +114,7 @@ const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [390 / 660, "reactor"],
   [390 / 656, "homerun"],
   [390 / 610, "goldrush touchdown"],
+  [390 / 682, "freekick"],
   [360 / 680, "clayshoot"],
   [360 / 640, "landing"],
   [344 / 646, "bubble"],
@@ -130,7 +131,6 @@ const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [440 / 808, "tilt"],
   // With the row of buttons under the world, or a board that fills its column.
   [0.5, "inkbridge"],
-  [0.51, "freekick"],
   // Apex's world is held to 340 × 634 on a computer (desktopModes.ts) and scaled up to the board's box, evenly.
   [340 / 634, "racing"],
   // Interlock's tall board, as signed.

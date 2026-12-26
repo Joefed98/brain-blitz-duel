@@ -5197,7 +5197,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `slipstream.missDive` | effects | `slipstream.missDive` | 183 |
 | `slipstream.cover` | effects | `slipstream.cover` | 476 |
 | `slipstream.bell` | effects | `slipstream.bell` | 1045 |
-| `slipstream.wind` | effects | `slipstream.wind` | 1411 |
+| `slipstream.wind` | effects | `slipstream.wind` | 1319 |
 | `slipstream.finish` | effects | `slipstream.finish` | 1357 |
 | `slipstream.win` | effects | `slipstream.win` | 1995 |
 | `slipstream.loss` | effects | `slipstream.loss` | 1995 |

@@ -103,13 +103,14 @@ const ROOMS: ThemeScreen[] = [
 const failures: string[] = [];
 let judged = 0;
 
-async function open(browser: Browser, origin: string, screen: ThemeScreen, viewport: ThemeViewport, banners = false, touch = false, plainArena = false) {
+async function open(browser: Browser, origin: string, screen: ThemeScreen, viewport: ThemeViewport, banners = false, touch = false, plainArena = false, flat = false) {
   return openThemeScreen(browser, origin, screen, viewport, async (context) => {
     // The dev server's modules fill the default 250 entries before the framed screen's pictures are asked for.
     await context.addInitScript(() => performance.setResourceTimingBufferSize(5000));
     if (banners) await context.addInitScript((b) => ((window as unknown as { __DUELZ_BANNERS__: unknown }).__DUELZ_BANNERS__ = b), BANNERS);
     if (touch) await context.addInitScript(() => undefined);
     // The plain arena, which a round still has with the board turned, in a very short window, or while a game waits for its frame.
+    if (flat) await context.addInitScript(() => ((window as unknown as { __DUELZ_3D__: string[] }).__DUELZ_3D__ = []));
     if (plainArena) await context.addInitScript(() => ((window as unknown as { __DUELZ_DESK_FRAME__: boolean }).__DUELZ_DESK_FRAME__ = false));
   }).then(async (opened) => {
     if (touch) {
@@ -244,7 +245,9 @@ function probe() {
       let softwareVault = false;
       // Changed for the comebacks (#767, 18 Dec 2026): Turntable's and Ball Tracker's 3D canvases (rg-3d, bt-3d) are three.js canvases like
       // the Safe vault's, drawn by the host at SOFTWARE_RATIO (0.7, src/lib/three/host.ts) of the ratio on a software renderer.
-      if (c.matches("canvas.sc-canvas, canvas.rg-3d, canvas.bt-3d")) {
+      // Changed 25 Dec 2026 (Joe's standing rule): so are the arcade stages' (data-three-view, data-arena-3d), in 3D for everyone since
+      // 24 December; before: only those three.
+      if (c.matches("canvas.sc-canvas, canvas.rg-3d, canvas.bt-3d, canvas[data-three-view], canvas[data-arena-3d]")) {
         const gl = c.getContext("webgl2");
         if (gl) {
           const info = gl.getExtension("WEBGL_debug_renderer_info");
@@ -253,7 +256,9 @@ function probe() {
             && (window as unknown as { __DUELZ_3D_FULL__?: boolean }).__DUELZ_3D_FULL__ !== true;
         }
       }
-      return { w: c.width, h: c.height, cssW: c.offsetWidth, cssH: c.offsetHeight, softwareVault };
+      // The stage's own scale (Bomb Defusal draws its whole look at scale(k)): the canvas is that much sharper, to stay crisp on screen.
+      const scale = Number(/scale\(([\d.]+)\)/.exec(c.closest<HTMLElement>(".bomb-look-in")?.style.transform ?? "")?.[1] ?? 1);
+      return { w: c.width, h: c.height, cssW: c.offsetWidth, cssH: c.offsetHeight, softwareVault, scale, pixelArt: getComputedStyle(c).imageRendering === "pixelated", idleFx: c.matches(".bomb-fx") };
     }) : [],
     controls,
   };
@@ -378,15 +383,15 @@ function judgeFrame(m: Probe, type: PuzzleType, at: DeskGeometry, problems: stri
   if (m.panel && m.panel.code !== "SAFE") problems.push(`room code "${m.panel.code}"`);
 }
 
-function judgeGame(m: Probe, type: PuzzleType, problems: string[]) {
+function judgeGame(m: Probe, type: PuzzleType, problems: string[], want: string = DESKTOP_MODES[type].mode) {
   // The framed game screen (24 Dec 2026): a game that is turned on takes it in every window its side boards fit.
   const spec = deskFrameOf(type);
-  const at = spec ? deskGeometry(m.innerW, m.innerH, spec.ratio) : null;
+  // A turned board keeps the plain arena, so it must not be framed (Cue Ball's flat table, 25 Dec 2026).
+  const at = spec && want !== "rotate" ? deskGeometry(m.innerW, m.innerH, spec.ratio) : null;
   if (Boolean(at) !== Boolean(m.framed)) problems.push(m.framed ? "framed, where it should not be" : "not on the framed game screen");
   if (at && m.framed) judgeFrame(m, type, at, problems);
   else judgeShell(m, false, problems);
   if (m.banners) problems.push("a banner slot on a round");
-  const want = DESKTOP_MODES[type].mode;
   if (m.mode !== want) problems.push(`desktop mode ${m.mode}, want ${want}`);
   if (m.scrollX > 0 || m.scrollY > 0) problems.push(`the page scrolls (${m.scrollX}, ${m.scrollY})`);
   // The centre: between the rail and the panel, or the framed board's own box.
@@ -399,7 +404,17 @@ function judgeGame(m: Probe, type: PuzzleType, problems: string[]) {
     const ratio = Math.min(2, m.dpr);
     for (const c of m.canvases) {
       if (c.cssW < 2) continue;
-      const expected = c.softwareVault ? ratio * 0.7 : ratio;
+      // Changed 25 Dec 2026 (Joe's standing rule), two signed looks; before: the next lines for them too. Bomb Defusal's finish layer holds no
+      // pixels until the finish; Touchdown's key pictures are pixel art, drawn at their art's size and enlarged evenly.
+      if (c.idleFx) {
+        if (c.w !== 0) problems.push(`the finish's layer holds ${c.w}px while the game is live`);
+        continue;
+      }
+      if (c.pixelArt) {
+        if (!c.w || !c.h || Math.abs(c.cssW / c.w - c.cssH / c.h) > 0.05) problems.push(`a pixel picture of ${c.w}×${c.h} stretched to ${c.cssW}×${c.cssH}`);
+        continue;
+      }
+      const expected = (c.softwareVault ? ratio * 0.7 : ratio) * c.scale;
       if (Math.abs(c.w - c.cssW * expected) > 2) problems.push(`canvas ${c.w}px wide for ${c.cssW}px CSS at pixel ratio ${expected}`);
       if (c.softwareVault && Math.abs(c.h - c.cssH * expected) > 2)
         problems.push(`vault canvas ${c.h}px high for ${c.cssH}px CSS at pixel ratio ${expected}`);
@@ -520,19 +535,23 @@ try {
     ...GAMES.map((t) => [t, DESKTOP[0]!] as [PuzzleType, ThemeViewport]),
     ...(PART_K === 1 ? SAMPLE.flatMap((t) => DESKTOP.slice(1).map((v) => [t, v] as [PuzzleType, ThemeViewport])) : []),
   ];
-  for (const [type, viewport] of cases) {
+  // Changed 25 Dec 2026 (Joe's standing rule): Cue Ball's 3D view stands upright (poolRev 9), its flat table is still turned. Each is judged:
+  // the flat table at every size as before, and the 3D view upright; before: only the turned table.
+  const runs = cases.flatMap(([type, viewport]) => (type === "pool" ? [{ type, viewport, flat: true }, { type, viewport, flat: false }] : [{ type, viewport, flat: false }]));
+  for (const { type, viewport, flat } of runs) {
     const screen = { ...roomRound(type, true), waitMs: 2500 };
-    const { context, page } = await open(browser, server.origin, screen, viewport);
+    const want = type === "pool" && !flat ? "tall" : DESKTOP_MODES[type].mode;
+    const { context, page } = await open(browser, server.origin, screen, viewport, false, false, false, flat);
     const problems: string[] = [];
     page.on("pageerror", (e) => problems.push(`page error: ${String(e.message ?? e).slice(0, 160)}`));
     try {
       await page.locator("[data-game-stage]").first().waitFor({ timeout: 30_000 });
       await page.waitForTimeout(500);
-      judgeGame(await page.evaluate(probe), type, problems);
+      judgeGame(await page.evaluate(probe), type, problems, want);
     } catch (e) {
       problems.push(`harness: ${String((e as Error).message ?? e).split("\n")[0]}`);
     }
-    await report(`${gameDisplayName(type)} (${type}, ${DESKTOP_MODES[type].mode}) ${viewport.name}`, problems, page);
+    await report(`${gameDisplayName(type)} (${type}, ${want}${flat ? ", flat" : ""}) ${viewport.name}`, problems, page);
     await context.close();
   }
 } finally {

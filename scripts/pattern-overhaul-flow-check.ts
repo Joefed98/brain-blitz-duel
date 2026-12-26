@@ -40,9 +40,12 @@ import { FLOW_SYMBOL_PATH } from "../src/components/puzzles/pattern/flowArt";
 import type { FlowColour, PuzzleData } from "../src/lib/duel/types";
 import { roomPuzzle } from "./puzzle-fairness/run";
 import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
 
 // These are the stamps before flowRev 5 (22 Dec 2026), which has chroma-lanes-check.ts.
 pinPrePatternDec22(true);
+// Changed 25 Dec 2026 (Joe's standing rule): and before flowRev 4, the Pattern redesign (14 Dec 2026); before: pinned to prePatternDec22 alone.
+pinPrePatternDec14(true);
 
 let failures = 0;
 let passes = 0;

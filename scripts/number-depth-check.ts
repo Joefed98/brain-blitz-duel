@@ -320,7 +320,8 @@ for (const type of GAMES) {
   ok(/\b200\b/.test(intro) && intro.length <= 90, `${type}: the intro states 200 within two lines ("${intro}")`);
   ok(/\b200\b/.test(help), `${type}: the help states 200`);
 }
-ok(/Elegance bonus/.test(DEPTH_HELP.target) && PUZZLE_INSTRUCTIONS.target.how.some((h) => /Elegance/.test(h.action)), "Exact: the elegance bonus is explained");
+// Changed 24 Dec 2026 (Joe's standing rule): Exact pays a par bonus since exactParRev 1 (14 Dec 2026), so the live help explains the par and its bonus (words as the 25 Dec sweep left them); before: /Elegance/ in both.
+ok(/Elegance bonus/.test(DEPTH_HELP.target) && PUZZLE_INSTRUCTIONS.target.how.some((h) => /^Par$/.test(h.action) && /fewest steps/.test(h.detail) && /bonus/.test(h.detail)), "Exact: the elegance bonus (older stamps) and the par bonus are explained");
 ok(/Par pours/.test(DEPTH_HELP.measure) && PUZZLE_INSTRUCTIONS.measure.how.some((h) => /Par pours/.test(h.action)), "Brimful: par pours are explained");
 ok(/Big finish/.test(DEPTH_HELP.checkout) && PUZZLE_INSTRUCTIONS.checkout.how.some((h) => /Big finish/.test(h.action)), "Checkout: the big finish is explained");
 ok(/Bullseye streak/.test(DEPTH_HELP.numline) && PUZZLE_INSTRUCTIONS.numline.how.some((h) => /Bullseye/.test(h.action)), "Ballpark: the bullseye streak is explained");
