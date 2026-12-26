@@ -29,6 +29,17 @@ export const CAT_GLOW: Record<string, string> = {
   logic: "radial-gradient(70% 60% at 50% 40%, #3FF0D2 0%, #12B89C 34%, #076A5C 68%, #022E29 100%)",
 };
 
+/** Under a poster cut from the real game (real.tsx): its category's deep colour, for a picture with a gap in it. */
+export const PHOTO_FIELD: Record<string, string> = {
+  word: "#08173F",
+  number: "#032B18",
+  speed: "#3A1202",
+  attention: "#36062A",
+  pattern: "#1C0640",
+  logic: "#022E29",
+  arcade: "#06080F",
+};
+
 /** The v5 tiles: every active game (T1 the puzzles, T2 the arcade games). */
 export function isV5(type: string): boolean {
   return !isRetired(type as PuzzleType);

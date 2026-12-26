@@ -69,16 +69,6 @@
 .gm-tile-wrap > .gm-tile {
   width: 100%;
 }
-/* Today's tile art fills the card (the art is square; step 4's key art replaces it). */
-.gm-tile-wrap > .gm-tile > .game-icon,
-.gm-hero-art > .game-icon {
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 1;
-}
-.gm-tile-wrap > .gm-tile > .game-icon {
-  border-radius: var(--jz-radius-lg);
-}
 .gm-tile-badge {
   position: absolute;
   top: var(--jz-space-8);
@@ -294,8 +284,7 @@
   width: 104px;
   flex: 0 0 auto;
 }
-.gm-hero-art > .game-icon {
-  border-radius: var(--jz-radius-lg);
+.gm-hero-art > .jz-tile {
   box-shadow: 0 8px 20px -6px var(--jz-lit-drop), 0 0 0 1px color-mix(in srgb, var(--lit) 60%, transparent);
 }
 @container (min-width: 640px) {

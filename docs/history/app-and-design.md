@@ -756,6 +756,22 @@
   no score, rank, tie-break, timing, stamp or stored value changed. Shots: `scripts/shots/results-final-shots.ts` and
   `results-final-reveal-shots.ts`; page screens `scripts/screens/results-final.ts`.
 
+- **Game tiles from the signed looks (24 Dec 2026, branch `claude/game-tiles-dec24`)**: every game whose new look had
+  reached the batch has a tile and poster photographed from the real game mid-play (`scripts/shots/tile-photos.ts`,
+  `tile-scenes/photoSpecs.ts`, `tile-scenes/real.tsx`; how in `docs/design/tiles-v5/README.md`), and fourteen small icons were
+  redrawn (`docs/design/game-motifs/README.md`). The old hand-made scenes stay in the category files, unused where a
+  photograph replaces them. Art only.
+  **Second pass (25 Dec 2026, Joe):** all 108 photographed again as posters, each staged so the whole idea of the game stands
+  above the name (`tileStage.ts`, `photoSpecs.ts`), Sports C's four games included, and sharp at the source; how and why in the README.
+  **Two tile sizes (25 Dec 2026, Joe):** a 416 px tile beside the 208 px one, for sharp screens with a signal
+  (`public/tiles-416`, GameIcon `tileSizes`). The offline download still holds only the 208 px ones, so it did not grow.
+  **Colour down to the name (25 Dec 2026, Joe):** no dark band. The picture keeps its colour to the foot, with only as much shade
+  behind the stars and name as that tile needs (`TILE_SHADES`, measured by `scripts/shots/tile-scenes/shade.ts`), and nothing readable of
+  the game's under them. All 108 were photographed again; posters keep their fade.
+  **Frame B (25 Dec 2026, Joe, from Codex's review, PR 962):** replaces that shade. The name stands on a solid plate in the category's
+  colour at 30 %, the stars on a tab level on every tile, the picture at full colour above; posters lose their fade and carry the same
+  plate. `GameTile size="card"` now also draws Home's Jump back in, Game of the week and Not tried yet. 33 photographs were cut again so
+  nothing that matters sits under the plate. `TILE_SHADES` and `shade.ts` are gone. Numbers: `docs/design/tiles-v5/README.md`.
 - **The framed desktop game screen (24 Dec 2026, branch `claude/desktop-frame-build-dec24`)**: on a computer, during a live round, the
   game's own world fills the window, a frame holds the board at 96 % of the height and two framed boards carry the figures and the
   standings (one board in a squarer window), to Joe's signed pictures (PR 916, `docs/design/mockups-dec-2026/desktop/`, rounds 2 and 3).
