@@ -500,10 +500,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("hover", "Tight squeeze", "Fly the narrow lane of all four forks.", "C", "fullset", false, all(hoverRace(f("narrows", "gte", 4), f("tightGates", "gte", 5)))),
   ch("hover", "Chain gang", "Cross ten barriers in a row with the right motion.", "C", "streak", false, all(hoverRace(f("bestRun", "gte", 10), f("starChains", "gte", 5)))),
   ch("hover", "All the way", "Cross the finish line.", "C", "finish", true, all(hoverRace(f("finished", "eq", 1), f("gates", "gte", "@totalGates")), hoverRace(f("finished", "eq", 1), f("totalGates", "gte", 1)))),
-  // Swerve (swerve; the comeback, swerveRev 2, 18 Dec 2026): shards 100 + near misses 40 + Lance breaks 30 + untouched 30.
-  ch("swerve", "Close shave", "Make 30 near misses.", "C", "maxout", false, part("Near misses", 40)),
-  ch("swerve", "Lance through", "Break 24 teal rocks with the Lance.", "C", "fullset", false, part("Lance breaks", 30)),
-  ch("swerve", "Clean through", "Fly through the field on Hard without losing a shield.", "H", "clean", true, part("Untouched", 30)),
+  // Swerve (swerve; swerveRev 5, 26 Dec 2026): shards 80 + near misses 50 + Lance breaks 50 + untouched 20.
+  ch("swerve", "Close shave", "Make 50 near misses.", "C", "maxout", false, part("Near misses", 50)),
+  ch("swerve", "Lance through", "Break 20 teal rocks with the Lance.", "C", "fullset", false, all(f("lanceBreaks", "gte", 20))),
+  ch("swerve", "Clean through", "Fly through the field on Hard without losing a shield.", "H", "clean", true, part("Untouched", 20)),
   // Pinball (pinball, pinRev 11 and 12): general table 40 + letters 25 + drop targets 20 + skill shots 15 + called ramps 30 + combinations 30 + multiball 15 + jackpots 25.
   ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 15), "pinball.multiball"),
   ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("Letters", 25), "pinball.joulz"),

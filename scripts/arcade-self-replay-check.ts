@@ -138,6 +138,7 @@ import { orbitRaceCourseForSeed } from "../src/lib/duel/orbitRaceBank.server";
 import { orbitCraftCourseForSeed } from "../src/lib/duel/orbitCraftBank.server";
 import { FLIP_V16_DEAL } from "@/lib/duel/flipDealV16.server";
 import { FLIP_V17_DEAL } from "../src/lib/duel/flipDealV17.server";
+import { swerveDealSeedV5 } from "@/lib/duel/swerveDealV5.server";
 import { encodeSnakeRun, replaySnakeRun } from "@/lib/duel/snake";
 import { SNAKE18_DEALS } from "@/lib/duel/snakeDealV18.server";
 import { encodeSteadyRun, replaySteadyRun } from "@/lib/duel/steady";
@@ -322,7 +323,7 @@ import { BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED, bullseyeInitFor } from "@/lib/ar
 import { BT_REV_D6 } from "@/lib/arcade/ballTrack";
 import { BULLSEYE_REV_SETS, flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
 import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
-import { SWERVE_REV_FIELD, SWERVE_REV_LANCE, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
+import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
@@ -1830,6 +1831,8 @@ const GAMES: Game[] = [
   })),
   // flipRev 17 (26 Dec 2026, the next gameplay batch): the paired gates, at every level on its proved deal.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flip/pairs-${level}`, game: flipGameFor(17, level), checkpoint: flipCheckpoint, mode: "events" as const, rate: 50, encode: encodeFlipRun, replay: (seed: number, raw: string) => replayFlipRun(seed, raw, 17, level), seedFor: (n: number) => FLIP_V17_DEAL[level][n % FLIP_V17_DEAL[level].length]! })),
+  // swerveRev 5 (26 Dec 2026, the gun fires by itself, the Lance pays by the cut), every level on its own dealt seeds.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swerve/auto-${level}`, game: swerveGame2(level, SWERVE_REV_AUTO), checkpoint: svCheckpoint, mode: "events" as const, rate: 15, seedFor: (seed: number) => swerveDealSeedV5(level, seed), encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, level, SWERVE_REV_AUTO) })),
 ];
 
 /** The same for orbitRev 21's course. */
