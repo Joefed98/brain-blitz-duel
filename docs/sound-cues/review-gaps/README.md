@@ -147,3 +147,5 @@ Picked on 26 December: all but one of wave 6, and all seven of wave 5's remakes.
   Reworded once: the first takes were nearly all low rumble.
 - **Before wiring:** draft PRs 989, 990 and 991 change the rules of The Storm, The Reactor, Swerve, Three Cups, Codebreaker, Blueprint, Pipeline and Roofbound for the next batch.
   Check that each cue still marks the same moment there.
+
+Picked on 26 December: the fall, take 2. Waves 1 to 6 are finished. Nothing is wired.

@@ -305,3 +305,11 @@ Files are `wave6/<slot>.take<n>.mp3`. The one sent back is made again as wave 6b
 | `pairmatch.turnOver` | take 3 |  |
 | `bomb.clueDone` | take 1 |  |
 | `tendrop.refused` | use it: `public/sounds/trail.refused.mp3` |  |
+
+## Wave 6 again (picked 26 Dec 2026)
+
+Files are `wave6b/<slot>.take<n>.mp3`. With this, every sound in waves 1 to 6 is picked.
+
+| Slot | Pick | Joe's note |
+|---|---|---|
+| `ricochet.fallWhistle` | take 2 |  |
