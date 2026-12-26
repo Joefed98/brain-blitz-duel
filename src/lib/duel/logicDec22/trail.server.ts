@@ -11,7 +11,7 @@ import type { LogicDec22Context } from "./deal.server";
 import type { LogicDec22Level } from "./live";
 import { countPaths } from "./trailCount.server";
 import BANK from "./trailBank.server.json";
-import { TRAIL_LEVELS, TRAIL_REV_CROSSINGS } from "./trailRules";
+import { TRAIL_LEVELS, TRAIL_REV_CROSSINGS, type TrailCrossingLevel } from "./trailRules";
 
 /** A bank entry: the region of each square, the shown counts, the steps given and the path. */
 export interface TrailEntry {
@@ -33,10 +33,13 @@ const givensOf = (path: readonly number[], steps: Iterable<number>) => {
 };
 
 export function trailPuzzle(level: LogicDec22Level, e: TrailEntry): TrailPuzzleData {
-  const set = TRAIL_LEVELS[level];
+  return trailPuzzleAt(TRAIL_LEVELS[level], TRAIL_REV_CROSSINGS, e);
+}
+
+export function trailPuzzleAt(set: Pick<TrailCrossingLevel, "timeLimitMs" | "fullByS">, trailRev: number, e: TrailEntry): TrailPuzzleData {
   return {
     type: "trail",
-    trailRev: TRAIL_REV_CROSSINGS,
+    trailRev,
     givens: givensOf(e.s, e.g),
     regions: [...e.r],
     crossings: [...e.c],
@@ -85,7 +88,7 @@ function straightRegions(side: number, count: number): number[] | null {
 }
 
 /** Expert: straight parts with a corner block of some handed to the part beside it, until two or more are Ls. */
-function irregularRegions(side: number, count: number): number[] | null {
+function irregularRegions(side: number, count: number, donor: number): number[] | null {
   const of = straightRegions(side, count);
   if (!of) return null;
   const cellsOf = (r: number) => of.flatMap((x, c) => (x === r ? [c] : []));
@@ -96,7 +99,7 @@ function irregularRegions(side: number, count: number): number[] | null {
     const block = [r * side + c, r * side + c + 1, (r + 1) * side + c, (r + 1) * side + c + 1];
     const from = of[block[0]!]!;
     const to = randInt(0, count - 1);
-    if (from === to || block.some((x) => of[x] !== from) || cells[from]!.length < 11) continue;
+    if (from === to || block.some((x) => of[x] !== from) || cells[from]!.length < donor) continue;
     const next = of.map((x, i) => (block.includes(i) ? to : x));
     const whole = (region: number) => {
       const all = next.flatMap((x, i) => (x === region ? [i] : []));
@@ -145,10 +148,14 @@ const CLIMB = { changes: 260, stale: 70, ease: 160 };
 
 /** One try at a level's board under the caller's seeded randomness: a path changed bit by bit until few numbers settle it. */
 export function tryTrail(name: LogicDec22Level): TrailEntry | null {
-  const level = TRAIL_LEVELS[name];
+  return tryTrailAt(TRAIL_LEVELS[name]);
+}
+
+/** The same at any settings; `donor`: the fewest squares a region may give a corner from; `keep`: a last test of a proved board. */
+export function tryTrailAt(level: TrailCrossingLevel, donor = 11, keep: (e: TrailEntry) => boolean = () => true): TrailEntry | null {
   const side = level.size;
   const cells = side * side;
-  const regions = level.irregular ? irregularRegions(side, level.regions) : straightRegions(side, level.regions);
+  const regions = level.irregular ? irregularRegions(side, level.regions, donor) : straightRegions(side, level.regions);
   if (!regions) return null;
   const hidden = new Set(shuffled([...Array(level.regions).keys()]).slice(0, level.hidden));
   const every: TrailRules = { regions, crossings: new Array<number>(level.regions).fill(-1) };
@@ -202,12 +209,12 @@ export function tryTrail(name: LogicDec22Level): TrailEntry | null {
   const build = (at: readonly number[], r: TrailRules, given: ReadonlySet<number>): TrailEntry => ({ r: regions, c: [...r.crossings], g: [...given].sort((a, b) => a - b), s: [...at] });
   /** One-step trials needed; Infinity when the solver can't finish the board. */
   const trials = (e: TrailEntry): number => {
-    const person = solveLikePerson(trailPuzzle(name, e));
+    const person = solveLikePerson(trailPuzzleAt(level, TRAIL_REV_CROSSINGS, e));
     return person.solved ? person.eliminations : Infinity;
   };
   let entry = build(path, rules, steps);
   let hard = trials(entry);
-  const most = Math.min(level.person[1], Math.floor((level.fullByS - personEntrySeconds(trailPuzzle(name, entry))) / PERSON_TRIAL_S));
+  const most = Math.min(level.person[1], Math.floor((level.fullByS - personEntrySeconds(trailPuzzleAt(level, TRAIL_REV_CROSSINGS, entry))) / PERSON_TRIAL_S));
   for (let k = 0; k < CLIMB.ease && hard > most; k++) {
     let next: number[] | null = random() < 0.25 ? path : null;
     for (let t = 0; t < 200 && !next; t++) next = nudged(path, side);
@@ -223,5 +230,5 @@ export function tryTrail(name: LogicDec22Level): TrailEntry | null {
   }
   if (hard > most || hard < level.person[0]) return null;
   if (count(path, steps, undefined) !== 2) return null;
-  return entry;
+  return keep(entry) ? entry : null;
 }

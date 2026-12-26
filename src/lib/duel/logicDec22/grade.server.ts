@@ -21,6 +21,7 @@ import { dialsCorrect } from "../safe";
 import { SAFE_SLIPS_SCORE, codesLeft, replaySlips } from "./safeRules";
 import { MOSAIC_SCORE } from "./mosaicRules";
 import { TRAIL_SCORE } from "./trailRules";
+import { TRAIL_PER_TURN, trTurnsBack } from "../puzzlesB/trail";
 import { trCorrectPrefix, trCorrectTiles, trDecode, trSquaresTakenBack } from "../trail";
 import { LAMP_SCORE } from "./lampRules";
 import { TENTS_CAMP_SCORE } from "./tentsRules";
@@ -131,9 +132,10 @@ export const lampGame: StandardGame = {
   },
 };
 
-/* ------------------------------------------------------------------ Trail (trailRev 1) */
+/* ------------------------------------------------------------------ Trail (trailRev 1 and 2) */
 
-export const trailCrossingsGame: StandardGame = {
+/** `per` off the clean path for each of `count`: every square taken back (trailRev 1) or every time the player turns back (2). */
+const trailGame = (per: number, count: typeof trSquaresTakenBack): StandardGame => ({
   parts: (puzzle, draft) => {
     const p = puzzle as Of<"trail">;
     return trCorrectTiles(p.givens, trDecode(draft, p.givens.length), p.solution ?? []);
@@ -143,8 +145,8 @@ export const trailCrossingsGame: StandardGame = {
     const s = TRAIL_SCORE;
     const read = (d: string) => trDecode(d, p.givens.length);
     if (input.graded.isCorrect) {
-      const back = input.drafts ? trSquaresTakenBack(p.givens, input.drafts.map((d) => read(d.draft))) : null;
-      return clean(input, { speed: s.speed, clean: s.clean, per: s.perSquare }, back, { cleanPath: back === 0 });
+      const back = input.drafts ? count(p.givens, input.drafts.map((d) => read(d.draft))) : null;
+      return clean(input, { speed: s.speed, clean: s.clean, per }, back, { cleanPath: back === 0 });
     }
     // Progress as today: squares right less the wrong ones, or the right run from the start, whichever is more.
     const path = read(input.answer);
@@ -156,7 +158,9 @@ export const trailCrossingsGame: StandardGame = {
     const share = Math.max(run, right - (mine(path) - right)) / toPlace;
     return { finished: false, credit: s.share * share + ctx.early(s.early / toPlace, right), facts: { tilesRight: right } };
   },
-};
+});
+export const trailCrossingsGame = trailGame(TRAIL_SCORE.perSquare, trSquaresTakenBack);
+export const trailTurnsGame = trailGame(TRAIL_PER_TURN, trTurnsBack);
 
 /* ------------------------------------------------------------------ Island Link (bridgesRev 2) */
 

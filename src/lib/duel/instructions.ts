@@ -128,6 +128,8 @@ import { TILT_V15_STD } from "@/lib/arcade/tiltPlates";
 import { dealPinned } from "./dealEra";
 import { dealsAgreed } from "./agreed/deals";
 import { codebreakerAgreedInstructions } from "./agreed/codebreaker";
+import { CODEBREAKER_PROBES_INTRO_SHORT, codebreakerProbesInstructions } from "./puzzlesB/codebreaker";
+import { prePuzzlesBPinned } from "./puzzlesB";
 import { queensAgreedInstructions } from "./agreed/queens";
 import { roundTripAgreedInstructions } from "./agreed/roundTrip";
 import { ballTrackAgreedInstructions } from "./agreed/ballTrack";
@@ -2838,7 +2840,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: standardNumberHelp("checkout"),
     },
     // Codebreaker (Dec 2026, codebreakerRev 1): codebreakerText.ts.
-    codebreaker: dealsAgreed("codebreaker") ? codebreakerAgreedInstructions() : codebreakerInstructions(),
+    codebreaker: !dealsAgreed("codebreaker") ? codebreakerInstructions() : prePuzzlesBPinned() ? codebreakerAgreedInstructions() : codebreakerProbesInstructions(),
     // Blueprint (Dec 2026, blueprintRev 1): blueprintText.ts.
     blueprint: blueprintInstructions(),
     // Untangle (Dec 2026, untangleRev 1): untangleText.ts.
@@ -3244,7 +3246,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   wordthief: { how: "Tap letters, then Enter. Tap a word to grow it." },
   roundtrip: { goal: "Draw one loop through every town, as short as you can.", how: "Drag from Start; the pen rides above your thumb." },
   truecolours: { goal: "Grab the one right object for each card.", how: "True colour? Tap it. None? Tap the odd one out." },
-  codebreaker: { goal: "Crack the hidden colour code in as few tries as you can.", how: "Fill a row with colours, then press Check." },
+  codebreaker: CODEBREAKER_PROBES_INTRO_SHORT,
   blueprint: { goal: "Stack cubes to match every shadow.", how: "Tap a square to add a cube. Match, then use fewer." },
   untangle: { goal: "Move the beads until no two threads cross.", how: "Drag a bead; its threads follow." },
   balance: { how: "Tap a weight, then a hole on any scale." },

@@ -274,6 +274,9 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // Pipeline's pipesRev 7 and Heave's pushRev 6 (26 Dec 2026, puzzlesB.ts), Normal's clocks.
   pipes: 75_000,
   push: 90_000,
+  // Codebreaker with two free rows (codebreakerRev 3) and Trail on its smaller grid (trailRev 2), both 26 Dec 2026.
+  codebreaker: 75_000,
+  trail: 75_000,
   // Downhill's downhillRev 3 (the long mountain, 23 Dec 2026) deals every level on a 120 s run.
   downhill: DOWNHILL3_TIME_MS,
 };

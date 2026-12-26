@@ -3309,7 +3309,10 @@ export interface TrailPuzzleData {
   givens: (number | null)[];
   /** Cell index for each step 1–36 — private until the reveal. */
   solution?: number[];
-  /** Rules revision (logicDec22/trailRules.ts, 22 Dec 2026): 1 = regions with crossing counts. Absent = the older rules. */
+  /**
+   * Rules revision: 1 = regions with crossing counts (logicDec22/trailRules.ts, 22 Dec 2026), 2 = a smaller grid and the
+   * clean path charged once a turn back (puzzlesB/trail.ts, 26 Dec 2026). Absent = the older rules.
+   */
   trailRev?: number;
   /** trailRev 1: the region of each square, and the crossings each region needs (-1 = shown as "?"). */
   regions?: number[];

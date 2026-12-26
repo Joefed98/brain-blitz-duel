@@ -23,6 +23,8 @@ import { TENTS_SIZE } from "@/lib/duel/tents";
 import { TR_SIZE } from "@/lib/duel/trail";
 import { logicDec22Live } from "@/lib/duel/logicDec22/live";
 import { TRAIL_LEVELS } from "@/lib/duel/logicDec22/trailRules";
+import { prePuzzlesBPinned } from "@/lib/duel/puzzlesB";
+import { TRAIL_TURNS_LEVELS } from "@/lib/duel/puzzlesB/trail";
 import { dealsAgreed } from "@/lib/duel/agreed/deals";
 import { FLOOD_AGREED } from "@/lib/duel/agreed/flood";
 import { LOOPLINE_AGREED } from "@/lib/duel/agreed/loopline";
@@ -40,6 +42,9 @@ export interface LeverPictureProps {
 type Picture = (props: LeverPictureProps) => JSX.Element;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
+
+/** Trail's dealt grid at a level (null: the rules before 22 Dec 2026). */
+const trailNow = (level: Level) => (!logicDec22Live() ? null : (prePuzzlesBPinned() ? TRAIL_LEVELS : TRAIL_TURNS_LEVELS)[level]);
 
 const INK = "var(--jz-text-2)";
 const DIM = "var(--jz-text-3)";
@@ -145,8 +150,8 @@ export const NORMAL_NUMBERS = {
   tents: { rows: 9, trees: 12 },
   shikaku: { rows: 11, rects: 16 },
   lightup: { rows: 10, walls: 20 },
-  // trailRev 1 (22 Dec 2026): fewer numbers, the rest found from the regions (logicDec22/trailRules.ts).
-  trail: { size: TR_SIZE, get givens() { return logicDec22Live() ? TRAIL_LEVELS.normal.givens : 10; } },
+  // Trail's crossing counts (trailRev 1, 22 Dec 2026), then its smaller grid (trailRev 2, 26 Dec 2026).
+  trail: { get size() { return trailNow("normal")?.size ?? TR_SIZE; }, get givens() { return trailNow("normal")?.givens ?? 10; } },
   fences: { size: FENCES_SIZE, get clues() { return dealsAgreed("fences") ? LOOPLINE_AGREED.levels.normal.minClues : 15; } },
   fillomino: { size: FILLOMINO_SIZE, get givens() { return dealsAgreed("fillomino") ? REGIONS_NUMBERS_FROM.normal : 16; } },
   bridges: { size: BRIDGES_SIZE, islands: 10 },
@@ -303,7 +308,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   /** Trail: the board and the numbers shown. */
   trail: (level) => {
     const s = settingsOf("trail", level);
-    const now = logicDec22Live() ? TRAIL_LEVELS[level] : null;
+    const now = trailNow(level);
     const n = now?.size ?? s?.size ?? N.trail.size;
     const givens = now?.givens ?? s?.givens ?? N.trail.givens;
     return board(n, n, givens, "gold", `1 to ${n * n}, ${givens} numbers shown`);
