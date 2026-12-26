@@ -24,11 +24,14 @@ The panels are phone-sized comparison sheets. The Captain panels combine the ope
 | Flat games | Steel and visor highlights disappeared first at small sizes. | Seven glass, steel and highlight colours come from the Blender salute. At 30 px the rim and bolt carry most of the shape. The outlines, glows, handholds, soles and drawing scale stay fixed. |
 | Opening | The glass went nearly white and the trim read like a line. | Ready and win use deeper cyan glass, stronger bevel reflections, cooler enamel and less self-lit gold. Both retain the approved relief silhouette and arm poses. |
 
+The 40-frame atlas went from 994,606 to 580,506 bytes and the three-frame reduced-motion version from 91,578 to 53,268 bytes. Neither the runtime timing nor the slot sizes changed. The review captures at 375 × 667 and 390 × 844 show model and material differences. They are not playthroughs. The allowed checks cover the legacy figure bounds. They do not independently measure every 3D pose against every sim box.
+
 ### Where he is drawn
 
 - **Shared 3D body.** Roofbound, Crazy Golf, Downhill and Slipstream load the same GLB via `captain3d.ts`. Roofbound uses the new movement in `flipCave3d.ts`. The club, poles, skis, handlebars and pedals keep their game-specific placements and poses. The bake grew from 323,348 to 328,748 bytes.
 - **Shared flat body.** Night Shift including overhead and sacks, Moon Climb including its end, Grappler including its end, and Rainbow Bridge all use `captain2d.renderer.ts`. The existing pose selection and large drawings share the same finish.
 - **Stage and opening.** The room final uses `captainSheet.ts` and `scenes/final.tsx`. The reliefs in `design/art/Captain.tsx` appear in FirstOpen, account settings, sign-up, duel invitation, the design gallery and Captain empty states including offline, error and social views. Launch chrome uses the bolt or avatar.
+- **Legacy Moon Climb.** In `ricochetNinja.renderer.ts` the ninja outfit wraps the older Captain. Its leap inherited the cape angle of the previous draw, which could put the hem outside the allowed width. The leap alone now uses the renderer’s existing gentle cape setting. This keeps the hem nearer the body and avoids inheriting another figure’s sway. No joints, contacts, physics or check fixtures changed.
 - **Other representations reviewed and retained.** The Captain avatar, helmets, calls, celebration cameos, profile and player cards, badges, icons, room seats and result decorations are separate small symbols or bakes. Older drawings include the signed SVG and `hero.renderer`, `gameArt`, the run sheet, action and sports brushes and sprite atlases, Roofbound’s flat sheet, earlier swing and wall-climb art, Sprint’s strip, Ink Bridge, golf and downhill fallbacks. Curling has its own jointed figure and Home Run a uniformed batter. These do not load the shared model. Their silhouettes, replay art, kit and animation remain as on the base branch.
 
 ## Shop review and differences
@@ -61,7 +64,7 @@ The frame builder remeasured the following offsets in 300 × 112 card units. All
 | Championship | None | Top 27 → 27.5 |
 | Firebird | Right 12.5 → 13, left 13 → 14 | Right 12.5 → 13, left 13 → 14 |
 
-Only these eight sets of layers get new cache names. The card text, masks, wearer and motion definitions retain their roles. The preview builder accepts IDs to avoid re-encoding unrelated shop art.
+Only these eight sets of layers get new cache names. The card text, masks, wearer and motion definitions retain their roles. The preview builder uses the same Chromium lookup as the card renderer and accepts IDs to avoid re-encoding unrelated shop art.
 
 ## Reproduction
 
