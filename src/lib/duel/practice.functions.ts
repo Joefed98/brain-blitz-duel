@@ -424,7 +424,7 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
         breakdown: graded.extra ?? null,
         level: levelOf((puzzle as unknown as Loose)["level"]),
         timing,
-        run: checked ? { reactionAvgMs: graded.reactionAvgMs, ...(classicClock ? { classicClock } : {}) } : null,
+        run: checked ? { reactionAvgMs: graded.reactionAvgMs, ...(classicClock ? { classicClock } : {}), ...(timing === "phone" ? { phoneTimed: true as const } : {}) } : null,
         dealKey,
         onStored: (userId, playId, stored) => {
           storedPlayId = playId;
@@ -471,7 +471,9 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     const { score, isCorrect, msRemaining, breakdown } = repeat.grade;
     Object.assign(graded, { score, isCorrect, storedMs: msRemaining, extra: breakdown });
   }
-  const challenges = countedPlay && !example ? await practiceChallengesFor(countedPlay, graded, data.sealed ?? "", classicClock, repeat) : [];
+  // Who timed it is the stored play's too: a round timed online and sent again from the queue is still timed online.
+  const phoneTimed = repeat?.grade ? repeat.grade.phoneTimed : timing === "phone";
+  const challenges = countedPlay && !example ? await practiceChallengesFor(countedPlay, graded, data.sealed ?? "", classicClock, repeat, phoneTimed) : [];
   // King of the Hill (Stage 7 PR 6): a run on the sealed hill deal is recorded from its stored row (the SQL decides
   // what counts: accounts only, the week still on, the game's rule). Never fails the grade.
   const playId = storedPlayId as number | null;
@@ -532,6 +534,7 @@ async function practiceChallengesFor(
   sealed: string,
   classicClock?: import("./practiceChallenges").ClassicClock,
   again: RunAgain | null = null,
+  phoneTimed = false,
 ): Promise<{ id: string; coins: number; paid: boolean }[]> {
   try {
     const admin = await (await import("@/lib/data/db.server")).adminDb();
@@ -557,7 +560,7 @@ async function practiceChallengesFor(
       score: row.score,
       isCorrect: graded.isCorrect,
       breakdown: row.breakdown && typeof row.breakdown === "object" && !Array.isArray(row.breakdown) ? (row.breakdown as Record<string, unknown>) : null,
-      run: { reactionAvgMs: graded.reactionAvgMs, ...(classicClock ? { classicClock } : {}) },
+      run: { reactionAvgMs: graded.reactionAvgMs, ...(classicClock ? { classicClock } : {}), ...(phoneTimed ? { phoneTimed: true as const } : {}) },
       storedAt: row.created_at,
     });
   } catch (err) {

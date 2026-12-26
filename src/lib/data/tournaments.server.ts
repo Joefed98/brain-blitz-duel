@@ -293,7 +293,7 @@ export interface ArenaOwed {
 
 export async function arenaSettleRpc(
   client: Db,
-  input: { duelId: string; winner: "a" | "b" | "draw"; aScore: number; bScore: number; games: Json; owed: readonly ArenaOwed[] },
+  input: { duelId: string; winner: "a" | "b" | "draw"; aScore: number; bScore: number; games: Json; owed: readonly ArenaOwed[]; pairLimit: number },
 ): Promise<Result<SettleAnswer | null>> {
   const { data, error } = await client.rpc("tournament_arena_settle_owed", {
     p_duel: input.duelId,
@@ -302,8 +302,23 @@ export async function arenaSettleRpc(
     p_b_score: Math.round(input.bScore),
     p_games: input.games,
     p_owed: asJson(input.owed.map((o) => ({ side: o.side, kind: o.kind, key: o.key, what: o.what, min_game_streak: o.minGameStreak ?? 0 }))),
+    p_pair_limit: input.pairLimit,
   });
   return { data: asObject<SettleAnswer>(data), error };
+}
+
+/** How many of a player's settled duels in an Arena didn't count (past the first three with the same player). */
+export async function readUncountedDuels(client: Db, eventId: string, userId: string): Promise<Result<number>> {
+  const side = (column: "a_user" | "b_user") =>
+    client.from("tournament_arena_duels").select("id").eq("event_id", eventId).eq(column, userId).eq("counted", false).limit(PAGE_ROWS);
+  const [a, b] = await Promise.all([side("a_user"), side("b_user")]);
+  return { data: (a.data ?? []).length + (b.data ?? []).length, error: a.error ?? b.error };
+}
+
+/** Gives back every entry of a finished Score Attack fewer than `min` entered; answers how many this call gave back. */
+export async function refundSmallRpc(client: Db, eventId: string, min: number): Promise<Result<number | null>> {
+  const { data, error } = await client.rpc("tournament_refund_small", { p_event: eventId, p_min: min });
+  return { data: typeof data === "number" ? data : null, error };
 }
 
 export async function readArenaDuels(client: Db, eventId: string): Promise<Result<ArenaDuelRow[]>> {

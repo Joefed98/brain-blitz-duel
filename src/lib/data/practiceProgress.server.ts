@@ -59,6 +59,8 @@ export async function insertPracticePlayWithBreakdown(
 export interface ChallengeRunFacts {
   reactionAvgMs: number | null;
   classicClock?: PlayClock | undefined;
+  /** Only the phone timed it (the offline queue): no coins for how fast it was (Joe, 26 Dec 2026). */
+  phoneTimed?: true;
 }
 
 /** A stored play whose challenges were never finished being checked. */
@@ -109,7 +111,7 @@ export interface StoredPlay {
   /** The challenges the run completed the first time (null: not checked yet). */
   challenges: unknown[] | null;
   /** A repeat's grade as it was stored the first time. */
-  grade: { score: number; isCorrect: boolean; msRemaining: number; breakdown: Record<string, unknown> | null } | null;
+  grade: { score: number; isCorrect: boolean; msRemaining: number; breakdown: Record<string, unknown> | null; phoneTimed: boolean } | null;
 }
 
 /**
@@ -143,6 +145,7 @@ export async function storePracticePlayOnce(
         isCorrect: g["is_correct"] === true,
         msRemaining: Number(g["ms_remaining"]) || 0,
         breakdown: (g["breakdown"] as Record<string, unknown> | null) ?? null,
+        phoneTimed: g["timing"] === "phone",
       },
     },
     error: null,

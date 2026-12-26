@@ -477,8 +477,9 @@ export function placesOf(
   rounds: Pick<TournamentRoundsRow, "bracket_size">,
   seeds: readonly TournamentSeedRow[],
   matches: readonly TournamentMatchRow[],
+  banned: ReadonlySet<string> = new Set(),
 ): { userId: string; place: number; points: number | null; total: number | null }[] {
-  const flagged = flaggedPlayers(matches);
+  const flagged = new Set([...flaggedPlayers(matches), ...banned]);
   if (kind === "category_cup") {
     const table = swissStandings(swissPlayersOf(seeds), swissMatchesOf(matches)).filter((s) => !flagged.has(s.id));
     return table.map((s, i) => ({ userId: s.id, place: i + 1, points: s.points2, total: s.totalScore }));
@@ -502,7 +503,8 @@ async function finishBigEvent(
   seeds: readonly TournamentSeedRow[],
   matches: readonly TournamentMatchRow[],
 ): Promise<void> {
-  const places = placesOf(event.kind as BigKind, rounds, seeds, matches);
+  const { bannedOf } = await import("./tournaments.server");
+  const places = placesOf(event.kind as BigKind, rounds, seeds, matches, await bannedOf(client, seeds.map((x) => x.user_id)));
   const finished = orThrow(
     await finishRpc(
       client,

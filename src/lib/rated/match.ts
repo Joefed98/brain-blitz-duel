@@ -581,7 +581,8 @@ export function applyMatch(match: RatedMatchResult, finishedMs: number, pre: Rec
       tier: { before: tierBefore, after: tierAfter },
       result,
       place,
-      joules: side.live && !flaggedIds.has(id) && !leavers.has(id) ? ratedMatchJoules(match.format, result) : 0,
+      // The 4th match or later of a pair in a UK day pays nothing, as it moves nothing (Joe, 26 Dec 2026).
+      joules: side.live && !frozenAll && !flaggedIds.has(id) && !leavers.has(id) ? ratedMatchJoules(match.format, result) : 0,
       flagged: flaggedIds.has(id),
       badges: [],
     };

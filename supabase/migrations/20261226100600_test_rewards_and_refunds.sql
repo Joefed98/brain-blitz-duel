@@ -339,7 +339,8 @@ BEGIN
   END IF;
   IF v_line.reason = 'tournament_entry' AND NOT EXISTS (
        SELECT 1 FROM public.tournament_entries e JOIN public.tournament_events t ON t.id = e.event_id
-        WHERE e.user_id = p_user_id AND e.ledger_id = p_line_id AND t.status = 'cancelled') THEN
+        WHERE e.user_id = p_user_id AND e.ledger_id = p_line_id
+          AND (t.status = 'cancelled' OR t.entries_refunded_at IS NOT NULL)) THEN
     RETURN jsonb_build_object('status', 'event_on');
   END IF;
   v := economy.post_coins(p_user_id, -v_line.amount, 'refund', 'ledger', p_line_id::text, 'refund:' || p_line_id);

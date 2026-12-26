@@ -9,7 +9,8 @@
  * - E4: a challenge whose write failed is owed with the play and completed later, with its coins and Joules once;
  * - E5: a run sent again two months later is still the same play, and no answer is graded while nobody can say it is
  *   the first;
- * - E1 (the part that needs no decision): a run timed by the phone alone is marked so, and is never an opponent's run.
+ * - E1: a run timed by the phone alone is marked so, and is never an opponent's run; its star, best score and challenges
+ *   without a clock count, its coins for speed don't (Joe, 26 Dec 2026).
  *
  *   bun scripts/reliability-practice-check.ts
  */
@@ -237,7 +238,7 @@ await runReliability("reliability-practice-check", "a practice round is kept onc
     check((await queued(x, accountToken(u))).status === "graded" && plays(u) === 1, "sent again, it is graded");
   });
 
-  /* ------------------------------------------------------------------ E1, what needs no decision */
+  /* ------------------------------------------------------------------ E1 */
 
   await section("who timed the run", async () => {
     const [live, away] = [fresh(), fresh()];
@@ -248,5 +249,56 @@ await runReliability("reliability-practice-check", "a practice round is kept onc
     check(pool(live) === "1", "a run timed by the server can be another player's recorded opponent");
     check(pool(away) === "0", `one timed only by the phone never is (${pool(away)})`);
     check(q(`SELECT string_agg(timing, ',' ORDER BY id) FROM public.practice_plays WHERE user_id IN ('${live}', '${away}')`) === "server,phone", "and each stored run says which it is");
+  });
+
+  /* ------------------------------------------------------------------ E1, Joe's answer of 26 Dec 2026 */
+
+  await section("coins that depend on the time taken", async () => {
+    const pc = (await import("../src/lib/duel/practiceChallenges")) as typeof import("../src/lib/duel/practiceChallenges");
+    const strip = pc.withoutPhoneTime ?? ((r: unknown) => r as never);
+    const met = (id: string, run: Parameters<typeof pc.evaluateChallenge>[1]) => pc.goalMet(pc.challengeById(id)!.goal, run);
+    const base = { isCorrect: true, reactionAvgMs: null, level: "classic" as const };
+    const finish = (speed: number, more: object = {}) => ({ standard: 1, parts: { kind: "finish", base: 150, speed, efficiency: 20 }, ...more });
+    const timed: [string, Parameters<typeof pc.evaluateChallenge>[1]][] = [
+      ["sudoku.box-clever", { ...base, score: 200, extra: finish(30) }],
+      ["laser.speed-of-light", { ...base, score: 200, extra: finish(30) }],
+      ["reaction.greased-lightning", { ...base, score: 200, reactionAvgMs: 150, extra: { falseStarts: 0, misses: 0 } }],
+      ["snap.hair-trigger", { ...base, score: 200, reactionAvgMs: 400, extra: finish(30, { caught: 9, total: 9 }) }],
+      ["cross.keep-moving", { ...base, score: 200, extra: { crossings: 5, endedSeconds: 50 } }],
+      ["sprint.photo-finish", { ...base, score: 200, extra: finish(30, { raceMs: 10_000 }) }],
+      ["freecell.card-sharp", { ...base, score: 200, extra: { reveal: { lines: ["Speed: 30 s → 45 of 45"] } } }],
+      ["tripeaks.summit-sprint", { ...base, score: 200, extra: { reveal: { lines: ["Speed: 30 s → 25 of 25"] } } }],
+      ["tilt.marble-madness", { ...base, score: 200, extra: { endedSeconds: 50, reveal: { lines: ["Mazes: 4 of 4 → 170 of 170"] } } }],
+    ];
+    const live = timed.filter(([id, run]) => met(id, run)).map(([id]) => id);
+    const still = timed.filter(([id, run]) => met(id, strip(run))).map(([id]) => id);
+    check(live.length === timed.length && still.length === 0, `each is met by a run the server timed, none by one only the phone did (${live.length}, ${still.join() || "none"})`);
+    const plain: typeof timed = [
+      ["queens.crowning-glory", { ...base, score: 195, extra: finish(25, { mistakes: 0 }) }],
+      ["wordhunt.forager-supreme", { ...base, score: 170, extra: { standard: 1 } }],
+      ["pinball.jackpot", { ...base, score: 100, extra: { jackpots: 3 } }],
+    ];
+    check(plain.every(([id, run]) => met(id, strip(run))), "the ones that need no clock still count offline");
+    // Every coin challenge whose words name a time reads something the rule above leaves out.
+    const words = pc.PRACTICE_CHALLENGES.filter((c) => c.coins > 0 && /within \d+ s|under \d+ ms/.test(JSON.stringify(c)));
+    const reads = words.filter((c) => c.goal.kind === "speed" || c.goal.kind === "score" || /avgMs|finishSeconds|endedSeconds|raceMs|"label":"Speed"/.test(JSON.stringify(c.goal)));
+    check(words.length >= 9 && reads.length === words.length, `every coin challenge with a time in its words is covered (${reads.length} of ${words.length})`);
+
+    const [on, off] = [fresh(), fresh()];
+    await send(await dealt(on), accountToken(on));
+    const r = await queued(await dealt(off), accountToken(off));
+    await settle();
+    check(paid(on).startsWith("1:"), `played online, its coins are paid (${paid(on)})`);
+    check(r.progress?.starEarned === true && stars(off) === 1, "played offline, the star and the best score count");
+    check(paid(off) === "0:0" && done(off).split(",").length === 2, `and its two challenges without coins, but not the coins for speed (${paid(off)}, ${done(off)})`);
+    const late = fresh();
+    const x = await dealt(late);
+    const f = fault({ on: "rpc/challenge_record" });
+    await queued(x, accountToken(late));
+    clearFaults();
+    await myChallengeProgress(client, late);
+    q(`UPDATE public.practice_deal_plays SET stored_at = stored_at - interval '1 minute' WHERE user_id = '${late}'`);
+    await myChallengeProgress(client, late);
+    check(f.hits > 0 && paid(late) === "0:0" && done(late).split(",").length === 2, `checked later from the stored run, the same (${paid(late)}, ${done(late)})`);
   });
 });

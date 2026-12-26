@@ -2603,6 +2603,7 @@ export type Database = {
           created_at: string
           ends_at: string
           entrants: number
+          entries_refunded_at: string | null
           entries_closed_at: string | null
           finished_at: string | null
           id: string
@@ -2611,6 +2612,7 @@ export type Database = {
           paid_at: string | null
           pay_tracked: boolean
           pick: string
+          played: number | null
           starts_at: string
           status: string
           title: string
@@ -2622,6 +2624,7 @@ export type Database = {
           created_at?: string
           ends_at: string
           entrants?: number
+          entries_refunded_at?: string | null
           entries_closed_at?: string | null
           finished_at?: string | null
           id: string
@@ -2630,6 +2633,7 @@ export type Database = {
           paid_at?: string | null
           pay_tracked?: boolean
           pick: string
+          played?: number | null
           starts_at: string
           status?: string
           title: string
@@ -2641,6 +2645,7 @@ export type Database = {
           created_at?: string
           ends_at?: string
           entrants?: number
+          entries_refunded_at?: string | null
           entries_closed_at?: string | null
           finished_at?: string | null
           id?: string
@@ -2649,6 +2654,7 @@ export type Database = {
           paid_at?: string | null
           pay_tracked?: boolean
           pick?: string
+          played?: number | null
           starts_at?: string
           status?: string
           title?: string
@@ -2741,6 +2747,7 @@ export type Database = {
           b_points: number
           b_score: number
           b_user: string
+          counted: boolean
           created_at: string
           duel_id: string | null
           event_id: string
@@ -2757,6 +2764,7 @@ export type Database = {
           b_points?: number
           b_score?: number
           b_user: string
+          counted?: boolean
           created_at?: string
           duel_id?: string | null
           event_id: string
@@ -2773,6 +2781,7 @@ export type Database = {
           b_points?: number
           b_score?: number
           b_user?: string
+          counted?: boolean
           created_at?: string
           duel_id?: string | null
           event_id?: string
@@ -3131,6 +3140,7 @@ export type Database = {
       mm_claim_settle: { Args: { p_finished_at: string; p_lease_seconds: number; p_match: string }; Returns: string | null }
       mm_last_recorded_owner: { Args: { p_user: string }; Returns: string | null }
       mm_matches_between: { Args: { p_other: string; p_user: string }; Returns: Json }
+      mm_matches_left: { Args: { p_limit: number; p_quiet_seconds: number }; Returns: string[] }
       mm_matches_to_settle: { Args: { p_lease_seconds: number; p_limit: number; p_quiet_seconds: number }; Returns: string[] }
       mm_open_matches: { Args: { p_user: string }; Returns: string[] }
       mm_queue_near: {
@@ -3413,8 +3423,10 @@ export type Database = {
       tournament_arena_set_room: { Args: { p_duel: string; p_room: string }; Returns: undefined }
       tournament_arena_void: { Args: { p_duel: string }; Returns: boolean }
       tournament_arena_settle: { Args: { p_duel: string; p_winner: string; p_a_score: number; p_b_score: number; p_games: Json }; Returns: Json }
-      tournament_arena_settle_owed: { Args: { p_duel: string; p_winner: string; p_a_score: number; p_b_score: number; p_games: Json; p_owed: Json }; Returns: Json }
+      tournament_arena_settle_owed: { Args: { p_duel: string; p_winner: string; p_a_score: number; p_b_score: number; p_games: Json; p_owed: Json; p_pair_limit: number }; Returns: Json }
       tournament_finish: { Args: { p_event: string; p_rows: Json }; Returns: boolean }
+      tournament_refund_small: { Args: { p_event: string; p_min: number }; Returns: number }
+      banned_among: { Args: { p_user_ids: string[] }; Returns: string[] }
       tournament_flag: { Args: { p_event: string; p_player: string; p_source: string; p_source_id: string; p_game_idx: number; p_game: string; p_reason: string }; Returns: boolean }
       tournament_flagged_players: { Args: { p_event: string }; Returns: string[] }
       tournament_pay_prize: { Args: { p_event: string; p_user_id: string; p_place: number; p_coins: number; p_medal: string | null; p_title: string | null }; Returns: Json }

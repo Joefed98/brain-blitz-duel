@@ -9,6 +9,9 @@
  *   stored is still refused;
  * - R2: a searcher whose phone has stopped asking is paired with nobody, neither listed nor claimed, and a long queue of
  *   others never hides the right opponent;
+ * - R5: from the 4th match of the same two players in a UK day neither earns Joules, as neither's rating moves;
+ * - R6: both phones gone from an undecided match is no result, whoever dropped out last or comes back first, and nobody is
+ *   queued by it; one already decided stands on its games; the sweep ends matches everyone has left;
  * - R3: a rematch needs the match settled, both players on the same side of placement, neither banned nor gone on to
  *   another search, and seats both at once;
  * - R4: a rematch that couldn't be made is made on the next ask, or let go, never "waiting" for ever;
@@ -26,6 +29,7 @@ import { readFileSync } from "node:fs";
 
 import { capRows, clearFaults, fault } from "./fixtures/dbFaults";
 import { runReliability, uid } from "./fixtures/reliabilityHarness";
+import { accountToken, callServerFn } from "./server-fn-harness";
 
 await runReliability("reliability-ranked-check", "ranked matches finish, pair and rematch properly whoever's phone goes away.", async ({ check, section, q }) => {
   const rated = await import("../src/lib/rated/rated.server");
@@ -326,6 +330,102 @@ await runReliability("reliability-ranked-check", "ranked matches finish, pair an
   });
 
   /* ---------------------------------------------------------------- R7 */
+
+  /* ---------------------------------------------------------------- Joe's answers of 26 Dec 2026: R5, R6 */
+
+  await section("R5: the same two players all evening", async () => {
+    const pair: [string, string] = [fresh(), fresh()];
+    const paid: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const m = await finishedMatch([[150, 60], [140, 70]], 1_000, pair);
+      await settled(m.id);
+      paid.push(q(`SELECT string_agg(joules::text, '/' ORDER BY joules DESC) FROM public.rated_match_players WHERE match_id = '${m.id}'`));
+      if (i === 3) check(matchesOf(pair[0]) === "3", `the fourth counts for nothing (${matchesOf(pair[0])} matches)`);
+    }
+    check(paid.join() === "150/100,150/100,150/100,0/0", `three paid matches, then none (${paid.join()})`);
+    const other = await finishedMatch([[150, 60], [140, 70]], 1_000, [pair[0], fresh()]);
+    await settled(other.id);
+    check(q(`SELECT joules FROM public.rated_match_players WHERE match_id = '${other.id}' AND player_id = '${pair[0]}'`) !== "0", "someone else still pays");
+    const lines = (await import("../src/lib/rated/rules")) as { REPEAT_NO_JOULES?: string };
+    check(/no Joules/.test(lines.REPEAT_NO_JOULES ?? "") && readFileSync("src/components/rated/RatedMatchScreens.tsx", "utf8").includes("{REPEAT_NO_JOULES}"), "and the result says so");
+  });
+
+  /** A live match three minutes old, part way: these games played, now in this phase, each player last seen so long ago. */
+  async function liveMatch(scores: number[][], round: number, phase: string, seenAgo: [number, number]) {
+    const m = await finishedMatch(scores.length ? scores : [[0, 0]]);
+    if (!scores.length) q(`DELETE FROM public.round_results WHERE duel_id = '${m.room}'`);
+    q(`UPDATE public.duels SET status = 'in_progress', phase = '${phase}', current_round = ${round}, phase_started_at = now() - interval '90 seconds' WHERE id = '${m.room}'`);
+    q(`UPDATE public.mm_matches SET created_at = now() - interval '4 minutes', intro_at = now() - interval '3 minutes' WHERE id = '${m.id}'`);
+    [m.a, m.b].forEach((u, i) => seen(m.room, u, seenAgo[i]!));
+    return m;
+  }
+  const seen = (room: string, u: string, agoS: number) =>
+    q(`UPDATE public.duel_players SET joined_at = least(joined_at, now() - interval '4 minutes'), last_seen_at = now() - interval '${agoS} seconds' WHERE duel_id = '${room}' AND user_id = '${u}';
+       DELETE FROM public.duel_presence WHERE duel_id = '${room}' AND user_id = '${u}'`);
+  const queued = (...us: string[]) => q(`SELECT count(*) FROM public.mm_queue WHERE user_id IN (${us.map((u) => `'${u}'`).join()}) AND match_id IS NULL`);
+  const unmoved = (m: { id: string; a: string; b: string }) =>
+    matchesOf(m.a) === "0" && matchesOf(m.b) === "0" && q(`SELECT count(*) FROM public.pass_joules WHERE user_id IN ('${m.a}', '${m.b}')`) === "0";
+
+  await section("R6: both phones gone", async () => {
+    const m = await liveMatch([[150, 60]], 2, "puzzle", [40, 70]);
+    const out = await rated.reviewDepartures(client, m.id, Date.now());
+    const s = await settle(m.id);
+    check(out.state === "aborted" && s.state === "aborted" && unmoved(m), `no result, though one dropped out later and one was ahead (${out.state}, ${s.state})`);
+    check(queued(m.a, m.b) === "0" && q(`SELECT status FROM public.duels WHERE id = '${m.room}'`) === "finished", "the room is closed and nobody is put in the queue");
+    const { readRecentAborts } = await import("../src/lib/data/rated.server");
+    const waits = await Promise.all([m.a, m.b].map(async (u) => (await readRecentAborts(client, u, new Date(Date.now() - DAY).toISOString())).data.length));
+    check(waits.join() === "0,0", `and neither waits longer for their next search (${waits.join()})`);
+    const pub = await rated.publicSettleOutcome(client, s, m.a);
+    const { abortLine } = await import("../src/lib/rated/rules");
+    check(pub.state === "aborted" && /both lost connection/.test(abortLine(pub.leavers.map(() => "Sam"), false)), "each is told they both lost connection");
+  });
+
+  await section("R6: the first one back", async () => {
+    const { heartbeatFn } = await import("../src/lib/duel/duel.functions");
+    const m = await liveMatch([[150, 60]], 2, "puzzle", [35, 45]);
+    await callServerFn(heartbeatFn, { roomId: m.room }, accountToken(m.b));
+    check((await settle(m.id)).state === "aborted" && unmoved(m), `coming back first doesn't win it (${status(m.id)})`);
+    const one = await liveMatch([[150, 60]], 2, "puzzle", [2, 45]);
+    await callServerFn(heartbeatFn, { roomId: one.room }, accountToken(one.a));
+    const s = await settle(one.id);
+    check(s.state === "settled" && s.result.ending?.leavers.join() === one.b, "a player who stayed still wins against one who went");
+  });
+
+  await section("R6: already decided", async () => {
+    const m = await liveMatch([[150, 60], [140, 70]], 2, "reveal", [40, 70]);
+    const { runRatedSettleTask } = await import("../src/lib/rated/tasks/ratedSettle.server");
+    seen(m.room, m.a, 100);
+    seen(m.room, m.b, 130);
+    const undecided = await liveMatch([[150, 60]], 2, "puzzle", [100, 130]);
+    const here = await liveMatch([[150, 60]], 2, "puzzle", [5, 6]);
+    await runRatedSettleTask();
+    const r = resultOf(m.id);
+    check(status(m.id) === "settled" && r?.winner === "a" && !r.ending && matchesOf(m.a) === "1", `2–0 up when both went: the win stands and is rated, by the sweep (${status(m.id)}, ${r?.winner})`);
+    check(status(undecided.id) === "abandoned" && unmoved(undecided), `an undecided one everyone left is closed by the sweep (${status(undecided.id)})`);
+    check(status(here.id) === "playing", "a match still being played is left alone");
+    // Each had sent in the deciding game, and nobody was there to reveal it.
+    const sent2 = await liveMatch([[150, 60], [140, 70]], 2, "puzzle", [100, 130]);
+    await settle(sent2.id);
+    check(status(sent2.id) === "settled" && matchesOf(sent2.a) === "1", `a deciding game both had sent in counts (${status(sent2.id)})`);
+    const level = await liveMatch([[150, 60], [60, 150], [100, 100]], 3, "reveal", [100, 130]);
+    await settle(level.id);
+    check(status(level.id) === "settled", `every game played and level: it ends on its games (${status(level.id)})`);
+  });
+
+  await section("R6: a result that can't be read", async () => {
+    const m = await liveMatch([[150, 60], [140, 70]], 2, "reveal", [40, 70]);
+    const f = fault({ on: "round_results", method: "GET", times: 1 });
+    await rated.reviewDepartures(client, m.id, Date.now()).catch(() => {});
+    clearFaults();
+    check(f.hits === 1 && status(m.id) === "playing", `a failed read never cancels a match that was won (${status(m.id)})`);
+  });
+
+  await section("R6: both gone before it began", async () => {
+    const m = await liveMatch([], 1, "starting", [100, 130]);
+    q(`UPDATE public.mm_matches SET intro_at = now() - interval '30 seconds' WHERE id = '${m.id}'`);
+    await rated.reviewDepartures(client, m.id, Date.now());
+    check(status(m.id) === "abandoned" && queued(m.a, m.b) === "0", `cancelled, and nobody absent is searching (${status(m.id)}, ${queued(m.a, m.b)} queued)`);
+  });
 
   await section("R7: a claim taken over", async () => {
     const m = await finishedMatch();

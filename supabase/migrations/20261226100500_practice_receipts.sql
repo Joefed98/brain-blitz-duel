@@ -40,7 +40,7 @@ BEGIN
     IF FOUND THEN
       -- The grade as it was stored: a resend is answered with it, never with a second reading of the clock.
       SELECT jsonb_build_object('score', o.score, 'is_correct', o.is_correct, 'ms_remaining', o.ms_remaining,
-                                'breakdown', o.breakdown)
+                                'breakdown', o.breakdown, 'timing', o.timing)
         INTO v_play FROM public.practice_plays o WHERE o.id = v_row.play_id;
       RETURN jsonb_build_object('play_id', v_row.play_id, 'repeat', true, 'challenges', v_row.challenges, 'grade', v_play);
     END IF;

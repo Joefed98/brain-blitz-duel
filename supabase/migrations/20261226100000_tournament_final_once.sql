@@ -8,9 +8,15 @@
 -- trophy and badge is in, however long that takes (it used to give up after three days). Events finished before this
 -- migration keep the three-day look back.
 --
+-- tournament_events.played: how many players had played a duel when an Arena finished, stored by that transaction too
+-- (T4): its prizes need that many real players, not that many entries. entries_refunded_at: when a finished Score Attack
+-- too small for any prize gave its entries back (T10; tournament_refund_small in 20261226100900).
+--
 -- No stored result, prize, trophy or ledger line is changed.
 
 ALTER TABLE public.tournament_events ADD COLUMN IF NOT EXISTS pay_tracked boolean NOT NULL DEFAULT false;
+ALTER TABLE public.tournament_events ADD COLUMN IF NOT EXISTS played integer CHECK (played >= 0);
+ALTER TABLE public.tournament_events ADD COLUMN IF NOT EXISTS entries_refunded_at timestamptz;
 CREATE INDEX IF NOT EXISTS tournament_events_to_pay_idx ON public.tournament_events (finished_at)
   WHERE pay_tracked AND paid_at IS NULL;
 
@@ -41,7 +47,10 @@ BEGIN
     FROM jsonb_to_recordset(coalesce(p_rows, '[]'::jsonb)) AS r(user_id uuid, place integer, points integer, total integer, tie_ms bigint)
    WHERE EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = r.user_id)
   ON CONFLICT (event_id, user_id) DO NOTHING;
-  UPDATE public.tournament_events SET status = 'finished', finished_at = now(), pay_tracked = true WHERE id = p_event;
+  UPDATE public.tournament_events SET status = 'finished', finished_at = now(), pay_tracked = true,
+         played = CASE WHEN v_kind = 'arena' THEN
+           (SELECT count(*) FROM public.tournament_arena_players a WHERE a.event_id = p_event AND a.played > 0) END
+   WHERE id = p_event;
   RETURN true;
 END;
 $$;

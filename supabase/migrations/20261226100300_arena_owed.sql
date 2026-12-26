@@ -10,9 +10,13 @@
 --   * each game's winner is the server's own when p_games carries one ('winner': a | b | draw), so the run of games
 --     behind Arena Ace follows the same rule as the duel (a race's or a survival game's placing). Without it, the
 --     higher score and then the faster time, as before.
+--   * p_pair_limit (T4; Joe, 26 Dec 2026): only the first so many duels between the same two players in an Arena count.
+--     A later one is settled with its scores and winner and counted = false: no points, win, streak or reward for either.
 --   * rewards_waiting: counts only, for the daily ops watch, so a reward stuck for a day is seen.
 --
 -- tournament_arena_settle itself is kept as it was. No stored duel, streak, badge or ledger line is changed.
+
+ALTER TABLE public.tournament_arena_duels ADD COLUMN IF NOT EXISTS counted boolean NOT NULL DEFAULT true;
 
 DO $kinds$
 DECLARE
@@ -29,7 +33,7 @@ END
 $kinds$;
 
 CREATE OR REPLACE FUNCTION public.tournament_arena_settle_owed(
-  p_duel uuid, p_winner text, p_a_score integer, p_b_score integer, p_games jsonb, p_owed jsonb)
+  p_duel uuid, p_winner text, p_a_score integer, p_b_score integer, p_games jsonb, p_owed jsonb, p_pair_limit integer)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -61,6 +65,17 @@ BEGIN
   -- Both rows locked in a fixed order (by user id), so two settles of different duels never deadlock.
   PERFORM 1 FROM public.tournament_arena_players
    WHERE event_id = v_duel.event_id AND user_id IN (v_duel.a_user, v_duel.b_user) ORDER BY user_id FOR UPDATE;
+  -- Looked at with both players' rows held, so two duels settled at once can't both be the last that counts.
+  IF p_pair_limit <= (SELECT count(*) FROM public.tournament_arena_duels d
+                       WHERE d.event_id = v_duel.event_id AND d.status = 'settled'
+                         AND ((d.a_user = v_duel.a_user AND d.b_user = v_duel.b_user)
+                           OR (d.a_user = v_duel.b_user AND d.b_user = v_duel.a_user))) THEN
+    UPDATE public.tournament_arena_duels SET
+      status = 'settled', winner = p_winner, a_points = 0, b_points = 0, counted = false,
+      a_score = greatest(p_a_score, 0), b_score = greatest(p_b_score, 0), games = p_games, settled_at = now()
+    WHERE id = p_duel;
+    RETURN jsonb_build_object('status', 'settled', 'a_points', 0, 'b_points', 0, 'counted', false);
+  END IF;
   SELECT * INTO v_a FROM public.tournament_arena_players WHERE event_id = v_duel.event_id AND user_id = v_duel.a_user;
   SELECT * INTO v_b FROM public.tournament_arena_players WHERE event_id = v_duel.event_id AND user_id = v_duel.b_user;
   v_ags := v_a.game_streak;
@@ -128,8 +143,8 @@ BEGIN
     'a_best_game_streak', v_abest, 'b_best_game_streak', v_bbest);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.tournament_arena_settle_owed(uuid, text, integer, integer, jsonb, jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.tournament_arena_settle_owed(uuid, text, integer, integer, jsonb, jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.tournament_arena_settle_owed(uuid, text, integer, integer, jsonb, jsonb, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.tournament_arena_settle_owed(uuid, text, integer, integer, jsonb, jsonb, integer) TO service_role;
 
 -- Rewards and finished tournaments still unpaid after p_older: how many, and since when. Never a player or an event id.
 CREATE OR REPLACE FUNCTION public.rewards_waiting(p_older interval)

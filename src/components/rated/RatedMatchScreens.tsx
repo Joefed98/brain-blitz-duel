@@ -40,7 +40,7 @@ import {
   wonLostText,
 } from "@/lib/rated/rules";
 import { changeText, demotionLines, divisionBar, lastGraceLine, PLACEMENT_MATCHES, ratingText, upFromLine } from "@/lib/rated/tierDisplay";
-import { FROZEN_LINES, forfeitLine } from "@/lib/rated/rules";
+import { FROZEN_LINES, forfeitLine, REPEAT_NO_JOULES } from "@/lib/rated/rules";
 import { usePass } from "@/lib/pass/passApi";
 import type { PuzzleType } from "@/lib/duel/types";
 
@@ -381,6 +381,11 @@ export function MatchResult({
       {result.frozen ? (
         <p className="rt-frozen" data-frozen={result.frozen}>
           {FROZEN_LINES[result.frozen]}
+        </p>
+      ) : null}
+      {result.frozen === "same_opponent_today" && !result.joules ? (
+        <p className="rt-frozen" data-repeat-no-joules>
+          {REPEAT_NO_JOULES}
         </p>
       ) : null}
 

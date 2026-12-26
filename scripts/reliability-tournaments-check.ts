@@ -9,7 +9,11 @@
  * - T1: finishing a Score Attack pays its 150 Joules once and is never a friend challenge;
  * - T2: an entry that waits past the close, or past the field being taken, is refused and not charged; the fourth Arena
  *   entry arriving as the Arena would be called off keeps it on;
- * - T3: a player banned while searching is put into no duel;
+ * - T3: a player banned while searching is put into no duel; one banned by the time an event finishes has no place, prize
+ *   or Joules for it and everyone below moves up; a banned player starts no Score Attack run;
+ * - T4: only the first three duels between the same two players in an Arena score or pay, and its prizes need four who
+ *   each played a duel;
+ * - T10: a Score Attack too small for any prize gives every entry back once, coins or ticket, places kept;
  * - T5, T6: a duel's Joules are owed by the write that settles it, its run of games follows the duel's own winners, and
  *   an event is paid only when every badge is in, however late;
  * - T7: a Cup's two paid marks agree in the end, and its Joules are for the day it finished;
@@ -39,6 +43,9 @@ await runReliability("reliability-tournaments-check", "one final table, one paym
   const { setRatingsBackend } = await import("../src/lib/rated/ratingsAdapter.server");
   const { adminDb } = await import("../src/lib/data/db.server");
   const client = await adminDb();
+  const { BANNED_MESSAGE } = await import("../src/lib/safety/reports");
+  /** A UK day's key, so many days from today (inside the pass season set below). */
+  const dayKey = (days: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(Date.now() + days * 86_400_000));
   const ON = { ...rules.TOURNAMENT_SWITCHES, kinds: { ...rules.TOURNAMENT_SWITCHES.kinds, category_cup: true } };
 
   const USERS = Array.from({ length: 90 }, (_, i) => uid(i + 1));
@@ -300,6 +307,98 @@ await runReliability("reliability-tournaments-check", "one final table, one paym
     check(paidAt() !== "unpaid" && ["arena-champion", "champion", "entrant", "trophy-hunter"].every((x) => badges(a).includes(x)), `five days on the tick still pays it (${badges(a)})`);
     check(balance(a) === 100 && q(`SELECT count(*) FROM public.coin_ledger WHERE user_id = '${a}' AND reason = 'tournament_prize'`) === "1", "its prize once");
     check(db.psql(`SELECT public.rewards_waiting(interval '6 hours') ->> 'events'`).out.trim() === "0", "and nothing is waiting any more");
+  });
+
+  /* ---------------------------------------------------------------- Joe's answers of 26 Dec 2026: T3, T4, T10 */
+
+  await section("T3: banned by the time it finishes", async () => {
+    const users = fresh(5);
+    const [a, b, c] = users as [string, string, string];
+    const id = "arena:2026-12-09:1300";
+    const ev = await liveWith(id, users);
+    q(`INSERT INTO public.tournament_arena_players (event_id, user_id, points, wins, played, score_total) SELECT '${id}', u, 20 - 2 * n, 1, 2, 100 FROM unnest(${list(users)}) WITH ORDINALITY AS t(u, n)`);
+    q(`SELECT moderation.ban('${a}', 7)`);
+    await server.advanceEvent(client, await row(id), ev.endsAt + 60_000);
+    check(placesOf(id) === [b, c, users[3]!, users[4]!].map((u, i) => `${i + 1}:${u.slice(-3)}`).join(), `Arena: the banned leader has no place and everyone moves up (${placesOf(id)})`);
+    check(balance(a) === 0 && balance(b) === 100, `the prize goes to the new first (${balance(a)}, ${balance(b)})`);
+
+    const [x, y, z] = fresh(3) as [string, string, string];
+    const sid = `score_attack:${dayKey(-1)}`;
+    const sev = await liveWith(sid, [x, y, z]);
+    const room = await server.scoreAttackRoom(client, await row(sid));
+    for (const [u, total] of [[x, 500], [y, 400]] as const)
+      q(`INSERT INTO public.async_attempts (room_id, user_id, display_name, started_at, finished_at, rounds_done, total_score, tie_ms) VALUES ('${room.id}', '${u}', 'P', '${new Date(sev.startsAt).toISOString()}', '${new Date(sev.startsAt + 1000).toISOString()}', 0, ${total}, 10)`);
+    q(`SELECT moderation.ban('${x}', 7)`);
+    q(`SELECT moderation.ban('${z}', 7)`);
+    const start = await server.scoreAttackStart(client, z, sid, sev.startsAt + 60_000);
+    check(!start.ok && start.message === BANNED_MESSAGE && q(`SELECT count(*) FROM public.async_attempts WHERE user_id = '${z}'`) === "0", `a banned entrant can't start a run (${start.ok ? "started" : start.message})`);
+    await server.advanceEvent(client, await row(sid), sev.endsAt + 60_000);
+    check(placesOf(sid) === `1:${y.slice(-3)}` && joules(x) === "-" && joules(y) === "tournament:150", `Score Attack: no place or Joules for them (${placesOf(sid)}, ${joules(x)}, ${joules(y)})`);
+  });
+
+  await section("T4: the same two players over and over", async () => {
+    const users = fresh(4);
+    const [a, b, c, d] = users as [string, string, string, string];
+    const id = "arena:2026-12-10:1300";
+    const ev = await liveWith(id, users);
+    const now = Date.now();
+    const settle = async (x: string, y: string, n: number, winner: 0 | 1) => {
+      // Paired by hand: the search itself keeps the last opponent apart for a while.
+      const roomId = q(`INSERT INTO public.duels (room_code, host_user_id, status, phase, phase_started_at, current_round, round_order, puzzles_public) VALUES ('T4${n}', '${x}', 'finished', 'finished', now(), 2, '[]', '[{"type":"sudoku"},{"type":"flow"}]') RETURNING id`);
+      const duelId = q(`INSERT INTO public.tournament_arena_duels (id, event_id, a_user, b_user, duel_id) VALUES (gen_random_uuid(), '${id}', '${x}', '${y}', '${roomId}') RETURNING id`);
+      const [sa, sb] = winner === 0 ? [150, 50] : [50, 150];
+      q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, score, ms_remaining, is_correct, answer) VALUES ${[1, 2].flatMap((r) => [`('${roomId}', 1, ${r}, ${sa}, 1, true, 'x')`, `('${roomId}', 2, ${r}, ${sb}, 1, true, 'x')`]).join(", ")}`);
+      await server.settleArenaDuel(client, (await data.readArenaDuel(client, duelId)).data!, now + n);
+      return duelId;
+    };
+    const table = (u: string) => q(`SELECT points || ':' || wins || ':' || losses || ':' || played || ':' || streak FROM public.tournament_arena_players WHERE event_id = '${id}' AND user_id = '${u}'`);
+    for (let n = 1; n <= 2; n++) await settle(a, b, n, 0);
+    await settle(b, a, 3, 1);
+    check(table(a) === "8:3:0:3:3" && joules(a) === "tournament:100,tournament:100,tournament:100", `the first three count, whoever searched first (${table(a)}, ${joules(a)})`);
+    const fourth = await settle(a, b, 4, 1);
+    check(table(a) === "8:3:0:3:3" && table(b) === "0:0:3:3:0", `the fourth moves nobody's points, wins or streak (${table(a)}, ${table(b)})`);
+    check(joules(a) === "tournament:100,tournament:100,tournament:100" && joules(b) === "tournament:100,tournament:100,tournament:100", `and pays no Joules (${joules(b)})`);
+    check(q(`SELECT status || ':' || winner FROM public.tournament_arena_duels WHERE id = '${fourth}'`) === "settled:b", "it is settled with its winner all the same");
+    const board = await server.arenaBoard(client, a, id, ev.startsAt + 60_000);
+    check((board as { uncounted?: number } | null)?.uncounted === 1, `and the board says one didn't count (${(board as { uncounted?: number } | null)?.uncounted})`);
+    await settle(a, c, 5, 0);
+    check(table(a) === "12:4:0:4:4", `another opponent counts as before (${table(a)})`);
+    await server.advanceEvent(client, await row(id), ev.endsAt + 60_000);
+    check(status(id) === "finished" && placesOf(id).split(",").length === 3 && balance(a) === 0 && !badges(a).includes("champion"), `four entered and three played: places, no medal and no coins (${placesOf(id)}, ${balance(a)}, ${badges(a)})`);
+    check(d !== a && balance(d) === 0, "nor for the entrant who never played");
+  });
+
+  await section("T10: a Score Attack too small for a prize", async () => {
+    const [a, b] = fresh(2) as [string, string];
+    q(`SELECT public.economy_credit('${a}', 200, 'admin_adjustment', NULL, NULL, 'seed:${a}')`);
+    q(`SELECT public.economy_grant_consumable('${b}', 'ticket_score_attack', 1, 'admin_adjustment', NULL, NULL, 'seed:${b}')`);
+    const tickets = (u: string) => q(`SELECT coalesce(sum(amount), 0) FROM public.consumable_ledger WHERE user_id = '${u}' AND kind = 'ticket_score_attack'`);
+    const id = `score_attack:${dayKey(0)}`;
+    const ev = rules.scheduledEvent(id)!;
+    const e1 = await server.enterEvent(client, a, { eventId: id, entry: "coins" }, ev.startsAt + 60_000);
+    const e2 = await server.enterEvent(client, b, { eventId: id, entry: "ticket_score_attack" }, ev.startsAt + 60_000);
+    check(e1.ok && e2.ok && balance(a) === 150 && tickets(b) === "0", `entered for 50 coins and for a ticket (${balance(a)}, ${tickets(b)})`);
+    const room = await server.scoreAttackRoom(client, await row(id));
+    q(`INSERT INTO public.async_attempts (room_id, user_id, display_name, started_at, finished_at, rounds_done, total_score, tie_ms) VALUES ('${room.id}', '${a}', 'P', '${new Date(ev.startsAt).toISOString()}', '${new Date(ev.startsAt + 1000).toISOString()}', 0, 500, 10)`);
+    const f = fault({ on: "rpc/tournament_refund_small", times: 1 });
+    await server.advanceEvent(client, await row(id), ev.endsAt + 60_000).catch(() => {});
+    clearFaults();
+    check(f.hits === 1 && q(`SELECT paid_at IS NULL FROM public.tournament_events WHERE id = '${id}'`) === "t", "the refund refused: the event isn't marked paid");
+    for (let i = 0; i < 2; i++) await server.payEvent(client, id, ev.endsAt + 120_000);
+    const badgeCoins = Number(q(`SELECT coalesce(sum(amount), 0) FROM public.coin_ledger WHERE user_id = '${a}' AND reason NOT IN ('admin_adjustment', 'tournament_entry', 'refund')`));
+    check(balance(a) - badgeCoins === 200 && tickets(b) === "1", `both have what they paid back, once (${balance(a) - badgeCoins}, ${tickets(b)})`);
+    check(placesOf(id) === `1:${a.slice(-3)}` && joules(a) === "tournament:150", `the place and the Joules stay (${placesOf(id)}, ${joules(a)})`);
+    const again = q(`SELECT public.economy_refund('${a}', (SELECT id FROM public.coin_ledger WHERE user_id = '${a}' AND reason = 'tournament_entry')) ->> 'status'`);
+    check(again !== "refunded" && balance(a) - badgeCoins === 200, `asking for it by hand gives nothing more (${again})`);
+    const mine = (await server.eventFor(client, a, id, ev.endsAt + 120_000))?.mine as { refunded?: boolean; entryBack?: boolean } | null | undefined;
+    check(mine?.refunded === false && mine.entryBack === true, "the screen reads it as an entry given back, not as called off");
+    const sid = `score_attack:${dayKey(1)}`;
+    const five = fresh(5);
+    for (const u of five) q(`SELECT public.economy_credit('${u}', 100, 'admin_adjustment', NULL, NULL, 'seed:${u}')`);
+    const sev = rules.scheduledEvent(sid)!;
+    for (const u of five) await server.enterEvent(client, u, { eventId: sid, entry: "coins" }, sev.startsAt + 60_000);
+    await server.advanceEvent(client, await row(sid), sev.endsAt + 60_000);
+    check(five.every((u) => balance(u) === 50), `five entered: the entries stay spent (${five.map(balance).join()})`);
   });
 
   /* ---------------------------------------------------------------- T7 */

@@ -67,6 +67,7 @@ import {
   readRunUses,
   readWaitingNear,
   markQueueSeen,
+  readMatchesLeft,
   readMatchesToSettle,
   reserveRematch,
   withdrawRematchAccepts,
@@ -92,6 +93,8 @@ import {
   chooseRecordedRun,
   FORMAT_GAMES,
   type Side,
+  awaySinceMs,
+  DEPARTURE_GRACE_MS,
   departureVerdict,
   type Departure,
   type DeparturePlayer,
@@ -1503,7 +1506,10 @@ const SETTLE_BATCH = 25;
  * app at the finish, or settling failed and nobody asked again. The same settleMatch, so it still happens once.
  */
 export async function settleFinishedMatches(client: Db, nowMs: number): Promise<{ found: number; settled: number }> {
-  const ids = orThrow(await readMatchesToSettle(client, SETTLE_QUIET_S, SETTLE_BATCH), "rated matches to settle");
+  const finished = orThrow(await readMatchesToSettle(client, SETTLE_QUIET_S, SETTLE_BATCH), "rated matches to settle");
+  // Matches still open that every phone has left: settling reviews who has gone first, which ends them.
+  const left = orThrow(await readMatchesLeft(client, SETTLE_QUIET_S, SETTLE_BATCH), "rated matches left");
+  const ids = [...new Set([...finished, ...left])];
   let settled = 0;
   for (const id of ids) {
     try {
@@ -1807,10 +1813,31 @@ export async function reviewDepartures(client: Db, matchId: string, nowMs: numbe
       goneAtMs: p.gone_at ? msOf(p.gone_at) : null,
     };
   });
-  const decided = roster.length === 2 && (await ratedMatchClinched(client, { ...room, round_count: room.round_count }, gamesPlayed(room)));
-  const verdict = departureVerdict({ nowMs, introAtMs: introAtOf(match), players, decided });
+  let played = gamesPlayed(room);
+  if (roster.length === 2 && played < room.current_round && players.every((p) => nowMs - (awaySinceMs(p) ?? 0) > DEPARTURE_GRACE_MS)) {
+    // Both gone, but each had already sent this game in: it was played, though nobody was there to reveal it.
+    const rows = orThrow(await readRoomResults(client, room.id), "rated results") ?? [];
+    if ([1, 2].every((slot) => rows.some((r) => r.player_slot === slot && r.round_number === room.current_round))) played = room.current_round;
+  }
+  // Thrown on a failed read, never taken for "undecided": a match won on its games must not end any other way.
+  const decided = roster.length === 2 && (await clinchedBy(client, room, played));
+  const playedOut = roster.length === 2 && played >= room.round_count;
+  const verdict = departureVerdict({ nowMs, introAtMs: introAtOf(match), players, decided, playedOut });
   if (verdict.kind === "none") return { state: "none" };
+  if (verdict.kind === "over") {
+    // Decided and nobody left to press on: the room ends as of its last step, and the match settles on its games.
+    orThrow(await endRatedRoom(client, room.id, room.phase_started_at ?? nowIso(nowMs), false), "rated room end");
+    return { state: "none" };
+  }
   const at = nowIso(nowMs);
+  if (verdict.kind === "nobody") {
+    // No result (Joe, 26 Dec 2026): closed like an abort, with nobody named as its leaver, so nobody's rating or Joules
+    // move and neither waits longer for their next search. Neither is put back in the queue: their phones aren't there.
+    const claimed = orThrow(await claimMatchEnd(client, matchId, { ended: "abort", at, step: room.phase, leavers: asJson([]) }), "rated match end");
+    if (!claimed) return reviewDepartures(client, matchId, nowMs);
+    orThrow(await endRatedRoom(client, room.id, at, true), "rated room end");
+    return { state: "aborted", leavers: [] };
+  }
   const toStored = (list: Departure[], step: (d: Departure) => string): MatchLeaver[] =>
     list.map((d) => ({ userId: d.userId, at: nowIso(d.atMs), step: step(d) }));
 
@@ -1829,6 +1856,9 @@ export async function reviewDepartures(client: Db, matchId: string, nowMs: numbe
     const gone = new Set(leavers.map((l) => l.userId));
     for (const p of roster) {
       if (gone.has(p.user_id)) continue;
+      // Only a player whose phone is still there: if everyone has gone, nobody searches until they are back.
+      const seat = players.find((x) => x.userId === p.user_id);
+      if (!seat || nowMs - (awaySinceMs(seat) ?? 0) > DEPARTURE_GRACE_MS) continue;
       try {
         await joinQueue(client, p.user_id, { format: match.format, choice: match.choice }, nowMs, RATED_SWITCHES, { requeue: true });
       } catch {

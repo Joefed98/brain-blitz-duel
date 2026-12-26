@@ -59,6 +59,13 @@ export async function readModerationStatus(client: Db, userId: string): Promise<
   };
 }
 
+/** Which of these accounts a ban is in force for now (a database without the function: nobody). */
+export async function readBannedAmong(client: Db, userIds: readonly string[]): Promise<Result<Set<string>>> {
+  if (userIds.length === 0) return { data: new Set(), error: null };
+  const { data, error } = await client.rpc("banned_among", { p_user_ids: [...userIds] });
+  return { data: new Set(data ?? []), error: error && missingFunction(error) ? null : error };
+}
+
 /** The server's own steps on a player's state ('warning' seen, 'rename_temp' given, 'rename' done), each logged. */
 export async function ackModeration(
   client: Db,

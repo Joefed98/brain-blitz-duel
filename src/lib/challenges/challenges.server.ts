@@ -22,7 +22,7 @@ import type { Db } from "@/lib/data/db.server";
 import { noteChallengeDeal, payDueChallenges, readChallengeProgress, recordChallengeRun, type ChallengePaid } from "@/lib/data/practiceChallenges.server";
 import { keepPlayChallenges, readChallengesOwed, type OwedChallengePlay } from "@/lib/data/practiceProgress.server";
 import { isPlayable } from "@/lib/duel/catalogue";
-import { challengeById, challengesFor, evaluateChallenge, type ChallengeLevel, type GradedRun } from "@/lib/duel/practiceChallenges";
+import { challengeById, challengesFor, evaluateChallenge, withoutPhoneTime, type ChallengeLevel, type GradedRun } from "@/lib/duel/practiceChallenges";
 
 /** A challenge a run completed, as the phone shows it (the moment and the list). */
 export interface ChallengeCompletion {
@@ -81,13 +81,15 @@ async function checkRun(
   dealKey: string | null,
   sameRun: boolean,
   stored: StoredRun | null,
+  phoneTimed = false,
 ): Promise<{ completed: ChallengeCompletion[]; complete: boolean }> {
   const firstRun = (await isFirstRun(client, userId, dealKey)) || (sameRun && dealKey !== null);
   const done: { id: string; level: ChallengeLevel; coins: number }[] = [];
   const earlier: typeof done = [];
   let complete = true;
   for (const c of challengesFor(type)) {
-    const evaluated = evaluateChallenge(c, run);
+    // Coins that depend on the time taken need a run the server timed (Joe, 26 Dec 2026).
+    const evaluated = evaluateChallenge(c, phoneTimed && c.coins > 0 ? withoutPhoneTime(run) : run);
     const value = evaluated.value;
     // A coin challenge completes only on the player's first graded run of this deal.
     const met = evaluated.met && (c.coins === 0 || firstRun);
@@ -145,7 +147,7 @@ export async function checkPlayChallenges(client: Db, userId: string, play: Omit
     level: "classic",
   };
   // One play is kept per player and deal (practice_store_play), so a stored play is always its deal's first run.
-  const { completed, complete } = await checkRun(client, userId, play.game, run, play.dealKey, true, { storedAt: play.storedAt });
+  const { completed, complete } = await checkRun(client, userId, play.game, run, play.dealKey, true, { storedAt: play.storedAt }, play.run.phoneTimed === true);
   if (!complete) return completed;
   const kept = await keepPlayChallenges(client, play.playId, completed);
   if (kept.error) warn(`not kept: ${kept.error.message}`);

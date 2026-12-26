@@ -145,6 +145,12 @@ export async function readMatchesToSettle(client: Db, quietSeconds: number, limi
   return { data: data ?? [], error };
 }
 
+/** Live matches still being played whose every player has been gone for `quietSeconds` (public.mm_matches_left). */
+export async function readMatchesLeft(client: Db, quietSeconds: number, limit: number): Promise<Result<string[]>> {
+  const { data, error } = await client.rpc("mm_matches_left", { p_quiet_seconds: quietSeconds, p_limit: limit });
+  return { data: data ?? [], error };
+}
+
 /** How long a claim to settle a match holds before another caller may take it over (the worker holding it stopped). */
 export const SETTLE_LEASE_S = 30;
 
