@@ -35,6 +35,7 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   "divide:Deep capture chains": { short: "Deep" },
   "storm:Gold cells": { short: "Gold" },
   "storm:Close calls": { short: "Close" },
+  "homerun:Hits and walks": { short: "Hits" },
 };
 
 export function buildRow(type: string): RowEntry {

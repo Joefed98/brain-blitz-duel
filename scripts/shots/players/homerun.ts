@@ -2,7 +2,7 @@
 import type { HomerunState } from "../../../src/lib/arcade/homerun";
 import { HOMERUN_SWING_TICKS } from "../../../src/lib/arcade/homerun";
 import { homerunInningsPlan, type HrLevel } from "../../../src/lib/arcade/homerunInnings";
-import { HOMERUN_DEAL_V8 } from "../../../src/lib/duel/homerunDealV8.server";
+import { HOMERUN10_DEAL } from "../../../src/lib/duel/homerunDealV10.server";
 import type { ClipPlayer } from "../sports-controls-clip";
 
 /** Swing by swing: the way (px across for the flick's 150 up), how many steps it takes (fewer is faster), and how late. */
@@ -17,7 +17,7 @@ let swung = -1;
 let n = 0;
 
 export const player: ClipPlayer = {
-  puzzle: (level) => ({ type: "homerun", seed: HOMERUN_DEAL_V8[level as HrLevel][0]!, homerunRev: 9, timeLimitMs: 120_000, ...(level === "normal" ? {} : { level }) }),
+  puzzle: (level) => ({ type: "homerun", seed: HOMERUN10_DEAL[level as HrLevel][0]!, homerunRev: 10, timeLimitMs: 83_000, ...(level === "normal" ? {} : { level }) }),
   over: (s: HomerunState) => (s.inn?.endAt ?? 0) > 0,
   async start() {},
   async play(p, s: HomerunState, box) {

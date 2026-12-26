@@ -1729,3 +1729,12 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   under the 2D painter's own light layer (`bastionValley3d.ts`, `orbitSun3d.ts`). The painter lists each model's place and size
   and leaves it out, so both views draw everything where the sim has it.
 - **Arcade playthrough audit** (24-25 Dec 2026, display only, no stamp): all 48 games played in the real app with the tools in `scripts/audit/playthrough/` (not checks); faults, pictures and what was left in `docs/audit-dec24/playthrough-arcade.md`.
+
+## Home Run in three innings (`homerunRev 10`, 26 Dec 2026)
+
+Part of "Game changes, Arcade B" (the outside review). One innings of 117 s or three outs became three innings of exactly 25 s, nine
+pitches in each on the same fixed ticks for the whole room, with the bases, the count and the outs starting again at each bell.
+The third out clears the bases and the batting goes on. Runs 110 (10 each), hits and walks 45 (3 each), outs left 45 (5 for each
+still in hand at a bell, in an innings with a swing in it). A ball chased and hit fair is a pop-up. The clock is stamped on the
+deal (`HOMERUN10_TIME_MS`, 83 s). `docs/arcade-standard/homerun.md` "homerunRev 10", `docs/gameplay/games/homerun.md`; proof
+`scripts/arcade-b/homerun.ts`; the pin `arcadePreB` deals `homerunRev 9`.

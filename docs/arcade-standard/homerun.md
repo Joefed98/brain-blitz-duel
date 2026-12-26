@@ -1,8 +1,38 @@
 # Home Run on the arcade scoring standard (homerunRev 1, 30 Oct 2026; homerunRev 2, 31 Oct 2026; homerunRev 3, 1 Nov 2026; homerunRev 4, 3 Nov 2026)
 
+## homerunRev 10: three innings of 25 seconds (26 Dec 2026)
+
+**Rooms deal homerunRev 10** at every level (`HOMERUN_REV_10`, settings `easy10` … `expert10`, clock `HOMERUN10_TIME_MS` on the
+deal; `docs/gameplay/games/homerun.md`). The swing, its windows, the pitch kinds, the fielders, the shift and the lit gaps are
+homerunRev 9's exactly. Rev 1 to 9 rounds replay and score exactly as before (arcade-b-legacy-check: 40 runs recorded before
+the change). What changed:
+
+| Part             |     Max | How it pays                                            |
+| ---------------- | ------: | ------------------------------------------------------ |
+| Runs (core)      |     110 | 10 a run, a straight line, full at 11                  |
+| Hits and walks   |      45 | 3 a hit or walk, full at 15                            |
+| Outs left        |      45 | 5 for each of the 3 outs still in hand at each bell    |
+| **Total**        | **200** |                                                        |
+
+- **Three innings of exactly 25 s**, an 80 s run: a 0.5 s lead-in, 1.25 s between innings and 2 s after the last bell. At
+  each bell the bases, the count and the outs start again together.
+- **Nine pitches an innings on fixed ticks** (`hr10Releases`): they come from the dealt pitches alone, so the whole room faces
+  the same pitch at the same moment whatever anybody does. They are spread so that the last is decided at least a tick before the
+  bell, however late the swing: nothing is ever in the air at a bell.
+- **Nobody sits out.** The third out clears the bases, and so does every out after it, but the batting goes on to the bell.
+- **Outs are paid at the bell**, and only for an innings with a swing in it. An untouched run is 0; one swing and then nothing is
+  5 as a rule (13 at the most measured), because called strikes are outs.
+- **Chasing is an out.** A ball outside the zone hit fair pops up to the nearest infielder. A miss and a foul are as before.
+- **The run never ends early**, full marks or not: everybody's round ends on the same tick.
+- **The deal** (`homerunDealV10.server.ts`, 147 to 160 seeds a level of 160): each proved at exactly 200 through the server's grade
+  with smooth swipes alone and with full swipes alone, with at least 1.8 s from the plate to the next release. arcade-b-check
+  (`scripts/arcade-b/homerun.ts`); oracle `scripts/homerun-v10-oracle.ts`; bots `scripts/homerun-v10-bands.ts`; the last pitch of
+  an innings `scripts/homerun-v10-last-pitch.ts`.
+- **Checks written for homerunRev 9** pin `arcadePreB`.
+
 ## homerunRev 9: the swipe is the swing (23 Dec 2026)
 
-**Rooms deal homerunRev 9** at every level (`HOMERUN_REV_9`, settings `easy9` … `expert9`; `docs/gameplay/games/homerun.md`):
+**homerunRev 9** (`arcadePreB` deals it) at every level (`HOMERUN_REV_9`, settings `easy9` … `expert9`; `docs/gameplay/games/homerun.md`):
 Joe's rule that the control is the action the hand would naturally make. Innings, pitches, fielders, windows, parts (runs
 150, hits and walks 50), the end and the proved deal are homerunRev 8's. Rev 1–8 rounds replay and score exactly as before
 (sports-controls-legacy-check, sports-six-legacy-check, comebacks2-legacy-check). What changed:
