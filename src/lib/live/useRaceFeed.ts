@@ -17,7 +17,7 @@ import type { ChannelOpener } from "./liveChannel";
  */
 export function useRaceFeed(input: RaceFeedInput | null): void {
   const key = input
-    ? [input.roomId, input.round, input.roundCount, input.me.key, input.me.colour, input.seats.map((s) => `${s.key}:${s.colour}:${s.name ?? ""}`).join(","), input.scoreMax, input.roundStartMs, input.roundEndMs, input.quietFromMs, input.ghosts?.snap ?? "", input.progress ? "progress" : ""].join("|")
+    ? [input.roomId, input.round, input.roundCount, input.me.key, input.me.colour, input.seats.map((s) => `${s.key}:${s.colour}:${s.name ?? ""}:${s.character ?? ""}`).join(","), input.scoreMax, input.roundStartMs, input.roundEndMs, input.quietFromMs, input.ghosts?.snap ?? "", input.progress ? "progress" : ""].join("|")
     : "";
   useEffect(() => {
     if (!input) return;

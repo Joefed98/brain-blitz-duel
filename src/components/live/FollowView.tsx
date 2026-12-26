@@ -66,7 +66,9 @@ export function FollowView({
   );
   const { watch, heard } = useFollowWatch(roomId, round, roundCount, finished ? null : seat, puzzle);
   const look = gameLookOf?.(seat) ?? NO_LOOK;
-  const drawer = useMemo(() => makePlaybackDrawer(puzzle, look), [puzzle, look]);
+  // The seat's stored character, as every phone in the room draws it.
+  const character = followed?.character_id ?? null;
+  const drawer = useMemo(() => makePlaybackDrawer(puzzle, character ? { ...look, character } : look), [puzzle, look, character]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const holdRef = useRef(hidden);
   holdRef.current = hidden;

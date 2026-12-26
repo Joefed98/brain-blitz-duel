@@ -832,6 +832,7 @@ export type Database = {
       }
       duel_players: {
         Row: {
+          character_id: string | null
           colour: number | null
           created_at: string
           display_name: string
@@ -851,6 +852,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          character_id?: string | null
           colour?: number | null
           created_at?: string
           display_name: string
@@ -870,6 +872,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          character_id?: string | null
           colour?: number | null
           created_at?: string
           display_name?: string

@@ -4,6 +4,7 @@
  * drawImage. Display only.
  */
 import { actionCanvas } from "./actionArt";
+import { suitFor } from "./cast/castSuit.renderer";
 import { CAPTAIN_2D_TALL, drawCaptain2D, type CaptainDrawing, type CaptainPlace } from "./captain2d.renderer";
 
 export interface ActionCaptainLight {
@@ -60,7 +61,8 @@ export function drawActionCaptain(g: CanvasRenderingContext2D, d: CaptainDrawing
   const c = Math.cos(o.turn ?? 0);
   const s = Math.sin(o.turn ?? 0);
   const eighth = l ? Math.round(Math.atan2(-l.dir[0] * s + l.dir[1] * c, (l.dir[0] * c + l.dir[1] * s) * face) / (Math.PI / 4)) : 0;
-  const key = `${d.name}:${scale.toFixed(3)}:${l ? `${eighth}:${l.colour}:${l.alpha}:${(l.reach / k).toFixed(0)}` : ""}`;
+  const suit = suitFor(d.name);
+  const key = `${suit ? `${suit.who}:` : ""}${d.name}:${scale.toFixed(3)}:${l ? `${eighth}:${l.colour}:${l.alpha}:${(l.reach / k).toFixed(0)}` : ""}`;
   let image = kept.get(key);
   if (!image) {
     const body = actionCanvas(w * scale, h * scale);

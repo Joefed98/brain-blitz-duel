@@ -223,7 +223,10 @@ export async function syncBadges(client: Db, userId: string): Promise<MyBadges> 
   const settled = await settleAccountRewards(client, userId);
   if (!settled.account) return { account: false };
   const { progress } = await evaluateBadges(client, userId);
-  return myBadges(client, userId, progress);
+  const mine = await myBadges(client, userId, progress);
+  // The character the Placed badge gives, for anyone placed before he existed (idempotent; docs/cast/README.md).
+  if (mine.account && mine.earned.some((b) => b.slug === "placed")) await (await import("@/lib/rated/rewards.server")).grantPlacementCharacter(client, userId);
+  return mine;
 }
 
 /** Puts up to three earned badges on the card, in order. */

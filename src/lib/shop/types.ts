@@ -112,6 +112,7 @@ const KIND_LABELS: Readonly<Record<string, string>> = {
   "avatar-special-edition": "Avatar",
   reaction: "Reaction pack",
   celebration: "Celebration",
+  character: "Character",
   "tile-style": "Tile style",
   "world-theme": "World theme",
 };

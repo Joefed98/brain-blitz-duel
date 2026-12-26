@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "generated": "2026-12-27",
+  "note": "The Joulz cast (docs/cast/README.md): characters a player can play as in Captain Joulz's place, appended after docs/art/wave-4/catalogue.json's in the same shape. finish_or_note is what the armour is made of. The art is public/captain/cast, built by scripts/three-art/cast.",
+  "items": [
+    {
+      "id": "character.switch",
+      "name": "Switch",
+      "kind": "character",
+      "game": null,
+      "rarity": null,
+      "source": "earned-placement",
+      "pass_level": null,
+      "shop_price_coins": null,
+      "bundle": null,
+      "animated": false,
+      "exclusive_forever": false,
+      "finish_or_note": "Ruby carbon",
+      "png": "items/character/switch.png",
+      "html": "items/character/switch.html"
+    }
+  ]
+}

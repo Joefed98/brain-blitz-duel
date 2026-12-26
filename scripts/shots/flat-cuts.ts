@@ -5,6 +5,8 @@
  *
  *   bun scripts/shots/flat-cuts.ts <game>
  *
+ *   bun scripts/shots/flat-cuts.ts downhill --cast    (his cuts alone, once for each of the cast in his place: colours only)
+ *
  * Writes public/3d/<game>/flat.webp and src/lib/arcade/<game>Flat.data.ts (each cut's place in the sheet, where its anchor
  * is, and how many sheet px it has to a metre). A game whose places differ gets a sheet for each (PARTS), so a phone loads
  * only the one it plays; Downhill's three are the skier, what stands beside the course, and the sky.
@@ -24,14 +26,15 @@ interface Sheet {
 const game = process.argv[2]!;
 const PARTS: Record<string, readonly string[]> = { racing: ["park", "harbour", "ridge"], downhill: ["skier", "land", "sky"] };
 const parts = PARTS[game] ?? [""];
+const cast = process.argv.includes("--cast");
 const { server, origin } = await startHarnessServer({ name: `cuts-${game}`, entry: `scripts/shots/flat-cuts/${game}.ts` });
 const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-async function sheet(part: string): Promise<Sheet> {
+async function sheet(part: string, who: string | null = null): Promise<Sheet> {
   const page = await browser.newPage();
   // A page that cannot start fails here at once, not at the wait below.
   const broken = new Promise<never>((_, no) => page.on("pageerror", (e) => no(e)));
   page.on("console", (m) => m.type() === "log" && console.log(m.text()));
-  await page.addInitScript((p) => void Object.assign(window, { __DUELZ_3D_FULL__: true, __PART: p }), part);
+  await page.addInitScript(([p, w]) => void Object.assign(window, { __DUELZ_3D_FULL__: true, __PART: p, __CAST: w }), [part, who] as const);
   await page.goto(`${origin}/cuts-${game}.html`);
   await Promise.race([page.waitForFunction(() => "__sheet" in window, null, { timeout: 100_000 }), broken]);
   const s = (await page.evaluate(() => (window as unknown as { __sheet: Sheet }).__sheet)) as Sheet;
@@ -39,7 +42,25 @@ async function sheet(part: string): Promise<Sheet> {
   return s;
 }
 const table = (v: Record<string, number[]>, pad: string) => Object.entries(v).map(([n, a]) => `${pad}${n}: [${a.join(", ")}],`).join("\n");
+/** The cast in the figure's place: the same cuts in the same places, so only a sheet of colours each (src/lib/arcade/cast). */
+async function castSheets(): Promise<void> {
+  const { CHARACTER_IDS } = await import("../../src/lib/arcade/cast/cast");
+  const flat = ((await import(`../../src/lib/arcade/${game}Flat.data.ts`)) as Record<string, Record<string, Record<string, readonly number[]>>>)[`${game.toUpperCase()}_FLAT`]!;
+  const rows: string[] = [];
+  for (const who of CHARACTER_IDS) {
+    const s = await sheet(parts[0]!, who), bytes = Buffer.from(s.webp.split(",")[1]!, "base64");
+    if (JSON.stringify(s.cuts) !== JSON.stringify(flat[parts[0]!])) throw new Error(`${who}: his cuts are not where the Captain's are`);
+    writeFileSync(`public/captain/cast/${who}/${game}.webp`, bytes);
+    rows.push(`    ${who}: "/captain/cast/${who}/${game}.webp?v=${Bun.hash(bytes).toString(16).slice(0, 8)}",`);
+    console.log(`${who}: ${bytes.length} bytes`);
+  }
+  writeFileSync("src/lib/arcade/cast/castSheets.data.ts", `/** Built by scripts/shots/flat-cuts.ts ${game} --cast: a flat view's cuts with each of the cast in the Captain's place. */\nexport const CAST_SHEETS = {\n  ${game}: {\n${rows.join("\n")}\n  },\n} as const;\n`);
+}
 try {
+  if (cast) {
+    await castSheets();
+    process.exit(0);
+  }
   const name = `${game.toUpperCase()}_FLAT`, urls: Record<string, string> = {}, cuts: Record<string, string> = {};
   let extra = "";
   for (const part of parts) {

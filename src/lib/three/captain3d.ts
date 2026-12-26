@@ -12,6 +12,9 @@
  *
  * The signed poses are in captain3d.data.ts; a game's own pose is a `CaptainPose` (captainPose.ts). His suit and boots are
  * near black: on a dark scene give him a light from behind (the master's phone pictures have two).
+ *
+ * One of the cast (arcade/cast/cast.ts) is this same model, lit by the same lights: `pose` looks at whose Captain is being drawn
+ * and, once he is lit, his surfaces take that suit's colour at the brightness they already have.
  */
 import {
   AdditiveBlending,
@@ -40,6 +43,8 @@ import {
 import { CAPTAIN_3D_URL, CAPTAIN_BIND, CAPTAIN_BONES } from "./captain3d.data";
 import { CAPE_BOLT, capeSheet, captainBones, captainJoints, type CaptainJoints, type CaptainPose, type HandShape, type P3 } from "./captainPose";
 import { loadProps, type PropSet } from "./loader";
+import { CAST, characterNow, lumaOf, SUIT_MIX, suited, type CharacterId } from "@/lib/arcade/cast/cast";
+import { modelColours } from "@/lib/arcade/cast/castModel";
 
 interface Look extends MeshPhysicalMaterialParameters {
   /** Colour and strength of the worn, brighter edge. */
@@ -92,7 +97,7 @@ const NOISE = `float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7
  * One surface. The model's colours are its bake: red is how open the spot is, green how sharp an edge it stands on. `glow`
  * scales his own lights to the scene; `lite` is the software tier's, without the weave, the gloss and the reflections.
  */
-function surface(kind: Surface, glow: number, lite: boolean, span: Vector2): Material {
+function surface(kind: Surface, glow: number, lite: boolean, span: Vector2, worn: { who: CharacterId | null }): Material {
   const { edge = "#000000", wear = 0, weave = 0, deep = 0, scuff = 0, ao = 0.9, own, ownK = 0, glass, thin = 0, sheenColor, side = FrontSide, ...p }: Look = LOOK[kind]; // design-lint-ignore: 3D game art
   const m = lite ? new MeshLambertMaterial({ color: p.color ?? 0, side }) : new MeshPhysicalMaterial({ side, ...p, ...(sheenColor ? { sheenColor: new Color(sheenColor) } : {}) });
   const print = kind === "cape";
@@ -143,9 +148,23 @@ function surface(kind: Surface, glow: number, lite: boolean, span: Vector2): Mat
     const threads = `float threads(vec3 p, vec3 n){ vec3 w = pow(abs(n), vec3(6.0)); w /= w.x + w.y + w.z; p *= ${f(weave)};
       #define TW(q) (sin((q.x + q.y) * 3.14159) * 0.6 + sin((q.x - q.y) * 6.28318) * 0.25)
       return TW(p.yz) * w.x + TW(p.xz) * w.y + TW(p.xy) * w.z; }`;
+    if (worn.who) {
+      // Last of all, on the finished colour: the suit's own at the same brightness (cast.ts `suited`, the same sum).
+      const light = CAST[worn.who].light.map((v) => f((v / 255) * SUIT_MIX.light)).join(", ");
+      // Room left at the top where his glow is added over it, or the glow would run into the colour's own limit and be lost.
+      const top = kind === "visor" || kind === "bolt" ? "max(l, 0.7)" : "1.0";
+      g.vertexShader = g.vertexShader.replace("attribute vec4 color;", "attribute vec4 color; attribute vec3 suit; varying vec3 vSuit;").replace("vBake = color;", "vBake = color; vSuit = suit;");
+      frag = `varying vec3 vSuit;\n${frag.replace(
+        "#include <colorspace_fragment>",
+        `#include <colorspace_fragment>
+        { const vec3 Y = vec3(0.299, 0.587, 0.114); vec3 c = clamp(gl_FragColor.rgb, 0.0, 1.0); float l = dot(c, Y);
+          vec3 q = vSuit * ${f(SUIT_MIX.suit)} + vec3(${light}); q -= dot(q, Y); float lo = min(q.r, min(q.g, q.b)), hi = max(q.r, max(q.g, q.b));
+          gl_FragColor.rgb = l + q * min(1.0, min(lo < 0.0 ? l / -lo : 1.0, hi > 0.0 ? (${top} - l) / hi : 1.0)); }`,
+      )}`;
+    }
     g.fragmentShader = `uniform vec3 uEdge, uOwn; uniform vec2 uSpan; varying vec4 vBake; varying vec3 vAt, vN0;${print ? ` varying vec2 vPrint;\n${PRINT}` : ""}\n${lite ? "" : `${NOISE}\n${weave ? threads : ""}`}\n${frag}`;
   };
-  m.customProgramCacheKey = () => `captain-${kind}-${glow}-${lite ? 1 : 0}`;
+  m.customProgramCacheKey = () => `captain-${kind}-${glow}-${lite ? 1 : 0}${worn.who ? `-${worn.who}` : ""}`;
   return m;
 }
 
@@ -234,9 +253,10 @@ export function captain3D(props: PropSet, o: CaptainOptions = {}): Captain3D {
   const skeleton = new Skeleton(bones, inverses);
   const span = new Vector2(0, 1);
   const mats = new Map<Surface, Material>();
+  const worn: { who: CharacterId | null } = { who: null };
   const look = (k: Surface): Material => {
     let m = mats.get(k);
-    if (!m) mats.set(k, (m = surface(k, glow, lite, span)));
+    if (!m) mats.set(k, (m = surface(k, glow, lite, span, worn)));
     return m;
   };
   const dress = (me: Mesh): void => {
@@ -294,7 +314,7 @@ export function captain3D(props: PropSet, o: CaptainOptions = {}): Captain3D {
     dress(me);
   }
 
-  const glows: { sprite: Sprite; bone: number; from: Vector3 }[] = [];
+  const glows: { name: keyof typeof HALO; sprite: Sprite; bone: number; from: Vector3 }[] = [];
   if (air > 0 && !lite)
     for (const [name, bone, ahead, size, k] of [["visor", BONE("head"), 0.09, 0.62, 0.55], ["bolt", BONE("chest"), 0.03, 0.55, 0.75]] as const) {
       const g = props.get(name)?.geometry;
@@ -305,10 +325,54 @@ export function captain3D(props: PropSet, o: CaptainOptions = {}): Captain3D {
       sprite.renderOrder = 5;
       root.add(sprite);
       const from = g.boundingBox!.getCenter(new Vector3()).add(new Vector3(ahead, 0, 0)).applyMatrix4(inverses[bone]!);
-      glows.push({ sprite, bone, from });
+      glows.push({ name, sprite, bone, from });
     }
 
+  /** Puts on `who`'s suit: the same shapes with their colours beside them, and the surfaces made again to read them. */
+  const wear = (who: CharacterId | null): void => {
+    const colours = who && modelColours(who);
+    if (who && !colours) return;
+    let from = 0;
+    if (colours)
+      for (const [name, prop] of [...props].sort(([a], [b]) => (a < b ? -1 : 1))) {
+        const n = prop.geometry.getAttribute("position").count * 3;
+        const suit = new BufferAttribute(colours.subarray(from, from + n), 3, true);
+        from += n;
+        for (const me of root.children)
+          if (me instanceof SkinnedMesh && (me.name === name || me.name === `${name}_L` || me.name === `${name}_R`)) {
+            // Its own copy of the shape's list of parts (the parts themselves are shared), so nobody else is dressed by it.
+            if (!me.geometry.hasAttribute("suit")) {
+              const g = new BufferGeometry();
+              for (const part in me.geometry.attributes) g.setAttribute(part, me.geometry.getAttribute(part));
+              me.geometry = g.setIndex(me.geometry.getIndex());
+            }
+            me.geometry.setAttribute("suit", suit);
+          }
+      }
+    if (who && colours) {
+      // The cape is one cloth of the collar's own colour.
+      let [at, mean] = [0, [0, 0, 0] as [number, number, number]];
+      for (const [name, prop] of [...props].sort(([a], [b]) => (a < b ? -1 : 1))) {
+        const n = prop.geometry.getAttribute("position").count;
+        if (name === "collar") for (let i = 0; i < n * 3; i++) mean[(i % 3) as 0] += colours[at * 3 + i]! / n;
+        at += n;
+      }
+      const cloth = new Uint8Array(nu * nv * 3).map((_, i) => mean[(i % 3) as 0]);
+      sheet.setAttribute("suit", new BufferAttribute(cloth, 3, true));
+    }
+    worn.who = who;
+    for (const m of mats.values()) m.needsUpdate = true;
+    for (const { sprite, name } of glows) {
+      const his = new Color(HALO[name]).convertLinearToSRGB().toArray().map((v) => v * 255) as [number, number, number];
+      // Half as strong as the suit's own colour: a glow is added to what is under it, and a full one would wash out its brightest spot.
+      const [r, g, b] = who ? suited(lumaOf(...his), CAST[who].light.map((v) => v / 2) as [number, number, number], CAST[who].light) : his;
+      sprite.material.color.setRGB(r / 255, g / 255, b / 255).convertSRGBToLinear();
+    }
+  };
+
   const pose = (p: CaptainPose, sway = 0): void => {
+    const who = characterNow();
+    if (who !== worn.who) wear(who);
     const j = captainJoints(p);
     boneMatrices(j).forEach((m, i) => {
       bones[i]!.matrix.copy(m);

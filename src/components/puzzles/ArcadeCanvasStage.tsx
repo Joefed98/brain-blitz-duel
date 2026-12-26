@@ -26,6 +26,8 @@ import { useGameKeys } from "@/lib/desktop";
 import { arenaFrame, cancelArenaFrame, canvasRatio } from "@/lib/battery";
 import { startCanWait } from "@/components/moments/startGate";
 import type { GameLook } from "@/lib/arcade/skins/look";
+import { withCharacter } from "@/lib/arcade/cast/cast";
+import { useCharacterRef } from "@/lib/arcade/cast/useCharacter";
 import { threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
 import { THREE_FIRST_WAIT_MS, useArenaThreeView } from "./useArenaThreeView";
 import { takeHud, withHudInWorld } from "@/lib/arcade/hudPlacement";
@@ -328,6 +330,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const [firstState] = useState(() => game.init(seed));
   const state = useRef<S>(firstState);
   const events = useRef<ArcadeInputEvent[]>([]);
+  // Who the player's Captain is (display only): named for this stage's draws and nothing else.
+  const character = useCharacterRef(props.diagKey);
   // Stage 3 PR 8: the log a finished player follows (read only).
   useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
   const checkpoints = useRef<C[]>([]);
@@ -602,7 +606,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
             try {
               bleedThree(size);
               if (propsRef.current.look3d) view3d.setLook?.(propsRef.current.look3d.current);
-              view3d.draw(state.current, size, canvasRatio(), time);
+              withCharacter(character.current, () => view3d!.draw(state.current, size, canvasRatio(), time));
             } catch {
               threeRef.current.fallback();
               view3d = null;
@@ -615,7 +619,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           // With the HUD band cut (hudBands.ts), the success layer's frame effects follow the visible edge.
           const cut = hudCut(Boolean(arenaRef.current && ARENA_HUD_IN_PANEL), hudBandRef.current, worldH, arenaPanelsHidden());
           const outTurned = Boolean(propsRef.current.hudOutWhenTurned && rotatedRef.current); // Orbit turned: its HUD values go to the panel even with panels hidden
-          withHudInWorld(!(arenaRef.current && ARENA_HUD_IN_PANEL) && !outTurned || arenaPanelsHidden() && !outTurned && !(cut.top || cut.bottom), () => withArcadeFxInset(cut.top, cut.bottom, () => {
+          withHudInWorld(!(arenaRef.current && ARENA_HUD_IN_PANEL) && !outTurned || arenaPanelsHidden() && !outTurned && !(cut.top || cut.bottom), () => withArcadeFxInset(cut.top, cut.bottom, () => withCharacter(character.current, () => {
             if (view3d) {
               view3d.overlay(ctx, state.current, size);
             } else if (propsRef.current.renderAtCanvasSize) {
@@ -624,7 +628,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
               ctx.scale(size.width / worldW, size.height / worldH);
               game.draw(ctx, state.current, { width: worldW, height: worldH });
             }
-          }));
+          })));
           ctx.restore();
           if (view3d || edgesOn.current) mirrorEdges(Boolean(view3d) && game.isOver(state.current));
           shadeScene(view3d?.finishShade?.() ?? 0);
