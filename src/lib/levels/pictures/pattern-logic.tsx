@@ -23,7 +23,6 @@ import { TENTS_SIZE } from "@/lib/duel/tents";
 import { TR_SIZE } from "@/lib/duel/trail";
 import { logicDec22Live } from "@/lib/duel/logicDec22/live";
 import { TRAIL_LEVELS } from "@/lib/duel/logicDec22/trailRules";
-import { prePuzzlesBPinned } from "@/lib/duel/puzzlesB";
 import { TRAIL_TURNS_LEVELS } from "@/lib/duel/puzzlesB/trail";
 import { dealsAgreed } from "@/lib/duel/agreed/deals";
 import { FLOOD_AGREED } from "@/lib/duel/agreed/flood";

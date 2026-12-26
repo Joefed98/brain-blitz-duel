@@ -137,9 +137,11 @@ const SIZE_KEYS = ["cols", "rows", "size", "height"] as const;
     for (const level of levelsOf(game).filter((l): l is Exclude<Level, "normal"> => l !== "normal")) {
       const n: LeverNumbers = LEVER_NUMBERS[game]!(level);
       // Colour Flood's agreed boards (floodRev 4, 22 Dec 2026) replace the level settings' size: the board really dealt is read.
-      // So do Pipeline's boards from pipesRev 7 (26 Dec 2026).
+      // So do Pipeline's boards from pipesRev 7 and Trail's from trailRev 2 (26 Dec 2026).
       const s = (game === "pipes"
         ? withSeededRandom(0x5eed, () => generatePuzzle("pipes", { level, bankSeed: 0x9e3779b1 } as Any))
+        : game === "trail"
+        ? DEALT.trail!(withSeededRandom(0x5eed, () => generatePuzzle("trail", { level, bankSeed: 0x9e3779b1 } as Any)))
         : game === "flood"
         ? DEALT.flood!(withSeededRandom(0x5eed, () => generatePuzzle("flood", { level, bankSeed: 0x9e3779b1 } as Any)))
         : (gameLevelSettings<Any>(game, level) ?? {})) as Any;
