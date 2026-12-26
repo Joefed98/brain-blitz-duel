@@ -2,6 +2,7 @@
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import "./mock.css";
+import "./mock2.css";
 import { PAGES } from "./pages"; import { setLong } from "./kit";
 let root: Root | null = null, put: HTMLElement | null = null;
 (window as never as Record<string, unknown>).mock = (page: string, o: object = {}) => {
