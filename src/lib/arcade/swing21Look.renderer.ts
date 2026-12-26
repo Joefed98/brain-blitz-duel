@@ -401,9 +401,14 @@ function events(g: Ctx, f: SwFrame, s: SwingRaceState, m: Memory): void {
       const a = raceRingAt(s, e.ring!, s.tick);
       const q = 1 - age / 14;
       const ring: Pt = [swX(f, a.x), swY(f, a.y)];
+      // The released hand carries the vine's tension back towards the ring.
+      // A short reflection travels with the end, then dies at the brass.
+      if (!arcadeReducedEffects() && Math.abs(ring[0] - x) < 200)
+        actionGlow(g, mix(ring[0], x, q), mix(ring[1], y, q) - 8, 12 + 8 * q, "#FFE9A8", q * 0.7);
       if (Math.abs(ring[0] - x) < 200) swVine(g, [ring, [mix(ring[0], x, q * 0.5) - 6 * (1 - q), mix(ring[1], y, q * 0.5)], [mix(ring[0], x, q), mix(ring[1], y, q) - 8]], 5, 3.2, 0.72);
     } else if (e.kind === "land" && age < 24) {
       const q = still ? 0.4 : age / 24;
+      if (!still && !arcadeReducedEffects()) swLeaves(g, x, y, q, 4, 23);
       for (let i = 0; i < 7; i++) disc(g, x + (i - 3) * (3 + 6 * q), y - 2 - 6 * q * actionHash(i, 9), 2 + 3 * q, `rgba(233,214,170,${(0.5 * (1 - q)).toFixed(3)})`);
     } else if ((e.kind === "knock" || e.kind === "snap") && age < 34) {
       const q = still ? 0.35 : age / 34;

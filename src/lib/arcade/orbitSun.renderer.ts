@@ -1066,6 +1066,25 @@ function paintPlay(v: Scene, m: Memory, sun: Sun, sunlit: boolean): void {
     }
   }
   paintWay(v, m, rgb, at);
+  // Drop a fading shock front at the launch point. Project the
+  // recorded tail through today's camera so the flash stays on the ring.
+  if (!still && !v.lite && s.flying > 0 && s.flying < 17 && !holding) {
+    const t = s.flying / 17;
+    for (let i = m.way.length - 1; i >= 0; i--) {
+      const mark = m.way[i]!;
+      if (mark.t > s.tick - s.flying) continue;
+      const launch = lens.at(mark.x, mark.y);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = `rgba(${rgb},${(1 - t) ** 2})`;
+      ctx.lineWidth = 2.4 - 1.8 * t;
+      ctx.beginPath();
+      ctx.ellipse(launch.x, launch.y, size * (0.3 + t), size * (0.2 + t * 0.6), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+  }
   // The other players' craft, under the player's own.
   const ghosts = courseGhostsNow();
   if (ghosts.length)

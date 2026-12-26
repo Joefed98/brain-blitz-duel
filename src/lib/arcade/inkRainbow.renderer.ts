@@ -733,7 +733,14 @@ export function drawBowPlay(c: Ctx, state: InkState, size: CanvasSize): void {
   if (state.draftSegs.length) {
     c.save();
     c.globalAlpha = 0.5;
-    for (const line of strokes(state.draftSegs, state.draftStrokeStarts)) ribbon(c, line, () => RAIL, redUp(line));
+    const lines = strokes(state.draftSegs, state.draftStrokeStarts);
+    for (const line of lines) ribbon(c, line, () => RAIL, redUp(line));
+    // Show the actual end of accepted ink under the finger.
+    const tip = lines.at(-1)?.at(-1);
+    if (tip && state.draftPenDown) {
+      c.globalAlpha = 1;
+      glint(c, tip.x, tip.y, 7);
+    }
     c.restore();
   }
   for (const p of lvl.anchors ?? []) drawAnchor(c, p, heldBy(p, state.segs));
@@ -754,7 +761,12 @@ export function drawBowPlay(c: Ctx, state: InkState, size: CanvasSize): void {
     if (state.dropping && !still && !lite) m.path.slice(-13, -1).forEach((q, i) => glow(c, q.x, q.y, 7 + i * 0.8, "#FFE27A", 0.05 + 0.022 * i));
     drawBowCoin(c, x, y, r, still ? 0 : m.turn);
     const hit = state.tick - m.touch;
-    if (state.dropping && hit < 14 && !still) glint(c, m.touchAt.x, m.touchAt.y - 6, 12 * (1 - hit / 14), 1 - hit / 14);
+    if (state.dropping && hit >= 0 && hit < 14 && !still) {
+      const fade = 1 - hit / 14;
+      glint(c, m.touchAt.x, m.touchAt.y - 6, 12 * fade, fade);
+      if (!lite) for (const side of [-1, 1])
+        glint(c, m.touchAt.x + side * (5 + hit), m.touchAt.y - 4 - hit * fade * 3, 5 * fade, fade);
+    }
   }
   if (state.flashKind === 1 && age >= 0 && age < 42 && !still && state.level > 0) landed(c, isleOf(state.list[Math.max(0, state.levels - 1)]!, state.flashTick), age);
   if (state.flashKind === 2 && age >= 0 && age < 50 && state.failedBall) {
