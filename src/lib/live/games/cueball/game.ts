@@ -17,7 +17,7 @@
 import { fp, inputRange, rngBelow, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { stdEach, stdFinal, stdLine } from "@/lib/arcade/arcadeStandard";
 import {
-  POOL_BALL_R_V7_UNITS as R, POOL_BAULK_Y, POOL_BLACK, POOL_CB, POOL_CL, POOL_CR, POOL_CT, POOL_CUE, POOL_INPUT_RANGES_V2, POOL_INPUT_SHOT, POOL_REV, POOL_SHOT_CAP, POOL_V8_BLACK_PTS,
+  POOL_BALL_R_V7_UNITS as R, POOL_BAULK_Y, POOL_BLACK, POOL_CB, POOL_CL, POOL_CR, POOL_CT, POOL_CUE, POOL_INPUT_RANGES_V2, POOL_INPUT_SHOT, POOL_SHOT_CAP, POOL_V8_BLACK_PTS,
   POOL_V8_POSITION_EACH, POOL_V8_POSITION_PTS, POOL_V8_TRIAL, poolIsSpot, poolIsStripe, poolNextPot, poolRollTick, poolShotVelocity, poolShownId, poolSpin2Of, type PoolBall,
 } from "@/lib/arcade/pool";
 import type { Level } from "@/lib/levels/levels";
@@ -27,6 +27,8 @@ import { cueBallLag, CUE_BALL_INPUT_LAG, type LagState } from "./lag";
 import { CUE_BALL_LIVE_TUNING, type CueBallLiveTuning } from "./tuning";
 
 export const CUE_BALL_LIVE_REV = 1;
+/** The solo table this match is made of, whatever solo Cue Ball plays by now: another is another cueBallLiveRev. */
+export const CUE_BALL_POOL_REV = 9;
 /** Input kind 2: the white put down, in hand. a, b = where (units). A place it may not go is ignored. */
 export const CUE_BALL_INPUT_PLACE = 2;
 
@@ -152,7 +154,7 @@ export function cueBallLiveWith(t: CueBallLiveTuning): FieldGame<CueBallLiveStat
 
   const begin = (table: CueBallTable, seat: number, e: ArcadeInputEvent): CueBallTable => {
     const dot = poolSpin2Of(e.d);
-    const v = poolShotVelocity(e.a, e.b, e.c, POOL_REV);
+    const v = poolShotVelocity(e.a, e.b, e.c, CUE_BALL_POOL_REV);
     const pct = table.breaking ? t.breakPct : 100;
     return {
       ...table,

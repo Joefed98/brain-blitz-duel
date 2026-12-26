@@ -173,7 +173,7 @@ export function rallyLiveWith(T: RallyLiveTuning): FieldGame<RallyLiveState> {
   };
 
   return {
-    id: "rallylive", rev: RALLY_LIVE_REV, seats: 2, runTicks, delayTicks: T.delayTicks, late: "latest", sendMs: 50,
+    id: "rallylive", rev: RALLY_LIVE_REV, seats: 2, oneLevel: true, runTicks, delayTicks: T.delayTicks, late: "latest", sendMs: 50,
     inputRanges: [inputRange(ARCADE_INPUT_DRAG, [0, RALLY_LIVE_W])],
     init, step, isOver,
     standing: ({ points: [a, b] }) => ({ points: [a, b], winner: a === b ? null : a > b ? 0 : 1 }),

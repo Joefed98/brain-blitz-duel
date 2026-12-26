@@ -238,7 +238,9 @@ try {
   await sleep(500);
   const points = players[0].player.phone.settled!;
   await stopWorker();
-  await startWorker(ON);
+  // It comes back draining: what was dealt is still played, and the app is told to deal no more.
+  await startWorker(["LIVE_FIELD:drain", ...ON.slice(1)]);
+  check(((await (await fetch(`${base}/supported`)).json()) as { on: boolean }).on === false, "drain: the Worker says no more are to be dealt");
   const ended = await until(() => players.every((p) => p.player.phone.phase === "done"), 70_000);
   check(ended, "match: it ended for both");
   const [a, b] = players.map((p) => p.player.phone.done);

@@ -3,14 +3,16 @@
  * the push-off, the slide out, the curl, the brushing, the knocks, the hog line and the boards. What solo adds round it (its
  * reds, its clock, its eight stones and its points) is held at nothing, so a sheet only ever carries stones.
  */
-import { CU, CURL_AIM, CURLING_REV, curlDist, curlingGameFor, curlInHouse, TEAM_MINE, type CurlingState } from "@/lib/arcade/curling";
+import { CU, CURL_AIM, curlDist, curlingGameFor, curlInHouse, TEAM_MINE, type CurlingState } from "@/lib/arcade/curling";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 
-const solo = curlingGameFor(CURLING_REV);
+/** The solo rules this match is made of, whatever solo Curl Champ plays by now: another rev of them is another curlChampLiveRev. */
+export const CURL_SHEET_REV = 7;
+const solo = curlingGameFor(CURL_SHEET_REV);
 
 /** Clear ice. */
 export const clearSheet = (seed: number): CurlingState => ({
-  tick: 0, rev: CURLING_REV, seed, phase: CURL_AIM, x: [], y: [], vx: [], vy: [], team: [], live: [], curl: [], theirs: 0, thrown: 0, active: -1, travelTicks: 0, sweep: 0, bend: 0, pts: [], four: [],
+  tick: 0, rev: CURL_SHEET_REV, seed, phase: CURL_AIM, x: [], y: [], vx: [], vy: [], team: [], live: [], curl: [], theirs: 0, thrown: 0, active: -1, travelTicks: 0, sweep: 0, bend: 0, pts: [], four: [],
   acted: 0, over: 0, hits: 0, hitTick: 0, restTick: 0, sweeps: 0, redPlan: [], wait: [], redNext: 0, redShow: 0, gain: 0, gainV: 0, clock: 0, late: 0,
   push: 0, pushX: 0, pushV: 0, swing: 0, held: null, slide: 0, slideFrom: 0, out: 0,
 });

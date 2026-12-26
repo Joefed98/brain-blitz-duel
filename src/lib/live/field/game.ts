@@ -49,6 +49,8 @@ export interface FieldGame<S extends { tick: number }> {
   /** The rules' version stamp. */
   rev: number;
   seats: number;
+  /** It plays the same at every level, and its rounds are dealt as Normal (round.ts `dealtLive`), so no room names a level the match ignores. */
+  oneLevel?: true;
   /** The longest a match can run, a decider's extra time included. */
   runTicks: number;
   /**

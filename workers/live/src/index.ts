@@ -31,8 +31,12 @@ function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
 
-/** A match may begin: its switch is on, and there is a secret to sign with and a main app to tell how it ended. */
-const ready = (env: Env, on: string | undefined): boolean => on === "on" && (env.LIVE_HMAC_KEY ?? "").length >= 32 && settleUrl(env.APP_SETTLE_URL) !== null;
+/**
+ * A match may be played: its switch is "on" or "drain", and there is a secret to sign with and a main app to tell how it ended.
+ * "drain" is the way back (docs/live/server-plan.md section 14): rounds already dealt live are still played, and `supported`
+ * says "off", so the app deals no more.
+ */
+const ready = (env: Env, on: string | undefined): boolean => (on === "on" || on === "drain") && (env.LIVE_HMAC_KEY ?? "").length >= 32 && settleUrl(env.APP_SETTLE_URL) !== null;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -53,9 +57,9 @@ export default {
         return stub.fetch(request);
       }
       case "/live/field/supported":
-        return json({ v: FIELD_PROTOCOL_VERSION, on: ready(env, env.LIVE_FIELD), games: FIELD_SUPPORTED });
+        return json({ v: FIELD_PROTOCOL_VERSION, on: env.LIVE_FIELD === "on" && ready(env, env.LIVE_FIELD), games: FIELD_SUPPORTED });
       case "/live/crowd/supported":
-        return json({ v: FIELD_PROTOCOL_VERSION, on: ready(env, env.LIVE_CROWD), games: CROWD_SUPPORTED });
+        return json({ v: FIELD_PROTOCOL_VERSION, on: env.LIVE_CROWD === "on" && ready(env, env.LIVE_CROWD), games: CROWD_SUPPORTED });
       case "/live/field/ws":
       case "/live/crowd/ws": {
         const crowd = url.pathname === "/live/crowd/ws";

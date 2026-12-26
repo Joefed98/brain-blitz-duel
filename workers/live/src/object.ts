@@ -18,10 +18,10 @@ import { LIVE_SIGNATURE_HEADER, signBody } from "./sign";
 export interface Env {
   LIVE_ROOM: DurableObjectNamespace;
   LIVE_FIELD_MATCH: DurableObjectNamespace;
-  /** "on" lets live games in (field.ts); anything else refuses every match. */
+  /** "on" lets live games in (field.ts), "drain" only those already dealt (index.ts); anything else refuses every match. */
   LIVE_FIELD?: string;
   LIVE_CROWD_MATCH: DurableObjectNamespace;
-  /** "on" lets a whole room's match in (rooms.ts); anything else refuses every one. */
+  /** "on" lets a whole room's match in (rooms.ts), "drain" as above; anything else refuses every one. */
   LIVE_CROWD?: string;
   LIVE_SHOW_ROOM: DurableObjectNamespace;
   /** "on" lets a room's TV and phones onto its show channel (rooms.ts); anything else refuses every one. */

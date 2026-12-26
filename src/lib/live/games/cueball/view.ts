@@ -2,10 +2,10 @@
  * Cue Ball live, drawn: the match as solo Cue Ball's own state, so its renderers draw the table, the balls, the cue and the
  * aim line as they are (src/lib/arcade/pool*.renderer.ts). Drawing only.
  */
-import { POOL_AIM, POOL_BLACK, POOL_CUE, POOL_DONE, POOL_REV, POOL_ROLL, poolLevelOf, poolPreviewFor, type PoolState } from "@/lib/arcade/pool";
+import { POOL_AIM, POOL_BLACK, POOL_CUE, POOL_DONE, POOL_ROLL, poolLevelOf, poolPreviewFor, type PoolState } from "@/lib/arcade/pool";
 import type { PoolAim } from "@/lib/arcade/pool.renderer";
 import { CUE_BALL_LIVE_TUNING, type CueBallLiveTuning } from "./tuning";
-import { cueBallBlackOpen, cueBallDown, cueBallMine, type CueBallCall, type CueBallLiveState, type CueBallTable } from "./game";
+import { CUE_BALL_POOL_REV, cueBallBlackOpen, cueBallDown, cueBallMine, type CueBallCall, type CueBallLiveState, type CueBallTable } from "./game";
 import type { FieldPhone } from "../../field/phone";
 import { TurnsCamera } from "../turnsView";
 
@@ -19,7 +19,7 @@ export function cueBallPoolState(table: CueBallTable, seat: number, turns: numbe
   const lastPot = Math.max(0, ...balls.filter((b) => b.down && b.id !== POOL_CUE).map((b) => b.downAt ?? 0));
   const fouled = call !== null && ["scratch", "wrong-ball", "no-ball", "their-ball"].includes(call.what);
   return {
-    tick: table.tick, rev: POOL_REV, seed: table.seed, set: seat, ...(level ? { level } : {}), cueSpots: [], balls, phase: table.blackTo !== null || table.timeUp ? POOL_DONE : shot ? POOL_ROLL : POOL_AIM,
+    tick: table.tick, rev: CUE_BALL_POOL_REV, seed: table.seed, set: seat, ...(level ? { level } : {}), cueSpots: [], balls, phase: table.blackTo !== null || table.timeUp ? POOL_DONE : shot ? POOL_ROLL : POOL_AIM,
     lost: 0, shots: turns + (shot ? 1 : 0), shotTicks: shot?.ticks ?? 0, firstHit: shot?.firstHit ?? -1, topBack: shot?.topBack ?? 0, side: shot?.side ?? 0, sideLeft: shot?.sideLeft ?? 0,
     shotSpots: 0, shotStripes: 0, shotCue: 0, shotBlack: 0, spotsDown: cueBallDown(table, seat), fouls: table.seats[seat]!.fouls, streak: 0, follows: 0, streakBest: 0,
     black: balls.some((b) => b.id === POOL_BLACK && b.down) ? 1 : 0, finishAt: 0, positions: table.seats[seat]!.positions, posTick: 0, nextBall: -1, acted: 1, over: 0,
@@ -45,7 +45,7 @@ export function cueBallShown(d: readonly number[] | undefined, turns: number): C
   return { turns, angle: d[1]! / 10_000, power: d[2]! / 1000, back: d[3]!, tip: { x: d[4]!, y: d[5]! }, white: d.length >= 8 ? { x: d[6]!, y: d[7]! } : null };
 }
 /** The cue as the renderer wants it. */
-export const cueBallAim = (s: CueBallShown, level: CueBallTable["level"]): PoolAim => ({ dx: Math.cos(s.angle), dy: Math.sin(s.angle), preview: poolPreviewFor(POOL_REV, level), power: s.power, back: s.back, spinX: s.tip.x, spinY: s.tip.y });
+export const cueBallAim = (s: CueBallShown, level: CueBallTable["level"]): PoolAim => ({ dx: Math.cos(s.angle), dy: Math.sin(s.angle), preview: poolPreviewFor(CUE_BALL_POOL_REV, level), power: s.power, back: s.back, spinX: s.tip.x, spinY: s.tip.y });
 
 /** Whole seconds left to strike a shot in; null once a level decider is waiting for the next lead. */
 export function cueBallTimeLeft(table: CueBallTable, t: CueBallLiveTuning = CUE_BALL_LIVE_TUNING): number | null {

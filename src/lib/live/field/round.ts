@@ -29,9 +29,10 @@ export function liveFieldOf(puzzle: PuzzleData | null | undefined): LiveFieldSta
 export const liveRoundMs = (game: AnyFieldGame): number =>
   FIELD_WAIT_MS + FIELD_COUNTDOWN_MS + Math.ceil(((game.runTicks + game.delayTicks) * 1000) / 60) + 2 * (FIELD_AWAY_MS + FIELD_RESUME_MS);
 
-/** An ordinary dealt puzzle as a live round: its own type, seed and level, played as this live game. */
+/** An ordinary dealt puzzle as a live round: its own type, seed and level (Normal for a game with only the one), played as this live game. */
 export function dealtLive<T extends PuzzleData>(puzzle: T, game: AnyFieldGame): T {
-  return { ...puzzle, liveField: { id: game.id, rev: game.rev }, timeLimitMs: liveRoundMs(game) };
+  const { level, ...rest } = puzzle as T & { level?: unknown };
+  return { ...(rest as T), ...(level === undefined || game.oneLevel ? {} : { level }), liveField: { id: game.id, rev: game.rev }, timeLimitMs: liveRoundMs(game) };
 }
 
 /** `extra.live` on each stored result: with the round's seed, all a replay needs. */

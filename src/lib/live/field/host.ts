@@ -24,7 +24,7 @@ import { liveLogCap } from "./codec";
 import { fieldChecksum, fieldResult, type AnyFieldGame, type FieldResult, type FieldSetup } from "./game";
 import { fieldGameFor, type FieldGameLookup } from "./games";
 import {
-  decodeFieldMessage, FIELD_AHEAD_TICKS, FIELD_AWAY_MS, FIELD_COUNTDOWN_MS, FIELD_FRAME_MS, FIELD_HERE_MS, FIELD_MSG_RATE, FIELD_RESUME_MS, FIELD_SHOW_MS, FIELD_STORE_TICKS, FIELD_WAIT_MS,
+  decodeFieldMessage, FIELD_AHEAD_TICKS, FIELD_AWAY_MS, FIELD_COUNTDOWN_MS, FIELD_FRAME_MS, FIELD_HERE_MS, FIELD_MSG_RATE, FIELD_RESUME_MS, FIELD_AGAIN_MS, FIELD_SHOW_MS, FIELD_STORE_TICKS, FIELD_WAIT_MS,
   type FieldEcho, type FieldSeatEvent, type FieldServerMessage, type FieldWireEvent, type LiveKept,
 } from "./protocol";
 import type { FieldSettlement } from "./settle";
@@ -114,6 +114,7 @@ interface Seat {
   c: number;
   heardAt: number;
   showAt: number;
+  againAt: number;
   /** The rate window. */
   windowAt: number;
   inWindow: number;
@@ -129,7 +130,7 @@ interface Seat {
 /** The one match a round of a room is: the name of its Durable Object. */
 export const fieldMatchName = (room: string, gi: number | string, round: number | string): string => `${room}:${gi}:${round}`;
 const wire = (e: ArcadeInputEvent): FieldWireEvent => [e.t, e.k, e.a, e.b, e.c, e.d];
-const newSeat = (): Seat => ({ in: false, e: 0, got: 0, tk: 0, seq: 0, c: 0, heardAt: 0, showAt: 0, windowAt: 0, inWindow: 0, ahead: [], ev: [], no: [], held: null });
+const newSeat = (): Seat => ({ in: false, e: 0, got: 0, tk: 0, seq: 0, c: 0, heardAt: 0, showAt: 0, againAt: 0, windowAt: 0, inWindow: 0, ahead: [], ev: [], no: [], held: null });
 
 export class FieldHost {
   private game: AnyFieldGame | null = null;
@@ -291,7 +292,11 @@ export class FieldHost {
       s.showAt = now;
       return [...out, ...this.all(() => ({ v: 1, m: "show", seat, d: msg.d })).filter((o) => o.seat !== seat)];
     }
-    if (msg.m === "again" || s.e === 0) return [...out, { seat, msg: this.startMessage(seat, now) }];
+    if (msg.m === "again" || s.e === 0) {
+      if (now - s.againAt < FIELD_AGAIN_MS) return out;
+      s.againAt = now;
+      return [...out, { seat, msg: this.startMessage(seat, now) }];
+    }
     if (msg.m !== "in" || msg.e !== s.e) return out;
     msg.ev.forEach((e, i) => {
       s.got++;

@@ -72,6 +72,7 @@ export class LiveCrowdMatch extends DurableObject<Env> {
     }
     const { seat } = admitted;
     const now = Date.now();
+    if (seat >= 0 && !this.sockets.mayJoin(seat, now)) return ws.close(4429, "too many tries");
     this.sockets.seat(ws, name, seat, now);
     if (seat >= 0) return this.deliver(this.host.join(seat, now));
     this.sockets.send(ws, JSON.stringify(this.host.watch(now)));

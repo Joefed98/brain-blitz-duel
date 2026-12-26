@@ -38,6 +38,8 @@ export const FIELD_STORE_TICKS = 2 * TICKS_PER_SECOND;
 export const FIELD_MAX_FRAME_CHARS = 4_000;
 export const FIELD_MAX_EVENTS = 32;
 export const FIELD_MSG_RATE = 120;
+/** Being sent the whole match again is the dearest thing a phone can ask for: this often at most. It asks again if it still needs to. */
+export const FIELD_AGAIN_MS = 250;
 /** The numbers in one `show`. */
 export const FIELD_MAX_SHOW = 16;
 

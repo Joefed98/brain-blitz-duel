@@ -19,7 +19,6 @@ import {
   bf6Resolve, bfCheckpoint, bfFits, bfStackHeight, blockfallGameFor, type BfState,
 } from "@/lib/arcade/blockfall";
 import { inputRange, rngBelow, TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
-import { BLOCKFALL6_LEVELS } from "@/lib/arcade/retroLevels";
 import type { FieldGame, FieldSetup } from "../../field/game";
 import { BLOCKZONE_LIVE_TUNING, type BlockzoneLiveTuning } from "./tuning";
 
@@ -107,7 +106,8 @@ export const blockzoneLiveSwap = (s: BlockzoneLiveState): BlockzoneLiveState => 
 export function blockzoneLiveWith(T: BlockzoneLiveTuning): FieldGame<BlockzoneLiveState> {
   if (T.warnTicks < 2 * T.delayTicks) throw new Error("blockzonelive: the warning must be at least twice the settling delay, or a player's own well could be corrected");
   if (T.seconds * TICKS_PER_SECOND > BF_ZONE_RUN_TICKS) throw new Error("blockzonelive: 90 seconds at most");
-  const LEVEL = { ...BLOCKFALL6_LEVELS.normal, gravityPct: T.gravityPct, lockDelay: T.lockTicks, previews: T.previews };
+  // Normal's own numbers, written out: solo Blockzone may change its Normal, and a live match must not change with it.
+  const LEVEL = { gravityPct: T.gravityPct, lockDelay: T.lockTicks, previews: T.previews, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0 };
   const fullTicks = T.seconds * TICKS_PER_SECOND;
   const runTicks = fullTicks + T.extraSeconds * TICKS_PER_SECOND;
 
@@ -177,7 +177,7 @@ export function blockzoneLiveWith(T: BlockzoneLiveTuning): FieldGame<BlockzoneLi
   };
 
   return {
-    id: "blockzonelive", rev: BLOCKZONE_LIVE_REV, seats: 2, runTicks, delayTicks: T.delayTicks, late: "queue", sendMs: 100,
+    id: "blockzonelive", rev: BLOCKZONE_LIVE_REV, seats: 2, oneLevel: true, runTicks, delayTicks: T.delayTicks, late: "queue", sendMs: 100,
     inputRanges: [
       inputRange(BF_INPUT_MOVE, [-(BF_W - 1), BF_W - 1]), inputRange(BF_INPUT_TURN, [-1, 1]), inputRange(BF_INPUT_DROP), inputRange(BF_INPUT_HOLD), inputRange(BF_INPUT_DOWN),
       inputRange(BF_INPUT_SOFT, [0, 1]),

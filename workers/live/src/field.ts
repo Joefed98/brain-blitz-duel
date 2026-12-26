@@ -70,6 +70,7 @@ export class LiveFieldMatch extends DurableObject<Env> {
     const c = decoded.ok ? decoded.msg.c : 0;
     const { seat } = admitted;
     const now = Date.now();
+    if (seat !== FIELD_WATCHERS && !this.sockets.mayJoin(seat, now)) return ws.close(4429, "too many tries");
     this.sockets.seat(ws, name, seat, now);
     if (seat === FIELD_WATCHERS) return this.send(ws, this.host.watch(c, now));
     await this.deliver(this.host.join(seat, c, now));

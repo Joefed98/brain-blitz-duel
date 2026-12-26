@@ -332,7 +332,7 @@ export function puckRushLiveWith(T: PuckRushLiveTuning): FieldGame<PuckRushLiveS
   }
 
   return {
-    id: "puckrushlive", rev: PUCK_RUSH_LIVE_REV, seats: 2, runTicks, delayTicks: T.delayTicks, late: "latest", sendMs: 50,
+    id: "puckrushlive", rev: PUCK_RUSH_LIVE_REV, seats: 2, oneLevel: true, runTicks, delayTicks: T.delayTicks, late: "latest", sendMs: 50,
     inputRanges: [inputRange(PUCK_RUSH_LIVE_INPUT, [-S.x, S.x], [S.low, S.high], [0, 1])],
     init, step, isOver,
     standing: ({ goals: [a, b] }) => ({ points: [a, b], winner: a === b ? null : a > b ? 0 : 1 }),

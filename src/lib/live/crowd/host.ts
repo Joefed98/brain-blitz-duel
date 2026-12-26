@@ -16,7 +16,7 @@
 import { clampInt, TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { fieldChecksum } from "../field/game";
 import type { FieldTake } from "../field/host";
-import { decodeFieldMessage, FIELD_AHEAD_TICKS, FIELD_HERE_MS, FIELD_SHOW_MS, FIELD_STORE_TICKS, type FieldSeatEvent, type FieldWireEvent, type LiveKept } from "../field/protocol";
+import { decodeFieldMessage, FIELD_AHEAD_TICKS, FIELD_HERE_MS, FIELD_AGAIN_MS, FIELD_SHOW_MS, FIELD_STORE_TICKS, type FieldSeatEvent, type FieldWireEvent, type LiveKept } from "../field/protocol";
 import { LiveMatchRows, type LiveRows } from "../field/rows";
 import { CROWD_CHECKPOINT_TICKS, CROWD_SEATS, crowdField, crowdLogCap, crowdResult, crowdTick, decodeCrowdRecord, encodeCrowdRecord, replayCrowdRecord, type AnyCrowdGame, type CrowdGameLookup, type CrowdMove, type CrowdResult, type CrowdSetup } from "./game";
 import {
@@ -102,6 +102,7 @@ interface Seat {
   heardAt: number;
   clockAt: number;
   showAt: number;
+  againAt: number;
   windowAt: number;
   inWindow: number;
   /** Its inputs taken and not yet settled, in order. `i`: which one it was since its `start` (0: from before it). */
@@ -109,7 +110,7 @@ interface Seat {
 }
 
 const wire = (seat: number, e: ArcadeInputEvent): FieldSeatEvent => [seat, e.t, e.k, e.a, e.b, e.c, e.d];
-const newSeat = (): Seat => ({ in: false, e: 0, got: 0, seq: 0, heardAt: 0, clockAt: 0, showAt: 0, windowAt: 0, inWindow: 0, ahead: [] });
+const newSeat = (): Seat => ({ in: false, e: 0, got: 0, seq: 0, heardAt: 0, clockAt: 0, showAt: 0, againAt: 0, windowAt: 0, inWindow: 0, ahead: [] });
 
 export class CrowdHost {
   private game: AnyCrowdGame | null = null;
@@ -295,7 +296,11 @@ export class CrowdHost {
     }
     // Quiet long enough to be out of the field, and now back.
     this.come(seat, now);
-    if (msg.m === "again" || s.e === 0) return [...out, { to: seat, msg: this.startMessage(seat, now) }];
+    if (msg.m === "again" || s.e === 0) {
+      if (now - s.againAt < FIELD_AGAIN_MS) return out;
+      s.againAt = now;
+      return [...out, { to: seat, msg: this.startMessage(seat, now) }];
+    }
     if (msg.m !== "in" || msg.e !== s.e) return out;
     msg.ev.forEach((e, i) => {
       s.got++;

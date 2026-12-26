@@ -15,6 +15,9 @@ export interface Attachment {
 export const HELLO_MS = 10_000;
 /** So many may be waiting to, at once. */
 const MOST_WAITING = 24;
+/** A seat may come back so many times in ten seconds: each time is the whole match sent again. */
+const MOST_JOINS = 12;
+const JOINS_MS = 10_000;
 /** The time last heard is kept with the socket at most this often. */
 const HEARD_MS = 500;
 export const FULL = (): Response => new Response("too many connections", { status: 503 });
@@ -22,6 +25,8 @@ export const FULL = (): Response => new Response("too many connections", { statu
 export class Sockets {
   private readonly seats = new Map<number, Set<WebSocket>>();
   private readonly waiting = new Map<WebSocket, number>();
+
+  private readonly joins = new Map<number, number[]>();
 
   constructor(private readonly ctx: DurableObjectState) {
     for (const ws of ctx.getWebSockets()) this.index(ws, this.at(ws));
@@ -54,6 +59,14 @@ export class Sockets {
     server.serializeAttachment(attachment satisfies Attachment);
     this.index(server, attachment);
     return client;
+  }
+
+  /** Whether this seat may connect again now. Asked before it takes the seat, so the connection it has stays. */
+  mayJoin(seat: number, now: number): boolean {
+    const lately = (this.joins.get(seat) ?? []).filter((at) => now - at < JOINS_MS);
+    const ok = lately.length < MOST_JOINS;
+    this.joins.set(seat, ok ? [...lately, now] : lately);
+    return ok;
   }
 
   /** It is this seat's now. A player's older connection makes way: its phone is told so, and doesn't come back by itself. */
