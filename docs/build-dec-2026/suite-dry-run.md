@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `cc1efa80`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 16 of 53 parts finished. So far 979 check entries: 853 pass, 123 fail, 3 timeout.**
+**Progress: 22 of 53 parts finished. So far 1008 check entries: 864 pass, 141 fail, 3 timeout.**
 
 ## This pass
 
@@ -10,7 +10,7 @@ One clean pass of every part on `cc1efa80`. The batch head moved several times d
 
 If the head moves again, this pass stays on `cc1efa80` and only the parts whose files changed are re-run afterwards.
 
-The head has since moved on to `edd5cac0` (first `9b81fe99`: placings, accessibility, intro demos; 199 files). This pass stays on `cc1efa80`; the affected parts are re-run after it.
+The head has since moved on to `91ad96d4` (first `9b81fe99`: placings, accessibility, intro demos; 199 files). This pass stays on `cc1efa80`; the affected parts are re-run after it.
 
 ## How it was run
 
@@ -154,6 +154,24 @@ The head has since moved on to `edd5cac0` (first `9b81fe99`: placings, accessibi
 | play8 | arcade-room-practice-check.ts@3/3 | fail | 172 s | FAIL: 12 problems | 24 problems; only the summary read. Not confirmed. | no |
 | play9 | bottom-clearance-check.ts@4/8 | fail | 314 s | FAIL balance (Counterweight): 1 problem(s) | Fission lists 26 layout problems (may be real); Counterweight and Swapword also listed. Not confirmed. | no |
 | play9 | arcade-device-bottom-check.ts@8/8 | fail | 116 s | FAIL: 1 problem(s) (0/0 games measured) | Snake again: a 90 s page wait in the home-screen app (reduced effects). Worth running alone to see if it is real. | still failing there |
+| play10 | bottom-clearance-check.ts@5/8 | fail | 290 s | FAIL target (Exact): 1 problem(s) | Exact: A page wait ran out at 90 s; likely slowness here. Not confirmed. | no |
+| play10 | arcade-device-bottom-check.ts@3/8 | fail | 247 s | FAIL skyline (High Rise): 1 problem(s) | High Rise and Fission layout problems listed, then stalled at 270 s (likely this machine). | still failing there |
+| play10 | countdown-preview-check.ts@1/2 | fail | 132 s | FAIL downhill: one still screen, the drawn one gone (0, 0) | Downhill behind the countdown: the check finds neither the still screen nor the drawn board (0, 0). Could be a real missing preview or the check missing the new Downhill screen; needs a look. | no |
+| play11 | bottom-clearance-check.ts@6/8 | fail | 293 s | FAIL numhunt (Ascend): 1 problem(s) | Lists layout problems (may be real) besides a 90 s page wait that is likely slowness here. Not confirmed. | no |
+| play11 | arcade-fill-check.ts@1/3 | fail | 268 s | FAIL hover (Hover): 1 problem(s) | Killed at the time limit after 90 s page waits and listed layout problems; likely slowness, layout lines unconfirmed. | no |
+| play12 | bottom-clearance-check.ts@7/8 | fail | 302 s | FAIL spotdiff (Double Take): 1 problem(s) | Lists layout problems (may be real) besides a 90 s page wait that is likely slowness here. Not confirmed. | no |
+| play12 | arcade-fill-check.ts@2/3 | fail | 266 s | FAIL breaker (Breaker): 1 problem(s) | Killed at the time limit after a 90 s page wait; likely slowness here. Not confirmed. | no |
+| play13 | celebrations-check.tsx | fail | 204 s | FAIL: 4 of 92 browser checks failed | 1 of 91 browser checks; only the summary read. Not confirmed. | no |
+| play13 | bottom-clearance-check.ts@8/8 | fail | 295 s | FAIL wordhunt (Forage): 1 problem(s) | Lists layout problems (may be real) besides a 90 s page wait that is likely slowness here. Not confirmed. | no |
+| play13 | arcade-fill-check.ts@3/3 | fail | 261 s | FAIL rally (Rally): 1 problem(s) | Killed at the time limit after 90 s page waits; likely slowness here. Not confirmed. | no |
+| play14 | desktop-geometry-check.tsx | fail | 227 s | FAIL tilt live 1366x768 DPR 1: canvas backing store 280px wide for 400px CSS at DPR 1 (want 400) | Tilt's live canvas is drawn at a lower resolution than it is shown on computer screens (for example 280 px for 400 px). Looks like a real fault, the same family as desktop-layout-check found earlier. | listed there as fixed |
+| play14 | room-extras-check.ts | fail | 184 s | FAIL ping puzzle Box Six, 2 players, iphone11-app: ping overlaps play area ({"x":4,"y":100,"w":406,"h":705,"what":"play area"}) | The ping button overlaps the play area in the home-screen app (Box Six, Double Take). Could be a real layout fault; worth reading. | no |
+| play14 | countdown-preview-check.ts@2/2 | fail | 133 s | FAIL minigolf: one still screen, the drawn one gone (0, 0) | Mini Golf behind the countdown: the check finds neither the still screen nor the drawn board (0, 0). Same pattern as Downhill in the other half; needs a look. | no |
+| play15 | app-shell-check.ts | fail | 116 s | 59155 \|   if (error.error.name === "TimeoutError") | Playwright threw a timeout while reading a value; likely slowness here. Not confirmed. | still failing there |
+| play15 | fission-repeat-check.ts | fail | 37 s | FAIL: 3 problems | 3 problems; only the summary read. Not confirmed. | no |
+| play15 | arcade-room-practice-check.ts@1/3 | fail | 166 s | FAIL: 24 problems | 24 problems; only the summary read. Not confirmed. | no |
+| play15 | practice-flow-check.ts@1/5 | fail | 218 s | FAIL loader 375x667: waitForSelector: Timeout 30000ms exceeded. Call log:   - waiting for locator('[data-practice-game="maze"] button, [data-personal-game="maze"] button') | Practice's Maze button never appeared within 30 s at both phone sizes. Either the Practice list changed (the words sweep or tabs rebuild) and the check lags, or the list did not load; not traced. | no |
+| play15 | practice-flow-check.ts@4/5 | fail | 262 s | FAIL memory 375x667: waitForSelector: Timeout 30000ms exceeded. Call log:   - waiting for locator('[data-practice-game="maze"] button, [data-personal-game="maze"] button') | Practice's Maze button never appeared within 30 s at both phone sizes. Either the Practice list changed (the words sweep or tabs rebuild) and the check lags, or the list did not load; not traced. | no |
 
 ## Ten slowest checks
 
@@ -1231,19 +1249,66 @@ The head has since moved on to `edd5cac0` (first `9b81fe99`: placings, accessibi
 | arcade-device-bottom-check.ts@8/8 | fail | 115.9 s |
 | countdown-frames-check.ts@3/12 | pass | 109.6 s |
 
-### play10 (running)
+### play10 (finished, 4 entries, 13.1 min)
 
-### play11 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| bottom-clearance-check.ts@5/8 | fail | 290.3 s |
+| arcade-device-bottom-check.ts@3/8 | fail | 247.1 s |
+| countdown-preview-check.ts@1/2 | fail | 132.4 s |
+| countdown-frames-check.ts@4/12 | pass | 115.9 s |
 
-### play12 (not started)
+### play11 (finished, 4 entries, 13.7 min)
 
-### play13 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| beta-extras-check.ts | pass | 160.2 s |
+| bottom-clearance-check.ts@6/8 | fail | 293.4 s |
+| arcade-fill-check.ts@1/3 | fail | 267.7 s |
+| countdown-frames-check.ts@5/12 | pass | 102.7 s |
 
-### play14 (not started)
+### play12 (finished, 4 entries, 13.0 min)
 
-### play15 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| chat-notice-check.tsx | pass | 135.9 s |
+| bottom-clearance-check.ts@7/8 | fail | 301.9 s |
+| arcade-fill-check.ts@2/3 | fail | 265.7 s |
+| countdown-frames-check.ts@6/12 | pass | 79.2 s |
 
-### play17 (not started)
+### play13 (finished, 5 entries, 16.3 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| celebrations-check.tsx | fail | 204.3 s |
+| play-tab-shift-check.ts | pass | 137.5 s |
+| bottom-clearance-check.ts@8/8 | fail | 294.6 s |
+| arcade-fill-check.ts@3/3 | fail | 261.3 s |
+| countdown-frames-check.ts@7/12 | pass | 79.4 s |
+
+### play14 (finished, 5 entries, 12.1 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| desktop-geometry-check.tsx | fail | 227.2 s |
+| room-16-check.ts | pass | 105.3 s |
+| room-extras-check.ts | fail | 184.0 s |
+| countdown-preview-check.ts@2/2 | fail | 133.3 s |
+| countdown-frames-check.ts@8/12 | pass | 75.4 s |
+
+### play15 (finished, 7 entries, 17.4 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| app-shell-check.ts | fail | 116.3 s |
+| fission-repeat-check.ts | fail | 36.6 s |
+| arcade-room-practice-check.ts@1/3 | fail | 165.7 s |
+| demo-intro-check.ts@6/6 | pass | 125.7 s |
+| practice-flow-check.ts@1/5 | fail | 217.6 s |
+| practice-flow-check.ts@4/5 | fail | 261.6 s |
+| room-go-check.ts@1/3 | pass | 119.5 s |
+
+### play17 (running)
 
 ### play18 (not started)
 
