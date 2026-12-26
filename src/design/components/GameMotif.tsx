@@ -4,7 +4,7 @@ import { MOTIF_PARTS, type MotifKey } from "../game-motifs/motifs.data";
 import { hasMotif, motifColour } from "@/lib/gameFrame/motif";
 
 /** The sizes a motif is drawn at: 12 and 14 inside a line of small text, 16 to 24 in an icon slot, 28 inside the game header's ring (Hybrid A, Dec 2026). */
-export type MotifSize = 12 | 14 | 16 | 18 | 20 | 24 | 28;
+export type MotifSize = 12 | 14 | 16 | 18 | 20 | 24 | 28 | 40;
 
 /**
  * One {__html} object per motif, made once (CLAUDE.md working rule 6: a fresh object each render makes React 19 rewrite

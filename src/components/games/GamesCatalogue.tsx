@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { FitText } from "@/components/app/FitText";
-import { GameIcon } from "@/components/app/GameIcon";
 import { MoreLink } from "@/components/app/MoreLink";
 import { Button, GameTile, Icon, Input, SectionHeader, Segmented, softBreaks } from "@/design/components";
 import { PUZZLE_REGISTRY } from "@/lib/duel/catalogue";
@@ -26,7 +25,7 @@ import type { GamesView } from "./gamesView";
  *   - All (`all`): every game of the side in the three-across grid (five on a computer) under its category or group.
  *   - One list (`list:<id>`): a mood's or a personal shelf's games in the same grid.
  *
- * Every picture is the app's own tile art (GameIcon and GameTile). The star total and the search button sit in the page
+ * Every picture is the app's own tile art (GameTile). The star total and the search button sit in the page
  * header (CatalogueHeaderTools); a search filters by the game's name. Retired games appear nowhere (catalogueGames).
  */
 
@@ -247,7 +246,7 @@ export function GamesCatalogue({
         </>
       ) : (
         <>
-          {hero ? <HeroCard type={hero} onOpen={onOpen} onPlay={onPlay} /> : null}
+          {hero ? <HeroCard type={hero} progress={progress} onOpen={onOpen} onPlay={onPlay} /> : null}
           {personal.map((shelf) => (
             <section key={shelf.id} aria-label={shelf.label} data-games-personal={shelf.id} className="jz-page-section">
               <SectionHeader
@@ -266,6 +265,7 @@ export function GamesCatalogue({
                     key={type}
                     type={type}
                     shelf={shelf}
+                    progress={progress}
                     line={shelf.id === "close" ? `${STAR_SCORE - (nearestStar(progress, type) ?? STAR_SCORE)} to go` : gameTag(type).label}
                     tileStyle={tileStyle}
                     onOpen={onOpen}
@@ -328,14 +328,24 @@ function BackToGames({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** A personal shelf's card on the front: the game's own tile art, its name and one line. */
-function FrontCard({ type, shelf, line, tileStyle, onOpen }: { type: PuzzleType; shelf: MoodShelf; line: string; tileStyle: string | null; onOpen: (type: PuzzleType) => void }) {
+/** A personal shelf's card on the front: the game's tile and one line under it. */
+function FrontCard({ type, shelf, line, progress, tileStyle, onOpen }: { type: PuzzleType; shelf: MoodShelf; line: string; progress: PracticeProgressView | null; tileStyle: string | null; onOpen: (type: PuzzleType) => void }) {
   const name = gameName(type);
   return (
     <li data-practice-game={type} data-personal-game={type}>
-      <button type="button" onClick={() => onOpen(type)} aria-label={`${name}, ${shelf.label.toLowerCase()}, ${line}`} className="hp-recent-game jz-panel press">
-        <GameIcon type={type} size={112} tileStyle={tileStyle} />
-        <FitText className="hp-recent-name">{name}</FitText>
+      <button type="button" onClick={() => onOpen(type)} aria-label={`${name}, ${shelf.label.toLowerCase()}, ${line}`} className="hp-recent-game press">
+        <GameTile
+          type={type}
+          size="card"
+          name={
+            // Two lines where a name needs them (Joe's tile rule), as on the Games tab's tiles.
+            <span aria-hidden="true" data-wrap-ok="">
+              {name}
+            </span>
+          }
+          stars={levelStarsOf(progress, type)}
+          tileStyle={tileStyle}
+        />
         <FitText className="hp-recent-line">{line}</FitText>
       </button>
     </li>
@@ -394,7 +404,7 @@ export function tileDescriptionId(type: string): string {
  * The hero: the game of the week, lit in its family's colour: the name and category, its tile beside them, and a full-width
  * gold Play (its round, straight in). The card itself opens the game's page.
  */
-function HeroCard({ type, onOpen, onPlay }: { type: PuzzleType; onOpen: (type: PuzzleType) => void; onPlay?: ((type: PuzzleType) => void) | undefined }) {
+function HeroCard({ type, progress, onOpen, onPlay }: { type: PuzzleType; progress: PracticeProgressView | null; onOpen: (type: PuzzleType) => void; onPlay?: ((type: PuzzleType) => void) | undefined }) {
   const tag = gameTag(type);
   const name = gameName(type);
   return (
@@ -409,7 +419,17 @@ function HeroCard({ type, onOpen, onPlay }: { type: PuzzleType; onOpen: (type: P
           <span className="gm-hero-family">{tag.label}</span>
         </span>
         <span aria-hidden="true" className="gm-hero-art">
-          <GameIcon type={type} size={112} />
+          <GameTile
+            type={type}
+            size="card"
+            name={
+              // Two lines where a name needs them (Joe's tile rule), as on the Games tab's tiles.
+              <span aria-hidden="true" data-wrap-ok="">
+                {name}
+              </span>
+            }
+            stars={levelStarsOf(progress, type)}
+          />
         </span>
       </button>
       <Button variant="gold" size={52} block onClick={() => (onPlay ? onPlay(type) : onOpen(type))} data-games-hero-play={type} className="gm-hero-play">

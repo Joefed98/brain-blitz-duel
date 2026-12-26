@@ -48,7 +48,7 @@ const named = (name: string) =>
 const tile = (type: string, src: string, size: number) =>
   `<figure class="t" data-type="${type}" style="--s:${size}px;--fam:${BRIGHT[motifFamily(type) ?? "word"]}"><img src="${src}" alt=""><span class="scrim"></span>
    <span class="foot"><span class="st"><i class="on"></i><i></i><i></i></span><span class="nm" data-lines="1">${named(puzzleName(type))}<span class="ms">\u2060${motif(type)}</span></span></span></figure>`;
-const tileFade = /--jz-tile-fade:\s*([^;]+);/.exec(readFileSync("src/design/tokens.css", "utf8"))![1]!;
+const tileFade = "linear-gradient(180deg, rgb(4 6 12 / 0), rgb(4 6 12) 24%)";
 
 const html = (skin: "dark" | "light") => `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:Archivo;src:url(${img === undefined ? "" : "file://" + resolve("public/fonts/archivo-var-latin.woff2")}) format("woff2");font-weight:100 900;font-stretch:62% 125%}
