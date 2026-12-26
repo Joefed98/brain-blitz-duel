@@ -132,7 +132,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   truecolours: { name: "True Colours", category: "speed", timeLimitMs: 60000, revealMs: 8000, revealHeading: "Every card", goal: "Grab the one right object for each card." },
   landing: { name: "Landing Lights", category: "attention", timeLimitMs: 78000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Draw each plane a path to the runway of its colour. Never let two touch." },
   codebreaker: { name: "Codebreaker", category: "logic", timeLimitMs: 120000, revealMs: 6000, revealHeading: "The code", goal: "Crack the hidden colour code in as few tries as you can." },
-  blueprint: { name: "Blueprint", category: "pattern", timeLimitMs: 120000, revealMs: 6000, revealHeading: "The par stack", goal: "Stack cubes to match every shadow." },
+  blueprint: { name: "Blueprint", category: "pattern", timeLimitMs: 90000, revealMs: 6000, revealHeading: "The par stack", goal: "Stack cubes to match every shadow." },
   untangle: { name: "Untangle", category: "pattern", timeLimitMs: 75000, revealMs: 6000, revealHeading: "The par drags", goal: "Move the beads until no two threads cross." },
   divide: { name: "The Divide", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your board", goal: "Loop out from your land and claim the ground inside." },
 };
