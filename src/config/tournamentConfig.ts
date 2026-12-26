@@ -31,6 +31,12 @@ export const ARENA_WINDOW_MIN = 45;
 /** An Arena starts only with at least this many entrants; otherwise it is called off and its entrants told kindly. */
 export const ARENA_MIN_ENTRANTS = 4;
 
+/**
+ * How many duels between the same two players count in one Arena (Joe, 26 Dec 2026): a later one can still be played, for
+ * no points, streak or Joules.
+ */
+export const ARENA_PAIR_DUELS = 3;
+
 /** How long before its start an Arena can be entered (hours). It can also be entered while its window is open. */
 export const ARENA_ENTRY_OPENS_H = 24;
 

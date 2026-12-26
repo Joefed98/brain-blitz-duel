@@ -68,6 +68,30 @@ export const PRACTICE_RETIRED = "That game isn’t available any more.";
 /** A deal already graded with a different answer (L9, Dec 2026). */
 export const PRACTICE_GRADED = "That round has already been scored. Play again for a new one.";
 
+/** The run was graded but not kept: the phone holds on to it and sends it again (offline/queue.ts). */
+export const PRACTICE_NOT_SAVED = "That round isn’t saved yet. It’ll be sent again in a moment.";
+/** A round dealt to one player, sent while another is signed in: it stays on the phone for the one who played it. */
+export const PRACTICE_NOT_YOURS = "That round belongs to another player on this phone.";
+
+/** How long a deal waits to learn who it is for. */
+const OWNER_WAIT_MS = 1_500;
+
+/** The caller: the player a live deal is for, sealed into it, and the one a queued run is kept for. Undefined with no sign-in, no database or no answer in time. */
+async function callerNow(): Promise<string | undefined> {
+  if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) return undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const { callerUserId } = await import("./betaRecord.server");
+    const admin = await (await import("@/lib/data/db.server")).adminDb();
+    const late = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), OWNER_WAIT_MS)));
+    return (await Promise.race([callerUserId(admin), late])) ?? undefined;
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const hex = async (text: string) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -76,20 +100,21 @@ const hex = async (text: string) =>
 /**
  * One answer per deal (L9, Dec 2026; 20261211130000_practice_deal_once.sql): false when this sealed deal was already
  * graded with a different answer. The same answer again (a retry, an offline run sent twice) is true, graded as before.
- * Fails open (no database, or the claim can't be made), as practice's other server bookkeeping does.
+ * Asked twice, then thrown (26 Dec 2026): a grade nobody can say is the first is not given, and the phone sends the run
+ * again. True with no database, or one without the function, and for an example, which is never kept.
  */
-async function dealOnce(sealed: string, answer: string): Promise<boolean> {
+async function dealOnce(sealed: string, answer: string, example = false): Promise<boolean> {
   if (!process.env["SUPABASE_SERVICE_ROLE_KEY"] || !sealed) return true;
-  try {
-    const { claimPracticeDeal } = await import("@/lib/data/practice.server");
-    const admin = await (await import("@/lib/data/db.server")).adminDb();
-    const { data, error } = await claimPracticeDeal(admin, await hex(sealed), await hex(answer));
-    if (error) console.warn(`[practice] deal claim: ${error.message} (allowed)`);
-    return data !== "other";
-  } catch (err) {
-    console.warn(`[practice] deal claim: ${err instanceof Error ? err.message : String(err)} (allowed)`);
-    return true;
-  }
+  const { claimPracticeDeal } = await import("@/lib/data/practice.server");
+  const { isMissingRelation } = await import("./dbError");
+  const admin = await (await import("@/lib/data/db.server")).adminDb();
+  const ask = async () => claimPracticeDeal(admin, await hex(sealed), await hex(answer));
+  let claim = await ask();
+  if (claim.error && !isMissingRelation(claim.error)) claim = await ask();
+  if (!claim.error || isMissingRelation(claim.error)) return claim.data !== "other";
+  console.warn(`[practice] deal claim: ${claim.error.message}`);
+  if (example) return true;
+  throw new Error(PRACTICE_NOT_SAVED);
 }
 
 /**
@@ -206,6 +231,8 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
     if (!(await practiceLimit("deal"))) throw new Error(PRACTICE_BUSY);
     const { generatePuzzle } = await import("./generate.server");
     const example = data.example === true;
+    // Asked while the round is dealt, so the deal waits on it as little as it can.
+    const owner = example && data.hill !== true ? undefined : callerNow();
     let unblockRow = null;
     if (type === "unblock" && data.hill !== true) {
       const { adminDb } = await import("@/lib/data/db.server");
@@ -228,8 +255,10 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
       // King of the Hill (Stage 7 PR 6): this week's shared hill deal, at Expert, sealed with its hill mark.
       const hill = data.hill === true ? await weekHill(type) : null;
       const { pub, priv } = hill ?? (await dealPracticeAt(type, unblockRow, modeLevel("practice", data.level ?? null), type === "beat" ? data.track : undefined));
+      const to = await owner;
+      const mine = to ? { __owner: to } : null;
       const tags = hill ? { __hill: hill.mark } : {};
-      return { puzzle: pub, sealed: await sealDeal(pub, priv, { ...tags, __dealtAt: Date.now() }) };
+      return { puzzle: pub, sealed: await sealDeal(pub, priv, { ...tags, ...mine, __dealtAt: Date.now() }) };
     }
     const { withSeededRandom } = await import("./random");
     const { INTRO_EXAMPLE_ID, INTRO_EXAMPLE_SEED, LIVE_INTRO_EXAMPLE_TYPES } = await import("./puzzleDemo");
@@ -341,13 +370,13 @@ export const practiceGradeFn = createServerFn({ method: "POST" })
     refuseNoClock(opened);
     const { priv, pub, example, dealtAt, hill, classicClockRev } = opened;
     // One answer per deal (L9): a deal graded once (its solution handed back) is never graded with another answer.
-    if (!(await dealOnce(data.sealed, data.answer))) throw new Error(PRACTICE_GRADED);
+    if (!(await dealOnce(data.sealed, data.answer, example !== undefined))) throw new Error(PRACTICE_GRADED);
     const puzzle = mergePuzzle(pub, priv);
     // The claim held to the server's receipt, as in a room (practiceReceipt.ts).
     const { practiceReceiptMsRemaining } = await import("./practiceReceipt");
     const startAt = await (await sealing()).startAtFor(data.start, String(data.sealed ?? ""));
     const received = practiceReceiptMsRemaining(puzzle, { dealtAt, startAt, nowMs });
-    const result = await gradePracticeRun({ ...data, answer: await practiceAskedAnswer(data.sealed, puzzle, data.answer) }, puzzle, example !== undefined, received, hill, classicClockRev);
+    const result = await gradePracticeRun({ ...data, answer: await practiceAskedAnswer(data.sealed, puzzle, data.answer) }, puzzle, example !== undefined, received, hill, classicClockRev, "server");
     // Sent again: its first time was logged and recorded.
     if (result.repeat) return result;
     // The arcade wall-clock trial (log only, src/lib/round/wallClock.ts): timed from the server's start for the round.
@@ -388,7 +417,7 @@ interface PracticeRunInput {
  * the deal's own hill mark, whether or not this run may count there (`hillMark`): while that hill's week is open, the
  * answer goes back to nobody.
  */
-async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, example: boolean, received?: number, hillMark?: unknown, classicClockRev?: 1, dealMark: unknown = hillMark) {
+async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, example: boolean, received: number | undefined, hillMark: unknown, classicClockRev: 1 | undefined, timing: "server" | "phone", dealMark: unknown = hillMark) {
   const locked = dealMark === undefined ? null : (await import("@/lib/leaderboards/hills.server")).lockedHillAnswer(dealMark, puzzle);
   // Speed fix 7: practice keeps reading gradeAnswer through generate.server (its deal loads that chunk anyway), which
   // also keeps the built generate.server chunk exporting gradeAnswer by name (standard-live-check grades with it).
@@ -413,6 +442,8 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
   let storedPlayId: number | null = null;
   // The same run sent again (a lost reply, the offline queue): its first play is answered, nothing is counted twice.
   let again: RunAgain | null = null;
+  // Who the play was stored for.
+  let player: string | null = null;
   // Beta recording (practice_plays): the outcome only, best-effort, never blocks the answer.
   // Skipped where there is no database (local dev servers in checks).
   if (process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
@@ -420,7 +451,10 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     const { PENDING_RUN, runProgressOf, recordProgressEvents } = await import("@/lib/practice/progress.server");
     const { puzzleTimeLimitMs } = await import("./catalogue");
     const supabaseAdmin = await (await import("@/lib/data/db.server")).adminDb();
-    await recordPracticePlay(supabaseAdmin, (userId) =>
+    const dealKey = data.sealed ? await hex(data.sealed) : null;
+    const level = levelOf((puzzle as unknown as Loose)["level"]);
+    const checked = !example && graded.extra?.["flagged"] !== true && level === "classic";
+    const record = async () => await recordPracticePlay(supabaseAdmin, (userId) =>
       practicePlayRow({
         userId,
         puzzle: puzzle as unknown as Record<string, unknown> & { type: string },
@@ -434,14 +468,17 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
       {
         breakdown: graded.extra ?? null,
         level: levelOf((puzzle as unknown as Loose)["level"]),
-        dealKey: data.sealed ? await hex(data.sealed) : null,
+        timing,
+        run: checked ? { reactionAvgMs: graded.reactionAvgMs, ...(classicClock ? { classicClock } : {}), ...(timing === "phone" ? { phoneTimed: true as const } : {}) } : null,
+        dealKey,
         onStored: (userId, playId, stored) => {
           storedPlayId = playId;
+          player = userId;
           if (stored.repeat) again = stored;
           // Stored and due to count (its own player's, not the example, not flagged): until the count answers, the
           // phone is told the run is still being saved, and its challenges are checked on the stored row all the same.
           if (example || graded.extra?.["flagged"] === true) return;
-          progress = PENDING_RUN(levelOf((puzzle as unknown as Loose)["level"]));
+          progress = PENDING_RUN(level);
           counted = { userId, playId };
         },
         onCounted: (outcome, userId, playId) => {
@@ -451,9 +488,9 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
           if (again) return;
           void recordProgressEvents(outcome, userId);
           // Rated matchmaking (wave 3 W3b): a counted play's deal is kept, so it can be a recorded-run fallback
-          // (src/lib/rated/practiceDeals.server.ts; best effort, never awaited by the grade).
-          // Never this week's hill with an answer to hide: both of those show it.
-          if (outcome.counted && !example && !locked)
+          // (src/lib/rated/practiceDeals.server.ts; best effort, never awaited by the grade). Never an offline round: its
+          // time is the phone's word, and nobody should have to race it. Never this week's hill with an answer to hide: both would show it.
+          if (outcome.counted && !example && !locked && timing === "server")
             void import("@/lib/rated/practiceDeals.server")
               .then((d) => d.storePracticeDeal(supabaseAdmin, { playId, userId, puzzle, graded }))
               .catch(() => {});
@@ -464,6 +501,11 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
         },
       },
     );
+    let receipt = await record();
+    // Nobody can be told a round is done that isn't kept (the phone forgets it then): asked once more under the same key,
+    // then thrown, and the phone keeps the run and sends it again. An example is kept by nobody.
+    if (receipt === "unsaved" && dealKey && !example) receipt = await record();
+    if (receipt === "unsaved" && !example) throw new Error(PRACTICE_NOT_SAVED);
   }
   // Practice challenges (wave 2 C1b): the server's checker on a play C1a counted (never the intro example, a flagged
   // run, a play with no player or one graded before the fresh start), read from that play's stored breakdown.
@@ -474,7 +516,9 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     const { score, isCorrect, msRemaining, breakdown } = repeat.grade;
     Object.assign(graded, { score, isCorrect, storedMs: msRemaining, extra: breakdown });
   }
-  const challenges = countedPlay && !example ? await practiceChallengesFor(countedPlay, graded, data.sealed ?? "", classicClock, repeat) : [];
+  // Who timed it is the stored play's too: a round timed online and sent again from the queue is still timed online.
+  const phoneTimed = repeat?.grade ? repeat.grade.phoneTimed : timing === "phone";
+  const challenges = countedPlay && !example ? await practiceChallengesFor(countedPlay, graded, data.sealed ?? "", classicClock, repeat, phoneTimed) : [];
   // King of the Hill (Stage 7 PR 6): a run on the sealed hill deal is recorded from its stored row (the SQL decides
   // what counts: accounts only, the week still on, the game's rule). Never fails the grade.
   const playId = storedPlayId as number | null;
@@ -517,6 +561,8 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     playId: countedPlay && !example && !locked ? countedPlay.playId : null,
     // This run had been stored before (it was sent again).
     repeat: repeat !== null,
+    // Who it was stored for (null: a caller with no sign-in). The phone's own copy of a player's progress is theirs alone.
+    player: player as string | null,
     ...held,
   };
 }
@@ -541,39 +587,35 @@ async function practiceChallengesFor(
   sealed: string,
   classicClock?: import("./practiceChallenges").ClassicClock,
   again: RunAgain | null = null,
+  phoneTimed = false,
 ): Promise<{ id: string; coins: number; paid: boolean }[]> {
-  // Sent again: the challenges it completed the first time, as they were answered then.
-  if (again?.challenges) return again.challenges as { id: string; coins: number; paid: boolean }[];
   try {
     const admin = await (await import("@/lib/data/db.server")).adminDb();
-    const { keepPlayChallenges, readPracticePlayBreakdown } = await import("@/lib/data/practiceProgress.server");
-    const stored = await readPracticePlayBreakdown(admin, play.playId);
+    const { answerAgain, checkPlayChallenges, challengeDealKey } = await import("@/lib/challenges/challenges.server");
+    // Sent again: the challenges it completed the first time.
+    if (again?.challenges) return await answerAgain(admin, play.userId, again.challenges);
+    const { readPracticePlayBreakdown } = await import("@/lib/data/practiceProgress.server");
+    let stored = await readPracticePlayBreakdown(admin, play.playId);
+    if (stored.error) stored = await readPracticePlayBreakdown(admin, play.playId);
     if (stored.error || !stored.data || stored.data.user_id !== play.userId) {
       console.warn(`[challenges] not checked: ${stored.error?.message ?? "no stored play"}`);
       return [];
     }
     const row = stored.data;
     // Challenges stay on Normal (the difficulty framework, 15 Nov 2026): a run at any other level completes none.
-    const level = levelOf(row.level);
-    if (level !== "classic") return [];
-    const breakdown = row.breakdown && typeof row.breakdown === "object" && !Array.isArray(row.breakdown)
-      ? (row.breakdown as Record<string, unknown>)
-      : null;
-    const { challengeDealKey, checkPracticeChallenges } = await import("@/lib/challenges/challenges.server");
-    const completed = await checkPracticeChallenges(
-      admin,
-      play.userId,
-      row.game_id,
-      { score: row.score, isCorrect: graded.isCorrect, reactionAvgMs: graded.reactionAvgMs, extra: breakdown },
-      await challengeDealKey(String(sealed ?? "")),
-      level,
-      classicClock,
-      // The first send stopped before its challenges were kept: this is still the deal's first run.
-      again !== null,
-    );
-    const kept = await keepPlayChallenges(admin, play.playId, completed);
-    if (kept.error) console.warn(`[challenges] not kept: ${kept.error.message}`);
-    return completed;
+    if (levelOf(row.level) !== "classic") return [];
+    // Whatever doesn't finish here is owed, and checked again from the stored play (settleOwedChallenges).
+    return await checkPlayChallenges(admin, play.userId, {
+      playId: play.playId,
+      dealKey: await challengeDealKey(String(sealed ?? "")),
+      game: row.game_id,
+      level: row.level,
+      score: row.score,
+      isCorrect: graded.isCorrect,
+      breakdown: row.breakdown && typeof row.breakdown === "object" && !Array.isArray(row.breakdown) ? (row.breakdown as Record<string, unknown>) : null,
+      run: { reactionAvgMs: graded.reactionAvgMs, ...(classicClock ? { classicClock } : {}), ...(phoneTimed ? { phoneTimed: true as const } : {}) },
+      storedAt: row.created_at,
+    });
   } catch (err) {
     console.warn(`[challenges] not checked: ${err instanceof Error ? err.message : String(err)}`);
     return [];
@@ -639,9 +681,9 @@ export const practicePackFn = createServerFn({ method: "POST" })
  * so the phone knows to stop sending it; any other failure is thrown and the phone tries again later.
  */
 export const practiceGradeQueuedFn = createServerFn({ method: "POST" })
-  .inputValidator((input: { puzzle: PuzzleData; sealed: string; answer: string; msRemaining: number; extra?: SubmitExtra; clientVersion?: string }) => {
+  .inputValidator((input: { puzzle: PuzzleData; sealed: string; answer: string; msRemaining: number; extra?: SubmitExtra; clientVersion?: string; player?: string }) => {
     const b = record(input);
-    return compact({ puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed"), answer: text(b["answer"], ANSWER_MAX, "answer"), msRemaining: numIn(b["msRemaining"], -NUMBER_MAX, NUMBER_MAX, "msRemaining"), extra: maybe(b["extra"], (x) => sizedRecord(x, EXTRA_MAX, "extra")) as SubmitExtra | undefined, clientVersion: optional(b["clientVersion"], (x) => text(x, SHORT_MAX, "clientVersion")) });  })
+    return compact({ puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed"), answer: text(b["answer"], ANSWER_MAX, "answer"), msRemaining: numIn(b["msRemaining"], -NUMBER_MAX, NUMBER_MAX, "msRemaining"), extra: maybe(b["extra"], (x) => sizedRecord(x, EXTRA_MAX, "extra")) as SubmitExtra | undefined, clientVersion: optional(b["clientVersion"], (x) => text(x, SHORT_MAX, "clientVersion")), player: optional(b["player"], (x) => text(x, SHORT_MAX, "player")) });  })
   .handler(async ({ data }) => {
     const staleNote = staleSubmissionNote("practice_grade", data.clientVersion, data.puzzle?.type);
     if (staleNote) console.warn(staleNote);
@@ -662,8 +704,14 @@ export const practiceGradeQueuedFn = createServerFn({ method: "POST" })
     if (!opened) return { status: "rejected" as const, reason: "deal" };
     // A no-clock deal is never queued, graded or counted here (noClock.server.ts).
     if (opened.noClock) return { status: "rejected" as const, reason: "noclock" };
+    // Thrown, so the phone keeps it: a round goes only to the player it was dealt to, or whom the phone says played it.
+    const owner = data.player ?? opened.owner;
+    const caller = await callerNow();
+    if (owner && caller !== owner) throw new Error(PRACTICE_NOT_YOURS);
+    // With nobody to keep it for, a graded run would be gone from the phone and in nobody's progress.
+    if (!caller && opened.example === undefined && process.env["SUPABASE_SERVICE_ROLE_KEY"]) throw new Error(PRACTICE_NOT_SAVED);
     // One answer per deal (L9): the same run sent again is graded as before; a different answer is rejected.
-    if (!(await dealOnce(data.sealed, data.answer))) return { status: "rejected" as const, reason: "graded" };
+    if (!(await dealOnce(data.sealed, data.answer, opened.example !== undefined))) return { status: "rejected" as const, reason: "graded" };
     const puzzle = mergePuzzle(opened.pub, opened.priv);
     // Only the phone timed a queued run, so it never counts on King of the Hill, a board shared with everyone
     // (26 Dec 2026), unless it arrived while the server's own time for the deal still allows its claim.
@@ -672,7 +720,7 @@ export const practiceGradeQueuedFn = createServerFn({ method: "POST" })
     const timed = received !== undefined && !practiceTrustedMs(puzzle, data.msRemaining, received).clamped;
     // Graded on what its live check was asked, if anything was (askedMoves.server.ts).
     data = { ...data, answer: await practiceAskedAnswer(data.sealed, puzzle, data.answer) };
-    const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined, undefined, timed ? opened.hill : undefined, opened.classicClockRev, opened.hill);
+    const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined, undefined, timed ? opened.hill : undefined, opened.classicClockRev, "phone", opened.hill);
     return { status: "graded" as const, ...graded };
   });
 

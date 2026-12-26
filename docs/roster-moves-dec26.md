@@ -1,0 +1,218 @@
+# Roster moves (26 Dec 2026)
+
+For the batch after `claude/gameplay-batch-dec22`. Part 1 was written before any code changed.
+
+## 1. The three shelves: what the code had before this change
+
+Joe's shelves: **full** (dealt everywhere), **practice only** (playable in Practice, never dealt in rooms, Ranked, the
+Daily or tournaments) and **retired** (not offered to players at all).
+
+| Shelf | Did the code have it? | How it was stored |
+|---|---|---|
+| Full | Yes | Not stored. A game is full when it is in the catalogue and not in `RETIRED_TYPES`. 108 games. |
+| Practice only | **No** | Nothing. `RETIRED_TYPES` used to mean this, and some of its comments still say "practice only", but since 13 Nov 2026 it removes a game from Practice too. `PREVIEW_PUZZLE_TYPES` (an empty list) could not do it either: its games also had to be retired, which hides them from Practice. |
+| Retired | Yes | `RETIRED_TYPES` in `src/lib/duel/catalogue.ts`, 23 games. The database keeps a copy with the star total (`public.game_retirement`), set by a migration and synced by the server. |
+
+One more thing was missing: **a way to keep a game out of Ranked alone.** Ranked deals from the same category lists as rooms.
+
+Nothing about a game's shelf is stored in a room, round or result. A room stores the games it was dealt, so moving a game
+never touches one.
+
+### What was missing
+
+1. A practice only list, which every deal reads and Practice does not.
+2. A list of games Ranked leaves out.
+
+## 2. What was built
+
+| Shelf | Where it is now |
+|---|---|
+| Full | Playable and on neither list below: 104 games, of which Ranked deals 103. |
+| Practice only | New: `PRACTICE_ONLY_TYPES` in `src/lib/duel/catalogue.ts`. 3 games. |
+| Dealt, but not in Ranked | New: `RANKED_OUT_TYPES`, next to it. 1 game. |
+| Retired | `RETIRED_TYPES`, as before. 24 games. |
+
+To move a game later, add or remove its id in one of those lists. Every deal reads its games from
+`dealtTypesInCategory` (`catalogue.ts`) or `pickTypes` (`roomSettings.ts`); Practice, the Games page, stars and bests still read every playable game.
+
+## 3. The moves, and where a player notices
+
+| Game | Shelf | What a player notices |
+|---|---|---|
+| Slider | Retired | It is gone from Practice, the Games page, rooms, Ranked, the Daily, tournaments and new challenges. A finished round with it still opens, shows its score and replays. |
+| Hanoi | Practice only | Still in Practice with its stars, bests, challenges and levels. No room, Ranked match, Daily or tournament deals it. |
+| Ringer | Practice only | The same. |
+| True Colours | Practice only | The same. It was also dealt under Cards & Board in rooms; that stops too. |
+| Rummy Rush | Rooms, not Ranked | Still in rooms, the Daily, tournaments and Practice. Ranked never deals it. |
+| Hundred Metres | Unchanged | Nothing. |
+
+What follows from the moves:
+
+- **The room screen's counts.** A room of one category offers fewer games, so its most rounds change for Word (9 to 8),
+  Speed (8 to 7) and Cards & Board (8 to 7 with the Joulz final round, 7 to 6 without). Logic goes from 18 games to 17 and Sports from 13 to 12; both still allow 12 rounds.
+- **Stars.** The total goes from 324 to 321 and the All-Rounder badge asks for 107 games, not 108, because Slider is gone.
+  Practice only games still count.
+- **Old challenges and Daily days with Slider.** As with every retired game, a friend challenge holding it takes no new
+  attempts and a past Daily holding it leaves the archive. Finished results stay and open.
+- **No clock.** 46 puzzles offer it, not 47: Slider leaves that list too. Hanoi keeps it.
+- **"The ranked game"** no longer shows beside Normal on the Games pages of the three practice only games and Rummy Rush.
+- **Recorded opponents.** A recorded ranked run holding a moved game is no longer offered as an opponent.
+- **Game of the day and game of the week** take turns through every playable game, so losing Slider reshuffles the order.
+  `WEEK_ROTATION_FROM` is 28 Dec 2026; if this ships after that date, that week's game can change on the day it ships.
+- A practice only game can still be the game of the day or week, a King of the Hill game, or a one-game challenge sent from
+  a Practice result. Those come from Practice, not from a deal.
+
+## 4. Dealing is otherwise what the batch does
+
+How a room is dealt has not changed: only the lists of games it draws from. No era, stamp, rule, generator or grader changed,
+and a room stores the games and puzzles it was dealt, so stored rounds open, replay and score as they did. One exception, as
+with any retirement: a Daily or Score Attack room whose saving was cut off half-way is dealt again before anyone can play it.
+
+(A rule that two games of the same kind never follow each other was built here first and taken out: Joe, 26 Dec 2026.)
+
+Compared with the batch at cf27a71e9, on 76,446 deals: every set of room picks at 3, 6, 9 and 12 rounds, one pick and the
+presets at every count, each with the Joulz final round on, off and unset, rooms saved before room settings, two years of each
+Daily, friend challenges, every ranked format and tournament duels, with recent rooms counted.
+
+| Compared | Same |
+|---|---|
+| This branch with its three lists emptied, against the batch | 76,446 of 76,446 |
+| This branch as it is, against the batch with only these games taken off its own list | 76,346 of 76,446 |
+
+The 100 that differ are ranked best of 7 on Cards & Board alone, a choice that is off today: Ranked has five games there, so
+this branch plays six rounds with one game twice, where the batch would play five. Look at it before that choice is opened.
+
+`roster-moves-check` keeps the shelves: 21,272 deals never hold a practice only or retired game, and 10,500 ranked matches never
+hold Rummy Rush.
+
+## 5. Every check line changed
+
+Old lines start with `-` and new ones with `+`. No assertion was removed and no limit loosened. Comments that only name the counts are included.
+
+```diff
+# scripts/category-pool-check.ts
+-const POOL: Record<string, number> = { word: 9, number: 6, speed: 8, attention: 7, pattern: 12, logic: 18, arcade: ACTIVE_ARCADE_GAMES.length };
++// 26 Dec 2026 (Joe): Slider is retired, so Word loses one (9 → 8) and the active games are 107 (docs/roster-moves-dec26.md).
++const POOL: Record<string, number> = { word: 8, number: 6, speed: 8, attention: 7, pattern: 12, logic: 18, arcade: ACTIVE_ARCADE_GAMES.length };
++expect("wordslide", "word", true);
+-if (ACTIVE_PUZZLE_TYPES.length !== 108) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 108`);
++if (ACTIVE_PUZZLE_TYPES.length !== 107) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 107`);
+# scripts/challenge-check.ts
++import { dealtTypesInCategory } from "../src/lib/duel/catalogue";
+-  const speed = typesInCategory("speed").length;
++  const speed = dealtTypesInCategory("speed").length;
+-      const pool = cats.reduce((n, c) => n + typesInCategory(c).length, 0);
++      const pool = cats.reduce((n, c) => n + dealtTypesInCategory(c).length, 0);
+# scripts/daily-tournaments-play-check.ts
+-const { isPlayable, PUZZLE_TYPES, puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
++const { isDealt, isPlayable, PUZZLE_TYPES, puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
+-  const live = PUZZLE_TYPES.filter((t: string) => isPlayable(t)).length;
++  const live = PUZZLE_TYPES.filter((t: string) => isDealt(t as never)).length;
+-  check(seen.puzzle.size + seen.arcade.size === live, `every live game can come up (${seen.puzzle.size} puzzles and ${seen.arcade.size} arcade of ${live})`);
++  check(seen.puzzle.size + seen.arcade.size === live, `every dealt game can come up (${seen.puzzle.size} puzzles and ${seen.arcade.size} arcade of ${live})`);
+# scripts/first-paint-check.ts
+-  "wordslide",
+-const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan"];
++const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan", "wordslide"];
+# scripts/no-clock-grade-check.ts
+- *  1. The list: 47 puzzles, each live, none of them an arcade game, none of the ones the signed plan leaves out.
++ *  1. The list: 46 puzzles, each live, none of them an arcade game, none of the ones the signed plan leaves out.
+-ok(NO_CLOCK_TYPES.length === 47 && new Set(NO_CLOCK_TYPES).size === 47, `47 puzzles offer no clock (${NO_CLOCK_TYPES.length})`);
++ok(NO_CLOCK_TYPES.length === 46 && new Set(NO_CLOCK_TYPES).size === 46, `46 puzzles offer no clock (${NO_CLOCK_TYPES.length})`);
+-console.log("PASS: all 47 puzzles are solved with no clock at every level, as late as 23 hours in.");
++console.log("PASS: all 46 puzzles are solved with no clock at every level, as late as 23 hours in.");
+# scripts/phone-gap-check.ts
+-  "wordslide",
+# scripts/practice-goals-check.ts
+-check(PRACTICE_CHALLENGES.filter(challengeLive).length === 256 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 256 Classic ones on live games are live; Hard and Expert wait");
++check(PRACTICE_CHALLENGES.filter(challengeLive).length === 254 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 254 Classic ones on live games are live; Hard and Expert wait");
+# scripts/practice-progress-check.ts
+-    check(rules.STAR_TOTAL_MAX === 324 && ACTIVE_PUZZLE_TYPES.length * rules.STARS_PER_GAME === rules.STAR_TOTAL_MAX, `324 stars: ${ACTIVE_PUZZLE_TYPES.length} games × 3 levels`);
++    check(rules.STAR_TOTAL_MAX === 321 && ACTIVE_PUZZLE_TYPES.length * rules.STARS_PER_GAME === rules.STAR_TOTAL_MAX, `321 stars: ${ACTIVE_PUZZLE_TYPES.length} games × 3 levels`);
+# scripts/puzzle-finish-check.ts
+-ok(allPuzzleTypes.length === 60, `60 active puzzle-category games (${allPuzzleTypes.length})`);
++ok(allPuzzleTypes.length === 59, `59 active puzzle-category games (${allPuzzleTypes.length})`);
+# scripts/puzzle-frame-check.ts
+-const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "swapword", "wordhunt", "maze", "flow", "nonogram", "unblock", "numhunt"];
++const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "swapword", "wordhunt", "maze", "flow", "nonogram", "unblock", "numhunt"];
+# scripts/puzzle-surface-check.tsx
+-assert.equal(active.length, 55);
++assert.equal(active.length, 54);
+-assert.equal(phases, 440);
++// Slider retired, 26 Dec 2026: 54 puzzles × 8 = 432.
++assert.equal(phases, 432);
+# scripts/retirement-check.ts
+- * retirement-check (13 Nov 2026, Joe's rule): retired games are out of the app. Every one of the 23 in RETIRED_TYPES
++ * retirement-check (13 Nov 2026, Joe's rule): retired games are out of the app. Every one of the 24 in RETIRED_TYPES
+- *  1. The switch: 23 retired games (including both groups of nine, and Flash); isPlayable says no to each and yes to the 108
++ *  1. The switch: 24 retired games (including both groups of nine, Flash and Slider); isPlayable says no to each and yes to the 107
+- *  3. Counting: the star total is every live game × 3 (324), a retired game's star never counts, and every gem
++ *  3. Counting: the star total is every live game × 3 (321), a retired game's star never counts, and every gem
+- *  5. The database (local PostgreSQL 16, every migration): the mirror holds the 23 and 324; the star total and the badge
++ *  5. The database (local PostgreSQL 16, every migration): the mirror holds the 24 and 321; the star total and the badge
++// Slider, retired on Joe's decision of 26 Dec 2026 (docs/roster-moves-dec26.md).
++const SLIDER = ["wordslide"];
+-check(retired.length === 23 && [...NINE, ...EARLIER, ...REDESIGN, ...FLASH].every((t) => RETIRED_TYPES.has(t as never) !== BACK.includes(t)), `23 retired games: both groups of nine less the comebacks, and Flash (${retired.length})`);
++check(retired.length === 24 && [...NINE, ...EARLIER, ...REDESIGN, ...FLASH, ...SLIDER].every((t) => RETIRED_TYPES.has(t as never) !== BACK.includes(t)), `24 retired games: both groups of nine less the comebacks, Flash and Slider (${retired.length})`);
+-check(ACTIVE_PUZZLE_TYPES.length === 108 && PUZZLE_TYPES.length === ACTIVE_PUZZLE_TYPES.length + retired.length, `108 live games (${ACTIVE_PUZZLE_TYPES.length})`);
++check(ACTIVE_PUZZLE_TYPES.length === 107 && PUZZLE_TYPES.length === ACTIVE_PUZZLE_TYPES.length + retired.length, `107 live games (${ACTIVE_PUZZLE_TYPES.length})`);
+-// The star total (108 live games × 3): the last migration sets it with the list (20261224150000_flash_retired.sql).
+-const FINAL_STARS = 324;
++// The star total (107 live games × 3): the last migration sets it with the list (20261226115900_slider_retired.sql).
++const FINAL_STARS = 321;
+-const migration = readFileSync("supabase/migrations/20261224150000_flash_retired.sql", "utf8");
++const migration = readFileSync("supabase/migrations/20261226115900_slider_retired.sql", "utf8");
+-    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === `23:${FINAL_STARS}`, `the mirror holds 23 games and ${FINAL_STARS} stars`);
++    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === `24:${FINAL_STARS}`, `the mirror holds 24 games and ${FINAL_STARS} stars`);
+# scripts/screens/word.ts
+-    { name: "word: game page, Slider Expert", mode: "practice", plain: true, search: { page: "wordslide" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("expert") }, // Added with Joe's approval, 22 Nov 2026
++    { name: "word: retired Slider link, Games list", mode: "practice", plain: true, search: { page: "wordslide" }, sizes: ALL_SIZES, waitMs: 900, go: (page) => retiredGameLanding(page, "wordslide") }, // Added with Joe's approval, 22 Nov 2026
+# scripts/standard-live-check.ts
+-const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordslide", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
++const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
+```
+
+The lines that are not plain counts:
+
+- `challenge-check` and `daily-tournaments-play-check` count the games that can be *dealt* where they counted the *playable*
+  ones, which are no longer the same number.
+- The five sample lists that opened Slider from Practice (`first-paint`, `phone-gap`, `puzzle-frame`, `standard-live` and the
+  word screens read by `theme-check` and `no-wrap-check`): approved by Joe as written, 26 Dec 2026.
+
+New: `scripts/roster-moves-check.ts`, the shelves.
+
+## 6. Waiting for Joe's yes (not changed)
+
+Two more check lines name Slider, and each check fails until its line changes. As with earlier retired games, Slider is already
+out of the button lists the first one reads, and its sound files stay for stored rounds.
+
+```diff
+# scripts/desktop-buttons-check.tsx
+-  wordsearch: ["Done"], wordslide: ["Undo", "Reset"], wordsmith: ["Enter", "Clear"],
++  wordsearch: ["Done"], wordsmith: ["Enter", "Clear"],
+# scripts/sound-review-fixes-check.ts
+-/** Retired after their new sounds were made (Dec 2026): Operator, Brimful, Eagle Eye and Cryptogrid keep their files. */
+-const RETIRED_WITH_SOUNDS = new Set(["equation", "measure", "symscan", "codeword"]);
++/** Retired after their new sounds were made (Dec 2026): Operator, Brimful, Eagle Eye, Cryptogrid and Slider keep their files. */
++const RETIRED_WITH_SOUNDS = new Set(["equation", "measure", "symscan", "codeword", "wordslide"]);
+```
+
+And one fixture. `joulz-finale-check` holds digests of what older-style rooms, the Daily, Ranked and tournaments dealt before the Joulz final
+round. Its header says to record them again when a game is retired, because the games to draw from are then different. With this
+branch's three lists emptied it still gives the six recorded digests exactly. With the moves it gives these, so the check fails on six
+lines until the fixture (`scripts/fixtures/joulz-finale-old-deals.json`) is recorded again:
+
+```diff
+-  "rooms": "bec264a84b81da7dc1d94b0389ba4a884a6f3517f7379c08c8b185f025d2d705"
++  "rooms": "53bd818ff7125c77030ac269add3e8b5777fc1e37a85279aebe8a3d69e8a88d5"
+-  "legacy": "9c715391409945edaeeda2124dd82c8dbd3fc9459182f8c8a0f358f764208953"
++  "legacy": "73a9efe4d3b5fe7ba4c9d631af49439ec9ed3e3880c07f2361af13d87ea27b2f"
+-  "daily": "b9c161c794ea8dd80edd9ef933c2d7f5e308096a21b1713da88de6f4b7331591"
++  "daily": "15ee09879a877ac6c18a4d03f7c1368a454b62364852e0d74f43e723a817a95b"
+-  "ranked": "d4cc96180393e9c492103aec9babcaee889bd0cd9e8ddfc0bfb1a1f2042f7751"
++  "ranked": "e62b0f2ba2fb6b76c5f138cfbb58fd9def02464eda110235bfe27f2ac3d61bda"
+-  "tournaments": "d0f7fff446d134bc366a71bb380509091e5cdfce0f30e86318480298b75d003a"
++  "tournaments": "ec4d543212ec6f0c218c503086b8844c0dcc5bdffe84d3833f9086ff8befaf47"
+-  "ratingCategories": "74832b8c9b719dab812954ff28c5353e5b54db2e9f436b80d6fd39579f6b49f5"
++  "ratingCategories": "851935461d95b220512b71f2442cacc45f339176d17ec7151be504bf7cb498b4"
+```

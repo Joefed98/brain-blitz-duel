@@ -64,6 +64,8 @@ interface GuestProgressView {
   dailies: number;
   challenges: number;
   practice: number;
+  /** Rounds played on this phone that the server hasn't got yet (E10, 26 Dec 2026). */
+  unsent?: number;
 }
 
 const RESEND_AFTER_S = 60;
@@ -99,6 +101,7 @@ export function stayBehindLines(p: GuestProgressView): string[] {
   if (p.dailies) lines.push(plural(p.dailies, "Daily", "Dailies"));
   if (p.challenges) lines.push(plural(p.challenges, "challenge", "challenges"));
   if (p.practice) lines.push(plural(p.practice, "practice game", "practice games"));
+  if (p.unsent) lines.push(plural(p.unsent, "practice round not saved yet", "practice rounds not saved yet"));
   return lines;
 }
 
@@ -242,10 +245,16 @@ export function SignUpFlow({
       const { ensureSession } = await import("@/lib/duel/session");
       const id = await ensureSession();
       setGuestId(id);
+      const { unsentRounds } = await import("@/lib/account/unsent");
+      const unsent = await unsentRounds();
       const { guestProgressFn } = await import("@/lib/account/account.functions");
       const res = (await guestProgressFn()) as { ok: true; progress: GuestProgressView; hasProgress: boolean } | { ok: false };
-      if (res.ok && res.hasProgress) {
-        setProgress(res.progress);
+      if (res.ok && (res.hasProgress || unsent > 0)) {
+        setProgress({ ...res.progress, unsent });
+        return true;
+      }
+      if (unsent > 0) {
+        setProgress({ rooms: 0, dailies: 0, challenges: 0, practice: 0, unsent });
         return true;
       }
     } catch {

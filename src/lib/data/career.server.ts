@@ -89,6 +89,13 @@ export async function readCareer(client: Db, q: { userId: string; nowMs: number;
   return { data: error ? null : parseCareer(data), error };
 }
 
+/** One player's record against one other, whoever else they have met more often (null: they never met). */
+export async function readPairRecord(client: Db, userId: string, rival: string): Promise<Result<StoredCareer["rivals"][number] | null>> {
+  const rpc = client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: Result<unknown>["error"] }>;
+  const { data, error } = await rpc.call(client, "rated_career_pair", { p_user_id: userId, p_rival: rival });
+  return { data: error || !data ? null : (data as StoredCareer["rivals"][number]), error };
+}
+
 /** The account with this public player number, or null. */
 export async function readUserByNumber(client: Db, playerNumber: number): Promise<{ data: string | null; error: { message: string } | null }> {
   const { data, error } = await client.from("profiles").select("user_id").eq("player_number", playerNumber).maybeSingle();

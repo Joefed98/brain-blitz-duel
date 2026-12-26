@@ -7,7 +7,6 @@ import type { GameIdentityEntry } from "./types";
 export const GAME_IDENTITY_DATA = {
   wordsmith: { finish: "WordDropList at round end (longest word gold)", finishGap: null, has: "bonus words, wordFx moments", feel: null, overcharge: "no", note: null },
   tilegrid: { finish: "Words light in order on Done", finishGap: null, has: "wordFx", feel: null, overcharge: "no", note: null },
-  wordslide: { finish: "Every row a word: rows brighten", finishGap: null, has: "lock snap, two-note", feel: null, overcharge: "no", note: null },
   wordhunt: { finish: "WordDropList in the reveal only", finishGap: "an in-board finish (the longest trace redrawn)", has: "trace, miss pill", feel: null, overcharge: "no", note: null },
   wordsearch: { finish: "All lines redraw at the sixth word", finishGap: null, has: "bonus word", feel: null, overcharge: "no", note: null },
   letterwheel: { finish: "The wheel's grid fills", finishGap: null, has: "miss vs repeat", feel: null, overcharge: "no", note: null },

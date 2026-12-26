@@ -145,7 +145,7 @@ check(!/STAR_THRESHOLDS|function starsFor|function starsOf|function starTotal|fu
 check(PRACTICE_CHALLENGES.length === 341, `341 challenges (got ${PRACTICE_CHALLENGES.length})`);
 check(PRACTICE_CHALLENGES.filter((c) => c.level === "classic").length === 283, "283 Classic challenges");
 // Changed with Joe's approval, 13 Nov 2026: the 22 Classic challenges on the nine retired games are hidden (217 → 195 live).
-check(PRACTICE_CHALLENGES.filter(challengeLive).length === 256 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 256 Classic ones on live games are live; Hard and Expert wait");
+check(PRACTICE_CHALLENGES.filter(challengeLive).length === 254 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 254 Classic ones on live games are live; Hard and Expert wait");
 check(PRACTICE_CHALLENGES.filter((c) => c.level === "hard").length === 41 && PRACTICE_CHALLENGES.filter((c) => c.level === "expert").length === 17, "41 Hard and 17 Expert");
 const games = [...new Set(PRACTICE_CHALLENGES.map((c) => c.type))];
 // Changed with Joe's approval, 13 Nov 2026: retired games' challenges are kept hidden, not deleted (Joe's rule, 13 Nov), so the catalogue still covers the

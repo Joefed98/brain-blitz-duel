@@ -352,6 +352,34 @@ export function evaluateChallenge(c: PracticeChallenge, run: GradedRun): { met: 
   return { met, value };
 }
 
+/** The stored fields that say how long a run took (seconds or ms). */
+const TIME_FIELDS = ["finishSeconds", "endedSeconds", "raceMs"] as const;
+
+/**
+ * A run only the phone timed (the offline queue), as a coin challenge may read it (Joe, 26 Dec 2026): how long it took
+ * is the phone's word, so it is left out: the speed points and their part of the score, the reaction average and the
+ * run's own times. What was found, cleared or got right stays, so a coin challenge that needs no clock still completes.
+ */
+export function withoutPhoneTime(run: GradedRun): GradedRun {
+  const { classicClock: _clock, ...rest } = run;
+  const extra = run.extra ? { ...run.extra } : run.extra;
+  let score = run.score;
+  if (extra) {
+    for (const f of TIME_FIELDS) delete extra[f];
+    const line = partLine(extra, "Speed");
+    const parts = extra["parts"] as { speed?: unknown } | undefined;
+    if (parts && typeof parts === "object" && typeof parts.speed === "number") {
+      score -= parts.speed;
+      extra["parts"] = { ...parts, speed: 0 };
+    } else if (line) score -= line.points;
+    // A smaller most would read "all of it" at nought.
+    delete extra["speedMax"];
+    const reveal = extra["reveal"] as { lines?: unknown } | undefined;
+    if (Array.isArray(reveal?.lines)) extra["reveal"] = { ...reveal, lines: reveal.lines.filter((l) => !(typeof l === "string" && l.startsWith("Speed: "))) };
+  }
+  return { ...rest, score: Math.max(0, score), reactionAvgMs: null, extra };
+}
+
 /** The challenges for one game. */
 export function challengesFor(type: string): PracticeChallenge[] {
   return PRACTICE_CHALLENGES.filter((c) => c.type === type);

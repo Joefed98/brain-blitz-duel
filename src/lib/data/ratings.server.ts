@@ -120,6 +120,12 @@ export async function readRatedState(client: Db, q: RatedStateQuery): Promise<Re
   return { data: error ? null : parseRatedState(data), error };
 }
 
+/** A match the ratings engine has recorded: what it was rated on and what it answered. Null when it hasn't been. */
+export async function readRatedRecord(client: Db, matchId: string): Promise<Result<{ result: Json; outcome: Json } | null>> {
+  const { data, error } = await client.rpc("rated_match_record", { p_match: matchId });
+  return { data: error ? null : ((data as { result: Json; outcome: Json } | null) ?? null), error };
+}
+
 export type ApplyStatus = { status: "recorded" } | { status: "duplicate"; outcome: Json } | { status: "stale" };
 
 /** Stores one worked-out match (all or nothing). The payload's shape is rated_apply_match's comment. */

@@ -15,7 +15,7 @@ export const NO_CLOCK_TYPES: readonly PuzzleType[] = [
   // Attention
   "spotdiff", "bomb", "pairmatch", "maze",
   // Word
-  "wordsmith", "tilegrid", "wordslide", "wordsearch", "letterwheel", "strikeout", "swapword", "wordhunt",
+  "wordsmith", "tilegrid", "wordsearch", "letterwheel", "strikeout", "swapword", "wordhunt",
   // Number
   "balance", "target", "numpyramid", "checkout", "kakuro", "numline",
   // Pattern

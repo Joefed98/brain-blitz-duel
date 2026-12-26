@@ -18,14 +18,12 @@
  */
 
 import {
-  badgeAwardRpc,
   markBadgesSeenRpc,
   readBadgePublicCards,
   readBadgeFacts,
   readPlayerBadges,
   setCardBadgesRpc,
   setTitleRpc,
-  type BadgeAwardOutcome,
 } from "@/lib/data/badges.server";
 import type { Db } from "@/lib/data/db.server";
 import { recordEvents } from "@/lib/data/events.server";
@@ -40,9 +38,12 @@ import { DAILY_CHAMPION_FIELD, DAILY_TOP100_FIELD } from "@/lib/leaderboards/boa
 
 import { readPassTitles } from "@/lib/data/pass.server";
 import { readSeasonTitles } from "@/lib/data/seasons.server";
+import { awardBadge } from "./award.server";
 import { BADGE_BY_SLUG, CARD_BADGE_SLOTS, STARTER_TITLE, TITLE_BY_ID } from "./catalogue";
 import { badgeProgress, badgesEarnedBy, NO_RATED_FACTS, type BadgeFacts, type RatedFacts } from "./rules.server";
 import type { BadgeChangeResult, BadgeRefusal, CardBadges, EarnedBadge, MyBadges } from "./types";
+
+export { awardBadge };
 
 export const SIGNUP_REWARD_COINS = 1000;
 const ACTIVE_GAMES: ReadonlySet<string> = new Set(ACTIVE_PUZZLE_TYPES);
@@ -62,22 +63,6 @@ const MESSAGES: Record<BadgeRefusal, string> = {
 
 export function badgeRefusal(reason: BadgeRefusal): { ok: false; reason: BadgeRefusal; message: string } {
   return { ok: false, reason, message: MESSAGES[reason] };
-}
-
-/** Awards one earnable badge once; records badge_earned and, for a Legendary's 250, coins_credited. */
-export async function awardBadge(
-  client: Db,
-  userId: string,
-  slug: string,
-  detail: Record<string, string | number | boolean> = {},
-): Promise<BadgeAwardOutcome["status"]> {
-  const { data, error } = await badgeAwardRpc(client, { userId, badge: slug, detail });
-  if (error || !data) throw new Error(`badges: ${error?.message ?? "no answer"}`);
-  const def = BADGE_BY_SLUG.get(slug);
-  if (data.status === "awarded") recordEvents({ event: "badge_earned", playerId: userId, props: { badge: slug, rarity: def?.rarity ?? null } });
-  if (data.coins?.status === "ok")
-    recordEvents({ event: "coins_credited", playerId: userId, props: { reason: "badge_reward", amount: data.coins.amount ?? null } });
-  return data.status;
 }
 
 export interface SettleOutcome {

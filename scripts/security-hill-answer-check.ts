@@ -73,6 +73,8 @@ await withRoomHarness(t, "security-hill-answer-check", [ANN, BEN, GUEST], async 
   const left = (d: Any) => Math.round((d.puzzle.timeLimitMs ?? 60_000) / 2);
   const grade = (d: Any, who: string | null, answer = "") => call(practice.practiceGradeFn, { puzzle: d.puzzle, sealed: d.sealed, answer, msRemaining: left(d) }, who && token(who)) as Promise<Any>;
   const queued = (d: Any, who: string | null) => call(practice.practiceGradeQueuedFn, { puzzle: d.puzzle, sealed: d.sealed, answer: "", msRemaining: left(d) }, who && token(who)) as Promise<Any>;
+  /** A queued run with nobody to keep it for isn't graded (a clear message): the phone gets no answer that way either. */
+  const queuedOrRefused = (d: Any, who: string | null): Promise<Any> => (who ? queued(d, who) : queued(d, who).then((r) => ({ ...r, status: "answered" }), (e: Error) => ({ status: "graded", message: e.message })));
 
   const secret = PUZZLE_TYPES.filter((type) => hasHill(type) && sealedKeysOf({ type } as Any).length > 0);
   check(secret.length >= 40, `the hills with an answer to hide are all here (${secret.length})`);
@@ -93,11 +95,11 @@ await withRoomHarness(t, "security-hill-answer-check", [ANN, BEN, GUEST], async 
         note(`${name}: the live grade`, type, leaked(done, secrets, d));
         note(`${name}: the same run sent again`, type, leaked(await grade(d, who), secrets, d));
         const other = await deal(type, who);
-        const sent = await queued(other, who);
+        const sent = await queuedOrRefused(other, who);
         if (sent.status !== "graded") out[`${name}: the queued grade`] = [`${type}: ${sent.status}`];
         note(`${name}: the queued grade`, type, leaked(sent, secrets, other));
         const late = await deal(type, who);
-        note(`${name}: a queued grade sent late`, type, leaked(await later((late.puzzle.timeLimitMs ?? 60_000) + 90_000, () => queued(late, who)), secrets, late));
+        note(`${name}: a queued grade sent late`, type, leaked(await later((late.puzzle.timeLimitMs ?? 60_000) + 90_000, () => queuedOrRefused(late, who)), secrets, late));
       }
     }
     check(hidden >= 3 * 40, `each was played signed out, as a guest and as a player (${hidden})`);

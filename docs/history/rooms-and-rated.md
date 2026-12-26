@@ -784,10 +784,18 @@
 - **Security fixes before strangers** (26 Dec 2026, from `docs/audit-dec26/security-and-privacy.md`; no stamps, no stored round,
   result or message changed): who each chat message is for is worked out on the server (`chatAudience.server.ts`,
   `room_messages.audience`): private rooms type for everyone (Joe, 26 Dec 2026) and a newcomer reads nothing typed before they
-  came, matches with strangers keep the quick phrases; every table's access is granted by operation and new tables start closed; a removal locks the room
-  and ends its TV code, and wrong room codes are counted per network; signing out finishes before a guest shows
+  came, matches with strangers keep the quick phrases; every table's access is granted by operation and new tables start
+  closed; a removal locks the room and ends its TV code, and wrong room codes are counted per network; signing out finishes before a guest shows
   (`devicePerson.ts`); rooms, joins, chat, starts and emails wait for guards that can't be read; answers asked for through
   "check my moves" are kept on the server and grade the round (`asked_moves`), and a player who left can't move, answer or read
   the game; King of the Hill's answer stays hidden until its week closes (`lockedHillAnswer`) and its seed is secret.
   Migrations `20261226200000` to `20261226200300`. Checks: security-table-access, security-authority, security-door,
   security-room-audience, security-logout, security-outage, security-hill-answer.
+
+## Practice only games, and Rummy Rush out of Ranked (26 Dec 2026)
+
+- Every deal reads its games from `dealtTypesInCategory` / `pickTypes`: no retired game, no practice only game, and in Ranked
+  none of `RANKED_OUT_TYPES` (Rummy Rush). A tournament's duels are not Ranked, so they still deal it. How a deal draws from
+  those lists is unchanged. Page: `docs/roster-moves-dec26.md`.
+- A rule that no two games of the same kind follow each other was built and taken out before it shipped (Joe, 26 Dec 2026:
+  the kinds were too broad, cut across categories and left a one-category room too little to deal).

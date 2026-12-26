@@ -8,7 +8,7 @@
  * - The perks of each membership month, granted the first time the server is asked in that month (and any months
  *   missed before it): 200 coins (reason plus_monthly, key plus_monthly:<membership>:<month>), 2 streak freezes (key
  *   plus_freezes:<membership>:<month>; a test membership's carry reason plus_test_monthly instead) and the current
- *   season's premium pass through D2's function
+ *   season's premium pass through D2's function, once a season
  *   (passBinding.server.ts). The ledgers' keys make each month pay once whatever races; plus_perk_granted is recorded
  *   only for a line the ledger actually wrote.
  * - The PLUS chip (off by default), the Daily archive (archive.server.ts) and early access (a game marked in
@@ -49,7 +49,7 @@ export interface PlusStatus {
   /** On the tester list: may make a test purchase. */
   tester: boolean;
   member: PlusMembershipView | null;
-  /** Months whose coins and freezes have been paid (0 = the first). */
+  /** How many of its months have had their coins paid. */
   monthsPaid: number;
   /** Whether the premium pass reached D2 for the current month (false until D2's function is bound). */
   premiumPass: boolean;
@@ -94,6 +94,7 @@ export async function grantDuePerks(
   const done = new Set(noted.map((g) => `${g.perk}:${g.month}`));
   let premiumPass = done.has(`premium_pass:${months.at(-1) ?? 0}`);
   // A test membership's rewards are marked as such (plus_test_monthly), so Joe can take them all back before launch.
+  const paidMonths = new Set(noted.filter((g) => g.perk === "coins").map((g) => g.month));
   const reason = membership.test ? "plus_test_monthly" : "plus_monthly";
   for (const month of months) {
     const ref = { kind: "plus", id: membership.id };
@@ -106,6 +107,7 @@ export async function grantDuePerks(
         key: `plus_monthly:${membership.id}:${month}`,
       });
       if (paid.status === "credited" || paid.status === "duplicate") {
+        paidMonths.add(month);
         await noteGrant(client, { membershipId: membership.id, month, perk: "coins", detail: { amount: PLUS_MONTHLY_COINS } });
         // The ledger's line is the truth: the event goes with the call that wrote it, never a racing duplicate.
         if (paid.status === "credited")
@@ -130,14 +132,12 @@ export async function grantDuePerks(
   }
   // The premium pass: the current season's, once, through D2 (its own function decides the season).
   const current = months.at(-1);
-  if (current !== undefined && !premiumPass) {
+  if (current !== undefined && (!premiumPass || (await premiumPassBinding().due?.(client, userId)))) {
     const answer = await premiumPassBinding().grantPremiumPass(client, { userId, membershipId: membership.id });
-    if (answer === "granted" || answer === "already") {
-      await noteGrant(client, { membershipId: membership.id, month: current, perk: "premium_pass" });
-      premiumPass = true;
-    }
+    premiumPass = answer === "granted" || answer === "already";
+    if (premiumPass) await noteGrant(client, { membershipId: membership.id, month: current, perk: "premium_pass" });
   }
-  return { monthsPaid: months.length, premiumPass };
+  return { monthsPaid: months.filter((m) => paidMonths.has(m)).length, premiumPass };
 }
 
 /** The account's Plus status, its due perks granted first. */

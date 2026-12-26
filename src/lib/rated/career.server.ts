@@ -12,7 +12,7 @@
  * Every player leaves by public id; no account id does (publicIds.server.ts).
  */
 import type { NameplatePlayer } from "@/design/identity/nameplate";
-import { readCareer, readUserByNumber, type StoredCareer, type StoredCareerMatch } from "@/lib/data/career.server";
+import { readCareer, readPairRecord, readUserByNumber, type StoredCareer, type StoredCareerMatch } from "@/lib/data/career.server";
 import type { Db } from "@/lib/data/db.server";
 import { readAreFriends } from "@/lib/data/friends.server";
 import { readHiddenOutside } from "@/lib/data/plates.server";
@@ -141,10 +141,10 @@ export async function theirCareer(client: Db, viewer: string, playerId: string, 
     readAreFriends(client, viewer, target).then((r) => must(r, "friends")),
   ]);
   if (blocked.has(target) || (hidden.includes(target) && !friends)) return UNAVAILABLE;
-  const [plates, ratings, mine] = await Promise.all([
+  const [plates, ratings, met] = await Promise.all([
     platesFor(client, viewer, [target, viewer].map((id) => ({ userId: id, name: guestEnergyName(id) })), nowMs, { audience: "room" }),
     getRatingsFor(client, target, nowMs),
-    readCareer(client, { userId: viewer, nowMs, matches: 0 }).then((r) => must(r, "record") as StoredCareer),
+    readPairRecord(client, viewer, target).then((r) => must(r, "record")),
   ]);
   const them = plates.get(target);
   // An account with a card only: a guest and an account waiting for deletion have no page.
@@ -153,7 +153,6 @@ export async function theirCareer(client: Db, viewer: string, playerId: string, 
     const v = ratings.pools?.[k];
     return v?.status === "rated" ? v.rating : null;
   };
-  const met = mine.rivals.find((r) => r.id === target);
   return {
     ok: true,
     career: {

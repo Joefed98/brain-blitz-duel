@@ -47,16 +47,26 @@ export async function deleteClaimedEntry(client: Db, userId: string, matchId: st
   return { data: null, error };
 }
 
-/** Everyone still waiting for this format and choice, oldest first. */
-export async function readWaiting(client: Db, format: string, choice: string): Promise<Result<RatedQueueRow[]>> {
-  const { data, error } = await client
-    .from("mm_queue")
-    .select("*")
-    .eq("format", format)
-    .eq("choice", choice)
-    .is("match_id", null)
-    .order("joined_at", { ascending: true })
-    .limit(200);
+/** The searcher's phone asked: their search stays live (public.mm_queue_seen; a search nobody asks about pairs with nobody). */
+export async function markQueueSeen(client: Db, userId: string): Promise<Result<null>> {
+  const { error } = await client.rpc("mm_queue_seen", { p_user: userId });
+  return { data: null, error };
+}
+
+/** The searchers `me` could meet: still there, the same format, choice and side of placement, nearest rating first. */
+export async function readWaitingNear(
+  client: Db,
+  me: { format: string; choice: string; placement: boolean; rating: number },
+  band: number,
+): Promise<Result<RatedQueueRow[]>> {
+  const { data, error } = await client.rpc("mm_queue_near", {
+    p_format: me.format,
+    p_choice: me.choice,
+    p_placement: me.placement,
+    p_rating: Math.round(me.rating),
+    p_band: band,
+    p_limit: 200,
+  });
   return { data: data ?? [], error };
 }
 
@@ -105,51 +115,40 @@ export async function readMatchPlayers(client: Db, matchId: string): Promise<Res
   return { data: data ?? [], error };
 }
 
-/** The player's matches still playing (at most a few). */
+/** The player's matches still open (at most a few), joined in the database however long their history is. */
 export async function readOpenMatchIds(client: Db, userId: string): Promise<Result<string[]>> {
-  const { data: mine, error } = await client.from("mm_match_players").select("match_id").eq("user_id", userId);
-  if (error || !mine?.length) return { data: [], error };
-  const { data, error: e2 } = await client
-    .from("mm_matches")
-    .select("id")
-    .in("id", mine.map((m) => m.match_id))
-    .in("status", ["playing", "settling"]);
-  return { data: (data ?? []).map((r) => r.id), error: e2 };
+  const { data, error } = await client.rpc("mm_open_matches", { p_user: userId });
+  return { data: data ?? [], error };
+}
+
+/** A settled live match two players both played, from the first one's seat: their slot and who the result says won. */
+export interface MatchBetween {
+  slot: number;
+  result: Json;
 }
 
 /** The settled live matches both players played (head to head; recorded matches have one player, so never match). */
-export async function readSettledLiveMatchesBetween(
-  client: Db,
-  userId: string,
-  opponentId: string,
-): Promise<Result<{ match: RatedMatchRow; players: RatedMatchPlayerRow[] }[]>> {
-  const { data: rows, error } = await client.from("mm_match_players").select("*").in("user_id", [userId, opponentId]);
-  if (error || !rows?.length) return { data: [], error };
-  const byMatch = new Map<string, RatedMatchPlayerRow[]>();
-  for (const r of rows) byMatch.set(r.match_id, [...(byMatch.get(r.match_id) ?? []), r]);
-  const shared = [...byMatch].filter(([, ps]) => ps.some((p) => p.user_id === userId) && ps.some((p) => p.user_id === opponentId));
-  if (!shared.length) return { data: [], error: null };
-  const { data: matches, error: e2 } = await client
-    .from("mm_matches")
-    .select("*")
-    .in("id", shared.map(([id]) => id))
-    .eq("kind", "live")
-    .eq("status", "settled");
-  return { data: (matches ?? []).map((match) => ({ match, players: byMatch.get(match.id) ?? [] })), error: e2 };
+export async function readSettledLiveMatchesBetween(client: Db, userId: string, opponentId: string): Promise<Result<MatchBetween[]>> {
+  const { data, error } = await client.rpc("mm_matches_between", { p_user: userId, p_other: opponentId });
+  return { data: (data ?? []) as unknown as MatchBetween[], error };
 }
 
 /** The owner of the viewer's most recent recorded opponent. */
 export async function readLastRecordedOwner(client: Db, viewerId: string): Promise<Result<string | null>> {
-  const { data: mine, error } = await client.from("mm_match_players").select("match_id").eq("user_id", viewerId);
-  if (error || !mine?.length) return { data: null, error };
-  const { data, error: e2 } = await client
-    .from("mm_matches")
-    .select("recorded_owner, created_at")
-    .in("id", mine.map((m) => m.match_id))
-    .eq("kind", "recorded")
-    .order("created_at", { ascending: false })
-    .limit(1);
-  return { data: data?.[0]?.recorded_owner ?? null, error: e2 };
+  const { data, error } = await client.rpc("mm_last_recorded_owner", { p_user: viewerId });
+  return { data: data ?? null, error };
+}
+
+/** Finished matches nobody has settled, `quietSeconds` after they ended (public.mm_matches_to_settle), in no order. */
+export async function readMatchesToSettle(client: Db, quietSeconds: number, limit: number): Promise<Result<string[]>> {
+  const { data, error } = await client.rpc("mm_matches_to_settle", { p_quiet_seconds: quietSeconds, p_lease_seconds: SETTLE_LEASE_S, p_limit: limit });
+  return { data: data ?? [], error };
+}
+
+/** Live matches still being played whose every player has been gone for `quietSeconds` (public.mm_matches_left). */
+export async function readMatchesLeft(client: Db, quietSeconds: number, limit: number): Promise<Result<string[]>> {
+  const { data, error } = await client.rpc("mm_matches_left", { p_quiet_seconds: quietSeconds, p_limit: limit });
+  return { data: data ?? [], error };
 }
 
 /** How long a claim to settle a match holds before another caller may take it over (the worker holding it stopped). */
@@ -164,13 +163,17 @@ export async function claimSettle(client: Db, matchId: string, finishedAt: strin
   return { data: typeof data === "string" ? data : null, error };
 }
 
-/** The settle went through: the result is stored and the match settled. False when it was not in settlement any more. */
-export async function markSettled(client: Db, matchId: string, result: Json, at: string): Promise<Result<boolean>> {
+/**
+ * The settle went through: the result is stored and the match settled. False when this caller's claim (`claimedAt`) no
+ * longer holds: the match was settled, or taken over by a later caller, whose result is the one that counts.
+ */
+export async function markSettled(client: Db, matchId: string, claimedAt: string, result: Json, at: string): Promise<Result<boolean>> {
   const { data, error } = await client
     .from("mm_matches")
     .update({ status: "settled", result, settled_at: at })
     .eq("id", matchId)
     .eq("status", "settling")
+    .eq("settling_at", claimedAt)
     .select("id");
   return { data: (data ?? []).length === 1, error };
 }
@@ -197,21 +200,31 @@ export async function writeRematchAccept(client: Db, matchId: string, userId: st
   return { data: null, error };
 }
 
-/** Claims the rematch's id on the old match; true for exactly one caller. */
-export async function claimRematch(client: Db, matchId: string, rematchId: string): Promise<Result<boolean>> {
-  const { data, error } = await client
-    .from("mm_matches")
-    .update({ rematch_match_id: rematchId })
-    .eq("id", matchId)
-    .is("rematch_match_id", null)
-    .select("id");
-  return { data: (data ?? []).length === 1, error };
+/** Takes back the player's rematch accepts since `sinceIso`: they are searching for someone else. */
+export async function withdrawRematchAccepts(client: Db, userId: string, sinceIso: string): Promise<Result<null>> {
+  const { error } = await client.from("mm_match_players").update({ rematch_at: null }).eq("user_id", userId).gte("rematch_at", sinceIso);
+  return { data: null, error };
 }
 
-/** Lets a claimed rematch go (its match couldn't be made), so asking again makes it. */
-export async function releaseRematch(client: Db, matchId: string, rematchId: string): Promise<Result<null>> {
-  const { error } = await client.from("mm_matches").update({ rematch_match_id: null }).eq("id", matchId).eq("rematch_match_id", rematchId);
-  return { data: null, error };
+export type RematchReserve = "reserved" | "taken" | "unready" | "busy";
+
+/** Reserves every seat of a rematch, or none (public.mm_rematch_reserve; "reserved" for exactly one caller). */
+export async function reserveRematch(client: Db, matchId: string, rematchId: string): Promise<Result<RematchReserve>> {
+  const { data, error } = await client.rpc("mm_rematch_reserve", { p_match: matchId, p_rematch: rematchId });
+  return { data: (data ?? "unready") as RematchReserve, error };
+}
+
+/**
+ * Lets a reserved rematch and its seats go, so asking again makes it (public.mm_rematch_release). With `staleSeconds`
+ * only one reserved longer ago than that and never made. True when it was let go.
+ */
+export async function releaseRematch(client: Db, matchId: string, rematchId: string, staleSeconds?: number): Promise<Result<boolean>> {
+  const { data, error } = await client.rpc("mm_rematch_release", {
+    p_match: matchId,
+    p_rematch: rematchId,
+    ...(staleSeconds === undefined ? {} : { p_stale_seconds: staleSeconds }),
+  });
+  return { data: data === true, error };
 }
 
 /* ------------------------------------------------------------------ runs and uses */

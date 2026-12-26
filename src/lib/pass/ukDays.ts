@@ -26,3 +26,15 @@ export function ukMidnight(day: string): number {
   const utc = Date.UTC(y, m - 1, d);
   return ukDay(utc - 3_600_000) === day ? utc - 3_600_000 : utc;
 }
+
+const DAY_MS = 86_400_000;
+const summerTime = (ms: number): boolean => ukMidnight(ukDay(ms)) % DAY_MS !== 0;
+
+/**
+ * `days` days after an instant, as both a stopwatch and a UK clock would say: the later of the two, so a deadline a
+ * player reads as "14 days, same time" is never an hour early when the clocks go back in between.
+ */
+export function ukDaysLater(ms: number, days: number): number {
+  const exact = ms + days * DAY_MS;
+  return summerTime(ms) && !summerTime(exact) ? exact + 3_600_000 : exact;
+}
