@@ -32,6 +32,7 @@ import { checkLookoutClues, cluesFor, encodeLookoutClues, LOOKOUT_CLUE, LOOKOUT_
 import { LOOKOUT_SPACE } from "../src/lib/duel/wordPlay/lookout";
 import { checkWordSearchPath, wsEncode, wsRowsOf } from "../src/lib/duel/wordSearch";
 import { cupsPerfectPicks } from "./cups-kits";
+import { LOOKOUT_PLAY_BANK } from "../src/lib/duel/wordPlay/lookoutBank.server";
 import { deal, eq, FULL, gradePlay, LEVELS, ok, partsAdd, tally, type Draft } from "./number-gameplay/lib";
 import { fillings, joint } from "./number-gameplay/numpyramid";
 import { digest, gradeDigest, legacyDeal, LEGACY_ERAS, PUZZLES_A, type LegacyRow } from "./puzzles-a/legacy";
@@ -219,14 +220,17 @@ function pyramidSection(): void {
 
 /* ----------------------------------------------------------------------------------------------------- Lookout */
 function lookoutSection(): void {
-  const seeds = FULL ? 600 : 200;
+  // Full depth deals every board of the bank (300 a level) at least once.
+  const seeds = FULL ? 3000 : 200;
   for (const level of LEVELS) {
     const s = LOOKOUT_PLAY[level];
     const clue = LOOKOUT_CLUES[level];
     const fullBy = s.fullByMs;
     let reach = 0, early = 0;
+    const boards = new Set<string>();
     for (let n = 0; n < seeds; n++) {
       const p = deal<WordSearchPuzzleData>("wordsearch", level, n);
+      boards.add(p.grid);
       const q = p as unknown as PuzzleData;
       const at = `Lookout ${level} ${n}`;
       const limit = puzzleTimeLimitMs(q);
@@ -297,6 +301,7 @@ function lookoutSection(): void {
       eq(gradePlay(q, [{ answer: "", atMs: 0 }], false).score, 0, `${at}: an untouched round`);
     }
     ok(reach === seeds && early === seeds, `Lookout ${level}: 200 on every deal, message last (${reach}) and message early (${early}) of ${seeds}`);
+    if (FULL) ok(boards.size === LOOKOUT_PLAY_BANK[level].length, `Lookout ${level}: every board of the bank was dealt (${boards.size} of ${LOOKOUT_PLAY_BANK[level].length})`);
     console.log(`  wordsearch ${level}: 200 on ${reach}/${seeds}, and on ${early}/${seeds} with the message read two words early`);
   }
 }
