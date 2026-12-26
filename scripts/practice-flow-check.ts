@@ -83,10 +83,15 @@ async function openTile(page: Page, game: string): Promise<void> {
   const tile = `[data-practice-game="${game}"] button, [data-personal-game="${game}"] button`;
   // Changed under Joe's rule of 24 Dec 2026 (the signed Games page, #894): the front shows moods and shelves, so a game that isn't on it is
   // opened from All, as a player would.
-  await page.waitForSelector(`[data-games-all], ${tile}`, { state: "attached", timeout: 30_000 });
+  await page.waitForSelector(`[data-games-all], [data-games-view='all'], ${tile}`, { state: "attached", timeout: 30_000 });
   if (!(await page.$(tile))) {
-    await hydrated(page, "[data-games-all]");
-    await tap(page, "[data-games-all]");
+    // The page remembers its view: after Back it may already be on All.
+    if (!(await page.$("[data-games-view='all']"))) {
+      await hydrated(page, "[data-games-all]");
+      await tap(page, "[data-games-all]");
+    }
+    await page.waitForSelector("[data-games-view='all'] [data-practice-game]", { state: "attached", timeout: 30_000 });
+    if (!(await page.$(tile))) await tap(page, "[data-games-side-option]:not([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'])");
   }
   await page.waitForSelector(tile, { state: "attached", timeout: 30_000 });
   await hydrated(page, tile);
