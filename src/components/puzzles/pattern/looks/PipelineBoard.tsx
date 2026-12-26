@@ -241,9 +241,9 @@ class Painter {
     if (finish?.kind === "loss") this.paintLoss(ctx, end * 3200);
     // About to open by itself: the hub's light builds in quicker and quicker beats, and the wheel trembles.
     const stir = finish ? 0 : (state.stir ?? 0), calm = reducedMotion();
-    const beat = stir > 0 ? stir * (calm ? 1 : 0.62 + 0.38 * Math.sin(stir * stir * 42)) : 0;
-    if (beat > 0) this.local(ctx, source, () => this.glow(ctx, 0, 0, 0.8, "120,226,255", beat * 0.75));
-    const tremble = calm ? 0 : Math.sin(now / 21) * 0.012 * stir * stir;
+    const beat = stir > 0 ? (0.45 + 0.55 * stir) * (calm ? 1 : 0.55 + 0.45 * Math.sin(stir * (9 + 33 * stir))) : 0;
+    if (beat > 0) this.local(ctx, source, () => this.glow(ctx, 0, 0, 1.05, "140,236,255", Math.min(1, beat * 1.15)));
+    const tremble = calm ? 0 : Math.sin(now / 21) * 0.03 * stir;
     this.local(ctx, source, () => drawValve(ctx, eased(spin) * 0.5 + eased(back) + tremble, Math.max(beat, this.opened > 0 ? swell(now - this.opened, 0, 120, 650) : 0, finish?.kind === "win" ? swell(end * 3700, 1850, 2100, 3200, 0.25) : 0)));
 
     if (drain !== null) this.paintSpill(ctx, spilled ?? [], now);
